@@ -436,6 +436,11 @@ pub struct Game<W: World> {
     /// (`Game::mend_wall_turn`), health; by building.
     #[serde(default)]
     pub mending: Vec<f32>,
+    /// Buildings told to repair themselves (`Cmd::Repair`, owner
+    /// 2026-11-28 22:10Z: "just being a building option and no soldier is
+    /// required"); by building, cleared once whole.
+    #[serde(default)]
+    pub fixing: Vec<bool>,
     /// The tick each building last took slime damage, and the tick each
     /// wall's wear was last read (`Game::attacked`, `wall_check`); by
     /// building. A building hit within `REPAIR_CALM` s is not mended.
@@ -837,6 +842,7 @@ impl<W: World> Game<W> {
             repaired: 0.0,
             worn: Vec::new(),
             mending: Vec::new(),
+            fixing: Vec::new(),
             hit_at: Vec::new(),
             worn_at: Vec::new(),
             shots: 0,

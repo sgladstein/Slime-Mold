@@ -2404,7 +2404,7 @@ fn a_building_selected_shows_its_card_and_acts() {
     let b = g.buildings.len() - 1;
     // Ctrl + click on it while a squad is commanded (2026-11-28): the card
     // and panel are the building's, the squad stays commanded, and a hurt
-    // one's Repair sends that squad to mend it.
+    // one's Repair sets it mending itself, no soldier sent (22:10Z).
     let q = g.active.expect("a squad commanded");
     g.buildings[b].hp = 0.5 * g.buildings[b].max_hp;
     app.building_sel = Some(b);
@@ -2415,9 +2415,15 @@ fn a_building_selected_shows_its_card_and_acts() {
     app.hud_event(HudEvent::Command { id: REPAIR }).unwrap();
     let g = app.game.as_mut().unwrap();
     assert_eq!(g.active, Some(q), "still commanded");
-    assert!(g.members(q).iter().all(|&k| g.soldiers[k].order == Order::Build(b)), "the squad goes to repair it");
+    assert!(g.members(q).iter().all(|&k| g.soldiers[k].order != Order::Build(b)), "no soldier is sent");
+    assert!(g.repairing(b), "it repairs itself");
+    let mdl = app.model(None, None);
+    let stop = mdl.commands.iter().find(|c| c.id == REPAIR).expect("the button stays");
+    assert!(stop.ready && stop.on && stop.name == "Stop repair", "pressed again it stops");
+    app.hud_event(HudEvent::Command { id: REPAIR }).unwrap();
+    let g = app.game.as_mut().unwrap();
+    assert!(!g.repairing(b), "stopped");
     g.buildings[b].hp = g.buildings[b].max_hp;
-    g.apply(Cmd::SquadOrder(q as u8, Order::Hold));
     // Esc gives the card back to the squad first, then lets go.
     assert!(app.squad_key(KeyCode::Escape, true, false, true));
     assert_eq!(app.building_sel, None);

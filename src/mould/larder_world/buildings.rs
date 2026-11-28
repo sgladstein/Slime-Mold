@@ -315,6 +315,12 @@ pub struct BuildRules {
     /// guard and pumps on 7 (p 0.07), wall, ring and killzone even. The
     /// cost falls on the turret plans, which had the edge on every tier.
     pub raise: f32,
+    /// Seconds a building takes to repair itself from nothing to whole
+    /// (`Cmd::Repair`, `Game::repair_secs`; a wall per `WALL_RAISE_LEN`
+    /// of its length). Default `REPAIR_SECS`; a save from before it takes
+    /// that too.
+    #[serde(default = "repair_default")]
+    pub repair: f32,
     pub turret_cost: f32,
     pub turret_hp: f32,
     pub turret_range: f32,
@@ -478,12 +484,17 @@ pub struct BuildRules {
     pub demolish: f32,
 }
 
+fn repair_default() -> f32 {
+    super::REPAIR_SECS
+}
+
 impl Default for BuildRules {
     fn default() -> Self {
         BuildRules {
             max: 40,
             gap: 2.5,
             raise: 8.0,
+            repair: super::REPAIR_SECS,
             turret_cost: 350.0,
             turret_hp: 300.0,
             turret_range: 24.0,
@@ -2415,13 +2426,14 @@ mod tests {
         assert_eq!(a.buildings, b.buildings);
     }
 
-    /// **A builder sent to a hurt building mends it, paying as it goes**
-    /// (repair, owner's card 2026-11-28 16:13Z): back to whole, for about
-    /// the share of its price it had lost, and then it holds. An idle
-    /// soldier beside a hurt building does not mend it on its own (a
-    /// repair spends food), and Refit takes only a design of its body.
+    /// **A hurt building told to repair mends itself, paying as it goes**
+    /// (repair, owner's card 2026-11-28 16:13Z; no soldier since 22:10Z):
+    /// back to whole in its lost share of `REPAIR_SECS` however many
+    /// soldiers stand by, for about the share of its price it had lost,
+    /// and then it stops. Soldiers beside it, idle or sent to it, do not
+    /// mend it, and Refit takes only a design of its body.
     #[test]
-    fn a_builder_repairs_a_hurt_building_for_its_lost_share() {
+    fn a_hurt_building_repairs_itself_for_its_lost_share() {
         let mut g = small(12);
         g.rules.build.raise = 4.0;
         g.bank = 5000.0;
@@ -2442,24 +2454,44 @@ mod tests {
             g.step();
         }
         assert!(g.soldiers.iter().all(|s| s.order != Order::Build(0)), "no repair without an order");
+        // Every soldier sent to it: they don't mend it (a squad no longer
+        // repairs, 22:10Z).
+        for k in 0..g.soldiers.len() {
+            g.apply(Cmd::Order(k, Order::Build(0)));
+        }
+        for _ in 0..g.rules.tps {
+            g.step();
+        }
+        assert_eq!(g.buildings[0].hp, 0.5 * max, "soldiers don't repair");
         // Just bitten: no mending for `REPAIR_CALM` s (owner 17:35Z).
         g.hit_at = vec![g.world.ticks().max(1)];
         assert!(g.attacked(0));
-        g.apply(Cmd::Order(0, Order::Build(0)));
+        assert!(g.apply(Cmd::Repair(0, true)) && g.repairing(0));
         for _ in 0..(g.rules.tps * 2) {
             g.step();
         }
         assert_eq!(g.buildings[0].hp, 0.5 * max, "not mended while under attack");
+        let t0 = g.time();
+        let mut took = None;
         for _ in 0..(g.rules.tps * 30) {
             g.step();
             if !g.hurt(0) {
+                took = Some(g.time() - t0);
                 break;
             }
         }
         assert_eq!(g.buildings[0].hp, max, "mended whole");
+        // Half its health at `REPAIR_SECS` for all of it, after the calm.
+        let half = 0.5 * g.repair_secs(0);
+        assert!((g.repair_secs(0) - REPAIR_SECS).abs() < 1e-3);
+        let took = took.unwrap();
+        assert!(took >= half - 0.2 && took <= half + REPAIR_CALM + 0.5, "half of {REPAIR_SECS} s, crowd or none: {took} s");
         assert!((g.repaired - owed).abs() < 0.05 * owed, "paid about its lost share: {} of {owed}", g.repaired);
         g.step();
-        assert_eq!(g.soldiers[0].order, Order::Hold, "then it holds");
+        assert!(!g.repairing(0), "then it stops");
+        assert!(!g.apply(Cmd::Repair(0, true)), "a whole one has nothing to repair");
+        assert_eq!(Cmd::parse(&Cmd::Repair(3, true).to_line()), Some(Cmd::Repair(3, true)));
+        assert_eq!(Cmd::parse(&Cmd::Repair(3, false).to_line()), Some(Cmd::Repair(3, false)));
         // Refit: no design, nothing to take.
         assert!(g.refits(0).is_empty() && !g.apply(Cmd::Refit(0, 0)));
         assert_eq!(Cmd::parse(&Cmd::Refit(3, 1).to_line()), Some(Cmd::Refit(3, 1)));
@@ -2525,13 +2557,13 @@ mod tests {
         let _ = g;
     }
 
-    /// **A squad mends a worn wall** (the owner, 2026-11-28 17:07Z: walls
+    /// **A worn wall repairs itself** (the owner, 2026-11-28 17:07Z: walls
     /// and doors repairable too): its cells' lost health read
-    /// (`wall_check`), the builder sent, every cell back to full and the
+    /// (`wall_check`), told to repair (no soldier since 22:10Z), every cell back to full and the
     /// lost share of its price paid. On the CPU world; its rubble path
     /// (`wall_bands`) runs on the GPU's mirror.
     #[test]
-    fn a_builder_mends_a_worn_wall() {
+    fn a_worn_wall_repairs_itself() {
         let mut g = small(15);
         g.rules.build.raise = 2.0;
         let (x, y) = g.larder;
@@ -2558,7 +2590,7 @@ mod tests {
         for k in 0..g.soldiers.len() {
             g.apply(Cmd::Order(k, Order::Hold));
         }
-        g.apply(Cmd::Order(0, Order::Build(w)));
+        assert!(g.apply(Cmd::Repair(w as u32, true)));
         for _ in 0..(g.rules.tps * 30) {
             g.step();
             if !g.hurt(w) {
@@ -2572,9 +2604,9 @@ mod tests {
 
     /// The owner's card, 2026-11-28 17:56Z ("Fix repair, leave wall
     /// health"): a hardened wall's health costs as much to mend as it did
-    /// to build, and a builder mends it at the placed wall's pace, so a
-    /// level-4 wall half worn owes twice its first price and takes twice
-    /// its raise time.
+    /// to build, and it mends at the placed wall's pace, so a level-4 wall
+    /// half worn owes twice its first price and takes twice its
+    /// `repair_secs` (no soldier since 22:10Z).
     #[test]
     fn a_hardened_wall_mends_at_its_build_price_and_the_placed_pace() {
         let mut g = small(15);
@@ -2604,10 +2636,14 @@ mod tests {
         for k in 0..g.soldiers.len() {
             g.apply(Cmd::Order(k, Order::Hold));
         }
-        g.apply(Cmd::Order(0, Order::Build(w)));
+        // A quick pace, so it is whole before the dish's slime reaches it
+        // (at 20 s it was bitten 13 s in, and waited, before it was done).
+        g.rules.build.repair = 2.0;
+        assert!(g.apply(Cmd::Repair(w as u32, true)));
         let t0 = g.time();
         let mut mended_at = None;
-        for _ in 0..(g.rules.tps * 60) {
+        let limit = (2.0 * g.repair_secs(w) + 10.0) as u64;
+        for _ in 0..(g.rules.tps as u64 * limit) {
             g.step();
             if !g.hurt(w) {
                 mended_at = Some(g.time());
@@ -2615,8 +2651,8 @@ mod tests {
             }
         }
         let took = mended_at.expect("mended") - t0;
-        let secs = g.raise_secs(w);
-        // Twice the raise time of work, after the calm the wear asks for.
+        let secs = g.repair_secs(w);
+        // Twice the repair time of work, after the calm the wear asks for.
         assert!(took >= 2.0 * secs - 0.5, "the placed wall's pace: {took} s for 2 x {secs} s");
         assert!((g.repaired - owed).abs() < 0.05 * owed, "paid what building it cost: {} of {owed}", g.repaired);
     }

@@ -115,6 +115,10 @@ pub enum Cmd {
     /// (Refit, owner's card 2026-11-28 16:13Z): a design of its own body,
     /// at once and free; its builders' work and its health stay.
     Refit(u32, u8),
+    /// Building `b` repairs itself (true) or stops (false): no soldier,
+    /// `REPAIR_SECS` for its whole health, paid as it mends, paused while
+    /// the slime is at it (owner 2026-11-28 22:10Z).
+    Repair(u32, bool),
     /// The run's turret design for building kind slot `i`
     /// (`buildings::DESIGN_KINDS`, `Game::designs`; owner 2026-11-27
     /// 21:36Z); None: the kind fires by `BuildRules` alone.
@@ -188,6 +192,7 @@ impl Cmd {
             Cmd::TurretArm(b, None) => format!("tarm {b} none"),
             Cmd::TurretArm(b, Some(g)) => format!("tarm {b} {}", g.to_words()),
             Cmd::Refit(b, slot) => format!("refit {b} {slot}"),
+            Cmd::Repair(b, on) => format!("repair {b} {}", on as u8),
             Cmd::TurretLoad(b, l, d) => format!("tload {b} {} {}", l.map_or("-".to_string(), |l| l.to_string()), d.map_or("army".to_string(), |d| super::super::rounds::name(&d.cards()))),
             Cmd::Door(a, b) => format!("door {} {} {} {}", a.0, a.1, b.0, b.1),
         }
@@ -249,6 +254,7 @@ impl Cmd {
             "design" if w.get(2) == Some(&"none") => return Some(Cmd::Design(w.get(1)?.parse().ok()?, None)),
             "design" => return Some(Cmd::Design(w.get(1)?.parse().ok()?, Some(crate::mould::turrets::Turret::from_word(w.get(2)?)?))),
             "tarm" if w.get(2) == Some(&"none") => return Some(Cmd::TurretArm(w.get(1)?.parse().ok()?, None)),
+            "repair" => return Some(Cmd::Repair(w.get(1)?.parse().ok()?, w.get(2)?.parse::<u8>().ok()? != 0)),
             "refit" => return Some(Cmd::Refit(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
             "tarm" => return Some(Cmd::TurretArm(w.get(1)?.parse().ok()?, Some(Gun::from_words(&w[2..])?))),
             "arm" => return Some(Cmd::Arm(w.get(1)?.parse().ok()?, Some(Gun::from_words(&w[2..])?))),
@@ -396,6 +402,7 @@ impl<W: World> Game<W> {
                 None => false,
             },
             Cmd::Refit(b, slot) => self.refit(b as usize, slot as usize),
+            Cmd::Repair(b, on) => self.set_repair(b as usize, on),
             Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
             Cmd::Device(q, t) => self.device(q as usize, t),
             Cmd::Auto(m) => {

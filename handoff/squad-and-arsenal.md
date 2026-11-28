@@ -48,6 +48,16 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-28 22:10Z, repair is a building option (owner: "WAY too fast"
+with soldiers stacking, and a right click to walk set it repairing).**
+`Cmd::Repair(b, on)` sets `Game::fixing`; `repair_turn` (called from
+`begin_step`, Engine's turn.rs) mends each at `BuildRules::repair` (20 s)
+for its whole health, walls by length (`repair_secs`), paid as before, paused
+under attack. `site` no longer counts a hurt building, so `Order::Build`
+on one ends at once; the right click and `resume` only raise ghosts. Card:
+Repair / Stop repair (R). Decision card to the owner on the pick
+(button / capped squad / auto toggle); built the recommended button.
+
 **2026-11-28, wall repair priced and paced by the placed wall (thread
 "Balance check the walls", owner's card 17:56Z "Fix repair, leave wall
 health").** `Game::wall_need` returns the placed health too (cells x
