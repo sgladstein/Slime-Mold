@@ -969,6 +969,8 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                         }
                         if last.len() == alive.len() {
                             let mut sum = vec![(0.0f32, 0.0f32, 0.0f32, 0.0f32, 0u32); bw * bh];
+                            // The same sums for each side (slot parity) apart.
+                            let mut sides = vec![(0.0f32, 0.0f32, 0.0f32, 0u32); 2 * bw * bh];
                             let (mut dense, mut moved) = (0u32, 0u32);
                             for q in 0..alive.len() {
                                 let Some((x0, y0)) = last[q] else { continue };
@@ -990,6 +992,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                                     sum[b].2 += l;
                                     sum[b].3 += l * l;
                                     sum[b].4 += 1;
+                                    let sd = &mut sides[(q & 1) * bw * bh + b];
+                                    sd.0 += dx;
+                                    sd.1 += dy;
+                                    sd.2 += l;
+                                    sd.3 += 1;
                                 }
                             }
                             // Blocks with 6 movers or more; a random walk's
@@ -1008,7 +1015,40 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                                 let rows: Vec<String> = sum.iter().enumerate().filter(|(_, v)| v.4 > 0).map(|(b, v)| format!("{} {} {:.2} {:.2} {:.2} {} {}", b % bw, b / bw, v.0, v.1, v.2, v.4, count[b])).collect();
                                 let _ = std::fs::write(path, rows.join("\n"));
                             }
-                            println!("  flow t {:.0} s: {dense} walkers in full blocks, {:.1}% moved a cell or more, coherence {:.2} (random {:.2}), mean move {:.1}", g.time(), 100.0 * moved as f32 / dense.max(1) as f32, num / den.max(1e-6), rand / den.max(1e-6), den / moved.max(1) as f32);
+                            // Lanes (`stream_lanes`): of the walkers in full
+                            // blocks, the share of their 4 neighbours' walkers
+                            // on the same side (slot parity, the side it
+                            // streams); 0.5 mixed, 1 in lanes.
+                            let mut side = vec![0u8; w * h];
+                            for q in 0..alive.len() {
+                                if alive[q] {
+                                    let (x, y) = ((wk[4 * q].max(0.0) as usize).min(w - 1), (wk[4 * q + 1].max(0.0) as usize).min(h - 1));
+                                    side[y * w + x] = 1 + (q & 1) as u8;
+                                }
+                            }
+                            let (mut same, mut pairs) = (0u32, 0u32);
+                            for y in 1..h - 1 {
+                                for x in 1..w - 1 {
+                                    let c = side[y * w + x];
+                                    if c == 0 || count[(y / 4) * bw + x / 4] < 15 {
+                                        continue;
+                                    }
+                                    for n in [y * w + x + 1, (y + 1) * w + x] {
+                                        if side[n] != 0 {
+                                            pairs += 1;
+                                            same += (side[n] == c) as u32;
+                                        }
+                                    }
+                                }
+                            }
+                            let (mut sn, mut sdn) = (0.0f32, 0.0f32);
+                            for &(sx, sy, sl, n) in &sides {
+                                if n >= 3 {
+                                    sn += sx.hypot(sy);
+                                    sdn += sl;
+                                }
+                            }
+                            println!("  flow t {:.0} s: {dense} walkers in full blocks, {:.1}% moved a cell or more, coherence {:.2} (random {:.2}; each side apart {:.2}), mean move {:.1}, same side {:.3}", g.time(), 100.0 * moved as f32 / dense.max(1) as f32, num / den.max(1e-6), rand / den.max(1e-6), sn / sdn.max(1e-6), den / moved.max(1) as f32, same as f32 / pairs.max(1) as f32);
                         }
                         *last = (0..alive.len()).map(|q| alive[q].then(|| (wk[4 * q], wk[4 * q + 1]))).collect();
                     });
