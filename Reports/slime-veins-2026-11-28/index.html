@@ -1,0 +1,58 @@
+<title>Slime veins</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+/* One column of before/after pairs, dark-first like the game's own screens. */
+:root{--bg:#101318;--panel:#171b22;--fg:#e6e8ec;--muted:#9aa2ad;--gold:#f0a63f;--line:#2a303a;color-scheme:dark;
+--body:Inter,system-ui,sans-serif;--head:"Space Grotesk",Inter,system-ui,sans-serif}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--panel:#fff;--fg:#1b1f26;--muted:#5b6370;--gold:#a8620a;--line:#d9dde3;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f5f7;--panel:#fff;--fg:#1b1f26;--muted:#5b6370;--gold:#a8620a;--line:#d9dde3;color-scheme:light}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5}
+main{max-width:1080px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1{font-family:var(--head);font-size:1.7rem;margin:0;text-wrap:balance}
+h2{font-family:var(--head);font-size:1.2rem;margin:0}
+p{margin:0;max-width:70ch}
+.lede{color:var(--muted)}
+.opt{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+figure{margin:0;display:grid;gap:6px;min-width:0}
+figcaption{color:var(--muted);font-size:.9rem}
+img,video{width:100%;max-width:100%;border-radius:6px;border:1px solid var(--line);display:block;background:#000}
+.tag{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);font-weight:600}
+</style>
+<main>
+<header style="display:grid;gap:8px">
+<h1>Veins in the streaming slime</h1>
+<p class="lede">An experiment, off by default: it shows only with the Streaming slime switch on (Experiments tab, or <code>try=stream</code>). The Trunk, run seed 2 step 3, squad holding, one minute in, with the game's default walker sort. These are the game's own renders on the software GPU. Clips are 3 s of play at 10 frames a second.</p>
+</header>
+
+<section class="opt">
+<span class="tag">What the game knows</span>
+<h2>Which way the walkers head, together</h2>
+<p class="lede">With Streaming slime on, half of a packed body heads in toward its crystals and half heads out, and the two halves sort into lanes. Below, each point of the body is drawn by how far the walkers within about a cell of it head the same way. White means they all stream one way, which is inside a lane. Black means their headings cancel: two lanes meet there, or the walkers mill.</p>
+<figure><img src="data.jpg" alt="Debug view: white lanes with dark seams through the slime's body"><figcaption>Debug view, zoom 6. This is not a look; it shows the data the look reads.</figcaption></figure>
+</section>
+
+<section class="opt">
+<span class="tag">Zoom 6</span>
+<h2>Play zoom</h2>
+<div class="pair">
+<figure><video src="z6-off.mp4" autoplay loop muted playsinline></video><figcaption>Streaming slime on, veins not drawn</figcaption></figure>
+<figure><video src="z6-on.mp4" autoplay loop muted playsinline></video><figcaption>Veins: lanes glossy and lit a little from inside, seams darker</figcaption></figure>
+</div>
+</section>
+
+<section class="opt">
+<span class="tag">Zoom 12</span>
+<h2>Close in</h2>
+<div class="pair">
+<figure><video src="z12-off.mp4" autoplay loop muted playsinline></video><figcaption>Veins not drawn</figcaption></figure>
+<figure><video src="z12-on.mp4" autoplay loop muted playsinline></video><figcaption>Veins</figcaption></figure>
+</div>
+</section>
+
+<section class="opt">
+<span class="tag">Where it stands</span>
+<p class="lede">The lanes are two or three cells wide and shift from second to second, so the veins form a moving network of cords and seams, not fixed tubes. Where a stretch of body all streams one way it reads as one glossy sheet. The body stays packed, so there is no bare ground between lanes. Two fixes in the slime's rules came first: the walker sort had been reshuffling each walker's lane, and a blocked walker forgot its heading, which made speckle. Cost: one more count per walker and one more blur, only while the switch is on; not timed (no GPU here).</p>
+</section>
+</main>
