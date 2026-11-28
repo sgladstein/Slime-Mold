@@ -661,14 +661,11 @@ impl App {
                         // On an unfinished building: back to raising it, no
                         // new placement or price (owner 2026-11-15). Ctrl
                         // still drains the crystal under a pump rig.
-                        // A hurt one: the squad repairs it (2026-11-28).
-                        // A wall's wear is read first (it lives on the GPU).
-                        if let Some(g) = self.game.as_mut().filter(|_| !self.ctrl) {
-                            if let Some(w) = g.building_at(at).filter(|&w| matches!(g.buildings[w].kind, Kind::Wall { .. })) {
-                                g.wall_check(w);
-                            }
-                        }
-                        let b = self.game.as_ref().filter(|_| !self.ctrl).and_then(|g| g.unfinished_at(at).or_else(|| g.hurt_at(at)));
+                        // A hurt one is not repaired by a click: the squad
+                        // only walks there (owner 2026-11-28 22:10Z: "sometimes
+                        // I just click my soldiers to walk to a pump or wall");
+                        // Repair is on the building's card.
+                        let b = self.game.as_ref().filter(|_| !self.ctrl).and_then(|g| g.unfinished_at(at));
                         if b.is_some_and(|b| self.resume(&[], b)) {
                             return true;
                         }

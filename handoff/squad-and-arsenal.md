@@ -48,6 +48,15 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-28 22:10Z, repair is a building option (owner: "WAY too fast"
+with soldiers stacking, and a right click to walk set it repairing).**
+`Cmd::Repair(b, on)` sets `Game::fixing`; `repair_turn` (called from
+`begin_step`, Engine's turn.rs) mends each at `BuildRules::repair` (20 s)
+for its whole health, walls by length (`repair_secs`), paid as before, paused
+under attack. `site` no longer counts a hurt building, so `Order::Build`
+on one ends at once; the right click and `resume` only raise ghosts. Card:
+Repair / Stop repair (R). Decision card to the owner on the pick
+(button / capped squad / auto toggle); built the recommended button.
 **2026-11-28 evening, per-squad training.** Owner 22:10Z: make clear who
 trains each recruit with splits and several squads. `Game::training`
 (Vec<Recruit {squad, left}>, replaces `recruits`/`recruit_left`): each

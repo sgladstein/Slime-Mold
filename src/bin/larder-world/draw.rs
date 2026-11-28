@@ -3626,13 +3626,12 @@ impl App {
         }
         stats.push(("Slime on it".into(), format!("{}", bd.touching)));
         // Being mended (2026-11-28): how long, or why not.
-        let subtitle = if g.hurt(bk) && g.attacked(bk) && g.raising(bk).1 == 0 {
+        let subtitle = if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) {
             "under attack: can't be repaired yet".to_string()
-        } else if g.hurt(bk) && g.raising(bk).1 > 0 {
+        } else if g.hurt(bk) && g.repairing(bk) {
             match g.repair_left(bk) {
                 Some(t) => format!("repairing, {}s to whole", t.ceil() as u32),
-                None if bd.touching > 0 || g.attacked(bk) => "under attack: repair waits".to_string(),
-                None => "repairers on the way".to_string(),
+                None => "under attack: repair waits".to_string(),
             }
         } else {
             subtitle
@@ -3761,29 +3760,31 @@ impl App {
                 ..Command::new(UPGRADE, (0, 1), Icon::Upgrade, "Harden", KeyCode::KeyU)
             });
         }
-        // Repair (owner's card, 2026-11-28 16:13Z): the commanded squad, or
-        // the nearest, walks over and mends it, paying as it works; a right
-        // click on it with a squad does the same. Walls and doors too
-        // (17:07Z): their cells' wear, then their rubble.
+        // Repair (owner's card, 2026-11-28 16:13Z; no soldier since 22:10Z):
+        // it mends itself at `REPAIR_SECS` for its whole health, paying as
+        // it goes; pressed again it stops. Walls and doors too (17:07Z):
+        // their cells' wear, then their rubble.
         if bd.up() {
             let price = g.repair_price(bk);
             let hurt = g.hurt(bk);
-            let busy = g.raising(bk).1 > 0;
+            let busy = g.repairing(bk);
             // Not while the slime is at it (owner 17:35Z): it must be left
             // alone `REPAIR_CALM` s first.
             let calm = g.calm_left(bk);
             cmds.push(Command {
                 cost: hurt.then(|| format!("{price:.0}")),
-                ready: hurt && !busy && calm.is_none() && !g.live_squads().is_empty(),
-                why_not: Some(if let Some(t) = calm.filter(|_| hurt) {
+                ready: hurt && (busy || calm.is_none()),
+                on: busy,
+                why_not: Some(if let Some(t) = calm.filter(|_| hurt && !busy) {
                     format!("Under attack: repair once the slime has left it alone for {:.0} s ({:.0} s now)", slime_mould::mould::larder_world::REPAIR_CALM, t.ceil())
-                } else if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else if busy { "Being repaired".to_string() } else { "No squad to send".to_string() }),
+                } else if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else { String::new() }),
                 about: format!(
-                    "Repair: your squad walks over and mends it back to {:.0} health, as fast as it was built, paying as it works (about {price:.0} food now). Not while the slime is at it: it must be left alone {:.0} s first. Right-click it with a squad to do the same; Shift queues it.",
+                    "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food now). It pauses while the slime is at it and waits until it has been left alone {:.0} s. Press again to stop.",
                     bd.max_hp,
+                    g.repair_secs(bk),
                     slime_mould::mould::larder_world::REPAIR_CALM
                 ),
-                ..Command::new(REPAIR, (0, 3), Icon::Upgrade, "Repair", KeyCode::KeyR)
+                ..Command::new(REPAIR, (0, 3), Icon::Upgrade, if busy { "Stop repair" } else { "Repair" }, KeyCode::KeyR)
             });
         }
         // Refit and Edit loadout (2026-11-28): a bought design's building
