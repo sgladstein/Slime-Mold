@@ -953,6 +953,12 @@ impl VoiceBank {
         }
     }
 
+    /// Recorded music loops for the score (`super::music::Music::load_game`;
+    /// none: the code-made pad on every planet). Before the stream starts.
+    pub fn set_music(&mut self, music: Option<std::sync::Arc<super::music::Music>>) {
+        self.score.set_music(music);
+    }
+
     pub fn sample_rate(&self) -> u32 {
         self.sr as u32
     }

@@ -288,7 +288,9 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         }
     }
     if wav.is_some() {
-        app.tape = Some((VoiceBank::new(48_000, app.args.seed), Vec::new()));
+        let mut bank = VoiceBank::new(48_000, app.args.seed);
+        bank.set_music(slime_mould::sound::music::Music::load_game(48_000));
+        app.tape = Some((bank, Vec::new()));
     }
     // The recording's ear: on the squad, at the window's opening zoom.
     let span = app.camera.span();

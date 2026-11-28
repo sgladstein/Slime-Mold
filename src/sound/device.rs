@@ -122,7 +122,8 @@ impl Device {
         let format = supported.sample_format();
         let config = supported.config();
         let (tx, rx) = sync_channel(CHANNEL);
-        let bank = VoiceBank::new(config.sample_rate, seed);
+        let mut bank = VoiceBank::new(config.sample_rate, seed);
+        bank.set_music(super::music::Music::load_game(config.sample_rate));
         let (broken, health) = (Arc::new(AtomicBool::new(false)), Arc::new(Health::default()));
         let flags = (broken.clone(), health.clone());
         let stream = match format {
