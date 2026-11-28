@@ -514,6 +514,18 @@ pub(super) fn shop_of(r: &Run) -> Shop {
             let mut s = ShopRow::new(&group, area, Icon::Upgrade, &row.name);
             (s.about, s.price, s.state, s.ready, s.on) = (row.about.clone(), row.price, row.state, row.ready, row.on);
             (s.dps, s.no_room) = (after.map(|a| a.0.dps), after.is_some_and(|a| a.1));
+            // A turret design's own estimate (the review of 11-28: the
+            // turrets' table had no DPS to weigh against the guns'): one
+            // turret of it, with the cards of the loadout it is in; one
+            // for sale goes into a loadout of its own, so none.
+            let design = match row.pick {
+                Pick::Turret(i) => r.turret_offers.get(i).map(|t| (*t, Vec::new())),
+                Pick::CarryTurret(i) => r.turrets.get(i).map(|t| (*t, r.loadouts.iter().position(|l| l.turret == Some(i)).map_or(Vec::new(), |j| r.cards_of(j)))),
+                _ => None,
+            };
+            if let Some((t, cards)) = design {
+                s.dps = Some(slime_mould::mould::dps::turret_estimate(&t, &cards, &rules, &rr));
+            }
             s.stats = after.map_or(Vec::new(), |a| profile_bars(&a.0));
             match row.face {
                 Face::Item(key) => {
@@ -851,7 +863,18 @@ fn profile_with(r: &Run, cards: &[rounds::Card]) -> Option<Profile> {
     let mut rules = Rules::default();
     r.rules(&mut rules);
     let rr = RoundRules { budget: r.budget(), ..RoundRules::default() };
-    Some(slime_mould::mould::dps::profile(&gun, cards, &rules, &rr))
+    let mut p = slime_mould::mould::dps::profile(&gun, cards, &rules, &rr);
+    // A turret design's loadout (11-28): its damage a second and its rate
+    // as the design fires them (`dps::turret_estimate`), so the slots'
+    // "est. DPS a turret" agrees with the turrets' table (it read the
+    // rifle's: a Mortar 8.6 over a table's 3.2). Its reach as it fires.
+    if let Some(t) = r.loadouts.get(r.editing).and_then(|l| l.turret).and_then(|i| r.turrets.get(i)) {
+        p.dps = slime_mould::mould::dps::turret_estimate(t, cards, &rules, &rr);
+        p.rate = slime_mould::mould::dps::turret_rate(t, cards, &rules);
+        p.damage = p.dps / p.rate.max(1e-3);
+        p.range = t.numbers().0 * (1.0 + rules.range_card * cards.iter().filter(|&&c| c == rounds::Card::Range).count() as f32);
+    }
+    Some(p)
 }
 
 /// A gun's stats as the shop's bars (the owner, 2026-11-22 08:53Z: "make

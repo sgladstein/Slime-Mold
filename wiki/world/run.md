@@ -674,7 +674,15 @@ disc (so a Bomb, whose kill sits inside the rifle's strike and whose work
 is the throw, reads like the bare rifle), a needle lets its payload out at
 its first hit only (`shots.rs`, `one_burst`), and the rate is snapped to
 whole ticks as the game fires (a Rate card on the rifle is 1.875 shots a
-second, not 2).
+second, not 2). Turret designs (the review of 2026-11-28): the turrets'
+table has the DPS column too, one turret of the design with its
+loadout's cards (none for one for sale), by its style as `buildings.rs`
+fires it (`dps::turret_estimate`, `turret_rate`): aimed, the rifle's
+bullet at `turret_every` over its rate roll times its fan; lobbed and the
+hunter, its shells a volley each a strike of its blast (a Mortar's 3-cell
+shell is 14.4); sprayed, its spots a sweep each struck at
+`sprayer_plain`. A turret loadout's "est. DPS a turret" over the slots
+is the same number (it read the rifle's before).
 
 ## Fireproof
 

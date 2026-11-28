@@ -33,6 +33,7 @@ use super::guns::Gun;
 use super::larder_world::Rules;
 use super::rounds::{bursts, casts, cycle, plain_bursts, volley, Card, Cast, RoundRules};
 use super::squad::R_MAX;
+use super::turrets::{Turret, TurretKind};
 
 /// The dish scale the game's planets run at (`larder-world`'s `scale=2`):
 /// fine cells a dish cell, which sets where the strike cap bites.
@@ -67,6 +68,18 @@ pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f3
     let n = |k: Card| cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == k).count() as f32;
     // Past the cap the area comes back as shots (`Game::strike_over`).
     let rate = fire_rate(gun, n(Card::Rate), rules);
+    let per_shot = shot_area(strike, cards, rules, rr);
+    rate * gun.shots.max(1) as f32 * per_shot / unit * DAMAGE
+}
+
+/// The slime one shot of `cards` clears if every bullet lands, by area
+/// (fine cells squared, without the pi), its strike `strike` fine cells
+/// (a bullet's `Rules::strike`, a shell's blast, a spray spot's kill):
+/// each bullet in turn's strikes, kill bursts, pieces and what it
+/// carries, averaged over the cards' turn.
+fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32 {
+    let sc = SCALE;
+    let n = |k: Card| cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == k).count() as f32;
     let pierce = n(Card::Pierce);
     let split = n(Card::Split) as i32;
     let all = casts(cards);
@@ -115,14 +128,60 @@ pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f3
         shape.pellets.max(1) as f32 * (hits * area(r) + kill_hits * kill + pieces + carried)
     }
     let turn = cycle(&all);
-    let per_shot = if turn.is_empty() {
+    if turn.is_empty() {
         // No cast: the plain bullet.
         let plain = casts(&[Card::Plain]);
         bullet(0, &plain, strike, pierce, split, rules, rr, sc, 0)
     } else {
         turn.iter().map(|&id| volley(&all, id as usize - 1).into_iter().map(|j| bullet(j, &all, strike, pierce, split, rules, rr, sc, 0)).sum::<f32>()).sum::<f32>() / turn.len() as f32
+    }
+}
+
+/// **A turret design's damage a second, estimated** (the review of
+/// 2026-11-28: the shop's turret table had no DPS, so a turret could not be
+/// weighed against a gun): one turret of design `t` firing `cards` (its
+/// loadout's; none for a design not yet in one), in `estimate`'s unit and
+/// on its terms, every shot landing. By its style, as `buildings.rs` fires
+/// it:
+/// - aimed (`TurretKind::Gun`): the rifle's bullet at `turret_every` over
+///   its rate roll, its fan of `shots` bullets a pull;
+/// - lobbed and the hunter: `shots` shells a volley, each a strike of the
+///   style's blast times its blast roll (`fire_shells`), every
+///   `mortar_every` (`hunter_every`) over its rate roll;
+/// - sprayed: `shots` spots a sweep, each its cast struck at
+///   `sprayer_plain` (`rounds::spray`), every `sprayer_every` over its rate.
+///
+/// Rate cards speed each style alike. Not counted, as for a gun: misses,
+/// a shell's flight (slime that moved away), spots on bare ground, and
+/// the cards that work over time.
+pub fn turret_estimate(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32 {
+    let sc = SCALE;
+    let b = &rules.build;
+    let unit = area((Rules::default().strike * sc).min(R_MAX));
+    let strike = match t.kind {
+        TurretKind::Gun => rules.strike * sc,
+        TurretKind::Lobber => b.mortar_blast * t.blast * sc,
+        TurretKind::Hunter => b.hunter_blast * t.blast * sc,
+        TurretKind::Sprayer => b.sprayer_plain * sc,
     };
-    rate * gun.shots.max(1) as f32 * per_shot / unit * DAMAGE
+    turret_rate(t, cards, rules) * t.shots.max(1) as f32 * shot_area(strike, cards, rules, rr) / unit * DAMAGE
+}
+
+/// Shots (volleys, sweeps) a second of one turret of design `t` with
+/// `cards`: its style's gap over its rate roll and the Rate cards,
+/// snapped to whole ticks as `Game::secs` fires it.
+pub fn turret_rate(t: &Turret, cards: &[Card], rules: &Rules) -> f32 {
+    let b = &rules.build;
+    let every = match t.kind {
+        TurretKind::Gun => b.turret_every,
+        TurretKind::Lobber => b.mortar_every,
+        TurretKind::Hunter => b.hunter_every,
+        TurretKind::Sprayer => b.sprayer_every,
+    };
+    let rate_cards = cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == Card::Rate).count() as f32;
+    let every = every / t.rate.max(0.01) / (1.0 + rules.rate_card * rate_cards).max(0.01);
+    let tps = rules.tps.max(1) as f32;
+    tps / (every * tps).round().max(1.0)
 }
 
 /// **The gun's stats as it fires with its cards** (the owner, 2026-11-22
@@ -198,6 +257,31 @@ mod tests {
         assert!((extra - blast).abs() < 0.05 * blast.max(1.0), "needle blast adds {extra}, a blast {blast}");
         let pierced = est(&g, &[Card::Pierce, Card::Blast]) - est(&g, &[Card::Pierce]);
         assert!((pierced - 2.0 * blast).abs() < 0.05 * blast.max(1.0), "pierced blast adds {pierced}");
+    }
+
+    /// A turret's estimate (the review of 11-28) on the gun's terms: the
+    /// average Sentry, the rifle's plain bullet, is 10 a shot, one every
+    /// `turret_every` in whole ticks; a Mortar's shell clears its
+    /// wider strike's area; Rate cards speed every style.
+    #[test]
+    fn a_turret_reads_on_the_guns_scale() {
+        let (rules, rr) = (Rules::default(), RoundRules::default());
+        let sentry = Turret::average(super::super::turrets::Family::Sentry);
+        let shot = turret_estimate(&sentry, &[], &rules, &rr) / turret_rate(&sentry, &[], &rules);
+        assert!((shot - DAMAGE).abs() < 0.01, "a Sentry's shot is the rifle's: {shot}");
+        // One every `turret_every`, snapped to whole ticks as the game fires
+        // (0.5 s at 15 a second is 8 ticks: 1.875 a second).
+        let tps = rules.tps as f32;
+        let want = tps / (rules.build.turret_every * tps).round();
+        assert!((turret_rate(&sentry, &[], &rules) - want).abs() < 1e-4, "{} a second, want {want}", turret_rate(&sentry, &[], &rules));
+        let mortar = Turret::average(super::super::turrets::Family::Mortar);
+        let shell = turret_estimate(&mortar, &[], &rules, &rr) / turret_rate(&mortar, &[], &rules);
+        // Its strike's area over the bullet's: 3 cells against 2.5 is 14.4.
+        let want = DAMAGE * (rules.build.mortar_blast / rules.strike).powi(2);
+        assert!(shell > DAMAGE && (shell - want).abs() < 0.01, "a shell is its strike's area: {shell}, want {want}");
+        for t in [sentry, mortar] {
+            assert!(turret_rate(&t, &[Card::Rate], &rules) > turret_rate(&t, &[], &rules), "{:?}", t.kind);
+        }
     }
 
     fn est(gun: &Gun, cards: &[Card]) -> f32 {
