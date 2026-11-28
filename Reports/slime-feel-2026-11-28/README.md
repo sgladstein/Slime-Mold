@@ -4,9 +4,9 @@ The owner, 18:10Z: "The individual walkers look bad with just red octagon
 around them. A lot of the slime look, looks like filters/visual placed on
 top of the simulation. How do we make it look more organic, natural,
 simulation based, cohesive, pretty." Three reviews ran in parallel:
-`review-layers.md` (what each layer of the slime look does),
-`review-techniques.md` (how organic sims are drawn elsewhere) and
-`review-data.md` (what simulation data could drive the look). Then he
+[review-layers.md](review-layers.md) (what each layer of the slime look does),
+[review-techniques.md](review-techniques.md) (how organic sims are drawn elsewhere) and
+[review-data.md](review-data.md) (what simulation data could drive the look). Then he
 asked for all three feels mocked up (18:26Z).
 
 Page: `index.html`. It holds clips at 3 s, 10 frames a second, of today
