@@ -48,6 +48,17 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-28, wall repair priced and paced by the placed wall (thread
+"Balance check the walls", owner's card 17:56Z "Fix repair, leave wall
+health").** `Game::wall_need` returns the placed health too (cells x
+`wall_full(1)`): `repair_price`, `repair_left` and `mend_wall_turn` charge a
+health point what it cost to build and mend a level-1 wall's health over
+the raise time at any level (#935 had level 4 at a quarter the food and 4x
+the speed). Test `a_hardened_wall_mends_at_its_build_price_and_the_placed_pace`.
+Built on #937 (no repair under attack). `run::WALL_HP` unchanged until the
+owner plays it; numbers in `Reports/wall-balance-2026-11-28.md`. Next: the
+bot never hardens or repairs walls; teach it if a wall census is asked for.
+
 **2026-11-28, select, repair and re-arm buildings (thread "Select
 buildings to repair and re-arm").** Owner 15:53Z asked to click a building
 to see its health, repair it and change a turret's loadout; it existed only
