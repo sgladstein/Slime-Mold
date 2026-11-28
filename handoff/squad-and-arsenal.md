@@ -48,6 +48,22 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-28, select, repair and re-arm buildings (thread "Select
+buildings to repair and re-arm").** Owner 15:53Z asked to click a building
+to see its health, repair it and change a turret's loadout; it existed only
+after Esc. His card (16:13Z): Ctrl + click picks a building while a squad
+stays commanded (`squad_box`; `App::building_shown` in draw.rs; Esc or a
+plain click gives the card back); building bars span the building
+(`Marks::health_bar`, `draw::building_health`) and Alt shows all with
+numbers (`App::alt`); Repair reuses `Order::Build` on a standing hurt
+building (`Game::hurt`, `hurt_at`, `repair_price`, `repair_left`, `mend` in
+raising.rs; `Game::repaired`; idle soldiers never repair); Refit
+(`Cmd::Refit`, `Game::refits`/`refit`) and Edit loadout on a design's card
+(ids `REPAIR`, `REFIT`, `EDIT_LOADOUT`). Not done: wall and door repair (cell
+wear is in the GPU ground, needs a `World` call that restores worn cells);
+the run bot does not repair. Page:
+https://claude.ai/artifact/Usi2HQXfL8pb8W7ozhuGR4
+
 **2026-11-28, formations on the move (thread "Improve squad formations on
 the move").** Owner 06:12Z: spread squads "get all disorganized" when sent.
 Causes measured with `move_tests::probe_order` (ignored; `MOVE_MAPS`,

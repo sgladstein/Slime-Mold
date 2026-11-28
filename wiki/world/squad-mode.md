@@ -7,6 +7,7 @@ sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
   - Reports/build-flow-2026-11-14/README.md
+  - Reports/building-select-2026-11-28/README.md
   - Reports/command-card-2026-11-15/README.md
   - Reports/formations-on-the-move-2026-11-28/README.md
   - Reports/free-camera-2026-11-15/README.md
@@ -186,9 +187,21 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   `App::unheld` in the window), Heal; Buy, Pump, Wall, Build, Tools, Formation. (The RTS
   round keeps one fire button that cycles hold, defend and free.) The Build page (option 1, 19:53Z):
   turret, pump, wall, lure, siren, then the lures' switch and Back. With no
-  squad commanded a click on a building selects it: its health, level and
-  state, and its card (call off, demolish for half its price back, upgrade a
-  pump, switch a lure).
+  squad commanded a click on a building selects it, and with one commanded
+  Ctrl + click does (owner's card 2026-11-28 16:13Z; Esc or a plain click
+  gives the card back to the squad, which stays commanded): its health,
+  level and state, a bought design's name, rolls and cards, and its card
+  (call off, demolish for half its price back, upgrade a pump, switch a
+  lure, Repair, and on a design Refit and Edit loadout). **Repair**: a
+  right click on a hurt building with a squad, or the card's Repair, sends
+  the squad to mend it at its build rate, paying the share of its price
+  its lost health is as it works; slime on it stops the work; idle soldiers
+  never repair on their own; walls and doors are not repaired (their wear
+  is in the ground's cells). **Refit** points one building at another
+  quick-build design of its body; **Edit loadout** opens the loadout panel
+  on its design's loadout. Building health bars span the building on
+  screen, and **Alt** shows every building's bar and number
+  ([stills](../../Reports/building-select-2026-11-28/README.md)).
 - **The device slot** (owner 2026-11-21 06:55Z: "One device slot per squad,
   on a cooldown", his 11-16 gun-system ruling, step E's first part). The
   Tools page (E) throws from the squad you command: a soldier of it within

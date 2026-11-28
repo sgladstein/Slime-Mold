@@ -412,6 +412,10 @@ pub struct Game<W: World> {
     pub price_base: f32,
     pub harvested: f32,
     pub stolen: f32,
+    /// Food spent mending buildings (`Game::mend`, 2026-11-28); in `spent`
+    /// too. Default for a save from before it.
+    #[serde(default)]
+    pub repaired: f32,
     /// Shots fired (with bullets, once a bullet, not once a leg).
     pub shots: u32,
     pub killed: u32,
@@ -800,6 +804,7 @@ impl<W: World> Game<W> {
             price_base: 0.0,
             harvested: 0.0,
             stolen: 0.0,
+            repaired: 0.0,
             shots: 0,
             killed: 0,
             fire_killed: 0,

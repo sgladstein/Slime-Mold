@@ -111,6 +111,10 @@ pub enum Cmd {
     /// 2026-11-27); None, the standard rifle. Sent after its
     /// `TurretLoad`, and read only while it has a deck of its own.
     TurretArm(u32, Option<Gun>),
+    /// Building `b` fires quick-build slot `s`'s design from now on
+    /// (Refit, owner's card 2026-11-28 16:13Z): a design of its own body,
+    /// at once and free; its builders' work and its health stay.
+    Refit(u32, u8),
     /// The run's turret design for building kind slot `i`
     /// (`buildings::DESIGN_KINDS`, `Game::designs`; owner 2026-11-27
     /// 21:36Z); None: the kind fires by `BuildRules` alone.
@@ -178,6 +182,7 @@ impl Cmd {
             Cmd::Design(i, Some(t)) => format!("design {i} {}", t.word()),
             Cmd::TurretArm(b, None) => format!("tarm {b} none"),
             Cmd::TurretArm(b, Some(g)) => format!("tarm {b} {}", g.to_words()),
+            Cmd::Refit(b, slot) => format!("refit {b} {slot}"),
             Cmd::TurretLoad(b, l, d) => format!("tload {b} {} {}", l.map_or("-".to_string(), |l| l.to_string()), d.map_or("army".to_string(), |d| super::super::rounds::name(&d.cards()))),
             Cmd::Door(a, b) => format!("door {} {} {} {}", a.0, a.1, b.0, b.1),
         }
@@ -239,6 +244,7 @@ impl Cmd {
             "design" if w.get(2) == Some(&"none") => return Some(Cmd::Design(w.get(1)?.parse().ok()?, None)),
             "design" => return Some(Cmd::Design(w.get(1)?.parse().ok()?, Some(crate::mould::turrets::Turret::from_word(w.get(2)?)?))),
             "tarm" if w.get(2) == Some(&"none") => return Some(Cmd::TurretArm(w.get(1)?.parse().ok()?, None)),
+            "refit" => return Some(Cmd::Refit(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
             "tarm" => return Some(Cmd::TurretArm(w.get(1)?.parse().ok()?, Some(Gun::from_words(&w[2..])?))),
             "arm" => return Some(Cmd::Arm(w.get(1)?.parse().ok()?, Some(Gun::from_words(&w[2..])?))),
             "load" if w.get(2) == Some(&"army") => return Some(Cmd::Load(w.get(1)?.parse().ok()?, None)),
@@ -383,6 +389,7 @@ impl<W: World> Game<W> {
                 }
                 None => false,
             },
+            Cmd::Refit(b, slot) => self.refit(b as usize, slot as usize),
             Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
             Cmd::Device(q, t) => self.device(q as usize, t),
             Cmd::Auto(m) => {

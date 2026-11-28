@@ -108,6 +108,7 @@ impl ApplicationHandler for App {
             WindowEvent::ModifiersChanged(m) => {
                 self.shift = m.state().shift_key();
                 self.ctrl = m.state().control_key();
+                self.alt = m.state().alt_key();
                 (self.controls.shift, self.controls.ctrl) = (self.shift, self.ctrl);
             }
             WindowEvent::KeyboardInput { event, .. } => {

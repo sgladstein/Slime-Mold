@@ -1,0 +1,210 @@
+<title>Building Select and Repair</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column; each design is a real game still with the proposed HUD drawn over it, then a short "what changes" list. */
+:root{
+  --bg:#f3f5f2; --panel:#ffffff; --fg:#18201b; --muted:#5b665f; --line:#d9dfda;
+  --accent:#c9851c; --accentsoft:#f6e7cc; --good:#2f8a4e; --warn:#b8741a; --bad:#c2402f;
+  --display:"Space Grotesk",Inter,system-ui,sans-serif; --body:Inter,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  /* the game's HUD, the same in both themes */
+  --hud:#141b24; --hudcell:#1d2733; --hudline:#33404f; --hudtext:#e8edf2; --hudmuted:#94a3b3; --hudgood:#54d27a;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111613; --panel:#19201c; --fg:#e6ece7; --muted:#9aa69e; --line:#2c3630; --accent:#e5a443; --accentsoft:#3a2d17; --good:#5ccf80; --warn:#e5a443; --bad:#ef6f5c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --panel:#19201c; --fg:#e6ece7; --muted:#9aa69e; --line:#2c3630; --accent:#e5a443; --accentsoft:#3a2d17; --good:#5ccf80; --warn:#e5a443; --bad:#ef6f5c; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:2.1rem}
+h2{font-size:1.45rem}
+h3{font-size:1.05rem}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted);font-size:1.05rem}
+section{display:flex;flex-direction:column;gap:14px}
+.eyebrow{font:600 .72rem/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+kbd{font:500 .8em var(--mono);background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+ul,ol{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px;max-width:70ch}
+.rec{display:inline-block;font:600 .7rem/1 var(--body);letter-spacing:.06em;text-transform:uppercase;background:var(--accentsoft);color:var(--accent);padding:4px 7px;border-radius:4px;vertical-align:middle;margin-left:6px}
+.note{color:var(--muted);font-size:.9rem}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.opt{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.opt.pick{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.opt h3 small{font-family:var(--body);font-weight:500;color:var(--muted);font-size:.8rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:.9rem}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font:600 .75rem var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td b{font-weight:600}
+.new{color:var(--accent);font-weight:600}
+
+/* ---------- game still + overlay ---------- */
+.shot{position:relative;container-type:inline-size;width:100%;max-width:100%;aspect-ratio:16/10;border-radius:8px;overflow:hidden;background:#222;box-shadow:0 1px 0 var(--line)}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}
+.cap{font-size:.85rem;color:var(--muted)}
+.ring{position:absolute;border:.22cqw solid #fff;border-radius:50%;transform:translate(-50%,-50%)}
+.ring.amber{border-color:#ffc35a;box-shadow:0 0 1.2cqw #ffc35a88}
+.hb{position:absolute;transform:translate(-50%,0);display:flex;align-items:center;gap:.4cqw;font:600 1.05cqw/1 var(--mono);color:#fff;text-shadow:0 0 .3cqw #000,0 0 .3cqw #000}
+.hb i{display:block;width:6cqw;height:.75cqw;background:#2a2f33;border:.12cqw solid #0009;border-radius:.2cqw;overflow:hidden;position:relative}
+.hb i b{position:absolute;inset:0 auto 0 0;background:var(--hudgood)}
+.hb i b.amb{background:#f0be46}
+.hb i b.red{background:#eb5046}
+.hb i u{position:absolute;inset:0 auto 0 0;background:#b6f5c7;opacity:.55}
+.tag{position:absolute;transform:translate(-50%,-100%);background:#141b24ee;color:#e8edf2;font:500 1.05cqw/1.3 var(--body);padding:.5cqw .8cqw;border-radius:.5cqw;border:.1cqw solid #33404f;white-space:nowrap}
+.tag em{font-style:normal;color:#ffc35a}
+.dash{position:absolute;height:0;border-top:.25cqw dashed #ffc35a;transform-origin:0 0}
+.mhud{position:absolute;left:0;right:0;bottom:0;height:10.9%;background:#0e141bee;display:flex;gap:.8cqw;padding:.6cqw .5cqw;box-sizing:border-box;color:var(--hudtext);font-family:var(--body)}
+.mp{background:var(--hud);border:.1cqw solid var(--hudline);border-radius:.5cqw;padding:.5cqw .8cqw;display:flex;flex-direction:column;gap:.3cqw;min-width:0}
+.mp .t{font:600 1.2cqw/1.1 var(--body)}
+.mp .s{font:400 .9cqw/1.2 var(--body);color:var(--hudmuted)}
+.bigbar{display:flex;align-items:center;gap:.6cqw;font:600 1cqw/1 var(--mono)}
+.bigbar i{display:block;flex:1;height:1cqw;background:#2a2f33;border-radius:.3cqw;overflow:hidden;position:relative}
+.bigbar i b{position:absolute;inset:0 auto 0 0;background:var(--hudgood)}
+.grid6{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr;gap:.4cqw;flex:1}
+.c{background:var(--hudcell);border:.1cqw solid var(--hudline);border-radius:.35cqw;display:flex;align-items:center;justify-content:space-between;padding:0 .6cqw;font:500 .95cqw/1.1 var(--body);gap:.3cqw;min-width:0}
+.c span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.c small{display:block;color:#79c3ff;font-size:.8cqw}
+.c.hot{border-color:#ffc35a;box-shadow:0 0 0 .1cqw #ffc35a inset}
+.c kbd{background:#0e141b;border-color:#33404f;color:#94a3b3;font-size:.75cqw;padding:0 .3cqw}
+.c.off{opacity:.35}
+.pill{position:absolute;left:1%;top:2.2%;background:#141b24ee;color:#e8edf2;border:.1cqw solid #ffc35a;border-radius:.6cqw;padding:.5cqw .9cqw;font:500 1.1cqw/1.2 var(--body)}
+.pill b{color:#ffc35a}
+.cover{position:absolute;background:#0e141b}
+.list{position:absolute;right:1%;top:12%;width:21%;background:#141b24ee;border:.1cqw solid #33404f;border-radius:.6cqw;padding:.7cqw;display:flex;flex-direction:column;gap:.45cqw;color:#e8edf2;font:500 .95cqw/1.2 var(--body)}
+.list .row{display:grid;grid-template-columns:1fr 6.5cqw 3.5cqw;align-items:center;gap:.5cqw;padding:.25cqw .4cqw;border-radius:.3cqw}
+.list .row.sel{background:#ffc35a22;outline:.1cqw solid #ffc35a}
+.list .bar{height:.65cqw;background:#2a2f33;border-radius:.2cqw;overflow:hidden;position:relative}
+.list .bar b{position:absolute;inset:0 auto 0 0}
+.list .h{font:600 .8cqw/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:#94a3b3;display:flex;justify-content:space-between}
+.list .n{font-family:var(--mono);font-size:.85cqw;text-align:right;color:#cbd5df}
+@media (prefers-reduced-motion:no-preference){.ring.amber{animation:p 1.6s ease-in-out infinite}@keyframes p{50%{box-shadow:0 0 2cqw #ffc35acc}}}
+</style>
+
+<main>
+<header style="display:flex;flex-direction:column;gap:10px">
+  <span class="eyebrow">Plasmodia · buildings · 28 Nov</span>
+  <h1>Click a building: see its health, repair it, change its loadout</h1>
+  <p class="lede">What the game has today, why it was hard to find, and three designs for the same abilities. Every picture is a real frame of planet 1 (seed 1, 100 s in, three turrets placed for the film) with the proposed HUD drawn over it. The overlays are mockups; nothing here is built yet.</p>
+</header>
+
+<section>
+  <span class="eyebrow">Today</span>
+  <h2>It exists, but only after Esc</h2>
+  <div class="shot"><img src="today.jpg" alt="Planet 1 with a turret selected: bottom panel shows Turret, watching, 295 / 300 health; card shows Demolish, Render, Loadout 2"></div>
+  <p class="cap">Today's game with the top-middle turret selected. The panel shows its health bar and numbers (295 / 300); the card shows Demolish, Render and Loadout.</p>
+  <ol>
+    <li>Press <kbd>Esc</kbd> so no squad is commanded. While one is, a left click fires at that spot, so clicking a building does nothing. This is the step that hides the feature.</li>
+    <li>Left-click the building. It gets a ring, the panel shows health, range and rate, and the card shows its actions.</li>
+    <li>On the map, a building that drops below 95% health gets a thin bar under it (20 px wide, 2 px tall). You can see one under the lower turret above. At 4K it's very easy to miss.</li>
+    <li>Loadouts: a turret bought in a run is a design, and all copies of a design share one loadout (your 11-27 21:42Z rule). Its card has no loadout button; <kbd>H</kbd> opens the loadout panel, which pauses the game. The "Loadout 2" button in the still only shows up on the film's placed turrets, which aren't designs.</li>
+    <li><b>Repair doesn't exist.</b> A hurt building stays hurt until you demolish it and build another.</li>
+  </ol>
+</section>
+
+<section>
+  <span class="eyebrow">Design A</span>
+  <h2>Ctrl-click a building while still commanding your squad <span class="rec">recommended</span></h2>
+  <div class="shot">
+    <img src="today.jpg" alt="Mockup: lower turret ringed in amber, squad still commanded, building card with Repair, Refit, Edit loadout">
+    <div class="ring amber" style="left:47.4%;top:58.8%;width:8.5%;aspect-ratio:1"></div>
+    <div class="pill">Squad 1 still in command · <b>Esc</b> or click ground to go back to its card</div>
+    <div class="mhud">
+      <div class="mp" style="width:20%"><div class="t">Squad 1 · 4</div><div class="s">blob, tight · fire: defend</div><div class="s" style="color:#ffc35a">card shows: the turret</div></div>
+      <div class="mp" style="width:24%">
+        <div class="t">Sentry turret <span style="color:#94a3b3;font-weight:400;font-size:.9cqw">· quick slot 1</span></div>
+        <div class="bigbar"><i><b style="width:91%"></b></i>274 / 300</div>
+        <div class="s">Range 22 · 2.5 shots/s · Rifle, Pierce, Burn · slime on it 6</div>
+      </div>
+      <div class="grid6">
+        <div class="c hot"><span>Repair<small>26 food</small></span><kbd>R</kbd></div>
+        <div class="c"><span>Refit<small>other design</small></span><kbd>F</kbd></div>
+        <div class="c"><span>Edit loadout<small>all Sentry</small></span><kbd>H</kbd></div>
+        <div class="c"><span>Render<small>600</small></span><kbd>U</kbd></div>
+        <div class="c"><span>Demolish<small>+175</small></span><kbd>Del</kbd></div>
+        <div class="c"><span>Back to squad</span><kbd>Esc</kbd></div>
+        <div class="c off"></div><div class="c off"></div>
+      </div>
+    </div>
+  </div>
+  <p class="cap">Mockup. <kbd>Ctrl</kbd> already shows the pick cursor and Ctrl-click already picks a squad, so the same gesture picks a building. The squad keeps its orders and stays yours; only the card and panel switch to the building.</p>
+  <ul>
+    <li><b>Select:</b> Ctrl + left click on any building, whether or not a squad is commanded. A plain left click keeps working as it does today once you've pressed Esc. Esc or a click on open ground gives the card back to the squad.</li>
+    <li><b>Panel:</b> a bigger health bar with numbers, the design's name, and its real stats: range, rate, gun and cards. The mortar, sprayer and hunter would show their own numbers, not the old turret's.</li>
+    <li><b>Repair (R):</b> the commanded squad walks over and mends it (Design C covers how that works).</li>
+    <li><b>Refit (F):</b> pick another design you own of the same body, such as a better Sentry you bought later. This one building switches to it. The shared-loadout rule stays, because each design still has one loadout.</li>
+    <li><b>Edit loadout (H):</b> opens the loadout panel already on this design's loadout (pauses, as H does now). The card says it changes every copy.</li>
+  </ul>
+</section>
+
+<section>
+  <span class="eyebrow">Design B</span>
+  <h2>Health you can read without selecting anything</h2>
+  <div class="shot">
+    <img src="today.jpg" alt="Mockup: every building shows a larger health bar with numbers while Alt is held">
+    <div class="hb" style="left:39.5%;top:51%"><i><b style="width:98%"></b></i>294</div>
+    <div class="hb" style="left:47.4%;top:65%"><i><b class="amb" style="width:58%"></b></i>174</div>
+    <div class="hb" style="left:58.6%;top:42.8%"><i><b style="width:98%"></b></i>295</div>
+    <div class="tag" style="left:47.4%;top:63.6%">Sentry · <em>174 / 300</em> · slime on it 6</div>
+    <div class="pill">Holding <b>Alt</b>: every building's health</div>
+    <div class="list">
+      <div class="h"><span>Buildings</span><span>Tab</span></div>
+      <div class="row sel"><span>Sentry · near crystal</span><span class="bar"><b style="width:58%;background:#f0be46"></b></span><span class="n">174</span></div>
+      <div class="row"><span>Sentry · west</span><span class="bar"><b style="width:98%;background:#54d27a"></b></span><span class="n">294</span></div>
+      <div class="row"><span>Sentry · north</span><span class="bar"><b style="width:98%;background:#54d27a"></b></span><span class="n">295</span></div>
+      <div class="row"><span>Pump 2 · lvl 1</span><span class="bar"><b style="width:100%;background:#54d27a"></b></span><span class="n">400</span></div>
+      <div class="row"><span>Wall · east</span><span class="bar"><b style="width:31%;background:#eb5046"></b></span><span class="n">31%</span></div>
+    </div>
+  </div>
+  <p class="cap">Mockup. The lower turret is drawn more damaged (174) than in the real frame (274) to show the amber step. The list on the right is option B2 below.</p>
+  <div class="cols">
+    <div class="opt pick"><h3>B1 · Bars that scale with the screen, Alt for all <small>(with A)</small></h3><p>A hurt building's bar is drawn at the size of a soldier's, so it stays readable at 4K. While you hold <kbd>Alt</kbd>, every building shows its bar and number, and hovering one shows a one-line tag. That's the usual RTS move, and it covers the whole base in one glance.</p></div>
+    <div class="opt"><h3>B2 · A Buildings list <small>(alternative to A)</small></h3><p>A list you open with <kbd>Tab</kbd>: every building, its health, and the worst one first. Clicking a row jumps the camera there and selects it, so you never need to click on the map at all. It's more screen space, but it's the only option that also finds a building that's off screen.</p></div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Design C</span>
+  <h2>Repair: the squad mends it, the bar fills</h2>
+  <div class="shot">
+    <img src="today.jpg" alt="Mockup: squad walking to the damaged turret, bar filling with a lighter segment, tag reading repairing 9 s, 26 food">
+    <div class="dash" style="left:52%;top:43%;width:13%;transform:rotate(99deg)"></div>
+    <div class="hb" style="left:47.4%;top:65%"><i><b class="amb" style="width:58%"></b><u style="width:100%;clip-path:inset(0 0 0 58%)"></u></i>174 → 300</div>
+    <div class="tag" style="left:47.4%;top:63.6%">Repairing · <em>9 s</em> · 26 food</div>
+    <div class="pill">Squad 1: <b>repair</b> the turret (right-click a hurt building)</div>
+  </div>
+  <p class="cap">Mockup. The pale part of the bar is the health still to come; it turns green as the soldiers work.</p>
+  <div class="cols">
+    <div class="opt pick"><h3>C1 · Squad repairs, like building <span class="rec">recommended</span></h3><p>Right-click a hurt building with your squad, or press Repair on its card. The soldiers walk there and mend it at their build rate, and the food is paid as they work: the lost share of its price, for example 26 food for 26 of 300 health on a 300-food turret. It works exactly like right-clicking an unfinished building today. You can watch it happen, it costs the squad time it isn't fighting, and slime on the building stops the work.</p></div>
+    <div class="opt"><h3>C2 · Pay and it's fixed</h3><p>Repair on the card fixes it at once for food. It's simple, but nothing happens on screen and it's never a trade-off in a fight. It cuts against "every tool must deliver something you can see."</p></div>
+    <div class="opt"><h3>C3 · Mends itself when left alone</h3><p>A building with no slime on it for 10 s slowly heals for free. That's no extra work for you, but you can't do anything to speed it up. It could sit on top of C1 as a slow trickle.</p></div>
+  </div>
+</section>
+
+<section>
+  <span class="eyebrow">Every structure</span>
+  <h2>What each one should show and offer when selected</h2>
+  <p>The structures you can build in a run today are the pump, the lure, the wall, the door, and the four turret bodies (turret, mortar, sprayer, hunter) through your quick-build slots. Your base (the larder) can be selected too. The outpost and siren are hidden in runs. <span class="new">Orange</span> is new.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Structure</th><th>Panel shows today</th><th>Card today</th><th>Proposed panel</th><th>Proposed card</th></tr></thead>
+    <tbody>
+      <tr><td><b>Turret bodies</b><br>turret, mortar, sprayer, hunter</td><td>Health, "firing/watching", range, rate, gun (the mortar/sprayer/hunter show the old fixed numbers)</td><td>Demolish, Render (turret only)</td><td>Health, <span class="new">design name and family, its rolled range, rate, shots, blast, its loadout's cards, kills and food rendered this planet</span>; the range ring is drawn while selected</td><td><span class="new">Repair</span>, <span class="new">Refit</span>, <span class="new">Edit loadout</span>, Render, Demolish, <span class="new">Hold fire / free</span></td></tr>
+      <tr><td><b>Pump</b></td><td>Health, level, food a second, "crystal spent"</td><td>Demolish, Upgrade</td><td>Health, level, food a second, <span class="new">food pumped so far, crystal left</span></td><td><span class="new">Repair</span>, Upgrade, Demolish, <span class="new">Move to the next crystal</span> (a demolish and rebuild in one order once its crystal is spent)</td></tr>
+      <tr><td><b>Wall</b></td><td>A health bar for the wall as a whole; thickness, level</td><td>Demolish (greyed), Harden</td><td><span class="new">The worst cell's health and how many cells are under half</span>; worn cells tinted on the map while selected</td><td><span class="new">Repair (mends worn cells along it)</span>, Harden, <span class="new">Add a door here</span></td></tr>
+      <tr><td><b>Door</b></td><td>As a wall, with "your soldiers walk through"</td><td>As a wall</td><td>As a wall, <span class="new">plus open/shut</span></td><td><span class="new">Repair</span>, Harden (its wall), <span class="new">Lock: soldiers can't pass either</span> (only if you want it)</td></tr>
+      <tr><td><b>Lure</b></td><td>Health, on/off</td><td>Demolish, Switch</td><td>Health, on/off, <span class="new">how far its scent reaches now and slime drawn in</span></td><td><span class="new">Repair</span>, Switch, Demolish</td></tr>
+      <tr><td><b>Your base</b></td><td>Bank, harvested, eaten, soldiers</td><td>Right-click sets the rally point</td><td>As today, <span class="new">plus its health if the slime can hurt it</span></td><td>Buy soldier, rally point</td></tr>
+      <tr><td><b>Any ghost</b> (being built)</td><td>Built %, builders</td><td>Call it off</td><td>As today, <span class="new">seconds left</span> (on the map already)</td><td>Call it off, <span class="new">Send the commanded squad to build it</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The wall row needs a quick check: a wall's wear lives in its ground cells, so what "its health" means differs from the other buildings. I'll confirm what the panel's bar actually tracks before building that row.</p>
+</section>
+
+<section>
+  <span class="eyebrow">My pick</span>
+  <h2>A + B1 + C1, with Refit and Edit loadout on the card</h2>
+  <p>Ctrl-click picks a building without letting go of your squad. Hurt buildings get readable bars and Alt shows them all. Repair is a squad order you can watch, paid as it goes. Refit changes one turret to another design you own, and Edit loadout opens H on that design's loadout. Everything lands switched on. The Buildings list (B2) is an easy follow-up if Alt isn't enough once you play it.</p>
+</section>
+</main>

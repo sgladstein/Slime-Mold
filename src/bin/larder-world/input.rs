@@ -208,7 +208,10 @@ impl App {
     /// unfinished or nobody went.
     pub(super) fn resume(&mut self, sel: &[usize], b: usize) -> bool {
         let Some(g) = &self.game else { return false };
-        let Some(bd) = g.buildings.get(b).copied().filter(|bd| bd.alive && bd.built < 1.0) else { return false };
+        // A hurt standing one is mended the same way (2026-11-28).
+        let mend = g.hurt(b);
+        let price = g.repair_price(b);
+        let Some(bd) = g.buildings.get(b).copied().filter(|bd| bd.alive && (bd.built < 1.0 || mend)) else { return false };
         let squad = g.active.filter(|_| g.rules.squads && self.sq.is_some());
         let picked = self.living(sel);
         let shift = self.shift;
@@ -226,8 +229,12 @@ impl App {
                 Kind::Wall { .. } => "wall",
                 k => k.name(),
             };
-            let done = (bd.built * 100.0).floor();
-            self.hud.alert(&format!("Back to the {what} ({done:.0}% built)"), Some(bd.at), theme::GOOD);
+            if mend {
+                self.hud.alert(&format!("Repairing the {what}: {:.0} / {:.0} health, about {price:.0} food as they work", bd.hp, bd.max_hp), Some(bd.at), theme::GOOD);
+            } else {
+                let done = (bd.built * 100.0).floor();
+                self.hud.alert(&format!("Back to the {what} ({done:.0}% built)"), Some(bd.at), theme::GOOD);
+            }
         }
         went
     }
@@ -320,6 +327,43 @@ impl App {
             }
             SWITCH => {
                 g.apply(Cmd::Toggle(b));
+            }
+            // The commanded squad mends it, else the nearest live squad
+            // (2026-11-28); Shift queues it.
+            REPAIR => {
+                if g.active.is_none() {
+                    let near = g.live_squads().into_iter().filter_map(|q| g.middle(q).map(|m| (q, (m.0 - bd.at.0).hypot(m.1 - bd.at.1)))).min_by(|a, b| a.1.total_cmp(&b.1));
+                    if let Some((q, _)) = near {
+                        let price = g.repair_price(b);
+                        let shift = self.shift;
+                        let g = self.game.as_mut().unwrap();
+                        let o = Order::Build(b);
+                        if g.apply(if shift { Cmd::SquadQueue(q as u8, o) } else { Cmd::SquadOrder(q as u8, o) }) {
+                            self.hud.alert(&format!("Squad {} goes to repair the {what}: {:.0} / {:.0} health, about {price:.0} food as they work", q + 1, bd.hp, bd.max_hp), Some(bd.at), theme::GOOD);
+                        }
+                    }
+                } else {
+                    self.resume(&[], b);
+                }
+            }
+            REFIT => {
+                let Some(slot) = bd.slot else { return };
+                let others: Vec<usize> = g.refits(b).into_iter().filter(|&s| s != slot as usize).collect();
+                let Some(n) = others.iter().copied().find(|&s| s > slot as usize).or_else(|| others.first().copied()) else { return };
+                if g.apply(Cmd::Refit(b as u32, n as u8)) {
+                    let d = g.design_at(b).map_or_else(String::new, |d| d.line());
+                    self.hud.alert(&format!("Refitted this {what}: {d}"), Some(bd.at), theme::GOOD);
+                }
+            }
+            // The loadout panel, on its design's loadout (as H, paused).
+            EDIT_LOADOUT => {
+                let Some(l) = bd.slot.and_then(|s| self.args.run.as_ref()?.quick.get(s as usize).copied()) else { return };
+                self.open_loadouts();
+                if let Some(r) = self.run.as_mut() {
+                    if r.edit(l) {
+                        self.show_shop();
+                    }
+                }
             }
             // The run's next loadout, round from the last to the first;
             // one that follows the default goes on after the default.
@@ -419,7 +463,7 @@ impl App {
                 }
                 HudEvent::Command { id } => match id {
                     NEXT_ROUND => self.next_round(),
-                    CANCEL_BUILD | DEMOLISH | UPGRADE | SWITCH | TURRET_LOADOUT => self.building_action(id),
+                    CANCEL_BUILD | DEMOLISH | UPGRADE | SWITCH | TURRET_LOADOUT | REPAIR | REFIT | EDIT_LOADOUT => self.building_action(id),
                     HEAL_ORDER => self.squad_heal(),
                     FORM_PAGE => (self.form_page, self.build_page, self.tools_page) = (true, false, false),
                     F_BACK => self.form_page = false,
