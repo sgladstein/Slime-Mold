@@ -1288,7 +1288,7 @@ impl World for GpuWorld {
     }
 
     fn prey_news(&self) -> bool {
-        self.s.prey_life > 0.0 && self.s.prey_news > 0.0
+        self.s.prey_life > 0.0 && self.s.prey_news > 0.0 && self.s.prey_news_map <= 0.0
     }
 
     fn set_hunt_field(&mut self, field: Vec<u32>) {

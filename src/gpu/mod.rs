@@ -585,6 +585,17 @@ pub struct Settings {
     /// at G it reaches `prey_news` / G of its seconds past the slime's
     /// edge, so a piece near the one that heard hears too.
     pub prey_news_gap: f32,
+    /// Whether slime in a soldier's sight hears the news too
+    /// (`prey_news_air=1`; 0, as here: only slime that smells the trail),
+    /// as stage 0's knowledge took what shoots it as smelled: the `units`
+    /// pass marks each cell holding walkers in a prey soldier's sight.
+    pub prey_news_air: f32,
+    /// Keep the hunt's field with the body's news on (`prey_news_map=1`;
+    /// 0, as here): slime that has heard follows the news, the rest the
+    /// hunt's walking distance, as with the trail alone. On planet 2 the
+    /// news never reached the home body behind the rock ring, the slime
+    /// that bites today (11-28).
+    pub prey_news_map: f32,
     /// **The tether** (`tether=N`, 2026-11-18, the Enemy lane, from the
     /// Lab's one-body prototype; 0 off, as here): a walker on its own way
     /// out from the body (a breakaway, a cut-off walker making for food;
@@ -1009,6 +1020,8 @@ impl Settings {
             prey_r: 2.0,
             prey_news: 0.0,
             prey_news_gap: 0.0,
+            prey_news_air: 0.0,
+            prey_news_map: 0.0,
             tether: 0,
             crystal_keep: false,
             ceiling: 0,
@@ -1374,6 +1387,8 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "prey_r" => s.prey_r = f()?.max(0.0),
         "prey_news" => s.prey_news = f()?.max(0.0),
         "prey_news_gap" => s.prey_news_gap = f()?.max(0.0),
+        "prey_news_air" => s.prey_news_air = f()?.max(0.0),
+        "prey_news_map" => s.prey_news_map = f()?.max(0.0),
         // The tether (`tether=N`, 2026-11-18): slime on its way out from
         // the body steps only where it touches N others (Lab, one body:
         // Reports/lab-body-2026-11-18; 2 its pick).
@@ -2873,7 +2888,7 @@ impl Engine {
         b.extend(u32_bytes(&[squad::r2(s.prey_r)]));
         // The body's news (`prey_news`), in fine steps, only with the trail.
         let news_mem = if prey_keep > 0.0 { s.prey_news * PREY_TPS * self.dish.p.substeps.clamp(1, 255) as f32 } else { 0.0 };
-        b.extend(f32_bytes(&[news_mem, s.prey_news_gap, 0.0, 0.0]));
+        b.extend(f32_bytes(&[news_mem, s.prey_news_gap, s.prey_news_air, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

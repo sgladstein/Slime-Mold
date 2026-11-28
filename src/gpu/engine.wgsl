@@ -282,8 +282,9 @@ struct Params {
     // The body passes it on (2026-11-28, Params 1312 to 1328; `news_at`):
     // the fine steps a cell keeps the news that slime smelled the squad,
     // its age and its hops together (0 off), the age a hop over bare
-    // agar costs (0: the news stays in the slime), and two spare words.
-    news_mem: f32, news_gap: f32, news_pad1: f32, news_pad2: f32,
+    // agar costs (0: the news stays in the slime), whether slime in a
+    // soldier's sight hears of it too (`units`, > 0 on), and a spare word.
+    news_mem: f32, news_gap: f32, news_air: f32, news_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -1828,10 +1829,13 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         // The body's news (`news_at`): a calm walker that does not smell
         // the trail itself but whose slime has heard of it leans toward
         // where the news came from, by the hunt's pull, along the slime
-        // that carried it. With it on the game builds no hunt field.
+        // that carried it. The game builds no hunt field with it on unless
+        // `prey_news_map` keeps it, for the slime that has not heard.
+        var on_news = false;
         if (lb == 0u && !on_prey && P.news_mem > 0.0 && P.prey_w > 0.0) {
             let vh = news_at(here);
             if (vh > 0.0) {
+                on_news = true;
                 if (f > -1.0e5) { f += P.prey_w * news_near(wk.x, wk.y, h, so, vh); }
                 if (fl > -1.0e5) { fl += P.prey_w * news_near(wk.x, wk.y, h - sa, so, vh); }
                 if (fr > -1.0e5) { fr += P.prey_w * news_near(wk.x, wk.y, h + sa, so, vh); }
@@ -1841,7 +1845,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         // on the squad's trail leans down it, x `hunt`, as the lure's
         // lean. Calm only: a charging walker keeps its charge. Not where
         // the prey trail is smelled (above), which leads it there.
-        if (lb == 0u && P.hunt > 0.0 && !on_prey) {
+        if (lb == 0u && P.hunt > 0.0 && !on_prey && !on_news) {
             let dh = hunt_dist(here);
             if (dh != 0xFFFFFFFFu) {
                 // The Lab's haste (a longer step on the trail) is gone:
@@ -3765,6 +3769,7 @@ fn units(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_index)
     let nbh = (h + b - 1) / b;
     let over = (un.sight2 & OVER) != 0u;
     let sight2 = un.sight2 & ~(OVER | PREY);
+    let news_air = P.news_mem > 0.0 && P.news_air > 0.0 && (un.sight2 & PREY) != 0u;
     let rs = isqrt(sight2) + 2;
     let by0 = max(cy - rs, 0) / b;
     let by1 = min((cy + rs) / b, nbh - 1);
@@ -3784,7 +3789,14 @@ fn units(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_index)
             var n = 0u;
             for (var y = by * b; y < min((by + 1) * b, h); y++) {
                 for (var x = bx * b; x < min((bx + 1) * b, w); x++) {
-                    n += enemy_occ(u32(y * w + x));
+                    let e = enemy_occ(u32(y * w + x));
+                    n += e;
+                    // The body's news from the guns' reach (`news_air`,
+                    // stage 0's "what shoots it, it smells"): slime in a
+                    // soldier's sight hears of it now (the trail pass
+                    // keeps it only on slime and passes it on). Not in
+                    // `units1`, the one-thread pass kept to compare.
+                    if (e > 0u && news_air) { germ_in[4u * P.w * P.h + u32(y * w + x)] = f32(S.t) + 1.0; }
                 }
             }
             if (n > best && sees(cx, cy, min(bx * b + b / 2, w - 1), min(by * b + b / 2, h - 1), over)) { best = n; bi = u32(by * nbw + bx); }

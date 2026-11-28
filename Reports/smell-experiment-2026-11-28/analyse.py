@@ -56,11 +56,19 @@ def parse(path):
 
 def main():
     games = parse(sys.argv[1] if len(sys.argv) > 1 else "rows.txt")
+    # Each arm other than `off` against `off` (batch 3 has two: map, news).
+    sides = sorted({side for (_, _, _, side) in games} - {"off"})
+    for side in sides:
+        print(f"\n===== {side} against off =====")
+        report(games, side)
+
+
+def report(games, on):
     keys = sorted({(p, plan) for (p, _, plan, _) in games})
     print(f"{len(games)} games")
     for planet, plan in keys:
         seeds = sorted({s for (p, s, pl, _) in games if p == planet and pl == plan})
-        pairs = [(games.get((planet, s, plan, "off")), games.get((planet, s, plan, "on"))) for s in seeds]
+        pairs = [(games.get((planet, s, plan, "off")), games.get((planet, s, plan, on))) for s in seeds]
         pairs = [(s, a, b) for s, (a, b) in zip(seeds, pairs) if a and b]
         if not pairs:
             continue
@@ -78,6 +86,8 @@ def main():
             r = [sum((a if side == "off" else b)["raids"][i] for _, a, b in pairs) for i in range(4)]
             w = tot(side, lambda g: g["waves"])
             print(f"  raids {side:3} building {r[0]} lure {r[1]} soldiers {r[2]} last stand {r[3]}; waves {w}")
+        print(f"  all: won off {tot('off', lambda g: g['won'])} {on} {tot('on', lambda g: g['won'])}; "
+              f"won->lost {sum(a['won'] and not b['won'] for _, a, b in pairs)}, lost->won {sum(b['won'] and not a['won'] for _, a, b in pairs)}")
         if smelt[1] or smelt[3]:
             print(f"  smelled    soldiers {smelt[0] / max(smelt[1], 1):.0%} of soldier-seconds, "
                   f"buildings {smelt[2] / max(smelt[3], 1):.0%} of building-seconds")
