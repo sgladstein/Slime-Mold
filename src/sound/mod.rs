@@ -119,28 +119,36 @@ impl Output {
     /// be told apart from a quiet stretch.
     ///
     /// ```text
-    /// sound prio=proaudio calls=6012 late=0 gap=10.7 render=0.9 soft=0 dropped=0 reopened=0
+    /// sound prio=proaudio calls=6012 late=0 gap=10.7 render=0.9 soft=0 dropped=0 reopened=0 out=-9 master=0.640 voices=14 recovers=0
     /// ```
     ///
     /// `prio` the callback thread's priority (`device::Health::priority`),
     /// `late` callbacks over 30 ms after the last (each one likely a gap
     /// heard), `gap` and `render` the most ms since the last line, `soft`
     /// stream errors played through, `dropped` commands lost to a full
-    /// channel, `reopened` streams replaced. Empty without a device.
+    /// channel, `reopened` streams replaced; `out` the loudest sample since
+    /// the last line in dBFS (-120 silent), `master` the bank's master gain
+    /// now, `voices` the grains, bursts and tones sounding, `recovers` the
+    /// bank's clears on a sample that was not finite (2026-11-28: a
+    /// cut-out with the stream calling is told apart by these). Empty
+    /// without a device.
     pub fn health_line(&mut self) -> String {
         #[cfg(any(target_os = "macos", target_os = "windows", all(target_os = "linux", feature = "audio-alsa")))]
         {
             use std::sync::atomic::Ordering::Relaxed;
             let h = &self.device.health;
             let (gap, render) = h.take_most();
+            let (peak, master, voices) = h.take_out();
+            let out = if peak > 1e-6 { 20.0 * peak.log10() } else { -120.0 };
             format!(
-                "sound prio={} calls={} late={} gap={gap:.1} render={render:.1} soft={} dropped={} reopened={}\n",
+                "sound prio={} calls={} late={} gap={gap:.1} render={render:.1} soft={} dropped={} reopened={} out={out:.0} master={master:.3} voices={voices} recovers={}\n",
                 h.priority_name(),
                 h.calls.load(Relaxed),
                 h.late.load(Relaxed),
                 h.soft_errors.load(Relaxed),
                 self.device.dropped,
-                self.reopened
+                self.reopened,
+                h.recovers.load(Relaxed)
             )
         }
         #[cfg(not(any(target_os = "macos", target_os = "windows", all(target_os = "linux", feature = "audio-alsa"))))]

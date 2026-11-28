@@ -959,6 +959,19 @@ impl VoiceBank {
         self.score.set_music(music);
     }
 
+    /// For the play log's `sound` line: the master gain now and the voices
+    /// sounding (grains, bursts, tones), so a silent stretch can be told
+    /// from the master at zero or a pool that stopped freeing.
+    pub fn live(&self) -> (f32, u32, u64) {
+        let n = self.grains.iter().filter(|g| g.active).count() + self.bursts.iter().filter(|b| b.active).count() + self.tones.iter().filter(|t| t.active).count();
+        (self.master.value, n as u32, self.stats.recovers)
+    }
+
+    /// The music's held tension and each loop layer's weight now.
+    pub fn music_state(&self) -> (f32, [f32; 4]) {
+        self.score.music_state()
+    }
+
     pub fn sample_rate(&self) -> u32 {
         self.sr as u32
     }
