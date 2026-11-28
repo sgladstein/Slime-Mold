@@ -3569,6 +3569,13 @@ impl App {
                     let level = g.buildings[g.wall_of(bk)].level;
                     let cells = g.rules.wall_width * f32::from(level);
                     stats.push(("Thickness".into(), format!("{cells:.0} cells, level {level} of {WALL_LEVELS}")));
+                    // Its wear (walls repairable, 2026-11-28 17:07Z), as last
+                    // read (`Game::wall_check`, once a second while selected).
+                    let (lost, broken, n) = g.worn.get(bk).copied().unwrap_or((0.0, 0, 0));
+                    if n > 0 {
+                        let worn = if broken > 0 { format!("{lost:.0} health lost, {broken} of {n} cells broken") } else { format!("{lost:.0} health lost over {n} cells") };
+                        stats.push(("Wear".into(), worn));
+                    }
                     if bd.door { format!("{cells:.0} cells thick; your soldiers walk through, the slime eats it as wall") } else { format!("{cells:.0} cells thick; the slime wears it slowly") }
                 }
             }
@@ -3602,7 +3609,16 @@ impl App {
                 None => building_title(bd.kind),
             },
             subtitle,
-            hp: Some((bd.hp / bd.max_hp.max(1.0), format!("{:.0} / {:.0}", bd.hp, bd.max_hp))),
+            // A wall's bar is its cells' health in all, as last read
+            // (2026-11-28 17:07Z); its building health never falls.
+            hp: Some(match (bd.kind, g.worn.get(bk).copied()) {
+                (Kind::Wall { .. }, Some((lost, broken, n))) if n > 0 => {
+                    let whole = n as f32 * bd.max_hp;
+                    let left = (whole - lost - broken as f32 * bd.max_hp).max(0.0);
+                    (left / whole, format!("{:.0}%", 100.0 * left / whole))
+                }
+                _ => (bd.hp / bd.max_hp.max(1.0), format!("{:.0} / {:.0}", bd.hp, bd.max_hp)),
+            }),
             stats,
             note: Some("Its actions are on the card. Click open ground to put it down.".into()),
         }
@@ -3710,16 +3726,16 @@ impl App {
         }
         // Repair (owner's card, 2026-11-28 16:13Z): the commanded squad, or
         // the nearest, walks over and mends it, paying as it works; a right
-        // click on it with a squad does the same. Not walls yet: their wear
-        // is in the ground's cells.
-        if bd.up() && !matches!(bd.kind, Kind::Wall { .. }) {
+        // click on it with a squad does the same. Walls and doors too
+        // (17:07Z): their cells' wear, then their rubble.
+        if bd.up() {
             let price = g.repair_price(bk);
             let hurt = g.hurt(bk);
             let busy = g.raising(bk).1 > 0;
             cmds.push(Command {
                 cost: hurt.then(|| format!("{price:.0}")),
                 ready: hurt && !busy && !g.live_squads().is_empty(),
-                why_not: Some(if !hurt { "Not hurt".to_string() } else if busy { "Being repaired".to_string() } else { "No squad to send".to_string() }),
+                why_not: Some(if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else if busy { "Being repaired".to_string() } else { "No squad to send".to_string() }),
                 about: format!(
                     "Repair: your squad walks over and mends it back to {:.0} health, as fast as it was built, paying as it works (about {price:.0} food now). Slime on it stops the work. Right-click it with a squad to do the same; Shift queues it.",
                     bd.max_hp

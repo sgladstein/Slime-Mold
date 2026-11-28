@@ -230,7 +230,8 @@ impl App {
                 k => k.name(),
             };
             if mend {
-                self.hud.alert(&format!("Repairing the {what}: {:.0} / {:.0} health, about {price:.0} food as they work", bd.hp, bd.max_hp), Some(bd.at), theme::GOOD);
+                let health = health_line(self.game.as_ref().unwrap(), b);
+                self.hud.alert(&format!("Repairing the {what}: {health}, about {price:.0} food as they work"), Some(bd.at), theme::GOOD);
             } else {
                 let done = (bd.built * 100.0).floor();
                 self.hud.alert(&format!("Back to the {what} ({done:.0}% built)"), Some(bd.at), theme::GOOD);
@@ -339,7 +340,8 @@ impl App {
                         let g = self.game.as_mut().unwrap();
                         let o = Order::Build(b);
                         if g.apply(if shift { Cmd::SquadQueue(q as u8, o) } else { Cmd::SquadOrder(q as u8, o) }) {
-                            self.hud.alert(&format!("Squad {} goes to repair the {what}: {:.0} / {:.0} health, about {price:.0} food as they work", q + 1, bd.hp, bd.max_hp), Some(bd.at), theme::GOOD);
+                            let health = health_line(self.game.as_ref().unwrap(), b);
+                            self.hud.alert(&format!("Squad {} goes to repair the {what}: {health}, about {price:.0} food as they work", q + 1), Some(bd.at), theme::GOOD);
                         }
                     }
                 } else {
@@ -854,4 +856,17 @@ pub(super) fn next_planet(map: &str) -> Option<String> {
     let seed: u64 = words.get(1)?.parse().ok()?;
     words[1] = seed.wrapping_add(1).to_string();
     Some(format!("planet:{}", words.join(":")))
+}
+
+/// A building's health for a repair's alert: "150 / 300 health", or a
+/// wall's or door's cells as a share whole ("81% whole", `Game::worn`).
+fn health_line(g: &Game<GpuWorld>, b: usize) -> String {
+    let bd = g.buildings[b];
+    match (bd.kind, g.worn.get(b).copied()) {
+        (Kind::Wall { .. }, Some((lost, broken, n))) if n > 0 => {
+            let whole = n as f32 * bd.max_hp;
+            format!("{:.0}% whole", 100.0 * (whole - lost - broken as f32 * bd.max_hp).max(0.0) / whole)
+        }
+        _ => format!("{:.0} / {:.0} health", bd.hp, bd.max_hp),
+    }
 }

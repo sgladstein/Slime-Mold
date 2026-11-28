@@ -20,6 +20,9 @@ pub const WALL_WAIT_SECS: f32 = 4.0;
 /// A building at or over this share of its health counts as whole: no
 /// repair site (`Game::hurt`), and a mend that reaches it ends whole.
 pub const REPAIR_FULL: f32 = 0.995;
+/// A wall with no rubble counts as worn once its cells have lost this much
+/// health together, as a share of one cell's full health (`Game::hurt`).
+pub const WALL_WORN: f32 = 1.0;
 
 impl<W: World> Game<W> {
     /// Where soldier `k` stands to raise building `b` (fine cells): beside
@@ -41,7 +44,38 @@ impl<W: World> Game<W> {
     /// health, not a wall or door (their wear is in the ground's cells,
     /// `World::build_wall_hp`; a wall is hardened, not mended, for now).
     pub fn hurt(&self, b: usize) -> bool {
-        self.buildings.get(b).is_some_and(|bd| bd.up() && !matches!(bd.kind, Kind::Wall { .. }) && bd.hp < REPAIR_FULL * bd.max_hp)
+        self.buildings.get(b).is_some_and(|bd| {
+            bd.up()
+                && match bd.kind {
+                    // A wall or door by its cells' wear as last read
+                    // (`wall_check`; walls and doors since 2026-11-28 17:07Z).
+                    Kind::Wall { .. } => self.worn.get(b).is_some_and(|w| w.1 > 0 || w.0 >= WALL_WORN * bd.max_hp),
+                    _ => bd.hp < REPAIR_FULL * bd.max_hp,
+                }
+        })
+    }
+
+    /// **Reads wall `b`'s wear from the world** into `Game::worn` (the
+    /// owner, 2026-11-28 17:07Z: walls and doors repairable too). A read of
+    /// its rows on the GPU: when it is clicked, right-clicked or mended,
+    /// never every frame.
+    pub fn wall_check(&mut self, b: usize) {
+        let Some(bd) = self.buildings.get(b).copied().filter(|bd| bd.up() && matches!(bd.kind, Kind::Wall { .. })) else { return };
+        let s = self.s();
+        let (a, z) = self.wall_band(b);
+        let wear = self.world.wall_wear_at((a.0 / s, a.1 / s), (z.0 / s, z.1 / s), self.rules.wall_width, bd.max_hp);
+        if self.worn.len() <= b {
+            self.worn.resize(b + 1, (0.0, 0, 0));
+        }
+        self.worn[b] = wear;
+    }
+
+    /// A wall's health to mend and its whole health, as last read: lost
+    /// health and rubble at full health a cell.
+    fn wall_need(&self, b: usize) -> (f32, f32) {
+        let full = self.buildings[b].max_hp;
+        let (lost, broken, n) = self.worn.get(b).copied().unwrap_or((0.0, 0, 0));
+        (lost + broken as f32 * full, n as f32 * full)
     }
 
     /// Food to mend standing building `b` back to whole: the share of its
@@ -49,6 +83,10 @@ impl<W: World> Game<W> {
     /// 30 food). Paid as the builders work (`build_turn`), not up front.
     pub fn repair_price(&self, b: usize) -> f32 {
         let bd = self.buildings[b];
+        if matches!(bd.kind, Kind::Wall { .. }) {
+            let (need, whole) = self.wall_need(b);
+            return self.build_price(bd.kind, bd.at) * (need / whole.max(1.0)).min(1.0);
+        }
         self.build_price(bd.kind, bd.at) * ((bd.max_hp - bd.hp) / bd.max_hp.max(1.0)).max(0.0)
     }
 
@@ -58,7 +96,13 @@ impl<W: World> Game<W> {
     pub fn repair_left(&self, b: usize) -> Option<f32> {
         let bd = self.buildings.get(b).filter(|_| self.hurt(b))?;
         let (now, _) = self.raising(b);
-        (now > 0 && bd.touching == 0).then(|| (1.0 - bd.hp / bd.max_hp.max(1.0)) * self.raise_secs(b) / now as f32)
+        let share = if matches!(bd.kind, Kind::Wall { .. }) {
+            let (need, whole) = self.wall_need(b);
+            ((need - self.mending.get(b).copied().unwrap_or(0.0)) / whole.max(1.0)).clamp(0.0, 1.0)
+        } else {
+            1.0 - bd.hp / bd.max_hp.max(1.0)
+        };
+        (now > 0 && bd.touching == 0).then(|| share * self.raise_secs(b) / now as f32)
     }
 
     /// Seconds a lone builder takes to raise building `b`
@@ -143,6 +187,9 @@ impl<W: World> Game<W> {
     /// does a bank too low for the step; the builder waits.
     fn mend(&mut self, b: usize, dt: f32) {
         let bd = self.buildings[b];
+        if matches!(bd.kind, Kind::Wall { .. }) {
+            return self.mend_wall_turn(b, dt);
+        }
         if bd.touching > 0 {
             return;
         }
@@ -159,6 +206,47 @@ impl<W: World> Game<W> {
         let hp = bd.hp + gain;
         // The last sliver rounds up, so a mended building ends whole.
         self.buildings[b].hp = if hp >= REPAIR_FULL * bd.max_hp { bd.max_hp } else { hp };
+    }
+
+    /// One builder's step of mending wall or door `b` (2026-11-28 17:07Z):
+    /// its whole health (every cell full) over its raise time, as a
+    /// building's. The work gathers in `Game::mending` and goes into the
+    /// world a tenth of the wall at a time (one read and write of its
+    /// rows), the most worn cells first; once its standing cells are whole
+    /// its rubble is built again at full health (`wall_bands`, which
+    /// evicts walkers there). Paid at its price's share as it lands.
+    fn mend_wall_turn(&mut self, b: usize, dt: f32) {
+        let (need, whole) = self.wall_need(b);
+        if whole <= 0.0 {
+            return;
+        }
+        if self.mending.len() <= b {
+            self.mending.resize(b + 1, 0.0);
+        }
+        let secs = self.raise_secs(b);
+        self.mending[b] += if secs > 0.0 { whole * dt / secs } else { whole };
+        if self.mending[b] < (0.1 * whole).min(need) {
+            return;
+        }
+        let bd = self.buildings[b];
+        let per_hp = self.build_price(bd.kind, bd.at) / whole;
+        let budget = self.mending[b].min(self.bank.max(0.0) / per_hp.max(1e-6));
+        self.mending[b] = 0.0;
+        let s = self.s();
+        let (a, z) = self.wall_band(b);
+        let gave = self.world.mend_wall((a.0 / s, a.1 / s), (z.0 / s, z.1 / s), self.rules.wall_width, bd.max_hp, budget);
+        let mut paid = gave * per_hp;
+        // Standing cells whole: the rubble, if the bank holds its price.
+        let (lost, broken, _) = self.worn.get(b).copied().unwrap_or((0.0, 0, 0));
+        let rubble = broken as f32 * bd.max_hp * per_hp;
+        if broken > 0 && gave + 1.0 >= lost && self.bank >= paid + rubble {
+            self.wall_bands(b);
+            paid += rubble;
+        }
+        self.bank -= paid;
+        self.spent += paid;
+        self.repaired += paid;
+        self.wall_check(b);
     }
 
     /// How near site `p` of building `b` a builder stands, fine cells:

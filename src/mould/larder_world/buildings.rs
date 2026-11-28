@@ -2511,6 +2511,50 @@ mod tests {
         let _ = g;
     }
 
+    /// **A squad mends a worn wall** (the owner, 2026-11-28 17:07Z: walls
+    /// and doors repairable too): its cells' lost health read
+    /// (`wall_check`), the builder sent, every cell back to full and the
+    /// lost share of its price paid. On the CPU world; its rubble path
+    /// (`wall_bands`) runs on the GPU's mirror.
+    #[test]
+    fn a_builder_mends_a_worn_wall() {
+        let mut g = small(15);
+        g.rules.build.raise = 2.0;
+        let (x, y) = g.larder;
+        assert!(g.apply(Cmd::Wall((x - 10.0, y - 5.0), (x - 10.0, y + 5.0))));
+        let w = g.buildings.len() - 1;
+        g.raise(w, 1.0);
+        assert!(g.buildings[w].up());
+        g.wall_check(w);
+        assert!(!g.hurt(w), "whole as built: {:?}", g.worn.get(w));
+        let full = g.buildings[w].max_hp;
+        let s = g.s();
+        let (a, z) = g.wall_band(w);
+        let cells = wall_footprint(g.world.p.scale as f32, (g.world.w, g.world.h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width);
+        let walls: Vec<usize> = cells.into_iter().filter(|&i| g.world.wall[i]).collect();
+        assert!(!walls.is_empty());
+        for &i in &walls {
+            g.world.wall_health[i] = 0.5 * full;
+        }
+        g.wall_check(w);
+        assert!(g.hurt(w), "worn once read");
+        let owed = g.repair_price(w);
+        assert!((owed - 0.5 * g.build_price(g.buildings[w].kind, a)).abs() < 0.01 * owed, "half its price: {owed}");
+        for k in 0..g.soldiers.len() {
+            g.apply(Cmd::Order(k, Order::Hold));
+        }
+        g.apply(Cmd::Order(0, Order::Build(w)));
+        for _ in 0..(g.rules.tps * 30) {
+            g.step();
+            if !g.hurt(w) {
+                break;
+            }
+        }
+        assert!(!g.hurt(w), "mended");
+        assert!(walls.iter().all(|&i| g.world.wall_health[i] >= full - 1e-3), "every cell full");
+        assert!((g.repaired - owed).abs() < 0.05 * owed, "paid about its lost share: {} of {owed}", g.repaired);
+    }
+
     #[test]
     fn an_idle_soldier_raises_a_ghost_in_range_and_a_wall_stands_only_when_whole() {
         let mut g = small(13);
