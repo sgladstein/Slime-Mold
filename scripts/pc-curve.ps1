@@ -73,6 +73,10 @@ $ArmDials = @{
     "kitecards" = "kite=0.6,cards=2"
     "kitebuild" = "kite=0.6,cards=2,$builder"
     "scott"     = "want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof"
+    # The bot thread (11-28): the scott arm built no pump in any curve game,
+    # where the owner's step 6 win had 13 pumps by 4:00; a step 6 Hard smoke
+    # with these held 49 alive and 24.6k income at 5:00 against 29 and 15k.
+    "pumps"     = "pumps=4,more=6,hold=4"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }

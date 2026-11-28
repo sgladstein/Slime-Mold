@@ -176,11 +176,11 @@ pub const SWITCHES: &[Switch] = &[
     Switch {
         key: "stream",
         label: "Streaming slime",
-        choices: &[OFF, on(&[("stream", "6")])],
+        choices: &[OFF, on(&[("stream", "6"), ("stream_lanes", "3")])],
         default: "off",
         lane: Lane::Enemy,
         since: "2026-11-28",
-        sees: "Inside a thick slime body the walkers trade places and stream between its crystals and its edge, for the veins",
+        sees: "Inside a thick slime body half the walkers stream in toward its crystals and half out toward its edge, sorted into lanes; its surface turns from even bumps to streaks",
         why_off: "A prototype the owner asked for as an experiment, not the default (11-28 08:26Z: \"the real veins is just a prototype or experimental option\")",
     },
 ];

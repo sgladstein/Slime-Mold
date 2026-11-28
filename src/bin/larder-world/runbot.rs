@@ -25,7 +25,9 @@ use super::*;
 /// logs (the curve's `scott` arm: a carbine with Split, Rate, Range and a
 /// torch needle; Armour, Heavier shots, trigger, barrels, Fireproof), which
 /// won 32 of the curve's planets to the plan before's 18 (15 pairs to 1).
-pub(super) const PLAN: &str = "bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof";
+/// Then wall in first and step back when burning (`wallin=8,fire=0.5`,
+/// arms batch 3, 11-28): planet 3 seeds 1-8 won 7 against the plan's 2.
+pub(super) const PLAN: &str = "bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,wallin=8,fire=0.5|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,wallin=8,fire=0.5";
 
 /// The shop's items the bot buys, in this order, one level of each per
 /// pass while points last: what makes the squad kill faster and live

@@ -144,13 +144,31 @@ fn placed_kinds(p: &Plan) -> Vec<TurretKind> {
 }
 
 /// A design worth its price over the best one owned of its kind: a tenth
-/// better (`Turret::value`), so a run does not pay for a roll that is
+/// stronger (`design_power`), so a run does not pay for a roll that is
 /// about the same.
 const DESIGN_BETTER: f32 = 1.1;
 
+/// **A design's strength in its own numbers** (11-28, the independent
+/// review: `Turret::value` is each roll over its own family's average, so
+/// a Flak and a Sentry of the same grade scored alike and the bot swapped
+/// families blindly): the geometric mean of its reach, its fire (shots a
+/// second: rate times shots a pull, times a shell's strike for the lobbed
+/// and picky styles) and its card rack against the plain Sentry's (3
+/// slots, a budget of 6), times `OVER_VALUE` if it fires over walls. The
+/// plain Sentry is 1; an average Flak 1.10, Repeater 1.13, Picket 0.92.
+/// Compared only within a style (`buy_designs` buys by kind).
+pub(super) fn design_power(t: &slime_mould::mould::turrets::Turret) -> f32 {
+    use slime_mould::mould::turrets::OVER_VALUE;
+    let strike = if matches!(t.kind, TurretKind::Lobber | TurretKind::Hunter) { t.blast } else { 1.0 };
+    let fire = t.rate * t.shots as f32 * strike;
+    let parts = [t.range, fire, t.slots as f32 / 3.0, t.budget as f32 / 6.0];
+    let g = (parts.iter().map(|p| p.max(1e-3).ln()).sum::<f32>() / parts.len() as f32).exp();
+    g * if t.over && t.kind.rolls_over() { OVER_VALUE } else { 1.0 }
+}
+
 /// **Rolled turret designs** (owner 2026-11-27 21:36Z: turrets are rolled
 /// designs sold in the shop like guns; plan of 11-27, step 3): for each
-/// kind plan `p` places (`placed_kinds`), the best-valued design of it on
+/// kind plan `p` places (`placed_kinds`), the strongest design of it on
 /// offer (`Run::turret_offers`, `Pick::Turret`), when the run can pay and
 /// it beats the best owned of that kind by `DESIGN_BETTER` (or none is
 /// owned). A better design goes into the loadout that already builds its
@@ -166,13 +184,13 @@ fn buy_designs(r: &mut Run, p: &Plan, bought: &mut Vec<String>) {
     let holder = |r: &Run, t: usize| (1..r.loadouts.len()).find(|&l| r.loadouts[l].turret == Some(t));
     // The best owned design of `kind` with a loadout, and that loadout.
     let best = |r: &Run, kind: TurretKind| -> Option<(f32, usize)> {
-        (0..r.turrets.len()).filter(|&t| r.turrets[t].kind == kind).filter_map(|t| holder(r, t).map(|l| (r.turrets[t].value(), l))).max_by(|a, b| a.0.total_cmp(&b.0))
+        (0..r.turrets.len()).filter(|&t| r.turrets[t].kind == kind).filter_map(|t| holder(r, t).map(|l| (design_power(&r.turrets[t]), l))).max_by(|a, b| a.0.total_cmp(&b.0))
     };
     for &kind in &kinds {
-        let pick = r.turret_offers.iter().enumerate().filter(|(_, t)| t.kind == kind && t.price() <= r.points).max_by(|a, b| a.1.value().total_cmp(&b.1.value())).map(|(i, t)| (i, *t));
+        let pick = r.turret_offers.iter().enumerate().filter(|(_, t)| t.kind == kind && t.price() <= r.points).max_by(|a, b| design_power(a.1).total_cmp(&design_power(b.1))).map(|(i, t)| (i, *t));
         let Some((i, t)) = pick else { continue };
         let had = best(r, kind);
-        if had.is_some_and(|(v, _)| t.value() < v * DESIGN_BETTER) {
+        if had.is_some_and(|(v, _)| design_power(&t) < v * DESIGN_BETTER) {
             continue;
         }
         if !r.pick(Pick::Turret(i)) {
@@ -897,6 +915,21 @@ mod tests {
             let bought = shop(&mut r, &Plan::parse("cards=0").unwrap());
             assert_eq!(r.owned[fp], 0, "seed {seed}: {bought:?}");
         }
+    }
+
+    /// The bot ranks turret designs by their own numbers, not by each
+    /// family's average: an average Flak (four bullets a pull) and an
+    /// average Sentry score apart, where `Turret::value` scored both 1.
+    #[test]
+    fn designs_of_two_families_are_ranked_by_their_numbers() {
+        use slime_mould::mould::turrets::{Family, Turret};
+        let (sentry, flak) = (Turret::average(Family::Sentry), Turret::average(Family::Flak));
+        assert!((sentry.value() - flak.value()).abs() < 1e-3 * sentry.value().max(1.0), "the old measure tied them");
+        let (ps, pf) = (super::design_power(&sentry), super::design_power(&flak));
+        assert!((ps - pf).abs() > 0.05 * ps, "sentry {ps} flak {pf}");
+        let mut better = sentry;
+        better.rate *= 1.5;
+        assert!(super::design_power(&better) > ps * super::DESIGN_BETTER);
     }
 
     /// `league=run:...:PIP` takes that pip at each fork, else Fair.

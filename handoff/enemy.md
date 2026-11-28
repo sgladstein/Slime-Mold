@@ -88,8 +88,13 @@ Scott paused all work (11-27 23:02Z) to move accounts. State:
   (`sense`/`walk`, `intent.w`). Measured with `LARDER_FLOW=1 sort=off`
   (headless flow line): packed walkers moving a cell a second 17-23% to
   about 45%, but coherence stays at random (the two streams cancel), so
-  no lanes yet. Next: lane separation (the two directions in separate
-  tubes), then tell the Look lane which planet shows it at zoom 6.
+  no lanes yet. Lanes since 16:50Z (`stream_lanes` 3, the switch sets
+  it): the outgoing half reads its smell turned over and lays no trail,
+  packed streaming walkers get one cell of room, and they head straight
+  up or down the crystals' scent; same-side neighbours 0.86, block flow
+  0.45 against 0.28 at random
+  ([report](../Reports/streaming-slime-2026-11-28/README.md)). Streaks,
+  not open tubes. Look draws from the scent and the trail ridges.
 - **KEEP_MOST 0.998** (scents review #911 finding 1): the trail's keep
   times `soil_keep` is capped in both trail branches, so clay no longer
   keeps a trail forever.
