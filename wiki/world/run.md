@@ -8,6 +8,7 @@ sources:
   - Reports/balance-review-2026-11-24/README.md
   - Reports/boss-cores-2026-11-20/README.md
   - Reports/breakaway-run-2026-11-15/README.md
+  - Reports/curve-2026-11-28/README.md
   - Reports/enemy-switches-2026-11-17/README.md
   - Reports/flinch-2026-11-15/README.md
   - Reports/fruiting-2026-11-20/README.md
@@ -33,6 +34,7 @@ sources:
   - Reports/planet2-sprawler-2026-11-18/README.md
   - Reports/playtest-2026-11-27/README.md
   - Reports/pump-economy-2026-11-15/README.md
+  - Reports/recruit-training-2026-11-28/README.md
   - Reports/review-2026-11-25/README.md
   - Reports/review-2026-11-25/route-choice-brief.md
   - Reports/review-2026-11-26/README.md
@@ -51,6 +53,7 @@ sources:
   - Reports/starfall-look-2026-11-21/README.md
   - Reports/strategy-b-2026-11-26/README.md
   - Reports/strikers-2026-11-20/README.md
+  - Reports/stronger-slime-2026-11-28/index.html
   - Reports/surge-2026-11-15/README.md
   - Reports/trunk-fort-2026-11-18/README.md
   - Reports/whole-game-review-2026-11-15/README.md
@@ -67,6 +70,7 @@ code:
   - Game::heart_site
   - Game::keep_panic_reach
   - Game::lump_taken
+  - Game::train
   - Game::wave_points
   - HEAT_WALKERS
   - HeartRules
@@ -78,8 +82,10 @@ code:
   - Pip::offset
   - Playlog
   - RANGE_DEPTH
+  - RECRUIT_TIME
   - REF_OPEN
   - ROCK_CLEAR
+  - Rules::recruit_time
   - Run::buy_into
   - Run::carried
   - Run::choose
@@ -257,6 +263,8 @@ The Stars page (`world::start::stars`), redrawn 2026-11-27 after the owner's "Th
 
 Since 2026-11-26 the early steps climb faster (`run::early_lift`; the owner, 21:51Z: "You can increase the difficulty early but I don't think we should flatten out the later progression"): curve places under `LIFT_TO` 3.5 are bent up by `LIFT_BEND` 0.7, so steps 2 to 4 of twelve read 1.96, 2.56 and 3.07 (were 1.64, 2.27, 2.91) and step 5 on reads as before. A pip's offset applies after the lift. Raising steps 5 on as well was put off (owner asked, 22:12Z): the tables stop at planet 8, so a shift would flatten the last steps, and the bot already lost step 6 on all six seeds ([review](../../Reports/review-2026-11-26/README.md)).
 
+**The twelve-step curve, 11-28** ([report](../../Reports/curve-2026-11-28/README.md)): the run bot played the owner's own build (`scott`, now its plan) on every step, pip and seed 1 to 3. It won 32 of 88 planets. Every arm walls on steps 7 and 8 (Sporer), 11, 12 and on Hard. Losses rise by step, and Fair costs more than Safe. Test 3 is not met yet. The walls are the bot's, since the owner wins these planets easily.
+
 ## The run's length: two dials
 
 Built 2026-11-24 (Direction's ask, after the owner's answer that day, 03:14Z: "It should be longer, at least 2 hours, but we can also double the number of planets. We also don't need to decide exactly now"). `run::PLANETS` is how many planets a run has; the per-planet tables in `run.rs` keep their eight values, tuned on eight planets, and a run of another length spreads its planets over the same curve (`run::curve_depth`, `on_curve`: planet 1 and the last read the first and last values, the ones between are read between the two nearest; `BossRules::for_curve` and `FIRST_PLANET` take the same place). `run::STRETCH` makes each planet longer: the raids' first time, gap and floor, the surges' longest wait, the mini-bosses' timing, and the planet's star (`par`) and far limit (`limit`) all run that many times as long. Both stand at 8 and 1, where every number is as before (`the_length_dials_change_nothing_at_eight_planets`). Past the seventh planet the ladder already picks one of the last three tiers at random. Not built: tiers that repeat stronger each lap, and longer planets' slime sizes.
@@ -291,6 +299,8 @@ Since 2026-11-26 (the owner, 06:58Z: "the progression needs to be way stronger f
 ## The hunt
 
 Since 2026-11-28 (Enemy, the plan's step 5; the owner, 11-28 03:31Z, "trying to make the slime enemy stronger"): the slime follows the squad's trail (`larder_world/hunt.rs`, the Lab's of 11-26, engine key `hunt_pull`). Once a game second the cells the soldiers stand on are kept while warm, and the slime's field is the walking distance to the nearest with each place's age added (`hunt_lag` 4 dish cells a second, out to `hunt_reach` 80), so calm walkers that meet the path go along it to where the squad is now and stop on a cold trail; a masked soldier leaves none. Its pull rises by planet (`run::HUNT_PULL`: off on the landing world, about 10 at step 2, full 30 from step 6, the owner's card of 11-28 05:40Z, "Mild at step 2, full by step 6"). On today's slime (1.75 blows at step 2) the tongue now reaches the guns: in the Lab's rig on step 2, as main a kiting or standing squad of 15 lost 1 soldier in 12 games; with the hunt a standing squad lost soldiers on 5 of 6 seeds and a kiting one on 2 of 6 ([rerun](../../Reports/hunt-rerun-2026-11-28/README.md)). GPU only.
+
+**The hunt comes in wide** (2026-11-28, Enemy; option A of the stronger-slime page, the owner's 08:56Z "focus on A"; `WaveRules::hunted`, `run::ENEMY_RULES`' `hunt_wave`, on from step 3 by `run::FIRST_PLANET`): once the trail has brought half a percent of the slime's mass (`near` 0.005) to the ring just past the guns' reach round the thickest knot of soldiers, that slime masses there for 20 s (`hunted_gather`) while the trail keeps feeding it, at the point it holds and at points 70 degrees either side (`flank`), the mass splitting to the nearer flank (`lead` 0.8), then comes in from all of them at once as any wave's strike. It needs no losses, standing or walking. The wave line in headless says `hunted`, the league line ends `waves=SENT/HUNTED`. On the bot with cards (step 3, seeds 2-5) it did not make the game harder; on the owner's standing-squad films (19 rifles, run seed 2 step 3) the slime came from two sides and killed no soldier ([page](../../Reports/stronger-slime-2026-11-28/index.html)). The armoured tongue (B, one more blow on the trail) was dropped on the same note: it read as today's game.
 
 ## Waves
 
@@ -668,7 +678,15 @@ disc (so a Bomb, whose kill sits inside the rifle's strike and whose work
 is the throw, reads like the bare rifle), a needle lets its payload out at
 its first hit only (`shots.rs`, `one_burst`), and the rate is snapped to
 whole ticks as the game fires (a Rate card on the rifle is 1.875 shots a
-second, not 2).
+second, not 2). Turret designs (the review of 2026-11-28): the turrets'
+table has the DPS column too, one turret of the design with its
+loadout's cards (none for one for sale), by its style as `buildings.rs`
+fires it (`dps::turret_estimate`, `turret_rate`): aimed, the rifle's
+bullet at `turret_every` over its rate roll times its fan; lobbed and the
+hunter, its shells a volley each a strike of its blast (a Mortar's 3-cell
+shell is 14.4); sprayed, its spots a sweep each struck at
+`sprayer_plain`. A turret loadout's "est. DPS a turret" over the slots
+is the same number (it read the rifle's before).
 
 ## Fireproof
 
@@ -718,6 +736,10 @@ alone: the other half of a fire deck (the owner's Noita rule, 11-18).
 - Does any plan beat the plain rifle (review step B, 11-26, [report](../../Reports/strategy-b-2026-11-26/README.md); hearts off, 12 game minutes, his three maps): on planet 2 only the rifle won all three, on planet 4 only the lure plan (pumps, turrets, a lure) did, so the best plan changes with the planet (3 maps, not significant); no plan wiped planet 6 out in 12 minutes, the first thing to check on the new win rule.
 - A breather planet around planet 6 (the planet review, 11-15): the owner judges the pace in play first (02:17Z, via the levelgen thread).
 - The core world with C: 364,924 walkers, frame p95 12-14 ms on the 1070 (planet 1 4.6 ms) and a 12 s head-start pause before landing; kept until play says otherwise.
+
+## Soldiers train before they join (2026-11-28)
+
+On every planet of a run a bought soldier trains for 6 s before it joins (`run::RECRUIT_TIME`, `Rules::recruit_time`; the owner, 2026-11-28 17:07Z: "recruiting new soldiers should have a build time. Let's start with 6 seconds per soldier. Of course you can queue multiple at once"). Buy pays at once and queues; one trains at a time (`Game::train`), so five bought together join over 30 s, each with the squad it was bought for. Soldiers in training count toward the cap and the climbing price (`Game::army`). The Buy button shows the one in training as a wipe and how many are queued as a badge; the top bar's soldier count reads "+N training" ([stills](../../Reports/recruit-training-2026-11-28/README.md)). Staged scenes and films buy with `Cmd::BuyNow`, which skips the training. Outside a run (tests, old modes) the time is 0.
 
 ## Harder from planet 2 (2026-11-22)
 

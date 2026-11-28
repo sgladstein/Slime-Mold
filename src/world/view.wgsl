@@ -647,7 +647,11 @@ fn flora_form(fl: u32, k: u32) -> Form {
         if (k == 0u) { f.s = 0.55; f.r0 = 0.65; f.relief = 0.6; f.col = vec3<f32>(70.0, 62.0, 72.0); }
         else if (k == 1u) { f.s = 1.9; f.r0 = 0.85; f.relief = 1.0; f.col = vec3<f32>(78.0, 66.0, 82.0); }
         else if (k == 3u) { f.s = 1.0; f.col = vec3<f32>(66.0, 60.0, 62.0); }
-        else { f.shape = 1u; f.col = vec3<f32>(60.0, 56.0, 66.0); }
+        // Reeds as pale stalks in tussocks, as the fen's (Look C 11-28):
+        // they kept the default reeds' stretch (2.4), so every blade stood
+        // up the screen and a pond's edge read as falling rain at zoom 12
+        // (planet 10).
+        else { f.shape = 1u; f.s = 0.55; f.r0 = 0.9; f.stretch = 1.0; f.relief = 0.45; f.clump = 0.55; f.col = vec3<f32>(48.0, 45.0, 54.0); f.tip = vec3<f32>(80.0, 74.0, 88.0); f.fall = 0.6; }
     } else if (fl == 7u) {
         // The core: alien growth. Coral rings, thorned crowns; purple-
         // magenta, hue 290-320, the only purple on the map (art lead
@@ -852,7 +856,13 @@ fn barren_rgb() -> vec3<f32> { return select(BARREN_RGB, SALT_RGB, P.flora == 1u
 // Shallow water is a clear step lighter than deep (at least 20 in grey;
 // the planet review 11-15: fords were 6-7 off deep water and could not be
 // seen at zoom 1). It was (5, 14, 22).
-const WET_RGB: vec3<f32> = vec3<f32>(14.0, 33.0, 41.0);
+// Look C 2026-11-28: at (14, 33, 41) open shallow water, lit by its gloss,
+// came out at the ground's own value or above it (grey 40 against 41 on
+// planet 10's lake, 44 against 34 on planet 8's river, zoom 6, 1536x864),
+// so a pond read as a blue patch of ground, not a hollow. Darker by a
+// quarter: shallow 27-31, a clear step under every planet's ground, and
+// still about 20 over deep water (29 against 8 on planet 5's river).
+const WET_RGB: vec3<f32> = vec3<f32>(9.0, 25.0, 32.0);
 // Deep water (soil 4 with the wet bit, #285): darker still at its middle;
 // a bridge (soil 5) is a plank deck. The owner (11-14 18:01Z) on the
 // first river: "just a blue curved line on the map. It doesn't look
@@ -865,7 +875,8 @@ const DEEP_RGB: vec3<f32> = vec3<f32>(1.0, 6.0, 14.0);
 // largest flat thing on the planet and, navy with the walkers' specks in
 // them, read as night sky. The same values as the navy (shallow a clear
 // step under any ground, deep near black), only the hue moved.
-const FEN_WET_RGB: vec3<f32> = vec3<f32>(20.0, 33.0, 27.0);
+// Darker by the same quarter as the navy on 11-28 (it was (20, 33, 27)).
+const FEN_WET_RGB: vec3<f32> = vec3<f32>(15.0, 25.0, 20.0);
 const FEN_DEEP_RGB: vec3<f32> = vec3<f32>(4.0, 9.0, 6.0);
 // The fen's shallow margin, the bed through peaty water (else (30,52,56)).
 const FEN_SHALLOW: vec3<f32> = vec3<f32>(36.0, 50.0, 38.0);

@@ -878,6 +878,9 @@ impl World for Later {
     fn wall_cell(&self, i: usize) -> bool {
         World::wall_cell(&self.d, i)
     }
+    fn wall_wear(&self) -> (u64, usize) {
+        World::wall_wear(&self.d)
+    }
     fn stop_births(&mut self) {
         World::stop_births(&mut self.d)
     }
@@ -1344,6 +1347,50 @@ fn the_soldiers_price_climbs_with_the_army() {
     }
     g.step();
     assert_eq!(g.rules.soldier_cost, base, "fallen soldiers bring the price back down");
+}
+
+/// **Recruits train one after another** (`Rules::recruit_time`, owner
+/// 2026-11-28 17:07Z: "6 seconds per soldier. Of course you can queue
+/// multiple at once"): three bought at once are paid at once, join at
+/// 6, 12 and 18 s, count toward the cap and the price while they train,
+/// and a run turns the training on.
+#[test]
+fn recruits_train_six_seconds_each_in_a_queue() {
+    let mut g = small(1);
+    let mut run = g.rules;
+    crate::mould::run::Run::new(1).rules(&mut run);
+    assert_eq!(run.recruit_time, 6.0, "a run trains its recruits");
+    assert_eq!(g.rules.recruit_time, 0.0, "off by default");
+    g.rules.recruit_time = 6.0;
+    g.bank = 1e9;
+    let n0 = g.alive();
+    let spent = g.spent;
+    for _ in 0..3 {
+        assert!(g.apply(Cmd::Buy));
+    }
+    assert_eq!(g.spent - spent, 3.0 * g.rules.soldier_cost, "paid at once");
+    assert_eq!((g.alive(), g.army(), g.recruits.len()), (n0, n0 + 3, 3));
+    let mut joined = Vec::new();
+    while g.time() < 20.0 {
+        let before = g.alive();
+        g.step();
+        if g.alive() > before {
+            joined.push(g.time());
+        }
+    }
+    assert_eq!(joined.len(), 3, "{joined:?}");
+    for (j, (t, want)) in joined.iter().zip([6.0, 12.0, 18.0]).enumerate() {
+        assert!((t - want).abs() < 0.2, "recruit {j} joined at {t}, not {want}");
+    }
+    assert!(g.recruits.is_empty() && g.trained == 3);
+    // The cap counts those in training.
+    g.rules.max_squad = g.alive() + 1;
+    assert!(g.apply(Cmd::Buy));
+    assert!(!g.apply(Cmd::Buy), "past the cap with one in training");
+    // A staged scene's soldier joins at once.
+    g.rules.max_squad = 200;
+    let n = g.alive();
+    assert!(g.apply(Cmd::BuyNow) && g.alive() == n + 1);
 }
 
 /// No upkeep (owner, 2026-11-14: soldiers must not need feeding, 01:49Z;
@@ -1873,7 +1920,7 @@ fn the_controlled_squad_fires_by_its_mode_and_defends_what_is_near() {
 }
 
 #[test]
-fn a_volley_fires_every_member_at_the_point_at_once_and_the_active_squad_faster() {
+fn a_volley_fires_every_member_at_the_point_within_a_quarter_gap_and_the_active_squad_faster() {
     let mut g = squads(5);
     for _ in 0..4 {
         g.apply(Cmd::Buy);
@@ -1881,10 +1928,23 @@ fn a_volley_fires_every_member_at_the_point_at_once_and_the_active_squad_faster(
     let m = g.middle(0).unwrap();
     let p = (m.0 + 10.0 * g.s(), m.1);
     g.apply(Cmd::Fire(0, Some(p)));
-    g.step();
+    // Spread in time (`Rules::shot_spread`, owner 2026-11-28): every
+    // member opens up within a quarter of the gap, not all on one step.
     let n = g.members(0).len();
-    let fired: Vec<_> = g.last_shots.iter().filter(|s| s.fired && s.by.is_some()).collect();
-    assert_eq!(fired.len(), n, "every member fires on the same step");
+    let quarter = (g.shot_gap(0) as f32 * g.rules.shot_spread).round() as usize + 1;
+    let mut fired = Vec::new();
+    let mut steps = std::collections::BTreeSet::new();
+    for i in 0..quarter {
+        g.step();
+        for s in g.last_shots.iter().filter(|s| s.fired && s.by.is_some()) {
+            fired.push(*s);
+            steps.insert(i);
+        }
+    }
+    let shooters: std::collections::BTreeSet<_> = fired.iter().map(|s| s.by).collect();
+    assert_eq!(shooters.len(), n, "every member fires within a quarter gap");
+    assert_eq!(fired.len(), n, "each once");
+    assert!(steps.len() >= 3, "the opening volley ripples over {} steps", steps.len());
     // Each flies toward the point, within the rifle's aim spread.
     let sc = g.s();
     for s in &fired {
@@ -1911,6 +1971,30 @@ fn a_volley_fires_every_member_at_the_point_at_once_and_the_active_squad_faster(
     // Let go of fire: no more volleys.
     g.apply(Cmd::Fire(0, None));
     assert!(g.squads[0].fire.is_none());
+}
+
+/// Spreading the shots in time (`Rules::shot_spread`) keeps the damage a
+/// second: a held volley fires as many shots over two minutes as the lockstep did.
+#[test]
+fn spread_shots_keep_the_rate_of_fire() {
+    let count = |spread: f32| {
+        let mut g = squads(5);
+        g.rules.shot_spread = spread;
+        for _ in 0..4 {
+            g.apply(Cmd::Buy);
+        }
+        let m = g.middle(0).unwrap();
+        g.apply(Cmd::Fire(0, Some((m.0 + 10.0 * g.s(), m.1))));
+        let mut v = 0;
+        for _ in 0..120 * g.rules.tps / g.rules.frame_ticks {
+            g.step();
+            v += g.last_shots.iter().filter(|s| s.fired && s.by.is_some()).count();
+        }
+        v
+    };
+    let (step, spread) = (count(0.0), count(0.25));
+    assert!(step > 100, "lockstep fired {step}");
+    assert!((spread as f32 - step as f32).abs() <= 0.04 * step as f32, "spread {spread} shots against lockstep {step}");
 }
 
 /// `Cmd::SplitOff` takes the `n` soldiers nearest the point (owner
@@ -2018,7 +2102,9 @@ fn squad_commands_round_trip_as_lines() {
         Cmd::Unlink(3),
         Cmd::Formation(0, Formation::Blob, 0),
         Cmd::Formation(3, Formation::Blob, 4),
-        Cmd::Arm(2, None),
+        Cmd::Formation(2, Formation::Line, 1),
+        Cmd::Formation(1, Formation::Column, 0),
+        Cmd::Spread(0, 1.75),
         Cmd::Arm(1, Some(Gun::roll(11, 3))),
         Cmd::Arm(0, Some(crate::mould::guns::GunKind::Scatter.average())),
     ];
@@ -2028,6 +2114,9 @@ fn squad_commands_round_trip_as_lines() {
     // Replays from before the spread (2026-11-23): the 11-21 names.
     assert_eq!(Cmd::parse("formation 2 spread"), Some(Cmd::Formation(2, Formation::Blob, 3)));
     assert_eq!(Cmd::parse("formation 1 wedge"), Some(Cmd::Formation(1, Formation::Blob, 0)));
+    // Line and column, back since 2026-11-28, are themselves again.
+    assert_eq!(Cmd::parse("formation 1 line"), Some(Cmd::Formation(1, Formation::Line, 0)));
+    assert_eq!(Cmd::parse("formation 1 column"), Some(Cmd::Formation(1, Formation::Column, 0)));
     assert_eq!(Cmd::parse("formation 0 ring"), Some(Cmd::Formation(0, Formation::Ring, 0)));
 }
 
@@ -5129,4 +5218,88 @@ fn a_hunter_falls_back_into_its_slime_past_the_guns() {
     let ring = (g.gun_range_max() + g.rules.panic_margin.max(0.0)) * sc;
     let d = g.soldiers.iter().filter(|x| x.alive).map(|x| (x.x - p.0).hypot(x.y - p.1)).fold(f32::INFINITY, f32::min);
     assert!(d > ring, "past the guns: {d} against {ring}");
+}
+
+/// **Line and column** (back 2026-11-28, owner 07:09Z: "add column to the
+/// list"): ranks of at most `LINE_MOST` across the way the squad is sent,
+/// and two abreast along it, centred on the anchor; their width across the
+/// way is what the funnel and the squeeze measure (`half_width`).
+#[test]
+fn a_line_and_a_column_stand_across_and_along_their_facing() {
+    use crate::mould::larder_world::LINE_MOST;
+    let east = (1.0, 0.0);
+    let pts = |f: Formation, n: usize| (0..n).map(|r| f.offset_facing(r, n, 1.0, east)).collect::<Vec<_>>();
+    // A line of 10 facing east: one rank north to south, all at x 0.
+    let l = pts(Formation::Line, 10);
+    assert!(l.iter().all(|p| p.0.abs() < 1e-4), "{l:?}");
+    assert!((Formation::Line.half_width(10) - 4.5).abs() < 1e-4);
+    // Past `LINE_MOST`, ranks behind: 20 stand 10 abreast in two ranks.
+    let l = pts(Formation::Line, 20);
+    let ranks: std::collections::BTreeSet<i32> = l.iter().map(|p| (p.0 * 10.0).round() as i32).collect();
+    assert_eq!(ranks.len(), 2, "{l:?}");
+    assert!(Formation::Line.half_width(20) <= LINE_MOST as f32 / 2.0);
+    // A column of 8 facing east: four rows of two, a cell across.
+    let c = pts(Formation::Column, 8);
+    assert!(c.iter().all(|p| (p.1.abs() - 0.5).abs() < 1e-4), "{c:?}");
+    assert!((Formation::Column.half_width(8) - 0.5).abs() < 1e-4);
+    // Facing north, the same column runs north to south.
+    let north = (0.0, -1.0);
+    let c = (0..8).map(|r| Formation::Column.offset_facing(r, 8, 1.0, north)).collect::<Vec<_>>();
+    assert!(c.iter().all(|p| (p.0.abs() - 0.5).abs() < 1e-4), "{c:?}");
+    // A blob and a ring never turn.
+    for f in [Formation::Blob, Formation::Ring] {
+        assert_eq!(f.offset_facing(3, 8, 1.0, north), f.offset(3, 8, 1.0));
+    }
+}
+
+/// A line sent somewhere faces the way it went, and stands across it.
+#[test]
+fn a_sent_line_faces_the_way_it_was_sent() {
+    let mut g = squads(7);
+    for _ in 0..6 {
+        g.apply(Cmd::Buy);
+    }
+    off_the_crystal(&mut g);
+    g.apply(Cmd::Formation(0, Formation::Line, 1));
+    let m = g.middle(0).unwrap();
+    let to = open_near(&g, 30.0);
+    assert!(g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1))));
+    let f = g.squads[0].form_face;
+    let want = ((to.0 - m.0) / (to.0 - m.0).hypot(to.1 - m.1), (to.1 - m.1) / (to.0 - m.0).hypot(to.1 - m.1));
+    assert!((f.0 - want.0).abs() < 1e-3 && (f.1 - want.1).abs() < 1e-3, "faces {f:?}, sent {want:?}");
+    for _ in 0..12 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+    }
+    // Every place lies across the facing (a line of 10, one rank).
+    let n = g.members(0).len();
+    assert!(n <= crate::mould::larder_world::LINE_MOST);
+    for k in g.members(0) {
+        let o = g.place(k);
+        assert!((o.0 * f.0 + o.1 * f.1).abs() < 1e-3, "place {o:?} off the line");
+    }
+}
+
+/// A drag's exact spread (`Cmd::Spread`): kept between steps, named by the
+/// nearest step, replaced by a new step and kept by a new shape.
+#[test]
+fn a_drag_sets_an_exact_spread() {
+    use crate::mould::larder_world::{SPREADS, SPREAD_MOST};
+    let mut g = squads(7);
+    for _ in 0..6 {
+        g.apply(Cmd::Buy);
+    }
+    assert!(g.apply(Cmd::Spread(0, 1.8)));
+    assert_eq!((g.spread_own(0), g.squads[0].spread), (1.8, 3));
+    assert!(g.apply(Cmd::Spread(0, 9.0)));
+    assert_eq!(g.spread_own(0), SPREAD_MOST, "no wider than a drag may set");
+    g.apply(Cmd::Spread(0, 1.8));
+    g.apply(Cmd::Formation(0, Formation::Ring, 3));
+    assert_eq!(g.spread_own(0), 1.8, "a new shape keeps the drag's spread");
+    g.apply(Cmd::Formation(0, Formation::Ring, 1));
+    assert_eq!(g.spread_own(0), SPREADS[1], "a new step replaces it");
+    // A drag the furthest place's reach asks for: the ghost's furthest
+    // place lands where the cursor is.
+    let x = g.spread_for_reach(0, 20.0 * g.s());
+    let far = g.ghost_places(0, (0.0, 0.0), x, (1.0, 0.0)).iter().map(|p| p.0.hypot(p.1)).fold(0.0, f32::max);
+    assert!((far - 20.0 * g.s()).abs() < 0.05 * g.s() || x == SPREAD_MOST || x == SPREADS[0], "{far} for {x}");
 }

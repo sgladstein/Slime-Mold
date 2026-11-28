@@ -171,6 +171,15 @@ def wall_line(seed, p):
             f"{result(p)} at {clock(float(p.get('secs', 0)))}")
 
 
+# Said at the top of every nightly summary while the plan is new
+# (Direction, 11-28: "say ... in the nightly summary that the headline
+# numbers moved because the plan changed").
+PLAN_NOTE = ("_The plan changed on 2026-11-28 to the owner's own build (the curve's "
+             "`scott` arm), then that evening added a wall at the start and stepping out "
+             "of fire (`wallin=8,fire=0.5`; scripts/run-bot-plan.txt): wins and lengths "
+             "from those nights on are not comparable with the nights before._")
+
+
 def walls_headline(seeds):
     """Markdown: every stall over `STALL` across the seeds, and first, in
     bold, each step that walls on every seed that reached it (Direction,
@@ -234,6 +243,8 @@ def main():
             except OSError:
                 planets = []
             seeds.append((f"seed {name or path}", planets))
+        print(PLAN_NOTE)
+        print()
         walls_headline(seeds)
         pace_table(f"The bot's pace by planet, plan `{plan}`", seeds)
         print("Length is a planet's game time; \"won\" is won by its goal, \"held\" held on to the limit (cut to half).")

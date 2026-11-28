@@ -105,6 +105,16 @@ pub struct Rules {
     pub strike: f32,
     /// Game seconds between one soldier's shots.
     pub shot_every: f32,
+    /// **Shots spread in time** (owner 2026-11-28: "All soldier in a squad
+    /// shouldn't fire exactly in sync. It should be more spread out (in
+    /// time)"): each wait between one soldier's shots is its gun's gap
+    /// give or take this share of it, rolled whole ticks round the gap so
+    /// the mean, and so the damage a second, stays the gun's; and a soldier
+    /// that stood idle waits up to this share before its first shot, so an
+    /// opening volley ripples down the line instead of landing on one
+    /// step. 0 is the lockstep every squad fired in before.
+    #[serde(default = "shot_spread_default")]
+    pub shot_spread: f32,
     /// How fast a shot flies, dish cells a game second; 0 is the instant
     /// ray every shot was until 2026-11-13. Why (owner, 11-13 02:37Z):
     /// "Would it look better if the round was a moving bullet instead of a
@@ -334,6 +344,16 @@ pub struct Rules {
     /// is off (the default; a run sets it from planet 2, `run::Run::rules`).
     pub soldier_from: f32,
     pub soldier_step: f32,
+    /// **A bought soldier's training time**, game seconds (owner,
+    /// 2026-11-28 17:07Z: "recruiting new soldiers should have a build
+    /// time. Let's start with 6 seconds per soldier. Of course you can
+    /// queue multiple at once"). Buying pays at once and puts the soldier
+    /// in one queue (`Game::recruits`); the front one trains, and joins
+    /// when its time is up, then the next starts. 0 is off: a bought
+    /// soldier joins at once (the default here, for the tests and the old
+    /// modes; a run sets it, `run::RECRUIT_TIME`).
+    #[serde(default)]
+    pub recruit_time: f32,
     /// The most soldiers alive at once. 200 since 2026-11-16 (owner, after
     /// the soldier-cap thread's measures: "Flat 200, the realistic max",
     /// "I want to test the max"); 40 before, the M2 design number. The
@@ -716,15 +736,6 @@ pub struct Rules {
     /// (`gpu::Settings::hunt_pull`).
     pub hunt_reach: f32,
     pub hunt_lag: f32,
-    /// **The slime knows only what it can smell** (2026-11-28, the scent
-    /// thread's experiment; `know.rs`): how far, in dish cells of walking
-    /// from its body, the slime smells a soldier or a building, and how
-    /// many game seconds it remembers one after. While on (reach > 0) the
-    /// hunt, raids, waves and mini-bosses aim only at what it has smelled;
-    /// 0, the default, is today's map-wide knowledge. Off primary play
-    /// (the owner, 11-28 08:31Z): `set=know_reach=40`.
-    pub know_reach: f32,
-    pub know_memory: f32,
     /// **Mini-bosses** (2026-11-16, the mini-boss thread; `bosses.rs`):
     /// slime at a crowded knot or a big part cut off from food clenches
     /// into a lump that hunts the nearest soldier. Off here (`boss_every`
@@ -779,6 +790,11 @@ pub struct Rules {
     /// (`run::Run::rescue`). Off here.
     #[serde(default)]
     pub rescue: super::RescueRules,
+}
+
+/// `Rules::shot_spread`'s default: a quarter of the gap.
+fn shot_spread_default() -> f32 {
+    0.25
 }
 
 /// `Rules::ceiling_grow`'s default: a slime on the crystals it landed on
@@ -895,6 +911,12 @@ impl Rules {
                 self.wave.on = v > 0.0;
                 return true;
             }
+            // Hunted waves (`waves.rs`, 2026-11-28): the hunt catching up
+            // starts a wave that fills its flanks.
+            "hunt_wave" => {
+                self.wave.hunted = v > 0.0;
+                return true;
+            }
             "heart" => {
                 self.heart.on = v > 0.0;
                 return true;
@@ -1002,6 +1024,7 @@ impl Rules {
             "fruit_armour" => self.fruit.armour as f32,
             "fruit_throw" => self.fruit.throw as f32,
             "wave" => on(self.wave.on),
+            "hunt_wave" => on(self.wave.hunted),
             "heart" => on(self.heart.on),
             "strikers" => on(self.strikers.on),
             "strikers_most" => self.strikers.most as f32,
@@ -1052,8 +1075,6 @@ impl Rules {
             "lure_reach" => &mut self.lure_reach,
             "hunt_reach" => &mut self.hunt_reach,
             "hunt_lag" => &mut self.hunt_lag,
-            "know_reach" => &mut self.know_reach,
-            "know_memory" => &mut self.know_memory,
             "star_tail" => &mut self.star.tail,
             "star_first" => &mut self.star.first,
             "star_last" => &mut self.star.last,
@@ -1165,6 +1186,10 @@ impl Rules {
             "wave_reach" => &mut self.wave.reach,
             "wave_strike" => &mut self.wave.strike,
             "wave_strike_pull" => &mut self.wave.strike_pull,
+            "wave_near" => &mut self.wave.near,
+            "wave_flank" => &mut self.wave.flank,
+            "wave_lead" => &mut self.wave.lead,
+            "wave_hunted_gather" => &mut self.wave.hunted_gather,
             "fight_hold" => &mut self.fight_hold,
             "boss_every" => &mut self.boss.every,
             "boss_every_sd" => &mut self.boss.every_sd,
@@ -1227,6 +1252,7 @@ impl Rules {
             "seek_catch" => &mut self.seek_catch,
             "seek_reach" => &mut self.seek_reach,
             "near_first" => &mut self.near_first,
+            "shot_spread" => &mut self.shot_spread,
             "strike" => &mut self.strike,
             "pump_smell" => &mut self.build.pump_smell,
             "pump_hp" => &mut self.build.pump_hp,
@@ -1254,6 +1280,7 @@ impl Rules {
             "soldier_cost" => &mut self.soldier_cost,
             "soldier_from" => &mut self.soldier_from,
             "soldier_step" => &mut self.soldier_step,
+            "recruit_time" => &mut self.recruit_time,
             // Walls (the walls thread, 11-16): thickness films and tries.
             "wall_width" => &mut self.wall_width,
             "wall_cost" => &mut self.wall_cost,
@@ -1298,6 +1325,7 @@ impl Default for Rules {
             rate_card: 1.0,
             strike: 2.5,
             shot_every: 1.0,
+            shot_spread: shot_spread_default(),
             bullet_speed: 45.0,
             split_n: 3,
             split_fan: 0.5,
@@ -1339,6 +1367,7 @@ impl Default for Rules {
             soldier_cost: 400.0,
             soldier_from: 30.0,
             soldier_step: 0.0,
+            recruit_time: 0.0,
             max_squad: 200,
             wall_cost: 20.0,
             wall_width: 2.0,
@@ -1390,8 +1419,6 @@ impl Default for Rules {
             lure_reach: 60.0,
             hunt_reach: 80.0,
             hunt_lag: 4.0,
-            know_reach: 0.0,
-            know_memory: 10.0,
             boss: super::BossRules::default(),
             fruit: super::FruitRules::default(),
             wave: super::WaveRules::default(),

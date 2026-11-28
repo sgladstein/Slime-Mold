@@ -35,6 +35,9 @@
 //! voices of two detuned oscillators, four bells), with the partials made
 //! from them by the double-angle identities, not more calls.
 
+use std::sync::Arc;
+
+use super::music::{weights, Music};
 use super::Mood;
 
 /// Pad voice slots: two chords' worth, so one fades out while the next
@@ -49,8 +52,11 @@ const BELLS: usize = 4;
 /// dBFS (17.6 dB under the mix by the mix meter), 13 dB under even the
 /// quiet windows: there on paper, gone under a fight. At 0.12 (+6.8 dB)
 /// it sits about 6 dB under the quiet windows, 11 dB under the mix: under
-/// every shot, heard between them.
-pub const SCORE_LEVEL: f32 = 0.12;
+/// every shot, heard between them. 0.36 (+9.5 dB) since 2026-11-28: the
+/// owner picked mix E of five on the mix test page (Reports/
+/// sound-mix-2026-11-28), music and slime up with the guns down
+/// (`synth::BAL_GUN`); 0.12 sat too far in the background.
+pub const SCORE_LEVEL: f32 = 0.36;
 
 /// One planet's music and air.
 #[derive(Clone, Copy, Debug)]
@@ -227,6 +233,17 @@ pub struct Score {
     shimmer_ph: [f32; 2],
     block: u32,
     started: bool,
+    /// Recorded loops (`super::music`), when the game found any: they take
+    /// the pad's place on every mood that has a folder.
+    music: Option<Arc<Music>>,
+    /// The set playing (`Music::sets`), its playhead, how far faded in.
+    cur: Option<usize>,
+    pos: usize,
+    fade: f32,
+    /// Each layer's weight now, eased toward `weights` at the tension.
+    w_now: [f32; 3],
+    /// The code-made pad's share: 1 on a planet without loops, 0 with.
+    pad_gain: f32,
 }
 
 impl Score {
@@ -259,7 +276,25 @@ impl Score {
             shimmer_ph: [0.0; 2],
             block: 0,
             started: false,
+            music: None,
+            cur: None,
+            pos: 0,
+            fade: 0.0,
+            w_now: [1.0, 0.0, 0.0],
+            pad_gain: 1.0,
         }
+    }
+
+    /// Give the score recorded loops to play (`Music::load_game`).
+    pub fn set_music(&mut self, music: Option<Arc<Music>>) {
+        self.music = music;
+        self.cur = None;
+        self.fade = 0.0;
+    }
+
+    /// The set this mood plays, if any.
+    fn wanted(&self) -> Option<usize> {
+        self.music.as_ref().and_then(|m| m.by_mood[self.mood as usize])
     }
 
     /// The window's targets: the planet's mood, how tense the fight is
@@ -299,7 +334,9 @@ impl Score {
     pub fn reset(&mut self) {
         let mood = self.mood;
         let (level, tension, hushed) = (self.level, self.tension, self.hushed);
+        let music = self.music.take();
         *self = Score::new(self.sr as u32, self.rng.0);
+        self.music = music;
         self.set(mood, tension, level, hushed);
     }
 
@@ -389,12 +426,30 @@ impl Score {
             }
             // Bells thin out as the fight closes in.
             let rate = spec.bells * (1.0 - 0.7 * self.tension_now);
-            if self.rng.unit() < rate * dt {
+            if self.pad_gain > 0.5 && self.rng.unit() < rate * dt {
                 self.ring_bell(&spec);
             }
             // Insects chirr in spells.
             if self.rng.unit() < dt * 0.4 {
                 self.insect_on = self.rng.unit() < 0.7;
+            }
+            // Loops: a new set fades the old one out (0.8 s) and starts
+            // from the top; the layers follow the tension (already eased:
+            // 2 s up, 6 s down), each weight over a further second.
+            let want = self.wanted();
+            let to = if want.is_some() && want == self.cur { 1.0 } else { 0.0 };
+            self.fade += (to - self.fade) * (dt / if to > self.fade { 1.0 } else { 0.25 }).min(1.0);
+            if self.fade < 0.01 && want != self.cur {
+                self.cur = want;
+                self.pos = 0;
+            }
+            let pad_to = if want.is_some() { 0.0 } else { 1.0 };
+            self.pad_gain += (pad_to - self.pad_gain) * (dt / 0.5).min(1.0);
+            if let (Some(m), Some(c)) = (self.music.as_ref(), self.cur) {
+                let w = weights(m.sets[c].layers.len(), self.tension_now);
+                for (n, t) in self.w_now.iter_mut().zip(w) {
+                    *n += (t - *n) * dt.min(1.0);
+                }
             }
         }
         let level = self.level_now * self.hush_now * SCORE_LEVEL;
@@ -407,7 +462,8 @@ impl Score {
         // --- the pad ---
         let (mut pl, mut pr) = (0.0f32, 0.0f32);
         let b = spec.bright;
-        for v in self.pad.iter_mut() {
+        let pad_on = self.pad_gain > 1e-3;
+        for v in self.pad.iter_mut().filter(|_| pad_on) {
             let k = if v.target > v.env { v.k_up } else { v.k_down };
             v.env += (v.target - v.env) * k;
             if v.env < 1e-5 && v.target == 0.0 {
@@ -437,10 +493,28 @@ impl Score {
         self.lp[0][1] += (self.lp[0][0] - self.lp[0][1]) * k;
         self.lp[1][0] += (pr - self.lp[1][0]) * k;
         self.lp[1][1] += (self.lp[1][0] - self.lp[1][1]) * k;
-        let (mut l, mut r) = (self.lp[0][1] * 0.55, self.lp[1][1] * 0.55);
+        let pg = self.pad_gain;
+        let (mut l, mut r) = (self.lp[0][1] * 0.55 * pg, self.lp[1][1] * 0.55 * pg);
+
+        // --- the loops, in the pad's place ---
+        let (mut ml, mut mr) = (0.0f32, 0.0f32);
+        if let (Some(m), Some(c)) = (self.music.as_ref(), self.cur) {
+            let set = &m.sets[c];
+            let g = set.gain * self.fade / 32768.0;
+            for (t, &w) in set.layers.iter().zip(&self.w_now) {
+                if w > 1e-4 {
+                    let i = self.pos % t.len();
+                    ml += t.l[i] as f32 * w * g;
+                    mr += t.r[i] as f32 * w * g;
+                }
+            }
+            self.pos = self.pos.wrapping_add(1);
+        }
+        l += ml;
+        r += mr;
 
         // --- tension: a low drone on the root and a faint beating pair ---
-        if tension > 0.01 {
+        if tension > 0.01 && pad_on {
             self.drone_lfo = (self.drone_lfo + tau * 0.22 / sr) % tau;
             self.drone_ph = (self.drone_ph + tau * spec.root / sr) % tau;
             let d = self.drone_ph.sin() + 0.3 * (2.0 * self.drone_ph).sin();
@@ -453,10 +527,10 @@ impl Score {
             r += drone + self.shimmer_ph[1].sin() * sh;
         }
 
-        // --- bells ---
+        // --- bells (with the pad only) ---
         let mut bell = 0.0f32;
         let (mut bl, mut br) = (0.0f32, 0.0f32);
-        for bv in self.bells.iter_mut() {
+        for bv in self.bells.iter_mut().filter(|_| pad_on) {
             if bv.env < 1e-3 {
                 continue;
             }
@@ -505,7 +579,8 @@ impl Score {
         }
         let drip = (spec.drips > 0.0 && self.rng.unit() < spec.drips / sr).then(|| self.rng.bipolar() * 0.8);
 
-        ScoreSample { l: l * level, r: r * level, send: ((l + r) * 0.25 + bell * 0.8) * level, drip }
+        // The loops carry their own room: a little send only.
+        ScoreSample { l: l * level, r: r * level, send: ((l + r - 0.8 * (ml + mr)) * 0.25 + bell * 0.8) * level, drip }
     }
 }
 
@@ -564,6 +639,34 @@ mod tests {
         let ms = t0.elapsed().as_secs_f32() * 1e3;
         println!("score: {ms:.2} ms for a second of sound");
         assert!(ms < 200.0, "{ms} ms");
+    }
+
+    /// Loops take the pad's place and the fight layer comes in with the
+    /// tension: a quiet calm loop and a loud fight loop, at 0 and at 1.
+    #[test]
+    fn loops_replace_the_pad_and_follow_the_fight() {
+        use super::super::music::{Music, Track};
+        let loop_of = |amp: f32| {
+            let l: Vec<i16> = (0..48_000).map(|i| ((i as f32 * 0.03).sin() * amp) as i16).collect();
+            Track { r: l.clone(), l }
+        };
+        let music = Arc::new(Music::of_tracks(vec![loop_of(2000.0), loop_of(2000.0), loop_of(8000.0)]));
+        let run = |tension: f32| {
+            let mut s = Score::new(48_000, 3);
+            s.set_music(Some(music.clone()));
+            s.set(Mood::Meadow, tension, 1.0, false);
+            play(&mut s, 12.0);
+            play(&mut s, 2.0).0
+        };
+        let (calm, fight) = (run(0.0), run(1.0));
+        assert!(calm > 0.01, "the loop plays: {calm}");
+        assert!(fight > calm * 2.5, "the fight layer is the loud one: {calm} vs {fight}");
+        // Off is still off.
+        let mut s = Score::new(48_000, 3);
+        s.set_music(Some(music));
+        s.set(Mood::Meadow, 0.5, 0.0, false);
+        play(&mut s, 8.0);
+        assert_eq!(play(&mut s, 1.0).0, 0.0);
     }
 
     #[test]

@@ -180,3 +180,20 @@ lost at 39 s). Nothing survives a correction for 16 comparisons.
    (not today's hunt), wiped small home squads on planet 2 (econ and
    turtle, 5 wins to losses, p 0.06): the news matters most where the
    squad sits beside connected slime.
+
+# In the game: the Experiments switch `prey` (2026-11-28)
+
+The owner's card, 18:28Z, on "Bring the drawn trail and the slime's news
+into the game?": "As an Experiments switch" ("Off by default; try=prey or
+the Experiments tab turns it on. Uses one of the three off slots"). Turned
+down: on for everyone (recommended), and keeping it on the branch.
+
+What landed on main is the `news` arm of batch 3: `prey_life=2
+prey_news=5`, with the hunt's map always built. The branch's other keys
+were cut, not carried: `prey_news_map` (the map is always kept, since
+the news without it lost planet 2's fights), `prey_news_gap` and
+`prey_news_air` (without the map neither brought the bite back in the
+cloud runs above: 0-3 soldiers lost against 23), and
+stage 0's `know.rs` (neutral in 192 games). Their lines are in
+`Reports/dead-ends.md`. Stage 0's gate and these keys stay readable on
+the branch `claude/project-thread-04vjrt` at 88cfa11a.

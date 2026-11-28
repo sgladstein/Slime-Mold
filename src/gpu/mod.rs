@@ -72,11 +72,13 @@ pub const DRAW_SLEEP_DIE: u32 = 118;
 /// Bytes in `Params` (332 words).
 pub const PARAMS_BYTES: usize = 1328;
 /// Where the prey trail's two rows sit in `Params` (2026-11-28, the scent
-/// thread's experiment; Params grew from 1280 to 1312, after the hunt's
-/// row): its keep a fine step (0 off), its spread, its stamp and its keep
-/// under a walker; then the lean's weight (`hunt_pull`, 0 off), the fine
-/// cells of lean a step of the field's log, the floor it is smelled from,
-/// and the stamp's squared radius in whole fine cells.
+/// thread's experiment, the switch `prey`; Params grew from 1280 to 1328,
+/// after the hunt's row): its keep a fine step (0 off), its spread, its
+/// stamp and its keep under a walker; then the lean's weight
+/// (`hunt_pull`, 0 off), the fine cells of lean a step of the field's log,
+/// the floor it is smelled from, and the stamp's squared radius in whole
+/// fine cells; then the body's news row (`prey_news` in fine steps and
+/// three spare words).
 pub const PREY_AT: usize = 1280;
 /// The game ticks a second the prey trail's half-life is counted in
 /// (`larder_world::Rules::tps`, 15), times the fine steps a tick.
@@ -539,7 +541,8 @@ pub struct Settings {
     /// is written (`Engine::hunted`), in the row after the wind's.
     pub hunt_pull: f32,
     /// **The prey trail** (`prey_life=S`, 2026-11-28, the scent thread's
-    /// experiment, stage 1 of the smell design; 0 off, as here): every
+    /// experiment, stage 1 of the smell design; 0 off, as here, the switch
+    /// `prey` in `build::switches` sets 2): every
     /// soldier the mask does not hide (`squad::UnitIn::prey`) stamps
     /// `prey_lay` (a max, not a sum, so a big squad is no louder than a
     /// small one) on the agar within `prey_r` fine cells, a field of its
@@ -559,7 +562,8 @@ pub struct Settings {
     /// played as if no hunt were on, 11-28.) The view draws it
     /// (`view.wgsl`, `prey_px`); 2 s keeps it drawn about as long as the
     /// hunt's places stay warm (`hunt_reach / hunt_lag`, 20 s).
-    /// GPU only (the owner's card, 11-17 19:21Z). Off primary play.
+    /// GPU only (the owner's card, 11-17 19:21Z). Off by default (his
+    /// card, 11-28 18:28Z: "As an Experiments switch").
     pub prey_life: f32,
     pub prey_spread: f32,
     pub prey_lay: f32,
@@ -569,33 +573,45 @@ pub struct Settings {
     pub prey_r: f32,
     /// **The body passes it on** (`prey_news=S`, 2026-11-28, the owner's
     /// idea at 15:57Z: "if one Walker can smell you that information goes
-    /// to all connected slime"; 0 off, as here; only with `prey_life`):
-    /// slime that smells the prey trail tells the slime it touches, a cell
-    /// a fine step and only through cells holding walkers (engine.wgsl's
-    /// trail pass, the germ fields' fifth block), and a calm walker that
-    /// has heard leans toward where the news came from, by the hunt's
-    /// pull, along the slime that carried it. News is dropped once its age
-    /// and its hops together pass `prey_news` seconds of fine steps. With
-    /// it on the game builds no hunt field (`Game::time_hunt`): the slime
-    /// knows only what some connected part of it smells.
+    /// to all connected slime"; 0 off, as here; only with `prey_life`; the
+    /// switch `prey` sets 5): slime that smells the prey trail tells the
+    /// slime it touches, a cell a fine step and only through cells holding
+    /// walkers or tube (engine.wgsl's trail pass, the germ fields' fifth
+    /// block), and a calm walker that has heard leans toward where the
+    /// news came from, by the hunt's pull, along the slime that carried
+    /// it. News is dropped once its age and its hops together pass
+    /// `prey_news` seconds of fine steps. The hunt's field stays on: slime
+    /// no smell or news reaches still follows its walking distance. (Tried
+    /// on the branch without the field, the slime knowing only what a
+    /// connected part of it smells: the soldiers planet 2's rush lost over
+    /// five seeds fell from 23 to 1-2, because the news never reached the
+    /// home body behind the rock ring. Also tried and cut: news over bare
+    /// agar at a few steps of age a hop, and slime in a soldier's sight
+    /// hearing at once; neither brought the bite back without the field,
+    /// 0-3 soldiers lost. `Reports/smell-experiment-2026-11-28/`.)
     pub prey_news: f32,
-    /// What a hop of the body's news over bare agar costs, in fine steps
-    /// of its age (`prey_news_gap=G`; 0, as here: the news stays in the
-    /// slime, the owner's idea as said). Through slime a hop costs one;
-    /// at G it reaches `prey_news` / G of its seconds past the slime's
-    /// edge, so a piece near the one that heard hears too.
-    pub prey_news_gap: f32,
-    /// Whether slime in a soldier's sight hears the news too
-    /// (`prey_news_air=1`; 0, as here: only slime that smells the trail),
-    /// as stage 0's knowledge took what shoots it as smelled: the `units`
-    /// pass marks each cell holding walkers in a prey soldier's sight.
-    pub prey_news_air: f32,
-    /// Keep the hunt's field with the body's news on (`prey_news_map=1`;
-    /// 0, as here): slime that has heard follows the news, the rest the
-    /// hunt's walking distance, as with the trail alone. On planet 2 the
-    /// news never reached the home body behind the rock ring, the slime
-    /// that bites today (11-28).
-    pub prey_news_map: f32,
+    /// **The streaming body** (`stream=W`, 2026-11-28, the Enemy lane; an
+    /// experiment, off by default: the owner, 08:26Z, "the real veins is
+    /// just a prototype or experimental option", the switch `stream` in
+    /// `build::switches`): calm walkers take a side by slot, half leaning
+    /// toward food down the far smell and half away, x W, and two packed
+    /// walkers going opposite ways trade cells (engine.wgsl's `sense` and
+    /// `walk`), so a packed body moves inside and lays trail where it
+    /// does, for the Look lane's veins.
+    pub stream: f32,
+    /// **The streaming body's lanes** (`stream_lanes=N`, 2026-11-28, with
+    /// `stream`; the switch `stream` sets 3), each step on the one before:
+    /// 1, the outgoing half of a packed body reads its smell turned over
+    /// and lays no trail, so the incoming half's trail ridges are its lanes
+    /// and the troughs the outgoing half's; 2, a packed streaming walker
+    /// may step into a cell one over the crowd, so a stream leaves holes to
+    /// move into; 3, it heads straight up or down the crystals' scent.
+    /// Trunk, run seed 2 step 3, 0:58-1:00 (`LARDER_FLOW=1 sort=off`):
+    /// neighbours on the same side 0.86 against 0.71 with `stream` alone
+    /// and 0.50 off, moves in a block one way 0.45 against 0.28 at random
+    /// (0.32 against 0.35 with `stream` alone);
+    /// `Reports/streaming-slime-2026-11-28/`.
+    pub stream_lanes: f32,
     /// **The tether** (`tether=N`, 2026-11-18, the Enemy lane, from the
     /// Lab's one-body prototype; 0 off, as here): a walker on its own way
     /// out from the body (a breakaway, a cut-off walker making for food;
@@ -1019,9 +1035,8 @@ impl Settings {
             prey_floor: 0.1,
             prey_r: 2.0,
             prey_news: 0.0,
-            prey_news_gap: 0.0,
-            prey_news_air: 0.0,
-            prey_news_map: 0.0,
+            stream: 0.0,
+            stream_lanes: 0.0,
             tether: 0,
             crystal_keep: false,
             ceiling: 0,
@@ -1375,9 +1390,9 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         // The hunt's pull (`hunt_pull=W`, 2026-11-26, the Lab): calm slime
         // on the squad's trail leans down it to where the squad is now.
         "hunt_pull" => s.hunt_pull = f()?,
-        // The prey trail (2026-11-28, the scent thread's experiment;
-        // `Settings::prey_life`): its half-life in seconds (0 off) and
-        // its shape.
+        // The prey trail (2026-11-28, the scent thread's experiment, the
+        // switch `prey`; `Settings::prey_life`): its half-life in seconds
+        // (0 off) and its shape; then the body's news (`prey_news`).
         "prey_life" => s.prey_life = f()?.max(0.0),
         "prey_spread" => s.prey_spread = f()?.clamp(0.0, 1.0),
         "prey_lay" => s.prey_lay = f()?.max(0.0),
@@ -1386,9 +1401,9 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "prey_floor" => s.prey_floor = f()?.max(1.0e-12),
         "prey_r" => s.prey_r = f()?.max(0.0),
         "prey_news" => s.prey_news = f()?.max(0.0),
-        "prey_news_gap" => s.prey_news_gap = f()?.max(0.0),
-        "prey_news_air" => s.prey_news_air = f()?.max(0.0),
-        "prey_news_map" => s.prey_news_map = f()?.max(0.0),
+        // The streaming body (`stream=W`, 2026-11-28, an experiment).
+        "stream" => s.stream = f()?,
+        "stream_lanes" => s.stream_lanes = f()?,
         // The tether (`tether=N`, 2026-11-18): slime on its way out from
         // the body steps only where it touches N others (Lab, one body:
         // Reports/lab-body-2026-11-18; 2 its pick).
@@ -2875,8 +2890,10 @@ impl Engine {
         let q = |v: f32, k: f32| (v.max(0.0) * k).round().min(255.0) as u32;
         b.extend(u32_bytes(&[q(s.level_blows, 16.0) | q(s.level_speed, 256.0) << 8 | q(s.level_bite, 16.0) << 16]));
         // The hunt's pull (`hunt_pull`), only while its trail is written,
-        // and three spare words.
-        b.extend(f32_bytes(&[if self.hunted { s.hunt_pull } else { 0.0 }, 0.0, 0.0, 0.0]));
+        // a spare word, the streaming body's lean (`stream`) and a spare
+        // word.
+        let h = |v: f32| if self.hunted { v } else { 0.0 };
+        b.extend(f32_bytes(&[h(s.hunt_pull), 0.0, s.stream, s.stream_lanes]));
         assert_eq!(b.len(), PREY_AT, "Params rows before the prey trail moved");
         // The prey trail (`prey_life`): its keep a fine step from its
         // half-life, the fine steps a second being `PREY_TPS` x those a
@@ -2886,9 +2903,10 @@ impl Engine {
         let prey_w = if prey_keep > 0.0 { s.hunt_pull } else { 0.0 };
         b.extend(f32_bytes(&[prey_keep, s.prey_spread, s.prey_lay, s.prey_eat, prey_w, s.prey_lambda, s.prey_floor]));
         b.extend(u32_bytes(&[squad::r2(s.prey_r)]));
-        // The body's news (`prey_news`), in fine steps, only with the trail.
+        // The body's news (`prey_news`), in fine steps, only with the trail,
+        // and three spare words.
         let news_mem = if prey_keep > 0.0 { s.prey_news * PREY_TPS * self.dish.p.substeps.clamp(1, 255) as f32 } else { 0.0 };
-        b.extend(f32_bytes(&[news_mem, s.prey_news_gap, s.prey_news_air, 0.0]));
+        b.extend(f32_bytes(&[news_mem, 0.0, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

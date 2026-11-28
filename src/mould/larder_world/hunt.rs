@@ -48,23 +48,11 @@ impl<W: World> Game<W> {
         if !self.world.hunt_pull() {
             return;
         }
-        // The prey trail (the scent thread's experiment, `prey_life`)
-        // keeps this field: the GPU trail the soldiers lay is followed
-        // where the slime smells it, and this walking distance from the
-        // same places leads the slime to it from afar (engine.wgsl's
-        // `on_prey`). A trail-only hunt (11-28, the first build: this
-        // returned here) reached 10 to 20 fine cells against this field's
-        // 80 dish cells, and on planet 2 played as if no hunt were on.
-        // With the body's news on (`prey_news`, the owner's idea 11-28
-        // 15:57Z) the slime that smells the trail tells the slime it
-        // touches, on the GPU, and that takes this field's place.
-        if self.world.prey_news() {
-            if self.hunt.set || self.hunt.way.is_some() {
-                self.hunt = Hunt::default();
-                self.world.set_hunt_field(Vec::new());
-            }
-            return;
-        }
+        // A gathering hunted wave (`waves.rs`) keeps the trail warm: with
+        // it cold while the wave gathered (tried 11-28) the stream behind
+        // stopped coming and the gathering was the few walkers already
+        // near; warm, the stream keeps coming down the trail into the
+        // gathering's pull and piles up there.
         if let Some(way) = self.hunt.way.take() {
             self.world.set_hunt_field(way.finish());
         } else if self.hunt.set {
@@ -76,10 +64,8 @@ impl<W: World> Game<W> {
         let now = self.world.ticks() / r.tps.max(1) as u64;
         let (w, h) = self.world.size();
         let cell = |x: f32, y: f32| (x.clamp(0.0, w as f32 - 1.0) as u32) | ((y.clamp(0.0, h as f32 - 1.0) as u32) << 16);
-        // A masked soldier (the toolkit's mask, smell 0) leaves no trail,
-        // and with the knowledge gate on (`know.rs`) nor does one the
-        // slime has not smelled.
-        let here: Vec<u32> = (0..self.soldiers.len()).filter(|&k| self.soldiers[k].smell > 0.0 && self.smelt_soldier(k)).map(|k| cell(self.soldiers[k].x, self.soldiers[k].y)).collect();
+        // A masked soldier (the toolkit's mask, smell 0) leaves no trail.
+        let here: Vec<u32> = self.soldiers.iter().filter(|s| s.alive && s.smell > 0.0).map(|s| cell(s.x, s.y)).collect();
         self.hunt.places.push_back((now, here));
         let lag = r.hunt_lag.max(0.0) * sc;
         let reach = r.hunt_reach.max(0.0) * sc;
@@ -92,6 +78,14 @@ impl<W: World> Game<W> {
             let age = ((now - at) as f32 * lag).round() as u32;
             cells.iter().map(move |&c| (c, age))
         }).collect();
+        // **Several tongues** (D of the owner's three to see, 11-28 07:07Z;
+        // tried and dropped the same morning, Reports/dead-ends.md): the
+        // trail started at two points beside the squad, either side of the
+        // way to the slime near it, so the slime would come round at it as
+        // two tongues. As two lines out from the squad the field was flat
+        // along them and the slime stalled in one body out of reach; as two
+        // start points with the squad's own trail set back, it read like
+        // the hunt without it on the films.
         if from.is_empty() {
             return;
         }

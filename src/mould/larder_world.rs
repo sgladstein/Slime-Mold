@@ -61,7 +61,6 @@ mod origin;
 mod twist;
 mod levels;
 mod hunt;
-mod know;
 mod strikers;
 mod starfall;
 mod cores;
@@ -94,7 +93,7 @@ pub use raising::*;
 pub use rules::*;
 pub use world::*;
 pub use shapes::shape_keys;
-pub use squads::{Formation, LeadRules, Squad, BAND_SPREAD, NO_LINK, SPREADS, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE};
+pub use squads::{nearest_step, Formation, LeadRules, Squad, BAND_SPREAD, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE};
 pub use cover::HealRules;
 pub use gear::{DEVICE_DECK, DEVICE_DECKS};
 pub use doors::{DOOR_WIDTHS, WALL_LEVELS};
@@ -411,8 +410,32 @@ pub struct Game<W: World> {
     /// The soldier's base price, read at the first `Game::reprice` (0
     /// before): `Rules::soldier_cost` is the price now.
     pub price_base: f32,
+    /// **Soldiers in training** (`Rules::recruit_time`, 2026-11-28), paid
+    /// for, in the order bought: each the squad it was bought for (the
+    /// commanded one then), None for the default. The front one trains.
+    #[serde(default)]
+    pub recruits: Vec<Option<u8>>,
+    /// Seconds left on the front recruit's training.
+    #[serde(default)]
+    pub recruit_left: f32,
+    /// Recruits that have finished training and joined, for the window's
+    /// "joined" alert.
+    #[serde(default)]
+    pub trained: u32,
     pub harvested: f32,
     pub stolen: f32,
+    /// Food spent mending buildings (`Game::mend`, 2026-11-28); in `spent`
+    /// too. Default for a save from before it.
+    #[serde(default)]
+    pub repaired: f32,
+    /// Each wall's wear as last read (`Game::wall_check`): health its
+    /// standing cells lost, cells broken, its wall cells; by building.
+    #[serde(default)]
+    pub worn: Vec<(f32, u32, u32)>,
+    /// Each wall's mending done and not yet written into the world
+    /// (`Game::mend_wall_turn`), health; by building.
+    #[serde(default)]
+    pub mending: Vec<f32>,
     /// Shots fired (with bullets, once a bullet, not once a leg).
     pub shots: u32,
     pub killed: u32,
@@ -680,10 +703,6 @@ pub struct Game<W: World> {
     /// of a resume, so not saved.
     #[serde(skip)]
     hunt: hunt::Hunt,
-    /// What the slime has smelled (`know.rs`, the scent thread's
-    /// experiment): rebuilt within seconds of a resume, so not saved.
-    #[serde(skip)]
-    know: know::Know,
     /// Mini-bosses (`Rules::boss`, `bosses.rs`): the live ones and the ended.
     pub bosses: Bosses,
     /// Fruiting (`Rules::fruit`, `fruit.rs`): the fruit ripening and the
@@ -803,8 +822,14 @@ impl<W: World> Game<W> {
             bank: rules.start_bank,
             spent: 0.0,
             price_base: 0.0,
+            recruits: Vec::new(),
+            recruit_left: 0.0,
+            trained: 0,
             harvested: 0.0,
             stolen: 0.0,
+            repaired: 0.0,
+            worn: Vec::new(),
+            mending: Vec::new(),
             shots: 0,
             killed: 0,
             fire_killed: 0,
@@ -907,7 +932,6 @@ impl<W: World> Game<W> {
             raids: Raids::new(seed),
             lure_marks: Vec::new(),
             hunt: hunt::Hunt::default(),
-            know: know::Know::default(),
             bosses: Bosses::new(seed),
             fruits: Fruits::default(),
             waves: Waves::default(),
@@ -1165,6 +1189,13 @@ impl<W: World> Game<W> {
 
     pub fn alive(&self) -> usize {
         self.soldiers.iter().filter(|s| s.alive).count()
+    }
+
+    /// The soldiers alive and those in training (`Game::recruits`): what
+    /// the squad's cap, the price and every buying hand count, so a queue
+    /// can't buy past the cap or at the small army's price.
+    pub fn army(&self) -> usize {
+        self.alive() + self.recruits.len()
     }
 
 }

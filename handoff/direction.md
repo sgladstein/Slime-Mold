@@ -15,7 +15,12 @@ end.
 - **D8 closed** (his card 05:38Z, "Keep it, no new twins"): the CPU engine stays through Milestone 2; removal revisited after it.
 - **Told Engine (05:20Z):** a nightly stall becomes a named WALL line in the summary, not a failure; soft locks still fail. Hard walls step 2 for the bot's plan on 3 of 3 seeds, which is a finding for the curve page. The push dial is on (#889).
 - **Open with him:** the shop DPS mock-up (other thread, 11-28 03:13Z); Squad's turret card; the auto-delete-branches switch.
-- **Next:** his next run log gets one retune pass with Enemy; the curve page when Engine's twelve-step curve exists.
+- **Curve page done** (#926, `Reports/curve-2026-11-28/`): test 3 is not met. The bot walls on steps 7, 8, 11 and 12 and on Hard. Engine is on the Sporer.
+- **For the next balance pass** (independent review, 11-28 16:16Z, [doc](https://claude.ai/artifact/PiJCGAp3ddPS21aymPdH55); nothing changed yet, and it gets reviewed before any tuning):
+  - A fully hardened planet 1 wall holds about a quarter of what a fully Thickened one did, for the same 20 food a cell.
+  - Healing is a fixed amount a second, so at 70 hp a full heal is about 30% quicker and cheaper.
+  - Each Bombard cluster shell carries the loadout's cards, so a 6-shell Bombard lands 6 payloads a volley. That's a strong combination to watch, per his Noita-style rule.
+- **Next:** his next run log gets one retune pass with Enemy and the points above. Rerun the curve page once the bot passes the Sporer.
 
 ## State (2026-11-27 23:55Z), read this first
 

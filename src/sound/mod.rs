@@ -31,6 +31,7 @@
 //! level follows `count^0.4` (`listen::density`).
 
 pub mod listen;
+pub mod music;
 pub mod pieces;
 pub mod score;
 pub mod synth;
@@ -426,6 +427,11 @@ impl Mood {
     /// (`meadow`, `barrens`, `fen`, `valley`, `jungle`, `highlands`,
     /// `caves`, `core`).
     pub fn from_name(s: &str) -> Option<Mood> {
-        Mood::ALL.into_iter().find(|m| format!("{m:?}").eq_ignore_ascii_case(s))
+        Mood::ALL.into_iter().find(|m| m.name() == s.to_ascii_lowercase())
+    }
+
+    /// Its name in lower case, as `mood=` and the music folders spell it.
+    pub fn name(self) -> &'static str {
+        ["menu", "meadow", "barrens", "fen", "valley", "jungle", "highlands", "caves", "core"][self as usize]
     }
 }

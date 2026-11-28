@@ -347,6 +347,14 @@ pub(super) struct Plan {
     /// push costs soldiers (seed 3 lost 38 against 17, seed 7 41 against
     /// 14). Stalls over a minute remain on 5 of 10 (64 to 154 s).
     pub push: f32,
+    /// **Wall in first** (11-28, from the owner's play logs: he lays a wall
+    /// in a planet's first seconds, 4.5 s on the Trunk and 1.3 s on planet
+    /// 4, where the bot built none and the hunt, #895, wiped its 9 soldiers
+    /// by 0:41 to 0:53 on CI's planet 3): once, in the first 15 s, an arc of
+    /// three wall pieces this many cells from the squad, across the way
+    /// to the heaviest slime, which the squad then raises as any ghost.
+    /// 0: never.
+    pub wallin: f32,
 }
 
 /// The run's loadout the holding groups fire with `arm=1` (`Run::loadouts`:
@@ -411,6 +419,7 @@ impl Default for Plan {
             army: 0,
             clock: 480.0,
             push: 40.0,
+            wallin: 0.0,
         }
     }
 }
@@ -439,7 +448,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 55] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push"];
+    pub const DIALS: [&'static str; 56] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -527,6 +536,7 @@ impl Plan {
             "army" => self.army = whole(v)? as usize,
             "clock" => self.clock = num(v)?.max(0.0),
             "push" => self.push = num(v)?.max(0.0),
+            "wallin" => self.wallin = num(v)?.max(0.0),
             // A label for the league's rows; the hand ignores it.
             "name" => {}
             _ => return Err(format!("strat: no dial {k} ({})", Plan::DIALS.join(", "))),
@@ -629,6 +639,8 @@ struct Memory {
     /// the squad is pushing onto.
     mould_low: (u32, f32),
     pushing: Option<usize>,
+    /// The wall-in arc was laid (`Plan::wallin`).
+    walled_in: bool,
 }
 
 thread_local! {
@@ -1094,6 +1106,30 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     let home = MEM.with_borrow(|mm| mm.home).unwrap_or(g.larder);
     let quiet = |g: &Game<GpuWorld>, c: usize| g.world.walkers_in(cs[c].0, g.world.crystal_r(c) + 0.7 * range) < 30;
 
+    // ---- Wall in first (`Plan::wallin`): three pieces across 120 degrees
+    // toward the heaviest slime, laid once in the first 15 s.
+    if p.wallin > 0.0 && p.owns("walls") && t < 15.0 && !MEM.with_borrow(|mm| mm.walled_in) {
+        if let Some(to) = sense.middle() {
+            let face = (to.1 - m.1).atan2(to.0 - m.0);
+            let rad = p.wallin * sc;
+            let on = |a: f32| (m.0 + rad * a.cos(), m.1 + rad * a.sin());
+            let half = 60.0f32.to_radians();
+            let mut laid = 0;
+            for s in 0..3 {
+                let a0 = face - half + 2.0 * half * s as f32 / 3.0;
+                let a1 = face - half + 2.0 * half * (s + 1) as f32 / 3.0;
+                let kind = Kind::Wall { to: on(a1) };
+                if g.build_blocked(kind, on(a0)).is_none() && g.apply(Cmd::Build(kind, on(a0))) {
+                    laid += 1;
+                }
+            }
+            if std::env::var_os("STRAT_DBG").is_some() {
+                eprintln!("DBG t {t:.1} wallin laid {laid} of 3 at {rad:.1} toward {to:?}, bank {:.0}", g.bank);
+            }
+            MEM.with_borrow_mut(|mm| mm.walled_in = true);
+        }
+    }
+
     // ---- The bank: soldiers, pumps, defences, upgrades.
     // Forget buildings that fell, so their sites are wanted again.
     MEM.with_borrow_mut(|mm| {
@@ -1203,7 +1239,9 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     };
     let mut bought = 0;
     for _ in 0..8 {
-        let alive = g.alive() as u32;
+        // Those in training count (`Game::army`): with the 6 s training
+        // (`Rules::recruit_time`) the alive count alone bought past `hold`.
+        let alive = g.army() as u32;
         if alive < p.hold.min(p.cap) {
             if g.bank >= g.rules.soldier_cost && g.apply(Cmd::Buy) {
                 bought += 1;
@@ -1534,13 +1572,13 @@ fn place(g: &mut Game<GpuWorld>, p: &Plan, w: Want, sense: &Sense) -> bool {
 }
 
 /// **The quick-build slot that builds `kind`** (2026-11-28, plan step 3):
-/// the best-valued design of it there (`Game::designs`), which `Cmd::Place`
+/// the strongest design of it there (`Game::designs`, `league::design_power`), which `Cmd::Place`
 /// raises at the same food price as a plain one, firing by its rolls and
 /// its loadout's cards. None outside a run or with no design of the kind,
 /// where `Cmd::Build` raises the plain building as before; until this the
 /// bot built every turret plain, whatever its shop had bought.
 pub(super) fn design_slot(g: &Game<GpuWorld>, kind: Kind) -> Option<u8> {
-    g.designs.iter().enumerate().filter_map(|(s, d)| d.filter(|d| slime_mould::mould::larder_world::design_kind(d.kind) == kind).map(|d| (s, d.value()))).max_by(|a, b| a.1.total_cmp(&b.1)).map(|(s, _)| s as u8)
+    g.designs.iter().enumerate().filter_map(|(s, d)| d.filter(|d| slime_mould::mould::larder_world::design_kind(d.kind) == kind).map(|d| (s, super::league::design_power(&d)))).max_by(|a, b| a.1.total_cmp(&b.1)).map(|(s, _)| s as u8)
 }
 
 /// Out of home with nothing to build: the run bot's play (work the

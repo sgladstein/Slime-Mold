@@ -31,6 +31,7 @@ const MASK: u32 = 2u;
 const BAR: u32 = 3u;
 const RING: u32 = 4u;
 const PICTURE: u32 = 5u;
+const PLANET: u32 = 6u;
 
 fn unpack(c: u32) -> vec4<f32> {
     return vec4<f32>(f32(c & 255u), f32((c >> 8u) & 255u), f32((c >> 16u) & 255u), f32(c >> 24u)) / 255.0;
@@ -58,6 +59,118 @@ fn texel(x: u32, y: u32) -> f32 {
 
 fn still_texel(x: u32, y: u32) -> vec3<f32> {
     return unpack(stills[y * U.still_w + x]).rgb;
+}
+
+// ---- A planet (canvas.rs `Canvas::planet`; the star map, 11-28): a lit
+// world worked out per pixel from its kind and its own seed, so no two
+// planets on a map repeat (the owner, 15:16Z: "Develop multiple planets
+// per look so none repeat or have them generated during the game"). A
+// sheet of four turns per world type was made first and dropped for this.
+// The look is the round-two mock-up's (Reports/star-route-round-two-
+// 2026-11-28): value noise on a turned sphere for sea and land in the
+// world's palette, polar caps, cloud, a night side, a rim of air.
+fn phash(x: i32, y: i32, z: i32, s: u32) -> f32 {
+    var h = u32(x) * 374761393u + u32(y) * 668265263u + u32(z) * 2147483647u + s * 144269u;
+    h = (h ^ (h >> 13u)) * 1274126177u;
+    return f32(h ^ (h >> 16u)) / 4294967295.0;
+}
+
+fn pnoise(q: vec3<f32>, s: u32) -> f32 {
+    let i = floor(q);
+    let t = q - i;
+    let u = t * t * (vec3<f32>(3.0) - 2.0 * t);
+    let ii = vec3<i32>(i);
+    var r = 0.0;
+    for (var c = 0u; c < 8u; c++) {
+        let d = vec3<i32>(i32(c & 1u), i32((c >> 1u) & 1u), i32((c >> 2u) & 1u));
+        let w = select(vec3<f32>(1.0) - u, u, d == vec3<i32>(1));
+        r += phash(ii.x + d.x, ii.y + d.y, ii.z + d.z, s) * w.x * w.y * w.z;
+    }
+    return r;
+}
+
+fn pfbm(q: vec3<f32>, s: u32, octaves: u32) -> f32 {
+    var a = 0.5;
+    var f = 1.0;
+    var t = 0.0;
+    for (var k = 0u; k < octaves; k++) {
+        t += a * pnoise(q * f, s + k * 31u);
+        a *= 0.5;
+        f *= 2.03;
+    }
+    return t;
+}
+
+// A world type's sea, low land, high land and air (0-255), and its cloud,
+// sea level and polar caps: canvas.rs `PLANET_KINDS`' order.
+fn planet_palette(k: u32, i: u32) -> vec3<f32> {
+    var p = array<vec3<f32>, 36>(
+        vec3<f32>(22.0, 52.0, 92.0), vec3<f32>(64.0, 108.0, 58.0), vec3<f32>(120.0, 128.0, 84.0), vec3<f32>(120.0, 170.0, 255.0),
+        vec3<f32>(70.0, 58.0, 40.0), vec3<f32>(176.0, 138.0, 88.0), vec3<f32>(214.0, 184.0, 132.0), vec3<f32>(255.0, 200.0, 150.0),
+        vec3<f32>(30.0, 46.0, 38.0), vec3<f32>(78.0, 92.0, 52.0), vec3<f32>(110.0, 112.0, 70.0), vec3<f32>(170.0, 210.0, 160.0),
+        vec3<f32>(24.0, 58.0, 86.0), vec3<f32>(96.0, 112.0, 60.0), vec3<f32>(150.0, 128.0, 92.0), vec3<f32>(140.0, 190.0, 255.0),
+        vec3<f32>(18.0, 50.0, 70.0), vec3<f32>(34.0, 84.0, 44.0), vec3<f32>(60.0, 110.0, 58.0), vec3<f32>(150.0, 230.0, 190.0),
+        vec3<f32>(40.0, 56.0, 74.0), vec3<f32>(110.0, 104.0, 92.0), vec3<f32>(220.0, 224.0, 228.0), vec3<f32>(190.0, 210.0, 240.0),
+        vec3<f32>(24.0, 28.0, 44.0), vec3<f32>(70.0, 74.0, 96.0), vec3<f32>(112.0, 116.0, 140.0), vec3<f32>(120.0, 130.0, 200.0),
+        vec3<f32>(40.0, 16.0, 48.0), vec3<f32>(110.0, 48.0, 110.0), vec3<f32>(176.0, 96.0, 170.0), vec3<f32>(230.0, 130.0, 255.0),
+        vec3<f32>(20.0, 48.0, 96.0), vec3<f32>(70.0, 112.0, 70.0), vec3<f32>(180.0, 170.0, 140.0), vec3<f32>(255.0, 190.0, 110.0),
+    );
+    return p[min(k, 8u) * 4u + i] / 255.0;
+}
+
+// Cloud, sea level, caps (1 or 0).
+fn planet_traits(k: u32) -> vec3<f32> {
+    var t = array<vec3<f32>, 9>(
+        vec3<f32>(0.55, 0.50, 1.0), vec3<f32>(0.15, 0.38, 0.0), vec3<f32>(0.60, 0.50, 1.0),
+        vec3<f32>(0.45, 0.50, 1.0), vec3<f32>(0.70, 0.50, 1.0), vec3<f32>(0.35, 0.50, 1.0),
+        vec3<f32>(0.10, 0.38, 0.0), vec3<f32>(0.30, 0.45, 0.0), vec3<f32>(0.50, 0.50, 1.0),
+    );
+    return t[min(k, 8u)];
+}
+
+// The planet's colour at `q` (-1 to 1 across its disc, inside it).
+fn planet_rgb(q: vec2<f32>, k: u32, seed: u32) -> vec3<f32> {
+    let z = sqrt(max(0.0, 1.0 - dot(q, q)));
+    // Its own turn and tilt, and a little of its own in the sea level and
+    // the cloud, from its seed.
+    let rot = phash(1, 2, 3, seed) * 6.2831853;
+    let tilt = (phash(4, 5, 6, seed) - 0.5) * 0.7;
+    let cr = cos(rot);
+    let sr = sin(rot);
+    let ct = cos(tilt);
+    let st = sin(tilt);
+    let qx = q.x * ct - q.y * st;
+    let qy = q.x * st + q.y * ct;
+    let X = qx * cr + z * sr;
+    let Z = -qx * sr + z * cr;
+    let Y = qy;
+    let tr = planet_traits(k);
+    let sea_level = tr.y + (phash(7, 8, 9, seed) - 0.5) * 0.1;
+    let cloud = tr.x * (0.6 + 0.8 * phash(10, 11, 12, seed));
+    let sea = planet_palette(k, 0u);
+    let low = planet_palette(k, 1u);
+    let high = planet_palette(k, 2u);
+    let air = planet_palette(k, 3u);
+    let o = vec3<f32>(5.0) + vec3<f32>(phash(13, 14, 15, seed), phash(16, 17, 18, seed), phash(19, 20, 21, seed)) * 40.0;
+    let h = pfbm(vec3<f32>(X, Y, Z) * 1.6 + o, seed, 5u);
+    var c: vec3<f32>;
+    if (h < sea_level) {
+        c = sea * (0.75 + 0.35 * h / sea_level);
+    } else {
+        let l = clamp((h - sea_level) / (1.0 - sea_level) * 1.8, 0.0, 1.0);
+        c = mix(low, high, l * l);
+    }
+    if (tr.z > 0.5) {
+        c = mix(c, vec3<f32>(0.91), clamp((abs(Y) - 0.86) * 9.0, 0.0, 1.0));
+    }
+    let cl = max(0.0, pfbm(vec3<f32>(X * 2.6, Y * 5.0, Z * 2.6) + o + vec3<f32>(35.0), seed + 7u, 4u) - 0.52) * 2.6 * cloud;
+    c = mix(c, vec3<f32>(0.94), min(0.85, cl));
+    let L = normalize(vec3<f32>(-0.55, -0.6, 0.58));
+    let nd = dot(vec3<f32>(q, z), L);
+    let day = clamp((nd + 0.12) / 0.5, 0.0, 1.0);
+    let light = 0.08 + 0.92 * day * (0.55 + 0.45 * max(0.0, nd));
+    let rim = pow(1.0 - z, 2.2) * 0.6 * day;
+    return min(c * light + air * rim, vec3<f32>(1.0));
 }
 
 fn over(dst: vec3<f32>, src: vec3<f32>, a: f32) -> vec3<f32> {
@@ -141,6 +254,17 @@ fn draw(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(workgroup_id) wg
             let ang = fract(atan2(q.x, -q.y) / 6.2831853 + 1.0);
             if (ang > f(b, 13u)) { continue; }
             c = over(c, col.rgb, col.a * cover);
+        } else if (kind == PLANET) {
+            // Word 10 the world type, word 11 the seed, word 13 greys it
+            // as a still's.
+            let rad = hs.x;
+            let q = (p - ctr) / max(rad, 1.0);
+            let cover = clamp(0.5 - (length(p - ctr) - rad), 0.0, 1.0);
+            if (cover <= 0.0) { continue; }
+            var fill = planet_rgb(q / max(length(q), 1.0), prims[b + 10u], prims[b + 11u]);
+            let g = f(b, 13u);
+            fill = mix(fill, vec3<f32>(dot(fill, vec3<f32>(0.299, 0.587, 0.114)) * 0.55), g);
+            c = over(c, fill, col.a * cover);
         } else if (kind == PICTURE) {
             // A still from the sheet, scaled to the box with a bilinear
             // read kept inside its cell, the box's corners rounded. Fill

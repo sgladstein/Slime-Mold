@@ -7,6 +7,7 @@ sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
   - Reports/build-flow-2026-11-14/README.md
+  - Reports/building-select-2026-11-28/README.md
   - Reports/command-card-2026-11-15/README.md
   - Reports/formations-on-the-move-2026-11-28/README.md
   - Reports/free-camera-2026-11-15/README.md
@@ -18,10 +19,15 @@ sources:
   - Reports/squad-mode-2026-11-14/README.md
   - Reports/squad-movement-2026-11-16/README.md
 code:
+  - Cmd::Spread
+  - Formation::Column
+  - Formation::Line
   - Formation::Ring
+  - Game::clear_of_gap
   - Game::demolish
   - Game::drawn_between
   - Game::fight_turn
+  - Game::ghost_places
   - Game::guard_zone
   - Game::heal
   - Game::mark_hot
@@ -81,6 +87,13 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   still puts every bullet on the cursor: spreading it over the slime round
   the cursor won at a body's edge but lost among loose walkers, so it was not
   kept ([dead ends](../../Reports/dead-ends.md)).
+- **Shots spread in time** (2026-11-28, the owner: "All soldier in a squad
+  shouldn't fire exactly in sync"). Each soldier fires on its own clock, a
+  held volley too: every wait is the gun's gap give or take a quarter
+  (`Rules::shot_spread`, 0.25; 0 is the old lockstep), evenly round the gap
+  so the shots a second stay the gun's, and a soldier idle a whole gap waits
+  up to a quarter gap before its first shot, so an opening volley ripples
+  down the line (`Game::shot_wait`, `Game::shot_done`).
 - **Attack-move stands only for a fight** (owner, 2026-11-19 16:55Z: one
   walker stopped the whole squad). A squad on attack-move stands to fight
   when the walkers in its members' reach reach `Rules::fight_hold` (1) a
@@ -138,18 +151,23 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   queued order once let go). A bought soldier and a squad combined into
   yours take your squad's fire mode.
 - **Formations** (the card's Formation button, T, opens its page; owner
-  2026-11-21 05:04Z, cut down by his review of 2026-11-23 03:33Z): two
-  shapes, blob (default) and ring (a circle with its middle empty), and a
-  separate spread of five steps, tight (default), close, open, loose and
-  wide, 1.0 to 2.4 times the tight room (`Formation`, `SPREADS`,
-  `Squad::spread`, `Game::rank_squad`). The page's top row picks the shape,
-  its bottom row the spread, each tile drawn as the squad will stand; a
-  pick keeps the page open. `[` and `]` step the spread from any page. A
-  squad standing still forms up where it stands on a pick. Line, wedge and
-  column went (11-21 to 11-23): the funnel files any shape through a door,
-  and a wide blob or ring still funnels (24 soldiers through the long
-  6-cell door and the 8-cell bridge 2 to 6 s after the tight blob,
-  `a_wide_squad_funnels_through_a_door_and_a_bridge`).
+  2026-11-21 05:04Z, cut down by his review of 2026-11-23 03:33Z, the
+  shapes list back on 2026-11-28): four shapes, blob (default), ring (a
+  circle with its middle empty), line (ranks of at most `LINE_MOST` 16
+  across the way it faces) and column (two abreast along it), Z X C V on
+  the page, each tile drawn as the squad will stand (`Formation`). Line
+  and column face the way the squad was last sent (`Squad::form_face`;
+  a send more than 2 cells away turns them). The spread is set apart from
+  the shape: hold the right button on a move and a ghost of the squad's
+  places shows at the target after 0.2 s; drag out to spread it, in to
+  close it up, smoothly from 1.0 to `SPREAD_MOST` 3.0 times the tight room
+  (`Cmd::Spread`, `Squad::spread_x`, `Game::ghost_places`). `[` and `]`
+  still step the five named spreads, tight (default), close, open, loose
+  and wide, 1.0 to 2.4 (`SPREADS`, `Squad::spread`). A squad standing
+  still forms up where it stands on a pick. The funnel files any shape
+  through a door, and a wide blob or ring still funnels (24 soldiers
+  through the long 6-cell door and the 8-cell bridge 2 to 6 s after the
+  tight blob, `a_wide_squad_funnels_through_a_door_and_a_bridge`).
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts
@@ -169,9 +187,23 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   `App::unheld` in the window), Heal; Buy, Pump, Wall, Build, Tools, Formation. (The RTS
   round keeps one fire button that cycles hold, defend and free.) The Build page (option 1, 19:53Z):
   turret, pump, wall, lure, siren, then the lures' switch and Back. With no
-  squad commanded a click on a building selects it: its health, level and
-  state, and its card (call off, demolish for half its price back, upgrade a
-  pump, switch a lure).
+  squad commanded a click on a building selects it, and with one commanded
+  Ctrl + click does (owner's card 2026-11-28 16:13Z; Esc or a plain click
+  gives the card back to the squad, which stays commanded): its health,
+  level and state, a bought design's name, rolls and cards, and its card
+  (call off, demolish for half its price back, upgrade a pump, switch a
+  lure, Repair, and on a design Refit and Edit loadout). **Repair**: a
+  right click on a hurt building with a squad, or the card's Repair, sends
+  the squad to mend it at its build rate, paying the share of its price
+  its lost health is as it works; slime on it stops the work; idle soldiers
+  never repair on their own. Walls and doors too (17:07Z): their cells'
+  wear is read from the world on a click and once a second while selected,
+  mended most-worn first, and their rubble built again once the rest is
+  whole. **Refit** points one building at another
+  quick-build design of its body; **Edit loadout** opens the loadout panel
+  on its design's loadout. Building health bars span the building on
+  screen, and **Alt** shows every building's bar and number
+  ([stills](../../Reports/building-select-2026-11-28/README.md)).
 - **The device slot** (owner 2026-11-21 06:55Z: "One device slot per squad,
   on a cooldown", his 11-16 gun-system ruling, step E's first part). The
   Tools page (E) throws from the squad you command: a soldier of it within
@@ -276,8 +308,9 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   ([report](../../Reports/narrow-squads-2026-11-15/README.md),
   [rework](../../Reports/squad-movement-2026-11-16/README.md)).
   Since 2026-11-28 a spread squad first squeezes its spread to the
-  ground's width and opens up again past it (`Rules::squeeze`, on;
-  `Game::squeeze_turn`), so only ground too narrow for its tightest blob
+  ground's width and opens up again once the gap is behind its last
+  soldier (`Rules::squeeze`, on; `Game::squeeze_turn`,
+  `Game::clear_of_gap`), so only ground too narrow for its tightest blob
   makes a column, and a column keeps each soldier's place in the queue,
   matched again once a second instead of every step (owner 06:12Z: "on
   some when i tell them to move they get all disorganized"; his card

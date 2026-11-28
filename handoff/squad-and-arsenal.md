@@ -48,6 +48,41 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-28, recruit training (thread "Add build time to recruiting
+soldiers").** Owner 17:07Z: a bought soldier trains 6 s, several queue.
+`Rules::recruit_time` (0 by default, a run sets `run::RECRUIT_TIME` = 6);
+`Game::buy` pays and pushes to `Game::recruits` (the commanded squad, or
+None); `Game::train` (in `finish_step`, before `campaign_rules`) joins the
+front one through `Game::enlist`; `Game::army` (alive + training) is what
+the cap, `reprice` and every buying hand count. `Cmd::BuyNow` /
+`Game::buy_now` skip the training for staged scenes (hands at t < 1 s,
+runbot arenas, film.rs, `card=buyN`, `cutsquad`); `card=queueN` queues.
+HUD: Buy button wipe + badge (ui.rs: a labelled button's `wait` is now a
+badge on its icon), top bar "+N training", "joined" alert on arrival
+(`App::trained_seen`). Strategy bots (strat.rs, utility.rs, greedy,
+bot_hand, rescue) count `army()`. Not done: cancelling a queued recruit;
+wall and door repair (his same message, "yes"), left for the repair work.
+
+**2026-11-28, select, repair and re-arm buildings (thread "Select
+buildings to repair and re-arm").** Owner 15:53Z asked to click a building
+to see its health, repair it and change a turret's loadout; it existed only
+after Esc. His card (16:13Z): Ctrl + click picks a building while a squad
+stays commanded (`squad_box`; `App::building_shown` in draw.rs; Esc or a
+plain click gives the card back); building bars span the building
+(`Marks::health_bar`, `draw::building_health`) and Alt shows all with
+numbers (`App::alt`); Repair reuses `Order::Build` on a standing hurt
+building (`Game::hurt`, `hurt_at`, `repair_price`, `repair_left`, `mend` in
+raising.rs; `Game::repaired`; idle soldiers never repair); Refit
+(`Cmd::Refit`, `Game::refits`/`refit`) and Edit loadout on a design's card
+(ids `REPAIR`, `REFIT`, `EDIT_LOADOUT`). PR #932 merged. Walls and doors
+(owner 17:07Z, second PR): `World::wall_wear_at`/`mend_wall` (GPU: a read of
+the wall's rows; CPU for tests; `world::wall_footprint`, `wear_of`,
+`mend_cells`), `Game::worn`/`mending`/`wall_check`/`mend_wall_turn`; the
+window reads a selected wall once a second (`App::wall_read`). Rubble is
+counted on the GPU only (the CPU world clears a broken cell's wall flag).
+The run bot does not repair. Page:
+https://claude.ai/artifact/Usi2HQXfL8pb8W7ozhuGR4
+
 **2026-11-28, formations on the move (thread "Improve squad formations on
 the move").** Owner 06:12Z: spread squads "get all disorganized" when sent.
 Causes measured with `move_tests::probe_order` (ignored; `MOVE_MAPS`,
@@ -56,9 +91,20 @@ measured the ground against the full spread, so wide squads walked as
 columns, and a column re-matched its places every step. Built on his card
 (07:08Z, keep the spread, squeeze in gaps): `Rules::squeeze` (on),
 `Squad::squeeze`, `Game::squeeze_turn`/`spread_now`/`spread_own`, `WIDEN`;
-column ranks re-matched once a second. Next in the same thread: the shapes
-list back (blob, ring, line, column; his 07:09Z "add column to the list")
-with right-button hold for a ghost at the target and drag for the spread.
+column ranks re-matched once a second (PR #908). Part two (second PR, same
+branch): the shapes list back, blob, ring, line, column (his 07:09Z "add
+column to the list"); line and column face the move (`Squad::form_face`,
+`Formation::offset_facing`); right-button hold shows a ghost at the target
+(`MoveDrag` in squadmode.rs, `Game::ghost_places`) and a drag sets an exact
+spread (`Cmd::Spread`, replay `spread q x`, `Squad::spread_x`); the
+Formation page lost its spread row, `[` `]` stay. Headless card steps
+`line`, `column`, `ghost[X]` film it (#915). The planet 1 seed 2 columns:
+the route has a real door, which a tight blob columns through too; the part
+that was the squeeze's (a column kept its tightest width, so it ended only
+once every soldier was that close to the anchor) is fixed by
+`Game::clear_of_gap`: the spread opens up again, in a column or not, only
+once no trail point between the tail and the anchor is narrow
+(column share there 67% to 56%; numbers in the report).
 
 **2026-11-28, turret families (thread "Make turrets work like guns in the
 shop", not this lane's thread; owner 05:49Z and 06:05Z, rows in
@@ -76,6 +122,20 @@ test `a_family_fires_its_own_numbers`. Shop: turret rows are
 `ShopArea::Turrets`, a second table on the Guns tab (`gun_table(.., which,
 ..)`), owned ones on Owned; film key `tfam=FAMILY,..`. Food per style, not
 per family (open if he wants it per family).
+
+**2026-11-28, shots spread in time (own thread).** Owner 07:17Z: "All
+soldier in a squad shouldn't fire exactly in sync. It should be more spread
+out (in time)". The squad's one volley clock (`Squad::next_volley`) is gone:
+every soldier fires on its own `ready`, for a volley too. `Rules::shot_spread`
+(0.25, `set=shot_spread=`): each wait is the gap give or take a quarter,
+whole ticks rolled evenly round it (`Game::shot_done`, a hash of soldier and
+tick, not `Game::rng`), so the mean gap and the damage a second stay the
+gun's (test `spread_shots_keep_the_rate_of_fire`: 974 shots in 120 s against
+960 lockstep, the gap being the window's edge). A soldier idle a whole gap
+waits 0 to a quarter gap before its first shot (`Game::shot_wait`), so an
+opening volley ripples over several steps. The gun sound already spreads a
+frame's pulls (`sound/world.rs`, up to 6 voiced); fewer land on one step now.
+Clip: `Reports/pr-stills/shot-spread-2026-11-28.gif`.
 
 **2026-11-28, split off any number (same thread).** Owner 03:42Z: "sometimes
 I want to just split off 1 or 2 or a 1/4 of the squad"; halving stays easy.

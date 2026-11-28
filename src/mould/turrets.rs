@@ -389,10 +389,14 @@ impl Turret {
     }
 
     /// A design of a family of `kind`'s style, for planet `depth`: the
-    /// families the shop sells there, one drawn from `z`.
+    /// families the shop sells there, one drawn from `z` (the style's
+    /// first family where it sells none yet).
     pub fn roll(kind: TurretKind, z: u64, depth: u32) -> Turret {
         let fams: Vec<Family> = Family::ALL.into_iter().filter(|f| f.style() == kind && f.average().from <= depth.max(1)).collect();
-        let f = fams[(split(z ^ 0xFA41) % fams.len().max(1) as u64) as usize];
+        // None of the style sold yet (the Hunter's and Lancer's planet 2
+        // and 4, rolled for planet 1 by the armory's "Shallower rolls"):
+        // its first family, rather than an index into an empty list.
+        let f = fams.get((split(z ^ 0xFA41) % fams.len().max(1) as u64) as usize).copied().unwrap_or(Family::first(kind));
         Turret::roll_family(f, z, depth)
     }
 
@@ -551,5 +555,20 @@ mod tests {
         assert!(sentry_far > picket_near, "{sentry_far} {picket_near}");
         let flak: Vec<u32> = (0..400u64).map(|z| Turret::roll_family(Family::Flak, z, 1).shots).collect();
         assert!(flak.iter().all(|&s| (2..=6).contains(&s)) && flak.iter().any(|&s| s != 4));
+    }
+
+    /// A style none of whose families is sold yet at `depth` rolls its
+    /// first family (the review of 2026-11-28: the armory's "Shallower
+    /// rolls" down to planet 1 rolled a Hunter, sold from planet 2, from
+    /// an empty list and the window crashed).
+    #[test]
+    fn a_style_not_sold_yet_rolls_its_first_family() {
+        for kind in TurretKind::ALL {
+            for z in 0..50u64 {
+                let t = Turret::roll(kind, z, 1);
+                assert_eq!(t.kind, kind);
+            }
+        }
+        assert_eq!(Turret::roll(TurretKind::Hunter, 3, 1).family, Family::Hunter);
     }
 }

@@ -82,10 +82,22 @@ pub enum Formation {
     /// A circle round the anchor, its middle empty, for holding ground
     /// round a crystal, a pump or a turret with slime on every side.
     Ring,
+    /// Ranks across the way it was sent (`Squad::form_face`), at most
+    /// `LINE_MOST` abreast: every gun forward.
+    Line,
+    /// Two abreast along the way it was sent: narrow, for lanes and doors.
+    Column,
 }
 
+/// The most soldiers abreast in a line; more stand in ranks behind it.
+pub const LINE_MOST: usize = 16;
+/// The widest spread a drag can set (`Cmd::Spread`), against the tightest:
+/// past the widest step (`SPREADS`), for a thin screen of guns.
+pub const SPREAD_MOST: f32 = 3.0;
+
 /// How far apart a squad stands, against the blob's tightest: one step
-/// a `Squad::spread`, 0 the tightest (the default). The owner's review of
+/// a `Squad::spread`, 0 the tightest (the default), unless a drag set an
+/// exact one (`Squad::spread_x`). The owner's review of
 /// the formations (2026-11-23 03:33Z: "only blob and spread out blob and
 /// maybe circle are useful ... I would like more control over the
 /// spread/tightness") cut the six shapes of 2026-11-21 to two and made
@@ -95,10 +107,18 @@ pub enum Formation {
 /// one job, filing through doors, the funnel (`funnel`) already does for
 /// any shape.
 pub const SPREADS: [f32; 5] = [1.0, 1.3, 1.6, 1.9, 2.4];
+/// A line or a column whose facing turned so its cosine against the
+/// facing it was matched at falls under this (about 20 degrees) is matched
+/// again (`rerank`).
+const TURNED: f32 = 0.94;
 /// How fast a squeezed squad opens up again past narrow ground
 /// (`Game::squeeze_turn`): its spread, against the tightest, a game
 /// second (from the widest to the tightest in about 2.3 s).
 pub const WIDEN: f32 = 0.6;
+/// The spread step nearest exact spread `x` (`Cmd::Spread`).
+pub fn nearest_step(x: f32) -> u8 {
+    (0..SPREADS.len()).min_by(|&a, &b| (SPREADS[a] - x).abs().total_cmp(&(SPREADS[b] - x).abs())).unwrap_or(0) as u8
+}
 /// Each step's name, tightest first.
 pub const SPREAD_NAMES: [&str; 5] = ["tight", "close", "open", "loose", "wide"];
 
@@ -107,27 +127,74 @@ pub const SPREAD_NAMES: [&str; 5] = ["tight", "close", "open", "loose", "wide"];
 const UNCROSS: usize = 4;
 
 impl Formation {
-    pub const ALL: [Formation; 2] = [Formation::Blob, Formation::Ring];
+    /// The shapes (owner 2026-11-28 06:12Z: "go back to the old formation
+    /// list that is just shapes", 07:09Z: "add column to the list"; line
+    /// came back with it, as the thread recommended).
+    pub const ALL: [Formation; 4] = [Formation::Blob, Formation::Ring, Formation::Line, Formation::Column];
 
     pub fn name(self) -> &'static str {
         match self {
             Formation::Blob => "blob",
             Formation::Ring => "ring",
+            Formation::Line => "line",
+            Formation::Column => "column",
         }
     }
 
     /// A formation by name, and the spread step a name of the 11-21 set
-    /// stood for (old replays): spread is a loose blob, and line, wedge
-    /// and column, which are gone, play as a blob.
+    /// stood for (old replays): spread is a loose blob, and the wedge,
+    /// which is gone, plays as a blob.
     pub fn parse(s: &str) -> Option<(Formation, Option<u8>)> {
         if let Some(f) = Formation::ALL.into_iter().find(|f| f.name() == s) {
             return Some((f, None));
         }
         match s {
             "spread" => Some((Formation::Blob, Some(3))),
-            "line" | "wedge" | "column" => Some((Formation::Blob, None)),
+            "wedge" => Some((Formation::Blob, None)),
             _ => None,
         }
+    }
+
+    /// Whether the shape faces a way (`Squad::form_face`): a line and a
+    /// column do, a blob and a ring look the same any way round.
+    pub fn faces(self) -> bool {
+        matches!(self, Formation::Line | Formation::Column)
+    }
+
+    /// Place `r` of `n` facing `face` (a unit vector, the way it was sent),
+    /// dish cells, `gap` between neighbours. A blob and a ring are
+    /// `offset`, whatever the facing. Before 2026-11-23 a line turned with
+    /// the controlled squad's facing, which follows the cursor, and the
+    /// squad reshuffled as the mouse moved; now it faces the way the squad
+    /// was last sent, which only an order changes.
+    pub fn offset_facing(self, r: usize, n: usize, gap: f32, face: (f32, f32)) -> (f32, f32) {
+        let (x, y) = self.offset(r, n, gap);
+        if !self.faces() {
+            return (x, y);
+        }
+        // Local x is along the facing, y across it.
+        (x * face.0 - y * face.1, x * face.1 + y * face.0)
+    }
+
+    /// Half the shape's width across the way it faces at a gap of 1, for
+    /// `n` soldiers: the furthest place from the anchor for a blob or a
+    /// ring (any way round), the furthest to either side for a line or a
+    /// column.
+    pub fn half_width(self, n: usize) -> f32 {
+        (0..n).map(|r| self.unit_offset(r, n)).map(|o| if self.faces() { o.1.abs() } else { o.0.hypot(o.1) }).fold(0.0, f32::max)
+    }
+
+    /// Ranks `per` abreast, centred on the anchor, the front rank ahead
+    /// (local x along the facing, y across it), at a gap of 1.
+    fn ranks(r: usize, n: usize, per: usize) -> (f32, f32) {
+        let per = per.max(1);
+        let rows = n.div_ceil(per).max(1);
+        let (row, col) = (r / per, r % per);
+        // The last rank may be short: centred on its own.
+        let in_row = if row + 1 == rows { n - row * per } else { per };
+        let x = (rows as f32 - 1.0) / 2.0 - row as f32;
+        let y = col as f32 - (in_row as f32 - 1.0) / 2.0;
+        (x, y)
     }
 
     pub fn next(self) -> Formation {
@@ -150,6 +217,11 @@ impl Formation {
         let gap = 1.0;
         match self {
             Formation::Blob => slot(r, gap),
+            Formation::Line => {
+                let per = n.div_ceil(n.div_ceil(LINE_MOST).max(1));
+                Formation::ranks(r, n, per)
+            }
+            Formation::Column => Formation::ranks(r, n, 2),
             Formation::Ring => {
                 if n <= 1 {
                     return (0.0, 0.0);
@@ -197,6 +269,13 @@ pub struct Squad {
     pub formation: Formation,
     /// How far apart it stands: a step of `SPREADS`, 0 the tightest.
     pub spread: u8,
+    /// An exact spread set by a drag (`Cmd::Spread`), against the tightest,
+    /// in place of the step's; 0 when the step holds.
+    #[serde(default)]
+    pub spread_x: f32,
+    /// The way a line or a column faces: the way it was last sent
+    /// (`Cmd::SquadOrder`), a unit vector.
+    pub form_face: (f32, f32),
     /// The spread it walks at now, against the blob's tightest (as a
     /// `SPREADS` entry), while the ground is narrower than its own spread
     /// (`Rules::squeeze`, `Game::squeeze_turn`); 0 when it stands at its
@@ -205,9 +284,10 @@ pub struct Squad {
     #[serde(default)]
     pub squeeze: f32,
     /// The volley's point, while the player holds fire (`Cmd::Fire`).
+    /// Each member fires at it on its own clock (`Soldier::ready`): the
+    /// squad's one volley clock (`next_volley`, gone 2026-11-28) fired
+    /// every member on the same step.
     pub fire: Option<(f32, f32)>,
-    /// Tick of its next volley.
-    pub next_volley: u64,
     /// The point its formation stands round while it moves as one, fine
     /// cells (None when it is not steered or sent).
     pub anchor: Option<(f32, f32)>,
@@ -306,9 +386,10 @@ impl Default for Squad {
             face: (1.0, 0.0),
             formation: Formation::Blob,
             spread: 0,
+            spread_x: 0.0,
+            form_face: (1.0, 0.0),
             squeeze: 0.0,
             fire: None,
-            next_volley: 0,
             anchor: None,
             work: None,
             queue: [Order::Hold; SQUAD_QUEUE],
@@ -342,7 +423,7 @@ impl Squad {
     /// gun." (From 17:40Z to then the new half took the standard rifle and
     /// the army's round, so a great gun was never copied.)
     fn offshoot(&self) -> Squad {
-        Squad { formation: self.formation, spread: self.spread, face: self.face, fight: self.fight, next_volley: self.next_volley, gun: self.gun, deck: self.deck, loadout: self.loadout, ..Squad::default() }
+        Squad { formation: self.formation, spread: self.spread, spread_x: self.spread_x, form_face: self.form_face, face: self.face, fight: self.fight, gun: self.gun, deck: self.deck, loadout: self.loadout, ..Squad::default() }
     }
 }
 
@@ -366,8 +447,9 @@ impl<W: World> Game<W> {
     }
 
     /// Squad `q`'s own spread, against the tightest (`SPREADS`).
-    pub(super) fn spread_own(&self, q: usize) -> f32 {
-        SPREADS[(self.squads[q].spread as usize).min(SPREADS.len() - 1)]
+    pub fn spread_own(&self, q: usize) -> f32 {
+        let x = self.squads[q].spread_x;
+        if x > 0.0 { x.clamp(SPREADS[0], SPREAD_MOST) } else { SPREADS[(self.squads[q].spread as usize).min(SPREADS.len() - 1)] }
     }
 
     /// The spread squad `q` stands at now: its own, or less while it is
@@ -376,6 +458,33 @@ impl<W: World> Game<W> {
         let own = self.spread_own(q);
         let s = self.squads[q].squeeze;
         if s > 0.0 { s.clamp(SPREADS[0], own) } else { own }
+    }
+
+    /// Where squad `q`'s soldiers would stand round point `at` (fine cells)
+    /// at exact spread `x` and facing `face`, fine cells: the window's ghost
+    /// of the formation while the move button is held (owner 2026-11-28
+    /// 06:12Z: "if you click and hold the ghost the of soliders in the new
+    /// location in formation show up"). Places as the formation has them,
+    /// before rock moves any.
+    pub fn ghost_places(&self, q: usize, at: (f32, f32), x: f32, face: (f32, f32)) -> Vec<(f32, f32)> {
+        let n = self.members(q).len();
+        let sc = self.s();
+        let gap = self.gap() * x.clamp(SPREADS[0], SPREAD_MOST);
+        let f = self.squads[q].formation;
+        (0..n).map(|r| f.offset_facing(r, n, gap, face)).map(|o| (at.0 + o.0 * sc, at.1 + o.1 * sc)).collect()
+    }
+
+    /// The exact spread at which squad `q`'s formation reaches `d` fine
+    /// cells from its middle (its furthest place), clamped to the spreads
+    /// a drag may set: what a drag of the move button `d` long asks.
+    pub fn spread_for_reach(&self, q: usize, d: f32) -> f32 {
+        let n = self.members(q).len();
+        let f = self.squads[q].formation;
+        let far = (0..n).map(|r| f.offset(r, n, 1.0)).map(|o| o.0.hypot(o.1)).fold(0.0, f32::max);
+        if far < 1e-4 {
+            return SPREADS[0];
+        }
+        (d / self.s() / (far * self.gap())).clamp(SPREADS[0], SPREAD_MOST)
     }
 
     /// Squeezes squad `q`'s spread to the ground's width along its way
@@ -398,9 +507,9 @@ impl<W: World> Game<W> {
         let sc = self.s();
         let n = self.members(q).len();
         let sq = self.squads[q];
-        // The formation's furthest place at a gap of 1: its width at
-        // spread f is 2 * far * gap * f + gap (`formation_width`).
-        let far = (0..n).map(|r| sq.formation.offset(r, n, 1.0)).map(|o| o.0.hypot(o.1)).fold(0.0, f32::max);
+        // The formation's half width at a gap of 1: its width at spread f
+        // is 2 * far * gap * f + gap (`formation_width`).
+        let far = sq.formation.half_width(n);
         let gap = self.gap();
         let cap = (2.0 * far * gap * own + gap) * sc;
         let free = pts.iter().map(|&p| {
@@ -416,11 +525,32 @@ impl<W: World> Game<W> {
         self.squads[q].squeeze = if next >= own - 1e-4 { 0.0 } else { next };
     }
 
+    /// Whether squad `q`'s column has the gap behind all of it: no point
+    /// of its trail (`Column::trail`) between its last member along `dir`
+    /// and the anchor is too narrow for its tightest formation. (Its tail
+    /// alone on wide ground, tried 2026-11-28, also held at a door's mouth,
+    /// before the tail had gone in.) A probe every 2 dish cells of trail,
+    /// only while the squad is in a column.
+    fn clear_of_gap(&self, q: usize, dir: (f32, f32)) -> bool {
+        let m = self.members(q);
+        let proj = |p: (f32, f32)| p.0 * dir.0 + p.1 * dir.1;
+        let Some(tail) = m.iter().map(|&k| proj((self.soldiers[k].x, self.soldiers[k].y))).min_by(f32::total_cmp) else {
+            return true;
+        };
+        let sc = self.s();
+        let gap = self.gap();
+        let need = (2.0 * self.squads[q].formation.half_width(m.len()) * gap * SPREADS[0] + gap) * sc;
+        self.columns[q].trail.iter().rev().step_by(4).take_while(|&&p| proj(p) >= tail).all(|&p| {
+            let (l, r) = self.across(p, dir, need);
+            l + r >= need
+        })
+    }
+
     /// How far from squad `q`'s middle a member may stand and still count
     /// toward it, fine cells: `STRAY`, or more for a squad spread wider
     /// (a wide blob of 25 stands over 20 cells out).
     pub(super) fn stray(&self, q: usize) -> f32 {
-        STRAY * SPREADS[(self.squads[q].spread as usize).min(SPREADS.len() - 1)] * self.s()
+        STRAY * self.spread_own(q) * self.s()
     }
 
     /// Live members of squad `q`, by soldier index.
@@ -545,7 +675,7 @@ impl<W: World> Game<W> {
             return o;
         }
         let sq = self.squads[q];
-        sq.formation.offset(r, n, self.form_gap(q))
+        sq.formation.offset_facing(r, n, self.form_gap(q), sq.form_face)
     }
 
     /// Matches squad `q`'s members to its formation's places round
@@ -577,7 +707,7 @@ impl<W: World> Game<W> {
         } else {
             (0..n)
             .map(|r| {
-                let o = sq.formation.offset(r, n, gap);
+                let o = sq.formation.offset_facing(r, n, gap, sq.form_face);
                 (centre.0 + o.0 * sc, centre.1 + o.1 * sc)
             })
             .collect()
@@ -633,18 +763,20 @@ impl<W: World> Game<W> {
         }
         self.ranked[q] = n as u16;
         self.squads[q].rank_at = centre;
-        self.squads[q].rank_face = sq.face;
+        self.squads[q].rank_face = sq.form_face;
         self.squads[q].rank_shape = (sq.formation, sq.spread, self.columns[q].on);
     }
 
     /// Whether squad `q`'s members need matching to their places again
     /// (`steer`): it gained or lost a member, changed formation, started or
-    /// stopped funnelling, or its line or wedge turned more than 30 degrees
+    /// stopped funnelling, or its line or column turned about 20 degrees (`TURNED`)
     /// since (a blob and a ring never turn).
     fn rerank(&self, q: usize) -> bool {
         let sq = self.squads[q];
         let n = self.soldiers.iter().filter(|j| j.alive && j.squad as usize == q).count();
-        self.ranked[q] as usize != n || sq.rank_shape != (sq.formation, sq.spread, self.columns[q].on)
+        // A line or a column sent another way: its places turn round it.
+        let turned = sq.formation.faces() && sq.form_face.0 * sq.rank_face.0 + sq.form_face.1 * sq.rank_face.1 < TURNED;
+        self.ranked[q] as usize != n || sq.rank_shape != (sq.formation, sq.spread, self.columns[q].on) || turned
     }
 
     /// Where squad `q` stops when it is let go (WASD released, or another
@@ -1015,9 +1147,26 @@ impl<W: World> Game<W> {
                 let dir = unit((far.0 - at.0, far.1 - at.1)).unwrap_or(sq.face);
                 // Narrower ground first narrows the spread (`squeeze_turn`),
                 // so the funnel below sees the squeezed formation's width
-                // and makes a column only where the tightest won't fit.
-                if !self.columns[q].on {
-                    self.squeeze_turn(q, [at, a, far], dir, dt);
+                // and makes a column only where the tightest won't fit. A
+                // column keeps the width it went in with; in it or out of
+                // it, the spread opens up again only once the gap is
+                // behind the whole squad (`clear_of_gap`). Before
+                // (2026-11-28), a squeezed column kept its tightest width
+                // to the end and so ended only once every member stood that
+                // close to the anchor: on planet 1 (seed 2) wide squads
+                // walked most of the way past the door as a column. And a
+                // squad whose column ended at a door's mouth opened up with
+                // its tail still in the door, which could knot the tail
+                // there for seconds (24 wide soldiers through the long
+                // door: 11 s, or 19 s on a hair's difference). Opening up
+                // in any column, tried first, ended columns with the tail
+                // still in a long door (19 s each time).
+                let was = self.squads[q].squeeze;
+                let now = self.spread_now(q);
+                self.squeeze_turn(q, [at, a, far], dir, dt);
+                let next = self.spread_now(q);
+                if (self.columns[q].on && next < now) || (next > now + 1e-6 && !self.clear_of_gap(q, dir)) {
+                    self.squads[q].squeeze = was;
                 }
                 let lead = self.members(q).iter().map(|&k| (self.soldiers[k].x - at.0) * dir.0 + (self.soldiers[k].y - at.1) * dir.1).fold(0.0, f32::max);
                 let front = if self.columns[q].on || lead <= 0.0 { a } else { self.guide(at, target, lead.min(look), !steering, whole) };
@@ -1112,25 +1261,68 @@ impl<W: World> Game<W> {
         self.members(q).into_iter().filter(|&j| (self.soldiers[j].x - mid.0).hypot(self.soldiers[j].y - mid.1) <= stray).map(|j| self.wade(j)).fold(1.0, f32::min)
     }
 
-    /// Whether soldier `k` fires a volley shot this step, and at what.
+    /// Whether soldier `k` fires a volley shot this step, and at what:
+    /// its squad's point, once its own clock is up.
     pub(super) fn volley(&self, k: usize, t: u64) -> Option<(f32, f32)> {
-        let sq = self.squads[self.soldiers[k].squad as usize];
-        sq.fire.filter(|_| t >= sq.next_volley)
+        let s = &self.soldiers[k];
+        self.squads[s.squad as usize].fire.filter(|_| s.ready <= t)
     }
 
-    /// After the soldiers' shots: squads that volleyed this step wait for
-    /// the next.
-    pub(super) fn volley_done(&mut self, t: u64) {
-        for q in self.live_squads() {
-            let sq = self.squads[q];
-            if sq.fire.is_some() && t >= sq.next_volley {
-                // On the beat (a gap that is not whole frames would
-                // otherwise round every wait up), unless it fell behind.
-                let gap = self.shot_gap(q);
-                let next = sq.next_volley + gap;
-                self.squads[q].next_volley = if next > t { next } else { t + gap };
-            }
+    /// How many whole ticks either side of gap `gap` one soldier's waits
+    /// spread (`Rules::shot_spread`): at least one while it is on, so a
+    /// fast gun still falls out of step, and never the whole gap.
+    fn spread_ticks(&self, gap: u64) -> u64 {
+        let sp = self.rules.shot_spread.max(0.0);
+        if sp <= 0.0 || gap < 2 {
+            return 0;
         }
+        ((gap as f32 * sp).round() as u64).max(1).min(gap - 1)
+    }
+
+    /// A roll for soldier `k` at tick `t`, steady for a replay: a hash,
+    /// not `Game::rng`, so spreading the shots moves no other roll.
+    fn shot_roll(k: usize, t: u64, salt: u64) -> u64 {
+        let mut z = (k as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ t.wrapping_mul(0xBF58_476D_1CE4_E5B9) ^ salt;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// Whether soldier `k` (of squad `q`), about to fire at tick `t`, holds
+    /// its first shot a little instead: one that stood idle a whole gap
+    /// waits 0 to `spread_ticks` ticks, its own roll, so the members of a
+    /// squad that see slime on one step, or are told to fire on one, open
+    /// up one after another. At most a quarter gap once an engagement;
+    /// every shot after keeps the gun's mean gap (`shot_done`).
+    pub(super) fn shot_wait(&mut self, k: usize, q: usize, t: u64) -> bool {
+        let gap = self.shot_gap(q);
+        let s = &self.soldiers[k];
+        // `ready` 0: it has never fired (a new soldier, a new game).
+        if s.ready > 0 && t < s.ready + gap {
+            return false;
+        }
+        let d = self.spread_ticks(gap);
+        let wait = if d > 0 { Self::shot_roll(k, t, 0x5EED) % (d + 1) } else { 0 };
+        if wait == 0 {
+            return false;
+        }
+        self.soldiers[k].ready = t + wait;
+        true
+    }
+
+    /// After soldier `k` of squad `q` fires at tick `t`: when it may fire
+    /// next. Its gap give or take `spread_ticks`, each whole tick in that
+    /// span as likely, so the mean is the gap and the damage a second is
+    /// the gun's. A volley keeps its beat (a gap that is not whole frames
+    /// would otherwise round every wait up) unless it fell behind; free
+    /// fire waits from the shot, as it always has.
+    pub(super) fn shot_done(&mut self, k: usize, q: usize, t: u64) {
+        let gap = self.shot_gap(q);
+        let d = self.spread_ticks(gap);
+        let wait = gap - d + if d > 0 { Self::shot_roll(k, t, 0x5407) % (2 * d + 1) } else { 0 };
+        let s = &self.soldiers[k];
+        let beat = s.ready + wait;
+        self.soldiers[k].ready = if self.squads[q].fire.is_some() && beat > t { beat } else { t + wait };
     }
 
     /// Ticks between squad `q`'s shots: its gun's (`Gun::rate`; the
@@ -1215,11 +1407,44 @@ impl<W: World> Game<W> {
         }
         any
     }
+    /// A squad standing still forms up where it stands, so a pick shows at
+    /// once (the owner's review, 2026-11-23: until then a squad that had not
+    /// been sent anywhere, its members on Hold, kept its places till it next
+    /// moved, and a pick seemed to do nothing). Members on Hold are sent to
+    /// their places round the squad's middle; members already sent round a
+    /// point (a move, a guard) keep it and are matched to the new places
+    /// round it. A squad healing, working or on the move takes the new shape
+    /// as it goes (callers check).
+    fn form_up(&mut self, q: usize) {
+        let m = self.members(q);
+        let point = |o: Order| match o {
+            Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y) => Some((x, y)),
+            _ => None,
+        };
+        let shared = m.first().and_then(|&k| point(self.soldiers[k].order)).filter(|_| m.iter().all(|&k| self.soldiers[k].order == self.soldiers[m[0]].order));
+        if let Some(p) = shared.or_else(|| self.middle(q)) {
+            for &k in &m {
+                if self.soldiers[k].order == Order::Hold {
+                    self.soldiers[k].order = Order::Move(p.0, p.1);
+                }
+            }
+            self.rank_squad(q, p);
+        }
+    }
 
     /// Squad `q` takes order `o` (what `Cmd::SquadOrder` does, bar dropping
     /// its queue): a move or fight sends it there in formation; a harvest
     /// or a build sets it to work (`Game::cover_turn` notices it done).
     pub(super) fn send_squad(&mut self, q: usize, o: Order) {
+        // A line or a column faces the way it is sent (`Squad::form_face`),
+        // and keeps that facing till the next order.
+        if let (Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y), Some(m)) = (o, self.middle(q)) {
+            if (x - m.0).hypot(y - m.1) > 2.0 * self.s() {
+                if let Some(f) = unit((x - m.0, y - m.1)) {
+                    self.squads[q].form_face = f;
+                }
+            }
+        }
         self.squads[q].steer = (0.0, 0.0);
         self.squads[q].work = None;
         self.squads[q].heal = false;
@@ -1370,13 +1595,11 @@ impl<W: World> Game<W> {
             }
             Cmd::Fire(q, at) if ok(q) => {
                 let q = q as usize;
-                let t = self.world.ticks();
+                // A press fires at once if the guns are ready: each member
+                // only waits out its own last shot's gap
+                // (`Game::shot_done`), and one that stood idle its share of
+                // the ripple (`Game::shot_wait`).
                 let sq = &mut self.squads[q];
-                if sq.fire.is_none() && at.is_some() {
-                    // A press fires at once if the guns are ready: the
-                    // clock only waits out the last volley's gap.
-                    sq.next_volley = sq.next_volley.max(t);
-                }
                 sq.fire = at;
                 if let Some(p) = at {
                     self.face_to(q, p);
@@ -1499,36 +1722,35 @@ impl<W: World> Game<W> {
                 self.active = Some(q as usize);
                 true
             }
+            Cmd::Spread(q, x) if ok(q) => {
+                // A drag's exact spread (owner 2026-11-28 06:12Z: "while
+                // holding the click drag the mouse to spread out or close in
+                // the formation"); the step it is nearest stays the step, for
+                // the panel's name and the bracket keys.
+                let q = q as usize;
+                let x = if x.is_finite() { x.clamp(SPREADS[0], SPREAD_MOST) } else { return false };
+                let was = self.spread_own(q);
+                self.squads[q].spread_x = x;
+                self.squads[q].spread = nearest_step(x);
+                if (was - x).abs() > 1e-4 && self.idle(q) && !self.squads[q].heal {
+                    self.form_up(q);
+                }
+                true
+            }
             Cmd::Formation(q, f, spread) if ok(q) => {
                 let q = q as usize;
                 let spread = spread.min(SPREADS.len() as u8 - 1);
                 let was = (self.squads[q].formation, self.squads[q].spread);
                 self.squads[q].formation = f;
+                // A new step replaces a drag's exact spread; a new shape
+                // keeps it.
+                if spread != self.squads[q].spread {
+                    self.squads[q].spread_x = 0.0;
+                }
                 self.squads[q].spread = spread;
-                // A squad standing still forms up where it stands, so a
-                // pick shows at once (the owner's review, 2026-11-23: until
-                // then a squad that had not been sent anywhere, its members
-                // on Hold, kept its places till it next moved, and a pick
-                // seemed to do nothing). Members on Hold are sent to their
-                // places round the squad's middle; members already sent
-                // round a point (a move, a guard) keep it and are matched
-                // to the new places round it. A squad healing, working or
-                // on the move takes the new shape as it goes.
+                // A squad standing still forms up where it stands (`form_up`).
                 if was != (f, spread) && self.idle(q) && !self.squads[q].heal {
-                    let m = self.members(q);
-                    let point = |o: Order| match o {
-                        Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y) => Some((x, y)),
-                        _ => None,
-                    };
-                    let shared = m.first().and_then(|&k| point(self.soldiers[k].order)).filter(|_| m.iter().all(|&k| self.soldiers[k].order == self.soldiers[m[0]].order));
-                    if let Some(p) = shared.or_else(|| self.middle(q)) {
-                        for &k in &m {
-                            if self.soldiers[k].order == Order::Hold {
-                                self.soldiers[k].order = Order::Move(p.0, p.1);
-                            }
-                        }
-                        self.rank_squad(q, p);
-                    }
+                    self.form_up(q);
                 }
                 true
             }

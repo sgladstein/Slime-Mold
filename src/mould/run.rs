@@ -282,6 +282,11 @@ pub fn shrink_goal(_depth: u32) -> f32 {
 /// `shrink_goal` on every planet.
 pub const WIN_SHARE: f32 = 0.0;
 
+/// **A bought soldier's training time** on every planet, game seconds
+/// (`Rules::recruit_time`; owner, 2026-11-28 17:07Z: "Let's start with 6
+/// seconds per soldier. Of course you can queue multiple at once").
+pub const RECRUIT_TIME: f32 = 6.0;
+
 /// The slime's surges by planet, 1 to 8 (past the end the last): the food
 /// it eats to build one, as a share of the sandbox's (`SURGE_FOOD`, 150,
 /// times the level's walkers), the longest wait between them
@@ -706,6 +711,15 @@ pub const CEILING: f32 = 12.0;
 /// three points round it, masses there for 12 s, and comes in from all of
 /// them at once for 8 s. 45 s apart at least. GPU only.
 ///
+/// **The hunt comes in wide** (`hunt_wave`, 2026-11-28, the Enemy lane, on
+/// the owner's 11-28 ask for a stronger slime; `larder_world/waves.rs`):
+/// once the squad's trail has brought half a percent of the slime up to
+/// the ring just past the guns' reach, that slime masses there for 20 s
+/// (12 at first, longer on the owner's 08:56Z "focus on A" so the masses
+/// are bigger), splitting to points 70 degrees either side, and comes in
+/// from all of them at once. Standing or walking: the owner's films had
+/// a squad standing still. One planet before the losing waves.
+///
 /// **The slime beats** (`heart`, 2026-11-20, the same thread;
 /// `larder_world/heart.rs`): every 6 s a beat runs out from its home
 /// crystal (else the crystal it holds most) through the body, and the
@@ -737,7 +751,7 @@ pub const CEILING: f32 = 12.0;
 /// or more, every walker left gathers into one armoured heart on its heart
 /// crystal, which lunges at the nearest soldier every 20 s, until it is cut
 /// under 15% of the most it held or is 150 s old. GPU only.
-pub const ENEMY_RULES: &[(&str, f32)] = &[("unit_paths", 1.0), ("fruit", 1.0), ("wave", 1.0), ("heart", 1.0), ("strikers", 1.0), ("late_at", 0.4), ("stand", 1.0), ("ceiling", CEILING), ("origin", 1.0)];
+pub const ENEMY_RULES: &[(&str, f32)] = &[("unit_paths", 1.0), ("fruit", 1.0), ("wave", 1.0), ("heart", 1.0), ("strikers", 1.0), ("late_at", 0.4), ("stand", 1.0), ("ceiling", CEILING), ("origin", 1.0), ("hunt_wave", 1.0)];
 
 /// **The planet each of `ENEMY_RULES` first plays on** (2026-11-20, the
 /// thread "Pace threats across the planets"; the owner that night, after a
@@ -769,7 +783,7 @@ pub const ENEMY_RULES: &[(&str, f32)] = &[("unit_paths", 1.0), ("fruit", 1.0), (
 /// time"). His log: at 8:44 the slime's mass rose 14,045 to 17,936 in 3 s
 /// as a fruit burst, and 21 of 28 soldiers died in those 3 s; the dark
 /// knot it grows from reads as a mini-boss.
-pub const FIRST_PLANET: &[(&str, u32)] = &[("fruit", 2), ("strikers", 2), ("wave", 3), ("late_at", 3), ("stand", 4)];
+pub const FIRST_PLANET: &[(&str, u32)] = &[("fruit", 2), ("strikers", 2), ("hunt_wave", 2), ("wave", 3), ("late_at", 3), ("stand", 4)];
 
 /// The planet `rule` (one of `ENEMY_RULES`) first plays on (`FIRST_PLANET`).
 pub fn first_planet(rule: &str) -> u32 {
@@ -2252,6 +2266,7 @@ impl Run {
             r.raid.gap_min = at(&RAID_GAP_MIN) * STRETCH;
             r.strikers.army_most = at(&STRIKER_ARMY);
             r.soldier_step = at(&SOLDIER_STEP);
+            r.recruit_time = RECRUIT_TIME;
             let d = crate::mould::larder_world::RaidRules::default();
             let (hf, he) = if self.leg().heat { (HEAT_RAID_FIRST, HEAT_RAID_EVERY) } else { (1.0, 1.0) };
             let (first, every) = (at(&RAID_FIRST) * STRETCH * hf, at(&RAID_EVERY) * STRETCH * he);
@@ -2754,6 +2769,75 @@ impl Run {
         Some(if room { self.put_in(last) } else { last })
     }
 
+    /// Offer `k` tried on (the owner, 2026-11-28 08:37Z: "if you click a
+    /// bullet, it shows up in my gun if there is room or bag and then you
+    /// can add it to the gun as if you own it to see how it changes the
+    /// DPS"): a copy of the run with the card in it as a buy puts it,
+    /// nothing paid and the offer still on the shelf. The window shows the
+    /// copy while the card is picked and never saves or lands it; it
+    /// becomes the run only through `keep_trial`, else `untry` takes the
+    /// card back out. (The review before it, 11-27, had found the chips'
+    /// "no room" and second-bullet numbers unreadable; a mock-up of a
+    /// new-shot/swap chooser was turned down as overcomplicated.)
+    pub fn try_on(&self, k: usize) -> Option<Run> {
+        let &c = self.offers.get(k)?;
+        let mut t = self.clone();
+        let room = t.fits(c);
+        t.cards.push((c, false));
+        let last = t.cards.len() - 1;
+        if room {
+            t.put_in(last);
+        }
+        Some(t)
+    }
+
+    /// The tried-on offer `k` bought where it sits now: paid for and off
+    /// the shelf, as `buy` does. False (nothing changed) when the points
+    /// do not reach.
+    pub fn keep_trial(&mut self, k: usize) -> bool {
+        let Some(&c) = self.offers.get(k) else { return false };
+        if self.field {
+            return false;
+        }
+        if !self.range {
+            let price = card_price(c);
+            if price > self.points {
+                return false;
+            }
+            self.points -= price;
+            self.offers.remove(k);
+            if self.held == Some(c) {
+                self.held = None;
+            }
+        }
+        true
+    }
+
+    /// The tried-on card `c` taken back out of this copy, keeping every
+    /// other move made while it was tried: from the gun when the gun holds
+    /// more of `c` than `gun_before` (the run's own before the trial),
+    /// else from the bag. Copies of one card are alike, so which one goes
+    /// does not matter. The gun is refitted after (a `Thrift` may now cut
+    /// another card).
+    pub fn untry(&mut self, c: Card, gun_before: usize) {
+        if let Some(i) = self.trial_at(c, gun_before) {
+            self.cards.remove(i);
+        }
+        self.refit();
+    }
+
+    /// Where in `cards` the tried-on card `c` sits, as `untry` reckons it
+    /// (the shop marks that tile).
+    pub fn trial_at(&self, c: Card, gun_before: usize) -> Option<usize> {
+        let from_gun = self.in_gun(c) > gun_before;
+        self.cards.iter().rposition(|o| o.0 == c && o.1 == from_gun).or_else(|| self.cards.iter().rposition(|o| o.0 == c))
+    }
+
+    /// How many of card `c` the gun holds.
+    pub fn in_gun(&self, c: Card) -> usize {
+        self.cards.iter().filter(|o| o.1 && o.0 == c).count()
+    }
+
     /// Offer `k` dragged from the shelf onto gun slot `slot`: bought and
     /// put there, or in the bag when the gun has no room for it. False
     /// when it can't be bought.
@@ -2768,7 +2852,7 @@ impl Run {
     fn move_to(&mut self, i: usize, slot: usize) -> bool {
         let Some(&(c, on)) = self.cards.get(i) else { return false };
         if !on && !self.fits(c) {
-            return false;
+            return self.swap_in(i, slot);
         }
         let was = self.cards.clone();
         self.cards.remove(i);
@@ -2781,6 +2865,27 @@ impl Run {
         // A move that takes a card out from behind a `Thrift`, or puts one
         // there, changes the cost: one that leaves the gun over its budget
         // does not happen.
+        if !self.fits_now() {
+            self.cards = was;
+            return false;
+        }
+        true
+    }
+
+    /// Bag card `i` dropped on gun slot `slot` of a gun with no room for
+    /// it: it takes that slot and the card there goes to the bag, if the
+    /// gun fits its budget after; else nothing changes (false). (The
+    /// coordinator for the owner, 2026-11-28, after cards could be tried
+    /// on: on a full gun a card waited in the bag until one was dragged
+    /// out first.)
+    fn swap_in(&mut self, i: usize, slot: usize) -> bool {
+        let ons: Vec<usize> = self.cards.iter().enumerate().filter(|(_, o)| o.1).map(|(k, _)| k).collect();
+        let Some(&at) = ons.get(slot) else { return false };
+        let was = self.cards.clone();
+        self.cards[at].1 = false;
+        let (c, _) = self.cards.remove(i);
+        let at = if i < at { at - 1 } else { at };
+        self.cards.insert(at, (c, true));
         if !self.fits_now() {
             self.cards = was;
             return false;
@@ -4298,7 +4403,8 @@ mod tests {
     /// The owner, 20:32Z: "How do I actually build and adjust my guns.
     /// When I buy a card it goes into the gun but I don't see how to move
     /// cards around." A card moves to any slot, the gun fires in slot
-    /// order, a bag card drops into a slot only if it fits, and the shop
+    /// order, a bag card drops into a slot if it fits or swaps with the card
+    /// there (2026-11-28), and the shop
     /// numbers the slots.
     #[test]
     fn cards_move_to_any_slot_and_the_gun_fires_them_in_slot_order() {
@@ -4322,10 +4428,23 @@ mod tests {
         assert!(r.pick(Pick::Move(quiet, 1)));
         assert_eq!(r.gun_text(), "gas+quiet+blast+wide");
         assert_eq!(rounds::casts(&r.gun()).len(), 3, "gas, then quiet blast, then a wide plain bullet");
-        // A bag card that does not fit stays in the bag.
-        r.guns = vec![Gun { budget: 9, slots: 5, ..first_gun() }];
+        // A bag card with no room dropped on a slot takes it, the card
+        // there going to the bag (2026-11-28); dropped past the end, or
+        // where even the swap is over the budget, it stays in the bag.
+        r.guns = vec![Gun { budget: 9, slots: 4, ..first_gun() }];
+        r.cards.push((Card::Rate, false));
+        let rate = r.cards.len() - 1;
+        assert!(!r.pick(Pick::Move(rate, 9)) && r.gun_text() == "gas+quiet+blast+wide");
+        assert!(!r.pick(Pick::Move(rate, 1)), "for the quiet (1), the rate (2) is over the budget");
+        assert!(r.pick(Pick::Move(rate, 3)));
+        assert_eq!(r.gun_text(), "gas+quiet+blast+rate");
+        assert!(r.cards.iter().any(|&(c, on)| c == Card::Wide && !on), "wide to the bag");
+        let wide = r.cards.iter().position(|c| c.0 == Card::Wide).unwrap();
+        assert!(r.pick(Pick::Move(wide, 3)));
+        assert_eq!(r.gun_text(), "gas+quiet+blast+wide");
         r.cards.push((Card::Bomb, false));
-        assert!(!r.pick(Pick::Move(r.cards.len() - 1, 0)) && r.gun_text() == "gas+quiet+blast+wide");
+        let bomb = r.cards.len() - 1;
+        assert!(!r.pick(Pick::Move(bomb, 3)) && r.gun_text() == "gas+quiet+blast+wide", "{:?}", r.gun_text());
         // The shop numbers the slots in firing order and says how to move.
         let rows: Vec<Row> = r.shop().into_iter().filter(|row| row.on && matches!(row.pick, Pick::Card(_))).collect();
         assert_eq!(rows.len(), 4);
@@ -4654,6 +4773,19 @@ mod tests {
     /// its own and is quick to build while one of the 3 slots is free; the
     /// loadout bar's Quick build toggles a turret loadout in or out (not
     /// while full, not with no turret); the save keeps it all.
+    /// The armory's "Shallower rolls" down to planet 1 restocks a design
+    /// of every firing style (the review of 2026-11-28: it rolled a Hunter
+    /// from the empty list of families sold on planet 1, and crashed).
+    #[test]
+    fn the_armory_rolls_turrets_down_to_planet_one() {
+        let mut r = Run::range(5);
+        while r.depth > 1 {
+            assert!(r.pick(Pick::DevDepth(-1)));
+        }
+        assert_eq!(r.turret_offers.len(), TurretKind::ALL.len());
+        assert!(TurretKind::ALL.iter().all(|&k| r.turret_offers.iter().any(|t| t.kind == k)));
+    }
+
     #[test]
     fn shops_sell_four_guns_three_turrets_and_no_pump_power() {
         // Owner, 2026-11-28 05:49Z: more guns a shop; no Pump power.

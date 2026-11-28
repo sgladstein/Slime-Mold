@@ -23,6 +23,17 @@
 # seed 1, 300 s, c596e7c6: main all 9 dead at 62 s (the hunt, #895);
 # kite=0.6 12 alive (peak 23, 11 fell); kite=0.6,cards=2 12 alive (2 fell);
 # kite=0.9,cards=2 5 alive; kitebuild 12 alive but built no pump.
+# Seeds 1-2, all steps (3e110847): wins main 11, kitecards 6, kitebuild 5,
+# none past step 6. scott is the owner's own build from his 11-28 run's
+# play logs (planets 3 to 5): a carbine with Split, Rate, Range and a torch
+# needle, shop Armour, Heavier shots, Faster trigger, Longer barrels and
+# Fireproof. Step 5 Fair, full clock: scott won seeds 1, 2, 3 (9:42, 9:27,
+# 6:27), main lost all three (wiped at 3:03, 3:53, 3:31), the first wins
+# any arm had there. Default arms since: main, scott, kitecards.
+# The whole curve on a4b06d73: scott won 32 planets, main 18, kitecards 12
+# (scott over main 15 pairs to 1, sign p 0.0003), so scott became the run
+# bot's plan (Direction, 11-28) and `old` keeps the plan before it, whole,
+# so the old line stays comparable. Default arms now: main, old, kitecards.
 #
 # Its own clone (never the owner's play folder) at -Tree, on -Commit. One
 # game at a time; before each game it waits while the owner plays (a
@@ -42,7 +53,7 @@ param(
     [int[]]$Seeds = @(1, 2, 3),
     [int[]]$Steps = @(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
     [string[]]$Pips = @("safe", "fair", "hard"),
-    [string[]]$Arms = @("main", "kitecards", "kitebuild"),
+    [string[]]$Arms = @("main", "old", "kitecards"),
     [int]$Secs = 0,
     [int]$Every = 6,
     [string]$Commit = "origin/main",
@@ -61,8 +72,15 @@ $ArmDials = @{
     "kite"      = "kite=0.6"
     "kitecards" = "kite=0.6,cards=2"
     "kitebuild" = "kite=0.6,cards=2,$builder"
+    "scott"     = "want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof"
+    # The bot thread (11-28): the scott arm built no pump in any curve game,
+    # where the owner's step 6 win had 13 pumps by 4:00; a step 6 Hard smoke
+    # with these held 49 alive and 24.6k income at 5:00 against 29 and 15k.
+    "pumps"     = "pumps=4,more=6,hold=4"
 }
-foreach ($a in $Arms) { if (-not $ArmDials.ContainsKey($a)) { throw "no arm '$a': one of $($ArmDials.Keys -join ', ')" } }
+# Arms that play a whole plan of their own in place of the plan file's.
+$ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }
+foreach ($a in $Arms) { if (-not $ArmDials.ContainsKey($a) -and -not $ArmPlans.ContainsKey($a)) { throw "no arm '$a': one of $($ArmDials.Keys -join ', ')" } }
 
 if (-not (Test-Path $Tree)) {
     if ($DryRun) { "dry: git clone https://github.com/sgladstein/Slime-Mold $Tree" } else { git clone https://github.com/sgladstein/Slime-Mold $Tree }
@@ -82,6 +100,7 @@ if (-not (Test-Path $rows)) { New-Item -ItemType File -Path $rows | Out-Null }
 $plan = (Get-Content (Join-Path $(if ($DryRun) { $Play } else { $Tree }) "scripts\run-bot-plan.txt") | Where-Object { $_ -notmatch '^#' -and $_.Trim() } | Select-Object -First 1).Trim()
 
 function PlanOf([string]$arm) {
+    if ($ArmPlans.ContainsKey($arm)) { return $ArmPlans[$arm] }
     $d = $ArmDials[$arm]
     if (-not $d) { return $plan }
     return (($plan -split '\|') | ForEach-Object { "$_,$d" }) -join '|'
@@ -100,6 +119,10 @@ function PushRows {
     if (-not $Push -or $DryRun) { return }
     $git = Join-Path $Out "git"
     if (-not (Test-Path $git)) { git clone --branch curve-out https://github.com/sgladstein/Slime-Mold $git 2>$null; if (-not (Test-Path $git)) { git clone https://github.com/sgladstein/Slime-Mold $git; git -C $git checkout --orphan curve-out; git -C $git rm -rf --quiet . } }
+    # Its own name and address in this clone only: the PC's git had none, so
+    # every commit and push failed (11-28, 33 pushes, 203 rows kept local).
+    git -C $git config user.name "Plasmodia curve bot"
+    git -C $git config user.email "curve-bot@users.noreply.github.com"
     git -C $git pull --quiet origin curve-out 2>$null
     Copy-Item $rows (Join-Path $git "curve-$sha.txt") -Force
     git -C $git add "curve-$sha.txt"

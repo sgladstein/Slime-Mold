@@ -99,8 +99,8 @@ pub struct UnitIn {
     /// sight word.
     pub over: bool,
     /// It leaves the prey trail (`gpu::Settings::prey_life`; 2026-11-28,
-    /// the scent thread's experiment, `larder_world/know.rs`): a soldier
-    /// the mask does not hide. The GPU reads it as `PREY` in the sight
+    /// the scent thread's experiment, the switch `prey`): a soldier the
+    /// mask does not hide. The GPU reads it as `PREY` in the sight
     /// word; nothing reads it while the prey field is off. No CPU twin.
     #[serde(default)]
     pub prey: bool,

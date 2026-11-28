@@ -40,14 +40,75 @@ the dug-outs' plates (draw.rs) and tiles (`squadmode.rs`, Squad's file,
 one line: state "dug in", no AUTO) and the pill's `Icon::Group`. Film:
 `run=3 menu=stars@3`, `run=3:3 centre=124,170,4 at=60`.
 
+**11-28, Look D review:** filmed main (`menu=main-run`), shop (`shop-mid`,
+also 1920x1080 `ui=200%`), options, past runs, the loss card. One fault:
+the menus' left shade (40 strips) and the main page's top and foot shades
+(24) were drawn with half a pixel of overlap, so every seam was covered
+twice: a dark vertical line every 18 px across the dimmed planet. Now on
+whole pixels, edge to edge (`start.rs`). The star map's route merged as
+#920.
+
+**11-28, turret DPS (independent review via the coordinator):** the
+turrets' table has a DPS column (`dps::turret_estimate`, `turret_rate`
+in `src/mould/dps.rs`; `menu.rs` fills `ShopRow::dps` for `Pick::Turret`
+bare and `Pick::CarryTurret` with its loadout's cards; `gun_table` colours
+a turret against the carried design), and a turret loadout's slots line
+uses it too (`profile_with`). Mortar 3.2 where the rifle model said 8.6.
+
+**11-28, star map round two (Scott 15:02Z: "Go with option B but work in
+making the planets look more realistic ... The wobbliness of a looks very
+artificial ... something that bothers me about the perfectly aligned sharp
+angles"):** page `Reports/star-route-round-two-2026-11-28/` (lit planets;
+layouts 1 transit lines, 2 star chart, 3 choice up front), card out,
+1 built meanwhile: `jitter` gone, lanes are `transit` (level, one straight
+slant, rounded bends; never an S) walked into dots by `along`; fog past
+two steps after the one ahead (`fog_from`, faint dots, no lanes, a gold
+dashed line to the home world, "Uncharted until you get closer"). He
+picked 1 (15:15Z) and asked (15:16Z) "Develop multiple planets per look so
+none repeat or have them generated during the game": the planets are
+worked out per pixel in `canvas.wgsl` (`PLANET` prim, `planet_rgb`: fbm
+on a turned, tilted sphere, the world type's palette, its own sea level,
+cloud and offsets from the seed) from `Canvas::planet(rect, kind, seed)`;
+`stars.rs` `planet_kind` maps biome to palette (8 the home world),
+`planet_seed` hashes the name. A sheet of 4 turns per type was tried
+first and dropped for this. Air crescent, pip ring, pips on a dark band.
+
+**11-28, star map route (Scott 09:04Z: "It does not at all look like you
+are selecting a path of planets"):** mock-ups A branching trail / B fog
+ahead / C today sharpened on `Reports/star-route-options-2026-11-28/`;
+he picked A (09:29Z). Built in `route_map` (`start/stars.rs`): `jitter`
+by step and lane (`JIT_X` 0.16 of a column, `JIT_Y` 0.08 of the map,
+none on a short map), cubic lanes level out and in, ranks 2-4 solid with
+chevron heads on the ways on, faint lanes and future planets fading by
+steps ahead, "YOU" over the planet just won, the column band dropped and
+the heads quieter. Film `run=3 menu=stars@3 screen=1536x864`, and
+`screen=1920x1080 ui=200%` for the short map. Also Look C: the caves'
+reeds (flora 6, kind 2) kept the default reeds' stretch 2.4 and stood up
+the screen like rain at zoom 12 (planet 10); now tussocks as the fen's.
+
+**11-28, Look C (planets and terrain):** survey `run=1:STEP hand=idle
+at=5 centre=squad,6 screen=1536x864` on steps 1, 3, 5, 8, 10, 12, ground
+kinds masked with a debug copy of the shader (`LARDER_VIEW_WGSL`, each
+kind a flat colour on every other pixel). Found: open shallow water, lit
+by its gloss, sat at the ground's value or above it (planet 10's lake 40
+in grey on ground at 40, planet 8's river 44 on 34), so a pond read as a
+blue patch of ground. `WET_RGB` and `FEN_WET_RGB` a quarter darker:
+shallow 27-31, deep 8 (was 16), the shallow-deep step still about 20.
+Constants only, no frame cost. Not fixed, minor: planet 4's river scum
+flecks blobby at zoom 12; planet 1's meadow tufts a pixel speckle at zoom
+6. Next in C: the caves' reed stalks over water read as rain at zoom 12
+(planet 10), and rock tops flat at zoom 6.
+
 **11-28, Look B (the slime up close, Scott's pick 07:12Z):** inside a
 packed body only the walkers' energy varies (a hill over each crystal);
 the fed glow (`fed_on`, `fed_mat`, `FED_*` in `view.wgsl`; energy summed
 in the fine grid's third block, off for the Sleeper's crust) raises,
 lights and glosses the body by it and dulls the hungry rim, with a
-crisper sheen. Page and clips `Reports/slime-fed-glow-2026-11-28/`. A card
-asked Scott: land as is (recommended), stronger, land then real veins
-(an Enemy change: the body must not be packed), or something else.
+crisper sheen. Page and clips `Reports/slime-fed-glow-2026-11-28/`. Merged
+as #909. Scott picked "land it, then real veins" (08:26Z): veins are an
+experiment, off by default (a `switches.rs` row); Enemy builds the
+streaming on its branch after the stronger slime and tells this lane when
+it shows at zoom 6, and this lane draws it behind the same switch.
 
 **11-28, Look A (the fight round the squad):** filmed `run=1:5
 hand=greedy at=14.25,24.25 centre=squad,12` (planet 4; the greedy squad
@@ -115,6 +176,10 @@ as red pills (`run_alarms`), all pills in the row where they fit. Page in
 `Reports/slime-gauge-2026-11-27/`. Next from its list: shorter, fewer alerts
 (at most three, about 4 s, one short clause, repeats as x3); the Sleeper's
 and Grudge's tells and the heart drawn into the bar.
+
+**11-28, drop to swap** (#916's follow-up, the coordinator for the owner): `Run::move_to` of a bag card with no room onto a filled slot calls `Run::swap_in` (the slot's card to the bag, refused over budget); a tried card's swap is recorded in `Trial::out` and undone when the trial ends.
+
+**11-28, a card tried on in the shop** (owner 08:37Z: "if you click a bullet, it shows up in my gun if there is room or bag and then you can add it to the gun as if you own it to see how it changes the DPS"; thread "Review shop DPS estimates"): `menu::Trial` holds a copy of the run with the picked shelf card in it (`Run::try_on`); `App::sync_trial` follows `StartMenu::picked_row` after every menu input, `trial_event` routes Buy/Move (the tried card's buy = `Run::keep_trial`; own-card clicks and drags go to the copy; anything else ends it with `Run::untry`, own moves kept). `shop_with` draws the copy with `Shop::was` (the real gun) for the shelf's chips and the pane (`Shop::base`), `ShopRow::trying` tags the tile. Never saved or landed: `save_run` reads `App::run` only. The chips' "no room" suffix is gone (owner: "I don't need anything to say ... no room"). Review behind it: `Reports/` none; the doc https://claude.ai/artifact/T9U2zs81uqkutqSxGcsAqR.
 
 **11-27, the star map and planet text** (owner 05:29Z: "The planet path selection map needs to be improved and planet text needs to be improved"): `start/stars.rs` redrawn: the route across the top (a column a step, its slime once over it, `pip_ink`/`pip_scale`/`biome_ink` planets), the open planets as side-by-side cards (`star_card`, `CARD_W`/`CARD_H`, rows drop from the end when short), heat in the bottom bar. `menu::star_view` fills `hits`, `area`, `tally`, `last_size`/`last_area`; `contract_words` gives the quick contract as a clock time; `shop_of`'s planet-ahead lines are one fact each (`bigger_than`, `hits_words`). Page `Reports/star-map-cards-2026-11-27/`. Twist cards no longer repeat their name (`PlanetTwist::card`, Enemy's run.rs, text only).
 

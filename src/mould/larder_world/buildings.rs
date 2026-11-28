@@ -839,6 +839,26 @@ impl<W: World> Game<W> {
         true
     }
 
+    /// The quick-build slots whose design building `k` could fire (Refit,
+    /// 2026-11-28): every filled slot whose design is of `k`'s body, its
+    /// own among them.
+    pub fn refits(&self, k: usize) -> Vec<usize> {
+        let Some(bd) = self.buildings.get(k).filter(|b| b.alive) else { return Vec::new() };
+        (0..self.designs.len()).filter(|&s| self.designs[s].is_some_and(|d| design_kind(d.kind) == bd.kind)).collect()
+    }
+
+    /// **Refit building `k` to slot `s`'s design** (`Cmd::Refit`): it fires
+    /// that design's rolls and loadout from the next shot. Only a design of
+    /// its own body (a turret stays a turret), only a building that already
+    /// fires a design. False otherwise or if it already fires `s`'s.
+    pub fn refit(&mut self, k: usize, s: usize) -> bool {
+        let ok = self.buildings.get(k).is_some_and(|b| b.alive && b.slot.is_some() && b.slot != Some(s as u8)) && self.refits(k).contains(&s);
+        if ok {
+            self.buildings[k].slot = Some(s as u8);
+        }
+        ok
+    }
+
     /// Building `k`'s design rolls: (reach, rate) multipliers, 1 without.
     /// What quick-build slot `s` places (`Game::designs`) and the reach
     /// rings its ghost shows, dish cells: its kind's reach (and blind
@@ -1055,6 +1075,13 @@ impl<W: World> Game<W> {
     /// placement, so nothing is paid twice.
     pub fn unfinished_at(&self, p: (f32, f32)) -> Option<usize> {
         self.ghost_at(p).or_else(|| self.pump_crystal(p).and_then(|c| self.pump_on(c)).filter(|&b| !self.buildings[b].up()))
+    }
+
+    /// The hurt standing building under `p` (`Game::hurt`): a right click
+    /// on it sends the squad to repair it (2026-11-28), as one on a ghost
+    /// sends it back to build.
+    pub fn hurt_at(&self, p: (f32, f32)) -> Option<usize> {
+        self.building_at(p).filter(|&b| self.hurt(b))
     }
 
     /// Switch lure or siren `k` on or off. True if it is one.
@@ -2381,6 +2408,49 @@ mod tests {
         assert_eq!(a.buildings, b.buildings);
     }
 
+    /// **A builder sent to a hurt building mends it, paying as it goes**
+    /// (repair, owner's card 2026-11-28 16:13Z): back to whole, for about
+    /// the share of its price it had lost, and then it holds. An idle
+    /// soldier beside a hurt building does not mend it on its own (a
+    /// repair spends food), and Refit takes only a design of its body.
+    #[test]
+    fn a_builder_repairs_a_hurt_building_for_its_lost_share() {
+        let mut g = small(12);
+        g.rules.build.raise = 4.0;
+        g.bank = 5000.0;
+        let at = open_near(&g, (g.larder.0 + 6.0, g.larder.1));
+        assert!(g.build(Kind::Turret, at));
+        g.raise(0, 1.0);
+        assert!(g.buildings[0].up() && !g.hurt(0));
+        let max = g.buildings[0].max_hp;
+        g.buildings[0].hp = 0.5 * max;
+        assert!(g.hurt(0) && g.hurt_at(at) == Some(0));
+        let owed = g.repair_price(0);
+        assert!((owed - 0.5 * g.build_price(Kind::Turret, at)).abs() < 1e-2, "half its price: {owed}");
+        // Idle soldiers next to it leave it alone.
+        for k in 0..g.soldiers.len() {
+            g.apply(Cmd::Order(k, Order::Hold));
+        }
+        for _ in 0..g.rules.tps {
+            g.step();
+        }
+        assert!(g.soldiers.iter().all(|s| s.order != Order::Build(0)), "no repair without an order");
+        g.apply(Cmd::Order(0, Order::Build(0)));
+        for _ in 0..(g.rules.tps * 30) {
+            g.step();
+            if !g.hurt(0) {
+                break;
+            }
+        }
+        assert_eq!(g.buildings[0].hp, max, "mended whole");
+        assert!((g.repaired - owed).abs() < 0.05 * owed, "paid about its lost share: {} of {owed}", g.repaired);
+        g.step();
+        assert_eq!(g.soldiers[0].order, Order::Hold, "then it holds");
+        // Refit: no design, nothing to take.
+        assert!(g.refits(0).is_empty() && !g.apply(Cmd::Refit(0, 0)));
+        assert_eq!(Cmd::parse(&Cmd::Refit(3, 1).to_line()), Some(Cmd::Refit(3, 1)));
+    }
+
     #[test]
     fn soldiers_raise_a_ghost_over_time_and_builders_add_up() {
         let mut g = small(11);
@@ -2439,6 +2509,50 @@ mod tests {
         let (one, two) = (time(&mut a, 1), time(&mut b, 2));
         assert!(two * 3 < one * 2, "two builders {two} ticks, one {one}");
         let _ = g;
+    }
+
+    /// **A squad mends a worn wall** (the owner, 2026-11-28 17:07Z: walls
+    /// and doors repairable too): its cells' lost health read
+    /// (`wall_check`), the builder sent, every cell back to full and the
+    /// lost share of its price paid. On the CPU world; its rubble path
+    /// (`wall_bands`) runs on the GPU's mirror.
+    #[test]
+    fn a_builder_mends_a_worn_wall() {
+        let mut g = small(15);
+        g.rules.build.raise = 2.0;
+        let (x, y) = g.larder;
+        assert!(g.apply(Cmd::Wall((x - 10.0, y - 5.0), (x - 10.0, y + 5.0))));
+        let w = g.buildings.len() - 1;
+        g.raise(w, 1.0);
+        assert!(g.buildings[w].up());
+        g.wall_check(w);
+        assert!(!g.hurt(w), "whole as built: {:?}", g.worn.get(w));
+        let full = g.buildings[w].max_hp;
+        let s = g.s();
+        let (a, z) = g.wall_band(w);
+        let cells = wall_footprint(g.world.p.scale as f32, (g.world.w, g.world.h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width);
+        let walls: Vec<usize> = cells.into_iter().filter(|&i| g.world.wall[i]).collect();
+        assert!(!walls.is_empty());
+        for &i in &walls {
+            g.world.wall_health[i] = 0.5 * full;
+        }
+        g.wall_check(w);
+        assert!(g.hurt(w), "worn once read");
+        let owed = g.repair_price(w);
+        assert!((owed - 0.5 * g.build_price(g.buildings[w].kind, a)).abs() < 0.01 * owed, "half its price: {owed}");
+        for k in 0..g.soldiers.len() {
+            g.apply(Cmd::Order(k, Order::Hold));
+        }
+        g.apply(Cmd::Order(0, Order::Build(w)));
+        for _ in 0..(g.rules.tps * 30) {
+            g.step();
+            if !g.hurt(w) {
+                break;
+            }
+        }
+        assert!(!g.hurt(w), "mended");
+        assert!(walls.iter().all(|&i| g.world.wall_health[i] >= full - 1e-3), "every cell full");
+        assert!((g.repaired - owed).abs() < 0.05 * owed, "paid about its lost share: {} of {owed}", g.repaired);
     }
 
     #[test]

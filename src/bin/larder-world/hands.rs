@@ -44,7 +44,7 @@ pub(super) fn volley(g: &mut Game<GpuWorld>, free: bool) {
         // (`bank=` films) the loop never ended, and the command log grew
         // until the run ran out of memory (11-14).
         while t < 1.0 && g.bank >= g.rules.soldier_cost && g.alive() < g.rules.max_squad {
-            g.apply(Cmd::Buy);
+            g.apply(Cmd::BuyNow);
         }
         // The starting disc of walkers fills the stem until it thins out
         // (5,000 at 14 s, about 2,200 by 22 s): a squad sent at once died
@@ -189,7 +189,7 @@ pub(super) fn plan(g: &mut Game<GpuWorld>, hand: &str) {
     // where builders stand and the queue rising in turn.
     if hand == "buildq" {
         while g.time() < 1.0 && g.soldiers.len() < 8 && g.bank >= g.rules.soldier_cost {
-            g.apply(Cmd::Buy);
+            g.apply(Cmd::BuyNow);
         }
         if g.time() > 2.0 && g.buildings.is_empty() {
             g.bank = g.bank.max(2000.0);
@@ -243,7 +243,7 @@ pub(super) fn plan(g: &mut Game<GpuWorld>, hand: &str) {
     // always end up on the wrong side, trapped with the slime").
     if hand == "wallq" {
         while g.time() < 1.0 && g.soldiers.len() < 8 && g.bank >= g.rules.soldier_cost {
-            g.apply(Cmd::Buy);
+            g.apply(Cmd::BuyNow);
         }
         let sc = g.world.scale();
         let (c, l) = (g.core, g.larder);
@@ -291,15 +291,22 @@ pub(super) fn plan(g: &mut Game<GpuWorld>, hand: &str) {
     let nums: Option<Vec<f32>> = hand.strip_prefix("hold@").and_then(|p| p.split(',').map(|v| v.parse::<f32>().ok()).collect());
     // A soldier that reached its post keeps its Move order, so the new
     // post is ordered for half a second from T whatever the order.
+    // `hold@N` (2026-11-28, the Enemy lane's films; the owner, 07:31Z: "It
+    // would be much easier to tell in all if the squad was just standing
+    // shooting at the slime"): N soldiers stand at the larder.
+    let army = match nums.as_deref() {
+        Some(&[n]) => n.max(1.0) as usize,
+        _ => 8,
+    };
     let (post, moving) = match nums.as_deref() {
         Some(&[x, y]) => (Some((x, y)), false),
         Some(&[x, y, t, x2, y2]) => (Some(if g.time() >= t { (x2, y2) } else { (x, y) }), (t..t + 0.5).contains(&g.time())),
         _ => (None, false),
     };
-    let hand = if post.is_some() { "hold" } else { hand };
+    let hand = if post.is_some() || nums.as_deref().is_some_and(|v| v.len() == 1) { "hold" } else { hand };
     if hand == "hold" || hand == "push" {
-        while g.time() < 1.0 && g.soldiers.len() < 8 && g.bank >= g.rules.soldier_cost {
-            g.apply(Cmd::Buy);
+        while g.time() < 1.0 && g.soldiers.len() < army && g.bank >= g.rules.soldier_cost {
+            g.apply(Cmd::BuyNow);
         }
         for k in 0..g.soldiers.len() {
             if !g.soldiers[k].alive {
@@ -485,7 +492,7 @@ pub(super) fn squads_hand(g: &mut Game<GpuWorld>) {
     let tps = g.rules.tps as f32;
     let sc = g.world.scale();
     while t < 1.0 && g.bank >= g.rules.soldier_cost && g.alive() < 8 {
-        if !g.apply(Cmd::Buy) {
+        if !g.apply(Cmd::BuyNow) {
             break;
         }
     }
@@ -570,7 +577,7 @@ pub(super) fn squadwork_hand(g: &mut Game<GpuWorld>) {
     let t = g.time();
     let sc = g.world.scale();
     while t < 1.0 && g.bank >= g.rules.soldier_cost && g.alive() < 8 {
-        if !g.apply(Cmd::Buy) {
+        if !g.apply(Cmd::BuyNow) {
             break;
         }
     }
@@ -673,7 +680,7 @@ fn pumps_hand(g: &mut Game<GpuWorld>) {
 /// the first 30 seconds"): every soldier drains the biggest crystal with
 /// charge left, and a soldier is bought whenever the bank can pay.
 fn greedy_hand(g: &mut Game<GpuWorld>) {
-    while g.bank >= g.rules.soldier_cost && g.alive() < g.rules.max_squad {
+    while g.bank >= g.rules.soldier_cost && g.army() < g.rules.max_squad {
         if !g.apply(Cmd::Buy) {
             break;
         }
@@ -696,7 +703,7 @@ pub(super) fn guard_hand(g: &mut Game<GpuWorld>) {
     let t = g.time();
     let sc = g.world.scale();
     while t < 1.0 && g.bank >= g.rules.soldier_cost && g.alive() < 8 {
-        if !g.apply(Cmd::Buy) {
+        if !g.apply(Cmd::BuyNow) {
             break;
         }
     }
@@ -747,7 +754,7 @@ const FORT_T: f32 = 13.0;
 fn pen_hand(g: &mut Game<GpuWorld>, door: bool, fort: bool) {
     let t = g.time();
     while t < 1.0 && g.soldiers.len() < 10 && g.bank >= g.rules.soldier_cost {
-        g.apply(Cmd::Buy);
+        g.apply(Cmd::BuyNow);
     }
     let sc = g.world.scale();
     let (c, l) = (g.core, g.larder);
@@ -958,7 +965,7 @@ pub(super) fn bot_hand(g: &mut Game<GpuWorld>) {
     if t < 1.0 {
         BOT.with_borrow_mut(|b| *b = BotMemory { work: None, left: Vec::new(), barren: Vec::new() });
     }
-    while g.bank >= g.rules.soldier_cost && g.alive() < BOT_SQUAD.min(g.rules.max_squad) {
+    while g.bank >= g.rules.soldier_cost && g.army() < BOT_SQUAD.min(g.rules.max_squad) {
         if !g.apply(Cmd::Buy) {
             break;
         }
@@ -1188,7 +1195,7 @@ fn move_tour(g: &mut Game<GpuWorld>, spec: &str) {
     // `wide` (formations thread, 2026-11-28): the squad at its widest
     // spread, for filming how a spread squad walks.
     let wide = flags.contains(&"wide");
-    while g.time() < 1.0 && g.alive() < n && g.apply(Cmd::Buy) {}
+    while g.time() < 1.0 && g.alive() < n && g.apply(Cmd::BuyNow) {}
     if g.time() < 1.0 {
         for k in 0..g.soldiers.len() {
             if g.soldiers[k].alive && g.soldiers[k].squad != 0 {
@@ -1250,7 +1257,7 @@ fn steer_hand(g: &mut Game<GpuWorld>, spec: &str) {
         [x, y, n] => ((x, y), n as usize),
         _ => return,
     };
-    while g.time() < 1.0 && g.alive() < n && g.apply(Cmd::Buy) {}
+    while g.time() < 1.0 && g.alive() < n && g.apply(Cmd::BuyNow) {}
     if g.time() < 1.0 {
         for k in 0..g.soldiers.len() {
             if g.soldiers[k].alive && g.soldiers[k].squad != 0 {
@@ -1272,7 +1279,7 @@ fn steer_hand(g: &mut Game<GpuWorld>, spec: &str) {
 fn rescue_hand(g: &mut Game<GpuWorld>, go: f32) {
     let r = g.rescue.clone().filter(|r| r.live());
     let Some(r) = r.filter(|_| g.time() >= go.max(1.0)) else { return greedy_hand(g) };
-    while g.alive() < g.rules.max_squad && g.bank >= g.rules.soldier_cost {
+    while g.army() < g.rules.max_squad && g.bank >= g.rules.soldier_cost {
         if !g.apply(Cmd::Buy) {
             break;
         }

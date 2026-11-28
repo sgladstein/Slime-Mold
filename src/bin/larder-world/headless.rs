@@ -127,7 +127,9 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             }
             // The run the shop shows is the app's, so a drag (`drag=`)
             // changes it as the window's would.
-            if !drags.is_empty() {
+            // So does a picked row (`@TAB@NAME`): a card on the shelf
+            // picked is tried on in it (`App::sync_trial`).
+            if !drags.is_empty() || extra.contains('@') {
                 shop_run = Some(r);
             }
         }
@@ -250,6 +252,10 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     if shop_run.is_some() {
         app.run = shop_run;
     }
+    // A card on the shelf picked is tried on, as a click on it does.
+    if app.menu.as_ref().is_some_and(|m| m.page == slime_mould::world::start::Page::Shop) {
+        app.sync_trial();
+    }
     // `hover=X,Y` over a menu page: its pointer there (the shop's detail
     // box describes the card under it).
     if let (Some(m), Some(p), true) = (app.menu.as_mut(), hover, drags.is_empty()) {
@@ -282,7 +288,9 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         }
     }
     if wav.is_some() {
-        app.tape = Some((VoiceBank::new(48_000, app.args.seed), Vec::new()));
+        let mut bank = VoiceBank::new(48_000, app.args.seed);
+        bank.set_music(slime_mould::sound::music::Music::load_game(48_000));
+        app.tape = Some((bank, Vec::new()));
     }
     // The recording's ear: on the squad, at the window's opening zoom.
     let span = app.camera.span();
@@ -502,7 +510,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     if n != usize::MAX {
                         while g.alive() < n.min(g.rules.max_squad) {
                             g.bank += g.rules.soldier_cost;
-                            if !g.buy() {
+                            if !g.apply(Cmd::BuyNow) {
                                 break;
                             }
                         }
@@ -939,6 +947,122 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     let go = (m.centre.0 - m.to.0).hypot(m.centre.1 - m.to.1) / g.world.scale();
                     println!("  march t {:.0} s: lump {}, {} members (first {}), at {:.0},{:.0}, spread {tight:.2}, {go:.0} cells to go", g.time(), m.lump, m.members, m.first, m.centre.0, m.centre.1);
                 }
+                // The flow inside the slime's bodies (`LARDER_FLOW=1`,
+                // 2026-11-28, the Enemy lane's streaming-body experiment,
+                // `stream`): each walker's move over the last game second,
+                // in 4 x 4 fine-cell blocks at least 90% full; the share of
+                // their walkers that moved a cell or more, and how much the
+                // moves in a block run one way (|sum| over the sum of
+                // lengths, weighted by the moves; 0 milling, 1 one stream).
+                if std::env::var_os("LARDER_FLOW").is_some() {
+                    let wk = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.walkers));
+                    let en = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.energy));
+                    let alive: Vec<bool> = (0..g.world.e.n as usize).map(|q| !g.world.e.grows || en[q] >= 0.0).collect();
+                    // Each walker's side as the engine keeps it (the slot's
+                    // word, bit 15 out, engine.wgsl's `SIDE_OUT`), which the
+                    // walker sort carries with the walker, so `same side`
+                    // holds with the sort on; the move columns compare a
+                    // slot's place a second apart and need `sort=off`.
+                    let words: Vec<u32> = read_back(&device, &queue, &g.world.e.news).chunks_exact(4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+                    let dense = (g.world.e.dense_at / 4) as usize + slime_mould::gpu::DENSE_HEAD;
+                    let inward: Vec<usize> = (0..alive.len()).map(|q| words.get(dense + q).map_or(0, |w| ((w >> 15) & 1) as usize)).collect();
+                    FLOW_LAST.with(|last| {
+                        let mut last = last.borrow_mut();
+                        let (w, h) = (g.world.e.dish.w, g.world.e.dish.h);
+                        let (bw, bh) = (w.div_ceil(4), h.div_ceil(4));
+                        let mut count = vec![0u32; bw * bh];
+                        for q in 0..alive.len() {
+                            if alive[q] {
+                                let (x, y) = ((wk[4 * q].max(0.0) as usize).min(w - 1), (wk[4 * q + 1].max(0.0) as usize).min(h - 1));
+                                count[(y / 4) * bw + x / 4] += 1;
+                            }
+                        }
+                        if last.len() == alive.len() {
+                            let mut sum = vec![(0.0f32, 0.0f32, 0.0f32, 0.0f32, 0u32); bw * bh];
+                            // The same sums for each side (`inward`) apart.
+                            let mut sides = vec![(0.0f32, 0.0f32, 0.0f32, 0u32); 2 * bw * bh];
+                            let (mut dense, mut moved) = (0u32, 0u32);
+                            for q in 0..alive.len() {
+                                let Some((x0, y0)) = last[q] else { continue };
+                                if !alive[q] {
+                                    continue;
+                                }
+                                let (x, y) = (wk[4 * q], wk[4 * q + 1]);
+                                let b = ((y.max(0.0) as usize).min(h - 1) / 4) * bw + (x.max(0.0) as usize).min(w - 1) / 4;
+                                if count[b] < 15 {
+                                    continue;
+                                }
+                                dense += 1;
+                                let (dx, dy) = (x - x0, y - y0);
+                                let l = dx.hypot(dy);
+                                if (1.0..30.0).contains(&l) {
+                                    moved += 1;
+                                    sum[b].0 += dx;
+                                    sum[b].1 += dy;
+                                    sum[b].2 += l;
+                                    sum[b].3 += l * l;
+                                    sum[b].4 += 1;
+                                    let sd = &mut sides[inward[q] * bw * bh + b];
+                                    sd.0 += dx;
+                                    sd.1 += dy;
+                                    sd.2 += l;
+                                    sd.3 += 1;
+                                }
+                            }
+                            // Blocks with 6 movers or more; a random walk's
+                            // |sum| is about the root of the summed squares.
+                            let (mut num, mut den, mut rand) = (0.0f32, 0.0f32, 0.0f32);
+                            for &(sx, sy, sl, sq, n) in &sum {
+                                if n >= 6 {
+                                    num += sx.hypot(sy);
+                                    den += sl;
+                                    rand += sq.sqrt();
+                                }
+                            }
+                            // `LARDER_FLOW=PATH`: each block's sums too, rewritten each
+                            // second (x y sum_x sum_y length movers walkers).
+                            if let Some(path) = std::env::var_os("LARDER_FLOW").filter(|p| p != "1") {
+                                let rows: Vec<String> = sum.iter().enumerate().filter(|(_, v)| v.4 > 0).map(|(b, v)| format!("{} {} {:.2} {:.2} {:.2} {} {}", b % bw, b / bw, v.0, v.1, v.2, v.4, count[b])).collect();
+                                let _ = std::fs::write(path, rows.join("\n"));
+                            }
+                            // Lanes (`stream_lanes`): of the walkers in full
+                            // blocks, the share of their right and lower
+                            // neighbours on the same side (`inward`); 0.5
+                            // mixed, 1 in lanes.
+                            let mut side = vec![0u8; w * h];
+                            for q in 0..alive.len() {
+                                if alive[q] {
+                                    let (x, y) = ((wk[4 * q].max(0.0) as usize).min(w - 1), (wk[4 * q + 1].max(0.0) as usize).min(h - 1));
+                                    side[y * w + x] = 1 + inward[q] as u8;
+                                }
+                            }
+                            let (mut same, mut pairs) = (0u32, 0u32);
+                            for y in 1..h - 1 {
+                                for x in 1..w - 1 {
+                                    let c = side[y * w + x];
+                                    if c == 0 || count[(y / 4) * bw + x / 4] < 15 {
+                                        continue;
+                                    }
+                                    for n in [y * w + x + 1, (y + 1) * w + x] {
+                                        if side[n] != 0 {
+                                            pairs += 1;
+                                            same += (side[n] == c) as u32;
+                                        }
+                                    }
+                                }
+                            }
+                            let (mut sn, mut sdn) = (0.0f32, 0.0f32);
+                            for &(sx, sy, sl, n) in &sides {
+                                if n >= 3 {
+                                    sn += sx.hypot(sy);
+                                    sdn += sl;
+                                }
+                            }
+                            println!("  flow t {:.0} s: {dense} walkers in full blocks, {:.1}% moved a cell or more, coherence {:.2} (random {:.2}; each side apart {:.2}), mean move {:.1}, same side {:.3}", g.time(), 100.0 * moved as f32 / dense.max(1) as f32, num / den.max(1e-6), rand / den.max(1e-6), sn / sdn.max(1e-6), den / moved.max(1) as f32, same as f32 / pairs.max(1) as f32);
+                        }
+                        *last = (0..alive.len()).map(|q| alive[q].then(|| (wk[4 * q], wk[4 * q + 1]))).collect();
+                    });
+                }
                 // The fruit ripening (`fruit.rs`, 2026-11-20): its members,
                 // centre, ripeness and nearest soldier (world units), and
                 // how the last one ended.
@@ -950,7 +1074,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                 // at each of its points and within reach of the squad.
                 if let (Some(w), Some((at, front))) = (g.waves.live.as_ref(), g.wave_counts()) {
                     let pts: Vec<String> = w.points.iter().zip(&at).map(|(p, n)| format!("{:.0},{:.0}: {n}", p.0, p.1)).collect();
-                    println!("  wave t {:.0} s: {:?} ({} sent), points [{}], {front} walkers near the squad at {:.0},{:.0}", g.time(), w.phase, g.waves.sent, pts.join("; "), w.centre.0, w.centre.1);
+                    println!("  wave t {:.0} s: {:?}{} ({} sent), points [{}], {front} walkers near the squad at {:.0},{:.0}", g.time(), w.phase, if w.hunted { " hunted" } else { "" }, g.waves.sent, pts.join("; "), w.centre.0, w.centre.1);
                 }
                 // The condensed strikers (`strikers.rs`, 2026-11-20): how
                 // many live, what they hold, and the walkers taken in.
@@ -1414,6 +1538,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         );
         println!("  heard (pass two): payloads {}, raids {}, surges {}, bosses {} (broken {}), built {}, lost {}; coin ticks {}, drops emptied {}", s.payloads, s.raids, s.surges, s.bosses, s.broken, s.built, s.lost, s.coins, s.cashed);
         println!("  heard (kit): shells sent {}, landed {}, sprayer sweeps {}, line ripples {}, canister puffs {}, darts {}", s.launches, s.landings, s.sweeps, s.ripples, s.puffs, s.darts);
+        println!("  heard (walls eaten): gnaws {} (bites a second: mean {:.0}, most {:.0}), cells worn through {} in {} cracks", s.gnaws, s.chew_sum / s.gnaws.max(1) as f32, s.chew_peak, s.walls_broken, s.cracks);
         println!("  hits by kills (0, 1, 2, 3-4, 5-8, 9-16, 17-32, 33+): {:?}; full weight at {:.0} kills", s.kill_hist, s.full);
         let b = bank.stats;
         println!("  played: grains {} (touch {} stolen {} starve {} wither {} kills {}, verbs {}), bursts {}, alerts {}, steals {}", b.grains, b.grains_by_texture[0], b.grains_by_texture[1], b.grains_by_texture[2], b.grains_by_texture[3], b.grains_by_texture[4], b.verb_grains, b.bursts, b.alerts, b.steals);
@@ -1626,22 +1751,57 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         "hold" => {
             app.hud_event(HudEvent::Command { id: HOLD_FIRE })?;
         }
-        "blob" | "ring" => {
-            app.hud_event(HudEvent::Command { id: if step == "ring" { F_RING } else { F_BLOB } })?;
+        "blob" | "ring" | "line" | "column" => {
+            let id = match step {
+                "ring" => F_RING,
+                "line" => F_LINE,
+                "column" => F_COLUMN,
+                _ => F_BLOB,
+            };
+            app.hud_event(HudEvent::Command { id })?;
         }
-        // `buyN`: N soldiers bought for the squad, as the card's Buy (a
-        // formation film wants a squad bigger than the landing's four).
+        // `buyN`: N soldiers bought for the squad, joined at once past their
+        // training (a formation film wants a squad bigger than the
+        // landing's four). `queueN`: N bought as the card's Buy does, into
+        // training (`Rules::recruit_time`), to film the queue.
         s if s.starts_with("buy") && s[3..].parse::<u32>().is_ok() => {
             let g = app.game.as_mut().unwrap();
             for _ in 0..s[3..].parse::<u32>().unwrap_or(0) {
                 g.bank = g.bank.max(1e5);
+                g.apply(Cmd::BuyNow);
+            }
+        }
+        s if s.starts_with("queue") && s[5..].parse::<u32>().is_ok() => {
+            let g = app.game.as_mut().unwrap();
+            for _ in 0..s[5..].parse::<u32>().unwrap_or(0) {
+                g.bank = g.bank.max(1e5);
                 g.apply(Cmd::Buy);
             }
         }
-        // A spread step (2026-11-23).
+        // A spread step (2026-11-23; the page's row went 11-28, so as the
+        // bracket keys set it).
         "tight" | "close" | "open" | "loose" | "wide" => {
             let i = slime_mould::mould::larder_world::SPREAD_NAMES.iter().position(|&n| n == step).unwrap_or(0);
-            app.hud_event(HudEvent::Command { id: SPREAD_IDS[i] })?;
+            app.squad_spread_step(i as u8);
+        }
+        // `ghost[X]` (formations thread, 2026-11-28): the move button held,
+        // the commanded squad sent 25 cells east of its middle, its ghost
+        // showing there, at exact spread X if given (as a drag sets it).
+        s if s.starts_with("ghost") => {
+            let x = s[5..].parse::<f32>().ok();
+            let g = app.game.as_mut().unwrap();
+            let Some(q) = g.active else { return Ok(()) };
+            let Some(m) = g.middle(q) else { return Ok(()) };
+            let sc = g.world.scale();
+            let at = (m.0 + 25.0 * sc, m.1);
+            let at = g.nearest_standable(at, 10.0 * sc).unwrap_or(at);
+            g.apply(Cmd::SquadOrder(q as u8, Order::Move(at.0, at.1)));
+            if let Some(x) = x {
+                g.apply(Cmd::Spread(q as u8, x));
+            }
+            if let Some(sq) = app.sq.as_mut() {
+                sq.drag = Some(super::squadmode::MoveDrag::shown_at(q as u8, at));
+            }
         }
         // Esc: no squad commanded, so a click on a building selects it.
         "free" => app.let_go(),
@@ -1658,6 +1818,35 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         }
         "fire" => {
             app.hud_event(HudEvent::Command { id: FIRE })?;
+        }
+        // Building select and repair (2026-11-28): Ctrl + click on the
+        // newest building with the squad still commanded; that building
+        // hurt to half; Alt held; the card's Repair.
+        "ctrlpick" => {
+            app.building_sel = app.game.as_ref().and_then(|g| (0..g.buildings.len()).rev().find(|&b| g.buildings[b].alive));
+            if let (Some(b), Some(g)) = (app.building_sel, app.game.as_mut()) {
+                g.wall_check(b);
+            }
+        }
+        // A wall: its cells lose half their health (through the harden
+        // call with a negative gift; rubble stays rubble).
+        "hurt" => {
+            let g = app.game.as_mut().unwrap();
+            if let Some(b) = (0..g.buildings.len()).rev().find(|&b| g.buildings[b].alive) {
+                if matches!(g.buildings[b].kind, Kind::Wall { .. }) {
+                    let s = g.world.scale();
+                    let (a, z) = g.wall_band(b);
+                    let w = g.rules.wall_width;
+                    g.world.harden_wall((a.0 / s, a.1 / s), (z.0 / s, z.1 / s), w, -0.5 * g.buildings[b].max_hp);
+                    g.wall_check(b);
+                } else {
+                    g.buildings[b].hp = 0.5 * g.buildings[b].max_hp;
+                }
+            }
+        }
+        "alt" => app.alt = true,
+        "repair" => {
+            app.hud_event(HudEvent::Command { id: REPAIR })?;
         }
         // The Tools page, and a blast from the squad's device slot 8 cells
         // ahead of it (2026-11-21), so the frame shows the slot cooling.
@@ -1719,7 +1908,7 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, or buyN)")),
+        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN or queueN)")),
     }
     println!("  card: {step}");
     Ok(())
@@ -1751,4 +1940,10 @@ fn path_log<W: slime_mould::mould::larder_world::World>(g: &slime_mould::mould::
     static LOG: std::sync::OnceLock<Option<std::sync::Mutex<std::io::BufWriter<std::fs::File>>>> = std::sync::OnceLock::new();
     let Some(m) = LOG.get_or_init(|| std::env::var("LARDER_PATHLOG").ok().and_then(|p| std::fs::File::create(p).ok()).map(|f| std::sync::Mutex::new(std::io::BufWriter::new(f)))) else { return };
     let _ = g.path_rows(&mut *m.lock().unwrap());
+}
+
+thread_local! {
+    /// The walkers' places a game second ago, for the flow line
+    /// (`LARDER_FLOW`).
+    static FLOW_LAST: std::cell::RefCell<Vec<Option<(f32, f32)>>> = const { std::cell::RefCell::new(Vec::new()) };
 }

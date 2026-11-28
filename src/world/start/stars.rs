@@ -3,7 +3,9 @@
 //! won planet and its shop. The run's twelve steps run left to right
 //! across the top, the landing world first and the home world last; each
 //! step's planets sit in lanes down the map, joined to the next step's by
-//! dotted lanes. Under it, the planets the route can go to next stand side
+//! lanes (a transit map's since 11-28's round two: level, one rounded
+//! slant to change lane; the planets lit worlds, each its own; fog past
+//! the next three steps up to the home world). Under it, the planets the route can go to next stand side
 //! by side as cards, so the choice is read at once (2026-11-27, the
 //! owner: "The planet path selection map needs to be improved and planet
 //! text needs to be improved"). Until then one pane at the right told one
@@ -157,6 +159,62 @@ fn pip_ink(pips: u8) -> Rgba {
 /// dots' radius, and the two planets' radii it stops short of.
 type Lane = (u8, (f32, f32), (f32, f32), Rgba, f32, f32, f32);
 
+/// A lane as a transit map draws one (11-28, round two): level out of `p`
+/// (from `off_a` past it), one straight slant to `q`'s lane, level into
+/// `q` (to `off_b` short of it), each bend rounded by up to `bend`. The
+/// slant is 45 degrees where the gap allows it and steeper where it does
+/// not, so a lane never doubles back into an S. Returned as a polyline
+/// fine enough to walk (`along`).
+fn transit(p: (f32, f32), q: (f32, f32), off_a: f32, off_b: f32, bend: f32) -> Vec<(f32, f32)> {
+    let (a, b) = (p.0 + off_a, q.0 - off_b);
+    if b <= a {
+        return vec![];
+    }
+    let dy = q.1 - p.1;
+    if dy.abs() < 0.5 {
+        return vec![(a, p.1), (b, q.1)];
+    }
+    let run = dy.abs().min((b - a) * 0.6);
+    let mid = (a + b) / 2.0;
+    let (c1, c2) = ((mid - run / 2.0, p.1), (mid + run / 2.0, q.1));
+    let slant = (run * run + dy * dy).sqrt();
+    let d = bend.min((c1.0 - a) * 0.9).min(slant * 0.45).max(0.0);
+    let (ux, uy) = (run / slant, dy / slant);
+    let mut pts = vec![(a, p.1)];
+    // A rounded corner: a quadratic from `d` before the corner to `d`
+    // after it, the corner its control point.
+    let mut corner = |k: (f32, f32), i: (f32, f32), o: (f32, f32)| {
+        let (s0, s1) = ((k.0 - i.0 * d, k.1 - i.1 * d), (k.0 + o.0 * d, k.1 + o.1 * d));
+        for j in 0..=8 {
+            let t = j as f32 / 8.0;
+            let u = 1.0 - t;
+            pts.push((u * u * s0.0 + 2.0 * u * t * k.0 + t * t * s1.0, u * u * s0.1 + 2.0 * u * t * k.1 + t * t * s1.1));
+        }
+    };
+    corner(c1, (1.0, 0.0), (ux, uy));
+    corner(c2, (ux, uy), (1.0, 0.0));
+    pts.push((b, q.1));
+    pts
+}
+
+/// Points every `step` px along a polyline, from one `step` in to its end
+/// (the dots a lane is drawn with).
+fn along(path: &[(f32, f32)], step: f32) -> Vec<(f32, f32)> {
+    let mut out = Vec::new();
+    let mut left = 0.0f32;
+    for w in path.windows(2) {
+        let (dx, dy) = (w[1].0 - w[0].0, w[1].1 - w[0].1);
+        let len = (dx * dx + dy * dy).sqrt();
+        let mut t = left;
+        while t <= len {
+            out.push((w[0].0 + dx * t / len.max(1e-6), w[0].1 + dy * t / len.max(1e-6)));
+            t += step;
+        }
+        left = t - len;
+    }
+    out
+}
+
 fn pip_name(pips: u8) -> &'static str {
     ["Safe", "Fair", "Hard"][(pips.clamp(1, 3) - 1) as usize]
 }
@@ -167,30 +225,41 @@ fn pip_scale(pips: u8) -> f32 {
     [0.8, 1.0, 1.2][(pips.clamp(1, 3) - 1) as usize]
 }
 
-/// A biome's colour, for a planet's disc (the ground's own hues, lifted).
-fn biome_ink(biome: &str) -> Rgba {
+/// A world type's palette in `canvas.wgsl` (`planet_palette`, in its
+/// order) and the colour of its air, the glow at the lit
+/// rim. The home world has its own (blue seas, a warm air).
+fn planet_kind(biome: &str, home: bool) -> (u32, Rgba) {
+    if home {
+        return (8, [255, 190, 110, 255]);
+    }
     match biome {
-        "meadow" => [104, 150, 84, 255],
-        "barrens" => [160, 132, 100, 255],
-        "fen" => [86, 136, 118, 255],
-        "river valley" => [84, 128, 172, 255],
-        "jungle" => [62, 148, 92, 255],
-        "highlands" => [146, 146, 164, 255],
-        "cave" => [118, 100, 164, 255],
-        "core" => [184, 88, 74, 255],
-        _ => [116, 126, 146, 255],
+        "barrens" => (1, [255, 200, 150, 255]),
+        "fen" => (2, [170, 210, 160, 255]),
+        "river valley" => (3, [140, 190, 255, 255]),
+        "jungle" => (4, [150, 230, 190, 255]),
+        "highlands" => (5, [190, 210, 240, 255]),
+        "cave" => (6, [120, 130, 200, 255]),
+        "core" => (7, [230, 130, 255, 255]),
+        _ => (0, [120, 170, 255, 255]),
     }
 }
 
-fn scaled(c: Rgba, k: f32, a: f32) -> Rgba {
-    [(c[0] as f32 * k).min(255.0) as u8, (c[1] as f32 * k).min(255.0) as u8, (c[2] as f32 * k).min(255.0) as u8, (255.0 * a).clamp(0.0, 255.0) as u8]
+/// A planet's seed for its picture: from its name, so a planet looks the
+/// same every time it is drawn and two planets do not.
+fn planet_seed(name: &str) -> u32 {
+    name.bytes().fold(2_166_136_261u32, |h, b| (h ^ b as u32).wrapping_mul(16_777_619)) >> 4
 }
 
-/// A planet drawn at `(cx, cy)`, radius `r`: its biome's colour lit from
-/// the top left, its ring in its pip's colour, and the pips inside.
+/// A planet drawn at `(cx, cy)`, radius `r`: a lit world of its type,
+/// its own from its name's seed
+/// (11-28, round two; the owner: "work in making the planets look more
+/// realistic"; it was a flat disc of the biome's colour with a pale spot),
+/// a thin glow of air on its lit edge, its ring in its pip's colour and
+/// the pips on a dark band at its foot.
 #[allow(clippy::too_many_arguments)]
-fn planet(c: &mut Canvas, cx: f32, cy: f32, r: f32, biome: &str, pips: u8, fade: f32, s: f32) {
-    let b = biome_ink(biome);
+fn planet(c: &mut Canvas, cx: f32, cy: f32, r: f32, look: (&str, &str, bool), pips: u8, fade: f32, s: f32) {
+    let (biome, name, home) = look;
+    let (kind, air) = planet_kind(biome, home);
     let ink = pip_ink(pips);
     let disc = Rect::new(cx - r, cy - r, 2.0 * r, 2.0 * r);
     if pips >= 3 {
@@ -198,17 +267,20 @@ fn planet(c: &mut Canvas, cx: f32, cy: f32, r: f32, biome: &str, pips: u8, fade:
         // across the map.
         c.rrect(disc.inset(-3.5 * s), r + 3.5 * s, with_alpha(ink, 0.16 * fade));
     }
-    c.panel(disc, r, scaled(b, 0.62, fade.max(0.5)), scaled(b, 0.26, fade.max(0.5)), 0.0, [0; 4]);
-    // The lit side.
-    let lr = r * 0.55;
-    c.rrect(Rect::new(cx - r * 0.62, cy - r * 0.68, lr, lr), lr / 2.0, scaled(b, 1.15, 0.22 * fade));
-    c.outline(disc, r, (if pips >= 3 { 2.2 } else { 1.6 }) * s, with_alpha(ink, fade));
-    let pr = (r * 0.13).max(1.3 * s);
+    // The air: a disc a little larger, toward the light (top left), so
+    // the world's own picture leaves a crescent of it on the lit side.
+    let g = (r * 0.08).max(1.2 * s);
+    c.rrect(Rect::new(disc.x - g * 1.4, disc.y - g * 1.4, disc.w + g * 2.0, disc.h + g * 2.0), r + g, with_alpha(air, 0.4 * fade));
+    c.planet(disc, kind, planet_seed(name), 0.0, (255.0 * fade.clamp(0.0, 1.0)) as u8);
+    c.outline(disc.inset(-1.5 * s), r + 1.5 * s, (if pips >= 3 { 2.0 } else { 1.4 }) * s, with_alpha(ink, 0.85 * fade));
+    let pr = (r * 0.11).max(1.2 * s);
     let gap = pr * 2.8;
     let w0 = cx - gap * (pips as f32 - 1.0) / 2.0;
+    let py = cy + r * 0.62;
+    c.rrect(Rect::new(w0 - pr * 2.0, py - pr * 1.9, gap * (pips as f32 - 1.0) + pr * 4.0, pr * 3.8), pr * 1.9, [6, 8, 12, (150.0 * fade) as u8]);
     for p in 0..pips {
         let px = w0 + gap * p as f32;
-        c.rrect(Rect::new(px - pr, cy - pr, 2.0 * pr, 2.0 * pr), pr, with_alpha([240, 244, 248, 255], 0.9 * fade));
+        c.rrect(Rect::new(px - pr, py - pr, 2.0 * pr, 2.0 * pr), pr, with_alpha([240, 244, 248, 255], 0.9 * fade));
     }
 }
 
@@ -427,34 +499,51 @@ impl StartMenu {
         let ny0 = map.y + head + 8.0 * s;
         let ny1 = map.bottom() - foot;
         let node = (NODE * s).min(col * 0.2).min((ny1 - ny0) / 7.0).max(4.0 * s);
-        let at = |step: usize, lane: f32| (map.x + col * (step as f32 + 0.5), ny0 + (ny1 - ny0) * (0.5 + 0.42 * lane));
+        // Each planet on its lane's line, in its step's column (11-28,
+        // round two). #920 set each a little off both, by a fixed jitter,
+        // so the map read as a route and not a table; the owner, 15:02Z:
+        // "The wobbliness of a looks very artificial and I don't like it
+        // at all", and of the even lattice before it, "the perfectly
+        // aligned sharp angles". So the planets stand in rows again and
+        // the lanes between them are a transit map's: level, one straight
+        // slant to change lane, rounded at each bend (`transit`).
         // Names under the planets only where the lanes leave room for
         // them (at a large UI size the map is short, and the cards name
         // the planets to pick from anyway).
         let roomy = (ny1 - ny0) * 0.42 > node * 2.4 + 30.0 * s;
+        let at = |step: usize, lane: f32| (map.x + col * (step as f32 + 0.5), ny0 + (ny1 - ny0) * (0.5 + 0.42 * lane));
+        // Fog ahead (the owner's pick, 15:02Z, "Go with option B"): the
+        // step ahead and the two after it are charted; past them, up to
+        // the home world, each planet is a faint dot with no lanes, and
+        // the map says so. `fogged(i)`: step `i` (from 0) is in the fog.
+        let fog_from = at_step + 2;
+        let fogged = |i: usize| i >= fog_from && i + 1 < n;
         let shared = |step: &[StarNode]| step.first().filter(|f| step.iter().all(|o| o.slime == f.slime)).map(|f| f.slime.trim_start_matches("The ").to_string());
-        // The step ahead's column, lit.
-        if at_step >= 1 && at_step <= n {
-            let cx = map.x + col * (at_step as f32 - 0.5);
-            let band = Rect::new(cx - col * 0.46, map.y, col * 0.92, map.h);
-            c.rrect(band, 10.0 * s, [96, 190, 255, 14]);
-            c.outline(band, 10.0 * s, s.max(1.0), [96, 190, 255, 40]);
-        }
+        // The step ahead's column was lit by a band (11-26); with the
+        // planets off their grid, the band and bold heads read as a
+        // table's column, so the heads are quiet and the band is gone:
+        // the route's arrows say where you can go.
         for (i, step) in v.steps.iter().enumerate() {
-            let (cx, _) = at(i, 0.0);
+            let cx = map.x + col * (i as f32 + 0.5);
             let now = i + 1 == at_step;
             let past = i + 1 < at_step;
-            let ink = if now { TEXT } else if past { with_alpha(MUTED, 0.6) } else { MUTED };
+            let ink = if now { TEXT } else if past { with_alpha(MUTED, 0.45) } else { with_alpha(MUTED, 0.75) };
             c.text(Weight::SemiBold, 12.0 * s, (cx, map.y + 14.0 * s), Align::Centre, &(i + 1).to_string(), if now { ACCENT } else { ink });
-            let name = if i + 1 == n { "Home world".to_string() } else { shared(step).unwrap_or_default() };
+            let name = if i + 1 == n { "Home world".to_string() } else if fogged(i) { String::new() } else { shared(step).unwrap_or_default() };
             c.text_fit(Weight::Medium, 13.0 * s, (cx, map.y + 30.0 * s), Align::Centre, &name, col - 6.0 * s, ink);
         }
-        // The lanes: dots from each planet to those it leads to; the
-        // route taken bright, the ways on from here in their planet's
-        // colour, the picked one's ways on after it lit, the rest faint.
+        // The lanes: curves from each planet to those it leads to (out
+        // and in level, so a lane leaves a planet forward). The route
+        // taken a solid bright trail; the ways on from here solid, in
+        // their planet's colour, each with an arrowhead; the picked one's
+        // ways on after it dotted; the rest faint dots that fade with the
+        // steps ahead.
         let mut lanes: Vec<Lane> = Vec::new();
         for (i, step) in v.steps.iter().enumerate() {
             let Some(next) = v.steps.get(i + 1) else { break };
+            if fogged(i) || fogged(i + 1) {
+                continue;
+            }
             for a in step {
                 for b in next.iter().filter(|b| a.to.contains(&b.k)) {
                     let (p, q) = (at(i, a.lane), at(i + 1, b.lane));
@@ -466,24 +555,62 @@ impl StartMenu {
                     } else if a.open && Some(a.k) == pick && i + 1 == at_step {
                         (1, [200, 212, 228, 120], 1.9 * s)
                     } else {
-                        (0, [150, 160, 180, 36], 1.5 * s)
+                        let ahead = (i + 1).saturating_sub(at_step) as f32;
+                        (0, with_alpha([150, 160, 180, 255], (0.16 * 0.82f32.powf(ahead)).max(0.06)), 1.5 * s)
                     };
                     lanes.push((rank, p, q, ink, r, ra, rb));
                 }
             }
         }
         lanes.sort_by_key(|l| l.0);
-        for (_, p, q, ink, r, ra, rb) in lanes {
-            let len = ((q.0 - p.0).powi(2) + (q.1 - p.1).powi(2)).sqrt();
-            let dots = (len / (7.0 * s)).max(2.0) as usize;
-            for d in 1..dots {
-                let f = d as f32 / dots as f32;
-                let (dx, dy) = (p.0 + (q.0 - p.0) * f, p.1 + (q.1 - p.1) * f);
-                if f * len < ra + 4.0 * s || (1.0 - f) * len < rb + 4.0 * s {
-                    continue;
-                }
-                c.rrect(Rect::new(dx - r, dy - r, 2.0 * r, 2.0 * r), r, ink);
+        for (rank, p, q, ink, r, ra, rb) in lanes {
+            // The lane: level out of `p` and into `q`, from just off one
+            // planet's edge to just off the other's (an arrow's tip
+            // further off, past the picked planet's ring).
+            let tip = if rank == 2 || rank == 4 { rb + 9.0 * s } else { rb + 4.0 * s };
+            let path = transit(p, q, ra + 4.0 * s, tip, 10.0 * s);
+            // Solid (dots overlapping) for the route and the ways on, a
+            // dot every 7 px for the rest.
+            let step_px = if rank >= 2 { r * 0.7 } else { 7.0 * s };
+            let mut end = q;
+            for pt in along(&path, step_px) {
+                end = pt;
+                c.rrect(Rect::new(pt.0 - r, pt.1 - r, 2.0 * r, 2.0 * r), r, ink);
             }
+            // The arrowhead: a chevron at the line's end, toward `q`.
+            if (rank == 2 || rank == 4) && end != q {
+                let (dx, dy) = (q.0 - end.0, q.1 - end.1);
+                let l = (dx * dx + dy * dy).sqrt().max(1e-3);
+                let (ux, uy) = (dx / l, dy / l);
+                let tipx = (end.0 + ux * 3.0 * s, end.1 + uy * 3.0 * s);
+                let head = 9.0 * s;
+                for side in [-1.0f32, 1.0] {
+                    // Back from the tip at 35 degrees each side.
+                    let (c35, s35) = (0.819f32, 0.574 * side);
+                    let (bx, by) = (-(ux * c35 - uy * s35), -(ux * s35 + uy * c35));
+                    let m = (head / (r * 0.7)).max(2.0) as usize;
+                    for j in 0..=m {
+                        let f = j as f32 / m as f32 * head;
+                        c.rrect(Rect::new(tipx.0 + bx * f - r, tipx.1 + by * f - r, 2.0 * r, 2.0 * r), r, ink);
+                    }
+                }
+            }
+        }
+        // The fog: from its first column to the home world, one faint
+        // dashed line in the home world's gold (the way is known to end
+        // there), and its words over it.
+        if fog_from + 1 < n {
+            let (fx, hx, my) = (map.x + col * fog_from as f32, at(n - 1, 0.0).0, at(0, 0.0).1);
+            let home_r = node * 1.2 * 1.5;
+            let gold = with_alpha(WARN, 0.3);
+            let d = (1.4 * s).max(1.0);
+            let mut x = fx;
+            while x < hx - home_r - 8.0 * s {
+                c.rrect(Rect::new(x - d, my - d, 2.0 * d, 2.0 * d), d, gold);
+                x += 11.0 * s;
+            }
+            let words = if hx - fx > 260.0 * s { "Uncharted until you get closer" } else { "Uncharted" };
+            c.text_fit(Weight::Medium, 12.5 * s, ((fx + hx - home_r) / 2.0, my - (ny1 - ny0) * 0.21), Align::Centre, words, hx - fx - home_r, with_alpha(MUTED, 0.7));
         }
         // The planets.
         let mut hover_node = None;
@@ -492,24 +619,36 @@ impl StartMenu {
             for nd in step {
                 let (cx, cy) = at(i, nd.lane);
                 let home = i + 1 == n;
+                if fogged(i) {
+                    let d = 2.5 * s;
+                    c.rrect(Rect::new(cx - d, cy - d, 2.0 * d, 2.0 * d), d, [150, 160, 180, 40]);
+                    continue;
+                }
                 let rad = node * pip_scale(nd.pips) * if home { 1.5 } else { 1.0 };
                 let r = Rect::new(cx - rad, cy - rad, 2.0 * rad, 2.0 * rad);
                 let ink = pip_ink(nd.pips);
                 let past = (i + 1) < at_step;
                 let now = i + 1 == at_step;
                 let picked = now && Some(nd.k) == pick;
-                let fade: f32 = if nd.open || nd.taken { 1.0 } else if past { 0.22 } else { 0.55 };
+                // The far future fades a step at a time toward the home
+                // world (it was 0.55 for every step ahead).
+                let ahead = (i + 1).saturating_sub(at_step) as f32;
+                let fade: f32 = if nd.open || nd.taken || home { 1.0 } else if past { 0.22 } else { (0.7 * 0.86f32.powf(ahead - 1.0)).max(0.3) };
                 if picked {
                     c.rrect(r.inset(-8.0 * s), rad + 8.0 * s, with_alpha(ink, 0.2));
                     c.outline(r.inset(-6.0 * s), rad + 6.0 * s, 2.0 * s, ink);
                 } else if (nd.open && hover.is_some_and(|p| r.inset(-8.0 * s).contains(p))) || (now && focus == Some(Hit::Star(nd.k))) {
                     c.outline(r.inset(-5.0 * s), rad + 5.0 * s, 1.5 * s, with_alpha(ink, 0.8));
                 }
-                // The planet just won: where the route stands.
+                // The planet just won: where the route stands, "You" over
+                // it (where the lanes leave room).
                 if nd.taken && i + 2 == at_step {
                     c.outline(r.inset(-5.0 * s), rad + 5.0 * s, 1.5 * s, [236, 240, 244, 200]);
+                    if roomy && cy - rad - 14.0 * s > map.y + head {
+                        c.text(Weight::SemiBold, 11.5 * s, (cx, cy - rad - 10.0 * s), Align::Centre, "YOU", WARN);
+                    }
                 }
-                planet(c, cx, cy, rad, &nd.biome, nd.pips, fade, s);
+                planet(c, cx, cy, rad, (&nd.biome, &nd.name, home), nd.pips, fade, s);
                 if nd.rescue {
                     rescue_badge(c, cx + rad * 0.78, cy - rad * 0.78, (rad * 0.62).max(6.0 * s), fade, s);
                 }
@@ -566,7 +705,7 @@ impl StartMenu {
         let tw = r.w - 2.0 * p;
         // Its planet at the top right.
         let pr = 21.0 * s;
-        planet(c, r.right() - p - pr, r.y + 24.0 * s + pr, pr, &nd.biome, nd.pips, 1.0, s);
+        planet(c, r.right() - p - pr, r.y + 24.0 * s + pr, pr, (&nd.biome, &nd.name, false), nd.pips, 1.0, s);
         let nw = tw - 2.0 * pr - 12.0 * s;
         let mut y = r.y + 34.0 * s;
         let pw = c.text(Weight::SemiBold, 14.0 * s, (px, y), Align::Left, &pip_name(nd.pips).to_uppercase(), ink);

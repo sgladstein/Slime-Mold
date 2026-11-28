@@ -2,15 +2,20 @@
 title: Sound
 kind: look
 status: current
-updated: 2026-11-24
+updated: 2026-11-28
 sources:
   - Reports/kit-sounds-2026-11-24/README.md
   - Reports/larder-sound-2026-11-12.md
   - Reports/mould-sound-2026-11-10.md
   - Reports/music-bed-2026-11-22/README.md
+  - Reports/music-loops-2026-11-28/README.md
+  - Reports/sound-mix-2026-11-28/README.md
   - Reports/sound-pass-2026-11-20.md
 code:
-  - BANK_GAP
+  - BAL_GUN
+  - CALM_RMS
+  - CHEW_GAP
+  - CRACK_GAP
   - DEFAULT_MASTER
   - Ear::far
   - FAR_LP_HZ
@@ -20,6 +25,7 @@ code:
   - LOUDNESS_LAW
   - Listener::hear
   - MOODS
+  - Music
   - PIECE_MIN
   - PIECE_SHARE
   - PULSE_FLOOR
@@ -36,6 +42,7 @@ code:
   - VoiceBank
   - WorldListener
   - WorldListener::bangs
+  - WorldListener::chew
   - WorldListener::pops
   - WorldListener::puffs
   - blow
@@ -77,9 +84,22 @@ Since pass two the gun cards' payloads, raids, surges, mini-bosses,
 buildings, the menus and the end of a planet sound too (`WorldListener::pops`,
 `App::click_sound`).
 The kit's own voices: [below](#the-kits-voices).
+The balance and a wall being eaten: [below](#the-balance).
 The music bed and the planet's air: [The score](#the-score).
 
 Keeping it playing: [below](#keeping-it-playing).
+
+## The balance
+
+**The balance** (2026-11-28, the owner's pick, mix E of five on the
+[mix test page](https://claude.ai/artifact/QomitqRZwbfeuX6Lo5hcPG)): every
+command's level is scaled once in the voice bank, guns down 6 dB, hits
+down 3 dB, the slime's drone, textures and grains up (`BAL_GUN` and its
+neighbours), and the music 9.5 dB up (`SCORE_LEVEL` 0.36). Before it a
+planet 2 fight was 56% guns and hits, 8% music, 7% drone and 1-2% for
+each other slime sound. **A wall being eaten** gnaws (`WorldListener::chew`,
+`CHEW_GAP`), faster and louder as the slime bites harder, and a cell
+worn through cracks (`CRACK_GAP`); silent when the biting stops.
 
 ## The kit's voices
 
@@ -110,6 +130,20 @@ brings a low drone and a faint high beating pair, and thins the bells.
 ([page](https://claude.ai/artifact/WnCC7JYYUsqLKQVxk2gxgH)). Hear a mood
 alone with `cargo run --release --example scoreplay -- DIR`.
 
+**Loops** (2026-11-28, `Music`, `CALM_RMS`): music from files takes the
+pad's and bells' place, the air staying. `assets/music/<mood>/` (a biome's
+name, `menu`, or `any` for every planet without its own) holds up to three
+loops, `calm`, `build` and `fight` (`.ogg` or `.wav`), made as one piece at
+three intensities on one bar grid; one playhead runs them all, and the
+tension fades between them (`music::weights`: calm alone under 0.15, the
+fight layer whole over 0.85, equal power). A folder is scaled by its calm
+layer's loudness, so a generator's hot master lands where the pad sat and
+the fight layer stays louder. `LARDER_MUSIC=DIR` reads another folder,
+`LARDER_MUSIC=off` plays the pad. What ships is the owner's pick of four
+directions: C, a wet plucked bio-synth at 96 bpm, with D's slow theme moved
+into its key, made in code (`assets/music/make/stems.py`, numpy) as the
+first loops until gen-AI music is tried.
+
 ## Owner's word
 
 - 2026-11-10 19:22Z: "yes to sound" (this thread).
@@ -121,11 +155,24 @@ alone with `cargo run --release --example scoreplay -- DIR`.
 - 2026-11-22 03:43Z: "We need some like background, music or more ambient
   sound or something but it sounds weird with just like mostly gunshots"
   (the score).
+- 2026-11-28 07:26Z: "95% of what is hear is gun shots and the crystal
+  collecting sound which is a repetitive ding ding ding over and over
+  again. It is both thin and harsh." 08:25Z: "fully drop of the collecting
+  food sound ... the problem is more the lack of other sounds ... or maybe
+  the background music is too much in the background or doesn't fit the
+  mood well enough". The banking chime is cut; the rifle stays as it is.
+- 2026-11-28 15:10Z, the music directions page: picked C (wet bio-synth),
+  "C and D are best so far. But still need improvement. Have we tried
+  actually gen-AI for the music of a hybrid approach?"; 15:14Z, card:
+  "Stay code-made for now" (gen-AI he will try later). The loops.
 
 ## Tried and rejected
 
 - Counting joins by the length of `Dish::snaps`: the list is pruned, so it
   rebaselined 3-6 times a game. Events are found by their step stamp.
+- A chime for food banked (2026-11-20 to 11-28, at most every 2.5 s): with
+  a pump it rang all planet, and the owner heard little but it and the
+  guns. Cut on his word; the larder's pulse shows banking.
 - One fight burst a frame on The Wild One (1,251 bursts): gathered a quarter
   second.
 - Pieces on the campaign's square (4 fine cells at scale 2): a 6-wide cut
@@ -149,6 +196,8 @@ alone with `cargo run --release --example scoreplay -- DIR`.
 
 ## Sources
 
+- [music-loops-2026-11-28](../../Reports/music-loops-2026-11-28/README.md); the directions and loops pages and clips in that folder.
+- [sound-mix-2026-11-28](../../Reports/sound-mix-2026-11-28/README.md); the mix test page and clips in that folder.
 - [kit-sounds-2026-11-24](../../Reports/kit-sounds-2026-11-24/README.md); clips in that folder.
 - [music-bed-2026-11-22](../../Reports/music-bed-2026-11-22/README.md); page source and clips in that folder.
 - [sound-pass-2026-11-20.md](../../Reports/sound-pass-2026-11-20.md); page source in `Reports/sound-pass-2026-11-20/page/`.

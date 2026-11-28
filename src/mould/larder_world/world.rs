@@ -55,6 +55,20 @@ pub trait World {
     /// since 2026-11-28). Rubble stays rubble. A world without wall health
     /// does nothing.
     fn harden_wall(&mut self, _a: (f32, f32), _b: (f32, f32), _width: f32, _add: f32) {}
+    /// The wear on the wall from `a` to `b` (`width` thick) whose cells
+    /// hold `full` health whole (repair, 2026-11-28): the health its
+    /// standing cells have lost, its cells broken to rubble, and its wall
+    /// cells in all (standing and rubble). A world
+    /// without wall health has none.
+    fn wall_wear_at(&self, _a: (f32, f32), _b: (f32, f32), _width: f32, _full: f32) -> (f32, u32, u32) {
+        (0.0, 0, 0)
+    }
+    /// Mend that wall's standing cells toward `full`, `budget` health in
+    /// all at most, the most worn first; the health given. Rubble is built
+    /// again by `build_wall_hp`, not here.
+    fn mend_wall(&mut self, _a: (f32, f32), _b: (f32, f32), _width: f32, _full: f32, _budget: f32) -> f32 {
+        0.0
+    }
     /// Walkers alive (not counting the dead).
     fn living(&self) -> usize;
     /// The mould's mass for the goals (the run's whole-game review, 11-15
@@ -106,6 +120,13 @@ pub trait World {
     /// (`Game::mark_doors`). No default, so a world that wraps another
     /// can't forget to pass it on and leave its doors shut.
     fn wall_cell(&self, i: usize) -> bool;
+    /// **The walls' wear so far** (2026-11-28, for the sound of a wall
+    /// being eaten): the bites the slime has taken out of built walls and
+    /// the wall cells worn to rubble, both running totals since the world
+    /// was made. A world without walls reads (0, 0).
+    fn wall_wear(&self) -> (u64, usize) {
+        (0, 0)
+    }
     /// The mould's core is taken: no more births.
     fn stop_births(&mut self);
     /// The mould's upkeep a fine step (`BigParams::upkeep`; 0 with growth
@@ -187,14 +208,6 @@ pub trait World {
     /// recent places, each place's age added (`u32::MAX` past its reach),
     /// or empty for none.
     fn set_hunt_field(&mut self, _field: Vec<u32>) {}
-    /// **The body passes it on** (2026-11-28, the scent thread's
-    /// experiment; `gpu::Settings::prey_news` with `prey_life`): whether
-    /// slime that smells the prey trail tells the slime it touches on the
-    /// GPU, which takes the hunt field's place (`Game::time_hunt` builds
-    /// none). GPU only.
-    fn prey_news(&self) -> bool {
-        false
-    }
     /// **The fort** (2026-11-18, the Enemy lane): whether the slime sets
     /// on a mask the game gives it, so the game builds one
     /// (`Game::time_fort`). A rule of the GPU engine only, as the lure's
@@ -449,6 +462,23 @@ impl World for BigDish {
         BigDish::harden_wall(self, a.0, a.1, b.0, b.1, width, add);
     }
 
+    fn wall_wear_at(&self, a: (f32, f32), b: (f32, f32), width: f32, full: f32) -> (f32, u32, u32) {
+        if self.wall_health.is_empty() {
+            return (0.0, 0, 0);
+        }
+        let cells = wall_footprint(self.p.scale as f32, (self.w, self.h), a, b, width);
+        wear_of(&cells, |i| self.wall[i], |i| self.agar[i], |i| self.wall_health[i], full)
+    }
+
+    fn mend_wall(&mut self, a: (f32, f32), b: (f32, f32), width: f32, full: f32, budget: f32) -> f32 {
+        if self.wall_health.is_empty() {
+            return 0.0;
+        }
+        let cells = wall_footprint(self.p.scale as f32, (self.w, self.h), a, b, width);
+        let (wall, agar) = (&self.wall, &self.agar);
+        mend_cells(&cells, |i| wall[i] && !agar[i], &mut self.wall_health, |i| i, full, budget)
+    }
+
     fn living(&self) -> usize {
         let c = self.life_counts();
         c.iter().sum::<usize>() - c[LIFE_DEAD as usize]
@@ -482,6 +512,10 @@ impl World for BigDish {
 
     fn wall_cell(&self, i: usize) -> bool {
         self.wall.get(i).copied().unwrap_or(false)
+    }
+
+    fn wall_wear(&self) -> (u64, usize) {
+        (self.wall_hits, self.broken)
     }
 
     fn stop_births(&mut self) {
@@ -721,4 +755,69 @@ pub fn raid_cell(to: (f32, f32), (w, h): (usize, usize)) -> u32 {
 pub fn lump_reach(at: (f32, f32), r: f32, size: (usize, usize)) -> (u32, u32) {
     let r = r.clamp(0.0, 60_000.0);
     (raid_cell(at, size), (r * r).floor() as u32)
+}
+
+/// The cells of the wall from `a` to `b` (dish cells), `width` thick, by
+/// `BigDish::build_wall`'s own test (a cell's middle within half the width
+/// of the line), in a world `scale` fine cells a dish cell and `size`
+/// fine cells across: their indices, row by row.
+pub fn wall_footprint(scale: f32, size: (usize, usize), a: (f32, f32), b: (f32, f32), width: f32) -> Vec<usize> {
+    let (w, h) = size;
+    let (ax, ay, bx, by, r) = (a.0 * scale, a.1 * scale, b.0 * scale, b.1 * scale, (width * scale / 2.0).max(0.5));
+    let (dx, dy) = (bx - ax, by - ay);
+    let len2 = (dx * dx + dy * dy).max(1e-6);
+    let (x0, x1) = ((ax.min(bx) - r).floor().max(0.0) as usize, ((ax.max(bx) + r).ceil().max(0.0) as usize).min(w.saturating_sub(1)));
+    let (y0, y1) = ((ay.min(by) - r).floor().max(0.0) as usize, ((ay.max(by) + r).ceil().max(0.0) as usize).min(h.saturating_sub(1)));
+    let mut out = Vec::new();
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+            let t = (((px - ax) * dx + (py - ay) * dy) / len2).clamp(0.0, 1.0);
+            if (px - ax - t * dx).hypot(py - ay - t * dy) <= r {
+                out.push(y * w + x);
+            }
+        }
+    }
+    out
+}
+
+/// A wall's wear over its `cells`: health lost by its standing cells (a
+/// wall cell, `wall`, still closed, `open` false, with finite health under
+/// `full`), its cells broken to rubble (a wall cell now open), and its
+/// wall cells in all.
+pub fn wear_of(cells: &[usize], wall: impl Fn(usize) -> bool, open: impl Fn(usize) -> bool, hp: impl Fn(usize) -> f32, full: f32) -> (f32, u32, u32) {
+    let (mut lost, mut broken, mut n) = (0.0, 0, 0);
+    for &i in cells {
+        if !wall(i) {
+            continue;
+        }
+        n += 1;
+        if open(i) {
+            broken += 1;
+        } else {
+            let v = hp(i);
+            if v.is_finite() && v > 0.0 && v < full {
+                lost += full - v;
+            }
+        }
+    }
+    (lost, broken, n)
+}
+
+/// Mends the standing `cells` (`standing`) whose health sits in `hp` at
+/// `at(i)`, the most worn first, toward `full`, `budget` in all at most;
+/// the health given.
+pub fn mend_cells(cells: &[usize], standing: impl Fn(usize) -> bool, hp: &mut [f32], at: impl Fn(usize) -> usize, full: f32, budget: f32) -> f32 {
+    let mut worn: Vec<usize> = cells.iter().copied().filter(|&i| standing(i) && hp[at(i)].is_finite() && hp[at(i)] > 0.0 && hp[at(i)] < full).collect();
+    worn.sort_by(|&p, &q| hp[at(p)].total_cmp(&hp[at(q)]));
+    let mut left = budget;
+    for i in worn {
+        if left <= 0.0 {
+            break;
+        }
+        let add = (full - hp[at(i)]).min(left);
+        hp[at(i)] += add;
+        left -= add;
+    }
+    budget - left.max(0.0)
 }

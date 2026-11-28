@@ -21,7 +21,13 @@ use super::*;
 /// 9 of 11 maps on planet 2 and 8 on planet 3 against 2 for the old
 /// play, whose Torch burned its own squad. The shop before each planet
 /// spends by that planet's plan, so the Torch is no longer bought.
-pub(super) const PLAN: &str = "bot,want=torch.standard|rush,aim=6,cards=0";
+/// Since 2026-11-28 every planet adds the owner's own build from his play
+/// logs (the curve's `scott` arm: a carbine with Split, Rate, Range and a
+/// torch needle; Armour, Heavier shots, trigger, barrels, Fireproof), which
+/// won 32 of the curve's planets to the plan before's 18 (15 pairs to 1).
+/// Then wall in first and step back when burning (`wallin=8,fire=0.5`,
+/// arms batch 3, 11-28): planet 3 seeds 1-8 won 7 against the plan's 2.
+pub(super) const PLAN: &str = "bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,wallin=8,fire=0.5|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,wallin=8,fire=0.5";
 
 /// The shop's items the bot buys, in this order, one level of each per
 /// pass while points last: what makes the squad kill faster and live
@@ -369,7 +375,7 @@ fn arena_hand(g: &mut Game<GpuWorld>, n: usize, since: f32, focus: bool, hold: b
     if since < 1.0 {
         g.bank = 1.0e9;
         while g.alive() < n {
-            if !g.apply(Cmd::Buy) {
+            if !g.apply(Cmd::BuyNow) {
                 break;
             }
         }
@@ -474,7 +480,7 @@ fn guard_hand(g: &mut Game<GpuWorld>, n: usize, since: f32, hold: bool) {
         GUARDED.with(|c| c.set(None));
         g.bank = 1.0e9;
         while g.alive() < n {
-            if !g.apply(Cmd::Buy) {
+            if !g.apply(Cmd::BuyNow) {
                 break;
             }
         }

@@ -170,8 +170,9 @@ impl<W: World> Game<W> {
             }
             let q = s.squad as usize;
             let strike = self.strike_of(q);
-            // A volleying squad fires every member at its point at once and
-            // nothing else; the others fire on their own clocks.
+            // A volleying squad fires every member at its point and nothing
+            // else; the others fire at what they see. Each on its own
+            // clock, spread in time (`Rules::shot_spread`), not in step.
             let volley = self.volley(k, t);
             let firing = self.squads[q].fire.is_some();
             let mut shot = false;
@@ -185,7 +186,7 @@ impl<W: World> Game<W> {
                     // `RoundRules::blast_hurt`): fire on its own keeps them
                     // off the squad where the shot really stops
                     // (`RoundRules::blast_margin`, in `Rounds::fire`).
-                    if volley.is_some() || d <= reach + 4.0 {
+                    if (volley.is_some() || d <= reach + 4.0) && !self.shot_wait(k, q, t) {
                         // The squad's gun (`Game::gun`): its spread, and its
                         // bullets a shot, each turned on its own (the
                         // scattergun's fan; the standard rifle fires one).
@@ -246,8 +247,7 @@ impl<W: World> Game<W> {
                         }
                         // A worker fires at its full rate: it fired at half
                         // while lookouts stood guard (`cover`, gone 11-21).
-                        let gap = self.shot_gap(q);
-                        self.soldiers[k].ready = t + gap;
+                        self.shot_done(k, q, t);
                         shot = true;
                         self.bank -= r.price;
                         self.spent += r.price;
@@ -266,8 +266,9 @@ impl<W: World> Game<W> {
                 smell_r: if pulls { r.build.lure_r.max(r.smell_r) * sc } else { r.smell_r * sc },
                 smell: self.world.food_deposit() * r.smell * s.smell * if pulls { pull.max(1.0) } else { 1.0 } * r.frame_ticks as f32,
                 over: false,
-                // The prey trail (`know.rs`, the scent thread's
-                // experiment): every soldier the mask does not hide.
+                // The prey trail (the switch `prey`, the scent thread's
+                // experiment): every soldier the mask does not hide, as
+                // the hunt's places (`hunt.rs`).
                 prey: s.smell > 0.0,
             });
             who.push(Who::Soldier(k));
@@ -275,7 +276,6 @@ impl<W: World> Game<W> {
             let s = self.soldiers[k];
             self.heal(k, (s.x - was.0).hypot(s.y - was.1), shot, dt);
         }
-        self.volley_done(t);
         // The player's own mould's gardeners (`own_mould`; nothing here
         // unless the world has one).
         let tended = self.world.tend(&self.soldiers, self.bank, r.frame_ticks);
@@ -512,8 +512,6 @@ impl<W: World> Game<W> {
             self.costed("time_twist", |g| g.time_twist());
             self.costed("time_levels", |g| g.time_levels());
             self.costed("keep_panic_reach", |g| g.keep_panic_reach());
-            // What the slime smells, before anything aims (`know.rs`).
-            self.costed("time_know", |g| g.time_know());
             self.costed("time_raids", |g| g.time_raids());
             self.costed("time_unit_paths", |g| g.time_unit_paths());
             self.costed("time_food_paths", |g| g.time_food_paths());
@@ -531,6 +529,7 @@ impl<W: World> Game<W> {
             self.costed("time_stand", |g| g.time_stand());
             self.costed("time_rescue", |g| g.time_rescue());
         }
+        self.train(now - t);
         self.campaign_rules(now - t);
         self.check_end();
         // The kit and the gun cards read the step just finished (`gear.rs`),
@@ -690,7 +689,7 @@ impl<W: World> Game<W> {
         // window test, 11-15: planet 6 in squad mode ended "Stuck" at 0:34
         // before the squad had met the slime).
         let way_on = self.rules.price <= 0.0 && self.world.crystals().iter().any(|c| c.1 > 0.0);
-        if self.alive() > 0 && !walked && !working && !way_on && self.shots == self.stuck_mark.0 && taken <= self.stuck_mark.1 && self.bank < self.rules.soldier_cost {
+        if self.alive() > 0 && !walked && !working && !way_on && self.shots == self.stuck_mark.0 && taken <= self.stuck_mark.1 && self.bank < self.rules.soldier_cost && self.recruits.is_empty() {
             self.stuck += 1;
             self.stuck_run += 1;
         } else {
@@ -757,7 +756,8 @@ impl<W: World> Game<W> {
         // the mould holds the larder.
         let recruit = self.rules.reserve > 0.0 && self.larder_touch == 0;
         // In a run the last soldier's death ends it (`Rules::wipe_ends`).
-        let wiped = self.rules.wipe_ends > 0.0 || (self.bank < self.rules.soldier_cost && !recruit);
+        // A soldier in training (`Game::recruits`) keeps it going too.
+        let wiped = self.rules.wipe_ends > 0.0 || (self.bank < self.rules.soldier_cost && !recruit && self.recruits.is_empty());
         if self.alive() == 0 && wiped {
             self.end = Some(End::SquadWiped(t));
         } else if self.mould == 0 {

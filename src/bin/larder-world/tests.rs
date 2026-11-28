@@ -784,32 +784,34 @@ fn hold_fire_toggles_apart_from_the_fire_mode_and_the_formation_page_picks() {
     assert!(app.model(None, None).commands.iter().any(|c| c.id == FIRE && c.name == "Fire: defend"));
     app.hud_event(HudEvent::Command { id: HOLD_FIRE }).unwrap();
     assert!(all(&app, Stance::Defend), "let go, back to the mode picked: {:?}", stances(&app));
-    // The Formation page (owner's review, 2026-11-23): two shapes, five
-    // spread steps, the current ones lit; a pick keeps the page open.
+    // The Formation page (2026-11-28): the four shapes, the current one
+    // lit; a pick keeps the page open. The spread is the brackets' (and a
+    // drag of the move button's).
     app.hud_event(HudEvent::Command { id: FORM_PAGE }).unwrap();
     let m = app.model(None, None);
-    for id in [F_BLOB, F_RING, F_TIGHT, F_CLOSE, F_OPEN, F_LOOSE, F_WIDE, F_BACK] {
+    for id in [F_BLOB, F_RING, F_LINE, F_COLUMN, F_BACK] {
         assert!(m.commands.iter().any(|c| c.id == id), "the page has {id}");
     }
     assert!(m.commands.iter().any(|c| c.id == F_BLOB && c.on));
-    assert!(m.commands.iter().any(|c| c.id == F_TIGHT && c.on));
     app.hud_event(HudEvent::Command { id: F_RING }).unwrap();
-    app.hud_event(HudEvent::Command { id: F_LOOSE }).unwrap();
     let sq = |app: &App| {
         let g = app.game.as_ref().unwrap();
         let s = g.squads[g.active.unwrap()];
         (s.formation, s.spread)
     };
     use slime_mould::mould::larder_world::Formation;
-    assert_eq!(sq(&app), (Formation::Ring, 3), "the shape and the spread are set apart");
+    assert_eq!(sq(&app), (Formation::Ring, 0));
     assert!(app.form_page, "a pick keeps the page open");
+    app.hud_event(HudEvent::Command { id: F_COLUMN }).unwrap();
+    assert_eq!(sq(&app), (Formation::Column, 0));
+    app.hud_event(HudEvent::Command { id: F_RING }).unwrap();
     // The brackets step the spread from the main card, within the steps.
     app.hud_event(HudEvent::Command { id: F_BACK }).unwrap();
-    assert!(app.model(None, None).commands.iter().any(|c| c.id == FORM_PAGE && c.name == "Ring, loose"));
-    for _ in 0..3 {
+    for _ in 0..6 {
         app.squad_key(KeyCode::BracketRight, true, false, false);
     }
     assert_eq!(sq(&app), (Formation::Ring, 4), "] stops at wide");
+    assert!(app.model(None, None).commands.iter().any(|c| c.id == FORM_PAGE && c.name == "Ring, wide"));
     app.squad_key(KeyCode::BracketLeft, true, false, false);
     assert_eq!(sq(&app), (Formation::Ring, 3));
 }
@@ -2400,6 +2402,26 @@ fn a_building_selected_shows_its_card_and_acts() {
     let at = (6..40).filter_map(|d| g.nearest_standable((m.0 + d as f32 * sc, m.1), 4.0 * sc)).find(|&p| g.build_blocked(Kind::Turret, p).is_none()).unwrap();
     assert!(g.apply(Cmd::Build(Kind::Turret, at)));
     let b = g.buildings.len() - 1;
+    // Ctrl + click on it while a squad is commanded (2026-11-28): the card
+    // and panel are the building's, the squad stays commanded, and a hurt
+    // one's Repair sends that squad to mend it.
+    let q = g.active.expect("a squad commanded");
+    g.buildings[b].hp = 0.5 * g.buildings[b].max_hp;
+    app.building_sel = Some(b);
+    let mdl = app.model(None, None);
+    assert_eq!(mdl.info.as_ref().map(|i| i.title.as_str()), Some("Turret"));
+    let repair = mdl.commands.iter().find(|c| c.id == REPAIR).expect("a Repair button");
+    assert!(repair.ready, "a hurt turret can be repaired");
+    app.hud_event(HudEvent::Command { id: REPAIR }).unwrap();
+    let g = app.game.as_mut().unwrap();
+    assert_eq!(g.active, Some(q), "still commanded");
+    assert!(g.members(q).iter().all(|&k| g.soldiers[k].order == Order::Build(b)), "the squad goes to repair it");
+    g.buildings[b].hp = g.buildings[b].max_hp;
+    g.apply(Cmd::SquadOrder(q as u8, Order::Hold));
+    // Esc gives the card back to the squad first, then lets go.
+    assert!(app.squad_key(KeyCode::Escape, true, false, true));
+    assert_eq!(app.building_sel, None);
+    assert_eq!(app.game.as_ref().unwrap().active, Some(q));
     // A click on it while a squad is commanded fires; let go, it selects.
     app.let_go();
     app.building_sel = app.game.as_ref().unwrap().building_at(at);
@@ -2408,7 +2430,7 @@ fn a_building_selected_shows_its_card_and_acts() {
     let mdl = app.model(None, None);
     assert_eq!(mdl.info.as_ref().map(|i| i.title.as_str()), Some("Turret"));
     let ids: Vec<u32> = mdl.commands.iter().map(|c| c.id).collect();
-    assert_eq!(ids, vec![DEMOLISH, UPGRADE], "a turret's card: demolish and Render (the kill box pays, 2026-11-15)");
+    assert_eq!(ids, vec![DEMOLISH, UPGRADE, REPAIR], "a turret's card: demolish, Render (the kill box pays, 2026-11-15) and Repair (2026-11-28)");
     let bank = app.game.as_ref().unwrap().bank;
     app.hud_event(HudEvent::Command { id: UPGRADE }).unwrap();
     let g = app.game.as_ref().unwrap();
@@ -2601,4 +2623,97 @@ fn a_seed_gives_the_same_planets_and_first_shop() {
         (a.depth, b.depth) = (d, d);
         assert_eq!((a.planet().name, a.twist(), a.level().seed), (b.planet().name, b.twist(), b.level().seed), "planet {d}");
     }
+}
+
+/// **A card tried on in the shop** (owner, 2026-11-28 08:37Z: "if you
+/// click a bullet, it shows up in my gun if there is room or bag and then
+/// you can add it to the gun as if you own it to see how it changes the
+/// DPS"): picking a card on the shelf shows it in the gun, the run itself
+/// unchanged; a move of it is made on the copy; buying it keeps it where
+/// it sits and pays; picking anything else takes it out again, and the
+/// player's own moves made meanwhile stay.
+#[test]
+fn a_card_picked_on_the_shelf_is_tried_on_and_only_bought_kept() {
+    use slime_mould::mould::run::{card_price, Pick};
+    use slime_mould::world::start::{Page, StartEvent};
+    let mut app = App::new(run_base());
+    app.menu = Some(start_menu(&run_base()));
+    let mut r = Run::new(9);
+    r.points = 10_000;
+    r.cards = vec![(rounds::Card::Wide, true), (rounds::Card::Rate, false)];
+    r.restock();
+    let c = r.offers[0];
+    app.run = Some(r);
+    app.show_shop();
+    let before = app.run.clone().unwrap();
+    let name = before.shop().into_iter().find(|r| r.pick == Pick::Offer(0)).unwrap().name;
+    let m = app.menu.as_mut().unwrap();
+    assert_eq!(m.page, Page::Shop);
+    assert!(m.open_shop_tab_named(&name) && m.pick_named(&name), "{name} on the shelf");
+    app.sync_trial();
+    assert_eq!(app.run.as_ref(), Some(&before), "a card tried on is not the run's");
+    let shop = app.menu.as_ref().unwrap().shop.as_ref().unwrap();
+    let owned = |shop: &slime_mould::world::start::Shop| shop.rows.iter().filter(|r| r.area == slime_mould::world::start::ShopArea::Cards && r.price.is_empty()).count();
+    assert_eq!(owned(shop), 3, "it shows in the gun or the bag");
+    assert_eq!(shop.rows.iter().filter(|r| r.trying).count(), 1);
+    assert!(shop.was.is_some());
+    // Wide moved out of the gun, on the copy: the run still has it in.
+    let wide = app.trial_run().unwrap().shop().iter().position(|r| r.pick == Pick::Card(0)).unwrap();
+    app.menu_event(StartEvent::Buy(wide)).unwrap();
+    assert_eq!(app.run.as_ref(), Some(&before));
+    assert!(!app.trial_run().unwrap().cards.iter().any(|o| o.0 == rounds::Card::Wide && o.1));
+    // Picking another tab ends it: the card goes, the move stays.
+    let m = app.menu.as_mut().unwrap();
+    assert!(m.open_shop_tab_named("Guns"));
+    app.sync_trial();
+    assert!(app.trial_run().is_none());
+    let r = app.run.as_ref().unwrap();
+    assert_eq!((r.points, r.offers.len(), r.cards.len()), (before.points, before.offers.len(), 2));
+    assert!(r.cards.iter().all(|o| !o.1), "Wide stays out, as moved");
+    // Tried on again and bought: kept as it sits, paid for, off the shelf.
+    let m = app.menu.as_mut().unwrap();
+    assert!(m.open_shop_tab_named(&name) && m.pick_named(&name));
+    app.sync_trial();
+    let at = app.trial_run().unwrap().shop().iter().position(|r| r.pick == Pick::Offer(0)).unwrap();
+    app.menu_event(StartEvent::Buy(at)).unwrap();
+    let r = app.run.as_ref().unwrap();
+    assert_eq!(r.points, before.points - card_price(c));
+    assert_eq!(r.offers.len(), before.offers.len() - 1);
+    assert_eq!(r.cards.iter().filter(|o| o.0 == c).count(), before.cards.iter().filter(|o| o.0 == c).count() + 1);
+}
+
+/// **A card tried on over a full gun** (2026-11-28): it waits in the bag,
+/// dropped on a slot it takes that slot and the card there goes to the
+/// bag; when the trial ends that card is back in its slot, and bought
+/// the swap stands.
+#[test]
+fn a_card_tried_on_a_full_gun_swaps_and_the_gun_comes_back() {
+    use slime_mould::mould::guns::Gun;
+    use slime_mould::mould::run::Pick;
+    use slime_mould::world::start::StartEvent;
+    let mut app = App::new(run_base());
+    app.menu = Some(start_menu(&run_base()));
+    let mut r = Run::new(9);
+    r.points = 10_000;
+    r.guns[0] = Gun { budget: 4, slots: 2, ..r.guns[0] };
+    r.cards = vec![(rounds::Card::Wide, true), (rounds::Card::Rate, true)];
+    r.offers = vec![rounds::Card::Pierce];
+    app.run = Some(r);
+    app.show_shop();
+    let before = app.run.clone().unwrap();
+    let name = before.shop().into_iter().find(|r| r.pick == Pick::Offer(0)).unwrap().name;
+    let m = app.menu.as_mut().unwrap();
+    assert!(m.open_shop_tab_named(&name) && m.pick_named(&name));
+    app.sync_trial();
+    let t = app.trial_run().unwrap();
+    assert_eq!(t.gun(), before.gun(), "no room: it waits in the bag");
+    let at = t.shop().iter().position(|r| r.name == name && r.price.is_empty()).unwrap();
+    app.menu_event(StartEvent::Move(at, 0)).unwrap();
+    assert_eq!(app.trial_run().unwrap().gun(), [rounds::Card::Pierce, rounds::Card::Rate], "Pierce over Wide");
+    assert_eq!(app.run.as_ref(), Some(&before));
+    let m = app.menu.as_mut().unwrap();
+    assert!(m.open_shop_tab_named("Squad"));
+    app.sync_trial();
+    assert_eq!(app.run.as_ref().unwrap().gun(), before.gun(), "Wide back in slot 1");
+    assert_eq!(app.run.as_ref().unwrap().cards.len(), 2);
 }

@@ -336,23 +336,26 @@ commands! {
     TURRET_LOADOUT = 40,
     // The Formation page (owner 2026-11-21 05:04Z: "a formations button
     // to the hud with good formation options"): one button a formation,
-    // and back. Since the owner's review (2026-11-23 03:33Z) two shapes
-    // and five spread steps (`larder_world::SPREADS`); the ids of line,
-    // wedge, ring, column and spread went to them.
+    // and back. Two shapes and five spread steps from the owner's review
+    // (2026-11-23 03:33Z); since 2026-11-28 the shapes alone (blob, ring,
+    // line, column), the spread set by a drag of the move button.
     F_BLOB = 41,
     F_RING = 42,
-    F_TIGHT = 43,
-    F_CLOSE = 44,
-    F_OPEN = 45,
-    F_LOOSE = 46,
-    F_WIDE = 47,
-    F_BACK = 48,
+    F_LINE = 43,
+    F_COLUMN = 44,
+    F_BACK = 45,
     // The build page's sprayer (the second turret body, Direction 11-24
     // 11:42Z).
-    SPRAYER = 49,
+    SPRAYER = 46,
     // The build page's hunter (the third turret body, Direction 11-24
     // 12:33Z).
-    HUNTER = 50,
+    HUNTER = 47,
+    // A building's card (owner's card, 2026-11-28 16:13Z): send a squad to
+    // mend it, swap a turret to another quick-build design of its body,
+    // and open the loadout panel on its design's loadout.
+    REPAIR = 48,
+    REFIT = 49,
+    EDIT_LOADOUT = 50,
 }
 
 /// The formation a Formation page button picks.
@@ -361,16 +364,10 @@ fn form_of(id: u32) -> Option<slime_mould::mould::larder_world::Formation> {
     Some(match id {
         F_BLOB => Formation::Blob,
         F_RING => Formation::Ring,
+        F_LINE => Formation::Line,
+        F_COLUMN => Formation::Column,
         _ => return None,
     })
-}
-
-/// The Formation page's spread steps, tightest first (`larder_world::SPREADS`).
-const SPREAD_IDS: [u32; 5] = [F_TIGHT, F_CLOSE, F_OPEN, F_LOOSE, F_WIDE];
-
-/// The spread step a Formation page button picks.
-fn spread_of(id: u32) -> Option<u8> {
-    SPREAD_IDS.iter().position(|&i| i == id).map(|i| i as u8)
 }
 
 /// The building a build-page command places.
@@ -1052,6 +1049,12 @@ struct App {
     /// Shift + another build queues on it.
     last_sent: Option<usize>,
     ctrl: bool,
+    /// Alt held (2026-11-28): every building shows its health bar and
+    /// number, whole or not (`draw.rs`), as an RTS shows them.
+    alt: bool,
+    /// The game tick the selected wall's wear was last read
+    /// (`Game::wall_check`, `squad_frame`).
+    wall_read: u64,
     /// The larder is selected (a click on it with no soldier picked): its
     /// card shows, and right click sets its rally point.
     larder_sel: bool,
@@ -1109,6 +1112,9 @@ struct App {
     /// change mid-round (H in free play, the range's armory) writes a
     /// `gun t=..` line.
     log_gun: String,
+    /// `Game::trained` at the last frame: a rise is a recruit that finished
+    /// its training (`Rules::recruit_time`), alerted then.
+    trained_seen: u32,
     /// **The frame's parts for the play log** (performance thread,
     /// 2026-11-22): each window frame's ms in the game's steps, the
     /// sound, preparing the HUD and marks, waiting for the swap chain's
@@ -1169,6 +1175,9 @@ struct App {
     /// The gun range's armory, between rounds too (`args.range` is the
     /// one the round was armed from).
     range: Option<Run>,
+    /// A card on the shelf tried on while it is picked (`menu::Trial`):
+    /// the shop shows its copy of the run, never saved or landed.
+    trial: Option<menu::Trial>,
     /// The armory is up over a live range round (the start menu's shop
     /// page, the round paused under it), not the menu over its dish
     /// (`App::set_armory`).
@@ -1243,6 +1252,7 @@ impl App {
             run: args.run.clone(),
             range: args.range.clone(),
             armory: false,
+            trial: None,
             armory_minimap: false,
             args,
             window: None,
@@ -1295,6 +1305,8 @@ impl App {
             shift: false,
             last_sent: None,
             ctrl: false,
+            alt: false,
+            wall_read: 0,
             larder_sel: false,
             building_sel: None,
             dry: Vec::new(),
@@ -1322,6 +1334,7 @@ impl App {
             log_ended: false,
             log_notes: 0,
             log_gun: String::new(),
+            trained_seen: 0,
             log_parts: Vec::new(),
             build_page: false,
             tools_page: false,
@@ -2182,6 +2195,25 @@ impl App {
         // A soldier the game made inside these steps (`Rules::reserve`'s
         // free recruit) joins the notes too.
         join_looks(g, &mut self.looks);
+        // A recruit out of training (`Rules::recruit_time`): the alert the
+        // card's Buy gave when soldiers joined at once. A new planet's game
+        // starts its count again.
+        if g.trained < self.trained_seen {
+            self.trained_seen = 0;
+        }
+        if g.trained > self.trained_seen {
+            let n = g.trained - self.trained_seen;
+            self.trained_seen = g.trained;
+            if let Some(s) = g.soldiers.iter().rev().find(|s| s.alive) {
+                let what = match (n, g.rules.squads) {
+                    (1, true) => "A soldier has joined your squad".to_string(),
+                    (1, false) => "A soldier has joined at your base".to_string(),
+                    (n, true) => format!("{n} soldiers have joined your squad"),
+                    (n, false) => format!("{n} soldiers have joined at your base"),
+                };
+                self.hud.alert(&what, Some((s.x, s.y)), theme::GOOD);
+            }
+        }
         // Where each soldier's gun points between shots (bug sweep,
         // 2026-11-14, after "the gun animation gets messed up"): in the
         // squad mode the controlled squad's at the cursor, its aim, and a

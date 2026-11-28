@@ -514,6 +514,18 @@ pub(super) fn shop_of(r: &Run) -> Shop {
             let mut s = ShopRow::new(&group, area, Icon::Upgrade, &row.name);
             (s.about, s.price, s.state, s.ready, s.on) = (row.about.clone(), row.price, row.state, row.ready, row.on);
             (s.dps, s.no_room) = (after.map(|a| a.0.dps), after.is_some_and(|a| a.1));
+            // A turret design's own estimate (the review of 11-28: the
+            // turrets' table had no DPS to weigh against the guns'): one
+            // turret of it, with the cards of the loadout it is in; one
+            // for sale goes into a loadout of its own, so none.
+            let design = match row.pick {
+                Pick::Turret(i) => r.turret_offers.get(i).map(|t| (*t, Vec::new())),
+                Pick::CarryTurret(i) => r.turrets.get(i).map(|t| (*t, r.loadouts.iter().position(|l| l.turret == Some(i)).map_or(Vec::new(), |j| r.cards_of(j)))),
+                _ => None,
+            };
+            if let Some((t, cards)) = design {
+                s.dps = Some(slime_mould::mould::dps::turret_estimate(&t, &cards, &rules, &rr));
+            }
             s.stats = after.map_or(Vec::new(), |a| profile_bars(&a.0));
             match row.face {
                 Face::Item(key) => {
@@ -646,7 +658,61 @@ pub(super) fn shop_of(r: &Run) -> Shop {
             })
             .collect(),
         plain_shot,
+        was: None,
     }
+}
+
+/// A card on the shelf tried on while it is picked (the owner, 2026-11-28
+/// 08:37Z: "if you click a bullet, it shows up in my gun if there is room
+/// or bag and then you can add it to the gun as if you own it to see how
+/// it changes the DPS"): `run` is a copy of the run with it in
+/// (`Run::try_on`), which the shop shows and its own cards' moves change.
+/// It is never saved or landed: buying it makes the copy the run
+/// (`Run::keep_trial`), anything else takes the card back out of the
+/// copy, keeping those moves (`Run::untry`), and makes that the run.
+pub(super) struct Trial {
+    /// The offer it is.
+    k: usize,
+    card: rounds::Card,
+    run: Run,
+    /// The player's own cards it was dropped over (`Run::swap_in`), each
+    /// with its slot: put back when the trial ends, so trying a card on
+    /// a full gun leaves the gun as it was.
+    out: Vec<(rounds::Card, usize)>,
+}
+
+/// The shop page for run `r`, with the card tried on if there is one:
+/// the slots show the gun with it; the shelf's chips and the pane still
+/// measure against the gun as it is (`Shop::was`), and the tried card's
+/// own chip says what it does where it sits now.
+pub(super) fn shop_with(r: &Run, trial: Option<&Trial>) -> Shop {
+    let Some(t) = trial else { return shop_of(r) };
+    let real = shop_of(r);
+    let mut shop = shop_of(&t.run);
+    let picks: Vec<Pick> = t.run.shop().iter().map(|x| x.pick).collect();
+    // The copy has one card more, so its rows after the cards sit one
+    // later than the run's.
+    let first = picks.iter().position(|p| matches!(p, Pick::Card(_)));
+    let n = picks.iter().filter(|p| matches!(p, Pick::Card(_))).count();
+    let mine = t.run.trial_at(t.card, r.in_gun(t.card));
+    let (dps, stats) = (shop.dps, shop.stats.clone());
+    for (i, row) in shop.rows.iter_mut().enumerate() {
+        match picks.get(i) {
+            Some(&Pick::Card(ci)) => row.trying = Some(ci) == mine,
+            Some(&Pick::Offer(k)) if k == t.k => (row.dps, row.no_room, row.stats) = (dps, false, stats.clone()),
+            _ => {
+                let j = match first {
+                    Some(f) if i >= f + n => i - 1,
+                    _ => i,
+                };
+                if let Some(o) = real.rows.get(j) {
+                    (row.dps, row.no_room, row.stats) = (o.dps, o.no_room, o.stats.clone());
+                }
+            }
+        }
+    }
+    shop.was = Some((real.dps, real.stats));
+    shop
 }
 
 /// **The run's star map as the Stars page draws it** (2026-11-26,
@@ -797,7 +863,18 @@ fn profile_with(r: &Run, cards: &[rounds::Card]) -> Option<Profile> {
     let mut rules = Rules::default();
     r.rules(&mut rules);
     let rr = RoundRules { budget: r.budget(), ..RoundRules::default() };
-    Some(slime_mould::mould::dps::profile(&gun, cards, &rules, &rr))
+    let mut p = slime_mould::mould::dps::profile(&gun, cards, &rules, &rr);
+    // A turret design's loadout (11-28): its damage a second and its rate
+    // as the design fires them (`dps::turret_estimate`), so the slots'
+    // "est. DPS a turret" agrees with the turrets' table (it read the
+    // rifle's: a Mortar 8.6 over a table's 3.2). Its reach as it fires.
+    if let Some(t) = r.loadouts.get(r.editing).and_then(|l| l.turret).and_then(|i| r.turrets.get(i)) {
+        p.dps = slime_mould::mould::dps::turret_estimate(t, cards, &rules, &rr);
+        p.rate = slime_mould::mould::dps::turret_rate(t, cards, &rules);
+        p.damage = p.dps / p.rate.max(1e-3);
+        p.range = t.numbers().0 * (1.0 + rules.range_card * cards.iter().filter(|&&c| c == rounds::Card::Range).count() as f32);
+    }
+    Some(p)
 }
 
 /// A gun's stats as the shop's bars (the owner, 2026-11-22 08:53Z: "make
@@ -1388,6 +1465,10 @@ impl App {
                 Err(e) => return self.fail(event_loop, e),
             }
         }
+        // The card tried on follows the shop's pick.
+        if self.in_menu() {
+            self.sync_trial();
+        }
     }
 
     /// The shop's landing card for the run's next planet.
@@ -1424,6 +1505,7 @@ impl App {
 
     /// What a pick on the menu does; true to quit.
     pub(super) fn menu_event(&mut self, ev: StartEvent) -> Result<bool, String> {
+        let Some(ev) = self.trial_event(ev) else { return Ok(false) };
         match ev {
             StartEvent::Quit => return Ok(true),
             StartEvent::Range => self.show_armory(),
@@ -1660,6 +1742,141 @@ impl App {
         self.menu.as_ref().and_then(|m| m.shop.as_ref()).is_some_and(|s| s.range)
     }
 
+    /// The run the shop page shows: the tried-on copy while a card is
+    /// tried on, else the one it buys for.
+    fn shown_run(&self) -> Option<&Run> {
+        if let Some(t) = &self.trial {
+            return Some(&t.run);
+        }
+        if self.ranging() {
+            self.range.as_ref()
+        } else {
+            self.run.as_ref()
+        }
+    }
+
+    /// The copy of the run a card is tried on in, if one is.
+    #[cfg(test)]
+    pub(super) fn trial_run(&self) -> Option<&Run> {
+        self.trial.as_ref().map(|t| &t.run)
+    }
+
+    /// The card tried on follows the shop's pick (`Trial`): a card on the
+    /// shelf picked is tried on, one of the gun's or the bag's keeps the
+    /// trial (it is being moved), anything else ends it. Called after
+    /// every input to the menu, and by the pictures after their pick.
+    pub(super) fn sync_trial(&mut self) {
+        let i = self.menu.as_ref().and_then(|m| m.picked_row());
+        let pick = i.and_then(|i| self.shown_run().and_then(|r| r.shop().get(i).map(|row| row.pick)));
+        let want = match pick {
+            Some(Pick::Offer(k)) => Some(k),
+            Some(Pick::Card(_)) if self.trial.is_some() => return,
+            _ => None,
+        };
+        if want == self.trial.as_ref().map(|t| t.k) {
+            return;
+        }
+        self.end_trial();
+        if let Some(k) = want {
+            let made = self.shop_run().and_then(|r| Some((r.try_on(k)?, *r.offers.get(k)?)));
+            self.trial = made.map(|(run, card)| Trial { k, card, run, out: Vec::new() });
+        }
+        // The shop page drawn again as it stands (not `show_shop`, which
+        // may turn to the star map), and the run saved: ending a trial
+        // keeps the player's own moves.
+        let ranging = self.ranging();
+        let r = if ranging { self.range.as_ref() } else { self.run.as_ref() };
+        if let (Some(m), Some(r)) = (self.menu.as_mut().filter(|m| m.page == Page::Shop && m.shop.is_some()), r) {
+            m.shop = Some(shop_with(r, self.trial.as_ref()));
+        }
+        self.save_run();
+    }
+
+    /// The card tried on taken back out, every other move made meanwhile
+    /// kept, and that the run.
+    fn end_trial(&mut self) {
+        let Some(mut t) = self.trial.take() else { return };
+        if let Some(r) = self.shop_run() {
+            t.run.untry(t.card, r.in_gun(t.card));
+            for &(c, slot) in t.out.iter().rev() {
+                if let Some(i) = t.run.cards.iter().rposition(|o| o.0 == c && !o.1) {
+                    t.run.pick(Pick::Move(i, slot));
+                }
+            }
+            *r = t.run;
+        }
+    }
+
+    /// A menu event while a card is tried on: a buy of it keeps it where
+    /// it sits, a move or a click of the gun's or the bag's cards is made
+    /// on the copy, and anything else ends the trial first (a shop pick
+    /// made then on the run, as the copy's row named it; the rest passed
+    /// on). None when it was dealt with here.
+    fn trial_event(&mut self, ev: StartEvent) -> Option<StartEvent> {
+        let Some(mut t) = self.trial.take() else { return Some(ev) };
+        let row = match ev {
+            StartEvent::Buy(i) | StartEvent::Move(i, _) => t.run.shop().get(i).map(|r| (r.pick, r.name.clone(), r.ready)),
+            _ => None,
+        };
+        let Some((pick, name, ready)) = row else {
+            self.trial = Some(t);
+            self.end_trial();
+            return Some(ev);
+        };
+        let mut note = None;
+        match (ev, pick) {
+            (StartEvent::Buy(_), Pick::Offer(k)) if k == t.k => {
+                if t.run.keep_trial(k) {
+                    if let Some(r) = self.shop_run() {
+                        *r = t.run;
+                    }
+                } else {
+                    note = Some(format!("{name}: not enough points"));
+                    self.trial = Some(t);
+                }
+            }
+            (StartEvent::Buy(_), Pick::Card(_)) => {
+                if !t.run.pick(pick) {
+                    note = Some(format!("{name}: can't be done"));
+                }
+                self.trial = Some(t);
+            }
+            (StartEvent::Move(_, slot), Pick::Card(ci)) => {
+                // The tried card from the bag over a card in the gun
+                // (`Run::swap_in`): that card is noted, to go back.
+                let real = self.shop_run().map_or(0, |r| r.in_gun(t.card));
+                let tried = t.run.trial_at(t.card, real) == Some(ci) && t.run.cards.get(ci).is_some_and(|o| !o.1);
+                let before = t.run.gun();
+                if !t.run.pick(Pick::Move(ci, slot)) {
+                    note = Some(format!("{name}: over the gun's budget or slots"));
+                } else if tried && t.run.gun().len() == before.len() {
+                    if let Some(&c) = before.get(slot) {
+                        t.out.push((c, slot));
+                    }
+                }
+                self.trial = Some(t);
+            }
+            (ev, pick) => {
+                self.trial = Some(t);
+                self.end_trial();
+                let done = self.shop_run().is_some_and(|r| match (ev, pick) {
+                    (StartEvent::Move(_, slot), Pick::Offer(k)) => r.buy_into(k, slot),
+                    (StartEvent::Move(_, slot), Pick::Card(ci)) => r.pick(Pick::Move(ci, slot)),
+                    (StartEvent::Move(..), _) => true,
+                    _ => r.pick(pick),
+                });
+                if !done {
+                    note = Some(format!("{name}: {}", if ready { "can't be done" } else { "not enough points, or locked" }));
+                }
+            }
+        }
+        if let (Some(n), Some(m)) = (note, self.menu.as_mut()) {
+            m.notice = Some(n);
+        }
+        self.show_shop();
+        None
+    }
+
     /// The run the shop page on show buys for: the range's in its
     /// armory, else the roguelike run's.
     fn shop_run(&mut self) -> Option<&mut Run> {
@@ -1675,7 +1892,7 @@ impl App {
     pub(super) fn show_armory(&mut self) {
         let r = self.range.get_or_insert_with(|| Run::range(fresh_seed()));
         if let Some(m) = self.menu.as_mut() {
-            m.shop = Some(shop_of(r));
+            m.shop = Some(shop_with(r, self.trial.as_ref()));
             if m.page != Page::Shop {
                 m.show(Page::Shop);
             }
@@ -1827,7 +2044,10 @@ impl App {
         if let Some(m) = self.menu.as_mut() {
             m.stars = None;
             r.dev = m.option("dev").is_some_and(|o| o.value() == "on");
-            m.shop = Some(shop_of(r));
+            if let Some(t) = self.trial.as_mut() {
+                t.run.dev = r.dev;
+            }
+            m.shop = Some(shop_with(r, self.trial.as_ref()));
             m.run_live = true;
             if m.page != Page::Shop {
                 m.show(Page::Shop);
