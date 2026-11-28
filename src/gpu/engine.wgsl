@@ -1784,10 +1784,32 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
                 if (fr > -1.0e5) { fr += P.lure * lure_near(wk.x, wk.y, h + sa, so, dh); }
             }
         }
+        // **The prey trail** (2026-11-28, the scent thread's experiment;
+        // `prey_at`): a calm walker that smells the squad's trail (over
+        // `prey_floor` where it stands) leans up it, x the hunt's pull, as
+        // the hunt's lean: along the trail toward where the squad is now
+        // (the newer the stronger) and in from its sides. Up close the
+        // trail it smells takes the hunt's place; away from it the hunt's
+        // walking distance (below) leads it there, as the crystals' scent
+        // and their far smell share the work (the owner's question, 11-28:
+        // a spreading smell alone reached 10 to 20 fine cells and the slime
+        // played as if no hunt were on).
+        var on_prey = false;
+        if (lb == 0u && P.prey_w > 0.0) {
+            let ph = prey_at(here);
+            if (ph > P.prey_floor) {
+                on_prey = true;
+                let lh = log(ph);
+                if (f > -1.0e5) { f += P.prey_w * prey_near(wk.x, wk.y, h, so, lh); }
+                if (fl > -1.0e5) { fl += P.prey_w * prey_near(wk.x, wk.y, h - sa, so, lh); }
+                if (fr > -1.0e5) { fr += P.prey_w * prey_near(wk.x, wk.y, h + sa, so, lh); }
+            }
+        }
         // **The hunt** (2026-11-26, the Lab; `hunt_dist`): a calm walker
         // on the squad's trail leans down it, x `hunt`, as the lure's
-        // lean. Calm only: a charging walker keeps its charge.
-        if (lb == 0u && P.hunt > 0.0) {
+        // lean. Calm only: a charging walker keeps its charge. Not where
+        // the prey trail is smelled (above), which leads it there.
+        if (lb == 0u && P.hunt > 0.0 && !on_prey) {
             let dh = hunt_dist(here);
             if (dh != 0xFFFFFFFFu) {
                 // The Lab's haste (a longer step on the trail) is gone:
@@ -1797,21 +1819,6 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
                 if (f > -1.0e5) { f += P.hunt * hunt_near(wk.x, wk.y, h, so, dh); }
                 if (fl > -1.0e5) { fl += P.hunt * hunt_near(wk.x, wk.y, h - sa, so, dh); }
                 if (fr > -1.0e5) { fr += P.hunt * hunt_near(wk.x, wk.y, h + sa, so, dh); }
-            }
-        }
-        // **The prey trail** (2026-11-28, the scent thread's experiment;
-        // `prey_at`): a calm walker that smells the squad's trail (over
-        // `prey_floor` where it stands) leans up it, x the hunt's pull, as
-        // the hunt's lean: along the trail toward where the squad is now
-        // (the newer the stronger) and in from its sides. Where it smells
-        // nothing it knows nothing: no lean.
-        if (lb == 0u && P.prey_w > 0.0) {
-            let ph = prey_at(here);
-            if (ph > P.prey_floor) {
-                let lh = log(ph);
-                if (f > -1.0e5) { f += P.prey_w * prey_near(wk.x, wk.y, h, so, lh); }
-                if (fl > -1.0e5) { fl += P.prey_w * prey_near(wk.x, wk.y, h - sa, so, lh); }
-                if (fr > -1.0e5) { fr += P.prey_w * prey_near(wk.x, wk.y, h + sa, so, lh); }
             }
         }
         // The heartbeat's lean, outward on the beat and home between.

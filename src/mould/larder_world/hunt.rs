@@ -48,16 +48,13 @@ impl<W: World> Game<W> {
         if !self.world.hunt_pull() {
             return;
         }
-        // The prey trail (`know.rs`, the scent thread's experiment) takes
-        // the hunt's place: the slime follows the smell the soldiers lay
-        // on the GPU, only where it smells it, and no field is built here.
-        if self.world.prey() {
-            if self.hunt.set || self.hunt.way.is_some() {
-                self.hunt = Hunt::default();
-                self.world.set_hunt_field(Vec::new());
-            }
-            return;
-        }
+        // The prey trail (the scent thread's experiment, `prey_life`)
+        // keeps this field: the GPU trail the soldiers lay is followed
+        // where the slime smells it, and this walking distance from the
+        // same places leads the slime to it from afar (engine.wgsl's
+        // `on_prey`). A trail-only hunt (11-28, the first build: this
+        // returned here) reached 10 to 20 fine cells against this field's
+        // 80 dish cells, and on planet 2 played as if no hunt were on.
         if let Some(way) = self.hunt.way.take() {
             self.world.set_hunt_field(way.finish());
         } else if self.hunt.set {

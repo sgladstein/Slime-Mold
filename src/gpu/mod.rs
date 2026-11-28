@@ -547,12 +547,18 @@ pub struct Settings {
     /// every `prey_life` seconds, spreads `prey_spread` of the way to its
     /// 3 x 3 mean a fine step, and is eaten to `prey_eat` a fine step where
     /// a walker stands, so the slime that follows the trail wipes it out.
-    /// While it is on the game builds no hunt field (`Game::time_hunt`):
-    /// a calm walker leans along the trail instead, `hunt_pull` x
+    /// A calm walker that smells it (over `prey_floor` where it stands)
+    /// leans up it instead of down the hunt's field, `hunt_pull` x
     /// `prey_lambda` fine cells for each step of the field's log between
-    /// its sensors, at most the sensor's reach as the hunt's lean is, and
-    /// only where the field is over `prey_floor`: the slime follows only
-    /// what it can smell. The view draws it (`view.wgsl`, `prey_px`).
+    /// its sensors, at most the sensor's reach as the hunt's lean is;
+    /// away from it the hunt's field (`Game::time_hunt`, the walking
+    /// distance from the same soldiers' places) leads the slime to it, as
+    /// the crystals' scent and far smell share the work. (First built as
+    /// the hunt's whole: a smell that spreads a cell a step reached 10 to
+    /// 20 fine cells against the hunt's 80 dish cells, and planet 2
+    /// played as if no hunt were on, 11-28.) The view draws it
+    /// (`view.wgsl`, `prey_px`); 2 s keeps it drawn about as long as the
+    /// hunt's places stay warm (`hunt_reach / hunt_lag`, 20 s).
     /// GPU only (the owner's card, 11-17 19:21Z). Off primary play.
     pub prey_life: f32,
     pub prey_spread: f32,
