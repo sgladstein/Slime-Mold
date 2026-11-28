@@ -561,6 +561,18 @@ pub struct Settings {
     pub prey_lambda: f32,
     pub prey_floor: f32,
     pub prey_r: f32,
+    /// **The prey news** (`news_reach=CELLS`, 2026-11-28, the scent thread's
+    /// experiment, the owner's 15:57Z "if one Walker can smell you that
+    /// information goes to all connected slime"; 0 off, as here; only with
+    /// the prey trail): slime on the trail tells the slime joined to it,
+    /// one cell a fine step through the slime's body only (cells with its
+    /// walkers or slime-thick trail, never bare agar), up to
+    /// `news_reach` cells along the body; a calm walker that hears it and
+    /// smells nothing itself leans along the body toward the smell,
+    /// `hunt_pull` x `news_gain` x the cells its sensor is nearer
+    /// (engine.wgsl's `news_at`). GPU only. Off primary play.
+    pub news_reach: f32,
+    pub news_gain: f32,
     /// **The tether** (`tether=N`, 2026-11-18, the Enemy lane, from the
     /// Lab's one-body prototype; 0 off, as here): a walker on its own way
     /// out from the body (a breakaway, a cut-off walker making for food;
@@ -983,6 +995,8 @@ impl Settings {
             prey_lambda: 60.0,
             prey_floor: 0.1,
             prey_r: 2.0,
+            news_reach: 0.0,
+            news_gain: 1.0,
             tether: 0,
             crystal_keep: false,
             ceiling: 0,
@@ -1346,6 +1360,10 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "prey_lambda" => s.prey_lambda = f()?.max(0.0),
         "prey_floor" => s.prey_floor = f()?.max(1.0e-12),
         "prey_r" => s.prey_r = f()?.max(0.0),
+        // The prey news (`Settings::news_reach`): its reach in cells along
+        // the body (0 off) and its gain on the hunt's pull.
+        "news_reach" => s.news_reach = f()?.clamp(0.0, 10_000.0).round(),
+        "news_gain" => s.news_gain = f()?.max(0.0),
         // The tether (`tether=N`, 2026-11-18): slime on its way out from
         // the body steps only where it touches N others (Lab, one body:
         // Reports/lab-body-2026-11-18; 2 its pick).
@@ -2205,8 +2223,9 @@ impl Engine {
         // `bdep`'s third and fourth halves spores' and sleepers' deposits.
         let gdep = zeros("gdep", 3 * cells as usize * 4);
         // The third block (11-14) is the gas cloud, the fourth (11-28, the
-        // scent thread's experiment) the prey trail (`Settings::prey_life`).
-        let germ = [zeros("germ0", 4 * cells as usize * 4), zeros("germ1", 4 * cells as usize * 4)];
+        // scent thread's experiment) the prey trail (`Settings::prey_life`),
+        // the fifth its news through the body (`Settings::news_reach`).
+        let germ = [zeros("germ0", 5 * cells as usize * 4), zeros("germ1", 5 * cells as usize * 4)];
         let edep = zeros("edep", 2 * blocks * cells as usize * 4);
         let bdep = zeros("bdep", 4 * blocks * cells as usize * 4);
         let species = [zeros("species0", nsp as usize * cells as usize * 4), zeros("species1", nsp as usize * cells as usize * 4)];
@@ -2832,8 +2851,10 @@ impl Engine {
         let q = |v: f32, k: f32| (v.max(0.0) * k).round().min(255.0) as u32;
         b.extend(u32_bytes(&[q(s.level_blows, 16.0) | q(s.level_speed, 256.0) << 8 | q(s.level_bite, 16.0) << 16]));
         // The hunt's pull (`hunt_pull`), only while its trail is written,
-        // and three spare words.
-        b.extend(f32_bytes(&[if self.hunted { s.hunt_pull } else { 0.0 }, 0.0, 0.0, 0.0]));
+        // the prey news's reach and gain (only with the prey trail, which
+        // it reads) and a spare word.
+        let news = if s.prey_life > 0.0 { s.news_reach } else { 0.0 };
+        b.extend(f32_bytes(&[if self.hunted { s.hunt_pull } else { 0.0 }, news, s.news_gain, 0.0]));
         assert_eq!(b.len(), PREY_AT, "Params rows before the prey trail moved");
         // The prey trail (`prey_life`): its keep a fine step from its
         // half-life, the fine steps a second being `PREY_TPS` x those a

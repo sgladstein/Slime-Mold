@@ -1,0 +1,109 @@
+# Batch 3 (2026-11-28, the scent thread): the prey news (`news_reach=150`,
+# the owner's 15:57Z "if one Walker can smell you that information goes to
+# all connected slime") on top of the prey trail (`prey_life=5`), against
+# the prey trail alone; both arms off primary play's hunt map (the trail
+# takes its place). Paired by planet, run seed and plan, as batches 1-2.
+#
+# Deciding measures, named before the run: soldiers lost (fell_end) and
+# won, paired off/on by planet, seed and plan, sign test per plan; slime
+# killed and game length beside them. The news works (makes the slime
+# more dangerous) if rush or kite lose more soldiers with it on 5 of 6
+# seeds on a planet, or a home plan (turtle, econ) wins less or loses
+# more buildings with it on.
+#
+off-rush 2 1 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 2 1 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 2 1 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 2 1 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 2 1 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 2 1 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 2 1 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 2 1 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 2 2 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 2 2 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 2 2 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 2 2 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 2 2 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 2 2 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 2 2 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 2 2 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 2 3 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 2 3 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 2 3 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 2 3 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 2 3 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 2 3 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 2 3 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 2 3 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 2 4 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 2 4 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 2 4 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 2 4 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 2 4 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 2 4 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 2 4 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 2 4 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 2 5 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 2 5 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 2 5 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 2 5 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 2 5 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 2 5 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 2 5 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 2 5 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 2 6 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 2 6 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 2 6 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 2 6 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 2 6 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 2 6 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 2 6 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 2 6 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 4 1 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 4 1 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 4 1 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 4 1 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 4 1 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 4 1 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 4 1 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 4 1 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 4 2 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 4 2 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 4 2 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 4 2 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 4 2 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 4 2 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 4 2 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 4 2 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 4 3 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 4 3 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 4 3 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 4 3 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 4 3 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 4 3 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 4 3 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 4 3 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 4 4 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 4 4 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 4 4 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 4 4 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 4 4 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 4 4 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 4 4 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 4 4 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 4 5 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 4 5 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 4 5 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 4 5 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 4 5 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 4 5 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 4 5 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 4 5 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150
+off-rush 4 6 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5
+on-rush 4 6 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=5 news_reach=150
+off-kite 4 6 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5
+on-kite 4 6 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=5 news_reach=150
+off-turtle 4 6 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5
+on-turtle 4 6 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=5 news_reach=150
+off-econ 4 6 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5
+on-econ 4 6 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=5 news_reach=150

@@ -1,0 +1,105 @@
+﻿96 games
+
+planet 2 econ: 6 pairs
+  won        off 4  on 1
+  fell_end   off 49  on 38  (on lost fewer 4, same 2, more 0; sign p 0.12)
+  lost_bldg  off 41  on 24
+  raids off building 17 lure 0 soldiers 0 last stand 0; waves 0
+  raids on  building 1 lure 0 soldiers 0 last stand 0; waves 0
+    seed 1: off lost     216s fell   9 | on lost     118s fell   7
+    seed 2: off won      184s fell   0 | on won      184s fell   0
+    seed 3: off won      288s fell  10 | on lost      92s fell   7
+    seed 4: off won      366s fell  14 | on lost      94s fell  10
+    seed 5: off won      491s fell   9 | on lost      98s fell   7
+    seed 6: off lost      60s fell   7 | on lost      36s fell   7
+
+planet 2 kite: 6 pairs
+  won        off 6  on 6
+  fell_end   off 0  on 0  (on lost fewer 0, same 6, more 0; sign p 1.00)
+  lost_bldg  off 0  on 0
+  raids off building 0 lure 0 soldiers 19 last stand 0; waves 0
+  raids on  building 0 lure 0 soldiers 14 last stand 0; waves 0
+    seed 1: off won      592s fell   0 | on won      438s fell   0
+    seed 2: off won       94s fell   0 | on won       99s fell   0
+    seed 3: off won      156s fell   0 | on won      156s fell   0
+    seed 4: off won      318s fell   0 | on won      306s fell   0
+    seed 5: off won      324s fell   0 | on won      299s fell   0
+    seed 6: off won      313s fell   0 | on won      288s fell   0
+
+planet 2 rush: 6 pairs
+  won        off 6  on 6
+  fell_end   off 2  on 2  (on lost fewer 0, same 6, more 0; sign p 1.00)
+  lost_bldg  off 0  on 0
+  raids off building 0 lure 0 soldiers 9 last stand 0; waves 0
+  raids on  building 0 lure 0 soldiers 7 last stand 0; waves 0
+    seed 1: off won      285s fell   2 | on won      304s fell   2
+    seed 2: off won       89s fell   0 | on won       89s fell   0
+    seed 3: off won      140s fell   0 | on won      107s fell   0
+    seed 4: off won      297s fell   0 | on won      251s fell   0
+    seed 5: off won      221s fell   0 | on won      207s fell   0
+    seed 6: off won      163s fell   0 | on won      162s fell   0
+
+planet 2 turtle: 6 pairs
+  won        off 6  on 4
+  fell_end   off 5  on 10  (on lost fewer 0, same 4, more 2; sign p 0.50)
+  lost_bldg  off 13  on 11
+  raids off building 1 lure 20 soldiers 0 last stand 0; waves 0
+  raids on  building 0 lure 10 soldiers 1 last stand 0; waves 0
+    seed 1: off won      655s fell   1 | on won      436s fell   2
+    seed 2: off won      241s fell   0 | on won      241s fell   0
+    seed 3: off won      175s fell   0 | on won      122s fell   0
+    seed 4: off won      243s fell   0 | on won      288s fell   0
+    seed 5: off won      315s fell   4 | on lost     109s fell   4
+    seed 6: off won      235s fell   0 | on lost      88s fell   4
+
+planet 4 econ: 6 pairs
+  won        off 2  on 2
+  fell_end   off 769  on 524  (on lost fewer 4, same 0, more 2; sign p 0.69)
+  lost_bldg  off 122  on 53
+  raids off building 85 lure 0 soldiers 28 last stand 0; waves 6
+  raids on  building 56 lure 0 soldiers 29 last stand 0; waves 5
+    seed 1: off lost     808s fell  48 | on lost    2160s fell 110
+    seed 2: off won      799s fell 124 | on lost      72s fell  18
+    seed 3: off won      419s fell  65 | on won      801s fell 204
+    seed 4: off lost     184s fell  21 | on lost      91s fell  10
+    seed 5: off lost     986s fell 202 | on lost     225s fell  47
+    seed 6: off lost    1860s fell 309 | on won      624s fell 135
+
+planet 4 kite: 6 pairs
+  won        off 0  on 0
+  fell_end   off 149  on 175  (on lost fewer 2, same 1, more 3; sign p 1.00)
+  lost_bldg  off 0  on 0
+  raids off building 0 lure 0 soldiers 203 last stand 0; waves 3
+  raids on  building 0 lure 0 soldiers 178 last stand 0; waves 2
+    seed 1: off lost    1555s fell  14 | on lost     807s fell  14
+    seed 2: off lost     892s fell  46 | on lost    1283s fell  60
+    seed 3: off lost    1095s fell  39 | on lost     728s fell  37
+    seed 4: off lost     991s fell  16 | on lost     681s fell  14
+    seed 5: off lost    2160s fell   4 | on lost    2160s fell  16
+    seed 6: off lost    2160s fell  30 | on lost    2160s fell  34
+
+planet 4 rush: 6 pairs
+  won        off 2  on 3
+  fell_end   off 273  on 216  (on lost fewer 4, same 1, more 1; sign p 0.38)
+  lost_bldg  off 0  on 0
+  raids off building 0 lure 0 soldiers 44 last stand 0; waves 7
+  raids on  building 0 lure 0 soldiers 46 last stand 0; waves 7
+    seed 1: off lost     385s fell  43 | on won      536s fell  41
+    seed 2: off won      464s fell  47 | on won      602s fell  27
+    seed 3: off lost     406s fell  52 | on won      458s fell  52
+    seed 4: off won      410s fell  28 | on lost     156s fell  17
+    seed 5: off lost     396s fell  55 | on lost     147s fell  29
+    seed 6: off lost     349s fell  48 | on lost     413s fell  50
+
+planet 4 turtle: 6 pairs
+  won        off 3  on 4
+  fell_end   off 627  on 439  (on lost fewer 3, same 0, more 3; sign p 1.00)
+  lost_bldg  off 28  on 21
+  raids off building 6 lure 189 soldiers 25 last stand 0; waves 10
+  raids on  building 12 lure 168 soldiers 29 last stand 0; waves 13
+    seed 1: off lost    2160s fell  62 | on lost    2160s fell  31
+    seed 2: off won     1208s fell  81 | on won      549s fell  19
+    seed 3: off won     1157s fell 146 | on won      634s fell  21
+    seed 4: off lost     198s fell   4 | on lost     369s fell   9
+    seed 5: off won     1612s fell 101 | on won     2160s fell 117
+    seed 6: off lost    2160s fell 233 | on won     2160s fell 242

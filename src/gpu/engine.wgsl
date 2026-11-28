@@ -270,7 +270,9 @@ struct Params {
     wind_x: f32, wind_y: f32, blows: f32, grades: u32,
     // The hunt's pull (`hunt`, 2026-11-26, the Lab: 0 with no trail
     // written) and three spare words.
-    hunt: f32, hunt_pad0: f32, hunt_pad1: f32, hunt_pad2: f32,
+    // Two of the spare words since 11-28 (the scent thread's experiment):
+    // the prey news's reach in hops (0 off) and its gain (`news_at`).
+    hunt: f32, news_reach: f32, news_gain: f32, hunt_pad2: f32,
     // The prey trail (2026-11-28, the scent thread's experiment; mod.rs's
     // `PREY_AT`, Params grew from 1280 to 1312; `prey_at`): its keep a fine
     // step (0 off), its spread toward the 3 x 3 mean, the stamp a soldier
@@ -1472,6 +1474,31 @@ fn prey_near(x: f32, y: f32, a: f32, so: f32, lh: f32) -> f32 {
     let lp = log(max(prey_at(i), 0.01 * P.prey_floor));
     return clamp(P.prey_lambda * (lp - lh), -so, so);
 }
+// **The prey news** (2026-11-28, the scent thread's experiment, the owner's
+// 15:57Z "if one Walker can smell you that information goes to all
+// connected slime"; `Settings::news_reach`): the germ fields' fifth block.
+// A cell of the slime's body (its walkers, or trail thick enough to look
+// like slime) on the prey trail (over `prey_floor`) holds the reach; any
+// other body cell one less than the most round it (its own included),
+// never below 0; a cell off the body holds 0. One hop a fine
+// step, in the trail pass, so the news runs through the slime's body only,
+// never over bare agar, and a piece cut off from the smelling slime hears
+// nothing. Hops are counted, so a walker knows which way along the body
+// the smell is: the value is the reach less the hops to it.
+fn news_at(i: u32) -> f32 {
+    return germ_in[4u * P.w * P.h + i];
+}
+// The lean at a sensor: the hops nearer the smell there than here, at most
+// the sensor's reach either way; a sensor on a cell without news (off the
+// body, or past the reach) reads nothing, so the news never pulls a walker
+// off its body or holds it in.
+fn news_near(x: f32, y: f32, a: f32, so: f32, nh: f32) -> f32 {
+    let i = cell(x + cos(a) * so, y + sin(a) * so);
+    if (i == NONE) { return 0.0; }
+    let n = news_at(i);
+    if (n <= 0.0) { return 0.0; }
+    return clamp(n - nh, -so, so);
+}
 // **The heartbeat** (2026-11-20, `Game::time_heart`): real slime mould
 // pulses, its cytoplasm streaming out and back every minute or two in
 // waves that run through the whole body. Here a beat runs outward from the
@@ -1812,6 +1839,18 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
                 if (f > -1.0e5) { f += P.prey_w * prey_near(wk.x, wk.y, h, so, lh); }
                 if (fl > -1.0e5) { fl += P.prey_w * prey_near(wk.x, wk.y, h - sa, so, lh); }
                 if (fr > -1.0e5) { fr += P.prey_w * prey_near(wk.x, wk.y, h + sa, so, lh); }
+            } else if (P.news_reach > 0.0) {
+                // **The prey news** (`news_at`): a calm walker that smells
+                // nothing itself but is joined through the body to slime
+                // that does leans along the body toward it, x the hunt's
+                // pull x `news_gain`.
+                let nh = news_at(here);
+                if (nh > 0.0) {
+                    let w = P.prey_w * P.news_gain;
+                    if (f > -1.0e5) { f += w * news_near(wk.x, wk.y, h, so, nh); }
+                    if (fl > -1.0e5) { fl += w * news_near(wk.x, wk.y, h - sa, so, nh); }
+                    if (fr > -1.0e5) { fr += w * news_near(wk.x, wk.y, h + sa, so, nh); }
+                }
             }
         }
         // The heartbeat's lean, outward on the beat and home between.
@@ -2654,6 +2693,31 @@ fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
             if (atomicLoad(&occ[i]) > 0u) { pv *= P.prey_eat; }
         }
         germ_out[3u * c + i] = pv;
+        // The prey news (the fifth block, `news_at`), one hop a fine step
+        // from last step's: the reach where slime smells the trail, else
+        // one less than the most round it, on the slime's body only: a cell
+        // with the enemy's walkers or trail that looks like slime (`stops`,
+        // `P.slime`). Walkers alone (one a cell, apart on a tube) carried it
+        // to 350 cells of a body of thousands (planet 2 seed 1, rush).
+        // Off the agar and on the rim 0, as the trail. Read from the old
+        // trail (`germ_in`), so the order the threads run in changes nothing.
+        if (P.news_reach > 0.0) {
+            var nv = 0.0;
+            if (agar[i] != 0u && x != 0u && y != 0u && x + 1u != P.w && y + 1u != P.h && (enemy_trail(i) >= P.slime || enemy_occ(i) > 0u)) {
+                if (germ_in[3u * c + i] > P.prey_floor) {
+                    nv = P.news_reach;
+                } else {
+                    var best = 0.0;
+                    for (var dy = 0u; dy < 3u; dy++) {
+                        for (var dx = 0u; dx < 3u; dx++) {
+                            best = max(best, germ_in[4u * c + (y + dy - 1u) * P.w + x + dx - 1u]);
+                        }
+                    }
+                    nv = max(best - 1.0, 0.0);
+                }
+            }
+            germ_out[4u * c + i] = nv;
+        }
     }
     if (gone) {
         trail_out[i] = 0.0;

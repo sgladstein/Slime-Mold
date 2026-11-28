@@ -1,0 +1,96 @@
+== card before: 1936 MHz, 4006 MHz, 65, 47.77 W
+== target\release\larder-world.exe run=1:2 mode=squads bench=120 hand=strat:rush,aim=6 spread=0 passes=30 prey_life=5 news_reach=150
+larder-world machine at the start: RAM 2.4 GB free of 8.0; GPU memory 1604 MB in use of 8192, 0% busy; on the GPU too: SearchApp.exe, explorer.exe, msedgewebview2.exe, claude.exe, ProtonVPN.Client.exe, logioptionsplus_agent.exe, LockApp.exe, TextInputHost.exe, Code.exe, Video.UI.exe, StartMenuExperienceHost.exe, ShellExperienceHost.exe, PhoneExperienceHost.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+STRAT t 0 out mould 9877 soldiers 9 hp 1.00 bank 0 killed 0 turret 0 pumps 0 buildings 0
+STRAT t 10 out mould 9691 soldiers 9 hp 0.88 bank 0 killed 201 turret 0 pumps 0 buildings 0
+STRAT t 20 out mould 9948 soldiers 9 hp 0.76 bank 168 killed 518 turret 0 pumps 0 buildings 0
+STRAT t 30 out mould 10777 soldiers 10 hp 0.72 bank 338 killed 772 turret 0 pumps 0 buildings 0
+STRAT t 40 out mould 11735 soldiers 12 hp 0.77 bank 198 killed 858 turret 0 pumps 0 buildings 0
+STRAT t 50 out mould 12335 soldiers 14 hp 0.80 bank 172 killed 879 turret 0 pumps 0 buildings 0
+STRAT t 60 out mould 13065 soldiers 16 hp 0.82 bank 266 killed 881 turret 0 pumps 0 buildings 0
+STRAT t 70 out mould 13911 soldiers 19 hp 0.85 bank 98 killed 882 turret 0 pumps 0 buildings 0
+STRAT t 80 out mould 14666 soldiers 20 hp 0.86 bank 58 killed 911 turret 0 pumps 0 buildings 0
+STRAT t 90 out mould 15529 soldiers 22 hp 0.81 bank 314 killed 1274 turret 0 pumps 0 buildings 0
+STRAT t 100 out mould 15406 soldiers 25 hp 0.82 bank 142 killed 1353 turret 0 pumps 0 buildings 0
+STRAT t 110 out mould 15467 soldiers 28 hp 0.82 bank 103 killed 1527 turret 0 pumps 0 buildings 0
+larder-world bench: planet:2:10743527301729847486 seed 2674516900897391897, 456 x 288 cells, 19753 slots, one walker a cell, scale 2 walkers 10030 prey_life=5 news_reach=150; hand strat:rush,aim=6, 120 game s at 60 frames a second, screen 1280x800
+  GPU buffers: 113.2 MB for 456 x 288 cells (862 bytes a cell), the biggest 16.7 MB
+  7200 frames, 1800 game steps; 0.07 read-backs a step, 0.00 waits a step (0.00 ms a step waiting); steps finished once in 1799, when the next was due 0
+  every frame (7200 of them), ms: frame p50 5.95 p95 7.88 max 11.40; step  p50 0.04 p95 1.03 max 5.63; prepare  p50 0.40 p95 0.49 max 3.50; record  p50 0.11 p95 0.15 max 1.40; GPU tail  p50 5.32 p95 6.33 max 7.09
+  frames with a step (1800 of them), ms: frame p50 7.29 p95 8.18 max 10.67; step  p50 0.92 p95 1.21 max 3.99; prepare  p50 0.41 p95 0.47 max 1.01; record  p50 0.12 p95 0.14 max 1.40; GPU tail  p50 5.78 p95 6.55 max 7.08
+  after the first game second (7140 frames), ms: frame max 11.40; step max 5.63; prepare max 1.10
+  longest frames, at game time: 1.00 s: 11.40 (step 5.63, prepare 0.59, record 0.14, tail 5.04); 81.18 s: 10.67 (step 3.86, prepare 0.48, record 0.15, tail 6.18, stepped); 115.12 s: 10.43 (step 3.45, prepare 0.43, record 0.13, tail 6.41, stepped)
+  world detail (Auto): 100% from 0.0 s
+  ground refresh: 238 starts and takes, ms: mean 0.12 max 0.25, of which the read-back at most 0.00; 5046 live cells
+  GPU (timestamps, median of 1800 steps): the step's ticks 0.93 ms, its drawing 0.17 ms
+  t 120 s: mould 15407, soldiers 28, buildings 0, harvested 7732, shots 1704, killed 1716
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    squad_turn              79.5    0.044    0.452   1800
+    pump_maps               45.0    0.025    2.418   1800
+    time_unit_paths         36.5    0.304    0.345    120
+    time_food_paths         16.8    0.140    0.348    120
+    trample                 14.3    0.008    0.380   1800
+    gear_turn                6.0    0.003    0.031   1800
+    time_levels              5.1    0.042    4.849    120
+    time_heart               3.4    0.028    0.106    120
+    time_origin              3.3    0.027    0.098    120
+    fight_turn               2.3    0.001    0.072   1800
+    solid                    1.9    0.001    0.004   1800
+    time_ceiling             0.4    0.004    0.005    120
+    cover_turn               0.2    0.001    0.003    120
+    time_starfall            0.1    0.001    0.008    120
+    time_bosses              0.1    0.001    0.006    120
+    guard_pay                0.1    0.001    0.003    120
+    count_stuck              0.1    0.001    0.001    120
+    time_raids               0.1    0.001    0.006    120
+    time_stand               0.0    0.000    0.002    120
+    time_fruit               0.0    0.000    0.002    120
+    time_lure_paths          0.0    0.000    0.002    120
+    mark_bulwark             0.0    0.000    0.005    120
+    keep_panic_reach         0.0    0.000    0.001    120
+    time_know                0.0    0.000    0.002    120
+    time_hunt                0.0    0.000    0.002    120
+    check_broken             0.0    0.000    0.002    120
+    time_fort                0.0    0.000    0.002    120
+    time_cores               0.0    0.000    0.002    120
+    time_rescue              0.0    0.000    0.002    120
+    time_twist               0.0    0.000    0.000    120
+    time_waves               0.0    0.000    0.001    120
+    time_strikers            0.0    0.000    0.000    120
+    mass                     0.0    0.000    0.002    120
+  GPU a step, every pass timed alone (median of 30 steps): 1.084 ms in all
+    shots        1 a step    0.016 ms a step    0.016 ms a run    1.5%
+    strike       1 a step    0.010 ms a step    0.010 ms a run    0.9%
+    cut          1 a step    0.004 ms a step    0.004 ms a run    0.4%
+    shout        1 a step    0.008 ms a step    0.008 ms a run    0.7%
+    smell        1 a step    0.049 ms a step    0.049 ms a run    4.5%
+    sense        2 a step    0.115 ms a step    0.058 ms a run   10.6%
+    walk         2 a step    0.019 ms a step    0.010 ms a run    1.8%
+    fate         2 a step    0.009 ms a step    0.004 ms a run    0.8%
+    fly          2 a step    0.012 ms a step    0.006 ms a run    1.1%
+    alight       2 a step    0.005 ms a step    0.002 ms a run    0.4%
+    eat          2 a step    0.009 ms a step    0.004 ms a run    0.8%
+    pilesum      4 a step    0.036 ms a step    0.009 ms a run    3.3%
+    flow         2 a step    0.006 ms a step    0.003 ms a run    0.5%
+    ngather      2 a step    0.012 ms a step    0.006 ms a run    1.1%
+    nspread      2 a step    0.027 ms a step    0.014 ms a run    2.5%
+    nab          2 a step    0.024 ms a step    0.012 ms a run    2.3%
+    nhear        2 a step    0.013 ms a step    0.006 ms a run    1.2%
+    esum         2 a step    0.014 ms a step    0.007 ms a run    1.3%
+    egain        2 a step    0.025 ms a step    0.012 ms a run    2.3%
+    ripen        2 a step    0.033 ms a step    0.017 ms a run    3.1%
+    life         2 a step    0.018 ms a step    0.009 ms a run    1.7%
+    capclear     2 a step    0.004 ms a step    0.002 ms a run    0.3%
+    capcount     2 a step    0.006 ms a step    0.003 ms a run    0.5%
+    breed        2 a step    0.010 ms a step    0.005 ms a run    0.9%
+    born         2 a step    0.005 ms a step    0.003 ms a run    0.5%
+    trail        2 a step    0.298 ms a step    0.149 ms a run   27.5%
+    scent        2 a step    0.111 ms a step    0.055 ms a run   10.2%
+    plant        1 a step    0.036 ms a step    0.036 ms a run    3.3%
+    pcopy        1 a step    0.008 ms a step    0.008 ms a run    0.8%
+    units        1 a step    0.022 ms a step    0.022 ms a run    2.1%
+    harvest      1 a step    0.088 ms a step    0.088 ms a run    8.1%
+    draw         1 a step    0.032 ms a step    0.032 ms a run    2.9%
+  machine at the end: RAM 2.3 GB free of 8.0; GPU memory 1811 MB in use of 8192, 0% busy; on the GPU too: SearchApp.exe, explorer.exe, msedgewebview2.exe, claude.exe, ProtonVPN.Client.exe, logioptionsplus_agent.exe, LockApp.exe, TextInputHost.exe, Code.exe, Video.UI.exe, StartMenuExperienceHost.exe, ShellExperienceHost.exe, PhoneExperienceHost.exe
+== exit 0, wall 47 s

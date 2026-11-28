@@ -82,3 +82,54 @@ ruling: design before building in the scent lane).
 
 `run-batch.ps1` writes an empty `wall=` for a few games (PowerShell 5 lost
 `ExitTime`); the game's own `wall=` in the row is right.
+
+## Stage 1b: the prey news (2026-11-28)
+
+The owner, 15:57Z: "What if information can transfer so if one Walker can
+smell you that information goes to all connected slime"; 16:13Z "Feel free
+to tests it out". `news_reach=CELLS` (engine key, 0 off, only with
+`prey_life`; `news_gain`, 1): a fifth germ block. Slime on the prey trail
+holds the reach; every other cell of the slime's body (its walkers, or
+trail at `P.slime`) one less than the most round it, one cell a fine step
+(30 cells a game second at scale 2), never over bare agar. A calm walker
+that smells no trail itself but hears the news leans along the body toward
+it by the hunt's pull x `news_gain` x the cells its sensor is nearer. The
+first version passed the news through cells with walkers only; one walker a
+cell spaced along tubes carried it to 350 cells (planet 2 seed 1, rush),
+the body's trail to about 10,900.
+
+Off, a game is the stage 0 off game exactly (planet 2 seed 1 rush: 232 s,
+20,150 killed, both builds).
+
+### Batch 3 (`queue3.txt`, `rows3.txt`, `batch3-analysis.txt`)
+
+The PC, 2 games at a time, 96 games, none failed: prey trail alone (off)
+against trail + news at reach 150 (on), rush, kite, turtle, econ, planets 2
+and 4, seeds 1-6. Measures and rule named before the run: soldiers lost and
+wins, paired; the news works if rush or kite lose more soldiers on 5 of 6
+seeds of a planet, or a home plan wins less or loses more buildings.
+
+| | Planet 2 | Planet 4 |
+|---|---|---|
+| Wins, off -> on (24 games each) | 22 -> 17 | 7 -> 9 |
+| Pairs off won, on lost / the reverse | 5 / 0 (p 0.06) | 2 / 4 (p 0.69) |
+| Soldiers lost, off -> on | 56 -> 50 | 1,818 -> 1,354 |
+| Buildings lost | 54 -> 35 | 150 -> 74 |
+
+1. On planet 2 the news beats small home squads: econ won 4 -> 1, turtle
+   6 -> 4, every one of the five flipped games a squad wiped at 88-109 s
+   that the trail alone let win at 235-491 s. Rush and kite (bigger,
+   moving squads) played the same: 12 of 12 won both ways, the same
+   soldiers lost. Fewer soldiers and buildings lost with it on because
+   those games ended sooner.
+2. Planet 4 moved both ways, no direction (game lengths up to 2,160 s
+   differ widely pair to pair).
+3. The kill rule fired for planet 2's home plans (wins less), the
+   direction asked for; p 0.06 does not survive a correction for 8 tests.
+
+### GPU cost (`time-prey.ps1 -News`, `timing/news-*.txt`)
+
+Trail pass, timed alone: planet 2 0.262 -> 0.298 ms a step (+0.036),
+planet 8 (25 s) 0.536 -> 0.644 (+0.107); frames with a step p50 7.25/7.11
+-> 7.28/7.29 ms (planet 2), 8.64/8.63 -> 8.76/8.76 ms (planet 8). The
+sense pass is unchanged within 0.02 ms.
