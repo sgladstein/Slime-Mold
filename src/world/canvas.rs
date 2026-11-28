@@ -49,6 +49,7 @@ const MASK: u32 = 2;
 const BAR: u32 = 3;
 const RING: u32 = 4;
 const PICTURE: u32 = 5;
+const PLANET: u32 = 6;
 
 /// **Stills from the game** (Direction 11-24, the Slimes met page: "a small
 /// still from the game" of each slime and threat): one sheet of cells
@@ -432,6 +433,15 @@ impl Canvas {
         let (x0, y0) = ((cell % STILL_COLS) * STILL_W, (cell / STILL_COLS) * STILL_H);
         let uv = (x0 | (y0 << 16), STILL_W | (STILL_H << 16));
         self.push(Prim { radius, uv, fill: grey.clamp(0.0, 1.0), ..Prim::new(PICTURE, (r.x, r.y), (r.right(), r.bottom()), [255, 255, 255, alpha]) });
+    }
+
+    /// A lit planet filling `r` (a square) as a disc, worked out per pixel
+    /// in `canvas.wgsl` (`planet_rgb`) from its world type `kind` (that
+    /// file's palettes' order: meadow, barrens, fen, river valley, jungle,
+    /// highlands, cave, core, the home world) and its own `seed`, so no
+    /// two planets look alike; `grey` and `alpha` as `still`'s.
+    pub fn planet(&mut self, r: Rect, kind: u32, seed: u32, grey: f32, alpha: u8) {
+        self.push(Prim { radius: r.w / 2.0, uv: (kind, seed), fill: grey.clamp(0.0, 1.0), ..Prim::new(PLANET, (r.x, r.y), (r.right(), r.bottom()), [255, 255, 255, alpha]) });
     }
 
     /// A ring `width` wide on `r`'s rounded edge, swept clockwise from the
