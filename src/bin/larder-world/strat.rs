@@ -1570,13 +1570,13 @@ fn place(g: &mut Game<GpuWorld>, p: &Plan, w: Want, sense: &Sense) -> bool {
 }
 
 /// **The quick-build slot that builds `kind`** (2026-11-28, plan step 3):
-/// the best-valued design of it there (`Game::designs`), which `Cmd::Place`
+/// the strongest design of it there (`Game::designs`, `league::design_power`), which `Cmd::Place`
 /// raises at the same food price as a plain one, firing by its rolls and
 /// its loadout's cards. None outside a run or with no design of the kind,
 /// where `Cmd::Build` raises the plain building as before; until this the
 /// bot built every turret plain, whatever its shop had bought.
 pub(super) fn design_slot(g: &Game<GpuWorld>, kind: Kind) -> Option<u8> {
-    g.designs.iter().enumerate().filter_map(|(s, d)| d.filter(|d| slime_mould::mould::larder_world::design_kind(d.kind) == kind).map(|d| (s, d.value()))).max_by(|a, b| a.1.total_cmp(&b.1)).map(|(s, _)| s as u8)
+    g.designs.iter().enumerate().filter_map(|(s, d)| d.filter(|d| slime_mould::mould::larder_world::design_kind(d.kind) == kind).map(|d| (s, super::league::design_power(&d)))).max_by(|a, b| a.1.total_cmp(&b.1)).map(|(s, _)| s as u8)
 }
 
 /// Out of home with nothing to build: the run bot's play (work the
