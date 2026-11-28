@@ -2402,6 +2402,26 @@ fn a_building_selected_shows_its_card_and_acts() {
     let at = (6..40).filter_map(|d| g.nearest_standable((m.0 + d as f32 * sc, m.1), 4.0 * sc)).find(|&p| g.build_blocked(Kind::Turret, p).is_none()).unwrap();
     assert!(g.apply(Cmd::Build(Kind::Turret, at)));
     let b = g.buildings.len() - 1;
+    // Ctrl + click on it while a squad is commanded (2026-11-28): the card
+    // and panel are the building's, the squad stays commanded, and a hurt
+    // one's Repair sends that squad to mend it.
+    let q = g.active.expect("a squad commanded");
+    g.buildings[b].hp = 0.5 * g.buildings[b].max_hp;
+    app.building_sel = Some(b);
+    let mdl = app.model(None, None);
+    assert_eq!(mdl.info.as_ref().map(|i| i.title.as_str()), Some("Turret"));
+    let repair = mdl.commands.iter().find(|c| c.id == REPAIR).expect("a Repair button");
+    assert!(repair.ready, "a hurt turret can be repaired");
+    app.hud_event(HudEvent::Command { id: REPAIR }).unwrap();
+    let g = app.game.as_mut().unwrap();
+    assert_eq!(g.active, Some(q), "still commanded");
+    assert!(g.members(q).iter().all(|&k| g.soldiers[k].order == Order::Build(b)), "the squad goes to repair it");
+    g.buildings[b].hp = g.buildings[b].max_hp;
+    g.apply(Cmd::SquadOrder(q as u8, Order::Hold));
+    // Esc gives the card back to the squad first, then lets go.
+    assert!(app.squad_key(KeyCode::Escape, true, false, true));
+    assert_eq!(app.building_sel, None);
+    assert_eq!(app.game.as_ref().unwrap().active, Some(q));
     // A click on it while a squad is commanded fires; let go, it selects.
     app.let_go();
     app.building_sel = app.game.as_ref().unwrap().building_at(at);
@@ -2410,7 +2430,7 @@ fn a_building_selected_shows_its_card_and_acts() {
     let mdl = app.model(None, None);
     assert_eq!(mdl.info.as_ref().map(|i| i.title.as_str()), Some("Turret"));
     let ids: Vec<u32> = mdl.commands.iter().map(|c| c.id).collect();
-    assert_eq!(ids, vec![DEMOLISH, UPGRADE], "a turret's card: demolish and Render (the kill box pays, 2026-11-15)");
+    assert_eq!(ids, vec![DEMOLISH, UPGRADE, REPAIR], "a turret's card: demolish, Render (the kill box pays, 2026-11-15) and Repair (2026-11-28)");
     let bank = app.game.as_ref().unwrap().bank;
     app.hud_event(HudEvent::Command { id: UPGRADE }).unwrap();
     let g = app.game.as_ref().unwrap();

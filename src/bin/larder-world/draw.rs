@@ -819,7 +819,7 @@ impl App {
             self.marks.selected(g.larder, 3.6 * sc * zoom);
         }
         // The building selected (option b), ringed as a soldier is.
-        if let Some(bd) = self.building_sel.and_then(|b| g.buildings.get(b)).filter(|bd| bd.alive && self.controls.selected.is_empty()) {
+        if let Some(bd) = self.building_shown(g).map(|b| &g.buildings[b]) {
             let at = match bd.kind {
                 Kind::Wall { to } => ((bd.at.0 + to.0) / 2.0, (bd.at.1 + to.1) / 2.0),
                 _ => bd.at,
@@ -1023,7 +1023,7 @@ impl App {
             // Health once it stands (a ghost's lower hp is its progress,
             // shown by the bar below and the sprite's seam).
             if b.up() {
-                self.marks.health(b.at, below, b.hp / b.max_hp.max(1.0));
+                building_health(&mut self.marks, b, half * zoom, below, self.alt);
             }
             if !b.up() {
                 progress(&mut self.marks, b.at, below + 4.0);
@@ -1630,7 +1630,7 @@ impl App {
         for (k, half) in turrets {
             turret_mark(&mut self.marks, &mut self.lights, &self.blooks, g, k, half);
             let b = &g.buildings[k];
-            self.marks.health(b.at, (half * zoom).max(2.0) + 5.0, b.hp / b.max_hp.max(1.0));
+            building_health(&mut self.marks, b, half * zoom, (half * zoom).max(2.0) + 5.0, self.alt);
         }
         // A burst lights the world for its first tenth of a second (Noita's
         // explosion light lasts 0.08 s at 8 radii), brighter the more it
@@ -2043,7 +2043,7 @@ impl App {
                 note: None,
             });
         }
-        if let Some(bk) = self.building_sel.filter(|_| sel.is_empty()).filter(|&bk| g.buildings.get(bk).is_some_and(|bd| bd.alive)) {
+        if let Some(bk) = self.building_shown(g) {
             m.info = Some(self.building_info(g, bk));
         }
         if self.larder_sel && sel.is_empty() {
@@ -2446,7 +2446,7 @@ impl App {
         }
         // A building clicked with no soldiers or squad (owner 2026-11-15
         // 19:51Z, option b): its own card.
-        if let Some(bk) = self.building_sel.filter(|_| sel.is_empty()).filter(|&bk| g.buildings.get(bk).is_some_and(|bd| bd.alive)) {
+        if let Some(bk) = self.building_shown(g) {
             cmds = self.building_card(g, bk);
         }
         // A run's locks (`Run::has`): what its shop has not unlocked shows,
@@ -2790,7 +2790,7 @@ impl App {
         // A building selected takes the panel for its own state (option
         // b); a click on open ground, a tile's number or Space gives the
         // squads back.
-        m.squads = if self.building_sel.is_some() && m.info.is_some() && sel.is_empty() { None } else { self.squad_panel() };
+        m.squads = if self.building_shown(g).is_some() && m.info.is_some() { None } else { self.squad_panel() };
         if m.squads.is_some() {
             m.squad_facts = self.squad_facts(g);
         }
@@ -3507,6 +3507,15 @@ fn building_title(k: Kind) -> String {
 /// click selects only with no squad commanded.
 impl App {
     /// The panel: health, level and state.
+    /// The building whose panel and card show: the one selected while it
+    /// stands, with no soldiers selected in the RTS round, or in the squad
+    /// mode whether or not a squad is commanded (Ctrl + click picks one
+    /// while commanding, 2026-11-28; the squad's members are `selected`).
+    pub(super) fn building_shown(&self, g: &Game<GpuWorld>) -> Option<usize> {
+        let free = self.sq.is_some() || self.controls.selected.is_empty();
+        self.building_sel.filter(|&bk| free && g.buildings.get(bk).is_some_and(|bd| bd.alive))
+    }
+
     pub(super) fn building_info(&self, g: &Game<GpuWorld>, bk: usize) -> Info {
         let bd = g.buildings[bk];
         let mut stats = Vec::new();
@@ -3564,11 +3573,34 @@ impl App {
                 }
             }
         };
+        // A bought design names itself and its rolls and cards
+        // (2026-11-28): the body's fixed numbers above are its kind's.
+        let design = g.design_at(bk);
+        if let Some(d) = design {
+            stats.insert(0, ("Design".into(), d.line()));
+            let slot = bd.slot.map_or(0, usize::from);
+            let cards: Vec<String> = g.design_decks.get(slot).copied().flatten().map(|d| d.cards().iter().map(|c| c.title()).collect()).unwrap_or_default();
+            stats.insert(1, ("Cards".into(), if cards.is_empty() { "none, plain shots".into() } else { cards.join(", ") }));
+        }
         stats.push(("Slime on it".into(), format!("{}", bd.touching)));
+        // Being mended (2026-11-28): how long, or why not.
+        let subtitle = if g.hurt(bk) && g.raising(bk).1 > 0 {
+            match g.repair_left(bk) {
+                Some(t) => format!("repairing, {}s to whole", t.ceil() as u32),
+                None if bd.touching > 0 => "repair waits: slime on it".to_string(),
+                None => "repairers on the way".to_string(),
+            }
+        } else {
+            subtitle
+        };
         Info {
             icon: if bd.door { Icon::Door } else { building_icon(bd.kind) },
             colour: theme::TEXT,
-            title: if bd.door { "Door".into() } else { building_title(bd.kind) },
+            title: match design {
+                _ if bd.door => "Door".into(),
+                Some(d) => format!("{} {}", d.title(), building_title(bd.kind).to_lowercase()),
+                None => building_title(bd.kind),
+            },
             subtitle,
             hp: Some((bd.hp / bd.max_hp.max(1.0), format!("{:.0} / {:.0}", bd.hp, bd.max_hp))),
             stats,
@@ -3676,6 +3708,50 @@ impl App {
                 ..Command::new(UPGRADE, (0, 1), Icon::Upgrade, "Harden", KeyCode::KeyU)
             });
         }
+        // Repair (owner's card, 2026-11-28 16:13Z): the commanded squad, or
+        // the nearest, walks over and mends it, paying as it works; a right
+        // click on it with a squad does the same. Not walls yet: their wear
+        // is in the ground's cells.
+        if bd.up() && !matches!(bd.kind, Kind::Wall { .. }) {
+            let price = g.repair_price(bk);
+            let hurt = g.hurt(bk);
+            let busy = g.raising(bk).1 > 0;
+            cmds.push(Command {
+                cost: hurt.then(|| format!("{price:.0}")),
+                ready: hurt && !busy && !g.live_squads().is_empty(),
+                why_not: Some(if !hurt { "Not hurt".to_string() } else if busy { "Being repaired".to_string() } else { "No squad to send".to_string() }),
+                about: format!(
+                    "Repair: your squad walks over and mends it back to {:.0} health, as fast as it was built, paying as it works (about {price:.0} food now). Slime on it stops the work. Right-click it with a squad to do the same; Shift queues it.",
+                    bd.max_hp
+                ),
+                ..Command::new(REPAIR, (0, 3), Icon::Upgrade, "Repair", KeyCode::KeyR)
+            });
+        }
+        // Refit and Edit loadout (2026-11-28): a bought design's building
+        // takes another quick-build design of its body, or opens the
+        // loadout panel on its design's loadout (every copy shares it,
+        // owner 2026-11-27 21:42Z).
+        if let (Some(r), Some(slot)) = (self.args.run.as_ref(), bd.slot.filter(|_| g.design_at(bk).is_some())) {
+            let others: Vec<usize> = g.refits(bk).into_iter().filter(|&s| s != slot as usize).collect();
+            let next = others.iter().copied().find(|&s| s > slot as usize).or_else(|| others.first().copied());
+            let name = |s: usize| g.designs.get(s).copied().flatten().map_or_else(String::new, |d| d.title());
+            cmds.push(Command {
+                ready: next.is_some(),
+                why_not: Some(format!("No other {} design in your quick-build slots: mark one on the loadout panel (H)", building_title(bd.kind).to_lowercase())),
+                about: match next {
+                    Some(n) => format!("Refit: this one building fires your {} (quick slot {}) from its next shot, free. Its health stays.", name(n), n + 1),
+                    None => "Refit: fire another design of this body, from your quick-build slots.".into(),
+                },
+                ..Command::new(REFIT, (0, 4), Icon::Turret, "Refit", KeyCode::KeyF)
+            });
+            let l = r.quick.get(slot as usize).copied();
+            cmds.push(Command {
+                ready: l.is_some(),
+                why_not: Some("Its design is not in a loadout".into()),
+                about: format!("Edit loadout: opens the loadout panel on {} (pauses). Every {} built from it fires what you set.", l.map_or("its loadout".into(), |l| r.loadout_name(l)), name(slot as usize)),
+                ..Command::new(EDIT_LOADOUT, (0, 5), Icon::Upgrade, "Edit loadout", KeyCode::KeyH)
+            });
+        }
         if matches!(bd.kind, Kind::Lure | Kind::Siren) {
             cmds.push(Command {
                 about: if bd.on { "Switch it off: no scent, no calls, till you switch it on.".into() } else { "Switch it on again.".into() },
@@ -3688,6 +3764,23 @@ impl App {
             }
         }
         cmds
+    }
+}
+
+/// A standing building's health bar (2026-11-28, owner's card "Alt
+/// bars"): as wide as the building on screen (`on_screen` pixels each
+/// side of it, 12 to 40), shown while it is hurt (under 95%), and on every
+/// building with its number while Alt is held. It was the soldiers' 20
+/// pixel bar, a speck under a turret at 4K.
+fn building_health(marks: &mut Marks, b: &Building, on_screen: f32, below: f32, alt: bool) {
+    let hp = b.hp / b.max_hp.max(1.0);
+    if hp >= 0.95 && !alt {
+        return;
+    }
+    let half = on_screen.clamp(12.0, 40.0);
+    marks.health_bar(b.at, below, half, hp);
+    if alt {
+        marks.label(b.at, (half + 4.0, below - 5.0), &format!("{:.0}", b.hp), 1.5, [235, 235, 235, 230]);
     }
 }
 

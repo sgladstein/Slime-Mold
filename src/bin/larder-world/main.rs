@@ -350,6 +350,12 @@ commands! {
     // The build page's hunter (the third turret body, Direction 11-24
     // 12:33Z).
     HUNTER = 47,
+    // A building's card (owner's card, 2026-11-28 16:13Z): send a squad to
+    // mend it, swap a turret to another quick-build design of its body,
+    // and open the loadout panel on its design's loadout.
+    REPAIR = 48,
+    REFIT = 49,
+    EDIT_LOADOUT = 50,
 }
 
 /// The formation a Formation page button picks.
@@ -1043,6 +1049,9 @@ struct App {
     /// Shift + another build queues on it.
     last_sent: Option<usize>,
     ctrl: bool,
+    /// Alt held (2026-11-28): every building shows its health bar and
+    /// number, whole or not (`draw.rs`), as an RTS shows them.
+    alt: bool,
     /// The larder is selected (a click on it with no soldier picked): its
     /// card shows, and right click sets its rally point.
     larder_sel: bool,
@@ -1290,6 +1299,7 @@ impl App {
             shift: false,
             last_sent: None,
             ctrl: false,
+            alt: false,
             larder_sel: false,
             building_sel: None,
             dry: Vec::new(),

@@ -364,6 +364,12 @@ impl App {
                     (self.build_page, self.tools_page, self.form_page) = (false, false, false);
                     return true;
                 }
+                // A building picked with Ctrl while a squad is commanded
+                // (2026-11-28) gives the card back to the squad first.
+                if pressed && !repeat && page_free(self) && !self.squad_free() && self.building_sel.is_some() {
+                    self.building_sel = None;
+                    return true;
+                }
                 if pressed && !repeat && !self.squad_free() && self.active().is_some() && self.hud.targeting().is_none() && !self.hud.menu_open() {
                     self.let_go();
                     return true;
@@ -614,6 +620,11 @@ impl App {
             Button::Left => {
                 let at = self.cursor_world();
                 let Some(q) = self.active() else { return true };
+                // A plain click while commanding fires, and gives the card
+                // back to the squad from a building picked with Ctrl.
+                if down {
+                    self.building_sel = None;
+                }
                 let sq = self.sq.as_mut().unwrap();
                 let was = sq.firing;
                 sq.firing = down && at.is_some();
@@ -634,7 +645,8 @@ impl App {
                         // On an unfinished building: back to raising it, no
                         // new placement or price (owner 2026-11-15). Ctrl
                         // still drains the crystal under a pump rig.
-                        let b = self.game.as_ref().filter(|_| !self.ctrl).and_then(|g| g.unfinished_at(at));
+                        // A hurt one: the squad repairs it (2026-11-28).
+                        let b = self.game.as_ref().filter(|_| !self.ctrl).and_then(|g| g.unfinished_at(at).or_else(|| g.hurt_at(at)));
                         if b.is_some_and(|b| self.resume(&[], b)) {
                             return true;
                         }
@@ -728,8 +740,12 @@ impl App {
         qs.sort_unstable();
         qs.dedup();
         match qs[..] {
+            // With a squad commanded, Ctrl + click picks a building too
+            // (owner's card, 2026-11-28 16:13Z): the squad stays commanded
+            // and keeps its orders, and the card and panel show the
+            // building until Esc or a click on open ground.
             [] => {
-                if !far && self.squad_free() {
+                if !far && (self.squad_free() || self.ctrl) {
                     self.building_sel = at.and_then(|at| self.game.as_ref()?.building_at(at));
                 }
             }
@@ -1220,4 +1236,9 @@ pub(super) fn form_name(f: Formation, spread: u8) -> String {
 pub(super) fn ring_link(g: &Game<GpuWorld>, q: usize) -> f32 {
     let widest = g.linked(q).into_iter().map(|r| g.spread_own(r)).fold(1.0, f32::max);
     slime_mould::world::controls::RING_LINK * widest
+}
+
+/// No card page or placement or menu takes Esc first.
+fn page_free(app: &App) -> bool {
+    app.hud.targeting().is_none() && !app.hud.menu_open()
 }

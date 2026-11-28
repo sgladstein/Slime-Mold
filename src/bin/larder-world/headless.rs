@@ -1762,6 +1762,22 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         "fire" => {
             app.hud_event(HudEvent::Command { id: FIRE })?;
         }
+        // Building select and repair (2026-11-28): Ctrl + click on the
+        // newest building with the squad still commanded; that building
+        // hurt to half; Alt held; the card's Repair.
+        "ctrlpick" => {
+            app.building_sel = app.game.as_ref().and_then(|g| (0..g.buildings.len()).rev().find(|&b| g.buildings[b].alive));
+        }
+        "hurt" => {
+            let g = app.game.as_mut().unwrap();
+            if let Some(b) = (0..g.buildings.len()).rev().find(|&b| g.buildings[b].alive) {
+                g.buildings[b].hp = 0.5 * g.buildings[b].max_hp;
+            }
+        }
+        "alt" => app.alt = true,
+        "repair" => {
+            app.hud_event(HudEvent::Command { id: REPAIR })?;
+        }
         // The Tools page, and a blast from the squad's device slot 8 cells
         // ahead of it (2026-11-21), so the frame shows the slot cooling.
         "throw" => {
@@ -1822,7 +1838,7 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, or buyN)")),
+        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, or buyN)")),
     }
     println!("  card: {step}");
     Ok(())

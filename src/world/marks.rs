@@ -220,10 +220,19 @@ impl Marks {
         if hp >= 0.95 {
             return;
         }
-        // Green, then amber under 60%, red (the warning colour) under 30%.
-        let colour = if hp > 0.6 { HEALTH } else if hp > 0.3 { [240, 190, 70, 255] } else { [235, 80, 70, 255] };
+        let colour = health_colour(hp);
         self.bar(at, below, (10.0, 2.5), 1.0, HEALTH_GONE, HEALTH_GONE);
         self.bar(at, below, (9.0, 1.5), hp, colour, HEALTH_GONE);
+    }
+
+    /// A building's health bar, `half` pixels each side (2026-11-28: the
+    /// soldiers' 10 read as a speck under a building at 4K, so a building's
+    /// spans its sprite, as its progress bar does). Drawn whatever the
+    /// health; the caller decides when (hurt, or Alt held).
+    pub fn health_bar(&mut self, at: (f32, f32), below: f32, half: f32, hp: f32) {
+        let colour = health_colour(hp);
+        self.bar(at, below, (half, 3.0), 1.0, HEALTH_GONE, HEALTH_GONE);
+        self.bar(at, below, (half - 1.0, 2.0), hp, colour, HEALTH_GONE);
     }
 
     /// A filled square or rectangle, half-extents in world cells (a
@@ -515,6 +524,12 @@ impl Marks {
         }
         w
     }
+}
+
+/// A health bar's colour: green, then amber under 60%, red (the warning
+/// colour) under 30%.
+fn health_colour(hp: f32) -> Rgba {
+    if hp > 0.6 { HEALTH } else if hp > 0.3 { [240, 190, 70, 255] } else { [235, 80, 70, 255] }
 }
 
 #[cfg(test)]
