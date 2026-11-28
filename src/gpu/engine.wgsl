@@ -275,6 +275,18 @@ struct Params {
     // lean (`stream`, 2026-11-28, an experiment, 0 off) and a spare word.
     // Last, the streaming body's lanes (`stream_lanes`, 0 off).
     hunt: f32, hunt_pad1: f32, stream: f32, stream_lanes: f32,
+    // The prey trail (2026-11-28, the scent thread; mod.rs's `PREY_AT`,
+    // the `prey` switch; `prey_at`): its keep a fine step (0 off), its
+    // spread toward the 3 x 3 mean, the stamp a soldier lays and its keep
+    // a step under a walker; then the lean's weight (the hunt's pull, 0
+    // off), the fine cells of lean a step of the field's log, the floor it
+    // is smelled from and the stamp's squared radius.
+    prey_keep: f32, prey_spread: f32, prey_lay: f32, prey_eat: f32,
+    prey_w: f32, prey_lambda: f32, prey_floor: f32, prey_r2: u32,
+    // The body passes it on (2026-11-28; `news_at`): the fine steps a body
+    // cell keeps the news that slime smelled the squad, its age and its
+    // hops together (0 off); then three spare words.
+    news_mem: f32, news_pad0: f32, news_pad1: f32, news_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -383,6 +395,9 @@ struct SqShotOut { hit: u32, _a: u32, _b: u32, _c: u32 };
 // sees or flies over built walls (a turret, owner 2026-11-16 19:50Z;
 // `over_wall`).
 const OVER: u32 = 0x80000000u;
+// The flag in a unit's `sight2` (`squad::PREY`): it leaves the prey trail
+// (a soldier the mask does not hide; `prey_stamp`).
+const PREY: u32 = 0x40000000u;
 struct Squad { units: array<SqUnit, 256>, uout: array<SqUnitOut, 256>, shots: array<SqShot, 1024>, sout: array<SqShotOut, 1024>, path: array<u32> };
 @group(0) @binding(42) var<storage, read_write> SQ: Squad;
 @group(0) @binding(43) var<storage, read_write> kills: array<atomic<u32>>;
@@ -1487,6 +1502,37 @@ fn hunt_near(x: f32, y: f32, a: f32, so: f32, dh: u32) -> f32 {
     if (d == 0xFFFFFFFFu) { return 0.0; }
     return f32(dh) - f32(d);
 }
+// **The prey trail** (2026-11-28, the scent thread's experiment;
+// `Settings::prey_life`): the germ fields' fourth block, which soldiers
+// stamp (`prey_stamp`) and which keeps, spreads and is eaten in the trail
+// pass. The lean at a sensor: `prey_lambda` fine cells for each step of
+// the field's log from here to there, at most the sensor's reach either
+// way (the hunt's lean, `hunt_near`, is a walking distance's change over
+// the same reach); a sensor past the trail reads the floor.
+fn prey_at(i: u32) -> f32 {
+    return germ_in[3u * P.w * P.h + i];
+}
+fn prey_near(x: f32, y: f32, a: f32, so: f32, lh: f32) -> f32 {
+    let i = cell(x + cos(a) * so, y + sin(a) * so);
+    if (i == NONE) { return 0.0; }
+    let lp = log(max(prey_at(i), 0.01 * P.prey_floor));
+    return clamp(P.prey_lambda * (lp - lh), -so, so);
+}
+// The body's news of the squad (the germ fields' fifth block; the trail
+// pass): the step it was heard less its hops, 0 for none. The lean at a
+// sensor: the hops nearer the news it is there, at most the sensor's
+// reach either way, as the hunt's walking distance; a sensor on a cell
+// with no news (no slime there) tells nothing.
+fn news_at(i: u32) -> f32 {
+    return germ_in[4u * P.w * P.h + i];
+}
+fn news_near(x: f32, y: f32, a: f32, so: f32, vh: f32) -> f32 {
+    let i = cell(x + cos(a) * so, y + sin(a) * so);
+    if (i == NONE) { return 0.0; }
+    let v = news_at(i);
+    if (v <= 0.0) { return 0.0; }
+    return clamp(v - vh, -so, so);
+}
 // **The heartbeat** (2026-11-20, `Game::time_heart`): real slime mould
 // pulses, its cytoplasm streaming out and back every minute or two in
 // waves that run through the whole body. Here a beat runs outward from the
@@ -1837,10 +1883,47 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
                 if (fr > -1.0e5) { fr += P.lure * lure_near(wk.x, wk.y, h + sa, so, dh); }
             }
         }
+        // **The prey trail** (2026-11-28, the scent thread's experiment;
+        // `prey_at`): a calm walker that smells the squad's trail (over
+        // `prey_floor` where it stands) leans up it, x the hunt's pull, as
+        // the hunt's lean: along the trail toward where the squad is now
+        // (the newer the stronger) and in from its sides. Up close the
+        // trail it smells takes the hunt's place; away from it the hunt's
+        // walking distance (below) leads it there, as the crystals' scent
+        // and their far smell share the work (the owner's question, 11-28:
+        // a spreading smell alone reached 10 to 20 fine cells and the slime
+        // played as if no hunt were on).
+        var on_prey = false;
+        if (lb == 0u && P.prey_w > 0.0) {
+            let ph = prey_at(here);
+            if (ph > P.prey_floor) {
+                on_prey = true;
+                let lh = log(ph);
+                if (f > -1.0e5) { f += P.prey_w * prey_near(wk.x, wk.y, h, so, lh); }
+                if (fl > -1.0e5) { fl += P.prey_w * prey_near(wk.x, wk.y, h - sa, so, lh); }
+                if (fr > -1.0e5) { fr += P.prey_w * prey_near(wk.x, wk.y, h + sa, so, lh); }
+            }
+        }
+        // The body's news (`news_at`): a calm walker that does not smell
+        // the trail itself but whose slime has heard of it leans toward
+        // where the news came from, by the hunt's pull, along the slime
+        // that carried it. Slime that has not heard follows the hunt's
+        // field (below), which stays on with the news.
+        var on_news = false;
+        if (lb == 0u && !on_prey && P.news_mem > 0.0 && P.prey_w > 0.0) {
+            let vh = news_at(here);
+            if (vh > 0.0) {
+                on_news = true;
+                if (f > -1.0e5) { f += P.prey_w * news_near(wk.x, wk.y, h, so, vh); }
+                if (fl > -1.0e5) { fl += P.prey_w * news_near(wk.x, wk.y, h - sa, so, vh); }
+                if (fr > -1.0e5) { fr += P.prey_w * news_near(wk.x, wk.y, h + sa, so, vh); }
+            }
+        }
         // **The hunt** (2026-11-26, the Lab; `hunt_dist`): a calm walker
         // on the squad's trail leans down it, x `hunt`, as the lure's
-        // lean. Calm only: a charging walker keeps its charge.
-        if (lb == 0u && P.hunt > 0.0) {
+        // lean. Calm only: a charging walker keeps its charge. Not where
+        // the prey trail is smelled (above), which leads it there.
+        if (lb == 0u && P.hunt > 0.0 && !on_prey && !on_news) {
             let dh = hunt_dist(here);
             if (dh != 0xFFFFFFFFu) {
                 // The Lab's haste (a longer step on the trail) is gone:
@@ -2732,6 +2815,61 @@ fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
             cl = csum / cn * P.gas_keep;
         }
         germ_out[2u * c + i] = cl;
+    }
+    // The prey trail (the germ fields' fourth block, 2026-11-28, the scent
+    // thread's experiment; `Settings::prey_life`): `prey_spread` of the way
+    // to its 3 x 3 mean over the agar, x its keep, and x `prey_eat` where a
+    // walker stands (the slime that follows it eats it); 0 off the agar and
+    // on the rim. Shots and the wipe leave it: a fight does not wash out
+    // the squad's smell.
+    if (P.prey_keep > 0.0) {
+        var pv = 0.0;
+        if (agar[i] != 0u && x != 0u && y != 0u && x + 1u != P.w && y + 1u != P.h) {
+            var psum = 0.0; var pn = 0.0;
+            for (var dy = 0u; dy < 3u; dy++) {
+                for (var dx = 0u; dx < 3u; dx++) {
+                    let j = (y + dy - 1u) * P.w + x + dx - 1u;
+                    if (agar[j] != 0u) { psum += germ_in[3u * c + j]; pn += 1.0; }
+                }
+            }
+            pv = mix(germ_in[3u * c + i], psum / pn, P.prey_spread) * P.prey_keep;
+            if (atomicLoad(&occ[i]) > 0u) { pv *= P.prey_eat; }
+        }
+        germ_out[3u * c + i] = pv;
+        // **The body passes it on** (the owner's idea, 11-28 15:57Z: "if
+        // one Walker can smell you that information goes to all connected
+        // slime"; the germ fields' fifth block, `Settings::prey_news`): a
+        // cell holding slime that smells the trail (over `prey_floor`)
+        // hears the news now, the step's count plus one; every other cell
+        // holding slime takes the freshest of its eight neighbours', one
+        // step older a hop, so the news runs a cell a fine step and only
+        // through connected slime: a cell with no walker and no tube (the
+        // trail over `tube`, as a crystal counts as reached) holds none,
+        // and a piece cut off hears nothing. (Walkers alone first: the
+        // body is a sparse net of walkers, one cell's gap broke the news,
+        // and planet 2 played as if no hunt were on, 11-28.) News older,
+        // in its age and hops together, than `news_mem` fine steps is
+        // dropped. (Tried on the branch and cut: a hop over bare agar at
+        // a few steps of age a cell, and slime in a soldier's sight
+        // hearing at once; without the hunt map neither brought the bite
+        // back, 11-28.) The hunt map still leans a walker no smell or
+        // news reaches.
+        if (P.news_mem > 0.0) {
+            var nv = 0.0;
+            let body = atomicLoad(&occ[i]) > 0u || trail_in[i] > P.tube;
+            if (body && x != 0u && y != 0u && x + 1u != P.w && y + 1u != P.h) {
+                nv = germ_in[4u * c + i];
+                for (var q = 0u; q < 8u; q++) {
+                    let d = NEIGH8[q];
+                    let o = germ_in[4u * c + u32(i32(y) + d.y) * P.w + u32(i32(x) + d.x)];
+                    if (o > 0.0) { nv = max(nv, o - 1.0); }
+                }
+                let now = f32(S.t) + 1.0;
+                if (pv > P.prey_floor) { nv = now; }
+                if (now - nv > P.news_mem) { nv = 0.0; }
+            }
+            germ_out[4u * c + i] = nv;
+        }
     }
     if (gone) {
         trail_out[i] = 0.0;
@@ -3663,6 +3801,30 @@ fn owned_from(lo: i32, t: i32) -> i32 {
 // The one-thread passes are kept (`smell1`, `units1`, `harvest1`,
 // `Engine::squad_one`) to compare on a GPU.
 
+// **The prey trail's stamp** (2026-11-28, the scent thread's experiment;
+// `Settings::prey_life`): `prey_lay` on the agar within the stamp's radius
+// of a soldier at (cx, cy), as a max, so a crowd is no louder than one.
+// The cells of the disc this thread owns (`owned_from`, a stride of `n`;
+// 1 and offset 0 for one thread), as the smell's.
+fn prey_stamp(cx: i32, cy: i32, tx: i32, ty: i32, n: i32) {
+    let r = isqrt(P.prey_r2);
+    let c = P.w * P.h;
+    var y = cy - r;
+    if (n > 1) { y = owned_from(cy - r, ty); }
+    for (; y <= cy + r; y += n) {
+        var x = cx - r;
+        if (n > 1) { x = owned_from(cx - r, tx); }
+        for (; x <= cx + r; x += n) {
+            let dx = x - cx;
+            let dy = y - cy;
+            if (x >= 0 && y >= 0 && x < i32(P.w) && y < i32(P.h) && u32(dx * dx + dy * dy) <= P.prey_r2) {
+                let i = u32(y) * P.w + u32(x);
+                if (agar[i] != 0u) { germ_in[3u * c + i] = max(germ_in[3u * c + i], P.prey_lay); }
+            }
+        }
+    }
+}
+
 // Each unit's smell on the agar cells of its disc. One workgroup, the units
 // in order; each thread adds to its own cells of each disc (`owned_from`),
 // so overlapping discs add up in the CPU's order without a race.
@@ -3672,6 +3834,7 @@ fn smell(@builtin(local_invocation_index) li: u32) {
     let ty = i32(li / 16u);
     for (var u = 0u; u < P.nunits; u++) {
         let un = SQ.units[u];
+        if (P.prey_keep > 0.0 && (un.sight2 & PREY) != 0u) { prey_stamp(i32(un.x), i32(un.y), tx, ty, 16); }
         if (un.smell <= 0.0) { continue; }
         let r = isqrt(un.smell2);
         let cx = i32(un.x);
@@ -3754,7 +3917,7 @@ fn units(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_index)
     let nbw = (w + b - 1) / b;
     let nbh = (h + b - 1) / b;
     let over = (un.sight2 & OVER) != 0u;
-    let sight2 = un.sight2 & ~OVER;
+    let sight2 = un.sight2 & ~(OVER | PREY);
     let rs = isqrt(sight2) + 2;
     let by0 = max(cy - rs, 0) / b;
     let by1 = min((cy + rs) / b, nbh - 1);
@@ -3884,6 +4047,7 @@ fn smell1(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (gid.x != 0u) { return; }
     for (var u = 0u; u < P.nunits; u++) {
         let un = SQ.units[u];
+        if (P.prey_keep > 0.0 && (un.sight2 & PREY) != 0u) { prey_stamp(i32(un.x), i32(un.y), 0, 0, 1); }
         if (un.smell <= 0.0) { continue; }
         let r = isqrt(un.smell2);
         for (var dy = -r; dy <= r; dy++) {
@@ -3926,7 +4090,7 @@ fn units1(@builtin(global_invocation_id) gid: vec3<u32>) {
     let nbw = (w + b - 1) / b;
     let nbh = (h + b - 1) / b;
     let over = (un.sight2 & OVER) != 0u;
-    let sight2 = un.sight2 & ~OVER;
+    let sight2 = un.sight2 & ~(OVER | PREY);
     let rs = isqrt(sight2) + 2;
     let by0 = max(cy - rs, 0) / b;
     let by1 = min((cy + rs) / b, nbh - 1);

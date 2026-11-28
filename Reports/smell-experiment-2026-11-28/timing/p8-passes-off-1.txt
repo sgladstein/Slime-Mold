@@ -1,0 +1,55 @@
+== card before: 1974 MHz, 4006 MHz, 48, 44.46 W
+== target\release\larder-world.exe run=1:8 mode=squads bench=120 hand=strat:rush,aim=6 spread=0 passes=30
+larder-world machine at the start: RAM 2.7 GB free of 8.0; GPU memory 1482 MB in use of 8192, 0% busy; on the GPU too: SearchApp.exe, explorer.exe, msedgewebview2.exe, claude.exe, ProtonVPN.Client.exe, logioptionsplus_agent.exe, LockApp.exe, TextInputHost.exe, Code.exe, Video.UI.exe, ShellExperienceHost.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+head start: the slime grew 25 s alone in 1.2 s
+STRAT t 0 out mould 99253 soldiers 9 hp 1.00 bank 0 killed 0 turret 0 pumps 0 buildings 0
+STRAT t 10 out mould 100527 soldiers 9 hp 1.00 bank 84 killed 0 turret 0 pumps 0 buildings 0
+STRAT t 20 back mould 101235 soldiers 8 hp 0.31 bank 128 killed 441 turret 0 pumps 0 buildings 0
+larder-world bench: planet:5:1460561711384496013 seed 5525260916452582203, 728 x 456 cells, 195864 slots, one walker a cell, scale 2 walkers 96093; hand strat:rush,aim=6, 28 game s at 60 frames a second, screen 1280x800
+  GPU buffers: 173.7 MB for 728 x 456 cells (523 bytes a cell), the biggest 23.1 MB
+  1661 frames, 415 game steps; 0.87 read-backs a step, 0.91 waits a step (2.12 ms a step waiting); steps finished once in 415, when the next was due 0
+  every frame (1661 of them), ms: frame p50 5.47 p95 8.39 max 53.96; step  p50 0.06 p95 1.07 max 44.95; prepare  p50 0.41 p95 0.57 max 3.60; record  p50 0.11 p95 0.15 max 1.35; GPU tail  p50 4.80 p95 6.80 max 7.24
+  frames with a step (415 of them), ms: frame p50 8.23 p95 8.63 max 10.87; step  p50 0.91 p95 1.17 max 3.62; prepare  p50 0.42 p95 0.53 max 1.05; record  p50 0.12 p95 0.15 max 1.35; GPU tail  p50 6.74 p95 6.87 max 7.24
+  after the first game second (1601 frames), ms: frame max 10.87; step max 3.70; prepare max 2.72
+  longest frames, at game time: 0.00 s: 53.96 (step 44.95, prepare 3.60, record 0.21, tail 5.20); 19.12 s: 10.87 (step 3.62, prepare 0.43, record 0.13, tail 6.70, stepped); 22.12 s: 10.84 (step 3.57, prepare 0.43, record 0.13, tail 6.71, stepped)
+  world detail (Auto): 100% from 0.0 s
+  ground refresh: 54 starts and takes, ms: mean 0.88 max 1.77, of which the read-back at most 0.00; 21943 live cells
+  GPU (timestamps, median of 415 steps): the step's ticks 2.25 ms, its drawing 0.13 ms
+  t 28 s: mould 102261, soldiers 0, buildings 0, harvested 528, shots 277, killed 606, ended: squad wiped, mission: 0 stars (SquadWiped)
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    squad_turn              20.1    0.048    1.786    415
+    pump_maps               16.5    0.040    2.642    415
+    time_unit_paths         11.8    0.437    0.509     27
+    time_hunt               11.0    0.407    0.540     27
+    time_food_paths          5.7    0.211    0.428     27
+    time_bosses              4.8    0.179    0.499     27
+    guard_pay                3.2    0.117    0.786     27
+    time_heart               1.8    0.068    0.254     27
+    time_origin              1.7    0.064    0.091     27
+    trample                  1.6    0.004    0.207    415
+    gear_turn                1.4    0.003    0.018    415
+    solid                    0.5    0.001    0.003    415
+    fight_turn               0.5    0.001    0.003    415
+    time_ceiling             0.1    0.004    0.007     27
+    time_levels              0.1    0.003    0.003     27
+    cover_turn               0.0    0.001    0.003     27
+    time_starfall            0.0    0.001    0.007     27
+    count_stuck              0.0    0.001    0.001     27
+    time_raids               0.0    0.001    0.006     27
+    time_fruit               0.0    0.001    0.003     27
+    mark_bulwark             0.0    0.000    0.006     27
+    time_lure_paths          0.0    0.000    0.003     27
+    time_know                0.0    0.000    0.002     27
+    time_twist               0.0    0.000    0.001     27
+    time_waves               0.0    0.000    0.001     27
+    time_stand               0.0    0.000    0.002     27
+    keep_panic_reach         0.0    0.000    0.001     27
+    time_fort                0.0    0.000    0.002     27
+    check_broken             0.0    0.000    0.002     27
+    time_rescue              0.0    0.000    0.002     27
+    time_cores               0.0    0.000    0.002     27
+    time_strikers            0.0    0.000    0.000     27
+    mass                     0.0    0.000    0.000     27
+  machine at the end: RAM 2.6 GB free of 8.0; GPU memory 1689 MB in use of 8192, 0% busy; on the GPU too: SearchApp.exe, explorer.exe, msedgewebview2.exe, claude.exe, ProtonVPN.Client.exe, logioptionsplus_agent.exe, LockApp.exe, TextInputHost.exe, Code.exe, Video.UI.exe, ShellExperienceHost.exe
+== exit 0, wall 15 s

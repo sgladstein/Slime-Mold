@@ -7,6 +7,7 @@ sources:
   - Reports/lab-hunt-2026-11-26/README.md
   - Reports/lab-walker-sort-2026-11-24/README.md
   - Reports/scent-review-2026-11-28/README.md
+  - Reports/smell-experiment-2026-11-28/README.md
 code:
   - BigParams::clay_keep
   - BigParams::fed_scent
@@ -15,6 +16,8 @@ code:
   - BigParams::scent_offset
   - HUNT_PULL
   - LURE_PULL
+  - Settings::prey_life
+  - Settings::prey_news
 ---
 
 # Scent and trail fields
@@ -40,18 +43,39 @@ on planet 1). The trail and scent passes are 37% of the GPU step on planet
 *Results*). The hunt's map is a disc round the squad, and shortest paths
 bring the body in on one front ([hunt](../../Reports/lab-hunt-2026-11-26/README.md)).
 
+The Experiments switch `prey` (off by default) adds a smell the squad
+lays and the view draws: a GPU field (`prey_life=2`, the germ fields'
+fourth block) that slime near it follows up its log and eats as it goes,
+and news of it that runs a cell a fine step through connected slime
+(`prey_news=5`, the fifth block). The hunt's map still brings slime that
+neither smells nor hears. It costs +0.1 ms a step and +0.05 ms a frame on
+the 1070, and in 144 PC games it played as today on planet 2 and a little
+deadlier on planet 4 ([smell experiment](../../Reports/smell-experiment-2026-11-28/README.md)).
+
 ## Owner's word
 
 - 2026-11-28 07:19Z: "I want a thread to deeply examine the
   physics/behavior/simulation of our scents and trails. Are they ideally
   designed? How could they be better utilized or improved in the game. Feel
   free to think outside the box."
+- 2026-11-28 08:31Z: "I think it could be fun if 'the slime know only
+  what it can smell' but it will break a lot of the behaviors that we have
+  and might end up less fun. Lets test it out though."
+- 2026-11-28 15:57Z: "What if information can transfer so if one Walker
+  can smell you that information goes to all connected slime".
+- 2026-11-28 18:28Z, card: "As an Experiments switch" (the trail and the
+  news, `try=prey`).
 
 ## Tried and rejected
 
 - A stronger soldier smell to help the slime catch kiting squads: did
   nothing ([`dead-ends.md`](../../Reports/dead-ends.md), *Existing keys as
   a chase*, 11-26; the smell fades in under a second).
+- The slime knowing only what it smells (`know.rs`): neutral in 192
+  games, since it smells the squad 70-90% of the time anyway; the prey
+  trail or the body's news in place of the hunt's map: far too short a
+  reach, played as no hunt ([`dead-ends.md`](../../Reports/dead-ends.md),
+  11-28).
 
 ## Open
 
@@ -65,6 +89,7 @@ bring the body in on one front ([hunt](../../Reports/lab-hunt-2026-11-26/README.
 ## Sources
 
 - [scent-review-2026-11-28](../../Reports/scent-review-2026-11-28/README.md), *The fields*, *Findings*, *Ideas, ranked*.
+- [smell-experiment-2026-11-28](../../Reports/smell-experiment-2026-11-28/README.md), stage 0, stage 1, *In the game*.
 - [lab-hunt-2026-11-26](../../Reports/lab-hunt-2026-11-26/README.md).
 - [lab-walker-sort-2026-11-24](../../Reports/lab-walker-sort-2026-11-24/README.md), *Results*.
 - Page archive: [`Reports/scent-review-2026-11-28/`](../../Reports/scent-review-2026-11-28/index.html).

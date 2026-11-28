@@ -502,6 +502,10 @@ pub struct View {
     /// which is current (`set_alarm_side`), and the alarm that reads full.
     germ: [wgpu::Buffer; 2],
     alarm_side: u32,
+    /// The engine's prey trail is on (`set_prey`; the germ fields' fourth
+    /// block, the scent thread's experiment 2026-11-28): sent as bit 1 of
+    /// the `alarm_side` word, so the Params keep their size.
+    prey_on: bool,
     alarm_full: f32,
     n_list: u32,
     gem_words: Vec<f32>,
@@ -678,6 +682,7 @@ impl View {
             gem_list,
             germ,
             alarm_side: 0,
+            prey_on: false,
             alarm_full: 0.0,
             n_list: 0,
             gem_words: Vec::new(),
@@ -958,6 +963,12 @@ impl View {
     /// Which germ field is current (`Engine::done` % 2), each frame.
     pub fn set_alarm_side(&mut self, side: u32) {
         self.alarm_side = side & 1;
+    }
+
+    /// Draw the engine's prey trail (`gpu::Settings::prey_life` > 0), the
+    /// spoor soldiers leave and the slime follows.
+    pub fn set_prey(&mut self, on: bool) {
+        self.prey_on = on;
     }
 
     fn clear_charge(&mut self) {
@@ -1406,7 +1417,7 @@ impl View {
         for v in [self.dense_at, self.ripe_at, Self::fine_half(Self::grid(self.screen, screen)), stride * screen.1] {
             b.extend(v.to_le_bytes());
         }
-        for v in [self.alarm_side, self.alarm_full.to_bits(), self.plant_at, self.flora] {
+        for v in [self.alarm_side | (self.prey_on as u32) << 1, self.alarm_full.to_bits(), self.plant_at, self.flora] {
             b.extend(v.to_le_bytes());
         }
         let n_lumps = self.lumps.iter().filter(|l| l[2] > 0.0).count() as u32;

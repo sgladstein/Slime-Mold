@@ -98,6 +98,12 @@ pub struct UnitIn {
     /// but regular guns shots do not"). The GPU reads it as `OVER` in the
     /// sight word.
     pub over: bool,
+    /// It leaves the prey trail (`gpu::Settings::prey_life`; 2026-11-28,
+    /// the scent thread's experiment, the switch `prey`): a soldier the
+    /// mask does not hide. The GPU reads it as `PREY` in the sight
+    /// word; nothing reads it while the prey field is off. No CPU twin.
+    #[serde(default)]
+    pub prey: bool,
 }
 
 /// One shot: its line and the radius it strikes at the first slime (at
@@ -117,6 +123,9 @@ pub struct ShotIn {
 /// count for `UnitIn::over` and `ShotIn::over` (engine.wgsl's `OVER`): a
 /// squared sight radius or a path length never reaches it.
 pub const OVER: u32 = 1 << 31;
+/// The flag bit `pack` sets in a unit's sight word for `UnitIn::prey`
+/// (engine.wgsl's `PREY`).
+pub const PREY: u32 = 1 << 30;
 
 /// Cell `i` is a built wall standing, which a turret sees and fires over
 /// (`UnitIn::over`): `BigDish::wall` and not agar (a worn wall's rubble is
@@ -1058,7 +1067,7 @@ pub fn pack(w: usize, h: usize, f: &Frame) -> (Vec<u32>, u32, u32) {
     let mut b = vec![0u32; PATH];
     for (k, u) in units.iter().enumerate() {
         let (cx, cy) = cell_of(w, h, u.x, u.y);
-        let sight = r2(u.sight).min(OVER - 1) | if u.over { OVER } else { 0 };
+        let sight = r2(u.sight).min(PREY - 1) | if u.over { OVER } else { 0 } | if u.prey { PREY } else { 0 };
         b[U_IN + 8 * k..U_IN + 8 * k + 8].copy_from_slice(&[cx as u32, cy as u32, r2(u.touch), sight, r2(u.take_r), u.take.to_bits(), r2(u.smell_r), u.smell.to_bits()]);
     }
     for k in 0..UNITS_MAX {
@@ -1220,7 +1229,7 @@ mod tests {
     fn a_unit_aims_only_at_slime_it_can_see() {
         let mut d = world();
         let (w, h) = (d.w, d.h);
-        let unit = |i: usize| UnitIn { x: (i % w) as f32 + 0.5, y: (i / w) as f32 + 0.5, touch: 3.0, sight: 30.0, take_r: 0.0, take: 0.0, smell_r: 0.0, smell: 0.0, over: false };
+        let unit = |i: usize| UnitIn { x: (i % w) as f32 + 0.5, y: (i / w) as f32 + 0.5, touch: 3.0, sight: 30.0, take_r: 0.0, take: 0.0, smell_r: 0.0, smell: 0.0, over: false, prey: false };
         let aim = |d: &BigDish, i: usize| read(d, &[unit(i)])[0];
         // A unit on open agar whose aim is at least 10 cells off.
         let (at, first) = (0..w * h)

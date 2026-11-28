@@ -1754,6 +1754,8 @@ impl App {
             // own colour (the look lane, 11-17; the `alarm_look=` key that
             // scaled the old haze went with the haze).
             v.set_alarm(Some([&e.germ[0], &e.germ[1]]), game.rules.build.siren_alarm);
+            // The prey trail (the scent thread's experiment), drawn when on.
+            v.set_prey(game.world.s.prey_life > 0.0);
             if self.args.scent {
                 v.scent = true;
             }

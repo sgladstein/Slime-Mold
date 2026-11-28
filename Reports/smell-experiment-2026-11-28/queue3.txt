@@ -1,0 +1,151 @@
+# Batch 3 (2026-11-28, stage 1, the visible prey trail): today's hunt
+# (`off`) against the trail with the hunt's map leading to it (`map`,
+# prey_life=2) and against the trail, the map and the body's news
+# together (`news`, the owner's idea 15:57Z, prey_news=5 prey_news_map=1),
+# paired by planet, run seed and plan. Deciding measures, named before the
+# run: soldiers lost (fell_end) and wins, paired by seed, against `off`.
+# Run: run-batch.ps1 -Batch 3; analyse: analyse.py rows3.txt
+off-rush 2 1 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 2 1 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 2 1 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 2 1 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 2 1 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 2 1 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 2 1 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 2 1 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 2 1 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 2 1 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 2 1 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 2 1 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 2 2 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 2 2 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 2 2 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 2 2 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 2 2 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 2 2 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 2 2 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 2 2 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 2 2 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 2 2 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 2 2 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 2 2 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 2 3 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 2 3 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 2 3 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 2 3 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 2 3 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 2 3 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 2 3 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 2 3 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 2 3 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 2 3 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 2 3 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 2 3 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 2 4 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 2 4 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 2 4 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 2 4 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 2 4 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 2 4 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 2 4 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 2 4 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 2 4 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 2 4 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 2 4 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 2 4 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 2 5 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 2 5 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 2 5 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 2 5 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 2 5 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 2 5 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 2 5 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 2 5 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 2 5 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 2 5 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 2 5 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 2 5 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 2 6 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 2 6 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 2 6 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 2 6 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 2 6 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 2 6 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 2 6 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 2 6 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 2 6 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 2 6 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 2 6 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 2 6 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 4 1 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 4 1 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 4 1 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 4 1 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 4 1 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 4 1 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 4 1 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 4 1 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 4 1 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 4 1 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 4 1 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 4 1 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 4 2 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 4 2 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 4 2 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 4 2 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 4 2 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 4 2 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 4 2 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 4 2 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 4 2 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 4 2 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 4 2 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 4 2 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 4 3 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 4 3 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 4 3 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 4 3 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 4 3 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 4 3 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 4 3 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 4 3 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 4 3 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 4 3 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 4 3 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 4 3 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 4 4 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 4 4 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 4 4 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 4 4 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 4 4 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 4 4 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 4 4 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 4 4 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 4 4 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 4 4 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 4 4 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 4 4 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 4 5 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 4 5 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 4 5 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 4 5 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 4 5 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 4 5 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 4 5 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 4 5 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 4 5 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 4 5 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 4 5 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 4 5 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-rush 4 6 0 bot,want=torch.standard|rush,aim=6,cards=0
+map-rush 4 6 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2
+news-rush 4 6 0 bot,want=torch.standard|rush,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-kite 4 6 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8
+map-kite 4 6 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2
+news-kite 4 6 0 bot,want=torch.standard,kite=0.8|rush,aim=6,cards=0,kite=0.8 prey_life=2 prey_news=5 prey_news_map=1
+off-turtle 4 6 0 bot,want=torch.standard|turtle,aim=6,cards=0
+map-turtle 4 6 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2
+news-turtle 4 6 0 bot,want=torch.standard|turtle,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1
+off-econ 4 6 0 bot,want=torch.standard|econ,aim=6,cards=0
+map-econ 4 6 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2
+news-econ 4 6 0 bot,want=torch.standard|econ,aim=6,cards=0 prey_life=2 prey_news=5 prey_news_map=1

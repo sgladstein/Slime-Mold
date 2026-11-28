@@ -183,6 +183,16 @@ pub const SWITCHES: &[Switch] = &[
         sees: "Inside a thick slime body half the walkers stream in toward its crystals and half out toward its edge, sorted into lanes; its surface turns from even bumps to streaks",
         why_off: "A prototype the owner asked for as an experiment, not the default (11-28 08:26Z: \"the real veins is just a prototype or experimental option\")",
     },
+    Switch {
+        key: "prey",
+        label: "Prey trail",
+        choices: &[OFF, on(&[("prey_life", "2"), ("prey_news", "5")])],
+        default: "off",
+        lane: Lane::Enemy,
+        since: "2026-11-28",
+        sees: "Your soldiers leave a faint cream trail on the ground that fades in a few seconds; slime that touches it follows it toward you and eats it as it goes, and tells the slime it touches",
+        why_off: "The scent thread's experiment, which the owner chose to keep as a switch (11-28 18:28Z: \"As an Experiments switch\"); in 144 bot games it played as today, a little deadlier on planet 4",
+    },
 ];
 
 /// A switch by its key.
