@@ -1349,6 +1349,50 @@ fn the_soldiers_price_climbs_with_the_army() {
     assert_eq!(g.rules.soldier_cost, base, "fallen soldiers bring the price back down");
 }
 
+/// **Recruits train one after another** (`Rules::recruit_time`, owner
+/// 2026-11-28 17:07Z: "6 seconds per soldier. Of course you can queue
+/// multiple at once"): three bought at once are paid at once, join at
+/// 6, 12 and 18 s, count toward the cap and the price while they train,
+/// and a run turns the training on.
+#[test]
+fn recruits_train_six_seconds_each_in_a_queue() {
+    let mut g = small(1);
+    let mut run = g.rules;
+    crate::mould::run::Run::new(1).rules(&mut run);
+    assert_eq!(run.recruit_time, 6.0, "a run trains its recruits");
+    assert_eq!(g.rules.recruit_time, 0.0, "off by default");
+    g.rules.recruit_time = 6.0;
+    g.bank = 1e9;
+    let n0 = g.alive();
+    let spent = g.spent;
+    for _ in 0..3 {
+        assert!(g.apply(Cmd::Buy));
+    }
+    assert_eq!(g.spent - spent, 3.0 * g.rules.soldier_cost, "paid at once");
+    assert_eq!((g.alive(), g.army(), g.recruits.len()), (n0, n0 + 3, 3));
+    let mut joined = Vec::new();
+    while g.time() < 20.0 {
+        let before = g.alive();
+        g.step();
+        if g.alive() > before {
+            joined.push(g.time());
+        }
+    }
+    assert_eq!(joined.len(), 3, "{joined:?}");
+    for (j, (t, want)) in joined.iter().zip([6.0, 12.0, 18.0]).enumerate() {
+        assert!((t - want).abs() < 0.2, "recruit {j} joined at {t}, not {want}");
+    }
+    assert!(g.recruits.is_empty() && g.trained == 3);
+    // The cap counts those in training.
+    g.rules.max_squad = g.alive() + 1;
+    assert!(g.apply(Cmd::Buy));
+    assert!(!g.apply(Cmd::Buy), "past the cap with one in training");
+    // A staged scene's soldier joins at once.
+    g.rules.max_squad = 200;
+    let n = g.alive();
+    assert!(g.apply(Cmd::BuyNow) && g.alive() == n + 1);
+}
+
 /// No upkeep (owner, 2026-11-14: soldiers must not need feeding, 01:49Z;
 /// "There should be no maintenance costs in this game", 04:53Z): a squad
 /// standing idle for 20 s spends nothing and keeps its health, so the

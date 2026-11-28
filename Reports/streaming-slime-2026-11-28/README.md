@@ -52,6 +52,32 @@ What each step found:
    scent, within half a turn step. Blocks now flow one way (0.45 against
    0.28) and the halves sort into lanes (0.86).
 
+## With the walker sort on (the game's default)
+
+The first cut (#934) took a walker's side from its slot's parity, and was
+measured with `sort=off`. The Look lane found that the walker sort
+(`sort=tile`, on in the game) reorders the slots once a game second, so
+every walker drew a new side each second: same-side neighbours 0.49 with
+the sort on. Two fixes:
+
+- **The side is now the walker's own** (engine.wgsl `SIDE_SET`,
+  `SIDE_OUT`): two bits of the slot's word, which the sort carries with
+  the walker, set at random the first time a walker is packed. The
+  heading as the side was tried first and dropped: a blocked walker's new
+  heading flips it, and same-side neighbours fell to 0.50 with the sort
+  on or off.
+- **A blocked streaming walker keeps its steered heading** (the Look
+  lane's ask): the view reads each walker's heading for the veins, and a
+  blocked walker's random new heading made speckle.
+
+The same game, 0:58 to 1:00 (the flow line now reads the side from the
+word):
+
+| Arm | moved | coherence (random) | same side |
+|---|---|---|---|
+| sort on (default), switch on | (slots change walkers) | (meaningless) | **0.82-0.83** |
+| `sort=off`, switch on | 25-26% | 0.42-0.45 (0.30) | 0.83 |
+
 ## What shows
 
 At zoom 12 the body's surface goes from even bumps to streaks running

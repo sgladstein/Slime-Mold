@@ -496,6 +496,18 @@ fn lump_of(k: u32) -> u32 {
 // blow it can take and one bite more. Never a lump's member (`lumpform`
 // clears the bit as one joins), so the hits bits are its own.
 const DENSE_BIT: u32 = 0x10000u;
+// **The streaming body's side** (`stream`, 2026-11-28): bit 24 once a
+// packed walker has taken a side (the top of a breakaway's crystal, free
+// while `ROAM_BIT` is clear; every read of the crystal is behind it, and
+// bits 16-17 are the view's, view.rs `set_dense`), bit 15 set when that
+// side is out. In the slot's word, so the walker sort carries it with the
+// walker (by slot
+// parity, the first cut, the sort dealt every walker a new side once a
+// game second: same-side neighbours 0.49 with the sort on, the Look
+// lane's check). A birth, a breakaway's or a lump's word clears it, and the walker
+// takes a side again the next time it is packed.
+const SIDE_SET: u32 = 0x1000000u;
+const SIDE_OUT: u32 = 0x8000u;
 // The most walkers a striker takes in (`StrikerRules::most`, 1 to 15;
 // bits 24-27 of `cond_r2`, 3 until 11-20's retune).
 fn cond_most() -> u32 { return max((P.cond_r2 >> 24u) & 15u, 1u); }
@@ -1693,6 +1705,29 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     var f: f32; var fl: f32; var fr: f32;
     var out = false;
     var sdir = vec2<f32>(0.0, 0.0);
+    // **The streaming body's sides** (`stream`, 2026-11-28): a calm packed
+    // walker streams in, up the crystals' scent where it stands (a unit
+    // vector from the scent two cells either side), or out down it, by its
+    // side (`SIDE_OUT`), taken at random the first time it is packed. The
+    // heading as the side was tried on the Look lane's check and dropped:
+    // a blocked walker's new heading flips it, and the lanes were gone
+    // (same-side neighbours 0.50 with the sort on or off).
+    var sgrad = vec2<f32>(0.0, 0.0);
+    var inward = true;
+    if (P.stream > 0.0 && lb == 0u && !scared && packed(here)) {
+        let gx = scent_at(wk.x + 2.0, wk.y) - scent_at(wk.x - 2.0, wk.y);
+        let gy = scent_at(wk.x, wk.y + 2.0) - scent_at(wk.x, wk.y - 2.0);
+        let gl = sqrt(gx * gx + gy * gy);
+        if (gl > 1.0e-6) {
+            sgrad = vec2<f32>(gx, gy) / gl;
+            var wd = dense_word(k);
+            if ((wd & SIDE_SET) == 0u) {
+                wd = wd | SIDE_SET | select(0u, SIDE_OUT, (keyed(P.s_turn, t, k ^ 0x51DEu) & 1u) != 0u);
+                set_dense(k, wd);
+            }
+            inward = (wd & SIDE_OUT) == 0u;
+        }
+    }
     if (scared && P.raid_field != 0u && raid_to(k, here).z > 0.0 && raid_dist(here) != 0xFFFFFFFFu) {
         f = raid_at_sensor(wk.x, wk.y, h, so);
         fl = raid_at_sensor(wk.x, wk.y, h - sa, so);
@@ -1723,13 +1758,13 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             if (fr > -1.0e5) { fr = -fr; }
         }
         // **The streaming body's lanes** (`stream_lanes`, 2026-11-28): a
-        // packed walker of the outgoing half (an even slot) reads its
+        // packed walker of the outgoing half (heading down the scent) reads its
         // smell turned over, so it keeps off the trail's ridges that the
         // incoming half follows, and lays none (`walk`): the ridges are
         // the incoming lanes and the troughs between them the outgoing.
         // With one trail for both, a block's moves ran one way no more than
         // at random (0.30-0.33 against 0.35).
-        if (P.stream_lanes > 0.0 && P.stream > 0.0 && lb == 0u && (k & 1u) == 0u && packed(here)) {
+        if (P.stream_lanes > 0.0 && (sgrad.x != 0.0 || sgrad.y != 0.0) && !inward) {
             out = true;
             if (f > -1.0e5) { f = -f; }
             if (fl > -1.0e5) { fl = -fl; }
@@ -1826,28 +1861,20 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         }
         // **The streaming body** (`stream`, 2026-11-28, the Enemy lane's
         // experiment for the Look lane's veins, the owner's 08:26Z pick
-        // "Land it, then real veins", off by default): every calm walker
-        // takes a side by its slot, half streaming in toward food down the
-        // far smell (`food_dist`) and half out away from it, x `stream`;
-        // packed walkers going opposite ways swap cells (`walk`), so the
-        // body moves inside without a free cell and lays trail where it
-        // moves.
-        // The way in is up the crystals' scent where the walker stands (a
-        // unit vector from the scent two cells either side), so the lean
-        // is the same size wherever the body is: the far smell's blocks
+        // "Land it, then real veins", off by default): every calm packed
+        // walker takes a side by its heading (`inward`, above), streaming
+        // in up the crystals' scent or out down it, x `stream`; packed
+        // walkers going opposite ways swap cells (`walk`), so the body
+        // moves inside without a free cell and lays trail where it moves.
+        // The far smell's blocks
         // (`food_dist`, tried first) are 8 cells wide and flat inside one,
-        // so the lean was 0 for nearly every packed walker.
-        if (lb == 0u && P.stream > 0.0 && packed(here)) {
-            let gx = scent_at(wk.x + 2.0, wk.y) - scent_at(wk.x - 2.0, wk.y);
-            let gy = scent_at(wk.x, wk.y + 2.0) - scent_at(wk.x, wk.y - 2.0);
-            let gl = sqrt(gx * gx + gy * gy);
-            if (gl > 1.0e-6) {
-                let w = select(-P.stream, P.stream, (k & 1u) == 1u) / gl;
-                sdir = vec2<f32>(gx, gy) * sign(w) / gl;
-                if (f > -1.0e5) { f += w * (cos(h) * gx + sin(h) * gy); }
-                if (fl > -1.0e5) { fl += w * (cos(h - sa) * gx + sin(h - sa) * gy); }
-                if (fr > -1.0e5) { fr += w * (cos(h + sa) * gx + sin(h + sa) * gy); }
-            }
+        // so its lean was 0 for nearly every packed walker.
+        if (sgrad.x != 0.0 || sgrad.y != 0.0) {
+            let w = select(-P.stream, P.stream, inward);
+            sdir = sgrad * sign(w);
+            if (f > -1.0e5) { f += w * (cos(h) * sgrad.x + sin(h) * sgrad.y); }
+            if (fl > -1.0e5) { fl += w * (cos(h - sa) * sgrad.x + sin(h - sa) * sgrad.y); }
+            if (fr > -1.0e5) { fr += w * (cos(h + sa) * sgrad.x + sin(h + sa) * sgrad.y); }
         }
         // **The wave** (2026-11-20; `wave_dist`): a calm walker inside the
         // wave's field leans down it, x `wave`, as the lure's. Calm only,
@@ -2017,6 +2044,13 @@ fn walk(@builtin(global_invocation_id) gid: vec3<u32>) {
         // chose, bar a reset with chance `breset` (the CPU's `blocked_keep`).
         var bh = unit(keyed(P.s_blocked, t, k)) * TAU;
         if (bkeep() != 0u && unit(keyed(P.s_keep, t, k)) >= P.breset) { bh = intent[k].z; }
+        // A packed streaming walker keeps its steered heading when blocked
+        // (`stream_lanes` 3; the Look lane's 11-28 ask): the steer sets it
+        // again next step anyway, and the view reads a walker's heading for
+        // the veins, which a random one made speckle (their check, sort
+        // off: moved 36% to 28%, block flow 0.45 to 0.41, same side 0.855
+        // to 0.851).
+        if (P.stream_lanes > 2.5 && P.stream > 0.0 && packed(here)) { bh = intent[k].z; }
         // A walker a wall blocks bites the wall cell it tried to enter
         // (the CPU's `bite_walls`; the `walls` pass applies the bites).
         if (world(WALLS)) {

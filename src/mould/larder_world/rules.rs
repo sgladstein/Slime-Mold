@@ -344,6 +344,16 @@ pub struct Rules {
     /// is off (the default; a run sets it from planet 2, `run::Run::rules`).
     pub soldier_from: f32,
     pub soldier_step: f32,
+    /// **A bought soldier's training time**, game seconds (owner,
+    /// 2026-11-28 17:07Z: "recruiting new soldiers should have a build
+    /// time. Let's start with 6 seconds per soldier. Of course you can
+    /// queue multiple at once"). Buying pays at once and puts the soldier
+    /// in one queue (`Game::recruits`); the front one trains, and joins
+    /// when its time is up, then the next starts. 0 is off: a bought
+    /// soldier joins at once (the default here, for the tests and the old
+    /// modes; a run sets it, `run::RECRUIT_TIME`).
+    #[serde(default)]
+    pub recruit_time: f32,
     /// The most soldiers alive at once. 200 since 2026-11-16 (owner, after
     /// the soldier-cap thread's measures: "Flat 200, the realistic max",
     /// "I want to test the max"); 40 before, the M2 design number. The
@@ -1270,6 +1280,7 @@ impl Rules {
             "soldier_cost" => &mut self.soldier_cost,
             "soldier_from" => &mut self.soldier_from,
             "soldier_step" => &mut self.soldier_step,
+            "recruit_time" => &mut self.recruit_time,
             // Walls (the walls thread, 11-16): thickness films and tries.
             "wall_width" => &mut self.wall_width,
             "wall_cost" => &mut self.wall_cost,
@@ -1356,6 +1367,7 @@ impl Default for Rules {
             soldier_cost: 400.0,
             soldier_from: 30.0,
             soldier_step: 0.0,
+            recruit_time: 0.0,
             max_squad: 200,
             wall_cost: 20.0,
             wall_width: 2.0,

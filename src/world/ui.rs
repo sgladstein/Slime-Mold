@@ -2838,9 +2838,20 @@ impl Hud {
                 // A dark wipe over the part still to go (a ring round the
                 // edge read as a broken border), and the time left.
                 c.ring(b, 10.0 * s, b.w.max(b.h), cmd.cooldown.min(1.0), [0, 0, 0, 150]);
-                if let Some(wt) = &cmd.wait {
+                if let Some(wt) = cmd.wait.as_ref().filter(|_| !labelled) {
                     c.text(Weight::SemiBold, 15.0 * s, (b.x + b.w / 2.0, b.y + cell / 2.0 + 5.0 * s), Align::Centre, wt, TEXT);
                 }
+            }
+            // A labelled button's count (the soldiers in training, 11-28) as
+            // a badge on its icon's corner: in the middle it ran over the
+            // name ("Buy soldier" under a "4").
+            if let Some(wt) = cmd.wait.as_ref().filter(|_| labelled) {
+                let px = 10.5 * s;
+                let h = 14.0 * s;
+                let w = (c.atlas.measure(Weight::SemiBold, px, wt) + 8.0 * s).max(h);
+                let at = (b.x + 28.0 * s, b.y + (cell - 20.0 * s) / 2.0 + 1.0 * s);
+                c.rrect(Rect::new(at.0 - w / 2.0, at.1 - h / 2.0, w, h), h / 2.0, ACCENT);
+                c.text(Weight::SemiBold, px, (at.0, at.1 + 3.8 * s), Align::Centre, wt, [14, 18, 24, 255]);
             }
             self.hits.push((b, Hit::Command(k)));
             if hot {

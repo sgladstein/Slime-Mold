@@ -240,7 +240,7 @@ pub(super) fn util_hand(g: &mut Game<GpuWorld>, spec: &str) {
     let mut bought = 0;
     for _ in 0..6 {
         let mut opts: Vec<(f32, Buy)> = Vec::new();
-        if g.alive() < (k("cap").max(1.0) as usize).min(g.rules.max_squad) {
+        if g.army() < (k("cap").max(1.0) as usize).min(g.rules.max_squad) {
             opts.push((k("sol") + k("sol_few") * few + k("sol_threat") * pressing + k("sol_late") * t / 600.0, Buy::Soldier));
         }
         let free: Vec<usize> = (1..cs.len()).filter(|&c| cs[c].1 > 0.0 && g.pump_on(c).is_none() && g.pump_flows(c) && !eaten.contains(&c)).collect();

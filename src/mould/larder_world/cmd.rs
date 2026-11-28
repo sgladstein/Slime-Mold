@@ -126,6 +126,10 @@ pub enum Cmd {
     /// A door between two points, fine cells (`Game::door`): a wall the
     /// soldiers walk through, snapped onto a standing wall it lies along.
     Door((f32, f32), (f32, f32)),
+    /// A soldier bought who joins at once, past `Rules::recruit_time`'s
+    /// training (`Game::buy_now`): staged scenes and films only. Last, so
+    /// the variants before it keep their numbers in old saves.
+    BuyNow,
 }
 
 impl Cmd {
@@ -134,6 +138,7 @@ impl Cmd {
             Cmd::Order(k, o) => super::super::larder::Cmd::Order(k, o).to_line(),
             Cmd::Stance(k, s) => super::super::larder::Cmd::Stance(k, s).to_line(),
             Cmd::Buy => "buy".into(),
+            Cmd::BuyNow => "buy now".into(),
             Cmd::Wall(a, b) => format!("wall {} {} {} {}", a.0, a.1, b.0, b.1),
             Cmd::Build(Kind::Wall { to }, a) => format!("build wall {} {} {} {}", a.0, a.1, to.0, to.1),
             Cmd::Build(k, a) => format!("build {} {} {}", k.name(), a.0, a.1),
@@ -348,6 +353,7 @@ impl<W: World> Game<W> {
                 true
             }
             Cmd::Buy => self.buy(),
+            Cmd::BuyNow => self.buy_now(),
             Cmd::Wall(a, b) => self.wall(a, b),
             Cmd::Door(a, b) => self.door(a, b),
             Cmd::Build(kind, at) => self.build(kind, at),
@@ -400,22 +406,81 @@ impl<W: World> Game<W> {
         }
     }
 
+    /// Buy a soldier: paid now; with `Rules::recruit_time` it trains in
+    /// the queue (`Game::recruits`, joined by `Game::train`), else it joins
+    /// at once. False where the bank, the cap (counting those in training)
+    /// or a wiped squad refuses it.
     pub fn buy(&mut self) -> bool {
+        if !self.pay_soldier() {
+            return false;
+        }
+        if self.rules.recruit_time > 0.0 {
+            if self.recruits.is_empty() {
+                self.recruit_left = self.rules.recruit_time;
+            }
+            let q = self.active.filter(|_| self.rules.squads).map(|q| q as u8);
+            self.recruits.push(q);
+        } else {
+            self.enlist(None);
+        }
+        // The next one's price, with this one counted (`Rules::soldier_step`).
+        self.reprice();
+        true
+    }
+
+    /// Buy a soldier who joins at once, whatever `Rules::recruit_time`
+    /// says: for staged scenes and films that set a squad up at the start.
+    pub fn buy_now(&mut self) -> bool {
+        if !self.pay_soldier() {
+            return false;
+        }
+        self.enlist(None);
+        self.reprice();
+        true
+    }
+
+    fn pay_soldier(&mut self) -> bool {
         // Not once the squad is gone where that ends the round
         // (`Rules::wipe_ends`): its end screen must not show a soldier.
         let gone = self.rules.wipe_ends > 0.0 && self.alive() == 0;
-        if self.bank < self.rules.soldier_cost || self.alive() >= self.rules.max_squad || gone {
+        if self.bank < self.rules.soldier_cost || self.army() >= self.rules.max_squad || gone {
             return false;
         }
         self.bank -= self.rules.soldier_cost;
         self.spent += self.rules.soldier_cost;
+        true
+    }
+
+    /// **Training** (`Rules::recruit_time`, 2026-11-28): the front recruit's
+    /// time runs down by `ticks`; when it is up the soldier joins (the squad
+    /// it was bought for if that still stands, else as a bought one does)
+    /// and the next one starts. One at a time, so five queued take 30 s.
+    /// Nothing joins a squad that is gone where that ends the round.
+    pub(super) fn train(&mut self, ticks: u64) {
+        if self.recruits.is_empty() || (self.rules.wipe_ends > 0.0 && self.alive() == 0) {
+            return;
+        }
+        self.recruit_left -= ticks as f32 / self.rules.tps as f32;
+        while self.recruit_left <= 0.0 && !self.recruits.is_empty() {
+            let q = self.recruits.remove(0);
+            self.enlist(q.map(usize::from));
+            self.trained += 1;
+            self.recruit_left = if self.recruits.is_empty() { 0.0 } else { self.recruit_left + self.rules.recruit_time.max(1e-3) };
+        }
+    }
+
+    /// A paid soldier joins: `want`'s squad if it still has members, else
+    /// the controlled one, else (squad mode) the lowest live squad, else at
+    /// the larder on the rally order.
+    fn enlist(&mut self, want: Option<usize>) {
         let a = self.rng.f32() * std::f32::consts::TAU;
         // A bought soldier joins the controlled squad, at its side (owner,
         // 2026-11-14 04:18Z); with none controlled it starts at the larder
         // on the rally order, as before. In the squad mode with none
         // controlled (deselected, owner 2026-11-15 02:58Z) it joins the
         // lowest live squad: there is no larder to start at.
-        let join = self.active.filter(|&q| !self.members(q).is_empty()).or_else(|| self.live_squads().first().copied()).filter(|_| self.rules.squads);
+        let has = |q: usize| q < self.squads.len() && !self.members(q).is_empty();
+        let join = want.filter(|&q| has(q)).or_else(|| self.active.filter(|&q| has(q))).or_else(|| self.live_squads().first().copied()).filter(|_| self.rules.squads);
         let at = join.and_then(|q| self.middle(q));
         self.add_soldier_at(at.unwrap_or(self.larder), a);
         let gather = join.is_some_and(|q| self.squads[q].steer == (0.0, 0.0) && self.squads[q].dest.is_none());
@@ -439,9 +504,6 @@ impl<W: World> Game<W> {
             let k = self.soldiers.len() - 1;
             self.soldiers[k].order = o;
         }
-        // The next one's price, with this one alive (`Rules::soldier_step`).
-        self.reprice();
-        true
     }
 
     /// **The soldier's price now** (`Rules::soldier_step`, 2026-11-22):
@@ -458,7 +520,9 @@ impl<W: World> Game<W> {
             self.price_base = self.rules.soldier_cost;
         }
         let r = &self.rules;
-        let over = (self.alive() as f32 - r.soldier_from).max(0.0);
+        // Those in training count (`Game::army`): a queue bought at the
+        // small army's price would dodge the climb.
+        let over = (self.army() as f32 - r.soldier_from).max(0.0);
         let k = if r.soldier_step > 0.0 { 1.0 + over / r.soldier_step } else { 1.0 };
         self.rules.soldier_cost = (self.price_base * k).round();
     }

@@ -59,6 +59,21 @@ Built on #937 (no repair under attack). `run::WALL_HP` unchanged until the
 owner plays it; numbers in `Reports/wall-balance-2026-11-28.md`. Next: the
 bot never hardens or repairs walls; teach it if a wall census is asked for.
 
+**2026-11-28, recruit training (thread "Add build time to recruiting
+soldiers").** Owner 17:07Z: a bought soldier trains 6 s, several queue.
+`Rules::recruit_time` (0 by default, a run sets `run::RECRUIT_TIME` = 6);
+`Game::buy` pays and pushes to `Game::recruits` (the commanded squad, or
+None); `Game::train` (in `finish_step`, before `campaign_rules`) joins the
+front one through `Game::enlist`; `Game::army` (alive + training) is what
+the cap, `reprice` and every buying hand count. `Cmd::BuyNow` /
+`Game::buy_now` skip the training for staged scenes (hands at t < 1 s,
+runbot arenas, film.rs, `card=buyN`, `cutsquad`); `card=queueN` queues.
+HUD: Buy button wipe + badge (ui.rs: a labelled button's `wait` is now a
+badge on its icon), top bar "+N training", "joined" alert on arrival
+(`App::trained_seen`). Strategy bots (strat.rs, utility.rs, greedy,
+bot_hand, rescue) count `army()`. Not done: cancelling a queued recruit;
+wall and door repair (his same message, "yes"), left for the repair work.
+
 **2026-11-28, select, repair and re-arm buildings (thread "Select
 buildings to repair and re-arm").** Owner 15:53Z asked to click a building
 to see its health, repair it and change a turret's loadout; it existed only

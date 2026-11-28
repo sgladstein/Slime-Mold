@@ -510,7 +510,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     if n != usize::MAX {
                         while g.alive() < n.min(g.rules.max_squad) {
                             g.bank += g.rules.soldier_cost;
-                            if !g.buy() {
+                            if !g.apply(Cmd::BuyNow) {
                                 break;
                             }
                         }
@@ -958,6 +958,14 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     let wk = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.walkers));
                     let en = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.energy));
                     let alive: Vec<bool> = (0..g.world.e.n as usize).map(|q| !g.world.e.grows || en[q] >= 0.0).collect();
+                    // Each walker's side as the engine keeps it (the slot's
+                    // word, bit 15 out, engine.wgsl's `SIDE_OUT`), which the
+                    // walker sort carries with the walker, so `same side`
+                    // holds with the sort on; the move columns compare a
+                    // slot's place a second apart and need `sort=off`.
+                    let words: Vec<u32> = read_back(&device, &queue, &g.world.e.news).chunks_exact(4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+                    let dense = (g.world.e.dense_at / 4) as usize + slime_mould::gpu::DENSE_HEAD;
+                    let inward: Vec<usize> = (0..alive.len()).map(|q| words.get(dense + q).map_or(0, |w| ((w >> 15) & 1) as usize)).collect();
                     FLOW_LAST.with(|last| {
                         let mut last = last.borrow_mut();
                         let (w, h) = (g.world.e.dish.w, g.world.e.dish.h);
@@ -971,7 +979,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                         }
                         if last.len() == alive.len() {
                             let mut sum = vec![(0.0f32, 0.0f32, 0.0f32, 0.0f32, 0u32); bw * bh];
-                            // The same sums for each side (slot parity) apart.
+                            // The same sums for each side (`inward`) apart.
                             let mut sides = vec![(0.0f32, 0.0f32, 0.0f32, 0u32); 2 * bw * bh];
                             let (mut dense, mut moved) = (0u32, 0u32);
                             for q in 0..alive.len() {
@@ -994,7 +1002,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                                     sum[b].2 += l;
                                     sum[b].3 += l * l;
                                     sum[b].4 += 1;
-                                    let sd = &mut sides[(q & 1) * bw * bh + b];
+                                    let sd = &mut sides[inward[q] * bw * bh + b];
                                     sd.0 += dx;
                                     sd.1 += dy;
                                     sd.2 += l;
@@ -1018,14 +1026,14 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                                 let _ = std::fs::write(path, rows.join("\n"));
                             }
                             // Lanes (`stream_lanes`): of the walkers in full
-                            // blocks, the share of their 4 neighbours' walkers
-                            // on the same side (slot parity, the side it
-                            // streams); 0.5 mixed, 1 in lanes.
+                            // blocks, the share of their right and lower
+                            // neighbours on the same side (`inward`); 0.5
+                            // mixed, 1 in lanes.
                             let mut side = vec![0u8; w * h];
                             for q in 0..alive.len() {
                                 if alive[q] {
                                     let (x, y) = ((wk[4 * q].max(0.0) as usize).min(w - 1), (wk[4 * q + 1].max(0.0) as usize).min(h - 1));
-                                    side[y * w + x] = 1 + (q & 1) as u8;
+                                    side[y * w + x] = 1 + inward[q] as u8;
                                 }
                             }
                             let (mut same, mut pairs) = (0u32, 0u32);
@@ -1752,11 +1760,20 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        // `buyN`: N soldiers bought for the squad, as the card's Buy (a
-        // formation film wants a squad bigger than the landing's four).
+        // `buyN`: N soldiers bought for the squad, joined at once past their
+        // training (a formation film wants a squad bigger than the
+        // landing's four). `queueN`: N bought as the card's Buy does, into
+        // training (`Rules::recruit_time`), to film the queue.
         s if s.starts_with("buy") && s[3..].parse::<u32>().is_ok() => {
             let g = app.game.as_mut().unwrap();
             for _ in 0..s[3..].parse::<u32>().unwrap_or(0) {
+                g.bank = g.bank.max(1e5);
+                g.apply(Cmd::BuyNow);
+            }
+        }
+        s if s.starts_with("queue") && s[5..].parse::<u32>().is_ok() => {
+            let g = app.game.as_mut().unwrap();
+            for _ in 0..s[5..].parse::<u32>().unwrap_or(0) {
                 g.bank = g.bank.max(1e5);
                 g.apply(Cmd::Buy);
             }
@@ -1891,7 +1908,7 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, or buyN)")),
+        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN or queueN)")),
     }
     println!("  card: {step}");
     Ok(())
