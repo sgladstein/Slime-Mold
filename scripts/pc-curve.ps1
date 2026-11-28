@@ -81,6 +81,10 @@ $ArmDials = @{
     # but was often wiped by 2:00 on steps 7, 8 and 11 holding only 4 while
     # it built; the owner held 9. The same with a bigger guard at home.
     "hold10"    = "pumps=4,more=6,hold=10"
+    # The bot thread (11-28): a third of the win time on 44e64e8c was the
+    # mop-up, the squad idle while the last walkers (under Sense's floor of
+    # 8 a square) starved; mop=1000 hunts every square once that few are left.
+    "mop"       = "mop=1000"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }
