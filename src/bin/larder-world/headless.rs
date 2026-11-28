@@ -1784,25 +1784,33 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             let i = slime_mould::mould::larder_world::SPREAD_NAMES.iter().position(|&n| n == step).unwrap_or(0);
             app.squad_spread_step(i as u8);
         }
-        // `ghost[X]` (formations thread, 2026-11-28): the move button held,
-        // the commanded squad sent 25 cells east of its middle, its ghost
-        // showing there, at exact spread X if given (as a drag sets it).
+        // `ghost[X][@DEG]` (formations thread, 2026-11-28): the move button
+        // held 25 cells east of the commanded squad's middle, its ghost
+        // showing there, at exact spread X and turned to face DEG degrees
+        // (0 east, 90 south) if given, as a drag sets them; `release` lets
+        // go and sends it (since 21:57Z the order waits for the button).
+        // Again while held: the same point, a new spread or facing.
         s if s.starts_with("ghost") => {
-            let x = s[5..].parse::<f32>().ok();
+            let (x, deg) = s[5..].split_once('@').map_or((&s[5..], None), |(a, b)| (a, Some(b)));
+            let x = x.parse::<f32>().unwrap_or(0.0);
+            let face = deg.and_then(|d| d.parse::<f32>().ok()).map(|d| (d.to_radians().cos(), d.to_radians().sin()));
+            let held = app.sq.as_ref().and_then(|sq| sq.drag);
             let g = app.game.as_mut().unwrap();
             let Some(q) = g.active else { return Ok(()) };
-            let Some(m) = g.middle(q) else { return Ok(()) };
-            let sc = g.world.scale();
-            let at = (m.0 + 25.0 * sc, m.1);
-            let at = g.nearest_standable(at, 10.0 * sc).unwrap_or(at);
-            g.apply(Cmd::SquadOrder(q as u8, Order::Move(at.0, at.1)));
-            if let Some(x) = x {
-                g.apply(Cmd::Spread(q as u8, x));
-            }
+            let at = match held {
+                Some(d) => d.at,
+                None => {
+                    let Some(m) = g.middle(q) else { return Ok(()) };
+                    let sc = g.world.scale();
+                    let at = (m.0 + 25.0 * sc, m.1);
+                    g.nearest_standable(at, 10.0 * sc).unwrap_or(at)
+                }
+            };
             if let Some(sq) = app.sq.as_mut() {
-                sq.drag = Some(super::squadmode::MoveDrag::shown_at(q as u8, at));
+                sq.drag = Some(super::squadmode::MoveDrag::shown_at(q as u8, at, Some(Order::Move(at.0, at.1)), x, face));
             }
         }
+        "release" => app.move_send(),
         // Esc: no squad commanded, so a click on a building selects it.
         "free" => app.let_go(),
         // The pause menu as Esc opens it in play (the second polish pass,

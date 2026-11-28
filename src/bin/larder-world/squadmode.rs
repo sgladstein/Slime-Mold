@@ -8,9 +8,10 @@
 //!   (2026-11-21).
 //! - **Hold the left button**: every soldier in it fires at the cursor on
 //!   the same beat. It faces the cursor.
-//! - **Right click** sends it there as a squad; **held**, its formation
-//!   shows there and a drag spreads it out or closes it in (`MoveDrag`,
-//!   2026-11-28); on a crystal it stands by
+//! - **Right click** sends it there as a squad, as the button comes up;
+//!   **held**, its formation shows there, and a drag spreads it out or
+//!   closes it in and turns it round the point (`MoveDrag`, 2026-11-28);
+//!   on a crystal it stands by
 //!   and guards it (a slow income while no slime is on it, for as long as
 //!   it holds), **Ctrl + right click** drains it (fast, until it is gone
 //!   for both sides). No larder in this mode (`Rules::larder`).
@@ -136,7 +137,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
     [
         ("Your squad".to_string(), String::new()),
         (wasd.clone(), "Steer your squad; the camera follows it (paused, or no squad controlled: pan the camera)".to_string()),
-        ("Right click".into(), "Send it (hold to see it there, drag to spread it); on a crystal it guards it".into()),
+        ("Right click".into(), "Send it (hold: see it there, drag to spread and turn it, let go to send); on a crystal it guards it".into()),
         ("Shift + right click".into(), "Queue it: the squad goes there after what it is doing".into()),
         ("Ctrl + right click".into(), "On a crystal: drain it (fast, then it is gone)".into()),
         ("Right click a half-built building".into(), "Back to building it (nothing paid again)".into()),
@@ -207,16 +208,26 @@ pub(super) struct SquadInput {
 /// move that works as it does today but if you click and hold the ghost
 /// the of soliders in the new location in formation show up, then you can
 /// while holding the click drag the mouse to spread out or close in the
-/// formation"). The order goes when the button goes down, as before, so a
-/// click is as quick as ever; held past `GHOST_SECS`, or dragged past
-/// `DRAG_PX`, the formation shows where it will stand, and the cursor's
-/// distance from the point sets the spread (`Cmd::Spread`) of the squad
-/// and those commanded with it, live, till the button comes up.
+/// formation"). Held past `GHOST_SECS`, or dragged past `DRAG_PX`, the
+/// formation shows where it will stand; the cursor's distance from the
+/// point sets the spread and its way round the point the facing. Since
+/// 21:57Z the same day the order goes when the button comes up (owner:
+/// "The soldiers don't move to the new spot until you let of of the mouse.";
+/// till then it went on the way down and the squad walked off mid-drag),
+/// with the spread (`Cmd::Spread`) and the facing (`Cmd::FormFace`, "As
+/// you move the mouse around the click spot the formation rotates") for
+/// the squad and those commanded with it. A plain click sends it as it
+/// comes up, as before with the squad's own spread and facing.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct MoveDrag {
-    /// The squad commanded when it went down, and the point it was sent.
+    /// The squad commanded when it went down, and the point it is sent.
     pub(super) q: u8,
     pub(super) at: (f32, f32),
+    /// The order the button coming up sends (None: already sent, a film's).
+    pub(super) order: Option<Order>,
+    /// The facing the drag has set (the way from the point to the cursor),
+    /// None till it is a drag.
+    pub(super) face: Option<(f32, f32)>,
     /// Real seconds held.
     held: f32,
     /// The ghost shows.
@@ -224,15 +235,20 @@ pub(super) struct MoveDrag {
     /// The cursor has left the click's few pixels, so its distance sets the
     /// spread.
     dragged: bool,
-    /// The spread last sent, 0 none.
+    /// The spread the drag has set, 0 none.
     sent: f32,
 }
 
 impl MoveDrag {
     /// A held move already showing its ghost, without a drag (a film's
     /// `card=ghost` step).
-    pub(super) fn shown_at(q: u8, at: (f32, f32)) -> MoveDrag {
-        MoveDrag { q, at, held: GHOST_SECS, shown: true, dragged: false, sent: 0.0 }
+    pub(super) fn shown_at(q: u8, at: (f32, f32), order: Option<Order>, spread: f32, face: Option<(f32, f32)>) -> MoveDrag {
+        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread }
+    }
+
+    /// The button went down sending squad `q` on order `o` at `at`.
+    fn down(q: u8, at: (f32, f32), o: Order) -> MoveDrag {
+        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0 }
     }
 }
 
@@ -663,22 +679,23 @@ impl App {
                         };
                         // Shift queues it (`Cmd::SquadQueue`).
                         let shift = self.shift;
-                        if let Some(g) = self.game.as_mut() {
-                            g.apply(if shift { Cmd::SquadQueue(q, o) } else { Cmd::SquadOrder(q, o) });
-                        }
-                        // Held, a ghost and a drag's spread (`MoveDrag`): a
-                        // move or a guard sent now, not a drain, a build or a
-                        // queued order, and not on the minimap.
+                        // A move or a guard, not queued and not on the
+                        // minimap, waits for the button to come up
+                        // (`MoveDrag`): held, its ghost shows, and a drag
+                        // spreads and turns it. A drain, a build or a queued
+                        // order goes now.
                         let point = match o {
                             Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y) => Some((x, y)),
                             _ => None,
                         };
                         if let Some(at) = point.filter(|_| !shift && self.cursor_minimap().is_none()) {
-                            self.sq.as_mut().unwrap().drag = Some(MoveDrag { q, at, held: 0.0, shown: false, dragged: false, sent: 0.0 });
+                            self.sq.as_mut().unwrap().drag = Some(MoveDrag::down(q, at, o));
+                        } else if let Some(g) = self.game.as_mut() {
+                            g.apply(if shift { Cmd::SquadQueue(q, o) } else { Cmd::SquadOrder(q, o) });
                         }
                     }
-                } else if let Some(sq) = self.sq.as_mut() {
-                    sq.drag = None;
+                } else {
+                    self.move_send();
                 }
                 true
             }
@@ -960,27 +977,44 @@ impl App {
         // click that shook a hair set the spread to the tightest (the
         // review of 2026-11-28).
         let dpi = self.canvas.as_ref().map_or(1.0, |c| c.ui.dpi).max(1.0);
-        let Some(g) = self.game.as_mut() else { return };
+        let Some(g) = self.game.as_ref() else { return };
         if g.members(d.q as usize).is_empty() {
             self.sq.as_mut().unwrap().drag = None;
             return;
         }
         d.held += dt;
         // No cursor over the world (it is over the HUD, or a film has
-        // none): the spread stays as it is.
+        // none): the spread and the facing stay as they are.
         let dist = cursor.map(|c| (c.0 - d.at.0).hypot(c.1 - d.at.1));
         d.dragged |= dist.is_some_and(|x| x * zoom > DRAG_PX * dpi);
         d.shown |= d.dragged || d.held >= GHOST_SECS;
-        if let (true, Some(dist)) = (d.dragged, dist) {
-            let x = g.spread_for_reach(d.q as usize, dist);
-            if (x - d.sent).abs() > 0.02 {
-                for r in g.linked(d.q as usize) {
-                    g.apply(Cmd::Spread(r as u8, x));
-                }
-                d.sent = x;
+        if let (true, Some(dist), Some(c)) = (d.dragged, dist, cursor) {
+            d.sent = g.spread_for_reach(d.q as usize, dist);
+            // Inside the click's few pixels the way round is a hair's
+            // shake: the facing keeps the last one.
+            if dist * zoom > DRAG_PX * dpi {
+                d.face = Some(((c.0 - d.at.0) / dist, (c.1 - d.at.1) / dist));
             }
         }
         self.sq.as_mut().unwrap().drag = Some(d);
+    }
+
+    /// The move button came up (or the window lost it): the held move
+    /// goes, with the spread and the facing its drag set (`MoveDrag`).
+    pub(super) fn move_send(&mut self) {
+        let Some(d) = self.sq.as_mut().and_then(|sq| sq.drag.take()) else { return };
+        let (Some(o), Some(g)) = (d.order, self.game.as_mut()) else { return };
+        g.apply(Cmd::SquadOrder(d.q, o));
+        // After the order, which faces a line the way it is sent: the
+        // drag's spread and facing for every squad that went.
+        for r in g.linked(d.q as usize) {
+            if d.sent > 0.0 {
+                g.apply(Cmd::Spread(r as u8, d.sent));
+            }
+            if let Some(f) = d.face {
+                g.apply(Cmd::FormFace(r as u8, f.0, f.1));
+            }
+        }
     }
 
     /// The ghost of the held move (`MoveDrag`): for each squad sent, where
@@ -990,15 +1024,27 @@ impl App {
         let g = self.game.as_ref()?;
         let q = d.q as usize;
         let mut pts = Vec::new();
-        for r in g.linked(q) {
-            let at = g.squads[r].dest.or_else(|| g.members(r).first().and_then(|&k| match g.soldiers[k].order {
-                Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y) => Some((x, y)),
-                _ => None,
-            }));
-            let at = at.unwrap_or(d.at);
-            pts.extend(g.ghost_places(r, at, g.spread_own(r), g.squads[r].form_face));
+        // Where each squad commanded with it will go (`Game::link_offsets`,
+        // as the order spreads them), at the drag's spread, facing the
+        // drag's way or, till it is a drag, the way it will be sent (a line
+        // faces the way it is sent, `Game::send_squad`).
+        for (r, off) in g.link_offsets(q) {
+            let Some(off) = off else { continue };
+            let at = (d.at.0 + off.0, d.at.1 + off.1);
+            let x = if d.sent > 0.0 { d.sent } else { g.spread_own(r) };
+            let face = d.face.unwrap_or_else(|| {
+                g.middle(r)
+                    .filter(|m| (at.0 - m.0).hypot(at.1 - m.1) > 2.0 * g.world.scale())
+                    .and_then(|m| {
+                        let (dx, dy) = (at.0 - m.0, at.1 - m.1);
+                        let l = dx.hypot(dy);
+                        (l > 0.0).then(|| (dx / l, dy / l))
+                    })
+                    .unwrap_or(g.squads[r].form_face)
+            });
+            pts.extend(g.ghost_places(r, at, x, face));
         }
-        Some((pts, g.spread_own(q)))
+        Some((pts, if d.sent > 0.0 { d.sent } else { g.spread_own(q) }))
     }
 
     /// The bracket keys' and the films' spread step `i` (`SPREADS`) for
@@ -1015,11 +1061,12 @@ impl App {
 
     /// Focus lost: let go of the keys and the trigger.
     pub(super) fn squad_unfocus(&mut self) {
+        // A held move goes now: its button-up may never come, and the ghost
+        // would stay and the cursor go on setting the spread.
+        self.move_send();
         if let Some(sq) = self.sq.as_mut() {
             sq.keys = [false; 4];
-            // A held move ends too: its button-up may never come, and the
-            // ghost would stay and the cursor go on setting the spread.
-            sq.drag = None;
+
             let was = sq.firing;
             sq.firing = false;
             sq.fire_at = None;
