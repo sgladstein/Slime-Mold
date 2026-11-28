@@ -85,6 +85,10 @@ const PULSE_FAST: f32 = 150.0;
 /// half the range, with any touch full, planet 1 still beat 246 times
 /// in 150 s), and tempo and level run from there.
 const PULSE_FLOOR: f32 = 0.7;
+/// Kills a second that are a full fight to the score (log scale): planet 2,
+/// seed 1, squads bot peaked at 150 a second in its first big fight.
+const FIGHT_KILLS: f32 = 150.0;
+
 /// Walkers on one soldier that are full danger to the pulse.
 const TOUCH_FULL: f32 = 12.0;
 /// **A wall being eaten** (2026-11-28, the owner ticked it on the mix test
@@ -246,6 +250,12 @@ pub struct WorldStats {
     pub danger: f32,
     pub touching: u32,
     pub kills_per_sec: f32,
+    /// The score's heat (its `tension`), summed and counted a frame, and
+    /// its most.
+    pub heat_sum: f64,
+    pub heat_n: u64,
+    pub heat_peak: f32,
+    pub heat: f32,
     pub stolen_per_sec: f32,
     /// The mould's voice: inhales (flinches at gunfire), and its inputs
     /// last frame: hunger 0 ..= 1, growth (share of the body a second,
@@ -848,11 +858,22 @@ impl WorldListener {
             }
         }
         self.ended = g.end.is_some();
-        // The score: tense as the slime closes on the squad (the pulse's
-        // danger) and, a little, as it outgrows its start; calm once the
-        // planet is over.
+        // The score: how hot the fight is. Until 2026-11-28 this was the
+        // pulse's danger alone (the slime near or on the squad) and a little
+        // for a slime grown past its start; the owner, on the music loops:
+        // "Fight music should also scale to the intensity of the fight", so
+        // the kills a second (log, `FIGHT_KILLS` full) and the slime on the
+        // soldiers (`TOUCH_FULL` twice over, full) add to it. Danger alone
+        // reaches the middle (building to fight), a real fight the top.
         let grown = ((g.mould as f32 / self.mould0 - 1.0) * 0.25).clamp(0.0, 0.3);
-        let tension = if g.end.is_some() { 0.0 } else { (danger + grown).min(1.0) };
+        let kills = ((1.0 + self.kill_rate).ln() / (1.0 + FIGHT_KILLS).ln()).min(1.0);
+        let harm = (touching as f32 / (2.0 * TOUCH_FULL)).min(1.0);
+        let heat = 0.5 * danger + 0.3 * kills + 0.3 * harm + grown;
+        let tension = if g.end.is_some() { 0.0 } else { heat.min(1.0) };
+        self.stats.heat_sum += tension as f64;
+        self.stats.heat_peak = self.stats.heat_peak.max(tension);
+        self.stats.heat_n += 1;
+        self.stats.heat = tension;
         out.push(SoundCmd::Score { mood: self.mood, tension, level: self.music, hushed });
         self.body(g, ear, dt, killed, &mut out);
         self.news(g, ear, &mut out);
