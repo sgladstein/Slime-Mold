@@ -8,9 +8,12 @@ sources:
   - Reports/larder-sound-2026-11-12.md
   - Reports/mould-sound-2026-11-10.md
   - Reports/music-bed-2026-11-22/README.md
+  - Reports/music-loops-2026-11-28/README.md
+  - Reports/sound-mix-2026-11-28/README.md
   - Reports/sound-pass-2026-11-20.md
 code:
   - BAL_GUN
+  - CALM_RMS
   - CHEW_GAP
   - CRACK_GAP
   - DEFAULT_MASTER
@@ -22,6 +25,7 @@ code:
   - LOUDNESS_LAW
   - Listener::hear
   - MOODS
+  - Music
   - PIECE_MIN
   - PIECE_SHARE
   - PULSE_FLOOR
@@ -126,6 +130,20 @@ brings a low drone and a faint high beating pair, and thins the bells.
 ([page](https://claude.ai/artifact/WnCC7JYYUsqLKQVxk2gxgH)). Hear a mood
 alone with `cargo run --release --example scoreplay -- DIR`.
 
+**Loops** (2026-11-28, `Music`, `CALM_RMS`): music from files takes the
+pad's and bells' place, the air staying. `assets/music/<mood>/` (a biome's
+name, `menu`, or `any` for every planet without its own) holds up to three
+loops, `calm`, `build` and `fight` (`.ogg` or `.wav`), made as one piece at
+three intensities on one bar grid; one playhead runs them all, and the
+tension fades between them (`music::weights`: calm alone under 0.15, the
+fight layer whole over 0.85, equal power). A folder is scaled by its calm
+layer's loudness, so a generator's hot master lands where the pad sat and
+the fight layer stays louder. `LARDER_MUSIC=DIR` reads another folder,
+`LARDER_MUSIC=off` plays the pad. What ships is the owner's pick of four
+directions: C, a wet plucked bio-synth at 96 bpm, with D's slow theme moved
+into its key, made in code (`assets/music/make/stems.py`, numpy) as the
+first loops until gen-AI music is tried.
+
 ## Owner's word
 
 - 2026-11-10 19:22Z: "yes to sound" (this thread).
@@ -143,6 +161,10 @@ alone with `cargo run --release --example scoreplay -- DIR`.
   food sound ... the problem is more the lack of other sounds ... or maybe
   the background music is too much in the background or doesn't fit the
   mood well enough". The banking chime is cut; the rifle stays as it is.
+- 2026-11-28 15:10Z, the music directions page: picked C (wet bio-synth),
+  "C and D are best so far. But still need improvement. Have we tried
+  actually gen-AI for the music of a hybrid approach?"; 15:14Z, card:
+  "Stay code-made for now" (gen-AI he will try later). The loops.
 
 ## Tried and rejected
 
@@ -174,6 +196,8 @@ alone with `cargo run --release --example scoreplay -- DIR`.
 
 ## Sources
 
+- [music-loops-2026-11-28](../../Reports/music-loops-2026-11-28/README.md); the directions and loops pages and clips in that folder.
+- [sound-mix-2026-11-28](../../Reports/sound-mix-2026-11-28/README.md); the mix test page and clips in that folder.
 - [kit-sounds-2026-11-24](../../Reports/kit-sounds-2026-11-24/README.md); clips in that folder.
 - [music-bed-2026-11-22](../../Reports/music-bed-2026-11-22/README.md); page source and clips in that folder.
 - [sound-pass-2026-11-20.md](../../Reports/sound-pass-2026-11-20.md); page source in `Reports/sound-pass-2026-11-20/page/`.

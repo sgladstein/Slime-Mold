@@ -22,6 +22,8 @@ image = { version = "0.25.10", default-features = false, features = ["png", "gif
 pixels = "0.17"
 tiny-skia = { version = "0.11.4", default-features = false, features = ["std"] }
 winit = "0.30"
+lewton = "0.10"
+hound = "3.5"
 
 # Sound for `--bin organ`, the same arrangement Pixel_Physics uses: cpal needs
 # the ALSA headers on Linux, which neither cloud containers nor CI's
