@@ -51,6 +51,16 @@ const CHANNEL: usize = 1024;
 /// ms on every host we know; two seconds is a hundred missed.
 const STALL: Duration = Duration::from_secs(2);
 
+/// **A bank that plays nothing** (2026-11-28, the owner: "Still have a bug
+/// where the sound cuts out at some point during play": everything silent,
+/// back only after a restart, nothing changed in his audio; his logs had
+/// the stream calling all along, so `STALL` never fired). The bank is never
+/// truly silent while its master is up (the room's air plays under
+/// everything), so this long of exact zeros with the master up means the
+/// bank itself is stuck, however it got there: `healthy` says no and
+/// `sound::Output` opens a fresh device and bank, as for a dead stream.
+const SILENT: Duration = Duration::from_secs(3);
+
 /// A gap between two callbacks this long counts as late in [`Health`]: on
 /// WASAPI's shared mode the buffer holds about 10-20 ms, so a gap past
 /// 30 ms has almost surely played a stretch of silence.
@@ -76,12 +86,33 @@ pub struct Health {
     /// "Pro Audio" class, 2 time-critical, 3 neither took, 4 not a
     /// platform that needs it.
     pub priority: AtomicU32,
+    /// The loudest sample played since the last `take_out` (f32 bits; a
+    /// positive float's bits order as the float does), the master gain
+    /// and the voices sounding at the last callback (2026-11-28, the
+    /// owner: "Still have a bug where the sound cuts out at some point
+    /// during play"; his logs showed the stream calling all along, so the
+    /// silence, if it is the game's, is in what it rendered).
+    pub peak: AtomicU32,
+    pub master: AtomicU32,
+    pub voices: AtomicU32,
+    /// The bank's `recover`s so far (a sample that was not finite).
+    pub recovers: AtomicU64,
+    /// When, in µs from the stream's opening, a callback last played any
+    /// sound or had the master down: the silence check (`SILENT`).
+    pub sounding_us: AtomicU64,
 }
 
 impl Health {
     /// The longest gap and render since the last call, ms, and reset them.
     pub fn take_most(&self) -> (f32, f32) {
         (self.gap_us.swap(0, Ordering::Relaxed) as f32 / 1e3, self.render_us.swap(0, Ordering::Relaxed) as f32 / 1e3)
+    }
+
+    /// The loudest sample since the last call (0 ..= 1), reset; the master
+    /// and voices at the last callback.
+    pub fn take_out(&self) -> (f32, f32, u32) {
+        let peak = f32::from_bits(self.peak.swap(0, Ordering::Relaxed));
+        (peak, f32::from_bits(self.master.load(Ordering::Relaxed)), self.voices.load(Ordering::Relaxed))
     }
 
     pub fn priority_name(&self) -> &'static str {
@@ -109,6 +140,8 @@ pub struct Device {
     /// error is dead too.
     pub health: Arc<Health>,
     seen: (u64, Instant),
+    /// When the stream opened: `Health::sounding_us` counts from it.
+    base: Instant,
 }
 
 impl Device {
@@ -123,9 +156,10 @@ impl Device {
         let config = supported.config();
         let (tx, rx) = sync_channel(CHANNEL);
         let mut bank = VoiceBank::new(config.sample_rate, seed);
-        bank.set_music(super::music::Music::load_game(config.sample_rate));
+        bank.set_music(super::music::Music::load_cached(config.sample_rate));
         let (broken, health) = (Arc::new(AtomicBool::new(false)), Arc::new(Health::default()));
-        let flags = (broken.clone(), health.clone());
+        let base = Instant::now();
+        let flags = (broken.clone(), health.clone(), base);
         let stream = match format {
             cpal::SampleFormat::F32 => build::<f32>(&device, config, bank, rx, flags),
             cpal::SampleFormat::I16 => build::<i16>(&device, config, bank, rx, flags),
@@ -134,7 +168,7 @@ impl Device {
             other => return Err(format!("unsupported sample format {other:?}")),
         }?;
         stream.play().map_err(|e| format!("could not start the stream: {e}"))?;
-        Ok(Device { _stream: stream, tx, dropped: 0, broken, health, seen: (0, Instant::now()) })
+        Ok(Device { _stream: stream, tx, dropped: 0, broken, health, seen: (0, Instant::now()), base })
     }
 
     /// Whether the stream still plays: no error from it, and it asked for
@@ -147,6 +181,11 @@ impl Device {
         let n = self.health.calls.load(Ordering::Relaxed);
         if n != self.seen.0 {
             self.seen = (n, Instant::now());
+        }
+        let sounding = Duration::from_micros(self.health.sounding_us.load(Ordering::Relaxed));
+        if self.base.elapsed().saturating_sub(sounding) > SILENT + STALL {
+            eprintln!("sound: the bank played only silence for {} s with the master up; reopening", SILENT.as_secs());
+            return false;
         }
         self.seen.1.elapsed() < STALL
     }
@@ -161,7 +200,7 @@ impl Device {
     }
 }
 
-fn build<T>(device: &cpal::Device, config: cpal::StreamConfig, mut bank: VoiceBank, rx: Receiver<SoundCmd>, (broken, health): (Arc<AtomicBool>, Arc<Health>)) -> Result<cpal::Stream, String>
+fn build<T>(device: &cpal::Device, config: cpal::StreamConfig, mut bank: VoiceBank, rx: Receiver<SoundCmd>, (broken, health, base): (Arc<AtomicBool>, Arc<Health>, Instant)) -> Result<cpal::Stream, String>
 where
     T: SizedSample + FromSample<f32>,
 {
@@ -196,8 +235,20 @@ where
                 }
                 let buf = &mut scratch[..data.len()];
                 bank.render(buf, channels);
+                let mut peak = 0.0f32;
                 for (d, s) in data.iter_mut().zip(buf.iter()) {
                     *d = T::from_sample(*s);
+                    peak = peak.max(s.abs());
+                }
+                if peak.is_finite() {
+                    health.peak.fetch_max(peak.to_bits(), Ordering::Relaxed);
+                }
+                let (master, voices, recovers) = bank.live();
+                health.master.store(master.to_bits(), Ordering::Relaxed);
+                health.voices.store(voices, Ordering::Relaxed);
+                health.recovers.store(recovers, Ordering::Relaxed);
+                if peak > 0.0 || master < 1e-6 || !peak.is_finite() {
+                    health.sounding_us.store(base.elapsed().as_micros() as u64, Ordering::Relaxed);
                 }
                 health.render_us.fetch_max(now.elapsed().as_micros() as u64, Ordering::Relaxed);
             },

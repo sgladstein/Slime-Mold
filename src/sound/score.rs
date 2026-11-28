@@ -58,6 +58,13 @@ const BELLS: usize = 4;
 /// (`synth::BAL_GUN`); 0.12 sat too far in the background.
 pub const SCORE_LEVEL: f32 = 0.36;
 
+/// Seconds the loops hold a fight's level after it eases, and over which
+/// they then fall (`Score::music_t`): a fight's lull, a few seconds of
+/// building, keep their layer; a fight that is over lets it go in about
+/// half a minute.
+pub const MUSIC_HOLD: f32 = 12.0;
+pub const MUSIC_FALL: f32 = 10.0;
+
 /// One planet's music and air.
 #[derive(Clone, Copy, Debug)]
 pub struct MoodSpec {
@@ -240,8 +247,12 @@ pub struct Score {
     cur: Option<usize>,
     pos: usize,
     fade: f32,
-    /// Each layer's weight now, eased toward `weights` at the tension.
-    w_now: [f32; 3],
+    /// The loops' own tension: up with the fight in about 1.5 s, held
+    /// `MUSIC_HOLD` s at its last peak, then down over `MUSIC_FALL` s.
+    music_t: f32,
+    hold: f32,
+    /// Each layer's weight now, eased toward `weights` at `music_t`.
+    w_now: [f32; 4],
     /// The code-made pad's share: 1 on a planet without loops, 0 with.
     pad_gain: f32,
 }
@@ -280,7 +291,9 @@ impl Score {
             cur: None,
             pos: 0,
             fade: 0.0,
-            w_now: [1.0, 0.0, 0.0],
+            music_t: 0.0,
+            hold: 0.0,
+            w_now: [1.0, 0.0, 0.0, 0.0],
             pad_gain: 1.0,
         }
     }
@@ -290,6 +303,11 @@ impl Score {
         self.music = music;
         self.cur = None;
         self.fade = 0.0;
+    }
+
+    /// The loops' held tension and each layer's weight now.
+    pub fn music_state(&self) -> (f32, [f32; 4]) {
+        (self.music_t, self.w_now)
     }
 
     /// The set this mood plays, if any.
@@ -445,8 +463,22 @@ impl Score {
             }
             let pad_to = if want.is_some() { 0.0 } else { 1.0 };
             self.pad_gain += (pad_to - self.pad_gain) * (dt / 0.5).min(1.0);
+            // The owner, 2026-11-28: "Make sure everything transitions
+            // well because you don't want to start building one pump which
+            // takes only a few seconds and then the music just cuts in and
+            // out." The tension rises fast and is then held a while at its
+            // peak before it eases, so a short spike brings the next layer
+            // and keeps it, not a few seconds of it.
+            if self.tension >= self.music_t {
+                self.music_t += (self.tension - self.music_t) * (dt / 1.5).min(1.0);
+                self.hold = MUSIC_HOLD;
+            } else if self.hold > 0.0 {
+                self.hold -= dt;
+            } else {
+                self.music_t += (self.tension - self.music_t) * (dt / MUSIC_FALL).min(1.0);
+            }
             if let (Some(m), Some(c)) = (self.music.as_ref(), self.cur) {
-                let w = weights(m.sets[c].layers.len(), self.tension_now);
+                let w = weights(m.sets[c].layers.len(), self.music_t);
                 for (n, t) in self.w_now.iter_mut().zip(w) {
                     *n += (t - *n) * dt.min(1.0);
                 }
