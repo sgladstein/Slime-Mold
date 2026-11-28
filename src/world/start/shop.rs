@@ -1406,14 +1406,16 @@ impl StartMenu {
         const ORDER: [&str; 11] = ["Range", "Rate", "Aim", "Arc", "Shots", "Strike", "Over walls", "Budget", "Slots", "Card slots", "Reach"];
         labels.sort_by_key(|l| ORDER.iter().position(|o| o == l).unwrap_or(ORDER.len()));
         // Each gun's estimated damage a second with your cards (`Shop::dps`,
-        // `ShopRow::dps`; the owner, 2026-11-22) heads its numbers.
-        // (Its slot in the turrets' table too, empty, so the columns line
-        // up.)
-        let dps = shop.dps.is_some();
-        if dps {
+        // `ShopRow::dps`; the owner, 2026-11-22) heads its numbers, and
+        // each turret design's, one turret with its loadout's cards
+        // (`dps::turret_estimate`; the review of 11-28: the turrets' table
+        // had the column's slot, empty, so a turret could not be weighed
+        // against a gun). The same column in both tables.
+        let turret_dps = shop.rows.iter().any(|r| r.area == ShopArea::Turrets && r.dps.is_some());
+        if shop.dps.is_some() || turret_dps {
             labels.insert(0, "DPS".into());
         }
-        let dps = dps && which == ShopArea::Guns;
+        let dps = if which == ShopArea::Guns { shop.dps.is_some() } else { turret_dps };
         let name_w = (area.w * if labels.len() > 8 { 0.26 } else { 0.34 }).max(150.0 * s);
         let price_w = 78.0 * s;
         let col_w = ((area.w - name_w - price_w) / labels.len().max(1) as f32).max(1.0);
@@ -1440,7 +1442,9 @@ impl StartMenu {
             c.text_fit(Weight::SemiBold, 14.5 * s, (r.x + 14.0 * s + ic, mid), Align::Left, &name, name_w - 22.0 * s - ic, TEXT);
             for (k, l) in labels.iter().enumerate() {
                 if dps && k == 0 {
-                    let (mine, this) = (shop.base().0, if row.on { shop.base().0 } else { row.dps });
+                    // A gun against the gun you carry; a turret against
+                    // the design in the loadout shown, if it has one.
+                    let (mine, this) = if which == ShopArea::Guns { (shop.base().0, if row.on { shop.base().0 } else { row.dps }) } else { (yours.and_then(|y| y.dps), row.dps) };
                     let Some(v) = this else { continue };
                     let ink = match mine {
                         Some(m) if !row.on && v > m + 0.05 => GOOD,

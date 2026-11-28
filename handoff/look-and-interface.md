@@ -48,6 +48,13 @@ twice: a dark vertical line every 18 px across the dimmed planet. Now on
 whole pixels, edge to edge (`start.rs`). The star map's route merged as
 #920.
 
+**11-28, turret DPS (independent review via the coordinator):** the
+turrets' table has a DPS column (`dps::turret_estimate`, `turret_rate`
+in `src/mould/dps.rs`; `menu.rs` fills `ShopRow::dps` for `Pick::Turret`
+bare and `Pick::CarryTurret` with its loadout's cards; `gun_table` colours
+a turret against the carried design), and a turret loadout's slots line
+uses it too (`profile_with`). Mortar 3.2 where the rifle model said 8.6.
+
 **11-28, star map round two (Scott 15:02Z: "Go with option B but work in
 making the planets look more realistic ... The wobbliness of a looks very
 artificial ... something that bothers me about the perfectly aligned sharp
