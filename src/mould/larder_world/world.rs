@@ -187,6 +187,14 @@ pub trait World {
     /// recent places, each place's age added (`u32::MAX` past its reach),
     /// or empty for none.
     fn set_hunt_field(&mut self, _field: Vec<u32>) {}
+    /// **The body passes it on** (2026-11-28, the scent thread's
+    /// experiment; `gpu::Settings::prey_news` with `prey_life`): whether
+    /// slime that smells the prey trail tells the slime it touches on the
+    /// GPU, which takes the hunt field's place (`Game::time_hunt` builds
+    /// none). GPU only.
+    fn prey_news(&self) -> bool {
+        false
+    }
     /// **The fort** (2026-11-18, the Enemy lane): whether the slime sets
     /// on a mask the game gives it, so the game builds one
     /// (`Game::time_fort`). A rule of the GPU engine only, as the lure's

@@ -1287,6 +1287,10 @@ impl World for GpuWorld {
         self.s.hunt_pull > 0.0
     }
 
+    fn prey_news(&self) -> bool {
+        self.s.prey_life > 0.0 && self.s.prey_news > 0.0
+    }
+
     fn set_hunt_field(&mut self, field: Vec<u32>) {
         self.e.write_hunt_field(&field);
     }
@@ -1758,6 +1762,9 @@ mod tests {
         }
         fn hunt_pull(&self) -> bool {
             self.g.hunt_pull()
+        }
+        fn prey_news(&self) -> bool {
+            self.g.prey_news()
         }
         fn set_hunt_field(&mut self, field: Vec<u32>) {
             self.g.set_hunt_field(field)

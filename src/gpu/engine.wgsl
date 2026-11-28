@@ -279,6 +279,11 @@ struct Params {
     // log, the floor it is smelled from and the stamp's squared radius.
     prey_keep: f32, prey_spread: f32, prey_lay: f32, prey_eat: f32,
     prey_w: f32, prey_lambda: f32, prey_floor: f32, prey_r2: u32,
+    // The body passes it on (2026-11-28, Params 1312 to 1328; `news_at`):
+    // the fine steps a cell keeps the news that slime smelled the squad,
+    // its age and its hops together (0 off), the age a hop over bare
+    // agar costs (0: the news stays in the slime), and two spare words.
+    news_mem: f32, news_gap: f32, news_pad1: f32, news_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -1472,6 +1477,21 @@ fn prey_near(x: f32, y: f32, a: f32, so: f32, lh: f32) -> f32 {
     let lp = log(max(prey_at(i), 0.01 * P.prey_floor));
     return clamp(P.prey_lambda * (lp - lh), -so, so);
 }
+// The body's news of the squad (the germ fields' fifth block; the trail
+// pass): the step it was heard less its hops, 0 for none. The lean at a
+// sensor: the hops nearer the news it is there, at most the sensor's
+// reach either way, as the hunt's walking distance; a sensor on a cell
+// with no news (no slime there) tells nothing.
+fn news_at(i: u32) -> f32 {
+    return germ_in[4u * P.w * P.h + i];
+}
+fn news_near(x: f32, y: f32, a: f32, so: f32, vh: f32) -> f32 {
+    let i = cell(x + cos(a) * so, y + sin(a) * so);
+    if (i == NONE) { return 0.0; }
+    let v = news_at(i);
+    if (v <= 0.0) { return 0.0; }
+    return clamp(v - vh, -so, so);
+}
 // **The heartbeat** (2026-11-20, `Game::time_heart`): real slime mould
 // pulses, its cytoplasm streaming out and back every minute or two in
 // waves that run through the whole body. Here a beat runs outward from the
@@ -1803,6 +1823,18 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
                 if (f > -1.0e5) { f += P.prey_w * prey_near(wk.x, wk.y, h, so, lh); }
                 if (fl > -1.0e5) { fl += P.prey_w * prey_near(wk.x, wk.y, h - sa, so, lh); }
                 if (fr > -1.0e5) { fr += P.prey_w * prey_near(wk.x, wk.y, h + sa, so, lh); }
+            }
+        }
+        // The body's news (`news_at`): a calm walker that does not smell
+        // the trail itself but whose slime has heard of it leans toward
+        // where the news came from, by the hunt's pull, along the slime
+        // that carried it. With it on the game builds no hunt field.
+        if (lb == 0u && !on_prey && P.news_mem > 0.0 && P.prey_w > 0.0) {
+            let vh = news_at(here);
+            if (vh > 0.0) {
+                if (f > -1.0e5) { f += P.prey_w * news_near(wk.x, wk.y, h, so, vh); }
+                if (fl > -1.0e5) { fl += P.prey_w * news_near(wk.x, wk.y, h - sa, so, vh); }
+                if (fr > -1.0e5) { fr += P.prey_w * news_near(wk.x, wk.y, h + sa, so, vh); }
             }
         }
         // **The hunt** (2026-11-26, the Lab; `hunt_dist`): a calm walker
@@ -2661,6 +2693,42 @@ fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
             if (atomicLoad(&occ[i]) > 0u) { pv *= P.prey_eat; }
         }
         germ_out[3u * c + i] = pv;
+        // **The body passes it on** (the owner's idea, 11-28 15:57Z: "if
+        // one Walker can smell you that information goes to all connected
+        // slime"; the germ fields' fifth block, `Settings::prey_news`): a
+        // cell holding slime that smells the trail (over `prey_floor`)
+        // hears the news now, the step's count plus one; every other cell
+        // holding slime takes the freshest of its eight neighbours', one
+        // step older a hop, so the news runs a cell a fine step and only
+        // through connected slime: a cell with no walker and no tube (the
+        // trail over `tube`, as a crystal counts as reached) holds none,
+        // and a piece cut off hears nothing. (Walkers alone first: the
+        // body is a sparse net of walkers, one cell's gap broke the news,
+        // and planet 2 played as if no hunt were on, 11-28.) News older,
+        // in its age and hops together, than `news_mem` fine steps is
+        // dropped.
+        // With `news_gap` > 0 the news also crosses bare agar, at that
+        // many steps of age a cell, so a piece of slime near the one that
+        // heard hears too: through slime a cell a step costs a step, over
+        // bare ground `news_gap` (so it reaches `news_mem / news_gap`
+        // cells past the slime's edge).
+        if (P.news_mem > 0.0) {
+            var nv = 0.0;
+            let body = atomicLoad(&occ[i]) > 0u || trail_in[i] > P.tube;
+            if ((body || (P.news_gap > 0.0 && agar[i] != 0u)) && x != 0u && y != 0u && x + 1u != P.w && y + 1u != P.h) {
+                nv = germ_in[4u * c + i];
+                let cost = select(P.news_gap, 1.0, body);
+                for (var q = 0u; q < 8u; q++) {
+                    let d = NEIGH8[q];
+                    let o = germ_in[4u * c + u32(i32(y) + d.y) * P.w + u32(i32(x) + d.x)];
+                    if (o > 0.0) { nv = max(nv, o - cost); }
+                }
+                let now = f32(S.t) + 1.0;
+                if (body && pv > P.prey_floor) { nv = now; }
+                if (now - nv > P.news_mem) { nv = 0.0; }
+            }
+            germ_out[4u * c + i] = nv;
+        }
     }
     if (gone) {
         trail_out[i] = 0.0;

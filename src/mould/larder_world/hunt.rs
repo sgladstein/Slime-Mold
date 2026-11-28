@@ -55,6 +55,16 @@ impl<W: World> Game<W> {
         // `on_prey`). A trail-only hunt (11-28, the first build: this
         // returned here) reached 10 to 20 fine cells against this field's
         // 80 dish cells, and on planet 2 played as if no hunt were on.
+        // With the body's news on (`prey_news`, the owner's idea 11-28
+        // 15:57Z) the slime that smells the trail tells the slime it
+        // touches, on the GPU, and that takes this field's place.
+        if self.world.prey_news() {
+            if self.hunt.set || self.hunt.way.is_some() {
+                self.hunt = Hunt::default();
+                self.world.set_hunt_field(Vec::new());
+            }
+            return;
+        }
         if let Some(way) = self.hunt.way.take() {
             self.world.set_hunt_field(way.finish());
         } else if self.hunt.set {

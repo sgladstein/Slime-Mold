@@ -69,8 +69,8 @@ pub const CLAIM_LAND: u32 = 116;
 pub const DRAW_SPORE_H: u32 = 117;
 pub const DRAW_SLEEP_DIE: u32 = 118;
 
-/// Bytes in `Params` (324 words).
-pub const PARAMS_BYTES: usize = 1312;
+/// Bytes in `Params` (332 words).
+pub const PARAMS_BYTES: usize = 1328;
 /// Where the prey trail's two rows sit in `Params` (2026-11-28, the scent
 /// thread's experiment; Params grew from 1280 to 1312, after the hunt's
 /// row): its keep a fine step (0 off), its spread, its stamp and its keep
@@ -567,6 +567,24 @@ pub struct Settings {
     pub prey_lambda: f32,
     pub prey_floor: f32,
     pub prey_r: f32,
+    /// **The body passes it on** (`prey_news=S`, 2026-11-28, the owner's
+    /// idea at 15:57Z: "if one Walker can smell you that information goes
+    /// to all connected slime"; 0 off, as here; only with `prey_life`):
+    /// slime that smells the prey trail tells the slime it touches, a cell
+    /// a fine step and only through cells holding walkers (engine.wgsl's
+    /// trail pass, the germ fields' fifth block), and a calm walker that
+    /// has heard leans toward where the news came from, by the hunt's
+    /// pull, along the slime that carried it. News is dropped once its age
+    /// and its hops together pass `prey_news` seconds of fine steps. With
+    /// it on the game builds no hunt field (`Game::time_hunt`): the slime
+    /// knows only what some connected part of it smells.
+    pub prey_news: f32,
+    /// What a hop of the body's news over bare agar costs, in fine steps
+    /// of its age (`prey_news_gap=G`; 0, as here: the news stays in the
+    /// slime, the owner's idea as said). Through slime a hop costs one;
+    /// at G it reaches `prey_news` / G of its seconds past the slime's
+    /// edge, so a piece near the one that heard hears too.
+    pub prey_news_gap: f32,
     /// **The tether** (`tether=N`, 2026-11-18, the Enemy lane, from the
     /// Lab's one-body prototype; 0 off, as here): a walker on its own way
     /// out from the body (a breakaway, a cut-off walker making for food;
@@ -989,6 +1007,8 @@ impl Settings {
             prey_lambda: 60.0,
             prey_floor: 0.1,
             prey_r: 2.0,
+            prey_news: 0.0,
+            prey_news_gap: 0.0,
             tether: 0,
             crystal_keep: false,
             ceiling: 0,
@@ -1352,6 +1372,8 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "prey_lambda" => s.prey_lambda = f()?.max(0.0),
         "prey_floor" => s.prey_floor = f()?.max(1.0e-12),
         "prey_r" => s.prey_r = f()?.max(0.0),
+        "prey_news" => s.prey_news = f()?.max(0.0),
+        "prey_news_gap" => s.prey_news_gap = f()?.max(0.0),
         // The tether (`tether=N`, 2026-11-18): slime on its way out from
         // the body steps only where it touches N others (Lab, one body:
         // Reports/lab-body-2026-11-18; 2 its pick).
@@ -2212,7 +2234,7 @@ impl Engine {
         let gdep = zeros("gdep", 3 * cells as usize * 4);
         // The third block (11-14) is the gas cloud, the fourth (11-28, the
         // scent thread's experiment) the prey trail (`Settings::prey_life`).
-        let germ = [zeros("germ0", 4 * cells as usize * 4), zeros("germ1", 4 * cells as usize * 4)];
+        let germ = [zeros("germ0", 5 * cells as usize * 4), zeros("germ1", 5 * cells as usize * 4)];
         let edep = zeros("edep", 2 * blocks * cells as usize * 4);
         let bdep = zeros("bdep", 4 * blocks * cells as usize * 4);
         let species = [zeros("species0", nsp as usize * cells as usize * 4), zeros("species1", nsp as usize * cells as usize * 4)];
@@ -2849,6 +2871,9 @@ impl Engine {
         let prey_w = if prey_keep > 0.0 { s.hunt_pull } else { 0.0 };
         b.extend(f32_bytes(&[prey_keep, s.prey_spread, s.prey_lay, s.prey_eat, prey_w, s.prey_lambda, s.prey_floor]));
         b.extend(u32_bytes(&[squad::r2(s.prey_r)]));
+        // The body's news (`prey_news`), in fine steps, only with the trail.
+        let news_mem = if prey_keep > 0.0 { s.prey_news * PREY_TPS * self.dish.p.substeps.clamp(1, 255) as f32 } else { 0.0 };
+        b.extend(f32_bytes(&[news_mem, s.prey_news_gap, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
