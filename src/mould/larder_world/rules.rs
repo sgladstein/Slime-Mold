@@ -347,9 +347,10 @@ pub struct Rules {
     /// **A bought soldier's training time**, game seconds (owner,
     /// 2026-11-28 17:07Z: "recruiting new soldiers should have a build
     /// time. Let's start with 6 seconds per soldier. Of course you can
-    /// queue multiple at once"). Buying pays at once and puts the soldier
-    /// in one queue (`Game::recruits`); the front one trains, and joins
-    /// when its time is up, then the next starts. 0 is off: a bought
+    /// queue multiple at once"). Buying pays at once and the commanded
+    /// squad trains the soldier (`Game::training`): one at a time in a
+    /// squad, every squad at once, each joining the squad that trained it.
+    /// 0 is off: a bought
     /// soldier joins at once (the default here, for the tests and the old
     /// modes; a run sets it, `run::RECRUIT_TIME`).
     #[serde(default)]

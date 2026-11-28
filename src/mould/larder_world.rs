@@ -396,6 +396,16 @@ pub struct BulletMods {
     pub seek: u8,
 }
 
+/// A soldier in training (`Game::training`, `Rules::recruit_time`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(serde::Serialize, serde::Deserialize)]
+pub struct Recruit {
+    /// The squad training it, which it joins; None outside the squad mode.
+    pub squad: Option<u8>,
+    /// Seconds of training left (only the first of a squad's runs down).
+    pub left: f32,
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(bound(serialize = "", deserialize = "W: 'static"))]
 pub struct Game<W: World> {
@@ -411,13 +421,14 @@ pub struct Game<W: World> {
     /// before): `Rules::soldier_cost` is the price now.
     pub price_base: f32,
     /// **Soldiers in training** (`Rules::recruit_time`, 2026-11-28), paid
-    /// for, in the order bought: each the squad it was bought for (the
-    /// commanded one then), None for the default. The front one trains.
+    /// for, in the order bought, each with the squad that trains it. Each
+    /// squad trains its own one at a time, and squads train at once
+    /// (owner's card, 2026-11-28 22:10Z thread: "It should be clear who is
+    /// building the soldiers"): the first of each squad's runs down
+    /// (`Game::train`). Named `training`: the 11-28 build's `recruits`, one
+    /// shared queue, is dropped from an old save.
     #[serde(default)]
-    pub recruits: Vec<Option<u8>>,
-    /// Seconds left on the front recruit's training.
-    #[serde(default)]
-    pub recruit_left: f32,
+    pub training: Vec<Recruit>,
     /// Recruits that have finished training and joined, for the window's
     /// "joined" alert.
     #[serde(default)]
@@ -829,8 +840,7 @@ impl<W: World> Game<W> {
             bank: rules.start_bank,
             spent: 0.0,
             price_base: 0.0,
-            recruits: Vec::new(),
-            recruit_left: 0.0,
+            training: Vec::new(),
             trained: 0,
             harvested: 0.0,
             stolen: 0.0,
@@ -1200,11 +1210,11 @@ impl<W: World> Game<W> {
         self.soldiers.iter().filter(|s| s.alive).count()
     }
 
-    /// The soldiers alive and those in training (`Game::recruits`): what
+    /// The soldiers alive and those in training (`Game::training`): what
     /// the squad's cap, the price and every buying hand count, so a queue
     /// can't buy past the cap or at the small army's price.
     pub fn army(&self) -> usize {
-        self.alive() + self.recruits.len()
+        self.alive() + self.training.len()
     }
 
 }

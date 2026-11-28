@@ -406,26 +406,43 @@ impl<W: World> Game<W> {
         }
     }
 
-    /// Buy a soldier: paid now; with `Rules::recruit_time` it trains in
-    /// the queue (`Game::recruits`, joined by `Game::train`), else it joins
-    /// at once. False where the bank, the cap (counting those in training)
-    /// or a wiped squad refuses it.
+    /// Buy a soldier: paid now; with `Rules::recruit_time` the squad you
+    /// command trains it (`Game::training`, joined by `Game::train`), else
+    /// it joins at once. With none commanded, the lowest live squad trains
+    /// it. False where the bank, the cap (counting those in training) or a
+    /// wiped squad refuses it.
     pub fn buy(&mut self) -> bool {
         if !self.pay_soldier() {
             return false;
         }
         if self.rules.recruit_time > 0.0 {
-            if self.recruits.is_empty() {
-                self.recruit_left = self.rules.recruit_time;
-            }
-            let q = self.active.filter(|_| self.rules.squads).map(|q| q as u8);
-            self.recruits.push(q);
+            let squad = self.trainer();
+            self.training.push(super::Recruit { squad, left: self.rules.recruit_time });
         } else {
             self.enlist(None);
         }
         // The next one's price, with this one counted (`Rules::soldier_step`).
         self.reprice();
         true
+    }
+
+    /// The squad a soldier bought now would train in: the commanded one
+    /// with members, else the lowest live squad; None outside the squad
+    /// mode or with no squad left.
+    pub fn trainer(&self) -> Option<u8> {
+        if !self.rules.squads {
+            return None;
+        }
+        let has = |q: usize| q < self.squads.len() && !self.members(q).is_empty();
+        self.active.filter(|&q| has(q)).or_else(|| self.live_squads().first().copied()).map(|q| q as u8)
+    }
+
+    /// Squad `q`'s soldiers in training (`None`: those of no squad), and
+    /// the first one's seconds left.
+    pub fn training_of(&self, q: Option<u8>) -> (usize, f32) {
+        let mine = self.training.iter().filter(|r| r.squad == q);
+        let left = self.training.iter().find(|r| r.squad == q).map_or(0.0, |r| r.left);
+        (mine.count(), left)
     }
 
     /// Buy a soldier who joins at once, whatever `Rules::recruit_time`
@@ -451,21 +468,49 @@ impl<W: World> Game<W> {
         true
     }
 
-    /// **Training** (`Rules::recruit_time`, 2026-11-28): the front recruit's
-    /// time runs down by `ticks`; when it is up the soldier joins (the squad
-    /// it was bought for if that still stands, else as a bought one does)
-    /// and the next one starts. One at a time, so five queued take 30 s.
-    /// Nothing joins a squad that is gone where that ends the round.
+    /// **Training** (`Rules::recruit_time`, 2026-11-28): each squad's first
+    /// recruit's time runs down by `ticks`, all squads at once; when it is
+    /// up the soldier joins that squad, and its next starts. A squad gone
+    /// (wiped, or emptied into others) hands its queue to the lowest live
+    /// squad (owner's 22:10Z ask: who trains each one must stay clear; a
+    /// merge hands it to the squad merged into, `squad_cmd`). Nothing joins
+    /// a squad that is gone where that ends the round.
     pub(super) fn train(&mut self, ticks: u64) {
-        if self.recruits.is_empty() || (self.rules.wipe_ends > 0.0 && self.alive() == 0) {
+        if self.training.is_empty() || (self.rules.wipe_ends > 0.0 && self.alive() == 0) {
             return;
         }
-        self.recruit_left -= ticks as f32 / self.rules.tps as f32;
-        while self.recruit_left <= 0.0 && !self.recruits.is_empty() {
-            let q = self.recruits.remove(0);
-            self.enlist(q.map(usize::from));
-            self.trained += 1;
-            self.recruit_left = if self.recruits.is_empty() { 0.0 } else { self.recruit_left + self.rules.recruit_time.max(1e-3) };
+        if self.rules.squads {
+            let to = self.live_squads().first().map(|&q| q as u8);
+            for k in 0..self.training.len() {
+                let q = self.training[k].squad;
+                if q.is_none_or(|q| self.members(q as usize).is_empty()) {
+                    self.training[k].squad = to;
+                }
+            }
+        }
+        let dt = ticks as f32 / self.rules.tps as f32;
+        let mut seen: Vec<Option<u8>> = Vec::new();
+        let mut k = 0;
+        while k < self.training.len() {
+            let q = self.training[k].squad;
+            if seen.contains(&q) {
+                k += 1;
+                continue;
+            }
+            seen.push(q);
+            self.training[k].left -= dt;
+            if self.training[k].left <= 0.0 {
+                // Its overshoot carries to the squad's next.
+                let over = -self.training[k].left;
+                self.training.remove(k);
+                self.enlist(q.map(usize::from));
+                self.trained += 1;
+                if let Some(n) = self.training[k..].iter_mut().find(|r| r.squad == q) {
+                    n.left -= over;
+                }
+                continue;
+            }
+            k += 1;
         }
     }
 

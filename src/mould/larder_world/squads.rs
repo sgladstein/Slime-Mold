@@ -1645,6 +1645,10 @@ impl<W: World> Game<W> {
                 if self.active == Some(b as usize) {
                     self.active = Some(a as usize);
                 }
+                // Its soldiers in training join with it (`Game::train`).
+                for r in self.training.iter_mut().filter(|r| r.squad == Some(b)) {
+                    r.squad = Some(a);
+                }
                 // Gather the joined squad into one formation.
                 if self.squads[a as usize].steer == (0.0, 0.0) && self.squads[a as usize].dest.is_none() {
                     self.squads[a as usize].dest = self.middle(a as usize);

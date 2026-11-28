@@ -48,6 +48,16 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-28 evening, per-squad training.** Owner 22:10Z: make clear who
+trains each recruit with splits and several squads. `Game::training`
+(Vec<Recruit {squad, left}>, replaces `recruits`/`recruit_left`): each
+squad's first runs down, all squads at once (`Game::train`); `trainer()`
+picks the commanded squad, else the lowest; `training_of(q)`. Split keeps
+the queue on the original index; Merge re-tags b's to a (squads.rs); an
+emptied squad's queue goes to the lowest live squad each step. `SquadRow::
+training` draws "+N" and a blue bar on the tile (ui.rs). Card step
+`commandN`. Design card A/B sent; A built.
+
 **2026-11-28, wall repair priced and paced by the placed wall (thread
 "Balance check the walls", owner's card 17:56Z "Fix repair, leave wall
 health").** `Game::wall_need` returns the placed health too (cells x

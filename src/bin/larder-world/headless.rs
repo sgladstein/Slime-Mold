@@ -1771,6 +1771,11 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
                 g.apply(Cmd::BuyNow);
             }
         }
+        // `commandN`: squad N (from 1) commanded, as its key does.
+        s if s.starts_with("command") && s[7..].parse::<u8>().is_ok_and(|n| n > 0) => {
+            let g = app.game.as_mut().unwrap();
+            g.apply(Cmd::Active(s[7..].parse::<u8>().unwrap_or(1) - 1));
+        }
         s if s.starts_with("queue") && s[5..].parse::<u32>().is_ok() => {
             let g = app.game.as_mut().unwrap();
             for _ in 0..s[5..].parse::<u32>().unwrap_or(0) {
@@ -1908,7 +1913,7 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN or queueN)")),
+        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN, queueN or commandN)")),
     }
     println!("  card: {step}");
     Ok(())

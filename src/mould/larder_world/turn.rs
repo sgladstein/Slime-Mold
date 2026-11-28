@@ -689,7 +689,7 @@ impl<W: World> Game<W> {
         // window test, 11-15: planet 6 in squad mode ended "Stuck" at 0:34
         // before the squad had met the slime).
         let way_on = self.rules.price <= 0.0 && self.world.crystals().iter().any(|c| c.1 > 0.0);
-        if self.alive() > 0 && !walked && !working && !way_on && self.shots == self.stuck_mark.0 && taken <= self.stuck_mark.1 && self.bank < self.rules.soldier_cost && self.recruits.is_empty() {
+        if self.alive() > 0 && !walked && !working && !way_on && self.shots == self.stuck_mark.0 && taken <= self.stuck_mark.1 && self.bank < self.rules.soldier_cost && self.training.is_empty() {
             self.stuck += 1;
             self.stuck_run += 1;
         } else {
@@ -756,8 +756,8 @@ impl<W: World> Game<W> {
         // the mould holds the larder.
         let recruit = self.rules.reserve > 0.0 && self.larder_touch == 0;
         // In a run the last soldier's death ends it (`Rules::wipe_ends`).
-        // A soldier in training (`Game::recruits`) keeps it going too.
-        let wiped = self.rules.wipe_ends > 0.0 || (self.bank < self.rules.soldier_cost && !recruit && self.recruits.is_empty());
+        // A soldier in training (`Game::training`) keeps it going too.
+        let wiped = self.rules.wipe_ends > 0.0 || (self.bank < self.rules.soldier_cost && !recruit && self.training.is_empty());
         if self.alive() == 0 && wiped {
             self.end = Some(End::SquadWiped(t));
         } else if self.mould == 0 {
