@@ -10,4 +10,13 @@
 # planet 3, 6 on planet 4 and 2 on planet 5 (main through #612), against 2
 # of 11 on planet 2 for `bot,want=torch.standard`, whose Torch burned its
 # own squad. Each shop spends by the coming planet's plan.
-bot,want=torch.standard|rush,aim=6,cards=0
+#
+# Changed by Engine and tools (2026-11-28, Direction's word): every planet
+# adds the owner's own build from his 11-28 run's play logs (the curve's
+# `scott` arm): a carbine with Split, Rate, Range and a torch needle; shop
+# Armour, Heavier shots, Faster trigger, Longer barrels, Fireproof. On the
+# PC's curve (a4b06d73, 3 seeds x 12 steps x 3 pips) it won 32 planets to
+# the old plan's 18, 15 pairs to 1 (sign p 0.0003), and the first wins
+# past step 4 on Fair (steps 5, 6). The old plan, for its line in the
+# curve (pc-curve.ps1's `old` arm): bot,want=torch.standard|rush,aim=6,cards=0
+bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof

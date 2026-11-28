@@ -48,6 +48,15 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   a retune signal; the curve needs an arm with a real build, hence the
   kite arms. kitebuild still built no pump on steps 3 and 4: the builder
   dials' pump wait is the next thing to look at if it stays bare.
+- **The scott arm** (Scott's own build from his 11-28 play logs: carbine,
+  Split, Rate, Range, torch needle; Armour, Heavier shots, trigger, barrels,
+  Fireproof): step 5 Fair full clock won seeds 1-3 where main lost all
+  three; the curve's default arms are now main, scott, kitecards. Next:
+  the whole curve (a4b06d73): scott 32 wins, main 18, kitecards 12, 15
+  pairs to 1; so scott's build is now the run bot's plan (Direction 11-28),
+  the nightly summary says the plan changed, and the curve's `old` arm keeps
+  the plan before it. Curve arms now: main (= scott), old, kitecards. The
+  curve page (test 3) can go ahead on the new plan's rows.
 - **PC strategy league** (`C:\Users\Scott\Code\slime-league`, detached HEAD,
   src tree `cb8d00f3`, the 11-22 build): paused 11-28 03:27Z with a `PAUSE`
   file (Scott allowed the Remote Control card). Two worker Pythons were

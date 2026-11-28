@@ -40,6 +40,32 @@ the dug-outs' plates (draw.rs) and tiles (`squadmode.rs`, Squad's file,
 one line: state "dug in", no AUTO) and the pill's `Icon::Group`. Film:
 `run=3 menu=stars@3`, `run=3:3 centre=124,170,4 at=60`.
 
+**11-28, Look D review:** filmed main (`menu=main-run`), shop (`shop-mid`,
+also 1920x1080 `ui=200%`), options, past runs, the loss card. One fault:
+the menus' left shade (40 strips) and the main page's top and foot shades
+(24) were drawn with half a pixel of overlap, so every seam was covered
+twice: a dark vertical line every 18 px across the dimmed planet. Now on
+whole pixels, edge to edge (`start.rs`). The star map's route merged as
+#920.
+
+**11-28, star map round two (Scott 15:02Z: "Go with option B but work in
+making the planets look more realistic ... The wobbliness of a looks very
+artificial ... something that bothers me about the perfectly aligned sharp
+angles"):** page `Reports/star-route-round-two-2026-11-28/` (lit planets;
+layouts 1 transit lines, 2 star chart, 3 choice up front), card out,
+1 built meanwhile: `jitter` gone, lanes are `transit` (level, one straight
+slant, rounded bends; never an S) walked into dots by `along`; fog past
+two steps after the one ahead (`fog_from`, faint dots, no lanes, a gold
+dashed line to the home world, "Uncharted until you get closer"). He
+picked 1 (15:15Z) and asked (15:16Z) "Develop multiple planets per look so
+none repeat or have them generated during the game": the planets are
+worked out per pixel in `canvas.wgsl` (`PLANET` prim, `planet_rgb`: fbm
+on a turned, tilted sphere, the world type's palette, its own sea level,
+cloud and offsets from the seed) from `Canvas::planet(rect, kind, seed)`;
+`stars.rs` `planet_kind` maps biome to palette (8 the home world),
+`planet_seed` hashes the name. A sheet of 4 turns per type was tried
+first and dropped for this. Air crescent, pip ring, pips on a dark band.
+
 **11-28, star map route (Scott 09:04Z: "It does not at all look like you
 are selecting a path of planets"):** mock-ups A branching trail / B fog
 ahead / C today sharpened on `Reports/star-route-options-2026-11-28/`;

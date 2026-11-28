@@ -33,7 +33,9 @@ pub(super) fn bench(args: Args, b: &Bench, device: &wgpu::Device, queue: &wgpu::
         app.game.as_mut().unwrap().world.stamps = Some(slime_mould::gpu::Stamps::new(device, queue));
     }
     if b.sound.is_some() {
-        app.tape = Some((VoiceBank::new(48_000, app.args.seed), Vec::new()));
+        let mut bank = VoiceBank::new(48_000, app.args.seed);
+        bank.set_music(slime_mould::sound::music::Music::load_game(48_000));
+        app.tape = Some((bank, Vec::new()));
     }
     app.fast = b.fast;
     app.spread = b.spread;
