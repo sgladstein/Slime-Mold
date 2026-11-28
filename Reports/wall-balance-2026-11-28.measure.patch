@@ -1,0 +1,22 @@
+diff --git a/src/bin/larder-world/league.rs b/src/bin/larder-world/league.rs
+index 3f1514f..c967080 100644
+--- a/src/bin/larder-world/league.rs
++++ b/src/bin/larder-world/league.rs
+@@ -486,6 +486,17 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
+                     at[k] = Some((g.killed, g.mould, g.alive()));
+                 }
+             }
++            if std::env::var_os("WALL_DBG").is_some() && sec.is_multiple_of(5) {
++                let (bites, broken) = g.world.wall_wear();
++                let sc = g.world.scale();
++                let ww = g.rules.wall_width;
++                let ws: Vec<String> = g.buildings.iter().filter(|b| b.up() && matches!(b.kind, Kind::Wall { .. })).map(|b| {
++                    let Kind::Wall { to } = b.kind else { unreachable!() };
++                    let (lost, rub, n) = g.world.wall_wear_at((b.at.0 / sc, b.at.1 / sc), (to.0 / sc, to.1 / sc), ww, b.max_hp);
++                    format!("L{}:{:.0}:lost{:.0}:rub{}:of{}", b.level, b.max_hp, lost, rub, n)
++                }).collect();
++                eprintln!("WALLS t={since:.0} bites={bites} broken={broken} walls={} mould={} alive={} bank={:.0} spent={:.0} hp={} [{}]", ws.len(), g.mould, g.alive(), g.bank, g.spent, g.rules.wall_hp, ws.join(" "));
++            }
+             if sec.is_multiple_of(30) {
+                 marks.push(format!("{}:{}/{}/{}/{:.0}", sec, g.killed, g.mould, g.alive(), g.bank));
+                 // Soldiers fallen so far (dead soldiers stay in the list), then

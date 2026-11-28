@@ -315,6 +315,7 @@ move.
   2048 x 1280 GPU world (scale 8, GTX 1070, one seed, 12 game minutes) the same numbers stay a knot at home (6 of 22
   crystals touched); with trail sensors 36 fine cells out, 20 touched but few joined by thick tubes. `worldspread`
   gains `every=` and `down=`. Page, scripts, raw output and videos in [`food-tubes-2026-11-11/`](food-tubes-2026-11-11/).
+- [wall-balance-2026-11-28.md](wall-balance-2026-11-28.md) — **wall balance check: walls fine, repair fixed.** Health per food is `WALL_HP`/10 at every Harden level; bot walls on run seed 1 lost 2-8% on planet 1 in 5 min, nothing on 2, and were breached at ~0:50 on 3 (~100 health/s a wall). #935 repair cost a hardened wall a quarter the food per health at 4x the speed; the owner's card 17:56Z prices and paces it by the placed wall, wall health unchanged.
 
 ## Added with the move (2026-11-10)
 

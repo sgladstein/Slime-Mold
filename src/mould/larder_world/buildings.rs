@@ -2570,6 +2570,57 @@ mod tests {
         assert!((g.repaired - owed).abs() < 0.05 * owed, "paid about its lost share: {} of {owed}", g.repaired);
     }
 
+    /// The owner's card, 2026-11-28 17:56Z ("Fix repair, leave wall
+    /// health"): a hardened wall's health costs as much to mend as it did
+    /// to build, and a builder mends it at the placed wall's pace, so a
+    /// level-4 wall half worn owes twice its first price and takes twice
+    /// its raise time.
+    #[test]
+    fn a_hardened_wall_mends_at_its_build_price_and_the_placed_pace() {
+        let mut g = small(15);
+        g.rules.build.raise = 2.0;
+        g.bank = 1e6;
+        let (x, y) = g.larder;
+        assert!(g.apply(Cmd::Wall((x - 10.0, y - 5.0), (x - 10.0, y + 5.0))));
+        let w = g.buildings.len() - 1;
+        g.raise(w, 1.0);
+        for _ in 0..3 {
+            assert!(g.apply(Cmd::Upgrade(w)));
+        }
+        assert_eq!(g.buildings[w].level, WALL_LEVELS);
+        let full = g.buildings[w].max_hp;
+        assert!((full - 4.0 * g.wall_full(1)).abs() < 1e-3);
+        let s = g.s();
+        let (a, z) = g.wall_band(w);
+        let cells = wall_footprint(g.world.p.scale as f32, (g.world.w, g.world.h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width);
+        let walls: Vec<usize> = cells.into_iter().filter(|&i| g.world.wall[i]).collect();
+        for &i in &walls {
+            g.world.wall_health[i] = 0.5 * full;
+        }
+        g.wall_check(w);
+        let price = g.build_price(g.buildings[w].kind, a);
+        let owed = g.repair_price(w);
+        assert!((owed - 2.0 * price).abs() < 0.01 * owed, "half of four levels: twice the first price, {owed} of {price}");
+        for k in 0..g.soldiers.len() {
+            g.apply(Cmd::Order(k, Order::Hold));
+        }
+        g.apply(Cmd::Order(0, Order::Build(w)));
+        let t0 = g.time();
+        let mut mended_at = None;
+        for _ in 0..(g.rules.tps * 60) {
+            g.step();
+            if !g.hurt(w) {
+                mended_at = Some(g.time());
+                break;
+            }
+        }
+        let took = mended_at.expect("mended") - t0;
+        let secs = g.raise_secs(w);
+        // Twice the raise time of work, after the calm the wear asks for.
+        assert!(took >= 2.0 * secs - 0.5, "the placed wall's pace: {took} s for 2 x {secs} s");
+        assert!((g.repaired - owed).abs() < 0.05 * owed, "paid what building it cost: {} of {owed}", g.repaired);
+    }
+
     #[test]
     fn an_idle_soldier_raises_a_ghost_in_range_and_a_wall_stands_only_when_whole() {
         let mut g = small(13);
