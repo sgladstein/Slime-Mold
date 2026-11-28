@@ -84,6 +84,7 @@ mod autocast;
 mod trample;
 mod gear;
 mod rescue;
+mod fallen;
 pub mod snap;
 // The moved modules' items keep their old paths (`larder_world::World`,
 // `larder_world::Rules`, ...).
@@ -105,6 +106,7 @@ pub use stand::{Heart, Stand, StandRules};
 pub use origin::{OriginRules, OriginState};
 pub use twist::{Twist, TwistNow, TwistRules};
 pub use rescue::{Rescue, RescueRules};
+pub use fallen::BodyRules;
 pub use levels::{apply_levels, crystal_levels, LevelRules};
 pub use strikers::{StrikerRules, Strikers};
 pub use starfall::{fall_count, Cashed, CoreFrom, Drop, DropKind, StarRules, Starfall};
@@ -710,6 +712,9 @@ pub struct Game<W: World> {
     /// of a resume, so not saved.
     #[serde(skip)]
     hunt: hunt::Hunt,
+    /// The dead as meat (`Rules::bodies`, `fallen.rs`): each body's food left.
+    #[serde(default)]
+    fallen: fallen::Fallen,
     /// Mini-bosses (`Rules::boss`, `bosses.rs`): the live ones and the ended.
     pub bosses: Bosses,
     /// Fruiting (`Rules::fruit`, `fruit.rs`): the fruit ripening and the
@@ -941,6 +946,7 @@ impl<W: World> Game<W> {
             raids: Raids::new(seed),
             lure_marks: Vec::new(),
             hunt: hunt::Hunt::default(),
+            fallen: fallen::Fallen::default(),
             bosses: Bosses::new(seed),
             fruits: Fruits::default(),
             waves: Waves::default(),

@@ -1766,9 +1766,17 @@ impl App {
             let bite = if s.alive { l.flinch / FLINCH } else { 0.0 };
             // The fallen lie as they fell, in a pool of blood that spreads
             // over `POOL_GROW` (the owner's playtest, 2026-11-18 16:12Z).
+            // Where the slime eats the dead (`Rules::bodies`, Enemy 11-28),
+            // the body shrinks and its pool dries as it goes, and nothing is
+            // left once it is eaten: the size is the food left
+            // (`Game::body_left`).
             if !s.alive {
+                let left = g.body_left(k);
+                if left <= 0.0 {
+                    continue;
+                }
                 let n = self.marks.len();
-                self.marks.fallen(at, r, l.facing, team_colour(0), (l.fallen / POOL_GROW).min(1.0), k as u32 * 97 + 13);
+                self.marks.fallen(at, r * (0.3 + 0.7 * left), l.facing, team_colour(0), (l.fallen / POOL_GROW).min(1.0) * left, k as u32 * 97 + 13);
                 self.marks.dress_since(n, skin);
                 continue;
             }

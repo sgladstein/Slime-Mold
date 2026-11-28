@@ -294,9 +294,15 @@ pub(super) fn plan(g: &mut Game<GpuWorld>, hand: &str) {
     // `hold@N` (2026-11-28, the Enemy lane's films; the owner, 07:31Z: "It
     // would be much easier to tell in all if the squad was just standing
     // shooting at the slime"): N soldiers stand at the larder.
+    // `hold@N,X,Y,T,X2,Y2` (11-28, the eaten-dead films): N soldiers stand
+    // at (X, Y) and step back to (X2, Y2) from T, leaving their dead.
     let army = match nums.as_deref() {
-        Some(&[n]) => n.max(1.0) as usize,
+        Some(&[n]) | Some(&[n, _, _, _, _, _]) => n.max(1.0) as usize,
         _ => 8,
+    };
+    let nums = match nums.as_deref() {
+        Some(&[_, x, y, t, x2, y2]) => Some(vec![x, y, t, x2, y2]),
+        _ => nums,
     };
     let (post, moving) = match nums.as_deref() {
         Some(&[x, y]) => (Some((x, y)), false),

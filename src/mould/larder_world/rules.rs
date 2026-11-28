@@ -790,6 +790,11 @@ pub struct Rules {
     /// (`run::Run::rescue`). Off here.
     #[serde(default)]
     pub rescue: super::RescueRules,
+    /// **The slime eats your dead** (2026-11-28; `fallen.rs`): a fallen
+    /// soldier smells of food and the slime eats it for its surge. On in a
+    /// run (`run::ENEMY_RULES`), off here.
+    #[serde(default)]
+    pub bodies: super::BodyRules,
 }
 
 /// `Rules::shot_spread`'s default: a quarter of the gap.
@@ -946,6 +951,11 @@ impl Rules {
                 self.levels.max = v.clamp(0.0, 7.0) as u32;
                 return true;
             }
+            // The slime eats the dead (`fallen.rs`).
+            "bodies" => {
+                self.bodies.on = v > 0.0;
+                return true;
+            }
             // The rescue planet's dug-outs (`rescue.rs`).
             "rescue" => {
                 self.rescue.on = v > 0.0;
@@ -1033,6 +1043,7 @@ impl Rules {
             "origin_armour" => self.origin.armour as f32,
             "level_max" => self.levels.max as f32,
             "twist" => self.twist.kind as u32 as f32,
+            "bodies" => on(self.bodies.on),
             "rescue" => on(self.rescue.on),
             "rescue_thick" => self.rescue.thick as f32,
             "rescue_sites" => self.rescue.sites as f32,
@@ -1157,6 +1168,11 @@ impl Rules {
             "origin_floor" => &mut self.origin.floor,
             "origin_floor_min" => &mut self.origin.floor_min,
             "origin_near" => &mut self.origin.near,
+            "body_worth" => &mut self.bodies.worth,
+            "body_eat" => &mut self.bodies.eat,
+            "body_smell" => &mut self.bodies.smell,
+            "body_smell_r" => &mut self.bodies.smell_r,
+            "body_touch" => &mut self.bodies.touch,
             "rescue_hide" => &mut self.rescue.hide,
             "rescue_out" => &mut self.rescue.out,
             "rescue_alarm" => &mut self.rescue.alarm,
@@ -1429,6 +1445,7 @@ impl Default for Rules {
             origin: super::OriginRules::default(),
             twist: super::TwistRules::default(),
             rescue: super::RescueRules::default(),
+            bodies: super::BodyRules::default(),
             levels: super::LevelRules::default(),
         }
     }

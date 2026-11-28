@@ -5303,3 +5303,42 @@ fn a_drag_sets_an_exact_spread() {
     let far = g.ghost_places(0, (0.0, 0.0), x, (1.0, 0.0)).iter().map(|p| p.0.hypot(p.1)).fold(0.0, f32::max);
     assert!((far - 20.0 * g.s()).abs() < 0.05 * g.s() || x == SPREAD_MOST || x == SPREADS[0], "{far} for {x}");
 }
+
+/// The slime eats the dead (`fallen.rs`): a fallen soldier goes to the
+/// frame as a body that smells of food; the walkers on it eat it, by
+/// mass, into the surge meter, until nothing is left and it leaves the
+/// frame; the living and the rule off send none.
+#[test]
+fn the_slime_eats_a_fallen_soldier_into_its_surge() {
+    use super::buildings::Who;
+    let mut g = small(1);
+    let bodies = |g: &mut Game<BigDish>| {
+        let (mut units, mut who, mut from) = (Vec::new(), Vec::new(), Vec::new());
+        g.body_units(&mut units, &mut who, &mut from);
+        (units, who)
+    };
+    assert!(bodies(&mut g).0.is_empty(), "the rule is off here");
+    g.rules.bodies.on = true;
+    assert!(bodies(&mut g).0.is_empty(), "the living are no meat");
+    g.soldiers[0].alive = false;
+    let (units, who) = bodies(&mut g);
+    assert_eq!(who, vec![Who::Body(0)]);
+    assert!(units[0].smell > 0.0 && units[0].touch > 0.0, "{:?}", units[0]);
+    assert_eq!(g.body_left(0), 1.0);
+    // Ten walkers for a second eat 10 x eat x mass.
+    let (meter, r) = (g.surge_meter, g.rules);
+    g.body_out(0, 10, 1.0);
+    let ate = 10.0 * r.bodies.eat * r.mass;
+    assert!((g.bodies_eaten().0 - ate).abs() < 1e-3);
+    assert!((g.surge_meter - meter - ate / r.charge).abs() < 1e-4);
+    assert!((g.body_left(0) - (1.0 - ate / r.bodies.worth)).abs() < 1e-4);
+    // Eaten to nothing, it leaves the frame and the ground.
+    g.body_out(0, 10_000, 1.0);
+    assert_eq!((g.body_left(0), g.bodies_eaten().1), (0.0, 1));
+    assert!((g.bodies_eaten().0 - r.bodies.worth).abs() < 1e-3, "no more than the body is eaten");
+    assert!(bodies(&mut g).0.is_empty());
+    // Raised again (a fresh soldier in its slot), it is no body.
+    g.soldiers[0].alive = true;
+    assert!(bodies(&mut g).0.is_empty());
+    assert_eq!(g.body_left(0), 1.0);
+}
