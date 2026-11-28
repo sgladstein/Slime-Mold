@@ -1102,6 +1102,30 @@ impl World for GpuWorld {
         self.walls_new = true;
     }
 
+    /// A wall's wear (repair, 2026-11-28): its cells' health read back from
+    /// the engine (the mirror keeps their full health for the view), its
+    /// rubble from the mirror's open ground (`read_now` keeps it at wall
+    /// cells). A read of the wall's rows: on a click or a mend, not a frame.
+    fn wall_wear_at(&self, a: (f32, f32), b: (f32, f32), width: f32, full: f32) -> (f32, u32, u32) {
+        let d = &self.e.dish;
+        let cells = crate::mould::larder_world::wall_footprint(d.p.scale as f32, (d.w, d.h), a, b, width);
+        let Some((y0, hp)) = self.wall_rows(&cells) else { return (0.0, 0, 0) };
+        let w = d.w;
+        crate::mould::larder_world::wear_of(&cells, |i| d.wall.get(i).copied().unwrap_or(false), |i| d.agar[i], |i| hp[i - y0 * w], full)
+    }
+
+    fn mend_wall(&mut self, a: (f32, f32), b: (f32, f32), width: f32, full: f32, budget: f32) -> f32 {
+        let d = &self.e.dish;
+        let cells = crate::mould::larder_world::wall_footprint(d.p.scale as f32, (d.w, d.h), a, b, width);
+        let Some((y0, mut hp)) = self.wall_rows(&cells) else { return 0.0 };
+        let w = d.w;
+        let gave = crate::mould::larder_world::mend_cells(&cells, |i| d.wall.get(i).copied().unwrap_or(false) && !d.agar[i], &mut hp, |i| i - y0 * w, full, budget);
+        if gave > 0.0 {
+            self.e.queue.write_buffer(&self.e.health, (y0 * w * 4) as u64, &crate::gpu::f32_bytes(&hp));
+        }
+        gave
+    }
+
     /// The living walkers at the last frame's end (its readout's count);
     /// in a garden the enemy's alone (to the game, the mould).
     fn living(&self) -> usize {
@@ -1587,6 +1611,18 @@ impl Shrug {
     }
 }
 
+
+impl GpuWorld {
+    /// The engine's cell health on the rows `cells` span: (first row, the
+    /// rows' health, whole rows). None for no cells.
+    fn wall_rows(&self, cells: &[usize]) -> Option<(usize, Vec<f32>)> {
+        let w = self.e.dish.w;
+        let (y0, y1) = (cells.first()? / w, cells.last()? / w);
+        let bytes = crate::gpu::read_back_range(&self.e.device, &self.e.queue, &self.e.health, (y0 * w * 4) as u64, ((y1 - y0 + 1) * w * 4) as u64);
+        Some((y0, bytes.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1688,6 +1724,12 @@ mod tests {
         }
         fn harden_wall(&mut self, a: (f32, f32), b: (f32, f32), width: f32, add: f32) {
             self.g.harden_wall(a, b, width, add)
+        }
+        fn wall_wear_at(&self, a: (f32, f32), b: (f32, f32), width: f32, full: f32) -> (f32, u32, u32) {
+            self.g.wall_wear_at(a, b, width, full)
+        }
+        fn mend_wall(&mut self, a: (f32, f32), b: (f32, f32), width: f32, full: f32, budget: f32) -> f32 {
+            self.g.mend_wall(a, b, width, full, budget)
         }
         fn burst(&mut self, b: &squad::Burst, k: &squad::BurstRules) -> squad::BurstOut {
             self.g.burst(b, k)

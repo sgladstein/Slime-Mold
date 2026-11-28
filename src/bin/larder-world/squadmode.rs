@@ -646,6 +646,12 @@ impl App {
                         // new placement or price (owner 2026-11-15). Ctrl
                         // still drains the crystal under a pump rig.
                         // A hurt one: the squad repairs it (2026-11-28).
+                        // A wall's wear is read first (it lives on the GPU).
+                        if let Some(g) = self.game.as_mut().filter(|_| !self.ctrl) {
+                            if let Some(w) = g.building_at(at).filter(|&w| matches!(g.buildings[w].kind, Kind::Wall { .. })) {
+                                g.wall_check(w);
+                            }
+                        }
                         let b = self.game.as_ref().filter(|_| !self.ctrl).and_then(|g| g.unfinished_at(at).or_else(|| g.hurt_at(at)));
                         if b.is_some_and(|b| self.resume(&[], b)) {
                             return true;
@@ -747,6 +753,9 @@ impl App {
             [] => {
                 if !far && (self.squad_free() || self.ctrl) {
                     self.building_sel = at.and_then(|at| self.game.as_ref()?.building_at(at));
+                    if let (Some(b), Some(g)) = (self.building_sel, self.game.as_mut()) {
+                        g.wall_check(b);
+                    }
                 }
             }
             [q] => self.switch_to(q),
@@ -875,6 +884,15 @@ impl App {
         let at = self.cursor_world();
         let between = self.between();
         self.move_drag(dt);
+        // A selected wall's wear read again once a game second (a read of
+        // its rows on the GPU), so its panel and Repair stay current.
+        if let (Some(b), Some(g)) = (self.building_sel, self.game.as_mut()) {
+            let now = g.world.ticks();
+            if now >= self.wall_read + g.rules.tps as u64 || now < self.wall_read {
+                self.wall_read = now;
+                g.wall_check(b);
+            }
+        }
         let Some(g) = self.game.as_mut() else { return };
         // The screen edge does not pan: the cursor is the aim.
         self.controls.edge = false;
