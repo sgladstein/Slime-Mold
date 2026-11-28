@@ -80,7 +80,9 @@ the wall's rows; CPU for tests; `world::wall_footprint`, `wear_of`,
 `mend_cells`), `Game::worn`/`mending`/`wall_check`/`mend_wall_turn`; the
 window reads a selected wall once a second (`App::wall_read`). Rubble is
 counted on the GPU only (the CPU world clears a broken cell's wall flag).
-The run bot does not repair. Page:
+No repair under attack (owner 17:35Z): `Game::hit_at`/`worn_at`,
+`attacked`, `calm_left`, `REPAIR_CALM` 3 s; a wall is attacked when its
+wear rose between reads under 5 s apart. The run bot does not repair. Page:
 https://claude.ai/artifact/Usi2HQXfL8pb8W7ozhuGR4
 
 **2026-11-28, formations on the move (thread "Improve squad formations on

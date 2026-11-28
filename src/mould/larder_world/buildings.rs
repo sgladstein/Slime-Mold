@@ -1576,6 +1576,13 @@ impl<W: World> Game<W> {
         if u.touching > 0 && !leeched {
             // By mass (`BuildRules::drain` 1 x mass, #174): a building outlasts a thick body for a while; walls go "slowly" (owner, 11-11 15:24Z).
             bd.hp -= r.build.drain * r.mass * u.touching as f32 * dt;
+            // Under attack: no repair for a while (`Game::attacked`).
+            let now = self.world.ticks();
+            if self.hit_at.len() <= k {
+                self.hit_at.resize(k + 1, 0);
+            }
+            self.hit_at[k] = now.max(1);
+            let bd = &mut self.buildings[k];
             if bd.hp <= 0.0 {
                 bd.hp = 0.0;
                 bd.alive = false;
@@ -2435,7 +2442,14 @@ mod tests {
             g.step();
         }
         assert!(g.soldiers.iter().all(|s| s.order != Order::Build(0)), "no repair without an order");
+        // Just bitten: no mending for `REPAIR_CALM` s (owner 17:35Z).
+        g.hit_at = vec![g.world.ticks().max(1)];
+        assert!(g.attacked(0));
         g.apply(Cmd::Order(0, Order::Build(0)));
+        for _ in 0..(g.rules.tps * 2) {
+            g.step();
+        }
+        assert_eq!(g.buildings[0].hp, 0.5 * max, "not mended while under attack");
         for _ in 0..(g.rules.tps * 30) {
             g.step();
             if !g.hurt(0) {
@@ -2538,6 +2552,7 @@ mod tests {
         }
         g.wall_check(w);
         assert!(g.hurt(w), "worn once read");
+        assert!(g.attacked(w), "worn since a read a moment ago: under attack");
         let owed = g.repair_price(w);
         assert!((owed - 0.5 * g.build_price(g.buildings[w].kind, a)).abs() < 0.01 * owed, "half its price: {owed}");
         for k in 0..g.soldiers.len() {

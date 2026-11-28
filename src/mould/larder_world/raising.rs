@@ -23,6 +23,14 @@ pub const REPAIR_FULL: f32 = 0.995;
 /// A wall with no rubble counts as worn once its cells have lost this much
 /// health together, as a share of one cell's full health (`Game::hurt`).
 pub const WALL_WORN: f32 = 1.0;
+/// Seconds a building or wall must go unhurt before it can be mended (the
+/// owner, 2026-11-28 17:35Z: "You probably shouldn't be able to repair
+/// while it is actively being attacked").
+pub const REPAIR_CALM: f32 = 3.0;
+/// A wall's wear read this many seconds after the last read, or sooner,
+/// and higher, counts as an attack (`Game::wall_check`); after a longer gap
+/// the rise is old news.
+const WEAR_FRESH: f32 = 5.0;
 
 impl<W: World> Game<W> {
     /// Where soldier `k` stands to raise building `b` (fine cells): beside
@@ -67,7 +75,38 @@ impl<W: World> Game<W> {
         if self.worn.len() <= b {
             self.worn.resize(b + 1, (0.0, 0, 0));
         }
+        if self.worn_at.len() <= b {
+            self.worn_at.resize(b + 1, 0);
+        }
+        // Worse than at a read a few seconds ago: the slime is on it.
+        let now = self.world.ticks();
+        let fresh = (WEAR_FRESH * self.rules.tps as f32) as u64;
+        let need = |w: (f32, u32, u32)| w.0 + w.1 as f32 * bd.max_hp;
+        let old = self.worn[b];
+        if old.2 > 0 && now.saturating_sub(self.worn_at[b]) <= fresh && need(wear) > need(old) + 0.5 {
+            if self.hit_at.len() <= b {
+                self.hit_at.resize(b + 1, 0);
+            }
+            self.hit_at[b] = now.max(1);
+        }
         self.worn[b] = wear;
+        self.worn_at[b] = now;
+    }
+
+    /// **Building `b` took slime damage within `REPAIR_CALM` seconds**: no
+    /// repair until it has been left alone that long (owner 17:35Z). A
+    /// building by its own health's last fall; a wall by its wear rising
+    /// between two reads (`wall_check`).
+    pub fn attacked(&self, b: usize) -> bool {
+        let now = self.world.ticks();
+        self.hit_at.get(b).is_some_and(|&t| t > 0 && now.saturating_sub(t) < (REPAIR_CALM * self.rules.tps as f32) as u64)
+    }
+
+    /// Seconds until attacked building `b` can be mended, if it is.
+    pub fn calm_left(&self, b: usize) -> Option<f32> {
+        let t = *self.hit_at.get(b)?;
+        let gone = self.world.ticks().saturating_sub(t) as f32 / self.rules.tps as f32;
+        (self.attacked(b)).then(|| (REPAIR_CALM - gone).max(0.0))
     }
 
     /// A wall's health to mend and its whole health, as last read: lost
@@ -102,7 +141,7 @@ impl<W: World> Game<W> {
         } else {
             1.0 - bd.hp / bd.max_hp.max(1.0)
         };
-        (now > 0 && bd.touching == 0).then(|| share * self.raise_secs(b) / now as f32)
+        (now > 0 && bd.touching == 0 && !self.attacked(b)).then(|| share * self.raise_secs(b) / now as f32)
     }
 
     /// Seconds a lone builder takes to raise building `b`
@@ -190,7 +229,7 @@ impl<W: World> Game<W> {
         if matches!(bd.kind, Kind::Wall { .. }) {
             return self.mend_wall_turn(b, dt);
         }
-        if bd.touching > 0 {
+        if bd.touching > 0 || self.attacked(b) {
             return;
         }
         let secs = self.raise_secs(b);
@@ -217,7 +256,7 @@ impl<W: World> Game<W> {
     /// evicts walkers there). Paid at its price's share as it lands.
     fn mend_wall_turn(&mut self, b: usize, dt: f32) {
         let (need, whole) = self.wall_need(b);
-        if whole <= 0.0 {
+        if whole <= 0.0 || self.attacked(b) {
             return;
         }
         if self.mending.len() <= b {
@@ -226,6 +265,13 @@ impl<W: World> Game<W> {
         let secs = self.raise_secs(b);
         self.mending[b] += if secs > 0.0 { whole * dt / secs } else { whole };
         if self.mending[b] < (0.1 * whole).min(need) {
+            return;
+        }
+        // A fresh read first: worn since the last, the slime is at it, and
+        // the work waits (owner 17:35Z).
+        self.wall_check(b);
+        if self.attacked(b) {
+            self.mending[b] = 0.0;
             return;
         }
         let bd = self.buildings[b];
