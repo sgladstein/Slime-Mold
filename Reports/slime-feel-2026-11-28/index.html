@@ -1,0 +1,79 @@
+<title>Slime feel mock-ups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+/* One column of before/after pairs, dark-first like the game's own screens. */
+:root{--bg:#101318;--panel:#171b22;--fg:#e6e8ec;--muted:#9aa2ad;--gold:#f0a63f;--line:#2a303a;color-scheme:dark;
+--body:Inter,system-ui,sans-serif;--head:"Space Grotesk",Inter,system-ui,sans-serif}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--panel:#fff;--fg:#1b1f26;--muted:#5b6370;--gold:#a8620a;--line:#d9dde3;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f5f7;--panel:#fff;--fg:#1b1f26;--muted:#5b6370;--gold:#a8620a;--line:#d9dde3;color-scheme:light}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5}
+main{max-width:1080px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1{font-family:var(--head);font-size:1.7rem;margin:0;text-wrap:balance}
+h2{font-family:var(--head);font-size:1.2rem;margin:0}
+p{margin:0;max-width:70ch}
+.lede{color:var(--muted)}
+.opt{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.four{grid-template-columns:1fr}}
+ol,ul{margin:0;padding-left:1.2em;max-width:70ch}li{margin:.2em 0}
+figure{margin:0;display:grid;gap:6px;min-width:0}
+figcaption{color:var(--muted);font-size:.9rem}
+img,video{width:100%;max-width:100%;border-radius:6px;border:1px solid var(--line);display:block;background:#000}
+.tag{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);font-weight:600}
+</style>
+<main>
+<header style="display:grid;gap:8px">
+<h1>Three feels for the slime, mocked up in the game</h1>
+<p class="lede">These are the game's own renders on the software GPU, with only the drawing changed: the same simulation, seeds and moments for every column. Clips are 3 s of play at 10 frames a second. Each is a first pass at a direction, not a finished look.</p>
+</header>
+
+<section class="opt">
+<span class="tag">What reads as a filter today</span>
+<ul>
+<li><b>The red octagons.</b> The slime's level colour is worked out as a ratio of two blurred counts. At the edge of a walker's blob the bottom of that ratio falls toward zero, so the colour jumps from red to gold in a ring. The blur's 9-pixel window cuts each walker's blob off in eight straight sides. All three mock-ups fade the level colour in with the walkers' own count, so a loose walker grades into its trail with no ring.</li>
+<li><b>The hammered-metal relief.</b> Every thick body has the same fine bumps. They are walker-count noise put through a steep height curve and a hard key light, so they boil from frame to frame.</li>
+<li><b>The embossed rim.</b> The height has a cliff at the body's edge that the colour lacks, so the light draws a bright line on one side and a dark line on the other.</li>
+</ul>
+</section>
+
+<section class="opt">
+<span class="tag">The three directions</span>
+<ol type="A">
+<li><b>Living goo.</b> Light passes through the slime: thin slime is a tinted see-through film over the ground, thick slime is deep and saturated. A soft rim glow where it thins, and smoother, broader highlights instead of the fine glints. Loose walkers become small wet droplets joined by necks to walkers near them.</li>
+<li><b>Slime mould veins.</b> Matte and pale like real Physarum. The body is a see-through sheet, with thin bright veins along the crests where its walkers crowd, and the trail beyond the body as a faint film.</li>
+<li><b>Glowing filaments.</b> A dark see-through body with the same crests lit from inside, and the trail as faint glowing threads. The most readable at a glance, and the least like a material.</li>
+</ol>
+<p class="lede">Every part comes from the simulation: thickness is the walker count, the veins are the crests of where walkers pile up, and the films are the trail. In B and C the veins are fragments here because a packed body has little structure of its own. With the Streaming slime experiment's lanes, or the walkers' raw trail, the same drawing would follow real flow.</p>
+</section>
+
+<section class="opt">
+<span class="tag">The Trunk, zoom 12</span>
+<p class="lede">A thick body meeting its trail, run seed 2 step 3, one minute in.</p>
+<div class="four"><figure><video src="s1-m0.mp4" poster="s1-m0.jpg" autoplay loop muted playsinline></video><figcaption>Today</figcaption></figure><figure><video src="s1-m1.mp4" poster="s1-m1.jpg" autoplay loop muted playsinline></video><figcaption>A. Living goo</figcaption></figure><figure><video src="s1-m2.mp4" poster="s1-m2.jpg" autoplay loop muted playsinline></video><figcaption>B. Slime mould veins</figcaption></figure><figure><video src="s1-m3.mp4" poster="s1-m3.jpg" autoplay loop muted playsinline></video><figcaption>C. Glowing filaments</figcaption></figure></div>
+</section>
+
+<section class="opt">
+<span class="tag">The Trunk, zoom 6</span>
+<p class="lede">Play zoom: the thick body, its edge and the strands crossing open ground.</p>
+<div class="four"><figure><video src="s2-m0.mp4" poster="s2-m0.jpg" autoplay loop muted playsinline></video><figcaption>Today</figcaption></figure><figure><video src="s2-m1.mp4" poster="s2-m1.jpg" autoplay loop muted playsinline></video><figcaption>A. Living goo</figcaption></figure><figure><video src="s2-m2.mp4" poster="s2-m2.jpg" autoplay loop muted playsinline></video><figcaption>B. Slime mould veins</figcaption></figure><figure><video src="s2-m3.mp4" poster="s2-m3.jpg" autoplay loop muted playsinline></video><figcaption>C. Glowing filaments</figcaption></figure></div>
+</section>
+
+<section class="opt">
+<span class="tag">The Sprawler, zoom 12</span>
+<p class="lede">Loose walkers at the front, where the red octagons were worst (run seed 1 step 2, 25 s).</p>
+<div class="four"><figure><video src="s5-m0.mp4" poster="s5-m0.jpg" autoplay loop muted playsinline></video><figcaption>Today</figcaption></figure><figure><video src="s5-m1.mp4" poster="s5-m1.jpg" autoplay loop muted playsinline></video><figcaption>A. Living goo</figcaption></figure><figure><video src="s5-m2.mp4" poster="s5-m2.jpg" autoplay loop muted playsinline></video><figcaption>B. Slime mould veins</figcaption></figure><figure><video src="s5-m3.mp4" poster="s5-m3.jpg" autoplay loop muted playsinline></video><figcaption>C. Glowing filaments</figcaption></figure></div>
+</section>
+
+<section class="opt">
+<span class="tag">The Drifter, zoom 6</span>
+<p class="lede">Planet 1, a smooth body round its crystals (run seed 1 step 1, 45 s).</p>
+<div class="four"><figure><video src="s3-m0.mp4" poster="s3-m0.jpg" autoplay loop muted playsinline></video><figcaption>Today</figcaption></figure><figure><video src="s3-m1.mp4" poster="s3-m1.jpg" autoplay loop muted playsinline></video><figcaption>A. Living goo</figcaption></figure><figure><video src="s3-m2.mp4" poster="s3-m2.jpg" autoplay loop muted playsinline></video><figcaption>B. Slime mould veins</figcaption></figure><figure><video src="s3-m3.mp4" poster="s3-m3.jpg" autoplay loop muted playsinline></video><figcaption>C. Glowing filaments</figcaption></figure></div>
+</section>
+
+<section class="opt">
+<span class="tag">Cost</span>
+<p class="lede">A takes its slope from four height reads a pixel instead of two; B and C read the body's height four more times a pixel to find the crests. Not timed here, since there is no GPU in this machine. All three would be timed on the GTX 1070 before landing.</p>
+</section>
+</main>

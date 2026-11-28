@@ -1,0 +1,92 @@
+--- ../../src/world/view.wgsl	2026-11-28 18:02:06.841753649 +0000
++++ /tmp/claude-0/c/organic/m/m2.wgsl	2026-11-28 18:43:06.524585548 +0000
+@@ -1326,6 +1326,10 @@
+ // wound had (no wound is drawn, see `shaded`), for the specks' light.
+ // `vis`: how much of the ground shows through the slime (1 bare, 0.05
+ // under an opaque body), so `shaded` lays the plants and char under it.
++var<private> mk_near: f32;
++var<private> mk_wide: f32;
++var<private> mk_trail: f32;
++const MOCK: u32 = 2u;
+ struct Mat { albedo: vec3<f32>, glow: vec3<f32>, gloss: f32, body: f32, gem: f32, vis: f32, lump: f32 };
+ 
+ // A cell's material: the engine's colour for agar (mould, scent, species,
+@@ -1453,7 +1457,7 @@
+     // film stays above the darker ground (crystals thread, 11-14) in grey.
+     let thick = smoothstep(0.6, 1.0, th);
+     var vivid = lum + (hue - vec3<f32>(lum)) * (1.0 + 0.45 * (1.0 - cut)) * (1.0 - 0.3 * thick);
+-    if (lvl > 0.0) { vivid = mix(vivid, mix(level_rgb(lvl), ASH_RGB, 0.75 * cut), smoothstep(0.0, 1.0, lvl)); }
++    if (lvl > 0.0) { vivid = mix(vivid, mix(level_rgb(lvl), ASH_RGB, 0.75 * cut), smoothstep(0.0, 1.0, lvl) * smoothstep(0.02, 0.5, mk_near)); }
+     // Condensed mould (11-14, the condense thread): where its walkers have
+     // condensed (`dense`, the share of the mass round the cell) the body
+     // turns deep bronze and holds near-full gloss, a harder, denser body,
+@@ -1525,6 +1529,18 @@
+         m.albedo = mix(mix(soil, gel0, 1.0 - exp(-14.0 * th)), body0, smoothstep(0.08, 0.55, th) * 0.95);
+         m.gloss = (0.1 + 0.9 * sqrt(th)) * (1.0 - 0.6 * cut);
+     }
++
++    if (MOCK == 2u) {
++        // Physarum: a matte see-through sheet; `shaded` lights its ridges as veins.
++        let lite = mix(vivid, vec3<f32>(255.0, 225.0, 90.0), 0.45);
++        let a = 0.75 * (1.0 - exp(-5.0 * th));
++        m.albedo = mix(soil, mix(soil, lite, 0.55), a);
++        let tt = pow(clamp(mk_trail * (1.0 - smoothstep(0.25, 0.55, mk_wide)), 0.0, 1.0), 2.5);
++        m.albedo = mix(m.albedo, mix(soil, lite, 0.4), 0.6 * tt * (1.0 - a));
++        m.vis = 1.0 - smoothstep(0.1, 0.9, a + 0.3 * tt);
++        m.gloss = 0.1;
++        m.glow = lite;
++    }
+     m.body = 0.0;
+     m.gem = 0.0;
+     if (kind == WET) {
+@@ -2616,7 +2632,7 @@
+     // with no walker in its 3x3 (`wide` under 0.02, the Lab's hole) now
+     // shows bare ground, and the frontier dashes keep their joining film.
+     // A gate of 0.2 to 0.55 looked the same.
+-    if (P.slime_look == 1u) { th0 = max(th0, THREAD_VEIL * trail * smoothstep(0.02, 0.12, wide)); }
++    if (P.slime_look == 1u) { th0 = max(th0, THREAD_VEIL * trail * min(wide / 0.5, 1.0) * min(wide / 0.5, 1.0)); }
+     // The Trunk's cords (`SlimeLook::Cords`): off the body only (`off`).
+     let off = 1.0 - smoothstep(0.25, 0.55, wide);
+     let cord = trail * smoothstep(CORD_EDGE.x, CORD_EDGE.y, trail) * off;
+@@ -2675,6 +2691,7 @@
+     // the trail alone it was a dark film bead; where walkers are, it is
+     // mould and takes the mould's colour. The height keeps `th`.
+     let tm = max(th, 0.4 * near);
++    mk_near = near; mk_wide = wide; mk_trail = trail;
+     // The alarm on the slime here (`flush_at`), under a mini-boss's skin
+     // and the set slime's, which keep their own colours.
+     let hot = flush_at(wx, wy, tm);
+@@ -3534,7 +3551,7 @@
+     // earlier version turned each slope to the nearest sixth to fake faces
+     // on round crystals; the hexagon footprint made that unneeded.
+     let l = normalize(LIGHT);
+-    var shade = 1.0 + 1.25 * (dot(n, l) - l.z);
++    var shade = 1.0 + 0.35 * (dot(n, l) - l.z);
+     // A short cast shadow: something taller toward the light.
+     // (Bilinear: the shadow is soft anyway, and it saves a B-spline.)
+     let tx = x + l.x * 3.0; let ty = y + l.y * 3.0;
+@@ -3599,7 +3616,7 @@
+     let sx = film_h(x + so, y) - film_h(x - so, y);
+     let sy = film_h(x, y + so) - film_h(x, y - so);
+     let ns = normalize(vec3<f32>(-sx / (2.0 * so), -sy / (2.0 * so), 1.0));
+-    var spec = pow(max(dot(ns, half_v), 0.0), 22.0 + 46.0 * m.gloss) * m.gloss * (0.6 + 0.9 * m.gloss);
++    var spec = 0.15 * pow(max(dot(ns, half_v), 0.0), 22.0 + 46.0 * m.gloss) * m.gloss * (0.6 + 0.9 * m.gloss);
+     // The old looks' highlights, off the fine slope as they were: paint's
+     // one soft lobe, foil's tight glints (11-21, the slime viewer).
+     if (P.slime_look == 8u) {
+@@ -3625,6 +3642,15 @@
+     // The crystal's cast shadow under the thin film's floor too: the floor
+     // is for the film's own far flank, and a shadow is not.
+     var c = m.albedo * max(shade, thin_floor) * (1.0 - gem_shade) + vec3<f32>(255.0, 250.0, 236.0) * spec * (1.0 - gem_shade) + m.glow;
++
++    if (MOCK == 2u) { c -= m.glow; }
++    if (MOCK == 2u && th_here > 0.02) {
++        let e2 = 0.9;
++        let lap = cells_height(x + e2, y) + cells_height(x - e2, y) + cells_height(x, y + e2) + cells_height(x, y - e2) - 4.0 * hc0;
++        let crest = (1.0 - smoothstep(0.04, 0.22, gl)) * smoothstep(0.02, 0.2, -lap);
++        let ridge = crest * smoothstep(0.1, 0.5, th_here);
++        c = mix(c, m.glow * 1.1, 0.95 * ridge);
++    }
+     // The fire's body, at this pixel (`flame_body` of the B-spline heat):
+     // worked out in `prep` per fine cell it stair-stepped at the owner's
+     // zoom 24 (11-14 20:21Z). The heat comes with the plants' own reads.

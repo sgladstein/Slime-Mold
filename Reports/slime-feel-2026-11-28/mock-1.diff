@@ -1,0 +1,185 @@
+--- ../../src/world/view.wgsl	2026-11-28 18:02:06.841753649 +0000
++++ /tmp/claude-0/c/organic/m/m1.wgsl	2026-11-28 18:43:06.519918102 +0000
+@@ -1326,6 +1326,10 @@
+ // wound had (no wound is drawn, see `shaded`), for the specks' light.
+ // `vis`: how much of the ground shows through the slime (1 bare, 0.05
+ // under an opaque body), so `shaded` lays the plants and char under it.
++var<private> mk_near: f32;
++var<private> mk_wide: f32;
++var<private> mk_trail: f32;
++const MOCK: u32 = 1u;
+ struct Mat { albedo: vec3<f32>, glow: vec3<f32>, gloss: f32, body: f32, gem: f32, vis: f32, lump: f32 };
+ 
+ // A cell's material: the engine's colour for agar (mould, scent, species,
+@@ -1453,7 +1457,7 @@
+     // film stays above the darker ground (crystals thread, 11-14) in grey.
+     let thick = smoothstep(0.6, 1.0, th);
+     var vivid = lum + (hue - vec3<f32>(lum)) * (1.0 + 0.45 * (1.0 - cut)) * (1.0 - 0.3 * thick);
+-    if (lvl > 0.0) { vivid = mix(vivid, mix(level_rgb(lvl), ASH_RGB, 0.75 * cut), smoothstep(0.0, 1.0, lvl)); }
++    if (lvl > 0.0) { vivid = mix(vivid, mix(level_rgb(lvl), ASH_RGB, 0.75 * cut), smoothstep(0.0, 1.0, lvl) * smoothstep(0.02, 0.5, mk_near)); }
+     // Condensed mould (11-14, the condense thread): where its walkers have
+     // condensed (`dense`, the share of the mass round the cell) the body
+     // turns deep bronze and holds near-full gloss, a harder, denser body,
+@@ -1525,6 +1529,19 @@
+         m.albedo = mix(mix(soil, gel0, 1.0 - exp(-14.0 * th)), body0, smoothstep(0.08, 0.55, th) * 0.95);
+         m.gloss = (0.1 + 0.9 * sqrt(th)) * (1.0 - 0.6 * cut);
+     }
++
++    if (MOCK == 1u) {
++        // Living goo: light through the slime (Beer-Lambert), its colour what passes.
++        let t = th * 4.0;
++        let deep = vivid * (1.0 - 0.25 * smoothstep(0.5, 1.0, th));
++        let sig = -log(clamp(deep / 255.0, vec3<f32>(0.05), vec3<f32>(1.0)));
++        let a = 1.0 - exp(-0.8 * t);
++        m.albedo = soil * exp(-sig * t) * (1.0 - a) + deep * a;
++        m.vis = exp(-5.0 * th);
++        m.gloss = (0.45 + 0.35 * sqrt(th)) * (1.0 - 0.6 * cut);
++        // light through the thin edge
++        m.glow = vivid * 0.28 * smoothstep(0.01, 0.1, th) * (1.0 - smoothstep(0.2, 0.6, th));
++    }
+     m.body = 0.0;
+     m.gem = 0.0;
+     if (kind == WET) {
+@@ -2580,7 +2597,12 @@
+     // (the sharp count) and wide (the body's).
+     var n0 = BODY_N;
+     if (P.body_density > 0.0) { n0 = BODY_N * max(P.body_density / BODY_DENSITY, 0.05); }
+-    let near = 1.0 - exp(-25.0 * n / ws * kf * kf / n0);
++    let near0 = 1.0 - exp(-25.0 * n / ws * kf * kf / n0);
++    // PROTO A: where walkers are loose, the film round each one falls off
++    // as the cube of its count, so a lone walker is its own bead
++    // (`draw_specks`) and not a disc of film 3.5 cells wide.
++    let loose = 1.0 - smoothstep(0.12, 0.45, 1.0 - exp(-25.0 * nb / (s2 * s2) * kf * kf / n0));
++    let near = mix(near0, near0 * near0, loose);
+     let wide = 1.0 - exp(-25.0 * nb / wb * kf * kf / n0);
+     // The fine cell's centre in the world, and the cells round it.
+     let wx = f32(P.ox) + (f32(gid.x) + 0.5) / kf;
+@@ -2616,7 +2638,9 @@
+     // with no walker in its 3x3 (`wide` under 0.02, the Lab's hole) now
+     // shows bare ground, and the frontier dashes keep their joining film.
+     // A gate of 0.2 to 0.55 looked the same.
+-    if (P.slime_look == 1u) { th0 = max(th0, THREAD_VEIL * trail * smoothstep(0.02, 0.12, wide)); }
++    // PROTO A2: the veil by the walkers' count, straight (translucency by
++    // how many walkers are near), not gated in a disc at wide 0.02.
++    if (P.slime_look == 1u) { th0 = max(th0, THREAD_VEIL * trail * min(wide / 0.5, 1.0) * min(wide / 0.5, 1.0)); }
+     // The Trunk's cords (`SlimeLook::Cords`): off the body only (`off`).
+     let off = 1.0 - smoothstep(0.25, 0.55, wide);
+     let cord = trail * smoothstep(CORD_EDGE.x, CORD_EDGE.y, trail) * off;
+@@ -2675,6 +2699,7 @@
+     // the trail alone it was a dark film bead; where walkers are, it is
+     // mould and takes the mould's colour. The height keeps `th`.
+     let tm = max(th, 0.4 * near);
++    mk_near = near; mk_wide = wide; mk_trail = trail;
+     // The alarm on the slime here (`flush_at`), under a mini-boss's skin
+     // and the set slime's, which keep their own colours.
+     let hot = flush_at(wx, wy, tm);
+@@ -3517,8 +3542,8 @@
+     m.albedo = crust_over(m.albedo, x, y, m.vis * under);
+     let h = max(hc0, gem_height(x, y));
+     // Forward differences: three B-spline samples, not five.
+-    let dx = cells_height(x + e, y) - hc0;
+-    let dy = cells_height(x, y + e) - hc0;
++    let dx = (cells_height(x + 2.5 * e, y) - cells_height(x - 2.5 * e, y)) * 0.2;
++    let dy = (cells_height(x, y + 2.5 * e) - cells_height(x, y - 2.5 * e)) * 0.2;
+     // The slope capped at 0.7 (2026-11-14, owner: lone walkers looked
+     // dim). The sharp count makes a lone walker a bump some 3 cells tall
+     // and a cell wide; its flank away from the light shaded to the floor,
+@@ -3534,7 +3559,7 @@
+     // earlier version turned each slope to the nearest sixth to fake faces
+     // on round crystals; the hexagon footprint made that unneeded.
+     let l = normalize(LIGHT);
+-    var shade = 1.0 + 1.25 * (dot(n, l) - l.z);
++    var shade = 1.0 + 0.55 * (dot(n, l) - l.z);
+     // A short cast shadow: something taller toward the light.
+     // (Bilinear: the shadow is soft anyway, and it saves a B-spline.)
+     let tx = x + l.x * 3.0; let ty = y + l.y * 3.0;
+@@ -3591,7 +3616,7 @@
+     // 22 + 46 x the gloss (was 9 and 14 + 30), with the fed swell, so the
+     // sheen sits tighter on the body's crinkle at zoom 12 without going
+     // back to the 11-14 foil.
+-    let so = clamp(6.0 / P.zoom, 0.4, 1.5);
++    let so = clamp(12.0 / P.zoom, 0.8, 2.5);
+     // From the mould's own height (`hm`): the sheen is the wet film's and
+     // the water's, which is flat. Taken from the whole height, a reed bed's
+     // slope down into the water caught the highlight on the water's gloss,
+@@ -3599,7 +3624,7 @@
+     let sx = film_h(x + so, y) - film_h(x - so, y);
+     let sy = film_h(x, y + so) - film_h(x, y - so);
+     let ns = normalize(vec3<f32>(-sx / (2.0 * so), -sy / (2.0 * so), 1.0));
+-    var spec = pow(max(dot(ns, half_v), 0.0), 22.0 + 46.0 * m.gloss) * m.gloss * (0.6 + 0.9 * m.gloss);
++    var spec = 0.90 * pow(max(dot(ns, half_v), 0.0), 22.0 + 46.0 * m.gloss) * m.gloss * (0.6 + 0.9 * m.gloss);
+     // The old looks' highlights, off the fine slope as they were: paint's
+     // one soft lobe, foil's tight glints (11-21, the slime viewer).
+     if (P.slime_look == 8u) {
+@@ -4682,6 +4707,63 @@
+         }
+         return;
+     }
++    // PROTO A: a loose walker (the engine's walkers on the 3 x 3 cells
++    // round it, the look's byte 1, at most BEAD_MAX) is a bead of the
++    // slime's own material, lit as a droplet, drawn out behind it along its
++    // heading by its pace (`P.streak`), with its shadow.
++    {
++        let cx0 = i32(floor(w.x)); let cy0 = i32(floor(w.y));
++        var c9 = 0u;
++        for (var dy = -1; dy <= 1; dy++) {
++            for (var dx = -1; dx <= 1; dx++) { c9 += (look[cidx(cx0 + dx, cy0 + dy)] >> 8u) & 255u; }
++        }
++        if (c9 <= 4u) {
++            // PROTO A2: bridges. Each walker within two cells (the look's
++            // byte 1 a cell) is joined to this one by a neck of film: this
++            // walker lays its half, to the midpoint, into the fine grid as a
++            // share of a walker that thins away from it; the other lays the
++            // other half, so the two meet.
++            var lvb = 0u;
++            if (P.dense_at > 0u && P.ripe_at == 0u && (dw & DENSE_BIT) == 0u) { lvb = (dw >> 12u) & 7u; }
++            for (var by = -2; by <= 2; by++) {
++                for (var bx = -2; bx <= 2; bx++) {
++                    if (bx == 0 && by == 0) { continue; }
++                    let oc = (look[cidx(cx0 + bx, cy0 + by)] >> 8u) & 255u;
++                    if (oc == 0u) { continue; }
++                    let tgt = vec2<f32>(f32(cx0 + bx) + 0.5, f32(cy0 + by) + 0.5);
++                    let dv = tgt - w.xy;
++                    let dl = length(dv);
++                    if (dl > 2.3 || dl < 0.3) { continue; }
++                    let steps = max(i32(ceil(dl * 0.5 * kf * 1.5)), 1);
++                    for (var j = 1; j <= steps; j++) {
++                        let tt = f32(j) / f32(steps);
++                        let p = w.xy + dv * (0.5 * tt);
++                        let qx = i32(floor((p.x - f32(P.ox)) * kf));
++                        let qy = i32(floor((p.y - f32(P.oy)) * kf));
++                        if (qx < 0 || qy < 0 || qx >= i32(P.rw) || qy >= i32(P.rh)) { continue; }
++                        let wgt = u32(round(BRIDGE_W * (1.0 - 0.5 * tt) / f32(steps) * 3.0));
++                        if (wgt > 0u) {
++                            atomicAdd(&fgrid[u32(qy) * P.rw + u32(qx)], wgt);
++                            // Its level, in proportion, so a neck keeps the colour of
++                            // the walkers it joins (`prep`'s mean level).
++                            let lw = u32(round(f32(lvb) * f32(wgt) / 15.0));
++                            if (lw > 0u && P.dense_at > 0u) { atomicAdd(&fgrid[P.fhalf + u32(qy) * P.rw + u32(qx)], lw); }
++                        }
++                    }
++                }
++            }
++            let d = clamp(i32(round(P.zoom / 3.0)), 1, 4);
++            for (var dy = 0; dy < d; dy++) {
++                for (var dx = 0; dx < d; dx++) {
++                    if (d >= 3 && (dx == 0 || dx == d - 1) && (dy == 0 || dy == d - 1)) { continue; }
++                    let qx = px + dx - d / 2; let qy = py + dy - d / 2;
++                    if (qx >= 0 && qy >= 0 && qx < i32(P.sw) && qy < i32(P.sh)) { atomicAdd(&specks[u32(qy) * P.stride + u32(qx)], add); }
++                }
++            }
++            return;
++            if (lean == 0u && bolt == 0u) { return; }
++        }
++    }
+     // A cut-off walker's speck grows with the zoom (a pixel a walker was
+     // lost at zoom 6: 195 of them in a cut piece did not read), up to 4 x 4
+     // pixels.
+@@ -4706,6 +4788,7 @@
+ // The shadow: how far it falls from the droplet in head radii, and how
+ // much light it takes from what is under it.
+ const DROP_SHADOW: f32 = 0.9;
++const BRIDGE_W: f32 = 5.0;
+ // A flying spore's head, a share of a droplet's, and its longest tail in
+ // cells (`SlimeLook::Spores`, 11-21).
+ const SPORE_HEAD: f32 = 0.8;
