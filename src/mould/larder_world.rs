@@ -424,6 +424,13 @@ pub struct Game<W: World> {
     /// (`Game::mend_wall_turn`), health; by building.
     #[serde(default)]
     pub mending: Vec<f32>,
+    /// The tick each building last took slime damage, and the tick each
+    /// wall's wear was last read (`Game::attacked`, `wall_check`); by
+    /// building. A building hit within `REPAIR_CALM` s is not mended.
+    #[serde(default)]
+    pub hit_at: Vec<u64>,
+    #[serde(default)]
+    pub worn_at: Vec<u64>,
     /// Shots fired (with bullets, once a bullet, not once a leg).
     pub shots: u32,
     pub killed: u32,
@@ -815,6 +822,8 @@ impl<W: World> Game<W> {
             repaired: 0.0,
             worn: Vec::new(),
             mending: Vec::new(),
+            hit_at: Vec::new(),
+            worn_at: Vec::new(),
             shots: 0,
             killed: 0,
             fire_killed: 0,
