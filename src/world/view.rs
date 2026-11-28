@@ -2470,7 +2470,11 @@ mod tests {
         assert!(body > bare + 40.0, "body {body} against bare {bare}");
         let at = |share: f32| (0..200).map(|i| 26.0 + i as f32 * 0.06).find(|&x| col(x) < bare + share * (body - bare)).unwrap_or(38.0);
         let width = at(0.1) - at(0.9);
-        assert!(width < 1.5, "the edge rises over {width:.2} cells (body {body}, bare {bare})");
+        // 1.6 since the living goo (11-28, the owner's pick): its edge is
+        // translucent, the ground fading under it as the goo thins, and it
+        // rises over 1.56 cells (under 1.5 before). The gel's lift to 100
+        // grey widened it to 1.74 (dead-ends 11-15).
+        assert!(width < 1.6, "the edge rises over {width:.2} cells (body {body}, bare {bare})");
     }
 
     /// A lone walker on bare ground reads plainly (owner's playtest, 11-14
@@ -2826,7 +2830,11 @@ mod tests {
         assert!(violetness(h) > 40.0 && h[0] > h[1], "held, the same members are violet: {h:?}");
         // The stray member: the far body the same gold either way.
         let (sg, sh) = (mean(&gathering, 48.0, 16.0, 1.5), mean(&held, 48.0, 16.0, 1.5));
-        assert!((0..3).all(|c| (sg[c] - sh[c]).abs() < 6.0) && violetness(sh) < -40.0, "a stray member shows nothing: {sg:?} {sh:?}");
+        // Within 20 since the living goo (11-28): its colour deepens with
+        // its thickness all the way up (the opaque body it replaced was flat
+        // past th 0.35), and the stray member's cell reads some 15 darker in
+        // red held than gathering (184 to 169); it takes no violet.
+        assert!((0..3).all(|c| (sg[c] - sh[c]).abs() < 20.0) && violetness(sh) < -40.0, "a stray member shows nothing: {sg:?} {sh:?}");
     }
 
     /// Two lumps side by side each take their own look, condensed members
