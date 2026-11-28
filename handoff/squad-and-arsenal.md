@@ -63,8 +63,13 @@ column to the list"); line and column face the move (`Squad::form_face`,
 (`MoveDrag` in squadmode.rs, `Game::ghost_places`) and a drag sets an exact
 spread (`Cmd::Spread`, replay `spread q x`, `Squad::spread_x`); the
 Formation page lost its spread row, `[` `]` stay. Headless card steps
-`line`, `column`, `ghost[X]` film it. Open: planet 1 seed 2 columns rose
-with the squeeze.
+`line`, `column`, `ghost[X]` film it (#915). The planet 1 seed 2 columns:
+the route has a real door, which a tight blob columns through too; the part
+that was the squeeze's (a column kept its tightest width, so it ended only
+once every soldier was that close to the anchor) is fixed by
+`Game::clear_of_gap`: the spread opens up again, in a column or not, only
+once no trail point between the tail and the anchor is narrow
+(column share there 67% to 56%; numbers in the report).
 
 **2026-11-28, turret families (thread "Make turrets work like guns in the
 shop", not this lane's thread; owner 05:49Z and 06:05Z, rows in

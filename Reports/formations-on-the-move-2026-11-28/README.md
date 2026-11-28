@@ -49,9 +49,10 @@ arriving). The 36 walks at a spread above the tightest:
 | Share of the walk in a column | 41% | 31% | 17 / 14 |
 | Cells off 3 s after arriving | 8.5 | 7.1 | 19 / 11 |
 
-All 60 walks: place changes 21.5 to 4.2 (47 better, 0 worse). Open: on
-planet 1, seed 2, spread squads went into a column more often (24% to 63%
-for a wide blob of 12); the column there still keeps its places.
+All 60 walks: place changes 21.5 to 4.2 (47 better, 0 worse). On planet 1,
+seed 2, spread squads went into a column more often (24% to 63% for a wide
+blob of 12); the column there still keeps its places. See "The planet 1
+columns" below.
 
 Tried and reverted: ending a column once every soldier is within the
 squad's own spread's width (not the squeezed one) cut those columns but
@@ -86,3 +87,48 @@ squad's places at the target, and a drag sets the spread from 1.0 to 3.0.
 Filmed with `larder-world look=DIR run=1:1 mode=squads set=start_bank=100000
 centre=squad,Z card=buy20/column/ghost1.3 at=2,2.2,...`; the headless `ghost[X]`
 step holds the move button with the squad sent 25 cells east.
+
+## The planet 1 columns (follow-up, same day)
+
+Planet 1, seed 2: the route has a real door, about half a tight blob of 24
+wide, and a second pinch near the crystal; a tight blob columns 53 to 65% of
+that walk with or without the squeeze. Logging every step of the column
+showed about 90% of the squeezed squads' column time came after the narrow
+ground: the column kept the width it went in with (the tightest), and a
+column ends only once every soldier is within that width of the anchor, so
+one straggler held it to the end of the walk.
+
+Fix (`Game::clear_of_gap`, on with `Rules::squeeze`): the spread may open up
+again, in a column or out of it, only once no point of the column's trail
+between the squad's last soldier and its anchor is too narrow for its
+tightest blob (a probe every 2 dish cells of trail, only while the squad is
+squeezed and would widen). So a column opens up, and ends, once the gap is
+behind all of it, and a squad whose column ends at a door's mouth no longer
+opens up with its tail still in the door.
+
+Same 90 walks (`move_tests::probe_order`), main against the fix:
+
+| Measure | Before | After | Better / worse |
+|---|---|---|---|
+| Planet 1 seed 2, spread walks: share in a column | 67% | 56% | 5 / 1 |
+| All 36 spread walks on planets: share in a column | 31% | 28% | 7 / 5 |
+| All 36: cells off their places while moving | 7.44 | 7.35 | 7 / 12 (p 0.36) |
+| All 36: seconds to arrive | 17.75 | 17.84 | 5 / 12 (p 0.14) |
+
+Tight squads and open ground are unchanged (their spread never widens).
+None of the changes is significant after correction; the fix takes back the
+part of the extra columns that was the squeeze's, and the rest is the door.
+
+Tried and rejected on the way:
+- Opening the squeeze in any column: columns 31% to 21% (19 better, 0
+  worse), but a wide 24 took 19 s through the long door instead of 11 (both
+  seeds), arrivals on planet 1 seed 2 2.8 s slower (8 of 8), and 19 of 24
+  walks were further off 3 s after arriving.
+- Opening it once the column's last soldier stands on wide ground: that
+  soldier stands on wide ground before it goes into the door too; the
+  bridge took 16 to 20 s.
+
+While testing, a hair's float difference sent main's wide 24 through the
+long door in 19 s instead of 11: its column ended at the door's mouth and
+the squad opened up with its tail still inside, which knotted the tail there.
+With the trail check that case takes 10.6 s.

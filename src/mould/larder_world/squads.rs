@@ -525,6 +525,27 @@ impl<W: World> Game<W> {
         self.squads[q].squeeze = if next >= own - 1e-4 { 0.0 } else { next };
     }
 
+    /// Whether squad `q`'s column has the gap behind all of it: no point
+    /// of its trail (`Column::trail`) between its last member along `dir`
+    /// and the anchor is too narrow for its tightest formation. (Its tail
+    /// alone on wide ground, tried 2026-11-28, also held at a door's mouth,
+    /// before the tail had gone in.) A probe every 2 dish cells of trail,
+    /// only while the squad is in a column.
+    fn clear_of_gap(&self, q: usize, dir: (f32, f32)) -> bool {
+        let m = self.members(q);
+        let proj = |p: (f32, f32)| p.0 * dir.0 + p.1 * dir.1;
+        let Some(tail) = m.iter().map(|&k| proj((self.soldiers[k].x, self.soldiers[k].y))).min_by(f32::total_cmp) else {
+            return true;
+        };
+        let sc = self.s();
+        let gap = self.gap();
+        let need = (2.0 * self.squads[q].formation.half_width(m.len()) * gap * SPREADS[0] + gap) * sc;
+        self.columns[q].trail.iter().rev().step_by(4).take_while(|&&p| proj(p) >= tail).all(|&p| {
+            let (l, r) = self.across(p, dir, need);
+            l + r >= need
+        })
+    }
+
     /// How far from squad `q`'s middle a member may stand and still count
     /// toward it, fine cells: `STRAY`, or more for a squad spread wider
     /// (a wide blob of 25 stands over 20 cells out).
@@ -1126,9 +1147,26 @@ impl<W: World> Game<W> {
                 let dir = unit((far.0 - at.0, far.1 - at.1)).unwrap_or(sq.face);
                 // Narrower ground first narrows the spread (`squeeze_turn`),
                 // so the funnel below sees the squeezed formation's width
-                // and makes a column only where the tightest won't fit.
-                if !self.columns[q].on {
-                    self.squeeze_turn(q, [at, a, far], dir, dt);
+                // and makes a column only where the tightest won't fit. A
+                // column keeps the width it went in with; in it or out of
+                // it, the spread opens up again only once the gap is
+                // behind the whole squad (`clear_of_gap`). Before
+                // (2026-11-28), a squeezed column kept its tightest width
+                // to the end and so ended only once every member stood that
+                // close to the anchor: on planet 1 (seed 2) wide squads
+                // walked most of the way past the door as a column. And a
+                // squad whose column ended at a door's mouth opened up with
+                // its tail still in the door, which could knot the tail
+                // there for seconds (24 wide soldiers through the long
+                // door: 11 s, or 19 s on a hair's difference). Opening up
+                // in any column, tried first, ended columns with the tail
+                // still in a long door (19 s each time).
+                let was = self.squads[q].squeeze;
+                let now = self.spread_now(q);
+                self.squeeze_turn(q, [at, a, far], dir, dt);
+                let next = self.spread_now(q);
+                if (self.columns[q].on && next < now) || (next > now + 1e-6 && !self.clear_of_gap(q, dir)) {
+                    self.squads[q].squeeze = was;
                 }
                 let lead = self.members(q).iter().map(|&k| (self.soldiers[k].x - at.0) * dir.0 + (self.soldiers[k].y - at.1) * dir.1).fold(0.0, f32::max);
                 let front = if self.columns[q].on || lead <= 0.0 { a } else { self.guide(at, target, lead.min(look), !steering, whole) };
