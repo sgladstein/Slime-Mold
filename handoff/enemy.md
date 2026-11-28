@@ -94,7 +94,11 @@ Scott paused all work (11-27 23:02Z) to move accounts. State:
   up or down the crystals' scent; same-side neighbours 0.86, block flow
   0.45 against 0.28 at random
   ([report](../Reports/streaming-slime-2026-11-28/README.md)). Streaks,
-  not open tubes. Look draws from the scent and the trail ridges.
+  not open tubes. Look draws from the scent and the trail ridges. 17:50Z: the side moved from slot parity (the walker sort scrambled it
+  each second, same side 0.49 with the sort on) to two bits of the slot's
+  word (`SIDE_SET` bit 24, `SIDE_OUT` bit 15; bits 16-17 are the view's),
+  and a blocked streaming walker keeps its steered heading (Look's ask):
+  same side 0.83 with the sort on.
 - **KEEP_MOST 0.998** (scents review #911 finding 1): the trail's keep
   times `soil_keep` is capped in both trail branches, so clay no longer
   keeps a trail forever.
