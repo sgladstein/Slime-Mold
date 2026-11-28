@@ -479,6 +479,8 @@ pub struct View {
     /// how far behind each walker its streak runs, cells.
     slime_look: SlimeLook,
     streak: f32,
+    /// The streaming body's veins (`set_veins`, 11-28), 0 off.
+    veins: f32,
     flora: u32,
     ripe_at: u32,
     lag: u32,
@@ -616,7 +618,7 @@ impl View {
         let scar = storage(device, "scar", 16);
         let lights = storage(device, "lights", (MAX_LIGHTS * 32) as u64);
         let (news, state) = (storage(device, "news", 16), storage(device, "state", 16));
-        let fgrid = Self::fine_buffer(device, screen);
+        let fgrid = Self::fine_buffer(device, screen, false);
         let (gems, gem_cell) = (storage(device, "crystals", 16), storage(device, "crystal cells", 16));
         let (charge, heat, gem_list) = (storage(device, "charge", 16), storage(device, "crystal heat", 16), storage(device, "crystal list", 16));
         let germ = [storage(device, "germ 0", 16), storage(device, "germ 1", 16)];
@@ -663,6 +665,7 @@ impl View {
             steer_reach: 0.0,
             slime_look: SlimeLook::Plain,
             streak: 0.0,
+            veins: 0.0,
             flora: 0,
             ripe_at: 0,
             lag: 0,
@@ -745,10 +748,13 @@ impl View {
     /// Two grids of `fine_half` words: the walkers a fine cell (and the
     /// cut-off ones), then the condensing weights (`set_dense`: condensed
     /// and ripening in the low 16 bits, fresh absorptions above).
-    fn fine_buffer(dev: &wgpu::Device, screen: (u32, u32)) -> wgpu::Buffer {
+    fn fine_buffer(dev: &wgpu::Device, screen: (u32, u32), veins: bool) -> wgpu::Buffer {
         // Three halves (a third since 11-20): the walkers, the dense and
-        // lump counts, and the Sleeper's dormant and awake counts.
-        storage(dev, "fine walkers", Self::fine_half(screen) as u64 * 12)
+        // lump counts, and the Sleeper's dormant and awake counts; a fourth
+        // while the veins are drawn (11-28): the walkers' headings a fine
+        // cell (`draw_specks`), only then, as the whole buffer is cleared
+        // each frame.
+        storage(dev, "fine walkers", Self::fine_half(screen) as u64 * if veins { 16 } else { 12 })
     }
 
     fn fine_half(screen: (u32, u32)) -> u32 {
@@ -1095,6 +1101,23 @@ impl View {
         self.streak = streak.max(0.0);
     }
 
+    /// **The veins** (Look B, 11-28): drawn at strength `k` (0 off) from
+    /// how one way the walkers inside a packed body head (`vein_mat`),
+    /// which means something only while the streaming body (`stream`,
+    /// `stream_lanes`) sorts it into lanes, so the window sets it from
+    /// that switch.
+    pub fn set_veins(&mut self, k: f32) {
+        let k = k.clamp(0.0, 2.0);
+        if (k > 0.0) != (self.veins > 0.0) {
+            // The fine grid's fourth block, the headings, comes and goes
+            // with them.
+            self.fgrid = Self::fine_buffer(&self.device, Self::grid(self.screen, self.rscreen), k > 0.0);
+            self.veins = k;
+            self.rebind();
+        }
+        self.veins = k;
+    }
+
     /// The slime's look as last set (`set_slime_look`).
     pub fn slime_look(&self) -> SlimeLook {
         self.slime_look
@@ -1201,7 +1224,7 @@ impl View {
         (self.rscreen, self.rstride) = (rscreen, rstride);
         self.specks = storage(&self.device, "specks", rstride as u64 * rscreen.1 as u64 * 12);
         (self.hcell, self.mcell, self.tcell) = Self::cell_buffers(&self.device, grid);
-        self.fgrid = Self::fine_buffer(&self.device, grid);
+        self.fgrid = Self::fine_buffer(&self.device, grid, self.veins > 0.0);
         self.has_overlay = false;
         self.rebind();
     }
@@ -1410,7 +1433,8 @@ impl View {
         }
         // `look_zoom`: the screen's own pixels a cell, for the detail
         // fades (view.wgsl's note on it).
-        for v in [zoom_full.to_bits(), 0, 0, 0] {
+        // `veins`: the streaming body's veins' strength (`set_veins`).
+        for v in [zoom_full.to_bits(), self.veins.to_bits(), 0, 0] {
             b.extend(v.to_le_bytes());
         }
         debug_assert_eq!(b.len(), PARAMS_BYTES);
