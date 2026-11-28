@@ -110,7 +110,7 @@ experiment, off by default (a `switches.rs` row); Enemy builds the
 streaming on its branch after the stronger slime and tells this lane when
 it shows at zoom 6, and this lane draws it behind the same switch.
 
-**11-28, the veins (built locally, waits on two Enemy fixes):** after
+**11-28, the veins (PR after Enemy's #938; page `Reports/slime-veins-2026-11-28/`):** after
 #934, `draw_specks` sums each streaming walker's heading (`walkers.z`,
 cos and sin in 16 steps) into a fourth fine-grid block, allocated only
 while `View::set_veins` is on (main.rs sets it from `stream` and
@@ -125,9 +125,13 @@ read same side 0.49 in the game as played (0.855 with `sort=off`); and a
 blocked walker stores a random heading, so the view reads speckle. With
 a local one-line keep (`bh = intent[k].z` for packed streaming walkers)
 and `sort=off`, the body shows a churning network of cords and seams.
-Open the PR (view.wgsl's `prep` and `draw_specks`, view.rs, main.rs)
-when Enemy's fixes are on a branch; film zoom 6 and 12 on run 2:3 at
-1:00, `hand=hold@20 bank=6000 try=stream`.
+Enemy fixed both in #938 (the side in the walker's own word, bits 24 and
+15; a blocked streaming walker keeps its steered heading): same side
+0.82-0.83 with the sort on, and the body shows a moving network of glossy
+cords and darker seams. Film: run 2:3 at 1:00, `hand=hold@20 bank=6000
+try=stream`, zoom 6 at 40,150 and zoom 12 at -40,140. Next, if the owner
+keeps it: steadier veins (the lanes shift every second; a world-space
+average over a second or two would hold them still).
 
 **11-28, Look A (the fight round the squad):** filmed `run=1:5
 hand=greedy at=14.25,24.25 centre=squad,12` (planet 4; the greedy squad
