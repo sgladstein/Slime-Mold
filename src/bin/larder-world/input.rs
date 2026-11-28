@@ -535,7 +535,7 @@ impl App {
                             // soldier joins later, and its alert comes then
                             // (`App::trained_alerts`); the queue shows on the
                             // button and the top bar.
-                            if g.apply(Cmd::Buy) && g.recruits.is_empty() {
+                            if g.apply(Cmd::Buy) && g.training.is_empty() {
                                 let s = *g.soldiers.last().unwrap();
                                 let what = if g.rules.squads { "A soldier has joined your squad" } else { "A soldier has joined at your base" };
                                 self.hud.alert(what, Some((s.x, s.y)), theme::GOOD);

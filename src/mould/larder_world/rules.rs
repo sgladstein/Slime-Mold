@@ -347,13 +347,23 @@ pub struct Rules {
     /// **A bought soldier's training time**, game seconds (owner,
     /// 2026-11-28 17:07Z: "recruiting new soldiers should have a build
     /// time. Let's start with 6 seconds per soldier. Of course you can
-    /// queue multiple at once"). Buying pays at once and puts the soldier
-    /// in one queue (`Game::recruits`); the front one trains, and joins
-    /// when its time is up, then the next starts. 0 is off: a bought
+    /// queue multiple at once"). Buying pays at once and the commanded
+    /// squad trains the soldier (`Game::training`): one at a time in a
+    /// squad, every squad at once, each joining the squad that trained it.
+    /// 0 is off: a bought
     /// soldier joins at once (the default here, for the tests and the old
     /// modes; a run sets it, `run::RECRUIT_TIME`).
     #[serde(default)]
     pub recruit_time: f32,
+    /// **How squads training at once share the speed** (owner, 2026-11-28
+    /// 22:46-22:48Z: independent queues are gameable by splitting, but
+    /// "maybe splitting is a little faster but not enough that it is worth
+    /// cheating ... always in parallel, just the speed is adjusted"): with
+    /// `n` squads training each goes at `n^-recruit_share` of the speed, so
+    /// the army's total is `n^(1 - share)`: at 0.8, 2 squads 1.15x, 4 squads
+    /// 1.32x, 8 squads 1.52x. 1 is a fair split (no gain), 0 independent.
+    #[serde(default = "recruit_share_default")]
+    pub recruit_share: f32,
     /// The most soldiers alive at once. 200 since 2026-11-16 (owner, after
     /// the soldier-cap thread's measures: "Flat 200, the realistic max",
     /// "I want to test the max"); 40 before, the M2 design number. The
@@ -790,6 +800,16 @@ pub struct Rules {
     /// (`run::Run::rescue`). Off here.
     #[serde(default)]
     pub rescue: super::RescueRules,
+    /// **The slime eats your dead** (2026-11-28; `fallen.rs`): a fallen
+    /// soldier smells of food and the slime eats it for its surge. On in a
+    /// run (`run::ENEMY_RULES`), off here.
+    #[serde(default)]
+    pub bodies: super::BodyRules,
+}
+
+/// `Rules::recruit_share`'s default.
+fn recruit_share_default() -> f32 {
+    0.8
 }
 
 /// `Rules::shot_spread`'s default: a quarter of the gap.
@@ -946,6 +966,11 @@ impl Rules {
                 self.levels.max = v.clamp(0.0, 7.0) as u32;
                 return true;
             }
+            // The slime eats the dead (`fallen.rs`).
+            "bodies" => {
+                self.bodies.on = v > 0.0;
+                return true;
+            }
             // The rescue planet's dug-outs (`rescue.rs`).
             "rescue" => {
                 self.rescue.on = v > 0.0;
@@ -1033,6 +1058,7 @@ impl Rules {
             "origin_armour" => self.origin.armour as f32,
             "level_max" => self.levels.max as f32,
             "twist" => self.twist.kind as u32 as f32,
+            "bodies" => on(self.bodies.on),
             "rescue" => on(self.rescue.on),
             "rescue_thick" => self.rescue.thick as f32,
             "rescue_sites" => self.rescue.sites as f32,
@@ -1157,6 +1183,11 @@ impl Rules {
             "origin_floor" => &mut self.origin.floor,
             "origin_floor_min" => &mut self.origin.floor_min,
             "origin_near" => &mut self.origin.near,
+            "body_worth" => &mut self.bodies.worth,
+            "body_eat" => &mut self.bodies.eat,
+            "body_smell" => &mut self.bodies.smell,
+            "body_smell_r" => &mut self.bodies.smell_r,
+            "body_touch" => &mut self.bodies.touch,
             "rescue_hide" => &mut self.rescue.hide,
             "rescue_out" => &mut self.rescue.out,
             "rescue_alarm" => &mut self.rescue.alarm,
@@ -1281,6 +1312,7 @@ impl Rules {
             "soldier_from" => &mut self.soldier_from,
             "soldier_step" => &mut self.soldier_step,
             "recruit_time" => &mut self.recruit_time,
+            "recruit_share" => &mut self.recruit_share,
             // Walls (the walls thread, 11-16): thickness films and tries.
             "wall_width" => &mut self.wall_width,
             "wall_cost" => &mut self.wall_cost,
@@ -1368,6 +1400,7 @@ impl Default for Rules {
             soldier_from: 30.0,
             soldier_step: 0.0,
             recruit_time: 0.0,
+            recruit_share: recruit_share_default(),
             max_squad: 200,
             wall_cost: 20.0,
             wall_width: 2.0,
@@ -1429,6 +1462,7 @@ impl Default for Rules {
             origin: super::OriginRules::default(),
             twist: super::TwistRules::default(),
             rescue: super::RescueRules::default(),
+            bodies: super::BodyRules::default(),
             levels: super::LevelRules::default(),
         }
     }

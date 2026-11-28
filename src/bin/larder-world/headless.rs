@@ -1488,6 +1488,12 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         // What the slime has eaten, and the surges it built (11-15,
         // food-driven surges).
         println!("  surge: the slime ate {:.0} food ({:.1}/s); meter {:.1} of {:.0}, {} surges", g.slime_ate, g.slime_ate / g.time().max(1e-3), g.surge_meter, g.rules.surge_food, g.surges);
+        // The dead the slime eats (`Rules::bodies`, `fallen.rs`).
+        if g.rules.bodies.on {
+            let (ate, gone) = g.bodies_eaten();
+            let fell = g.soldiers.iter().filter(|s| !s.alive).count();
+            println!("  bodies: {fell} fallen, {ate:.0} food eaten off them, {gone} eaten to nothing");
+        }
         // Breakaways on their way (`roam`; specks of ordinary slime since
         // 11-16). The line counted condensed or thickened walkers too until
         // both were deleted (11-17); they print as 0 so the films'
@@ -1776,6 +1782,11 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
                 g.apply(Cmd::BuyNow);
             }
         }
+        // `commandN`: squad N (from 1) commanded, as its key does.
+        s if s.starts_with("command") && s[7..].parse::<u8>().is_ok_and(|n| n > 0) => {
+            let g = app.game.as_mut().unwrap();
+            g.apply(Cmd::Active(s[7..].parse::<u8>().unwrap_or(1) - 1));
+        }
         s if s.starts_with("queue") && s[5..].parse::<u32>().is_ok() => {
             let g = app.game.as_mut().unwrap();
             for _ in 0..s[5..].parse::<u32>().unwrap_or(0) {
@@ -1789,25 +1800,33 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             let i = slime_mould::mould::larder_world::SPREAD_NAMES.iter().position(|&n| n == step).unwrap_or(0);
             app.squad_spread_step(i as u8);
         }
-        // `ghost[X]` (formations thread, 2026-11-28): the move button held,
-        // the commanded squad sent 25 cells east of its middle, its ghost
-        // showing there, at exact spread X if given (as a drag sets it).
+        // `ghost[X][@DEG]` (formations thread, 2026-11-28): the move button
+        // held 25 cells east of the commanded squad's middle, its ghost
+        // showing there, at exact spread X and turned to face DEG degrees
+        // (0 east, 90 south) if given, as a drag sets them; `release` lets
+        // go and sends it (since 21:57Z the order waits for the button).
+        // Again while held: the same point, a new spread or facing.
         s if s.starts_with("ghost") => {
-            let x = s[5..].parse::<f32>().ok();
+            let (x, deg) = s[5..].split_once('@').map_or((&s[5..], None), |(a, b)| (a, Some(b)));
+            let x = x.parse::<f32>().unwrap_or(0.0);
+            let face = deg.and_then(|d| d.parse::<f32>().ok()).map(|d| (d.to_radians().cos(), d.to_radians().sin()));
+            let held = app.sq.as_ref().and_then(|sq| sq.drag);
             let g = app.game.as_mut().unwrap();
             let Some(q) = g.active else { return Ok(()) };
-            let Some(m) = g.middle(q) else { return Ok(()) };
-            let sc = g.world.scale();
-            let at = (m.0 + 25.0 * sc, m.1);
-            let at = g.nearest_standable(at, 10.0 * sc).unwrap_or(at);
-            g.apply(Cmd::SquadOrder(q as u8, Order::Move(at.0, at.1)));
-            if let Some(x) = x {
-                g.apply(Cmd::Spread(q as u8, x));
-            }
+            let at = match held {
+                Some(d) => d.at,
+                None => {
+                    let Some(m) = g.middle(q) else { return Ok(()) };
+                    let sc = g.world.scale();
+                    let at = (m.0 + 25.0 * sc, m.1);
+                    g.nearest_standable(at, 10.0 * sc).unwrap_or(at)
+                }
+            };
             if let Some(sq) = app.sq.as_mut() {
-                sq.drag = Some(super::squadmode::MoveDrag::shown_at(q as u8, at));
+                sq.drag = Some(super::squadmode::MoveDrag::shown_at(q as u8, at, Some(Order::Move(at.0, at.1)), x, face));
             }
         }
+        "release" => app.move_send(),
         // Esc: no squad commanded, so a click on a building selects it.
         "free" => app.let_go(),
         // The pause menu as Esc opens it in play (the second polish pass,
@@ -1913,7 +1932,7 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN or queueN)")),
+        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN, queueN or commandN)")),
     }
     println!("  card: {step}");
     Ok(())

@@ -92,8 +92,11 @@ pub enum Formation {
 /// The most soldiers abreast in a line; more stand in ranks behind it.
 pub const LINE_MOST: usize = 16;
 /// The widest spread a drag can set (`Cmd::Spread`), against the tightest:
-/// past the widest step (`SPREADS`), for a thin screen of guns.
-pub const SPREAD_MOST: f32 = 3.0;
+/// none (owner 2026-11-28 21:59Z: "The formation spread has a max that too
+/// small. I would say no max at all"; 3.0 from 06:12Z till then). A drag
+/// still ends at the edge of the screen, and the squeeze narrows it to the
+/// ground on the way.
+pub const SPREAD_MOST: f32 = f32::INFINITY;
 
 /// How far apart a squad stands, against the blob's tightest: one step
 /// a `Squad::spread`, 0 the tightest (the default), unless a drag set an
@@ -1364,6 +1367,29 @@ impl<W: World> Game<W> {
     /// Moving, ordering, firing and facing a linked squad does the same to
     /// every squad linked with it: a move sends each to the point offset by
     /// where it stands in the link, so the link arrives as it walked.
+    /// The squads commanded as one with `q` (`Game::linked`), each with how
+    /// far from the point a move sends it (`squad_cmd`): where it stands
+    /// from the group's middle, but no further than `BAND_SPREAD` a squad
+    /// (a drag can pick squads far apart, and sent as they stood they
+    /// arrived just as far apart; a link touches, so it never reaches the
+    /// cap). None for a squad with no one left; one squad alone, (0, 0).
+    pub fn link_offsets(&self, q: usize) -> Vec<(usize, Option<(f32, f32)>)> {
+        let group = self.linked(q);
+        if group.len() < 2 {
+            return group.into_iter().map(|r| (r, Some((0.0, 0.0)))).collect();
+        }
+        let mids: Vec<Option<(f32, f32)>> = group.iter().map(|&r| self.middle(r)).collect();
+        let at = mids.iter().flatten().fold((0.0f32, 0.0f32, 0.0f32), |a, m| (a.0 + m.0, a.1 + m.1, a.2 + 1.0));
+        let centre = (at.0 / at.2.max(1.0), at.1 / at.2.max(1.0));
+        let cap = BAND_SPREAD * self.world.scale() * (group.len() - 1) as f32;
+        let off = |m: (f32, f32)| {
+            let (dx, dy) = (m.0 - centre.0, m.1 - centre.1);
+            let k = (cap / dx.hypot(dy).max(1e-6)).min(1.0);
+            (dx * k, dy * k)
+        };
+        group.into_iter().zip(mids).map(|(r, m)| (r, m.map(off))).collect()
+    }
+
     pub(super) fn squad_cmd(&mut self, c: Cmd) -> bool {
         let q = match c {
             Cmd::Steer(q, _) | Cmd::SquadOrder(q, _) | Cmd::SquadQueue(q, _) | Cmd::Fire(q, _) | Cmd::Face(q, _) | Cmd::Heal(q) if (q as usize) < SQUADS_MAX => q as usize,
@@ -1373,26 +1399,14 @@ impl<W: World> Game<W> {
         if group.len() < 2 {
             return self.squad_one(c);
         }
-        let mids: Vec<Option<(f32, f32)>> = group.iter().map(|&r| self.middle(r)).collect();
-        let at = mids.iter().flatten().fold((0.0f32, 0.0f32, 0.0f32), |a, m| (a.0 + m.0, a.1 + m.1, a.2 + 1.0));
-        let centre = (at.0 / at.2.max(1.0), at.1 / at.2.max(1.0));
-        // Each keeps where it stands from the middle, but no further than
-        // `BAND_SPREAD` a squad: a drag can pick squads far apart, and sent
-        // as they stood they arrived just as far apart (a link touches, so
-        // it never reaches the cap).
-        let cap = BAND_SPREAD * self.world.scale() * (group.len() - 1) as f32;
-        let off = |m: (f32, f32)| {
-            let (dx, dy) = (m.0 - centre.0, m.1 - centre.1);
-            let k = (cap / dx.hypot(dy).max(1e-6)).min(1.0);
-            (dx * k, dy * k)
-        };
-        let shift = |o: Order, m: Option<(f32, f32)>| match (o, m.map(off)) {
+        let offs = self.link_offsets(q);
+        let shift = |o: Order, d: Option<(f32, f32)>| match (o, d) {
             (Order::Move(x, y), Some(d)) => Order::Move(x + d.0, y + d.1),
             (Order::Fight(x, y), Some(d)) => Order::Fight(x + d.0, y + d.1),
             _ => o,
         };
         let mut any = false;
-        for (&r, &m) in group.iter().zip(&mids) {
+        for &(r, m) in &offs {
             let r8 = r as u8;
             let one = match c {
                 Cmd::Steer(_, d) => Cmd::Steer(r8, d),
@@ -1645,6 +1659,10 @@ impl<W: World> Game<W> {
                 if self.active == Some(b as usize) {
                     self.active = Some(a as usize);
                 }
+                // Its soldiers in training join with it (`Game::train`).
+                for r in self.training.iter_mut().filter(|r| r.squad == Some(b)) {
+                    r.squad = Some(a);
+                }
                 // Gather the joined squad into one formation.
                 if self.squads[a as usize].steer == (0.0, 0.0) && self.squads[a as usize].dest.is_none() {
                     self.squads[a as usize].dest = self.middle(a as usize);
@@ -1733,6 +1751,16 @@ impl<W: World> Game<W> {
                 self.squads[q].spread_x = x;
                 self.squads[q].spread = nearest_step(x);
                 if (was - x).abs() > 1e-4 && self.idle(q) && !self.squads[q].heal {
+                    self.form_up(q);
+                }
+                true
+            }
+            Cmd::FormFace(q, x, y) if ok(q) => {
+                let q = q as usize;
+                let Some(f) = unit((x, y)).filter(|_| x.is_finite() && y.is_finite()) else { return false };
+                let was = self.squads[q].form_face;
+                self.squads[q].form_face = f;
+                if was != f && self.idle(q) && !self.squads[q].heal {
                     self.form_up(q);
                 }
                 true

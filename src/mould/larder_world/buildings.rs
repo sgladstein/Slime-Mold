@@ -575,6 +575,8 @@ pub(super) enum Who {
     Building(usize),
     /// What lies on the ground (`starfall.rs`): a fall or a core.
     Drop(usize),
+    /// A fallen soldier's body (`fallen.rs`), by soldier.
+    Body(usize),
 }
 
 impl<W: World> Game<W> {

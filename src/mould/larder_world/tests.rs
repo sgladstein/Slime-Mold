@@ -424,6 +424,45 @@ fn a_soldier_at_the_core_smells_like_a_lure() {
     assert_eq!((near, near_r), (far, r.smell_r * sc), "a pull of 0 pulls nothing");
 }
 
+/// The slime eats the dead (`fallen.rs`): a fallen soldier goes to the
+/// frame as a body that smells of food; the walkers on it eat it, by
+/// mass, into the surge meter, until nothing is left and it leaves the
+/// frame; the living and the rule off send none.
+#[test]
+fn the_slime_eats_a_fallen_soldier_into_its_surge() {
+    use super::buildings::Who;
+    let mut g = small(1);
+    let bodies = |g: &mut Game<BigDish>| {
+        let (mut units, mut who, mut from) = (Vec::new(), Vec::new(), Vec::new());
+        g.body_units(&mut units, &mut who, &mut from);
+        (units, who)
+    };
+    assert!(bodies(&mut g).0.is_empty(), "the rule is off here");
+    g.rules.bodies.on = true;
+    assert!(bodies(&mut g).0.is_empty(), "the living are no meat");
+    g.soldiers[0].alive = false;
+    let (units, who) = bodies(&mut g);
+    assert_eq!(who, vec![Who::Body(0)]);
+    assert!(units[0].smell > 0.0 && units[0].touch > 0.0, "{:?}", units[0]);
+    assert_eq!(g.body_left(0), 1.0);
+    // Ten walkers for a second eat 10 x eat x mass.
+    let (meter, r) = (g.surge_meter, g.rules);
+    g.body_out(0, 10, 1.0);
+    let ate = 10.0 * r.bodies.eat * r.mass;
+    assert!((g.bodies_eaten().0 - ate).abs() < 1e-3);
+    assert!((g.surge_meter - meter - ate / r.charge).abs() < 1e-4);
+    assert!((g.body_left(0) - (1.0 - ate / r.bodies.worth)).abs() < 1e-4);
+    // Eaten to nothing, it leaves the frame and the ground.
+    g.body_out(0, 10_000, 1.0);
+    assert_eq!((g.body_left(0), g.bodies_eaten().1), (0.0, 1));
+    assert!((g.bodies_eaten().0 - r.bodies.worth).abs() < 1e-3, "no more than the body is eaten");
+    assert!(bodies(&mut g).0.is_empty());
+    // Raised again (a fresh soldier in its slot), it is no body.
+    g.soldiers[0].alive = true;
+    assert!(bodies(&mut g).0.is_empty());
+    assert_eq!(g.body_left(0), 1.0);
+}
+
 /// A fixed core falls once held clear for `Core::secs` (births stop);
 /// a headless one never does, so only a wipe ends that mould.
 #[test]
@@ -1369,7 +1408,7 @@ fn recruits_train_six_seconds_each_in_a_queue() {
         assert!(g.apply(Cmd::Buy));
     }
     assert_eq!(g.spent - spent, 3.0 * g.rules.soldier_cost, "paid at once");
-    assert_eq!((g.alive(), g.army(), g.recruits.len()), (n0, n0 + 3, 3));
+    assert_eq!((g.alive(), g.army(), g.training.len()), (n0, n0 + 3, 3));
     let mut joined = Vec::new();
     while g.time() < 20.0 {
         let before = g.alive();
@@ -1382,7 +1421,7 @@ fn recruits_train_six_seconds_each_in_a_queue() {
     for (j, (t, want)) in joined.iter().zip([6.0, 12.0, 18.0]).enumerate() {
         assert!((t - want).abs() < 0.2, "recruit {j} joined at {t}, not {want}");
     }
-    assert!(g.recruits.is_empty() && g.trained == 3);
+    assert!(g.training.is_empty() && g.trained == 3);
     // The cap counts those in training.
     g.rules.max_squad = g.alive() + 1;
     assert!(g.apply(Cmd::Buy));
@@ -1391,6 +1430,64 @@ fn recruits_train_six_seconds_each_in_a_queue() {
     g.rules.max_squad = 200;
     let n = g.alive();
     assert!(g.apply(Cmd::BuyNow) && g.alive() == n + 1);
+}
+
+/// **Each squad trains its own** (owner's ask, 2026-11-28 22:10Z: "It
+/// should be clear who is building the soldiers/what unit they get added,
+/// especially if you start a long queue and then split"): two squads with
+/// two each in training train at once, each slower (owner 22:46-22:48Z:
+/// else splitting to train is gameable), so both firsts join at 10.4 s,
+/// each into the squad that trained it; a split leaves the queue with the
+/// squad that keeps its number; a merge hands it to the squad merged into
+/// (which then trains them one after another);
+/// a squad gone hands it to the lowest live squad.
+#[test]
+fn each_squad_trains_its_own_recruits() {
+    let mut g = Game::new(race_world(1, 1, 1_000), Rules { squads: true, start_bank: 1e9, recruit_time: 6.0, max_squad: 64, ..Rules::default() }, 1);
+    while g.alive() < 8 {
+        assert!(g.apply(Cmd::BuyNow));
+    }
+    let c = g.middle(0).unwrap();
+    let b = g.split(0, c).expect("a split");
+    // Squad 0 commanded: two for it; squad b commanded: two for it.
+    g.active = Some(0);
+    assert!(g.apply(Cmd::Buy) && g.apply(Cmd::Buy));
+    g.active = Some(b);
+    assert!(g.apply(Cmd::Buy) && g.apply(Cmd::Buy));
+    assert_eq!((g.training_of(Some(0)).0, g.training_of(Some(b as u8)).0), (2, 2));
+    let (n0, nb) = (g.members(0).len(), g.members(b).len());
+    // Two squads each train at 2^-0.8 of the speed (owner 22:46-22:48Z:
+    // always in parallel, splitting a little faster but not worth it):
+    // both firsts at 6 * 2^0.8 = 10.4 s, at once.
+    let at = 6.0 * 2f32.powf(g.rules.recruit_share);
+    while g.time() < at - 0.3 {
+        g.step();
+    }
+    assert_eq!((g.members(0).len(), g.members(b).len()), (n0, nb), "nothing before {at} s");
+    while g.time() < at + 0.3 {
+        g.step();
+    }
+    assert_eq!((g.members(0).len(), g.members(b).len()), (n0 + 1, nb + 1), "both squads' firsts at {at} s, at once");
+    // A split of squad 0 leaves its one in training with it.
+    let c = g.middle(0).unwrap();
+    let d = g.split(0, c).expect("a second split");
+    assert_eq!((g.training_of(Some(0)).0, g.training_of(Some(d as u8)).0), (1, 0), "the queue stays with the squad that keeps its number");
+    // A merge of b into 0 hands b's queue over.
+    assert!(g.apply(Cmd::Merge(0, b as u8)));
+    // Merged, one squad trains them one after another at the full speed.
+    assert_eq!(g.training_of(Some(0)).0, 2);
+    while g.time() < 24.5 {
+        g.step();
+    }
+    assert!(g.training.is_empty(), "{:?}", g.training);
+    // A squad emptied hands its queue to the lowest live squad.
+    g.active = Some(d);
+    assert!(g.apply(Cmd::Buy));
+    for k in g.members(d) {
+        g.soldiers[k].alive = false;
+    }
+    g.step();
+    assert_eq!(g.training_of(Some(0)).0, 1, "{:?}", g.training);
 }
 
 /// No upkeep (owner, 2026-11-14: soldiers must not need feeding, 01:49Z;
@@ -2105,6 +2202,7 @@ fn squad_commands_round_trip_as_lines() {
         Cmd::Formation(2, Formation::Line, 1),
         Cmd::Formation(1, Formation::Column, 0),
         Cmd::Spread(0, 1.75),
+        Cmd::FormFace(2, 0.6, -0.8),
         Cmd::Arm(1, Some(Gun::roll(11, 3))),
         Cmd::Arm(0, Some(crate::mould::guns::GunKind::Scatter.average())),
     ];
@@ -5291,7 +5389,9 @@ fn a_drag_sets_an_exact_spread() {
     assert!(g.apply(Cmd::Spread(0, 1.8)));
     assert_eq!((g.spread_own(0), g.squads[0].spread), (1.8, 3));
     assert!(g.apply(Cmd::Spread(0, 9.0)));
-    assert_eq!(g.spread_own(0), SPREAD_MOST, "no wider than a drag may set");
+    assert_eq!(g.spread_own(0), 9.0, "no cap on a drag's spread (owner 2026-11-28 21:59Z)");
+    assert!(SPREAD_MOST.is_infinite());
+    assert!(!g.apply(Cmd::Spread(0, f32::INFINITY)), "a spread is a number");
     g.apply(Cmd::Spread(0, 1.8));
     g.apply(Cmd::Formation(0, Formation::Ring, 3));
     assert_eq!(g.spread_own(0), 1.8, "a new shape keeps the drag's spread");
@@ -5302,4 +5402,27 @@ fn a_drag_sets_an_exact_spread() {
     let x = g.spread_for_reach(0, 20.0 * g.s());
     let far = g.ghost_places(0, (0.0, 0.0), x, (1.0, 0.0)).iter().map(|p| p.0.hypot(p.1)).fold(0.0, f32::max);
     assert!((far - 20.0 * g.s()).abs() < 0.05 * g.s() || x == SPREAD_MOST || x == SPREADS[0], "{far} for {x}");
+}
+
+/// A drag round the move's point turns the formation (owner 2026-11-28
+/// 21:57Z: "As you move the mouse around the click spot the formation
+/// rotates"): `Cmd::FormFace` sets the facing, and a squad standing still
+/// forms up turned where it stands.
+#[test]
+fn a_formation_turns_to_the_facing_it_is_given() {
+    let mut g = squads(7);
+    for _ in 0..9 {
+        g.apply(Cmd::Buy);
+    }
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    assert!(g.apply(Cmd::FormFace(0, 0.0, 1.0)));
+    assert_eq!(g.squads[0].form_face, (0.0, 1.0));
+    // A line facing +y stands across x.
+    let ms = g.members(0);
+    let pl: Vec<(f32, f32)> = ms.iter().map(|&k| g.place(k)).collect();
+    let span = |f: fn(&(f32, f32)) -> f32| pl.iter().map(f).fold(f32::MIN, f32::max) - pl.iter().map(f).fold(f32::MAX, f32::min);
+    assert!(span(|p| p.0) > 2.0 * span(|p| p.1), "a line facing +y lies along x: {pl:?}");
+    assert!(!g.apply(Cmd::FormFace(0, 0.0, 0.0)), "no way to face");
+    assert!(!g.apply(Cmd::FormFace(0, f32::NAN, 1.0)));
+    assert_eq!(g.squads[0].form_face, (0.0, 1.0));
 }

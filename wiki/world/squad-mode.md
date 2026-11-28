@@ -19,6 +19,7 @@ sources:
   - Reports/squad-mode-2026-11-14/README.md
   - Reports/squad-movement-2026-11-16/README.md
 code:
+  - Cmd::FormFace
   - Cmd::Spread
   - Formation::Column
   - Formation::Line
@@ -160,8 +161,15 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   a send more than 2 cells away turns them). The spread is set apart from
   the shape: hold the right button on a move and a ghost of the squad's
   places shows at the target after 0.2 s; drag out to spread it, in to
-  close it up, smoothly from 1.0 to `SPREAD_MOST` 3.0 times the tight room
-  (`Cmd::Spread`, `Squad::spread_x`, `Game::ghost_places`). `[` and `]`
+  close it up, smoothly from 1.0 times the tight room with no cap
+  (`Cmd::Spread`, `Squad::spread_x`, `Game::ghost_places`; capped at 3.0
+  till his 21:59Z "I would say no max at all"), and round the point to
+  turn it: it faces the way from the point to the cursor, with a dashed
+  line to show it (`Cmd::FormFace`; owner 21:57Z: "As you move the mouse
+  around the click spot the formation rotates"). The squad goes when the
+  button comes up, with that spread and facing (21:57Z: "The soldiers
+  don't move to the new spot until you let of of the mouse"; till then
+  the order went on the way down and the squad walked off mid-drag). `[` and `]`
   still step the five named spreads, tight (default), close, open, loose
   and wide, 1.0 to 2.4 (`SPREADS`, `Squad::spread`). A squad standing
   still forms up where it stands on a pick. The funnel files any shape

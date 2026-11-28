@@ -1766,9 +1766,17 @@ impl App {
             let bite = if s.alive { l.flinch / FLINCH } else { 0.0 };
             // The fallen lie as they fell, in a pool of blood that spreads
             // over `POOL_GROW` (the owner's playtest, 2026-11-18 16:12Z).
+            // Where the slime eats the dead (`Rules::bodies`, Enemy 11-28),
+            // the body shrinks and its pool dries as it goes, and nothing is
+            // left once it is eaten: the size is the food left
+            // (`Game::body_left`).
             if !s.alive {
+                let left = g.body_left(k);
+                if left <= 0.0 {
+                    continue;
+                }
                 let n = self.marks.len();
-                self.marks.fallen(at, r, l.facing, team_colour(0), (l.fallen / POOL_GROW).min(1.0), k as u32 * 97 + 13);
+                self.marks.fallen(at, r * (0.3 + 0.7 * left), l.facing, team_colour(0), (l.fallen / POOL_GROW).min(1.0) * left, k as u32 * 97 + 13);
                 self.marks.dress_since(n, skin);
                 continue;
             }
@@ -1865,6 +1873,12 @@ impl App {
             for p in pts {
                 self.marks.ring_thin(p, px, 1.2, theme::ACCENT);
             }
+            // A drag turns it (21:57Z: "As you move the mouse around the
+            // click spot the formation rotates"): a dashed line from the
+            // point to the cursor shows the way it will face.
+            if let (Some(c), Some(d)) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).filter(|d| d.face.is_some())) {
+                self.marks.line(d.at, c, 6.0, theme::ACCENT);
+            }
             if let (Some(at), true) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).is_some_and(|d| d.shown)) {
                 let i = slime_mould::mould::larder_world::nearest_step(x) as usize;
                 let label = format!("{} ({x:.1}x)", slime_mould::mould::larder_world::SPREAD_NAMES[i]);
@@ -1938,7 +1952,7 @@ impl App {
                         (taking >= 1.0).then(|| format!("+{}", taking.floor() as u32))
                     },
                 },
-                Resource { icon: Icon::Soldier, colour: theme::TEXT, label: format!("Soldiers alive (at most {})", r.max_squad), value: format!("{}", g.alive()), rate: if g.recruits.is_empty() { (lost > 0).then(|| format!("-{lost} lost")) } else { Some(format!("+{} training", g.recruits.len())) } },
+                Resource { icon: Icon::Soldier, colour: theme::TEXT, label: format!("Soldiers alive (at most {})", r.max_squad), value: format!("{}", g.alive()), rate: if g.training.is_empty() { (lost > 0).then(|| format!("-{lost} lost")) } else { Some(format!("+{} training", g.training.len())) } },
                 Resource { icon: Icon::Mould, colour: [196, 220, 120, 255], label: if g.world.garden.is_some() { "The enemy slime: how much is alive".into() } else { "The slime: how much is alive".into() }, value: thousands(g.mould), rate: g.core_down.map(|_| "core taken".into()) },
                 Resource { icon: Icon::Target, colour: theme::ACCENT, label: "Your share of the charge gone from the crystals (with the slime's size, the score at 15:00)".into(), value: format!("{:.0}%", took * 100.0), rate: None },
             ],
@@ -2181,17 +2195,20 @@ impl App {
                 }
             },
             // Training (`Rules::recruit_time`, owner 2026-11-28 17:07Z): the
-            // front recruit's time left as the button's wipe, and how many
-            // are queued in its middle, so the queue is seen where it is
-            // filled. The button stays live: more can be queued.
+            // queue of the squad B would train in (the commanded one, else
+            // the lowest; 22:10Z: clear who trains each one) as the button's
+            // wipe and badge. Every squad's own queue is on its tile. The
+            // button stays live: more can be queued.
             {
-                let queued = g.recruits.len();
+                let who = g.trainer();
+                let (queued, left) = g.training_of(who);
                 let train = r.recruit_time;
                 let mut about = if squads { "A new soldier, at the side of the squad you command (or your first squad), firing as it does.".to_string() } else { "A new soldier at your base.".to_string() };
                 if train > 0.0 {
-                    about += &format!(" Paid now; each trains for {train:.0} s, one after another, so click again to queue more.");
+                    let by = who.map_or(String::new(), |q| format!(" Squad {} trains it;", q + 1));
+                    about += &format!(" Paid now.{by} each soldier takes {train:.0} s, one after another in a squad. Every squad trains its own at once (its tile shows +N and a blue bar), each a little slower the more squads train. A split leaves the queue with the squad that keeps its number; combining joins the queues.");
                     if queued > 0 {
-                        about += &format!(" In training: {queued}, the next joins in {:.0} s.", g.recruit_left.ceil());
+                        about += &format!(" In training here: {queued}, the next joins in {:.0} s.", g.train_eta(who).ceil());
                     }
                 }
                 Command {
@@ -2199,7 +2216,7 @@ impl App {
                     ready: g.bank >= r.soldier_cost && !full,
                     why_not: if full { Some(format!("The squad is at its most, {}", r.max_squad)) } else { need(r.soldier_cost) },
                     about,
-                    cooldown: if queued > 0 && train > 0.0 { (g.recruit_left / train).clamp(0.02, 1.0) } else { 0.0 },
+                    cooldown: if queued > 0 && train > 0.0 { (left / train).clamp(0.02, 1.0) } else { 0.0 },
                     wait: (queued > 0).then(|| format!("{queued}")),
                     ..Command::new(BUY, (1, 0), Icon::Recruit, "Buy a soldier", KeyCode::KeyB)
                 }

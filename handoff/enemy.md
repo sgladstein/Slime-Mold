@@ -80,6 +80,17 @@ Scott paused all work (11-27 23:02Z) to move accounts. State:
   seeds 2-5) A did not make the game harder; 19 standing rifles lost no
   one. Next lever if Scott wants it deadlier: a longer gather or a
   bigger `near`.
+- **The slime eats your dead (11-28, branch `claude/project-thread-ck0ucw`)**:
+  Scott 22:10Z "Slime should consume my dead soldiers". `fallen.rs`: a
+  fallen soldier is a `Who::Body` unit that smells like ore; touching
+  walkers eat `eat` 4/s x mass of its `worth` 60 into `surge_meter`; the
+  window shrinks the body and dries its pool by `Game::body_left` (draw.rs,
+  Look's file). On in `run::ENEMY_RULES` (`bodies`) from planet 1; keys
+  `bodies`, `body_worth`, `body_eat`, `body_smell`, `body_smell_r`,
+  `body_touch`. `hold@N,X,Y,T,X2,Y2` in hands.rs films a squad stepping
+  back from its dead. Page: `Reports/eaten-dead-2026-11-28/`. Next lever
+  if it reads too weak: `body_smell` (the slime's pull to the body) or
+  `body_eat`.
 - **Streaming body (veins prototype), off by default**: switch `stream`
   ("Streaming slime", Experiments tab, `try=stream`; Scott 08:26Z: "the
   real veins is just a prototype or experimental option. It doesnt
