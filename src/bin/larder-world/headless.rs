@@ -510,7 +510,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     if n != usize::MAX {
                         while g.alive() < n.min(g.rules.max_squad) {
                             g.bank += g.rules.soldier_cost;
-                            if !g.buy() {
+                            if !g.apply(Cmd::BuyNow) {
                                 break;
                             }
                         }
@@ -1712,11 +1712,20 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        // `buyN`: N soldiers bought for the squad, as the card's Buy (a
-        // formation film wants a squad bigger than the landing's four).
+        // `buyN`: N soldiers bought for the squad, joined at once past their
+        // training (a formation film wants a squad bigger than the
+        // landing's four). `queueN`: N bought as the card's Buy does, into
+        // training (`Rules::recruit_time`), to film the queue.
         s if s.starts_with("buy") && s[3..].parse::<u32>().is_ok() => {
             let g = app.game.as_mut().unwrap();
             for _ in 0..s[3..].parse::<u32>().unwrap_or(0) {
+                g.bank = g.bank.max(1e5);
+                g.apply(Cmd::BuyNow);
+            }
+        }
+        s if s.starts_with("queue") && s[5..].parse::<u32>().is_ok() => {
+            let g = app.game.as_mut().unwrap();
+            for _ in 0..s[5..].parse::<u32>().unwrap_or(0) {
                 g.bank = g.bank.max(1e5);
                 g.apply(Cmd::Buy);
             }
@@ -1838,7 +1847,7 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, or buyN)")),
+        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN or queueN)")),
     }
     println!("  card: {step}");
     Ok(())

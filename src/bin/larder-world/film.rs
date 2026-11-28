@@ -43,7 +43,7 @@ fn film_moves() {
             g.rules.steer = false;
         }
         g.bank = 1e9;
-        while g.alive() < n && g.apply(Cmd::Buy) {}
+        while g.alive() < n && g.apply(Cmd::BuyNow) {}
     }
     let fps = num("FILM_FPS", 60.0);
     let dt = 1.0 / fps;
@@ -422,7 +422,7 @@ fn film_split() {
     {
         let g = app.game.as_mut().unwrap();
         g.bank = 1e9;
-        while g.alive() < 10 && g.apply(Cmd::Buy) {}
+        while g.alive() < 10 && g.apply(Cmd::BuyNow) {}
     }
     let dt = 1.0 / 15.0;
     for _ in 0..30 {

@@ -373,7 +373,7 @@ fn arena_hand(g: &mut Game<GpuWorld>, n: usize, since: f32, focus: bool, hold: b
     if since < 1.0 {
         g.bank = 1.0e9;
         while g.alive() < n {
-            if !g.apply(Cmd::Buy) {
+            if !g.apply(Cmd::BuyNow) {
                 break;
             }
         }
@@ -478,7 +478,7 @@ fn guard_hand(g: &mut Game<GpuWorld>, n: usize, since: f32, hold: bool) {
         GUARDED.with(|c| c.set(None));
         g.bank = 1.0e9;
         while g.alive() < n {
-            if !g.apply(Cmd::Buy) {
+            if !g.apply(Cmd::BuyNow) {
                 break;
             }
         }

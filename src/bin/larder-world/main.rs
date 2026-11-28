@@ -1109,6 +1109,9 @@ struct App {
     /// change mid-round (H in free play, the range's armory) writes a
     /// `gun t=..` line.
     log_gun: String,
+    /// `Game::trained` at the last frame: a rise is a recruit that finished
+    /// its training (`Rules::recruit_time`), alerted then.
+    trained_seen: u32,
     /// **The frame's parts for the play log** (performance thread,
     /// 2026-11-22): each window frame's ms in the game's steps, the
     /// sound, preparing the HUD and marks, waiting for the swap chain's
@@ -1327,6 +1330,7 @@ impl App {
             log_ended: false,
             log_notes: 0,
             log_gun: String::new(),
+            trained_seen: 0,
             log_parts: Vec::new(),
             build_page: false,
             tools_page: false,
@@ -2185,6 +2189,25 @@ impl App {
         // A soldier the game made inside these steps (`Rules::reserve`'s
         // free recruit) joins the notes too.
         join_looks(g, &mut self.looks);
+        // A recruit out of training (`Rules::recruit_time`): the alert the
+        // card's Buy gave when soldiers joined at once. A new planet's game
+        // starts its count again.
+        if g.trained < self.trained_seen {
+            self.trained_seen = 0;
+        }
+        if g.trained > self.trained_seen {
+            let n = g.trained - self.trained_seen;
+            self.trained_seen = g.trained;
+            if let Some(s) = g.soldiers.iter().rev().find(|s| s.alive) {
+                let what = match (n, g.rules.squads) {
+                    (1, true) => "A soldier has joined your squad".to_string(),
+                    (1, false) => "A soldier has joined at your base".to_string(),
+                    (n, true) => format!("{n} soldiers have joined your squad"),
+                    (n, false) => format!("{n} soldiers have joined at your base"),
+                };
+                self.hud.alert(&what, Some((s.x, s.y)), theme::GOOD);
+            }
+        }
         // Where each soldier's gun points between shots (bug sweep,
         // 2026-11-14, after "the gun animation gets messed up"): in the
         // squad mode the controlled squad's at the cursor, its aim, and a

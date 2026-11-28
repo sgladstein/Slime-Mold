@@ -34,6 +34,7 @@ sources:
   - Reports/planet2-sprawler-2026-11-18/README.md
   - Reports/playtest-2026-11-27/README.md
   - Reports/pump-economy-2026-11-15/README.md
+  - Reports/recruit-training-2026-11-28/README.md
   - Reports/review-2026-11-25/README.md
   - Reports/review-2026-11-25/route-choice-brief.md
   - Reports/review-2026-11-26/README.md
@@ -69,6 +70,7 @@ code:
   - Game::heart_site
   - Game::keep_panic_reach
   - Game::lump_taken
+  - Game::train
   - Game::wave_points
   - HEAT_WALKERS
   - HeartRules
@@ -80,8 +82,10 @@ code:
   - Pip::offset
   - Playlog
   - RANGE_DEPTH
+  - RECRUIT_TIME
   - REF_OPEN
   - ROCK_CLEAR
+  - Rules::recruit_time
   - Run::buy_into
   - Run::carried
   - Run::choose
@@ -724,6 +728,10 @@ alone: the other half of a fire deck (the owner's Noita rule, 11-18).
 - Does any plan beat the plain rifle (review step B, 11-26, [report](../../Reports/strategy-b-2026-11-26/README.md); hearts off, 12 game minutes, his three maps): on planet 2 only the rifle won all three, on planet 4 only the lure plan (pumps, turrets, a lure) did, so the best plan changes with the planet (3 maps, not significant); no plan wiped planet 6 out in 12 minutes, the first thing to check on the new win rule.
 - A breather planet around planet 6 (the planet review, 11-15): the owner judges the pace in play first (02:17Z, via the levelgen thread).
 - The core world with C: 364,924 walkers, frame p95 12-14 ms on the 1070 (planet 1 4.6 ms) and a 12 s head-start pause before landing; kept until play says otherwise.
+
+## Soldiers train before they join (2026-11-28)
+
+On every planet of a run a bought soldier trains for 6 s before it joins (`run::RECRUIT_TIME`, `Rules::recruit_time`; the owner, 2026-11-28 17:07Z: "recruiting new soldiers should have a build time. Let's start with 6 seconds per soldier. Of course you can queue multiple at once"). Buy pays at once and queues; one trains at a time (`Game::train`), so five bought together join over 30 s, each with the squad it was bought for. Soldiers in training count toward the cap and the climbing price (`Game::army`). The Buy button shows the one in training as a wipe and how many are queued as a badge; the top bar's soldier count reads "+N training" ([stills](../../Reports/recruit-training-2026-11-28/README.md)). Staged scenes and films buy with `Cmd::BuyNow`, which skips the training. Outside a run (tests, old modes) the time is 0.
 
 ## Harder from planet 2 (2026-11-22)
 

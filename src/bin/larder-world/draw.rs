@@ -1938,7 +1938,7 @@ impl App {
                         (taking >= 1.0).then(|| format!("+{}", taking.floor() as u32))
                     },
                 },
-                Resource { icon: Icon::Soldier, colour: theme::TEXT, label: format!("Soldiers alive (at most {})", r.max_squad), value: format!("{}", g.alive()), rate: (lost > 0).then(|| format!("-{lost} lost")) },
+                Resource { icon: Icon::Soldier, colour: theme::TEXT, label: format!("Soldiers alive (at most {})", r.max_squad), value: format!("{}", g.alive()), rate: if g.recruits.is_empty() { (lost > 0).then(|| format!("-{lost} lost")) } else { Some(format!("+{} training", g.recruits.len())) } },
                 Resource { icon: Icon::Mould, colour: [196, 220, 120, 255], label: if g.world.garden.is_some() { "The enemy slime: how much is alive".into() } else { "The slime: how much is alive".into() }, value: thousands(g.mould), rate: g.core_down.map(|_| "core taken".into()) },
                 Resource { icon: Icon::Target, colour: theme::ACCENT, label: "Your share of the charge gone from the crystals (with the slime's size, the score at 15:00)".into(), value: format!("{:.0}%", took * 100.0), rate: None },
             ],
@@ -2095,7 +2095,8 @@ impl App {
         let stance = sel.first().map(|&k| g.soldiers[k].stance).filter(|&f| sel.iter().all(|&k| g.soldiers[k].stance == f));
         let need = |cost: f32| (g.bank < cost).then(|| format!("Need {:.0} more food", cost - g.bank));
         let no_sel = || Some(if squads { "Take command of a squad first".to_string() } else { "Select soldiers first".to_string() });
-        let full = g.alive() >= r.max_squad;
+        // Those in training count toward the cap (`Game::army`).
+        let full = g.army() >= r.max_squad;
         let b = r.build;
         let room = g.standing() < b.max;
         // A building placed by a click (the build page's, and Pump on the
@@ -2179,12 +2180,29 @@ impl App {
                     }, fire_name, KeyCode::KeyX)
                 }
             },
-            Command {
-                cost: Some(format!("{:.0}", r.soldier_cost)),
-                ready: g.bank >= r.soldier_cost && !full,
-                why_not: if full { Some(format!("The squad is at its most, {}", r.max_squad)) } else { need(r.soldier_cost) },
-                about: if squads { "A new soldier, at the side of the squad you command (or your first squad), firing as it does.".into() } else { "A new soldier at your base.".into() },
-                ..Command::new(BUY, (1, 0), Icon::Recruit, "Buy a soldier", KeyCode::KeyB)
+            // Training (`Rules::recruit_time`, owner 2026-11-28 17:07Z): the
+            // front recruit's time left as the button's wipe, and how many
+            // are queued in its middle, so the queue is seen where it is
+            // filled. The button stays live: more can be queued.
+            {
+                let queued = g.recruits.len();
+                let train = r.recruit_time;
+                let mut about = if squads { "A new soldier, at the side of the squad you command (or your first squad), firing as it does.".to_string() } else { "A new soldier at your base.".to_string() };
+                if train > 0.0 {
+                    about += &format!(" Paid now; each trains for {train:.0} s, one after another, so click again to queue more.");
+                    if queued > 0 {
+                        about += &format!(" In training: {queued}, the next joins in {:.0} s.", g.recruit_left.ceil());
+                    }
+                }
+                Command {
+                    cost: Some(format!("{:.0}", r.soldier_cost)),
+                    ready: g.bank >= r.soldier_cost && !full,
+                    why_not: if full { Some(format!("The squad is at its most, {}", r.max_squad)) } else { need(r.soldier_cost) },
+                    about,
+                    cooldown: if queued > 0 && train > 0.0 { (g.recruit_left / train).clamp(0.02, 1.0) } else { 0.0 },
+                    wait: (queued > 0).then(|| format!("{queued}")),
+                    ..Command::new(BUY, (1, 0), Icon::Recruit, "Buy a soldier", KeyCode::KeyB)
+                }
             },
             // Pump's main-card slot is Heal's in the squad mode (below,
             // 2026-11-21); there Pump is on the Build page only.
