@@ -355,6 +355,15 @@ pub struct Rules {
     /// modes; a run sets it, `run::RECRUIT_TIME`).
     #[serde(default)]
     pub recruit_time: f32,
+    /// **How squads training at once share the speed** (owner, 2026-11-28
+    /// 22:46-22:48Z: independent queues are gameable by splitting, but
+    /// "maybe splitting is a little faster but not enough that it is worth
+    /// cheating ... always in parallel, just the speed is adjusted"): with
+    /// `n` squads training each goes at `n^-recruit_share` of the speed, so
+    /// the army's total is `n^(1 - share)`: at 0.8, 2 squads 1.15x, 4 squads
+    /// 1.32x, 8 squads 1.52x. 1 is a fair split (no gain), 0 independent.
+    #[serde(default = "recruit_share_default")]
+    pub recruit_share: f32,
     /// The most soldiers alive at once. 200 since 2026-11-16 (owner, after
     /// the soldier-cap thread's measures: "Flat 200, the realistic max",
     /// "I want to test the max"); 40 before, the M2 design number. The
@@ -791,6 +800,11 @@ pub struct Rules {
     /// (`run::Run::rescue`). Off here.
     #[serde(default)]
     pub rescue: super::RescueRules,
+}
+
+/// `Rules::recruit_share`'s default.
+fn recruit_share_default() -> f32 {
+    0.8
 }
 
 /// `Rules::shot_spread`'s default: a quarter of the gap.
@@ -1282,6 +1296,7 @@ impl Rules {
             "soldier_from" => &mut self.soldier_from,
             "soldier_step" => &mut self.soldier_step,
             "recruit_time" => &mut self.recruit_time,
+            "recruit_share" => &mut self.recruit_share,
             // Walls (the walls thread, 11-16): thickness films and tries.
             "wall_width" => &mut self.wall_width,
             "wall_cost" => &mut self.wall_cost,
@@ -1369,6 +1384,7 @@ impl Default for Rules {
             soldier_from: 30.0,
             soldier_step: 0.0,
             recruit_time: 0.0,
+            recruit_share: recruit_share_default(),
             max_squad: 200,
             wall_cost: 20.0,
             wall_width: 2.0,

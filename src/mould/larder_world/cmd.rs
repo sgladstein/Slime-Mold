@@ -469,7 +469,8 @@ impl<W: World> Game<W> {
     }
 
     /// **Training** (`Rules::recruit_time`, 2026-11-28): each squad's first
-    /// recruit's time runs down by `ticks`, all squads at once; when it is
+    /// recruit's time runs down, all squads at once, each slower the more
+    /// train (`Game::train_speed`); when it is
     /// up the soldier joins that squad, and its next starts. A squad gone
     /// (wiped, or emptied into others) hands its queue to the lowest live
     /// squad (owner's 22:10Z ask: who trains each one must stay clear; a
@@ -488,7 +489,14 @@ impl<W: World> Game<W> {
                 }
             }
         }
-        let dt = ticks as f32 / self.rules.tps as f32;
+        // Every squad trains at once, at a speed that falls with the number
+        // training (`Rules::recruit_share`; owner 22:46Z: independent ones
+        // are "gameable, because you could split your squad into a bunch of
+        // small squads and recruit and then recombine"; 22:47Z: "maybe
+        // splitting is a little faster but not enough that it is worth
+        // cheating"). A fair split (share 1) was built first, for a few
+        // minutes.
+        let dt = ticks as f32 / self.rules.tps as f32 * self.train_speed(self.training_squads());
         let mut seen: Vec<Option<u8>> = Vec::new();
         let mut k = 0;
         while k < self.training.len() {
@@ -512,6 +520,25 @@ impl<W: World> Game<W> {
             }
             k += 1;
         }
+    }
+
+    /// How many squads are training now.
+    pub fn training_squads(&self) -> usize {
+        let mut q: Vec<Option<u8>> = self.training.iter().map(|r| r.squad).collect();
+        q.sort_unstable();
+        q.dedup();
+        q.len()
+    }
+
+    /// Real seconds until squad `q`'s next recruit joins at today's speed.
+    pub fn train_eta(&self, q: Option<u8>) -> f32 {
+        self.training_of(q).1.max(0.0) / self.train_speed(self.training_squads())
+    }
+
+    /// Each squad's training speed with `n` squads training, 1 for one
+    /// (`Rules::recruit_share`).
+    pub fn train_speed(&self, n: usize) -> f32 {
+        (n.max(1) as f32).powf(-self.rules.recruit_share)
     }
 
     /// A paid soldier joins: `want`'s squad if it still has members, else

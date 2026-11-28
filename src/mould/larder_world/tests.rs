@@ -1396,7 +1396,8 @@ fn recruits_train_six_seconds_each_in_a_queue() {
 /// **Each squad trains its own** (owner's ask, 2026-11-28 22:10Z: "It
 /// should be clear who is building the soldiers/what unit they get added,
 /// especially if you start a long queue and then split"): two squads with
-/// two each in training get both firsts at 6 s and both seconds at 12 s,
+/// two each in training train at once, each slower (owner 22:46-22:48Z:
+/// else splitting to train is gameable), so both firsts join at 10.4 s,
 /// each into the squad that trained it; a split leaves the queue with the
 /// squad that keeps its number; a merge hands it to the squad merged into
 /// (which then trains them one after another);
@@ -1416,19 +1417,27 @@ fn each_squad_trains_its_own_recruits() {
     assert!(g.apply(Cmd::Buy) && g.apply(Cmd::Buy));
     assert_eq!((g.training_of(Some(0)).0, g.training_of(Some(b as u8)).0), (2, 2));
     let (n0, nb) = (g.members(0).len(), g.members(b).len());
-    while g.time() < 6.2 {
+    // Two squads each train at 2^-0.8 of the speed (owner 22:46-22:48Z:
+    // always in parallel, splitting a little faster but not worth it):
+    // both firsts at 6 * 2^0.8 = 10.4 s, at once.
+    let at = 6.0 * 2f32.powf(g.rules.recruit_share);
+    while g.time() < at - 0.3 {
         g.step();
     }
-    assert_eq!((g.members(0).len(), g.members(b).len()), (n0 + 1, nb + 1), "both squads' firsts at 6 s, at once");
+    assert_eq!((g.members(0).len(), g.members(b).len()), (n0, nb), "nothing before {at} s");
+    while g.time() < at + 0.3 {
+        g.step();
+    }
+    assert_eq!((g.members(0).len(), g.members(b).len()), (n0 + 1, nb + 1), "both squads' firsts at {at} s, at once");
     // A split of squad 0 leaves its one in training with it.
     let c = g.middle(0).unwrap();
     let d = g.split(0, c).expect("a second split");
     assert_eq!((g.training_of(Some(0)).0, g.training_of(Some(d as u8)).0), (1, 0), "the queue stays with the squad that keeps its number");
     // A merge of b into 0 hands b's queue over.
     assert!(g.apply(Cmd::Merge(0, b as u8)));
-    // Merged, one squad trains them one after another: 12 s and about 18 s.
+    // Merged, one squad trains them one after another at the full speed.
     assert_eq!(g.training_of(Some(0)).0, 2);
-    while g.time() < 18.2 {
+    while g.time() < 24.5 {
         g.step();
     }
     assert!(g.training.is_empty(), "{:?}", g.training);

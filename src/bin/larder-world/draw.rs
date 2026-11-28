@@ -2192,9 +2192,9 @@ impl App {
                 let mut about = if squads { "A new soldier, at the side of the squad you command (or your first squad), firing as it does.".to_string() } else { "A new soldier at your base.".to_string() };
                 if train > 0.0 {
                     let by = who.map_or(String::new(), |q| format!(" Squad {} trains it;", q + 1));
-                    about += &format!(" Paid now.{by} each soldier takes {train:.0} s, one after another in a squad, and every squad trains its own at once (its tile shows +N and a blue bar). A split leaves the queue with the squad that keeps its number; combining joins the queues.");
+                    about += &format!(" Paid now.{by} each soldier takes {train:.0} s, one after another in a squad. Every squad trains its own at once (its tile shows +N and a blue bar), each a little slower the more squads train. A split leaves the queue with the squad that keeps its number; combining joins the queues.");
                     if queued > 0 {
-                        about += &format!(" In training here: {queued}, the next joins in {:.0} s.", left.max(0.0).ceil());
+                        about += &format!(" In training here: {queued}, the next joins in {:.0} s.", g.train_eta(who).ceil());
                     }
                 }
                 Command {

@@ -1092,7 +1092,7 @@ impl App {
                 // Soldiers it trains (`Game::training`), first one's progress.
                 let (tn, tleft) = g.training_of(Some(q as u8));
                 if tn > 0 {
-                    note.push(format!("{tn} training, next in {:.0} s", tleft.max(0.0).ceil()));
+                    note.push(format!("{tn} training, next in {:.0} s", g.train_eta(Some(q as u8)).ceil()));
                 }
                 let training = (tn > 0).then(|| (tn, (1.0 - tleft / g.rules.recruit_time.max(1e-3)).clamp(0.0, 1.0)));
                 if sq.link != NO_LINK {

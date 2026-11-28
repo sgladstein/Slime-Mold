@@ -56,7 +56,7 @@ picks the commanded squad, else the lowest; `training_of(q)`. Split keeps
 the queue on the original index; Merge re-tags b's to a (squads.rs); an
 emptied squad's queue goes to the lowest live squad each step. `SquadRow::
 training` draws "+N" and a blue bar on the tile (ui.rs). Card step
-`commandN`. Design card A/B sent; A built.
+`commandN`. Design card A/B sent; A built. Owner 22:46-22:48Z: always parallel but each squad slower the more train (`Rules::recruit_share` 0.8, `Game::train_speed`, `train_eta`).
 
 **2026-11-28, wall repair priced and paced by the placed wall (thread
 "Balance check the walls", owner's card 17:56Z "Fix repair, leave wall
