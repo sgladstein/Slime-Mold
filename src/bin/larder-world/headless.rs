@@ -1270,6 +1270,10 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     voice_at = sec;
                     let s = app.listener.as_ref().unwrap().stats;
                     println!("  voice t {sec:>3} s: mould {}, growth {:+.4}/s, hunger {:.2}, eating {:.5}/s, kills {:.0}/s, inhales {}", g.mould, s.growth, s.hunger, s.eating, s.kills_per_sec, s.inhales);
+                    if let Some((bank, _)) = app.tape.as_ref() {
+                        let (t, w) = bank.music_state();
+                        println!("  music t {sec:>3} s: heat {:.2}, held {t:.2}, layers {:.2} {:.2} {:.2} {:.2}", s.heat, w[0], w[1], w[2], w[3]);
+                    }
                 }
             }
         }
@@ -1544,6 +1548,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         );
         println!("  heard (pass two): payloads {}, raids {}, surges {}, bosses {} (broken {}), built {}, lost {}; coin ticks {}, drops emptied {}", s.payloads, s.raids, s.surges, s.bosses, s.broken, s.built, s.lost, s.coins, s.cashed);
         println!("  heard (kit): shells sent {}, landed {}, sprayer sweeps {}, line ripples {}, canister puffs {}, darts {}", s.launches, s.landings, s.sweeps, s.ripples, s.puffs, s.darts);
+        println!("  heard (score): heat mean {:.2}, most {:.2}", s.heat_sum / s.heat_n.max(1) as f64, s.heat_peak);
         println!("  heard (walls eaten): gnaws {} (bites a second: mean {:.0}, most {:.0}), cells worn through {} in {} cracks", s.gnaws, s.chew_sum / s.gnaws.max(1) as f32, s.chew_peak, s.walls_broken, s.cracks);
         println!("  hits by kills (0, 1, 2, 3-4, 5-8, 9-16, 17-32, 33+): {:?}; full weight at {:.0} kills", s.kill_hist, s.full);
         let b = bank.stats;
