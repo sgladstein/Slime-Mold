@@ -133,6 +133,24 @@ try=stream`, zoom 6 at 40,150 and zoom 12 at -40,140. Next, if the owner
 keeps it: steadier veins (the lanes shift every second; a world-space
 average over a second or two would hold them still).
 
+**11-28, living goo (Scott 18:10Z "looks like filters", 19:22Z picked
+living goo and asked for the step from the thick body to a lone walker;
+pages `Reports/slime-feel-2026-11-28/` (#941, the three mock-ups and the
+layer audit) and `Reports/slime-goo-2026-11-28/`):** all in `view.wgsl`,
+lands on for every look but the old 8 and 9. `cell_mat_c`: one
+Beer-Lambert material (absorption 0.4, scattering 1.5 a unit of 4 th),
+the level colour faded in by `mk_near` (the sharp count, a private var
+`prep` sets; `far_cell` sets it to 1). `prep`: the body Gaussian tapered
+(`tp`), the height gate 0.05 to 0.45 (was 0.3 to 0.6), loose walkers'
+`near` squared, the Sprawler's veil by `wide` squared. `lay_streak` lays
+the level along the streak. `draw_specks`: loose walkers lay necks
+(`BRIDGE_W`, `BRIDGE_LEN`) and keep a dot, not a dash. `shaded`: over the
+goo (`goo`), gain 0.55, slope over 1.6 steps, sheen sampled at 9 px,
+`thin_floor` to 0.45. `base`: specks in the slime's own colour. Rig:
+`LARDER_VIEW_WGSL=` a shader, scenes in the page's README. Next if he
+asks: the body's inside is still count-noise relief (softer); an EMA of
+the count in a persistent buffer would make it flow, not boil.
+
 **11-28, Look A (the fight round the squad):** filmed `run=1:5
 hand=greedy at=14.25,24.25 centre=squad,12` (planet 4; the greedy squad
 is lost by 0:36, so film before 30 s). Found: the spray's droplets were

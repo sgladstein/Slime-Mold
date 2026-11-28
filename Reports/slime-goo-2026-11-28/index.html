@@ -1,0 +1,82 @@
+<title>Living goo slime</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+/* One column of before/after pairs, dark-first like the game's own screens. */
+:root{--bg:#101318;--panel:#171b22;--fg:#e6e8ec;--muted:#9aa2ad;--gold:#f0a63f;--line:#2a303a;color-scheme:dark;
+--body:Inter,system-ui,sans-serif;--head:"Space Grotesk",Inter,system-ui,sans-serif}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--panel:#fff;--fg:#1b1f26;--muted:#5b6370;--gold:#a8620a;--line:#d9dde3;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f5f7;--panel:#fff;--fg:#1b1f26;--muted:#5b6370;--gold:#a8620a;--line:#d9dde3;color-scheme:light}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5}
+main{max-width:1080px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1{font-family:var(--head);font-size:1.7rem;margin:0;text-wrap:balance}
+h2{font-family:var(--head);font-size:1.2rem;margin:0}
+p{margin:0;max-width:70ch}
+.lede{color:var(--muted)}
+.opt{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.four{grid-template-columns:1fr}}
+ol,ul{margin:0;padding-left:1.2em;max-width:70ch}li{margin:.2em 0}
+figure{margin:0;display:grid;gap:6px;min-width:0}
+figcaption{color:var(--muted);font-size:.9rem}
+img,video{width:100%;max-width:100%;border-radius:6px;border:1px solid var(--line);display:block;background:#000}
+.tag{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);font-weight:600}
+</style>
+<main>
+<header style="display:grid;gap:8px">
+<h1>Living goo: one slime from thick body to lone walker</h1>
+<p class="lede">You picked living goo and asked for a better step between the thick slime and a single walker. These are the game's own renders on the software GPU, with the same simulation, seeds and moments on both sides. Only the drawing changed. Each clip is 3 s of play at 10 frames a second.</p>
+</header>
+
+<section class="opt">
+<span class="tag">What changed</span>
+<ul>
+<li><b>One material at every thickness.</b> The slime's colour is now the light passing through it. A thin film tints the ground under it, and thicker slime goes deeper and more saturated. Before, a see-through gel switched to a flat opaque paint at about a third of full thickness, which made a band.</li>
+<li><b>No red rings or octagons.</b> The level colour now comes in with the walkers that carry it. The Sprawler lays its level along its streak, not only at the head, and the blur's eight-sided cut-off is rounded.</li>
+<li><b>No embossed rim.</b> The height now rises with the colour instead of off a cliff of its own. The light over the slime is about half as harsh, and its sheen is one broad highlight. Rock, walls and crystals keep their old light.</li>
+<li><b>Walkers are beads of the same goo.</b> A few loose walkers become small glossy beads, and each joins walkers within about two cells by a neck that thins as they part. A walker's light takes its slime's own colour, not the same pale gold on every slime.</li>
+</ul>
+<p class="lede">Everything still comes from the simulation: thickness is the walker count, and a neck is two walkers near each other. The old paint and foil looks in the slime viewer are unchanged.</p>
+</section>
+
+<section class="opt">
+<span class="tag">The Trunk, zoom 12</span>
+<p class="lede">A thick body meeting its gold trail (run seed 2 step 3, one minute in). The red-and-gold staircase where body met trail is gone, and the hammered emboss is softer and wetter.</p>
+<div class="pair"><figure><video src="s1-main.mp4" poster="s1-main.jpg" autoplay loop muted playsinline></video><figcaption>Today (main)</figcaption></figure><figure><video src="s1-goo.mp4" poster="s1-goo.jpg" autoplay loop muted playsinline></video><figcaption>Living goo</figcaption></figure></div>
+</section>
+<section class="opt">
+<span class="tag">The Trunk, zoom 6</span>
+<p class="lede">Play zoom: the thick body, its edge and the cords across open ground.</p>
+<div class="pair"><figure><video src="s2-main.mp4" poster="s2-main.jpg" autoplay loop muted playsinline></video><figcaption>Today (main)</figcaption></figure><figure><video src="s2-goo.mp4" poster="s2-goo.jpg" autoplay loop muted playsinline></video><figcaption>Living goo</figcaption></figure></div>
+</section>
+<section class="opt">
+<span class="tag">The Sprawler, zoom 12</span>
+<p class="lede">Loose walkers at the front, where the red octagons were worst (run seed 1 step 2, 25 s). Each walker is now a small orange bead, and walkers near each other run together.</p>
+<div class="pair"><figure><video src="s5-main.mp4" poster="s5-main.jpg" autoplay loop muted playsinline></video><figcaption>Today (main)</figcaption></figure><figure><video src="s5-goo.mp4" poster="s5-goo.jpg" autoplay loop muted playsinline></video><figcaption>Living goo</figcaption></figure></div>
+</section>
+<section class="opt">
+<span class="tag">The Sprawler, zoom 6</span>
+<p class="lede">The same front at play zoom.</p>
+<div class="pair"><figure><video src="s6-main.mp4" poster="s6-main.jpg" autoplay loop muted playsinline></video><figcaption>Today (main)</figcaption></figure><figure><video src="s6-goo.mp4" poster="s6-goo.jpg" autoplay loop muted playsinline></video><figcaption>Living goo</figcaption></figure></div>
+</section>
+<section class="opt">
+<span class="tag">The Drifter, zoom 12</span>
+<p class="lede">Planet 1 (run seed 1 step 1, 45 s): loose walkers crossing the body's trail film. Before, they were pale dots pasted on a flat film. Now they are glossy beads and threads of the same goo.</p>
+<div class="pair"><figure><video src="s4-main.mp4" poster="s4-main.jpg" autoplay loop muted playsinline></video><figcaption>Today (main)</figcaption></figure><figure><video src="s4-goo.mp4" poster="s4-goo.jpg" autoplay loop muted playsinline></video><figcaption>Living goo</figcaption></figure></div>
+</section>
+<section class="opt">
+<span class="tag">The Drifter, zoom 6</span>
+<p class="lede">The same body at play zoom.</p>
+<div class="pair"><figure><video src="s3-main.mp4" poster="s3-main.jpg" autoplay loop muted playsinline></video><figcaption>Today (main)</figcaption></figure><figure><video src="s3-goo.mp4" poster="s3-goo.jpg" autoplay loop muted playsinline></video><figcaption>Living goo</figcaption></figure></div>
+</section>
+
+<section class="opt">
+<span class="tag">Trade-offs</span>
+<ul>
+<li>The Drifter's loose edge moves more from frame to frame (mean pixel change 6.7 against 3.7 today at zoom 12). The beads are its walkers moving, but at that edge it can read as busy. If it does, the next step is to average the walker count over a fraction of a second, so the goo flows instead of jumping.</li>
+<li>The inside of a thick body still has some relief from the walker count. It is softer and wetter than today's hammered metal, but not gone.</li>
+<li>Cost: no extra height reads a pixel. Each walker reads 9 cells to tell whether it is loose, and a loose walker lays up to 24 short necks. Not timed here, since this machine has no GPU.</li>
+</ul>
+</section>
+</main>
