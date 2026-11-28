@@ -90,7 +90,7 @@ struct V {
     // ground's plates, cracks, grain and the plants' crowns away at zooms
     // where full detail shows them. Pixel sizes (a line's width, an edge's
     // blend, a speck) stay on `zoom`. Three spare words.
-    look_zoom: f32, view_spare0: u32, view_spare1: u32, view_spare2: u32,
+    look_zoom: f32, veins: f32, view_spare1: u32, view_spare2: u32,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -2392,6 +2392,41 @@ fn fed_mat(m0: Mat, f: f32, body: f32) -> Mat {
     return m;
 }
 
+// **The veins** (Look B, 2026-11-28; the owner, 08:26Z: "Land it, then
+// real veins", and "the real veins is just a prototype or experimental
+// option. It doesnt default to on"): drawn only while the streaming body
+// is on (`stream`, Experiments; `P.veins` its strength, 0 off). With it,
+// the packed body sorts into lanes a few cells wide (Enemy, #934): half
+// its walkers stream in up the crystals' scent, half out between them.
+// The vein is how one way the walkers round a point run (`flow`, their
+// headings under `prep`'s sharp Gaussian over their count): down a lane
+// they all run one way, so it shows as a full, glossy cord lit a little
+// from inside; where two lanes going opposite ways meet, or the walkers
+// mill every way, the headings cancel and it sinks darker. So a vein is
+// where the walkers stream, as they stream, and nowhere else.
+// Tried first (the same day): the trail's ridges, as the Enemy lane
+// read the lanes (only the incoming half lays trail). Inside a packed
+// body the look's trail byte is saturated, 1 nearly everywhere, so its
+// ridges against a ring round them were nothing to draw; and the
+// crystals' scent the lanes run along is not in the view's data (the
+// look's scent byte is the food's, near 0 in the body).
+const VEIN_FLOW: vec2<f32> = vec2<f32>(0.3, 0.75);
+const VEIN_DARK: f32 = 0.3;
+const VEIN_GLOW: f32 = 0.25;
+const VEIN_GLOSS: f32 = 0.25;
+fn vein_mat(m0: Mat, flow2: vec2<f32>, body: f32) -> Mat {
+    let flow = clamp(length(flow2), 0.0, 1.0);
+    if (P.veins <= 0.0 || body <= 0.05) { return m0; }
+    let v = (2.0 * smoothstep(VEIN_FLOW.x, VEIN_FLOW.y, flow) - 1.0) * P.veins * smoothstep(0.05, 0.5, body);
+    var m = m0;
+    let lane = max(v, 0.0);
+    let seam = max(-v, 0.0);
+    m.albedo = m.albedo * (1.0 - VEIN_DARK * seam) * (1.0 + 0.15 * lane);
+    m.glow = m.glow + m.albedo * VEIN_GLOW * lane;
+    m.gloss = clamp(m.gloss + VEIN_GLOSS * lane - 0.5 * VEIN_GLOSS * seam, 0.0, 1.0);
+    return m;
+}
+
 // How far beyond the map's edge `prep` works the ground out, in cells.
 const OFF_MAP: f32 = 8.0;
 
@@ -2525,6 +2560,48 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
             ec += g2[dy] * a[1];
         }
         if (ec > 0.05) { fed = clamp((es / ec - FED_E.x) / (FED_E.y - FED_E.x), 0.0, 1.0); }
+    }
+    // How one way the walkers here run (the veins, `vein_mat`): their
+    // headings summed under the body's Gaussian, over their count, 0 (every
+    // way, or two streams meeting) to 1 (all one way, a lane).
+    var flow = vec2<f32>(0.0);
+    if (P.veins > 0.0) {
+        workgroupBarrier();
+        for (var k = li; k < 576u; k += 256u) {
+            let fx = bx + i32(k % 24u); let fy = by + i32(k / 24u);
+            var v = 0u;
+            if (fx >= 0 && fy >= 0 && fx < i32(P.rw) && fy < i32(P.rh)) { v = atomicLoad(&fgrid[3u * P.fhalf + u32(fy) * P.rw + u32(fx)]); }
+            crowd[k] = v;
+        }
+        workgroupBarrier();
+        for (var k = li; k < 384u; k += 256u) {
+            let r = k / 16u;
+            let c0 = k % 16u;
+            var hx = 0.0;
+            var hy = 0.0;
+            var hc = 0.0;
+            for (var dx = 0u; dx < 9u; dx++) {
+                let t = crowd[r * 24u + c0 + dx];
+                let c = f32(t & 255u);
+                hx += g2[dx] * (f32((t >> 8u) & 4095u) / 7.5 - c);
+                hy += g2[dx] * (f32(t >> 20u) / 7.5 - c);
+                hc += g2[dx] * c;
+            }
+            rows5[k][0] = hx;
+            rows5[k][1] = hy;
+            rows5[k][2] = hc;
+        }
+        workgroupBarrier();
+        var hx = 0.0;
+        var hy = 0.0;
+        var hc = 0.0;
+        for (var dy = 0u; dy < 9u; dy++) {
+            let a = rows5[(lid.y + dy) * 16u + lid.x];
+            hx += g2[dy] * a[0];
+            hy += g2[dy] * a[1];
+            hc += g2[dy] * a[2];
+        }
+        if (hc > 0.3) { flow = vec2<f32>(hx, hy) / hc; }
     }
     if (gid.x >= P.rw || gid.y >= P.rh) { return; }
     let i = gid.y * P.rw + gid.x;
@@ -2667,6 +2744,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
         m1 = dormant_mat(m1, dormant_share(gid.x, gid.y));
         m1 = scar_mat(m1, scar_share(wx, wy), tm);
         m1 = fed_mat(m1, fed, fed_in);
+        m1 = vein_mat(m1, flow, wide);
         mcell[i] = mat_pack(m1);
         return;
     }
@@ -2698,6 +2776,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     mt = dormant_mat(mt, dormant_share(gid.x, gid.y));
     mt = scar_mat(mt, scar_share(wx, wy), tm);
     mt = fed_mat(mt, fed, fed_in);
+    mt = vein_mat(mt, flow, wide);
     hcell[i] = h.x + set_rise(ss, wide) + lump.pack;
     hcell[P.rw * P.rh + i] = h.y;
     hcell[2u * P.rw * P.rh + i] = ground_pack(gcol);
@@ -4512,6 +4591,15 @@ fn draw_specks(@builtin(global_invocation_id) gid: vec3<u32>) {
             atomicAdd(&fgrid[2u * P.fhalf + u32(gy) * P.rw + u32(gx)], 1u | (fe << 8u));
         }
         if (dcnt > 0u) { atomicAdd(&fgrid[P.fhalf + u32(gy) * P.rw + u32(gx)], dcnt); }
+        // Its heading (the engine's walker word z) for the veins (`vein_mat`):
+        // cos and sin each in 16 steps, 0 to 15, summed a fine cell over
+        // bits 8-19 and 20-31, a count in bits 0-7, in the fourth block
+        // (there only while the veins are on).
+        if (P.veins > 0.0 && !member && w.w == 0.0) {
+            let qc = u32(round((cos(w.z) + 1.0) * 7.5));
+            let qs = u32(round((sin(w.z) + 1.0) * 7.5));
+            atomicAdd(&fgrid[3u * P.fhalf + u32(gy) * P.rw + u32(gx)], 1u | (qc << 8u) | (qs << 20u));
+        }
         if (member) { atomicOr(&fgrid[P.fhalf + u32(gy) * P.rw + u32(gx)], 1u << (FG_FLAGS + lump_k - 1u)); }
     }
     let s = vec2<f32>((w.x - P.cx) * P.zoom, (w.y - P.cy) * P.zoom);

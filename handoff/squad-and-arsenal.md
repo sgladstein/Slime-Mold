@@ -48,6 +48,17 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-28, wall repair priced and paced by the placed wall (thread
+"Balance check the walls", owner's card 17:56Z "Fix repair, leave wall
+health").** `Game::wall_need` returns the placed health too (cells x
+`wall_full(1)`): `repair_price`, `repair_left` and `mend_wall_turn` charge a
+health point what it cost to build and mend a level-1 wall's health over
+the raise time at any level (#935 had level 4 at a quarter the food and 4x
+the speed). Test `a_hardened_wall_mends_at_its_build_price_and_the_placed_pace`.
+Built on #937 (no repair under attack). `run::WALL_HP` unchanged until the
+owner plays it; numbers in `Reports/wall-balance-2026-11-28.md`. Next: the
+bot never hardens or repairs walls; teach it if a wall census is asked for.
+
 **2026-11-28, recruit training (thread "Add build time to recruiting
 soldiers").** Owner 17:07Z: a bought soldier trains 6 s, several queue.
 `Rules::recruit_time` (0 by default, a run sets `run::RECRUIT_TIME` = 6);
@@ -80,7 +91,9 @@ the wall's rows; CPU for tests; `world::wall_footprint`, `wear_of`,
 `mend_cells`), `Game::worn`/`mending`/`wall_check`/`mend_wall_turn`; the
 window reads a selected wall once a second (`App::wall_read`). Rubble is
 counted on the GPU only (the CPU world clears a broken cell's wall flag).
-The run bot does not repair. Page:
+No repair under attack (owner 17:35Z): `Game::hit_at`/`worn_at`,
+`attacked`, `calm_left`, `REPAIR_CALM` 3 s; a wall is attacked when its
+wear rose between reads under 5 s apart. The run bot does not repair. Page:
 https://claude.ai/artifact/Usi2HQXfL8pb8W7ozhuGR4
 
 **2026-11-28, formations on the move (thread "Improve squad formations on

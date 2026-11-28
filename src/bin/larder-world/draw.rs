@@ -3609,10 +3609,12 @@ impl App {
         }
         stats.push(("Slime on it".into(), format!("{}", bd.touching)));
         // Being mended (2026-11-28): how long, or why not.
-        let subtitle = if g.hurt(bk) && g.raising(bk).1 > 0 {
+        let subtitle = if g.hurt(bk) && g.attacked(bk) && g.raising(bk).1 == 0 {
+            "under attack: can't be repaired yet".to_string()
+        } else if g.hurt(bk) && g.raising(bk).1 > 0 {
             match g.repair_left(bk) {
                 Some(t) => format!("repairing, {}s to whole", t.ceil() as u32),
-                None if bd.touching > 0 => "repair waits: slime on it".to_string(),
+                None if bd.touching > 0 || g.attacked(bk) => "under attack: repair waits".to_string(),
                 None => "repairers on the way".to_string(),
             }
         } else {
@@ -3750,13 +3752,19 @@ impl App {
             let price = g.repair_price(bk);
             let hurt = g.hurt(bk);
             let busy = g.raising(bk).1 > 0;
+            // Not while the slime is at it (owner 17:35Z): it must be left
+            // alone `REPAIR_CALM` s first.
+            let calm = g.calm_left(bk);
             cmds.push(Command {
                 cost: hurt.then(|| format!("{price:.0}")),
-                ready: hurt && !busy && !g.live_squads().is_empty(),
-                why_not: Some(if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else if busy { "Being repaired".to_string() } else { "No squad to send".to_string() }),
+                ready: hurt && !busy && calm.is_none() && !g.live_squads().is_empty(),
+                why_not: Some(if let Some(t) = calm.filter(|_| hurt) {
+                    format!("Under attack: repair once the slime has left it alone for {:.0} s ({:.0} s now)", slime_mould::mould::larder_world::REPAIR_CALM, t.ceil())
+                } else if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else if busy { "Being repaired".to_string() } else { "No squad to send".to_string() }),
                 about: format!(
-                    "Repair: your squad walks over and mends it back to {:.0} health, as fast as it was built, paying as it works (about {price:.0} food now). Slime on it stops the work. Right-click it with a squad to do the same; Shift queues it.",
-                    bd.max_hp
+                    "Repair: your squad walks over and mends it back to {:.0} health, as fast as it was built, paying as it works (about {price:.0} food now). Not while the slime is at it: it must be left alone {:.0} s first. Right-click it with a squad to do the same; Shift queues it.",
+                    bd.max_hp,
+                    slime_mould::mould::larder_world::REPAIR_CALM
                 ),
                 ..Command::new(REPAIR, (0, 3), Icon::Upgrade, "Repair", KeyCode::KeyR)
             });

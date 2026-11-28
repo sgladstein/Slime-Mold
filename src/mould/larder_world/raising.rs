@@ -23,6 +23,14 @@ pub const REPAIR_FULL: f32 = 0.995;
 /// A wall with no rubble counts as worn once its cells have lost this much
 /// health together, as a share of one cell's full health (`Game::hurt`).
 pub const WALL_WORN: f32 = 1.0;
+/// Seconds a building or wall must go unhurt before it can be mended (the
+/// owner, 2026-11-28 17:35Z: "You probably shouldn't be able to repair
+/// while it is actively being attacked").
+pub const REPAIR_CALM: f32 = 3.0;
+/// A wall's wear read this many seconds after the last read, or sooner,
+/// and higher, counts as an attack (`Game::wall_check`); after a longer gap
+/// the rise is old news.
+const WEAR_FRESH: f32 = 5.0;
 
 impl<W: World> Game<W> {
     /// Where soldier `k` stands to raise building `b` (fine cells): beside
@@ -67,15 +75,58 @@ impl<W: World> Game<W> {
         if self.worn.len() <= b {
             self.worn.resize(b + 1, (0.0, 0, 0));
         }
+        if self.worn_at.len() <= b {
+            self.worn_at.resize(b + 1, 0);
+        }
+        // Worse than at a read a few seconds ago: the slime is on it.
+        let now = self.world.ticks();
+        let fresh = (WEAR_FRESH * self.rules.tps as f32) as u64;
+        let need = |w: (f32, u32, u32)| w.0 + w.1 as f32 * bd.max_hp;
+        let old = self.worn[b];
+        if old.2 > 0 && now.saturating_sub(self.worn_at[b]) <= fresh && need(wear) > need(old) + 0.5 {
+            if self.hit_at.len() <= b {
+                self.hit_at.resize(b + 1, 0);
+            }
+            self.hit_at[b] = now.max(1);
+        }
         self.worn[b] = wear;
+        self.worn_at[b] = now;
     }
 
-    /// A wall's health to mend and its whole health, as last read: lost
+    /// **Building `b` took slime damage within `REPAIR_CALM` seconds**: no
+    /// repair until it has been left alone that long (owner 17:35Z). A
+    /// building by its own health's last fall; a wall by its wear rising
+    /// between two reads (`wall_check`).
+    pub fn attacked(&self, b: usize) -> bool {
+        let now = self.world.ticks();
+        self.hit_at.get(b).is_some_and(|&t| t > 0 && now.saturating_sub(t) < (REPAIR_CALM * self.rules.tps as f32) as u64)
+    }
+
+    /// Seconds until attacked building `b` can be mended, if it is.
+    pub fn calm_left(&self, b: usize) -> Option<f32> {
+        let t = *self.hit_at.get(b)?;
+        let gone = self.world.ticks().saturating_sub(t) as f32 / self.rules.tps as f32;
+        (self.attacked(b)).then(|| (REPAIR_CALM - gone).max(0.0))
+    }
+
+    /// A wall's health to mend, its whole health, and the health it held
+    /// as placed (every cell at level 1's `wall_full`), as last read: lost
     /// health and rubble at full health a cell.
-    fn wall_need(&self, b: usize) -> (f32, f32) {
+    ///
+    /// **Repair is priced and paced by the placed wall's health** (the
+    /// owner's card, 2026-11-28 17:56Z, "Fix repair, leave wall health",
+    /// on the wall balance check): a health point mended costs what one
+    /// cost to build (the wall's price buys its placed health, and each
+    /// Harden level buys that again), and a builder mends the placed
+    /// wall's health over its raise time at any level. #935's first cut
+    /// priced and paced it by the whole (hardened) health, so a level-4
+    /// wall mended at a quarter of the food a health point and four times
+    /// as fast: on planet 3 one builder out-mended a raid's ~100 a second
+    /// on a plain wall twice over, 8x on a hardened one.
+    fn wall_need(&self, b: usize) -> (f32, f32, f32) {
         let full = self.buildings[b].max_hp;
         let (lost, broken, n) = self.worn.get(b).copied().unwrap_or((0.0, 0, 0));
-        (lost + broken as f32 * full, n as f32 * full)
+        (lost + broken as f32 * full, n as f32 * full, n as f32 * self.wall_full(1))
     }
 
     /// Food to mend standing building `b` back to whole: the share of its
@@ -84,8 +135,8 @@ impl<W: World> Game<W> {
     pub fn repair_price(&self, b: usize) -> f32 {
         let bd = self.buildings[b];
         if matches!(bd.kind, Kind::Wall { .. }) {
-            let (need, whole) = self.wall_need(b);
-            return self.build_price(bd.kind, bd.at) * (need / whole.max(1.0)).min(1.0);
+            let (need, whole, placed) = self.wall_need(b);
+            return self.build_price(bd.kind, bd.at) * need.min(whole) / placed.max(1.0);
         }
         self.build_price(bd.kind, bd.at) * ((bd.max_hp - bd.hp) / bd.max_hp.max(1.0)).max(0.0)
     }
@@ -97,12 +148,12 @@ impl<W: World> Game<W> {
         let bd = self.buildings.get(b).filter(|_| self.hurt(b))?;
         let (now, _) = self.raising(b);
         let share = if matches!(bd.kind, Kind::Wall { .. }) {
-            let (need, whole) = self.wall_need(b);
-            ((need - self.mending.get(b).copied().unwrap_or(0.0)) / whole.max(1.0)).clamp(0.0, 1.0)
+            let (need, whole, placed) = self.wall_need(b);
+            (need.min(whole) - self.mending.get(b).copied().unwrap_or(0.0)).max(0.0) / placed.max(1.0)
         } else {
             1.0 - bd.hp / bd.max_hp.max(1.0)
         };
-        (now > 0 && bd.touching == 0).then(|| share * self.raise_secs(b) / now as f32)
+        (now > 0 && bd.touching == 0 && !self.attacked(b)).then(|| share * self.raise_secs(b) / now as f32)
     }
 
     /// Seconds a lone builder takes to raise building `b`
@@ -190,7 +241,7 @@ impl<W: World> Game<W> {
         if matches!(bd.kind, Kind::Wall { .. }) {
             return self.mend_wall_turn(b, dt);
         }
-        if bd.touching > 0 {
+        if bd.touching > 0 || self.attacked(b) {
             return;
         }
         let secs = self.raise_secs(b);
@@ -209,27 +260,34 @@ impl<W: World> Game<W> {
     }
 
     /// One builder's step of mending wall or door `b` (2026-11-28 17:07Z):
-    /// its whole health (every cell full) over its raise time, as a
-    /// building's. The work gathers in `Game::mending` and goes into the
+    /// its placed health (`wall_need`) over its raise time, whatever its
+    /// level. The work gathers in `Game::mending` and goes into the
     /// world a tenth of the wall at a time (one read and write of its
     /// rows), the most worn cells first; once its standing cells are whole
     /// its rubble is built again at full health (`wall_bands`, which
     /// evicts walkers there). Paid at its price's share as it lands.
     fn mend_wall_turn(&mut self, b: usize, dt: f32) {
-        let (need, whole) = self.wall_need(b);
-        if whole <= 0.0 {
+        let (need, whole, placed) = self.wall_need(b);
+        if whole <= 0.0 || placed <= 0.0 || self.attacked(b) {
             return;
         }
         if self.mending.len() <= b {
             self.mending.resize(b + 1, 0.0);
         }
         let secs = self.raise_secs(b);
-        self.mending[b] += if secs > 0.0 { whole * dt / secs } else { whole };
-        if self.mending[b] < (0.1 * whole).min(need) {
+        self.mending[b] += if secs > 0.0 { placed * dt / secs } else { whole };
+        if self.mending[b] < (0.1 * placed).min(need) {
+            return;
+        }
+        // A fresh read first: worn since the last, the slime is at it, and
+        // the work waits (owner 17:35Z).
+        self.wall_check(b);
+        if self.attacked(b) {
+            self.mending[b] = 0.0;
             return;
         }
         let bd = self.buildings[b];
-        let per_hp = self.build_price(bd.kind, bd.at) / whole;
+        let per_hp = self.build_price(bd.kind, bd.at) / placed;
         let budget = self.mending[b].min(self.bank.max(0.0) / per_hp.max(1e-6));
         self.mending[b] = 0.0;
         let s = self.s();

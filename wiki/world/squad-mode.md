@@ -195,8 +195,13 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   lure, Repair, and on a design Refit and Edit loadout). **Repair**: a
   right click on a hurt building with a squad, or the card's Repair, sends
   the squad to mend it at its build rate, paying the share of its price
-  its lost health is as it works; slime on it stops the work; idle soldiers
-  never repair on their own. Walls and doors too (17:07Z): their cells'
+  its lost health is as it works (a wall: the food a health point cost to
+  build, and a builder mends the placed wall's health over its raise time
+  at any Harden level, the owner's card 2026-11-28 17:56Z); slime on it stops the work; idle soldiers
+  never repair on their own; nothing is mended within `REPAIR_CALM` (3 s)
+  of the slime last hurting it (17:35Z: no repair while it is being
+  attacked; a wall counts as hurt when its wear rose between two reads),
+  and its card says so. Walls and doors too (17:07Z): their cells'
   wear is read from the world on a click and once a second while selected,
   mended most-worn first, and their rubble built again once the rest is
   whole. **Refit** points one building at another
