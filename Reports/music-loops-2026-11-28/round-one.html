@@ -1,0 +1,77 @@
+<title>Plasmodia Music Loops</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one listening column; each sound role a section; each candidate a row with two players and a verdict. */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --ink:#18201b; --muted:#5d6a62; --line:#d7ddd8;
+  --accent:#2f7d5b; --accent-ink:#ffffff; --keep:#2f7d5b; --maybe:#b07a18; --no:#b0443a; --today:#e7ece8;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#18201b; --ink:#e4ebe6; --muted:#9aa8a0; --line:#2b352f;
+  --accent:#5cc196; --accent-ink:#0d1410; --keep:#5cc196; --maybe:#e0aa45; --no:#e2776c; --today:#1f2a24; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#18201b; --ink:#e4ebe6; --muted:#9aa8a0; --line:#2b352f;
+  --accent:#5cc196; --accent-ink:#0d1410; --keep:#5cc196; --maybe:#e0aa45; --no:#e2776c; --today:#1f2a24; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+.wrap{max-width:880px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.3rem}
+p{margin:0;max-width:65ch}
+.lead{display:grid;gap:10px;color:var(--muted)}
+.lead strong{color:var(--ink)}
+.status{font:13px var(--mono);color:var(--muted)}
+section{display:grid;gap:12px}
+.sec-head{display:grid;gap:6px}
+.sec-head p{color:var(--muted)}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:3.2rem minmax(0,1fr);gap:12px}
+.row.today{background:var(--today)}
+.tag{font:600 15px var(--mono);color:var(--accent);padding-top:2px}
+.body{display:grid;gap:10px;min-width:0}
+.name{font-weight:600}
+.meta{font:12.5px var(--mono);color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.meta a{color:inherit}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.players label{display:grid;gap:3px;font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+audio{width:100%;height:36px}
+.verdict{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.verdict button{font:500 14px var(--body);border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
+.verdict button:focus-visible,.note:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.verdict button[aria-pressed="true"][data-v="keep"]{background:var(--keep);border-color:var(--keep);color:var(--accent-ink)}
+.verdict button[aria-pressed="true"][data-v="maybe"]{background:var(--maybe);border-color:var(--maybe);color:var(--accent-ink)}
+.verdict button[aria-pressed="true"][data-v="no"]{background:var(--no);border-color:var(--no);color:var(--accent-ink)}
+.note{flex:1 1 220px;min-width:0;font:14px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+textarea{width:100%;box-sizing:border-box;min-height:90px;font:14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
+.qs{display:grid;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.qs fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+.qs legend{font-weight:600;margin-bottom:4px}
+.qs label{display:flex;gap:8px;align-items:baseline}
+.foot{font-size:13px;color:var(--muted);display:grid;gap:6px}
+.pick{display:flex;flex-wrap:wrap;gap:8px 16px}.pick label{display:flex;gap:8px;font-size:14px}</style>
+<div class="wrap"><header class="lead"><h1>Plasmodia music loops</h1>
+<p><strong>Direction C with D's tune, now in the game.</strong> The music is three loops, calm, building and fight, made as one 60 s piece at three strengths. The game fades between them as the slime closes on your squad, the same signal the old pad used.</p>
+<p>Recorded headless from the branch: planet 2, seed 1, the squads bot, your mix E. Every clip is set to the same loudness.</p>
+<p class="status" id="status">Loading…</p></header>
+<section><div class="sec-head"><h2>Under the fight</h2></div><article class="row today"><div class="tag">A</div><div class="body"><div class="name">Before</div><p style="color:var(--muted)">The code-made pad and bells, 30 s of the fight.</p><audio controls preload="none" src="a/off-fight.mp3"></audio></div></article><article class="row"><div class="tag">B</div><div class="body"><div class="name">Now</div><p style="color:var(--muted)">The new music under the same 30 s.</p><audio controls preload="none" src="a/on-fight.mp3"></audio></div></article></section>
+<section><div class="sec-head"><h2>The whole 90 seconds</h2></div><article class="row today"><div class="tag">A</div><div class="body"><div class="name">Before</div><p style="color:var(--muted)">The whole 90 s.</p><audio controls preload="none" src="a/off.mp3"></audio></div></article><article class="row"><div class="tag">B</div><div class="body"><div class="name">Now</div><p style="color:var(--muted)">The whole 90 s: listen for the beat coming in when the slime reaches the squad, and going when it eases.</p><audio controls preload="none" src="a/on.mp3"></audio></div></article></section>
+<section><div class="sec-head"><h2>The three layers alone</h2><p>Gen-AI or composed music can replace these later: three files in the game's music folder, no code change.</p></div><article class="row"><div class="tag">1</div><div class="body"><div class="name">Calm</div><p style="color:var(--muted)">Soft plucks, a slow bass, the tune quiet. Plays while nothing is near.</p><audio controls preload="none" src="a/layer-calm.mp3"></audio></div></article><article class="row"><div class="tag">2</div><div class="body"><div class="name">Building</div><p style="color:var(--muted)">The filter opens, the plucks double up, a kick and a snare come in.</p><audio controls preload="none" src="a/layer-build.mp3"></audio></div></article><article class="row"><div class="tag">3</div><div class="body"><div class="name">Fight</div><p style="color:var(--muted)">Wide open, hi-hats, the tune at its loudest. Plays while the slime is on the squad.</p><audio controls preload="none" src="a/layer-fight.mp3"></audio></div></article></section>
+<section><div class="qs"><fieldset><legend>How is it?</legend><div class="pick"><label><input type="radio" name="verdict" value="keep"> Keep it</label><label><input type="radio" name="verdict" value="better"> Better, keep going</label><label><input type="radio" name="verdict" value="wrong"> Still wrong</label></div></fieldset>
+<textarea id="general" placeholder="Too loud, too busy, the tune, the beat…"></textarea></div></section>
+<footer class="foot"><p>Recorded 2026-11-28. Loops made by assets/music/make/stems.py.</p></footer></div>
+<script>
+let db=null;const st=document.getElementById('status');
+document.querySelectorAll('audio').forEach(au=>au.addEventListener('play',()=>document.querySelectorAll('audio').forEach(o=>{if(o!==au)o.pause()})));
+document.querySelectorAll('input[name=verdict]').forEach(r=>r.addEventListener('change',()=>save('verdict',{choice:r.value})));
+document.getElementById('general').addEventListener('change',e=>save('general',{note:e.target.value}));
+async function save(id,v){if(!db){st.textContent="Answers can't be saved in this view.";return}
+ try{await db.collection('answers').doc(id).set(Object.assign({},v,{at:new Date().toISOString()}));st.textContent='Saved.'}catch(e){st.textContent='Could not save. Try again in a moment.'}}
+(async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+ if(!db){st.textContent="Answers can't be saved in this view; open it on claude.ai while signed in.";return}
+ try{const s=await db.collection('answers').get();s.docs.forEach(d=>{const v=d.data()||{};
+  if(d.id==='verdict'){const r=document.querySelector('input[name=verdict][value="'+v.choice+'"]');if(r)r.checked=true}
+  else if(d.id==='general')document.getElementById('general').value=v.note||''});
+  st.textContent=s.size?'Loaded your saved answers.':'Nothing saved yet. Answers save as you go.'}catch(e){st.textContent='Could not load saved answers; new ones still save.'}})();
+</script>

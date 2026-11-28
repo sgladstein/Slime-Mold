@@ -10,8 +10,8 @@
 //! **Files**: `assets/music/<mood>/<layer>.ogg` (or `.wav`), where `<mood>`
 //! is a planet's biome in lower case (`meadow`, `fen`, `caves` ... and
 //! `menu`; [`Mood::name`]) or `any` for every planet without its own
-//! folder, and `<layer>` is `calm`, `build` or `fight`. One to three
-//! layers a folder, any subset; with one the music never changes with the
+//! folder, and `<layer>` is `calm`, `build`, `fight` or `peak` (a big
+//! fight: kills fast, slime on the soldiers). One to four layers a folder, any subset; with one the music never changes with the
 //! fight. The layers of a folder play from one playhead, so they must
 //! share a tempo and bar grid: made as one piece at three intensities, a
 //! crossfade lands on the same beat. Each wraps at its own length, so make
@@ -33,7 +33,7 @@ use std::sync::Arc;
 use super::Mood;
 
 /// The layers, quiet to loud, as files name them.
-pub const LAYERS: [&str; 3] = ["calm", "build", "fight"];
+pub const LAYERS: [&str; 4] = ["calm", "build", "fight", "peak"];
 
 /// The RMS a folder's calm layer is scaled to, before the score's level.
 /// The code-made pad measured 0.05-0.08 RMS a channel at tension 0.3 on
@@ -88,6 +88,22 @@ impl Music {
         let dir = Music::dir()?;
         let m = Music::load(&dir, sample_rate, &mut |s| eprintln!("music: {s}"));
         m.map(Arc::new)
+    }
+
+    /// `load_game`, kept: a device reopened at the same rate (a stream that
+    /// died, `super::Output`) reuses what was decoded, not a stall on the
+    /// game thread decoding it again.
+    pub fn load_cached(sample_rate: u32) -> Option<Arc<Music>> {
+        static CACHE: std::sync::Mutex<Option<(u32, Option<Arc<Music>>)>> = std::sync::Mutex::new(None);
+        let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((sr, m)) = c.as_ref() {
+            if *sr == sample_rate {
+                return m.clone();
+            }
+        }
+        let m = Music::load_game(sample_rate);
+        *c = Some((sample_rate, m.clone()));
+        m
     }
 
     /// Load every mood folder under `dir`. `say` hears one line a folder
@@ -147,11 +163,12 @@ impl Music {
 }
 
 /// Each layer's weight at a tension (0 ..= 1), equal power (the squares
-/// sum to 1), for `n` layers. Calm holds below 0.15, the fight layer is
+/// sum to 1), for `n` layers. Calm holds below 0.15, the top layer is
 /// whole above 0.85, and between them each pair crossfades with flat
 /// stretches where one layer plays alone.
-pub fn weights(n: usize, tension: f32) -> [f32; 3] {
-    let mut w = [0.0; 3];
+pub fn weights(n: usize, tension: f32) -> [f32; 4] {
+    let n = n.min(4);
+    let mut w = [0.0; 4];
     if n <= 1 {
         w[0] = 1.0;
         return w;
@@ -231,14 +248,20 @@ mod tests {
 
     #[test]
     fn weights_are_equal_power_and_hold_at_the_ends() {
-        for n in 1..=3 {
+        for n in 1..=4 {
             for k in 0..=100 {
                 let w = weights(n, k as f32 / 100.0);
                 let p: f32 = w.iter().map(|x| x * x).sum();
                 assert!((p - 1.0).abs() < 1e-4, "n {n} t {k}: {w:?}");
             }
         }
-        assert_eq!(weights(3, 0.0), [1.0, 0.0, 0.0]);
+        for k in 0..=100 {
+            let w = weights(4, k as f32 / 100.0);
+            let p: f32 = w.iter().map(|x| x * x).sum();
+            assert!((p - 1.0).abs() < 1e-4, "n 4 t {k}: {w:?}");
+        }
+        assert!(weights(4, 1.0)[3] > 0.999);
+        assert_eq!(weights(3, 0.0), [1.0, 0.0, 0.0, 0.0]);
         assert!(weights(3, 1.0)[2] > 0.999);
         assert!(weights(3, 0.5)[1] > 0.999, "{:?}", weights(3, 0.5));
         assert!(weights(2, 1.0)[1] > 0.999);
