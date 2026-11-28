@@ -13,3 +13,10 @@ Planet 1 of run seed 1, squad mode, four soldiers bought at 3 s
 
 Rule: `Rules::recruit_time`, `run::RECRUIT_TIME`; the wiki's
 [run page](../../wiki/world/run.md), "Soldiers train before they join".
+
+## Each squad trains its own (11-28, after the owner's 22:10Z ask)
+
+- `squad-tiles-4-7-10s.png`: two squads (`card=buy4/squads2/queue3/command2/queue2`):
+  squad 1 queued 3 at 3 s, squad 2 queued 2 at 4 s. Each tile shows "+N" and a
+  blue bar for its first recruit's progress, both filling at once; at 10 s
+  squad 1's first has joined (5 +2).

@@ -71,6 +71,7 @@ code:
   - Game::keep_panic_reach
   - Game::lump_taken
   - Game::train
+  - Game::trainer
   - Game::wave_points
   - HEAT_WALKERS
   - HeartRules
@@ -85,6 +86,7 @@ code:
   - RECRUIT_TIME
   - REF_OPEN
   - ROCK_CLEAR
+  - Rules::recruit_share
   - Rules::recruit_time
   - Run::buy_into
   - Run::carried
@@ -739,7 +741,7 @@ alone: the other half of a fire deck (the owner's Noita rule, 11-18).
 
 ## Soldiers train before they join (2026-11-28)
 
-On every planet of a run a bought soldier trains for 6 s before it joins (`run::RECRUIT_TIME`, `Rules::recruit_time`; the owner, 2026-11-28 17:07Z: "recruiting new soldiers should have a build time. Let's start with 6 seconds per soldier. Of course you can queue multiple at once"). Buy pays at once and queues; one trains at a time (`Game::train`), so five bought together join over 30 s, each with the squad it was bought for. Soldiers in training count toward the cap and the climbing price (`Game::army`). The Buy button shows the one in training as a wipe and how many are queued as a badge; the top bar's soldier count reads "+N training" ([stills](../../Reports/recruit-training-2026-11-28/README.md)). Staged scenes and films buy with `Cmd::BuyNow`, which skips the training. Outside a run (tests, old modes) the time is 0.
+On every planet of a run a bought soldier trains for 6 s before it joins (`run::RECRUIT_TIME`, `Rules::recruit_time`; the owner, 2026-11-28 17:07Z: "recruiting new soldiers should have a build time. Let's start with 6 seconds per soldier. Of course you can queue multiple at once"). Buy pays at once and the squad you command trains the soldier (the lowest live squad with none commanded; `Game::trainer`). Since the owner's 22:10Z ask ("It should be clear who is building the soldiers/what unit they get added"), each squad trains its own queue, one at a time, and squads train at once (`Game::training`, `Game::train`), each slower the more squads train so splitting to recruit gains little (`Rules::recruit_share`, 0.8: 2 squads 1.15x the army's pace, 4 squads 1.32x; owner 22:47Z: "maybe splitting is a little faster but not enough that it is worth cheating"): a split leaves the queue with the squad that keeps its number, a merge hands it to the squad merged into, and a squad gone hands it to the lowest live squad. Soldiers in training count toward the cap and the climbing price (`Game::army`). Each squad's tile shows "+N" and a blue bar for its first one's progress; the Buy button shows the commanded squad's queue as a wipe and a badge; the top bar's soldier count reads "+N training" ([stills](../../Reports/recruit-training-2026-11-28/README.md)). Staged scenes and films buy with `Cmd::BuyNow`, which skips the training. Outside a run (tests, old modes) the time is 0.
 
 ## Harder from planet 2 (2026-11-22)
 

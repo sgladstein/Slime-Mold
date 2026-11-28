@@ -1136,6 +1136,12 @@ impl App {
                 if sq.queued > 0 {
                     note.push(format!("{} queued", sq.queued));
                 }
+                // Soldiers it trains (`Game::training`), first one's progress.
+                let (tn, tleft) = g.training_of(Some(q as u8));
+                if tn > 0 {
+                    note.push(format!("{tn} training, next in {:.0} s", g.train_eta(Some(q as u8)).ceil()));
+                }
+                let training = (tn > 0).then(|| (tn, (1.0 - tleft / g.rules.recruit_time.max(1e-3)).clamp(0.0, 1.0)));
                 if sq.link != NO_LINK {
                     note.push("linked".into());
                 } else if sq.band {
@@ -1143,7 +1149,7 @@ impl App {
                 }
                 let linked = g.active.is_some_and(|a| a != q && g.linked(a).contains(&q));
                 let near = g.active.is_some_and(|a| a != q && overlap.contains(&q));
-                SquadRow { key: if q < 9 { format!("{}", q + 1) } else { "-".into() }, name: format!("Squad {}", q + 1), soldiers: g.members(q).len(), hp: { let ms = g.members(q); ms.iter().map(|&k| g.soldiers[k].hp / g.rules.hp).sum::<f32>() / ms.len().max(1) as f32 }, note: Some(note.join(", ")), active: g.active == Some(q), near, linked, auto: !g.leads(q) && !dug, state }
+                SquadRow { key: if q < 9 { format!("{}", q + 1) } else { "-".into() }, name: format!("Squad {}", q + 1), soldiers: g.members(q).len(), hp: { let ms = g.members(q); ms.iter().map(|&k| g.soldiers[k].hp / g.rules.hp).sum::<f32>() / ms.len().max(1) as f32 }, note: Some(note.join(", ")), active: g.active == Some(q), near, linked, auto: !g.leads(q) && !dug, state, training }
             })
             .collect();
         let mine = g.active.map_or(0, |q| g.members(q).len());

@@ -1369,7 +1369,7 @@ fn recruits_train_six_seconds_each_in_a_queue() {
         assert!(g.apply(Cmd::Buy));
     }
     assert_eq!(g.spent - spent, 3.0 * g.rules.soldier_cost, "paid at once");
-    assert_eq!((g.alive(), g.army(), g.recruits.len()), (n0, n0 + 3, 3));
+    assert_eq!((g.alive(), g.army(), g.training.len()), (n0, n0 + 3, 3));
     let mut joined = Vec::new();
     while g.time() < 20.0 {
         let before = g.alive();
@@ -1382,7 +1382,7 @@ fn recruits_train_six_seconds_each_in_a_queue() {
     for (j, (t, want)) in joined.iter().zip([6.0, 12.0, 18.0]).enumerate() {
         assert!((t - want).abs() < 0.2, "recruit {j} joined at {t}, not {want}");
     }
-    assert!(g.recruits.is_empty() && g.trained == 3);
+    assert!(g.training.is_empty() && g.trained == 3);
     // The cap counts those in training.
     g.rules.max_squad = g.alive() + 1;
     assert!(g.apply(Cmd::Buy));
@@ -1391,6 +1391,64 @@ fn recruits_train_six_seconds_each_in_a_queue() {
     g.rules.max_squad = 200;
     let n = g.alive();
     assert!(g.apply(Cmd::BuyNow) && g.alive() == n + 1);
+}
+
+/// **Each squad trains its own** (owner's ask, 2026-11-28 22:10Z: "It
+/// should be clear who is building the soldiers/what unit they get added,
+/// especially if you start a long queue and then split"): two squads with
+/// two each in training train at once, each slower (owner 22:46-22:48Z:
+/// else splitting to train is gameable), so both firsts join at 10.4 s,
+/// each into the squad that trained it; a split leaves the queue with the
+/// squad that keeps its number; a merge hands it to the squad merged into
+/// (which then trains them one after another);
+/// a squad gone hands it to the lowest live squad.
+#[test]
+fn each_squad_trains_its_own_recruits() {
+    let mut g = Game::new(race_world(1, 1, 1_000), Rules { squads: true, start_bank: 1e9, recruit_time: 6.0, max_squad: 64, ..Rules::default() }, 1);
+    while g.alive() < 8 {
+        assert!(g.apply(Cmd::BuyNow));
+    }
+    let c = g.middle(0).unwrap();
+    let b = g.split(0, c).expect("a split");
+    // Squad 0 commanded: two for it; squad b commanded: two for it.
+    g.active = Some(0);
+    assert!(g.apply(Cmd::Buy) && g.apply(Cmd::Buy));
+    g.active = Some(b);
+    assert!(g.apply(Cmd::Buy) && g.apply(Cmd::Buy));
+    assert_eq!((g.training_of(Some(0)).0, g.training_of(Some(b as u8)).0), (2, 2));
+    let (n0, nb) = (g.members(0).len(), g.members(b).len());
+    // Two squads each train at 2^-0.8 of the speed (owner 22:46-22:48Z:
+    // always in parallel, splitting a little faster but not worth it):
+    // both firsts at 6 * 2^0.8 = 10.4 s, at once.
+    let at = 6.0 * 2f32.powf(g.rules.recruit_share);
+    while g.time() < at - 0.3 {
+        g.step();
+    }
+    assert_eq!((g.members(0).len(), g.members(b).len()), (n0, nb), "nothing before {at} s");
+    while g.time() < at + 0.3 {
+        g.step();
+    }
+    assert_eq!((g.members(0).len(), g.members(b).len()), (n0 + 1, nb + 1), "both squads' firsts at {at} s, at once");
+    // A split of squad 0 leaves its one in training with it.
+    let c = g.middle(0).unwrap();
+    let d = g.split(0, c).expect("a second split");
+    assert_eq!((g.training_of(Some(0)).0, g.training_of(Some(d as u8)).0), (1, 0), "the queue stays with the squad that keeps its number");
+    // A merge of b into 0 hands b's queue over.
+    assert!(g.apply(Cmd::Merge(0, b as u8)));
+    // Merged, one squad trains them one after another at the full speed.
+    assert_eq!(g.training_of(Some(0)).0, 2);
+    while g.time() < 24.5 {
+        g.step();
+    }
+    assert!(g.training.is_empty(), "{:?}", g.training);
+    // A squad emptied hands its queue to the lowest live squad.
+    g.active = Some(d);
+    assert!(g.apply(Cmd::Buy));
+    for k in g.members(d) {
+        g.soldiers[k].alive = false;
+    }
+    g.step();
+    assert_eq!(g.training_of(Some(0)).0, 1, "{:?}", g.training);
 }
 
 /// No upkeep (owner, 2026-11-14: soldiers must not need feeding, 01:49Z;
