@@ -30,6 +30,10 @@
 # Fireproof. Step 5 Fair, full clock: scott won seeds 1, 2, 3 (9:42, 9:27,
 # 6:27), main lost all three (wiped at 3:03, 3:53, 3:31), the first wins
 # any arm had there. Default arms since: main, scott, kitecards.
+# The whole curve on a4b06d73: scott won 32 planets, main 18, kitecards 12
+# (scott over main 15 pairs to 1, sign p 0.0003), so scott became the run
+# bot's plan (Direction, 11-28) and `old` keeps the plan before it, whole,
+# so the old line stays comparable. Default arms now: main, old, kitecards.
 #
 # Its own clone (never the owner's play folder) at -Tree, on -Commit. One
 # game at a time; before each game it waits while the owner plays (a
@@ -49,7 +53,7 @@ param(
     [int[]]$Seeds = @(1, 2, 3),
     [int[]]$Steps = @(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12),
     [string[]]$Pips = @("safe", "fair", "hard"),
-    [string[]]$Arms = @("main", "scott", "kitecards"),
+    [string[]]$Arms = @("main", "old", "kitecards"),
     [int]$Secs = 0,
     [int]$Every = 6,
     [string]$Commit = "origin/main",
@@ -70,7 +74,9 @@ $ArmDials = @{
     "kitebuild" = "kite=0.6,cards=2,$builder"
     "scott"     = "want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof"
 }
-foreach ($a in $Arms) { if (-not $ArmDials.ContainsKey($a)) { throw "no arm '$a': one of $($ArmDials.Keys -join ', ')" } }
+# Arms that play a whole plan of their own in place of the plan file's.
+$ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }
+foreach ($a in $Arms) { if (-not $ArmDials.ContainsKey($a) -and -not $ArmPlans.ContainsKey($a)) { throw "no arm '$a': one of $($ArmDials.Keys -join ', ')" } }
 
 if (-not (Test-Path $Tree)) {
     if ($DryRun) { "dry: git clone https://github.com/sgladstein/Slime-Mold $Tree" } else { git clone https://github.com/sgladstein/Slime-Mold $Tree }
@@ -90,6 +96,7 @@ if (-not (Test-Path $rows)) { New-Item -ItemType File -Path $rows | Out-Null }
 $plan = (Get-Content (Join-Path $(if ($DryRun) { $Play } else { $Tree }) "scripts\run-bot-plan.txt") | Where-Object { $_ -notmatch '^#' -and $_.Trim() } | Select-Object -First 1).Trim()
 
 function PlanOf([string]$arm) {
+    if ($ArmPlans.ContainsKey($arm)) { return $ArmPlans[$arm] }
     $d = $ArmDials[$arm]
     if (-not $d) { return $plan }
     return (($plan -split '\|') | ForEach-Object { "$_,$d" }) -join '|'
