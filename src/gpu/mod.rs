@@ -537,6 +537,19 @@ pub struct Settings {
     /// `walk`), so a packed body moves inside and lays trail where it
     /// does, for the Look lane's veins.
     pub stream: f32,
+    /// **The streaming body's lanes** (`stream_lanes=N`, 2026-11-28, with
+    /// `stream`; the switch `stream` sets 3), each step on the one before:
+    /// 1, the outgoing half of a packed body reads its smell turned over
+    /// and lays no trail, so the incoming half's trail ridges are its lanes
+    /// and the troughs the outgoing half's; 2, a packed streaming walker
+    /// may step into a cell one over the crowd, so a stream leaves holes to
+    /// move into; 3, it heads straight up or down the crystals' scent.
+    /// Trunk, run seed 2 step 3, 0:58-1:00 (`LARDER_FLOW=1 sort=off`):
+    /// neighbours on the same side 0.86 against 0.71 with `stream` alone
+    /// and 0.50 off, moves in a block one way 0.45 against 0.28 at random
+    /// (0.32 against 0.35 with `stream` alone);
+    /// `Reports/streaming-slime-2026-11-28/`.
+    pub stream_lanes: f32,
     /// **The tether** (`tether=N`, 2026-11-18, the Enemy lane, from the
     /// Lab's one-body prototype; 0 off, as here): a walker on its own way
     /// out from the body (a breakaway, a cut-off walker making for food;
@@ -953,6 +966,7 @@ impl Settings {
             lure_pull: 0.0,
             hunt_pull: 0.0,
             stream: 0.0,
+            stream_lanes: 0.0,
             tether: 0,
             crystal_keep: false,
             ceiling: 0,
@@ -1308,6 +1322,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "hunt_pull" => s.hunt_pull = f()?,
         // The streaming body (`stream=W`, 2026-11-28, an experiment).
         "stream" => s.stream = f()?,
+        "stream_lanes" => s.stream_lanes = f()?,
         // The tether (`tether=N`, 2026-11-18): slime on its way out from
         // the body steps only where it touches N others (Lab, one body:
         // Reports/lab-body-2026-11-18; 2 its pick).
@@ -2796,7 +2811,7 @@ impl Engine {
         // a spare word, the streaming body's lean (`stream`) and a spare
         // word.
         let h = |v: f32| if self.hunted { v } else { 0.0 };
-        b.extend(f32_bytes(&[h(s.hunt_pull), 0.0, s.stream, 0.0]));
+        b.extend(f32_bytes(&[h(s.hunt_pull), 0.0, s.stream, s.stream_lanes]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

@@ -273,7 +273,8 @@ struct Params {
     // of the owner's three; dropped at his 08:56Z "focus on A": it only
     // made the slime tougher, nothing new to see), the streaming body's
     // lean (`stream`, 2026-11-28, an experiment, 0 off) and a spare word.
-    hunt: f32, hunt_pad1: f32, stream: f32, hunt_pad2: f32,
+    // Last, the streaming body's lanes (`stream_lanes`, 0 off).
+    hunt: f32, hunt_pad1: f32, stream: f32, stream_lanes: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -1690,6 +1691,8 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         st *= 1.0 + HEART_HASTE * max(beat.z, 0.0);
     }
     var f: f32; var fl: f32; var fr: f32;
+    var out = false;
+    var sdir = vec2<f32>(0.0, 0.0);
     if (scared && P.raid_field != 0u && raid_to(k, here).z > 0.0 && raid_dist(here) != 0xFFFFFFFFu) {
         f = raid_at_sensor(wk.x, wk.y, h, so);
         fl = raid_at_sensor(wk.x, wk.y, h - sa, so);
@@ -1715,6 +1718,19 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         fr = sense_at(wk.x, wk.y, h + sa, so, sso, sp, gw, sw);
         // Explorers steer to the lowest reading; a wall stays a wall.
         if (ex) {
+            if (f > -1.0e5) { f = -f; }
+            if (fl > -1.0e5) { fl = -fl; }
+            if (fr > -1.0e5) { fr = -fr; }
+        }
+        // **The streaming body's lanes** (`stream_lanes`, 2026-11-28): a
+        // packed walker of the outgoing half (an even slot) reads its
+        // smell turned over, so it keeps off the trail's ridges that the
+        // incoming half follows, and lays none (`walk`): the ridges are
+        // the incoming lanes and the troughs between them the outgoing.
+        // With one trail for both, a block's moves ran one way no more than
+        // at random (0.30-0.33 against 0.35).
+        if (P.stream_lanes > 0.0 && P.stream > 0.0 && lb == 0u && (k & 1u) == 0u && packed(here)) {
+            out = true;
             if (f > -1.0e5) { f = -f; }
             if (fl > -1.0e5) { fl = -fl; }
             if (fr > -1.0e5) { fr = -fr; }
@@ -1816,13 +1832,21 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         // packed walkers going opposite ways swap cells (`walk`), so the
         // body moves inside without a free cell and lays trail where it
         // moves.
+        // The way in is up the crystals' scent where the walker stands (a
+        // unit vector from the scent two cells either side), so the lean
+        // is the same size wherever the body is: the far smell's blocks
+        // (`food_dist`, tried first) are 8 cells wide and flat inside one,
+        // so the lean was 0 for nearly every packed walker.
         if (lb == 0u && P.stream > 0.0 && packed(here)) {
-            let dh = food_dist(here);
-            if (dh != 0xFFFFFFFFu) {
-                let w = select(-P.stream, P.stream, (k & 1u) == 1u);
-                if (f > -1.0e5) { f += w * far_near(wk.x, wk.y, h, so, dh); }
-                if (fl > -1.0e5) { fl += w * far_near(wk.x, wk.y, h - sa, so, dh); }
-                if (fr > -1.0e5) { fr += w * far_near(wk.x, wk.y, h + sa, so, dh); }
+            let gx = scent_at(wk.x + 2.0, wk.y) - scent_at(wk.x - 2.0, wk.y);
+            let gy = scent_at(wk.x, wk.y + 2.0) - scent_at(wk.x, wk.y - 2.0);
+            let gl = sqrt(gx * gx + gy * gy);
+            if (gl > 1.0e-6) {
+                let w = select(-P.stream, P.stream, (k & 1u) == 1u) / gl;
+                sdir = vec2<f32>(gx, gy) * sign(w) / gl;
+                if (f > -1.0e5) { f += w * (cos(h) * gx + sin(h) * gy); }
+                if (fl > -1.0e5) { fl += w * (cos(h - sa) * gx + sin(h - sa) * gy); }
+                if (fr > -1.0e5) { fr += w * (cos(h + sa) * gx + sin(h + sa) * gy); }
             }
         }
         // **The wave** (2026-11-20; `wave_dist`): a calm walker inside the
@@ -1876,6 +1900,13 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     // `Reports/lab-twists-2026-11-24/`): every step is pushed downwind too,
     // so the body leans and creeps with it and its trail is laid downwind.
     // Its heading is its own, so it still turns to food and soldiers.
+    // **The streaming body's steer** (`stream_lanes` 3, 2026-11-28): a
+    // packed streaming walker heads straight up or down the crystals'
+    // scent, within half a turn step, where its sensors' lean (modes 0-2)
+    // was lost in the blocked walkers' random new headings.
+    if (P.stream_lanes > 2.5 && (sdir.x != 0.0 || sdir.y != 0.0)) {
+        h = atan2(sdir.y, sdir.x) + (unit(keyed(P.s_turn, t, k ^ 0x5EA3u)) - 0.5) * ra;
+    }
     let nx = wk.x + cos(h) * st + P.wind_x;
     let ny = wk.y + sin(h) * st + P.wind_y;
     let there = cell(nx, ny);
@@ -1919,7 +1950,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (there != NONE) {
         if (there == here) {
             aim = there;
-        } else if (agar[there] != 0u && !(deep_shut(there) && !deep_shut(here)) && !(crater_shut(there) && !crater_shut(here)) && (move_crowd(k, sp) == 0u || atomicLoad(&occ[there]) < move_crowd(k, sp) + thread_room(lb == 0u && !scared, there, here))) {
+        } else if (agar[there] != 0u && !(deep_shut(there) && !deep_shut(here)) && !(crater_shut(there) && !crater_shut(here)) && (move_crowd(k, sp) == 0u || atomicLoad(&occ[there]) < move_crowd(k, sp) + thread_room(lb == 0u && !scared, there, here) + stream_room(k, lb == 0u && !scared, here))) {
             aim = there;
             if (crowd_of(sp) > 0u) { atomicMin(&claim[there], keyed(P.s_claim, t, k)); }
         } else if (P.stream > 0.0 && lb == 0u && !scared && agar[there] != 0u && crowd_of(sp) == 1u && atomicLoad(&occ[there]) == 1u && atomicLoad(&occ[here]) == 1u) {
@@ -1931,7 +1962,9 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             atomicMin(&claim[there], here);
         }
     }
-    intent[k] = vec4<f32>(nx, ny, h, swap);
+    // Bit 1 of the fourth word: an outgoing lane walker, which lays no
+    // trail (`walk`); bit 0 a swap.
+    intent[k] = vec4<f32>(nx, ny, h, swap + select(0.0, 2.0, out));
     icell[k] = aim;
 }
 
@@ -1962,7 +1995,7 @@ fn walk(@builtin(global_invocation_id) gid: vec3<u32>) {
     let here = cell(wk.x, wk.y);
     var wins = false;
     if (aim != NONE) {
-        if (intent[k].w > 0.5) {
+        if ((u32(intent[k].w) & 1u) != 0u) {
             // The streaming body's swap (`stream`): only where each of the
             // two cells' asks is the other's, so both walkers trade and no
             // cell holds two.
@@ -2007,7 +2040,10 @@ fn walk(@builtin(global_invocation_id) gid: vec3<u32>) {
     // Grazing: every walker that eats (`eats`) eats where it stands after
     // the move.
     if (grazes() && eats(k)) { atomicAdd(&gcount[at], 1u); }
-    if (P.cap > 0u || wins) {
+    // An outgoing lane walker lays no trail (`stream_lanes`).
+    let lane_out = aim != NONE && (u32(intent[k].w) & 2u) != 0u;
+    if (lane_out) {
+    } else if (P.cap > 0u || wins) {
         if (ex) {
             atomicAdd(&edep[o + select(0u, nblk() * c, ill)], 1u);
         } else if (ill) {
@@ -2038,6 +2074,16 @@ fn walk(@builtin(global_invocation_id) gid: vec3<u32>) {
 // to 29% of the body's outline against 0 to 8%, the walkers within 5%).
 // Tried first and not kept (`Reports/dead-ends.md`): Jones's shrink, a
 // walker in a full 5x5 dying, which took the slime from 19,825 to 4,073.
+// **The streaming body's room** (`stream_lanes` 2, 2026-11-28): a calm
+// packed walker of the streaming body may step into a cell one more walker
+// than the crowd allows, so a stream leaves holes behind it to move into.
+// On a full body with one walker a cell, the two halves swapping through
+// each other sorted into blocks of one side that could not move (each
+// side's moves ran one way 0.39 against 0.35 at random).
+fn stream_room(k: u32, calm: bool, here: u32) -> u32 {
+    if (P.stream_lanes < 1.5 || P.stream <= 0.0 || !calm) { return 0u; }
+    return select(0u, 1u, packed(here));
+}
 fn thread_room(calm: bool, there: u32, here: u32) -> u32 {
     let n = P.thread_lanes & 15u;
     // Crystal cells too: keeping them to one walker a cell cut the covered
