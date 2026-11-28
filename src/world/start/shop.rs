@@ -1010,7 +1010,7 @@ impl StartMenu {
                     if !g_rows.is_empty() {
                         let h = head + g_rows.len() as f32 * rh + if t_rows.is_empty() { area.h } else { 0.0 };
                         let sub = Rect::new(area.x, top, area.w, h.min(area.bottom() - top));
-                        self.gun_table(&shop, &g_rows, ShopArea::Guns, sub, head, rh, &ring, c, s);
+                        self.gun_table(&shop, &g_rows, &t_rows, ShopArea::Guns, sub, head, rh, &ring, c, s);
                         top += head + g_rows.len() as f32 * rh + gap;
                         // A thin rule between the two tables (Look's review).
                         if !t_rows.is_empty() {
@@ -1019,7 +1019,7 @@ impl StartMenu {
                     }
                     if !t_rows.is_empty() {
                         let sub = Rect::new(area.x, top, area.w, (area.bottom() - top).max(head + rh));
-                        self.gun_table(&shop, &t_rows, ShopArea::Turrets, sub, head, rh, &ring, c, s);
+                        self.gun_table(&shop, &t_rows, &g_rows, ShopArea::Turrets, sub, head, rh, &ring, c, s);
                     }
                 }
                 TabKind::Owned => {
@@ -1377,16 +1377,24 @@ impl StartMenu {
 
     /// The guns on a page of the Guns tab as a table: name, each number
     /// coloured against the carried gun's (green better, red worse), and
-    /// its price or where it is.
+    /// its price or where it is. `others` is the other table's rows on
+    /// the same page, whose columns it shares.
     #[allow(clippy::too_many_arguments)]
-    fn gun_table(&mut self, shop: &Shop, rows: &[usize], which: ShopArea, area: Rect, head: f32, rh: f32, ring: &impl Fn(Hit) -> bool, c: &mut Canvas, s: f32) {
+    fn gun_table(&mut self, shop: &Shop, rows: &[usize], others: &[usize], which: ShopArea, area: Rect, head: f32, rh: f32, ring: &impl Fn(Hit) -> bool, c: &mut Canvas, s: f32) {
         let yours = shop.rows.iter().find(|r| r.area == which && r.on);
         // The columns of both tables, guns' and turrets', so a column
         // shared stands at one x in both (Look's review of #900); a table
-        // heads only the columns its rows fill.
+        // heads only the columns its rows fill. Only when both tables are
+        // on the page: paged apart (200% and more on a small screen), each
+        // takes its own, since the guns' page at 250% on 4K kept room for
+        // the turrets' Arc, Strike and Over walls, empty, and cut its Rate
+        // to "0...." (the review of 2026-11-28).
         let mine: Vec<&String> = rows.iter().flat_map(|&i| shop.rows[i].bars.iter().map(|b| &b.0)).collect();
         let mut labels: Vec<String> = Vec::new();
-        for &i in rows.iter().chain(shop.rows.iter().enumerate().filter(|(_, r)| matches!(r.area, ShopArea::Guns | ShopArea::Turrets)).map(|(i, _)| i).collect::<Vec<_>>().iter()) {
+        // Every row of its own table, on any page, so its columns stand
+        // still from page to page.
+        let own: Vec<usize> = shop.rows.iter().enumerate().filter(|(_, r)| r.area == which).map(|(i, _)| i).collect();
+        for &i in rows.iter().chain(own.iter()).chain(others.iter()) {
             for (l, _, _) in &shop.rows[i].bars {
                 if !labels.contains(l) {
                     labels.push(l.clone());

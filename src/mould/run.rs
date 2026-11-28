@@ -4767,6 +4767,19 @@ mod tests {
     /// its own and is quick to build while one of the 3 slots is free; the
     /// loadout bar's Quick build toggles a turret loadout in or out (not
     /// while full, not with no turret); the save keeps it all.
+    /// The armory's "Shallower rolls" down to planet 1 restocks a design
+    /// of every firing style (the review of 2026-11-28: it rolled a Hunter
+    /// from the empty list of families sold on planet 1, and crashed).
+    #[test]
+    fn the_armory_rolls_turrets_down_to_planet_one() {
+        let mut r = Run::range(5);
+        while r.depth > 1 {
+            assert!(r.pick(Pick::DevDepth(-1)));
+        }
+        assert_eq!(r.turret_offers.len(), TurretKind::ALL.len());
+        assert!(TurretKind::ALL.iter().all(|&k| r.turret_offers.iter().any(|t| t.kind == k)));
+    }
+
     #[test]
     fn shops_sell_four_guns_three_turrets_and_no_pump_power() {
         // Owner, 2026-11-28 05:49Z: more guns a shop; no Pump power.

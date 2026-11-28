@@ -1,0 +1,141 @@
+<title>Overnight Features Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: one reading column, findings as a ranked list with a severity stripe; stills in a two-up grid. */
+:root {
+  --bg: #f5f6f3; --panel: #ffffff; --fg: #1c211d; --muted: #5d665f; --line: #dfe3dc;
+  --accent: #2f7d5b; --high: #b8402f; --mid: #b7791f; --low: #5a6b84; --fixed: #2f7d5b;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121613; --panel: #1a201b; --fg: #e5ebe4; --muted: #9aa69c; --line: #2b332d;
+  --accent: #5cc493; --high: #e0705d; --mid: #e0a64a; --low: #93a6c4; --fixed: #5cc493; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121613; --panel: #1a201b; --fg: #e5ebe4; --muted: #9aa69c; --line: #2b332d;
+  --accent: #5cc493; --high: #e0705d; --mid: #e0a64a; --low: #93a6c4; --fixed: #5cc493; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+main { max-width: 860px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.3rem; margin-top: 8px; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; max-width: 68ch; }
+.sub { color: var(--muted); }
+code { font: 0.86em var(--mono); background: var(--line); padding: 1px 5px; border-radius: 4px; }
+.summary { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: grid; gap: 10px; }
+.findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; counter-reset: f; }
+.finding { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--low); border-radius: 8px; padding: 14px 18px; display: grid; gap: 8px; min-width: 0; }
+.finding.high { border-left-color: var(--high); }
+.finding.mid { border-left-color: var(--mid); }
+.head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.head h3::before { counter-increment: f; content: counter(f) ". "; color: var(--muted); }
+.tag { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; }
+.tag.high { color: var(--high); } .tag.mid { color: var(--mid); } .tag.low { color: var(--low); } .tag.fixed { color: var(--fixed); } .tag.ask { color: var(--accent); }
+.where { font: 0.82rem var(--mono); color: var(--muted); overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.tw { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+tr:last-child td { border-bottom: 0; }
+.ok { color: var(--fixed); font-weight: 600; }
+.shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { padding: 8px 12px; font-size: 0.85rem; color: var(--muted); }
+ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+</style>
+
+<main>
+  <header style="display:grid;gap:8px">
+    <h1>Overnight features: independent review</h1>
+    <p class="sub">Formations (#908, #915, #924), shop try-on (#916, #918), turrets as guns (#900), staggered fire (#912) and difficulty (#901, #907), reviewed on main at 47d6f80, 2026-11-28. Code read in full, targeted tests run in the cloud, stills on software Vulkan at 1280×800 and 3840×2160 with the UI at 250%, and the run bot's results from GitHub.</p>
+  </header>
+
+  <section class="summary">
+    <h2 style="margin:0">In short</h2>
+    <p>All five features do what the PRs say and match Scott's asks. Staggered fire and the difficulty changes are correct as written. I found one crash, one cut-off table on Scott's 4K screen and two problems with the right-drag ghost, and fixed all four in one pull request. The biggest open problem is not a code bug: since the soldier change, CI's run bot has lost planet 3 (the Trunk) in under a minute on 3 of its 9 runs, which fails the "game doesn't end in under a minute" check. That needs a tuning decision, so nothing was retuned.</p>
+  </section>
+
+  <section style="display:grid;gap:14px">
+    <h2>Findings, most severe first</h2>
+    <ol class="findings">
+      <li class="finding high">
+        <div class="head"><h3>The run bot loses planet 3 in under a minute</h3><span class="tag high">high</span><span class="tag ask">needs a decision</span></div>
+        <p>Every Run bot check since #901 (soldiers 70 health, bite 2.4 to 4 by planet) has failed. Seeds 1 safe, 1 fair and 3 safe all win planets 1 and 2, then lose the Trunk with "the last soldier fell" at 0:38 to 0:54. Before #901, only seed 3 safe failed this way (0:48), so the problem was already there and #901 tripled it. The other 6 runs still pass.</p>
+        <p>This could be the bot walking its squad into the Trunk's amber rather than the planet being too hard. Planet 3 is where Scott lost only 2 soldiers on his 11-28 run. Either way the smoke check fails. The run bot's plan changed at #925 ("plays the owner's own build"), and a check on that build was still running at the time of writing.</p>
+        <p><b>Recommendation:</b> keep 70 health. Have Engine read the run bot's trace for seed 1 on planet 3 to tell a bot stall from a real wipe before anyone tunes the planet.</p>
+        <p class="where">.github/workflows/run-bot.yml runs 46120153274 (after #901) to 46144374998 (after #924); src/mould/run.rs SOLDIER_HP, DRAIN</p>
+      </li>
+      <li class="finding high">
+        <div class="head"><h3>The armory crashes on "Shallower rolls" down to planet 1</h3><span class="tag high">crash</span><span class="tag fixed">fixed</span></div>
+        <p>The armory rolls one turret of each firing style. Hunter and Lancer, the only picky families, are first sold on planets 2 and 4, so the list of picky families sold on planet 1 is empty. <code>Turret::roll</code> indexed into that empty list, and the game panicked. The armory starts on planet 3, so it takes two clicks of the dev row to reach this. Run shops were never affected, because they use another path that skips an empty list.</p>
+        <p>Fix: a style with no family on sale yet rolls its first family. New tests: <code>a_style_not_sold_yet_rolls_its_first_family</code> and <code>the_armory_rolls_turrets_down_to_planet_one</code>.</p>
+        <p class="where">src/mould/turrets.rs Turret::roll</p>
+      </li>
+      <li class="finding mid">
+        <div class="head"><h3>The Guns tab cuts off numbers at 4K and 250%</h3><span class="tag mid">readability</span><span class="tag fixed">fixed</span></div>
+        <p>At Scott's setting the guns and turrets don't fit on one page, so the tab shows the guns on one page and the turrets on the next. Even then, the guns' table kept room for the turrets' Arc, Strike and Over walls columns, which stayed empty. That squeezed the real columns: Rate read "0...." for the Scattergun and the Long gun, and the headers read "Ra...", "Sh..." and "Bu...". At 1280×800 at 100% both tables fit on one page, and it looks right.</p>
+        <p>Fix: the two tables share columns only when they are on the same page. Each table also keeps its columns the same from page to page.</p>
+        <p class="where">src/world/start/shop.rs gun_table (Look and interface's file)</p>
+      </li>
+      <li class="finding mid">
+        <div class="head"><h3>A shaky right click at high DPI could tighten the squad, and the ghost could get stuck</h3><span class="tag mid">controls</span><span class="tag fixed">fixed</span></div>
+        <p>A right click turns into a drag once the cursor moves 6 screen pixels. Those are physical pixels, so at 250% the limit is under 3 of Scott's pixels. A drag sets the spread from the cursor's distance to the point, and a tiny drag gives the tightest spread. So a click that wobbled slightly could collapse a wide squad to "tight". Separately, if the window lost focus with the button held, the button-up never came. The ghost then stayed on screen, and moving the mouse kept changing the spread until the next right click.</p>
+        <p>Fix: the limit is now 6 pixels at the screen's own scale (15 on Scott's screen), and losing focus ends the held move.</p>
+        <p class="where">src/bin/larder-world/squadmode.rs move_drag, squad_unfocus</p>
+      </li>
+      <li class="finding">
+        <div class="head"><h3>A line steered with WASD keeps its old facing</h3><span class="tag low">low</span><span class="tag ask">question for Scott</span></div>
+        <p>A line or column faces the way it was last sent with a right click (<code>Squad::form_face</code>). Steering with WASD doesn't turn it. So a line sent east and then steered north walks end-first, and a column steered sideways walks as a wide rank. This matches the PR, which avoided turning with the cursor because that made the squad reshuffle. Should steering turn it, at most once a second?</p>
+      </li>
+      <li class="finding">
+        <div class="head"><h3>Turrets can't be compared with guns in the shop, and the bot can't tell families apart</h3><span class="tag low">low</span></div>
+        <p>The turret table has no damage-a-second figure. The gun table leads with one, so you can't see whether a Picket beats your rifle. The strategy bot ranks designs by <code>Turret::value</code>, which scores each design against its own family's average. So a Flak and a Sentry of the same grade score the same, and the bot may switch families without knowing which one fits its plan. That is a bot-quality issue, not a game bug.</p>
+      </li>
+      <li class="finding">
+        <div class="head"><h3>Notes for tuning, not changed</h3><span class="tag low">info</span></div>
+        <ul class="plain">
+          <li>Walls: a fully hardened wall on planet 1 holds 400 a cell, the old base. Thicken's top level was 8 cells at 400, so the strongest single wall now holds about a quarter of what it did, at the same food. That matches "less OP". The price per cell is still 20 food.</li>
+          <li>Healing still restores a fixed amount a second, so with 70 health a full heal is about 30% quicker and cheaper.</li>
+          <li>Every shell in a Bombard's cluster carries the loadout's cards, so a Bombard of 6 lands a card's payload 6 times a volley. That strength comes from a combination, which fits the Noita rule. It is worth watching.</li>
+          <li>Dropping a shelf card onto a full gun's slot now buys it and swaps out the card that was there (the new swap in <code>move_to</code> is also used for buys). Before #918 it bought the card into the bag. This fits the intent.</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+
+  <section style="display:grid;gap:12px">
+    <h2>Each feature against its ask</h2>
+    <div class="tw"><table>
+      <tr><th>Feature</th><th>Matches the ask</th><th>What I checked</th></tr>
+      <tr><td>Formations</td><td class="ok">Yes</td><td>Blob, ring, line and column on Z X C V. A plain click still sends at once, and a hold shows the ghost after 0.2 s. A drag sets 1.0 to 3.0, and [ and ] still step. A spread squad squeezes through gaps and opens up only once the gap is behind all of it. Filmed: a column of 24 forms two abreast inside its ghost.</td></tr>
+      <tr><td>Shop try-on</td><td class="ok">Yes</td><td>The copy is never saved or landed. Buy keeps it where it sits, and any other pick puts it back while your own moves stay. Rows are matched by what they pick, not by position, so the extra card row can't misfire a buy. #918's swap puts the card that was dropped over back when the trial ends.</td></tr>
+      <tr><td>Turrets as guns</td><td class="ok">Yes</td><td>4 guns (every other kind once, then one repeats) and 3 turrets of different styles on the Guns tab. No Pump power, and an old save's level still holds. 11 families roll like guns and are priced by grade. Old 7-part save words still load.</td></tr>
+      <tr><td>Staggered fire</td><td class="ok">Yes</td><td>Each soldier keeps its own clock. Waits are the gun's gap plus or minus a quarter, in whole ticks, so the mean rate holds (the test counts 974 shots against 960). An opening volley ripples over up to a quarter gap. The rolls come from a hash, so no other roll in the game moves.</td></tr>
+      <tr><td>Difficulty</td><td class="ok">Yes</td><td>70 health is set before Armour's quarter. Every health bar, heal and bot reads health as a share, and none uses a fixed 100. Walls: 100 down to 33 a cell by planet. Harden adds in place on the CPU and on the GPU, rubble stays rubble, doors harden with their wall, and rescue rings keep 400.</td></tr>
+    </table></div>
+  </section>
+
+  <section style="display:grid;gap:12px">
+    <h2>Stills</h2>
+    <div class="shots">
+      <figure><img src="shop-4k-250-main.jpg" alt="Shop Guns tab at 4K and 250 percent, Rate column cut off"><figcaption>Main at 3840×2160 and 250%, shown at half size: Rate reads "0...." and the headers are cut off (finding 3).</figcaption></figure>
+      <figure><img src="shop-4k-250-fixed.jpg" alt="The same tab with the fix, every number whole"><figcaption>The same page with the fix: the guns' page has only its own columns, and every number fits.</figcaption></figure>
+      <figure><img src="shop-guns-tab-1280.jpg" alt="Shop Guns tab at 1280 by 800"><figcaption>1280×800 at 100%: four guns, then Mortar, Picket and Fan under a rule. Both tables fit on one page.</figcaption></figure>
+      <figure><img src="line-ghost-2.6-z6.jpg" alt="A line ghost at spread 2.6, zoom 6"><figcaption>Zoom 6: 24 soldiers held as a line at 2.6×. The ghost's two ranks of 12 run past the screen's top and bottom.</figcaption></figure>
+      <figure><img src="line-ghost-2.6-z12.jpg" alt="The same ghost at zoom 12"><figcaption>Zoom 12: the same ghost. At this spread only four of its places are on screen.</figcaption></figure>
+      <figure><img src="column-formed-z6.jpg" alt="A column formed inside its ghost"><figcaption>Zoom 6, 7 s: the column sent east stands two abreast in its ghost's rings and opens fire at the slime ahead.</figcaption></figure>
+      <figure><img src="line-ghost-4k-250.jpg" alt="Line ghost at 4K"><figcaption>4K at 250%, zoom 12, shown at half size: the ghost's 1.2-pixel rings are thin but readable.</figcaption></figure>
+    </div>
+  </section>
+
+  <section style="display:grid;gap:8px">
+    <h2>Tests run</h2>
+    <p id="tests">With the fixes on main at 47d6f80, on software Vulkan: 397 library tests (larder_world, run::, turrets, start:: and rounds::) passed with 12 ignored, all 101 window tests passed, and clippy with warnings as errors was clean. A greedy hand on planet 1 played 3:00 with no stall, and the squad was still standing. The full suite runs in the pull request's CI.</p>
+  </section>
+</main>

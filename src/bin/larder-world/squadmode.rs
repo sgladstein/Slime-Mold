@@ -921,6 +921,11 @@ impl App {
         let Some(mut d) = self.sq.as_ref().and_then(|sq| sq.drag) else { return };
         let cursor = self.controls.cursor.and_then(|c| self.camera.world_at(c));
         let zoom = self.camera.zoom.max(1e-6);
+        // `DRAG_PX` in the screen's own pixels at 100%: on the owner's 4K
+        // screen at 250% six real pixels were under three of his, so a
+        // click that shook a hair set the spread to the tightest (the
+        // review of 2026-11-28).
+        let dpi = self.canvas.as_ref().map_or(1.0, |c| c.ui.dpi).max(1.0);
         let Some(g) = self.game.as_mut() else { return };
         if g.members(d.q as usize).is_empty() {
             self.sq.as_mut().unwrap().drag = None;
@@ -930,7 +935,7 @@ impl App {
         // No cursor over the world (it is over the HUD, or a film has
         // none): the spread stays as it is.
         let dist = cursor.map(|c| (c.0 - d.at.0).hypot(c.1 - d.at.1));
-        d.dragged |= dist.is_some_and(|x| x * zoom > DRAG_PX);
+        d.dragged |= dist.is_some_and(|x| x * zoom > DRAG_PX * dpi);
         d.shown |= d.dragged || d.held >= GHOST_SECS;
         if let (true, Some(dist)) = (d.dragged, dist) {
             let x = g.spread_for_reach(d.q as usize, dist);
@@ -978,6 +983,9 @@ impl App {
     pub(super) fn squad_unfocus(&mut self) {
         if let Some(sq) = self.sq.as_mut() {
             sq.keys = [false; 4];
+            // A held move ends too: its button-up may never come, and the
+            // ghost would stay and the cursor go on setting the spread.
+            sq.drag = None;
             let was = sq.firing;
             sq.firing = false;
             sq.fire_at = None;
