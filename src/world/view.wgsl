@@ -1677,8 +1677,57 @@ fn scent_view(c0: vec3<f32>, x: f32, y: f32) -> vec3<f32> {
 // The engine's alarm on cell (ix, iy) (the germ fields' second block).
 fn alarm_cell(ix: i32, iy: i32) -> f32 {
     let i = P.ww * P.wh + cidx(ix, iy);
-    if (P.alarm_side == 0u) { return germ0[i]; }
+    if ((P.alarm_side & 1u) == 0u) { return germ0[i]; }
     return germ1[i];
+}
+
+// **The prey trail** (2026-11-28, the scent thread's experiment; the
+// engine's `prey_at`, `gpu::Settings::prey_life`): the germ fields' fourth
+// block on cell (ix, iy), which soldiers stamp and the slime follows.
+fn prey_cell(ix: i32, iy: i32) -> f32 {
+    let i = 3u * P.ww * P.wh + cidx(ix, iy);
+    if ((P.alarm_side & 1u) == 0u) { return germ0[i]; }
+    return germ1[i];
+}
+// The engine's defaults for the stamp and the floor it is smelled from
+// (`Settings::prey_lay`, `prey_floor`): the view draws the field's log
+// between them, 0 at the floor and 1 at a fresh stamp.
+const PREY_LAY: f32 = 100.0;
+const PREY_FLOOR: f32 = 0.1;
+// The field's log at (x, y), bilinear over the four cells round it, as 0
+// at the floor and 1 at a fresh stamp (below 0 past the floor; -1 or less
+// where there is none), so a line of equal level is smooth at any zoom.
+fn prey_px(x: f32, y: f32) -> f32 {
+    let fx = x - 0.5; let fy = y - 0.5;
+    let ix = i32(floor(fx)); let iy = i32(floor(fy));
+    let tx = fx - f32(ix); let ty = fy - f32(iy);
+    let a = mix(prey_cell(ix, iy), prey_cell(ix + 1, iy), tx);
+    let b = mix(prey_cell(ix, iy + 1), prey_cell(ix + 1, iy + 1), tx);
+    let p = mix(a, b, ty);
+    return (log(max(p, 1.0e-3 * PREY_FLOOR)) - log(PREY_FLOOR)) / (log(PREY_LAY) - log(PREY_FLOOR));
+}
+// The spoor (`prey_px`): a cream hairline round where the slime can smell
+// the squad's trail (the floor) and a fainter one round its fresh half,
+// and the ground inside lifted a little toward your team's cream (art
+// direction, rule 3: your things are cream). Lines and a stain, no haze:
+// what the outline holds is what a calm walker leans along. Under slime
+// it drops to 30%, as the Lure's rings, so the slime stays the thing to
+// read; where the slime follows the trail it eats it, and the outline
+// closes in behind the squad.
+const PREY_RGB: vec3<f32> = vec3<f32>(250.0, 242.0, 220.0);
+fn spoor(c0: vec3<f32>, x: f32, y: f32, under: f32) -> vec3<f32> {
+    let u = prey_px(x, y);
+    if (u < -0.3) { return c0; }
+    let h = 0.5;
+    let gx = (prey_px(x + h, y) - prey_px(x - h, y)) / (2.0 * h);
+    let gy = (prey_px(x, y + h) - prey_px(x, y - h)) / (2.0 * h);
+    let per_px = max(length(vec2<f32>(gx, gy)) / P.zoom, 1.0e-5);
+    let edge = 1.0 - smoothstep(0.5, 1.5, abs(u) / per_px);
+    let half = 1.0 - smoothstep(0.5, 1.5, abs(u - 0.5) / per_px);
+    let k = 0.3 + 0.7 * under;
+    var c = c0 + PREY_RGB * 0.05 * clamp(u, 0.0, 1.0) * k;
+    c += PREY_RGB * (0.30 * edge + 0.16 * half) * k;
+    return c;
 }
 
 // Whether the engine keeps an alarm on cell (ix, iy): its agar, so not
@@ -3629,6 +3678,10 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
             c += STEER_RGB * STEER_LINE * line * (0.25 + 0.75 * exp(-d / 110.0)) * sp.y * (0.3 + 0.7 * under);
         }
     }
+    // The prey trail's spoor (`spoor`; 2026-11-28, the scent thread's
+    // experiment), only while the engine lays one.
+    // The prey trail is on (`View::set_prey`, bit 1 of `alarm_side`).
+    if ((P.alarm_side & 2u) != 0u) { c = spoor(c, x, y, under); }
     let k1 = gem_near(x, y);
     if (k1 > 0u) {
         let k = k1 - 1u;

@@ -69,8 +69,18 @@ pub const CLAIM_LAND: u32 = 116;
 pub const DRAW_SPORE_H: u32 = 117;
 pub const DRAW_SLEEP_DIE: u32 = 118;
 
-/// Bytes in `Params` (316 words).
-pub const PARAMS_BYTES: usize = 1280;
+/// Bytes in `Params` (324 words).
+pub const PARAMS_BYTES: usize = 1312;
+/// Where the prey trail's two rows sit in `Params` (2026-11-28, the scent
+/// thread's experiment; Params grew from 1280 to 1312, after the hunt's
+/// row): its keep a fine step (0 off), its spread, its stamp and its keep
+/// under a walker; then the lean's weight (`hunt_pull`, 0 off), the fine
+/// cells of lean a step of the field's log, the floor it is smelled from,
+/// and the stamp's squared radius in whole fine cells.
+pub const PREY_AT: usize = 1280;
+/// The game ticks a second the prey trail's half-life is counted in
+/// (`larder_world::Rules::tps`, 15), times the fine steps a tick.
+const PREY_TPS: f32 = 15.0;
 /// Where one body's row sits in `Params` (2026-11-12, after the soil row:
 /// `energy_flow`, `hunger_scent`, `hunger_at`; then the far smell,
 /// `far_smell`, S2, in the word that held `fed_full` and then
@@ -528,6 +538,29 @@ pub struct Settings {
     /// GPU only (the owner's card, 11-17 19:21Z). Sent only while a field
     /// is written (`Engine::hunted`), in the row after the wind's.
     pub hunt_pull: f32,
+    /// **The prey trail** (`prey_life=S`, 2026-11-28, the scent thread's
+    /// experiment, stage 1 of the smell design; 0 off, as here): every
+    /// soldier the mask does not hide (`squad::UnitIn::prey`) stamps
+    /// `prey_lay` (a max, not a sum, so a big squad is no louder than a
+    /// small one) on the agar within `prey_r` fine cells, a field of its
+    /// own (the germ buffers' fourth block) that keeps half its strength
+    /// every `prey_life` seconds, spreads `prey_spread` of the way to its
+    /// 3 x 3 mean a fine step, and is eaten to `prey_eat` a fine step where
+    /// a walker stands, so the slime that follows the trail wipes it out.
+    /// While it is on the game builds no hunt field (`Game::time_hunt`):
+    /// a calm walker leans along the trail instead, `hunt_pull` x
+    /// `prey_lambda` fine cells for each step of the field's log between
+    /// its sensors, at most the sensor's reach as the hunt's lean is, and
+    /// only where the field is over `prey_floor`: the slime follows only
+    /// what it can smell. The view draws it (`view.wgsl`, `prey_px`).
+    /// GPU only (the owner's card, 11-17 19:21Z). Off primary play.
+    pub prey_life: f32,
+    pub prey_spread: f32,
+    pub prey_lay: f32,
+    pub prey_eat: f32,
+    pub prey_lambda: f32,
+    pub prey_floor: f32,
+    pub prey_r: f32,
     /// **The tether** (`tether=N`, 2026-11-18, the Enemy lane, from the
     /// Lab's one-body prototype; 0 off, as here): a walker on its own way
     /// out from the body (a breakaway, a cut-off walker making for food;
@@ -943,6 +976,13 @@ impl Settings {
             far_smell: t.far_smell,
             lure_pull: 0.0,
             hunt_pull: 0.0,
+            prey_life: 0.0,
+            prey_spread: 0.1,
+            prey_lay: 100.0,
+            prey_eat: 0.9,
+            prey_lambda: 60.0,
+            prey_floor: 0.1,
+            prey_r: 2.0,
             tether: 0,
             crystal_keep: false,
             ceiling: 0,
@@ -1296,6 +1336,16 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         // The hunt's pull (`hunt_pull=W`, 2026-11-26, the Lab): calm slime
         // on the squad's trail leans down it to where the squad is now.
         "hunt_pull" => s.hunt_pull = f()?,
+        // The prey trail (2026-11-28, the scent thread's experiment;
+        // `Settings::prey_life`): its half-life in seconds (0 off) and
+        // its shape.
+        "prey_life" => s.prey_life = f()?.max(0.0),
+        "prey_spread" => s.prey_spread = f()?.clamp(0.0, 1.0),
+        "prey_lay" => s.prey_lay = f()?.max(0.0),
+        "prey_eat" => s.prey_eat = f()?.clamp(0.0, 1.0),
+        "prey_lambda" => s.prey_lambda = f()?.max(0.0),
+        "prey_floor" => s.prey_floor = f()?.max(1.0e-12),
+        "prey_r" => s.prey_r = f()?.max(0.0),
         // The tether (`tether=N`, 2026-11-18): slime on its way out from
         // the body steps only where it touches N others (Lab, one body:
         // Reports/lab-body-2026-11-18; 2 its pick).
@@ -2154,8 +2204,9 @@ impl Engine {
         // `gdep`'s second and third the relays and the dormant a cell, and
         // `bdep`'s third and fourth halves spores' and sleepers' deposits.
         let gdep = zeros("gdep", 3 * cells as usize * 4);
-        // The third block (11-14) is the gas cloud.
-        let germ = [zeros("germ0", 3 * cells as usize * 4), zeros("germ1", 3 * cells as usize * 4)];
+        // The third block (11-14) is the gas cloud, the fourth (11-28, the
+        // scent thread's experiment) the prey trail (`Settings::prey_life`).
+        let germ = [zeros("germ0", 4 * cells as usize * 4), zeros("germ1", 4 * cells as usize * 4)];
         let edep = zeros("edep", 2 * blocks * cells as usize * 4);
         let bdep = zeros("bdep", 4 * blocks * cells as usize * 4);
         let species = [zeros("species0", nsp as usize * cells as usize * 4), zeros("species1", nsp as usize * cells as usize * 4)];
@@ -2783,6 +2834,15 @@ impl Engine {
         // The hunt's pull (`hunt_pull`), only while its trail is written,
         // and three spare words.
         b.extend(f32_bytes(&[if self.hunted { s.hunt_pull } else { 0.0 }, 0.0, 0.0, 0.0]));
+        assert_eq!(b.len(), PREY_AT, "Params rows before the prey trail moved");
+        // The prey trail (`prey_life`): its keep a fine step from its
+        // half-life, the fine steps a second being `PREY_TPS` x those a
+        // tick; the lean only with the hunt's pull.
+        let prey_steps = s.prey_life * PREY_TPS * self.dish.p.substeps.clamp(1, 255) as f32;
+        let prey_keep = if s.prey_life > 0.0 { 0.5f32.powf(1.0 / prey_steps.max(1.0)) } else { 0.0 };
+        let prey_w = if prey_keep > 0.0 { s.hunt_pull } else { 0.0 };
+        b.extend(f32_bytes(&[prey_keep, s.prey_spread, s.prey_lay, s.prey_eat, prey_w, s.prey_lambda, s.prey_floor]));
+        b.extend(u32_bytes(&[squad::r2(s.prey_r)]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

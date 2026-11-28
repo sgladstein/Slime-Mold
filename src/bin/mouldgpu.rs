@@ -1724,7 +1724,7 @@ fn headless(s: &Settings, scale: usize, look: &Look) {
                 let units: Vec<UnitIn> = (0..look.fire)
                     .map(|u| {
                         let (px, py) = piles[u % piles.len()];
-                        UnitIn { x: px * k + (u / piles.len()) as f32 * 3.0, y: py * k, touch: 3.0, sight: 30.0, take_r: 4.0, take: 0.5, smell_r: 2.0, smell: 0.5, over: false }
+                        UnitIn { x: px * k + (u / piles.len()) as f32 * 3.0, y: py * k, touch: 3.0, sight: 30.0, take_r: 4.0, take: 0.5, smell_r: 2.0, smell: 0.5, over: false, prey: false }
                     })
                     .collect();
                 let shots: Vec<ShotIn> = if e.grows { units.iter().zip(&aims).filter_map(|(u, a)| a.map(|to| ShotIn { from: (u.x, u.y), to, r: 3.0, over: false })).collect() } else { Vec::new() };
@@ -4574,7 +4574,7 @@ mod tests {
                     let a = i as f32 * 2.4;
                     (t.0 + (6.0 + i as f32 * 0.3) * a.cos(), t.1 + (6.0 + i as f32 * 0.3) * a.sin())
                 };
-                UnitIn { x: at.0.clamp(0.0, w as f32 - 1.0), y: at.1.clamp(0.0, h as f32 - 1.0), touch: 3.0, sight: 30.0, take_r: 3.0, take: if i % 3 == 0 { 50.0 } else { 0.0 }, smell_r: 2.0, smell: 0.5, over: false }
+                UnitIn { x: at.0.clamp(0.0, w as f32 - 1.0), y: at.1.clamp(0.0, h as f32 - 1.0), touch: 3.0, sight: 30.0, take_r: 3.0, take: if i % 3 == 0 { 50.0 } else { 0.0 }, smell_r: 2.0, smell: 0.5, over: false, prey: false }
             })
             .collect();
         let f = Frame { units, shots: Vec::new(), slime: squad::slime_trail(s.knee), crater: 0, sink: 0.0, ..Frame::default() };
@@ -4677,7 +4677,7 @@ mod tests {
         let k = SCALE as f32;
         let units: Vec<UnitIn> = [(100.0f32, 70.0f32), (100.0, 80.0), (100.0, 90.0)]
             .iter()
-            .map(|&(x, y)| UnitIn { x: x * k, y: y * k, touch: 3.0, sight: 0.0, take_r: 0.0, take: 0.0, smell_r: 0.0, smell: 0.0, over: false })
+            .map(|&(x, y)| UnitIn { x: x * k, y: y * k, touch: 3.0, sight: 0.0, take_r: 0.0, take: 0.0, smell_r: 0.0, smell: 0.0, over: false, prey: false })
             .collect();
         let cells: Vec<u32> = units.iter().map(|u| u.x as u32 | (u.y as u32) << 16).collect();
         let field = units_field_for(&cpu.agar, cpu.w, cpu.h, &cells);
@@ -5014,7 +5014,7 @@ mod tests {
             };
             let hurt_before: Vec<u32> = cpu.dense.iter().map(|&d| d >> slime_mould::mould::big::HURT_SHIFT).collect();
             let pile = |p: usize| (cpu.piles[p].0 * k, cpu.piles[p].1 * k);
-            let unit = |at: (f32, f32), take: f32| UnitIn { x: at.0, y: at.1, touch: 3.0, sight: 30.0, take_r: 4.0, take, smell_r: 2.0, smell: 0.5, over: false };
+            let unit = |at: (f32, f32), take: f32| UnitIn { x: at.0, y: at.1, touch: 3.0, sight: 30.0, take_r: 4.0, take, smell_r: 2.0, smell: 0.5, over: false, prey: false };
             // Two units on one small patch of crystal 3, asking more than it
             // holds, so the second gets what the first left.
             let patch = |take: f32| UnitIn { take_r: 1.5, ..unit(pile(3), take) };
@@ -5325,7 +5325,7 @@ mod tests {
             let at = slime_mould::mould::larder_world::raid_cell(t, (w, h));
             let k = SCALE as f32;
             let pile = |p: usize| (cpu.piles[p].0 * k, cpu.piles[p].1 * k);
-            let unit = |at: (f32, f32), touch: f32| UnitIn { x: at.0, y: at.1, touch, sight: 30.0, take_r: 4.0, take: 0.0, smell_r: 2.0, smell: 0.5, over: false };
+            let unit = |at: (f32, f32), touch: f32| UnitIn { x: at.0, y: at.1, touch, sight: 30.0, take_r: 4.0, take: 0.0, smell_r: 2.0, smell: 0.5, over: false, prey: false };
             // A wide touch on the lump, a narrow one in it, and units on
             // the crystals, where the slime crowds.
             let mut units = vec![unit(t, 12.0), unit(t, 3.0), unit((t.0 + 9.0, t.1), 6.0)];

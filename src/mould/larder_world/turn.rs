@@ -266,6 +266,9 @@ impl<W: World> Game<W> {
                 smell_r: if pulls { r.build.lure_r.max(r.smell_r) * sc } else { r.smell_r * sc },
                 smell: self.world.food_deposit() * r.smell * s.smell * if pulls { pull.max(1.0) } else { 1.0 } * r.frame_ticks as f32,
                 over: false,
+                // The prey trail (`know.rs`, the scent thread's
+                // experiment): every soldier the mask does not hide.
+                prey: s.smell > 0.0,
             });
             who.push(Who::Soldier(k));
             from.push(at_crystal);
@@ -291,6 +294,7 @@ impl<W: World> Game<W> {
             smell_r: 3.0 * sc,
             smell: self.world.food_deposit() * r.hoard * self.bank.max(0.0) / 10_000.0 * r.frame_ticks as f32,
             over: false,
+            prey: false,
         });
         who.push(Who::Larder);
         from.push(None);

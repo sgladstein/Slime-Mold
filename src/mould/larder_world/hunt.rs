@@ -48,6 +48,16 @@ impl<W: World> Game<W> {
         if !self.world.hunt_pull() {
             return;
         }
+        // The prey trail (`know.rs`, the scent thread's experiment) takes
+        // the hunt's place: the slime follows the smell the soldiers lay
+        // on the GPU, only where it smells it, and no field is built here.
+        if self.world.prey() {
+            if self.hunt.set || self.hunt.way.is_some() {
+                self.hunt = Hunt::default();
+                self.world.set_hunt_field(Vec::new());
+            }
+            return;
+        }
         if let Some(way) = self.hunt.way.take() {
             self.world.set_hunt_field(way.finish());
         } else if self.hunt.set {
