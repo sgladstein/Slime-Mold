@@ -1239,7 +1239,9 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     };
     let mut bought = 0;
     for _ in 0..8 {
-        let alive = g.alive() as u32;
+        // Those in training count (`Game::army`): with the 6 s training
+        // (`Rules::recruit_time`) the alive count alone bought past `hold`.
+        let alive = g.army() as u32;
         if alive < p.hold.min(p.cap) {
             if g.bank >= g.rules.soldier_cost && g.apply(Cmd::Buy) {
                 bought += 1;

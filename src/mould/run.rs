@@ -282,6 +282,11 @@ pub fn shrink_goal(_depth: u32) -> f32 {
 /// `shrink_goal` on every planet.
 pub const WIN_SHARE: f32 = 0.0;
 
+/// **A bought soldier's training time** on every planet, game seconds
+/// (`Rules::recruit_time`; owner, 2026-11-28 17:07Z: "Let's start with 6
+/// seconds per soldier. Of course you can queue multiple at once").
+pub const RECRUIT_TIME: f32 = 6.0;
+
 /// The slime's surges by planet, 1 to 8 (past the end the last): the food
 /// it eats to build one, as a share of the sandbox's (`SURGE_FOOD`, 150,
 /// times the level's walkers), the longest wait between them
@@ -2261,6 +2266,7 @@ impl Run {
             r.raid.gap_min = at(&RAID_GAP_MIN) * STRETCH;
             r.strikers.army_most = at(&STRIKER_ARMY);
             r.soldier_step = at(&SOLDIER_STEP);
+            r.recruit_time = RECRUIT_TIME;
             let d = crate::mould::larder_world::RaidRules::default();
             let (hf, he) = if self.leg().heat { (HEAT_RAID_FIRST, HEAT_RAID_EVERY) } else { (1.0, 1.0) };
             let (first, every) = (at(&RAID_FIRST) * STRETCH * hf, at(&RAID_EVERY) * STRETCH * he);
