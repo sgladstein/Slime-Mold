@@ -22,6 +22,7 @@ code:
   - Formation::Column
   - Formation::Line
   - Formation::Ring
+  - Game::clear_of_gap
   - Game::demolish
   - Game::drawn_between
   - Game::fight_turn
@@ -292,8 +293,9 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   ([report](../../Reports/narrow-squads-2026-11-15/README.md),
   [rework](../../Reports/squad-movement-2026-11-16/README.md)).
   Since 2026-11-28 a spread squad first squeezes its spread to the
-  ground's width and opens up again past it (`Rules::squeeze`, on;
-  `Game::squeeze_turn`), so only ground too narrow for its tightest blob
+  ground's width and opens up again once the gap is behind its last
+  soldier (`Rules::squeeze`, on; `Game::squeeze_turn`,
+  `Game::clear_of_gap`), so only ground too narrow for its tightest blob
   makes a column, and a column keeps each soldier's place in the queue,
   matched again once a second instead of every step (owner 06:12Z: "on
   some when i tell them to move they get all disorganized"; his card
