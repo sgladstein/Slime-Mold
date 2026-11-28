@@ -77,6 +77,10 @@ $ArmDials = @{
     # where the owner's step 6 win had 13 pumps by 4:00; a step 6 Hard smoke
     # with these held 49 alive and 24.6k income at 5:00 against 29 and 15k.
     "pumps"     = "pumps=4,more=6,hold=4"
+    # The bot thread (11-28, curve-44e64e8c): pumps beat main 6 pairs to 1
+    # but was often wiped by 2:00 on steps 7, 8 and 11 holding only 4 while
+    # it built; the owner held 9. The same with a bigger guard at home.
+    "hold10"    = "pumps=4,more=6,hold=10"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }
