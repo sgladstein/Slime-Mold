@@ -410,9 +410,18 @@ pub struct BuildRules {
     /// ...and the food each charge it draws is worth by this, so an
     /// upgrade pays more in all, not only sooner.
     pub pump_up_yield: f32,
-    /// An upgrade to level `n + 1` costs `n` times this, from the bank at
-    /// once.
+    /// An upgrade to level `n + 1` costs at least `n` times this, from the
+    /// bank at once...
     pub pump_up_cost: f32,
+    /// ...and at least this many seconds of the food a second it adds
+    /// (`Game::upgrade_price`). **Pump upgrades priced by what they add**
+    /// (the owner, 2026-11-28 22:10Z: "pump upgrading is way too good";
+    /// the pump balance check): a pump draws a share of its crystal, so a
+    /// flat 400 then 800 bought 15 s paybacks on the big crystals (two
+    /// levels turned 30 food a second into 105 on planet 3's second
+    /// crystal, for ever) and 90 s on the small ones. 90: the small
+    /// crystals' price stays as it was (5 a second adds 4.4, then 8.2).
+    pub pump_up_payback: f32,
     /// A working pump's scent, as a multiple of a soldier's, over
     /// `lure_r` (0: none beyond its crystal's own). The pump as bait.
     pub pump_smell: f32,
@@ -525,6 +534,7 @@ impl Default for BuildRules {
             pump_up_rate: 1.5,
             pump_up_yield: 1.25,
             pump_up_cost: 400.0,
+            pump_up_payback: 90.0,
             pump_smell: 0.0,
             render_cost: 600.0,
             render_food: 0.25,
@@ -743,7 +753,11 @@ impl<W: World> Game<W> {
     pub fn upgrade_price(&self, b: usize) -> Option<f32> {
         let bd = self.buildings.get(b).filter(|bd| bd.up())?;
         match bd.kind {
-            Kind::Pump if bd.level < PUMP_LEVELS => Some(self.rules.build.pump_up_cost * f32::from(bd.level)),
+            Kind::Pump if bd.level < PUMP_LEVELS => {
+                let r = self.rules.build;
+                let adds = self.pump_draw(b) * self.pump_yield(b) * (r.pump_up_rate * r.pump_up_yield - 1.0);
+                Some((r.pump_up_cost * f32::from(bd.level)).max(r.pump_up_payback * adds))
+            }
             Kind::Turret if bd.level < TURRET_LEVELS => Some(self.rules.build.render_cost),
             // Harden (`doors`): each level at the wall's first price. A door
             // cut into a wall hardens with it, so only its wall does.
@@ -2293,6 +2307,26 @@ mod tests {
         assert_eq!(less, b.pump_rate.max(b.pump_share * full / 4.0), "the floor for a small crystal");
     }
 
+    /// 2026-11-28 22:10Z ("pump upgrading is way too good"): an upgrade
+    /// costs about `pump_up_payback` seconds of what it adds, so a pump on
+    /// a crystal drawing 30 a second pays 2,362 for level 2, not 400.
+    #[test]
+    fn a_pump_upgrade_on_a_rich_crystal_costs_what_it_adds() {
+        let mut g = small(5);
+        g.rules.build.pump_rate = 30.0;
+        g.bank = 1e6;
+        let (_, centre) = g.crystal_at(g.larder).unwrap();
+        assert!(g.build(Kind::Pump, centre));
+        let d = g.pump_draw(0);
+        assert!(d >= 30.0);
+        let price = g.upgrade_price(0).unwrap();
+        assert!((price - 90.0 * 0.875 * d).abs() < 1e-2 * price, "{price} for {d} a second");
+        assert!(g.apply(Cmd::Upgrade(0)));
+        let next = g.upgrade_price(0).unwrap();
+        let adds = g.pump_draw(0) * g.pump_yield(0) * (1.5 * 1.25 - 1.0);
+        assert!((next - 90.0 * adds).abs() < 1e-2 * next, "{next}: 90 s of {adds}");
+    }
+
     #[test]
     fn an_upgraded_pump_draws_more_and_costs_from_the_bank() {
         let pumped = |level: u8| {
@@ -2301,7 +2335,9 @@ mod tests {
             assert!(g.build(Kind::Pump, centre));
             for l in 1..level {
                 let (bank, price) = (g.bank, g.upgrade_price(0).expect("a standing pump below the top"));
-                assert_eq!(price, g.rules.build.pump_up_cost * f32::from(l));
+                let r = g.rules.build;
+                let adds = g.pump_draw(0) * g.pump_yield(0) * (r.pump_up_rate * r.pump_up_yield - 1.0);
+                assert_eq!(price, (r.pump_up_cost * f32::from(l)).max(r.pump_up_payback * adds));
                 assert!(g.apply(Cmd::Upgrade(0)));
                 assert_eq!(g.bank, bank - price);
             }
