@@ -428,6 +428,14 @@ pub struct Game<W: World> {
     /// too. Default for a save from before it.
     #[serde(default)]
     pub repaired: f32,
+    /// Each wall's wear as last read (`Game::wall_check`): health its
+    /// standing cells lost, cells broken, its wall cells; by building.
+    #[serde(default)]
+    pub worn: Vec<(f32, u32, u32)>,
+    /// Each wall's mending done and not yet written into the world
+    /// (`Game::mend_wall_turn`), health; by building.
+    #[serde(default)]
+    pub mending: Vec<f32>,
     /// Shots fired (with bullets, once a bullet, not once a leg).
     pub shots: u32,
     pub killed: u32,
@@ -820,6 +828,8 @@ impl<W: World> Game<W> {
             harvested: 0.0,
             stolen: 0.0,
             repaired: 0.0,
+            worn: Vec::new(),
+            mending: Vec::new(),
             shots: 0,
             killed: 0,
             fire_killed: 0,

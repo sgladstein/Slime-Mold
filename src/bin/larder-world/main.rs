@@ -1052,6 +1052,9 @@ struct App {
     /// Alt held (2026-11-28): every building shows its health bar and
     /// number, whole or not (`draw.rs`), as an RTS shows them.
     alt: bool,
+    /// The game tick the selected wall's wear was last read
+    /// (`Game::wall_check`, `squad_frame`).
+    wall_read: u64,
     /// The larder is selected (a click on it with no soldier picked): its
     /// card shows, and right click sets its rally point.
     larder_sel: bool,
@@ -1303,6 +1306,7 @@ impl App {
             last_sent: None,
             ctrl: false,
             alt: false,
+            wall_read: 0,
             larder_sel: false,
             building_sel: None,
             dry: Vec::new(),

@@ -1816,11 +1816,24 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         // hurt to half; Alt held; the card's Repair.
         "ctrlpick" => {
             app.building_sel = app.game.as_ref().and_then(|g| (0..g.buildings.len()).rev().find(|&b| g.buildings[b].alive));
+            if let (Some(b), Some(g)) = (app.building_sel, app.game.as_mut()) {
+                g.wall_check(b);
+            }
         }
+        // A wall: its cells lose half their health (through the harden
+        // call with a negative gift; rubble stays rubble).
         "hurt" => {
             let g = app.game.as_mut().unwrap();
             if let Some(b) = (0..g.buildings.len()).rev().find(|&b| g.buildings[b].alive) {
-                g.buildings[b].hp = 0.5 * g.buildings[b].max_hp;
+                if matches!(g.buildings[b].kind, Kind::Wall { .. }) {
+                    let s = g.world.scale();
+                    let (a, z) = g.wall_band(b);
+                    let w = g.rules.wall_width;
+                    g.world.harden_wall((a.0 / s, a.1 / s), (z.0 / s, z.1 / s), w, -0.5 * g.buildings[b].max_hp);
+                    g.wall_check(b);
+                } else {
+                    g.buildings[b].hp = 0.5 * g.buildings[b].max_hp;
+                }
             }
         }
         "alt" => app.alt = true,

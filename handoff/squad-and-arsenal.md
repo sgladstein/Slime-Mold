@@ -74,9 +74,13 @@ numbers (`App::alt`); Repair reuses `Order::Build` on a standing hurt
 building (`Game::hurt`, `hurt_at`, `repair_price`, `repair_left`, `mend` in
 raising.rs; `Game::repaired`; idle soldiers never repair); Refit
 (`Cmd::Refit`, `Game::refits`/`refit`) and Edit loadout on a design's card
-(ids `REPAIR`, `REFIT`, `EDIT_LOADOUT`). Not done: wall and door repair (cell
-wear is in the GPU ground, needs a `World` call that restores worn cells);
-the run bot does not repair. Page:
+(ids `REPAIR`, `REFIT`, `EDIT_LOADOUT`). PR #932 merged. Walls and doors
+(owner 17:07Z, second PR): `World::wall_wear_at`/`mend_wall` (GPU: a read of
+the wall's rows; CPU for tests; `world::wall_footprint`, `wear_of`,
+`mend_cells`), `Game::worn`/`mending`/`wall_check`/`mend_wall_turn`; the
+window reads a selected wall once a second (`App::wall_read`). Rubble is
+counted on the GPU only (the CPU world clears a broken cell's wall flag).
+The run bot does not repair. Page:
 https://claude.ai/artifact/Usi2HQXfL8pb8W7ozhuGR4
 
 **2026-11-28, formations on the move (thread "Improve squad formations on
