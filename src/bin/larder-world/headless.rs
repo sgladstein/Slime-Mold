@@ -1488,6 +1488,12 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         // What the slime has eaten, and the surges it built (11-15,
         // food-driven surges).
         println!("  surge: the slime ate {:.0} food ({:.1}/s); meter {:.1} of {:.0}, {} surges", g.slime_ate, g.slime_ate / g.time().max(1e-3), g.surge_meter, g.rules.surge_food, g.surges);
+        // The dead the slime eats (`Rules::bodies`, `fallen.rs`).
+        if g.rules.bodies.on {
+            let (ate, gone) = g.bodies_eaten();
+            let fell = g.soldiers.iter().filter(|s| !s.alive).count();
+            println!("  bodies: {fell} fallen, {ate:.0} food eaten off them, {gone} eaten to nothing");
+        }
         // Breakaways on their way (`roam`; specks of ordinary slime since
         // 11-16). The line counted condensed or thickened walkers too until
         // both were deleted (11-17); they print as 0 so the films'

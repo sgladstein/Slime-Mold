@@ -1,0 +1,95 @@
+<title>The Slime Eats Your Dead</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a lede, the two clips side by side, then the count timeline and how it works. */
+:root {
+  --bg: #f3f1ec; --panel: #ffffff; --fg: #1f1d1a; --muted: #6b665d; --line: #dcd7cc;
+  --slime: #d9821c; --bite: #b8361f; --good: #2f7a4c;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17150f; --panel: #211e17; --fg: #ece7dc; --muted: #a39b8b; --line: #3a352a;
+  --slime: #f0a040; --bite: #ec6a50; --good: #6cc48e; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #17150f; --panel: #211e17; --fg: #ece7dc; --muted: #a39b8b; --line: #3a352a;
+  --slime: #f0a040; --bite: #ec6a50; --good: #6cc48e; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+main { max-width: 1240px; margin: 0 auto; display: grid; gap: 40px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.45rem; display: flex; gap: 12px; align-items: baseline; }
+.tag { font-family: var(--mono); font-size: .8rem; color: var(--slime); letter-spacing: .06em; text-transform: uppercase; }
+p { margin: 0; max-width: 68ch; }
+.lede { display: grid; gap: 10px; }
+.muted { color: var(--muted); }
+section { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid var(--line); }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+video { width: 100%; max-width: 100%; aspect-ratio: 8 / 5; background: #000; border-radius: 6px; display: block; }
+figcaption { display: grid; gap: 2px; font-size: .88rem; }
+figcaption b { font-family: var(--display); font-size: .98rem; }
+.nums { font-family: var(--mono); font-size: .82rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+.nums .down { color: var(--bite); }
+.nums .up { color: var(--good); }
+.views { display: flex; gap: 8px; flex-wrap: wrap; }
+.views button { font: 600 .82rem var(--body); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+.views button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.views button:focus-visible { outline: 2px solid var(--slime); outline-offset: 2px; }
+.verdict { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: .92rem; }
+</style>
+<style>
+table { border-collapse: collapse; font-family: var(--mono); font-size: .82rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+td:first-child, th:first-child { text-align: left; }
+.scroll { overflow-x: auto; }
+ul { margin: 0; padding-left: 20px; max-width: 68ch; display: grid; gap: 6px; }
+</style>
+<main>
+  <div class="lede">
+    <span class="tag">Enemy lane · 2026-11-28 · step 3, the Trunk, run seed 2</span>
+    <h1>The slime eats your dead</h1>
+    <p>Your note: "Slime should consume my dead soldiers." Now a fallen soldier smells of food. The slime reaches for the body, the walkers on it eat it, and the body shrinks and its blood pool dries until nothing is left. What the slime eats fills its surge meter, so dead you leave in the slime bring its next attack sooner. It is on in every run from planet 1.</p>
+    <p class="muted">The film: 14 rifles hold at the landing on free fire. Two fall at the slime's edge, and at 138 s the squad steps back about 19 cells, leaving them. Game seconds 122 to 162, a frame every half second, still camera. One game on the software GPU.</p>
+  </div>
+  <section>
+    <div class="pair">
+      <figure>
+        <video src="eaten-z6.mp4" controls muted loop playsinline preload="metadata"></video>
+        <figcaption><b>Zoom 6</b><span class="nums">the slime's arm comes down onto the two bodies after the squad steps back</span></figcaption>
+      </figure>
+      <figure>
+        <video src="eaten-z12.mp4" controls muted loop playsinline preload="metadata"></video>
+        <figcaption><b>Zoom 12</b><span class="nums">the upper body shrinks and goes between 141 s and 147 s; the lower one is half eaten by 149 s</span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <section>
+    <h2>The counts <span class="tag">from the game's log</span></h2>
+    <div class="scroll"><table>
+      <tr><th>game time</th><th>soldiers</th><th>fallen</th><th>food eaten off bodies</th><th>eaten to nothing</th></tr>
+      <tr><td>122 s</td><td>13</td><td>1</td><td>4</td><td>0</td></tr>
+      <tr><td>137 s</td><td>12</td><td>2</td><td>18</td><td>0</td></tr>
+      <tr><td>139 s (step back)</td><td>12</td><td>2</td><td>25</td><td>0</td></tr>
+      <tr><td>145 s</td><td>12</td><td>2</td><td>64</td><td>0</td></tr>
+      <tr><td>147 s</td><td>12</td><td>2</td><td>90</td><td>1</td></tr>
+      <tr><td>161 s</td><td>12</td><td>2</td><td>113</td><td>1</td></tr>
+    </table></div>
+    <p class="muted">Before the step back the squad's own fire keeps the slime off the bodies, so they are only nibbled. Once it steps back, the slime comes onto them. A squad that stands and dies to the last man (10 rifles, same planet) had 10 fallen, 426 food eaten and 5 bodies gone when it was wiped.</p>
+  </section>
+  <section>
+    <h2>How it works</h2>
+    <ul>
+      <li>A body smells of food as Starfall's ore does: three times a soldier's smell, over 8 cells. Calm slime near it streams onto it.</li>
+      <li>Each walker on the body eats 4 food a second, times the slime's mass. A body holds 60 food, so a thick body strips one in a few seconds and a lone walker nibbles.</li>
+      <li>The body is drawn from what is left: it shrinks to a third of a soldier and its pool dries, then it is gone. Nothing is painted on.</li>
+      <li>60 food is the same food a crystal gives the surge meter. Bodies are not a target for the slime's charge; it eats them, it does not attack them.</li>
+      <li>The numbers are mine to retune if it plays too weak or too strong: how far the body smells, and how fast it is eaten.</li>
+    </ul>
+  </section>
+</main>
