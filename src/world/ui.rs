@@ -2547,7 +2547,13 @@ impl Hud {
                 c.text(Weight::SemiBold, px, (x0 + w - nw, mid + 0.36 * px - 1.0 * s), Align::Left, &count, ink);
                 c.bar(Rect::new(cell.x + 5.0 * s, cell.bottom() - 9.0 * s, cw - 10.0 * s, 4.0 * s), q.hp, health_colour(q.hp), TRACK);
                 if let Some((n, f)) = q.training {
-                    c.text(Weight::SemiBold, 11.0 * s, (cell.right() - 6.0 * s, cell.y + 24.0 * s), Align::Right, &format!("+{n}"), ACCENT);
+                    // "+3" after the count where it fits (at nine squads it
+                    // ran onto the count; then the bar alone says it).
+                    let plus = format!("+{n}");
+                    let tx = x0 + w + 3.0 * s;
+                    if tx + c.atlas.measure(Weight::SemiBold, 11.0 * s, &plus) <= cell.right() - 4.0 * s {
+                        c.text(Weight::SemiBold, 11.0 * s, (tx, mid + 0.36 * px - 1.0 * s), Align::Left, &plus, ACCENT);
+                    }
                     c.bar(Rect::new(cell.x + 5.0 * s, cell.bottom() - 13.0 * s, cw - 10.0 * s, 2.5 * s), f, ACCENT, TRACK);
                 }
                 // A squad on its own: the AUTO tag's green as a dot, top
