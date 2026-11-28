@@ -1725,6 +1725,9 @@ impl App {
             // its own.
             let body = who.as_deref().and_then(|w| self.tweaks.body_of(w)).and_then(slime_mould::world::view::SlimeLook::parse).unwrap_or(slime_mould::world::view::SlimeLook::of(core_tier));
             v.set_slime_look(body, pace * slime_mould::world::view::STREAK_SECS);
+            // The veins (Look B, 11-28) while the streaming body sorts the
+            // slime into lanes (`stream`, Experiments), and only then.
+            v.set_veins(if game.world.s.stream > 0.0 && game.world.s.stream_lanes > 0.0 { 1.0 } else { 0.0 });
             // The crystals as hexagons at screen resolution (the owner's
             // playtest, 2026-11-14: "The crystals are pixelated").
             let gems: Vec<((f32, f32), f32)> = game.world.crystals().iter().enumerate().map(|(i, c)| (c.0, game.world.crystal_r(i))).collect();
