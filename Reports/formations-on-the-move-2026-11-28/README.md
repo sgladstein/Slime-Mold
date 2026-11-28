@@ -132,3 +132,23 @@ While testing, a hair's float difference sent main's wide 24 through the
 long door in 19 s instead of 11: its column ended at the door's mouth and
 the squad opened up with its tail still inside, which knotted the tail there.
 With the trail check that case takes 10.6 s.
+
+## The held move turns and waits (owner, 21:57Z and 21:59Z)
+
+His notes after play: turning a line or column was "not intuiative at all";
+"As you move the mouse around the click spot the formation rotates"; "The
+soldiers don't move to the new spot until you let of of the mouse"; and the
+spread's cap of 3 was "too small. I would say no max at all".
+
+Now the right button held on a move keeps the order till it comes up. The
+cursor's distance from the point sets the spread (no cap) and its way round
+the point the facing (`Cmd::FormFace`), with a dashed line from the point
+to the cursor. Letting go sends the squad, then its spread and facing.
+
+- `drag-turn-z6.mp4`, `drag-turn-z12.mp4`: 24 soldiers in a line on planet
+  1, the button held 25 cells east; the ghost turns from north to south as
+  it widens from 1.0 to 5.0 while the squad stands, then goes on release.
+  Filmed with `card=buy20/line/ghost1.00@-90/.../ghost5.00@90/release`.
+- Test: `a_held_move_turns_and_spreads_its_ghost_and_goes_on_letting_go`
+  (window): held a second, the squad has not moved; let go, it faces the
+  drag's way at the drag's spread (past 3).

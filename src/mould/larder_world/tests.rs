@@ -2105,6 +2105,7 @@ fn squad_commands_round_trip_as_lines() {
         Cmd::Formation(2, Formation::Line, 1),
         Cmd::Formation(1, Formation::Column, 0),
         Cmd::Spread(0, 1.75),
+        Cmd::FormFace(2, 0.6, -0.8),
         Cmd::Arm(1, Some(Gun::roll(11, 3))),
         Cmd::Arm(0, Some(crate::mould::guns::GunKind::Scatter.average())),
     ];
@@ -5291,7 +5292,9 @@ fn a_drag_sets_an_exact_spread() {
     assert!(g.apply(Cmd::Spread(0, 1.8)));
     assert_eq!((g.spread_own(0), g.squads[0].spread), (1.8, 3));
     assert!(g.apply(Cmd::Spread(0, 9.0)));
-    assert_eq!(g.spread_own(0), SPREAD_MOST, "no wider than a drag may set");
+    assert_eq!(g.spread_own(0), 9.0, "no cap on a drag's spread (owner 2026-11-28 21:59Z)");
+    assert!(SPREAD_MOST.is_infinite());
+    assert!(!g.apply(Cmd::Spread(0, f32::INFINITY)), "a spread is a number");
     g.apply(Cmd::Spread(0, 1.8));
     g.apply(Cmd::Formation(0, Formation::Ring, 3));
     assert_eq!(g.spread_own(0), 1.8, "a new shape keeps the drag's spread");
@@ -5302,4 +5305,27 @@ fn a_drag_sets_an_exact_spread() {
     let x = g.spread_for_reach(0, 20.0 * g.s());
     let far = g.ghost_places(0, (0.0, 0.0), x, (1.0, 0.0)).iter().map(|p| p.0.hypot(p.1)).fold(0.0, f32::max);
     assert!((far - 20.0 * g.s()).abs() < 0.05 * g.s() || x == SPREAD_MOST || x == SPREADS[0], "{far} for {x}");
+}
+
+/// A drag round the move's point turns the formation (owner 2026-11-28
+/// 21:57Z: "As you move the mouse around the click spot the formation
+/// rotates"): `Cmd::FormFace` sets the facing, and a squad standing still
+/// forms up turned where it stands.
+#[test]
+fn a_formation_turns_to_the_facing_it_is_given() {
+    let mut g = squads(7);
+    for _ in 0..9 {
+        g.apply(Cmd::Buy);
+    }
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    assert!(g.apply(Cmd::FormFace(0, 0.0, 1.0)));
+    assert_eq!(g.squads[0].form_face, (0.0, 1.0));
+    // A line facing +y stands across x.
+    let ms = g.members(0);
+    let pl: Vec<(f32, f32)> = ms.iter().map(|&k| g.place(k)).collect();
+    let span = |f: fn(&(f32, f32)) -> f32| pl.iter().map(f).fold(f32::MIN, f32::max) - pl.iter().map(f).fold(f32::MAX, f32::min);
+    assert!(span(|p| p.0) > 2.0 * span(|p| p.1), "a line facing +y lies along x: {pl:?}");
+    assert!(!g.apply(Cmd::FormFace(0, 0.0, 0.0)), "no way to face");
+    assert!(!g.apply(Cmd::FormFace(0, f32::NAN, 1.0)));
+    assert_eq!(g.squads[0].form_face, (0.0, 1.0));
 }

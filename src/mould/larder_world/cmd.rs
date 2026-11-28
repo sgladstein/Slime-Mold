@@ -77,6 +77,11 @@ pub enum Cmd {
     /// Squad `q` stands at an exact spread, against the tightest (a drag of
     /// the move button, 2026-11-28; `Squad::spread_x`). Replay word `spread`.
     Spread(u8, f32),
+    /// Squad `q`'s formation faces the way (a unit vector): a drag of the
+    /// move button round its point turns it (owner 2026-11-28 21:57Z: "As
+    /// you move the mouse around the click spot the formation rotates";
+    /// `Squad::form_face`). Replay word `formface`.
+    FormFace(u8, f32, f32),
     /// Shift + a squad order: squad `q` does it after what it is doing
     /// (`Squad::queue`); an idle squad starts it at once.
     SquadQueue(u8, Order),
@@ -161,6 +166,7 @@ impl Cmd {
             Cmd::Active(q) => format!("active {q}"),
             Cmd::Formation(q, f, s) => format!("formation {q} {} {s}", f.name()),
             Cmd::Spread(q, x) => format!("spread {q} {x}"),
+            Cmd::FormFace(q, x, y) => format!("formface {q} {x} {y}"),
             Cmd::SquadQueue(q, o) => format!("squeue {q}{}", &super::super::larder::Cmd::Order(0, o).to_line()["order 0".len()..]),
             Cmd::Link(a, b) => format!("link {a} {b}"),
             Cmd::Unlink(q) => format!("unlink {q}"),
@@ -221,6 +227,7 @@ impl Cmd {
                 return Some(Cmd::Formation(w.get(1)?.parse().ok()?, f, s));
             }
             "spread" => return Some(Cmd::Spread(w.get(1)?.parse().ok()?, f(2)?)),
+            "formface" => return Some(Cmd::FormFace(w.get(1)?.parse().ok()?, f(2)?, f(3)?)),
             "link" => return Some(Cmd::Link(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
             "unlink" => return Some(Cmd::Unlink(w.get(1)?.parse().ok()?)),
             "band" => return Some(Cmd::Band(w.get(1)?.parse().ok()?)),
@@ -396,7 +403,7 @@ impl<W: World> Game<W> {
                 None => false,
             },
             Cmd::Refit(b, slot) => self.refit(b as usize, slot as usize),
-            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
+            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
             Cmd::Device(q, t) => self.device(q as usize, t),
             Cmd::Auto(m) => {
                 self.autocast = m;

@@ -1865,6 +1865,12 @@ impl App {
             for p in pts {
                 self.marks.ring_thin(p, px, 1.2, theme::ACCENT);
             }
+            // A drag turns it (21:57Z: "As you move the mouse around the
+            // click spot the formation rotates"): a dashed line from the
+            // point to the cursor shows the way it will face.
+            if let (Some(c), Some(d)) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).filter(|d| d.face.is_some())) {
+                self.marks.line(d.at, c, 6.0, theme::ACCENT);
+            }
             if let (Some(at), true) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).is_some_and(|d| d.shown)) {
                 let i = slime_mould::mould::larder_world::nearest_step(x) as usize;
                 let label = format!("{} ({x:.1}x)", slime_mould::mould::larder_world::SPREAD_NAMES[i]);

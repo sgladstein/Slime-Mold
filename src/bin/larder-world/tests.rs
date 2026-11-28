@@ -2717,3 +2717,57 @@ fn a_card_tried_on_a_full_gun_swaps_and_the_gun_comes_back() {
     assert_eq!(app.run.as_ref().unwrap().gun(), before.gun(), "Wide back in slot 1");
     assert_eq!(app.run.as_ref().unwrap().cards.len(), 2);
 }
+
+/// The held move (owner 2026-11-28 21:57Z): "As you move the mouse around
+/// the click spot the formation rotates" and "The soldiers don't move to
+/// the new spot until you let of of the mouse"; 21:59Z: no cap on the
+/// spread. Held and dragged, the squad stays and its ghost turns and
+/// spreads; let go, it goes with that spread and facing.
+#[test]
+fn a_held_move_turns_and_spreads_its_ghost_and_goes_on_letting_go() {
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (640, 400), &device, &queue).unwrap();
+    let dt = 1.0 / 60.0;
+    app.squad_frame(dt);
+    let (q, m, sc) = {
+        let g = app.game.as_ref().unwrap();
+        let q = g.active.unwrap();
+        (q, g.middle(q).unwrap(), g.world.scale())
+    };
+    app.game.as_mut().unwrap().apply(Cmd::Formation(q as u8, slime_mould::mould::larder_world::Formation::Line, 0));
+    let at = app.game.as_ref().unwrap().nearest_standable((m.0 + 20.0 * sc, m.1), 10.0 * sc).unwrap();
+    let c = app.camera.to_screen(at);
+    let point = |app: &mut App, p: (f32, f32)| {
+        app.controls.cursor = Some(p);
+        app.hud.moved(Some(p));
+    };
+    point(&mut app, c);
+    assert!(app.squad_button(Button::Right, true));
+    // Dragged a quarter turn round the point (screen y is down: south) and
+    // far out, past where the old cap of 3 stopped it.
+    let reach = 150.0;
+    for i in 0..60 {
+        let a = std::f32::consts::FRAC_PI_2 * (i as f32 / 59.0);
+        point(&mut app, (c.0 + reach * a.cos(), c.1 + reach * a.sin()));
+        app.squad_frame(dt);
+        app.step(dt);
+    }
+    {
+        let g = app.game.as_ref().unwrap();
+        let mm = g.middle(q).unwrap();
+        assert!((mm.0 - m.0).hypot(mm.1 - m.1) < 1.0 * sc, "held, the squad waits: it moved {}", (mm.0 - m.0).hypot(mm.1 - m.1) / sc);
+        assert!(g.squads[q].dest.is_none(), "nothing sent yet");
+    }
+    let (pts, x) = app.move_ghost().expect("the ghost shows");
+    // The ghost faces south: a line across x, round the point.
+    let span = |f: &dyn Fn(&(f32, f32)) -> f32| pts.iter().map(f).fold(f32::MIN, f32::max) - pts.iter().map(f).fold(f32::MAX, f32::min);
+    assert!(span(&|p| p.0) > 2.0 * span(&|p| p.1), "the ghost of a line turned to face south lies along x");
+    assert!(x > 3.0, "no cap at 3: {x}");
+    app.squad_button(Button::Right, false);
+    let g = app.game.as_ref().unwrap();
+    assert!(g.squads[q].dest.is_some(), "let go, it goes");
+    let f = g.squads[q].form_face;
+    assert!(f.1 > 0.99, "it faces the drag's way, south: {f:?}");
+    assert!((g.spread_own(q) - x).abs() < 1e-4, "at the drag's spread");
+    assert!(app.move_ghost().is_none(), "the ghost goes with the button");
+}

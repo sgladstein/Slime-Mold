@@ -117,7 +117,12 @@ that was the squeeze's (a column kept its tightest width, so it ended only
 once every soldier was that close to the anchor) is fixed by
 `Game::clear_of_gap`: the spread opens up again, in a column or not, only
 once no trail point between the tail and the anchor is narrow
-(column share there 67% to 56%; numbers in the report).
+(column share there 67% to 56%; numbers in the report). Owner 21:57Z/21:59Z: the held
+move now waits for the button to come up (`SquadInput.drag` holds the order,
+`App::move_send`), a drag round the point turns the formation
+(`Cmd::FormFace`, replay `formface q x y`; ghost dests from
+`Game::link_offsets`), and the drag's spread has no cap (`SPREAD_MOST` is
+infinite). Film steps `ghostX@DEG` and `release`.
 
 **2026-11-28, turret families (thread "Make turrets work like guns in the
 shop", not this lane's thread; owner 05:49Z and 06:05Z, rows in
