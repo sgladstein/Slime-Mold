@@ -19,12 +19,14 @@ code:
   - DEFAULT_MASTER
   - Ear::far
   - FAR_LP_HZ
+  - FIGHT_KILLS
   - FULL_KILL
   - GunVoice
   - Health
   - LOUDNESS_LAW
   - Listener::hear
   - MOODS
+  - MUSIC_HOLD
   - Music
   - PIECE_MIN
   - PIECE_SHARE
@@ -34,6 +36,7 @@ code:
   - SCORE_LEVEL
   - SETTLE
   - SHOTS_VOICED
+  - SILENT
   - Score
   - TEXTURE_RATE_CAP
   - TOUCH_FULL
@@ -132,17 +135,23 @@ alone with `cargo run --release --example scoreplay -- DIR`.
 
 **Loops** (2026-11-28, `Music`, `CALM_RMS`): music from files takes the
 pad's and bells' place, the air staying. `assets/music/<mood>/` (a biome's
-name, `menu`, or `any` for every planet without its own) holds up to three
-loops, `calm`, `build` and `fight` (`.ogg` or `.wav`), made as one piece at
-three intensities on one bar grid; one playhead runs them all, and the
-tension fades between them (`music::weights`: calm alone under 0.15, the
-fight layer whole over 0.85, equal power). A folder is scaled by its calm
-layer's loudness, so a generator's hot master lands where the pad sat and
-the fight layer stays louder. `LARDER_MUSIC=DIR` reads another folder,
-`LARDER_MUSIC=off` plays the pad. What ships is the owner's pick of four
-directions: C, a wet plucked bio-synth at 96 bpm, with D's slow theme moved
-into its key, made in code (`assets/music/make/stems.py`, numpy) as the
-first loops until gen-AI music is tried.
+name, `menu`, or `any` for every planet without its own) holds up to four
+loops, `calm`, `build`, `fight` and `peak` (`.ogg` or `.wav`), made as one
+piece on one bar grid; one playhead runs them all, and the fight's heat
+fades between them (`music::weights`, equal power). The heat (the score's
+`tension`, `WorldListener`) is the pulse's danger, the kills a second (log,
+`FIGHT_KILLS`) and the slime on the soldiers, so the music follows how big
+the fight is, not only how near. It rises in about 1.5 s and is held
+`MUSIC_HOLD` 12 s at its peak before it falls over `MUSIC_FALL` 10 s, so a
+short spike or a lull keeps its layer. A folder is scaled by its calm
+layer's loudness, so a generator's hot master lands where the pad sat.
+`LARDER_MUSIC=DIR` reads another folder, `LARDER_MUSIC=off` plays the pad.
+What ships is the owner's pick, direction C (a wet plucked bio-synth, E
+minor, 96 bpm) with D's slow theme, made in code
+(`assets/music/make/stems.py`): calm plucks and a held bass; building adds
+a pulsing bass, a heartbeat and a riser, no drums; the fight brings drums
+and the theme an octave up; a big fight adds taiko, a saw counter-line and
+rolls.
 
 ## Owner's word
 
@@ -165,6 +174,17 @@ first loops until gen-AI music is tried.
   "C and D are best so far. But still need improvement. Have we tried
   actually gen-AI for the music of a hybrid approach?"; 15:14Z, card:
   "Stay code-made for now" (gen-AI he will try later). The loops.
+- 2026-11-28 21:45Z, the loops page: "better, keep going"; "fight and
+  building sound too similar. Fight music should also scale to the
+  intensity of the fight. Make sure everything transitions well because you
+  don't want to start building one pump which takes only a few seconds and
+  then the music just cuts in and out." The heat, the hold and four layers.
+- 2026-11-28 21:52Z: "Still have a bug where the sound cuts out at some
+  point during play"; 21:55Z: everything goes silent, only a restart brings
+  it back, nothing changed in his audio. His logs had the stream calling
+  throughout. The `sound` line now logs the output level, master, voices
+  and recovers, and a bank playing only silence for 3 s with the master up
+  is reopened (`device::SILENT`).
 
 ## Tried and rejected
 
@@ -216,4 +236,8 @@ itself to the "Pro Audio" class on its first call (`raise_priority`; cpal's
 own `realtime` feature is MPL-2.0, which the licence gate rejects). The
 callback keeps a `Health` count, and the play log prints a `sound` line
 every 10 s (`prio`, `late` callbacks over 30 ms, the longest gap and
-render, errors played through, dropped commands, reopens).
+render, errors played through, dropped commands, reopens) and, since
+2026-11-28, `out` (the loudest sample, dBFS), `master`, `voices` and
+`recovers`. Sound that went silent for good with the stream calling
+(11-28, "only after a restart") is caught by `SILENT`: 3 s of exact zeros
+with the master up reopens the device with a fresh bank.
