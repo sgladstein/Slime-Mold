@@ -63,7 +63,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   15 s; walled squads then burned on the Trunk's crust, so it is tried with
   `fire=0.5`. Seed 1 Fair, 300 s: plan alone wiped at 0:32; wallin=8
   wiped at 2:12 (all burned); wallin=8,fire=0.5 23 alive, slime 33k to
-  10k. Arms batch 3 (planet 3, seeds 1-8) decides whether it joins the plan.
+  10k. Arms batch 3 (planet 3, seeds 1-8, full clock): plan 2 wins, fire=0.5
+  5, wallin=8,fire=0.5 7 (5 pairs to 0); the plan's own torch needles
+  burned 297 of its 319 fallen. Both dials joined the plan (#930), with
+  turret designs ranked by `league::design_power` and the `pumps` curve arm
+  (pumps=4,more=6,hold=4) for the bot thread's steps 5-12 PC job.
 - **PC strategy league** (`C:\Users\Scott\Code\slime-league`, detached HEAD,
   src tree `cb8d00f3`, the 11-22 build): paused 11-28 03:27Z with a `PAUSE`
   file (Scott allowed the Remote Control card). Two worker Pythons were

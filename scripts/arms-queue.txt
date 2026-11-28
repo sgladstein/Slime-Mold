@@ -10,35 +10,21 @@
 # push=20 against 40, and the first whole runs by pip: planets 1 to 3
 # taking Safe, then Hard, at each fork (run seeds 1 to 3). Deciding measure:
 # `stall=` paired by seed; the pip runs are the first rows for test 3.
-#
-# 2026-11-28, third batch (Engine): wall in first. CI's planet 3 losses since
-# #901 are the hunt wiping 9 soldiers by 0:41 to 0:53; the owner lays a wall
-# in a planet's first seconds. Arms on planet 3 (the Trunk), seeds 1 to 8:
-# the plan alone, fire=0.5 alone (step back when burning: walled squads
-# burned on the Trunk's crust in the first trials), and wallin=8 with
-# fire=0.5. Deciding measure: won, then soldiers alive at the end, paired
-# by seed.
-base 3 1 0
-fire 3 1 0 dials=fire=0.5
-wallfire 3 1 0 dials=wallin=8,fire=0.5
-base 3 2 0
-fire 3 2 0 dials=fire=0.5
-wallfire 3 2 0 dials=wallin=8,fire=0.5
-base 3 3 0
-fire 3 3 0 dials=fire=0.5
-wallfire 3 3 0 dials=wallin=8,fire=0.5
-base 3 4 0
-fire 3 4 0 dials=fire=0.5
-wallfire 3 4 0 dials=wallin=8,fire=0.5
-base 3 5 0
-fire 3 5 0 dials=fire=0.5
-wallfire 3 5 0 dials=wallin=8,fire=0.5
-base 3 6 0
-fire 3 6 0 dials=fire=0.5
-wallfire 3 6 0 dials=wallin=8,fire=0.5
-base 3 7 0
-fire 3 7 0 dials=fire=0.5
-wallfire 3 7 0 dials=wallin=8,fire=0.5
-base 3 8 0
-fire 3 8 0 dials=fire=0.5
-wallfire 3 8 0 dials=wallin=8,fire=0.5
+push40 3 2 720
+push20 3 2 720 dials=push=20
+push40 3 3 720
+push20 3 3 720 dials=push=20
+push40 3 4 720
+push20 3 4 720 dials=push=20
+push40 3 5 720
+push20 3 5 720 dials=push=20
+push40 3 7 720
+push20 3 7 720 dials=push=20
+push40 3 8 720
+push20 3 8 720 dials=push=20
+safe run3.safe 1 0
+hard run3.hard 1 0
+safe run3.safe 2 0
+hard run3.hard 2 0
+safe run3.safe 3 0
+hard run3.hard 3 0

@@ -175,8 +175,9 @@ def wall_line(seed, p):
 # (Direction, 11-28: "say ... in the nightly summary that the headline
 # numbers moved because the plan changed").
 PLAN_NOTE = ("_The plan changed on 2026-11-28 to the owner's own build (the curve's "
-             "`scott` arm, scripts/run-bot-plan.txt): wins and lengths from that "
-             "night on are not comparable with the nights before it._")
+             "`scott` arm), then that evening added a wall at the start and stepping out "
+             "of fire (`wallin=8,fire=0.5`; scripts/run-bot-plan.txt): wins and lengths "
+             "from those nights on are not comparable with the nights before._")
 
 
 def walls_headline(seeds):
