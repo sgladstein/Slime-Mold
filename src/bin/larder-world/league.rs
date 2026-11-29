@@ -682,6 +682,8 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         g.waves.sent,
         g.waves.hunted
     );
+    // The commander's postures (`Plan::think`), when it played.
+    let line = if spec.contains("think=1") { format!("{line} think={}", strat::thought()) } else { line };
     let found = g.starfall.earned();
     Ok(Played { how, stars, secs: end, line, found })
 }
