@@ -506,6 +506,9 @@ pub struct View {
     /// block, the scent thread's experiment 2026-11-28): sent as bit 1 of
     /// the `alarm_side` word, so the Params keep their size.
     prey_on: bool,
+    /// The fine steps the body's news of the squad stays fresh
+    /// (`set_prey`), 0 while the view has no engine step count to age it.
+    prey_fresh: f32,
     alarm_full: f32,
     n_list: u32,
     gem_words: Vec<f32>,
@@ -683,6 +686,7 @@ impl View {
             germ,
             alarm_side: 0,
             prey_on: false,
+            prey_fresh: 0.0,
             alarm_full: 0.0,
             n_list: 0,
             gem_words: Vec::new(),
@@ -967,8 +971,23 @@ impl View {
 
     /// Draw the engine's prey trail (`gpu::Settings::prey_life` > 0), the
     /// spoor soldiers leave and the slime follows.
-    pub fn set_prey(&mut self, on: bool) {
+    /// With `news` (the engine's `state`, its step count in word 0, and
+    /// the fine steps news stays fresh, `Engine::prey_fresh_steps`), the
+    /// slime that heard the squad's news flushes as well as the slime on
+    /// the trail (11-29). The state is the one food's news binds
+    /// (`set_news`), so it is bound here only while that is off.
+    pub fn set_prey(&mut self, on: bool, news: Option<(&wgpu::Buffer, f32)>) {
         self.prey_on = on;
+        self.prey_fresh = 0.0;
+        if let (true, Some((state, fresh))) = (on, news) {
+            if fresh > 0.0 {
+                if !self.news_on {
+                    self.state = state.clone();
+                    self.rebind();
+                }
+                self.prey_fresh = fresh;
+            }
+        }
     }
 
     fn clear_charge(&mut self) {
@@ -1036,6 +1055,8 @@ impl View {
         if self.news_on || self.dense_at > 0 || self.plant_at > 0 || self.crust_at > 0 {
             (self.news, self.state) = (storage(&self.device, "news", 16), storage(&self.device, "state", 16));
             self.news_on = false;
+            // The prey flush ages news by the state just dropped (`set_prey`).
+            self.prey_fresh = 0.0;
             self.dense_at = 0;
             self.plant_at = 0;
             self.crust_at = 0;
@@ -1445,7 +1466,8 @@ impl View {
         // `look_zoom`: the screen's own pixels a cell, for the detail
         // fades (view.wgsl's note on it).
         // `veins`: the streaming body's veins' strength (`set_veins`).
-        for v in [zoom_full.to_bits(), self.veins.to_bits(), 0, 0] {
+        // `prey_fresh`: the fine steps the squad's news stays fresh (`set_prey`).
+        for v in [zoom_full.to_bits(), self.veins.to_bits(), self.prey_fresh.to_bits(), 0] {
             b.extend(v.to_le_bytes());
         }
         debug_assert_eq!(b.len(), PARAMS_BYTES);

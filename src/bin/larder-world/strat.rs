@@ -110,6 +110,12 @@ pub(super) struct Plan {
     /// arm lost every step 7 and 8. Step 7 Safe seed 1, lavapipe, plan +
     /// hold10: lost at 252 s with the torch needle, won at 171 s with a
     /// Germ (slime 45k to 11k by 1:00). 0: off.
+    ///
+    /// 1 (the default since 11-29) buys it for the Sporer only; 2 for every
+    /// slime. Curve 47821972 (the owner's PC, steps 1-12, all pips, seeds
+    /// 1-3, counter for every slime against none): Sporer won 10 to 1, but
+    /// the Bomb lost the Swarmer 3 to 11 and the Flare the Sleeper 1 to 4;
+    /// the rest within a game or two. Overall 33 to 40, differing 9:16.
     pub counter: u32,
     /// The unlocks the run owns (`Run::has` keys); None: walls only.
     pub own: Option<Vec<String>>,
@@ -519,7 +525,7 @@ impl Plan {
             "take" => self.take = whole(v)?.min(1),
             "shop" => self.shop = v.split('/').filter(|s| !s.is_empty()).map(String::from).collect(),
             "cards" => self.cards = whole(v)?.min(2),
-            "counter" => self.counter = whole(v)?.min(1),
+            "counter" => self.counter = whole(v)?.min(2),
             "think" => self.think = whole(v)?.min(1),
             "own" => self.own = Some(v.split('/').filter(|s| !s.is_empty()).map(String::from).collect()),
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
@@ -703,6 +709,12 @@ pub(super) fn thought() -> String {
         let s = m.mind.secs;
         format!("{}/{}/{}/{}/{}/{}:{}", s[0], s[1], s[2], s[3], s[4], s[5], m.mind.changes)
     })
+}
+
+/// The commander's observation rows (`LARDER_OBS`), taken, and the
+/// header they go under; None when not logging.
+pub(super) fn observations() -> Option<(String, Vec<String>)> {
+    think::logging().then(|| (think::obs_header(), MEM.with_borrow_mut(|m| std::mem::take(&mut m.mind.obs))))
 }
 
 /// Turns the squad stepped back from fire (`Plan::fire`).
@@ -1140,7 +1152,7 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     // The commander (`Plan::think`) rewrites the plan's dials, then the
     // turn plays them.
     let p = if p.think > 0 {
-        MEM.with_borrow_mut(|mm| think::think(g, mm, &sense, range));
+        MEM.with_borrow_mut(|mm| think::think(g, mm, &sense, range, m));
         MEM.with_borrow(|mm| mm.plan.clone())
     } else {
         p

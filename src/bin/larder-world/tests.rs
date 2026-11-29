@@ -2077,7 +2077,7 @@ fn a_drag_commands_every_squad_in_its_box_as_one() {
     let g = app.game.as_ref().unwrap();
     for &r in &live {
         let d = g.squads[r].dest.expect("each picked squad is sent");
-        assert!((d.0 - to.0).hypot(d.1 - to.1) <= 2.0 * squads_spread() * g.world.scale() + 1.0, "squad {r} sent to {d:?}, the click at {to:?}");
+        assert!((d.0 - to.0).hypot(d.1 - to.1) <= 24.0 * g.world.scale(), "squad {r} sent to {d:?}, the click at {to:?}");
     }
     // Its number takes one alone, and the pick ends.
     let other = live[2];
@@ -2136,10 +2136,6 @@ fn a_drag_commands_every_squad_in_its_box_as_one() {
     drag(&mut app, at, at);
     app.shift = false;
     assert_eq!(app.game.as_ref().unwrap().live_squads().len(), n, "a Shift + click split a soldier off");
-}
-
-fn squads_spread() -> f32 {
-    slime_mould::mould::larder_world::BAND_SPREAD
 }
 
 /// The digit key of squad `q` (squad id 0 is 1).

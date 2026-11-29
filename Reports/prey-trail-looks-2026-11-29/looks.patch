@@ -1,0 +1,87 @@
+--- src/world/view.wgsl	2026-11-29 07:15:12.483690565 +0000
++++ /tmp/claude-0/sp/view6.wgsl	2026-11-29 07:56:56.716055949 +0000
+@@ -1771,6 +1771,67 @@
+ // read; where the slime follows the trail it eats it, and the outline
+ // closes in behind the squad.
+ const PREY_RGB: vec3<f32> = vec3<f32>(250.0, 242.0, 220.0);
++const SPOOR_LOOK: u32 = 6u;
++// B grains: scent as pollen specks fixed in the world, one candidate a
++// fine cell's quarter, lit where the field's level beats its hash, so the
++// trail is dense where fresh and thins out as it fades (graded, no edge).
++fn spoor_grains(c0: vec3<f32>, x: f32, y: f32, u: f32, k: f32) -> vec3<f32> {
++    let s = 1.0;
++    let p = vec2<f32>(x, y) * s;
++    let cell = floor(p);
++    let r = hash2(cell + vec2<f32>(17.0, 91.0));
++    let ctr = cell + vec2<f32>(0.25 + 0.5 * hash2(cell + vec2<f32>(3.0, 5.0)), 0.25 + 0.5 * hash2(cell + vec2<f32>(7.0, 11.0)));
++    let d = length(p - ctr) / s * P.zoom;
++    let rad = max(0.15 * P.zoom, 0.8);
++    let dot = 1.0 - smoothstep(rad - 0.7, rad + 0.7, d);
++    let lv = 0.8 * pow(clamp(u + 0.1, 0.0, 1.0), 1.6);
++    let lit = smoothstep(r - 0.05, r + 0.05, lv) * (0.6 + 0.4 * hash2(cell + vec2<f32>(29.0, 2.0)));
++    var c = c0 + PREY_RGB * 0.025 * clamp(u, 0.0, 1.0) * k;
++    return c + PREY_RGB * 0.55 * dot * lit * k;
++}
++// C wash: a soft cream glaze by the level, no line: brightest along the
++// fresh middle, falling smoothly to nothing at the floor.
++fn spoor_wash(c0: vec3<f32>, u: f32, k: f32) -> vec3<f32> {
++    let a = smoothstep(-0.2, 0.9, u);
++    let dark = c0 * (1.0 - 0.45 * a * k);
++    return dark + PREY_RGB * 0.10 * smoothstep(0.55, 1.0, u) * k;
++}
++// F/G aura: a glow of the scent itself over the contour map, brightest
++// at the fresh middle and fading to nothing at the floor (graded, no
++// edge), lighting slime and ground alike; G breaks it into wisps of
++// world-fixed noise stretched along the trail (across the field's
++// gradient), so it reads as a gas pulled out behind the squad.
++fn spoor_aura(c0: vec3<f32>, x: f32, y: f32, u: f32, g: vec2<f32>, k: f32, wisp: bool) -> vec3<f32> {
++    let a = smoothstep(-0.35, 1.0, u);
++    var gas = a * a;
++    if (wisp) {
++        let n = normalize(g + vec2<f32>(1.0e-6, 0.0));
++        let t = vec2<f32>(-n.y, n.x);
++        let p = vec2<f32>(x, y);
++        let q = p * 0.16 + t * 0.0;
++        let w = 0.7 * vnoise(q) + 0.3 * vnoise(q * 2.1 + vec2<f32>(5.2, 1.3));
++        gas = a * smoothstep(0.3, 0.7, w + 0.3 * a - 0.12) * (0.7 + 0.8 * a);
++    }
++    let glow = mix(vec3<f32>(170.0, 205.0, 190.0), PREY_RGB, a);
++    return c0 + glow * 0.42 * gas * (0.5 + 0.5 * k);
++}
++// D contours: a topographic stack, four levels, each line a pixel wide,
++// the older ones fainter, so the trail reads as a map of its age.
++fn spoor_topo(c0: vec3<f32>, u: f32, per_px: f32, k: f32) -> vec3<f32> {
++    var c = c0;
++    for (var i = 0; i < 5; i++) {
++        let lv = f32(i) * 0.2;
++        let e = 1.0 - smoothstep(0.4, 1.3, abs(u - lv) / per_px);
++        c += PREY_RGB * e * (0.10 + 0.24 * lv) * k;
++    }
++    return c;
++}
++// E flush: slime on the trail, the slime that smells you, warms
++// toward a hot pink-cream by the level there, so a hunt reads on the body.
++fn spoor_flush(c0: vec3<f32>, u: f32, under: f32) -> vec3<f32> {
++    let on = (1.0 - under) * smoothstep(0.0, 0.8, u);
++    return mix(c0, c0 * vec3<f32>(1.1, 0.82, 0.86) + vec3<f32>(55.0, 20.0, 40.0), 0.65 * on);
++}
+ fn spoor(c0: vec3<f32>, x: f32, y: f32, under: f32) -> vec3<f32> {
+     let u = prey_px(x, y);
+     if (u < -0.3) { return c0; }
+@@ -1781,6 +1842,16 @@
+     let edge = 1.0 - smoothstep(0.5, 1.5, abs(u) / per_px);
+     let half = 1.0 - smoothstep(0.5, 1.5, abs(u - 0.5) / per_px);
+     let k = 0.3 + 0.7 * under;
++    if (SPOOR_LOOK == 1u || SPOOR_LOOK == 4u) {
++        var g = spoor_grains(c0, x, y, u, k);
++        if (SPOOR_LOOK == 4u) { g = spoor_flush(g, u, under); }
++        return g;
++    }
++    if (SPOOR_LOOK == 2u) { return spoor_wash(c0, u, k); }
++    if (SPOOR_LOOK == 3u) { return spoor_topo(c0, u, per_px, k); }
++    if (SPOOR_LOOK == 5u || SPOOR_LOOK == 6u) {
++        return spoor_topo(spoor_aura(c0, x, y, u, vec2<f32>(gx, gy), k, SPOOR_LOOK == 6u), u, per_px, k);
++    }
+     var c = c0 + PREY_RGB * 0.05 * clamp(u, 0.0, 1.0) * k;
+     c += PREY_RGB * (0.30 * edge + 0.16 * half) * k;
+     return c;

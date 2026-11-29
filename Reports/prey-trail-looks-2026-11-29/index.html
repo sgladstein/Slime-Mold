@@ -1,0 +1,121 @@
+<title>Prey Trail Looks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one column of looks, each a pair of clips (zoom 6, zoom 12), the pick marked. */
+:root {
+  --bg: #f3f2ee; --fg: #1d1f1c; --mute: #5d6159; --line: #d6d4cc; --card: #ffffff;
+  --cream: #8a6d2f; --pick: #2f6b3a; --pickbg: #e5f0e3;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161816; --fg: #ecebe4; --mute: #a3a69b; --line: #33362f; --card: #1f221e;
+  --cream: #e6d2a3; --pick: #8fd19b; --pickbg: #203325; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #161816; --fg: #ecebe4; --mute: #a3a69b; --line: #33362f; --card: #1f221e;
+  --cream: #e6d2a3; --pick: #8fd19b; --pickbg: #203325; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
+.wrap { max-width: 1340px; margin: 0 auto; padding-block: 28px 60px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.25rem; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.lede { max-width: 70ch; color: var(--fg); }
+.meta { color: var(--mute); font-size: 0.85rem; }
+.look { display: grid; gap: 10px; padding-block: 22px; border-top: 1px solid var(--line); }
+.look.pick { background: var(--pickbg); border-radius: 8px; padding-left: 14px; padding-right: 14px; border-top: none; }
+.tag { font: 600 0.72rem/1 var(--body); letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 8px; border-radius: 4px; border: 1px solid currentColor; color: var(--mute); }
+.pick .tag { color: var(--pick); }
+.clips { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+figure { margin: 0; min-width: 0; }
+video { width: 100%; max-width: 100%; display: block; border-radius: 4px; background: #000; aspect-ratio: 640 / 373; }
+figcaption { color: var(--mute); font-size: 0.82rem; margin-top: 4px; }
+.why { max-width: 75ch; margin: 0; }
+.why b { color: var(--cream); font-weight: 600; }
+.box { max-width: 75ch; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; }
+code { font-size: 0.88em; }
+ul { margin: 6px 0; padding-left: 20px; }
+</style>
+<div class="wrap">
+  <h1>Prey trail looks</h1>
+  <p class="meta">29 Nov 2026 · planet 2, seed 1, greedy squad, Experiments → Prey trail on · 6 to 22 game seconds, one frame a second, played at 3 frames a second</p>
+  <p class="lede">The prey trail is a real field: every soldier stamps it, it spreads a little and fades in about 2 seconds, and the slime follows it. These looks all draw that same field and nothing else. Only the shader's <code>spoor()</code> changes, so the game underneath is identical frame for frame across the clips. Watch the ground behind the squad as it walks east.</p>
+
+  <section class="look pick">
+    <h2>Built: F + E <span class="tag">your pick · in the game</span></h2>
+    <div class="clips">
+      <figure><video src="built-z6.mp4" poster="built-z6.jpg" controls loop muted playsinline></video><figcaption>Zoom 6</figcaption></figure>
+      <figure><video src="built-z12.mp4" poster="built-z12.jpg" controls loop muted playsinline></video><figcaption>Zoom 12</figcaption></figure>
+    </div>
+    <p class="why">The glowing aura with its contour lines, plus the flush, filmed with the new charge on. The flush now reads <b>two fields</b>: slime standing on your scent (it charges), and slime whose body heard the news of you within the last second (it rallies). So the rose spreads back through the body from where you were smelled, and fades as the news gets old. E's pink tint got lost on the orange slime, so the rose is stronger and keeps the slime's own light and shade.</p>
+  </section>
+
+  <section class="look">
+    <h2>A. Today <span class="tag">on main</span></h2>
+    <div class="clips">
+      <figure><video src="v0-z6.mp4" poster="v0-z6.jpg" controls loop muted playsinline></video><figcaption>Zoom 6</figcaption></figure>
+      <figure><video src="v0-z12.mp4" poster="v0-z12.jpg" controls loop muted playsinline></video><figcaption>Zoom 12</figcaption></figure>
+    </div>
+    <p class="why">A cream hairline where the slime can just smell you, a fainter one at half strength, and a slight lift inside. Easy to lose against the busy ground and the squad's own rings.</p>
+  </section>
+
+  <section class="look">
+    <h2>B. Scent grains <span class="tag">new</span></h2>
+    <div class="clips">
+      <figure><video src="v1-z6.mp4" poster="v1-z6.jpg" controls loop muted playsinline></video><figcaption>Zoom 6</figcaption></figure>
+      <figure><video src="v1-z12.mp4" poster="v1-z12.jpg" controls loop muted playsinline></video><figcaption>Zoom 12</figcaption></figure>
+    </div>
+    <p class="why">Cream specks fixed to the ground, one possible speck per fine cell. A speck lights where the scent is stronger than its own random threshold, so the trail is <b>dense where fresh and thins out speck by speck as it fades</b>. No edge at all. At zoom 6 it reads as a light dusting, at 12 as a dotted field; a first try twice as dense looked like spilled sugar.</p>
+  </section>
+
+  <section class="look">
+    <h2>C. Trodden track <span class="tag">new</span></h2>
+    <div class="clips">
+      <figure><video src="v2-z6.mp4" poster="v2-z6.jpg" controls loop muted playsinline></video><figcaption>Zoom 6</figcaption></figure>
+      <figure><video src="v2-z12.mp4" poster="v2-z12.jpg" controls loop muted playsinline></video><figcaption>Zoom 12</figcaption></figure>
+    </div>
+    <p class="why">The ground darkens by the scent, like footprints in dust, with a faint cream sheen only at the freshest middle. <b>Purely graded, no line</b>, so it is the only option that keeps the art direction's rule 1 to the letter. It also shows honestly how tight the field is: a narrow dark tongue right behind the soldiers. A first try at half this strength vanished under the light round the squad.</p>
+  </section>
+
+  <section class="look">
+    <h2>D. Contour map <span class="tag">your pick, round 1</span></h2>
+    <div class="clips">
+      <figure><video src="v3-z6.mp4" poster="v3-z6.jpg" controls loop muted playsinline></video><figcaption>Zoom 6</figcaption></figure>
+      <figure><video src="v3-z12.mp4" poster="v3-z12.jpg" controls loop muted playsinline></video><figcaption>Zoom 12</figcaption></figure>
+    </div>
+    <p class="why">Five one-pixel lines at even steps of the scent, the fresh ones brighter, the old ones faint. Behind a walking squad they stretch into <b>a wake of streamlines</b> that follows each soldier and peels away as it fades. It bends rule 1 (lines on a graded quantity) exactly as today's hairline does, just more of them.</p>
+  </section>
+
+  <section class="look pick">
+    <h2>F. Contour map with a glowing aura <span class="tag">round 2 · recommended</span></h2>
+    <div class="clips">
+      <figure><video src="v5-z6.mp4" poster="v5-z6.jpg" controls loop muted playsinline></video><figcaption>Zoom 6</figcaption></figure>
+      <figure><video src="v5-z12.mp4" poster="v5-z12.jpg" controls loop muted playsinline></video><figcaption>Zoom 12</figcaption></figure>
+    </div>
+    <p class="why">Your idea (29 Nov): D's lines with a soft glow of the scent itself under them. The glow is <b>brightest where the scent is fresh and fades smoothly to nothing</b> where the slime stops smelling it, a pale mint at the old edge turning cream at the fresh middle. It lights ground and slime alike, so the cloud reads even over the slime that is following you.</p>
+  </section>
+
+  <section class="look">
+    <h2>G. Contour map with gassy wisps <span class="tag">round 2</span></h2>
+    <div class="clips">
+      <figure><video src="v6-z6.mp4" poster="v6-z6.jpg" controls loop muted playsinline></video><figcaption>Zoom 6</figcaption></figure>
+      <figure><video src="v6-z12.mp4" poster="v6-z12.jpg" controls loop muted playsinline></video><figcaption>Zoom 12</figcaption></figure>
+    </div>
+    <p class="why">The same glow broken into puffs by a smoke texture fixed to the ground, so it looks more like a gas. The puffs don't drift on their own, since that would be a drawn effect. They appear and thin out in place as the scent moves through them. Wisps stretched along the trail were tried first and came out as crumpled paper at zoom 12, because the trail's direction changes every cell.</p>
+  </section>
+
+  <section class="look">
+    <h2>E. Contour map with a scent flush on the slime <span class="tag">add-on</span></h2>
+    <div class="clips">
+      <figure><video src="v4-z6.mp4" poster="v4-z6.jpg" controls loop muted playsinline></video><figcaption>Zoom 6</figcaption></figure>
+      <figure><video src="v4-z12.mp4" poster="v4-z12.jpg" controls loop muted playsinline></video><figcaption>Zoom 12</figcaption></figure>
+    </div>
+    <p class="why">D, plus slime standing on your scent warms toward pink by how strong the scent is there. It is aimed at your point that you couldn't tell when the slime smelled you. Here it is weak: the slime eats the trail where it stands, so the flush only shows on the front edge, and it is too close to the red of a soldier being bitten. The scent thread is adding a charge for slime that smells you, and it keeps a "heard the news" age on the body. A flush keyed to that age would show exactly which slime is charging you, so I would build the flush on that instead, once the charge lands.</p>
+  </section>
+
+  <div class="box">
+    <strong>Cost.</strong> All of them read the same four scent cells a pixel, and D, F, G and today's also read four more for the line width; G adds two noise lookups. B adds four hashes, C and E a few multiplies. None is measurable next to today's look on this machine (software GPU, no timing); a 4K check on the 1070 goes with the build.
+    <br><br><strong>How these were made.</strong> One copy of <code>view.wgsl</code> per look, swapped in with <code>LARDER_VIEW_WGSL</code>, the same command line every time: <code>run=1:2 mode=squads hand=greedy try=prey centre=squad,Z at=6..22</code>. Sources and the patch are in <code>Reports/prey-trail-looks-2026-11-29/</code>.
+  </div>
+</div>

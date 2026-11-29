@@ -62,6 +62,16 @@ and turns `form_face` on arrival in `squad_turn`; a send or WASD steer
 clears it. Open: a Shift-queued drag's facing still goes when the next leg
 is sent (as before); the main formations thread owns that press path.
 
+**2026-11-29, squads sent together stand side by side (formations helper 2,
+review https://claude.ai/artifact/4d9J6rhtFB26EHzyp2DpQn).**
+`Game::link_offsets(q, to, spread, face)` lays a link or pick out in a row
+across the facing (drag's, else the way sent), each its formation's width,
+`LAY_GAP` 4 gaps between, current order kept; `BAND_SPREAD` is gone.
+`Cmd::GroupOrder` (replay `gorder`) carries a drag's spread and facing;
+`Game::group_pace` walks the group at its slowest wade, shorter ways slower
+(floor `GROUP_LEAST` 0.4). A place off the ground comes in along the row
+till it stands on ground (`ONTO_STEPS`). Probe `move_tests::probe_group` (ignored).
+
 **2026-11-29, the route line while the move button is held (formations
 helper 1).** Owner 06:11Z: "Show the route line while the button is held,
 not only after letting go."; 06:13Z yes to a first-time hint. A held move

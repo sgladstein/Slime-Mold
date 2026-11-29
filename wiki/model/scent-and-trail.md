@@ -51,7 +51,7 @@ lays and the view draws, news of it through connected slime, and since
 its pace and half the slime that heard rallies at 1.5x. The lean alone
 changed no game; with the charge the planet 2 bots fell sooner on 10 of
 10 pairs ([smell experiment](../../Reports/smell-experiment-2026-11-28/README.md),
-[prey charge](../../Reports/prey-charge-2026-11-29/README.md)).
+[prey charge](../../Reports/prey-charge-2026-11-29/README.md)). Its looks: [prey trail looks](../../Reports/prey-trail-looks-2026-11-29/README.md).
 
 ## Owner's word
 
