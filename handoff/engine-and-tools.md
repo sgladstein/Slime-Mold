@@ -101,6 +101,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `THINK_LOG=1` prints each decision and its numbers; the league row
   gains `think=E/F/H/A/B/M:changes` (seconds per posture). Hand-set dial
   tests (pumps, hold10, mop) are stopped: bot work builds this.
+- **Observations for the danger net** (`LARDER_OBS=DIR`, the same
+  thread, 11-29): a `think=1` league game writes
+  `DIR/obs-STEP-SEED-PIP-PLANHASH.csv`, one row a thought (the
+  commander's reads, its posture, a 7x7 slime grid round the squad from
+  the squares the turn already read) with the planet's outcome. Trainer:
+  `research/danger-net/train.py DIR` (numpy; held-out seed; must beat the
+  base rate and the fight sum on log loss).
 
 ## Next, in order
 

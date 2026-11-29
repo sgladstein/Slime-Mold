@@ -711,6 +711,12 @@ pub(super) fn thought() -> String {
     })
 }
 
+/// The commander's observation rows (`LARDER_OBS`), taken, and the
+/// header they go under; None when not logging.
+pub(super) fn observations() -> Option<(String, Vec<String>)> {
+    think::logging().then(|| (think::obs_header(), MEM.with_borrow_mut(|m| std::mem::take(&mut m.mind.obs))))
+}
+
 /// Turns the squad stepped back from fire (`Plan::fire`).
 pub(super) fn burnt() -> u32 {
     MEM.with_borrow(|m| m.burnt)
@@ -1146,7 +1152,7 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     // The commander (`Plan::think`) rewrites the plan's dials, then the
     // turn plays them.
     let p = if p.think > 0 {
-        MEM.with_borrow_mut(|mm| think::think(g, mm, &sense, range));
+        MEM.with_borrow_mut(|mm| think::think(g, mm, &sense, range, m));
         MEM.with_borrow(|mm| mm.plan.clone())
     } else {
         p

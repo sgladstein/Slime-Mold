@@ -111,6 +111,8 @@ pub(super) struct Mind {
     landed: u32,
     /// Where the squad stands guard while fortifying: the pump pressed most.
     pub post: Option<(f32, f32)>,
+    /// The observation rows (`LARDER_OBS`), one a thought.
+    pub obs: Vec<String>,
     /// Seconds in each posture, for the league's row, and changes.
     pub secs: [u32; 6],
     pub changes: u32,
@@ -142,7 +144,7 @@ struct Read {
 
 /// Think, if it is time: read, pick the posture, write the plan's dials
 /// into `mm.plan`. Called by `strat_hand` each turn when `think` > 0.
-pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f32) {
+pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f32, m: (f32, f32)) {
     let t = g.time();
     let army = g.army() as u32;
     let lost = {
@@ -164,6 +166,10 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
     mm.mind.snaps.retain(|s| s.t >= t - 60.0);
     let r = read(g, mm, sense, range);
     let (pick, why) = decide(g, mm, &r);
+    if logging() {
+        let row = obs_row(g, mm, sense, range, m, &r, pick);
+        mm.mind.obs.push(row);
+    }
     let mind = &mut mm.mind;
     let i = Posture::ALL.iter().position(|&p| p == mind.posture).unwrap_or(0);
     mind.secs[i] += EVERY as u32;
@@ -406,4 +412,61 @@ fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sen
         }
     }
     mm.plan = p;
+}
+
+/// **Observations for the danger net** (11-29, road map step 2, the
+/// owner's "Do you have a path to get to phase 3?"): with `LARDER_OBS=DIR`
+/// each thought keeps one row of what the commander read, and the league
+/// writes a game's rows with its outcome to DIR (`league::play`). The grid
+/// reuses the slime squares the turn already read (`Sense`): no new GPU
+/// read (an extra one changed a planet 2 result once).
+pub(super) fn logging() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("LARDER_OBS").is_some())
+}
+
+/// Squares across the grid round the squad, and each square's side in gun
+/// ranges.
+pub(super) const GRID: usize = 7;
+const CELL: f32 = 0.5;
+
+/// The columns of a row, for the file's header.
+pub(super) fn obs_header() -> String {
+    let mut h = vec!["t", "mould", "grow", "net_out", "kill", "lost", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "posture"].into_iter().map(String::from).collect::<Vec<_>>();
+    for y in 0..GRID {
+        for x in 0..GRID {
+            h.push(format!("g{y}{x}"));
+        }
+    }
+    h.join(",")
+}
+
+fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32, f32), r: &Read, pick: Posture) -> String {
+    let p = Posture::ALL.iter().position(|&x| x == pick).unwrap_or(0);
+    let mut v = vec![
+        format!("{:.0}", g.time()),
+        format!("{:.0}", r.mould),
+        format!("{:.1}", r.grow),
+        r.net_out.map_or("".to_string(), |n| format!("{n:.1}")),
+        format!("{:.1}", r.kill),
+        format!("{:.3}", r.lost),
+        format!("{:.0}", r.army),
+        format!("{:.2}", r.kps),
+        r.sites.to_string(),
+        r.pumps.to_string(),
+        r.pressed.to_string(),
+        r.home_mass.to_string(),
+        format!("{:.1}", r.income),
+        format!("{:.0}", g.bank),
+        p.to_string(),
+    ];
+    let cell = CELL * range;
+    let half = (GRID as f32 - 1.0) / 2.0;
+    for y in 0..GRID {
+        for x in 0..GRID {
+            let at = (m.0 + (x as f32 - half) * cell, m.1 + (y as f32 - half) * cell);
+            v.push(sense.mass_near(at, 0.5 * cell).to_string());
+        }
+    }
+    v.join(",")
 }
