@@ -2638,6 +2638,16 @@ impl Engine {
         }
     }
 
+    /// The fine steps news of the squad stays fresh enough to rally
+    /// (`Settings::prey_fresh`), 0 while the trail, the news or the rally
+    /// is off: the view flushes the slime that heard it (`View::set_prey`).
+    pub fn prey_fresh_steps(&self, s: &Settings) -> f32 {
+        if s.prey_life <= 0.0 || s.prey_news <= 0.0 || s.prey_rally <= 0.0 {
+            return 0.0;
+        }
+        s.prey_fresh * PREY_TPS * self.dish.p.substeps.clamp(1, 255) as f32
+    }
+
     pub fn write_params(&mut self, s: &Settings, hand: Hand, ticks: u32) {
         self.ceiling_on = s.ceiling > 0 && !self.garden && self.grows;
         let seed = s.seed;

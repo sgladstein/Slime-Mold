@@ -14,3 +14,5 @@ Round 2 (Scott 07:53Z: contour map best, asked for a gassy glowy aura following 
 - G F broken into puffs of world-fixed value noise (`p * 0.16`, two octaves). Noise stretched along the trail (across the gradient) came out as crumpled paper, as the gradient's direction turns every cell.
 
 `looks.patch` holds all seven behind `SPOOR_LOOK` (0 to 6; 3 is D, 5 F, 6 G). No game change. Page: `index.html`, https://claude.ai/artifact/LZPzskRTyV4KNhA94btpvB
+
+Built (Scott 09:19Z: "F + E"): `spoor()` is F (glow `PREY_GLOW` 0.42 under the five lines), and `prey_flush()` turns slime rose (`PREY_ROSE`, `PREY_FLUSH` 0.6 at the slime's own brightness) by the larger of the trail's level and the body's news freshness (germ block 5, aged by the engine's step count, which `View::set_prey` binds with `Engine::prey_fresh_steps`). The mock-up's tint was lost on the orange slime. Clips `built-z6/12.mp4`, filmed with the charge (#969) on. Frame cost: four more trail reads a pixel under slime and four news reads where the body is, only with the switch on; untimed here (software GPU).

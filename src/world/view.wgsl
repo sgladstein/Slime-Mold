@@ -90,7 +90,7 @@ struct V {
     // ground's plates, cracks, grain and the plants' crowns away at zooms
     // where full detail shows them. Pixel sizes (a line's width, an edge's
     // blend, a speck) stay on `zoom`. Three spare words.
-    look_zoom: f32, veins: f32, view_spare1: u32, view_spare2: u32,
+    look_zoom: f32, veins: f32, prey_fresh: f32, view_spare2: u32,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -1762,28 +1762,82 @@ fn prey_px(x: f32, y: f32) -> f32 {
     let p = mix(a, b, ty);
     return (log(max(p, 1.0e-3 * PREY_FLOOR)) - log(PREY_FLOOR)) / (log(PREY_LAY) - log(PREY_FLOOR));
 }
-// The spoor (`prey_px`): a cream hairline round where the slime can smell
-// the squad's trail (the floor) and a fainter one round its fresh half,
-// and the ground inside lifted a little toward your team's cream (art
-// direction, rule 3: your things are cream). Lines and a stain, no haze:
-// what the outline holds is what a calm walker leans along. Under slime
-// it drops to 30%, as the Lure's rings, so the slime stays the thing to
-// read; where the slime follows the trail it eats it, and the outline
-// closes in behind the squad.
+// The spoor (`prey_px`; owner's pick 11-29 09:19Z, "F + E", of seven
+// mock-ups in `Reports/prey-trail-looks-2026-11-29/`): five one-pixel
+// contour lines at even steps of the trail's log, the fresher brighter,
+// over a glow of the scent itself, mint at the floor turning to your
+// team's cream (art direction, rule 3) at a fresh stamp and gone below
+// the floor, so the trail reads as a cloud pulled out behind each soldier
+// with a map of its age on top. Under slime the lines and glow drop to
+// half, as the Lure's rings do, so the slime stays the thing to read.
+// Tried and not picked (the page): scent grains thinning as it fades, a
+// darker trodden track (the only line-free one), the lines alone (round
+// 1's pick), and the glow in puffs of world-fixed noise; noise stretched
+// along the trail read as crumpled paper, as the gradient turns each cell.
+// Before (11-28): a hairline at the floor, a fainter one at half and a
+// faint lift inside, easy to lose against the ground.
 const PREY_RGB: vec3<f32> = vec3<f32>(250.0, 242.0, 220.0);
+const PREY_MINT: vec3<f32> = vec3<f32>(170.0, 205.0, 190.0);
+// The glow's strength at a fresh stamp (0.26 was lost at zoom 6) and the
+// lines' (five levels 0.2 apart, `0.10 + 0.24 * level`).
+const PREY_GLOW: f32 = 0.42;
 fn spoor(c0: vec3<f32>, x: f32, y: f32, under: f32) -> vec3<f32> {
     let u = prey_px(x, y);
-    if (u < -0.3) { return c0; }
+    if (u < -0.35) { return c0; }
     let h = 0.5;
     let gx = (prey_px(x + h, y) - prey_px(x - h, y)) / (2.0 * h);
     let gy = (prey_px(x, y + h) - prey_px(x, y - h)) / (2.0 * h);
     let per_px = max(length(vec2<f32>(gx, gy)) / P.zoom, 1.0e-5);
-    let edge = 1.0 - smoothstep(0.5, 1.5, abs(u) / per_px);
-    let half = 1.0 - smoothstep(0.5, 1.5, abs(u - 0.5) / per_px);
     let k = 0.3 + 0.7 * under;
-    var c = c0 + PREY_RGB * 0.05 * clamp(u, 0.0, 1.0) * k;
-    c += PREY_RGB * (0.30 * edge + 0.16 * half) * k;
+    let a = smoothstep(-0.35, 1.0, u);
+    var c = c0 + mix(PREY_MINT, PREY_RGB, a) * PREY_GLOW * a * a * (0.5 + 0.5 * k);
+    for (var i = 0; i < 5; i++) {
+        let lv = f32(i) * 0.2;
+        let e = 1.0 - smoothstep(0.4, 1.3, abs(u - lv) / per_px);
+        c += PREY_RGB * e * (0.10 + 0.24 * lv) * k;
+    }
     return c;
+}
+
+// **The slime that smelled you** (the owner's "E", 11-29 09:19Z: he could
+// not tell when the slime smelled him): slime the engine sends at the
+// squad flushes rose. Two fields say which (`prey_charge_to`): slime on
+// the trail over the floor charges, and slime whose body heard the news
+// (the germ fields' fifth block: the fine step it heard plus one, less
+// its hops) fresher than `prey_fresh` rallies; the flush is the larger of
+// the trail's level and the news's freshness, so it runs back through
+// the body from where you were smelled and fades as the news ages. The
+// news is read only while the engine's step count is bound
+// (`View::set_prey`, `prey_fresh` fine steps, 0 none).
+// The flush's hue and its strength at full (the mock-up's tint, 0.65 of
+// c x (1.1, 0.82, 0.86) + (55, 20, 40), was lost on the orange slime).
+const PREY_ROSE: vec3<f32> = vec3<f32>(255.0, 112.0, 150.0);
+const PREY_FLUSH: f32 = 0.6;
+fn prey_news_fresh(ix: i32, iy: i32, now: f32, fresh: f32) -> f32 {
+    let i = 4u * P.ww * P.wh + cidx(ix, iy);
+    var v = germ1[i];
+    if ((P.alarm_side & 1u) == 0u) { v = germ0[i]; }
+    if (v <= 0.0) { return 0.0; }
+    return clamp(1.0 - (now - v) / fresh, 0.0, 1.0);
+}
+fn prey_flush(c0: vec3<f32>, x: f32, y: f32, under: f32) -> vec3<f32> {
+    let body = 1.0 - under;
+    if (body <= 0.01) { return c0; }
+    var on = smoothstep(0.0, 0.8, prey_px(x, y));
+    let fresh = P.prey_fresh;
+    if (fresh > 0.0) {
+        let now = f32(state[0]) + 1.0;
+        let fx = x - 0.5; let fy = y - 0.5;
+        let ix = i32(floor(fx)); let iy = i32(floor(fy));
+        let tx = fx - f32(ix); let ty = fy - f32(iy);
+        let n = mix(mix(prey_news_fresh(ix, iy, now, fresh), prey_news_fresh(ix + 1, iy, now, fresh), tx),
+            mix(prey_news_fresh(ix, iy + 1, now, fresh), prey_news_fresh(ix + 1, iy + 1, now, fresh), tx), ty);
+        on = max(on, 0.8 * smoothstep(0.0, 0.7, n));
+    }
+    // Rose at the slime's own brightness, so its relief and light stay.
+    let lum = dot(c0, vec3<f32>(0.3, 0.55, 0.15));
+    let rose = PREY_ROSE * clamp(lum / 150.0, 0.45, 1.4);
+    return mix(c0, rose, PREY_FLUSH * on * body);
 }
 
 // Whether the engine keeps an alarm on cell (ix, iy): its agar, so not
@@ -3898,7 +3952,7 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     // The prey trail's spoor (`spoor`; 2026-11-28, the scent thread's
     // experiment), only while the engine lays one.
     // The prey trail is on (`View::set_prey`, bit 1 of `alarm_side`).
-    if ((P.alarm_side & 2u) != 0u) { c = spoor(c, x, y, under); }
+    if ((P.alarm_side & 2u) != 0u) { c = spoor(prey_flush(c, x, y, under), x, y, under); }
     let k1 = gem_near(x, y);
     if (k1 > 0u) {
         let k = k1 - 1u;
