@@ -85,6 +85,10 @@ $ArmDials = @{
     # mop-up, the squad idle while the last walkers (under Sense's floor of
     # 8 a square) starved; mop=1000 hunts every square once that few are left.
     "mop"       = "mop=1000"
+    # The bot thread (11-29, PR #952): the plan buys the counter shell for
+    # each planet's slime (counter=1); this arm turns that off to measure it.
+    # Needs a build with #952.
+    "nocounter" = "counter=0"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }
