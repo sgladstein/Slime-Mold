@@ -48,6 +48,15 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-29, line frontage and walk facing (helper 3 of the formations
+review, branch `claude/project-thread-wspxk8`).** `Squad::frontage`
+(abreast, for how many; `Game::frontage`, `line_per`) is set on a line
+pick or send and holds while the squad is no bigger than it was set for.
+`Squad::end_face`: `Cmd::FormFace` on a squad with a `dest` waits there
+and turns `form_face` on arrival in `squad_turn`; a send or WASD steer
+clears it. Open: a Shift-queued drag's facing still goes when the next leg
+is sent (as before); the main formations thread owns that press path.
+
 **2026-11-28, pump upgrades priced by what they add (thread "Balance check
 the walls", owner 22:10Z "pump upgrading is way too good").**
 `BuildRules::pump_up_payback` 90: `upgrade_price` on a pump is the larger
