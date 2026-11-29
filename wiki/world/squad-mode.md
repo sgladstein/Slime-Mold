@@ -211,6 +211,16 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   through a door, and a wide blob or ring still funnels (24 soldiers
   through the long 6-cell door and the 8-cell bridge 2 to 6 s after the
   tight blob, `a_wide_squad_funnels_through_a_door_and_a_bridge`).
+  A line is set by dragging its front rank (owner's card 2026-11-29 21:12Z,
+  "Drag the front rank"): hold the right button where the front starts and
+  drag to where it ends; the length sets how many stand abreast
+  (`Game::front_per`, a soldier at each end), the ranks fill in behind
+  facing away from the squad (`Game::front_anchor`), and the wheel spaces
+  them while held (21:39Z: "Mouse wheel makes sense"; `App::move_wheel`,
+  15% a notch, up to 6x). It goes as `Cmd::Frontage` (replay `frontage`)
+  with the order and facing; linked squads keep the spread drag. The page
+  has no column tile: a short drag is the column (`Formation::Column`
+  stays for old replays). Film step `frontX1:Y1>X2:Y2[*SPREAD]`.
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts

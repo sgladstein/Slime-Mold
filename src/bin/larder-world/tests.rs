@@ -796,9 +796,12 @@ fn hold_fire_toggles_apart_from_the_fire_mode_and_the_formation_page_picks() {
     // drag of the move button's).
     app.hud_event(HudEvent::Command { id: FORM_PAGE }).unwrap();
     let m = app.model(None, None);
-    for id in [F_BLOB, F_RING, F_LINE, F_COLUMN, F_BACK] {
+    for id in [F_BLOB, F_RING, F_LINE, F_BACK] {
         assert!(m.commands.iter().any(|c| c.id == id), "the page has {id}");
     }
+    // Line and column are one shape (owner 2026-11-29 21:12Z card): a
+    // short drag along the front rank is the column.
+    assert!(!m.commands.iter().any(|c| c.id == F_COLUMN), "no column tile");
     assert!(m.commands.iter().any(|c| c.id == F_BLOB && c.on));
     app.hud_event(HudEvent::Command { id: F_RING }).unwrap();
     let sq = |app: &App| {
@@ -809,8 +812,8 @@ fn hold_fire_toggles_apart_from_the_fire_mode_and_the_formation_page_picks() {
     use slime_mould::mould::larder_world::Formation;
     assert_eq!(sq(&app), (Formation::Ring, 0));
     assert!(app.form_page, "a pick keeps the page open");
-    app.hud_event(HudEvent::Command { id: F_COLUMN }).unwrap();
-    assert_eq!(sq(&app), (Formation::Column, 0));
+    app.hud_event(HudEvent::Command { id: F_LINE }).unwrap();
+    assert_eq!(sq(&app), (Formation::Line, 0));
     app.hud_event(HudEvent::Command { id: F_RING }).unwrap();
     // The brackets step the spread from the main card, within the steps.
     app.hud_event(HudEvent::Command { id: F_BACK }).unwrap();
@@ -2743,7 +2746,9 @@ fn a_held_move_turns_and_spreads_its_ghost_and_goes_on_letting_go() {
         let q = g.active.unwrap();
         (q, g.middle(q).unwrap(), g.world.scale())
     };
-    app.game.as_mut().unwrap().apply(Cmd::Formation(q as u8, slime_mould::mould::larder_world::Formation::Line, 0));
+    // A column: a line drags its front rank instead (owner 2026-11-29
+    // 21:12Z card; `a_line_drags_its_front_rank_and_the_wheel_spaces_it`).
+    app.game.as_mut().unwrap().apply(Cmd::Formation(q as u8, slime_mould::mould::larder_world::Formation::Column, 0));
     let at = app.game.as_ref().unwrap().nearest_standable((m.0 + 20.0 * sc, m.1), 10.0 * sc).unwrap();
     let c = app.camera.to_screen(at);
     let point = |app: &mut App, p: (f32, f32)| {
@@ -2768,13 +2773,10 @@ fn a_held_move_turns_and_spreads_its_ghost_and_goes_on_letting_go() {
         assert!(g.squads[q].dest.is_none(), "nothing sent yet");
     }
     let (_, x) = app.move_ghost().expect("the ghost shows");
-    // The ghost faces south: a line across x, round the point. Its
-    // formation's own places: so far out, rock moves many to open ground
-    // (`Game::ghost_stands`).
+    // The ghost faces south (a column of the squad's few is near square,
+    // so the drag's facing, not the ghost's shape, says so).
     let d = app.sq.as_ref().unwrap().drag.unwrap();
-    let pts = app.game.as_ref().unwrap().ghost_places(q, d.at, x, d.face.unwrap());
-    let span = |f: &dyn Fn(&(f32, f32)) -> f32| pts.iter().map(f).fold(f32::MIN, f32::max) - pts.iter().map(f).fold(f32::MAX, f32::min);
-    assert!(span(&|p| p.0) > 2.0 * span(&|p| p.1), "the ghost of a line turned to face south lies along x");
+    assert!(d.face.is_some_and(|f| f.1 > 0.99), "turned to face south: {:?}", d.face);
     assert!(x > 3.0, "no cap at 3: {x}");
     app.squad_button(Button::Right, false);
     let g = app.game.as_ref().unwrap();
@@ -2787,6 +2789,86 @@ fn a_held_move_turns_and_spreads_its_ghost_and_goes_on_letting_go() {
     assert!(e.1 > 0.99, "it will face the drag's way, south: {e:?}");
     assert!((g.spread_own(q) - x).abs() < 1e-4, "at the drag's spread");
     assert!(app.move_ghost().is_none(), "the ghost goes with the button");
+}
+
+/// A line's held move drags its front rank (owner 2026-11-29 21:12Z card,
+/// "Drag the front rank"; 21:39Z: "Mouse wheel makes sense"): the drag's
+/// length sets how many stand abreast, the ranks fill in behind it facing
+/// away from the squad, the wheel spreads it, and letting go sends the
+/// squad there with that frontage and facing.
+#[test]
+fn a_line_drags_its_front_rank_and_the_wheel_spaces_it() {
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (640, 400), &device, &queue).unwrap();
+    let dt = 1.0 / 60.0;
+    app.squad_frame(dt);
+    let (q, m, sc) = {
+        let g = app.game.as_ref().unwrap();
+        let q = g.active.unwrap();
+        (q, g.middle(q).unwrap(), g.world.scale())
+    };
+    {
+        let g = app.game.as_mut().unwrap();
+        g.bank = 1e6;
+        while g.members(q).len() < 16 {
+            assert!(g.apply(Cmd::BuyNow));
+        }
+    }
+    let n = app.game.as_ref().unwrap().members(q).len();
+    app.game.as_mut().unwrap().apply(Cmd::Formation(q as u8, slime_mould::mould::larder_world::Formation::Line, 0));
+    // Open ground beside the squad, the rank running across the way to it.
+    let (u, dist) = {
+        let g = app.game.as_ref().unwrap();
+        let open = |c: (f32, f32)| (-10..=10).all(|i| (-10..=10).all(|j| g.standable(c.0 + i as f32 * sc, c.1 + j as f32 * sc)));
+        (0..16)
+            .flat_map(|k| (12..40).map(move |r| (k, r)))
+            .map(|(k, r)| {
+                let a = k as f32 * std::f32::consts::TAU / 16.0;
+                ((a.cos(), a.sin()), r as f32)
+            })
+            .find(|&(u, r)| open((m.0 + u.0 * r * sc, m.1 + u.1 * r * sc)))
+            .expect("open ground near the squad")
+    };
+    let c = (m.0 + u.0 * dist * sc, m.1 + u.1 * dist * sc);
+    let at = (c.0 + u.1 * 6.0 * sc, c.1 - u.0 * 6.0 * sc);
+    let end = (c.0 - u.1 * 6.0 * sc, c.1 + u.0 * 6.0 * sc);
+    let point = |app: &mut App, p: (f32, f32)| {
+        let s = app.camera.to_screen(p);
+        app.controls.cursor = Some(s);
+        app.hud.moved(Some(s));
+    };
+    point(&mut app, at);
+    assert!(app.squad_button(Button::Right, true));
+    for i in 0..30 {
+        let t = i as f32 / 29.0;
+        point(&mut app, (at.0 + (end.0 - at.0) * t, at.1 + (end.1 - at.1) * t));
+        app.squad_frame(dt);
+    }
+    let d = app.sq.as_ref().unwrap().drag.unwrap();
+    let f = app.move_front(&d).expect("a front rank");
+    let want = app.game.as_ref().unwrap().front_per(q, 12.0 * sc, f.x);
+    assert!(want > 2 && want < n, "12 cells hold {want} of {n} abreast");
+    assert_eq!(f.per, want, "a soldier each end and a gap apart between");
+    assert!(f.face.0 * u.0 + f.face.1 * u.1 > 0.99, "it faces away from the squad: {:?}", f.face);
+    let (pts, x) = app.move_ghost().expect("the ghost shows");
+    assert_eq!(pts.len(), n);
+    // The front rank's places lie on the drag's line.
+    let mid = ((d.at.0 + d.end.unwrap().0) / 2.0, (d.at.1 + d.end.unwrap().1) / 2.0);
+    let front: Vec<_> = pts.iter().filter(|(p, _)| ((p.0 - mid.0) * f.face.0 + (p.1 - mid.1) * f.face.1).abs() < 0.5 * sc).collect();
+    assert!(front.len() + 1 >= want, "{} of {want} on the front line: {pts:?}, front middle {mid:?}", front.len());
+    // The wheel spaces it out: fewer abreast on the same drag.
+    assert!(app.move_wheel(1) && app.move_wheel(1) && app.move_wheel(1));
+    let d = app.sq.as_ref().unwrap().drag.unwrap();
+    let f2 = app.move_front(&d).unwrap();
+    assert!(f2.x > x * 1.4 && f2.per < f.per, "wider and fewer abreast: {} at {}, was {} at {x}", f2.per, f2.x, f.per);
+    app.squad_button(Button::Right, false);
+    let g = app.game.as_ref().unwrap();
+    assert!(g.squads[q].dest.is_some(), "let go, it goes");
+    assert_eq!(g.frontage(q, n), f2.per, "with the drag's frontage");
+    assert!(g.squads[q].end_face.is_some_and(|e| e.0 * u.0 + e.1 * u.1 > 0.99), "facing the drag's way once there");
+    assert!((g.spread_own(q) - f2.x).abs() < 1e-4, "at the wheel's spread");
+    let to = g.squads[q].dest.unwrap();
+    assert!((to.0 - f2.at.0).hypot(to.1 - f2.at.1) < 1e-3, "sent behind the front rank: {to:?}, want {:?}", f2.at);
 }
 
 /// A held move draws its route before the button comes up (owner

@@ -284,3 +284,16 @@ only at its own spread, re-ranked when it has opened up. Film:
 [ghost-true-z6.mp4](ghost-true-z6.mp4), still [ghost-true-z6.jpg](ghost-true-z6.jpg)
 (left the ghost at release, right the line 20 s on; planet 1, a line of 24
 at spread 2.4 split round the crystal it was sent beside).
+
+## Drag the front rank (2026-11-29 21:12Z card)
+
+Scott asked for a more flexible way to set rows and columns than line and
+column, perhaps a box from two corners. Two corners give an upright box
+only, so the formation could not turn; he picked "Drag the front rank", and
+the wheel for spacing (21:39Z). A lone line's held move now drags its front
+rank: the drag's length sets how many stand abreast, the ranks fill in
+behind, facing away from the squad, and the wheel spaces them while held.
+Line and column are one shape on the page. Film:
+[front-rank-z6.mp4](front-rank-z6.mp4), still
+[front-rank-z6.jpg](front-rank-z6.jpg) (planet 1, 24 soldiers, a 34-cell
+front east of the squad: 15 abreast, two ranks).

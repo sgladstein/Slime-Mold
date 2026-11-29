@@ -141,7 +141,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
         ("Shift + right click".into(), "Queue it: the squad goes there after what it is doing".into()),
         ("Ctrl + right click".into(), "On a crystal: drain it (fast, then it is gone)".into()),
         ("Right click a half-built building".into(), "Back to building it (nothing paid again)".into()),
-        (k(FORMATION), "Formation page: blob, ring, line or column (on the card)".into()),
+        (k(FORMATION), "Formation page: blob, ring or line (on the card)".into()),
         (format!("{}, {}", k(TIGHTER), k(LOOSER)), "The squad stands tighter, or looser (five steps)".into()),
         (k(HEAL_KEY), "Heal: the squad stops and heals for food, fast by a crystal you hold (on the card)".into()),
         ("Esc".into(), format!("On a card page: back to the main card; else let go of the squad (every squad runs on its own and {wasd} pans); Esc again: the menu")),
@@ -262,6 +262,8 @@ const ROUTE_POPS: usize = 32_768;
 pub(super) const GHOST_HINTS: u32 = 3;
 const GHOST_HINT_KEY: &str = "ghost_hints";
 pub(super) const GHOST_HINT: &str = "Drag to spread, move around to turn";
+/// The hint for a line (`MoveDrag::end`).
+pub(super) const FRONT_HINT: &str = "Drag along the front rank, wheel to space";
 
 /// **The move button held** (owner 2026-11-28 06:12Z: "if you just click
 /// move that works as it does today but if you click and hold the ghost
@@ -302,7 +304,31 @@ pub(super) struct MoveDrag {
     /// moves take a drag's spread and facing too"). Before, a queued move
     /// went on the press, with no ghost and no drag.
     pub(super) queue: bool,
+    /// A line's drag along its front rank (owner 2026-11-29 21:12Z card,
+    /// "Drag the front rank"): the rank's far end, the button's point its
+    /// near end. Its length sets how many stand abreast, the ranks fill in
+    /// behind it, facing away from the squad, and the wheel sets the
+    /// spread (21:39Z: "Mouse wheel makes sense"). None till it drags, and
+    /// for other shapes, which spread with the drag.
+    pub(super) end: Option<(f32, f32)>,
 }
+
+/// A front-rank drag resolved (`App::move_front`): where the squad is
+/// sent, how many abreast, the way it faces, and the spread.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Front {
+    pub(super) at: (f32, f32),
+    pub(super) per: usize,
+    pub(super) face: (f32, f32),
+    pub(super) x: f32,
+}
+
+/// How much one wheel notch widens (or, rolled back, closes) a front-rank
+/// drag's spread.
+const WHEEL_SPREAD: f32 = 1.15;
+/// The widest spread the wheel sets (a drag of a blob has no cap; a wheel
+/// with none rolled off the screen in a few notches).
+const WHEEL_MOST: f32 = 6.0;
 
 /// One ghost place: where a soldier will stand, and whether one can.
 pub(super) type GhostStand = ((f32, f32), bool);
@@ -311,12 +337,12 @@ impl MoveDrag {
     /// A held move already showing its ghost, without a drag (a film's
     /// `card=ghost` step).
     pub(super) fn shown_at(q: u8, at: (f32, f32), order: Option<Order>, spread: f32, face: Option<(f32, f32)>) -> MoveDrag {
-        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false }
+        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false, end: None }
     }
 
     /// The button went down sending squad `q` on order `o` at `at`.
     fn down(q: u8, at: (f32, f32), o: Order, queue: bool) -> MoveDrag {
-        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue }
+        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue, end: None }
     }
 }
 
@@ -1049,15 +1075,24 @@ impl App {
         d.held += dt;
         // The route's map to the held point (`RoutePreview`): a new one
         // when the point is new, then a slice a frame till it is done.
+        // A line dragged along its front rank: the far end follows the
+        // cursor, and the route goes to where the squad will be sent.
+        let dist = cursor.map(|c| (c.0 - d.at.0).hypot(c.1 - d.at.1));
+        if let (true, Some(c), Some(x)) = (self.front_drag(&d), cursor, dist) {
+            if x * zoom > DRAG_PX * dpi {
+                d.end = Some(c);
+            }
+        }
+        let to = self.move_front(&d).map_or(d.at, |f| f.at);
         let (w, h) = g.world.size();
-        let cell = (d.at.1.clamp(0.0, h as f32 - 1.0) as usize) * w + d.at.0.clamp(0.0, w as f32 - 1.0) as usize;
+        let cell = (to.1.clamp(0.0, h as f32 - 1.0) as usize) * w + to.0.clamp(0.0, w as f32 - 1.0) as usize;
         let mut route = self.sq.as_mut().unwrap().route.take().filter(|r| r.cell == cell);
         let r = route.get_or_insert_with(|| {
             let ok = g.standable_cells();
             // A point on rock or a wall maps from the nearest standable
             // cell, as an order's goal is moved onto ground.
             let goal = nearest_ok(w, h, &ok, cell);
-            RoutePreview { cell, goal: d.at, build: Some(MapBuild::new(w, h, goal, ok)), map: Vec::new() }
+            RoutePreview { cell, goal: to, build: Some(MapBuild::new(w, h, goal, ok)), map: Vec::new() }
         });
         if let Some(b) = r.build.as_mut() {
             b.advance(w, h, ROUTE_POPS);
@@ -1067,10 +1102,11 @@ impl App {
         }
         // No cursor over the world (it is over the HUD, or a film has
         // none): the spread and the facing stay as they are.
-        let dist = cursor.map(|c| (c.0 - d.at.0).hypot(c.1 - d.at.1));
         d.dragged |= dist.is_some_and(|x| x * zoom > DRAG_PX * dpi);
         d.shown |= d.dragged || d.held >= GHOST_SECS;
-        if let (true, Some(dist), Some(c)) = (d.dragged, dist, cursor) {
+        if let Some(f) = self.move_front(&d) {
+            d.face = Some(f.face);
+        } else if let (true, Some(dist), Some(c)) = (d.dragged, dist, cursor) {
             d.sent = g.spread_for_reach(d.q as usize, dist);
             // Inside the click's few pixels the way round is a hair's
             // shake: the facing keeps the last one.
@@ -1116,7 +1152,29 @@ impl App {
                 let _ = settings::set(GHOST_HINT_KEY, &(n + 1).to_string());
             }
         }
+        let front = self.move_front(&d);
         let (Some(o), Some(g)) = (d.order, self.game.as_mut()) else { return };
+        // Along the front rank: sent to the line's middle behind it, that
+        // many abreast, facing away (`Front`).
+        if let Some(f) = front {
+            let o = match o {
+                Order::Fight(..) => Order::Fight(f.at.0, f.at.1),
+                _ => Order::Move(f.at.0, f.at.1),
+            };
+            let sent = if d.sent > 0.0 { d.sent } else { 0.0 };
+            if d.queue {
+                g.apply(Cmd::SquadQueue(d.q, o));
+                g.apply(Cmd::QueueForm(d.q, sent, f.face.0, f.face.1));
+                return;
+            }
+            g.apply(Cmd::SquadOrder(d.q, o));
+            if sent > 0.0 {
+                g.apply(Cmd::Spread(d.q, sent));
+            }
+            g.apply(Cmd::FormFace(d.q, f.face.0, f.face.1));
+            g.apply(Cmd::Frontage(d.q, f.per.min(u16::MAX as usize) as u16));
+            return;
+        }
         if d.queue {
             g.apply(Cmd::SquadQueue(d.q, o));
             if d.sent > 0.0 || d.face.is_some() {
@@ -1146,6 +1204,58 @@ impl App {
         }
     }
 
+    /// Whether the held move drags a front rank (`MoveDrag::end`): a lone
+    /// squad standing as a line, sent to move or fight. Squads sent
+    /// together keep the spread drag (`Game::link_offsets` lays them out).
+    pub(super) fn front_drag(&self, d: &MoveDrag) -> bool {
+        let Some(g) = self.game.as_ref() else { return false };
+        let q = d.q as usize;
+        q < g.squads.len()
+            && g.squads[q].formation == Formation::Line
+            && g.linked(q).len() == 1
+            && matches!(d.order, Some(Order::Move(..) | Order::Fight(..)))
+    }
+
+    /// The front-rank drag resolved (`Front`): None till it drags.
+    pub(super) fn move_front(&self, d: &MoveDrag) -> Option<Front> {
+        let end = d.end.filter(|_| self.front_drag(d))?;
+        let g = self.game.as_ref()?;
+        let q = d.q as usize;
+        let (dx, dy) = (end.0 - d.at.0, end.1 - d.at.1);
+        let len = dx.hypot(dy);
+        if len < 1e-3 {
+            return None;
+        }
+        let x = if d.sent > 0.0 { d.sent } else { g.spread_own(q) };
+        let mid = ((d.at.0 + end.0) / 2.0, (d.at.1 + end.1) / 2.0);
+        // Across the rank, the side away from the squad.
+        let mut face = (-dy / len, dx / len);
+        if let Some(m) = g.middle(q) {
+            if face.0 * (mid.0 - m.0) + face.1 * (mid.1 - m.1) < 0.0 {
+                face = (-face.0, -face.1);
+            }
+        }
+        let per = g.front_per(q, len, x);
+        Some(Front { at: g.front_anchor(q, mid, per, x, face), per, face, x })
+    }
+
+    /// The wheel while a line's move button is held (21:39Z: "Mouse wheel
+    /// makes sense"): a wider (up) or tighter (down) spread. True if it
+    /// took the wheel (no zoom then).
+    pub(super) fn move_wheel(&mut self, notches: i32) -> bool {
+        let Some(d) = self.sq.as_ref().and_then(|sq| sq.drag).filter(|d| d.shown) else { return false };
+        if notches == 0 || !self.front_drag(&d) {
+            return false;
+        }
+        let Some(g) = self.game.as_ref() else { return false };
+        let x = if d.sent > 0.0 { d.sent } else { g.spread_own(d.q as usize) };
+        let x = (x * WHEEL_SPREAD.powi(notches.signum())).clamp(SPREADS[0], WHEEL_MOST);
+        if let Some(dd) = self.sq.as_mut().and_then(|sq| sq.drag.as_mut()) {
+            dd.sent = x;
+        }
+        true
+    }
+
     /// The ghost of the held move (`MoveDrag`): for each squad sent, where
     /// its soldiers will stand, fine cells, and whether one can stand there;
     /// and the spread, for the label.
@@ -1153,6 +1263,9 @@ impl App {
         let d = self.sq.as_ref()?.drag.filter(|d| d.shown)?;
         let g = self.game.as_ref()?;
         let q = d.q as usize;
+        if let Some(f) = self.move_front(&d) {
+            return Some((g.ghost_stands_per(q, f.at, f.x, f.face, f.per), f.x));
+        }
         let mut pts = Vec::new();
         // Where each squad commanded with it will go (`Game::link_offsets`,
         // side by side as the order lays them out), at the drag's spread, facing the

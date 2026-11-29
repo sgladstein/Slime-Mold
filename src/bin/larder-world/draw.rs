@@ -1917,7 +1917,13 @@ impl App {
             }
             if let (Some(at), true) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).is_some_and(|d| d.shown)) {
                 let i = slime_mould::mould::larder_world::nearest_step(x) as usize;
-                let label = format!("{} ({x:.1}x)", slime_mould::mould::larder_world::SPREAD_NAMES[i]);
+                let name = slime_mould::mould::larder_world::SPREAD_NAMES[i];
+                // A front rank dragged: how many stand abreast too.
+                let front = self.sq.as_ref().and_then(|s| s.drag).and_then(|d| self.move_front(&d));
+                let label = match front {
+                    Some(f) => format!("{} abreast, {name} ({x:.1}x)", f.per),
+                    None => format!("{name} ({x:.1}x)"),
+                };
                 let off = (12.0, -18.0);
                 self.marks.plate(at, off, &label, 1.5, LABEL_PLATE);
                 self.marks.label(at, off, &label, 1.5, theme::TEXT);
@@ -1930,7 +1936,8 @@ impl App {
                 let d = self.sq.as_ref().and_then(|s| s.drag);
                 if let Some(at) = self.cursor_world().or(d.map(|d| d.at)) {
                     let off = (12.0, 4.0);
-                    let text = super::squadmode::GHOST_HINT;
+                    let line = d.is_some_and(|d| self.front_drag(&d));
+                    let text = if line { super::squadmode::FRONT_HINT } else { super::squadmode::GHOST_HINT };
                     self.marks.plate(at, off, text, 1.5, LABEL_PLATE);
                     self.marks.label(at, off, text, 1.5, theme::ACCENT);
                 }
@@ -2379,14 +2386,16 @@ impl App {
                 let f = super::form_of(id).unwrap_or_default();
                 let mut name = f.name().to_string();
                 name[..1].make_ascii_uppercase();
-                let about = format!("{about} Hold the right button to see it where you send the squad; drag to spread it out or close it in.");
+                let about = if id == F_LINE { about.to_string() } else { format!("{about} Hold the right button to see it where you send the squad; drag to spread it out or close it in.") };
                 Command { ready: now.is_some(), on: now.map(|n| n.0) == Some(f), why_not: no_sel(), about, ..Command::new(id, slot, form_icon(f, step), &name, key) }
             };
             cmds = vec![
                 form(F_BLOB, (0, 0), KeyCode::KeyZ, "A crowd round its middle: every gun near the others, the way to walk and fight. The default."),
                 form(F_RING, (0, 1), KeyCode::KeyX, "A circle with its middle empty, facing out: for holding ground round a crystal, a pump or a turret with slime on every side."),
-                form(F_LINE, (0, 2), KeyCode::KeyC, "Ranks across the way you send it, every gun to the front: for a slime coming from one side."),
-                form(F_COLUMN, (0, 3), KeyCode::KeyV, "Two abreast along the way you send it: narrow, for lanes between rock and through doors."),
+                // Line and column are one shape (owner 2026-11-29 21:12Z
+                // card, "Drag the front rank"): a drag one or two abreast is
+                // the column. `Formation::Column` stays for old replays.
+                form(F_LINE, (0, 2), KeyCode::KeyC, "Ranks with every gun to the front, for a slime coming from one side. Hold the right button and drag along where the front rank should stand: the longer the drag, the more stand abreast (drag short for a column through a door), and the ranks fill in behind it. Roll the wheel while holding to space them out or close them in."),
             ];
             cmds.push(Command { about: "Back to the squad's commands.".into(), ..Command::new(F_BACK, (1, 5), Icon::Close, "Back", super::squadmode::FORMATION) });
         }

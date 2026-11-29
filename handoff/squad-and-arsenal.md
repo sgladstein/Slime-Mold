@@ -218,6 +218,13 @@ blob's rows, clear of the rest; `Game::ghost_stands` draws exactly those
 (faint only if too little ground is open). `want_round`: a standing member
 whose open place is out of its sight walks to the point till it sees it
 (4 of a wide line of 24 by a crystal stood stuck 16 to 37 cells off).
+Owner's card 21:12Z, "Drag the front rank" (21:39Z: the wheel spaces it): a
+lone line's held move drags its front rank (`MoveDrag::end`,
+`App::front_drag`/`move_front` -> `Front`, `App::move_wheel`), sent as the
+order to `Game::front_anchor` plus `Cmd::FormFace` and `Cmd::Frontage`
+(`Game::front_per`, `Game::ghost_stands_per`). Shift-queued front drags
+carry spread and facing but not the frontage (`QueueForm` has no slot for
+it). Column tile gone from the page. Film step `frontX1:Y1>X2:Y2[*X]`.
 Shift-queued moves hold and drag (`MoveDrag::queue`, `Cmd::QueueForm`,
 `Squad::queue_form`, applied in `squad_next`). Film step `pumpghostX[@DEG]`
 holds the button on a pump it builds on the nearest crystal. Helper

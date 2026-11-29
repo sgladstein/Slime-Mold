@@ -1928,6 +1928,36 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
                 }
             }
         }
+        // `frontX1:Y1>X2:Y2[*SPREAD]` (owner 2026-11-29 21:12Z card, "Drag
+        // the front rank"): the move button held on the point X1, Y1 cells
+        // off the squad's middle and dragged to X2, Y2, for a line; the
+        // wheel's spread after `*`. `release` sends it.
+        s if s.starts_with("front") => {
+            let (s, x) = s[5..].split_once('*').map_or((&s[5..], 0.0), |(a, b)| (a, b.parse::<f32>().unwrap_or(0.0)));
+            let pt = |v: &str| {
+                let mut p = v.split(':').map(|v| v.parse::<f32>().unwrap_or(0.0));
+                (p.next().unwrap_or(0.0), p.next().unwrap_or(0.0))
+            };
+            let Some((a, b)) = s.split_once('>') else { return Err(format!("front step {s}: want X1:Y1>X2:Y2")) };
+            let (a, b) = (pt(a), pt(b));
+            let g = app.game.as_mut().unwrap();
+            let Some(q) = g.active else { return Ok(()) };
+            let Some(m) = g.middle(q) else { return Ok(()) };
+            let sc = g.world.scale();
+            let at = (m.0 + a.0 * sc, m.1 + a.1 * sc);
+            let end = (m.0 + b.0 * sc, m.1 + b.1 * sc);
+            if let Some(sq) = app.sq.as_mut() {
+                let mut d = super::squadmode::MoveDrag::shown_at(q as u8, at, Some(Order::Move(at.0, at.1)), x, None);
+                d.end = Some(end);
+                sq.drag = Some(d);
+            }
+            for _ in 0..256 {
+                app.move_drag(0.0);
+                if app.move_route_built() {
+                    break;
+                }
+            }
+        }
         "release" => app.move_send(),
         // Esc: no squad commanded, so a click on a building selects it.
         "free" => app.let_go(),
