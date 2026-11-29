@@ -28,7 +28,7 @@ on:
         type: string
         default: "safe fair hard"
       arms:
-        description: Arms (main, old, builder, kite, kitecards, kitebuild, scott, pumps, hold10, mop), space-separated
+        description: Arms (main, old, builder, kite, kitecards, kitebuild, scott, pumps, hold10, mop, nocounter), space-separated
         type: string
         default: "main old kitecards"
       secs:
@@ -81,6 +81,7 @@ jobs:
             pumps) echo "pumps=4,more=6,hold=4";;
             hold10) echo "pumps=4,more=6,hold=10";;
             mop) echo "mop=1000";;
+            nocounter) echo "counter=0";;
             *) echo "no arm $1" >&2; exit 1;; esac; }
           for pip in $PIPS; do
             for arm in $ARMS; do
