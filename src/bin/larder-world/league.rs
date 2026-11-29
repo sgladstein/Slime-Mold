@@ -51,6 +51,29 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
     // Cards the plan wants (`Plan::want`), in its order, before anything
     // else: set on the shelf as if offered (`shelf`, the default), or
     // bought only from what the run offers.
+    // The coming slime's counter shell first (`Plan::counter`): bare, so
+    // any set of that shell the run offers, else the shelf's; then into
+    // the gun's first slot, the card there to the bag if it must
+    // (`Pick::Move`), since a counter bought for an earlier slime fills
+    // the slots otherwise (step 7 seed 1: Torch, Bomb and Germ bought, the
+    // gun fired Rate+Split+Range+Torch with the Germ in the bag).
+    if let Some(sh) = run::bring_shell(r.level().tier).filter(|_| p.counter > 0) {
+        buy_wants(r, &[sh.key().to_string()], p.shelf, &mut bought);
+        r.edit(0);
+        // A cheap gun's budget may not take it beside the rest (step 7
+        // seed 2, carbine@0.90): then the last other card goes to the bag
+        // until it fits.
+        let is = |c: Card| matches!(c, Card::Ammo(a) if a.shell == sh) || c == sh.card();
+        while let Some(i) = r.cards.iter().position(|&(c, on)| !on && is(c)).filter(|_| !r.cards.iter().any(|&(c, on)| on && is(c))) {
+            if r.pick(Pick::Move(i, 0)) {
+                break;
+            }
+            let Some(j) = r.cards.iter().rposition(|&(c, on)| on && !is(c)) else { break };
+            if !r.pick(Pick::Card(j)) {
+                break;
+            }
+        }
+    }
     buy_wants(r, &p.want, p.shelf, &mut bought);
     // A gun body (`Plan::gun`), then the holding groups' cards for it.
     if buy_gun(r, p, &mut bought) || (p.arm == 1 && r.edit(strat::GROUPS)) {

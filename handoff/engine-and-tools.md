@@ -81,6 +81,16 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   a league game with its run's upgrades can be looked at; the bare `look=`
   start has none and reads nothing like it.
 
+- **The slime's counter shell** (`counter=1`, default on; the thread
+  "Make the game bot smarter", 11-29): the league's shop buys
+  `run::bring_shell` for the coming slime (Germ for the Sporer, Bomb for
+  the Swarmer and Dozer, Flare for the Sleeper, Torch for the Sprawler
+  and Trunk) before the plan's cards and fits it in the gun's first slot,
+  bagging the last other card if a cheap gun's budget needs it. No plan
+  had carried a Germ to the Sporer; with one the bot won its first
+  step 7 games (lavapipe, seed 1 Safe). Review doc and road map:
+  https://claude.ai/artifact/DQVT8SysMzYzCkpAmDNtXj.
+
 ## Next, in order
 
 1. The curve: on the owner's PC when it is on and connected (Remote Control
