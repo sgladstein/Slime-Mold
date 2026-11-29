@@ -684,6 +684,22 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     );
     // The commander's postures (`Plan::think`), when it played.
     let line = if spec.contains("think=1") { format!("{line} think={}", strat::thought()) } else { line };
+    // The commander's observations with this game's outcome (`LARDER_OBS`,
+    // `strat/think.rs`), one file a game, for the danger net.
+    if let (Ok(dir), Some((head, rows))) = (std::env::var("LARDER_OBS"), strat::observations()) {
+        if !rows.is_empty() {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            spec.hash(&mut h);
+            let name = format!("{dir}/obs-{}-{}-{}-{:08x}.csv", r.depth, r.seed, r.pip().name().to_lowercase(), h.finish() as u32);
+            let won = u8::from(how == "won");
+            let body: String = rows.iter().map(|x| format!("{x},{won},{end:.0},{}\n", l.tier.name())).collect();
+            let text = format!("# depth={} seed={} pip={} plan={spec}\n{head},won,end,tier\n{body}", r.depth, r.seed, r.pip().name().to_lowercase());
+            if let Err(e) = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&name, text)) {
+                eprintln!("LARDER_OBS {name}: {e}");
+            }
+        }
+    }
     let found = g.starfall.earned();
     Ok(Played { how, stars, secs: end, line, found })
 }
