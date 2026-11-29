@@ -403,13 +403,22 @@ pub struct BuildRules {
     // price once.
     pub pump_cost: f32,
     pub pump_hp: f32,
-    /// Food a second a level-1 pump draws at least, however small its
-    /// crystal.
+    /// Food a second every level-1 pump draws, however small its crystal...
     pub pump_rate: f32,
-    /// The share of its crystal's starting charge a level-1 pump draws a
-    /// second (`Game::pump_draw`): bigger crystals pay more (owner,
-    /// 2026-11-15). 1/150: a crystal's worth every two and a half minutes
-    /// at level 1, for ever, since a pump does not drain it.
+    /// ...plus this times the square root of its crystal's starting food
+    /// (`Game::pump_draw`). **A flatter curve** (the owner, 2026-11-29
+    /// 06:41Z: "The the biggest crystals should be worth less and the
+    /// smallest worth more ... the curret set up makes largest crystals
+    /// worth so much that nothing else matters and the smallest ones
+    /// worthless"; the slime and the crystals' sizes unchanged). 5 + 0.22
+    /// root: 160 food pays 7.8 a second, 1,000 pays 12, 4,500 pays 20 and
+    /// 10,500 pays 27.5, a 3.5x spread where 1/150 of the food with a floor
+    /// of 5 (2026-11-15 to 11-29) gave 5, 6.7, 30 and 70, a 14x one; each
+    /// of run seed 1's planets 1 to 4 pumps about as much in all (141 to
+    /// 169 a second at level 1 before, 142 to 205 after).
+    pub pump_root: f32,
+    /// And this share of its crystal's starting food a second (0 since
+    /// 2026-11-29; 1/150, with `pump_rate` as a floor, before).
     pub pump_share: f32,
     /// Each pump level past the first multiplies its draw by this...
     pub pump_up_rate: f32,
@@ -541,7 +550,8 @@ impl Default for BuildRules {
             pump_cost: 500.0,
             pump_hp: 200.0,
             pump_rate: 5.0,
-            pump_share: 1.0 / 150.0,
+            pump_root: 0.22,
+            pump_share: 0.0,
             pump_up_rate: 1.5,
             pump_up_yield: 1.25,
             pump_up_cost: 400.0,
@@ -735,14 +745,15 @@ impl<W: World> Game<W> {
     }
 
     /// Food a second pump `b` draws while its crystal lasts: the larger of
-    /// `pump_rate` and `pump_share` of its crystal's starting food, times
+    /// `pump_rate`, `pump_root` times the root of its crystal's starting
+    /// food and `pump_share` of it, times
     /// `pump_up_rate` a level past the first. 0 for anything else.
     pub fn pump_draw(&self, b: usize) -> f32 {
         let Some(bd) = self.buildings.get(b).filter(|bd| bd.kind == Kind::Pump) else { return 0.0 };
         let Some(c) = bd.crystal else { return 0.0 };
         let r = self.rules.build;
         let full = self.start_charge.get(c).copied().unwrap_or(0.0) / self.rules.charge;
-        r.pump_rate.max(r.pump_share * full) * r.pump_up_rate.powi(i32::from(bd.level.max(1)) - 1)
+        (r.pump_rate + r.pump_root * full.max(0.0).sqrt() + r.pump_share * full) * r.pump_up_rate.powi(i32::from(bd.level.max(1)) - 1)
     }
 
     /// Whether a pump on crystal `c` pays: the crystal holds more than
@@ -2311,13 +2322,24 @@ mod tests {
         assert!(g.build(Kind::Pump, centre));
         let b = g.rules.build;
         let full = g.start_charge[c] / g.rules.charge;
-        assert_eq!(g.pump_draw(0), b.pump_rate.max(b.pump_share * full));
+        let at = |f: f32| b.pump_rate + b.pump_root * f.sqrt() + b.pump_share * f;
+        assert!((g.pump_draw(0) - at(full)).abs() < 1e-3);
         g.start_charge[c] *= 4.0;
         let more = g.pump_draw(0);
         g.start_charge[c] /= 16.0;
         let less = g.pump_draw(0);
-        assert!(more > less && more >= b.pump_share * full * 4.0 * 0.999, "{more} against {less}");
-        assert_eq!(less, b.pump_rate.max(b.pump_share * full / 4.0), "the floor for a small crystal");
+        assert!(more > less && (more - at(4.0 * full)).abs() < 1e-3, "{more} against {less}");
+        assert!((less - at(full / 4.0)).abs() < 1e-3 && less > b.pump_rate, "a small crystal pays more than the base");
+    }
+
+    /// The owner, 2026-11-29 06:41Z: the biggest crystals worth less, the
+    /// smallest more. A crystal 64 times the size pumps under 4 times as much.
+    #[test]
+    fn pump_income_spreads_little_with_crystal_size() {
+        let b = BuildRules::default();
+        let at = |f: f32| b.pump_rate + b.pump_root * f.sqrt() + b.pump_share * f;
+        assert!(at(160.0) > 7.0 && at(160.0) < 9.0, "{}", at(160.0));
+        assert!(at(10_240.0) < 30.0 && at(10_240.0) / at(160.0) < 4.0, "{}", at(10_240.0));
     }
 
     /// 2026-11-28 22:10Z ("pump upgrading is way too good"): an upgrade
@@ -2638,6 +2660,46 @@ mod tests {
         assert!(!g.hurt(w), "mended");
         assert!(walls.iter().all(|&i| g.world.wall_health[i] >= full - 1e-3), "every cell full");
         assert!((g.repaired - owed).abs() < 0.05 * owed, "paid about its lost share: {} of {owed}", g.repaired);
+    }
+
+    /// **A broken wall starts repairing with part of its price in the
+    /// bank** (owner 2026-11-29 05:58Z: "I should be able to start
+    /// repairing until i run out of food"): its rubble is built again at
+    /// the health the bank pays for, and the bank runs down to about none.
+    /// Before, the rubble waited for its whole price.
+    #[test]
+    fn a_broken_wall_repairs_with_what_the_bank_holds() {
+        let mut g = small(15);
+        g.rules.build.raise = 2.0;
+        g.rules.build.repair = 2.0;
+        let (x, y) = g.larder;
+        assert!(g.apply(Cmd::Wall((x - 10.0, y - 5.0), (x - 10.0, y + 5.0))));
+        let w = g.buildings.len() - 1;
+        g.raise(w, 1.0);
+        let full = g.buildings[w].max_hp;
+        let s = g.s();
+        let (a, z) = g.wall_band(w);
+        let cells = wall_footprint(g.world.p.scale as f32, (g.world.w, g.world.h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width);
+        let walls: Vec<usize> = cells.into_iter().filter(|&i| g.world.wall[i]).collect();
+        // Every cell broken to rubble.
+        for &i in &walls {
+            g.world.agar[i] = true;
+            g.world.wall_health[i] = 0.0;
+        }
+        g.wall_check(w);
+        assert_eq!(g.worn[w].1 as usize, walls.len(), "all rubble");
+        let owed = g.repair_price(w);
+        g.bank = 0.3 * owed;
+        assert!(g.apply(Cmd::Repair(w as u32, true)));
+        for _ in 0..(g.rules.tps * 10) {
+            g.step();
+        }
+        g.wall_check(w);
+        assert_eq!(g.worn[w].1, 0, "the rubble stands again: {:?}", g.worn[w]);
+        let hp: f32 = walls.iter().map(|&i| g.world.wall_health[i]).sum::<f32>() / walls.len() as f32;
+        assert!(hp > 0.2 * full && hp < 0.5 * full, "at what the bank paid: {hp} of {full}");
+        assert!(g.bank < 0.05 * owed + 2.0 * g.rules.tps as f32, "the bank spent: {} of {}", g.bank, 0.3 * owed);
+        assert!(g.repairing(w), "still repairing, waiting for food");
     }
 
     /// The owner's card, 2026-11-28 17:56Z ("Fix repair, leave wall

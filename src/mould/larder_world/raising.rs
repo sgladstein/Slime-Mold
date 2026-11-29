@@ -50,10 +50,19 @@ impl<W: World> Game<W> {
     /// mended a pump in a second, and a right click meant only to walk a
     /// squad to a pump or wall set it repairing.
     pub(super) fn site(&self, k: usize, b: usize) -> Option<(f32, f32)> {
-        let bd = self.buildings.get(b).filter(|bd| bd.alive && bd.built < 1.0)?;
+        self.buildings.get(b).filter(|bd| bd.alive && bd.built < 1.0)?;
         let s = self.soldiers[k];
+        self.build_spot(b, (s.x, s.y))
+    }
+
+    /// Where someone at `from` goes to build `b`: beside it, or for a wall
+    /// the nearest point of its line (`site`). The path marks use it too
+    /// (owner 2026-11-29 05:58Z: they showed a wall's first end while the
+    /// squad walked to its near end).
+    pub fn build_spot(&self, b: usize, from: (f32, f32)) -> Option<(f32, f32)> {
+        let bd = self.buildings.get(b)?;
         Some(match bd.kind {
-            Kind::Wall { to } => nearest_on(bd.at, to, (s.x, s.y)),
+            Kind::Wall { to } => nearest_on(bd.at, to, from),
             _ => bd.at,
         })
     }
@@ -351,12 +360,21 @@ impl<W: World> Game<W> {
         let (a, z) = self.wall_band(b);
         let gave = self.world.mend_wall((a.0 / s, a.1 / s), (z.0 / s, z.1 / s), self.rules.wall_width, bd.max_hp, budget);
         let mut paid = gave * per_hp;
-        // Standing cells whole: the rubble, if the bank holds its price.
+        // Standing cells whole: the rubble, at the health the bank still
+        // pays for (a tenth of whole at least); the next steps mend it on
+        // like any worn cell. Owner 2026-11-29 05:58Z: "I shouldn't have to
+        // wait until I have the full amount of food. I should be able to
+        // start repairing until i run out of food." Before, the rubble
+        // waited for its whole price at once (a hardened wall's broken
+        // cells cost four times a plain one's).
         let (lost, broken, _) = self.worn.get(b).copied().unwrap_or((0.0, 0, 0));
-        let rubble = broken as f32 * bd.max_hp * per_hp;
-        if broken > 0 && gave + 1.0 >= lost && self.bank >= paid + rubble {
-            self.wall_bands(b);
-            paid += rubble;
+        if broken > 0 && gave + 1.0 >= lost {
+            let per_cell = bd.max_hp * per_hp;
+            let hp = (((self.bank - paid) / (broken as f32 * per_cell)).min(1.0) * bd.max_hp).max(0.0);
+            if hp >= 0.1 * bd.max_hp {
+                self.wall_bands_hp(b, hp);
+                paid += broken as f32 * hp * per_hp;
+            }
         }
         self.bank -= paid;
         self.spent += paid;
