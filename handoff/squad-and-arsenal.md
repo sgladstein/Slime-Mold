@@ -48,6 +48,15 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-29, squads sent together stand side by side (formations helper 2,
+review https://claude.ai/artifact/4d9J6rhtFB26EHzyp2DpQn).**
+`Game::link_offsets(q, to, spread, face)` lays a link or pick out in a row
+across the facing (drag's, else the way sent), each its formation's width,
+`LAY_GAP` 4 gaps between, current order kept; `BAND_SPREAD` is gone.
+`Cmd::GroupOrder` (replay `gorder`) carries a drag's spread and facing;
+`Game::group_pace` walks the group at its slowest wade, shorter ways slower
+(floor `GROUP_LEAST` 0.4). Probe `move_tests::probe_group` (ignored).
+
 **2026-11-28, pump upgrades priced by what they add (thread "Balance check
 the walls", owner 22:10Z "pump upgrading is way too good").**
 `BuildRules::pump_up_payback` 90: `upgrade_price` on a pump is the larger

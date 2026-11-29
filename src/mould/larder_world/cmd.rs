@@ -56,6 +56,11 @@ pub enum Cmd {
     /// Every member of squad `q` takes the order; a move or fight sends
     /// the squad there in formation.
     SquadOrder(u8, Order),
+    /// `SquadOrder` for squad `q` and those commanded with it, laid out side
+    /// by side at spread `x` (0: each its own) across facing `f` ((0, 0):
+    /// the way they are sent), as a drag of the move button set them
+    /// (`Game::link_offsets`, 2026-11-29). Replay word `gorder`.
+    GroupOrder(u8, Order, f32, (f32, f32)),
     /// Squad `q` volleys at the point while it is Some (left button held).
     Fire(u8, Option<(f32, f32)>),
     /// Squad `q` faces the point (the cursor).
@@ -160,6 +165,7 @@ impl Cmd {
             Cmd::Send(b) => format!("send {b}"),
             Cmd::Steer(q, d) => format!("steer {q} {} {}", d.0, d.1),
             Cmd::SquadOrder(q, o) => format!("sorder {q}{}", &super::super::larder::Cmd::Order(0, o).to_line()["order 0".len()..]),
+            Cmd::GroupOrder(q, o, x, f) => format!("gorder {q} {x} {} {}{}", f.0, f.1, &super::super::larder::Cmd::Order(0, o).to_line()["order 0".len()..]),
             Cmd::Fire(q, Some(p)) => format!("fire {q} {} {}", p.0, p.1),
             Cmd::Fire(q, None) => format!("fire {q} none"),
             Cmd::Face(q, p) => format!("face {q} {} {}", p.0, p.1),
@@ -277,6 +283,14 @@ impl Cmd {
                     d => Some(Deck::new(&super::super::rounds::parse(d)?)),
                 };
                 return Some(Cmd::TurretLoad(w.get(1)?.parse().ok()?, l, d));
+            }
+            "gorder" => {
+                let q: u8 = w.get(1)?.parse().ok()?;
+                let rest = w.get(5..)?.join(" ");
+                return match super::super::larder::Cmd::parse(&format!("order 0 {rest}"))? {
+                    super::super::larder::Cmd::Order(_, o) => Some(Cmd::GroupOrder(q, o, f(2)?, (f(3)?, f(4)?))),
+                    _ => None,
+                };
             }
             v @ ("sorder" | "squeue") => {
                 let q: u8 = w.get(1)?.parse().ok()?;
@@ -410,7 +424,7 @@ impl<W: World> Game<W> {
             },
             Cmd::Refit(b, slot) => self.refit(b as usize, slot as usize),
             Cmd::Repair(b, on) => self.set_repair(b as usize, on),
-            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
+            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::GroupOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
             Cmd::Device(q, t) => self.device(q as usize, t),
             Cmd::Auto(m) => {
                 self.autocast = m;

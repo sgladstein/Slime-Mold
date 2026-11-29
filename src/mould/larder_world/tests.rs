@@ -2970,7 +2970,7 @@ fn steering_drops_the_squads_queue() {
 /// **A drag's pick** (`Cmd::Band`; owner 2026-11-21 06:53Z: "add click
 /// and drag to select multiple squads"): the picked squads, and the links
 /// they bring, are commanded as one, as a link is, and sent together close
-/// up round the click (`BAND_SPREAD`); commanding a squad outside the pick,
+/// side by side round the click (`Game::link_offsets`); commanding a squad outside the pick,
 /// letting go or splitting ends it, and it is not a link: none is left
 /// linked after.
 #[test]
@@ -3003,11 +3003,13 @@ fn a_pick_commands_squads_as_one_till_another_is_taken() {
         }
     }
     let to = open_near(&g, 10.0);
+    let offs = g.link_offsets(n2, to, None, None);
+    let wide: f32 = offs.iter().map(|&(q, _)| 2.0 * g.squads[q].formation.half_width(g.members(q).len()) * g.gap() * g.spread_own(q) * sc).sum::<f32>() + 2.0 * LAY_GAP * g.gap() * sc;
     assert!(g.apply(Cmd::SquadOrder(n2 as u8, Order::Move(to.0, to.1))));
     for &q in &live {
         let d = g.squads[q].dest.expect("every picked squad is sent");
-        let off = (d.0 - to.0).hypot(d.1 - to.1) / sc;
-        assert!(off <= BAND_SPREAD * 2.0 + 0.01, "squad {q} sent {off} cells from the click");
+        let off = (d.0 - to.0).hypot(d.1 - to.1);
+        assert!(off <= wide / 2.0 + 0.01, "squad {q} sent {} cells from the click, the row {} wide", off / sc, wide / sc);
     }
     // Commanding one outside ends it; no link is left.
     assert!(g.apply(Cmd::Band(0)));
@@ -3136,14 +3138,13 @@ fn linked_squads_take_orders_together_and_keep_their_own_settings() {
     g.apply(Cmd::Formation(0, Formation::Ring, 3));
     assert_eq!((g.squads[0].formation, g.squads[b].formation), (Formation::Ring, Formation::Blob));
     assert_eq!((g.squads[0].spread, g.squads[b].spread), (3, 0));
-    // One order moves both, each by where it stands in the link.
-    let (m0, mb) = (g.middle(0).unwrap(), g.middle(b).unwrap());
+    // One order moves both, side by side round the point
+    // (`a_group_sent_together_stands_side_by_side` has the layout).
     let to = open_near(&g, 20.0);
     g.apply(Cmd::SquadOrder(b as u8, Order::Move(to.0, to.1)));
     let (d0, db) = (g.squads[0].dest.unwrap(), g.squads[b].dest.unwrap());
-    let apart = |p: (f32, f32), q: (f32, f32)| (p.0 - q.0, p.1 - q.1);
-    let (was, now) = (apart(m0, mb), apart(d0, db));
-    assert!((was.0 - now.0).abs() < 1e-3 && (was.1 - now.1).abs() < 1e-3, "the link keeps its shape: {was:?} then {now:?}");
+    let mid = ((d0.0 + db.0) / 2.0, (d0.1 + db.1) / 2.0);
+    assert!((mid.0 - to.0).hypot(mid.1 - to.1) < 0.6 * (d0.0 - db.0).hypot(d0.1 - db.1), "the link stands round the point: {d0:?} {db:?} {to:?}");
     g.apply(Cmd::Steer(0, (1.0, 0.0)));
     assert_eq!(g.squads[b].steer, (1.0, 0.0), "steering one steers its link");
     g.apply(Cmd::Steer(0, (0.0, 0.0)));
@@ -3645,6 +3646,67 @@ fn walls_in_quick_succession_let_a_walking_map_finish() {
     }
     let again = g.paths.stale.contains(&gi) || g.paths.building.as_ref().is_some_and(|b| b.goal == gi);
     assert!(again, "built on the ground before the wall, so stale (or being built again)");
+}
+
+/// **Squads sent together stand side by side** (the formation review,
+/// 2026-11-29: two tight blobs of 24 sent as a link landed 12 cells apart,
+/// 13 cells across each, on top of each other): each as wide as its own
+/// formation with `LAY_GAP` gaps between, across the way they are sent or
+/// the drag's facing (`Cmd::GroupOrder`), in the order they stood across
+/// it, and a drag's spread widens the row.
+#[test]
+fn a_group_sent_together_stands_side_by_side() {
+    let mut g = squads(8);
+    g.bank = 1e6;
+    for _ in 0..47 {
+        g.apply(Cmd::Buy);
+    }
+    g.apply(Cmd::Active(0));
+    off_the_crystal(&mut g);
+    let sc = g.s();
+    let m = g.middle(0).unwrap();
+    let b = g.split(0, (m.0, m.1 - 30.0)).expect("a split");
+    assert!(g.apply(Cmd::Link(b as u8, 0)));
+    assert!(g.members(0).len() >= 20 && g.members(b).len() >= 20, "two squads of about 24");
+    fn half<W: World>(g: &Game<W>, q: usize, x: f32) -> f32 {
+        g.squads[q].formation.half_width(g.members(q).len()) * g.gap() * x * g.s()
+    }
+    let need = |g: &Game<_>, x: f32| half(g, 0, x) + half(g, b, x) + LAY_GAP * g.gap() * sc;
+    let side = |p: (f32, f32), f: (f32, f32)| p.0 * -f.1 + p.1 * f.0;
+    // Sent east: they stand apart across it (north and south), the one
+    // north now north still, the point between them.
+    let to = (m.0 + 40.0 * sc, m.1);
+    let to = g.nearest_standable(to, 20.0 * sc).unwrap_or(to);
+    let (nb, n0) = (side(g.middle(b).unwrap(), (1.0, 0.0)), side(g.middle(0).unwrap(), (1.0, 0.0)));
+    assert!(g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1))));
+    let (d0, db) = (g.squads[0].dest.unwrap(), g.squads[b].dest.unwrap());
+    let apart = (d0.0 - db.0).hypot(d0.1 - db.1);
+    assert!(apart >= need(&g, g.spread_own(0)) - 0.01, "{} cells apart, {} needed", apart / sc, need(&g, g.spread_own(0)) / sc);
+    let c = ((g.middle(0).unwrap().0 + g.middle(b).unwrap().0) / 2.0, (g.middle(0).unwrap().1 + g.middle(b).unwrap().1) / 2.0);
+    let l = (to.0 - c.0).hypot(to.1 - c.1);
+    let dir = ((to.0 - c.0) / l, (to.1 - c.1) / l);
+    let along = ((d0.0 - db.0) * dir.0 + (d0.1 - db.1) * dir.1).abs();
+    assert!(along < 0.05 * apart, "side by side across the way sent, not one behind the other: {along} of {apart}");
+    assert_eq!(side(db, dir) < side(d0, dir), nb < n0, "the order across is kept");
+    // A drag: wider spread, facing south. The row lies east-west, wider.
+    let gm = Cmd::GroupOrder(0, Order::Move(to.0, to.1), 2.6, (0.0, 1.0));
+    assert_eq!(Cmd::parse(&gm.to_line()), Some(gm));
+    assert!(g.apply(gm));
+    let (d0, db) = (g.squads[0].dest.unwrap(), g.squads[b].dest.unwrap());
+    assert!((d0.1 - db.1).abs() < 0.01, "the row lies across the drag's facing: {d0:?} {db:?}");
+    assert!((d0.0 - db.0).abs() >= need(&g, 2.6) - 0.01, "the drag's spread widens the row");
+    // The row's own middle (its outer edges') is the point.
+    let (h0, hb) = (half(&g, 0, 2.6), half(&g, b, 2.6));
+    let (lo, hi) = ((d0.0 - h0).min(db.0 - hb), (d0.0 + h0).max(db.0 + hb));
+    assert!(((lo + hi) / 2.0 - to.0).abs() < 0.01 && (d0.1 - to.1).abs() < 0.01, "the row is centred on the point");
+    // It walks there and stands as two: no member nearer the other squad's
+    // middle than its own's.
+    for _ in 0..30 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+    }
+    let (m0, mb) = (g.middle(0).unwrap(), g.middle(b).unwrap());
+    let mixed = g.members(0).iter().filter(|&&k| (g.soldiers[k].x - mb.0).hypot(g.soldiers[k].y - mb.1) < (g.soldiers[k].x - m0.0).hypot(g.soldiers[k].y - m0.1)).count();
+    assert_eq!(mixed, 0, "squad 0's members stand among squad {b}'s");
 }
 
 #[test]

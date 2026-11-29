@@ -1001,7 +1001,13 @@ impl App {
     pub(super) fn move_send(&mut self) {
         let Some(d) = self.sq.as_mut().and_then(|sq| sq.drag.take()) else { return };
         let (Some(o), Some(g)) = (d.order, self.game.as_mut()) else { return };
-        g.apply(Cmd::SquadOrder(d.q, o));
+        // Several squads go side by side (`Game::link_offsets`), laid out
+        // at the drag's spread and across its facing, as the ghost showed.
+        if g.linked(d.q as usize).len() > 1 && (d.sent > 0.0 || d.face.is_some()) {
+            g.apply(Cmd::GroupOrder(d.q, o, d.sent, d.face.unwrap_or((0.0, 0.0))));
+        } else {
+            g.apply(Cmd::SquadOrder(d.q, o));
+        }
         // After the order, which faces a line the way it is sent: the
         // drag's spread and facing for every squad that went.
         for r in g.linked(d.q as usize) {
@@ -1022,10 +1028,10 @@ impl App {
         let q = d.q as usize;
         let mut pts = Vec::new();
         // Where each squad commanded with it will go (`Game::link_offsets`,
-        // as the order spreads them), at the drag's spread, facing the
+        // side by side as the order lays them out), at the drag's spread, facing the
         // drag's way or, till it is a drag, the way it will be sent (a line
         // faces the way it is sent, `Game::send_squad`).
-        for (r, off) in g.link_offsets(q) {
+        for (r, off) in g.link_offsets(q, d.at, (d.sent > 0.0).then_some(d.sent), d.face) {
             let Some(off) = off else { continue };
             let at = (d.at.0 + off.0, d.at.1 + off.1);
             let x = if d.sent > 0.0 { d.sent } else { g.spread_own(r) };
