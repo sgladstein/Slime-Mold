@@ -2,7 +2,7 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
@@ -156,9 +156,14 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   shapes list back on 2026-11-28): four shapes, blob (default), ring (a
   circle with its middle empty), line (ranks of at most `LINE_MOST` 16
   across the way it faces) and column (two abreast along it), Z X C V on
-  the page, each tile drawn as the squad will stand (`Formation`). Line
+  the page, each tile drawn as the squad will stand (`Formation`). A
+  line keeps how many stand abreast (`Squad::frontage`, set when it is
+  picked or sent) as soldiers die: rear ranks step up and the last rank
+  runs short (review 2026-11-29; by count alone 17 stood 2 x 9 and 16 a
+  single rank twice as wide). Line
   and column face the way the squad was last sent (`Squad::form_face`;
-  a send more than 2 cells away turns them). The spread is set apart from
+  a send more than 2 cells away turns them); a drag's facing waits till
+  the squad arrives (`Squad::end_face`), so it walks facing its way. The spread is set apart from
   the shape: hold the right button on a move and a ghost of the squad's
   places shows at the target after 0.2 s; drag out to spread it, in to
   close it up, smoothly from 1.0 times the tight room with no cap
@@ -169,7 +174,12 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   around the click spot the formation rotates"). The squad goes when the
   button comes up, with that spread and facing (21:57Z: "The soldiers
   don't move to the new spot until you let of of the mouse"; till then
-  the order went on the way down and the squad walked off mid-drag). `[` and `]`
+  the order went on the way down and the squad walked off mid-drag).
+  While held, each squad in the ghost already draws its route chevrons
+  to its spot (owner 2026-11-29 06:11Z), down a walking map the window
+  builds for the point (`RoutePreview`, `Game::route_on`; the game is
+  asked for none), and the first 3 held moves on a PC say "Drag to
+  spread, move around to turn" (settings `ghost_hints`, off with Hints). `[` and `]`
   still step the five named spreads, tight (default), close, open, loose
   and wide, 1.0 to 2.4 (`SPREADS`, `Squad::spread`). A squad standing
   still forms up where it stands on a pick. The funnel files any shape

@@ -1807,6 +1807,13 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         // go and sends it (since 21:57Z the order waits for the button).
         // Again while held: the same point, a new spread or facing.
         s if s.starts_with("ghost") => {
+            // `~DX:DY` after it (helper 1, 2026-11-29): the point that many
+            // cells off the squad's middle instead, to film a route round
+            // rock or water.
+            let (s, off) = s.split_once('~').map_or((s, (25.0, 0.0)), |(a, b)| {
+                let mut p = b.split(':').map(|v| v.parse::<f32>().unwrap_or(0.0));
+                (a, (p.next().unwrap_or(25.0), p.next().unwrap_or(0.0)))
+            });
             let (x, deg) = s[5..].split_once('@').map_or((&s[5..], None), |(a, b)| (a, Some(b)));
             let x = x.parse::<f32>().unwrap_or(0.0);
             let face = deg.and_then(|d| d.parse::<f32>().ok()).map(|d| (d.to_radians().cos(), d.to_radians().sin()));
@@ -1818,12 +1825,21 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
                 None => {
                     let Some(m) = g.middle(q) else { return Ok(()) };
                     let sc = g.world.scale();
-                    let at = (m.0 + 25.0 * sc, m.1);
+                    let at = (m.0 + off.0 * sc, m.1 + off.1 * sc);
                     g.nearest_standable(at, 10.0 * sc).unwrap_or(at)
                 }
             };
             if let Some(sq) = app.sq.as_mut() {
                 sq.drag = Some(super::squadmode::MoveDrag::shown_at(q as u8, at, Some(Order::Move(at.0, at.1)), x, face));
+            }
+            // The window's frames build the held move's route map a slice
+            // each (`RoutePreview`); a film has none, so it is built whole
+            // here and the picture shows the route.
+            for _ in 0..256 {
+                app.move_drag(0.0);
+                if app.move_route_built() {
+                    break;
+                }
             }
         }
         "release" => app.move_send(),

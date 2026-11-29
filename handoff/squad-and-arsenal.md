@@ -48,12 +48,38 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-29, wall builders keep their approach side (owner 06:37Z).**
+`goal_raw` pushes a builder within `near` out to the side of its squad's
+middle (or its own spot outside squads; home side when the middle is on
+the line), not `Building::home`. Test `builders_stay_on_the_side_they_came_from`
+(home flipped away from the squad; failed on main, seed 1).
+**2026-11-29, line frontage and walk facing (helper 3 of the formations
+review, branch `claude/project-thread-wspxk8`).** `Squad::frontage`
+(abreast, for how many; `Game::frontage`, `line_per`) is set on a line
+pick or send and holds while the squad is no bigger than it was set for.
+`Squad::end_face`: `Cmd::FormFace` on a squad with a `dest` waits there
+and turns `form_face` on arrival in `squad_turn`; a send or WASD steer
+clears it. Open: a Shift-queued drag's facing still goes when the next leg
+is sent (as before); the main formations thread owns that press path.
+
+**2026-11-29, the route line while the move button is held (formations
+helper 1).** Owner 06:11Z: "Show the route line while the button is held,
+not only after letting go."; 06:13Z yes to a first-time hint. A held move
+builds its own walking map in the window (`squadmode.rs::RoutePreview`,
+`MapBuild` 32,768 cells a frame, one map per held point) and draws the
+sent order's chevrons down it (`Game::route_on`, `draw.rs::order_path`'s
+`preview`) for every squad in the ghost, to its own spot. No game map is
+asked for (replays unchanged). The first 3 held moves on a PC show "Drag
+to spread, move around to turn" under the ghost (settings `ghost_hints`,
+off with Options' Hints). Branch `claude/project-thread-9eta8g`.
+
 **2026-11-29, pump income flattened (owner 06:41Z, thread "Balance check
 the walls").** `pump_draw` = (`pump_rate` 5 + `pump_root` 0.22 x sqrt(start
 food) + `pump_share` 0 x food) x level rate: run seed 1 planets 1-4 go from
 5-70 a second to 7.8-27.5, totals about equal. Raids still pick the richest
-pump (monotonic). Open: squad draining still banks a crystal's size, so a
-big crystal drained is still worth 40x a small one; asked the owner.
+pump (monotonic). Draining followed (owner 07:09Z "yes"): `BuildRules::drain_secs` 150,
+`Game::drain_worth(c)` = 150 s of the level-1 pump draw over the crystal's
+food; turn.rs takes harvest/worth charge and carries took x worth.
 
 **2026-11-29, repair with part of the price; wall path marks (owner
 05:58Z).** `mend_wall_turn` rebuilds rubble at the health the bank pays for
@@ -607,7 +633,6 @@ per turret. Window test for the panel added.
 - Free recruits (`Rules::reserve`) left the Experiments list on Direction's
   ask: a campaign-only rule (`NOT_SWITCHES`), `SETTLING` is false, three
   rows stand.
-
 
 - Done: Heave and Corral are one card, `Card::Heave`; `corral` still loads
   as `heave`. Numbers and the reverted stop-short trial:

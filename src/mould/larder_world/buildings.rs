@@ -417,6 +417,16 @@ pub struct BuildRules {
     /// of run seed 1's planets 1 to 4 pumps about as much in all (141 to
     /// 169 a second at level 1 before, 142 to 205 after).
     pub pump_root: f32,
+    /// **Draining is flattened the same way** (the owner, 2026-11-29
+    /// 07:09Z, "yes" to: small crystals bank more a unit drained and big
+    /// ones less): a crystal drained by soldiers banks this many seconds of
+    /// its level-1 pump draw in all (`Game::drain_worth`), at the same
+    /// food a second a soldier (`Rules::harvest`), so a 160-food crystal
+    /// banks 1,170 and a 10,500 one 4,125 (was 160 and 10,500). 150 is
+    /// what 1/150 a second made a crystal's size before, so a planet's
+    /// crystals bank about as much in all. The charge taken, and so the
+    /// slime's food and ceiling, is unchanged. 0: a crystal banks its size.
+    pub drain_secs: f32,
     /// And this share of its crystal's starting food a second (0 since
     /// 2026-11-29; 1/150, with `pump_rate` as a floor, before).
     pub pump_share: f32,
@@ -552,6 +562,7 @@ impl Default for BuildRules {
             pump_rate: 5.0,
             pump_root: 0.22,
             pump_share: 0.0,
+            drain_secs: 150.0,
             pump_up_rate: 1.5,
             pump_up_yield: 1.25,
             pump_up_cost: 400.0,
@@ -754,6 +765,18 @@ impl<W: World> Game<W> {
         let r = self.rules.build;
         let full = self.start_charge.get(c).copied().unwrap_or(0.0) / self.rules.charge;
         (r.pump_rate + r.pump_root * full.max(0.0).sqrt() + r.pump_share * full) * r.pump_up_rate.powi(i32::from(bd.level.max(1)) - 1)
+    }
+
+    /// Food banked for each food's worth of charge soldiers take from
+    /// crystal `c` (`BuildRules::drain_secs`): its level-1 pump draw over
+    /// that many seconds, over its starting food. 1 when off.
+    pub fn drain_worth(&self, c: usize) -> f32 {
+        let r = self.rules.build;
+        let full = self.start_charge.get(c).copied().unwrap_or(0.0) / self.rules.charge;
+        if r.drain_secs <= 0.0 || full <= 0.0 {
+            return 1.0;
+        }
+        (r.pump_rate + r.pump_root * full.sqrt() + r.pump_share * full) * r.drain_secs / full
     }
 
     /// Whether a pump on crystal `c` pays: the crystal holds more than
