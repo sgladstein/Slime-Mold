@@ -51,6 +51,29 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
     // Cards the plan wants (`Plan::want`), in its order, before anything
     // else: set on the shelf as if offered (`shelf`, the default), or
     // bought only from what the run offers.
+    // The coming slime's counter shell first (`Plan::counter`): bare, so
+    // any set of that shell the run offers, else the shelf's; then into
+    // the gun's first slot, the card there to the bag if it must
+    // (`Pick::Move`), since a counter bought for an earlier slime fills
+    // the slots otherwise (step 7 seed 1: Torch, Bomb and Germ bought, the
+    // gun fired Rate+Split+Range+Torch with the Germ in the bag).
+    if let Some(sh) = run::bring_shell(r.level().tier).filter(|_| p.counter > 0) {
+        buy_wants(r, &[sh.key().to_string()], p.shelf, &mut bought);
+        r.edit(0);
+        // A cheap gun's budget may not take it beside the rest (step 7
+        // seed 2, carbine@0.90): then the last other card goes to the bag
+        // until it fits.
+        let is = |c: Card| matches!(c, Card::Ammo(a) if a.shell == sh) || c == sh.card();
+        while let Some(i) = r.cards.iter().position(|&(c, on)| !on && is(c)).filter(|_| !r.cards.iter().any(|&(c, on)| on && is(c))) {
+            if r.pick(Pick::Move(i, 0)) {
+                break;
+            }
+            let Some(j) = r.cards.iter().rposition(|&(c, on)| on && !is(c)) else { break };
+            if !r.pick(Pick::Card(j)) {
+                break;
+            }
+        }
+    }
     buy_wants(r, &p.want, p.shelf, &mut bought);
     // A gun body (`Plan::gun`), then the holding groups' cards for it.
     if buy_gun(r, p, &mut bought) || (p.arm == 1 && r.edit(strat::GROUPS)) {
@@ -894,7 +917,7 @@ mod tests {
             r.restock();
             r.won(2);
             r.points += 500;
-            let p = Plan::parse("gun=long,want=wide,cards=0,shop=").unwrap();
+            let p = Plan::parse("gun=long,want=wide,cards=0,counter=0,shop=").unwrap();
             let bought = shop(&mut r, &p);
             assert!(bought.iter().any(|b| b.starts_with("gun.long@")), "seed {seed}: {bought:?}");
             assert_eq!(r.gun_of(0).map(|g| g.kind), Some(GunKind::Long), "seed {seed}");
@@ -909,7 +932,7 @@ mod tests {
             r.restock();
             r.won(2);
             r.points += 500;
-            let p = Plan::parse("gun=carbine,arm=1,split=2,want=wide,want2=rate,cards=0,shop=").unwrap();
+            let p = Plan::parse("gun=carbine,arm=1,split=2,want=wide,want2=rate,cards=0,counter=0,shop=").unwrap();
             let bought = shop(&mut r, &p);
             assert!(bought.iter().any(|b| b.starts_with("gun.carbine@")), "seed {seed}: {bought:?}");
             assert_eq!(r.gun_of(0).map(|g| g.kind), Some(GunKind::Rifle), "seed {seed}: the main squad keeps the rifle");
@@ -928,13 +951,13 @@ mod tests {
         r.restock();
         r.won(2);
         r.points += 2_000;
-        let p = Plan::parse("want=wide/rate,tcards=pierce/wide,order=wide/rate,cards=0,shop=turret").unwrap();
+        let p = Plan::parse("want=wide/rate,tcards=pierce/wide,order=wide/rate,cards=0,counter=0,shop=turret").unwrap();
         let bought = shop(&mut r, &p);
         assert!(r.has("turret"), "{bought:?}");
         assert_eq!(r.design_cards(r.quick_design(0).unwrap().1), vec![Card::Pierce, Card::Wide], "{bought:?}");
         assert_eq!(r.squad_cards(), vec![Card::Wide, Card::Rate], "the order named, not the shop's (rate first)");
         assert_eq!(r.editing, 0);
-        let p = Plan::parse("order=rate/wide,cards=0,shop=").unwrap();
+        let p = Plan::parse("order=rate/wide,cards=0,counter=0,shop=").unwrap();
         shop(&mut r, &p);
         assert_eq!(r.squad_cards(), vec![Card::Rate, Card::Wide]);
     }
@@ -957,7 +980,7 @@ mod tests {
             r.restock();
             r.won(2);
             r.points += 2_000;
-            let bought = shop(&mut r, &Plan::parse("cards=0").unwrap());
+            let bought = shop(&mut r, &Plan::parse("cards=0,counter=0").unwrap());
             assert_eq!(r.owned[fp], 0, "seed {seed}: {bought:?}");
         }
     }

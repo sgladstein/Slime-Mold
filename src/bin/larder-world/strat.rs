@@ -97,6 +97,18 @@ pub(super) struct Plan {
     /// Gun cards: 0 none, 1 the card the planet asks for (`run::bring`),
     /// 2 that and then any offer the points and the gun's budget allow.
     pub cards: u32,
+    /// **The slime's counter shell** (11-29, the thread "Make the game bot
+    /// smarter"): the league's shop buys the bullet the coming planet's
+    /// slime is weak to (`run::bring_shell`: a Germ for the Sporer, a Bomb
+    /// for the Swarmer and the Dozer, a Flare for the Sleeper, a Torch for
+    /// the Sprawler and the Trunk) before the plan's own cards, and puts it
+    /// in the gun's first slot. The run bot's old shop did
+    /// (`runbot::shop`), the plans' did not: on the curve (a4b06d73,
+    /// 44e64e8c, 498ac449) no plan carried a Germ to the Sporer, and every
+    /// arm lost every step 7 and 8. Step 7 Safe seed 1, lavapipe, plan +
+    /// hold10: lost at 252 s with the torch needle, won at 171 s with a
+    /// Germ (slime 45k to 11k by 1:00). 0: off.
+    pub counter: u32,
     /// The unlocks the run owns (`Run::has` keys); None: walls only.
     pub own: Option<Vec<String>>,
     /// Volleys aimed a second (1 to 20): the league re-aims between the
@@ -386,6 +398,7 @@ impl Default for Plan {
             take: 0,
             shop: ["strike", "rate", "hp", "squad", "harvest", "range", "bank"].map(String::from).to_vec(),
             cards: 1,
+            counter: 1,
             own: None,
             aim: 1.0,
             kite: 0.0,
@@ -448,7 +461,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 56] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin"];
+    pub const DIALS: [&'static str; 57] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -498,6 +511,7 @@ impl Plan {
             "take" => self.take = whole(v)?.min(1),
             "shop" => self.shop = v.split('/').filter(|s| !s.is_empty()).map(String::from).collect(),
             "cards" => self.cards = whole(v)?.min(2),
+            "counter" => self.counter = whole(v)?.min(1),
             "own" => self.own = Some(v.split('/').filter(|s| !s.is_empty()).map(String::from).collect()),
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
             "kite" => self.kite = num(v)?.clamp(0.0, 1.0),
