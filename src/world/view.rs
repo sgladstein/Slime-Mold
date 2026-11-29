@@ -2474,7 +2474,10 @@ mod tests {
         // translucent, the ground fading under it as the goo thins, and it
         // rises over 1.56 cells (under 1.5 before). The gel's lift to 100
         // grey widened it to 1.74 (dead-ends 11-15).
-        assert!(width < 1.6, "the edge rises over {width:.2} cells (body {body}, bare {bare})");
+        // 1.8 since 11-29 (the owner: the edge "feels sharp/harsh"): the
+        // body's see-through margin (`SOFT_TH`) thins it over 1.62 cells.
+        // It still keeps the edge from the pre-11-14 blur.
+        assert!(width < 1.8, "the edge rises over {width:.2} cells (body {body}, bare {bare})");
     }
 
     /// A lone walker on bare ground reads plainly (owner's playtest, 11-14
