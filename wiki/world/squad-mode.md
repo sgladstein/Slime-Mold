@@ -188,7 +188,21 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   spread, move around to turn" (settings `ghost_hints`, off with Hints). `[` and `]`
   still step the five named spreads, tight (default), close, open, loose
   and wide, 1.0 to 2.4 (`SPREADS`, `Squad::spread`). A squad standing
-  still forms up where it stands on a pick. The funnel files any shape
+  still forms up where it stands on a pick. The blob stands in even
+  hexagonal rows, shoulder to shoulder at the tightest, its outer row
+  filled evenly round and a loss moving nobody else (`hex_place`; owner
+  2026-11-29 05:02Z "more orderly", 05:04Z "as tight as possible"; the
+  sunflower spiral before took about twice the width). A ring sent onto a
+  crystal, a pump or another building (not a wall) stands round the whole
+  of it, a gap clear of its rim, its places matched by the way round and
+  pulled in where rock is (`Squad::round`, `Game::ring_round`,
+  `ring_place`; owner 05:02Z: "if you set the circle formation around a
+  pump, they cannot pathfind their way there", 06:12Z: rings round
+  buildings too). The ghost draws a place its soldier can't hold faint,
+  and on a crystal sits where the squad stops (`Game::ghost_stands`). A
+  Shift-queued move holds and drags like any move: its spread and facing
+  start with its leg (`Cmd::QueueForm`, replay `qform`,
+  `Squad::queue_form`; 06:12Z). The funnel files any shape
   through a door, and a wide blob or ring still funnels (24 soldiers
   through the long 6-cell door and the 8-cell bridge 2 to 6 s after the
   tight blob, `a_wide_squad_funnels_through_a_door_and_a_bridge`).
