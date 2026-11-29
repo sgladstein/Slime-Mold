@@ -205,7 +205,9 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   needed, in `BuildRules::repair` (20 s) from nothing to whole (a wall by
   its length, as it rises), paying the share of its price its lost health
   is as it goes (a wall: the food a health point cost to build, its placed
-  health at any Harden level, the owner's card 2026-11-28 17:56Z); pressed
+  health at any Harden level, the owner's card 2026-11-28 17:56Z); it starts with any food in the bank and pauses
+  when it is empty, a wall's rubble built back at the health the bank pays
+  for (2026-11-29 05:58Z); pressed
   again it stops (owner 2026-11-28 22:10Z: repair was "WAY too fast" with
   every nearby soldier adding a builder's pace, and a right click meant to
   walk a squad to a pump or wall set it repairing; a right click now only

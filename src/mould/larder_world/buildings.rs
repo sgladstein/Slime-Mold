@@ -2640,6 +2640,46 @@ mod tests {
         assert!((g.repaired - owed).abs() < 0.05 * owed, "paid about its lost share: {} of {owed}", g.repaired);
     }
 
+    /// **A broken wall starts repairing with part of its price in the
+    /// bank** (owner 2026-11-29 05:58Z: "I should be able to start
+    /// repairing until i run out of food"): its rubble is built again at
+    /// the health the bank pays for, and the bank runs down to about none.
+    /// Before, the rubble waited for its whole price.
+    #[test]
+    fn a_broken_wall_repairs_with_what_the_bank_holds() {
+        let mut g = small(15);
+        g.rules.build.raise = 2.0;
+        g.rules.build.repair = 2.0;
+        let (x, y) = g.larder;
+        assert!(g.apply(Cmd::Wall((x - 10.0, y - 5.0), (x - 10.0, y + 5.0))));
+        let w = g.buildings.len() - 1;
+        g.raise(w, 1.0);
+        let full = g.buildings[w].max_hp;
+        let s = g.s();
+        let (a, z) = g.wall_band(w);
+        let cells = wall_footprint(g.world.p.scale as f32, (g.world.w, g.world.h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width);
+        let walls: Vec<usize> = cells.into_iter().filter(|&i| g.world.wall[i]).collect();
+        // Every cell broken to rubble.
+        for &i in &walls {
+            g.world.agar[i] = true;
+            g.world.wall_health[i] = 0.0;
+        }
+        g.wall_check(w);
+        assert_eq!(g.worn[w].1 as usize, walls.len(), "all rubble");
+        let owed = g.repair_price(w);
+        g.bank = 0.3 * owed;
+        assert!(g.apply(Cmd::Repair(w as u32, true)));
+        for _ in 0..(g.rules.tps * 10) {
+            g.step();
+        }
+        g.wall_check(w);
+        assert_eq!(g.worn[w].1, 0, "the rubble stands again: {:?}", g.worn[w]);
+        let hp: f32 = walls.iter().map(|&i| g.world.wall_health[i]).sum::<f32>() / walls.len() as f32;
+        assert!(hp > 0.2 * full && hp < 0.5 * full, "at what the bank paid: {hp} of {full}");
+        assert!(g.bank < 0.05 * owed + 2.0 * g.rules.tps as f32, "the bank spent: {} of {}", g.bank, 0.3 * owed);
+        assert!(g.repairing(w), "still repairing, waiting for food");
+    }
+
     /// The owner's card, 2026-11-28 17:56Z ("Fix repair, leave wall
     /// health"): a hardened wall's health costs as much to mend as it did
     /// to build, and it mends at the placed wall's pace, so a level-4 wall
