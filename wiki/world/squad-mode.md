@@ -2,7 +2,7 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
@@ -180,7 +180,12 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   around the click spot the formation rotates"). The squad goes when the
   button comes up, with that spread and facing (21:57Z: "The soldiers
   don't move to the new spot until you let of of the mouse"; till then
-  the order went on the way down and the squad walked off mid-drag). `[` and `]`
+  the order went on the way down and the squad walked off mid-drag).
+  While held, each squad in the ghost already draws its route chevrons
+  to its spot (owner 2026-11-29 06:11Z), down a walking map the window
+  builds for the point (`RoutePreview`, `Game::route_on`; the game is
+  asked for none), and the first 3 held moves on a PC say "Drag to
+  spread, move around to turn" (settings `ghost_hints`, off with Hints). `[` and `]`
   still step the five named spreads, tight (default), close, open, loose
   and wide, 1.0 to 2.4 (`SPREADS`, `Squad::spread`). A squad standing
   still forms up where it stands on a pick. The funnel files any shape

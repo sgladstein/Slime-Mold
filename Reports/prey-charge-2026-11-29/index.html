@@ -1,0 +1,99 @@
+<title>Slime Charges Its Prey</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: one reading column; clips full width, numbers as a compact paired table. */
+:root {
+  --bg: #f6f4ef; --fg: #1f1c17; --muted: #6b6457; --line: #ddd6c8;
+  --slime: #d9661c; --trail: #b89a55; --card: #fffdf8;
+  --display: "Space Grotesk", system-ui, sans-serif;
+  --body: "Inter", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17150f; --fg: #ece6da; --muted: #a59d8d; --line: #3a352b;
+  --slime: #f08a3c; --trail: #d9c38c; --card: #201d16; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #17150f; --fg: #ece6da; --muted: #a59d8d; --line: #3a352b;
+  --slime: #f08a3c; --trail: #d9c38c; --card: #201d16; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
+main { max-width: 860px; margin: 0 auto; padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 22px; }
+h1 { font: 700 30px/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 500 19px/1.3 var(--display); margin: 0; text-wrap: balance; }
+p { margin: 0; max-width: 66ch; }
+.eyebrow { font: 400 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--trail); }
+.lede { color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 10px; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+video { width: 100%; max-width: 100%; border-radius: 6px; background: #000; }
+.legend { display: flex; justify-content: space-between; font: 400 12px var(--mono); color: var(--muted); }
+figcaption { font-size: 13px; color: var(--muted); }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 460px; font-variant-numeric: tabular-nums; font-size: 14px; }
+th, td { padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { font: 600 12px var(--body); color: var(--muted); letter-spacing: .03em; text-transform: uppercase; }
+td.won { color: var(--fg); font-weight: 600; }
+td.lost { color: var(--muted); }
+td.charge { color: var(--slime); }
+.verdict { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+code { font: 13px var(--mono); }
+</style>
+<main>
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <span class="eyebrow">Prey trail switch · planet 2 · 2026-11-29</span>
+    <h1>Smelling you now sets off a charge</h1>
+    <p class="lede">Your pick on the card: "It charges you". Slime standing on your trail bolts for the nearest soldier at twice its pace, and half the slime it is connected to, within about a second of hops, rushes in at one and a half. Before, smelling you only swapped one steering nudge for another of the same size and aim, so no game changed.</p>
+  </header>
+
+  <section>
+    <h2>Zoom 6, run seed 6, 8 to 20 s</h2>
+    <figure>
+      <div class="legend"><span>today</span><span>with the charge</span></div>
+      <video src="off-vs-charge-z6.mp4" controls loop muted playsinline preload="metadata"></video>
+      <figcaption>Same seed and greedy hand, half-second frames at 4 a second. On the right, the body behind the squad streams in along the cream trail lines and piles on the soldiers.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Zoom 12, 11 to 18 s</h2>
+    <figure>
+      <div class="legend"><span>today</span><span>with the charge</span></div>
+      <video src="off-vs-charge-z12.mp4" controls loop muted playsinline preload="metadata"></video>
+      <figcaption>At 15 s every soldier on the right is wounded red, against two on the left.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Bot games, paired by seed</h2>
+    <p class="lede">The run bot on planet 2, seeds 1, 3, 4, 5 and 6, rush and kite plans. Each cell is how the game ended and when. "Trail only" is the switch as it was merged yesterday.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Plan, seed</th><th>Today</th><th>Trail only</th><th>With the charge</th></tr></thead>
+        <tbody>
+          <tr><td>rush 1</td><td class="won">won 360 s</td><td class="won">won 438 s</td><td class="lost charge">lost 20 s</td></tr>
+          <tr><td>rush 3</td><td class="lost">lost 98 s</td><td class="won">won 148 s</td><td class="lost charge">lost 38 s</td></tr>
+          <tr><td>rush 4</td><td class="lost">lost 72 s</td><td class="lost">lost 45 s</td><td class="lost charge">lost 34 s</td></tr>
+          <tr><td>rush 5</td><td class="lost">lost 40 s</td><td class="lost">lost 42 s</td><td class="lost charge">lost 34 s</td></tr>
+          <tr><td>rush 6</td><td class="lost">lost 21 s</td><td class="lost">lost 30 s</td><td class="lost charge">lost 17 s</td></tr>
+          <tr><td>kite 1</td><td class="lost">lost 151 s</td><td class="lost">lost 193 s</td><td class="lost charge">lost 145 s</td></tr>
+          <tr><td>kite 3</td><td class="won">won 168 s, 7 fell</td><td class="won">won 170 s, 6 fell</td><td class="won charge">won 159 s, 9 fell</td></tr>
+          <tr><td>kite 4</td><td class="won">won 402 s</td><td class="lost">lost 138 s</td><td class="lost charge">lost 113 s</td></tr>
+          <tr><td>kite 5</td><td class="lost">lost 139 s</td><td class="lost">lost 138 s</td><td class="lost charge">lost 75 s</td></tr>
+          <tr><td>kite 6</td><td class="lost">lost 171 s</td><td class="lost">lost 138 s</td><td class="lost charge">lost 77 s</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="verdict">
+      <strong>Harder than today on all 10 pairs.</strong>
+      <p>Two wins became losses, seven losses came sooner (a kiting squad lasted about half as long on seeds 5 and 6), and the one game both won cost two more soldiers. Sign test 10 of 10, p 0.002. The trail alone changed nothing steady.</p>
+      <p class="lede">These are bot games, and today's bots already lose planet 2 most of the time, so read them as "smelling you now matters", not as balance. The switch stays off by default.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Try it</h2>
+    <p>Experiments tab, <strong>Prey trail</strong> (or <code>try=prey</code>), then walk a squad past slime on planet 2. The dials are <code>prey_charge</code> (2), <code>prey_rally</code> (1.5) and <code>prey_share</code> (0.5) if it is too much or too little.</p>
+  </section>
+</main>

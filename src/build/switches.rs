@@ -186,12 +186,12 @@ pub const SWITCHES: &[Switch] = &[
     Switch {
         key: "prey",
         label: "Prey trail",
-        choices: &[OFF, on(&[("prey_life", "2"), ("prey_news", "5")])],
+        choices: &[OFF, on(&[("prey_life", "2"), ("prey_news", "5"), ("prey_charge", "2"), ("prey_rally", "1.5")])],
         default: "off",
         lane: Lane::Enemy,
         since: "2026-11-28",
-        sees: "Your soldiers leave a faint cream trail on the ground that fades in a few seconds; slime that touches it follows it toward you and eats it as it goes, and tells the slime it touches",
-        why_off: "The scent thread's experiment, which the owner chose to keep as a switch (11-28 18:28Z: \"As an Experiments switch\"); in 144 bot games it played as today, a little deadlier on planet 4",
+        sees: "Your soldiers leave a faint cream trail on the ground that fades in a few seconds; slime that smells it charges your nearest soldier at twice its pace, and half the slime it touches rushes in too",
+        why_off: "The scent thread's experiment, which the owner chose to keep as a switch (11-28 18:28Z: \"As an Experiments switch\"); since his 11-29 pick (\"It charges you\") it wiped the planet 2 bots sooner on 10 of 10 paired games",
     },
 ];
 

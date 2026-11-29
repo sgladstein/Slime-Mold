@@ -18,6 +18,8 @@ code:
   - CALM_RMS
   - CHEW_GAP
   - CRACK_GAP
+  - Cave
+  - Creature
   - DEFAULT_MASTER
   - Ear::far
   - FAR_LP_HZ
@@ -117,6 +119,16 @@ until a restart. O, beside P, sets the master to 0, which the silence
 check (`device::SILENT`) counts as meant. A mute now says "Sound is off: O
 turns it back on" on every pause, and the play log writes `sound key t=..
 off`; the 10 s sound line shows `master=0.000`.
+
+**The slime's voice is a deep creature** (2026-11-29, his pick B4 of
+four blends, after A of four directions and six creatures): the beast's
+slow breath and a growl that opens in an attack, the gut's deep groans
+and a slow low rumble (no bubbling), snarls on the worst moments, all in
+the titan's long dark cave (`sound::creature`, `Creature`, `Cave`, RT60
+6 s). `SoundCmd::Body` carries `attack` (`WorldListener::attack`; a
+cut-off piece's charge). Its own rest is about 14 dB under its attack,
+so `VOICE_REST` went 0.2 -> 0.6. Pages and sketches:
+`Reports/slime-voices-2026-11-29/`.
 
 **The slime's voice at rest** (2026-11-29): the breathing drone sits at
 `VOICE_REST` (14 dB down) unless the slime attacks (`WorldListener::attack`:

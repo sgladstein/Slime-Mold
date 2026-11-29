@@ -72,6 +72,17 @@ across the facing (drag's, else the way sent), each its formation's width,
 (floor `GROUP_LEAST` 0.4). A place off the ground comes in along the row
 till it stands on ground (`ONTO_STEPS`). Probe `move_tests::probe_group` (ignored).
 
+**2026-11-29, the route line while the move button is held (formations
+helper 1).** Owner 06:11Z: "Show the route line while the button is held,
+not only after letting go."; 06:13Z yes to a first-time hint. A held move
+builds its own walking map in the window (`squadmode.rs::RoutePreview`,
+`MapBuild` 32,768 cells a frame, one map per held point) and draws the
+sent order's chevrons down it (`Game::route_on`, `draw.rs::order_path`'s
+`preview`) for every squad in the ghost, to its own spot. No game map is
+asked for (replays unchanged). The first 3 held moves on a PC show "Drag
+to spread, move around to turn" under the ghost (settings `ghost_hints`,
+off with Options' Hints). Branch `claude/project-thread-9eta8g`.
+
 **2026-11-29, pump income flattened (owner 06:41Z, thread "Balance check
 the walls").** `pump_draw` = (`pump_rate` 5 + `pump_root` 0.22 x sqrt(start
 food) + `pump_share` 0 x food) x level rate: run seed 1 planets 1-4 go from
@@ -632,7 +643,6 @@ per turret. Window test for the panel added.
 - Free recruits (`Rules::reserve`) left the Experiments list on Direction's
   ask: a campaign-only rule (`NOT_SWITCHES`), `SETTLING` is false, three
   rows stand.
-
 
 - Done: Heave and Corral are one card, `Card::Heave`; `corral` still loads
   as `heave`. Numbers and the reverted stop-short trial:
