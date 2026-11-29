@@ -31,6 +31,13 @@ fn side(a: (f32, f32), b: (f32, f32), home: (f32, f32), p: (f32, f32)) -> f32 {
 /// once it stands and 5 s after, soldiers shut in it) or None when the
 /// wall can't be placed on this seed.
 fn one(seed: u64, ahead: f32) -> Option<(usize, usize)> {
+    one_flip(seed, ahead, false)
+}
+
+/// `one`, with the wall's home side turned to face away from the squad
+/// when `flip` (the slime's side, as a wall placed between two slimes
+/// can have).
+fn one_flip(seed: u64, ahead: f32, flip: bool) -> Option<(usize, usize)> {
     let mut g = eight(seed);
     let sc = g.s();
     // Off the crystal, on open ground toward the core.
@@ -54,6 +61,10 @@ fn one(seed: u64, ahead: f32) -> Option<(usize, usize)> {
         return None;
     }
     let w = g.buildings.len() - 1;
+    if flip {
+        let h = g.buildings[w].home;
+        g.buildings[w].home = (-h.0, -h.1);
+    }
     g.apply(Cmd::SquadOrder(0, Order::Build(w)));
     let mut t = 0;
     while !g.buildings[w].up() && t < 60 * g.rules.tps / g.rules.frame_ticks {
@@ -103,6 +114,21 @@ fn a_squad_ends_on_its_own_side_of_the_wall_it_builds() {
         }
     }
     assert!(walls >= 6, "{walls} of 8 walls stood");
+}
+
+/// **Builders stay on the side they came from** (owner 2026-11-29
+/// 06:37Z), even when the wall's home side is the other one: none past
+/// the wall or shut in it. Until then they walked through the line to its
+/// home side.
+#[test]
+fn builders_stay_on_the_side_they_came_from() {
+    let mut walls = 0;
+    for seed in 1..5 {
+        let Some((past, shut)) = one_flip(seed, 4.0, true) else { continue };
+        walls += 1;
+        assert_eq!((past, shut), (0, 0), "seed {seed}: (past, shut)");
+    }
+    assert!(walls >= 3, "{walls} of 4 walls stood");
 }
 
 /// A wall goes up against the slime: its home side is the one with less.

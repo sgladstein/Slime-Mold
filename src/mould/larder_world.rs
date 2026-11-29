@@ -94,7 +94,7 @@ pub use raising::*;
 pub use rules::*;
 pub use world::*;
 pub use shapes::shape_keys;
-pub use squads::{nearest_step, Formation, LeadRules, Squad, BAND_SPREAD, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE};
+pub use squads::{line_per, nearest_step, Formation, LeadRules, Squad, BAND_SPREAD, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE};
 pub use cover::HealRules;
 pub use gear::{DEVICE_DECK, DEVICE_DECKS};
 pub use doors::{DOOR_WIDTHS, WALL_LEVELS};
@@ -698,6 +698,11 @@ pub struct Game<W: World> {
     pub map_waits: u64,
     /// Each squad's column through narrow places (`funnel`).
     pub(super) columns: Vec<funnel::Column>,
+    /// Each standing blob's places (`Game::blob_pick`): the points of its
+    /// even rows it holds, in order, past rock and crystals; empty when it
+    /// takes the first n.
+    #[serde(default)]
+    pub(super) blob_at: Vec<Vec<u16>>,
     /// Crystals guarded at the last count (`Rules::larder` off), and what
     /// guarding has paid in all.
     pub guarded: Vec<usize>,
@@ -949,6 +954,7 @@ impl<W: World> Game<W> {
             guided: None,
             map_waits: 0,
             columns: vec![funnel::Column::default(); SQUADS_MAX],
+            blob_at: vec![Vec::new(); SQUADS_MAX],
             guarded: Vec::new(),
             healed: 0.0,
             guard_paid: 0.0,

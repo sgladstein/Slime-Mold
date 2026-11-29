@@ -30,6 +30,7 @@
 //! textures whose grain rate follows the count up to a ceiling and whose
 //! level follows `count^0.4` (`listen::density`).
 
+pub mod creature;
 pub mod listen;
 pub mod music;
 pub mod pieces;
@@ -383,7 +384,11 @@ pub enum SoundCmd {
     ///
     /// `slot` 0 is the main body; 1 ..= 3 are cut-off pieces, each a
     /// fainter, higher copy (`synth::BODY_VOICES`).
-    Body { slot: u8, level: f32, pitch: f32, breath: f32, rough: f32, bright: f32, pan: f32 },
+    ///
+    /// `attack` 0 ..= 1 (2026-11-29) is how hard the slime is attacking:
+    /// the deep creature (`creature`) breathes slow at rest and roars,
+    /// growls and snarls in an attack.
+    Body { slot: u8, level: f32, pitch: f32, breath: f32, rough: f32, bright: f32, attack: f32, pan: f32 },
     /// Fade every texture out (paused, a card up) or back in. One-shots
     /// still sound, so a tool used while paused still answers.
     Hush(bool),

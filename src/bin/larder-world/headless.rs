@@ -337,6 +337,13 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     // The soldiers `cutsquad=` set down, kept there.
     let mut squad_set: Option<Vec<usize>> = None;
     let mut boomed: Vec<usize> = Vec::new();
+    let cull_env = std::env::var("LARDER_CULL").unwrap_or_default();
+    let cull_auto = cull_env.starts_with("max:");
+    let mut culls: Vec<(f32, f32)> = match cull_env.strip_prefix("max:") {
+        Some(list) => list.split(',').filter_map(|f| f.parse::<f32>().ok()).map(|f| (0.0, f.clamp(0.0, 0.99))).collect(),
+        None => cull_env.split_once(':').and_then(|(t, f)| Some((t.parse().ok()?, f.parse::<f32>().ok()?.clamp(0.0, 0.99)))).into_iter().collect(),
+    };
+    let (mut cull_from, mut cull_done, mut cull_near): (Option<(usize, f32)>, Option<f32>, Option<f32>) = (None, None, None);
     // `LARDER_MINES=T,X,Y;T,X,Y..` (world units): a mine laid there once T
     // has come, free and with no thrower, to film the mine's look (the
     // laid-mine look, 2026-11-22).
@@ -640,6 +647,53 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     println!("  device t {t:.2} s: {tool:?} {}", if ok { "used" } else { "refused (no soldier in reach, or not open ground)" });
                 }
                 devices.retain(|d| d.0 > t);
+            }
+            // `LARDER_CULL=T:SHARE` (2026-11-29, the regrowth graphs): at game
+            // second T the slime is culled at random for one second
+            // (`Settings::cull`), each walker dying with a chance that
+            // leaves 1 - SHARE of them, then left to grow back.
+            // `LARDER_CULL=max:S1,S2,..`: each share in turn, once the slime
+            // has stood within 3% of its ceiling for 5 s (or 400 s after
+            // the last cull ended), so one game draws every regrowth curve.
+            if !culls.is_empty() {
+                let g = app.game.as_mut().unwrap();
+                let t = g.time();
+                if cull_from.is_none() {
+                    let near = g.mould as f32 >= 0.97 * g.ceiling.now as f32;
+                    if !near {
+                        cull_near = None;
+                    } else if cull_near.is_none() {
+                        cull_near = Some(t);
+                    }
+                    let due = match cull_auto {
+                        false => t >= culls[0].0,
+                        true => cull_near.is_some_and(|n| t >= n + 5.0) || cull_done.is_some_and(|d| t >= d + 400.0),
+                    };
+                    if due {
+                        cull_from = Some((g.mould, t));
+                    }
+                }
+                if let Some((from, ct)) = cull_from {
+                    // Over one game second at a fixed chance a fine step, so
+                    // SHARE of the walkers die whatever the readout's lag
+                    // (a rate re-aimed each frame at the readout overshot:
+                    // 79% for 25% on planet 2).
+                    let share = culls[0].1;
+                    if t < ct + 1.0 {
+                        let ticks = g.rules.tps as f32 * g.world.fine_steps() as f32;
+                        g.world.s.cull = 1.0 - (1.0 - share).powf(1.0 / ticks.max(1.0));
+                    } else if t < ct + 2.0 {
+                        // A second for the readout to catch up.
+                        g.world.s.cull = 0.0;
+                    } else {
+                        g.world.s.cull = 0.0;
+                        cull_done = Some(t);
+                        println!("  cull t {t:.2} s: from {from} to {} walkers, {:.1}% gone (asked {:.0}%), from t {ct:.2} s; ceiling {}", g.mould, 100.0 * (1.0 - g.mould as f32 / from.max(1) as f32), 100.0 * share, g.ceiling.now);
+                        culls.remove(0);
+                        cull_from = None;
+                        cull_near = None;
+                    }
+                }
             }
             // `boom=T,X,Y`: the round set off there once T has come.
             for (j, (bt, bx, by, cards)) in booms.iter().enumerate() {
@@ -1806,7 +1860,46 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         // (0 east, 90 south) if given, as a drag sets them; `release` lets
         // go and sends it (since 21:57Z the order waits for the button).
         // Again while held: the same point, a new spread or facing.
+        // `pumpghost[X][@DEG]` (owner 2026-11-29 05:02Z: "if you set the
+        // circle formation around a pump, they cannot pathfind their way
+        // there"): the same, held on a finished pump the step puts on the
+        // nearest crystal 20 cells or more from the squad, as a right
+        // click on a pump sends it.
+        s if s.starts_with("pumpghost") => {
+            let (x, deg) = s[9..].split_once('@').map_or((&s[9..], None), |(a, b)| (a, Some(b)));
+            let x = x.parse::<f32>().unwrap_or(0.0);
+            let face = deg.and_then(|d| d.parse::<f32>().ok()).map(|d| (d.to_radians().cos(), d.to_radians().sin()));
+            let held = app.sq.as_ref().and_then(|sq| sq.drag);
+            let g = app.game.as_mut().unwrap();
+            let Some(q) = g.active else { return Ok(()) };
+            let at = match held {
+                Some(d) => d.at,
+                None => {
+                    let Some(m) = g.middle(q) else { return Ok(()) };
+                    let sc = g.world.scale();
+                    let d = |c: (f32, f32)| (c.0 - m.0).hypot(c.1 - m.1);
+                    let cs = g.world.crystals();
+                    let Some(&(c, _)) = cs.iter().filter(|c| c.1 > 0.0 && d(c.0) > 20.0 * sc).min_by(|a, b| d(a.0).total_cmp(&d(b.0))) else { return Err("no crystal for a pump".into()) };
+                    g.bank = g.bank.max(1e5);
+                    g.build(Kind::Pump, c);
+                    if let Some(b) = g.buildings.iter_mut().rev().find(|b| b.kind == Kind::Pump) {
+                        (b.built, b.hp) = (1.0, b.max_hp);
+                    }
+                    c
+                }
+            };
+            if let Some(sq) = app.sq.as_mut() {
+                sq.drag = Some(super::squadmode::MoveDrag::shown_at(q as u8, at, Some(Order::Move(at.0, at.1)), x, face));
+            }
+        }
         s if s.starts_with("ghost") => {
+            // `~DX:DY` after it (helper 1, 2026-11-29): the point that many
+            // cells off the squad's middle instead, to film a route round
+            // rock or water.
+            let (s, off) = s.split_once('~').map_or((s, (25.0, 0.0)), |(a, b)| {
+                let mut p = b.split(':').map(|v| v.parse::<f32>().unwrap_or(0.0));
+                (a, (p.next().unwrap_or(25.0), p.next().unwrap_or(0.0)))
+            });
             let (x, deg) = s[5..].split_once('@').map_or((&s[5..], None), |(a, b)| (a, Some(b)));
             let x = x.parse::<f32>().unwrap_or(0.0);
             let face = deg.and_then(|d| d.parse::<f32>().ok()).map(|d| (d.to_radians().cos(), d.to_radians().sin()));
@@ -1818,12 +1911,21 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
                 None => {
                     let Some(m) = g.middle(q) else { return Ok(()) };
                     let sc = g.world.scale();
-                    let at = (m.0 + 25.0 * sc, m.1);
+                    let at = (m.0 + off.0 * sc, m.1 + off.1 * sc);
                     g.nearest_standable(at, 10.0 * sc).unwrap_or(at)
                 }
             };
             if let Some(sq) = app.sq.as_mut() {
                 sq.drag = Some(super::squadmode::MoveDrag::shown_at(q as u8, at, Some(Order::Move(at.0, at.1)), x, face));
+            }
+            // The window's frames build the held move's route map a slice
+            // each (`RoutePreview`); a film has none, so it is built whole
+            // here and the picture shows the route.
+            for _ in 0..256 {
+                app.move_drag(0.0);
+                if app.move_route_built() {
+                    break;
+                }
             }
         }
         "release" => app.move_send(),

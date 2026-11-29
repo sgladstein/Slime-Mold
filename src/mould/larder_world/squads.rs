@@ -91,6 +91,13 @@ pub enum Formation {
 
 /// The most soldiers abreast in a line; more stand in ranks behind it.
 pub const LINE_MOST: usize = 16;
+
+/// How many abreast a line of `n` forms (`Squad::frontage` holds it as
+/// soldiers die): the fewest ranks of at most `LINE_MOST`, as even as
+/// they go (17 stand 2 x 9, 16 stand 1 x 16).
+pub fn line_per(n: usize) -> usize {
+    n.div_ceil(n.div_ceil(LINE_MOST).max(1)).max(1)
+}
 /// The widest spread a drag can set (`Cmd::Spread`), against the tightest:
 /// none (owner 2026-11-28 21:59Z: "The formation spread has a max that too
 /// small. I would say no max at all"; 3.0 from 06:12Z till then). A drag
@@ -124,6 +131,86 @@ pub fn nearest_step(x: f32) -> u8 {
 }
 /// Each step's name, tightest first.
 pub const SPREAD_NAMES: [&str; 5] = ["tight", "close", "open", "loose", "wide"];
+
+/// The blob's places at a gap of 1 (owner 2026-11-29 05:02Z: "improve the
+/// main blob formation, it should be more orderly", and 05:04Z: "the
+/// tightest formations should be as tight as possible"): the points of a
+/// hexagonal lattice, rows across the screen, nearest the middle first, so
+/// the blob stands in even rows, every soldier a gap from each neighbour.
+/// Before it the blob was M3's sunflower spiral (`slot`), a gap from its
+/// nearest neighbour at the middle but each soldier holding about 3.6
+/// times the ground a packed one does (pi x gap^2 against 0.87 x gap^2),
+/// so a tight blob of 24 stood about 13 gaps across instead of 6, in no
+/// rows. A squad larger than the table (about 4,000) keeps the spiral.
+///
+/// Lattice point (i, j) is i x (1, 0) + j x (1/2, sqrt 3 / 2); its squared
+/// distance, i^2 + ij + j^2, is a whole number, so points sort into shells
+/// exactly. Within a shell each next point is the one furthest round from
+/// those before it (from straight up, clockwise on ties), so a shell part
+/// filled is spread evenly round, and the places for n - 1 soldiers are
+/// those for n bar the last: a soldier lost keeps everyone else where they
+/// stand (`rank_squad` matches each to the place it stands on). Spread
+/// evenly afresh for each count, as first built, every loss slid the whole
+/// outer shell round (both reviewers, 11-29).
+fn hex_table() -> &'static [(f32, f32)] {
+    static TABLE: std::sync::OnceLock<Vec<(f32, f32)>> = std::sync::OnceLock::new();
+    TABLE.get_or_init(|| {
+        const R: i32 = 40;
+        let tau = std::f32::consts::TAU;
+        let mut v: Vec<(i32, f32, (f32, f32))> = Vec::new();
+        for i in -R..=R {
+            for j in -R..=R {
+                let norm = i * i + i * j + j * j;
+                // Every point within this norm lies inside the i, j box.
+                if norm > 34 * 34 {
+                    continue;
+                }
+                let (x, y) = (i as f32 + 0.5 * j as f32, j as f32 * 0.866_025_4);
+                // Clockwise on the screen (y down) from straight up.
+                let a = (x.atan2(-y)).rem_euclid(tau);
+                v.push((norm, a, (x, y)));
+            }
+        }
+        v.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        let mut out = Vec::with_capacity(v.len());
+        let mut k = 0;
+        while k < v.len() {
+            let e = v[k..].iter().position(|p| p.0 != v[k].0).map_or(v.len(), |m| k + m);
+            let shell = &v[k..e];
+            let round = |a: f32, b: f32| {
+                let d = (a - b).rem_euclid(tau);
+                d.min(tau - d)
+            };
+            let mut taken = vec![false; shell.len()];
+            let mut chosen: Vec<f32> = Vec::new();
+            for _ in 0..shell.len() {
+                let next = (0..shell.len())
+                    .filter(|&i| !taken[i])
+                    .map(|i| (i, chosen.iter().map(|&c| round(shell[i].1, c)).fold(f32::INFINITY, f32::min)))
+                    .fold(None, |best: Option<(usize, f32)>, (i, d)| match best {
+                        Some((_, bd)) if bd >= d - 1e-4 => best,
+                        _ => Some((i, d)),
+                    });
+                let Some((i, _)) = next else { break };
+                taken[i] = true;
+                chosen.push(shell[i].1);
+                out.push(shell[i].2);
+            }
+            k = e;
+        }
+        out
+    })
+}
+
+pub fn hex_place(r: usize, n: usize) -> Option<(f32, f32)> {
+    let pts = hex_table();
+    (r < n && n <= pts.len()).then(|| pts[r])
+}
+
+/// Point `i` of the blob's rows in order (`hex_place`), at a gap of 1.
+pub fn hex_point(i: usize) -> Option<(f32, f32)> {
+    hex_table().get(i).copied()
+}
 
 /// Passes of trading places that uncross members' walks (`rank_squad`),
 /// at most: each pass is every pair once (200 soldiers, 19,900 pairs).
@@ -171,7 +258,14 @@ impl Formation {
     /// squad reshuffled as the mouse moved; now it faces the way the squad
     /// was last sent, which only an order changes.
     pub fn offset_facing(self, r: usize, n: usize, gap: f32, face: (f32, f32)) -> (f32, f32) {
-        let (x, y) = self.offset(r, n, gap);
+        self.offset_facing_per(r, n, line_per(n), gap, face)
+    }
+
+    /// `offset_facing` with a line `per` abreast (`Game::frontage`); the
+    /// other shapes ignore it.
+    pub fn offset_facing_per(self, r: usize, n: usize, per: usize, gap: f32, face: (f32, f32)) -> (f32, f32) {
+        let (x, y) = self.unit_offset_per(r, n, per);
+        let (x, y) = (x * gap, y * gap);
         if !self.faces() {
             return (x, y);
         }
@@ -184,7 +278,12 @@ impl Formation {
     /// ring (any way round), the furthest to either side for a line or a
     /// column.
     pub fn half_width(self, n: usize) -> f32 {
-        (0..n).map(|r| self.unit_offset(r, n)).map(|o| if self.faces() { o.1.abs() } else { o.0.hypot(o.1) }).fold(0.0, f32::max)
+        self.half_width_per(n, line_per(n))
+    }
+
+    /// `half_width` with a line `per` abreast (`Game::frontage`).
+    pub fn half_width_per(self, n: usize, per: usize) -> f32 {
+        (0..n).map(|r| self.unit_offset_per(r, n, per)).map(|o| if self.faces() { o.1.abs() } else { o.0.hypot(o.1) }).fold(0.0, f32::max)
     }
 
     /// Ranks `per` abreast, centred on the anchor, the front rank ahead
@@ -217,13 +316,14 @@ impl Formation {
     }
 
     fn unit_offset(self, r: usize, n: usize) -> (f32, f32) {
+        self.unit_offset_per(r, n, line_per(n))
+    }
+
+    fn unit_offset_per(self, r: usize, n: usize, per: usize) -> (f32, f32) {
         let gap = 1.0;
         match self {
-            Formation::Blob => slot(r, gap),
-            Formation::Line => {
-                let per = n.div_ceil(n.div_ceil(LINE_MOST).max(1));
-                Formation::ranks(r, n, per)
-            }
+            Formation::Blob => hex_place(r, n).unwrap_or_else(|| slot(r, gap)),
+            Formation::Line => Formation::ranks(r, n, per.min(n.max(1))),
             Formation::Column => Formation::ranks(r, n, 2),
             Formation::Ring => {
                 if n <= 1 {
@@ -279,6 +379,24 @@ pub struct Squad {
     /// The way a line or a column faces: the way it was last sent
     /// (`Cmd::SquadOrder`), a unit vector.
     pub form_face: (f32, f32),
+    /// A drag's facing (`Cmd::FormFace`) waiting for the walk to end: a
+    /// line or a column walks facing the way it was sent and turns to this
+    /// once it arrives (`squad_turn`). Turned at once, as from 2026-11-28
+    /// till the formation review of 11-29, a line sent 90 degrees off its
+    /// facing walked as a wall across its route: the squeeze and the funnel
+    /// measure the ground across the way it walks, its width was measured
+    /// across the facing, so it walked into rock and knotted on its anchor.
+    #[serde(default)]
+    pub end_face: Option<(f32, f32)>,
+    /// A line's frontage: how many abreast, and the most soldiers it was
+    /// set for (0, 0: `line_per` of the count). Set when the line is picked
+    /// or sent, kept as soldiers die so the rear ranks step up and the last
+    /// rank runs short; a squad grown past the count takes `line_per` again
+    /// (`Game::frontage`). By count alone, before the 11-29 review, a line
+    /// of 17 stood 2 x 9 and at 16 became 1 x 16, twice as wide, and every
+    /// soldier walked to a new place mid-fight.
+    #[serde(default)]
+    pub frontage: (u16, u16),
     /// The spread it walks at now, against the blob's tightest (as a
     /// `SPREADS` entry), while the ground is narrower than its own spread
     /// (`Rules::squeeze`, `Game::squeeze_turn`); 0 when it stands at its
@@ -294,12 +412,23 @@ pub struct Squad {
     /// The point its formation stands round while it moves as one, fine
     /// cells (None when it is not steered or sent).
     pub anchor: Option<(f32, f32)>,
+    /// The middle of the crystal it was last sent onto (a right click on
+    /// the crystal or the pump on it), fine cells: a ring stands round it
+    /// once there (`Game::ring_round`). None after any other order.
+    #[serde(default)]
+    pub round: Option<(f32, f32)>,
     /// The crystal or building it works (`Order::Clear` or `Order::Build`),
     /// while some of it does (`Game::cover_turn` notices when it is done).
     pub work: Option<Order>,
     /// Orders it does next (Shift + an order, `Cmd::SquadQueue`).
     pub queue: [Order; SQUAD_QUEUE],
     pub queued: u8,
+    /// Each queued order's spread and facing from a drag (`Cmd::QueueForm`;
+    /// owner 2026-11-29 06:12Z, yes to "Shift-queued moves take a drag's
+    /// spread and facing too"): exact spread (0 none) and facing ((0, 0)
+    /// none), set as the order starts (`squad_next`).
+    #[serde(default)]
+    pub queue_form: [(f32, f32, f32); SQUAD_QUEUE],
     /// The squad it is linked through (`Cmd::Link`), the lowest id of its
     /// link; `NO_LINK` alone.
     pub link: u8,
@@ -391,11 +520,15 @@ impl Default for Squad {
             spread: 0,
             spread_x: 0.0,
             form_face: (1.0, 0.0),
+            end_face: None,
+            frontage: (0, 0),
             squeeze: 0.0,
             fire: None,
             anchor: None,
+            round: None,
             work: None,
             queue: [Order::Hold; SQUAD_QUEUE],
+            queue_form: [(0.0, 0.0, 0.0); SQUAD_QUEUE],
             queued: 0,
             link: NO_LINK,
             band: false,
@@ -463,18 +596,152 @@ impl<W: World> Game<W> {
         if s > 0.0 { s.clamp(SPREADS[0], own) } else { own }
     }
 
+    /// The crystal squad `q`'s ring stands round, at rest round `p` (fine
+    /// cells), and the crystal's radius: the one it was last sent onto
+    /// (`Squad::round`), while it is solid and `p` is at its rim (owner
+    /// 2026-11-29 05:02Z: "if you set the circle formation around a pump,
+    /// they cannot pathfind their way there"). A squad sent onto a crystal
+    /// stops just past its near rim (`squad_turn`), and before this its
+    /// ring stood round that point: half the ring's places fell in the
+    /// crystal and the rest had no straight walk from it, so every member
+    /// stood at the point or on the rim beside it (`place_at`), a crescent
+    /// on the near side (filmed on planet 1 at spreads 1, 2.4 and 4).
+    pub(super) fn ring_round(&self, q: usize, p: (f32, f32)) -> Option<((f32, f32), f32)> {
+        let sq = &self.squads[q];
+        if !self.rules.squads || sq.formation != Formation::Ring || sq.dest.is_some() || sq.steer != (0.0, 0.0) {
+            return None;
+        }
+        let (c, r) = self.round_disc(sq.round?)?;
+        ((p.0 - c.0).hypot(p.1 - c.1) <= r + (RIM + 1.0) * self.s()).then_some((c, r))
+    }
+
+    /// What a ring sent onto point `c` stands round (`Squad::round`):
+    /// the solid crystal centred there, or the standing building there
+    /// (not a wall), as its middle and radius, fine cells. A building's is
+    /// its footprint (`BuildRules::touch`) (owner 2026-11-29 06:12Z: rings
+    /// "round a turret or building, not only round crystals ... does each
+    /// need a separate fix?": one rule for all of them).
+    fn round_disc(&self, c: (f32, f32)) -> Option<((f32, f32), f32)> {
+        if let Some(&d) = self.solid.iter().find(|s| s.0 == c) {
+            return Some(d);
+        }
+        self.buildings
+            .iter()
+            .find(|b| b.alive && b.at == c && !matches!(b.kind, Kind::Wall { .. }))
+            .map(|_| (c, self.rules.build.touch * self.s()))
+    }
+
+    /// The point a ring sent to `d` stands round, if it is sent onto a
+    /// crystal or a building (`round_disc`): the crystal's middle, or the
+    /// building's.
+    fn round_at(&self, d: (f32, f32)) -> Option<(f32, f32)> {
+        if let Some((c, _)) = self.solid_at(d) {
+            return Some(c);
+        }
+        let b = self.building_at(d)?;
+        let bd = &self.buildings[b];
+        (!matches!(bd.kind, Kind::Wall { .. })).then_some(bd.at)
+    }
+
+    /// Where a ring place `o` (dish cells from the ring's middle) stands
+    /// when squad `q`'s ring is round a crystal (`ring_round`), fine
+    /// cells: round the crystal's middle, the ring widened, if it must be,
+    /// to clear its rim (`rim`'s distance, where a squad sent onto it
+    /// stops), so it is the same ring at any spread wide enough.
+    pub(super) fn ring_place(&self, q: usize, p: (f32, f32), o: (f32, f32)) -> Option<(f32, f32)> {
+        let (c, r) = self.ring_round(q, p)?;
+        self.ring_spot(c, r, o)
+    }
+
+    /// `ring_place` round a crystal or building at `c`, radius `r` (fine
+    /// cells), for ring place `o`: None for a ring of one.
+    fn ring_spot(&self, c: (f32, f32), r: f32, o: (f32, f32)) -> Option<(f32, f32)> {
+        let sc = self.s();
+        let rad = o.0.hypot(o.1);
+        if rad < 1e-4 {
+            return None;
+        }
+        let k = (self.ring_least(r) / (rad * sc)).max(1.0);
+        let (u, out) = ((o.0 / rad, o.1 / rad), rad * k * sc);
+        let at = |d: f32| (c.0 + u.0 * d, c.1 + u.1 * d);
+        // In rock: the nearest ground in toward the crystal, no nearer than
+        // its rim, so a wide ring hugs the ground it has. Left at the
+        // point the squad stopped at, its member stood off its place on
+        // the near side (planet 8 seed 1, a ring of 24 at spread 2.4: 10 of
+        // 24 places in rock).
+        let mut d = out;
+        while d > r + RIM * sc && !self.standable(at(d).0, at(d).1) {
+            d -= 0.5 * sc;
+        }
+        Some(if self.standable(at(d).0, at(d).1) { at(d) } else { at(out) })
+    }
+
+    /// The least radius of a ring round a crystal of radius `r` (fine
+    /// cells): its rim's distance (`rim`, where a squad sent onto it
+    /// stops) and a gap more, so a member walking round to its place has
+    /// a lane inside the members already standing. Pressed onto the rim,
+    /// the walkers met them shoulder to shoulder and stopped (planet 8,
+    /// rings of 12 and 24 at the tightest: one each 7 cells short).
+    fn ring_least(&self, r: f32) -> f32 {
+        r + (RIM + self.gap()) * self.s()
+    }
+
+    /// How many abreast squad `q` stands as a line of `n` (`Squad::frontage`).
+    pub fn frontage(&self, q: usize, n: usize) -> usize {
+        let (per, of) = self.squads[q].frontage;
+        if per > 0 && n <= of as usize { per as usize } else { line_per(n) }
+    }
+
+    /// Sets squad `q`'s line frontage for its size now (`Squad::frontage`):
+    /// a line picked or sent. Other shapes clear it.
+    fn set_frontage(&mut self, q: usize) {
+        let n = self.members(q).len();
+        self.squads[q].frontage = if self.squads[q].formation == Formation::Line && n > 0 {
+            (line_per(n).min(u16::MAX as usize) as u16, n.min(u16::MAX as usize) as u16)
+        } else {
+            (0, 0)
+        };
+    }
+
     /// Where squad `q`'s soldiers would stand round point `at` (fine cells)
     /// at exact spread `x` and facing `face`, fine cells: the window's ghost
     /// of the formation while the move button is held (owner 2026-11-28
     /// 06:12Z: "if you click and hold the ghost the of soliders in the new
     /// location in formation show up"). Places as the formation has them,
-    /// before rock moves any.
+    /// before rock moves any (`ghost_stands` says which it moves).
     pub fn ghost_places(&self, q: usize, at: (f32, f32), x: f32, face: (f32, f32)) -> Vec<(f32, f32)> {
+        self.ghost_stands(q, at, x, face).into_iter().map(|(p, _)| p).collect()
+    }
+
+    /// `ghost_places`, each with whether a soldier can hold it: false for
+    /// a place in rock or with no straight walk from the point, where its
+    /// soldier will find room nearby instead (`place_at`, `want_round`),
+    /// so the ghost draws it faint (both reviewers, 11-29: the ghost drew
+    /// places in rock and walls as if soldiers would stand there). It
+    /// stands round the point as the squad will: a ring sent onto a
+    /// crystal or a building round it (`ring_place`), another shape on a
+    /// crystal round the near rim, where the squad stops (`squad_turn`),
+    /// not round the crystal's middle.
+    pub fn ghost_stands(&self, q: usize, at: (f32, f32), x: f32, face: (f32, f32)) -> Vec<((f32, f32), bool)> {
         let n = self.members(q).len();
         let sc = self.s();
         let gap = self.gap() * x.clamp(SPREADS[0], SPREAD_MOST);
         let f = self.squads[q].formation;
-        (0..n).map(|r| f.offset_facing(r, n, gap, face)).map(|o| (at.0 + o.0 * sc, at.1 + o.1 * sc)).collect()
+        let round = self.round_at(at).and_then(|c| self.round_disc(c)).filter(|_| f == Formation::Ring);
+        let at = match (round, self.solid_at(at)) {
+            (None, Some(_)) => self.rim(at, self.middle(q).unwrap_or(at)),
+            _ => at,
+        };
+        (0..n)
+            .map(|r| f.offset_facing_per(r, n, self.frontage(q, n), gap, face))
+            .map(|o| match round.and_then(|(c, rr)| self.ring_spot(c, rr, o)) {
+                Some(p) => (p, self.standable(p.0, p.1)),
+                None => {
+                    let p = (at.0 + o.0 * sc, at.1 + o.1 * sc);
+                    (p, self.standable(p.0, p.1) && self.walk_line(at, p))
+                }
+            })
+            .collect()
     }
 
     /// The exact spread at which squad `q`'s formation reaches `d` fine
@@ -512,7 +779,7 @@ impl<W: World> Game<W> {
         let sq = self.squads[q];
         // The formation's half width at a gap of 1: its width at spread f
         // is 2 * far * gap * f + gap (`formation_width`).
-        let far = sq.formation.half_width(n);
+        let far = sq.formation.half_width_per(n, self.frontage(q, n));
         let gap = self.gap();
         let cap = (2.0 * far * gap * own + gap) * sc;
         let free = pts.iter().map(|&p| {
@@ -542,7 +809,7 @@ impl<W: World> Game<W> {
         };
         let sc = self.s();
         let gap = self.gap();
-        let need = (2.0 * self.squads[q].formation.half_width(m.len()) * gap * SPREADS[0] + gap) * sc;
+        let need = (2.0 * self.squads[q].formation.half_width_per(m.len(), self.frontage(q, m.len())) * gap * SPREADS[0] + gap) * sc;
         self.columns[q].trail.iter().rev().step_by(4).take_while(|&&p| proj(p) >= tail).all(|&p| {
             let (l, r) = self.across(p, dir, need);
             l + r >= need
@@ -603,15 +870,31 @@ impl<W: World> Game<W> {
     }
 
     /// Squad `q` starts its next queued order, if it has one.
+    /// A queued order's spread and facing (`Squad::queue_form`), as the
+    /// commands a held move sends.
+    fn queue_form_now(&mut self, q: usize, (x, fx, fy): (f32, f32, f32)) {
+        if x > 0.0 {
+            self.squad_one(Cmd::Spread(q as u8, x));
+        }
+        if (fx, fy) != (0.0, 0.0) {
+            self.squad_one(Cmd::FormFace(q as u8, fx, fy));
+        }
+    }
+
     pub(super) fn squad_next(&mut self, q: usize) -> bool {
         let sq = &mut self.squads[q];
         if sq.queued == 0 {
             return false;
         }
         let o = sq.queue[0];
+        let form = sq.queue_form[0];
         sq.queue.copy_within(1.., 0);
+        sq.queue_form.copy_within(1.., 0);
+        sq.queue_form[SQUAD_QUEUE - 1] = (0.0, 0.0, 0.0);
         sq.queued -= 1;
         self.send_squad(q, o);
+        // After the order, as the window sends a held move's (`move_send`).
+        self.queue_form_now(q, form);
         true
     }
 
@@ -678,7 +961,45 @@ impl<W: World> Game<W> {
             return o;
         }
         let sq = self.squads[q];
-        sq.formation.offset_facing(r, n, self.form_gap(q), sq.form_face)
+        if let Some(o) = self.blob_at.get(q).filter(|b| b.len() == n && self.blob_rests(q)).and_then(|b| hex_point(b[r] as usize)) {
+            let gap = self.form_gap(q);
+            return (o.0 * gap, o.1 * gap);
+        }
+        sq.formation.offset_facing_per(r, n, self.frontage(q, n), self.form_gap(q), sq.form_face)
+    }
+
+    /// Whether squad `q` stands as a blob, so its places go past rock
+    /// (`blob_pick`).
+    fn blob_rests(&self, q: usize) -> bool {
+        let sq = &self.squads[q];
+        sq.formation == Formation::Blob && sq.dest.is_none() && sq.steer == (0.0, 0.0) && !self.columns[q].on
+    }
+
+    /// The points of the blob's rows (`hex_point`) a blob of `n` standing
+    /// round `centre` (fine cells) at `gap` holds: the first n, in order,
+    /// on ground with a straight walk from the middle, so it wraps round a
+    /// crystal or rock in the same even rows. Before (with the first n
+    /// whatever lay there), a place in rock or a crystal sent its soldier
+    /// to the middle itself (`place_at`): 15 of 40 by a crystal on planet
+    /// 8 shared that one spot and, packed in the rows, they jostled 20 to
+    /// 30 s after arriving (planets 1 and 8, blobs of 24 and 40, seeds 1
+    /// to 3), where the spiral's looser places settled in 1 to 4 s. Empty
+    /// if too few lie open within four times the squad's count.
+    fn blob_pick(&self, centre: (f32, f32), n: usize, gap: f32) -> Vec<u16> {
+        let sc = self.s();
+        let mut out = Vec::with_capacity(n);
+        let most = (4 * n + 16).min(u16::MAX as usize);
+        for i in 0..most {
+            let Some(o) = hex_point(i) else { break };
+            let p = (centre.0 + o.0 * gap * sc, centre.1 + o.1 * gap * sc);
+            if i == 0 || (self.standable(p.0, p.1) && self.walk_line(centre, p)) {
+                out.push(i as u16);
+                if out.len() == n {
+                    return out;
+                }
+            }
+        }
+        Vec::new()
     }
 
     /// Matches squad `q`'s members to its formation's places round
@@ -704,17 +1025,58 @@ impl<W: World> Game<W> {
         let sc = self.s();
         let gap = self.form_gap(q);
         let sq = self.squads[q];
+        let per = self.frontage(q, n);
+        // A blob at rest: its rows round rock (`blob_pick`).
+        let pick = if self.blob_rests(q) { self.blob_pick(centre, n, gap) } else { Vec::new() };
+        if let Some(b) = self.blob_at.get_mut(q) {
+            *b = pick.clone();
+        }
         let col = &self.columns[q];
-        let places: Vec<(f32, f32)> = if col.on && col.places.len() == n {
+        let places: Vec<(f32, f32)> = if !pick.is_empty() {
+            pick.iter().filter_map(|&i| hex_point(i as usize)).map(|o| (centre.0 + o.0 * gap * sc, centre.1 + o.1 * gap * sc)).collect()
+        } else if col.on && col.places.len() == n {
             col.places.iter().map(|o| (centre.0 + o.0 * sc, centre.1 + o.1 * sc)).collect()
         } else {
             (0..n)
             .map(|r| {
-                let o = sq.formation.offset_facing(r, n, gap, sq.form_face);
-                (centre.0 + o.0 * sc, centre.1 + o.1 * sc)
+                let o = sq.formation.offset_facing_per(r, n, per, gap, sq.form_face);
+                self.ring_place(q, centre, o).unwrap_or((centre.0 + o.0 * sc, centre.1 + o.1 * sc))
             })
             .collect()
         };
+        // A ring round a crystal (`ring_round`): matched by the way round
+        // the crystal, members and places each in turn round it, at the
+        // turn that moves them least. Nearest pair first measured straight
+        // through the crystal, so members on the near side took places on
+        // the far side past each other, and walking round the rim they met
+        // squad mates already standing in it head on (planet 1 and 8,
+        // rings of 24 at spread 2.4: 1 to 11 of them still off their
+        // places 40 s on).
+        if let Some((c, _)) = self.ring_round(q, centre).filter(|_| !(col.on && col.places.len() == n)) {
+            let ang = |p: (f32, f32)| (p.1 - c.1).atan2(p.0 - c.0);
+            let mut by_m: Vec<(f32, usize)> = m.iter().enumerate().map(|(i, &k)| (ang((self.soldiers[k].x, self.soldiers[k].y)), i)).collect();
+            let mut by_p: Vec<(f32, usize)> = places.iter().enumerate().map(|(r, &p)| (ang(p), r)).collect();
+            by_m.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            by_p.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+            let tau = std::f32::consts::TAU;
+            let off = |a: f32, b: f32| {
+                let d = (a - b).rem_euclid(tau);
+                d.min(tau - d)
+            };
+            let best = (0..n).min_by(|&x, &y| {
+                let cost = |t: usize| (0..n).map(|i| off(by_m[i].0, by_p[(i + t) % n].0)).sum::<f32>();
+                cost(x).total_cmp(&cost(y)).then(x.cmp(&y))
+            });
+            let t = best.unwrap_or(0);
+            for i in 0..n {
+                self.ranks[m[by_m[i].1]] = by_p[(i + t) % n].1 as u16;
+            }
+            self.ranked[q] = n as u16;
+            self.squads[q].rank_at = centre;
+            self.squads[q].rank_face = sq.form_face;
+            self.squads[q].rank_shape = (sq.formation, sq.spread, self.columns[q].on);
+            return;
+        }
         let mut pairs: Vec<(f32, usize, usize)> = Vec::with_capacity(n * n);
         for (i, &k) in m.iter().enumerate() {
             let s = self.soldiers[k];
@@ -1037,7 +1399,20 @@ impl<W: World> Game<W> {
                 if let Some(&k0) = m.first() {
                     if let o @ (Order::Move(x, y) | Order::Fight(x, y)) = self.soldiers[k0].order {
                         let moved = (sq.rank_at.0 - x).hypot(sq.rank_at.1 - y) > 0.5 * sc || sq.rank_at.0.is_nan();
-                        if m.iter().all(|&k| self.soldiers[k].order == o) && (!self.rules.steer || moved || self.rerank(q)) {
+                        // Jammed short of its places: matched again once a
+                        // second, so a member held off its own place by
+                        // others standing in the way takes a free one near
+                        // it. The blob's even rows (`hex_place`) leave no
+                        // slack between places, and a squad of 40 on planet
+                        // 8 (seed 1) shuffled 32 s after arriving, members
+                        // 2 to 7 cells off places they couldn't reach,
+                        // against under 10 s with the spiral's loose places.
+                        // Alone this did not fix it (the cause was places
+                        // inside the crystal sharing one point); `blob_pick`
+                        // did, and this stays for walls and other jams.
+                        let beat = self.world.ticks() % (self.rules.tps.max(1) as u64) < (self.rules.frame_ticks.max(1) as u64);
+                        let jammed = || m.iter().any(|&k| self.goal(k).is_some_and(|p| (p.0 - self.soldiers[k].x).hypot(p.1 - self.soldiers[k].y) > self.gap() * sc));
+                        if m.iter().all(|&k| self.soldiers[k].order == o) && (!self.rules.steer || moved || self.rerank(q) || (beat && jammed())) {
                             self.rank_squad(q, (x, y));
                         }
                     }
@@ -1046,7 +1421,12 @@ impl<W: World> Game<W> {
             }
             // Never round a crystal's middle (`Rules::crystal_solid`): a
             // formation there stands round its rim, every soldier on its
-            // own side, 10 cells wide. Just past the near rim instead.
+            // own side, 10 cells wide. Just past the near rim instead; a
+            // ring, once there, stands round the whole crystal
+            // (`Game::ring_round`).
+            if let Some(d) = sq.dest.filter(|_| sq.round.is_none()) {
+                self.squads[q].round = self.round_at(d);
+            }
             if let Some(d) = sq.dest.filter(|&d| self.solid_at(d).is_some()) {
                 self.squads[q].dest = Some(self.rim(d, sq.anchor.unwrap_or(mid)));
             }
@@ -1185,9 +1565,20 @@ impl<W: World> Game<W> {
                 let stood = self.rules.steer && self.squad_speed(q) < STOOD;
                 if (d.0 - a.0).hypot(d.1 - a.1) < 1e-3 && (gap(d) <= 2.0 * sc || stood) {
                     // Arrived: the members keep their places round it, or
-                    // it starts what it has queued.
+                    // it starts what it has queued. A ring at a crystal
+                    // is matched again to its places round the crystal,
+                    // and a blob to its rows round rock (`blob_pick`).
                     self.squads[q].dest = None;
                     self.funnel_stop(q);
+                    if self.ring_round(q, d).is_some() || self.blob_rests(q) {
+                        self.squads[q].rank_at = (f32::NAN, f32::NAN);
+                    }
+                    // A drag's facing, held for the walk: it turns now, and
+                    // standing, it is matched to the turned places
+                    // (`rerank`, uncrossed by `rank_squad`).
+                    if let Some(f) = self.squads[q].end_face.take() {
+                        self.squads[q].form_face = f;
+                    }
                     self.squad_next(q);
                     continue;
                 }
@@ -1451,7 +1842,11 @@ impl<W: World> Game<W> {
     /// or a build sets it to work (`Game::cover_turn` notices it done).
     pub(super) fn send_squad(&mut self, q: usize, o: Order) {
         // A line or a column faces the way it is sent (`Squad::form_face`),
-        // and keeps that facing till the next order.
+        // and keeps that facing till the next order or, after a drag, till
+        // it arrives (`Squad::end_face`). A line takes its frontage for its
+        // size now (`Squad::frontage`).
+        self.squads[q].end_face = None;
+        self.set_frontage(q);
         if let (Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y), Some(m)) = (o, self.middle(q)) {
             if (x - m.0).hypot(y - m.1) > 2.0 * self.s() {
                 if let Some(f) = unit((x - m.0, y - m.1)) {
@@ -1463,6 +1858,7 @@ impl<W: World> Game<W> {
         self.squads[q].work = None;
         self.squads[q].heal = false;
         self.squads[q].guard = None;
+        self.squads[q].round = None;
         match o {
             // A guard walks there as a squad, as a move does, and keeps the
             // zone once there (`Squad::guard`).
@@ -1506,6 +1902,11 @@ impl<W: World> Game<W> {
                 self.squads[q].steer = d;
                 if d != (0.0, 0.0) {
                     self.squads[q].dest = None;
+                    self.squads[q].round = None;
+                    // Steering never turns a line or a column (owner
+                    // 2026-11-28 17:07Z): a drag's facing still waiting
+                    // for the walk's end goes with the walk.
+                    self.squads[q].end_face = None;
                     self.squads[q].fight = false;
                     self.squads[q].heal = false;
                     self.squads[q].guard = None;
@@ -1542,7 +1943,19 @@ impl<W: World> Game<W> {
                     return false;
                 }
                 sq.queue[sq.queued as usize] = o;
+                sq.queue_form[sq.queued as usize] = (0.0, 0.0, 0.0);
                 sq.queued += 1;
+                true
+            }
+            // The spread and facing a drag gave the order just queued: kept
+            // with it, or at once if the squad was idle and took it now.
+            Cmd::QueueForm(q, x, fx, fy) if ok(q) => {
+                let q = q as usize;
+                let form = (if x.is_finite() && x > 0.0 { x } else { 0.0 }, if fx.is_finite() { fx } else { 0.0 }, if fy.is_finite() { fy } else { 0.0 });
+                match self.squads[q].queued as usize {
+                    0 => self.queue_form_now(q, form),
+                    n => self.squads[q].queue_form[n - 1] = form,
+                }
                 true
             }
             Cmd::Link(a, b) if ok(a) && ok(b) && a != b => {
@@ -1758,6 +2171,12 @@ impl<W: World> Game<W> {
             Cmd::FormFace(q, x, y) if ok(q) => {
                 let q = q as usize;
                 let Some(f) = unit((x, y)).filter(|_| x.is_finite() && y.is_finite()) else { return false };
+                // On its way, it walks facing the way it goes and turns on
+                // arriving (`Squad::end_face`).
+                if self.squads[q].dest.is_some() {
+                    self.squads[q].end_face = Some(f);
+                    return true;
+                }
                 let was = self.squads[q].form_face;
                 self.squads[q].form_face = f;
                 if was != f && self.idle(q) && !self.squads[q].heal {
@@ -1776,6 +2195,7 @@ impl<W: World> Game<W> {
                     self.squads[q].spread_x = 0.0;
                 }
                 self.squads[q].spread = spread;
+                self.set_frontage(q);
                 // A squad standing still forms up where it stands (`form_up`).
                 if was != (f, spread) && self.idle(q) && !self.squads[q].heal {
                     self.form_up(q);

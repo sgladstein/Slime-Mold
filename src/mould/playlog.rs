@@ -201,7 +201,7 @@ impl Playlog {
         let p95 = quantile(&mut self.frames, 0.95);
         self.frames.clear();
         s += &format!(
-            "t={:.0} mould={} mass={} soldiers={} squads={} bank={:.0} income={:.0} pumped={:.0} shots={} killed={} pumps={pumps} turrets={turrets} walls={walls} other={other} charge={full:.0} took={:.3} stuck={} p50={p50:.1} p95={p95:.1}\n",
+            "t={:.0} mould={} mass={} soldiers={} squads={} bank={:.0} income={:.0} pumped={:.0} shots={} killed={} pumps={pumps} turrets={turrets} walls={walls} other={other} charge={full:.0} took={:.3} stuck={} p50={p50:.1} p95={p95:.1} ceiling={} landed={} heart={}\n",
             g.time(),
             g.mould,
             g.world.mass(),
@@ -214,6 +214,13 @@ impl Playlog {
             g.killed,
             g.take_share(),
             g.stuck_run,
+            // The slime's ceiling now and its landing walkers (2026-11-29,
+            // the regrowth review: the owner asked how much of a game the
+            // slime spends near its most, which the walkers alone could
+            // not tell), and its crystal heart, members/most, or - .
+            g.ceiling.now,
+            g.ceiling.start,
+            g.origin_hud().map_or("-".to_string(), |(m, most)| format!("{m}/{most}")),
         );
         s
     }

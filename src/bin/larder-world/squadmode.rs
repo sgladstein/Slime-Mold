@@ -54,7 +54,7 @@
 //! Every action is a `Cmd`, so a squad round replays like any other.
 
 use super::*;
-use slime_mould::mould::larder_world::{Formation, NO_LINK, SPREADS, SPREAD_NAMES, SQUADS_MAX};
+use slime_mould::mould::larder_world::{Formation, MapBuild, NO_LINK, SPREADS, SPREAD_NAMES, SQUADS_MAX};
 use slime_mould::world::ui::{SquadPanel, SquadRow};
 use slime_mould::world::ui::key_name;
 
@@ -202,7 +202,66 @@ pub(super) struct SquadInput {
     split_hold: Option<usize>,
     /// The move button held (`MoveDrag`).
     pub(super) drag: Option<MoveDrag>,
+    /// The walking map to the held move's point, being built
+    /// (`RoutePreview`).
+    pub(super) route: Option<RoutePreview>,
+    /// Held moves whose ghost has shown on this PC, read from the settings
+    /// file (`GHOST_HINT_KEY`) the first time one shows.
+    ghost_hints: Option<u32>,
 }
+
+/// **The way a held move will walk** (owner 2026-11-29 06:11Z: "Show the
+/// route line while the button is held, not only after letting go."): a
+/// walking map to the held point, built here in the window a slice a
+/// frame (`ROUTE_POPS`), and drawn as a sent order's chevrons
+/// (`draw.rs::order_path`, `Game::route_on`). The game builds a map only
+/// for an order that has gone, and asking it for one early would change
+/// the order its maps are built in, so replays. The point is fixed while
+/// the button is held (a drag turns and spreads round it), so one map
+/// serves the whole hold and the squads commanded with it.
+pub(super) struct RoutePreview {
+    /// The cell the map is to, and the point the drag holds.
+    cell: usize,
+    pub(super) goal: (f32, f32),
+    build: Option<MapBuild>,
+    /// The distances, once built.
+    pub(super) map: Vec<u32>,
+}
+
+/// `cell`, or the nearest cell to it `ok` marks open (rings outward to
+/// 8 cells, `paths::GOAL_SEARCH`, the reach an order's goal looks for
+/// ground), else `cell`.
+fn nearest_ok(w: usize, h: usize, ok: &[bool], cell: usize) -> usize {
+    if ok[cell] {
+        return cell;
+    }
+    let (x, y) = ((cell % w) as i64, (cell / w) as i64);
+    for r in 1..=8i64 {
+        for dy in -r..=r {
+            for dx in -r..=r {
+                let (nx, ny) = (x + dx, y + dy);
+                if dx.abs().max(dy.abs()) == r && nx >= 0 && ny >= 0 && nx < w as i64 && ny < h as i64 && ok[ny as usize * w + nx as usize] {
+                    return ny as usize * w + nx as usize;
+                }
+            }
+        }
+    }
+    cell
+}
+
+/// Cells a frame the preview map takes (`MapBuild::advance`). A whole
+/// 512 x 320 map is 5.3 to 6.2 ms on the cloud CPU (Engine's bench,
+/// 11-21), about 35 ns a cell, so this is about 1 ms a frame there and a
+/// planet's map is done in a few frames, before the ghost shows
+/// (`GHOST_SECS`).
+const ROUTE_POPS: usize = 32_768;
+
+/// How many held moves show the hint under the ghost (owner 2026-11-29
+/// 06:13Z, yes to a first-time hint, "drag to spread, move around to
+/// turn"), and the settings key that counts them.
+pub(super) const GHOST_HINTS: u32 = 3;
+const GHOST_HINT_KEY: &str = "ghost_hints";
+pub(super) const GHOST_HINT: &str = "Drag to spread, move around to turn";
 
 /// **The move button held** (owner 2026-11-28 06:12Z: "if you just click
 /// move that works as it does today but if you click and hold the ghost
@@ -237,18 +296,27 @@ pub(super) struct MoveDrag {
     dragged: bool,
     /// The spread the drag has set, 0 none.
     sent: f32,
+    /// Shift held as it went down: the button coming up queues the order
+    /// (`Cmd::SquadQueue`) with the drag's spread and facing
+    /// (`Cmd::QueueForm`; owner 2026-11-29 06:12Z, yes to "Shift-queued
+    /// moves take a drag's spread and facing too"). Before, a queued move
+    /// went on the press, with no ghost and no drag.
+    pub(super) queue: bool,
 }
+
+/// One ghost place: where a soldier will stand, and whether one can.
+pub(super) type GhostStand = ((f32, f32), bool);
 
 impl MoveDrag {
     /// A held move already showing its ghost, without a drag (a film's
     /// `card=ghost` step).
     pub(super) fn shown_at(q: u8, at: (f32, f32), order: Option<Order>, spread: f32, face: Option<(f32, f32)>) -> MoveDrag {
-        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread }
+        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false }
     }
 
     /// The button went down sending squad `q` on order `o` at `at`.
-    fn down(q: u8, at: (f32, f32), o: Order) -> MoveDrag {
-        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0 }
+    fn down(q: u8, at: (f32, f32), o: Order, queue: bool) -> MoveDrag {
+        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue }
     }
 }
 
@@ -676,17 +744,16 @@ impl App {
                         };
                         // Shift queues it (`Cmd::SquadQueue`).
                         let shift = self.shift;
-                        // A move or a guard, not queued and not on the
+                        // A move or a guard, queued or not, not on the
                         // minimap, waits for the button to come up
                         // (`MoveDrag`): held, its ghost shows, and a drag
-                        // spreads and turns it. A drain, a build or a queued
-                        // order goes now.
+                        // spreads and turns it. A drain or a build goes now.
                         let point = match o {
                             Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y) => Some((x, y)),
                             _ => None,
                         };
-                        if let Some(at) = point.filter(|_| !shift && self.cursor_minimap().is_none()) {
-                            self.sq.as_mut().unwrap().drag = Some(MoveDrag::down(q, at, o));
+                        if let Some(at) = point.filter(|_| self.cursor_minimap().is_none()) {
+                            self.sq.as_mut().unwrap().drag = Some(MoveDrag::down(q, at, o, shift));
                         } else if let Some(g) = self.game.as_mut() {
                             g.apply(if shift { Cmd::SquadQueue(q, o) } else { Cmd::SquadOrder(q, o) });
                         }
@@ -965,7 +1032,7 @@ impl App {
 
     /// The held move button, each frame (`MoveDrag`): the ghost once held
     /// or dragged, and the spread from the cursor's distance once dragged.
-    fn move_drag(&mut self, dt: f32) {
+    pub(super) fn move_drag(&mut self, dt: f32) {
         let Some(mut d) = self.sq.as_ref().and_then(|sq| sq.drag) else { return };
         let cursor = self.controls.cursor.and_then(|c| self.camera.world_at(c));
         let zoom = self.camera.zoom.max(1e-6);
@@ -980,6 +1047,24 @@ impl App {
             return;
         }
         d.held += dt;
+        // The route's map to the held point (`RoutePreview`): a new one
+        // when the point is new, then a slice a frame till it is done.
+        let (w, h) = g.world.size();
+        let cell = (d.at.1.clamp(0.0, h as f32 - 1.0) as usize) * w + d.at.0.clamp(0.0, w as f32 - 1.0) as usize;
+        let mut route = self.sq.as_mut().unwrap().route.take().filter(|r| r.cell == cell);
+        let r = route.get_or_insert_with(|| {
+            let ok = g.standable_cells();
+            // A point on rock or a wall maps from the nearest standable
+            // cell, as an order's goal is moved onto ground.
+            let goal = nearest_ok(w, h, &ok, cell);
+            RoutePreview { cell, goal: d.at, build: Some(MapBuild::new(w, h, goal, ok)), map: Vec::new() }
+        });
+        if let Some(b) = r.build.as_mut() {
+            b.advance(w, h, ROUTE_POPS);
+            if b.done() {
+                r.map = r.build.take().unwrap().map();
+            }
+        }
         // No cursor over the world (it is over the HUD, or a film has
         // none): the spread and the facing stay as they are.
         let dist = cursor.map(|c| (c.0 - d.at.0).hypot(c.1 - d.at.1));
@@ -993,14 +1078,55 @@ impl App {
                 d.face = Some(((c.0 - d.at.0) / dist, (c.1 - d.at.1) / dist));
             }
         }
-        self.sq.as_mut().unwrap().drag = Some(d);
+        let sq = self.sq.as_mut().unwrap();
+        sq.drag = Some(d);
+        sq.route = route;
+        // The first few held moves on this PC say what a drag does
+        // (`GHOST_HINTS`): counted from the settings file once one shows.
+        if d.shown && sq.ghost_hints.is_none() {
+            let saved = if self.window.is_some() { settings::get(GHOST_HINT_KEY).and_then(|v| v.parse().ok()).unwrap_or(0) } else { 0 };
+            self.sq.as_mut().unwrap().ghost_hints = Some(saved);
+        }
+    }
+
+    /// Whether the held move's route map is built (`RoutePreview`).
+    pub(super) fn move_route_built(&self) -> bool {
+        self.sq.as_ref().and_then(|sq| sq.route.as_ref()).is_some_and(|r| r.build.is_none())
+    }
+
+    /// The hint under the ghost (`GHOST_HINT`) shows: the first few held
+    /// moves, with Options' Hints on.
+    pub(super) fn ghost_hint(&self) -> bool {
+        // A film runs no hints pass (`Hints::update`), so shows it unless
+        // `LARDER_HINTS=off`.
+        let on = if self.window.is_some() { self.hints.on } else { std::env::var("LARDER_HINTS").as_deref() != Ok("off") };
+        on && self.sq.as_ref().is_some_and(|sq| sq.drag.is_some_and(|d| d.shown) && sq.ghost_hints.is_some_and(|n| n < GHOST_HINTS))
     }
 
     /// The move button came up (or the window lost it): the held move
     /// goes, with the spread and the facing its drag set (`MoveDrag`).
     pub(super) fn move_send(&mut self) {
         let Some(d) = self.sq.as_mut().and_then(|sq| sq.drag.take()) else { return };
+        let sq = self.sq.as_mut().unwrap();
+        sq.route = None;
+        // One more held move seen with its hint (films keep nothing).
+        if let (true, Some(n)) = (d.shown, sq.ghost_hints.filter(|&n| n < GHOST_HINTS)) {
+            sq.ghost_hints = Some(n + 1);
+            if self.window.is_some() && self.hints.on {
+                let _ = settings::set(GHOST_HINT_KEY, &(n + 1).to_string());
+            }
+        }
         let (Some(o), Some(g)) = (d.order, self.game.as_mut()) else { return };
+        if d.queue {
+            g.apply(Cmd::SquadQueue(d.q, o));
+            if d.sent > 0.0 || d.face.is_some() {
+                let f = d.face.unwrap_or((0.0, 0.0));
+                for r in g.linked(d.q as usize) {
+                    g.apply(Cmd::QueueForm(r as u8, d.sent, f.0, f.1));
+                }
+            }
+            return;
+        }
         g.apply(Cmd::SquadOrder(d.q, o));
         // After the order, which faces a line the way it is sent: the
         // drag's spread and facing for every squad that went.
@@ -1015,8 +1141,9 @@ impl App {
     }
 
     /// The ghost of the held move (`MoveDrag`): for each squad sent, where
-    /// its soldiers will stand, fine cells; and the spread, for the label.
-    pub(super) fn move_ghost(&self) -> Option<(Vec<(f32, f32)>, f32)> {
+    /// its soldiers will stand, fine cells, and whether one can stand there;
+    /// and the spread, for the label.
+    pub(super) fn move_ghost(&self) -> Option<(Vec<GhostStand>, f32)> {
         let d = self.sq.as_ref()?.drag.filter(|d| d.shown)?;
         let g = self.game.as_ref()?;
         let q = d.q as usize;
@@ -1039,7 +1166,7 @@ impl App {
                     })
                     .unwrap_or(g.squads[r].form_face)
             });
-            pts.extend(g.ghost_places(r, at, x, face));
+            pts.extend(g.ghost_stands(r, at, x, face));
         }
         Some((pts, if d.sent > 0.0 { d.sent } else { g.spread_own(q) }))
     }

@@ -304,6 +304,18 @@ twin):
   its home and grows back
   ([playtest](../../Reports/playtest-2026-11-27/README.md); its round 2,
   tougher slime and sooner mini-bosses, leaves this rule as it is).
+- Regrowth (2026-11-29, the owner's ask for curves after a quarter to
+  nine tenths killed; run seed 1, planets 1-4, the squad on hold fire,
+  `LARDER_CULL`): every planet's ceiling was its slots, twice its landing,
+  reached at 3:20, 1:21, 3:42 and 5:54. At the ceiling its walkers bank
+  energy they cannot bud with, so a 25% cut was back to 90% in 2-35 s
+  (planet 1, 8 s); 50% took 0:37-2:35, 75% 1:30-4:30, 90% 3:12 (planet 1)
+  and 5:46 (planet 4). Planet 2 never came back from 90% (2,075 walkers
+  could not hold a crystal the standing squad guarded, and starved);
+  planet 3 lost crystals and sat at about 70%. His play logs (75 games,
+  11-18 to 11-29) had the slime within 10% of twice its landing for 48 of
+  526 minutes, almost all on planets 1-2
+  ([page](../../Reports/slime-regrowth-2026-11-29/index.html)).
 - Measured 11-22 (run seeds, greedy, software GPU): planet 3 seeds 2 and 3
   hold within 4% of their landing (41,022 and 34,718) to 1:20, where the
   first cut had them at 12,000-15,000 by 0:45; seed 1's squad takes a

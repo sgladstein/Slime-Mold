@@ -2,10 +2,11 @@
 title: Scent and trail fields
 kind: mechanism
 status: open
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - Reports/lab-hunt-2026-11-26/README.md
   - Reports/lab-walker-sort-2026-11-24/README.md
+  - Reports/prey-charge-2026-11-29/README.md
   - Reports/scent-review-2026-11-28/README.md
   - Reports/smell-experiment-2026-11-28/README.md
 code:
@@ -16,6 +17,7 @@ code:
   - BigParams::scent_offset
   - HUNT_PULL
   - LURE_PULL
+  - Settings::prey_charge
   - Settings::prey_life
   - Settings::prey_news
 ---
@@ -43,15 +45,13 @@ on planet 1). The trail and scent passes are 37% of the GPU step on planet
 *Results*). The hunt's map is a disc round the squad, and shortest paths
 bring the body in on one front ([hunt](../../Reports/lab-hunt-2026-11-26/README.md)).
 
-The Experiments switch `prey` (off by default) adds a smell the squad
-lays and the view draws: a GPU field (`prey_life=2`, the germ fields'
-fourth block) that slime near it follows up its log and eats as it goes,
-and news of it that runs a cell a fine step through connected slime
-(`prey_news=5`, the fifth block). The hunt's map still brings slime that
-neither smells nor hears. It costs +0.1 ms a step and +0.05 ms a frame on
-the 1070, and in 144 PC games it played as today on planet 2 and a little
-deadlier on planet 4 ([smell experiment](../../Reports/smell-experiment-2026-11-28/README.md)).
-Its trail's looks, 11-29: [prey trail looks](../../Reports/prey-trail-looks-2026-11-29/README.md).
+The Experiments switch `prey` (off by default) adds a trail the squad
+lays and the view draws, news of it through connected slime, and since
+11-29 a charge: slime that smells it bolts for the nearest soldier at 2x
+its pace and half the slime that heard rallies at 1.5x. The lean alone
+changed no game; with the charge the planet 2 bots fell sooner on 10 of
+10 pairs ([smell experiment](../../Reports/smell-experiment-2026-11-28/README.md),
+[prey charge](../../Reports/prey-charge-2026-11-29/README.md)). Its looks: [prey trail looks](../../Reports/prey-trail-looks-2026-11-29/README.md).
 
 ## Owner's word
 
@@ -66,6 +66,9 @@ Its trail's looks, 11-29: [prey trail looks](../../Reports/prey-trail-looks-2026
   can smell you that information goes to all connected slime".
 - 2026-11-28 18:28Z, card: "As an Experiments switch" (the trail and the
   news, `try=prey`).
+- 2026-11-29 07:14Z: "I didn't really feel like it made a huge difference
+  when some slime smelled me. so if it doesn't signficantly impact the
+  slime behavior then it is pointless." 07:45Z, card: "It charges you".
 
 ## Tried and rejected
 
@@ -91,6 +94,7 @@ Its trail's looks, 11-29: [prey trail looks](../../Reports/prey-trail-looks-2026
 
 - [scent-review-2026-11-28](../../Reports/scent-review-2026-11-28/README.md), *The fields*, *Findings*, *Ideas, ranked*.
 - [smell-experiment-2026-11-28](../../Reports/smell-experiment-2026-11-28/README.md), stage 0, stage 1, *In the game*.
+- [prey-charge-2026-11-29](../../Reports/prey-charge-2026-11-29/README.md), *Why the trail did little*, *Games*.
 - [lab-hunt-2026-11-26](../../Reports/lab-hunt-2026-11-26/README.md).
 - [lab-walker-sort-2026-11-24](../../Reports/lab-walker-sort-2026-11-24/README.md), *Results*.
 - Page archive: [`Reports/scent-review-2026-11-28/`](../../Reports/scent-review-2026-11-28/index.html).

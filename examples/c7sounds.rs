@@ -33,7 +33,7 @@ fn main() {
     let mut samples = Vec::new();
     let mut buf = vec![0.0f32; 800 * 2];
     let grain = |kind, gain, pan, delay| SoundCmd::Grain { kind, pan, gain, delay };
-    let body = |slot, level, pitch, breath, rough, pan| SoundCmd::Body { slot, level, pitch, breath, rough, bright: 0.0, pan };
+    let body = |slot, level, pitch, breath, rough, pan| SoundCmd::Body { slot, level, pitch, breath, rough, bright: 0.0, attack: 0.5, pan };
     // (seconds, what, the commands at its start; a closure for the ones
     // that run every frame).
     type Each = Box<dyn Fn(f32) -> Vec<SoundCmd>>;

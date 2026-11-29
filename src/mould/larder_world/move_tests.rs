@@ -574,3 +574,100 @@ fn probe_order() {
         }
     }
 }
+
+/// A squad of `n` sent onto the nearest crystal 25 cells or more away with
+/// a finished pump on it, in a ring at spread step `spread`, as a right
+/// click on the pump sends it; 40 s on.
+fn ring_round_pump(planet: u32, seed: u64, n: usize, spread: u8) -> Game<BigDish> {
+    let m = crate::mould::levelgen::level(seed, planet);
+    let mut g = move_game(&m, seed, n);
+    let at = g.middle(0).unwrap();
+    let sc = g.s();
+    let d = |c: (f32, f32)| (c.0 - at.0).hypot(c.1 - at.1);
+    let cs = g.world.crystals();
+    let &(c, _) = cs.iter().filter(|c| c.1 > 0.0 && d(c.0) > 25.0 * sc).min_by(|a, b| d(a.0).total_cmp(&d(b.0))).unwrap();
+    assert!(g.build(Kind::Pump, c));
+    let b = g.buildings.len() - 1;
+    (g.buildings[b].built, g.buildings[b].hp) = (1.0, g.buildings[b].max_hp);
+    g.apply(Cmd::Formation(0, Formation::Ring, spread));
+    g.apply(Cmd::SquadOrder(0, Order::Move(c.0, c.1)));
+    for _ in 0..40 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+    }
+    g
+}
+
+/// A ring sent onto a pump stands round the whole crystal (owner
+/// 2026-11-29 05:02Z: "if you set the circle formation around a pump, they
+/// cannot pathfind their way there"). Before, the ring stood round the
+/// point it stopped at, by the near rim: half its places fell in the
+/// crystal, and 0 or 1 of a ring of 12 or 24 stood in its place 40 s on
+/// (planets 1 and 8, seeds 1 to 3); after, 287 of 288 over the same runs
+/// at three spreads. Here planet 1 seed 1, both sizes, tight and wide.
+#[test]
+fn a_ring_sent_onto_a_pump_stands_round_it() {
+    for (n, spread) in [(12, 0u8), (24, 0), (24, 4)] {
+        let g = ring_round_pump(1, 1, n, spread);
+        let sc = g.s();
+        let ms = g.members(0);
+        let c = g.squads[0].round.expect("sent onto the crystal");
+        let off: Vec<f32> = ms.iter().map(|&k| g.goal_raw(k).map_or(f32::MAX, |p| (g.soldiers[k].x - p.0).hypot(g.soldiers[k].y - p.1) / sc)).collect();
+        let placed = off.iter().filter(|&&d| d < 1.0).count();
+        assert!(placed + 1 >= ms.len(), "n {n} spread {spread}: {placed} of {} in their places, {off:?}", ms.len());
+        // All the way round: a member in every quarter round the crystal.
+        let mut quarters = [false; 4];
+        for &k in &ms {
+            let a = (g.soldiers[k].y - c.1).atan2(g.soldiers[k].x - c.0).rem_euclid(std::f32::consts::TAU);
+            quarters[((a / std::f32::consts::FRAC_PI_2) as usize).min(3)] = true;
+        }
+        assert!(quarters.iter().all(|&q| q), "n {n} spread {spread}: round the crystal, {quarters:?}");
+    }
+}
+
+/// The blob's even rows (owner 2026-11-29 05:02Z: "it should be more
+/// orderly"; 05:04Z: "as tight as possible"): each place a gap from its
+/// nearest, about half as wide as the sunflower it replaced, and the
+/// places for one fewer are those for n bar the last, so a loss moves
+/// nobody else.
+#[test]
+fn the_blob_stands_in_even_rows() {
+    for n in [7usize, 12, 19, 24, 40, 100] {
+        let p: Vec<(f32, f32)> = (0..n).map(|r| Formation::Blob.offset(r, n, 1.0)).collect();
+        for i in 0..n {
+            let near = (0..n).filter(|&j| j != i).map(|j| (p[i].0 - p[j].0).hypot(p[i].1 - p[j].1)).fold(f32::MAX, f32::min);
+            assert!((near - 1.0).abs() < 1e-3, "n {n}: place {i}'s nearest is {near} gaps");
+        }
+        let wide = p.iter().map(|q| q.0.hypot(q.1)).fold(0.0, f32::max);
+        let spiral = (0..n).map(|k| slot(k, 1.0)).map(|q| q.0.hypot(q.1)).fold(0.0, f32::max);
+        assert!(wide < 0.62 * spiral + 1.0, "n {n}: {wide} gaps out against the spiral's {spiral}");
+        let fewer: Vec<(f32, f32)> = (0..n - 1).map(|r| Formation::Blob.offset(r, n - 1, 1.0)).collect();
+        assert_eq!(&p[..n - 1], &fewer[..], "n {n}: one fewer keeps the rest");
+    }
+}
+
+/// A Shift-queued move takes its drag's spread and facing when it starts
+/// (owner 2026-11-29 06:12Z).
+#[test]
+fn a_queued_move_takes_its_drags_spread_and_facing() {
+    let m = crate::mould::levelgen::level(1, 1);
+    let mut g = move_game(&m, 1, 12);
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    let a = g.middle(0).unwrap();
+    let sc = g.s();
+    let to = g.nearest_standable((a.0 + 12.0 * sc, a.1), 8.0 * sc).unwrap();
+    g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    g.apply(Cmd::SquadQueue(0, Order::Move(a.0, a.1)));
+    g.apply(Cmd::QueueForm(0, 2.0, 0.0, 1.0));
+    assert_eq!(g.squads[0].queued, 1);
+    assert!(g.spread_own(0) < 1.5, "not yet");
+    for _ in 0..30 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+        if g.squads[0].queued == 0 {
+            break;
+        }
+    }
+    assert_eq!(g.squads[0].queued, 0, "the queued move started");
+    assert!((g.spread_own(0) - 2.0).abs() < 1e-4, "at its drag's spread: {}", g.spread_own(0));
+    let f = g.squads[0].end_face.unwrap_or(g.squads[0].form_face);
+    assert!(f.1 > 0.99, "facing its drag's way, south: {f:?}");
+}
