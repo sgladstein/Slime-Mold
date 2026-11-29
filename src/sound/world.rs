@@ -903,8 +903,12 @@ const VOICE_LEVEL: f32 = 0.12;
 /// full level all planet, 22% of a planet 2 fight's energy (`mix: voice
 /// -6.5 dB`, second only to the music): a constant, the thing he asked
 /// not to have (11-28: "I don't want anything that just becomes constant").
-/// 0.2 is 14 dB down; an attack brings it back to full.
-const VOICE_REST: f32 = 0.2;
+/// 0.2 was 14 dB down; an attack brought it back to full. Since the deep
+/// creature (`sound::creature`, his pick B4, 2026-11-29) its own rest is
+/// already about 14 dB under its attack (a slow breath, the odd far
+/// groan), so this keeps only 4.4 dB more: at 0.2 the cave's suspense at
+/// rest, the thing he asked to keep, would fall under the music.
+const VOICE_REST: f32 = 0.6;
 /// Seconds a raid's, a surge's, a mini-boss's or a wall bite's kick takes
 /// to fade from the slime's attack.
 const ATTACK_FADE: f32 = 6.0;
@@ -991,7 +995,7 @@ impl WorldListener {
         let breath = BREATH * (1.0 - 0.4 * hunger + 1.4 * self.flinch);
         let rough = (0.15 + 0.7 * hunger + 0.3 * self.flinch).min(1.0);
         let (pan, _) = ear.place(g.core);
-        out.push(SoundCmd::Body { slot: 0, level, pitch, breath, rough, bright: eating, pan: pan * 0.5 });
+        out.push(SoundCmd::Body { slot: 0, level, pitch, breath, rough, bright: eating, attack: self.attack, pan: pan * 0.5 });
     }
 }
 
@@ -1370,7 +1374,7 @@ impl WorldListener {
         if g.end.is_some() {
             self.held.clear();
             for slot in 1..4 {
-                out.push(SoundCmd::Body { slot, level: 0.0, pitch: PITCH * 1.5, breath: BREATH * 2.0, rough: 0.3, bright: 0.0, pan: 0.0 });
+                out.push(SoundCmd::Body { slot, level: 0.0, pitch: PITCH * 1.5, breath: BREATH * 2.0, rough: 0.3, bright: 0.0, attack: 0.0, pan: 0.0 });
             }
             return;
         }
@@ -1456,11 +1460,11 @@ impl WorldListener {
             let breath = BREATH * 2.0 * (1.0 - 0.3 * wither + 3.0 * charge);
             let rough = (0.25 + 0.65 * wither + 0.3 * charge).min(1.0);
             let (pan, _) = ear.place(p.at);
-            out.push(SoundCmd::Body { slot: p.slot, level, pitch, breath, rough, bright: 0.0, pan });
+            out.push(SoundCmd::Body { slot: p.slot, level, pitch, breath, rough, bright: 0.0, attack: charge.max(self.attack), pan });
         }
         for (slot, v) in voiced.iter().enumerate().skip(1) {
             if !v {
-                out.push(SoundCmd::Body { slot: slot as u8, level: 0.0, pitch: PITCH * 1.5, breath: BREATH * 2.0, rough: 0.3, bright: 0.0, pan: 0.0 });
+                out.push(SoundCmd::Body { slot: slot as u8, level: 0.0, pitch: PITCH * 1.5, breath: BREATH * 2.0, rough: 0.3, bright: 0.0, attack: 0.0, pan: 0.0 });
             }
         }
         let at = if lost > 0.0 { (lx / lost, ly / lost) } else { ear.centre };
@@ -1561,26 +1565,29 @@ mod tests {
     /// surge here), then falls back as the kick fades.
     #[test]
     fn the_voice_rises_in_an_attack() {
-        let body = |cmds: &[SoundCmd]| cmds.iter().find_map(|c| if let SoundCmd::Body { level, .. } = c { Some(*level) } else { None }).unwrap();
+        let body = |cmds: &[SoundCmd]| cmds.iter().find_map(|c| if let SoundCmd::Body { level, attack, .. } = c { Some((*level, *attack)) } else { None }).unwrap();
         let g0 = small(2);
         let mut l = WorldListener::new(&g0);
         let ear = whole(&g0);
-        let mut rest = 0.0;
+        let mut rest = (0.0, 0.0);
         for _ in 0..60 {
             rest = body(&l.hear(&g0, ear, 1.0 / 60.0, false));
         }
         let mut g = small(2);
         g.surges += 1;
-        let mut hot = 0.0;
+        let mut hot = (0.0, 0.0);
         for _ in 0..90 {
             hot = body(&l.hear(&g, ear, 1.0 / 60.0, false));
         }
-        assert!(hot > rest * 3.0, "an attack brings the voice up: {rest} -> {hot}");
+        // The level rises by `1 / VOICE_REST`; the creature's own attack
+        // (its growl, roar and snarls) does the rest.
+        assert!(hot.0 > rest.0 * 1.4, "an attack brings the voice up: {rest:?} -> {hot:?}");
+        assert!(rest.1 < 0.2 && hot.1 > 0.5, "and tells the creature it attacks: {rest:?} -> {hot:?}");
         for _ in 0..(60 * 20) {
             body(&l.hear(&g, ear, 1.0 / 60.0, false));
         }
         let after = body(&l.hear(&g, ear, 1.0 / 60.0, false));
-        assert!(after < hot * 0.5, "and it settles after: {hot} -> {after}");
+        assert!(after.0 < hot.0 * 0.8 && after.1 < hot.1 * 0.5, "and it settles after: {hot:?} -> {after:?}");
     }
 
     /// The mould's voice is there while the mould lives (quietly, at
