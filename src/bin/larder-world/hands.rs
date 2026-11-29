@@ -96,6 +96,17 @@ pub(super) fn plan(g: &mut Game<GpuWorld>, hand: &str) {
     if hand == "origin2" {
         return origin2_hand(g);
     }
+    // `still` (2026-11-29, the regrowth graphs): the squad stands where it
+    // landed on hold fire, so the slime grows with nothing cutting it (with
+    // `set=drain=0` nothing bites the squad either).
+    if hand == "still" {
+        for k in 0..g.soldiers.len() {
+            if g.soldiers[k].alive && g.soldiers[k].stance != Stance::HoldFire {
+                g.apply(Cmd::Stance(k, Stance::HoldFire));
+            }
+        }
+        return;
+    }
     if let Some(spec) = hand.strip_prefix("movetour") {
         return move_tour(g, spec);
     }

@@ -116,6 +116,14 @@ pub struct OriginRules {
     /// 48-soldier rush won at 1:16 with none lost; at 4 s and 2%, at 1:39
     /// with 10 lost (52: 1:36, 7 lost); with no pause, 44 at 2:05 with 34
     /// lost and 24 wiped (planet 2, size 700, run seed 1, lavapipe).
+    /// `hurt` 0 since 11-29 (the owner's planet 1, 07:04Z: "i was about to
+    /// beat the heart on planet 1 and then it regrouped and was huge
+    /// again", 07:10Z: "i think i was actively shooting it"): at 2% of its
+    /// most a second, 14 of planet 1's 700, a small squad's steady fire
+    /// (each member 12 blows) killed fewer, so it counted as calm and
+    /// refilled every 2 s under fire, widest when nearly broken. Now any
+    /// member lost holds it for `quiet` seconds: it refills only when the
+    /// shooting stops.
     pub quiet: f32,
     pub hurt: f32,
     /// The late last stand (`StandRules`, from planet 4) gathers free
@@ -135,7 +143,7 @@ pub struct OriginRules {
 
 impl Default for OriginRules {
     fn default() -> Self {
-        OriginRules { on: false, dense: 0.85, after: 120.0, size: 400.0, most: 1.0, grow_every: 2.0, widen: 0.5, floor: 0.1, floor_min: 50.0, near: 30.0, call_loss: 0.02, call_every: 20.0, armour: 12, bite: 2, every: 12.0, lunge: 8.0, cap: 0.4, cap_most: 20.0, lunge_leash: 2.5, quiet: 4.0, hurt: 0.02, gather_most: 2.0 }
+        OriginRules { on: false, dense: 0.85, after: 120.0, size: 400.0, most: 1.0, grow_every: 2.0, widen: 0.5, floor: 0.1, floor_min: 50.0, near: 30.0, call_loss: 0.02, call_every: 20.0, armour: 12, bite: 2, every: 12.0, lunge: 8.0, cap: 0.4, cap_most: 20.0, lunge_leash: 2.5, quiet: 4.0, hurt: 0.0, gather_most: 2.0 }
     }
 }
 

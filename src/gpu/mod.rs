@@ -612,6 +612,10 @@ pub struct Settings {
     /// (0.32 against 0.35 with `stream` alone);
     /// `Reports/streaming-slime-2026-11-28/`.
     pub stream_lanes: f32,
+    /// **The cull** (2026-11-29, the regrowth graphs): a measuring tool
+    /// that `LARDER_CULL` sets for a few frames, never a key or a rule:
+    /// each ordinary walker dies with this chance a fine step (`life`).
+    pub cull: f32,
     /// **The tether** (`tether=N`, 2026-11-18, the Enemy lane, from the
     /// Lab's one-body prototype; 0 off, as here): a walker on its own way
     /// out from the body (a breakaway, a cut-off walker making for food;
@@ -1037,6 +1041,7 @@ impl Settings {
             prey_news: 0.0,
             stream: 0.0,
             stream_lanes: 0.0,
+            cull: 0.0,
             tether: 0,
             crystal_keep: false,
             ceiling: 0,
@@ -2890,10 +2895,10 @@ impl Engine {
         let q = |v: f32, k: f32| (v.max(0.0) * k).round().min(255.0) as u32;
         b.extend(u32_bytes(&[q(s.level_blows, 16.0) | q(s.level_speed, 256.0) << 8 | q(s.level_bite, 16.0) << 16]));
         // The hunt's pull (`hunt_pull`), only while its trail is written,
-        // a spare word, the streaming body's lean (`stream`) and a spare
-        // word.
+        // the cull (`cull`, a measuring tool), the streaming body's lean
+        // (`stream`) and its lanes.
         let h = |v: f32| if self.hunted { v } else { 0.0 };
-        b.extend(f32_bytes(&[h(s.hunt_pull), 0.0, s.stream, s.stream_lanes]));
+        b.extend(f32_bytes(&[h(s.hunt_pull), s.cull, s.stream, s.stream_lanes]));
         assert_eq!(b.len(), PREY_AT, "Params rows before the prey trail moved");
         // The prey trail (`prey_life`): its keep a fine step from its
         // half-life, the fine steps a second being `PREY_TPS` x those a
