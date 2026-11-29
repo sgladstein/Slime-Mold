@@ -110,6 +110,12 @@ pub(super) struct Plan {
     /// arm lost every step 7 and 8. Step 7 Safe seed 1, lavapipe, plan +
     /// hold10: lost at 252 s with the torch needle, won at 171 s with a
     /// Germ (slime 45k to 11k by 1:00). 0: off.
+    ///
+    /// 1 (the default since 11-29) buys it for the Sporer only; 2 for every
+    /// slime. Curve 47821972 (the owner's PC, steps 1-12, all pips, seeds
+    /// 1-3, counter for every slime against none): Sporer won 10 to 1, but
+    /// the Bomb lost the Swarmer 3 to 11 and the Flare the Sleeper 1 to 4;
+    /// the rest within a game or two. Overall 33 to 40, differing 9:16.
     pub counter: u32,
     /// The unlocks the run owns (`Run::has` keys); None: walls only.
     pub own: Option<Vec<String>>,
@@ -519,7 +525,7 @@ impl Plan {
             "take" => self.take = whole(v)?.min(1),
             "shop" => self.shop = v.split('/').filter(|s| !s.is_empty()).map(String::from).collect(),
             "cards" => self.cards = whole(v)?.min(2),
-            "counter" => self.counter = whole(v)?.min(1),
+            "counter" => self.counter = whole(v)?.min(2),
             "think" => self.think = whole(v)?.min(1),
             "own" => self.own = Some(v.split('/').filter(|s| !s.is_empty()).map(String::from).collect()),
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
