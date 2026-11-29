@@ -172,10 +172,14 @@ const LP_HZ: f32 = 12_000.0;
 /// down 6 dB, the hits 3 dB, the slime's bodies (its drone), textures (kill
 /// pops, withering) and single grains up (the score's own rise is
 /// `score::SCORE_LEVEL`). Measured with E: guns 13%, hits 4%, music 42%,
-/// drone 17%.
-pub const BAL_GUN: f32 = 0.5;
+/// drone 17%. 2026-11-29, the owner on the slime voices page: "Drop the
+/// guns down a bit more They still dominate": 0.5 -> 0.3 (another 4.4 dB,
+/// 10.5 dB under where they were before E), the hits 0.7 -> 0.55 (2 dB).
+/// A shot is a sharp transient over a soft bed, so it reads louder than
+/// its share of the energy says.
+pub const BAL_GUN: f32 = 0.3;
 /// Hits on slime (`SoundCmd::Impact`), see `BAL_GUN`.
-pub const BAL_IMPACT: f32 = 0.7;
+pub const BAL_IMPACT: f32 = 0.55;
 /// The slime's bodies (`SoundCmd::Body`, its drone), see `BAL_GUN`.
 pub const BAL_BODY: f32 = 2.0;
 /// Textures (kill pops, withering, feeding), see `BAL_GUN`.
@@ -1724,7 +1728,8 @@ mod tests {
             (tail, bright, rms(&x))
         };
         for v in GunVoice::ALL {
-            assert!(shot(v, 0.0).2 > 0.005, "{v:?} made no sound");
+            // A shot plays at `BAL_GUN` times its gain (0.5 when this floor was set).
+            assert!(shot(v, 0.0).2 > 0.01 * BAL_GUN, "{v:?} made no sound");
         }
         let (long, _, _) = shot(GunVoice::Long, 0.0);
         let (carbine, _, _) = shot(GunVoice::Carbine, 0.0);

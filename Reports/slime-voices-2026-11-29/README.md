@@ -23,3 +23,7 @@ creature (breath, a growl opening in an attack, snarls), B wet and gurgling
 (bubbles pouring, slaps, a sucking stream), C hive (clicks and a swarm
 buzz), D whispers (a hissing chorus, glassy shrieks). Rest against attack
 as made: A 31 dB, B 19 dB, C 40 dB, D 26 dB.
+
+## Round two: deep creature (2026-11-29 05:37Z)
+
+The owner picked A, deep creature: "Give me some more directions/samples within deep creature to really come to agreement. Drop the guns down a bit more They still dominate". Page https://claude.ai/artifact/QQUz9hio5bFRQGYhiFVqxL, saved in `creature/` (open `creature/index.html`; db `answers`: best A1-A6, note, general). Six variants from `creature.py` (glottal pulses through moving formants plus breath, driven by the logged attack curve): A1 breathing beast, A2 leviathan, A3 predator, A4 the gut, A5 many throats, A6 distant titan. Fight clips: the game with the guns down (`BAL_GUN` 0.3, `BAL_IMPACT` 0.55) and slime sounds muted, the variant 5 LU under that bed, matched to -14.8 LUFS; alone clips with the attack at -16 LUFS. Rest vs attack, alone: A2 -37 dB (silent at rest), the others -14 to -17 dB.

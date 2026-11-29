@@ -757,7 +757,15 @@ impl App {
 
     pub(super) fn key(&mut self, code: KeyCode, event_loop: &ActiveEventLoop) {
         match code {
-            KeyCode::KeyP | KeyCode::Pause => self.paused = !self.paused,
+            KeyCode::KeyP | KeyCode::Pause => {
+                self.paused = !self.paused;
+                // O, the key beside P, mutes everything until pressed again;
+                // twice (2026-11-29) a mute on a pause read as the sound
+                // cutting out, fixed only by a restart. Say so on each pause.
+                if !self.sound_on && self.speaker.is_some() {
+                    self.hud.alert("Sound is off: O turns it back on", None, theme::WARN);
+                }
+            }
             KeyCode::Tab => self.fast = !self.fast,
             KeyCode::KeyN if self.args.run.is_some() => self.hud.alert("Beat this planet to reach the next", None, theme::WARN),
             KeyCode::KeyN => {
@@ -812,8 +820,11 @@ impl App {
                 let what = match (self.speaker.is_some(), self.sound_on) {
                     (false, _) => "No sound on this machine",
                     (true, true) => "Sound on",
-                    (true, false) => "Sound off",
+                    (true, false) => "Sound off: O turns it back on",
                 };
+                // In the play log too, so a "cut-out" that was this key shows.
+                let t = self.game.as_ref().map_or(0.0, |g| g.time());
+                Self::log_write(&self.log_path, &format!("sound key t={t:.1} {}\n", if self.sound_on { "on" } else { "off" }));
                 self.hud.alert(what, None, theme::ACCENT);
             }
             _ => {}
