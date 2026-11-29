@@ -97,6 +97,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
    in C:\Users\Scott\Code: `scripts\pc-curve.ps1 -DryRun`, then `-Push`),
    else a named part on GitHub (`curve.yml`). Rows to Direction for the
    test 3 page (`curve_table.py`).
+   Running 11-29 04:06Z: main vs nocounter (#952's counter shell) on
+   47821972, all steps, pips, seeds 1-3 (216 games) to curve-47821972.txt;
+   the bot thread reads it. Check out `-Commit` in the PC's clone
+   (C:\Users\Scott\Code\slime-curve) before running: the script checks
+   arms against its own copy.
 2. Whether the heart siege should stay at all (hearts are not the win,
    #858): an arms pair with the siege's heart block off.
 3. Rebuild the PC league on main, then delete `PAUSE`.
