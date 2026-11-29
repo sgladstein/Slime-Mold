@@ -1,0 +1,1 @@
+log map=planet:4:10407065843957010743 seed=3340808126786135364 when=2026-11-29T05:44:10Z build=3913:f5e39c0:2026-11-29 mode=squads mission=Planet_2_of_12,_Grira tier=sprawler planet=2 run=1795927292 gun=range turrets=none bought=walls1 devices=none switches=none keys=none
