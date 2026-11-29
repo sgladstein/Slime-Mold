@@ -1,0 +1,9 @@
+<ul>
+  <li><b>How the pace works.</b> Once a second the game sets the slime's birth cap at most 0.5% over its living walkers (<code>Rules::ceiling_pace</code>, <code>set=ceiling_pace=</code>; 0 turns it off). In any one step, if more walkers are ready to bud than there is room for, each buds with a chance of room over ready. Without that second part every walker that banked energy budded in the step after a cut, and planet 1 regrew 1.5% a second.</li>
+  <li><b>Why not cap banked energy, as the card said.</b> The fed swell in the slime's look draws its walkers' energy, and a cap low enough to stop the refill (what a newborn gets) would make a slime at its most look starved.</li>
+  <li><b>What sets 3×.</b> Its slots are three times its landing, and the room its crystals give went from 1.5 to 2 times (<code>run::CEILING_GROW</code>), so the crystals it takes still decide how much of that it fills.</li>
+  <li><b>Planet 2 lost its crystals.</b> At about 11 minutes the Sprawler let go of all but one crystal next to the standing squad, and its ceiling fell to 10,699. The culls that followed fired at that lower ceiling, so its row compares badly with the others. It came back from 86% down to 90% of that ceiling in 5:54.</li>
+  <li><b>Planet 4 never stood at its new most</b> before its game ended at 36:00, so it had no culls. It grew the whole game.</li>
+  <li><b>The heart.</b> Each gulp from its crystal now brings in at most a tenth of its size, so a heart you stop shooting takes about 20 seconds to fill back up.</li>
+  <li><b>Not timed yet.</b> 1.5 times the slots means 1.5 times the threads in every per-walker pass and in the walker sort, most of them empty slots that return at once. The GTX 1070 retime is with Engine.</li>
+</ul>

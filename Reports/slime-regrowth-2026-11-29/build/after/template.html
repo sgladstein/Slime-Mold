@@ -1,0 +1,138 @@
+<title>Cuts That Stick</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: the answer first, then one panel per planet (the slime's walkers against the most it may hold, culls marked), the regrowth table, then the play logs. */
+:root {
+  --bg: #f3f1ec; --panel: #ffffff; --fg: #1f1d1a; --muted: #6b665d; --line: #dcd7cc; --grid: #ebe7de;
+  --walkers: #257de0; --ceiling: #8a8478; --cull: #ec4647; --tag: #b5650f;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17150f; --panel: #211e17; --fg: #ece7dc; --muted: #a39b8b; --line: #3a352a; --grid: #2c281f;
+  --walkers: #338ced; --ceiling: #9c9586; --cull: #eb6263; --tag: #f0a040; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #17150f; --panel: #211e17; --fg: #ece7dc; --muted: #a39b8b; --line: #3a352a; --grid: #2c281f;
+  --walkers: #338ced; --ceiling: #9c9586; --cull: #eb6263; --tag: #f0a040; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 48px; }
+main { max-width: 1180px; margin: 0 auto; display: grid; gap: 36px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.4rem; }
+.tag { font-family: var(--mono); font-size: .8rem; color: var(--tag); letter-spacing: .06em; text-transform: uppercase; }
+p { margin: 0; max-width: 70ch; }
+ul { margin: 0; padding-left: 20px; max-width: 70ch; display: grid; gap: 6px; }
+.lede, section { display: grid; gap: 14px; }
+section { padding-top: 20px; border-top: 1px solid var(--line); }
+.muted { color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 20px; }
+figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+figcaption { font-family: var(--display); font-size: 1rem; }
+figcaption .sub { font-family: var(--body); font-size: .85rem; color: var(--muted); display: block; }
+.chart { position: relative; width: 100%; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart text { fill: var(--muted); font: 11px var(--mono); font-variant-numeric: tabular-nums; }
+.chart .lbl { fill: var(--fg); }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: 12px var(--mono); font-variant-numeric: tabular-nums; color: var(--fg); white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; min-width: 640px; }
+th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { color: var(--muted); font-weight: 600; font-size: .8rem; }
+th[scope="row"], thead th:first-child { text-align: left; }
+td .sub { display: block; font-family: var(--mono); font-size: .75rem; color: var(--muted); }
+.answer { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; display: grid; gap: 10px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main>
+  <div class="lede">
+    <span class="tag">Enemy lane · 2026-11-29 · after your pick "Both: cuts stick, max to 3x", run seed 1</span>
+    <h1>Cuts that stick, and a slime that keeps growing</h1>
+    @@LEDE@@
+  </div>
+
+  <section>
+    <h2>Growth and regrowth on the new build, no squad in the fight</h2>
+    <p class="muted">The same test as <a href="index.html">this morning's page</a>, on the new build. Each planet is one game where the squad stands at the landing and can neither shoot nor be bitten. The blue line is the slime's walkers. The dashed line is the most it can hold right now (its ceiling, set by the crystals it holds, now never over three times its landing size). Each time it has stood at its ceiling for 5 seconds (or 10 minutes after the last cull), a red mark kills a random share of it over one second: 25%, then 50%, 75% and 90%. Hover for the numbers.</p>
+    <div class="grid" id="sims"></div>
+  </section>
+
+  <section>
+    <h2>Time back to 90% of its most</h2>
+    <p class="muted">From the moment of the cull, on the new build. Under each time: how far the cull took it down (the walkers its strikers hold are not culled, so a cut shows less than its share), then this morning's time for the same cut.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Planet</th><th>Landing → most</th><th>First reaches 90%</th><th>After 25% killed</th><th>50%</th><th>75%</th><th>90%</th></tr></thead>
+      <tbody>@@CULLROWS@@</tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>What changed, and what it costs</h2>
+    @@NOTE@@
+  </section>
+</main>
+
+<script>
+const D = @@DATA@@;
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function nice(max) { const p = Math.pow(10, Math.floor(Math.log10(max))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p * 4 >= max) return m * p; return 10 * p; }
+function mmss(s) { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+function chart(host, title, sub, t, m, c, culls, cLabel) {
+  const fig = document.createElement("figure");
+  const cap = document.createElement("figcaption"); cap.textContent = title;
+  if (sub) { const s = document.createElement("span"); s.className = "sub"; s.textContent = sub; cap.appendChild(s); }
+  fig.appendChild(cap);
+  const box = document.createElement("div"); box.className = "chart"; fig.appendChild(box);
+  host.appendChild(fig);
+  const W = 560, H = 260, L = 52, R = 12, T = 14, B = 26;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": title }, box);
+  const tmax = t[t.length - 1];
+  const ymax = Math.max(...m, ...c) * 1.08;
+  const ys = nice(ymax / 4), yTop = Math.ceil(ymax / ys) * ys;
+  const xs = tmax > 900 ? 300 : tmax > 400 ? 120 : 60;
+  const X = v => L + (W - L - R) * v / tmax, Y = v => H - B - (H - B - T) * v / yTop;
+  for (let v = 0; v <= yTop + 1e-6; v += ys) {
+    el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: "var(--grid)", "stroke-width": 1 }, svg);
+    el("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, svg).textContent = v >= 1000 ? (v / 1000) + "k" : v;
+  }
+  for (let v = 0; v <= tmax; v += xs) el("text", { x: X(v), y: H - 8, "text-anchor": "middle" }, svg).textContent = mmss(v);
+  (culls || []).forEach((cu, i) => {
+    el("line", { x1: X(cu.at), x2: X(cu.at), y1: T, y2: H - B, stroke: "var(--cull)", "stroke-width": 1.5, "stroke-dasharray": "2 3" }, svg);
+    // Close culls stagger their labels a row down so they don't overlap.
+    let row = 0;
+    for (let j = i - 1; j >= 0 && X(cu.at) - X(culls[j].at) < 34; j--) row++;
+    el("text", { x: X(cu.at) + 3, y: T + 10 + row * 13, class: "lbl" }, svg).textContent = "−" + cu.asked + "%";
+  });
+  const path = (vals, attrs) => el("path", Object.assign({ d: vals.map((v, i) => (i ? "L" : "M") + X(t[i]).toFixed(1) + " " + Y(v).toFixed(1)).join(""), fill: "none", "stroke-linejoin": "round" }, attrs), svg);
+  path(c, { stroke: "var(--ceiling)", "stroke-width": 1.5, "stroke-dasharray": "5 4" });
+  path(m, { stroke: "var(--walkers)", "stroke-width": 2 });
+  el("text", { x: L + 6, y: Y(Math.max(...c)) - 6, "text-anchor": "start", class: "lbl" }, svg).textContent = cLabel;
+  // hover: crosshair and tip
+  const cross = el("line", { y1: T, y2: H - B, stroke: "var(--muted)", "stroke-width": 1, visibility: "hidden" }, svg);
+  const dot = el("circle", { r: 4, fill: "var(--walkers)", stroke: "var(--panel)", "stroke-width": 2, visibility: "hidden" }, svg);
+  const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; box.appendChild(tip);
+  const hit = el("rect", { x: L, y: T, width: W - L - R, height: H - B - T, fill: "transparent" }, svg);
+  const show = ev => {
+    const r = svg.getBoundingClientRect();
+    const sx = (ev.clientX - r.left) * W / r.width;
+    const tv = Math.max(0, Math.min(tmax, (sx - L) / (W - L - R) * tmax));
+    let i = 0; while (i < t.length - 1 && t[i + 1] <= tv) i++;
+    cross.setAttribute("x1", X(t[i])); cross.setAttribute("x2", X(t[i])); cross.setAttribute("visibility", "visible");
+    dot.setAttribute("cx", X(t[i])); dot.setAttribute("cy", Y(m[i])); dot.setAttribute("visibility", "visible");
+    tip.hidden = false;
+    tip.textContent = `${mmss(t[i])}  ${m[i].toLocaleString()} walkers  ·  most ${c[i].toLocaleString()} (${Math.round(100 * m[i] / c[i])}%)`;
+    const px = X(t[i]) * r.width / W;
+    tip.style.left = Math.min(px + 10, r.width - tip.offsetWidth - 4) + "px";
+    tip.style.top = "4px";
+  };
+  hit.addEventListener("pointermove", show);
+  hit.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden"); });
+}
+const sims = document.getElementById("sims");
+for (const s of D.sims) chart(sims, `Planet ${s.p}: the ${s.name}`, `lands with ${s.land.toLocaleString()} walkers`, s.t, s.m, s.c, s.culls, "most it can hold");
+</script>

@@ -95,8 +95,14 @@ Scott paused all work (11-27 23:02Z) to move accounts. State:
   `Rules::ceiling_pace` 0.005: `time_ceiling` sets the engine's birth cap
   at most that share over the *living* walkers (not `mass`: strikers'
   held walkers doubled the pace on planet 2) under the ceiling
-  (`Ceiling::cap`; `Ceiling::now` stays the ceiling). Built as a pace, not
-  the card's energy cap, because the fed swell draws walker energy. Shape
+  (`Ceiling::cap`; `Ceiling::now` stays the ceiling). `capcount` counts
+  parents ready to bud into `wstat[15]` (the grid moved to word 16,
+  `WSTAT_BYTES` 64) and `breed` lets each bud with chance room / ready,
+  else every banked parent budded in one step after a cut (1.5%/s). A
+  flat bud chance starved every slime from landing (rejected). Built as a
+  pace, not the card's energy cap, because the fed swell draws walker
+  energy. Page `Reports/slime-regrowth-2026-11-29/after.html`. Open
+  question for his play: the start is 1-2.5 min slower to 1.8x. Shape
   C slots 75,000 (3x), `run::CEILING_GROW` 2 (was 1.5) so crystals let it
   use the room. `OriginRules::take_most` 0.1: a heart take is
   `grow_lump_most` with room a tenth of its size (about 20 s to full).

@@ -2500,6 +2500,19 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
         // The slime's birth ceiling (`Game::time_ceiling`, 11-21): the
         // walkers its covered crystal holds, counted as a garden's side.
         return;
+    } else if (world(CEIL) && !dream) {
+        // **No more births in a step than its room** (11-29, the owner's
+        // "cuts stick"): with more parents ready than walkers it has room
+        // for under its cap (`capcount`'s counts as the pass began), each
+        // buds with chance room / ready. Without it every parent that
+        // banked energy at its ceiling budded in the step after a cut,
+        // whatever the cap (`Rules::ceiling_pace`): planet 1 regrew 1.5% a
+        // second after a 78% cut at a pace of 0.5%. A chance on every
+        // ready parent instead (the first try) starved the slime from its
+        // landing: shared energy sits over `birth_at` only for moments.
+        let room = f32(P.sets[0].cap - atomicLoad(&wstat[6]));
+        let ready = f32(atomicLoad(&wstat[15]));
+        if (ready > room && unit(keyed(P.s_birth ^ 0xB0D0B0Du, t, k)) * ready >= room) { return; }
     }
     let at = birth_spot(k, t);
     let j = cell(at.x, at.y);
@@ -4535,7 +4548,7 @@ fn kill(@builtin(global_invocation_id) gid: vec3<u32>) {
 // The living walkers (the CPU's `living`: a slot alive, with growth, and
 // not dead) into `wstat[4]`, and with `grid` the mould grid (the CPU's
 // `mould_grid`: each `grid`-cell square's walkers holding a cell, its
-// `occ`) into `wstat[15..]`, row by row; `Engine::record_count` clears both
+// `occ`) into `wstat[16..]` (15 until 11-29), row by row; `Engine::record_count` clears both
 // first and dispatches a thread for each slot and each cell. The game's
 // packed readout copies them, so neither costs a read-back of its own (the
 // count read the energy and `spec` back, 8 MB at 1M slots, until
@@ -4567,7 +4580,7 @@ fn count(@builtin(global_invocation_id) gid: vec3<u32>) {
         let o = atomicLoad(&occ[k]);
         if (o > 0u) {
             let gw = (P.w + g - 1u) / g;
-            atomicAdd(&wstat[15u + (k / P.w / g) * gw + (k % P.w) / g], o);
+            atomicAdd(&wstat[16u + (k / P.w / g) * gw + (k % P.w) / g], o);
         }
     }
 }
@@ -4627,6 +4640,7 @@ fn ownclear(@builtin(global_invocation_id) gid: vec3<u32>) {
 fn capclear() {
     atomicStore(&wstat[6], 0u);
     atomicStore(&wstat[7], 0u);
+    atomicStore(&wstat[15], 0u);
 }
 
 @compute @workgroup_size(256)
@@ -4635,6 +4649,9 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (k >= P.n || !lives(k)) { return; }
     let sp = species_of(k);
     if (sp == 0u) { atomicAdd(&wstat[6], 1u); } else if (sp == OWN_SP) { atomicAdd(&wstat[7], 1u); }
+    // The slime's parents ready to bud under its birth ceiling (word 15,
+    // 11-29; `breed`'s share of them).
+    if (sp == 0u && !garden() && world(CEIL) && state(k) == L_WALKER && !is_set(k) && energy[k] >= P.birth_at) { atomicAdd(&wstat[15], 1u); }
 }
 
 @compute @workgroup_size(256)
