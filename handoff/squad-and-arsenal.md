@@ -48,6 +48,14 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-29, repair with part of the price; wall path marks (owner
+05:58Z).** `mend_wall_turn` rebuilds rubble at the health the bank pays for
+(`wall_bands_hp`, at least a tenth of whole) instead of waiting for its
+whole price; buildings already paid per step. Card: "repair waits for food"
+at an empty bank. `Game::build_spot(b, from)` (a wall's nearest point, as
+`site`) is where `order_path`/`order_chain` draw a build order's goal: they
+drew the wall's first end. Test `a_broken_wall_repairs_with_what_the_bank_holds`.
+
 **2026-11-28, pump upgrades priced by what they add (thread "Balance check
 the walls", owner 22:10Z "pump upgrading is way too good").**
 `BuildRules::pump_up_payback` 90: `upgrade_price` on a pump is the larger
