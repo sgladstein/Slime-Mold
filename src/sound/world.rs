@@ -262,6 +262,8 @@ pub struct WorldStats {
     /// births less starving, shots taken out), eating (share of the
     /// crystals' charge a second).
     pub inhales: u32,
+    /// The slime's attack (`WorldListener::attack`) at the last frame.
+    pub attack: f32,
     pub hunger: f32,
     pub growth: f32,
     pub eating: f32,
@@ -347,6 +349,11 @@ pub struct WorldListener {
     charge: f32,
     carried: f32,
     flinch: f32,
+    /// How hard the slime is attacking now, 0 ..= 1, eased (`attack`), and
+    /// a kick that a raid, a surge, a mini-boss or a bite on a wall sets to
+    /// 1 and that fades over `ATTACK_FADE`.
+    attack: f32,
+    attack_kick: f32,
     inhale_wait: f32,
     kills_since: u64,
     pieces: Pieces,
@@ -426,6 +433,8 @@ impl WorldListener {
             charge: 0.0,
             carried: 0.0,
             flinch: 0.0,
+            attack: 0.0,
+            attack_kick: 0.0,
             inhale_wait: 0.0,
             kills_since: 0,
             mood: Mood::Meadow,
@@ -535,6 +544,7 @@ impl WorldListener {
             })
             .unwrap_or(ear.centre);
         let (pan, gain) = ear.place(at);
+        self.attack_kick = self.attack_kick.max(0.6);
         if fresh {
             // Several cells at once crack a little harder, not more often.
             let w = (self.cracked as f32 / 4.0).min(1.0).sqrt();
@@ -887,6 +897,17 @@ impl WorldListener {
 /// when with the pulse it was most of the mix's energy, a 48 Hz drone
 /// under everything.
 const VOICE_LEVEL: f32 = 0.12;
+/// The voice's share of `VOICE_LEVEL` while the slime is not attacking
+/// (2026-11-29, the owner: "the slime sound needs an overhall and probably
+/// quieter except maybe during attacks"). Until then the drone sat at its
+/// full level all planet, 22% of a planet 2 fight's energy (`mix: voice
+/// -6.5 dB`, second only to the music): a constant, the thing he asked
+/// not to have (11-28: "I don't want anything that just becomes constant").
+/// 0.2 is 14 dB down; an attack brings it back to full.
+const VOICE_REST: f32 = 0.2;
+/// Seconds a raid's, a surge's, a mini-boss's or a wall bite's kick takes
+/// to fade from the slime's attack.
+const ATTACK_FADE: f32 = 6.0;
 /// The voice's breaths a second at rest (one every 4 s), and its sub
 /// tone's pitch, Hz.
 const BREATH: f32 = 0.25;
@@ -954,7 +975,18 @@ impl WorldListener {
         let eating = (self.eat_rate / FULL_EAT).clamp(0.0, 1.0);
         (self.stats.hunger, self.stats.growth, self.stats.eating) = (hunger, self.natural, self.eat_rate);
         let alive = g.mould > 0 && g.end.is_none();
-        let level = if self.voice && alive { VOICE_LEVEL * ((1.0 + mould / 100.0).log10() / 51f32.log10()).clamp(0.0, 1.4) } else { 0.0 };
+        // **Attack**: slime biting soldiers (`TOUCH_FULL` walkers on one
+        // soldier, as the pulse), a raid marching, or the kick of a raid,
+        // surge, mini-boss or wall bite. Up in half a second, down in four.
+        self.attack_kick = (self.attack_kick - dt / ATTACK_FADE).max(0.0);
+        let bite = (self.stats.touching as f32 / TOUCH_FULL).min(1.0);
+        let march = if g.raids.marching.is_empty() { 0.0 } else { 0.8 };
+        let attack = bite.max(march).max(self.attack_kick);
+        let k = if attack > self.attack { dt / 0.5 } else { dt / 4.0 };
+        self.attack += (attack - self.attack) * k.min(1.0);
+        self.stats.attack = self.attack;
+        let size = ((1.0 + mould / 100.0).log10() / 51f32.log10()).clamp(0.0, 1.4);
+        let level = if self.voice && alive { VOICE_LEVEL * size * (VOICE_REST + (1.0 - VOICE_REST) * self.attack) } else { 0.0 };
         let pitch = PITCH * (1.0 + 0.12 * growth - 0.22 * hunger + 0.08 * self.flinch);
         let breath = BREATH * (1.0 - 0.4 * hunger + 1.4 * self.flinch);
         let rough = (0.15 + 0.7 * hunger + 0.3 * self.flinch).min(1.0);
@@ -1183,6 +1215,7 @@ impl WorldListener {
                 out.push(SoundCmd::Grain { kind: GrainKind::Snarl, pan, gain: 0.45 * gain, delay: 0.9 });
             }
             self.stats.raids += 1;
+            self.attack_kick = 1.0;
         }
         self.raids_seen = g.raids.sent.len();
         // A surge: the whole body gathers, at its home.
@@ -1190,6 +1223,7 @@ impl WorldListener {
             let (pan, _) = ear.place(g.core);
             out.push(SoundCmd::Grain { kind: GrainKind::Swell, pan: pan * 0.5, gain: 0.45, delay: 0.0 });
             self.stats.surges += g.surges - self.surges_seen;
+            self.attack_kick = 1.0;
         }
         self.surges_seen = g.surges;
         // Mini-bosses: a deep growl as one forms; a tear and a wither as
@@ -1198,6 +1232,7 @@ impl WorldListener {
             let (pan, gain) = ear.place(b.at);
             out.push(SoundCmd::Grain { kind: GrainKind::Swell, pan, gain: 0.45 * gain.max(ALERT_FLOOR), delay: 0.0 });
             out.push(SoundCmd::Grain { kind: GrainKind::Snarl, pan, gain: 0.4 * gain.max(ALERT_FLOOR), delay: 0.6 });
+            self.attack_kick = 1.0;
             self.stats.bosses += 1;
         }
         self.boss_born = g.bosses.live.iter().map(|b| b.born).max().unwrap_or(0).max(self.boss_born);
@@ -1522,8 +1557,35 @@ mod tests {
         assert!(stats.impacts > 0 && stats.beats > 0, "{stats:?}");
     }
 
-    /// The mould's voice is there while the mould lives, follows its size,
-    /// and K (`voice = false`) silences it and nothing else.
+    /// The voice is quiet at rest and comes up when the slime attacks (a
+    /// surge here), then falls back as the kick fades.
+    #[test]
+    fn the_voice_rises_in_an_attack() {
+        let body = |cmds: &[SoundCmd]| cmds.iter().find_map(|c| if let SoundCmd::Body { level, .. } = c { Some(*level) } else { None }).unwrap();
+        let g0 = small(2);
+        let mut l = WorldListener::new(&g0);
+        let ear = whole(&g0);
+        let mut rest = 0.0;
+        for _ in 0..60 {
+            rest = body(&l.hear(&g0, ear, 1.0 / 60.0, false));
+        }
+        let mut g = small(2);
+        g.surges += 1;
+        let mut hot = 0.0;
+        for _ in 0..90 {
+            hot = body(&l.hear(&g, ear, 1.0 / 60.0, false));
+        }
+        assert!(hot > rest * 3.0, "an attack brings the voice up: {rest} -> {hot}");
+        for _ in 0..(60 * 20) {
+            body(&l.hear(&g, ear, 1.0 / 60.0, false));
+        }
+        let after = body(&l.hear(&g, ear, 1.0 / 60.0, false));
+        assert!(after < hot * 0.5, "and it settles after: {hot} -> {after}");
+    }
+
+    /// The mould's voice is there while the mould lives (quietly, at
+    /// `VOICE_REST`, while it is not attacking), follows its size, and K
+    /// (`voice = false`) silences it and nothing else.
     #[test]
     fn the_mould_has_a_voice_and_k_turns_it_off() {
         let body = |cmds: &[SoundCmd]| cmds.iter().find_map(|c| if let SoundCmd::Body { level, .. } = c { Some(*level) } else { None }).unwrap();
@@ -1531,7 +1593,7 @@ mod tests {
         let mut l = WorldListener::new(&g);
         let ear = whole(&g);
         let on = body(&l.hear(&g, ear, 1.0 / 60.0, false));
-        assert!(on > 0.05, "a live mould is heard: {on}");
+        assert!(on > 0.05 * VOICE_REST, "a live mould is heard: {on}");
         l.voice = false;
         assert_eq!(body(&l.hear(&g, ear, 1.0 / 60.0, false)), 0.0);
         l.voice = true;
