@@ -48,6 +48,11 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-29, wall builders keep their approach side (owner 06:37Z).**
+`goal_raw` pushes a builder within `near` out to the side of its squad's
+middle (or its own spot outside squads; home side when the middle is on
+the line), not `Building::home`. Test `builders_stay_on_the_side_they_came_from`
+(home flipped away from the squad; failed on main, seed 1).
 **2026-11-29, line frontage and walk facing (helper 3 of the formations
 review, branch `claude/project-thread-wspxk8`).** `Squad::frontage`
 (abreast, for how many; `Game::frontage`, `line_per`) is set on a line

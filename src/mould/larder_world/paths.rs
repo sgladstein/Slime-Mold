@@ -841,15 +841,27 @@ impl<W: World> Game<W> {
                 let (near, far) = self.build_band(b, p);
                 let (dx, dy) = (s.x - p.0, s.y - p.1);
                 let d = dx.hypot(dy);
-                // A wall's builders stand on its home side (`Building::home`),
-                // whichever side they came from, so the risen wall leaves
-                // nobody with the slime (owner's playtest, 2026-11-16
-                // 01:45Z: "some soldiers always end up on the wrong side").
-                // Before, each stood on the side it reached the line from,
-                // and a squad straddling the line was split by its wall.
+                // A wall's builders stand on the side their squad came from
+                // (owner 2026-11-29 06:37Z: "when building walls the solider
+                // should always stay on the side that they approach the
+                // build site from"): the side of the squad's middle, so a
+                // squad straddling the line is not split by its wall. From
+                // 2026-11-16 to then they stood on its home side
+                // (`Building::home`, the owner's playtest 01:45Z: "some
+                // soldiers always end up on the wrong side"), and a squad
+                // that came from the other side walked through the line to
+                // build it. Before that, each stood on the side it reached
+                // the line from, and a straddling squad was split.
                 if let Some(sd) = self.wall_side(b, (s.x, s.y)) {
+                    let home = self.buildings[b].home;
+                    let from = self.middle(s.squad as usize).filter(|_| self.rules.squads).unwrap_or((s.x, s.y));
+                    let side = match self.wall_side(b, from) {
+                        Some(m) if m < -0.25 * sc => -1.0,
+                        _ => 1.0,
+                    };
+                    let sd = sd * side;
                     if sd < near {
-                        let n = self.buildings[b].home;
+                        let n = (home.0 * side, home.1 * side);
                         let out = near + 0.5 * sc;
                         let q = (p.0 + n.0 * out, p.1 + n.1 * out);
                         // Only on open ground: `goal_ground` moves a goal
