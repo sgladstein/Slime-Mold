@@ -151,6 +151,17 @@ goo (`goo`), gain 0.55, slope over 1.6 steps, sheen sampled at 9 px,
 asks: the body's inside is still count-noise relief (softer); an EMA of
 the count in a persistent buffer would make it flow, not boil.
 
+**11-29, the trail (Scott 11-28 21:43Z: the Trunk's gold area has no
+walkers; the grey starving discs; static textures; 11-29 04:03Z: a harsh
+edge):** page `Reports/slime-trail-2026-11-28/`. He picked no trail (card
+04:17Z). The veil and rise constants (`SHEET_VEIL`, `SHEET_RISE`,
+`THREAD_VEIL`, `CORD_VEIL`, `CORD_RISE`) are 0, kept for the viewer's Look
+tab; `SOFT_TH` gives the body a see-through margin from `wide`; the level
+and `cut` colours fade in by `max(near, wide)` (full by 0.12); thin-edge
+glow 0.06; the goo's cast shadow 0.15; starving gloss falls by 0.85 of
+`cut`. If he wants a trail again: the page's D (a wake per walker) and E
+(dried crust) shaders are in `gen.py`/`extra.py` there.
+
 **11-28, Look A (the fight round the squad):** filmed `run=1:5
 hand=greedy at=14.25,24.25 centre=squad,12` (planet 4; the greedy squad
 is lost by 0:36, so film before 30 s). Found: the spray's droplets were

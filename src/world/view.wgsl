@@ -1463,7 +1463,7 @@ fn cell_mat_c(ix: i32, iy: i32, th: f32, cut: f32, dense: f32, c: vec3<f32>) -> 
     // film stays above the darker ground (crystals thread, 11-14) in grey.
     let thick = smoothstep(0.6, 1.0, th);
     var vivid = lum + (hue - vec3<f32>(lum)) * (1.0 + 0.45 * (1.0 - cut)) * (1.0 - 0.3 * thick);
-    if (lvl > 0.0) { vivid = mix(vivid, mix(level_rgb(lvl), ASH_RGB, 0.75 * cut), smoothstep(0.0, 1.0, lvl) * smoothstep(0.02, 0.5, mk_near)); }
+    if (lvl > 0.0) { vivid = mix(vivid, mix(level_rgb(lvl), ASH_RGB, 0.75 * cut), smoothstep(0.0, 1.0, lvl) * smoothstep(0.0, 0.12, mk_near)); }
     // Condensed mould (11-14, the condense thread): where its walkers have
     // condensed (`dense`, the share of the mass round the cell) the body
     // turns deep bronze and holds near-full gloss, a harder, denser body,
@@ -1558,11 +1558,17 @@ fn cell_mat_c(ix: i32, iy: i32, th: f32, cut: f32, dense: f32, c: vec3<f32>) -> 
         m.vis = exp(-5.0 * th);
         // Wet all over: a bead is as glossy as the body (it was 0.1 at no
         // thickness, a matt smudge beside a shining body).
-        m.gloss = mix((0.45 + 0.35 * sqrt(th)) * (1.0 - 0.6 * cut), 0.95, dshare * (1.0 - cut));
+        // A starving piece dries out: its gloss falls by 0.85 of its cut
+        // share (was 0.6, 11-29: the owner, "the starving slime has always
+        // looked bad"; with its grey disc gone it reads as a dull bead).
+        m.gloss = mix((0.45 + 0.35 * sqrt(th)) * (1.0 - 0.85 * cut), 0.95, dshare * (1.0 - cut));
         // A thin film's own light, the edge lit from inside as light
         // scatters through it. It stands in for the gel's lift to 95 grey
         // (art lead 11-15), which kept a frontier film above dark ground.
-        m.glow = vivid * 0.2 * smoothstep(0.01, 0.1, th) * (1.0 - smoothstep(0.2, 0.6, th));
+        // 0.06 of the colour since 11-29 (was 0.2): at 0.2 it drew a bright
+        // band round every body, part of the edge the owner called
+        // "sharp/harsh" (11-29 04:03Z).
+        m.glow = vivid * 0.06 * smoothstep(0.01, 0.1, th) * (1.0 - smoothstep(0.2, 0.6, th));
     }
     m.body = 0.0;
     m.gem = 0.0;
@@ -1854,7 +1860,18 @@ fn flush_mat(m0: Mat, k: f32) -> Mat {
 // The thickness the Drifter's trail alone is drawn at, at full trail
 // (filmed on planet 1 at 0.3 x trail squared, barely seen, and 0.5,
 // a blur over the droplets at zoom 6).
-const SHEET_VEIL: f32 = 0.4;
+// Since 11-29 the trail films are 0 for every slime (the owner's card,
+// 11-29 04:17Z, "B. Trail not drawn"): the trail where no walker is
+// (a debug render of the look's walker byte read 0 over the Trunk's whole
+// gold area) was drawn as slime, a still, even gold layer the walkers
+// streamed through ("What is this yellow area? Are there walkers there?",
+// 11-28 21:43Z), and the static texture beside moving slime he flagged.
+// Tried the same day (Reports/slime-trail-2026-11-28/): a wet amber stain
+// on the ground (he saw no difference from none), thin goo fading with the
+// trail (still a still layer, the Trunk's trail being near full), a wake
+// of goo behind each walker, and the trail as dried crust. The numbers stay
+// here so the slime viewer's Look tab can bring a film back.
+const SHEET_VEIL: f32 = 0.0;
 // The sheet's edge and relief (Look B, 11-24, the polish review's first
 // finding: "at zoom 6 the Drifter is a flat orange wash with a wide
 // glowing edge"). The trail fades over three or four cells, so a sheet
@@ -1870,9 +1887,9 @@ const SHEET_VEIL: f32 = 0.4;
 // film's colour cut under th 0.008 (a speckled, ragged edge: the
 // thickness's tail is walker noise, the trail's is smooth).
 const SHEET_EDGE: vec2<f32> = vec2<f32>(0.15, 0.3);
-const SHEET_RISE: f32 = 0.2;
+const SHEET_RISE: f32 = 0.0;
 // The Sprawler's film under its threads (`prep`'s `th0`).
-const THREAD_VEIL: f32 = 0.3;
+const THREAD_VEIL: f32 = 0.0;
 // The Sprawler's dashes, the colour a walker's light goes to (Look A,
 // 11-21): every other slime's specks go to a pale gold (255, 222, 130),
 // and the Sprawler's, drawn as dashes, read round the squad as a spray of
@@ -1885,8 +1902,15 @@ const THREAD_RGB: vec3<f32> = vec3<f32>(226.0, 112.0, 40.0);
 // full trail, by trail squared so a cord is round, highest down its line.
 // Both fade out as the wide count rises, so the body keeps its own grain:
 // over the whole body, the first cut smoothed it into a glossy sheet.
-const CORD_VEIL: f32 = 0.3;
-const CORD_RISE: f32 = 0.5;
+const CORD_VEIL: f32 = 0.0;
+const CORD_RISE: f32 = 0.0;
+// The body's see-through margin (11-29, the owner: "the edge of the slime,
+// the transition between slime and ground feels sharp/harsh"): a thin
+// film of goo by the body's wide walker count, so where the count falls
+// off the goo thins over a cell or two and the ground shows through,
+// moving with the body. Was 0.3 and 0.5, and the sheet's 0.4 and 0.2,
+// the Sprawler's 0.3 (see `SHEET_VEIL`).
+const SOFT_TH: f32 = 0.14;
 // Since 11-24 (polish review finding 1: "planet 3's Trunk trail is a flat
 // translucent yellow sheet"), a cord is the trail where it stands over a
 // smooth step from 0.15 to 0.3, the Drifter's `SHEET_EDGE`: kept 0.95, the
@@ -2728,6 +2752,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     if (P.slime_look == 1u) { let wv = min(wide / 0.5, 1.0); th0 = max(th0, THREAD_VEIL * trail * wv * wv); }
     // The Trunk's cords (`SlimeLook::Cords`): off the body only (`off`).
     let off = 1.0 - smoothstep(0.25, 0.55, wide);
+    if (P.slime_look != 8u && P.slime_look != 9u) { th0 = max(th0, SOFT_TH * smoothstep(0.01, 0.5, wide)); }
     let cord = trail * smoothstep(CORD_EDGE.x, CORD_EDGE.y, trail) * off;
     if (P.slime_look == 3u) { th0 = max(th0, CORD_VEIL * cord); }
     // Condensed mould keeps tight, raised edges (art director, 11-14: it
@@ -2747,6 +2772,8 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     // sat on the gate's knee, so the walkers' count noise became even,
     // hammered relief, and the height fell off a cliff the colour did not
     // have, which the light drew as an embossed rim round every body. Now
+    // (11-29: 0.15 to 0.6, so the see-through margin, `SOFT_TH`, lies flat
+    // and the body's rise starts inside it, not at the ground.)
     // the body is near full height and a cluster's bead keeps a low dome
     // (a lone walker's is small: `near` falls off as its square), so a
     // bead reads as a drop of the body's goo, not a lit dot on a flat film.
@@ -2755,7 +2782,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     // raw thickness `th0`, veins and all, raised by up to 0.6, so the broad
     // sheen runs over it as over dense wet metal; only its colour takes the
     // plateau. The first cut fed the plateau to the height too.
-    var th_h = mix(th, th0 * (1.0 + 0.6 * dense_share), dense_share) * smoothstep(0.05, 0.45, wide);
+    var th_h = mix(th, th0 * (1.0 + 0.6 * dense_share), dense_share) * smoothstep(0.15, 0.6, wide);
     // The old looks (8 paint, 9 foil) as they were: every walker its own
     // dome, the frontier's "bubble wrap".
     if (P.slime_look == 8u || P.slime_look == 9u) { th_h = mix(th, th0 * (1.0 + 0.6 * dense_share), dense_share); }
@@ -2792,7 +2819,16 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     // the trail alone it was a dark film bead; where walkers are, it is
     // mould and takes the mould's colour. The height keeps `th`.
     let tm = max(th, 0.4 * near);
-    mk_near = near;
+    // The level's and the starving share's colour come in with the
+    // walkers: the sharp count or the body's, whichever is more, and full
+    // by 0.12 (11-29). By the sharp count alone (0.02 to 0.5, #943) a
+    // sparse patch inside a red body fell back to gold, and the last cell
+    // of every body drew a yellow outline. The starving share `cut` is the
+    // same kind of ratio over the window, so a lone starving walker greyed
+    // the whole window, an eight-sided disc about 5 cells across (the
+    // owner's grey spots, 11-28 21:43Z).
+    mk_near = max(near, wide);
+    let cut_v = cut_share * smoothstep(0.0, 0.12, max(near, wide));
     // The alarm on the slime here (`flush_at`), under a mini-boss's skin
     // and the set slime's, which keep their own colours.
     let hot = flush_at(wx, wy, tm);
@@ -2804,7 +2840,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
         hcell[i] = hh.x + set_rise(ss, wide) + lump.pack;
         hcell[P.rw * P.rh + i] = hh.y;
         hcell[2u * P.rw * P.rh + i] = ground_pack(ground_cell(ix, iy).col);
-        var m1 = cell_mat(ix, iy, tm, cut_share, mat_dense);
+        var m1 = cell_mat(ix, iy, tm, cut_v, mat_dense);
         m1.body = wide;
         m1.glow += ABSORB_RGB * 0.45 * flash;
         m1 = flush_mat(m1, hot);
@@ -2835,7 +2871,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
         let cx = ix + o[q].x; let cy = iy + o[q].y;
         h += wq * cell_height(cx, cy, th_h);
         gcol += wq * ground_cell(cx, cy).col;
-        let mq = cell_mat_c(cx, cy, tm, cut_share, mat_dense, cs);
+        let mq = cell_mat_c(cx, cy, tm, cut_v, mat_dense, cs);
         mt.albedo += wq * mq.albedo; mt.glow += wq * mq.glow; mt.gloss += wq * mq.gloss; mt.vis += wq * mq.vis;
     }
     mt.glow += ABSORB_RGB * 0.45 * flash;
@@ -3669,7 +3705,9 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     // (Bilinear: the shadow is soft anyway, and it saves a B-spline.)
     let tx = x + l.x * 3.0; let ty = y + l.y * 3.0;
     let toward = cells_height_lin(tx, ty);
-    shade *= 1.0 - 0.35 * clamp((toward - h - 0.3) * 0.5, 0.0, 1.0);
+    // Over the goo the shadow takes 0.15 of the light (11-29, was 0.35):
+    // the softer edge.
+    shade *= 1.0 - mix(0.35, 0.15, goo) * clamp((toward - h - 0.3) * 0.5, 0.0, 1.0);
     // A crystal's own cast shadow (Look C, 2026-11-20: crystals stood on
     // the ground with no shadow at play zoom and read pasted on; the
     // short sample above caught only a sliver past their far faces, 35%

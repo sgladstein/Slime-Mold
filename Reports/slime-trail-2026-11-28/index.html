@@ -1,0 +1,71 @@
+<title>Slime trail options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+/* One column of before/after pairs, dark-first like the game's own screens. */
+:root{--bg:#101318;--panel:#171b22;--fg:#e6e8ec;--muted:#9aa2ad;--gold:#f0a63f;--line:#2a303a;color-scheme:dark;
+--body:Inter,system-ui,sans-serif;--head:"Space Grotesk",Inter,system-ui,sans-serif}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--panel:#fff;--fg:#1b1f26;--muted:#5b6370;--gold:#a8620a;--line:#d9dde3;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f5f7;--panel:#fff;--fg:#1b1f26;--muted:#5b6370;--gold:#a8620a;--line:#d9dde3;color-scheme:light}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5}
+main{max-width:1080px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1{font-family:var(--head);font-size:1.7rem;margin:0;text-wrap:balance}
+h2{font-family:var(--head);font-size:1.2rem;margin:0}
+p{margin:0;max-width:70ch}
+.lede{color:var(--muted)}
+.opt{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.four{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.four{grid-template-columns:1fr}}
+ol,ul{margin:0;padding-left:1.2em;max-width:70ch}li{margin:.2em 0}
+figure{margin:0;display:grid;gap:6px;min-width:0}
+figcaption{color:var(--muted);font-size:.9rem}
+img,video{width:100%;max-width:100%;border-radius:6px;border:1px solid var(--line);display:block;background:#000}
+.tag{font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);font-weight:600}
+</style>
+<main>
+<header style="display:grid;gap:8px">
+<h1>The slime's trail, round two, with a softer edge</h1>
+<p class="lede">The stain (A) was too close to bare ground to tell apart, so it is gone, and so is C, which kept the still gold layer. Two new ideas, D and E, sit beside B. All three have a softer edge where slime meets ground. These are the game's own renders on the software GPU, with the same simulation, seeds and moments in every column, and 3 s clips at 10 frames a second.</p>
+</header>
+
+<section class="opt">
+<span class="tag">The options</span>
+<ul>
+<li><b>B. Trail not drawn.</b> Only walkers are drawn as slime. The long-lived trail is invisible, though the slime still follows it.</li>
+<li><b>D. A short wake behind each walker.</b> Each walker smears a thin tail of its own goo about 2.5 cells behind it, along the way it is heading. That is the newest part of the trail, and it moves with the walkers, so nothing drawn is still. The older trail is not drawn.</li>
+<li><b>E. The trail as dried crust.</b> The long-lived trail is drawn as a pale, dry, cracked residue on the ground: clearly not live slime, but you can see where the slime has been. Its edge is the trail's own contour.</li>
+</ul>
+</section>
+
+<section class="opt">
+<span class="tag">The softer edge (in all three)</span>
+<ul>
+<li><b>No yellow rim.</b> The slime's level colour (red on the Trunk) faded back to gold in the last cell before the ground, which drew a yellow outline round every red body. It now holds to the edge.</li>
+<li><b>A see-through margin.</b> Where the body's walker count falls off, the goo thins over a cell or two and the ground shows through it, instead of the body stopping at a hard line. The margin comes from the body's own walker count, so it moves with the body.</li>
+<li><b>Lighter shadow and no inner glow at the edge.</b> The body's cast shadow over the ground is under half as dark, and the thin-edge glow that made a bright band is mostly gone.</li>
+</ul>
+<p class="lede">Also in all three, from round one: no grey starving discs (a starving walker is a dull, dried bead), and no gold patches inside sparse red slime.</p>
+</section>
+
+<section class="opt">
+<span class="tag">The Trunk, zoom 6</span>
+<p class="lede">The scene you flagged (run seed 2 step 3, one minute in). Today the gold area has no walkers in it: it is the trail.</p>
+<div class="four"><figure><video src="s2-today.mp4" poster="s2-today.jpg" autoplay loop muted playsinline></video><figcaption>Today (main)</figcaption></figure><figure><video src="s2-bse.mp4" poster="s2-bse.jpg" autoplay loop muted playsinline></video><figcaption>B. Trail not drawn</figcaption></figure><figure><video src="s2-dse.mp4" poster="s2-dse.jpg" autoplay loop muted playsinline></video><figcaption>D. A short wake behind each walker</figcaption></figure><figure><video src="s2-ese.mp4" poster="s2-ese.jpg" autoplay loop muted playsinline></video><figcaption>E. Trail as dried crust</figcaption></figure></div>
+</section>
+<section class="opt">
+<span class="tag">The Trunk, zoom 12</span>
+<p class="lede">The thick body's edge against the ground: watch the edge in the three new columns.</p>
+<div class="four"><figure><video src="s1-today.mp4" poster="s1-today.jpg" autoplay loop muted playsinline></video><figcaption>Today (main)</figcaption></figure><figure><video src="s1-bse.mp4" poster="s1-bse.jpg" autoplay loop muted playsinline></video><figcaption>B. Trail not drawn</figcaption></figure><figure><video src="s1-dse.mp4" poster="s1-dse.jpg" autoplay loop muted playsinline></video><figcaption>D. A short wake behind each walker</figcaption></figure><figure><video src="s1-ese.mp4" poster="s1-ese.jpg" autoplay loop muted playsinline></video><figcaption>E. Trail as dried crust</figcaption></figure></div>
+</section>
+<section class="opt">
+<span class="tag">The Drifter, zoom 6</span>
+<p class="lede">Planet 1, 45 s. Most of what reads as the Drifter's body today is its trail wake.</p>
+<div class="four"><figure><video src="s3-today.mp4" poster="s3-today.jpg" autoplay loop muted playsinline></video><figcaption>Today (main)</figcaption></figure><figure><video src="s3-bse.mp4" poster="s3-bse.jpg" autoplay loop muted playsinline></video><figcaption>B. Trail not drawn</figcaption></figure><figure><video src="s3-dse.mp4" poster="s3-dse.jpg" autoplay loop muted playsinline></video><figcaption>D. A short wake behind each walker</figcaption></figure><figure><video src="s3-ese.mp4" poster="s3-ese.jpg" autoplay loop muted playsinline></video><figcaption>E. Trail as dried crust</figcaption></figure></div>
+</section>
+<section class="opt">
+<span class="tag">The Sprawler, zoom 12</span>
+<p class="lede">The front round the squad, planet 2, 25 s.</p>
+<div class="four"><figure><video src="s5-today.mp4" poster="s5-today.jpg" autoplay loop muted playsinline></video><figcaption>Today (main)</figcaption></figure><figure><video src="s5-bse.mp4" poster="s5-bse.jpg" autoplay loop muted playsinline></video><figcaption>B. Trail not drawn</figcaption></figure><figure><video src="s5-dse.mp4" poster="s5-dse.jpg" autoplay loop muted playsinline></video><figcaption>D. A short wake behind each walker</figcaption></figure><figure><video src="s5-ese.mp4" poster="s5-ese.jpg" autoplay loop muted playsinline></video><figcaption>E. Trail as dried crust</figcaption></figure></div>
+</section>
+</main>
