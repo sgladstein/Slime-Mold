@@ -732,6 +732,12 @@ impl<W: World> Game<W> {
     /// crystal round the near rim, where the squad stops (`squad_turn`),
     /// not round the crystal's middle.
     pub fn ghost_stands(&self, q: usize, at: (f32, f32), x: f32, face: (f32, f32)) -> Vec<((f32, f32), bool)> {
+        self.ghost_stands_per(q, at, x, face, self.frontage(q, self.members(q).len()))
+    }
+
+    /// `ghost_stands` with a line `per` abreast: a drag along the front
+    /// rank sets it before the order goes (`Cmd::Frontage`).
+    pub fn ghost_stands_per(&self, q: usize, at: (f32, f32), x: f32, face: (f32, f32), per: usize) -> Vec<((f32, f32), bool)> {
         let n = self.members(q).len();
         let sc = self.s();
         let gap = self.gap() * x.clamp(SPREADS[0], SPREAD_MOST);
@@ -743,13 +749,13 @@ impl<W: World> Game<W> {
         };
         // Where it will stand once there (`rest_pick`), past rock and walls.
         if round.is_none() && n > 0 {
-            let pick = self.rest_pick(f, at, n, gap, self.frontage(q, n), face);
+            let pick = self.rest_pick(f, at, n, gap, per, face);
             if pick.len() == n {
                 return pick.into_iter().map(|o| ((at.0 + o.0 * sc, at.1 + o.1 * sc), true)).collect();
             }
         }
         (0..n)
-            .map(|r| f.offset_facing_per(r, n, self.frontage(q, n), gap, face))
+            .map(|r| f.offset_facing_per(r, n, per, gap, face))
             .map(|o| match round.and_then(|(c, rr)| self.ring_spot(c, rr, o)) {
                 Some(p) => (p, self.standable(p.0, p.1)),
                 None => {
@@ -758,6 +764,27 @@ impl<W: World> Game<W> {
                 }
             })
             .collect()
+    }
+
+    /// Where squad `q`'s line `per` abreast at exact spread `x`, facing
+    /// `face`, stands so its front rank's middle is `front` (fine cells):
+    /// its anchor, half its depth behind (`Formation::ranks`). A drag
+    /// along the front rank sends the squad there (owner 2026-11-29 21:12Z
+    /// card, "Drag the front rank").
+    pub fn front_anchor(&self, q: usize, front: (f32, f32), per: usize, x: f32, face: (f32, f32)) -> (f32, f32) {
+        let n = self.members(q).len().max(1);
+        let rows = n.div_ceil(per.clamp(1, n)) as f32;
+        let back = (rows - 1.0) / 2.0 * self.gap() * x.clamp(SPREADS[0], SPREAD_MOST) * self.s();
+        (front.0 - face.0 * back, front.1 - face.1 * back)
+    }
+
+    /// How many abreast a front rank `len` fine cells long holds for squad
+    /// `q` at exact spread `x`: a soldier at each end and one a gap apart
+    /// between, at least one and at most the squad.
+    pub fn front_per(&self, q: usize, len: f32, x: f32) -> usize {
+        let n = self.members(q).len().max(1);
+        let gap = self.gap() * x.clamp(SPREADS[0], SPREAD_MOST) * self.s();
+        ((len / gap).round() as usize + 1).clamp(1, n)
     }
 
     /// The exact spread at which squad `q`'s formation reaches `d` fine
@@ -2337,6 +2364,21 @@ impl<W: World> Game<W> {
                 self.squads[q].spread_x = x;
                 self.squads[q].spread = nearest_step(x);
                 if (was - x).abs() > 1e-4 && self.idle(q) && !self.squads[q].heal {
+                    self.form_up(q);
+                }
+                true
+            }
+            Cmd::Frontage(q, per) if ok(q) && per > 0 => {
+                // A drag along the front rank: that many abreast, kept as
+                // soldiers die (`Squad::frontage`) till the next send.
+                let q = q as usize;
+                let n = self.members(q).len();
+                if self.squads[q].formation != Formation::Line || n == 0 {
+                    return false;
+                }
+                let was = self.squads[q].frontage;
+                self.squads[q].frontage = ((per as usize).min(n) as u16, n.min(u16::MAX as usize) as u16);
+                if was != self.squads[q].frontage && self.idle(q) && !self.squads[q].heal {
                     self.form_up(q);
                 }
                 true

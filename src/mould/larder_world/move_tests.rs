@@ -778,3 +778,32 @@ fn a_line_by_a_crystal_stands_where_its_ghost_showed() {
         assert!(on + 1 >= n, "{shape:?}: {on} of {n} ghost places stood on, nearest soldier to each {near:.1?} cells");
     }
 }
+
+/// A line set `Cmd::Frontage` abreast stands so, its front rank's middle
+/// where `Game::front_anchor` put it (owner 2026-11-29 21:12Z card, "Drag
+/// the front rank"), and `Game::front_per` counts a soldier at each end.
+#[test]
+fn a_line_stands_its_dragged_frontage() {
+    let m = crate::mould::levelgen::level(1, 1);
+    let mut g = move_game(&m, 1, 24);
+    let sc = g.s();
+    let x = g.spread_own(0);
+    let gap = g.gap() * x * sc;
+    assert_eq!(g.front_per(0, 0.0, x), 1);
+    assert_eq!(g.front_per(0, 7.0 * gap, x), 8);
+    assert_eq!(g.front_per(0, 1e6, x), 24);
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    let mid = g.middle(0).unwrap();
+    let front = g.nearest_standable((mid.0 + 20.0 * sc, mid.1), 10.0 * sc).unwrap();
+    let face = (1.0, 0.0);
+    let to = g.front_anchor(0, front, 8, x, face);
+    assert!((front.0 - to.0 - 1.0 * gap).abs() < 1e-3, "three ranks of 8: the front a rank ahead of the middle");
+    g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    assert!(g.apply(Cmd::FormFace(0, face.0, face.1)));
+    assert!(g.apply(Cmd::Frontage(0, 8)));
+    assert_eq!(g.frontage(0, 24), 8);
+    assert!(!g.apply(Cmd::Frontage(0, 0)), "none abreast is no frontage");
+    let places: Vec<(f32, f32)> = g.ghost_stands_per(0, to, x, face, 8).into_iter().map(|(p, _)| p).collect();
+    let ahead = places.iter().filter(|p| (p.0 - front.0).abs() < 0.1 * sc).count();
+    assert_eq!(ahead, 8, "8 on the front rank's line");
+}

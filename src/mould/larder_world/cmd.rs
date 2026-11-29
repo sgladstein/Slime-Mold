@@ -90,6 +90,10 @@ pub enum Cmd {
     /// The exact spread (0 none) and facing ((0, 0) none) a drag gave the
     /// order squad u8 just queued (`Squad::queue_form`).
     QueueForm(u8, f32, f32, f32),
+    /// Squad `q`'s line stands this many abreast (`Squad::frontage`): a
+    /// drag of the move button along the front rank (owner 2026-11-29
+    /// 21:12Z card, "Drag the front rank"). Replay word `frontage`.
+    Frontage(u8, u16),
     /// Shift + a squad order: squad `q` does it after what it is doing
     /// (`Squad::queue`); an idle squad starts it at once.
     SquadQueue(u8, Order),
@@ -181,6 +185,7 @@ impl Cmd {
             Cmd::Spread(q, x) => format!("spread {q} {x}"),
             Cmd::FormFace(q, x, y) => format!("formface {q} {x} {y}"),
             Cmd::QueueForm(q, x, fx, fy) => format!("qform {q} {x} {fx} {fy}"),
+            Cmd::Frontage(q, per) => format!("frontage {q} {per}"),
             Cmd::SquadQueue(q, o) => format!("squeue {q}{}", &super::super::larder::Cmd::Order(0, o).to_line()["order 0".len()..]),
             Cmd::Link(a, b) => format!("link {a} {b}"),
             Cmd::Unlink(q) => format!("unlink {q}"),
@@ -244,6 +249,7 @@ impl Cmd {
             "spread" => return Some(Cmd::Spread(w.get(1)?.parse().ok()?, f(2)?)),
             "formface" => return Some(Cmd::FormFace(w.get(1)?.parse().ok()?, f(2)?, f(3)?)),
             "qform" => return Some(Cmd::QueueForm(w.get(1)?.parse().ok()?, f(2)?, f(3)?, f(4)?)),
+            "frontage" => return Some(Cmd::Frontage(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
             "link" => return Some(Cmd::Link(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
             "unlink" => return Some(Cmd::Unlink(w.get(1)?.parse().ok()?)),
             "band" => return Some(Cmd::Band(w.get(1)?.parse().ok()?)),
@@ -429,7 +435,7 @@ impl<W: World> Game<W> {
             },
             Cmd::Refit(b, slot) => self.refit(b as usize, slot as usize),
             Cmd::Repair(b, on) => self.set_repair(b as usize, on),
-            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::GroupOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::QueueForm(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
+            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::GroupOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::QueueForm(..) | Cmd::Frontage(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
             Cmd::Device(q, t) => self.device(q as usize, t),
             Cmd::Auto(m) => {
                 self.autocast = m;
