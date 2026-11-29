@@ -685,8 +685,25 @@ fn a_clearing_soldier_carries_charge_home() {
     let d = &g.world;
     let now: f64 = d.pile_cells.iter().filter(|&&i| d.pile_of[i as usize] as usize == k + 1).map(|&i| d.charge[i as usize] as f64).sum();
     let gone = before - now as f32;
-    let held = (g.harvested + g.soldiers[0].carry) * g.rules.charge;
+    // Food banked is the charge over the crystal's worth (`drain_worth`).
+    let held = (g.harvested + g.soldiers[0].carry) * g.rules.charge / g.drain_worth(k);
     assert!(gone >= held * 0.999, "the crystal lost {gone}, the squad holds {held}");
+}
+
+/// The owner, 2026-11-29 07:09Z ("yes": draining flattened like pumping):
+/// a small crystal banks more than its size, a big one less, the charge
+/// the slime counts unchanged.
+#[test]
+fn a_drained_crystal_banks_by_the_flattened_curve() {
+    let g = small(2);
+    let (k, _) = g.crystal_at(g.larder).unwrap();
+    let b = g.rules.build;
+    let full = g.start_charge[k] / g.rules.charge;
+    let worth = g.drain_worth(k) * full;
+    let want = (b.pump_rate + b.pump_root * full.sqrt()) * b.drain_secs;
+    assert!((worth - want).abs() < 1e-2 * want, "{worth} against {want}");
+    let at = |f: f32| (b.pump_rate + b.pump_root * f.sqrt()) * b.drain_secs;
+    assert!(at(160.0) > 160.0 * 5.0 && at(10_500.0) < 0.5 * 10_500.0, "{} {}", at(160.0), at(10_500.0));
 }
 
 #[test]
@@ -707,7 +724,8 @@ fn takes_are_listed_each_step_for_the_harvest_look() {
         let took: f32 = g.last_takes.iter().filter(|t| t.by == Some(0)).map(|t| t.took).sum::<f32>() / g.rules.charge;
         assert!(g.last_takes.iter().all(|t| t.took > 0.0 && t.crystal == k), "{:?}", g.last_takes.len());
         let gained = g.soldiers[0].carry + g.harvested - held;
-        assert!((gained - took).abs() < 1e-3, "carried in {gained}, listed {took}");
+        let took = took * g.drain_worth(k);
+        assert!((gained - took).abs() < 1e-3 * took.max(1.0), "carried in {gained}, listed {took}");
         seen += (took > 0.0) as usize;
     }
     assert!(seen > 0, "no take listed in 5 s on the crystal");
