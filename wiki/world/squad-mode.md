@@ -162,9 +162,14 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   shapes list back on 2026-11-28): four shapes, blob (default), ring (a
   circle with its middle empty), line (ranks of at most `LINE_MOST` 16
   across the way it faces) and column (two abreast along it), Z X C V on
-  the page, each tile drawn as the squad will stand (`Formation`). Line
+  the page, each tile drawn as the squad will stand (`Formation`). A
+  line keeps how many stand abreast (`Squad::frontage`, set when it is
+  picked or sent) as soldiers die: rear ranks step up and the last rank
+  runs short (review 2026-11-29; by count alone 17 stood 2 x 9 and 16 a
+  single rank twice as wide). Line
   and column face the way the squad was last sent (`Squad::form_face`;
-  a send more than 2 cells away turns them). The spread is set apart from
+  a send more than 2 cells away turns them); a drag's facing waits till
+  the squad arrives (`Squad::end_face`), so it walks facing its way. The spread is set apart from
   the shape: hold the right button on a move and a ghost of the squad's
   places shows at the target after 0.2 s; drag out to spread it, in to
   close it up, smoothly from 1.0 times the tight room with no cap
@@ -211,7 +216,9 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   needed, in `BuildRules::repair` (20 s) from nothing to whole (a wall by
   its length, as it rises), paying the share of its price its lost health
   is as it goes (a wall: the food a health point cost to build, its placed
-  health at any Harden level, the owner's card 2026-11-28 17:56Z); pressed
+  health at any Harden level, the owner's card 2026-11-28 17:56Z); it starts with any food in the bank and pauses
+  when it is empty, a wall's rubble built back at the health the bank pays
+  for (2026-11-29 05:58Z); pressed
   again it stops (owner 2026-11-28 22:10Z: repair was "WAY too fast" with
   every nearby soldier adding a builder's pace, and a right click meant to
   walk a squad to a pump or wall set it repairing; a right click now only

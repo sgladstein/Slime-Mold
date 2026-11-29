@@ -316,7 +316,8 @@ fn order_chain(marks: &mut Marks, g: &Game<GpuWorld>, from: (f32, f32), orders: 
             Order::Attack => Some(g.core),
             Order::Burn(a, b) => Some(((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)),
             Order::Guard(x, y) => Some((x, y)),
-            Order::Build(b) => g.buildings.get(b).map(|b| b.at),
+            // A wall: the near point of its line, where they really walk.
+            Order::Build(b) => g.build_spot(b, from),
             Order::Hold => None,
         };
         let Some(to) = to else { continue };
@@ -365,7 +366,8 @@ fn order_path(marks: &mut Marks, g: &Game<GpuWorld>, q: usize, from: (f32, f32),
             Order::Move(x, y) | Order::Fight(x, y) | Order::Clear(x, y) | Order::Guard(x, y) => Some((x, y)),
             Order::Attack => Some(g.core),
             Order::Burn(a, b) => Some(((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0)),
-            Order::Build(b) => g.buildings.get(b).map(|b| b.at),
+            // A wall: the near point of its line, where they really walk.
+            Order::Build(b) => g.build_spot(b, from),
             Order::Hold => None,
         };
         let Some(to) = to else { continue };
@@ -2123,7 +2125,7 @@ impl App {
             about,
             ..Command::new(id, slot, icon, name, key)
         };
-        let pump = |slot: (u8, u8)| place(PUMP, slot, Icon::Crystal, "Pump", KeyCode::KeyU, b.pump_cost, format!("The main income. Snaps onto a crystal and draws it into the bank, more from bigger crystals ({:.1}% of its food a second, at least {:.0}). Click a pumped crystal to upgrade it: {:.1}x the draw and {:.2}x the food a level, 3 levels, for {:.0} s of the food it adds (at least {:.0}).", b.pump_share * 100.0, b.pump_rate, b.pump_up_rate, b.pump_up_yield, b.pump_up_payback, b.pump_up_cost));
+        let pump = |slot: (u8, u8)| place(PUMP, slot, Icon::Crystal, "Pump", KeyCode::KeyU, b.pump_cost, format!("The main income. Snaps onto a crystal and draws it into the bank, more from bigger crystals ({:.0} a second plus {:.2} times the square root of its food). Click a pumped crystal to upgrade it: {:.1}x the draw and {:.2}x the food a level, 3 levels, for {:.0} s of the food it adds (at least {:.0}).", b.pump_rate, b.pump_root, b.pump_up_rate, b.pump_up_yield, b.pump_up_payback, b.pump_up_cost));
         // The card's slots are (row, column) on its 5 x 2 grid (`ui::CARD_COLS`).
         // Card 2 (owner 2026-11-15 19:38Z): one fire button that cycles,
         // Pump on the main card, Heal and Lookouts off the squad panel onto
@@ -3630,6 +3632,8 @@ impl App {
             "under attack: can't be repaired yet".to_string()
         } else if g.hurt(bk) && g.repairing(bk) {
             match g.repair_left(bk) {
+                // Paid as it goes: an empty bank pauses it (2026-11-29).
+                Some(_) if g.bank < 1.0 => "repair waits for food".to_string(),
                 Some(t) => format!("repairing, {}s to whole", t.ceil() as u32),
                 None => "under attack: repair waits".to_string(),
             }
@@ -3779,7 +3783,7 @@ impl App {
                     format!("Under attack: repair once the slime has left it alone for {:.0} s ({:.0} s now)", slime_mould::mould::larder_world::REPAIR_CALM, t.ceil())
                 } else if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else { String::new() }),
                 about: format!(
-                    "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food now). It pauses while the slime is at it and waits until it has been left alone {:.0} s. Press again to stop.",
+                    "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). It pauses while the slime is at it and waits until it has been left alone {:.0} s. Press again to stop.",
                     bd.max_hp,
                     g.repair_secs(bk),
                     slime_mould::mould::larder_world::REPAIR_CALM

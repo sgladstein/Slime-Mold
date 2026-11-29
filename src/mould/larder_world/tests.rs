@@ -5439,6 +5439,80 @@ fn a_sent_line_faces_the_way_it_was_sent() {
     }
 }
 
+/// A line keeps its frontage as soldiers die (formation review 2026-11-29):
+/// 17 stand 2 x 9, and at 16 they stay 9 abreast with the last rank short,
+/// where by count alone they became 1 x 16, twice as wide. A new send takes
+/// the count's frontage again.
+#[test]
+fn a_line_keeps_its_frontage_as_soldiers_die() {
+    use crate::mould::larder_world::line_per;
+    assert_eq!((line_per(17), line_per(16)), (9, 16));
+    let mut g = squads(7);
+    g.bank = 1e6;
+    while g.members(0).len() < 17 {
+        assert!(g.apply(Cmd::BuyNow));
+    }
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    assert_eq!(g.frontage(0, 17), 9);
+    let k = g.members(0)[3];
+    g.soldiers[k].alive = false;
+    assert_eq!(g.members(0).len(), 16);
+    assert_eq!(g.frontage(0, 16), 9, "the front holds 9 abreast");
+    // Its places: a rank of 9 and a short one of 7 behind.
+    let east = (1.0, 0.0);
+    let pts: Vec<_> = (0..16).map(|r| Formation::Line.offset_facing_per(r, 16, 9, 1.0, east)).collect();
+    let front = pts.iter().filter(|p| p.0 > 0.0).count();
+    assert_eq!(front, 9, "{pts:?}");
+    // Grown past the count it was set for, the count's rule again.
+    assert_eq!(g.frontage(0, 18), line_per(18));
+    // Sent, it takes the frontage for its size then.
+    let to = open_near(&g, 20.0);
+    g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    assert_eq!(g.frontage(0, 16), 16);
+}
+
+/// A drag's facing waits for the walk (formation review 2026-11-29): a line
+/// sent with a facing 90 degrees off its route walks facing the way it goes,
+/// so it does not march sideways as a wall into rock, and turns on arriving.
+#[test]
+fn a_dragged_line_walks_its_way_and_turns_on_arriving() {
+    let mut g = squads(7);
+    for _ in 0..9 {
+        g.apply(Cmd::Buy);
+    }
+    off_the_crystal(&mut g);
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    let m = g.middle(0).unwrap();
+    let to = open_near(&g, 20.0);
+    assert!(g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1))));
+    let way = g.squads[0].form_face;
+    let side = (-way.1, way.0);
+    assert!(g.apply(Cmd::FormFace(0, side.0, side.1)));
+    assert_eq!(g.squads[0].form_face, way, "on the way it faces the way it goes");
+    assert_eq!(g.squads[0].end_face, Some(side));
+    let mut arrived = false;
+    for _ in 0..30 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+        if g.squads[0].dest.is_none() {
+            arrived = true;
+            break;
+        }
+        assert_eq!(g.squads[0].form_face, way, "still walking its way");
+    }
+    assert!(arrived, "it arrives (from {m:?} to {to:?})");
+    let f = g.squads[0].form_face;
+    assert!((f.0 - side.0).abs() < 1e-4 && (f.1 - side.1).abs() < 1e-4, "turned to the drag's facing on arriving: {f:?}");
+    assert_eq!(g.squads[0].end_face, None);
+    // Standing, it is matched to the turned places.
+    for _ in 0..8 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+    }
+    for k in g.members(0) {
+        let o = g.place(k);
+        assert!((o.0 * f.0 + o.1 * f.1).abs() < 1e-3, "place {o:?} off the turned line");
+    }
+}
+
 /// A drag's exact spread (`Cmd::Spread`): kept between steps, named by the
 /// nearest step, replaced by a new step and kept by a new shape.
 #[test]

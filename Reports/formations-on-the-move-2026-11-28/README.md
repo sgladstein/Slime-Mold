@@ -179,3 +179,20 @@ Sign test on the mixing: p = 2^-16; on places 14 of 16, p ≈ 0.004.
 `card=buy45/band/ghost1.3@0/release at=1,1.5,2,2.5,9`, `centre=272,112,Z`.
 Top: the ghost (main piles three ghosts on the point; now a row north to
 south). Below: 9 s, zoom 6 and 12.
+
+## A line dragged 90 degrees off its route (2026-11-29)
+
+Helper 3 of the 11-29 formation review: a drag's facing (`Cmd::FormFace`)
+now waits for the walk (`Squad::end_face`), and a line keeps its frontage
+as soldiers die (`Squad::frontage`).
+
+- `line90-before-after-z6.jpg`: 28 soldiers as a line on planet 1, sent 25
+  cells east with the drag turned to face south (`card=buy24/line/ghost1.6@90/release`),
+  at 3, 6, 9 and 15 s. Top, main before: it walks the whole way already
+  turned, a file two deep along its route. Bottom: it walks facing east,
+  two ranks of 14 across its route, and turns to face south on arriving
+  (about 9 s); by 15 s it stands in two ranks facing south, two stragglers
+  still closing from the north end.
+- `line90-before-after-z12.jpg`: the same order at zoom 12 with frames at 8,
+  16 and 24 s (another frame list, so another game: the squad is sent into
+  the slime at the crystal and fights there).

@@ -81,7 +81,7 @@ impl<W: World> Game<W> {
         // same sum); a line or a column across the way it faces
         // (`Formation::half_width`).
         let far = if sq.formation.faces() {
-            sq.formation.half_width(n) * gap
+            sq.formation.half_width_per(n, self.frontage(q, n)) * gap
         } else {
             (0..n).map(|r| sq.formation.offset(r, n, gap)).map(|o| o.0.hypot(o.1)).fold(0.0, f32::max)
         };
