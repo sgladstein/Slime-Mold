@@ -1420,6 +1420,7 @@ impl World for GpuWorld {
     fn set_ceiling(&mut self, n: u32) {
         self.s.ceiling = n;
     }
+
     /// Written to the GPU with the next step's params (`Settings::no_eat`).
     fn set_starve(&mut self, on: bool) {
         self.s.no_eat = on;
