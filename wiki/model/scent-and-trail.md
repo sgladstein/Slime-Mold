@@ -51,6 +51,7 @@ and news of it that runs a cell a fine step through connected slime
 neither smells nor hears. It costs +0.1 ms a step and +0.05 ms a frame on
 the 1070, and in 144 PC games it played as today on planet 2 and a little
 deadlier on planet 4 ([smell experiment](../../Reports/smell-experiment-2026-11-28/README.md)).
+Five looks for its trail were mocked up on 11-29 (today's hairline, grains, a trodden track, a contour map, a flush on the slime); the contour map is recommended, the owner's pick is open ([prey trail looks](../../Reports/prey-trail-looks-2026-11-29/README.md)).
 
 ## Owner's word
 
