@@ -2765,6 +2765,7 @@ fn a_held_move_turns_and_spreads_its_ghost_and_goes_on_letting_go() {
         assert!(g.squads[q].dest.is_none(), "nothing sent yet");
     }
     let (pts, x) = app.move_ghost().expect("the ghost shows");
+    let pts: Vec<(f32, f32)> = pts.into_iter().map(|(p, _)| p).collect();
     // The ghost faces south: a line across x, round the point.
     let span = |f: &dyn Fn(&(f32, f32)) -> f32| pts.iter().map(f).fold(f32::MIN, f32::max) - pts.iter().map(f).fold(f32::MAX, f32::min);
     assert!(span(&|p| p.0) > 2.0 * span(&|p| p.1), "the ghost of a line turned to face south lies along x");

@@ -237,18 +237,24 @@ pub(super) struct MoveDrag {
     dragged: bool,
     /// The spread the drag has set, 0 none.
     sent: f32,
+    /// Shift held as it went down: the button coming up queues the order
+    /// (`Cmd::SquadQueue`) with the drag's spread and facing
+    /// (`Cmd::QueueForm`; owner 2026-11-29 06:12Z, yes to "Shift-queued
+    /// moves take a drag's spread and facing too"). Before, a queued move
+    /// went on the press, with no ghost and no drag.
+    pub(super) queue: bool,
 }
 
 impl MoveDrag {
     /// A held move already showing its ghost, without a drag (a film's
     /// `card=ghost` step).
     pub(super) fn shown_at(q: u8, at: (f32, f32), order: Option<Order>, spread: f32, face: Option<(f32, f32)>) -> MoveDrag {
-        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread }
+        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false }
     }
 
     /// The button went down sending squad `q` on order `o` at `at`.
-    fn down(q: u8, at: (f32, f32), o: Order) -> MoveDrag {
-        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0 }
+    fn down(q: u8, at: (f32, f32), o: Order, queue: bool) -> MoveDrag {
+        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue }
     }
 }
 
@@ -676,17 +682,16 @@ impl App {
                         };
                         // Shift queues it (`Cmd::SquadQueue`).
                         let shift = self.shift;
-                        // A move or a guard, not queued and not on the
+                        // A move or a guard, queued or not, not on the
                         // minimap, waits for the button to come up
                         // (`MoveDrag`): held, its ghost shows, and a drag
-                        // spreads and turns it. A drain, a build or a queued
-                        // order goes now.
+                        // spreads and turns it. A drain or a build goes now.
                         let point = match o {
                             Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y) => Some((x, y)),
                             _ => None,
                         };
-                        if let Some(at) = point.filter(|_| !shift && self.cursor_minimap().is_none()) {
-                            self.sq.as_mut().unwrap().drag = Some(MoveDrag::down(q, at, o));
+                        if let Some(at) = point.filter(|_| self.cursor_minimap().is_none()) {
+                            self.sq.as_mut().unwrap().drag = Some(MoveDrag::down(q, at, o, shift));
                         } else if let Some(g) = self.game.as_mut() {
                             g.apply(if shift { Cmd::SquadQueue(q, o) } else { Cmd::SquadOrder(q, o) });
                         }
@@ -1001,6 +1006,16 @@ impl App {
     pub(super) fn move_send(&mut self) {
         let Some(d) = self.sq.as_mut().and_then(|sq| sq.drag.take()) else { return };
         let (Some(o), Some(g)) = (d.order, self.game.as_mut()) else { return };
+        if d.queue {
+            g.apply(Cmd::SquadQueue(d.q, o));
+            if d.sent > 0.0 || d.face.is_some() {
+                let f = d.face.unwrap_or((0.0, 0.0));
+                for r in g.linked(d.q as usize) {
+                    g.apply(Cmd::QueueForm(r as u8, d.sent, f.0, f.1));
+                }
+            }
+            return;
+        }
         g.apply(Cmd::SquadOrder(d.q, o));
         // After the order, which faces a line the way it is sent: the
         // drag's spread and facing for every squad that went.
@@ -1016,7 +1031,7 @@ impl App {
 
     /// The ghost of the held move (`MoveDrag`): for each squad sent, where
     /// its soldiers will stand, fine cells; and the spread, for the label.
-    pub(super) fn move_ghost(&self) -> Option<(Vec<(f32, f32)>, f32)> {
+    pub(super) fn move_ghost(&self) -> Option<(Vec<((f32, f32), bool)>, f32)> {
         let d = self.sq.as_ref()?.drag.filter(|d| d.shown)?;
         let g = self.game.as_ref()?;
         let q = d.q as usize;
@@ -1039,7 +1054,7 @@ impl App {
                     })
                     .unwrap_or(g.squads[r].form_face)
             });
-            pts.extend(g.ghost_places(r, at, x, face));
+            pts.extend(g.ghost_stands(r, at, x, face));
         }
         Some((pts, if d.sent > 0.0 { d.sent } else { g.spread_own(q) }))
     }

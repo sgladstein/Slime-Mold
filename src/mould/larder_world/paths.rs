@@ -801,6 +801,11 @@ impl<W: World> Game<W> {
     pub(super) fn place_at(&self, k: usize, p: (f32, f32)) -> (f32, f32) {
         let o = self.place(k);
         let sc = self.s();
+        // A ring round a crystal (`Game::ring_round`): its place round the
+        // crystal, walked to round the rim, so no straight line is asked.
+        if let Some(q) = self.rules.squads.then(|| self.ring_place(self.soldiers[k].squad as usize, p, o)).flatten() {
+            return if self.standable(q.0, q.1) { q } else { p };
+        }
         let q = (p.0 + o.0 * sc, p.1 + o.1 * sc);
         // A formation place in rock or past a wall: the point itself, so
         // a squad squeezing past a wall is not stuck on places it can't

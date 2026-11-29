@@ -574,3 +574,26 @@ fn probe_order() {
         }
     }
 }
+import json,re
+# recover the appended tests from the transcript
+p='/root/.claude/projects/-home-claude/1e6c4244-5eda-51bd-8330-df7f0aa03944.jsonl'
+best=None
+for line in open(p):
+    if 'fn ring_round_pump' in line and 'cat >> src/mould/larder_world/move_tests.rs' in line:
+        best=line
+d=json.loads(best)
+def walk(o):
+    if isinstance(o,dict):
+        for v in o.values():
+            r=walk(v)
+            if r: return r
+    elif isinstance(o,list):
+        for v in o:
+            r=walk(v)
+            if r: return r
+    elif isinstance(o,str) and 'fn ring_round_pump' in o and "<<'EOF'" in o:
+        return o
+cmd=walk(d)
+body=cmd.split("<<'EOF'\n",1)[1].split("\nEOF\n",1)[0]
+open('/tmp/claude-0/tests_add.rs','w').write(body)
+print(len(body), body[:80])

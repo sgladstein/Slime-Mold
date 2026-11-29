@@ -150,6 +150,22 @@ move now waits for the button to come up (`SquadInput.drag` holds the order,
 (`Cmd::FormFace`, replay `formface q x y`; ghost dests from
 `Game::link_offsets`), and the drag's spread has no cap (`SPREAD_MOST` is
 infinite). Film steps `ghostX@DEG` and `release`.
+Owner 11-29 05:02Z-06:13Z (row in `wiki/decisions-game.md`): a ring sent
+onto a crystal or building stands round it (`Squad::round`, set in
+`squad_turn` from `Game::round_at`, cleared by `send_squad` and steering;
+`ring_round`/`ring_place`/`ring_spot`, `ring_least` a gap past the rim;
+`rank_squad` matches a ring round by angle; `steer.rs::want_round` walks
+each member down a map to its own place). Before: 0 or 1 of a ring of 12
+or 24 in place 40 s on, planets 1 and 8; after 287 of 288. Blob places are
+a hex lattice (`hex_place`, a prefix order so a loss moves nobody else).
+`Game::ghost_stands` marks the places a soldier can't hold (drawn faint).
+Shift-queued moves hold and drag (`MoveDrag::queue`, `Cmd::QueueForm`,
+`Squad::queue_form`, applied in `squad_next`). Film step `pumpghostX[@DEG]`
+holds the button on a pump it builds on the nearest crystal. Helper
+threads, same day: #963 route line while held + ghost hint, #964 line
+frontage + facing on arrival (`Squad::end_face`), a third for linked squads
+side by side (`Cmd::GroupOrder`); briefs in
+`/mnt/project-files/formations-helpers/README.md`.
 
 **2026-11-28, turret families (thread "Make turrets work like guns in the
 shop", not this lane's thread; owner 05:49Z and 06:05Z, rows in

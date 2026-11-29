@@ -1870,13 +1870,19 @@ impl App {
         // zoom 12, and this keeps each place apart.
         if let Some((pts, x)) = self.move_ghost() {
             let px = (r * self.camera.zoom * 0.55).max(2.0);
-            for p in pts {
-                self.marks.ring_thin(p, px, 1.2, theme::ACCENT);
+            // A place its soldier can't hold (in rock, or past a wall from
+            // the point: `Game::ghost_stands`) faint, as that soldier will
+            // find room nearby instead.
+            let faint = [theme::ACCENT[0], theme::ACCENT[1], theme::ACCENT[2], theme::ACCENT[3] / 3];
+            for (p, ok) in pts {
+                self.marks.ring_thin(p, px, 1.2, if ok { theme::ACCENT } else { faint });
             }
             // A drag turns it (21:57Z: "As you move the mouse around the
             // click spot the formation rotates"): a dashed line from the
             // point to the cursor shows the way it will face.
-            if let (Some(c), Some(d)) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).filter(|d| d.face.is_some())) {
+            // Only a line or a column turns (a blob or a ring looks the same
+            // any way round), so only theirs.
+            if let (Some(c), Some(d)) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).filter(|d| d.face.is_some() && g.squads.get(d.q as usize).is_some_and(|sq| sq.formation.faces()))) {
                 self.marks.line(d.at, c, 6.0, theme::ACCENT);
             }
             if let (Some(at), true) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).is_some_and(|d| d.shown)) {
