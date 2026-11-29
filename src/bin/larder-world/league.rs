@@ -51,6 +51,29 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
     // Cards the plan wants (`Plan::want`), in its order, before anything
     // else: set on the shelf as if offered (`shelf`, the default), or
     // bought only from what the run offers.
+    // The coming slime's counter shell first (`Plan::counter`): bare, so
+    // any set of that shell the run offers, else the shelf's; then into
+    // the gun's first slot, the card there to the bag if it must
+    // (`Pick::Move`), since a counter bought for an earlier slime fills
+    // the slots otherwise (step 7 seed 1: Torch, Bomb and Germ bought, the
+    // gun fired Rate+Split+Range+Torch with the Germ in the bag).
+    if let Some(sh) = run::bring_shell(r.level().tier).filter(|_| p.counter > 0) {
+        buy_wants(r, &[sh.key().to_string()], p.shelf, &mut bought);
+        r.edit(0);
+        // A cheap gun's budget may not take it beside the rest (step 7
+        // seed 2, carbine@0.90): then the last other card goes to the bag
+        // until it fits.
+        let is = |c: Card| matches!(c, Card::Ammo(a) if a.shell == sh) || c == sh.card();
+        while let Some(i) = r.cards.iter().position(|&(c, on)| !on && is(c)).filter(|_| !r.cards.iter().any(|&(c, on)| on && is(c))) {
+            if r.pick(Pick::Move(i, 0)) {
+                break;
+            }
+            let Some(j) = r.cards.iter().rposition(|&(c, on)| on && !is(c)) else { break };
+            if !r.pick(Pick::Card(j)) {
+                break;
+            }
+        }
+    }
     buy_wants(r, &p.want, p.shelf, &mut bought);
     // A gun body (`Plan::gun`), then the holding groups' cards for it.
     if buy_gun(r, p, &mut bought) || (p.arm == 1 && r.edit(strat::GROUPS)) {
@@ -381,6 +404,30 @@ fn shop_plan(spec: &str) -> Result<Plan, String> {
     }
 }
 
+/// The window's two pictures of a league game (`LARDER_FILM`): the whole
+/// map, then a near view centred on the controlled squad at `zoom`, as
+/// `headless`'s `look=` saves them.
+fn film_frame(app: &mut App, device: &wgpu::Device, queue: &wgpu::Queue, dir: &str, name: &str, zoom: f32) -> Result<(), String> {
+    let g = app.game.as_ref().unwrap();
+    let centre = g.active.and_then(|q| g.middle(q)).or_else(|| g.live_squads().first().and_then(|&q| g.middle(q))).unwrap_or(g.larder);
+    app.prepare();
+    for tag in ["all", "near"] {
+        let z = if tag == "all" { app.camera.fit() } else { zoom };
+        app.camera.zoom_to(z, app.camera.to_screen(app.camera.centre()));
+        app.camera.centre_on(if tag == "all" { (app.camera.world.0 / 2.0, app.camera.world.1 / 2.0) } else { centre });
+        app.prepare();
+        let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("league film") });
+        view.record(&mut enc, &app.camera, None);
+        cp.record(&mut enc, &view.out, view.stride);
+        queue.submit([enc.finish()]);
+        let path = format!("{dir}/{name}-{tag}.png");
+        view.picture().save(&path).map_err(|e| format!("{path}: {e}"))?;
+        eprintln!("film {path}");
+    }
+    Ok(())
+}
+
 /// One planet played: the `league` line's numbers. The window's planet 1
 /// test (`the_window_plays_planet_1_with_the_run_bot`) reads it too.
 pub(super) struct Played {
@@ -413,7 +460,21 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let tick_hz = if kite > 0.0 { aim_hz.max(5.0) } else { aim_hz };
     // The holding groups' own gun, if the run has one (`Plan::arm`).
     strat::arm_groups(r);
-    let mut app = offscreen(args, (320, 200), device, queue)?;
+    // **A league game filmed** (11-28, the bot thread: the bare look= start
+    // lands with none of a run's upgrades, so it shows nothing of the game
+    // a league job plays): `LARDER_FILM=DIR` with `LARDER_FILM_AT=5,30,60`
+    // (game seconds since the landing) saves the window's two pictures at
+    // each, as `look=` does: the whole map and a near view on the squad
+    // (`LARDER_FILM_ZOOM`, default 6), named `league-STEP-SEED-SSSs-all.png`.
+    let film = std::env::var("LARDER_FILM").ok();
+    let mut film_at: Vec<f32> = std::env::var("LARDER_FILM_AT").ok().map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect()).unwrap_or_default();
+    film_at.sort_by(|a, b| b.total_cmp(a));
+    let film_zoom: f32 = std::env::var("LARDER_FILM_ZOOM").ok().and_then(|v| v.parse().ok()).unwrap_or(6.0);
+    let screen = if film.is_some() { (1280, 800) } else { (320, 200) };
+    if let Some(dir) = &film {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{dir}: {e}"))?;
+    }
+    let mut app = offscreen(args, screen, device, queue)?;
     let g = app.game.as_ref().ok_or("no game")?;
     let step = g.rules.frame_ticks as f32 / g.rules.tps as f32;
     let limit = if secs > 0.0 { secs } else { g.rules.cap + 60.0 };
@@ -503,6 +564,13 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         }
         app.step(step);
         app.settle();
+        if let Some(dir) = &film {
+            let t = app.game.as_ref().unwrap().time();
+            while film_at.last().is_some_and(|&a| t >= a) {
+                let a = film_at.pop().unwrap();
+                film_frame(&mut app, device, queue, dir, &format!("league-{}-{}-{:03}s", r.depth, l.seed, a.round() as u32), film_zoom)?;
+            }
+        }
     }
     let g = app.game.as_ref().unwrap();
     let verdict = app.mission.as_ref().and_then(|m| m.verdict);
@@ -849,7 +917,7 @@ mod tests {
             r.restock();
             r.won(2);
             r.points += 500;
-            let p = Plan::parse("gun=long,want=wide,cards=0,shop=").unwrap();
+            let p = Plan::parse("gun=long,want=wide,cards=0,counter=0,shop=").unwrap();
             let bought = shop(&mut r, &p);
             assert!(bought.iter().any(|b| b.starts_with("gun.long@")), "seed {seed}: {bought:?}");
             assert_eq!(r.gun_of(0).map(|g| g.kind), Some(GunKind::Long), "seed {seed}");
@@ -864,7 +932,7 @@ mod tests {
             r.restock();
             r.won(2);
             r.points += 500;
-            let p = Plan::parse("gun=carbine,arm=1,split=2,want=wide,want2=rate,cards=0,shop=").unwrap();
+            let p = Plan::parse("gun=carbine,arm=1,split=2,want=wide,want2=rate,cards=0,counter=0,shop=").unwrap();
             let bought = shop(&mut r, &p);
             assert!(bought.iter().any(|b| b.starts_with("gun.carbine@")), "seed {seed}: {bought:?}");
             assert_eq!(r.gun_of(0).map(|g| g.kind), Some(GunKind::Rifle), "seed {seed}: the main squad keeps the rifle");
@@ -883,13 +951,13 @@ mod tests {
         r.restock();
         r.won(2);
         r.points += 2_000;
-        let p = Plan::parse("want=wide/rate,tcards=pierce/wide,order=wide/rate,cards=0,shop=turret").unwrap();
+        let p = Plan::parse("want=wide/rate,tcards=pierce/wide,order=wide/rate,cards=0,counter=0,shop=turret").unwrap();
         let bought = shop(&mut r, &p);
         assert!(r.has("turret"), "{bought:?}");
         assert_eq!(r.design_cards(r.quick_design(0).unwrap().1), vec![Card::Pierce, Card::Wide], "{bought:?}");
         assert_eq!(r.squad_cards(), vec![Card::Wide, Card::Rate], "the order named, not the shop's (rate first)");
         assert_eq!(r.editing, 0);
-        let p = Plan::parse("order=rate/wide,cards=0,shop=").unwrap();
+        let p = Plan::parse("order=rate/wide,cards=0,counter=0,shop=").unwrap();
         shop(&mut r, &p);
         assert_eq!(r.squad_cards(), vec![Card::Rate, Card::Wide]);
     }
@@ -912,7 +980,7 @@ mod tests {
             r.restock();
             r.won(2);
             r.points += 2_000;
-            let bought = shop(&mut r, &Plan::parse("cards=0").unwrap());
+            let bought = shop(&mut r, &Plan::parse("cards=0,counter=0").unwrap());
             assert_eq!(r.owned[fp], 0, "seed {seed}: {bought:?}");
         }
     }

@@ -22,3 +22,16 @@ Planet 2, seed 1, squads bot, 90 s, mix meter: the score -5.0 dB with the
 loops against -3.8 with the pad (the loops are scaled so their calm layer
 sits at the pad's level, `CALM_RMS`); every other source unchanged. Clips
 are loudness-matched to -14.8 LUFS.
+
+**Round two** (`index.html`, same page, version 2; round one's page is
+`round-one.html`). The owner, 21:45Z: "better, keep going"; "fight and
+building sound too similar. Fight music should also scale to the intensity
+of the fight. Make sure everything transitions well ...". Four layers now
+(calm, build, fight, peak; `assets/music/make/stems.py`), each adding what
+the one under lacks: build is a pulsing bass, a heartbeat and a riser with
+no drums; fight brings the drums and the theme an octave up; peak adds
+taiko, a saw counter-line and rolls. As made: -24.9, -22.3, -19.8, -17.8
+LUFS. The heat now adds kills a second (log, full at 150) and slime on the
+soldiers to the danger, and the music holds its peak 12 s before falling
+over 10 s. Planet 2 seed 1, 90 s: heat mean 0.57, most 1.00; the lull at
+45 s (heat 0.05) kept the fight layer; score -5.7 dB in the mix meter.

@@ -19,6 +19,7 @@ sources:
   - Reports/squad-mode-2026-11-14/README.md
   - Reports/squad-movement-2026-11-16/README.md
 code:
+  - Cmd::FormFace
   - Cmd::Spread
   - Formation::Column
   - Formation::Line
@@ -160,8 +161,15 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   a send more than 2 cells away turns them). The spread is set apart from
   the shape: hold the right button on a move and a ghost of the squad's
   places shows at the target after 0.2 s; drag out to spread it, in to
-  close it up, smoothly from 1.0 to `SPREAD_MOST` 3.0 times the tight room
-  (`Cmd::Spread`, `Squad::spread_x`, `Game::ghost_places`). `[` and `]`
+  close it up, smoothly from 1.0 times the tight room with no cap
+  (`Cmd::Spread`, `Squad::spread_x`, `Game::ghost_places`; capped at 3.0
+  till his 21:59Z "I would say no max at all"), and round the point to
+  turn it: it faces the way from the point to the cursor, with a dashed
+  line to show it (`Cmd::FormFace`; owner 21:57Z: "As you move the mouse
+  around the click spot the formation rotates"). The squad goes when the
+  button comes up, with that spread and facing (21:57Z: "The soldiers
+  don't move to the new spot until you let of of the mouse"; till then
+  the order went on the way down and the squad walked off mid-drag). `[` and `]`
   still step the five named spreads, tight (default), close, open, loose
   and wide, 1.0 to 2.4 (`SPREADS`, `Squad::spread`). A squad standing
   still forms up where it stands on a pick. The funnel files any shape
@@ -192,13 +200,16 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   gives the card back to the squad, which stays commanded): its health,
   level and state, a bought design's name, rolls and cards, and its card
   (call off, demolish for half its price back, upgrade a pump, switch a
-  lure, Repair, and on a design Refit and Edit loadout). **Repair**: a
-  right click on a hurt building with a squad, or the card's Repair, sends
-  the squad to mend it at its build rate, paying the share of its price
-  its lost health is as it works (a wall: the food a health point cost to
-  build, and a builder mends the placed wall's health over its raise time
-  at any Harden level, the owner's card 2026-11-28 17:56Z); slime on it stops the work; idle soldiers
-  never repair on their own; nothing is mended within `REPAIR_CALM` (3 s)
+  lure, Repair, and on a design Refit and Edit loadout). **Repair**: the
+  card's Repair (R) sets a hurt building mending itself, no soldier
+  needed, in `BuildRules::repair` (20 s) from nothing to whole (a wall by
+  its length, as it rises), paying the share of its price its lost health
+  is as it goes (a wall: the food a health point cost to build, its placed
+  health at any Harden level, the owner's card 2026-11-28 17:56Z); pressed
+  again it stops (owner 2026-11-28 22:10Z: repair was "WAY too fast" with
+  every nearby soldier adding a builder's pace, and a right click meant to
+  walk a squad to a pump or wall set it repairing; a right click now only
+  walks); slime on it stops the work; nothing is mended within `REPAIR_CALM` (3 s)
   of the slime last hurting it (17:35Z: no repair while it is being
   attacked; a wall counts as hurt when its wear rose between two reads),
   and its card says so. Walls and doors too (17:07Z): their cells'

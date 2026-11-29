@@ -208,10 +208,9 @@ impl App {
     /// unfinished or nobody went.
     pub(super) fn resume(&mut self, sel: &[usize], b: usize) -> bool {
         let Some(g) = &self.game else { return false };
-        // A hurt standing one is mended the same way (2026-11-28).
-        let mend = g.hurt(b);
-        let price = g.repair_price(b);
-        let Some(bd) = g.buildings.get(b).copied().filter(|bd| bd.alive && (bd.built < 1.0 || mend)) else { return false };
+        // A hurt standing one repairs itself from its card (`Cmd::Repair`,
+        // owner 2026-11-28 22:10Z), never by walking a squad to it.
+        let Some(bd) = g.buildings.get(b).copied().filter(|bd| bd.alive && bd.built < 1.0) else { return false };
         let squad = g.active.filter(|_| g.rules.squads && self.sq.is_some());
         let picked = self.living(sel);
         let shift = self.shift;
@@ -229,13 +228,8 @@ impl App {
                 Kind::Wall { .. } => "wall",
                 k => k.name(),
             };
-            if mend {
-                let health = health_line(self.game.as_ref().unwrap(), b);
-                self.hud.alert(&format!("Repairing the {what}: {health}, about {price:.0} food as they work"), Some(bd.at), theme::GOOD);
-            } else {
-                let done = (bd.built * 100.0).floor();
-                self.hud.alert(&format!("Back to the {what} ({done:.0}% built)"), Some(bd.at), theme::GOOD);
-            }
+            let done = (bd.built * 100.0).floor();
+            self.hud.alert(&format!("Back to the {what} ({done:.0}% built)"), Some(bd.at), theme::GOOD);
         }
         went
     }
@@ -329,23 +323,20 @@ impl App {
             SWITCH => {
                 g.apply(Cmd::Toggle(b));
             }
-            // The commanded squad mends it, else the nearest live squad
-            // (2026-11-28); Shift queues it.
+            // It repairs itself, no soldier needed (owner 2026-11-28
+            // 22:10Z); pressed again, it stops. Until then a squad walked
+            // over and mended it.
             REPAIR => {
-                if g.active.is_none() {
-                    let near = g.live_squads().into_iter().filter_map(|q| g.middle(q).map(|m| (q, (m.0 - bd.at.0).hypot(m.1 - bd.at.1)))).min_by(|a, b| a.1.total_cmp(&b.1));
-                    if let Some((q, _)) = near {
-                        let price = g.repair_price(b);
-                        let shift = self.shift;
-                        let g = self.game.as_mut().unwrap();
-                        let o = Order::Build(b);
-                        if g.apply(if shift { Cmd::SquadQueue(q as u8, o) } else { Cmd::SquadOrder(q as u8, o) }) {
-                            let health = health_line(self.game.as_ref().unwrap(), b);
-                            self.hud.alert(&format!("Squad {} goes to repair the {what}: {health}, about {price:.0} food as they work", q + 1), Some(bd.at), theme::GOOD);
-                        }
+                let on = !g.repairing(b);
+                let price = g.repair_price(b);
+                if g.apply(Cmd::Repair(b as u32, on)) {
+                    let g = self.game.as_ref().unwrap();
+                    if on {
+                        let health = health_line(g, b);
+                        self.hud.alert(&format!("Repairing the {what}: {health}, about {price:.0} food as it mends"), Some(bd.at), theme::GOOD);
+                    } else {
+                        self.hud.alert(&format!("Stopped repairing the {what}"), Some(bd.at), theme::TEXT);
                     }
-                } else {
-                    self.resume(&[], b);
                 }
             }
             REFIT => {
@@ -544,7 +535,7 @@ impl App {
                             // soldier joins later, and its alert comes then
                             // (`App::trained_alerts`); the queue shows on the
                             // button and the top bar.
-                            if g.apply(Cmd::Buy) && g.recruits.is_empty() {
+                            if g.apply(Cmd::Buy) && g.training.is_empty() {
                                 let s = *g.soldiers.last().unwrap();
                                 let what = if g.rules.squads { "A soldier has joined your squad" } else { "A soldier has joined at your base" };
                                 self.hud.alert(what, Some((s.x, s.y)), theme::GOOD);

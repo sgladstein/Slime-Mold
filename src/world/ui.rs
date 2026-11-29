@@ -571,6 +571,10 @@ pub struct SquadRow {
     /// What it is doing, one word or two ("firing", "holding"), on its
     /// tile; the note keeps the rest. Empty: the note's first word.
     pub state: String,
+    /// Soldiers it is training (`Rules::recruit_time`, 2026-11-28) and the
+    /// first one's progress, 0 to 1: "+N" by its count and a thin bar over
+    /// its health, so it is clear which squad each recruit joins.
+    pub training: Option<(usize, f32)>,
 }
 
 /// The squad mode's squads, drawn in the selection panel's place as a
@@ -2518,6 +2522,11 @@ impl Hud {
             self.hits.push((cell, Hit::Squad(k)));
             let ink = if q.active { ACCENT } else { TEXT };
             let count = format!("{}", q.soldiers);
+            // A mini tile has no room for the bar: "4+2".
+            let mini_count = match q.training {
+                Some((n, _)) => format!("{}+{n}", q.soldiers),
+                None => count.clone(),
+            };
             if size == Size::Compact {
                 // The key top left; the soldier and the count in the middle
                 // (the count alone where the two do not fit); the health
@@ -2537,6 +2546,16 @@ impl Hud {
                 }
                 c.text(Weight::SemiBold, px, (x0 + w - nw, mid + 0.36 * px - 1.0 * s), Align::Left, &count, ink);
                 c.bar(Rect::new(cell.x + 5.0 * s, cell.bottom() - 9.0 * s, cw - 10.0 * s, 4.0 * s), q.hp, health_colour(q.hp), TRACK);
+                if let Some((n, f)) = q.training {
+                    // "+3" after the count where it fits (at nine squads it
+                    // ran onto the count; then the bar alone says it).
+                    let plus = format!("+{n}");
+                    let tx = x0 + w + 3.0 * s;
+                    if tx + c.atlas.measure(Weight::SemiBold, 11.0 * s, &plus) <= cell.right() - 4.0 * s {
+                        c.text(Weight::SemiBold, 11.0 * s, (tx, mid + 0.36 * px - 1.0 * s), Align::Left, &plus, ACCENT);
+                    }
+                    c.bar(Rect::new(cell.x + 5.0 * s, cell.bottom() - 13.0 * s, cw - 10.0 * s, 2.5 * s), f, ACCENT, TRACK);
+                }
                 // A squad on its own: the AUTO tag's green as a dot, top
                 // right (the word does not fit).
                 if q.auto && !q.active {
@@ -2550,10 +2569,10 @@ impl Hud {
                 match key_of(q) {
                     Some(key) if cw >= 46.0 * s => {
                         c.text(Weight::SemiBold, 10.5 * s, (cell.x + 6.0 * s, y), Align::Left, key, if q.active { ACCENT } else { MUTED });
-                        c.text(Weight::SemiBold, px, (cell.right() - 6.0 * s, y), Align::Right, &count, ink);
+                        c.text(Weight::SemiBold, px, (cell.right() - 6.0 * s, y), Align::Right, &mini_count, ink);
                     }
                     _ => {
-                        c.text(Weight::SemiBold, px, (cell.x + cw / 2.0, y), Align::Centre, &count, ink);
+                        c.text(Weight::SemiBold, px, (cell.x + cw / 2.0, y), Align::Centre, &mini_count, ink);
                     }
                 }
                 c.bar(Rect::new(cell.x + 4.0 * s, cell.bottom() - 5.0 * s, cw - 8.0 * s, 2.5 * s), q.hp, health_colour(q.hp), TRACK);
@@ -2571,8 +2590,14 @@ impl Hud {
             c.text(Weight::SemiBold, 13.0 * u, (cell.x + 7.0 * u, cell.y + 15.0 * u), Align::Left, &q.key, if q.active { ACCENT } else { MUTED });
             let ink = if q.active { ACCENT } else { TEXT };
             c.icon(Icon::Soldier, (cell.x + 8.0 * u, cell.y + 19.0 * u), 20.0 * u, ink);
-            let nw = c.text(Weight::SemiBold, 19.0 * u, (cell.x + 32.0 * u, cell.y + 37.0 * u), Align::Left, &format!("{}", q.soldiers), ink);
+            let mut nw = c.text(Weight::SemiBold, 19.0 * u, (cell.x + 32.0 * u, cell.y + 37.0 * u), Align::Left, &format!("{}", q.soldiers), ink);
             c.bar(Rect::new(cell.x + 6.0 * u, cell.bottom() - 11.0 * u, cw - 12.0 * u, 5.0 * u), q.hp, health_colour(q.hp), TRACK);
+            // Soldiers it trains: "+3" after the count, and the first one's
+            // progress as a thin bar over the health (2026-11-28).
+            if let Some((n, f)) = q.training {
+                nw += 4.0 * u + c.text(Weight::SemiBold, 13.0 * u, (cell.x + 32.0 * u + nw + 4.0 * u, cell.y + 36.0 * u), Align::Left, &format!("+{n}"), ACCENT);
+                c.bar(Rect::new(cell.x + 6.0 * u, cell.bottom() - 16.0 * u, cw - 12.0 * u, 3.0 * u), f, ACCENT, TRACK);
+            }
             // Right of the count: AUTO on a squad running on its own, YOU
             // on the one you command (owner 2026-11-15 02:58Z); the
             // squad's state between the count and the tag where it fits.
@@ -4146,7 +4171,7 @@ mod tests {
     /// review, 11-15; Guards and Heal are on the card since Card 2).
     #[test]
     fn the_squad_header_shows_no_key_the_card_takes() {
-        let row = |k: &str, active: bool| SquadRow { key: k.into(), name: format!("Squad {k}"), soldiers: 4, hp: 0.5, note: Some("holding".into()), active, near: false, linked: false, auto: !active, state: String::new() };
+        let row = |k: &str, active: bool| SquadRow { key: k.into(), name: format!("Squad {k}"), soldiers: 4, hp: 0.5, note: Some("holding".into()), active, near: false, linked: false, auto: !active, state: String::new(), training: None };
         let panel = SquadPanel { rows: vec![row("1", true)], split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()) };
         // Each header button's width: a key shown makes it wider.
         let widths = |cmds: Vec<Command>| {
@@ -4165,7 +4190,7 @@ mod tests {
 
     #[test]
     fn the_squad_header_keeps_clear_at_every_size() {
-        let row = |k: &str, active: bool| SquadRow { key: k.into(), name: format!("Squad {k}"), soldiers: 4, hp: 0.8, note: Some("holding".into()), active, near: false, linked: false, auto: !active, state: String::new() };
+        let row = |k: &str, active: bool| SquadRow { key: k.into(), name: format!("Squad {k}"), soldiers: 4, hp: 0.8, note: Some("holding".into()), active, near: false, linked: false, auto: !active, state: String::new(), training: None };
         let panel = SquadPanel { rows: vec![row("1", true)], split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()) };
         let heads = [Hit::SquadFree, Hit::SquadCombine, Hit::SquadSplit];
         for screen in [(1280, 800), (1920, 1080), (2560, 1440)] {
@@ -4194,7 +4219,7 @@ mod tests {
     /// behind a "+N".
     #[test]
     fn many_squads_shrink_their_tiles_instead_of_hiding() {
-        let row = |k: usize| SquadRow { key: format!("{}", k + 1), name: format!("Squad {}", k + 1), soldiers: 4, hp: 0.8, note: Some("holding".into()), active: k == 0, near: false, linked: false, auto: k != 0, state: String::new() };
+        let row = |k: usize| SquadRow { key: format!("{}", k + 1), name: format!("Squad {}", k + 1), soldiers: 4, hp: 0.8, note: Some("holding".into()), active: k == 0, near: false, linked: false, auto: k != 0, state: String::new(), training: None };
         for screen in [(1920, 1080), (1600, 972), (1280, 720)] {
             for n in [3, 9, 16] {
                 let mut r = Rig::new(screen);
@@ -4218,7 +4243,7 @@ mod tests {
     /// one squad all five show; with no squad commanded, none.
     #[test]
     fn the_squad_strip_sits_right_of_the_tiles() {
-        let row = |k: usize| SquadRow { key: format!("{}", k + 1), name: format!("Squad {}", k + 1), soldiers: 4, hp: 0.8, note: Some("holding".into()), active: k == 0, near: false, linked: false, auto: k != 0, state: String::new() };
+        let row = |k: usize| SquadRow { key: format!("{}", k + 1), name: format!("Squad {}", k + 1), soldiers: 4, hp: 0.8, note: Some("holding".into()), active: k == 0, near: false, linked: false, auto: k != 0, state: String::new(), training: None };
         let fact = |t: &str| SquadFact { icon: Icon::Group, text: t.into(), about: "x".into() };
         let facts = vec![fact("ring, loose"), fact("fire: defend"), fact("2 queued"), fact("Loadout 1"), fact("4 tools")];
         for screen in [(1920, 1080), (1600, 972), (1280, 720)] {
@@ -4255,7 +4280,7 @@ mod tests {
 
     #[test]
     fn squad_tiles_command_a_squad_bring_one_in_and_split_and_combine() {
-        let row = |k: &str, n: usize, active: bool| SquadRow { key: k.into(), name: format!("Squad {k}"), soldiers: n, hp: 0.8, note: Some("holding".into()), active, near: k == "3", linked: false, auto: !active, state: String::new() };
+        let row = |k: &str, n: usize, active: bool| SquadRow { key: k.into(), name: format!("Squad {k}"), soldiers: n, hp: 0.8, note: Some("holding".into()), active, near: k == "3", linked: false, auto: !active, state: String::new(), training: None };
         let panel = SquadPanel { rows: vec![row("1", 8, true), row("2", 3, false), row("3", 1, false)], split_key: Some("X".into()), combine_key: Some("G".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()) };
         for screen in [(1920, 1080), (1280, 720), (640, 360), (3840, 2160)] {
             let mut r = Rig::new(screen);
@@ -4339,7 +4364,7 @@ mod tests {
     /// does; the card keeps its labels only with all five squad buttons
     /// drawn. Returns the cases for the printout.
     fn bar_cases(mut each: impl FnMut((u32, u32), f32, &str, usize, &Rig)) {
-        let row = |k: usize| SquadRow { key: format!("{}", k + 1), name: format!("Squad {}", k + 1), soldiers: 4 + k, hp: 0.8, note: Some("holding".into()), active: k == 0, near: k == 1, linked: false, auto: k != 0, state: if k == 0 { "firing".into() } else { "holding".into() } };
+        let row = |k: usize| SquadRow { key: format!("{}", k + 1), name: format!("Squad {}", k + 1), soldiers: 4 + k, hp: 0.8, note: Some("holding".into()), active: k == 0, near: k == 1, linked: false, auto: k != 0, state: if k == 0 { "firing".into() } else { "holding".into() }, training: (k == 0).then_some((3, 0.4)) };
         let panel = |n: usize| SquadPanel { rows: (0..n).map(row).collect(), split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()) };
         let gun = |slots: usize| Loadout { slots, cards: loadout().cards.into_iter().cycle().take(slots - 1).collect(), gun: Some((Icon::Rifle, "Rifle".into(), "range 20, 2 a second".into())), ..loadout() };
         // The squad mode's Card 2 and its build page (option 1), as the

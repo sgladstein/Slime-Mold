@@ -71,6 +71,7 @@ code:
   - Game::keep_panic_reach
   - Game::lump_taken
   - Game::train
+  - Game::trainer
   - Game::wave_points
   - HEAT_WALKERS
   - HeartRules
@@ -85,6 +86,7 @@ code:
   - RECRUIT_TIME
   - REF_OPEN
   - ROCK_CLEAR
+  - Rules::recruit_share
   - Rules::recruit_time
   - Run::buy_into
   - Run::carried
@@ -301,6 +303,8 @@ Since 2026-11-26 (the owner, 06:58Z: "the progression needs to be way stronger f
 Since 2026-11-28 (Enemy, the plan's step 5; the owner, 11-28 03:31Z, "trying to make the slime enemy stronger"): the slime follows the squad's trail (`larder_world/hunt.rs`, the Lab's of 11-26, engine key `hunt_pull`). Once a game second the cells the soldiers stand on are kept while warm, and the slime's field is the walking distance to the nearest with each place's age added (`hunt_lag` 4 dish cells a second, out to `hunt_reach` 80), so calm walkers that meet the path go along it to where the squad is now and stop on a cold trail; a masked soldier leaves none. Its pull rises by planet (`run::HUNT_PULL`: off on the landing world, about 10 at step 2, full 30 from step 6, the owner's card of 11-28 05:40Z, "Mild at step 2, full by step 6"). On today's slime (1.75 blows at step 2) the tongue now reaches the guns: in the Lab's rig on step 2, as main a kiting or standing squad of 15 lost 1 soldier in 12 games; with the hunt a standing squad lost soldiers on 5 of 6 seeds and a kiting one on 2 of 6 ([rerun](../../Reports/hunt-rerun-2026-11-28/README.md)). GPU only.
 
 **The hunt comes in wide** (2026-11-28, Enemy; option A of the stronger-slime page, the owner's 08:56Z "focus on A"; `WaveRules::hunted`, `run::ENEMY_RULES`' `hunt_wave`, on from step 3 by `run::FIRST_PLANET`): once the trail has brought half a percent of the slime's mass (`near` 0.005) to the ring just past the guns' reach round the thickest knot of soldiers, that slime masses there for 20 s (`hunted_gather`) while the trail keeps feeding it, at the point it holds and at points 70 degrees either side (`flank`), the mass splitting to the nearer flank (`lead` 0.8), then comes in from all of them at once as any wave's strike. It needs no losses, standing or walking. The wave line in headless says `hunted`, the league line ends `waves=SENT/HUNTED`. On the bot with cards (step 3, seeds 2-5) it did not make the game harder; on the owner's standing-squad films (19 rifles, run seed 2 step 3) the slime came from two sides and killed no soldier ([page](../../Reports/stronger-slime-2026-11-28/index.html)). The armoured tongue (B, one more blow on the trail) was dropped on the same note: it read as today's game.
+
+**The slime eats your dead** (2026-11-28, Enemy; the owner, 22:10Z: "Slime should consume my dead soldiers"; `Rules::bodies`, `fallen.rs`, `run::ENEMY_RULES`' `bodies`, on from planet 1): a fallen soldier is a unit that smells of food as Starfall's ore does (3 times a soldier's smell over 8 cells), so calm slime nearby streams onto it, and every walker on the body (2 soldier touch radii) eats 4 food a second times the slime's mass. A body holds 60 food: its mark shrinks to 0.3 of a soldier and its pool dries as it goes (`Game::body_left`), and it is gone when eaten. The food feeds the surge meter as a crystal's does (60 food is 60 / `Rules::charge` of a surge's food), so dead left in the slime bring its next surge sooner. Bodies are no unit the charge's paths lead to, and go last in a full frame. The headless log prints `bodies: N fallen, F food eaten off them, G eaten to nothing`. On the films (14 rifles holding at run seed 2 step 3, stepping back at 138 s) the slime ate one of the two bodies left behind in 9 s and had eaten 113 food 23 s after the step back ([page](../../Reports/eaten-dead-2026-11-28/index.html)).
 
 ## Waves
 
@@ -739,7 +743,7 @@ alone: the other half of a fire deck (the owner's Noita rule, 11-18).
 
 ## Soldiers train before they join (2026-11-28)
 
-On every planet of a run a bought soldier trains for 6 s before it joins (`run::RECRUIT_TIME`, `Rules::recruit_time`; the owner, 2026-11-28 17:07Z: "recruiting new soldiers should have a build time. Let's start with 6 seconds per soldier. Of course you can queue multiple at once"). Buy pays at once and queues; one trains at a time (`Game::train`), so five bought together join over 30 s, each with the squad it was bought for. Soldiers in training count toward the cap and the climbing price (`Game::army`). The Buy button shows the one in training as a wipe and how many are queued as a badge; the top bar's soldier count reads "+N training" ([stills](../../Reports/recruit-training-2026-11-28/README.md)). Staged scenes and films buy with `Cmd::BuyNow`, which skips the training. Outside a run (tests, old modes) the time is 0.
+On every planet of a run a bought soldier trains for 6 s before it joins (`run::RECRUIT_TIME`, `Rules::recruit_time`; the owner, 2026-11-28 17:07Z: "recruiting new soldiers should have a build time. Let's start with 6 seconds per soldier. Of course you can queue multiple at once"). Buy pays at once and the squad you command trains the soldier (the lowest live squad with none commanded; `Game::trainer`). Since the owner's 22:10Z ask ("It should be clear who is building the soldiers/what unit they get added"), each squad trains its own queue, one at a time, and squads train at once (`Game::training`, `Game::train`), each slower the more squads train so splitting to recruit gains little (`Rules::recruit_share`, 0.8: 2 squads 1.15x the army's pace, 4 squads 1.32x; owner 22:47Z: "maybe splitting is a little faster but not enough that it is worth cheating"): a split leaves the queue with the squad that keeps its number, a merge hands it to the squad merged into, and a squad gone hands it to the lowest live squad. Soldiers in training count toward the cap and the climbing price (`Game::army`). Each squad's tile shows "+N" and a blue bar for its first one's progress; the Buy button shows the commanded squad's queue as a wipe and a badge; the top bar's soldier count reads "+N training" ([stills](../../Reports/recruit-training-2026-11-28/README.md)). Staged scenes and films buy with `Cmd::BuyNow`, which skips the training. Outside a run (tests, old modes) the time is 0.
 
 ## Harder from planet 2 (2026-11-22)
 

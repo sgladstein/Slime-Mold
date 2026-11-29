@@ -54,8 +54,26 @@ the walls", owner 22:10Z "pump upgrading is way too good").**
 of `pump_up_cost x level` and 90 s of the food a second the level adds, so
 small crystals keep 400/800 and big ones cost thousands. Numbers: page
 https://claude.ai/artifact/UbLtqceBwXb485AAwKtybk (crystal draws by planet,
-paybacks). Card to the owner with this as the recommendation; the options
-were also smell on upgraded pumps, weaker levels, an income cap.
+paybacks). Owner picked it on his card 2026-11-29 04:01Z; turned down: smell on upgraded pumps, weaker levels, an income cap.
+
+**2026-11-28 22:10Z, repair is a building option (owner: "WAY too fast"
+with soldiers stacking, and a right click to walk set it repairing).**
+`Cmd::Repair(b, on)` sets `Game::fixing`; `repair_turn` (called from
+`begin_step`, Engine's turn.rs) mends each at `BuildRules::repair` (20 s)
+for its whole health, walls by length (`repair_secs`), paid as before, paused
+under attack. `site` no longer counts a hurt building, so `Order::Build`
+on one ends at once; the right click and `resume` only raise ghosts. Card:
+Repair / Stop repair (R). Decision card to the owner on the pick
+(button / capped squad / auto toggle); built the recommended button.
+**2026-11-28 evening, per-squad training.** Owner 22:10Z: make clear who
+trains each recruit with splits and several squads. `Game::training`
+(Vec<Recruit {squad, left}>, replaces `recruits`/`recruit_left`): each
+squad's first runs down, all squads at once (`Game::train`); `trainer()`
+picks the commanded squad, else the lowest; `training_of(q)`. Split keeps
+the queue on the original index; Merge re-tags b's to a (squads.rs); an
+emptied squad's queue goes to the lowest live squad each step. `SquadRow::
+training` draws "+N" and a blue bar on the tile (ui.rs). Card step
+`commandN`. Design card A/B sent; A built. Owner 22:46-22:48Z: always parallel but each squad slower the more train (`Rules::recruit_share` 0.8, `Game::train_speed`, `train_eta`).
 
 **2026-11-28, wall repair priced and paced by the placed wall (thread
 "Balance check the walls", owner's card 17:56Z "Fix repair, leave wall
@@ -126,7 +144,12 @@ that was the squeeze's (a column kept its tightest width, so it ended only
 once every soldier was that close to the anchor) is fixed by
 `Game::clear_of_gap`: the spread opens up again, in a column or not, only
 once no trail point between the tail and the anchor is narrow
-(column share there 67% to 56%; numbers in the report).
+(column share there 67% to 56%; numbers in the report). Owner 21:57Z/21:59Z: the held
+move now waits for the button to come up (`SquadInput.drag` holds the order,
+`App::move_send`), a drag round the point turns the formation
+(`Cmd::FormFace`, replay `formface q x y`; ghost dests from
+`Game::link_offsets`), and the drag's spread has no cap (`SPREAD_MOST` is
+infinite). Film steps `ghostX@DEG` and `release`.
 
 **2026-11-28, turret families (thread "Make turrets work like guns in the
 shop", not this lane's thread; owner 05:49Z and 06:05Z, rows in

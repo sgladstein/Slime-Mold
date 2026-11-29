@@ -27,6 +27,14 @@ pub const WALL_WORN: f32 = 1.0;
 /// owner, 2026-11-28 17:35Z: "You probably shouldn't be able to repair
 /// while it is actively being attacked").
 pub const REPAIR_CALM: f32 = 3.0;
+
+/// Seconds a building takes to repair itself from nothing to whole (a wall
+/// per `WALL_RAISE_LEN` of its length; `Game::repair_secs`). Owner
+/// 2026-11-28 22:10Z: repair was "WAY too fast" with soldiers stacking on
+/// it (each nearby builder mended a whole building in 8 s, eight of them
+/// in 1 s). Now a pump that lost a quarter is whole in 5 s, crowd or none.
+pub const REPAIR_SECS: f32 = 20.0;
+
 /// A wall's wear read this many seconds after the last read, or sooner,
 /// and higher, counts as an attack (`Game::wall_check`); after a longer gap
 /// the rise is old news.
@@ -36,10 +44,13 @@ impl<W: World> Game<W> {
     /// Where soldier `k` stands to raise building `b` (fine cells): beside
     /// it, or for a wall the nearest point of its line; None once it stands
     /// or is gone.
-    /// A standing building that is hurt is a site too (repair, owner
-    /// 2026-11-28 16:13Z): its builders mend it (`build_turn`).
+    /// A hurt standing building is no site: it repairs itself
+    /// (`Cmd::Repair`, owner 2026-11-28 22:10Z). From 16:13Z to then its
+    /// builders mended it, each at the pace it rose, so eight soldiers
+    /// mended a pump in a second, and a right click meant only to walk a
+    /// squad to a pump or wall set it repairing.
     pub(super) fn site(&self, k: usize, b: usize) -> Option<(f32, f32)> {
-        let bd = self.buildings.get(b).filter(|bd| bd.alive && (bd.built < 1.0 || self.hurt(b)))?;
+        let bd = self.buildings.get(b).filter(|bd| bd.alive && bd.built < 1.0)?;
         let s = self.soldiers[k];
         Some(match bd.kind {
             Kind::Wall { to } => nearest_on(bd.at, to, (s.x, s.y)),
@@ -141,19 +152,68 @@ impl<W: World> Game<W> {
         self.build_price(bd.kind, bd.at) * ((bd.max_hp - bd.hp) / bd.max_hp.max(1.0)).max(0.0)
     }
 
-    /// Seconds until hurt building `b` is whole at the rate its builders
-    /// mend it now; None while nobody mends it, slime is on it, or it is
-    /// whole.
+    /// Seconds until hurt building `b` is whole at the pace it repairs;
+    /// None while it is not repairing, slime is on it, or it is whole.
     pub fn repair_left(&self, b: usize) -> Option<f32> {
-        let bd = self.buildings.get(b).filter(|_| self.hurt(b))?;
-        let (now, _) = self.raising(b);
+        let bd = self.buildings.get(b).filter(|_| self.hurt(b) && self.repairing(b))?;
         let share = if matches!(bd.kind, Kind::Wall { .. }) {
             let (need, whole, placed) = self.wall_need(b);
             (need.min(whole) - self.mending.get(b).copied().unwrap_or(0.0)).max(0.0) / placed.max(1.0)
         } else {
             1.0 - bd.hp / bd.max_hp.max(1.0)
         };
-        (now > 0 && bd.touching == 0 && !self.attacked(b)).then(|| share * self.raise_secs(b) / now as f32)
+        (bd.touching == 0 && !self.attacked(b)).then(|| share * self.repair_secs(b))
+    }
+
+    /// Building `b` was told to repair itself and is not whole yet.
+    pub fn repairing(&self, b: usize) -> bool {
+        self.fixing.get(b).copied().unwrap_or(false)
+    }
+
+    /// Seconds building `b` takes to repair from nothing to whole:
+    /// `BuildRules::repair`, a wall by its length as it rises (`raise_secs`;
+    /// none when buildings rise at once, as in tests).
+    pub fn repair_secs(&self, b: usize) -> f32 {
+        let r = self.rules.build.raise;
+        if r > 0.0 { self.rules.build.repair * self.raise_secs(b) / r } else { 0.0 }
+    }
+
+    /// **Tell building `b` to repair itself, or stop** (`Cmd::Repair`).
+    /// Only a standing hurt one starts (a wall's wear is read first).
+    pub(super) fn set_repair(&mut self, b: usize, on: bool) -> bool {
+        if !self.buildings.get(b).is_some_and(|bd| bd.up()) {
+            return false;
+        }
+        if on {
+            self.wall_check(b);
+            if !self.hurt(b) {
+                return false;
+            }
+        }
+        if self.fixing.len() <= b {
+            self.fixing.resize(b + 1, false);
+        }
+        self.fixing[b] = on;
+        true
+    }
+
+    /// Every building told to repair mends `dt` of its pace (`mend`), and
+    /// stops once whole or gone.
+    pub(super) fn repair_turn(&mut self, dt: f32) {
+        for b in 0..self.fixing.len() {
+            if !self.fixing[b] {
+                continue;
+            }
+            if self.buildings[b].up() {
+                self.mend(b, dt);
+            }
+            if !self.buildings[b].up() || !self.hurt(b) {
+                self.fixing[b] = false;
+                if let Some(m) = self.mending.get_mut(b) {
+                    *m = 0.0;
+                }
+            }
+        }
     }
 
     /// Seconds a lone builder takes to raise building `b`
@@ -200,9 +260,7 @@ impl<W: World> Game<W> {
                 }
             }
             Some(_) => {
-                if self.at_site(k, b) && self.buildings[b].up() {
-                    self.mend(b, dt);
-                } else if self.at_site(k, b) {
+                if self.at_site(k, b) {
                     let secs = self.raise_secs(b);
                     let mut amount = if secs > 0.0 { dt / secs } else { 1.0 };
                     // A wall doesn't close on a soldier still in its
@@ -232,10 +290,9 @@ impl<W: World> Game<W> {
         }
     }
 
-    /// One builder's step of mending hurt building `b`: `dt / raise_secs`
-    /// of its whole health (as fast as it rose; builders add up), paid at
-    /// its price's share as it goes. Slime on it stops the work, and so
-    /// does a bank too low for the step; the builder waits.
+    /// A step of hurt building `b` repairing itself: `dt / repair_secs` of
+    /// its whole health, paid at its price's share as it goes. Slime on it
+    /// stops the work, and so does a bank too low for the step; it waits.
     fn mend(&mut self, b: usize, dt: f32) {
         let bd = self.buildings[b];
         if matches!(bd.kind, Kind::Wall { .. }) {
@@ -244,7 +301,7 @@ impl<W: World> Game<W> {
         if bd.touching > 0 || self.attacked(b) {
             return;
         }
-        let secs = self.raise_secs(b);
+        let secs = self.repair_secs(b);
         let gain = if secs > 0.0 { bd.max_hp * dt / secs } else { bd.max_hp };
         let gain = gain.min(bd.max_hp - bd.hp).max(0.0);
         let cost = self.build_price(bd.kind, bd.at) * gain / bd.max_hp.max(1.0);
@@ -259,8 +316,8 @@ impl<W: World> Game<W> {
         self.buildings[b].hp = if hp >= REPAIR_FULL * bd.max_hp { bd.max_hp } else { hp };
     }
 
-    /// One builder's step of mending wall or door `b` (2026-11-28 17:07Z):
-    /// its placed health (`wall_need`) over its raise time, whatever its
+    /// A step of wall or door `b` repairing itself (2026-11-28 17:07Z):
+    /// its placed health (`wall_need`) over `repair_secs`, whatever its
     /// level. The work gathers in `Game::mending` and goes into the
     /// world a tenth of the wall at a time (one read and write of its
     /// rows), the most worn cells first; once its standing cells are whole
@@ -274,7 +331,7 @@ impl<W: World> Game<W> {
         if self.mending.len() <= b {
             self.mending.resize(b + 1, 0.0);
         }
-        let secs = self.raise_secs(b);
+        let secs = self.repair_secs(b);
         self.mending[b] += if secs > 0.0 { placed * dt / secs } else { whole };
         if self.mending[b] < (0.1 * placed).min(need) {
             return;

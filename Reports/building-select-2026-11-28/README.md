@@ -33,3 +33,13 @@ whole. Film (`wall=70,58,84,72,3`, its cells cut to half at 80 s with
   1s to whole".
 - `wall-mended.jpg`: 88 s, 100%; the bank paid 94 food of the 102 quoted
   (the last tenth landed whole).
+
+**Repair without soldiers** (the owner, 22:10Z: repair was "WAY too fast"
+with soldiers nearby, and a right click meant to walk set it repairing).
+The card's Repair now mends the building on its own at `BuildRules::repair`
+(20 s for a whole building), and a right click only walks. Film (same
+turrets, the last one at 104,62 hurt at 40 s, `card=hurt/ctrlpick/repair`):
+
+- `self-repair.jpg`: 44 s, the squad still where it stood, the turret at
+  180 / 300 ("repairing, 8s to whole"), Stop repair on the card. At 46 s
+  the slime drained it once and the card read "under attack: repair waits".

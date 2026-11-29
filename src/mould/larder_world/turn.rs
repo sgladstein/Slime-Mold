@@ -82,6 +82,8 @@ impl<W: World> Game<W> {
         // steered and sent squads move their anchors (`squads`).
         self.costed("fight_turn", Self::fight_turn);
         self.costed("squad_turn", |g| g.squad_turn(dt));
+        // Buildings told to repair mend themselves (owner 2026-11-28 22:10Z).
+        self.repair_turn(dt);
         let mut units = Vec::new();
         let mut who = Vec::new();
         let mut from = Vec::new();
@@ -308,6 +310,8 @@ impl<W: World> Game<W> {
         // Starfall's ore and the cores (`starfall.rs`): they smell and
         // read the walkers on them.
         self.drop_units(&mut units, &mut who, &mut from);
+        // The dead (`fallen.rs`): bodies smell of food for the slime to eat.
+        self.body_units(&mut units, &mut who, &mut from);
         let fired = shots.len() as u32;
         let (shots, by) = self.fly(shots, &shooters, &aims, dt);
         let crater = (r.crater * (r.tps * self.world.fine_steps()) as f32).round().clamp(0.0, u16::MAX as f32) as u16;
@@ -324,8 +328,8 @@ impl<W: World> Game<W> {
         // don't lead to it.
         if r.unit_paths {
             let size = self.world.size();
-            // Ore and cores are no unit to charge: the slime eats them.
-            let masked = |w: &Who| matches!(*w, Who::Soldier(k) if self.soldiers[k].smell <= 0.0) || matches!(*w, Who::Drop(_));
+            // Ore, cores and bodies are no unit to charge: the slime eats them.
+            let masked = |w: &Who| matches!(*w, Who::Soldier(k) if self.soldiers[k].smell <= 0.0) || matches!(*w, Who::Drop(_) | Who::Body(_));
             self.raids.unit_cells = units.iter().zip(&who).take(squad::UNITS_MAX).filter(|(_, w)| !masked(w)).map(|(u, _)| super::raid_cell((u.x, u.y), size)).collect();
         }
         let f = Frame { units, shots, slime: squad::slime_trail(6.0), crater, sink: r.sink, spray, spray_speed, spray_share: r.spray_share, catch };
@@ -408,6 +412,7 @@ impl<W: World> Game<W> {
                     self.drop_out(i, u.touching, dt);
                     self.drift_core(i, dt);
                 }
+                Who::Body(k) => self.body_out(k, u.touching, dt),
                 Who::Soldier(k) => {
                     // Its read of the slime, near first (`Game::read_aim`).
                     self.read_aim(k, u.touching, u.target, u.dense);
@@ -689,7 +694,7 @@ impl<W: World> Game<W> {
         // window test, 11-15: planet 6 in squad mode ended "Stuck" at 0:34
         // before the squad had met the slime).
         let way_on = self.rules.price <= 0.0 && self.world.crystals().iter().any(|c| c.1 > 0.0);
-        if self.alive() > 0 && !walked && !working && !way_on && self.shots == self.stuck_mark.0 && taken <= self.stuck_mark.1 && self.bank < self.rules.soldier_cost && self.recruits.is_empty() {
+        if self.alive() > 0 && !walked && !working && !way_on && self.shots == self.stuck_mark.0 && taken <= self.stuck_mark.1 && self.bank < self.rules.soldier_cost && self.training.is_empty() {
             self.stuck += 1;
             self.stuck_run += 1;
         } else {
@@ -756,8 +761,8 @@ impl<W: World> Game<W> {
         // the mould holds the larder.
         let recruit = self.rules.reserve > 0.0 && self.larder_touch == 0;
         // In a run the last soldier's death ends it (`Rules::wipe_ends`).
-        // A soldier in training (`Game::recruits`) keeps it going too.
-        let wiped = self.rules.wipe_ends > 0.0 || (self.bank < self.rules.soldier_cost && !recruit && self.recruits.is_empty());
+        // A soldier in training (`Game::training`) keeps it going too.
+        let wiped = self.rules.wipe_ends > 0.0 || (self.bank < self.rules.soldier_cost && !recruit && self.training.is_empty());
         if self.alive() == 0 && wiped {
             self.end = Some(End::SquadWiped(t));
         } else if self.mould == 0 {
