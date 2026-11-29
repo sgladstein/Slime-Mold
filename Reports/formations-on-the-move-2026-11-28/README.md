@@ -241,7 +241,7 @@ taking a drag.
   soldiers' figures touch at zoom 12); closer would stack figures, so the
   tightest is unchanged at 1.0 and the blob's rows are what close it up.
 - **The ghost** draws a place a soldier can't hold faint
-  (`Game::ghost_stands`), sits by the near rim on a crystal for a blob,
+  (`Game::ghost_stands`; replaced at 20:17Z, below), sits by the near rim on a crystal for a blob,
   line or column, round it for a ring; the turning line shows only for a
   line or a column.
 - **Queued moves** (Shift) hold and drag as a move does; the drag's spread
@@ -252,3 +252,35 @@ taking a drag.
   `a_steered_squad_moves_together_and_settles_when_let_go` (4.6 gaps, was
   4.5: 4.57 with the rows) and the door test's funnel-on time (within a
   second of funnel-off: 12.9 against 12.3 s, seed 1).
+
+## The ghost shows where each soldier ends up (2026-11-29 20:17Z)
+
+Scott: "When seeing the ghost, the formation doesn't take into account
+walls, rock, etc. Can we implement that so you actual see where each
+solider will end up."
+
+Before, a resting squad's place in rock, a crystal or past a wall sent its
+soldier to the squad's middle (`place_at`), where it stood wherever the
+crowd let it, and the ghost drew that place faint. Now every shape at rest
+uses `Game::rest_pick`: the places a soldier can hold stay, and each other
+one goes to the nearest open point of the blob's rows (on ground, a
+straight walk from the middle, 0.75 gap clear of every other place). A
+blob keeps `blob_pick`. The ghost draws the same spots.
+
+One steering fix came with it: a standing member whose place was open but
+out of its sight (a crystal between) was held at its place's distance from
+the middle and never saw it. Planet 1 seed 1, a line of 24 at spread 2.4
+beside a crystal: 4 of 24 stood 16 to 37 cells off 40 s on. It now walks to
+the middle till it sees its place, and all 24 stand on their ghost spots.
+
+Test: `a_line_by_a_crystal_stands_where_its_ghost_showed` (line of 24, ring
+of 12, blob of 24, spread 2.4, beside planet 1's nearest crystal): every
+ghost spot open, none two to a spot, and at least n - 1 stood on.
+
+The first film caught one more: a squad that arrived squeezed (`Squad::squeeze`,
+a line between two crystals) picked its places at the squeezed spread and
+kept them once open, half as far apart as the ghost. A squad now picks them
+only at its own spread, re-ranked when it has opened up. Film:
+[ghost-true-z6.mp4](ghost-true-z6.mp4), still [ghost-true-z6.jpg](ghost-true-z6.jpg)
+(left the ghost at release, right the line 20 s on; planet 1, a line of 24
+at spread 2.4 split round the crystal it was sent beside).

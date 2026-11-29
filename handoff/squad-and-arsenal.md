@@ -209,10 +209,15 @@ onto a crystal or building stands round it (`Squad::round`, set in
 each member down a map to its own place). Before: 0 or 1 of a ring of 12
 or 24 in place 40 s on, planets 1 and 8; after 287 of 288. Blob places are
 a hex lattice (`hex_place`, a prefix order so a loss moves nobody else). At rest a blob takes the first lattice points it can stand on and walk
-to from its centre (`Game::blob_pick`, kept in `Game::blob_at`, re-ranked on
-arrival), so it wraps round rock instead of sharing one point; without it
-planet 8's blob of 40 took 32 s to settle.
-`Game::ghost_stands` marks the places a soldier can't hold (drawn faint).
+to from its centre (`Game::blob_pick`), so it wraps round rock instead of
+sharing one point; without it planet 8's blob of 40 took 32 s to settle.
+Owner 20:17Z, every shape at rest: `Game::rest_pick` (kept in
+`Game::rest_at`, dish-cell offsets; re-ranked on arrival) keeps the places
+a soldier can hold and puts each other on the nearest open point of the
+blob's rows, clear of the rest; `Game::ghost_stands` draws exactly those
+(faint only if too little ground is open). `want_round`: a standing member
+whose open place is out of its sight walks to the point till it sees it
+(4 of a wide line of 24 by a crystal stood stuck 16 to 37 cells off).
 Shift-queued moves hold and drag (`MoveDrag::queue`, `Cmd::QueueForm`,
 `Squad::queue_form`, applied in `squad_next`). Film step `pumpghostX[@DEG]`
 holds the button on a pump it builds on the nearest crystal. Helper

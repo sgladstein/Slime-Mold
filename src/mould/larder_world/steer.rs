@@ -334,7 +334,12 @@ impl<W: World> Game<W> {
         // the squad's tail stood in a 6-cell door once its column ended
         // while the anchor, measuring them short of their places, waited
         // for them (24 soldiers, door 30 cells long).
-        if !free && self.walk_line(p, a) && self.standable(slot.0, slot.1) && self.walk_line(a, slot) {
+        // Standing, the same for a place it can hold but not see: held at
+        // its place's distance from the point below, a member of a wide
+        // line by a crystal stood beside the point with the crystal
+        // between it and its place for good (planet 1 seed 1, a line of 24
+        // at spread 2.4: 4 of 24 16 to 37 cells off 40 s on).
+        if (!free || !moving) && self.walk_line(p, a) && self.standable(slot.0, slot.1) && self.walk_line(a, slot) {
             return cap((vel.0 + CATCH * to_a.0, vel.1 + CATCH * to_a.1), max);
         }
         // Its place is in rock or out of the anchor's sight: keep its

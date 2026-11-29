@@ -5451,12 +5451,18 @@ fn a_sent_line_faces_the_way_it_was_sent() {
     for _ in 0..12 * g.rules.tps / g.rules.frame_ticks {
         g.step();
     }
-    // Every place lies across the facing (a line of 10, one rank).
+    // Every place lies across the facing (a line of 10, one rank), bar
+    // one its formation put on ground nobody can hold, which stands on
+    // the nearest open spot instead (`Game::rest_pick`).
     let n = g.members(0).len();
     assert!(n <= crate::mould::larder_world::LINE_MOST);
+    let (sc, a) = (g.s(), g.squads[0].rank_at);
     for k in g.members(0) {
         let o = g.place(k);
-        assert!((o.0 * f.0 + o.1 * f.1).abs() < 1e-3, "place {o:?} off the line");
+        let own = Formation::Line.offset_facing_per(g.ranks[k] as usize, n, g.frontage(0, n), g.form_gap(0), f);
+        let p = (a.0 + own.0 * sc, a.1 + own.1 * sc);
+        let held = g.standable(p.0, p.1) && g.walk_line(a, p);
+        assert!((o.0 * f.0 + o.1 * f.1).abs() < 1e-3 || !held, "place {o:?} off the line");
     }
 }
 

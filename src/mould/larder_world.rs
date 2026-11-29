@@ -698,11 +698,11 @@ pub struct Game<W: World> {
     pub map_waits: u64,
     /// Each squad's column through narrow places (`funnel`).
     pub(super) columns: Vec<funnel::Column>,
-    /// Each standing blob's places (`Game::blob_pick`): the points of its
-    /// even rows it holds, in order, past rock and crystals; empty when it
-    /// takes the first n.
+    /// Each standing squad's places (`Game::rest_pick`), dish cells from
+    /// its anchor, past rock, crystals and walls; empty when it stands on
+    /// its formation's own places.
     #[serde(default)]
-    pub(super) blob_at: Vec<Vec<u16>>,
+    pub(super) rest_at: Vec<Vec<(f32, f32)>>,
     /// Crystals guarded at the last count (`Rules::larder` off), and what
     /// guarding has paid in all.
     pub guarded: Vec<usize>,
@@ -954,7 +954,7 @@ impl<W: World> Game<W> {
             guided: None,
             map_waits: 0,
             columns: vec![funnel::Column::default(); SQUADS_MAX],
-            blob_at: vec![Vec::new(); SQUADS_MAX],
+            rest_at: vec![Vec::new(); SQUADS_MAX],
             guarded: Vec::new(),
             healed: 0.0,
             guard_paid: 0.0,

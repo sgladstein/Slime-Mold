@@ -198,8 +198,13 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   pulled in where rock is (`Squad::round`, `Game::ring_round`,
   `ring_place`; owner 05:02Z: "if you set the circle formation around a
   pump, they cannot pathfind their way there", 06:12Z: rings round
-  buildings too). The ghost draws a place its soldier can't hold faint,
-  and on a crystal sits where the squad stops (`Game::ghost_stands`). A
+  buildings too). A squad at rest stands each place it can't hold (rock,
+  a crystal, past a wall, no straight walk from the middle) on the open
+  spot of the blob's rows nearest it, and the ghost draws exactly those
+  spots, on a crystal where the squad stops (`Game::rest_pick`,
+  `Game::ghost_stands`; owner 20:17Z: "so you actual see where each
+  solider will end up"; till then such a soldier crowded into the middle
+  and the ghost drew its place faint). A
   Shift-queued move holds and drags like any move: its spread and facing
   start with its leg (`Cmd::QueueForm`, replay `qform`,
   `Squad::queue_form`; 06:12Z). The funnel files any shape
