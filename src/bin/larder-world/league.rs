@@ -683,7 +683,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         g.waves.hunted
     );
     // The commander's postures (`Plan::think`), when it played.
-    let line = if spec.contains("think=1") { format!("{line} think={}", strat::thought()) } else { line };
+    let line = if spec.contains("think=1") || spec.contains("think=2") { format!("{line} think={}", strat::thought()) } else { line };
     // The commander's observations with this game's outcome (`LARDER_OBS`,
     // `strat/think.rs`), one file a game, for the danger net.
     if let (Ok(dir), Some((head, rows))) = (std::env::var("LARDER_OBS"), strat::observations()) {

@@ -111,6 +111,9 @@ pub(super) struct Mind {
     landed: u32,
     /// Where the squad stands guard while fortifying: the pump pressed most.
     pub post: Option<(f32, f32)>,
+    /// The danger net's chance of a win at each thought of the last
+    /// minute (`think=2`).
+    pwin: Vec<(f32, f32)>,
     /// The observation rows (`LARDER_OBS`), one a thought.
     pub obs: Vec<String>,
     /// Seconds in each posture, for the league's row, and changes.
@@ -140,6 +143,7 @@ struct Read {
     income: f32,
     /// The cheapest safe site's pump.
     pump_price: f32,
+    bank: f32,
 }
 
 /// Think, if it is time: read, pick the posture, write the plan's dials
@@ -165,6 +169,13 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
     mm.mind.snaps.push(Snap { t, mould: g.mould as f32, killed: g.killed as f32, lost, income: g.income(), out: out_now, army: army as f32 });
     mm.mind.snaps.retain(|s| s.t >= t - 60.0);
     let r = read(g, mm, sense, range);
+    // The danger net (`think=2`): this moment's chance the planet is won.
+    if mm.mind.base.as_ref().is_some_and(|b| b.think >= 2) {
+        if let Some(p) = danger(&r, &grid(sense, range, m), t) {
+            mm.mind.pwin.push((t, p));
+            mm.mind.pwin.retain(|x| x.0 >= t - 60.0);
+        }
+    }
     let (pick, why) = decide(g, mm, &r);
     if logging() {
         let row = obs_row(g, mm, sense, range, m, &r, pick);
@@ -183,8 +194,9 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
     }
     if std::env::var_os("THINK_LOG").is_some() || std::env::var_os("STRAT_DBG").is_some() {
         eprintln!(
-            "THINK t {t:.0} {} ({why}) mould {:.0} grow {:.1}/s net_out {} kill {:.1}/s kps {:.2} army {:.0} lost {:.2}/s pumps {}/{} sites pressed {} home {} income {:.1}/s bank {:.0}",
+            "THINK t {t:.0} {} ({why}) pwin {} mould {:.0} grow {:.1}/s net_out {} kill {:.1}/s kps {:.2} army {:.0} lost {:.2}/s pumps {}/{} sites pressed {} home {} income {:.1}/s bank {:.0}",
             pick.key(),
+            mm.mind.pwin.last().filter(|x| x.0 == t).map_or("-".to_string(), |x| format!("{:.2}", x.1)),
             r.mould,
             r.grow,
             r.net_out.map_or("-".to_string(), |n| format!("{n:.1}")),
@@ -256,6 +268,7 @@ fn read(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f32) -> Read 
         home_mass: sense.mass_near(home, 1.5 * range),
         income: (now.income - then.income) / dt,
         pump_price,
+        bank: g.bank,
     }
 }
 
@@ -285,6 +298,16 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
     let strike = r.kps * r.army;
     let wins = strike > EDGE * r.grow && r.army >= 6.0;
     if cur == Posture::Attack {
+        // The danger net (`think=2`): the chance of a win fell a tenth or
+        // more over the last 30 s of attacking, so stop. On the commander's
+        // first curve (b292a960) the games it lost spent 13,300 s attacking
+        // against 5,600 harvesting, the next most.
+        let was = mind.pwin.iter().find(|x| x.0 >= t - WINDOW).map(|x| x.1);
+        if let (Some(&(_, now)), Some(was)) = (mind.pwin.last(), was) {
+            if held >= DWELL && now < was - 0.1 {
+                return (if r.sites > 0 { Posture::Expand } else { Posture::Harvest }, "danger net: chances falling");
+            }
+        }
         // Out long enough to know: the slime still grows, so stop.
         if let Some(n) = r.net_out {
             if n > 0.01 * r.mould / WINDOW && held >= DWELL {
@@ -460,13 +483,112 @@ fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32,
         format!("{:.0}", g.bank),
         p.to_string(),
     ];
+    v.extend(grid(sense, range, m).iter().map(|n| n.to_string()));
+    v.join(",")
+}
+
+/// Slime round the squad: `GRID` x `GRID` squares of `CELL` gun ranges,
+/// row by row, from the squares the turn already read.
+fn grid(sense: &Sense, range: f32, m: (f32, f32)) -> Vec<u32> {
     let cell = CELL * range;
     let half = (GRID as f32 - 1.0) / 2.0;
+    let mut v = Vec::with_capacity(GRID * GRID);
     for y in 0..GRID {
         for x in 0..GRID {
             let at = (m.0 + (x as f32 - half) * cell, m.1 + (y as f32 - half) * cell);
-            v.push(sense.mass_near(at, 0.5 * cell).to_string());
+            v.push(sense.mass_near(at, 0.5 * cell));
         }
     }
-    v.join(",")
+    v
+}
+
+/// **The danger net** (11-29, road map step 4): a 64-input, one hidden
+/// layer net trained by `research/danger-net/train.py` on the commander's
+/// observations (`LARDER_OBS`) from the owner's PC (job 9f54e493: 174
+/// games, 21,574 rows, steps 1-12, every pip, seeds 1-6). Held out a seed
+/// at a time it scored a log loss of 0.30 to 0.41 against the base rate's
+/// 0.50 to 0.69; the commander's own fight sum (kills a soldier x soldiers
+/// / growth) scored the same as the base rate, so it told nothing. With
+/// the posture as an input the net always chose mop up (which only comes
+/// once the slime is nearly gone), so it is a value of the state only.
+struct Net {
+    mu: Vec<f32>,
+    sd: Vec<f32>,
+    w1: Vec<f32>,
+    b1: Vec<f32>,
+    w2: Vec<f32>,
+    b2: f32,
+}
+
+fn net() -> Option<&'static Net> {
+    static NET: std::sync::OnceLock<Option<Net>> = std::sync::OnceLock::new();
+    NET.get_or_init(|| {
+        let text = include_str!("../../../../research/danger-net/weights.txt");
+        let mut lines = text.lines();
+        let mut nums = || -> Option<Vec<f32>> { lines.next().map(|l| l.split_whitespace().filter_map(|x| x.parse().ok()).collect()) };
+        let mu = nums()?;
+        let sd = nums()?;
+        let s1 = nums()?;
+        let w1 = nums()?;
+        let b1 = nums()?;
+        let _s2 = nums()?;
+        let w2 = nums()?;
+        let b2 = *nums()?.first()?;
+        let (d, h) = (*s1.first()? as usize, *s1.get(1)? as usize);
+        (mu.len() == d && sd.len() == d && w1.len() == d * h && b1.len() == h && w2.len() == h).then_some(Net { mu, sd, w1, b1, w2, b2 })
+    })
+    .as_ref()
+}
+
+/// The chance this planet is won from here, or None without weights. The
+/// inputs follow `train.py`'s `features` exactly: signed log of every
+/// count and rate, game minutes / 10, and log of each grid square.
+fn danger(r: &Read, grid: &[u32], t: f32) -> Option<f32> {
+    let n = net()?;
+    let slog = |v: f32| v.signum() * v.abs().ln_1p();
+    let mut x = vec![
+        t / 600.0,
+        slog(r.mould),
+        slog(r.grow),
+        slog(r.net_out.unwrap_or(0.0)),
+        slog(r.kill),
+        r.lost,
+        slog(r.army),
+        r.kps,
+        slog(r.sites as f32),
+        slog(r.pumps as f32),
+        slog(r.pressed as f32),
+        slog(r.home_mass as f32),
+        slog(r.income),
+        0.0,
+        if r.net_out.is_some() { 1.0 } else { 0.0 },
+    ];
+    x[13] = slog(r.bank);
+    x.extend(grid.iter().map(|&v| (v as f32).ln_1p()));
+    if x.len() != n.mu.len() {
+        return None;
+    }
+    let h = n.b1.len();
+    let z: Vec<f32> = x.iter().zip(&n.mu).zip(&n.sd).map(|((v, m), s)| (v - m) / s).collect();
+    let mut out = n.b2;
+    for j in 0..h {
+        let a = n.b1[j] + z.iter().enumerate().map(|(i, v)| v * n.w1[i * h + j]).sum::<f32>();
+        out += a.max(0.0) * n.w2[j];
+    }
+    Some(1.0 / (1.0 + (-out).exp()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The game's net gives what `train.py` gives for the same row (step 5
+    /// Fair seed 6 at 6:45, job 9f54e493: 0.6448 in numpy).
+    #[test]
+    fn danger_matches_the_trainer() {
+        let r = Read { mould: 19190.0, grow: 98.8, net_out: None, kill: 74.9, lost: 0.133, army: 17.0, kps: 3.91, sites: 2, pumps: 1, pressed: 0, home_mass: 47, income: 47.1, pump_price: 0.0, bank: 565.0 };
+        let grid = [0, 0, 0, 0, 4, 28, 15, 0, 0, 0, 0, 14, 15, 18, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        let p = danger(&r, &grid, 405.0).expect("weights load");
+        assert!((p - 0.6448).abs() < 2e-3, "{p}");
+    }
 }

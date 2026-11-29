@@ -56,8 +56,11 @@ def features(r):
             # Signed log: counts and rates span four orders of magnitude.
             x.append(math.copysign(math.log1p(abs(v)), v))
     x.append(1.0 if r["net_out"] not in ("", None) else 0.0)
-    p = int(r["posture"])
-    x += [1.0 if i == p else 0.0 for i in range(POSTURES)]
+    # No posture input: in the first 174 games the net, asked "which
+    # posture wins from here", always said mop up, which the commander
+    # only takes once the slime is nearly gone. The posture follows the
+    # state, so as an input it leaks the outcome; the net is a value of
+    # the state only, and the commander uses its trend.
     for y in range(GRID):
         for c in range(GRID):
             x.append(math.log1p(float(r[f"g{y}{c}"])))
@@ -140,9 +143,30 @@ def main(argv):
     # The fight sum alone, fitted on the training seeds.
     ftr = np.array([[fight_sum(r)] for r in tr])
     fte = np.array([[fight_sum(r)] for r in te])
-    fp = train_mlp(ftr, ytr, hidden=1, epochs=50)
-    fight = logloss(predict(fp, fte), yte)
-    params = train_mlp(Xtr, ytr)
+    a, b = 0.0, 0.0
+    for _ in range(2000):
+        p = sigmoid(a * ftr[:, 0] + b)
+        a -= 0.1 * float(np.mean((p - ytr) * ftr[:, 0]))
+        b -= 0.1 * float(np.mean(p - ytr))
+    fight = logloss(sigmoid(a * fte[:, 0] + b), yte)
+    # Rows of one game are near copies, so the training seeds hold only
+    # ~150 independent games: pick the size, weight decay and epochs on an
+    # inner seed left out of training, then refit on all training seeds.
+    # (First run, 174 games: 300 epochs and l2 1e-4 scored 1.0 against a
+    # base rate of 0.55-0.69, accuracy 0.84 but overconfident.)
+    tseeds = sorted({s for s, _, _ in rows if s != hold})
+    inner = tseeds[-1]
+    itr = np.array([s != inner for s, _, _ in rows if s != hold])
+    best = None
+    for hidden in (8, 16, 32):
+        for l2 in (1e-3, 1e-2, 3e-2):
+            for epochs in (5, 15, 40):
+                p = train_mlp(Xtr[itr], ytr[itr], hidden=hidden, epochs=epochs, l2=l2)
+                v = logloss(predict(p, Xtr[~itr]), ytr[~itr])
+                if best is None or v < best[0]:
+                    best = (v, hidden, l2, epochs)
+    print(f"chosen on inner seed {inner}: hidden {best[1]}, l2 {best[2]}, epochs {best[3]} (inner log loss {best[0]:.3f})")
+    params = train_mlp(Xtr, ytr, hidden=best[1], l2=best[2], epochs=best[3])
     net = logloss(predict(params, Xte), yte)
     acc = float(np.mean((predict(params, Xte) > 0.5) == (yte > 0.5)))
     print(f"held-out log loss: base rate {base:.3f}, fight sum {fight:.3f}, net {net:.3f} (accuracy {acc:.2f})")
