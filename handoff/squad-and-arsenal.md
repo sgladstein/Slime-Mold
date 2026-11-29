@@ -48,6 +48,15 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-29, line frontage and walk facing (helper 3 of the formations
+review, branch `claude/project-thread-wspxk8`).** `Squad::frontage`
+(abreast, for how many; `Game::frontage`, `line_per`) is set on a line
+pick or send and holds while the squad is no bigger than it was set for.
+`Squad::end_face`: `Cmd::FormFace` on a squad with a `dest` waits there
+and turns `form_face` on arrival in `squad_turn`; a send or WASD steer
+clears it. Open: a Shift-queued drag's facing still goes when the next leg
+is sent (as before); the main formations thread owns that press path.
+
 **2026-11-29, the route line while the move button is held (formations
 helper 1).** Owner 06:11Z: "Show the route line while the button is held,
 not only after letting go."; 06:13Z yes to a first-time hint. A held move
@@ -618,7 +627,6 @@ per turret. Window test for the panel added.
 - Free recruits (`Rules::reserve`) left the Experiments list on Direction's
   ask: a campaign-only rule (`NOT_SWITCHES`), `SETTLING` is false, three
   rows stand.
-
 
 - Done: Heave and Corral are one card, `Card::Heave`; `corral` still loads
   as `heave`. Numbers and the reverted stop-short trial:
