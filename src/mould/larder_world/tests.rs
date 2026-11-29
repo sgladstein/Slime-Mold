@@ -685,8 +685,25 @@ fn a_clearing_soldier_carries_charge_home() {
     let d = &g.world;
     let now: f64 = d.pile_cells.iter().filter(|&&i| d.pile_of[i as usize] as usize == k + 1).map(|&i| d.charge[i as usize] as f64).sum();
     let gone = before - now as f32;
-    let held = (g.harvested + g.soldiers[0].carry) * g.rules.charge;
+    // Food banked is the charge over the crystal's worth (`drain_worth`).
+    let held = (g.harvested + g.soldiers[0].carry) * g.rules.charge / g.drain_worth(k);
     assert!(gone >= held * 0.999, "the crystal lost {gone}, the squad holds {held}");
+}
+
+/// The owner, 2026-11-29 07:09Z ("yes": draining flattened like pumping):
+/// a small crystal banks more than its size, a big one less, the charge
+/// the slime counts unchanged.
+#[test]
+fn a_drained_crystal_banks_by_the_flattened_curve() {
+    let g = small(2);
+    let (k, _) = g.crystal_at(g.larder).unwrap();
+    let b = g.rules.build;
+    let full = g.start_charge[k] / g.rules.charge;
+    let worth = g.drain_worth(k) * full;
+    let want = (b.pump_rate + b.pump_root * full.sqrt()) * b.drain_secs;
+    assert!((worth - want).abs() < 1e-2 * want, "{worth} against {want}");
+    let at = |f: f32| (b.pump_rate + b.pump_root * f.sqrt()) * b.drain_secs;
+    assert!(at(160.0) > 160.0 * 5.0 && at(10_500.0) < 0.5 * 10_500.0, "{} {}", at(160.0), at(10_500.0));
 }
 
 #[test]
@@ -707,7 +724,8 @@ fn takes_are_listed_each_step_for_the_harvest_look() {
         let took: f32 = g.last_takes.iter().filter(|t| t.by == Some(0)).map(|t| t.took).sum::<f32>() / g.rules.charge;
         assert!(g.last_takes.iter().all(|t| t.took > 0.0 && t.crystal == k), "{:?}", g.last_takes.len());
         let gained = g.soldiers[0].carry + g.harvested - held;
-        assert!((gained - took).abs() < 1e-3, "carried in {gained}, listed {took}");
+        let took = took * g.drain_worth(k);
+        assert!((gained - took).abs() < 1e-3 * took.max(1.0), "carried in {gained}, listed {took}");
         seen += (took > 0.0) as usize;
     }
     assert!(seen > 0, "no take listed in 5 s on the crystal");
@@ -1880,7 +1898,8 @@ fn a_steered_squad_moves_together_and_settles_when_let_go() {
     g.apply(Cmd::Active(0));
     off_the_crystal(&mut g);
     let settled = spread_of(&g, 0);
-    // A blob of 8 has its last place gap x sqrt(7) out (`Game::gap`).
+    // A blob of 8 has its last place gap x sqrt(3) out (`hex_place`; the
+    // spiral's was gap x sqrt(7)).
     assert!(settled < 3.0 * g.gap(), "a settled blob of 8 stands {settled} cells wide (gap {})", g.gap());
     let start = g.middle(0).unwrap();
     // Steer toward the mould's home for 6 s.
@@ -1897,7 +1916,10 @@ fn a_steered_squad_moves_together_and_settles_when_let_go() {
     let moved = g.middle(0).unwrap();
     let gone = (moved.0 - start.0).hypot(moved.1 - start.1) / g.s();
     assert!(gone > 10.0, "the squad moved {gone} cells");
-    assert!(worst < 4.5 * g.gap(), "the squad spread to {worst} cells while steered");
+    // 4.6 gaps since the blob's even rows (2026-11-29, `hex_place`): a
+    // blob of 8 stands 1.7 gaps out, not the spiral's 2.6, but its rows a
+    // gap apart jostle a little on the move (11.5 cells, 4.57 gaps).
+    assert!(worst < 4.6 * g.gap(), "the squad spread to {worst} cells while steered");
     g.apply(Cmd::Steer(0, (0.0, 0.0)));
     for _ in 0..3 * g.rules.tps / g.rules.frame_ticks {
         g.step();
@@ -2203,6 +2225,7 @@ fn squad_commands_round_trip_as_lines() {
         Cmd::Formation(1, Formation::Column, 0),
         Cmd::Spread(0, 1.75),
         Cmd::FormFace(2, 0.6, -0.8),
+        Cmd::QueueForm(3, 2.5, 0.0, -1.0),
         Cmd::Arm(1, Some(Gun::roll(11, 3))),
         Cmd::Arm(0, Some(crate::mould::guns::GunKind::Scatter.average())),
     ];
@@ -2970,7 +2993,7 @@ fn steering_drops_the_squads_queue() {
 /// **A drag's pick** (`Cmd::Band`; owner 2026-11-21 06:53Z: "add click
 /// and drag to select multiple squads"): the picked squads, and the links
 /// they bring, are commanded as one, as a link is, and sent together close
-/// up round the click (`BAND_SPREAD`); commanding a squad outside the pick,
+/// side by side round the click (`Game::link_offsets`); commanding a squad outside the pick,
 /// letting go or splitting ends it, and it is not a link: none is left
 /// linked after.
 #[test]
@@ -3003,11 +3026,13 @@ fn a_pick_commands_squads_as_one_till_another_is_taken() {
         }
     }
     let to = open_near(&g, 10.0);
+    let offs = g.link_offsets(n2, to, None, None);
+    let wide: f32 = offs.iter().map(|&(q, _)| 2.0 * g.squads[q].formation.half_width(g.members(q).len()) * g.gap() * g.spread_own(q) * sc).sum::<f32>() + 2.0 * LAY_GAP * g.gap() * sc;
     assert!(g.apply(Cmd::SquadOrder(n2 as u8, Order::Move(to.0, to.1))));
     for &q in &live {
         let d = g.squads[q].dest.expect("every picked squad is sent");
-        let off = (d.0 - to.0).hypot(d.1 - to.1) / sc;
-        assert!(off <= BAND_SPREAD * 2.0 + 0.01, "squad {q} sent {off} cells from the click");
+        let off = (d.0 - to.0).hypot(d.1 - to.1);
+        assert!(off <= wide / 2.0 + 0.01, "squad {q} sent {} cells from the click, the row {} wide", off / sc, wide / sc);
     }
     // Commanding one outside ends it; no link is left.
     assert!(g.apply(Cmd::Band(0)));
@@ -3136,14 +3161,13 @@ fn linked_squads_take_orders_together_and_keep_their_own_settings() {
     g.apply(Cmd::Formation(0, Formation::Ring, 3));
     assert_eq!((g.squads[0].formation, g.squads[b].formation), (Formation::Ring, Formation::Blob));
     assert_eq!((g.squads[0].spread, g.squads[b].spread), (3, 0));
-    // One order moves both, each by where it stands in the link.
-    let (m0, mb) = (g.middle(0).unwrap(), g.middle(b).unwrap());
+    // One order moves both, side by side round the point
+    // (`a_group_sent_together_stands_side_by_side` has the layout).
     let to = open_near(&g, 20.0);
     g.apply(Cmd::SquadOrder(b as u8, Order::Move(to.0, to.1)));
     let (d0, db) = (g.squads[0].dest.unwrap(), g.squads[b].dest.unwrap());
-    let apart = |p: (f32, f32), q: (f32, f32)| (p.0 - q.0, p.1 - q.1);
-    let (was, now) = (apart(m0, mb), apart(d0, db));
-    assert!((was.0 - now.0).abs() < 1e-3 && (was.1 - now.1).abs() < 1e-3, "the link keeps its shape: {was:?} then {now:?}");
+    let mid = ((d0.0 + db.0) / 2.0, (d0.1 + db.1) / 2.0);
+    assert!((mid.0 - to.0).hypot(mid.1 - to.1) < 0.6 * (d0.0 - db.0).hypot(d0.1 - db.1), "the link stands round the point: {d0:?} {db:?} {to:?}");
     g.apply(Cmd::Steer(0, (1.0, 0.0)));
     assert_eq!(g.squads[b].steer, (1.0, 0.0), "steering one steers its link");
     g.apply(Cmd::Steer(0, (0.0, 0.0)));
@@ -3645,6 +3669,65 @@ fn walls_in_quick_succession_let_a_walking_map_finish() {
     }
     let again = g.paths.stale.contains(&gi) || g.paths.building.as_ref().is_some_and(|b| b.goal == gi);
     assert!(again, "built on the ground before the wall, so stale (or being built again)");
+}
+
+/// **Squads sent together stand side by side** (the formation review,
+/// 2026-11-29: two tight blobs of 24 sent as a link landed 12 cells apart,
+/// 13 cells across each, on top of each other): each as wide as its own
+/// formation with `LAY_GAP` gaps between, across the way they are sent or
+/// the drag's facing (`Cmd::GroupOrder`), in the order they stood across
+/// it, and a drag's spread widens the row.
+#[test]
+fn a_group_sent_together_stands_side_by_side() {
+    // Open ground (`narrow_tests::door_map` with no wall): the small dish
+    // had no room for a row of two squads of 24.
+    let mut g = super::move_tests::move_game(&super::narrow_tests::door_map(0.0, 0.0, 0.0), 1, 48);
+    g.apply(Cmd::Active(0));
+    let sc = g.s();
+    let m = g.middle(0).unwrap();
+    let b = g.split(0, (m.0, m.1 - 30.0)).expect("a split");
+    assert!(g.apply(Cmd::Link(b as u8, 0)));
+    assert!(g.members(0).len() >= 20 && g.members(b).len() >= 20, "two squads of about 24");
+    fn half<W: World>(g: &Game<W>, q: usize, x: f32) -> f32 {
+        g.squads[q].formation.half_width(g.members(q).len()) * g.gap() * x * g.s()
+    }
+    let need = |g: &Game<_>, x: f32| half(g, 0, x) + half(g, b, x) + LAY_GAP * g.gap() * sc;
+    let side = |p: (f32, f32), f: (f32, f32)| p.0 * -f.1 + p.1 * f.0;
+    // Sent 40 cells off: they stand apart across the way sent, the one on
+    // the left still on the left, the point between them.
+    let to = open_near(&g, 40.0);
+    let c = ((g.middle(0).unwrap().0 + g.middle(b).unwrap().0) / 2.0, (g.middle(0).unwrap().1 + g.middle(b).unwrap().1) / 2.0);
+    let l = (to.0 - c.0).hypot(to.1 - c.1);
+    let dir = ((to.0 - c.0) / l, (to.1 - c.1) / l);
+    let (nb, n0) = (side(g.middle(b).unwrap(), dir), side(g.middle(0).unwrap(), dir));
+    assert!(g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1))));
+    let (d0, db) = (g.squads[0].dest.unwrap(), g.squads[b].dest.unwrap());
+    let apart = (d0.0 - db.0).hypot(d0.1 - db.1);
+    assert!(apart >= need(&g, g.spread_own(0)) - 0.01, "{} cells apart, {} needed", apart / sc, need(&g, g.spread_own(0)) / sc);
+    let along = ((d0.0 - db.0) * dir.0 + (d0.1 - db.1) * dir.1).abs();
+    assert!(along < 0.05 * apart, "side by side across the way sent, not one behind the other: {along} of {apart}");
+    assert_eq!(side(db, dir) < side(d0, dir), nb < n0, "the order across is kept");
+    // A drag: wider spread, facing south. The row lies east-west, wider.
+    // (Spread 1.6: at 2.6 the row of two 25s is 80 cells, past this small
+    // dish's ground, and the walk was refused.)
+    let gm = Cmd::GroupOrder(0, Order::Move(to.0, to.1), 1.6, (0.0, 1.0));
+    assert_eq!(Cmd::parse(&gm.to_line()), Some(gm));
+    assert!(g.apply(gm));
+    let (d0, db) = (g.squads[0].dest.unwrap(), g.squads[b].dest.unwrap());
+    assert!((d0.1 - db.1).abs() < 0.01, "the row lies across the drag's facing: {d0:?} {db:?}");
+    assert!((d0.0 - db.0).abs() >= need(&g, 1.6) - 0.01, "the drag's spread widens the row");
+    // The row's own middle (its outer edges') is the point.
+    let (h0, hb) = (half(&g, 0, 1.6), half(&g, b, 1.6));
+    let (lo, hi) = ((d0.0 - h0).min(db.0 - hb), (d0.0 + h0).max(db.0 + hb));
+    assert!(((lo + hi) / 2.0 - to.0).abs() < 0.01 && (d0.1 - to.1).abs() < 0.01, "the row is centred on the point");
+    // It walks there and stands as two: no member nearer the other squad's
+    // middle than its own's.
+    for _ in 0..30 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+    }
+    let (m0, mb) = (g.middle(0).unwrap(), g.middle(b).unwrap());
+    let mixed = g.members(0).iter().filter(|&&k| (g.soldiers[k].x - mb.0).hypot(g.soldiers[k].y - mb.1) < (g.soldiers[k].x - m0.0).hypot(g.soldiers[k].y - m0.1)).count();
+    assert_eq!(mixed, 0, "squad 0's members stand among squad {b}'s");
 }
 
 #[test]
@@ -5374,6 +5457,80 @@ fn a_sent_line_faces_the_way_it_was_sent() {
     for k in g.members(0) {
         let o = g.place(k);
         assert!((o.0 * f.0 + o.1 * f.1).abs() < 1e-3, "place {o:?} off the line");
+    }
+}
+
+/// A line keeps its frontage as soldiers die (formation review 2026-11-29):
+/// 17 stand 2 x 9, and at 16 they stay 9 abreast with the last rank short,
+/// where by count alone they became 1 x 16, twice as wide. A new send takes
+/// the count's frontage again.
+#[test]
+fn a_line_keeps_its_frontage_as_soldiers_die() {
+    use crate::mould::larder_world::line_per;
+    assert_eq!((line_per(17), line_per(16)), (9, 16));
+    let mut g = squads(7);
+    g.bank = 1e6;
+    while g.members(0).len() < 17 {
+        assert!(g.apply(Cmd::BuyNow));
+    }
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    assert_eq!(g.frontage(0, 17), 9);
+    let k = g.members(0)[3];
+    g.soldiers[k].alive = false;
+    assert_eq!(g.members(0).len(), 16);
+    assert_eq!(g.frontage(0, 16), 9, "the front holds 9 abreast");
+    // Its places: a rank of 9 and a short one of 7 behind.
+    let east = (1.0, 0.0);
+    let pts: Vec<_> = (0..16).map(|r| Formation::Line.offset_facing_per(r, 16, 9, 1.0, east)).collect();
+    let front = pts.iter().filter(|p| p.0 > 0.0).count();
+    assert_eq!(front, 9, "{pts:?}");
+    // Grown past the count it was set for, the count's rule again.
+    assert_eq!(g.frontage(0, 18), line_per(18));
+    // Sent, it takes the frontage for its size then.
+    let to = open_near(&g, 20.0);
+    g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    assert_eq!(g.frontage(0, 16), 16);
+}
+
+/// A drag's facing waits for the walk (formation review 2026-11-29): a line
+/// sent with a facing 90 degrees off its route walks facing the way it goes,
+/// so it does not march sideways as a wall into rock, and turns on arriving.
+#[test]
+fn a_dragged_line_walks_its_way_and_turns_on_arriving() {
+    let mut g = squads(7);
+    for _ in 0..9 {
+        g.apply(Cmd::Buy);
+    }
+    off_the_crystal(&mut g);
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    let m = g.middle(0).unwrap();
+    let to = open_near(&g, 20.0);
+    assert!(g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1))));
+    let way = g.squads[0].form_face;
+    let side = (-way.1, way.0);
+    assert!(g.apply(Cmd::FormFace(0, side.0, side.1)));
+    assert_eq!(g.squads[0].form_face, way, "on the way it faces the way it goes");
+    assert_eq!(g.squads[0].end_face, Some(side));
+    let mut arrived = false;
+    for _ in 0..30 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+        if g.squads[0].dest.is_none() {
+            arrived = true;
+            break;
+        }
+        assert_eq!(g.squads[0].form_face, way, "still walking its way");
+    }
+    assert!(arrived, "it arrives (from {m:?} to {to:?})");
+    let f = g.squads[0].form_face;
+    assert!((f.0 - side.0).abs() < 1e-4 && (f.1 - side.1).abs() < 1e-4, "turned to the drag's facing on arriving: {f:?}");
+    assert_eq!(g.squads[0].end_face, None);
+    // Standing, it is matched to the turned places.
+    for _ in 0..8 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+    }
+    for k in g.members(0) {
+        let o = g.place(k);
+        assert!((o.0 * f.0 + o.1 * f.1).abs() < 1e-3, "place {o:?} off the turned line");
     }
 }
 

@@ -18,6 +18,8 @@ code:
   - CALM_RMS
   - CHEW_GAP
   - CRACK_GAP
+  - Cave
+  - Creature
   - DEFAULT_MASTER
   - Ear::far
   - FAR_LP_HZ
@@ -105,9 +107,28 @@ command's level is scaled once in the voice bank, guns down 6 dB, hits
 down 3 dB, the slime's drone, textures and grains up (`BAL_GUN` and its
 neighbours), and the music 9.5 dB up (`SCORE_LEVEL` 0.36). Before it a
 planet 2 fight was 56% guns and hits, 8% music, 7% drone and 1-2% for
-each other slime sound. **A wall being eaten** gnaws (`WorldListener::chew`,
+each other slime sound. **Guns down again** (2026-11-29, "They still
+dominate"): `BAL_GUN` 0.5 -> 0.3 and `BAL_IMPACT` 0.7 -> 0.55, shots 10.5 dB
+under where they were before E; a shot is a sharp transient, so it reads
+louder than its share of the energy. **A wall being eaten** gnaws (`WorldListener::chew`,
 `CHEW_GAP`), faster and louder as the slime bites harder, and a cell
 worn through cracks (`CRACK_GAP`); silent when the biting stops.
+
+**O mutes, P pauses** (2026-11-29): twice the sound "went out on a pause"
+until a restart. O, beside P, sets the master to 0, which the silence
+check (`device::SILENT`) counts as meant. A mute now says "Sound is off: O
+turns it back on" on every pause, and the play log writes `sound key t=..
+off`; the 10 s sound line shows `master=0.000`.
+
+**The slime's voice is a deep creature** (2026-11-29, his pick B4 of
+four blends, after A of four directions and six creatures): the beast's
+slow breath and a growl that opens in an attack, the gut's deep groans
+and a slow low rumble (no bubbling), snarls on the worst moments, all in
+the titan's long dark cave (`sound::creature`, `Creature`, `Cave`, RT60
+6 s). `SoundCmd::Body` carries `attack` (`WorldListener::attack`; a
+cut-off piece's charge). Its own rest is about 14 dB under its attack,
+so `VOICE_REST` went 0.2 -> 0.6. Pages and sketches:
+`Reports/slime-voices-2026-11-29/`.
 
 **The slime's voice at rest** (2026-11-29): the breathing drone sits at
 `VOICE_REST` (14 dB down) unless the slime attacks (`WorldListener::attack`:

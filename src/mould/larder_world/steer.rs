@@ -283,6 +283,35 @@ impl<W: World> Game<W> {
         let sq = self.squads[q];
         let moving = sq.anchor == Some(a);
         let vel = if moving { sq.vel } else { (0.0, 0.0) };
+        // A ring standing round a crystal (`Game::ring_round`): each
+        // member walks round the crystal to its own place, down a map to
+        // it. Measured from the point the squad stopped at (its near rim),
+        // as the rest of this does, the members past the crystal had no
+        // sight of the point from their places and were held at their
+        // place's distance from it, on the near side (owner 2026-11-29
+        // 05:02Z: "they cannot pathfind their way there"; planet 1 seeds 1
+        // to 3, rings of 12 and 24: 0 or 1 of each in its place 40 s on).
+        if !moving && self.ring_place(q, a, self.place(k)).is_some_and(|r| r == g) {
+            let e = (g.0 - p.0, g.1 - p.1);
+            let d = len(e);
+            if d < SETTLE * self.rules.elbow * self.rules.touch * sc {
+                return (0.0, 0.0);
+            }
+            let t = if self.walk_line(p, g) {
+                g
+            } else {
+                let (w, h) = self.world.size();
+                let Some(key) = self.map_for(cell(w, h, g), g, MAP_NEAR * sc) else {
+                    self.map_waits += 1;
+                    return (0.0, 0.0);
+                };
+                self.ahead_on_map(key, p).filter(|t| len((t.0 - p.0, t.1 - p.1)) > 1e-3).unwrap_or(g)
+            };
+            let sp = if t == g { (ARRIVE * d).clamp(0.0, max) } else { max };
+            let e = (t.0 - p.0, t.1 - p.1);
+            let l = len(e).max(1e-6);
+            return (e.0 / l * sp, e.1 / l * sp);
+        }
         let o = self.place(k);
         let slot = (a.0 + o.0 * sc, a.1 + o.1 * sc);
         let free = g == slot && self.standable(slot.0, slot.1);

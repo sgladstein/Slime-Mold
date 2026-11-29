@@ -2070,7 +2070,7 @@ fn a_drag_commands_every_squad_in_its_box_as_one() {
     let g = app.game.as_ref().unwrap();
     for &r in &live {
         let d = g.squads[r].dest.expect("each picked squad is sent");
-        assert!((d.0 - to.0).hypot(d.1 - to.1) <= 2.0 * squads_spread() * g.world.scale() + 1.0, "squad {r} sent to {d:?}, the click at {to:?}");
+        assert!((d.0 - to.0).hypot(d.1 - to.1) <= 24.0 * g.world.scale(), "squad {r} sent to {d:?}, the click at {to:?}");
     }
     // Its number takes one alone, and the pick ends.
     let other = live[2];
@@ -2129,10 +2129,6 @@ fn a_drag_commands_every_squad_in_its_box_as_one() {
     drag(&mut app, at, at);
     app.shift = false;
     assert_eq!(app.game.as_ref().unwrap().live_squads().len(), n, "a Shift + click split a soldier off");
-}
-
-fn squads_spread() -> f32 {
-    slime_mould::mould::larder_world::BAND_SPREAD
 }
 
 /// The digit key of squad `q` (squad id 0 is 1).
@@ -2765,6 +2761,7 @@ fn a_held_move_turns_and_spreads_its_ghost_and_goes_on_letting_go() {
         assert!(g.squads[q].dest.is_none(), "nothing sent yet");
     }
     let (pts, x) = app.move_ghost().expect("the ghost shows");
+    let pts: Vec<(f32, f32)> = pts.into_iter().map(|(p, _)| p).collect();
     // The ghost faces south: a line across x, round the point.
     let span = |f: &dyn Fn(&(f32, f32)) -> f32| pts.iter().map(f).fold(f32::MIN, f32::max) - pts.iter().map(f).fold(f32::MAX, f32::min);
     assert!(span(&|p| p.0) > 2.0 * span(&|p| p.1), "the ghost of a line turned to face south lies along x");
@@ -2772,8 +2769,55 @@ fn a_held_move_turns_and_spreads_its_ghost_and_goes_on_letting_go() {
     app.squad_button(Button::Right, false);
     let g = app.game.as_ref().unwrap();
     assert!(g.squads[q].dest.is_some(), "let go, it goes");
+    // It walks facing the way it goes, east, and turns to the drag's way,
+    // south, once it arrives (`Squad::end_face`; formation review 11-29).
     let f = g.squads[q].form_face;
-    assert!(f.1 > 0.99, "it faces the drag's way, south: {f:?}");
+    assert!(f.0 > 0.9, "on its way it faces the way it goes, east: {f:?}");
+    let e = g.squads[q].end_face.expect("the drag's facing waits for the walk");
+    assert!(e.1 > 0.99, "it will face the drag's way, south: {e:?}");
     assert!((g.spread_own(q) - x).abs() < 1e-4, "at the drag's spread");
     assert!(app.move_ghost().is_none(), "the ghost goes with the button");
+}
+
+/// A held move draws its route before the button comes up (owner
+/// 2026-11-29 06:11Z: "Show the route line while the button is held, not
+/// only after letting go."): the window's own map to the point is built
+/// in a few frames, the game is asked for none, and the route read down it
+/// ends at the point. The first held moves count toward the ghost's hint.
+#[test]
+fn a_held_move_builds_its_route_while_held() {
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (640, 400), &device, &queue).unwrap();
+    let dt = 1.0 / 60.0;
+    app.squad_frame(dt);
+    let (m, sc, maps) = {
+        let g = app.game.as_ref().unwrap();
+        let q = g.active.unwrap();
+        (g.middle(q).unwrap(), g.world.scale(), g.paths_built())
+    };
+    let at = app.game.as_ref().unwrap().nearest_standable((m.0 + 30.0 * sc, m.1 + 20.0 * sc), 10.0 * sc).unwrap();
+    let c = app.camera.to_screen(at);
+    app.controls.cursor = Some(c);
+    app.hud.moved(Some(c));
+    assert!(app.squad_button(Button::Right, true));
+    let t0 = std::time::Instant::now();
+    let mut frames = 0;
+    while !app.move_route_built() && frames < 60 {
+        app.squad_frame(dt);
+        frames += 1;
+    }
+    eprintln!("preview map: {frames} frames, {:.2} ms in all", t0.elapsed().as_secs_f64() * 1e3);
+    assert!(app.move_route_built(), "built within a second of frames");
+    assert!(frames <= 12, "built before the ghost shows: {frames} frames");
+    for _ in 0..15 {
+        app.squad_frame(dt);
+    }
+    assert!(app.ghost_hint(), "the first held move shows the hint");
+    let g = app.game.as_ref().unwrap();
+    assert_eq!(g.paths_built(), maps, "the game built no map for the held move");
+    let r = app.sq.as_ref().unwrap().route.as_ref().unwrap();
+    let pts = g.route_on(&r.map, r.goal, m, at);
+    assert_eq!(*pts.last().unwrap(), at, "the route ends at the point");
+    app.squad_button(Button::Right, false);
+    assert!(app.sq.as_ref().unwrap().route.is_none(), "the preview goes with the button");
 }

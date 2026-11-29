@@ -152,3 +152,103 @@ to the cursor. Letting go sends the squad, then its spread and facing.
 - Test: `a_held_move_turns_and_spreads_its_ghost_and_goes_on_letting_go`
   (window): held a second, the squad has not moved; let go, it faces the
   drag's way at the drag's spread (past 3).
+
+## Squads sent together stand side by side (2026-11-29)
+
+Formations helper 2, from the review https://claude.ai/artifact/4d9J6rhtFB26EHzyp2DpQn.
+`Game::link_offsets` lays a link or a drag's pick out in a row across the
+facing (the drag's, else the way sent), each squad its formation's width,
+`LAY_GAP` gaps between, order across kept; `Game::group_pace` walks them at
+the slowest wade, a shorter way slower (floor `GROUP_LEAST`).
+
+Ignored test `move_tests::probe_group`: 2 and 3 squads of 12 and 24, linked,
+sent to the far crystal on planets 1 and 8, seeds 1-2 (16 walks), run with
+`LAY_GAP` 2 (now 4: the film still read as one blob at 2):
+
+| Measure | main | branch | better / worse |
+|---|---|---|---|
+| Members nearer another squad's middle, 5 s after the last arrives (all walks) | 9-27 each walk | 0 (one walk 1) | 16 / 0 |
+| Mean member distance from its place, 5 s after (cells) | 3.06 | 1.85 | 14 / 2 |
+| Arrival spread, first to last squad (s) | 1.79 | 0.86 | 11 / 4 |
+| Squads 0-1 middles apart at the end (cells) | 0.6-11.5 | 19-29 | |
+
+Sign test on the mixing: p = 2^-16; on places 14 of 16, p ≈ 0.004.
+
+`side-by-side-2026-11-29.jpg`: map fork seed 1, 49 soldiers split into 25 +
+12 + 12, picked together, held move 25 cells east at spread 1.3 facing east,
+`card=buy45/band/ghost1.3@0/release at=1,1.5,2,2.5,9`, `centre=272,112,Z`.
+Top: the ghost (main piles three ghosts on the point; now a row north to
+south). Below: 9 s, zoom 6 and 12.
+
+## A line dragged 90 degrees off its route (2026-11-29)
+
+Helper 3 of the 11-29 formation review: a drag's facing (`Cmd::FormFace`)
+now waits for the walk (`Squad::end_face`), and a line keeps its frontage
+as soldiers die (`Squad::frontage`).
+
+- `line90-before-after-z6.jpg`: 28 soldiers as a line on planet 1, sent 25
+  cells east with the drag turned to face south (`card=buy24/line/ghost1.6@90/release`),
+  at 3, 6, 9 and 15 s. Top, main before: it walks the whole way already
+  turned, a file two deep along its route. Bottom: it walks facing east,
+  two ranks of 14 across its route, and turns to face south on arriving
+  (about 9 s); by 15 s it stands in two ranks facing south, two stragglers
+  still closing from the north end.
+- `line90-before-after-z12.jpg`: the same order at zoom 12 with frames at 8,
+  16 and 24 s (another frame list, so another game: the squad is sent into
+  the slime at the crystal and fights there).
+
+## Rings round pumps, the blob's rows, queued drags (2026-11-29)
+
+Owner 05:02Z: "if you set the circle formation around a pump, they cannot
+pathfind their way there. also improve the main blob formation, it should
+be more orderly"; 05:04Z: "the tightest formations should be as tight as
+possible"; 06:12Z: rings round any building, and yes to Shift-queued moves
+taking a drag.
+
+- **Ring round a pump.** A squad sent onto a crystal stops by its near rim,
+  and its ring stood round that point: half the places fell in the crystal
+  and the rest had no straight walk, so the ring stood as a crescent on the
+  near side (`pump-ring-before-z8.jpg`). Now a ring sent onto a crystal or
+  a building stands round the whole of it, a gap clear of the rim
+  (`Squad::round`, `Game::ring_round`, `ring_place`), its places handed out
+  by the way round (`rank_squad`), pulled in toward the crystal where rock
+  is, and each member walks to its own place down a map (`want_round`).
+  Rings of 12 and 24 at spreads tight, open and wide on planets 1 and 8,
+  seeds 1 to 3 (36 runs, 40 s): in their places 0 or 1 a ring before,
+  287 of 288 soldiers after (straight matching alone left 1 to 11 of a
+  wide 24 off; places in rock and a ring pressed onto the rim the rest).
+  `pump-ring-z6.mp4`, `pump-ring-z12.mp4`: 24 soldiers, ring, sent onto a
+  pump the film step builds (`card=buy20/ring/pumpghost1/release`), 25 s
+  at 2x.
+- **The blob's rows.** The blob is a hexagonal lattice nearest the middle
+  first (`hex_place`) instead of M3's sunflower spiral, so it stands in
+  even rows, each soldier a gap (2.52 cells) from its neighbours, shoulder
+  to shoulder at the tightest: a tight 24 is about half as wide. Each
+  shell is ordered so a loss moves nobody else. At rest a blob takes the
+  first lattice points on open ground with a straight walk from its
+  middle (`Game::blob_pick`), so it wraps round a crystal or rock in the
+  same rows: with the first n wherever they lay, 15 of 40 by a crystal on
+  planet 8 shared the middle as their spot and jostled 20 to 30 s
+  (`measure_moves`, planets 1 and 8, n 24 and 40, seeds 1 to 3, settle
+  s): spiral 1.0 2.5 0.9 2.6 1.3 1.6 / 3.5 4.3 1.3 3.8 18.0 23.9; rows
+  first-n 4.8 28.0 26.3 22.4 26.8 25.9 / 5.5 18.2 20.9 32.3 15.0 20.0;
+  rows picked 1.5 2.7 1.9 1.8 1.7 6.3 / 1.5 18.2 5.7 1.2 1.5 17.5. Tried
+  and dropped: a looser lattice (1.1 to 1.4 gaps still jostled), letting
+  standing squad-mates give way, closing right onto the place, and a
+  re-match once a second while jammed (none moved the planet 8 run).
+  `blob-rows-z12.jpg`: 24 at rest, tight.
+- **Tightest.** The rows already stand at elbow room's spacing (the
+  soldiers' figures touch at zoom 12); closer would stack figures, so the
+  tightest is unchanged at 1.0 and the blob's rows are what close it up.
+- **The ghost** draws a place a soldier can't hold faint
+  (`Game::ghost_stands`), sits by the near rim on a crystal for a blob,
+  line or column, round it for a ring; the turning line shows only for a
+  line or a column.
+- **Queued moves** (Shift) hold and drag as a move does; the drag's spread
+  and facing start with that leg (`Cmd::QueueForm`, `Squad::queue_form`).
+- Tests: `a_ring_sent_onto_a_pump_stands_round_it`,
+  `the_blob_stands_in_even_rows`,
+  `a_queued_move_takes_its_drags_spread_and_facing`. Eased:
+  `a_steered_squad_moves_together_and_settles_when_let_go` (4.6 gaps, was
+  4.5: 4.57 with the rows) and the door test's funnel-on time (within a
+  second of funnel-off: 12.9 against 12.3 s, seed 1).
