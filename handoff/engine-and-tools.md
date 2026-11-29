@@ -126,6 +126,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 4. GTX 1070 retime: a Hard step 9 and the home world at 3840x2160, and a
    mid-planet save and resume of a star-map run (`scripts/pc-batch.ps1`;
    the `gpu-timing.lock` rule in project memory `gtx1070-batch`).
+   Include Enemy's #975 (11-29: slime slots 3x landing, shape C 75,000,
+   so 1.5x walker threads in every per-walker pass and the sort; wstat
+   mould grid moved to word 16, WSTAT_BYTES 64): time 4K before/after it.
+   The PC is busy with bot curves overnight; the retime waits for the
+   `gpu-timing.lock` and runs alone, never beside a curve.
 5. D8 is decided (Scott 11-28 05:38Z, "Keep it, no new twins"): nothing.
 
 ## Tools, where to look
