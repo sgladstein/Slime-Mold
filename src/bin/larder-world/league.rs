@@ -381,6 +381,30 @@ fn shop_plan(spec: &str) -> Result<Plan, String> {
     }
 }
 
+/// The window's two pictures of a league game (`LARDER_FILM`): the whole
+/// map, then a near view centred on the controlled squad at `zoom`, as
+/// `headless`'s `look=` saves them.
+fn film_frame(app: &mut App, device: &wgpu::Device, queue: &wgpu::Queue, dir: &str, name: &str, zoom: f32) -> Result<(), String> {
+    let g = app.game.as_ref().unwrap();
+    let centre = g.active.and_then(|q| g.middle(q)).or_else(|| g.live_squads().first().and_then(|&q| g.middle(q))).unwrap_or(g.larder);
+    app.prepare();
+    for tag in ["all", "near"] {
+        let z = if tag == "all" { app.camera.fit() } else { zoom };
+        app.camera.zoom_to(z, app.camera.to_screen(app.camera.centre()));
+        app.camera.centre_on(if tag == "all" { (app.camera.world.0 / 2.0, app.camera.world.1 / 2.0) } else { centre });
+        app.prepare();
+        let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("league film") });
+        view.record(&mut enc, &app.camera, None);
+        cp.record(&mut enc, &view.out, view.stride);
+        queue.submit([enc.finish()]);
+        let path = format!("{dir}/{name}-{tag}.png");
+        view.picture().save(&path).map_err(|e| format!("{path}: {e}"))?;
+        eprintln!("film {path}");
+    }
+    Ok(())
+}
+
 /// One planet played: the `league` line's numbers. The window's planet 1
 /// test (`the_window_plays_planet_1_with_the_run_bot`) reads it too.
 pub(super) struct Played {
@@ -413,7 +437,21 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let tick_hz = if kite > 0.0 { aim_hz.max(5.0) } else { aim_hz };
     // The holding groups' own gun, if the run has one (`Plan::arm`).
     strat::arm_groups(r);
-    let mut app = offscreen(args, (320, 200), device, queue)?;
+    // **A league game filmed** (11-28, the bot thread: the bare look= start
+    // lands with none of a run's upgrades, so it shows nothing of the game
+    // a league job plays): `LARDER_FILM=DIR` with `LARDER_FILM_AT=5,30,60`
+    // (game seconds since the landing) saves the window's two pictures at
+    // each, as `look=` does: the whole map and a near view on the squad
+    // (`LARDER_FILM_ZOOM`, default 6), named `league-STEP-SEED-SSSs-all.png`.
+    let film = std::env::var("LARDER_FILM").ok();
+    let mut film_at: Vec<f32> = std::env::var("LARDER_FILM_AT").ok().map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect()).unwrap_or_default();
+    film_at.sort_by(|a, b| b.total_cmp(a));
+    let film_zoom: f32 = std::env::var("LARDER_FILM_ZOOM").ok().and_then(|v| v.parse().ok()).unwrap_or(6.0);
+    let screen = if film.is_some() { (1280, 800) } else { (320, 200) };
+    if let Some(dir) = &film {
+        std::fs::create_dir_all(dir).map_err(|e| format!("{dir}: {e}"))?;
+    }
+    let mut app = offscreen(args, screen, device, queue)?;
     let g = app.game.as_ref().ok_or("no game")?;
     let step = g.rules.frame_ticks as f32 / g.rules.tps as f32;
     let limit = if secs > 0.0 { secs } else { g.rules.cap + 60.0 };
@@ -503,6 +541,13 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         }
         app.step(step);
         app.settle();
+        if let Some(dir) = &film {
+            let t = app.game.as_ref().unwrap().time();
+            while film_at.last().is_some_and(|&a| t >= a) {
+                let a = film_at.pop().unwrap();
+                film_frame(&mut app, device, queue, dir, &format!("league-{}-{}-{:03}s", r.depth, l.seed, a.round() as u32), film_zoom)?;
+            }
+        }
     }
     let g = app.game.as_ref().unwrap();
     let verdict = app.mission.as_ref().and_then(|m| m.verdict);

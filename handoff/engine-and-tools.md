@@ -75,6 +75,12 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 - **Where long runs go** (Scott, 11-28 03:34Z): his PC when it is on and
   connected (Remote Control, the league clone), else GitHub's checks.
 
+- **League film** (11-29, for the bot thread): `LARDER_FILM=DIR
+  LARDER_FILM_AT=5,30,60 [LARDER_FILM_ZOOM=6]` on any `league=` game saves
+  the window's whole-map and near pictures at those seconds (1280x800), so
+  a league game with its run's upgrades can be looked at; the bare `look=`
+  start has none and reads nothing like it.
+
 ## Next, in order
 
 1. The curve: on the owner's PC when it is on and connected (Remote Control
