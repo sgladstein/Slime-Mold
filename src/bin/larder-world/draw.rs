@@ -347,7 +347,13 @@ fn order_chain(marks: &mut Marks, g: &Game<GpuWorld>, from: (f32, f32), orders: 
 /// bright slime and at 4K. `ui` is the HUD's scale, so the pens keep their
 /// size on screen. The goal mark is where the formation ghost of a held
 /// order goes (the formations thread, 2026-11-28).
-fn order_path(marks: &mut Marks, g: &Game<GpuWorld>, q: usize, from: (f32, f32), orders: impl Iterator<Item = (Order, bool)>, zoom: f32, ui: f32) {
+///
+/// `preview`: a held move's walking map and its point (`RoutePreview`,
+/// owner 2026-11-29 06:11Z: "Show the route line while the button is held,
+/// not only after letting go."), which the route is read down instead of
+/// the game's maps (`Game::route_on`).
+#[allow(clippy::too_many_arguments)]
+fn order_path(marks: &mut Marks, g: &Game<GpuWorld>, q: usize, from: (f32, f32), orders: impl Iterator<Item = (Order, bool)>, zoom: f32, ui: f32, preview: Option<(&[u32], (f32, f32))>) {
     let sc = g.world.scale();
     // Screen pixels between chevrons, and how fast they drift, at 100%.
     const GAP: f32 = 22.0;
@@ -378,7 +384,10 @@ fn order_path(marks: &mut Marks, g: &Game<GpuWorld>, q: usize, from: (f32, f32),
         let fight = matches!(o, Order::Attack | Order::Fight(..));
         let hue = if fight { [255, 120, 105] } else { [250, 246, 228] };
         let a = if later { 165.0 } else { 235.0 };
-        let pts = g.route(q, from, to, !later);
+        let pts = match preview {
+            Some((map, goal)) => g.route_on(map, goal, from, to),
+            None => g.route(q, from, to, !later),
+        };
         let total: f32 = pts.windows(2).map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1)).sum();
         let gap = (GAP * ui * px).max(total / MOST);
         let arm = 5.0 * ui * px;
@@ -1383,7 +1392,26 @@ impl App {
         // path"). Before, a squad sent somewhere drew nothing: its soldiers
         // hold no order of their own while the squad moves (`Squad::dest`),
         // and a drain drew a line from every soldier.
-        if let Some(q) = g.active.filter(|_| g.rules.squads) {
+        // While the move button is held (`MoveDrag`), its ghost's squads
+        // draw the way they will walk there instead (owner 2026-11-29
+        // 06:11Z: "Show the route line while the button is held, not only
+        // after letting go."), each from its middle to its own spot in the
+        // ghost (`Game::link_offsets`), down the window's preview map
+        // (`RoutePreview`): straight till that map is built, a few frames.
+        let held = self.sq.as_ref().and_then(|sq| sq.drag.filter(|d| d.shown && d.order.is_some()).map(|d| (d, sq.route.as_ref())));
+        if let (Some((d, route)), true) = (held, g.rules.squads) {
+            let preview = route.map(|r| (r.map.as_slice(), r.goal)).unwrap_or((&[], d.at));
+            for (r, off) in g.link_offsets(d.q as usize) {
+                let (Some(off), Some(mid), Some(o)) = (off, g.middle(r), d.order) else { continue };
+                let to = (d.at.0 + off.0, d.at.1 + off.1);
+                let o = match o {
+                    Order::Fight(..) => Order::Fight(to.0, to.1),
+                    Order::Guard(..) => Order::Guard(to.0, to.1),
+                    _ => Order::Move(to.0, to.1),
+                };
+                order_path(&mut self.marks, g, r, mid, std::iter::once((o, false)), self.camera.zoom, self.hud.scale.max(1.0), Some(preview));
+            }
+        } else if let Some(q) = g.active.filter(|_| g.rules.squads) {
             for r in g.linked(q) {
                 let (Some(mid), sq) = (g.middle(r), &g.squads[r]) else { continue };
                 let lead = g.members(r).first().map(|&k| g.soldiers[k].order);
@@ -1394,7 +1422,7 @@ impl App {
                     _ => None,
                 };
                 let orders = now.map(|o| (o, false)).into_iter().chain(sq.queue[..sq.queued as usize].iter().map(|&o| (o, true)));
-                order_path(&mut self.marks, g, r, mid, orders, self.camera.zoom, self.hud.scale.max(1.0));
+                order_path(&mut self.marks, g, r, mid, orders, self.camera.zoom, self.hud.scale.max(1.0), None);
             }
         }
         // A shot's line, only while shots are rays: with bullets flying
@@ -1888,6 +1916,19 @@ impl App {
                 self.marks.plate(at, off, &label, 1.5, LABEL_PLATE);
                 self.marks.label(at, off, &label, 1.5, theme::TEXT);
             }
+            // The first few held moves say what a drag does (owner
+            // 2026-11-29 06:13Z: "drag to spread, move around to turn";
+            // `GHOST_HINTS`), under the spread by the cursor, or under the
+            // point with no cursor (a film).
+            if self.ghost_hint() {
+                let d = self.sq.as_ref().and_then(|s| s.drag);
+                if let Some(at) = self.cursor_world().or(d.map(|d| d.at)) {
+                    let off = (12.0, 4.0);
+                    let text = super::squadmode::GHOST_HINT;
+                    self.marks.plate(at, off, text, 1.5, LABEL_PLATE);
+                    self.marks.label(at, off, text, 1.5, theme::ACCENT);
+                }
+            }
         }
         // Y held (Squad and arsenal, 2026-11-28): the soldiers a split
         // would take, ringed, and "2 of 9" at the cursor.
@@ -2125,7 +2166,7 @@ impl App {
             about,
             ..Command::new(id, slot, icon, name, key)
         };
-        let pump = |slot: (u8, u8)| place(PUMP, slot, Icon::Crystal, "Pump", KeyCode::KeyU, b.pump_cost, format!("The main income. Snaps onto a crystal and draws it into the bank, more from bigger crystals ({:.1}% of its food a second, at least {:.0}). Click a pumped crystal to upgrade it: {:.1}x the draw and {:.2}x the food a level, 3 levels, for {:.0} s of the food it adds (at least {:.0}).", b.pump_share * 100.0, b.pump_rate, b.pump_up_rate, b.pump_up_yield, b.pump_up_payback, b.pump_up_cost));
+        let pump = |slot: (u8, u8)| place(PUMP, slot, Icon::Crystal, "Pump", KeyCode::KeyU, b.pump_cost, format!("The main income. Snaps onto a crystal and draws it into the bank, more from bigger crystals ({:.0} a second plus {:.2} times the square root of its food). Click a pumped crystal to upgrade it: {:.1}x the draw and {:.2}x the food a level, 3 levels, for {:.0} s of the food it adds (at least {:.0}).", b.pump_rate, b.pump_root, b.pump_up_rate, b.pump_up_yield, b.pump_up_payback, b.pump_up_cost));
         // The card's slots are (row, column) on its 5 x 2 grid (`ui::CARD_COLS`).
         // Card 2 (owner 2026-11-15 19:38Z): one fire button that cycles,
         // Pump on the main card, Heal and Lookouts off the squad panel onto

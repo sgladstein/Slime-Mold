@@ -69,8 +69,8 @@ pub const CLAIM_LAND: u32 = 116;
 pub const DRAW_SPORE_H: u32 = 117;
 pub const DRAW_SLEEP_DIE: u32 = 118;
 
-/// Bytes in `Params` (332 words).
-pub const PARAMS_BYTES: usize = 1328;
+/// Bytes in `Params` (336 words).
+pub const PARAMS_BYTES: usize = 1344;
 /// Where the prey trail's two rows sit in `Params` (2026-11-28, the scent
 /// thread's experiment, the switch `prey`; Params grew from 1280 to 1328,
 /// after the hunt's row): its keep a fine step (0 off), its spread, its
@@ -590,6 +590,25 @@ pub struct Settings {
     /// hearing at once; neither brought the bite back without the field,
     /// 0-3 soldiers lost. `Reports/smell-experiment-2026-11-28/`.)
     pub prey_news: f32,
+    /// **The slime charges what it smells** (`prey_charge=H`, 2026-11-29,
+    /// the owner, 07:14Z: "if it doesn't signficantly impact the slime
+    /// behavior then it is pointless"; 0 off, as here; only with
+    /// `prey_life`): a walker on the prey trail bolts for the nearest
+    /// soldier that lays it, within `prey_reach` dish cells, at H of its
+    /// pace, down the units' walking distance as a surge does
+    /// (engine.wgsl's `prey_charge_to`). The lean alone swapped one nudge
+    /// for another as strong and as aimed as the hunt's, so 144 games
+    /// changed no win (`Reports/smell-experiment-2026-11-28/`).
+    pub prey_charge: f32,
+    /// The rally (`prey_rally=H`; 0 off, as here; only with `prey_news`):
+    /// a walker whose slime heard the news fresher than `prey_fresh`
+    /// seconds of its age and its hops (so within about that many fine
+    /// steps of slime from where it was smelled) charges at H, if its draw
+    /// is under `prey_share` (0..1).
+    pub prey_rally: f32,
+    pub prey_share: f32,
+    pub prey_reach: f32,
+    pub prey_fresh: f32,
     /// **The streaming body** (`stream=W`, 2026-11-28, the Enemy lane; an
     /// experiment, off by default: the owner, 08:26Z, "the real veins is
     /// just a prototype or experimental option", the switch `stream` in
@@ -1039,6 +1058,11 @@ impl Settings {
             prey_floor: 0.1,
             prey_r: 2.0,
             prey_news: 0.0,
+            prey_charge: 0.0,
+            prey_rally: 0.0,
+            prey_share: 0.5,
+            prey_reach: 30.0,
+            prey_fresh: 1.0,
             stream: 0.0,
             stream_lanes: 0.0,
             cull: 0.0,
@@ -1406,6 +1430,12 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "prey_floor" => s.prey_floor = f()?.max(1.0e-12),
         "prey_r" => s.prey_r = f()?.max(0.0),
         "prey_news" => s.prey_news = f()?.max(0.0),
+        // The charge at what it smells (2026-11-29; `Settings::prey_charge`).
+        "prey_charge" => s.prey_charge = f()?.max(0.0),
+        "prey_rally" => s.prey_rally = f()?.max(0.0),
+        "prey_share" => s.prey_share = f()?.clamp(0.0, 1.0),
+        "prey_reach" => s.prey_reach = f()?.max(0.0),
+        "prey_fresh" => s.prey_fresh = f()?.max(0.0),
         // The streaming body (`stream=W`, 2026-11-28, an experiment).
         "stream" => s.stream = f()?,
         "stream_lanes" => s.stream_lanes = f()?,
@@ -2908,10 +2938,17 @@ impl Engine {
         let prey_w = if prey_keep > 0.0 { s.hunt_pull } else { 0.0 };
         b.extend(f32_bytes(&[prey_keep, s.prey_spread, s.prey_lay, s.prey_eat, prey_w, s.prey_lambda, s.prey_floor]));
         b.extend(u32_bytes(&[squad::r2(s.prey_r)]));
-        // The body's news (`prey_news`), in fine steps, only with the trail,
-        // and three spare words.
-        let news_mem = if prey_keep > 0.0 { s.prey_news * PREY_TPS * self.dish.p.substeps.clamp(1, 255) as f32 } else { 0.0 };
-        b.extend(f32_bytes(&[news_mem, 0.0, 0.0, 0.0]));
+        // The body's news (`prey_news`), in fine steps, only with the trail;
+        // the charge at what it smells and the rally, only with the trail
+        // and the news; then the charge's reach in squared fine cells, the
+        // news fresh enough to rally in fine steps, and two spare words.
+        let fine_steps = PREY_TPS * self.dish.p.substeps.clamp(1, 255) as f32;
+        let news_mem = if prey_keep > 0.0 { s.prey_news * fine_steps } else { 0.0 };
+        let charge = if prey_keep > 0.0 { s.prey_charge } else { 0.0 };
+        let rally = if news_mem > 0.0 { s.prey_rally } else { 0.0 };
+        b.extend(f32_bytes(&[news_mem, charge, rally, s.prey_share]));
+        b.extend(u32_bytes(&[squad::r2(s.prey_reach * self.dish.p.scale as f32)]));
+        b.extend(f32_bytes(&[s.prey_fresh * fine_steps, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

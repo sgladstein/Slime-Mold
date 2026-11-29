@@ -286,8 +286,15 @@ struct Params {
     prey_w: f32, prey_lambda: f32, prey_floor: f32, prey_r2: u32,
     // The body passes it on (2026-11-28; `news_at`): the fine steps a body
     // cell keeps the news that slime smelled the squad, its age and its
-    // hops together (0 off); then three spare words.
-    news_mem: f32, news_pad0: f32, news_pad1: f32, news_pad2: f32,
+    // hops together (0 off); then the charge at what it smells
+    // (`prey_charge_to`, 2026-11-29): the haste of a walker on the trail
+    // (0 off), of one that has heard fresh news (0 off) and the share of
+    // walkers that answer the news.
+    news_mem: f32, prey_charge: f32, prey_rally: f32, prey_share: f32,
+    // The charge's reach to a soldier (squared fine cells), how fresh news
+    // must be to rally a walker (fine steps of its age and hops), and two
+    // spare words.
+    prey_reach2: u32, prey_fresh: f32, prey_pad0: f32, prey_pad1: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -1238,6 +1245,9 @@ fn panic_to(k: u32, here: u32) -> vec3<f32> {
     // A raider runs for the raid's target and does not panic.
     let raid = raid_to(k, here);
     if (raid.z > 0.0) { return raid; }
+    // A walker that smells the squad, or has fresh news of it, charges.
+    let prey = prey_charge_to(k, here);
+    if (prey.z > 0.0) { return prey; }
     if (P.panic <= 0.0) { return surge_to(here); }
     let heard = atomicLoad(&news[k]);
     // The age of its news (S.t + 1 is never before it).
@@ -1386,6 +1396,50 @@ fn surge_to(here: u32) -> vec3<f32> {
         let dy = i32(SQ.units[u].y) - cy;
         let d2 = dx * dx + dy * dy;
         if (u32(d2) <= P.panic_r2 && (best < 0 || d2 < best)) { best = d2; bx = i32(SQ.units[u].x); by = i32(SQ.units[u].y); }
+    }
+    if (best < 0) { return vec3<f32>(-1.0, -1.0, 0.0); }
+    goal_unit = true;
+    return vec3<f32>(f32(bx) + 0.5, f32(by) + 0.5, haste);
+}
+
+// **The slime charges what it smells** (2026-11-29, the owner, 07:14Z:
+// "I didn't really feel like it made a huge difference when some slime
+// smelled me. so if it doesn't signficantly impact the slime behavior then
+// it is pointless"; `Settings::prey_charge`, the `prey` switch). The
+// trail's lean alone swapped one nudge for another of the same weight
+// pointing the same way as the hunt's map, and 144 games changed no win
+// (`Reports/smell-experiment-2026-11-28/`). Now smelling changes how the
+// slime moves: a walker standing on the trail (over `prey_floor`) bolts for
+// the nearest soldier within `prey_reach2` at `prey_charge` of its pace,
+// down the units' walking distance as a surge does (`goal_unit`); a walker
+// whose slime has heard the news fresher than `prey_fresh` (its age and
+// its hops through the body together, so about that many cells of slime
+// from where it was smelled) answers at `prey_rally`, if its draw is under
+// `prey_share`. The trail is eaten where the charge runs over it, and the
+// news ages a step a hop, so the charge ends where the smell does.
+// (x, y, haste); (-1, -1, 0) when not. No CPU twin.
+fn prey_charge_to(k: u32, here: u32) -> vec3<f32> {
+    var haste = 0.0;
+    if (P.prey_charge > 0.0 && P.prey_keep > 0.0 && prey_at(here) > P.prey_floor) {
+        haste = P.prey_charge;
+    } else if (P.prey_rally > 0.0 && P.news_mem > 0.0) {
+        let v = news_at(here);
+        if (v > 0.0 && f32(S.t) + 1.0 - v <= P.prey_fresh && unit(keyed(P.s_raid ^ 0x5052u, 0u, k)) < P.prey_share) { haste = P.prey_rally; }
+    }
+    if (haste <= 0.0) { return vec3<f32>(-1.0, -1.0, 0.0); }
+    let cx = i32(here % P.w);
+    let cy = i32(here / P.w);
+    var best = -1;
+    var bx = 0;
+    var by = 0;
+    for (var u = 0u; u < P.nunits; u++) {
+        // A unit that leaves no trail (a building, a masked soldier) is
+        // not what the slime smelled.
+        if ((SQ.units[u].sight2 & PREY) == 0u) { continue; }
+        let dx = i32(SQ.units[u].x) - cx;
+        let dy = i32(SQ.units[u].y) - cy;
+        let d2 = dx * dx + dy * dy;
+        if (u32(d2) <= P.prey_reach2 && (best < 0 || d2 < best)) { best = d2; bx = i32(SQ.units[u].x); by = i32(SQ.units[u].y); }
     }
     if (best < 0) { return vec3<f32>(-1.0, -1.0, 0.0); }
     goal_unit = true;

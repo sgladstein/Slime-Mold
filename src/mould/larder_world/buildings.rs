@@ -403,13 +403,32 @@ pub struct BuildRules {
     // price once.
     pub pump_cost: f32,
     pub pump_hp: f32,
-    /// Food a second a level-1 pump draws at least, however small its
-    /// crystal.
+    /// Food a second every level-1 pump draws, however small its crystal...
     pub pump_rate: f32,
-    /// The share of its crystal's starting charge a level-1 pump draws a
-    /// second (`Game::pump_draw`): bigger crystals pay more (owner,
-    /// 2026-11-15). 1/150: a crystal's worth every two and a half minutes
-    /// at level 1, for ever, since a pump does not drain it.
+    /// ...plus this times the square root of its crystal's starting food
+    /// (`Game::pump_draw`). **A flatter curve** (the owner, 2026-11-29
+    /// 06:41Z: "The the biggest crystals should be worth less and the
+    /// smallest worth more ... the curret set up makes largest crystals
+    /// worth so much that nothing else matters and the smallest ones
+    /// worthless"; the slime and the crystals' sizes unchanged). 5 + 0.22
+    /// root: 160 food pays 7.8 a second, 1,000 pays 12, 4,500 pays 20 and
+    /// 10,500 pays 27.5, a 3.5x spread where 1/150 of the food with a floor
+    /// of 5 (2026-11-15 to 11-29) gave 5, 6.7, 30 and 70, a 14x one; each
+    /// of run seed 1's planets 1 to 4 pumps about as much in all (141 to
+    /// 169 a second at level 1 before, 142 to 205 after).
+    pub pump_root: f32,
+    /// **Draining is flattened the same way** (the owner, 2026-11-29
+    /// 07:09Z, "yes" to: small crystals bank more a unit drained and big
+    /// ones less): a crystal drained by soldiers banks this many seconds of
+    /// its level-1 pump draw in all (`Game::drain_worth`), at the same
+    /// food a second a soldier (`Rules::harvest`), so a 160-food crystal
+    /// banks 1,170 and a 10,500 one 4,125 (was 160 and 10,500). 150 is
+    /// what 1/150 a second made a crystal's size before, so a planet's
+    /// crystals bank about as much in all. The charge taken, and so the
+    /// slime's food and ceiling, is unchanged. 0: a crystal banks its size.
+    pub drain_secs: f32,
+    /// And this share of its crystal's starting food a second (0 since
+    /// 2026-11-29; 1/150, with `pump_rate` as a floor, before).
     pub pump_share: f32,
     /// Each pump level past the first multiplies its draw by this...
     pub pump_up_rate: f32,
@@ -541,7 +560,9 @@ impl Default for BuildRules {
             pump_cost: 500.0,
             pump_hp: 200.0,
             pump_rate: 5.0,
-            pump_share: 1.0 / 150.0,
+            pump_root: 0.22,
+            pump_share: 0.0,
+            drain_secs: 150.0,
             pump_up_rate: 1.5,
             pump_up_yield: 1.25,
             pump_up_cost: 400.0,
@@ -735,14 +756,27 @@ impl<W: World> Game<W> {
     }
 
     /// Food a second pump `b` draws while its crystal lasts: the larger of
-    /// `pump_rate` and `pump_share` of its crystal's starting food, times
+    /// `pump_rate`, `pump_root` times the root of its crystal's starting
+    /// food and `pump_share` of it, times
     /// `pump_up_rate` a level past the first. 0 for anything else.
     pub fn pump_draw(&self, b: usize) -> f32 {
         let Some(bd) = self.buildings.get(b).filter(|bd| bd.kind == Kind::Pump) else { return 0.0 };
         let Some(c) = bd.crystal else { return 0.0 };
         let r = self.rules.build;
         let full = self.start_charge.get(c).copied().unwrap_or(0.0) / self.rules.charge;
-        r.pump_rate.max(r.pump_share * full) * r.pump_up_rate.powi(i32::from(bd.level.max(1)) - 1)
+        (r.pump_rate + r.pump_root * full.max(0.0).sqrt() + r.pump_share * full) * r.pump_up_rate.powi(i32::from(bd.level.max(1)) - 1)
+    }
+
+    /// Food banked for each food's worth of charge soldiers take from
+    /// crystal `c` (`BuildRules::drain_secs`): its level-1 pump draw over
+    /// that many seconds, over its starting food. 1 when off.
+    pub fn drain_worth(&self, c: usize) -> f32 {
+        let r = self.rules.build;
+        let full = self.start_charge.get(c).copied().unwrap_or(0.0) / self.rules.charge;
+        if r.drain_secs <= 0.0 || full <= 0.0 {
+            return 1.0;
+        }
+        (r.pump_rate + r.pump_root * full.sqrt() + r.pump_share * full) * r.drain_secs / full
     }
 
     /// Whether a pump on crystal `c` pays: the crystal holds more than
@@ -2311,13 +2345,24 @@ mod tests {
         assert!(g.build(Kind::Pump, centre));
         let b = g.rules.build;
         let full = g.start_charge[c] / g.rules.charge;
-        assert_eq!(g.pump_draw(0), b.pump_rate.max(b.pump_share * full));
+        let at = |f: f32| b.pump_rate + b.pump_root * f.sqrt() + b.pump_share * f;
+        assert!((g.pump_draw(0) - at(full)).abs() < 1e-3);
         g.start_charge[c] *= 4.0;
         let more = g.pump_draw(0);
         g.start_charge[c] /= 16.0;
         let less = g.pump_draw(0);
-        assert!(more > less && more >= b.pump_share * full * 4.0 * 0.999, "{more} against {less}");
-        assert_eq!(less, b.pump_rate.max(b.pump_share * full / 4.0), "the floor for a small crystal");
+        assert!(more > less && (more - at(4.0 * full)).abs() < 1e-3, "{more} against {less}");
+        assert!((less - at(full / 4.0)).abs() < 1e-3 && less > b.pump_rate, "a small crystal pays more than the base");
+    }
+
+    /// The owner, 2026-11-29 06:41Z: the biggest crystals worth less, the
+    /// smallest more. A crystal 64 times the size pumps under 4 times as much.
+    #[test]
+    fn pump_income_spreads_little_with_crystal_size() {
+        let b = BuildRules::default();
+        let at = |f: f32| b.pump_rate + b.pump_root * f.sqrt() + b.pump_share * f;
+        assert!(at(160.0) > 7.0 && at(160.0) < 9.0, "{}", at(160.0));
+        assert!(at(10_240.0) < 30.0 && at(10_240.0) / at(160.0) < 4.0, "{}", at(10_240.0));
     }
 
     /// 2026-11-28 22:10Z ("pump upgrading is way too good"): an upgrade

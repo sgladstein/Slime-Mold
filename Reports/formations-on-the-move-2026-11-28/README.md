@@ -152,3 +152,20 @@ to the cursor. Letting go sends the squad, then its spread and facing.
 - Test: `a_held_move_turns_and_spreads_its_ghost_and_goes_on_letting_go`
   (window): held a second, the squad has not moved; let go, it faces the
   drag's way at the drag's spread (past 3).
+
+## A line dragged 90 degrees off its route (2026-11-29)
+
+Helper 3 of the 11-29 formation review: a drag's facing (`Cmd::FormFace`)
+now waits for the walk (`Squad::end_face`), and a line keeps its frontage
+as soldiers die (`Squad::frontage`).
+
+- `line90-before-after-z6.jpg`: 28 soldiers as a line on planet 1, sent 25
+  cells east with the drag turned to face south (`card=buy24/line/ghost1.6@90/release`),
+  at 3, 6, 9 and 15 s. Top, main before: it walks the whole way already
+  turned, a file two deep along its route. Bottom: it walks facing east,
+  two ranks of 14 across its route, and turns to face south on arriving
+  (about 9 s); by 15 s it stands in two ranks facing south, two stragglers
+  still closing from the north end.
+- `line90-before-after-z12.jpg`: the same order at zoom 12 with frames at 8,
+  16 and 24 s (another frame list, so another game: the squad is sent into
+  the slime at the crystal and fights there).

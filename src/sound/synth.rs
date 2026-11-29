@@ -18,6 +18,7 @@
 //! draws from the dish's random stream, so sound cannot change a game
 //! (`Dish::state_hash` is the check).
 
+use super::creature::{Cave, Creature};
 use super::score::Score;
 use super::{AlertKind, GrainKind, GunVoice, SoundCmd, TextureKind};
 
@@ -683,6 +684,14 @@ struct Texture {
     last_level: f32,
 }
 
+/// The deep creature's loudness for a `SoundCmd::Body` level, set so a
+/// planet 2 fight hears the slime about as the B4 sketch sat under it
+/// (`Reports/slime-voices-2026-11-29/`).
+const CREATURE_GAIN: f32 = 1.7;
+/// The creature's dry share and its cave's (the B4 sketch: 0.5 and 0.8).
+const CREATURE_DRY: f32 = 0.5;
+const CREATURE_WET: f32 = 0.8;
+
 /// The mould's voices: the main body and up to three cut-off pieces
 /// (`SoundCmd::Body`'s slot).
 pub const BODY_VOICES: usize = 4;
@@ -695,19 +704,16 @@ struct BodyVoice {
     breath: Smoothed,
     rough: Smoothed,
     bright: Smoothed,
+    attack: Smoothed,
     pan: Smoothed,
-    phase: f32,
-    swell: f32,
     duck: f32,
-    band: Biquad,
-    rough_lp: f32,
-    t: u32,
+    creature: Creature,
 }
 
 impl Default for BodyVoice {
     fn default() -> Self {
         let s = |v: f32| Smoothed { value: v, target: v };
-        BodyVoice { level: s(0.0), pitch: s(48.0), breath: s(0.25), rough: s(0.0), bright: s(0.0), pan: s(0.0), phase: 0.0, swell: 0.0, duck: 1.0, band: Biquad::default(), rough_lp: 0.5, t: 0 }
+        BodyVoice { level: s(0.0), pitch: s(48.0), breath: s(0.25), rough: s(0.0), bright: s(0.0), attack: s(0.0), pan: s(0.0), duck: 1.0, creature: Creature::new(1) }
     }
 }
 
@@ -867,6 +873,8 @@ pub struct VoiceBank {
     lamp: Smoothed,
     lamp_pan: f32,
     body: [BodyVoice; BODY_VOICES],
+    /// The titan's cave every body voice sings into (`creature::Cave`).
+    cave: Cave,
     hush: Smoothed,
     master: Smoothed,
     k_fast: f32,
@@ -904,7 +912,7 @@ fn cmd_finite(cmd: &SoundCmd) -> bool {
         SoundCmd::Alert { weight, pan, .. } => ok(&[weight, pan]),
         SoundCmd::Impact { weight, pan, gain, delay, far } => ok(&[weight, pan, gain, delay, far]),
         SoundCmd::Gun { pan, gain, delay, far, .. } => ok(&[pan, gain, delay, far]),
-        SoundCmd::Body { level, pitch, breath, rough, bright, pan, .. } => ok(&[level, pitch, breath, rough, bright, pan]),
+        SoundCmd::Body { level, pitch, breath, rough, bright, attack, pan, .. } => ok(&[level, pitch, breath, rough, bright, attack, pan]),
         SoundCmd::Lamp { pan, .. } => ok(&[pan]),
         SoundCmd::Hush(_) => true,
         SoundCmd::Master(m) => m.is_finite(),
@@ -940,7 +948,8 @@ impl VoiceBank {
             room_am: 0.0,
             lamp: Smoothed::default(),
             lamp_pan: 0.0,
-            body: [BodyVoice::default(); BODY_VOICES],
+            body: std::array::from_fn(|k| BodyVoice { creature: Creature::new(seed.wrapping_mul(31) + k as u64 + 1), ..BodyVoice::default() }),
+            cave: Cave::new(sr),
             hush: Smoothed { value: 1.0, target: 1.0 },
             master: Smoothed { value: DEFAULT_MASTER * DEFAULT_MASTER, target: DEFAULT_MASTER * DEFAULT_MASTER },
             k_fast: coef(0.05, sr),
@@ -995,7 +1004,7 @@ impl VoiceBank {
         let cmd = match cmd {
             SoundCmd::Gun { voice, pan, gain, delay, far } => SoundCmd::Gun { voice, pan, gain: gain * BAL_GUN, delay, far },
             SoundCmd::Impact { weight, pan, gain, delay, far } => SoundCmd::Impact { weight, pan, gain: gain * BAL_IMPACT, delay, far },
-            SoundCmd::Body { slot, level, pitch, breath, rough, bright, pan } => SoundCmd::Body { slot, level: (level * BAL_BODY).min(1.0), pitch, breath, rough, bright, pan },
+            SoundCmd::Body { slot, level, pitch, breath, rough, bright, attack, pan } => SoundCmd::Body { slot, level: (level * BAL_BODY).min(1.0), pitch, breath, rough, bright, attack, pan },
             SoundCmd::Texture { kind, rate, level, pan, spread } => SoundCmd::Texture { kind, rate, level: level * BAL_TEXTURE, pan, spread },
             SoundCmd::Grain { kind, pan, gain, delay } => SoundCmd::Grain { kind, pan, gain: gain * BAL_GRAIN, delay },
             SoundCmd::Burst { kind, rate, secs, pan, spread, gain } => SoundCmd::Burst { kind, rate, secs, pan, spread, gain: gain * BAL_GRAIN },
@@ -1031,8 +1040,9 @@ impl VoiceBank {
                 }
             }
             SoundCmd::Gun { voice, pan, gain, delay, far } => self.gun(voice, pan, gain, (delay.max(0.0) * self.sr) as u32, far),
-            SoundCmd::Body { slot, level, pitch, breath, rough, bright, pan } => {
+            SoundCmd::Body { slot, level, pitch, breath, rough, bright, attack, pan } => {
                 let Some(b) = self.body.get_mut(slot as usize) else { return };
+                b.attack.target = attack.clamp(0.0, 1.0);
                 b.level.target = level.clamp(0.0, 1.0);
                 b.pitch.target = pitch.clamp(20.0, 400.0);
                 b.breath.target = breath.clamp(0.02, 3.0);
@@ -1291,6 +1301,7 @@ impl VoiceBank {
         self.reverb = fresh.reverb;
         (self.room_phase, self.room_lp, self.room_am) = (0.0, 0.0, 0.0);
         self.body = fresh.body;
+        self.cave = fresh.cave;
         self.score.reset();
         (self.verb_lp, self.master_lp) = (0.0, [0.0; 2]);
         let fix = |s: &mut Smoothed, d: Smoothed| {
@@ -1461,8 +1472,10 @@ impl VoiceBank {
                 }
             }
 
-            // The mould's voice: a sub tone and its two partials under a band
-            // of noise, swelling with its breath, roughened by strain.
+            // The mould's voice: the deep creature (`creature`), dry and
+            // into its cave. (Until 2026-11-29 a sub tone and two partials
+            // under a noise band, swelling with the breath.)
+            let mut cave_in = 0.0;
             for bi in 0..BODY_VOICES {
                 let (k_slow, k_mid) = (self.k_slow, self.k_mid);
                 let b = &mut self.body[bi];
@@ -1472,29 +1485,23 @@ impl VoiceBank {
                     let breath = b.breath.step(k_slow, k_slow);
                     let rough = b.rough.step(k_slow, k_slow);
                     let bright = b.bright.step(k_mid, k_slow);
+                    let attack = b.attack.step(k_mid, k_slow);
                     let pan = b.pan.step(k_slow, k_slow);
                     b.duck += (1.0 - b.duck) * (1.0 / (0.3 * sr));
-                    b.swell = (b.swell + breath / sr) % 1.0;
-                    // In-breath shorter than out-breath: a skewed swell.
-                    let ph = b.swell;
-                    let sw = if ph < 0.4 { (ph / 0.4 * std::f32::consts::FRAC_PI_2).sin() } else { ((1.0 - ph) / 0.6 * std::f32::consts::FRAC_PI_2).sin() };
-                    let swell = 0.35 + 0.65 * sw * sw;
-                    b.phase = (b.phase + std::f32::consts::TAU * pitch / sr) % std::f32::consts::TAU;
-                    let tone = b.phase.sin() + 0.45 * (2.0 * b.phase + 0.3).sin() + 0.2 * (3.0 * b.phase + 0.7).sin();
-                    if b.t.is_multiple_of(64) {
-                        b.band.set(pitch * (5.0 + 10.0 * bright), 0.8, sr);
-                    }
-                    b.t = b.t.wrapping_add(1);
-                    let mut n = b.band.run(self.rng.bipolar() * 1.73);
-                    b.rough_lp += (self.rng.unit() - b.rough_lp) * 0.004;
-                    n *= 1.0 - rough + rough * 2.0 * b.rough_lp;
-                    let y = (0.55 * tone * (1.0 - 0.5 * rough) + (0.25 + 0.35 * bright + 0.3 * rough) * n * 0.25) * swell * level * b.duck * hush;
+                    let d = b.creature.sample(pitch, breath, rough, bright, attack, sr) * CREATURE_GAIN * level * b.duck * hush;
+                    let y = CREATURE_DRY * d;
+                    cave_in += d;
                     let (gl, gr) = pan_gains(pan);
                     l += y * gl;
                     r += y * gr;
                     self.stats.energy[MIX_BODY] += (y * y) as f64;
                 }
             }
+            let (cl, cr) = self.cave.run(cave_in);
+            let (cl, cr) = (CREATURE_WET * cl, CREATURE_WET * cr);
+            l += cl;
+            r += cr;
+            self.stats.energy[MIX_BODY] += (cl * cl + cr * cr) as f64;
 
             // The score: the music bed and the planet's air, under all of
             // it, into the reverb like the rest. A drip it asks for is the
@@ -1589,7 +1596,7 @@ mod tests {
         let mut b = VoiceBank::new(48_000, 3);
         b.apply(SoundCmd::Grain { kind: GrainKind::Hurt, pan: f32::NAN, gain: 0.5, delay: 0.0 });
         b.apply(SoundCmd::Gun { voice: GunVoice::Rifle, pan: 0.0, gain: f32::NAN, delay: 0.0, far: 0.0 });
-        b.apply(SoundCmd::Body { slot: 0, level: f32::NAN, pitch: 48.0, breath: 0.25, rough: 0.2, bright: 0.0, pan: 0.0 });
+        b.apply(SoundCmd::Body { slot: 0, level: f32::NAN, pitch: 48.0, breath: 0.25, rough: 0.2, bright: 0.0, attack: 0.0, pan: 0.0 });
         assert_eq!(b.stats.refused, 3);
         b.apply(shot);
         let x = render(&mut b, 0.5);
@@ -1773,7 +1780,7 @@ mod tests {
     /// breath rate), and a heavy hit ducks it.
     #[test]
     fn the_mould_voice_breathes_and_ducks_under_a_heavy_hit() {
-        let body = SoundCmd::Body { slot: 0, level: 0.3, pitch: 50.0, breath: 0.5, rough: 0.2, bright: 0.0, pan: 0.0 };
+        let body = SoundCmd::Body { slot: 0, level: 0.3, pitch: 50.0, breath: 0.5, rough: 0.2, bright: 0.0, attack: 0.5, pan: 0.0 };
         let mut b = VoiceBank::new(8_000, 21);
         b.apply(body);
         let x = render(&mut b, 6.0);
