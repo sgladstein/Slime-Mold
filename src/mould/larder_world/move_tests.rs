@@ -737,3 +737,44 @@ fn a_queued_move_takes_its_drags_spread_and_facing() {
     let f = g.squads[0].end_face.unwrap_or(g.squads[0].form_face);
     assert!(f.1 > 0.99, "facing its drag's way, south: {f:?}");
 }
+
+/// The ghost shows where each soldier ends up (owner 2026-11-29 20:17Z:
+/// "the formation doesn't take into account walls, rock, etc"): a wide
+/// line sent beside a crystal, so part of it falls in it, stands on the
+/// ghost's places once there, each on open ground and none two to a spot.
+/// Before, a place in rock sent its soldier to the middle and the ghost
+/// drew it faint where nobody stood.
+#[test]
+fn a_line_by_a_crystal_stands_where_its_ghost_showed() {
+    for (shape, n) in [(Formation::Line, 24usize), (Formation::Ring, 12), (Formation::Blob, 24)] {
+        let m = crate::mould::levelgen::level(1, 1);
+        let mut g = move_game(&m, 1, n);
+        let at = g.middle(0).unwrap();
+        let sc = g.s();
+        let d = |c: (f32, f32)| (c.0 - at.0).hypot(c.1 - at.1);
+        let cs = g.solid.clone();
+        let &(c, r) = cs.iter().filter(|c| d(c.0) > 25.0 * sc).min_by(|a, b| d(a.0).total_cmp(&d(b.0))).unwrap();
+        // Beside the crystal, across the way there, so the formation's
+        // side lies in it.
+        let (ux, uy) = ((c.0 - at.0) / d(c), (c.1 - at.1) / d(c));
+        let to = (c.0 - uy * (r + 3.0 * sc), c.1 + ux * (r + 3.0 * sc));
+        g.apply(Cmd::Formation(0, shape, 4));
+        g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+        for _ in 0..40 * g.rules.tps / g.rules.frame_ticks {
+            g.step();
+        }
+        let sq = g.squads[0];
+        let ghost = g.ghost_stands(0, sq.rank_at, g.spread_own(0), sq.form_face);
+        assert!(ghost.iter().all(|&(p, ok)| ok && g.standable(p.0, p.1)), "{shape:?}: every ghost place held");
+        for i in 0..ghost.len() {
+            for j in i + 1..ghost.len() {
+                let (a, b) = (ghost[i].0, ghost[j].0);
+                assert!((a.0 - b.0).hypot(a.1 - b.1) > 0.7 * g.gap() * sc, "{shape:?}: ghost places {i} and {j} share a spot");
+            }
+        }
+        let ms = g.members(0);
+        let on = ghost.iter().filter(|&&(p, _)| ms.iter().any(|&k| (g.soldiers[k].x - p.0).hypot(g.soldiers[k].y - p.1) < 1.0 * sc)).count();
+        let near: Vec<f32> = ghost.iter().map(|&(p, _)| ms.iter().map(|&k| (g.soldiers[k].x - p.0).hypot(g.soldiers[k].y - p.1) / sc).fold(f32::MAX, f32::min)).collect();
+        assert!(on + 1 >= n, "{shape:?}: {on} of {n} ghost places stood on, nearest soldier to each {near:.1?} cells");
+    }
+}

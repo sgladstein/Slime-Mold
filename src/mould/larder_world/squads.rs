@@ -715,15 +715,17 @@ impl<W: World> Game<W> {
     /// of the formation while the move button is held (owner 2026-11-28
     /// 06:12Z: "if you click and hold the ghost the of soliders in the new
     /// location in formation show up"). Places as the formation has them,
-    /// before rock moves any (`ghost_stands` says which it moves).
+    /// before rock moves any (`ghost_stands` has where they stand).
     pub fn ghost_places(&self, q: usize, at: (f32, f32), x: f32, face: (f32, f32)) -> Vec<(f32, f32)> {
-        self.ghost_stands(q, at, x, face).into_iter().map(|(p, _)| p).collect()
+        let n = self.members(q).len();
+        let (sc, gap, f) = (self.s(), self.gap() * x.clamp(SPREADS[0], SPREAD_MOST), self.squads[q].formation);
+        (0..n).map(|r| f.offset_facing_per(r, n, self.frontage(q, n), gap, face)).map(|o| (at.0 + o.0 * sc, at.1 + o.1 * sc)).collect()
     }
 
-    /// `ghost_places`, each with whether a soldier can hold it: false for
-    /// a place in rock or with no straight walk from the point, where its
-    /// soldier will find room nearby instead (`place_at`, `want_round`),
-    /// so the ghost draws it faint (both reviewers, 11-29: the ghost drew
+    /// `ghost_places`, each with whether a soldier can hold it: where it
+    /// will stand (`rest_pick`, so every place is held), or, if too little
+    /// ground lies open for that, false for a place in rock or with no
+    /// straight walk from the point, drawn faint (both reviewers, 11-29: the ghost drew
     /// places in rock and walls as if soldiers would stand there). It
     /// stands round the point as the squad will: a ring sent onto a
     /// crystal or a building round it (`ring_place`), another shape on a
@@ -739,6 +741,13 @@ impl<W: World> Game<W> {
             (None, Some(_)) => self.rim(at, self.middle(q).unwrap_or(at)),
             _ => at,
         };
+        // Where it will stand once there (`rest_pick`), past rock and walls.
+        if round.is_none() && n > 0 {
+            let pick = self.rest_pick(f, at, n, gap, self.frontage(q, n), face);
+            if pick.len() == n {
+                return pick.into_iter().map(|o| ((at.0 + o.0 * sc, at.1 + o.1 * sc), true)).collect();
+            }
+        }
         (0..n)
             .map(|r| f.offset_facing_per(r, n, self.frontage(q, n), gap, face))
             .map(|o| match round.and_then(|(c, rr)| self.ring_spot(c, rr, o)) {
@@ -968,18 +977,80 @@ impl<W: World> Game<W> {
             return o;
         }
         let sq = self.squads[q];
-        if let Some(o) = self.blob_at.get(q).filter(|b| b.len() == n && self.blob_rests(q)).and_then(|b| hex_point(b[r] as usize)) {
-            let gap = self.form_gap(q);
-            return (o.0 * gap, o.1 * gap);
+        if let Some(&o) = self.rest_at.get(q).filter(|b| b.len() == n && self.rests(q)).and_then(|b| b.get(r)) {
+            return o;
         }
         sq.formation.offset_facing_per(r, n, self.frontage(q, n), self.form_gap(q), sq.form_face)
     }
 
-    /// Whether squad `q` stands as a blob, so its places go past rock
-    /// (`blob_pick`).
-    fn blob_rests(&self, q: usize) -> bool {
+    /// Whether squad `q` stands still, so its places go past rock and
+    /// walls (`rest_pick`).
+    /// Not while it opens up from a squeeze: `rest_pick`'s places are
+    /// measured at one spread, and picked while squeezed a squad kept
+    /// them, half as far apart as its ghost showed, after it had opened up
+    /// (first film, a line of 24 at spread 2.4 between two crystals on
+    /// planet 1). It picks them once it stands at its own spread.
+    fn rests(&self, q: usize) -> bool {
         let sq = &self.squads[q];
-        sq.formation == Formation::Blob && sq.dest.is_none() && sq.steer == (0.0, 0.0) && !self.columns[q].on
+        sq.dest.is_none() && sq.steer == (0.0, 0.0) && !self.columns[q].on && sq.squeeze == 0.0
+    }
+
+    /// Where a squad of `n` in formation `f` standing round `centre` (fine
+    /// cells) at `gap`, `per` abreast, facing `face`, stands, dish cells
+    /// from `centre`: a blob on the first of its rows it can hold
+    /// (`blob_pick`); another shape on its own places where it can hold
+    /// them, and each place it can't (in rock, a crystal or past a wall,
+    /// or with no straight walk from the middle) on the open point of the
+    /// blob's rows nearest it, clear of the others. The window's ghost
+    /// shows these, so it shows where each soldier ends up (owner
+    /// 2026-11-29 20:17Z: "the formation doesn't take into account walls,
+    /// rock, etc ... so you actual see where each solider will end up").
+    /// Before, a place a soldier couldn't hold sent it to the middle
+    /// itself (`place_at`) and it stood wherever the crowd there let it,
+    /// and the ghost drew the place faint. Empty if too few lie open.
+    pub(super) fn rest_pick(&self, f: Formation, centre: (f32, f32), n: usize, gap: f32, per: usize, face: (f32, f32)) -> Vec<(f32, f32)> {
+        if f == Formation::Blob {
+            return self.blob_pick(centre, n, gap).iter().filter_map(|&i| hex_point(i as usize)).map(|o| (o.0 * gap, o.1 * gap)).collect();
+        }
+        let sc = self.s();
+        let at = |o: (f32, f32)| (centre.0 + o.0 * sc, centre.1 + o.1 * sc);
+        let holds = |o: (f32, f32)| {
+            let p = at(o);
+            self.standable(p.0, p.1) && self.walk_line(centre, p)
+        };
+        let want: Vec<(f32, f32)> = (0..n).map(|r| f.offset_facing_per(r, n, per, gap, face)).collect();
+        let mut out: Vec<Option<(f32, f32)>> = want.iter().map(|&o| holds(o).then_some(o)).collect();
+        if out.iter().all(Option::is_some) {
+            return out.into_iter().flatten().collect();
+        }
+        // The open points of the blob's rows within the formation's reach
+        // and a few rows more, nearest the middle first.
+        let reach = want.iter().map(|o| o.0.hypot(o.1)).fold(0.0, f32::max) + 3.0 * gap;
+        let mut spare: Vec<(f32, f32)> = Vec::new();
+        for i in 0.. {
+            let Some(h) = hex_point(i) else { break };
+            let o = (h.0 * gap, h.1 * gap);
+            if o.0.hypot(o.1) <= reach && holds(o) {
+                spare.push(o);
+            }
+        }
+        let clear = 0.75 * gap;
+        for r in 0..n {
+            if out[r].is_some() {
+                continue;
+            }
+            let free = |o: &(f32, f32)| out.iter().flatten().all(|t| (t.0 - o.0).hypot(t.1 - o.1) >= clear);
+            let w = want[r];
+            let best = spare.iter().filter(|o| free(o)).min_by(|a, b| {
+                let d = |o: &(f32, f32)| (o.0 - w.0).powi(2) + (o.1 - w.1).powi(2);
+                d(a).total_cmp(&d(b))
+            });
+            match best {
+                Some(&o) => out[r] = Some(o),
+                None => return Vec::new(),
+            }
+        }
+        out.into_iter().flatten().collect()
     }
 
     /// The points of the blob's rows (`hex_point`) a blob of `n` standing
@@ -1033,14 +1104,15 @@ impl<W: World> Game<W> {
         let gap = self.form_gap(q);
         let sq = self.squads[q];
         let per = self.frontage(q, n);
-        // A blob at rest: its rows round rock (`blob_pick`).
-        let pick = if self.blob_rests(q) { self.blob_pick(centre, n, gap) } else { Vec::new() };
-        if let Some(b) = self.blob_at.get_mut(q) {
+        // A squad at rest: its places past rock and walls (`rest_pick`).
+        // A ring round a crystal or building has its own (`ring_place`).
+        let pick = if self.rests(q) && self.ring_round(q, centre).is_none() { self.rest_pick(sq.formation, centre, n, gap, per, sq.form_face) } else { Vec::new() };
+        if let Some(b) = self.rest_at.get_mut(q) {
             *b = pick.clone();
         }
         let col = &self.columns[q];
         let places: Vec<(f32, f32)> = if !pick.is_empty() {
-            pick.iter().filter_map(|&i| hex_point(i as usize)).map(|o| (centre.0 + o.0 * gap * sc, centre.1 + o.1 * gap * sc)).collect()
+            pick.iter().map(|o| (centre.0 + o.0 * sc, centre.1 + o.1 * sc)).collect()
         } else if col.on && col.places.len() == n {
             col.places.iter().map(|o| (centre.0 + o.0 * sc, centre.1 + o.1 * sc)).collect()
         } else {
@@ -1400,6 +1472,11 @@ impl<W: World> Game<W> {
                 if self.squads[q].squeeze > 0.0 {
                     let next = self.squads[q].squeeze + WIDEN * dt;
                     self.squads[q].squeeze = if next >= self.spread_own(q) - 1e-4 { 0.0 } else { next };
+                    // Opened up: its places past rock at its own spread
+                    // (`rest_pick`), as the ghost showed them.
+                    if self.squads[q].squeeze == 0.0 {
+                        self.squads[q].rank_at = (f32::NAN, f32::NAN);
+                    }
                 }
                 // At rest: round the point every member was last sent to.
                 let m = self.members(q);
@@ -1577,7 +1654,7 @@ impl<W: World> Game<W> {
                     // and a blob to its rows round rock (`blob_pick`).
                     self.squads[q].dest = None;
                     self.funnel_stop(q);
-                    if self.ring_round(q, d).is_some() || self.blob_rests(q) {
+                    if self.ring_round(q, d).is_some() || self.rests(q) {
                         self.squads[q].rank_at = (f32::NAN, f32::NAN);
                     }
                     // A drag's facing, held for the walk: it turns now, and
