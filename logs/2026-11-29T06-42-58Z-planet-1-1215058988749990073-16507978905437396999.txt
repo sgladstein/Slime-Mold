@@ -1,0 +1,1 @@
+log map=planet:1:1215058988749990073 seed=16507978905437396999 when=2026-11-29T06:42:58Z build=3913:f5e39c0:2026-11-29 mode=squads mission=Planet_1_of_12,_Zodae tier=drifter planet=1 run=1795934068 gun=none turrets=none bought=walls1 devices=none switches=prey:on keys=prey_life=2,prey_news=5

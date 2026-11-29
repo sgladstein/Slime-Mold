@@ -1,0 +1,827 @@
+log map=planet:4:10407065843957010743 seed=3340808126786135364 when=2026-11-29T05:44:34Z build=3913:f5e39c0:2026-11-29 mode=squads mission=Planet_2_of_12,_Grira tier=sprawler planet=2 run=1795927292 gun=range turrets=none bought=walls1 devices=none switches=none keys=none
+cmd t=0.0 active 0
+cmd t=0.0 arm 0 carbine 2 15.293189 2.655532 1.1578447 1 9 5 1.0722482
+cmd t=0.0 design 0 sentry/1.00/1.00/0.50/1/1.00/1/3/6/1/1.00
+cmd t=0.0 auto 0
+cmd t=0.9 wall 494.875 72.5 405.375 99.5
+cmd t=0.9 sorder 0 build 0
+cmd t=0.9 wall 442 265.7375 459 321.7375
+cmd t=0.9 sorder 0 build 1
+cmd t=0.9 sorder 0 build 0
+cmd t=0.9 squeue 0 build 1
+cmd t=17.3 build pump 487.16666 145.16713
+cmd t=17.3 sorder 0 build 2
+cmd t=19.7 sorder 0 build 1
+cmd t=32.6 steer 0 1 0
+cmd t=33.0 steer 0 0 0
+cmd t=34.4 sorder 0 move 487.16666 322.325
+cmd t=38.3 sorder 0 move 518.25 249.48749
+cmd t=39.5 sorder 0 move 503 277.2375
+cmd t=39.9 sorder 0 move 526.25 307.7375
+cmd t=45.3 build pump 527.25 324.2375
+cmd t=45.3 sorder 0 build 3
+boss t=48.4 formed kind=leech cause=Crowd grade=0.54 at=217,71
+t=48 mould=29334 mass=29389 soldiers=4 squads=1 bank=442 income=962 pumped=490 shots=486 killed=509 pumps=2 turrets=0 walls=2 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=50 zoom=4.0 fast=0 n=488 step=0.0/0.0 hear=0.0/0.5 prep=0.6/9.7 wait=15.4/26.6 record=0.0/0.1 present=0.3/0.9
+boss t=49.0 kind=leech phase=go members=376 at=258,86 near=348
+t=49 mould=29440 mass=29440 soldiers=4 squads=1 bank=531 income=1051 pumped=525 shots=486 killed=509 pumps=2 turrets=0 walls=2 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=50 zoom=4.0 fast=0 n=37 step=0.3/1.4 hear=0.0/0.4 prep=0.6/1.1 wait=15.2/15.6 record=0.0/0.1 present=0.4/0.5
+crystals t=50 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=50 mould=29542 mass=29542 soldiers=4 squads=1 bank=644 income=1164 pumped=583 shots=486 killed=509 pumps=2 turrets=0 walls=2 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=50 zoom=4.0 fast=0 n=61 step=0.5/3.7 hear=0.0/0.4 prep=0.5/0.8 wait=15.1/15.7 record=0.0/0.1 present=0.4/0.4
+sound prio=proaudio calls=1432 late=0 gap=10.1 render=0.7 soft=0 dropped=0 reopened=0 out=-0 master=0.250 voices=6 recovers=0
+cmd t=50.0 wall 447.375 270.99374 462.25 316.99374
+cmd t=50.0 sorder 0 build 4
+t=51 mould=29649 mass=29649 soldiers=4 squads=1 bank=273 income=1276 pumped=641 shots=486 killed=509 pumps=2 turrets=0 walls=2 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=862 step=0.0/3.3 hear=0.0/0.5 prep=0.6/1.5 wait=15.5/15.8 record=0.0/0.1 present=0.3/0.5
+t=52 mould=29741 mass=29741 soldiers=4 squads=1 bank=331 income=1334 pumped=700 shots=486 killed=509 pumps=2 turrets=0 walls=2 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.4/3.5 hear=0.0/0.5 prep=0.6/0.9 wait=15.1/15.6 record=0.1/0.1 present=0.4/0.6
+t=53 mould=29837 mass=29837 soldiers=4 squads=1 bank=389 income=1393 pumped=758 shots=486 killed=509 pumps=2 turrets=0 walls=2 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.7/14.0 hear=0.0/0.5 prep=0.6/0.8 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+boss t=54.0 kind=leech phase=go members=376 at=304,96 near=274
+t=54 mould=29878 mass=29878 soldiers=4 squads=1 bank=448 income=1451 pumped=817 shots=486 killed=509 pumps=2 turrets=0 walls=2 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.3/3.0 hear=0.0/0.4 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+t=55 mould=30039 mass=30039 soldiers=4 squads=1 bank=506 income=1510 pumped=875 shots=486 killed=509 pumps=2 turrets=0 walls=2 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.3/2.6 hear=0.0/0.5 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+t=56 mould=30132 mass=30132 soldiers=4 squads=1 bank=565 income=1568 pumped=933 shots=486 killed=509 pumps=2 turrets=0 walls=2 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.5/11.6 hear=0.0/0.5 prep=0.6/0.8 wait=15.0/15.7 record=0.0/0.1 present=0.4/0.5
+t=57 mould=30238 mass=30238 soldiers=4 squads=1 bank=623 income=1626 pumped=992 shots=486 killed=509 pumps=2 turrets=0 walls=2 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.5/11.6 hear=0.0/0.5 prep=0.6/0.8 wait=15.0/15.7 record=0.0/0.1 present=0.4/0.5
+t=58 mould=30335 mass=30335 soldiers=4 squads=1 bank=681 income=1685 pumped=1050 shots=486 killed=509 pumps=2 turrets=0 walls=3 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.9/16.8 hear=0.0/0.5 prep=0.6/1.1 wait=14.6/17.3 record=0.0/0.1 present=0.4/0.5
+boss t=59.0 kind=leech phase=go members=376 at=372,122 near=216
+t=59 mould=30469 mass=30469 soldiers=4 squads=1 bank=740 income=1743 pumped=1109 shots=486 killed=509 pumps=2 turrets=0 walls=3 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=272 step=0.1/11.6 hear=0.0/0.5 prep=0.6/1.5 wait=15.3/15.7 record=0.0/0.1 present=0.3/0.5
+cmd t=59.1 door 454.0969 291.78082 457.7891 303.19867
+cmd t=59.6 door 449.81174 291.47028 453.29752 302.95282
+crystals t=60 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=60 mould=30573 mass=30573 soldiers=4 squads=1 bank=558 income=1802 pumped=1167 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.9/14.6 hear=0.0/0.4 prep=0.6/1.0 wait=14.0/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=4122 late=0 gap=10.1 render=0.5 soft=0 dropped=0 reopened=0 out=-0 master=0.250 voices=19 recovers=0
+t=61 mould=30685 mass=30685 soldiers=4 squads=1 bank=616 income=1860 pumped=1225 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.6/11.7 hear=0.0/0.5 prep=0.6/1.0 wait=14.7/15.5 record=0.1/0.1 present=0.4/0.5
+t=62 mould=30788 mass=30788 soldiers=4 squads=1 bank=675 income=1918 pumped=1284 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.4/3.1 hear=0.0/0.5 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+t=63 mould=30927 mass=30927 soldiers=4 squads=1 bank=733 income=1977 pumped=1342 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.7/11.5 hear=0.0/0.4 prep=0.6/0.9 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=63.9 buy
+boss t=64.0 kind=leech phase=go members=376 at=372,128 near=210
+t=64 mould=31056 mass=31056 soldiers=4 squads=1 bank=392 income=2035 pumped=1400 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.6/11.6 hear=0.0/0.5 prep=0.7/1.2 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=64.2 buy
+t=65 mould=31155 mass=31155 soldiers=4 squads=1 bank=50 income=2094 pumped=1459 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.5/11.7 hear=0.0/0.5 prep=0.7/1.3 wait=14.8/15.6 record=0.0/0.1 present=0.4/0.5
+t=66 mould=31243 mass=31243 soldiers=4 squads=1 bank=108 income=2152 pumped=1517 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.6/11.6 hear=0.0/0.5 prep=0.7/1.3 wait=14.8/15.6 record=0.0/0.2 present=0.4/0.5
+cmd t=66.1 active 255
+t=67 mould=31399 mass=31399 soldiers=4 squads=1 bank=167 income=2210 pumped=1576 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.4/2.6 hear=0.0/0.4 prep=0.6/1.5 wait=14.8/15.6 record=0.0/0.1 present=0.4/0.5
+t=68 mould=31511 mass=31511 soldiers=4 squads=1 bank=225 income=2269 pumped=1634 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.4/3.0 hear=0.0/0.5 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+boss t=69.0 kind=leech phase=go members=376 at=372,128 near=210
+t=69 mould=31663 mass=31663 soldiers=4 squads=1 bank=284 income=2327 pumped=1692 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.4/2.6 hear=0.0/0.5 prep=0.6/1.3 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+crystals t=70 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=70 mould=31773 mass=31773 soldiers=5 squads=1 bank=342 income=2385 pumped=1751 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.6/11.7 hear=0.0/0.5 prep=0.7/1.3 wait=14.6/15.5 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=5122 late=0 gap=10.7 render=0.5 soft=0 dropped=0 reopened=0 out=-1 master=0.250 voices=17 recovers=0
+t=71 mould=31849 mass=31849 soldiers=5 squads=1 bank=400 income=2444 pumped=1809 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.3/2.6 hear=0.0/0.5 prep=0.7/1.0 wait=14.9/15.5 record=0.0/0.1 present=0.4/0.5
+t=72 mould=31957 mass=31957 soldiers=5 squads=1 bank=459 income=2502 pumped=1868 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=50 zoom=8.0 fast=0 n=60 step=0.4/3.1 hear=0.0/0.5 prep=0.8/1.3 wait=14.8/15.4 record=0.0/0.1 present=0.4/0.5
+t=73 mould=32079 mass=32079 soldiers=5 squads=1 bank=517 income=2561 pumped=1926 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=2982 step=0.0/2.6 hear=0.0/0.5 prep=0.6/6.8 wait=15.5/30.0 record=0.1/0.4 present=0.3/4.9
+boss t=74.0 kind=leech phase=go members=376 at=372,130 near=209
+t=74 mould=32179 mass=32179 soldiers=5 squads=1 bank=575 income=2619 pumped=1984 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=59 step=0.5/9.9 hear=0.0/0.5 prep=0.6/0.8 wait=15.0/15.7 record=0.0/0.1 present=0.4/0.5
+t=75 mould=32314 mass=32314 soldiers=5 squads=1 bank=634 income=2677 pumped=2043 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.6 hear=0.0/0.4 prep=0.6/0.8 wait=15.1/15.8 record=0.0/0.1 present=0.4/0.5
+t=76 mould=32447 mass=32447 soldiers=6 squads=1 bank=692 income=2736 pumped=2101 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=128 step=0.2/3.1 hear=0.0/0.4 prep=1.4/3.7 wait=14.4/15.6 record=0.0/0.1 present=0.3/0.5
+cmd t=76.3 active 0
+cmd t=76.9 sorder 0 move 470.625 280.99374
+t=77 mould=32575 mass=32575 soldiers=6 squads=1 bank=751 income=2794 pumped=2160 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.7 hear=0.0/0.4 prep=0.6/1.1 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+t=78 mould=32717 mass=32717 soldiers=6 squads=1 bank=809 income=2853 pumped=2218 shots=486 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/4.0 hear=0.0/0.4 prep=0.6/0.8 wait=15.0/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=78.1 sorder 0 move 426.875 300.74374
+boss t=79.0 kind=leech phase=go members=376 at=372,130 near=183
+t=79 mould=32873 mass=32873 soldiers=6 squads=1 bank=867 income=2911 pumped=2276 shots=487 killed=509 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.5 hear=0.0/0.4 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=79.5 buy
+cmd t=79.7 buy
+crystals t=80 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=80 mould=32964 mass=32964 soldiers=6 squads=1 bank=126 income=2969 pumped=2335 shots=506 killed=523 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.7/9.6 hear=0.0/0.4 prep=0.7/1.2 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=11104 late=0 gap=10.2 render=0.6 soft=0 dropped=0 reopened=0 out=-0 master=0.250 voices=27 recovers=0
+t=81 mould=33036 mass=33036 soldiers=6 squads=1 bank=184 income=3028 pumped=2393 shots=534 killed=557 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.5 hear=0.0/0.4 prep=0.7/1.2 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+t=82 mould=33086 mass=33086 soldiers=6 squads=1 bank=243 income=3086 pumped=2451 shots=566 killed=650 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.9 hear=0.0/0.4 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+t=83 mould=33008 mass=33008 soldiers=6 squads=1 bank=301 income=3145 pumped=2510 shots=595 killed=786 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.6 hear=0.0/0.4 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+boss t=84.0 kind=leech phase=go members=376 at=372,130 near=172
+t=84 mould=33086 mass=33086 soldiers=6 squads=1 bank=359 income=3203 pumped=2568 shots=626 killed=838 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.1 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+t=85 mould=33143 mass=33143 soldiers=5 squads=1 bank=418 income=3261 pumped=2627 shots=652 killed=931 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.6 hear=0.0/0.4 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=85.7 sorder 0 move 500.25 289.11874
+t=86 mould=33184 mass=33184 soldiers=6 squads=1 bank=476 income=3320 pumped=2685 shots=679 killed=1042 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.1 hear=0.0/0.4 prep=0.6/0.8 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+t=87 mould=33192 mass=33192 soldiers=6 squads=1 bank=535 income=3378 pumped=2743 shots=709 killed=1104 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.7 hear=0.0/0.4 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=87.7 fire 0 422.75 304.74374
+cmd t=87.7 fire 0 418.75 308.74374
+cmd t=87.7 fire 0 414.75 317.36874
+cmd t=87.9 fire 0 none
+t=88 mould=33251 mass=33251 soldiers=6 squads=1 bank=593 income=3436 pumped=2802 shots=736 killed=1156 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.5/4.2 hear=0.0/0.4 prep=0.6/0.9 wait=14.8/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=88.4 sorder 0 move 417.5 306.49374
+cmd t=88.4 spread 0 1
+cmd t=88.4 formface 0 -1 0
+boss t=89.0 kind=leech phase=go members=376 at=372,134 near=177
+t=89 mould=33311 mass=33311 soldiers=6 squads=1 bank=651 income=3495 pumped=2860 shots=736 killed=1158 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.5 hear=0.0/0.5 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+crystals t=90 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=90 mould=33366 mass=33366 soldiers=6 squads=1 bank=710 income=3553 pumped=2919 shots=754 killed=1199 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.1 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=12104 late=0 gap=10.0 render=0.7 soft=0 dropped=0 reopened=0 out=-1 master=0.250 voices=24 recovers=0
+t=91 mould=33462 mass=33462 soldiers=6 squads=1 bank=768 income=3612 pumped=2977 shots=786 killed=1209 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.2 hear=0.0/0.4 prep=0.6/0.8 wait=15.0/15.6 record=0.1/0.1 present=0.4/0.5
+t=92 mould=33547 mass=33547 soldiers=7 squads=1 bank=826 income=3670 pumped=3035 shots=818 killed=1225 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.5 hear=0.0/0.5 prep=0.7/1.3 wait=14.9/15.5 record=0.1/0.2 present=0.4/0.5
+cmd t=92.0 buy
+t=93 mould=33651 mass=33651 soldiers=7 squads=1 bank=485 income=3728 pumped=3094 shots=847 killed=1236 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.1 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.6 record=0.1/0.2 present=0.4/0.5
+boss t=94.0 kind=leech phase=go members=376 at=372,136 near=170
+t=94 mould=33761 mass=33761 soldiers=7 squads=1 bank=543 income=3787 pumped=3152 shots=873 killed=1237 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.7 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=94.4 wall 304.16666 286.99167 354.16666 271.99167
+cmd t=94.4 sorder 0 build 7
+t=95 mould=33818 mass=33818 soldiers=7 squads=1 bank=80 income=3845 pumped=3211 shots=897 killed=1238 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=1202 step=0.0/3.3 hear=0.0/0.5 prep=0.6/1.1 wait=15.5/15.8 record=0.0/0.1 present=0.3/0.5
+t=96 mould=33887 mass=33887 soldiers=7 squads=1 bank=138 income=3904 pumped=3269 shots=932 killed=1243 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=59 step=0.4/4.2 hear=0.0/0.4 prep=0.6/1.2 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.6
+cmd t=96.3 stance 0 free
+cmd t=96.3 stance 2 free
+cmd t=96.3 stance 3 free
+cmd t=96.3 stance 4 free
+cmd t=96.3 stance 5 free
+cmd t=96.3 stance 6 free
+cmd t=96.3 stance 7 free
+cmd t=96.9 stance 0 defend
+cmd t=96.9 stance 2 defend
+cmd t=96.9 stance 3 defend
+cmd t=96.9 stance 4 defend
+cmd t=96.9 stance 5 defend
+cmd t=96.9 stance 6 defend
+cmd t=96.9 stance 7 defend
+t=97 mould=33976 mass=33976 soldiers=7 squads=1 bank=196 income=3962 pumped=3327 shots=969 killed=1270 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=61 step=0.4/2.6 hear=0.0/0.4 prep=0.7/1.3 wait=15.0/15.5 record=0.0/0.1 present=0.4/0.5
+t=98 mould=34085 mass=34085 soldiers=7 squads=1 bank=255 income=4020 pumped=3386 shots=1008 killed=1277 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=0.4/2.9 hear=0.0/0.4 prep=0.7/1.0 wait=15.0/15.4 record=0.0/0.1 present=0.4/0.5
+boss t=99.0 kind=leech phase=go members=376 at=372,138 near=136
+t=99 mould=34156 mass=34156 soldiers=8 squads=1 bank=313 income=4079 pumped=3444 shots=1048 killed=1314 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=59 step=0.4/2.5 hear=0.0/0.4 prep=0.7/1.3 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+crystals t=100 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=100 mould=34227 mass=34227 soldiers=8 squads=1 bank=372 income=4137 pumped=3502 shots=1090 killed=1337 pumps=2 turrets=0 walls=5 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=61 step=0.4/3.1 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=15007 late=0 gap=10.1 render=0.7 soft=0 dropped=0 reopened=0 out=-1 master=0.250 voices=23 recovers=0
+t=101 mould=34280 mass=34280 soldiers=8 squads=1 bank=430 income=4196 pumped=3561 shots=1129 killed=1346 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=59 step=0.8/16.6 hear=0.0/0.4 prep=0.6/1.1 wait=14.6/15.6 record=0.0/0.1 present=0.4/0.5
+t=102 mould=34314 mass=34314 soldiers=8 squads=1 bank=488 income=4254 pumped=3619 shots=1161 killed=1356 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=0.4/3.3 hear=0.0/0.5 prep=0.6/0.9 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=102.4 sorder 0 move 425.03235 308.00217
+t=103 mould=34392 mass=34392 soldiers=8 squads=1 bank=547 income=4312 pumped=3678 shots=1187 killed=1366 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=0.4/2.6 hear=0.0/0.5 prep=0.6/0.9 wait=15.1/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=103.3 sorder 0 move 437.6922 303.77606
+cmd t=103.3 spread 0 1
+cmd t=103.3 formface 0 0.9203666 0.39105663
+cmd t=103.9 sorder 0 move 493.9905 288.2909
+boss t=104.0 kind=leech phase=go members=376 at=372,140 near=136
+t=104 mould=34474 mass=34474 soldiers=8 squads=1 bank=605 income=4371 pumped=3736 shots=1199 killed=1375 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=0.4/2.9 hear=0.0/0.4 prep=0.6/0.8 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+t=105 mould=34597 mass=34597 soldiers=8 squads=1 bank=663 income=4429 pumped=3794 shots=1203 killed=1376 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=0.4/2.5 hear=0.0/0.4 prep=0.6/0.8 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=105.5 sorder 0 move 519.72437 294.47086
+cmd t=105.5 spread 0 1
+cmd t=105.5 formface 0 0.9991055 -0.042287704
+t=106 mould=34691 mass=34691 soldiers=8 squads=1 bank=722 income=4487 pumped=3853 shots=1206 killed=1378 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=0.4/2.9 hear=0.0/0.4 prep=0.6/0.8 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+t=107 mould=34774 mass=34774 soldiers=8 squads=1 bank=780 income=4546 pumped=3911 shots=1210 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.5 hear=0.0/0.4 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+t=108 mould=34848 mass=34848 soldiers=8 squads=1 bank=839 income=4604 pumped=3970 shots=1211 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.0 hear=0.0/0.5 prep=0.6/0.8 wait=15.2/15.6 record=0.0/0.1 present=0.4/0.5
+boss t=109.0 kind=leech phase=go members=376 at=372,138 near=171
+t=109 mould=34935 mass=34935 soldiers=8 squads=1 bank=897 income=4663 pumped=4028 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.3/2.5 hear=0.0/0.4 prep=0.6/0.8 wait=15.2/15.6 record=0.0/0.1 present=0.4/0.4
+crystals t=110 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=110 mould=34985 mass=34985 soldiers=8 squads=1 bank=955 income=4721 pumped=4086 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.5/2.9 hear=0.0/0.4 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=16005 late=0 gap=10.1 render=0.7 soft=0 dropped=0 reopened=0 out=-1 master=0.250 voices=6 recovers=0
+cmd t=110.9 sorder 0 move 525.25 315.61874
+t=111 mould=35099 mass=35099 soldiers=8 squads=1 bank=1014 income=4779 pumped=4145 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.7 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.6 record=0.0/0.1 present=0.3/0.5
+t=112 mould=35211 mass=35211 soldiers=8 squads=1 bank=1072 income=4838 pumped=4203 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.0 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.5 record=0.0/0.1 present=0.4/0.5
+t=113 mould=35313 mass=35313 soldiers=8 squads=1 bank=1184 income=4950 pumped=4261 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.5 hear=0.0/0.4 prep=0.7/0.9 wait=15.0/15.6 record=0.1/0.1 present=0.4/0.5
+cmd t=113.3 heal 0
+boss t=114.0 kind=leech phase=go members=376 at=372,140 near=217
+t=114 mould=35387 mass=35387 soldiers=8 squads=1 bank=1297 income=5062 pumped=4320 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.8
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.5/5.4 hear=0.0/0.4 prep=0.7/1.4 wait=14.8/15.9 record=0.1/0.1 present=0.4/0.7
+t=115 mould=35500 mass=35500 soldiers=8 squads=1 bank=1395 income=5175 pumped=4378 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.2 hear=0.0/0.4 prep=0.7/1.9 wait=14.8/15.5 record=0.1/0.1 present=0.4/0.6
+t=116 mould=35596 mass=35596 soldiers=8 squads=1 bank=1491 income=5287 pumped=4437 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/4.3 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.6 record=0.1/0.1 present=0.4/0.5
+t=117 mould=35783 mass=35783 soldiers=8 squads=1 bank=1589 income=5399 pumped=4495 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.8
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.6 hear=0.0/0.4 prep=0.6/0.8 wait=14.9/15.6 record=0.1/0.2 present=0.5/0.8
+t=118 mould=35935 mass=35935 soldiers=8 squads=1 bank=1689 income=5512 pumped=4553 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/4.1 hear=0.0/0.4 prep=0.6/0.9 wait=14.8/15.5 record=0.1/0.2 present=0.5/0.7
+boss t=119.0 kind=leech phase=go members=376 at=372,140 near=217
+t=119 mould=36101 mass=36101 soldiers=8 squads=1 bank=1789 income=5624 pumped=4612 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.8
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.7 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.7 record=0.1/0.2 present=0.4/0.7
+crystals t=120 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=120 mould=36220 mass=36220 soldiers=8 squads=1 bank=1893 income=5736 pumped=4670 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.5/9.4 hear=0.0/0.4 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.7
+sound prio=proaudio calls=17005 late=0 gap=10.1 render=0.4 soft=0 dropped=0 reopened=0 out=-4 master=0.250 voices=4 recovers=0
+t=121 mould=36471 mass=36471 soldiers=8 squads=1 bank=1998 income=5849 pumped=4729 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.6 hear=0.0/0.5 prep=0.6/0.8 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=121.9 buy
+cmd t=121.9 buy
+cmd t=121.9 buy
+cmd t=121.9 buy
+cmd t=121.9 sorder 0 move 439.125 302.11874
+t=122 mould=36749 mass=36749 soldiers=8 squads=1 bank=510 income=5961 pumped=4787 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=468 step=0.1/9.5 hear=0.0/0.4 prep=0.6/1.2 wait=15.4/15.7 record=0.0/0.1 present=0.3/0.5
+raid t=123.0 to=534,336 held=6574 share=0.60 size=0.11
+t=123 mould=36928 mass=36928 soldiers=8 squads=1 bank=568 income=6020 pumped=4845 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.5/9.5 hear=0.0/0.5 prep=0.6/0.9 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+boss t=124.0 kind=leech phase=go members=376 at=372,138 near=192
+t=124 mould=37127 mass=37127 soldiers=8 squads=1 bank=627 income=6078 pumped=4904 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.8 hear=0.0/0.5 prep=0.6/1.2 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+t=125 mould=37414 mass=37414 soldiers=8 squads=1 bank=685 income=6136 pumped=4962 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.8/9.5 hear=0.0/0.4 prep=0.6/0.9 wait=14.7/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=125.1 steer 0 0 -1
+cmd t=125.2 steer 0 -1 -1
+cmd t=125.7 steer 0 -1 0
+boss t=126.0 ended=Spent kind=leech members=376 first=376 stole=0
+t=126 mould=37759 mass=37759 soldiers=8 squads=1 bank=744 income=6195 pumped=5021 shots=1212 killed=1379 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.0/9.4 hear=0.0/0.5 prep=0.6/0.9 wait=14.3/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=126.7 steer 0 -1 1
+t=127 mould=37891 mass=37891 soldiers=8 squads=1 bank=802 income=6253 pumped=5079 shots=1217 killed=1534 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.5/9.5 hear=0.0/0.5 prep=0.6/1.0 wait=13.9/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=127.0 steer 0 -1 0
+cmd t=127.5 steer 0 -1 1
+cmd t=127.9 fire 0 444.125 293.11874
+cmd t=127.9 steer 0 -1 0
+t=128 mould=37963 mass=37963 soldiers=8 squads=1 bank=860 income=6311 pumped=5137 shots=1227 killed=1548 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.9/9.7 hear=0.0/0.4 prep=0.6/0.9 wait=14.4/15.6 record=0.0/0.1 present=0.4/0.7
+cmd t=128.2 steer 0 -1 1
+cmd t=128.5 steer 0 -1 0
+cmd t=128.5 fire 0 442.125 290.74374
+cmd t=128.6 fire 0 441.375 288.86874
+cmd t=128.7 fire 0 440.375 287.11874
+cmd t=128.9 fire 0 none
+t=129 mould=38013 mass=38013 soldiers=8 squads=1 bank=919 income=6370 pumped=5196 shots=1264 killed=1643 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.0/11.6 hear=0.0/0.4 prep=0.6/0.9 wait=14.2/15.6 record=0.0/0.1 present=0.4/0.6
+cmd t=129.3 steer 0 -1 1
+cmd t=129.9 steer 0 0 1
+boss t=130.0 formed kind=leech cause=Crowd grade=0.77 at=387,235
+crystals t=130 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=130 mould=38028 mass=38028 soldiers=8 squads=1 bank=977 income=6428 pumped=5254 shots=1304 killed=1709 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.5/9.7 hear=0.0/0.4 prep=0.6/0.9 wait=14.0/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=18685 late=0 gap=10.1 render=0.6 soft=0 dropped=0 reopened=0 out=-0 master=0.250 voices=29 recovers=0
+cmd t=130.1 fire 0 416.5 282.49374
+cmd t=130.2 fire 0 414.25 282.49374
+cmd t=130.3 fire 0 411.375 281.86874
+cmd t=130.3 fire 0 404.75 278.86874
+cmd t=130.4 steer 0 -1 1
+cmd t=130.4 fire 0 401.625 277.61874
+cmd t=130.5 fire 0 398.125 275.99374
+cmd t=130.6 fire 0 387.75 271.99374
+cmd t=130.8 fire 0 385.25 271.24374
+t=131 mould=38006 mass=38006 soldiers=8 squads=1 bank=1036 income=6487 pumped=5312 shots=1341 killed=1847 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.0/9.8 hear=0.0/0.5 prep=0.6/0.9 wait=14.1/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=131.1 fire 0 383.5 271.24374
+cmd t=131.3 fire 0 381.75 270.61874
+cmd t=131.4 fire 0 377.5 268.61874
+cmd t=131.5 steer 0 0 1
+cmd t=131.5 fire 0 376.125 267.24374
+cmd t=131.6 steer 0 1 1
+t=132 mould=38023 mass=38023 soldiers=8 squads=1 bank=1100 income=6551 pumped=5371 shots=1386 killed=1999 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.0/9.9 hear=0.0/0.5 prep=0.6/0.9 wait=14.1/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=132.5 steer 0 0 1
+cmd t=132.5 fire 0 none
+t=133 mould=38010 mass=38010 soldiers=8 squads=1 bank=1165 income=6616 pumped=5429 shots=1403 killed=2045 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.5/9.8 hear=0.0/0.4 prep=0.6/0.9 wait=13.8/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=133.1 steer 0 0 0
+cmd t=133.2 steer 0 0 -1
+cmd t=133.5 steer 0 0 0
+cmd t=133.7 steer 0 1 0
+cmd t=133.7 steer 0 1 -1
+cmd t=133.9 steer 0 0 -1
+cmd t=133.9 fire 0 409.5 277.11874
+t=134 mould=38124 mass=38124 soldiers=9 squads=1 bank=1224 income=6675 pumped=5488 shots=1405 killed=2045 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.9/9.4 hear=0.0/0.5 prep=0.6/0.9 wait=14.3/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=134.1 fire 0 411 275.11874
+cmd t=134.1 fire 0 413 271.99374
+cmd t=134.4 steer 0 -1 -1
+cmd t=134.5 fire 0 416.625 270.86874
+cmd t=134.5 fire 0 418.75 269.11874
+cmd t=134.6 fire 0 421 265.74374
+cmd t=134.7 fire 0 423.125 264.24374
+cmd t=134.8 fire 0 428.75 262.24374
+boss t=135.0 kind=leech phase=gather members=497 at=366,234 near=120
+t=135 mould=38249 mass=38249 soldiers=9 squads=1 bank=1282 income=6733 pumped=5546 shots=1453 killed=2159 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.3/9.9 hear=0.0/0.5 prep=0.6/1.2 wait=14.1/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=135.1 steer 0 -1 0
+t=136 mould=38098 mass=38098 soldiers=9 squads=1 bank=1347 income=6798 pumped=5604 shots=1497 killed=2404 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.2/10.0 hear=0.0/0.4 prep=0.6/1.2 wait=14.1/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=136.2 fire 0 427.125 263.49374
+t=137 mould=38079 mass=38079 soldiers=9 squads=1 bank=1412 income=6863 pumped=5663 shots=1541 killed=2508 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.3/9.9 hear=0.0/0.4 prep=0.6/1.2 wait=14.2/15.5 record=0.0/0.1 present=0.4/0.5
+cmd t=137.7 fire 0 424.625 263.36874
+cmd t=137.9 fire 0 422.5 263.36874
+cmd t=137.9 fire 0 418.75 262.99374
+t=138 mould=38104 mass=38104 soldiers=9 squads=1 bank=1476 income=6928 pumped=5721 shots=1586 killed=2619 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=2.0/9.9 hear=0.0/0.4 prep=0.6/0.9 wait=13.4/15.7 record=0.1/0.1 present=0.4/0.5
+cmd t=138.0 fire 0 416.25 262.61874
+cmd t=138.1 fire 0 414.5 262.61874
+cmd t=138.3 fire 0 412.75 262.24374
+cmd t=138.5 fire 0 411.25 261.49374
+cmd t=138.6 fire 0 409.5 260.49374
+cmd t=138.7 fire 0 407.375 259.74374
+cmd t=138.8 fire 0 404.875 258.99374
+cmd t=138.9 fire 0 402.75 258.36874
+t=139 mould=38043 mass=38043 soldiers=9 squads=1 bank=1538 income=6989 pumped=5780 shots=1632 killed=2800 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.9/12.4 hear=0.0/0.4 prep=0.6/1.0 wait=14.5/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=139.1 fire 0 400.625 257.61874
+cmd t=139.5 fire 0 398.75 256.86874
+cmd t=139.6 fire 0 396 254.24374
+boss t=140.0 kind=leech phase=go members=497 at=376,208 near=118
+crystals t=140 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=140 mould=37951 mass=37951 soldiers=10 squads=1 bank=1599 income=7050 pumped=5838 shots=1676 killed=3001 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.8/13.4 hear=0.0/0.4 prep=0.6/0.9 wait=13.7/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=19686 late=0 gap=10.0 render=0.7 soft=0 dropped=0 reopened=0 out=-1 master=0.250 voices=25 recovers=0
+cmd t=140.0 fire 0 393.82748 253.86874
+cmd t=140.1 steer 0 -1 -1
+cmd t=140.1 fire 0 392.16684 253.86874
+cmd t=140.3 fire 0 390.50958 253.86874
+cmd t=140.7 fire 0 389.03683 254.86874
+cmd t=140.9 fire 0 387.3088 255.24374
+t=141 mould=37930 mass=37930 soldiers=10 squads=1 bank=1661 income=7112 pumped=5896 shots=1725 killed=3159 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.6/12.9 hear=0.0/0.4 prep=0.6/1.2 wait=13.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=141.1 fire 0 385.6194 255.24374
+cmd t=141.2 fire 0 388.6308 254.99374
+cmd t=141.3 fire 0 390.43457 255.24374
+cmd t=141.7 fire 0 388.9317 255.61874
+t=142 mould=37868 mass=37868 soldiers=10 squads=1 bank=1722 income=7173 pumped=5955 shots=1775 killed=3398 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.3/10.0 hear=0.0/0.4 prep=0.6/0.9 wait=14.2/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=142.1 steer 0 -1 0
+cmd t=142.1 fire 0 387.23227 255.61874
+cmd t=142.4 fire 0 389.17914 254.99374
+cmd t=142.7 fire 0 396.78024 253.74374
+cmd t=142.8 fire 0 410.1355 262.74374
+t=143 mould=37840 mass=37840 soldiers=10 squads=1 bank=1783 income=7234 pumped=6013 shots=1829 killed=3558 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.5/12.8 hear=0.0/0.4 prep=0.6/1.2 wait=14.0/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=143.0 fire 0 408.083 262.74374
+cmd t=143.1 fire 0 406.10245 262.74374
+cmd t=143.3 fire 0 404.0193 262.74374
+cmd t=143.3 fire 0 405.7142 260.49374
+cmd t=143.5 fire 0 403.6256 259.36874
+cmd t=143.5 fire 0 405.95776 258.99374
+cmd t=143.6 fire 0 416.16354 263.61874
+cmd t=143.7 fire 0 420.48563 272.49374
+cmd t=143.7 steer 0 0 0
+cmd t=143.8 fire 0 418.66873 273.24374
+cmd t=143.9 fire 0 none
+t=144 mould=37863 mass=37863 soldiers=10 squads=1 bank=1842 income=7293 pumped=6072 shots=1876 killed=3626 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.6/10.0 hear=0.0/0.4 prep=0.6/0.9 wait=13.7/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=144.2 steer 0 1 0
+cmd t=144.3 steer 0 1 -1
+cmd t=144.3 steer 0 0 -1
+cmd t=144.5 steer 0 0 0
+boss t=145.0 kind=leech phase=go members=497 at=372,188 near=113
+t=145 mould=37922 mass=37922 soldiers=10 squads=1 bank=1900 income=7351 pumped=6130 shots=1912 killed=3815 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.1/12.3 hear=0.0/0.4 prep=0.6/0.9 wait=13.8/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=146.0 steer 0 0 1
+t=146 mould=37817 mass=37817 soldiers=11 squads=1 bank=1958 income=7410 pumped=6188 shots=1954 killed=3947 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=200 step=0.2/9.8 hear=0.0/0.4 prep=0.6/0.9 wait=15.3/15.7 record=0.0/0.1 present=0.3/0.5
+cmd t=146.3 steer 0 0 0
+cmd t=146.8 steer 0 -1 0
+cmd t=146.9 steer 0 -1 -1
+t=147 mould=37756 mass=37756 soldiers=11 squads=1 bank=2017 income=7468 pumped=6247 shots=2009 killed=4124 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=62 step=0.7/9.8 hear=0.0/0.4 prep=0.6/1.2 wait=14.4/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=147.1 steer 0 -1 0
+cmd t=147.1 steer 0 0 0
+t=148 mould=37633 mass=37633 soldiers=11 squads=1 bank=2075 income=7526 pumped=6305 shots=2061 killed=4387 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.7/9.8 hear=0.0/0.4 prep=0.6/0.9 wait=14.6/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=148.5 steer 0 -1 0
+cmd t=148.7 steer 0 0 0
+t=149 mould=37401 mass=37401 soldiers=11 squads=1 bank=2134 income=7585 pumped=6363 shots=2115 killed=4830 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=59 step=1.2/9.9 hear=0.0/0.4 prep=0.7/0.9 wait=14.1/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=149.5 buy
+boss t=150.0 kind=leech phase=go members=497 at=378,168 near=134
+crystals t=150 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=150 mould=37296 mass=37296 soldiers=11 squads=1 bank=1792 income=7643 pumped=6422 shots=2166 killed=5053 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=61 step=1.3/9.9 hear=0.0/0.4 prep=0.7/1.0 wait=14.1/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=20922 late=0 gap=10.0 render=0.7 soft=0 dropped=0 reopened=0 out=-1 master=0.250 voices=34 recovers=0
+t=151 mould=37135 mass=37135 soldiers=11 squads=1 bank=1850 income=7701 pumped=6480 shots=2216 killed=5412 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.9/9.9 hear=0.0/0.4 prep=0.6/0.9 wait=14.6/15.6 record=0.0/0.1 present=0.4/0.5
+t=152 mould=37009 mass=37009 soldiers=11 squads=1 bank=1909 income=7760 pumped=6539 shots=2262 killed=5645 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.7/9.8 hear=0.0/0.4 prep=0.6/0.9 wait=14.7/15.6 record=0.0/0.1 present=0.4/1.1
+t=153 mould=36839 mass=36839 soldiers=11 squads=1 bank=1967 income=7818 pumped=6597 shots=2310 killed=6038 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=59 step=0.6/9.8 hear=0.0/0.4 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+t=154 mould=36671 mass=36671 soldiers=11 squads=1 bank=2026 income=7877 pumped=6655 shots=2360 killed=6195 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.9/9.9 hear=0.0/0.5 prep=0.6/0.9 wait=14.6/15.6 record=0.0/0.1 present=0.4/0.6
+boss t=155.0 kind=leech phase=go members=497 at=376,162 near=139
+t=155 mould=36684 mass=36684 soldiers=11 squads=1 bank=2084 income=7935 pumped=6714 shots=2412 killed=6321 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.7/12.3 hear=0.0/0.4 prep=0.6/0.9 wait=13.8/15.6 record=0.0/0.1 present=0.4/0.5
+t=156 mould=36598 mass=36598 soldiers=12 squads=1 bank=2142 income=7993 pumped=6772 shots=2458 killed=6601 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.5/10.1 hear=0.0/0.4 prep=0.6/1.1 wait=13.9/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=156.3 buy
+cmd t=156.5 steer 0 1 0
+cmd t=156.7 steer 0 1 1
+t=157 mould=36673 mass=36673 soldiers=12 squads=1 bank=1801 income=8052 pumped=6831 shots=2503 killed=6651 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.7/12.5 hear=0.0/0.4 prep=0.6/0.9 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=157.5 steer 0 1 0
+cmd t=157.6 steer 0 1 -1
+t=158 mould=36740 mass=36740 soldiers=12 squads=1 bank=1862 income=8113 pumped=6889 shots=2546 killed=6690 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.0/9.9 hear=0.0/0.4 prep=0.6/1.1 wait=14.3/15.6 record=0.0/0.1 present=0.4/0.5
+t=159 mould=36806 mass=36806 soldiers=12 squads=1 bank=1923 income=8175 pumped=6947 shots=2603 killed=6768 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.3/12.9 hear=0.0/0.4 prep=0.6/0.9 wait=14.1/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=159.4 steer 0 0 -1
+cmd t=159.4 steer 0 -1 -1
+boss t=160.0 kind=leech phase=go members=497 at=376,160 near=106
+crystals t=160 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=160 mould=36856 mass=36856 soldiers=12 squads=1 bank=1982 income=8233 pumped=7006 shots=2661 killed=6855 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.1/10.1 hear=0.0/0.4 prep=0.6/0.9 wait=14.3/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=21920 late=0 gap=10.0 render=0.8 soft=0 dropped=0 reopened=0 out=-0 master=0.250 voices=40 recovers=0
+cmd t=160.0 steer 0 -1 0
+cmd t=160.1 steer 0 0 0
+cmd t=160.1 fire 0 284.59863 255.4206
+cmd t=160.2 fire 0 283.67365 258.86517
+cmd t=160.3 fire 0 289.41583 273.5262
+cmd t=160.3 fire 0 298.85147 287.01422
+cmd t=160.4 fire 0 299.39764 288.54883
+cmd t=160.5 fire 0 296.42636 285.57526
+cmd t=160.6 fire 0 294.49393 283.04968
+t=161 mould=36775 mass=36775 soldiers=12 squads=1 bank=2040 income=8291 pumped=7064 shots=2723 killed=7130 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.7/10.3 hear=0.0/0.4 prep=0.6/1.2 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=161.3 fire 0 293.63586 281.2516
+cmd t=161.4 fire 0 291.88495 279.75122
+cmd t=161.7 steer 0 -1 0
+cmd t=161.9 fire 0 290.22913 279.22302
+t=162 mould=36657 mass=36657 soldiers=12 squads=1 bank=2099 income=8350 pumped=7123 shots=2785 killed=7284 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.3 hear=0.0/0.4 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=162.0 steer 0 -1 -1
+cmd t=162.0 fire 0 290.263 273.40973
+cmd t=162.1 fire 0 288.93082 270.74866
+cmd t=162.2 fire 0 288.11737 269.09842
+cmd t=162.3 fire 0 287.06262 267.30386
+cmd t=162.3 fire 0 288.03842 259.50983
+cmd t=162.4 fire 0 290.18356 254.83383
+cmd t=162.6 fire 0 289.4381 253.03403
+cmd t=162.7 steer 0 0 -1
+cmd t=162.7 steer 0 1 -1
+cmd t=162.7 fire 0 295.12283 251.1101
+cmd t=162.7 fire 0 301.67303 248.77585
+cmd t=162.8 fire 0 307.97684 246.03296
+cmd t=162.9 fire 0 313.38434 243.64066
+t=163 mould=36743 mass=36743 soldiers=13 squads=1 bank=2157 income=8408 pumped=7181 shots=2850 killed=7343 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.6/11.5 hear=0.0/0.4 prep=0.6/1.4 wait=14.8/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=163.0 fire 0 315.9289 242.07306
+cmd t=163.1 fire 0 317.43716 240.75677
+cmd t=163.2 fire 0 323.44235 240.14383
+cmd t=163.3 fire 0 332.22815 239.65598
+cmd t=163.3 fire 0 334.6312 240.56491
+cmd t=163.4 fire 0 336.07837 241.30884
+cmd t=163.5 fire 0 337.50986 241.81693
+cmd t=163.6 fire 0 338.67838 240.763
+cmd t=163.7 fire 0 340.8766 235.27924
+cmd t=163.8 fire 0 350.7722 214.29443
+cmd t=163.9 fire 0 352.29843 212.17361
+t=164 mould=36812 mass=36812 soldiers=13 squads=1 bank=2215 income=8467 pumped=7239 shots=2914 killed=7368 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.4 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=164.0 fire 0 353.60455 210.91525
+cmd t=164.1 fire 0 none
+cmd t=164.1 steer 0 1 0
+boss t=165.0 kind=leech phase=go members=497 at=376,160 near=88
+t=165 mould=36906 mass=36906 soldiers=13 squads=1 bank=2274 income=8525 pumped=7298 shots=2961 killed=7385 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.9 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=165.5 steer 0 1 1
+t=166 mould=36990 mass=36990 soldiers=13 squads=1 bank=2332 income=8583 pumped=7356 shots=2986 killed=7388 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.5 hear=0.0/0.4 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+t=167 mould=37166 mass=37166 soldiers=13 squads=1 bank=2391 income=8642 pumped=7414 shots=3026 killed=7394 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.9 hear=0.0/0.4 prep=0.6/0.9 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+t=168 mould=37285 mass=37285 soldiers=13 squads=1 bank=2449 income=8700 pumped=7473 shots=3040 killed=7402 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.5
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.4 hear=0.0/0.4 prep=0.6/1.2 wait=14.9/15.4 record=0.0/0.1 present=0.4/0.5
+cmd t=168.5 steer 0 0 1
+cmd t=168.8 steer 0 0 0
+t=169 mould=37435 mass=37435 soldiers=13 squads=1 bank=2507 income=8758 pumped=7531 shots=3043 killed=7404 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.5 hear=0.0/0.4 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=169.1 steer 0 0 -1
+cmd t=169.3 steer 0 0 0
+cmd t=169.9 steer 0 -1 0
+cmd t=169.9 steer 0 -1 -1
+boss t=170.0 kind=leech phase=go members=497 at=376,160 near=137
+crystals t=170 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=170 mould=37515 mass=37515 soldiers=13 squads=1 bank=2566 income=8817 pumped=7590 shots=3044 killed=7405 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.6/4.1 hear=0.0/0.4 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=22920 late=0 gap=10.1 render=0.7 soft=0 dropped=0 reopened=0 out=-1 master=0.250 voices=3 recovers=0
+cmd t=170.1 steer 0 0 -1
+cmd t=170.1 steer 0 0 0
+cmd t=170.8 steer 0 1 0
+cmd t=170.8 steer 0 1 -1
+cmd t=170.9 steer 0 0 -1
+cmd t=171.0 steer 0 0 0
+t=171 mould=37664 mass=37664 soldiers=13 squads=1 bank=2624 income=8875 pumped=7648 shots=3058 killed=7414 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=59 step=0.7/4.1 hear=0.0/0.4 prep=0.6/0.8 wait=14.6/15.6 record=0.0/0.1 present=0.4/0.5
+t=172 mould=37818 mass=37818 soldiers=13 squads=1 bank=2682 income=8934 pumped=7706 shots=3070 killed=7416 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=61 step=0.5/2.7 hear=0.0/0.4 prep=0.6/1.1 wait=14.6/15.6 record=0.0/0.1 present=0.4/0.5
+raid t=173.0 to=534,336 held=26594 share=0.60 size=0.42
+t=173 mould=37942 mass=37942 soldiers=13 squads=1 bank=2741 income=8992 pumped=7765 shots=3094 killed=7420 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.6/4.4 hear=0.0/0.4 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+t=174 mould=38444 mass=38444 soldiers=13 squads=1 bank=2799 income=9050 pumped=7823 shots=3099 killed=7421 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.5/4.9 hear=0.0/0.4 prep=0.6/0.9 wait=14.9/15.5 record=0.0/0.1 present=0.4/0.7
+cmd t=174.9 steer 0 1 0
+boss t=175.0 kind=leech phase=go members=497 at=376,160 near=131
+t=175 mould=39354 mass=39354 soldiers=13 squads=1 bank=2858 income=9109 pumped=7882 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.8 hear=0.0/0.5 prep=0.6/0.9 wait=15.0/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=175.5 steer 0 0 0
+cmd t=175.9 steer 0 -1 0
+cmd t=176.0 steer 0 0 0
+t=176 mould=39743 mass=39743 soldiers=13 squads=1 bank=2916 income=9167 pumped=7940 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.8 hear=0.0/0.4 prep=0.6/0.9 wait=14.8/15.6 record=0.0/0.1 present=0.4/0.5
+t=177 mould=40634 mass=40634 soldiers=13 squads=1 bank=2974 income=9226 pumped=7998 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.3/1.3 hear=0.0/0.4 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=177.2 steer 0 1 0
+cmd t=177.2 steer 0 1 -1
+cmd t=177.3 steer 0 1 0
+cmd t=177.5 steer 0 1 1
+cmd t=178.0 steer 0 1 0
+t=178 mould=41241 mass=41241 soldiers=13 squads=1 bank=3033 income=9284 pumped=8057 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=59 step=0.5/5.3 hear=0.0/0.5 prep=0.6/0.9 wait=14.8/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=178.0 steer 0 0 0
+cmd t=178.2 sorder 0 move 488 288.36874
+cmd t=178.9 active 255
+t=179 mould=41480 mass=41480 soldiers=13 squads=1 bank=3091 income=9342 pumped=8115 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=61 step=0.4/4.2 hear=0.0/0.5 prep=0.6/0.9 wait=14.6/15.6 record=0.0/0.1 present=0.4/0.5
+boss t=180.0 kind=leech phase=go members=497 at=376,160 near=153
+crystals t=180 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=180 mould=41699 mass=41699 soldiers=13 squads=1 bank=3150 income=9401 pumped=8174 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.6 hear=0.0/0.5 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=23920 late=0 gap=10.0 render=0.6 soft=0 dropped=0 reopened=0 out=-4 master=0.250 voices=1 recovers=0
+t=181 mould=41903 mass=41903 soldiers=13 squads=1 bank=3208 income=9459 pumped=8232 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/2.9 hear=0.0/0.5 prep=0.7/0.9 wait=14.8/15.5 record=0.0/0.1 present=0.4/0.5
+cmd t=181.2 repair 1 1
+t=182 mould=42126 mass=42126 soldiers=13 squads=1 bank=3266 income=9517 pumped=8290 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=148 step=0.2/3.4 hear=0.0/0.5 prep=1.5/2.8 wait=14.2/15.6 record=0.0/0.1 present=0.3/0.5
+t=183 mould=42144 mass=42144 soldiers=13 squads=1 bank=3325 income=9576 pumped=8349 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.0 hear=0.0/0.5 prep=0.6/0.9 wait=14.9/15.6 record=0.0/0.1 present=0.4/0.5
+t=184 mould=42162 mass=42162 soldiers=13 squads=1 bank=3383 income=9634 pumped=8407 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.4/3.7 hear=0.0/0.5 prep=0.6/0.9 wait=14.8/15.6 record=0.0/0.1 present=0.4/0.5
+boss t=185.0 kind=leech phase=go members=497 at=376,160 near=154
+t=185 mould=42166 mass=42166 soldiers=13 squads=1 bank=3442 income=9693 pumped=8465 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.5/9.4 hear=0.0/0.5 prep=0.6/0.9 wait=14.7/15.7 record=0.0/0.1 present=0.4/0.5
+t=186 mould=42188 mass=42188 soldiers=13 squads=1 bank=3500 income=9751 pumped=8524 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.7/9.4 hear=0.0/0.4 prep=0.6/0.9 wait=14.6/15.6 record=0.0/0.1 present=0.4/0.5
+t=187 mould=42201 mass=42201 soldiers=13 squads=1 bank=3558 income=9809 pumped=8582 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.8
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=3045 step=0.0/2.7 hear=0.0/0.5 prep=0.6/1.6 wait=15.5/18.1 record=0.1/0.4 present=0.4/0.8
+t=188 mould=42212 mass=42212 soldiers=13 squads=1 bank=3617 income=9868 pumped=8641 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.5/11.1 hear=0.0/0.4 prep=0.6/1.2 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=188.9 active 0
+cmd t=188.9 sorder 0 move 528.875 217.99374
+cmd t=188.9 spread 0 1
+t=189 mould=42211 mass=42211 soldiers=13 squads=1 bank=3675 income=9926 pumped=8699 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=239 step=0.1/2.9 hear=0.0/0.5 prep=0.9/2.2 wait=15.1/15.6 record=0.0/0.1 present=0.3/0.5
+boss t=190.0 kind=leech phase=go members=497 at=376,160 near=148
+crystals t=190 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=190 mould=42214 mass=42214 soldiers=13 squads=1 bank=3733 income=9984 pumped=8757 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=59 step=0.4/3.9 hear=0.0/0.5 prep=0.6/0.9 wait=15.1/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=30339 late=0 gap=10.1 render=0.5 soft=0 dropped=0 reopened=0 out=-2 master=0.250 voices=10 recovers=0
+t=191 mould=42228 mass=42228 soldiers=13 squads=1 bank=3792 income=10043 pumped=8816 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=61 step=0.4/3.0 hear=0.0/0.4 prep=0.6/0.9 wait=15.1/15.7 record=0.0/0.1 present=0.4/0.5
+t=192 mould=42234 mass=42234 soldiers=13 squads=1 bank=3661 income=10101 pumped=8874 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=59 step=0.8/15.6 hear=0.0/0.4 prep=0.6/0.9 wait=14.6/15.6 record=0.0/0.1 present=0.4/0.5
+t=193 mould=42236 mass=42236 soldiers=13 squads=1 bank=3720 income=10160 pumped=8932 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.6/3.0 hear=0.0/0.4 prep=0.7/0.9 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=193.2 buy
+cmd t=193.4 buy
+cmd t=193.5 buy
+cmd t=193.7 buy
+cmd t=193.9 buy
+t=194 mould=42239 mass=42239 soldiers=13 squads=1 bank=1778 income=10218 pumped=8991 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.6/3.5 hear=0.0/0.4 prep=0.6/1.0 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=194.0 buy
+cmd t=194.2 buy
+cmd t=194.4 buy
+cmd t=194.6 buy
+boss t=195.0 kind=leech phase=go members=497 at=376,160 near=147
+t=195 mould=42240 mass=42240 soldiers=13 squads=1 bank=236 income=10276 pumped=9049 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.7/10.6 hear=0.0/0.4 prep=0.6/1.0 wait=14.7/15.5 record=0.0/0.1 present=0.4/0.5
+t=196 mould=42240 mass=42240 soldiers=13 squads=1 bank=295 income=10335 pumped=9108 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.9/10.4 hear=0.0/0.4 prep=0.6/0.9 wait=14.5/15.6 record=0.0/0.1 present=0.4/0.5
+t=197 mould=42241 mass=42241 soldiers=13 squads=1 bank=353 income=10393 pumped=9166 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.9/10.4 hear=0.0/0.4 prep=0.6/1.2 wait=13.6/15.6 record=0.0/0.1 present=0.4/0.5
+t=198 mould=42241 mass=42241 soldiers=13 squads=1 bank=412 income=10451 pumped=9224 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=2.4/14.2 hear=0.0/0.5 prep=0.6/1.0 wait=13.0/15.7 record=0.0/0.1 present=0.4/0.5
+t=199 mould=42242 mass=42242 soldiers=13 squads=1 bank=470 income=10510 pumped=9283 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=2.4/13.5 hear=0.0/0.5 prep=0.6/1.0 wait=13.0/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=199.8 sorder 0 move 575.375 227.86554
+boss t=200.0 kind=leech phase=go members=497 at=376,160 near=149
+boss t=200.0 formed kind=pinwheel cause=Crowd grade=0.80 at=371,257
+crystals t=200 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=200 mould=42242 mass=42242 soldiers=14 squads=1 bank=528 income=10568 pumped=9341 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.6/14.1 hear=0.0/0.4 prep=0.6/1.1 wait=13.8/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=31339 late=0 gap=10.0 render=0.7 soft=0 dropped=0 reopened=0 out=-0 master=0.250 voices=12 recovers=0
+cmd t=200.7 sorder 0 move 581.5 239.6026
+t=201 mould=42242 mass=42242 soldiers=14 squads=1 bank=587 income=10627 pumped=9399 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.9/10.4 hear=0.0/0.5 prep=0.6/1.0 wait=13.5/15.7 record=0.0/0.1 present=0.4/0.5
+t=202 mould=42242 mass=42242 soldiers=14 squads=1 bank=651 income=10691 pumped=9458 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=2.6/13.2 hear=0.0/0.4 prep=0.6/1.0 wait=12.8/15.6 record=0.0/0.1 present=0.3/0.5
+cmd t=202.8 heal 0
+t=203 mould=42242 mass=42242 soldiers=14 squads=1 bank=715 income=10754 pumped=9516 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=2.0/14.8 hear=0.0/0.5 prep=0.7/1.0 wait=13.4/15.6 record=0.0/0.1 present=0.4/0.5
+t=204 mould=42242 mass=42242 soldiers=14 squads=1 bank=771 income=10818 pumped=9575 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.7/10.5 hear=0.0/0.5 prep=0.7/1.1 wait=13.7/15.5 record=0.0/0.1 present=0.4/0.5
+boss t=205.0 kind=leech phase=go members=497 at=376,158 near=194
+boss t=205.0 kind=pinwheel phase=gather members=1710 at=362,258 near=198
+t=205 mould=42241 mass=42241 soldiers=14 squads=1 bank=805 income=10882 pumped=9633 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.9/13.3 hear=0.0/0.5 prep=0.6/1.0 wait=13.5/15.6 record=0.0/0.1 present=0.4/0.5
+t=206 mould=42242 mass=42242 soldiers=15 squads=1 bank=847 income=10946 pumped=9691 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=2.6/14.3 hear=0.0/0.5 prep=0.7/1.0 wait=12.8/15.6 record=0.0/0.1 present=0.4/0.5
+t=207 mould=42234 mass=42234 soldiers=15 squads=1 bank=897 income=11010 pumped=9750 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=2.0/14.6 hear=0.0/0.5 prep=0.7/1.0 wait=13.5/15.6 record=0.0/0.1 present=0.4/0.5
+t=208 mould=42236 mass=42236 soldiers=15 squads=1 bank=958 income=11074 pumped=9808 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=2.7/15.4 hear=0.0/0.5 prep=0.7/1.0 wait=12.7/15.6 record=0.0/0.1 present=0.4/0.5
+t=209 mould=42239 mass=42239 soldiers=15 squads=1 bank=1022 income=11138 pumped=9866 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.6/14.8 hear=0.0/0.5 prep=0.7/1.0 wait=13.8/15.6 record=0.0/0.1 present=0.4/0.5
+boss t=210.0 kind=leech phase=go members=497 at=376,160 near=193
+boss t=210.0 kind=pinwheel phase=hunt members=1710 at=394,240 near=164
+crystals t=210 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=210 mould=42239 mass=42239 soldiers=15 squads=1 bank=1086 income=11202 pumped=9925 shots=3110 killed=7422 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=2.4/15.6 hear=0.0/0.4 prep=0.6/1.0 wait=13.1/15.6 record=0.0/0.1 present=0.4/0.4
+sound prio=proaudio calls=32339 late=0 gap=10.1 render=0.6 soft=0 dropped=0 reopened=0 out=-0 master=0.250 voices=7 recovers=0
+t=211 mould=42240 mass=42240 soldiers=15 squads=1 bank=1150 income=11266 pumped=9983 shots=3136 killed=7426 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.9/11.0 hear=0.0/0.5 prep=0.6/1.0 wait=14.5/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=211.5 steer 0 -1 0
+t=212 mould=42220 mass=42220 soldiers=16 squads=1 bank=1214 income=11330 pumped=10042 shots=3195 killed=7455 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.0/11.5 hear=0.0/0.4 prep=0.6/1.0 wait=14.4/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=212.5 steer 0 -1 1
+t=213 mould=42214 mass=42214 soldiers=16 squads=1 bank=1278 income=11394 pumped=10100 shots=3269 killed=7466 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.7/12.2 hear=0.0/0.4 prep=0.6/1.0 wait=14.4/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=213.4 steer 0 -1 0
+cmd t=213.7 steer 0 -1 -1
+t=214 mould=42217 mass=42217 soldiers=16 squads=1 bank=1336 income=11452 pumped=10158 shots=3296 killed=7469 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=1.2/11.2 hear=0.0/0.4 prep=0.6/0.9 wait=14.2/15.5 record=0.0/0.1 present=0.4/0.5
+cmd t=214.6 steer 0 -1 0
+cmd t=214.7 steer 0 -1 1
+boss t=215.0 kind=leech phase=go members=497 at=376,162 near=148
+boss t=215.0 kind=pinwheel phase=hunt members=1710 at=364,176 near=155
+t=215 mould=42219 mass=42219 soldiers=16 squads=1 bank=1394 income=11510 pumped=10217 shots=3343 killed=7472 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=2.1/14.3 hear=0.0/0.4 prep=0.6/1.0 wait=13.2/15.6 record=0.0/0.1 present=0.4/0.5
+t=216 mould=42225 mass=42225 soldiers=16 squads=1 bank=1453 income=11569 pumped=10275 shots=3357 killed=7472 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=2.5/15.6 hear=0.0/0.4 prep=0.6/1.0 wait=12.9/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=216.1 steer 0 0 1
+cmd t=216.5 steer 0 1 1
+cmd t=216.6 steer 0 0 1
+t=217 mould=42230 mass=42230 soldiers=16 squads=1 bank=1511 income=11627 pumped=10333 shots=3374 killed=7473 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=1.5/11.2 hear=0.0/0.4 prep=0.6/1.0 wait=13.8/15.7 record=0.0/0.1 present=0.4/0.5
+cmd t=217.5 steer 0 -1 1
+t=218 mould=42230 mass=42230 soldiers=17 squads=1 bank=1570 income=11686 pumped=10392 shots=3404 killed=7477 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=1.2/11.2 hear=0.0/0.4 prep=0.6/0.9 wait=14.3/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=218.5 steer 0 0 1
+cmd t=218.8 steer 0 0 0
+t=219 mould=42234 mass=42234 soldiers=17 squads=1 bank=1628 income=11744 pumped=10450 shots=3406 killed=7477 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=0.8/10.8 hear=0.0/0.4 prep=0.6/1.0 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=219.1 wall 450.3333 268.9486 468.0833 321.6986
+cmd t=219.1 squeue 0 build 8
+cmd t=219.1 wall 455.0833 265.6153 475 326.6153
+cmd t=219.1 squeue 0 build 9
+boss t=220.0 kind=leech phase=go members=497 at=376,162 near=140
+boss t=220.0 kind=pinwheel phase=hunt members=1710 at=374,96 near=193
+crystals t=220 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=220 mould=42240 mass=42240 soldiers=17 squads=1 bank=488 income=11802 pumped=10509 shots=3408 killed=7479 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=598 step=0.0/4.3 hear=0.0/0.5 prep=0.6/0.9 wait=15.4/15.6 record=0.0/0.1 present=0.3/0.5
+sound prio=proaudio calls=34235 late=0 gap=10.1 render=0.5 soft=0 dropped=0 reopened=0 out=-1 master=0.250 voices=10 recovers=0
+t=221 mould=42231 mass=42231 soldiers=17 squads=1 bank=546 income=11861 pumped=10567 shots=3427 killed=7488 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=59 step=0.9/10.9 hear=0.0/0.4 prep=0.6/0.9 wait=14.5/15.6 record=0.0/0.1 present=0.4/0.5
+t=222 mould=42231 mass=42231 soldiers=17 squads=1 bank=605 income=11919 pumped=10625 shots=3453 killed=7490 pumps=2 turrets=0 walls=6 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=1.4/10.8 hear=0.0/0.5 prep=0.6/1.0 wait=14.0/15.6 record=0.0/0.1 present=0.4/0.5
+t=223 mould=42231 mass=42231 soldiers=17 squads=1 bank=663 income=11977 pumped=10684 shots=3469 killed=7491 pumps=2 turrets=0 walls=7 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=1.1/14.8 hear=0.0/0.4 prep=0.6/1.2 wait=14.3/15.6 record=0.0/0.1 present=0.4/0.5
+t=224 mould=42235 mass=42235 soldiers=18 squads=1 bank=722 income=12036 pumped=10742 shots=3518 killed=7495 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=1.1/14.9 hear=0.0/0.4 prep=0.7/1.2 wait=14.3/15.5 record=0.0/0.1 present=0.4/0.5
+boss t=225.0 kind=leech phase=go members=497 at=376,162 near=130
+boss t=225.0 kind=pinwheel phase=hunt members=1710 at=392,84 near=191
+t=225 mould=42235 mass=42235 soldiers=18 squads=1 bank=780 income=12094 pumped=10800 shots=3578 killed=7498 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=0.7/9.4 hear=0.0/0.4 prep=0.6/1.0 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=225.0 steer 0 0 -1
+cmd t=225.9 steer 0 1 -1
+t=226 mould=42233 mass=42233 soldiers=18 squads=1 bank=838 income=12153 pumped=10859 shots=3631 killed=7508 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=1.3/9.9 hear=0.0/0.4 prep=0.6/1.0 wait=13.9/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=226.5 steer 0 0 -1
+boss t=227.0 ended=Spent kind=leech members=497 first=497 stole=0
+t=227 mould=42231 mass=42231 soldiers=18 squads=1 bank=897 income=12211 pumped=10917 shots=3687 killed=7513 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.5/10.4 hear=0.0/0.4 prep=0.6/1.0 wait=13.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=227.1 steer 0 1 -1
+cmd t=227.2 steer 0 1 0
+cmd t=227.4 steer 0 1 1
+cmd t=227.5 steer 0 0 1
+t=228 mould=42230 mass=42230 soldiers=18 squads=1 bank=955 income=12269 pumped=10975 shots=3689 killed=7514 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=1.6/10.6 hear=0.0/0.4 prep=0.6/0.9 wait=13.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=228.2 steer 0 1 1
+cmd t=228.5 steer 0 0 1
+cmd t=228.7 steer 0 -1 1
+t=229 mould=42238 mass=42238 soldiers=18 squads=1 bank=1014 income=12328 pumped=11034 shots=3698 killed=7519 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=8.0 fast=0 n=60 step=0.9/10.4 hear=0.0/0.4 prep=0.6/0.9 wait=14.4/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=229.1 steer 0 0 1
+cmd t=229.1 steer 0 1 1
+cmd t=229.2 steer 0 1 0
+cmd t=229.4 steer 0 1 -1
+cmd t=229.6 steer 0 0 -1
+boss t=230.0 kind=pinwheel phase=hunt members=1710 at=398,84 near=179
+crystals t=230 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=230 mould=42238 mass=42238 soldiers=19 squads=1 bank=1072 income=12386 pumped=11092 shots=3698 killed=7519 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=1.3/13.4 hear=0.0/0.4 prep=0.6/0.9 wait=14.0/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=35235 late=0 gap=10.0 render=0.7 soft=0 dropped=0 reopened=0 out=-1 master=0.250 voices=12 recovers=0
+cmd t=230.4 steer 0 1 -1
+cmd t=230.9 steer 0 1 0
+t=231 mould=42238 mass=42238 soldiers=19 squads=1 bank=1130 income=12444 pumped=11151 shots=3734 killed=7519 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=1.8/15.4 hear=0.0/0.4 prep=0.6/1.3 wait=13.6/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=231.1 steer 0 0 0
+cmd t=231.1 steer 0 0 -1
+t=232 mould=42240 mass=42240 soldiers=19 squads=1 bank=1193 income=12507 pumped=11209 shots=3783 killed=7519 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=1.8/11.8 hear=0.0/0.5 prep=0.6/0.9 wait=13.5/15.6 record=0.0/0.1 present=0.4/0.5
+t=233 mould=42239 mass=42239 soldiers=19 squads=1 bank=1255 income=12569 pumped=11267 shots=3800 killed=7521 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=1.2/11.6 hear=0.0/0.4 prep=0.6/0.9 wait=14.2/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=233.5 steer 0 1 -1
+t=234 mould=42241 mass=42241 soldiers=19 squads=1 bank=1317 income=12631 pumped=11326 shots=3800 killed=7521 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=0.6/11.6 hear=0.0/0.4 prep=0.6/0.9 wait=14.5/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=234.1 steer 0 0 -1
+cmd t=234.9 steer 0 1 -1
+boss t=235.0 kind=pinwheel phase=hunt members=1710 at=450,136 near=51
+t=235 mould=42241 mass=42241 soldiers=19 squads=1 bank=1380 income=12694 pumped=11384 shots=3840 killed=7521 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=0.9/12.1 hear=0.0/0.5 prep=0.6/0.9 wait=14.5/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=235.1 steer 0 0 -1
+cmd t=235.3 steer 0 1 -1
+cmd t=235.9 steer 0 0 -1
+t=236 mould=42236 mass=42236 soldiers=20 squads=1 bank=1442 income=12756 pumped=11442 shots=3923 killed=7526 pumps=2 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.4 p95=16.7
+frames px=3840x2004 detail=40 zoom=6.0 fast=0 n=60 step=0.6/12.7 hear=0.0/0.4 prep=0.6/0.9 wait=14.0/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=236.0 steer 0 0 0
+cmd t=236.4 steer 0 1 0
+cmd t=236.6 steer 0 0 0
+t=237 mould=42236 mass=42236 soldiers=20 squads=1 bank=1490 income=12804 pumped=11487 shots=4018 killed=7529 pumps=1 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.6 p95=16.7
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=1.1/13.1 hear=0.0/0.4 prep=0.6/0.9 wait=14.3/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=237.1 wall 448.5 129.19055 517.682 160.75111
+cmd t=237.1 sorder 0 build 10
+cmd t=237.7 active 255
+t=238 mould=42236 mass=42236 soldiers=20 squads=1 bank=773 income=12848 pumped=11530 shots=4098 killed=7535 pumps=1 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=0.9/9.3 hear=0.0/0.4 prep=0.6/0.9 wait=14.5/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=238.5 active 0
+cmd t=238.5 fire 0 458.8333 140.02545
+cmd t=238.5 fire 0 none
+cmd t=239.0 steer 0 0 1
+t=239 mould=42240 mass=42240 soldiers=17 squads=1 bank=816 income=12891 pumped=11573 shots=4147 killed=7535 pumps=1 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=221 step=0.3/12.7 hear=0.0/0.4 prep=0.6/1.0 wait=15.1/15.6 record=0.0/0.1 present=0.3/0.5
+cmd t=239.0 fire 0 459.5 116.10134
+cmd t=239.1 fire 0 459.5 112.79142
+cmd t=239.2 fire 0 460.0833 108.00033
+cmd t=239.5 fire 0 464.1667 127.99817
+cmd t=239.5 fire 0 462.5833 139.25766
+cmd t=239.7 fire 0 458.6667 138.37488
+cmd t=239.7 fire 0 456.5 136.77216
+cmd t=239.8 fire 0 455 134.99731
+cmd t=239.9 fire 0 454.25 131.80777
+cmd t=239.9 fire 0 455.5 128.2141
+boss t=240.0 kind=pinwheel phase=hunt members=1709 at=458,152 near=26
+crystals t=240 360576/0 536960/0 146176/0 365056/0 414336/0 22944/0 32896/0 22944/0 19680/0 22944/0 60096/0 49344/0 30048/0 19680/0 30592/0 42624/0 49344/0 49344/0 30592/0 19680/0 56640/0 22944/0
+t=240 mould=42240 mass=42240 soldiers=15 squads=1 bank=859 income=12934 pumped=11616 shots=4231 killed=7538 pumps=1 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=61 step=1.0/9.3 hear=0.0/0.4 prep=0.6/1.0 wait=14.1/15.6 record=0.0/0.1 present=0.4/0.5
+sound prio=proaudio calls=36504 late=0 gap=10.0 render=1.1 soft=0 dropped=0 reopened=0 out=-0 master=0.250 voices=62 recovers=0
+cmd t=240.1 fire 0 457.5 128.02773
+cmd t=240.1 fire 0 460.25 130.0019
+cmd t=240.5 fire 0 461.9167 133.01924
+cmd t=240.5 fire 0 465.5833 140.16539
+cmd t=240.6 fire 0 466.4167 142.88805
+cmd t=240.7 steer 0 -1 1
+cmd t=240.9 fire 0 466 139.42224
+t=241 mould=42220 mass=42220 soldiers=10 squads=1 bank=903 income=12977 pumped=11659 shots=4298 killed=7573 pumps=1 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.7
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=1.0/9.1 hear=0.0/0.4 prep=0.6/0.9 wait=14.4/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=241.1 fire 0 469.6667 139.65411
+cmd t=241.1 fire 0 470.8333 141.74263
+cmd t=241.2 fire 0 472.3333 144.7117
+cmd t=241.3 steer 0 0 1
+cmd t=241.4 steer 0 -1 1
+cmd t=241.5 fire 0 471 145.9046
+cmd t=241.7 steer 0 0 1
+cmd t=241.9 fire 0 475.5833 150.67247
+t=242 mould=42195 mass=42195 soldiers=6 squads=1 bank=946 income=13020 pumped=11702 shots=4342 killed=7610 pumps=1 turrets=0 walls=8 other=0 charge=2405440 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=40 zoom=12.0 fast=0 n=60 step=0.4/4.3 hear=0.0/0.5 prep=0.6/0.9 wait=14.7/15.6 record=0.0/0.1 present=0.4/0.5
+cmd t=242.0 fire 0 477.4167 156.05296
+cmd t=242.1 fire 0 471.8333 157.37082
+cmd t=242.2 fire 0 470.1667 157.8311
+cmd t=242.5 fire 0 467.8333 158.68138
+end t=243 Your last soldier fell at 4:02 (best 4% of the goal)

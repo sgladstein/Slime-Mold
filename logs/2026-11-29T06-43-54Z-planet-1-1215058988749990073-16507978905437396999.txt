@@ -1,0 +1,14 @@
+log map=planet:1:1215058988749990073 seed=16507978905437396999 when=2026-11-29T06:43:54Z build=3913:f5e39c0:2026-11-29 mode=squads mission=Planet_1_of_12,_Zodae tier=drifter planet=1 run=1795934068 gun=none turrets=none bought=walls1 devices=none switches=prey:on keys=prey_life=2,prey_news=5
+cmd t=0.0 active 0
+cmd t=0.0 arm 0 rifle 1 24 1 0.5 1 10 4 1
+cmd t=0.0 design 0 sentry/1.00/1.00/0.50/1/1.00/1/3/6/1/1.00
+cmd t=0.0 auto 0
+t=1 mould=14489 mass=14489 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=1703648 took=0.500 stuck=0 p50=16.5 p95=18.1
+frames px=3840x2004 detail=50 zoom=6.1 fast=0 n=4096 step=0.0/1.2 hear=0.0/0.2 prep=0.5/2.8 wait=15.6/41.9 record=0.1/1.4 present=0.3/8.8
+t=2 mould=14489 mass=14489 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=1703648 took=0.500 stuck=0 p50=16.4 p95=16.6
+frames px=3840x2004 detail=50 zoom=6.1 fast=0 n=60 step=0.6/10.4 hear=0.0/0.2 prep=0.6/0.8 wait=14.8/15.3 record=0.0/0.1 present=0.3/0.4
+cmd t=2.5 active 255
+t=3 mould=14489 mass=14489 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=1703648 took=0.500 stuck=0 p50=16.4 p95=16.7
+frames px=3840x2004 detail=50 zoom=6.1 fast=0 n=60 step=0.4/1.3 hear=0.0/0.2 prep=0.7/1.4 wait=14.9/15.4 record=0.0/0.1 present=0.3/0.4
+t=4 mould=14504 mass=14504 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=1703648 took=0.500 stuck=0 p50=16.5 p95=16.6
+frames px=3840x2004 detail=50 zoom=6.1 fast=0 n=60 step=0.4/1.3 hear=0.0/0.2 prep=0.6/0.8 wait=15.0/15.5 record=0.0/0.1 present=0.4/0.4
