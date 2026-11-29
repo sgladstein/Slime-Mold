@@ -48,6 +48,13 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-29, pump income flattened (owner 06:41Z, thread "Balance check
+the walls").** `pump_draw` = (`pump_rate` 5 + `pump_root` 0.22 x sqrt(start
+food) + `pump_share` 0 x food) x level rate: run seed 1 planets 1-4 go from
+5-70 a second to 7.8-27.5, totals about equal. Raids still pick the richest
+pump (monotonic). Open: squad draining still banks a crystal's size, so a
+big crystal drained is still worth 40x a small one; asked the owner.
+
 **2026-11-29, repair with part of the price; wall path marks (owner
 05:58Z).** `mend_wall_turn` rebuilds rubble at the health the bank pays for
 (`wall_bands_hp`, at least a tenth of whole) instead of waiting for its
