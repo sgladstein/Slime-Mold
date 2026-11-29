@@ -1806,6 +1806,38 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         // (0 east, 90 south) if given, as a drag sets them; `release` lets
         // go and sends it (since 21:57Z the order waits for the button).
         // Again while held: the same point, a new spread or facing.
+        // `pumpghost[X][@DEG]` (owner 2026-11-29 05:02Z: "if you set the
+        // circle formation around a pump, they cannot pathfind their way
+        // there"): the same, held on a finished pump the step puts on the
+        // nearest crystal 20 cells or more from the squad, as a right
+        // click on a pump sends it.
+        s if s.starts_with("pumpghost") => {
+            let (x, deg) = s[9..].split_once('@').map_or((&s[9..], None), |(a, b)| (a, Some(b)));
+            let x = x.parse::<f32>().unwrap_or(0.0);
+            let face = deg.and_then(|d| d.parse::<f32>().ok()).map(|d| (d.to_radians().cos(), d.to_radians().sin()));
+            let held = app.sq.as_ref().and_then(|sq| sq.drag);
+            let g = app.game.as_mut().unwrap();
+            let Some(q) = g.active else { return Ok(()) };
+            let at = match held {
+                Some(d) => d.at,
+                None => {
+                    let Some(m) = g.middle(q) else { return Ok(()) };
+                    let sc = g.world.scale();
+                    let d = |c: (f32, f32)| (c.0 - m.0).hypot(c.1 - m.1);
+                    let cs = g.world.crystals();
+                    let Some(&(c, _)) = cs.iter().filter(|c| c.1 > 0.0 && d(c.0) > 20.0 * sc).min_by(|a, b| d(a.0).total_cmp(&d(b.0))) else { return Err("no crystal for a pump".into()) };
+                    g.bank = g.bank.max(1e5);
+                    g.build(Kind::Pump, c);
+                    if let Some(b) = g.buildings.iter_mut().rev().find(|b| b.kind == Kind::Pump) {
+                        (b.built, b.hp) = (1.0, b.max_hp);
+                    }
+                    c
+                }
+            };
+            if let Some(sq) = app.sq.as_mut() {
+                sq.drag = Some(super::squadmode::MoveDrag::shown_at(q as u8, at, Some(Order::Move(at.0, at.1)), x, face));
+            }
+        }
         s if s.starts_with("ghost") => {
             // `~DX:DY` after it (helper 1, 2026-11-29): the point that many
             // cells off the squad's middle instead, to film a route round
