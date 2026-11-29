@@ -103,8 +103,6 @@ pub(super) struct Mind {
     /// Kills a soldier makes a second while out, and while home, learned.
     kps: Option<f32>,
     kps_home: Option<f32>,
-    /// The slime when this posture started (the losing-ground test).
-    mould_since: f32,
     /// The army when falling back started.
     fell_from: f32,
     /// The plan as given: the dials the commander leaves alone.
@@ -138,6 +136,8 @@ struct Read {
     pressed: u32,
     home_mass: u32,
     income: f32,
+    /// The cheapest safe site's pump.
+    pump_price: f32,
 }
 
 /// Think, if it is time: read, pick the posture, write the plan's dials
@@ -152,7 +152,6 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
             mind.landed = army;
             mind.since = t;
             mind.next = t;
-            mind.mould_since = g.mould as f32;
         }
         (mind.landed + mm.bought).saturating_sub(army) as f32
     };
@@ -162,7 +161,7 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
     mm.mind.next = t + EVERY;
     let out_now = mm.mind.posture_out();
     mm.mind.snaps.push(Snap { t, mould: g.mould as f32, killed: g.killed as f32, lost, income: g.income(), out: out_now, army: army as f32 });
-    mm.mind.snaps.retain(|s| s.t >= t - 2.0 * WINDOW);
+    mm.mind.snaps.retain(|s| s.t >= t - 60.0);
     let r = read(g, mm, sense, range);
     let (pick, why) = decide(g, mm, &r);
     let mind = &mut mm.mind;
@@ -174,7 +173,6 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
         }
         mind.posture = pick;
         mind.since = t;
-        mind.mould_since = r.mould;
         mind.changes += 1;
     }
     if std::env::var_os("THINK_LOG").is_some() || std::env::var_os("STRAT_DBG").is_some() {
@@ -230,11 +228,13 @@ fn read(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f32) -> Read 
     let home = mm.home.unwrap_or(g.larder);
     let pumps = mm.pumps.len() as u32;
     let refused: Vec<usize> = mm.refused.iter().copied().chain(mm.eaten.iter().map(|e| e.0)).collect();
-    let sites = (1..cs.len())
+    let open: Vec<usize> = (1..cs.len())
         .filter(|&c| cs[c].1 > 0.0 && g.pump_on(c).is_none() && g.pump_flows(c) && !refused.contains(&c))
         .filter(|&c| g.world.walkers_in(cs[c].0, g.world.crystal_r(c) + 0.7 * range) < 30)
         .filter(|&c| dist(cs[c].0, home) < 5.0 * range)
-        .count() as u32;
+        .collect();
+    let sites = open.len() as u32;
+    let pump_price = open.iter().map(|&c| g.build_price(Kind::Pump, cs[c].0)).fold(f32::INFINITY, f32::min);
     let pressed = mm.pumps.iter().map(|(c, _)| sense.mass_near(cs[*c].0, g.world.crystal_r(*c) + range)).max().unwrap_or(0);
     Read {
         mould: now.mould,
@@ -249,6 +249,7 @@ fn read(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f32) -> Read 
         pressed,
         home_mass: sense.mass_near(home, 1.5 * range),
         income: (now.income - then.income) / dt,
+        pump_price,
     }
 }
 
@@ -298,7 +299,10 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
     // more, so go at the crystals it feeds on (`starve`). Smoke 11-29,
     // step 5 Fair seed 1: fortifying from 0:20, the slime went 42,000 to
     // 67,000 by 2:50 while 31 soldiers stood at a pump killing 30 a second.
-    if held >= 60.0 && r.mould > 1.25 * mind.mould_since && r.army >= 8.0 {
+    // Read over the last minute, whatever the postures in it (a change of
+    // posture reset the clock until the second smoke, so it never fired).
+    let minute_ago = mind.snaps.first().filter(|s| s.t <= t - 50.0).map(|s| s.mould);
+    if minute_ago.is_some_and(|m0| r.mould > 1.25 * m0) && r.army >= 8.0 {
         return (Posture::Attack, "losing ground, go at its crystals");
     }
     // Pressing: more slime on a pump than the squad could clear (`per`'s
@@ -306,10 +310,14 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
     if r.pumps > 0 && r.pressed as f32 > 50.0 * r.army.max(4.0) {
         return (Posture::Fortify, "slime on a pump");
     }
-    if r.sites > 0 && r.pumps < MOST_PUMPS {
+    // A pump the bank can pay for inside 30 s. Smoke 11-29, step 5 Fair
+    // seed 1: "safe crystals to pump" held 33 soldiers home from 3:35 to
+    // 5:20 on 7 food a second, the bank never reaching a pump's price.
+    let affordable = g.bank + 30.0 * r.income >= r.pump_price;
+    if r.sites > 0 && r.pumps < MOST_PUMPS && affordable {
         return (Posture::Expand, "safe crystals to pump");
     }
-    if r.pumps > 0 && r.income > 5.0 && r.home_mass < 60 {
+    if r.pumps > 0 && r.income > 5.0 && r.home_mass < 60 && r.army < 12.0 {
         // Pumps paying, nothing pressing: build the army at home.
         return (Posture::Expand, "pumps paying, building the army");
     }
@@ -327,12 +335,21 @@ fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sen
     let pumps = r.pumps;
     match pk {
         Posture::Expand => {
-            p.pumps = (pumps + r.sites.min(2)).min(MOST_PUMPS);
+            // One more pump a thought, so soldiers come between them.
+            p.pumps = (pumps + r.sites.min(1)).min(MOST_PUMPS);
             p.up = 1;
-            // Guard by how hard the slime leans on home.
-            p.hold = (4 + r.home_mass / 40).min(20);
-            p.go = 999;
-            p.more = 0;
+            // Guard by how hard the slime leans on home and how fast it
+            // grows (the owner's step 6 win: 9 soldiers before the pumps).
+            p.hold = (4 + r.home_mass / 40 + (r.grow / 10.0) as u32).min(20);
+            // A big squad does not stand at home: it takes crystals and
+            // pumps them (`more`), draining as it goes.
+            if r.army >= 12.0 {
+                p.go = 0;
+                p.more = 2;
+            } else {
+                p.go = 999;
+                p.more = 0;
+            }
             p.take = 0;
         }
         Posture::Fortify => {
