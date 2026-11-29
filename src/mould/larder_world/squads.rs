@@ -503,11 +503,18 @@ pub const SQUAD_QUEUE: usize = 6;
 /// `Squad::link` of a squad not linked.
 pub const NO_LINK: u8 = u8::MAX;
 
-/// How far a squad sent with others (a link or a drag's pick) may stand
-/// from the group's middle at the end, dish cells for each squad past the
-/// first (`squad_cmd`): squads picked far apart close up, a link never
-/// reaches it. A first guess.
-pub const BAND_SPREAD: f32 = 6.0;
+/// Room between squads sent together (a link or a drag's pick), side by
+/// side at the end (`Game::link_offsets`), in formation gaps (`Game::gap`)
+/// from one's outer places to the next one's. Two gaps (one empty place)
+/// was tried first: in a film the squads still read as one long blob, so
+/// three empty places. Replaced `BAND_SPREAD` (2026-11-29).
+pub const LAY_GAP: f32 = 4.0;
+/// The least pace share a squad moving with others walks at while it waits
+/// for the one with furthest to go (`Game::group_pace`).
+pub const GROUP_LEAST: f32 = 0.4;
+/// Steps a squad's place in a row sent together comes in toward the point
+/// to find ground (`Game::squad_cmd`).
+const ONTO_STEPS: usize = 20;
 
 impl Default for Squad {
     fn default() -> Self {
@@ -1467,7 +1474,7 @@ impl<W: World> Game<W> {
             } else {
                 gap(at) > LEAD * sc
             };
-            let step = self.rules.speed * sc * dt * PACE * self.pace(q);
+            let step = self.rules.speed * sc * dt * PACE * self.group_pace(q);
             // Standing to fight (`fight_turn`): the anchor waits, and the
             // members not in reach close up round it.
             let step = if sq.holding && sq.fight && !steering { 0.0 } else { step };
@@ -1759,38 +1766,127 @@ impl<W: World> Game<W> {
     /// every squad linked with it: a move sends each to the point offset by
     /// where it stands in the link, so the link arrives as it walked.
     /// The squads commanded as one with `q` (`Game::linked`), each with how
-    /// far from the point a move sends it (`squad_cmd`): where it stands
-    /// from the group's middle, but no further than `BAND_SPREAD` a squad
-    /// (a drag can pick squads far apart, and sent as they stood they
-    /// arrived just as far apart; a link touches, so it never reaches the
-    /// cap). None for a squad with no one left; one squad alone, (0, 0).
-    pub fn link_offsets(&self, q: usize) -> Vec<(usize, Option<(f32, f32)>)> {
+    /// far from point `to` a move there sends it (`squad_cmd`), fine cells:
+    /// **side by side** across facing `face` (a unit vector; None, the way
+    /// the group is sent from its middle), each squad as wide as its own
+    /// formation at spread `x` (None, each its own spread; a drag sets one
+    /// for all) with `LAY_GAP` gaps between, in the order they stand across
+    /// that facing now, so none crosses another on the way. None for a squad
+    /// with no one left; one squad alone, (0, 0).
+    ///
+    /// Before 2026-11-29 each kept where it stood from the group's middle,
+    /// capped at 6 dish cells a squad past the first (`BAND_SPREAD`), and
+    /// neither a drag's spread nor its facing touched it: two tight blobs of
+    /// 24 (13 cells across) landed 12 cells apart, on top of each other, and
+    /// wider ones worse (the formation review, both reviewers).
+    pub fn link_offsets(&self, q: usize, to: (f32, f32), x: Option<f32>, face: Option<(f32, f32)>) -> Vec<(usize, Option<(f32, f32)>)> {
         let group = self.linked(q);
         if group.len() < 2 {
             return group.into_iter().map(|r| (r, Some((0.0, 0.0)))).collect();
         }
+        let sc = self.s();
         let mids: Vec<Option<(f32, f32)>> = group.iter().map(|&r| self.middle(r)).collect();
         let at = mids.iter().flatten().fold((0.0f32, 0.0f32, 0.0f32), |a, m| (a.0 + m.0, a.1 + m.1, a.2 + 1.0));
         let centre = (at.0 / at.2.max(1.0), at.1 / at.2.max(1.0));
-        let cap = BAND_SPREAD * self.world.scale() * (group.len() - 1) as f32;
-        let off = |m: (f32, f32)| {
-            let (dx, dy) = (m.0 - centre.0, m.1 - centre.1);
-            let k = (cap / dx.hypot(dy).max(1e-6)).min(1.0);
-            (dx * k, dy * k)
+        let face = face.and_then(unit).or_else(|| unit((to.0 - centre.0, to.1 - centre.1))).unwrap_or(self.squads[q].form_face);
+        let across = (-face.1, face.0);
+        // Each live squad's half width across the facing, fine cells
+        // (`Formation::half_width`: a blob's or a ring's furthest place, a
+        // line's or a column's to either side).
+        let half = |r: usize| {
+            let n = self.members(r).len();
+            let spread = x.unwrap_or_else(|| self.spread_own(r)).clamp(SPREADS[0], SPREAD_MOST);
+            self.squads[r].formation.half_width(n) * self.gap() * spread * sc
         };
-        group.into_iter().zip(mids).map(|(r, m)| (r, m.map(off))).collect()
+        let mut row: Vec<(usize, f32, f32)> = group
+            .iter()
+            .zip(&mids)
+            .filter_map(|(&r, m)| m.map(|m| (r, (m.0 - centre.0) * across.0 + (m.1 - centre.1) * across.1, half(r))))
+            .collect();
+        // Left to right across the facing as they stand; a tie by id, so a
+        // replay lays them out the same.
+        row.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+        let between = LAY_GAP * self.gap() * sc;
+        let wide = row.iter().map(|r| 2.0 * r.2).sum::<f32>() + between * (row.len().max(1) - 1) as f32;
+        let mut put = Vec::with_capacity(row.len());
+        let mut edge = -wide / 2.0;
+        for &(r, _, h) in &row {
+            let c = edge + h;
+            put.push((r, (across.0 * c, across.1 * c)));
+            edge += 2.0 * h + between;
+        }
+        group.into_iter().map(|r| (r, put.iter().find(|p| p.0 == r).map(|p| p.1))).collect()
+    }
+
+    /// The pace share squad `q`'s anchor walks at, moving with others
+    /// (`Game::linked`) to their places side by side (`link_offsets`): the
+    /// slowest one's wade (`Game::pace`), and slower still for a squad with
+    /// less of the way left than the one with most, so they arrive together
+    /// (the formation review, 2026-11-29: each walked at its own pace and the
+    /// group came in staggered). 1 for a squad on its own or steered.
+    pub(super) fn group_pace(&self, q: usize) -> f32 {
+        let own = self.pace(q);
+        let group = self.linked(q);
+        if group.len() < 2 || self.squads[q].steer != (0.0, 0.0) {
+            return own;
+        }
+        let left = |r: usize| {
+            let sq = &self.squads[r];
+            let at = sq.anchor.or_else(|| self.middle(r))?;
+            sq.dest.filter(|_| sq.steer == (0.0, 0.0)).map(|d| (d.0 - at.0).hypot(d.1 - at.1))
+        };
+        let Some(mine) = left(q) else { return own };
+        let (mut slow, mut most) = (own, mine);
+        for &r in &group {
+            if r != q {
+                if let Some(l) = left(r) {
+                    slow = slow.min(self.pace(r));
+                    most = most.max(l);
+                }
+            }
+        }
+        // Never under `GROUP_LEAST`: a squad nearly there still closes in,
+        // and one whose way round rock is far longer than its line does not
+        // hold the rest to a crawl.
+        let share = if most > 1e-3 { (mine / most).clamp(GROUP_LEAST, 1.0) } else { 1.0 };
+        slow * share
     }
 
     pub(super) fn squad_cmd(&mut self, c: Cmd) -> bool {
         let q = match c {
-            Cmd::Steer(q, _) | Cmd::SquadOrder(q, _) | Cmd::SquadQueue(q, _) | Cmd::Fire(q, _) | Cmd::Face(q, _) | Cmd::Heal(q) if (q as usize) < SQUADS_MAX => q as usize,
+            Cmd::Steer(q, _) | Cmd::SquadOrder(q, _) | Cmd::SquadQueue(q, _) | Cmd::GroupOrder(q, ..) | Cmd::Fire(q, _) | Cmd::Face(q, _) | Cmd::Heal(q) if (q as usize) < SQUADS_MAX => q as usize,
             _ => return self.squad_one(c),
         };
         let group = self.linked(q);
         if group.len() < 2 {
-            return self.squad_one(c);
+            return self.squad_one(match c {
+                Cmd::GroupOrder(q, o, ..) => Cmd::SquadOrder(q, o),
+                c => c,
+            });
         }
-        let offs = self.link_offsets(q);
+        // A move's point, and the drag's spread and facing it was laid out
+        // at (`Cmd::GroupOrder`; 0 and (0, 0) are each squad's own and the
+        // way the group is sent).
+        let (o, x, face) = match c {
+            Cmd::SquadOrder(_, o) | Cmd::SquadQueue(_, o) => (Some(o), None, None),
+            Cmd::GroupOrder(_, o, x, f) => (Some(o), Some(x).filter(|&x| x > 0.0 && x.is_finite()), Some(f).filter(|f| f.0.is_finite() && f.1.is_finite() && f.0.hypot(f.1) > 1e-4)),
+            _ => (None, None, None),
+        };
+        let offs = match o {
+            Some(Order::Move(x0, y0) | Order::Fight(x0, y0)) => self.link_offsets(q, (x0, y0), x, face),
+            _ => group.iter().map(|&r| (r, None)).collect(),
+        };
+        // A place in rock or off the ground comes in along the row toward
+        // the point till it stands on ground: left to `squad_turn`'s
+        // nearest ground, two squads whose places both lay past a planet's
+        // edge were sent to the same spot and stood as one blob again.
+        let onto = |p: (f32, f32), d: (f32, f32)| {
+            (0..=ONTO_STEPS).map(|i| 1.0 - i as f32 / ONTO_STEPS as f32).map(|t| (d.0 * t, d.1 * t)).find(|o| self.ground(p.0 + o.0, p.1 + o.1)).unwrap_or(d)
+        };
+        let offs: Vec<(usize, Option<(f32, f32)>)> = match o {
+            Some(Order::Move(x0, y0) | Order::Fight(x0, y0)) => offs.into_iter().map(|(r, d)| (r, d.map(|d| onto((x0, y0), d)))).collect(),
+            _ => offs,
+        };
         let shift = |o: Order, d: Option<(f32, f32)>| match (o, d) {
             (Order::Move(x, y), Some(d)) => Order::Move(x + d.0, y + d.1),
             (Order::Fight(x, y), Some(d)) => Order::Fight(x + d.0, y + d.1),
@@ -1801,7 +1897,7 @@ impl<W: World> Game<W> {
             let r8 = r as u8;
             let one = match c {
                 Cmd::Steer(_, d) => Cmd::Steer(r8, d),
-                Cmd::SquadOrder(_, o) => Cmd::SquadOrder(r8, shift(o, m)),
+                Cmd::SquadOrder(_, o) | Cmd::GroupOrder(_, o, ..) => Cmd::SquadOrder(r8, shift(o, m)),
                 Cmd::SquadQueue(_, o) => Cmd::SquadQueue(r8, shift(o, m)),
                 Cmd::Fire(_, p) => Cmd::Fire(r8, p),
                 Cmd::Face(_, p) => Cmd::Face(r8, p),

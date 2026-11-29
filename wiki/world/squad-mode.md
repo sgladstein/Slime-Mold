@@ -140,8 +140,14 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   with one Ctrl + drag, boxes squads: every squad in the box is commanded as
   one, as a link is (moves, queues, volleys, facing, heal, formation, fire
   mode, Hold fire), led by the one you commanded if it was in the box
-  (`Cmd::Band`, `Squad::band`). Sent together, squads picked far apart close
-  up round the click, at most `BAND_SPREAD` (6) cells a squad from the middle.
+  (`Cmd::Band`, `Squad::band`). Sent together, picked or linked squads
+  stand side by side round the click (2026-11-29, `Game::link_offsets`):
+  each as wide as its own formation, four gaps (`LAY_GAP`) between, across
+  the way they are sent or a drag's facing, in the order they stood across
+  it, a drag's spread for all (`Cmd::GroupOrder`); they walk at the slowest
+  one's wade, a squad with less way left slower (down to `GROUP_LEAST`), so
+  they arrive together. Before, each kept where it stood from the middle,
+  capped at 6 cells a squad, and two blobs of 24 landed on top of each other.
   It is a selection, not a link: a click on one squad (Ctrl + click with one
   commanded), its number, its tile or Esc ends it. A plain drag with a squad
   commanded still fires, and Shift + drag still splits. The fire button and

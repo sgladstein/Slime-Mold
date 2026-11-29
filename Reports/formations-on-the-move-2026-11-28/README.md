@@ -153,6 +153,33 @@ to the cursor. Letting go sends the squad, then its spread and facing.
   (window): held a second, the squad has not moved; let go, it faces the
   drag's way at the drag's spread (past 3).
 
+## Squads sent together stand side by side (2026-11-29)
+
+Formations helper 2, from the review https://claude.ai/artifact/4d9J6rhtFB26EHzyp2DpQn.
+`Game::link_offsets` lays a link or a drag's pick out in a row across the
+facing (the drag's, else the way sent), each squad its formation's width,
+`LAY_GAP` gaps between, order across kept; `Game::group_pace` walks them at
+the slowest wade, a shorter way slower (floor `GROUP_LEAST`).
+
+Ignored test `move_tests::probe_group`: 2 and 3 squads of 12 and 24, linked,
+sent to the far crystal on planets 1 and 8, seeds 1-2 (16 walks), run with
+`LAY_GAP` 2 (now 4: the film still read as one blob at 2):
+
+| Measure | main | branch | better / worse |
+|---|---|---|---|
+| Members nearer another squad's middle, 5 s after the last arrives (all walks) | 9-27 each walk | 0 (one walk 1) | 16 / 0 |
+| Mean member distance from its place, 5 s after (cells) | 3.06 | 1.85 | 14 / 2 |
+| Arrival spread, first to last squad (s) | 1.79 | 0.86 | 11 / 4 |
+| Squads 0-1 middles apart at the end (cells) | 0.6-11.5 | 19-29 | |
+
+Sign test on the mixing: p = 2^-16; on places 14 of 16, p ≈ 0.004.
+
+`side-by-side-2026-11-29.jpg`: map fork seed 1, 49 soldiers split into 25 +
+12 + 12, picked together, held move 25 cells east at spread 1.3 facing east,
+`card=buy45/band/ghost1.3@0/release at=1,1.5,2,2.5,9`, `centre=272,112,Z`.
+Top: the ghost (main piles three ghosts on the point; now a row north to
+south). Below: 9 s, zoom 6 and 12.
+
 ## A line dragged 90 degrees off its route (2026-11-29)
 
 Helper 3 of the 11-29 formation review: a drag's facing (`Cmd::FormFace`)

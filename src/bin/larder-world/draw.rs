@@ -1401,7 +1401,7 @@ impl App {
         let held = self.sq.as_ref().and_then(|sq| sq.drag.filter(|d| d.shown && d.order.is_some()).map(|d| (d, sq.route.as_ref())));
         if let (Some((d, route)), true) = (held, g.rules.squads) {
             let preview = route.map(|r| (r.map.as_slice(), r.goal)).unwrap_or((&[], d.at));
-            for (r, off) in g.link_offsets(d.q as usize) {
+            for (r, off) in g.link_offsets(d.q as usize, d.at, (d.sent > 0.0).then_some(d.sent), d.face) {
                 let (Some(off), Some(mid), Some(o)) = (off, g.middle(r), d.order) else { continue };
                 let to = (d.at.0 + off.0, d.at.1 + off.1);
                 let o = match o {
