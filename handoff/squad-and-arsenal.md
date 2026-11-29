@@ -48,15 +48,11 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
-**2026-11-29, squads sent together stand side by side (formations helper 2,
-review https://claude.ai/artifact/4d9J6rhtFB26EHzyp2DpQn).**
-`Game::link_offsets(q, to, spread, face)` lays a link or pick out in a row
-across the facing (drag's, else the way sent), each its formation's width,
-`LAY_GAP` 4 gaps between, current order kept; `BAND_SPREAD` is gone.
-`Cmd::GroupOrder` (replay `gorder`) carries a drag's spread and facing;
-`Game::group_pace` walks the group at its slowest wade, shorter ways slower
-(floor `GROUP_LEAST` 0.4). Probe `move_tests::probe_group` (ignored).
-
+**2026-11-29, wall builders keep their approach side (owner 06:37Z).**
+`goal_raw` pushes a builder within `near` out to the side of its squad's
+middle (or its own spot outside squads; home side when the middle is on
+the line), not `Building::home`. Test `builders_stay_on_the_side_they_came_from`
+(home flipped away from the squad; failed on main, seed 1).
 **2026-11-29, line frontage and walk facing (helper 3 of the formations
 review, branch `claude/project-thread-wspxk8`).** `Squad::frontage`
 (abreast, for how many; `Game::frontage`, `line_per`) is set on a line
@@ -65,6 +61,15 @@ pick or send and holds while the squad is no bigger than it was set for.
 and turns `form_face` on arrival in `squad_turn`; a send or WASD steer
 clears it. Open: a Shift-queued drag's facing still goes when the next leg
 is sent (as before); the main formations thread owns that press path.
+
+**2026-11-29, squads sent together stand side by side (formations helper 2,
+review https://claude.ai/artifact/4d9J6rhtFB26EHzyp2DpQn).**
+`Game::link_offsets(q, to, spread, face)` lays a link or pick out in a row
+across the facing (drag's, else the way sent), each its formation's width,
+`LAY_GAP` 4 gaps between, current order kept; `BAND_SPREAD` is gone.
+`Cmd::GroupOrder` (replay `gorder`) carries a drag's spread and facing;
+`Game::group_pace` walks the group at its slowest wade, shorter ways slower
+(floor `GROUP_LEAST` 0.4). Probe `move_tests::probe_group` (ignored).
 
 **2026-11-29, pump income flattened (owner 06:41Z, thread "Balance check
 the walls").** `pump_draw` = (`pump_rate` 5 + `pump_root` 0.22 x sqrt(start
