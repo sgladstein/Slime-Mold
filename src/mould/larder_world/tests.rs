@@ -3674,13 +3674,10 @@ fn walls_in_quick_succession_let_a_walking_map_finish() {
 /// it, and a drag's spread widens the row.
 #[test]
 fn a_group_sent_together_stands_side_by_side() {
-    let mut g = squads(8);
-    g.bank = 1e6;
-    for _ in 0..47 {
-        g.apply(Cmd::Buy);
-    }
+    // Open ground (`narrow_tests::door_map` with no wall): the small dish
+    // had no room for a row of two squads of 24.
+    let mut g = super::move_tests::move_game(&super::narrow_tests::door_map(0.0, 0.0, 0.0), 1, 48);
     g.apply(Cmd::Active(0));
-    off_the_crystal(&mut g);
     let sc = g.s();
     let m = g.middle(0).unwrap();
     let b = g.split(0, (m.0, m.1 - 30.0)).expect("a split");
@@ -3691,30 +3688,31 @@ fn a_group_sent_together_stands_side_by_side() {
     }
     let need = |g: &Game<_>, x: f32| half(g, 0, x) + half(g, b, x) + LAY_GAP * g.gap() * sc;
     let side = |p: (f32, f32), f: (f32, f32)| p.0 * -f.1 + p.1 * f.0;
-    // Sent east: they stand apart across it (north and south), the one
-    // north now north still, the point between them.
-    let to = (m.0 + 40.0 * sc, m.1);
-    let to = g.nearest_standable(to, 20.0 * sc).unwrap_or(to);
-    let (nb, n0) = (side(g.middle(b).unwrap(), (1.0, 0.0)), side(g.middle(0).unwrap(), (1.0, 0.0)));
+    // Sent 40 cells off: they stand apart across the way sent, the one on
+    // the left still on the left, the point between them.
+    let to = open_near(&g, 40.0);
+    let c = ((g.middle(0).unwrap().0 + g.middle(b).unwrap().0) / 2.0, (g.middle(0).unwrap().1 + g.middle(b).unwrap().1) / 2.0);
+    let l = (to.0 - c.0).hypot(to.1 - c.1);
+    let dir = ((to.0 - c.0) / l, (to.1 - c.1) / l);
+    let (nb, n0) = (side(g.middle(b).unwrap(), dir), side(g.middle(0).unwrap(), dir));
     assert!(g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1))));
     let (d0, db) = (g.squads[0].dest.unwrap(), g.squads[b].dest.unwrap());
     let apart = (d0.0 - db.0).hypot(d0.1 - db.1);
     assert!(apart >= need(&g, g.spread_own(0)) - 0.01, "{} cells apart, {} needed", apart / sc, need(&g, g.spread_own(0)) / sc);
-    let c = ((g.middle(0).unwrap().0 + g.middle(b).unwrap().0) / 2.0, (g.middle(0).unwrap().1 + g.middle(b).unwrap().1) / 2.0);
-    let l = (to.0 - c.0).hypot(to.1 - c.1);
-    let dir = ((to.0 - c.0) / l, (to.1 - c.1) / l);
     let along = ((d0.0 - db.0) * dir.0 + (d0.1 - db.1) * dir.1).abs();
     assert!(along < 0.05 * apart, "side by side across the way sent, not one behind the other: {along} of {apart}");
     assert_eq!(side(db, dir) < side(d0, dir), nb < n0, "the order across is kept");
     // A drag: wider spread, facing south. The row lies east-west, wider.
-    let gm = Cmd::GroupOrder(0, Order::Move(to.0, to.1), 2.6, (0.0, 1.0));
+    // (Spread 1.6: at 2.6 the row of two 25s is 80 cells, past this small
+    // dish's ground, and the walk was refused.)
+    let gm = Cmd::GroupOrder(0, Order::Move(to.0, to.1), 1.6, (0.0, 1.0));
     assert_eq!(Cmd::parse(&gm.to_line()), Some(gm));
     assert!(g.apply(gm));
     let (d0, db) = (g.squads[0].dest.unwrap(), g.squads[b].dest.unwrap());
     assert!((d0.1 - db.1).abs() < 0.01, "the row lies across the drag's facing: {d0:?} {db:?}");
-    assert!((d0.0 - db.0).abs() >= need(&g, 2.6) - 0.01, "the drag's spread widens the row");
+    assert!((d0.0 - db.0).abs() >= need(&g, 1.6) - 0.01, "the drag's spread widens the row");
     // The row's own middle (its outer edges') is the point.
-    let (h0, hb) = (half(&g, 0, 2.6), half(&g, b, 2.6));
+    let (h0, hb) = (half(&g, 0, 1.6), half(&g, b, 1.6));
     let (lo, hi) = ((d0.0 - h0).min(db.0 - hb), (d0.0 + h0).max(db.0 + hb));
     assert!(((lo + hi) / 2.0 - to.0).abs() < 0.01 && (d0.1 - to.1).abs() < 0.01, "the row is centred on the point");
     // It walks there and stands as two: no member nearer the other squad's

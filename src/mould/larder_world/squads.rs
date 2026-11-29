@@ -421,6 +421,9 @@ pub const LAY_GAP: f32 = 4.0;
 /// The least pace share a squad moving with others walks at while it waits
 /// for the one with furthest to go (`Game::group_pace`).
 pub const GROUP_LEAST: f32 = 0.4;
+/// Steps a squad's place in a row sent together comes in toward the point
+/// to find ground (`Game::squad_cmd`).
+const ONTO_STEPS: usize = 20;
 
 impl Default for Squad {
     fn default() -> Self {
@@ -1545,6 +1548,17 @@ impl<W: World> Game<W> {
         let offs = match o {
             Some(Order::Move(x0, y0) | Order::Fight(x0, y0)) => self.link_offsets(q, (x0, y0), x, face),
             _ => group.iter().map(|&r| (r, None)).collect(),
+        };
+        // A place in rock or off the ground comes in along the row toward
+        // the point till it stands on ground: left to `squad_turn`'s
+        // nearest ground, two squads whose places both lay past a planet's
+        // edge were sent to the same spot and stood as one blob again.
+        let onto = |p: (f32, f32), d: (f32, f32)| {
+            (0..=ONTO_STEPS).map(|i| 1.0 - i as f32 / ONTO_STEPS as f32).map(|t| (d.0 * t, d.1 * t)).find(|o| self.ground(p.0 + o.0, p.1 + o.1)).unwrap_or(d)
+        };
+        let offs: Vec<(usize, Option<(f32, f32)>)> = match o {
+            Some(Order::Move(x0, y0) | Order::Fight(x0, y0)) => offs.into_iter().map(|(r, d)| (r, d.map(|d| onto((x0, y0), d)))).collect(),
+            _ => offs,
         };
         let shift = |o: Order, d: Option<(f32, f32)>| match (o, d) {
             (Order::Move(x, y), Some(d)) => Order::Move(x + d.0, y + d.1),

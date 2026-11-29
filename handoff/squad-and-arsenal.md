@@ -69,7 +69,8 @@ across the facing (drag's, else the way sent), each its formation's width,
 `LAY_GAP` 4 gaps between, current order kept; `BAND_SPREAD` is gone.
 `Cmd::GroupOrder` (replay `gorder`) carries a drag's spread and facing;
 `Game::group_pace` walks the group at its slowest wade, shorter ways slower
-(floor `GROUP_LEAST` 0.4). Probe `move_tests::probe_group` (ignored).
+(floor `GROUP_LEAST` 0.4). A place off the ground comes in along the row
+till it stands on ground (`ONTO_STEPS`). Probe `move_tests::probe_group` (ignored).
 
 **2026-11-29, pump income flattened (owner 06:41Z, thread "Balance check
 the walls").** `pump_draw` = (`pump_rate` 5 + `pump_root` 0.22 x sqrt(start
