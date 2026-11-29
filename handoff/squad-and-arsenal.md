@@ -53,6 +53,15 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 middle (or its own spot outside squads; home side when the middle is on
 the line), not `Building::home`. Test `builders_stay_on_the_side_they_came_from`
 (home flipped away from the squad; failed on main, seed 1).
+**2026-11-29, line frontage and walk facing (helper 3 of the formations
+review, branch `claude/project-thread-wspxk8`).** `Squad::frontage`
+(abreast, for how many; `Game::frontage`, `line_per`) is set on a line
+pick or send and holds while the squad is no bigger than it was set for.
+`Squad::end_face`: `Cmd::FormFace` on a squad with a `dest` waits there
+and turns `form_face` on arrival in `squad_turn`; a send or WASD steer
+clears it. Open: a Shift-queued drag's facing still goes when the next leg
+is sent (as before); the main formations thread owns that press path.
+
 **2026-11-29, pump income flattened (owner 06:41Z, thread "Balance check
 the walls").** `pump_draw` = (`pump_rate` 5 + `pump_root` 0.22 x sqrt(start
 food) + `pump_share` 0 x food) x level rate: run seed 1 planets 1-4 go from
