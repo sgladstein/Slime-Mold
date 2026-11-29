@@ -92,6 +92,9 @@ $ArmDials = @{
     # The bot thread (11-29, PR #956): the commander, which re-decides its
     # posture every 5 s from the map. Needs a build with #956.
     "think"     = "think=1"
+    # The bot thread (11-29, PR #977): the commander with the trained
+    # danger net. Needs a build with #977.
+    "think2"    = "think=2"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }
