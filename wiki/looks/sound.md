@@ -2,20 +2,24 @@
 title: Sound
 kind: look
 status: current
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - Reports/kit-sounds-2026-11-24/README.md
   - Reports/larder-sound-2026-11-12.md
   - Reports/mould-sound-2026-11-10.md
   - Reports/music-bed-2026-11-22/README.md
   - Reports/music-loops-2026-11-28/README.md
+  - Reports/slime-voices-2026-11-29/README.md
   - Reports/sound-mix-2026-11-28/README.md
   - Reports/sound-pass-2026-11-20.md
 code:
+  - ATTACK_FADE
   - BAL_GUN
   - CALM_RMS
   - CHEW_GAP
   - CRACK_GAP
+  - Cave
+  - Creature
   - DEFAULT_MASTER
   - Ear::far
   - FAR_LP_HZ
@@ -42,8 +46,10 @@ code:
   - TOUCH_FULL
   - VERB_HP_HZ
   - VOICE_LEVEL
+  - VOICE_REST
   - VoiceBank
   - WorldListener
+  - WorldListener::attack
   - WorldListener::bangs
   - WorldListener::chew
   - WorldListener::pops
@@ -88,6 +94,7 @@ buildings, the menus and the end of a planet sound too (`WorldListener::pops`,
 `App::click_sound`).
 The kit's own voices: [below](#the-kits-voices).
 The balance and a wall being eaten: [below](#the-balance).
+The slime's voice at rest: [below](#the-balance).
 The music bed and the planet's air: [The score](#the-score).
 
 Keeping it playing: [below](#keeping-it-playing).
@@ -100,9 +107,35 @@ command's level is scaled once in the voice bank, guns down 6 dB, hits
 down 3 dB, the slime's drone, textures and grains up (`BAL_GUN` and its
 neighbours), and the music 9.5 dB up (`SCORE_LEVEL` 0.36). Before it a
 planet 2 fight was 56% guns and hits, 8% music, 7% drone and 1-2% for
-each other slime sound. **A wall being eaten** gnaws (`WorldListener::chew`,
+each other slime sound. **Guns down again** (2026-11-29, "They still
+dominate"): `BAL_GUN` 0.5 -> 0.3 and `BAL_IMPACT` 0.7 -> 0.55, shots 10.5 dB
+under where they were before E; a shot is a sharp transient, so it reads
+louder than its share of the energy. **A wall being eaten** gnaws (`WorldListener::chew`,
 `CHEW_GAP`), faster and louder as the slime bites harder, and a cell
 worn through cracks (`CRACK_GAP`); silent when the biting stops.
+
+**O mutes, P pauses** (2026-11-29): twice the sound "went out on a pause"
+until a restart. O, beside P, sets the master to 0, which the silence
+check (`device::SILENT`) counts as meant. A mute now says "Sound is off: O
+turns it back on" on every pause, and the play log writes `sound key t=..
+off`; the 10 s sound line shows `master=0.000`.
+
+**The slime's voice is a deep creature** (2026-11-29, his pick B4 of
+four blends, after A of four directions and six creatures): the beast's
+slow breath and a growl that opens in an attack, the gut's deep groans
+and a slow low rumble (no bubbling), snarls on the worst moments, all in
+the titan's long dark cave (`sound::creature`, `Creature`, `Cave`, RT60
+6 s). `SoundCmd::Body` carries `attack` (`WorldListener::attack`; a
+cut-off piece's charge). Its own rest is about 14 dB under its attack,
+so `VOICE_REST` went 0.2 -> 0.6. Pages and sketches:
+`Reports/slime-voices-2026-11-29/`.
+
+**The slime's voice at rest** (2026-11-29): the breathing drone sits at
+`VOICE_REST` (14 dB down) unless the slime attacks (`WorldListener::attack`:
+bites on soldiers, a raid marching, a raid, surge, mini-boss or wall bite
+fading over `ATTACK_FADE`); it was 22% of a fight's energy all planet.
+Four voice directions await the owner's pick
+([slime voices](../../Reports/slime-voices-2026-11-29/README.md)).
 
 ## The kit's voices
 
@@ -179,6 +212,9 @@ rolls.
   intensity of the fight. Make sure everything transitions well because you
   don't want to start building one pump which takes only a few seconds and
   then the music just cuts in and out." The heat, the hold and four layers.
+- 2026-11-29 05:05Z: "music is so much better. the slime sound needs an
+  overhall and probably quieter except maybe during attacks". The voice at
+  rest, and four directions.
 - 2026-11-28 21:52Z: "Still have a bug where the sound cuts out at some
   point during play"; 21:55Z: everything goes silent, only a restart brings
   it back, nothing changed in his audio. His logs had the stream calling
@@ -216,6 +252,7 @@ rolls.
 
 ## Sources
 
+- [slime-voices-2026-11-29](../../Reports/slime-voices-2026-11-29/README.md); the voices page, clips and sketch code in that folder.
 - [music-loops-2026-11-28](../../Reports/music-loops-2026-11-28/README.md); the directions and loops pages and clips in that folder.
 - [sound-mix-2026-11-28](../../Reports/sound-mix-2026-11-28/README.md); the mix test page and clips in that folder.
 - [kit-sounds-2026-11-24](../../Reports/kit-sounds-2026-11-24/README.md); clips in that folder.

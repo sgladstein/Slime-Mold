@@ -89,6 +89,9 @@ $ArmDials = @{
     # each planet's slime (counter=1); this arm turns that off to measure it.
     # Needs a build with #952.
     "nocounter" = "counter=0"
+    # The bot thread (11-29, PR #956): the commander, which re-decides its
+    # posture every 5 s from the map. Needs a build with #956.
+    "think"     = "think=1"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }

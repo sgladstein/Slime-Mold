@@ -43,6 +43,8 @@
 use super::*;
 use std::cell::RefCell;
 
+mod think;
+
 /// A plan: the dials one strategy is played by.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Plan {
@@ -367,6 +369,11 @@ pub(super) struct Plan {
     /// to the heaviest slime, which the squad then raises as any ghost.
     /// 0: never.
     pub wallin: f32,
+    /// **The commander** (11-29, `strat/think.rs`): 1 reads the map, the
+    /// slime and the squad every 5 s and picks a posture (expand, fortify,
+    /// harvest, attack, fall back, mop up) that rewrites the economy and
+    /// timing dials; 0 plays the dials as given.
+    pub think: u32,
 }
 
 /// The run's loadout the holding groups fire with `arm=1` (`Run::loadouts`:
@@ -433,6 +440,7 @@ impl Default for Plan {
             clock: 480.0,
             push: 40.0,
             wallin: 0.0,
+            think: 0,
         }
     }
 }
@@ -461,7 +469,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 57] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter"];
+    pub const DIALS: [&'static str; 58] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -512,6 +520,7 @@ impl Plan {
             "shop" => self.shop = v.split('/').filter(|s| !s.is_empty()).map(String::from).collect(),
             "cards" => self.cards = whole(v)?.min(2),
             "counter" => self.counter = whole(v)?.min(1),
+            "think" => self.think = whole(v)?.min(1),
             "own" => self.own = Some(v.split('/').filter(|s| !s.is_empty()).map(String::from).collect()),
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
             "kite" => self.kite = num(v)?.clamp(0.0, 1.0),
@@ -655,6 +664,8 @@ struct Memory {
     pushing: Option<usize>,
     /// The wall-in arc was laid (`Plan::wallin`).
     walled_in: bool,
+    /// The commander (`Plan::think`).
+    mind: think::Mind,
 }
 
 thread_local! {
@@ -683,6 +694,15 @@ pub(super) fn tally() -> (u32, usize, [u32; 4]) {
 /// home (`regroup`).
 pub(super) fn switched() -> [u32; 2] {
     MEM.with_borrow(|m| m.switched)
+}
+
+/// The commander's row for the league (`Plan::think`): seconds in each
+/// posture (expand/fortify/harvest/attack/fallback/mop) and changes.
+pub(super) fn thought() -> String {
+    MEM.with_borrow(|m| {
+        let s = m.mind.secs;
+        format!("{}/{}/{}/{}/{}/{}:{}", s[0], s[1], s[2], s[3], s[4], s[5], m.mind.changes)
+    })
 }
 
 /// Turns the squad stepped back from fire (`Plan::fire`).
@@ -1117,7 +1137,15 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     let mut sense = Sense::of(g);
     let mopping = sense.mop(p.mop);
     let cs = g.world.crystals();
-    let home = MEM.with_borrow(|mm| mm.home).unwrap_or(g.larder);
+    // The commander (`Plan::think`) rewrites the plan's dials, then the
+    // turn plays them.
+    let p = if p.think > 0 {
+        MEM.with_borrow_mut(|mm| think::think(g, mm, &sense, range));
+        MEM.with_borrow(|mm| mm.plan.clone())
+    } else {
+        p
+    };
+    let home = MEM.with_borrow(|mm| mm.mind.post.or(mm.home)).unwrap_or(g.larder);
     let quiet = |g: &Game<GpuWorld>, c: usize| g.world.walkers_in(cs[c].0, g.world.crystal_r(c) + 0.7 * range) < 30;
 
     // ---- Wall in first (`Plan::wallin`): three pieces across 120 degrees
@@ -1507,7 +1535,8 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     }
     // Home: guard the first pump (or the landing) until `go` soldiers;
     // with no pump to guard and no plan to build one, drain as the run bot.
-    let has_home = MEM.with_borrow(|mm| mm.home.is_some()) || p.pumps > 0 || regrouping;
+    // The commander's stay-home postures (`go` 999) keep home even with no pump.
+    let has_home = MEM.with_borrow(|mm| mm.home.is_some()) || p.pumps > 0 || regrouping || (p.think > 0 && p.go >= 999);
     if !out && has_home {
         let o = Order::Guard(home.0, home.1);
         if fresh_order(g, o) && dist(m, home) > 0.25 * range {
@@ -1937,5 +1966,7 @@ mod tests {
         assert!(Plan::parse("rush,body=x").is_err());
         assert!(Plan::parse("pumps=x").is_err());
         assert_eq!(Plan::parse("").unwrap(), Plan::default());
+        assert_eq!(Plan::parse("bot,think=1").unwrap().think, 1);
+        assert_eq!(Plan::default().think, 0);
     }
 }

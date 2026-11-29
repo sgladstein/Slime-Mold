@@ -90,6 +90,17 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   had carried a Germ to the Sporer; with one the bot won its first
   step 7 games (lavapipe, seed 1 Safe). Review doc and road map:
   https://claude.ai/artifact/DQVT8SysMzYzCkpAmDNtXj.
+- **The commander** (`think=1`, off by default until a PC curve beats
+  today's plan; `strat/think.rs`, the same thread, 11-29, after the
+  owner's "Any strategy that is just always build 4 pumps is bad"):
+  every 5 s it reads the crystals (safe pumpable sites near home), the
+  slime (size, gross growth, slime on each pump) and the squad (army,
+  losses, kills a soldier learned in the game), picks a posture
+  (expand, fortify, harvest, attack, fall back, mop up) held at least
+  20 s, and rewrites the economy and timing dials the turn plays.
+  `THINK_LOG=1` prints each decision and its numbers; the league row
+  gains `think=E/F/H/A/B/M:changes` (seconds per posture). Hand-set dial
+  tests (pumps, hold10, mop) are stopped: bot work builds this.
 
 ## Next, in order
 

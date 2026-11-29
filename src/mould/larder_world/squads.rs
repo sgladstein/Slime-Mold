@@ -91,6 +91,13 @@ pub enum Formation {
 
 /// The most soldiers abreast in a line; more stand in ranks behind it.
 pub const LINE_MOST: usize = 16;
+
+/// How many abreast a line of `n` forms (`Squad::frontage` holds it as
+/// soldiers die): the fewest ranks of at most `LINE_MOST`, as even as
+/// they go (17 stand 2 x 9, 16 stand 1 x 16).
+pub fn line_per(n: usize) -> usize {
+    n.div_ceil(n.div_ceil(LINE_MOST).max(1)).max(1)
+}
 /// The widest spread a drag can set (`Cmd::Spread`), against the tightest:
 /// none (owner 2026-11-28 21:59Z: "The formation spread has a max that too
 /// small. I would say no max at all"; 3.0 from 06:12Z till then). A drag
@@ -242,7 +249,14 @@ impl Formation {
     /// squad reshuffled as the mouse moved; now it faces the way the squad
     /// was last sent, which only an order changes.
     pub fn offset_facing(self, r: usize, n: usize, gap: f32, face: (f32, f32)) -> (f32, f32) {
-        let (x, y) = self.offset(r, n, gap);
+        self.offset_facing_per(r, n, line_per(n), gap, face)
+    }
+
+    /// `offset_facing` with a line `per` abreast (`Game::frontage`); the
+    /// other shapes ignore it.
+    pub fn offset_facing_per(self, r: usize, n: usize, per: usize, gap: f32, face: (f32, f32)) -> (f32, f32) {
+        let (x, y) = self.unit_offset_per(r, n, per);
+        let (x, y) = (x * gap, y * gap);
         if !self.faces() {
             return (x, y);
         }
@@ -255,7 +269,12 @@ impl Formation {
     /// ring (any way round), the furthest to either side for a line or a
     /// column.
     pub fn half_width(self, n: usize) -> f32 {
-        (0..n).map(|r| self.unit_offset(r, n)).map(|o| if self.faces() { o.1.abs() } else { o.0.hypot(o.1) }).fold(0.0, f32::max)
+        self.half_width_per(n, line_per(n))
+    }
+
+    /// `half_width` with a line `per` abreast (`Game::frontage`).
+    pub fn half_width_per(self, n: usize, per: usize) -> f32 {
+        (0..n).map(|r| self.unit_offset_per(r, n, per)).map(|o| if self.faces() { o.1.abs() } else { o.0.hypot(o.1) }).fold(0.0, f32::max)
     }
 
     /// Ranks `per` abreast, centred on the anchor, the front rank ahead
@@ -288,13 +307,14 @@ impl Formation {
     }
 
     fn unit_offset(self, r: usize, n: usize) -> (f32, f32) {
+        self.unit_offset_per(r, n, line_per(n))
+    }
+
+    fn unit_offset_per(self, r: usize, n: usize, per: usize) -> (f32, f32) {
         let gap = 1.0;
         match self {
             Formation::Blob => hex_place(r, n).unwrap_or_else(|| slot(r, gap)),
-            Formation::Line => {
-                let per = n.div_ceil(n.div_ceil(LINE_MOST).max(1));
-                Formation::ranks(r, n, per)
-            }
+            Formation::Line => Formation::ranks(r, n, per.min(n.max(1))),
             Formation::Column => Formation::ranks(r, n, 2),
             Formation::Ring => {
                 if n <= 1 {
@@ -350,6 +370,24 @@ pub struct Squad {
     /// The way a line or a column faces: the way it was last sent
     /// (`Cmd::SquadOrder`), a unit vector.
     pub form_face: (f32, f32),
+    /// A drag's facing (`Cmd::FormFace`) waiting for the walk to end: a
+    /// line or a column walks facing the way it was sent and turns to this
+    /// once it arrives (`squad_turn`). Turned at once, as from 2026-11-28
+    /// till the formation review of 11-29, a line sent 90 degrees off its
+    /// facing walked as a wall across its route: the squeeze and the funnel
+    /// measure the ground across the way it walks, its width was measured
+    /// across the facing, so it walked into rock and knotted on its anchor.
+    #[serde(default)]
+    pub end_face: Option<(f32, f32)>,
+    /// A line's frontage: how many abreast, and the most soldiers it was
+    /// set for (0, 0: `line_per` of the count). Set when the line is picked
+    /// or sent, kept as soldiers die so the rear ranks step up and the last
+    /// rank runs short; a squad grown past the count takes `line_per` again
+    /// (`Game::frontage`). By count alone, before the 11-29 review, a line
+    /// of 17 stood 2 x 9 and at 16 became 1 x 16, twice as wide, and every
+    /// soldier walked to a new place mid-fight.
+    #[serde(default)]
+    pub frontage: (u16, u16),
     /// The spread it walks at now, against the blob's tightest (as a
     /// `SPREADS` entry), while the ground is narrower than its own spread
     /// (`Rules::squeeze`, `Game::squeeze_turn`); 0 when it stands at its
@@ -473,6 +511,8 @@ impl Default for Squad {
             spread: 0,
             spread_x: 0.0,
             form_face: (1.0, 0.0),
+            end_face: None,
+            frontage: (0, 0),
             squeeze: 0.0,
             fire: None,
             anchor: None,
@@ -637,6 +677,23 @@ impl<W: World> Game<W> {
         r + (RIM + self.gap()) * self.s()
     }
 
+    /// How many abreast squad `q` stands as a line of `n` (`Squad::frontage`).
+    pub fn frontage(&self, q: usize, n: usize) -> usize {
+        let (per, of) = self.squads[q].frontage;
+        if per > 0 && n <= of as usize { per as usize } else { line_per(n) }
+    }
+
+    /// Sets squad `q`'s line frontage for its size now (`Squad::frontage`):
+    /// a line picked or sent. Other shapes clear it.
+    fn set_frontage(&mut self, q: usize) {
+        let n = self.members(q).len();
+        self.squads[q].frontage = if self.squads[q].formation == Formation::Line && n > 0 {
+            (line_per(n).min(u16::MAX as usize) as u16, n.min(u16::MAX as usize) as u16)
+        } else {
+            (0, 0)
+        };
+    }
+
     /// Where squad `q`'s soldiers would stand round point `at` (fine cells)
     /// at exact spread `x` and facing `face`, fine cells: the window's ghost
     /// of the formation while the move button is held (owner 2026-11-28
@@ -667,7 +724,7 @@ impl<W: World> Game<W> {
             _ => at,
         };
         (0..n)
-            .map(|r| f.offset_facing(r, n, gap, face))
+            .map(|r| f.offset_facing_per(r, n, self.frontage(q, n), gap, face))
             .map(|o| match round.and_then(|(c, rr)| self.ring_spot(c, rr, o)) {
                 Some(p) => (p, self.standable(p.0, p.1)),
                 None => {
@@ -713,7 +770,7 @@ impl<W: World> Game<W> {
         let sq = self.squads[q];
         // The formation's half width at a gap of 1: its width at spread f
         // is 2 * far * gap * f + gap (`formation_width`).
-        let far = sq.formation.half_width(n);
+        let far = sq.formation.half_width_per(n, self.frontage(q, n));
         let gap = self.gap();
         let cap = (2.0 * far * gap * own + gap) * sc;
         let free = pts.iter().map(|&p| {
@@ -743,7 +800,7 @@ impl<W: World> Game<W> {
         };
         let sc = self.s();
         let gap = self.gap();
-        let need = (2.0 * self.squads[q].formation.half_width(m.len()) * gap * SPREADS[0] + gap) * sc;
+        let need = (2.0 * self.squads[q].formation.half_width_per(m.len(), self.frontage(q, m.len())) * gap * SPREADS[0] + gap) * sc;
         self.columns[q].trail.iter().rev().step_by(4).take_while(|&&p| proj(p) >= tail).all(|&p| {
             let (l, r) = self.across(p, dir, need);
             l + r >= need
@@ -895,7 +952,7 @@ impl<W: World> Game<W> {
             return o;
         }
         let sq = self.squads[q];
-        sq.formation.offset_facing(r, n, self.form_gap(q), sq.form_face)
+        sq.formation.offset_facing_per(r, n, self.frontage(q, n), self.form_gap(q), sq.form_face)
     }
 
     /// Matches squad `q`'s members to its formation's places round
@@ -921,13 +978,14 @@ impl<W: World> Game<W> {
         let sc = self.s();
         let gap = self.form_gap(q);
         let sq = self.squads[q];
+        let per = self.frontage(q, n);
         let col = &self.columns[q];
         let places: Vec<(f32, f32)> = if col.on && col.places.len() == n {
             col.places.iter().map(|o| (centre.0 + o.0 * sc, centre.1 + o.1 * sc)).collect()
         } else {
             (0..n)
             .map(|r| {
-                let o = sq.formation.offset_facing(r, n, gap, sq.form_face);
+                let o = sq.formation.offset_facing_per(r, n, per, gap, sq.form_face);
                 self.ring_place(q, centre, o).unwrap_or((centre.0 + o.0 * sc, centre.1 + o.1 * sc))
             })
             .collect()
@@ -1457,6 +1515,12 @@ impl<W: World> Game<W> {
                         self.squads[q].rank_at = (f32::NAN, f32::NAN);
                     }
                     self.funnel_stop(q);
+                    // A drag's facing, held for the walk: it turns now, and
+                    // standing, it is matched to the turned places
+                    // (`rerank`, uncrossed by `rank_squad`).
+                    if let Some(f) = self.squads[q].end_face.take() {
+                        self.squads[q].form_face = f;
+                    }
                     self.squad_next(q);
                     continue;
                 }
@@ -1720,7 +1784,11 @@ impl<W: World> Game<W> {
     /// or a build sets it to work (`Game::cover_turn` notices it done).
     pub(super) fn send_squad(&mut self, q: usize, o: Order) {
         // A line or a column faces the way it is sent (`Squad::form_face`),
-        // and keeps that facing till the next order.
+        // and keeps that facing till the next order or, after a drag, till
+        // it arrives (`Squad::end_face`). A line takes its frontage for its
+        // size now (`Squad::frontage`).
+        self.squads[q].end_face = None;
+        self.set_frontage(q);
         if let (Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y), Some(m)) = (o, self.middle(q)) {
             if (x - m.0).hypot(y - m.1) > 2.0 * self.s() {
                 if let Some(f) = unit((x - m.0, y - m.1)) {
@@ -1777,6 +1845,10 @@ impl<W: World> Game<W> {
                 if d != (0.0, 0.0) {
                     self.squads[q].dest = None;
                     self.squads[q].round = None;
+                    // Steering never turns a line or a column (owner
+                    // 2026-11-28 17:07Z): a drag's facing still waiting
+                    // for the walk's end goes with the walk.
+                    self.squads[q].end_face = None;
                     self.squads[q].fight = false;
                     self.squads[q].heal = false;
                     self.squads[q].guard = None;
@@ -2041,6 +2113,12 @@ impl<W: World> Game<W> {
             Cmd::FormFace(q, x, y) if ok(q) => {
                 let q = q as usize;
                 let Some(f) = unit((x, y)).filter(|_| x.is_finite() && y.is_finite()) else { return false };
+                // On its way, it walks facing the way it goes and turns on
+                // arriving (`Squad::end_face`).
+                if self.squads[q].dest.is_some() {
+                    self.squads[q].end_face = Some(f);
+                    return true;
+                }
                 let was = self.squads[q].form_face;
                 self.squads[q].form_face = f;
                 if was != f && self.idle(q) && !self.squads[q].heal {
@@ -2059,6 +2137,7 @@ impl<W: World> Game<W> {
                     self.squads[q].spread_x = 0.0;
                 }
                 self.squads[q].spread = spread;
+                self.set_frontage(q);
                 // A squad standing still forms up where it stands (`form_up`).
                 if was != (f, spread) && self.idle(q) && !self.squads[q].heal {
                     self.form_up(q);

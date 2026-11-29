@@ -1,0 +1,93 @@
+<title>Plasmodia Deep Creature</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one listening column; each sound role a section; each candidate a row with two players and a verdict. */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --ink:#18201b; --muted:#5d6a62; --line:#d7ddd8;
+  --accent:#2f7d5b; --accent-ink:#ffffff; --keep:#2f7d5b; --maybe:#b07a18; --no:#b0443a; --today:#e7ece8;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#18201b; --ink:#e4ebe6; --muted:#9aa8a0; --line:#2b352f;
+  --accent:#5cc196; --accent-ink:#0d1410; --keep:#5cc196; --maybe:#e0aa45; --no:#e2776c; --today:#1f2a24; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#18201b; --ink:#e4ebe6; --muted:#9aa8a0; --line:#2b352f;
+  --accent:#5cc196; --accent-ink:#0d1410; --keep:#5cc196; --maybe:#e0aa45; --no:#e2776c; --today:#1f2a24; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+.wrap{max-width:880px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.3rem}
+p{margin:0;max-width:65ch}
+.lead{display:grid;gap:10px;color:var(--muted)}
+.lead strong{color:var(--ink)}
+.status{font:13px var(--mono);color:var(--muted)}
+section{display:grid;gap:12px}
+.sec-head{display:grid;gap:6px}
+.sec-head p{color:var(--muted)}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:3.2rem minmax(0,1fr);gap:12px}
+.row.today{background:var(--today)}
+.tag{font:600 15px var(--mono);color:var(--accent);padding-top:2px}
+.body{display:grid;gap:10px;min-width:0}
+.name{font-weight:600}
+.meta{font:12.5px var(--mono);color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.meta a{color:inherit}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.players label{display:grid;gap:3px;font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+audio{width:100%;height:36px}
+.verdict{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.verdict button{font:500 14px var(--body);border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
+.verdict button:focus-visible,.note:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.verdict button[aria-pressed="true"][data-v="keep"]{background:var(--keep);border-color:var(--keep);color:var(--accent-ink)}
+.verdict button[aria-pressed="true"][data-v="maybe"]{background:var(--maybe);border-color:var(--maybe);color:var(--accent-ink)}
+.verdict button[aria-pressed="true"][data-v="no"]{background:var(--no);border-color:var(--no);color:var(--accent-ink)}
+.note{flex:1 1 220px;min-width:0;font:14px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+textarea{width:100%;box-sizing:border-box;min-height:90px;font:14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
+.qs{display:grid;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.qs fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+.qs legend{font-weight:600;margin-bottom:4px}
+.qs label{display:flex;gap:8px;align-items:baseline}
+.foot{font-size:13px;color:var(--muted);display:grid;gap:6px}
+.pick{display:flex;flex-wrap:wrap;gap:8px 16px}.pick label{display:flex;gap:8px;font-size:14px}.pair{display:grid;gap:6px;margin-top:6px}.pair span{font-size:13px;color:var(--muted)}</style>
+<div class="wrap"><header class="lead"><h1>Plasmodia deep creature</h1>
+<p><strong>Six takes on the deep creature, and the guns turned down again.</strong> Each is a rough code-made sketch (I can't hear them) driven by the game's own attack signal from the same fight. Pick the one to build, or tell me what to mix.</p>
+<p>Planet 2, seed 1, the squads bot, seconds 4 to 34. Fight clips are matched in loudness, and the creature sits at the same level under the fight in each.</p>
+<p class="status" id="status">Loading…</p></header>
+<section><div class="sec-head"><h2>Guns down (built)</h2><p>Shots another 4.4 dB down (10.5 dB under where they were before mix E), hits 2 dB down. Slime sounds as in the game now, quiet at rest.</p></div>
+<article class="row today"><div class="tag">0</div><div class="body"><div class="name">Before</div><p style="color:var(--muted)">The last page's mix: guns at mix E.</p><audio controls preload="none" src="../a/quieter.mp3"></audio></div></article><article class="row"><div class="tag">1</div><div class="body"><div class="name">Guns down</div><p style="color:var(--muted)">Shots and hits turned down; everything else the same.</p><audio controls preload="none" src="a/today.mp3"></audio></div></article><article class="row"><div class="tag">–</div><div class="body"><div class="name">No slime sounds</div><p style="color:var(--muted)">The bed the six variants sit on, guns down.</p><audio controls preload="none" src="a/none.mp3"></audio></div></article></section>
+<section><div class="sec-head"><h2>Six deep creatures</h2><p>A is the clip you picked on the last page, for reference:</p><audio controls preload="none" src="../a/creature-demo.mp3"></audio></div>
+<article class="row"><div class="tag">A1</div><div class="body"><div class="name">Breathing beast</div><p style="color:var(--muted)">Your pick, refined: a slow breath at rest; in an attack the breath quickens, a low growl opens under it and short snarls land on the worst moments.</p>
+<div class="pair"><span>Alone, 30 s: at rest, an attack from 10 to 20 s, at rest again</span><audio controls preload="none" src="a/beast-demo.mp3"></audio>
+<span>Under the fight, 30 s, guns already turned down</span><audio controls preload="none" src="a/beast-fight.mp3"></audio></div></div></article><article class="row"><div class="tag">A2</div><div class="body"><div class="name">Leviathan</div><p style="color:var(--muted)">Whale-deep. Almost silent at rest; in an attack long moans glide up and down with a sub-bass weight and a rough roar on top.</p>
+<div class="pair"><span>Alone, 30 s: at rest, an attack from 10 to 20 s, at rest again</span><audio controls preload="none" src="a/leviathan-demo.mp3"></audio>
+<span>Under the fight, 30 s, guns already turned down</span><audio controls preload="none" src="a/leviathan-fight.mp3"></audio></div></div></article><article class="row"><div class="tag">A3</div><div class="body"><div class="name">Predator</div><p style="color:var(--muted)">Higher and closer: a throaty purr at rest; in an attack a snarling, rattling growl with short barks. A big cat more than a whale.</p>
+<div class="pair"><span>Alone, 30 s: at rest, an attack from 10 to 20 s, at rest again</span><audio controls preload="none" src="a/predator-demo.mp3"></audio>
+<span>Under the fight, 30 s, guns already turned down</span><audio controls preload="none" src="a/predator-fight.mp3"></audio></div></div></article><article class="row"><div class="tag">A4</div><div class="body"><div class="name">The gut</div><p style="color:var(--muted)">A stomach the size of the planet: churning and the odd deep groan at rest; in an attack wet gurgles pour and the groans turn to a roar.</p>
+<div class="pair"><span>Alone, 30 s: at rest, an attack from 10 to 20 s, at rest again</span><audio controls preload="none" src="a/gut-demo.mp3"></audio>
+<span>Under the fight, 30 s, guns already turned down</span><audio controls preload="none" src="a/gut-fight.mp3"></audio></div></div></article><article class="row"><div class="tag">A5</div><div class="body"><div class="name">Many throats</div><p style="color:var(--muted)">Four deep voices spread across left and right: scattered groans at rest; in an attack they rise together into a howl.</p>
+<div class="pair"><span>Alone, 30 s: at rest, an attack from 10 to 20 s, at rest again</span><audio controls preload="none" src="a/chorus-demo.mp3"></audio>
+<span>Under the fight, 30 s, guns already turned down</span><audio controls preload="none" src="a/chorus-fight.mp3"></audio></div></div></article><article class="row"><div class="tag">A6</div><div class="body"><div class="name">Distant titan</div><p style="color:var(--muted)">A1 heard from far away in a cave: darker, slower, with a long echo. Less in your face, more a presence.</p>
+<div class="pair"><span>Alone, 30 s: at rest, an attack from 10 to 20 s, at rest again</span><audio controls preload="none" src="a/titan-demo.mp3"></audio>
+<span>Under the fight, 30 s, guns already turned down</span><audio controls preload="none" src="a/titan-fight.mp3"></audio></div></div></article>
+<div class="qs"><fieldset><legend>Which one should I build?</legend><div class="pick"><label><input type="radio" name="best" value="A1"> A1</label><label><input type="radio" name="best" value="A2"> A2</label><label><input type="radio" name="best" value="A3"> A3</label><label><input type="radio" name="best" value="A4"> A4</label><label><input type="radio" name="best" value="A5"> A5</label><label><input type="radio" name="best" value="A6"> A6</label></div></fieldset>
+<input class="note" id="note" type="text" placeholder="A3's growl with A6's echo? Guns still too loud?" aria-label="Note"></div></section>
+<section><h2>Anything else</h2><textarea id="general" placeholder="A creature or film whose sound fits…"></textarea></section>
+<footer class="foot"><p>Recorded 2026-11-29. Sketches are numpy code outside the game (Reports/slime-voices-2026-11-29/creature.py).</p></footer></div>
+<script>
+let db=null;const st=document.getElementById('status');
+document.querySelectorAll('audio').forEach(au=>au.addEventListener('play',()=>document.querySelectorAll('audio').forEach(o=>{if(o!==au)o.pause()})));
+document.querySelectorAll('input[name=best]').forEach(r=>r.addEventListener('change',()=>save('best',{choice:r.value})));
+document.getElementById('note').addEventListener('change',e=>save('note',{note:e.target.value}));
+document.getElementById('general').addEventListener('change',e=>save('general',{note:e.target.value}));
+async function save(id,v){if(!db){st.textContent="Answers can't be saved in this view.";return}
+ try{await db.collection('answers').doc(id).set(Object.assign({},v,{at:new Date().toISOString()}));st.textContent='Saved.'}catch(e){st.textContent='Could not save. Try again in a moment.'}}
+(async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+ if(!db){st.textContent="Answers can't be saved in this view; open it on claude.ai while signed in.";return}
+ try{const s=await db.collection('answers').get();s.docs.forEach(d=>{const v=d.data()||{};
+  if(d.id==='best'){const r=document.querySelector('input[name=best][value="'+v.choice+'"]');if(r)r.checked=true}
+  else if(d.id==='note')document.getElementById('note').value=v.note||'';
+  else if(d.id==='general')document.getElementById('general').value=v.note||''});
+  st.textContent=s.size?'Loaded your saved answers.':'Nothing saved yet. Answers save as you go.'}catch(e){st.textContent='Could not load saved answers; new ones still save.'}})();
+</script>
