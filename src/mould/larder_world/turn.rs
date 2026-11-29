@@ -165,7 +165,10 @@ impl<W: World> Game<W> {
                     // From its rim (`Rules::crystal_solid`), with the slot's room.
                     let room = if self.rules.crystal_solid { RIM + 1.0 } else { 1.0 };
                     if (s.x - c.0).hypot(s.y - c.1) <= self.world.crystal_r(i) + room * sc {
-                        take = (r.harvest * if r.larder { 1.0 } else { r.hand } * dt).min((r.carry - s.load - s.carry).max(0.0)) * r.charge;
+                        // Food a second banked, whatever the crystal; the
+                        // charge it takes is that over its worth
+                        // (`Game::drain_worth`, 2026-11-29).
+                        take = (r.harvest * if r.larder { 1.0 } else { r.hand } * dt).min((r.carry - s.load - s.carry).max(0.0)) * r.charge / self.drain_worth(i);
                         at_crystal = Some(i);
                     }
                 }
@@ -416,9 +419,10 @@ impl<W: World> Game<W> {
                 Who::Soldier(k) => {
                     // Its read of the slime, near first (`Game::read_aim`).
                     self.read_aim(k, u.touching, u.target, u.dense);
+                    let worth = c.map_or(1.0, |c| self.drain_worth(c));
                     let s = &mut self.soldiers[k];
                     s.heat = u.heat;
-                    s.carry += u.took / r.charge;
+                    s.carry += u.took / r.charge * worth;
                     if !r.larder {
                         // Drained straight into the bank: nothing to carry.
                         self.bank += s.carry;
