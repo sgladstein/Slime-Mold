@@ -48,6 +48,12 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-29, wall builders keep their approach side (owner 06:37Z).**
+`goal_raw` pushes a builder within `near` out to the side of its squad's
+middle (or its own spot outside squads; home side when the middle is on
+the line), not `Building::home`. Test `builders_stay_on_the_side_they_came_from`
+(home flipped away from the squad; failed on main, seed 1).
+
 **2026-11-29, repair with part of the price; wall path marks (owner
 05:58Z).** `mend_wall_turn` rebuilds rubble at the health the bank pays for
 (`wall_bands_hp`, at least a tenth of whole) instead of waiting for its
