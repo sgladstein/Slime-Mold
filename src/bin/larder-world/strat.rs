@@ -1235,7 +1235,13 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
             (1..cs.len())
                 .filter(|&c| cs[c].1 > 0.0 && g.pump_on(c).is_none() && g.pump_flows(c) && quiet(g, c) && !refused.contains(&c))
                 .max_by(|&a, &b| {
-                    let v = |c: usize| cs[c].1.min(400_000.0) / (1.0 + dist(cs[c].0, base) / (p.walk * range).max(1.0));
+                    // The commander (`think`) also weighs the slime within
+                    // three ranges, which will reach the pump first: the
+                    // owner's step 6 win (11-27) put 13 pumps where the
+                    // slime was not and kept every one to 4:00, while the
+                    // commander's first smokes lost theirs to the Swarmer.
+                    let risk = |c: usize| if p.think > 0 { 1.0 + sense.mass_near(cs[c].0, 3.0 * range) as f32 / 300.0 } else { 1.0 };
+                    let v = |c: usize| cs[c].1.min(400_000.0) / (1.0 + dist(cs[c].0, base) / (p.walk * range).max(1.0)) / risk(c);
                     v(a).total_cmp(&v(b))
                 })
         };
