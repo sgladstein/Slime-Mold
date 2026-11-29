@@ -92,7 +92,9 @@ $ArmDials = @{
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }
-foreach ($a in $Arms) { if (-not $ArmDials.ContainsKey($a) -and -not $ArmPlans.ContainsKey($a)) { throw "no arm '$a': one of $($ArmDials.Keys -join ', ')" } }
+# 11-29: a clone left on an older commit ran its own older arm list and
+# refused a new arm, though -Commit named a build that had it.
+foreach ($a in $Arms) { if (-not $ArmDials.ContainsKey($a) -and -not $ArmPlans.ContainsKey($a)) { throw "no arm '$a': one of $((@($ArmDials.Keys) + @($ArmPlans.Keys)) -join ', '). The arms are this copy of the script's, read before -Commit is checked out: run the script from a checkout that has the arm (git -C $Tree fetch origin; git -C $Tree checkout --detach $Commit)" } }
 
 if (-not (Test-Path $Tree)) {
     if ($DryRun) { "dry: git clone https://github.com/sgladstein/Slime-Mold $Tree" } else { git clone https://github.com/sgladstein/Slime-Mold $Tree }
