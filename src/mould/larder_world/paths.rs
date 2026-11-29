@@ -1174,20 +1174,52 @@ impl<W: World> Game<W> {
     /// the map a cell, at most `ROUTE_CELLS`, for the selected squad and
     /// those linked to it, once a frame.
     pub fn route(&self, q: usize, from: (f32, f32), to: (f32, f32), current: bool) -> Vec<(f32, f32)> {
+        if self.walk_line(from, to) {
+            return vec![from, to];
+        }
+        let (w, h) = self.world.size();
+        let key = if current { self.squads.get(q).and_then(|s| s.map) } else { Some(cell(w, h, to)) };
+        let Some(map) = key.and_then(|k| self.paths.maps.get(&k)).map(|m| &m.0) else {
+            return vec![from, to];
+        };
+        self.route_down(map, from, to, None)
+    }
+
+    /// Walking maps built and kept (`Paths::maps`), for tests that check
+    /// a drawing asked for none.
+    pub fn paths_built(&self) -> usize {
+        self.paths.maps.len()
+    }
+
+    /// **`route` on a walking map the caller holds**: the window's preview
+    /// map for a held move (owner 2026-11-29 06:11Z: "Show the route line
+    /// while the button is held, not only after letting go."). The game
+    /// has no map to a point no order has gone to yet, and asking it for
+    /// one would change the order maps are built in, so replays; the
+    /// window builds its own (`MapBuild`, a slice a frame) and reads it
+    /// here. `goal` is that map's goal: a squad linked to the commanded one
+    /// stands off it (`Game::link_offsets`), so its route leaves the map
+    /// once it can walk straight to its own spot, rather than walking to
+    /// the goal and back out.
+    pub fn route_on(&self, map: &[u32], goal: (f32, f32), from: (f32, f32), to: (f32, f32)) -> Vec<(f32, f32)> {
+        if map.len() != self.world.size().0 * self.world.size().1 || self.walk_line(from, to) {
+            return vec![from, to];
+        }
+        self.route_down(map, from, to, Some(goal))
+    }
+
+    /// Down walking map `map` from `from` a point every few cells, then
+    /// `to`. With `goal` (not `to`'s own), it stops as soon as a point
+    /// near the goal can walk straight to `to`.
+    fn route_down(&self, map: &[u32], from: (f32, f32), to: (f32, f32), goal: Option<(f32, f32)>) -> Vec<(f32, f32)> {
         const ROUTE_CELLS: usize = 4096;
         // A point every this many cells: the map steps in eighths of a
         // turn, and these smooth the stair a diagonal walk makes.
         const EVERY: usize = 4;
         let (w, h) = self.world.size();
-        if self.walk_line(from, to) {
-            return vec![from, to];
-        }
-        let cell = |p: (f32, f32)| (p.1.clamp(0.0, h as f32 - 1.0) as usize) * w + p.0.clamp(0.0, w as f32 - 1.0) as usize;
-        let key = if current { self.squads.get(q).and_then(|s| s.map) } else { Some(cell(to)) };
-        let Some(map) = key.and_then(|k| self.paths.maps.get(&k)).map(|m| &m.0) else {
-            return vec![from, to];
-        };
-        let Some(mut at) = onto_map(w, h, map, cell(from)) else { return vec![from, to] };
+        let Some(mut at) = onto_map(w, h, map, cell(w, h, from)) else { return vec![from, to] };
+        // Past this far from the goal no straight walk to `to` is tried.
+        let near = goal.map(|g| (to.0 - g.0).hypot(to.1 - g.1) + EVERY as f32 * 2.0);
         let mut out = vec![from];
         for n in 1..ROUTE_CELLS {
             let next = downhill(w, h, map, at, self.rules.corners);
@@ -1200,6 +1232,11 @@ impl<W: World> Game<W> {
             // straight walk from `to`, so the route ends with that walk.
             if n % EVERY == 0 {
                 out.push(p);
+                if let (Some(g), Some(near)) = (goal, near) {
+                    if (p.0 - g.0).hypot(p.1 - g.1) <= near && self.walk_line(p, to) {
+                        break;
+                    }
+                }
             }
         }
         out.push(to);

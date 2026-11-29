@@ -48,6 +48,17 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-29, the route line while the move button is held (formations
+helper 1).** Owner 06:11Z: "Show the route line while the button is held,
+not only after letting go."; 06:13Z yes to a first-time hint. A held move
+builds its own walking map in the window (`squadmode.rs::RoutePreview`,
+`MapBuild` 32,768 cells a frame, one map per held point) and draws the
+sent order's chevrons down it (`Game::route_on`, `draw.rs::order_path`'s
+`preview`) for every squad in the ghost, to its own spot. No game map is
+asked for (replays unchanged). The first 3 held moves on a PC show "Drag
+to spread, move around to turn" under the ghost (settings `ghost_hints`,
+off with Options' Hints). Branch `claude/project-thread-9eta8g`.
+
 **2026-11-28, pump upgrades priced by what they add (thread "Balance check
 the walls", owner 22:10Z "pump upgrading is way too good").**
 `BuildRules::pump_up_payback` 90: `upgrade_price` on a pump is the larger
