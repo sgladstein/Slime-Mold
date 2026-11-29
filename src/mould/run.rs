@@ -2310,6 +2310,7 @@ impl Run {
         let p = l("pump+");
         let b = &mut r.build;
         b.pump_share *= 1.0 + 0.25 * p;
+        b.pump_root *= 1.0 + 0.25 * p;
         b.pump_rate *= 1.0 + 0.25 * p;
         // Turret power went (owner, 2026-11-27 21:42Z: "Turret upgrade is
         // just replaced by better more expensive turret[s] being sold
