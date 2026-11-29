@@ -190,6 +190,7 @@ const FILM: &str = "a film's override; 0 leaves the game's own draw";
 const CAMPAIGN: &str = "a rule the frozen campaign's missions set themselves; the run never uses it";
 const LEVEL: &str = "set on each run planet by its mission's rules (`run::level`), which `Run::rules` does not hold";
 const RELIC: &str = "set by a relic the player buys in the run's shop (`Run::round_rules`), not by a key";
+const LEAST: &str = "a threshold whose 0 is its strictest setting, not off";
 const NOT_SWITCHES: &[(&str, &str)] = &[
     ("graze", DISH),
     ("respawn", DISH),
@@ -240,6 +241,9 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     ("set:carrion_secs", RELIC),
     // Backdraft (11-24): 0 until the player buys it.
     ("set:backdraft_gap", RELIC),
+    // The crystal heart's hurt (`OriginRules::hurt`, 11-29): the share of
+    // its most it must lose in a second to hold its refill; 0 is any loss.
+    ("set:origin_hurt", LEAST),
 ];
 
 /// **The test the plan asks for** (job 1: "A test fails on a switch that

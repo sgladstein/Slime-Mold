@@ -80,6 +80,15 @@ Scott paused all work (11-27 23:02Z) to move accounts. State:
   seeds 2-5) A did not make the game harder; 19 standing rifles lost no
   one. Next lever if Scott wants it deadlier: a longer gather or a
   bigger `near`.
+- **Regrowth review (11-29, branch `claude/project-thread-ck0ucw`)**: Scott
+  asked for regrowth curves after 25-90% kills and how long his games sit
+  near max. Tools: engine `cull` (Params word after `hunt`, a chance a fine
+  step in `life`), headless `LARDER_CULL=T:SHARE` or `max:S1,S2,..` (each
+  share once the slime has stood at 97% of its ceiling for 5 s); play log
+  `t=` lines now end `ceiling= landed= heart=M/MOST`. Page:
+  `Reports/slime-regrowth-2026-11-29/`. Heart fix in the same branch:
+  `OriginRules::hurt` 0 (any loss holds the refill 4 s; at 2% planet 1's
+  700 refilled under a small squad's fire).
 - **The slime eats your dead (11-28, branch `claude/project-thread-ck0ucw`)**:
   Scott 22:10Z "Slime should consume my dead soldiers". `fallen.rs`: a
   fallen soldier is a `Who::Body` unit that smells like ore; touching

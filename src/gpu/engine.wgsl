@@ -269,12 +269,13 @@ struct Params {
     // in sixteenths (16-23); 0 off. A level is a crystal's (`Pile::_c`).
     wind_x: f32, wind_y: f32, blows: f32, grades: u32,
     // The hunt's pull (`hunt`, 2026-11-26, the Lab: 0 with no trail
-    // written), a spare word (the armoured tongue's blows, 2026-11-28, B
-    // of the owner's three; dropped at his 08:56Z "focus on A": it only
-    // made the slime tougher, nothing new to see), the streaming body's
+    // written), the cull (`cull`, 2026-11-29, a measuring tool: each
+    // ordinary walker dies with this chance a fine step, 0 off; the word
+    // was the armoured tongue's blows, B of the owner's three, dropped at
+    // his 11-28 08:56Z "focus on A"), the streaming body's
     // lean (`stream`, 2026-11-28, an experiment, 0 off) and a spare word.
     // Last, the streaming body's lanes (`stream_lanes`, 0 off).
-    hunt: f32, hunt_pad1: f32, stream: f32, stream_lanes: f32,
+    hunt: f32, cull: f32, stream: f32, stream_lanes: f32,
     // The prey trail (2026-11-28, the scent thread; mod.rs's `PREY_AT`,
     // the `prey` switch; `prey_at`): its keep a fine step (0 off), its
     // spread toward the 3 x 3 mean, the stamp a soldier lays and its keep
@@ -2292,6 +2293,16 @@ fn life(@builtin(global_invocation_id) gid: vec3<u32>) {
             energy[k] = -1.0;
             return;
         }
+    }
+    // **The cull** (`cull`, 2026-11-29, the regrowth graphs: the owner
+    // asked how the slime grows back after a quarter to nine tenths of it
+    // is killed): a measuring tool, never on in a game; each ordinary
+    // walker dies with chance `cull` this fine step, as a starving one.
+    if (P.cull > 0.0 && unit(keyed(P.s_starve ^ 0xC0FFu, S.t, k)) < P.cull) {
+        atomicSub(&occ[i], 1u);
+        atomicStore(&claim[i], NONE);
+        energy[k] = -1.0;
+        return;
     }
     let n = f32(atomicLoad(&occ[i]));
     var g = 0.0;
