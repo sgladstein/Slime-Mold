@@ -48,6 +48,14 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-28, pump upgrades priced by what they add (thread "Balance check
+the walls", owner 22:10Z "pump upgrading is way too good").**
+`BuildRules::pump_up_payback` 90: `upgrade_price` on a pump is the larger
+of `pump_up_cost x level` and 90 s of the food a second the level adds, so
+small crystals keep 400/800 and big ones cost thousands. Numbers: page
+https://claude.ai/artifact/UbLtqceBwXb485AAwKtybk (crystal draws by planet,
+paybacks). Owner picked it on his card 2026-11-29 04:01Z; turned down: smell on upgraded pumps, weaker levels, an income cap.
+
 **2026-11-28 22:10Z, repair is a building option (owner: "WAY too fast"
 with soldiers stacking, and a right click to walk set it repairing).**
 `Cmd::Repair(b, on)` sets `Game::fixing`; `repair_turn` (called from

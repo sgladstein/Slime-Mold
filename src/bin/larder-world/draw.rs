@@ -2123,7 +2123,7 @@ impl App {
             about,
             ..Command::new(id, slot, icon, name, key)
         };
-        let pump = |slot: (u8, u8)| place(PUMP, slot, Icon::Crystal, "Pump", KeyCode::KeyU, b.pump_cost, format!("The main income. Snaps onto a crystal and draws it into the bank, more from bigger crystals ({:.1}% of its food a second, at least {:.0}). Click a pumped crystal to upgrade it: {:.0} food, {:.1}x the draw and {:.2}x the food a level, 3 levels.", b.pump_share * 100.0, b.pump_rate, b.pump_up_cost, b.pump_up_rate, b.pump_up_yield));
+        let pump = |slot: (u8, u8)| place(PUMP, slot, Icon::Crystal, "Pump", KeyCode::KeyU, b.pump_cost, format!("The main income. Snaps onto a crystal and draws it into the bank, more from bigger crystals ({:.1}% of its food a second, at least {:.0}). Click a pumped crystal to upgrade it: {:.1}x the draw and {:.2}x the food a level, 3 levels, for {:.0} s of the food it adds (at least {:.0}).", b.pump_share * 100.0, b.pump_rate, b.pump_up_rate, b.pump_up_yield, b.pump_up_payback, b.pump_up_cost));
         // The card's slots are (row, column) on its 5 x 2 grid (`ui::CARD_COLS`).
         // Card 2 (owner 2026-11-15 19:38Z): one fire button that cycles,
         // Pump on the main card, Heal and Lookouts off the squad panel onto
