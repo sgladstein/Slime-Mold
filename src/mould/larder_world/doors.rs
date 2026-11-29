@@ -75,9 +75,14 @@ impl<W: World> Game<W> {
     /// (`World::build_wall_hp` writes open cells only), so a door cut into
     /// a holed wall fills it.
     pub(super) fn wall_bands(&mut self, b: usize) {
+        self.wall_bands_hp(b, self.buildings[b].max_hp);
+    }
+
+    /// `wall_bands` with its open cells built at `hp` each (a repair's
+    /// rubble at what the bank pays for, 2026-11-29).
+    pub(super) fn wall_bands_hp(&mut self, b: usize, hp: f32) {
         let s = self.s();
         let (a, z) = self.wall_band(b);
-        let hp = self.buildings[b].max_hp;
         self.world.build_wall_hp((a.0 / s, a.1 / s), (z.0 / s, z.1 / s), self.rules.wall_width, hp);
         self.walls += 1;
         self.mark_doors();
