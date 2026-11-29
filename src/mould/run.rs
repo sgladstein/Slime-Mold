@@ -384,7 +384,15 @@ const STRIKER_SHARE: [f32; 8] = [0.25, 0.6, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
 /// what is near first) made planet 1 easier in the gun lab (36 soldiers
 /// lived against 22), and Direction's plan is to raise planet 1's alone
 /// (to about 2) if his next planet 1 log still reads easy.
-const CEILING_GROW: [f32; 8] = [1.5; 8];
+///
+/// 2 on every planet since 11-29 (the owner's card "Both: cuts stick, max
+/// to 3x", with C's slots at three times its landing): at 1.5 planet 1's
+/// slime holding six crystals (1.47 times its landing charge, run seed 1,
+/// no squad in the fight) had a ceiling of about 2.2 times its landing,
+/// so the new room would have gone unused; at 2 the same crystals give
+/// about 2.9. Its pace under the ceiling (`Rules::ceiling_pace`) keeps
+/// the climb to minutes.
+const CEILING_GROW: [f32; 8] = [2.0; 8];
 /// **Harder from planet 2** (2026-11-22, the thread "Make the run harder
 /// after full-game win"). The owner won all 8 planets on 11-22 losing 0 to
 /// 1 soldiers on 7 of them ("Still too easy"), then: "Don't redo

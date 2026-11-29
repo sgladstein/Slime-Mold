@@ -653,7 +653,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             // (`Settings::cull`), each walker dying with a chance that
             // leaves 1 - SHARE of them, then left to grow back.
             // `LARDER_CULL=max:S1,S2,..`: each share in turn, once the slime
-            // has stood within 3% of its ceiling for 5 s (or 400 s after
+            // has stood within 3% of its ceiling for 5 s (or 600 s after
             // the last cull ended), so one game draws every regrowth curve.
             if !culls.is_empty() {
                 let g = app.game.as_mut().unwrap();
@@ -667,7 +667,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     }
                     let due = match cull_auto {
                         false => t >= culls[0].0,
-                        true => cull_near.is_some_and(|n| t >= n + 5.0) || cull_done.is_some_and(|d| t >= d + 400.0),
+                        true => cull_near.is_some_and(|n| t >= n + 5.0) || cull_done.is_some_and(|d| t >= d + 600.0),
                     };
                     if due {
                         cull_from = Some((g.mould, t));

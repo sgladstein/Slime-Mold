@@ -55,6 +55,13 @@ fn every_shape_is_keys_the_engine_takes() {
 /// Inside the body the rule binds by design: that is C's sheet, and
 /// what kept a fed mould's food from showing until it was shared
 /// (`Reports/fed-mould-2026-11-13/`). No GPU needed.
+///
+/// At most 55% since 2026-11-29: C's slots went from 50,000 to 75,000
+/// (the owner's card "Both: cuts stick, max to 3x"), 48.7-52.2% of these
+/// maps' open cells (the noise world the most). Bent on purpose: the
+/// slime's crystals set how much of that room it fills (`ceiling.rs`),
+/// half the map's cells stay free at its most, and 71,500 slots (2.86
+/// times its landing) to keep the old bound would not read differently.
 #[test]
 fn shape_c_at_its_peak_fills_at_most_half_of_any_map() {
     use slime_mould::gpu::agar_cells;
@@ -65,7 +72,7 @@ fn shape_c_at_its_peak_fills_at_most_half_of_any_map() {
     for (k, v) in keys {
         slime_mould::gpu::set(&mut s, k, v).unwrap();
     }
-    assert_eq!(s.capacity, 50_000, "C's slots");
+    assert_eq!(s.capacity, 75_000, "C's slots");
     let mut worst = (0.0f32, String::new());
     for name in ["noise", "fork", "nest", "rim", "flats", "passes"] {
         let agar = if name == "noise" {
@@ -75,12 +82,12 @@ fn shape_c_at_its_peak_fills_at_most_half_of_any_map() {
             agar_cells(&s, 2, |q| BigDish::with_map(q, &m))
         };
         let full = s.capacity as f32 / agar as f32;
-        eprintln!("{name}: {agar} open cells at scale 2, C's 50,000 slots fill {:.1}%", 100.0 * full);
+        eprintln!("{name}: {agar} open cells at scale 2, C's {} slots fill {:.1}%", s.capacity, 100.0 * full);
         if full > worst.0 {
             worst = (full, name.to_string());
         }
     }
-    assert!(worst.0 <= 0.5, "{}: C's slots fill {:.1}% of its open cells", worst.1, 100.0 * worst.0);
+    assert!(worst.0 <= 0.55, "{}: C's slots fill {:.1}% of its open cells", worst.1, 100.0 * worst.0);
 }
 
 /// The default mould is shape C, under the keys the command line gave.
