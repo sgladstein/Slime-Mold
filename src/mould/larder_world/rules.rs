@@ -700,6 +700,24 @@ pub struct Rules {
     pub ceiling_grow: f32,
     pub ceiling_roof: f32,
     pub ceiling_upkeep: f32,
+    /// **Cuts stick** (2026-11-29, the owner's card "Both: cuts stick, max
+    /// to 3x"): under its ceiling the slime grows at most this share of
+    /// its walkers a second (`Game::time_ceiling` sets the engine's birth
+    /// cap that far over it), so a cut comes back at a steady pace and a
+    /// deep one takes minutes. 0 off.
+    ///
+    /// Why: at its ceiling its walkers keep eating, and each bank of
+    /// energy buds the moment a cut opens room, so 25% came back in 2 to
+    /// 35 s on planets 1 to 4 and 50% in 37 s to 2:35 (run seed 1, the
+    /// squad holding fire; `Reports/slime-regrowth-2026-11-29/`). The
+    /// owner, 11-29: "I don't get the satisfaction of a tough battle if
+    /// they recover quickly." Rejected: capping each walker's energy at
+    /// the ceiling (the card's wording): a newborn's 0.4 is the cap that
+    /// stops a cut refilling at once (one at `birth_at` still lets every
+    /// survivor bud once), and the fed swell (`view.wgsl`, `FED_E` 0 to 2)
+    /// draws that energy, so a slime at its most would look starved.
+    #[serde(default = "ceiling_pace_default")]
+    pub ceiling_pace: f32,
     /// **The slime surges when it has eaten** (2026-11-15, the slime-enemy
     /// thread with the game designer, after #343's fixed clock): food (in
     /// the bank's units, `charge` a food) the slime eats from its crystals
@@ -810,6 +828,14 @@ pub struct Rules {
 /// `Rules::recruit_share`'s default.
 fn recruit_share_default() -> f32 {
     0.8
+}
+
+/// `Rules::ceiling_pace`'s default: half a percent of its walkers a
+/// second, so the slime doubles in no less than about 2:20.
+pub const CEILING_PACE: f32 = 0.005;
+
+fn ceiling_pace_default() -> f32 {
+    CEILING_PACE
 }
 
 /// `Rules::shot_spread`'s default: a quarter of the gap.
@@ -1204,6 +1230,7 @@ impl Rules {
             "origin_lunge_leash" => &mut self.origin.lunge_leash,
             "origin_quiet" => &mut self.origin.quiet,
             "origin_hurt" => &mut self.origin.hurt,
+            "origin_take_most" => &mut self.origin.take_most,
             "wave_first" => &mut self.wave.first,
             "wave_window" => &mut self.wave.window,
             "wave_loss" => &mut self.wave.loss,
@@ -1298,6 +1325,7 @@ impl Rules {
             "ceiling_grow" => &mut self.ceiling_grow,
             "ceiling_roof" => &mut self.ceiling_roof,
             "ceiling_upkeep" => &mut self.ceiling_upkeep,
+            "ceiling_pace" => &mut self.ceiling_pace,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -1443,6 +1471,7 @@ impl Default for Rules {
             ceiling_grow: CEILING_GROW,
             ceiling_roof: 3.0,
             ceiling_upkeep: 3.0,
+            ceiling_pace: ceiling_pace_default(),
             late_margin: 25.0,
             late_haste: 3.0,
             surge_food: SURGE_FOOD,

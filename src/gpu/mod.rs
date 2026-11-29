@@ -260,11 +260,12 @@ const _: () = assert!(MAX_PILES == crate::mould::big::PANIC_PILES, "a panicking 
 /// walkers 11-15 to 11-17) and the walkers in their band (word 11), then
 /// the walkers asleep (12) and on full scar (13, both `count`), then the
 /// blows scar tissue shrugged off (14, a running total as the struck's,
-/// 11-25). The
+/// 11-25), then the slime's parents ready to bud under its ceiling (15,
+/// `capcount`, 2026-11-29). The
 /// mould grid follows (`Engine::record_count`), room for squares down to a
 /// game cell or `GRID_MIN` dish cells, whichever is smaller
 /// (`Engine::grid_max`).
-pub const WSTAT_BYTES: usize = 60;
+pub const WSTAT_BYTES: usize = 64;
 
 /// The smallest mould grid square the wall counters have room for, in
 /// dish cells, where the scale is bigger: the campaign's and the player

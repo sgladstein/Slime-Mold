@@ -316,6 +316,19 @@ twin):
   11-18 to 11-29) had the slime within 10% of twice its landing for 48 of
   526 minutes, almost all on planets 1-2
   ([page](../../Reports/slime-regrowth-2026-11-29/index.html)).
+- Cuts stick (2026-11-29, the owner's card "Both: cuts stick, max to 3x"):
+  under its ceiling the slime's birth cap is at most `Rules::ceiling_pace`
+  (0.5%) over its living walkers a second, and in a step with more parents
+  ready to bud than room each buds with chance room / ready (the engine's
+  `wstat[15]`); its slots are 3 times its landing and `run::CEILING_GROW`
+  2. Same runs: a quarter cut back to 90% in 1:41 (planet 3) and 2:43
+  (planet 1), was 0:34 and 0:08; half cut on planet 1 at 89% 4:21 later
+  (was 0:58); the most 3 times the landing on all four, 90% of it at
+  11:20, 11:32, 17:19 and 29:54; 1.8 times the landing 1-2.5 min later
+  than before (planet 1 5:21, was 3:20). Rejected: a cap on each walker's
+  energy (the card's wording), as the fed swell draws it; a flat bud
+  chance at the pace, which starved every planet's slime from its
+  landing ([page](../../Reports/slime-regrowth-2026-11-29/after.html)).
 - Measured 11-22 (run seeds, greedy, software GPU): planet 3 seeds 2 and 3
   hold within 4% of their landing (41,022 and 34,718) to 1:20, where the
   first cut had them at 12,000-15,000 by 0:45; seed 1's squad takes a

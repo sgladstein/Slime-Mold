@@ -106,7 +106,14 @@ pub fn shape_keys(name: &str) -> Option<(usize, &'static [(&'static str, &'stati
     // (the Sporer, Drifter and Sleeper below it, the Swarmer and Grudge
     // 15) wins, as every tier key does. It also weakens the toolkit's
     // thrown germ on C (`Reports/gun-route-2026-11-17/`).
-    const C: [(&str, &str); 8] = [DENSE[0], DENSE[1], ("energy_flow", "0.05"), ("wither", "0.01"), ("panic", "2"), ("surge", "1800"), ("flinch", "0.9"), ("germ_resist", "10")];
+    // C's slots are three times its landing walkers (2026-11-29, the
+    // owner's card "Both: cuts stick, max to 3x"): at two times every
+    // planet's slime stood at its slots by 1:20 to 6:00 with no squad in
+    // the fight, under `Rules::ceiling_roof` (3) and with crystals left to
+    // take, so turtling met a slime that had stopped growing
+    // (`Reports/slime-regrowth-2026-11-29/`). Its crystals still set how
+    // much of the room it fills (`ceiling.rs`).
+    const C: [(&str, &str); 8] = [DENSE[0], ("capacity", "75000"), ("energy_flow", "0.05"), ("wither", "0.01"), ("panic", "2"), ("surge", "1800"), ("flinch", "0.9"), ("germ_resist", "10")];
     Some(match name {
         "a" => (5_000, &[]),
         "b" => (25_000, &[("start", "spread"), ("food", "0"), ("upkeep", "0.00001"), ("capacity", "50000")]),

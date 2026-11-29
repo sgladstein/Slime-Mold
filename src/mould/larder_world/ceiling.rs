@@ -22,6 +22,10 @@
 //!
 //! - Over the ceiling no walker is born (the engine's `CEIL`, species 0's
 //!   birth cap).
+//! - Under it the slime grows at most `Rules::ceiling_pace` of its walkers
+//!   a second (11-29, the owner's "cuts stick"): the birth cap is set that
+//!   far over its walkers, so what it banked at the ceiling cannot refill
+//!   a cut in seconds.
 //! - Over the ceiling its upkeep rises, to `Rules::ceiling_upkeep` times
 //!   at `CEILING_OVER` over, so the walkers that lost their food starve
 //!   within a minute or so and the slime shrinks to what it still holds;
@@ -140,6 +144,10 @@ pub struct Ceiling {
     pub holds: usize,
     /// The ceiling now (0 before the first second or with the rule off).
     pub now: u32,
+    /// The engine's birth cap now: the ceiling, or under it no more than
+    /// `Rules::ceiling_pace` over the slime's walkers.
+    #[serde(default)]
+    pub cap: u32,
     /// The shape's upkeep, before any raise.
     pub upkeep: f32,
     /// The upkeep's factor now (1 at or under the ceiling).
@@ -171,7 +179,7 @@ impl<W: World> Game<W> {
                 self.buildings.iter().any(|b| b.alive && b.crystal == Some(j)) || self.soldiers.iter().any(|s| s.alive && (s.x - c.0).hypot(s.y - c.1) <= cr + self.gun_range(s.squad as usize) * sc)
             })
             .collect();
-        let (slots, mould) = (self.world.slots(), self.mould);
+        let (slots, mould, living) = (self.world.slots(), self.mould, self.world.living());
         let first = self.ceiling.start == 0;
         let c = &mut self.ceiling;
         if first {
@@ -230,7 +238,15 @@ impl<W: World> Game<W> {
             ceil = (mould as f64 * (1.0 - CEILING_FALL)).min(c.now as f64);
         }
         c.now = ceil.round().max(1.0) as u32;
-        self.world.set_ceiling(c.now);
+        // Cuts stick (`Rules::ceiling_pace`, 11-29): a second's births at
+        // most this share of its walkers, however much energy it banked
+        // at its ceiling. At least one walker, so a remnant still grows.
+        // Over its living walkers, the count the engine's cap is held to,
+        // not its mass: with the walkers condensed strikers hold counted
+        // in (`World::mass`) planet 2's slime grew about 1% a second at a
+        // pace of 0.5% (run seed 1, the first try).
+        c.cap = if r.ceiling_pace > 0.0 { c.now.min((living as f64 * (1.0 + r.ceiling_pace as f64) + 1.0).ceil() as u32) } else { c.now };
+        self.world.set_ceiling(c.cap.max(1));
         // A broken slime starves on its own rule (`check_broken`), which
         // saves and gives back the upkeep it found.
         if self.broken.is_some() {

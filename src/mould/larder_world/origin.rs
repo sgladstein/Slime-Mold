@@ -29,7 +29,8 @@
 //!   the free walkers round its crystal (a reach that widens from the
 //!   crystal's middle until it holds its planet's `size`), up to `most`
 //!   times that, but only while its crystal has charge, so draining or
-//!   pumping the crystal stops it regrowing.
+//!   pumping the crystal stops it regrowing. A take brings in at most
+//!   `take_most` of its size (11-29), so it heals over about 20 s.
 //! - **It fights back.** It lunges at a soldier within `near` of its
 //!   crystal (the heart's bout, with its cap on the health one bout may
 //!   take), and when it loses members to shots it calls the body home: a
@@ -139,11 +140,27 @@ pub struct OriginRules {
     /// held 13,699 against 2,100 (the disc kept widening over ground the
     /// slime had left until it reached a packed body, and took it whole).
     pub gather_most: f32,
+    /// **It heals slower** (2026-11-29, the owner, 09:20Z: "yes. It should
+    /// heal slower"): a take from its crystal brings in at most this share
+    /// of its `size`, so a heart cut nearly to its floor is back to full in
+    /// about `grow_every` / this seconds after the shooting stops (20 s at
+    /// 0.1 and 2 s) and not in one or two takes. 0 no cap. Before it, a
+    /// take had every free walker in its reach: on a crystal the slime has
+    /// packed one took a planet 1 heart from 696 to 1,095 (Engine's siege,
+    /// 11-22), so a heart left alone for 4 s came back near full in 4 to
+    /// 8 s, which the owner met on planet 1 (07:04Z: "regrouped and was
+    /// huge again").
+    #[serde(default = "take_most_default")]
+    pub take_most: f32,
+}
+
+fn take_most_default() -> f32 {
+    0.1
 }
 
 impl Default for OriginRules {
     fn default() -> Self {
-        OriginRules { on: false, dense: 0.85, after: 120.0, size: 400.0, most: 1.0, grow_every: 2.0, widen: 0.5, floor: 0.1, floor_min: 50.0, near: 30.0, call_loss: 0.02, call_every: 20.0, armour: 12, bite: 2, every: 12.0, lunge: 8.0, cap: 0.4, cap_most: 20.0, lunge_leash: 2.5, quiet: 4.0, hurt: 0.0, gather_most: 2.0 }
+        OriginRules { on: false, dense: 0.85, after: 120.0, size: 400.0, most: 1.0, grow_every: 2.0, widen: 0.5, floor: 0.1, floor_min: 50.0, near: 30.0, call_loss: 0.02, call_every: 20.0, armour: 12, bite: 2, every: 12.0, lunge: 8.0, cap: 0.4, cap_most: 20.0, lunge_leash: 2.5, quiet: 4.0, hurt: 0.0, gather_most: 2.0, take_most: take_most_default() }
     }
 }
 
@@ -334,7 +351,13 @@ impl<W: World> Game<W> {
                     self.origin.reach = (self.origin.reach + r.widen.max(0.1)).min(cr + 2.0);
                 }
                 let take = (self.origin.reach * short.sqrt()).max(0.5);
-                self.world.grow_lump(h.lump, (self.origin.home, take));
+                // At most `take_most` of its size a take (11-29).
+                if r.take_most > 0.0 {
+                    let room = ((r.most * r.size - h.members as f32).max(0.0)).min(r.take_most * r.size).ceil() as u32;
+                    self.world.grow_lump_most(h.lump, (self.origin.home, take), room.max(1));
+                } else {
+                    self.world.grow_lump(h.lump, (self.origin.home, take));
+                }
             }
         }
         // The call home: struck hard enough, with soldiers near it.

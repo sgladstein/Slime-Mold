@@ -88,7 +88,29 @@ Scott paused all work (11-27 23:02Z) to move accounts. State:
   `t=` lines now end `ceiling= landed= heart=M/MOST`. Page:
   `Reports/slime-regrowth-2026-11-29/`. Heart fix in the same branch:
   `OriginRules::hurt` 0 (any loss holds the refill 4 s; at 2% planet 1's
-  700 refilled under a small squad's fire).
+  700 refilled under a small squad's fire). Merged as #971.
+- **Cuts stick, 3x most, slower heart (11-29, branch
+  `claude/project-thread-ck0ucw`)**: Scott's card "Both: cuts stick, max to
+  3x" (09:16Z) and "It should heal slower" (09:20Z).
+  `Rules::ceiling_pace` 0.005: `time_ceiling` sets the engine's birth cap
+  at most that share over the *living* walkers (not `mass`: strikers'
+  held walkers doubled the pace on planet 2) under the ceiling
+  (`Ceiling::cap`; `Ceiling::now` stays the ceiling). `capcount` counts
+  parents ready to bud into `wstat[15]` (the grid moved to word 16,
+  `WSTAT_BYTES` 64) and `breed` lets each bud with chance room / ready,
+  else every banked parent budded in one step after a cut (1.5%/s). A
+  flat bud chance starved every slime from landing (rejected). Built as a
+  pace, not the card's energy cap, because the fed swell draws walker
+  energy. Page `Reports/slime-regrowth-2026-11-29/after.html`. Open
+  question for his play: the start is 1-2.5 min slower to 1.8x. Shape
+  C slots 75,000 (3x), `run::CEILING_GROW` 2 (was 1.5) so crystals let it
+  use the room. `OriginRules::take_most` 0.1: a heart take is
+  `grow_lump_most` with room a tenth of its size (about 20 s to full).
+  `LARDER_CULL` max mode now waits 600 s after a cull (was 400). The
+  half-map slots test bent to 55% (52.2% on the noise world). Not timed:
+  1.5x the slots is 1.5x the threads in every per-slot pass (most dead
+  slots return at once) and in the walker sort; ask Engine for the 1070
+  retime.
 - **The slime eats your dead (11-28, branch `claude/project-thread-ck0ucw`)**:
   Scott 22:10Z "Slime should consume my dead soldiers". `fallen.rs`: a
   fallen soldier is a `Who::Body` unit that smells like ore; touching
