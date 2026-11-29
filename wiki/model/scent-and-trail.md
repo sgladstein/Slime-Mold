@@ -2,10 +2,11 @@
 title: Scent and trail fields
 kind: mechanism
 status: open
-updated: 2026-11-28
+updated: 2026-11-29
 sources:
   - Reports/lab-hunt-2026-11-26/README.md
   - Reports/lab-walker-sort-2026-11-24/README.md
+  - Reports/prey-charge-2026-11-29/README.md
   - Reports/scent-review-2026-11-28/README.md
   - Reports/smell-experiment-2026-11-28/README.md
 code:
@@ -16,6 +17,7 @@ code:
   - BigParams::scent_offset
   - HUNT_PULL
   - LURE_PULL
+  - Settings::prey_charge
   - Settings::prey_life
   - Settings::prey_news
 ---
@@ -51,6 +53,12 @@ and news of it that runs a cell a fine step through connected slime
 neither smells nor hears. It costs +0.1 ms a step and +0.05 ms a frame on
 the 1070, and in 144 PC games it played as today on planet 2 and a little
 deadlier on planet 4 ([smell experiment](../../Reports/smell-experiment-2026-11-28/README.md)).
+Since 11-29 the switch also makes smelling set off a charge: slime on the
+trail bolts for the nearest soldier at 2x its pace (`prey_charge`), and
+half the slime with news fresher than 1 s rallies at 1.5x (`prey_rally`,
+`prey_share`). The lean alone had changed no game; with the charge the
+planet 2 bots were wiped sooner on 10 of 10 paired games
+([prey charge](../../Reports/prey-charge-2026-11-29/README.md)).
 
 ## Owner's word
 
@@ -65,6 +73,9 @@ deadlier on planet 4 ([smell experiment](../../Reports/smell-experiment-2026-11-
   can smell you that information goes to all connected slime".
 - 2026-11-28 18:28Z, card: "As an Experiments switch" (the trail and the
   news, `try=prey`).
+- 2026-11-29 07:14Z: "I didn't really feel like it made a huge difference
+  when some slime smelled me. so if it doesn't signficantly impact the
+  slime behavior then it is pointless." 07:45Z, card: "It charges you".
 
 ## Tried and rejected
 
@@ -90,6 +101,7 @@ deadlier on planet 4 ([smell experiment](../../Reports/smell-experiment-2026-11-
 
 - [scent-review-2026-11-28](../../Reports/scent-review-2026-11-28/README.md), *The fields*, *Findings*, *Ideas, ranked*.
 - [smell-experiment-2026-11-28](../../Reports/smell-experiment-2026-11-28/README.md), stage 0, stage 1, *In the game*.
+- [prey-charge-2026-11-29](../../Reports/prey-charge-2026-11-29/README.md), *Why the trail did little*, *Games*.
 - [lab-hunt-2026-11-26](../../Reports/lab-hunt-2026-11-26/README.md).
 - [lab-walker-sort-2026-11-24](../../Reports/lab-walker-sort-2026-11-24/README.md), *Results*.
 - Page archive: [`Reports/scent-review-2026-11-28/`](../../Reports/scent-review-2026-11-28/index.html).
