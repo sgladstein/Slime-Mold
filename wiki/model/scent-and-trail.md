@@ -45,20 +45,13 @@ on planet 1). The trail and scent passes are 37% of the GPU step on planet
 *Results*). The hunt's map is a disc round the squad, and shortest paths
 bring the body in on one front ([hunt](../../Reports/lab-hunt-2026-11-26/README.md)).
 
-The Experiments switch `prey` (off by default) adds a smell the squad
-lays and the view draws: a GPU field (`prey_life=2`, the germ fields'
-fourth block) that slime near it follows up its log and eats as it goes,
-and news of it that runs a cell a fine step through connected slime
-(`prey_news=5`, the fifth block). The hunt's map still brings slime that
-neither smells nor hears. It costs +0.1 ms a step and +0.05 ms a frame on
-the 1070, and in 144 PC games it played as today on planet 2 and a little
-deadlier on planet 4 ([smell experiment](../../Reports/smell-experiment-2026-11-28/README.md)).
-Since 11-29 the switch also makes smelling set off a charge: slime on the
-trail bolts for the nearest soldier at 2x its pace (`prey_charge`), and
-half the slime with news fresher than 1 s rallies at 1.5x (`prey_rally`,
-`prey_share`). The lean alone had changed no game; with the charge the
-planet 2 bots were wiped sooner on 10 of 10 paired games
-([prey charge](../../Reports/prey-charge-2026-11-29/README.md)).
+The Experiments switch `prey` (off by default) adds a trail the squad
+lays and the view draws, news of it through connected slime, and since
+11-29 a charge: slime that smells it bolts for the nearest soldier at 2x
+its pace and half the slime that heard rallies at 1.5x. The lean alone
+changed no game; with the charge the planet 2 bots fell sooner on 10 of
+10 pairs ([smell experiment](../../Reports/smell-experiment-2026-11-28/README.md),
+[prey charge](../../Reports/prey-charge-2026-11-29/README.md)).
 
 ## Owner's word
 
