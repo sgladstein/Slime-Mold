@@ -1,0 +1,1 @@
+log map=planet:1:6691316033337611905 seed=6855994285316910785 when=2026-11-29T06:44:48Z build=3919:58bb10f:2026-11-29 mode=squads mission=Planet_1_of_12,_Veda tier=drifter planet=1 run=1795934666 gun=none turrets=none bought=walls1 devices=none switches=none keys=none
