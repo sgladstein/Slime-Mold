@@ -917,7 +917,7 @@ mod tests {
             r.restock();
             r.won(2);
             r.points += 500;
-            let p = Plan::parse("gun=long,want=wide,cards=0,shop=").unwrap();
+            let p = Plan::parse("gun=long,want=wide,cards=0,counter=0,shop=").unwrap();
             let bought = shop(&mut r, &p);
             assert!(bought.iter().any(|b| b.starts_with("gun.long@")), "seed {seed}: {bought:?}");
             assert_eq!(r.gun_of(0).map(|g| g.kind), Some(GunKind::Long), "seed {seed}");
@@ -932,7 +932,7 @@ mod tests {
             r.restock();
             r.won(2);
             r.points += 500;
-            let p = Plan::parse("gun=carbine,arm=1,split=2,want=wide,want2=rate,cards=0,shop=").unwrap();
+            let p = Plan::parse("gun=carbine,arm=1,split=2,want=wide,want2=rate,cards=0,counter=0,shop=").unwrap();
             let bought = shop(&mut r, &p);
             assert!(bought.iter().any(|b| b.starts_with("gun.carbine@")), "seed {seed}: {bought:?}");
             assert_eq!(r.gun_of(0).map(|g| g.kind), Some(GunKind::Rifle), "seed {seed}: the main squad keeps the rifle");
@@ -951,13 +951,13 @@ mod tests {
         r.restock();
         r.won(2);
         r.points += 2_000;
-        let p = Plan::parse("want=wide/rate,tcards=pierce/wide,order=wide/rate,cards=0,shop=turret").unwrap();
+        let p = Plan::parse("want=wide/rate,tcards=pierce/wide,order=wide/rate,cards=0,counter=0,shop=turret").unwrap();
         let bought = shop(&mut r, &p);
         assert!(r.has("turret"), "{bought:?}");
         assert_eq!(r.design_cards(r.quick_design(0).unwrap().1), vec![Card::Pierce, Card::Wide], "{bought:?}");
         assert_eq!(r.squad_cards(), vec![Card::Wide, Card::Rate], "the order named, not the shop's (rate first)");
         assert_eq!(r.editing, 0);
-        let p = Plan::parse("order=rate/wide,cards=0,shop=").unwrap();
+        let p = Plan::parse("order=rate/wide,cards=0,counter=0,shop=").unwrap();
         shop(&mut r, &p);
         assert_eq!(r.squad_cards(), vec![Card::Rate, Card::Wide]);
     }
@@ -980,7 +980,7 @@ mod tests {
             r.restock();
             r.won(2);
             r.points += 2_000;
-            let bought = shop(&mut r, &Plan::parse("cards=0").unwrap());
+            let bought = shop(&mut r, &Plan::parse("cards=0,counter=0").unwrap());
             assert_eq!(r.owned[fp], 0, "seed {seed}: {bought:?}");
         }
     }
