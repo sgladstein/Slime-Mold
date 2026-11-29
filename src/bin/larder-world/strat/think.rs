@@ -48,7 +48,7 @@ const PRIOR_KPS: f32 = 3.0;
 /// How much the squad's kill rate must beat the slime's growth to attack.
 const EDGE: f32 = 1.5;
 /// Pumps the commander will stand at once.
-const MOST_PUMPS: u32 = 14;
+const MOST_PUMPS: u32 = 8;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub(super) enum Posture {
@@ -338,16 +338,9 @@ fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sen
             // One more pump a thought, so soldiers come between them.
             p.pumps = (pumps + r.sites.min(1)).min(MOST_PUMPS);
             p.up = 1;
-            // Guard by how hard the slime leans on home, 6 to 12 (the
-            // owner's step 6 win held 9 while it built 13 pumps). A term
-            // for the slime's growth (grow / 10) held 20 and built no pump
-            // at all on steps 5 and 6 (third smokes, 11-29).
-            p.hold = (6 + r.home_mass / 200).min(12);
-            // The opening: the owner's step 6 win bought to 9 soldiers in
-            // the first 20 s, before any pump, and held 9 to 3:20.
-            if g.time() < 30.0 {
-                p.hold = p.hold.max(9);
-            }
+            // Guard by how hard the slime leans on home and how fast it
+            // grows (the owner's step 6 win: 9 soldiers before the pumps).
+            p.hold = (4 + r.home_mass / 40 + (r.grow / 10.0) as u32).min(20);
             // A big squad does not stand at home: it takes crystals and
             // pumps them (`more`), draining as it goes.
             if r.army >= 12.0 {
@@ -371,10 +364,7 @@ fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sen
             p.more = 0;
         }
         Posture::Harvest => {
-            // Drain to pay for the next safe pump: with no pump wanted the
-            // bank bought soldiers to `cap` and never saved for one (fourth
-            // smokes, steps 5 and 6: no pump by 2:00 with 3 to 8 sites).
-            p.pumps = (pumps + r.sites.min(1)).min(MOST_PUMPS);
+            p.pumps = pumps;
             p.go = 0;
             p.take = 0;
             p.more = 2;
