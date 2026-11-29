@@ -152,9 +152,9 @@ pub const SPREAD_NAMES: [&str; 5] = ["tight", "close", "open", "loose", "wide"];
 /// stand (`rank_squad` matches each to the place it stands on). Spread
 /// evenly afresh for each count, as first built, every loss slid the whole
 /// outer shell round (both reviewers, 11-29).
-pub fn hex_place(r: usize, n: usize) -> Option<(f32, f32)> {
+fn hex_table() -> &'static [(f32, f32)] {
     static TABLE: std::sync::OnceLock<Vec<(f32, f32)>> = std::sync::OnceLock::new();
-    let pts = TABLE.get_or_init(|| {
+    TABLE.get_or_init(|| {
         const R: i32 = 40;
         let tau = std::f32::consts::TAU;
         let mut v: Vec<(i32, f32, (f32, f32))> = Vec::new();
@@ -199,8 +199,17 @@ pub fn hex_place(r: usize, n: usize) -> Option<(f32, f32)> {
             k = e;
         }
         out
-    });
+    })
+}
+
+pub fn hex_place(r: usize, n: usize) -> Option<(f32, f32)> {
+    let pts = hex_table();
     (r < n && n <= pts.len()).then(|| pts[r])
+}
+
+/// Point `i` of the blob's rows in order (`hex_place`), at a gap of 1.
+pub fn hex_point(i: usize) -> Option<(f32, f32)> {
+    hex_table().get(i).copied()
 }
 
 /// Passes of trading places that uncross members' walks (`rank_squad`),
@@ -952,7 +961,45 @@ impl<W: World> Game<W> {
             return o;
         }
         let sq = self.squads[q];
+        if let Some(o) = self.blob_at.get(q).filter(|b| b.len() == n && self.blob_rests(q)).and_then(|b| hex_point(b[r] as usize)) {
+            let gap = self.form_gap(q);
+            return (o.0 * gap, o.1 * gap);
+        }
         sq.formation.offset_facing_per(r, n, self.frontage(q, n), self.form_gap(q), sq.form_face)
+    }
+
+    /// Whether squad `q` stands as a blob, so its places go past rock
+    /// (`blob_pick`).
+    fn blob_rests(&self, q: usize) -> bool {
+        let sq = &self.squads[q];
+        sq.formation == Formation::Blob && sq.dest.is_none() && sq.steer == (0.0, 0.0) && !self.columns[q].on
+    }
+
+    /// The points of the blob's rows (`hex_point`) a blob of `n` standing
+    /// round `centre` (fine cells) at `gap` holds: the first n, in order,
+    /// on ground with a straight walk from the middle, so it wraps round a
+    /// crystal or rock in the same even rows. Before (with the first n
+    /// whatever lay there), a place in rock or a crystal sent its soldier
+    /// to the middle itself (`place_at`): 15 of 40 by a crystal on planet
+    /// 8 shared that one spot and, packed in the rows, they jostled 20 to
+    /// 30 s after arriving (planets 1 and 8, blobs of 24 and 40, seeds 1
+    /// to 3), where the spiral's looser places settled in 1 to 4 s. Empty
+    /// if too few lie open within four times the squad's count.
+    fn blob_pick(&self, centre: (f32, f32), n: usize, gap: f32) -> Vec<u16> {
+        let sc = self.s();
+        let mut out = Vec::with_capacity(n);
+        let most = (4 * n + 16).min(u16::MAX as usize);
+        for i in 0..most {
+            let Some(o) = hex_point(i) else { break };
+            let p = (centre.0 + o.0 * gap * sc, centre.1 + o.1 * gap * sc);
+            if i == 0 || (self.standable(p.0, p.1) && self.walk_line(centre, p)) {
+                out.push(i as u16);
+                if out.len() == n {
+                    return out;
+                }
+            }
+        }
+        Vec::new()
     }
 
     /// Matches squad `q`'s members to its formation's places round
@@ -979,8 +1026,15 @@ impl<W: World> Game<W> {
         let gap = self.form_gap(q);
         let sq = self.squads[q];
         let per = self.frontage(q, n);
+        // A blob at rest: its rows round rock (`blob_pick`).
+        let pick = if self.blob_rests(q) { self.blob_pick(centre, n, gap) } else { Vec::new() };
+        if let Some(b) = self.blob_at.get_mut(q) {
+            *b = pick.clone();
+        }
         let col = &self.columns[q];
-        let places: Vec<(f32, f32)> = if col.on && col.places.len() == n {
+        let places: Vec<(f32, f32)> = if !pick.is_empty() {
+            pick.iter().filter_map(|&i| hex_point(i as usize)).map(|o| (centre.0 + o.0 * gap * sc, centre.1 + o.1 * gap * sc)).collect()
+        } else if col.on && col.places.len() == n {
             col.places.iter().map(|o| (centre.0 + o.0 * sc, centre.1 + o.1 * sc)).collect()
         } else {
             (0..n)
@@ -1353,6 +1407,9 @@ impl<W: World> Game<W> {
                         // 8 (seed 1) shuffled 32 s after arriving, members
                         // 2 to 7 cells off places they couldn't reach,
                         // against under 10 s with the spiral's loose places.
+                        // Alone this did not fix it (the cause was places
+                        // inside the crystal sharing one point); `blob_pick`
+                        // did, and this stays for walls and other jams.
                         let beat = self.world.ticks() % (self.rules.tps.max(1) as u64) < (self.rules.frame_ticks.max(1) as u64);
                         let jammed = || m.iter().any(|&k| self.goal(k).is_some_and(|p| (p.0 - self.soldiers[k].x).hypot(p.1 - self.soldiers[k].y) > self.gap() * sc));
                         if m.iter().all(|&k| self.soldiers[k].order == o) && (!self.rules.steer || moved || self.rerank(q) || (beat && jammed())) {
@@ -1509,12 +1566,13 @@ impl<W: World> Game<W> {
                 if (d.0 - a.0).hypot(d.1 - a.1) < 1e-3 && (gap(d) <= 2.0 * sc || stood) {
                     // Arrived: the members keep their places round it, or
                     // it starts what it has queued. A ring at a crystal
-                    // is matched again to its places round the crystal.
+                    // is matched again to its places round the crystal,
+                    // and a blob to its rows round rock (`blob_pick`).
                     self.squads[q].dest = None;
-                    if self.ring_round(q, d).is_some() {
+                    self.funnel_stop(q);
+                    if self.ring_round(q, d).is_some() || self.blob_rests(q) {
                         self.squads[q].rank_at = (f32::NAN, f32::NAN);
                     }
-                    self.funnel_stop(q);
                     // A drag's facing, held for the walk: it turns now, and
                     // standing, it is matched to the turned places
                     // (`rerank`, uncrossed by `rank_squad`).

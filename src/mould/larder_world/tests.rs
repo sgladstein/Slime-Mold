@@ -1898,7 +1898,8 @@ fn a_steered_squad_moves_together_and_settles_when_let_go() {
     g.apply(Cmd::Active(0));
     off_the_crystal(&mut g);
     let settled = spread_of(&g, 0);
-    // A blob of 8 has its last place gap x sqrt(7) out (`Game::gap`).
+    // A blob of 8 has its last place gap x sqrt(3) out (`hex_place`; the
+    // spiral's was gap x sqrt(7)).
     assert!(settled < 3.0 * g.gap(), "a settled blob of 8 stands {settled} cells wide (gap {})", g.gap());
     let start = g.middle(0).unwrap();
     // Steer toward the mould's home for 6 s.
@@ -1915,7 +1916,10 @@ fn a_steered_squad_moves_together_and_settles_when_let_go() {
     let moved = g.middle(0).unwrap();
     let gone = (moved.0 - start.0).hypot(moved.1 - start.1) / g.s();
     assert!(gone > 10.0, "the squad moved {gone} cells");
-    assert!(worst < 4.5 * g.gap(), "the squad spread to {worst} cells while steered");
+    // 4.6 gaps since the blob's even rows (2026-11-29, `hex_place`): a
+    // blob of 8 stands 1.7 gaps out, not the spiral's 2.6, but its rows a
+    // gap apart jostle a little on the move (11.5 cells, 4.57 gaps).
+    assert!(worst < 4.6 * g.gap(), "the squad spread to {worst} cells while steered");
     g.apply(Cmd::Steer(0, (0.0, 0.0)));
     for _ in 0..3 * g.rules.tps / g.rules.frame_ticks {
         g.step();

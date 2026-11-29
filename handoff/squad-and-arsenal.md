@@ -198,7 +198,10 @@ onto a crystal or building stands round it (`Squad::round`, set in
 `rank_squad` matches a ring round by angle; `steer.rs::want_round` walks
 each member down a map to its own place). Before: 0 or 1 of a ring of 12
 or 24 in place 40 s on, planets 1 and 8; after 287 of 288. Blob places are
-a hex lattice (`hex_place`, a prefix order so a loss moves nobody else).
+a hex lattice (`hex_place`, a prefix order so a loss moves nobody else). At rest a blob takes the first lattice points it can stand on and walk
+to from its centre (`Game::blob_pick`, kept in `Game::blob_at`, re-ranked on
+arrival), so it wraps round rock instead of sharing one point; without it
+planet 8's blob of 40 took 32 s to settle.
 `Game::ghost_stands` marks the places a soldier can't hold (drawn faint).
 Shift-queued moves hold and drag (`MoveDrag::queue`, `Cmd::QueueForm`,
 `Squad::queue_form`, applied in `squad_next`). Film step `pumpghostX[@DEG]`

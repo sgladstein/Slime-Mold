@@ -304,6 +304,9 @@ pub(super) struct MoveDrag {
     pub(super) queue: bool,
 }
 
+/// One ghost place: where a soldier will stand, and whether one can.
+pub(super) type GhostStand = ((f32, f32), bool);
+
 impl MoveDrag {
     /// A held move already showing its ghost, without a drag (a film's
     /// `card=ghost` step).
@@ -1138,8 +1141,9 @@ impl App {
     }
 
     /// The ghost of the held move (`MoveDrag`): for each squad sent, where
-    /// its soldiers will stand, fine cells; and the spread, for the label.
-    pub(super) fn move_ghost(&self) -> Option<(Vec<((f32, f32), bool)>, f32)> {
+    /// its soldiers will stand, fine cells, and whether one can stand there;
+    /// and the spread, for the label.
+    pub(super) fn move_ghost(&self) -> Option<(Vec<GhostStand>, f32)> {
         let d = self.sq.as_ref()?.drag.filter(|d| d.shown)?;
         let g = self.game.as_ref()?;
         let q = d.q as usize;
