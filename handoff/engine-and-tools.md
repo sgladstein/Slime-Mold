@@ -108,6 +108,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   the squares the turn already read) with the planet's outcome. Trainer:
   `research/danger-net/train.py DIR` (numpy; held-out seed; must beat the
   base rate and the fight sum on log loss).
+- **The danger net** (`think=2`, 11-29): `research/danger-net/weights.txt`
+  (trained on job 9f54e493's 174 games; held-out seeds 0.30-0.41 log loss
+  against 0.50-0.69 for the base rate; the fight sum told nothing) is
+  read into the game with `include_str!`; `think=2` stops an attack when
+  its chance of a win fell 0.1 in 30 s. `THINK_LOG` prints `pwin`. Retrain
+  with `train.py DIR --hold 6 --out research/danger-net/weights.txt`;
+  `danger_matches_the_trainer` pins one row's output.
 
 ## Next, in order
 

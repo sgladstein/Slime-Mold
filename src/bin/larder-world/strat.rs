@@ -378,7 +378,8 @@ pub(super) struct Plan {
     /// **The commander** (11-29, `strat/think.rs`): 1 reads the map, the
     /// slime and the squad every 5 s and picks a posture (expand, fortify,
     /// harvest, attack, fall back, mop up) that rewrites the economy and
-    /// timing dials; 0 plays the dials as given.
+    /// timing dials; 0 plays the dials as given; 2 also reads the danger
+    /// net (`think.rs`) and stops an attack whose chance of a win falls.
     pub think: u32,
 }
 
@@ -526,7 +527,7 @@ impl Plan {
             "shop" => self.shop = v.split('/').filter(|s| !s.is_empty()).map(String::from).collect(),
             "cards" => self.cards = whole(v)?.min(2),
             "counter" => self.counter = whole(v)?.min(2),
-            "think" => self.think = whole(v)?.min(1),
+            "think" => self.think = whole(v)?.min(2),
             "own" => self.own = Some(v.split('/').filter(|s| !s.is_empty()).map(String::from).collect()),
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
             "kite" => self.kite = num(v)?.clamp(0.0, 1.0),
