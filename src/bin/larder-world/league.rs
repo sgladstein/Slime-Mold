@@ -57,7 +57,7 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
     // (`Pick::Move`), since a counter bought for an earlier slime fills
     // the slots otherwise (step 7 seed 1: Torch, Bomb and Germ bought, the
     // gun fired Rate+Split+Range+Torch with the Germ in the bag).
-    if let Some(sh) = run::bring_shell(r.level().tier).filter(|_| p.counter > 0) {
+    if let Some(sh) = run::bring_shell(r.level().tier).filter(|_| p.counter > 1 || p.counter == 1 && r.level().tier == slime_mould::mould::tiers::Tier::Sporer) {
         buy_wants(r, &[sh.key().to_string()], p.shelf, &mut bought);
         r.edit(0);
         // A cheap gun's budget may not take it beside the rest (step 7
