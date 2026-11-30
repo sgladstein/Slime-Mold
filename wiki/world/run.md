@@ -387,6 +387,13 @@ buildings, frame p50/p95) with each command; `cargo run --release --example
 playlog -- FILE` prints time to 10-40 soldiers, splits, pumps, kills a
 minute against the slime's mass, and frame times. F9 in play drops a
 numbered note (the second and where the camera looked).
+Since 11-30 it also writes each crystal's place once, each crystal's
+cover and whether the slime holds it and the squad guards it every 10 s,
+soldiers' deaths by cause and place, buildings lost, each squad and a
+coarse map of the slime every 10 s, and where the camera looked: of 14
+reviews of his play before that, 10 found the log short and 2 replayed his
+game, which drifts after 2 to 8 minutes
+([review](../../Reports/play-log-review-2026-11-30/README.md)).
 
 Run seed 1, planets 1-6 ([report](../../Reports/run-progression-2026-11-15/README.md), *Measured*): idle is clearly losing by 5:00 on planets 1-3, and a four-soldier squad with the depth's average rifle kills 7-40 walkers a second while the slime's own swing is ten times that, so its kills don't show in the mass at 2:00; mass at landing grows 11x from planet 1 to 6 and the kill rate 2.5x. What rises by planet: see below.
 
