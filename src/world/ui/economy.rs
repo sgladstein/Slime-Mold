@@ -170,15 +170,38 @@ impl Hud {
 
     /// The Economy tab: the card, as `end_screen` draws the Summary.
     pub(super) fn end_economy(&mut self, e: &Ending, eco: &EndEconomy, main_menu: bool, carry_on: Option<&str>, c: &mut Canvas, s: f32) {
-        let buttons = if main_menu { 3.0 } else { 2.0 };
+        let tone = match e.won {
+            Some(true) => GOOD,
+            Some(false) => BAD,
+            None => ACCENT,
+        };
+        self.eco_card(&e.place, tone, eco, Some((main_menu, carry_on)), c, s);
+    }
+
+    /// The pause menu's Economy page: the planet so far, as the end card's
+    /// tab draws it, with Back under it.
+    pub(super) fn eco_page(&mut self, m: &Model, eco: &EndEconomy, c: &mut Canvas, s: f32) {
+        let place = m.pause_planet.as_ref().map_or(String::new(), |p| p.kicker.clone());
+        self.eco_card(&place, ACCENT, eco, None, c, s);
+    }
+
+    /// The economy card: `end` is the end card's (main menu, the carry-on
+    /// button's words), with its tabs and buttons; none is the pause
+    /// page's, with Back.
+    fn eco_card(&mut self, place: &str, tone: Rgba, eco: &EndEconomy, end: Option<(bool, Option<&str>)>, c: &mut Canvas, s: f32) {
+        let buttons = match end {
+            Some((true, _)) => 3.0,
+            Some((false, _)) => 2.0,
+            None => 1.0,
+        };
+        let tabs = if end.is_some() { TABS_H + 8.0 } else { 0.0 };
         let rows = eco.ins.len().max(eco.outs.len() + 1).max(eco.pumps.len()).max(4) as f32;
         let lay = |c: &Canvas, s: f32| {
             let w = (ECO_W * s).min(c.screen.0 as f32 - 32.0);
             let lead = c.wrap(Weight::Medium, 15.0 * s, w - 56.0 * s, &eco.lead);
             let h = 24.0 * s
-                + TABS_H * s
-                + 8.0 * s
-                + if e.place.is_empty() { 0.0 } else { 22.0 * s }
+                + tabs * s
+                + if place.is_empty() { 0.0 } else { 22.0 * s }
                 + lead.len() as f32 * 21.0 * s
                 + 14.0 * s
                 + 62.0 * s
@@ -201,17 +224,14 @@ impl Hud {
         let pad = 28.0 * s;
         let inner = w - 2.0 * pad;
         let r = self.modal(w, h, c, s);
-        let tone = match e.won {
-            Some(true) => GOOD,
-            Some(false) => BAD,
-            None => ACCENT,
-        };
         c.rrect(Rect::new(r.x + 16.0 * s, r.y, w - 32.0 * s, 3.0 * s), 1.5 * s, tone);
         let mut y = r.y + 20.0 * s;
-        self.end_tabs(r, y, c, s);
-        y += TABS_H * s + 8.0 * s;
-        if !e.place.is_empty() {
-            c.text_fit(Weight::SemiBold, 13.5 * s, (r.x + w / 2.0, y + 10.0 * s), Align::Centre, &format!("{} · ECONOMY", e.place.to_uppercase()), inner, tone);
+        if end.is_some() {
+            self.end_tabs(r, y, c, s);
+        }
+        y += tabs * s;
+        if !place.is_empty() {
+            c.text_fit(Weight::SemiBold, 13.5 * s, (r.x + w / 2.0, y + 10.0 * s), Align::Centre, &format!("{} · ECONOMY", place.to_uppercase()), inner, tone);
             y += 22.0 * s;
         }
         for l in &lead {
@@ -258,17 +278,25 @@ impl Hud {
         y += th + 4.0 * s;
         let bh = 42.0 * s;
         y += 10.0 * s;
-        match carry_on {
-            Some(label) => self.wide_button(Rect::new(r.x + pad, y, inner, bh), label, Hit::Menu(MenuItem::Continue), true, c, s),
-            None => self.wide_button(Rect::new(r.x + pad, y, inner, bh), "Play again", Hit::Menu(MenuItem::Restart), true, c, s),
+        match end {
+            Some((main_menu, carry_on)) => {
+                match carry_on {
+                    Some(label) => self.wide_button(Rect::new(r.x + pad, y, inner, bh), label, Hit::Menu(MenuItem::Continue), true, c, s),
+                    None => self.wide_button(Rect::new(r.x + pad, y, inner, bh), "Play again", Hit::Menu(MenuItem::Restart), true, c, s),
+                }
+                c.text(Weight::Medium, 13.0 * s, (r.x + pad + inner - 16.0 * s, y + bh / 2.0 + 5.0 * s), Align::Right, "Enter", [220, 236, 250, 200]);
+                let mut y = y + bh + 10.0 * s;
+                if main_menu {
+                    self.wide_button(Rect::new(r.x + pad, y, inner, bh), "Main menu", Hit::Menu(MenuItem::MainMenu), false, c, s);
+                    y += bh + 10.0 * s;
+                }
+                self.wide_button(Rect::new(r.x + pad, y, inner, bh), "Quit", Hit::Menu(MenuItem::Quit), false, c, s);
+            }
+            None => {
+                self.wide_button(Rect::new(r.x + pad, y, inner, bh), "Back", Hit::Back, false, c, s);
+                c.text(Weight::Medium, 13.0 * s, (r.x + pad + inner - 16.0 * s, y + bh / 2.0 + 5.0 * s), Align::Right, "Esc", MUTED);
+            }
         }
-        c.text(Weight::Medium, 13.0 * s, (r.x + pad + inner - 16.0 * s, y + bh / 2.0 + 5.0 * s), Align::Right, "Enter", [220, 236, 250, 200]);
-        let mut y = y + bh + 10.0 * s;
-        if main_menu {
-            self.wide_button(Rect::new(r.x + pad, y, inner, bh), "Main menu", Hit::Menu(MenuItem::MainMenu), false, c, s);
-            y += bh + 10.0 * s;
-        }
-        self.wide_button(Rect::new(r.x + pad, y, inner, bh), "Quit", Hit::Menu(MenuItem::Quit), false, c, s);
         if let (Some(t), Some(p)) = (tip, self.hover) {
             eco_tip(&t, p, c, s);
         }
@@ -359,7 +387,7 @@ impl Hud {
         grid(plot, top, grouped, c, s);
         for k in 0..n {
             let (a, b) = (k * secs / n, ((k + 1) * secs / n).max(k * secs / n + 1).min(secs));
-            let v = eco.bank[a.min(eco.bank.len() - 1)..b.min(eco.bank.len())].iter().copied().fold(0.0f32, f32::max);
+            let v = eco.bank.get(a.min(b)..b.min(eco.bank.len())).unwrap_or(&[]).iter().copied().fold(0.0f32, f32::max);
             let x = (plot.x + k as f32 * cw).round();
             let w = (plot.x + (k + 1) as f32 * cw).round() - x;
             let h = (v / top * plot.h).max(1.5 * s);
@@ -399,10 +427,11 @@ impl Hud {
         if let Some((_, i)) = near {
             let sp = &eco.spends[i];
             *tip = Some(format!("{} · {} · {} · bank after {}", clock(sp.t), sp.what, if sp.food < 0.0 { format!("+{} back", grouped(-sp.food)) } else { format!("−{}", grouped(sp.food)) }, grouped(sp.bank)));
-        } else if let Some(p) = self.hover.filter(|p| plot.contains(*p)) {
+        } else if let Some((p, last)) = self.hover.filter(|p| plot.contains(*p)).zip(eco.bank.len().checked_sub(1)) {
+            // (No bank yet in the first second: nothing to read.)
             let t = ((p.0 - plot.x) / plot.w * length).clamp(0.0, length - 1.0);
             c.rrect(Rect::new(p.0, plot.y, 1.0 * s, plot.h), 0.0, [255, 255, 255, 120]);
-            *tip = Some(format!("{} · bank {}", clock(t), grouped(eco.bank[(t as usize).min(eco.bank.len() - 1)])));
+            *tip = Some(format!("{} · bank {}", clock(t), grouped(eco.bank[(t as usize).min(last)])));
         }
     }
 }
@@ -558,5 +587,146 @@ trait IntoWith {
 impl IntoWith for (String, Rgba) {
     fn into_with(self, bold: bool) -> (String, Rgba, bool) {
         (self.0, self.1, bold)
+    }
+}
+
+/// **The Food panel** (step 3 of the owner's economy readout, 2026-11-30):
+/// under the top bar's food pill while it is open (a click on the pill or
+/// F4; Esc closes it): what is coming in now by source, the last two
+/// minutes, the last spends, what the bank buys, and the sum that makes
+/// the bank.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FoodPanel {
+    pub bank: f32,
+    /// Food a second over the last few seconds: pumps, draining, the rest.
+    pub now: [f32; 3],
+    /// The last two minutes, a second each: food in by source, and the
+    /// bank.
+    pub strip: Vec<[f32; 3]>,
+    pub strip_bank: Vec<f32>,
+    /// Game seconds now (the spends' `t` are game seconds too).
+    pub t: f32,
+    /// The last spends, newest first (a kind's within a few seconds as
+    /// one, as the end card groups them).
+    pub spends: Vec<EcoSpend>,
+    /// "Enough for 3 soldiers", "A soldier in 0:24 at this rate".
+    pub afford: String,
+    /// "2,000 at landing + 4,120 in − 3,600 out = 2,520".
+    pub sum: String,
+}
+
+/// The Food panel's width and its strip's height, UI units.
+const FOOD_W: f32 = 340.0;
+const STRIP_H: f32 = 64.0;
+const SPENDS_SHOWN: usize = 6;
+
+impl Hud {
+    // The three sources index three arrays together (now, names, colours).
+    #[allow(clippy::needless_range_loop)]
+    pub(super) fn food_panel(&mut self, f: &FoodPanel, c: &mut Canvas, s: f32) {
+        let pad = 14.0 * s;
+        let w = FOOD_W * s;
+        let inner = w - 2.0 * pad;
+        let spends = f.spends.len().min(SPENDS_SHOWN);
+        let h = pad + 26.0 * s + 34.0 * s + 18.0 * s + STRIP_H * s + 22.0 * s + 20.0 * s + (spends.max(1)) as f32 * 20.0 * s + 10.0 * s + 20.0 * s + 18.0 * s + pad;
+        let r = Rect::new(8.0 * s, self.top + 8.0 * s, w, h);
+        c.shadow(r, 12.0 * s, 16.0 * s, 4.0 * s, SHADOW);
+        c.panel(r, 12.0 * s, PANEL_TOP, PANEL_BOTTOM, 1.0, EDGE);
+        self.hits.push((r, Hit::Panel));
+        let x = r.x + pad;
+        let mut y = r.y + pad;
+        // Head: the bank, and what comes in a second now.
+        c.text(Weight::SemiBold, 15.0 * s, (x, y + 16.0 * s), Align::Left, "Food", TEXT);
+        let total: f32 = f.now.iter().sum();
+        c.text(Weight::SemiBold, 15.0 * s, (x + inner, y + 16.0 * s), Align::Right, &format!("+{}/s", grouped(total)), if total > 0.0 { GOOD } else { MUTED });
+        y += 26.0 * s;
+        // Coming in now, a bar split by source, the words under it.
+        let names = ["Pumps", "Draining", "Other"];
+        let cols = [ECO_PUMP, ECO_DRAIN, ECO_REST];
+        let bar = Rect::new(x, y, inner, 8.0 * s);
+        c.rrect(bar, 4.0 * s, TRACK);
+        if total > 0.0 {
+            let mut bx = bar.x;
+            for k in 0..3 {
+                let bw = bar.w * f.now[k] / total;
+                if bw >= 1.0 {
+                    c.rrect(Rect::new(bx, bar.y, bw, bar.h), if bw > 8.0 * s { 4.0 * s } else { 0.0 }, cols[k]);
+                }
+                bx += bw;
+            }
+        }
+        let mut lx = x;
+        for k in 0..3 {
+            if f.now[k] < 0.05 && k == 2 {
+                continue;
+            }
+            c.rrect(Rect::new(lx, y + 17.0 * s, 8.0 * s, 8.0 * s), 2.0 * s, cols[k]);
+            lx += 13.0 * s;
+            lx += c.text(Weight::Medium, 12.5 * s, (lx, y + 25.0 * s), Align::Left, &format!("{} {}/s", names[k], grouped(f.now[k])), MUTED) + 14.0 * s;
+        }
+        y += 34.0 * s;
+        // The last two minutes: food in a second by source, the bank's
+        // line over it on its own scale.
+        c.text(Weight::SemiBold, 12.0 * s, (x, y + 10.0 * s), Align::Left, "LAST 2 MINUTES", MUTED);
+        y += 18.0 * s;
+        let plot = Rect::new(x, y, inner, STRIP_H * s);
+        c.rrect(plot, 6.0 * s, [255, 255, 255, 8]);
+        let n = f.strip.len().max(1);
+        let cw = plot.w / 120.0;
+        let top = f.strip.iter().map(|v| v.iter().sum::<f32>()).fold(1.0f32, f32::max) * 1.1;
+        let x0 = plot.right() - n as f32 * cw;
+        for (i, v) in f.strip.iter().enumerate() {
+            let mut base = plot.bottom();
+            for k in 0..3 {
+                let hh = v[k] / top * (plot.h - 4.0 * s);
+                if hh > 0.2 {
+                    c.rrect(Rect::new(x0 + i as f32 * cw, base - hh, cw.max(1.0), hh), 0.0, cols[k]);
+                }
+                base -= hh;
+            }
+        }
+        let btop = f.strip_bank.iter().copied().fold(1.0f32, f32::max) * 1.1;
+        let bw = plot.w / 120.0;
+        let bx0 = plot.right() - f.strip_bank.len() as f32 * bw;
+        for (i, b) in f.strip_bank.iter().enumerate() {
+            let by = plot.bottom() - b / btop * (plot.h - 4.0 * s);
+            c.rrect(Rect::new(bx0 + i as f32 * bw, by - 0.75 * s, bw.max(1.0), 1.5 * s), 0.0, [236, 240, 244, 200]);
+        }
+        // Spends in the last two minutes: ticks on the strip's floor.
+        for sp in &f.spends {
+            let ago = f.t - sp.t;
+            if (0.0..120.0).contains(&ago) {
+                let tx = plot.right() - ago * cw;
+                c.rrect(Rect::new(tx - 1.0 * s, plot.bottom() - 7.0 * s, 2.0 * s, 7.0 * s), 0.0, sp.colour);
+            }
+        }
+        y += STRIP_H * s + 4.0 * s;
+        c.text(Weight::Medium, 11.5 * s, (x, y + 12.0 * s), Align::Left, "2:00 ago", FAINT);
+        c.text(Weight::Medium, 11.5 * s, (x + inner / 2.0, y + 12.0 * s), Align::Centre, "white: the bank", FAINT);
+        c.text(Weight::Medium, 11.5 * s, (x + inner, y + 12.0 * s), Align::Right, "now", FAINT);
+        y += 18.0 * s;
+        // The last spends.
+        c.text(Weight::SemiBold, 12.0 * s, (x, y + 12.0 * s), Align::Left, "LAST SPENT", MUTED);
+        y += 20.0 * s;
+        if spends == 0 {
+            c.text(Weight::Medium, 13.0 * s, (x, y + 14.0 * s), Align::Left, "Nothing yet", MUTED);
+            y += 20.0 * s;
+        }
+        for sp in f.spends.iter().take(spends) {
+            c.rrect(Rect::new(x, y + 6.0 * s, 9.0 * s, 9.0 * s), 2.0 * s, sp.colour);
+            let ago = clock(f.t - sp.t);
+            let amount = if sp.food < 0.0 { format!("+{} back", grouped(-sp.food)) } else { format!("−{}", grouped(sp.food)) };
+            c.text(Weight::Medium, 12.5 * s, (x + inner, y + 14.0 * s), Align::Right, &format!("{ago} ago"), MUTED);
+            let aw = c.atlas.measure(Weight::Medium, 12.5 * s, "00:00 ago") + 14.0 * s;
+            c.text(Weight::SemiBold, 13.0 * s, (x + inner - aw, y + 14.0 * s), Align::Right, &amount, if sp.food < 0.0 { GOOD } else { TEXT });
+            let mw = c.atlas.measure(Weight::SemiBold, 13.0 * s, "−0,000") + 10.0 * s;
+            c.text_fit(Weight::Medium, 13.0 * s, (x + 15.0 * s, y + 14.0 * s), Align::Left, &sp.what, inner - aw - mw - 15.0 * s, TEXT);
+            y += 20.0 * s;
+        }
+        y += 10.0 * s;
+        c.rrect(Rect::new(x, y, inner, 1.0 * s), 0.0, [255, 255, 255, 14]);
+        c.text_fit(Weight::Medium, 13.0 * s, (x, y + 16.0 * s), Align::Left, &f.afford, inner, TEXT);
+        y += 20.0 * s;
+        c.text_fit(Weight::Medium, 12.0 * s, (x, y + 14.0 * s), Align::Left, &f.sum, inner, MUTED);
     }
 }

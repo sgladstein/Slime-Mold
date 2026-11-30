@@ -17,3 +17,8 @@ filmed after the Summary.
 What the bot's game shows: three pumps, the first two built in the first
 second, each fell in 15-30 s, before drawing back its 500 (drew 88-177);
 the same pattern as Scott's own planet 1 log of 11-29.
+
+Step 3 (same day, `film_food`, the same game at 2:30):
+
+- `food-panel-1080.jpg`: the Food panel open under the food pill.
+- `pause-economy-1080.jpg`: the pause menu's Economy page.
