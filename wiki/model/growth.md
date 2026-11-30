@@ -2,7 +2,7 @@
 title: Growth and starving on the big dish
 kind: mechanism
 status: open
-updated: 2026-11-27
+updated: 2026-11-30
 sources:
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/condense-2026-11-14/README.md
@@ -15,6 +15,7 @@ sources:
   - Reports/one-body-2026-11-12.md
   - Reports/playtest-2026-11-27/README.md
   - Reports/raid-march-2026-11-18/README.md
+  - Reports/slime-behaviour-plan-2026-11-30/README.md
   - Reports/slime-ceiling-2026-11-21/README.md
   - Reports/slime-enemy-review-2026-11-12.md
   - Reports/slime-regrowth-2026-11-21/README.md
@@ -84,24 +85,20 @@ body never leaves at once), and leaves at `roam_share` for the nearest
 untouched crystal at least `roam_far` cells away if it then stands ripe: it
 took crystal, or the 5 x 5 square round it holds at least `condense_crowd`
 (20) walkers. It runs as a panicking walker runs, stays ordinary, and lands,
-or gives up where it stands after `SPECK_TRIP` (600 steps, 20 s). Only the
-walkers whose chance it is count their crowd, a `roam`th a step (a first
-build kept every walker's ripeness, a 5 x 5 count each a step).
+or gives up where it stands after `SPECK_TRIP` (600 steps, 20 s).
 `roam_share`'s default is 0.05 since then (0.5 before), so the start menu's
 Breakaway, which sets `roam` alone, sends a twentieth. The run sends specks
 on every planet (`run::enemy_keys`: `roam` 300, `roam_share` 0.05 on
 planets 1-2 down to 0.02 on the core world): on planet 2 of run 2 about
-1,000 walkers are on their way at once over the first two minutes (6%;
-12,300 of 17,406 at the first try's 0.5 with no give-up), and at 5:00 the
+1,000 walkers are on their way at once over the first two minutes (6%), and at 5:00 the
 slime is 7% heavier than with none (27,428 against 25,716; planet 1 of run
 1, 10%, 26,239 against 23,900), one seed each. On planet 1's sheet the
 specks cross open ground as a visible stream; in planet 2's mesh they blend
 into the slime's own exploring streams
-([specks](../../Reports/specks-2026-11-16/README.md)). On the GTX 1070,
-against no dense passes at all (`roam=0`), the step costs 0.05 ms more on
-planet 1, 0.07 on planet 2 and 0.30-0.33 on the core world, `ripen` 0.21 of
-it (measured with condensing's mass and cell passes already gated off,
-#388).
+([specks](../../Reports/specks-2026-11-16/README.md)). Since `crystal_keep` (11-21) every crystal counts as untouched, so a
+speck steers to the nearest and times out; left alone on planet 2 the slime
+held 2 of 14 crystals for 10 minutes, its births held by free cells, not
+food ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
 
 **Condensing and thickening, deleted 11-17.** Condensing (11-14,
 `condense`): ripe walkers were half absorbed and half condensed, with two
@@ -117,6 +114,29 @@ grew past the slots (90,739 at 7:00 holding every crystal;
 bronze out of play on 11-16; both were deleted with their twin dishes on
 11-17 ([dead ends](../../Reports/dead-ends.md)). The mini-boss lumps are
 the strength that grows instead, and keep the dense word for their members.
+
+## Specks: the first build and their cost
+
+Only the walkers whose chance it is count their crowd, a `roam`th a step (a
+first build kept every walker's ripeness, a 5 x 5 count each a step). The
+first try's `roam_share` 0.5 with no give-up had 12,300 of 17,406 walkers on
+their way on planet 2 ([specks](../../Reports/specks-2026-11-16/README.md)).
+On the GTX 1070,
+against no dense passes at all (`roam=0`), the step costs 0.05 ms more on
+planet 1, 0.07 on planet 2 and 0.30-0.33 on the core world, `ripen` 0.21 of
+it (measured with condensing's mass and cell passes already gated off,
+#388).
+
+## Left alone on planet 2 (2026-11-30)
+
+With the squad gone and the round kept going (run 1796057728:2h, one seed),
+the Sprawler held 2 of 14 crystals from 2:29 to 10:00 and grew from 24.2k to
+46.2k. Births ran at 37-80 a second against the pace's 129-149, held by free
+cells beside its ready parents (585 to 34,149 ready), not food; about 1,300
+specks at once were on 20 s trips that never reached their aim, steered down
+a far smell whose sources are every crystal
+([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md),
+*Findings*).
 
 ## Owner's word
 

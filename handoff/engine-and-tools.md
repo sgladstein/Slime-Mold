@@ -179,6 +179,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   Refit after each explore run: `python3 -I research/posture-value/fit.py
   OBSDIR` (held-out report), `--hold 99 --out .../weights.txt` (all rows),
   then fix the test row in `posture_values_match_the_fit`.
+  Curve 86b8401d (#990 on main, 216 games, main vs nolearn): 58 wins
+  each, differing pairs 6:6. Time shares barely moved (attack 36% vs
+  37%, mop 31% vs 28%): the learned picks change little and win nothing.
+  Kept on (not worse); next is a refit with more rows and a longer
+  outcome than the next minute's slime change.
 
 ## Next, in order
 
@@ -216,3 +221,10 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 - Cloud play on software Vulkan: `mesa-vulkan-drivers`,
   `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`; a planet 3 game
   takes about 10 real minutes on 4 cores.
+- The play log (`src/mould/playlog.rs`): the 10 s `crystals` line is
+  `charge/taken/cover/flags` per crystal since 11-30 (cover is the
+  ceiling's smoothed covered cells; flags `h` held, `g` guarded, `-`
+  neither), so a crystal question no longer needs `LARDER_REPLAY`, whose
+  replay drifts after about 2 to 8 minutes. The log review thread (11-30)
+  keeps a page of what threads needed from the logs and what is still
+  missing.

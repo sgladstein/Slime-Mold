@@ -138,6 +138,13 @@ pub struct Ceiling {
     pub full: Vec<f64>,
     /// Whether it holds each crystal now.
     pub holding: Vec<bool>,
+    /// Whether the squad guards each crystal now (a live soldier within
+    /// gun range of its rim, or a building on it): the test that lets an
+    /// unguarded crystal go to a small share of the slime. Kept for the
+    /// play log (2026-11-30: a review of the owner's planet 2 had to
+    /// replay his game to learn it).
+    #[serde(default)]
+    pub guarded: Vec<bool>,
     /// The charge the slime holds now.
     pub held: f64,
     /// The crystals it holds now.
@@ -188,6 +195,7 @@ impl<W: World> Game<W> {
         }
         c.cover.resize(covered.len(), 0.0);
         c.holding.resize(covered.len(), false);
+        c.guarded.clone_from(&guarded);
         for (s, &v) in c.cover.iter_mut().zip(&covered) {
             *s += (v as f64 - *s) / CEILING_SMOOTH;
         }
