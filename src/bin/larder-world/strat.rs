@@ -390,6 +390,13 @@ pub(super) struct Plan {
     /// its odds in the observation rows. 0 (the default) never; for
     /// logging runs only.
     pub explore: f32,
+    /// **Learned postures** (11-30, road map: learn the judgments): on a
+    /// settled thought the commander takes the posture a value model
+    /// (`research/posture-value/`, fitted on the `explore` arm's random
+    /// postures) rates best, when it beats the rule's pick by this margin
+    /// in the model's units (the slime's log change over the next minute).
+    /// 0 (the default) never; the run plan sets it.
+    pub learn: f32,
     /// **Wall the choke** (11-30, the bot review's first hole; the owner's
     /// opening: a wall across the gap between his crystals and the slime in
     /// the first seconds, a door cut in it, pumps behind it): the map read
@@ -502,6 +509,7 @@ impl Default for Plan {
             wallin: 0.0,
             think: 0,
             explore: 0.0,
+            learn: 0.0,
             choke: 0.0,
             jobs: 0,
             stance: 0,
@@ -535,7 +543,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 64] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "choke", "jobs", "stance", "spread", "clump"];
+    pub const DIALS: [&'static str; 65] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "choke", "jobs", "stance", "spread", "clump"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -588,6 +596,7 @@ impl Plan {
             "counter" => self.counter = whole(v)?.min(2),
             "think" => self.think = whole(v)?.min(2),
             "explore" => self.explore = num(v)?.clamp(0.0, 1.0),
+            "learn" => self.learn = num(v)?.clamp(0.0, 10.0),
             "own" => self.own = Some(v.split('/').filter(|s| !s.is_empty()).map(String::from).collect()),
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
             "kite" => self.kite = num(v)?.clamp(0.0, 1.0),
