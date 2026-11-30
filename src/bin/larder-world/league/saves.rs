@@ -66,6 +66,14 @@ struct Moment {
     last_sec: u64,
     /// The strategy bot's memory (`strat::branch::save_memory`).
     mem: Vec<u8>,
+    /// The run's route as the league set it (`league::planet`), node and
+    /// heat a step. `Run::from_save` keeps a route only as far as each leg
+    /// is reachable from the last, as a player's always is; the league
+    /// lands a pip's planet "reachable or not", so on 11-30 a Safe save on
+    /// step 5 or 6 of seed 3 read back as the step's Fair planet (another
+    /// slime size: "buffer walkers is 2479760 bytes, the save has
+    /// 1504352"), and step 5 Hard of seed 1 as Fair too.
+    route: Vec<(u8, bool)>,
 }
 
 thread_local! {
@@ -119,6 +127,7 @@ pub(super) fn write(app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result
         mission_sec: app.mission_sec,
         last_sec,
         mem: strat::branch::save_memory()?,
+        route: r.route.iter().map(|l| (l.k, l.heat)).collect(),
     };
     let bytes = bincode::serialize(&m).map_err(|e| format!("save: {e}"))?;
     let dir = WANTED.with_borrow(|w| w.1.clone());
@@ -127,6 +136,16 @@ pub(super) fn write(app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result
     std::fs::write(&path, &bytes).map_err(|e| format!("{path}: {e}"))?;
     println!("league-save path={path} at={at:.1} bytes={} save_ms={:.0}", bytes.len(), t0.elapsed().as_secs_f64() * 1e3);
     Ok(())
+}
+
+/// The saved run, on the route the league gave it (`Moment::route`).
+fn run_of(m: &Moment) -> Result<Run, String> {
+    let mut r = Run::from_save(&m.run)?;
+    r.route = m.route.iter().map(|&(k, heat)| run::Leg { k, heat }).collect();
+    if r.level().seed.to_string() != m.tag.rsplit(' ').next().unwrap_or_default() {
+        return Err(format!("branch: the run read back lands planet {}, the save is of {:?}", r.level().seed, m.tag));
+    }
+    Ok(r)
 }
 
 /// One alternative: its name as given, its plan dials and its forced
@@ -186,7 +205,7 @@ pub(in super::super) fn branch(base: Args, file: &str, alts: &str, reps: u32, ho
     if m.head != HEAD {
         return Err(format!("{file}: not a league save ({:?})", m.head));
     }
-    let r = Run::from_save(&m.run)?;
+    let r = run_of(&m)?;
     let alts = parse_alts(alts, horizon)?;
     println!("branch-save path={file} bytes={} read_ms={:.0} at={:.1} plan={} depth={} seed={}", bytes.len(), t0.elapsed().as_secs_f64() * 1e3, m.at, m.spec, r.depth, r.seed);
     // One planet landed for every run, each run's save read onto the last
@@ -336,5 +355,36 @@ mod tests {
         // A preset would replace the whole plan; a dial that is not one fails.
         assert!(parse_alts("rush", 60.0).is_err());
         assert!(parse_alts("nodial=1", 60.0).is_err());
+    }
+
+    #[test]
+    fn a_branch_lands_the_planet_the_league_saved_even_off_the_route() {
+        // Step 5 Safe of seed 3 is not reachable from the league's Fair
+        // route: the run's save text alone reads back as the Fair planet.
+        let mut r = Run::new(3);
+        r.restock();
+        while r.depth < 5 {
+            r.won(2);
+        }
+        let k = r.star_map().steps[4].iter().find(|n| n.pip == Pip::Safe).map(|n| n.k).unwrap();
+        r.route.resize(4, run::Leg::default());
+        r.route.push(run::Leg { k, heat: false });
+        assert_ne!(Run::from_save(&r.save_text()).unwrap().level().seed, r.level().seed, "the save text alone drops the leg");
+        let m = Moment {
+            head: HEAD.into(),
+            run: r.save_text(),
+            spec: String::new(),
+            at: 0.0,
+            tag: tag_of(&r),
+            game: Vec::new(),
+            mission: None,
+            mission_sec: 0,
+            last_sec: 0,
+            mem: Vec::new(),
+            route: r.route.iter().map(|l| (l.k, l.heat)).collect(),
+        };
+        let b = run_of(&m).unwrap();
+        assert_eq!((b.level().seed, b.pip()), (r.level().seed, Pip::Safe));
+        assert_eq!(b.level().walkers, r.level().walkers);
     }
 }
