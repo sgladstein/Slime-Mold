@@ -45,8 +45,8 @@ on planet 1). The trail and scent passes are 37% of the GPU step on planet
 8 on the 1070 ([walker sort](../../Reports/lab-walker-sort-2026-11-24/README.md),
 *Results*). The hunt's map is a disc round the squad, and shortest paths
 bring the body in on one front ([hunt](../../Reports/lab-hunt-2026-11-26/README.md)).
-Since 11-21 every crystal feeds the far smell and a lost crystal smells as
-faint as a held one ([plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
+Since 11-30 calm walkers lean down the far smell to free crystals
+([plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
 
 The Experiments switch `prey` (off by default) adds a trail the squad
 lays and the view draws, news of it through connected slime, and since
@@ -92,9 +92,13 @@ changed no game; with the charge the planet 2 bots fell sooner on 10 of
   smell channels and palates; a free far smell from log smell; smell on
   the wind; lost crystals that call the slime back; walking-distance maps
   on the GPU; ideas from the model. Which to prototype first is Scott's.
-- The behaviour plan, after its review (11-30): the far smell leads every
-  calm walker to crystals the slime does not hold, then to the squad's
-  pumps and soldiers; crystals it does not hold smell full. Its review
+- The behaviour plan, after its review (11-30): built, the far smell's
+  sources are the crystals the slime does not hold (a quarter of their
+  charge left), then the squad's pumps and soldiers, every calm walker
+  reads it at 0.3 or its hunger, and the Sprawler's fed walkers no longer
+  back off a free crystal; a lost crystal still smells as faint as a held
+  one. Next: crystals it does not hold smell full, specks that arrive. Its
+  review
   found the Sprawler's fed walkers, 79% of the body by 10:00, read the
   crystals' scent backwards (`thread_shuttle`), and specks are held to the
   body by the tether

@@ -33,9 +33,16 @@ Scott paused all work (11-27 23:02Z) to move accounts. State:
   fed and reads crystal smell x -3; a ceiling-based stance would settle at
   three crystals. His 19:54Z card: each crystal grows it (the 3x roof needs
   most of the planet's charge). Order now in `plan.md`, *After the review*:
-  counters, three control runs, then each crystal grows it, far smell to
-  unheld crystals then pumps and soldiers, unheld crystals smell full,
-  unguarded hold capped; births' numbers to Scott. Nothing tuned yet.
+  counters, control runs, then the build. Controls (planet 2 alone, 5:00):
+  the Sprawler's shuttle was the largest cause (off: 5 crystals, 63% of
+  the charge, against 2 and 34%); new far-smell sources alone did little
+  (3, 36%); read by every calm walker 6, 47%. Built (PR after #1005, on):
+  `Rules::ceiling_share` 0.75 (each crystal grows it), `Game::far_sources`
+  (free crystals, then pumps and soldiers), `FAR_CALM` 0.3 and
+  `SHUTTLE_FREE` 4 in `sense` (with `CEIL` only, so the CPU twin holds):
+  13 of 14 crystals by 8:00, 67k at 10:00. Next: unheld crystals smell
+  full, the unguarded hold capped, specks that arrive (85% still time
+  out), births' numbers to Scott (19% of the pace near the roof).
 
 - **Merged since 11-24:** #836 (D7: `run::ORIGIN_ARMOUR`, planet 4 at 15),
   #848 (no mini-boss forms or regroups on a live heart, `Game::on_heart`:

@@ -108,6 +108,63 @@ were checked again before these were changed.
    `thread_fed`): 42% of the body at 0:30, 79% at 10:00 (36,340 of 46,219),
    since births are throttled and energy piles up.
 
+## Controls and the first build (2026-11-30, evening)
+
+After the review: planet 2 again (`run=1796057728:2h`, the slime alone,
+`set=wipe_ends=0`, software GPU, one seed), with the counter extended
+([`raw/behave-counter.patch`](raw/behave-counter.patch), now on `d332cce`:
+births' two tests, speck trips by age, each crystal held, lost or never,
+the share of the planet's charge held). The walker sort moves walkers
+between slots, so a slot is not one walker from second to second and a
+speck's trip is read by its age, not followed. Counter lines every 10 s
+(the ceiling every second) are in [`raw/controls/`](raw/controls/); the
+distances to a speck's aim in all but `feat` and `featshare0` still carry
+the scale error of finding 2.
+
+| Run | What changed | Crystals held, 5:00 | Charge held, 5:00 | Walkers, 5:00 | 10:00 |
+|---|---|---|---|---|---|
+| base | today's game | 2 | 34% | 32.8k | 2, 46.2k (the first run) |
+| shuttle0 | the Sprawler's shuttle off (`thread_shuttle=0`) | 5 | 63% | 43.5k | 6, 64%, 57.2k |
+| unheld | the far smell's sources: crystals it does not hold | 3 | 36% | 30.7k | |
+| farall | that, read by every calm walker at 0.3 or more | 6 | 47% | 37.4k | |
+| feat | the build below | 6 | 72% | 39.0k | 11 (13 of 14 at 8:00), 70%, 67.3k |
+| featshare0 | the build without *each crystal grows it* | 6 | 72% | 39.0k | |
+
+![Planet 2 alone: today's game at 5:00, the build at 5:00 and at 10:00](before-after.jpg)
+
+*Left: today's game at 5:00 (2 crystals). Middle: the build at 5:00 (6). Right: the build at 10:00 (11 of 14, 67.3k walkers).*
+
+- **The Sprawler's shuttle was the largest single cause.** Its fed walkers
+  (half the body by 5:00) read every crystal's scent backwards, so they
+  walked off the free crystals too. The engine's note that the threads
+  changed nothing held only to 150 s.
+- **New sources alone do little**: only walkers half hungry read the far
+  smell, and by 5:00 about half the body is fed past that.
+- **Specks still time out**: at most 71 to 87% of trips end at the
+  600-step limit in every run; in the build, a median 88 to 90 fine cells
+  from their aim.
+- **Births** ran at 35 to 49% of the pace to 5:00 in every run (a free walker
+  place 22 to 37%, a free cell about 4 to 6% of tries). In the build at
+  10:00, near its roof, 3.8% of places were free and births fell to 19% of
+  the pace.
+- **Each crystal grows it** set the landing ceiling at 42.2k (1.74 times
+  its landing) against 63.5k; the slime grew under it until after 5:00,
+  so `feat` and `featshare0` are the same game to 5:00.
+
+The build (pull request after this report's second one), all on in the run:
+
+- `Rules::ceiling_share` 0.75 on every planet (`run::CEILING_SHARE`,
+  `ceiling.rs`): its 3x roof needs three quarters of the planet's charge,
+  at least its landing size on the crystals it landed on (Scott's card
+  19:54Z).
+- `Game::far_sources` (`raids.rs`): the far smell's sources are the
+  crystals the ceiling does not hold that keep a quarter of their charge;
+  when it holds them all, the squad's pumps and soldiers.
+- `engine.wgsl` `sense`, with the ceiling only (so the CPU engine's twin
+  test holds): every calm walker reads the far smell at `FAR_CALM` 0.3 or
+  its hunger, and the Sprawler's shuttle spares a fed walker within
+  `SHUTTLE_FREE` (4) sensor reaches of a free crystal.
+
 ## The plan, in outline
 
 The full plan is the doc and its copy [`plan.md`](plan.md); its section
