@@ -62,6 +62,7 @@ impl<W: World + 'static> Game<W> {
         // thread can't be written.
         self.raids.settle_ways();
         self.bosses.settle_ways();
+        self.waves.settle_way();
         let mut out = Vec::new();
         put(&mut out, HEAD)?;
         put(&mut out, crate::build::build().commit)?;

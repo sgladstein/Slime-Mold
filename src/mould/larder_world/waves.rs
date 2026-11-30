@@ -192,6 +192,18 @@ pub struct Waves {
     kills: std::collections::VecDeque<(u32, usize)>,
 }
 
+impl Waves {
+    /// A field still building on its thread is waited for, so the game
+    /// can be written (`Game::save`): a thread can't be, and before this a
+    /// save during a wave's build failed with "the enum variant
+    /// Way::Building cannot be serialized" (the bot's league saves, 11-30).
+    pub(super) fn settle_way(&mut self) {
+        if let Some((w, _)) = &mut self.way {
+            w.settle();
+        }
+    }
+}
+
 impl<W: World> Game<W> {
     /// Once a game second: set the field started a second ago, move a
     /// wave on, or start one when the slime is losing fast.
