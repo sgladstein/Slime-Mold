@@ -55,7 +55,7 @@ impl ApplicationHandler for App {
         self.speaker = match sound::Output::open(self.args.seed) {
             // At the saved volume (`volume`), not the first-run level.
             Ok(mut o) => {
-                o.send([master_now(self.sound_on)]);
+                o.send([master_now(self.sound_on), mix_now()]);
                 Some(o)
             }
             Err(e) => {

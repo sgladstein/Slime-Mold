@@ -400,6 +400,14 @@ pub enum SoundCmd {
     /// Options page's Music (1 = 100%, 0 = off), and `hushed` (paused: it
     /// plays on, quieter).
     Score { mood: Mood, tension: f32, level: f32, hushed: bool },
+    /// **The player's mixer** (2026-11-30, the owner: "Build a sound mixer
+    /// for me to test out changing the gun versus slime versus music versus
+    /// etc. levels"): the Options page's Sound rows, 1 = as balanced
+    /// (`synth::BAL_GUN` and its neighbours), 0 = off, up to 2. Guns, hits
+    /// on the slime, the slime's voice (`creature`), and every other effect
+    /// (the textures, grains and bursts). The music has its own level in
+    /// `Score`.
+    Mix { gun: f32, impact: f32, body: f32, fx: f32 },
 }
 
 /// **A planet's music and air** (`score::MOODS`): one per biome of the
