@@ -114,7 +114,7 @@ pub(super) struct Plan {
     /// hold10: lost at 252 s with the torch needle, won at 171 s with a
     /// Germ (slime 45k to 11k by 1:00). 0: off.
     ///
-    /// 1 (the default since 11-29) buys it for the Sporer only; 2 for every
+    /// 1 (the default since 11-29) buys it for the Sporer, and a Torch for the Grudge (11-30); 2 for every
     /// slime. Curve 47821972 (the owner's PC, steps 1-12, all pips, seeds
     /// 1-3, counter for every slime against none): Sporer won 10 to 1, but
     /// the Bomb lost the Swarmer 3 to 11 and the Flare the Sleeper 1 to 4;

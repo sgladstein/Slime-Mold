@@ -184,6 +184,16 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   37%, mop 31% vs 28%): the learned picks change little and win nothing.
   Kept on (not worse); next is a refit with more rows and a longer
   outcome than the next minute's slime change.
+- **Grudge counter** (11-30, owner's ask to film steps 10-12; films in the
+  project's bot-films folder): the bot carried step 7's Germ onto the
+  Grudge (resists it), 73-98% of hits shrugged off by scar, squads wiped
+  by 2:19. `counter=1` now brings a Torch to the Grudge too (league.rs
+  shop). Lavapipe, 300 s, steps 10-11 seeds 1-3: lost 5 of 6 before, 2 of
+  6 after (3 pairs better, none worse).
+- Owner's notes on the films (memory bot-play-notes-2026-11-30): keep
+  distance from slime, a front line that takes crystals, bunker at a
+  choke, walls only where the map says. Next, in that order, each as a
+  scored choice (his 22:28Z: flexible over static, but working first).
 
 ## Next, in order
 
