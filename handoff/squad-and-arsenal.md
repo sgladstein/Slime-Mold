@@ -750,3 +750,5 @@ per turret. Window test for the panel added.
   defends itself on its own (`Game::target`), so a scripted hand that
   never volleys lets slime grow on a crystal beside it; that is the
   player's trigger, not a bug.
+
+- 2026-11-30: Esc deselects a selected building (squadmode.rs squad_key), also with no squad commanded; previously only while a squad was commanded.
