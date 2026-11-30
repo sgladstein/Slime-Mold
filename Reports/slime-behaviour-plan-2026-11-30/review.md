@@ -24,6 +24,11 @@ The plan's author then checked its main claims again before acting on them:
 - Finding 7: crystal 0 needs 97 covered cells (971 x 10%) to be taken back;
   the unguarded share (29k x 0.5% = 145) is larger, so it does not help.
 
+Found after the review: the counter's distance from a speck to its aim
+was wrong (it divided the crystal's place by the scale), so the medians
+both the plan and finding 6 quote are dropped ([README](README.md),
+finding 2).
+
 What changed in the plan because of it: [`plan.md`](plan.md), *After the
 review*.
 

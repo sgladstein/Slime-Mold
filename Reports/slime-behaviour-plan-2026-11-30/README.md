@@ -57,8 +57,13 @@ were checked again before these were changed.
    in these 10 minutes; it would have from about 11 minutes.
 2. **Specks are stuck.** 1,100 to 2,000 at once in the 150-second run, up to
    3,564 in the 10-minute run; over 85% more than 100 steps into their trip,
-   median 130 to 207 fine cells from their aim, 70 to 85% aiming at crystal 10
-   (a snapshot of specks in flight over-counts long trips). A speck picks the
+   70 to 85% aiming at crystal 10 (a snapshot of specks in flight
+   over-counts long trips). The counter's distance to the aim divided the
+   crystal's place by the scale (crystals and walkers are both in fine
+   cells), so the medians first quoted here (130 to 207) are wrong and
+   dropped; the trip lengths read the grade bits too (`0xFFFF` for
+   `RIPE_BITS` `0xFFF`), and read again with the right mask about 80% of
+   specks are past 100 steps, as before. A speck picks the
    nearest crystal at least `roam_far` (30) away but is steered down the far
    smell, whose sources are every crystal (see 3), and gives up at
    `SPECK_TRIP` (600 steps, 20 s). And **the tether holds it to the body**:
