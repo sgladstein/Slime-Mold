@@ -2218,6 +2218,51 @@ impl App {
         Ok(())
     }
 
+    /// The pause menu's dev skip (owner 2026-11-30): the planet under way
+    /// counts as won with its average pay, as the shop's Skip planet row
+    /// (`Run::skip`), and the next planet's shop opens.
+    pub(super) fn skip_planet_mid(&mut self) -> Result<(), String> {
+        let Some(mut r) = self.args.run.clone().or_else(|| self.run.clone()) else { return Ok(()) };
+        if !r.dev || !r.skip() {
+            return Ok(());
+        }
+        self.drop_planet();
+        let line = format!("Planet {} skipped (dev): {}", r.depth - 1, r.line());
+        self.args.run = Some(r.clone());
+        self.run = Some(r);
+        self.back_to_menu()?;
+        if let Some(m) = self.menu.as_mut() {
+            m.run_live = true;
+            m.notice = Some(line);
+        }
+        self.show_shop();
+        self.save_run();
+        Ok(())
+    }
+
+    /// The pause menu's End run, confirmed (owner 2026-11-30: a run could
+    /// only be given up in the shop or on the star map, so not at all on
+    /// planet 1): the run is given up where it stands, as the shop's Give
+    /// up does. It goes on the Past runs page, its save and the planet's
+    /// are deleted, and the start menu shows with the run's line.
+    pub(super) fn end_run_mid_planet(&mut self) -> Result<(), String> {
+        let gone = self.args.run.take().or_else(|| self.run.clone());
+        self.run = None;
+        if let Some(r) = gone.as_ref().filter(|r| !r.range) {
+            let why = format!("Given up on planet {}, with {}.", r.depth, r.line());
+            self.keep_run(r, "given up", why);
+        }
+        self.drop_planet();
+        self.back_to_menu()?;
+        if let Some(m) = self.menu.as_mut() {
+            m.run_live = false;
+            m.notice = gone.map(|r| format!("Run given up on planet {}: {}", r.depth, r.line()));
+        }
+        // No run under way: the save is deleted.
+        self.save_run();
+        Ok(())
+    }
+
     /// Back to the start menu from play (the Esc menu's or the end
     /// screen's Main menu).
     pub(super) fn back_to_menu(&mut self) -> Result<(), String> {

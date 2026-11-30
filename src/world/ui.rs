@@ -765,6 +765,10 @@ pub struct Model {
     /// pass, 11-24: the pause menu said nothing of where you were): the
     /// planet, the run's strip and its tally (`start::run_strip`).
     pub pause_run: Option<super::start::RunView>,
+    /// A dev run (Options' Dev mode) mid-planet: the pause menu offers the
+    /// shop's dev skip for this planet (owner 2026-11-30, who looked for
+    /// it mid-planet; the shop's Dev tab has it before landing).
+    pub pause_skip: Option<u32>,
     /// The planet's landing card as the pause menu repeats it (Direction
     /// 11-24: "so he can check them mid-planet without leaving"): the
     /// slime's name and line, and the twist's, under the goal
@@ -1112,6 +1116,14 @@ pub enum MenuItem {
     Restart,
     /// Back to the start menu (`Model::main_menu`).
     MainMenu,
+    /// The pause menu's dev skip (`Model::pause_skip`): this planet counts
+    /// as won for its average pay, as the shop's Skip planet row.
+    SkipPlanet,
+    /// The pause menu's End run, once confirmed on its own page: the run
+    /// is given up mid-planet, its save deleted, and the start menu shows
+    /// (owner 2026-11-30: before, a run could only be given up from the
+    /// shop or the star map, so never on planet 1).
+    EndRun,
     /// The end screen's first button when the game names one
     /// (`Model::carry_on`: a run's "On to the shop").
     Continue,
@@ -1185,6 +1197,8 @@ enum Hit {
     EndTab(u8),
     /// The pause menu's Economy button.
     EcoPage,
+    /// The pause menu's End run button: opens its confirm page.
+    EndRunPage,
     /// The top bar's food pill: opens or closes the Food panel.
     FoodPill,
 }
@@ -1242,6 +1256,9 @@ enum MenuPage {
     Experiments,
     /// The planet's economy so far (2026-11-30).
     Economy,
+    /// End run's confirm page (2026-11-30): a click that loses the run
+    /// asks once before it does.
+    EndRun,
 }
 
 pub struct Hud {
@@ -1636,6 +1653,10 @@ impl Hud {
                         self.menu = Some(MenuPage::Economy);
                         self.help_direct = false;
                     }
+                    Some(Hit::EndRunPage) => {
+                        self.menu = Some(MenuPage::EndRun);
+                        self.help_direct = false;
+                    }
                     _ => {}
                 }
             }
@@ -1749,7 +1770,7 @@ impl Hud {
                         out.push(HudEvent::Menu(MenuItem::Resume));
                     }
                 }
-                Some(MenuPage::Main | MenuPage::Experiments | MenuPage::Economy) => {
+                Some(MenuPage::Main | MenuPage::Experiments | MenuPage::Economy | MenuPage::EndRun) => {
                     self.menu = Some(MenuPage::Help);
                     self.help_direct = false;
                 }
@@ -1785,7 +1806,7 @@ impl Hud {
                     self.menu = None;
                     out.push(HudEvent::Menu(MenuItem::Resume));
                 }
-                Some(MenuPage::Help | MenuPage::Experiments | MenuPage::Economy) => self.menu = Some(MenuPage::Main),
+                Some(MenuPage::Help | MenuPage::Experiments | MenuPage::Economy | MenuPage::EndRun) => self.menu = Some(MenuPage::Main),
                 Some(MenuPage::Main) => {
                     self.menu = None;
                     out.push(HudEvent::Menu(MenuItem::Resume));
@@ -3581,6 +3602,33 @@ impl Hud {
         self.hits.push((r, hit));
     }
 
+    /// End run's confirm page: what is lost, then the two buttons, the
+    /// safe one first and lit (Esc and Back also go back).
+    fn end_run_draw(&mut self, m: &Model, c: &mut Canvas, s: f32) {
+        let Some(v) = &m.pause_run else {
+            self.menu = Some(MenuPage::Main);
+            return;
+        };
+        let (w, bh) = (420.0 * s, 42.0 * s);
+        let st = v.stars();
+        let lines = [
+            format!("You are on planet {} of {}, with {} freed and {st} star{}.", v.depth, v.stops.len(), v.freed(), if st == 1 { "" } else { "s" }),
+            "The run ends here as given up: its save is deleted".to_string(),
+            "and it goes on the Past runs page.".to_string(),
+        ];
+        let h = 84.0 * s + lines.len() as f32 * 20.0 * s + 16.0 * s + 2.0 * (bh + 10.0 * s) + 14.0 * s;
+        let r = self.modal(w, h, c, s);
+        c.text(Weight::SemiBold, 22.0 * s, (r.x + w / 2.0, r.y + 44.0 * s), Align::Centre, "End this run?", TEXT);
+        c.text(Weight::Medium, 14.0 * s, (r.x + w / 2.0, r.y + 65.0 * s), Align::Centre, "This cannot be undone", WARN);
+        for (k, l) in lines.iter().enumerate() {
+            c.text_fit(Weight::Medium, 13.5 * s, (r.x + w / 2.0, r.y + 96.0 * s + k as f32 * 20.0 * s), Align::Centre, l, w - 40.0 * s, MUTED);
+        }
+        let mut y = r.y + 84.0 * s + lines.len() as f32 * 20.0 * s + 16.0 * s;
+        self.wide_button(Rect::new(r.x + 24.0 * s, y, w - 48.0 * s, bh), "Keep playing", Hit::Back, true, c, s);
+        y += bh + 10.0 * s;
+        self.wide_button(Rect::new(r.x + 24.0 * s, y, w - 48.0 * s, bh), "End the run", Hit::Menu(MenuItem::EndRun), false, c, s);
+    }
+
     fn menu_draw(&mut self, page: MenuPage, m: &Model, c: &mut Canvas, s: f32) {
         match page {
             MenuPage::Main => {
@@ -3612,6 +3660,14 @@ impl Hud {
                 items.push((restart, Hit::Menu(MenuItem::Restart), false));
                 if m.main_menu {
                     items.push(("Main menu".into(), Hit::Menu(MenuItem::MainMenu), false));
+                    // A run can be given up mid-planet (owner 2026-11-30),
+                    // after a confirm page.
+                    if let Some(d) = m.pause_skip {
+                        items.push((format!("Skip planet {d} (dev)"), Hit::Menu(MenuItem::SkipPlanet), false));
+                    }
+                    if m.pause_run.is_some() {
+                        items.push(("End run".into(), Hit::EndRunPage, false));
+                    }
                 }
                 items.push(("Quit".into(), Hit::Menu(MenuItem::Quit), false));
                 let w = if m.pause_run.is_some() { 400.0 * s } else { w };
@@ -3722,6 +3778,7 @@ impl Hud {
                 }
             }
             MenuPage::Experiments => self.experiments_draw(m, c, s),
+            MenuPage::EndRun => self.end_run_draw(m, c, s),
             MenuPage::Economy => match &m.economy {
                 Some(e) => self.eco_page(m, e, c, s),
                 None => self.menu = Some(MenuPage::Main),
@@ -4025,6 +4082,11 @@ impl Hud {
     /// then).
     pub fn wants_economy(&self) -> bool {
         self.menu.is_some()
+    }
+
+    /// Opens the menu on End run's confirm page (the films).
+    pub fn show_end_run(&mut self) {
+        self.menu = Some(MenuPage::EndRun);
     }
 
     /// Opens the menu on its Economy page (the films).
