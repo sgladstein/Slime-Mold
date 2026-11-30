@@ -1,0 +1,27 @@
+<title>Goo Slime Bar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one column; the in-game clip first, then stills. Dark-first, like the game. */
+:root{--bg:#0e1014;--line:#262c36;--fg:#e8ebef;--muted:#8d95a2;--display:"Space Grotesk",Inter,system-ui,sans-serif;--body:Inter,system-ui,sans-serif;color-scheme:dark}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--line:#dde1e7;--fg:#161a21;--muted:#5b6370;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f5f7;--line:#dde1e7;--fg:#161a21;--muted:#5b6370;color-scheme:light}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:900px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}h1{font-size:30px}h2{font-size:20px}
+p{margin:0;max-width:70ch}.muted{color:var(--muted)}
+video,img{width:100%;border-radius:10px;border:1px solid var(--line);display:block;background:#0e1014}
+.stills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px}
+figure{margin:0;display:grid;gap:4px}figcaption{font-size:13px;color:var(--muted)}
+</style>
+<main>
+<h1>The goo slime bar, in the game</h1>
+<p class="muted">The build of your picks: the bar grows, goo body, original specks, shed-skin cut, landing dot. Filmed in the real game on planet 1 (run seed 1), with the squad holding so the slime grows and a 30% cut at 5:30. Top bar at 2x, 7.5 game minutes at 30x.</p>
+<video src="goo-in-game.mp4" controls autoplay muted loop playsinline></video>
+<div class="stills">
+<figure><img src="game-200.jpg" alt="Goo bar at 3:20 while growing"><figcaption>3:20, growing: the specks stream to the tip and the tip swells</figcaption></figure>
+<figure><img src="game-332.jpg" alt="Goo bar at 5:32, just after the cut"><figcaption>5:32, just cut: the empty skin out to its most, the torn end red</figcaption></figure>
+<figure><img src="game-359.jpg" alt="Goo bar at 5:59"><figcaption>5:59: the red has faded; the skin shows what it lost</figcaption></figure>
+<figure><img src="game-449.jpg" alt="Goo bar at 7:29, regrown"><figcaption>7:29, regrown into its skin</figcaption></figure>
+</div>
+</main>

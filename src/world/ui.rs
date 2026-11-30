@@ -784,10 +784,11 @@ pub struct Model {
 
 /// **The slime's size** (owner, 2026-11-27: "The size of the slime should
 /// be shown much more visually and intuitively, it should be easy to tell
-/// how big it is, compared to its start size and peak size"). A bar the
-/// width of its peak, filled to its size now, a white mark where it
-/// landed, the walkers cut in the last seconds pale on the fill's end,
-/// and the count. Until then the count alone sat in the resources' pill,
+/// how big it is, compared to its start size and peak size"). A tube of
+/// goo on a track as long as the planet's most (11-30, the owner: while
+/// the slime grew, a bar the width of its peak sat full and growth never
+/// showed): the goo as long as it is now, an empty skin out to its most,
+/// a dot where it landed, and the count. Until then the count alone sat in the resources' pill,
 /// and again in the goal line ("slime count 9,560"), with nothing to read
 /// it against. Every part is a count the game keeps (`Game::curve`).
 #[derive(Clone, Debug, PartialEq, Default)]
@@ -807,6 +808,16 @@ pub struct SlimeGauge {
     pub line: Option<f32>,
     /// What hovering the bar says.
     pub tip: String,
+    /// The most the slime can reach on this planet (its landing times
+    /// `ceiling_roof`, at most its slots): the track's full length, never
+    /// drawn (11-30). Zero: unknown, the bar scales to its most so far.
+    pub most: u32,
+    /// 0-1, how fresh its last cut is: the torn end's red.
+    pub heat: f32,
+    /// Which way its specks stream: 1 growing, -1 shrinking, near 0 holding.
+    pub flow: f32,
+    /// Seconds, for the goo's motion.
+    pub time: f32,
 }
 
 /// A throw being aimed (`Model::throw`; owner 2026-11-16: "when throwing
@@ -2172,7 +2183,7 @@ impl Hud {
                     c.text(Weight::Medium, 13.0 * s, (x, mid_y + 4.5 * s), Align::Left, &g.name, MUTED);
                     x += name_w;
                 }
-                let bar = Rect::new(x, mid_y - 4.0 * s, (r.right() - 14.0 * s - count_w - 10.0 * s - x).max(4.0 * s), 8.0 * s);
+                let bar = Rect::new(x, mid_y - 6.0 * s, (r.right() - 14.0 * s - count_w - 10.0 * s - x).max(4.0 * s), 12.0 * s);
                 gauge_bar(g, bar, c, s);
                 c.text(Weight::SemiBold, px, (r.right() - 14.0 * s - count_w, mid_y + 5.0 * s), Align::Left, &g.count, TEXT);
                 if hot {
@@ -3898,39 +3909,39 @@ const GAUGE_LEAST: f32 = 90.0;
 const GOAL_LEAST: f32 = 220.0;
 /// The gauge's fill: the end screen's slime curve, so the two read as one.
 const GAUGE_FILL: Rgba = CURVE_SLIME;
-/// The walkers cut in the last seconds, pale on the fill's end.
-const GAUGE_CUT: Rgba = [255, 236, 204, 170];
 
-/// The slime gauge's bar (`SlimeGauge`) in `bar`: a track the width of
-/// the peak, the fill to the count now, the last seconds' cut pale after
-/// it, and upright marks at the landing's size (white, when under the
-/// peak) and the gauge's line (red), each a little taller than the bar so it reads over the
-/// fill and the track alike.
+/// The slime gauge's bar (`SlimeGauge`) in `bar` (owner, 11-30, after
+/// five rounds of mock-ups, `Reports/slime-gauge-2026-11-30/`): the
+/// track's length is the planet's most, but only what the slime has
+/// reached is drawn, so the bar grows as it grows and the cap stays out
+/// of sight (he: "I don't love making it obvious that there is just a size
+/// the slime stops growing at"). A tube of goo to its size now
+/// (`Canvas::goo`), the empty skin of what was cut out to its most, a
+/// small dot under it where it landed, and the Swarmer's rush as a red
+/// mark.
+///
+/// Before (11-27 to 11-30): a track the width of its most so far, filled
+/// to its size now, with a white mark at its landing and the last 3 s of
+/// cut pale. Growing, it sat full. Tried on the way (filmed, rejected):
+/// the full track drawn to the planet's most (showed the cap), round-step
+/// scales (the fill jumped back at each step), flat bars in five styles
+/// (he wanted a redesign), and a tendril, cells, a trend line and a
+/// swelling blob (he picked the tendril, then goo, then this skin and dot
+/// over scabs, ghosts, pinches, seams and colour turns: "too much").
 fn gauge_bar(g: &SlimeGauge, bar: Rect, c: &mut Canvas, s: f32) {
-    let scale = g.peak.max(g.now).max(g.start).max(1) as f32;
-    let at = |n: f32| bar.x + bar.w * (n / scale).clamp(0.0, 1.0);
-    let rad = bar.h / 2.0;
-    c.rrect(bar, rad, TRACK);
-    let fill = at(g.now as f32);
-    let cut = at(g.recent.max(g.now) as f32);
-    if cut - fill >= 1.0 {
-        c.rrect(Rect::new(bar.x, bar.y, cut - bar.x, bar.h), rad, GAUGE_CUT);
-    }
-    if fill - bar.x >= 1.0 {
-        c.rrect(Rect::new(bar.x, bar.y, fill - bar.x, bar.h), rad.min((fill - bar.x) / 2.0), GAUGE_FILL);
-    }
-    let mark = |c: &mut Canvas, x: f32, colour: Rgba| {
-        c.rrect(Rect::new(x - 1.5 * s, bar.y - 4.0 * s, 3.0 * s, bar.h + 8.0 * s), 1.0 * s, [10, 12, 16, 200]);
-        c.rrect(Rect::new(x - 0.75 * s, bar.y - 3.0 * s, 1.5 * s, bar.h + 6.0 * s), 0.75 * s, colour);
-    };
+    let base = g.peak.max(g.now).max(g.start).max(1) as f32;
+    let scale = if g.most > 0 { (g.most as f32).max(base) } else { base };
+    let share = |n: f32| (n / scale).clamp(0.0, 1.0);
+    let at = |n: f32| bar.x + bar.w * share(n);
+    c.goo(bar, share(g.now as f32), share(base), g.heat, g.flow, g.time);
     if let Some(f) = g.line {
-        mark(c, bar.x + bar.w * f.clamp(0.0, 1.0), BAD);
+        let x = at(f.clamp(0.0, 1.0) * g.peak as f32);
+        c.rrect(Rect::new(x - 1.5 * s, bar.y - 3.0 * s, 3.0 * s, bar.h + 6.0 * s), 1.0 * s, [10, 12, 16, 200]);
+        c.rrect(Rect::new(x - 0.75 * s, bar.y - 2.0 * s, 1.5 * s, bar.h + 4.0 * s), 0.75 * s, BAD);
     }
-    // Not at the bar's very end (a slime still at its landing size): a
-    // mark there read as a divider before the count (the first film,
-    // 11-27), and the bar's end already says "its most".
-    if g.start > 0 && at(g.start as f32) < bar.right() - bar.h {
-        mark(c, at(g.start as f32), TEXT);
+    if g.start > 0 {
+        let d = 2.4 * s;
+        c.rrect(Rect::new(at(g.start as f32) - d / 2.0, bar.bottom() + 2.0 * s, d, d), d / 2.0, [236, 240, 244, 190]);
     }
 }
 
@@ -5243,7 +5254,7 @@ mod tests {
                 r.m.clock = "3:12  \u{b7}  star by 10:00".into();
                 r.m.speed = Some("Paused".into());
                 r.m.objective = Some("Wipe out every last bit of slime".into());
-                r.m.gauge = Some(SlimeGauge { name: "The Trunk".into(), now: 9_560, start: 7_000, peak: 15_400, recent: 10_100, count: "9,560".into(), line: Some(0.25), tip: "the slime".into() });
+                r.m.gauge = Some(SlimeGauge { name: "The Trunk".into(), now: 9_560, start: 7_000, peak: 15_400, recent: 10_100, count: "9,560".into(), line: Some(0.25), tip: "the slime".into(), ..Default::default() });
                 r.m.alarms = vec![pill(Icon::Heart, "Heart 1,660, breaks under 166")];
                 r.m.tell = Some(pill(Icon::Sleep, "62% asleep"));
                 r.m.twist = Some(pill(Icon::Clock, "Cold snap in 0:12"));

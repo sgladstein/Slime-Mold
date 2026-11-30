@@ -32,6 +32,9 @@ const BAR: u32 = 3u;
 const RING: u32 = 4u;
 const PICTURE: u32 = 5u;
 const PLANET: u32 = 6u;
+const GOO: u32 = 7u;
+// canvas.rs `GOO_MARGIN`.
+const GOO_MARGIN: f32 = 0.6;
 
 fn unpack(c: u32) -> vec4<f32> {
     return vec4<f32>(f32(c & 255u), f32((c >> 8u) & 255u), f32((c >> 16u) & 255u), f32(c >> 24u)) / 255.0;
@@ -173,6 +176,128 @@ fn planet_rgb(q: vec2<f32>, k: u32, seed: u32) -> vec3<f32> {
     return min(c * light + air * rim, vec3<f32>(1.0));
 }
 
+// ---- The slime's gauge as goo (canvas.rs `Canvas::goo`; the owner's
+// pick, 11-30, from the mock-ups in Reports/slime-gauge-2026-11-30): a
+// wet amber tube as long as the slime's most so far would draw it is
+// long as it is now, specks streaming inside it (toward the tip while it
+// grows, back while it shrinks), its tip swelling while it grows, and
+// past it, up to its most, the empty skin of what was cut, glowing red at
+// the torn end for a few seconds. The planet's most is the track's end
+// but nothing is drawn there, so its cap is not shown (his worry).
+fn gnz(x: f32) -> f32 {
+    return sin(x) * 0.5 + sin(x * 2.3 + 1.7) * 0.3 + sin(x * 4.1 + 0.6) * 0.2;
+}
+
+// The tube's radius at x: a slow wobble, and a swollen tip while it grows.
+fn goo_r(x: f32, rad: f32, xf: f32, tt: f32, grow: f32) -> f32 {
+    let tip = clamp(1.0 - (xf - x) / (2.5 * rad), 0.0, 1.0);
+    return rad * (0.9 + 0.1 * gnz(x / rad * 0.75 + tt * 0.6)) + rad * (0.08 + 0.17 * grow) * tip * tip;
+}
+
+fn goo_colour(v: f32) -> vec3<f32> {
+    let c0 = vec3<f32>(1.0, 0.851, 0.529);
+    let c1 = vec3<f32>(1.0, 0.71, 0.278);
+    let c2 = vec3<f32>(0.878, 0.522, 0.114);
+    let c3 = vec3<f32>(0.659, 0.329, 0.063);
+    var c = c0;
+    if (v < -0.3) {
+        c = mix(c0, c1, (v + 1.0) / 0.7);
+    } else if (v < 0.6) {
+        c = mix(c1, c2, (v + 0.3) / 0.9);
+    } else {
+        c = mix(c2, c3, (v - 0.6) / 0.4);
+    }
+    // A darker core, as light through a thicker body.
+    return c * (1.0 - 0.15 * exp(-pow((v - 0.2) / 0.4, 2.0)));
+}
+
+// The specks at a point of the body: two layers on a lattice that slides
+// along the tube with `flow`, one in two cells of the second holding one.
+fn goo_specks(px: f32, yv: f32, x0: f32, rad: f32, tt: f32, flow: f32) -> f32 {
+    var a = 0.0;
+    let cw = 0.6 * rad;
+    for (var l = 0; l < 2; l++) {
+        let speed = select(1.1, 1.6, l == 1);
+        let xa = px - x0 - flow * tt * rad * speed;
+        let i = i32(floor(xa / cw));
+        for (var j = -1; j <= 1; j++) {
+            let n = i + j;
+            if (l == 1 && phash(n, l, 3, 5u) < 0.5) { continue; }
+            let cx = (f32(n) + phash(n, l, 7, 1u)) * cw;
+            let cy = (phash(n, l, 9, 1u) - 0.5) * 1.3 * rad;
+            let e = pow((xa - cx) / (0.22 * rad), 2.0) + pow((yv - cy) / (0.12 * rad), 2.0);
+            let k = (0.3 + 0.35 * phash(n, l, 11, 1u)) * clamp((1.0 - e) * 2.0, 0.0, 1.0);
+            a = max(a, k);
+        }
+    }
+    return a;
+}
+
+fn goo_px(cin: vec3<f32>, p: vec2<f32>, lo: vec2<f32>, hi: vec2<f32>, rad: f32, now: f32, most: f32, heat: f32, tt: f32, flow: f32) -> vec3<f32> {
+    var c = cin;
+    let m = rad * GOO_MARGIN;
+    let x0 = lo.x + m;
+    let w = max(hi.x - m - x0, 1.0);
+    let cy = (lo.y + hi.y) * 0.5;
+    let yv = p.y - cy;
+    let grow = clamp(flow, 0.0, 1.0);
+    let xf = x0 + w * now;
+    let xp = max(xf, x0 + w * most);
+    let line = max(1.0, rad * 0.14);
+    // The skin of what was cut, from the body's end to its most.
+    if (xp > xf + 1.0 && p.x >= xf - rad) {
+        let xs = min(p.x, xp);
+        let rs = rad * (0.9 + 0.1 * gnz(xs / rad * 0.75 + tt * 0.6));
+        var ds = abs(yv) - rs;
+        if (p.x > xp) { ds = length(vec2<f32>(p.x - xp, yv)) - rs; }
+        let inside = clamp(0.5 - ds, 0.0, 1.0);
+        c = over(c, vec3<f32>(1.0, 0.698, 0.251), 0.1 * inside);
+        // Dried flecks left in it.
+        let cw = 0.5 * rad;
+        let n = i32(floor((p.x - x0) / cw));
+        let fx = x0 + (f32(n) + 0.5) * cw;
+        let fy = (phash(n, 4, 2, 3u) - 0.5) * 1.2 * rad;
+        let fd = length(vec2<f32>(p.x - fx, yv - fy)) - 0.1 * rad;
+        c = over(c, vec3<f32>(1.0, 0.78, 0.51), 0.35 * inside * clamp(0.5 - fd, 0.0, 1.0) * step(0.4, phash(n, 4, 5, 3u)));
+        let edge = clamp(0.5 - (abs(ds + line * 0.5) - line * 0.5), 0.0, 1.0);
+        c = over(c, vec3<f32>(1.0, 0.769, 0.471), 0.6 * edge);
+    }
+    if (xf < x0 + 0.5) { return c; }
+    // The body's distance: a wobbling tube with round ends.
+    let rl = goo_r(x0 + rad, rad, xf, tt, grow);
+    let rf = goo_r(xf, rad, xf, tt, grow);
+    var d = abs(yv) - goo_r(clamp(p.x, x0, xf), rad, xf, tt, grow);
+    if (p.x > xf) {
+        d = length(vec2<f32>(p.x - xf, yv)) - rf;
+    } else if (p.x < x0 + rl && xf > x0 + rl) {
+        d = length(vec2<f32>(p.x - (x0 + rl), yv)) - rl;
+    }
+    // A soft glow round it, warmer while it grows, red at a fresh cut.
+    if (d > 0.0) {
+        let g = (0.16 + 0.2 * grow) * exp(-d / (0.35 * rad));
+        c = over(c, vec3<f32>(1.0, 0.63, 0.2), g);
+        if (heat > 0.0) {
+            let near = exp(-pow((p.x - xf) / (0.8 * rad), 2.0));
+            c = over(c, vec3<f32>(1.0, 0.3, 0.16), heat * 0.7 * near * exp(-d / (0.5 * rad)));
+        }
+    }
+    let cover = clamp(0.5 - d, 0.0, 1.0);
+    if (cover <= 0.0) { return c; }
+    let rr = goo_r(clamp(p.x, x0, xf), rad, xf, tt, grow);
+    let v = clamp(yv / max(rr, 1.0), -1.0, 1.0);
+    var col = goo_colour(v);
+    col = mix(col, vec3<f32>(1.0, 0.941, 0.784), goo_specks(p.x, yv, x0, rad, tt, flow));
+    // The wet gloss along its top.
+    let gy = -0.55 * rr + 0.1 * rad * gnz(p.x / rad * 0.6 + tt * 0.5);
+    let ends = clamp((p.x - x0 - 0.5 * rad) / rad, 0.0, 1.0) * clamp((xf - 0.5 * rad - p.x) / rad, 0.0, 1.0);
+    col = mix(col, vec3<f32>(1.0, 0.98, 0.9), 0.5 * ends * exp(-pow((yv - gy) / (0.1 * rad), 2.0)));
+    // The torn end of a fresh cut.
+    if (heat > 0.0) {
+        col = mix(col, vec3<f32>(1.0, 0.35, 0.2), 0.85 * heat * exp(-pow((p.x - xf) / (0.45 * rad), 2.0)));
+    }
+    return over(c, col, cover);
+}
+
 fn over(dst: vec3<f32>, src: vec3<f32>, a: f32) -> vec3<f32> {
     return src * a + dst * (1.0 - a);
 }
@@ -265,6 +390,10 @@ fn draw(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(workgroup_id) wg
             let g = f(b, 13u);
             fill = mix(fill, vec3<f32>(dot(fill, vec3<f32>(0.299, 0.587, 0.114)) * 0.55), g);
             c = over(c, fill, col.a * cover);
+        } else if (kind == GOO) {
+            // Word 13 the body's share of the track, 8 its most's, 9 the
+            // cut's heat, 10 the time, 11 the flow (canvas.rs `goo`).
+            c = goo_px(c, p, lo, hi, r, f(b, 13u), f(b, 8u), f(b, 9u), f(b, 10u), f(b, 11u));
         } else if (kind == PICTURE) {
             // A still from the sheet, scaled to the box with a bilinear
             // read kept inside its cell, the box's corners rounded. Fill

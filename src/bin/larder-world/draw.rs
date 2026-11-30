@@ -4178,6 +4178,10 @@ fn slime_tell(g: &Game<GpuWorld>, tier: slime_mould::mould::tiers::Tier) -> Opti
 
 /// Game seconds of cut the slime gauge shows pale on its fill's end.
 const GAUGE_CUT_SECS: usize = 3;
+/// Game seconds a cut's torn end glows red on the slime gauge.
+const GAUGE_HEAT_SECS: usize = 4;
+/// Game seconds the slime gauge reads its growth over (which way its specks stream).
+const GAUGE_FLOW_SECS: usize = 20;
 
 /// **The slime gauge** (`ui::SlimeGauge`; owner, 2026-11-27: "it should
 /// be easy to tell how big it is, compared to its start size and peak
@@ -4198,7 +4202,24 @@ fn slime_gauge(g: &Game<GpuWorld>, tier: slime_mould::mould::tiers::Tier) -> sli
     if line.is_some() {
         tip += "  \u{b7}  under the red mark all of it rushes you";
     }
-    slime_mould::world::ui::SlimeGauge { name: title_case(tier.name()), now, start, peak, recent, count: thousands(g.mould), line, tip }
+    // The planet's most (11-30): its landing times the ceiling's roof, at
+    // most its slots, the track's unseen end, so the bar grows as it does.
+    let land = if g.ceiling.start > 0 { g.ceiling.start } else { start as usize };
+    let mut most = (land as f32 * g.rules.ceiling_roof.max(1.0)) as usize;
+    if g.world.slots() > 0 {
+        most = most.min(g.world.slots());
+    }
+    // How fresh its last cut is: a fall of 1% of its most in a second
+    // within the last `GAUGE_HEAT_SECS` (the torn end's red fades over it).
+    let fall = (peak as f32 * 0.01).max(20.0) as u32;
+    let since = g.curve.windows(2).rev().take(GAUGE_HEAT_SECS).position(|w| w[0].0 > w[1].0 + fall);
+    let heat = since.map_or(0.0, |k| 1.0 - k as f32 / GAUGE_HEAT_SECS as f32);
+    // Which way it is going over the last `GAUGE_FLOW_SECS`: growing or
+    // shrinking past 0.3% of its size, else holding (a slow drift).
+    let back = g.curve.iter().rev().nth(GAUGE_FLOW_SECS).map_or(now, |p| p.0) as f32;
+    let change = (now as f32 - back) / (now.max(1) as f32);
+    let flow = if change > 0.003 { 1.0 } else if change < -0.003 { -1.0 } else { 0.15 };
+    slime_mould::world::ui::SlimeGauge { name: title_case(tier.name()), now, start, peak, recent, count: thousands(g.mould), line, tip, most: most as u32, heat, flow, time: g.time() }
 }
 
 /// A run's red pills (11-27), which were tails on the goal line: the
