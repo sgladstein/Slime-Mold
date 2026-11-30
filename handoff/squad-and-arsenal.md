@@ -48,6 +48,15 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-30, walls stop at rock (owner 17:59Z).** `Game::wall_snap`
+(`larder_world/wall_snap.rs`) turns the player's wall drag into the wall
+laid: start slid off rock onto open ground, end at the first blocker
+(`World::clear` false: rock, standing wall, rim), each end that meets one
+lapped `LAP_WIDTHS` in (never out the far side), and `SNAP_WIDTHS` of
+reach to rock just past the release or behind the press. The window's
+preview (`Model::ghost_line`) and `HudEvent::Line { WALL }` both use it;
+`Cmd::Wall` itself is unchanged, so bots and play logs lay as before.
+`STOP_AT_WATER` true: his card 18:37Z picked stopping at deep water too.
 **2026-11-30, Split's row of sizes on the squad panel (owner 17:45Z).**
 The panel's Split opens a row above it (`Hud::split_row`, Look's `ui.rs`):
 `SquadPanel::split_sizes` from `squadmode::split_marks` (the held Y's
