@@ -51,6 +51,11 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 - 2026-11-30 22:35Z: wall selection outline is `draw::wall_outline` (capsule,
   door square) and `nearest_building` picks on the wall's line; both had
   kept Thicken's home-side band (11-16 to 11-28).
+- 2026-11-30 22:04Z: Scott picked doors B (levels 1-4) and C with hazard
+  stripes (level 5). Built: `draw::doors` lists door rectangles
+  (`view::Door`), `View::set_doors` puts them after the lights in the
+  lights buffer (no new binding; `MAX_DOORS` 32), `view.wgsl` `door_over`
+  draws them over the wall; door cells now draw as their wall's stone.
 - 2026-11-30 20:51Z: the wall look draws each cell's level from the
   highest wall holding it (`draw::wall_dirs`, `Building::max_hp`), not the
   cell's health (shared cells of touching walls get both hardenings, so

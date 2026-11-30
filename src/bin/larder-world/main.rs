@@ -1000,6 +1000,8 @@ struct App {
     /// This frame's point lights (bullets, bursts, muzzles, lodged casts),
     /// filled with the marks (`draw.rs`).
     lights: Vec<Light>,
+    /// This frame's doors for the look (`draw::doors`).
+    doors: Vec<slime_mould::world::view::Door>,
     paused: bool,
     menu_paused: bool,
     /// The loadout panel (`open_loadouts`): paused before it, and the
@@ -1285,6 +1287,7 @@ impl App {
             blooks: Vec::new(),
             tracers: Vec::new(),
             lights: Vec::new(),
+            doors: Vec::new(),
             paused: false,
             menu_paused: false,
             field_paused: false,
@@ -2746,6 +2749,7 @@ impl App {
             v.set_marks(&self.marks);
             let cam = &self.camera;
             v.set_lights(&self.lights, (cam.x, cam.y, cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom));
+            v.set_doors(&self.doors, (cam.x, cam.y, cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom));
         }
     }
 

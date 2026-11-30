@@ -4200,8 +4200,8 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     // hardened, the look should change". It follows the cells' own full
     // health, so it changes as the wall hardens, a tenth at a time.
     // (Byte 2's low nibble is the wall's direction, read by `wall_dir`.)
-    else if (kind == WALL) { hard = (g >> 20u) & 15u; h = 0.6 + 2.6 * v + 0.2 * f32(hard) / 3.0; }
-    else if (kind == DOOR) { h = 0.4 + 1.4 * v; }
+    // A door's cells are its wall's stone (`door_over` draws the door).
+    else if (kind == WALL || kind == DOOR) { hard = (g >> 20u) & 15u; h = 0.6 + 2.6 * v + 0.2 * f32(hard) / 3.0; }
     else { return 0u; }
     return 255u | (u32(min(h / 4.0, 1.0) * 255.0 + 0.5) << 8u) | ((kind | (hard << 4u)) << 16u) | (u32(val * 255.0 + 0.5) << 24u);
 }
@@ -4293,11 +4293,10 @@ fn ter_cell(p: u32) -> vec4<f32> {
     // wall hardening a tenth at a time crossfades from one to the next.
     // (A first cut only cooled the grey toward a blue slate; he found the
     // levels too alike, Reports/hardened-wall-look-2026-11-30/.)
-    if (kind == WALL) {
+    if (kind == WALL || kind == DOOR) {
         let hi = wall_rgb(hard);
         return vec4<f32>(mix(hi * 0.46, hi, v), h);
     }
-    if (kind == DOOR) { return vec4<f32>(mix(vec3<f32>(36.0, 26.0, 16.0), vec3<f32>(88.0, 62.0, 36.0), v), h); }
     return vec4<f32>(0.0);
 }
 
@@ -4337,7 +4336,7 @@ fn terrain(x: f32, y: f32) -> Ter {
                 t.grad += o * vec2<f32>(dx[i] * wy[j], wx[i] * dy[j]);
                 // Height and colour from the solid cells themselves.
                 let c = ter_cell(p);
-                if (c.w > 0.0) { t.h += w * c.w; t.albedo += w * c.xyz; hw += w; if (((p >> 16u) & 15u) == WALL) { t.wall += w; t.wal += w * c.xyz; t.hd += w * f32((p >> 20u) & 15u) / 3.0; } }
+                if (c.w > 0.0) { t.h += w * c.w; t.albedo += w * c.xyz; hw += w; if (((p >> 16u) & 15u) == WALL || ((p >> 16u) & 15u) == DOOR) { t.wall += w; t.wal += w * c.xyz; t.hd += w * f32((p >> 20u) & 15u) / 3.0; } }
             }
         }
     }
@@ -4461,17 +4460,8 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
             alb = mix(alb, moss, MOSS_COVER * mp * (1.0 - t.wall));
         }
     }
-    // A door's grate: bars on the cells' middles both ways, dark between,
-    // a pixel of smoothing at any zoom. Read from the cell under the pixel
-    // (one read, covered pixels only), not held in `Ter`, which costs
-    // registers across `shaded` (view-cost-2026-11-15).
-    let pc = ta.p;
-    if ((ground[cidx(i32(floor(pc.x)), i32(floor(pc.y)))] & 15u) == DOOR) {
-        let aa = 0.7 / P.zoom;
-        let bx = 1.0 - smoothstep(0.13 - aa, 0.13 + aa, abs(fract(pc.x) - 0.5));
-        let by = 1.0 - smoothstep(0.13 - aa, 0.13 + aa, abs(fract(pc.y) - 0.5));
-        alb *= mix(0.55, 1.35, max(bx, by));
-    }
+    // (A door's cells drew a timber grate on the map's grid here until
+    // 2026-11-30; `door_over` draws the door now.)
     // Level 4's alloy: a little gloss, and its plate seams lit from
     // inside (a cool white, not the crystals' cyan or the slime's amber).
     let alloy = t.wall * smoothstep(3.0, 4.0, t.hd);
@@ -4490,7 +4480,7 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
 // flattens and `d` swells.
 fn wall_dir(p: vec2<f32>, inward: vec2<f32>) -> vec2<f32> {
     var g = ground[cidx(i32(floor(p.x)), i32(floor(p.y)))];
-    if ((g & 15u) != WALL) {
+    if ((g & 15u) != WALL && (g & 15u) != DOOR) {
         let q = p + inward * 0.7;
         g = ground[cidx(i32(floor(q.x)), i32(floor(q.y)))];
     }
@@ -5386,7 +5376,7 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
             let n = atomicExchange(&specks[y * P.stride + x], 0u);
             if (ta.cov >= 1.0) {
                 speck_gem = 1.0;
-                c = terrain_top(ta);
+                c = door_over(terrain_top(ta), fx, fy, false);
                 // The specks' light needs the body count only where a
                 // walker is.
                 under_body = 0.0;
@@ -5394,6 +5384,7 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
             } else {
                 c = shaded(fx, fy, 0.75 / f32(P.fine));
                 c = terrain_over(c, fx, fy);
+                if (ta.near) { c = door_over(c, fx, fy, true); }
             }
             // Off the map: its own dark value, under any rock (the planet
             // review 11-15: cave rock was the backdrop's grey, so the map's
@@ -6993,4 +6984,122 @@ fn compose(@builtin(global_invocation_id) gid: vec3<u32>) {
         c = unpack(o) + c * (1.0 - oa);
     }
     out[i] = pack(c);
+}
+
+// Doors (owner 2026-11-30 22:04Z: "Lets go with B, except for the lattice
+// where I like C but add the yellow black hazard stripes"; 20:51Z "why are
+// they oval shapped instead of rectangle"). Each is its own rectangle
+// along its wall's line from the door list (`View::set_doors`, after the
+// lights in their buffer), drawn over the wall's smoothed cells, so its
+// ends are square at any angle. Levels 1-4: a frame in the wall's own
+// material holding a closed shutter, timber slats until the brick and
+// steel from the concrete. Level 5: the wall ends in square piers round a
+// paved gap with a lit beam along the wall's line. Both get yellow and
+// black hazard stripes on the ground either side, under any slime.
+// Before: the cells' own `DOOR` kind drew a timber grate on the map's grid,
+// and round 8's per-level gates on the cells were rejected ("Total
+// overhall").
+const DOOR_WORDS: u32 = 128u; // 2 * MAX_LIGHTS vec4s
+const DOOR_FRAME: f32 = 0.42;
+const PIER: f32 = 0.9;
+const APRON: f32 = 1.3;
+const HAZARD_Y: vec3<f32> = vec3<f32>(201.0, 162.0, 39.0);
+const HAZARD_K: vec3<f32> = vec3<f32>(27.0, 26.0, 23.0);
+fn door_over(c0: vec3<f32>, x: f32, y: f32, ground_px: bool) -> vec3<f32> {
+    let n = u32(lights[DOOR_WORDS].x);
+    var c = c0;
+    let aa = 1.0 / P.zoom;
+    for (var k = 0u; k < n; k++) {
+        let d0 = lights[DOOR_WORDS + 1u + 2u * k];
+        let d1 = lights[DOOR_WORDS + 2u + 2u * k];
+        let a = d0.xy; let b = d0.zw;
+        let half = d1.x + 0.05; let lv = d1.y; let hp = d1.z;
+        let ab = b - a;
+        let len = length(ab);
+        if (len < 1e-3) { continue; }
+        let t = ab / len;
+        let nrm = vec2<f32>(-t.y, t.x);
+        let q = vec2<f32>(x, y) - 0.5 * (a + b);
+        let u = dot(q, t);
+        let v = dot(q, nrm);
+        let hl = 0.5 * len;
+        let au = abs(u); let av = abs(v);
+        let future = lv >= 3.5;
+        let reach = hl + select(0.0, PIER, future);
+        if (au > reach + 0.1 || av > half + APRON + 0.1) { continue; }
+        let wear = mix(0.45, 1.0, hp);
+        // Inside the door.
+        let din = min(hl - au, half - av);
+        if (din > -aa) {
+            let cov = clamp(0.5 + din / aa, 0.0, 1.0);
+            var col: vec3<f32>;
+            if (!future) {
+                let fr = min(hl - au, half - av);
+                let wallc = wall_rgb(lv);
+                if (fr < DOOR_FRAME) {
+                    // The frame: the wall's colour, a dark outer line, a lit
+                    // inner one, a bolt at each corner.
+                    col = wallc * 1.08;
+                    col *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.07, fr));
+                    col *= 1.0 + 0.3 * (1.0 - smoothstep(0.0, 0.05, abs(fr - DOOR_FRAME + 0.05)));
+                    let bolt = length(vec2<f32>(hl - au, half - av) - vec2<f32>(0.2));
+                    col *= 1.0 + 0.5 * (1.0 - smoothstep(0.06 - aa, 0.06 + aa, bolt));
+                } else {
+                    // The shutter: slats across the door a third of a cell
+                    // apart, each with a dark gap and a lit lip.
+                    let timber = vec3<f32>(92.0, 62.0, 36.0);
+                    let steel = vec3<f32>(93.0, 102.0, 114.0);
+                    let sl = mix(timber, steel, smoothstep(2.4, 2.8, lv));
+                    let f = fract(u / 0.33);
+                    let gap = 1.0 - smoothstep(0.06, 0.06 + aa / 0.33, min(f, 1.0 - f));
+                    let lip = 1.0 - smoothstep(0.0, 0.12, abs(f - 0.12));
+                    col = sl * (1.0 - 0.6 * gap) * (1.0 + 0.18 * lip);
+                    // The frame's shadow on the shutter.
+                    col *= 1.0 - 0.35 * (1.0 - smoothstep(DOOR_FRAME, DOOR_FRAME + 0.15, fr));
+                }
+            } else {
+                // A paved gap: slabs in rows, a beam along the wall's line.
+                let row = floor(u / 0.6);
+                let off = select(0.0, 0.33, fract(row * 0.5) > 0.25);
+                let cu = fract(u / 0.6); let cv = fract((v + 4.0) / 0.66 + off);
+                let joint = 1.0 - smoothstep(0.04, 0.04 + aa / 0.6, min(min(cu, 1.0 - cu), min(cv, 1.0 - cv)));
+                let tone = 0.9 + 0.2 * hash2(vec2<f32>(row, floor((v + 4.0) / 0.66 + off)));
+                col = vec3<f32>(78.0, 68.0, 58.0) * tone * (1.0 - 0.45 * joint);
+                // The piers' shadow on the sill.
+                col *= 1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.35, hl - au));
+                let beam = 1.0 - smoothstep(0.035 - aa, 0.035 + aa, av);
+                let halo = exp(-av * av / 0.03);
+                col = col + vec3<f32>(110.0, 175.0, 255.0) * 0.7 * halo + vec3<f32>(228.0, 242.0, 255.0) * beam;
+                col = mix(col, vec3<f32>(228.0, 242.0, 255.0), beam * 0.6);
+            }
+            c = mix(c, col * wear, cov);
+            continue;
+        }
+        // A pier at each end of a level-5 door: the wall cut square.
+        if (future) {
+            let dp = min(min(au - hl, reach - au), half - av);
+            if (dp > -aa) {
+                let cov = clamp(0.5 + dp / aa, 0.0, 1.0);
+                var col = vec3<f32>(42.0, 50.0, 66.0);
+                let e = min(min(au - hl, reach - au), half - av);
+                col *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.06, e));
+                col += vec3<f32>(70.0, 120.0, 200.0) * 0.6 * (1.0 - smoothstep(0.0, 0.05, abs(e - 0.14)));
+                c = mix(c, col * wear, cov);
+                continue;
+            }
+        }
+        // The hazard stripes on the ground either side, under any slime.
+        if (ground_px) {
+            let da = min(hl - 0.25 - au, min(av - half - 0.12, half + APRON - av));
+            if (da > -aa) {
+                let cov = clamp(0.5 + da / aa, 0.0, 1.0);
+                let st = fract((u + sign(v) * v) / 0.7);
+                let k2 = smoothstep(0.5 - aa / 0.7, 0.5 + aa / 0.7, st) * (1.0 - smoothstep(1.0 - aa / 0.7, 1.0, st));
+                let paint = mix(HAZARD_Y, HAZARD_K, k2) * (0.85 + 0.15 * vnoise(vec2<f32>(x, y) * 3.0));
+                let body = mat_at(x, y).body;
+                c = mix(c, paint * mix(0.6, 1.0, hp), 0.85 * cov * (1.0 - clamp(body * 2.0, 0.0, 1.0)));
+            }
+        }
+    }
+    return c;
 }

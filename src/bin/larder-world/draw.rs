@@ -37,8 +37,10 @@ pub(super) fn ground_codes(g: &Game<GpuWorld>, depth: &[u8], charge: Option<&[f3
         if broken(i) {
             *c = look::code(Ground::Rubble, 0.0);
         } else if wall[i] && g.doors.get(i).copied().unwrap_or(false) {
-            // A door's cell: a wall's code, health and all, of its own kind.
-            *c = (*c & !15) | Ground::Door as u32;
+            // A door's cell: a wall's code, health and all, of its own kind,
+            // with its wall's level and direction: the look draws it as its
+            // wall's stone, and the door itself over it (`doors`).
+            *c = ((*c & !15) | Ground::Door as u32) & !(255 << 16) | wall_byte(g, &dirs, i) << 16;
         } else if wall[i] {
             *c = (*c & !(255 << 16)) | wall_byte(g, &dirs, i) << 16;
         }
@@ -120,6 +122,26 @@ pub(super) fn wall_outline(a: (f32, f32), b: (f32, f32), r: f32, square: bool) -
     (0..pts.len()).map(|i| (pts[i], pts[(i + 1) % pts.len()])).collect()
 }
 
+/// The standing doors as the look draws them (`view::Door`): each its own
+/// rectangle along its wall's line, so it has square ends at any angle
+/// (owner 2026-11-30 20:51Z: "why are they oval shapped instead of
+/// rectangle"; the cells' smoothed field rounded the wall over a door's
+/// ends), at its wall's level and its health.
+pub(super) fn doors(g: &Game<GpuWorld>) -> Vec<slime_mould::world::view::Door> {
+    let s = g.world.scale();
+    let (lo, step) = (g.wall_full(1), g.wall_full(2) - g.wall_full(1));
+    g.buildings
+        .iter()
+        .filter(|bd| bd.door && bd.up())
+        .filter_map(|bd| {
+            let Kind::Wall { to } = bd.kind else { return None };
+            let level = if step <= 0.0 { 0.0 } else { ((bd.max_hp - lo) / step).clamp(0.0, 4.0) };
+            let health = if bd.max_hp > 0.0 { (bd.hp / bd.max_hp).clamp(0.0, 1.0) } else { 1.0 };
+            Some(slime_mould::world::view::Door { a: bd.at, b: to, half: 0.5 * g.rules.wall_width * s, level, health })
+        })
+        .collect()
+}
+
 /// Each cell's `wall_byte`: the level in its high nibble (above), and in
 /// the low nibble the angle of the
 /// standing wall whose footprint holds it, in sixteenths of a half turn
@@ -181,8 +203,8 @@ pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], dirs: &[u8], i: usize,
         let p = d.pile_of.get(i).copied().unwrap_or(0) as usize;
         look::code(Ground::Crystal, charge / d.pile_fill.get(p - 1).copied().unwrap_or(d.p.crystal_charge).max(1e-6))
     };
-    // A wall's byte 2 is its Harden level and direction (`wall_byte`), a crystal's its depth.
-    let b2 = if is_wall && !g.doors.get(i).copied().unwrap_or(false) { wall_byte(g, dirs, i) } else { depth.get(i).copied().unwrap_or(0) as u32 };
+    // A wall's or door's byte 2 is its Harden level and direction (`wall_byte`), a crystal's its depth.
+    let b2 = if is_wall { wall_byte(g, dirs, i) } else { depth.get(i).copied().unwrap_or(0) as u32 };
     base | b2 << 16 | ((d.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4 | (old & look::FAR)
 }
 
@@ -1778,6 +1800,7 @@ impl App {
         // card; the owner's playtest: "really bad".)
         self.lights.clear();
         self.lights.append(&mut glows);
+        self.doors = doors(g);
         let t = g.world.ticks();
         let tps = g.rules.tps as f32;
         // A tracer as long as 0.08 s of its flight at its own speed (gun
