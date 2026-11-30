@@ -278,8 +278,11 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   and its card says so. **Harden** (U) buys the level at once, and the
   wall's cells gain its health over the wall's raise time
   (`Game::harden_secs`), waiting while slime is by it (owner 2026-11-30
-  17:26Z); a hardened wall stands taller and its stone changes colour
-  with its level (`draw::wall_hard`, the ground's byte 2). Walls and doors too (17:07Z): their cells'
+  17:26Z); each level is its own material and stands taller
+  (owner 18:24Z: rough fieldstone, dressed stone, reinforced brick, alloy
+  plate; `view.wgsl` `wall_face`, from `draw::wall_hard` in the ground's
+  byte 2), crossfading as it hardens
+  ([page](../../Reports/hardened-wall-look-2026-11-30/index.html)). Walls and doors too (17:07Z): their cells'
   wear is read from the world on a click and once a second while selected,
   mended most-worn first, and their rubble built again once the rest is
   whole. **Refit** points one building at another

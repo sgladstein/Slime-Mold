@@ -4236,6 +4236,19 @@ fn rock_tint() -> vec3<f32> {
     if (P.flora == 2u) { return vec3<f32>(0.94, 1.02, 0.97); }
     return vec3<f32>(1.0);
 }
+// A whole wall cell's colour at Harden share `hard` (0 placed, 1 level
+// 4): rough fieldstone, dressed sandstone, brick, dark alloy.
+fn wall_rgb(hard: f32) -> vec3<f32> {
+    let lv = clamp(hard * 3.0, 0.0, 3.0);
+    let c0 = vec3<f32>(74.0, 67.0, 58.0);
+    let c1 = vec3<f32>(98.0, 90.0, 74.0);
+    let c2 = vec3<f32>(100.0, 60.0, 46.0);
+    let c3 = vec3<f32>(62.0, 70.0, 82.0);
+    if (lv < 1.0) { return mix(c0, c1, lv); }
+    if (lv < 2.0) { return mix(c1, c2, lv - 1.0); }
+    return mix(c2, c3, lv - 2.0);
+}
+
 fn ter_cell(p: u32) -> vec4<f32> {
     let kind = (p >> 16u) & 15u;
     let hard = f32((p >> 20u) & 15u) / 15.0;
@@ -4250,18 +4263,16 @@ fn ter_cell(p: u32) -> vec4<f32> {
     // Health is the wall's brightness as well as its height: a warm grey
     // just above rock at full health, darkening as it is worn. (Before:
     // up to (128, 118, 104), and its pale beige 168 before 11-14 18:56Z.)
-    // Hardened, it cools from the warm grey toward a blue slate of about
-    // the same value (luma 68 to 73 whole), so it stays in rock's band
-    // and reads as worked stone, not as water or slime.
+    // Hardened (owner 2026-11-30 18:24Z: "rough stone to worked stone
+    // to reinforced brick/Stone to something more futuristic"), each
+    // level is its own material: its colour here, its pattern in
+    // `terrain_top` (`wall_face`). `hard` runs 0-1 over levels 1-4, so a
+    // wall hardening a tenth at a time crossfades from one to the next.
+    // (A first cut only cooled the grey toward a blue slate; he found the
+    // levels too alike, Reports/hardened-wall-look-2026-11-30/.)
     if (kind == WALL) {
-        // Options B-E (pale limestone, dark basalt, height only, rust
-        // iron) were rendered for the owner on 2026-11-30
-        // (Reports/hardened-wall-look-2026-11-30/); A, this slate, is on.
-        let lo2 = vec3<f32>(30.0, 34.0, 42.0);
-        let hi2 = vec3<f32>(66.0, 74.0, 88.0);
-        let lo = mix(vec3<f32>(34.0, 30.0, 26.0), lo2, hard);
-        let hi = mix(vec3<f32>(74.0, 67.0, 58.0), hi2, hard);
-        return vec4<f32>(mix(lo, hi, v), h);
+        let hi = wall_rgb(hard);
+        return vec4<f32>(mix(hi * 0.46, hi, v), h);
     }
     if (kind == DOOR) { return vec4<f32>(mix(vec3<f32>(36.0, 26.0, 16.0), vec3<f32>(88.0, 62.0, 36.0), v), h); }
     return vec4<f32>(0.0);
@@ -4280,13 +4291,13 @@ fn bcd(t: f32) -> vec4<f32> {
     return vec4<f32>(-s * s, 3.0 * t * t - 4.0 * t, -3.0 * t * t + 2.0 * t + 1.0, t * t) * 0.5;
 }
 
-struct Ter { s: f32, grad: vec2<f32>, h: f32, albedo: vec3<f32>, wall: f32, wal: vec3<f32> };
+struct Ter { s: f32, grad: vec2<f32>, h: f32, albedo: vec3<f32>, wall: f32, wal: vec3<f32>, hd: f32 };
 
 // The terrain field at world point (x, y): occupancy, its gradient (per
 // cell), and the solid cells' mean height and colour.
 fn terrain(x: f32, y: f32) -> Ter {
     var t: Ter;
-    t.s = 0.0; t.grad = vec2<f32>(0.0); t.h = 0.0; t.albedo = vec3<f32>(0.0); t.wall = 0.0; t.wal = vec3<f32>(0.0);
+    t.s = 0.0; t.grad = vec2<f32>(0.0); t.h = 0.0; t.albedo = vec3<f32>(0.0); t.wall = 0.0; t.wal = vec3<f32>(0.0); t.hd = 0.0;
     var hw = 0.0;
     let ux = x - 0.5; let uy = y - 0.5;
     let ix = i32(floor(ux)); let iy = i32(floor(uy));
@@ -4303,7 +4314,7 @@ fn terrain(x: f32, y: f32) -> Ter {
                 t.grad += o * vec2<f32>(dx[i] * wy[j], wx[i] * dy[j]);
                 // Height and colour from the solid cells themselves.
                 let c = ter_cell(p);
-                if (c.w > 0.0) { t.h += w * c.w; t.albedo += w * c.xyz; hw += w; if (((p >> 16u) & 15u) == WALL) { t.wall += w; t.wal += w * c.xyz; } }
+                if (c.w > 0.0) { t.h += w * c.w; t.albedo += w * c.xyz; hw += w; if (((p >> 16u) & 15u) == WALL) { t.wall += w; t.wal += w * c.xyz; t.hd += w * f32((p >> 20u) & 15u) / 15.0; } }
             }
         }
     }
@@ -4313,6 +4324,7 @@ fn terrain(x: f32, y: f32) -> Ter {
         // weighted mean blurred the seam over 25 px (the review 11-15).
         let rk = t.albedo - t.wal;
         let wl = t.wall;
+        if (wl > 0.0) { t.hd /= wl; }
         t.h /= hw; t.wall = wl / hw;
         if (wl > 0.0 && hw - wl > 0.0) {
             let js = smoothstep(0.5 - 1.5 / P.zoom, 0.5 + 1.5 / P.zoom, t.wall);
@@ -4342,7 +4354,8 @@ fn terrain_at(x: f32, y: f32) -> TerAt {
         // broken, bushy line, not a tube (the planet review 11-15, item 10).
         if (o.t.wall > 0.0) {
             let q = vec2<f32>(0.8 * x - 0.6 * y, 0.6 * x + 0.8 * y);
-            o.d += o.t.wall * 0.45 * (vnoise(q * 1.1 + 31.0) + 0.5 * vnoise(vec2<f32>(x, y) * 2.7 + 7.0) - 0.75);
+            // Rough stone only: a worked wall's edge is cut straight.
+            o.d += o.t.wall * 0.45 * (1.0 - smoothstep(0.0, 0.33, o.t.hd)) * (vnoise(q * 1.1 + 31.0) + 0.5 * vnoise(vec2<f32>(x, y) * 2.7 + 7.0) - 0.75);
         }
         o.cov = clamp(0.5 + o.d * P.zoom, 0.0, 1.0);
     }
@@ -4381,7 +4394,8 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
         let q1 = vec2<f32>(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y);
         let q2 = vec2<f32>(0.28 * p.x + 0.96 * p.y, -0.96 * p.x + 0.28 * p.y);
         let gr = vnoise(q1 / 1.5 + 3.0) * 0.6 + vnoise(q2 * 2.3 + 11.0) * 0.4;
-        alb *= mix(1.0, (0.72 + 0.56 * gr) * (0.8 + 0.2 * smoothstep(0.0, 0.6, d)), t.wall);
+        let rough = (0.72 + 0.56 * gr) * (0.8 + 0.2 * smoothstep(0.0, 0.6, d));
+        alb *= mix(vec3<f32>(1.0), wall_face(p, t.hd, rough), t.wall);
     }
     // Rock's stone (Look C, 2026-11-20: rock read as a flat slate slab,
     // one grey from rim to rim): broad mottling a few cells across, a fine
@@ -4435,7 +4449,102 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
         let by = 1.0 - smoothstep(0.13 - aa, 0.13 + aa, abs(fract(pc.y) - 0.5));
         alb *= mix(0.55, 1.35, max(bx, by));
     }
-    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall);
+    // Level 4's alloy: a little gloss, and its plate seams lit from
+    // inside (a cool white, not the crystals' cyan or the slime's amber).
+    let alloy = t.wall * smoothstep(0.67, 1.0, t.hd);
+    let seam = alloy * plate_seam(ta.p) * smoothstep(0.2, 0.6, d);
+    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + vec3<f32>(120.0, 170.0, 190.0) * 0.55 * seam;
+}
+
+// A joint's darkness in a course of blocks `bw` x `bh` cells, every other
+// course offset by half a block (running bond), `mw` cells of mortar: 1 in
+// the mortar, 0 on a block, a pixel of smoothing. `.y` is the block's own
+// tone, 0-1.
+fn courses(p: vec2<f32>, bw: f32, bh: f32, mw: f32) -> vec2<f32> {
+    let row = floor(p.y / bh);
+    let off = select(0.0, 0.5 * bw, fract(row * 0.5) > 0.25);
+    let col = floor((p.x + off) / bw);
+    let lx = fract((p.x + off) / bw) * bw;
+    let ly = fract(p.y / bh) * bh;
+    let m = min(min(lx, bw - lx), min(ly, bh - ly));
+    let aa = 0.7 / P.zoom;
+    return vec2<f32>(1.0 - smoothstep(mw - aa, mw + aa, m), hash2(vec2<f32>(col, row) + 3.7));
+}
+
+// Level 1's fieldstone: rough stones about `FIELD` cells across, laid
+// where they fall (a jittered grid's nearest point), with dark gaps between.
+// `.x` is 1 in a gap, `.y` the stone's own tone.
+const FIELD: f32 = 0.8;
+fn fieldstone(p: vec2<f32>) -> vec2<f32> {
+    let q = p / FIELD;
+    let c = floor(q);
+    var f1 = 9.0; var f2 = 9.0; var id = vec2<f32>(0.0);
+    for (var j = -1; j <= 1; j++) {
+        for (var i = -1; i <= 1; i++) {
+            let n = c + vec2<f32>(f32(i), f32(j));
+            let o = n + 0.15 + 0.7 * vec2<f32>(hash2(n + 1.3), hash2(n + 7.9));
+            let d = length(q - o);
+            if (d < f1) { f2 = f1; f1 = d; id = n; } else if (d < f2) { f2 = d; }
+        }
+    }
+    let aa = 0.7 / P.zoom;
+    let gap = 0.5 * (f2 - f1) * FIELD;
+    return vec2<f32>(1.0 - smoothstep(0.05 - aa, 0.05 + aa, gap), hash2(id + 4.4));
+}
+
+// Level 4's plate seams: square plates two cells across, a thin seam.
+fn plate_seam(p: vec2<f32>) -> f32 {
+    let aa = 0.7 / P.zoom;
+    let l = fract(p / 2.0) * 2.0;
+    let m = min(min(l.x, 2.0 - l.x), min(l.y, 2.0 - l.y));
+    return 1.0 - smoothstep(0.035 - aa, 0.035 + aa, m);
+}
+
+// A wall's face at Harden share `hd`, as a factor on its colour: 1 rough
+// fieldstone (irregular stones with the grain it always had, `rough`), 2 dressed blocks, 3 brick
+// in steel straps with rivets, 4 alloy plates. Neighbouring levels
+// crossfade, so a hardening wall changes over as it hardens.
+fn wall_face(p: vec2<f32>, hd: f32, rough: f32) -> vec3<f32> {
+    let lv = clamp(hd * 3.0, 0.0, 3.0);
+    let w0 = max(1.0 - lv, 0.0);
+    let w1 = max(1.0 - abs(lv - 1.0), 0.0);
+    let w2 = max(1.0 - abs(lv - 2.0), 0.0);
+    let w3 = max(lv - 2.0, 0.0);
+    var f = vec3<f32>(0.0);
+    if (w0 > 0.0) {
+        // Fieldstone: the old grain on each stone, a tone of its own, dark
+        // gaps, and the stone's middle a little proud of its rim.
+        let fs = fieldstone(p);
+        f += vec3<f32>(w0 * mix(rough * (0.92 + 0.36 * fs.y), 0.4, fs.x));
+    }
+    if (w1 > 0.0) {
+        // Dressed stone: big blocks, thin dark joints, a faint tooling.
+        let c = courses(p, 1.7, 0.85, 0.05);
+        let tool = 0.95 + 0.1 * vnoise(p * 3.3 + 5.0);
+        f += vec3<f32>(w1 * mix((0.88 + 0.22 * c.y) * tool, 0.5, c.x));
+    }
+    if (w2 > 0.0) {
+        // Brick, a small bond with pale mortar; every three cells a steel
+        // strap across it each way (grey: its factor undoes the brick's red), with
+        // a rivet every 0.6 cells.
+        let c = courses(p, 0.75, 0.375, 0.045);
+        var b = vec3<f32>(mix(0.82 + 0.3 * c.y, 1.25, c.x));
+        let aa = 0.7 / P.zoom;
+        // Straps both ways, so a wall at any angle is crossed by them.
+        let sx = abs(fract(p.x / 3.0) - 0.5) * 3.0;
+        let sy = abs(fract(p.y / 3.0) - 0.5) * 3.0;
+        let strap = 1.0 - smoothstep(0.22 - aa, 0.22 + aa, min(sx, sy));
+        let rv = select(length(vec2<f32>(sy, (fract(p.x / 0.6) - 0.5) * 0.6)), length(vec2<f32>(sx, (fract(p.y / 0.6) - 0.5) * 0.6)), sx < sy);
+        let rivet = 1.0 - smoothstep(0.07 - aa, 0.07 + aa, rv);
+        b = mix(b, vec3<f32>(0.95, 1.6, 2.1) * (1.0 + 0.4 * rivet), strap);
+        f += w2 * b;
+    }
+    if (w3 > 0.0) {
+        // Alloy: plates two cells square, each its own faint shade, smooth.
+        let pl = hash2(floor(p / 2.0) + 9.1);
+        f += vec3<f32>(w3 * mix(0.92 + 0.16 * pl, 0.45, plate_seam(p)));
+    }
+    return f;
 }
 
 // The ground's colour `c` at world point (x, y) with the hard terrain over
