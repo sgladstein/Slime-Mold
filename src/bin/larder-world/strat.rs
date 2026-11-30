@@ -44,6 +44,7 @@ use super::*;
 use std::cell::RefCell;
 
 pub(super) mod branch;
+mod jobs;
 mod map;
 mod think;
 
@@ -405,6 +406,12 @@ pub(super) struct Plan {
     /// bank, so a lower share walls only the cheap chokes and leaves a
     /// pump's price.
     pub choke: f32,
+    /// **Objectives** (11-30, road map step 5, `strat/jobs.rs`): with
+    /// `think`, 1 lets the commander split a guard squad off the main one
+    /// for the second job (a pressed pump, the choke's door) while the main
+    /// squad plays the posture, and merge it back when the job is quiet.
+    /// 0 (the default): one squad, as before.
+    pub jobs: u32,
 }
 
 /// The run's loadout the holding groups fire with `arm=1` (`Run::loadouts`:
@@ -474,6 +481,7 @@ impl Default for Plan {
             think: 0,
             explore: 0.0,
             choke: 0.0,
+            jobs: 0,
         }
     }
 }
@@ -502,7 +510,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 60] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "choke"];
+    pub const DIALS: [&'static str; 61] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "choke", "jobs"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -595,6 +603,7 @@ impl Plan {
             "push" => self.push = num(v)?.max(0.0),
             "wallin" => self.wallin = num(v)?.max(0.0),
             "choke" => self.choke = num(v)?.clamp(0.0, 0.9),
+            "jobs" => self.jobs = whole(v)?.min(1),
             // A label for the league's rows; the hand ignores it.
             "name" => {}
             _ => return Err(format!("strat: no dial {k} ({})", Plan::DIALS.join(", "))),
@@ -710,6 +719,9 @@ struct Memory {
     #[serde(skip)]
     map: Option<map::MapRead>,
     choke: ChokeJob,
+    /// The objectives' guard squad (`Plan::jobs`).
+    #[serde(default)]
+    jobs: jobs::Jobs,
 }
 
 /// Where the wall across the choke stands (`Plan::choke`).
@@ -1205,12 +1217,19 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     let p = MEM.with_borrow(|m| m.plan.clone());
     let sc = g.world.scale();
     // One squad: every other squad joins the first (the controlled one
-    // when crystals are held), bar the holding groups.
+    // when crystals are held), bar the holding groups and the objectives'
+    // guard (`Plan::jobs`), which is never the main squad while another
+    // lives.
     let live = g.live_squads();
-    let main = if p.split > 0 { g.active.filter(|a| live.contains(a)).or(live.first().copied()) } else { live.first().copied() };
+    let guard = MEM.with_borrow(|mm| mm.jobs.squad()).filter(|_| p.jobs > 0);
+    let main = if p.split > 0 || guard.is_some() {
+        g.active.filter(|a| live.contains(a) && Some(*a) != guard).or(live.iter().copied().find(|&s| Some(s) != guard)).or(live.first().copied())
+    } else {
+        live.first().copied()
+    };
     let Some(q) = main else { return };
     let holders: Vec<usize> = MEM.with_borrow(|mm| mm.held.iter().map(|h| h.0).collect());
-    for &o in live.iter().filter(|&&o| o != q && (p.split == 0 || !holders.contains(&o))) {
+    for &o in live.iter().filter(|&&o| o != q && (p.split == 0 || !holders.contains(&o)) && Some(o) != guard) {
         g.apply(Cmd::Merge(q as u8, o as u8));
     }
     if g.active != Some(q) {
@@ -1232,6 +1251,10 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     } else {
         p
     };
+    // The objectives (`Plan::jobs`): a guard split off for the second job.
+    if p.think > 0 && p.jobs > 0 {
+        jobs::turn(g, q, &sense, range, m);
+    }
     let home = MEM.with_borrow(|mm| mm.mind.post.or(mm.home)).unwrap_or(g.larder);
     let quiet = |g: &Game<GpuWorld>, c: usize| g.world.walkers_in(cs[c].0, g.world.crystal_r(c) + 0.7 * range) < 30;
 
@@ -1639,8 +1662,10 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     }
     // A guarded pump with slime on it: back to it (`defend`).
     let guarded: Vec<(f32, f32)> = MEM.with_borrow(|mm| mm.pumps.iter().take(p.guard as usize).map(|(c, _)| cs[*c].0).collect());
+    // A pump the objectives' guard holds (`Plan::jobs`) is left to it.
+    let held_post = MEM.with_borrow(|mm| mm.jobs.post()).filter(|_| p.jobs > 0);
     if p.defend && out {
-        let raided = guarded.iter().copied().filter(|&a| sense.mass_near(a, range) > 60).max_by(|&a, &b| sense.mass_near(a, range).cmp(&sense.mass_near(b, range)));
+        let raided = guarded.iter().copied().filter(|&a| held_post.is_none_or(|h| dist(a, h) > range)).filter(|&a| sense.mass_near(a, range) > 60).max_by(|&a, &b| sense.mass_near(a, range).cmp(&sense.mass_near(b, range)));
         if let Some(a) = raided.filter(|&a| dist(a, m) > 1.5 * range) {
             g.apply(Cmd::SquadOrder(q as u8, Order::Fight(a.0, a.1)));
             return fin(g, 0);
@@ -2172,5 +2197,7 @@ mod tests {
         assert_eq!(Plan::parse("").unwrap(), Plan::default());
         assert_eq!(Plan::parse("bot,think=1").unwrap().think, 1);
         assert_eq!(Plan::default().think, 0);
+        assert_eq!(Plan::parse("bot,think=1,jobs=1").unwrap().jobs, 1);
+        assert_eq!(Plan::default().jobs, 0);
     }
 }
