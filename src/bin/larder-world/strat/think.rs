@@ -116,6 +116,11 @@ pub(super) struct Mind {
     pwin: Vec<(f32, f32)>,
     /// The observation rows (`LARDER_OBS`), one a thought.
     pub obs: Vec<String>,
+    /// One entry a building (`LARDER_OBS` building rows, as
+    /// `Game::buildings`): its row as first seen, then thoughts it stood,
+    /// thoughts it was working (a turret that fired, a pump that drew) and
+    /// the slime touching it summed over thoughts.
+    pub built: Vec<(String, u32, u32, u64)>,
     /// Seconds in each posture, for the league's row, and changes.
     pub secs: [u32; 6],
     pub changes: u32,
@@ -180,6 +185,7 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
     if logging() {
         let row = obs_row(g, mm, sense, range, m, &r, pick);
         mm.mind.obs.push(row);
+        log_buildings(g, mm, sense, range, &r, pick);
     }
     let mind = &mut mm.mind;
     let i = Posture::ALL.iter().position(|&p| p == mind.posture).unwrap_or(0);
@@ -485,6 +491,108 @@ fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32,
     ];
     v.extend(grid(sense, range, m).iter().map(|n| n.to_string()));
     v.join(",")
+}
+
+/// The columns of a building row as first seen (`log_buildings`); the
+/// league adds its fate (`league::play`).
+pub(super) fn bld_header() -> String {
+    let mut h = vec!["i", "kind", "t", "posture", "d_crystal", "d_pump", "d_home", "d_mid", "between", "open_near", "open_far", "len", "bank", "army", "mould", "income"]
+        .into_iter()
+        .map(String::from)
+        .collect::<Vec<_>>();
+    for y in 0..BGRID {
+        for x in 0..BGRID {
+            h.push(format!("b{y}{x}"));
+        }
+    }
+    h.extend(["stood", "working", "touch"].map(String::from));
+    h.join(",")
+}
+
+/// Squares across the grid round a building.
+const BGRID: usize = 5;
+
+/// **Building rows** (11-30, the owner's "how does it decide where to
+/// build the walls?"): the bot's defences are a fixed template
+/// (`strat::defences`); a net that ranks candidate spots needs each
+/// building's place and what came of it. Each thought notes buildings new
+/// since the last (where they stand against crystals, pumps, home and the
+/// slime, the open ground round them, a 5x5 slime grid from the squares the
+/// turn already read) and counts how the standing ones fare. Distances are
+/// in gun ranges, so maps of any scale compare.
+fn log_buildings(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f32, r: &Read, pick: Posture) {
+    let range = range.max(1.0);
+    let home = mm.home.unwrap_or(g.larder);
+    let mid = sense.middle();
+    let cs = g.world.crystals();
+    let p = Posture::ALL.iter().position(|&x| x == pick).unwrap_or(0);
+    for (i, b) in g.buildings.iter().enumerate() {
+        if i == mm.mind.built.len() {
+            let at = b.at;
+            let d_crystal = (0..cs.len()).map(|c| (dist(at, cs[c].0) - g.world.crystal_r(c)).max(0.0)).fold(f32::INFINITY, f32::min);
+            let d_pump = g
+                .buildings
+                .iter()
+                .enumerate()
+                .filter(|&(j, o)| j != i && o.alive && o.kind == Kind::Pump)
+                .map(|(_, o)| dist(at, o.at))
+                .fold(f32::INFINITY, f32::min);
+            // +1: the spot lies straight between home and the slime's
+            // middle; -1: behind home.
+            let between = mid.map_or(0.0, |m| {
+                let (ax, ay) = (at.0 - home.0, at.1 - home.1);
+                let (bx, by) = (m.0 - at.0, m.1 - at.1);
+                let n = (ax.hypot(ay) * bx.hypot(by)).max(1e-3);
+                (ax * bx + ay * by) / n
+            });
+            let open = |rad: f32| {
+                (0..8)
+                    .filter(|k| {
+                        let a = *k as f32 / 8.0 * std::f32::consts::TAU;
+                        g.ground(at.0 + rad * a.cos(), at.1 + rad * a.sin())
+                    })
+                    .count()
+            };
+            let len = match b.kind {
+                Kind::Wall { to } => dist(at, to) / range,
+                _ => 0.0,
+            };
+            let fin = |x: f32| if x.is_finite() { format!("{:.2}", x / range) } else { String::new() };
+            let mut v = vec![
+                i.to_string(),
+                b.kind.name().replace(' ', "_"),
+                format!("{:.0}", g.time()),
+                p.to_string(),
+                fin(d_crystal),
+                fin(d_pump),
+                fin(dist(at, home)),
+                mid.map_or(String::new(), |m| fin(dist(at, m))),
+                format!("{between:.2}"),
+                open(0.5 * range).to_string(),
+                open(range).to_string(),
+                format!("{len:.2}"),
+                format!("{:.0}", g.bank),
+                format!("{:.0}", r.army),
+                format!("{:.0}", r.mould),
+                format!("{:.1}", r.income),
+            ];
+            let cell = CELL * range;
+            let half = (BGRID as f32 - 1.0) / 2.0;
+            for y in 0..BGRID {
+                for x in 0..BGRID {
+                    let q = (at.0 + (x as f32 - half) * cell, at.1 + (y as f32 - half) * cell);
+                    v.push(sense.mass_near(q, 0.5 * cell).to_string());
+                }
+            }
+            mm.mind.built.push((v.join(","), 0, 0, 0));
+        }
+        let e = &mut mm.mind.built[i];
+        if b.alive {
+            e.1 += 1;
+            e.2 += u32::from(b.working);
+            e.3 += u64::from(b.touching);
+        }
+    }
 }
 
 /// Slime round the squad: `GRID` x `GRID` squares of `CELL` gun ranges,

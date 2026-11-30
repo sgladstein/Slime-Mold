@@ -700,6 +700,43 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
             }
         }
     }
+    // Each building's place and fate (`think::log_buildings`), for a net
+    // that ranks where to build (owner 11-30): the ledger's account of it
+    // (`ledger::Built`) and how it stood at the end.
+    if let (Ok(dir), Some((head, rows))) = (std::env::var("LARDER_OBS"), strat::building_rows()) {
+        if !rows.is_empty() {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            spec.hash(&mut h);
+            let name = format!("{dir}/bld-{}-{}-{}-{:08x}.csv", r.depth, r.seed, r.pip().name().to_lowercase(), h.finish() as u32);
+            let won = u8::from(how == "won");
+            let secs = |t: Option<u64>| t.map_or(String::new(), |t| format!("{:.0}", g.at_secs(t)));
+            let body: String = rows
+                .iter()
+                .enumerate()
+                .map(|(i, x)| {
+                    let b = g.buildings.get(i);
+                    let a = g.ledger.built.get(i).copied().unwrap_or_default();
+                    format!(
+                        "{x},{},{:.2},{},{},{},{:.0},{:.0},{},{won},{end:.0},{}\n",
+                        u8::from(b.is_some_and(|b| b.alive)),
+                        b.map_or(0.0, |b| b.hp / b.max_hp.max(1.0)),
+                        secs(a.placed),
+                        secs(a.gone),
+                        u8::from(a.fell),
+                        a.drew,
+                        a.paid,
+                        secs(a.back),
+                        l.tier.name()
+                    )
+                })
+                .collect();
+            let text = format!("# depth={} seed={} pip={} plan={spec}\n{head},alive,hp,placed,gone,fell,drew,paid,back,won,end,tier\n{body}", r.depth, r.seed, r.pip().name().to_lowercase());
+            if let Err(e) = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&name, text)) {
+                eprintln!("LARDER_OBS {name}: {e}");
+            }
+        }
+    }
     let found = g.starfall.earned();
     Ok(Played { how, stars, secs: end, line, found })
 }

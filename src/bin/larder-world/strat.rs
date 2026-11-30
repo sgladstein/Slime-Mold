@@ -718,6 +718,15 @@ pub(super) fn observations() -> Option<(String, Vec<String>)> {
     think::logging().then(|| (think::obs_header(), MEM.with_borrow_mut(|m| std::mem::take(&mut m.mind.obs))))
 }
 
+/// The building rows (`LARDER_OBS`, `think::log_buildings`), taken, and
+/// their header; None when not logging.
+pub(super) fn building_rows() -> Option<(String, Vec<String>)> {
+    think::logging().then(|| {
+        let rows = MEM.with_borrow_mut(|m| std::mem::take(&mut m.mind.built));
+        (think::bld_header(), rows.into_iter().map(|(r, s, w, t)| format!("{r},{s},{w},{t}")).collect())
+    })
+}
+
 /// Turns the squad stepped back from fire (`Plan::fire`).
 pub(super) fn burnt() -> u32 {
     MEM.with_borrow(|m| m.burnt)

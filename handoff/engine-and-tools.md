@@ -115,6 +115,15 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   its chance of a win fell 0.1 in 30 s. `THINK_LOG` prints `pwin`. Retrain
   with `train.py DIR --hold 6 --out research/danger-net/weights.txt`;
   `danger_matches_the_trainer` pins one row's output.
+- **Building rows** (`LARDER_OBS`, 11-30, owner: "how does it decide
+  where to build the walls?"): the same game also writes
+  `DIR/bld-STEP-SEED-PIP-PLANHASH.csv`, one row a building: where it was
+  put (distances in gun ranges to crystals, pumps, home, the slime's
+  middle; how far it lies between home and the slime; open ground round
+  it; a 5x5 slime grid), thoughts it stood and worked, and its fate from
+  the food ledger (placed, gone, fell, drew, paid, paid back). For a
+  placement ranker; the 11-30 review (bot doc, "Review round two") warns
+  that lifetime alone rewards hiding buildings, so rank on branch results.
 
 ## Next, in order
 
