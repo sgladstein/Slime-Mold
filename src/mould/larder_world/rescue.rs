@@ -169,7 +169,7 @@ impl<W: World> Game<W> {
             Cmd::Order(k, _) | Cmd::Queue(k, _) | Cmd::Stance(k, _) => r.pinned(k),
             Cmd::Join(k, q) => r.pinned(k) || squad(q),
             Cmd::Merge(a, b) | Cmd::Link(a, b) => squad(a) || squad(b),
-            Cmd::Steer(q, _) | Cmd::SquadOrder(q, _) | Cmd::GroupOrder(q, ..) | Cmd::SquadQueue(q, _) | Cmd::Split(q, _) | Cmd::Formation(q, ..) | Cmd::Unlink(q) => squad(q),
+            Cmd::Steer(q, _) | Cmd::SquadOrder(q, _) | Cmd::GroupOrder(q, ..) | Cmd::SquadQueue(q, _) | Cmd::PartOrder(q, ..) | Cmd::Split(q, _) | Cmd::Formation(q, ..) | Cmd::Unlink(q) => squad(q),
             _ => false,
         }
     }

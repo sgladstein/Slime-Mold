@@ -401,6 +401,12 @@ impl<W: World> Game<W> {
         // the way doesn't walk on ahead of its squad.
         let ahead = (p.0 - a.0) * vel.0 + (p.1 - a.1) * vel.1 > 0.0;
         let behind = if ahead { behind } else { behind.max(d) };
+        // Standing, with a place it can hold that the point sees: on down
+        // the map till it sees the point, then to its place (above). Held
+        // at its place's distance, a member behind rock that saw neither
+        // stood short for good (review 2026-11-30: 5 of 32 targets on
+        // planet 1, 2 to 4 of 24 soldiers 10 to 22 cells off after 60 s).
+        let off = if !moving && free && self.walk_line(a, slot) { 0.0 } else { off };
         let sp = (len(vel) + CATCH * (behind - off)).clamp(0.0, max);
         let e = (t.0 - p.0, t.1 - p.1);
         let l = len(e).max(1e-6);

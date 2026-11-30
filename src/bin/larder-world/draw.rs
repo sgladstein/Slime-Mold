@@ -1622,7 +1622,13 @@ impl App {
         let held = self.sq.as_ref().and_then(|sq| sq.drag.filter(|d| d.shown && d.order.is_some()).map(|d| (d, sq.route.as_ref())));
         if let (Some((d, route)), true) = (held, g.rules.squads) {
             let preview = route.map(|r| (r.map.as_slice(), r.goal)).unwrap_or((&[], d.at));
-            for (r, off) in g.link_offsets(d.q as usize, d.at, (d.sent > 0.0).then_some(d.sent), d.face) {
+            // A front rank dragged: each squad to its stretch's middle
+            // behind it (`Front`).
+            let goes: Vec<(usize, Option<(f32, f32)>)> = match self.move_front(&d) {
+                Some(f) => f.parts.iter().map(|p| (p.q, Some((p.at.0 - d.at.0, p.at.1 - d.at.1)))).collect(),
+                None => g.link_offsets(d.q as usize, d.at, (d.sent > 0.0).then_some(d.sent), d.face),
+            };
+            for (r, off) in goes {
                 let (Some(off), Some(mid), Some(o)) = (off, g.middle(r), d.order) else { continue };
                 let to = (d.at.0 + off.0, d.at.1 + off.1);
                 let o = match o {
@@ -2121,10 +2127,32 @@ impl App {
         // zoom 12, and this keeps each place apart.
         if let Some((pts, x)) = self.move_ghost() {
             let px = (r * self.camera.zoom * 0.55).max(2.0);
-            // A place its soldier can't hold (in rock, or past a wall from
-            // the point: `Game::ghost_stands`) faint, as that soldier will
-            // find room nearby instead.
+            // A place its soldier can't hold, drawn faint: only when too
+            // little ground lies open near the point for all of them
+            // (`Game::ghost_stands`; every other place is where its
+            // soldier will stand).
             let faint = [theme::ACCENT[0], theme::ACCENT[1], theme::ACCENT[2], theme::ACCENT[3] / 3];
+            // A front rank dragged: a tick out of each front rank place the
+            // way it will face, so the front side reads at a glance (review
+            // 2026-11-30: every ring looked the same, and which side was
+            // the front had to be guessed).
+            let front = self.sq.as_ref().and_then(|s| s.drag).and_then(|d| self.move_front(&d));
+            if let Some(f) = &front {
+                let gap = g.front_gap(f.x);
+                let tick = 1.6 * px / self.camera.zoom.max(1e-3);
+                let mut i = 0;
+                for part in &f.parts {
+                    let n = g.members(part.q).len();
+                    for &(p, _) in pts.iter().skip(i).take(n) {
+                        if (p.0 - part.mid.0) * f.face.0 + (p.1 - part.mid.1) * f.face.1 > -0.5 * gap {
+                            let a = (p.0 + f.face.0 * tick * 0.6, p.1 + f.face.1 * tick * 0.6);
+                            let b = (p.0 + f.face.0 * tick * 1.3, p.1 + f.face.1 * tick * 1.3);
+                            self.marks.stroke(a, b, 2, theme::ACCENT);
+                        }
+                    }
+                    i += n;
+                }
+            }
             for (p, ok) in pts {
                 self.marks.ring_thin(p, px, 1.2, if ok { theme::ACCENT } else { faint });
             }
@@ -2140,12 +2168,11 @@ impl App {
                 let i = slime_mould::mould::larder_world::nearest_step(x) as usize;
                 let name = slime_mould::mould::larder_world::SPREAD_NAMES[i];
                 // A front rank dragged: how many stand abreast too.
-                let front = self.sq.as_ref().and_then(|s| s.drag).and_then(|d| self.move_front(&d));
-                let label = match front {
-                    Some(f) => format!("{} abreast, {name} ({x:.1}x)", f.per),
+                let label = match &front {
+                    Some(f) => format!("{} abreast, {name} ({x:.1}x)", f.abreast),
                     None => format!("{name} ({x:.1}x)"),
                 };
-                let off = (12.0, -18.0);
+                let off = (self.label_side(at, &label), -18.0);
                 self.marks.plate(at, off, &label, 1.5, LABEL_PLATE);
                 self.marks.label(at, off, &label, 1.5, theme::TEXT);
             }
@@ -2156,9 +2183,9 @@ impl App {
             if self.ghost_hint() {
                 let d = self.sq.as_ref().and_then(|s| s.drag);
                 if let Some(at) = self.cursor_world().or(d.map(|d| d.at)) {
-                    let off = (12.0, 4.0);
                     let line = d.is_some_and(|d| self.front_drag(&d));
                     let text = if line { super::squadmode::FRONT_HINT } else { super::squadmode::GHOST_HINT };
+                    let off = (self.label_side(at, text), 4.0);
                     self.marks.plate(at, off, text, 1.5, LABEL_PLATE);
                     self.marks.label(at, off, text, 1.5, theme::ACCENT);
                 }
@@ -2169,13 +2196,13 @@ impl App {
         let going = self.split_preview();
         if !going.is_empty() {
             // Grouped as the selection rings are (`Controls::marks`), so the
-            // ones that go read as one ring and rings never cross (art
+            // ones that go read as one outline and never cross (art
             // direction rule 6), in the accent blue, as white already
             // means selected (Look's review of #893).
             let ring = (r * self.camera.zoom * 0.95).max(2.0) + 2.0;
             let at: Vec<(f32, f32)> = going.iter().map(|&k| (g.soldiers[k].x, g.soldiers[k].y)).collect();
-            for (c, px) in slime_mould::world::controls::ring_groups(&at, ring / self.camera.zoom.max(1e-6), self.controls.ring_link) {
-                self.marks.ring_thin(c, px * self.camera.zoom, 1.5, theme::ACCENT);
+            for o in slime_mould::world::controls::outline_groups(&at, ring / self.camera.zoom.max(1e-6), self.controls.ring_link) {
+                o.stroke(o.r, self.camera.zoom, 2, theme::ACCENT, &mut self.marks);
             }
             if let (Some((k, n)), Some(at)) = (self.split_count(), self.cursor_world()) {
                 let label = format!("{k} of {n}");

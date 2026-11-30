@@ -223,8 +223,24 @@ lone line's held move drags its front rank (`MoveDrag::end`,
 `App::front_drag`/`move_front` -> `Front`, `App::move_wheel`), sent as the
 order to `Game::front_anchor` plus `Cmd::FormFace` and `Cmd::Frontage`
 (`Game::front_per`, `Game::ghost_stands_per`). Shift-queued front drags
-carry spread and facing but not the frontage (`QueueForm` has no slot for
-it). Column tile gone from the page. Film step `frontX1:Y1>X2:Y2[*X]`.
+carry spread and facing and, since 11-30, the frontage (`Cmd::QueueFront`,
+`Squad::queue_front`). Column tile gone from the page. Film step `frontX1:Y1>X2:Y2[*X]`.
+Owner 11-30 02:29Z asked for an adverse review; card 03:18Z "Everything"
+(14 items, report section "Review and polish"): a dragged frontage is kept
+by a later send or a recruit (`squads::FRONT_DRAGGED` in `frontage.1`,
+cleared by a formation pick); `ghost_stands_per` moves a point in rock to
+open ground first; a resting member whose place is in its walk line goes
+straight (`steer.rs`, `walk_line`); `rest_pick` searches the shape's own
+rank grid near the blocked places, then the hex rows (`blob_pick` limit
+16n+64); the route preview keeps the old map drawn while it builds
+(`RoutePreview::want`). The front faces right of the drag's direction
+(ticks on the ghost's front rank); the wheel keeps the count abreast
+(`MoveDrag::lock`) and never zooms mid-move; a drag longer than they stand
+spaces them to fill it; linked lines share one front (`Front::parts`, each
+sent by `Cmd::PartOrder`, which reaches one squad where `SquadOrder` reaches
+the link); hints have their own counters (`HINT_KEYS`). Selection outlines
+are capsules along a long group (`controls::outline_groups`, also the split
+preview). Film step `pair` splits and links the commanded squad.
 Shift-queued moves hold and drag (`MoveDrag::queue`, `Cmd::QueueForm`,
 `Squad::queue_form`, applied in `squad_next`). Film step `pumpghostX[@DEG]`
 holds the button on a pump it builds on the nearest crystal. Helper

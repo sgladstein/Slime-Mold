@@ -1959,6 +1959,23 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             }
         }
         "release" => app.move_send(),
+        // `pair`: the commanded squad split in two at its middle, the halves
+        // linked and commanded as one, each in the formation it had (a film
+        // of several lines sharing one dragged front, review 2026-11-30).
+        "pair" => {
+            let g = app.game.as_mut().unwrap();
+            let Some(q) = g.active else { return Ok(()) };
+            let Some(m) = g.middle(q) else { return Ok(()) };
+            let (f, step) = (g.squads[q].formation, g.squads[q].spread);
+            let before = g.live_squads();
+            if !g.apply(Cmd::Split(q as u8, m)) {
+                return Err("pair: the squad would not split".into());
+            }
+            if let Some(&r) = g.live_squads().iter().find(|r| !before.contains(r)) {
+                g.apply(Cmd::Formation(r as u8, f, step));
+                g.apply(Cmd::Link(q as u8, r as u8));
+            }
+        }
         // Esc: no squad commanded, so a click on a building selects it.
         "free" => app.let_go(),
         // The pause menu as Esc opens it in play (the second polish pass,

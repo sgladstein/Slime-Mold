@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 use winit::keyboard::KeyCode;
 
 use super::camera::Camera;
-use super::marks::{team_colour, Marks, SELECTED};
+use super::marks::{team_colour, Marks, SELECTED, SELECTED_INK};
 use super::view::minimap_world;
 
 /// A unit as the controls see it.
@@ -353,8 +353,8 @@ impl Controls {
         // thin, so the soldier inside stays the thing you see.
         let ring = (r * cam.zoom * 0.95).max(2.0) + 2.0;
         let at: Vec<(f32, f32)> = units.iter().filter(|u| u.alive && self.selected.contains(&u.id)).map(|u| (u.x, u.y)).collect();
-        for (c, px) in ring_groups(&at, ring / cam.zoom.max(1e-6), self.ring_link) {
-            out.selected(c, px * cam.zoom);
+        for o in outline_groups(&at, ring / cam.zoom.max(1e-6), self.ring_link) {
+            o.selected(cam.zoom, out);
         }
         if let (Some(Drag::Select(from)), Some(c)) = (self.drag, self.cursor) {
             if (c.0 - from.0).hypot(c.1 - from.1) > DRAG_PX {
@@ -435,6 +435,187 @@ pub fn ring_groups(at: &[(f32, f32)], ring: f32, link: f32) -> Vec<((f32, f32), 
     out
 }
 
+/// A selection outline: a capsule `r` world units round the segment `a`
+/// to `b`, or a ring when they are one point (`outline_groups`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Outline {
+    pub a: (f32, f32),
+    pub b: (f32, f32),
+    pub r: f32,
+}
+
+/// Segments a semicircle of an outline is drawn in.
+const OUTLINE_ARC: usize = 12;
+
+impl Outline {
+    /// Its length end to end of the middle segment.
+    pub fn length(&self) -> f32 {
+        (self.b.0 - self.a.0).hypot(self.b.1 - self.a.1)
+    }
+
+    /// How far `p` is outside it (negative inside).
+    pub fn outside(&self, p: (f32, f32)) -> f32 {
+        seg_point(self.a, self.b, p) - self.r
+    }
+
+    /// Drawn as a selection (`Marks::selected`: a cream line on a dark one
+    /// just inside), at `zoom` pixels a world unit.
+    pub fn selected(&self, zoom: f32, out: &mut Marks) {
+        if self.length() < 1e-4 {
+            out.selected(self.a, self.r * zoom);
+            return;
+        }
+        let z = zoom.max(1e-6);
+        self.stroke(self.r - 1.0 / z, zoom, 1, SELECTED_INK, out);
+        self.stroke(self.r, zoom, 1, SELECTED, out);
+    }
+
+    /// Its line at `r` world units out, `wide` pixels across at `zoom`:
+    /// two straight sides and a half circle each end, as short lines.
+    pub fn stroke(&self, r: f32, zoom: f32, wide: u32, colour: [u8; 4], out: &mut Marks) {
+        let len = self.length();
+        if len < 1e-4 {
+            out.ring_thin(self.a, r * zoom, wide as f32, colour);
+            return;
+        }
+        let u = ((self.b.0 - self.a.0) / len, (self.b.1 - self.a.1) / len);
+        let n = (-u.1, u.0);
+        let at = |c: (f32, f32), t: f32| {
+            // Round the end from +n through the way out (+u at b, -u at a).
+            (c.0 + r * (n.0 * t.cos() + u.0 * t.sin()), c.1 + r * (n.1 * t.cos() + u.1 * t.sin()))
+        };
+        let mut path = Vec::with_capacity(2 * OUTLINE_ARC + 3);
+        for k in 0..=OUTLINE_ARC {
+            path.push(at(self.b, std::f32::consts::PI * k as f32 / OUTLINE_ARC as f32));
+        }
+        for k in 0..=OUTLINE_ARC {
+            path.push(at(self.a, std::f32::consts::PI * (1.0 + k as f32 / OUTLINE_ARC as f32)));
+        }
+        path.push(path[0]);
+        for w in path.windows(2) {
+            if wide <= 1 {
+                out.line(w[0], w[1], 0.0, colour);
+            } else {
+                out.stroke(w[0], w[1], wide, colour);
+            }
+        }
+    }
+}
+
+/// How far `p` is from the segment `a` to `b`.
+fn seg_point(a: (f32, f32), b: (f32, f32), p: (f32, f32)) -> f32 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let l2 = dx * dx + dy * dy;
+    let t = if l2 < 1e-12 { 0.0 } else { (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / l2).clamp(0.0, 1.0) };
+    (p.0 - a.0 - t * dx).hypot(p.1 - a.1 - t * dy)
+}
+
+/// How far apart two segments are (0 if they cross).
+fn seg_seg(a: (f32, f32), b: (f32, f32), c: (f32, f32), d: (f32, f32)) -> f32 {
+    let cross = |o: (f32, f32), p: (f32, f32), q: (f32, f32)| (p.0 - o.0) * (q.1 - o.1) - (p.1 - o.1) * (q.0 - o.0);
+    let (d1, d2, d3, d4) = (cross(a, b, c), cross(a, b, d), cross(c, d, a), cross(c, d, b));
+    if d1 * d2 < 0.0 && d3 * d4 < 0.0 {
+        return 0.0;
+    }
+    seg_point(a, b, c).min(seg_point(a, b, d)).min(seg_point(c, d, a)).min(seg_point(c, d, b))
+}
+
+/// The outline round points `at` with `ring` world units to spare: the
+/// smaller of the ring round them all (`ring_groups`) and a capsule along
+/// their long axis, so a line of soldiers gets a slim outline, not a
+/// circle as wide as it is long round a lot of empty ground (review
+/// 2026-11-30, the owner's card "Everything").
+fn fit_outline(at: &[(f32, f32)], ring: f32) -> Outline {
+    let n = at.len().max(1) as f32;
+    let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+    for &(x, y) in at {
+        (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+    }
+    let c = ((x0 + x1) / 2.0, (y0 + y1) / 2.0);
+    let far = at.iter().map(|p| (p.0 - c.0).hypot(p.1 - c.1)).fold(0.0f32, f32::max);
+    let round = Outline { a: c, b: c, r: far + ring };
+    if at.len() < 2 {
+        return round;
+    }
+    // The long axis: the points' spread's main direction.
+    let m = (at.iter().map(|p| p.0).sum::<f32>() / n, at.iter().map(|p| p.1).sum::<f32>() / n);
+    let (mut xx, mut yy, mut xy) = (0.0, 0.0, 0.0);
+    for p in at {
+        let (dx, dy) = (p.0 - m.0, p.1 - m.1);
+        (xx, yy, xy) = (xx + dx * dx, yy + dy * dy, xy + dx * dy);
+    }
+    let th = 0.5 * (2.0 * xy).atan2(xx - yy);
+    let u = (th.cos(), th.sin());
+    let v = (-u.1, u.0);
+    let ts: Vec<(f32, f32)> = at.iter().map(|p| ((p.0 - m.0) * u.0 + (p.1 - m.1) * u.1, (p.0 - m.0) * v.0 + (p.1 - m.1) * v.1)).collect();
+    let (s0, s1) = ts.iter().fold((f32::MAX, f32::MIN), |(a, b), t| (a.min(t.1), b.max(t.1)));
+    let (mid, w) = ((s0 + s1) / 2.0, (s1 - s0) / 2.0);
+    // The segment's ends as far in as every point allows: each lies
+    // within `w` of it.
+    let reach = |s: f32| (w * w - (s - mid) * (s - mid)).max(0.0).sqrt();
+    let t0 = ts.iter().map(|t| t.0 + reach(t.1)).fold(f32::MAX, f32::min);
+    let t1 = ts.iter().map(|t| t.0 - reach(t.1)).fold(f32::MIN, f32::max);
+    if t1 <= t0 {
+        return round;
+    }
+    let r = w + ring;
+    let base = (m.0 + v.0 * mid, m.1 + v.1 * mid);
+    let pill = Outline { a: (base.0 + u.0 * t0, base.1 + u.1 * t0), b: (base.0 + u.0 * t1, base.1 + u.1 * t1), r };
+    let area = |o: &Outline| std::f32::consts::PI * o.r * o.r + 2.0 * o.r * o.length();
+    if area(&pill) < area(&round) {
+        pill
+    } else {
+        round
+    }
+}
+
+/// The selection outlines for units at `at`: grouped as `ring_groups`
+/// groups them, each group's the slimmer of a ring and a capsule
+/// (`fit_outline`), and groups whose outlines still cross joined into one
+/// until none do (art direction rule 6: outlines never cross).
+pub fn outline_groups(at: &[(f32, f32)], ring: f32, link: f32) -> Vec<Outline> {
+    let n = at.len();
+    let mut parent: Vec<usize> = (0..n).collect();
+    fn root(p: &mut [usize], mut i: usize) -> usize {
+        while p[i] != i {
+            p[i] = p[p[i]];
+            i = p[i];
+        }
+        i
+    }
+    for i in 0..n {
+        for j in i + 1..n {
+            if (at[i].0 - at[j].0).hypot(at[i].1 - at[j].1) < link * ring {
+                let (a, b) = (root(&mut parent, i), root(&mut parent, j));
+                parent[a.max(b)] = a.min(b);
+            }
+        }
+    }
+    let mut groups: Vec<Vec<(f32, f32)>> = Vec::new();
+    for g in 0..n {
+        if root(&mut parent, g) == g {
+            groups.push((0..n).filter(|&i| root(&mut parent, i) == g).map(|i| at[i]).collect());
+        }
+    }
+    let mut out: Vec<Outline> = groups.iter().map(|g| fit_outline(g, ring)).collect();
+    'again: loop {
+        for i in 0..out.len() {
+            for j in i + 1..out.len() {
+                let (a, b) = (out[i], out[j]);
+                if seg_seg(a.a, a.b, b.a, b.b) < a.r + b.r {
+                    let moved = groups.swap_remove(j);
+                    out.swap_remove(j);
+                    groups[i].extend(moved);
+                    out[i] = fit_outline(&groups[i], ring);
+                    continue 'again;
+                }
+            }
+        }
+        break;
+    }
+    out
+}
+
 /// The smallest circle round two circles `d` apart.
 fn enclose((a, ra): ((f32, f32), f32), (b, rb): ((f32, f32), f32), d: f32) -> ((f32, f32), f32) {
     if d + rb <= ra {
@@ -499,6 +680,36 @@ mod tests {
         // ring round them all, not fifty.
         let at: Vec<(f32, f32)> = (0..50).map(|k| ((k % 10) as f32 * 4.6, (k / 10) as f32 * 4.6)).collect();
         assert_eq!(ring_groups(&at, 2.0, RING_LINK).len(), 1);
+    }
+
+    #[test]
+    fn a_line_has_a_slim_outline_and_a_knot_a_ring() {
+        // Twelve abreast, 4 apart, two rings to spare: a capsule along
+        // them, about as thick as a soldier's ring, round every one.
+        let line: Vec<(f32, f32)> = (0..12).map(|k| (k as f32 * 4.0 * 0.6, k as f32 * 4.0 * 0.8)).collect();
+        let o = outline_groups(&line, 2.0, RING_LINK);
+        assert_eq!(o.len(), 1, "{o:?}");
+        let o = o[0];
+        assert!(o.r < 2.5 && o.length() > 40.0, "slim: {o:?}");
+        for &p in &line {
+            assert!(o.outside(p) <= -2.0 + 1e-3, "{p:?} inside with its ring: {o:?}");
+        }
+        // Two ranks of 8: still a capsule, a rank's width thicker.
+        let two: Vec<(f32, f32)> = (0..16).map(|k| ((k % 8) as f32 * 4.0, (k / 8) as f32 * 4.0)).collect();
+        let o = outline_groups(&two, 2.0, RING_LINK)[0];
+        assert!(o.length() > 20.0 && o.r < 5.0, "{o:?}");
+        for &p in &two {
+            assert!(o.outside(p) <= -2.0 + 1e-3);
+        }
+        // A round knot: a ring.
+        let knot: Vec<(f32, f32)> = (0..12).map(|k| (k as f32 * std::f32::consts::FRAC_PI_6).sin_cos()).map(|(s, c)| (6.0 * c, 6.0 * s)).collect();
+        let o = outline_groups(&knot, 2.0, RING_LINK)[0];
+        assert!(o.length() < 1e-3, "{o:?}");
+        // Two lines too far apart to link but whose outlines would cross:
+        // one outline round both. Far apart: two.
+        let lines = |dy: f32| -> Vec<(f32, f32)> { (0..20).map(|k| ((k % 10) as f32 * 0.8, (k / 10) as f32 * dy)).collect() };
+        assert_eq!(outline_groups(&lines(3.0), 2.0, 0.5).len(), 1);
+        assert_eq!(outline_groups(&lines(5.0), 2.0, 0.5).len(), 2);
     }
 
     fn squad() -> Vec<Unit> {

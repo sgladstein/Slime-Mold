@@ -2,7 +2,7 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
@@ -218,9 +218,22 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   facing away from the squad (`Game::front_anchor`), and the wheel spaces
   them while held (21:39Z: "Mouse wheel makes sense"; `App::move_wheel`,
   15% a notch, up to 6x). It goes as `Cmd::Frontage` (replay `frontage`)
-  with the order and facing; linked squads keep the spread drag. The page
+  with the order and facing. The page
   has no column tile: a short drag is the column (`Formation::Column`
   stays for old replays). Film step `frontX1:Y1>X2:Y2[*SPREAD]`.
+  After the review the owner asked for (2026-11-30 02:29Z; card 03:18Z,
+  "Everything"): the front faces to the right of the drag's direction, so
+  a drag left to right faces up and the way is never a guess, with ticks
+  on the ghost's front rank; the wheel keeps the count abreast and
+  stretches the rank (`MoveDrag::lock`) and never zooms while the button
+  is held; a drag longer than the squad stands abreast spaces it out to
+  fill the drag; lines commanded together share one front, each its share
+  by size with an empty file between (`Front::parts`, `Cmd::PartOrder`,
+  replay `porder`). The dragged frontage stays through later sends and
+  recruits until a new formation pick, and a Shift-queued drag keeps it
+  (`Cmd::QueueFront`, replay `qfront`). A selected group much longer than
+  it is wide has a slim outline along it, not a circle
+  (`controls::outline_groups`).
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts
