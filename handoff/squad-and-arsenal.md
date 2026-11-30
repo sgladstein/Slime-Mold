@@ -48,6 +48,12 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-11-30 20:51Z: the wall look draws each cell's level from the
+  highest wall holding it (`draw::wall_dirs`, `Building::max_hp`), not the
+  cell's health (shared cells of touching walls get both hardenings, so
+  seams drew the next level). Doors: Scott rejected the round-8 per-level
+  gates ("Total overhall"); round 9 on the hardened-wall page sketches
+  three new directions (gatehouse, shutter, open gap with posts) to pick.
 - 2026-11-30 (thread "Stop repairing walls under slime"): repair and
   Harden wait while slime is on or within `REPAIR_NEAR` of a building
   (`Game::slime_near`/`held` in `raising.rs`); Harden runs over the wall's

@@ -39,7 +39,7 @@ use std::time::Instant;
 use super::{read_back, Curve, Engine, Hand, Settings, Shared, Stamps, Start, MAX_PILES, PILE_WORDS, WSTAT_BYTES};
 use pixels::wgpu;
 use crate::mould::big::{BigDish, BigParams};
-use crate::mould::larder_world::{race_params, SlimeLife, Soldier, World};
+use crate::mould::larder_world::{race_params, Pending, SlimeLife, Soldier, World};
 use crate::mould::map::Map;
 use crate::mould::own_mould::{self, Task, Tend};
 use crate::mould::squad::{self, Frame, FrameOut, SHOTS_MAX, UNITS_MAX};
@@ -884,6 +884,10 @@ impl GpuWorld {
 impl World for GpuWorld {
     fn save_state(&mut self) -> Result<Vec<u8>, String> {
         self.save_bytes()
+    }
+
+    fn save_later(&mut self) -> Result<Box<dyn Pending>, String> {
+        Ok(Box::new(self.save_copies()?))
     }
 
     fn load_state(&mut self, bytes: &[u8]) -> Result<(), String> {
