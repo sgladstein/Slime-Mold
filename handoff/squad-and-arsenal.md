@@ -55,12 +55,12 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
   the hardened look reads the ground's byte 2 (`draw::wall_hard`,
   `view.wgsl` `ter_pack`/`ter_cell`). Look round 1 (tints) was too alike for Scott; round 2 gives each level a material (`wall_face`, branch claude/hardened-wall-materials).
 
-**2026-11-30, walls stop at rock (owner 17:59Z).** `Game::wall_snap`
-(`larder_world/wall_snap.rs`) turns the player's wall drag into the wall
-laid: start slid off rock onto open ground, end at the first blocker
-(`World::clear` false: rock, standing wall, rim), each end that meets one
-lapped `LAP_WIDTHS` in (never out the far side), and `SNAP_WIDTHS` of
-reach to rock just past the release or behind the press. The window's
+**2026-11-30, walls stop at rock (owner 17:59Z; snap cut 19:56Z).**
+`Game::wall_snap` (`larder_world/wall_snap.rs`) only shortens the player's
+wall drag: each end goes at most `LAP_WIDTHS` into the first blocker
+(rock, standing wall, rim, deep water), never out the far side. The
+`SNAP_WIDTHS` reach on to rock past the release (#997) was cut at his
+play: he wants to be able to leave it short. The window's
 preview (`Model::ghost_line`) and `HudEvent::Line { WALL }` both use it;
 `Cmd::Wall` itself is unchanged, so bots and play logs lay as before.
 `STOP_AT_WATER` true: his card 18:37Z picked stopping at deep water too.

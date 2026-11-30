@@ -266,10 +266,10 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   `App::unheld` in the window), Heal; Buy, Pump, Wall, Build, Tools, Formation. (The RTS
   round keeps one fire button that cycles hold, defend and free.) The Build page (option 1, 19:53Z):
   turret, pump, wall, lure, siren, then the lures' switch and Back. **A wall
-  drag** (owner 2026-11-30) stops at the first rock or standing wall however
-  far the cursor goes, laps a wall width into it at each end that meets one,
-  and reaches on to rock a little past the release or behind the press
-  (`Game::wall_snap`, `larder_world/wall_snap.rs`); deep water stops it
+  drag** (owner 2026-11-30) goes no more than a wall width into the first
+  rock, deep water or standing wall however far the cursor goes, and is
+  never made longer than dragged (the reach on to nearby rock was cut at
+  his play, 19:56Z) (`Game::wall_snap`, `larder_world/wall_snap.rs`); deep water stops it
   too (`STOP_AT_WATER`, his card 18:37Z), though the slime crawls through. With no
   squad commanded a click on a building selects it, and with one commanded
   Ctrl + click does (owner's card 2026-11-28 16:13Z; Esc or a plain click

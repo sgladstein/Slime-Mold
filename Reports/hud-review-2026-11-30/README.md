@@ -62,3 +62,22 @@ Stills of the built HUD are in `built/` (UI 100% and about 150% at
 3840 x 2004). Tests: `world::ui::tests` 41 pass (the bar's text test
 included). Not done: renaming the labelled buttons ("Fire: defend"),
 the gun panel's empty box, the coaching line's place.
+
+## The rest (second change)
+
+The three small findings left above, built after #1002 merged:
+
+- The fire button's names are one phrase: "Defend", "Free fire",
+  "Mixed fire", and Hold fire stays "Hold fire" when on (the button is
+  lit). They were "Fire: defend" and the like, which wrapped as "Fire: /
+  defend". The selection panel's status line keeps "Fire: defend".
+- The empty gun strip on planet 1 is one quiet line, "Gun cards come from
+  the shop" (shorter forms where it is narrow), with no bordered box. Its
+  width stays: the strip follows the widest gun's slots, never what is in
+  them (the owner's steady HUD, 11-20), so freeing that room for the card
+  was not done.
+- The coaching line stands 24 units higher, clear of the idle and group
+  chips on the bar's top edge (at 150% UI on 4K it covered "4 idle").
+
+Stills in `built2/`: 4K at UI 100% and about 150%, and 1920 x 1080.
+

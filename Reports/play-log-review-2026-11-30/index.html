@@ -107,22 +107,38 @@ t=140 ... ceiling=46012 cap=27100 ... by_fire=310 by_turret=2210 by_mortar=0 by_
   <div class="wrap"><table>
     <thead><tr><th>What</th><th>Answers</th><th>Cost</th></tr></thead>
     <tbody>
-    <tr><td>Births, deaths, parents ready and scouts out, each second (asked by the Enemy lane)</td><td>Whether growth waits on food, room or the ceiling; whether scouts go anywhere</td><td>Medium: new GPU counters in the frame's readout (Enemy and Engine)</td></tr>
-    <tr><td>Per crystal, whether the slime has ever reached it</td><td>"It never found those crystals" without a guess</td><td>Small to medium: one GPU flag per crystal in the readout</td></tr>
+    <tr><td><span class="new">Built (third PR):</span> births, starvations and witherings each second, parents ready to bud, scouts out (<code>born= starved= withered= ready= specks=</code>)</td><td>Whether growth waits on food, room or the ceiling; whether scouts go anywhere</td><td>Counters on the GPU, carried by the readout every frame already brings back; no new read-back</td></tr>
+    <tr><td><span class="new">Built (third PR):</span> per crystal, whether the slime has ever reached it (<code>r</code> on the crystals line)</td><td>"It never found those crystals" without a guess</td><td>256 bytes more in the same readout</td></tr>
     <tr><td>Each wall's health every 10 s</td><td>Which walls held and which wore down</td><td>Small: CPU, but long lines on wall-heavy maps; worth it once walls are tuned again</td></tr>
     <tr><td>Fire: cells burning each second</td><td>The 11-24 planet 3 burns without a replay</td><td>Small to medium: GPU count</td></tr>
     <tr><td>Starfall and core drops, and pickups</td><td>Where shop money came from</td><td>Small: CPU</td></tr>
-    <tr><td>A save every few minutes of a planet</td><td>Lets a thread restart his game at any minute instead of replaying from the start</td><td>Large: the true snapshot Direction listed after the siege curve</td></tr>
+    <tr><td>Saves of the planet while he plays</td><td>Lets a thread open his game at a chosen minute, exactly as it was, instead of replaying from the start</td><td>Scott's choice: see below</td></tr>
     </tbody>
   </table></div>
+</section>
+
+<section>
+  <h2>A save to look inside his game</h2>
+  <p>The game can already save a planet mid-game: Main menu writes <code>planet.sav</code> and "Back to the run" resumes it, and the bot's league writes saves at chosen seconds. A save holds every walker and every field exactly, and it loads on any machine running the same build. So a thread given a save from minute 12 sees minute 12 exactly. It still drifts from there, but only from that minute on, not from the landing.</p>
+  <p>What's missing is saves taken while Scott plays. On his GTX 1070 the window's planet save measured 7.7 MB in about 50 ms (11-24, PR #757); the bot league's 80 MB and 0.3 s include the bot's memory and the software GPU. So a save is about a three-frame hitch. The options:</p>
+  <div class="wrap"><table>
+    <thead><tr><th>Option</th><th>What he'd notice</th><th>What threads get</th></tr></thead>
+    <tbody>
+    <tr><td><b>F9 also saves</b> (recommended)</td><td>A hitch of about 50 ms when he presses F9, which he already uses to mark a moment</td><td>The exact game at every moment he marked; kept on his PC, last 10 kept</td></tr>
+    <tr><td><b>Every 3 minutes</b>, last 3 kept</td><td>A hitch of about 50 ms every 3 minutes</td><td>A starting point within 3 minutes of any moment</td></tr>
+    <tr><td><b>Both</b></td><td>Both pauses</td><td>Both</td></tr>
+    <tr><td><b>None</b></td><td>Nothing</td><td>The log only, plus replays that drift</td></tr>
+    </tbody>
+  </table></div>
+  <p>Saves stay on his PC (too big for the play-logs branch); a thread reaches them the way it reaches his logs today. Each save would also get a line in the play log with its file name.</p>
 </section>
 
 <section>
   <h2>Recommendation</h2>
   <ul>
     <li>Keep the rule this review found: <b>when a thread needs to replay Scott's game, it adds the missing line to the log in the same job</b>. Most lines above came from that, but after the fact.</li>
-    <li>Next, the Enemy lane's GPU counters (births, deaths, reached), because the slime's behaviour is where most open questions are now.</li>
-    <li>The mid-planet save is the only real end to replaying. It is a big job and belongs with Engine's save work.</li>
+    <li>The slime counters (births, deaths, reached) are built, because the slime's behaviour is where most open questions are now.</li>
+    <li>F9 also saving the planet is the cheapest real end to replays: the save code exists, and he only pays the pause when he asks for it.</li>
   </ul>
 </section>
 <footer>Source: Reports/play-log-review-2026-11-30/ in the repository. Counts are from the project's threads and their saved notes, 18 to 30 Nov 2026.</footer>

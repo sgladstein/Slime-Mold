@@ -40,9 +40,24 @@ crystals, frames, ceiling, spends, and #1000's cover/held/guarded).
   today; his 19-minute planet 2 log was 699 KB), so about 1 MB more on a
   2-hour run. CPU only, once a second or every 10 s; no new GPU work.
 
-## Still missing (not built)
+## Added second (11-30, after the coordinator's go)
 
-Enemy's GPU counters each second (births, deaths, parents ready, scouts
-out), per crystal `reached`, each wall's health, burning cells, starfall
-and core drops and pickups, and a mid-planet save (the only real end to
-replays). Costs and reasons are on the page.
+GPU counters in the frame readout (no new read-back): `wstat` words 16-18
+running totals of walkers born, starved (or culled) and withered, word 19
+specks out (cleared each count), word 15 parents ready; the mould grid
+moves from word 16 to 20 (`WSTAT_BYTES` 64 to 80). The readout also copies
+the `reached` buffer (256 bytes). The log: `born= starved= withered=` this
+second and `ready= specks=` now on `t=`, and `r` on the crystals line.
+One atomic per birth, death and speck, in passes that already write.
+
+## Still missing
+
+Each wall's health, burning cells, starfall and core drops and pickups.
+
+## A save to look inside his game
+
+The planet save exists (`Game::save`, `planet.sav` from Main menu, league
+`save_at=`): 7.7 MB in about 50 ms on his 1070 (#757, 11-24); the
+league's 80 MB and 0.3 s include the bot's memory and lavapipe. What is missing is saves taken while he plays. Options put to
+Scott: F9 also saves (recommended), every 3 minutes, both, or none. Saves
+stay on his PC.
