@@ -2108,9 +2108,11 @@ impl Hud {
                     c.text(Weight::Medium, 13.0 * s, (x, mid_y + 4.5 * s), Align::Left, &g.name, MUTED);
                     x += name_w;
                 }
-                let bar = Rect::new(x, mid_y - 4.0 * s, (r.right() - 14.0 * s - count_w - 10.0 * s - x).max(4.0 * s), 8.0 * s);
-                gauge_bar(g, bar, c, s);
-                c.text(Weight::SemiBold, px, (r.right() - 14.0 * s - count_w, mid_y + 5.0 * s), Align::Left, &g.count, TEXT);
+                let bh = if g.style == 7 { 13.0 * s } else { 8.0 * s };
+                let bar = Rect::new(x, mid_y - bh / 2.0, (r.right() - 14.0 * s - count_w - 10.0 * s - x).max(4.0 * s), bh);
+                let end = gauge_bar(g, bar, c, s);
+                let cx = if g.style == 6 { (end + 10.0 * s).min(r.right() - 14.0 * s - count_w) } else { r.right() - 14.0 * s - count_w };
+                c.text(Weight::SemiBold, px, (cx, mid_y + 5.0 * s), Align::Left, &g.count, TEXT);
                 if hot {
                     self.tip_small(&g.tip, (r.x, r.bottom() + 6.0 * s), c, s);
                 }
@@ -3793,10 +3795,10 @@ const GAUGE_CUT: Rgba = [255, 236, 204, 170];
 /// it, and upright marks at the landing's size (white, when under the
 /// peak) and the gauge's line (red), each a little taller than the bar so it reads over the
 /// fill and the track alike.
-fn gauge_bar(g: &SlimeGauge, bar: Rect, c: &mut Canvas, s: f32) {
+fn gauge_bar(g: &SlimeGauge, bar: Rect, c: &mut Canvas, s: f32) -> f32 {
     let base = g.peak.max(g.now).max(g.start).max(1) as f32;
     let scale = match g.style {
-        1 | 2 if g.most > 0 => (g.most as f32).max(base),
+        1 | 2 | 4 | 5 | 6 | 7 if g.most > 0 => (g.most as f32).max(base),
         3 => {
             let step = (g.start.max(1) as f32) * 0.25;
             ((base * 1.12 / step).ceil() * step).max(base)
@@ -3810,6 +3812,23 @@ fn gauge_bar(g: &SlimeGauge, bar: Rect, c: &mut Canvas, s: f32) {
         c.rrect(Rect::new(bar.x, bar.y, end - bar.x, bar.h), rad, TRACK);
         // The room ahead: a hairline, so the bar's end reads as its most so far.
         c.rrect(Rect::new(end, bar.y + bar.h / 2.0 - 0.5 * s, (bar.right() - end).max(0.0), 1.0 * s), 0.5 * s, [255, 255, 255, 18]);
+    } else if g.style == 4 || g.style == 7 {
+        let end = at(base);
+        c.rrect(Rect::new(bar.x, bar.y, end - bar.x, bar.h), rad, [255, 178, 64, 52]);
+    } else if g.style == 5 {
+        let end = at(base);
+        // A tail that fades out past its most: the track has no end.
+        let tail = (bar.right() - end).min(bar.w * 0.22);
+        let n = 12;
+        for k in 0..n {
+            let a = (40.0 * (1.0 - (k as f32 + 0.5) / n as f32)) as u8;
+            let x0 = end - rad + tail * k as f32 / n as f32;
+            c.rrect(Rect::new(x0.max(bar.x), bar.y + 1.0 * s, tail / n as f32 + 0.5 * s, bar.h - 2.0 * s), 0.0, [255, 255, 255, a]);
+        }
+        c.rrect(Rect::new(bar.x, bar.y, end - bar.x, bar.h), rad, TRACK);
+    } else if g.style == 6 {
+        let end = at(base);
+        c.rrect(Rect::new(bar.x, bar.y, end - bar.x, bar.h), rad, TRACK);
     } else {
         c.rrect(bar, rad, TRACK);
     }
@@ -3827,6 +3846,10 @@ fn gauge_bar(g: &SlimeGauge, bar: Rect, c: &mut Canvas, s: f32) {
     }
     if fill - bar.x >= 1.0 {
         c.rrect(Rect::new(bar.x, bar.y, fill - bar.x, bar.h), rad.min((fill - bar.x) / 2.0), GAUGE_FILL);
+        if g.style == 7 && fill - bar.x > bar.h {
+            // A lit top edge, so the thick bar reads as a body, not a flat strip.
+            c.rrect(Rect::new(bar.x + rad * 0.6, bar.y + 1.5 * s, fill - bar.x - rad * 1.2, 2.0 * s), 1.0 * s, [255, 226, 170, 150]);
+        }
     }
     let mark = |c: &mut Canvas, x: f32, colour: Rgba| {
         c.rrect(Rect::new(x - 1.5 * s, bar.y - 4.0 * s, 3.0 * s, bar.h + 8.0 * s), 1.0 * s, [10, 12, 16, 200]);
@@ -3838,9 +3861,10 @@ fn gauge_bar(g: &SlimeGauge, bar: Rect, c: &mut Canvas, s: f32) {
     // Not at the bar's very end (a slime still at its landing size): a
     // mark there read as a divider before the count (the first film,
     // 11-27), and the bar's end already says "its most".
-    if g.start > 0 && at(g.start as f32) < bar.right() - bar.h {
+    if g.start > 0 && at(g.start as f32) < at(base) - bar.h {
         mark(c, at(g.start as f32), TEXT);
     }
+    at(base)
 }
 
 fn end_curve(curve: &[(u32, u32)], r: Rect, c: &mut Canvas, s: f32) {
