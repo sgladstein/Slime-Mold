@@ -122,7 +122,7 @@ impl<W: World> Game<W> {
         }
         let gain = (rate * dt).min(self.rules.hp - s.hp).min(self.bank / h.cost.max(1e-6));
         self.soldiers[k].hp += gain;
-        self.bank -= gain * h.cost;
+        self.pay(Paid::Heal, gain * h.cost);
         self.spent += gain * h.cost;
         self.healed += gain;
     }

@@ -41,7 +41,7 @@
 //! mould wears a ghost as it wears a building. A wall writes its cells into
 //! the world, at full health, when it is whole.
 
-use super::{Game, Shot, World};
+use super::{Game, Got, Paid, Shot, World};
 use crate::mould::guns::Gun;
 use crate::mould::rounds::Deck;
 use crate::mould::turrets::{Turret, TurretKind};
@@ -988,7 +988,7 @@ impl<W: World> Game<W> {
         }
         let n: u32 = hits.iter().filter_map(|&(h, k)| h.filter(|h| renders.iter().any(|&(t, reach)| (t.0 - h.0).hypot(t.1 - h.1) <= reach)).map(|_| k)).sum();
         let food = n as f32 * b.render_food;
-        self.bank += food;
+        self.earn(Got::KillBox, food);
         self.rendered += food;
         food
     }
@@ -998,7 +998,8 @@ impl<W: World> Game<W> {
     pub fn upgrade(&mut self, b: usize) -> bool {
         match self.upgrade_price(b) {
             Some(p) if self.bank >= p => {
-                self.bank -= p;
+                let what = if matches!(self.buildings[b].kind, Kind::Wall { .. }) { Paid::Harden } else { Paid::Upgrade };
+                self.spend(what, p, self.buildings[b].at, Some(b));
                 self.spent += p;
                 if matches!(self.buildings[b].kind, Kind::Wall { .. }) {
                     self.harden(b);
@@ -1018,7 +1019,7 @@ impl<W: World> Game<W> {
             return false;
         }
         let price = self.build_price(kind, at);
-        self.bank -= price;
+        self.spend(Paid::of(kind), price, at, Some(self.buildings.len()));
         self.spent += price;
         let crystal = if kind == Kind::Pump { self.pump_crystal(at) } else { None };
         // On its crystal's middle (`build_blocked`).
@@ -1072,7 +1073,7 @@ impl<W: World> Game<W> {
         let bd = self.buildings.get(b).copied().filter(|bd| bd.alive && bd.built < 1.0)?;
         let price = self.build_price(bd.kind, bd.at);
         self.buildings[b].alive = false;
-        self.bank += price;
+        self.refund(Paid::of(bd.kind), price, bd.at, b);
         self.spent -= price;
         Some(price)
     }
@@ -1086,7 +1087,7 @@ impl<W: World> Game<W> {
         let bd = self.buildings.get(b).copied().filter(|bd| bd.alive && bd.built >= 1.0 && !matches!(bd.kind, Kind::Wall { .. }))?;
         let back = self.rules.build.demolish * self.build_price(bd.kind, bd.at);
         self.buildings[b].alive = false;
-        self.bank += back;
+        self.refund(Paid::of(bd.kind), back, bd.at, b);
         self.spent -= back;
         Some(back)
     }
@@ -1435,7 +1436,7 @@ impl<W: World> Game<W> {
                                 let every = self.turret_every(Some(k));
                                 self.buildings[k].ready = t + self.secs(every).max(1);
                                 self.buildings[k].working = true;
-                                self.bank -= r.price;
+                                self.pay(Paid::Shots, r.price);
                                 self.spent += r.price;
                             }
                         }
@@ -1465,7 +1466,7 @@ impl<W: World> Game<W> {
                                 let every = b.mortar_every / dt / (1.0 + r.rate_card * m.rate as f32).max(0.01);
                                 self.buildings[k].ready = t + self.secs(every).max(1);
                                 self.buildings[k].working = true;
-                                self.bank -= r.price;
+                                self.pay(Paid::Shots, r.price);
                                 self.spent += r.price;
                             }
                         }
@@ -1511,7 +1512,7 @@ impl<W: World> Game<W> {
                                 let every = b.sprayer_every / dt / (1.0 + r.rate_card * m.rate as f32).max(0.01);
                                 self.buildings[k].ready = t + self.secs(every).max(1);
                                 self.buildings[k].working = true;
-                                self.bank -= r.price;
+                                self.pay(Paid::Shots, r.price);
                                 self.spent += r.price;
                             }
                         }
@@ -1534,7 +1535,7 @@ impl<W: World> Game<W> {
                             let every = b.hunter_every / dt / (1.0 + r.rate_card * m.rate as f32).max(0.01);
                             self.buildings[k].ready = t + self.secs(every).max(1);
                             self.buildings[k].working = true;
-                            self.bank -= r.price;
+                            self.pay(Paid::Shots, r.price);
                             self.spent += r.price;
                         }
                     }
@@ -1615,7 +1616,7 @@ impl<W: World> Game<W> {
                     self.bosses.live[i].stolen += food;
                     self.bosses.stolen += food;
                 } else {
-                    self.bank += food;
+                    self.earn_by(Got::Pump, food, k);
                     self.harvested += food;
                     self.pumped += food;
                 }
@@ -1627,7 +1628,7 @@ impl<W: World> Game<W> {
         // By mass, as the larder's steal: the bank's loss follows the body's cover, not its walker count.
         if up && kind == Kind::Outpost && u.touching > 0 {
             let take = (r.steal * r.mass * u.touching as f32 * dt).min(self.bank.max(0.0));
-            self.bank -= take;
+            self.pay(Paid::Eaten, take);
             self.stolen += take;
         }
         // A leech keeps the rig it feeds on standing: it wants the pay,

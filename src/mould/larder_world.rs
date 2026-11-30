@@ -85,6 +85,8 @@ mod trample;
 mod gear;
 mod rescue;
 mod fallen;
+mod ledger;
+pub use ledger::{Built, Got, Ledger, Paid, Row as LedgerRow, Spend};
 pub mod snap;
 // The moved modules' items keep their old paths (`larder_world::World`,
 // `larder_world::Rules`, ...).
@@ -763,6 +765,10 @@ pub struct Game<W: World> {
     pub origin: OriginState,
     /// Food the kill box has paid (`BuildRules::render_food`).
     pub rendered: f32,
+    /// **The food ledger** (`ledger.rs`, owner 2026-11-29): every bank
+    /// change by kind, a row a second beside `curve`, every one-off spend
+    /// at its tick, and each building's own account.
+    pub ledger: Ledger,
     /// The squad's tools (`mould::kit`) and the army's gun cards
     /// (`mould::rounds`), run after every finished step (`gear.rs`). Until
     /// 2026-11-20 the window's `App` held and ran both, so a game played
@@ -981,6 +987,7 @@ impl<W: World> Game<W> {
             stand: Stand::default(),
             origin: OriginState::default(),
             rendered: 0.0,
+            ledger: Ledger::new(rules.start_bank),
             kit: Kit::new(Default::default()),
             rounds: Rounds::new(Vec::new(), Default::default()),
             carry_full: Vec::new(),

@@ -146,7 +146,7 @@ impl<W: World> Game<W> {
                 if s.homing {
                     let home = self.drop_off((s.x, s.y));
                     if (s.x - home.0).hypot(s.y - home.1) <= self.reach(home, 3.0) + 1.5 * (k as f32).sqrt() * sc {
-                        self.bank += s.carry;
+                        self.earn(Got::Drain, s.carry);
                         self.harvested += s.carry;
                         self.soldiers[k].carry = 0.0;
                         self.soldiers[k].homing = false;
@@ -254,7 +254,7 @@ impl<W: World> Game<W> {
                         // while lookouts stood guard (`cover`, gone 11-21).
                         self.shot_done(k, q, t);
                         shot = true;
-                        self.bank -= r.price;
+                        self.pay(Paid::Shots, r.price);
                         self.spent += r.price;
                     }
                 }
@@ -284,7 +284,7 @@ impl<W: World> Game<W> {
         // The player's own mould's gardeners (`own_mould`; nothing here
         // unless the world has one).
         let tended = self.world.tend(&self.soldiers, self.bank, r.frame_ticks);
-        self.bank -= tended;
+        self.pay(Paid::Sow, tended);
         self.spent += tended;
         // The larder: smells of the bank, and reads who touches it (none
         // without one, `Rules::larder`).
@@ -425,9 +425,12 @@ impl<W: World> Game<W> {
                     s.carry += u.took / r.charge * worth;
                     if !r.larder {
                         // Drained straight into the bank: nothing to carry.
-                        self.bank += s.carry;
-                        self.harvested += s.carry;
-                        s.carry = 0.0;
+                        // Booked on the fields, not `earn`: `s` holds the
+                        // soldier.
+                        let carry = std::mem::take(&mut s.carry);
+                        self.bank += carry;
+                        self.ledger.book_got(Got::Drain, carry);
+                        self.harvested += carry;
                     }
                     // A crystal run dry sends its carrier home with what it
                     // has (`Rules::home_dry`, on): the frame gave under half
@@ -490,7 +493,7 @@ impl<W: World> Game<W> {
                 Who::Larder => {
                     // By mass: a body over the larder eats what the 5,000-walker mould's did, so C's 25,000 don't empty the bank five times as fast.
                     let take = (r.steal * r.mass * u.touching as f32 * dt).min(self.bank.max(0.0));
-                    self.bank -= take;
+                    self.pay(Paid::Eaten, take);
                     self.stolen += take;
                     self.larder_touch = u.touching;
                 }
@@ -630,6 +633,7 @@ impl<W: World> Game<W> {
         let r = self.rules;
         self.peak = self.peak.max(self.mould);
         self.curve.push((self.mould as u32, self.alive() as u32));
+        self.ledger_second();
         if r.broken <= 0.0 {
             return;
         }
@@ -675,7 +679,7 @@ impl<W: World> Game<W> {
                 continue;
             }
             let pay = charge / r.charge / r.guard;
-            self.bank += pay;
+            self.earn(Got::Guard, pay);
             self.guard_paid += pay;
             self.guarded.push(i);
         }

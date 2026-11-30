@@ -463,7 +463,7 @@ impl Kit {
             self.held[k] -= 1;
             g.soldiers[k].load = self.held[k] as f32 * self.rules.tool_weight;
         }
-        g.bank -= price;
+        g.pay(crate::mould::larder_world::Paid::Tools, price);
         g.spent += price;
         self.spent[t.index()] += price;
         self.cast(g, t);

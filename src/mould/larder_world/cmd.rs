@@ -502,7 +502,7 @@ impl<W: World> Game<W> {
         if self.bank < self.rules.soldier_cost || self.army() >= self.rules.max_squad || gone {
             return false;
         }
-        self.bank -= self.rules.soldier_cost;
+        self.spend(Paid::Soldier, self.rules.soldier_cost, self.larder, None);
         self.spent += self.rules.soldier_cost;
         true
     }
