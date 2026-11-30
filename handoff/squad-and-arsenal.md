@@ -251,6 +251,11 @@ sent by `Cmd::PartOrder`, which reaches one squad where `SquadOrder` reaches
 the link); hints have their own counters (`HINT_KEYS`). Selection outlines
 are capsules along a long group (`controls::outline_groups`, also the split
 preview). Film step `pair` splits and links the commanded squad.
+Owner 11-30 17:01Z/17:03Z after playing it: the wheel's count lock lets go
+once the drag's length changes by a gap (`MoveDrag::lock_len`); a blob's
+rows turn with a drag's facing (`Squad::blob_face`, `shape_face`,
+`Formation::turns`; plain sends keep it, a line's `form_face` still follows
+the way sent).
 Shift-queued moves hold and drag (`MoveDrag::queue`, `Cmd::QueueForm`,
 `Squad::queue_form`, applied in `squad_next`). Film step `pumpghostX[@DEG]`
 holds the button on a pump it builds on the nearest crystal. Helper
