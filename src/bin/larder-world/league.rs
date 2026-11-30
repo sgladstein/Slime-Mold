@@ -63,7 +63,16 @@ pub(super) fn shop(r: &mut Run, p: &Plan) -> Vec<String> {
     // (`Pick::Move`), since a counter bought for an earlier slime fills
     // the slots otherwise (step 7 seed 1: Torch, Bomb and Germ bought, the
     // gun fired Rate+Split+Range+Torch with the Germ in the bag).
-    if let Some(sh) = run::bring_shell(r.level().tier).filter(|_| p.counter > 1 || p.counter == 1 && r.level().tier == slime_mould::mould::tiers::Tier::Sporer) {
+    // The Grudge (11-30, the bot thread's films of steps 10 and 11): no
+    // counter in `run::bring_shell`, so the bot kept step 7's Germ in its
+    // first slot, which the Grudge resists, and 73-98% of its hits were
+    // shrugged off by scar until the squad was wiped (1:54, 2:19). Fire
+    // burns the scar off (`GRUDGE_KEYS`' scar_burn), so the bot brings a
+    // Torch.
+    use slime_mould::mould::tiers::Tier;
+    let tier = r.level().tier;
+    let shell = run::bring_shell(tier).or((tier == Tier::Grudge).then_some(Shell::Torch));
+    if let Some(sh) = shell.filter(|_| p.counter > 1 || p.counter == 1 && matches!(tier, Tier::Sporer | Tier::Grudge)) {
         buy_wants(r, &[sh.key().to_string()], p.shelf, &mut bought);
         r.edit(0);
         // A cheap gun's budget may not take it beside the rest (step 7
