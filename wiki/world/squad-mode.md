@@ -233,7 +233,11 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   recruits until a new formation pick, and a Shift-queued drag keeps it
   (`Cmd::QueueFront`, replay `qfront`). A selected group much longer than
   it is wide has a slim outline along it, not a circle
-  (`controls::outline_groups`).
+  (`controls::outline_groups`). Owner 2026-11-30 17:01Z-17:03Z: after a
+  wheel, lengthening or shortening the drag by a file's gap sets the count
+  abreast from the length again, at the rolled spacing (`MoveDrag::lock_len`);
+  a blob turns with a drag's facing (`Formation::turns`,
+  `Squad::blob_face`), kept through plain sends.
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts

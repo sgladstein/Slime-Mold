@@ -2159,9 +2159,9 @@ impl App {
             // A drag turns it (21:57Z: "As you move the mouse around the
             // click spot the formation rotates"): a dashed line from the
             // point to the cursor shows the way it will face.
-            // Only a line or a column turns (a blob or a ring looks the same
-            // any way round), so only theirs.
-            if let (Some(c), Some(d)) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).filter(|d| d.face.is_some() && g.squads.get(d.q as usize).is_some_and(|sq| sq.formation.faces()))) {
+            // A line, a column and a blob turn (owner 2026-11-30 17:03Z);
+            // a ring looks the same any way round.
+            if let (Some(c), Some(d)) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).filter(|d| d.face.is_some() && g.squads.get(d.q as usize).is_some_and(|sq| sq.formation.turns()))) {
                 self.marks.line(d.at, c, 6.0, theme::ACCENT);
             }
             if let (Some(at), true) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).is_some_and(|d| d.shown)) {

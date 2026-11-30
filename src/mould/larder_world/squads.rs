@@ -212,6 +212,16 @@ pub fn hex_place(r: usize, n: usize) -> Option<(f32, f32)> {
     (r < n && n <= pts.len()).then(|| pts[r])
 }
 
+/// `o` (local x along the facing, y across it) turned to face `face`.
+fn turn(o: (f32, f32), face: (f32, f32)) -> (f32, f32) {
+    (o.0 * face.0 - o.1 * face.1, o.0 * face.1 + o.1 * face.0)
+}
+
+/// Facing east, the default (`Squad::blob_face` in an old save).
+fn east() -> (f32, f32) {
+    (1.0, 0.0)
+}
+
 /// Point `i` of the blob's rows in order (`hex_place`), at a gap of 1.
 pub fn hex_point(i: usize) -> Option<(f32, f32)> {
     hex_table().get(i).copied()
@@ -256,6 +266,14 @@ impl Formation {
         matches!(self, Formation::Line | Formation::Column)
     }
 
+    /// Whether its places turn with a facing (`offset_facing_per`): a line
+    /// and a column, and a blob, which a drag turns (owner 2026-11-30
+    /// 17:03Z: "blob cannot rotate. You should be able to rotate"); its
+    /// rows and its last, part-filled shell turn with it. A ring stays.
+    pub fn turns(self) -> bool {
+        self.faces() || self == Formation::Blob
+    }
+
     /// Place `r` of `n` facing `face` (a unit vector, the way it was sent),
     /// dish cells, `gap` between neighbours. A blob and a ring are
     /// `offset`, whatever the facing. Before 2026-11-23 a line turned with
@@ -271,7 +289,7 @@ impl Formation {
     pub fn offset_facing_per(self, r: usize, n: usize, per: usize, gap: f32, face: (f32, f32)) -> (f32, f32) {
         let (x, y) = self.unit_offset_per(r, n, per);
         let (x, y) = (x * gap, y * gap);
-        if !self.faces() {
+        if !self.turns() {
             return (x, y);
         }
         // Local x is along the facing, y across it.
@@ -384,6 +402,11 @@ pub struct Squad {
     /// The way a line or a column faces: the way it was last sent
     /// (`Cmd::SquadOrder`), a unit vector.
     pub form_face: (f32, f32),
+    /// The way a blob's rows are turned (`Squad::shape_face`): a drag's
+    /// facing only (`Cmd::FormFace`), kept through later sends, so a blob
+    /// does not turn and reshuffle with every move as a line does.
+    #[serde(default = "east")]
+    pub blob_face: (f32, f32),
     /// A drag's facing (`Cmd::FormFace`) waiting for the walk to end: a
     /// line or a column walks facing the way it was sent and turns to this
     /// once it arrives (`squad_turn`). Turned at once, as from 2026-11-28
@@ -538,6 +561,7 @@ impl Default for Squad {
             spread: 0,
             spread_x: 0.0,
             form_face: (1.0, 0.0),
+            blob_face: (1.0, 0.0),
             end_face: None,
             frontage: (0, 0),
             squeeze: 0.0,
@@ -572,13 +596,23 @@ impl Default for Squad {
 }
 
 impl Squad {
+    /// The way its places are turned: a blob's drag facing
+    /// (`Squad::blob_face`), else the way a line or a column faces.
+    pub fn shape_face(&self) -> (f32, f32) {
+        if self.formation == Formation::Blob {
+            self.blob_face
+        } else {
+            self.form_face
+        }
+    }
+
     /// A new squad made from this one (a split, a soldier joining a free
     /// id): its formation and settings, its gun and its cards, nothing it
     /// was doing and no link. Owner 18:05Z: "Both halves get a copy of the
     /// gun." (From 17:40Z to then the new half took the standard rifle and
     /// the army's round, so a great gun was never copied.)
     fn offshoot(&self) -> Squad {
-        Squad { formation: self.formation, spread: self.spread, spread_x: self.spread_x, form_face: self.form_face, face: self.face, fight: self.fight, gun: self.gun, deck: self.deck, loadout: self.loadout, ..Squad::default() }
+        Squad { formation: self.formation, spread: self.spread, spread_x: self.spread_x, form_face: self.form_face, blob_face: self.blob_face, face: self.face, fight: self.fight, gun: self.gun, deck: self.deck, loadout: self.loadout, ..Squad::default() }
     }
 }
 
@@ -1048,7 +1082,7 @@ impl<W: World> Game<W> {
         if let Some(&o) = self.rest_at.get(q).filter(|b| b.len() == n && self.rests(q)).and_then(|b| b.get(r)) {
             return o;
         }
-        sq.formation.offset_facing_per(r, n, self.frontage(q, n), self.form_gap(q), sq.form_face)
+        sq.formation.offset_facing_per(r, n, self.frontage(q, n), self.form_gap(q), sq.shape_face())
     }
 
     /// Whether squad `q` stands still, so its places go past rock and
@@ -1078,7 +1112,7 @@ impl<W: World> Game<W> {
     /// and the ghost drew the place faint. Empty if too few lie open.
     pub(super) fn rest_pick(&self, f: Formation, centre: (f32, f32), n: usize, gap: f32, per: usize, face: (f32, f32)) -> Vec<(f32, f32)> {
         if f == Formation::Blob {
-            return self.blob_pick(centre, n, gap).iter().filter_map(|&i| hex_point(i as usize)).map(|o| (o.0 * gap, o.1 * gap)).collect();
+            return self.blob_pick(centre, n, gap, face).iter().filter_map(|&i| hex_point(i as usize)).map(|o| turn((o.0 * gap, o.1 * gap), face)).collect();
         }
         let sc = self.s();
         let at = |o: (f32, f32)| (centre.0 + o.0 * sc, centre.1 + o.1 * sc);
@@ -1186,12 +1220,13 @@ impl<W: World> Game<W> {
     /// if too few lie open within sixteen times the squad's
     /// count (four times, before the 2026-11-30 review, left a blob of 24 at
     /// the map's top edge with no places: 15 of 24 crowded one point).
-    fn blob_pick(&self, centre: (f32, f32), n: usize, gap: f32) -> Vec<u16> {
+    fn blob_pick(&self, centre: (f32, f32), n: usize, gap: f32, face: (f32, f32)) -> Vec<u16> {
         let sc = self.s();
         let mut out = Vec::with_capacity(n);
         let most = (16 * n + 64).min(u16::MAX as usize);
         for i in 0..most {
             let Some(o) = hex_point(i) else { break };
+            let o = turn(o, face);
             let p = (centre.0 + o.0 * gap * sc, centre.1 + o.1 * gap * sc);
             if i == 0 || (self.standable(p.0, p.1) && self.walk_line(centre, p)) {
                 out.push(i as u16);
@@ -1229,7 +1264,7 @@ impl<W: World> Game<W> {
         let per = self.frontage(q, n);
         // A squad at rest: its places past rock and walls (`rest_pick`).
         // A ring round a crystal or building has its own (`ring_place`).
-        let pick = if self.rests(q) && self.ring_round(q, centre).is_none() { self.rest_pick(sq.formation, centre, n, gap, per, sq.form_face) } else { Vec::new() };
+        let pick = if self.rests(q) && self.ring_round(q, centre).is_none() { self.rest_pick(sq.formation, centre, n, gap, per, sq.shape_face()) } else { Vec::new() };
         if let Some(b) = self.rest_at.get_mut(q) {
             *b = pick.clone();
         }
@@ -1241,7 +1276,7 @@ impl<W: World> Game<W> {
         } else {
             (0..n)
             .map(|r| {
-                let o = sq.formation.offset_facing_per(r, n, per, gap, sq.form_face);
+                let o = sq.formation.offset_facing_per(r, n, per, gap, sq.shape_face());
                 self.ring_place(q, centre, o).unwrap_or((centre.0 + o.0 * sc, centre.1 + o.1 * sc))
             })
             .collect()
@@ -1275,7 +1310,7 @@ impl<W: World> Game<W> {
             }
             self.ranked[q] = n as u16;
             self.squads[q].rank_at = centre;
-            self.squads[q].rank_face = sq.form_face;
+            self.squads[q].rank_face = sq.shape_face();
             self.squads[q].rank_shape = (sq.formation, sq.spread, self.columns[q].on);
             return;
         }
@@ -1330,7 +1365,7 @@ impl<W: World> Game<W> {
         }
         self.ranked[q] = n as u16;
         self.squads[q].rank_at = centre;
-        self.squads[q].rank_face = sq.form_face;
+        self.squads[q].rank_face = sq.shape_face();
         self.squads[q].rank_shape = (sq.formation, sq.spread, self.columns[q].on);
     }
 
@@ -1342,7 +1377,8 @@ impl<W: World> Game<W> {
         let sq = self.squads[q];
         let n = self.soldiers.iter().filter(|j| j.alive && j.squad as usize == q).count();
         // A line or a column sent another way: its places turn round it.
-        let turned = sq.formation.faces() && sq.form_face.0 * sq.rank_face.0 + sq.form_face.1 * sq.rank_face.1 < TURNED;
+        let f = sq.shape_face();
+        let turned = sq.formation.turns() && f.0 * sq.rank_face.0 + f.1 * sq.rank_face.1 < TURNED;
         self.ranked[q] as usize != n || sq.rank_shape != (sq.formation, sq.spread, self.columns[q].on) || turned
     }
 
@@ -1785,6 +1821,7 @@ impl<W: World> Game<W> {
                     // (`rerank`, uncrossed by `rank_squad`).
                     if let Some(f) = self.squads[q].end_face.take() {
                         self.squads[q].form_face = f;
+                        self.squads[q].blob_face = f;
                     }
                     self.squad_next(q);
                     continue;
@@ -2502,8 +2539,9 @@ impl<W: World> Game<W> {
                     self.squads[q].end_face = Some(f);
                     return true;
                 }
-                let was = self.squads[q].form_face;
+                let was = self.squads[q].shape_face();
                 self.squads[q].form_face = f;
+                self.squads[q].blob_face = f;
                 if was != f && self.idle(q) && !self.squads[q].heal {
                     self.form_up(q);
                 }
