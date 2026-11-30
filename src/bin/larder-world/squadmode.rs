@@ -499,9 +499,12 @@ impl App {
                     (self.build_page, self.tools_page, self.form_page) = (false, false, false);
                     return true;
                 }
-                // A building picked with Ctrl while a squad is commanded
-                // (2026-11-28) gives the card back to the squad first.
-                if pressed && !repeat && page_free(self) && !self.squad_free() && self.building_sel.is_some() {
+                // A selected building lets go first, like a squad: one picked
+                // with Ctrl while a squad is commanded (2026-11-28) gives the
+                // card back to the squad; one picked with no squad (plain
+                // click) is dropped instead of Esc opening the menu
+                // (2026-11-30).
+                if pressed && !repeat && page_free(self) && self.building_sel.is_some() && self.hud.targeting().is_none() && !self.hud.menu_open() {
                     self.building_sel = None;
                     return true;
                 }
