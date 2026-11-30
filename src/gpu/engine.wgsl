@@ -1630,6 +1630,13 @@ fn food_at_sensor(x: f32, y: f32, a: f32, so: f32) -> f32 {
 // nearer its block is than the walker's own (`dh`), a block none reaches
 // read as `FAR_WALL` farther.
 const FAR_HUNGER: f32 = 0.5;
+// The far smell's weight for a walker however fed, with the ceiling on
+// (`sense`; until 2026-11-30 a walker under `FAR_HUNGER` read none).
+const FAR_CALM: f32 = 0.3;
+// How near a free crystal (sensor reaches of walking distance to its
+// centre, the far smell's field) the Sprawler's shuttle lets a fed walker
+// read its scent as any walker does (`sense`, 2026-11-30).
+const SHUTTLE_FREE: f32 = 4.0;
 const FAR_WALL: u32 = 16u;
 fn far_near(x: f32, y: f32, a: f32, so: f32, dh: u32) -> f32 {
     let i = cell(x + cos(a) * so, y + sin(a) * so);
@@ -1783,7 +1790,17 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     // 471 to 332 cells, as the walkers stacked off the crystal instead).
     // On planet 2 the slime holds as many crystals and its ceiling is the
     // same with the threads on (27,691 both ways to 150 s, run seed 1).
-    if (P.thread_shuttle > 0.0 && growth() && energy[k] >= f32((P.thread_lanes >> 10u) & 15u) / 10.0 * P.birth_at) { sw = -P.thread_shuttle; }
+    // **Not off a crystal it does not hold** (2026-11-30, the behaviour
+    // plan's review): by 10:00 alone on the owner's planet 2, 79% of the
+    // Sprawler was fed past F and read every crystal's scent backwards, so
+    // it walked off the free crystals too; with the shuttle off it held 5
+    // crystals and 63% of the charge at 5:00 against 2 and 34% (run
+    // 1796057728:2h, one seed; 150 s, above, was too short to see it).
+    // Within `SHUTTLE_FREE` sensor reaches of a free crystal (the far
+    // smell's sources, `Game::far_sources`) a fed walker reads the scent
+    // as any walker does; the threads still run between held crystals.
+    let free_near = P.far > 0.0 && world(CEIL) && food_dist(here) <= u32(SHUTTLE_FREE * so);
+    if (P.thread_shuttle > 0.0 && growth() && !free_near && energy[k] >= f32((P.thread_lanes >> 10u) & 15u) / 10.0 * P.birth_at) { sw = -P.thread_shuttle; }
     // A cut-off walker panics: its sensors read only the way to its
     // target, and its step is `panic` times as long (the CPU's order:
     // after the sick walker's changes).
@@ -1908,13 +1925,24 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
                 fr += s * (cos(h + sa) * tx + sin(h + sa) * ty);
             }
         }
-        // The far smell (S2; the CPU's): a hungry walker leans down the
-        // walking distance to untouched crystals, x its hunger.
+        // The far smell (S2; the CPU's): a walker leans down the walking
+        // distance to the crystals the slime does not hold, then to the
+        // squad (`Game::far_sources`), x its hunger, and at least
+        // `FAR_CALM` however fed (2026-11-30, the behaviour plan: only
+        // walkers half hungry read it until then, and on the owner's
+        // planet 2 half the body was fed past that by 5:00; with every
+        // calm walker reading it at 0.3 the slime held 5 crystals and 47%
+        // of the charge at 5:00 alone against 2 and 34%, and with only
+        // its sources changed, 3 and 36%; run 1796057728:2h, one seed).
         if (lb == 0u && P.far > 0.0 && growth() && P.hat > 0.0) {
             let g = max(1.0 - energy[k] / P.hat, 0.0);
             let dh = food_dist(here);
-            if (g >= FAR_HUNGER && dh != 0xFFFFFFFFu) {
-                let w = P.far * g;
+            // With the ceiling only (`CEIL`, a run planet): the CPU engine
+            // and its twin keep the hunger gate (the owner's card 11-17:
+            // no new CPU twin).
+            let calm = world(CEIL);
+            if ((g >= FAR_HUNGER || calm) && dh != 0xFFFFFFFFu) {
+                let w = P.far * select(g, max(g, FAR_CALM), calm);
                 if (f > -1.0e5) { f += w * far_near(wk.x, wk.y, h, so, dh); }
                 if (fl > -1.0e5) { fl += w * far_near(wk.x, wk.y, h - sa, so, dh); }
                 if (fr > -1.0e5) { fr += w * far_near(wk.x, wk.y, h + sa, so, dh); }

@@ -95,10 +95,11 @@ slime is 7% heavier than with none (27,428 against 25,716; planet 1 of run
 1, 10%, 26,239 against 23,900), one seed each. On planet 1's sheet the
 specks cross open ground as a visible stream; in planet 2's mesh they blend
 into the slime's own exploring streams
-([specks](../../Reports/specks-2026-11-16/README.md)). Since `crystal_keep` (11-21) every crystal counts as untouched, so a
-speck steers to the nearest and times out; left alone on planet 2 the slime
-held 2 of 14 crystals for 10 minutes, its births held by free cells and free walker places, not
-food or its ceiling ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
+([specks](../../Reports/specks-2026-11-16/README.md)). Since `crystal_keep` (11-21) every crystal fed the far smell and the
+Sprawler's fed walkers backed off every crystal, so alone on planet 2 it
+held 2 of 14 for 10 minutes; since 11-30 the far smell leads every calm
+walker to crystals it does not hold and each crystal grows it (13 of 14 by
+8:00) ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
 
 **Condensing and thickening, deleted 11-17.** Condensing (11-14,
 `condense`): ripe walkers were half absorbed and half condensed, with two
@@ -330,6 +331,14 @@ twin):
   each second, so it shrinks over tens of seconds: with the whole fall at
   once, upkeep x3 starved its off-crystal body together (planet 3, seed 1,
   36,683 walkers at 0:40 to 16,224 at 0:50).
+- Since 2026-11-30 (`Rules::ceiling_share`, `run::CEILING_SHARE` 0.75; the
+  owner's card "Each crystal grows it") the roof needs three quarters of
+  the planet's charge as it landed, not the landing charge times
+  `ceiling_grow`, so every crystal it takes or loses moves the ceiling; at
+  least its landing size on the crystals it landed on. On planet 2 (run
+  1796057728) its ceiling at landing is 1.74 times its size, against 2.6
+  ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md),
+  *Controls and the first build*).
 - Since 2026-11-27 a crystal the squad does not guard (no live soldier
   within gun range of its rim, no squad building on it) needs at most
   0.5% of the slime's walkers covering it to be taken, 0.25% to be kept,

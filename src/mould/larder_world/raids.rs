@@ -385,6 +385,10 @@ pub struct LureMark {
 /// (`time_food_paths`): untouched crystals change slowly.
 pub(super) const FOOD_PATHS_EVERY: u64 = 2;
 
+/// The share of its landing charge a crystal must keep to call the slime
+/// (`Game::far_sources`): one the squad drained under it is no food.
+pub(super) const FAR_FREE_LEFT: f64 = 0.25;
+
 /// A test's delay (ms) on every way's thread, to show that the game is
 /// the same however slow the thread (the technical lead, 11-17 13:50Z).
 #[cfg(test)]
@@ -692,8 +696,43 @@ impl<W: World> Game<W> {
         if let Some(way) = self.raids.food_way.take() {
             self.world.set_food_field(way.finish());
         }
-        let fresh = self.world.fresh_crystals();
+        let fresh = self.far_sources();
         self.raids.food_way = Some(Way::start_units(self.slime_ground(), fresh));
+    }
+
+    /// **The far smell leads to free crystals, then to the squad**
+    /// (2026-11-30, the thread "Plan the slime's behavior overhaul",
+    /// `Reports/slime-behaviour-plan-2026-11-30/`). Its sources were the
+    /// crystals at `FAR_FRESH` of their charge, every crystal since
+    /// `crystal_keep` (11-21), so it led to the nearest, usually one the
+    /// slime sat on, and on the owner's planet 2 the slime held 2 of 14
+    /// crystals for ten minutes. Now they are the crystals the ceiling
+    /// does not hold (`Ceiling::holding`) that keep `FAR_FREE_LEFT` of
+    /// their charge, so not one the squad drained; when it holds them all,
+    /// the squad's pumps and soldiers (the owner, 11-30 19:35Z: "sitting
+    /// and doing nothing is not acceptable"). Without the ceiling (a world
+    /// that does not count crystals, or before its first second) the
+    /// fresh crystals as before.
+    fn far_sources(&self) -> Vec<u32> {
+        let crystals = self.world.crystals();
+        let c = &self.ceiling;
+        if c.holding.len() != crystals.len() || c.full.len() != crystals.len() {
+            return self.world.fresh_crystals();
+        }
+        let size = self.world.size();
+        let free: Vec<u32> = crystals
+            .iter()
+            .zip(c.holding.iter().zip(&c.full))
+            .take(crate::mould::big::PANIC_PILES)
+            .filter(|&(&(_, left), (&held, &full))| !held && (full <= 0.0 || left as f64 >= FAR_FREE_LEFT * full))
+            .map(|(&(at, _), _)| super::raid_cell(at, size))
+            .collect();
+        if !free.is_empty() {
+            return free;
+        }
+        let pumps = self.buildings.iter().filter(|b| b.up() && b.kind == Kind::Pump).map(|b| super::raid_cell(b.at, size));
+        let soldiers = self.soldiers.iter().filter(|s| s.alive).map(|s| super::raid_cell((s.x, s.y), size));
+        pumps.chain(soldiers).collect()
     }
 
     /// **The lure's field** (`gpu::Settings::lure_pull`, 2026-11-18, the

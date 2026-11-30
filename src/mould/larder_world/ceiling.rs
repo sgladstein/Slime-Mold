@@ -33,6 +33,15 @@
 //! - A ceiling that falls under the slime is set at most `CEILING_FALL`
 //!   under its size, a second at a time, so it shrinks over tens of
 //!   seconds and not in one starving crash.
+//! - **Each crystal grows it** (`Rules::ceiling_share`, 2026-11-30, the
+//!   owner's card "Should every crystal the slime takes make it bigger?":
+//!   "Each crystal grows it"): on a run planet its roof needs three
+//!   quarters of all the planet's charge, not the charge it landed on
+//!   times `ceiling_grow`, so every crystal it takes or loses moves its
+//!   ceiling. On his planet 2 three big crystals had filled the roof
+//!   and the other eleven gave it no reason to grow
+//!   (`Reports/slime-behaviour-plan-2026-11-30/`). At least its landing
+//!   walkers on the crystals it landed on.
 //!
 //! Rejected:
 //! - The first cut (#659, 11-21): the ceiling from the crystal *cells* it
@@ -231,11 +240,23 @@ impl<W: World> Game<W> {
             }
             c.start = mould.max(1);
             let per_cell = held / held_cells.max(1.0);
-            c.density = (mould as f64 / held).max(r.ceiling as f64 / per_cell.max(1e-9));
-            // `ceiling_grow` (11-22): room over the landing to regrow
-            // into, on the density so the ceiling still follows the
-            // charge it holds.
-            c.density *= r.ceiling_grow.max(0.1) as f64;
+            let floor = (mould as f64 / held).max(r.ceiling as f64 / per_cell.max(1e-9));
+            let all: f64 = c.full.iter().map(|&f| f.max(0.0)).sum();
+            c.density = if r.ceiling_share > 0.0 && all > 0.0 {
+                // **Each crystal grows it** (`Rules::ceiling_share`, the
+                // owner's card 2026-11-30): the roof needs that share of
+                // all the planet's charge, so every crystal it takes moves
+                // its ceiling. At least its landing walkers on the
+                // crystals it landed on: a slime that landed on little
+                // grows only by taking more.
+                let roof = c.start as f64 * r.ceiling_roof.max(1.0) as f64;
+                (roof / (r.ceiling_share as f64 * all)).max(floor)
+            } else {
+                // `ceiling_grow` (11-22): room over the landing to regrow
+                // into, on the density so the ceiling still follows the
+                // charge it holds.
+                floor * r.ceiling_grow.max(0.1) as f64
+            };
             c.upkeep = self.world.upkeep();
         }
         let mut ceil = (held * c.density).min(c.start as f64 * r.ceiling_roof.max(1.0) as f64);

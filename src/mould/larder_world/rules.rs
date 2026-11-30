@@ -718,6 +718,22 @@ pub struct Rules {
     /// draws that energy, so a slime at its most would look starved.
     #[serde(default = "ceiling_pace_default")]
     pub ceiling_pace: f32,
+    /// **Each crystal grows it** (2026-11-30, the owner's card "Should
+    /// every crystal the slime takes make it bigger?": "Each crystal grows
+    /// it"): the share of the planet's crystal charge (as it landed) that
+    /// fills the slime's roof (`ceiling_roof` times its landing walkers).
+    /// The ceiling is the charge it holds times roof / (this x all the
+    /// charge), at least its landing walkers on the crystals it landed on;
+    /// `ceiling_grow` is not used. 0 keeps the rule before it (the held
+    /// charge's landing density times `ceiling_grow`).
+    ///
+    /// Why: on his planet 2 three big crystals filled its 3x roof, so the
+    /// other eleven gave it no reason to grow and taking or guarding them
+    /// changed nothing you could see (`Reports/slime-behaviour-plan-2026-11-30/`).
+    /// Turned down on the card: the roof at half the charge, and the rule
+    /// as it was.
+    #[serde(default)]
+    pub ceiling_share: f32,
     /// **The slime surges when it has eaten** (2026-11-15, the slime-enemy
     /// thread with the game designer, after #343's fixed clock): food (in
     /// the bank's units, `charge` a food) the slime eats from its crystals
@@ -1326,6 +1342,7 @@ impl Rules {
             "ceiling_roof" => &mut self.ceiling_roof,
             "ceiling_upkeep" => &mut self.ceiling_upkeep,
             "ceiling_pace" => &mut self.ceiling_pace,
+            "ceiling_share" => &mut self.ceiling_share,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -1472,6 +1489,7 @@ impl Default for Rules {
             ceiling_roof: 3.0,
             ceiling_upkeep: 3.0,
             ceiling_pace: ceiling_pace_default(),
+            ceiling_share: 0.0,
             late_margin: 25.0,
             late_haste: 3.0,
             surge_food: SURGE_FOOD,

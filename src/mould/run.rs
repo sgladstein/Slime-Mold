@@ -393,6 +393,14 @@ const STRIKER_SHARE: [f32; 8] = [0.25, 0.6, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
 /// about 2.9. Its pace under the ceiling (`Rules::ceiling_pace`) keeps
 /// the climb to minutes.
 const CEILING_GROW: [f32; 8] = [2.0; 8];
+/// The share of a planet's crystal charge that fills the slime's 3x roof
+/// (`Rules::ceiling_share`; 2026-11-30, the owner's card "Each crystal
+/// grows it"): about three quarters, so a slime that holds most of the
+/// planet's crystals reaches its most and every crystal it takes or loses
+/// moves its ceiling. Replaces `CEILING_GROW` where it is set. On his
+/// planet 2 (run 1796057728) it landed on 44% of the charge: a ceiling of
+/// about 1.76 times its landing there, against 2.6 before.
+const CEILING_SHARE: [f32; 8] = [0.75; 8];
 /// **Harder from planet 2** (2026-11-22, the thread "Make the run harder
 /// after full-game win"). The owner won all 8 planets on 11-22 losing 0 to
 /// 1 soldiers on 7 of them ("Still too easy"), then: "Don't redo
@@ -2271,6 +2279,7 @@ impl Run {
             // A Rescue planet's dug-outs (`larder_world::rescue`).
             r.rescue.on = self.rescue();
             r.ceiling_grow = at(&CEILING_GROW);
+            r.ceiling_share = at(&CEILING_SHARE);
             r.raid.gap_min = at(&RAID_GAP_MIN) * STRETCH;
             r.strikers.army_most = at(&STRIKER_ARMY);
             r.soldier_step = at(&SOLDIER_STEP);
@@ -4016,7 +4025,7 @@ mod tests {
         // places are still the eight tuned planets exactly.
         assert_eq!((PLANETS, STRETCH), (12, 1.0), "the dials as set");
         assert_eq!((curve_depth(1), curve_depth(PLANETS)), (1.0, 8.0));
-        let f32s: [&[f32; 8]; 12] = [&SURGE_FOOD_SHARE, &ORIGIN_SIZE, &STRIKER_SHARE, &CEILING_GROW, &RAID_GAP_MIN, &STRIKER_ARMY, &SOLDIER_STEP, &RAID_FIRST, &RAID_EVERY, &DRAIN, &ROAM_SHARE, &WALL_HP];
+        let f32s: [&[f32; 8]; 13] = [&SURGE_FOOD_SHARE, &ORIGIN_SIZE, &STRIKER_SHARE, &CEILING_GROW, &CEILING_SHARE, &RAID_GAP_MIN, &STRIKER_ARMY, &SOLDIER_STEP, &RAID_FIRST, &RAID_EVERY, &DRAIN, &ROAM_SHARE, &WALL_HP];
         let u32s: [&[u32; 8]; 5] = [&LONGEST_WAIT, &RAID_ARMOUR, &SURGE_DASH, &ROAM, &ORIGIN_ARMOUR];
         for d in 1..=8 {
             assert_eq!(curve_depth_of(d, 8), d as f32);
