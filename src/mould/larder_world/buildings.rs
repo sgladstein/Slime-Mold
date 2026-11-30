@@ -1107,15 +1107,13 @@ impl<W: World> Game<W> {
 
     fn nearest_building(&self, p: (f32, f32), keep: impl Fn(&Building) -> bool) -> Option<usize> {
         let r = (self.rules.build.touch + 1.0) * self.s();
-        let ww = self.rules.wall_width * self.s();
         let d = |bd: &Building| {
             let q = match bd.kind {
-                // A thick wall (`doors`) from its line to its last band.
-                Kind::Wall { to } => {
-                    let o = ((p.0 - bd.at.0) * bd.home.0 + (p.1 - bd.at.1) * bd.home.1).clamp(0.0, f32::from(bd.level.max(1) - 1) * ww);
-                    let n = (bd.home.0 * o, bd.home.1 * o);
-                    super::paths::nearest_on((bd.at.0 + n.0, bd.at.1 + n.1), (to.0 + n.0, to.1 + n.1), p)
-                }
+                // A wall's line: it is one band at every level since 11-28
+                // (until 11-30 this still reached toward the home side as
+                // far as Thicken's old bands, so a click beside a hardened
+                // wall's home face picked it).
+                Kind::Wall { to } => super::paths::nearest_on(bd.at, to, p),
                 _ => bd.at,
             };
             (q.0 - p.0).hypot(q.1 - p.1)
