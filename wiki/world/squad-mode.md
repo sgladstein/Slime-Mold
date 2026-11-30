@@ -130,7 +130,7 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   above it, 1, 2, ¼, ½ and ¾ with "2 of 10" under each; the cursor on one
   rings the front ones it takes, and a click splits them off (owner
   2026-11-30 17:45Z: "I should be able to do it from the HUD"). A squad of
-  two splits at once. A tap of Y splits off the half nearer the cursor.
+  two splits at once ([stills](../../Reports/split-row-2026-11-30/README.md)). A tap of Y splits off the half nearer the cursor.
   Held, the wheel picks 1, 2, a
   quarter, the half or three quarters, the ones that will go are ringed
   with "2 of 10" by the cursor, and letting go splits them off (owner
