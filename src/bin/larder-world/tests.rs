@@ -578,6 +578,37 @@ fn holding_y_and_the_wheel_split_off_one_soldier() {
     assert_eq!(g.members(g.active.unwrap()).len(), (n - 1) / 2);
 }
 
+/// The squad panel's Split row (owner 2026-11-30: "I should be able to do
+/// it from the HUD"): the panel offers the sizes a held Y steps through,
+/// marked as fractions, and a size splits that many off. Skips with no GPU.
+#[test]
+fn the_squad_panel_splits_off_a_chosen_size() {
+    let to_s = |v: Vec<(String, usize)>| v.into_iter().map(|(m, k)| format!("{m}:{k}")).collect::<Vec<_>>().join(" ");
+    assert_eq!(to_s(squadmode::split_marks(9)), "1:1 2:2 ½:4 ¾:6");
+    assert_eq!(to_s(squadmode::split_marks(12)), "1:1 2:2 ¼:3 ½:6 ¾:9");
+    assert_eq!(to_s(squadmode::split_marks(4)), "1:1 ½:2 ¾:3");
+    assert_eq!(to_s(squadmode::split_marks(2)), "½:1");
+    let Some((device, queue)) = gpu() else { return };
+    let args = Args { map: Some("fork".into()), seed: 1, scale: 2, walkers: 5000, squads: true, ..Default::default() };
+    let mut app = offscreen(args, (1280, 720), &device, &queue).unwrap();
+    {
+        let g = app.game.as_mut().unwrap();
+        g.bank = 1e6;
+        for _ in 0..7 {
+            g.apply(Cmd::Buy);
+        }
+    }
+    let q = app.game.as_ref().unwrap().active.unwrap();
+    let n = app.game.as_ref().unwrap().members(q).len();
+    let panel = app.model(None, None).squads.unwrap();
+    assert_eq!((panel.soldiers, panel.split_sizes.clone()), (n, squadmode::split_marks(n)));
+    app.hud_event(HudEvent::SquadSplitOff(2)).unwrap();
+    let g = app.game.as_ref().unwrap();
+    let b = g.active.unwrap();
+    assert_ne!(b, q);
+    assert_eq!((g.members(b).len(), g.members(q).len()), (2, n - 2), "two off, and you command them");
+}
+
 /// The squad panel (owner, 2026-11-14 08:22Z) in a squad-mode window: Split
 /// makes a second row and commands it, a row click commands that squad,
 /// Combine brings the other in. Skips with no GPU (CI).

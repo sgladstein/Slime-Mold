@@ -479,6 +479,68 @@ fn film_split() {
     }
 }
 
+/// **Split's row on the squad panel** (owner 2026-11-30: "I should be
+/// able to do it from the HUD"): a squad of ten with Split's row of sizes
+/// open, at each size with the cursor on it, the soldiers that would go
+/// ringed (`DIR/split-row-K.png`). `FILM_SIZE` (1280x720), `FILM_ZOOM` (8),
+/// `FILM_UI`.
+///
+/// `FILM=DIR cargo test --release --bin larder-world film_split_row --
+/// --ignored --nocapture`
+#[test]
+#[ignore]
+fn film_split_row() {
+    let env = |k: &str| std::env::var(k).ok();
+    let dir = env("FILM").expect("FILM=DIR");
+    std::fs::create_dir_all(&dir).unwrap();
+    let Some((device, queue)) = gpu() else { panic!("no gpu") };
+    let size = env("FILM_SIZE").map_or((1280, 720), |v| {
+        let (a, b) = v.split_once('x').unwrap();
+        (a.parse().unwrap(), b.parse().unwrap())
+    });
+    let args = Args { map: Some("fork".into()), seed: 1, scale: 2, walkers: 5000, squads: true, ..Default::default() };
+    let mut app = offscreen(args, size, &device, &queue).unwrap();
+    if let Some(u) = env("FILM_UI") {
+        app.canvas.as_mut().unwrap().ui.user = u.parse().unwrap();
+    }
+    {
+        let g = app.game.as_mut().unwrap();
+        g.bank = 1e9;
+        while g.alive() < 10 && g.apply(Cmd::BuyNow) {}
+    }
+    let dt = 1.0 / 15.0;
+    for _ in 0..30 {
+        app.squad_frame(dt);
+        app.step(dt);
+    }
+    let zoom = env("FILM_ZOOM").map_or(8.0, |v| v.parse().unwrap());
+    let centre = app.game.as_ref().unwrap().middle(0).unwrap();
+    app.camera.centre_on(centre);
+    app.camera.zoom_to(zoom, app.camera.to_screen(centre));
+    app.camera.centre_on(centre);
+    if let Some(sq) = app.sq.as_mut() {
+        sq.follow = false;
+    }
+    let shoot = |app: &mut App, name: &str| {
+        app.prepare();
+        let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("film") });
+        view.record(&mut enc, &app.camera, None);
+        cp.record(&mut enc, &view.out, view.stride);
+        queue.submit([enc.finish()]);
+        let path = format!("{dir}/{name}.png");
+        view.picture().save(&path).unwrap();
+        println!("{path}");
+    };
+    app.hud.open_split();
+    app.prepare();
+    for (at, k) in app.hud.split_keys() {
+        app.hud.moved(Some(at));
+        app.prepare();
+        shoot(&mut app, &format!("split-row-{k}"));
+    }
+}
+
 /// **The Food panel and the pause menu's Economy page** (2026-11-30, step 3
 /// of the owner's economy readout): planet 1 of run seed 1 played by
 /// `FILM_HAND` (strat:scott) for `FILM_SECS` (150) game seconds, then the
