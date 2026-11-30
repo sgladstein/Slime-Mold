@@ -1,0 +1,147 @@
+<title>Slime Tendril Takes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one column; a sticky game clock, then each tendril take drawn live over the real HUD strip, with its read underneath. Dark-first, like the game. */
+:root{--bg:#0e1014;--panel:#151920;--line:#262c36;--fg:#e8ebef;--muted:#8d95a2;--amber:#ffb240;
+--display:"Space Grotesk",Inter,system-ui,sans-serif;--body:Inter,system-ui,sans-serif;color-scheme:dark}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--panel:#ffffff;--line:#dde1e7;--fg:#161a21;--muted:#5b6370;--amber:#b86a00;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f5f7;--panel:#ffffff;--line:#dde1e7;--fg:#161a21;--muted:#5b6370;--amber:#b86a00;color-scheme:light}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:980px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:26px}
+h1,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:30px}h3{font-size:18px}
+p{margin:0;max-width:72ch}
+.muted{color:var(--muted)}
+.clock{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.clock button{font:600 14px var(--body);background:var(--amber);color:#1a1206;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.clock button:focus-visible,.clock input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.clock input{flex:1;min-width:160px;accent-color:var(--amber)}
+.clock .read{font-variant-numeric:tabular-nums;min-width:200px;font-weight:500}
+.design{display:grid;gap:8px}
+.design canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block;background:#0c0d11}
+.head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tag{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);font-weight:600}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px 18px;font-size:14px}
+.reads b{font-weight:600}
+</style>
+<main>
+<header style="display:grid;gap:10px">
+<h1>Four takes on the living tendril</h1>
+<p class="muted">Same game and numbers as before: planet 1, the Drifter landing at 16,268, growing to about 25k by 5:30, a 30% cut at 5:30, regrowing after. Each take keeps B's rule (length against the planet's most, nothing marks where it stops). Scrub to 5:28 to 5:40 to see the cut. The first round's tendril is at the top for reference.</p>
+</header>
+
+<div class="clock" role="group" aria-label="Game clock">
+<button id="play" type="button">Pause</button>
+<input id="t" type="range" min="2" max="449" step="0.5" value="2" aria-label="Game time">
+<span class="read" id="read">0:02</span>
+</div>
+
+<section class="design"><div class="head"><h3>0. Last round's tendril</h3><span class="muted">for reference</span></div><canvas id="c0" width="1060" height="84"></canvas></section>
+
+<section class="design"><div class="head"><h3>1. Goo</h3><span class="tag">My pick</span></div><canvas id="c1" width="1060" height="84"></canvas>
+<div class="reads"><div><b>Body:</b> fills the pill's height, wet and glossy like the slime on the planet, with specks streaming inside: toward the tip while it grows, back while it shrinks.</div><div><b>Cut:</b> a hot red bite at the cut that cools to a dark crust over a few seconds.</div><div><b>Landing:</b> a pale ring round the tube.</div></div></section>
+
+<section class="design"><div class="head"><h3>2. Pseudopods</h3></div><canvas id="c2" width="1060" height="84"></canvas>
+<div class="reads"><div><b>Body:</b> a thinner tube that sprouts little side branches as it reaches new length, and a three-fingered tip.</div><div><b>Cut:</b> the tube and its branches past the fill die back grey-brown, so the scar keeps its shape.</div><div><b>Landing:</b> a white notch under it.</div></div></section>
+
+<section class="design"><div class="head"><h3>3. Braided front</h3></div><canvas id="c3" width="1060" height="84"></canvas>
+<div class="reads"><div><b>Body:</b> three strands twisting round each other, opening into a feathery fan at the front, like the slime's real growing edge.</div><div><b>Cut:</b> the strands past the fill go thin and dark.</div><div><b>Landing:</b> a white notch under it.</div></div></section>
+
+<section class="design"><div class="head"><h3>4. Creeping along the screen's edge</h3></div><canvas id="c4" width="1060" height="84"></canvas>
+<div class="reads"><div><b>Body:</b> no pill: the slime hangs from the top of the screen and creeps along it, with drips, and its count rides under the tip. Longer than the pill, so growth moves further.</div><div><b>Cut:</b> a dried crust left on the edge.</div><div><b>Landing:</b> a small white drip mark.</div></div></section>
+</main>
+<script>
+const S=[16268,16276,16224,16141,16074,15989,15953,15920,15926,15949,16000,16040,16101,16146,16247,16295,16421,16517,16611,16706,16842,17028,17088,17144,17249,17275,17342,17349,16992,16521,16281,16122,16023,16019,16056,16126,16197,16257,16355,16442,16537,16627,16742,16876,17014,17134,17254,17382,17496,17631,17770,17917,18110,18286,18483,18611,18791,18885,19038,19127,19173,19350,19525,19649,19798,19916,20056,20181,20340,20468,20592,20703,20856,21007,21155,21311,21449,21583,21751,21869,21996,22157,22322,22506,22689,22884,23094,23303,23487,23703,23868,23941,23983,24084,24192,23953,24019,23923,24048,24150,24261,24245,24368,24482,24627,24725,24866,24970,25110,25225,21345,21535,21715,21887,22059,22234,22390,22564,22527,22516,22514,22587,22558,22414,22170,22154,22287,22404,22556,22635,22775,22903,23031,23148,23253,23387,23543,23636,23789,23908,23984,24112,24237,24366,24500,24586,24719,24854,24987,25149];
+const LAND=16268, MOST=48804, T0=2, DT=3, MID=39;
+const val=t=>{const f=(t-T0)/DT,i=Math.max(0,Math.min(S.length-1,Math.floor(f))),j=Math.min(S.length-1,i+1),u=Math.max(0,Math.min(1,f-i));return S[i]+(S[j]-S[i])*u;};
+function state(t){const now=val(t);let peak=now,pt=T0;for(let x=T0;x<=t;x+=1){const v=val(x);if(v>=peak){peak=v;pt=x;}}let drop=0,dropAt=-99;for(let x=Math.max(T0,t-8);x<=t;x+=0.5){const d=val(x-1)-val(x);if(d>drop){drop=d;dropAt=x;}}const rate=now-val(Math.max(T0,t-20));return{t,now,peak,rate,since:drop>500?t-dropAt:99,recent:Math.max(now,val(t-1.5),val(t-3))};}
+const fmt=n=>n>=10000?(n/1000).toFixed(1)+'k':Math.round(n).toLocaleString('en-US');
+const hud=new Image();hud.src='hud.jpg';
+const AMBER='#ffb240',GLASS='rgba(17,20,26,0.96)',EDGE='rgba(255,255,255,0.08)',MUTED='#8a909b',TEXT='#e9ecf0';
+function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.roundRect(x,y,w,h,r);}
+function bg(c){c.setTransform(1,0,0,1,-100,0);c.clearRect(100,0,1060,84);if(hud.complete&&hud.naturalWidth)c.drawImage(hud,0,0,1360,140);c.fillStyle='#0c0d11';c.fillRect(0,0,1016,63);}
+function pill(c,x0,x1){rr(c,x0,16,x1-x0,46,23);c.fillStyle=GLASS;c.fill();c.strokeStyle=EDGE;c.lineWidth=2;c.stroke();}
+function icon(c,x,y,r=9){c.save();c.strokeStyle=AMBER;c.lineWidth=3;c.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}c.closePath();c.stroke();c.restore();}
+function name(c,x,y){c.font='500 26px Inter, system-ui';c.fillStyle=MUTED;c.textBaseline='middle';c.textAlign='left';c.fillText('The Drifter',x,y);}
+function count(c,s,xr,y,align='right'){c.font='600 28px Inter, system-ui';c.fillStyle=TEXT;c.textAlign=align;c.textBaseline='middle';c.fillText(fmt(s.now),xr,y);c.textAlign='left';}
+function head(c){bg(c);pill(c,348,1010);icon(c,380,MID);name(c,404,MID);}
+const X0=568,W=330,at=n=>X0+W*Math.min(1,n/MOST);
+const nz=x=>Math.sin(x)*0.5+Math.sin(x*2.3+1.7)*0.3+Math.sin(x*4.1+0.6)*0.2;
+const hash=i=>{const s=Math.sin(i*127.1)*43758.5453;return s-Math.floor(s);};
+function notch(c,x,y){c.fillStyle='#f4f6f8';c.beginPath();c.moveTo(x,y);c.lineTo(x-6,y+9);c.lineTo(x+6,y+9);c.closePath();c.fill();}
+// shared: a tube path from xa to xb with radius fn
+function tube(c,xa,xb,rf,cap=true){const top=[],bot=[];for(let x=xa;x<=xb;x+=2){const r=rf(x);top.push([x,MID-r[0]]);bot.push([x,MID+r[1]]);}c.beginPath();c.moveTo(xa,MID);top.forEach(p=>c.lineTo(p[0],p[1]));if(cap){const r=rf(xb);c.arc(xb,MID,(r[0]+r[1])/2,-Math.PI/2,Math.PI/2);}for(let k=bot.length-1;k>=0;k--)c.lineTo(bot[k][0],bot[k][1]);c.closePath();}
+// 0. last round
+function d0(c,s,clock){head(c);const xf=at(s.now),xp=at(s.peak),xr=at(s.recent),ph=clock*0.0012;
+ if(xp-xf>2){tube(c,xf-6,xp,x=>[7+2*nz(x*0.09+ph*0.3),7+2*nz(x*0.11+3)],false);c.fillStyle='#7a3f22';c.fill();}
+ if(xr-xf>1){rr(c,xf-4,MID-9,xr-xf+4,18,4);c.fillStyle='rgba(255,236,204,0.55)';c.fill();}
+ const grow=s.rate>50,bulb=grow?15:12;c.save();if(grow){c.shadowColor='rgba(255,170,60,0.55)';c.shadowBlur=14;}
+ const g=c.createLinearGradient(0,MID-16,0,MID+16);g.addColorStop(0,'#ffd27a');g.addColorStop(.45,'#ffb240');g.addColorStop(1,'#c96c12');
+ tube(c,X0,xf,x=>{const tip=Math.max(0,1-(xf-x)/26);const r=10+2.2*nz(x*0.06+ph)+(bulb-10)*tip*tip;return[r,r*0.92];});c.fillStyle=g;c.fill();c.restore();
+ notch(c,at(LAND),MID+18);count(c,s,990,MID);}
+// 1. Goo
+function d1(c,s,clock){head(c);const ph=clock*0.001,xf=at(s.now),xp=at(s.peak);const R=12;
+ // crust: what was cut, hot at first then cooling
+ if(xp-xf>1.5){const heat=Math.max(0,1-s.since/4);tube(c,xf-4,xp,x=>{const r=R*0.72+1.6*nz(x*0.21+2);return[r,r];});
+  const cr=[Math.round(92+150*heat),Math.round(44+30*heat),Math.round(26+10*heat)];c.fillStyle=`rgb(${cr})`;c.fill();c.strokeStyle='rgba(20,10,4,0.7)';c.lineWidth=1.5;c.stroke();
+  c.fillStyle='rgba(25,12,5,0.55)';for(let x=xf+2;x<xp-2;x+=5){const h=hash(Math.floor(x));c.beginPath();c.arc(x,MID+(h-0.5)*12,1+h*1.6,0,7);c.fill();}
+  if(heat>0){c.save();c.shadowColor=`rgba(255,90,40,${0.8*heat})`;c.shadowBlur=16*heat;c.beginPath();c.arc(xf,MID,R*0.8,0,7);c.fillStyle=`rgba(255,120,60,${0.7*heat})`;c.fill();c.restore();}}
+ const grow=s.rate>50;c.save();c.shadowColor='rgba(255,160,50,0.45)';c.shadowBlur=grow?16:8;
+ const rf=x=>{const tip=Math.max(0,1-(xf-x)/30);const r=R+1.4*nz(x*0.045+ph)+(grow?3:1.2)*tip*tip;return[r,r];};
+ tube(c,X0,xf,rf);const g=c.createLinearGradient(0,MID-R-3,0,MID+R+3);g.addColorStop(0,'#ffd987');g.addColorStop(0.35,'#ffb547');g.addColorStop(0.8,'#e0851d');g.addColorStop(1,'#a85410');c.fillStyle=g;c.fill();c.restore();
+ c.save();tube(c,X0,xf,rf);c.clip();
+ // inner depth: Beer-Lambert-ish darker core
+ const g2=c.createLinearGradient(0,MID-R,0,MID+R);g2.addColorStop(0,'rgba(120,50,0,0)');g2.addColorStop(.6,'rgba(120,50,0,0.18)');g2.addColorStop(1,'rgba(120,50,0,0)');c.fillStyle=g2;c.fillRect(X0-20,MID-R-4,xf-X0+40,2*R+8);
+ // streaming specks
+ const len=Math.max(1,xf-X0),dir=s.rate>50?1:s.rate<-50?-1:0.15;for(let i=0;i<Math.floor(len/7);i++){const u=((hash(i)+dir*clock*0.00012*(0.6+hash(i+9)))%1+1)%1;const x=X0+u*len,y=MID+(hash(i+3)-0.5)*R*1.3;c.beginPath();c.ellipse(x,y,2.6,1.4,0,0,7);c.fillStyle=`rgba(255,240,200,${0.35+0.35*hash(i+5)})`;c.fill();}
+ // gloss
+ c.beginPath();for(let x=X0+6;x<=xf-6;x+=2)c.lineTo(x,MID-R*0.55+1.2*nz(x*0.05+ph));c.strokeStyle='rgba(255,250,230,0.55)';c.lineWidth=2.5;c.lineCap='round';c.stroke();c.restore();
+ // landing ring
+ const xl=at(LAND);c.beginPath();c.ellipse(xl,MID,3.2,R+4,0,0,7);c.strokeStyle='rgba(244,246,248,0.9)';c.lineWidth=2;c.stroke();
+ count(c,s,990,MID);}
+// 2. Pseudopods
+function d2(c,s,clock){head(c);const ph=clock*0.0012,xf=at(s.now),xp=at(s.peak);const R=7;
+ const live='#ffb240',dead='#6b4a33';const branches=[];for(let i=0;i<30;i++){const x=X0+16+i*15+hash(i)*7;if(x>xp-4)break;branches.push({x,up:i%2==0,len:7+hash(i+2)*7,ang:0.75+(hash(i+3)-0.5)*0.5});}
+ const drawB=(b,col,wid)=>{const sgn=b.up?-1:1;const ex=b.x+Math.sin(b.ang)*b.len+1.5*nz(b.x+ph),ey=MID+sgn*(R+b.len*Math.cos(b.ang)*0.9);c.beginPath();c.moveTo(b.x-3,MID);c.quadraticCurveTo(b.x+2,MID+sgn*(R+b.len*0.6),ex,ey);c.strokeStyle=col;c.lineWidth=wid;c.lineCap='round';c.stroke();c.beginPath();c.arc(ex,ey,wid*0.55,0,7);c.fillStyle=col;c.fill();};
+ branches.filter(b=>b.x>xf).forEach(b=>drawB(b,dead,2.5));
+ if(xp-xf>1){tube(c,xf-3,xp,x=>[R*0.8,R*0.8],false);c.fillStyle=dead;c.fill();}
+ c.save();c.shadowColor='rgba(255,160,50,0.4)';c.shadowBlur=8;branches.filter(b=>b.x<=xf-3).forEach(b=>drawB(b,live,3.2));
+ tube(c,X0,xf,x=>{const r=R+1.2*nz(x*0.07+ph);return[r,r];});const g=c.createLinearGradient(0,MID-R,0,MID+R);g.addColorStop(0,'#ffd27a');g.addColorStop(1,'#d27816');c.fillStyle=g;c.fill();
+ // three-fingered tip
+ for(let k=-1;k<=1;k++){const a=k*0.6+0.15*Math.sin(clock*0.003+k);c.beginPath();c.moveTo(xf,MID);c.quadraticCurveTo(xf+6,MID+k*3,xf+Math.cos(a)*14,MID+Math.sin(a)*14);c.strokeStyle=live;c.lineWidth=3.5;c.lineCap='round';c.stroke();}
+ c.restore();notch(c,at(LAND),MID+18);count(c,s,990,MID);}
+// 3. Braided front
+function d3(c,s,clock){head(c);const ph=clock*0.0016,xf=at(s.now),xp=at(s.peak);
+ const strand=(xa,xb,i,col,wid,amp)=>{c.beginPath();for(let x=xa;x<=xb;x+=2){c.lineTo(x,MID+amp*Math.sin(x*0.09+i*2.1+ph));}c.strokeStyle=col;c.lineWidth=wid;c.lineCap='round';c.stroke();};
+ if(xp-xf>1)for(let i=0;i<3;i++)strand(xf,xp,i,'rgba(110,70,45,0.9)',2,6);
+ c.save();c.shadowColor='rgba(255,160,50,0.5)';c.shadowBlur=10;
+ const cols=['#ffcb6a','#ffb240','#e98f22'];for(let i=0;i<3;i++)strand(X0,Math.max(X0,xf-22),i,cols[i],5,6);
+ // feathery fan
+ const fx=xf-24,grow=s.rate>50,spread=grow?17:12;for(let k=0;k<9;k++){const v=(k/8-0.5)*2;const ey=MID+v*spread+2*Math.sin(clock*0.002+k);const ex=xf+4-Math.abs(v)*6;c.beginPath();c.moveTo(fx,MID+6*Math.sin(fx*0.09+(k%3)*2.1+ph));c.bezierCurveTo(fx+10,MID+v*4,ex-8,ey,ex,ey);c.strokeStyle=cols[k%3];c.lineWidth=2.2-Math.abs(v);c.stroke();c.beginPath();c.arc(ex,ey,1.8,0,7);c.fillStyle='#ffe3a6';c.fill();}
+ c.restore();notch(c,at(LAND),MID+18);count(c,s,990,MID);}
+// 4. Creeping along the edge
+function d4(c,s,clock){bg(c);const ph=clock*0.001;const A0=180,AW=700,ax=n=>A0+AW*Math.min(1,n/MOST);const xf=ax(s.now),xp=ax(s.peak);
+ icon(c,150,22,10);
+ // crust
+ if(xp-xf>1){c.beginPath();c.moveTo(xf,0);for(let x=xf;x<=xp;x+=2)c.lineTo(x,5+2*nz(x*0.3));c.lineTo(xp,0);c.closePath();c.fillStyle='#6e4128';c.fill();}
+ c.save();c.shadowColor='rgba(255,160,50,0.45)';c.shadowBlur=12;c.beginPath();c.moveTo(A0-14,0);
+ for(let x=A0-14;x<=xf;x+=2){const tip=Math.max(0,1-(xf-x)/40);const h=(x<A0?(x-A0+14)/14*14:14)+3*nz(x*0.04+ph)-tip*tip*6;c.lineTo(x,Math.max(2,h));}
+ c.quadraticCurveTo(xf+10,4,xf+6,0);c.closePath();const g=c.createLinearGradient(0,0,0,22);g.addColorStop(0,'#c96c12');g.addColorStop(0.6,'#ffb240');g.addColorStop(1,'#ffd98c');c.fillStyle=g;c.fill();
+ // drips
+ for(let i=0;i<30;i++){const x=A0+10+i*24+hash(i)*12;if(x>xf-14)break;const cyc=((clock*0.00025*(0.5+hash(i+4))+hash(i+7))%1);if(hash(i+11)<0.45)continue;const L=3+cyc*9*hash(i+2);c.beginPath();c.moveTo(x-7,12);c.bezierCurveTo(x-5,14,x-5,12+L,x,13+L);c.bezierCurveTo(x+5,12+L,x+5,14,x+7,12);c.closePath();c.fillStyle='#ffd27a';c.fill();c.beginPath();c.arc(x,13+L,4.2,0,7);c.fill();}
+ c.restore();
+ // landing drip mark
+ const xl=ax(LAND);c.fillStyle='#f4f6f8';c.beginPath();c.arc(xl,30,3,0,7);c.fill();
+ c.font='600 26px Inter, system-ui';c.fillStyle=TEXT;c.textBaseline='middle';c.textAlign='left';c.shadowColor='rgba(0,0,0,0.7)';c.shadowBlur=6;c.fillText(fmt(s.now),Math.min(xf+16,900),36);c.shadowBlur=0;}
+const ds=[d0,d1,d2,d3,d4].map((f,i)=>({f,c:document.getElementById('c'+i).getContext('2d')}));
+const tI=document.getElementById('t'),rd=document.getElementById('read'),pb=document.getElementById('play');
+let t=2,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=performance.now();pb.textContent=playing?'Pause':'Play';
+pb.onclick=()=>{playing=!playing;pb.textContent=playing?'Pause':'Play';if(playing&&t>=449)t=2;};
+tI.oninput=()=>{t=+tI.value;};
+function frame(now){const dt=now-last;last=now;if(playing){t+=dt/1000*30;if(t>449)t=2;tI.value=t;}
+ const s=state(t);rd.textContent=Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')+' · slime '+Math.round(s.now).toLocaleString('en-US');
+ ds.forEach(d=>{d.c.save();d.f(d.c,s,now);d.c.restore();});requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+</script>

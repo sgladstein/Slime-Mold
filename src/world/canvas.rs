@@ -50,6 +50,10 @@ const BAR: u32 = 3;
 const RING: u32 = 4;
 const PICTURE: u32 = 5;
 const PLANET: u32 = 6;
+const GOO: u32 = 7;
+/// The goo's glow past its tube, a share of the tube's radius, all round
+/// (`Canvas::goo`; `canvas.wgsl` takes it back off).
+const GOO_MARGIN: f32 = 0.6;
 
 /// **Stills from the game** (Direction 11-24, the Slimes met page: "a small
 /// still from the game" of each slime and threat): one sheet of cells
@@ -442,6 +446,29 @@ impl Canvas {
     /// two planets look alike; `grey` and `alpha` as `still`'s.
     pub fn planet(&mut self, r: Rect, kind: u32, seed: u32, grey: f32, alpha: u8) {
         self.push(Prim { radius: r.w / 2.0, uv: (kind, seed), fill: grey.clamp(0.0, 1.0), ..Prim::new(PLANET, (r.x, r.y), (r.right(), r.bottom()), [255, 255, 255, alpha]) });
+    }
+
+    /// **The slime's gauge as a tube of living goo** (`canvas.wgsl`'s
+    /// GOO; the owner, 11-30, after five rounds of mock-ups: the bar grows,
+    /// a goo body with its specks, a shed skin where it was cut, a dot
+    /// where it landed). `r` is the whole track (its height the tube's);
+    /// `now` and `most` the shares of it the body and its skin reach,
+    /// `heat` 0-1 the red of a fresh cut, `flow` which way the specks
+    /// stream (1 growing, -1 shrinking, near 0 holding), `time` seconds
+    /// for its motion. Drawn per pixel, so it costs only the tiles it
+    /// covers.
+    pub fn goo(&mut self, r: Rect, now: f32, most: f32, heat: f32, flow: f32, time: f32) {
+        let rad = r.h / 2.0;
+        let m = rad * GOO_MARGIN;
+        let p = Prim {
+            radius: rad,
+            border: most.clamp(0.0, 1.0),
+            soft: heat.clamp(0.0, 1.0),
+            uv: (time.to_bits(), flow.clamp(-1.0, 1.0).to_bits()),
+            fill: now.clamp(0.0, 1.0),
+            ..Prim::new(GOO, (r.x - m, r.y - m), (r.right() + m, r.bottom() + m), [255, 178, 64, 255])
+        };
+        self.push(p);
     }
 
     /// A ring `width` wide on `r`'s rounded edge, swept clockwise from the

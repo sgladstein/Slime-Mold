@@ -1,0 +1,83 @@
+<title>Slime Bar Scale</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one narrow column; the film first, then the four looks, then the call. Dark-first, like the game's HUD. */
+:root{--bg:#0e1014;--panel:#161a21;--line:#262c36;--fg:#e8ebef;--muted:#8d95a2;--amber:#ffb240;--good:#7fd19b;--warn:#f08a7a;
+--display:"Space Grotesk",Inter,system-ui,sans-serif;--body:Inter,system-ui,sans-serif;color-scheme:dark}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--panel:#ffffff;--line:#dde1e7;--fg:#161a21;--muted:#5b6370;--amber:#b86a00;--good:#1f7a45;--warn:#b3402e;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f5f7;--panel:#ffffff;--line:#dde1e7;--fg:#161a21;--muted:#5b6370;--amber:#b86a00;--good:#1f7a45;--warn:#b3402e;color-scheme:light}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:900px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:30px}h2{font-size:20px}
+p{margin:0;max-width:68ch}
+.muted{color:var(--muted)}
+video,img{width:100%;border-radius:10px;border:1px solid var(--line);display:block;background:#0e1014}
+.looks{display:grid;gap:14px}
+.look{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;gap:6px}
+.look h3{margin:0;font-family:var(--display);font-size:17px}
+.look ul{margin:0;padding-left:18px}
+.plus{color:var(--good)}.minus{color:var(--warn)}
+.rec{border-color:var(--amber)}
+.tag{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);font-weight:600}
+.stills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px}
+figure{margin:0;display:grid;gap:4px}figcaption{font-size:13px;color:var(--muted)}
+code{font-size:13px}
+</style>
+<main>
+<header style="display:grid;gap:10px">
+<h1>Which way should the slime bar scale?</h1>
+<p class="muted">Planet 1, run seed 1, the squad holding its ground so the slime grows, and a 30% cut at 5:30. The Drifter landed at 16,268 walkers; its most on this planet is 48,804 (3x landing, under its 75,000 slots). Every row is the real game's top bar, from one prototype build, the same game drawn four ways.</p>
+</header>
+
+<section style="display:grid;gap:10px">
+<h2>All four in motion</h2>
+<video src="compare.mp4" controls autoplay muted loop playsinline></video>
+<p class="muted">7.5 game minutes at 30x. Watch 2:00 to 5:30: the slime grows from 16k to 25k. Today's bar sits full the whole time.</p>
+</section>
+
+<section class="looks">
+<h2>The looks</h2>
+<div class="look">
+<h3>Today: full width is its most so far</h3>
+<ul><li class="minus">While it grows, the fill is pinned at the end. Growth never shows.</li>
+<li class="plus">A cut reads well: the gap back to the end is what you took off.</li></ul>
+</div>
+<div class="look">
+<h3>A. Full width is the planet's most (your idea)</h3>
+<ul><li class="plus">Growth reads plainly: the fill creeps right.</li>
+<li class="plus">A small tick marks its most so far, so the cut still reads.</li>
+<li class="minus">An empty track to the bar's end says "it stops here". On this game the slime only reached half by 7:30, so it mostly looks half empty.</li></ul>
+</div>
+<div class="look rec">
+<span class="tag">Recommended</span>
+<h3>B. The bar grows: its length is its most so far</h3>
+<ul><li class="plus">Same scale as A, so growth reads the same way, but the bar itself gets longer as the slime gets bigger. Nothing is drawn past its most so far except a faint hairline.</li>
+<li class="plus">Cut and landing read as today: the dark piece after the fill is what you took off; the white mark is where it landed.</li>
+<li class="plus">No empty box with an end, so no "cap" on screen. When it stops growing, the bar just stops getting longer, the same way a real slime stops spreading.</li>
+<li class="minus">Starts short (a third of the space at landing). A player who watches closely can still guess how much room is left.</li></ul>
+</div>
+<div class="look">
+<h3>C. Round steps: full width is the next quarter step over its most</h3>
+<ul><li class="plus">Hides the planet's most completely: the scale is just "a bit over its biggest yet", in steps of a quarter of its landing size.</li>
+<li class="plus">Growth moves the fill until it reaches the end, then the scale steps up.</li>
+<li class="minus">Each step makes the fill jump back. Readable, but the bar's meaning shifts under you; it would need an eased rescale to feel good.</li></ul>
+</div>
+</section>
+
+<section style="display:grid;gap:10px">
+<h2>Stills</h2>
+<div class="stills">
+<figure><img src="still-059.jpg" alt="All four bars at 0:59, slime 16,706"><figcaption>0:59, slime 16,706, about its landing size</figcaption></figure>
+<figure><img src="still-209.jpg" alt="All four bars at 3:29, slime 20,468"><figcaption>3:29, slime 20,468, growing. Today's bar looks the same as at 0:59</figcaption></figure>
+<figure><img src="still-329.jpg" alt="All four bars at 5:29, slime 25,225"><figcaption>5:29, slime 25,225, its biggest, just before the cut</figcaption></figure>
+<figure><img src="still-449.jpg" alt="All four bars at 7:29, slime 25,149"><figcaption>7:29, slime 25,149, regrown after the cut</figcaption></figure>
+</div>
+</section>
+
+<section class="look">
+<h2>What would also change</h2>
+<p>The tooltip keeps its words for A to C ("now, at landing, at its most"); none of them names the planet's most. On later planets, where a big landing is capped by its slots rather than 3x, A and B start further along the bar, which is the truth there. Nothing about the slime's rules changes.</p>
+</section>
+</main>

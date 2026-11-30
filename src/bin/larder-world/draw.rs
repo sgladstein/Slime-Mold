@@ -4,7 +4,7 @@
 
 use super::*;
 use slime_mould::mould::larder_world::{Got, Paid};
-use slime_mould::world::ui::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, Ending, SquadFact, ECO_DRAIN, ECO_PUMP, ECO_REST};
+use slime_mould::world::ui::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, Ending, FoodPanel, SquadFact, ECO_DRAIN, ECO_PUMP, ECO_REST};
 
 /// The look's ground field from the game's world: rock, wet and agar from
 /// the engine's CPU mirror; crystals from its own cells (`pile_of`, so
@@ -283,7 +283,6 @@ fn food_tile(g: &Game<GpuWorld>) -> (String, String) {
 /// pin, so a queue of seven soldiers reads as one), the slime's raids, and
 /// the three tables.
 pub(super) fn end_economy(g: &Game<GpuWorld>) -> EndEconomy {
-    const GROUP_S: f32 = 2.5;
     let l = &g.ledger;
     let secs = l.rows.len().max(1) as f32;
     let income: Vec<[f32; 3]> = l.rows.iter().map(|r| {
@@ -291,30 +290,7 @@ pub(super) fn end_economy(g: &Game<GpuWorld>) -> EndEconomy {
         [r.got[Got::Pump as usize], r.got[Got::Drain as usize], rest.max(0.0)]
     }).collect();
     let bank: Vec<f32> = l.rows.iter().map(|r| r.bank).collect();
-    let bank_at = |t: f32| bank.get((t.max(0.0) as usize).min(bank.len().saturating_sub(1))).copied().unwrap_or(g.bank);
-    // Spends, a kind's within GROUP_S of its last as one; a refund apart.
-    let mut spends: Vec<(EcoSpend, Paid, u32, f32)> = Vec::new();
-    for sp in &l.spends {
-        let t = g.at_secs(sp.tick);
-        match spends.last_mut() {
-            Some((e, k, n, last)) if *k == sp.what && (e.food > 0.0) == (sp.food > 0.0) && t - *last <= GROUP_S => {
-                e.food += sp.food;
-                *n += 1;
-                *last = t;
-            }
-            _ => spends.push((EcoSpend { t, colour: eco_colour(sp.what.key()), food: sp.food, what: String::new(), bank: 0.0 }, sp.what, 1, t)),
-        }
-    }
-    let spends: Vec<EcoSpend> = spends.into_iter().map(|(mut e, k, n, last)| {
-        let one = k.one();
-        e.what = match (n, e.food < 0.0) {
-            (_, true) => format!("{one} refunded"),
-            (1, _) => one.to_string(),
-            (n, _) => format!("{n} {}", plural(one)),
-        };
-        e.bank = bank_at(last);
-        e
-    }).collect();
+    let spends = eco_spends(g, &bank);
     let raids: Vec<f32> = g.raids.sent.iter().map(|r| g.at_secs(r.tick)).collect();
     // In.
     let mut ins: Vec<EcoRow> = Vec::new();
@@ -415,6 +391,71 @@ fn place_from(from: (f32, f32), to: (f32, f32)) -> &'static str {
         return "by the base";
     }
     compass(dy.atan2(dx).to_degrees())
+}
+
+/// The ledger's spends for a chart: a kind's within `GROUP_S` of its last
+/// as one (a queue of seven soldiers is one pin), a refund apart, each
+/// with the bank at the end of its last second (`bank`, a second each).
+fn eco_spends(g: &Game<GpuWorld>, bank: &[f32]) -> Vec<EcoSpend> {
+    const GROUP_S: f32 = 2.5;
+    let l = &g.ledger;
+    let bank_at = |t: f32| bank.get((t.max(0.0) as usize).min(bank.len().saturating_sub(1))).copied().unwrap_or(g.bank);
+    // Spends, a kind's within GROUP_S of its last as one; a refund apart.
+    let mut spends: Vec<(EcoSpend, Paid, u32, f32)> = Vec::new();
+    for sp in &l.spends {
+        let t = g.at_secs(sp.tick);
+        match spends.last_mut() {
+            Some((e, k, n, last)) if *k == sp.what && (e.food > 0.0) == (sp.food > 0.0) && t - *last <= GROUP_S => {
+                e.food += sp.food;
+                *n += 1;
+                *last = t;
+            }
+            _ => spends.push((EcoSpend { t, colour: eco_colour(sp.what.key()), food: sp.food, what: String::new(), bank: 0.0 }, sp.what, 1, t)),
+        }
+    }
+    spends.into_iter().map(|(mut e, k, n, last)| {
+        let one = k.one();
+        e.what = match (n, e.food < 0.0) {
+            (_, true) => format!("{one} refunded"),
+            (1, _) => one.to_string(),
+            (n, _) => format!("{n} {}", plural(one)),
+        };
+        e.bank = bank_at(last);
+        e
+    }).collect()
+}
+
+/// The Food panel's numbers (2026-11-30): what came in over the last 3
+/// seconds by source, the last two minutes, the last spends, what the bank
+/// buys now and how soon the next soldier is, and the sum that makes the
+/// bank.
+pub(super) fn food_panel(g: &Game<GpuWorld>) -> FoodPanel {
+    let l = &g.ledger;
+    let by = |v: [f32; Got::N]| {
+        let rest = v.iter().sum::<f32>() - v[Got::Pump as usize] - v[Got::Drain as usize] - v[Got::Granted as usize];
+        [v[Got::Pump as usize], v[Got::Drain as usize], rest.max(0.0)]
+    };
+    let now = by(g.income_now(3));
+    let from = l.rows.len().saturating_sub(120);
+    let strip: Vec<[f32; 3]> = l.rows[from..].iter().map(|r| by(r.got)).collect();
+    let strip_bank: Vec<f32> = l.rows[from..].iter().map(|r| r.bank).collect();
+    let bank: Vec<f32> = l.rows.iter().map(|r| r.bank).collect();
+    let mut spends = eco_spends(g, &bank);
+    spends.reverse();
+    spends.truncate(6);
+    let price = g.rules.soldier_cost.max(1.0);
+    let rate: f32 = now.iter().sum();
+    let n = (g.bank / price).floor() as u32;
+    let afford = match n {
+        0 if rate > 0.05 => format!("A soldier ({}) in {} at this rate", grouped(price as usize), clock((price - g.bank) / rate)),
+        0 => format!("A soldier costs {}: nothing coming in", grouped(price as usize)),
+        1 => "Enough for a soldier".to_string(),
+        n => format!("Enough for {n} soldiers"),
+    };
+    let got = l.got_all() as f32;
+    let paid = l.paid_all() as f32;
+    let sum = format!("{} at landing + {} in − {} out = {}", grouped(l.start.round().max(0.0) as usize), grouped(got.round().max(0.0) as usize), grouped(paid.round().max(0.0) as usize), grouped(g.bank.round().max(0.0) as usize));
+    FoodPanel { bank: g.bank, now, strip, strip_bank, t: g.at_secs(g.world.ticks()), spends, afford, sum }
 }
 
 /// What the slime broke of a kind of building, at what each cost.
@@ -2258,6 +2299,11 @@ impl App {
             idle: g.soldiers.iter().filter(|s| s.alive && s.order == Order::Hold).count(),
             // No hover card while WASD steers (the screen moves under a still cursor).
             aiming: self.sq.as_ref().is_some_and(|q| q.steering()),
+            // The food pill opens the Food panel; the pause menu shows the
+            // planet's economy so far (2026-11-30).
+            food_at: Some(0),
+            food: self.hud.food_open().then(|| Box::new(food_panel(g))),
+            economy: self.hud.wants_economy().then(|| Box::new(end_economy(g))),
             ..Model::default()
         };
         m.selection = sel.iter().map(|&k| {
@@ -4159,6 +4205,10 @@ fn slime_tell(g: &Game<GpuWorld>, tier: slime_mould::mould::tiers::Tier) -> Opti
 
 /// Game seconds of cut the slime gauge shows pale on its fill's end.
 const GAUGE_CUT_SECS: usize = 3;
+/// Game seconds a cut's torn end glows red on the slime gauge.
+const GAUGE_HEAT_SECS: usize = 4;
+/// Game seconds the slime gauge reads its growth over (which way its specks stream).
+const GAUGE_FLOW_SECS: usize = 20;
 
 /// **The slime gauge** (`ui::SlimeGauge`; owner, 2026-11-27: "it should
 /// be easy to tell how big it is, compared to its start size and peak
@@ -4179,7 +4229,24 @@ fn slime_gauge(g: &Game<GpuWorld>, tier: slime_mould::mould::tiers::Tier) -> sli
     if line.is_some() {
         tip += "  \u{b7}  under the red mark all of it rushes you";
     }
-    slime_mould::world::ui::SlimeGauge { name: title_case(tier.name()), now, start, peak, recent, count: thousands(g.mould), line, tip }
+    // The planet's most (11-30): its landing times the ceiling's roof, at
+    // most its slots, the track's unseen end, so the bar grows as it does.
+    let land = if g.ceiling.start > 0 { g.ceiling.start } else { start as usize };
+    let mut most = (land as f32 * g.rules.ceiling_roof.max(1.0)) as usize;
+    if g.world.slots() > 0 {
+        most = most.min(g.world.slots());
+    }
+    // How fresh its last cut is: a fall of 1% of its most in a second
+    // within the last `GAUGE_HEAT_SECS` (the torn end's red fades over it).
+    let fall = (peak as f32 * 0.01).max(20.0) as u32;
+    let since = g.curve.windows(2).rev().take(GAUGE_HEAT_SECS).position(|w| w[0].0 > w[1].0 + fall);
+    let heat = since.map_or(0.0, |k| 1.0 - k as f32 / GAUGE_HEAT_SECS as f32);
+    // Which way it is going over the last `GAUGE_FLOW_SECS`: growing or
+    // shrinking past 0.3% of its size, else holding (a slow drift).
+    let back = g.curve.iter().rev().nth(GAUGE_FLOW_SECS).map_or(now, |p| p.0) as f32;
+    let change = (now as f32 - back) / (now.max(1) as f32);
+    let flow = if change > 0.003 { 1.0 } else if change < -0.003 { -1.0 } else { 0.15 };
+    slime_mould::world::ui::SlimeGauge { name: title_case(tier.name()), now, start, peak, recent, count: thousands(g.mould), line, tip, most: most as u32, heat, flow, time: g.time() }
 }
 
 /// A run's red pills (11-27), which were tails on the goal line: the
