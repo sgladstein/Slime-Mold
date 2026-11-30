@@ -241,7 +241,12 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   wheel, lengthening or shortening the drag by a file's gap sets the count
   abreast from the length again, at the rolled spacing (`MoveDrag::lock_len`);
   a blob turns with a drag's facing (`Formation::turns`,
-  `Squad::blob_face`), kept through plain sends.
+  `Squad::blob_face`), kept through plain sends. Owner's card 17:46Z,
+  "Form up over the last stretch": a squad sent with a drag's facing takes
+  it once its point is half its formation's width away (12 to 30 cells,
+  `FORM_NEAR`, `FORM_FAR`) and nine in ten of its places there are open
+  ground; it leaves a column or a squeeze and walks the rest in its full
+  shape (`Squad::deploy`), instead of turning once it stood.
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts
