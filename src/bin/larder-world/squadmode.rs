@@ -393,29 +393,6 @@ pub(super) fn split_sizes(n: usize) -> Vec<usize> {
     v
 }
 
-/// The sizes as the squad panel's Split row marks them (owner
-/// 2026-11-30: "I should be able to do it from the HUD"): the half is
-/// "½" wherever it falls, then 1 and 2 as numbers, then "¼" and "¾".
-pub(super) fn split_marks(n: usize) -> Vec<(String, usize)> {
-    split_sizes(n)
-        .into_iter()
-        .map(|k| {
-            let mark = if k == (n / 2).max(1) {
-                "½".to_string()
-            } else if k <= 2 {
-                k.to_string()
-            } else if k == n / 4 {
-                "¼".to_string()
-            } else if k == 3 * n / 4 {
-                "¾".to_string()
-            } else {
-                k.to_string()
-            };
-            (mark, k)
-        })
-        .collect()
-}
-
 /// The step of `split_sizes(n)` that is the half.
 pub(super) fn split_half(n: usize) -> usize {
     split_sizes(n).iter().position(|&k| k == (n / 2).max(1)).unwrap_or(0)
@@ -1570,8 +1547,8 @@ impl App {
             rows,
             split_key: key_name(SPLIT),
             combine_key: key_name(MERGE),
-            split_sizes: if mine < 2 { Vec::new() } else { split_marks(mine) },
             soldiers: mine,
+            split_names: g.active.zip(g.free_squad()).map(|(q, f)| (format!("Squad {}", q + 1), format!("Squad {}", f + 1))),
             split_off: if mine < 2 {
                 Some("A squad of one can't split".into())
             } else if g.free_squad().is_none() {

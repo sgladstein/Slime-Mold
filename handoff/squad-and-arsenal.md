@@ -57,6 +57,15 @@ reach to rock just past the release or behind the press. The window's
 preview (`Model::ghost_line`) and `HudEvent::Line { WALL }` both use it;
 `Cmd::Wall` itself is unchanged, so bots and play logs lay as before.
 `STOP_AT_WATER` true: his card 18:37Z picked stopping at deep water too.
+**2026-11-30, Split: click halves, hold opens a slider (owner 19:48Z, 20:12Z).**
+Replaces the row below. `Hud::split_slider` (ui.rs): `split_down` times the
+press (`SPLIT_HOLD` 0.3 s); a quick release sends `SquadSplit`, a hold opens
+the slider with the half under the cursor (`split_x0`), the cursor's travel
+moves the split a soldier a step, any release sends `SquadSplitOff(go)`;
+Esc or a right click calls it off. `SquadPanel::split_names` names both
+squads. Mock-ups page in `Reports/split-row-2026-11-30/page/`. Film
+`film_split_slider`.
+
 **2026-11-30, Split's row of sizes on the squad panel (owner 17:45Z).**
 The panel's Split opens a row above it (`Hud::split_row`, Look's `ui.rs`):
 `SquadPanel::split_sizes` from `squadmode::split_marks` (the held Y's

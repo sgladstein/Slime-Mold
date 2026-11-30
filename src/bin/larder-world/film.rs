@@ -479,17 +479,18 @@ fn film_split() {
     }
 }
 
-/// **Split's row on the squad panel** (owner 2026-11-30: "I should be
-/// able to do it from the HUD"): a squad of ten with Split's row of sizes
-/// open, at each size with the cursor on it, the soldiers that would go
-/// ringed (`DIR/split-row-K.png`). `FILM_SIZE` (1280x720), `FILM_ZOOM` (8),
-/// `FILM_UI`.
+/// **Split's slider on the squad panel** (owner 2026-11-30 17:45Z: "I
+/// should be able to do it from the HUD"; 20:12Z: hold, move, release at
+/// the split): a squad of `FILM_N` (10) with Split held, the cursor moved
+/// from Split to a few places, the soldiers that would go ringed
+/// (`DIR/split-slider-K.png`, K how many go). `FILM_SIZE` (1280x720),
+/// `FILM_ZOOM` (8), `FILM_UI`.
 ///
-/// `FILM=DIR cargo test --release --bin larder-world film_split_row --
+/// `FILM=DIR cargo test --release --bin larder-world film_split_slider --
 /// --ignored --nocapture`
 #[test]
 #[ignore]
-fn film_split_row() {
+fn film_split_slider() {
     let env = |k: &str| std::env::var(k).ok();
     let dir = env("FILM").expect("FILM=DIR");
     std::fs::create_dir_all(&dir).unwrap();
@@ -506,7 +507,8 @@ fn film_split_row() {
     {
         let g = app.game.as_mut().unwrap();
         g.bank = 1e9;
-        while g.alive() < 10 && g.apply(Cmd::BuyNow) {}
+        let want: usize = env("FILM_N").map_or(10, |v| v.parse().unwrap());
+        while g.alive() < want && g.apply(Cmd::BuyNow) {}
     }
     let dt = 1.0 / 15.0;
     for _ in 0..30 {
@@ -532,12 +534,19 @@ fn film_split_row() {
         view.picture().save(&path).unwrap();
         println!("{path}");
     };
-    app.hud.open_split();
+    // Split held: the slider opens with the half under the cursor, and
+    // the cursor's travel moves the split.
     app.prepare();
-    for (at, k) in app.hud.split_keys() {
-        app.hud.moved(Some(at));
+    let at = app.hud.split_button().expect("a Split button");
+    app.hud.moved(Some(at));
+    app.prepare();
+    app.hud.open_split();
+    let s = app.hud.scale;
+    for dx in [0.0, -60.0, 45.0, 200.0] {
+        app.hud.moved(Some((at.0 + dx * s, at.1 - 20.0 * s)));
         app.prepare();
-        shoot(&mut app, &format!("split-row-{k}"));
+        let k = app.hud.split_choice().unwrap();
+        shoot(&mut app, &format!("split-slider-{k}"));
     }
 }
 
