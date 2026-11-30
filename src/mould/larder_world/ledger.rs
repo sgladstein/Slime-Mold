@@ -227,8 +227,9 @@ pub struct Spend {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct Built {
-    /// The tick it was paid for (0 for one the ledger never saw placed).
-    pub placed: u64,
+    /// The tick it was paid for (none for one the ledger never saw placed;
+    /// a bot's opening build is at tick 0).
+    pub placed: Option<u64>,
     /// The tick it was first seen gone, and whether the slime broke it
     /// (false: called off or pulled down).
     pub gone: Option<u64>,
@@ -237,6 +238,8 @@ pub struct Built {
     pub drew: f32,
     /// Food paid for it: its price, upgrades and repairs, less refunds.
     pub paid: f32,
+    /// The tick its draw first passed what it cost (a pump paid back).
+    pub back: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -315,7 +318,12 @@ impl<W: World> Game<W> {
     /// A pump's draw into the bank, booked to the pump too.
     pub(crate) fn earn_by(&mut self, k: Got, food: f32, building: usize) {
         self.earn(k, food);
-        self.ledger.built_mut(building).drew += food;
+        let tick = self.world.ticks();
+        let bt = self.ledger.built_mut(building);
+        bt.drew += food;
+        if bt.back.is_none() && bt.paid > 0.0 && bt.drew >= bt.paid {
+            bt.back = Some(tick);
+        }
     }
 
     /// Food out of the bank, a steady cost booked as `k` (no event).
@@ -346,9 +354,7 @@ impl<W: World> Game<W> {
         if let Some(b) = building {
             let bt = self.ledger.built_mut(b);
             bt.paid += food;
-            if bt.placed == 0 {
-                bt.placed = tick;
-            }
+            bt.placed.get_or_insert(tick);
         }
         self.ledger.spends.push(Spend { tick, what: k, food, at, building: building.map(|b| b as u32) });
     }

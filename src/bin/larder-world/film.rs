@@ -247,7 +247,26 @@ fn film_ends() {
         let path = format!("{dir}/end-{case}.png");
         view.picture().save(&path).unwrap();
         let m = app.model(None, None);
-        println!("{path}: {:?}", m.end);
+        println!("{path}: {:?}", m.end.as_ref().map(|e| (&e.title, &e.tiles, &e.lines)));
+        // The Economy tab (2026-11-30), as a click on its tab opens it;
+        // `FILM_HOVER=X,Y` (pixels) reads a chart there.
+        app.hud.show_end_tab(1);
+        if let Some(v) = env("FILM_HOVER") {
+            let (x, y) = v.split_once(',').unwrap();
+            app.hud.moved(Some((x.parse().unwrap(), y.parse().unwrap())));
+        }
+        app.prepare();
+        let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("film") });
+        view.record(&mut enc, &app.camera, None);
+        cp.record(&mut enc, &view.out, view.stride);
+        queue.submit([enc.finish()]);
+        let path = format!("{dir}/end-{case}-economy.png");
+        view.picture().save(&path).unwrap();
+        if let Some(e) = m.end.as_ref().and_then(|e| e.economy.as_ref()) {
+            println!("{path}: {} | {:?} | ins {:?} | outs {:?} | pumps {:?} | {} spends, {} rows", e.lead, e.kpis, e.ins, e.outs, e.pumps, e.spends.len(), e.bank.len());
+        }
+        app.hud.show_end_tab(0);
     }
 }
 
