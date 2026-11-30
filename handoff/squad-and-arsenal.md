@@ -48,6 +48,9 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-11-30 22:35Z: wall selection outline is `draw::wall_outline` (capsule,
+  door square) and `nearest_building` picks on the wall's line; both had
+  kept Thicken's home-side band (11-16 to 11-28).
 - 2026-11-30 20:51Z: the wall look draws each cell's level from the
   highest wall holding it (`draw::wall_dirs`, `Building::max_hp`), not the
   cell's health (shared cells of touching walls get both hardenings, so
