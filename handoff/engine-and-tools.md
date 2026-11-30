@@ -115,6 +115,38 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   its chance of a win fell 0.1 in 30 s. `THINK_LOG` prints `pwin`. Retrain
   with `train.py DIR --hold 6 --out research/danger-net/weights.txt`;
   `danger_matches_the_trainer` pins one row's output.
+- **Building rows** (`LARDER_OBS`, 11-30, owner: "how does it decide
+  where to build the walls?"): the same game also writes
+  `DIR/bld-STEP-SEED-PIP-PLANHASH.csv`, one row a building: where it was
+  put (distances in gun ranges to crystals, pumps, home, the slime's
+  middle; how far it lies between home and the slime; open ground round
+  it; a 5x5 slime grid), thoughts it stood and worked, and its fate from
+  the food ledger (placed, gone, fell, drew, paid, paid back). For a
+  placement ranker; the 11-30 review (bot doc, "Review round two") warns
+  that lifetime alone rewards hiding buildings, so rank on branch results.
+- **Bot road map, revised (owner's card 11-30 03:15Z: "Yes, revised
+  order")**, in the bot doc's "Review round two"; reviewers' reports in
+  `research/bot-review-2026-11-30/`. Order: honest measurement, map
+  reading, placement from the map, save-and-branch, objectives in place
+  of postures, tempo per slime kind, fighting, run level, nets last.
+- **`explore=E`** (11-30): the commander takes a random posture on a
+  settled thought with chance E, logged (`rule`, `explored`, `prob`).
+  Curve arms `honest` (think=1,shelf=0) and `explore` (+explore=0.2);
+  `shelf=0` is how any result quoted as the bot's skill should be run
+  (the default shelf shows the bot's wanted cards as if offered).
+- **Save and branch** (11-30, `league/saves.rs`, `strat/branch.rs`):
+  `league=... save_at=90/150 saves=DIR` writes the game and the bot's
+  memory (~80 MB each, ~0.3 s); `branch=FILE "alts=think=1;force=attack;force=expand:30" reps=3 horizon=60`
+  plays each alternative from it and prints `branch`/`branch-sum` lines.
+  On lavapipe repeats are exact (drift 0); the 1070's spread is not
+  measured yet. A save loads only on the build that wrote it.
+- **Map read and `choke=1`** (11-30, `strat/map.rs`): walking distances,
+  lanes and a min-cut choke on a 2-cell grid (1-2 ms a read); `choke=1`
+  walls the choke with a door before the first pump (0.9 of the landing
+  bank) and pumps behind it. Off by default: on 10 safe maps with an
+  affordable choke it was worse 8 of 10 on soldiers at 150 s (the wall
+  eats the opening bank). Next: cheap chokes only, pump first, judged by
+  branches. `MAP_DBG=1`; stills in `Reports/bot-map-2026-11-30/`.
 
 ## Next, in order
 

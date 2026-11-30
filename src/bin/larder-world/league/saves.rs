@@ -1,0 +1,340 @@
+//! **Save and branch** (2026-11-30, the bot review's step 4,
+//! `research/bot-review-2026-11-30/method.md`): whole-game paired runs
+//! cannot judge one bot change (a pair of games diverges as if
+//! independent, so a 5-point win-rate gain needs about 1,200 pairs), so a
+//! piece of the bot is judged at the decision level instead: save a
+//! league game mid-planet, play several alternatives from that moment for
+//! a minute or two, several times each, and compare what each did in that
+//! time.
+//!
+//! - `save_at=T1/T2/...` on a `league=` job writes the whole game at those
+//!   game seconds (since the landing) to `saves=DIR` (default `saves`), as
+//!   `league-STEP-SEED-PIP-TTTs.sav`: the game and every GPU buffer
+//!   (`Game::save`, as the window's planet save), the window's mission
+//!   tracker, the run as its save text, the plan, and the strategy bot's
+//!   memory (`strat/branch.rs`, with why it is saved and not rebuilt).
+//! - `branch=FILE alts=A;B;C reps=K horizon=H` plays each alternative K
+//!   times for H game seconds from the save and prints a `branch` line a
+//!   run, then a `branch-sum` line an alternative with each number's mean
+//!   and spread. An alternative is plan dials (`key=value` joined by `,`)
+//!   added to the saved plan, plus `force=POSTURE[:SECS]` to hold one
+//!   commander posture (`think::Posture`) for SECS (the horizon if not
+//!   given); `-` plays the saved plan as it was.
+//!
+//! On software Vulkan (lavapipe) a branch is an exact replay: three
+//! repeats of an alternative, in one process or in two, matched to the
+//! walker at +30, +60 and +120 s (11-30, step 5 seed 3 at 90 s), so
+//! repeats there say nothing and `reps=1` will do. On the GTX 1070 the
+//! GPU sums in a different order from run to run, so a branch there is a
+//! sample: K repeats an alternative, with the spread beside each mean.
+//!
+//! A branch with the saved plan is not the saved game's own continuation:
+//! the two part within 10 s (slime 34,316 against 34,489 at 100 s). The
+//! game does not save the hunt's trail of the squad (`Game::hunt`,
+//! rebuilt within seconds), and the window's state round the game (its
+//! notes and hit-stop) starts afresh. Compare branches with branches.
+//!
+//! The save is refused by another build (`Game::from_save` checks the
+//! commit), so a branch runs on the binary that saved it. Other command
+//! line keys (`size=` and the like) must be given again as they were.
+
+use super::*;
+use std::cell::RefCell;
+use slime_mould::mould::campaign::Tracker;
+
+/// A league save's first field.
+const HEAD: &str = "plasmodia league save 1";
+
+/// One saved moment of a league game.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Moment {
+    head: String,
+    /// The run, as its save file's text (`Run::save_text`).
+    run: String,
+    /// The plan this planet played (`stage`).
+    spec: String,
+    /// Game seconds since the landing.
+    at: f32,
+    /// `Game::save`'s bytes, and the tag it was saved under.
+    tag: String,
+    game: Vec<u8>,
+    /// The window's mission tracker and its clock (`App::follow_mission`).
+    mission: Option<Tracker>,
+    mission_sec: u64,
+    /// The driver's last turn (`Driver::last_sec`), so the branch does not
+    /// play the saved second's turn twice.
+    last_sec: u64,
+    /// The strategy bot's memory (`strat::branch::save_memory`).
+    mem: Vec<u8>,
+}
+
+thread_local! {
+    /// `save_at=`'s seconds and `saves=`'s folder.
+    static WANTED: RefCell<(Vec<f32>, String)> = RefCell::new((Vec::new(), "saves".to_string()));
+}
+
+/// `save_at=T1/T2/...` (game seconds since the landing).
+pub(in super::super) fn set_at(v: &str) -> Result<(), String> {
+    let at = v.split('/').filter(|s| !s.is_empty()).map(|s| s.parse::<f32>().map_err(|e| format!("save_at={v}: {e}"))).collect::<Result<Vec<_>, _>>()?;
+    WANTED.with_borrow_mut(|w| w.0 = at);
+    Ok(())
+}
+
+/// `saves=DIR`.
+pub(in super::super) fn set_dir(v: &str) {
+    WANTED.with_borrow_mut(|w| w.1 = v.to_string());
+}
+
+/// The seconds to save at, latest first (`play` pops from the end).
+pub(super) fn wanted() -> Vec<f32> {
+    let mut v = WANTED.with_borrow(|w| w.0.clone());
+    v.sort_by(|a, b| b.total_cmp(a));
+    v
+}
+
+/// The save's tag (`Game::save`): the planet, so a save is not read onto
+/// another.
+fn tag_of(r: &Run) -> String {
+    format!("league run {} step {} planet {}", r.seed, r.depth, r.level().seed)
+}
+
+/// Writes the game `app` plays now (run `r`, plan `spec`) to `saves=`.
+pub(super) fn write(app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result<(), String> {
+    if spec.starts_with("util:") {
+        return Err("save_at=: the utility bot's memory is not saved; use a strategy plan".into());
+    }
+    let t0 = std::time::Instant::now();
+    let tag = tag_of(r);
+    let g = app.game.as_mut().ok_or("save: no game")?;
+    let at = g.time();
+    let game = g.save(&tag)?;
+    let m = Moment {
+        head: HEAD.into(),
+        run: r.save_text(),
+        spec: spec.into(),
+        at,
+        tag,
+        game,
+        mission: app.mission.clone(),
+        mission_sec: app.mission_sec,
+        last_sec,
+        mem: strat::branch::save_memory()?,
+    };
+    let bytes = bincode::serialize(&m).map_err(|e| format!("save: {e}"))?;
+    let dir = WANTED.with_borrow(|w| w.1.clone());
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{dir}: {e}"))?;
+    let path = format!("{dir}/league-{}-{}-{}-{:03}s.sav", r.depth, r.seed, r.pip().name().to_lowercase(), at.round() as u32);
+    std::fs::write(&path, &bytes).map_err(|e| format!("{path}: {e}"))?;
+    println!("league-save path={path} at={at:.1} bytes={} save_ms={:.0}", bytes.len(), t0.elapsed().as_secs_f64() * 1e3);
+    Ok(())
+}
+
+/// One alternative: its name as given, its plan dials and its forced
+/// posture with the seconds it is held.
+struct Alt {
+    name: String,
+    dials: Vec<(String, String)>,
+    force: Option<(String, f32)>,
+}
+
+fn parse_alts(v: &str, horizon: f32) -> Result<Vec<Alt>, String> {
+    let mut out = Vec::new();
+    for a in v.split(';').map(str::trim).filter(|a| !a.is_empty()) {
+        let mut alt = Alt { name: a.to_string(), dials: Vec::new(), force: None };
+        for w in a.split(',').map(str::trim).filter(|w| !w.is_empty() && *w != "-") {
+            let (k, x) = w.split_once('=').ok_or_else(|| format!("alts: {w} is not key=value (a preset would replace the whole plan)"))?;
+            if k == "force" {
+                let (p, s) = x.split_once(':').map_or((x, None), |(p, s)| (p, Some(s)));
+                let secs = s.map_or(Ok(horizon), |s| s.parse::<f32>().map_err(|e| format!("alts: {w}: {e}")))?;
+                alt.force = Some((p.to_string(), secs));
+            } else {
+                // Checked here, so a bad dial fails before a GPU world is built.
+                Plan::parse(w)?;
+                alt.dials.push((k.to_string(), x.to_string()));
+            }
+        }
+        out.push(alt);
+    }
+    if out.is_empty() {
+        out.push(Alt { name: "-".into(), dials: Vec::new(), force: None });
+    }
+    Ok(out)
+}
+
+/// What one run of a branch did over its horizon.
+struct Outcome {
+    /// Slime mass change, walkers killed, soldiers lost, buildings lost,
+    /// bank change, income (food in) over the branch.
+    nums: [f32; 6],
+    /// The slime's mass at +30, +60 and +120 s (None past the horizon or
+    /// the end).
+    marks: [Option<usize>; 3],
+    how: &'static str,
+    secs: f32,
+    wall: f32,
+    load_ms: f32,
+}
+
+const NUMS: [&str; 6] = ["d_mould", "killed", "soldiers_lost", "buildings_lost", "d_bank", "income"];
+
+/// `branch=FILE` (see the module's docs).
+#[allow(clippy::too_many_arguments)]
+pub(in super::super) fn branch(base: Args, file: &str, alts: &str, reps: u32, horizon: f32, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<(), String> {
+    let t0 = std::time::Instant::now();
+    let bytes = std::fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+    let m: Moment = bincode::deserialize(&bytes).map_err(|e| format!("{file}: {e}"))?;
+    if m.head != HEAD {
+        return Err(format!("{file}: not a league save ({:?})", m.head));
+    }
+    let r = Run::from_save(&m.run)?;
+    let alts = parse_alts(alts, horizon)?;
+    println!("branch-save path={file} bytes={} read_ms={:.0} at={:.1} plan={} depth={} seed={}", bytes.len(), t0.elapsed().as_secs_f64() * 1e3, m.at, m.spec, r.depth, r.seed);
+    // One planet landed for every run, each run's save read onto the last
+    // one's world (see `run_once`).
+    let mut app = offscreen(planet_args(&base, &r), (320, 200), device, queue)?;
+    let mut all: Vec<(String, Vec<Outcome>)> = Vec::new();
+    for alt in &alts {
+        let mut runs = Vec::new();
+        for rep in 0..reps.max(1) {
+            let o = run_once(&mut app, &r, &m, alt, horizon)?;
+            let marks = o.marks.map(|x| x.map_or("-".to_string(), |v| v.to_string()));
+            let nums: Vec<String> = NUMS.iter().zip(o.nums).map(|(k, v)| format!("{k}={v:.0}")).collect();
+            println!(
+                "branch alt={} rep={rep} at={:.0} horizon={horizon:.0} how={} secs={:.1} {} mould30={} mould60={} mould120={} load_ms={:.0} wall={:.1}",
+                alt.name,
+                m.at,
+                o.how,
+                o.secs,
+                nums.join(" "),
+                marks[0],
+                marks[1],
+                marks[2],
+                o.load_ms,
+                o.wall
+            );
+            runs.push(o);
+        }
+        all.push((alt.name.clone(), runs));
+    }
+    for (name, runs) in &all {
+        let n = runs.len() as f32;
+        let stat = |f: &dyn Fn(&Outcome) -> Option<f32>| {
+            let v: Vec<f32> = runs.iter().filter_map(f).collect();
+            if v.is_empty() {
+                return "-".to_string();
+            }
+            let k = v.len() as f32;
+            let mean = v.iter().sum::<f32>() / k;
+            let sd = if v.len() > 1 { (v.iter().map(|x| (x - mean).powi(2)).sum::<f32>() / (k - 1.0)).sqrt() } else { 0.0 };
+            format!("{mean:.0}~{sd:.0}")
+        };
+        let mut parts: Vec<String> = (0..NUMS.len()).map(|i| format!("{}={}", NUMS[i], stat(&|o: &Outcome| Some(o.nums[i])))).collect();
+        for (i, s) in [30, 60, 120].into_iter().enumerate() {
+            parts.push(format!("mould{s}={}", stat(&|o: &Outcome| o.marks[i].map(|v| v as f32))));
+        }
+        let won = runs.iter().filter(|o| o.how == "won").count();
+        let lost = runs.iter().filter(|o| o.how == "lost").count();
+        let wall = runs.iter().map(|o| o.wall).sum::<f32>() / n;
+        println!("branch-sum alt={name} n={} won={won} lost={lost} {} wall={wall:.1}", runs.len(), parts.join(" "));
+    }
+    Ok(())
+}
+
+/// One run of alternative `alt` from moment `m` on `app`'s planet, for
+/// `horizon` game seconds or to the planet's verdict.
+///
+/// The save is read onto the world `app` holds (`resume.rs`'s
+/// `read_planet`), the first run's landed as `play` lands it, each later
+/// run's the one before it played. Landing the planet afresh for each run
+/// spent 16-24 s of software Vulkan on step 5's head start alone. A world
+/// landed with no head start (`grow=0`) is *not* the same: the same
+/// alternative then played to another outcome (slime change -4,779 in
+/// 60 s against -4,316), so some state outside `World::save_state` follows
+/// the landing. A reused world gives a run the fresh one's numbers
+/// (11-30, step 5 seed 3 at 90 s, software Vulkan: a fresh landing, then
+/// `force=expand` and the plan again on the reused world, matched to the
+/// walker what each played on a fresh landing), and loads in
+/// about 0.2 s.
+fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Result<Outcome, String> {
+    let t0 = std::time::Instant::now();
+    let old = app.game.take().ok_or("branch: no planet landed")?;
+    let Game { world, .. } = old;
+    app.game = Some(Game::from_save(&m.game, &m.tag, world)?);
+    app.mission = m.mission.clone();
+    app.mission_sec = m.mission_sec;
+    // The window's own notes of the game, as `App::start` leaves them for
+    // a new one: a soldier's look each (the last run's held more soldiers
+    // than the save: an index past the end on the first step), no marks,
+    // and no hit-stop holding the steps (the save carries none).
+    if let Some(g) = app.game.as_ref() {
+        app.looks = g.soldiers.iter().map(Look::new).collect();
+    }
+    app.blooks.clear();
+    app.tracers.clear();
+    (app.stop, app.stop_cool, app.trauma) = (0.0, 0.0, 0.0);
+    // The alternative's dials are the plan's last, so they win over its
+    // own (`Plan::parse` reads left to right).
+    let extra: Vec<String> = alt.dials.iter().map(|(k, v)| format!("{k}={v}")).collect();
+    let spec = if extra.is_empty() { m.spec.clone() } else { format!("{},{}", m.spec, extra.join(",")) };
+    let mut drv = Driver::new(&spec, r)?;
+    drv.last_sec = m.last_sec;
+    strat::arm_groups(r);
+    strat::branch::restore_memory(&m.mem, &drv.hand, &alt.dials, alt.force.as_ref().map(|(p, s)| (p.as_str(), m.at + s)))?;
+    let load_ms = t0.elapsed().as_secs_f32() * 1e3;
+    let t1 = std::time::Instant::now();
+    let g = app.game.as_ref().unwrap();
+    let step = g.rules.frame_ticks as f32 / g.rules.tps as f32;
+    let lost = |g: &Game<GpuWorld>| (g.soldiers.len() - g.alive()) as f32;
+    let start = [g.mould as f32, g.killed as f32, lost(g), g.lost_buildings as f32, g.bank, g.income()];
+    let mut marks = [None; 3];
+    loop {
+        app.follow_mission();
+        let verdict = app.mission.as_ref().and_then(|t| t.verdict);
+        let g = app.game.as_mut().unwrap();
+        let since = g.time() - m.at;
+        for (i, s) in [30.0, 60.0, 120.0].into_iter().enumerate() {
+            if marks[i].is_none() && since >= s {
+                marks[i] = Some(g.mould);
+            }
+        }
+        if verdict.is_some() || g.end.is_some() || since >= horizon {
+            break;
+        }
+        drv.moves(g);
+        app.step(step);
+        app.settle();
+    }
+    let g = app.game.as_ref().unwrap();
+    let verdict = app.mission.as_ref().and_then(|t| t.verdict);
+    let how = match (verdict, g.end) {
+        (Some(v), _) if v.stars > 0 => "won",
+        (Some(_), _) | (None, Some(_)) => "lost",
+        (None, None) => "open",
+    };
+    let now = [g.mould as f32, g.killed as f32, lost(g), g.lost_buildings as f32, g.bank, g.income()];
+    let mut nums = [0.0; 6];
+    for i in 0..6 {
+        nums[i] = now[i] - start[i];
+    }
+    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn alternatives_read_dials_and_a_forced_posture() {
+        let a = parse_alts("-; think=0,go=4 ;force=attack:30;force=expand", 60.0).unwrap();
+        assert_eq!(a.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["-", "think=0,go=4", "force=attack:30", "force=expand"]);
+        assert!(a[0].dials.is_empty() && a[0].force.is_none());
+        assert_eq!(a[1].dials, [("think".to_string(), "0".to_string()), ("go".to_string(), "4".to_string())]);
+        assert_eq!(a[2].force, Some(("attack".to_string(), 30.0)));
+        // Held for the horizon when no seconds are given.
+        assert_eq!(a[3].force, Some(("expand".to_string(), 60.0)));
+        assert_eq!(parse_alts("", 60.0).unwrap().len(), 1);
+        // A preset would replace the whole plan; a dial that is not one fails.
+        assert!(parse_alts("rush", 60.0).is_err());
+        assert!(parse_alts("nodial=1", 60.0).is_err());
+    }
+}

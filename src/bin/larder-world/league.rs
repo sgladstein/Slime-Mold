@@ -15,6 +15,10 @@
 //!   (`safe`, `fair`, `hard`, 2026-11-28) is the star-map fork it takes at
 //!   each step (`pick_pip`); without it, Fair, as before.
 //!
+//! - `save_at=T1/T2 saves=DIR` on either job saves the game at those
+//!   seconds; `branch=FILE alts=A;B reps=K horizon=H` plays alternatives
+//!   from a save (`league/saves.rs`, 2026-11-30).
+//!
 //! A plan that starts `util:` is the utility bot's weights (`utility.rs`)
 //! with its own `shop` and `cards`; any other is the strategy bot's.
 //!
@@ -38,6 +42,8 @@ use slime_mould::mould::route::{self, Pip};
 use slime_mould::mould::run::{self, Pick, ITEMS};
 use slime_mould::mould::turrets::TurretKind;
 use slime_mould::mould::larder_world::QUICK;
+
+pub(super) mod saves;
 
 /// The unlocks a plan may build with, as `Run::has` keys.
 const UNLOCKS: [&str; 9] = ["walls", "turret", "mortar", "sprayer", "hunter", "blast", "mine", "cord", "gas"];
@@ -439,9 +445,9 @@ pub(super) struct Played {
     pub found: u32,
 }
 
-/// Plays the run's current planet with plan `spec` to its verdict or
-/// `secs` game seconds (0: its clock and a minute).
-pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Played, String> {
+/// The window's arguments for the run's current planet, as a league game
+/// lands it.
+fn planet_args(base: &Args, r: &Run) -> Args {
     let l = r.level();
     let mut args = base.clone();
     args.seed = l.seed;
@@ -450,16 +456,74 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     args.squads = true;
     args.map = None;
     args.mission = None;
-    let hand = hand_for(spec, r);
-    let pl = shop_plan(spec)?;
-    // The tools pass needs the run's unlocks (`own`), which the hand's
-    // spec carries and the shop plan does not.
-    let tool_plan = hand.strip_prefix("strat:").map(Plan::parse).transpose()?.filter(|p| p.mines > 0 || p.blast > 0);
-    let (aim_hz, kite, mop, standoff) = (pl.aim, pl.kite, pl.mop, pl.standoff);
-    // Between turns: at the aim rate, or five times a second to kite.
-    let tick_hz = if kite > 0.0 { aim_hz.max(5.0) } else { aim_hz };
+    args
+}
+
+/// The bot's moves in a league game, a frame at a time: the plan's turn
+/// once a game second (the tools pass, then the hand), and between turns
+/// the volley and the kiting (`strat::between`). Shared by `play` and the
+/// branches from a save (`saves::branch`), so a branch plays as the game
+/// it was saved from.
+struct Driver {
+    hand: String,
+    tool_plan: Option<Plan>,
+    aim_hz: f32,
+    kite: f32,
+    mop: u32,
+    standoff: f32,
+    tick_hz: f32,
+    /// The last game second a turn was played, and the tick of the next
+    /// move between turns.
+    last_sec: u64,
+    next_aim: u64,
+}
+
+impl Driver {
+    fn new(spec: &str, r: &Run) -> Result<Driver, String> {
+        let hand = hand_for(spec, r);
+        let pl = shop_plan(spec)?;
+        // The tools pass needs the run's unlocks (`own`), which the hand's
+        // spec carries and the shop plan does not.
+        let tool_plan = hand.strip_prefix("strat:").map(Plan::parse).transpose()?.filter(|p| p.mines > 0 || p.blast > 0);
+        let (aim_hz, kite, mop, standoff) = (pl.aim, pl.kite, pl.mop, pl.standoff);
+        // Between turns: at the aim rate, or five times a second to kite.
+        let tick_hz = if kite > 0.0 { aim_hz.max(5.0) } else { aim_hz };
+        Ok(Driver { hand, tool_plan, aim_hz, kite, mop, standoff, tick_hz, last_sec: u64::MAX, next_aim: 0 })
+    }
+
+    /// This frame's moves; true when a turn was played (a new second).
+    fn moves(&mut self, g: &mut Game<GpuWorld>) -> bool {
+        let sec = g.world.ticks() / g.rules.tps as u64;
+        if sec != self.last_sec {
+            self.last_sec = sec;
+            if let Some(tp) = &self.tool_plan {
+                strat::tools(g, tp);
+            }
+            hands::plan(g, &self.hand);
+            true
+        } else {
+            if self.tick_hz > 1.0 && g.world.ticks() >= self.next_aim {
+                // Between turns the volley follows the slime (`Plan::aim`) and
+                // the squad keeps its distance (`Plan::kite`).
+                self.next_aim = g.world.ticks() + (g.rules.tps as f32 / self.tick_hz).round().max(1.0) as u64;
+                strat::between(g, self.aim_hz > 1.0, self.kite, self.mop, self.standoff);
+            }
+            false
+        }
+    }
+}
+
+/// Plays the run's current planet with plan `spec` to its verdict or
+/// `secs` game seconds (0: its clock and a minute).
+pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::Device, queue: &wgpu::Queue) -> Result<Played, String> {
+    let l = r.level();
+    let args = planet_args(base, r);
+    let mut drv = Driver::new(spec, r)?;
     // The holding groups' own gun, if the run has one (`Plan::arm`).
     strat::arm_groups(r);
+    // The moments to save for branching (`save_at=`, `saves.rs`), latest
+    // first.
+    let mut save_at = saves::wanted();
     // **A league game filmed** (11-28, the bot thread: the bare look= start
     // lands with none of a run's upgrades, so it shows nothing of the game
     // a league job plays): `LARDER_FILM=DIR` with `LARDER_FILM_AT=5,30,60`
@@ -479,7 +543,6 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let step = g.rules.frame_ticks as f32 / g.rules.tps as f32;
     let limit = if secs > 0.0 { secs } else { g.rules.cap + 60.0 };
     let start_mould = g.mould;
-    let mut last_sec = u64::MAX;
     let mut marks: Vec<String> = Vec::new();
     let mut fell: Vec<String> = Vec::new();
     let (mut peak_mould, mut min_alive) = (start_mould, usize::MAX);
@@ -500,7 +563,6 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let (mut low, mut harvested, mut moved, mut stall) = (start_mould, 0.0f32, 0.0f32, 0.0f32);
     let mut origin_low = u32::MAX;
     let t0 = std::time::Instant::now();
-    let mut next_aim = 0u64;
     loop {
         app.follow_mission();
         let verdict = app.mission.as_ref().and_then(|m| m.verdict);
@@ -515,13 +577,15 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         if verdict.is_some() || g.end.is_some() || since > limit {
             break;
         }
+        // Saved before this frame's moves, so a branch's first frame
+        // plays them as this game would have.
+        if save_at.last().is_some_and(|&a| since >= a) {
+            save_at.retain(|&a| since < a);
+            saves::write(&mut app, r, spec, drv.last_sec)?;
+        }
+        let g = app.game.as_mut().unwrap();
         let sec = g.world.ticks() / g.rules.tps as u64;
-        if sec != last_sec {
-            last_sec = sec;
-            if let Some(tp) = &tool_plan {
-                strat::tools(g, tp);
-            }
-            hands::plan(g, &hand);
+        if drv.moves(g) {
             peak_mould = peak_mould.max(g.mould);
             let members = g.stand.live.filter(|h| h.origin).map(|h| h.members);
             let worn = members.is_some_and(|n| n < origin_low);
@@ -556,11 +620,6 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
                 // so `marks`' four numbers keep their meaning for league.py.
                 fell.push(format!("{}:{}/{}/{}", sec, g.soldiers.len() - g.alive(), g.fell_bitten, g.fell_burned));
             }
-        } else if tick_hz > 1.0 && g.world.ticks() >= next_aim {
-            // Between turns the volley follows the slime (`Plan::aim`) and
-            // the squad keeps its distance (`Plan::kite`).
-            next_aim = g.world.ticks() + (g.rules.tps as f32 / tick_hz).round().max(1.0) as u64;
-            strat::between(g, aim_hz > 1.0, kite, mop, standoff);
         }
         app.step(step);
         app.settle();
@@ -693,8 +752,51 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
             spec.hash(&mut h);
             let name = format!("{dir}/obs-{}-{}-{}-{:08x}.csv", r.depth, r.seed, r.pip().name().to_lowercase(), h.finish() as u32);
             let won = u8::from(how == "won");
-            let body: String = rows.iter().map(|x| format!("{x},{won},{end:.0},{}\n", l.tier.name())).collect();
-            let text = format!("# depth={} seed={} pip={} plan={spec}\n{head},won,end,tier\n{body}", r.depth, r.seed, r.pip().name().to_lowercase());
+            // The planet's step, pip and landing bank on every row (11-30
+            // review: the net was never told how hard a planet is).
+            let kit = format!("{},{},{:.0}", r.depth, r.pip().name().to_lowercase(), g.ledger.start);
+            let body: String = rows.iter().map(|x| format!("{x},{won},{end:.0},{},{kit}\n", l.tier.name())).collect();
+            let text = format!("# depth={} seed={} pip={} plan={spec}\n{head},won,end,tier,depth,pip,start_bank\n{body}", r.depth, r.seed, r.pip().name().to_lowercase());
+            if let Err(e) = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&name, text)) {
+                eprintln!("LARDER_OBS {name}: {e}");
+            }
+        }
+    }
+    // Each building's place and fate (`think::log_buildings`), for a net
+    // that ranks where to build (owner 11-30): the ledger's account of it
+    // (`ledger::Built`) and how it stood at the end.
+    if let (Ok(dir), Some((head, rows))) = (std::env::var("LARDER_OBS"), strat::building_rows()) {
+        if !rows.is_empty() {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            spec.hash(&mut h);
+            let name = format!("{dir}/bld-{}-{}-{}-{:08x}.csv", r.depth, r.seed, r.pip().name().to_lowercase(), h.finish() as u32);
+            let won = u8::from(how == "won");
+            let secs = |t: Option<u64>| t.map_or(String::new(), |t| format!("{:.0}", g.at_secs(t)));
+            let body: String = rows
+                .iter()
+                .enumerate()
+                .map(|(i, x)| {
+                    let b = g.buildings.get(i);
+                    let a = g.ledger.built.get(i).copied().unwrap_or_default();
+                    format!(
+                        "{x},{},{:.2},{},{},{},{:.0},{:.0},{},{won},{end:.0},{},{},{},{:.0}\n",
+                        u8::from(b.is_some_and(|b| b.alive)),
+                        b.map_or(0.0, |b| b.hp / b.max_hp.max(1.0)),
+                        secs(a.placed),
+                        secs(a.gone),
+                        u8::from(a.fell),
+                        a.drew,
+                        a.paid,
+                        secs(a.back),
+                        l.tier.name(),
+                        r.depth,
+                        r.pip().name().to_lowercase(),
+                        g.ledger.start
+                    )
+                })
+                .collect();
+            let text = format!("# depth={} seed={} pip={} plan={spec}\n{head},alive,hp,placed,gone,fell,drew,paid,back,won,end,tier,depth,pip,start_bank\n{body}", r.depth, r.seed, r.pip().name().to_lowercase());
             if let Err(e) = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&name, text)) {
                 eprintln!("LARDER_OBS {name}: {e}");
             }

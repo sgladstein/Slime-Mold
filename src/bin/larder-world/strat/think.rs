@@ -50,7 +50,7 @@ const EDGE: f32 = 1.5;
 /// Pumps the commander will stand at once.
 const MOST_PUMPS: u32 = 8;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub(super) enum Posture {
     /// Pump the good safe crystals; soldiers enough to guard them.
     #[default]
@@ -70,6 +70,11 @@ pub(super) enum Posture {
 impl Posture {
     pub const ALL: [Posture; 6] = [Posture::Expand, Posture::Fortify, Posture::Harvest, Posture::Attack, Posture::FallBack, Posture::MopUp];
 
+    /// The posture of a key (`key`), for a forced posture (`force=`).
+    pub fn parse(k: &str) -> Option<Posture> {
+        Posture::ALL.into_iter().find(|p| p.key() == k)
+    }
+
     fn key(self) -> &'static str {
         match self {
             Posture::Expand => "expand",
@@ -82,7 +87,7 @@ impl Posture {
     }
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 struct Snap {
     t: f32,
     mould: f32,
@@ -93,8 +98,10 @@ struct Snap {
     army: f32,
 }
 
-/// What the commander remembers across thoughts.
-#[derive(Default)]
+/// What the commander remembers across thoughts. Serialized with the
+/// strategy bot's memory in a league save (`strat/branch.rs`), so a
+/// branch carries on the commander's clocks and rates.
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct Mind {
     pub posture: Posture,
     since: f32,
@@ -106,7 +113,7 @@ pub(super) struct Mind {
     /// The army when falling back started.
     fell_from: f32,
     /// The plan as given: the dials the commander leaves alone.
-    base: Option<Plan>,
+    pub(super) base: Option<Plan>,
     /// Soldiers at the first thought (the landing's), for losses.
     landed: u32,
     /// Where the squad stands guard while fortifying: the pump pressed most.
@@ -116,9 +123,18 @@ pub(super) struct Mind {
     pwin: Vec<(f32, f32)>,
     /// The observation rows (`LARDER_OBS`), one a thought.
     pub obs: Vec<String>,
+    /// One entry a building (`LARDER_OBS` building rows, as
+    /// `Game::buildings`): its row as first seen, then thoughts it stood,
+    /// thoughts it was working (a turret that fired, a pump that drew) and
+    /// the slime touching it summed over thoughts.
+    pub built: Vec<(String, u32, u32, u64)>,
     /// Seconds in each posture, for the league's row, and changes.
     pub secs: [u32; 6],
     pub changes: u32,
+    /// A posture forced until a game second (`force=` on a league branch,
+    /// `strat/branch.rs`): the decision-level test plays an alternative
+    /// to the rule's choice from one saved moment.
+    forced: Option<(Posture, f32)>,
 }
 
 /// The reads, for the decision and the log line.
@@ -176,10 +192,18 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
             mm.mind.pwin.retain(|x| x.0 >= t - 60.0);
         }
     }
-    let (pick, why) = decide(g, mm, &r);
+    let (rule, why) = decide(g, mm, &r);
+    let (pick, explored, prob) = explore(mm, rule, t);
+    let why = if explored { "exploring" } else { why };
+    // A forced posture (`force=`, a league branch) overrides the rule and
+    // exploration until its time; an observation row logs it as the pick, beside the
+    // rule's.
+    let forced = mm.mind.forced.filter(|f| t < f.1).map(|f| f.0);
+    let (pick, why) = forced.map_or((pick, why), |f| (f, "forced"));
     if logging() {
-        let row = obs_row(g, mm, sense, range, m, &r, pick);
+        let row = obs_row(g, mm, sense, range, m, &r, pick, (rule, explored, prob));
         mm.mind.obs.push(row);
+        log_buildings(g, mm, sense, range, &r, pick);
     }
     let mind = &mut mm.mind;
     let i = Posture::ALL.iter().position(|&p| p == mind.posture).unwrap_or(0);
@@ -216,6 +240,13 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
 }
 
 impl Mind {
+    /// Holds posture `p` until game second `until` (`forced`), from the
+    /// next turn: the commander thinks then, not up to [`EVERY`] s later.
+    pub(super) fn force(&mut self, p: Posture, until: f32) {
+        self.forced = Some((p, until));
+        self.next = 0.0;
+    }
+
     fn posture_out(&self) -> bool {
         matches!(self.posture, Posture::Attack | Posture::Harvest | Posture::MopUp)
     }
@@ -455,7 +486,7 @@ const CELL: f32 = 0.5;
 
 /// The columns of a row, for the file's header.
 pub(super) fn obs_header() -> String {
-    let mut h = vec!["t", "mould", "grow", "net_out", "kill", "lost", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "posture"].into_iter().map(String::from).collect::<Vec<_>>();
+    let mut h = vec!["t", "mould", "grow", "net_out", "kill", "lost", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "posture", "rule", "explored", "prob", "standing"].into_iter().map(String::from).collect::<Vec<_>>();
     for y in 0..GRID {
         for x in 0..GRID {
             h.push(format!("g{y}{x}"));
@@ -464,8 +495,10 @@ pub(super) fn obs_header() -> String {
     h.join(",")
 }
 
-fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32, f32), r: &Read, pick: Posture) -> String {
-    let p = Posture::ALL.iter().position(|&x| x == pick).unwrap_or(0);
+#[allow(clippy::too_many_arguments)]
+fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32, f32), r: &Read, pick: Posture, how: (Posture, bool, f32)) -> String {
+    let at = |q: Posture| Posture::ALL.iter().position(|&x| x == q).unwrap_or(0);
+    let p = at(pick);
     let mut v = vec![
         format!("{:.0}", g.time()),
         format!("{:.0}", r.mould),
@@ -482,9 +515,143 @@ fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32,
         format!("{:.1}", r.income),
         format!("{:.0}", g.bank),
         p.to_string(),
+        at(how.0).to_string(),
+        u8::from(how.1).to_string(),
+        format!("{:.3}", how.2),
+        g.buildings.iter().filter(|b| b.alive).count().to_string(),
     ];
     v.extend(grid(sense, range, m).iter().map(|n| n.to_string()));
     v.join(",")
+}
+
+/// **Exploration** (`Plan::explore`, 11-30): on a settled thought (the
+/// posture held `DWELL`), with chance `explore`, a posture other than mop
+/// up drawn evenly in place of the rule's; returns the posture taken,
+/// whether it was drawn, and the chance this policy had of taking it, so
+/// a learner can weigh each logged choice. Drawn from a hash of the plan,
+/// the clock and the changes so far: a game replays the same.
+fn explore(mm: &Memory, rule: Posture, t: f32) -> (Posture, bool, f32) {
+    let e = mm.mind.base.as_ref().map_or(0.0, |b| b.explore);
+    let settled = t - mm.mind.since >= DWELL;
+    if e <= 0.0 || !settled || rule == Posture::MopUp {
+        return (rule, false, 1.0);
+    }
+    const OPTS: [Posture; 5] = [Posture::Expand, Posture::Fortify, Posture::Harvest, Posture::Attack, Posture::FallBack];
+    let k = OPTS.len() as f32;
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (&mm.spec, t.to_bits(), mm.mind.changes).hash(&mut h);
+    let h = h.finish();
+    let u = (h % 1_000_000) as f32 / 1_000_000.0;
+    let draw = OPTS[((h / 1_000_000) % OPTS.len() as u64) as usize];
+    let p_of = |q: Posture| e / k + if q == rule { 1.0 - e } else { 0.0 };
+    if u < e {
+        (draw, true, p_of(draw))
+    } else {
+        (rule, false, p_of(rule))
+    }
+}
+
+/// The columns of a building row as first seen (`log_buildings`); the
+/// league adds its fate (`league::play`).
+pub(super) fn bld_header() -> String {
+    let mut h = vec!["i", "kind", "t", "posture", "d_crystal", "d_pump", "d_home", "d_mid", "between", "open_near", "open_far", "len", "bank", "army", "mould", "income"]
+        .into_iter()
+        .map(String::from)
+        .collect::<Vec<_>>();
+    for y in 0..BGRID {
+        for x in 0..BGRID {
+            h.push(format!("b{y}{x}"));
+        }
+    }
+    h.extend(["stood", "working", "touch"].map(String::from));
+    h.join(",")
+}
+
+/// Squares across the grid round a building.
+const BGRID: usize = 5;
+
+/// **Building rows** (11-30, the owner's "how does it decide where to
+/// build the walls?"): the bot's defences are a fixed template
+/// (`strat::defences`); a net that ranks candidate spots needs each
+/// building's place and what came of it. Each thought notes buildings new
+/// since the last (where they stand against crystals, pumps, home and the
+/// slime, the open ground round them, a 5x5 slime grid from the squares the
+/// turn already read) and counts how the standing ones fare. Distances are
+/// in gun ranges, so maps of any scale compare.
+fn log_buildings(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f32, r: &Read, pick: Posture) {
+    let range = range.max(1.0);
+    let home = mm.home.unwrap_or(g.larder);
+    let mid = sense.middle();
+    let cs = g.world.crystals();
+    let p = Posture::ALL.iter().position(|&x| x == pick).unwrap_or(0);
+    for (i, b) in g.buildings.iter().enumerate() {
+        if i == mm.mind.built.len() {
+            let at = b.at;
+            let d_crystal = (0..cs.len()).map(|c| (dist(at, cs[c].0) - g.world.crystal_r(c)).max(0.0)).fold(f32::INFINITY, f32::min);
+            let d_pump = g
+                .buildings
+                .iter()
+                .enumerate()
+                .filter(|&(j, o)| j != i && o.alive && o.kind == Kind::Pump)
+                .map(|(_, o)| dist(at, o.at))
+                .fold(f32::INFINITY, f32::min);
+            // +1: the spot lies straight between home and the slime's
+            // middle; -1: behind home.
+            let between = mid.map_or(0.0, |m| {
+                let (ax, ay) = (at.0 - home.0, at.1 - home.1);
+                let (bx, by) = (m.0 - at.0, m.1 - at.1);
+                let n = (ax.hypot(ay) * bx.hypot(by)).max(1e-3);
+                (ax * bx + ay * by) / n
+            });
+            let open = |rad: f32| {
+                (0..8)
+                    .filter(|k| {
+                        let a = *k as f32 / 8.0 * std::f32::consts::TAU;
+                        g.ground(at.0 + rad * a.cos(), at.1 + rad * a.sin())
+                    })
+                    .count()
+            };
+            let len = match b.kind {
+                Kind::Wall { to } => dist(at, to) / range,
+                _ => 0.0,
+            };
+            let fin = |x: f32| if x.is_finite() { format!("{:.2}", x / range) } else { String::new() };
+            let mut v = vec![
+                i.to_string(),
+                b.kind.name().replace(' ', "_"),
+                format!("{:.0}", g.time()),
+                p.to_string(),
+                fin(d_crystal),
+                fin(d_pump),
+                fin(dist(at, home)),
+                mid.map_or(String::new(), |m| fin(dist(at, m))),
+                format!("{between:.2}"),
+                open(0.5 * range).to_string(),
+                open(range).to_string(),
+                format!("{len:.2}"),
+                format!("{:.0}", g.bank),
+                format!("{:.0}", r.army),
+                format!("{:.0}", r.mould),
+                format!("{:.1}", r.income),
+            ];
+            let cell = CELL * range;
+            let half = (BGRID as f32 - 1.0) / 2.0;
+            for y in 0..BGRID {
+                for x in 0..BGRID {
+                    let q = (at.0 + (x as f32 - half) * cell, at.1 + (y as f32 - half) * cell);
+                    v.push(sense.mass_near(q, 0.5 * cell).to_string());
+                }
+            }
+            mm.mind.built.push((v.join(","), 0, 0, 0));
+        }
+        let e = &mut mm.mind.built[i];
+        if b.alive {
+            e.1 += 1;
+            e.2 += u32::from(b.working);
+            e.3 += u64::from(b.touching);
+        }
+    }
 }
 
 /// Slime round the squad: `GRID` x `GRID` squares of `CELL` gun ranges,

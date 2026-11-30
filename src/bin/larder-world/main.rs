@@ -2780,6 +2780,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut runbot: Option<(u64, u32)> = None;
     // `league=...` and `plan=PLAN`: the strategy league (`league.rs`).
     let (mut league_job, mut league_plan) = (None::<league::Job>, String::new());
+    // `branch=FILE alts=A;B reps=K horizon=H`: alternatives played from a
+    // league save (`league/saves.rs`; `save_at=` and `saves=` write them).
+    let (mut branch, mut alts, mut reps, mut horizon) = (None::<String>, String::new(), 3u32, 60.0f32);
     // `gunlab=DEPTH:SEED[:SECS]` with `deck=CARDS` (and `gun=KIND`): one
     // deck on one planet with the bot hand (`runbot::gun_lab`).
     let mut gunlab: Option<(u32, u64, f32)> = None;
@@ -2947,6 +2950,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "look" => look = Some(v.to_string()),
             "league" => league_job = Some(league::parse(v)?),
             "plan" => league_plan = v.to_string(),
+            "save_at" => league::saves::set_at(v)?,
+            "saves" => league::saves::set_dir(v),
+            "branch" => branch = Some(v.to_string()),
+            "alts" => alts = v.to_string(),
+            "reps" => reps = v.parse()?,
+            "horizon" => horizon = v.parse()?,
             "gunlab" => {
                 let w: Vec<&str> = v.split(':').collect();
                 let depth = w.first().ok_or("gunlab=DEPTH:SEED[:SECS]")?.parse::<u32>()?.clamp(1, slime_mould::mould::run::PLANETS);
@@ -3251,6 +3260,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let (device, queue) = gpu().ok_or("no GPU adapter")?;
         bench(args, &Bench { secs, hand, fps, screen, stamps, grid, sound: wav, fast, passes, settle, squad1, spread, view: centre, viewpasses }, &device, &queue)?;
         println!("  machine at the end: {}", machine());
+        return Ok(());
+    }
+    if let Some(file) = branch {
+        let (device, queue) = gpu().ok_or("no GPU adapter")?;
+        league::saves::branch(base, &file, &alts, reps, horizon, &device, &queue)?;
         return Ok(());
     }
     if let Some(job) = league_job {

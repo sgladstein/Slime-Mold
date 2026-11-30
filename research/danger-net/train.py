@@ -154,18 +154,24 @@ def main(argv):
     # inner seed left out of training, then refit on all training seeds.
     # (First run, 174 games: 300 epochs and l2 1e-4 scored 1.0 against a
     # base rate of 0.55-0.69, accuracy 0.84 but overconfident.)
+    # Picked by cross-validation over the training seeds (each left out in
+    # turn), not one inner seed: on 350 games (11-30) one inner seed chose a
+    # net that scored 0.94 on held-out seed 2 against the base rate's 0.77.
     tseeds = sorted({s for s, _, _ in rows if s != hold})
-    inner = tseeds[-1]
-    itr = np.array([s != inner for s, _, _ in rows if s != hold])
+    tr_seed = np.array([s for s, _, _ in rows if s != hold])
     best = None
-    for hidden in (8, 16, 32):
-        for l2 in (1e-3, 1e-2, 3e-2):
-            for epochs in (5, 15, 40):
-                p = train_mlp(Xtr[itr], ytr[itr], hidden=hidden, epochs=epochs, l2=l2)
-                v = logloss(predict(p, Xtr[~itr]), ytr[~itr])
+    for hidden in (8, 16):
+        for l2 in (1e-2, 3e-2, 1e-1):
+            for epochs in (5, 15):
+                vs = []
+                for inner in tseeds:
+                    itr = tr_seed != inner
+                    p = train_mlp(Xtr[itr], ytr[itr], hidden=hidden, epochs=epochs, l2=l2)
+                    vs.append(logloss(predict(p, Xtr[~itr]), ytr[~itr]))
+                v = float(np.mean(vs))
                 if best is None or v < best[0]:
                     best = (v, hidden, l2, epochs)
-    print(f"chosen on inner seed {inner}: hidden {best[1]}, l2 {best[2]}, epochs {best[3]} (inner log loss {best[0]:.3f})")
+    print(f"chosen by {len(tseeds)}-fold seed cross-validation: hidden {best[1]}, l2 {best[2]}, epochs {best[3]} (mean log loss {best[0]:.3f})")
     params = train_mlp(Xtr, ytr, hidden=best[1], l2=best[2], epochs=best[3])
     net = logloss(predict(params, Xte), yte)
     acc = float(np.mean((predict(params, Xte) > 0.5) == (yte > 0.5)))
