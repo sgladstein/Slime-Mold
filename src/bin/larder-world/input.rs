@@ -418,7 +418,7 @@ impl App {
                     self.larder_sel = false;
                 }
                 HudEvent::Deselect(k) => self.controls.selected.retain(|&q| q != k),
-                ev @ (HudEvent::Squad(_) | HudEvent::SquadInto(_) | HudEvent::SquadLink(_) | HudEvent::SquadSplit | HudEvent::SquadCombine | HudEvent::SquadFree) => self.squad_panel_event(ev),
+                ev @ (HudEvent::Squad(_) | HudEvent::SquadInto(_) | HudEvent::SquadLink(_) | HudEvent::SquadSplit | HudEvent::SquadSplitOff(_) | HudEvent::SquadCombine | HudEvent::SquadFree) => self.squad_panel_event(ev),
                 HudEvent::Group(g) => self.controls.selected = self.living(&self.controls.groups[g].clone()),
                 HudEvent::Idle => {
                     let after = self.controls.selected.first().copied();
@@ -682,7 +682,7 @@ impl App {
                     // (`Game::wall_snap`, owner 2026-11-30).
                     let snapped = self.game.as_ref().map(|g| g.wall_snap(from, to));
                     if snapped == Some(None) {
-                        self.hud.alert("Can't build a wall there: all rock under this line", None, theme::WARN);
+                        self.hud.alert("Can't build a wall there: only rock or water under this line", None, theme::WARN);
                     }
                     if let (Some(g), Some(Some((from, to)))) = (self.game.as_mut(), snapped) {
                         let price = g.wall_price(from, to);

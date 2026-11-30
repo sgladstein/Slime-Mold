@@ -24,12 +24,12 @@
 //!   out the far side), and the wall's round end adds half a width more:
 //!   on a slanted rock face the wall's side still meets the rock.
 //!
-//! **Deep water does not stop a wall** (`STOP_AT_WATER` false): the slime
-//! crawls through deep water (`BigParams::deep_step`, 0.4 of a wet step),
-//! so a wall ended at a shore leaves it a slow way round, and a wall laid
-//! over water does block it (its cells are agar, so they are written).
-//! The owner's message named water too; this is the choice put to him on
-//! 2026-11-30, and the switch is the constant.
+//! **Deep water stops a wall too** (`STOP_AT_WATER`; his card,
+//! 2026-11-30 18:37Z, "Stop at rock and water", over crossing it). The
+//! slime still crawls through deep water (`BigParams::deep_step`, about a
+//! fifth of its pace on dry ground), so a wall ended at a shore leaves it
+//! a slow way round; walls laid over water before this did block it
+//! (its cells are agar, so they are written). `false` is the other side.
 //!
 //! What counts as a blocker is `World::clear` (rock, a standing wall, the
 //! rim; shots stop there too) or, with `STOP_AT_WATER`, `World::open`.
@@ -47,7 +47,7 @@ pub const SNAP_WIDTHS: f32 = 2.0;
 pub const LAP_WIDTHS: f32 = 1.0;
 
 /// Whether deep water stops a wall as rock does (see the module notes).
-pub const STOP_AT_WATER: bool = false;
+pub const STOP_AT_WATER: bool = true;
 
 impl<W: World> Game<W> {
     /// Whether a wall drag stops at fine point `p`: ground the slime can't
@@ -175,6 +175,7 @@ mod tests {
         let (a, b) = g.wall_snap((210.5, 300.5), (302.5, 300.5)).unwrap();
         assert!(a.0 < 220.0 && b.0 > 300.0, "{a:?} {b:?}");
         assert!(g.wall_snap((205.5, 300.5), (215.5, 300.5)).is_none(), "all rock");
+        assert!(g.wall_snap((490.5, 300.5), (530.5, 300.5)).is_none() == STOP_AT_WATER, "all water");
     }
 
     #[test]
@@ -199,10 +200,14 @@ mod tests {
     }
 
     #[test]
-    fn deep_water_does_not_stop_a_wall() {
+    fn deep_water_stops_a_wall_as_rock_does() {
         let g = rocky();
         let (_, b) = g.wall_snap((400.5, 300.5), (600.5, 300.5)).unwrap();
-        assert_eq!(b, (600.5, 300.5), "on across the river (STOP_AT_WATER {STOP_AT_WATER})");
+        if STOP_AT_WATER {
+            assert!(b.0 > 480.0 && b.0 <= 480.0 + LAP_WIDTHS * ww(&g) + 0.5, "{b:?}");
+        } else {
+            assert_eq!(b, (600.5, 300.5), "on across the river");
+        }
     }
 
     #[test]
