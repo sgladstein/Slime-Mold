@@ -207,6 +207,9 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
    mould grid moved to word 16, WSTAT_BYTES 64): time 4K before/after it.
    The PC is busy with bot curves overnight; the retime waits for the
    `gpu-timing.lock` and runs alone, never beside a curve.
+   Also time #1007 (11-30: GPU born/life/count counters in engine.wgsl,
+   wstat grid moved to word 20, WSTAT_BYTES 80): atomics in the walker
+   pass, so 4K step time before and after it.
 5. D8 is decided (Scott 11-28 05:38Z, "Keep it, no new twins"): nothing.
 
 ## Tools, where to look
