@@ -753,7 +753,7 @@ fn the_squad_modes_keys_do_what_the_card_says() {
     assert_eq!(key_of("Attack-move"), Some(KeyCode::KeyR));
     // The fire button (X) and Hold fire (Z) are two buttons (owner
     // 2026-11-21 05:04Z); Formation (T) opens its page.
-    assert_eq!(key_of("Fire: defend"), Some(KeyCode::KeyX));
+    assert_eq!(key_of("Defend"), Some(KeyCode::KeyX));
     assert_eq!(key_of("Hold fire"), Some(KeyCode::KeyZ));
     assert_eq!(key_of("Blob, tight"), Some(KeyCode::KeyT));
     // The sixth column (owner 2026-11-21 06:21Z): Heal, Pump and the wall
@@ -819,7 +819,7 @@ fn hold_fire_toggles_apart_from_the_fire_mode_and_the_formation_page_picks() {
     // Switched while held, they keep holding and fire that way once let go.
     app.hud_event(HudEvent::Command { id: FIRE }).unwrap();
     assert!(all(&app, Stance::HoldFire));
-    assert!(app.model(None, None).commands.iter().any(|c| c.id == FIRE && c.name == "Fire: defend"));
+    assert!(app.model(None, None).commands.iter().any(|c| c.id == FIRE && c.name == "Defend"));
     app.hud_event(HudEvent::Command { id: HOLD_FIRE }).unwrap();
     assert!(all(&app, Stance::Defend), "let go, back to the mode picked: {:?}", stances(&app));
     // The Formation page (2026-11-28): the four shapes, the current one

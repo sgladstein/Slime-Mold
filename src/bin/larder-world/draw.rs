@@ -2480,10 +2480,10 @@ impl App {
         // (owner 19:51Z) and Guard took its F.
         let at = |rts: (u8, u8), sq: (u8, u8)| if squads { sq } else { rts };
         let fire_name = match stance {
-            Some(Stance::HoldFire) => "Fire: hold",
-            Some(Stance::Free) => "Fire: free",
-            Some(Stance::Defend) => "Fire: defend",
-            None if any => "Fire: mixed",
+            Some(Stance::HoldFire) => "Hold fire",
+            Some(Stance::Free) => "Free fire",
+            Some(Stance::Defend) => "Defend",
+            None if any => "Mixed fire",
             None => "Fire",
         };
         let fire_about = format!(
@@ -2524,9 +2524,9 @@ impl App {
                         if r.price > 0.0 { format!("; every shot costs {:.0} food", r.price) } else { String::new() }
                     ),
                     ..Command::new(FIRE, (0, 3), if mode == Some(Stance::Free) { Icon::Target } else { Icon::Eye }, match mode {
-                        Some(Stance::Free) => "Fire: free",
-                        Some(_) => "Fire: defend",
-                        None if any => "Fire: mixed",
+                        Some(Stance::Free) => "Free fire",
+                        Some(_) => "Defend",
+                        None if any => "Mixed fire",
                         None => "Fire",
                     }, KeyCode::KeyX)
                 }
@@ -2621,7 +2621,7 @@ impl App {
                 on: held,
                 why_not: no_sel(),
                 about: "Click to stop the squad shooting by itself, and again to let it fire as the fire button says. Holding the left button still fires its volley at the cursor.".into(),
-                ..Command::new(HOLD_FIRE, (0, 4), Icon::HoldFire, if held { "Hold fire: on" } else { "Hold fire" }, KeyCode::KeyZ)
+                ..Command::new(HOLD_FIRE, (0, 4), Icon::HoldFire, "Hold fire", KeyCode::KeyZ)
             });
             let f = g.active.map(|a| (g.squads[a].formation, g.squads[a].spread));
             let named = f.map(|(f, s)| {
