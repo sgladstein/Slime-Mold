@@ -220,11 +220,36 @@ impl Playlog {
         let full: f32 = g.world.crystals().iter().map(|c| c.1).sum::<f32>();
         // Every 10 s, each crystal's charge left and what the squad took
         // from it (2026-11-21: a review of the owner's planet 1 could not
-        // tell which crystals still fed the slime from the total alone).
+        // tell which crystals still fed the slime from the total alone),
+        // then its covered cells (smoothed, as the ceiling reads them) and
+        // whether the slime holds it (`h`) and the squad guards it (`g`),
+        // or `-` for neither (2026-11-30: a review of his planet 2 had to
+        // replay his game, which drifts after about two minutes, to learn
+        // which crystals the slime counted). `charge/taken/cover/hg`; a
+        // reader that splits on `/` and takes the first two still works.
         let sec = g.time().round() as u64;
         if sec.is_multiple_of(10) {
             let (taken, _) = g.crystal_takes();
-            let each: Vec<String> = g.world.crystals().iter().enumerate().map(|(i, c)| format!("{:.0}/{:.0}", c.1, taken.get(i).copied().unwrap_or(0.0))).collect();
+            let c = &g.ceiling;
+            let each: Vec<String> = g
+                .world
+                .crystals()
+                .iter()
+                .enumerate()
+                .map(|(i, k)| {
+                    let mut f = String::new();
+                    if c.holding.get(i) == Some(&true) {
+                        f.push('h');
+                    }
+                    if c.guarded.get(i) == Some(&true) {
+                        f.push('g');
+                    }
+                    if f.is_empty() {
+                        f.push('-');
+                    }
+                    format!("{:.0}/{:.0}/{:.0}/{f}", k.1, taken.get(i).copied().unwrap_or(0.0), c.cover.get(i).copied().unwrap_or(0.0))
+                })
+                .collect();
             s += &format!("crystals t={sec} {}\n", each.join(" "));
         }
         let p50 = quantile(&mut self.frames, 0.5);
@@ -472,6 +497,34 @@ mod tests {
         // A cut-off line is skipped, not an error.
         let cut = read(&format!("{text}t=4 mould=1"));
         assert_eq!(cut.secs.len(), 4);
+    }
+
+    /// The 10 s crystals line (2026-11-30): each crystal's charge, the
+    /// squad's take, its smoothed cover and whether the slime holds it and
+    /// the squad guards it, as the ceiling read them that second.
+    #[test]
+    fn a_log_writes_each_crystal_held_and_guarded() {
+        let mut g = Game::new(race_world(1, 1, 1_000), Rules::default(), 1);
+        for _ in 0..10 * g.rules.tps {
+            g.step();
+        }
+        // The race world counts no cover, so set what the ceiling read.
+        let n = g.world.crystals().len();
+        assert!(n >= 2, "the race world has crystals");
+        g.ceiling.cover = (0..n).map(|j| j as f64 + 0.4).collect();
+        g.ceiling.holding = (0..n).map(|j| j == 0).collect();
+        g.ceiling.guarded = (0..n).map(|j| j == 1).collect();
+        let text = Playlog::default().second(&g);
+        let line = text.lines().find(|l| l.starts_with("crystals t=10 ")).expect("a crystals line at 10 s");
+        let each: Vec<&str> = line.split_whitespace().skip(2).collect();
+        assert_eq!(each.len(), n, "{line}");
+        for (j, w) in each.iter().enumerate() {
+            let parts: Vec<&str> = w.split('/').collect();
+            assert_eq!(parts.len(), 4, "charge/taken/cover/flags: {w}");
+            assert_eq!(parts[2], j.to_string(), "{w}");
+            assert_eq!(parts[3], ["h", "g"].get(j).copied().unwrap_or("-"), "{w}");
+        }
+        assert_eq!(read(&text).secs.len(), 1, "the second reads back as before");
     }
 
     /// The slime's events (`Playlog::events`, 2026-11-20): a mini-boss's
