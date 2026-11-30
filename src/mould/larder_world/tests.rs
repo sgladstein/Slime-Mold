@@ -2148,6 +2148,42 @@ fn split_off_takes_the_nearest_few() {
     assert_eq!(Cmd::parse(&c.to_line()), Some(c));
 }
 
+/// `Cmd::SplitHurt` takes the `n` most wounded (owner 2026-11-30 20:49Z:
+/// Shift on letting go of Split), the nearest the point among equals, and
+/// replays as `splith`.
+#[test]
+fn split_hurt_takes_the_most_wounded() {
+    let mut g = squads(6);
+    for _ in 0..7 {
+        g.apply(Cmd::Buy);
+    }
+    g.apply(Cmd::Active(0));
+    off_the_crystal(&mut g);
+    let ms = g.members(0);
+    let n = ms.len();
+    assert!(n >= 8, "{n}");
+    let full = g.rules.hp;
+    // Two hurt, one of them badly, far from the point.
+    let (a, b) = (ms[n - 1], ms[n - 2]);
+    g.soldiers[a].hp = full * 0.2;
+    g.soldiers[b].hp = full * 0.6;
+    let m = g.middle(0).unwrap();
+    let p = (m.0 + 30.0, m.1);
+    assert_eq!(g.split_hurt_pick(0, p, 2), vec![a, b], "worst first");
+    // A third: the whole ones nearest the point.
+    let third = g.split_hurt_pick(0, p, 3)[2];
+    assert_eq!(third, g.split_pick(0, p, n).into_iter().find(|&k| k != a && k != b).unwrap());
+    assert!(g.apply(Cmd::SplitHurt(0, 2, p)));
+    let mut got = g.members(g.active.unwrap());
+    got.sort();
+    let mut want = vec![a, b];
+    want.sort();
+    assert_eq!(got, want);
+    assert_eq!(g.members(0).len(), n - 2);
+    let c = Cmd::SplitHurt(0, 3, (1.5, 2.25));
+    assert_eq!(Cmd::parse(&c.to_line()), Some(c));
+}
+
 #[test]
 fn split_join_and_merge_move_soldiers_between_squads() {
     let mut g = squads(6);

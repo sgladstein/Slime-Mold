@@ -126,11 +126,15 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   `Run::turret_loadout`'s cards (the turrets' deck). A loadout with no gun
   fits the turrets' rack. On a planet H opens the panel, paused, with
   nothing for sale; changes apply at once, with no reload.
-- **Split, join, link.** The squad panel's Split opens a row of sizes
-  above it, 1, 2, ¼, ½ and ¾ with "2 of 10" under each; the cursor on one
-  rings the front ones it takes, and a click splits them off (owner
-  2026-11-30 17:45Z: "I should be able to do it from the HUD"). A squad of
-  two splits at once ([stills](../../Reports/split-row-2026-11-30/README.md)). A tap of Y splits off the half nearer the cursor.
+- **Split, join, link.** A click on the squad panel's Split splits off
+  the front half. Held, a slim slider opens over it, the half under the
+  cursor: moving the mouse moves the split a soldier a step ("14 in Squad
+  1 · 2 in Squad 2"), the front ones that go are ringed, and letting go
+  splits; Esc or a right click calls it off. With Shift held as it comes
+  up the most wounded go instead ("2 most hurt in Squad 2"; a click with
+  Shift, the wounded half; `Cmd::SplitHurt`, owner 20:49Z) (owner
+  2026-11-30, 17:45Z to 20:12Z: "You hold and move your mouse and release at the split";
+  [mock-ups and stills](../../Reports/split-row-2026-11-30/README.md)). A tap of Y splits off the half nearer the cursor.
   Held, the wheel picks 1, 2, a
   quarter, the half or three quarters, the ones that will go are ringed
   with "2 of 10" by the cursor, and letting go splits them off (owner

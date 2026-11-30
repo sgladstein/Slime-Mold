@@ -2437,6 +2437,10 @@ impl<W: World> Game<W> {
             }
             Cmd::Split(q, p) if ok(q) => self.split(q as usize, p).is_some(),
             Cmd::SplitOff(q, n, p) if ok(q) => self.split_off(q as usize, p, n as usize).is_some(),
+            Cmd::SplitHurt(q, n, p) if ok(q) => {
+                let m = self.split_hurt_pick(q as usize, p, n as usize);
+                self.split_these(q as usize, m).is_some()
+            }
             Cmd::Join(k, q) if ok(q) && k < self.soldiers.len() && self.soldiers[k].alive => {
                 let from = self.soldiers[k].squad as usize;
                 let q = q as usize;
@@ -2653,11 +2657,36 @@ impl<W: World> Game<W> {
         m
     }
 
+    /// **The wounded a split takes** (owner 2026-11-30 20:49Z: Shift on
+    /// letting go of Split "splits off the most wounded"): squad `q`'s
+    /// `count` members with the least health, ties (a squad all whole)
+    /// going to the nearest `p`, at least one and never all.
+    pub fn split_hurt_pick(&self, q: usize, p: (f32, f32), count: usize) -> Vec<usize> {
+        let mut m = self.members(q);
+        if m.len() < 2 {
+            return Vec::new();
+        }
+        let d = |s: &Soldier| (s.x - p.0).hypot(s.y - p.1);
+        m.sort_by(|&a, &b| {
+            let (sa, sb) = (&self.soldiers[a], &self.soldiers[b]);
+            sa.hp.total_cmp(&sb.hp).then(d(sa).total_cmp(&d(sb))).then(a.cmp(&b))
+        });
+        let n = count.clamp(1, m.len() - 1);
+        m.truncate(n);
+        m
+    }
+
     /// Splits off squad `q`'s `count` members nearest `p` (`split_pick`)
     /// as a new squad, as `split` does with the half.
     pub fn split_off(&mut self, q: usize, p: (f32, f32), count: usize) -> Option<usize> {
         let m = self.split_pick(q, p, count);
-        if m.is_empty() {
+        self.split_these(q, m)
+    }
+
+    /// Squad `q`'s members `m` leave as a new squad (`split_off`,
+    /// `Cmd::SplitHurt`).
+    fn split_these(&mut self, q: usize, m: Vec<usize>) -> Option<usize> {
+        if m.is_empty() || m.len() >= self.members(q).len() {
             return None;
         }
         let n = self.free_squad()?;

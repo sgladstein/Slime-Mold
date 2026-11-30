@@ -393,29 +393,6 @@ pub(super) fn split_sizes(n: usize) -> Vec<usize> {
     v
 }
 
-/// The sizes as the squad panel's Split row marks them (owner
-/// 2026-11-30: "I should be able to do it from the HUD"): the half is
-/// "½" wherever it falls, then 1 and 2 as numbers, then "¼" and "¾".
-pub(super) fn split_marks(n: usize) -> Vec<(String, usize)> {
-    split_sizes(n)
-        .into_iter()
-        .map(|k| {
-            let mark = if k == (n / 2).max(1) {
-                "½".to_string()
-            } else if k <= 2 {
-                k.to_string()
-            } else if k == n / 4 {
-                "¼".to_string()
-            } else if k == 3 * n / 4 {
-                "¾".to_string()
-            } else {
-                k.to_string()
-            };
-            (mark, k)
-        })
-        .collect()
-}
-
 /// The step of `split_sizes(n)` that is the half.
 pub(super) fn split_half(n: usize) -> usize {
     split_sizes(n).iter().position(|&k| k == (n / 2).max(1)).unwrap_or(0)
@@ -957,7 +934,8 @@ impl App {
     /// front ones that size would take.
     pub(super) fn split_preview(&self) -> Vec<usize> {
         if let (None, Some(k), Some(q), Some(g)) = (self.split_count(), self.hud.split_choice(), self.active(), self.game.as_ref()) {
-            return split_front(g, q as usize).map_or_else(Vec::new, |p| g.split_pick(q as usize, p, k));
+            // Shift: the most wounded (`Cmd::SplitHurt`).
+            return split_front(g, q as usize).map_or_else(Vec::new, |p| if self.hud.shift { g.split_hurt_pick(q as usize, p, k) } else { g.split_pick(q as usize, p, k) });
         }
         let (Some((k, _)), Some(q), Some(g)) = (self.split_count(), self.active(), self.game.as_ref()) else { return Vec::new() };
         let p = self.cursor_world().or_else(|| g.middle(q as usize)).unwrap_or_default();
@@ -1570,8 +1548,8 @@ impl App {
             rows,
             split_key: key_name(SPLIT),
             combine_key: key_name(MERGE),
-            split_sizes: if mine < 2 { Vec::new() } else { split_marks(mine) },
             soldiers: mine,
+            split_names: g.active.zip(g.free_squad()).map(|(q, f)| (format!("Squad {}", q + 1), format!("Squad {}", f + 1))),
             split_off: if mine < 2 {
                 Some("A squad of one can't split".into())
             } else if g.free_squad().is_none() {
@@ -1694,6 +1672,15 @@ impl App {
                 // The front half (the way it faces) becomes the new squad.
                 let Some(p) = split_front(g, q) else { return };
                 if g.apply(Cmd::Split(q as u8, p)) {
+                    self.steer_new_squad();
+                }
+            }
+            HudEvent::SquadSplitHurt(k) => {
+                // Shift as Split comes up: the `k` most wounded (0: the
+                // half) leave, and you command them (owner 2026-11-30).
+                let Some(p) = split_front(g, q) else { return };
+                let k = if k == 0 { (g.members(q).len() / 2).max(1) } else { k };
+                if g.apply(Cmd::SplitHurt(q as u8, k.min(255) as u8, p)) {
                     self.steer_new_squad();
                 }
             }
