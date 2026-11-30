@@ -1105,6 +1105,8 @@ struct App {
     /// behind the start menu. The path, the writer, the last second
     /// written, whether the end is written, and the notes dropped (F9).
     log_notes: u32,
+    /// F9's and the autosave's saves in play (`resume.rs`, 2026-11-30).
+    saves: resume::Saves,
     log_path: Option<String>,
     playlog: slime_mould::mould::playlog::Playlog,
     log_sec: u64,
@@ -1334,6 +1336,7 @@ impl App {
             log_sec: 0,
             log_ended: false,
             log_notes: 0,
+            saves: Default::default(),
             log_gun: String::new(),
             trained_seen: 0,
             log_parts: Vec::new(),
@@ -1954,7 +1957,10 @@ impl App {
         let t = g.time();
         let line = slime_mould::mould::playlog::Playlog::note(self.log_notes, t, self.camera.centre(), self.camera.zoom);
         Self::log_write(&self.log_path, &line);
-        self.hud.alert(&format!("Note {} saved at {}:{:02}", self.log_notes, t as u32 / 60, t as u32 % 60), None, theme::ACCENT);
+        // And the game as it stands (owner, 2026-11-30: "I would say F9
+        // saves"), written to `play-saves/` without stopping it.
+        let saved = if self.ask_save(resume::SaveFor::Note(self.log_notes)) { " with a save" } else { "" };
+        self.hud.alert(&format!("Note {}{saved} at {}:{:02}", self.log_notes, t as u32 / 60, t as u32 % 60), None, theme::ACCENT);
     }
 
     /// Appends `text` to the play log (nothing without one).
@@ -2074,6 +2080,8 @@ impl App {
     fn step(&mut self, dt: f32) {
         self.clock += dt;
         self.count_played(dt);
+        // A save taken last frame goes to its thread (`resume.rs`).
+        self.tend_saves();
         self.trauma = (self.trauma - SHAKE_FALL * dt).max(0.0);
         self.stop_cool = (self.stop_cool - dt).max(0.0);
         // A hit-stop holds the game and its notes still (the flash, the
@@ -2086,6 +2094,7 @@ impl App {
         self.age_notes(dt);
         // A step a command finished since the last frame (`catch_up`).
         self.catch_up();
+        let due = self.save_due();
         let Some(g) = self.game.as_mut() else { return };
         // The selected soldiers restock to the full carry (`Game::carry_full`).
         g.carry_full.clone_from(&self.controls.selected);
@@ -2112,6 +2121,8 @@ impl App {
             // Its next share of ticks (`GpuWorld::spread`).
             g.world.frame_more();
         }
+        // F9's or the autosave's save, between steps (`resume.rs`).
+        self.saves.take(due, g, &self.mission, self.mission_sec);
         if self.paused || g.end.is_some() || mission_over {
             self.owed = 0.0;
             // A game that ended in the step finished above still gets the
@@ -3328,6 +3339,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let (device, queue) = gpu().ok_or("no GPU adapter")?;
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
         let mut app = bench::offscreen(args, screen, &device, &queue)?;
+        // `LARDER_FROM=SAVE` (2026-11-30, the play log review): an F9 save
+        // (`play-saves/LOG-noteN.sav`) or a `planet.sav` read onto the
+        // planet first, so the trace starts at that moment and the log's
+        // commands before it are skipped: no drift up to the note. Only
+        // the build that wrote the save reads it (the log's `build=`).
+        let from = std::env::var("LARDER_FROM").ok();
+        if let Some(from) = &from {
+            let bytes = std::fs::read(from).map_err(|e| format!("{from}: {e}"))?;
+            let tag = resume::save_tag_of(&bytes)?;
+            app.read_planet(&bytes, &tag)?;
+            let g = app.game.as_ref().ok_or("no game")?;
+            println!("from {from} t={:.0} tag={tag:?}", g.time());
+        }
         let g = app.game.as_mut().ok_or("no game")?;
         let cs = g.world.crystals();
         for (i, c) in cs.iter().enumerate() {
@@ -3363,7 +3387,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             head.get(5).and_then(|v| v.parse().ok()).ok_or("bad replay head")?
         };
-        let mut next = 0;
+        // A save's moment: the commands before it are in it.
+        let mut next = if from.is_some() { cmds.iter().take_while(|c| c.0 < g.world.ticks()).count() } else { 0 };
         while g.world.ticks() < end && g.end.is_none() {
             while next < cmds.len() && cmds[next].0 <= g.world.ticks() {
                 g.apply(cmds[next].1);

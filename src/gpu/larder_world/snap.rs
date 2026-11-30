@@ -15,7 +15,7 @@
 //! to a saved struct reads as garbage, and a save from another build falls
 //! back to step C's reland.
 
-use super::super::{read_back, Engine};
+use super::super::Engine;
 use super::GpuWorld;
 use pixels::wgpu;
 use serde::{de::DeserializeOwned, Serialize};
@@ -30,10 +30,68 @@ pub fn get<T: DeserializeOwned>(r: &mut &[u8]) -> Result<T, String> {
     bincode::deserialize_from(r).map_err(|e| format!("load: {e}"))
 }
 
-/// A buffer's bytes, or None for one the GPU can't copy out (a uniform
-/// with no COPY_SRC, refilled every frame anyway).
-fn buffer_bytes(device: &wgpu::Device, queue: &wgpu::Queue, b: &wgpu::Buffer) -> Option<Vec<u8>> {
-    b.usage().contains(wgpu::BufferUsages::COPY_SRC).then(|| read_back(device, queue, b))
+/// A save being written: the values in `out`, and each buffer's copy
+/// queued on the GPU with the place in `out` where its bytes go. All the
+/// copies go in one submission, so a save waits for the GPU once, and
+/// only when the bytes are wanted (`Copies::bytes`, on the window's
+/// writer thread for F9 and the autosave). Until 2026-11-30 every buffer
+/// was read back on its own, each a wait: 7.7 MB took ~50 ms on the 1070
+/// (#757), too long a hitch for a save taken in play.
+struct Sink {
+    out: Vec<u8>,
+    holes: Vec<(usize, wgpu::Buffer)>,
+    enc: wgpu::CommandEncoder,
+}
+
+impl Sink {
+    fn new(device: &wgpu::Device) -> Self {
+        Sink { out: Vec::new(), holes: Vec::new(), enc: device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("save") }) }
+    }
+
+    /// A buffer, as bincode writes `Option<Vec<u8>>`: None for one the GPU
+    /// can't copy out (a uniform with no COPY_SRC, refilled every frame
+    /// anyway), else Some, its length and (later) its bytes.
+    fn buffer(&mut self, device: &wgpu::Device, b: &wgpu::Buffer) -> Result<(), String> {
+        if !b.usage().contains(wgpu::BufferUsages::COPY_SRC) {
+            return put(&mut self.out, &None::<Vec<u8>>);
+        }
+        let size = b.size();
+        put(&mut self.out, &1u8)?;
+        put(&mut self.out, &size)?;
+        let staging = device.create_buffer(&wgpu::BufferDescriptor { label: Some("save copy"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        self.enc.copy_buffer_to_buffer(b, 0, &staging, 0, size);
+        self.holes.push((self.out.len(), staging));
+        Ok(())
+    }
+}
+
+/// A GPU world's state with its buffers' copies on their way
+/// (`GpuWorld::save_later`).
+pub struct Copies {
+    out: Vec<u8>,
+    holes: Vec<(usize, wgpu::Buffer)>,
+    device: wgpu::Device,
+}
+
+impl crate::mould::larder_world::Pending for Copies {
+    fn bytes(self: Box<Self>) -> Result<Vec<u8>, String> {
+        let Copies { out, holes, device } = *self;
+        for (_, b) in &holes {
+            b.map_async(wgpu::MapMode::Read, .., |r| r.expect("map"));
+        }
+        device.poll(wgpu::PollType::wait_indefinitely()).map_err(|e| format!("save: {e}"))?;
+        let total = out.len() + holes.iter().map(|(_, b)| b.size() as usize).sum::<usize>();
+        let mut all = Vec::with_capacity(total);
+        let mut at = 0;
+        for (hole, b) in &holes {
+            all.extend_from_slice(&out[at..*hole]);
+            all.extend_from_slice(&b.get_mapped_range(..));
+            b.unmap();
+            at = *hole;
+        }
+        all.extend_from_slice(&out[at..]);
+        Ok(all)
+    }
 }
 
 fn write_back(queue: &wgpu::Queue, b: &wgpu::Buffer, bytes: Option<Vec<u8>>, name: &str) -> Result<(), String> {
@@ -55,12 +113,12 @@ macro_rules! snap_fields {
     ($ty:ident { buffers: [$($b:ident),* $(,)?], pairs: [$($p:ident),* $(,)?], skip: [$($h:ident),* $(,)?], values: [$($v:ident),* $(,)?] $(,)? }) => {
         impl $ty {
             #[allow(clippy::redundant_locals)]
-            fn snap_save(&self, device: &wgpu::Device, queue: &wgpu::Queue, out: &mut Vec<u8>) -> Result<(), String> {
-                let _ = (device, queue);
+            fn snap_save(&self, device: &wgpu::Device, sink: &mut Sink) -> Result<(), String> {
+                let _ = device;
                 let $ty { $($b,)* $($p,)* $($h: _,)* $($v,)* } = self;
-                $( put(out, &buffer_bytes(device, queue, $b))?; )*
-                $( for b in $p.iter() { put(out, &buffer_bytes(device, queue, b))?; } )*
-                $( put(out, $v)?; )*
+                $( sink.buffer(device, $b)?; )*
+                $( for b in $p.iter() { sink.buffer(device, b)?; } )*
+                $( put(&mut sink.out, $v)?; )*
                 Ok(())
             }
             fn snap_load(&mut self, queue: &wgpu::Queue, r: &mut &[u8]) -> Result<(), String> {
@@ -122,12 +180,21 @@ impl GpuWorld {
 
     /// The world's whole state, between frames.
     pub fn save_bytes(&mut self) -> Result<Vec<u8>, String> {
+        use crate::mould::larder_world::Pending;
+        Box::new(self.save_copies()?).bytes()
+    }
+
+    /// The world's state with its buffers' copies queued on the GPU and
+    /// not yet waited for (`World::save_later`).
+    pub fn save_copies(&mut self) -> Result<Copies, String> {
         self.settle()?;
-        let mut out = Vec::new();
         let (device, queue) = (self.e.device.clone(), self.e.queue.clone());
-        self.e.snap_save(&device, &queue, &mut out)?;
-        self.snap_save(&device, &queue, &mut out)?;
-        Ok(out)
+        let mut sink = Sink::new(&device);
+        self.e.snap_save(&device, &mut sink)?;
+        self.snap_save(&device, &mut sink)?;
+        let Sink { out, holes, enc } = sink;
+        queue.submit([enc.finish()]);
+        Ok(Copies { out, holes, device })
     }
 
     /// Reads `save_bytes`' output into this world, which must be built for
