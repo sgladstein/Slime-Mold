@@ -25,6 +25,7 @@
 //! t=12 mould=1834 mass=1834 soldiers=6 squads=1 bank=40 income=120 pumped=0 shots=55 killed=300 pumps=0 turrets=0 walls=0 other=0 crystals=0.991 stuck=0 p50=3.1 p95=6.0
 //! cmd t=12.4 order 0 move 310 200
 //! note n=1 t=47.2 x=310 y=200 zoom=6.0
+//! spend t=14.0 what=pump food=500 b=0
 //! end t=301 verdict=lost
 //! ```
 //!
@@ -77,6 +78,8 @@ pub struct Playlog {
     raids: usize,
     ended: usize,
     born: Vec<u64>,
+    /// The ledger's one-off spends already written (`spends`).
+    spends: usize,
 }
 
 /// Frame-time quantile `q` (0-1) in milliseconds of `ms` (sorted here).
@@ -174,10 +177,37 @@ impl Playlog {
         s
     }
 
+    /// **The food ledger's spends since the last call** (2026-11-30, the
+    /// economy readout): each one-off spend at its tick, what it bought,
+    /// its food (negative for a refund) and its building. Before, a thread
+    /// worked spends out from the bank's fall beside each command.
+    ///
+    /// ```text
+    /// spend t=70.7 what=soldier food=400
+    /// spend t=150.5 what=pump food=500 b=3
+    /// ```
+    pub fn spends<W: World>(&mut self, g: &Game<W>) -> String {
+        let mut s = String::new();
+        let all = &g.ledger.spends;
+        if all.len() < self.spends {
+            self.spends = 0;
+        }
+        for sp in &all[self.spends..] {
+            s += &format!("spend t={:.1} what={} food={:.0}", g.at_secs(sp.tick), sp.what.key(), sp.food);
+            if let Some(b) = sp.building {
+                s += &format!(" b={b}");
+            }
+            s += "\n";
+        }
+        self.spends = all.len();
+        s
+    }
+
     /// The second's line (with the commands and the slime's events before
     /// it), and the frame times start again.
     pub fn second<W: World>(&mut self, g: &Game<W>) -> String {
         let mut s = self.commands(g);
+        s += &self.spends(g);
         s += &self.events(g);
         let up = |k: fn(&Kind) -> bool| g.buildings.iter().filter(|b| b.up() && k(&b.kind)).count();
         let pumps = up(|k| *k == Kind::Pump);
@@ -201,7 +231,7 @@ impl Playlog {
         let p95 = quantile(&mut self.frames, 0.95);
         self.frames.clear();
         s += &format!(
-            "t={:.0} mould={} mass={} soldiers={} squads={} bank={:.0} income={:.0} pumped={:.0} shots={} killed={} pumps={pumps} turrets={turrets} walls={walls} other={other} charge={full:.0} took={:.3} stuck={} p50={p50:.1} p95={p95:.1} ceiling={} landed={} heart={}\n",
+            "t={:.0} mould={} mass={} soldiers={} squads={} bank={:.0} income={:.0} pumped={:.0} shots={} killed={} pumps={pumps} turrets={turrets} walls={walls} other={other} charge={full:.0} took={:.3} stuck={} p50={p50:.1} p95={p95:.1} ceiling={} landed={} heart={}{}\n",
             g.time(),
             g.mould,
             g.world.mass(),
@@ -221,9 +251,29 @@ impl Playlog {
             g.ceiling.now,
             g.ceiling.start,
             g.origin_hud().map_or("-".to_string(), |(m, most)| format!("{m}/{most}")),
+            // The ledger's totals (2026-11-30): food in by kind and out by
+            // kind, nonzero ones only, as `in_drain=` and `out_soldier=`.
+            ledger_words(&g.ledger),
         );
         s
     }
+}
+
+/// The ledger's nonzero totals as ` in_KIND=F` and ` out_KIND=F` words.
+fn ledger_words(l: &crate::mould::larder_world::Ledger) -> String {
+    use crate::mould::larder_world::{Got, Paid};
+    let mut s = String::new();
+    for k in Got::ALL {
+        if l.got_of(k).abs() >= 0.5 {
+            s += &format!(" in_{}={:.0}", k.key(), l.got_of(k));
+        }
+    }
+    for k in Paid::ALL {
+        if l.paid_of(k).abs() >= 0.5 {
+            s += &format!(" out_{}={:.0}", k.key(), l.paid_of(k));
+        }
+    }
+    s
 }
 
 /// One second's numbers, read back.

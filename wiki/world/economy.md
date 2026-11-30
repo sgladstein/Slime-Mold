@@ -2,16 +2,19 @@
 title: The squad economy
 kind: design
 status: open
-updated: 2026-11-15
+updated: 2026-11-30
 sources:
+  - Reports/economy-tab-2026-11-30/README.md
   - Reports/pump-economy-2026-11-15/README.md
   - Reports/squad-mode-2026-11-14/README.md
 code:
   - BuildRules::pump_share
   - Game::income
+  - Game::ledger_second
   - Game::pump_draw
   - Game::pump_flows
   - Game::upgrade
+  - Ledger
   - Rules::hand
 ---
 
@@ -33,7 +36,42 @@ pays its charge left over 120 s. The food readout shows income only, never
 negative (`Game::income`). All numbers are first numbers, to be tuned in play.
 Detail: [report](../../Reports/pump-economy-2026-11-15/README.md).
 
+The food ledger and its readouts: [below](#the-ledger-and-its-readouts).
+
+## The ledger and its readouts
+
+**The food ledger** (2026-11-30, the owner's economy readout): every bank
+change goes through `Game::earn`, `pay`, `spend` or `refund` with its kind
+(pumps, draining, guarding, kill box; soldiers, each building family,
+upgrades, repairs, healing, shots, tools, eaten by the slime), so the game
+keeps the planet's totals by kind, a row a second beside the slime curve,
+every one-off spend at its tick, and each building's own food drawn and paid
+(`Ledger`). A bank write from outside the rules (scenes, bots, tests) is
+booked once a second as "given" or "taken" (`Game::ledger_second`), so the
+sums always match the bank. The play log writes each spend and the totals.
+The end card's Economy tab and the in-play Food panel read it.
+
+**The end card's Economy tab** (2026-11-30, `ui/economy.rs`, filled by
+`draw::end_economy`): a lead sentence, six numbers (food in, spent, left,
+food a minute, the share of the planet the bank sat under a soldier's
+price and its longest stretch, the bank on average), food in a second by
+source with the raids along the floor, the bank with a pin a spend (a
+kind's spends within 2.5 s as one; refunds hollow), and three tables: in,
+out with what was lost (dead soldiers at the average price, fallen
+buildings at their price), and every pump's account (placed, how long it
+stood, drew, net, when it paid itself back). The Summary's food tile
+counts all food in and opens it. Stills: [report](../../Reports/economy-tab-2026-11-30/README.md).
+
+**The Food panel and the pause page** (2026-11-30, `FoodPanel`,
+`draw::food_panel`): a click on the food pill or F4 opens a panel under it
+(Esc closes it): food a second over the last 3 s by source, the last two
+minutes with the bank's line, the last six spends, what the bank buys, and
+"start + in − out = bank". The pause menu's Economy page draws the end
+card's tab for the planet so far.
+
 ## Owner's word
+
+- 2026-11-29 22:53Z: "I want to build both an in-game and then end of planet economy info box table. It should show food intake. How much was from pumping? How much was from harvesting. How much was spent exactly when it was spent on graphs of metrics over time through the match and more." (He picked "Build all three steps" of the plan, 2026-11-30 00:18Z.)
 
 - 2026-11-15 03:07Z: "I'm thinking we might need to move primarily to the pumps instead of harvesting crystals. It's honestly just so easy the beginning of every map."
 - 2026-11-15 17:14Z: "when building a pump on a crystal, it shouldn't drain it away. That should be one of the advantages of pumping over harvesting. Pumped crystals last forever"

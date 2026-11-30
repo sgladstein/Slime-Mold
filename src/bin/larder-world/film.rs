@@ -247,7 +247,26 @@ fn film_ends() {
         let path = format!("{dir}/end-{case}.png");
         view.picture().save(&path).unwrap();
         let m = app.model(None, None);
-        println!("{path}: {:?}", m.end);
+        println!("{path}: {:?}", m.end.as_ref().map(|e| (&e.title, &e.tiles, &e.lines)));
+        // The Economy tab (2026-11-30), as a click on its tab opens it;
+        // `FILM_HOVER=X,Y` (pixels) reads a chart there.
+        app.hud.show_end_tab(1);
+        if let Some(v) = env("FILM_HOVER") {
+            let (x, y) = v.split_once(',').unwrap();
+            app.hud.moved(Some((x.parse().unwrap(), y.parse().unwrap())));
+        }
+        app.prepare();
+        let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("film") });
+        view.record(&mut enc, &app.camera, None);
+        cp.record(&mut enc, &view.out, view.stride);
+        queue.submit([enc.finish()]);
+        let path = format!("{dir}/end-{case}-economy.png");
+        view.picture().save(&path).unwrap();
+        if let Some(e) = m.end.as_ref().and_then(|e| e.economy.as_ref()) {
+            println!("{path}: {} | {:?} | ins {:?} | outs {:?} | pumps {:?} | {} spends, {} rows", e.lead, e.kpis, e.ins, e.outs, e.pumps, e.spends.len(), e.bank.len());
+        }
+        app.hud.show_end_tab(0);
     }
 }
 
@@ -458,4 +477,69 @@ fn film_split() {
         println!("{path}");
         app.split_wheel(-1);
     }
+}
+
+/// **The Food panel and the pause menu's Economy page** (2026-11-30, step 3
+/// of the owner's economy readout): planet 1 of run seed 1 played by
+/// `FILM_HAND` (strat:scott) for `FILM_SECS` (150) game seconds, then the
+/// Food panel opened as a click on the food pill opens it
+/// (`DIR/food.png`), and the pause menu on its Economy page
+/// (`DIR/pause-economy.png`). `FILM_SIZE` (1920x1080), `FILM_UI`.
+///
+/// `FILM=DIR cargo test --release --bin larder-world film_food --
+/// --ignored --nocapture`
+#[test]
+#[ignore]
+fn film_food() {
+    let env = |k: &str| std::env::var(k).ok();
+    let dir = env("FILM").expect("FILM=DIR");
+    std::fs::create_dir_all(&dir).unwrap();
+    let Some((device, queue)) = gpu() else { panic!("no gpu") };
+    let size = env("FILM_SIZE").map_or((1920, 1080), |v| {
+        let (a, b) = v.split_once('x').unwrap();
+        (a.parse().unwrap(), b.parse().unwrap())
+    });
+    let secs: f32 = env("FILM_SECS").map_or(150.0, |v| v.parse().unwrap());
+    let hand = env("FILM_HAND").unwrap_or("strat:scott".into());
+    let base = Args { map: Some("fork".into()), seed: 1, scale: 2, walkers: 5000, ..Default::default() };
+    let r = Run::new(1);
+    let args = run_args(&base, &start_menu(&base), &r);
+    let mut app = offscreen(args, size, &device, &queue).unwrap();
+    if let Some(u) = env("FILM_UI") {
+        app.canvas.as_mut().unwrap().ui.user = u.parse().unwrap();
+    }
+    app.prepare();
+    let mut last = u64::MAX;
+    while app.game.as_ref().is_some_and(|g| g.time() < secs && g.end.is_none()) {
+        let g = app.game.as_mut().unwrap();
+        let sec = g.world.ticks() / g.rules.tps as u64;
+        if sec != last {
+            last = sec;
+            hands::plan(g, &hand);
+        }
+        app.step(1.0 / 15.0);
+    }
+    let shoot = |app: &mut App, name: &str| {
+        app.prepare();
+        let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("film") });
+        view.record(&mut enc, &app.camera, None);
+        cp.record(&mut enc, &view.out, view.stride);
+        queue.submit([enc.finish()]);
+        let path = format!("{dir}/{name}.png");
+        view.picture().save(&path).unwrap();
+        println!("{path}");
+    };
+    app.hud.show_food(true);
+    let m = app.model(None, None);
+    if let Some(f) = &m.food {
+        println!("food: now {:?} | {} | {} | {} spends", f.now, f.afford, f.sum, f.spends.len());
+    }
+    shoot(&mut app, "food");
+    app.hud.show_food(false);
+    let (_, ev) = app.hud.key(KeyCode::Escape, true, false, &mut app.camera);
+    assert_eq!(ev, vec![HudEvent::Menu(MenuItem::Opened)]);
+    shoot(&mut app, "pause-main");
+    app.hud.show_economy();
+    shoot(&mut app, "pause-economy");
 }
