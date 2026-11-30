@@ -4187,6 +4187,11 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     let v = byte(g, 1u);
     var h = 0.0;
     var val = v;
+    // Declared before the chain: a statement between `if (kind == ROCK)`
+    // and the wall's branch ended the chain, so rock fell to the last
+    // `else` and was drawn as open ground (2026-11-30, the owner: "Stone
+    // on the planet now just looks like ground").
+    var hard = 0u;
     if (kind == ROCK) { h = 3.0; val = byte(g, 3u); }
     // A wall's Harden level (the ground's byte 2, which only a crystal
     // uses otherwise: `draw::wall_hard`, 0 placed to 1 at its last level)
@@ -4194,9 +4199,8 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     // `ter_cell`'s colour. Owner 2026-11-30 17:26Z: "when walls are being
     // hardened, the look should change". It follows the cells' own full
     // health, so it changes as the wall hardens, a tenth at a time.
-    var hard = 0u;
     // (Byte 2's low nibble is the wall's direction, read by `wall_dir`.)
-    if (kind == WALL) { hard = (g >> 20u) & 15u; h = 0.6 + 2.6 * v + 0.2 * f32(hard) / 3.0; }
+    else if (kind == WALL) { hard = (g >> 20u) & 15u; h = 0.6 + 2.6 * v + 0.2 * f32(hard) / 3.0; }
     else if (kind == DOOR) { h = 0.4 + 1.4 * v; }
     else { return 0u; }
     return 255u | (u32(min(h / 4.0, 1.0) * 255.0 + 0.5) << 8u) | ((kind | (hard << 4u)) << 16u) | (u32(val * 255.0 + 0.5) << 24u);

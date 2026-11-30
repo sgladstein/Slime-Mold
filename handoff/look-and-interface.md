@@ -1021,3 +1021,9 @@ art direction. Quote the frame cost on the software GPU as before and
 after; GTX 1070 timings go in one batch before the milestone check.
 
 - 2026-11-30: selected wall outlined (draw.rs, near "The building selected"), hover outline for the building a click would pick. Next: Tab/re-click cycling for overlapping walls (not built).
+
+**2026-11-30 20:45Z, stone fix.** `ter_pack` in `view.wgsl` lost rock when
+#996 put a statement between its `if (kind == ROCK)` and the wall branch
+(rock fell to `else { return 0u; }`). Fixed on branch
+`claude/project-thread-d13vh0`; `Reports/stone-looks-like-ground-2026-11-30/`.
+Keep that chain unbroken when adding per-kind packing.
