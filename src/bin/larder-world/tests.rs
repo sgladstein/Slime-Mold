@@ -1506,6 +1506,71 @@ fn a_run_planet_ended_by_the_game_carries_on() {
     }
 }
 
+/// **F9 and the autosave save the game without stopping it** (owner,
+/// 2026-11-30: "I would say F9 saves", "Autosaving is also good if you can
+/// make it work without pausing my game"): F9 asks for a save, the next
+/// step's end takes it and a thread writes it to `play-saves/` beside the
+/// play log's folder, with a `save` line in the log; it reads back onto a
+/// fresh landing of the planet at the moment it was taken
+/// (`LARDER_FROM`'s path). The autosave, once due, writes `planet.sav`.
+#[test]
+fn saves_in_play_write_the_game_without_stopping_it() {
+    let Some((device, queue)) = gpu() else { return };
+    let dir = std::env::temp_dir().join(format!("larder-saves-in-play-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("play-logs")).unwrap();
+    let base = run_base();
+    let window = || {
+        let mut a = base.clone();
+        a.run = Some(Run::new(1));
+        let mut app = offscreen(a, (1280, 720), &device, &queue).unwrap();
+        app.run = app.args.run.clone();
+        app.run_file = Some(dir.join("run.txt"));
+        app
+    };
+    let mut app = window();
+    let log = dir.join("play-logs").join("log.txt");
+    std::fs::write(&log, "").unwrap();
+    app.log_path = Some(log.to_string_lossy().into_owned());
+    while app.game.as_ref().unwrap().time() < 6.0 {
+        app.step(1.0 / 15.0);
+    }
+    app.drop_note();
+    assert_eq!(app.saves.want, Some(resume::SaveFor::Note(1)));
+    let mut frames = 0;
+    while app.saves.job.is_none() && frames < 100 {
+        app.step(1.0 / 15.0);
+        frames += 1;
+    }
+    assert!(app.saves.job.is_some(), "no save taken in {frames} frames");
+    app.settle_saves();
+    let save = dir.join("play-saves").join("log-note1.sav");
+    assert!(save.exists(), "F9's save is beside the play logs");
+    let text = std::fs::read_to_string(&log).unwrap();
+    let line = text.lines().find(|l| l.starts_with("save t=")).unwrap_or_else(|| panic!("no save line: {text}"));
+    assert!(line.contains(" note n=1 ") && line.contains(" mb=") && !line.contains("failed"), "{line}");
+    let t: f32 = line["save t=".len()..].split(' ').next().unwrap().parse().unwrap();
+    // A fresh landing of the planet reads it, at the note's moment.
+    let bytes = std::fs::read(&save).unwrap();
+    let tag = resume::save_tag_of(&bytes).unwrap();
+    let mut back = window();
+    back.read_planet(&bytes, &tag).unwrap();
+    let at = back.game.as_ref().unwrap().time();
+    assert!((at - t).abs() <= 0.5, "loaded at {at}, saved at {t}");
+    // The autosave, once due, writes the run's `planet.sav`.
+    app.saves.auto = resume::AUTOSAVE_SECS;
+    let mut frames = 0;
+    while app.saves.job.is_none() && frames < 100 {
+        app.step(1.0 / 15.0);
+        frames += 1;
+    }
+    app.settle_saves();
+    let planet = dir.join("planet.sav");
+    assert!(planet.exists(), "the autosave writes planet.sav");
+    assert!(resume::save_tag_of(&std::fs::read(&planet).unwrap()).is_ok());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The play log names the loadout (coordinator, 2026-11-18: the logs did
 /// not say which cards Scott's gun and turrets carried): the head's `gun=`,
 /// `turrets=` and `bought=`, and a `gun t=..` line when the gun's cards

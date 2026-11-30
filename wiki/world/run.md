@@ -629,8 +629,14 @@ that planet and reads the save onto it, paused, instead of opening the
 shop; the file is deleted once read. A save from another build or of
 another planet, or one that won't read, is dropped and the planet relands
 fresh with the run intact (step C, #748, whose pause-menu line said so).
-It is written only on quitting, not every few seconds, since a save reads
-the GPU world back; after a crash the planet relands fresh. On the GPU
+Since 2026-11-30 it is also written every 3 minutes of play, and F9 saves
+the game beside the play logs (`play-saves/`, the newest 10), without
+stopping the game: the save is taken between steps, every GPU buffer's
+copy is queued in one submission (until then each buffer was read back on
+its own, about 50 ms on the 1070), and a thread waits for the copies and
+writes the file. `LARDER_REPLAY=LOG LARDER_FROM=SAVE` opens an F9 save
+headless at its note, on the build that wrote it. After a crash the
+planet carries on from the last autosave. On the GPU
 world, `gpu/larder_world/snap.rs` lists every field of `Engine` and
 `GpuWorld` as a buffer, a handle or a value, and a new field doesn't
 compile until it is listed. Tests: `a_planet_saved_mid_game_loads_as_it_was`

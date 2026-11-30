@@ -131,6 +131,7 @@ t=140 ... ceiling=46012 cap=27100 ... by_fire=310 by_turret=2210 by_mortar=0 by_
     </tbody>
   </table></div>
   <p>Saves stay on his PC (too big for the play-logs branch); a thread reaches them the way it reaches his logs today. Each save would also get a line in the play log with its file name.</p>
+  <p><b>Scott's pick (20:16Z): F9 saves, and autosave too if it doesn't pause the game. Built.</b> The save no longer reads the GPU back buffer by buffer. It queues one copy of every buffer right after a step finishes, and a background thread waits for the copies and writes the file. On the software GPU, planet 1's 9.6 MB save cost the frame 1.8 to 8.8 ms, and the thread took 39 ms off to the side. F9 writes <code>play-saves/LOG-noteN.sav</code> (the last 10 are kept) and adds a <code>save</code> line to the log. A run's planet autosaves to <code>planet.sav</code> every 3 minutes of play, so after a crash "Back to the run" picks up from there. Threads open a note with <code>LARDER_REPLAY=LOG LARDER_FROM=SAVE</code>.</p>
 </section>
 
 <section>
