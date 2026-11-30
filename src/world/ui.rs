@@ -83,6 +83,15 @@ const CELL: f32 = 42.0;
 /// 108 since the card went 6 x 2 (owner 2026-11-21 06:21Z: "Shrink the gun
 /// section to get another column"); 116 at 5 x 2.
 const CELL_W: f32 = 108.0;
+/// A square command button's width when the card can't be labelled (the
+/// HUD review, owner 2026-11-30, his pick B: "word under the icon"). Until
+/// then 42, the button's height, with only an icon, a key and a price, so
+/// from about 125% UI size on a 4K screen at 250% every name went to the
+/// tooltip. 54 keeps one short word under the icon (`tile_word`) at the
+/// bar's 10.5 text floor, at the same height, so the bar's height and the
+/// world's insets don't move. (50 was tried: "Hold fire" fell under the
+/// floor.)
+const SQ_W: f32 = 54.0;
 const CELL_GAP: f32 = 5.0;
 const CARD_PAD: f32 = 8.0;
 /// The command card's grid. 4 x 3 until the owner's ask of 11-14 08:33Z
@@ -1786,7 +1795,6 @@ impl Hud {
         // The minimap's frame (bottom right), the command card left of it,
         // the selection panel left of that, all one height, whatever the
         // zoom (owner, 11-14 20:19Z).
-        let cell = CELL * b;
         let gap = CELL_GAP * b;
         let card_of = |w: f32| CARD_COLS as f32 * w + (CARD_COLS - 1) as f32 * gap + 2.0 * pad;
         let (_, inset_bottom) = Hud::insets(c.screen, c.ui);
@@ -1827,7 +1835,7 @@ impl Hud {
         // 11-15 07:51Z: "everything was supposed to be on one row, why is
         // the gun in a seperate row on top").
         let (labelled, fit) = Hud::bar_fit(m, right - 8.0 * b, b);
-        let card_w = if labelled { card_of(CELL_W * b) } else { card_of(cell) };
+        let card_w = if labelled { card_of(CELL_W * b) } else { card_of(Hud::square_w(right - 8.0 * b, b) * b) };
         let card = Rect::new(right - card_w, top_of, card_w, panel_h);
         let gun = m.loadout.as_ref().map(|l| Rect::new(8.0 * b, top_of, loadout_w(l, fit, b), panel_h));
         let left = gun.map_or(8.0 * b, |g| g.right() + 8.0 * b);
@@ -1978,6 +1986,21 @@ impl Hud {
     /// 1600 x 972 window the card went square with four squads and a
     /// 6-slot gun and labelled again with nine squads and two slots, and
     /// the gun strip changed width with them. Returns whether the card is labelled, and the strip's fit.
+    /// A square button's width, UI units: `SQ_W` where the row holds that
+    /// card beside the bare strip and the selection's floor, as the labels'
+    /// rule; else the old 42 (`CELL`), whose word under the icon is cut to
+    /// fit (at 175% on 1280 x 800 the wider card ran the selection's words
+    /// out of their panel). Reads only the room, as `bar_fit`.
+    fn square_w(room: f32, b: f32) -> f32 {
+        let card_of = |w: f32| CARD_COLS as f32 * w + (CARD_COLS - 1) as f32 * CELL_GAP * b + 2.0 * CARD_PAD * b;
+        let sel = (8.0 + SEL_FLOOR + 8.0) * b;
+        if room - card_of(SQ_W * b) - sel >= GUN_FLOOR * b {
+            SQ_W
+        } else {
+            CELL
+        }
+    }
+
     fn bar_fit(m: &Model, room: f32, b: f32) -> (bool, GunFit) {
         let gap = CELL_GAP * b;
         let card_of = |w: f32| CARD_COLS as f32 * w + (CARD_COLS - 1) as f32 * gap + 2.0 * CARD_PAD * b;
@@ -1985,7 +2008,7 @@ impl Hud {
         let sel = (8.0 + SEL_FLOOR + 8.0) * b;
         let labelled = room - card_of(CELL_W * b) - sel >= GUN_FLOOR * b;
         let Some(l) = &m.loadout else { return (labelled, GunFit::FULL) };
-        let budget = room - card_of(if labelled { CELL_W } else { CELL } * b) - sel;
+        let budget = room - card_of(if labelled { CELL_W } else { Hud::square_w(room, b) } * b) - sel;
         let fits = [GunFit::FULL, GunFit { name: false, ..GunFit::FULL }, GunFit::BARE];
         if let Some(f) = fits.into_iter().find(|&f| loadout_w(l, f, b) <= budget) {
             return (labelled, f);
@@ -2912,30 +2935,36 @@ impl Hud {
                     c.text_fit(Weight::SemiBold, 12.0 * s, (tx, b.y + 34.0 * s), Align::Left, &rest, second, words);
                 }
             } else {
-                // The icon smaller and a little right of and below
-                // centre, so the key's cap sits in the corner beside it,
-                // not on it: at 4K, 250% (the 11-27 review) the 22-unit
-                // icon centred under the 15.5-unit cap hid the crosshair's
-                // ring, the drain's hex and the heart's lobe. (A smaller
-                // cap was tried: its letter fell under the bar's 10.5
-                // floor.) A cell with a cost keeps its icon a little
-                // higher, clear of the cost's row.
-                let ic = 19.0 * s;
-                let lift = if cmd.cost.is_some() || cmd.locked { 1.5 * s } else { 0.0 };
-                c.icon(cmd.icon, (b.x + (cell - ic) / 2.0 + 3.5 * s, b.y + (cell - ic) / 2.0 + 2.0 * s - lift), ic, ink);
-                // The hotkey, top left.
+                // A square: the key top left, the price top right, the
+                // icon in the middle and one short word under it (the HUD
+                // review, owner 2026-11-30: B). Before, a 42-unit square
+                // held the icon a little right of and below centre, the
+                // key's cap in the corner beside it and the price at the
+                // bottom right, and the name only in the tooltip.
+                let ic = 15.0 * s;
+                c.icon(cmd.icon, (b.x + (cw - ic) / 2.0 + 1.5 * s, b.y + 11.5 * s), ic, ink);
+                let mut kw = 0.0;
                 if let Some(k) = key_name(cmd.key) {
-                    let kw = keycap_w(c, &k, 10.5 * s, s);
+                    kw = keycap_w(c, &k, 10.5 * s, s);
                     keycap(c, &k, (b.x + 3.0 * s + kw, b.y + 3.0 * s + 15.5 * s), 10.5 * s, dim.max(0.6), s);
                 }
+                // The price as its number in the food's colour (the hex
+                // that went with it would not fit beside the key); a price
+                // that would run into the key is left to the tooltip.
+                let room = cw - kw - 10.0 * s;
                 if cmd.locked {
-                    lock_glyph(c, (b.right() - 13.0 * s, b.bottom() - 14.0 * s), 10.5 * s, alpha(MUTED, 0.95));
+                    lock_glyph(c, (b.right() - 13.0 * s, b.y + 4.0 * s), 10.5 * s, alpha(MUTED, 0.95));
                 } else if let Some(cost) = &cmd.cost {
-                    let cw = c.atlas.measure(Weight::SemiBold, 10.5 * s, cost);
-                    let cx = b.right() - 4.0 * s - cw;
-                    c.text(Weight::SemiBold, 10.5 * s, (cx, b.bottom() - 3.5 * s), Align::Left, cost, alpha(if cmd.ready { ENERGY } else { BAD }, 0.95));
-                    c.icon(cmd.cost_icon, (cx - 11.0 * s, b.bottom() - 13.0 * s), 9.5 * s, alpha(ENERGY, dim.max(0.6)));
+                    let n = cost.split_once('/').map_or(cost.as_str(), |(n, _)| n);
+                    let px = 10.5 * s;
+                    if c.atlas.measure(Weight::SemiBold, px, n) <= room {
+                        c.text(Weight::SemiBold, px, (b.right() - 4.0 * s, b.y + 14.0 * s), Align::Right, n, alpha(if cmd.ready { ENERGY } else { BAD }, 0.95));
+                    }
                 }
+                // The bar's text floor, 10.5 (`the_bottom_row_keeps_its_text_at_every_size`).
+                let px = 10.5 * s;
+                let word = tile_word(c, &cmd.name, px, cw - 4.0 * s);
+                c.text_fit(Weight::SemiBold, px, (b.x + cw / 2.0, b.bottom() - 4.5 * s), Align::Centre, &word, cw - 4.0 * s, alpha(TEXT, dim.max(0.55)));
             }
             if cmd.cooldown > 0.0 {
                 // A dark wipe over the part still to go (a ring round the
@@ -4009,6 +4038,40 @@ fn end_curve(curve: &[(u32, u32)], r: Rect, c: &mut Canvas, s: f32) {
 /// whole name.
 pub fn short_label(name: &str) -> String {
     name.split(' ').filter(|w| !matches!(*w, "a" | "an" | "the" | "your")).collect::<Vec<_>>().join(" ")
+}
+
+/// **The one word under a square button's icon** (the HUD review, owner
+/// 2026-11-30: B). The command's name where it fits `max` at `px`; else a
+/// short form that reads as the button (Attack, Drain, Soldier, Defend,
+/// Edit) where that fits; else its first word (cut to fit by the caller).
+fn tile_word(c: &Canvas, name: &str, px: f32, max: f32) -> String {
+    let label = short_label(name);
+    let short = match label.as_str() {
+        "Attack-move" => Some("Attack"),
+        "Harvest crystal" => Some("Harvest"),
+        "Drain crystal" => Some("Drain"),
+        "Buy soldier" => Some("Soldier"),
+        "Fire: defend" => Some("Defend"),
+        "Fire: free" => Some("Free fire"),
+        "Fire: hold" | "Hold fire: on" => Some("Hold fire"),
+        "Fire: mixed" => Some("Mixed"),
+        "Rally point" => Some("Rally"),
+        "Lay road" => Some("Road"),
+        "Sow slime" => Some("Sow"),
+        "Call it off" => Some("Call off"),
+        "Stop repair" => Some("Stop"),
+        "Edit loadout" => Some("Edit"),
+        "Sleep gas" => Some("Sleep"),
+        "Lures, sirens on/off" => Some("Lures"),
+        _ => None,
+    };
+    let first = label.split([' ', '-']).next().unwrap_or("").trim_end_matches([':', ',']).to_string();
+    let fits = |w: &str| c.atlas.measure(Weight::SemiBold, px, w) <= max;
+    match short {
+        Some(w) if fits(w) => w.to_string(),
+        None if fits(&label) => label,
+        _ => first,
+    }
 }
 
 /// A label cut in two for a two-line button: at the last space (or

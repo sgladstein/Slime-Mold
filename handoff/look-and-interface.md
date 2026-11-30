@@ -23,6 +23,8 @@ twist's countdown, the empty gun panel; *Next for the HUD* below) wait on
 his play notes on the gauge; the Grudge's pill waits on Enemy's readout
 (`handoff/enemy-grudge-readout-2026-11-25.patch`).
 
+**11-30, the HUD review** (owner's thread "Review the HUD and in-game buttons", `Reports/hud-review-2026-11-30/`, page https://claude.ai/artifact/Dx4TuVNNuzq9kYji4maa1C): 15 new glyphs in `icons.rs` so no two buttons share one (Harden, Repair, Render, Loadout, EditLoadout, Refit, Demolish, CallOff, Back, Pump, Tools, Siren, Outpost, Rally, Road); the building card's fixed slots (Repair, step up, Loadout, Edit, Refit, Demolish last); his pick B: a square button keeps one word under the icon (`tile_word` in `ui.rs`), 54 wide (`SQ_W`) where the row has room (`Hud::square_w`), else 42, same height. Open from the review: one-word names on the labelled card ("Fire: defend"), the empty gun panel's box, the coaching line over the bar's edge.
+
 **11-30, the slime gauge that grows** (the owner's thread "Make the slime bar show growth", six rounds of looks, `Reports/slime-gauge-2026-11-30/`): the gauge's track is the planet's most (`SlimeGauge::most`, from `Ceiling::start` x `ceiling_roof`, at most the slots) and is never drawn; a GOO kind in `canvas.wgsl` (`Canvas::goo`) draws the tube, its specks (`flow`), the shed skin to its most and a cut's red (`heat`); the landing is a dot under it. The pale "recent" piece and `GAUGE_CUT` are gone (`recent` is still filled, unused).
 
 **11-28, first review (this thread):** the star map passes the guide;
