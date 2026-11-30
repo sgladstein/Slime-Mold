@@ -3187,6 +3187,12 @@ impl App {
         } else {
             Vec::new()
         };
+        // The dev skip mid-planet (owner 2026-11-30), as the shop's row.
+        m.pause_skip = if self.planet_open() {
+            self.args.run.as_ref().filter(|r| r.dev && !r.range && !r.field && r.depth < slime_mould::mould::run::PLANETS).map(|r| r.depth)
+        } else {
+            None
+        };
         // The run on the pause menu (second polish pass, 11-24): only
         // while the menu is open, as `run_view` clones the run a planet.
         m.pause_run = if self.hud.menu_open() && self.planet_open() {

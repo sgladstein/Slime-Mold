@@ -637,8 +637,19 @@ compile until it is listed. Tests: `a_planet_saved_mid_game_loads_as_it_was`
 (the same bytes after a load, and after both play on) and
 `a_planet_left_mid_game_carries_on` (the window's round trip).
 
+**Ending a run mid-planet** (owner, 2026-11-30: "There is no way to end a
+run that you have started except from the shop. But if you are on planet 1
+it is impossible"): the pause menu in a run has End run, which opens a
+confirm page ("End this run?", Keep playing first and lit). Confirmed, the
+run is given up where it stands, as the shop's Give up: kept on Past runs,
+`run.txt` and `planet.sav` deleted, the main menu shown with the run's line
+(`App::end_run_mid_planet`). With Options' Dev mode on, the pause menu also
+has Skip planet N (dev), the shop's dev skip (`Run::skip`) taken
+mid-planet: the next planet's shop opens (`App::skip_planet_mid`). Test:
+`a_run_ends_from_the_pause_menu`. Stills: [the menu](../../Reports/end-run-2026-11-30/pause-main.jpg), [the confirm page](../../Reports/end-run-2026-11-30/pause-endrun.jpg).
+
 **Past runs** (Direction, 2026-11-24): each run that ends (won, lost, or
-given up from the shop) is added to `runs.txt` beside `run.txt`, a block of
+given up from the shop, the star map or the pause menu) is added to `runs.txt` beside `run.txt`, a block of
 `key=value` lines a run, oldest first (the window's `runs.rs`). It keeps the
 date (UTC), the seed, how it ended and on which planet, the play time, each
 planet's name, slime, stars and time, a sentence on what ended it (for a
