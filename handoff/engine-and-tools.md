@@ -147,6 +147,22 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   affordable choke it was worse 8 of 10 on soldiers at 150 s (the wall
   eats the opening bank). Next: cheap chokes only, pump first, judged by
   branches. `MAP_DBG=1`; stills in `Reports/bot-map-2026-11-30/`.
+- **Jobs** (`jobs=1` with think, 11-30, `strat/jobs.rs`): a guard squad
+  splits off for the second job (a pressed pump, the choke's door) while
+  the main squad plays the posture; merges back when quiet, outmatched or
+  down to one. Branches from 4 saved moments: 3 better (slime -16.5k vs
+  -7.9k on 5-3 fair), 1 worse; 17 whole-game pairs even. Off by default.
+- **Fire discipline** (`stance=1`, `spread=1`, `clump=15`, 11-30,
+  `fire_turn`): volley only on a clump, else Free out / Defend at home /
+  Hold while walking to build with nothing near; spread tight at a post,
+  loose on loose slime, wide while burning. Kept 2 squads alive that
+  plain lost before 2:00; minutes 2-4 losses 6 fewer / 4 more (p 0.75);
+  spread cost soldiers twice (torch fire). Off by default.
+- `Game::save` now settles a wave's walking field (waves.rs); before, a
+  save while it built failed with `Way::Building cannot be serialized`.
+- **Explore run** (curve-9765c835, 11-30): at 98 of 216 games, explore
+  33 wins vs honest 27, differing pairs 7:1 — random postures beat the
+  rules, so the rules' choices are the weak part.
 
 ## Next, in order
 
