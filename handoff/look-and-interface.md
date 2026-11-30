@@ -1019,3 +1019,5 @@ and one line in the game's "what is new" list. Small choices are yours and
 Scott vetoes in play. Keep a blind A/B for a choice that sets the whole
 art direction. Quote the frame cost on the software GPU as before and
 after; GTX 1070 timings go in one batch before the milestone check.
+
+- 2026-11-30: selected wall outlined (draw.rs, near "The building selected"), hover outline for the building a click would pick. Next: Tab/re-click cycling for overlapping walls (not built).

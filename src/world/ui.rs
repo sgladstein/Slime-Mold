@@ -611,6 +611,14 @@ pub struct SquadPanel {
     pub free: bool,
     /// Let go's key ("Esc"), shown on it; it sends `HudEvent::SquadFree`.
     pub free_key: Option<String>,
+    /// What Split offers, smallest first: each choice's mark ("1", "2",
+    /// "¼", "½", "¾") and how many soldiers it takes, of `soldiers` (the
+    /// commanded squad's). The sizes a held Y steps through with the
+    /// wheel; Split opens them as a row above it (owner 2026-11-30, of the
+    /// uneven split that only Y and the wheel did: "I should be able to do
+    /// it from the HUD"). One choice (a squad of two) splits at once.
+    pub split_sizes: Vec<(String, usize)>,
+    pub soldiers: usize,
 }
 
 /// One of the commanded squad's settings on the squad panel (controls
@@ -727,6 +735,10 @@ pub struct Model {
     /// world cells (a pump onto its crystal's middle, owner 2026-11-15:
     /// "it should automatically center itself on the crystal").
     pub ghost_snap: Option<((f32, f32), f32)>,
+    /// A line being dragged as it will be laid, when that differs from
+    /// press to cursor: a wall stops at rock and laps into it
+    /// (`Game::wall_snap`, owner 2026-11-30).
+    pub ghost_line: Option<((f32, f32), (f32, f32))>,
     /// A small card by the cursor for what is under it (an enemy, the
     /// mould), leaving the selection panel alone.
     pub hover: Option<Info>,
@@ -1137,6 +1149,9 @@ pub enum HudEvent {
     /// The squad panel's Split and Combine buttons.
     SquadSplit,
     SquadCombine,
+    /// A choice on Split's row: split this many soldiers off the front of
+    /// the squad you command.
+    SquadSplitOff(usize),
     /// The squad panel's Let go: command no squad.
     SquadFree,
 }
@@ -1164,6 +1179,8 @@ enum Hit {
     SquadSplit,
     SquadCombine,
     SquadFree,
+    /// A choice on Split's row (`SquadPanel::split_sizes`): how many go.
+    SplitSize(usize),
     /// The end card's tabs: 0 the Summary, 1 the Economy.
     EndTab(u8),
     /// The pause menu's Economy button.
@@ -1263,6 +1280,11 @@ pub struct Hud {
     /// The Food panel is open (the food pill or F4; Esc or either again
     /// closes it).
     food_open: bool,
+    /// Split's row of sizes is open (Split again, a choice, Esc or a click
+    /// anywhere else closes it), and the choice under the cursor as last
+    /// drawn (the window rings who would go).
+    split_open: bool,
+    split_hover: Option<usize>,
     /// Which buttons (left, right, middle) the UI took on their press: a
     /// release is the UI's only when its press was, so a drag-box or a pan
     /// that ends over a panel still ends in the controls.
@@ -1364,7 +1386,7 @@ impl Default for Hud {
 
 impl Hud {
     pub fn new() -> Self {
-        Hud { scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_carry: false, end_tab: 0, food_open: false, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
+        Hud { scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_carry: false, end_tab: 0, food_open: false, split_open: false, split_hover: None, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
     }
 
     /// One frame's time (ms), the interval between frames in the window
@@ -1391,6 +1413,35 @@ impl Hud {
         v.sort_by(f32::total_cmp);
         let k = ((v.len() as f32 * 0.95).ceil() as usize).clamp(1, v.len()) - 1;
         Some((v[k], v.len() as f32 * 1000.0 / self.frames_ms))
+    }
+
+    /// Split's row of sizes is open.
+    pub fn split_open(&self) -> bool {
+        self.split_open
+    }
+
+    /// Closes Split's row of sizes (Esc; the window's key order takes Esc
+    /// before the HUD sees it).
+    pub fn close_split(&mut self) {
+        self.split_open = false;
+        self.split_hover = None;
+    }
+
+    /// Opens Split's row of sizes, as a click on Split does (the film).
+    pub fn open_split(&mut self) {
+        self.split_open = true;
+    }
+
+    /// The middles of Split's row's sizes as last drawn, and how many each
+    /// takes (the film hovers them).
+    pub fn split_keys(&self) -> Vec<((f32, f32), usize)> {
+        self.hits.iter().filter_map(|(r, h)| if let Hit::SplitSize(k) = h { Some(((r.x + r.w / 2.0, r.y + r.h / 2.0), *k)) } else { None }).collect()
+    }
+
+    /// The size on Split's row under the cursor: how many soldiers would
+    /// go, so the window rings them before the click.
+    pub fn split_choice(&self) -> Option<usize> {
+        self.split_open.then_some(self.split_hover).flatten()
     }
 
     /// The menu is open (the game should pause).
@@ -1622,6 +1673,12 @@ impl Hud {
                 }
             }
         }
+        // A press anywhere but on Split or its row closes the row, and is
+        // spent closing it (not a shot into the world).
+        if self.split_open && pressed && !matches!(hit, Some(Hit::SquadSplit | Hit::SplitSize(_))) {
+            self.close_split();
+            return (true, out);
+        }
         let Some(h) = hit else {
             if !pressed {
                 self.pressed = None;
@@ -1647,7 +1704,11 @@ impl Hud {
             Hit::Cycle => out.extend(self.cycle.map(|id| HudEvent::Command { id })),
             Hit::Squad(r) => out.push(HudEvent::Squad(r)),
             Hit::SquadInto(r) => out.push(HudEvent::SquadInto(r)),
-            Hit::SquadSplit => out.push(HudEvent::SquadSplit),
+            Hit::SquadSplit => self.split_open = !self.split_open,
+            Hit::SplitSize(k) => {
+                self.close_split();
+                out.push(HudEvent::SquadSplitOff(k));
+            }
             Hit::SquadCombine => out.push(HudEvent::SquadCombine),
             Hit::SquadLink(r) => out.push(HudEvent::SquadLink(r)),
             Hit::SquadFree => out.push(HudEvent::SquadFree),
@@ -1709,6 +1770,10 @@ impl Hud {
         }
         if code == KeyCode::Escape {
             if self.targeting.take().is_some() {
+                return (true, out);
+            }
+            if self.split_open {
+                self.close_split();
                 return (true, out);
             }
             if self.menu.is_none() && self.food_open {
@@ -2488,7 +2553,7 @@ impl Hud {
         let what = [
             (&free_off, Hit::SquadFree, "Let go: command no squad. Each keeps its orders, fires and guards on its own, and WASD pans the camera"),
             (&p.combine_off, Hit::SquadCombine, "Combine: the nearest squad that overlaps yours joins it"),
-            (&p.split_off, Hit::SquadSplit, "Split: the front half of the squad you command becomes a new squad, and you command it"),
+            (&p.split_off, Hit::SquadSplit, "Split: pick how many go, 1, 2, a quarter, half or three quarters. The front ones become a new squad, and you command it"),
         ];
         let buttons: Vec<_> = labels.iter().zip(what).map(|((l, k), (off, hit, about))| (l.as_str(), k.clone(), off, hit, about)).collect();
         let label = header_text;
@@ -2513,6 +2578,7 @@ impl Hud {
         let bh = 22.0 * s;
         let mut bx = inner.right();
         let mut tip: Option<(String, Rect)> = None;
+        let mut split_at: Option<Rect> = None;
         for ((label_text, key, off, hit, about), _) in buttons.into_iter().zip(keep).filter(|(_, k)| *k) {
             let text = label(label_text, &key, keys);
             let w = c.atlas.measure(Weight::SemiBold, bpx, &text) + 20.0 * s;
@@ -2523,11 +2589,21 @@ impl Hud {
             let b = Rect::new(bx, inner.y, w, bh);
             bx -= 6.0 * s;
             let hot = self.hover.is_some_and(|h| b.contains(h));
-            let (t, bt) = if hot && off.is_none() { (BUTTON_HOVER_TOP, BUTTON_HOVER_BOTTOM) } else { (BUTTON_TOP, BUTTON_BOTTOM) };
-            c.panel(b, 6.0 * s, t, bt, 1.0, EDGE);
+            // Split with its row open: lit, as the row's own edge.
+            let open = hit == Hit::SquadSplit && off.is_none() && self.split_open;
+            let (t, bt) = if (hot || open) && off.is_none() { (BUTTON_HOVER_TOP, BUTTON_HOVER_BOTTOM) } else { (BUTTON_TOP, BUTTON_BOTTOM) };
+            c.panel(b, 6.0 * s, t, bt, if open { 1.5 * s } else { 1.0 }, if open { ACCENT } else { EDGE });
+            // A squad of two has one way to split: Split does it at once.
+            let hit = match (hit, p.split_sizes.as_slice()) {
+                (Hit::SquadSplit, [(_, k)]) => Hit::SplitSize(*k),
+                _ => hit,
+            };
             self.hits.push((b, if off.is_none() { hit } else { Hit::Panel }));
-            c.text(Weight::SemiBold, bpx, (b.x + b.w / 2.0, b.y + 16.0 * s), Align::Centre, &text, if off.is_some() { FAINT } else { TEXT });
-            if hot {
+            c.text(Weight::SemiBold, bpx, (b.x + b.w / 2.0, b.y + 16.0 * s), Align::Centre, &text, if off.is_some() { FAINT } else if open { ACCENT } else { TEXT });
+            if matches!(hit, Hit::SquadSplit) && off.is_none() {
+                split_at = Some(b);
+            }
+            if hot && !open {
                 tip = Some((off.clone().unwrap_or_else(|| about.to_string()), b));
             }
         }
@@ -2786,11 +2862,63 @@ impl Hud {
                 }
             }
         }
+        // Split's row of sizes, over the panel's top edge above Split. It
+        // goes when Split does (greyed, left off, or a squad of two).
+        self.split_hover = None;
+        match split_at {
+            Some(b) if self.split_open && p.split_sizes.len() > 1 => {
+                if let Some(t) = self.split_row(p, b, inner, c, s) {
+                    tip = Some(t);
+                }
+            }
+            _ => self.split_open = false,
+        }
         if let Some((t, at)) = tip {
             let sw = c.screen.0 as f32;
             let w = c.atlas.measure(Weight::Medium, 13.5 * s, &t) + 18.0 * s;
             self.tip_small(&t, (at.x.min(sw - 8.0 * s - w).max(8.0 * s), at.y - 30.0 * s), c, s);
         }
+    }
+
+    /// Split's row of sizes (`SquadPanel::split_sizes`), a glass strip
+    /// standing on the squad panel's top edge, its right end over Split
+    /// (`b`): a key a size, its mark big ("¼") and "2 of 9" under it, in
+    /// the order the held Y's wheel steps. The one under the cursor is lit
+    /// in the accent blue the world's rings use for who goes
+    /// (`split_choice`). Returns the tooltip for the one under the cursor.
+    fn split_row(&mut self, p: &SquadPanel, b: Rect, inner: Rect, c: &mut Canvas, s: f32) -> Option<(String, Rect)> {
+        let n = p.split_sizes.len() as f32;
+        let (kw, kh, gap, pad, head) = (54.0 * s, 46.0 * s, 6.0 * s, 8.0 * s, 20.0 * s);
+        let w = 2.0 * pad + n * kw + (n - 1.0) * gap;
+        let h = pad + head + kh + pad;
+        // The panel's glass starts 12 above `inner` (its pad).
+        let foot = inner.y - 12.0 * s - 8.0 * s;
+        let x = (b.right() - w).max(8.0 * s);
+        let r = Rect::new(x, foot - h, w, h);
+        c.shadow(r, 10.0 * s, 14.0 * s, 3.0 * s, SHADOW);
+        c.panel(r, 10.0 * s, PANEL_TOP, PANEL_BOTTOM, 1.0, alpha(ACCENT, 0.55));
+        // A stem down to Split, so the row reads as its.
+        let stem = (b.x + b.w / 2.0).clamp(r.x + 12.0 * s, r.right() - 12.0 * s);
+        c.rrect(Rect::new(stem - 1.0 * s, r.bottom(), 2.0 * s, b.y - r.bottom()), 1.0 * s, alpha(ACCENT, 0.55));
+        self.hits.push((r, Hit::Panel));
+        c.text(Weight::SemiBold, 12.5 * s, (r.x + pad + 2.0 * s, r.y + pad + 11.0 * s), Align::Left, "Split off the front", MUTED);
+        let mut tip = None;
+        for (i, (mark, k)) in p.split_sizes.iter().enumerate() {
+            let key = Rect::new(r.x + pad + i as f32 * (kw + gap), r.y + pad + head, kw, kh);
+            let hot = self.hover.is_some_and(|h| key.contains(h));
+            let (t, bt) = if hot { (BUTTON_HOVER_TOP, BUTTON_HOVER_BOTTOM) } else { (BUTTON_TOP, BUTTON_BOTTOM) };
+            c.panel(key, 7.0 * s, t, bt, if hot { 1.5 * s } else { 1.0 }, if hot { ACCENT } else { EDGE });
+            let ink = if hot { ACCENT } else { TEXT };
+            c.text(Weight::SemiBold, 19.0 * s, (key.x + kw / 2.0, key.y + 22.0 * s), Align::Centre, mark, ink);
+            c.text(Weight::Medium, 11.5 * s, (key.x + kw / 2.0, key.bottom() - 7.0 * s), Align::Centre, &format!("{k} of {}", p.soldiers), if hot { TEXT } else { MUTED });
+            self.hits.push((key, Hit::SplitSize(*k)));
+            if hot {
+                self.split_hover = Some(*k);
+                let who = if *k == 1 { "The front soldier becomes a new squad".to_string() } else { format!("The front {k} become a new squad") };
+                tip = Some((format!("{who}, and you command it; {} stay", p.soldiers - k), r));
+            }
+        }
+        tip
     }
 
     fn chip(&mut self, r: Rect, hit: Hit, on: bool, c: &mut Canvas, s: f32) {
@@ -3351,9 +3479,10 @@ impl Hud {
             }
             Target::Line { width } => {
                 if let Some(from) = t.from {
-                    world.line(from, at, 0.0, col);
+                    let (from, to) = m.ghost_line.unwrap_or((from, at));
+                    world.line(from, to, 0.0, col);
                     world.disc(from, width / 2.0, fill, false);
-                    world.disc(at, width / 2.0, fill, false);
+                    world.disc(to, width / 2.0, fill, false);
                 } else {
                     world.disc(at, width / 2.0, fill, false);
                     world.ring(at, width / 2.0, col);
@@ -4362,7 +4491,7 @@ mod tests {
     #[test]
     fn the_squad_header_shows_no_key_the_card_takes() {
         let row = |k: &str, active: bool| SquadRow { key: k.into(), name: format!("Squad {k}"), soldiers: 4, hp: 0.5, note: Some("holding".into()), active, near: false, linked: false, auto: !active, state: String::new(), training: None };
-        let panel = SquadPanel { rows: vec![row("1", true)], split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()) };
+        let panel = SquadPanel { rows: vec![row("1", true)], split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()), ..Default::default() };
         // Each header button's width: a key shown makes it wider.
         let widths = |cmds: Vec<Command>| {
             let mut r = Rig::new((2560, 1440));
@@ -4381,7 +4510,7 @@ mod tests {
     #[test]
     fn the_squad_header_keeps_clear_at_every_size() {
         let row = |k: &str, active: bool| SquadRow { key: k.into(), name: format!("Squad {k}"), soldiers: 4, hp: 0.8, note: Some("holding".into()), active, near: false, linked: false, auto: !active, state: String::new(), training: None };
-        let panel = SquadPanel { rows: vec![row("1", true)], split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()) };
+        let panel = SquadPanel { rows: vec![row("1", true)], split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()), ..Default::default() };
         let heads = [Hit::SquadFree, Hit::SquadCombine, Hit::SquadSplit];
         for screen in [(1280, 800), (1920, 1080), (2560, 1440)] {
             for user in crate::world::settings::STEPS {
@@ -4413,7 +4542,7 @@ mod tests {
         for screen in [(1920, 1080), (1600, 972), (1280, 720)] {
             for n in [3, 9, 16] {
                 let mut r = Rig::new(screen);
-                r.m.squads = Some(SquadPanel { rows: (0..n).map(row).collect(), split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()) });
+                r.m.squads = Some(SquadPanel { rows: (0..n).map(row).collect(), split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()), ..Default::default() });
                 r.m.loadout = Some(loadout());
                 r.draw();
                 let tiles: Vec<Rect> = (0..n).map(|i| r.hud.hits.iter().find(|(_, h)| *h == Hit::Squad(i)).map(|(b, _)| *b).unwrap_or_else(|| panic!("{screen:?}, {n} squads: squad {} has no tile", i + 1))).collect();
@@ -4440,7 +4569,7 @@ mod tests {
             for n in [1, 2, 3] {
                 for free in [false, true] {
                     let mut r = Rig::new(screen);
-                    r.m.squads = Some(SquadPanel { rows: (0..n).map(row).collect(), split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free, free_key: Some("Esc".into()) });
+                    r.m.squads = Some(SquadPanel { rows: (0..n).map(row).collect(), split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free, free_key: Some("Esc".into()), ..Default::default() });
                     r.m.squad_facts = facts.clone();
                     r.m.loadout = Some(loadout());
                     r.draw();
@@ -4471,7 +4600,8 @@ mod tests {
     #[test]
     fn squad_tiles_command_a_squad_bring_one_in_and_split_and_combine() {
         let row = |k: &str, n: usize, active: bool| SquadRow { key: k.into(), name: format!("Squad {k}"), soldiers: n, hp: 0.8, note: Some("holding".into()), active, near: k == "3", linked: false, auto: !active, state: String::new(), training: None };
-        let panel = SquadPanel { rows: vec![row("1", 8, true), row("2", 3, false), row("3", 1, false)], split_key: Some("X".into()), combine_key: Some("G".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()) };
+        let sizes = vec![("1".to_string(), 1), ("2".to_string(), 2), ("½".to_string(), 4), ("¾".to_string(), 6)];
+        let panel = SquadPanel { rows: vec![row("1", 8, true), row("2", 3, false), row("3", 1, false)], split_key: Some("X".into()), combine_key: Some("G".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()), split_sizes: sizes.clone(), soldiers: 8 };
         for screen in [(1920, 1080), (1280, 720), (640, 360), (3840, 2160)] {
             let mut r = Rig::new(screen);
             r.m.squads = Some(panel.clone());
@@ -4498,8 +4628,42 @@ mod tests {
             assert_eq!(press(&mut r, Rect::new(b.x, b.y + b.h / 2.0, b.w / 3.0, b.h / 2.0)), (true, vec![HudEvent::Squad(1)]));
             let b = find(&r, Hit::SquadInto(2));
             assert_eq!(press(&mut r, b), (true, vec![HudEvent::SquadInto(2)]));
+            // Split opens its row of sizes (owner 2026-11-30: split
+            // unevenly from the HUD); a size splits that many and closes it.
             let b = find(&r, Hit::SquadSplit);
-            assert_eq!(press(&mut r, b), (true, vec![HudEvent::SquadSplit]));
+            assert_eq!(press(&mut r, b), (true, vec![]));
+            assert!(r.hud.split_open());
+            r.draw();
+            let keys: Vec<Rect> = sizes.iter().map(|&(_, k)| find(&r, Hit::SplitSize(k))).collect();
+            for (i, k) in keys.iter().enumerate() {
+                assert!(k.x >= 0.0 && k.y >= 0.0 && k.right() <= screen.0 as f32 && k.bottom() <= r.hud.bottom, "{screen:?}: size {i} at {k:?}, off the screen or on the panel");
+                assert!(keys[i + 1..].iter().all(|o| k.right() <= o.x + 0.5), "{screen:?}: sizes overlap");
+            }
+            r.at((keys[1].x + 4.0, keys[1].y + 4.0));
+            r.draw();
+            assert_eq!(r.hud.split_choice(), Some(2), "the size under the cursor is the one the world rings");
+            assert_eq!(press(&mut r, keys[1]), (true, vec![HudEvent::SquadSplitOff(2)]));
+            assert!(!r.hud.split_open() && r.hud.split_choice().is_none());
+            // Split again closes it; so does a click off it, which does
+            // nothing else; so does Esc.
+            assert_eq!(press(&mut r, b), (true, vec![]));
+            assert_eq!(press(&mut r, b), (true, vec![]));
+            assert!(!r.hud.split_open());
+            assert_eq!(press(&mut r, b), (true, vec![]));
+            r.at((screen.0 as f32 / 2.0, 10.0));
+            r.draw();
+            assert!(r.click(Button::Left, true).0, "the click that closes the row is the HUD's");
+            assert!(!r.hud.split_open());
+            r.click(Button::Left, false);
+            assert_eq!(press(&mut r, b), (true, vec![]));
+            assert!(r.key(KeyCode::Escape).0 && !r.hud.split_open());
+            // A squad of two has one way to split: Split does it.
+            r.m.squads = Some(SquadPanel { split_sizes: vec![("½".into(), 1)], soldiers: 2, ..panel.clone() });
+            r.draw();
+            let one = find(&r, Hit::SplitSize(1));
+            assert_eq!(press(&mut r, one), (true, vec![HudEvent::SquadSplitOff(1)]));
+            r.m.squads = Some(panel.clone());
+            r.draw();
             let b = find(&r, Hit::SquadCombine);
             assert_eq!(press(&mut r, b), (true, vec![HudEvent::SquadCombine]));
             // A button that would do nothing is greyed and takes the click
@@ -4555,7 +4719,7 @@ mod tests {
     /// drawn. Returns the cases for the printout.
     fn bar_cases(mut each: impl FnMut((u32, u32), f32, &str, usize, &Rig)) {
         let row = |k: usize| SquadRow { key: format!("{}", k + 1), name: format!("Squad {}", k + 1), soldiers: 4 + k, hp: 0.8, note: Some("holding".into()), active: k == 0, near: k == 1, linked: false, auto: k != 0, state: if k == 0 { "firing".into() } else { "holding".into() }, training: (k == 0).then_some((3, 0.4)) };
-        let panel = |n: usize| SquadPanel { rows: (0..n).map(row).collect(), split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()) };
+        let panel = |n: usize| SquadPanel { rows: (0..n).map(row).collect(), split_key: Some("Y".into()), combine_key: Some("J".into()), split_off: None, combine_off: None, free: false, free_key: Some("Esc".into()), ..Default::default() };
         let gun = |slots: usize| Loadout { slots, cards: loadout().cards.into_iter().cycle().take(slots - 1).collect(), gun: Some((Icon::Rifle, "Rifle".into(), "range 20, 2 a second".into())), ..loadout() };
         // The squad mode's Card 2 and its build page (option 1), as the
         // game words them (owner 2026-11-15).

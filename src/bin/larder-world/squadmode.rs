@@ -320,6 +320,12 @@ pub(super) struct MoveDrag {
     /// ends (review 2026-11-30: with the drag's length fixed, a wider
     /// spread stood fewer abreast and more ranks, 9 x 3 becoming 4 x 6).
     pub(super) lock: u16,
+    /// The drag's length when the wheel set `lock` (fine cells): a drag
+    /// lengthened or shortened by a file's gap or more after it lets go of
+    /// the lock, so the length sets the count again at the wheel's spacing
+    /// (owner 2026-11-30 17:01Z: "once i adjust the spacing using the
+    /// scroll, the row vs column is frozen and cannot be changed").
+    pub(super) lock_len: f32,
 }
 
 /// A front-rank drag resolved (`App::move_front`): each squad's part of
@@ -362,12 +368,12 @@ impl MoveDrag {
     /// A held move already showing its ghost, without a drag (a film's
     /// `card=ghost` step).
     pub(super) fn shown_at(q: u8, at: (f32, f32), order: Option<Order>, spread: f32, face: Option<(f32, f32)>) -> MoveDrag {
-        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false, end: None, lock: 0 }
+        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false, end: None, lock: 0, lock_len: 0.0 }
     }
 
     /// The button went down sending squad `q` on order `o` at `at`.
     fn down(q: u8, at: (f32, f32), o: Order, queue: bool) -> MoveDrag {
-        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue, end: None, lock: 0 }
+        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue, end: None, lock: 0, lock_len: 0.0 }
     }
 }
 
@@ -385,6 +391,29 @@ pub(super) fn split_sizes(n: usize) -> Vec<usize> {
     v.sort_unstable();
     v.dedup();
     v
+}
+
+/// The sizes as the squad panel's Split row marks them (owner
+/// 2026-11-30: "I should be able to do it from the HUD"): the half is
+/// "½" wherever it falls, then 1 and 2 as numbers, then "¼" and "¾".
+pub(super) fn split_marks(n: usize) -> Vec<(String, usize)> {
+    split_sizes(n)
+        .into_iter()
+        .map(|k| {
+            let mark = if k == (n / 2).max(1) {
+                "½".to_string()
+            } else if k <= 2 {
+                k.to_string()
+            } else if k == n / 4 {
+                "¼".to_string()
+            } else if k == 3 * n / 4 {
+                "¾".to_string()
+            } else {
+                k.to_string()
+            };
+            (mark, k)
+        })
+        .collect()
 }
 
 /// The step of `split_sizes(n)` that is the half.
@@ -489,6 +518,11 @@ impl App {
         if first {
             let wasd = [KeyCode::KeyW, KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyD];
             if code == KeyCode::Escape {
+                // Split's row of sizes on the squad panel goes first.
+                if pressed && !repeat && self.hud.split_open() {
+                    self.hud.close_split();
+                    return true;
+                }
                 // Esc closes a card page first (Build, Tools, Formation),
                 // as its Back does; then lets go of the squad; then opens
                 // the menu. A building being placed is called off first
@@ -499,9 +533,12 @@ impl App {
                     (self.build_page, self.tools_page, self.form_page) = (false, false, false);
                     return true;
                 }
-                // A building picked with Ctrl while a squad is commanded
-                // (2026-11-28) gives the card back to the squad first.
-                if pressed && !repeat && page_free(self) && !self.squad_free() && self.building_sel.is_some() {
+                // A selected building lets go first, like a squad: one picked
+                // with Ctrl while a squad is commanded (2026-11-28) gives the
+                // card back to the squad; one picked with no squad (plain
+                // click) is dropped instead of Esc opening the menu
+                // (2026-11-30).
+                if pressed && !repeat && page_free(self) && self.building_sel.is_some() && self.hud.targeting().is_none() && !self.hud.menu_open() {
                     self.building_sel = None;
                     return true;
                 }
@@ -916,7 +953,12 @@ impl App {
 
     /// The soldiers a held Y would split off (nearest the cursor), ringed
     /// while it is held so you see who goes before letting go.
+    /// Or, with the cursor on a size on the squad panel's Split row, the
+    /// front ones that size would take.
     pub(super) fn split_preview(&self) -> Vec<usize> {
+        if let (None, Some(k), Some(q), Some(g)) = (self.split_count(), self.hud.split_choice(), self.active(), self.game.as_ref()) {
+            return split_front(g, q as usize).map_or_else(Vec::new, |p| g.split_pick(q as usize, p, k));
+        }
         let (Some((k, _)), Some(q), Some(g)) = (self.split_count(), self.active(), self.game.as_ref()) else { return Vec::new() };
         let p = self.cursor_world().or_else(|| g.middle(q as usize)).unwrap_or_default();
         g.split_pick(q as usize, p, k)
@@ -1106,6 +1148,9 @@ impl App {
         if let (true, Some(c), Some(x)) = (self.front_drag(&d), cursor, dist) {
             if x * zoom > DRAG_PX * dpi {
                 d.end = Some(c);
+                if d.lock > 0 && (x - d.lock_len).abs() >= g.front_gap(if d.sent > 0.0 { d.sent } else { g.spread_own(d.q as usize) }) {
+                    d.lock = 0;
+                }
             }
         }
         let to = self.move_front(&d).map_or(d.at, |f| f.at);
@@ -1361,6 +1406,7 @@ impl App {
         }
         let Some(g) = self.game.as_ref() else { return false };
         let step = WHEEL_SPREAD.powi(notches.signum());
+        let len = d.end.map_or(0.0, |e| (e.0 - d.at.0).hypot(e.1 - d.at.1));
         let (x, lock) = match self.move_front(&d) {
             Some(f) => (f.x, if d.lock > 0 { d.lock } else { f.abreast.min(u16::MAX as usize) as u16 }),
             None if self.front_drag(&d) || !d.dragged => (if d.sent > 0.0 { d.sent } else { g.spread_own(d.q as usize) }, d.lock),
@@ -1369,6 +1415,9 @@ impl App {
         let x = (x * step).clamp(SPREADS[0], WHEEL_MOST.max(x));
         if let Some(dd) = self.sq.as_mut().and_then(|sq| sq.drag.as_mut()) {
             dd.sent = x;
+            if dd.lock == 0 && lock > 0 {
+                dd.lock_len = len;
+            }
             dd.lock = lock;
         }
         true
@@ -1404,6 +1453,8 @@ impl App {
                     })
                     .unwrap_or(g.squads[r].form_face)
             });
+            // A blob keeps its turn through a plain send: only a drag turns it.
+            let face = if g.squads[r].formation == Formation::Blob { d.face.unwrap_or(g.squads[r].blob_face) } else { face };
             pts.extend(g.ghost_stands(r, at, x, face));
         }
         Some((pts, if d.sent > 0.0 { d.sent } else { g.spread_own(q) }))
@@ -1519,6 +1570,8 @@ impl App {
             rows,
             split_key: key_name(SPLIT),
             combine_key: key_name(MERGE),
+            split_sizes: if mine < 2 { Vec::new() } else { split_marks(mine) },
+            soldiers: mine,
             split_off: if mine < 2 {
                 Some("A squad of one can't split".into())
             } else if g.free_squad().is_none() {
@@ -1639,10 +1692,18 @@ impl App {
             }
             HudEvent::SquadSplit => {
                 // The front half (the way it faces) becomes the new squad.
-                let Some(m) = g.middle(q) else { return };
-                let f = g.squads[q].face;
-                let reach = 20.0 * g.world.scale();
-                if g.apply(Cmd::Split(q as u8, (m.0 + f.0 * reach, m.1 + f.1 * reach))) {
+                let Some(p) = split_front(g, q) else { return };
+                if g.apply(Cmd::Split(q as u8, p)) {
+                    self.steer_new_squad();
+                }
+            }
+            HudEvent::SquadSplitOff(k) => {
+                // A size on Split's row: that many off the front. The half
+                // goes as `Cmd::Split`, as the button and a tap of Y do.
+                let Some(p) = split_front(g, q) else { return };
+                let n = g.members(q).len();
+                let c = if k == (n / 2).max(1) { Cmd::Split(q as u8, p) } else { Cmd::SplitOff(q as u8, k.min(255) as u8, p) };
+                if g.apply(c) {
                     self.steer_new_squad();
                 }
             }
@@ -1655,6 +1716,15 @@ impl App {
             _ => {}
         }
     }
+}
+
+/// The point the squad panel's Split takes the nearest soldiers to: ahead
+/// of squad `q`'s middle, the way it faces, so the front ones go.
+fn split_front(g: &Game<GpuWorld>, q: usize) -> Option<(f32, f32)> {
+    let m = g.middle(q)?;
+    let f = g.squads[q].face;
+    let reach = 20.0 * g.world.scale();
+    Some((m.0 + f.0 * reach, m.1 + f.1 * reach))
 }
 
 /// A shape and spread step as the card and the squad panel say them:
