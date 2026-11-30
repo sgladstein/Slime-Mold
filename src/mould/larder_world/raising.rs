@@ -317,7 +317,7 @@ impl<W: World> Game<W> {
         if cost > self.bank {
             return;
         }
-        self.bank -= cost;
+        self.pay_for(Paid::Repair, cost, b);
         self.spent += cost;
         self.repaired += cost;
         let hp = bd.hp + gain;
@@ -376,7 +376,7 @@ impl<W: World> Game<W> {
                 paid += broken as f32 * hp * per_hp;
             }
         }
-        self.bank -= paid;
+        self.pay_for(Paid::Repair, paid, b);
         self.spent += paid;
         self.repaired += paid;
         self.wall_check(b);

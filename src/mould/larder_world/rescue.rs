@@ -276,9 +276,13 @@ impl<W: World> Game<W> {
                 let n0 = self.buildings.len();
                 // Free: the price is put in the bank and taken back by the
                 // build.
+                // The ledger books neither (`Ledger::free`).
                 let price = self.build_price(kind, a);
                 self.bank += price;
-                if self.build(kind, a) {
+                self.ledger.free = true;
+                let built = self.build(kind, a);
+                self.ledger.free = false;
+                if built {
                     // Doors, not plain walls (`Building::door`): the slime
                     // can't cross them and bites them as walls, but soldiers
                     // walk through (Lab v4, plain walls: reached, they could

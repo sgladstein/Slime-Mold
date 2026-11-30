@@ -37,7 +37,7 @@
 //! turns it on with `set=boss_every=40` or stages one with `boss=T,X,Y`.
 
 use super::raids::{down_way, Way};
-use super::{Game, Kind, Rng, World};
+use super::{Game, Got, Kind, Rng, World};
 use crate::mould::big::{Lump, LUMPS, RAID_BLOCK};
 use crate::mould::squad::{Burst, BurstRules};
 
@@ -772,7 +772,7 @@ impl<W: World> Game<W> {
                 // take drains back to the bank.
                 self.world.set_lump(b.lump, Lump::default());
                 if e == BossEnd::Broken && b.stolen > 0.0 {
-                    self.bank += b.stolen;
+                    self.earn(Got::Returned, b.stolen);
                     self.bosses.returned += b.stolen;
                 }
                 if e == BossEnd::Fizzled || r.fade <= 0.0 {
