@@ -3,7 +3,8 @@
 //! unchanged (C9, 2026-11-14).
 
 use super::*;
-use slime_mould::world::ui::{Ending, SquadFact};
+use slime_mould::mould::larder_world::{Got, Paid};
+use slime_mould::world::ui::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, Ending, SquadFact, ECO_DRAIN, ECO_PUMP, ECO_REST};
 
 /// The look's ground field from the game's world: rock, wet and agar from
 /// the engine's CPU mirror; crystals from its own cells (`pile_of`, so
@@ -123,7 +124,7 @@ pub(super) fn end_screen(end: End, g: &Game<GpuWorld>, t: f32, place: String) ->
         lines.push(format!("You took {:.0}% of the charge gone from the crystals", s * 100.0));
     }
     lines.push(format!("Score {:+.2} (a win is over 1, a loss under -1)", g.score().unwrap_or(0.0)));
-    Ending { place, title: title.into(), won, stars: None, says: String::new(), tiles: end_tiles(g, at), lines, curve: g.curve.clone() }
+    Ending { place, title: title.into(), won, stars: None, says: String::new(), tiles: end_tiles(g, at), lines, curve: g.curve.clone(), economy: Some(Box::new(end_economy(g))), eco_tile: Some(ECO_TILE) }
 }
 
 /// A mission's end: the cause in the title (stars when won), one sentence
@@ -151,7 +152,7 @@ pub(super) fn mission_screen(tr: &Tracker, g: &Game<GpuWorld>) -> Ending {
         .to_string()
     };
     let lines = if v.stars > 0 { vec![star_line(tr, g, v)] } else { Vec::new() };
-    Ending { place: tr.mission.name.clone(), title, won: Some(v.stars > 0), stars: Some(v.stars), says: lead(g, v), tiles: end_tiles(g, v.at), lines, curve: g.curve.clone() }
+    Ending { place: tr.mission.name.clone(), title, won: Some(v.stars > 0), stars: Some(v.stars), says: lead(g, v), tiles: end_tiles(g, v.at), lines, curve: g.curve.clone(), economy: Some(Box::new(end_economy(g))), eco_tile: Some(ECO_TILE) }
 }
 
 /// A fact's first letter in capitals, as the HUD's other labels (the
@@ -248,9 +249,188 @@ fn end_tiles(g: &Game<GpuWorld>, at: f32) -> Vec<(String, String)> {
         (grouped(g.killed as usize), "slime killed".into()),
         (grouped(g.shots as usize), shots),
         (format!("{}", g.alive()), if lost == 0 { "soldiers standing, none lost".into() } else { format!("soldiers standing, {lost} lost") }),
-        (grouped(g.harvested.round() as usize), "food harvested".into()),
+        // Food in, all sources; the tile opens the Economy tab (owner,
+        // 2026-11-29: "How much was from pumping? How much was from
+        // harvesting"). It counted `harvested` before, the bank's draw
+        // alone.
+        food_tile(g),
         (format!("{} of {}", walkers(g.mould), walkers(g.peak.max(g.mould))), "slime left, of its peak".into()),
     ]
+}
+
+/// Which of `end_tiles` is the food's, which opens the Economy tab.
+const ECO_TILE: usize = 4;
+
+/// The food tile: everything that came in, and the pumps' share.
+fn food_tile(g: &Game<GpuWorld>) -> (String, String) {
+    let l = &g.ledger;
+    let got = l.got_all() - l.got_of(Got::Granted);
+    let (pumped, drained) = (l.got_of(Got::Pump), l.got_of(Got::Drain));
+    let what = if got < 0.5 {
+        "food in".into()
+    } else if pumped >= drained {
+        format!("food in, {:.0}% pumped", 100.0 * pumped / got)
+    } else {
+        format!("food in, {:.0}% drained", 100.0 * drained / got)
+    };
+    (grouped(got.max(0.0).round() as usize), what)
+}
+
+/// The end card's Economy tab from the game's food ledger
+/// (`larder_world::Ledger`; owner, 2026-11-29 22:53Z, picked "Build all
+/// three steps" 2026-11-30 00:18Z): food in a second by source, the bank,
+/// every spend at its second (those of one kind within `GROUP_S` as one
+/// pin, so a queue of seven soldiers reads as one), the slime's raids, and
+/// the three tables.
+pub(super) fn end_economy(g: &Game<GpuWorld>) -> EndEconomy {
+    const GROUP_S: f32 = 2.5;
+    let l = &g.ledger;
+    let secs = l.rows.len().max(1) as f32;
+    let income: Vec<[f32; 3]> = l.rows.iter().map(|r| {
+        let rest = r.got_all() - r.got[Got::Pump as usize] - r.got[Got::Drain as usize] - r.got[Got::Granted as usize];
+        [r.got[Got::Pump as usize], r.got[Got::Drain as usize], rest.max(0.0)]
+    }).collect();
+    let bank: Vec<f32> = l.rows.iter().map(|r| r.bank).collect();
+    let bank_at = |t: f32| bank.get((t.max(0.0) as usize).min(bank.len().saturating_sub(1))).copied().unwrap_or(g.bank);
+    // Spends, a kind's within GROUP_S of its last as one; a refund apart.
+    let mut spends: Vec<(EcoSpend, Paid, u32, f32)> = Vec::new();
+    for sp in &l.spends {
+        let t = g.at_secs(sp.tick);
+        match spends.last_mut() {
+            Some((e, k, n, last)) if *k == sp.what && (e.food > 0.0) == (sp.food > 0.0) && t - *last <= GROUP_S => {
+                e.food += sp.food;
+                *n += 1;
+                *last = t;
+            }
+            _ => spends.push((EcoSpend { t, colour: eco_colour(sp.what.key()), food: sp.food, what: String::new(), bank: 0.0 }, sp.what, 1, t)),
+        }
+    }
+    let spends: Vec<EcoSpend> = spends.into_iter().map(|(mut e, k, n, last)| {
+        let one = k.one();
+        e.what = match (n, e.food < 0.0) {
+            (_, true) => format!("{one} refunded"),
+            (1, _) => one.to_string(),
+            (n, _) => format!("{n} {}", plural(one)),
+        };
+        e.bank = bank_at(last);
+        e
+    }).collect();
+    let raids: Vec<f32> = g.raids.sent.iter().map(|r| g.at_secs(r.tick)).collect();
+    // In.
+    let mut ins: Vec<EcoRow> = Vec::new();
+    for k in Got::ALL {
+        let food = l.got_of(k) as f32;
+        if food < 0.5 {
+            continue;
+        }
+        let colour = match k {
+            Got::Pump => ECO_PUMP,
+            Got::Drain => ECO_DRAIN,
+            _ => ECO_REST,
+        };
+        ins.push(EcoRow { name: k.name().into(), colour, count: None, food, lost: 0.0 });
+    }
+    // Out, with what was lost: soldiers who died at the average price, and
+    // buildings the slime broke at what they cost.
+    let dead = g.soldiers.iter().filter(|s| !s.alive).count() as u32;
+    let mut outs: Vec<EcoRow> = Vec::new();
+    for k in Paid::ALL {
+        let food = l.paid_of(k) as f32;
+        if food < 0.5 {
+            continue;
+        }
+        let (n, bought) = l.bought(k);
+        let count = (n > 0).then_some(n);
+        let lost = match k {
+            Paid::Soldier if n > 0 => bought / n as f32 * dead.min(n) as f32,
+            // A fallen building's price (its own account less upgrades and
+            // repairs, which have rows of their own), at most the row.
+            Paid::Pump | Paid::Turret | Paid::Wall | Paid::Building => fell_paid(g, k).min(food),
+            _ => 0.0,
+        };
+        outs.push(EcoRow { name: k.name().into(), colour: eco_colour(k.key()), count, food, lost });
+    }
+    // Every pump's own account.
+    let mut pumps: Vec<EcoPump> = Vec::new();
+    for (b, bd) in g.buildings.iter().enumerate() {
+        if bd.kind != slime_mould::mould::larder_world::Kind::Pump {
+            continue;
+        }
+        let Some(bt) = l.built.get(b) else { continue };
+        let Some(placed) = bt.placed.map(|t| g.at_secs(t)) else { continue };
+        pumps.push(EcoPump {
+            name: place_from(g.larder, bd.at).to_string(),
+            placed,
+            stood: bt.gone.map(|t| g.at_secs(t) - placed),
+            fell: bt.fell,
+            drew: bt.drew,
+            paid: bt.paid,
+            back: bt.back.map(|t| (g.at_secs(t) - placed).max(0.0)),
+        });
+    }
+    // The six numbers.
+    let got = (l.got_all() - l.got_of(Got::Granted)) as f32;
+    let paid = (l.paid_all() - l.paid_of(Paid::Taken)) as f32;
+    let price = g.rules.soldier_cost;
+    let under = bank.iter().filter(|&&b| b < price).count();
+    let mut run = 0usize;
+    let mut longest = 0usize;
+    for &b in &bank {
+        run = if b < price { run + 1 } else { 0 };
+        longest = longest.max(run);
+    }
+    let mean = if bank.is_empty() { g.bank } else { bank.iter().sum::<f32>() / bank.len() as f32 };
+    let kpis = vec![
+        (grouped(got.round().max(0.0) as usize), "food in".to_string()),
+        (grouped(paid.round().max(0.0) as usize), "spent".to_string()),
+        (grouped(g.bank.round().max(0.0) as usize), "left in the bank".to_string()),
+        (grouped((got / secs * 60.0).round().max(0.0) as usize), "food a minute".to_string()),
+        (format!("{:.0}%", 100.0 * under as f32 / bank.len().max(1) as f32), format!("of it under {} food, longest {}", grouped(price.round() as usize), clock(longest as f32))),
+        (grouped(mean.round().max(0.0) as usize), "the bank on average".to_string()),
+    ];
+    // The lead: where food came from, and what it went on.
+    let share = |f: f64| if got > 0.5 { (100.0 * f / f64::from(got)).round() } else { 0.0 };
+    let top = outs.iter().filter(|o| !o.name.is_empty()).max_by(|a, b| a.food.total_cmp(&b.food));
+    // Its sources, biggest first, those under a percent left out.
+    let mut from: Vec<(f64, &str)> = [(l.got_of(Got::Pump), "pumps"), (l.got_of(Got::Drain), "draining"), (l.got_of(Got::Guard) + l.got_of(Got::KillBox) + l.got_of(Got::Returned), "the rest")].into_iter().filter(|(f, _)| share(*f) >= 1.0).collect();
+    from.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let from: Vec<String> = from.iter().map(|(f, w)| if share(*f) >= 99.5 { format!("all from {w}") } else { format!("{:.0}% from {w}", share(*f)) }).collect();
+    let mut lead = format!("{} food came in", grouped(got.round().max(0.0) as usize));
+    match from.len() {
+        0 => {}
+        1 => lead += &format!(", {}", from[0]),
+        n => lead += &format!(", {} and {}", from[..n - 1].join(", "), from[n - 1]),
+    }
+    if let (Some(t), true) = (top, paid > 0.5) {
+        lead += &format!("; {:.0}% of what you spent went on {}", 100.0 * t.food / paid, t.name.to_lowercase());
+    }
+    lead += ".";
+    EndEconomy { lead, kpis, income, bank, spends, raids, ins, outs, pumps }
+}
+
+/// Where a place is from the base ("north-east").
+fn place_from(from: (f32, f32), to: (f32, f32)) -> &'static str {
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+    if dx.hypot(dy) < 8.0 {
+        return "by the base";
+    }
+    compass(dy.atan2(dx).to_degrees())
+}
+
+/// What the slime broke of a kind of building, at what each cost.
+fn fell_paid(g: &Game<GpuWorld>, k: Paid) -> f32 {
+    let l = &g.ledger;
+    l.spends.iter().filter(|s| s.what == k && s.food > 0.0).filter(|s| s.building.is_some_and(|b| l.built.get(b as usize).is_some_and(|bt| bt.fell))).map(|s| s.food).sum()
+}
+
+/// A spend's word for more than one ("Soldier" → "soldiers").
+fn plural(one: &str) -> String {
+    let low = one.to_lowercase();
+    if low.ends_with('s') || low.ends_with('g') {
+        low
+    } else {
+        format!("{low}s")
+    }
 }
 
 /// Walkers as the top bar counts them from 10,000 ("42.3k"), else whole

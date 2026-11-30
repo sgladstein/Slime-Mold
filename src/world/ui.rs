@@ -61,6 +61,9 @@ pub mod theme {
 }
 use theme::*;
 
+mod economy;
+pub use economy::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, ECO_DRAIN, ECO_PUMP, ECO_REST};
+
 /// The command card's buttons and its padding, UI units (pixels at 1080
 /// lines). Until the art director's layout pass (11-14 02:34Z: "the
 /// bottom HUD bar is 160 of 800 px high") 58, 6 and 10, a 214-pixel bar
@@ -867,6 +870,11 @@ pub struct Ending {
     /// The owner, 2026-11-21: "I would be curious to see slime population
     /// overtime after each match".
     pub curve: Vec<(u32, u32)>,
+    /// The Economy tab (`economy`): the planet's food in, spends and
+    /// pumps, from the ledger; none for a card with no game behind it.
+    pub economy: Option<Box<EndEconomy>>,
+    /// Which tile of `tiles` opens the Economy tab when clicked.
+    pub eco_tile: Option<usize>,
 }
 
 impl Ending {
@@ -1127,6 +1135,8 @@ enum Hit {
     SquadSplit,
     SquadCombine,
     SquadFree,
+    /// The end card's tabs: 0 the Summary, 1 the Economy.
+    EndTab(u8),
 }
 
 #[derive(Clone, Debug)]
@@ -1213,6 +1223,8 @@ pub struct Hud {
     /// Its first button carries a run on (`Model::carry_on`), as last
     /// drawn: Enter presses it (`key`).
     end_carry: bool,
+    /// The end card's tab: 0 the Summary, 1 the Economy.
+    end_tab: u8,
     /// Which buttons (left, right, middle) the UI took on their press: a
     /// release is the UI's only when its press was, so a drag-box or a pan
     /// that ends over a panel still ends in the controls.
@@ -1314,7 +1326,7 @@ impl Default for Hud {
 
 impl Hud {
     pub fn new() -> Self {
-        Hud { scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_carry: false, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
+        Hud { scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_carry: false, end_tab: 0, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
     }
 
     /// One frame's time (ms), the interval between frames in the window
@@ -1530,6 +1542,7 @@ impl Hud {
                     Some(Hit::Back) => self.menu = Some(MenuPage::Main),
                     Some(Hit::ExpPage) => self.menu = Some(MenuPage::Experiments),
                     Some(Hit::Exp(row, choice)) => out.push(HudEvent::Experiment { row, choice }),
+                    Some(Hit::EndTab(t)) => self.end_tab = t,
                     _ => {}
                 }
             }
@@ -1843,8 +1856,14 @@ impl Hud {
         }
         self.end = m.end.is_some();
         self.end_carry = m.carry_on.is_some();
+        if m.end.is_none() {
+            self.end_tab = 0;
+        }
         if let Some(e) = &m.end {
-            self.end_screen(e, m.main_menu, m.carry_on.as_deref(), c, s);
+            match &e.economy {
+                Some(eco) if self.end_tab == 1 => self.end_economy(e, eco, m.main_menu, m.carry_on.as_deref(), c, s),
+                _ => self.end_screen(e, m.main_menu, m.carry_on.as_deref(), c, s),
+            }
         } else if let Some(page) = self.menu {
             self.menu_draw(page, m, c, s);
         }
@@ -3624,6 +3643,8 @@ impl Hud {
             let graph_h = if e.curve.len() >= 2 { CURVE_H * s + 14.0 * s } else { 0.0 };
             let h = 28.0 * s
                 + graph_h
+                // The tab row over the card (20 above it, 8 under).
+                + if e.economy.is_some() { economy::TABS_H * s } else { 0.0 }
                 + if e.place.is_empty() { 0.0 } else { 22.0 * s }
                 + title.len() as f32 * 34.0 * s
                 + if stars.is_some() { 34.0 * s } else { 0.0 }
@@ -3652,6 +3673,10 @@ impl Hud {
         // The outcome's colour along the card's top edge.
         c.rrect(Rect::new(r.x + 16.0 * s, r.y, w - 32.0 * s, 3.0 * s), 1.5 * s, tone);
         let mut y = r.y + pad;
+        if e.economy.is_some() {
+            self.end_tabs(r, r.y + 20.0 * s, c, s);
+            y += economy::TABS_H * s;
+        }
         if !e.place.is_empty() {
             c.text_fit(Weight::SemiBold, 13.5 * s, (r.x + w / 2.0, y + 10.0 * s), Align::Centre, &e.place.to_uppercase(), inner, tone);
             y += 22.0 * s;
@@ -3692,7 +3717,15 @@ impl Hud {
                 let in_row = (e.tiles.len() - row * cols).min(cols);
                 let x0 = r.x + pad + (inner - (in_row as f32 * tw + (in_row - 1) as f32 * gap)) / 2.0;
                 let t = Rect::new(x0 + col as f32 * (tw + gap), y + row as f32 * (tile_h + gap), tw, tile_h);
-                c.panel(t, 10.0 * s, [255, 255, 255, 12], [255, 255, 255, 6], 1.0, EDGE);
+                // The food tile opens the Economy tab: an arrow at its
+                // right, and its edge lit under the pointer.
+                let opens = e.economy.is_some() && e.eco_tile == Some(k);
+                let hot = opens && self.hover.is_some_and(|p| t.contains(p));
+                c.panel(t, 10.0 * s, [255, 255, 255, if hot { 20 } else { 12 }], [255, 255, 255, 6], 1.0, if hot { ECO_PUMP } else { EDGE });
+                if opens {
+                    c.text(Weight::SemiBold, 20.0 * s, (t.x + tw - 12.0 * s, t.y + 39.0 * s), Align::Right, "›", if hot { ECO_PUMP } else { MUTED });
+                    self.hits.push((t, Hit::EndTab(1)));
+                }
                 c.text_fit(Weight::SemiBold, 23.0 * s, (t.x + tw / 2.0, t.y + 30.0 * s), Align::Centre, value, tw - 16.0 * s, TEXT);
                 c.text_fit(Weight::Medium, 13.0 * s, (t.x + tw / 2.0, t.y + 51.0 * s), Align::Centre, what, tw - 12.0 * s, MUTED);
             }
@@ -3738,6 +3771,12 @@ impl Hud {
         let b = s * BAR;
         let panel_h = CARD_ROWS as f32 * CELL * b + (CARD_ROWS - 1) as f32 * CELL_GAP * b + 2.0 * CARD_PAD * b;
         (8.0 * s + 38.0 * s, panel_h + 8.0 * b)
+    }
+
+    /// Turns the end card to a tab: 0 the Summary, 1 the Economy (a
+    /// click on its tab; the films).
+    pub fn show_end_tab(&mut self, tab: u8) {
+        self.end_tab = tab;
     }
 
     /// Opens the menu on its controls page.
@@ -4919,7 +4958,7 @@ mod tests {
     fn the_end_screen_shows_the_planets_numbers_and_fits() {
         let says = "It walls the crystals it holds in amber, and sets where you shoot it. The walls take three hits and stop your soldiers. Fire burns them: bring a Torch";
         let tiles: Vec<(String, String)> = [("9:41", "played"), ("12,604", "slime killed"), ("1,520", "shots, 8.3 kills each"), ("0", "soldiers standing, 9 lost"), ("5,700", "food harvested"), ("42.3k of 43.4k", "slime left, of its peak")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
-        let end = Ending { place: "Planet 3 of 8 · Drevix · The Trunk".into(), title: "The squad is lost".into(), won: Some(false), stars: Some(0), says: says.into(), tiles, lines: vec!["Your last soldier fell at 9:41 (best 40% of the goal)".into(), "The run ends on planet 3".into()], curve: (0..581u32).map(|t| (20_000 + (t * 37 % 9_000), 30 - t / 20)).collect() };
+        let end = Ending { place: "Planet 3 of 8 · Drevix · The Trunk".into(), title: "The squad is lost".into(), won: Some(false), stars: Some(0), says: says.into(), tiles, lines: vec!["Your last soldier fell at 9:41 (best 40% of the goal)".into(), "The run ends on planet 3".into()], curve: (0..581u32).map(|t| (20_000 + (t * 37 % 9_000), 30 - t / 20)).collect(), ..Ending::default() };
         for screen in [(1280, 800), (1920, 1080), (2560, 1440)] {
             for user in crate::world::settings::STEPS {
                 let mut r = Rig::new(screen);
@@ -4934,6 +4973,52 @@ mod tests {
                     assert!(r.c.runs.iter().any(|x| x.text.contains(t)), "{screen:?} at {user}: no {t}");
                 }
                 assert!(r.c.runs.iter().any(|x| x.text.starts_with("It walls the crystals")), "{screen:?} at {user}: the slime's sentence");
+            }
+        }
+    }
+
+    /// The end card's Economy tab (2026-11-30): the food tile and the tab
+    /// open it, it fits with its buttons at every UI size, draws its
+    /// tables, and Summary goes back.
+    #[test]
+    fn the_end_card_opens_its_economy_tab() {
+        let row = |n: &str, f: f32, k: &str| EcoRow { name: n.into(), colour: eco_colour(k), count: None, food: f, lost: 0.0 };
+        let eco = EndEconomy {
+            lead: "12,604 food came in, 62% from pumps and 30% from draining; 70% of what you spent went on soldiers.".into(),
+            kpis: (0..6).map(|k| (format!("{k},000"), "food in".to_string())).collect(),
+            income: (0..600).map(|t| [(t % 40) as f32, 8.0, 1.0]).collect(),
+            bank: (0..600).map(|t| 2000.0 + (t % 90) as f32 * 10.0).collect(),
+            spends: (0..30).map(|k| EcoSpend { t: k as f32 * 19.0, colour: eco_colour("soldier"), food: 400.0, what: "Soldier".into(), bank: 1200.0 }).collect(),
+            raids: vec![120.0, 300.0],
+            ins: vec![row("Pumps", 7000.0, "pump_in"), row("Draining", 4000.0, "drain")],
+            outs: vec![EcoRow { count: Some(9), lost: 1200.0, ..row("Soldiers", 3600.0, "soldier") }, row("Walls", 900.0, "wall")],
+            pumps: vec![EcoPump { name: "north-west".into(), placed: 30.0, stood: Some(200.0), fell: true, drew: 420.0, paid: 500.0, back: None }],
+        };
+        let tiles: Vec<(String, String)> = (0..6).map(|k| (format!("{k}"), if k == 4 { "food in, 62% from pumps".into() } else { "played".to_string() })).collect();
+        let end = Ending { title: "Mission won".into(), won: Some(true), tiles, economy: Some(Box::new(eco)), eco_tile: Some(4), ..Ending::default() };
+        for screen in [(1280, 800), (1920, 1080)] {
+            for user in crate::world::settings::STEPS {
+                let mut r = Rig::new(screen);
+                r.c.ui.user = user;
+                r.m.main_menu = true;
+                r.m.end = Some(end.clone());
+                r.draw();
+                let tile = r.hud.hits.iter().find(|(_, h)| *h == Hit::EndTab(1)).map(|(b, _)| *b).unwrap();
+                r.hud.moved(Some((tile.x + tile.w / 2.0, tile.y + tile.h / 2.0)));
+                r.click(Button::Left, true);
+                r.click(Button::Left, false);
+                r.draw();
+                for t in ["Pumps", "Draining", "Soldiers", "north-west"] {
+                    assert!(r.c.runs.iter().any(|x| x.text.contains(t)), "{screen:?} at {user}: no {t}");
+                }
+                let quit = r.hud.hits.iter().find(|(_, h)| *h == Hit::Menu(MenuItem::Quit)).map(|(b, _)| *b).unwrap();
+                assert!(quit.bottom() <= screen.1 as f32 && quit.y > 0.0, "{screen:?} at {user}: Quit {quit:?} off screen");
+                let back = r.hud.hits.iter().find(|(_, h)| *h == Hit::EndTab(0)).map(|(b, _)| *b).unwrap();
+                r.hud.moved(Some((back.x + back.w / 2.0, back.y + back.h / 2.0)));
+                r.click(Button::Left, true);
+                r.click(Button::Left, false);
+                r.draw();
+                assert!(!r.c.runs.iter().any(|x| x.text.contains("north-west")), "{screen:?} at {user}: Summary still shows the pumps");
             }
         }
     }

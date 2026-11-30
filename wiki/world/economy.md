@@ -4,6 +4,7 @@ kind: design
 status: open
 updated: 2026-11-30
 sources:
+  - Reports/economy-tab-2026-11-30/README.md
   - Reports/pump-economy-2026-11-15/README.md
   - Reports/squad-mode-2026-11-14/README.md
 code:
@@ -35,6 +36,10 @@ pays its charge left over 120 s. The food readout shows income only, never
 negative (`Game::income`). All numbers are first numbers, to be tuned in play.
 Detail: [report](../../Reports/pump-economy-2026-11-15/README.md).
 
+The food ledger and its readouts: [below](#the-ledger-and-its-readouts).
+
+## The ledger and its readouts
+
 **The food ledger** (2026-11-30, the owner's economy readout): every bank
 change goes through `Game::earn`, `pay`, `spend` or `refund` with its kind
 (pumps, draining, guarding, kill box; soldiers, each building family,
@@ -45,6 +50,17 @@ every one-off spend at its tick, and each building's own food drawn and paid
 booked once a second as "given" or "taken" (`Game::ledger_second`), so the
 sums always match the bank. The play log writes each spend and the totals.
 The end card's Economy tab and the in-play Food panel read it.
+
+**The end card's Economy tab** (2026-11-30, `ui/economy.rs`, filled by
+`draw::end_economy`): a lead sentence, six numbers (food in, spent, left,
+food a minute, the share of the planet the bank sat under a soldier's
+price and its longest stretch, the bank on average), food in a second by
+source with the raids along the floor, the bank with a pin a spend (a
+kind's spends within 2.5 s as one; refunds hollow), and three tables: in,
+out with what was lost (dead soldiers at the average price, fallen
+buildings at their price), and every pump's account (placed, how long it
+stood, drew, net, when it paid itself back). The Summary's food tile
+counts all food in and opens it. Stills: [report](../../Reports/economy-tab-2026-11-30/README.md).
 
 ## Owner's word
 
