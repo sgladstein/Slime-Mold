@@ -5431,10 +5431,11 @@ fn a_line_and_a_column_stand_across_and_along_their_facing() {
     let north = (0.0, -1.0);
     let c = (0..8).map(|r| Formation::Column.offset_facing(r, 8, 1.0, north)).collect::<Vec<_>>();
     assert!(c.iter().all(|p| (p.0.abs() - 0.5).abs() < 1e-4), "{c:?}");
-    // A blob and a ring never turn.
-    for f in [Formation::Blob, Formation::Ring] {
-        assert_eq!(f.offset_facing(3, 8, 1.0, north), f.offset(3, 8, 1.0));
-    }
+    // A ring never turns; a blob turns with a drag (owner 2026-11-30
+    // 17:03Z: "blob cannot rotate"), a quarter turn for north.
+    assert_eq!(Formation::Ring.offset_facing(3, 8, 1.0, north), Formation::Ring.offset(3, 8, 1.0));
+    let (e, n) = (Formation::Blob.offset(3, 8, 1.0), Formation::Blob.offset_facing(3, 8, 1.0, north));
+    assert!((n.0 - e.1).abs() < 1e-5 && (n.1 + e.0).abs() < 1e-5, "{e:?} turned to face north is {n:?}");
 }
 
 /// A line sent somewhere faces the way it went, and stands across it.
