@@ -189,6 +189,29 @@ pub fn save_music(v: f32) {
     }
 }
 
+/// The mixer's rows (2026-11-30, the owner: "Build a sound mixer for me
+/// to test out changing the gun versus slime versus music versus etc.
+/// levels"): the settings key, the Options row's name and its words. The
+/// music is its own row ("music"). The same steps as the volume.
+pub const MIX_ROWS: [(&str, &str, &str); 4] = [
+    ("mix_gun", "Guns", "Every gunshot, yours and the turrets'"),
+    ("mix_impact", "Hits", "Bullets and blasts landing on the slime"),
+    ("mix_body", "Slime voice", "The slime's breathing, growling voice"),
+    ("mix_fx", "Other effects", "Everything else: the slime eating, tearing and dying, walls being chewed, alerts, the kit, the menus' clicks"),
+];
+
+/// The saved mixer level for `key` (`MIX_ROWS`), 100% when there is none.
+pub fn saved_mix(key: &str) -> f32 {
+    get(key).as_deref().and_then(parse_volume).unwrap_or(1.0)
+}
+
+/// Saves a mixer level, with a word on stderr if it could not.
+pub fn save_mix(key: &str, v: f32) {
+    if let Err(e) = set(key, &percent(v)) {
+        eprintln!("larder-world: the {key} level was not saved ({e})");
+    }
+}
+
 /// The camera shake's strengths the Options page steps through (the
 /// owner, 2026-11-22: "I thought I could turn off the screen shake but I
 /// dont see the option"): a share of the game's shake, 0% off. Until then

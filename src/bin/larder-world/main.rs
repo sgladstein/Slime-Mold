@@ -170,6 +170,7 @@ use slime_mould::mould::run::{Ground as RunGround, Run};
 use slime_mould::mould::map::Map;
 use slime_mould::mould::tiers::Tier;
 use slime_mould::sound::synth::VoiceBank;
+use slime_mould::sound::SoundCmd;
 use slime_mould::sound::world::{Ear, WorldListener};
 use slime_mould::sound;
 use slime_mould::world::icons::Icon;
@@ -2429,7 +2430,31 @@ impl App {
         // The score: the planet's mood, the menus' own under a menu.
         l.mood = if self.menu.is_some() { slime_mould::sound::Mood::Menu } else { self.planet_mood };
         l.music = music_user();
-        let cmds = l.hear(g, ear, dt.min(0.25), self.paused);
+        let mut cmds = l.hear(g, ear, dt.min(0.25), self.paused);
+        // Under a menu, the music alone (2026-11-30, the owner: "The main
+        // menu should just have the game music and no gun or other
+        // sounds"): the round or dish behind it goes on, unheard. Its
+        // one-shots are dropped, its textures fade (`Hush`), its voice
+        // falls to nothing, and the menu's music plays at full. The menu's
+        // own clicks (`ui_sound`) still answer a click.
+        if self.menu.is_some() {
+            cmds.retain_mut(|c| match c {
+                SoundCmd::Score { hushed, .. } => {
+                    *hushed = false;
+                    true
+                }
+                SoundCmd::Hush(on) => {
+                    *on = true;
+                    true
+                }
+                SoundCmd::Body { level, .. } => {
+                    *level = 0.0;
+                    true
+                }
+                SoundCmd::Texture { .. } | SoundCmd::Master(_) | SoundCmd::Mix { .. } => true,
+                _ => false,
+            });
+        }
         self.hear_us.push(t0.elapsed().as_secs_f32() * 1e6);
         if let Some(sp) = self.speaker.as_mut().filter(|_| self.sound_on) {
             sp.send(cmds.iter().copied());
@@ -3217,6 +3242,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if look.is_none() && bench_secs.is_none() {
         set_volume_user(settings::saved_volume());
         set_music_user(settings::saved_music());
+        for (i, (key, ..)) in settings::MIX_ROWS.iter().enumerate() {
+            set_mix_user(i, settings::saved_mix(key));
+        }
         set_shake_user(settings::saved_shake());
         set_detail_user(&settings::saved_detail());
     }
