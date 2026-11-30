@@ -50,7 +50,7 @@ const EDGE: f32 = 1.5;
 /// Pumps the commander will stand at once.
 const MOST_PUMPS: u32 = 8;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub(super) enum Posture {
     /// Pump the good safe crystals; soldiers enough to guard them.
     #[default]
@@ -70,6 +70,11 @@ pub(super) enum Posture {
 impl Posture {
     pub const ALL: [Posture; 6] = [Posture::Expand, Posture::Fortify, Posture::Harvest, Posture::Attack, Posture::FallBack, Posture::MopUp];
 
+    /// The posture of a key (`key`), for a forced posture (`force=`).
+    pub fn parse(k: &str) -> Option<Posture> {
+        Posture::ALL.into_iter().find(|p| p.key() == k)
+    }
+
     fn key(self) -> &'static str {
         match self {
             Posture::Expand => "expand",
@@ -82,7 +87,7 @@ impl Posture {
     }
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 struct Snap {
     t: f32,
     mould: f32,
@@ -93,8 +98,10 @@ struct Snap {
     army: f32,
 }
 
-/// What the commander remembers across thoughts.
-#[derive(Default)]
+/// What the commander remembers across thoughts. Serialized with the
+/// strategy bot's memory in a league save (`strat/branch.rs`), so a
+/// branch carries on the commander's clocks and rates.
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub(super) struct Mind {
     pub posture: Posture,
     since: f32,
@@ -106,7 +113,7 @@ pub(super) struct Mind {
     /// The army when falling back started.
     fell_from: f32,
     /// The plan as given: the dials the commander leaves alone.
-    base: Option<Plan>,
+    pub(super) base: Option<Plan>,
     /// Soldiers at the first thought (the landing's), for losses.
     landed: u32,
     /// Where the squad stands guard while fortifying: the pump pressed most.
@@ -124,6 +131,10 @@ pub(super) struct Mind {
     /// Seconds in each posture, for the league's row, and changes.
     pub secs: [u32; 6],
     pub changes: u32,
+    /// A posture forced until a game second (`force=` on a league branch,
+    /// `strat/branch.rs`): the decision-level test plays an alternative
+    /// to the rule's choice from one saved moment.
+    forced: Option<(Posture, f32)>,
 }
 
 /// The reads, for the decision and the log line.
@@ -184,6 +195,11 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
     let (rule, why) = decide(g, mm, &r);
     let (pick, explored, prob) = explore(mm, rule, t);
     let why = if explored { "exploring" } else { why };
+    // A forced posture (`force=`, a league branch) overrides the rule and
+    // exploration until its time; an observation row logs it as the pick, beside the
+    // rule's.
+    let forced = mm.mind.forced.filter(|f| t < f.1).map(|f| f.0);
+    let (pick, why) = forced.map_or((pick, why), |f| (f, "forced"));
     if logging() {
         let row = obs_row(g, mm, sense, range, m, &r, pick, (rule, explored, prob));
         mm.mind.obs.push(row);
@@ -224,6 +240,13 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
 }
 
 impl Mind {
+    /// Holds posture `p` until game second `until` (`forced`), from the
+    /// next turn: the commander thinks then, not up to [`EVERY`] s later.
+    pub(super) fn force(&mut self, p: Posture, until: f32) {
+        self.forced = Some((p, until));
+        self.next = 0.0;
+    }
+
     fn posture_out(&self) -> bool {
         matches!(self.posture, Posture::Attack | Posture::Harvest | Posture::MopUp)
     }
