@@ -103,7 +103,12 @@ $ArmDials = @{
     "explore"   = "think=1,shelf=0,explore=0.2"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
-$ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }
+$ArmPlans = @{
+    "old"     = "bot,want=torch.standard|rush,aim=6,cards=0"
+    # The bot thread (11-30): the run plan before think, jobs and stance
+    # went into it, to measure them on the whole curve.
+    "pre1130" = "bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,wallin=8,fire=0.5|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,wallin=8,fire=0.5"
+}
 # 11-29: a clone left on an older commit ran its own older arm list and
 # refused a new arm, though -Commit named a build that had it.
 foreach ($a in $Arms) { if (-not $ArmDials.ContainsKey($a) -and -not $ArmPlans.ContainsKey($a)) { throw "no arm '$a': one of $((@($ArmDials.Keys) + @($ArmPlans.Keys)) -join ', '). The arms are this copy of the script's, read before -Commit is checked out: run the script from a checkout that has the arm (git -C $Tree fetch origin; git -C $Tree checkout --detach $Commit)" } }
