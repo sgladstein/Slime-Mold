@@ -314,3 +314,4 @@ if the link ever stops working. Newest last.
 | 11-30 | Goo Landing Marks (cut and landing treatments, then four quiet landing marks; he picked the shed skin and the dot) | https://claude.ai/artifact/3BXK96GX7qRw8DUqT4WJTk | `slime-gauge-2026-11-30/5-cut-and-landing/` (open `index.html`) |
 | 11-30 | Goo Specks (motion inside the goo: specks, motes, streaming, bubbles, grains, swells, sheen; he kept the specks) | https://claude.ai/artifact/MVcP9B5pfQAJFjhKDDwrgB | `slime-gauge-2026-11-30/6-motion/` (open `index.html`) |
 | 11-30 | Goo Slime Bar (the built gauge filmed in the game on planet 1: growing, cut, regrown) | https://claude.ai/artifact/TiEEFPXQSN2XwEUhSssQ1u | `slime-gauge-2026-11-30/7-built/` (open `index.html`) |
+| 11-30 | Play Log Review (how threads used his logs, how often they replayed his games, what the log adds) | https://claude.ai/artifact/EnAkmP8NDN6mL6PQJtq1bU | `play-log-review-2026-11-30/` (open `index.html`) |
