@@ -43,10 +43,11 @@
 use super::*;
 use std::cell::RefCell;
 
+pub(super) mod branch;
 mod think;
 
 /// A plan: the dials one strategy is played by.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub(super) struct Plan {
     /// Pumps built from home, on the best quiet crystals near it.
     pub pumps: u32,
@@ -592,7 +593,7 @@ impl Plan {
 }
 
 /// One building the plan wants, and the building that stands for it.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, serde::Serialize, serde::Deserialize)]
 struct Site {
     kind: Kind,
     at: (f32, f32),
@@ -602,7 +603,9 @@ struct Site {
     tries: u8,
 }
 
-#[derive(Default)]
+/// Serialized in a league save (`branch.rs`), so a branch plays on with
+/// the bot's clocks, pump and defence lists.
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 struct Memory {
     spec: String,
     plan: Plan,
