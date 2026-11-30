@@ -24,6 +24,7 @@ pub(super) fn ground_codes(g: &Game<GpuWorld>, depth: &[u8], charge: Option<&[f3
         Some(c) => (0..cells).map(|i| if pile(i) > 0 { c[i] / d.pile_fill.get(pile(i) - 1).copied().unwrap_or(d.p.crystal_charge).max(1e-6) } else { 0.0 }).collect(),
         None => Vec::new(),
     };
+    let dirs = wall_dirs(g);
     let broken = |i: usize| health.is_some_and(|h| d.wall.get(i).copied().unwrap_or(false) && h[i] <= 0.0);
     let wall_share: Vec<f32> = match health {
         Some(h) => (0..cells).map(|i| if d.wall.get(i).copied().unwrap_or(false) { let full = d.wall_health.get(i).copied().unwrap_or(f32::INFINITY); if full.is_finite() && full > 0.0 { h[i] / full } else { 1.0 } } else { 0.0 }).collect(),
@@ -39,7 +40,7 @@ pub(super) fn ground_codes(g: &Game<GpuWorld>, depth: &[u8], charge: Option<&[f3
             // A door's cell: a wall's code, health and all, of its own kind.
             *c = (*c & !15) | Ground::Door as u32;
         } else if wall[i] {
-            *c = (*c & !(255 << 16)) | wall_hard(g, i) << 16;
+            *c = (*c & !(255 << 16)) | wall_byte(g, &dirs, i) << 16;
         }
     }
     look::mark_far(d.w, &mut codes);
@@ -77,25 +78,50 @@ pub(super) fn live_cells(g: &Game<GpuWorld>, old: &Live) -> Live {
     Live { cells, gather, tiles: Vec::new() }
 }
 
-/// Wall cell `i`'s Harden level for the look, 0-255 in the ground's byte
-/// 2 (a crystal's depth elsewhere; `view.wgsl`'s `ter_pack`): its full
-/// health (the mirror's `wall_health`) from a placed wall's (0) to the
-/// last level's (255). A wall at another health (a map's, the rescue's
-/// rings) clamps.
-pub(super) fn wall_hard(g: &Game<GpuWorld>, i: usize) -> u32 {
+/// Wall cell `i`'s byte 2 for the look (`view.wgsl`'s `ter_pack` and
+/// `wall_face`; a crystal's depth elsewhere): its Harden level in the high
+/// nibble in thirds of a level, 0 placed to 12 at level 5, by its full
+/// health (the mirror's `wall_health`; a map's or the rescue's walls
+/// clamp), so a hardening wall crossfades in steps; and the
+/// direction of the wall it belongs to in the low nibble (`wall_dirs`), so
+/// its courses, straps and plates run along the wall (owner 2026-11-30
+/// 18:36Z: "your textures should align to the orientation/width/thickness
+/// of the wall").
+pub(super) fn wall_byte(g: &Game<GpuWorld>, dirs: &[u8], i: usize) -> u32 {
     let full = g.world.e.dish.wall_health.get(i).copied().unwrap_or(0.0);
-    let (lo, hi) = (g.wall_full(1), g.wall_full(WALL_LEVELS));
-    if !full.is_finite() || hi <= lo {
-        return 0;
+    let (lo, step) = (g.wall_full(1), g.wall_full(2) - g.wall_full(1));
+    let hard = if !full.is_finite() || step <= 0.0 { 0 } else { ((full - lo) / step * 3.0).round().clamp(0.0, 15.0) as u32 };
+    hard << 4 | (dirs.get(i).copied().unwrap_or(0) & 15) as u32
+}
+
+/// Each cell's wall direction (`wall_byte`'s low nibble): the angle of the
+/// standing wall whose footprint holds it, in sixteenths of a half turn
+/// (0 along x, 4 a diagonal, 8 along y); 0 off the walls. Worked out from
+/// the walls themselves when the ground is coded (a few footprints).
+pub(super) fn wall_dirs(g: &Game<GpuWorld>) -> Vec<u8> {
+    let (w, h) = g.world.size();
+    let mut out = vec![0u8; w * h];
+    let s = g.world.scale();
+    for b in 0..g.buildings.len() {
+        let bd = g.buildings[b];
+        if !bd.up() || !matches!(bd.kind, Kind::Wall { .. }) {
+            continue;
+        }
+        let (a, z) = g.wall_band(b);
+        let ang = (z.1 - a.1).atan2(z.0 - a.0).rem_euclid(std::f32::consts::PI);
+        let k = ((ang / std::f32::consts::PI * 16.0).round() as u32 % 16) as u8;
+        for i in slime_mould::mould::larder_world::wall_footprint(s, (w, h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width) {
+            out[i] = k;
+        }
     }
-    (((full - lo) / (hi - lo)).clamp(0.0, 1.0) * 255.0).round() as u32
+    out
 }
 
 /// A crystal or wall cell's code as `ground_codes` makes it from `charge`
 /// and `health` (None: no walls), keeping `old`'s `look::FAR` bit: a
 /// crystal is never hard terrain and a wall stays hard as it wears to
 /// rubble, so no cell's neighbourhood changes.
-pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], i: usize, old: u32, charge: f32, health: Option<f32>) -> u32 {
+pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], dirs: &[u8], i: usize, old: u32, charge: f32, health: Option<f32>) -> u32 {
     let d = &g.world.e.dish;
     let is_wall = d.wall.get(i).copied().unwrap_or(false);
     if is_wall && health.is_some_and(|h| h <= 0.0) {
@@ -121,8 +147,8 @@ pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], i: usize, old: u32, ch
         let p = d.pile_of.get(i).copied().unwrap_or(0) as usize;
         look::code(Ground::Crystal, charge / d.pile_fill.get(p - 1).copied().unwrap_or(d.p.crystal_charge).max(1e-6))
     };
-    // A wall's byte 2 is its Harden level (`wall_hard`), a crystal's its depth.
-    let b2 = if is_wall && !g.doors.get(i).copied().unwrap_or(false) { wall_hard(g, i) } else { depth.get(i).copied().unwrap_or(0) as u32 };
+    // A wall's byte 2 is its Harden level and direction (`wall_byte`), a crystal's its depth.
+    let b2 = if is_wall && !g.doors.get(i).copied().unwrap_or(false) { wall_byte(g, dirs, i) } else { depth.get(i).copied().unwrap_or(0) as u32 };
     base | b2 << 16 | ((d.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4 | (old & look::FAR)
 }
 
@@ -914,10 +940,11 @@ impl App {
         let write = |codes: &[u32], a: usize, b: usize| e.queue.write_buffer(buf, a as u64 * 4, &codes[a..b].iter().flat_map(|c| c.to_le_bytes()).collect::<Vec<u8>>());
         // Rows of changed cells written as runs: a crystal eaten
         // changes a few rows of it, not the buffer.
+        let dirs = wall_dirs(g);
         let mut run: Option<(usize, usize)> = None;
         for (k, &i) in self.live.cells.iter().enumerate() {
             let i = i as usize;
-            let c = live_code(g, &self.depth, i, self.codes[i], charge[k], health.as_ref().map(|h| h[k]));
+            let c = live_code(g, &self.depth, &dirs, i, self.codes[i], charge[k], health.as_ref().map(|h| h[k]));
             if c == self.codes[i] {
                 continue;
             }
@@ -4136,7 +4163,7 @@ impl App {
                     _ => "This wall can't be hardened".to_string(),
                 }),
                 about: format!(
-                    "Harden: every cell of this wall goes from {now:.0} to {next:.0} health over {:.0} s, for its first price; worn cells keep their wear, and it turns a cooler slate grey as it hardens. It waits while slime is on or beside it. Lay another wall behind it to make it thicker. Level {level} of {WALL_LEVELS}.",
+                    "Harden: every cell of this wall goes from {now:.0} to {next:.0} health over {:.0} s, for its first price; worn cells keep their wear, and its stone changes with each level (plain rock, fieldstone, dressed stone, reinforced, then futuristic). It waits while slime is on or beside it. Lay another wall behind it to make it thicker. Level {level} of {WALL_LEVELS}.",
                     g.harden_secs(w)
                 ),
                 ..Command::new(UPGRADE, (0, 1), Icon::Harden, "Harden", KeyCode::KeyU)

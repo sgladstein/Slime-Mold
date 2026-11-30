@@ -26,8 +26,11 @@
 
 use super::*;
 
-/// A wall's top level: as placed, then three hardenings.
-pub const WALL_LEVELS: u8 = 4;
+/// A wall's top level: as placed, then four hardenings (owner's card
+/// 2026-11-30 18:50Z, "Add level 5", so each of five materials has a
+/// level: plain rock, fieldstone, dressed stone, reinforced, futuristic;
+/// three hardenings before).
+pub const WALL_LEVELS: u8 = 5;
 
 /// A clicked door's length, in wall widths (`Game::door_from_click`): 6
 /// cells at the default width and scale 1, the doors the tests drew.

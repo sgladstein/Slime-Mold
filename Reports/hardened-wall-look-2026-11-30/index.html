@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
 <style>
-/* Layout: one column of option rows, each a big zoom-12 still with a zoom-6 still beside it */
+/* Layout: round 2's ladder on top (level cards, then the stills), round 1 below, smaller */
 :root {
   --bg: #f2f1ee; --fg: #1d1b19; --muted: #67625b; --line: #d8d4cc; --card: #ffffff; --accent: #4f6b8f;
   --display: "Space Grotesk", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif;
@@ -12,52 +12,114 @@
 body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.55; }
 .wrap { max-width: 1080px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
 h1 { font-family: var(--display); font-size: 2rem; margin: 0; text-wrap: balance; }
-h2 { font-family: var(--display); font-size: 1.25rem; margin: 0; }
+h2 { font-family: var(--display); font-size: 1.3rem; margin: 0; }
+h3 { font-family: var(--display); font-size: 1rem; margin: 0; }
 p { margin: 0; max-width: 68ch; }
 .lede { color: var(--muted); }
-.opt { display: grid; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
-.head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
-.tag { font-family: var(--display); font-weight: 700; color: var(--accent); letter-spacing: .04em; }
-.rec { font-size: .8rem; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--bg); }
-.pics { display: grid; grid-template-columns: 7fr 4fr; gap: 12px; align-items: start; }
-.pics figure { margin: 0; min-width: 0; }
-.pics img { width: 100%; display: block; border-radius: 4px; }
+.levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.lv { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 12px; display: grid; gap: 4px; align-content: start; }
+.lv .n { font-family: var(--display); font-weight: 700; color: var(--accent); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; }
+.lv p { font-size: .88rem; color: var(--muted); }
+figure { margin: 0; min-width: 0; }
+figure img { width: 100%; display: block; border-radius: 4px; }
 figcaption { font-size: .8rem; color: var(--muted); margin-top: 4px; }
-@media (max-width: 640px) { .pics { grid-template-columns: 1fr; } }
+.pair { display: grid; grid-template-columns: 7fr 4fr; gap: 12px; align-items: start; }
+section { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid var(--line); }
+.old { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.old figcaption { font-size: .75rem; }
+@media (max-width: 720px) { .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pair { grid-template-columns: 1fr; } .old { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 <div class="wrap">
   <header style="display:grid;gap:10px">
     <h1>Hardened wall looks</h1>
-    <p class="lede">Each row is the same four walls on the Fork, from left to right a placed wall and Harden levels 2, 3 and 4. Rendered in the game (software GPU), zoom 12 and zoom 6. In every option a hardened wall also stands a little taller, so its shadow is longer. The colour follows each cell's own full health, so it shifts a tenth at a time while the wall hardens, and a worn hardened wall still darkens as it wears.</p>
+    <p class="lede">Each Harden level is its own material, rendered in the game on the Fork (software GPU). Left to right: a placed wall, then levels 2, 3 and 4. Each level also stands a little taller. While a wall hardens, its look crossfades from one material to the next, a tenth at a time. A worn wall of any level still darkens cell by cell as the slime eats it.</p>
   </header>
 
-  <section class="opt">
-    <div class="head"><span class="tag">A</span><h2>Blue slate</h2><span class="rec">built now</span></div>
-    <p>The warm grey cools to a blue slate of about the same brightness, so it stays in rock's value band. Reads as worked stone and is easy to tell apart at a glance at zoom 6.</p>
-    <div class="pics"><figure><img src="opt0-z12.jpg" alt="Option A at zoom 12"><figcaption>Zoom 12</figcaption></figure><figure><img src="opt0-z6.jpg" alt="Option A at zoom 6"><figcaption>Zoom 6</figcaption></figure></div>
+  <section>
+    <h2>Round 6: the set going in</h2>
+    <p>Plain rock, fieldstone, red blocks, C4 reinforced concrete, and the blue lattice now lit: the line is brighter and lightens the stone under it, and a halo a third of a cell wide spreads the light over the dark core.</p>
+    <figure><img src="r6-z12.jpg" alt="Levels 1 to 5, zoom 12"><figcaption>Levels 1 to 5, zoom 12</figcaption></figure>
+    <div class="pair">
+      <figure><img src="r6-z24.jpg" alt="Levels 3 to 5, zoom 24"><figcaption>Zoom 24, levels 3 to 5</figcaption></figure>
+      <figure><img src="r6-z6.jpg" alt="Zoom 6"><figcaption>Zoom 6, the usual play zoom</figcaption></figure>
+    </div>
   </section>
 
-  <section class="opt">
-    <div class="head"><span class="tag">B</span><h2>Pale limestone</h2></div>
-    <p>It lightens toward a pale dressed stone. The clearest "stronger" read, but level 4 is brighter than rock and close to the slime's thin film in value.</p>
-    <div class="pics"><figure><img src="opt1-z12.jpg" alt="Option B at zoom 12"><figcaption>Zoom 12</figcaption></figure><figure><img src="opt1-z6.jpg" alt="Option B at zoom 6"><figcaption>Zoom 6</figcaption></figure></div>
+  <section>
+    <h2>Round 5: red level 3, blue lattice</h2>
+    <p>Level 3 in brick red, two ways, with B4 ironbound granite and C5's lattice glowing a soft blue: a thin bright line in a faint halo over a dark core.</p>
+    <figure><img src="r5-l31.jpg" alt="Level 3 as red dressed blocks"><figcaption>Level 3 as red blocks (round 4's dressed-stone shape), zoom 12</figcaption></figure>
+    <figure><img src="r5-l32.jpg" alt="Level 3 as red brick courses"><figcaption>Level 3 as true brick courses, smaller and in running bond, zoom 12</figcaption></figure>
+    <div class="pair">
+      <figure><img src="r5-l31-z24.jpg" alt="Zoom 24, red blocks"><figcaption>Zoom 24, levels 3 to 5 (red blocks)</figcaption></figure>
+      <figure><img src="r5-l32-z24.jpg" alt="Zoom 24, red brick courses"><figcaption>Zoom 24, levels 3 to 5 (brick courses)</figcaption></figure>
+    </div>
   </section>
 
-  <section class="opt">
-    <div class="head"><span class="tag">C</span><h2>Dark basalt</h2></div>
-    <p>It darkens toward near-black stone. Heavy and dense, but a worn plain wall also darkens, so a level-4 wall can look like a worn one.</p>
-    <div class="pics"><figure><img src="opt2-z12.jpg" alt="Option C at zoom 12"><figcaption>Zoom 12</figcaption></figure><figure><img src="opt2-z6.jpg" alt="Option C at zoom 6"><figcaption>Zoom 6</figcaption></figure></div>
+  <section>
+    <h2>Round 4: five levels, three choices each for reinforced and futuristic</h2>
+    <p>Wall levels now go to 5, and plain rock is level 1. Levels 1 to 3 are fixed: plain rock, fieldstone, dressed stone. Each row below is a full set with one pairing of level 4 (reinforced) and level 5 (futuristic). The two can be mixed and matched across rows, for example B4 with C5. Level 5's light comes from inside and is the only part that glows.</p>
+    <div class="levels" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="lv"><span class="n">Row A</span><h3>A4 brick and steel, A5 alloy plates</h3><p>Round 3's two looks: red brick with a steel band along each face and riveted straps; steel-blue plates with lit seams and a trim seam.</p></div>
+      <div class="lv"><span class="n">Row B</span><h3>B4 ironbound granite, B5 armour</h3><p>Big grey granite blocks with heavy iron bands and straps, plus bolt heads. Dark gunmetal slabs with a raised spine down the wall, its edges lit, and vents across.</p></div>
+      <div class="lv"><span class="n">Row C</span><h3>C4 reinforced concrete, C5 shield lattice</h3><p>Pale cast panels with formwork joints, tie-bolt holes and a steel angle along each face. A dark core under a hex lattice that glows. C4 is the brightest wall, above rock's usual value band.</p></div>
+    </div>
+    <figure><img src="r4-set0.jpg" alt="Row A, levels 1 to 5"><figcaption>Row A, levels 1 to 5, zoom 12</figcaption></figure>
+    <figure><img src="r4-set1.jpg" alt="Row B, levels 1 to 5"><figcaption>Row B</figcaption></figure>
+    <figure><img src="r4-set2.jpg" alt="Row C, levels 1 to 5"><figcaption>Row C</figcaption></figure>
+    <div class="levels" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <figure><img src="r4-top0.jpg" alt="A4 and A5 close"><figcaption>A4 and A5, closer</figcaption></figure>
+      <figure><img src="r4-top1.jpg" alt="B4 and B5 close"><figcaption>B4 and B5, closer</figcaption></figure>
+      <figure><img src="r4-top2.jpg" alt="C4 and C5 close"><figcaption>C4 and C5, closer</figcaption></figure>
+    </div>
+    <div class="levels" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <figure><img src="r4-set0-diag.jpg" alt="Row A diagonal"><figcaption>Row A, diagonal walls</figcaption></figure>
+      <figure><img src="r4-set1-diag.jpg" alt="Row B diagonal"><figcaption>Row B, diagonal</figcaption></figure>
+      <figure><img src="r4-set2-diag.jpg" alt="Row C diagonal"><figcaption>Row C, diagonal</figcaption></figure>
+    </div>
   </section>
 
-  <section class="opt">
-    <div class="head"><span class="tag">D</span><h2>Taller only</h2></div>
-    <p>No colour change: only the extra height and longer shadow. The quietest option; the levels are hard to tell apart.</p>
-    <div class="pics"><figure><img src="opt3-z12.jpg" alt="Option D at zoom 12"><figcaption>Zoom 12</figcaption></figure><figure><img src="opt3-z6.jpg" alt="Option D at zoom 6"><figcaption>Zoom 6</figcaption></figure></div>
+  <section>
+    <h2>Round 3: lined up with each wall</h2>
+    <p>After "your textures should align to the orientation/width/thickness of the wall": the game now tells the picture which way each wall runs, so courses of stone and brick run along the wall, straps and plate seams cross it, and level 3's steel band and level 4's trim seam follow its faces and rounded ends. Patterns no longer lie on the map's grid.</p>
+    <div class="pair">
+      <figure><img src="r3-z12.jpg" alt="Round 3, straight walls, zoom 12"><figcaption>Zoom 12, levels 1 to 4</figcaption></figure>
+      <figure><img src="r3-z6.jpg" alt="Round 3 at zoom 6"><figcaption>Zoom 6</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="r3-diag.jpg" alt="Round 3, diagonal walls, zoom 12"><figcaption>Diagonal walls, zoom 12: the courses turn with the wall</figcaption></figure>
+      <figure><img src="r3-z24.jpg" alt="Round 3 at zoom 24"><figcaption>Zoom 24: the steel band along each face, rivets at the straps, the alloy's trim seam round the end. The slight waviness of a diagonal wall's sides comes from the wall's cells, as before.</figcaption></figure>
+    </div>
   </section>
 
-  <section class="opt">
-    <div class="head"><span class="tag">E</span><h2>Rust iron</h2></div>
-    <p>It warms toward a rusted iron red. Very readable, but close to the slime's amber and to the timber of doors.</p>
-    <div class="pics"><figure><img src="opt4-z12.jpg" alt="Option E at zoom 12"><figcaption>Zoom 12</figcaption></figure><figure><img src="opt4-z6.jpg" alt="Option E at zoom 6"><figcaption>Zoom 6</figcaption></figure></div>
+  <section>
+    <h2>Round 2: a material per level (on the map's grid)</h2>
+    <div class="levels">
+      <div class="lv"><span class="n">Level 1 · placed</span><h3>Rough fieldstone</h3><p>Irregular stones in a warm grey with dark gaps, and a lumpy edge as before.</p></div>
+      <div class="lv"><span class="n">Level 2</span><h3>Dressed stone</h3><p>Cut sandstone blocks in a running bond with thin joints. The edge is cut straight.</p></div>
+      <div class="lv"><span class="n">Level 3</span><h3>Reinforced brick</h3><p>Red brick with pale mortar, crossed by steel straps every three cells, with rivets.</p></div>
+      <div class="lv"><span class="n">Level 4</span><h3>Alloy plate</h3><p>Dark steel-blue plates two cells square, slightly glossy, with seams lit a cool white from inside.</p></div>
+    </div>
+    <div class="pair">
+      <figure><img src="r2-z12.jpg" alt="Levels 1 to 4 at zoom 12"><figcaption>Zoom 12</figcaption></figure>
+      <figure><img src="r2-z6.jpg" alt="Levels 1 to 4 at zoom 6"><figcaption>Zoom 6, the usual play zoom</figcaption></figure>
+    </div>
+    <div class="pair">
+      <figure><img src="r2-diag.jpg" alt="Diagonal walls, levels 1 to 4"><figcaption>Diagonal walls at zoom 12. The patterns are laid on the map's grid, so they run square across an angled wall. The straps cross both ways so that every wall gets them.</figcaption></figure>
+      <figure><img src="r2-z24.jpg" alt="Level 2 at zoom 24"><figcaption>Zoom 24, dressed stone close up</figcaption></figure>
+    </div>
+    <p>Colours I kept away from: the crystals' cyan, the slime's amber and the doors' timber brown. Level 3's red is the one closest to anything else on screen (the doors), so it is a brick red, not orange.</p>
+  </section>
+
+  <section>
+    <h2>Round 1 (too alike)</h2>
+    <p class="lede">The first options only tinted the stone. Blue slate (A) is in the pull request that is already queued, and round 2 replaces it.</p>
+    <div class="old">
+      <figure><img src="opt0-z12.jpg" alt="A blue slate"><figcaption>A, blue slate</figcaption></figure>
+      <figure><img src="opt1-z12.jpg" alt="B pale limestone"><figcaption>B, pale limestone</figcaption></figure>
+      <figure><img src="opt2-z12.jpg" alt="C dark basalt"><figcaption>C, dark basalt</figcaption></figure>
+      <figure><img src="opt3-z12.jpg" alt="D taller only"><figcaption>D, taller only</figcaption></figure>
+      <figure><img src="opt4-z12.jpg" alt="E rust iron"><figcaption>E, rust iron</figcaption></figure>
+    </div>
   </section>
 </div>
