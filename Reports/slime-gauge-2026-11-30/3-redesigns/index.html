@@ -1,0 +1,149 @@
+<title>Slime Readout Redesigns</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one column; a shared game clock on top, then each design drawn live over the real HUD strip, with its read underneath. Dark-first, like the game. */
+:root{--bg:#0e1014;--panel:#151920;--line:#262c36;--fg:#e8ebef;--muted:#8d95a2;--amber:#ffb240;--good:#7fd19b;--warn:#f08a7a;
+--display:"Space Grotesk",Inter,system-ui,sans-serif;--body:Inter,system-ui,sans-serif;color-scheme:dark}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--panel:#ffffff;--line:#dde1e7;--fg:#161a21;--muted:#5b6370;--amber:#b86a00;--good:#1f7a45;--warn:#b3402e;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f5f7;--panel:#ffffff;--line:#dde1e7;--fg:#161a21;--muted:#5b6370;--amber:#b86a00;--good:#1f7a45;--warn:#b3402e;color-scheme:light}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:980px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:26px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:30px}h3{font-size:18px}
+p{margin:0;max-width:72ch}
+.muted{color:var(--muted)}
+.clock{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:10px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.clock button{font:600 14px var(--body);background:var(--amber);color:#1a1206;border:0;border-radius:8px;padding:7px 14px;cursor:pointer}
+.clock button:focus-visible,.clock input:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.clock input{flex:1;min-width:160px;accent-color:var(--amber)}
+.clock .read{font-variant-numeric:tabular-nums;min-width:230px;font-weight:500}
+.design{display:grid;gap:8px}
+.design canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);display:block;background:#0c0d11}
+.head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tag{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);font-weight:600}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px 18px;font-size:14px}
+.reads b{font-weight:600}
+</style>
+<main>
+<header style="display:grid;gap:10px">
+<h1>Five redesigns of the slime readout</h1>
+<p class="muted">Each design is drawn live on the real game's numbers: planet 1, the Drifter landing at 16,268 walkers, growing to about 25k by 5:30, a 30% cut at 5:30, regrowing after. The strip behind each one is the real top bar at 2x. All of them keep B's rule: size is drawn against the planet's most (48,804), and nothing marks where it stops. These are page mock-ups, not game builds yet.</p>
+</header>
+
+<div class="clock" role="group" aria-label="Game clock">
+<button id="play" type="button">Pause</button>
+<input id="t" type="range" min="2" max="449" step="0.5" value="2" aria-label="Game time">
+<span class="read" id="read">0:02 · 16,268</span>
+</div>
+
+<section class="design">
+<div class="head"><h3>1. Thick bar</h3><span class="muted">your pick from the last round, as the baseline</span></div>
+<canvas id="c0" width="1060" height="84"></canvas>
+</section>
+
+<section class="design">
+<div class="head"><h3>2. Living tendril</h3><span class="tag">My pick</span></div>
+<canvas id="c1" width="1060" height="84"></canvas>
+<div class="reads"><div><b>Growth:</b> the tendril reaches further right, its tip swells and glows while it grows.</div><div><b>Cut:</b> what you killed is left as dark, crusted scar the tendril has to regrow over.</div><div><b>Landing:</b> a small white notch under it.</div></div>
+</section>
+
+<section class="design">
+<div class="head"><h3>3. Cells</h3></div>
+<canvas id="c2" width="1060" height="84"></canvas>
+<div class="reads"><div><b>Growth:</b> the leading cell fills like a cup; when full a new cell appears. Each cell is a quarter of its landing size.</div><div><b>Cut:</b> cells it lost drain to hollow outlines.</div><div><b>Landing:</b> the cells it landed with sit on a thin white line.</div></div>
+</section>
+
+<section class="design">
+<div class="head"><h3>4. Trend line</h3></div>
+<canvas id="c3" width="1060" height="84"></canvas>
+<div class="reads"><div><b>Growth:</b> the line climbs, and a chip says how fast ("+1.4k a min").</div><div><b>Cut:</b> the line drops, plain to see in its history.</div><div><b>Landing:</b> a dashed line across. Wider than today's pill.</div></div>
+</section>
+
+<section class="design">
+<div class="head"><h3>5. Swelling blob</h3></div>
+<canvas id="c4" width="1060" height="84"></canvas>
+<div class="reads"><div><b>Growth:</b> a living blob swells (its area is its walkers), with a growth chip.</div><div><b>Cut:</b> it shrinks inside a faint ring at its most.</div><div><b>Landing:</b> a thin white ring. The smallest of the five; the slime's name moves to its tooltip.</div></div>
+</section>
+</main>
+
+<script>
+const S=[16268,16276,16224,16141,16074,15989,15953,15920,15926,15949,16000,16040,16101,16146,16247,16295,16421,16517,16611,16706,16842,17028,17088,17144,17249,17275,17342,17349,16992,16521,16281,16122,16023,16019,16056,16126,16197,16257,16355,16442,16537,16627,16742,16876,17014,17134,17254,17382,17496,17631,17770,17917,18110,18286,18483,18611,18791,18885,19038,19127,19173,19350,19525,19649,19798,19916,20056,20181,20340,20468,20592,20703,20856,21007,21155,21311,21449,21583,21751,21869,21996,22157,22322,22506,22689,22884,23094,23303,23487,23703,23868,23941,23983,24084,24192,23953,24019,23923,24048,24150,24261,24245,24368,24482,24627,24725,24866,24970,25110,25225,21345,21535,21715,21887,22059,22234,22390,22564,22527,22516,22514,22587,22558,22414,22170,22154,22287,22404,22556,22635,22775,22903,23031,23148,23253,23387,23543,23636,23789,23908,23984,24112,24237,24366,24500,24586,24719,24854,24987,25149];
+const LAND=16268, MOST=48804, T0=2, DT=3;
+const val=t=>{const f=(t-T0)/DT, i=Math.max(0,Math.min(S.length-1,Math.floor(f))), j=Math.min(S.length-1,i+1), u=Math.max(0,Math.min(1,f-i));return S[i]+(S[j]-S[i])*u;};
+function state(t){const now=val(t);let peak=now;for(let x=T0;x<=t;x+=1)peak=Math.max(peak,val(x));const recent=Math.max(now,val(t-1.5),val(t-3));const rate=now-val(Math.max(T0,t-60));return{t,now,peak,recent,rate};}
+const fmt=n=>n>=10000?(n/1000).toFixed(1)+'k':Math.round(n).toLocaleString('en-US');
+const hud=new Image();hud.src='hud.jpg';
+const AMBER='#ffb240', GLASS='rgba(17,20,26,0.96)', EDGE='rgba(255,255,255,0.08)', MUTED='#8a909b', TEXT='#e9ecf0';
+function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.roundRect(x,y,w,h,r);}
+function base(c,x0,x1){c.setTransform(1,0,0,1,-100,0);c.clearRect(100,0,1060,84);if(hud.complete&&hud.naturalWidth)c.drawImage(hud,0,0,1360,140);c.fillStyle='#0c0d11';c.fillRect(0,0,1016,63);rr(c,x0,16,x1-x0,46,23);c.fillStyle=GLASS;c.fill();c.strokeStyle=EDGE;c.lineWidth=2;c.stroke();}
+function icon(c,x,y){c.save();c.strokeStyle=AMBER;c.lineWidth=3;c.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k+Math.PI/6;c.lineTo(x+Math.cos(a)*9,y+Math.sin(a)*9);}c.closePath();c.stroke();c.restore();}
+function name(c,x,y){c.font='500 26px Inter, system-ui';c.fillStyle=MUTED;c.textBaseline='middle';c.fillText('The Drifter',x,y);}
+function count(c,s,xr,y,size=28){c.font=`600 ${size}px Inter, system-ui`;c.fillStyle=TEXT;c.textAlign='right';c.textBaseline='middle';c.fillText(fmt(s.now),xr,y);c.textAlign='left';}
+function tick(c,x,y,h){c.fillStyle='rgba(10,12,16,0.85)';c.fillRect(x-3,y-2,6,h+4);c.fillStyle='#f4f6f8';c.fillRect(x-1.5,y,3,h);}
+function chip(c,s,x,y,right){const r=s.rate, up=r>=150, down=r<=-150;const txt=(up?'▲ +':down?'▼ ':'● ')+(Math.abs(r)>=1000?(Math.abs(r)/1000).toFixed(1)+'k':Math.round(Math.abs(r)))+' a min';c.font='600 19px Inter, system-ui';const w=c.measureText(txt).width+22;if(right)x-=w;rr(c,x,y-15,w,30,15);c.fillStyle=up?'rgba(255,178,64,0.16)':down?'rgba(240,138,122,0.16)':'rgba(255,255,255,0.06)';c.fill();c.fillStyle=up?'#ffc56a':down?'#f2958a':MUTED;c.textBaseline='middle';c.fillText(txt,x+11,y+1);return w;}
+const MID=39;
+// 1. Thick bar
+function d0(c,s){base(c,348,1010);icon(c,380,MID);name(c,404,MID);const x0=568,w=330,h=26,y=MID-h/2,at=n=>x0+w*Math.min(1,n/MOST);
+ rr(c,x0,y,at(s.peak)-x0,h,h/2);c.fillStyle='rgba(255,178,64,0.2)';c.fill();
+ if(at(s.recent)-at(s.now)>1){rr(c,x0,y,at(s.recent)-x0,h,h/2);c.fillStyle='rgba(255,236,204,0.67)';c.fill();}
+ rr(c,x0,y,at(s.now)-x0,h,h/2);c.fillStyle=AMBER;c.fill();rr(c,x0+8,y+3,at(s.now)-x0-16,4,2);c.fillStyle='rgba(255,226,170,0.6)';c.fill();
+ tick(c,at(LAND),y-6,h+12);count(c,s,990,MID);}
+// 2. Living tendril
+function noise(x){return Math.sin(x)*0.5+Math.sin(x*2.3+1.7)*0.3+Math.sin(x*4.1+0.6)*0.2;}
+function d1(c,s,clock){base(c,348,1010);icon(c,380,MID);name(c,404,MID);const x0=568,w=330,at=n=>x0+w*Math.min(1,n/MOST);const xf=at(s.now),xp=at(s.peak),xr=at(s.recent);
+ const ph=clock*0.0012;
+ // scar: what was cut, crusted and dark
+ if(xp-xf>2){c.beginPath();for(let x=xf-6;x<=xp;x+=2){const r=7+2*noise(x*0.09+ph*0.3);c.lineTo(x,MID-r);}for(let x=xp;x>=xf-6;x-=2){const r=7+2*noise(x*0.11+3+ph*0.3);c.lineTo(x,MID+r);}c.closePath();c.fillStyle='#7a3f22';c.fill();c.strokeStyle='rgba(30,16,6,0.8)';c.lineWidth=1.5;c.stroke();c.fillStyle='rgba(20,12,6,0.7)';for(let x=xf;x<xp;x+=7){const yy=MID+4*noise(x*0.7);c.beginPath();c.arc(x,yy,1.6,0,7);c.fill();}
+  c.fillStyle='rgba(255,170,90,0.25)';for(let x=xf+3;x<xp;x+=11){c.beginPath();c.arc(x,MID-2+3*noise(x*0.5+1),1.2,0,7);c.fill();}}
+ if(xr-xf>1){c.beginPath();for(let x=xf-4;x<=xr;x+=2){c.lineTo(x,MID-9);}for(let x=xr;x>=xf-4;x-=2){c.lineTo(x,MID+9);}c.closePath();c.fillStyle='rgba(255,236,204,0.55)';c.fill();}
+ // body
+ const growing=s.rate>150;const bulb=growing?15:12;
+ c.save();if(growing){c.shadowColor='rgba(255,170,60,0.55)';c.shadowBlur=14;}
+ const g=c.createLinearGradient(0,MID-16,0,MID+16);g.addColorStop(0,'#ffd27a');g.addColorStop(0.45,'#ffb240');g.addColorStop(1,'#c96c12');
+ c.beginPath();const top=[],bot=[];for(let x=x0;x<=xf;x+=2){const tip=Math.max(0,1-(xf-x)/26);const r=10+2.2*noise(x*0.06+ph)+ (bulb-10)*tip*tip;top.push([x,MID-r]);bot.push([x,MID+r*0.92+1.2*noise(x*0.08+2+ph)]);}
+ c.moveTo(x0,MID);top.forEach(p=>c.lineTo(p[0],p[1]));c.arc(xf,MID,bulb*0.95,-Math.PI/2,Math.PI/2);for(let k=bot.length-1;k>=0;k--)c.lineTo(bot[k][0],bot[k][1]);c.closePath();c.fillStyle=g;c.fill();c.restore();
+ // vein
+ c.beginPath();for(let x=x0+6;x<=xf-4;x+=2)c.lineTo(x,MID+2.2*noise(x*0.05+5+ph*0.8));c.strokeStyle='rgba(150,70,10,0.55)';c.lineWidth=2.5;c.stroke();
+ c.beginPath();for(let x=x0+10;x<=xf-8;x+=2)c.lineTo(x,MID-6+1.5*noise(x*0.07+ph));c.strokeStyle='rgba(255,236,190,0.45)';c.lineWidth=2;c.stroke();
+ // landing notch
+ const xl=at(LAND);c.fillStyle='#f4f6f8';c.beginPath();c.moveTo(xl,MID+18);c.lineTo(xl-6,MID+27);c.lineTo(xl+6,MID+27);c.closePath();c.fill();
+ count(c,s,990,MID);}
+// 3. Cells
+function hex(c,x,y,r){c.beginPath();for(let k=0;k<6;k++){const a=Math.PI/3*k;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r*0.96);}c.closePath();}
+function d2(c,s){base(c,348,1010);icon(c,380,MID);name(c,404,MID);const unit=LAND/4,x0=586,step=31,R=15;const nPeak=Math.ceil(s.peak/unit-1e-6),fillN=s.now/unit,rec=s.recent/unit;
+ // landing line
+ c.fillStyle='rgba(244,246,248,0.8)';rr(c,x0-R,MID+R+5,step*4-step+2*R,3,1.5);c.fill();
+ for(let k=0;k<nPeak;k++){const x=x0+k*step;hex(c,x,MID,R);c.fillStyle='rgba(255,178,64,0.07)';c.fill();c.strokeStyle='rgba(255,178,64,0.35)';c.lineWidth=2;c.stroke();
+  const f=Math.max(0,Math.min(1,fillN-k)),fr=Math.max(0,Math.min(1,rec-k));
+  if(fr>f){c.save();hex(c,x,MID,R-2);c.clip();c.fillStyle='rgba(255,236,204,0.6)';c.fillRect(x-R,MID+R-2*R*fr,2*R,2*R*fr);c.restore();}
+  if(f>0){c.save();hex(c,x,MID,R-2);c.clip();const g=c.createLinearGradient(0,MID-R,0,MID+R);g.addColorStop(0,'#ffd27a');g.addColorStop(1,'#e88a1e');c.fillStyle=g;const lvl=MID+R-2*R*f;c.beginPath();c.moveTo(x-R,MID+R);c.lineTo(x-R,lvl);if(f<1){for(let xx=-R;xx<=R;xx+=2)c.lineTo(x+xx,lvl+1.5*Math.sin(xx*0.4+performance.now()*0.004));}c.lineTo(x+R,lvl);c.lineTo(x+R,MID+R);c.closePath();c.fill();c.restore();}}
+ count(c,s,990,MID);}
+// 4. Trend line
+function d3(c,s){base(c,150,1010);icon(c,182,MID);name(c,206,MID);const gx=350,gw=380,gy=22,gh=34;const t1=s.t,t0=T0;const span=Math.max(60,t1-t0);
+ const top=Math.max(s.peak*1.08,LAND*1.25),bot=LAND*0.6;const Y=v=>gy+gh-gh*(v-bot)/(top-bot);
+ c.save();rr(c,gx,gy-2,gw,gh+4,6);c.clip();
+ c.beginPath();c.moveTo(gx,gy+gh);const N=120;for(let k=0;k<=N;k++){const tt=t0+span*k/N;if(tt>t1)break;c.lineTo(gx+gw*k/N,Y(val(tt)));}const xe=gx+gw*Math.min(1,(t1-t0)/span);c.lineTo(xe,gy+gh);c.closePath();
+ const g=c.createLinearGradient(0,gy,0,gy+gh);g.addColorStop(0,'rgba(255,178,64,0.45)');g.addColorStop(1,'rgba(255,178,64,0.04)');c.fillStyle=g;c.fill();
+ c.beginPath();for(let k=0;k<=N;k++){const tt=t0+span*k/N;if(tt>t1)break;c.lineTo(gx+gw*k/N,Y(val(tt)));}c.strokeStyle=AMBER;c.lineWidth=3;c.stroke();
+ c.setLineDash([6,6]);c.beginPath();c.moveTo(gx,Y(LAND));c.lineTo(gx+gw,Y(LAND));c.strokeStyle='rgba(244,246,248,0.55)';c.lineWidth=1.5;c.stroke();c.setLineDash([]);c.restore();
+ c.beginPath();c.arc(xe,Y(s.now),5.5,0,7);c.fillStyle='#ffe2a8';c.fill();
+ count(c,s,840,MID);chip(c,s,996,MID,true);}
+// 5. Swelling blob
+function d4(c,s,clock){base(c,660,1010);const cx=712,R=34;const rad=n=>R*Math.sqrt(Math.min(1,n/MOST));const ph=clock*0.0015;
+ c.beginPath();c.arc(cx,MID,rad(s.peak),0,7);c.setLineDash([4,5]);c.strokeStyle='rgba(255,178,64,0.45)';c.lineWidth=2;c.stroke();c.setLineDash([]);
+ const r=rad(s.now);c.save();if(s.rate>150){c.shadowColor='rgba(255,170,60,0.5)';c.shadowBlur=12;}c.beginPath();for(let k=0;k<=64;k++){const a=k/64*Math.PI*2;const rr2=r*(1+0.07*Math.sin(a*3+ph)+0.04*Math.sin(a*5-ph*1.3));c.lineTo(cx+Math.cos(a)*rr2,MID+Math.sin(a)*rr2);}c.closePath();
+ const g=c.createRadialGradient(cx-r*0.35,MID-r*0.4,1,cx,MID,r*1.1);g.addColorStop(0,'#ffe0a0');g.addColorStop(0.5,'#ffb240');g.addColorStop(1,'#c96c12');c.fillStyle=g;c.fill();c.restore();
+ c.beginPath();c.arc(cx,MID,rad(LAND),0,7);c.strokeStyle='rgba(244,246,248,0.85)';c.lineWidth=1.5;c.stroke();
+ c.font='600 30px Inter, system-ui';c.fillStyle=TEXT;c.textBaseline='middle';c.fillText(fmt(s.now),760,MID+1);chip(c,s,996,MID,true);}
+const ds=[d0,d1,d2,d3,d4].map((f,i)=>({f,c:document.getElementById('c'+i).getContext('2d')}));
+const tI=document.getElementById('t'),rd=document.getElementById('read'),pb=document.getElementById('play');
+let t=2,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,last=performance.now();pb.textContent=playing?'Pause':'Play';
+pb.onclick=()=>{playing=!playing;pb.textContent=playing?'Pause':'Play';if(playing&&t>=449)t=2;};
+tI.oninput=()=>{t=+tI.value;};
+function frame(now){const dt=now-last;last=now;if(playing){t+=dt/1000*30;if(t>449)t=2;tI.value=t;}
+ const s=state(t);const m=Math.floor(t/60),sec=Math.floor(t%60);rd.textContent=`${m}:${String(sec).padStart(2,'0')} · slime ${Math.round(s.now).toLocaleString('en-US')}`;
+ ds.forEach(d=>d.f(d.c,s,now));requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+</script>

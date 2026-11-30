@@ -23,6 +23,8 @@ twist's countdown, the empty gun panel; *Next for the HUD* below) wait on
 his play notes on the gauge; the Grudge's pill waits on Enemy's readout
 (`handoff/enemy-grudge-readout-2026-11-25.patch`).
 
+**11-30, the slime gauge that grows** (the owner's thread "Make the slime bar show growth", six rounds of looks, `Reports/slime-gauge-2026-11-30/`): the gauge's track is the planet's most (`SlimeGauge::most`, from `Ceiling::start` x `ceiling_roof`, at most the slots) and is never drawn; a GOO kind in `canvas.wgsl` (`Canvas::goo`) draws the tube, its specks (`flow`), the shed skin to its most and a cut's red (`heat`); the landing is a dot under it. The pale "recent" piece and `GAUGE_CUT` are gone (`recent` is still filled, unused).
+
 **11-28, first review (this thread):** the star map passes the guide;
 its cards now fit their facts (`card_need`) and show the planet's slime
 levels as swatches (`LEVEL_INKS` in `start/stars.rs`, keep in step with

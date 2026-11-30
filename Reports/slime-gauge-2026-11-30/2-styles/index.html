@@ -1,0 +1,56 @@
+<title>Slime Bar Styles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one narrow column; the film first, then the five styles, then stills. Dark-first, like the game's HUD. */
+:root{--bg:#0e1014;--panel:#161a21;--line:#262c36;--fg:#e8ebef;--muted:#8d95a2;--amber:#ffb240;--good:#7fd19b;--warn:#f08a7a;
+--display:"Space Grotesk",Inter,system-ui,sans-serif;--body:Inter,system-ui,sans-serif;color-scheme:dark}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f5f7;--panel:#ffffff;--line:#dde1e7;--fg:#161a21;--muted:#5b6370;--amber:#b86a00;--good:#1f7a45;--warn:#b3402e;color-scheme:light}}
+:root[data-theme="light"]{--bg:#f4f5f7;--panel:#ffffff;--line:#dde1e7;--fg:#161a21;--muted:#5b6370;--amber:#b86a00;--good:#1f7a45;--warn:#b3402e;color-scheme:light}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55}
+main{max-width:900px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:30px}h2{font-size:20px}
+p{margin:0;max-width:68ch}
+.muted{color:var(--muted)}
+video,img{width:100%;border-radius:10px;border:1px solid var(--line);display:block;background:#0e1014}
+.looks{display:grid;gap:12px}
+.look{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;display:grid;gap:4px}
+.look h3{margin:0;font-family:var(--display);font-size:17px}
+.plus{color:var(--good)}.minus{color:var(--warn)}
+.rec{border-color:var(--amber)}
+.tag{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);font-weight:600}
+.stills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px}
+figure{margin:0;display:grid;gap:4px}figcaption{font-size:13px;color:var(--muted)}
+</style>
+<main>
+<header style="display:grid;gap:10px">
+<h1>Five styles for the growing slime bar</h1>
+<p class="muted">All five use B, the look you picked: the bar's length is the slime's most so far, on a scale of the planet's most. Only the drawing differs. Same game as before: planet 1, the squad holding, a 30% cut at 5:30. Every row is the real game's top bar from one prototype build, shown at 2.3x.</p>
+</header>
+
+<section style="display:grid;gap:10px">
+<h2>All five in motion</h2>
+<video src="styles.mp4" controls autoplay muted loop playsinline></video>
+<p class="muted">7.5 game minutes at 30x. The cut at 5:30 shows first as a pale piece (the last 3 seconds' loss, as today), then as the bar's "lost" part.</p>
+</section>
+
+<section class="looks">
+<h2>The styles</h2>
+<div class="look"><h3>1. Hairline</h3><p>Dark track up to its most, then a faint hairline to the end of the space. What I filmed last time. <span class="minus">The hairline still hints at where the space ends.</span></p></div>
+<div class="look"><h3>2. Ember</h3><p>The part you cut away stays as a dim amber, so it reads as slime that was there, and nothing is drawn past its most. <span class="plus">Cleanest; no hint of a cap.</span></p></div>
+<div class="look"><h3>3. Fading tail</h3><p>Dark track, with a short tail past its most that fades out, so the bar looks like it could keep going. <span class="minus">The prototype's fade is stepped and shows bands; it would need a smooth gradient.</span></p></div>
+<div class="look"><h3>4. Count rides</h3><p>The number sits right after the bar's end and moves out as it grows, so growth moves two things. <span class="minus">A moving number is harder to read at a glance, and the pill looks half empty early on.</span></p></div>
+<div class="look rec"><span class="tag">Recommended</span><h3>5. Thick</h3><p>The bar 13 px tall instead of 8, the cut part in ember as in 2, and a lit top edge on the fill so it reads as a body. <span class="plus">Easiest to read at a glance, and at your 4K screen the 8 px bar is thin.</span> <span class="minus">Heavier in the HUD, which you asked to keep unobtrusive; 10 or 11 px is a middle ground.</span></p></div>
+</section>
+
+<section style="display:grid;gap:10px">
+<h2>Stills</h2>
+<div class="stills">
+<figure><img src="style-209.jpg" alt="Five styles at 3:29, slime 20,468, growing"><figcaption>3:29, slime 20,468, growing</figcaption></figure>
+<figure><img src="style-332.jpg" alt="Five styles at 5:32, just after the cut"><figcaption>5:32, just after the cut: the pale piece is the last 3 seconds' loss</figcaption></figure>
+<figure><img src="style-359.jpg" alt="Five styles at 5:59, slime 22,516"><figcaption>5:59, slime 22,516: the cut now shows as each style's "lost" part</figcaption></figure>
+<figure><img src="style-449.jpg" alt="Five styles at 7:29, slime 25,149, regrown"><figcaption>7:29, slime 25,149, regrown to about its most</figcaption></figure>
+</div>
+</section>
+</main>
