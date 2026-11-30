@@ -37,9 +37,8 @@ pub(super) fn ground_codes(g: &Game<GpuWorld>, depth: &[u8], charge: Option<&[f3
         if broken(i) {
             *c = look::code(Ground::Rubble, 0.0);
         } else if wall[i] && g.doors.get(i).copied().unwrap_or(false) {
-            // A door's cell: a wall's code, health and all, of its own kind,
-            // with its wall's level and direction (its gate's material).
-            *c = ((*c & !15) | Ground::Door as u32) & !(255 << 16) | wall_byte(g, &dirs, i) << 16;
+            // A door's cell: a wall's code, health and all, of its own kind.
+            *c = (*c & !15) | Ground::Door as u32;
         } else if wall[i] {
             *c = (*c & !(255 << 16)) | wall_byte(g, &dirs, i) << 16;
         }
@@ -154,8 +153,8 @@ pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], dirs: &[u8], i: usize,
         let p = d.pile_of.get(i).copied().unwrap_or(0) as usize;
         look::code(Ground::Crystal, charge / d.pile_fill.get(p - 1).copied().unwrap_or(d.p.crystal_charge).max(1e-6))
     };
-    // A wall's or door's byte 2 is its Harden level and direction (`wall_byte`), a crystal's its depth.
-    let b2 = if is_wall { wall_byte(g, dirs, i) } else { depth.get(i).copied().unwrap_or(0) as u32 };
+    // A wall's byte 2 is its Harden level and direction (`wall_byte`), a crystal's its depth.
+    let b2 = if is_wall && !g.doors.get(i).copied().unwrap_or(false) { wall_byte(g, dirs, i) } else { depth.get(i).copied().unwrap_or(0) as u32 };
     base | b2 << 16 | ((d.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4 | (old & look::FAR)
 }
 

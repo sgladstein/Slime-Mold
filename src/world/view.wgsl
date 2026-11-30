@@ -4197,7 +4197,7 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     var hard = 0u;
     // (Byte 2's low nibble is the wall's direction, read by `wall_dir`.)
     if (kind == WALL) { hard = (g >> 20u) & 15u; h = 0.6 + 2.6 * v + 0.2 * f32(hard) / 3.0; }
-    else if (kind == DOOR) { hard = (g >> 20u) & 15u; h = 0.4 + 1.4 * v; }
+    else if (kind == DOOR) { h = 0.4 + 1.4 * v; }
     else { return 0u; }
     return 255u | (u32(min(h / 4.0, 1.0) * 255.0 + 0.5) << 8u) | ((kind | (hard << 4u)) << 16u) | (u32(val * 255.0 + 0.5) << 24u);
 }
@@ -4247,20 +4247,6 @@ const F_LOOK: u32 = 2u;
 // the blocks are kept, as they read at zoom 6.
 const L3_LOOK: u32 = 1u;
 
-// A door's colour by its wall's level (0-4, crossfading): timber, planks,
-// dark oak, steel, then the futuristic gate's dark floor.
-fn door_rgb(lv: f32) -> vec3<f32> {
-    let c0 = vec3<f32>(88.0, 62.0, 36.0);
-    let c1 = vec3<f32>(104.0, 76.0, 46.0);
-    let c2 = vec3<f32>(76.0, 52.0, 32.0);
-    let c3 = vec3<f32>(88.0, 94.0, 102.0);
-    let c4 = vec3<f32>(30.0, 36.0, 50.0);
-    var c = mix(c0, c1, clamp(lv, 0.0, 1.0));
-    c = mix(c, c2, clamp(lv - 1.0, 0.0, 1.0));
-    c = mix(c, c3, clamp(lv - 2.0, 0.0, 1.0));
-    return mix(c, c4, clamp(lv - 3.0, 0.0, 1.0));
-}
-
 // A whole wall cell's colour at Harden level `lv` (0 placed to 4 at level
 // 5, in thirds as it hardens): plain rock, fieldstone, dressed sandstone,
 // then the reinforced and futuristic looks' own.
@@ -4307,7 +4293,7 @@ fn ter_cell(p: u32) -> vec4<f32> {
         let hi = wall_rgb(hard);
         return vec4<f32>(mix(hi * 0.46, hi, v), h);
     }
-    if (kind == DOOR) { return vec4<f32>(door_rgb(hard) * mix(0.42, 1.0, v), h); }
+    if (kind == DOOR) { return vec4<f32>(mix(vec3<f32>(36.0, 26.0, 16.0), vec3<f32>(88.0, 62.0, 36.0), v), h); }
     return vec4<f32>(0.0);
 }
 
@@ -4475,30 +4461,18 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     // a pixel of smoothing at any zoom. Read from the cell under the pixel
     // (one read, covered pixels only), not held in `Ter`, which costs
     // registers across `shaded` (view-cost-2026-11-15).
-    //
-    // Since 2026-11-30 (owner 20:17Z, "Suggest door improvements") the gate
-    // is its wall's: laid in the wall's frame (the grate ran on the map's
-    // grid, square across a diagonal wall), a gate of the wall's level
-    // (`door_gate`), and a post at each end where it meets the wall.
     let pc = ta.p;
-    let gc = ground[cidx(i32(floor(pc.x)), i32(floor(pc.y)))];
-    var gate = 0.0;
-    if ((gc & 15u) == DOOR) {
-        let td = wall_dir(pc, inward);
-        let lv = f32((gc >> 20u) & 15u) / 3.0;
-        let dg = door_gate(vec2<f32>(dot(pc, td), dot(pc, vec2<f32>(-td.y, td.x))), lv);
-        alb *= dg.x;
-        gate = dg.y;
-        // Posts: the gate's cells next to the wall's along its line.
-        let a = (ground[cidx(i32(floor(pc.x + 0.55 * td.x)), i32(floor(pc.y + 0.55 * td.y)))] & 15u) == WALL;
-        let b = (ground[cidx(i32(floor(pc.x - 0.55 * td.x)), i32(floor(pc.y - 0.55 * td.y)))] & 15u) == WALL;
-        if (a || b) { alb = mix(alb, wall_rgb(lv) * 0.8, 0.85); }
+    if ((ground[cidx(i32(floor(pc.x)), i32(floor(pc.y)))] & 15u) == DOOR) {
+        let aa = 0.7 / P.zoom;
+        let bx = 1.0 - smoothstep(0.13 - aa, 0.13 + aa, abs(fract(pc.x) - 0.5));
+        let by = 1.0 - smoothstep(0.13 - aa, 0.13 + aa, abs(fract(pc.y) - 0.5));
+        alb *= mix(0.55, 1.35, max(bx, by));
     }
     // Level 4's alloy: a little gloss, and its plate seams lit from
     // inside (a cool white, not the crystals' cyan or the slime's amber).
     let alloy = t.wall * smoothstep(3.0, 4.0, t.hd);
     let seam = alloy * future_glow(wall_uv(ta.p, inward, d)) * smoothstep(0.15, 0.35, d);
-    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + select(vec3<f32>(120.0, 170.0, 190.0) * 0.55, vec3<f32>(110.0, 175.0, 255.0) * 0.8, F_LOOK == 2u) * seam + vec3<f32>(110.0, 175.0, 255.0) * 0.8 * gate;
+    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + select(vec3<f32>(120.0, 170.0, 190.0) * 0.55, vec3<f32>(110.0, 175.0, 255.0) * 0.8, F_LOOK == 2u) * seam;
 }
 
 // A wall's own frame at point `p` (owner 2026-11-30 18:36Z: the patterns
@@ -4512,7 +4486,7 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
 // flattens and `d` swells.
 fn wall_dir(p: vec2<f32>, inward: vec2<f32>) -> vec2<f32> {
     var g = ground[cidx(i32(floor(p.x)), i32(floor(p.y)))];
-    if ((g & 15u) != WALL && (g & 15u) != DOOR) {
+    if ((g & 15u) != WALL) {
         let q = p + inward * 0.7;
         g = ground[cidx(i32(floor(q.x)), i32(floor(q.y)))];
     }
@@ -7015,63 +6989,4 @@ fn compose(@builtin(global_invocation_id) gid: vec3<u32>) {
         c = unpack(o) + c * (1.0 - oa);
     }
     out[i] = pack(c);
-}
-
-// A door's gate in its wall's frame (`uv`: `.x` along the wall, `.y`
-// across, the way soldiers walk) at its wall's level `lv` (0-4,
-// crossfading like `wall_face`): `.x` a factor on `door_rgb`, `.y` light
-// from inside (level 5's field).
-// 0 a timber hurdle (square bars), 1 planks across with two iron
-// hinge straps, 2 dark oak planks with iron bands and studs, 3 a steel
-// grating (heavy bars along, light ones across), 4 a dark floor under a
-// faint blue field of lines along the wall.
-fn door_gate(uv: vec2<f32>, lv: f32) -> vec2<f32> {
-    let aa = 0.7 / P.zoom;
-    var wt = array<f32, 5>(0.0, 0.0, 0.0, 0.0, 0.0);
-    let l = clamp(lv, 0.0, 4.0);
-    let i0 = u32(floor(l));
-    let f = l - floor(l);
-    wt[i0] = 1.0 - f;
-    if (i0 < 4u) { wt[i0 + 1u] = f; }
-    var out = vec2<f32>(0.0);
-    // Distance to the nearest bar on a pitch, in cells.
-    let fx = abs(fract(uv.x) - 0.5);
-    let fy = abs(fract(uv.y) - 0.5);
-    if (wt[0] > 0.0) {
-        let bx = 1.0 - smoothstep(0.13 - aa, 0.13 + aa, fx);
-        let by = 1.0 - smoothstep(0.13 - aa, 0.13 + aa, fy);
-        out += wt[0] * vec2<f32>(mix(0.55, 1.35, max(bx, by)), 0.0);
-    }
-    if (wt[1] > 0.0 || wt[2] > 0.0) {
-        // Planks a third of a cell wide running across the wall, each its
-        // own shade; straps along the wall 1.2 cells apart.
-        let pk = fract(uv.x / 0.34);
-        let seam = 1.0 - smoothstep(0.04 - aa, 0.04 + aa, min(pk, 1.0 - pk) * 0.34);
-        let tone = 0.88 + 0.24 * hash2(vec2<f32>(floor(uv.x / 0.34), 5.1));
-        let sy = abs(fract(uv.y / 1.2) - 0.5) * 1.2;
-        let strap = 1.0 - smoothstep(0.09 - aa, 0.09 + aa, sy);
-        let plank = tone * (1.0 - 0.45 * seam);
-        if (wt[1] > 0.0) {
-            out += wt[1] * vec2<f32>(mix(plank, 0.5, strap), 0.0);
-        }
-        if (wt[2] > 0.0) {
-            let band = 1.0 - smoothstep(0.12 - aa, 0.12 + aa, sy);
-            let stud = 1.0 - smoothstep(0.05 - aa, 0.05 + aa, length(vec2<f32>((fract(uv.x / 0.68) - 0.5) * 0.68, sy)));
-            out += wt[2] * vec2<f32>(mix(plank, 0.62, band) * (1.0 + 0.6 * stud), 0.0);
-        }
-    }
-    if (wt[3] > 0.0) {
-        // Steel grating: heavy bars along the wall every half cell, light
-        // ones across every cell, dark between.
-        let hb = 1.0 - smoothstep(0.08 - aa, 0.08 + aa, abs(fract(uv.y / 0.5) - 0.5) * 0.5);
-        let lb = 1.0 - smoothstep(0.04 - aa, 0.04 + aa, fx);
-        out += wt[3] * vec2<f32>(mix(0.35, 1.25, max(hb, 0.8 * lb)), 0.0);
-    }
-    if (wt[4] > 0.0) {
-        // Field: thin lines along the wall a quarter cell apart, lit.
-        let ln = 1.0 - smoothstep(0.015 - aa, 0.015 + aa, abs(fract(uv.y / 0.25) - 0.5) * 0.25);
-        let halo = 1.0 - smoothstep(0.0, 0.1, abs(fract(uv.y / 0.25) - 0.5) * 0.25);
-        out += wt[4] * vec2<f32>(0.9 + 0.3 * ln, 0.6 * ln + 0.25 * halo);
-    }
-    return out;
 }
