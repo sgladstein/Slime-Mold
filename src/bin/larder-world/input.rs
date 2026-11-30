@@ -678,7 +678,13 @@ impl App {
                     }
                 }
                 HudEvent::Line { id: WALL, from, to } => {
-                    if let Some(g) = self.game.as_mut() {
+                    // The drag as laid: stopped at rock, lapped into it
+                    // (`Game::wall_snap`, owner 2026-11-30).
+                    let snapped = self.game.as_ref().map(|g| g.wall_snap(from, to));
+                    if snapped == Some(None) {
+                        self.hud.alert("Can't build a wall there: all rock under this line", None, theme::WARN);
+                    }
+                    if let (Some(g), Some(Some((from, to)))) = (self.game.as_mut(), snapped) {
                         let price = g.wall_price(from, to);
                         if !g.apply(Cmd::Wall(from, to)) {
                             let why = if g.bank < price { format!("A wall that long costs {price:.0} food") } else if let Some(why) = g.build_blocked(Kind::Wall { to }, from) { format!("Can't build a wall there: {why}") } else { "Can't build a wall there".to_string() };

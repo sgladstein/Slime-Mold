@@ -86,6 +86,7 @@ mod gear;
 mod rescue;
 mod fallen;
 mod ledger;
+mod wall_snap;
 pub use ledger::{Built, Got, Ledger, Paid, Row as LedgerRow, Spend};
 pub mod snap;
 // The moved modules' items keep their old paths (`larder_world::World`,

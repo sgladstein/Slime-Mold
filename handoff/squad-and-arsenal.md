@@ -48,6 +48,15 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-30, walls stop at rock (owner 17:59Z).** `Game::wall_snap`
+(`larder_world/wall_snap.rs`) turns the player's wall drag into the wall
+laid: start slid off rock onto open ground, end at the first blocker
+(`World::clear` false: rock, standing wall, rim), each end that meets one
+lapped `LAP_WIDTHS` in (never out the far side), and `SNAP_WIDTHS` of
+reach to rock just past the release or behind the press. The window's
+preview (`Model::ghost_line`) and `HudEvent::Line { WALL }` both use it;
+`Cmd::Wall` itself is unchanged, so bots and play logs lay as before.
+`STOP_AT_WATER` false: his card (stop at water or cross it) is open.
 **2026-11-29, wall builders keep their approach side (owner 06:37Z).**
 `goal_raw` pushes a builder within `near` out to the side of its squad's
 middle (or its own spot outside squads; home side when the middle is on
