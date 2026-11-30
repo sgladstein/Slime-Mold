@@ -603,6 +603,18 @@ fn the_squad_panel_splits_off_a_chosen_size() {
     let b = g.active.unwrap();
     assert_ne!(b, q);
     assert_eq!((g.members(b).len(), g.members(q).len()), (2, n - 2), "two off, and you command them");
+    // Shift as Split comes up (owner 2026-11-30 20:49Z): the most wounded.
+    let g = app.game.as_mut().unwrap();
+    let hurt: Vec<usize> = g.members(q).into_iter().take(2).collect();
+    for &k in &hurt {
+        g.soldiers[k].hp = g.rules.hp * 0.3;
+    }
+    g.apply(Cmd::Active(q as u8));
+    app.hud_event(HudEvent::SquadSplitHurt(2)).unwrap();
+    let g = app.game.as_ref().unwrap();
+    let mut got = g.members(g.active.unwrap());
+    got.sort();
+    assert_eq!(got, hurt, "the two hurt leave");
 }
 
 /// The squad panel (owner, 2026-11-14 08:22Z) in a squad-mode window: Split

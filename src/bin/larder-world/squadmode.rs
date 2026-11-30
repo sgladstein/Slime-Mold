@@ -934,7 +934,8 @@ impl App {
     /// front ones that size would take.
     pub(super) fn split_preview(&self) -> Vec<usize> {
         if let (None, Some(k), Some(q), Some(g)) = (self.split_count(), self.hud.split_choice(), self.active(), self.game.as_ref()) {
-            return split_front(g, q as usize).map_or_else(Vec::new, |p| g.split_pick(q as usize, p, k));
+            // Shift: the most wounded (`Cmd::SplitHurt`).
+            return split_front(g, q as usize).map_or_else(Vec::new, |p| if self.hud.shift { g.split_hurt_pick(q as usize, p, k) } else { g.split_pick(q as usize, p, k) });
         }
         let (Some((k, _)), Some(q), Some(g)) = (self.split_count(), self.active(), self.game.as_ref()) else { return Vec::new() };
         let p = self.cursor_world().or_else(|| g.middle(q as usize)).unwrap_or_default();
@@ -1671,6 +1672,15 @@ impl App {
                 // The front half (the way it faces) becomes the new squad.
                 let Some(p) = split_front(g, q) else { return };
                 if g.apply(Cmd::Split(q as u8, p)) {
+                    self.steer_new_squad();
+                }
+            }
+            HudEvent::SquadSplitHurt(k) => {
+                // Shift as Split comes up: the `k` most wounded (0: the
+                // half) leave, and you command them (owner 2026-11-30).
+                let Some(p) = split_front(g, q) else { return };
+                let k = if k == 0 { (g.members(q).len() / 2).max(1) } else { k };
+                if g.apply(Cmd::SplitHurt(q as u8, k.min(255) as u8, p)) {
                     self.steer_new_squad();
                 }
             }

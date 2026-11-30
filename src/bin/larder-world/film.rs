@@ -541,6 +541,16 @@ fn film_split_slider() {
     app.hud.moved(Some(at));
     app.prepare();
     app.hud.open_split();
+    // FILM_HURT=N: N soldiers at a third of their health, and Shift held,
+    // so the slider takes the most wounded (owner 2026-11-30 20:49Z).
+    if let Some(h) = env("FILM_HURT").and_then(|v| v.parse::<usize>().ok()) {
+        let g = app.game.as_mut().unwrap();
+        let q = g.active.unwrap();
+        for k in g.members(q).into_iter().rev().take(h) {
+            g.soldiers[k].hp = g.rules.hp * 0.33;
+        }
+        app.hud.shift = true;
+    }
     let s = app.hud.scale;
     for dx in [0.0, -60.0, 45.0, 200.0] {
         app.hud.moved(Some((at.0 + dx * s, at.1 - 20.0 * s)));

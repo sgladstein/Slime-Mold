@@ -110,6 +110,7 @@ impl ApplicationHandler for App {
                 self.ctrl = m.state().control_key();
                 self.alt = m.state().alt_key();
                 (self.controls.shift, self.controls.ctrl) = (self.shift, self.ctrl);
+                self.hud.shift = self.shift;
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 let PhysicalKey::Code(code) = event.physical_key else { return };

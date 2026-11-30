@@ -1141,6 +1141,8 @@ pub enum HudEvent {
     /// A choice on Split's row: split this many soldiers off the front of
     /// the squad you command.
     SquadSplitOff(usize),
+    /// Split let go with Shift: this many of the most wounded leave.
+    SquadSplitHurt(usize),
     /// The squad panel's Let go: command no squad.
     SquadFree,
 }
@@ -1235,6 +1237,9 @@ enum MenuPage {
 const SPLIT_HOLD: f32 = 0.3;
 
 pub struct Hud {
+    /// Shift is held (the window sets it): Split's slider then names the
+    /// most wounded as the ones that go.
+    pub shift: bool,
     /// Pixels a UI unit (1 at 1080 lines).
     pub scale: f32,
     hits: Vec<(Rect, Hit)>,
@@ -1385,7 +1390,7 @@ impl Default for Hud {
 
 impl Hud {
     pub fn new() -> Self {
-        Hud { scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_carry: false, end_tab: 0, food_open: false, split_open: false, split_hover: None, split_x0: 0.0, split_down: None, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
+        Hud { shift: false, scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_carry: false, end_tab: 0, food_open: false, split_open: false, split_hover: None, split_x0: 0.0, split_down: None, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
     }
 
     /// One frame's time (ms), the interval between frames in the window
@@ -1702,8 +1707,12 @@ impl Hud {
             let quick = self.split_down.take().is_some();
             let k = self.split_choice();
             self.close_split();
+            // Shift as it comes up: the most wounded go (owner 2026-11-30
+            // 20:49Z), as many as the slider shows, or the half on a click.
             match k {
+                Some(k) if shift => out.push(HudEvent::SquadSplitHurt(k)),
                 Some(k) => out.push(HudEvent::SquadSplitOff(k)),
+                None if quick && hit == Some(Hit::SquadSplit) && shift => out.push(HudEvent::SquadSplitHurt(0)),
                 None if quick && hit == Some(Hit::SquadSplit) => out.push(HudEvent::SquadSplit),
                 None => {}
             }
@@ -2568,7 +2577,7 @@ impl Hud {
         let what = [
             (&free_off, Hit::SquadFree, "Let go: command no squad. Each keeps its orders, fires and guards on its own, and WASD pans the camera"),
             (&p.combine_off, Hit::SquadCombine, "Combine: the nearest squad that overlaps yours joins it"),
-            (&p.split_off, Hit::SquadSplit, "Split: click for the front half as a new squad, which you command. Hold and move the mouse to pick how many go, let go to split"),
+            (&p.split_off, Hit::SquadSplit, "Split: click for the front half as a new squad, which you command. Hold and move the mouse to pick how many go, let go to split. Shift as you let go: the most wounded go"),
         ];
         let buttons: Vec<_> = labels.iter().zip(what).map(|((l, k), (off, hit, about))| (l.as_str(), k.clone(), off, hit, about)).collect();
         let label = header_text;
@@ -2911,7 +2920,7 @@ impl Hud {
         self.split_hover = Some(go);
         let (a, b) = p.split_names.clone().unwrap_or_else(|| ("this squad".into(), "a new squad".into()));
         let left = format!("{keep} in {a}");
-        let right = format!("{go} in {b}");
+        let right = if self.shift { format!("{go} most hurt in {b}") } else { format!("{go} in {b}") };
         let px = 13.0 * s;
         let lw = c.atlas.measure(Weight::SemiBold, px, &left);
         let rw = c.atlas.measure(Weight::SemiBold, px, &right);
@@ -4654,6 +4663,17 @@ mod tests {
             // Held and let go without moving: the half, as SquadSplitOff.
             hold(&mut r, b);
             assert_eq!(r.click(Button::Left, false), (true, vec![HudEvent::SquadSplitOff(4)]));
+            // Shift as it comes up: the most wounded (owner 2026-11-30
+            // 20:49Z), as many as it shows; on a quick click, the half.
+            hold(&mut r, b);
+            r.hud.shift = true;
+            r.draw();
+            assert_eq!(r.hud.button(Button::Left, false, &r.cam, true), (true, vec![HudEvent::SquadSplitHurt(4)]));
+            r.at((b.x + b.w / 2.0, b.y + b.h / 2.0));
+            r.draw();
+            assert!(r.click(Button::Left, true).0);
+            assert_eq!(r.hud.button(Button::Left, false, &r.cam, true), (true, vec![HudEvent::SquadSplitHurt(0)]));
+            r.hud.shift = false;
             // Esc or a right click while held calls it off, and the release
             // then splits nothing.
             hold(&mut r, b);
