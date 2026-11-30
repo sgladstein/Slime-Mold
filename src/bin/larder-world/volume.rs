@@ -66,6 +66,23 @@ pub(super) fn set_detail_user(v: &str) {
     }
 }
 
+/// The mixer's levels (`settings::MIX_ROWS`, 2026-11-30), 1 = 100%: guns,
+/// hits, the slime's voice, other effects. Saved like the volume.
+static MIX: [AtomicU32; 4] = [AtomicU32::new(0x3f80_0000), AtomicU32::new(0x3f80_0000), AtomicU32::new(0x3f80_0000), AtomicU32::new(0x3f80_0000)];
+
+pub(super) fn mix_user(i: usize) -> f32 {
+    f32::from_bits(MIX[i].load(Ordering::Relaxed))
+}
+
+pub(super) fn set_mix_user(i: usize, v: f32) {
+    MIX[i].store(v.to_bits(), Ordering::Relaxed);
+}
+
+/// The mixer's command for the voice bank.
+pub(super) fn mix_now() -> SoundCmd {
+    SoundCmd::Mix { gun: mix_user(0), impact: mix_user(1), body: mix_user(2), fx: mix_user(3) }
+}
+
 /// The master to send for the sound on or off.
 pub(super) fn master_now(on: bool) -> SoundCmd {
     SoundCmd::Master(if on { master_at(volume_user()) } else { 0.0 })
@@ -90,6 +107,16 @@ impl App {
         }
         settings::save_volume(v);
         self.ui_sound(&[SoundCmd::Grain { kind: GrainKind::Tick, pan: 0.0, gain: 0.45, delay: 0.0 }]);
+    }
+
+    /// Sets mixer row `i` (`settings::MIX_ROWS`) to `v`: the speaker, the
+    /// saved file, and a tick so the player hears the change.
+    pub(super) fn set_mix(&mut self, i: usize, v: f32) {
+        set_mix_user(i, v);
+        if let Some(sp) = self.speaker.as_mut() {
+            sp.send([mix_now()]);
+        }
+        settings::save_mix(settings::MIX_ROWS[i].0, v);
     }
 
     /// Sets the music's level to `v`: the menus' row and the saved file.
