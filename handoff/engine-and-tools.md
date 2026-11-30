@@ -140,6 +140,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   plays each alternative from it and prints `branch`/`branch-sum` lines.
   On lavapipe repeats are exact (drift 0); the 1070's spread is not
   measured yet. A save loads only on the build that wrote it.
+  11-30: a league save now carries the run's route (`Moment::route`):
+  `Run::from_save` cut the league's off-route pip legs, so a Safe save on
+  steps 5-6 of seed 3 branched onto the Fair planet (walkers buffer
+  refused); the branch checks it lands the saved planet. The window's
+  planet save is not hit (a player's route is always reachable).
 - **Map read and `choke=1`** (11-30, `strat/map.rs`): walking distances,
   lanes and a min-cut choke on a 2-cell grid (1-2 ms a read); `choke=1`
   walls the choke with a door before the first pump (0.9 of the landing
