@@ -80,16 +80,17 @@ pub(super) fn live_cells(g: &Game<GpuWorld>, old: &Live) -> Live {
 
 /// Wall cell `i`'s byte 2 for the look (`view.wgsl`'s `ter_pack` and
 /// `wall_face`; a crystal's depth elsewhere): its Harden level in the high
-/// nibble, 0 placed to 15 at the last level, by its full health (the
-/// mirror's `wall_health`; a map's or the rescue's walls clamp), and the
+/// nibble in thirds of a level, 0 placed to 12 at level 5, by its full
+/// health (the mirror's `wall_health`; a map's or the rescue's walls
+/// clamp), so a hardening wall crossfades in steps; and the
 /// direction of the wall it belongs to in the low nibble (`wall_dirs`), so
 /// its courses, straps and plates run along the wall (owner 2026-11-30
 /// 18:36Z: "your textures should align to the orientation/width/thickness
 /// of the wall").
 pub(super) fn wall_byte(g: &Game<GpuWorld>, dirs: &[u8], i: usize) -> u32 {
     let full = g.world.e.dish.wall_health.get(i).copied().unwrap_or(0.0);
-    let (lo, hi) = (g.wall_full(1), g.wall_full(WALL_LEVELS));
-    let hard = if !full.is_finite() || hi <= lo { 0 } else { (((full - lo) / (hi - lo)).clamp(0.0, 1.0) * 15.0).round() as u32 };
+    let (lo, step) = (g.wall_full(1), g.wall_full(2) - g.wall_full(1));
+    let hard = if !full.is_finite() || step <= 0.0 { 0 } else { ((full - lo) / step * 3.0).round().clamp(0.0, 15.0) as u32 };
     hard << 4 | (dirs.get(i).copied().unwrap_or(0) & 15) as u32
 }
 
@@ -4144,7 +4145,7 @@ impl App {
                     _ => "This wall can't be hardened".to_string(),
                 }),
                 about: format!(
-                    "Harden: every cell of this wall goes from {now:.0} to {next:.0} health over {:.0} s, for its first price; worn cells keep their wear, and it turns a cooler slate grey as it hardens. It waits while slime is on or beside it. Lay another wall behind it to make it thicker. Level {level} of {WALL_LEVELS}.",
+                    "Harden: every cell of this wall goes from {now:.0} to {next:.0} health over {:.0} s, for its first price; worn cells keep their wear, and its stone changes with each level (plain rock, fieldstone, dressed stone, reinforced, then futuristic). It waits while slime is on or beside it. Lay another wall behind it to make it thicker. Level {level} of {WALL_LEVELS}.",
                     g.harden_secs(w)
                 ),
                 ..Command::new(UPGRADE, (0, 1), Icon::Upgrade, "Harden", KeyCode::KeyU)

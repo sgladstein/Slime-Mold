@@ -4196,7 +4196,7 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     // health, so it changes as the wall hardens, a tenth at a time.
     var hard = 0u;
     // (Byte 2's low nibble is the wall's direction, read by `wall_dir`.)
-    if (kind == WALL) { hard = (g >> 20u) & 15u; h = 0.6 + 2.6 * v + 0.8 * f32(hard) / 15.0; }
+    if (kind == WALL) { hard = (g >> 20u) & 15u; h = 0.6 + 2.6 * v + 0.2 * f32(hard) / 3.0; }
     else if (kind == DOOR) { h = 0.4 + 1.4 * v; }
     else { return 0u; }
     return 255u | (u32(min(h / 4.0, 1.0) * 255.0 + 0.5) << 8u) | ((kind | (hard << 4u)) << 16u) | (u32(val * 255.0 + 0.5) << 24u);
@@ -4237,22 +4237,38 @@ fn rock_tint() -> vec3<f32> {
     if (P.flora == 2u) { return vec3<f32>(0.94, 1.02, 0.97); }
     return vec3<f32>(1.0);
 }
-// A whole wall cell's colour at Harden share `hard` (0 placed, 1 level
-// 4): rough fieldstone, dressed sandstone, brick, dark alloy.
-fn wall_rgb(hard: f32) -> vec3<f32> {
-    let lv = clamp(hard * 3.0, 0.0, 3.0);
+// Which reinforced (level 4) and futuristic (level 5) looks are drawn:
+// the options rendered for the owner on 2026-11-30.
+const R_LOOK: u32 = 1u;
+const F_LOOK: u32 = 2u;
+// Level 3: 0 dressed sandstone, 1 the same blocks in brick red, 2 brick
+// courses in brick red.
+const L3_LOOK: u32 = 1u;
+
+// A whole wall cell's colour at Harden level `lv` (0 placed to 4 at level
+// 5, in thirds as it hardens): plain rock, fieldstone, dressed sandstone,
+// then the reinforced and futuristic looks' own.
+fn wall_rgb(lv0: f32) -> vec3<f32> {
+    let lv = clamp(lv0, 0.0, 4.0);
     let c0 = vec3<f32>(74.0, 67.0, 58.0);
-    let c1 = vec3<f32>(98.0, 90.0, 74.0);
-    let c2 = vec3<f32>(100.0, 60.0, 46.0);
-    let c3 = vec3<f32>(62.0, 70.0, 82.0);
+    let c1 = vec3<f32>(80.0, 73.0, 63.0);
+    var c2 = vec3<f32>(98.0, 90.0, 74.0);
+    if (L3_LOOK > 0u) { c2 = vec3<f32>(108.0, 64.0, 50.0); }
+    var c3 = vec3<f32>(100.0, 60.0, 46.0);
+    if (R_LOOK == 1u) { c3 = vec3<f32>(84.0, 88.0, 92.0); }
+    if (R_LOOK == 2u) { c3 = vec3<f32>(104.0, 104.0, 100.0); }
+    var c4 = vec3<f32>(62.0, 70.0, 82.0);
+    if (F_LOOK == 1u) { c4 = vec3<f32>(46.0, 50.0, 58.0); }
+    if (F_LOOK == 2u) { c4 = vec3<f32>(36.0, 42.0, 54.0); }
     if (lv < 1.0) { return mix(c0, c1, lv); }
     if (lv < 2.0) { return mix(c1, c2, lv - 1.0); }
-    return mix(c2, c3, lv - 2.0);
+    if (lv < 3.0) { return mix(c2, c3, lv - 2.0); }
+    return mix(c3, c4, lv - 3.0);
 }
 
 fn ter_cell(p: u32) -> vec4<f32> {
     let kind = (p >> 16u) & 15u;
-    let hard = f32((p >> 20u) & 15u) / 15.0;
+    let hard = f32((p >> 20u) & 15u) / 3.0;
     let v = byte(p, 3u);
     let h = byte(p, 1u) * 4.0;
     // The value order (rule 2; the planet review 11-15, its luma table):
@@ -4315,7 +4331,7 @@ fn terrain(x: f32, y: f32) -> Ter {
                 t.grad += o * vec2<f32>(dx[i] * wy[j], wx[i] * dy[j]);
                 // Height and colour from the solid cells themselves.
                 let c = ter_cell(p);
-                if (c.w > 0.0) { t.h += w * c.w; t.albedo += w * c.xyz; hw += w; if (((p >> 16u) & 15u) == WALL) { t.wall += w; t.wal += w * c.xyz; t.hd += w * f32((p >> 20u) & 15u) / 15.0; } }
+                if (c.w > 0.0) { t.h += w * c.w; t.albedo += w * c.xyz; hw += w; if (((p >> 16u) & 15u) == WALL) { t.wall += w; t.wal += w * c.xyz; t.hd += w * f32((p >> 20u) & 15u) / 3.0; } }
             }
         }
     }
@@ -4356,7 +4372,7 @@ fn terrain_at(x: f32, y: f32) -> TerAt {
         if (o.t.wall > 0.0) {
             let q = vec2<f32>(0.8 * x - 0.6 * y, 0.6 * x + 0.8 * y);
             // Rough stone only: a worked wall's edge is cut straight.
-            o.d += o.t.wall * 0.45 * (1.0 - smoothstep(0.0, 0.33, o.t.hd)) * (vnoise(q * 1.1 + 31.0) + 0.5 * vnoise(vec2<f32>(x, y) * 2.7 + 7.0) - 0.75);
+            o.d += o.t.wall * 0.45 * (1.0 - smoothstep(1.0, 2.0, o.t.hd)) * (vnoise(q * 1.1 + 31.0) + 0.5 * vnoise(vec2<f32>(x, y) * 2.7 + 7.0) - 0.75);
         }
         o.cov = clamp(0.5 + o.d * P.zoom, 0.0, 1.0);
     }
@@ -4452,9 +4468,9 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     }
     // Level 4's alloy: a little gloss, and its plate seams lit from
     // inside (a cool white, not the crystals' cyan or the slime's amber).
-    let alloy = t.wall * smoothstep(0.67, 1.0, t.hd);
-    let seam = alloy * plate_seam(wall_uv(ta.p, inward, d).xz) * smoothstep(0.15, 0.35, d);
-    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + vec3<f32>(120.0, 170.0, 190.0) * 0.55 * seam;
+    let alloy = t.wall * smoothstep(3.0, 4.0, t.hd);
+    let seam = alloy * future_glow(wall_uv(ta.p, inward, d)) * smoothstep(0.15, 0.35, d);
+    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + select(vec3<f32>(120.0, 170.0, 190.0) * 0.55, vec3<f32>(90.0, 145.0, 235.0) * 0.38, F_LOOK == 2u) * seam;
 }
 
 // A wall's own frame at point `p` (owner 2026-11-30 18:36Z: the patterns
@@ -4526,51 +4542,122 @@ fn plate_seam(uv: vec2<f32>) -> f32 {
     return 1.0 - smoothstep(0.035 - aa, 0.035 + aa, m);
 }
 
-// A wall's face at Harden share `hd`, as a factor on its colour: 1 rough
-// fieldstone (irregular stones with the grain it always had, `rough`), 2 dressed blocks, 3 brick
-// in steel straps with rivets, 4 alloy plates. Neighbouring levels
-// crossfade, so a hardening wall changes over as it hardens.
-fn wall_face(w: vec3<f32>, hd: f32, rough: f32) -> vec3<f32> {
+// Hex cells `r` across in a wall's frame: distance to the nearest edge
+// (0 on an edge), for level 5's lattice option.
+fn hex_edge(p: vec2<f32>, r: f32) -> f32 {
+    let k = vec2<f32>(1.0, 1.7320508);
+    let q = p / r;
+    let a = (q - k * floor(q / k + 0.5)) ;
+    let b = (q - k * floor((q - 0.5 * k) / k + 0.5) - 0.5 * k);
+    let g = select(b, a, dot(a, a) < dot(b, b));
+    let h = abs(g);
+    return (0.5 - max(dot(h, normalize(k)), h.x)) * r;
+}
+
+// Level 5's light from inside, 0-1, by `F_LOOK`: the plates' seams, the
+// armour spine's edges, or the shield lattice's lines.
+fn future_glow(w: vec3<f32>) -> f32 {
+    let aa = 0.7 / P.zoom;
+    if (F_LOOK == 1u) { return 1.0 - smoothstep(0.03 - aa, 0.03 + aa, abs(w.z - 0.52)); }
+    if (F_LOOK == 2u) {
+        // A thin bright line in a soft halo, so it reads as lit from inside.
+        let e = hex_edge(w.xy, 0.7);
+        return 0.75 * (1.0 - smoothstep(0.02 - aa, 0.02 + aa, e)) + 0.25 * (1.0 - smoothstep(0.0, 0.08, e));
+    }
+    return plate_seam(w.xz);
+}
+
+// A wall's face at Harden level `lv` (0-4), as a factor on its colour, in
+// the wall's own frame `w` (`wall_uv`): 0 plain rock (the grain it always
+// had, `rough`), 1 fieldstone, 2 dressed blocks, 3 reinforced (`R_LOOK`),
+// 4 futuristic (`F_LOOK`). Neighbouring levels crossfade, so a hardening
+// wall changes over as it hardens.
+fn wall_face(w: vec3<f32>, lv0: f32, rough: f32) -> vec3<f32> {
     let uv = w.xy;
     let face = w.z;
-    let lv = clamp(hd * 3.0, 0.0, 3.0);
-    let w0 = max(1.0 - lv, 0.0);
-    let w1 = max(1.0 - abs(lv - 1.0), 0.0);
-    let w2 = max(1.0 - abs(lv - 2.0), 0.0);
-    let w3 = max(lv - 2.0, 0.0);
+    let lv = clamp(lv0, 0.0, 4.0);
+    let wt = array<f32, 5>(max(1.0 - lv, 0.0), max(1.0 - abs(lv - 1.0), 0.0), max(1.0 - abs(lv - 2.0), 0.0), max(1.0 - abs(lv - 3.0), 0.0), max(lv - 3.0, 0.0));
     let aa = 0.7 / P.zoom;
     var f = vec3<f32>(0.0);
-    if (w0 > 0.0) {
-        // Fieldstone: stones laid along the wall (a little longer than
-        // deep), the old grain on each, a tone of its own, dark gaps.
+    if (wt[0] > 0.0) { f += vec3<f32>(wt[0] * rough); }
+    if (wt[1] > 0.0) {
+        // Fieldstone: stones laid along the wall, the grain on each, a
+        // tone of its own, dark gaps.
         let fs = fieldstone(vec2<f32>(uv.x * 0.75, uv.y));
-        f += vec3<f32>(w0 * mix(rough * (0.92 + 0.36 * fs.y), 0.4, fs.x));
+        f += vec3<f32>(wt[1] * mix(rough * (0.92 + 0.36 * fs.y), 0.4, fs.x));
     }
-    if (w1 > 0.0) {
+    if (wt[2] > 0.0) {
         // Dressed stone: long blocks in courses along the wall.
-        let c = courses(uv, 1.5, 0.6, 0.05);
+        var c = courses(uv, 1.5, 0.6, 0.05);
+        if (L3_LOOK == 2u) { c = courses(uv, 0.62, 0.26, 0.04); }
         let tool = 0.95 + 0.1 * vnoise(uv * 3.3 + 5.0);
-        f += vec3<f32>(w1 * mix((0.88 + 0.22 * c.y) * tool, 0.5, c.x));
+        f += vec3<f32>(wt[2] * mix((0.88 + 0.22 * c.y) * tool, 0.5, c.x));
     }
-    if (w2 > 0.0) {
-        // Brick in courses along the wall with pale mortar; a steel band
-        // along each face, and straps across the wall every 2.5 cells,
-        // each with a rivet where it meets the band.
-        let c = courses(uv, 0.62, 0.26, 0.04);
-        var b = vec3<f32>(mix(0.82 + 0.3 * c.y, 1.25, c.x));
-        let steel = vec3<f32>(0.95, 1.6, 2.1);
-        let band = 1.0 - smoothstep(0.16 - aa, 0.16 + aa, face);
-        let sx = abs(fract(uv.x / 2.5) - 0.5) * 2.5;
-        let strap = 1.0 - smoothstep(0.14 - aa, 0.14 + aa, sx);
-        let rv = length(vec2<f32>(sx, face - 0.08));
-        let rivet = 1.0 - smoothstep(0.06 - aa, 0.06 + aa, rv);
-        b = mix(b, steel * (0.85 + 0.5 * rivet), max(band, strap));
-        f += w2 * b;
+    if (wt[3] > 0.0) {
+        var b = vec3<f32>(1.0);
+        if (R_LOOK == 0u) {
+            // Brick with pale mortar; a steel band along each face, straps
+            // across every 2.5 cells, a rivet where each meets the band.
+            let c = courses(uv, 0.62, 0.26, 0.04);
+            b = vec3<f32>(mix(0.82 + 0.3 * c.y, 1.25, c.x));
+            let steel = vec3<f32>(0.95, 1.6, 2.1);
+            let band = 1.0 - smoothstep(0.16 - aa, 0.16 + aa, face);
+            let sx = abs(fract(uv.x / 2.5) - 0.5) * 2.5;
+            let strap = 1.0 - smoothstep(0.14 - aa, 0.14 + aa, sx);
+            let rivet = 1.0 - smoothstep(0.06 - aa, 0.06 + aa, length(vec2<f32>(sx, face - 0.08)));
+            b = mix(b, steel * (0.85 + 0.5 * rivet), max(band, strap));
+        } else if (R_LOOK == 1u) {
+            // Ironbound granite: big grey blocks, iron bands along both
+            // faces and heavy straps across every 2 cells, bolt heads.
+            let c = courses(uv, 1.9, 0.75, 0.05);
+            let grit = 0.94 + 0.12 * vnoise(uv * 4.1 + 2.0);
+            b = vec3<f32>(mix((0.86 + 0.22 * c.y) * grit, 0.5, c.x));
+            let iron = vec3<f32>(0.55, 0.56, 0.6);
+            let band = 1.0 - smoothstep(0.22 - aa, 0.22 + aa, face);
+            let sx = abs(fract(uv.x / 2.0) - 0.5) * 2.0;
+            let strap = 1.0 - smoothstep(0.2 - aa, 0.2 + aa, sx);
+            let by = fract(face / 0.45) - 0.5;
+            let bolt = strap * (1.0 - smoothstep(0.07 - aa, 0.07 + aa, length(vec2<f32>(sx, by * 0.45))));
+            let bolt2 = band * (1.0 - smoothstep(0.06 - aa, 0.06 + aa, length(vec2<f32>((fract(uv.x / 0.5) - 0.5) * 0.5, face - 0.11))));
+            b = mix(b, iron * (1.0 + 0.9 * max(bolt, bolt2)), max(band, strap));
+        } else {
+            // Reinforced concrete: smooth cast panels 1.5 cells long with
+            // formwork joints across, tie-bolt holes in pairs, a steel
+            // angle along each face.
+            let sx = abs(fract(uv.x / 1.5) - 0.5) * 1.5;
+            let joint = 1.0 - smoothstep(0.03 - aa, 0.03 + aa, 0.75 - sx);
+            let pan = hash2(vec2<f32>(floor(uv.x / 1.5), 5.0));
+            let mottle = 0.95 + 0.08 * vnoise(uv * 2.2 + 8.0);
+            b = vec3<f32>((0.93 + 0.1 * pan) * mottle * mix(1.0, 0.55, joint));
+            let tie = 1.0 - smoothstep(0.06 - aa, 0.06 + aa, length(vec2<f32>(sx - 0.45, face - 0.55)));
+            b *= 1.0 - 0.6 * tie * step(0.3, face);
+            let angle = 1.0 - smoothstep(0.14 - aa, 0.14 + aa, face);
+            b = mix(b, vec3<f32>(0.7, 0.74, 0.8), angle);
+        }
+        f += wt[3] * b;
     }
-    if (w3 > 0.0) {
-        // Alloy: plates spanning the wall, each its own faint shade.
-        let pl = hash2(vec2<f32>(floor(uv.x / 2.0), 9.1));
-        f += vec3<f32>(w3 * mix(0.92 + 0.16 * pl, 0.45, plate_seam(vec2<f32>(uv.x, face))));
+    if (wt[4] > 0.0) {
+        var b = vec3<f32>(1.0);
+        if (F_LOOK == 0u) {
+            // Alloy plates spanning the wall, each its own faint shade.
+            let pl = hash2(vec2<f32>(floor(uv.x / 2.0), 9.1));
+            b = vec3<f32>(mix(0.92 + 0.16 * pl, 0.45, plate_seam(vec2<f32>(uv.x, face))));
+        } else if (F_LOOK == 1u) {
+            // Armour: long chamfered slabs, a raised spine down the wall
+            // (brighter past the face's first half cell), vents across.
+            let pl = hash2(vec2<f32>(floor(uv.x / 3.0), 3.3));
+            let spine = smoothstep(0.45, 0.6, face);
+            let sx = abs(fract(uv.x / 3.0) - 0.5) * 3.0;
+            let seam = 1.0 - smoothstep(0.04 - aa, 0.04 + aa, 1.5 - sx);
+            let vent = (1.0 - smoothstep(0.05 - aa, 0.05 + aa, abs(fract(uv.x / 0.3) - 0.5) * 0.3)) * step(abs(sx - 0.9), 0.35) * step(0.2, face) * (1.0 - spine);
+            b = vec3<f32>((0.9 + 0.1 * pl) * (1.0 + 0.25 * spine) * (1.0 - 0.5 * seam) * (1.0 - 0.45 * vent));
+        } else {
+            // Shield lattice: a dark core under a hex lattice.
+            let e = hex_edge(uv, 0.7);
+            let line = 1.0 - smoothstep(0.03 - aa, 0.03 + aa, e);
+            b = vec3<f32>(mix(0.95, 0.6, line));
+        }
+        f += wt[4] * b;
     }
     return f;
 }
