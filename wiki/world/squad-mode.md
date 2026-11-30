@@ -293,7 +293,7 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   (`Game::harden_secs`), waiting while slime is by it (owner 2026-11-30
   17:26Z); each level is its own material and stands taller, up to
   `WALL_LEVELS` 5 (his card 18:50Z, "Add level 5"; 18:24Z-19:09Z: plain
-  rock, fieldstone, red brick, ironbound granite, blue-lit hex lattice; `view.wgsl` `wall_face`, from `draw::wall_hard` in the ground's
+  rock, fieldstone, red brick, reinforced concrete, blue-lit hex lattice; `view.wgsl` `wall_face`, from `draw::wall_hard` in the ground's
   byte 2), crossfading as it hardens
   ([page](../../Reports/hardened-wall-look-2026-11-30/index.html)). Walls and doors too (17:07Z): their cells'
   wear is read from the world on a click and once a second while selected,

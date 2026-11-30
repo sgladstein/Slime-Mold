@@ -4238,11 +4238,13 @@ fn rock_tint() -> vec3<f32> {
     return vec3<f32>(1.0);
 }
 // Which reinforced (level 4) and futuristic (level 5) looks are drawn:
-// the options rendered for the owner on 2026-11-30.
-const R_LOOK: u32 = 1u;
+// the options rendered for the owner on 2026-11-30. He picked R 2 (C4,
+// reinforced concrete) and F 2 (blue lattice) at 19:28Z.
+const R_LOOK: u32 = 2u;
 const F_LOOK: u32 = 2u;
 // Level 3: 0 dressed sandstone, 1 the same blocks in brick red, 2 brick
-// courses in brick red.
+// courses in brick red. He liked "the red" (19:28Z) without naming one;
+// the blocks are kept, as they read at zoom 6.
 const L3_LOOK: u32 = 1u;
 
 // A whole wall cell's colour at Harden level `lv` (0 placed to 4 at level
@@ -4470,7 +4472,7 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     // inside (a cool white, not the crystals' cyan or the slime's amber).
     let alloy = t.wall * smoothstep(3.0, 4.0, t.hd);
     let seam = alloy * future_glow(wall_uv(ta.p, inward, d)) * smoothstep(0.15, 0.35, d);
-    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + select(vec3<f32>(120.0, 170.0, 190.0) * 0.55, vec3<f32>(90.0, 145.0, 235.0) * 0.38, F_LOOK == 2u) * seam;
+    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + select(vec3<f32>(120.0, 170.0, 190.0) * 0.55, vec3<f32>(110.0, 175.0, 255.0) * 0.8, F_LOOK == 2u) * seam;
 }
 
 // A wall's own frame at point `p` (owner 2026-11-30 18:36Z: the patterns
@@ -4562,7 +4564,11 @@ fn future_glow(w: vec3<f32>) -> f32 {
     if (F_LOOK == 2u) {
         // A thin bright line in a soft halo, so it reads as lit from inside.
         let e = hex_edge(w.xy, 0.7);
-        return 0.75 * (1.0 - smoothstep(0.02 - aa, 0.02 + aa, e)) + 0.25 * (1.0 - smoothstep(0.0, 0.08, e));
+        // Round 5's 0.75 line + 0.25 halo 0.08 wide read as engraved, not lit
+        // (owner 19:28Z): the halo now spreads a third of a cell and carries
+        // half the light, so the core around the lines is lit too.
+        let halo = 1.0 - smoothstep(0.0, 0.3, e);
+        return (1.0 - smoothstep(0.025 - aa, 0.025 + aa, e)) + 0.55 * halo * halo;
     }
     return plate_seam(w.xz);
 }
@@ -4655,7 +4661,7 @@ fn wall_face(w: vec3<f32>, lv0: f32, rough: f32) -> vec3<f32> {
             // Shield lattice: a dark core under a hex lattice.
             let e = hex_edge(uv, 0.7);
             let line = 1.0 - smoothstep(0.03 - aa, 0.03 + aa, e);
-            b = vec3<f32>(mix(0.95, 0.6, line));
+            b = vec3<f32>(mix(0.95, 1.2, line));
         }
         f += wt[4] * b;
     }
