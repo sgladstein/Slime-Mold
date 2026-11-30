@@ -2751,7 +2751,7 @@ mod tests {
             }
             assert!(!g.hardening_now(w), "hardened");
         }
-        assert_eq!(g.buildings[w].level, WALL_LEVELS);
+        assert_eq!(g.buildings[w].level, 4);
         let full = g.buildings[w].max_hp;
         assert!((full - 4.0 * g.wall_full(1)).abs() < 1e-3);
         let s = g.s();
