@@ -399,8 +399,12 @@ pub(super) struct Plan {
     /// then does the bank go to pumps, which take the crystals behind the
     /// wall first. With no affordable choke it falls back to `wallin`.
     /// Off by default for now: the commander (`think.rs`) is to turn it on
-    /// once paired games say it helps.
-    pub choke: bool,
+    /// once paired games say it helps. The number is the share of the
+    /// landing bank the wall may take (1 is read as 0.9): at 0.9 it was
+    /// worse on 8 of 10 safe maps at 150 s, the wall eating the opening
+    /// bank, so a lower share walls only the cheap chokes and leaves a
+    /// pump's price.
+    pub choke: f32,
 }
 
 /// The run's loadout the holding groups fire with `arm=1` (`Run::loadouts`:
@@ -469,7 +473,7 @@ impl Default for Plan {
             wallin: 0.0,
             think: 0,
             explore: 0.0,
-            choke: false,
+            choke: 0.0,
         }
     }
 }
@@ -590,7 +594,7 @@ impl Plan {
             "clock" => self.clock = num(v)?.max(0.0),
             "push" => self.push = num(v)?.max(0.0),
             "wallin" => self.wallin = num(v)?.max(0.0),
-            "choke" => self.choke = num(v)? > 0.0,
+            "choke" => self.choke = num(v)?.clamp(0.0, 0.9),
             // A label for the league's rows; the hand ignores it.
             "name" => {}
             _ => return Err(format!("strat: no dial {k} ({})", Plan::DIALS.join(", "))),
@@ -1233,13 +1237,13 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
 
     // ---- Wall the choke (`Plan::choke`): read the map, plan, lay the
     // pieces in reach, cut the door; where the squad must walk next.
-    let (choking, choke_walk) = if p.choke && p.owns("walls") { choke_turn(g, &sense, &p, t) } else { (false, None) };
+    let (choking, choke_walk) = if p.choke > 0.0 && p.owns("walls") { choke_turn(g, &sense, &p, t) } else { (false, None) };
     let choke_none = MEM.with_borrow(|mm| matches!(mm.choke, ChokeJob::None));
 
     // ---- Wall in first (`Plan::wallin`): three pieces across 120 degrees
     // toward the heaviest slime, laid once in the first 15 s (with `choke`,
     // only when no choke was affordable).
-    if p.wallin > 0.0 && p.owns("walls") && t < 15.0 && (!p.choke || choke_none) && !MEM.with_borrow(|mm| mm.walled_in) {
+    if p.wallin > 0.0 && p.owns("walls") && t < 15.0 && (p.choke <= 0.0 || choke_none) && !MEM.with_borrow(|mm| mm.walled_in) {
         if let Some(to) = sense.middle() {
             let face = (to.1 - m.1).atan2(to.0 - m.0);
             let rad = p.wallin * sc;
@@ -1700,7 +1704,7 @@ fn choke_turn(g: &mut Game<GpuWorld>, sense: &Sense, p: &Plan, t: f32) -> (bool,
         // 2,000) closed off a choke on 2 of 6 maps of steps 3 and 5 (seeds
         // 1 to 3): the others' cheapest cuts were 58 to 66 cells.
         let bank = g.bank - p.hold.saturating_sub(g.army() as u32) as f32 * g.rules.soldier_cost;
-        let budget = 0.9 * bank;
+        let budget = p.choke * bank;
         let ch = MEM.with_borrow(|mm| {
             mm.map.as_ref().and_then(|m| {
                 let ch = map::plan(g, m, budget);
