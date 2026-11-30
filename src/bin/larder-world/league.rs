@@ -743,6 +743,9 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     );
     // The commander's postures (`Plan::think`), when it played.
     let line = if spec.contains("think=1") || spec.contains("think=2") { format!("{line} think={}", strat::thought()) } else { line };
+    // Turns in each fire mode and spread changes (`Plan::stance`,
+    // `Plan::spread`): volley/free/defend/hold/spreads.
+    let line = if spec.contains("stance=1") || spec.contains("spread=1") { format!("{line} fight={}", strat::fire_modes()) } else { line };
     // The commander's observations with this game's outcome (`LARDER_OBS`,
     // `strat/think.rs`), one file a game, for the danger net.
     if let (Ok(dir), Some((head, rows))) = (std::env::var("LARDER_OBS"), strat::observations()) {

@@ -405,6 +405,28 @@ pub(super) struct Plan {
     /// bank, so a lower share walls only the cheap chokes and leaves a
     /// pump's price.
     pub choke: f32,
+    /// **Fire discipline** (11-30, the bot review's hole 2): the owner
+    /// switches stance about 2.2 times a minute and lets go of the volley
+    /// against scattered walkers; the bot volleyed the whole squad at the
+    /// heaviest square in reach whenever one held 8 walkers, so against
+    /// loose slime every soldier shot one square while walkers on the
+    /// others bit them. 1 plays `fire_turn`'s rules: the volley only on a
+    /// clump (`clump`), otherwise the volley let go and each soldier on
+    /// its own, at Free fire out, Defend at a post, Hold fire while the
+    /// squad walks to build with no slime near (a shot is free, but every
+    /// hit lays the alarm that bursts the Sporer's spores and wakes the
+    /// Sleeper and the Dozer). 0 (the default): the volley always.
+    pub stance: u32,
+    /// **Spread by situation** (11-30, hole 6: he sets spread 668 times in
+    /// 106 logs, the bot never did): 1 stands the squad tight at a post,
+    /// loose against scattered slime and wide while members burn
+    /// (`fire_turn`); the squeeze (`Rules::squeeze`) still narrows it in
+    /// gaps. 0 (the default): the squad's spread as it is.
+    pub spread: u32,
+    /// The volley's clump under `stance`: walkers a soldier in the 3x3
+    /// squares round the volley's mark (a square is 4 cells); below it
+    /// the volley is let go, and taken again at 1.5 times it.
+    pub clump: f32,
 }
 
 /// The run's loadout the holding groups fire with `arm=1` (`Run::loadouts`:
@@ -474,6 +496,9 @@ impl Default for Plan {
             think: 0,
             explore: 0.0,
             choke: 0.0,
+            stance: 0,
+            spread: 0,
+            clump: 15.0,
         }
     }
 }
@@ -502,7 +527,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 60] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "choke"];
+    pub const DIALS: [&'static str; 63] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "choke", "stance", "spread", "clump"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -595,6 +620,9 @@ impl Plan {
             "push" => self.push = num(v)?.max(0.0),
             "wallin" => self.wallin = num(v)?.max(0.0),
             "choke" => self.choke = num(v)?.clamp(0.0, 0.9),
+            "stance" => self.stance = whole(v)?.min(1),
+            "spread" => self.spread = whole(v)?.min(1),
+            "clump" => self.clump = num(v)?.max(0.0),
             // A label for the league's rows; the hand ignores it.
             "name" => {}
             _ => return Err(format!("strat: no dial {k} ({})", Plan::DIALS.join(", "))),
@@ -710,6 +738,26 @@ struct Memory {
     #[serde(skip)]
     map: Option<map::MapRead>,
     choke: ChokeJob,
+    /// Fire discipline and spread (`Plan::stance`, `Plan::spread`).
+    fight: Fight,
+}
+
+/// What `fire_turn` keeps between moments.
+#[derive(Default, Clone, Copy, serde::Serialize, serde::Deserialize)]
+struct Fight {
+    /// The last turn's job, `fin`'s index: home, out, build, back. The
+    /// fire is chosen at the top of the turn, before the job is, so it
+    /// plays the last one's (a second late at most; `between` plays it
+    /// too).
+    job: u8,
+    /// The slime round the squad is loose: the volley is let go.
+    loose: bool,
+    /// When the spread was last set.
+    spread_at: f32,
+    /// Turns in each fire mode (volley, free, defend, hold) and spread
+    /// changes, for the league's row.
+    secs: [u32; 4],
+    spreads: u32,
 }
 
 /// Where the wall across the choke stands (`Plan::choke`).
@@ -903,7 +951,16 @@ pub(super) fn between(g: &mut Game<GpuWorld>, refire: bool, kite: f32, mop: u32,
     sense.mop(mop);
     if refire {
         let near = aim_at(g, &sense, m, range, standoff);
-        g.apply(Cmd::Fire(q as u8, near));
+        // The plan's fire discipline (`Plan::stance`) between turns too:
+        // at `aim=6` this re-aimed the volley six times a second and would
+        // undo a turn's let-go.
+        let p = MEM.with_borrow(|mm| (mm.plan.stance > 0).then(|| mm.plan.clone()));
+        match p {
+            Some(p) => fire_turn(g, &p, q, m, range, &sense, false, near),
+            None => {
+                g.apply(Cmd::Fire(q as u8, near));
+            }
+        }
     }
     if kite > 0.0 {
         let r = kite * range;
@@ -1066,6 +1123,131 @@ fn centroid(ps: &[(f32, f32)]) -> (f32, f32) {
 
 pub(super) fn tools_used() -> [u32; 2] {
     MEM.with_borrow(|mm| mm.tools)
+}
+
+/// Turns in each fire mode (volley, free, defend, hold) and spread
+/// changes (`fire_turn`), for the league's row.
+pub(super) fn fire_modes() -> String {
+    MEM.with_borrow(|m| {
+        let f = m.fight;
+        format!("{}/{}/{}/{}/{}", f.secs[0], f.secs[1], f.secs[2], f.secs[3], f.spreads)
+    })
+}
+
+/// The tightest spread and the two the rules stand at (`SPREADS`: 1.0,
+/// then "loose" and "wide").
+const SPREAD_TIGHT: f32 = 1.0;
+const SPREAD_LOOSE: f32 = 1.9;
+const SPREAD_WIDE: f32 = 2.4;
+/// Walkers within half a reach of the squad, with no square thick enough
+/// to aim at, that make the slime round it loose (`fire_turn`).
+const LOOSE_NEAR: u32 = 20;
+
+/// **The squad's fire and spread** (`Plan::stance`, `Plan::spread`),
+/// each turn (`turn`) and between turns at the aim rate (`between`, fire
+/// only). With `stance` 0 it is the volley at `aim_at`'s mark, as
+/// always.
+///
+/// What each stance does (`Game::stance_of`, `Game::target`): a squad
+/// volleying (`Cmd::Fire` with a point) fires every member at the point
+/// whatever its stance; let go (`Cmd::Fire(None)`), each member fires at
+/// the thickest slime it reads itself: Free near itself first (12 cells,
+/// `Rules::near_first`), then its whole reach; Defend only at walkers
+/// within 7.5 cells (`Rules::defend`), on it, or on what it guards or
+/// clears; Hold fire at nothing, not even walkers on it, and only on the
+/// controlled squad (the bot's main squad is). Attack-move and fight
+/// orders fire free whatever the stance. A shot costs no food
+/// (`Rules::price` 0), so holding fire saves nothing but the alarm every
+/// hit lays.
+///
+/// The rules, in order:
+/// - **Hold** while the last job was building (walking to a ghost or
+///   raising it) with no square in reach thick enough to aim at, fewer
+///   than 10 walkers within half a reach and none on a member.
+/// - **Volley** on a clump: the 3x3 squares round the mark hold `clump`
+///   walkers a soldier (once let go, 1.5 times that to take it again,
+///   so it does not flicker), unless a quarter of the squad is bitten and
+///   the mark is past twice the defend reach (then the volley shot over
+///   the walkers eating them: the owner's 11-18 complaint).
+/// - Otherwise let go: **Defend** at home (a post: the guard order and
+///   its zone), **Free** anywhere else.
+///
+/// Spread (turns only, at most every 3 s): tight at home, wide while a
+/// quarter of the squad is hot (its own fire: fewer in one blaze), loose
+/// against loose slime, tight otherwise (the default it had).
+#[allow(clippy::too_many_arguments)]
+fn fire_turn(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f32, sense: &Sense, turn: bool, aim: Option<(f32, f32)>) {
+    if p.stance == 0 && (p.spread == 0 || !turn) {
+        g.apply(Cmd::Fire(q as u8, aim));
+        return;
+    }
+    let members = g.members(q);
+    let n = members.len().max(1);
+    let bitten = members.iter().filter(|&&k| g.soldiers[k].touching > 0).count();
+    let sq = sense.bin as f32;
+    let clump = aim.map_or(0, |a| sense.mass_near(a, 1.5 * sq)) as f32 / n as f32;
+    let near = sense.mass_near(m, 0.5 * range);
+    let mut f = MEM.with_borrow(|mm| mm.fight);
+    // Loose: a mark too thin for the volley, or slime round the squad with
+    // no square thick enough to be a mark at all (on the Sporer's
+    // seedlings, most of the fight: filmed 11-30, planet 7 seed 1).
+    f.loose = match aim {
+        Some(_) => clump < p.clump * if f.loose { 1.5 } else { 1.0 },
+        None => near >= LOOSE_NEAR,
+    };
+    let defend = g.rules.defend * g.world.scale();
+    let swamped = bitten >= (n / 4).max(2) && aim.is_some_and(|a| dist(a, m) > 2.0 * defend);
+    let t = g.time();
+    if p.stance > 0 {
+        // Hold only with nothing to aim at: holding while a clump closed
+        // in from the edge of reach (planet 11, the Grudge, run seed 2 at
+        // 2:06, branched from a save) let 500 walkers reach a squad of 14
+        // unshot, and the squad was wiped in 21 s (the planet lost); with
+        // the volley 13 died over 120 s and the planet played on.
+        let (mode, fire, stance) = if f.job == 2 && aim.is_none() && near < 10 && bitten == 0 {
+            (3, None, Stance::HoldFire)
+        } else if aim.is_some() && !f.loose && !swamped {
+            (0, aim, if f.job == 0 { Stance::Defend } else { Stance::Free })
+        } else if f.job == 0 {
+            (2, None, Stance::Defend)
+        } else {
+            (1, None, Stance::Free)
+        };
+        g.apply(Cmd::Fire(q as u8, fire));
+        for &k in &members {
+            if g.soldiers[k].stance != stance {
+                g.apply(Cmd::Stance(k, stance));
+            }
+        }
+        if turn {
+            f.secs[mode] += 1;
+        }
+        if turn && std::env::var_os("STANCE_DBG").is_some() {
+            eprintln!("STANCE t {t:.0} job {} mode {mode} n {n} bitten {bitten} clump {clump:.1} near {near} aim {:.0}", f.job, aim.map_or(-1.0, |a| dist(a, m)));
+        }
+    } else {
+        g.apply(Cmd::Fire(q as u8, aim));
+    }
+    if turn && p.spread > 0 && t - f.spread_at >= 3.0 {
+        let hot = members.iter().filter(|&&k| g.soldiers[k].heat > HOT).count();
+        let x = if f.job == 0 {
+            SPREAD_TIGHT
+        } else if hot >= (n / 4).max(1) {
+            SPREAD_WIDE
+        } else if f.loose {
+            SPREAD_LOOSE
+        } else {
+            SPREAD_TIGHT
+        };
+        // `spread_x` 0: never set, the step's spread (the tightest).
+        let now = if g.squads[q].spread_x > 0.0 { g.squads[q].spread_x } else { SPREAD_TIGHT };
+        if (now - x).abs() > 0.05 {
+            g.apply(Cmd::Spread(q as u8, x));
+            f.spread_at = t;
+            f.spreads += 1;
+        }
+    }
+    MEM.with_borrow_mut(|mm| mm.fight = f);
 }
 
 fn aim_at(g: &Game<GpuWorld>, sense: &Sense, m: (f32, f32), range: f32, standoff: f32) -> Option<(f32, f32)> {
@@ -1470,11 +1652,14 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     let eaten = (hp < p.back && bitten > 0) || burning;
     // The volley: the heaviest slime in range with a clear line.
     let near = aim_at(g, &sense, m, range, p.standoff);
-    g.apply(Cmd::Fire(q as u8, near));
+    fire_turn(g, &p, q, m, range, &sense, true, near);
     let fresh_order = |g: &Game<GpuWorld>, o: Order| !members.iter().all(|&k| g.soldiers[k].order == o);
     let log = (t - t.round()).abs() < 0.02 && (t.round() as u64).is_multiple_of(10);
     let fin = |g: &Game<GpuWorld>, doing: usize| {
-        MEM.with_borrow_mut(|mm| mm.secs[doing] += 1);
+        MEM.with_borrow_mut(|mm| {
+            mm.secs[doing] += 1;
+            mm.fight.job = doing as u8;
+        });
         if log {
             eprintln!(
                 "STRAT t {t:.0} {} mould {} soldiers {} hp {hp:.2} bank {:.0} killed {} turret {} pumps {} buildings {}",
@@ -2172,5 +2357,10 @@ mod tests {
         assert_eq!(Plan::parse("").unwrap(), Plan::default());
         assert_eq!(Plan::parse("bot,think=1").unwrap().think, 1);
         assert_eq!(Plan::default().think, 0);
+        // Fire discipline and spread are off by default (`fire_turn`).
+        let p = Plan::parse("rush,stance=1,spread=1,clump=9").unwrap();
+        assert_eq!((p.stance, p.spread, p.clump), (1, 1, 9.0));
+        assert_eq!((Plan::default().stance, Plan::default().spread), (0, 0));
+        assert_eq!(Plan::parse("stance=5").unwrap().stance, 1);
     }
 }
