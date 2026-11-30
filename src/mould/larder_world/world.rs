@@ -5,6 +5,21 @@
 use super::*;
 
 /// The world under the game: what the rules need of it, and nothing else.
+/// The slime's births and deaths, for the play log (`World::slime_life`,
+/// 2026-11-30, the log review; the slime behaviour plan asked whether its
+/// growth waits on food, room or the ceiling): running totals of the
+/// walkers born, starved (or culled by the measuring tool) and withered,
+/// and at the last frame the specks out roaming and the parents ready to
+/// bud under the ceiling.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SlimeLife {
+    pub born: u64,
+    pub starved: u64,
+    pub withered: u64,
+    pub specks: u32,
+    pub ready: u32,
+}
+
 pub trait World {
     /// Fine cells across and down.
     fn size(&self) -> (usize, usize);
@@ -353,6 +368,26 @@ pub trait World {
     /// cheaply: the GPU world needs an occupancy read-back first.
     fn mould_grid(&self, _bin: usize) -> Option<Vec<u32>> {
         None
+    }
+    /// `mould_grid`, but only from what the world already holds: the play
+    /// log's coarse slime map every 10 s (2026-11-30). A world whose grid
+    /// is a CPU sum gives it; the GPU world gives the grid its frame
+    /// readout last summed, coarsened, and None rather than read back
+    /// (Engine, 11-30: a stall costs most at the owner's 4K).
+    fn mould_grid_held(&self, bin: usize) -> Option<Vec<u32>> {
+        self.mould_grid(bin)
+    }
+    /// The slime's births and deaths so far and its specks out and parents
+    /// ready now (`SlimeLife`), for the play log (2026-11-30). None where
+    /// the world doesn't count them (the CPU world).
+    fn slime_life(&self) -> Option<SlimeLife> {
+        None
+    }
+    /// Whether the slime has ever reached each crystal (laid tube on it,
+    /// which turns its smell down to `fed_scent`), for the play log
+    /// (2026-11-30); empty where the world doesn't say.
+    fn crystals_reached(&self) -> Vec<bool> {
+        Vec::new()
     }
     /// For each point (fine cells), the gassed sleeping walkers within `r`
     /// (`BigDish::gassed_near`), which don't bite; 0 where the world has

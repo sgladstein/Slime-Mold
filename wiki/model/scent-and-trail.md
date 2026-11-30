@@ -2,12 +2,13 @@
 title: Scent and trail fields
 kind: mechanism
 status: open
-updated: 2026-11-29
+updated: 2026-11-30
 sources:
   - Reports/lab-hunt-2026-11-26/README.md
   - Reports/lab-walker-sort-2026-11-24/README.md
   - Reports/prey-charge-2026-11-29/README.md
   - Reports/scent-review-2026-11-28/README.md
+  - Reports/slime-behaviour-plan-2026-11-30/README.md
   - Reports/smell-experiment-2026-11-28/README.md
 code:
   - BigParams::clay_keep
@@ -44,6 +45,8 @@ on planet 1). The trail and scent passes are 37% of the GPU step on planet
 8 on the 1070 ([walker sort](../../Reports/lab-walker-sort-2026-11-24/README.md),
 *Results*). The hunt's map is a disc round the squad, and shortest paths
 bring the body in on one front ([hunt](../../Reports/lab-hunt-2026-11-26/README.md)).
+Since 11-21 every crystal feeds the far smell and a lost crystal smells as
+faint as a held one ([plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
 
 The Experiments switch `prey` (off by default) adds a trail the squad
 lays and the view draws, news of it through connected slime, and since
@@ -89,12 +92,21 @@ changed no game; with the charge the planet 2 bots fell sooner on 10 of
   smell channels and palates; a free far smell from log smell; smell on
   the wind; lost crystals that call the slime back; walking-distance maps
   on the GPU; ideas from the model. Which to prototype first is Scott's.
+- The behaviour plan, after its review (11-30): the far smell leads every
+  calm walker to crystals the slime does not hold, then to the squad's
+  pumps and soldiers; crystals it does not hold smell full. Its review
+  found the Sprawler's fed walkers, 79% of the body by 10:00, read the
+  crystals' scent backwards (`thread_shuttle`), and specks are held to the
+  body by the tether
+  ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md),
+  [review](../../Reports/slime-behaviour-plan-2026-11-30/review.md)).
 
 ## Sources
 
 - [scent-review-2026-11-28](../../Reports/scent-review-2026-11-28/README.md), *The fields*, *Findings*, *Ideas, ranked*.
 - [smell-experiment-2026-11-28](../../Reports/smell-experiment-2026-11-28/README.md), stage 0, stage 1, *In the game*.
 - [prey-charge-2026-11-29](../../Reports/prey-charge-2026-11-29/README.md), *Why the trail did little*, *Games*.
+- [slime-behaviour-plan-2026-11-30](../../Reports/slime-behaviour-plan-2026-11-30/README.md), *Findings*.
 - [lab-hunt-2026-11-26](../../Reports/lab-hunt-2026-11-26/README.md).
 - [lab-walker-sort-2026-11-24](../../Reports/lab-walker-sort-2026-11-24/README.md), *Results*.
 - Page archive: [`Reports/scent-review-2026-11-28/`](../../Reports/scent-review-2026-11-28/index.html).

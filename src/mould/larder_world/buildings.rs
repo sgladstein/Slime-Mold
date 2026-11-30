@@ -808,7 +808,7 @@ impl<W: World> Game<W> {
             Kind::Turret if bd.level < TURRET_LEVELS => Some(self.rules.build.render_cost),
             // Harden (`doors`): each level at the wall's first price. A door
             // cut into a wall hardens with it, so only its wall does.
-            Kind::Wall { to } if bd.level < super::WALL_LEVELS && !(bd.door && self.door_host(bd.at, to).is_some()) => Some(self.wall_price(bd.at, to)),
+            Kind::Wall { to } if bd.level < super::WALL_LEVELS && !(bd.door && self.door_host(bd.at, to).is_some()) && !self.hardening_now(b) => Some(self.wall_price(bd.at, to)),
             _ => None,
         }
     }
@@ -1002,7 +1002,7 @@ impl<W: World> Game<W> {
                 self.spend(what, p, self.buildings[b].at, Some(b));
                 self.spent += p;
                 if matches!(self.buildings[b].kind, Kind::Wall { .. }) {
-                    self.harden(b);
+                    self.start_harden(b);
                 } else {
                     self.buildings[b].level += 1;
                 }
@@ -2742,8 +2742,16 @@ mod tests {
         g.raise(w, 1.0);
         for _ in 0..3 {
             assert!(g.apply(Cmd::Upgrade(w)));
+            // Hardening takes the wall's raise time (owner 2026-11-30).
+            for _ in 0..(g.rules.tps * 30) {
+                if !g.hardening_now(w) {
+                    break;
+                }
+                g.step();
+            }
+            assert!(!g.hardening_now(w), "hardened");
         }
-        assert_eq!(g.buildings[w].level, WALL_LEVELS);
+        assert_eq!(g.buildings[w].level, 4);
         let full = g.buildings[w].max_hp;
         assert!((full - 4.0 * g.wall_full(1)).abs() < 1e-3);
         let s = g.s();
@@ -2779,6 +2787,125 @@ mod tests {
         // Twice the repair time of work, after the calm the wear asks for.
         assert!(took >= 2.0 * secs - 0.5, "the placed wall's pace: {took} s for 2 x {secs} s");
         assert!((g.repaired - owed).abs() < 0.05 * owed, "paid what building it cost: {} of {owed}", g.repaired);
+    }
+
+    /// The dish cell (fine cells, its middle) with the most walkers.
+    fn thickest(g: &Game<BigDish>) -> (f32, f32) {
+        let bin = (g.s() as usize).max(1);
+        let grid = g.world.mould_grid(bin).unwrap();
+        let gw = g.world.w.div_ceil(bin);
+        let i = (0..grid.len()).max_by_key(|&i| grid[i]).unwrap();
+        assert!(grid[i] > 0, "slime in the dish");
+        (((i % gw) as f32 + 0.5) * bin as f32, ((i / gw) as f32 + 0.5) * bin as f32)
+    }
+
+    /// **Slime on or by a wall stops its repair** (owner 2026-11-30
+    /// 17:24Z): a wall worn right through to rubble with the slime on it
+    /// was no longer "attacked" (its wear can't rise), so it mended and
+    /// its rebuilt rubble pushed the slime out. Now `slime_near` holds it,
+    /// with no fresh bite needed, and a wall away from the slime mends.
+    #[test]
+    fn a_broken_wall_with_slime_on_it_does_not_repair() {
+        let mut g = small(15);
+        g.rules.build.anywhere = true;
+        g.rules.build.raise = 2.0;
+        g.rules.build.repair = 2.0;
+        let at = thickest(&g);
+        let sc = g.s();
+        assert!(g.apply(Cmd::Wall((at.0, at.1 - 4.0 * sc), (at.0, at.1 + 4.0 * sc))));
+        let w = g.buildings.len() - 1;
+        g.raise(w, 1.0);
+        assert!(g.buildings[w].up());
+        // Every cell broken to rubble, and the slime on it again.
+        let s = g.s();
+        let (a, z) = g.wall_band(w);
+        let cells = wall_footprint(g.world.p.scale as f32, (g.world.w, g.world.h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width);
+        let walls: Vec<usize> = cells.into_iter().filter(|&i| g.world.wall[i]).collect();
+        for &i in &walls {
+            g.world.agar[i] = true;
+            g.world.wall_health[i] = 0.0;
+        }
+        g.wall_check(w);
+        g.wall_check(w);
+        assert!(g.hurt(w));
+        assert!(!g.attacked(w), "rubble can't wear: not under attack");
+        assert!(g.slime_near(w), "but the slime is on it");
+        assert!(g.held(w));
+        assert!(g.apply(Cmd::Repair(w as u32, true)), "it can be told to");
+        let bank = g.bank;
+        for _ in 0..(g.rules.tps * 2) {
+            g.step();
+        }
+        g.wall_check(w);
+        assert!(g.slime_near(w), "the slime still there (seed 15)");
+        assert_eq!(g.repaired, 0.0, "nothing mended with the slime there");
+        assert!(g.worn[w].1 > 0, "rubble left");
+        assert!(g.bank >= bank - 1e-3, "nothing paid");
+        assert_eq!(g.repair_left(w), None);
+        // Away from the slime, at the larder, a worn wall mends (the
+        // tests above): `slime_near` is false there.
+        let (x, y) = g.larder;
+        assert!(g.apply(Cmd::Wall((x - 10.0, y - 5.0), (x - 10.0, y + 5.0))));
+        let far = g.buildings.len() - 1;
+        g.raise(far, 1.0);
+        assert!(!g.slime_near(far), "no slime by the larder's wall");
+    }
+
+    /// **Hardening takes the wall's raise time and waits for slime** (owner
+    /// 2026-11-30 17:26Z): the level is bought at once, its cells gain the
+    /// new health a tenth at a time over `harden_secs`, it can't be bought
+    /// again meanwhile, and a wall with slime by it doesn't gain any.
+    #[test]
+    fn a_wall_hardens_over_its_raise_time_and_not_with_slime_by_it() {
+        let mut g = small(15);
+        g.rules.build.raise = 2.0;
+        let (x, y) = g.larder;
+        assert!(g.apply(Cmd::Wall((x - 10.0, y - 5.0), (x - 10.0, y + 5.0))));
+        let w = g.buildings.len() - 1;
+        g.raise(w, 1.0);
+        let one = g.wall_full(1);
+        assert!(g.apply(Cmd::Upgrade(w)));
+        assert_eq!(g.buildings[w].level, 2, "the level is bought");
+        assert!(g.hardening_now(w));
+        assert!((g.buildings[w].max_hp - one).abs() < 1e-3, "its cells not yet");
+        assert_eq!(g.upgrade_price(w), None, "not twice at once");
+        assert!(!g.apply(Cmd::Upgrade(w)));
+        let secs = g.harden_secs(w);
+        assert!(secs > 0.0);
+        let t0 = g.time();
+        let mut mid = None;
+        for _ in 0..(g.rules.tps as f32 * (secs + 5.0)) as u32 {
+            g.step();
+            if mid.is_none() && g.time() - t0 >= 0.5 * secs {
+                mid = Some(g.buildings[w].max_hp);
+            }
+            if !g.hardening_now(w) {
+                break;
+            }
+        }
+        let took = g.time() - t0;
+        assert!(!g.hardening_now(w), "done");
+        assert!(took >= secs - 0.2 && took <= secs + 1.0, "{took} s for {secs} s");
+        let mid = mid.unwrap();
+        assert!(mid > one + 1.0 && mid < g.wall_full(2) - 1.0, "part way at half time: {mid}");
+        assert!((g.buildings[w].max_hp - g.wall_full(2)).abs() < 1e-3);
+        assert!(g.upgrade_price(w).is_some(), "the next level on sale");
+
+        // Over the slime: bought, but no health goes in while it is by.
+        let mut g = small(15);
+        g.rules.build.anywhere = true;
+        g.rules.build.raise = 2.0;
+        let at = thickest(&g);
+        let sc = g.s();
+        assert!(g.apply(Cmd::Wall((at.0, at.1 - 4.0 * sc), (at.0, at.1 + 4.0 * sc))));
+        let w = g.buildings.len() - 1;
+        g.raise(w, 1.0);
+        assert!(g.slime_near(w), "built on the slime: it is pressed against it");
+        assert!(g.apply(Cmd::Upgrade(w)));
+        assert_eq!(g.harden_left(w), None, "waits");
+        g.step();
+        assert!(g.slime_near(w), "the slime still there (seed 15)");
+        assert!((g.buildings[w].max_hp - g.wall_full(1)).abs() < 1e-3, "no health while slime is by");
     }
 
     #[test]

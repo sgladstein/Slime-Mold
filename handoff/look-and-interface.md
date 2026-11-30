@@ -23,6 +23,8 @@ twist's countdown, the empty gun panel; *Next for the HUD* below) wait on
 his play notes on the gauge; the Grudge's pill waits on Enemy's readout
 (`handoff/enemy-grudge-readout-2026-11-25.patch`).
 
+**11-30, the HUD review** (owner's thread "Review the HUD and in-game buttons", `Reports/hud-review-2026-11-30/`, page https://claude.ai/artifact/Dx4TuVNNuzq9kYji4maa1C): 15 new glyphs in `icons.rs` so no two buttons share one (Harden, Repair, Render, Loadout, EditLoadout, Refit, Demolish, CallOff, Back, Pump, Tools, Siren, Outpost, Rally, Road); the building card's fixed slots (Repair, step up, Loadout, Edit, Refit, Demolish last); his pick B: a square button keeps one word under the icon (`tile_word` in `ui.rs`), 54 wide (`SQ_W`) where the row has room (`Hud::square_w`), else 42, same height. Then (second PR) the fire button's one-phrase names (Defend, Free fire, Mixed fire), the empty gun strip as one line with no box (width unchanged, by the steady-HUD rule), and the coaching line 24 units higher, clear of the chips.
+
 **11-30, the slime gauge that grows** (the owner's thread "Make the slime bar show growth", six rounds of looks, `Reports/slime-gauge-2026-11-30/`): the gauge's track is the planet's most (`SlimeGauge::most`, from `Ceiling::start` x `ceiling_roof`, at most the slots) and is never drawn; a GOO kind in `canvas.wgsl` (`Canvas::goo`) draws the tube, its specks (`flow`), the shed skin to its most and a cut's red (`heat`); the landing is a dot under it. The pale "recent" piece and `GAUGE_CUT` are gone (`recent` is still filled, unused).
 
 **11-28, first review (this thread):** the star map passes the guide;
@@ -1019,3 +1021,9 @@ art direction. Quote the frame cost on the software GPU as before and
 after; GTX 1070 timings go in one batch before the milestone check.
 
 - 2026-11-30: selected wall outlined (draw.rs, near "The building selected"), hover outline for the building a click would pick. Next: Tab/re-click cycling for overlapping walls (not built).
+
+**2026-11-30 20:45Z, stone fix.** `ter_pack` in `view.wgsl` lost rock when
+#996 put a statement between its `if (kind == ROCK)` and the wall branch
+(rock fell to `else { return 0u; }`). Fixed on branch
+`claude/project-thread-d13vh0`; `Reports/stone-looks-like-ground-2026-11-30/`.
+Keep that chain unbroken when adding per-kind packing.

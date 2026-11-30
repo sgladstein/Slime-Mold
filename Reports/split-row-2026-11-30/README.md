@@ -27,3 +27,8 @@ Stills from `film_split_slider` (squad of 16, 1280x720, zoom 7):
   build's row of sizes (#995), replaced.
 
 `FILM=DIR FILM_N=16 cargo test --release --bin larder-world film_split_slider -- --ignored --nocapture`
+
+Shift (owner 20:49Z, "Shift on release splits off the most wounded"):
+`split-hurt-shift.jpg`, three soldiers at a third of their health and Shift
+held: the slider reads "2 most hurt in Squad 2" and the two worst are
+ringed (`FILM_HURT=3`).

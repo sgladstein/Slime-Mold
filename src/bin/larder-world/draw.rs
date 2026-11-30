@@ -24,6 +24,7 @@ pub(super) fn ground_codes(g: &Game<GpuWorld>, depth: &[u8], charge: Option<&[f3
         Some(c) => (0..cells).map(|i| if pile(i) > 0 { c[i] / d.pile_fill.get(pile(i) - 1).copied().unwrap_or(d.p.crystal_charge).max(1e-6) } else { 0.0 }).collect(),
         None => Vec::new(),
     };
+    let dirs = wall_dirs(g);
     let broken = |i: usize| health.is_some_and(|h| d.wall.get(i).copied().unwrap_or(false) && h[i] <= 0.0);
     let wall_share: Vec<f32> = match health {
         Some(h) => (0..cells).map(|i| if d.wall.get(i).copied().unwrap_or(false) { let full = d.wall_health.get(i).copied().unwrap_or(f32::INFINITY); if full.is_finite() && full > 0.0 { h[i] / full } else { 1.0 } } else { 0.0 }).collect(),
@@ -38,6 +39,8 @@ pub(super) fn ground_codes(g: &Game<GpuWorld>, depth: &[u8], charge: Option<&[f3
         } else if wall[i] && g.doors.get(i).copied().unwrap_or(false) {
             // A door's cell: a wall's code, health and all, of its own kind.
             *c = (*c & !15) | Ground::Door as u32;
+        } else if wall[i] {
+            *c = (*c & !(255 << 16)) | wall_byte(g, &dirs, i) << 16;
         }
     }
     look::mark_far(d.w, &mut codes);
@@ -75,11 +78,50 @@ pub(super) fn live_cells(g: &Game<GpuWorld>, old: &Live) -> Live {
     Live { cells, gather, tiles: Vec::new() }
 }
 
+/// Wall cell `i`'s byte 2 for the look (`view.wgsl`'s `ter_pack` and
+/// `wall_face`; a crystal's depth elsewhere): its Harden level in the high
+/// nibble in thirds of a level, 0 placed to 12 at level 5, by its full
+/// health (the mirror's `wall_health`; a map's or the rescue's walls
+/// clamp), so a hardening wall crossfades in steps; and the
+/// direction of the wall it belongs to in the low nibble (`wall_dirs`), so
+/// its courses, straps and plates run along the wall (owner 2026-11-30
+/// 18:36Z: "your textures should align to the orientation/width/thickness
+/// of the wall").
+pub(super) fn wall_byte(g: &Game<GpuWorld>, dirs: &[u8], i: usize) -> u32 {
+    let full = g.world.e.dish.wall_health.get(i).copied().unwrap_or(0.0);
+    let (lo, step) = (g.wall_full(1), g.wall_full(2) - g.wall_full(1));
+    let hard = if !full.is_finite() || step <= 0.0 { 0 } else { ((full - lo) / step * 3.0).round().clamp(0.0, 15.0) as u32 };
+    hard << 4 | (dirs.get(i).copied().unwrap_or(0) & 15) as u32
+}
+
+/// Each cell's wall direction (`wall_byte`'s low nibble): the angle of the
+/// standing wall whose footprint holds it, in sixteenths of a half turn
+/// (0 along x, 4 a diagonal, 8 along y); 0 off the walls. Worked out from
+/// the walls themselves when the ground is coded (a few footprints).
+pub(super) fn wall_dirs(g: &Game<GpuWorld>) -> Vec<u8> {
+    let (w, h) = g.world.size();
+    let mut out = vec![0u8; w * h];
+    let s = g.world.scale();
+    for b in 0..g.buildings.len() {
+        let bd = g.buildings[b];
+        if !bd.up() || !matches!(bd.kind, Kind::Wall { .. }) {
+            continue;
+        }
+        let (a, z) = g.wall_band(b);
+        let ang = (z.1 - a.1).atan2(z.0 - a.0).rem_euclid(std::f32::consts::PI);
+        let k = ((ang / std::f32::consts::PI * 16.0).round() as u32 % 16) as u8;
+        for i in slime_mould::mould::larder_world::wall_footprint(s, (w, h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width) {
+            out[i] = k;
+        }
+    }
+    out
+}
+
 /// A crystal or wall cell's code as `ground_codes` makes it from `charge`
 /// and `health` (None: no walls), keeping `old`'s `look::FAR` bit: a
 /// crystal is never hard terrain and a wall stays hard as it wears to
 /// rubble, so no cell's neighbourhood changes.
-pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], i: usize, old: u32, charge: f32, health: Option<f32>) -> u32 {
+pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], dirs: &[u8], i: usize, old: u32, charge: f32, health: Option<f32>) -> u32 {
     let d = &g.world.e.dish;
     let is_wall = d.wall.get(i).copied().unwrap_or(false);
     if is_wall && health.is_some_and(|h| h <= 0.0) {
@@ -105,7 +147,9 @@ pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], i: usize, old: u32, ch
         let p = d.pile_of.get(i).copied().unwrap_or(0) as usize;
         look::code(Ground::Crystal, charge / d.pile_fill.get(p - 1).copied().unwrap_or(d.p.crystal_charge).max(1e-6))
     };
-    base | (depth.get(i).copied().unwrap_or(0) as u32) << 16 | ((d.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4 | (old & look::FAR)
+    // A wall's byte 2 is its Harden level and direction (`wall_byte`), a crystal's its depth.
+    let b2 = if is_wall && !g.doors.get(i).copied().unwrap_or(false) { wall_byte(g, dirs, i) } else { depth.get(i).copied().unwrap_or(0) as u32 };
+    base | b2 << 16 | ((d.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4 | (old & look::FAR)
 }
 
 /// A round's end, not a mission's (the sandbox): what ended it in the
@@ -896,10 +940,11 @@ impl App {
         let write = |codes: &[u32], a: usize, b: usize| e.queue.write_buffer(buf, a as u64 * 4, &codes[a..b].iter().flat_map(|c| c.to_le_bytes()).collect::<Vec<u8>>());
         // Rows of changed cells written as runs: a crystal eaten
         // changes a few rows of it, not the buffer.
+        let dirs = wall_dirs(g);
         let mut run: Option<(usize, usize)> = None;
         for (k, &i) in self.live.cells.iter().enumerate() {
             let i = i as usize;
-            let c = live_code(g, &self.depth, i, self.codes[i], charge[k], health.as_ref().map(|h| h[k]));
+            let c = live_code(g, &self.depth, &dirs, i, self.codes[i], charge[k], health.as_ref().map(|h| h[k]));
             if c == self.codes[i] {
                 continue;
             }
@@ -2454,7 +2499,7 @@ impl App {
             about,
             ..Command::new(id, slot, icon, name, key)
         };
-        let pump = |slot: (u8, u8)| place(PUMP, slot, Icon::Crystal, "Pump", KeyCode::KeyU, b.pump_cost, format!("The main income. Snaps onto a crystal and draws it into the bank, more from bigger crystals ({:.0} a second plus {:.2} times the square root of its food). Click a pumped crystal to upgrade it: {:.1}x the draw and {:.2}x the food a level, 3 levels, for {:.0} s of the food it adds (at least {:.0}).", b.pump_rate, b.pump_root, b.pump_up_rate, b.pump_up_yield, b.pump_up_payback, b.pump_up_cost));
+        let pump = |slot: (u8, u8)| place(PUMP, slot, Icon::Pump, "Pump", KeyCode::KeyU, b.pump_cost, format!("The main income. Snaps onto a crystal and draws it into the bank, more from bigger crystals ({:.0} a second plus {:.2} times the square root of its food). Click a pumped crystal to upgrade it: {:.1}x the draw and {:.2}x the food a level, 3 levels, for {:.0} s of the food it adds (at least {:.0}).", b.pump_rate, b.pump_root, b.pump_up_rate, b.pump_up_yield, b.pump_up_payback, b.pump_up_cost));
         // The card's slots are (row, column) on its 5 x 2 grid (`ui::CARD_COLS`).
         // Card 2 (owner 2026-11-15 19:38Z): one fire button that cycles,
         // Pump on the main card, Heal and Lookouts off the squad panel onto
@@ -2462,10 +2507,10 @@ impl App {
         // (owner 19:51Z) and Guard took its F.
         let at = |rts: (u8, u8), sq: (u8, u8)| if squads { sq } else { rts };
         let fire_name = match stance {
-            Some(Stance::HoldFire) => "Fire: hold",
-            Some(Stance::Free) => "Fire: free",
-            Some(Stance::Defend) => "Fire: defend",
-            None if any => "Fire: mixed",
+            Some(Stance::HoldFire) => "Hold fire",
+            Some(Stance::Free) => "Free fire",
+            Some(Stance::Defend) => "Defend",
+            None if any => "Mixed fire",
             None => "Fire",
         };
         let fire_about = format!(
@@ -2506,9 +2551,9 @@ impl App {
                         if r.price > 0.0 { format!("; every shot costs {:.0} food", r.price) } else { String::new() }
                     ),
                     ..Command::new(FIRE, (0, 3), if mode == Some(Stance::Free) { Icon::Target } else { Icon::Eye }, match mode {
-                        Some(Stance::Free) => "Fire: free",
-                        Some(_) => "Fire: defend",
-                        None if any => "Fire: mixed",
+                        Some(Stance::Free) => "Free fire",
+                        Some(_) => "Defend",
+                        None if any => "Mixed fire",
                         None => "Fire",
                     }, KeyCode::KeyX)
                 }
@@ -2568,11 +2613,11 @@ impl App {
                     cost: Some(if wait > 0.0 { format!("{:.0}s", wait.ceil()) } else { "ready".into() }),
                     cost_icon: if wait > 0.0 { Icon::Clock } else { Icon::Check },
                     about: "The squad's device slot: blast, det cord, mine, sleep gas, whichever the run has. One at a time, free; after each the slot recharges (the device's own time) before the next.".into(),
-                    ..Command::new(TOOLS_PAGE, (1, 4), Icon::Grenade, "Tools", KeyCode::KeyE)
+                    ..Command::new(TOOLS_PAGE, (1, 4), Icon::Tools, "Tools", KeyCode::KeyE)
                 },
                 None => Command {
                     about: "The squad's tools: blast, det cord, mine, germ, sleep gas. Every soldier at your base picks one up; a selected soldier there takes up to five, and each one held costs carry.".into(),
-                    ..Command::new(TOOLS_PAGE, (1, 4), Icon::Grenade, "Tools", KeyCode::KeyE)
+                    ..Command::new(TOOLS_PAGE, (1, 4), Icon::Tools, "Tools", KeyCode::KeyE)
                 },
             },
         ];
@@ -2603,7 +2648,7 @@ impl App {
                 on: held,
                 why_not: no_sel(),
                 about: "Click to stop the squad shooting by itself, and again to let it fire as the fire button says. Holding the left button still fires its volley at the cursor.".into(),
-                ..Command::new(HOLD_FIRE, (0, 4), Icon::HoldFire, if held { "Hold fire: on" } else { "Hold fire" }, KeyCode::KeyZ)
+                ..Command::new(HOLD_FIRE, (0, 4), Icon::HoldFire, "Hold fire", KeyCode::KeyZ)
             });
             let f = g.active.map(|a| (g.squads[a].formation, g.squads[a].spread));
             let named = f.map(|(f, s)| {
@@ -2625,7 +2670,7 @@ impl App {
             target: Target::Point { radius: 2.0 * sc },
             ready: true,
             about: "Where bought soldiers go: on a crystal they start harvesting it, elsewhere they walk there. Also: select your base and right-click.".into(),
-            ..Command::new(RALLY, (1, 2), Icon::Move, "Rally point", KeyCode::KeyR)
+            ..Command::new(RALLY, (1, 2), Icon::Rally, "Rally point", KeyCode::KeyR)
         };
         let mut rally = Some(rally);
         if g.world.garden.is_none() {
@@ -2644,7 +2689,7 @@ impl App {
             } else {
                 cmds.push(s);
             }
-            road = Some(Command { ready: any, on: all(Task::Road), why_not: no_sel(), about: "Lay a road of your slime's trail where the soldier walks, free: your slime follows it. Lead it to food or into the enemy, where it converts the enemy's slime it outweighs. Press again to stop.".into(), ..Command::new(ROAD, (1, 0), Icon::Move, "Lay a road", KeyCode::KeyY) });
+            road = Some(Command { ready: any, on: all(Task::Road), why_not: no_sel(), about: "Lay a road of your slime's trail where the soldier walks, free: your slime follows it. Lead it to food or into the enemy, where it converts the enemy's slime it outweighs. Press again to stop.".into(), ..Command::new(ROAD, (1, 0), Icon::Road, "Lay a road", KeyCode::KeyY) });
         }
         if self.form_page && squads {
             // The Formation page: the shapes alone (owner 2026-11-28 06:12Z:
@@ -2672,7 +2717,7 @@ impl App {
                 // the column. `Formation::Column` stays for old replays.
                 form(F_LINE, (0, 2), KeyCode::KeyC, "Ranks with every gun to the front, for a slime coming from one side. Hold the right button and drag along where the front rank should stand: the longer the drag, the more stand abreast (drag short for a column through a door), and the ranks fill in behind it. Roll the wheel while holding to space them out or close them in."),
             ];
-            cmds.push(Command { about: "Back to the squad's commands.".into(), ..Command::new(F_BACK, (1, 5), Icon::Close, "Back", super::squadmode::FORMATION) });
+            cmds.push(Command { about: "Back to the squad's commands.".into(), ..Command::new(F_BACK, (1, 5), Icon::Back, "Back", super::squadmode::FORMATION) });
         }
         if self.tools_page {
             let k = &g.kit;
@@ -2738,7 +2783,7 @@ impl App {
                 // cards will cast; runs leave them out (`run_hidden`).
                 tool(T_PROVOKE, (1, 2), Icon::Alert, "Provoke", KeyCode::KeyX, Target::Point { radius: kr.mind_r * sc }, kr.provoke_price, true, format!("The slime within {:.0} cells hears no news of food for {:.0} s: after 5 s it believes it is cut off, greys and charges the nearest soldier, or runs for a crystal.", kr.mind_r, kr.provoke_secs)),
                 tool(T_STILL, (1, 3), Icon::Hold, "Still", KeyCode::KeyZ, Target::Point { radius: kr.mind_r * sc }, kr.still_price, true, format!("The slime within {:.0} cells stops charging for {:.0} s: no surge, panic or raid. It eats nothing meanwhile, so held long it starves and greys.", kr.mind_r, kr.still_secs)),
-                Command { about: "Back to the soldiers' commands.".into(), ..Command::new(T_BACK, (1, 5), Icon::Close, "Back", KeyCode::KeyE) },
+                Command { about: "Back to the soldiers' commands.".into(), ..Command::new(T_BACK, (1, 5), Icon::Back, "Back", KeyCode::KeyE) },
             ];
             cmds.extend(road);
             cmds.extend(sow);
@@ -2772,10 +2817,10 @@ impl App {
                     ..Command::new(DOOR, (1, 3), Icon::Door, "Door", KeyCode::KeyG)
                 },
                 place(LURE, (0, 3), Icon::Lure, "Lure", KeyCode::KeyL, b.lure_cost, "Calm slime streams to it, round rock and walls, and eats it: draw it into your guns or off a crystal. Charging slime ignores it. Free to keep on.".to_string()),
-                place(SIREN, (0, 4), Icon::Alert, "Siren", KeyCode::KeyY, b.siren_cost, format!("Calls every {:.0} s with the alarm the slime's kinds answer: a Sleeper wakes, a Sporer bursts, a Swarmer floods in. Plain slime ignores it.", b.siren_every)),
+                place(SIREN, (0, 4), Icon::Siren, "Siren", KeyCode::KeyY, b.siren_cost, format!("Calls every {:.0} s with the alarm the slime's kinds answer: a Sleeper wakes, a Sporer bursts, a Swarmer floods in. Plain slime ignores it.", b.siren_every)),
                 Command { ready: lures > 0, why_not: Some("No lures or sirens".into()), about: "Switch every lure and siren on, or every one off if all are on.".into(), ..Command::new(LURES, (1, 0), Icon::Lure, "Lures, sirens on/off", KeyCode::KeyJ) },
-                place(OUTPOST, (1, 1), Icon::Hold, "Outpost", KeyCode::KeyI, b.outpost_cost, "A second drop-off for carried charge. It smells of your bank, and slime touching it eats from the bank.".into()),
-                Command { about: "Back to the soldiers' commands.".into(), ..Command::new(BACK, (1, 5), Icon::Close, "Back", KeyCode::KeyQ) },
+                place(OUTPOST, (1, 1), Icon::Outpost, "Outpost", KeyCode::KeyI, b.outpost_cost, "A second drop-off for carried charge. It smells of your bank, and slime touching it eats from the bank.".into()),
+                Command { about: "Back to the soldiers' commands.".into(), ..Command::new(BACK, (1, 5), Icon::Back, "Back", KeyCode::KeyQ) },
             ];
             // No Outpost without the larder (the squad mode): with nothing
             // carried home its only effects were smelling of the bank and
@@ -3141,6 +3186,12 @@ impl App {
             vec!["Quit any time: this planet and".into(), "your run are saved.".into()]
         } else {
             Vec::new()
+        };
+        // The dev skip mid-planet (owner 2026-11-30), as the shop's row.
+        m.pause_skip = if self.planet_open() {
+            self.args.run.as_ref().filter(|r| r.dev && !r.range && !r.field && r.depth < slime_mould::mould::run::PLANETS).map(|r| r.depth)
+        } else {
+            None
         };
         // The run on the pause menu (second polish pass, 11-24): only
         // while the menu is open, as `run_view` clones the run a planet.
@@ -3860,9 +3911,9 @@ fn building_icon(k: Kind) -> Icon {
         Kind::Sprayer => Icon::Gas,
         Kind::Hunter => Icon::Target,
         Kind::Lure => Icon::Lure,
-        Kind::Pump => Icon::Crystal,
-        Kind::Outpost => Icon::Hold,
-        Kind::Siren => Icon::Alert,
+        Kind::Pump => Icon::Pump,
+        Kind::Outpost => Icon::Outpost,
+        Kind::Siren => Icon::Siren,
         Kind::Wall { .. } => Icon::Wall,
     }
 }
@@ -3968,14 +4019,23 @@ impl App {
         }
         stats.push(("Slime on it".into(), format!("{}", bd.touching)));
         // Being mended (2026-11-28): how long, or why not.
-        let subtitle = if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) {
+        let hw = g.wall_of(bk);
+        let subtitle = if g.hardening_now(hw) {
+            // Hardening over time (owner 2026-11-30 17:26Z).
+            match g.harden_left(hw) {
+                Some(t) => format!("hardening, {}s to level {}", t.ceil() as u32, g.buildings[hw].level),
+                None => "slime at it: hardening waits".to_string(),
+            }
+        } else if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) {
             "under attack: can't be repaired yet".to_string()
+        } else if g.hurt(bk) && g.slime_near(bk) && !g.repairing(bk) {
+            "slime at it: can't be repaired yet".to_string()
         } else if g.hurt(bk) && g.repairing(bk) {
             match g.repair_left(bk) {
                 // Paid as it goes: an empty bank pauses it (2026-11-29).
                 Some(_) if g.bank < 1.0 => "repair waits for food".to_string(),
                 Some(t) => format!("repairing, {}s to whole", t.ceil() as u32),
-                None => "under attack: repair waits".to_string(),
+                None => "slime at it: repair waits".to_string(),
             }
         } else {
             subtitle
@@ -4000,13 +4060,22 @@ impl App {
                 _ => (bd.hp / bd.max_hp.max(1.0), format!("{:.0} / {:.0}", bd.hp, bd.max_hp)),
             }),
             stats,
-            note: Some("Its actions are on the card. Click open ground to put it down.".into()),
+            // Short enough for the panel at 4K (the HUD review, 2026-11-30:
+            // "Its actions are on the card. Click open gr..." ran off it).
+            note: Some("Click open ground to let it go.".into()),
         }
     }
 
     /// The card: call off a ghost, pull down a standing building (half its
     /// price back, owner 2026-11-15 21:37Z),
     /// upgrade a pump, switch a lure or siren.
+    ///
+    /// Each action has one slot on every building (the HUD review, owner
+    /// 2026-11-30: B): Repair first under R, the building's own step up
+    /// (Upgrade, Render, Harden, or Switch) second under U or J, then
+    /// Loadout, Edit loadout and Refit, and Demolish or Call it off always
+    /// last, away from the hand, as Back is on the pages. Before, each sat
+    /// where it was added: Demolish first, a hole, Repair fourth.
     pub(super) fn building_card(&self, g: &Game<GpuWorld>, bk: usize) -> Vec<Command> {
         let bd = g.buildings[bk];
         let price = g.build_price(bd.kind, bd.at);
@@ -4015,7 +4084,7 @@ impl App {
             cmds.push(Command {
                 cost: Some(format!("+{price:.0}")),
                 about: format!("Call it off: its whole price, {price:.0} food, comes back, and its builders go on to their next order."),
-                ..Command::new(CANCEL_BUILD, (0, 0), Icon::Close, "Call it off", KeyCode::Delete)
+                ..Command::new(CANCEL_BUILD, (0, 5), Icon::CallOff, "Call it off", KeyCode::Delete)
             });
         } else {
             let wall = matches!(bd.kind, Kind::Wall { .. });
@@ -4025,7 +4094,7 @@ impl App {
                 ready: !wall,
                 why_not: wall.then(|| "A wall can't be pulled down yet: the slime wears it away".to_string()),
                 about: format!("Pull it down: {:.0}% of its price, {back:.0} food, comes back.", g.rules.build.demolish * 100.0),
-                ..Command::new(DEMOLISH, (0, 0), Icon::Close, "Demolish", KeyCode::Delete)
+                ..Command::new(DEMOLISH, (0, 5), Icon::Demolish, "Demolish", KeyCode::Delete)
             });
         }
         if bd.kind == Kind::Pump {
@@ -4058,7 +4127,7 @@ impl App {
                     _ => "It already renders".to_string(),
                 }),
                 about: format!("Render: every bit of slime killed within {:.0} cells of it, by any shot, pays {:.2} food.", g.render_reach(bk), b.render_food),
-                ..Command::new(UPGRADE, (0, 1), Icon::Upgrade, "Render", KeyCode::KeyU)
+                ..Command::new(UPGRADE, (0, 1), Icon::Render, "Render", KeyCode::KeyU)
             });
         }
         // Its loadout in a run (owner 2026-11-19 19:22Z: "a default loadout
@@ -4077,7 +4146,7 @@ impl App {
                 ready: r.loadouts.len() > 1,
                 why_not: Some("One loadout only: make another with H".into()),
                 about: format!("It fires {}{follows}{gun} ({cards}). Click for the next loadout; H edits them.", r.loadout_name(now)),
-                ..Command::new(TURRET_LOADOUT, (0, 2), Icon::Upgrade, &format!("Loadout {}", now + 1), KeyCode::KeyL)
+                ..Command::new(TURRET_LOADOUT, (0, 2), Icon::Loadout, &format!("Loadout {}", now + 1), KeyCode::KeyL)
             });
         }
         // Harden (the owner, 2026-11-28 06:07Z: more health a cell, not
@@ -4095,13 +4164,15 @@ impl App {
                 ready: up.is_some() && need.is_none(),
                 why_not: Some(match (up, need) {
                     (_, Some(p)) => format!("Need {:.0} more food", p - g.bank),
+                    _ if g.hardening_now(w) => format!("Hardening to level {level} now"),
                     _ if level >= WALL_LEVELS => format!("At its strongest, {now:.0} health a cell"),
                     _ => "This wall can't be hardened".to_string(),
                 }),
                 about: format!(
-                    "Harden: every cell of this wall goes from {now:.0} to {next:.0} health, at once, for its first price; worn cells keep their wear. Lay another wall behind it to make it thicker. Level {level} of {WALL_LEVELS}."
+                    "Harden: every cell of this wall goes from {now:.0} to {next:.0} health over {:.0} s, for its first price; worn cells keep their wear, and its stone changes with each level (plain rock, fieldstone, dressed stone, reinforced, then futuristic). It waits while slime is on or beside it. Lay another wall behind it to make it thicker. Level {level} of {WALL_LEVELS}.",
+                    g.harden_secs(w)
                 ),
-                ..Command::new(UPGRADE, (0, 1), Icon::Upgrade, "Harden", KeyCode::KeyU)
+                ..Command::new(UPGRADE, (0, 1), Icon::Harden, "Harden", KeyCode::KeyU)
             });
         }
         // Repair (owner's card, 2026-11-28 16:13Z; no soldier since 22:10Z):
@@ -4115,20 +4186,25 @@ impl App {
             // Not while the slime is at it (owner 17:35Z): it must be left
             // alone `REPAIR_CALM` s first.
             let calm = g.calm_left(bk);
+            // Nor with slime on or by it (owner 2026-11-30 17:24Z): a wall
+            // worn through was no longer "attacked" with slime on its rubble.
+            let near = g.slime_near(bk);
             cmds.push(Command {
                 cost: hurt.then(|| format!("{price:.0}")),
-                ready: hurt && (busy || calm.is_none()),
+                ready: hurt && (busy || (calm.is_none() && !near)),
                 on: busy,
                 why_not: Some(if let Some(t) = calm.filter(|_| hurt && !busy) {
                     format!("Under attack: repair once the slime has left it alone for {:.0} s ({:.0} s now)", slime_mould::mould::larder_world::REPAIR_CALM, t.ceil())
+                } else if hurt && !busy && near {
+                    "Slime is at it: repair once the slime has gone".to_string()
                 } else if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else { String::new() }),
                 about: format!(
-                    "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). It pauses while the slime is at it and waits until it has been left alone {:.0} s. Press again to stop.",
+                    "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). It pauses while slime is on or beside it and waits until it has been left alone {:.0} s. Press again to stop.",
                     bd.max_hp,
                     g.repair_secs(bk),
                     slime_mould::mould::larder_world::REPAIR_CALM
                 ),
-                ..Command::new(REPAIR, (0, 3), Icon::Upgrade, if busy { "Stop repair" } else { "Repair" }, KeyCode::KeyR)
+                ..Command::new(REPAIR, (0, 0), Icon::Repair, if busy { "Stop repair" } else { "Repair" }, KeyCode::KeyR)
             });
         }
         // Refit and Edit loadout (2026-11-28): a bought design's building
@@ -4146,14 +4222,14 @@ impl App {
                     Some(n) => format!("Refit: this one building fires your {} (quick slot {}) from its next shot, free. Its health stays.", name(n), n + 1),
                     None => "Refit: fire another design of this body, from your quick-build slots.".into(),
                 },
-                ..Command::new(REFIT, (0, 4), Icon::Turret, "Refit", KeyCode::KeyF)
+                ..Command::new(REFIT, (0, 4), Icon::Refit, "Refit", KeyCode::KeyF)
             });
             let l = r.quick.get(slot as usize).copied();
             cmds.push(Command {
                 ready: l.is_some(),
                 why_not: Some("Its design is not in a loadout".into()),
                 about: format!("Edit loadout: opens the loadout panel on {} (pauses). Every {} built from it fires what you set.", l.map_or("its loadout".into(), |l| r.loadout_name(l)), name(slot as usize)),
-                ..Command::new(EDIT_LOADOUT, (0, 5), Icon::Upgrade, "Edit loadout", KeyCode::KeyH)
+                ..Command::new(EDIT_LOADOUT, (0, 3), Icon::EditLoadout, "Edit loadout", KeyCode::KeyH)
             });
         }
         if matches!(bd.kind, Kind::Lure | Kind::Siren) {

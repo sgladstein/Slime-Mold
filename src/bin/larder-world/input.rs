@@ -309,8 +309,9 @@ impl App {
                 let b = if matches!(bd.kind, Kind::Wall { .. }) { g.wall_of(b) } else { b };
                 if g.apply(Cmd::Upgrade(b)) {
                     if matches!(bd.kind, Kind::Wall { .. }) {
-                        let hp = g.buildings[b].max_hp;
-                        self.hud.alert(&format!("Wall hardened to {hp:.0} health a cell"), Some(bd.at), theme::GOOD);
+                        let hp = g.wall_full(g.buildings[b].level);
+                        let word = if g.hardening_now(b) { "hardening" } else { "hardened" };
+                        self.hud.alert(&format!("Wall {word} to {hp:.0} health a cell"), Some(bd.at), theme::GOOD);
                     } else if bd.kind == Kind::Turret {
                         let f = g.rules.build.render_food;
                         self.hud.alert(&format!("Turret renders: {f:.2} food per slime killed near it"), Some(bd.at), theme::GOOD);
@@ -446,6 +447,8 @@ impl App {
                     self.back_to_menu()?
                 }
                 HudEvent::Menu(MenuItem::Continue) => self.carry_on()?,
+                HudEvent::Menu(MenuItem::EndRun) => self.end_run_mid_planet()?,
+                HudEvent::Menu(MenuItem::SkipPlanet) => self.skip_planet_mid()?,
                 // The pause menu's Experiments page (Look and interface,
                 // 2026-11-19; `experiments.rs`).
                 HudEvent::Experiment { row, choice } => self.pick_experiment(row, choice)?,

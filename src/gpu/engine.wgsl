@@ -2291,6 +2291,8 @@ fn life(@builtin(global_invocation_id) gid: vec3<u32>) {
             atomicSub(&occ[i], 1u);
             atomicStore(&claim[i], NONE);
             energy[k] = -1.0;
+            // Withered (`wstat[18]`, a running total for the play log).
+            atomicAdd(&wstat[18], 1u);
             return;
         }
     }
@@ -2302,6 +2304,7 @@ fn life(@builtin(global_invocation_id) gid: vec3<u32>) {
         atomicSub(&occ[i], 1u);
         atomicStore(&claim[i], NONE);
         energy[k] = -1.0;
+        atomicAdd(&wstat[17], 1u);
         return;
     }
     let n = f32(atomicLoad(&occ[i]));
@@ -2326,6 +2329,9 @@ fn life(@builtin(global_invocation_id) gid: vec3<u32>) {
         atomicSub(&occ[i], 1u);
         atomicStore(&claim[i], NONE);
         energy[k] = -1.0;
+        // Starved (`wstat[17]`, a running total for the play log, 11-30:
+        // with births, whether its growth waits on food).
+        atomicAdd(&wstat[17], 1u);
     } else {
         energy[k] = 0.0;
     }
@@ -2550,6 +2556,8 @@ fn born(@builtin(global_invocation_id) gid: vec3<u32>) {
         energy[b] = half;
     }
     atomicAdd(&occ[j], 1u);
+    // Born (`wstat[16]`, a running total for the play log, 11-30).
+    atomicAdd(&wstat[16], 1u);
     let at = birth_spot(k, t);
     walkers[b] = vec4<f32>(at, unit(keyed(P.s_birth, t, k | 0x80000000u)) * TAU, 0.0);
     if (explore() > 0u) { age[b] = 0u; }
@@ -4548,7 +4556,7 @@ fn kill(@builtin(global_invocation_id) gid: vec3<u32>) {
 // The living walkers (the CPU's `living`: a slot alive, with growth, and
 // not dead) into `wstat[4]`, and with `grid` the mould grid (the CPU's
 // `mould_grid`: each `grid`-cell square's walkers holding a cell, its
-// `occ`) into `wstat[16..]` (15 until 11-29), row by row; `Engine::record_count` clears both
+// `occ`) into `wstat[20..]` (15 until 11-29, 16 until 11-30), row by row; `Engine::record_count` clears both
 // first and dispatches a thread for each slot and each cell. The game's
 // packed readout copies them, so neither costs a read-back of its own (the
 // count read the energy and `spec` back, 8 MB at 1M slots, until
@@ -4569,6 +4577,8 @@ fn count(@builtin(global_invocation_id) gid: vec3<u32>) {
         // interface's per-second counts (Look's ask, 2026-11-24): one state
         // read, and one scar read with scar tissue on.
         if (((spec[k] >> 9u) & 3u) == L_DORMANT) { atomicAdd(&wstat[12], 1u); }
+        // The specks out roaming (`wstat[19]`, the play log, 11-30).
+        if (roaming(k)) { atomicAdd(&wstat[19], 1u); }
         if (P.tough > 0.0) {
             let wk = walkers[k];
             let i = cell(wk.x, wk.y);
@@ -4580,7 +4590,7 @@ fn count(@builtin(global_invocation_id) gid: vec3<u32>) {
         let o = atomicLoad(&occ[k]);
         if (o > 0u) {
             let gw = (P.w + g - 1u) / g;
-            atomicAdd(&wstat[16u + (k / P.w / g) * gw + (k % P.w) / g], o);
+            atomicAdd(&wstat[20u + (k / P.w / g) * gw + (k % P.w) / g], o);
         }
     }
 }

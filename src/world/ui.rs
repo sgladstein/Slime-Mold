@@ -83,6 +83,15 @@ const CELL: f32 = 42.0;
 /// 108 since the card went 6 x 2 (owner 2026-11-21 06:21Z: "Shrink the gun
 /// section to get another column"); 116 at 5 x 2.
 const CELL_W: f32 = 108.0;
+/// A square command button's width when the card can't be labelled (the
+/// HUD review, owner 2026-11-30, his pick B: "word under the icon"). Until
+/// then 42, the button's height, with only an icon, a key and a price, so
+/// from about 125% UI size on a 4K screen at 250% every name went to the
+/// tooltip. 54 keeps one short word under the icon (`tile_word`) at the
+/// bar's 10.5 text floor, at the same height, so the bar's height and the
+/// world's insets don't move. (50 was tried: "Hold fire" fell under the
+/// floor.)
+const SQ_W: f32 = 54.0;
 const CELL_GAP: f32 = 5.0;
 const CARD_PAD: f32 = 8.0;
 /// The command card's grid. 4 x 3 until the owner's ask of 11-14 08:33Z
@@ -754,6 +763,10 @@ pub struct Model {
     /// pass, 11-24: the pause menu said nothing of where you were): the
     /// planet, the run's strip and its tally (`start::run_strip`).
     pub pause_run: Option<super::start::RunView>,
+    /// A dev run (Options' Dev mode) mid-planet: the pause menu offers the
+    /// shop's dev skip for this planet (owner 2026-11-30, who looked for
+    /// it mid-planet; the shop's Dev tab has it before landing).
+    pub pause_skip: Option<u32>,
     /// The planet's landing card as the pause menu repeats it (Direction
     /// 11-24: "so he can check them mid-planet without leaving"): the
     /// slime's name and line, and the twist's, under the goal
@@ -1101,6 +1114,14 @@ pub enum MenuItem {
     Restart,
     /// Back to the start menu (`Model::main_menu`).
     MainMenu,
+    /// The pause menu's dev skip (`Model::pause_skip`): this planet counts
+    /// as won for its average pay, as the shop's Skip planet row.
+    SkipPlanet,
+    /// The pause menu's End run, once confirmed on its own page: the run
+    /// is given up mid-planet, its save deleted, and the start menu shows
+    /// (owner 2026-11-30: before, a run could only be given up from the
+    /// shop or the star map, so never on planet 1).
+    EndRun,
     /// The end screen's first button when the game names one
     /// (`Model::carry_on`: a run's "On to the shop").
     Continue,
@@ -1174,6 +1195,8 @@ enum Hit {
     EndTab(u8),
     /// The pause menu's Economy button.
     EcoPage,
+    /// The pause menu's End run button: opens its confirm page.
+    EndRunPage,
     /// The top bar's food pill: opens or closes the Food panel.
     FoodPill,
 }
@@ -1231,6 +1254,9 @@ enum MenuPage {
     Experiments,
     /// The planet's economy so far (2026-11-30).
     Economy,
+    /// End run's confirm page (2026-11-30): a click that loses the run
+    /// asks once before it does.
+    EndRun,
 }
 
 /// Seconds Split is held before its row of sizes opens (a click is quicker).
@@ -1657,6 +1683,10 @@ impl Hud {
                         self.menu = Some(MenuPage::Economy);
                         self.help_direct = false;
                     }
+                    Some(Hit::EndRunPage) => {
+                        self.menu = Some(MenuPage::EndRun);
+                        self.help_direct = false;
+                    }
                     _ => {}
                 }
             }
@@ -1786,7 +1816,7 @@ impl Hud {
                         out.push(HudEvent::Menu(MenuItem::Resume));
                     }
                 }
-                Some(MenuPage::Main | MenuPage::Experiments | MenuPage::Economy) => {
+                Some(MenuPage::Main | MenuPage::Experiments | MenuPage::Economy | MenuPage::EndRun) => {
                     self.menu = Some(MenuPage::Help);
                     self.help_direct = false;
                 }
@@ -1822,7 +1852,7 @@ impl Hud {
                     self.menu = None;
                     out.push(HudEvent::Menu(MenuItem::Resume));
                 }
-                Some(MenuPage::Help | MenuPage::Experiments | MenuPage::Economy) => self.menu = Some(MenuPage::Main),
+                Some(MenuPage::Help | MenuPage::Experiments | MenuPage::Economy | MenuPage::EndRun) => self.menu = Some(MenuPage::Main),
                 Some(MenuPage::Main) => {
                     self.menu = None;
                     out.push(HudEvent::Menu(MenuItem::Resume));
@@ -1898,7 +1928,6 @@ impl Hud {
         // The minimap's frame (bottom right), the command card left of it,
         // the selection panel left of that, all one height, whatever the
         // zoom (owner, 11-14 20:19Z).
-        let cell = CELL * b;
         let gap = CELL_GAP * b;
         let card_of = |w: f32| CARD_COLS as f32 * w + (CARD_COLS - 1) as f32 * gap + 2.0 * pad;
         let (_, inset_bottom) = Hud::insets(c.screen, c.ui);
@@ -1939,7 +1968,7 @@ impl Hud {
         // 11-15 07:51Z: "everything was supposed to be on one row, why is
         // the gun in a seperate row on top").
         let (labelled, fit) = Hud::bar_fit(m, right - 8.0 * b, b);
-        let card_w = if labelled { card_of(CELL_W * b) } else { card_of(cell) };
+        let card_w = if labelled { card_of(CELL_W * b) } else { card_of(Hud::square_w(right - 8.0 * b, b) * b) };
         let card = Rect::new(right - card_w, top_of, card_w, panel_h);
         let gun = m.loadout.as_ref().map(|l| Rect::new(8.0 * b, top_of, loadout_w(l, fit, b), panel_h));
         let left = gun.map_or(8.0 * b, |g| g.right() + 8.0 * b);
@@ -2090,6 +2119,21 @@ impl Hud {
     /// 1600 x 972 window the card went square with four squads and a
     /// 6-slot gun and labelled again with nine squads and two slots, and
     /// the gun strip changed width with them. Returns whether the card is labelled, and the strip's fit.
+    /// A square button's width, UI units: `SQ_W` where the row holds that
+    /// card beside the bare strip and the selection's floor, as the labels'
+    /// rule; else the old 42 (`CELL`), whose word under the icon is cut to
+    /// fit (at 175% on 1280 x 800 the wider card ran the selection's words
+    /// out of their panel). Reads only the room, as `bar_fit`.
+    fn square_w(room: f32, b: f32) -> f32 {
+        let card_of = |w: f32| CARD_COLS as f32 * w + (CARD_COLS - 1) as f32 * CELL_GAP * b + 2.0 * CARD_PAD * b;
+        let sel = (8.0 + SEL_FLOOR + 8.0) * b;
+        if room - card_of(SQ_W * b) - sel >= GUN_FLOOR * b {
+            SQ_W
+        } else {
+            CELL
+        }
+    }
+
     fn bar_fit(m: &Model, room: f32, b: f32) -> (bool, GunFit) {
         let gap = CELL_GAP * b;
         let card_of = |w: f32| CARD_COLS as f32 * w + (CARD_COLS - 1) as f32 * gap + 2.0 * CARD_PAD * b;
@@ -2097,7 +2141,7 @@ impl Hud {
         let sel = (8.0 + SEL_FLOOR + 8.0) * b;
         let labelled = room - card_of(CELL_W * b) - sel >= GUN_FLOOR * b;
         let Some(l) = &m.loadout else { return (labelled, GunFit::FULL) };
-        let budget = room - card_of(if labelled { CELL_W } else { CELL } * b) - sel;
+        let budget = room - card_of(if labelled { CELL_W } else { Hud::square_w(room, b) } * b) - sel;
         let fits = [GunFit::FULL, GunFit { name: false, ..GunFit::FULL }, GunFit::BARE];
         if let Some(f) = fits.into_iter().find(|&f| loadout_w(l, f, b) <= budget) {
             return (labelled, f);
@@ -2384,7 +2428,11 @@ impl Hud {
             return;
         }
         let (sw, sh) = (c.screen.0 as f32, c.screen.1 as f32);
-        let foot = if self.bottom > 0.0 { self.bottom } else { sh };
+        // Clear of the chips that ride on the bar's top edge (the idle
+        // soldiers and the groups, 30 units over the selection panel):
+        // until the HUD review (2026-11-30) it stood 16 units over the bar,
+        // and at 150% UI on a 4K screen it sat on "4 idle".
+        let foot = if self.bottom > 0.0 { self.bottom - 24.0 * s } else { sh };
         let px = 16.0 * s;
         let lead = c.atlas.measure(Weight::SemiBold, 13.0 * s, step) + 34.0 * s;
         let w = (c.atlas.measure(Weight::Medium, px, words) + lead + 22.0 * s).min(sw - 32.0 * s);
@@ -3100,30 +3148,36 @@ impl Hud {
                     c.text_fit(Weight::SemiBold, 12.0 * s, (tx, b.y + 34.0 * s), Align::Left, &rest, second, words);
                 }
             } else {
-                // The icon smaller and a little right of and below
-                // centre, so the key's cap sits in the corner beside it,
-                // not on it: at 4K, 250% (the 11-27 review) the 22-unit
-                // icon centred under the 15.5-unit cap hid the crosshair's
-                // ring, the drain's hex and the heart's lobe. (A smaller
-                // cap was tried: its letter fell under the bar's 10.5
-                // floor.) A cell with a cost keeps its icon a little
-                // higher, clear of the cost's row.
-                let ic = 19.0 * s;
-                let lift = if cmd.cost.is_some() || cmd.locked { 1.5 * s } else { 0.0 };
-                c.icon(cmd.icon, (b.x + (cell - ic) / 2.0 + 3.5 * s, b.y + (cell - ic) / 2.0 + 2.0 * s - lift), ic, ink);
-                // The hotkey, top left.
+                // A square: the key top left, the price top right, the
+                // icon in the middle and one short word under it (the HUD
+                // review, owner 2026-11-30: B). Before, a 42-unit square
+                // held the icon a little right of and below centre, the
+                // key's cap in the corner beside it and the price at the
+                // bottom right, and the name only in the tooltip.
+                let ic = 15.0 * s;
+                c.icon(cmd.icon, (b.x + (cw - ic) / 2.0 + 1.5 * s, b.y + 11.5 * s), ic, ink);
+                let mut kw = 0.0;
                 if let Some(k) = key_name(cmd.key) {
-                    let kw = keycap_w(c, &k, 10.5 * s, s);
+                    kw = keycap_w(c, &k, 10.5 * s, s);
                     keycap(c, &k, (b.x + 3.0 * s + kw, b.y + 3.0 * s + 15.5 * s), 10.5 * s, dim.max(0.6), s);
                 }
+                // The price as its number in the food's colour (the hex
+                // that went with it would not fit beside the key); a price
+                // that would run into the key is left to the tooltip.
+                let room = cw - kw - 10.0 * s;
                 if cmd.locked {
-                    lock_glyph(c, (b.right() - 13.0 * s, b.bottom() - 14.0 * s), 10.5 * s, alpha(MUTED, 0.95));
+                    lock_glyph(c, (b.right() - 13.0 * s, b.y + 4.0 * s), 10.5 * s, alpha(MUTED, 0.95));
                 } else if let Some(cost) = &cmd.cost {
-                    let cw = c.atlas.measure(Weight::SemiBold, 10.5 * s, cost);
-                    let cx = b.right() - 4.0 * s - cw;
-                    c.text(Weight::SemiBold, 10.5 * s, (cx, b.bottom() - 3.5 * s), Align::Left, cost, alpha(if cmd.ready { ENERGY } else { BAD }, 0.95));
-                    c.icon(cmd.cost_icon, (cx - 11.0 * s, b.bottom() - 13.0 * s), 9.5 * s, alpha(ENERGY, dim.max(0.6)));
+                    let n = cost.split_once('/').map_or(cost.as_str(), |(n, _)| n);
+                    let px = 10.5 * s;
+                    if c.atlas.measure(Weight::SemiBold, px, n) <= room {
+                        c.text(Weight::SemiBold, px, (b.right() - 4.0 * s, b.y + 14.0 * s), Align::Right, n, alpha(if cmd.ready { ENERGY } else { BAD }, 0.95));
+                    }
                 }
+                // The bar's text floor, 10.5 (`the_bottom_row_keeps_its_text_at_every_size`).
+                let px = 10.5 * s;
+                let word = tile_word(c, &cmd.name, px, cw - 4.0 * s);
+                c.text_fit(Weight::SemiBold, px, (b.x + cw / 2.0, b.bottom() - 4.5 * s), Align::Centre, &word, cw - 4.0 * s, alpha(TEXT, dim.max(0.55)));
             }
             if cmd.cooldown > 0.0 {
                 // A dark wipe over the part still to go (a ring round the
@@ -3201,17 +3255,20 @@ impl Hud {
         // review, 11-24, finding 6: four blank boxes beside the gun's name
         // said nothing).
         if l.cards.is_empty() {
+            // One quiet line where the cards will go, no box (the HUD
+            // review, 2026-11-30: a bordered well with two lines, "No gun
+            // cards yet / the shop sells them", read as an empty form
+            // field across a fifth of the bar on planet 1). The strip
+            // keeps its width: it follows the widest gun's slots, never
+            // what is in them (the owner's steady HUD, 11-20).
             let well = Rect::new(x, y, slots as f32 * cell + (slots - 1) as f32 * gap, cell);
-            c.rrect(well, (7.0 * s).min(well.h / 2.0), [255, 255, 255, 7]);
-            c.outline(well, (7.0 * s).min(well.h / 2.0), 1.0, [255, 255, 255, 16]);
-            let room = well.w - 14.0 * s;
-            let (one, two) = ("No gun cards yet", "the shop sells them");
-            if room >= c.atlas.measure(Weight::Medium, 12.0 * s, two) && slots > 1 {
-                c.text(Weight::SemiBold, 12.5 * s, (well.x + well.w / 2.0, well.y + well.h / 2.0 - 2.0 * s), Align::Centre, one, alpha(MUTED, 0.95));
-                c.text(Weight::Medium, 12.0 * s, (well.x + well.w / 2.0, well.y + well.h / 2.0 + 13.0 * s), Align::Centre, two, alpha(MUTED, 0.7));
-            } else {
-                c.text_fit(Weight::Medium, 11.5 * s, (well.x + well.w / 2.0, well.y + well.h / 2.0 + 4.0 * s), Align::Centre, "No cards", room, alpha(MUTED, 0.85));
-            }
+            let room = well.w - 8.0 * s;
+            let mid = (well.x + well.w / 2.0, well.y + well.h / 2.0 + 4.5 * s);
+            let line = ["Gun cards come from the shop", "Cards: from the shop", "No cards"]
+                .into_iter()
+                .find(|t| c.atlas.measure(Weight::Medium, 12.0 * s, t) <= room)
+                .unwrap_or("No cards");
+            c.text_fit(Weight::Medium, 12.0 * s, mid, Align::Centre, line, room, alpha(MUTED, 0.8));
             x = well.right() + gap;
         }
         for i in 0..slots {
@@ -3605,6 +3662,33 @@ impl Hud {
         self.hits.push((r, hit));
     }
 
+    /// End run's confirm page: what is lost, then the two buttons, the
+    /// safe one first and lit (Esc and Back also go back).
+    fn end_run_draw(&mut self, m: &Model, c: &mut Canvas, s: f32) {
+        let Some(v) = &m.pause_run else {
+            self.menu = Some(MenuPage::Main);
+            return;
+        };
+        let (w, bh) = (420.0 * s, 42.0 * s);
+        let st = v.stars();
+        let lines = [
+            format!("You are on planet {} of {}, with {} freed and {st} star{}.", v.depth, v.stops.len(), v.freed(), if st == 1 { "" } else { "s" }),
+            "The run ends here as given up: its save is deleted".to_string(),
+            "and it goes on the Past runs page.".to_string(),
+        ];
+        let h = 84.0 * s + lines.len() as f32 * 20.0 * s + 16.0 * s + 2.0 * (bh + 10.0 * s) + 14.0 * s;
+        let r = self.modal(w, h, c, s);
+        c.text(Weight::SemiBold, 22.0 * s, (r.x + w / 2.0, r.y + 44.0 * s), Align::Centre, "End this run?", TEXT);
+        c.text(Weight::Medium, 14.0 * s, (r.x + w / 2.0, r.y + 65.0 * s), Align::Centre, "This cannot be undone", WARN);
+        for (k, l) in lines.iter().enumerate() {
+            c.text_fit(Weight::Medium, 13.5 * s, (r.x + w / 2.0, r.y + 96.0 * s + k as f32 * 20.0 * s), Align::Centre, l, w - 40.0 * s, MUTED);
+        }
+        let mut y = r.y + 84.0 * s + lines.len() as f32 * 20.0 * s + 16.0 * s;
+        self.wide_button(Rect::new(r.x + 24.0 * s, y, w - 48.0 * s, bh), "Keep playing", Hit::Back, true, c, s);
+        y += bh + 10.0 * s;
+        self.wide_button(Rect::new(r.x + 24.0 * s, y, w - 48.0 * s, bh), "End the run", Hit::Menu(MenuItem::EndRun), false, c, s);
+    }
+
     fn menu_draw(&mut self, page: MenuPage, m: &Model, c: &mut Canvas, s: f32) {
         match page {
             MenuPage::Main => {
@@ -3636,6 +3720,14 @@ impl Hud {
                 items.push((restart, Hit::Menu(MenuItem::Restart), false));
                 if m.main_menu {
                     items.push(("Main menu".into(), Hit::Menu(MenuItem::MainMenu), false));
+                    // A run can be given up mid-planet (owner 2026-11-30),
+                    // after a confirm page.
+                    if let Some(d) = m.pause_skip {
+                        items.push((format!("Skip planet {d} (dev)"), Hit::Menu(MenuItem::SkipPlanet), false));
+                    }
+                    if m.pause_run.is_some() {
+                        items.push(("End run".into(), Hit::EndRunPage, false));
+                    }
                 }
                 items.push(("Quit".into(), Hit::Menu(MenuItem::Quit), false));
                 let w = if m.pause_run.is_some() { 400.0 * s } else { w };
@@ -3746,6 +3838,7 @@ impl Hud {
                 }
             }
             MenuPage::Experiments => self.experiments_draw(m, c, s),
+            MenuPage::EndRun => self.end_run_draw(m, c, s),
             MenuPage::Economy => match &m.economy {
                 Some(e) => self.eco_page(m, e, c, s),
                 None => self.menu = Some(MenuPage::Main),
@@ -4051,6 +4144,11 @@ impl Hud {
         self.menu.is_some()
     }
 
+    /// Opens the menu on End run's confirm page (the films).
+    pub fn show_end_run(&mut self) {
+        self.menu = Some(MenuPage::EndRun);
+    }
+
     /// Opens the menu on its Economy page (the films).
     pub fn show_economy(&mut self) {
         self.menu = Some(MenuPage::Economy);
@@ -4198,6 +4296,37 @@ fn end_curve(curve: &[(u32, u32)], r: Rect, c: &mut Canvas, s: f32) {
 /// whole name.
 pub fn short_label(name: &str) -> String {
     name.split(' ').filter(|w| !matches!(*w, "a" | "an" | "the" | "your")).collect::<Vec<_>>().join(" ")
+}
+
+/// **The one word under a square button's icon** (the HUD review, owner
+/// 2026-11-30: B). The command's name where it fits `max` at `px`; else a
+/// short form that reads as the button (Attack, Drain, Soldier, Defend,
+/// Edit) where that fits; else its first word (cut to fit by the caller).
+fn tile_word(c: &Canvas, name: &str, px: f32, max: f32) -> String {
+    let label = short_label(name);
+    let short = match label.as_str() {
+        "Attack-move" => Some("Attack"),
+        "Harvest crystal" => Some("Harvest"),
+        "Drain crystal" => Some("Drain"),
+        "Buy soldier" => Some("Soldier"),
+        "Mixed fire" => Some("Mixed"),
+        "Rally point" => Some("Rally"),
+        "Lay road" => Some("Road"),
+        "Sow slime" => Some("Sow"),
+        "Call it off" => Some("Call off"),
+        "Stop repair" => Some("Stop"),
+        "Edit loadout" => Some("Edit"),
+        "Sleep gas" => Some("Sleep"),
+        "Lures, sirens on/off" => Some("Lures"),
+        _ => None,
+    };
+    let first = label.split([' ', '-']).next().unwrap_or("").trim_end_matches([':', ',']).to_string();
+    let fits = |w: &str| c.atlas.measure(Weight::SemiBold, px, w) <= max;
+    match short {
+        Some(w) if fits(w) => w.to_string(),
+        None if fits(&label) => label,
+        _ => first,
+    }
 }
 
 /// A label cut in two for a two-line button: at the last space (or
@@ -4755,7 +4884,7 @@ mod tests {
                 ("Attack-move", KeyCode::KeyR, None),
                 ("Guard", KeyCode::KeyF, None),
                 ("Drain a crystal", KeyCode::KeyG, None),
-                ("Fire: defend", KeyCode::KeyX, None),
+                ("Defend", KeyCode::KeyX, None),
                 ("Heal", KeyCode::KeyL, None),
                 ("Buy a soldier", KeyCode::KeyB, Some("400")),
                 ("Pump", KeyCode::KeyU, Some("500")),

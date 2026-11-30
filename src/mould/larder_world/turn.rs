@@ -84,6 +84,7 @@ impl<W: World> Game<W> {
         self.costed("squad_turn", |g| g.squad_turn(dt));
         // Buildings told to repair mend themselves (owner 2026-11-28 22:10Z).
         self.repair_turn(dt);
+        self.harden_turn(dt);
         let mut units = Vec::new();
         let mut who = Vec::new();
         let mut from = Vec::new();

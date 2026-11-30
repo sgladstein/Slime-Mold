@@ -126,6 +126,14 @@ pub const SPREADS: [f32; 5] = [1.0, 1.3, 1.6, 1.9, 2.4];
 /// facing it was matched at falls under this (about 20 degrees) is matched
 /// again (`rerank`).
 const TURNED: f32 = 0.94;
+
+/// Cells from its point within which a squad takes a drag's facing on the
+/// way in (`squad_turn`): half its formation's width, so a line's ends
+/// have about as far to swing as it has left to walk, but at least
+/// `FORM_NEAR` and at most `FORM_FAR` (a line of 40 abreast is 100 cells
+/// wide, and would have formed up most of a walk away).
+const FORM_NEAR: f32 = 12.0;
+const FORM_FAR: f32 = 30.0;
 /// How fast a squeezed squad opens up again past narrow ground
 /// (`Game::squeeze_turn`): its spread, against the tightest, a game
 /// second (from the widest to the tightest in about 2.3 s).
@@ -407,6 +415,11 @@ pub struct Squad {
     /// does not turn and reshuffle with every move as a line does.
     #[serde(default = "east")]
     pub blob_face: (f32, f32),
+    /// Forming up over its walk's last stretch (`FORM_NEAR`): it took its
+    /// drag's facing on the way in, and walks the rest in its full shape,
+    /// neither squeezed nor in a column. Cleared on arriving or a new order.
+    #[serde(default)]
+    pub deploy: bool,
     /// A drag's facing (`Cmd::FormFace`) waiting for the walk to end: a
     /// line or a column walks facing the way it was sent and turns to this
     /// once it arrives (`squad_turn`). Turned at once, as from 2026-11-28
@@ -562,6 +575,7 @@ impl Default for Squad {
             spread_x: 0.0,
             form_face: (1.0, 0.0),
             blob_face: (1.0, 0.0),
+            deploy: false,
             end_face: None,
             frontage: (0, 0),
             squeeze: 0.0,
@@ -1767,7 +1781,7 @@ impl<W: World> Game<W> {
             // Narrow ground ahead: a column (`funnel`). Looks a formation's
             // half width and a gap along the way, and starts the column at
             // the squad's front (its furthest member along the way).
-            let a = if self.rules.funnel && step > 0.0 {
+            let a = if self.rules.funnel && step > 0.0 && !(sq.deploy && sq.dest.is_some() && !steering) {
                 let look = (self.formation_width(q) + self.gap()) * sc;
                 let far = self.guide(at, target, look, !steering, whole);
                 let dir = unit((far.0 - at.0, far.1 - at.1)).unwrap_or(sq.face);
@@ -1800,6 +1814,41 @@ impl<W: World> Game<W> {
             } else {
                 a
             };
+            // Forms up over the last stretch (owner 2026-11-30 17:24Z: "get to
+            // the location and then moving into position ... is a bit
+            // awkward if they are moving into a front line position"): once
+            // the point is within the formation's own width of its anchor
+            // (at least `FORM_NEAR` cells), on open ground (not squeezed, no
+            // column), a drag's facing held for the walk (`end_face`) takes
+            // now, so the ranks turn and fill in as it closes in. Taken on
+            // arrival only, a line walked up, stopped, then wheeled about.
+            // Not earlier: a line turned across its way walks as a wall,
+            // and the squeeze and the funnel measure it so (the review of
+            // 2026-11-29, `end_face`). Only where nine in ten of its places
+            // there stand on open ground: then it leaves a column or a
+            // squeeze for its full shape and walks the rest unfunnelled
+            // (`Squad::deploy`). A line walked up as a file (its width
+            // across the way tripped the funnel) and spread out once it stood.
+            if let (Some(d), Some(f)) = (sq.dest.filter(|_| !steering), self.squads[q].end_face) {
+                let near = (0.5 * self.formation_width(q)).clamp(FORM_NEAR, FORM_FAR) * sc;
+                if (d.0 - a.0).hypot(d.1 - a.1) < near {
+                    let n = self.members(q).len();
+                    let (shape, per, gap) = (self.squads[q].formation, self.frontage(q, n), self.form_gap(q));
+                    let open = (0..n)
+                        .map(|r| shape.offset_facing_per(r, n, per, gap, f))
+                        .filter(|o| self.standable(d.0 + o.0 * sc, d.1 + o.1 * sc))
+                        .count();
+                    if open * 10 >= n * 9 {
+                        let sq = &mut self.squads[q];
+                        sq.end_face = None;
+                        sq.form_face = f;
+                        sq.blob_face = f;
+                        sq.deploy = true;
+                        sq.squeeze = 0.0;
+                        self.funnel_stop(q);
+                    }
+                }
+            }
             if let Some(d) = sq.dest.filter(|_| !steering) {
                 // Arrived once its members stand round it, or (`steer`) have
                 // all but stopped: a squad round a crystal's rim, packed
@@ -1812,6 +1861,7 @@ impl<W: World> Game<W> {
                     // is matched again to its places round the crystal,
                     // and a blob to its rows round rock (`blob_pick`).
                     self.squads[q].dest = None;
+                    self.squads[q].deploy = false;
                     self.funnel_stop(q);
                     if self.ring_round(q, d).is_some() || self.rests(q) {
                         self.squads[q].rank_at = (f32::NAN, f32::NAN);
@@ -2179,6 +2229,7 @@ impl<W: World> Game<W> {
         // it arrives (`Squad::end_face`). A line takes its frontage for its
         // size now (`Squad::frontage`).
         self.squads[q].end_face = None;
+        self.squads[q].deploy = false;
         self.set_frontage(q, true);
         if let (Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y), Some(m)) = (o, self.middle(q)) {
             if (x - m.0).hypot(y - m.1) > 2.0 * self.s() {

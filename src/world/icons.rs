@@ -145,6 +145,45 @@ pub enum Icon {
     // Cheaper tools in the shop (finding 7: it shared Turret power's
     // chevron): a price tag.
     Tag,
+    // The HUD review (owner 2026-11-30 18:01Z: "wall update and repair
+    // have the same symbols. They should be different"): one glyph a
+    // meaning. Until then the double chevron (`Upgrade`) stood for Harden,
+    // Repair, Render, Loadout and Edit loadout as well as a pump's level;
+    // the X for Demolish, Call it off and Back; the crystal for Pump as
+    // well as Drain crystal and the food price; the turret for the Build
+    // page and Refit; the warning for Siren and Provoke; the shield-and-bar
+    // for Outpost and Still; the arrow for Rally point and Lay a road; the
+    // grenade for the Tools page and Blast. `Upgrade` keeps the pump's
+    // level and the shop's rows.
+    // Harden: a wall under a chevron (the same wall, a level stronger).
+    Harden,
+    // Repair: a wrench.
+    Repair,
+    // Render: the food hex with a plus (kills near it pay food).
+    Render,
+    // A turret's loadout: two cards, one behind the other; Edit loadout:
+    // a card and a pencil.
+    Loadout,
+    EditLoadout,
+    // Refit: two turning arrows (swap this building's design).
+    Refit,
+    // Demolish: a wall broken down, its chunks falling.
+    Demolish,
+    // Call off a ghost: an X in a ring.
+    CallOff,
+    // Back to the main page: a return arrow.
+    Back,
+    // The pump: a rig over a drip (it was the crystal's own hexagon).
+    Pump,
+    // The Tools page: a kit box.
+    Tools,
+    // The siren: a speaker calling.
+    Siren,
+    // The outpost: a hut, a second drop-off.
+    Outpost,
+    // The rally point: a flag; a road: its edges and centre line.
+    Rally,
+    Road,
 }
 
 impl Icon {
@@ -283,6 +322,21 @@ impl Icon {
             Icon::Tinder => &["M2 20 L19 20", "M3.5 20 L5.5 14", "M6.5 20 L7 15", "M9 20 L11 13.5", "M12 20 L12.5 15.5", "M14.5 20 L16.5 14", "M3 20 L1.8 16.5", "M8 20 L7.2 16.8", "M13.5 20 L13 17", "FO20.5 8 2", "M18.5 10 L16.5 12"],
             Icon::Multicast => &["M2 12 L6 12", "M6 12 L13 7.5", "M6 12 L13 16.5", "M13 5 L19 5 C21 5 22 6 22 7.5 C22 9 21 10 19 10 L13 10 Z", "M13 14 L19 14 C21 14 22 15 22 16.5 C22 18 21 19 19 19 L13 19 Z"],
             Icon::Scattergun => &["M2 14 L4 10.5 L13 10.5 L14.5 9.5 L14.5 15 L13 14 L11 14", "M4 10.5 L4 14 L8 14 L9 17.5 L11 17.5 L11 14", "FO18.5 7.5 1.3", "FO21 12.2 1.3", "FO18.5 17 1.3"],
+            Icon::Harden => &["M2.5 12 L21.5 12 L21.5 21.5 L2.5 21.5 Z", "M2.5 16.75 L21.5 16.75", "M9 12 L9 16.75", "M15 12 L15 16.75", "M5.8 16.75 L5.8 21.5", "M12 16.75 L12 21.5", "M18.2 16.75 L18.2 21.5", "M7 7.5 L12 2.5 L17 7.5"],
+            Icon::Repair => &["M14.6 3.4 C12.2 3.4 10.4 5.6 11 8 L3.9 15.1 C3.1 15.9 3.1 17.2 3.9 18 L6 20.1 C6.8 20.9 8.1 20.9 8.9 20.1 L16 13 C18.4 13.6 20.6 11.8 20.6 9.4 L17.8 12.2 L14.6 11.4 L13.8 8.2 L16.6 5.4 C16 3.8 15.3 3.4 14.6 3.4 Z"],
+            Icon::Render => &["M12 2.5 L20 7.2 L20 16.8 L12 21.5 L4 16.8 L4 7.2 Z", "M12 8 L12 16", "M8 12 L16 12"],
+            Icon::Loadout => &["M4 7.5 L14.5 7.5 L14.5 21 L4 21 Z", "M8 7.5 L8 3.5 L19 3.5 L19 17 L14.5 17"],
+            Icon::EditLoadout => &["M3.5 7 L13 7 L13 20.5 L3.5 20.5 Z", "M7 7 L7 3.5 L16 3.5 L16 6.5", "M13.5 20.5 L14.3 16.8 L19.8 11.3 L22 13.5 L16.5 19 Z"],
+            Icon::Refit => &["M5 10 C6 6.5 9 4.5 12.5 4.5 C15.5 4.5 18 6 19.5 8.5", "M19.5 4 L19.5 8.5 L15 8.5", "M19 14 C18 17.5 15 19.5 11.5 19.5 C8.5 19.5 6 18 4.5 15.5", "M4.5 20 L4.5 15.5 L9 15.5"],
+            Icon::Demolish => &["M3 21 L3 11 L9 11 L11 14 L13.5 12.5 L15.5 16 L21 16 L21 21 Z", "M3 16 L15.5 16", "M8 11 L8 16", "M12 16 L12 21", "M6 16 L6 21", "M18 16 L18 21", "FM14 4.5 L17 3.5 L17.6 6.5 L14.6 7.5 Z", "FM18.5 8 L21 7.6 L21 10.2 L18.6 10.6 Z"],
+            Icon::CallOff => &["O12 12 9", "M8.8 8.8 L15.2 15.2", "M15.2 8.8 L8.8 15.2"],
+            Icon::Back => &["M9.5 6 L4 11.5 L9.5 17", "M4 11.5 L14 11.5 C17.5 11.5 20 14 20 17.5 L20 19"],
+            Icon::Pump => &["M12 3 L6.5 20.5", "M12 3 L17.5 20.5", "M8.6 14 L15.4 14", "M10 9 L14 9", "M3.5 20.5 L20.5 20.5", "FO12 17.6 1.5"],
+            Icon::Tools => &["M3 9 L21 9 L21 20 L3 20 Z", "M9 9 L9 5.5 L15 5.5 L15 9", "M3 13.5 L21 13.5", "M10.5 12 L13.5 12 L13.5 15 L10.5 15 Z"],
+            Icon::Siren => &["M3.5 9 L7.5 9 L12.5 4.5 L12.5 19.5 L7.5 15 L3.5 15 Z", "M16 8.8 C17.4 10.4 17.4 13.6 16 15.2", "M19 6 C21.6 9 21.6 15 19 18"],
+            Icon::Outpost => &["M3.5 11 L12 4 L20.5 11", "M6 9.3 L6 20.5 L18 20.5 L18 9.3", "M10 20.5 L10 15 L14 15 L14 20.5"],
+            Icon::Rally => &["M6 21 L6 3", "M6 4 L18.5 4 L15.5 8 L18.5 12 L6 12", "M3 21 L10 21"],
+            Icon::Road => &["M8.5 3 L5 21", "M15.5 3 L19 21", "M12 4 L12 7", "M12 10.5 L12 13.5", "M12 17 L12 20"],
         }
     }
 }
@@ -391,7 +445,7 @@ mod tests {
     #[test]
     fn every_icon_draws_something() {
         use Icon::*;
-        for i in [Move, Stop, Hold, Attack, Burn, Wall, Turret, Bait, Recruit, Upgrade, Rifle, Flamer, Grenade, Idle, Menu, Pause, Fast, Crystal, Soldier, Mould, Alert, Heart, Clock, Shield, Eye, Close, Check, Target, Spore, Group, Blast, Gas, Germ, Bomb, Wide, Scatter, Quiet, Delay, Thick, Pierce, Split, Carbine, LongGun, Scattergun, Bullet, Slug, Needle, Buckshot, Carry, CarryStop, Heave, Pull, Multicast, Seek, Flare, Torch, Tinder, Provoke, Still, Door, Mine, Sleep, Lure, Tag] {
+        for i in [Move, Stop, Hold, Attack, Burn, Wall, Turret, Bait, Recruit, Upgrade, Rifle, Flamer, Grenade, Idle, Menu, Pause, Fast, Crystal, Soldier, Mould, Alert, Heart, Clock, Shield, Eye, Close, Check, Target, Spore, Group, Blast, Gas, Germ, Bomb, Wide, Scatter, Quiet, Delay, Thick, Pierce, Split, Carbine, LongGun, Scattergun, Bullet, Slug, Needle, Buckshot, Carry, CarryStop, Heave, Pull, Multicast, Seek, Flare, Torch, Tinder, Provoke, Still, Door, Mine, Sleep, Lure, Tag, Harden, Repair, Render, Loadout, EditLoadout, Refit, Demolish, CallOff, Back, Pump, Tools, Siren, Outpost, Rally, Road] {
             let c = rasterize(i, 24);
             let on = c.iter().filter(|&&a| a > 128).count();
             assert!(on > 15 && on < 24 * 24 / 2 + 150, "{i:?}: {on} pixels on");

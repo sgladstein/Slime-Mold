@@ -48,15 +48,30 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
-**2026-11-30, walls stop at rock (owner 17:59Z).** `Game::wall_snap`
-(`larder_world/wall_snap.rs`) turns the player's wall drag into the wall
-laid: start slid off rock onto open ground, end at the first blocker
-(`World::clear` false: rock, standing wall, rim), each end that meets one
-lapped `LAP_WIDTHS` in (never out the far side), and `SNAP_WIDTHS` of
-reach to rock just past the release or behind the press. The window's
+- 2026-11-30 (thread "Stop repairing walls under slime"): repair and
+  Harden wait while slime is on or within `REPAIR_NEAR` of a building
+  (`Game::slime_near`/`held` in `raising.rs`); Harden runs over the wall's
+  raise time (`start_harden`/`harden_turn` in `doors.rs`, `Game::hardening`);
+  the hardened look reads the ground's byte 2 (`draw::wall_hard`,
+  `view.wgsl` `ter_pack`/`ter_cell`). Look round 1 (tints) was too alike for Scott; round 2 gives each level a material (`wall_face`, branch claude/hardened-wall-materials).
+
+**2026-11-30, walls stop at rock (owner 17:59Z; snap cut 19:56Z).**
+`Game::wall_snap` (`larder_world/wall_snap.rs`) only shortens the player's
+wall drag: each end goes at most `LAP_WIDTHS` into the first blocker
+(rock, standing wall, rim, deep water), never out the far side. The
+`SNAP_WIDTHS` reach on to rock past the release (#997) was cut at his
+play: he wants to be able to leave it short. The window's
 preview (`Model::ghost_line`) and `HudEvent::Line { WALL }` both use it;
 `Cmd::Wall` itself is unchanged, so bots and play logs lay as before.
 `STOP_AT_WATER` true: his card 18:37Z picked stopping at deep water too.
+**2026-11-30, Shift on letting go of Split takes the most wounded (owner 20:49Z).**
+`Cmd::SplitHurt` (replay `splith`), `Game::split_hurt_pick` (least hp,
+ties nearest the front point), `split_these` shared with `split_off`;
+`HudEvent::SquadSplitHurt(k)` (0 = the half, a Shift click); `Hud::shift`
+set from the window's modifiers; preview and slider label follow Shift.
+Test `split_hurt_takes_the_most_wounded`; film `FILM_HURT=N`. Not built
+(offered): wheel steps one, the slider on Y, new squad steps aside.
+
 **2026-11-30, Split: click halves, hold opens a slider (owner 19:48Z, 20:12Z).**
 Replaces the row below. `Hud::split_slider` (ui.rs): `split_down` times the
 press (`SPLIT_HOLD` 0.3 s); a quick release sends `SquadSplit`, a hold opens
@@ -273,7 +288,11 @@ Owner 11-30 17:01Z/17:03Z after playing it: the wheel's count lock lets go
 once the drag's length changes by a gap (`MoveDrag::lock_len`); a blob's
 rows turn with a drag's facing (`Squad::blob_face`, `shape_face`,
 `Formation::turns`; plain sends keep it, a line's `form_face` still follows
-the way sent).
+the way sent). Card 17:46Z "Form up over the last stretch": `squad_turn`
+takes `end_face` once the point is within half the formation's width
+(clamped `FORM_NEAR` 12 to `FORM_FAR` 30 cells) and 90% of its places
+there stand on ground; `Squad::deploy` skips the squeeze and funnel till
+arrival or a new order. Test `a_dragged_line_walks_its_way_and_turns_coming_in`.
 Shift-queued moves hold and drag (`MoveDrag::queue`, `Cmd::QueueForm`,
 `Squad::queue_form`, applied in `squad_next`). Film step `pumpghostX[@DEG]`
 holds the button on a pump it builds on the nearest crystal. Helper

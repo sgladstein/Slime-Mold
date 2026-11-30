@@ -39,7 +39,7 @@ use std::time::Instant;
 use super::{read_back, Curve, Engine, Hand, Settings, Shared, Stamps, Start, MAX_PILES, PILE_WORDS, WSTAT_BYTES};
 use pixels::wgpu;
 use crate::mould::big::{BigDish, BigParams};
-use crate::mould::larder_world::{race_params, Soldier, World};
+use crate::mould::larder_world::{race_params, SlimeLife, Soldier, World};
 use crate::mould::map::Map;
 use crate::mould::own_mould::{self, Task, Tend};
 use crate::mould::squad::{self, Frame, FrameOut, SHOTS_MAX, UNITS_MAX};
@@ -109,7 +109,10 @@ const RO_KILLS: u64 = RO_SHOTS + (SHOTS_MAX * 16) as u64;
 const RO_PILES: u64 = RO_KILLS + (SHOTS_MAX * 4) as u64;
 // Each lump's sums (`dense_base` header words 4-15, `Engine::lump_sums`).
 const RO_LUMPS: u64 = RO_PILES + (MAX_PILES * PILE_WORDS * 4) as u64;
-const RO_WSTAT: u64 = RO_LUMPS + 48;
+// Whether the slime has reached each pile (`Engine::reached`, one word a
+// pile; the play log's crystals line, 2026-11-30).
+const RO_REACHED: u64 = RO_LUMPS + 48;
+const RO_WSTAT: u64 = RO_REACHED + (MAX_PILES * 4) as u64;
 const RO_GRID: u64 = RO_WSTAT + WSTAT_BYTES as u64;
 
 /// Game ticks between the mould grid's sums once a grid is asked for
@@ -170,6 +173,13 @@ struct Read {
     shrugged: u32,
     /// The mould grid, if the frame summed one.
     grid: Option<Vec<u32>>,
+    /// The walkers born, starved (or culled) and withered, running totals
+    /// (`wstat[16..19]`), the specks out (`wstat[19]`), the parents ready
+    /// to bud (`wstat[15]`) and each pile reached (the play log, 11-30).
+    life: [u32; 3],
+    specks: u32,
+    ready: u32,
+    reached: Vec<bool>,
     /// The engine's kill counter at the frame's end (`Engine::struck`,
     /// `wstat[3]`), which the plants' `firekill` pass adds to.
     struck: u32,
@@ -289,6 +299,15 @@ pub struct GpuWorld {
     /// never in one), and a kill burst after a burn reads the counter
     /// first so the burn's kills stay fire's.
     fire_new: u32,
+    /// The births and deaths read so far (`Read::life`, the engine's
+    /// running totals, and our sums of what they moved), the specks out
+    /// and parents ready at the last frame, and each pile reached
+    /// (`World::slime_life`, `crystals_reached`; the play log, 11-30).
+    life_mark: [u32; 3],
+    life: [u64; 3],
+    specks: u32,
+    ready: u32,
+    reached: Vec<bool>,
     /// A burn has run since `struck` was read: its kills are on the
     /// counter but not yet in `fire_new`.
     burn_dirty: bool,
@@ -499,7 +518,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, burn_dirty: false, snaps: None };
+        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None };
         g.read_now();
         g
     }
@@ -513,7 +532,8 @@ impl GpuWorld {
         enc.copy_buffer_to_buffer(&e.sq, (squad::S_OUT * 4) as u64, b, RO_SHOTS, RO_KILLS - RO_SHOTS);
         enc.copy_buffer_to_buffer(&e.kills, 0, b, RO_KILLS, RO_PILES - RO_KILLS);
         enc.copy_buffer_to_buffer(&e.piles, 0, b, RO_PILES, RO_LUMPS - RO_PILES);
-        enc.copy_buffer_to_buffer(&e.news, e.dense_at + 16, b, RO_LUMPS, RO_WSTAT - RO_LUMPS);
+        enc.copy_buffer_to_buffer(&e.news, e.dense_at + 16, b, RO_LUMPS, RO_REACHED - RO_LUMPS);
+        enc.copy_buffer_to_buffer(&e.reached, 0, b, RO_REACHED, RO_WSTAT - RO_REACHED);
         let (gw, gh) = e.grid_size();
         enc.copy_buffer_to_buffer(&e.wstat, 0, b, RO_WSTAT, (WSTAT_BYTES + 4 * gw * gh) as u64);
         if let (true, Some(sb)) = (self.setc.due.get(), self.setc.buf.as_ref()) {
@@ -662,7 +682,8 @@ impl GpuWorld {
         let (nunits, nshots, _) = self.e.squad;
         let out = squad::unpack(self.e.dish.w, &sq, &words[at(RO_KILLS)..at(RO_PILES)], nunits as usize, nshots as usize);
         let piles = &words[at(RO_PILES)..at(RO_LUMPS)];
-        let ls = &words[at(RO_LUMPS)..at(RO_WSTAT)];
+        let ls = &words[at(RO_LUMPS)..at(RO_REACHED)];
+        let reached = words[at(RO_REACHED)..at(RO_REACHED) + self.e.npiles as usize].iter().map(|&w| w != 0).collect();
         let lumps = std::array::from_fn(|b| (ls[3 * b], ls[3 * b + 1], ls[3 * b + 2]));
         let sums = (0..self.e.npiles as usize).map(|p| (f32::from_bits(piles[p * PILE_WORDS + 4]), piles[p * PILE_WORDS + 2])).collect();
         let st = &words[at(RO_WSTAT)..];
@@ -670,7 +691,7 @@ impl GpuWorld {
         let grid = (gw * gh > 0).then(|| words[at(RO_GRID)..at(RO_GRID) + gw * gh].to_vec());
         let ate = (0..self.e.npiles as usize).fold(0u32, |a, p| a.wrapping_add(piles[p * PILE_WORDS + 7]));
         let covered = (0..self.e.npiles as usize).map(|p| piles[p * PILE_WORDS + 8] as usize).collect();
-        Read { out, sums, ate, covered, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps }
+        Read { out, sums, ate, covered, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached }
     }
 
     /// Keeps a readout's world counts: the crystals, the living walkers,
@@ -715,6 +736,18 @@ impl GpuWorld {
             self.bites += u64::from(bit);
         }
         self.bites_mark = r.bites;
+        // Births and deaths, as the bites: a total behind ours (a fresh
+        // dish) starts the count again.
+        for j in 0..3 {
+            let moved = r.life[j].wrapping_sub(self.life_mark[j]);
+            if moved < 1 << 31 {
+                self.life[j] += u64::from(moved);
+            }
+            self.life_mark[j] = r.life[j];
+        }
+        self.specks = r.specks;
+        self.ready = r.ready;
+        self.reached = std::mem::take(&mut r.reached);
         self.burn_dirty = false;
         if let Some(g) = r.grid.take() {
             self.grid = Some((self.e.grid as usize, self.ticks(), g));
@@ -1524,6 +1557,22 @@ impl World for GpuWorld {
         Some(self.grid_now(bin))
     }
 
+    fn slime_life(&self) -> Option<SlimeLife> {
+        Some(SlimeLife { born: self.life[0], starved: self.life[1], withered: self.life[2], specks: self.specks, ready: self.ready })
+    }
+
+    fn crystals_reached(&self) -> Vec<bool> {
+        self.reached.clone()
+    }
+
+    fn mould_grid_held(&self, bin: usize) -> Option<Vec<u32>> {
+        match &self.grid {
+            Some((b, _, g)) if *b == bin => Some(g.clone()),
+            Some((b, _, g)) if *b > 0 && bin.is_multiple_of(*b) => Some(self.coarser(g, *b, bin)),
+            _ => None,
+        }
+    }
+
     /// Read back once a game second while a rule wants it (`Game::mark_bulwark`).
     fn set_cells(&self) -> Option<Vec<u32>> {
         self.e.setting.then(|| {
@@ -1850,6 +1899,15 @@ mod tests {
         }
         fn mould_grid(&self, bin: usize) -> Option<Vec<u32>> {
             self.g.mould_grid(bin)
+        }
+        fn mould_grid_held(&self, bin: usize) -> Option<Vec<u32>> {
+            self.g.mould_grid_held(bin)
+        }
+        fn slime_life(&self) -> Option<SlimeLife> {
+            self.g.slime_life()
+        }
+        fn crystals_reached(&self) -> Vec<bool> {
+            self.g.crystals_reached()
         }
         fn form_lump(&mut self, b: usize, at: Option<((f32, f32), f32)>) {
             self.g.form_lump(b, at)
@@ -3410,6 +3468,56 @@ mod tests {
         let m = mask(&fort);
         assert!(!fort.world.e.forted && m.iter().all(|&v| v == 0) && fort.fort_held.is_empty(), "the mask is cleared with the rule off");
         assert_eq!(set(&fort, &m).0, 0, "and the walls wake");
+    }
+
+    /// The play log's coarse slime map comes from the grid the world
+    /// already summed (`mould_grid_held`, 2026-11-30): none before any
+    /// rule asked, then a map in the units of `at=` with the slime on it.
+    #[test]
+    fn the_play_log_maps_the_slime_from_the_held_grid() {
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (3, 2, 2_000);
+        let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), Rules::default(), seed);
+        let mut log = crate::mould::playlog::Playlog::default();
+        let mut text = String::new();
+        while g.time() < 20.0 {
+            let t = g.time();
+            g.step();
+            // From 12 s, a rule asks for the grid as the sound does.
+            if g.time() >= 12.0 {
+                g.world.mould_grid(scale);
+            }
+            if g.time().floor() > t.floor() {
+                text += &log.second(&g);
+            }
+        }
+        eprintln!("{}", text.lines().filter(|l| !l.starts_with("t=")).collect::<Vec<_>>().join("\n"));
+        assert!(!text.contains("slime t=10 "), "no grid held at 10 s, so no read-back and no line");
+        let line = text.lines().find(|l| l.starts_with("slime t=20 ")).expect("a map from the held grid at 20 s");
+        let word = |k: &str| line.split(&format!(" {k}=")).nth(1).and_then(|v| v.split(' ').next()).and_then(|v| v.parse::<usize>().ok()).unwrap();
+        let total: u64 = word("total") as u64;
+        assert!(total > 0 && (total as f64) < 2.0 * g.world.mass() as f64, "{line} against {} walkers", g.world.mass());
+        // The densest square lies near the walkers' centre, in `at=` units.
+        let (unit, w) = (word("unit") as f32, word("w"));
+        let map: Vec<char> = line.rsplit(' ').next().unwrap().chars().filter(|&c| c != '/').collect();
+        let best = (0..map.len()).max_by_key(|&i| map[i]).unwrap();
+        let at = (((best % w) as f32 + 0.5) * unit, ((best / w) as f32 + 0.5) * unit);
+        let near = g.world.crystals().iter().map(|c| (c.0 .0 - at.0).hypot(c.0 .1 - at.1)).fold(f32::INFINITY, f32::min);
+        assert!(near < 2.0 * unit, "the densest square, {at:?}, is on a crystal ({near:.0} off): {line}");
+        // Births and deaths each second (2026-11-30): a growing slime
+        // buds, and the totals add up to the walkers it gained.
+        let word_of = |l: &str, k: &str| l.split(&format!(" {k}=")).nth(1).and_then(|v| v.split(' ').next()).and_then(|v| v.parse::<i64>().ok());
+        let secs: Vec<&str> = text.lines().filter(|l| l.starts_with("t=")).collect();
+        let born: i64 = secs.iter().filter_map(|l| word_of(l, "born")).sum();
+        let died: i64 = secs.iter().filter_map(|l| word_of(l, "starved").zip(word_of(l, "withered")).map(|(a, b)| a + b)).sum();
+        assert!(born > 0 && secs.iter().all(|l| word_of(l, "ready").is_some()), "births logged: {}", secs.last().unwrap());
+        let life = g.world.slime_life().unwrap();
+        assert_eq!(born, life.born as i64, "the seconds' births add up to the total");
+        assert_eq!(died, (life.starved + life.withered) as i64);
+        // The crystal it landed on is reached (`r`) by 20 s.
+        let crystals = text.lines().find(|l| l.starts_with("crystals t=20 ")).expect("a crystals line at 20 s");
+        assert!(crystals.split_whitespace().skip(2).any(|w| w.rsplit('/').next().unwrap().contains('r')), "{crystals}");
+        assert_eq!(g.world.crystals_reached().len(), g.world.crystals().len());
     }
 
     /// **The slime eats without emptying a crystal, and its size follows

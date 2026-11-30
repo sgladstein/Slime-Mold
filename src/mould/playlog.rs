@@ -31,6 +31,15 @@
 //!
 //! A reader skips any word it doesn't know, so new words can be added.
 //!
+//! **What else it writes** (2026-11-30, the log review, after threads had
+//! replayed or re-played the owner's rounds to learn what the log lacked):
+//! `map` lines once (each crystal's place and size, the larder), `fell`
+//! and `lost` lines when soldiers fall (by cause and place) or buildings go
+//! down, and every 10 s a `crystals` line (charge, take, cover, held,
+//! guarded), a `squad` line per squad and a coarse `slime` map. The window
+//! adds `frames` (with the camera's `at=`), `sound` and `gun` lines. The
+//! review page and its source: `Reports/play-log-review-2026-11-30/`.
+//!
 //! **A note** (2026-11-17, the plan's play record) is the player's mark:
 //! F9 in play writes the game second and where the camera was looking, so
 //! "note 2 was the slime walking through my wall" in a sentence afterwards
@@ -80,6 +89,15 @@ pub struct Playlog {
     born: Vec<u64>,
     /// The ledger's one-off spends already written (`spends`).
     spends: usize,
+    /// The map is written once a round (`map`), at its first second.
+    mapped: bool,
+    /// Each soldier's and building's life at the last second, and the
+    /// soldiers' fall counters then (`losses`).
+    alive: Vec<bool>,
+    up: Vec<bool>,
+    fell: [u32; 3],
+    /// The slime's births and deaths at the last second (`life_words`).
+    life: Option<crate::mould::larder_world::SlimeLife>,
 }
 
 /// Frame-time quantile `q` (0-1) in milliseconds of `ms` (sorted here).
@@ -203,12 +221,139 @@ impl Playlog {
         s
     }
 
+    /// **The map, once a round** (2026-11-30, the log review): each
+    /// crystal's place, radius, cells and charge at the landing, and the
+    /// larder, so the 10 s `crystals` words and every `at=` can be put on
+    /// the map without replaying the round (`LARDER_REPLAY` printed this;
+    /// the log did not). Same units as every other `at=`.
+    ///
+    /// ```text
+    /// map crystal=0 at=310,200 r=20.0 cells=1257 charge=81230
+    /// map larder=120,96 size=1024x640 scale=2
+    /// ```
+    pub fn map<W: World>(&mut self, g: &Game<W>) -> String {
+        if self.mapped {
+            return String::new();
+        }
+        self.mapped = true;
+        let cells = g.world.crystal_cells_each();
+        let mut s = String::new();
+        for (j, (at, charge)) in g.world.crystals().iter().enumerate() {
+            s += &format!("map crystal={j} at={:.0},{:.0} r={:.1} cells={} charge={charge:.0}\n", at.0, at.1, g.world.crystal_r(j), cells.get(j).copied().unwrap_or(0));
+        }
+        let (w, h) = g.world.size();
+        s += &format!("map larder={:.0},{:.0} size={w}x{h} scale={}\n", g.larder.0, g.larder.1, g.world.scale());
+        s
+    }
+
+    /// **Losses since the last second** (2026-11-30, the log review): the
+    /// soldiers that fell, by cause and place, and each building that went
+    /// down. Before, the log had only the living count, so a thread could
+    /// not tell a bite from a burn (the 11-24 planet 3 fire was found by a
+    /// replay) or which wall fell. A soldier dies three ways
+    /// (`Game::fell_bitten`, `fell_burned`, `fell_starfall`); `near=` is the
+    /// nearest live mini-boss's kind and distance, if any.
+    ///
+    /// ```text
+    /// fell t=123.0 bitten=2 burned=0 starfall=0 at=310,200;315,204 squads=0,0 near=hunter:12
+    /// lost t=140.0 b=3 kind=wall at=300,190
+    /// ```
+    pub fn losses<W: World>(&mut self, g: &Game<W>) -> String {
+        let mut s = String::new();
+        let t = g.time();
+        let fell = [g.fell_bitten, g.fell_burned, g.fell_starfall];
+        if g.soldiers.len() < self.alive.len() || fell.iter().zip(&self.fell).any(|(a, b)| a < b) {
+            // A new round.
+            self.alive.clear();
+            self.up.clear();
+            self.fell = [0; 3];
+        }
+        let gone: Vec<usize> = (0..self.alive.len()).filter(|&k| self.alive[k] && !g.soldiers[k].alive).collect();
+        if !gone.is_empty() {
+            let at: Vec<String> = gone.iter().map(|&k| format!("{:.0},{:.0}", g.soldiers[k].x, g.soldiers[k].y)).collect();
+            let sq: Vec<String> = gone.iter().map(|&k| g.soldiers[k].squad.to_string()).collect();
+            let d = |i: usize| fell[i].saturating_sub(self.fell[i]);
+            s += &format!("fell t={t:.1} bitten={} burned={} starfall={} at={} squads={}", d(0), d(1), d(2), at.join(";"), sq.join(","));
+            let (x, y) = (g.soldiers[gone[0]].x, g.soldiers[gone[0]].y);
+            if let Some(b) = g.bosses.live.iter().min_by(|a, b| (a.centre.0 - x).hypot(a.centre.1 - y).total_cmp(&(b.centre.0 - x).hypot(b.centre.1 - y))) {
+                s += &format!(" near={}:{:.0}", b.kind.name(), (b.centre.0 - x).hypot(b.centre.1 - y));
+            }
+            s += "\n";
+        }
+        self.alive = g.soldiers.iter().map(|x| x.alive).collect();
+        self.fell = fell;
+        if g.buildings.len() < self.up.len() {
+            self.up.clear();
+        }
+        for (k, b) in g.buildings.iter().enumerate() {
+            if self.up.get(k) == Some(&true) && !b.alive {
+                s += &format!("lost t={t:.1} b={k} kind={} at={:.0},{:.0}\n", b.kind.name(), b.at.0, b.at.1);
+            }
+        }
+        self.up = g.buildings.iter().map(|b| b.alive).collect();
+        s
+    }
+
+    /// **Every 10 s, each squad and where the slime is** (2026-11-30, the
+    /// log review): a squad's living soldiers, their centre, mean health
+    /// and its first soldier's order; and the slime as a coarse map.
+    ///
+    /// The map is the mould grid the world already keeps
+    /// (`World::mould_grid_held`: on the GPU, the one the frame's readout
+    /// summed for the raids and the sound, never a read-back of its own,
+    /// Engine 11-30), summed in squares of `unit` (the units of `at=`),
+    /// one character a square, rows split by `/`: `.` none, else `1`-`9`
+    /// then `a`-`z` for at least 2^(c-1) walkers (`1` one, `2` 2-3, `a`
+    /// 512-1023). About 600 bytes a line on planet 1, 4 KB a minute with
+    /// the squad lines. No line when the world kept no grid that second.
+    ///
+    /// ```text
+    /// squad t=60 q=0 n=12 at=310,200 hp=64 order=move
+    /// slime t=60 unit=32 w=32 h=20 total=24133 ......12a3..../....
+    /// ```
+    pub fn tens<W: World>(&mut self, g: &Game<W>) -> String {
+        let mut s = String::new();
+        let sec = g.time().round() as u64;
+        if !sec.is_multiple_of(10) {
+            return s;
+        }
+        let mut qs: Vec<u8> = g.soldiers.iter().filter(|x| x.alive).map(|x| x.squad).collect();
+        qs.sort_unstable();
+        qs.dedup();
+        for q in qs {
+            let men: Vec<&crate::mould::larder_world::Soldier> = g.soldiers.iter().filter(|x| x.alive && x.squad == q).collect();
+            let n = men.len() as f32;
+            let (x, y, hp) = men.iter().fold((0.0, 0.0, 0.0), |a, m| (a.0 + m.x / n, a.1 + m.y / n, a.2 + m.hp / n));
+            let order = format!("{:?}", men[0].order);
+            let order = order.split(['(', ' ', '{']).next().unwrap_or("").to_lowercase();
+            s += &format!("squad t={sec} q={q} n={} at={x:.0},{y:.0} hp={hp:.0} order={order}\n", men.len());
+        }
+        let (w, h) = g.world.size();
+        let sc = g.world.scale().max(1.0) as usize;
+        // About 32 squares across, a whole number of the grid the raids
+        // and the heart ask for (`sc` cells), so the GPU world can sum it
+        // from the one it keeps.
+        let bin = (w.div_ceil(32).div_ceil(sc) * sc).max(sc);
+        if let Some(grid) = g.world.mould_grid_held(bin) {
+            let (gw, gh) = (w.div_ceil(bin), h.div_ceil(bin));
+            if grid.len() == gw * gh {
+                let total: u64 = grid.iter().map(|&n| n as u64).sum();
+                let rows: Vec<String> = grid.chunks(gw).map(|row| row.iter().map(|&n| grid_char(n)).collect()).collect();
+                s += &format!("slime t={sec} unit={bin} w={gw} h={gh} total={total} {}\n", rows.join("/"));
+            }
+        }
+        s
+    }
+
     /// The second's line (with the commands and the slime's events before
     /// it), and the frame times start again.
     pub fn second<W: World>(&mut self, g: &Game<W>) -> String {
-        let mut s = self.commands(g);
+        let mut s = self.map(g);
+        s += &self.commands(g);
         s += &self.spends(g);
         s += &self.events(g);
+        s += &self.losses(g);
+        s += &self.tens(g);
         let up = |k: fn(&Kind) -> bool| g.buildings.iter().filter(|b| b.up() && k(&b.kind)).count();
         let pumps = up(|k| *k == Kind::Pump);
         let turrets = up(|k| *k == Kind::Turret);
@@ -231,6 +376,7 @@ impl Playlog {
         if sec.is_multiple_of(10) {
             let (taken, _) = g.crystal_takes();
             let c = &g.ceiling;
+            let reached = g.world.crystals_reached();
             let each: Vec<String> = g
                 .world
                 .crystals()
@@ -244,6 +390,11 @@ impl Playlog {
                     if c.guarded.get(i) == Some(&true) {
                         f.push('g');
                     }
+                    // Reached (`r`): the slime has laid tube on it, so it
+                    // smells at `fed_scent` (2026-11-30).
+                    if reached.get(i) == Some(&true) {
+                        f.push('r');
+                    }
                     if f.is_empty() {
                         f.push('-');
                     }
@@ -256,7 +407,7 @@ impl Playlog {
         let p95 = quantile(&mut self.frames, 0.95);
         self.frames.clear();
         s += &format!(
-            "t={:.0} mould={} mass={} soldiers={} squads={} bank={:.0} income={:.0} pumped={:.0} shots={} killed={} pumps={pumps} turrets={turrets} walls={walls} other={other} charge={full:.0} took={:.3} stuck={} p50={p50:.1} p95={p95:.1} ceiling={} landed={} heart={}{}\n",
+            "t={:.0} mould={} mass={} soldiers={} squads={} bank={:.0} income={:.0} pumped={:.0} shots={} killed={} pumps={pumps} turrets={turrets} walls={walls} other={other} charge={full:.0} took={:.3} stuck={} p50={p50:.1} p95={p95:.1} ceiling={} cap={} landed={} heart={} by_fire={} by_turret={} by_mortar={} by_hunter={} lost={}{}{}\n",
             g.time(),
             g.mould,
             g.world.mass(),
@@ -274,13 +425,50 @@ impl Playlog {
             // slime spends near its most, which the walkers alone could
             // not tell), and its crystal heart, members/most, or - .
             g.ceiling.now,
+            // The engine's birth cap under the ceiling (`Ceiling::cap`,
+            // 2026-11-30, the slime behaviour plan: growth waiting on the
+            // pace, not on food or room).
+            g.ceiling.cap,
             g.ceiling.start,
             g.origin_hud().map_or("-".to_string(), |(m, most)| format!("{m}/{most}")),
+            // Kills by source and buildings lost (2026-11-30, the log
+            // review): `killed` alone could not say what did the work.
+            g.fire_killed,
+            g.turret_killed,
+            g.mortar_killed,
+            g.hunter_killed,
+            g.lost_buildings,
+            self.life_words(g),
             // The ledger's totals (2026-11-30): food in by kind and out by
             // kind, nonzero ones only, as `in_drain=` and `out_soldier=`.
             ledger_words(&g.ledger),
         );
         s
+    }
+}
+
+impl Playlog {
+    /// **The slime's births and deaths this second** (2026-11-30, the log
+    /// review and the slime behaviour plan: whether its growth waits on
+    /// food, room or the ceiling), as ` born= starved= withered=` this
+    /// second and ` ready= specks=` now (`World::slime_life`), on worlds
+    /// that count them (the GPU's); nothing on others. The first second
+    /// gives the totals since the landing.
+    fn life_words<W: World>(&mut self, g: &Game<W>) -> String {
+        let Some(now) = g.world.slime_life() else { return String::new() };
+        let was = self.life.filter(|w| w.born <= now.born && w.starved <= now.starved && w.withered <= now.withered).unwrap_or_default();
+        self.life = Some(now);
+        format!(" born={} starved={} withered={} ready={} specks={}", now.born - was.born, now.starved - was.starved, now.withered - was.withered, now.ready, now.specks)
+    }
+}
+
+/// A coarse square's walkers as one character: `.` none, else the bit
+/// length of the count as `1`-`9` then `a`-`z` (`slime` lines).
+fn grid_char(n: u32) -> char {
+    match 32 - n.leading_zeros() {
+        0 => '.',
+        b @ 1..=9 => char::from(b'0' + b as u8),
+        b => char::from(b'a' + (b - 10).min(25) as u8),
     }
 }
 
@@ -525,6 +713,42 @@ mod tests {
             assert_eq!(parts[3], ["h", "g"].get(j).copied().unwrap_or("-"), "{w}");
         }
         assert_eq!(read(&text).secs.len(), 1, "the second reads back as before");
+    }
+
+    /// The map once, losses as they happen, squads and the slime's coarse
+    /// map every 10 s (2026-11-30, the log review).
+    #[test]
+    fn a_log_writes_the_map_losses_squads_and_slime() {
+        let mut g = Game::new(race_world(1, 1, 1_000), Rules::default(), 1);
+        let mut log = Playlog::default();
+        let mut text = String::new();
+        for sec in 1..=10 {
+            for _ in 0..g.rules.tps {
+                g.step();
+            }
+            if sec == 5 {
+                g.soldiers[0].alive = false;
+                g.fell_burned += 1;
+            }
+            text += &log.second(&g);
+        }
+        eprintln!("{text}");
+        let n = g.world.crystals().len();
+        assert_eq!(text.matches("map crystal=").count(), n, "each crystal once");
+        assert_eq!(text.matches("map larder=").count(), 1);
+        let fell: Vec<&str> = text.lines().filter(|l| l.starts_with("fell ")).collect();
+        assert_eq!(fell.len(), 1, "{fell:?}");
+        assert!(fell[0].starts_with("fell t=5.0 bitten=0 burned=1 starfall=0 at=") && fell[0].contains(" squads=0"), "{}", fell[0]);
+        assert!(text.lines().any(|l| l.starts_with("squad t=10 q=0 n=") && l.contains(" order=")), "a squad line at 10 s");
+        let slime = text.lines().find(|l| l.starts_with("slime t=10 ")).expect("the CPU world sums its grid");
+        let (w, h) = (slime.split(" w=").nth(1).unwrap().split(' ').next().unwrap(), slime.split(" h=").nth(1).unwrap().split(' ').next().unwrap());
+        let map = slime.rsplit(' ').next().unwrap();
+        assert_eq!(map.split('/').count(), h.parse::<usize>().unwrap(), "{slime}");
+        assert!(map.split('/').all(|r| r.len() == w.parse::<usize>().unwrap()), "{slime}");
+        assert!(map.chars().any(|c| c != '.' && c != '/'), "the slime shows: {slime}");
+        assert!(text.contains(" by_fire=") && text.contains(" lost=0"), "kills by source");
+        assert_eq!(read(&text).secs.len(), 10, "the seconds read back as before");
+        assert_eq!((grid_char(0), grid_char(1), grid_char(3), grid_char(512), grid_char(u32::MAX)), ('.', '1', '2', 'a', 'w'));
     }
 
     /// The slime's events (`Playlog::events`, 2026-11-20): a mini-boss's

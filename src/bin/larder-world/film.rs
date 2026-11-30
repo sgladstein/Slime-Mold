@@ -357,7 +357,7 @@ fn film_end_beat() {
 /// switch may be preset as the command line's `try=` would
 /// (`FILM_TRY=feel,crystal_regrow`), and `FILM_PICK=crystal_regrow`
 /// turns one on from the page itself, so the picture shows a pick
-/// waiting for Restart. `FILM_UI=2` for 200%.
+/// waiting for Restart. `FILM_UI=2` for 200%; `FILM_RUN=1` plays planet 1 of a dev run.
 ///
 /// `FILM=DIR cargo test --release --bin larder-world film_pause --
 /// --ignored --nocapture`
@@ -376,7 +376,21 @@ fn film_pause() {
     for t in env("FILM_TRY").unwrap_or_default().split(',').filter(|t| !t.is_empty()) {
         args.keys.extend(slime_mould::build::switches::keys_of(slime_mould::build::switches::parse_try(t).unwrap().1));
     }
+    // FILM_RUN=1: planet 1 of a dev run from the start menu, so the
+    // menu shows the run, Skip planet and End run (2026-11-30).
+    let in_run = env("FILM_RUN").is_some();
+    if in_run {
+        let mut r = Run::new(1);
+        r.dev = true;
+        args.run = Some(r);
+    }
+    let base = args.clone();
     let mut app = offscreen(args, size, &device, &queue).unwrap();
+    if in_run {
+        app.base = Some((base, true));
+        app.run = app.args.run.clone();
+        app.run_file = Some(std::path::Path::new(&dir).join("run.txt"));
+    }
     if let Some(u) = env("FILM_UI") {
         app.canvas.as_mut().unwrap().ui.user = u.parse().unwrap();
     }
@@ -403,12 +417,14 @@ fn film_pause() {
     }
 }
 
-/// Opens pause menu page `page` (`main`: as Esc left it; `experiments`,
+/// Opens pause menu page `page` (`main`: as Esc left it; `endrun`: End
+/// run's confirm page (with `FILM_RUN`); `experiments`,
 /// with `pick`'s switch turned to its first choice off the default from
 /// the page, as a click on it would).
 fn film_pause_page(app: &mut App, page: &str, pick: Option<&str>) {
     match page {
         "main" => {}
+        "endrun" => app.hud.show_end_run(),
         "experiments" => {
             app.hud.show_experiments();
             if let Some(key) = pick {

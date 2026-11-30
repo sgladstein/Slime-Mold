@@ -2,7 +2,7 @@
 title: Art direction for Larder World (the style guide)
 kind: look
 status: open
-updated: 2026-11-28
+updated: 2026-11-30
 sources:
   - Reports/art-review-2026-11-14/README.md
   - Reports/biome-ground-2026-11-15/README.md
@@ -16,6 +16,7 @@ sources:
   - Reports/fallen-soldier-2026-11-18/README.md
   - Reports/flinch-look-2026-11-17/README.md
   - Reports/ground-edges-2026-11-14/README.md
+  - Reports/hud-review-2026-11-30/README.md
   - Reports/levelgen-review-2026-11-14/README.md
   - Reports/lure-rings-2026-11-18/README.md
   - Reports/mini-boss-look-2026-11-16/README.md
@@ -131,6 +132,14 @@ The 11-24 polish review ranks fifteen spots that still look unfinished, worst fi
 7. **The HUD serves the fight.** In play the HUD covers at most about 15% of
    the screen, collapses when nothing is selected, and never sits over what
    the camera opens on. Its look stays the `theme` set in `ui.rs`.
+   One glyph, one meaning (owner 2026-11-30: Harden and Repair had shared
+   the chevron): no two buttons share an icon unless they do the same
+   thing, and a building's buttons keep one slot each, Repair first and
+   Demolish last. Where the card is too narrow for names, a square button
+   still shows one word under its icon (his pick B; [HUD review](../../Reports/hud-review-2026-11-30/README.md)).
+   A button's name is one phrase, never a label and a colon ("Defend", not
+   "Fire: defend"); an empty gun strip is one quiet line, not a box; the
+   coaching line stands clear of the chips on the bar's top edge.
    The mouse cursor says what a click will do (owner 11-21): a crosshair
    while a squad is commanded, its own look for every command waiting for a
    point, the arrow lit over anything clickable; all drawn by the game as

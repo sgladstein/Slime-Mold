@@ -761,7 +761,7 @@ fn the_squad_modes_keys_do_what_the_card_says() {
     assert_eq!(key_of("Attack-move"), Some(KeyCode::KeyR));
     // The fire button (X) and Hold fire (Z) are two buttons (owner
     // 2026-11-21 05:04Z); Formation (T) opens its page.
-    assert_eq!(key_of("Fire: defend"), Some(KeyCode::KeyX));
+    assert_eq!(key_of("Defend"), Some(KeyCode::KeyX));
     assert_eq!(key_of("Hold fire"), Some(KeyCode::KeyZ));
     assert_eq!(key_of("Blob, tight"), Some(KeyCode::KeyT));
     // The sixth column (owner 2026-11-21 06:21Z): Heal, Pump and the wall
@@ -827,7 +827,7 @@ fn hold_fire_toggles_apart_from_the_fire_mode_and_the_formation_page_picks() {
     // Switched while held, they keep holding and fire that way once let go.
     app.hud_event(HudEvent::Command { id: FIRE }).unwrap();
     assert!(all(&app, Stance::HoldFire));
-    assert!(app.model(None, None).commands.iter().any(|c| c.id == FIRE && c.name == "Fire: defend"));
+    assert!(app.model(None, None).commands.iter().any(|c| c.id == FIRE && c.name == "Defend"));
     app.hud_event(HudEvent::Command { id: HOLD_FIRE }).unwrap();
     assert!(all(&app, Stance::Defend), "let go, back to the mode picked: {:?}", stances(&app));
     // The Formation page (2026-11-28): the four shapes, the current one
@@ -1350,6 +1350,59 @@ fn start_on_planet_skips_to_its_shop_with_the_average_pay() {
     app.menu_event(StartEvent::NextLevel).unwrap();
     assert!(!app.in_menu());
     assert_eq!(app.args.run.as_ref().map(|r| r.depth), Some(5));
+}
+
+/// **A run can be ended mid-planet** (owner 2026-11-30: before, only the
+/// shop or star map could give a run up, so planet 1 never could): the
+/// pause menu's End run, confirmed, gives the run up on planet 1. Its save
+/// and the planet's are gone, it is kept on the Past runs page, and the
+/// start menu shows with no run to go back to.
+#[test]
+fn a_run_ends_from_the_pause_menu() {
+    let Some((device, queue)) = gpu() else { return };
+    let dir = std::env::temp_dir().join(format!("larder-end-run-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let base = run_base();
+    let mut a = base.clone();
+    a.run = Some(Run::new(1));
+    let mut app = offscreen(a, (1280, 720), &device, &queue).unwrap();
+    app.base = Some((base.clone(), true));
+    app.run_file = Some(dir.join("run.txt"));
+    app.run = app.args.run.clone();
+    app.parked = Some(start_menu(&base));
+    while app.game.as_ref().unwrap().time() < 3.0 {
+        app.step(1.0 / 15.0);
+    }
+    assert!(app.planet_open());
+    app.save_run();
+    assert!(dir.join("run.txt").exists());
+    app.hud_event(HudEvent::Menu(MenuItem::EndRun)).unwrap();
+    assert!(app.in_menu() && app.run.is_none() && app.args.run.is_none());
+    assert!(!dir.join("run.txt").exists(), "the run's save is deleted");
+    assert!(!dir.join("planet.sav").exists(), "no planet to go back to");
+    let m = app.menu.as_ref().unwrap();
+    assert!(!m.run_live);
+    assert!(m.notice.as_deref().is_some_and(|n| n.starts_with("Run given up on planet 1")), "{:?}", m.notice);
+    assert!(m.runs.first().is_some_and(|r| r.end == "given up" && r.depth == 1), "kept on Past runs");
+    // In a dev run the pause menu also skips the planet, as the shop does.
+    let mut a = base.clone();
+    let mut r = Run::new(1);
+    r.dev = true;
+    a.run = Some(r);
+    let mut app = offscreen(a, (1280, 720), &device, &queue).unwrap();
+    app.base = Some((base.clone(), true));
+    app.run_file = Some(dir.join("run.txt"));
+    app.run = app.args.run.clone();
+    app.parked = Some(start_menu(&base));
+    app.step(1.0 / 15.0);
+    assert_eq!(app.model(None, None).pause_skip, Some(1));
+    app.hud_event(HudEvent::Menu(MenuItem::SkipPlanet)).unwrap();
+    assert!(app.in_menu());
+    let r = app.run.as_ref().unwrap();
+    assert_eq!((r.depth, r.stars.as_slice()), (2, &[0u8][..]));
+    assert!(dir.join("run.txt").exists(), "the run carries on, saved");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// **A planet left mid-game carries on** (save and resume A, Milestone 2,

@@ -27,6 +27,16 @@ pub const WALL_WORN: f32 = 1.0;
 /// owner, 2026-11-28 17:35Z: "You probably shouldn't be able to repair
 /// while it is actively being attacked").
 pub const REPAIR_CALM: f32 = 3.0;
+/// Dish cells past a building's footprint (a wall's half width) where
+/// slime stops it mending or hardening (`Game::slime_near`). The owner,
+/// 2026-11-30 17:24Z: a wall worn right through was no longer "attacked",
+/// so it could be repaired with the slime sitting on its rubble (and the
+/// rebuilt rubble pushed the slime out): "proximity to slime should be
+/// what causes building to not repair, not specifically being attacked".
+pub const REPAIR_NEAR: f32 = 2.0;
+/// Walkers within `REPAIR_NEAR` that count as slime there: a stray one or
+/// two passing by doesn't stop the work.
+pub const REPAIR_SLIME: u32 = 3;
 
 /// Seconds a building takes to repair itself from nothing to whole (a wall
 /// per `WALL_RAISE_LEN` of its length; `Game::repair_secs`). Owner
@@ -122,6 +132,54 @@ impl<W: World> Game<W> {
         self.hit_at.get(b).is_some_and(|&t| t > 0 && now.saturating_sub(t) < (REPAIR_CALM * self.rules.tps as f32) as u64)
     }
 
+    /// **Slime is on or by building `b`** (owner 2026-11-30 17:24Z):
+    /// `REPAIR_SLIME` walkers or more within `REPAIR_NEAR` dish cells of
+    /// its footprint, a wall's along its whole line, rubble included. Read
+    /// off the mould grid the rules already share (`World::mould_grid` at
+    /// a dish cell a square, as of the last game second), so it costs no
+    /// read-back of its own; only the cells round the building are summed.
+    pub fn slime_near(&self, b: usize) -> bool {
+        let Some(bd) = self.buildings.get(b) else { return false };
+        let sc = self.s();
+        let bin = (sc as usize).max(1);
+        let Some(grid) = self.world.mould_grid(bin) else { return false };
+        let (w, h) = self.world.size();
+        let (gw, gh) = (w.div_ceil(bin), h.div_ceil(bin));
+        let (a, z, r) = match bd.kind {
+            Kind::Wall { to } => (bd.at, to, (self.rules.wall_width / 2.0 + REPAIR_NEAR) * sc),
+            _ => (bd.at, bd.at, (self.rules.build.touch + REPAIR_NEAR) * sc),
+        };
+        let bf = bin as f32;
+        let lo = |v: f32| ((v - r) / bf).floor().max(0.0) as usize;
+        let hi = |v: f32, n: usize| (((v + r) / bf).ceil().max(0.0) as usize).min(n);
+        let (x0, x1) = (lo(a.0.min(z.0)), hi(a.0.max(z.0), gw));
+        let (y0, y1) = (lo(a.1.min(z.1)), hi(a.1.max(z.1), gh));
+        let mut n = 0u32;
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let c = grid.get(y * gw + x).copied().unwrap_or(0);
+                if c == 0 {
+                    continue;
+                }
+                let p = ((x as f32 + 0.5) * bf, (y as f32 + 0.5) * bf);
+                let q = nearest_on(a, z, p);
+                if (p.0 - q.0).hypot(p.1 - q.1) <= r {
+                    n += c;
+                    if n >= REPAIR_SLIME {
+                        return true;
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    /// Building `b`'s mending or hardening waits: slime on or by it
+    /// (`slime_near`), or it was hurt within `REPAIR_CALM` s (`attacked`).
+    pub fn held(&self, b: usize) -> bool {
+        self.attacked(b) || self.slime_near(b)
+    }
+
     /// Seconds until attacked building `b` can be mended, if it is.
     pub fn calm_left(&self, b: usize) -> Option<f32> {
         let t = *self.hit_at.get(b)?;
@@ -171,7 +229,7 @@ impl<W: World> Game<W> {
         } else {
             1.0 - bd.hp / bd.max_hp.max(1.0)
         };
-        (bd.touching == 0 && !self.attacked(b)).then(|| share * self.repair_secs(b))
+        (bd.touching == 0 && !self.held(b)).then(|| share * self.repair_secs(b))
     }
 
     /// Building `b` was told to repair itself and is not whole yet.
@@ -307,7 +365,7 @@ impl<W: World> Game<W> {
         if matches!(bd.kind, Kind::Wall { .. }) {
             return self.mend_wall_turn(b, dt);
         }
-        if bd.touching > 0 || self.attacked(b) {
+        if bd.touching > 0 || self.held(b) {
             return;
         }
         let secs = self.repair_secs(b);
@@ -334,7 +392,7 @@ impl<W: World> Game<W> {
     /// evicts walkers there). Paid at its price's share as it lands.
     fn mend_wall_turn(&mut self, b: usize, dt: f32) {
         let (need, whole, placed) = self.wall_need(b);
-        if whole <= 0.0 || placed <= 0.0 || self.attacked(b) {
+        if whole <= 0.0 || placed <= 0.0 || self.held(b) {
             return;
         }
         if self.mending.len() <= b {
@@ -348,7 +406,7 @@ impl<W: World> Game<W> {
         // A fresh read first: worn since the last, the slime is at it, and
         // the work waits (owner 17:35Z).
         self.wall_check(b);
-        if self.attacked(b) {
+        if self.held(b) {
             self.mending[b] = 0.0;
             return;
         }
