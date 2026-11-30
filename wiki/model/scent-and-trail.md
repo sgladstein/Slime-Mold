@@ -92,9 +92,14 @@ changed no game; with the charge the planet 2 bots fell sooner on 10 of
   smell channels and palates; a free far smell from log smell; smell on
   the wind; lost crystals that call the slime back; walking-distance maps
   on the GPU; ideas from the model. Which to prototype first is Scott's.
-- The behaviour plan's phase A (11-30): lost crystals get their smell back,
-  the far smell and specks lead to crystals the slime does not hold
-  ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
+- The behaviour plan, after its review (11-30): the far smell leads every
+  calm walker to crystals the slime does not hold, then to the squad's
+  pumps and soldiers; crystals it does not hold smell full. Its review
+  found the Sprawler's fed walkers, 79% of the body by 10:00, read the
+  crystals' scent backwards (`thread_shuttle`), and specks are held to the
+  body by the tether
+  ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md),
+  [review](../../Reports/slime-behaviour-plan-2026-11-30/review.md)).
 
 ## Sources
 

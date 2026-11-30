@@ -207,6 +207,9 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
    mould grid moved to word 16, WSTAT_BYTES 64): time 4K before/after it.
    The PC is busy with bot curves overnight; the retime waits for the
    `gpu-timing.lock` and runs alone, never beside a curve.
+   Also time #1007 (11-30: GPU born/life/count counters in engine.wgsl,
+   wstat grid moved to word 20, WSTAT_BYTES 80): atomics in the walker
+   pass, so 4K step time before and after it.
 5. D8 is decided (Scott 11-28 05:38Z, "Keep it, no new twins"): nothing.
 
 ## Tools, where to look
@@ -230,5 +233,9 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `fell` and `lost` lines, a `squad` line per squad and a coarse `slime`
   map every 10 s (from `World::mould_grid_held`, never a read-back of its
   own), `cap=` and kills by source on `t=`, and the camera's `at=` on
-  `frames`. Still missing there: GPU births, deaths and `reached` counters,
-  wall health, burning cells, drops, a mid-planet save.
+  `frames`. Then (third PR) GPU counters in the readout: `wstat` 16-18
+  born/starved/withered running totals, 19 specks out, the grid moved to
+  word 20 (`WSTAT_BYTES` 80), the `reached` buffer copied (`RO_REACHED`);
+  the log's `born= starved= withered= ready= specks=` and crystal flag
+  `r`. Still missing: wall health, burning cells, drops. Saves during his
+  play (F9 or every 3 min) are Scott's call, on the review page.

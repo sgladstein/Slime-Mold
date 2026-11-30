@@ -2360,7 +2360,11 @@ impl Hud {
             return;
         }
         let (sw, sh) = (c.screen.0 as f32, c.screen.1 as f32);
-        let foot = if self.bottom > 0.0 { self.bottom } else { sh };
+        // Clear of the chips that ride on the bar's top edge (the idle
+        // soldiers and the groups, 30 units over the selection panel):
+        // until the HUD review (2026-11-30) it stood 16 units over the bar,
+        // and at 150% UI on a 4K screen it sat on "4 idle".
+        let foot = if self.bottom > 0.0 { self.bottom - 24.0 * s } else { sh };
         let px = 16.0 * s;
         let lead = c.atlas.measure(Weight::SemiBold, 13.0 * s, step) + 34.0 * s;
         let w = (c.atlas.measure(Weight::Medium, px, words) + lead + 22.0 * s).min(sw - 32.0 * s);
@@ -3170,17 +3174,20 @@ impl Hud {
         // review, 11-24, finding 6: four blank boxes beside the gun's name
         // said nothing).
         if l.cards.is_empty() {
+            // One quiet line where the cards will go, no box (the HUD
+            // review, 2026-11-30: a bordered well with two lines, "No gun
+            // cards yet / the shop sells them", read as an empty form
+            // field across a fifth of the bar on planet 1). The strip
+            // keeps its width: it follows the widest gun's slots, never
+            // what is in them (the owner's steady HUD, 11-20).
             let well = Rect::new(x, y, slots as f32 * cell + (slots - 1) as f32 * gap, cell);
-            c.rrect(well, (7.0 * s).min(well.h / 2.0), [255, 255, 255, 7]);
-            c.outline(well, (7.0 * s).min(well.h / 2.0), 1.0, [255, 255, 255, 16]);
-            let room = well.w - 14.0 * s;
-            let (one, two) = ("No gun cards yet", "the shop sells them");
-            if room >= c.atlas.measure(Weight::Medium, 12.0 * s, two) && slots > 1 {
-                c.text(Weight::SemiBold, 12.5 * s, (well.x + well.w / 2.0, well.y + well.h / 2.0 - 2.0 * s), Align::Centre, one, alpha(MUTED, 0.95));
-                c.text(Weight::Medium, 12.0 * s, (well.x + well.w / 2.0, well.y + well.h / 2.0 + 13.0 * s), Align::Centre, two, alpha(MUTED, 0.7));
-            } else {
-                c.text_fit(Weight::Medium, 11.5 * s, (well.x + well.w / 2.0, well.y + well.h / 2.0 + 4.0 * s), Align::Centre, "No cards", room, alpha(MUTED, 0.85));
-            }
+            let room = well.w - 8.0 * s;
+            let mid = (well.x + well.w / 2.0, well.y + well.h / 2.0 + 4.5 * s);
+            let line = ["Gun cards come from the shop", "Cards: from the shop", "No cards"]
+                .into_iter()
+                .find(|t| c.atlas.measure(Weight::Medium, 12.0 * s, t) <= room)
+                .unwrap_or("No cards");
+            c.text_fit(Weight::Medium, 12.0 * s, mid, Align::Centre, line, room, alpha(MUTED, 0.8));
             x = well.right() + gap;
         }
         for i in 0..slots {
@@ -4180,10 +4187,7 @@ fn tile_word(c: &Canvas, name: &str, px: f32, max: f32) -> String {
         "Harvest crystal" => Some("Harvest"),
         "Drain crystal" => Some("Drain"),
         "Buy soldier" => Some("Soldier"),
-        "Fire: defend" => Some("Defend"),
-        "Fire: free" => Some("Free fire"),
-        "Fire: hold" | "Hold fire: on" => Some("Hold fire"),
-        "Fire: mixed" => Some("Mixed"),
+        "Mixed fire" => Some("Mixed"),
         "Rally point" => Some("Rally"),
         "Lay road" => Some("Road"),
         "Sow slime" => Some("Sow"),
@@ -4728,7 +4732,7 @@ mod tests {
                 ("Attack-move", KeyCode::KeyR, None),
                 ("Guard", KeyCode::KeyF, None),
                 ("Drain a crystal", KeyCode::KeyG, None),
-                ("Fire: defend", KeyCode::KeyX, None),
+                ("Defend", KeyCode::KeyX, None),
                 ("Heal", KeyCode::KeyL, None),
                 ("Buy a soldier", KeyCode::KeyB, Some("400")),
                 ("Pump", KeyCode::KeyU, Some("500")),

@@ -21,9 +21,21 @@ Scott paused all work (11-27 23:02Z) to move accounts. State:
   next to ready parents, not food. Phases: A crystal economy (steadier
   hold, held/lost/never state, far smell and specks to free crystals,
   garrison), B one colony stance, C memory, D tier temperaments, E log.
-  Waiting on Scott's card (how many crystals a slime wants; recommended
-  each type its own way, the Sprawler all). Nothing tuned. Next: phase A
-  on a branch once he answers.
+  Scott answered 19:35Z ([decisions](../wiki/decisions-game.md)): never
+  idle (spread, hunt soldiers or hunt pumps when he is far); a lost
+  crystal may be retaken or given up, by type and situation; each type
+  its own way, but given time and no pressure every slime takes every
+  crystal and reaches its 3x roof. 19:36Z he asked for an independent
+  adversarial review before building: [review.md](../Reports/slime-behaviour-plan-2026-11-30/review.md).
+  It found births (a free cell and a free walker place, `child_of`'s mask
+  over the next power of two), not crystals, held growth; specks are
+  tethered (`tether` 2 applies to roaming walkers); 79% of the Sprawler is
+  fed and reads crystal smell x -3; a ceiling-based stance would settle at
+  three crystals. His 19:54Z card: each crystal grows it (the 3x roof needs
+  most of the planet's charge). Order now in `plan.md`, *After the review*:
+  counters, three control runs, then each crystal grows it, far smell to
+  unheld crystals then pumps and soldiers, unheld crystals smell full,
+  unguarded hold capped; births' numbers to Scott. Nothing tuned yet.
 
 - **Merged since 11-24:** #836 (D7: `run::ORIGIN_ARMOUR`, planet 4 at 15),
   #848 (no mini-boss forms or regroups on a live heart, `Game::on_heart`:

@@ -261,11 +261,15 @@ const _: () = assert!(MAX_PILES == crate::mould::big::PANIC_PILES, "a panicking 
 /// the walkers asleep (12) and on full scar (13, both `count`), then the
 /// blows scar tissue shrugged off (14, a running total as the struck's,
 /// 11-25), then the slime's parents ready to bud under its ceiling (15,
-/// `capcount`, 2026-11-29). The
+/// `capcount`, 2026-11-29), then for the play log (2026-11-30, the log
+/// review: a thread could not tell from the log whether growth waited on
+/// food, room or the ceiling) running totals of the walkers born (16),
+/// starved or culled (17) and withered (18), and the specks out roaming
+/// now (19, `count`). The
 /// mould grid follows (`Engine::record_count`), room for squares down to a
 /// game cell or `GRID_MIN` dish cells, whichever is smaller
 /// (`Engine::grid_max`).
-pub const WSTAT_BYTES: usize = 64;
+pub const WSTAT_BYTES: usize = 80;
 
 /// The smallest mould grid square the wall counters have room for, in
 /// dish cells, where the scale is bigger: the campaign's and the player
@@ -2585,6 +2589,8 @@ impl Engine {
         self.queue.write_buffer(&self.bites, 0, &vec![0u8; self.cells as usize * 4]);
         self.queue.write_buffer(&self.wstat, 0, &[0u8; 16]);
         self.queue.write_buffer(&self.wstat, 56, &[0u8; 4]);
+        // The births and deaths' running totals (words 16-18).
+        self.queue.write_buffer(&self.wstat, 64, &[0u8; 12]);
         self.walled = !d.wall.is_empty();
         self.ground_world = ground_bits(d);
         assert_eq!(d.kind.is_empty(), self.kinds == 1, "a dish with this engine's mix");
@@ -3953,6 +3959,8 @@ impl Engine {
         enc.clear_buffer(&self.wstat, 16, Some(8));
         // Words 12 (asleep) and 13 (on full scar).
         enc.clear_buffer(&self.wstat, 48, Some(8));
+        // Word 19 (specks out).
+        enc.clear_buffer(&self.wstat, 76, Some(4));
         if gw * gh > 0 {
             enc.clear_buffer(&self.wstat, WSTAT_BYTES as u64, Some(4 * (gw * gh) as u64));
         }

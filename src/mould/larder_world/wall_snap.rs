@@ -11,18 +11,24 @@
 //! and a wall meant to close a gap had to be ended by eye: a cell short
 //! left the slime a way round its end.
 //!
-//! `Game::wall_snap` turns the drag into the wall that is laid:
-//! - **Start.** A press on a blocker (rock, a standing wall) slides
-//!   forward to where open ground starts along the drag. A press on open
-//!   ground with a blocker just behind it (within `SNAP_WIDTHS` wall
-//!   widths) reaches back to it.
-//! - **End.** The wall stops at the first blocker along the drag, however
-//!   far past it the cursor goes. A release on open ground with a blocker
-//!   just ahead (within `SNAP_WIDTHS`) reaches on to it.
-//! - **Overlap.** Each end that meets a blocker is pushed `LAP_WIDTHS`
-//!   wall widths into it (less if the blocker is thinner, so it never pokes
-//!   out the far side), and the wall's round end adds half a width more:
-//!   on a slanted rock face the wall's side still meets the rock.
+//! `Game::wall_snap` turns the drag into the wall that is laid. It only
+//! ever shortens the drag, never lengthens it:
+//! - **End.** The wall goes as far as the release, but no more than
+//!   `LAP_WIDTHS` wall widths into the first blocker (rock, a standing
+//!   wall, deep water) along the drag, however far past it the cursor
+//!   goes; and never out the far side of a thin blocker. A release on open
+//!   ground short of the rock stays where it is.
+//! - **Start.** A press deeper in a blocker than `LAP_WIDTHS` starts that
+//!   far in from where open ground begins along the drag.
+//! - Dragged through the rock, a wall's end sits a wall width in, and its
+//!   round end adds half a width more: on a slanted rock face the wall's
+//!   side still meets the rock, so nothing squeezes round.
+//!
+//! **Rejected (his play, 2026-11-30 19:56Z): reaching on to rock** a little
+//! past the release or behind the press (`SNAP_WIDTHS` 2 wall widths, PR
+//! #997). "I don't like the snap ... you can make it slightly shorter if
+//! you want, right now you cannot because if you get close to the wall it
+//! snap longer."
 //!
 //! **Deep water stops a wall too** (`STOP_AT_WATER`; his card,
 //! 2026-11-30 18:37Z, "Stop at rock and water", over crossing it). The
@@ -39,11 +45,7 @@
 
 use super::*;
 
-/// How far, in wall widths, a drag's end reaches on to a blocker just past
-/// it (and its start back to one just behind it).
-pub const SNAP_WIDTHS: f32 = 2.0;
-
-/// How far, in wall widths, an end that meets a blocker is pushed into it.
+/// How far, in wall widths, a wall's end may go into a blocker.
 pub const LAP_WIDTHS: f32 = 1.0;
 
 /// Whether deep water stops a wall as rock does (see the module notes).
@@ -60,10 +62,9 @@ impl<W: World> Game<W> {
         }
     }
 
-    /// The wall a drag from `from` to `to` (fine cells) lays: started on
-    /// open ground, stopped at the first blocker, each end that meets one
-    /// lapped into it (module notes). None if the drag crosses no open
-    /// ground at all.
+    /// The wall a drag from `from` to `to` (fine cells) lays: the drag,
+    /// with each end held to at most a lap into the first blocker it
+    /// meets (module notes). None if the drag crosses no open ground.
     pub fn wall_snap(&self, from: (f32, f32), to: (f32, f32)) -> Option<((f32, f32), (f32, f32))> {
         let ww = self.rules.wall_width * self.s();
         let len = (to.0 - from.0).hypot(to.1 - from.1);
@@ -86,9 +87,8 @@ impl<W: World> Game<W> {
             }
             d
         };
-        let reach = SNAP_WIDTHS * ww;
-
-        // Start: the first open sample along the drag.
+        // Start: the first open sample along the drag; a press in a
+        // blocker keeps its spot up to a lap in from that edge.
         let mut t0 = 0.0;
         while stops(t0) {
             t0 += step;
@@ -96,33 +96,15 @@ impl<W: World> Game<W> {
                 return None;
             }
         }
-        let a = if t0 > 0.0 {
-            // Back onto the blocker it slid off.
-            t0 - step - lap(t0 - step, -1.0)
-        } else {
-            // On open ground: reach back to a blocker just behind.
-            let mut back = step;
-            while back <= reach && !stops(-back) {
-                back += step;
-            }
-            if back <= reach { -back - lap(-back, -1.0) } else { 0.0 }
-        };
+        let a = if t0 > 0.0 { (t0 - step - lap(t0 - step, -1.0)).max(0.0) } else { 0.0 };
 
-        // End: the first blocker past the start, else the release point,
-        // reaching on to a blocker just past it.
+        // End: the release, held to a lap into the first blocker past the
+        // start.
         let mut t = t0;
         while t + step <= len && !stops(t + step) {
             t += step;
         }
-        let b = if t + step <= len {
-            t + step + lap(t + step, 1.0)
-        } else {
-            let mut on = len;
-            while on <= len + reach && !stops(on) {
-                on += step;
-            }
-            if on <= len + reach { on + lap(on, 1.0) } else { len }
-        };
+        let b = if t + step <= len { (t + step + lap(t + step, 1.0)).min(len) } else { len };
         Some((at(a), at(b)))
     }
 }
@@ -179,17 +161,20 @@ mod tests {
     }
 
     #[test]
-    fn a_release_just_short_of_rock_reaches_on_to_it() {
+    fn a_drag_is_never_lengthened() {
+        // Released short of the rock, or a little into it, the wall ends
+        // where the mouse let go (his play, 19:56Z: no snap longer).
         let g = rocky();
-        let short = 200.5 - 0.6 * SNAP_WIDTHS * ww(&g);
-        let (_, b) = g.wall_snap((150.5, 300.5), (short, 300.5)).unwrap();
-        assert!(b.0 > 200.0, "{b:?}");
-        let far = 199.5 - 2.0 * SNAP_WIDTHS * ww(&g);
-        let (_, b) = g.wall_snap((150.5, 300.5), (far, 300.5)).unwrap();
-        assert_eq!(b.0, far, "too far short to reach");
-        // A press just short of rock reaches back to it.
+        for x in [180.5, 196.5, 199.5, 202.5] {
+            let (a, b) = g.wall_snap((150.5, 300.5), (x, 300.5)).unwrap();
+            assert_eq!((a, b), ((150.5, 300.5), (x, 300.5)));
+        }
+        // A press on open ground just short of rock starts there.
         let (a, _) = g.wall_snap((221.5, 300.5), (260.5, 300.5)).unwrap();
-        assert!(a.0 < 220.0, "{a:?}");
+        assert_eq!(a, (221.5, 300.5));
+        // A press a little into the rock keeps its spot.
+        let (a, _) = g.wall_snap((218.5, 300.5), (260.5, 300.5)).unwrap();
+        assert_eq!(a, (218.5, 300.5));
     }
 
     #[test]
@@ -213,12 +198,11 @@ mod tests {
     #[test]
     fn a_snapped_wall_seals_the_gap_it_was_dragged_across() {
         // The corridor between the band (x ..220) and the pillar (x 300..)
-        // runs the map's height. A wall dragged across it on a slant, each
-        // end released a little short of the rock, cuts it in two: no
-        // path of open cells, corners included, from above it to below.
-        for (from, to) in [((230.5, 290.5), (289.5, 318.5)), ((231.5, 330.5), (290.5, 280.5)), ((229.0, 300.0), (292.0, 301.0))] {
+        // runs the map's height. A wall dragged across it on a slant from
+        // deep in the band to past the pillar cuts it in two: no path of
+        // open cells, corners included, from above it to below.
+        for (from, to) in [((206.5, 286.5), (340.5, 330.5)), ((205.5, 340.5), (345.5, 270.5)), ((203.0, 300.0), (330.0, 302.0))] {
             let mut g = rocky();
-            // (Laid as dragged, the first fails: checked 2026-11-30.)
             let (a, b) = g.wall_snap(from, to).unwrap();
             g.wall_cells(a, b);
             let (w, h) = g.world.size();

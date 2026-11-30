@@ -97,8 +97,8 @@ specks cross open ground as a visible stream; in planet 2's mesh they blend
 into the slime's own exploring streams
 ([specks](../../Reports/specks-2026-11-16/README.md)). Since `crystal_keep` (11-21) every crystal counts as untouched, so a
 speck steers to the nearest and times out; left alone on planet 2 the slime
-held 2 of 14 crystals for 10 minutes, its births held by free cells, not
-food ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
+held 2 of 14 crystals for 10 minutes, its births held by free cells and free walker places, not
+food or its ceiling ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
 
 **Condensing and thickening, deleted 11-17.** Condensing (11-14,
 `condense`): ripe walkers were half absorbed and half condensed, with two
@@ -130,13 +130,17 @@ it (measured with condensing's mass and cell passes already gated off,
 ## Left alone on planet 2 (2026-11-30)
 
 With the squad gone and the round kept going (run 1796057728:2h, one seed),
-the Sprawler held 2 of 14 crystals from 2:29 to 10:00 and grew from 24.2k to
-46.2k. Births ran at 37-80 a second against the pace's 129-149, held by free
-cells beside its ready parents (585 to 34,149 ready), not food; about 1,300
-specks at once were on 20 s trips that never reached their aim, steered down
-a far smell whose sources are every crystal
+the Sprawler held 2 of 14 crystals from 3:42 to 10:00 and grew from 24.2k to
+46.2k, under its ceiling every second. Births (median 37-85 a second to 2:30)
+ran well under the pace's 121-145, held by two tests: a free cell beside the
+parent (pads packed) and a free place in the walker list (the child's place is
+the parent's XOR a mask over the next power of two, so about 20% are free at
+46k and 5% near the roof). Its specks (up to 3,564) aimed at the nearest
+crystal down a far smell whose sources are every crystal, and the tether holds
+them to the body; 79% of it was well fed by 10:00 and read crystal smell
+backwards (`thread_shuttle`)
 ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md),
-*Findings*).
+*Findings*, corrected after its [review](../../Reports/slime-behaviour-plan-2026-11-30/review.md)).
 
 ## Owner's word
 
@@ -153,6 +157,18 @@ a far smell whose sources are every crystal
 - 2026-11-16 04:58Z (on the mini-boss questions): "Remove the bronze, keep
   the specks (specks and mini-boss are separate but both happen. Specks
   more often early game)" (breakaway from ordinary slime, above).
+
+- 2026-11-30 19:35Z (thread "Plan the slime's behavior overhaul", after his planet 2
+  slime ignored free crystals): far from the squad, spreading to new crystals,
+  hunting soldiers or hunting pumps all work, "but sitting and doing nothing is
+  not acceptable"; on a lost crystal, "different slimes and different situations
+  should call for different reactions"; "given time (and no solider pressure)
+  every slime should eventually take all the crystals and grow to max size"
+  ([plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
+
+- 2026-11-30 19:54Z, card "Should every crystal the slime takes make it bigger?":
+  "Each crystal grows it" (its 3x roof needs most of the planet's crystal
+  charge; over halfway and today's rule, where three big crystals filled it).
 
 ## Tried and rejected
 

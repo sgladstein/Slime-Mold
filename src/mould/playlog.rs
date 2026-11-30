@@ -96,6 +96,8 @@ pub struct Playlog {
     alive: Vec<bool>,
     up: Vec<bool>,
     fell: [u32; 3],
+    /// The slime's births and deaths at the last second (`life_words`).
+    life: Option<crate::mould::larder_world::SlimeLife>,
 }
 
 /// Frame-time quantile `q` (0-1) in milliseconds of `ms` (sorted here).
@@ -374,6 +376,7 @@ impl Playlog {
         if sec.is_multiple_of(10) {
             let (taken, _) = g.crystal_takes();
             let c = &g.ceiling;
+            let reached = g.world.crystals_reached();
             let each: Vec<String> = g
                 .world
                 .crystals()
@@ -387,6 +390,11 @@ impl Playlog {
                     if c.guarded.get(i) == Some(&true) {
                         f.push('g');
                     }
+                    // Reached (`r`): the slime has laid tube on it, so it
+                    // smells at `fed_scent` (2026-11-30).
+                    if reached.get(i) == Some(&true) {
+                        f.push('r');
+                    }
                     if f.is_empty() {
                         f.push('-');
                     }
@@ -399,7 +407,7 @@ impl Playlog {
         let p95 = quantile(&mut self.frames, 0.95);
         self.frames.clear();
         s += &format!(
-            "t={:.0} mould={} mass={} soldiers={} squads={} bank={:.0} income={:.0} pumped={:.0} shots={} killed={} pumps={pumps} turrets={turrets} walls={walls} other={other} charge={full:.0} took={:.3} stuck={} p50={p50:.1} p95={p95:.1} ceiling={} cap={} landed={} heart={} by_fire={} by_turret={} by_mortar={} by_hunter={} lost={}{}\n",
+            "t={:.0} mould={} mass={} soldiers={} squads={} bank={:.0} income={:.0} pumped={:.0} shots={} killed={} pumps={pumps} turrets={turrets} walls={walls} other={other} charge={full:.0} took={:.3} stuck={} p50={p50:.1} p95={p95:.1} ceiling={} cap={} landed={} heart={} by_fire={} by_turret={} by_mortar={} by_hunter={} lost={}{}{}\n",
             g.time(),
             g.mould,
             g.world.mass(),
@@ -430,11 +438,27 @@ impl Playlog {
             g.mortar_killed,
             g.hunter_killed,
             g.lost_buildings,
+            self.life_words(g),
             // The ledger's totals (2026-11-30): food in by kind and out by
             // kind, nonzero ones only, as `in_drain=` and `out_soldier=`.
             ledger_words(&g.ledger),
         );
         s
+    }
+}
+
+impl Playlog {
+    /// **The slime's births and deaths this second** (2026-11-30, the log
+    /// review and the slime behaviour plan: whether its growth waits on
+    /// food, room or the ceiling), as ` born= starved= withered=` this
+    /// second and ` ready= specks=` now (`World::slime_life`), on worlds
+    /// that count them (the GPU's); nothing on others. The first second
+    /// gives the totals since the landing.
+    fn life_words<W: World>(&mut self, g: &Game<W>) -> String {
+        let Some(now) = g.world.slime_life() else { return String::new() };
+        let was = self.life.filter(|w| w.born <= now.born && w.starved <= now.starved && w.withered <= now.withered).unwrap_or_default();
+        self.life = Some(now);
+        format!(" born={} starved={} withered={} ready={} specks={}", now.born - was.born, now.starved - was.starved, now.withered - was.withered, now.ready, now.specks)
     }
 }
 
