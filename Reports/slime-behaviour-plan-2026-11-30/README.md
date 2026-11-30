@@ -9,6 +9,8 @@ even when it had free access in an area. why? Did this limits its growth?"
 
 The plan itself is a Claude Doc for him to read and comment on:
 [The slime's behaviour: a plan](https://claude.ai/artifact/AGnUESaQGq7BnBQXVidCj4).
+A markdown copy as of 2026-11-30 19:40Z, with Scott's answers folded in, is
+[`plan.md`](plan.md).
 This report keeps the measurements and the plan's outline, so they outlive
 claude.ai. No game change.
 
@@ -40,17 +42,28 @@ One seed; a reading, not a census. Never use these runs for timing.
 
 ## Findings
 
+Corrected after the [independent review](review.md) (2026-11-30, about
+20:00Z), which checked them against the code and the raw logs; its points
+were checked again before these were changed.
+
 1. **Left alone it held 2 of 14 crystals.** It landed at 24.2k on crystals 0,
-   1 and 5 (ceiling 72.2k, its 3x roof of 72.6k), lost its home crystal 0 at
-   2:29 (ceiling 50.1k) and never retook it. From then to 10:00 it held only
-   1 and 5; the other 11 had 0 to 30 walkers on them, though 13 of 14 had been
-   touched. 10:00: 46.2k walkers.
-2. **Specks are stuck.** About 1,100 to 2,000 at any moment (5% of the
-   slime); over 85% more than 100 steps into their trip, median 167 to 207
-   fine cells from their aim, 70 to 85% aiming at crystal 10. A speck picks the
+   1, 9 and 10 (ceiling 63.5k), took 5 at 0:22 (ceiling 72.2k, its 3x roof),
+   lost its home crystal 0 at 2:29 (ceiling 50.1k) and never retook it (34 to
+   55 cells covered, 97 needed: the unguarded share, 0.5% of 29k walkers, is
+   larger than that and does not help). It held 10 again from 3:15 to 3:41;
+   from 3:42 to 10:00 only 1 and 5. 11 of 14 crystals were touched at 0:01.
+   10:00: 46.2k walkers. **It was under its ceiling every second** (closest
+   at 10:00: 46,219 against 50,118), so losing crystals did not cut a birth
+   in these 10 minutes; it would have from about 11 minutes.
+2. **Specks are stuck.** 1,100 to 2,000 at once in the 150-second run, up to
+   3,564 in the 10-minute run; over 85% more than 100 steps into their trip,
+   median 130 to 207 fine cells from their aim, 70 to 85% aiming at crystal 10
+   (a snapshot of specks in flight over-counts long trips). A speck picks the
    nearest crystal at least `roam_far` (30) away but is steered down the far
-   smell, whose sources are every crystal (see 3), so it heads for the nearest
-   crystal of all and gives up at `SPECK_TRIP` (600 steps, 20 s).
+   smell, whose sources are every crystal (see 3), and gives up at
+   `SPECK_TRIP` (600 steps, 20 s). And **the tether holds it to the body**:
+   its aim makes it `scared` in `panic_to`, so `tether` 2 (11-18) lets it step
+   only into a cell touching two other walkers (`engine.wgsl` ~2098).
 3. **The far smell's sources are all crystals.** `fresh_crystals` keeps
    crystals at `FAR_FRESH` (99%) of their charge or more; under
    `crystal_keep` (11-21) that is all of them. It is read only by walkers
@@ -61,48 +74,60 @@ One seed; a reading, not a census. Never use these runs for timing.
    11-07 (`deposit_food`) and 11-10 (`fed_scent` as a dial) say held crystals
    must stay faint; the fix is to brighten lost ones (the scent review's idea
    8).
-5. **Growth was held by room to bud, not by food.** Births 37 to 80 a second
-   against the 129 to 149 the pace (`ceiling_pace` 0.005) allowed. Parents
-   with birth energy fell to 585 at 1:30 (food mattered then), then rose to
-   4,998 at 2:30, 15,229 at 3:54 and 34,149 at 10:00 while births stayed near
-   45 a second: a birth needs a free cell beside the parent, and the pads are
-   packed (crystal 5: 655 of 655 cells from 3:00). Deaths about 36 a second to
-   1:30 (the squad's kills among them), 4 to 10 after; almost none at zero
-   energy. This corrects the planet 2 thread's guess that food was the limit.
-6. **The hold flickers.** Crystal 1's cover: 145, 255, 334, 598, 176, 425,
-   397 of 1,047 cells at 1:00 to 10:00; crystal 0: 71 to 0 by 5:00.
-7. **Three crystals fill the roof**, so today's rules give the slime no growth
-   reason to want a fourth.
+5. **Growth was held by births, not by food or the ceiling.** Births (median
+   37 to 85 a second in 30-second blocks, 15 to 134 in any one second, to
+   2:30) against the 121 to 145 the pace (`ceiling_pace` 0.005) allowed.
+   Parents with birth energy fell to 585 at 1:30 (food mattered then), then
+   rose to 4,998 at 2:30, 15,229 at 3:54 and 34,149 at 10:00, while the slime
+   grew about 39 walkers a second net from 2:30 to 10:00 (births and deaths
+   were not counted after 2:30). A birth must pass two tests: a free cell
+   beside the parent (the pads are packed: crystal 5, 655 of 655 cells from
+   3:00) and a free place in the walker list: the child's place is the
+   parent's XOR a random mask over 131,072 places (`child_of`; the mask is the
+   next power of two) for 72,217, so about (72,217 - alive) / 131,072 are
+   free: 37% at landing, 20% at 46k, 5% near the roof. Deaths about 36 a
+   second to 1:30 (the squad lived to about 1:30), 4 to 10 to 2:30. This
+   corrects the planet 2 thread's guess that food was the limit.
+6. **The cover swings.** Crystal 1's cover: 145, 255, 334, 598, 176, 425, 397
+   of 1,047 cells at 1:00 to 10:00, though it stayed held throughout; the
+   held set changed 8 times, the last at 3:42. Crystal 0: 830 to 71 while the
+   squad lived, 0 by 5:00; the squad, the hunt or the Sprawler's shuttle may
+   explain its loss better than the hold rule.
+7. **Three crystals fill the roof** (1.37M of charge x 0.0575 = 78.7k, clamped
+   to 72,217), so the rules gave the slime no growth reason to want a fourth.
+   Scott's card 19:54Z changes this: each crystal grows it.
 8. **Walkers do not read the colony's state** (ceiling, hold, starving), and
    the colony's choices are about 20 separate CPU timers in `turn.rs`.
+9. **Most of the Sprawler is turned away from crystals.** A Sprawler walker at
+   0.9 of birth energy or more reads crystal smell x -3 (`thread_shuttle`,
+   `thread_fed`): 42% of the body at 0:30, 79% at 10:00 (36,340 of 46,219),
+   since births are throttled and energy piles up.
 
 ## The plan, in outline
 
-Principles: read a crystal by who holds it, not its charge; one stance for
-the colony; reach out when poor, pull in when rich; the memory is on the
-ground; losing ground is an event you see; no cliffs; tiers are temperaments;
-fun first; Scott's rulings hold (crystals run out only by his drain, size
-follows held crystals to 3x, tough slime attacks, Noita-style balance, GPU
-only).
+The full plan is the doc and its copy [`plan.md`](plan.md); its section
+*After the review* holds the order now:
 
-- **A. Crystals that never run out:** A1 a steadier hold (fixed cell count,
-  15 s smoothing, slower fall; `ceiling.rs`); A2 held / lost / never-touched
-  state, lost crystals get their smell back after 20 s; A3 the far smell's
-  sources are crystals it does not hold; A4 specks leave from the body's edge,
-  aim at a free crystal and land only there; A5 a garrison on thin held
-  crystals (re-test of the 11-24 try, only on top of A1).
-- **B. One stance:** hungry, settled, starving, threatened, chosen once a
-  second; walkers (B2) and timers (B3) read it; B4 room to bud (waits for
-  Scott: it sets growth speed).
-- **C. The body's memory:** roads between held crystals (with Look's veins),
-  lost crystals fade back in, news of a find through the body, searched ground.
-- **D. Temperaments:** each tier's dials (crystals wanted, scout reach, hold).
-- **E. Readable and logged:** per-crystal state and per-second stance, births,
-  deaths, scouts in the play log.
+1. Counters: births failing at each test, how each speck trip ends, the fed
+   share, each crystal held, lost or never touched.
+2. Three control runs (shuttle off; far smell to crystals it does not hold;
+   births at the pace), slime alone on planet 2, 2 seeds each.
+3. Build: each crystal grows it (the 3x roof needs about three quarters of the
+   planet's charge); the far smell leads every calm walker to crystals it does
+   not hold, then to the squad's pumps and soldiers when it holds them all
+   (never idle); crystals it does not hold smell full; an unguarded crystal
+   needs at most about 40 covered cells; the Sprawler's shuttle stops pushing
+   away from crystals it does not hold, if the control shows it matters.
+4. Births: numbers to Scott before any change (faster growth trades against
+   "cuts stick").
+5. Specks keep the tether; measured again after step 3.
+6. The colony's state as a few sliding numbers (not four words) that walkers
+   and timers read; then memory (C), each type's temperament (D, every type
+   ending on every crystal), the log (E).
 
-Decisions put to Scott: how many crystals a slime should want (recommended:
-each type its own way, the Sprawler every crystal it can reach); the order
-(phase A first); later, whether a slime with room and food should grow faster.
+Scott's answers: 19:35Z (never idle; on a loss, by type and situation; every
+slime in time takes every crystal at full size) and his 19:54Z card (each
+crystal grows it). Still to ask him: births (growth speed), with numbers.
 
 ## Physarum sources
 
