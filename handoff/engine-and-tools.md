@@ -230,5 +230,9 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `fell` and `lost` lines, a `squad` line per squad and a coarse `slime`
   map every 10 s (from `World::mould_grid_held`, never a read-back of its
   own), `cap=` and kills by source on `t=`, and the camera's `at=` on
-  `frames`. Still missing there: GPU births, deaths and `reached` counters,
-  wall health, burning cells, drops, a mid-planet save.
+  `frames`. Then (third PR) GPU counters in the readout: `wstat` 16-18
+  born/starved/withered running totals, 19 specks out, the grid moved to
+  word 20 (`WSTAT_BYTES` 80), the `reached` buffer copied (`RO_REACHED`);
+  the log's `born= starved= withered= ready= specks=` and crystal flag
+  `r`. Still missing: wall health, burning cells, drops. Saves during his
+  play (F9 or every 3 min) are Scott's call, on the review page.
