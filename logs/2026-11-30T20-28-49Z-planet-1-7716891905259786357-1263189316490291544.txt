@@ -1,0 +1,339 @@
+log map=planet:1:7716891905259786357 seed=1263189316490291544 when=2026-11-30T20:28:49Z build=4070:3e8c00e:2026-11-30 mode=squads mission=Planet_1_of_12,_Drevus tier=drifter planet=1 run=1796070058 gun=none turrets=none bought=walls1 devices=none switches=none keys=none
+map crystal=0 at=316,75 r=19.5 cells=971 charge=372864
+map crystal=1 at=66,129 r=12.0 cells=377 charge=7463
+map crystal=2 at=114,225 r=8.5 cells=191 charge=24448
+map crystal=3 at=168,217 r=10.0 cells=257 charge=49344
+map crystal=4 at=65,223 r=7.5 cells=147 charge=14112
+map crystal=5 at=106,118 r=9.0 cells=205 charge=26240
+map crystal=6 at=22,141 r=9.5 cells=239 charge=1036
+map crystal=7 at=24,188 r=8.0 cells=161 charge=7858
+map crystal=8 at=188,173 r=12.0 cells=377 charge=72384
+map larder=65,173 size=400x248 scale=2
+cmd t=0.0 active 0
+cmd t=0.0 arm 0 rifle 1 24 1 0.5 1 10 4 1
+cmd t=0.0 design 0 sentry/1.00/1.00/0.50/1/1.00/1/3/6/1/1.00
+cmd t=0.0 auto 0
+cmd t=1.4 fire 0 none
+cmd t=1.4 buy
+cmd t=1.4 buy
+cmd t=1.4 buy
+cmd t=1.4 buy
+cmd t=1.4 buy
+cmd t=2.4 steer 0 -1 0
+cmd t=3.2 steer 0 0 0
+cmd t=4.7 sorder 0 clear 22.144135 142.40015
+cmd t=6.2 stance 0 free
+cmd t=6.2 stance 1 free
+cmd t=6.2 stance 2 free
+cmd t=6.2 stance 3 free
+cmd t=32.0 buy
+cmd t=33.9 buy
+cmd t=38.7 sorder 0 clear 76 130.81042
+cmd t=43.1 buy
+cmd t=51.5 buy
+cmd t=52.1 buy
+cmd t=63.9 split 0 109.41361 127.23472
+cmd t=67.2 merge 1 0
+cmd t=68.4 steer 1 -1 0
+cmd t=68.4 steer 1 -1 -1
+cmd t=69.4 steer 1 -1 0
+cmd t=69.7 steer 1 -1 1
+cmd t=70.7 steer 1 0 1
+cmd t=71.6 steer 1 -1 1
+cmd t=72.1 steer 1 0 1
+cmd t=72.5 steer 1 -1 1
+cmd t=73.2 steer 1 0 1
+cmd t=73.6 steer 1 0 0
+cmd t=74.3 sorder 1 clear 21.75 184.92574
+cmd t=76.5 buy
+cmd t=76.6 buy
+cmd t=76.8 buy
+cmd t=83.0 sorder 1 move 75.583336 212.1625
+cmd t=83.0 spread 1 1.7674404
+cmd t=83.0 formface 1 0.9775965 0.21048732
+cmd t=83.2 formation 1 line 3
+cmd t=83.2 porder 1 0 move 69.37408 173.43115
+cmd t=83.2 spread 1 1
+cmd t=83.2 formface 1 -0.03270221 -0.9994651
+cmd t=83.2 frontage 1 9
+cmd t=83.2 porder 1 0 move 87.13514 167.43047
+cmd t=83.2 spread 1 1
+cmd t=83.2 formface 1 0.35973236 -0.9330555
+cmd t=83.2 frontage 1 11
+cmd t=90.2 steer 1 -1 0
+cmd t=90.8 steer 1 -1 1
+cmd t=91.1 steer 1 -1 0
+cmd t=91.7 steer 1 0 0
+cmd t=92.7 porder 1 0 move 113.20286 180.0531
+cmd t=92.7 spread 1 1
+cmd t=92.7 formface 1 0.9942369 -0.10720579
+cmd t=92.7 frontage 1 8
+cmd t=97.3 steer 1 0 -1
+cmd t=97.6 steer 1 1 -1
+cmd t=98.2 steer 1 1 0
+cmd t=98.3 steer 1 0 0
+cmd t=98.5 steer 1 0 1
+cmd t=98.7 steer 1 0 0
+cmd t=100.9 porder 1 0 move 133.906 179.82979
+cmd t=100.9 spread 1 1
+cmd t=100.9 formface 1 0.9962981 -0.08596642
+cmd t=100.9 frontage 1 16
+cmd t=108.7 porder 1 0 move 197.67284 195.0324
+cmd t=108.7 spread 1 1
+cmd t=108.7 formface 1 -0.06858789 -0.9976451
+cmd t=108.7 frontage 1 12
+cmd t=117.6 porder 1 0 move 236.14247 162.3208
+cmd t=117.6 spread 1 1
+cmd t=117.6 formface 1 -0.9998028 0.019855691
+cmd t=117.6 frontage 1 9
+cmd t=121.6 porder 1 0 move 306.00372 158.47919
+cmd t=121.6 spread 1 1
+cmd t=121.6 formface 1 0.22390486 -0.97461104
+cmd t=121.6 frontage 1 17
+cmd t=127.3 formation 1 line 0
+cmd t=127.3 steer 1 0 1
+cmd t=127.9 steer 1 0 0
+cmd t=128.2 formation 1 ring 0
+cmd t=130.3 stance 0 defend
+cmd t=130.3 stance 1 defend
+cmd t=130.3 stance 2 defend
+cmd t=130.3 stance 3 defend
+cmd t=130.3 stance 4 defend
+cmd t=130.3 stance 5 defend
+cmd t=130.3 stance 6 defend
+cmd t=130.3 stance 7 defend
+cmd t=130.3 stance 8 defend
+cmd t=130.3 stance 9 defend
+cmd t=130.3 stance 10 defend
+cmd t=130.3 stance 11 defend
+cmd t=130.3 stance 12 defend
+cmd t=130.3 stance 13 defend
+cmd t=130.3 stance 14 defend
+cmd t=130.3 stance 15 defend
+cmd t=130.3 stance 16 defend
+cmd t=130.7 stance 0 free
+cmd t=130.7 stance 1 free
+cmd t=130.7 stance 2 free
+cmd t=130.7 stance 3 free
+cmd t=130.7 stance 4 free
+cmd t=130.7 stance 5 free
+cmd t=130.7 stance 6 free
+cmd t=130.7 stance 7 free
+cmd t=130.7 stance 8 free
+cmd t=130.7 stance 9 free
+cmd t=130.7 stance 10 free
+cmd t=130.7 stance 11 free
+cmd t=130.7 stance 12 free
+cmd t=130.7 stance 13 free
+cmd t=130.7 stance 14 free
+cmd t=130.7 stance 15 free
+cmd t=130.7 stance 16 free
+cmd t=131.1 stance 0 hold
+cmd t=131.1 stance 1 hold
+cmd t=131.1 stance 2 hold
+cmd t=131.1 stance 3 hold
+cmd t=131.1 stance 4 hold
+cmd t=131.1 stance 5 hold
+cmd t=131.1 stance 6 hold
+cmd t=131.1 stance 7 hold
+cmd t=131.1 stance 8 hold
+cmd t=131.1 stance 9 hold
+cmd t=131.1 stance 10 hold
+cmd t=131.1 stance 11 hold
+cmd t=131.1 stance 12 hold
+cmd t=131.1 stance 13 hold
+cmd t=131.1 stance 14 hold
+cmd t=131.1 stance 15 hold
+cmd t=131.1 stance 16 hold
+cmd t=132.5 steer 1 0 1
+cmd t=133.1 steer 1 1 1
+cmd t=133.1 steer 1 1 0
+cmd t=133.3 steer 1 1 -1
+cmd t=133.3 steer 1 0 -1
+cmd t=133.3 steer 1 -1 -1
+cmd t=133.5 steer 1 -1 0
+cmd t=133.7 steer 1 -1 1
+cmd t=133.9 steer 1 0 1
+cmd t=133.9 steer 1 0 0
+cmd t=135.3 formation 1 line 0
+cmd t=137.5 porder 1 0 move 327.375 152.24643
+cmd t=137.5 spread 1 1.3019385
+cmd t=137.5 formface 1 0.03694128 -0.9993174
+cmd t=137.5 frontage 1 17
+cmd t=139.7 porder 1 0 move 304.70178 171.26003
+cmd t=139.7 spread 1 1.3019385
+cmd t=139.7 formface 1 -0.023401361 -0.9997262
+cmd t=139.7 frontage 1 11
+cmd t=140.4 steer 1 0 1
+cmd t=140.6 steer 1 1 1
+cmd t=141.4 steer 1 1 0
+cmd t=142.1 steer 1 1 -1
+cmd t=143.1 steer 1 1 0
+cmd t=143.3 steer 1 1 1
+cmd t=143.9 steer 1 0 1
+cmd t=143.9 steer 1 0 0
+cmd t=145.1 heal 1
+cmd t=145.5 stance 0 defend
+cmd t=145.5 stance 1 defend
+cmd t=145.5 stance 2 defend
+cmd t=145.5 stance 3 defend
+cmd t=145.5 stance 4 defend
+cmd t=145.5 stance 5 defend
+cmd t=145.5 stance 6 defend
+cmd t=145.5 stance 7 defend
+cmd t=145.5 stance 8 defend
+cmd t=145.5 stance 9 defend
+cmd t=145.5 stance 10 defend
+cmd t=145.5 stance 11 defend
+cmd t=145.5 stance 12 defend
+cmd t=145.5 stance 13 defend
+cmd t=145.5 stance 14 defend
+cmd t=145.5 stance 15 defend
+cmd t=145.5 stance 16 defend
+cmd t=146.4 stance 0 free
+cmd t=146.4 stance 1 free
+cmd t=146.4 stance 2 free
+cmd t=146.4 stance 3 free
+cmd t=146.4 stance 4 free
+cmd t=146.4 stance 5 free
+cmd t=146.4 stance 6 free
+cmd t=146.4 stance 7 free
+cmd t=146.4 stance 8 free
+cmd t=146.4 stance 9 free
+cmd t=146.4 stance 10 free
+cmd t=146.4 stance 11 free
+cmd t=146.4 stance 12 free
+cmd t=146.4 stance 13 free
+cmd t=146.4 stance 14 free
+cmd t=146.4 stance 15 free
+cmd t=146.4 stance 16 free
+cmd t=147.1 steer 1 0 -1
+cmd t=147.3 steer 1 1 -1
+cmd t=147.6 steer 1 0 -1
+cmd t=147.9 steer 1 -1 -1
+cmd t=148.1 steer 1 0 -1
+cmd t=149.4 steer 1 -1 -1
+cmd t=149.6 steer 1 0 -1
+cmd t=150.9 steer 1 -1 -1
+cmd t=151.5 steer 1 0 -1
+cmd t=152.1 steer 1 -1 -1
+cmd t=152.3 steer 1 0 -1
+cmd t=152.7 steer 1 0 0
+cmd t=153.1 steer 1 0 1
+cmd t=153.2 steer 1 0 0
+cmd t=155.9 porder 1 0 move 352.7905 111.72912
+cmd t=155.9 spread 1 1.3019385
+cmd t=155.9 formface 1 -0.6600344 -0.7512354
+cmd t=155.9 frontage 1 10
+cmd t=156.4 steer 1 1 0
+cmd t=157.3 steer 1 0 0
+cmd t=158.9 steer 1 -1 0
+cmd t=159.9 steer 1 -1 1
+cmd t=163.5 steer 1 0 1
+cmd t=163.5 steer 1 1 1
+cmd t=163.6 steer 1 1 0
+cmd t=164.3 steer 1 1 1
+cmd t=164.5 steer 1 0 1
+cmd t=164.7 steer 1 0 0
+cmd t=170.4 wall 276.6875 169.83087 306.40283 150.35936
+cmd t=170.4 sorder 1 build 0
+cmd t=170.7 sorder 1 move 297.625 168.23889
+cmd t=170.9 steer 1 -1 0
+cmd t=172.1 steer 1 -1 1
+cmd t=172.5 steer 1 0 1
+cmd t=175.7 steer 1 0 0
+cmd t=178.8 formation 1 ring 1
+cmd t=180.5 steer 1 0 -1
+cmd t=180.6 steer 1 -1 -1
+cmd t=181.6 steer 1 0 -1
+cmd t=181.8 steer 1 0 0
+cmd t=182.5 sorder 1 build 0
+cmd t=183.3 fire 1 329.125 201.86874
+cmd t=183.4 fire 1 320.625 190.36874
+cmd t=183.5 fire 1 301.875 172.24374
+cmd t=183.5 fire 1 294 165.24374
+cmd t=183.6 fire 1 292.25 163.49374
+cmd t=183.7 fire 1 none
+cmd t=184.6 formation 1 ring 1
+cmd t=186.7 sorder 1 move 272.125 144.99374
+cmd t=186.7 spread 1 1
+cmd t=186.7 formface 1 -0.24253564 0.97014254
+cmd t=186.9 steer 1 0 1
+cmd t=187.3 steer 1 0 0
+cmd t=188.5 steer 1 0 -1
+cmd t=188.9 sorder 1 move 240 181.36874
+cmd t=188.9 spread 1 1
+cmd t=188.9 formface 1 0.69832385 -0.7157819
+cmd t=189.0 steer 1 0 0
+cmd t=199.6 sorder 1 move 234.125 144.74374
+cmd t=199.6 spread 1 1.4897703
+cmd t=199.6 formface 1 0.9660304 0.2584285
+cmd t=204.3 sorder 1 move 91 165.49374
+cmd t=204.3 spread 1 1.6836274
+cmd t=204.3 formface 1 0.9963584 0.085264325
+cmd t=206.5 sorder 1 move 149.625 179.16489
+cmd t=206.5 spread 1 2.0654044
+cmd t=206.5 formface 1 0.8654459 0.5010023
+cmd t=209.3 sorder 1 move 168 177.77518
+cmd t=209.3 spread 1 1
+cmd t=209.3 formface 1 0.28624707 -0.9581559
+cmd t=209.9 steer 1 -1 0
+cmd t=211.3 steer 1 0 0
+cmd t=217.7 sorder 1 move 218.25 169.49374
+cmd t=217.7 spread 1 5.468648
+cmd t=217.7 formface 1 -0.83308035 0.55315197
+cmd t=224.2 sorder 1 move 295.375 168.74374
+cmd t=224.2 spread 1 3.2747002
+cmd t=224.2 formface 1 0.5206572 0.85376585
+cmd t=230.1 sorder 1 move 107.25 135.61874
+cmd t=230.1 spread 1 3.4750295
+cmd t=230.1 formface 1 0.48272863 0.87577
+cmd t=241.4 sorder 1 move 103.375 117.993744
+cmd t=241.4 spread 1 2.709404
+cmd t=241.4 formface 1 0.89994985 0.43599334
+cmd t=242.8 sorder 1 move 303.75 178.99374
+cmd t=242.8 spread 1 1
+cmd t=242.8 formface 1 0.9539937 0.2998266
+cmd t=242.8 sorder 1 move 211.25 186.86874
+cmd t=242.8 spread 1 1.7369766
+cmd t=242.8 formface 1 0.9763111 0.21637164
+cmd t=242.8 sorder 1 move 159.25 133.86874
+cmd t=242.8 spread 1 1.670494
+cmd t=242.8 formface 1 0.83957016 0.5432513
+cmd t=242.8 sorder 1 move 69.375 97.618744
+cmd t=242.8 spread 1 4.2066116
+cmd t=242.8 formface 1 0.33122385 0.9435522
+cmd t=242.8 sorder 1 move 220.25 136.74374
+cmd t=242.8 spread 1 5.212534
+cmd t=242.8 formface 1 -0.9988721 -0.047481596
+cmd t=242.8 sorder 1 move 260.875 178.24374
+cmd t=242.8 spread 1 2.1571047
+cmd t=242.8 formface 1 0.5269397 0.8499027
+cmd t=242.8 fire 1 221.4483 200.14557
+cmd t=242.8 fire 1 none
+cmd t=242.8 sorder 1 move 157.92834 166.98318
+cmd t=242.8 spread 1 1
+cmd t=242.8 formface 1 -0.9977854 -0.066515334
+spend t=1.4 what=soldier food=400
+spend t=1.4 what=soldier food=400
+spend t=1.4 what=soldier food=400
+spend t=1.4 what=soldier food=400
+spend t=1.4 what=soldier food=400
+spend t=32.0 what=soldier food=400
+spend t=33.9 what=soldier food=400
+spend t=43.1 what=soldier food=400
+spend t=51.5 what=soldier food=400
+spend t=52.1 what=soldier food=400
+spend t=76.5 what=soldier food=400
+spend t=76.6 what=soldier food=400
+spend t=76.8 what=soldier food=400
+spend t=170.4 what=wall food=355 b=0
+t=243 mould=6082 mass=6092 soldiers=17 squads=1 bank=700 income=4255 pumped=0 shots=3616 killed=12912 pumps=0 turrets=0 walls=1 other=0 charge=575749 took=1.000 stuck=0 p50=16.5 p95=19.9 ceiling=28008 cap=6114 landed=14004 heart=700/700 by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 in_drain=3808 in_guard=447 out_soldier=5200 out_wall=355
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=267 step=0.0/0.1 hear=0.0/0.2 prep=0.7/8.3 wait=15.0/36.7 record=0.1/0.1 present=0.4/7.4
+t=243 mould=6095 mass=6095 soldiers=17 squads=1 bank=704 income=4259 pumped=0 shots=3620 killed=12913 pumps=0 turrets=0 walls=1 other=0 charge=575749 took=1.000 stuck=0 p50=16.6 p95=19.4 ceiling=28008 cap=6127 landed=14004 heart=700/700 by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 in_drain=3808 in_guard=452 out_soldier=5200 out_wall=355
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=13 step=0.9/4.1 hear=0.0/0.2 prep=2.2/19.8 wait=13.0/17.5 record=0.0/0.1 present=0.3/0.4
+cmd t=243.9 sorder 1 move 125.755905 179.6872
+t=244 mould=6107 mass=6107 soldiers=17 squads=1 bank=708 income=4264 pumped=0 shots=3632 killed=12917 pumps=0 turrets=0 walls=1 other=0 charge=575749 took=1.000 stuck=0 p50=16.4 p95=18.4 ceiling=28008 cap=6139 landed=14004 heart=700/700 by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 in_drain=3808 in_guard=456 out_soldier=5200 out_wall=355
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.5/1.7 hear=0.0/0.2 prep=0.7/1.2 wait=14.5/18.6 record=0.1/0.1 present=0.7/18.4
+t=245 mould=6115 mass=6115 soldiers=17 squads=1 bank=712 income=4267 pumped=0 shots=3644 killed=12927 pumps=0 turrets=0 walls=1 other=0 charge=575749 took=1.000 stuck=0 p50=16.4 p95=19.1 ceiling=28008 cap=6147 landed=14004 heart=700/700 by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 in_drain=3808 in_guard=459 out_soldier=5200 out_wall=355
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.5/1.6 hear=0.0/0.2 prep=1.0/20.6 wait=14.5/23.9 record=0.1/0.1 present=0.4/0.4
