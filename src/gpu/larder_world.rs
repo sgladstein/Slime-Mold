@@ -1524,6 +1524,14 @@ impl World for GpuWorld {
         Some(self.grid_now(bin))
     }
 
+    fn mould_grid_held(&self, bin: usize) -> Option<Vec<u32>> {
+        match &self.grid {
+            Some((b, _, g)) if *b == bin => Some(g.clone()),
+            Some((b, _, g)) if *b > 0 && bin.is_multiple_of(*b) => Some(self.coarser(g, *b, bin)),
+            _ => None,
+        }
+    }
+
     /// Read back once a game second while a rule wants it (`Game::mark_bulwark`).
     fn set_cells(&self) -> Option<Vec<u32>> {
         self.e.setting.then(|| {
@@ -1850,6 +1858,9 @@ mod tests {
         }
         fn mould_grid(&self, bin: usize) -> Option<Vec<u32>> {
             self.g.mould_grid(bin)
+        }
+        fn mould_grid_held(&self, bin: usize) -> Option<Vec<u32>> {
+            self.g.mould_grid_held(bin)
         }
         fn form_lump(&mut self, b: usize, at: Option<((f32, f32), f32)>) {
             self.g.form_lump(b, at)
@@ -3410,6 +3421,42 @@ mod tests {
         let m = mask(&fort);
         assert!(!fort.world.e.forted && m.iter().all(|&v| v == 0) && fort.fort_held.is_empty(), "the mask is cleared with the rule off");
         assert_eq!(set(&fort, &m).0, 0, "and the walls wake");
+    }
+
+    /// The play log's coarse slime map comes from the grid the world
+    /// already summed (`mould_grid_held`, 2026-11-30): none before any
+    /// rule asked, then a map in the units of `at=` with the slime on it.
+    #[test]
+    fn the_play_log_maps_the_slime_from_the_held_grid() {
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (3, 2, 2_000);
+        let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), Rules::default(), seed);
+        let mut log = crate::mould::playlog::Playlog::default();
+        let mut text = String::new();
+        while g.time() < 20.0 {
+            let t = g.time();
+            g.step();
+            // From 12 s, a rule asks for the grid as the sound does.
+            if g.time() >= 12.0 {
+                g.world.mould_grid(scale);
+            }
+            if g.time().floor() > t.floor() {
+                text += &log.second(&g);
+            }
+        }
+        eprintln!("{}", text.lines().filter(|l| !l.starts_with("t=")).collect::<Vec<_>>().join("\n"));
+        assert!(!text.contains("slime t=10 "), "no grid held at 10 s, so no read-back and no line");
+        let line = text.lines().find(|l| l.starts_with("slime t=20 ")).expect("a map from the held grid at 20 s");
+        let word = |k: &str| line.split(&format!(" {k}=")).nth(1).and_then(|v| v.split(' ').next()).and_then(|v| v.parse::<usize>().ok()).unwrap();
+        let total: u64 = word("total") as u64;
+        assert!(total > 0 && (total as f64) < 2.0 * g.world.mass() as f64, "{line} against {} walkers", g.world.mass());
+        // The densest square lies near the walkers' centre, in `at=` units.
+        let (unit, w) = (word("unit") as f32, word("w"));
+        let map: Vec<char> = line.rsplit(' ').next().unwrap().chars().filter(|&c| c != '/').collect();
+        let best = (0..map.len()).max_by_key(|&i| map[i]).unwrap();
+        let at = (((best % w) as f32 + 0.5) * unit, ((best / w) as f32 + 0.5) * unit);
+        let near = g.world.crystals().iter().map(|c| (c.0 .0 - at.0).hypot(c.0 .1 - at.1)).fold(f32::INFINITY, f32::min);
+        assert!(near < 2.0 * unit, "the densest square, {at:?}, is on a crystal ({near:.0} off): {line}");
     }
 
     /// **The slime eats without emptying a crystal, and its size follows

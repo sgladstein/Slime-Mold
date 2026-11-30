@@ -354,6 +354,14 @@ pub trait World {
     fn mould_grid(&self, _bin: usize) -> Option<Vec<u32>> {
         None
     }
+    /// `mould_grid`, but only from what the world already holds: the play
+    /// log's coarse slime map every 10 s (2026-11-30). A world whose grid
+    /// is a CPU sum gives it; the GPU world gives the grid its frame
+    /// readout last summed, coarsened, and None rather than read back
+    /// (Engine, 11-30: a stall costs most at the owner's 4K).
+    fn mould_grid_held(&self, bin: usize) -> Option<Vec<u32>> {
+        self.mould_grid(bin)
+    }
     /// For each point (fine cells), the gassed sleeping walkers within `r`
     /// (`BigDish::gassed_near`), which don't bite; 0 where the world has
     /// no sleep gas (the GPU world, so far).

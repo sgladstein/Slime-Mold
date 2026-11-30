@@ -1,0 +1,129 @@
+<title>Play Log Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column; tables scroll on their own; a log excerpt is set as the game writes it. */
+:root{
+  --bg:#f6f7f4; --panel:#ffffff; --fg:#1d2420; --muted:#5d6a62; --line:#d9ded8;
+  --accent:#5b7f1f; --amber:#a7650e; --red:#a23a2c; --ok:#2f7a4a;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; --sans:"IBM Plex Sans",system-ui,sans-serif; --head:"Space Grotesk","IBM Plex Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141815;--panel:#1c211d;--fg:#e4e9e3;--muted:#9aa79f;--line:#2f3832;--accent:#a6cf5c;--amber:#e0a347;--red:#e07a6a;--ok:#73c58f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141815;--panel:#1c211d;--fg:#e4e9e3;--muted:#9aa79f;--line:#2f3832;--accent:#a6cf5c;--amber:#e0a347;--red:#e07a6a;--ok:#73c58f;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2{font-family:var(--head);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:2rem} h2{font-size:1.3rem;margin-bottom:8px}
+p{margin:0 0 10px;max-width:68ch}
+.lede{font-size:1.06rem;color:var(--fg)}
+.eyebrow{font:500 .75rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.num{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px}
+.num b{display:block;font:600 1.7rem var(--head);font-variant-numeric:tabular-nums}
+.num span{color:var(--muted);font-size:.88rem}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.88rem}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font:500 .75rem var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td.d{white-space:nowrap;font-family:var(--mono);font-size:.82rem}
+.pill{display:inline-block;font:500 .72rem var(--mono);padding:1px 7px;border-radius:10px;border:1px solid currentColor;white-space:nowrap}
+.ok{color:var(--ok)} .re{color:var(--red)} .bot{color:var(--amber)} .gu{color:var(--muted)}
+code{font-family:var(--mono);font-size:.86em}
+pre{font:12px/1.5 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto;margin:0}
+ul{margin:0;padding-left:20px;max-width:68ch} li{margin-bottom:6px}
+.new{color:var(--accent);font-weight:600}
+footer{color:var(--muted);font-size:.85rem}
+</style>
+<main>
+<header>
+  <div class="eyebrow">Plasmodia · play logs · 30 Nov 2026</div>
+  <h1>Play Log Review</h1>
+  <p class="lede">Scott asked why a thread had to replay his planet 2 game, and how often that happens. Short answer: the log has always been built after the fact. Each time a thread hit a question the log could not answer, it worked around it once, then added one line. Out of 14 reviews of his play, 10 found the log short. Two of those replayed his real game, and the replay held for only the first 2 to 8 minutes.</p>
+</header>
+
+<section class="nums" aria-label="Counts">
+  <div class="num"><b>14</b><span>times a thread read Scott's logs for an answer (18 to 30 Nov)</span></div>
+  <div class="num"><b>4</b><span>found everything they needed in the log</span></div>
+  <div class="num"><b>2</b><span>replayed his own game (LARDER_REPLAY); both drifted, at 8:30 and 1:57</span></div>
+  <div class="num"><b>2</b><span>re-played his seeds with the bot instead, because the log lacked something</span></div>
+  <div class="num"><b>6</b><span>worked it out indirectly or had to guess</span></div>
+</section>
+
+<section>
+  <h2>Why a replay can't stand in for the log</h2>
+  <p>A replay rebuilds the planet and plays back Scott's commands at the same moments. The graphics card's maths is not exactly repeatable, so small differences add up and the replay turns into a different game. On 11-21 his planet 1 replay held to 8:30. On 11-30 his planet 2 squad died at 1:57 in the replay, while in the real game it lasted to 19:06. Anything a thread needs about the rest of the game has to be in the log.</p>
+</section>
+
+<section>
+  <h2>Every time a thread read his logs</h2>
+  <p>From the project's threads and the notes they saved. Threads from before the 11-27 account move are counted from their notes, so a few may be missing.</p>
+  <div class="wrap"><table>
+    <thead><tr><th>When</th><th>Question</th><th>Log enough?</th><th>What the thread did</th><th>Line added after</th></tr></thead>
+    <tbody>
+    <tr><td class="d">11-18</td><td>Planet 3 too easy: Sleep on the gun, or the hardening slime?</td><td><span class="pill bot">re-played</span></td><td>The log didn't say which cards his gun carried, so 21 paired bot games on his seed and two others</td><td>Head <code>gun= turrets= bought=</code> (11-18)</td></tr>
+    <tr><td class="d">11-19</td><td>Slime on planet 3 that couldn't be killed</td><td><span class="pill ok">yes</span></td><td>3,200 shots and no kills from 16:34 pointed straight at set slime</td><td>none</td></tr>
+    <tr><td class="d">11-20</td><td>What did the mini-bosses do to him?</td><td><span class="pill bot">re-played</span></td><td>No boss lines, so his run seeds were played by the bot on planets 2 to 4</td><td><code>raid</code> and <code>boss</code> lines (11-20)</td></tr>
+    <tr><td class="d">11-20</td><td>Sound cutting out</td><td><span class="pill gu">guessed</span></td><td>Nothing about the speaker in the log; fixed on a likely cause</td><td><code>sound</code> line every 10 s (11-22)</td></tr>
+    <tr><td class="d">11-21</td><td>Why did the slime regrow after he drained the crystals?</td><td><span class="pill re">replayed</span></td><td>Replayed his planet 1 with a trace of each crystal; drifted at 8:30</td><td><code>crystals</code> line, charge and take only (11-21)</td></tr>
+    <tr><td class="d">11-22</td><td>Frame rate at 4K</td><td><span class="pill gu">partly</span></td><td>Only p50 and p95 frame times; no split into simulation and drawing</td><td><code>frames</code> line (11-22)</td></tr>
+    <tr><td class="d">11-22</td><td>Was it harder between two nights?</td><td><span class="pill ok">yes</span></td><td>Slime size and planet times answered it</td><td>none</td></tr>
+    <tr><td class="d">11-24</td><td>Balance on that day's build</td><td><span class="pill ok">mostly</span></td><td>Planet times and food from the log. Whole squads burning on planet 3 (bot games) needed a replay to find what lit the fire, and that replay drifted too</td><td>none (deaths by cause: <span class="new">now</span>)</td></tr>
+    <tr><td class="d">11-28</td><td>Raise the difficulty</td><td><span class="pill ok">yes</span></td><td>Soldiers lost, walls built and the bank told the story</td><td>none</td></tr>
+    <tr><td class="d">11-28</td><td>Teach the bot from his play</td><td><span class="pill gu">no</span></td><td>Totals each second only, nothing about where the slime was when he gave an order</td><td>coarse slime map every 10 s: <span class="new">now</span></td></tr>
+    <tr><td class="d">11-28</td><td>Are walls balanced?</td><td><span class="pill gu">partly</span></td><td>Only a count of walls standing; which wall fell and when was worked out from bot games</td><td>building losses: <span class="new">now</span></td></tr>
+    <tr><td class="d">11-29</td><td>How long does the slime sit near its most?</td><td><span class="pill gu">partly</span></td><td>No ceiling in the log; worked out with cull runs</td><td><code>ceiling= landed= heart=</code> (11-29)</td></tr>
+    <tr><td class="d">11-29</td><td>Where does the food go?</td><td><span class="pill gu">partly</span></td><td>Spends worked out from the bank's fall beside each command</td><td><code>spend</code> lines and ledger totals (11-30)</td></tr>
+    <tr><td class="d">11-30</td><td>Why did the planet 2 slime ignore crystals?</td><td><span class="pill re">replayed</span></td><td>Replayed his planet 2; drifted at 1:57; rest read from the ceiling and guessed</td><td>cover, held, guarded per crystal (#1000, merged)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>What the log adds now</h2>
+  <p>Two pull requests on the Engine lane's play log. The first (#1000, merged) adds the three numbers the planet 2 review needed. The second adds the cheap lines that would have answered the other questions above without a replay. It reads only what the game already holds on the CPU; the slime map uses the grid the frame already reads back, so there is no extra GPU read.</p>
+  <pre>map crystal=0 at=310,200 r=20.0 cells=1257 charge=81230      once, at landing
+map larder=483,92 size=1024x640 scale=2
+crystals t=120 81230/0/412/h 50688/1200/3/g 50688/0/0/-     charge/take/cover/held,guarded
+squad t=120 q=0 n=12 at=310,200 hp=64 order=move               every 10 s, per squad
+slime t=120 unit=32 w=32 h=20 total=24133 ...12a3.../...       every 10 s, coarse map
+fell t=123.0 bitten=2 burned=0 starfall=0 at=310,200;315,204 squads=0,0 near=hunter:12
+lost t=140.0 b=3 kind=wall at=300,190
+frames ... zoom=4.0 at=512,300 ...                             camera place, every second
+t=140 ... ceiling=46012 cap=27100 ... by_fire=310 by_turret=2210 by_mortar=0 by_hunter=0 lost=1</pre>
+  <ul>
+    <li><b>Map once.</b> Every crystal's place, size and charge, so a thread can place every other line on the map.</li>
+    <li><b>Deaths by cause and place.</b> A soldier dies three ways: bitten, burned or hit by starfall. The line names how many of each, where, which squad, and the nearest mini-boss.</li>
+    <li><b>Buildings lost,</b> with kind and place.</li>
+    <li><b>Squads every 10 s:</b> soldiers alive, centre, mean health, order.</li>
+    <li><b>Slime map every 10 s:</b> about 32 squares across, one character per square (<code>.</code> none, then <code>1</code>-<code>9</code>, <code>a</code>-<code>z</code> on a doubling scale).</li>
+    <li><b>Kills by source</b> (fire, turrets, mortar, hunter), the <b>birth cap</b> under the ceiling, and <b>where the camera looked</b> each second.</li>
+  </ul>
+  <p><b>Cost.</b> About 130 bytes a second more: roughly 8 KB a minute against today's 37 KB a minute (his 19-minute planet 2 log was 700 KB), so a 2-hour run grows by about 1 MB. No measurable frame cost: the work is a few loops over soldiers and buildings, plus summing a grid the game already keeps, once every 10 seconds.</p>
+</section>
+
+<section>
+  <h2>Still missing, and what each would take</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>What</th><th>Answers</th><th>Cost</th></tr></thead>
+    <tbody>
+    <tr><td>Births, deaths, parents ready and scouts out, each second (asked by the Enemy lane)</td><td>Whether growth waits on food, room or the ceiling; whether scouts go anywhere</td><td>Medium: new GPU counters in the frame's readout (Enemy and Engine)</td></tr>
+    <tr><td>Per crystal, whether the slime has ever reached it</td><td>"It never found those crystals" without a guess</td><td>Small to medium: one GPU flag per crystal in the readout</td></tr>
+    <tr><td>Each wall's health every 10 s</td><td>Which walls held and which wore down</td><td>Small: CPU, but long lines on wall-heavy maps; worth it once walls are tuned again</td></tr>
+    <tr><td>Fire: cells burning each second</td><td>The 11-24 planet 3 burns without a replay</td><td>Small to medium: GPU count</td></tr>
+    <tr><td>Starfall and core drops, and pickups</td><td>Where shop money came from</td><td>Small: CPU</td></tr>
+    <tr><td>A save every few minutes of a planet</td><td>Lets a thread restart his game at any minute instead of replaying from the start</td><td>Large: the true snapshot Direction listed after the siege curve</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>Recommendation</h2>
+  <ul>
+    <li>Keep the rule this review found: <b>when a thread needs to replay Scott's game, it adds the missing line to the log in the same job</b>. Most lines above came from that, but after the fact.</li>
+    <li>Next, the Enemy lane's GPU counters (births, deaths, reached), because the slime's behaviour is where most open questions are now.</li>
+    <li>The mid-planet save is the only real end to replaying. It is a big job and belongs with Engine's save work.</li>
+  </ul>
+</section>
+<footer>Source: Reports/play-log-review-2026-11-30/ in the repository. Counts are from the project's threads and their saved notes, 18 to 30 Nov 2026.</footer>
+</main>

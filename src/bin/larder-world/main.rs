@@ -2177,7 +2177,7 @@ impl App {
             if sec > self.log_sec {
                 self.log_sec = sec;
                 let mut line = self.playlog.second(g);
-                line += &frames_line(&mut self.log_parts, self.view.as_ref().map_or((0, 0, 100), |v| (v.screen.0, v.screen.1, v.percent())), self.camera.zoom, self.fast);
+                line += &frames_line(&mut self.log_parts, self.view.as_ref().map_or((0, 0, 100), |v| (v.screen.0, v.screen.1, v.percent())), self.camera.zoom, self.camera.centre(), self.fast);
                 // The speaker's health every 10 s (`sound::Output::health_line`;
                 // 2026-11-22, sound still cutting out in his play).
                 if sec.is_multiple_of(10) {
@@ -3502,13 +3502,15 @@ fn raid_words<W: slime_mould::mould::larder_world::World>(g: &Game<W>, d: &slime
 /// `wait` is the swap chain's next image: vsync on a quick frame, the GPU
 /// still drawing earlier frames on a slow one. `step` holds the GPU's
 /// read-backs, so a slow GPU shows there too.
-fn frames_line(parts: &mut Vec<[f32; 6]>, (w, h, detail): (u32, u32, u32), zoom: f32, fast: bool) -> String {
+/// `at=` is where the camera looked (2026-11-30, the log review: what the
+/// owner was watching when something happened, without an F9 note).
+fn frames_line(parts: &mut Vec<[f32; 6]>, (w, h, detail): (u32, u32, u32), zoom: f32, at: (f32, f32), fast: bool) -> String {
     if parts.is_empty() {
         return String::new();
     }
     let names = ["step", "hear", "prep", "wait", "record", "present"];
     let n = parts.len();
-    let mut s = format!("frames px={w}x{h} detail={detail} zoom={zoom:.1} fast={} n={n}", u8::from(fast));
+    let mut s = format!("frames px={w}x{h} detail={detail} zoom={zoom:.1} at={:.0},{:.0} fast={} n={n}", at.0, at.1, u8::from(fast));
     for (i, name) in names.iter().enumerate() {
         let mean = parts.iter().map(|p| p[i]).sum::<f32>() / n as f32;
         let most = parts.iter().map(|p| p[i]).fold(0.0f32, f32::max);
