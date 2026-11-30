@@ -795,6 +795,9 @@ pub struct SlimeGauge {
     pub line: Option<f32>,
     /// What hovering the bar says.
     pub tip: String,
+    /// PROTOTYPE: the planet's most (roof), and the look (LARDER_GAUGE).
+    pub most: u32,
+    pub style: u8,
 }
 
 /// A throw being aimed (`Model::throw`; owner 2026-11-16: "when throwing
@@ -3791,10 +3794,32 @@ const GAUGE_CUT: Rgba = [255, 236, 204, 170];
 /// peak) and the gauge's line (red), each a little taller than the bar so it reads over the
 /// fill and the track alike.
 fn gauge_bar(g: &SlimeGauge, bar: Rect, c: &mut Canvas, s: f32) {
-    let scale = g.peak.max(g.now).max(g.start).max(1) as f32;
+    let base = g.peak.max(g.now).max(g.start).max(1) as f32;
+    let scale = match g.style {
+        1 | 2 if g.most > 0 => (g.most as f32).max(base),
+        3 => {
+            let step = (g.start.max(1) as f32) * 0.25;
+            ((base * 1.12 / step).ceil() * step).max(base)
+        }
+        _ => base,
+    };
     let at = |n: f32| bar.x + bar.w * (n / scale).clamp(0.0, 1.0);
     let rad = bar.h / 2.0;
-    c.rrect(bar, rad, TRACK);
+    if g.style == 2 {
+        let end = at(base);
+        c.rrect(Rect::new(bar.x, bar.y, end - bar.x, bar.h), rad, TRACK);
+        // The room ahead: a hairline, so the bar's end reads as its most so far.
+        c.rrect(Rect::new(end, bar.y + bar.h / 2.0 - 0.5 * s, (bar.right() - end).max(0.0), 1.0 * s), 0.5 * s, [255, 255, 255, 18]);
+    } else {
+        c.rrect(bar, rad, TRACK);
+    }
+    if g.style == 1 || g.style == 3 {
+        // The most so far, a small tick on the track's top.
+        let p = at(g.peak as f32);
+        if p < bar.right() - 2.0 * s && p - at(g.now as f32) >= 2.0 * s {
+            c.rrect(Rect::new(p - 0.75 * s, bar.y - 2.0 * s, 1.5 * s, bar.h + 4.0 * s), 0.75 * s, [255, 236, 204, 140]);
+        }
+    }
     let fill = at(g.now as f32);
     let cut = at(g.recent.max(g.now) as f32);
     if cut - fill >= 1.0 {
@@ -5024,7 +5049,7 @@ mod tests {
                 r.m.clock = "3:12  \u{b7}  star by 10:00".into();
                 r.m.speed = Some("Paused".into());
                 r.m.objective = Some("Wipe out every last bit of slime".into());
-                r.m.gauge = Some(SlimeGauge { name: "The Trunk".into(), now: 9_560, start: 7_000, peak: 15_400, recent: 10_100, count: "9,560".into(), line: Some(0.25), tip: "the slime".into() });
+                r.m.gauge = Some(SlimeGauge { name: "The Trunk".into(), now: 9_560, start: 7_000, peak: 15_400, recent: 10_100, count: "9,560".into(), line: Some(0.25), tip: "the slime".into(), ..Default::default() });
                 r.m.alarms = vec![pill(Icon::Heart, "Heart 1,660, breaks under 166")];
                 r.m.tell = Some(pill(Icon::Sleep, "62% asleep"));
                 r.m.twist = Some(pill(Icon::Clock, "Cold snap in 0:12"));
