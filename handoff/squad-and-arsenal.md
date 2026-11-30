@@ -48,6 +48,9 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-11-30 22:35Z: wall selection outline is `draw::wall_outline` (capsule,
+  door square) and `nearest_building` picks on the wall's line; both had
+  kept Thicken's home-side band (11-16 to 11-28).
 - 2026-11-30 22:04Z: Scott picked doors B (levels 1-4) and C with hazard
   stripes (level 5). Built: `draw::doors` lists door rectangles
   (`view::Door`), `View::set_doors` puts them after the lights in the

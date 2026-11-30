@@ -94,6 +94,34 @@ pub(super) fn wall_byte(_g: &Game<GpuWorld>, dirs: &[u8], i: usize) -> u32 {
     u32::from(dirs.get(i).copied().unwrap_or(0))
 }
 
+/// The outline round a wall from `a` to `b`, `r` out from its line, as
+/// segments: a capsule (half-circle ends, as its cells lie), or a door's
+/// rectangle with square ends.
+pub(super) fn wall_outline(a: (f32, f32), b: (f32, f32), r: f32, square: bool) -> Vec<((f32, f32), (f32, f32))> {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let l = dx.hypot(dy);
+    let t = if l > 1e-4 { (dx / l, dy / l) } else { (1.0, 0.0) };
+    let n = (-t.1, t.0);
+    let mut pts: Vec<(f32, f32)> = Vec::new();
+    // One end then the other, each a half turn round its end point.
+    for (c, s) in [(b, 1.0f32), (a, -1.0)] {
+        if square {
+            pts.push((c.0 + s * (n.0 * r), c.1 + s * (n.1 * r)));
+            pts.push((c.0 - s * (n.0 * r), c.1 - s * (n.1 * r)));
+        } else {
+            const STEPS: usize = 12;
+            for k in 0..=STEPS {
+                let ang = std::f32::consts::PI * k as f32 / STEPS as f32;
+                let (ca, sa) = (ang.cos(), ang.sin());
+                // From +n round past +t (at b) to -n; mirrored at a.
+                let v = (s * (n.0 * ca + t.0 * sa), s * (n.1 * ca + t.1 * sa));
+                pts.push((c.0 + r * v.0, c.1 + r * v.1));
+            }
+        }
+    }
+    (0..pts.len()).map(|i| (pts[i], pts[(i + 1) % pts.len()])).collect()
+}
+
 /// The standing doors as the look draws them (`view::Door`): each its own
 /// rectangle along its wall's line, so it has square ends at any angle
 /// (owner 2026-11-30 20:51Z: "why are they oval shapped instead of
@@ -1135,12 +1163,17 @@ impl App {
             let (ink, ring) = if strong { (slime_mould::world::marks::SELECTED_INK, slime_mould::world::marks::SELECTED) } else { ([14, 13, 10, 90], [250, 246, 228, 120]) };
             match bd.kind {
                 Kind::Wall { to } => {
-                    let ww = g.rules.wall_width * sc;
-                    let o = f32::from(bd.level.max(1) - 1) * ww;
-                    let n = (bd.home.0 * o, bd.home.1 * o);
-                    let (a, b) = (bd.at, to);
-                    let (c, d) = ((b.0 + n.0, b.1 + n.1), (a.0 + n.0, a.1 + n.1));
-                    for (p, q) in [(a, b), (b, c), (c, d), (d, a)] {
+                    // Round the wall's own edge (owner 2026-11-30 22:35Z:
+                    // "The selection box around walls doesn't line up
+                    // properly. Also it would be better if it actually
+                    // surrounded the wall edges instead of just being a
+                    // hard rectangle"): the capsule its cells fill
+                    // (`wall_footprint`, half its width round the line from
+                    // end to end) a little out, a door's rectangle square.
+                    // Until then it was the band Thicken laid on the home
+                    // side (11-16 to 11-28), so a hardened wall's box sat
+                    // off to one side and a placed wall's was a bare line.
+                    for (p, q) in wall_outline(bd.at, to, 0.5 * g.rules.wall_width * sc + 0.35 * sc, bd.door) {
                         self.marks.stroke(p, q, 3, ink);
                         self.marks.line(p, q, 0.0, ring);
                     }
@@ -4024,7 +4057,10 @@ impl App {
                 Kind::Outpost => "standing".into(),
                 Kind::Wall { .. } => {
                     let level = g.buildings[g.wall_of(bk)].level;
-                    let cells = g.rules.wall_width * f32::from(level);
+                    // One band at every level since 11-28 (Harden adds
+                    // health, not thickness); until 11-30 this still said
+                    // Thicken's width times the level.
+                    let cells = g.rules.wall_width;
                     stats.push(("Thickness".into(), format!("{cells:.0} cells, level {level} of {WALL_LEVELS}")));
                     // Its wear (walls repairable, 2026-11-28 17:07Z), as last
                     // read (`Game::wall_check`, once a second while selected).
