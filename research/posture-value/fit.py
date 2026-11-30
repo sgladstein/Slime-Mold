@@ -17,7 +17,7 @@ seed by off-policy value: among held-out explored rows, the mean outcome
 where the drawn posture is the model's pick against where it is the rule's
 pick (both unbiased, the draw being uniform).
 
-    python3 -I research/posture-value/fit.py DIR [--hold SEED] [--out FILE]
+    python3 -I research/posture-value/fit.py DIR... [--won] [--hold SEED] [--out FILE]
 """
 import csv, glob, math, os, sys
 import numpy as np
@@ -26,6 +26,10 @@ P = ["expand", "fortify", "harvest", "attack", "fallback"]
 SC = ["mould", "grow", "kill", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "standing"]
 PIPS = {"safe": 0, "fair": 1, "hard": 2}
 H = 12  # thoughts: 60 s
+# `--won`: the outcome is whether the planet was won (11-30 round two; the
+# 60 s slime change of round one moved the bot's postures little and won
+# nothing on curve 86b8401d, 58-58).
+WON = "--won" in sys.argv
 
 
 def slog(v):
@@ -56,7 +60,9 @@ def load(d):
             if r["explored"] != "1" and r["rule"] == r["posture"] and float(r["prob"]) >= 0.999:
                 continue  # unsettled: not a choice point
             m0 = float(r["mould"])
-            if i + H < len(rows):
+            if WON:
+                y = 1.0 if r["won"] == "1" else 0.0
+            elif i + H < len(rows):
                 y = -math.log((float(rows[i + H]["mould"]) + 100) / (m0 + 100))
             else:
                 y = 3.0 if r["won"] == "1" else -1.0
@@ -70,8 +76,7 @@ def ridge(X, y, lam):
 
 
 def main(a):
-    d = a[0]
-    rows = load(d)
+    rows = [r for d in a if os.path.isdir(d) for r in load(d)]
     seeds = sorted({r[0] for r in rows})
     holds = [int(a[a.index("--hold") + 1])] if "--hold" in a else seeds
     ex = [r for r in rows if r[3] and r[2] < 5 and r[1] < 5]

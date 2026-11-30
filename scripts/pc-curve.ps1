@@ -105,6 +105,10 @@ $ArmDials = @{
     # and the learned ones on honest kit.
     "nolearn"   = "learn=0"
     "learned"   = "think=1,shelf=0,learn=0.05"
+    # The bot thread (11-30, round two): more random postures to learn
+    # from, the rules (not the learned picks) choosing the rest. Run on
+    # fresh seeds (4 and up) with LARDER_OBS set.
+    "explore2"  = "shelf=0,learn=0,explore=0.3"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{
