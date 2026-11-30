@@ -48,6 +48,16 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+**2026-11-30, Split's row of sizes on the squad panel (owner 17:45Z).**
+The panel's Split opens a row above it (`Hud::split_row`, Look's `ui.rs`):
+`SquadPanel::split_sizes` from `squadmode::split_marks` (the held Y's
+sizes, half marked ½), `HudEvent::SquadSplitOff(k)` takes the k nearest
+`split_front` (ahead of the middle, the way it faces); the hovered size
+rings who goes (`Hud::split_choice` in `split_preview`). Esc, Split again
+or a click off it closes it; a squad of two splits at once. Tests
+`the_squad_panel_splits_off_a_chosen_size`, the ui squad tiles test; film
+`film_split_row`.
+
 **2026-11-29, wall builders keep their approach side (owner 06:37Z).**
 `goal_raw` pushes a builder within `near` out to the side of its squad's
 middle (or its own spot outside squads; home side when the middle is on
@@ -755,3 +765,5 @@ per turret. Window test for the panel added.
   defends itself on its own (`Game::target`), so a scripted hand that
   never volleys lets slime grow on a crystal beside it; that is the
   player's trigger, not a bug.
+
+- 2026-11-30: Esc deselects a selected building (squadmode.rs squad_key), also with no squad commanded; previously only while a squad was commanded.

@@ -692,6 +692,21 @@ const CREATURE_GAIN: f32 = 1.7;
 const CREATURE_DRY: f32 = 0.5;
 const CREATURE_WET: f32 = 0.8;
 
+/// The player's mixer levels (`SoundCmd::Mix`), 1 each by default.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct UserMix {
+    pub gun: f32,
+    pub impact: f32,
+    pub body: f32,
+    pub fx: f32,
+}
+
+impl Default for UserMix {
+    fn default() -> Self {
+        UserMix { gun: 1.0, impact: 1.0, body: 1.0, fx: 1.0 }
+    }
+}
+
 /// The mould's voices: the main body and up to three cut-off pieces
 /// (`SoundCmd::Body`'s slot).
 pub const BODY_VOICES: usize = 4;
@@ -875,6 +890,8 @@ pub struct VoiceBank {
     body: [BodyVoice; BODY_VOICES],
     /// The titan's cave every body voice sings into (`creature::Cave`).
     cave: Cave,
+    /// The player's mixer (`SoundCmd::Mix`).
+    user: UserMix,
     hush: Smoothed,
     master: Smoothed,
     k_fast: f32,
@@ -917,6 +934,7 @@ fn cmd_finite(cmd: &SoundCmd) -> bool {
         SoundCmd::Hush(_) => true,
         SoundCmd::Master(m) => m.is_finite(),
         SoundCmd::Score { tension, level, .. } => ok(&[tension, level]),
+        SoundCmd::Mix { gun, impact, body, fx } => ok(&[gun, impact, body, fx]),
     }
 }
 
@@ -950,6 +968,7 @@ impl VoiceBank {
             lamp_pan: 0.0,
             body: std::array::from_fn(|k| BodyVoice { creature: Creature::new(seed.wrapping_mul(31) + k as u64 + 1), ..BodyVoice::default() }),
             cave: Cave::new(sr),
+            user: UserMix::default(),
             hush: Smoothed { value: 1.0, target: 1.0 },
             master: Smoothed { value: DEFAULT_MASTER * DEFAULT_MASTER, target: DEFAULT_MASTER * DEFAULT_MASTER },
             k_fast: coef(0.05, sr),
@@ -1002,15 +1021,19 @@ impl VoiceBank {
             return;
         }
         let cmd = match cmd {
-            SoundCmd::Gun { voice, pan, gain, delay, far } => SoundCmd::Gun { voice, pan, gain: gain * BAL_GUN, delay, far },
-            SoundCmd::Impact { weight, pan, gain, delay, far } => SoundCmd::Impact { weight, pan, gain: gain * BAL_IMPACT, delay, far },
+            SoundCmd::Gun { voice, pan, gain, delay, far } => SoundCmd::Gun { voice, pan, gain: gain * BAL_GUN * self.user.gun, delay, far },
+            SoundCmd::Impact { weight, pan, gain, delay, far } => SoundCmd::Impact { weight, pan, gain: gain * BAL_IMPACT * self.user.impact, delay, far },
             SoundCmd::Body { slot, level, pitch, breath, rough, bright, attack, pan } => SoundCmd::Body { slot, level: (level * BAL_BODY).min(1.0), pitch, breath, rough, bright, attack, pan },
-            SoundCmd::Texture { kind, rate, level, pan, spread } => SoundCmd::Texture { kind, rate, level: level * BAL_TEXTURE, pan, spread },
-            SoundCmd::Grain { kind, pan, gain, delay } => SoundCmd::Grain { kind, pan, gain: gain * BAL_GRAIN, delay },
-            SoundCmd::Burst { kind, rate, secs, pan, spread, gain } => SoundCmd::Burst { kind, rate, secs, pan, spread, gain: gain * BAL_GRAIN },
+            SoundCmd::Texture { kind, rate, level, pan, spread } => SoundCmd::Texture { kind, rate, level: level * BAL_TEXTURE * self.user.fx, pan, spread },
+            SoundCmd::Grain { kind, pan, gain, delay } => SoundCmd::Grain { kind, pan, gain: gain * BAL_GRAIN * self.user.fx, delay },
+            SoundCmd::Burst { kind, rate, secs, pan, spread, gain } => SoundCmd::Burst { kind, rate, secs, pan, spread, gain: gain * BAL_GRAIN * self.user.fx },
             c => c,
         };
         match cmd {
+            SoundCmd::Mix { gun, impact, body, fx } => {
+                let c = |v: f32| v.clamp(0.0, 2.0);
+                self.user = UserMix { gun: c(gun), impact: c(impact), body: c(body), fx: c(fx) };
+            }
             SoundCmd::Texture { kind, rate, level, pan, spread } => {
                 let t = &mut self.textures[kind as usize];
                 t.rate.target = rate.max(0.0);
@@ -1488,7 +1511,7 @@ impl VoiceBank {
                     let attack = b.attack.step(k_mid, k_slow);
                     let pan = b.pan.step(k_slow, k_slow);
                     b.duck += (1.0 - b.duck) * (1.0 / (0.3 * sr));
-                    let d = b.creature.sample(pitch, breath, rough, bright, attack, sr) * CREATURE_GAIN * level * b.duck * hush;
+                    let d = b.creature.sample(pitch, breath, rough, bright, attack, sr) * CREATURE_GAIN * self.user.body * level * b.duck * hush;
                     let y = CREATURE_DRY * d;
                     cave_in += d;
                     let (gl, gr) = pan_gains(pan);
@@ -1714,6 +1737,24 @@ mod tests {
         let jump = x.windows(4).map(|w| (w[2] - w[0]).abs()).fold(0.0f32, f32::max);
         // A grain plays at `BAL_GRAIN` times its gain, so its steps scale too.
         assert!(jump < 0.5 * BAL_GRAIN, "a sample jumped by {jump}");
+    }
+
+    /// The player's mixer scales a gun (and nothing else is needed to
+    /// silence one): 0 is off, 2 is louder.
+    #[test]
+    fn the_mixer_turns_the_guns() {
+        let shot = |gun: f32, fire: bool| {
+            let mut b = VoiceBank::new(48_000, 17);
+            b.apply(SoundCmd::Mix { gun, impact: 1.0, body: 1.0, fx: 1.0 });
+            if fire {
+                b.apply(SoundCmd::Gun { voice: GunVoice::Rifle, pan: 0.0, gain: 0.5, delay: 0.0, far: 0.0 });
+            }
+            rms(&render(&mut b, 0.5))
+        };
+        // The bank's own bed (the room, the score) plays either way.
+        let (bed, off, one, two) = (shot(1.0, false), shot(0.0, true), shot(1.0, true), shot(2.0, true));
+        assert!((off - bed).abs() < one * 0.01, "0% silences the guns: {off} vs the bed {bed}");
+        assert!(two > one * 1.5, "200% is louder: {one} -> {two}");
     }
 
     /// Every gun makes a bounded sound; the long gun rings on longest and

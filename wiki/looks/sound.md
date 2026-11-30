@@ -120,6 +120,12 @@ check (`device::SILENT`) counts as meant. A mute now says "Sound is off: O
 turns it back on" on every pause, and the play log writes `sound key t=..
 off`; the 10 s sound line shows `master=0.000`.
 
+**The mixer and a quiet menu** (2026-11-30): Options has a Sound tab:
+Volume, Music and air, then Guns, Hits, Slime voice and Other effects
+(`settings::MIX_ROWS`, `SoundCmd::Mix`, `UserMix`), each 0-200% over the
+balance above and saved like the volume. Under a menu only the music is
+heard: the dish or round behind it is dropped to its score (`App::hear`).
+
 **The slime's voice is a deep creature** (2026-11-29, his pick B4 of
 four blends, after A of four directions and six creatures): the beast's
 slow breath and a growl that opens in an attack, the gut's deep groans

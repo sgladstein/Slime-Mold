@@ -162,6 +162,11 @@ pub(super) fn options(base: &Args) -> Vec<Opt> {
     // The frame readout (Direction 11-24), off by default: under the clock.
     o.insert(4, Opt::new("frames", "Frame readout", &["off", "on"], "off", if super::draw::readout_on() { "on" } else { "off" }, "Under the clock: the last ten seconds' slowest frames (the 95th percentile, in ms; amber past 17.5, slower than 60 a second), frames a second, and the World detail the world is drawn at now"));
     o.insert(3, Opt::new("shake", "Screen shake", &shakes, "100%", &settings::percent(shake_user()), "How hard the camera shakes when a blast lands; 0% keeps it still"));
+    // The mixer (2026-11-30), on the Sound tab after the music: guns, hits, the slime's
+    // voice, every other effect, each over its balance (`synth::BAL_GUN`).
+    for (k, (key, label, words)) in settings::MIX_ROWS.iter().enumerate() {
+        o.push(Opt::new(key, label, &vols, "100%", &settings::percent(mix_user(k)), &format!("{words}; 100% is the game's own balance, 0% off")));
+    }
     // The page's tabs (11-15, the owner's "Having to scroll is horrible"):
     // the game's own settings, the planet's, and the mould's rules, each
     // tab one screen; the key list is the last tab. Tabs come in the
@@ -175,6 +180,9 @@ pub(super) fn options(base: &Args) -> Vec<Opt> {
                 // at 1280 x 540 and 200%, so the UI size, the world's
                 // detail and the shake have a tab of their own, first.
                 "ui" | "detail" | "shake" | "frames" => "Screen",
+                // The sound and its mixer (2026-11-30): a tab of their own.
+                "volume" | "music" => "Sound",
+                k if k.starts_with("mix_") => "Sound",
                 "map" | "planet" | "own" | "plants" => "Planet",
                 // The slime's rules as raw numbers (Panic 2, Wither 0.01):
                 // a tuning tab, last before Keys and named for what it is
@@ -1418,6 +1426,11 @@ impl App {
         }
         if let Some(v) = self.menu.as_ref().and_then(|m| m.option("music")).and_then(|o| settings::parse_volume(o.value())).filter(|&v| v != music_user()) {
             self.set_music(v);
+        }
+        for (i, (key, ..)) in settings::MIX_ROWS.iter().enumerate() {
+            if let Some(v) = self.menu.as_ref().and_then(|m| m.option(key)).and_then(|o| settings::parse_volume(o.value())).filter(|&v| v != mix_user(i)) {
+                self.set_mix(i, v);
+            }
         }
         if let Some(v) = self.menu.as_ref().and_then(|m| m.option("detail")).map(|o| o.value().to_string()).filter(|v| v != detail_user()) {
             self.set_detail(&v);

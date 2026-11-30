@@ -126,8 +126,12 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   `Run::turret_loadout`'s cards (the turrets' deck). A loadout with no gun
   fits the turrets' rack. On a planet H opens the panel, paused, with
   nothing for sale; changes apply at once, with no reload.
-- **Split, join, link.** A tap of Y splits off the half nearer the cursor
-  (the panel's Split, the front half). Held, the wheel picks 1, 2, a
+- **Split, join, link.** The squad panel's Split opens a row of sizes
+  above it, 1, 2, ¼, ½ and ¾ with "2 of 10" under each; the cursor on one
+  rings the front ones it takes, and a click splits them off (owner
+  2026-11-30 17:45Z: "I should be able to do it from the HUD"). A squad of
+  two splits at once ([stills](../../Reports/split-row-2026-11-30/README.md)). A tap of Y splits off the half nearer the cursor.
+  Held, the wheel picks 1, 2, a
   quarter, the half or three quarters, the ones that will go are ringed
   with "2 of 10" by the cursor, and letting go splits them off (owner
   2026-11-28 03:42Z: "sometimes I want to just split off 1 or 2 or a 1/4
