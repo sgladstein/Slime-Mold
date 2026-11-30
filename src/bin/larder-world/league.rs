@@ -693,8 +693,11 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
             spec.hash(&mut h);
             let name = format!("{dir}/obs-{}-{}-{}-{:08x}.csv", r.depth, r.seed, r.pip().name().to_lowercase(), h.finish() as u32);
             let won = u8::from(how == "won");
-            let body: String = rows.iter().map(|x| format!("{x},{won},{end:.0},{}\n", l.tier.name())).collect();
-            let text = format!("# depth={} seed={} pip={} plan={spec}\n{head},won,end,tier\n{body}", r.depth, r.seed, r.pip().name().to_lowercase());
+            // The planet's step, pip and landing bank on every row (11-30
+            // review: the net was never told how hard a planet is).
+            let kit = format!("{},{},{:.0}", r.depth, r.pip().name().to_lowercase(), g.ledger.start);
+            let body: String = rows.iter().map(|x| format!("{x},{won},{end:.0},{},{kit}\n", l.tier.name())).collect();
+            let text = format!("# depth={} seed={} pip={} plan={spec}\n{head},won,end,tier,depth,pip,start_bank\n{body}", r.depth, r.seed, r.pip().name().to_lowercase());
             if let Err(e) = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&name, text)) {
                 eprintln!("LARDER_OBS {name}: {e}");
             }
@@ -718,7 +721,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
                     let b = g.buildings.get(i);
                     let a = g.ledger.built.get(i).copied().unwrap_or_default();
                     format!(
-                        "{x},{},{:.2},{},{},{},{:.0},{:.0},{},{won},{end:.0},{}\n",
+                        "{x},{},{:.2},{},{},{},{:.0},{:.0},{},{won},{end:.0},{},{},{},{:.0}\n",
                         u8::from(b.is_some_and(|b| b.alive)),
                         b.map_or(0.0, |b| b.hp / b.max_hp.max(1.0)),
                         secs(a.placed),
@@ -727,11 +730,14 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
                         a.drew,
                         a.paid,
                         secs(a.back),
-                        l.tier.name()
+                        l.tier.name(),
+                        r.depth,
+                        r.pip().name().to_lowercase(),
+                        g.ledger.start
                     )
                 })
                 .collect();
-            let text = format!("# depth={} seed={} pip={} plan={spec}\n{head},alive,hp,placed,gone,fell,drew,paid,back,won,end,tier\n{body}", r.depth, r.seed, r.pip().name().to_lowercase());
+            let text = format!("# depth={} seed={} pip={} plan={spec}\n{head},alive,hp,placed,gone,fell,drew,paid,back,won,end,tier,depth,pip,start_bank\n{body}", r.depth, r.seed, r.pip().name().to_lowercase());
             if let Err(e) = std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(&name, text)) {
                 eprintln!("LARDER_OBS {name}: {e}");
             }

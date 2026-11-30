@@ -181,9 +181,11 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
             mm.mind.pwin.retain(|x| x.0 >= t - 60.0);
         }
     }
-    let (pick, why) = decide(g, mm, &r);
+    let (rule, why) = decide(g, mm, &r);
+    let (pick, explored, prob) = explore(mm, rule, t);
+    let why = if explored { "exploring" } else { why };
     if logging() {
-        let row = obs_row(g, mm, sense, range, m, &r, pick);
+        let row = obs_row(g, mm, sense, range, m, &r, pick, (rule, explored, prob));
         mm.mind.obs.push(row);
         log_buildings(g, mm, sense, range, &r, pick);
     }
@@ -461,7 +463,7 @@ const CELL: f32 = 0.5;
 
 /// The columns of a row, for the file's header.
 pub(super) fn obs_header() -> String {
-    let mut h = vec!["t", "mould", "grow", "net_out", "kill", "lost", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "posture"].into_iter().map(String::from).collect::<Vec<_>>();
+    let mut h = vec!["t", "mould", "grow", "net_out", "kill", "lost", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "posture", "rule", "explored", "prob", "standing"].into_iter().map(String::from).collect::<Vec<_>>();
     for y in 0..GRID {
         for x in 0..GRID {
             h.push(format!("g{y}{x}"));
@@ -470,8 +472,10 @@ pub(super) fn obs_header() -> String {
     h.join(",")
 }
 
-fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32, f32), r: &Read, pick: Posture) -> String {
-    let p = Posture::ALL.iter().position(|&x| x == pick).unwrap_or(0);
+#[allow(clippy::too_many_arguments)]
+fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32, f32), r: &Read, pick: Posture, how: (Posture, bool, f32)) -> String {
+    let at = |q: Posture| Posture::ALL.iter().position(|&x| x == q).unwrap_or(0);
+    let p = at(pick);
     let mut v = vec![
         format!("{:.0}", g.time()),
         format!("{:.0}", r.mould),
@@ -488,9 +492,41 @@ fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32,
         format!("{:.1}", r.income),
         format!("{:.0}", g.bank),
         p.to_string(),
+        at(how.0).to_string(),
+        u8::from(how.1).to_string(),
+        format!("{:.3}", how.2),
+        g.buildings.iter().filter(|b| b.alive).count().to_string(),
     ];
     v.extend(grid(sense, range, m).iter().map(|n| n.to_string()));
     v.join(",")
+}
+
+/// **Exploration** (`Plan::explore`, 11-30): on a settled thought (the
+/// posture held `DWELL`), with chance `explore`, a posture other than mop
+/// up drawn evenly in place of the rule's; returns the posture taken,
+/// whether it was drawn, and the chance this policy had of taking it, so
+/// a learner can weigh each logged choice. Drawn from a hash of the plan,
+/// the clock and the changes so far: a game replays the same.
+fn explore(mm: &Memory, rule: Posture, t: f32) -> (Posture, bool, f32) {
+    let e = mm.mind.base.as_ref().map_or(0.0, |b| b.explore);
+    let settled = t - mm.mind.since >= DWELL;
+    if e <= 0.0 || !settled || rule == Posture::MopUp {
+        return (rule, false, 1.0);
+    }
+    const OPTS: [Posture; 5] = [Posture::Expand, Posture::Fortify, Posture::Harvest, Posture::Attack, Posture::FallBack];
+    let k = OPTS.len() as f32;
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (&mm.spec, t.to_bits(), mm.mind.changes).hash(&mut h);
+    let h = h.finish();
+    let u = (h % 1_000_000) as f32 / 1_000_000.0;
+    let draw = OPTS[((h / 1_000_000) % OPTS.len() as u64) as usize];
+    let p_of = |q: Posture| e / k + if q == rule { 1.0 - e } else { 0.0 };
+    if u < e {
+        (draw, true, p_of(draw))
+    } else {
+        (rule, false, p_of(rule))
+    }
 }
 
 /// The columns of a building row as first seen (`log_buildings`); the

@@ -381,6 +381,12 @@ pub(super) struct Plan {
     /// timing dials; 0 plays the dials as given; 2 also reads the danger
     /// net (`think.rs`) and stops an attack whose chance of a win falls.
     pub think: u32,
+    /// The commander's exploration (11-30 review: "won from here" cannot
+    /// rank actions the logs never vary): the share of settled thoughts
+    /// that take a posture at random in place of the rule's, logged with
+    /// its odds in the observation rows. 0 (the default) never; for
+    /// logging runs only.
+    pub explore: f32,
 }
 
 /// The run's loadout the holding groups fire with `arm=1` (`Run::loadouts`:
@@ -448,6 +454,7 @@ impl Default for Plan {
             push: 40.0,
             wallin: 0.0,
             think: 0,
+            explore: 0.0,
         }
     }
 }
@@ -476,7 +483,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 58] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think"];
+    pub const DIALS: [&'static str; 59] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -528,6 +535,7 @@ impl Plan {
             "cards" => self.cards = whole(v)?.min(2),
             "counter" => self.counter = whole(v)?.min(2),
             "think" => self.think = whole(v)?.min(2),
+            "explore" => self.explore = num(v)?.clamp(0.0, 1.0),
             "own" => self.own = Some(v.split('/').filter(|s| !s.is_empty()).map(String::from).collect()),
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
             "kite" => self.kite = num(v)?.clamp(0.0, 1.0),
