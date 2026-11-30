@@ -165,9 +165,20 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   spread cost soldiers twice (torch fire). Off by default.
 - `Game::save` now settles a wave's walking field (waves.rs); before, a
   save while it built failed with `Way::Building cannot be serialized`.
-- **Explore run** (curve-9765c835, 11-30): at 98 of 216 games, explore
-  33 wins vs honest 27, differing pairs 7:1 — random postures beat the
-  rules, so the rules' choices are the weak part.
+- **Explore run** (curve-9765c835, 11-30, all 216 games): explore 66
+  wins vs honest 59, differing pairs 8:1 (p 0.04), gains on Hard and steps
+  10-11 — random postures beat the rules, so the rules' choices are the
+  weak part. Step 1 Safe lost 0/3 on both arms: unchecked.
+- **Learned postures** (`learn=M`, 11-30, `think::learned`): a ridge fit
+  per posture (`research/posture-value/fit.py`, weights.txt beside it) of
+  the slime's log change over the next minute, on the explore rows; on a
+  settled thought the commander takes the best-rated posture when it beats
+  the rule's by M. Held-out seeds: model's pick +0.47/+0.34/+0.33 vs the
+  rule's +0.43/+0.24/+0.32; it attacks far more. On in the run plan at
+  0.05; curve arms `nolearn` (learn=0) and `learned` (honest + learn).
+  Refit after each explore run: `python3 -I research/posture-value/fit.py
+  OBSDIR` (held-out report), `--hold 99 --out .../weights.txt` (all rows),
+  then fix the test row in `posture_values_match_the_fit`.
 
 ## Next, in order
 

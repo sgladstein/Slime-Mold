@@ -101,6 +101,10 @@ $ArmDials = @{
     # settled thoughts, logged with its odds (run with LARDER_OBS set).
     "honest"    = "think=1,shelf=0"
     "explore"   = "think=1,shelf=0,explore=0.2"
+    # The bot thread (11-30): the run plan without its learned postures,
+    # and the learned ones on honest kit.
+    "nolearn"   = "learn=0"
+    "learned"   = "think=1,shelf=0,learn=0.05"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{

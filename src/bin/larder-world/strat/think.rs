@@ -193,6 +193,8 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
         }
     }
     let (rule, why) = decide(g, mm, &r);
+    let standing = g.buildings.iter().filter(|b| b.alive).count() as f32;
+    let (rule, why) = learned(mm, rule, why, &r, standing, &grid(sense, range, m), t);
     let (pick, explored, prob) = explore(mm, rule, t);
     let why = if explored { "exploring" } else { why };
     // A forced posture (`force=`, a league branch) overrides the rule and
@@ -552,6 +554,75 @@ fn explore(mm: &Memory, rule: Posture, t: f32) -> (Posture, bool, f32) {
     }
 }
 
+/// **Learned postures** (`Plan::learn`, 11-30): on a settled thought (as
+/// `explore`'s: held `DWELL`, the rule not mopping up) the posture the
+/// value model rates best, when it beats the rule's by `learn`. The model
+/// (`research/posture-value/fit.py`) is a ridge fit per posture of the
+/// slime's log change over the next minute on the explore arm's randomly
+/// drawn postures (curve 9765c835, 216 games); on each held-out seed its
+/// pick beat the rule's (+0.47 vs +0.43, +0.34 vs +0.24, +0.33 vs +0.32),
+/// mostly by attacking more. The observation row logs the result as the
+/// rule's pick, so a later explore run measures the learned policy.
+fn learned(mm: &Memory, rule: Posture, why: &'static str, r: &Read, standing: f32, grid: &[u32], t: f32) -> (Posture, &'static str) {
+    let margin = mm.mind.base.as_ref().map_or(0.0, |b| b.learn);
+    let settled = t - mm.mind.since >= DWELL;
+    if margin <= 0.0 || !settled || rule == Posture::MopUp {
+        return (rule, why);
+    }
+    let Some(v) = values(r, standing, grid, t) else { return (rule, why) };
+    let at = |q: Posture| Posture::ALL.iter().position(|&x| x == q).unwrap_or(0);
+    let (best, top) = v.iter().enumerate().fold((0, f32::MIN), |b, (i, &x)| if x > b.1 { (i, x) } else { b });
+    if top > v[at(rule)] + margin {
+        (Posture::ALL[best], "learned: rates higher")
+    } else {
+        (rule, why)
+    }
+}
+
+/// The posture model's weights: feature means and spreads, then one line
+/// a posture (Expand, Fortify, Harvest, Attack, FallBack), its weights and
+/// a bias.
+type Values = (Vec<f32>, Vec<f32>, Vec<Vec<f32>>);
+
+fn values_model() -> Option<&'static Values> {
+    static M: std::sync::OnceLock<Option<Values>> = std::sync::OnceLock::new();
+    M.get_or_init(|| {
+        let text = include_str!("../../../../research/posture-value/weights.txt");
+        let mut l: Vec<Vec<f32>> = text.lines().map(|l| l.split_whitespace().filter_map(|x| x.parse().ok()).collect()).collect();
+        if l.len() != 7 {
+            return None;
+        }
+        let w = l.split_off(2);
+        let (mu, sd) = (l[0].clone(), l[1].clone());
+        (mu.len() == sd.len() && w.iter().all(|w| w.len() == mu.len() + 1)).then_some((mu, sd, w))
+    })
+    .as_ref()
+}
+
+/// Each of the five postures' value from here, or None without weights.
+/// The inputs follow `fit.py`'s `feats` exactly.
+fn values(r: &Read, standing: f32, grid: &[u32], t: f32) -> Option<[f32; 5]> {
+    let (mu, sd, w) = values_model()?;
+    let slog = |v: f32| v.signum() * v.abs().ln_1p();
+    let mut x = vec![t / 600.0];
+    for v in [r.mould, r.grow, r.kill, r.army, r.kps, r.sites as f32, r.pumps as f32, r.pressed as f32, r.home_mass as f32, r.income, r.bank, standing] {
+        x.push(slog(v));
+    }
+    x.push(r.lost);
+    let sum = |i: &mut dyn Iterator<Item = u32>| (i.map(|v| v as f32).sum::<f32>()).ln_1p();
+    x.push(sum(&mut grid.iter().copied()));
+    x.push(sum(&mut [16, 17, 18, 23, 24, 25, 30, 31, 32].iter().filter_map(|&i| grid.get(i).copied())));
+    if x.len() != mu.len() {
+        return None;
+    }
+    let z: Vec<f32> = x.iter().zip(mu).zip(sd).map(|((v, m), s)| (v - m) / s).collect();
+    let mut out = [0.0; 5];
+    for (o, w) in out.iter_mut().zip(w) {
+        *o = w[z.len()] + z.iter().zip(w).map(|(a, b)| a * b).sum::<f32>();
+    }
+    Some(out)
+}
+
 /// The columns of a building row as first seen (`log_buildings`); the
 /// league adds its fate (`league::play`).
 pub(super) fn bld_header() -> String {
@@ -757,5 +828,17 @@ mod tests {
         let grid = [0, 0, 0, 0, 4, 28, 15, 0, 0, 0, 0, 14, 15, 18, 0, 0, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
         let p = danger(&r, &grid, 405.0).expect("weights load");
         assert!((p - 0.6448).abs() < 2e-3, "{p}");
+    }
+
+    /// The game's posture values are `fit.py`'s for the same row (curve
+    /// 9765c835, step 6 Fair seed 1 at 0:20, the first explored thought).
+    #[test]
+    fn posture_values_match_the_fit() {
+        let r = Read { mould: 51876.0, grow: 81.8, net_out: None, kill: 63.2, lost: 0.0, army: 7.0, kps: 8.28, sites: 7, pumps: 1, pressed: 66, home_mass: 66, income: 14.4, pump_price: 0.0, bank: 259.0 };
+        let grid = [16, 6, 1, 0, 0, 0, 0, 5, 38, 3, 0, 0, 0, 0, 1, 20, 5, 2, 0, 0, 0, 1, 3, 4, 1, 0, 0, 0, 0, 1, 4, 1, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0];
+        let v = values(&r, 4.0, &grid, 20.0).expect("weights load");
+        for (got, want) in v.iter().zip([-0.00225, 0.11962, 0.18227, 0.41115, -0.10978]) {
+            assert!((got - want).abs() < 1e-3, "{v:?}");
+        }
     }
 }
