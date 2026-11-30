@@ -38,6 +38,8 @@ pub(super) fn ground_codes(g: &Game<GpuWorld>, depth: &[u8], charge: Option<&[f3
         } else if wall[i] && g.doors.get(i).copied().unwrap_or(false) {
             // A door's cell: a wall's code, health and all, of its own kind.
             *c = (*c & !15) | Ground::Door as u32;
+        } else if wall[i] {
+            *c = (*c & !(255 << 16)) | wall_hard(g, i) << 16;
         }
     }
     look::mark_far(d.w, &mut codes);
@@ -75,6 +77,20 @@ pub(super) fn live_cells(g: &Game<GpuWorld>, old: &Live) -> Live {
     Live { cells, gather, tiles: Vec::new() }
 }
 
+/// Wall cell `i`'s Harden level for the look, 0-255 in the ground's byte
+/// 2 (a crystal's depth elsewhere; `view.wgsl`'s `ter_pack`): its full
+/// health (the mirror's `wall_health`) from a placed wall's (0) to the
+/// last level's (255). A wall at another health (a map's, the rescue's
+/// rings) clamps.
+pub(super) fn wall_hard(g: &Game<GpuWorld>, i: usize) -> u32 {
+    let full = g.world.e.dish.wall_health.get(i).copied().unwrap_or(0.0);
+    let (lo, hi) = (g.wall_full(1), g.wall_full(WALL_LEVELS));
+    if !full.is_finite() || hi <= lo {
+        return 0;
+    }
+    (((full - lo) / (hi - lo)).clamp(0.0, 1.0) * 255.0).round() as u32
+}
+
 /// A crystal or wall cell's code as `ground_codes` makes it from `charge`
 /// and `health` (None: no walls), keeping `old`'s `look::FAR` bit: a
 /// crystal is never hard terrain and a wall stays hard as it wears to
@@ -105,7 +121,9 @@ pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], i: usize, old: u32, ch
         let p = d.pile_of.get(i).copied().unwrap_or(0) as usize;
         look::code(Ground::Crystal, charge / d.pile_fill.get(p - 1).copied().unwrap_or(d.p.crystal_charge).max(1e-6))
     };
-    base | (depth.get(i).copied().unwrap_or(0) as u32) << 16 | ((d.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4 | (old & look::FAR)
+    // A wall's byte 2 is its Harden level (`wall_hard`), a crystal's its depth.
+    let b2 = if is_wall && !g.doors.get(i).copied().unwrap_or(false) { wall_hard(g, i) } else { depth.get(i).copied().unwrap_or(0) as u32 };
+    base | b2 << 16 | ((d.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4 | (old & look::FAR)
 }
 
 /// A round's end, not a mission's (the sandbox): what ended it in the
@@ -3968,14 +3986,23 @@ impl App {
         }
         stats.push(("Slime on it".into(), format!("{}", bd.touching)));
         // Being mended (2026-11-28): how long, or why not.
-        let subtitle = if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) {
+        let hw = g.wall_of(bk);
+        let subtitle = if g.hardening_now(hw) {
+            // Hardening over time (owner 2026-11-30 17:26Z).
+            match g.harden_left(hw) {
+                Some(t) => format!("hardening, {}s to level {}", t.ceil() as u32, g.buildings[hw].level),
+                None => "slime at it: hardening waits".to_string(),
+            }
+        } else if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) {
             "under attack: can't be repaired yet".to_string()
+        } else if g.hurt(bk) && g.slime_near(bk) && !g.repairing(bk) {
+            "slime at it: can't be repaired yet".to_string()
         } else if g.hurt(bk) && g.repairing(bk) {
             match g.repair_left(bk) {
                 // Paid as it goes: an empty bank pauses it (2026-11-29).
                 Some(_) if g.bank < 1.0 => "repair waits for food".to_string(),
                 Some(t) => format!("repairing, {}s to whole", t.ceil() as u32),
-                None => "under attack: repair waits".to_string(),
+                None => "slime at it: repair waits".to_string(),
             }
         } else {
             subtitle
@@ -4104,11 +4131,13 @@ impl App {
                 ready: up.is_some() && need.is_none(),
                 why_not: Some(match (up, need) {
                     (_, Some(p)) => format!("Need {:.0} more food", p - g.bank),
+                    _ if g.hardening_now(w) => format!("Hardening to level {level} now"),
                     _ if level >= WALL_LEVELS => format!("At its strongest, {now:.0} health a cell"),
                     _ => "This wall can't be hardened".to_string(),
                 }),
                 about: format!(
-                    "Harden: every cell of this wall goes from {now:.0} to {next:.0} health, at once, for its first price; worn cells keep their wear. Lay another wall behind it to make it thicker. Level {level} of {WALL_LEVELS}."
+                    "Harden: every cell of this wall goes from {now:.0} to {next:.0} health over {:.0} s, for its first price; worn cells keep their wear, and it turns a cooler slate grey as it hardens. It waits while slime is on or beside it. Lay another wall behind it to make it thicker. Level {level} of {WALL_LEVELS}.",
+                    g.harden_secs(w)
                 ),
                 ..Command::new(UPGRADE, (0, 1), Icon::Harden, "Harden", KeyCode::KeyU)
             });
@@ -4124,15 +4153,20 @@ impl App {
             // Not while the slime is at it (owner 17:35Z): it must be left
             // alone `REPAIR_CALM` s first.
             let calm = g.calm_left(bk);
+            // Nor with slime on or by it (owner 2026-11-30 17:24Z): a wall
+            // worn through was no longer "attacked" with slime on its rubble.
+            let near = g.slime_near(bk);
             cmds.push(Command {
                 cost: hurt.then(|| format!("{price:.0}")),
-                ready: hurt && (busy || calm.is_none()),
+                ready: hurt && (busy || (calm.is_none() && !near)),
                 on: busy,
                 why_not: Some(if let Some(t) = calm.filter(|_| hurt && !busy) {
                     format!("Under attack: repair once the slime has left it alone for {:.0} s ({:.0} s now)", slime_mould::mould::larder_world::REPAIR_CALM, t.ceil())
+                } else if hurt && !busy && near {
+                    "Slime is at it: repair once the slime has gone".to_string()
                 } else if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else { String::new() }),
                 about: format!(
-                    "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). It pauses while the slime is at it and waits until it has been left alone {:.0} s. Press again to stop.",
+                    "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). It pauses while slime is on or beside it and waits until it has been left alone {:.0} s. Press again to stop.",
                     bd.max_hp,
                     g.repair_secs(bk),
                     slime_mould::mould::larder_world::REPAIR_CALM

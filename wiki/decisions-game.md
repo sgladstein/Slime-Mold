@@ -288,6 +288,7 @@ live only in [NOW.md](../NOW.md), *What waits on the owner* (since
 | 2026-11-09, card | Keep 22.5 degrees and find it new goals (after the 22.5 vs 45 page); dishes now set their own angle | card ("Keep 22.5, new goals") | [sensors](model/sensors.md) |
 | 2026-11-08, card | Each piece of mould eats only the food it is joined to (`Params::pieces`) | "Yes, each piece eats its own food" | [the knife](tools/knife.md) |
 | 2026-11-08 | The mould game is the most promising of the eight demos; it needs instruction and a challenge | "the most promise so far" | [probe report](../Reports/mould-probe-2026-11-07.md) |
+| 2026-11-30 17:24-17:26, thread "Stop repairing walls under slime" | **Slime nearby, not a fresh bite, stops repair; Harden takes build time, waits for slime, and changes the wall's look.** A wall worn through to rubble could be mended with slime on it. Built: repair and hardening wait while slime is on or within 2 dish cells of the building; a hardening wall gains its level over its raise time and is drawn taller and in a new stone colour | "Either once enough of the wall is destroyed it just disapears and cannot be fixed and/or proximity to slime should be what causes building to not repair, not specifically being attacked"; "when walls are being hardened, the look should change. It should also take some build time and not work if slime are at the wall similar to replair" | [squad mode](world/squad-mode.md) |
 
 
 ## Sources

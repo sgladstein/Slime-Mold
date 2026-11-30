@@ -4188,10 +4188,17 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     var h = 0.0;
     var val = v;
     if (kind == ROCK) { h = 3.0; val = byte(g, 3u); }
-    else if (kind == WALL) { h = 0.6 + 2.6 * v; }
+    // A wall's Harden level (the ground's byte 2, which only a crystal
+    // uses otherwise: `draw::wall_hard`, 0 placed to 1 at its last level)
+    // stands it taller and goes into the kind's byte's top nibble for
+    // `ter_cell`'s colour. Owner 2026-11-30 17:26Z: "when walls are being
+    // hardened, the look should change". It follows the cells' own full
+    // health, so it changes as the wall hardens, a tenth at a time.
+    var hard = 0u;
+    if (kind == WALL) { let hd = byte(g, 2u); h = 0.6 + 2.6 * v + 0.8 * hd; hard = u32(hd * 15.0 + 0.5); }
     else if (kind == DOOR) { h = 0.4 + 1.4 * v; }
     else { return 0u; }
-    return 255u | (u32(h / 4.0 * 255.0 + 0.5) << 8u) | (kind << 16u) | (u32(val * 255.0 + 0.5) << 24u);
+    return 255u | (u32(min(h / 4.0, 1.0) * 255.0 + 0.5) << 8u) | ((kind | (hard << 4u)) << 16u) | (u32(val * 255.0 + 0.5) << 24u);
 }
 
 // The smoothed terrain cell for `prep`: its own kind, height and value, and
@@ -4230,7 +4237,8 @@ fn rock_tint() -> vec3<f32> {
     return vec3<f32>(1.0);
 }
 fn ter_cell(p: u32) -> vec4<f32> {
-    let kind = (p >> 16u) & 255u;
+    let kind = (p >> 16u) & 15u;
+    let hard = f32((p >> 20u) & 15u) / 15.0;
     let v = byte(p, 3u);
     let h = byte(p, 1u) * 4.0;
     // The value order (rule 2; the planet review 11-15, its luma table):
@@ -4242,7 +4250,19 @@ fn ter_cell(p: u32) -> vec4<f32> {
     // Health is the wall's brightness as well as its height: a warm grey
     // just above rock at full health, darkening as it is worn. (Before:
     // up to (128, 118, 104), and its pale beige 168 before 11-14 18:56Z.)
-    if (kind == WALL) { return vec4<f32>(mix(vec3<f32>(34.0, 30.0, 26.0), vec3<f32>(74.0, 67.0, 58.0), v), h); }
+    // Hardened, it cools from the warm grey toward a blue slate of about
+    // the same value (luma 68 to 73 whole), so it stays in rock's band
+    // and reads as worked stone, not as water or slime.
+    if (kind == WALL) {
+        // Options B-E (pale limestone, dark basalt, height only, rust
+        // iron) were rendered for the owner on 2026-11-30
+        // (Reports/hardened-wall-look-2026-11-30/); A, this slate, is on.
+        let lo2 = vec3<f32>(30.0, 34.0, 42.0);
+        let hi2 = vec3<f32>(66.0, 74.0, 88.0);
+        let lo = mix(vec3<f32>(34.0, 30.0, 26.0), lo2, hard);
+        let hi = mix(vec3<f32>(74.0, 67.0, 58.0), hi2, hard);
+        return vec4<f32>(mix(lo, hi, v), h);
+    }
     if (kind == DOOR) { return vec4<f32>(mix(vec3<f32>(36.0, 26.0, 16.0), vec3<f32>(88.0, 62.0, 36.0), v), h); }
     return vec4<f32>(0.0);
 }
@@ -4283,7 +4303,7 @@ fn terrain(x: f32, y: f32) -> Ter {
                 t.grad += o * vec2<f32>(dx[i] * wy[j], wx[i] * dy[j]);
                 // Height and colour from the solid cells themselves.
                 let c = ter_cell(p);
-                if (c.w > 0.0) { t.h += w * c.w; t.albedo += w * c.xyz; hw += w; if (((p >> 16u) & 255u) == WALL) { t.wall += w; t.wal += w * c.xyz; } }
+                if (c.w > 0.0) { t.h += w * c.w; t.albedo += w * c.xyz; hw += w; if (((p >> 16u) & 15u) == WALL) { t.wall += w; t.wal += w * c.xyz; } }
             }
         }
     }

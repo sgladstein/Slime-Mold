@@ -256,6 +256,92 @@ impl<W: World> Game<W> {
         self.harden_to(b, full);
     }
 
+    /// **Start hardening wall `b` a level** (`Game::upgrade` pays). The
+    /// owner, 2026-11-30 17:26Z: "It should also take some build time and
+    /// not work if slime are at the wall similar to repair". Its level
+    /// goes up now (so it can't be bought twice); its cells gain the new
+    /// level's health over the wall's raise time (`harden_secs`), a tenth
+    /// at a time, and wait while slime is by it (`Game::held`). Before,
+    /// every cell gained it at once, mid-raid too. With buildings rising
+    /// at once (`BuildRules::raise` 0, the tests) it hardens at once.
+    pub(super) fn start_harden(&mut self, b: usize) {
+        if self.harden_secs(b) <= 0.0 {
+            return self.harden(b);
+        }
+        let level = self.buildings[b].level + 1;
+        self.buildings[b].level = level;
+        for d in self.doors_in(b) {
+            self.buildings[d].level = level;
+        }
+        let add = (self.wall_full(level) - self.buildings[b].max_hp).max(0.0);
+        if self.hardening.len() <= b {
+            self.hardening.resize(b + 1, (0.0, 0.0));
+        }
+        self.hardening[b] = (add, 0.0);
+    }
+
+    /// Wall `b` is hardening (`start_harden`) and not done yet.
+    pub fn hardening_now(&self, b: usize) -> bool {
+        self.hardening.get(b).is_some_and(|h| h.0 > 0.0)
+    }
+
+    /// Seconds a wall takes to harden a level: the time it took to raise
+    /// (`raise_secs`), 0 when buildings rise at once.
+    pub fn harden_secs(&self, b: usize) -> f32 {
+        if self.rules.build.raise > 0.0 { self.raise_secs(b) } else { 0.0 }
+    }
+
+    /// Seconds until hardening wall `b` reaches its level; None while it
+    /// isn't hardening or waits for the slime to leave (`Game::held`).
+    pub fn harden_left(&self, b: usize) -> Option<f32> {
+        let (left, part) = *self.hardening.get(b).filter(|h| h.0 > 0.0)?;
+        let step = self.harden_step(b);
+        (!self.held(b)).then(|| (left - part).max(0.0) / step.max(1e-6) * self.harden_secs(b))
+    }
+
+    /// The cell health one Harden level adds to wall `b` at its level.
+    fn harden_step(&self, b: usize) -> f32 {
+        let level = self.buildings[b].level;
+        (self.wall_full(level) - self.wall_full(level.saturating_sub(1).max(1))).max(1.0)
+    }
+
+    /// Every hardening wall gains `dt` of its pace (`start_harden`): a
+    /// tenth of the level's health goes into the world at a time, after a
+    /// fresh read of its wear; slime by it, or a fresh bite, and it waits.
+    pub(super) fn harden_turn(&mut self, dt: f32) {
+        for b in 0..self.hardening.len() {
+            let (left, part) = self.hardening[b];
+            if left <= 0.0 {
+                continue;
+            }
+            if !self.buildings[b].up() {
+                self.hardening[b] = (0.0, 0.0);
+                continue;
+            }
+            if self.held(b) {
+                continue;
+            }
+            let step = self.harden_step(b);
+            let secs = self.harden_secs(b);
+            let part = part + if secs > 0.0 { step * dt / secs } else { left };
+            if part < (0.1 * step).min(left) {
+                self.hardening[b].1 = part;
+                continue;
+            }
+            self.wall_check(b);
+            if self.held(b) {
+                self.hardening[b].1 = 0.0;
+                continue;
+            }
+            let amt = part.min(left);
+            let full = self.buildings[b].max_hp + amt;
+            self.harden_to(b, full);
+            self.hardening[b] = (left - amt, 0.0);
+            // Its new health is its own work, not the slime's.
+            self.wall_check(b);
+        }
+    }
+
     /// Set standing wall `b`'s cell health to `full` (only upward): its
     /// cells and its doors' gain the difference. The rescue's dug-out rings
     /// use it to stand at their own health (`RescueRules::thick`).
