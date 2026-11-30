@@ -95,6 +95,12 @@ $ArmDials = @{
     # The bot thread (11-29, PR #977): the commander with the trained
     # danger net. Needs a build with #977.
     "think2"    = "think=2"
+    # The bot thread (11-30 review): the bot's wanted cards no longer sit
+    # on the shop's shelf as if offered (shelf=0), so results stand on kit
+    # a player can get; "explore" also takes a random posture on 1 in 5
+    # settled thoughts, logged with its odds (run with LARDER_OBS set).
+    "honest"    = "think=1,shelf=0"
+    "explore"   = "think=1,shelf=0,explore=0.2"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{ "old" = "bot,want=torch.standard|rush,aim=6,cards=0" }
