@@ -2848,7 +2848,9 @@ fn a_line_drags_its_front_rank_and_the_wheel_spaces_it() {
     let f = app.move_front(&d).expect("a front rank");
     let want = app.game.as_ref().unwrap().front_per(q, 12.0 * sc, f.x);
     assert!(want > 2 && want < n, "12 cells hold {want} of {n} abreast");
-    assert_eq!(f.per, want, "a soldier each end and a gap apart between");
+    assert_eq!(f.parts.len(), 1);
+    assert_eq!(f.parts[0].per, want, "a soldier each end and a gap apart between");
+    assert_eq!(f.abreast, want);
     assert!(f.face.0 * u.0 + f.face.1 * u.1 > 0.99, "it faces away from the squad: {:?}", f.face);
     let (pts, x) = app.move_ghost().expect("the ghost shows");
     assert_eq!(pts.len(), n);
@@ -2856,19 +2858,118 @@ fn a_line_drags_its_front_rank_and_the_wheel_spaces_it() {
     let mid = ((d.at.0 + d.end.unwrap().0) / 2.0, (d.at.1 + d.end.unwrap().1) / 2.0);
     let front: Vec<_> = pts.iter().filter(|(p, _)| ((p.0 - mid.0) * f.face.0 + (p.1 - mid.1) * f.face.1).abs() < 0.5 * sc).collect();
     assert!(front.len() + 1 >= want, "{} of {want} on the front line: {pts:?}, front middle {mid:?}", front.len());
-    // The wheel spaces it out: fewer abreast on the same drag.
+    // The wheel spaces it out and keeps the count abreast (review
+    // 2026-11-30): the rank stretches past the drag's ends.
+    let zoom = app.camera.zoom;
     assert!(app.move_wheel(1) && app.move_wheel(1) && app.move_wheel(1));
+    assert_eq!(app.camera.zoom, zoom, "the wheel never zooms mid-move");
     let d = app.sq.as_ref().unwrap().drag.unwrap();
     let f2 = app.move_front(&d).unwrap();
-    assert!(f2.x > x * 1.4 && f2.per < f.per, "wider and fewer abreast: {} at {}, was {} at {x}", f2.per, f2.x, f.per);
+    assert!(f2.x > x * 1.4 && f2.abreast == f.abreast, "wider, as many abreast: {} at {}, was {} at {x}", f2.abreast, f2.x, f.abreast);
     app.squad_button(Button::Right, false);
     let g = app.game.as_ref().unwrap();
     assert!(g.squads[q].dest.is_some(), "let go, it goes");
-    assert_eq!(g.frontage(q, n), f2.per, "with the drag's frontage");
+    assert_eq!(g.frontage(q, n), f2.parts[0].per, "with the drag's frontage");
     assert!(g.squads[q].end_face.is_some_and(|e| e.0 * u.0 + e.1 * u.1 > 0.99), "facing the drag's way once there");
     assert!((g.spread_own(q) - f2.x).abs() < 1e-4, "at the wheel's spread");
     let to = g.squads[q].dest.unwrap();
     assert!((to.0 - f2.at.0).hypot(to.1 - f2.at.1) < 1e-3, "sent behind the front rank: {to:?}, want {:?}", f2.at);
+}
+
+/// Two lines commanded together share one front (review 2026-11-30): the
+/// drag lays both along one rank, each its share by size with an empty
+/// file between, and a drag longer than they stand spaces them out to
+/// fill it.
+#[test]
+fn linked_lines_share_one_dragged_front() {
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (640, 400), &device, &queue).unwrap();
+    let dt = 1.0 / 60.0;
+    app.squad_frame(dt);
+    let (q, sc) = {
+        let g = app.game.as_ref().unwrap();
+        (g.active.unwrap(), g.world.scale())
+    };
+    {
+        let g = app.game.as_mut().unwrap();
+        g.bank = 1e6;
+        while g.members(q).len() < 16 {
+            assert!(g.apply(Cmd::BuyNow));
+        }
+        let m = g.middle(q).unwrap();
+        assert!(g.apply(Cmd::Split(q as u8, m)));
+    }
+    let (a, b) = {
+        let g = app.game.as_ref().unwrap();
+        let live = g.live_squads();
+        assert_eq!(live.len(), 2, "{live:?}");
+        (live[0], live[1])
+    };
+    {
+        let g = app.game.as_mut().unwrap();
+        assert!(g.apply(Cmd::Link(a as u8, b as u8)));
+        for r in [a, b] {
+            g.apply(Cmd::Formation(r as u8, slime_mould::mould::larder_world::Formation::Line, 0));
+        }
+        g.apply(Cmd::Active(a as u8));
+        assert!(g.active.is_some_and(|r| g.linked(r).contains(&a) && g.linked(r).contains(&b)));
+    }
+    let m = app.game.as_ref().unwrap().middle(a).unwrap();
+    let point = |app: &mut App, p: (f32, f32)| {
+        let s = app.camera.to_screen(p);
+        app.controls.cursor = Some(s);
+        app.hud.moved(Some(s));
+    };
+    let drag = |app: &mut App, half: f32| -> squadmode::Front {
+        let g = app.game.as_ref().unwrap();
+        let open = |c: (f32, f32)| (-12..=12).all(|i| (-6..=6).all(|j| g.standable(c.0 + i as f32 * sc, c.1 + j as f32 * sc)));
+        let c = (0..16)
+            .flat_map(|k| (12..60).map(move |r| (k, r)))
+            .map(|(k, r)| {
+                let t = k as f32 * std::f32::consts::TAU / 16.0;
+                (m.0 + t.cos() * r as f32 * sc, m.1 + t.sin() * r as f32 * sc)
+            })
+            .find(|&c| open(c))
+            .expect("open ground near the squads");
+        let (at, end) = ((c.0 - half * sc, c.1), (c.0 + half * sc, c.1));
+        point(app, at);
+        assert!(app.squad_button(Button::Right, true));
+        for i in 0..30 {
+            let t = i as f32 / 29.0;
+            point(app, (at.0 + (end.0 - at.0) * t, at.1));
+            app.squad_frame(dt);
+        }
+        let d = app.sq.as_ref().unwrap().drag.unwrap();
+        app.move_front(&d).expect("a front rank")
+    };
+    let f = drag(&mut app, 8.0);
+    assert_eq!(f.parts.len(), 2, "both lines on the front");
+    assert_eq!(f.parts.iter().map(|p| p.per).sum::<usize>(), f.abreast);
+    assert!(f.face.1 < -0.99, "dragged left to right, it faces up: {:?}", f.face);
+    let gap = app.game.as_ref().unwrap().front_gap(f.x);
+    let (l, r) = (f.parts[0], f.parts[1]);
+    let inner = (r.mid.0 - (r.per - 1) as f32 / 2.0 * gap) - (l.mid.0 + (l.per - 1) as f32 / 2.0 * gap);
+    assert!((inner - 3.0 * gap).abs() < 0.05 * gap, "an empty file between: {inner} against a gap of {gap}");
+    let (pts, _) = app.move_ghost().unwrap();
+    assert_eq!(pts.len(), 16, "the ghost shows both");
+    app.squad_button(Button::Right, false);
+    {
+        let g = app.game.as_ref().unwrap();
+        for p in f.parts {
+            let to = g.squads[p.q].dest.expect("each squad goes");
+            assert!((to.0 - p.at.0).hypot(to.1 - p.at.1) < 1e-3, "squad {} to its own part: {to:?}, want {:?}", p.q, p.at);
+            assert_eq!(g.frontage(p.q, g.members(p.q).len()), p.per, "squad {} with its share", p.q);
+        }
+    }
+    // Longer than 16 stand abreast: all abreast, spaced to fill it.
+    let x0 = f.x;
+    let f = drag(&mut app, 40.0);
+    assert_eq!(f.abreast, 16, "all abreast");
+    assert!(f.x > x0 * 1.5, "spaced out: {} was {x0}", f.x);
+    let gap = app.game.as_ref().unwrap().front_gap(f.x);
+    let span = (f.abreast + 2 - 1) as f32 * gap;
+    assert!((span - 80.0 * sc).abs() < 0.1 * 80.0 * sc, "fills the drag: {span} of {}", 80.0 * sc);
+    app.squad_button(Button::Right, false);
 }
 
 /// A held move draws its route before the button comes up (owner

@@ -94,6 +94,14 @@ pub enum Cmd {
     /// drag of the move button along the front rank (owner 2026-11-29
     /// 21:12Z card, "Drag the front rank"). Replay word `frontage`.
     Frontage(u8, u16),
+    /// The frontage a drag along the front rank gave the order squad u8
+    /// just queued (`Squad::queue_front`). Replay word `qfront`.
+    QueueFront(u8, u16),
+    /// Squad `q`'s own part of a front several linked squads share (review
+    /// 2026-11-30): the order, queued if true, to it alone, where
+    /// `SquadOrder` and `SquadQueue` reach every squad linked with it and
+    /// the last part sent moved them all. Replay word `porder`.
+    PartOrder(u8, Order, bool),
     /// Shift + a squad order: squad `q` does it after what it is doing
     /// (`Squad::queue`); an idle squad starts it at once.
     SquadQueue(u8, Order),
@@ -186,6 +194,8 @@ impl Cmd {
             Cmd::FormFace(q, x, y) => format!("formface {q} {x} {y}"),
             Cmd::QueueForm(q, x, fx, fy) => format!("qform {q} {x} {fx} {fy}"),
             Cmd::Frontage(q, per) => format!("frontage {q} {per}"),
+            Cmd::QueueFront(q, per) => format!("qfront {q} {per}"),
+            Cmd::PartOrder(q, o, queued) => format!("porder {q} {}{}", queued as u8, &super::super::larder::Cmd::Order(0, o).to_line()["order 0".len()..]),
             Cmd::SquadQueue(q, o) => format!("squeue {q}{}", &super::super::larder::Cmd::Order(0, o).to_line()["order 0".len()..]),
             Cmd::Link(a, b) => format!("link {a} {b}"),
             Cmd::Unlink(q) => format!("unlink {q}"),
@@ -250,6 +260,7 @@ impl Cmd {
             "formface" => return Some(Cmd::FormFace(w.get(1)?.parse().ok()?, f(2)?, f(3)?)),
             "qform" => return Some(Cmd::QueueForm(w.get(1)?.parse().ok()?, f(2)?, f(3)?, f(4)?)),
             "frontage" => return Some(Cmd::Frontage(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
+            "qfront" => return Some(Cmd::QueueFront(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
             "link" => return Some(Cmd::Link(w.get(1)?.parse().ok()?, w.get(2)?.parse().ok()?)),
             "unlink" => return Some(Cmd::Unlink(w.get(1)?.parse().ok()?)),
             "band" => return Some(Cmd::Band(w.get(1)?.parse().ok()?)),
@@ -300,6 +311,19 @@ impl Cmd {
                 let rest = w.get(5..)?.join(" ");
                 return match super::super::larder::Cmd::parse(&format!("order 0 {rest}"))? {
                     super::super::larder::Cmd::Order(_, o) => Some(Cmd::GroupOrder(q, o, f(2)?, (f(3)?, f(4)?))),
+                    _ => None,
+                };
+            }
+            "porder" => {
+                let q: u8 = w.get(1)?.parse().ok()?;
+                let queued = match *w.get(2)? {
+                    "1" => true,
+                    "0" => false,
+                    _ => return None,
+                };
+                let rest = w.get(3..)?.join(" ");
+                return match super::super::larder::Cmd::parse(&format!("order 0 {rest}"))? {
+                    super::super::larder::Cmd::Order(_, o) => Some(Cmd::PartOrder(q, o, queued)),
                     _ => None,
                 };
             }
@@ -435,7 +459,7 @@ impl<W: World> Game<W> {
             },
             Cmd::Refit(b, slot) => self.refit(b as usize, slot as usize),
             Cmd::Repair(b, on) => self.set_repair(b as usize, on),
-            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::GroupOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::QueueForm(..) | Cmd::Frontage(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
+            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::GroupOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::QueueForm(..) | Cmd::Frontage(..) | Cmd::QueueFront(..) | Cmd::PartOrder(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
             Cmd::Device(q, t) => self.device(q as usize, t),
             Cmd::Auto(m) => {
                 self.autocast = m;

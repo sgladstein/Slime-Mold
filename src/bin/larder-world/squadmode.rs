@@ -137,7 +137,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
     [
         ("Your squad".to_string(), String::new()),
         (wasd.clone(), "Steer your squad; the camera follows it (paused, or no squad controlled: pan the camera)".to_string()),
-        ("Right click".into(), "Send it (hold: see it there, drag to spread and turn it, let go to send); on a crystal it guards it".into()),
+        ("Right click".into(), "Send it (hold to see it, drag to spread and turn it; a line: drag its front, wheel to space); on a crystal, guard it".into()),
         ("Shift + right click".into(), "Queue it: the squad goes there after what it is doing".into()),
         ("Ctrl + right click".into(), "On a crystal: drain it (fast, then it is gone)".into()),
         ("Right click a half-built building".into(), "Back to building it (nothing paid again)".into()),
@@ -206,8 +206,10 @@ pub(super) struct SquadInput {
     /// (`RoutePreview`).
     pub(super) route: Option<RoutePreview>,
     /// Held moves whose ghost has shown on this PC, read from the settings
-    /// file (`GHOST_HINT_KEY`) the first time one shows.
-    ghost_hints: Option<u32>,
+    /// file (`HINT_KEYS`) the first time one shows: a spread drag's, then a
+    /// front rank's, each its own count (review 2026-11-30: shared, three
+    /// held blob moves used up the line's hint before it was ever seen).
+    ghost_hints: [Option<u32>; 2],
 }
 
 /// **The way a held move will walk** (owner 2026-11-29 06:11Z: "Show the
@@ -223,6 +225,8 @@ pub(super) struct RoutePreview {
     /// The cell the map is to, and the point the drag holds.
     cell: usize,
     pub(super) goal: (f32, f32),
+    /// The point the map being built is to: `goal` once it is done.
+    want: (f32, f32),
     build: Option<MapBuild>,
     /// The distances, once built.
     pub(super) map: Vec<u32>,
@@ -260,7 +264,7 @@ const ROUTE_POPS: usize = 32_768;
 /// 06:13Z, yes to a first-time hint, "drag to spread, move around to
 /// turn"), and the settings key that counts them.
 pub(super) const GHOST_HINTS: u32 = 3;
-const GHOST_HINT_KEY: &str = "ghost_hints";
+const HINT_KEYS: [&str; 2] = ["ghost_hints", "front_hints"];
 pub(super) const GHOST_HINT: &str = "Drag to spread, move around to turn";
 /// The hint for a line (`MoveDrag::end`).
 pub(super) const FRONT_HINT: &str = "Drag along the front rank, wheel to space";
@@ -311,16 +315,37 @@ pub(super) struct MoveDrag {
     /// spread (21:39Z: "Mouse wheel makes sense"). None till it drags, and
     /// for other shapes, which spread with the drag.
     pub(super) end: Option<(f32, f32)>,
+    /// The count abreast the wheel holds while it spaces a front rank
+    /// (0 none): the same rank further apart, running on past the drag's
+    /// ends (review 2026-11-30: with the drag's length fixed, a wider
+    /// spread stood fewer abreast and more ranks, 9 x 3 becoming 4 x 6).
+    pub(super) lock: u16,
 }
 
-/// A front-rank drag resolved (`App::move_front`): where the squad is
-/// sent, how many abreast, the way it faces, and the spread.
-#[derive(Clone, Copy, Debug)]
+/// A front-rank drag resolved (`App::move_front`): each squad's part of
+/// the rank, the way they face, the spread, and the whole rank's count.
+#[derive(Clone, Debug)]
 pub(super) struct Front {
+    /// Where the commanded squad is sent.
     pub(super) at: (f32, f32),
-    pub(super) per: usize,
     pub(super) face: (f32, f32),
     pub(super) x: f32,
+    /// Soldiers abreast across every squad's part.
+    pub(super) abreast: usize,
+    /// Each squad sent, in order along the rank (owner's card 2026-11-30
+    /// 03:18Z, "Everything": several lines share one dragged front).
+    pub(super) parts: Vec<FrontPart>,
+}
+
+/// One squad's stretch of a dragged front rank (`Front`).
+#[derive(Clone, Copy, Debug)]
+pub(super) struct FrontPart {
+    pub(super) q: usize,
+    /// Where it is sent (its anchor, half its depth behind the rank).
+    pub(super) at: (f32, f32),
+    /// Its stretch's middle, on the rank.
+    pub(super) mid: (f32, f32),
+    pub(super) per: usize,
 }
 
 /// How much one wheel notch widens (or, rolled back, closes) a front-rank
@@ -337,12 +362,12 @@ impl MoveDrag {
     /// A held move already showing its ghost, without a drag (a film's
     /// `card=ghost` step).
     pub(super) fn shown_at(q: u8, at: (f32, f32), order: Option<Order>, spread: f32, face: Option<(f32, f32)>) -> MoveDrag {
-        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false, end: None }
+        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false, end: None, lock: 0 }
     }
 
     /// The button went down sending squad `q` on order `o` at `at`.
     fn down(q: u8, at: (f32, f32), o: Order, queue: bool) -> MoveDrag {
-        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue, end: None }
+        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue, end: None, lock: 0 }
     }
 }
 
@@ -1086,18 +1111,29 @@ impl App {
         let to = self.move_front(&d).map_or(d.at, |f| f.at);
         let (w, h) = g.world.size();
         let cell = (to.1.clamp(0.0, h as f32 - 1.0) as usize) * w + to.0.clamp(0.0, w as f32 - 1.0) as usize;
-        let mut route = self.sq.as_mut().unwrap().route.take().filter(|r| r.cell == cell);
-        let r = route.get_or_insert_with(|| {
+        // A new point: a new map, the last one still drawn till it is
+        // built, and a map being built finished first. A front drag's point
+        // moves with the cursor, and a map started again on every new cell
+        // was never done while the mouse moved, so the route showed only
+        // once it rested (review 2026-11-30).
+        let mut route = self.sq.as_mut().unwrap().route.take();
+        let stale = route.as_ref().is_none_or(|r| r.cell != cell);
+        if stale && route.as_ref().is_none_or(|r| r.build.is_none()) {
             let ok = g.standable_cells();
             // A point on rock or a wall maps from the nearest standable
             // cell, as an order's goal is moved onto ground.
             let goal = nearest_ok(w, h, &ok, cell);
-            RoutePreview { cell, goal: to, build: Some(MapBuild::new(w, h, goal, ok)), map: Vec::new() }
-        });
-        if let Some(b) = r.build.as_mut() {
-            b.advance(w, h, ROUTE_POPS);
-            if b.done() {
-                r.map = r.build.take().unwrap().map();
+            let old = route.take();
+            let (shown, map) = old.map_or((to, Vec::new()), |o| (o.goal, o.map));
+            route = Some(RoutePreview { cell, goal: shown, want: to, build: Some(MapBuild::new(w, h, goal, ok)), map });
+        }
+        if let Some(r) = route.as_mut() {
+            if let Some(b) = r.build.as_mut() {
+                b.advance(w, h, ROUTE_POPS);
+                if b.done() {
+                    r.map = r.build.take().unwrap().map();
+                    r.goal = r.want;
+                }
             }
         }
         // No cursor over the world (it is over the HUD, or a film has
@@ -1119,9 +1155,10 @@ impl App {
         sq.route = route;
         // The first few held moves on this PC say what a drag does
         // (`GHOST_HINTS`): counted from the settings file once one shows.
-        if d.shown && sq.ghost_hints.is_none() {
-            let saved = if self.window.is_some() { settings::get(GHOST_HINT_KEY).and_then(|v| v.parse().ok()).unwrap_or(0) } else { 0 };
-            self.sq.as_mut().unwrap().ghost_hints = Some(saved);
+        let h = self.hint_kind(&d);
+        if d.shown && self.sq.as_ref().unwrap().ghost_hints[h].is_none() {
+            let saved = if self.window.is_some() { settings::get(HINT_KEYS[h]).and_then(|v| v.parse().ok()).unwrap_or(0) } else { 0 };
+            self.sq.as_mut().unwrap().ghost_hints[h] = Some(saved);
         }
     }
 
@@ -1136,43 +1173,54 @@ impl App {
         // A film runs no hints pass (`Hints::update`), so shows it unless
         // `LARDER_HINTS=off`.
         let on = if self.window.is_some() { self.hints.on } else { std::env::var("LARDER_HINTS").as_deref() != Ok("off") };
-        on && self.sq.as_ref().is_some_and(|sq| sq.drag.is_some_and(|d| d.shown) && sq.ghost_hints.is_some_and(|n| n < GHOST_HINTS))
+        let Some(d) = self.sq.as_ref().and_then(|sq| sq.drag).filter(|d| d.shown) else { return false };
+        on && self.sq.as_ref().is_some_and(|sq| sq.ghost_hints[self.hint_kind(&d)].is_some_and(|n| n < GHOST_HINTS))
+    }
+
+    /// Which hint a held move shows (`HINT_KEYS`): 1 a front rank's, 0 a
+    /// spread drag's.
+    fn hint_kind(&self, d: &MoveDrag) -> usize {
+        usize::from(self.front_drag(d))
     }
 
     /// The move button came up (or the window lost it): the held move
     /// goes, with the spread and the facing its drag set (`MoveDrag`).
     pub(super) fn move_send(&mut self) {
         let Some(d) = self.sq.as_mut().and_then(|sq| sq.drag.take()) else { return };
+        let h = self.hint_kind(&d);
         let sq = self.sq.as_mut().unwrap();
         sq.route = None;
         // One more held move seen with its hint (films keep nothing).
-        if let (true, Some(n)) = (d.shown, sq.ghost_hints.filter(|&n| n < GHOST_HINTS)) {
-            sq.ghost_hints = Some(n + 1);
+        if let (true, Some(n)) = (d.shown, sq.ghost_hints[h].filter(|&n| n < GHOST_HINTS)) {
+            sq.ghost_hints[h] = Some(n + 1);
             if self.window.is_some() && self.hints.on {
-                let _ = settings::set(GHOST_HINT_KEY, &(n + 1).to_string());
+                let _ = settings::set(HINT_KEYS[h], &(n + 1).to_string());
             }
         }
         let front = self.move_front(&d);
         let (Some(o), Some(g)) = (d.order, self.game.as_mut()) else { return };
-        // Along the front rank: sent to the line's middle behind it, that
-        // many abreast, facing away (`Front`).
+        // Along the front rank: each squad sent to its stretch's middle
+        // behind it, that many abreast, facing the drag's way (`Front`).
         if let Some(f) = front {
-            let o = match o {
-                Order::Fight(..) => Order::Fight(f.at.0, f.at.1),
-                _ => Order::Move(f.at.0, f.at.1),
-            };
-            let sent = if d.sent > 0.0 { d.sent } else { 0.0 };
-            if d.queue {
-                g.apply(Cmd::SquadQueue(d.q, o));
-                g.apply(Cmd::QueueForm(d.q, sent, f.face.0, f.face.1));
-                return;
+            for p in &f.parts {
+                let o = match o {
+                    Order::Fight(..) => Order::Fight(p.at.0, p.at.1),
+                    _ => Order::Move(p.at.0, p.at.1),
+                };
+                let r = p.q as u8;
+                let per = p.per.min(u16::MAX as usize - 1) as u16;
+                // Its own part only: a squad order reaches every squad
+                // linked with it, so the last part sent moved them all.
+                g.apply(Cmd::PartOrder(r, o, d.queue));
+                if d.queue {
+                    g.apply(Cmd::QueueForm(r, f.x, f.face.0, f.face.1));
+                    g.apply(Cmd::QueueFront(r, per));
+                    continue;
+                }
+                g.apply(Cmd::Spread(r, f.x));
+                g.apply(Cmd::FormFace(r, f.face.0, f.face.1));
+                g.apply(Cmd::Frontage(r, per));
             }
-            g.apply(Cmd::SquadOrder(d.q, o));
-            if sent > 0.0 {
-                g.apply(Cmd::Spread(d.q, sent));
-            }
-            g.apply(Cmd::FormFace(d.q, f.face.0, f.face.1));
-            g.apply(Cmd::Frontage(d.q, f.per.min(u16::MAX as usize) as u16));
             return;
         }
         if d.queue {
@@ -1204,19 +1252,30 @@ impl App {
         }
     }
 
-    /// Whether the held move drags a front rank (`MoveDrag::end`): a lone
-    /// squad standing as a line, sent to move or fight. Squads sent
-    /// together keep the spread drag (`Game::link_offsets` lays them out).
+    /// Whether the held move drags a front rank (`MoveDrag::end`): every
+    /// squad commanded stands as a line, sent to move or fight. Lines
+    /// commanded together share the rank (`Front::parts`); with another
+    /// shape among them the drag spreads and turns (`Game::link_offsets`).
     pub(super) fn front_drag(&self, d: &MoveDrag) -> bool {
         let Some(g) = self.game.as_ref() else { return false };
         let q = d.q as usize;
         q < g.squads.len()
-            && g.squads[q].formation == Formation::Line
-            && g.linked(q).len() == 1
+            && g.linked(q).iter().all(|&r| g.squads[r].formation == Formation::Line)
             && matches!(d.order, Some(Order::Move(..) | Order::Fight(..)))
     }
 
     /// The front-rank drag resolved (`Front`): None till it drags.
+    ///
+    /// It faces by the drag's way, to its right as the drag goes: left to
+    /// right on the screen faces up, right to left faces down (review
+    /// 2026-11-30, owner's card "Everything"). Till then it faced away from
+    /// the squad, so a line drawn behind it to fall back faced away from
+    /// the slime, and a drag through the squad flipped sides as the mouse
+    /// moved a hair.
+    ///
+    /// A drag longer than the squads stand abreast at their spread spaces
+    /// them out to fill it; the wheel (`MoveDrag::lock`) then holds the
+    /// count and spaces the same rank.
     pub(super) fn move_front(&self, d: &MoveDrag) -> Option<Front> {
         let end = d.end.filter(|_| self.front_drag(d))?;
         let g = self.game.as_ref()?;
@@ -1226,32 +1285,91 @@ impl App {
         if len < 1e-3 {
             return None;
         }
-        let x = if d.sent > 0.0 { d.sent } else { g.spread_own(q) };
-        let mid = ((d.at.0 + end.0) / 2.0, (d.at.1 + end.1) / 2.0);
-        // Across the rank, the side away from the squad.
-        let mut face = (-dy / len, dx / len);
-        if let Some(m) = g.middle(q) {
-            if face.0 * (mid.0 - m.0) + face.1 * (mid.1 - m.1) < 0.0 {
-                face = (-face.0, -face.1);
-            }
+        let u = (dx / len, dy / len);
+        let face = (u.1, -u.0);
+        // The squads in order along the drag, by their middles.
+        let along = |r: usize| g.middle(r).map_or(0.0, |m| (m.0 - d.at.0) * u.0 + (m.1 - d.at.1) * u.1);
+        let mut qs: Vec<usize> = g.linked(q).into_iter().filter(|&r| !g.members(r).is_empty()).collect();
+        qs.sort_by(|&a, &b| along(a).total_cmp(&along(b)).then(a.cmp(&b)));
+        let ns: Vec<usize> = qs.iter().map(|&r| g.members(r).len()).collect();
+        let all: usize = ns.iter().sum();
+        if all == 0 {
+            return None;
         }
-        let per = g.front_per(q, len, x);
-        Some(Front { at: g.front_anchor(q, mid, per, x, face), per, face, x })
+        // One empty file between squads.
+        let between = 2 * (qs.len() - 1);
+        let mut x = if d.sent > 0.0 { d.sent } else { g.spread_own(q) };
+        // The wheel's count abreast is the soldiers' own (`move_wheel` keeps
+        // `Front::abreast`), so the empty files come off a drag's only.
+        let mut abreast = if d.lock > 0 {
+            d.lock as usize
+        } else {
+            ((len / g.front_gap(x)).round() as usize + 1).saturating_sub(between).max(1)
+        };
+        if d.lock == 0 && abreast > all {
+            // Longer than they stand: spaced out to fill the drag.
+            let files = (all + between).saturating_sub(1).max(1) as f32;
+            x = x.max(len / files / g.front_gap(1.0));
+            abreast = all;
+        }
+        let abreast = abreast.clamp(qs.len().min(all), all);
+        // Each squad's share of the rank, by its size.
+        let mut pers: Vec<usize> = ns.iter().map(|&n| ((abreast as f32 * n as f32 / all as f32).round() as usize).clamp(1, n)).collect();
+        while pers.iter().sum::<usize>() > abreast && pers.iter().any(|&p| p > 1) {
+            let i = (0..pers.len()).max_by_key(|&i| pers[i]).unwrap_or(0);
+            pers[i] -= 1;
+        }
+        let gap = g.front_gap(x);
+        let files = pers.iter().sum::<usize>() + between;
+        let mid = ((d.at.0 + end.0) / 2.0, (d.at.1 + end.1) / 2.0);
+        let mut at = -((files.max(1) - 1) as f32) / 2.0 * gap;
+        let mut parts = Vec::with_capacity(qs.len());
+        for (i, &r) in qs.iter().enumerate() {
+            let per = pers[i];
+            let c = at + (per - 1) as f32 / 2.0 * gap;
+            let m = (mid.0 + u.0 * c, mid.1 + u.1 * c);
+            parts.push(FrontPart { q: r, at: g.front_anchor(r, m, per, x, face), mid: m, per });
+            at += (per + 2) as f32 * gap;
+        }
+        let mine = parts.iter().find(|p| p.q == q).copied().unwrap_or(parts[0]);
+        Some(Front { at: mine.at, face, x, abreast: pers.iter().sum(), parts })
     }
 
-    /// The wheel while a line's move button is held (21:39Z: "Mouse wheel
-    /// makes sense"): a wider (up) or tighter (down) spread. True if it
-    /// took the wheel (no zoom then).
+    /// Where a label by the cursor at `at` (world) starts, screen pixels
+    /// off it: to its right, or to its left near the screen's right edge,
+    /// where it ran off (review 2026-11-30: the hint read "...WHEEL TO S").
+    pub(super) fn label_side(&self, at: (f32, f32), text: &str) -> f32 {
+        let w = (6.0 * text.chars().count().max(1) as f32 - 1.0) * 1.5;
+        if self.camera.to_screen(at).0 + 12.0 + w > self.camera.screen.0 - 8.0 {
+            -(12.0 + w)
+        } else {
+            12.0
+        }
+    }
+
+    /// The wheel while the move button is held (21:39Z: "Mouse wheel
+    /// makes sense"): a wider (up) or tighter (down) spread. A front rank
+    /// keeps its count abreast as it spaces (`MoveDrag::lock`); a blob or
+    /// ring not yet dragged spaces too, and once dragged its distance sets
+    /// the spread, so the wheel does nothing: it never zooms mid-move,
+    /// which moved the cursor's point and jumped the spread (review
+    /// 2026-11-30). True if it took the wheel.
     pub(super) fn move_wheel(&mut self, notches: i32) -> bool {
         let Some(d) = self.sq.as_ref().and_then(|sq| sq.drag).filter(|d| d.shown) else { return false };
-        if notches == 0 || !self.front_drag(&d) {
+        if notches == 0 {
             return false;
         }
         let Some(g) = self.game.as_ref() else { return false };
-        let x = if d.sent > 0.0 { d.sent } else { g.spread_own(d.q as usize) };
-        let x = (x * WHEEL_SPREAD.powi(notches.signum())).clamp(SPREADS[0], WHEEL_MOST);
+        let step = WHEEL_SPREAD.powi(notches.signum());
+        let (x, lock) = match self.move_front(&d) {
+            Some(f) => (f.x, if d.lock > 0 { d.lock } else { f.abreast.min(u16::MAX as usize) as u16 }),
+            None if self.front_drag(&d) || !d.dragged => (if d.sent > 0.0 { d.sent } else { g.spread_own(d.q as usize) }, d.lock),
+            None => return true,
+        };
+        let x = (x * step).clamp(SPREADS[0], WHEEL_MOST.max(x));
         if let Some(dd) = self.sq.as_mut().and_then(|sq| sq.drag.as_mut()) {
             dd.sent = x;
+            dd.lock = lock;
         }
         true
     }
@@ -1264,7 +1382,8 @@ impl App {
         let g = self.game.as_ref()?;
         let q = d.q as usize;
         if let Some(f) = self.move_front(&d) {
-            return Some((g.ghost_stands_per(q, f.at, f.x, f.face, f.per), f.x));
+            let pts = f.parts.iter().flat_map(|p| g.ghost_stands_per(p.q, p.at, f.x, f.face, p.per)).collect();
+            return Some((pts, f.x));
         }
         let mut pts = Vec::new();
         // Where each squad commanded with it will go (`Game::link_offsets`,

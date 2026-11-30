@@ -2227,6 +2227,9 @@ fn squad_commands_round_trip_as_lines() {
         Cmd::FormFace(2, 0.6, -0.8),
         Cmd::QueueForm(3, 2.5, 0.0, -1.0),
         Cmd::Frontage(2, 7),
+        Cmd::QueueFront(1, 5),
+        Cmd::PartOrder(2, Order::Move(1.5, 2.5), true),
+        Cmd::PartOrder(0, Order::Fight(3.0, 4.0), false),
         Cmd::Arm(1, Some(Gun::roll(11, 3))),
         Cmd::Arm(0, Some(crate::mould::guns::GunKind::Scatter.average())),
     ];

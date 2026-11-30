@@ -92,6 +92,11 @@ pub enum Formation {
 /// The most soldiers abreast in a line; more stand in ranks behind it.
 pub const LINE_MOST: usize = 16;
 
+/// `Squad::frontage`'s count when a drag along the front rank set it
+/// (`Cmd::Frontage`): the dragged number abreast holds at any size and
+/// through later sends, till the shape is picked again.
+pub(super) const FRONT_DRAGGED: u16 = u16::MAX;
+
 /// How many abreast a line of `n` forms (`Squad::frontage` holds it as
 /// soldiers die): the fewest ranks of at most `LINE_MOST`, as even as
 /// they go (17 stand 2 x 9, 16 stand 1 x 16).
@@ -429,6 +434,12 @@ pub struct Squad {
     /// none), set as the order starts (`squad_next`).
     #[serde(default)]
     pub queue_form: [(f32, f32, f32); SQUAD_QUEUE],
+    /// Each queued order's line frontage from a drag along its front rank
+    /// (`Cmd::QueueFront`), 0 none, set as the order starts: without it a
+    /// Shift-queued front drag stood at the default count abreast, its
+    /// front rank rows off the dragged line (review 2026-11-30).
+    #[serde(default)]
+    pub queue_front: [u16; SQUAD_QUEUE],
     /// The squad it is linked through (`Cmd::Link`), the lowest id of its
     /// link; `NO_LINK` alone.
     pub link: u8,
@@ -536,6 +547,7 @@ impl Default for Squad {
             work: None,
             queue: [Order::Hold; SQUAD_QUEUE],
             queue_form: [(0.0, 0.0, 0.0); SQUAD_QUEUE],
+            queue_front: [0; SQUAD_QUEUE],
             queued: 0,
             link: NO_LINK,
             band: false,
@@ -696,12 +708,24 @@ impl<W: World> Game<W> {
     /// How many abreast squad `q` stands as a line of `n` (`Squad::frontage`).
     pub fn frontage(&self, q: usize, n: usize) -> usize {
         let (per, of) = self.squads[q].frontage;
+        // A dragged front rank (`FRONT_DRAGGED`) holds at any size: a
+        // recruit adds a rank. Before (review 2026-11-30), one recruit past
+        // the dragged count stood a 4 x 3 line of 12 as 13 abreast.
+        if per > 0 && of == FRONT_DRAGGED {
+            return (per as usize).clamp(1, n.max(1));
+        }
         if per > 0 && n <= of as usize { per as usize } else { line_per(n) }
     }
 
     /// Sets squad `q`'s line frontage for its size now (`Squad::frontage`):
-    /// a line picked or sent. Other shapes clear it.
-    fn set_frontage(&mut self, q: usize) {
+    /// a line picked or sent. Other shapes clear it. A send keeps a dragged
+    /// front rank's count (`keep`): before (review 2026-11-30), any plain
+    /// move after a drag stood the line at its count's frontage again while
+    /// the ghost still drew the dragged one.
+    fn set_frontage(&mut self, q: usize, keep: bool) {
+        if keep && self.squads[q].frontage.1 == FRONT_DRAGGED && self.squads[q].formation == Formation::Line {
+            return;
+        }
         let n = self.members(q).len();
         self.squads[q].frontage = if self.squads[q].formation == Formation::Line && n > 0 {
             (line_per(n).min(u16::MAX as usize) as u16, n.min(u16::MAX as usize) as u16)
@@ -747,6 +771,11 @@ impl<W: World> Game<W> {
             (None, Some(_)) => self.rim(at, self.middle(q).unwrap_or(at)),
             _ => at,
         };
+        // On rock or a wall: the nearest ground, as the squad's own dest
+        // goes (`squad_turn`). Left there, every place failed its walk from
+        // the point and the ghost drew all of them faint round the rock,
+        // while the squad stood up to 25 cells away (review 2026-11-30).
+        let at = if round.is_none() && !self.ground(at.0, at.1) { self.nearest_standable(at, GOAL_SEARCH * sc).unwrap_or(at) } else { at };
         // Where it will stand once there (`rest_pick`), past rock and walls.
         if round.is_none() && n > 0 {
             let pick = self.rest_pick(f, at, n, gap, per, face);
@@ -776,6 +805,12 @@ impl<W: World> Game<W> {
         let rows = n.div_ceil(per.clamp(1, n)) as f32;
         let back = (rows - 1.0) / 2.0 * self.gap() * x.clamp(SPREADS[0], SPREAD_MOST) * self.s();
         (front.0 - face.0 * back, front.1 - face.1 * back)
+    }
+
+    /// The room between neighbours at exact spread `x`, fine cells: a
+    /// front rank's spacing (`front_per`).
+    pub fn front_gap(&self, x: f32) -> f32 {
+        self.gap() * x.clamp(SPREADS[0], SPREAD_MOST) * self.s()
     }
 
     /// How many abreast a front rank `len` fine cells long holds for squad
@@ -931,13 +966,19 @@ impl<W: World> Game<W> {
         }
         let o = sq.queue[0];
         let form = sq.queue_form[0];
+        let front = sq.queue_front[0];
         sq.queue.copy_within(1.., 0);
         sq.queue_form.copy_within(1.., 0);
+        sq.queue_front.copy_within(1.., 0);
         sq.queue_form[SQUAD_QUEUE - 1] = (0.0, 0.0, 0.0);
+        sq.queue_front[SQUAD_QUEUE - 1] = 0;
         sq.queued -= 1;
         self.send_squad(q, o);
         // After the order, as the window sends a held move's (`move_send`).
         self.queue_form_now(q, form);
+        if front > 0 {
+            self.squad_one(Cmd::Frontage(q as u8, front));
+        }
         true
     }
 
@@ -1046,37 +1087,90 @@ impl<W: World> Game<W> {
             self.standable(p.0, p.1) && self.walk_line(centre, p)
         };
         let want: Vec<(f32, f32)> = (0..n).map(|r| f.offset_facing_per(r, n, per, gap, face)).collect();
-        let mut out: Vec<Option<(f32, f32)>> = want.iter().map(|&o| holds(o).then_some(o)).collect();
+        let out: Vec<Option<(f32, f32)>> = want.iter().map(|&o| holds(o).then_some(o)).collect();
         if out.iter().all(Option::is_some) {
             return out.into_iter().flatten().collect();
         }
-        // The open points of the blob's rows within the formation's reach
-        // and a few rows more, nearest the middle first.
-        let reach = want.iter().map(|o| o.0.hypot(o.1)).fold(0.0, f32::max) + 3.0 * gap;
+        // Spare spots within a few gaps of a place it can't hold: for a
+        // line or a column its own grid of ranks, run on past its ends and
+        // a rank behind, so a blocked place slides along its rank or into
+        // the next and the ranks stay straight; for a ring the blob's rows
+        // (review 2026-11-30: a line's blocked places went to the nearest
+        // blob point and stood as a clump off the rank). Only spots near a
+        // blocked place are walked to: every point within the formation's
+        // reach, each with its walk from the middle, was 57 ms for a column
+        // of 200 and 2 ms for 40, every frame of a held ghost.
+        let near = 4.0 * gap;
+        let blocked: Vec<(f32, f32)> = (0..n).filter(|&r| out[r].is_none()).map(|r| want[r]).collect();
+        let by = |o: &(f32, f32)| blocked.iter().any(|b| (b.0 - o.0).powi(2) + (b.1 - o.1).powi(2) <= near * near);
+        let reach = want.iter().map(|o| o.0.hypot(o.1)).fold(0.0, f32::max) + near;
+        // The blob's rows within `reach`, those `keep` takes.
+        let hex = |keep: &dyn Fn(&(f32, f32)) -> bool| {
+            let mut v = Vec::new();
+            for i in 0.. {
+                let Some(h) = hex_point(i) else { break };
+                let o = (h.0 * gap, h.1 * gap);
+                // The rows come out shell by shell, nearest first.
+                if o.0.hypot(o.1) > reach + gap {
+                    break;
+                }
+                if keep(&o) && holds(o) {
+                    v.push(o);
+                }
+            }
+            v
+        };
         let mut spare: Vec<(f32, f32)> = Vec::new();
-        for i in 0.. {
-            let Some(h) = hex_point(i) else { break };
-            let o = (h.0 * gap, h.1 * gap);
-            if o.0.hypot(o.1) <= reach && holds(o) {
-                spare.push(o);
+        if f.faces() {
+            let per = if f == Formation::Column { 2 } else { per.clamp(1, n) };
+            let rows = n.div_ceil(per) as i32;
+            let front = (rows - 1) as f32 / 2.0;
+            let half = (per as f32 - 1.0) / 2.0;
+            let reach = (n as i32).min(8);
+            for row in -1..=rows {
+                for col in -reach..per as i32 + reach {
+                    let (x, y) = ((front - row as f32) * gap, (col as f32 - half) * gap);
+                    let o = (x * face.0 - y * face.1, x * face.1 + y * face.0);
+                    if by(&o) && holds(o) {
+                        spare.push(o);
+                    }
+                }
             }
+        } else {
+            spare = hex(&by);
         }
+        // Each spare spot clear of every place kept, then each blocked
+        // place in turn takes the nearest still free, which frees nothing
+        // within `clear` of it. Too few near: any of the blob's rows within
+        // the formation's reach (a line by a wide crystal, its ranks' spots
+        // all in it).
         let clear = 0.75 * gap;
-        for r in 0..n {
-            if out[r].is_some() {
-                continue;
-            }
-            let free = |o: &(f32, f32)| out.iter().flatten().all(|t| (t.0 - o.0).hypot(t.1 - o.1) >= clear);
-            let w = want[r];
-            let best = spare.iter().filter(|o| free(o)).min_by(|a, b| {
+        let assign = |spare: &[(f32, f32)]| {
+            let mut out = out.clone();
+            let mut free: Vec<bool> = spare.iter().map(|o| out.iter().flatten().all(|t| (t.0 - o.0).hypot(t.1 - o.1) >= clear)).collect();
+            for r in 0..n {
+                if out[r].is_some() {
+                    continue;
+                }
+                let w = want[r];
                 let d = |o: &(f32, f32)| (o.0 - w.0).powi(2) + (o.1 - w.1).powi(2);
-                d(a).total_cmp(&d(b))
-            });
-            match best {
-                Some(&o) => out[r] = Some(o),
-                None => return Vec::new(),
+                let b = (0..spare.len()).filter(|&i| free[i]).min_by(|&a, &b| d(&spare[a]).total_cmp(&d(&spare[b])).then(a.cmp(&b)))?;
+                let o = spare[b];
+                out[r] = Some(o);
+                for (i, t) in spare.iter().enumerate() {
+                    if (t.0 - o.0).hypot(t.1 - o.1) < clear {
+                        free[i] = false;
+                    }
+                }
             }
-        }
+            Some(out)
+        };
+        let Some(out) = assign(&spare).or_else(|| {
+            spare.extend(hex(&|_| true));
+            assign(&spare)
+        }) else {
+            return Vec::new();
+        };
         out.into_iter().flatten().collect()
     }
 
@@ -1089,11 +1183,13 @@ impl<W: World> Game<W> {
     /// 8 shared that one spot and, packed in the rows, they jostled 20 to
     /// 30 s after arriving (planets 1 and 8, blobs of 24 and 40, seeds 1
     /// to 3), where the spiral's looser places settled in 1 to 4 s. Empty
-    /// if too few lie open within four times the squad's count.
+    /// if too few lie open within sixteen times the squad's
+    /// count (four times, before the 2026-11-30 review, left a blob of 24 at
+    /// the map's top edge with no places: 15 of 24 crowded one point).
     fn blob_pick(&self, centre: (f32, f32), n: usize, gap: f32) -> Vec<u16> {
         let sc = self.s();
         let mut out = Vec::with_capacity(n);
-        let most = (4 * n + 16).min(u16::MAX as usize);
+        let most = (16 * n + 64).min(u16::MAX as usize);
         for i in 0..most {
             let Some(o) = hex_point(i) else { break };
             let p = (centre.0 + o.0 * gap * sc, centre.1 + o.1 * gap * sc);
@@ -2046,7 +2142,7 @@ impl<W: World> Game<W> {
         // it arrives (`Squad::end_face`). A line takes its frontage for its
         // size now (`Squad::frontage`).
         self.squads[q].end_face = None;
-        self.set_frontage(q);
+        self.set_frontage(q, true);
         if let (Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y), Some(m)) = (o, self.middle(q)) {
             if (x - m.0).hypot(y - m.1) > 2.0 * self.s() {
                 if let Some(f) = unit((x - m.0, y - m.1)) {
@@ -2144,6 +2240,7 @@ impl<W: World> Game<W> {
                 }
                 sq.queue[sq.queued as usize] = o;
                 sq.queue_form[sq.queued as usize] = (0.0, 0.0, 0.0);
+                sq.queue_front[sq.queued as usize] = 0;
                 sq.queued += 1;
                 true
             }
@@ -2157,6 +2254,19 @@ impl<W: World> Game<W> {
                     n => self.squads[q].queue_form[n - 1] = form,
                 }
                 true
+            }
+            // The frontage a drag along the front rank gave the order just
+            // queued, as `QueueForm`.
+            Cmd::PartOrder(q, o, queued) if ok(q) => self.squad_one(if queued { Cmd::SquadQueue(q, o) } else { Cmd::SquadOrder(q, o) }),
+            Cmd::QueueFront(q, per) if ok(q) && per > 0 => {
+                let q = q as usize;
+                match self.squads[q].queued as usize {
+                    0 => self.squad_one(Cmd::Frontage(q as u8, per)),
+                    n => {
+                        self.squads[q].queue_front[n - 1] = per;
+                        true
+                    }
+                }
             }
             Cmd::Link(a, b) if ok(a) && ok(b) && a != b => {
                 let (a, b) = (a as usize, b as usize);
@@ -2377,7 +2487,7 @@ impl<W: World> Game<W> {
                     return false;
                 }
                 let was = self.squads[q].frontage;
-                self.squads[q].frontage = ((per as usize).min(n) as u16, n.min(u16::MAX as usize) as u16);
+                self.squads[q].frontage = (per.min(FRONT_DRAGGED - 1), FRONT_DRAGGED);
                 if was != self.squads[q].frontage && self.idle(q) && !self.squads[q].heal {
                     self.form_up(q);
                 }
@@ -2410,7 +2520,7 @@ impl<W: World> Game<W> {
                     self.squads[q].spread_x = 0.0;
                 }
                 self.squads[q].spread = spread;
-                self.set_frontage(q);
+                self.set_frontage(q, false);
                 // A squad standing still forms up where it stands (`form_up`).
                 if was != (f, spread) && self.idle(q) && !self.squads[q].heal {
                     self.form_up(q);

@@ -297,3 +297,61 @@ Line and column are one shape on the page. Film:
 [front-rank-z6.mp4](front-rank-z6.mp4), still
 [front-rank-z6.jpg](front-rank-z6.jpg) (planet 1, 24 soldiers, a 34-cell
 front east of the squad: 15 abreast, two ranks).
+
+## Review and polish (2026-11-30, card "Everything")
+
+Scott asked for an independent adverse review of the ghost and front-rank
+work (02:29Z). Two reviewers found 6 bugs and 8 polish items; he picked all
+of them (card 03:18Z, "Everything"; 03:19Z: "Otherwise everything").
+
+Bugs:
+
+1. A dragged frontage was lost on a later plain send or a recruit (the
+   send re-derived it). Now marked as dragged (`FRONT_DRAGGED`) and kept
+   until a formation pick. Test `a_dragged_frontage_outlives_a_send_and_a_recruit`.
+2. A Shift-queued front drag lost its frontage. `Cmd::QueueFront` carries
+   it with the queued leg. Test `a_queued_front_takes_its_frontage_when_it_starts`.
+3. A ghost pointed into rock drew every place faint, though the soldiers
+   stand beside it. The point moves to open ground first. Test
+   `a_ghost_in_rock_shows_where_they_stand`.
+4. Soldiers stood stuck behind rock. A resting member whose place is in a
+   straight walk goes straight to it. Planet 1, 16 ways x 30 cells, 24
+   soldiers, members over 3 cells off their place after 60 s, summed: line
+   14 to 2, blob 19 to 16, then 0 to 1 a way after the blob search limit
+   (next item) went from 4n+16 to 16n+64. Test
+   `a_resting_squad_reaches_the_places_its_ghost_showed`.
+5. `rest_pick` was slow: 57 ms for a held ghost of a 200-soldier column.
+   It now searches only near the blocked places, in the shape's own rank
+   grid first: worst under 7 ms, mean 0.2 to 4 ms, over 36 targets each
+   for 40, 100 and 200 soldiers (`probe_ghost_cost`, ignored).
+6. The route preview restarted its map on every frame of a drag and
+   flickered. It keeps the old route drawn until the new one is built.
+
+Polish:
+
+- The front faces to the right of the drag's direction: drag left to right
+  and it faces up. Ticks on the ghost's front rank show the way.
+- The wheel keeps the count abreast and stretches the rank (it used to
+  thin the rank on the same drag), and never zooms while the button is
+  held, for any shape.
+- A drag longer than the squad can stand abreast spaces it out to fill
+  the drag.
+- Lines commanded together share one front, each its share by size, an
+  empty file between. Filming caught every linked squad going to the last
+  part sent (a squad order reaches the whole link); each part now goes by
+  `Cmd::PartOrder`, to that squad alone.
+- The hints have their own counters, flip left at the screen's right edge,
+  and the key card mentions the front drag and the wheel.
+- A selected group much longer than wide gets a slim outline along it
+  (the smaller of a circle and a capsule), not a circle round empty
+  ground. The Y split preview uses the same outlines.
+
+Films (planet 1, zoom 6 then 12, the drag held 0.9 s then let go):
+[front-review-line-z6.mp4](front-review-line-z6.mp4) (24 soldiers, a
+30-cell drag right to left below them: 12 abreast in two ranks, facing
+down), [front-review-pair-z6.mp4](front-review-pair-z6.mp4) (27 split
+into two linked lines of 14 and 13, one 60-cell drag: two lines side by
+side), [front-review-pair-z12.mp4](front-review-pair-z12.mp4) (15 as 8
+and 7, a 28-cell drag); still
+[front-review-pair-z6.jpg](front-review-pair-z6.jpg) (the held ghost, and
+the two lines 18 s later).

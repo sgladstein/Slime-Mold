@@ -807,3 +807,150 @@ fn a_line_stands_its_dragged_frontage() {
     let ahead = places.iter().filter(|p| (p.0 - front.0).abs() < 0.1 * sc).count();
     assert_eq!(ahead, 8, "8 on the front rank's line");
 }
+
+/// Members of a resting squad off their goals 60 s after a move `r` cells
+/// toward direction `i` of 16 (planet 1 seed 1, 24 soldiers, spread 2.4).
+fn stuck_after(shape: Formation, i: usize, r: f32) -> Option<usize> {
+    let m = crate::mould::levelgen::level(1, 1);
+    let mut g = move_game(&m, 1, 24);
+    let mid = g.middle(0).unwrap();
+    let sc = g.s();
+    let a = i as f32 * std::f32::consts::TAU / 16.0;
+    let to = g.nearest_standable((mid.0 + a.cos() * r * sc, mid.1 + a.sin() * r * sc), 8.0 * sc)?;
+    g.apply(Cmd::Formation(0, shape, 4));
+    g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    for _ in 0..60 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+    }
+    Some(g.members(0).iter().filter(|&&k| g.goal_raw(k).is_some_and(|p| (g.soldiers[k].x - p.0).hypot(g.soldiers[k].y - p.1) > 3.0 * sc)).count())
+}
+
+#[test]
+#[ignore]
+fn probe_stuck_behind_rock() {
+    for shape in [Formation::Line, Formation::Blob] {
+        let v: Vec<Option<usize>> = (0..16).map(|i| stuck_after(shape, i, 30.0)).collect();
+        eprintln!("{shape:?} {v:?}");
+    }
+}
+
+/// The ghost's cost (`Game::rest_pick` in `ghost_stands_per`) for big
+/// squads round planet 1: the worst and mean of 36 targets, ms.
+#[test]
+#[ignore]
+fn probe_ghost_cost() {
+    let m = crate::mould::levelgen::level(1, 1);
+    for (n, per) in [(40usize, 2usize), (40, 16), (100, 1), (200, 1), (200, 20)] {
+        let mut g = move_game(&m, 1, n);
+        g.apply(Cmd::Formation(0, Formation::Line, 4));
+        let mid = g.middle(0).unwrap();
+        let sc = g.s();
+        let (mut worst, mut sum) = (0.0f64, 0.0f64);
+        for i in 0..36 {
+            let a = i as f32 * std::f32::consts::TAU / 12.0;
+            let r = 10.0 + 15.0 * (i / 12) as f32;
+            let at = (mid.0 + a.cos() * r * sc, mid.1 + a.sin() * r * sc);
+            let t = std::time::Instant::now();
+            let v = g.ghost_stands_per(0, at, 2.4, (a.cos(), a.sin()), per);
+            let ms = t.elapsed().as_secs_f64() * 1e3;
+            assert_eq!(v.len(), n);
+            worst = worst.max(ms);
+            sum += ms;
+        }
+        eprintln!("n {n} per {per}: worst {worst:.2} ms, mean {:.2} ms", sum / 36.0);
+    }
+}
+
+/// A resting squad's members reach the places the ghost showed (review
+/// 2026-11-30), planet 1 seed 1, 24 soldiers at spread 2.4, 30 cells off
+/// toward three of 16 ways round. Before: a line 7 of 24 and a blob 3 off
+/// their places 60 s on, held behind rock short of a place the middle saw
+/// (`want_round`); a blob by the map's top edge 16, its rows not found
+/// within four times its count (`blob_pick`), so 15 crowded one point.
+#[test]
+fn a_resting_squad_reaches_the_places_its_ghost_showed() {
+    for (shape, i) in [(Formation::Line, 9), (Formation::Blob, 9), (Formation::Blob, 14)] {
+        let stuck = stuck_after(shape, i, 30.0).expect("ground there");
+        assert!(stuck <= 1, "{shape:?} way {i}: {stuck} of 24 off their places");
+    }
+}
+
+/// A dragged frontage outlives a later plain send and a recruit (review
+/// 2026-11-30: "a dragged frontage is lost on a later send or a
+/// recruit"), and a new formation clears it.
+#[test]
+fn a_dragged_frontage_outlives_a_send_and_a_recruit() {
+    let m = crate::mould::levelgen::level(1, 1);
+    let mut g = move_game(&m, 1, 20);
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    let line = g.frontage(0, 20);
+    let a = g.middle(0).unwrap();
+    let sc = g.s();
+    assert!(g.apply(Cmd::Frontage(0, 5)));
+    assert_ne!(line, 5);
+    let to = g.nearest_standable((a.0 + 12.0 * sc, a.1), 8.0 * sc).unwrap();
+    g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    assert_eq!(g.frontage(0, g.members(0).len()), 5, "a plain send keeps it");
+    let n = g.members(0).len();
+    assert!(g.apply(Cmd::Buy));
+    for _ in 0..10 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+    }
+    assert!(g.members(0).len() > n, "the recruit joined");
+    assert_eq!(g.frontage(0, g.members(0).len()), 5, "a recruit keeps it");
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    assert_ne!(g.frontage(0, g.members(0).len()), 5, "a new formation clears it");
+}
+
+/// A Shift-queued front drag keeps its frontage until its move starts
+/// (review 2026-11-30), and a front with nothing queued takes at once.
+#[test]
+fn a_queued_front_takes_its_frontage_when_it_starts() {
+    let m = crate::mould::levelgen::level(1, 1);
+    let mut g = move_game(&m, 1, 12);
+    g.apply(Cmd::Formation(0, Formation::Line, 0));
+    let a = g.middle(0).unwrap();
+    let sc = g.s();
+    let to = g.nearest_standable((a.0 + 12.0 * sc, a.1), 8.0 * sc).unwrap();
+    g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    let before = g.frontage(0, 12);
+    g.apply(Cmd::SquadQueue(0, Order::Move(a.0, a.1)));
+    assert!(g.apply(Cmd::QueueFront(0, 3)));
+    assert_eq!(g.frontage(0, 12), before, "not yet");
+    for _ in 0..30 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+        if g.squads[0].queued == 0 {
+            break;
+        }
+    }
+    assert_eq!(g.squads[0].queued, 0, "the queued move started");
+    assert_eq!(g.frontage(0, 12), 3, "with its drag's frontage");
+    assert!(g.apply(Cmd::QueueFront(0, 4)));
+    assert_eq!(g.frontage(0, 12), 4, "nothing queued: at once");
+}
+
+/// A ghost pointed into rock shows the soldiers' real places (review
+/// 2026-11-30: it was all faint, though they stand beside it): most of
+/// them on open ground.
+#[test]
+fn a_ghost_in_rock_shows_where_they_stand() {
+    let m = crate::mould::levelgen::level(1, 1);
+    let g = move_game(&m, 1, 16);
+    let a = g.middle(0).unwrap();
+    let sc = g.s();
+    let rock = (5..60)
+        .flat_map(|r| (0..32).map(move |k| (r, k)))
+        .map(|(r, k)| {
+            let t = k as f32 * std::f32::consts::TAU / 32.0;
+            (a.0 + t.cos() * r as f32 * sc, a.1 + t.sin() * r as f32 * sc)
+        })
+        .find(|&p| !g.ground(p.0, p.1) && g.nearest_standable(p, 6.0 * sc).is_some())
+        .expect("rock near the squad");
+    for f in [Formation::Blob, Formation::Line] {
+        let mut g = move_game(&m, 1, 16);
+        g.apply(Cmd::Formation(0, f, 0));
+        let pts = g.ghost_stands(0, rock, g.spread_own(0), (1.0, 0.0));
+        let ok = pts.iter().filter(|p| p.1).count();
+        assert!(ok * 4 >= pts.len() * 3, "{f:?}: {ok} of {} places can stand", pts.len());
+    }
+}
