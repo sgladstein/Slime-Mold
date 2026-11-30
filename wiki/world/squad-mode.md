@@ -304,7 +304,7 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   `WALL_LEVELS` 5 (his card 18:50Z, "Add level 5"; 18:24Z-19:09Z: plain
   rock, fieldstone, red brick, reinforced concrete, blue-lit hex lattice; `view.wgsl` `wall_face`, from `draw::wall_hard` in the ground's
   byte 2), crossfading as it hardens
-  ([page](../../Reports/hardened-wall-look-2026-11-30/index.html); its first cut drew map rock as open ground until 20:45Z, [fix](../../Reports/stone-looks-like-ground-2026-11-30/README.md)). Walls and doors too (17:07Z): their cells'
+  ([page](../../Reports/hardened-wall-look-2026-11-30/index.html); its first cut drew map rock as open ground until 20:45Z, [fix](../../Reports/stone-looks-like-ground-2026-11-30/README.md)). Doors (22:04Z) are drawn as their own square rectangles over the wall (`draw::doors`, `view.wgsl` `door_over`): a shutter in a frame of the wall's stone on levels 1-4, a paved gap with a lit beam between square piers on level 5, yellow and black hazard stripes on the ground either side. Walls and doors too (17:07Z): their cells'
   wear is read from the world on a click and once a second while selected,
   mended most-worn first, and their rubble built again once the rest is
   whole. **Refit** points one building at another

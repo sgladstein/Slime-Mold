@@ -158,6 +158,26 @@ const BINDINGS_AFTER: [u32; 9] = [LIGHTS_BINDING, 21, 22, 23, 24, 25, 26, 27, 28
 /// them a pixel, so the cap bounds that loop.
 pub const MAX_LIGHTS: usize = 64;
 
+/// The most doors drawn a frame (`View::set_doors`). They ride in the
+/// lights' buffer after its `MAX_LIGHTS` (a count vec4, then two vec4s a
+/// door), so no new binding: the view already binds 29 storage buffers.
+pub const MAX_DOORS: usize = 32;
+
+/// A door as the look draws it (`View::set_doors`, owner 2026-11-30
+/// 22:04Z: "Lets go with B, except for the lattice where I like C but add
+/// the yellow black hazard stripes"): a rectangle from `a` to `b` (cells)
+/// `half` cells either side of that line, at its wall's Harden level
+/// `level` (0 placed to 4, in fractions as it hardens) and `health`
+/// (0-1, the share its cells hold).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Door {
+    pub a: (f32, f32),
+    pub b: (f32, f32),
+    pub half: f32,
+    pub level: f32,
+    pub health: f32,
+}
+
 /// The mini-bosses' bodies the view tells apart (`set_lumps`); the
 /// engine's `BigParams::lumps` holds at most this many.
 pub const MAX_LUMPS: usize = 4;
@@ -623,7 +643,7 @@ impl View {
         let alive = storage(device, "alive", 16);
         let life = storage(device, "life", 16);
         let scar = storage(device, "scar", 16);
-        let lights = storage(device, "lights", (MAX_LIGHTS * 32) as u64);
+        let lights = storage(device, "lights", (MAX_LIGHTS * 32 + 16 + MAX_DOORS * 32) as u64);
         let (news, state) = (storage(device, "news", 16), storage(device, "state", 16));
         let fgrid = Self::fine_buffer(device, screen, false);
         let (gems, gem_cell) = (storage(device, "crystals", 16), storage(device, "crystal cells", 16));
@@ -1347,6 +1367,24 @@ impl View {
             self.queue.write_buffer(&self.lights, 0, &bytes);
         }
         self.n_lights = n as u32;
+    }
+
+    /// The doors to draw (`Door`), those near the world rectangle `seen`
+    /// (x0, y0, x1, y1, cells), after the lights in their buffer.
+    pub fn set_doors(&mut self, doors: &[Door], seen: (f32, f32, f32, f32)) {
+        let (x0, y0, x1, y1) = seen;
+        let on: Vec<&Door> = doors
+            .iter()
+            .filter(|d| {
+                let r = d.half + 3.0;
+                d.a.0.max(d.b.0) + r >= x0 && d.a.0.min(d.b.0) - r <= x1 && d.a.1.max(d.b.1) + r >= y0 && d.a.1.min(d.b.1) - r <= y1
+            })
+            .take(MAX_DOORS)
+            .collect();
+        let mut words: Vec<f32> = vec![on.len() as f32, 0.0, 0.0, 0.0];
+        words.extend(on.iter().flat_map(|d| [d.a.0, d.a.1, d.b.0, d.b.1, d.half, d.level, d.health, 0.0]));
+        let bytes: Vec<u8> = words.iter().flat_map(|x| x.to_le_bytes()).collect();
+        self.queue.write_buffer(&self.lights, (MAX_LIGHTS * 32) as u64, &bytes);
     }
 
     /// This frame's marks.
@@ -3107,13 +3145,14 @@ mod tests {
     }
 
     /// A door is drawn as a gate, not as wall or water (the walls thread,
-    /// 2026-11-16): hard terrain in timber brown with a grate of bars a
-    /// cell apart. A door band at x 10..16 and a wall band at x 30..36,
-    /// both whole, on bare ground: the door is warmer than the wall, and
-    /// its pixels swing between bar and gap where the wall's hedge grain
-    /// does less.
+    /// 2026-11-16). Until 2026-11-30 its cells drew a timber grate; now the
+    /// door is its own rectangle (`set_doors`, owner 22:04Z), at a placed
+    /// wall's level a timber shutter in a frame. A door band at x 10..16
+    /// with its rectangle over it and a wall band at x 30..36, both whole,
+    /// on bare ground: the door is warmer than the wall, and its pixels
+    /// swing between slat and gap.
     #[test]
-    fn a_door_draws_as_a_timber_grate() {
+    fn a_door_draws_as_a_timber_shutter() {
         let Some((dev, q)) = test_gpu() else { return };
         let (w, h) = (48usize, 32usize);
         let px: Vec<u8> = (0..w * h).flat_map(|_| [12u8, 22, 26, 255]).collect();
@@ -3141,6 +3180,7 @@ mod tests {
         let screen = (384, 256);
         let mut view = View::new(&dev, &q, &world, (w, h), screen);
         view.set_look(&look_b, &ground_b, &walk_b, 0);
+        view.set_doors(&[Door { a: (13.0, 2.0), b: (13.0, 30.0), half: 3.0, level: 0.0, health: 1.0 }], (0.0, 0.0, w as f32, h as f32));
         let mut cam = Camera::new((w, h), screen);
         cam.zoom_to(12.0, (0.0, 0.0));
         cam.centre_on((23.0, 16.0));
@@ -3170,7 +3210,7 @@ mod tests {
         let ((door, door_swing), (wall, _)) = (band(11.5, 14.5), band(31.5, 34.5));
         assert!(door[0] > door[2] + 25.0, "the door is timber, not slate or water: {door:?}");
         assert!(door[0] - door[2] > wall[0] - wall[2] + 10.0, "warmer than the wall: {door:?} against {wall:?}");
-        assert!(door_swing > 30.0, "its grate swings bar to gap: {door_swing}");
+        assert!(door_swing > 30.0, "its shutter swings slat to gap: {door_swing}");
     }
 
     /// A squad of 40 you can count (Look A, 2026-11-18): every living
