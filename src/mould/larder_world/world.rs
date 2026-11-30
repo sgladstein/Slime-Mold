@@ -20,6 +20,24 @@ pub struct SlimeLife {
     pub ready: u32,
 }
 
+/// A world's state taken between steps whose bytes may still be on their
+/// way back from the GPU (`World::save_later`; the owner, 2026-11-30:
+/// "Autosaving is also good if you can make it work without pausing my
+/// game"). `bytes` waits for them, so the window calls it on a thread.
+pub trait Pending: Send {
+    /// The state's bytes, waiting for the GPU if it has not finished.
+    fn bytes(self: Box<Self>) -> Result<Vec<u8>, String>;
+}
+
+/// A state already in hand (a CPU world's).
+pub struct Done(pub Vec<u8>);
+
+impl Pending for Done {
+    fn bytes(self: Box<Self>) -> Result<Vec<u8>, String> {
+        Ok(self.0)
+    }
+}
+
 pub trait World {
     /// Fine cells across and down.
     fn size(&self) -> (usize, usize);
@@ -32,6 +50,12 @@ pub trait World {
     /// relands the planet instead.
     fn save_state(&mut self) -> Result<Vec<u8>, String> {
         Err("this world has no save".into())
+    }
+    /// `save_state` without waiting: the GPU world queues one copy of
+    /// every buffer and hands back the copies to be read later, so a save
+    /// costs the frame no read-back.
+    fn save_later(&mut self) -> Result<Box<dyn Pending>, String> {
+        Ok(Box::new(Done(self.save_state()?)))
     }
     /// Reads `save_state`'s bytes into this world, built for the same
     /// planet (`Game::from_save`).

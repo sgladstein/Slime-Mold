@@ -237,5 +237,15 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   born/starved/withered running totals, 19 specks out, the grid moved to
   word 20 (`WSTAT_BYTES` 80), the `reached` buffer copied (`RO_REACHED`);
   the log's `born= starved= withered= ready= specks=` and crystal flag
-  `r`. Still missing: wall health, burning cells, drops. Saves during his
-  play (F9 or every 3 min) are Scott's call, on the review page.
+  `r`. Still missing: wall health, burning cells, drops.
+- Saves in play (Scott 11-30 20:16Z: "I would say F9 saves" and
+  "Autosaving is also good if you can make it work without pausing my
+  game"; `resume.rs`): F9 also saves the game to `play-saves/LOG-noteN.sav`
+  (gitignored, newest 10 kept, not sent with the logs) and the log gets a
+  `save t= note n= file= mb= hitch= ms=` line; a run's planet autosaves
+  to `planet.sav` every 3 min of play (`AUTOSAVE_SECS`). The save is taken
+  right after a step finishes on its own (`Saves::take`), every GPU buffer's
+  copy queued in one submission (`Game::save_later`, `snap.rs` `Sink`), and
+  a thread waits and writes; `hitch=` is the frame's share. Threads open
+  one with `LARDER_REPLAY=LOG LARDER_FROM=SAVE` and the log's keys, on the
+  log's build (reach the file through Remote Control on his PC).

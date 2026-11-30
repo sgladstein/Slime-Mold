@@ -41,6 +41,25 @@ fn get<T: serde::de::DeserializeOwned>(r: &mut &[u8]) -> Result<T, String> {
     bincode::deserialize_from(r).map_err(|e| format!("load: {e}"))
 }
 
+/// A save under way (`Game::save_later`): the header and the game in hand,
+/// the world's state perhaps still on the GPU.
+pub struct Later {
+    head: Vec<u8>,
+    world: Box<dyn super::world::Pending>,
+    tail: Vec<u8>,
+}
+
+impl Later {
+    /// The save's bytes, waiting for the world's if they are not back yet.
+    pub fn bytes(self) -> Result<Vec<u8>, String> {
+        let Later { mut head, world, tail } = self;
+        let state = world.bytes()?;
+        put(&mut head, &state)?;
+        head.extend_from_slice(&tail);
+        Ok(head)
+    }
+}
+
 /// A save's build and tag, read without building a world (the window
 /// checks a save before landing its planet).
 pub fn peek(bytes: &[u8]) -> Result<(String, String), String> {
@@ -56,6 +75,14 @@ impl<W: World + 'static> Game<W> {
     /// The whole game (a step still running is finished): `tag` names the planet (the window's
     /// planet and run), checked by `from_save`.
     pub fn save(&mut self, tag: &str) -> Result<Vec<u8>, String> {
+        self.save_later(tag)?.bytes()
+    }
+
+    /// `save` without waiting for the GPU (the window's F9 and autosave,
+    /// 2026-11-30): the game is written now, the world's buffers are
+    /// copied on the GPU, and `Later::bytes` (on a thread) puts them
+    /// together, byte for byte what `save` writes.
+    pub fn save_later(&mut self, tag: &str) -> Result<Later, String> {
         // A step the world is still running is finished first.
         self.finish_step();
         // A walking field still building on its thread is waited for: a
@@ -63,13 +90,14 @@ impl<W: World + 'static> Game<W> {
         self.raids.settle_ways();
         self.bosses.settle_ways();
         self.waves.settle_way();
-        let mut out = Vec::new();
-        put(&mut out, HEAD)?;
-        put(&mut out, crate::build::build().commit)?;
-        put(&mut out, tag)?;
-        put(&mut out, &self.world.save_state()?)?;
-        put(&mut out, &*self)?;
-        Ok(out)
+        let mut head = Vec::new();
+        put(&mut head, HEAD)?;
+        put(&mut head, crate::build::build().commit)?;
+        put(&mut head, tag)?;
+        let world = self.world.save_later()?;
+        let mut tail = Vec::new();
+        put(&mut tail, &*self)?;
+        Ok(Later { head, world, tail })
     }
 
     /// The game `save` wrote, on `world`, built fresh for the same planet.

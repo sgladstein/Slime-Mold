@@ -17,6 +17,9 @@ __pycache__/
 # Since 2026-11-17 a file a round in this folder; `play.cmd` sends them to
 # the `play-logs` branch and moves them to `play-logs/sent/`.
 /play-logs/
+# F9's saves (the game at a note, `resume.rs`, 2026-11-30): several MB
+# each, the newest ten kept; not sent with the play logs.
+/play-saves/
 # The slime viewer's saved tweaks (`viewer.cmd`, src/world/tweaks.rs): one
 # player's look numbers and rules, which the game reads at every start.
 /slime-tweaks.txt
