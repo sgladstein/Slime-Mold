@@ -137,6 +137,9 @@ The 11-24 polish review ranks fifteen spots that still look unfinished, worst fi
    thing, and a building's buttons keep one slot each, Repair first and
    Demolish last. Where the card is too narrow for names, a square button
    still shows one word under its icon (his pick B; [HUD review](../../Reports/hud-review-2026-11-30/README.md)).
+   A button's name is one phrase, never a label and a colon ("Defend", not
+   "Fire: defend"); an empty gun strip is one quiet line, not a box; the
+   coaching line stands clear of the chips on the bar's top edge.
    The mouse cursor says what a click will do (owner 11-21): a crosshair
    while a squad is commanded, its own look for every command waiting for a
    point, the arrow lit over anything clickable; all drawn by the game as
