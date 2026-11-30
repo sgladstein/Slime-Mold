@@ -80,21 +80,20 @@ pub(super) fn live_cells(g: &Game<GpuWorld>, old: &Live) -> Live {
 
 /// Wall cell `i`'s byte 2 for the look (`view.wgsl`'s `ter_pack` and
 /// `wall_face`; a crystal's depth elsewhere): its Harden level in the high
-/// nibble in thirds of a level, 0 placed to 12 at level 5, by its full
-/// health (the mirror's `wall_health`; a map's or the rescue's walls
-/// clamp), so a hardening wall crossfades in steps; and the
+/// nibble in thirds of a level, 0 placed to 12 at level 5, by the full
+/// cell health of the highest wall holding it (`Building::max_hp`; a map's
+/// walls, with no building, draw as placed), so a hardening wall
+/// crossfades in steps; and the
 /// direction of the wall it belongs to in the low nibble (`wall_dirs`), so
 /// its courses, straps and plates run along the wall (owner 2026-11-30
 /// 18:36Z: "your textures should align to the orientation/width/thickness
 /// of the wall").
-pub(super) fn wall_byte(g: &Game<GpuWorld>, dirs: &[u8], i: usize) -> u32 {
-    let full = g.world.e.dish.wall_health.get(i).copied().unwrap_or(0.0);
-    let (lo, step) = (g.wall_full(1), g.wall_full(2) - g.wall_full(1));
-    let hard = if !full.is_finite() || step <= 0.0 { 0 } else { ((full - lo) / step * 3.0).round().clamp(0.0, 15.0) as u32 };
-    hard << 4 | (dirs.get(i).copied().unwrap_or(0) & 15) as u32
+pub(super) fn wall_byte(_g: &Game<GpuWorld>, dirs: &[u8], i: usize) -> u32 {
+    u32::from(dirs.get(i).copied().unwrap_or(0))
 }
 
-/// Each cell's wall direction (`wall_byte`'s low nibble): the angle of the
+/// Each cell's `wall_byte`: the level in its high nibble (above), and in
+/// the low nibble the angle of the
 /// standing wall whose footprint holds it, in sixteenths of a half turn
 /// (0 along x, 4 a diagonal, 8 along y); 0 off the walls. Worked out from
 /// the walls themselves when the ground is coded (a few footprints).
@@ -102,6 +101,7 @@ pub(super) fn wall_dirs(g: &Game<GpuWorld>) -> Vec<u8> {
     let (w, h) = g.world.size();
     let mut out = vec![0u8; w * h];
     let s = g.world.scale();
+    let (lo, step) = (g.wall_full(1), g.wall_full(2) - g.wall_full(1));
     for b in 0..g.buildings.len() {
         let bd = g.buildings[b];
         if !bd.up() || !matches!(bd.kind, Kind::Wall { .. }) {
@@ -110,8 +110,14 @@ pub(super) fn wall_dirs(g: &Game<GpuWorld>) -> Vec<u8> {
         let (a, z) = g.wall_band(b);
         let ang = (z.1 - a.1).atan2(z.0 - a.0).rem_euclid(std::f32::consts::PI);
         let k = ((ang / std::f32::consts::PI * 16.0).round() as u32 % 16) as u8;
+        // The level in thirds from the wall's own full cell health, not the
+        // cell's: a cell two walls share was hardened by both (`harden_wall`
+        // adds), so two touching level-2 walls drew a level-3 seam, and a
+        // worn cell drew the level below (owner's 20:17Z ask, filmed). The
+        // higher of the walls holding a cell wins.
+        let hard = if step <= 0.0 { 0 } else { ((bd.max_hp - lo) / step * 3.0).round().clamp(0.0, 15.0) as u8 };
         for i in slime_mould::mould::larder_world::wall_footprint(s, (w, h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), g.rules.wall_width) {
-            out[i] = k;
+            out[i] = (out[i] >> 4).max(hard) << 4 | k;
         }
     }
     out
