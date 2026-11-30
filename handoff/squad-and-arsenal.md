@@ -48,6 +48,13 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-11-30 (thread "Stop repairing walls under slime"): repair and
+  Harden wait while slime is on or within `REPAIR_NEAR` of a building
+  (`Game::slime_near`/`held` in `raising.rs`); Harden runs over the wall's
+  raise time (`start_harden`/`harden_turn` in `doors.rs`, `Game::hardening`);
+  the hardened look reads the ground's byte 2 (`draw::wall_hard`,
+  `view.wgsl` `ter_pack`/`ter_cell`). Look options were shown to Scott.
+
 **2026-11-29, wall builders keep their approach side (owner 06:37Z).**
 `goal_raw` pushes a builder within `near` out to the side of its squad's
 middle (or its own spot outside squads; home side when the middle is on

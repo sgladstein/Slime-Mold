@@ -269,10 +269,17 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   again it stops (owner 2026-11-28 22:10Z: repair was "WAY too fast" with
   every nearby soldier adding a builder's pace, and a right click meant to
   walk a squad to a pump or wall set it repairing; a right click now only
-  walks); slime on it stops the work; nothing is mended within `REPAIR_CALM` (3 s)
+  walks); slime on it, or within `REPAIR_NEAR` (2) dish cells of it
+  (`Game::slime_near`, `REPAIR_SLIME` 3 walkers), stops the work, rubble
+  included (owner 2026-11-30 17:24Z: a wall worn through was no longer
+  "attacked", so it mended under the slime); nothing is mended within `REPAIR_CALM` (3 s)
   of the slime last hurting it (17:35Z: no repair while it is being
   attacked; a wall counts as hurt when its wear rose between two reads),
-  and its card says so. Walls and doors too (17:07Z): their cells'
+  and its card says so. **Harden** (U) buys the level at once, and the
+  wall's cells gain its health over the wall's raise time
+  (`Game::harden_secs`), waiting while slime is by it (owner 2026-11-30
+  17:26Z); a hardened wall stands taller and its stone changes colour
+  with its level (`draw::wall_hard`, the ground's byte 2). Walls and doors too (17:07Z): their cells'
   wear is read from the world on a click and once a second while selected,
   mended most-worn first, and their rubble built again once the rest is
   whole. **Refit** points one building at another

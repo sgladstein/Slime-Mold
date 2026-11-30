@@ -1,0 +1,63 @@
+<title>Hardened Wall Looks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: one column of option rows, each a big zoom-12 still with a zoom-6 still beside it */
+:root {
+  --bg: #f2f1ee; --fg: #1d1b19; --muted: #67625b; --line: #d8d4cc; --card: #ffffff; --accent: #4f6b8f;
+  --display: "Space Grotesk", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #161513; --fg: #ece8e1; --muted: #a39d93; --line: #2e2b27; --card: #1f1d1a; --accent: #8fa8c8; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #161513; --fg: #ece8e1; --muted: #a39d93; --line: #2e2b27; --card: #1f1d1a; --accent: #8fa8c8; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 32px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+h1 { font-family: var(--display); font-size: 2rem; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-size: 1.25rem; margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); }
+.opt { display: grid; gap: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+.head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.tag { font-family: var(--display); font-weight: 700; color: var(--accent); letter-spacing: .04em; }
+.rec { font-size: .8rem; padding: 2px 8px; border-radius: 999px; background: var(--accent); color: var(--bg); }
+.pics { display: grid; grid-template-columns: 7fr 4fr; gap: 12px; align-items: start; }
+.pics figure { margin: 0; min-width: 0; }
+.pics img { width: 100%; display: block; border-radius: 4px; }
+figcaption { font-size: .8rem; color: var(--muted); margin-top: 4px; }
+@media (max-width: 640px) { .pics { grid-template-columns: 1fr; } }
+</style>
+<div class="wrap">
+  <header style="display:grid;gap:10px">
+    <h1>Hardened wall looks</h1>
+    <p class="lede">Each row is the same four walls on the Fork, from left to right a placed wall and Harden levels 2, 3 and 4. Rendered in the game (software GPU), zoom 12 and zoom 6. In every option a hardened wall also stands a little taller, so its shadow is longer. The colour follows each cell's own full health, so it shifts a tenth at a time while the wall hardens, and a worn hardened wall still darkens as it wears.</p>
+  </header>
+
+  <section class="opt">
+    <div class="head"><span class="tag">A</span><h2>Blue slate</h2><span class="rec">built now</span></div>
+    <p>The warm grey cools to a blue slate of about the same brightness, so it stays in rock's value band. Reads as worked stone and is easy to tell apart at a glance at zoom 6.</p>
+    <div class="pics"><figure><img src="opt0-z12.jpg" alt="Option A at zoom 12"><figcaption>Zoom 12</figcaption></figure><figure><img src="opt0-z6.jpg" alt="Option A at zoom 6"><figcaption>Zoom 6</figcaption></figure></div>
+  </section>
+
+  <section class="opt">
+    <div class="head"><span class="tag">B</span><h2>Pale limestone</h2></div>
+    <p>It lightens toward a pale dressed stone. The clearest "stronger" read, but level 4 is brighter than rock and close to the slime's thin film in value.</p>
+    <div class="pics"><figure><img src="opt1-z12.jpg" alt="Option B at zoom 12"><figcaption>Zoom 12</figcaption></figure><figure><img src="opt1-z6.jpg" alt="Option B at zoom 6"><figcaption>Zoom 6</figcaption></figure></div>
+  </section>
+
+  <section class="opt">
+    <div class="head"><span class="tag">C</span><h2>Dark basalt</h2></div>
+    <p>It darkens toward near-black stone. Heavy and dense, but a worn plain wall also darkens, so a level-4 wall can look like a worn one.</p>
+    <div class="pics"><figure><img src="opt2-z12.jpg" alt="Option C at zoom 12"><figcaption>Zoom 12</figcaption></figure><figure><img src="opt2-z6.jpg" alt="Option C at zoom 6"><figcaption>Zoom 6</figcaption></figure></div>
+  </section>
+
+  <section class="opt">
+    <div class="head"><span class="tag">D</span><h2>Taller only</h2></div>
+    <p>No colour change: only the extra height and longer shadow. The quietest option; the levels are hard to tell apart.</p>
+    <div class="pics"><figure><img src="opt3-z12.jpg" alt="Option D at zoom 12"><figcaption>Zoom 12</figcaption></figure><figure><img src="opt3-z6.jpg" alt="Option D at zoom 6"><figcaption>Zoom 6</figcaption></figure></div>
+  </section>
+
+  <section class="opt">
+    <div class="head"><span class="tag">E</span><h2>Rust iron</h2></div>
+    <p>It warms toward a rusted iron red. Very readable, but close to the slime's amber and to the timber of doors.</p>
+    <div class="pics"><figure><img src="opt4-z12.jpg" alt="Option E at zoom 12"><figcaption>Zoom 12</figcaption></figure><figure><img src="opt4-z6.jpg" alt="Option E at zoom 6"><figcaption>Zoom 6</figcaption></figure></div>
+  </section>
+</div>

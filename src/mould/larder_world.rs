@@ -456,6 +456,12 @@ pub struct Game<W: World> {
     /// required"); by building, cleared once whole.
     #[serde(default)]
     pub fixing: Vec<bool>,
+    /// Walls hardening (`Game::start_harden`, owner 2026-11-30 17:26Z:
+    /// hardening takes build time and waits while slime is at the wall):
+    /// cell health still to add, and the share gathered and not yet
+    /// written into the world; by building.
+    #[serde(default)]
+    pub hardening: Vec<(f32, f32)>,
     /// The tick each building last took slime damage, and the tick each
     /// wall's wear was last read (`Game::attacked`, `wall_check`); by
     /// building. A building hit within `REPAIR_CALM` s is not mended.
@@ -869,6 +875,7 @@ impl<W: World> Game<W> {
             worn: Vec::new(),
             mending: Vec::new(),
             fixing: Vec::new(),
+            hardening: Vec::new(),
             hit_at: Vec::new(),
             worn_at: Vec::new(),
             shots: 0,

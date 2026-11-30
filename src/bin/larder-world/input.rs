@@ -309,8 +309,9 @@ impl App {
                 let b = if matches!(bd.kind, Kind::Wall { .. }) { g.wall_of(b) } else { b };
                 if g.apply(Cmd::Upgrade(b)) {
                     if matches!(bd.kind, Kind::Wall { .. }) {
-                        let hp = g.buildings[b].max_hp;
-                        self.hud.alert(&format!("Wall hardened to {hp:.0} health a cell"), Some(bd.at), theme::GOOD);
+                        let hp = g.wall_full(g.buildings[b].level);
+                        let word = if g.hardening_now(b) { "hardening" } else { "hardened" };
+                        self.hud.alert(&format!("Wall {word} to {hp:.0} health a cell"), Some(bd.at), theme::GOOD);
                     } else if bd.kind == Kind::Turret {
                         let f = g.rules.build.render_food;
                         self.hud.alert(&format!("Turret renders: {f:.2} food per slime killed near it"), Some(bd.at), theme::GOOD);
