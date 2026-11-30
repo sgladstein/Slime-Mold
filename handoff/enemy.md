@@ -8,6 +8,23 @@ given on 2026-11-17 is below it, unchanged.
 This thread was rate-limited from 11-25 00:48Z to 11-27 23:04Z, then
 Scott paused all work (11-27 23:02Z) to move accounts. State:
 
+- **The slime's behaviour plan (11-30, the thread "Plan the slime's
+  behavior overhaul")**: Scott 18:55Z asked for a deep plan after his
+  planet 2 loss, where the slime ignored free crystals. Findings and
+  plan: [report](../Reports/slime-behaviour-plan-2026-11-30/README.md),
+  the doc [The slime's behaviour: a plan](https://claude.ai/artifact/AGnUESaQGq7BnBQXVidCj4).
+  Since `crystal_keep` (11-21) three drives broke: the far smell's
+  sources (`fresh_crystals`, `FAR_FRESH`) are every crystal, specks steer
+  down it to the nearest crystal and time out, and the `reached` latch
+  makes lost crystals as faint as held ones. Left alone on planet 2 it
+  held 2 of 14 crystals for 10 minutes; births were held by free cells
+  next to ready parents, not food. Phases: A crystal economy (steadier
+  hold, held/lost/never state, far smell and specks to free crystals,
+  garrison), B one colony stance, C memory, D tier temperaments, E log.
+  Waiting on Scott's card (how many crystals a slime wants; recommended
+  each type its own way, the Sprawler all). Nothing tuned. Next: phase A
+  on a branch once he answers.
+
 - **Merged since 11-24:** #836 (D7: `run::ORIGIN_ARMOUR`, planet 4 at 15),
   #848 (no mini-boss forms or regroups on a live heart, `Game::on_heart`:
   on planet 7 map C a Crowd wanderer formed on the packed heart at 58 s and
