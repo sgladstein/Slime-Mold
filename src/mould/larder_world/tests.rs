@@ -5505,9 +5505,11 @@ fn a_line_keeps_its_frontage_as_soldiers_die() {
 
 /// A drag's facing waits for the walk (formation review 2026-11-29): a line
 /// sent with a facing 90 degrees off its route walks facing the way it goes,
-/// so it does not march sideways as a wall into rock, and turns on arriving.
+/// so it does not march sideways as a wall into rock, and turns as it
+/// comes in, over the last stretch (owner 2026-11-30 17:24Z), not after it
+/// stands.
 #[test]
-fn a_dragged_line_walks_its_way_and_turns_on_arriving() {
+fn a_dragged_line_walks_its_way_and_turns_coming_in() {
     let mut g = squads(7);
     for _ in 0..9 {
         g.apply(Cmd::Buy);
@@ -5522,18 +5524,29 @@ fn a_dragged_line_walks_its_way_and_turns_on_arriving() {
     assert!(g.apply(Cmd::FormFace(0, side.0, side.1)));
     assert_eq!(g.squads[0].form_face, way, "on the way it faces the way it goes");
     assert_eq!(g.squads[0].end_face, Some(side));
+    let sc = g.s();
+    let near = (0.5 * g.formation_width(0)).clamp(12.0, 30.0) * sc;
     let mut arrived = false;
+    let mut turned_out = None;
     for _ in 0..30 * g.rules.tps / g.rules.frame_ticks {
+        let left = g.squads[0].anchor.or(g.middle(0)).map_or(f32::MAX, |a| (to.0 - a.0).hypot(to.1 - a.1));
         g.step();
+        if turned_out.is_none() && g.squads[0].form_face != way {
+            turned_out = Some(left);
+        }
         if g.squads[0].dest.is_none() {
             arrived = true;
             break;
         }
-        assert_eq!(g.squads[0].form_face, way, "still walking its way");
+        if left > near + sc {
+            assert_eq!(g.squads[0].form_face, way, "still walking its way, {} cells out", left / sc);
+        }
     }
     assert!(arrived, "it arrives (from {m:?} to {to:?})");
     let f = g.squads[0].form_face;
-    assert!((f.0 - side.0).abs() < 1e-4 && (f.1 - side.1).abs() < 1e-4, "turned to the drag's facing on arriving: {f:?}");
+    assert!((f.0 - side.0).abs() < 1e-4 && (f.1 - side.1).abs() < 1e-4, "turned to the drag's facing: {f:?}");
+    let out = turned_out.expect("it turned");
+    assert!(out > 2.0 * sc, "it turned coming in, not once it stood: {} cells out", out / sc);
     assert_eq!(g.squads[0].end_face, None);
     // Standing, it is matched to the turned places.
     for _ in 0..8 * g.rules.tps / g.rules.frame_ticks {

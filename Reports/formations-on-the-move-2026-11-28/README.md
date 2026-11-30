@@ -355,3 +355,19 @@ side), [front-review-pair-z12.mp4](front-review-pair-z12.mp4) (15 as 8
 and 7, a 28-cell drag); still
 [front-review-pair-z6.jpg](front-review-pair-z6.jpg) (the held ghost, and
 the two lines 18 s later).
+
+## Forming up over the last stretch (2026-11-30 17:46Z card)
+
+Playing the front drag, Scott found squads walked up in their walking shape
+and then moved into position, awkward for a front line; he asked about
+starting at 80-90% of the way. A share of the walk starts far off on a long
+march (perhaps before a door) and at once on a short one, so the card
+offered a distance tied to the formation, and he picked it. A squad sent
+with a drag's facing now takes it once the point is half its formation's
+width away (12 to 30 cells), if nine in ten of its places there are open
+ground, and walks the rest in its full shape, out of any column or
+squeeze. Before, a line of 10 sent 20 cells with a quarter-turn facing
+turned 0.1 cells out (once it stood); now about 12 cells out
+(`a_dragged_line_walks_its_way_and_turns_coming_in`). Film:
+[deploy-z6.mp4](deploy-z6.mp4) (planet 1, 24 soldiers walk north-west as a
+file and turn into a front facing east over the last stretch).

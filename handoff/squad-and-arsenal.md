@@ -255,7 +255,11 @@ Owner 11-30 17:01Z/17:03Z after playing it: the wheel's count lock lets go
 once the drag's length changes by a gap (`MoveDrag::lock_len`); a blob's
 rows turn with a drag's facing (`Squad::blob_face`, `shape_face`,
 `Formation::turns`; plain sends keep it, a line's `form_face` still follows
-the way sent).
+the way sent). Card 17:46Z "Form up over the last stretch": `squad_turn`
+takes `end_face` once the point is within half the formation's width
+(clamped `FORM_NEAR` 12 to `FORM_FAR` 30 cells) and 90% of its places
+there stand on ground; `Squad::deploy` skips the squeeze and funnel till
+arrival or a new order. Test `a_dragged_line_walks_its_way_and_turns_coming_in`.
 Shift-queued moves hold and drag (`MoveDrag::queue`, `Cmd::QueueForm`,
 `Squad::queue_form`, applied in `squad_next`). Film step `pumpghostX[@DEG]`
 holds the button on a pump it builds on the nearest crystal. Helper
