@@ -216,3 +216,10 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 - Cloud play on software Vulkan: `mesa-vulkan-drivers`,
   `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`; a planet 3 game
   takes about 10 real minutes on 4 cores.
+- The play log (`src/mould/playlog.rs`): the 10 s `crystals` line is
+  `charge/taken/cover/flags` per crystal since 11-30 (cover is the
+  ceiling's smoothed covered cells; flags `h` held, `g` guarded, `-`
+  neither), so a crystal question no longer needs `LARDER_REPLAY`, whose
+  replay drifts after about 2 to 8 minutes. The log review thread (11-30)
+  keeps a page of what threads needed from the logs and what is still
+  missing.
