@@ -764,7 +764,7 @@ fn a_line_by_a_crystal_stands_where_its_ghost_showed() {
             g.step();
         }
         let sq = g.squads[0];
-        let ghost = g.ghost_stands(0, sq.rank_at, g.spread_own(0), sq.form_face);
+        let ghost = g.ghost_stands(0, sq.rank_at, g.spread_own(0), sq.shape_face());
         assert!(ghost.iter().all(|&(p, ok)| ok && g.standable(p.0, p.1)), "{shape:?}: every ghost place held");
         for i in 0..ghost.len() {
             for j in i + 1..ghost.len() {
@@ -953,4 +953,37 @@ fn a_ghost_in_rock_shows_where_they_stand() {
         let ok = pts.iter().filter(|p| p.1).count();
         assert!(ok * 4 >= pts.len() * 3, "{f:?}: {ok} of {} places can stand", pts.len());
     }
+}
+
+/// A blob turns with a drag (owner 2026-11-30 17:03Z: "blob cannot rotate.
+/// You should be able to rotate"): its places turn with the drag's facing,
+/// and a later plain send keeps the turn, as a line's way does not.
+#[test]
+fn a_blob_turns_with_a_drag_and_keeps_it() {
+    let n = 10;
+    for r in 0..n {
+        let e = Formation::Blob.offset_facing_per(r, n, 1, 2.0, (1.0, 0.0));
+        let s = Formation::Blob.offset_facing_per(r, n, 1, 2.0, (0.0, 1.0));
+        assert!((s.0 + e.1).abs() < 1e-5 && (s.1 - e.0).abs() < 1e-5, "place {r}: {e:?} turned a quarter is {s:?}");
+    }
+    let m = crate::mould::levelgen::level(1, 1);
+    let mut g = move_game(&m, 1, n);
+    assert_eq!(g.squads[0].shape_face(), (1.0, 0.0));
+    assert!(g.apply(Cmd::FormFace(0, 0.0, 1.0)));
+    assert_eq!(g.squads[0].shape_face(), (0.0, 1.0), "turned at once, standing");
+    let a = g.middle(0).unwrap();
+    let sc = g.s();
+    let to = g.nearest_standable((a.0 + 14.0 * sc, a.1), 8.0 * sc).unwrap();
+    g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    assert_eq!(g.squads[0].shape_face(), (0.0, 1.0), "a plain send keeps a blob's turn");
+    // Sent with a drag's facing: turned once there.
+    g.apply(Cmd::SquadOrder(0, Order::Move(a.0, a.1)));
+    assert!(g.apply(Cmd::FormFace(0, -1.0, 0.0)));
+    for _ in 0..30 * g.rules.tps / g.rules.frame_ticks {
+        g.step();
+        if g.squads[0].dest.is_none() {
+            break;
+        }
+    }
+    assert_eq!(g.squads[0].shape_face(), (-1.0, 0.0), "the drag's facing once there");
 }

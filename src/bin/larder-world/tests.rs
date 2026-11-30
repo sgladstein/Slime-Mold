@@ -2898,6 +2898,24 @@ fn a_line_drags_its_front_rank_and_the_wheel_spaces_it() {
     let d = app.sq.as_ref().unwrap().drag.unwrap();
     let f2 = app.move_front(&d).unwrap();
     assert!(f2.x > x * 1.4 && f2.abreast == f.abreast, "wider, as many abreast: {} at {}, was {} at {x}", f2.abreast, f2.x, f.abreast);
+    // A hair's move keeps the count; a longer drag sets it again, at the
+    // wheel's spacing (owner 2026-11-30 17:01Z: "once i adjust the spacing
+    // using the scroll, the row vs column is frozen").
+    let far = |k: f32| (end.0 - u.1 * k * sc, end.1 + u.0 * k * sc);
+    point(&mut app, far(0.3));
+    app.squad_frame(dt);
+    let d = app.sq.as_ref().unwrap().drag.unwrap();
+    assert_eq!(app.move_front(&d).unwrap().abreast, f.abreast, "a hair's move keeps it");
+    let gap = app.game.as_ref().unwrap().front_gap(f2.x) / sc;
+    point(&mut app, far(3.0 * gap));
+    app.squad_frame(dt);
+    let d = app.sq.as_ref().unwrap().drag.unwrap();
+    let f3 = app.move_front(&d).unwrap();
+    assert!(f3.abreast > f2.abreast && (f3.x - f2.x).abs() < 1e-4, "longer: more abreast at the same spacing: {} at {}, was {} at {}", f3.abreast, f3.x, f2.abreast, f2.x);
+    point(&mut app, end);
+    app.squad_frame(dt);
+    let d = app.sq.as_ref().unwrap().drag.unwrap();
+    let f2 = app.move_front(&d).unwrap();
     app.squad_button(Button::Right, false);
     let g = app.game.as_ref().unwrap();
     assert!(g.squads[q].dest.is_some(), "let go, it goes");

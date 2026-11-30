@@ -237,7 +237,11 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   recruits until a new formation pick, and a Shift-queued drag keeps it
   (`Cmd::QueueFront`, replay `qfront`). A selected group much longer than
   it is wide has a slim outline along it, not a circle
-  (`controls::outline_groups`).
+  (`controls::outline_groups`). Owner 2026-11-30 17:01Z-17:03Z: after a
+  wheel, lengthening or shortening the drag by a file's gap sets the count
+  abreast from the length again, at the rolled spacing (`MoveDrag::lock_len`);
+  a blob turns with a drag's facing (`Formation::turns`,
+  `Squad::blob_face`), kept through plain sends.
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts
@@ -256,7 +260,12 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   fire (Z, a toggle; a held soldier fires the button's mode once let go,
   `App::unheld` in the window), Heal; Buy, Pump, Wall, Build, Tools, Formation. (The RTS
   round keeps one fire button that cycles hold, defend and free.) The Build page (option 1, 19:53Z):
-  turret, pump, wall, lure, siren, then the lures' switch and Back. With no
+  turret, pump, wall, lure, siren, then the lures' switch and Back. **A wall
+  drag** (owner 2026-11-30) stops at the first rock or standing wall however
+  far the cursor goes, laps a wall width into it at each end that meets one,
+  and reaches on to rock a little past the release or behind the press
+  (`Game::wall_snap`, `larder_world/wall_snap.rs`); deep water stops it
+  too (`STOP_AT_WATER`, his card 18:37Z), though the slime crawls through. With no
   squad commanded a click on a building selects it, and with one commanded
   Ctrl + click does (owner's card 2026-11-28 16:13Z; Esc or a plain click
   gives the card back to the squad, which stays commanded): its health,

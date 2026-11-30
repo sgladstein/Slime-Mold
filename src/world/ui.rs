@@ -726,6 +726,10 @@ pub struct Model {
     /// world cells (a pump onto its crystal's middle, owner 2026-11-15:
     /// "it should automatically center itself on the crystal").
     pub ghost_snap: Option<((f32, f32), f32)>,
+    /// A line being dragged as it will be laid, when that differs from
+    /// press to cursor: a wall stops at rock and laps into it
+    /// (`Game::wall_snap`, owner 2026-11-30).
+    pub ghost_line: Option<((f32, f32), (f32, f32))>,
     /// A small card by the cursor for what is under it (an enemy, the
     /// mould), leaving the selection panel alone.
     pub hover: Option<Info>,
@@ -3446,9 +3450,10 @@ impl Hud {
             }
             Target::Line { width } => {
                 if let Some(from) = t.from {
-                    world.line(from, at, 0.0, col);
+                    let (from, to) = m.ghost_line.unwrap_or((from, at));
+                    world.line(from, to, 0.0, col);
                     world.disc(from, width / 2.0, fill, false);
-                    world.disc(at, width / 2.0, fill, false);
+                    world.disc(to, width / 2.0, fill, false);
                 } else {
                     world.disc(at, width / 2.0, fill, false);
                     world.ring(at, width / 2.0, col);
