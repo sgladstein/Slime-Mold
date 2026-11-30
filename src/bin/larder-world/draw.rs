@@ -4198,11 +4198,7 @@ fn slime_gauge(g: &Game<GpuWorld>, tier: slime_mould::mould::tiers::Tier) -> sli
     if line.is_some() {
         tip += "  \u{b7}  under the red mark all of it rushes you";
     }
-    let style = std::env::var("LARDER_GAUGE").ok().and_then(|v| v.parse().ok()).unwrap_or(0u8);
-    let land = if g.ceiling.start > 0 { g.ceiling.start } else { start as usize };
-    let mut most = (land as f32 * g.rules.ceiling_roof.max(1.0)) as usize;
-    if g.world.slots() > 0 { most = most.min(g.world.slots()); }
-    slime_mould::world::ui::SlimeGauge { name: title_case(tier.name()), now, start, peak, recent, count: thousands(g.mould), line, tip, most: most as u32, style }
+    slime_mould::world::ui::SlimeGauge { name: title_case(tier.name()), now, start, peak, recent, count: thousands(g.mould), line, tip }
 }
 
 /// A run's red pills (11-27), which were tails on the goal line: the
