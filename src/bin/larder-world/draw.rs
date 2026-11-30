@@ -1068,13 +1068,35 @@ impl App {
         if self.larder_sel {
             self.marks.selected(g.larder, 3.6 * sc * zoom);
         }
-        // The building selected (option b), ringed as a soldier is.
-        if let Some(bd) = self.building_shown(g).map(|b| &g.buildings[b]) {
-            let at = match bd.kind {
-                Kind::Wall { to } => ((bd.at.0 + to.0) / 2.0, (bd.at.1 + to.1) / 2.0),
-                _ => bd.at,
-            };
-            self.marks.selected(at, (g.rules.build.touch + 1.0) * sc * zoom);
+        // The building selected (option b), ringed as a soldier is; a wall
+        // is outlined along its whole length and thickness instead, so one
+        // of two walls side by side is the one lit (2026-11-30). The
+        // building under the cursor gets a fainter outline before the
+        // click, when a click would pick it.
+        let shown = self.building_shown(g);
+        let hover = if shown.is_none() && self.squad_free() { self.cursor_world().and_then(|c| g.building_at(c)).filter(|&b| g.buildings[b].alive) } else { None };
+        for (bk, strong) in shown.map(|b| (b, true)).into_iter().chain(hover.map(|b| (b, false))) {
+            let bd = &g.buildings[bk];
+            let (ink, ring) = if strong { (slime_mould::world::marks::SELECTED_INK, slime_mould::world::marks::SELECTED) } else { ([14, 13, 10, 90], [250, 246, 228, 120]) };
+            match bd.kind {
+                Kind::Wall { to } => {
+                    let ww = g.rules.wall_width * sc;
+                    let o = f32::from(bd.level.max(1) - 1) * ww;
+                    let n = (bd.home.0 * o, bd.home.1 * o);
+                    let (a, b) = (bd.at, to);
+                    let (c, d) = ((b.0 + n.0, b.1 + n.1), (a.0 + n.0, a.1 + n.1));
+                    for (p, q) in [(a, b), (b, c), (c, d), (d, a)] {
+                        self.marks.stroke(p, q, 3, ink);
+                        self.marks.line(p, q, 0.0, ring);
+                    }
+                }
+                _ => {
+                    let at = bd.at;
+                    let r = (g.rules.build.touch + 1.0) * sc * zoom;
+                    self.marks.ring_thin(at, r - 1.0, 1.0, ink);
+                    self.marks.ring_thin(at, r, 1.0, ring);
+                }
+            }
         }
         // What is guarded (`Order::Guard`, `Squad::guard`): the zone its
         // guards keep, a ring in the order line's white, so the player sees
