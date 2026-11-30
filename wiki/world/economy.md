@@ -62,6 +62,13 @@ buildings at their price), and every pump's account (placed, how long it
 stood, drew, net, when it paid itself back). The Summary's food tile
 counts all food in and opens it. Stills: [report](../../Reports/economy-tab-2026-11-30/README.md).
 
+**The Food panel and the pause page** (2026-11-30, `FoodPanel`,
+`draw::food_panel`): a click on the food pill or F4 opens a panel under it
+(Esc closes it): food a second over the last 3 s by source, the last two
+minutes with the bank's line, the last six spends, what the bank buys, and
+"start + in − out = bank". The pause menu's Economy page draws the end
+card's tab for the planet so far.
+
 ## Owner's word
 
 - 2026-11-29 22:53Z: "I want to build both an in-game and then end of planet economy info box table. It should show food intake. How much was from pumping? How much was from harvesting. How much was spent exactly when it was spent on graphs of metrics over time through the match and more." (He picked "Build all three steps" of the plan, 2026-11-30 00:18Z.)
