@@ -43,6 +43,7 @@
 use super::*;
 use std::cell::RefCell;
 
+mod map;
 mod think;
 
 /// A plan: the dials one strategy is played by.
@@ -387,6 +388,18 @@ pub(super) struct Plan {
     /// its odds in the observation rows. 0 (the default) never; for
     /// logging runs only.
     pub explore: f32,
+    /// **Wall the choke** (11-30, the bot review's first hole; the owner's
+    /// opening: a wall across the gap between his crystals and the slime in
+    /// the first seconds, a door cut in it, pumps behind it): the map read
+    /// (`strat/map.rs`) finds the cheapest wall run, rock to rock, that cuts
+    /// every walk from the slime to home and the most of our crystals the
+    /// landing bank pays for, less a pump; the squad walks to each piece and
+    /// lays it, cuts one door where the slime's walks cross it, and only
+    /// then does the bank go to pumps, which take the crystals behind the
+    /// wall first. With no affordable choke it falls back to `wallin`.
+    /// Off by default for now: the commander (`think.rs`) is to turn it on
+    /// once paired games say it helps.
+    pub choke: bool,
 }
 
 /// The run's loadout the holding groups fire with `arm=1` (`Run::loadouts`:
@@ -455,6 +468,7 @@ impl Default for Plan {
             wallin: 0.0,
             think: 0,
             explore: 0.0,
+            choke: false,
         }
     }
 }
@@ -483,7 +497,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 59] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore"];
+    pub const DIALS: [&'static str; 60] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "choke"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -575,6 +589,7 @@ impl Plan {
             "clock" => self.clock = num(v)?.max(0.0),
             "push" => self.push = num(v)?.max(0.0),
             "wallin" => self.wallin = num(v)?.max(0.0),
+            "choke" => self.choke = num(v)? > 0.0,
             // A label for the league's rows; the hand ignores it.
             "name" => {}
             _ => return Err(format!("strat: no dial {k} ({})", Plan::DIALS.join(", "))),
@@ -681,7 +696,39 @@ struct Memory {
     walled_in: bool,
     /// The commander (`Plan::think`).
     mind: think::Mind,
+    /// The map read (`Plan::choke`, `strat/map.rs`), and the choke chosen
+    /// from it with which pieces are laid and whether the door is cut.
+    map: Option<map::MapRead>,
+    choke: ChokeJob,
 }
+
+/// Where the wall across the choke stands (`Plan::choke`).
+#[derive(Default)]
+enum ChokeJob {
+    /// Not planned yet.
+    #[default]
+    Unread,
+    /// No affordable choke: `wallin` plays instead.
+    None,
+    /// Being laid: the plan, the pieces laid, the door cut.
+    Laying(map::Choke, Vec<bool>, bool),
+    /// Laid (or given up at `CHOKE_BY`): pumps prefer what is behind it.
+    Laid(map::Choke),
+}
+
+impl ChokeJob {
+    fn plan(&self) -> Option<&map::Choke> {
+        match self {
+            ChokeJob::Laying(c, ..) | ChokeJob::Laid(c) => Some(c),
+            _ => None,
+        }
+    }
+}
+
+/// Seconds after the landing by which the choke's pieces are laid or
+/// given up, so a squad that cannot reach a piece does not hold the bank
+/// for good (the owner cut his door at 22 s on planet 6).
+const CHOKE_BY: f32 = 60.0;
 
 thread_local! {
     static MEM: RefCell<Memory> = RefCell::new(Memory::default());
@@ -1178,9 +1225,15 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     let home = MEM.with_borrow(|mm| mm.mind.post.or(mm.home)).unwrap_or(g.larder);
     let quiet = |g: &Game<GpuWorld>, c: usize| g.world.walkers_in(cs[c].0, g.world.crystal_r(c) + 0.7 * range) < 30;
 
+    // ---- Wall the choke (`Plan::choke`): read the map, plan, lay the
+    // pieces in reach, cut the door; where the squad must walk next.
+    let (choking, choke_walk) = if p.choke && p.owns("walls") { choke_turn(g, &sense, &p, t) } else { (false, None) };
+    let choke_none = MEM.with_borrow(|mm| matches!(mm.choke, ChokeJob::None));
+
     // ---- Wall in first (`Plan::wallin`): three pieces across 120 degrees
-    // toward the heaviest slime, laid once in the first 15 s.
-    if p.wallin > 0.0 && p.owns("walls") && t < 15.0 && !MEM.with_borrow(|mm| mm.walled_in) {
+    // toward the heaviest slime, laid once in the first 15 s (with `choke`,
+    // only when no choke was affordable).
+    if p.wallin > 0.0 && p.owns("walls") && t < 15.0 && (!p.choke || choke_none) && !MEM.with_borrow(|mm| mm.walled_in) {
         if let Some(to) = sense.middle() {
             let face = (to.1 - m.1).atan2(to.0 - m.0);
             let rad = p.wallin * sc;
@@ -1261,9 +1314,13 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
         let (pumps, home, mut refused) = MEM.with_borrow(|mm| (mm.pumps.clone(), mm.home, mm.refused.clone()));
         refused.extend(MEM.with_borrow(|mm| mm.eaten.iter().map(|e| e.0).collect::<Vec<_>>()));
         let base = home.unwrap_or(g.larder);
+        // Behind the choke's wall first (`Plan::choke`), while any is free.
+        let behind: Vec<usize> = MEM.with_borrow(|mm| mm.choke.plan().map(|c| c.behind.clone()).unwrap_or_default());
+        let free = |c: usize| cs[c].1 > 0.0 && g.pump_on(c).is_none() && g.pump_flows(c) && quiet(g, c) && !refused.contains(&c);
+        let walled = behind.iter().any(|&c| free(c));
         let next_pump = || {
             (1..cs.len())
-                .filter(|&c| cs[c].1 > 0.0 && g.pump_on(c).is_none() && g.pump_flows(c) && quiet(g, c) && !refused.contains(&c))
+                .filter(|&c| free(c) && (!walled || behind.contains(&c)))
                 .max_by(|&a, &b| {
                     let v = |c: usize| cs[c].1.min(400_000.0) / (1.0 + dist(cs[c].0, base) / (p.walk * range).max(1.0));
                     v(a).total_cmp(&v(b))
@@ -1319,6 +1376,10 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
                 bought += 1;
                 continue;
             }
+            break;
+        }
+        // Saving for the choke's pieces and door: nothing else is bought.
+        if choking {
             break;
         }
         match want(g) {
@@ -1504,6 +1565,18 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
             return fin(g, 1);
         }
     }
+    // To the choke's next piece (`Plan::choke`): every piece is laid
+    // before the ghosts are raised, as the owner draws his wall at once.
+    // Only with `BuildRules::anywhere` off: by default (on) a piece goes
+    // down from anywhere, all of them in the first turn, and the builders
+    // walk to raise them as any ghost.
+    if let Some(at) = choke_walk {
+        let o = Order::Move(at.0, at.1);
+        if fresh_order(g, o) {
+            g.apply(Cmd::SquadOrder(q as u8, o));
+        }
+        return fin(g, 2);
+    }
     // A ghost of ours to raise, with no thick slime on it: the squad
     // raises it (builders add up).
     let ghost = (0..g.buildings.len())
@@ -1597,6 +1670,97 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     }
     hunt(g, &p, q, m, range, &sense, &members, out, mopping);
     fin(g, 1)
+}
+
+/// The choke's turn (`Plan::choke`): reads the map when it is new or a
+/// wall changed, plans the choke once, lays every piece a soldier reaches,
+/// then cuts the door. Gives whether the bank is held for it, and where
+/// the squad walks to reach the next piece (beside its middle, on home's
+/// side).
+fn choke_turn(g: &mut Game<GpuWorld>, sense: &Sense, p: &Plan, t: f32) -> (bool, Option<(f32, f32)>) {
+    let dbg = std::env::var_os("MAP_DBG").is_some();
+    if MEM.with_borrow(|mm| mm.map.as_ref().is_none_or(|m| m.walls_seen != g.walls)) {
+        let m = map::read(g, sense);
+        if dbg && !MEM.with_borrow(|mm| matches!(mm.choke, ChokeJob::Unread)) {
+            eprintln!("MAP t {t:.1} reread on walls {} in {:.1} ms, ours {:?}", g.walls, m.ms, m.ours.iter().map(|o| o.0).collect::<Vec<_>>());
+        }
+        MEM.with_borrow_mut(|mm| mm.map = Some(m));
+    }
+    let mut job = MEM.with_borrow_mut(|mm| std::mem::take(&mut mm.choke));
+    if matches!(job, ChokeJob::Unread) {
+        // The landing bank, less the soldiers `hold` still buys, and a
+        // tenth kept. The wall comes first, as the owner's does: the first
+        // pump waits for the harvest. Keeping a pump's price back (1,500 of
+        // 2,000) closed off a choke on 2 of 6 maps of steps 3 and 5 (seeds
+        // 1 to 3): the others' cheapest cuts were 58 to 66 cells.
+        let bank = g.bank - p.hold.saturating_sub(g.army() as u32) as f32 * g.rules.soldier_cost;
+        let budget = 0.9 * bank;
+        let ch = MEM.with_borrow(|mm| {
+            mm.map.as_ref().and_then(|m| {
+                let ch = map::plan(g, m, budget);
+                if dbg {
+                    map::report(g, m, ch.as_ref(), budget);
+                }
+                ch
+            })
+        });
+        job = match ch {
+            Some(c) => {
+                let n = c.pieces.len();
+                ChokeJob::Laying(c, vec![false; n], false)
+            }
+            None => ChokeJob::None,
+        };
+    }
+    let mut walk = None;
+    if let ChokeJob::Laying(ch, laid, door) = &mut job {
+        for (k, &(a, b)) in ch.pieces.iter().enumerate() {
+            let kind = Kind::Wall { to: b };
+            if !laid[k] && g.build_blocked(kind, a).is_none() && g.apply(Cmd::Build(kind, a)) {
+                laid[k] = true;
+                if dbg {
+                    eprintln!("MAP t {t:.1} laid piece {k} ({:.0},{:.0})-({:.0},{:.0}), bank {:.0}", a.0, a.1, b.0, b.1, g.bank);
+                }
+            }
+        }
+        if laid.iter().all(|&l| l) && !*door {
+            // Cut on its piece, laid or still rising (`Game::door`); with
+            // no piece under it there is no door to cut.
+            match ch.door.and_then(|d| g.door_from_click(d.0)) {
+                Some((a, b)) => {
+                    if g.apply(Cmd::Door(a, b)) {
+                        *door = true;
+                        if dbg {
+                            eprintln!("MAP t {t:.1} door ({:.0},{:.0})-({:.0},{:.0}), bank {:.0}", a.0, a.1, b.0, b.1, g.bank);
+                        }
+                    }
+                }
+                None => *door = true,
+            }
+        }
+        if let Some(k) = laid.iter().position(|&l| !l) {
+            let (a, b) = ch.pieces[k];
+            let mid = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+            let l = dist(a, b).max(1e-3);
+            let nrm = (-(b.1 - a.1) / l, (b.0 - a.0) / l);
+            let off = 0.4 * g.rules.range * g.world.scale();
+            let side = |s: f32| (mid.0 + s * nrm.0 * off, mid.1 + s * nrm.1 * off);
+            let home_d = |q: (f32, f32)| MEM.with_borrow(|mm| mm.map.as_ref().map_or(map::FAR, |m| m.walk_home(q)));
+            let to = [side(1.0), side(-1.0), mid].into_iter().filter(|q| g.ground(q.0, q.1)).min_by_key(|&q| home_d(q)).unwrap_or(mid);
+            walk = Some(to);
+        }
+        let done = (laid.iter().all(|&l| l) && *door) || t > CHOKE_BY;
+        if done {
+            if dbg {
+                eprintln!("MAP t {t:.1} choke done: {} of {} pieces, door {door}", laid.iter().filter(|&&l| l).count(), laid.len());
+            }
+            walk = None;
+            job = ChokeJob::Laid(std::mem::take(ch));
+        }
+    }
+    let choking = matches!(job, ChokeJob::Laying(..));
+    MEM.with_borrow_mut(|mm| mm.choke = job);
+    (choking, walk)
 }
 
 /// Spend on want `w`: place the pump or site, or buy the upgrade. True if
