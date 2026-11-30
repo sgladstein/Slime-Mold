@@ -2199,9 +2199,9 @@ impl App {
             // A drag turns it (21:57Z: "As you move the mouse around the
             // click spot the formation rotates"): a dashed line from the
             // point to the cursor shows the way it will face.
-            // Only a line or a column turns (a blob or a ring looks the same
-            // any way round), so only theirs.
-            if let (Some(c), Some(d)) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).filter(|d| d.face.is_some() && g.squads.get(d.q as usize).is_some_and(|sq| sq.formation.faces()))) {
+            // A line, a column and a blob turn (owner 2026-11-30 17:03Z);
+            // a ring looks the same any way round.
+            if let (Some(c), Some(d)) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).filter(|d| d.face.is_some() && g.squads.get(d.q as usize).is_some_and(|sq| sq.formation.turns()))) {
                 self.marks.line(d.at, c, 6.0, theme::ACCENT);
             }
             if let (Some(at), true) = (self.cursor_world(), self.sq.as_ref().and_then(|s| s.drag).is_some_and(|d| d.shown)) {
@@ -2998,7 +2998,11 @@ impl App {
                 Some((i, _)) => (true, Some(format!("harvest {}", crystal_name(i).to_lowercase()))),
                 None => (false, Some("not on a crystal".into())),
             },
-            Some((WALL, at, Some(from))) => {
+            // Laid as `Game::wall_snap` makes the drag (owner 2026-11-30):
+            // stopped at rock, lapped into it.
+            Some((WALL, at, Some(from))) => match g.wall_snap(from, at) {
+                None => (false, Some("only rock or water under this line".into())),
+                Some((from, at)) => {
                 let price = g.wall_price(from, at);
                 if g.bank < price {
                     (false, Some(format!("{price:.0} food, {:.0} short", price - g.bank)))
@@ -3007,7 +3011,8 @@ impl App {
                 } else {
                     (true, Some(format!("{price:.0} food, release to lay")))
                 }
-            }
+                }
+            },
             Some((WALL, at, None)) if !g.rules.build.anywhere && !g.reachable(at) => (false, Some("out of every soldier's range".into())),
             // A door: where it goes (`Game::door_line`), and so its price.
             // A door: a click on a wall (`Game::door_from_click`), and so
@@ -3061,6 +3066,10 @@ impl App {
         m.throw = throw.map(|t| t.0);
         m.ghost_snap = match ghost {
             Some((PUMP, at, _)) => g.pump_crystal(at).map(|c| (g.world.crystals()[c].0, pump_rig_r(g, c))),
+            _ => None,
+        };
+        m.ghost_line = match ghost {
+            Some((WALL, at, Some(from))) => g.wall_snap(from, at),
             _ => None,
         };
         // The card waits while the end plays out in the picture (`ending`).

@@ -55,6 +55,15 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
   the hardened look reads the ground's byte 2 (`draw::wall_hard`,
   `view.wgsl` `ter_pack`/`ter_cell`). Look options were shown to Scott.
 
+**2026-11-30, walls stop at rock (owner 17:59Z).** `Game::wall_snap`
+(`larder_world/wall_snap.rs`) turns the player's wall drag into the wall
+laid: start slid off rock onto open ground, end at the first blocker
+(`World::clear` false: rock, standing wall, rim), each end that meets one
+lapped `LAP_WIDTHS` in (never out the far side), and `SNAP_WIDTHS` of
+reach to rock just past the release or behind the press. The window's
+preview (`Model::ghost_line`) and `HudEvent::Line { WALL }` both use it;
+`Cmd::Wall` itself is unchanged, so bots and play logs lay as before.
+`STOP_AT_WATER` true: his card 18:37Z picked stopping at deep water too.
 **2026-11-30, Split's row of sizes on the squad panel (owner 17:45Z).**
 The panel's Split opens a row above it (`Hud::split_row`, Look's `ui.rs`):
 `SquadPanel::split_sizes` from `squadmode::split_marks` (the held Y's
@@ -258,6 +267,11 @@ sent by `Cmd::PartOrder`, which reaches one squad where `SquadOrder` reaches
 the link); hints have their own counters (`HINT_KEYS`). Selection outlines
 are capsules along a long group (`controls::outline_groups`, also the split
 preview). Film step `pair` splits and links the commanded squad.
+Owner 11-30 17:01Z/17:03Z after playing it: the wheel's count lock lets go
+once the drag's length changes by a gap (`MoveDrag::lock_len`); a blob's
+rows turn with a drag's facing (`Squad::blob_face`, `shape_face`,
+`Formation::turns`; plain sends keep it, a line's `form_face` still follows
+the way sent).
 Shift-queued moves hold and drag (`MoveDrag::queue`, `Cmd::QueueForm`,
 `Squad::queue_form`, applied in `squad_next`). Film step `pumpghostX[@DEG]`
 holds the button on a pump it builds on the nearest crystal. Helper

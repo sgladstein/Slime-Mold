@@ -320,6 +320,12 @@ pub(super) struct MoveDrag {
     /// ends (review 2026-11-30: with the drag's length fixed, a wider
     /// spread stood fewer abreast and more ranks, 9 x 3 becoming 4 x 6).
     pub(super) lock: u16,
+    /// The drag's length when the wheel set `lock` (fine cells): a drag
+    /// lengthened or shortened by a file's gap or more after it lets go of
+    /// the lock, so the length sets the count again at the wheel's spacing
+    /// (owner 2026-11-30 17:01Z: "once i adjust the spacing using the
+    /// scroll, the row vs column is frozen and cannot be changed").
+    pub(super) lock_len: f32,
 }
 
 /// A front-rank drag resolved (`App::move_front`): each squad's part of
@@ -362,12 +368,12 @@ impl MoveDrag {
     /// A held move already showing its ghost, without a drag (a film's
     /// `card=ghost` step).
     pub(super) fn shown_at(q: u8, at: (f32, f32), order: Option<Order>, spread: f32, face: Option<(f32, f32)>) -> MoveDrag {
-        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false, end: None, lock: 0 }
+        MoveDrag { q, at, order, face, held: GHOST_SECS, shown: true, dragged: face.is_some(), sent: spread, queue: false, end: None, lock: 0, lock_len: 0.0 }
     }
 
     /// The button went down sending squad `q` on order `o` at `at`.
     fn down(q: u8, at: (f32, f32), o: Order, queue: bool) -> MoveDrag {
-        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue, end: None, lock: 0 }
+        MoveDrag { q, at, order: Some(o), face: None, held: 0.0, shown: false, dragged: false, sent: 0.0, queue, end: None, lock: 0, lock_len: 0.0 }
     }
 }
 
@@ -1142,6 +1148,9 @@ impl App {
         if let (true, Some(c), Some(x)) = (self.front_drag(&d), cursor, dist) {
             if x * zoom > DRAG_PX * dpi {
                 d.end = Some(c);
+                if d.lock > 0 && (x - d.lock_len).abs() >= g.front_gap(if d.sent > 0.0 { d.sent } else { g.spread_own(d.q as usize) }) {
+                    d.lock = 0;
+                }
             }
         }
         let to = self.move_front(&d).map_or(d.at, |f| f.at);
@@ -1397,6 +1406,7 @@ impl App {
         }
         let Some(g) = self.game.as_ref() else { return false };
         let step = WHEEL_SPREAD.powi(notches.signum());
+        let len = d.end.map_or(0.0, |e| (e.0 - d.at.0).hypot(e.1 - d.at.1));
         let (x, lock) = match self.move_front(&d) {
             Some(f) => (f.x, if d.lock > 0 { d.lock } else { f.abreast.min(u16::MAX as usize) as u16 }),
             None if self.front_drag(&d) || !d.dragged => (if d.sent > 0.0 { d.sent } else { g.spread_own(d.q as usize) }, d.lock),
@@ -1405,6 +1415,9 @@ impl App {
         let x = (x * step).clamp(SPREADS[0], WHEEL_MOST.max(x));
         if let Some(dd) = self.sq.as_mut().and_then(|sq| sq.drag.as_mut()) {
             dd.sent = x;
+            if dd.lock == 0 && lock > 0 {
+                dd.lock_len = len;
+            }
             dd.lock = lock;
         }
         true
@@ -1440,6 +1453,8 @@ impl App {
                     })
                     .unwrap_or(g.squads[r].form_face)
             });
+            // A blob keeps its turn through a plain send: only a drag turns it.
+            let face = if g.squads[r].formation == Formation::Blob { d.face.unwrap_or(g.squads[r].blob_face) } else { face };
             pts.extend(g.ghost_stands(r, at, x, face));
         }
         Some((pts, if d.sent > 0.0 { d.sent } else { g.spread_own(q) }))
