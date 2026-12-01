@@ -41,12 +41,14 @@ bigger bead by blows taken is the next look if he wants one.
 
 ## Now (2026-11-28 09:30Z, new thread after the account move)
 
-- **12-01 (thread "Plan the slime's behavior overhaul")**, state at 20:45Z:
+- **12-01 (thread "Plan the slime's behavior overhaul")**, state at 22:10Z:
   - **Food sets the size, on by default** (Scott's card 19:49Z, "On by
     default, old limit a switch"; built by this thread from the Lab's
-    branch `claude/project-thread-rxdw12`, this PR): `Settings::spring_auto`
-    = `gpu::SPRING_K` (1; the Lab is testing 1.5 and 2 on Scott's ask
-    whether the slime can grow larger, so K is one number to raise),
+    branch `claude/project-thread-rxdw12`, #1052 merged 21:17Z):
+    `Settings::spring_auto` = `gpu::SPRING_K` (1.5 since the Lab's round
+    three on Scott's ask whether the slime can grow larger: median 1.04
+    of the counted size at 10:00 against 0.93 at 1; this PR; for faster
+    growth the lever is `ceiling_pace`),
     `spring_bank` 2, `SPRING_FLOW` 0.12 and `SPRING_FED` 0.3 applied at
     landing (`GpuWorld::set_spring`). The ceiling only logs (it still sets
     the crystals held for part two); the endless mode keeps the counted
@@ -68,8 +70,9 @@ bigger bead by blows taken is the next look if he wants one.
     arm by draw, and on the PC's old builds in 9 of 9 part two draws
     (20-28k at 10:00 against 55-60k); the 40-cell cap never fired, the
     scent piece decides the boom. Not chased further: the springs replace
-    the bank the boom spends. Next: re-check the Grudge's map on the
-    springs build ([behaviour plan](../Reports/slime-behaviour-plan-2026-11-30/README.md),
+    the bank the boom spends. Re-checked the Grudge's map on the
+    springs build (done at K 1: no boom, 102-107k on 3 of 3 draws against
+    24-55k counted) ([behaviour plan](../Reports/slime-behaviour-plan-2026-11-30/README.md),
     *Part two again*; switches patch `raw/part-two-split/split.patch`).
   - Today's slime left alone (Sprawler seeds 40/41 die, Dozer and Grudge
     shrink): the thread "Make every slime grow when left alone".

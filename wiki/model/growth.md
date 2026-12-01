@@ -178,9 +178,9 @@ On by default since the owner's card of 12-01 19:49Z ("Bring food-driven
 slime size (2x carry) into the game?": "On by default, old limit a
 switch"). At the ceiling's first second each crystal is given a spring of
 K x the counted ceiling's walkers a unit of held charge x the shape's upkeep
-(`Settings::spring_auto`, K = `gpu::SPRING_K`, 1), so food alone keeps about
-the walkers the counted ceiling allowed, on every slime type, with no number
-per type; `crystal_eat` rises so a fifth of the richest crystal's cells drink
+(`Settings::spring_auto`, K = `gpu::SPRING_K`, 1.5 since the Lab's round
+three, 1 before), so food alone keeps about the walkers the counted ceiling
+allowed or a little more, on every slime type, with no number per type; `crystal_eat` rises so a fifth of the richest crystal's cells drink
 its flow (`SPRING_DRINKERS`); a walker holds at most `spring_bank` (2) birth
 energies; the body shares faster (`energy_flow` at least 0.12,
 `SPRING_FLOW`) and the Sprawler's shuttle counts a walker fed at 0.3
@@ -201,6 +201,13 @@ that passed (p 0.035); against the greedy squad planet 1's slime is 0.66 to
 0.76 of the counted one and the others about even. The carry bends the
 owner's 11-30 "no banking", where the counted ceiling's bank had no cap
 ([springs](../../Reports/self-adjusting-springs-2026-12-01/README.md)).
+
+Round three (the owner's 19:51Z ask whether the slime can grow larger), 22
+seeds at 10:00 over the counted size: K 1 median 0.93 (bigger on 8), K 1.5
+1.04 (14), K 2 1.08 (15), every type moving together. K went to 1.5. Twice
+the food gives about a sixth more slime by 10:00, not twice, since most
+slimes are still growing then, held by the pace (`ceiling_pace`, 0.5% a
+second): K sets where a slime settles, the pace how soon it gets there.
 
 ## Owner's word
 

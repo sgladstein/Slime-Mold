@@ -71,10 +71,14 @@ pub const DRAW_SLEEP_DIE: u32 = 118;
 
 /// **The food multiplier** (`Settings::spring_auto`, K): the springs give
 /// K times the food that keeps the counted ceiling's walkers, so a bigger K
-/// grows every slime type bigger together. 1 since the owner's card of
-/// 2026-12-01 19:49Z; the Lab is trying 1.5 and 2 on his ask whether the
-/// slime can grow larger. One number to raise; `spring_auto=K` tries one.
-pub const SPRING_K: f32 = 1.0;
+/// grows every slime type bigger together. On since the owner's card of
+/// 2026-12-01 19:49Z at 1; 1.5 since the Lab's round three on his 19:51Z
+/// ask whether the slime can grow larger (slime alone, 22 seeds at 10:00
+/// over the counted size: median 0.93 at 1, 1.04 at 1.5, 1.08 at 2; bigger
+/// on 8, 14, 15). Twice the food is not twice the slime: most slimes are
+/// still growing at 10:00, held by the pace, so K sets where it settles and
+/// `ceiling_pace` how soon. One number to raise; `spring_auto=K` tries one.
+pub const SPRING_K: f32 = 1.5;
 /// With springs, the body shares its food faster (`energy_flow` at least
 /// this; shape C's own is 0.05): the walkers on a crystal fill to their
 /// carry and the rest must reach the body off it. The Lab's planet 1 runs
