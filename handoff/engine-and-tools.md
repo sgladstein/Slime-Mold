@@ -257,6 +257,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   step 5 Hard s1 at 80 s, 20 s horizon): west one range killed 6,559 and
   left the slime -90 against the plan's 1,839 and +3,497; the other moves
   were within 15% of the plan.
+- **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
+  reads the per-second `near` lines (#1045) into rows of the squad's 7x7
+  grid now and 2 s before, health, order and destination, labelled with
+  where the squad's middle went over the next 3 s in grid cells (the
+  move drill's 49 cells; keys or clicks alike). Prints how often he stood
+  and moved toward or away from the slime when it grew or shrank;
+  `--csv` writes the rows. Waiting on his first games with the line.
 - **Drills as training rows** (12-01, Scott: move away from hand rules):
   with `LARDER_OBS` a branch prints `branch-obs ... start=ROW` and
   `end=ROW` (the commander's last obs row at the save and at the
