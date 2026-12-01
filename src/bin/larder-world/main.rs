@@ -3002,6 +3002,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "plan" => league_plan = v.to_string(),
             "save_at" => league::saves::set_at(v)?,
             "saves" => league::saves::set_dir(v),
+            "rewind" => league::saves::set_rewind(v)?,
             "branch" => branch = Some(v.to_string()),
             "alts" => alts = v.to_string(),
             "reps" => reps = v.parse()?,

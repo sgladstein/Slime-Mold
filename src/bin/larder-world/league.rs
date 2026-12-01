@@ -557,6 +557,8 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     // The moments to save for branching (`save_at=`, `saves.rs`), latest
     // first.
     let mut save_at = saves::wanted();
+    // The rolling saves for disaster rewinds (`rewind=`, `saves.rs`).
+    let mut rewind = saves::Rewind::new();
     // **A league game filmed** (11-28, the bot thread: the bare look= start
     // lands with none of a run's upgrades, so it shows nothing of the game
     // a league job plays): `LARDER_FILM=DIR` with `LARDER_FILM_AT=5,30,60`
@@ -632,6 +634,10 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         if save_at.last().is_some_and(|&a| since >= a) {
             save_at.retain(|&a| since < a);
             saves::write(&mut app, r, spec, drv.last_sec)?;
+        }
+        // A failed rewind save costs the drill one moment, not the game.
+        if let Err(e) = rewind.frame(&mut app, r, spec, drv.last_sec) {
+            eprintln!("league-rewind error {e}");
         }
         let g = app.game.as_mut().unwrap();
         let sec = g.world.ticks() / g.rules.tps as u64;

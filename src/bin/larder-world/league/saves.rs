@@ -34,6 +34,19 @@
 //! rebuilt within seconds), and the window's state round the game (its
 //! notes and hit-stop) starts afresh. Compare branches with branches.
 //!
+//! - `rewind=SECS` on a `league=` job (12-01, the owner's "anytime the bot
+//!   loses or like a large portion of their squad is killed, you could
+//!   always run that back a minute and see if alternatives would have
+//!   resulted in the squad surviving") keeps a save of the game every
+//!   `REWIND_EVERY` game seconds in memory, the last SECS and one more.
+//!   When the squad falls to `DISASTER` of the most it held in the last
+//!   SECS (at least `DISASTER_MIN` soldiers then), or is wiped, the save
+//!   from SECS before is written as `league-STEP-SEED-PIP-TTTs-rewind.sav`
+//!   (TTT its own second) with a `league-rewind` line; at most one a SECS.
+//!   `research/drills/rewind.sh` branches the alternatives from each. The
+//!   score is the planet, not survival alone (his worry: it could teach
+//!   running away): slime killed and the slime's size beside soldiers lost.
+//!
 //! The save is refused by another build (`Game::from_save` checks the
 //! commit), so a branch runs on the binary that saved it. Other command
 //! line keys (`size=` and the like) must be given again as they were.
@@ -108,6 +121,92 @@ fn tag_of(r: &Run) -> String {
 
 /// Writes the game `app` plays now (run `r`, plan `spec`) to `saves=`.
 pub(super) fn write(app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result<(), String> {
+    let (at, bytes, ms) = moment(app, r, spec, last_sec)?;
+    let path = path_of(r, at, "")?;
+    std::fs::write(&path, &bytes).map_err(|e| format!("{path}: {e}"))?;
+    println!("league-save path={path} at={at:.1} bytes={} save_ms={ms:.0}", bytes.len());
+    Ok(())
+}
+
+/// The save's path in `saves=` (made if missing), `suffix` after the second.
+fn path_of(r: &Run, at: f32, suffix: &str) -> Result<String, String> {
+    let dir = WANTED.with_borrow(|w| w.1.clone());
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{dir}: {e}"))?;
+    Ok(format!("{dir}/league-{}-{}-{}-{:03}s{suffix}.sav", r.depth, r.seed, r.pip().name().to_lowercase(), at.round() as u32))
+}
+
+/// Seconds between the rewind's saves in memory.
+pub(super) const REWIND_EVERY: f32 = 15.0;
+/// A disaster: the squad at or under this share of the most it held in
+/// the last `rewind=` seconds.
+const DISASTER: f32 = 0.6;
+/// The fewest soldiers a squad held for its fall to count.
+const DISASTER_MIN: usize = 5;
+
+/// The rolling saves of `rewind=SECS` (`play`): saved moments, the squad
+/// each second, and the last disaster written.
+#[derive(Default)]
+pub(super) struct Rewind {
+    pub secs: f32,
+    kept: Vec<(f32, Vec<u8>)>,
+    alive: Vec<(f32, usize)>,
+    last: f32,
+}
+
+thread_local! {
+    /// `rewind=`'s seconds (0: off).
+    static REWIND: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) };
+}
+
+/// `rewind=SECS`.
+pub(in super::super) fn set_rewind(v: &str) -> Result<(), String> {
+    let s: f32 = v.parse().map_err(|e| format!("rewind={v}: {e}"))?;
+    REWIND.set(s.max(0.0));
+    Ok(())
+}
+
+impl Rewind {
+    pub(super) fn new() -> Rewind {
+        Rewind { secs: REWIND.get(), last: f32::NEG_INFINITY, ..Default::default() }
+    }
+
+    /// Each frame before the moves: keep a save every `REWIND_EVERY`, read
+    /// the squad, and on a disaster write the save from `secs` before.
+    pub(super) fn frame(&mut self, app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result<(), String> {
+        if self.secs <= 0.0 {
+            return Ok(());
+        }
+        let g = app.game.as_ref().ok_or("rewind: no game")?;
+        let (now, alive) = (g.time(), g.alive());
+        if self.alive.last().is_none_or(|a| now - a.0 >= 1.0) {
+            self.alive.push((now, alive));
+            self.alive.retain(|a| now - a.0 <= self.secs);
+        }
+        if self.kept.last().is_none_or(|k| now - k.0 >= REWIND_EVERY) {
+            let (at, bytes, _) = moment(app, r, spec, last_sec)?;
+            self.kept.push((at, bytes));
+            let keep = self.secs + REWIND_EVERY;
+            self.kept.retain(|k| now - k.0 <= keep);
+        }
+        let most = self.alive.iter().map(|a| a.1).max().unwrap_or(0);
+        let fell = most >= DISASTER_MIN && (alive == 0 || (alive as f32) <= DISASTER * most as f32);
+        if fell && now - self.last >= self.secs {
+            // The save nearest `secs` before, else the oldest kept.
+            let back = now - self.secs;
+            if let Some((at, bytes)) = self.kept.iter().rfind(|k| k.0 <= back + 0.5 * REWIND_EVERY).or(self.kept.first()) {
+                let path = path_of(r, *at, "-rewind")?;
+                std::fs::write(&path, bytes).map_err(|e| format!("{path}: {e}"))?;
+                println!("league-rewind path={path} at={at:.1} fell_at={now:.1} alive={alive} most={most}");
+                self.last = now;
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The game `app` plays now as a league save's bytes: its second, the
+/// bytes, and the ms they took.
+fn moment(app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result<(f32, Vec<u8>, f64), String> {
     if spec.starts_with("util:") {
         return Err("save_at=: the utility bot's memory is not saved; use a strategy plan".into());
     }
@@ -130,12 +229,7 @@ pub(super) fn write(app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result
         route: r.route.iter().map(|l| (l.k, l.heat)).collect(),
     };
     let bytes = bincode::serialize(&m).map_err(|e| format!("save: {e}"))?;
-    let dir = WANTED.with_borrow(|w| w.1.clone());
-    std::fs::create_dir_all(&dir).map_err(|e| format!("{dir}: {e}"))?;
-    let path = format!("{dir}/league-{}-{}-{}-{:03}s.sav", r.depth, r.seed, r.pip().name().to_lowercase(), at.round() as u32);
-    std::fs::write(&path, &bytes).map_err(|e| format!("{path}: {e}"))?;
-    println!("league-save path={path} at={at:.1} bytes={} save_ms={:.0}", bytes.len(), t0.elapsed().as_secs_f64() * 1e3);
-    Ok(())
+    Ok((at, bytes, t0.elapsed().as_secs_f64() * 1e3))
 }
 
 /// The saved run, on the route the league gave it (`Moment::route`).
