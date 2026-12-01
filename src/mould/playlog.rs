@@ -345,6 +345,96 @@ impl Playlog {
         s
     }
 
+    /// **Each second, each squad and the slime round it** (2026-12-01, the
+    /// bot thread: the owner gives about a command a second and the 10 s
+    /// `squad` lines could not tie a command to what he saw, so only 10 of
+    /// his logs, ~4,300 commands, were any use for a bot that learns from
+    /// his play). A squad's living soldiers, centre, mean health, first
+    /// soldier's order and stance, the formation's facing; where it shoots
+    /// (`aim=`, `none` when no soldier has a mark) and whether that was the
+    /// player's held point (`aimby=manual`, `Squad::fire`) or the guns'
+    /// own marks (`auto`, their mean); where it is sent (`dest=`, `none`)
+    /// and its WASD steer (`steer=`, `moveby=manual` while it is held);
+    /// and the slime
+    /// round it as the commander sees it (`strat/think.rs` `grid`, the
+    /// numbers its `LARDER_OBS` rows hold): 7 x 7 squares of half its gun
+    /// range, row by row, each the walkers in the world's 4-cell squares
+    /// whose centre is within half a square of its middle. `cell=` is that
+    /// square's side in `at=` units. The grid is the one the world already
+    /// holds (`mould_grid_held`, never a read-back); no `g=` when it kept
+    /// none. About 150-250 bytes a squad a second.
+    ///
+    /// ```text
+    /// near t=61 q=0 n=12 at=310,200 hp=64 order=move stance=defend face=0.71,-0.71 aim=330,180 aimby=auto dest=400,150 steer=0.00,0.00 moveby=auto cell=24 g=0,0,3,...
+    /// ```
+    pub fn near<W: World>(&mut self, g: &Game<W>) -> String {
+        const GRID: usize = 7;
+        let mut s = String::new();
+        let sec = g.time().round() as u64;
+        let sc = g.world.scale().max(1.0);
+        let bin = (4.0 * sc).round().max(1.0) as usize;
+        let (w, _) = g.world.size();
+        let gw = w.div_ceil(bin);
+        let grid = g.world.mould_grid_held(bin).filter(|v| gw > 0 && !v.is_empty());
+        let mut qs: Vec<u8> = g.soldiers.iter().filter(|x| x.alive).map(|x| x.squad).collect();
+        qs.sort_unstable();
+        qs.dedup();
+        for q in qs {
+            let men: Vec<&crate::mould::larder_world::Soldier> = g.soldiers.iter().filter(|x| x.alive && x.squad == q).collect();
+            let n = men.len() as f32;
+            let (x, y, hp) = men.iter().fold((0.0, 0.0, 0.0), |a, m| (a.0 + m.x / n, a.1 + m.y / n, a.2 + m.hp / n));
+            let order = format!("{:?}", men[0].order);
+            let order = order.split(['(', ' ', '{']).next().unwrap_or("").to_lowercase();
+            let stance = format!("{:?}", men[0].stance).to_lowercase();
+            let sq = g.squads.get(q as usize);
+            let face = sq.map_or((1.0, 0.0), |sq| sq.face);
+            let cell = 0.5 * g.gun_range(q as usize) * sc;
+            let pt = |p: Option<(f32, f32)>| p.map_or("none".to_string(), |p| format!("{:.0},{:.0}", p.0, p.1));
+            // What the squad did, the same whichever way he plays (the bot
+            // thread, 12-01: he switches between WASD with his own aim and
+            // click-to-move with the guns' own aim): where it shoots (his
+            // held point, else the mean of what its soldiers aim at), where
+            // it is sent, and which of each was his.
+            let manual_aim = sq.and_then(|sq| sq.fire);
+            let aims: Vec<(f32, f32)> = men.iter().filter_map(|m| m.aim).collect();
+            let auto_aim = (!aims.is_empty()).then(|| {
+                let k = aims.len() as f32;
+                aims.iter().fold((0.0, 0.0), |a, p| (a.0 + p.0 / k, a.1 + p.1 / k))
+            });
+            let (aim, aimby) = match (manual_aim, auto_aim) {
+                (Some(p), _) => (Some(p), "manual"),
+                (None, Some(p)) => (Some(p), "auto"),
+                _ => (None, "none"),
+            };
+            let steer = sq.map_or((0.0, 0.0), |sq| sq.steer);
+            let moveby = if steer != (0.0, 0.0) { "manual" } else { "auto" };
+            s += &format!(
+                "near t={sec} q={q} n={} at={x:.0},{y:.0} hp={hp:.0} order={order} stance={stance} face={:.2},{:.2} aim={} aimby={aimby} dest={} steer={:.2},{:.2} moveby={moveby} cell={cell:.0}",
+                men.len(),
+                face.0,
+                face.1,
+                pt(aim),
+                pt(sq.and_then(|sq| sq.dest)),
+                steer.0,
+                steer.1
+            );
+            if let Some(grid) = &grid {
+                let half = (GRID as f32 - 1.0) / 2.0;
+                let r = 0.5 * cell;
+                let mut v = Vec::with_capacity(GRID * GRID);
+                for gy in 0..GRID {
+                    for gx in 0..GRID {
+                        let at = (x + (gx as f32 - half) * cell, y + (gy as f32 - half) * cell);
+                        v.push(near_sum(grid, gw, bin as f32, at, r).to_string());
+                    }
+                }
+                s += &format!(" g={}", v.join(","));
+            }
+            s += "\n";
+        }
+        s
+    }
+
     /// The second's line (with the commands and the slime's events before
     /// it), and the frame times start again.
     pub fn second<W: World>(&mut self, g: &Game<W>) -> String {
@@ -354,6 +444,7 @@ impl Playlog {
         s += &self.events(g);
         s += &self.losses(g);
         s += &self.tens(g);
+        s += &self.near(g);
         let up = |k: fn(&Kind) -> bool| g.buildings.iter().filter(|b| b.up() && k(&b.kind)).count();
         let pumps = up(|k| *k == Kind::Pump);
         let turrets = up(|k| *k == Kind::Turret);
@@ -464,6 +555,29 @@ impl Playlog {
 
 /// A coarse square's walkers as one character: `.` none, else the bit
 /// length of the count as `1`-`9` then `a`-`z` (`slime` lines).
+/// Walkers in the squares (side `bin`, `gw` across) whose centre is within
+/// `r` of `p`, as `strat.rs` `Sense::mass_near_scan`, over only the rows
+/// and columns that can reach.
+fn near_sum(grid: &[u32], gw: usize, bin: f32, p: (f32, f32), r: f32) -> u32 {
+    let rows = grid.len().div_ceil(gw);
+    let span = |c: f32, n: usize| -> (usize, usize) {
+        let a = ((c - r) / bin - 0.5).ceil().max(0.0);
+        let z = ((c + r) / bin - 0.5).floor().min(n as f32 - 1.0);
+        if !(a.is_finite() && z.is_finite()) || a > z { (1, 0) } else { (a as usize, z as usize) }
+    };
+    let ((x0, x1), (y0, y1)) = (span(p.0, gw), span(p.1, rows));
+    let mut sum = 0u32;
+    for gy in y0..=y1.min(rows.saturating_sub(1)) {
+        for gx in x0..=x1 {
+            let (cx, cy) = ((gx as f32 + 0.5) * bin, (gy as f32 + 0.5) * bin);
+            if ((cx - p.0).powi(2) + (cy - p.1).powi(2)).sqrt() <= r {
+                sum += grid.get(gy * gw + gx).copied().unwrap_or(0);
+            }
+        }
+    }
+    sum
+}
+
 fn grid_char(n: u32) -> char {
     match 32 - n.leading_zeros() {
         0 => '.',
@@ -715,6 +829,21 @@ mod tests {
         assert_eq!(read(&text).secs.len(), 1, "the second reads back as before");
     }
 
+    /// The `near` grid's sum (12-01): the squares whose centre is within
+    /// `r`, as the commander's `Sense::mass_near_scan`.
+    #[test]
+    fn the_near_grid_sums_the_squares_within_reach() {
+        // 4 x 3 squares of side 4, numbered so a sum names its squares.
+        let grid: Vec<u32> = (0..12).map(|i| 1 << i).collect();
+        // At square (1, 1)'s centre with r 2: only that square.
+        assert_eq!(near_sum(&grid, 4, 4.0, (6.0, 6.0), 2.0), 1 << 5);
+        // r 4: it and its four neighbours, not the corners.
+        assert_eq!(near_sum(&grid, 4, 4.0, (6.0, 6.0), 4.0), (1 << 5) | (1 << 1) | (1 << 4) | (1 << 6) | (1 << 9));
+        // Off the grid: nothing, and no panic.
+        assert_eq!(near_sum(&grid, 4, 4.0, (-50.0, 6.0), 4.0), 0);
+        assert_eq!(near_sum(&grid, 4, 4.0, (6.0, 500.0), 4.0), 0);
+    }
+
     /// The map once, losses as they happen, squads and the slime's coarse
     /// map every 10 s (2026-11-30, the log review).
     #[test]
@@ -740,6 +869,14 @@ mod tests {
         assert_eq!(fell.len(), 1, "{fell:?}");
         assert!(fell[0].starts_with("fell t=5.0 bitten=0 burned=1 starfall=0 at=") && fell[0].contains(" squads=0"), "{}", fell[0]);
         assert!(text.lines().any(|l| l.starts_with("squad t=10 q=0 n=") && l.contains(" order=")), "a squad line at 10 s");
+        // Each second a `near` line a squad, with its 7 x 7 slime grid.
+        let near: Vec<&str> = text.lines().filter(|l| l.starts_with("near ")).collect();
+        assert_eq!(near.iter().filter(|l| l.contains(" q=0 ")).count(), 10, "one a second: {near:?}");
+        let g7 = near[9].split(" g=").nth(1).expect("the CPU world sums its grid");
+        assert_eq!(g7.split(',').count(), 49, "{}", near[9]);
+        for w in [" stance=", " face=", " aim=", " aimby=", " dest=", " steer=", " moveby=", " cell="] {
+            assert!(near[9].contains(w), "{w} in {}", near[9]);
+        }
         let slime = text.lines().find(|l| l.starts_with("slime t=10 ")).expect("the CPU world sums its grid");
         let (w, h) = (slime.split(" w=").nth(1).unwrap().split(' ').next().unwrap(), slime.split(" h=").nth(1).unwrap().split(' ').next().unwrap());
         let map = slime.rsplit(' ').next().unwrap();

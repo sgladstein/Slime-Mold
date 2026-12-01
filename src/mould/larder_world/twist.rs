@@ -9,7 +9,8 @@
 //!   planet 1 (run seed 1, idle squad): at 0:20 the body reached 105 cells
 //!   from its centre against 137, and the squad shot about 30% fewer
 //!   walkers while it lasted.
-//! - **The wind** (`Twist::Wind`): all planet, the slime's sensors smell
+//! - **The wind** (`Twist::Wind`; no run rolls it since 2026-12-01, the
+//!   owner's card "Drop the wind twist", only `set=twist=2`): all planet, the slime's sensors smell
 //!   the crystals' scent from upwind (`wind` times its step towards
 //!   `wind_angle` degrees, 0 east, 90 south, times `engine.wgsl`'s
 //!   `WIND_LEAD`), so the body settles on the downwind side of its food.
