@@ -4161,11 +4161,12 @@ impl App {
             });
         } else {
             let wall = matches!(bd.kind, Kind::Wall { .. });
+            let beacon = bd.kind == Kind::Beacon;
             let back = g.rules.build.demolish * price;
             cmds.push(Command {
-                cost: (!wall).then(|| format!("+{back:.0}")),
-                ready: !wall,
-                why_not: wall.then(|| "A wall can't be pulled down yet: the slime wears it away".to_string()),
+                cost: (!wall && !beacon).then(|| format!("+{back:.0}")),
+                ready: !wall && !beacon,
+                why_not: if beacon { Some("The beacon stays: the game ends when it falls".to_string()) } else { wall.then(|| "A wall can't be pulled down yet: the slime wears it away".to_string()) },
                 about: format!("Pull it down: {:.0}% of its price, {back:.0} food, comes back.", g.rules.build.demolish * 100.0),
                 ..Command::new(DEMOLISH, (0, 5), Icon::Demolish, "Demolish", KeyCode::Delete)
             });

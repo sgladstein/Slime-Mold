@@ -459,6 +459,13 @@ impl Tracker {
     /// The bar from the game and, for positional goals, the mould grid
     /// (`World::mould_grid(BIN)`); `dt` is game seconds since the last call.
     fn bar_now<W: World>(&mut self, g: &Game<W>, grid: Option<&[u32]>, dt: f32) -> Option<f32> {
+        // The endless mode has no goal to fill: its HUD is the wave and the
+        // beacon (`Game::endless_now`). Its mission's `Take` goal, never
+        // met, showed pumping the home crystals as a bar to a third (the
+        // review 12-01).
+        if g.rules.endless.on {
+            return None;
+        }
         let size = g.world.size();
         // Map cells to fine cells: a map cell is 1/MAP_SCALE dish cells.
         let fine = g.world.scale() / MAP_SCALE;

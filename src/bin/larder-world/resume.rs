@@ -106,6 +106,13 @@ impl App {
     /// removes a stale one. A side file renamed over it, as the run's.
     pub(super) fn save_planet(&mut self) {
         self.settle_saves();
+        // The game on screen was the endless mode's (its run still in
+        // `args`): the held run's planet file is not this game's to keep or
+        // drop. Dropped here, closing the window after an endless game lost
+        // the run's mid-planet save (the review 12-01).
+        if self.args.run.as_ref().is_some_and(|r| r.endless) {
+            return;
+        }
         let Some(p) = self.planet_file() else { return };
         if !self.planet_open() {
             self.drop_planet();

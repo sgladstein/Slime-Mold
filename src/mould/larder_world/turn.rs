@@ -672,6 +672,11 @@ impl<W: World> Game<W> {
         let sc = self.s();
         let cs = self.world.crystals();
         for (i, &(c, charge)) in cs.iter().enumerate() {
+            if self.sealed(i) {
+                // A sealed nest of the endless mode pays nothing to a
+                // soldier by it (the owner: no going out to strike).
+                continue;
+            }
             if charge <= 0.0 {
                 continue;
             }

@@ -28,3 +28,13 @@ what is true now: `wiki/world/endless.md`.
 2. Waves that change: mini-boss waves (Sapper at the walls), pods at the
    edges, later several slime kinds in one game (engine work).
 3. Tune the beacon's health, the clock and the wave sizes from his play.
+
+## 12-01 03:40Z: harder, and the review's fixes
+
+Scott asked for harder after seeing wave 1 hurt nothing. Defaults now 60 s
+first, 120 s waves, 60% size, armour from wave 1, `march_upkeep` 0.25 (half
+of each wave starved on the walk in). An adversarial review found five bugs,
+all fixed in #1027: demolishing the beacon (instant loss, infinite bank),
+"inf" repair, guard pay on sealed nests, a goal bar, a held run's
+`planet.sav` dropped after Endless. Next: nest budding with Enemy's
+`World::spawn_at` (#1028) once it lands.

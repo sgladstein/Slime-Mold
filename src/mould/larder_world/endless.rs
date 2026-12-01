@@ -71,7 +71,14 @@ pub struct EndlessRules {
     pub size_max: f32,
     pub share: f32,
     /// Its marching members take one more blow every `armour_every`
-    /// waves (`RaidRules::march_armour`), at most 15.
+    /// waves from wave 1 (`RaidRules::march_armour`), at most 15.
+    ///
+    /// Harder from the first wave (the owner, 12-01 03:03Z: "Yes make it
+    /// harder", on wave 1 hurting nothing): a 60 s wave of half the slime
+    /// at 90 s took 2 health off the beacon past the four soldiers a game
+    /// starts with, since the body ran out of clock mid-map (films, run
+    /// seed 7, idle). Now 60 s to build, 60% of the slime, 120 s waves,
+    /// armoured from wave 1.
     pub armour_every: u32,
     /// The slime's ceiling grows by this share of itself a wave held
     /// (`ceiling.rs`), and it may regrow `pace` of its walkers a second
@@ -79,6 +86,12 @@ pub struct EndlessRules {
     /// a percent, too slow to refill a wave's losses in a build phase).
     pub grow: f32,
     pub pace: f32,
+    /// The slime's upkeep while a wave is on, a share of its own: the
+    /// march from the far nests is two minutes, and on its own upkeep half
+    /// the wave starved on the way (films, run seed 7, idle: 29,500
+    /// walkers to 16,400 in 20 s with 2,500 shot) and wave 1 took 5
+    /// health off the beacon.
+    pub march_upkeep: f32,
 }
 
 impl Default for EndlessRules {
@@ -88,16 +101,17 @@ impl Default for EndlessRules {
             beacon_hp: 3000.0,
             beacon_smell: 4.0,
             pull_reach: 4000.0,
-            first: 90.0,
+            first: 60.0,
             gap: 40.0,
-            wave_secs: 60.0,
-            size: 0.5,
+            wave_secs: 120.0,
+            size: 0.6,
             size_step: 0.04,
             size_max: 0.9,
             share: 0.9,
             armour_every: 2,
             grow: 0.15,
             pace: 0.03,
+            march_upkeep: 0.25,
         }
     }
 }
@@ -110,7 +124,7 @@ impl EndlessRules {
 
     /// Blows each marching member of wave `n` takes.
     pub fn armour_at(&self, n: u32) -> u32 {
-        (n / self.armour_every.max(1)).min(15)
+        n.div_ceil(self.armour_every.max(1)).min(15)
     }
 }
 
@@ -252,6 +266,12 @@ impl<W: World> Game<W> {
         (e.phase == Phase::Wave).then(|| self.beacon_at()).flatten()
     }
 
+    /// The share of its upkeep the slime pays now (`EndlessRules::march_upkeep`
+    /// in a wave, else all of it).
+    pub fn endless_upkeep(&self) -> f32 {
+        if self.beacon_pull().is_some() { self.rules.endless.march_upkeep } else { 1.0 }
+    }
+
     /// The slime's ceiling over a planet's, by the waves held.
     pub fn endless_growth(&self) -> f32 {
         let r = self.rules.endless;
@@ -285,7 +305,7 @@ mod tests {
         assert_eq!(r.size_at(1), r.size);
         assert!(r.size_at(5) > r.size_at(4));
         assert_eq!(r.size_at(100), r.size_max);
-        assert_eq!(r.armour_at(1), 0);
+        assert_eq!(r.armour_at(1), 1);
         assert_eq!(r.armour_at(4), 2);
         assert_eq!(r.armour_at(1000), 15);
     }

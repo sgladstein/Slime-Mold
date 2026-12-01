@@ -199,6 +199,7 @@ impl<W: World> Game<W> {
         let first = self.ceiling.start == 0;
         let sealed: Vec<bool> = (0..covered.len()).map(|j| self.sealed(j)).collect();
         let grown = self.endless_growth() as f64;
+        let march = self.endless_upkeep();
         let c = &mut self.ceiling;
         if first {
             c.cover = covered.iter().map(|&v| v as f64).collect();
@@ -289,6 +290,6 @@ impl<W: World> Game<W> {
         }
         let over = ((mould as f64 / ceil.max(1.0) - 1.0) / CEILING_OVER).clamp(0.0, 1.0);
         c.factor = 1.0 + (r.ceiling_upkeep - 1.0).max(0.0) * over as f32;
-        self.world.set_upkeep(c.upkeep * c.factor);
+        self.world.set_upkeep(c.upkeep * c.factor * march);
     }
 }

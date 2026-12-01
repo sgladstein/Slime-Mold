@@ -1159,6 +1159,7 @@ impl Rules {
             "endless_wave" => &mut self.endless.wave_secs,
             "endless_size" => &mut self.endless.size,
             "endless_step" => &mut self.endless.size_step,
+            "endless_upkeep" => &mut self.endless.march_upkeep,
             "hunt_reach" => &mut self.hunt_reach,
             "hunt_lag" => &mut self.hunt_lag,
             "star_tail" => &mut self.star.tail,

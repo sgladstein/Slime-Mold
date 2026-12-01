@@ -1085,7 +1085,10 @@ impl<W: World> Game<W> {
     /// order (`build_turn`). The food returned, or None if `b` is not a
     /// ghost (a standing building is not sold back).
     pub fn unbuild(&mut self, b: usize) -> Option<f32> {
-        let bd = self.buildings.get(b).copied().filter(|bd| bd.alive && bd.built < 1.0)?;
+        // (The endless mode's beacon is never called off or pulled down: its
+        // price is infinite, and pulled down it lost the game with an
+        // infinite refund, the review 12-01.)
+        let bd = self.buildings.get(b).copied().filter(|bd| bd.alive && bd.built < 1.0 && bd.kind != Kind::Beacon)?;
         let price = self.build_price(bd.kind, bd.at);
         self.buildings[b].alive = false;
         self.refund(Paid::of(bd.kind), price, bd.at, b);
@@ -1099,7 +1102,7 @@ impl<W: World> Game<W> {
     /// and not a ghost (`unbuild` calls those off for the whole price).
     /// The food returned, or None.
     pub fn demolish(&mut self, b: usize) -> Option<f32> {
-        let bd = self.buildings.get(b).copied().filter(|bd| bd.alive && bd.built >= 1.0 && !matches!(bd.kind, Kind::Wall { .. }))?;
+        let bd = self.buildings.get(b).copied().filter(|bd| bd.alive && bd.built >= 1.0 && !matches!(bd.kind, Kind::Wall { .. } | Kind::Beacon))?;
         let back = self.rules.build.demolish * self.build_price(bd.kind, bd.at);
         self.buildings[b].alive = false;
         self.refund(Paid::of(bd.kind), back, bd.at, b);

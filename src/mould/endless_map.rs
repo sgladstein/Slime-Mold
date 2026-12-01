@@ -103,23 +103,39 @@ pub fn map(seed: u64) -> Map {
     // chosen nest is farthest (the first: the farthest walk).
     let far = from.iter().copied().filter(|&d| d != u32::MAX).max().unwrap_or(0) as f32;
     let nr = cr * NEST_R;
-    let cands: Vec<(f32, (f32, f32))> = (0..bw * bh)
-        .filter(|&i| open[i] && from[i] != u32::MAX && from[i] as f32 >= NEST_FAR * far)
-        .map(|i| (from[i] as f32, centre(i)))
-        .filter(|&(_, c)| clear(c, nr + 2.0))
-        .collect();
+    // Each pick takes the place whose nearest chosen nest is farthest. If
+    // the far ground can't hold all `NESTS` apart, look nearer and closer
+    // together: the game seals crystals by index (`Game::sealed`, `c <
+    // NESTS`), so a missing nest would seal a home crystal (the review
+    // 12-01).
     let mut nests: Vec<(f32, f32)> = Vec::new();
-    for _ in 0..NESTS {
-        let best = cands
-            .iter()
-            .filter(|&&(_, c)| nests.iter().all(|&n| dist(n, c) > 4.0 * nr))
-            .max_by(|a, b| {
-                let score = |&(d, c): &(f32, (f32, f32))| nests.iter().map(|&n| dist(n, c)).fold(d, f32::min);
-                score(a).total_cmp(&score(b))
-            });
-        if let Some(&(_, c)) = best {
-            nests.push(c);
+    for (near, apart) in [(NEST_FAR, 4.0), (NEST_FAR * 0.6, 2.5), (0.3, 1.5), (0.0, 0.0)] {
+        nests.clear();
+        let cands: Vec<(f32, (f32, f32))> = (0..bw * bh)
+            .filter(|&i| open[i] && from[i] != u32::MAX && from[i] as f32 >= near * far)
+            .map(|i| (from[i] as f32, centre(i)))
+            .filter(|&(_, c)| clear(c, nr + 2.0) && dist(c, landing) > 2.0 * HOME_FAR)
+            .collect();
+        for _ in 0..NESTS {
+            let best = cands
+                .iter()
+                .filter(|&&(_, c)| nests.iter().all(|&n| dist(n, c) > apart * nr))
+                .max_by(|a, b| {
+                    let score = |&(d, c): &(f32, (f32, f32))| nests.iter().map(|&n| dist(n, c)).fold(d, f32::min);
+                    score(a).total_cmp(&score(b))
+                });
+            if let Some(&(_, c)) = best {
+                nests.push(c);
+            }
         }
+        if nests.len() == NESTS {
+            break;
+        }
+    }
+    // Still short (a map with no far ground at all): the nest goes where
+    // the last one is, so the count holds.
+    while !nests.is_empty() && nests.len() < NESTS {
+        nests.push(nests[nests.len() - 1]);
     }
     for &c in &nests {
         m.items.crystals.push(Crystal { x: c.0, y: c.1, r: nr, charge: cq * NEST_CHARGE });
@@ -142,7 +158,7 @@ mod tests {
 
     #[test]
     fn home_crystals_ring_the_landing_and_nests_sit_far_out() {
-        for seed in 1..6u64 {
+        for seed in 1..40u64 {
             let m = map(seed);
             let l = m.items.landing.expect("a landing");
             let c = &m.items.crystals;

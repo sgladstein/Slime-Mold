@@ -189,6 +189,7 @@ const CAST: &str = "set by the game when a round or tool is cast, not by a key";
 const FILM: &str = "a film's override; 0 leaves the game's own draw";
 const CAMPAIGN: &str = "a rule the frozen campaign's missions set themselves; the run never uses it";
 const LEVEL: &str = "set on each run planet by its mission's rules (`run::level`), which `Run::rules` does not hold";
+const MODE: &str = "a game mode's own flag, set by the menu row that starts that mode";
 const RELIC: &str = "set by a relic the player buys in the run's shop (`Run::round_rules`), not by a key";
 const LEAST: &str = "a threshold whose 0 is its strictest setting, not off";
 const NOT_SWITCHES: &[(&str, &str)] = &[
@@ -244,6 +245,9 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     // The crystal heart's hurt (`OriginRules::hurt`, 11-29): the share of
     // its most it must lose in a second to hold its refill; 0 is any loss.
     ("set:origin_hurt", LEAST),
+    // The endless mode (12-01): the main menu's Endless game turns it on
+    // (`Run::endless`, `Run::rules`); a run planet is never endless.
+    ("set:endless", MODE),
 ];
 
 /// **The test the plan asks for** (job 1: "A test fails on a switch that
