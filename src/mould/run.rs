@@ -3957,6 +3957,14 @@ impl Run {
         // The star map's route (2026-11-26): each step's node, `h` after
         // it where the heat was on.
         put("route", self.route.iter().map(|l| format!("{}{}", l.k, if l.heat { "h" } else { "" })).collect::<Vec<_>>().join(" "));
+        // The endless mode's (2026-12-01; its game's save, `endless.sav`,
+        // keeps the run this way): the flag, the waves held, and the shop
+        // between waves while the loadout panel has it open.
+        if self.endless {
+            put("endless", "1".into());
+            put("waves_held", self.waves_held.to_string());
+            put("sale", self.sale.map_or("", |k| if k == Sale::Store { "store" } else { "pick" }).into());
+        }
         s
     }
 
@@ -4058,6 +4066,13 @@ impl Run {
         r.relic_offer = get("relic_offer").and_then(Relic::of_key);
         // A save from before 11-24 has none: its time so far is unknown.
         r.played = get("played").and_then(|v| v.parse::<f32>().ok()).filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(0.0);
+        r.endless = flag("endless");
+        r.waves_held = num("waves_held").map_or(0, |v| v.min(u32::MAX as u64) as u32);
+        r.sale = match get("sale") {
+            Some("store") => Some(Sale::Store),
+            Some("pick") => Some(Sale::Pick),
+            _ => None,
+        };
         // (One unreadable reads as unknown, so the rest keep their planets.)
         r.splits = list("splits").into_iter().map(|v| v.parse::<f32>().ok().filter(|t| t.is_finite()).unwrap_or(-1.0)).collect();
         // A save from before the star map: node 0 (Fair) at every step so

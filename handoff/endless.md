@@ -100,3 +100,22 @@ is divided by `endless_growth` (the nests' food held about 40,000 walkers
 and refill past that starved). Fast-clock films (25 s waves) end waves on
 the clock, so their marchers starve going home: judge refill only on
 real-clock films or play.
+
+## 12-01 15:30Z: saved on quitting
+
+Scott 15:28Z: "Endless mode should save your run when you quit to resume
+later." Thread "Save Endless runs on quit", branch
+`claude/project-thread-2wide2`. `resume.rs`: `App::save_endless` writes
+`endless.sav` beside `run.txt` (planet.sav's layout, `read_planet` reads
+it, then the window's runs as save text: `args.run` and the loadout
+panel's copy when the shop between waves is open, `endless_extra`) on
+Quit, Main menu and the window's close (`save_planet` hands it on), and
+the 180 s autosave and F9 take it in play (`Due` carries the runs into the
+save's tail). `resume_endless` on the menu's Endless lands it paused, the
+shop reopened with the panel's run (`open_panel(None)` then the saved
+copy). The file stays after a resume; `drop_endless` on Restart, on the
+beacon's fall (`carry_on`) and when a save finds the game ended.
+`Run::save_text` now keeps `endless`, `waves_held` and `sale`. The
+Endless row's caption and the menu notice (`note_endless`, read as the
+menu opens). Next: a save another build can read (play.cmd updates the
+game on most launches), a text layer rebuilt on a fresh map.

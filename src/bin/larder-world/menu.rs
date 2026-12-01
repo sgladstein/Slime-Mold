@@ -1580,6 +1580,11 @@ impl App {
             // map, held round a beacon (`Run::endless`). A run under way
             // waits aside, saves and all, and comes back after.
             StartEvent::Endless => {
+                // A game saved on quitting carries on (`resume.rs`,
+                // `endless.sav`); else a new one.
+                if self.resume_endless()? {
+                    return Ok(false);
+                }
                 let Some((base, _)) = self.base.clone() else { return Ok(false) };
                 let Some(menu) = self.menu.take() else { return Ok(false) };
                 let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_secs());
@@ -2176,6 +2181,13 @@ impl App {
         }
     }
 
+    /// The runs that ended and the run saved, read as the window opens,
+    /// and the endless game saved.
+    pub(super) fn load_saves(&mut self) {
+        self.load_run();
+        self.note_endless();
+    }
+
     /// **Saves the run** to its file (`run_file`) if it changed since the
     /// last write, or deletes the file once there is no run under way (given
     /// up, lost or won). Called wherever the run changes (landing, each buy
@@ -2237,6 +2249,8 @@ impl App {
         // The endless mode has no next planet: its end is the waves held.
         if r.endless {
             let held = self.game.as_ref().and_then(|g| g.endless.as_ref()).map_or(0, |e| e.held);
+            // The beacon fell: nothing to carry on.
+            self.drop_endless();
             if self.base.is_none() {
                 println!("larder-world: the endless game is over: {held} waves held");
                 self.args.run = None;
@@ -2379,6 +2393,7 @@ impl App {
             m.run_live = self.run.is_some();
             m.shop = None;
         }
+        self.note_endless();
         self.open_menu()
     }
 }

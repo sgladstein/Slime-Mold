@@ -6,6 +6,8 @@ updated: 2026-12-01
 sources:
   - Reports/tower-defense-2026-12-01/README.md
 code:
+  - App::resume_endless
+  - App::save_endless
   - EndlessRules
   - Game::call_wave
   - Game::endless_boss
@@ -52,6 +54,24 @@ store sells lands at once (`land_upgrades`: armour, shots, range, pumps,
 Bigger landing's soldiers at the beacon, a supply drop into the bank,
 cheaper tools).
 
+## Saving
+
+**Saved on quitting** (the owner, 12-01 15:28Z: "Endless mode should save
+your run when you quit to resume later"): Quit, Main menu or closing the
+window writes the whole game as it stands to `endless.sav` beside the
+run's `run.txt` (`App::save_endless`): `Game::save` (the map, the slime
+mid-wave, walls, turrets, the wave and its clock, the bank) as a run's
+planet is saved, plus the run as its save text with the shop between
+waves if it was open; and every 180 s of play without a pause
+(`AUTOSAVE_SECS`). The main menu's Endless row then says "Carry on your
+saved game" and lands it, paused (`App::resume_endless`), the shop open
+again with its cards if he quit in it. The save stays until the beacon
+falls or Restart, so a crash after a resume loses at most the last
+autosave. A campaign run held aside keeps its own saves. Like
+`planet.sav`, only the build that wrote it reads it: a save from another
+build is left and a new game starts. Test:
+`an_endless_game_left_mid_wave_carries_on`.
+
 ## History
 
 - 12-01 03:40Z, after his "Yes make it harder": the four soldiers a game
@@ -75,9 +95,13 @@ cheaper tools).
 - 2026-12-01 01:11Z: the larder is old, so a new building to defend, soldiers spawn as normal; no striking out to win ("If it's just a source though, either a nest or pods or both work"); walls as in the normal game; start like planet 1 with crystals only in the home base; a new generator; squads stay; lose only when the beacon falls, a new soldier at the beacon after a wave if all died.
 - 2026-12-01 03:03Z: "Yes make it harder" (on the four starting soldiers holding the beacon through three waves).
 - 2026-12-01 04:37Z, after a game (log `logs/2026-12-01T04-18-37Z-endless-*` on `play-logs`): "It started a little challenging but not crazy. Then got super easy. Once I got strong enough to leave my base and attack the slime at the crystals and kill the mass that had built up, each subsequent wave would just stream a small amount of slime at me at a time, they would easily die, then half of them would retreat and starve themseleves ... I am quitting with 50k food ... there should be a way to start the next wave". The log: waves of 13,083, then about 6,000, then 330 to 490 walkers from wave 6. 04:43Z, agreeing to the fixes: "There should also a food bonus equal to how much food I would harvest just waiting because otherwise it will always be beneficial to wait."
+- 2026-12-01 15:28Z: "Endless mode should save your run when you quit to resume later."
 - 2026-12-01 01:12Z: "the slime will need some slight changes to motivate them to get to the building. Otherwise, in a normal game while there are raids the majority of the slime stay back."
 
 ## Open
+
+- Saves across builds: `play.cmd` pulls a new build on most launches, and
+  an `endless.sav` reads only in its own build.
 
 - Whether the slime's growth (25% of its landing a wave) keeps up with a
   squad that spends a 50,000 food bank; tune from his next game.

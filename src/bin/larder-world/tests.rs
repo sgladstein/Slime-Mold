@@ -1481,6 +1481,103 @@ fn a_planet_left_mid_game_carries_on() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// **An endless game left mid-wave carries on** (the owner, 12-01 15:28Z:
+/// "Endless mode should save your run when you quit to resume later";
+/// needs a GPU, the cloud's software Vulkan runs it): ten seconds into an
+/// endless game, a campaign run held aside, the pause menu's Main menu
+/// writes `endless.sav` and leaves the run's save be; a new window's menu
+/// says so on the Endless row, and Endless lands the game as it was,
+/// paused, saving the same bytes again. Quit with the shop between waves
+/// open, it opens again with the same cards; Restart drops the save.
+#[test]
+fn an_endless_game_left_mid_wave_carries_on() {
+    use slime_mould::mould::run::Sale;
+    use slime_mould::world::start::StartEvent;
+    let Some((device, queue)) = gpu() else { return };
+    let dir = std::env::temp_dir().join(format!("larder-endless-save-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let base = run_base();
+    let window = |run: Option<Run>| {
+        let mut a = base.clone();
+        a.run = run;
+        let mut app = offscreen(a, (1280, 720), &device, &queue).unwrap();
+        app.base = Some((base.clone(), true));
+        app.run_file = Some(dir.join("run.txt"));
+        app
+    };
+    let mut app = window(Some(Run::endless(5)));
+    app.run = app.args.run.clone();
+    app.held_run = Some(Run::new(3));
+    app.parked = Some(start_menu(&base));
+    while app.game.as_ref().unwrap().time() < 10.0 {
+        app.step(1.0 / 15.0);
+    }
+    assert!(app.endless_open() && !app.planet_open());
+    // The autosave, once due, writes it in play.
+    let save = dir.join(resume::ENDLESS_FILE);
+    app.saves.auto = resume::AUTOSAVE_SECS;
+    for _ in 0..60 {
+        app.step(1.0 / 15.0);
+        if app.saves.job.is_none() && save.exists() {
+            break;
+        }
+    }
+    app.settle_saves();
+    assert!(app.endless_saved().is_some_and(|e| e.fits && e.run.endless && e.panel.is_none()), "the autosave writes endless.sav");
+    let tag = app.endless_tag().unwrap();
+    app.game.as_mut().unwrap().finish_step();
+    let was = app.game.as_ref().unwrap();
+    let (t, mould, alive, bank, endless) = (was.time(), was.mould, was.alive(), was.bank, was.endless.clone());
+    assert!(endless.is_some(), "the beacon stands from the first second");
+    app.hud_event(HudEvent::Menu(MenuItem::MainMenu)).unwrap();
+    assert!(save.exists(), "Main menu mid-game saves the endless game");
+    assert!(!dir.join("planet.sav").exists() && !dir.join("run.txt").exists(), "the held run's saves are its own");
+    assert_eq!(app.run.as_ref().map(|r| (r.seed, r.endless)), Some((3, false)), "the held run is back");
+    let left = bincode::deserialize::<(String, Vec<u8>, Option<Tracker>, u64)>(&std::fs::read(&save).unwrap()).unwrap().1;
+    // A new window: the Endless row tells the game saved, and Endless
+    // carries it on.
+    let mut back = window(None);
+    back.menu = Some(start_menu(&base));
+    back.load_saves();
+    let m = back.menu.as_ref().unwrap();
+    assert!(m.endless_saved.as_deref().is_some_and(|l| l.starts_with("Carry on your saved game, 0 waves held")), "{:?}", m.endless_saved);
+    assert!(m.notice.as_deref().is_some_and(|n| n.contains("Endless carries on")), "{:?}", m.notice);
+    back.menu_event(StartEvent::Endless).unwrap();
+    assert!(!back.in_menu() && back.paused && back.endless_open(), "Endless lands the saved game, paused");
+    let g = back.game.as_ref().unwrap();
+    assert_eq!((g.time(), g.mould, g.alive(), g.bank, &g.endless), (t, mould, alive, bank, &endless));
+    assert_eq!(back.args.run.as_ref().map(|r| (r.seed, r.endless)), Some((5, true)));
+    assert!(back.game.as_mut().unwrap().save(&tag).unwrap() == left, "the resumed game saves the same bytes");
+    // The shop between waves open as the window closes: it opens again
+    // with its cards, its points and the panel's copy of the run.
+    back.open_panel(Some((false, 4, 1)));
+    assert!(back.fielding());
+    let shop = back.run.clone().unwrap();
+    assert_eq!((shop.sale, shop.waves_held), (Some(Sale::Pick), 1));
+    back.save_planet();
+    let mut again = window(None);
+    again.menu = Some(start_menu(&base));
+    again.load_saves();
+    again.menu_event(StartEvent::Endless).unwrap();
+    assert!(again.fielding(), "the shop opens again");
+    let r = again.run.as_ref().unwrap();
+    assert_eq!((r.sale, r.waves_held, r.points, &r.offers), (shop.sale, 1, shop.points, &shop.offers));
+    assert_eq!(again.args.run.as_ref().map(|r| r.points), back.args.run.as_ref().map(|r| r.points), "the game's run is the one before the shop");
+    // Closing it plays on; Restart begins a new game and drops the save.
+    again.close_loadouts();
+    assert!(!again.fielding() && !again.paused);
+    again.hud_event(HudEvent::Menu(MenuItem::Restart)).unwrap();
+    assert!(!save.exists(), "a restart drops the save");
+    // A game the beacon fell in takes its save with it.
+    again.save_planet();
+    assert!(save.exists());
+    again.game.as_mut().unwrap().end = Some(slime_mould::mould::larder::End::Overrun(1.0));
+    again.save_planet();
+    assert!(!save.exists(), "an ended game is not saved");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn an_unreadable_run_save_is_moved_aside() {
     let dir = std::env::temp_dir().join(format!("larder-run-bad-{}", std::process::id()));

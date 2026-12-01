@@ -3507,7 +3507,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // to the run" carries on with it.
         if app.args.run.is_none() && app.args.range.is_none() && !app.args.viewer {
             app.run_file = run_save_path();
-            app.load_run();
+            app.load_saves();
         }
         app.base = Some((base, chosen));
     }

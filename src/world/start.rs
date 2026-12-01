@@ -1043,6 +1043,9 @@ pub struct StartMenu {
     /// The run just ended: the Run row's caption is its summary until a
     /// new run starts.
     pub run_end: Option<RunView>,
+    /// An endless game saved on quitting, as the Endless row's caption
+    /// tells it (12-01); the window sets it as the menu opens.
+    pub endless_saved: Option<String>,
     /// The shop's tab showing, whether the player has picked something
     /// on it (the pane tells the focused row; until then, the planet
     /// ahead), and the bag's page.
@@ -1109,7 +1112,7 @@ fn gap_x(s: f32) -> f32 {
 
 impl StartMenu {
     pub fn new(title: &str, missions: Vec<Entry>, options: Vec<Opt>, keys: Vec<(String, String)>) -> Self {
-        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), run_live: false, run_now: None, run_end: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
+        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
     }
 
     /// The option named `key`.
@@ -1969,7 +1972,7 @@ impl StartMenu {
                 true,
                 false,
             ),
-            ("Endless", "Hold the beacon against waves of slime: build walls, turrets and pumps between them".into(), Hit::Endless, false, false),
+            ("Endless", self.endless_saved.clone().unwrap_or_else(|| "Hold the beacon against waves of slime: build walls, turrets and pumps between them".into()), Hit::Endless, false, false),
             ("Sandbox", sandbox, Hit::Sandbox, false, false),
             ("Campaign", campaign, Hit::Campaign, false, false),
         ];
