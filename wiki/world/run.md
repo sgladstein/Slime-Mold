@@ -4,7 +4,6 @@ kind: design
 status: open
 updated: 2026-12-01
 sources:
-  - Reports/trunk-hardening-2026-12-01/README.md
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
   - Reports/boss-cores-2026-11-20/README.md
@@ -58,6 +57,7 @@ sources:
   - Reports/surge-2026-11-15/README.md
   - Reports/tower-defense-2026-12-01/README.md
   - Reports/trunk-fort-2026-11-18/README.md
+  - Reports/trunk-hardening-2026-12-01/README.md
   - Reports/whole-game-review-2026-11-15/README.md
 code:
   - BossRules::for_depth
