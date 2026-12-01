@@ -1,0 +1,333 @@
+<title>Hold the Beacon</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column (~760px) with wide figure bands; dark, like the game's own HUD. */
+:root{
+  --ground:#0c1118; --panel:#141b25; --line:#26313f; --ink:#e4e9f0; --dim:#9aa7b7;
+  --slime:#f07a2a; --slime-hot:#e2402b; --crystal:#5fc9e6; --wall:#8b95a3; --good:#7fd38a; --warn:#f2c14e;
+  --display:"Chakra Petch","Segoe UI",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+body{background:var(--ground);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:760px;margin:0 auto}
+.wide{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(2rem,5vw,3.1rem);letter-spacing:.01em}
+h2{font-size:1.55rem;margin-top:3.2rem;margin-bottom:.8rem;color:var(--ink)}
+h3{font-size:1.1rem;margin-bottom:.35rem}
+p{margin:.6rem 0}
+a{color:var(--crystal)}
+.eyebrow{font-family:var(--mono);font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--slime)}
+header{padding-block:48px 8px}
+.lede{font-size:1.12rem;color:var(--ink)}
+.muted{color:var(--dim)}
+.small{font-size:.88rem}
+figure{margin:1.6rem 0}
+figcaption{font-size:.88rem;color:var(--dim);margin-top:.5rem}
+.shot{position:relative;width:100%;max-width:100%;aspect-ratio:1280/800;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#000}
+.shot img,.shot svg{position:absolute;inset:0;width:100%;height:100%}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.opt{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.opt.rec{border-color:var(--slime)}
+.tag{display:inline-block;font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:3px;background:#2a1a10;color:var(--slime);margin-bottom:6px}
+.tag.alt{background:#132430;color:var(--crystal)}
+.opt p{font-size:.93rem;margin:.4rem 0}
+.opt ul{margin:.4rem 0 0;padding-left:1.1rem;font-size:.9rem;color:var(--dim)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:.9rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);background:var(--panel)}
+tr:last-child td{border-bottom:0}
+td b{color:var(--ink)}
+.kind{font-family:var(--display);font-weight:600;color:var(--slime)}
+.boss{color:var(--slime-hot)}
+.q{background:var(--panel);border-left:3px solid var(--crystal);padding:12px 16px;margin:12px 0;border-radius:0 6px 6px 0}
+.q b{font-family:var(--display)}
+ol.steps{padding-left:1.2rem}
+ol.steps li{margin:.45rem 0}
+code{font-family:var(--mono);font-size:.86em;background:#1a2330;padding:1px 5px;border-radius:3px}
+.diag{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto}
+.diag svg{display:block;width:100%;height:auto;min-width:560px}
+.two{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.two>*{min-width:0}
+@media (prefers-reduced-motion:no-preference){.pulse{animation:pulse 1.6s ease-in-out infinite}}
+@keyframes pulse{50%{opacity:.35}}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Plasmodia · brainstorm · 1 Dec 2026</div>
+  <h1>Hold the Beacon</h1>
+  <p class="lede">A tower defense mode: you guard one thing, the slime comes at it in waves that get harder, and between waves you build walls and turrets. This page expands the idea, lays out the choices, and ends with the questions only you can answer. Nothing is built yet.</p>
+</header>
+
+<p>Today's game is an assault: you land, go out, and wipe the slime off its crystals. This mode turns it round. The slime has to come to you, so the whole planet is about the line you hold. That idea has come up before in your own words. On 11-15 you said a big defense "just ends with the mold clustering around its own crystals", which is why raids exist. On 11-18 you pictured the Trunk's walls as "a base of sorts". A defend mode is where both of those finally pay off.</p>
+</div>
+
+<div class="wide">
+<figure>
+  <div class="shot">
+    <img src="base.jpg" alt="A real planet frame from the game with the mock-up drawn on top">
+    <svg viewBox="0 0 1280 800" aria-hidden="true">
+      <!-- wave bar over the slime bar -->
+      <rect x="440" y="6" width="400" height="30" rx="15" fill="#0f1620" stroke="#3a4656"/>
+      <text x="462" y="26" fill="#e4e9f0" font-family="Chakra Petch,sans-serif" font-size="14" font-weight="600">WAVE 3 / 10</text>
+      <g>
+        <rect x="560" y="15" width="22" height="12" rx="2" fill="#7fd38a"/>
+        <rect x="586" y="15" width="22" height="12" rx="2" fill="#7fd38a"/>
+        <rect x="612" y="15" width="22" height="12" rx="2" fill="#f07a2a"/>
+        <rect x="638" y="15" width="22" height="12" rx="2" fill="#2b3644"/>
+        <rect x="664" y="15" width="22" height="12" rx="2" fill="#5a2020" stroke="#e2402b"/>
+        <rect x="690" y="15" width="22" height="12" rx="2" fill="#2b3644"/>
+        <rect x="716" y="15" width="22" height="12" rx="2" fill="#2b3644"/>
+        <rect x="742" y="15" width="22" height="12" rx="2" fill="#2b3644"/>
+        <rect x="768" y="15" width="22" height="12" rx="2" fill="#2b3644"/>
+        <rect x="794" y="15" width="22" height="12" rx="2" fill="#5a2020" stroke="#e2402b"/>
+      </g>
+      <!-- next wave card -->
+      <rect x="440" y="42" width="400" height="44" rx="6" fill="#0f1620" fill-opacity=".92" stroke="#3a4656"/>
+      <text x="456" y="60" fill="#9aa7b7" font-family="Inter,sans-serif" font-size="11">NEXT · WAVE 4 IN</text>
+      <text x="560" y="61" fill="#f2c14e" font-family="JetBrains Mono,monospace" font-size="13" font-weight="600">0:42</text>
+      <text x="456" y="78" fill="#e4e9f0" font-family="Inter,sans-serif" font-size="12">Sprawler from the west, Grudge from the north</text>
+      <rect x="742" y="50" width="88" height="28" rx="4" fill="#2a1a10" stroke="#f07a2a"/>
+      <text x="786" y="68" text-anchor="middle" fill="#f07a2a" font-family="Chakra Petch,sans-serif" font-size="12" font-weight="600">CALL NOW +30</text>
+
+      <!-- wall rings round the larder/beacon -->
+      <g fill="none" stroke-linecap="round">
+        <path d="M 1010 500 A 140 140 0 0 1 1260 520" stroke="#7b8592" stroke-width="13"/>
+        <path d="M 1010 500 A 140 140 0 0 1 1260 520" stroke="#b33c2c" stroke-width="13" stroke-dasharray="22 220" stroke-dashoffset="-60"/>
+        <path d="M 985 700 A 150 150 0 0 1 1000 520" stroke="#6b7f9c" stroke-width="15"/>
+        <path d="M 1050 545 A 85 85 0 0 1 1205 560" stroke="#4a6fa8" stroke-width="10"/>
+      </g>
+      <!-- door gap marker -->
+      <rect x="1002" y="503" width="14" height="14" fill="#f2c14e" transform="rotate(20 1009 510)"/>
+      <!-- turrets -->
+      <g fill="#122030" stroke="#5fc9e6" stroke-width="2">
+        <polygon points="1060,470 1072,477 1072,491 1060,498 1048,491 1048,477"/>
+        <polygon points="1180,465 1192,472 1192,486 1180,493 1168,486 1168,472"/>
+        <polygon points="985,600 997,607 997,621 985,628 973,621 973,607"/>
+      </g>
+      <g fill="#5fc9e6"><circle cx="1060" cy="484" r="4"/><circle cx="1180" cy="479" r="4"/><circle cx="985" cy="614" r="4"/></g>
+      <!-- beacon health ring -->
+      <circle cx="1128" cy="597" r="40" fill="none" stroke="#26313f" stroke-width="6"/>
+      <circle cx="1128" cy="597" r="40" fill="none" stroke="#5fc9e6" stroke-width="6" stroke-dasharray="201 251" transform="rotate(-90 1128 597)"/>
+      <rect x="1084" y="645" width="88" height="20" rx="3" fill="#0f1620" stroke="#3a4656"/>
+      <text x="1128" y="659" text-anchor="middle" fill="#e4e9f0" font-family="Chakra Petch,sans-serif" font-size="12" font-weight="600">BEACON 80%</text>
+
+      <!-- telegraph: gathering points for wave 4 -->
+      <g class="pulse">
+        <circle cx="560" cy="430" r="46" fill="#e2402b" fill-opacity=".12" stroke="#e2402b" stroke-width="2" stroke-dasharray="6 6"/>
+        <circle cx="905" cy="120" r="40" fill="#e2402b" fill-opacity=".12" stroke="#e2402b" stroke-width="2" stroke-dasharray="6 6"/>
+      </g>
+      <text x="560" y="497" text-anchor="middle" fill="#ffd8cc" font-family="Chakra Petch,sans-serif" font-size="13" font-weight="600">GATHERING · SPRAWLER</text>
+      <text x="905" y="182" text-anchor="middle" fill="#ffd8cc" font-family="Chakra Petch,sans-serif" font-size="13" font-weight="600">GATHERING · GRUDGE</text>
+      <!-- predicted routes -->
+      <path d="M 600 450 C 760 520, 900 470, 1000 515" fill="none" stroke="#e2402b" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+      <path d="M 920 160 C 960 300, 1080 380, 1110 455" fill="none" stroke="#e2402b" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>
+      <polygon points="1000,515 986,503 990,522" fill="#e2402b"/>
+      <polygon points="1110,455 1100,440 1118,444" fill="#e2402b"/>
+      <!-- label for weak wall -->
+      <rect x="1150" y="415" width="118" height="34" rx="4" fill="#0f1620" fill-opacity=".92" stroke="#b33c2c"/>
+      <text x="1158" y="429" fill="#ffd8cc" font-family="Inter,sans-serif" font-size="10.5">Plain wall: cheapest</text>
+      <text x="1158" y="442" fill="#ffd8cc" font-family="Inter,sans-serif" font-size="10.5">way in, so it's hit</text>
+    </svg>
+  </div>
+  <figcaption>Mock-up, painted over a real planet frame from the bot league (Swarmer planet, 1:30). The wave bar, the walls and turrets round the larder, the gathering circles and the dashed routes are drawn on; everything else is the game as it is today. In the mode itself the map would start with far less slime, which lives in a nest on the far side and comes out in waves.</figcaption>
+</figure>
+</div>
+
+<div class="wrap">
+<h2>Where it lives</h2>
+<p>The biggest choice. The same code can serve more than one of these, so this is about which comes first.</p>
+</div>
+<div class="wide">
+<div class="grid">
+  <div class="opt rec">
+    <span class="tag">Recommended first</span>
+    <h3>A Hold planet on the star map</h3>
+    <p>A new node kind, the way the rescue is a contract today. You see the shield icon on the map and choose to take it or route round it. Win by holding through its waves.</p>
+    <ul><li>Fits Milestone 2: run variety and length</li><li>Uses the run's shop, cards and turret designs you carry</li><li>Run bot needs a defend plan for test 1</li></ul>
+  </div>
+  <div class="opt">
+    <span class="tag alt">Smaller</span>
+    <h3>A contract on a normal planet</h3>
+    <p>"Hold the beacon for 6 waves" as one more optional objective, alongside Rescue and Breaker, on an ordinary planet. You still win by wiping the slime out.</p>
+    <ul><li>Cheapest to build</li><li>Turtling is only a side job, so it feels thin</li></ul>
+  </div>
+  <div class="opt">
+    <span class="tag alt">Bigger</span>
+    <h3>An endless mode from the menu</h3>
+    <p>Its own entry beside the run: one map, waves forever, your best wave is your score. Shop between waves. The classic TD loop.</p>
+    <ul><li>Most replayable on its own</li><li>Outside the milestone, so a Lab build until you pick it</li><li>Needs its own progression (no run around it)</li></ul>
+  </div>
+  <div class="opt">
+    <span class="tag alt">Finale</span>
+    <h3>The last step of a run</h3>
+    <p>Step 12 as a siege: the slime you have been fighting comes for your lander. Everything you built over the run is tested at once.</p>
+    <ul><li>A strong ending</li><li>One planet only, so it cannot carry the idea alone</li></ul>
+  </div>
+</div>
+</div>
+
+<div class="wrap">
+<p class="small muted">The order I would take: Hold planet first, then the same planet with no wave limit as the endless mode. The finale can be a Hold planet with a boss wave once the node works.</p>
+
+<h2>What you defend</h2>
+<div class="two">
+  <div>
+    <h3>The Beacon (recommended)</h3>
+    <p>Your larder becomes a beacon calling the ship back. It has health, and slime packed on it eats that health. Its glow dims as it is eaten, so the picture is the data. It already exists in every game: recruits come out of it and slime touching it already counts.</p>
+  </div>
+  <div>
+    <h3>Other ways to do it</h3>
+    <p><b>A seed crystal</b> you plant, that grows every wave and powers turrets in a radius round it, so the base grows outward. <b>A charged crystal</b> the slime wants (it needs a new rule, since crystals never run out from slime eating, your 11-21 ruling). <b>A crawling lander</b> you escort across the map, which is the gauntlet version: the defence moves.</p>
+  </div>
+</div>
+
+<h2>Where the waves come from</h2>
+<div class="two">
+  <div>
+    <h3>A living nest (recommended)</h3>
+    <p>The slime starts on its crystals on the far side, as today, and grows. Each wave is a share of its body sent at you, the way raids and hunted waves already work: it masses at two or three points you can see, then strikes. Between waves you can send a squad out to hit the nest, which makes the next wave smaller. That keeps the squad game alive inside the mode.</p>
+  </div>
+  <div>
+    <h3>Spore pods at the edges</h3>
+    <p>From the middle waves on, pods land at the map's edge with a few seconds' warning and grow into a second front, often a different slime kind. Pods give a new direction to defend without moving the nest, and they let one wave mix two kinds.</p>
+  </div>
+</div>
+
+<h2>One wave, start to finish</h2>
+</div>
+<div class="wide">
+<div class="diag">
+<svg viewBox="0 0 1100 230" role="img" aria-label="Wave cycle: build, gather, strike, aftermath">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa7b7"/></marker></defs>
+  <g font-family="Inter,sans-serif">
+    <rect x="10" y="30" width="250" height="140" rx="6" fill="#16222e" stroke="#5fc9e6"/>
+    <text x="26" y="58" fill="#5fc9e6" font-family="Chakra Petch,sans-serif" font-size="18" font-weight="700">BUILD  ~40 s</text>
+    <text x="26" y="84" fill="#e4e9f0" font-size="13">Walls, Harden, turrets, soldiers.</text>
+    <text x="26" y="104" fill="#e4e9f0" font-size="13">Repairs work again (no slime near).</text>
+    <text x="26" y="124" fill="#e4e9f0" font-size="13">Pick 1 of 3 rewards.</text>
+    <text x="26" y="150" fill="#f2c14e" font-size="13">Call the wave early for a bonus.</text>
+
+    <rect x="290" y="30" width="250" height="140" rx="6" fill="#2a1a10" stroke="#f07a2a"/>
+    <text x="306" y="58" fill="#f07a2a" font-family="Chakra Petch,sans-serif" font-size="18" font-weight="700">GATHER  ~20 s</text>
+    <text x="306" y="84" fill="#e4e9f0" font-size="13">Real slime masses at 2-3 points.</text>
+    <text x="306" y="104" fill="#e4e9f0" font-size="13">You see the kind and the size.</text>
+    <text x="306" y="124" fill="#e4e9f0" font-size="13">Hit a mass now to shrink it.</text>
+    <text x="306" y="150" fill="#9aa7b7" font-size="12">(today's hunted-wave gather)</text>
+
+    <rect x="570" y="30" width="250" height="140" rx="6" fill="#2c1212" stroke="#e2402b"/>
+    <text x="586" y="58" fill="#e2402b" font-family="Chakra Petch,sans-serif" font-size="18" font-weight="700">STRIKE</text>
+    <text x="586" y="84" fill="#e4e9f0" font-size="13">It comes for the beacon by the</text>
+    <text x="586" y="104" fill="#e4e9f0" font-size="13">cheapest way: round walls, or</text>
+    <text x="586" y="124" fill="#e4e9f0" font-size="13">through the weakest one.</text>
+    <text x="586" y="150" fill="#9aa7b7" font-size="12">No repair while it presses.</text>
+
+    <rect x="850" y="30" width="240" height="140" rx="6" fill="#14231a" stroke="#7fd38a"/>
+    <text x="866" y="58" fill="#7fd38a" font-family="Chakra Petch,sans-serif" font-size="18" font-weight="700">AFTER</text>
+    <text x="866" y="84" fill="#e4e9f0" font-size="13">What's left falls back home.</text>
+    <text x="866" y="104" fill="#e4e9f0" font-size="13">Food for the wave; drops outside</text>
+    <text x="866" y="124" fill="#e4e9f0" font-size="13">the walls (go get them, or not).</text>
+    <text x="866" y="150" fill="#9aa7b7" font-size="12">Squads may raid the nest.</text>
+
+    <line x1="262" y1="100" x2="286" y2="100" stroke="#9aa7b7" stroke-width="2" marker-end="url(#ah)"/>
+    <line x1="542" y1="100" x2="566" y2="100" stroke="#9aa7b7" stroke-width="2" marker-end="url(#ah)"/>
+    <line x1="822" y1="100" x2="846" y2="100" stroke="#9aa7b7" stroke-width="2" marker-end="url(#ah)"/>
+    <path d="M 970 172 C 970 215, 135 215, 135 176" fill="none" stroke="#9aa7b7" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#ah)"/>
+    <text x="550" y="222" text-anchor="middle" fill="#9aa7b7" font-size="12">next wave, a little bigger</text>
+  </g>
+</svg>
+</div>
+</div>
+
+<div class="wrap">
+<p>The rule that makes walls matter: <b>the wave takes the cheapest way in</b>, where a wall costs what it would take to chew through it. Today raiders walk round walls on a walking-distance field. With a cost per wall cell, a ring of plain walls with one hardened stretch sends the slime at the plain part; a fully hardened ring with an open door sends it through the door into your turrets. That is mazing, the heart of tower defense, done with the walls you already have. It is the one new slime rule the mode needs.</p>
+
+<h2>The wave roster</h2>
+<p>Every slime kind already has a way it tests you and a counter. A wave table mixes them, so the mode asks for a different defence every few waves. Bosses are today's mini-bosses.</p>
+</div>
+<div class="wide">
+<div class="tbl"><table>
+<thead><tr><th>Wave</th><th>What comes</th><th>What it tests</th><th>Your answer</th></tr></thead>
+<tbody>
+<tr><td>1-2</td><td><span class="kind">Drifter</span></td><td>One slow front. Learn the kill box.</td><td>Any turret line, a door to funnel it.</td></tr>
+<tr><td>3</td><td><span class="kind">Sprawler</span></td><td>A fast thin mesh on every side at once.</td><td>A closed ring. Gaps get found.</td></tr>
+<tr><td>4</td><td><span class="kind">Grudge</span> + Sprawler</td><td>Scar tissue shrugs off fire from one spot; your best kill box wears out.</td><td>Two kill boxes, or a squad that moves.</td></tr>
+<tr><td class="boss">5 boss</td><td><span class="kind boss">Sapper</span> with a Trunk cord</td><td>A lump that presses into your wall and eats it, fed down a thick road.</td><td>Hardened walls; cut the cord with a sortie.</td></tr>
+<tr><td>6</td><td><span class="kind">Swarmer</span></td><td>Floods where it was hit.</td><td>A deep kill box it pours into.</td></tr>
+<tr><td>7</td><td><span class="kind">Sporer</span> pods</td><td>Spores fly over walls to food, a front inside your ring.</td><td>Keep food away from the walls; inner turrets.</td></tr>
+<tr><td>8</td><td><span class="kind">Dozer</span> + Leech</td><td>Charges, then sleeps in a field by your walls; a Leech sits on your pump.</td><td>Pick the fights you wake; break the Leech for its food back.</td></tr>
+<tr><td>9</td><td>Three fronts, mixed</td><td>Everything at once from two nests and a pod.</td><td>All of the above.</td></tr>
+<tr><td class="boss">10 boss</td><td><span class="kind boss">Mortar</span> + heart</td><td>Out-ranges your turrets and shells them while a heart grows.</td><td>Long turrets (Howitzer, Picket) or a squad strike.</td></tr>
+</tbody></table></div>
+<p class="small muted wrap" style="margin-top:.6rem">Twists can ride on a wave: wind from one side pushes a whole wave that way; a cold snap is a breather wave where it crawls in beads.</p>
+</div>
+
+<div class="wrap">
+<h2>Building the defence</h2>
+<p>Almost everything you need is in the game now, and it works better in this mode than in an assault.</p>
+<ul>
+  <li><b>Walls.</b> Five Harden materials, doors, no repair with slime near (#996). That last rule gives the mode its rhythm: you repair in the build phase and hold during the strike.</li>
+  <li><b>Turrets.</b> The 11 rolled families. Here the reward between waves can be a pick of one of three turret designs, so the defence grows like a deck.</li>
+  <li><b>The lure.</b> Decides where your kill box is. With the cheapest-way rule, a lure behind an open door is the classic funnel.</li>
+  <li><b>Squads.</b> The heroes: plug a breach, hit a gathering mass, raid the nest, fetch drops outside the walls. Without them it is a pure tower game, and I'd keep them central.</li>
+  <li><b>Pumps.</b> Your income. Crystals inside your ring pay little; the rich ones sit outside, so growing the ring is the greed choice.</li>
+</ul>
+
+<h2>Economy</h2>
+<p>Food comes from four places: a payment for each wave held (more if you called it early), pumps, a little for each walker your turrets kill, and drops that fall outside your walls after a wave. You spend it on walls, Harden, turrets and soldiers, as now. The between-wave pick of one of three (a turret design, a gun card or a free Harden level) is where the run's roguelike flavour comes in. The numbers wait until it plays, per your build-first rule.</p>
+<h3>When you shop</h3>
+<div class="grid">
+  <div class="opt"><span class="tag alt">A</span><h3>Every wave</h3><p>The full store opens in each build phase. Simplest, but 10 shop visits a planet slows the pace and makes each one small.</p></div>
+  <div class="opt rec"><span class="tag">Recommended</span><h3>Pick every wave, store every 5</h3><p>Each wave you get a quick pick of one of three. The full store opens after each boss wave (5, 10, 15 in endless), with the food you've banked. Small treats often, big choices rarely.</p></div>
+  <div class="opt"><span class="tag alt">C</span><h3>Every X, set by the node</h3><p>An easy Hold node shops every 3 waves, a hard one every 5 or 6. The gap becomes a difficulty knob on the star map.</p></div>
+</div>
+<p class="small muted">Walls, Harden and soldiers stay buyable in every build phase whichever you pick; the store is for guns, cards and turret designs.</p>
+
+<h2>What it reuses, what is new</h2>
+<div class="two">
+  <div>
+    <h3>Reused</h3>
+    <p class="small">Raids and their walking field round walls · hunted waves' gather and wide strike · the eight slime kinds and six mini-bosses · walls, Harden, doors, repair rules · turret families and the shop · the lure · twists · star map nodes and contracts · run save · the run bot.</p>
+  </div>
+  <div>
+    <h3>New</h3>
+    <p class="small">A wave director (a table of waves, in place of random raids) · the beacon's health and how slime eats it · the build-phase clock and call-early button · the wave bar · the cheapest-way route through walls · spore pods · the Hold node, then the endless mode.</p>
+  </div>
+</div>
+
+<h2>Risks</h2>
+<ul>
+  <li><b>The slime is a fluid, not a column of creeps.</b> A wave can smear out or stall halfway. Your 11-18 note that it should hold together matters most here; the raid and wave fields have to keep each wave in one body.</li>
+  <li><b>A solved kill box is boring.</b> Turtling lost to idling in the 11-11 tests. Grudge, Swarmer, Sapper, Mortar and multi-front waves are the answer, and the roster has to rotate them.</li>
+  <li><b>Squads sitting idle.</b> If turrets do everything, the squad game goes. Sorties and drops outside the walls keep them busy.</li>
+  <li><b>Frame time.</b> Late waves are big bodies near many buildings, on your 4K screen and the 1070. A wave is a share of a nest, so the walker count stays bounded like today's planets.</li>
+  <li><b>The milestone.</b> A Hold planet sits inside Milestone 2 (variety, length). An endless mode does not, so it would be a Lab build until you pick it.</li>
+  <li><b>The run bot.</b> Test 1 needs it to win every node, so a Hold node needs a defend plan in the bot.</li>
+</ul>
+
+<h2>Questions for you</h2>
+<p>My default answer is beside each one. The first is on a card in the thread; the rest I'll take as my defaults unless you say otherwise.</p>
+<div class="q"><b>1. Where does it live first?</b> Hold planet on the star map, endless mode later on the same code.</div>
+<div class="q"><b>2. What do you defend?</b> The larder as a beacon with health.</div>
+<div class="q"><b>3. Where does the slime come from?</b> A nest on the map you can raid between waves, plus spore pods from the middle waves on.</div>
+<div class="q"><b>4. Can you wall yourself in completely?</b> Yes, and the slime chews through the cheapest wall. No "path must stay open" rule.</div>
+<div class="q"><b>5. When do you shop?</b> A quick pick of one of three every wave, the full store every 5 waves after the boss.</div>
+<div class="q"><b>6. How long?</b> 10 waves, about 12 to 15 minutes, close to a normal planet.</div>
+
+<h2>A first build, if you want one</h2>
+<ol class="steps">
+  <li>A playable prototype behind a switch (<code>try=hold</code>, an Experiments row): one map, the beacon's health, a wave table that drives today's raids and hunted waves, the build clock and the wave bar.</li>
+  <li>Film it at zoom 6 and 12 and check the waves stay in one body.</li>
+  <li>The cheapest-way route through walls (an Enemy-lane rule, on the GPU).</li>
+  <li>The Hold node on the star map, and a defend plan for the run bot.</li>
+  <li>Pods, the between-wave pick, then the endless mode.</li>
+</ol>
+<p class="small muted">Sources: <code>larder_world/raids.rs</code>, <code>waves.rs</code>, <code>origin.rs</code> (hearts), <code>bosses.rs</code>, <code>twist.rs</code>, <code>tiers.rs</code>, <code>route.rs</code> (contracts), <code>turrets.rs</code> (families); the Lab's rescue and twist reports of 11-24; your notes of 11-15, 11-18, 11-21 and 11-28.</p>
+</div>

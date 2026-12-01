@@ -2,7 +2,7 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-11-28
+updated: 2026-12-01
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
@@ -55,6 +55,7 @@ sources:
   - Reports/strikers-2026-11-20/README.md
   - Reports/stronger-slime-2026-11-28/index.html
   - Reports/surge-2026-11-15/README.md
+  - Reports/tower-defense-2026-12-01/README.md
   - Reports/trunk-fort-2026-11-18/README.md
   - Reports/whole-game-review-2026-11-15/README.md
 code:
@@ -767,6 +768,7 @@ alone: the other half of a fire deck (the owner's Noita rule, 11-18).
 - The star map (the owner's pick, 11-25 23:45Z: directions 1 and 4): about 12 steps, two or three planets a step with clearly different difficulties (a curve step below, at, and 1.5 above the depth) paying x1, x1.5 and x2.25, and optional contracts ([brief](../../Reports/review-2026-11-25/route-choice-brief.md)). Not built yet. Directions 2 and 5 kept for later ([future directions](../../Reports/review-2026-11-25/future-route-directions.md)).
 - Does any plan beat the plain rifle (review step B, 11-26, [report](../../Reports/strategy-b-2026-11-26/README.md); hearts off, 12 game minutes, his three maps): on planet 2 only the rifle won all three, on planet 4 only the lure plan (pumps, turrets, a lure) did, so the best plan changes with the planet (3 maps, not significant); no plan wiped planet 6 out in 12 minutes, the first thing to check on the new win rule.
 - A breather planet around planet 6 (the planet review, 11-15): the owner judges the pace in play first (02:17Z, via the levelgen thread).
+- A tower defense mode, "Hold the Beacon" (the owner, 12-01 00:43Z; brainstorm only, [report](../../Reports/tower-defense-2026-12-01/README.md)): guard the larder as a beacon against a nest's waves, build between them; recommended first as a Hold planet on the star map, with the shop as a pick every wave and the full store every five. Where it lives is on a card to him.
 - The core world with C: 364,924 walkers, frame p95 12-14 ms on the 1070 (planet 1 4.6 ms) and a 12 s head-start pause before landing; kept until play says otherwise.
 
 ## Soldiers train before they join (2026-11-28)

@@ -1,0 +1,280 @@
+# Food in the game itself: the GPU prototype (2026-11-30 night to 12-01)
+
+The [README](README.md)'s numbers come from a toy with no space. This page
+puts the same rules into the game's own GPU engine and watches planet 2 grow.
+It is a lab prototype on a scratch worktree, never on main. An independent
+review checked it against the logs and code ([review.md](review.md)); its
+corrections are folded in below and listed at the end. A *walker* is one
+particle of slime; *upkeep* is the food a walker burns each second to live;
+*fed* means at 0.9 of birth energy or more, the line where the Sprawler's
+*shuttle* turns a walker to walk away from crystals.
+
+## The short answer
+
+- **Food sets the size, and too fast at the start.** With crystals as
+  springs the slime grows with what it drinks. Planet 2's crystals could feed
+  about 81,000 walkers (review, finding 5), so springs alone fill the 72,217
+  slots by 5:00: 44,700 walkers at 1:00 against today's 27,200.
+- **Without a bank the Sprawler loses its network, though it does not
+  starve.** Its threads come from its shuttle: a fed walker reads the
+  crystals' scent backwards and walks out. Today the ceiling stops births and
+  energy banks, so most of the body is fed and walks out. Under springs a
+  walker buds the moment it is full, so only 21 to 31% are fed, and the body
+  piles up on its crystals like today's game with the shuttle off.
+- **Lowering the shuttle's fed line and keeping today's pace brings the
+  network back for a while** (batch 6): at 5:00 the slime spreads threads and
+  bodies like today's, 17% bigger. But it then lives at the edge of its food
+  (up to 1,720 walkers at zero energy, where today has 0 to 11), gives up the
+  far crystals (40% of the charge at 10:00 against today's 70%), and a half
+  cut comes back to 36,500 by 10:00 against today's 54,800.
+- **The birth clock as built was stricter than designed** (it ticked only at
+  full energy), so births fell below the ordinary death rate and the slime
+  shrank. Today's slime-wide pace is the speed limit that works with springs.
+- **One shared pot** fails twice: with the shuttle on, the evenly fed body
+  walked off its crystals; with the shuttle off and the pace on, it grew to
+  only 30,200 by 5:00.
+- **So food can set the size, but it does not drop in.** Today's behaviours
+  (the shuttle, the far smell, specks) were tuned on a body with food to
+  spare; at its food limit the slime packs, starves at its edges and lets go
+  of crystals. Getting today's play back means retuning them, more than the
+  two to three days the README guessed.
+
+## What was built
+
+Patch: [`springs-prototype.patch`](springs-prototype.patch) (on main
+`e99d724`, PR #1015's tree, with the `LARDER_BEHAVE` counter of
+`Reports/slime-behaviour-plan-2026-11-30/raw/behave-counter.patch`). Every key
+is 0 (off) unless set on the command line.
+
+| Key | Rule | Where |
+|---|---|---|
+| `spring` | Each crystal gives `spring` x its charge a fine step, shared equally among the walkers on its charged cells, each taking at most `crystal_eat`. With it on, energy stops at `birth_energy` (no bank). | `engine.wgsl` `eat`, `life` |
+| `bud_rate` | The birth clock. Batches 1-2: a walker at birth energy may bud on a fine step with this chance. Batch 3 on: a walker *at birth energy* becomes ripe with this chance a step, then buds as soon as it finds room, and its child starts unripe. Both tick only at full energy (review, finding 1). | `breed`, `born` |
+| `pot_spring`, `pot_fill` | One pot. Each second the game adds up the crystals' flow (`pot_spring` x charge, in proportion to cover up to `pot_fill` of the cells, 0.1) and divides it by the living walkers; every walker that has heard food news within the withering lag gains that share each fine step, and the walker on the crystal eats nothing extra. Energy stops at birth energy. | `ceiling.rs`, `life` |
+
+The ceiling is made non-binding with `set=ceiling_roof=100` (it is still
+worked out but never stops a birth or raises upkeep), and the pace with
+`set=ceiling_pace=0`, so size comes only from food and the slots.
+
+**Calibration** (README section 3): a flow of 7.67e-6 of the charge a fine
+step (0.00023 a second) gives planet 2's landing ceiling, 42,200 walkers, and
+3x at three quarters of its charge. The runs use 8.4e-6, a tenth more, and
+`crystal_eat=0.02` (4x today's), so 17 to 21% of a crystal's cells drink its
+whole flow (review, finding 6).
+
+**Runs.** Planet 2 of run seed 1796057728 (the Sprawler, landing 24,210
+walkers), the slime alone (`hand=idle`, `set=wipe_ends=0`), 10 game minutes on
+the software GPU, stills at 5:00 and 10:00, four runs at a time. `LARDER_CULL=
+300:0.5` kills half the slime at 5:00; `LARDER_DRAIN=300` empties the crystal
+it covers most at 5:00. The runs are deterministic (a cut or drain run matches
+its plain run second for second to 5:00), so one seed is one sample; today's
+game itself differs by 11 to 16% between two run seeds (review, finding 8).
+
+**Controls**, same seed: `feat` is main after PR #1015; `shuttle0` is the same
+with the Sprawler's shuttle off. Both binaries were built before main's wall
+look (#1014), so their stills draw map walls dark brown; every later binary
+draws the same walls as grey stone. The grey shapes are walls, not slime
+(review, finding 3).
+
+## Batches 1 to 3: springs, and springs with a birth clock
+
+Each cell: walkers, crystals held (today's 10% test), the planet's charge
+held, births in that second. The cut is at 5:00.
+
+| Run | 1:00 | 2:00 | 5:00 | 5:10 | 7:00 | 10:00 |
+|---|---|---|---|---|---|---|
+| **Today** (`feat`) | 27.2k, 5, 69%, 73/s | 30.5k, 6, 73%, 67/s | 39.0k, 6, 72%, 90/s | 39.4k, 7, 61%, 76/s | 50.5k, 10, 96%, 140/s | 67.2k, 11, 70%, 64/s |
+| Today, half cut at 5:00 | | | 39.0k | 21.5k, 6, 78%, 88/s | 32.7k, 9, 69%, 167/s | 54.8k, 8, 48% |
+| Today, shuttle off (`shuttle0`) | 26.6k, 4, 68% | 30.1k, 5, 82% | 43.5k, 5, 63% | 44.1k | 49.7k | 57.2k, 6, 64% |
+| **Springs** (`sp0`) | 44.7k, 6, 83%, 396/s | 62.6k, 10, 95%, 211/s | 68.0k, 12, 98%, 105/s | 68.3k, 12, 79%, 132/s | 65.8k, 9, 75%, 80/s | 67.2k, 10, 76%, 11/s |
+| Springs, clock 139 s on each try (`sp139`) | 22.5k, 2, 34% | 21.5k, 2, 34% | 16.7k, 3, 36% | 16.6k | 15.9k | 15.4k, 2, 34% |
+| the same, half cut (`sp139cut`) | | | 16.7k | 8.3k | 7.8k | 7.3k |
+| clock 70 s on each try (`spc70`) | 22.4k | 21.5k | 17.2k | 17.1k | 16.2k | 15.8k, 2, 34% |
+| clock 35 s on each try (`spc35`) | 22.5k | 21.6k | 15.8k | 15.7k | 13.9k | 11.7k, 6, 70% |
+| clock 70 s, sharing x3 (`spc70f`) | 22.4k | 21.0k | 18.8k | 18.7k | 17.0k | 15.0k, 5, 56% |
+| clock 139 s, sharing x3 (`spc139f`) | 22.7k | 21.5k | 19.3k | 19.2k | 18.5k | 17.5k, 2, 34% |
+| clock 139 s, ripe flag (`spr139`) | 22.8k, 2, 34% | 22.1k | 17.4k | 17.3k | 16.8k | 15.4k, 6, 59% |
+| clock 70 s, ripe flag (`spr70`) | 23.1k | 22.6k | 19.1k | 19.0k | 18.5k | 18.4k, 6, 57% |
+| clock 35 s, ripe flag (`spr35`) | 23.9k | 23.8k | 21.6k | 21.7k | 22.7k | 24.3k, 9, 82% |
+| clock 70 s, ripe flag, half cut (`spr70cut`) | | | 19.1k | 9.6k | 10.1k | 10.0k |
+
+**Springs alone** grow far faster than today: the slime reaches most of the
+planet's charge in its first minute (83% against 69%), every crystal it
+touches feeds it, and with food to spare it buds about 400 a second. It stops
+at the slots, not at its food.
+
+**It packs into sheets on its crystals.** At 5:00 and 10:00 the springs slime
+is dense red sheets on and round its crystals, where today's spreads in a
+wide body and threads between them. `shuttle0` looks like the springs runs, so
+the difference is the shuttle, not the food. Today 22,171 of 39,021 walkers
+are fed at 5:00 and 50,908 of 67,250 at 10:00; under springs 15,491 of
+68,015 and 14,822 of 67,239. Some of the springs body does starve (sp0 had up
+to 840 walkers at zero energy and 61 to 107 deaths a second), but the
+birth-at-3 run below shows starving is not needed for the sheets.
+
+**The clocked runs shrank because the clock held births below the ordinary
+death rate.** Deaths were 12 to 34 a second, as in today's game (feat 17 to
+35). Births ran at 55 to 92% of the ripening rate, and ripening needs a
+walker at full energy, which only 2 to 13% were. The counter's "tries a
+second" and "cell free" assume every ready walker tries each step, which is
+false under a clock, so the "no room" reading in an earlier draft of this page
+was wrong (review, finding 2). The slowest clocks shrank most; the 35 s ripe
+clock ended above its landing (24,300). A half cut under a clock never came
+back (7,300 and 10,000 at 10:00, against today's 54,800).
+
+## Batch 4: dearer births instead of a clock
+
+Growth with food is about (food in - upkeep) / the food a new walker costs,
+so a dearer birth is the other way to slow it. `birth_energy=2` and `3` (the
+energy cap with it), springs as above, no clock.
+
+| Run | 1:00 | 2:00 | 5:00 | 5:10 | 6:00 | 7:00 | 10:00 |
+|---|---|---|---|---|---|---|---|
+| **Today** (`feat`) | 27.2k | 30.5k | 39.0k | 39.4k | 43.1k | 50.5k | 67.2k |
+| Today, half cut | | | 39.0k | 21.5k | 25.7k | 32.7k | 54.8k |
+| Springs (`sp0`) | 44.7k | 62.6k | 68.0k | 68.3k | 67.6k | 65.8k | 67.2k |
+| Springs, half cut (`sp0cut`) | | | 68.0k | 36.7k, 333/s | 49.9k, 285/s | 59.8k | 66.2k |
+| Birth at 2 (`sb2`) | 30.5k, 252/s | 42.1k, 207/s | 68.5k | 68.9k | 70.0k | 70.2k | 70.4k |
+| Birth at 2, half cut (`sb2cut`) | | | 68.5k | 36.3k, 239/s | 48.6k, 354/s | 61.8k | 71.0k |
+| **Birth at 3** (`sb3`) | 26.0k, 95/s | 31.4k, 75/s | 53.4k, 113/s | 54.5k | 59.6k | 64.2k | 69.9k |
+
+- **Birth at 3 is within 4% of today at 1:00 and 2:00**, then faster
+  (+37% at 5:00), meeting at the slots by 10:00.
+- **Cuts come straight back**: three quarters back within two minutes
+  (59,800 and 61,800 at 7:00, against today's 32,700), as the toy said: the
+  food did not shrink, the mouths did. Part of it is freed slots, since the
+  runs were at the slots when cut.
+- **The sheets stay.** Birth at 3 had no walker at zero energy from 2:00 to
+  10:00 and about 6 deaths a second after 5:00, yet at 10:00 it is five dense
+  lumps with most of the map bare. With births at 3.0 the shuttle's fed line
+  is 2.7, and 22,499 of 69,935 walkers reached it.
+
+## Batch 5: one pot
+
+Every walker joined to the body (fresh food news) gains the crystals' total
+flow divided by the walkers, a fine step. The shuttle-on runs (`potA`,
+`pot139`) were stopped or kept as a record of one failure; `potS` and
+`potS139` have `thread_shuttle=0`.
+
+| Run | 1:00 | 2:00 | 5:00 | 7:00 | 10:00 |
+|---|---|---|---|---|---|
+| **Today** (`feat`) | 27.2k, 5, 69% | 30.5k, 6, 73% | 39.0k, 6, 72% | 50.5k, 10, 96% | 67.2k, 11, 70% |
+| Today, shuttle off (`shuttle0`) | 26.6k, 4, 68% | 30.1k, 5, 82% | 43.5k, 5, 63% | 49.7k, 5, 63% | 57.2k, 6, 64% |
+| Pot, shuttle on (`potA`) | 22.6k, 4, 37% | 22.6k, 3, 54% | 28.5k, 2, 34% | 29.7k, 1, 13% | 32.7k, 1, 13% |
+| **Pot, shuttle off** (`potS`) | 24.5k, 4, 68% | 30.2k, 3, 48% | 44.5k, 4, 50% | 47.3k, 5, 59% | 50.0k, 5, 50% |
+| Pot, shuttle off, clock 139 s (`potS139`) | 23.0k, 3, 48% | 24.7k, 3, 48% | 33.4k, 5, 64% | 37.7k, 4, 50% | 41.6k, 5, 50% |
+
+- **With the shuttle on, an evenly fed body leaves its crystals.** At 40 s
+  18,340 of 23,075 walkers were fed, the shuttle turned them all outward, and
+  the charge held fell from 68% to 13% by 50 s. The flow fell from 400 to 132
+  a second, just under upkeep, so the body stayed fed enough to keep walking
+  away but never full enough to bud (review).
+- **With it off, the pot tracks today's game without the shuttle** to 5:00
+  (24,500, 30,200 and 44,500 against 26,600, 30,100 and 43,500), then lags
+  (50,000 against 57,200 at 10:00). Births start late (about 45 s, while the
+  landing body fills from its start energy) and are held by room, not food:
+  at 10:00 49,913 of 50,027 walkers are fed and the gain (0.0074 a second)
+  beats upkeep (0.006).
+- **The pot takes fewer crystals**: 4 to 5 held against today's 6 to 11.
+  Estimate (review): a speck reaching a free crystal gets only the body's
+  mean share, and with everyone fed the far smell sits at its floor.
+- The 139 s ripe clock again costs growth (41,600 at 10:00).
+
+## Batch 6: today's pace, and a lower fed line
+
+Two changes on top: the pace left at today's 0.5% of the slime a second
+(`set=ceiling_roof=100` only), and for springs the shuttle's fed line at 0.3
+of birth energy instead of 0.9 (`thread_fed=0.3`). Springs runs:
+`spring=8.4e-6 crystal_eat=0.02 set=ceiling_roof=100 thread_fed=0.3`. Pot
+runs: `pot_spring=8.4e-6 set=ceiling_roof=100 thread_shuttle=0`. Each was run
+with a drain and with a half cut at 5:00; the first five minutes of the two
+are the same run.
+
+| Run | 1:00 | 2:00 | 5:00 | 5:10 | 6:00 | 7:00 | 10:00 |
+|---|---|---|---|---|---|---|---|
+| **Today** (`feat`) | 27.2k, 5, 69% | 30.5k, 6, 73% | 39.0k, 6, 72% | 39.4k | 43.1k | 50.5k | 67.2k, 11, 70% |
+| Today, drain at 5:00 (`featdrain`) | | | 39.0k | 38.9k | 43.1k | 48.5k | 65.0k, 11, 83% |
+| Today, half cut | | | 39.0k | 21.5k | 25.7k | 32.7k | 54.8k, 8, 48% |
+| **Springs, pace, fed 0.3**, drain (`spP3drain`) | 34.6k, 5, 63% | 42.5k, 7, 92% | 45.5k, 9, 56% | 47.3k | 53.9k | 47.3k | 57.1k, 7, 32% |
+| the same, half cut (`spP3cut`) | | | 45.5k | 23.4k | 25.9k | 28.6k | 36.5k, 6, 40% |
+| Pot, pace, drain (`potSPdrain`) | 23.1k, 4, 68% | 24.7k, 3, 48% | 30.2k, 5, 59% | 30.4k | 30.7k | 31.2k | 32.8k, 2, 41% |
+| Pot, pace, half cut (`potSPcut`) | | | 30.2k | 15.8k | 17.1k | 18.6k | 23.6k, 3, 49% |
+
+- **The network comes back at 5:00.** The springs slime with the lower fed
+  line spreads threads and bodies over most of the map, as today's does. By
+  10:00 it has let go of the left half (both runs), and its bodies are lumps
+  on the crystals it kept.
+- **It starts faster than today** (+27%, +39% and +17% at 1:00, 2:00 and
+  5:00): births run at the pace for two minutes (167 of 173 at 1:00), then
+  food binds (58 to 81 a second against a pace of 215 to 227 from 2:00 to
+  5:00).
+- **It lives at the edge of its food.** From 2:00 on, 22 to 1,720 walkers sit
+  at zero energy at any moment (today: 0 to 34) and 2,600 to 11,300 under 0.1.
+- **A drain shows, late and as a swing.** Emptying the crystal it covered most
+  (655 cells, 651 covered) first freed room, so births jumped from 58 to 238 a
+  second and the slime grew to 53,900 by 6:00; a minute later it starved back
+  to 47,300 (1,720 at zero), then grew again. Today's slime shows almost
+  nothing (65,000 at 10:00 against 67,200 without the drain).
+- **A half cut sticks harder than today**: 36,500 at 10:00 against 54,800,
+  births 50 a second on average against today's 131. Fewer walkers drink
+  less, and the cut slime let go of crystals (5 held to 3 within a minute).
+- **Surges as today**: 38 by 10:00 against 37 (food eaten 8.8 a second
+  against 8.4).
+- **The pot with the pace is too slow** (30,200 at 5:00): every walker is
+  ready at once, so the pace's lottery mostly picks walkers inside the packed
+  body, which have no free cell.
+
+## What it means for the design
+
+Today's ceiling already works like a food budget added up for the whole
+slime (the charge it holds, times a rate, is the most walkers it keeps), with
+the walkers themselves overfed so the body has food to spread on. The game's
+behaviours were built on that spare food. Making each walker live on what it
+drinks is the more honest simulation, but it turns the slime into a different
+animal that holds less and packs more, and each behaviour would need retuning
+to get today's play back. The recommendation (the Claude Doc this report
+backs) is to make the ceiling's budget a real food sum first (crystal flow,
+pumps, upkeep), keep the walkers' spare food, and leave walker-level springs
+as a lab branch with its known path: springs, today's pace, and the readers
+of energy retuned one by one.
+
+## What the review corrected
+
+The independent review ([review.md](review.md)) found, and this page now
+says:
+
+1. The clock tested ticked only at full energy, unlike the toy's cooldown;
+   "the speed limit makes it worse" holds only for that rule.
+2. The clocked runs shrank because births fell below the ordinary death
+   rate; the "no room" reading came from a counter that assumes every ready
+   walker tries each step.
+3. The grey bands in the later stills are map walls in main's new wall look
+   (#1014), not dead slime.
+4. The lumps come from the Sprawler's shuttle needing a fed (banked) body,
+   not from food failing to reach the far body; birth at 3 lost its network
+   with no walker at zero.
+5. Springs stop at the slots, not at a food limit.
+6. Smaller: about a fifth, not a tenth, of a crystal's cells drink its whole
+   flow; "mean energy 1.54" was the toy's number; sharing's reach grows with
+   the square root of time (about 73 cells in 10 minutes).
+7. Springs triple the surge meter (it counts food eaten: 59 surges by 10:00
+   against today's 37); the pot nearly stops it (8), because it still counts
+   eating per cell.
+
+## Notes for whoever builds it
+
+From the review's reading of the pot code (`ceiling.rs`, `life`):
+
+- Divide the flow by a GPU count of fresh, ordinary walkers, not by all
+  living ones: stale walkers, specks, dormant walkers (the Sleeper) and
+  spores get nothing, so about a tenth of the flow is lost now, more on those
+  planets.
+- The pot runs inside the ceiling's once-a-second update; it must not depend
+  on the ceiling rule being on.
+- An even gain under a cap moves every walker's energy together, so every
+  rule that reads energy flips for the whole body at once: the shuttle, the
+  far smell's hunger, budding, the fed-swell look. Each needs a new key (the
+  pot's balance, or distance from food).
+- A short pot thins the body evenly, not from its far end; only withering
+  cuts from the far end.
+- The surge meter must count the pot's flow, not per-cell eating.
