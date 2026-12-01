@@ -2,10 +2,11 @@
 title: The mould at scale (the GPU plan)
 kind: mechanism
 status: open
-updated: 2026-11-12
+updated: 2026-12-01
 sources:
   - Reports/gpu-plan-2026-11-10.md
   - Reports/larder-world-roadmap-2026-11-11.md
+  - Reports/perf-survey-2026-12-01/README.md
   - Reports/slime-enemy-review-2026-11-12.md
 code:
   - BigDish
@@ -172,6 +173,13 @@ of 8 ms; the worst 1M frame was about 12 ms. The GPU dish matches the CPU's
 at 20 s (100k: 115 loops against 114) and runs 37 times as fast. Drawing,
 the census and the economy are not in those times.
 
+**A late planet today** ([performance survey](../../Reports/perf-survey-2026-12-01/README.md), 12-01):
+on the software GPU, sense, trail and scent take 58% of a planet 11 step's
+GPU time; the rules' own CPU is 1 to 2 ms a step, and blocking read-backs
+(about 7 a second there) stall the CPU and GPU on each other.
+`LARDER_COSTS=1` on a league game prints the split. His slower 4K frames
+from 11-30 evening were bot games on the PC beside his play, not the code.
+
 ## Owner's word
 
 - 2026-11-10 17:01Z: "our goal is not a realistic slime mold. It is interesting simulations that we can turn into a game." (this subject's thread)
@@ -201,5 +209,6 @@ the census and the economy are not in those times.
 
 ## Sources
 
+- [perf-survey-2026-12-01](../../Reports/perf-survey-2026-12-01/README.md): where a late step's time goes, and why his frames slowed on 11-30.
 - [gpu-plan-2026-11-10.md](../../Reports/gpu-plan-2026-11-10.md) and its [independent review](../../Reports/gpu-plan-2026-11-10/review.md).
 - [larder-world-roadmap-2026-11-11.md](../../Reports/larder-world-roadmap-2026-11-11.md): phase 4 as Larder World W0.

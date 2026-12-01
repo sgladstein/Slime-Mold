@@ -3604,6 +3604,7 @@ impl Engine {
     /// Submits `passes` (pass, workgroups) on the current side, apart from
     /// a tick (the tick count does not move): for tests of one pass.
     pub fn run(&self, shared: &Shared, passes: &[(usize, u32)]) {
+        note_run(passes.iter().map(|p| p.1 as u64).sum());
         let pipes = if self.outside { &shared.pipes } else { &shared.plain };
         let group = &self.groups[(self.done % 2) as usize];
         let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("run") });
@@ -4679,12 +4680,64 @@ pub fn world_data(d: &BigDish) -> WorldData {
 
 thread_local! {
     static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    /// Each blocking read-back's caller, with its count and its ms waited
+    /// (`read_sites`; performance thread, 12-01).
+    static SITES: std::cell::RefCell<Vec<(&'static std::panic::Location<'static>, u32, f64)>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// Blocking read-backs this thread has made (`read_back`), so a run or a
 /// test can say how often it waited on the GPU (`larder-world -- bench`).
 pub fn reads() -> usize {
     READS.with(|r| r.get())
+}
+
+/// A blocking read-back at `at` that took `ms` (its copy, the wait for the
+/// whole queue before it, and the map): counted by caller for
+/// `read_sites`.
+fn note_read(at: &'static std::panic::Location<'static>, ms: f64) {
+    SITES.with(|s| {
+        let mut s = s.borrow_mut();
+        match s.iter_mut().find(|e| std::ptr::eq(e.0, at)) {
+            Some(e) => {
+                e.1 += 1;
+                e.2 += ms;
+            }
+            None => s.push((at, 1, ms)),
+        }
+    });
+}
+
+/// **Where this thread's blocking read-backs came from** (performance
+/// thread, 12-01): each caller (`file:line`), its read-backs and the ms
+/// they waited in all, most ms first. A read-back empties the GPU's queue
+/// before it returns, so in a league game (`t_step` less `gpu_wait`) or a
+/// window's step these waits look like CPU time unless counted apart.
+pub fn read_sites() -> Vec<(String, u32, f64)> {
+    let mut v: Vec<(String, u32, f64)> = SITES.with(|s| s.borrow().iter().map(|e| (format!("{}:{}", e.0.file(), e.0.line()), e.1, e.2)).collect());
+    v.sort_by(|a, b| b.2.total_cmp(&a.2));
+    v
+}
+
+thread_local! {
+    static RUNS: std::cell::Cell<(u64, u64)> = const { std::cell::Cell::new((0, 0)) };
+}
+
+/// A submit of `Engine::run`'s own (a burst's or a tool's passes between
+/// ticks) of `groups` workgroups in all, for `runs`.
+fn note_run(groups: u64) {
+    RUNS.with(|r| r.set((r.get().0 + 1, r.get().1 + groups)));
+}
+
+/// **The engine's own submits between ticks** (performance thread, 12-01):
+/// `Engine::run`'s calls (each a command buffer of its own, mostly the
+/// gun cards' and tools' bursts) and the workgroups of 256 they dispatched.
+pub fn runs() -> (u64, u64) {
+    RUNS.with(|r| r.get())
+}
+
+/// The ms all of this thread's blocking read-backs waited (`read_sites`).
+pub fn read_ms() -> f64 {
+    SITES.with(|s| s.borrow().iter().map(|e| e.2).sum())
 }
 
 thread_local! {
@@ -4715,8 +4768,10 @@ pub fn biggest_buffer() -> u64 {
 /// `src` copied to a new staging buffer and waited for: it empties the
 /// GPU's queue, so the game's step reads through `GpuWorld`'s one packed
 /// readout instead (2026-11-12).
+#[track_caller]
 pub fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, src: &wgpu::Buffer) -> Vec<u8> {
     READS.with(|r| r.set(r.get() + 1));
+    let (at, t0) = (std::panic::Location::caller(), std::time::Instant::now());
     let size = src.size();
     let staging = device.create_buffer(&wgpu::BufferDescriptor { label: Some("read back"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
     let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
@@ -4726,6 +4781,7 @@ pub fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, src: &wgpu::Buffer)
     device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
     let bytes = staging.get_mapped_range(..).to_vec();
     staging.unmap();
+    note_read(at, t0.elapsed().as_secs_f64() * 1e3);
     bytes
 }
 
@@ -4735,8 +4791,10 @@ pub fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, src: &wgpu::Buffer)
 /// and three a walker: at 6x a planet's area one gas press took 115 ms on
 /// software Vulkan and the every-command bench's frames without a step
 /// 37.8 ms on the 1070 (2026-11-14), nearly all of it these copies.
+#[track_caller]
 pub fn read_back_range(device: &wgpu::Device, queue: &wgpu::Queue, src: &wgpu::Buffer, at: u64, len: u64) -> Vec<u8> {
     READS.with(|r| r.set(r.get() + 1));
+    let (site, t0) = (std::panic::Location::caller(), std::time::Instant::now());
     let size = len.max(4).next_multiple_of(4);
     let staging = device.create_buffer(&wgpu::BufferDescriptor { label: Some("read back"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
     let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: None });
@@ -4746,6 +4804,7 @@ pub fn read_back_range(device: &wgpu::Device, queue: &wgpu::Queue, src: &wgpu::B
     device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
     let bytes = staging.get_mapped_range(..).to_vec();
     staging.unmap();
+    note_read(site, t0.elapsed().as_secs_f64() * 1e3);
     bytes[..len as usize].to_vec()
 }
 
@@ -4828,10 +4887,14 @@ impl Gather {
     }
 
     /// `a`'s and `b`'s words at the cells, in the cells' order, waited for.
+    #[track_caller]
     pub fn read(&self, device: &wgpu::Device, queue: &wgpu::Queue, a: &wgpu::Buffer, b: &wgpu::Buffer) -> (Vec<u8>, Vec<u8>) {
+        let (at, t0) = (std::panic::Location::caller(), std::time::Instant::now());
         self.start(device, queue, a, b);
         device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
-        self.take(device).expect("a waited gather is mapped")
+        let out = self.take(device).expect("a waited gather is mapped");
+        note_read(at, t0.elapsed().as_secs_f64() * 1e3);
+        out
     }
 
     /// Whether a read is started and not yet taken.
