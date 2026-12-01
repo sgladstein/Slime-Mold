@@ -2182,6 +2182,9 @@ pub struct Engine {
     pub converts: bool,
     pub boxes: bool,
     pub outside: bool,
+    /// Whether a frame ends with the drawing's passes (`draw_passes`):
+    /// off where nothing shows the picture (`set_no_draw`).
+    pub draws: bool,
     /// Species fields (0 for none), fixed for the dish's life.
     pub nsp: u32,
     /// Walker kinds (`mix_share`): 2 with the mix on, else 1; fixed for the
@@ -2483,6 +2486,7 @@ impl Engine {
             converts: false,
             boxes: false,
             outside: false,
+            draws: !NO_DRAW.load(Ordering::Relaxed),
             nsp,
             kinds,
             exploring: s.explores(),
@@ -3184,7 +3188,9 @@ impl Engine {
         if close {
             self.squad_on = false;
         }
-        out.extend(self.draw_passes(soft).into_iter().map(|(p, g)| (p, g, s)));
+        if self.draws {
+            out.extend(self.draw_passes(soft).into_iter().map(|(p, g)| (p, g, s)));
+        }
         (out, ticked)
     }
 
@@ -4678,6 +4684,20 @@ pub fn world_data(d: &BigDish) -> WorldData {
     WorldData { ground, charge, health, pcell: d.pile_cells.clone(), piles, npiles: npiles as u32 }
 }
 
+/// Engines made from now on skip the drawing's passes (`Engine::draws`).
+static NO_DRAW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// **No drawing where nothing shows it** (performance thread, 12-01): a
+/// bot game with no view and no film (`league=`) needs nothing the
+/// `histogram`, `top` and `draw` passes write. They write only the
+/// picture (`frame`), the view's `look` words and the soft curve's top,
+/// which the trail pass reads only for a shot's wound in `look`: no rule
+/// reads any of them, so a game plays the same. On the software GPU at
+/// planet 11 `draw` alone was 3.2% of a step's GPU time.
+pub fn set_no_draw(on: bool) {
+    NO_DRAW.store(on, Ordering::Relaxed);
+}
+
 thread_local! {
     static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// Each blocking read-back's caller, with its count and its ms waited
@@ -4733,6 +4753,32 @@ fn note_run(groups: u64) {
 /// gun cards' and tools' bursts) and the workgroups of 256 they dispatched.
 pub fn runs() -> (u64, u64) {
     RUNS.with(|r| r.get())
+}
+
+thread_local! {
+    static COSTS: std::cell::RefCell<Vec<(&'static str, u64, f64)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The CPU ms since `t0` under `name` (recording a frame, submitting it):
+/// for `gpu_costs`.
+pub fn note_cost(name: &'static str, t0: std::time::Instant) {
+    let ms = t0.elapsed().as_secs_f64() * 1e3;
+    COSTS.with(|c| {
+        let mut c = c.borrow_mut();
+        match c.iter_mut().find(|e| e.0 == name) {
+            Some(e) => {
+                e.1 += 1;
+                e.2 += ms;
+            }
+            None => c.push((name, 1, ms)),
+        }
+    });
+}
+
+/// **The engine's own CPU parts** (performance thread, 12-01): name,
+/// calls, ms in all.
+pub fn gpu_costs() -> Vec<(&'static str, u64, f64)> {
+    COSTS.with(|c| c.borrow().clone())
 }
 
 /// The ms all of this thread's blocking read-backs waited (`read_sites`).
