@@ -194,6 +194,18 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   distance from slime, a front line that takes crystals, bunker at a
   choke, walls only where the map says. Next, in that order, each as a
   scored choice (his 22:28Z: flexible over static, but working first).
+- **Keep distance** (`edge=F`, 11-30, `strat/edge.rs`, on in the run plan
+  at 0.7; curve arm `noedge`): after the plan's turn the controlled
+  squad's Clear/Move/Fight walk is re-planned on the Sense grid (Dijkstra,
+  slime dear, its reach dearer the closer), walked a stretch at a time;
+  it stops 0.7 of range from slime to shoot and walks on as the slime
+  dies, and backs out first when inside that. 0.6 ms a turn (ground read
+  cached on the walls count). Smoke on lavapipe was too slow to finish
+  (step 12 at 1/13 real time); one game, step 12 Fair seed 1 at 5:00: 49
+  alive, 0 fallen. Needs the PC curve. Risk to watch: the origin siege,
+  whose stand points sit inside slime.
+- Drill script `research/drills/kite.sh` (saves at 30/60/100 s on steps
+  10-12, then `branch=` alternatives for 60 s); not run yet.
 - **League speed** (11-30, branch `claude/project-thread-ue5xye-speed`):
   the same games faster. `Sense` keeps its grid and row sums while the
   GPU grid is unchanged (`GpuWorld::held_grid_id`), `mass_near` sums row
