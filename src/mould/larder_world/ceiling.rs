@@ -12,7 +12,8 @@
 //! Once a game second the slime's ceiling is set from the crystals it
 //! **holds**: those with walkers on at least `CEILING_HELD` of their cells
 //! (smoothed over `CEILING_SMOOTH` seconds, crystal by crystal; let go
-//! under `CEILING_LET_GO`), each
+//! under `CEILING_LET_GO` while the squad guards it, and with no guard
+//! only under `Rules::ceiling_keep` covered cells), each
 //! counted by the charge it has left. Times its walkers a unit of held
 //! charge at the landing, at least `Rules::ceiling` a cell's worth. So a
 //! planet starts with its slime at its ceiling (its start plays as
@@ -90,8 +91,9 @@ pub const CEILING_LET_GO: f64 = 0.05;
 /// full control of the map and all crystals but one and then it just
 /// died, starved itself"). With no live soldier within gun range of its
 /// rim and no squad building on it, the cover a crystal needs is at most
-/// this share of the slime's walkers (`CEILING_LET_GO_SLIME` to keep it),
-/// and at least `CEILING_LEAST_CELLS` cells. Only a small slime ever meets
+/// this share of the slime's walkers (`CEILING_LET_GO_SLIME` to keep it,
+/// or since 12-01 only `Rules::ceiling_keep` cells), and at least
+/// `CEILING_LEAST_CELLS` cells. Only a small slime ever meets
 /// these before `CEILING_HELD`: at 25,000 walkers the floor is 125 cells,
 /// over the 91 its planet 2 home (905 cells) needed anyway.
 ///
@@ -112,7 +114,10 @@ pub const CEILING_LET_GO: f64 = 0.05;
 pub const CEILING_HELD_SLIME: f64 = 0.005;
 
 /// The share of the slime under which it lets an unguarded crystal go
-/// (`CEILING_HELD_SLIME`'s `CEILING_LET_GO`).
+/// (`CEILING_HELD_SLIME`'s `CEILING_LET_GO`), with `Rules::ceiling_keep`
+/// at 0 (from 12-01 an unguarded crystal is kept down to that many cells;
+/// at 33,000 walkers this share was 83 cells, so it never kept a big
+/// slime's crystal that its own 5% let go).
 pub const CEILING_LET_GO_SLIME: f64 = 0.0025;
 
 /// The fewest covered cells that take or keep an unguarded crystal: a
@@ -215,11 +220,17 @@ impl<W: World> Game<W> {
         for (j, (&cov, hold)) in c.cover.iter().zip(c.holding.iter_mut()).enumerate() {
             let n = cells.get(j).copied().unwrap_or(0) as f64;
             let mut need = n * if *hold { CEILING_LET_GO } else { CEILING_HELD };
-            // An unguarded crystal needs at most a share of the slime
-            // (not at the landing, whose density stays as it was).
+            // An unguarded crystal needs at most a share of the slime to
+            // take, and to keep only `Rules::ceiling_keep` cells, however
+            // thin the slime has spread over it (not at the landing, whose
+            // density stays as it was).
             if !first && !guarded.get(j).copied().unwrap_or(true) {
-                let slime = mould as f64 * if *hold { CEILING_LET_GO_SLIME } else { CEILING_HELD_SLIME };
-                need = need.min(slime.max(CEILING_LEAST_CELLS));
+                let slime = if *hold && r.ceiling_keep > 0.0 {
+                    r.ceiling_keep as f64
+                } else {
+                    (mould as f64 * if *hold { CEILING_LET_GO_SLIME } else { CEILING_HELD_SLIME }).max(CEILING_LEAST_CELLS)
+                };
+                need = need.min(slime);
             }
             *hold = n > 0.0 && cov >= need;
             if *hold {

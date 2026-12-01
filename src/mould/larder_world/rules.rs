@@ -734,6 +734,29 @@ pub struct Rules {
     /// as it was.
     #[serde(default)]
     pub ceiling_share: f32,
+    /// **A crystal the slime took stays its own until the squad comes for
+    /// it** (2026-12-01, the owner's "yes" to fixing the slime's size limit
+    /// collapsing when it loses its home crystal): with no soldier
+    /// guarding it (none within gun range of its rim, no building on it), a
+    /// crystal the slime holds is kept while this many of its cells are
+    /// covered (smoothed), however thin the slime has spread over it; with
+    /// a guard it is let go under `ceiling::CEILING_LET_GO` (5%) as before.
+    /// Crystals never run out from the slime's own eating (11-21), and only
+    /// the squad takes them (11-30 19:35Z: "given time (and no solider
+    /// pressure) every slime should eventually take all the crystals and
+    /// grow to max size"). 0 keeps the rule before it (a share of the
+    /// slime, `ceiling::CEILING_LET_GO_SLIME`).
+    ///
+    /// Why: on run 1796057733's planet 2 (a Sprawler, hard pip, no soldier
+    /// near) the slime spread off its 939-cell home crystal as it probed,
+    /// from 746 covered cells at 0:15 to 62 at 1:00, and a dip under the 47
+    /// that 5% keeps let it go at 1:17; at 5 to 7% cover it never met the
+    /// 10% that takes it back. Its ceiling fell from 52,927 to 31,588,
+    /// under its 33,250 walkers, so births stopped and upkeep rose x1.53;
+    /// it fell to 16,000 to 22,000 by 3:00 in each of four draws, and in
+    /// one it starved out (47 walkers at 10:00).
+    #[serde(default = "ceiling_keep_default")]
+    pub ceiling_keep: f32,
     /// **The slime surges when it has eaten** (2026-11-15, the slime-enemy
     /// thread with the game designer, after #343's fixed clock): food (in
     /// the bank's units, `charge` a food) the slime eats from its crystals
@@ -852,6 +875,15 @@ pub const CEILING_PACE: f32 = 0.005;
 
 fn ceiling_pace_default() -> f32 {
     CEILING_PACE
+}
+
+/// `Rules::ceiling_keep`'s default: the covered cells that keep a crystal
+/// nobody guards (`ceiling::CEILING_LEAST_CELLS`, the fewest that take
+/// one): a thread or a ring of a few walkers is the slime still on it.
+pub const CEILING_KEEP: f32 = 8.0;
+
+fn ceiling_keep_default() -> f32 {
+    CEILING_KEEP
 }
 
 /// `Rules::shot_spread`'s default: a quarter of the gap.
@@ -1343,6 +1375,7 @@ impl Rules {
             "ceiling_upkeep" => &mut self.ceiling_upkeep,
             "ceiling_pace" => &mut self.ceiling_pace,
             "ceiling_share" => &mut self.ceiling_share,
+            "ceiling_keep" => &mut self.ceiling_keep,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -1490,6 +1523,7 @@ impl Default for Rules {
             ceiling_upkeep: 3.0,
             ceiling_pace: ceiling_pace_default(),
             ceiling_share: 0.0,
+            ceiling_keep: ceiling_keep_default(),
             late_margin: 25.0,
             late_haste: 3.0,
             surge_food: SURGE_FOOD,
