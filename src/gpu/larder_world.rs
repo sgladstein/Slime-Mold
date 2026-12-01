@@ -1502,6 +1502,25 @@ impl World for GpuWorld {
         self.s.ceiling = n;
     }
 
+    fn spring_auto(&self) -> f32 {
+        self.s.spring_auto
+    }
+
+    /// The springs bring their own sharing and the Sprawler's fed line
+    /// (`SPRING_FLOW`, `SPRING_FED`), as the Lab's census played them.
+    fn set_spring(&mut self, spring: f32, eat: f32) {
+        self.s.spring = spring;
+        self.s.crystal_eat = self.s.crystal_eat.max(eat);
+        // Only a body that already shares (shape C does): the flow's
+        // buffers are the engine's from the start.
+        if spring > 0.0 && self.s.energy_flow > 0.0 {
+            self.s.energy_flow = self.s.energy_flow.max(super::SPRING_FLOW);
+        }
+        if spring > 0.0 {
+            self.s.thread_fed = self.s.thread_fed.min(super::SPRING_FED);
+        }
+    }
+
     /// Written to the GPU with the next step's params (`Settings::no_eat`).
     fn set_starve(&mut self, on: bool) {
         self.s.no_eat = on;
@@ -2030,6 +2049,12 @@ mod tests {
         }
         fn set_held(&mut self, held: &[bool]) {
             self.g.set_held(held)
+        }
+        fn spring_auto(&self) -> f32 {
+            self.g.spring_auto()
+        }
+        fn set_spring(&mut self, spring: f32, eat: f32) {
+            self.g.set_spring(spring, eat)
         }
         fn set_starve(&mut self, on: bool) {
             self.g.set_starve(on)
@@ -3755,6 +3780,9 @@ mod tests {
         let play = |keep: bool, ceiling: f32| {
             let mut s = race_settings(seed, scale, walkers);
             crate::gpu::set(&mut s, "crystal_keep", if keep { "1" } else { "0" }).unwrap();
+            // The counted ceiling (the switch `counted_ceiling`); food
+            // springs, the game's since 12-01, are the next test's.
+            s.spring_auto = 0.0;
             Game::new(GpuWorld::new(&device, &queue, s, scale), Rules { ceiling, ceiling_roof: 1.0, ceiling_upkeep: 1.0, ..Rules::default() }, seed)
         };
         let charge = |g: &Game<GpuWorld>| g.world.crystals().iter().map(|c| c.1 as f64).sum::<f64>();
@@ -3799,6 +3827,53 @@ mod tests {
         let want = (c.held * c.density).min(start as f64).round();
         // (No lower: a falling ceiling chases the slime down, `CEILING_FALL`.)
         assert!(c.now as f64 >= want - 1.0 && c.now as usize <= ceil, "the ceiling follows it, under the roof: {} against {want}", c.now);
+    }
+
+    /// **Food sets the slime's size** (`Settings::spring_auto`, the owner's
+    /// card of 2026-12-01 19:49Z, "On by default, old limit a switch").
+    /// The same race world as above, with the ceiling's roof at its landing
+    /// walkers, played 12 game seconds with the counted ceiling and with
+    /// the springs:
+    ///
+    /// - At landing the springs are set from the ceiling's density and the
+    ///   upkeep (`SPRING_K`), with `crystal_eat` raised so a fifth of the
+    ///   richest crystal's cells drink its flow.
+    /// - The ceiling is still worked out but caps no births: the engine's
+    ///   cap is the pace over the living walkers, where the counted
+    ///   ceiling holds it at the ceiling, and the upkeep is never raised.
+    /// - No walker holds more than `spring_bank` (2) birth energies.
+    #[test]
+    fn food_sets_the_slime_size_with_the_ceiling_only_counted() {
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (3, 1, 2_000);
+        let play = |auto: f32| {
+            let mut s = race_settings(seed, scale, walkers);
+            crate::gpu::set(&mut s, "crystal_keep", "1").unwrap();
+            s.spring_auto = auto;
+            Game::new(GpuWorld::new(&device, &queue, s, scale), Rules { ceiling: 1.0, ceiling_roof: 1.0, ceiling_upkeep: 3.0, ..Rules::default() }, seed)
+        };
+        let (mut counted, mut food) = (play(0.0), play(crate::gpu::SPRING_K));
+        let eat0 = food.world.s.crystal_eat;
+        while food.time() < 12.0 {
+            counted.step();
+            food.step();
+        }
+        let c = &food.ceiling;
+        let want = crate::gpu::SPRING_K as f64 * c.density * c.upkeep as f64;
+        eprintln!("springs: spring {:.3e} (want {want:.3e}), crystal_eat {eat0} to {}; food {} alive, cap {}, ceiling {}; counted {} alive, cap {}, ceiling {}", c.spring, food.world.s.crystal_eat, food.world.e.alive(), c.cap, c.now, counted.world.e.alive(), counted.ceiling.cap, counted.ceiling.now);
+        assert!(c.spring > 0.0 && (c.spring - want).abs() <= 1e-6 * want && food.world.s.spring == c.spring as f32, "the spring is set at landing from the density and the upkeep");
+        assert!(food.world.s.crystal_eat > eat0, "crystal_eat is raised for its drinkers");
+        assert_eq!(counted.ceiling.spring, 0.0);
+        assert!(counted.ceiling.cap <= counted.ceiling.now, "the counted ceiling caps births: cap {}, ceiling {}", counted.ceiling.cap, counted.ceiling.now);
+        // The cap was set at the last whole second from the walkers then.
+        let living = food.world.living() as f64;
+        assert!(c.cap as f64 > 0.98 * living && (c.cap > c.now || living < 0.99 * c.now as f64), "the springs' cap is the pace's over its walkers, not the ceiling's: cap {}, {living} living, ceiling {}", c.cap, c.now);
+        assert_eq!(c.factor, 1.0, "the springs never raise the upkeep");
+        let e = &food.world.e;
+        let en = crate::gpu::floats(&read_back(&e.device, &e.queue, &e.energy));
+        let most = en.iter().take(e.n as usize).fold(0.0f32, |m, &x| m.max(x));
+        let bank = food.world.s.spring_bank * food.world.s.birth_energy;
+        assert!(most > 0.0 && most <= bank * 1.0001, "no walker holds more than {bank} (two birth energies): {most}");
     }
 
     /// **Crystal hearts** (`origin.rs`; the origin of 2026-11-22 until the

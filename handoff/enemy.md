@@ -41,15 +41,18 @@ bigger bead by blows taken is the next look if he wants one.
 
 ## Now (2026-11-28 09:30Z, new thread after the account move)
 
-- **12-01 (thread "Plan the slime's behavior overhaul")**, state at 16:30Z:
-  - Springs (food sets size): tested on every slime type on Scott's PC
-    (card 02:54Z) and NOT adopted: smaller at 10:00 on 29 of 31 maps,
-    a quarter to half today's size on five types, because landings grow
-    with depth and crystal charge does not
-    ([gpu-prototype.md](../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md),
-    Batch 8; doc for Scott: [Could the slime's size come from food?](https://claude.ai/artifact/XkXch3q1DsQggJeMS5P4pq)).
-    A rate set at landing is the thread "Prototype self-adjusting slime
-    springs"'s test.
+- **12-01 (thread "Plan the slime's behavior overhaul")**, state at 20:45Z:
+  - **Food sets the size, on by default** (Scott's card 19:49Z, "On by
+    default, old limit a switch"; built by this thread from the Lab's
+    branch `claude/project-thread-rxdw12`, this PR): `Settings::spring_auto`
+    = `gpu::SPRING_K` (1; the Lab is testing 1.5 and 2 on Scott's ask
+    whether the slime can grow larger, so K is one number to raise),
+    `spring_bank` 2, `SPRING_FLOW` 0.12 and `SPRING_FED` 0.3 applied at
+    landing (`GpuWorld::set_spring`). The ceiling only logs (it still sets
+    the crystals held for part two); the endless mode keeps the counted
+    ceiling. The switch `counted_ceiling` (`spring_auto=0`) plays the old
+    game; a fifth row, so `switches::MOST_OFF` is 5 on his pick. Test: `food_sets_the_slime_size_with_the_ceiling_only_counted`.
+    [Report](../Reports/self-adjusting-springs-2026-12-01/README.md).
   - The ceiling's collapse: `Rules::ceiling_keep` 8 merged (#1031). Keep
     census (60 games): no change on seven types; on the Sprawler it fixed
     seed 42 and planet 2 maps 3 and 6, not map 2 (the slime walks off its
@@ -57,14 +60,17 @@ bigger bead by blows taken is the next look if he wants one.
     ([report](../Reports/food-flow-exploration-2026-11-30/README.md),
     *The ceiling's collapse*).
   - Part two (lost crystals smell full, specks skip held crystals, an
-    unguarded crystal taken at 40 cells) landed on (this PR, 12-01): on
-    the 1070, 30 paired games, more crystals held on 17 of 22 that
-    differed, same size
-    ([behaviour plan](../Reports/slime-behaviour-plan-2026-11-30/README.md),
-    *Part two again*). Next: re-draw Trunk and Grudge on seed 1796057742
-    (both 29% smaller under part two, one draw each; vary `at=` for a
-    new draw) and, if the loss holds, an arm with the 40-cell cap alone
-    to split it from the scent and specks.
+    unguarded crystal taken at 40 cells) merged (#1040): on the 1070, 30
+    paired games, more crystals held on 17 of 22 that differed, same size.
+    Its two small games, split early (a still at 0:45 or 1:40 parts a
+    run; later stills share the start): the Trunk's map was chaos (+27%,
+    -1%, -2% at 6:00); the Grudge's map booms then starves, in either
+    arm by draw, and on the PC's old builds in 9 of 9 part two draws
+    (20-28k at 10:00 against 55-60k); the 40-cell cap never fired, the
+    scent piece decides the boom. Not chased further: the springs replace
+    the bank the boom spends. Next: re-check the Grudge's map on the
+    springs build ([behaviour plan](../Reports/slime-behaviour-plan-2026-11-30/README.md),
+    *Part two again*; switches patch `raw/part-two-split/split.patch`).
   - Today's slime left alone (Sprawler seeds 40/41 die, Dozer and Grudge
     shrink): the thread "Make every slime grow when left alone".
   - For the Endless thread: `World::spawn_at` (a nest buds new walkers,

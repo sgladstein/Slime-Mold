@@ -1,0 +1,21 @@
+game	arm	pieces	first still s	slime/crystals 60 s	slime/crystals 120 s	slime/crystals 180 s	slime/crystals 240 s	slime/crystals 300 s	slime/crystals 360 s	slime/crystals 450 s	slime/crystals 600 s	life totals
+Grudge	all	scent 1 roam 1 cap 1	360	32018/9	33492/7	36395/7	37265/6	40720/8	44457/8			born 32526 starved 80702 withered 14261 at 360 s
+Grudge	nocap	scent 1 roam 1 cap 0	360	32018/9	33492/7	36395/7	37265/6	40720/8	44457/8			born 32526 starved 80702 withered 14261 at 360 s
+Grudge	noroam	scent 1 roam 0 cap 1	360	31382/6	33379/8	35311/7	37245/6	38582/6	42022/7			born 31037 starved 81901 withered 14193 at 360 s
+Grudge	noscent	scent 0 roam 1 cap 1	360	32009/9	33557/8	35975/8	43144/4	51663/5	48872/6			born 38690 starved 84817 withered 11995 at 360 s
+Grudge	off	scent 0 roam 0 cap 0	360	32153/9	33515/8	35771/7	42099/5	51000/4	52857/3			born 41915 starved 83675 withered 12467 at 360 s
+Grudge	all	scent 1 roam 1 cap 1	100	32018/9	33630/7	36715/8	38357/10	39179/7	43320/8			
+Grudge	all	scent 1 roam 1 cap 1	45	32018/9	33530/8	37303/5	46989/2	60552/1	47447/1			
+Grudge	all	scent 1 roam 1 cap 1	360	32018/9	33492/7	36395/7	37265/6	40720/8	44457/8			
+Grudge	off	scent 0 roam 0 cap 0	100	32153/9	33636/8	35934/6	43428/2	51293/2	47401/9			
+Grudge	off	scent 0 roam 0 cap 0	45	32153/9	33487/9	36875/6	46358/2	59992/1	49268/1			
+Grudge	off	scent 0 roam 0 cap 0	360	32153/9	33515/8	35771/7	42099/5	51000/4	52857/3			
+Trunk	all	scent 1 roam 1 cap 1	100	33759/3	24451/3	30051/5	34498/6	41305/15	49475/17			
+Trunk	all	scent 1 roam 1 cap 1	45	33759/3	24981/3	30589/3	34243/11	38349/14	43024/16			
+Trunk	all	scent 1 roam 1 cap 1	360	33759/3	24451/3	30080/3	35266/7	42149/15	50854/17			
+Trunk	nocap	scent 1 roam 1 cap 0	360	33759/3	24451/3	30080/3	35266/7	42149/15	50854/17			
+Trunk	noroam	scent 1 roam 0 cap 1	360	33780/3	25089/3	29606/3	33063/5	36442/7	39250/9			
+Trunk	noscent	scent 0 roam 1 cap 1	360	33800/3	24136/3	29845/3	34218/4	40563/12	49365/16			
+Trunk	off	scent 0 roam 0 cap 0	100	33762/3	24746/3	30070/3	34601/4	41234/13	50286/16			
+Trunk	off	scent 0 roam 0 cap 0	45	33762/3	24544/3	29124/3	32688/5	37591/13	43290/15			
+Trunk	off	scent 0 roam 0 cap 0	360	33762/3	24748/3	28916/5	32485/4	36405/10	40128/12			

@@ -301,9 +301,46 @@ software-GPU test of the scent and specks
 (`a_crystal_the_slime_does_not_hold_smells_full_and_draws_its_specks`:
 scent over the dish 6.4 times higher with no crystal held than with all
 held, no speck for a held crystal), the 40-cell take kept to 20 to keep
-when `ceiling_keep` is 0, and a guarded case in the ceiling test. Left for
-later: re-draws of the Trunk and Grudge games on seed 42 to tell a loss
-from a draw, and an arm with the cap alone.
+when `ceiling_keep` is 0, and a guarded case in the ceiling test (#1040).
+
+**The two small games, re-drawn (12-01).** A still (`at=`) parts a run
+from the step it is taken, so re-draws with their first still at 200, 240
+or 360 s share their first 3:20 and are one draw. Split early instead:
+
+| Game (seed 1796057742) | Where | First still | Without part two | Part two |
+|---|---|---|---|---|
+| Trunk (depth 3), 6:00 | cloud, main 7143878a7 | 6:00 / 0:45 / 1:40 | 40,128 / 43,290 / 50,286 | 50,854 / 43,024 / 49,475 |
+| Grudge (depth 10), 6:00 | cloud, main 7143878a7 | 6:00 / 0:45 / 1:40 | 52,857 / 49,268 / 47,401 | 44,457 / 47,447 / 43,320 |
+| Trunk, 10:00 | 1070, the census builds | 3:20, 4:00, 6:00 (one draw) | 81,047 / 80,450 / 78,863 | 56,682 / 58,463 / 58,255 |
+| Grudge, 10:00 | 1070, the census builds | 3:20, 4:00, 6:00 (one draw) | 56,534 / 54,924 / 56,991 | 44,516 / 41,340 / 42,958 |
+| Grudge, 10:00 | 1070, the census builds | 0:30 / 1:00 / 1:30 / 2:00 / 2:30 / 3:00 | 56,497 / 59,883 / 57,336 / 59,906 / 60,280 / 55,116 | 28,409 / 20,587 / 22,905 / 24,065 / 25,755 / 25,170 |
+
+- **The Trunk's loss was the draw.** Split early on the software GPU,
+  part two came out +27%, -1% and -2% at 6:00, holding as many crystals or
+  more in all three.
+- **The Grudge's map booms and starves.** In a boom its specks drop to
+  almost none, its walkers leave their crystals (one to four held at 5:00)
+  and it grows at the pace to 51,000-65,000 by 5:30, then starves (3,600 to
+  5,600 walkers at zero energy at 6:00) and falls to 20,000-36,000. On the
+  software GPU the arm without part two boomed in 3 of 3 draws and part two
+  in 1 of 3; on the 1070's census builds part two boomed in 9 of 9 and the
+  other in none, so at 10:00 part two's Grudge was 20,587-28,409 against
+  55,116-60,280. Which arm booms follows the build and the GPU, so it is
+  part two's to answer for on Scott's machine.
+- **Which piece**: split by piece on the software GPU (env switches,
+  [`raw/part-two-split/split.patch`](raw/part-two-split/split.patch), with
+  a born, starved and withered count; runs and how they were made in
+  [`raw/part-two-split/`](raw/part-two-split/README.md)): the 40-cell take never fired on
+  either map (its arm matched the full arm to the walker); on the Trunk the
+  specks piece moved it (with it 49,365 and 50,854, without 39,250 and
+  40,128); on the Grudge the scent piece decided the boom (without it
+  48,872 at 6:00 after a boom, with it 42,022 and 44,457 steady). By 6:00
+  the steady arm had born 32,526 against the boom's 41,915, and both had
+  lost about 95,000.
+- Not chased further: the same day Scott put food-driven size in the game
+  (`spring_auto`, carry of two birth energies), which replaces the
+  unbounded bank a boom spends. The Grudge's map is re-checked on that
+  build ([springs](../self-adjusting-springs-2026-12-01/README.md)).
 
 ## The plan, in outline
 

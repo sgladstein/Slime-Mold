@@ -124,8 +124,11 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// lanes (plan, rule 3). Three until 2026-12-01; four on the owner's own
 /// ask that day (19:20Z, "Can you just add it to the experiment tab in the
 /// main game?", of walls costing the slime steps, built for the endless
-/// mode), with the three rows before it standing.
-pub const MOST_OFF: usize = 4;
+/// mode), with the three rows before it standing. Five on his card of the
+/// same day (19:49Z, "On by default, old limit a switch"): food sets the
+/// slime's size and the counted ceiling it replaced stays a switch
+/// (`counted_ceiling`).
+pub const MOST_OFF: usize = 5;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -205,6 +208,16 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-12-01",
         sees: "Raids and lured slime no longer treat your walls as solid rock: they go round by a gap when it is not far, and otherwise head for the cheapest stretch of wall and eat through it, so walling everything in no longer leaves the slime with nowhere to go",
         why_off: "Built for the endless mode on the owner's card (12-01 18:10Z, \"Walls cost steps (cheapest way)\"), on there; he asked for it here as an experiment while he tries it in Endless first (19:19Z, 19:20Z)",
+    },
+    Switch {
+        key: "counted_ceiling",
+        label: "Counted size limit",
+        choices: &[Choice { name: "food", keys: &[] }, Choice { name: "counted", keys: &[("spring_auto", "0")] }],
+        default: "food",
+        lane: Lane::Enemy,
+        since: "2026-12-01",
+        sees: "The slime's size is capped by a count of the crystals it holds, as before 12-01, instead of by the food its crystals give: it banks food with no cap and refills a cut or a drain from that bank",
+        why_off: "The owner's card of 12-01 19:49Z (\"On by default, old limit a switch\"): food sets the size by default, and the counted limit stays to compare in play",
     },
 ];
 
