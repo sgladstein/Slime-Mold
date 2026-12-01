@@ -8,6 +8,8 @@ sources:
 code:
   - EndlessRules
   - Game::call_wave
+  - Game::endless_boss
+  - Game::endless_pods
   - Game::sealed
   - Game::take_shop
   - Game::time_endless
@@ -35,7 +37,7 @@ the lure's field. Between waves the nests refill it (`World::spawn_at`) up
 to its ceiling, which grows 25% of its landing size a wave held and never
 falls under that however much the squad kills; nests no soldier guards
 fill first. **Next wave** (N, or a click on the wave's pill) sets
-the wave off once the nests refill it and pays the food the pumps, drains and guards would
+the wave off once the nests refill it and pays the food the pumps and guards would
 have made in the time skipped, and a shop point for every 2 s.
 Only the beacon's fall (3,000 health) ends it; a wiped squad gets one
 soldier back at the beacon when the wave ends. The numbers are first
@@ -57,6 +59,13 @@ cheaper tools).
   through the waves (30,000 to 42,000 by 5:30, was down to 13,700).
 - 12-01 05:00Z, after his first game: waves end on kills, not a clock; the
   nests refill a slime the squad wiped; Next wave.
+- 12-01 05:40Z: two slime pods at the map's edges (`Game::endless_pods`,
+  open ground far from the beacon and the nests) wake 40% of the refill in
+  the last 15 s before every 3rd wave, and all of it while the squad's
+  guns cover every nest; every 5th wave brings a mini-boss (sapper, then
+  hunter, then pinwheel; two from wave 10) formed in the
+  slime's biggest part out of reach (`Game::endless_boss`). The HUD's
+  wave line names them ("Wave 5 with a sapper", "from the edges too").
 
 ## Owner's word
 
@@ -72,10 +81,10 @@ cheaper tools).
 
 - Whether the slime's growth (25% of its landing a wave) keeps up with a
   squad that spends a 50,000 food bank; tune from his next game.
-- Waves that change kind (one slime per game today), mini-boss waves, pods at the edges.
+- Waves that change kind (one slime per game today).
 - Tuning the beacon's health, the clock and the wave sizes in play.
-- A squad parked on every nest still kills the new slime as it wakes;
-  pods at the map's edges would give the waves somewhere else to start.
+- Pods and mini-boss waves are first numbers (every 3rd and 5th wave);
+  tune from play.
 
 ## Sources
 

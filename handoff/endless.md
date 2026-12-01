@@ -64,3 +64,39 @@ Shop gaps closed: `Shop::pane`, `Run::waves_held` deepening the pick
 (`ENDLESS_WAVES_DEEPER` 3), Bigger landing lands at the beacon
 (`Game::land_at_beacon`). Headless prints an `endless t` line a second.
 Next: edge pods (a squad on every nest kills the refill), mini-boss waves.
+
+## 12-01 05:40Z: pods and mini-boss waves
+
+`larder_world/endless_waves.rs`: `Game::endless_pods` (two spots at the
+map's edge by walking distance from the beacon, apart from the nests,
+chosen at the first second), `refill_spots` (unguarded nests; on every
+`POD_EVERY` = 3rd wave the pods take `POD_SHARE` 0.4 in the last 15 s, and
+all of it when every nest is under the squad's guns), `endless_boss`
+(every `BOSS_EVERY` = 5th wave, kinds in turn Sapper, Hunter, Pinwheel,
+formed in the biggest part out of reach, `rules.boss.kind` forced for the
+call). `wave_extra` names them on the HUD.
+
+## 12-01 06:20Z: review fixes
+
+#1030 merged (shop + refill + Next wave). Scott asked for an adversarial
+review and a bug check after the list; both ran (subagents) and their
+findings are fixed on the restarted branch with the pods/bosses commit:
+Restart rebuilds `Run::endless(seed)` (shop loot was farmable), `keep_trial`
+sells during a sale (click + Buy did nothing), Reroll/Hold test
+`selling()`, bosses only on multiples of 5 (came every wave from 5), at
+most 2 (four lumps), the beacon's pull is the lure field alone in a wave
+(a lure stole it), `under_guns` counts turrets, the call pays pumps and
+guards over 30 s (not drains), `land_upgrades` keeps the kit (sets
+`kit.rules`) and scales live soldiers' hp, the pick keeps the held/rare
+card, one refill spot a second (same-tick spawns drew the same slots),
+`over` adds armour once the slime is at its slots, end screen counts waves.
+Not done: HUD "from the edges" when pods are guarded; `endless_lines`
+reads default rules; no-`base` window loses a sale (menu=0 only).
+
+Later on the same branch: the refill picks the barest uncovered nest
+(cover from `crystal_covered_each`), within 6 nest radii, and overflows to
+the pods late in the break when every nest is packed; the slime's upkeep
+is divided by `endless_growth` (the nests' food held about 40,000 walkers
+and refill past that starved). Fast-clock films (25 s waves) end waves on
+the clock, so their marchers starve going home: judge refill only on
+real-clock films or play.

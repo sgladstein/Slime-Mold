@@ -12,7 +12,7 @@
 //! it lands comes in here (`land_upgrades`).
 
 use super::*;
-use slime_mould::mould::kit::{Kit, KitRules};
+use slime_mould::mould::kit::KitRules;
 
 impl App {
     /// Once a frame: the shop a wave's end is owed, over the paused game.
@@ -87,9 +87,18 @@ pub(super) fn land_upgrades(g: &mut Game<GpuWorld>, before: &Run, after: &Run) {
     r.squad += more;
     g.land_at_beacon(more);
     g.bank += (b.start_bank - a.start_bank).max(0.0);
-    if before.level_of("tools+") != after.level_of("tools+") {
-        let mut k = KitRules::default();
-        after.kit(&mut k);
-        g.kit = Kit::new(k);
+    // The soldiers alive now wear the new armour too (only those added
+    // after were: the review, 12-01).
+    let hp = ratio(a.hp, b.hp);
+    if (hp - 1.0).abs() > 1e-6 {
+        for s in g.soldiers.iter_mut().filter(|s| s.alive) {
+            s.hp *= hp;
+        }
     }
+    // The kit's rules again (a device body bought, cheaper tools), the
+    // mines laid and tools held kept: a new `Kit` cleared them (the bug
+    // check, 12-01).
+    let mut kb = KitRules::default();
+    after.kit(&mut kb);
+    g.kit.rules = kb;
 }
