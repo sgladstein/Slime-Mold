@@ -46,7 +46,7 @@ wave** (N, or a click on the wave's pill) calls the next early, paying
 the food the pumps and guards would have made meanwhile and a shop point
 for every 2 s. During a wave the beacon pulls the slime from the whole
 map along the lure's field (3 times a lure's lean), on which the player's walls are a long way
-round, not rock (`EndlessRules::wall_walk`: a cell of wall is worth 80
+round, not rock (`Rules::wall_walk`: a cell of wall is worth 80
 of walking, more as hardened; his card 18:10Z): it takes a gap when the
 detour is shorter, else bites through the wall's cheapest stretch.
 Only the beacon's fall (3,000 health) ends it; a wiped squad gets one
@@ -114,6 +114,7 @@ refunded. Tests: `an_endless_game_left_mid_wave_carries_on`,
 - 2026-12-01 15:28Z: "Endless mode should save your run when you quit to resume later."
 - 2026-12-01 18:05Z, after a short game: "with an open path to my base, the slime follows it, but when I built walls around everything, the slimes drive to attack my base was way down." 18:10Z card: "Walls cost steps (cheapest way)" (not: a siege at one breach point, straight at the beacon).
 - 2026-12-01 18:14Z: "I think waves should work on a timer, but the timer needs to be long enough and the slime needs to be aggressive enough that most slime has attacked and either been killed or killed you by the time the timer is up ... There is no "pre-specified" break between waves. You only get a break if you kill all the slime and it isn't time for the next wave yet. Otherwise, the current system could be gamed by killing most of the slime but keeping just enough alive to not end the wave and then you sit and collect food with just a small amount of slime (that is no threat) left in the map."
+- 2026-12-01 19:19Z, of walls costing steps: "this is fine for now, but we will likely want to move this to the main game but let me test it in endless first"; 19:20Z: "Can you just add it to the experiment tab in the main game?" (the row `walls_cost`).
 - 2026-12-01 01:12Z: "the slime will need some slight changes to motivate them to get to the building. Otherwise, in a normal game while there are raids the majority of the slime stay back."
 
 ## Open

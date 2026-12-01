@@ -140,7 +140,7 @@ walls, so planets are unchanged), `Game::wall_walk` (per fine cell: 80
 fine cells of walking at a plain wall's health, x `wall_full(level)`
 over a plain wall's) and `Game::walled_way` (endless only, none with no
 wall standing), used for the beacon's pull and every endless raid. Key
-`set=endless_wall_walk=N` (0: walls are rock again). Test
+`set=wall_walk=N` (0: walls are rock again; since 19:30Z a `Rules` field, the Experiments row `walls_cost` on planets). Test
 `walls_cost_steps_and_a_short_gap_wins`. Films (seed 7, idle, ring of 8
 walls round the beacon, wave 1 at 20 s): first kills before 1:40 against
 between 1:40 and 2:20 with walls as rock, east wall eaten through by

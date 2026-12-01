@@ -121,8 +121,11 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 }
 
 /// The most switches that may be off their built form at once, across all
-/// lanes (plan, rule 3).
-pub const MOST_OFF: usize = 3;
+/// lanes (plan, rule 3). Three until 2026-12-01; four on the owner's own
+/// ask that day (19:20Z, "Can you just add it to the experiment tab in the
+/// main game?", of walls costing the slime steps, built for the endless
+/// mode), with the three rows before it standing.
+pub const MOST_OFF: usize = 4;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -139,8 +142,8 @@ pub const MOST_OFF: usize = 3;
 /// count stops the build.
 pub const SETTLING: bool = false;
 
-// The count, held by the compiler: with `SETTLING` false, a fourth row
-// does not build.
+// The count, held by the compiler: with `SETTLING` false, a row past
+// `MOST_OFF` does not build.
 const _: () = assert!(SETTLING || SWITCHES.len() <= MOST_OFF, "more switches are declared than the plan allows (MOST_OFF): settle one (on, a tier's trait, or deleted) before adding another");
 
 /// **The list.** It began as ROADMAP's "Switches that are off" table of
@@ -192,6 +195,16 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-11-28",
         sees: "Your soldiers leave a faint cream trail on the ground that fades in a few seconds; slime that smells it charges your nearest soldier at twice its pace, and half the slime it touches rushes in too",
         why_off: "The scent thread's experiment, which the owner chose to keep as a switch (11-28 18:28Z: \"As an Experiments switch\"); since his 11-29 pick (\"It charges you\") it wiped the planet 2 bots sooner on 10 of 10 paired games",
+    },
+    Switch {
+        key: "walls_cost",
+        label: "Walls cost steps",
+        choices: &[OFF, on(&[("set:wall_walk", "80")])],
+        default: "off",
+        lane: Lane::Enemy,
+        since: "2026-12-01",
+        sees: "Raids and lured slime no longer treat your walls as solid rock: they go round by a gap when it is not far, and otherwise head for the cheapest stretch of wall and eat through it, so walling everything in no longer leaves the slime with nowhere to go",
+        why_off: "Built for the endless mode on the owner's card (12-01 18:10Z, \"Walls cost steps (cheapest way)\"), on there; he asked for it here as an experiment while he tries it in Endless first (19:19Z, 19:20Z)",
     },
 ];
 

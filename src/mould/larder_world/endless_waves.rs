@@ -21,7 +21,6 @@
 //!   Hunter and the Pinwheel come for the squad (the brainstorm's roster
 //!   put the Sapper first, "Sapper at the walls").
 
-use super::raids::{round_walk_walls, Way};
 use super::{BossCause, BossKind, Endless, Game, Kind, World};
 
 /// Every this many waves the pods wake `POD_SHARE` of the slime's size, in the
@@ -226,120 +225,5 @@ impl<W: World> Game<W> {
             }
         }
         self.rules.boss.kind = forced;
-    }
-
-    /// **Walls cost steps** (the owner's card, 2026-12-01 18:10Z): the
-    /// walking each closed fine cell of the player's walls is worth to the
-    /// slime's ways to the beacon (`raids::round_walk_walls`),
-    /// `EndlessRules::wall_walk` fine cells at a plain wall's health and
-    /// as much more as the wall is hardened (`Game::wall_full`), 0 off a
-    /// wall. Doors are walls to the slime. Rubble is open ground already.
-    /// Empty off the mode, at a `wall_walk` of 0, or with no wall standing.
-    fn wall_walk(&self, ground: &[bool]) -> Vec<u32> {
-        let k = self.rules.endless.wall_walk;
-        let (w, h) = self.world.size();
-        if !self.rules.endless.on || k <= 0.0 || ground.len() != w * h {
-            return Vec::new();
-        }
-        let walls: Vec<usize> = (0..self.buildings.len()).filter(|&b| self.buildings[b].alive && matches!(self.buildings[b].kind, Kind::Wall { .. })).collect();
-        if walls.is_empty() {
-            return Vec::new();
-        }
-        let s = self.s();
-        let plain = self.wall_full(1).max(1.0);
-        let mut out = vec![0u32; w * h];
-        for b in walls {
-            let cost = (k * self.wall_full(self.buildings[b].level) / plain).round().max(1.0) as u32;
-            let (a, z) = self.wall_band(b);
-            for i in super::wall_footprint(s, (w, h), (a.0 / s, a.1 / s), (z.0 / s, z.1 / s), self.rules.wall_width) {
-                if !ground[i] {
-                    out[i] = out[i].max(cost);
-                }
-            }
-        }
-        out
-    }
-
-    /// The slime's walking distance to `to` (fine cells) with the player's
-    /// walls crossed at their cost (`wall_walk`), out to `limit` fine cells
-    /// of walking, built off the frame; None off the mode or with no wall,
-    /// where the plain ways stand. Walls had closed the ways: walled in,
-    /// the beacon's field held nothing outside them, the calm slime felt no
-    /// pull at all and the march went at the beacon in a straight line
-    /// (`raids::down_way` with no way), so the owner's base drew little
-    /// once he had walled it (his 12-01 18:05Z note).
-    pub(super) fn walled_way(&self, to: (f32, f32), limit: u32) -> Option<Way> {
-        let (ground, w, h) = self.slime_ground()?;
-        let walls = self.wall_walk(&ground);
-        if walls.is_empty() {
-            return None;
-        }
-        let at = super::raid_cell(to, (w, h));
-        Some(Way::start_with(move || round_walk_walls(&ground, &walls, w, h, &[(at, 0)], limit)))
-    }
-
-    /// The beacon's pull in a wave (`time_lure_paths`): its walking
-    /// distance out to `reach` fine cells, walls crossed at their cost
-    /// (`wall_walk`), steepened `EndlessRules::pull` times so the calm
-    /// slime leans toward it that much harder than toward a lure (a
-    /// walker leans by the field's fall across its sensors, x the lure's
-    /// weight).
-    pub(super) fn beacon_way(&self, to: (f32, f32), reach: u32) -> Option<Way> {
-        let (ground, w, h) = self.slime_ground()?;
-        let walls = self.wall_walk(&ground);
-        let k = self.rules.endless.pull.max(0.0);
-        let at = super::raid_cell(to, (w, h));
-        Some(Way::start_with(move || {
-            let mut d = round_walk_walls(&ground, &walls, w, h, &[(at, 0)], reach);
-            if k != 1.0 {
-                for v in d.iter_mut().filter(|v| **v != u32::MAX) {
-                    *v = (*v as f32 * k).min(u32::MAX as f32 / 2.0) as u32;
-                }
-            }
-            d
-        }))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::super::raids::{round_walk, round_walk_walls};
-
-    /// **Walls cost steps** (`round_walk_walls`): a wall 4 fine cells thick
-    /// down a field with a gap at its far end. Rock to the way (no cost),
-    /// the far side is reached only round by the gap; at a low cost the
-    /// way goes straight through the wall, cheaper than the gap; at a high
-    /// one, round by the gap as through rock; and with no wall given the
-    /// search is the lure's own.
-    #[test]
-    fn walls_cost_steps_and_a_short_gap_wins() {
-        let (w, h) = (80usize, 40usize);
-        let mut open = vec![true; w * h];
-        let mut walls = vec![0u32; w * h];
-        for y in 0..34 {
-            for x in 40..44 {
-                open[y * w + x] = false;
-            }
-        }
-        let mut field = |cost: u32| {
-            for y in 0..34 {
-                for x in 40..44 {
-                    walls[y * w + x] = cost;
-                }
-            }
-            round_walk_walls(&open, &walls, w, h, &[(70, 0)], u32::MAX)
-        };
-        let rock = round_walk(&open, w, h, &[70], u32::MAX);
-        let block = |x: usize, y: usize| (y / 2) * w.div_ceil(2) + x / 2;
-        let far = block(10, 2);
-        assert!(rock[far] != u32::MAX, "round by the gap");
-        assert!(rock[block(41, 10)] == u32::MAX, "the wall itself is closed as rock");
-        let cheap = field(2);
-        assert!(cheap[far] + 15 < rock[far], "a cheap wall is crossed: {} against {} round", cheap[far], rock[far]);
-        assert!(cheap[block(41, 10)] != u32::MAX, "the wall is on the way");
-        let dear = field(100);
-        assert_eq!(dear[far], rock[far], "a dear wall: round by the gap");
-        assert!(dear[block(41, 10)] > rock[far], "its cells cost more than the way round");
-        assert_eq!(round_walk_walls(&open, &[], w, h, &[(70, 0)], 60), round_walk(&open, w, h, &[70], 60), "no walls: the lure's search");
     }
 }

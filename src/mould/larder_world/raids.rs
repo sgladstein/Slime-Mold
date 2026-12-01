@@ -841,10 +841,13 @@ impl<W: World> Game<W> {
         }
         let far = if beacon.is_some() { self.rules.endless.pull_reach } else { 0.0 };
         let reach = (self.rules.lure_reach.max(far).max(0.0) * self.world.scale()) as u32;
-        // The beacon's way crosses the player's walls at a cost
-        // (`Game::beacon_way`): closed by them, a walled-in base pulled
+        // The way crosses the player's walls at a cost where they cost
+        // steps (`wall_ways.rs`): closed by them, a walled-in base pulled
         // nothing.
-        let walled = beacon.and_then(|b| self.beacon_way(b, reach));
+        let walled = match beacon {
+            Some(b) => self.beacon_way(b, reach),
+            None => self.walled_way(lures.clone(), reach),
+        };
         self.raids.lure_way = Some(walled.unwrap_or_else(|| Way::start_lures(self.slime_ground(), lures, reach)));
         self.raids.lure_set = true;
     }
@@ -968,9 +971,10 @@ impl<W: World> Game<W> {
     /// reach. It goes at the next game second (`time_raids`).
     pub(super) fn send_raid(&mut self, aim: RaidAim, to: (f32, f32), size: f32, share: f32, last_stand: bool) {
         let (reach, held) = if size.is_finite() { self.raid_reach(to, size * self.world.mass() as f32 / share.max(1e-3)) } else { (1.0e4, self.world.mass() as u32) };
-        // In the endless mode its way crosses the player's walls at a cost
-        // (`Game::walled_way`).
-        let way = self.walled_way(to, u32::MAX).unwrap_or_else(|| Way::start(self.slime_ground(), super::raid_cell(to, self.world.size())));
+        // Where walls cost steps its way crosses them at a cost
+        // (`wall_ways.rs`).
+        let cell = super::raid_cell(to, self.world.size());
+        let way = self.walled_way(vec![cell], u32::MAX).unwrap_or_else(|| Way::start(self.slime_ground(), cell));
         self.raids.pending = Some((Raid { tick: self.world.ticks(), aim, to, reach, size, held, share, last_stand }, way));
     }
 

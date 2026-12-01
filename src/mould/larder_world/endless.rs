@@ -140,13 +140,6 @@ pub struct EndlessRules {
     /// walkers to 16,400 in 20 s with 2,500 shot) and wave 1 took 5
     /// health off the beacon.
     pub march_upkeep: f32,
-    /// What a fine cell of the player's wall is worth to the slime's way
-    /// to the beacon, in fine cells of walking, at a plain wall's health
-    /// (more as hardened, `Game::wall_walk`): its way goes by a gap when
-    /// the gap's detour is shorter, else at the wall's cheapest stretch,
-    /// which it packs against and bites through (the owner's card,
-    /// 2026-12-01 18:10Z). 0 makes walls rock to it again, as on a planet.
-    pub wall_walk: f32,
 }
 
 impl Default for EndlessRules {
@@ -168,7 +161,6 @@ impl Default for EndlessRules {
             grow: 0.25,
             pace: 0.03,
             march_upkeep: 0.25,
-            wall_walk: 80.0,
         }
     }
 }
