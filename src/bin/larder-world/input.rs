@@ -443,6 +443,9 @@ impl App {
                     // all at wave 0 (the adversarial review, 12-01: buy at
                     // wave 5, restart when the beacon is low, farm).
                     if let Some(seed) = self.run.as_ref().filter(|r| r.endless).map(|r| r.seed) {
+                        // And its save goes: Endless on the menu would
+                        // carry on the game given up.
+                        self.drop_endless();
                         let r = Run::endless(seed);
                         self.run = Some(r.clone());
                         self.args.run = Some(r);

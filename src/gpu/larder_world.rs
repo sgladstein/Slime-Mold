@@ -672,6 +672,12 @@ impl GpuWorld {
             self.waits += 1;
             self.wait_ms += t0.elapsed().as_secs_f64() * 1e3;
         }
+        // A save's writer thread polls the same device (`snap`'s
+        // `Copies::bytes`, the autosave and F9 since #1013) and may be the
+        // one running this map's callback: the wait above can return before
+        // that thread sets the flag. Seen in CI 12-01 ("the readout mapped",
+        // an endless autosave written while the game stepped on).
+        settle(&self.e.device, &self.ro.ready);
         assert!(self.ro.ready.load(Ordering::Acquire), "the readout mapped");
         let words: Vec<u32> = self.ro.buf.get_mapped_range(..).chunks_exact(4).map(|b| u32::from_le_bytes(b.try_into().unwrap())).collect();
         self.ro.buf.unmap();
@@ -684,6 +690,7 @@ impl GpuWorld {
                 // callback may come a poll later.
                 if !self.setc.ready.load(Ordering::Acquire) {
                     self.e.device.poll(wgpu::PollType::Wait { submission_index: index, timeout: None }).expect("poll");
+                    settle(&self.e.device, &self.setc.ready);
                 }
                 if self.setc.ready.swap(false, Ordering::AcqRel) {
                     let cells: Vec<u32> = sb.get_mapped_range(..).chunks_exact(4).map(|b| u32::from_le_bytes(b.try_into().unwrap())).collect();
@@ -1731,6 +1738,17 @@ impl GpuWorld {
         let (y0, y1) = (cells.first()? / w, cells.last()? / w);
         let bytes = crate::gpu::read_back_range(&self.e.device, &self.e.queue, &self.e.health, (y0 * w * 4) as u64, ((y1 - y0 + 1) * w * 4) as u64);
         Some((y0, bytes.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()))
+    }
+}
+
+/// Waits a little for a map's callback that another thread's poll is
+/// running (`GpuWorld::take`): polls and yields until `flag` is set, for at
+/// most about a second.
+fn settle(device: &wgpu::Device, flag: &AtomicBool) {
+    let t0 = Instant::now();
+    while !flag.load(Ordering::Acquire) && t0.elapsed().as_secs_f32() < 1.0 {
+        let _ = device.poll(wgpu::PollType::Poll);
+        std::thread::yield_now();
     }
 }
 
@@ -6161,3 +6179,4 @@ mod tests {
         assert_eq!(worst, 0, "{worst} spores over a wall later");
     }
 }
+
