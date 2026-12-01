@@ -289,6 +289,14 @@ pub trait World {
     fn spore_flight(&self) -> f32 {
         0.0
     }
+    /// **A nest buds** (Endless, 2026-12-01, the Endless thread's ask: a
+    /// sealed nest the slime has left grows new slime on its own): up to
+    /// `n` empty walker slots wake as ordinary walkers in cells within `r`
+    /// dish cells of `at` (fine cells) where a child could land, on half
+    /// `birth_at`. Fewer land where the cells are full. The pace (how many,
+    /// how often, only while a nest is bare) is the caller's. A world that
+    /// cannot (the CPU engine, which takes no new slime rules) ignores it.
+    fn spawn_at(&mut self, _at: (f32, f32), _r: f32, _n: u32) {}
     /// The charge the slime has eaten in all without emptying a crystal
     /// (the GPU's `crystal_keep`, 2026-11-21); 0 where eating empties
     /// crystals, as the charge they lose says what was eaten.

@@ -1460,6 +1460,20 @@ impl World for GpuWorld {
         self.s.step * self.s.spore_speed
     }
 
+    /// A nest buds (`World::spawn_at`): each empty slot wakes with chance
+    /// `n` / the empty slots as the last readout counted them, so about `n`
+    /// land, fewer where the cells are full.
+    fn spawn_at(&mut self, at: (f32, f32), r: f32, n: u32) {
+        let free = (self.e.n as usize).saturating_sub(self.living);
+        if n == 0 || free == 0 || r <= 0.0 {
+            return;
+        }
+        self.flush();
+        let sc = self.e.dish.p.scale as f32;
+        let p = (n as f32 / free as f32).min(1.0);
+        self.e.spawn_pass(&self.shared, &self.s, at.0 / sc, at.1 / sc, r, p);
+    }
+
     fn slime_ate(&self) -> f64 {
         self.ate
     }
@@ -4616,6 +4630,55 @@ mod tests {
         assert!(k3 < k0, "kills in 1 s: {k0} at level 0, {k3} with level 3 crystals");
     }
 
+    /// **A nest buds** (`World::spawn_at`, Endless 2026-12-01): on a race
+    /// world, a call for 200 new walkers within 12 dish cells of a living
+    /// walker wakes about that many empty slots, every one of them in the
+    /// disc, on half birth energy, and they live on (against the same world
+    /// with no nest); a call for none or with no radius wakes nothing.
+    #[test]
+    fn a_nest_buds_new_slime_in_its_disc() {
+        use crate::gpu::floats;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 2_000);
+        let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), Rules::default(), seed);
+        while g.time() < 1.0 {
+            g.step();
+        }
+        let read = |g: &Game<GpuWorld>| {
+            let e = &g.world.e;
+            (floats(&read_back(&e.device, &e.queue, &e.walkers)), floats(&read_back(&e.device, &e.queue, &e.energy)))
+        };
+        let (wk, en) = read(&g);
+        let n = g.world.e.n as usize;
+        let k0 = (0..n).find(|&q| en[q] >= 0.0).expect("a living walker");
+        let at = (wk[4 * k0], wk[4 * k0 + 1]);
+        let before = g.world.e.alive();
+        g.world.spawn_at(at, 12.0, 0);
+        g.world.spawn_at(at, 0.0, 200);
+        assert_eq!(g.world.e.alive(), before, "none asked for, or no disc: nothing wakes");
+        g.world.spawn_at(at, 12.0, 200);
+        let (wk2, en2) = read(&g);
+        let woke: Vec<usize> = (0..n).filter(|&q| en[q] < 0.0 && en2[q] >= 0.0).collect();
+        eprintln!("nest: {before} living, {} woke round ({:.1}, {:.1})", woke.len(), at.0, at.1);
+        assert!((120..=280).contains(&woke.len()), "about 200 wake: {}", woke.len());
+        let r = 12.0 * scale as f32;
+        for &q in &woke {
+            let d = (wk2[4 * q] - at.0).hypot(wk2[4 * q + 1] - at.1);
+            assert!(d <= r + 1.0, "slot {q} woke {d:.1} from the nest, past {r}");
+            assert!((en2[q] - g.world.s.birth_energy * 0.5).abs() < 1e-4, "on half birth energy: {}", en2[q]);
+        }
+        // They live on: against the same world with no nest, 2 s on (by
+        // count, as the walker sort moves slots).
+        let mut h = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), Rules::default(), seed);
+        for x in [&mut g, &mut h] {
+            while x.time() < 3.0 {
+                x.step();
+            }
+        }
+        let (a, b) = (g.world.e.alive(), h.world.e.alive());
+        eprintln!("nest: 2 s on, {a} living against {b} with no nest");
+        assert!(10 * (a as i64 - b as i64) >= 6 * woke.len() as i64, "and they live on: {a} against {b}, {} woke", woke.len());
+    }
     /// **Plants and their fire run on the GPU as on the CPU** (2026-11-14,
     /// `mould::plants`): a map with plants of all four kinds, sparse so
     /// they spread, run side by side; a burn lit at 3 s. The plants,

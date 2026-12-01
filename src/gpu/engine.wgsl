@@ -4822,10 +4822,55 @@ fn calm(@builtin(global_invocation_id) gid: vec3<u32>) {
 // host's f32, so both engines multiply the same numbers). Counted in the
 // gas header's word 3. A push (`kir` 1, 2026-11-16; `squad::Burst::push`):
 // every one flies along the heading `kcr` for the whole `kcs` steps.
+// **A nest buds** (`kir` 3, `Engine::spawn_pass`, Endless 2026-12-01):
+// empty slot k wakes with chance `kalarm` as an ordinary walker at a spot
+// drawn evenly in the disc of `kar` round (`kx`, `ky`), where a child could
+// land (`breed`'s tests), on half `birth_at`; made as `born` makes a child
+// with no parent: the slime's species and first kind, its level the
+// crystal's it lands on, its news fresh. The crowd is held by the add
+// itself: a slot that finds the cell full takes its add back.
+fn spawn_one(k: u32) {
+    if (!growth() || lives(k)) { return; }
+    let t = S.t;
+    if (unit(keyed(P.s_birth ^ 0x5EED5EEDu, t, k)) >= P.kalarm) { return; }
+    let a = unit(keyed(P.s_birth ^ 0x5EED0001u, t, k)) * TAU;
+    let d = sqrt(unit(keyed(P.s_birth ^ 0x5EED0002u, t, k))) * P.kar;
+    let x = P.kx + cos(a) * d;
+    let y = P.ky + sin(a) * d;
+    let j = cell(x, y);
+    if (j == NONE || agar[j] == 0u || soil(j) == SOIL_BARREN || soil(j) == SOIL_DEEP || charred(j) || crater_shut(j)) { return; }
+    if (wall_between(P.kx, P.ky, x, y) != NONE) { return; }
+    let cr = crowd_of(0u);
+    let o = atomicAdd(&occ[j], 1u);
+    if (cr > 0u && o >= cr) {
+        atomicSub(&occ[j], 1u);
+        return;
+    }
+    energy[k] = P.birth_at * 0.5;
+    walkers[k] = vec4<f32>(x, y, unit(keyed(P.s_birth ^ 0x5EED0003u, t, k)) * TAU, 0.0);
+    if (explore() > 0u) { age[k] = 0u; }
+    if (P.sick_steps > 0u) { sick[k] = 0u; }
+    atomicStore(&news[gas_base() + GAS_SLOTS + k], 0u);
+    atomicStore(&news[mind_at() + k], 0u);
+    if (nsp() > 0u || mixes() || cycles()) { spec[k] = 0u; }
+    if (P.wither > 0.0 || P.panic > 0.0) { atomicStore(&news[k], t); }
+    var lv = 0u;
+    let pg = ground[j] & PILE_BITS;
+    if (pg != 0u && pg <= P.npiles && piles[pg - 1u]._c != 0u) { lv = min(piles[pg - 1u]._c - 1u, 7u); }
+    set_dense(k, lv << GRADE_SHIFT);
+    if (P.crust_at > 0u) { set_put(k, 0u); }
+    atomicAdd(&news[gas_base() + 3u], 1u);
+}
+
 @compute @workgroup_size(256)
 fn fling(@builtin(global_invocation_id) gid: vec3<u32>) {
     let k = gid.x;
-    if (k >= P.n || !lives(k)) { return; }
+    if (k >= P.n) { return; }
+    if (P.kir > 2.5) {
+        spawn_one(k);
+        return;
+    }
+    if (!lives(k)) { return; }
     let w = spec[k];
     let st = (w >> 9u) & 3u;
     if (st != L_WALKER && st != L_DORMANT) { return; }
