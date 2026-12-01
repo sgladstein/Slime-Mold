@@ -531,14 +531,46 @@ pub(super) fn round_walk(agar: &[bool], w: usize, h: usize, from: &[u32], limit:
 /// ring's buckets still hold every distance left to settle; two places in
 /// one block keep the nearer start.
 pub(super) fn round_walk_from(agar: &[bool], w: usize, h: usize, from: &[(u32, u32)], limit: u32) -> Vec<u32> {
+    round_walk_walls(agar, &[], w, h, from, limit)
+}
+
+/// `round_walk_from` where a player's wall is no rock but a long way
+/// round (the endless mode, 2026-12-01; the owner's 18:05Z note: walled
+/// in, the slime's drive to his base "was way down", since walls closed
+/// the beacon's field and nothing outside them was pulled at all; his
+/// card 18:10Z, "Walls cost steps (cheapest way)"). `walls[i]` is the
+/// walking a closed fine cell `i` of wall is worth (fine cells), 0 where
+/// it is no wall; empty, none is. A block whose closed cells are all
+/// wall is crossed at its dearest cell's worth a fine cell, so the way
+/// goes by an open gap when the gap's detour is shorter than the wall,
+/// else straight at the wall's cheapest stretch, where the slime packs
+/// against it and bites through. A block with any other closed cell
+/// (rock, a crystal's rim) stays closed. Starts take only open blocks.
+pub(super) fn round_walk_walls(agar: &[bool], walls: &[u32], w: usize, h: usize, from: &[(u32, u32)], limit: u32) -> Vec<u32> {
     use crate::mould::big::UNITS_REACH;
     let b = RAID_BLOCK;
     let (bw, bh) = (w.div_ceil(b), h.div_ceil(b));
     // The open blocks: every fine cell agar.
     let mut open = vec![true; bw * bh];
+    // With walls: each block's extra cost (fifths of a block, the units
+    // below) and whether it holds a closed cell that is no wall.
+    let walled = walls.len() == agar.len();
+    let mut extra = if walled { vec![0u32; bw * bh] } else { Vec::new() };
+    let mut rock = if walled { vec![false; bw * bh] } else { Vec::new() };
     for (i, &a) in agar.iter().enumerate() {
         if !a {
-            open[((i / w) / b) * bw + (i % w) / b] = false;
+            let q = ((i / w) / b) * bw + (i % w) / b;
+            open[q] = false;
+            if walled {
+                // A block is `b` fine cells across, a straight step 5
+                // fifths: crossing `b` fine cells of wall each worth
+                // `walls[i]` fine cells is 5 x `walls[i]` fifths more.
+                if walls[i] > 0 {
+                    extra[q] = extra[q].max(walls[i].saturating_mul(5));
+                } else {
+                    rock[q] = true;
+                }
+            }
         }
     }
     let r = UNITS_REACH as i64;
@@ -575,6 +607,21 @@ pub(super) fn round_walk_from(agar: &[bool], w: usize, h: usize, from: &[(u32, u
     for y in 0..bh {
         pad[(y + 2) * pw + 2..(y + 2) * pw + 2 + bw].copy_from_slice(&open[y * bw..(y + 1) * bw]);
     }
+    // A wall's blocks are ground at their cost (`pex`, on the padded grid).
+    let mut pex: Vec<u32> = Vec::new();
+    if walled {
+        pex = vec![0; pad.len()];
+        for y in 0..bh {
+            for x in 0..bw {
+                let q = y * bw + x;
+                if !open[q] && !rock[q] && extra[q] > 0 {
+                    let s = (y + 2) * pw + x + 2;
+                    pad[s] = true;
+                    pex[s] = extra[q];
+                }
+            }
+        }
+    }
     let mut pd = vec![u32::MAX; pad.len()];
     let p = pw as isize;
     // (offset, cost, the two blocks it crosses; a straight step crosses
@@ -593,14 +640,15 @@ pub(super) fn round_walk_from(agar: &[bool], w: usize, h: usize, from: &[(u32, u
         moves.push((dy * p + dx, 11, sy * p + sx, dy.signum() * p + dx.signum()));
     }
     // Moves cost 5 to 11, so twelve buckets in a ring hold every distance
-    // still to settle.
-    let mut ring: [Vec<u32>; 12] = Default::default();
+    // still to settle; with a wall's cost on top, that many more.
+    let n = 12 + pex.iter().copied().max().unwrap_or(0) as usize;
+    let mut ring: Vec<Vec<u32>> = vec![Vec::new(); n];
     let mut left = 0usize;
     let mut next = 0usize;
     let mut at = 0u32;
     let last = limit.saturating_mul(5) / b as u32 + 5;
     while (left > 0 || next < starts.len()) && at <= last {
-        let slot = (at % 12) as usize;
+        let slot = at as usize % n;
         while next < starts.len() && starts[next].1 <= at {
             let q = starts[next].0;
             let s = (q / bw + 2) * pw + q % bw + 2;
@@ -623,10 +671,12 @@ pub(super) fn round_walk_from(agar: &[bool], w: usize, h: usize, from: &[(u32, u
                 if !pad[j] || !pad[(q + s1) as usize] || !pad[(q + s2) as usize] {
                     continue;
                 }
-                let nd = at + c;
+                // A move into or across a wall pays its dearest block.
+                let x = if walled { pex[j].max(pex[(q + s1) as usize]).max(pex[(q + s2) as usize]) } else { 0 };
+                let nd = at + c + x;
                 if nd < pd[j] {
                     pd[j] = nd;
-                    ring[(nd % 12) as usize].push(j as u32);
+                    ring[nd as usize % n].push(j as u32);
                     left += 1;
                 }
             }
@@ -791,7 +841,11 @@ impl<W: World> Game<W> {
         }
         let far = if beacon.is_some() { self.rules.endless.pull_reach } else { 0.0 };
         let reach = (self.rules.lure_reach.max(far).max(0.0) * self.world.scale()) as u32;
-        self.raids.lure_way = Some(Way::start_lures(self.slime_ground(), lures, reach));
+        // The beacon's way crosses the player's walls at a cost
+        // (`Game::walled_way`): closed by them, a walled-in base pulled
+        // nothing.
+        let walled = beacon.and_then(|b| self.walled_way(b, reach));
+        self.raids.lure_way = Some(walled.unwrap_or_else(|| Way::start_lures(self.slime_ground(), lures, reach)));
         self.raids.lure_set = true;
     }
 
@@ -914,7 +968,9 @@ impl<W: World> Game<W> {
     /// reach. It goes at the next game second (`time_raids`).
     pub(super) fn send_raid(&mut self, aim: RaidAim, to: (f32, f32), size: f32, share: f32, last_stand: bool) {
         let (reach, held) = if size.is_finite() { self.raid_reach(to, size * self.world.mass() as f32 / share.max(1e-3)) } else { (1.0e4, self.world.mass() as u32) };
-        let way = Way::start(self.slime_ground(), super::raid_cell(to, self.world.size()));
+        // In the endless mode its way crosses the player's walls at a cost
+        // (`Game::walled_way`).
+        let way = self.walled_way(to, u32::MAX).unwrap_or_else(|| Way::start(self.slime_ground(), super::raid_cell(to, self.world.size())));
         self.raids.pending = Some((Raid { tick: self.world.ticks(), aim, to, reach, size, held, share, last_stand }, way));
     }
 
