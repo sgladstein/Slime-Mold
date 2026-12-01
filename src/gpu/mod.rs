@@ -71,10 +71,14 @@ pub const DRAW_SLEEP_DIE: u32 = 118;
 
 /// **The food multiplier** (`Settings::spring_auto`, K): the springs give
 /// K times the food that keeps the counted ceiling's walkers, so a bigger K
-/// grows every slime type bigger together. 1 since the owner's card of
-/// 2026-12-01 19:49Z; the Lab is trying 1.5 and 2 on his ask whether the
-/// slime can grow larger. One number to raise; `spring_auto=K` tries one.
-pub const SPRING_K: f32 = 1.0;
+/// grows every slime type bigger together. On since the owner's card of
+/// 2026-12-01 19:49Z at 1; 1.5 since the Lab's round three on his 19:51Z
+/// ask whether the slime can grow larger (slime alone, 22 seeds at 10:00
+/// over the counted size: median 0.93 at 1, 1.04 at 1.5, 1.08 at 2; bigger
+/// on 8, 14, 15). Twice the food is not twice the slime: most slimes are
+/// still growing at 10:00, held by the pace, so K sets where it settles and
+/// `ceiling_pace` how soon. One number to raise; `spring_auto=K` tries one.
+pub const SPRING_K: f32 = 1.5;
 /// With springs, the body shares its food faster (`energy_flow` at least
 /// this; shape C's own is 0.05): the walkers on a crystal fill to their
 /// carry and the rest must reach the body off it. The Lab's planet 1 runs
@@ -3142,6 +3146,30 @@ impl Engine {
         let stamps = if ticks > 0 { stamps } else { None };
         let (passes, ticked) = self.frame_passes(ticks, soft, open, close);
         let pipes = if self.outside { &shared.pipes } else { &shared.plain };
+        // Untimed, the whole frame is one compute pass (performance
+        // thread, 2026-12-01): wgpu still puts a barrier between two
+        // dispatches where one writes what the other uses (each dispatch
+        // is its own usage scope), so the passes run as before, in the
+        // same order, without a pass begun and ended for each (104 at
+        // planet 11's two ticks). The bind group is set again only when
+        // the side changes; every engine pipeline shares one layout.
+        // Recording a step took 0.64-0.80 ms of CPU and 0.34-0.37 ms
+        // after, on the cloud's CPU; the same league games on planets 4
+        // and 11. Timed (`stamps`), each pass is still its own, for the
+        // stamps at its edges.
+        if stamps.is_none() {
+            let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: None, timestamp_writes: None });
+            let mut bound = usize::MAX;
+            for &(p, groups, side) in &passes {
+                pass.set_pipeline(&pipes[p]);
+                if side != bound {
+                    pass.set_bind_group(0, &self.groups[side], &[]);
+                    bound = side;
+                }
+                pass.dispatch_workgroups(groups, 1, 1);
+            }
+            return;
+        }
         for (q, &(p, groups, side)) in passes.iter().enumerate() {
             let begin = (q == ticked.start).then_some(0);
             let end = if q + 1 == ticked.end {

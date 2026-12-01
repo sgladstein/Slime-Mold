@@ -143,6 +143,8 @@ $ArmDials = @{
     "wallin"    = "wallin=8"
     "choke3"    = "choke=0.3"
     "nobunker"  = "bunker=0"
+    # The bot thread (12-01): the learned mover on (strat/mover.rs).
+    "mover"     = "mover=0.02"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{

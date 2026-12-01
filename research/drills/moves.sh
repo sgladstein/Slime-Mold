@@ -14,12 +14,17 @@
 #             only on the binary that wrote it)
 #     GAMES   STEP:SEED:PIP, default steps 5-8 Hard and Fair, seeds 1-2
 #   env MOVES (alternatives, default: as played, stand, 8 ways one range
-#   out), SECS (how long a move is held, 10), AT (save seconds, 60/90/120/150/180)
+#   out), SECS (how long a move is held, 10), AT (save seconds, 60/90/120/150/180),
+#   LEN (game seconds the saves are played from, 200)
 #
 # Each save is about 150 MB on a late planet, so a save is deleted once its
-# branches are played. Obs CSVs of the whole games land in OUTDIR/obs for
-# learn.py's win model:
-#   python3 -I research/drills/learn.py OUTDIR/drill.txt OUTDIR/obs
+# branches are played. The games' obs CSVs land in OUTDIR/obs, but a game
+# cut at LEN=200 has no outcome (every row says not won), so they are no
+# good for learn.py's win model: fit it on whole games (a curve's obs, as
+# obs/e871c8d3 on curve-out, 295 games), or play these to LEN=600 (the
+# capped curve's cap; about a third more time a game) for labels of the
+# same build:
+#   python3 -I research/drills/learn_moves.py OUTDIR/drill.txt CURVE_OBS
 set -e
 BIN=$1; OUT=$2; H=${3:-60}; shift 3 || shift $#
 GAMES=${*:-"5:1:hard 5:2:hard 6:1:hard 6:2:hard 7:1:hard 7:2:hard 8:1:hard 8:2:hard 5:1:fair 6:1:fair 7:1:fair 8:1:fair"}
@@ -32,7 +37,7 @@ for g in $GAMES; do
   IFS=: read st sd pp <<<"$g"
   d="$OUT/saves/$st-$sd-$pp"
   if [ ! -f "$d.log" ]; then
-    "$BIN" league=$st:$sd:200:$pp plan="$PLAN" save_at=${AT:-60/90/120/150/180} saves="$d" > "$d.log" 2>&1 || true
+    "$BIN" league=$st:$sd:${LEN:-200}:$pp plan="$PLAN" save_at=${AT:-60/90/120/150/180} saves="$d" > "$d.log" 2>&1 || true
   fi
   for f in "$d"/*.sav; do
     [ -f "$f" ] || continue

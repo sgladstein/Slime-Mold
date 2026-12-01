@@ -50,6 +50,7 @@ mod map;
 mod think;
 mod edge;
 pub(super) mod view;
+mod mover;
 
 /// A plan: the dials one strategy is played by.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -416,6 +417,15 @@ pub(super) struct Plan {
     /// at the map's narrowest walk between the slime and home
     /// (`think::bunker`) instead of at home. 0: off.
     pub bunker: u32,
+    /// **The learned mover** (12-01, the choice hierarchy's level 3; Scott:
+    /// learn the choices, not hand rules): every 10 s the main squad walks
+    /// to the grid cell a model fitted on the move drill rates best, when it
+    /// beats the plan's own walk by this margin in the drill's units (the
+    /// change in the chance of winning the planet a minute on;
+    /// `strat/mover.rs`). 0 (the default, and the run plan's): off. The
+    /// first fit (40 moments) lost to the plan held out, 8 moments better
+    /// and 17 worse; it goes in the run plan when a fit beats it.
+    pub mover: f32,
     /// **Wall the choke** (11-30, the bot review's first hole; the owner's
     /// opening: a wall across the gap between his crystals and the slime in
     /// the first seconds, a door cut in it, pumps behind it): the map read
@@ -532,6 +542,7 @@ impl Default for Plan {
             edge: 0.0,
             front: 0,
             bunker: 0,
+            mover: 0.0,
             choke: 0.0,
             jobs: 0,
             stance: 0,
@@ -565,7 +576,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 68] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "choke", "jobs", "stance", "spread", "clump"];
+    pub const DIALS: [&'static str; 69] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "mover", "choke", "jobs", "stance", "spread", "clump"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -622,6 +633,7 @@ impl Plan {
             "edge" => self.edge = num(v)?.clamp(0.0, 2.0),
             "front" => self.front = whole(v)?.min(1),
             "bunker" => self.bunker = whole(v)?.min(1),
+            "mover" => self.mover = num(v)?.clamp(0.0, 1.0),
             "own" => self.own = Some(v.split('/').filter(|s| !s.is_empty()).map(String::from).collect()),
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
             "kite" => self.kite = num(v)?.clamp(0.0, 1.0),
@@ -790,6 +802,8 @@ struct Memory {
     /// the second the newest is of (`strat/view.rs`).
     view: Vec<Vec<u32>>,
     view_t: Option<f32>,
+    /// The game second of the learned mover's next pick (`strat/mover.rs`).
+    mover_t: Option<f32>,
 }
 
 /// What `fire_turn` keeps between moments.
@@ -1549,11 +1563,17 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
                 eprintln!("EDGE t {:.1} {d}", g.time());
             }
         }
-    }    // A drill's forced move (`branch::move_turn`), over all of the above.
-    branch::move_turn(g);
+    }
     // Level 3's view keeps the last seconds' slime round the squad.
     let sense = Sense::of(g);
     MEM.with_borrow_mut(|mm| view::remember(g, mm, &sense));
+    // The learned mover (`Plan::mover`): a cell to walk to, when it rates
+    // one over the plan's own.
+    let mover = MEM.with_borrow(|m| m.plan.mover);
+    mover::turn(g, mover);
+    // A drill's or the mover's forced move (`branch::move_turn`), over all
+    // of the above.
+    branch::move_turn(g);
 }
 
 /// The plan's turn (`strat_hand`).

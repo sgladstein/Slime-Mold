@@ -1,0 +1,478 @@
+== Drifter-1796057740-k1.5 (depth 1) exit 0 secs 37
+spring_auto: K 1.5, density 0.0519 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.558e-5, least crystal_eat 0.0399
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 132
+ceiling t 60 s: slime 23089, holds 9 crystals, charge 1394560 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 10
+ceiling t 120 s: slime 25581, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 121
+ceiling t 300 s: slime 37229, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 81
+ceiling t 600 s: slime 48213, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+== Drifter-1796057740-k2 (depth 1) exit 0 secs 31
+spring_auto: K 2, density 0.0519 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.078e-5, least crystal_eat 0.0532
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 142
+ceiling t 60 s: slime 23446, holds 9 crystals, charge 1394560 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 27
+ceiling t 120 s: slime 26186, holds 10 crystals, charge 1420800 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 40
+ceiling t 300 s: slime 39627, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 119
+ceiling t 600 s: slime 50170, holds 10 crystals, charge 1405408 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+== Drifter-1796057741-k1.5 (depth 1) exit 0 secs 24
+spring_auto: K 1.5, density 0.0432 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.296e-5, least crystal_eat 0.0332
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 337
+ceiling t 60 s: slime 21920, holds 5 crystals, charge 1442496 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 120 s: energy 0 54, under 0.1 702; news older than 150 steps 33
+ceiling t 120 s: slime 20766, holds 4 crystals, charge 1393152 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 1; news older than 150 steps 87
+ceiling t 300 s: slime 31052, holds 9 crystals, charge 1680896 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 18; news older than 150 steps 53
+ceiling t 600 s: slime 43782, holds 9 crystals, charge 1680896 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+== Drifter-1796057741-k2 (depth 1) exit 0 secs 23
+spring_auto: K 2, density 0.0432 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.728e-5, least crystal_eat 0.0442
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 383
+ceiling t 60 s: slime 21889, holds 5 crystals, charge 1435776 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 120 s: energy 0 58, under 0.1 736; news older than 150 steps 33
+ceiling t 120 s: slime 20618, holds 4 crystals, charge 1393152 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 1; news older than 150 steps 110
+ceiling t 300 s: slime 32011, holds 8 crystals, charge 1638272 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 600 s: energy 0 1, under 0.1 284; news older than 150 steps 46
+ceiling t 600 s: slime 44188, holds 9 crystals, charge 1680896 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+== Drifter-1796057742-k1.5 (depth 1) exit 0 secs 23
+spring_auto: K 1.5, density 0.0650 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.950e-5, least crystal_eat 0.0624
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 541
+ceiling t 60 s: slime 20548, holds 9 crystals, charge 940928 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 120 s: energy 0 1, under 0.1 19; news older than 150 steps 89
+ceiling t 120 s: slime 23167, holds 10 crystals, charge 967168 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 87
+ceiling t 300 s: slime 30084, holds 11 crystals, charge 1013056 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 1; news older than 150 steps 22
+ceiling t 600 s: slime 40411, holds 11 crystals, charge 1013056 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+== Drifter-1796057742-k2 (depth 1) exit 0 secs 27
+spring_auto: K 2, density 0.0650 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.600e-5, least crystal_eat 0.0832
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 608
+ceiling t 60 s: slime 20637, holds 9 crystals, charge 940928 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 120 s: energy 0 1, under 0.1 12; news older than 150 steps 90
+ceiling t 120 s: slime 23187, holds 9 crystals, charge 940928 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 85
+ceiling t 300 s: slime 29100, holds 10 crystals, charge 967168 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 1; news older than 150 steps 24
+ceiling t 600 s: slime 39888, holds 11 crystals, charge 1013056 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+== Drifter-1796057743-k1.5 (depth 1) exit 0 secs 47
+spring_auto: K 1.5, density 0.0392 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.176e-5, least crystal_eat 0.0376
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 379
+ceiling t 60 s: slime 19785, holds 6 crystals, charge 1913472 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 5; news older than 150 steps 197
+ceiling t 120 s: slime 18919, holds 6 crystals, charge 1912128 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 6; news older than 150 steps 135
+ceiling t 300 s: slime 25941, holds 6 crystals, charge 1912128 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 600 s: energy 0 3, under 0.1 1118; news older than 150 steps 157
+ceiling t 600 s: slime 33626, holds 6 crystals, charge 1912128 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+== Drifter-1796057743-k2 (depth 1) exit 0 secs 50
+spring_auto: K 2, density 0.0392 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.567e-5, least crystal_eat 0.0502
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 730
+ceiling t 60 s: slime 19495, holds 4 crystals, charge 1873568 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 195
+ceiling t 120 s: slime 18937, holds 6 crystals, charge 1912128 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 139
+ceiling t 300 s: slime 27220, holds 7 crystals, charge 1927584 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 600 s: energy 0 2, under 0.1 998; news older than 150 steps 56
+ceiling t 600 s: slime 35761, holds 6 crystals, charge 1912128 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+== Sprawler-1796057740-k1.5 (depth 2) exit 0 secs 34
+spring_auto: K 1.5, density 0.0333 walkers a charge, upkeep 2.000e-4 a fine step, spring 9.981e-6, least crystal_eat 0.0256
+behave risk t 60 s: energy 0 31, under 0.1 309; news older than 150 steps 1433
+ceiling t 60 s: slime 10078, holds 6 crystals, charge 874112 x 0.03, ceiling 29080 (landed 10351), upkeep x1.00
+behave risk t 120 s: energy 0 372, under 0.1 756; news older than 150 steps 204
+ceiling t 120 s: slime 5468, holds 2 crystals, charge 651648 x 0.03, ceiling 21679 (landed 10351), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 107; news older than 150 steps 319
+ceiling t 300 s: slime 1591, holds 0 crystals, charge 0 x 0.03, ceiling 1511 (landed 10351), upkeep x1.00
+== Sprawler-1796057740-k2 (depth 2) exit 0 secs 27
+spring_auto: K 2, density 0.0333 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.331e-5, least crystal_eat 0.0341
+behave risk t 60 s: energy 0 0, under 0.1 7; news older than 150 steps 157
+ceiling t 60 s: slime 11287, holds 6 crystals, charge 849152 x 0.03, ceiling 28250 (landed 10351), upkeep x1.00
+behave risk t 120 s: energy 0 511, under 0.1 1691; news older than 150 steps 1694
+ceiling t 120 s: slime 11892, holds 4 crystals, charge 246528 x 0.03, ceiling 11297 (landed 10351), upkeep x1.00
+behave risk t 300 s: energy 0 126, under 0.1 2954; news older than 150 steps 326
+ceiling t 300 s: slime 11408, holds 5 crystals, charge 506880 x 0.03, ceiling 16863 (landed 10351), upkeep x1.00
+behave risk t 600 s: energy 0 141, under 0.1 2059; news older than 150 steps 146
+ceiling t 600 s: slime 8793, holds 5 crystals, charge 506880 x 0.03, ceiling 16863 (landed 10351), upkeep x1.00
+== Sprawler-1796057741-k1.5 (depth 2) exit 0 secs 36
+spring_auto: K 1.5, density 0.0471 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.414e-5, least crystal_eat 0.0453
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 313
+ceiling t 60 s: slime 16863, holds 2 crystals, charge 309760 x 0.05, ceiling 15005 (landed 13452), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 1266; news older than 150 steps 188
+ceiling t 120 s: slime 21667, holds 2 crystals, charge 304128 x 0.05, ceiling 17086 (landed 13452), upkeep x1.00
+behave risk t 300 s: energy 0 449, under 0.1 10564; news older than 150 steps 150
+ceiling t 300 s: slime 35418, holds 6 crystals, charge 1989472 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 600 s: energy 0 767, under 0.1 9513; news older than 150 steps 44
+ceiling t 600 s: slime 33442, holds 6 crystals, charge 1983328 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+== Sprawler-1796057741-k2 (depth 2) exit 0 secs 33
+spring_auto: K 2, density 0.0471 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.886e-5, least crystal_eat 0.0603
+behave risk t 60 s: energy 0 0, under 0.1 4; news older than 150 steps 366
+ceiling t 60 s: slime 17210, holds 1 crystals, charge 285312 x 0.05, ceiling 14220 (landed 13452), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 158
+ceiling t 120 s: slime 22464, holds 2 crystals, charge 315904 x 0.05, ceiling 14220 (landed 13452), upkeep x1.00
+behave risk t 300 s: energy 0 33, under 0.1 5946; news older than 150 steps 126
+ceiling t 300 s: slime 35875, holds 6 crystals, charge 1977696 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 600 s: energy 0 699, under 0.1 11084; news older than 150 steps 183
+ceiling t 600 s: slime 35817, holds 6 crystals, charge 1977696 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+== Sprawler-1796057742-k1.5 (depth 2) exit 0 secs 34
+spring_auto: K 1.5, density 0.0270 walkers a charge, upkeep 2.000e-4 a fine step, spring 8.108e-6, least crystal_eat 0.0259
+behave risk t 60 s: energy 0 0, under 0.1 737; news older than 150 steps 603
+ceiling t 60 s: slime 14624, holds 3 crystals, charge 772544 x 0.03, ceiling 20879 (landed 12021), upkeep x1.00
+behave risk t 120 s: energy 0 1, under 0.1 815; news older than 150 steps 248
+ceiling t 120 s: slime 18707, holds 6 crystals, charge 1123456 x 0.03, ceiling 30363 (landed 12021), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 1821; news older than 150 steps 272
+ceiling t 300 s: slime 33623, holds 11 crystals, charge 1684160 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+behave risk t 600 s: energy 0 3, under 0.1 8013; news older than 150 steps 124
+ceiling t 600 s: slime 35127, holds 12 crystals, charge 1724224 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+== Sprawler-1796057742-k2 (depth 2) exit 0 secs 32
+spring_auto: K 2, density 0.0270 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.081e-5, least crystal_eat 0.0346
+behave risk t 60 s: energy 0 0, under 0.1 213; news older than 150 steps 395
+ceiling t 60 s: slime 14971, holds 3 crystals, charge 772544 x 0.03, ceiling 20879 (landed 12021), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 1156; news older than 150 steps 860
+ceiling t 120 s: slime 19661, holds 9 crystals, charge 1631168 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 457; news older than 150 steps 29
+ceiling t 300 s: slime 34137, holds 10 crystals, charge 1655840 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+behave risk t 600 s: energy 0 276, under 0.1 2626; news older than 150 steps 157
+ceiling t 600 s: slime 33868, holds 10 crystals, charge 1655840 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+== Sprawler-1796057743-k1.5 (depth 2) exit 0 secs 34
+spring_auto: K 1.5, density 0.0326 walkers a charge, upkeep 2.000e-4 a fine step, spring 9.786e-6, least crystal_eat 0.0251
+behave risk t 60 s: energy 0 3, under 0.1 36; news older than 150 steps 674
+ceiling t 60 s: slime 13805, holds 2 crystals, charge 540864 x 0.03, ceiling 17643 (landed 10905), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 6; news older than 150 steps 539
+ceiling t 120 s: slime 18302, holds 3 crystals, charge 577536 x 0.03, ceiling 18839 (landed 10905), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 9; news older than 150 steps 3270
+ceiling t 300 s: slime 31134, holds 7 crystals, charge 670144 x 0.03, ceiling 20655 (landed 10905), upkeep x1.00
+behave risk t 600 s: energy 0 244, under 0.1 11529; news older than 150 steps 164
+ceiling t 600 s: slime 30864, holds 11 crystals, charge 1239168 x 0.03, ceiling 32715 (landed 10905), upkeep x1.00
+== Sprawler-1796057743-k2 (depth 2) exit 0 secs 34
+spring_auto: K 2, density 0.0326 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.305e-5, least crystal_eat 0.0334
+behave risk t 60 s: energy 0 1, under 0.1 33; news older than 150 steps 891
+ceiling t 60 s: slime 14160, holds 2 crystals, charge 540864 x 0.03, ceiling 17643 (landed 10905), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 6; news older than 150 steps 319
+ceiling t 120 s: slime 18809, holds 3 crystals, charge 577536 x 0.03, ceiling 18839 (landed 10905), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 161
+ceiling t 300 s: slime 30809, holds 11 crystals, charge 761728 x 0.03, ceiling 20035 (landed 10905), upkeep x1.00
+behave risk t 600 s: energy 0 140, under 0.1 1874; news older than 150 steps 562
+ceiling t 600 s: slime 32327, holds 13 crystals, charge 1292608 x 0.03, ceiling 32715 (landed 10905), upkeep x1.00
+== Trunk-1796057740-k1.5 (depth 3) exit 0 secs 46
+spring_auto: K 1.5, density 0.1149 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.447e-5, least crystal_eat 0.0882
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 3230
+ceiling t 60 s: slime 38710, holds 8 crystals, charge 971008 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 120 s: energy 0 129, under 0.1 2757; news older than 150 steps 385
+ceiling t 120 s: slime 37207, holds 11 crystals, charge 1040128 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 300 s: energy 0 1, under 0.1 847; news older than 150 steps 211
+ceiling t 300 s: slime 59533, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 600 s: energy 0 160, under 0.1 5873; news older than 150 steps 86
+ceiling t 600 s: slime 73287, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+== Trunk-1796057740-k2 (depth 3) exit 0 secs 49
+spring_auto: K 2, density 0.1149 walkers a charge, upkeep 2.000e-4 a fine step, spring 4.595e-5, least crystal_eat 0.1176
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 3142
+ceiling t 60 s: slime 39314, holds 9 crystals, charge 988288 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 120 s: energy 0 85, under 0.1 2879; news older than 150 steps 550
+ceiling t 120 s: slime 39823, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 300 s: energy 0 2, under 0.1 95; news older than 150 steps 248
+ceiling t 300 s: slime 63494, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 600 s: energy 0 220, under 0.1 5997; news older than 150 steps 44
+ceiling t 600 s: slime 77476, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+== Trunk-1796057741-k1.5 (depth 3) exit 0 secs 48
+spring_auto: K 1.5, density 0.0852 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.555e-5, least crystal_eat 0.0654
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 53
+ceiling t 60 s: slime 45050, holds 10 crystals, charge 1385056 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 120 s: energy 0 131, under 0.1 4719; news older than 150 steps 28
+ceiling t 120 s: slime 54365, holds 15 crystals, charge 1595488 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 300 s: energy 0 66, under 0.1 2930; news older than 150 steps 5
+ceiling t 300 s: slime 85911, holds 17 crystals, charge 1681440 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 600 s: energy 0 266, under 0.1 6838; news older than 150 steps 5
+ceiling t 600 s: slime 99978, holds 17 crystals, charge 1681440 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+== Trunk-1796057741-k2 (depth 3) exit 0 secs 50
+spring_auto: K 2, density 0.0852 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.407e-5, least crystal_eat 0.0872
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 45
+ceiling t 60 s: slime 45643, holds 10 crystals, charge 1385056 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 120 s: energy 0 94, under 0.1 3693; news older than 150 steps 36
+ceiling t 120 s: slime 56474, holds 15 crystals, charge 1595488 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 294; news older than 150 steps 14
+ceiling t 300 s: slime 91751, holds 17 crystals, charge 1681440 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 600 s: energy 0 147, under 0.1 5174; news older than 150 steps 2
+ceiling t 600 s: slime 103669, holds 17 crystals, charge 1681440 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+== Trunk-1796057742-k1.5 (depth 3) exit 0 secs 47
+spring_auto: K 1.5, density 0.0866 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.598e-5, least crystal_eat 0.0831
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 605
+ceiling t 60 s: slime 34302, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 120 s: energy 0 188, under 0.1 2499; news older than 150 steps 194
+ceiling t 120 s: slime 28157, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 300 s: energy 0 4, under 0.1 1045; news older than 150 steps 179
+ceiling t 300 s: slime 51012, holds 16 crystals, charge 1559008 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 600 s: energy 0 121, under 0.1 2812; news older than 150 steps 449
+ceiling t 600 s: slime 80320, holds 17 crystals, charge 1589600 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+== Trunk-1796057742-k2 (depth 3) exit 0 secs 47
+spring_auto: K 2, density 0.0866 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.465e-5, least crystal_eat 0.1109
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 642
+ceiling t 60 s: slime 34518, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 120 s: energy 0 97, under 0.1 1911; news older than 150 steps 372
+ceiling t 120 s: slime 27992, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 300 s: energy 0 38, under 0.1 454; news older than 150 steps 360
+ceiling t 300 s: slime 52944, holds 17 crystals, charge 1589600 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 600 s: energy 0 29, under 0.1 822; news older than 150 steps 331
+ceiling t 600 s: slime 85149, holds 17 crystals, charge 1589600 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+== Trunk-1796057743-k1.5 (depth 3) exit 0 secs 50
+spring_auto: K 1.5, density 0.0613 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.839e-5, least crystal_eat 0.0471
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 756
+ceiling t 60 s: slime 33579, holds 9 crystals, charge 1513280 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 1; news older than 150 steps 129
+ceiling t 120 s: slime 42376, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 865; news older than 150 steps 27
+ceiling t 300 s: slime 66636, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 600 s: energy 0 157, under 0.1 5364; news older than 150 steps 24
+ceiling t 600 s: slime 80480, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+== Trunk-1796057743-k2 (depth 3) exit 0 secs 49
+spring_auto: K 2, density 0.0613 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.452e-5, least crystal_eat 0.0628
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 764
+ceiling t 60 s: slime 33996, holds 9 crystals, charge 1513280 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 57
+ceiling t 120 s: slime 43360, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 1136; news older than 150 steps 15
+ceiling t 300 s: slime 70549, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 600 s: energy 0 93, under 0.1 5333; news older than 150 steps 15
+ceiling t 600 s: slime 84185, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+== Swarmer-1796057740-k1.5 (depth 5) exit 0 secs 52
+spring_auto: K 1.5, density 0.0698 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.095e-5, least crystal_eat 0.0536
+behave risk t 60 s: energy 0 0, under 0.1 562; news older than 150 steps 887
+ceiling t 60 s: slime 49310, holds 12 crystals, charge 2281824 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 120 s: energy 0 362, under 0.1 3412; news older than 150 steps 656
+ceiling t 120 s: slime 60730, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 1355; news older than 150 steps 40
+ceiling t 300 s: slime 87309, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 600 s: energy 0 250, under 0.1 8631; news older than 150 steps 36
+ceiling t 600 s: slime 91637, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+== Swarmer-1796057740-k2 (depth 5) exit 0 secs 53
+spring_auto: K 2, density 0.0698 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.793e-5, least crystal_eat 0.0715
+behave risk t 60 s: energy 0 0, under 0.1 829; news older than 150 steps 972
+ceiling t 60 s: slime 49843, holds 12 crystals, charge 2281824 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 120 s: energy 0 119, under 0.1 3254; news older than 150 steps 349
+ceiling t 120 s: slime 62163, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 1895; news older than 150 steps 75
+ceiling t 300 s: slime 89542, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 600 s: energy 0 201, under 0.1 6305; news older than 150 steps 20
+ceiling t 600 s: slime 95809, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+== Swarmer-1796057741-k1.5 (depth 5) exit 0 secs 58
+spring_auto: K 1.5, density 0.0785 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.356e-5, least crystal_eat 0.0603
+behave risk t 60 s: energy 0 0, under 0.1 6852; news older than 150 steps 2218
+ceiling t 60 s: slime 50774, holds 7 crystals, charge 1943072 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 120 s: energy 0 219, under 0.1 2417; news older than 150 steps 108
+ceiling t 120 s: slime 55068, holds 10 crystals, charge 2367168 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 300 s: energy 0 234, under 0.1 3043; news older than 150 steps 98
+ceiling t 300 s: slime 76854, holds 12 crystals, charge 2423264 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 600 s: energy 0 320, under 0.1 8980; news older than 150 steps 118
+ceiling t 600 s: slime 88848, holds 11 crystals, charge 2404928 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+== Swarmer-1796057741-k2 (depth 5) exit 0 secs 56
+spring_auto: K 2, density 0.0785 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.141e-5, least crystal_eat 0.0804
+behave risk t 60 s: energy 0 0, under 0.1 6366; news older than 150 steps 1962
+ceiling t 60 s: slime 51133, holds 7 crystals, charge 1943072 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 120 s: energy 0 117, under 0.1 2359; news older than 150 steps 92
+ceiling t 120 s: slime 56166, holds 9 crystals, charge 2348832 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 300 s: energy 0 222, under 0.1 2793; news older than 150 steps 179
+ceiling t 300 s: slime 76597, holds 12 crystals, charge 2423264 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 600 s: energy 0 219, under 0.1 3610; news older than 150 steps 172
+ceiling t 600 s: slime 89766, holds 12 crystals, charge 2423264 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+== Swarmer-1796057742-k1.5 (depth 5) exit 0 secs 61
+spring_auto: K 1.5, density 0.0536 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.609e-5, least crystal_eat 0.0412
+behave risk t 60 s: energy 0 0, under 0.1 14; news older than 150 steps 37
+ceiling t 60 s: slime 58909, holds 16 crystals, charge 3050880 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 120 s: energy 0 86, under 0.1 4349; news older than 150 steps 32
+ceiling t 120 s: slime 73007, holds 21 crystals, charge 3443584 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 762; news older than 150 steps 15
+ceiling t 300 s: slime 107234, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 600 s: energy 0 84, under 0.1 2747; news older than 150 steps 0
+ceiling t 600 s: slime 128983, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+== Swarmer-1796057742-k2 (depth 5) exit 0 secs 62
+spring_auto: K 2, density 0.0536 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.145e-5, least crystal_eat 0.0549
+behave risk t 60 s: energy 0 0, under 0.1 10; news older than 150 steps 45
+ceiling t 60 s: slime 59112, holds 15 crystals, charge 2981824 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 120 s: energy 0 131, under 0.1 4556; news older than 150 steps 30
+ceiling t 120 s: slime 73867, holds 20 crystals, charge 3329664 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 1383; news older than 150 steps 2
+ceiling t 300 s: slime 110456, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 600 s: energy 0 66, under 0.1 2092; news older than 150 steps 0
+ceiling t 600 s: slime 130138, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+== Swarmer-1796057743-k1.5 (depth 5) exit 0 secs 58
+spring_auto: K 1.5, density 0.0457 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.370e-5, least crystal_eat 0.0438
+behave risk t 60 s: energy 0 0, under 0.1 57; news older than 150 steps 165
+ceiling t 60 s: slime 56269, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 120 s: energy 0 5, under 0.1 79; news older than 150 steps 348
+ceiling t 120 s: slime 73290, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 1130; news older than 150 steps 237
+ceiling t 300 s: slime 109149, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 600 s: energy 0 24, under 0.1 1732; news older than 150 steps 106
+ceiling t 600 s: slime 124074, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+== Swarmer-1796057743-k2 (depth 5) exit 0 secs 62
+spring_auto: K 2, density 0.0457 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.827e-5, least crystal_eat 0.0585
+behave risk t 60 s: energy 0 0, under 0.1 57; news older than 150 steps 146
+ceiling t 60 s: slime 56532, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 120 s: energy 0 1, under 0.1 67; news older than 150 steps 363
+ceiling t 120 s: slime 74096, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 300 s: energy 0 8, under 0.1 1826; news older than 150 steps 148
+ceiling t 300 s: slime 111775, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 600 s: energy 0 31, under 0.1 1655; news older than 150 steps 2
+ceiling t 600 s: slime 125345, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+== Sporer-1796057740-k1.5 (depth 7) exit 0 secs 102
+spring_auto: K 1.5, density 0.1231 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.694e-5, least crystal_eat 0.1182
+behave risk t 60 s: energy 0 6084, under 0.1 17837; news older than 150 steps 662
+ceiling t 60 s: slime 98076, holds 20 crystals, charge 2772480 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 120 s: energy 0 633, under 0.1 4368; news older than 150 steps 172
+ceiling t 120 s: slime 90370, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 300 s: energy 0 175, under 0.1 2564; news older than 150 steps 491
+ceiling t 300 s: slime 124078, holds 21 crystals, charge 2801888 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 600 s: energy 0 743, under 0.1 8436; news older than 150 steps 233
+ceiling t 600 s: slime 135273, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+== Sporer-1796057740-k2 (depth 7) exit 0 secs 95
+spring_auto: K 2, density 0.1231 walkers a charge, upkeep 2.000e-4 a fine step, spring 4.925e-5, least crystal_eat 0.1576
+behave risk t 60 s: energy 0 6376, under 0.1 17858; news older than 150 steps 711
+ceiling t 60 s: slime 101980, holds 21 crystals, charge 2789760 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 120 s: energy 0 540, under 0.1 3571; news older than 150 steps 289
+ceiling t 120 s: slime 101269, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 300 s: energy 0 139, under 0.1 3957; news older than 150 steps 152
+ceiling t 300 s: slime 143493, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 600 s: energy 0 321, under 0.1 13920; news older than 150 steps 153
+ceiling t 600 s: slime 158147, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+== Sporer-1796057741-k1.5 (depth 7) exit 0 secs 92
+spring_auto: K 1.5, density 0.0956 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.867e-5, least crystal_eat 0.0734
+behave risk t 60 s: energy 0 5, under 0.1 16064; news older than 150 steps 232
+ceiling t 60 s: slime 101952, holds 27 crystals, charge 3211872 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 120 s: energy 0 68, under 0.1 4339; news older than 150 steps 74
+ceiling t 120 s: slime 121386, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 300 s: energy 0 102, under 0.1 3224; news older than 150 steps 72
+ceiling t 300 s: slime 182127, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 600 s: energy 0 289, under 0.1 7616; news older than 150 steps 63
+ceiling t 600 s: slime 212744, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+== Sporer-1796057741-k2 (depth 7) exit 0 secs 91
+spring_auto: K 2, density 0.0956 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.822e-5, least crystal_eat 0.0978
+behave risk t 60 s: energy 0 0, under 0.1 15414; news older than 150 steps 150
+ceiling t 60 s: slime 102852, holds 27 crystals, charge 3218528 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 120 s: energy 0 5, under 0.1 4807; news older than 150 steps 88
+ceiling t 120 s: slime 126659, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 300 s: energy 0 84, under 0.1 1659; news older than 150 steps 85
+ceiling t 300 s: slime 188531, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 600 s: energy 0 176, under 0.1 5434; news older than 150 steps 41
+ceiling t 600 s: slime 215382, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+== Sporer-1796057742-k1.5 (depth 7) exit 0 secs 111
+spring_auto: K 1.5, density 0.1156 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.469e-5, least crystal_eat 0.1110
+behave risk t 60 s: energy 0 8076, under 0.1 18681; news older than 150 steps 430
+ceiling t 60 s: slime 102740, holds 19 crystals, charge 2878304 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 120 s: energy 0 164, under 0.1 2801; news older than 150 steps 314
+ceiling t 120 s: slime 101049, holds 21 crystals, charge 2916320 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 300 s: energy 0 689, under 0.1 12813; news older than 150 steps 108
+ceiling t 300 s: slime 137262, holds 21 crystals, charge 2921472 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 600 s: energy 0 999, under 0.1 21073; news older than 150 steps 468
+ceiling t 600 s: slime 155403, holds 21 crystals, charge 2921472 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+== Sporer-1796057742-k2 (depth 7) exit 0 secs 139
+spring_auto: K 2, density 0.1156 walkers a charge, upkeep 2.000e-4 a fine step, spring 4.625e-5, least crystal_eat 0.1480
+behave risk t 60 s: energy 0 8577, under 0.1 17722; news older than 150 steps 390
+ceiling t 60 s: slime 104198, holds 19 crystals, charge 2881184 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 120 s: energy 0 50, under 0.1 2549; news older than 150 steps 379
+ceiling t 120 s: slime 105193, holds 20 crystals, charge 2903136 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 300 s: energy 0 594, under 0.1 13552; news older than 150 steps 189
+ceiling t 300 s: slime 152755, holds 22 crystals, charge 2936928 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 600 s: energy 0 441, under 0.1 20262; news older than 150 steps 73
+ceiling t 600 s: slime 160726, holds 22 crystals, charge 2936928 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+== Sporer-1796057743-k1.5 (depth 7) exit 0 secs 130
+spring_auto: K 1.5, density 0.1706 walkers a charge, upkeep 2.000e-4 a fine step, spring 5.118e-5, least crystal_eat 0.1310
+behave risk t 60 s: energy 0 2187, under 0.1 21919; news older than 150 steps 1438
+ceiling t 60 s: slime 130922, holds 25 crystals, charge 2597376 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 120 s: energy 0 80, under 0.1 5124; news older than 150 steps 977
+ceiling t 120 s: slime 133290, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 300 s: energy 0 94, under 0.1 3024; news older than 150 steps 809
+ceiling t 300 s: slime 163064, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 600 s: energy 0 444, under 0.1 8528; news older than 150 steps 777
+ceiling t 600 s: slime 183922, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+== Sporer-1796057743-k2 (depth 7) exit 0 secs 132
+spring_auto: K 2, density 0.1706 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.824e-5, least crystal_eat 0.1747
+behave risk t 60 s: energy 0 1527, under 0.1 21515; news older than 150 steps 1606
+ceiling t 60 s: slime 131712, holds 25 crystals, charge 2597376 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 120 s: energy 0 200, under 0.1 5507; news older than 150 steps 1113
+ceiling t 120 s: slime 137925, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 300 s: energy 0 130, under 0.1 2453; news older than 150 steps 859
+ceiling t 300 s: slime 168974, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 600 s: energy 0 343, under 0.1 6542; news older than 150 steps 796
+ceiling t 600 s: slime 193736, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+== Grudge-1796057740-k1.5 (depth 10) exit 0 secs 156
+spring_auto: K 1.5, density 0.1397 walkers a charge, upkeep 2.000e-4 a fine step, spring 4.191e-5, least crystal_eat 0.1341
+behave risk t 60 s: energy 0 480, under 0.1 7354; news older than 150 steps 328
+ceiling t 60 s: slime 82180, holds 17 crystals, charge 2587808 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 120 s: energy 0 44, under 0.1 2381; news older than 150 steps 1142
+ceiling t 120 s: slime 92526, holds 18 crystals, charge 2620704 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 300 s: energy 0 402, under 0.1 6008; news older than 150 steps 865
+ceiling t 300 s: slime 130638, holds 25 crystals, charge 2998304 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 600 s: energy 0 311, under 0.1 11132; news older than 150 steps 407
+ceiling t 600 s: slime 181397, holds 28 crystals, charge 3507296 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+== Grudge-1796057740-k2 (depth 10) exit 0 secs 154
+spring_auto: K 2, density 0.1397 walkers a charge, upkeep 2.000e-4 a fine step, spring 5.588e-5, least crystal_eat 0.1788
+behave risk t 60 s: energy 0 407, under 0.1 7223; news older than 150 steps 369
+ceiling t 60 s: slime 84300, holds 17 crystals, charge 2587808 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 120 s: energy 0 103, under 0.1 1970; news older than 150 steps 511
+ceiling t 120 s: slime 96610, holds 18 crystals, charge 2620704 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 300 s: energy 0 297, under 0.1 5040; news older than 150 steps 1127
+ceiling t 300 s: slime 142539, holds 23 crystals, charge 2992640 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 600 s: energy 0 606, under 0.1 16896; news older than 150 steps 373
+ceiling t 600 s: slime 194281, holds 28 crystals, charge 3507296 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+== Grudge-1796057741-k1.5 (depth 10) exit 0 secs 128
+spring_auto: K 1.5, density 0.3887 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.166e-4, least crystal_eat 0.3731
+behave risk t 60 s: energy 0 244, under 0.1 3388; news older than 150 steps 1506
+ceiling t 60 s: slime 60468, holds 10 crystals, charge 1439104 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 120 s: energy 0 43, under 0.1 2021; news older than 150 steps 2404
+ceiling t 120 s: slime 68956, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 300 s: energy 0 243, under 0.1 4746; news older than 150 steps 2239
+ceiling t 300 s: slime 82621, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 600 s: energy 0 211, under 0.1 8433; news older than 150 steps 2953
+ceiling t 600 s: slime 84905, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+== Grudge-1796057741-k2 (depth 10) exit 0 secs 136
+spring_auto: K 2, density 0.3887 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.555e-4, least crystal_eat 0.4975
+behave risk t 60 s: energy 0 400, under 0.1 3315; news older than 150 steps 1848
+ceiling t 60 s: slime 62870, holds 11 crystals, charge 1467328 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 120 s: energy 0 95, under 0.1 2135; news older than 150 steps 2366
+ceiling t 120 s: slime 73595, holds 10 crystals, charge 1439104 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 300 s: energy 0 175, under 0.1 3875; news older than 150 steps 2534
+ceiling t 300 s: slime 93081, holds 11 crystals, charge 1467328 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 600 s: energy 0 389, under 0.1 12182; news older than 150 steps 3617
+ceiling t 600 s: slime 105980, holds 11 crystals, charge 1467328 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+== Grudge-1796057742-k1.5 (depth 10) exit 0 secs 112
+spring_auto: K 1.5, density 0.3051 walkers a charge, upkeep 2.000e-4 a fine step, spring 9.154e-5, least crystal_eat 0.2343
+behave risk t 60 s: energy 0 481, under 0.1 3326; news older than 150 steps 1089
+ceiling t 60 s: slime 48149, holds 9 crystals, charge 1029696 x 0.31, ceiling 314184 (landed 105143), upkeep x1.00
+behave risk t 120 s: energy 0 137, under 0.1 831; news older than 150 steps 2636
+ceiling t 120 s: slime 55025, holds 9 crystals, charge 1029696 x 0.31, ceiling 314184 (landed 105143), upkeep x1.00
+behave risk t 300 s: energy 0 214, under 0.1 2949; news older than 150 steps 3323
+ceiling t 300 s: slime 78730, holds 12 crystals, charge 1286592 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+behave risk t 600 s: energy 0 233, under 0.1 7426; news older than 150 steps 1337
+ceiling t 600 s: slime 101800, holds 14 crystals, charge 1378368 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+== Grudge-1796057742-k2 (depth 10) exit 0 secs 134
+spring_auto: K 2, density 0.3051 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.220e-4, least crystal_eat 0.3124
+behave risk t 60 s: energy 0 676, under 0.1 2918; news older than 150 steps 1584
+ceiling t 60 s: slime 49206, holds 9 crystals, charge 1029696 x 0.31, ceiling 314184 (landed 105143), upkeep x1.00
+behave risk t 120 s: energy 0 661, under 0.1 678; news older than 150 steps 3060
+ceiling t 120 s: slime 55934, holds 9 crystals, charge 1029696 x 0.31, ceiling 314184 (landed 105143), upkeep x1.00
+behave risk t 300 s: energy 0 240, under 0.1 3340; news older than 150 steps 2440
+ceiling t 300 s: slime 69770, holds 11 crystals, charge 1067328 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+behave risk t 600 s: energy 0 304, under 0.1 7000; news older than 150 steps 1272
+ceiling t 600 s: slime 104904, holds 14 crystals, charge 1378368 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+== Grudge-1796057743-k1.5 (depth 10) exit 0 secs 141
+spring_auto: K 1.5, density 0.1509 walkers a charge, upkeep 2.000e-4 a fine step, spring 4.527e-5, least crystal_eat 0.1159
+behave risk t 60 s: energy 0 187, under 0.1 2310; news older than 150 steps 939
+ceiling t 60 s: slime 82734, holds 25 crystals, charge 2842208 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 120 s: energy 0 35, under 0.1 698; news older than 150 steps 664
+ceiling t 120 s: slime 101290, holds 23 crystals, charge 2805632 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 300 s: energy 0 413, under 0.1 3241; news older than 150 steps 1357
+ceiling t 300 s: slime 154889, holds 32 crystals, charge 2993536 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 600 s: energy 0 240, under 0.1 10964; news older than 150 steps 1286
+ceiling t 600 s: slime 198403, holds 36 crystals, charge 3090112 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+== Grudge-1796057743-k2 (depth 10) exit 0 secs 147
+spring_auto: K 2, density 0.1509 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.036e-5, least crystal_eat 0.1545
+behave risk t 60 s: energy 0 215, under 0.1 1978; news older than 150 steps 842
+ceiling t 60 s: slime 86689, holds 26 crystals, charge 2861024 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 120 s: energy 0 14, under 0.1 611; news older than 150 steps 569
+ceiling t 120 s: slime 107900, holds 24 crystals, charge 2826752 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 300 s: energy 0 949, under 0.1 6038; news older than 150 steps 1271
+ceiling t 300 s: slime 173373, holds 33 crystals, charge 3012352 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 600 s: energy 0 368, under 0.1 8090; news older than 150 steps 1287
+ceiling t 600 s: slime 210911, holds 36 crystals, charge 3090112 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00

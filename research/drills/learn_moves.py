@@ -6,7 +6,11 @@ Each saved moment was played as is (`-`) and with the main squad forced to
 cells of the 7x7 grid round it (`move=DX:DY:SECS`). Each branch is scored,
 higher better, by the change in the chance of winning the planet over the
 horizon (`branch-obs` rows and learn.py's win model fitted on OBS_DIR), or
-without obs rows by learn.py's slime-cut-minus-losses score.
+without obs rows by learn.py's slime-cut-minus-losses score. OBS_DIR must
+hold whole games with outcomes (a curve's obs): the drill's own games stop
+at 200 s and all say not won, and a win model on them scores noise (12-01:
+the first 40 moments read 17 better / 13 worse than the plan on those,
+8 / 17 on the capped curve's 295 games).
 
 The chooser sees the squad's view at the start (`branch-view`,
 strat/view.rs): the slime grid now and two seconds before, walkable
@@ -20,7 +24,13 @@ Judged leave one moment out (all 8 copies of it out) against the plan as
 is and against the best fixed alternative. Build a mover into the bot
 only if it beats both on held-out moments.
 
-    python3 -I research/drills/learn_moves.py DRILL_OUT.txt OBS_DIR
+`--save=PATH` also fits on every moment and writes the weights the bot's
+mover reads (strat/mover.rs, `include_str!` of
+research/drills/mover-weights.txt): the alternatives, the columns'
+means and spreads, a weight row per alternative, and one moment's view
+with the scores it should get, which the bot's test checks.
+
+    python3 -I research/drills/learn_moves.py DRILL_OUT.txt OBS_DIR [--save=PATH]
 """
 import math, os, re, sys
 from collections import defaultdict
@@ -93,7 +103,7 @@ def ridge(X, y, lam):
     return np.linalg.solve(A, X.T @ y)
 
 
-def main(a):
+def main(a, out=None):
     b = branches(a[0])
     bo = branch_obs(a[0])
     vw = views(a[0])
@@ -147,7 +157,34 @@ def main(a):
     print(f"held out: mover {np.mean(got):+.4f}, plan as is {np.mean(base):+.4f}, best fixed {np.mean(fixed):+.4f}, best possible {np.mean(oracle):+.4f}")
     print("mover vs plan as is, moments better/worse: %d/%d" % beats(got, base))
     print("mover vs best fixed, moments better/worse: %d/%d" % beats(got, fixed))
+    if out:
+        write(out, keys, rows, alts, vw)
+
+
+def write(path, keys, rows, alts, vw):
+    """Fit on every moment and write the bot's weights (strat/mover.rs)."""
+    train = [(f, sc) for k in keys for f, sc in rows[k]]
+    X = np.array([[1.0] + f for f, _ in train])
+    mu, sd = X.mean(0), X.std(0) + 1e-6
+    mu[0], sd[0] = 0.0, 1.0
+    Xn = (X - mu) / sd
+    w = {x: ridge(Xn, np.array([sc[x] for _, sc in train]), 10.0) for x in alts}
+    v = vw[keys[0]]
+    f = (np.array([1.0] + feats(v, SYMS[0])) - mu) / sd
+    num = lambda a: " ".join(f"{x:.9g}" for x in a)
+    with open(path, "w") as o:
+        o.write(f"# The level-3 mover (research/drills/learn_moves.py --save): {len(keys)} moments x {len(rows[keys[0]])} turns.\n")
+        o.write("alts " + " ".join(alts) + "\n")
+        o.write("mu " + num(mu) + "\n")
+        o.write("sd " + num(sd) + "\n")
+        for x in alts:
+            o.write(f"w {x} " + num(w[x]) + "\n")
+        o.write("cols " + ",".join(v) + "\n")
+        o.write("check " + ",".join(f"{v[c]:.9g}" for c in v) + "\n")
+        o.write("expect " + num([f @ w[x] for x in alts]) + "\n")
+    print(f"wrote {path}: {len(alts)} alternatives, {len(mu)} weights each")
 
 
 if __name__ == "__main__":
-    main([x for x in sys.argv[1:] if not x.startswith("--") and not re.fullmatch(r"-?[\d.]+", x)])
+    sv = [x.split("=", 1)[1] for x in sys.argv[1:] if x.startswith("--save=")]
+    main([x for x in sys.argv[1:] if not x.startswith("--") and not re.fullmatch(r"-?[\d.]+", x)], sv[0] if sv else None)
