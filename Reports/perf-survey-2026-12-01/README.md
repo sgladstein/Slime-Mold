@@ -84,14 +84,25 @@ By win for bot training first, then for the game in play.
 | # | Change | Win | Risk | State |
 |---|---|---|---|---|
 | 1 | sense, trail, scent: same results, cheaper memory use | up to half their 58% if memory-bound | must stay identical (Enemy's shader) | waits on the 1070's shares |
-| 2 | Bursts in one submit a step, over their own area | ~7% of a fight step's GPU, 3-6 submits and a read a step | medium | next |
+| 2 | Bursts in one submit a step, over their own area | 3-7 submits a step; their GPU share is a software-GPU number | medium | waits on the 1070's submit cost (see below) |
 | 3 | Bot games skip the drawing passes (`gpu::set_no_draw`) | ~3% of a step's GPU | none: same games | built (PR 2) |
 | 4 | Fewer engine ticks a step on late planets | up to half a late step's GPU | changes the slime: a design call | option only |
-| 5 | A step's passes as one compute pass | part of 0.6-0.8 ms CPU a step | low | idea |
+| 5 | A step's passes as one compute pass | recording a step 0.64-0.80 to 0.34-0.37 ms CPU | none: same games | built (PR 3) |
 | 6 | The bot's set cells from the step's copy | 122 read-backs a minute on planet 4 | none | built (PR 2) |
 | 7 | Walls' agar read without a stall (`Gather::start`/`take`) | 118-128 stalls a minute on planet 11 | the broken-wall map is a step later; same games on the seeds checked | built (PR 2) |
 | 8 | Once-a-second rule jobs spread over the second | ~6 ms off one step a second | games differ slightly | next |
 | 9 | More bot games at once | 1.3x at planet 12 | RAM | in use |
+
+Item 2, tried: the engine's tool passes and their writes gathered into
+one command buffer a call (`Engine::begin_tools`; writes staged and copied
+in order). Per call it saved little, as most tool calls are one pass (a
+bullet's trail disc, a torch, a germ): planet 11 4.40 runs a step in 3.75
+submits, planet 4 4.26 in 4.19; same GPU tests green. A gathering across
+the whole `gear_turn` would make it one submit a step but needs every read
+and submit in it to flush first. On a real GPU a full-dish early-out pass
+like `hit` costs microseconds, so the win is the submits' CPU, which the
+cloud can't time: held until the 1070's `the engine's submit` ms says it
+pays. The patch is in the project's shared folder (`perf/tool-gathering-wip.patch`).
 
 PR 2's check: `league=4:1:60:fair` and `league=11:1:30:fair`, seed 1, with
 and without the three changes: the same league rows bar the timing fields;

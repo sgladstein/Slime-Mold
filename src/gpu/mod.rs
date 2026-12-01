@@ -3142,6 +3142,30 @@ impl Engine {
         let stamps = if ticks > 0 { stamps } else { None };
         let (passes, ticked) = self.frame_passes(ticks, soft, open, close);
         let pipes = if self.outside { &shared.pipes } else { &shared.plain };
+        // Untimed, the whole frame is one compute pass (performance
+        // thread, 2026-12-01): wgpu still puts a barrier between two
+        // dispatches where one writes what the other uses (each dispatch
+        // is its own usage scope), so the passes run as before, in the
+        // same order, without a pass begun and ended for each (104 at
+        // planet 11's two ticks). The bind group is set again only when
+        // the side changes; every engine pipeline shares one layout.
+        // Recording a step took 0.64-0.80 ms of CPU and 0.34-0.37 ms
+        // after, on the cloud's CPU; the same league games on planets 4
+        // and 11. Timed (`stamps`), each pass is still its own, for the
+        // stamps at its edges.
+        if stamps.is_none() {
+            let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: None, timestamp_writes: None });
+            let mut bound = usize::MAX;
+            for &(p, groups, side) in &passes {
+                pass.set_pipeline(&pipes[p]);
+                if side != bound {
+                    pass.set_bind_group(0, &self.groups[side], &[]);
+                    bound = side;
+                }
+                pass.dispatch_workgroups(groups, 1, 1);
+            }
+            return;
+        }
         for (q, &(p, groups, side)) in passes.iter().enumerate() {
             let begin = (q == ticked.start).then_some(0);
             let end = if q + 1 == ticked.end {
