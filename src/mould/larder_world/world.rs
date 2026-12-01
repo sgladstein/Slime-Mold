@@ -333,6 +333,11 @@ pub trait World {
     /// The slime's levels (`levels.rs`): crystal c's level `levels[c]`.
     /// GPU only: a world without them ignores it.
     fn set_levels(&mut self, _levels: &[u32]) {}
+    /// Which crystals the slime holds (`Ceiling::holding`, each second):
+    /// a crystal it does not hold lays its full scent and draws specks,
+    /// one it holds is faint (2026-12-01, the behaviour plan's part two). GPU only: a
+    /// world without it keeps its `reached` latch.
+    fn set_held(&mut self, _held: &[bool]) {}
     /// Empties crystal `c` at once, as a squad that drained it (a film's
     /// tool, headless `LARDER_DRAIN=T`, 11-21); a world without it does
     /// nothing.

@@ -1512,6 +1512,17 @@ impl World for GpuWorld {
         self.e.set_pile_levels(levels);
     }
 
+    /// Word 10 of each pile (`Pile::_d` in engine.wgsl): 2 held, 1 not,
+    /// 0 unknown (the `reached` latch rules, as before 12-01). One word a
+    /// crystal a second (14 on planet 2); a dish written over the
+    /// engine's (`Engine::inject`) clears them until the next second.
+    fn set_held(&mut self, held: &[bool]) {
+        for p in 0..self.e.npiles as usize {
+            let w: u32 = held.get(p).map_or(0, |&h| if h { 2 } else { 1 });
+            self.e.queue.write_buffer(&self.e.piles, ((p * PILE_WORDS + 10) * 4) as u64, &w.to_le_bytes());
+        }
+    }
+
     /// Each of the pile's cells written 0 (the mirror's list of them).
     fn empty_crystal(&mut self, c: usize) {
         let d = &self.e.dish;
@@ -1998,6 +2009,9 @@ mod tests {
         }
         fn set_ceiling(&mut self, n: u32) {
             self.g.set_ceiling(n)
+        }
+        fn set_held(&mut self, held: &[bool]) {
+            self.g.set_held(held)
         }
         fn set_starve(&mut self, on: bool) {
             self.g.set_starve(on)
@@ -3410,6 +3424,62 @@ mod tests {
         to(&mut held, 20.0);
         to(&mut free, 20.0);
         assert_ne!(held.world.hash(), free.world.hash(), "the tether holds breakaways");
+    }
+
+    /// **A crystal the slime does not hold smells full, and draws its
+    /// specks** (`World::set_held`, 2026-12-01, the behaviour plan's part
+    /// two): the scent pass lays `fed_scent` of a crystal's scent only while
+    /// the ceiling says the slime holds it (before, once it was ever
+    /// reached), and a speck never runs for a crystal it holds. A world
+    /// never told keeps the `reached` latch.
+    #[test]
+    fn a_crystal_the_slime_does_not_hold_smells_full_and_draws_its_specks() {
+        use crate::mould::big::{ROAM, ROAM_SHIFT};
+        use crate::mould::larder_world::shape_keys;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 2, 5_000);
+        // The scent over the dish at 12 s, and the specks counted by the
+        // crystal they run for, once a second.
+        let play = |held: Option<&dyn Fn(usize) -> Vec<bool>>| {
+            let mut s = race_settings(seed, scale, walkers);
+            for (key, v) in shape_keys("c").unwrap().1 {
+                crate::gpu::set(&mut s, key, v).unwrap();
+            }
+            for (key, v) in crate::mould::run::enemy_keys(1.0) {
+                crate::gpu::set(&mut s, key, &v).unwrap();
+            }
+            crate::gpu::set(&mut s, "fed_scent", "0.15").unwrap();
+            let mut g = Game::new(GpuWorld::new(&device, &queue, s, scale), Rules::default(), seed);
+            let n = g.world.crystals().len();
+            let mut runs = vec![0usize; 64];
+            let mut next = 0.0;
+            while g.time() < 12.0 {
+                if let Some(h) = held {
+                    g.world.set_held(&h(n));
+                }
+                g.step();
+                if g.time() >= next {
+                    next += 1.0;
+                    for w in g.world.e.dense_of() {
+                        if w & ROAM != 0 {
+                            runs[((w >> ROAM_SHIFT) & 63) as usize] += 1;
+                        }
+                    }
+                }
+            }
+            let scent: f64 = g.world.e.scent_of().iter().map(|&v| v as f64).sum();
+            (n, scent, runs)
+        };
+        let (n, held, held_runs) = play(Some(&|n| vec![true; n]));
+        let (_, lost, lost_runs) = play(Some(&|n| vec![false; n]));
+        let (_, _, home_runs) = play(Some(&|n| (0..n).map(|j| j == 0).collect()));
+        let (_, latch, _) = play(None);
+        eprintln!("{n} crystals; scent all held {held:.0}, none held {lost:.0}, never told {latch:.0}; specks by crystal, none held {:?}, home held {:?}", &lost_runs[..n], &home_runs[..n]);
+        assert!(lost > 1.5 * held, "crystals it does not hold smell full: {lost:.0} against {held:.0} held");
+        assert!(latch < lost, "never told, a crystal it reached stays faint: {latch:.0} against {lost:.0}");
+        assert_eq!(held_runs.iter().sum::<usize>(), 0, "with every crystal held no speck leaves");
+        assert!(lost_runs.iter().sum::<usize>() > 0, "with none held specks leave: {lost_runs:?}");
+        assert!(home_runs[0] == 0 && home_runs.iter().sum::<usize>() > 0, "and never for a held crystal: {home_runs:?}");
     }
 
     /// **The set walkers come with the step** (performance thread,

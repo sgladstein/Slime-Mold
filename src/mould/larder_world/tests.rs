@@ -5674,6 +5674,8 @@ fn a_formation_turns_to_the_facing_it_is_given() {
 struct Covers {
     d: BigDish,
     cover: Vec<usize>,
+    /// What the ceiling last told it it holds (`World::set_held`).
+    held: Vec<bool>,
 }
 
 impl World for Covers {
@@ -5734,6 +5736,9 @@ impl World for Covers {
     fn crystal_cells_each(&self) -> Vec<usize> {
         vec![1_000; self.cover.len()]
     }
+    fn set_held(&mut self, held: &[bool]) {
+        self.held = held.to_vec();
+    }
 }
 
 /// **A crystal the slime took stays its own until the squad comes for it**
@@ -5748,7 +5753,7 @@ fn an_unguarded_crystal_stays_held_while_the_slime_spreads_thin_over_it() {
     let d = race_world(3, 1, 1_000);
     let n = World::crystals(&d).len();
     assert!(n >= 2, "a race world with crystals: {n}");
-    let mut g = Game::new(Covers { d, cover: vec![500; n] }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
+    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new() }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
     // No soldier anywhere near: every crystal unguarded.
     g.soldiers.iter_mut().for_each(|s| s.alive = false);
     g.mould = 20_000;
@@ -5789,4 +5794,52 @@ fn an_unguarded_crystal_stays_held_while_the_slime_spreads_thin_over_it() {
         g.time_ceiling();
     }
     assert!(!g.ceiling.holding[1], "a crystal it left is let go: {:?}", g.ceiling.cover);
+}
+
+/// **A big slime takes a free crystal its threads cross**
+/// (`CEILING_UNGUARDED_MOST`, 2026-12-01, the behaviour plan's part two):
+/// at 60,000 walkers the share of the slime it once needed was 300 cells
+/// and the crystal's own 10% 100, so threads over a 1,000-cell crystal
+/// never took it; now 40 covered cells do, and fewer do not, nor 45 with
+/// a soldier at its rim. Each second
+/// the world hears which crystals it holds (`World::set_held`), which the
+/// GPU engine's scent and specks read.
+#[test]
+fn a_big_slime_takes_an_unguarded_crystal_at_forty_cells_and_says_so() {
+    let d = race_world(3, 1, 1_000);
+    let n = World::crystals(&d).len();
+    assert!(n >= 2, "a race world with crystals: {n}");
+    let mut cover = vec![500; n];
+    cover[1] = 0;
+    let mut g = Game::new(Covers { d, cover, held: Vec::new() }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
+    g.soldiers.iter_mut().for_each(|s| s.alive = false);
+    g.mould = 60_000;
+    g.time_ceiling();
+    assert!(g.ceiling.holding[0] && !g.ceiling.holding[1], "it lands on the crystals it covers: {:?}", g.ceiling.holding);
+    assert_eq!(g.world.held, g.ceiling.holding, "the world hears what it holds");
+    // Threads crossing crystal 1 at 30 cells: not enough.
+    g.world.cover[1] = 30;
+    for _ in 0..30 {
+        g.time_ceiling();
+    }
+    assert!(!g.ceiling.holding[1], "30 cells do not take it: {:?}", g.ceiling.cover);
+    // A crystal the squad guards still asks its 10%: 45 cells do not take it.
+    let (c, _) = World::crystals(&g.world.d)[1];
+    let r = World::crystal_r(&g.world.d, 1);
+    g.soldiers[0].alive = true;
+    (g.soldiers[0].x, g.soldiers[0].y) = (c.0 + r, c.1);
+    g.world.cover[1] = 45;
+    for _ in 0..30 {
+        g.time_ceiling();
+    }
+    assert!(g.ceiling.guarded[1] && !g.ceiling.holding[1], "a guarded crystal is not taken at 45 cells: {:?}", g.ceiling.cover);
+    // Unguarded, 45 do, though 45 is under its 10% and far under the slime's 0.5%.
+    g.soldiers[0].alive = false;
+    let before = g.ceiling.now;
+    for _ in 0..30 {
+        g.time_ceiling();
+    }
+    assert!(g.ceiling.holding[1], "45 cells take it: {:?}", g.ceiling.cover);
+    assert!(g.ceiling.now > before, "and its ceiling rises: {} from {before}", g.ceiling.now);
+    assert_eq!(g.world.held, g.ceiling.holding, "the world hears it took it");
 }

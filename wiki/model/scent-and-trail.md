@@ -101,11 +101,15 @@ changed no game; with the charge the planet 2 bots fell sooner on 10 of
   word the CPU writes each second, specks aim only at those, an unguarded
   crystal taken with 40 covered cells) was built and parked 11-30: on a
   second seed it lost six crystals in ten seconds between 5:00 and 7:00 and
-  starved to 26-36k (*Part two, parked*). Rebuilt on the keep fix
-  (12-01, *Part two again*) it no longer fell apart on six planet 2 maps
-  (upkeep never over x1.00; the spiral map ended at 60k against main's
-  34k) and held more crystals at 5:00 on 5 of 5, size at 10:00 mixed (4
-  of 6); a paired census on the 1070 decides it. Its
+  starved to 26-36k (*Part two, parked*). Rebuilt on the keep fix it
+  landed on 12-01 (*Part two again*): the pile's word 10 (`Pile::_d`,
+  `World::set_held` each second, 2 held, 1 not, 0 never told and the
+  latch rules) makes an unheld crystal lay its full scent (`pile_dim`)
+  and specks skip held ones (`roam_pick`). On the 1070, 30 paired games
+  against main, slime alone 10 minutes: more crystals held at 10:00 on 17
+  of 22 that differed (p 0.017, by each arm's own count, with the 40-cell
+  take in it), the same size (17 bigger, 12 smaller), two games 29%
+  smaller (Trunk and Grudge on seed 1796057742, not traced). Its
   review
   found the Sprawler's fed walkers, 79% of the body by 10:00, read the
   crystals' scent backwards (`thread_shuttle`), and specks are held to the

@@ -17,7 +17,7 @@ bigger bead by blows taken is the next look if he wants one.
 
 ## Now (2026-11-28 09:30Z, new thread after the account move)
 
-- **12-01 (thread "Plan the slime's behavior overhaul")**, state at 07:00Z:
+- **12-01 (thread "Plan the slime's behavior overhaul")**, state at 16:30Z:
   - Springs (food sets size): tested on every slime type on Scott's PC
     (card 02:54Z) and NOT adopted: smaller at 10:00 on 29 of 31 maps,
     a quarter to half today's size on five types, because landings grow
@@ -32,13 +32,15 @@ bigger bead by blows taken is the next look if he wants one.
     big crystals) nor seeds 40/41 (they starve with room to grow)
     ([report](../Reports/food-flow-exploration-2026-11-30/README.md),
     *The ceiling's collapse*).
-  - Part two (lost crystals smell full, specks aim at them) re-applied on
-    the keep fix: on six planet 2 maps it no longer falls apart and fixed
-    map 2 (60k against 34k), size mixed elsewhere
+  - Part two (lost crystals smell full, specks skip held crystals, an
+    unguarded crystal taken at 40 cells) landed on (this PR, 12-01): on
+    the 1070, 30 paired games, more crystals held on 17 of 22 that
+    differed, same size
     ([behaviour plan](../Reports/slime-behaviour-plan-2026-11-30/README.md),
-    *Part two again*). A 30-game census on the PC is queued by Engine
-    after the springs lab batch (kit `census/part2.ps1`, patch
-    `census/part-two-keep.patch`); if it holds up, land part two.
+    *Part two again*). Next: re-draw Trunk and Grudge on seed 1796057742
+    (both 29% smaller under part two, one draw each; vary `at=` for a
+    new draw) and, if the loss holds, an arm with the 40-cell cap alone
+    to split it from the scent and specks.
   - Today's slime left alone (Sprawler seeds 40/41 die, Dozer and Grudge
     shrink): the thread "Make every slime grow when left alone".
   - For the Endless thread: `World::spawn_at` (a nest buds new walkers,
