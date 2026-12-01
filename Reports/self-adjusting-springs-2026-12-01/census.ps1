@@ -3,8 +3,8 @@
 # (spring_auto=1: spring = upkeep x today's ceiling density, crystal_eat so
 # a fifth of the richest crystal's cells drink its flow; the ceiling only
 # logs, today's pace stays). The slime alone for 10 game minutes on the six
-# slime types that do not sleep, four paired run seeds, one binary for both
-# arms. Run from a worktree of branch claude/project-thread-rxdw12 with
+# slime types that do not sleep, four paired run seeds, one binary for all three
+# arms (today, auto, carry). Run from a worktree of branch claude/project-thread-rxdw12 with
 # larder-world built (README.md here).
 param([string]$Bin = ".\target\release\larder-world.exe", [string]$Out = "springs-auto-out", [int]$First = 1796057740, [int]$Count = 4)
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -16,12 +16,16 @@ foreach ($t in $tiers) {
     $d = $t[0]; $name = $t[1]
     for ($i = 0; $i -lt $Count; $i++) {
         $s = $First + $i
-        foreach ($arm in @("today", "auto")) {
+        foreach ($arm in @("today", "auto", "carry")) {
             $tag = "$name-$s-$arm"
             $log = Join-Path $Out "$tag.txt"
             $keys = ""
-            if ($arm -eq "auto") {
+            if ($arm -ne "today") {
                 $keys = "spring_auto=1"
+                # carry: a walker holds up to two birth energies and the
+                # body shares food faster (0.12, under the 8-neighbour
+                # limit of 0.125); planet 1 seed 40 in the cloud: 0.89 of today.
+                if ($arm -eq "carry") { $keys += " spring_bank=2 energy_flow=0.12" }
                 if ($name -eq "Sprawler") { $keys += " thread_fed=0.3" }
             }
             $sw = [Diagnostics.Stopwatch]::StartNew()

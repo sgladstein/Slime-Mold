@@ -300,7 +300,7 @@ struct Params {
     // **Food springs** (Lab prototype, 2026-12-01, the self-adjusting
     // springs thread): each crystal gives `food_spring` x its charge a
     // fine step, shared by its drinkers; 0 off (today). Three spare words.
-    food_spring: f32, fs_pad0: f32, fs_pad1: f32, fs_pad2: f32,
+    food_spring: f32, spring_bank: f32, fs_pad1: f32, fs_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -2407,7 +2407,8 @@ fn life(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (e > 0.0) {
         // No banking with food springs (Lab prototype): a full walker
         // wastes what it would eat past birth energy, so size follows food.
-        energy[k] = select(e, min(e, P.birth_at), P.food_spring > 0.0);
+        // `spring_bank` (a test, 12-01): the cap in birth energies, at least 1.
+        energy[k] = select(e, min(e, P.birth_at * max(P.spring_bank, 1.0)), P.food_spring > 0.0);
         return;
     }
     // A held body's member does not starve (the CPU's `live_and_die`).

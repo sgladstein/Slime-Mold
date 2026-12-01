@@ -636,6 +636,9 @@ pub struct Settings {
     /// `crystal_eat` so a fifth of the richest crystal's cells can drink its
     /// whole flow, and stops the ceiling capping births (the pace stays).
     pub spring_auto: f32,
+    /// With springs, the most a walker holds, in birth energies (1, no
+    /// bank, by default; a test of whether the body needs to carry food).
+    pub spring_bank: f32,
     /// **The streaming body** (`stream=W`, 2026-11-28, the Enemy lane; an
     /// experiment, off by default: the owner, 08:26Z, "the real veins is
     /// just a prototype or experimental option", the switch `stream` in
@@ -1094,6 +1097,7 @@ impl Settings {
             prey_fresh: 1.0,
             spring: 0.0,
             spring_auto: 0.0,
+            spring_bank: 1.0,
             stream: 0.0,
             stream_lanes: 0.0,
             cull: 0.0,
@@ -1474,6 +1478,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "prey_fresh" => s.prey_fresh = f()?.max(0.0),
         "spring" => s.spring = f()?.max(0.0),
         "spring_auto" => s.spring_auto = f()?.max(0.0),
+        "spring_bank" => s.spring_bank = f()?.max(1.0),
         // The streaming body (`stream=W`, 2026-11-28, an experiment).
         "stream" => s.stream = f()?,
         "stream_lanes" => s.stream_lanes = f()?,
@@ -3006,7 +3011,7 @@ impl Engine {
         b.extend(f32_bytes(&[spring]));
         b.extend(u32_bytes(&[squad::r2(s.fort_sortie * self.dish.p.scale as f32)]));
         // Food springs (Lab prototype) and three spare words.
-        b.extend(f32_bytes(&[s.spring, 0.0, 0.0, 0.0]));
+        b.extend(f32_bytes(&[s.spring, s.spring_bank, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
