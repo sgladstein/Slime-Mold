@@ -938,7 +938,8 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // planets 1 and 3 did the same thing to you. Now it sets
         // (`TRUNK_KEYS`), and since 11-18 it walls the crystals it holds
         // (`fort` in `TRUNK_RULES`).
-        Tier::Trunk => DoesToYou { says: "It walls its crystals in amber and sets hard where you shoot it. Burn the walls.", rules: TRUNK_RULES, keys: TRUNK_KEYS },
+        // Since 2026-12-01 its amber springs back (`set_spring`, `fort_sortie`).
+        Tier::Trunk => DoesToYou { says: "Shot, it sets in amber, then springs at you. Its crystal walls charge when you come near. Burn the amber first.", rules: TRUNK_RULES, keys: TRUNK_KEYS },
         Tier::Swarmer => DoesToYou { says: "Its surges charge you from far off. Cut it to a quarter and all of it comes.", rules: SWARMER_RULES, keys: SWARMER_KEYS },
         Tier::Sporer => DoesToYou { says: "Struck, it scatters spores that grow new slime. Kill it fast, or fight its seedlings.", rules: &[], keys: SPORER_KEYS },
         Tier::Sleeper => DoesToYou { says: "It grows while it sleeps. Every minute you farm, there is more to wake.", rules: &[], keys: SLEEPER_KEYS },
@@ -1015,11 +1016,24 @@ pub const DREAM_KEYS: [&str; 1] = ["dream"];
 //   on a 1,212-cell wall left 679 cells two seconds later, against 1,284
 //   with no fire, and the fed body beside it did not catch
 //   (`Reports/enemy-switches-2026-11-17/README.md`).
+// - `set_spring` 8 and `fort_sortie` 30 (2026-12-01, the thread "Revise or
+//   drop slime hardening", the owner's pick "Sets then springs, rings
+//   raid"): his note, "It makes the slime freeze which means i can just
+//   kill it with no threat of attacking me". Measured that day with the
+//   gun lab's arena (40 rifles, 4 minutes, run seeds 1-3, setting on
+//   against off): 19-32% of the slime set at its peak, and on seed 3 the
+//   squad lost 11 health against 46 with setting off, in a standoff from
+//   3:30; his six planet 3 logs lost 2, 0, 1, 0, 2 and 28 soldiers. So a
+//   shot walker now holds 8 s and springs out as a striker charging the
+//   nearest soldier, and a ring's walkers sortie the same way at a soldier
+//   within 30 dish cells (a rifle reaches 24) once they have held 8 s;
+//   ring walkers bud. Engine.wgsl's `springs`; the review:
+//   `Reports/trunk-hardening-2026-12-01/`.
 // GPU engine keys only (`gpu::set`'s `crust` and `setting` set several
 // numbers at once; the CPU setter has no such names, and new slime work is
 // GPU only since the owner's 11-17 19:21Z answer).
 const TRUNK_RULES: &[(&str, f32)] = &[("set_block", 5.0), ("fort", 3.0)];
-const TRUNK_KEYS: &[(&str, &str)] = &[("crust", "1"), ("crust_weight", "8"), ("crust_fast", "1"), ("setting", "1"), ("fire_fed", "1")];
+const TRUNK_KEYS: &[(&str, &str)] = &[("crust", "1"), ("crust_weight", "8"), ("crust_fast", "1"), ("setting", "1"), ("set_spring", "8"), ("fort_sortie", "30"), ("fire_fed", "1")];
 // Swarmer, planet 4, attack-move: a surge reaches 25 cells past the gun's
 // range (`Rules::panic_margin` 5) and lunges at 3x (`surge_haste` 2):
 // health 74 -> 29. Tried and backfired: the alarm louder (alarm_relay 20,
@@ -1102,7 +1116,7 @@ pub fn gun_only(c: Card) -> bool {
 ///   seeds 1-12 the shop that pushed Tinder sold a fire (a torch or a
 ///   blast) on 3, so on 9 the planet's own advice was a dead buy.
 /// - The Trunk: a Torch. Shot, it sets into amber walls that take three
-///   hits each and that fire burns (the Enemy lane, 11-17: two torch shots
+///   hits each, spring back at the squad 8 s later (12-01), and that fire burns (the Enemy lane, 11-17: two torch shots
 ///   cut a 1,212-cell wall to 679 in 2 s).
 ///
 /// A counter for every slime (Direction 11-24, Milestone 2; run seed 1,

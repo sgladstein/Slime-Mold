@@ -4,6 +4,7 @@ kind: design
 status: open
 updated: 2026-12-01
 sources:
+  - Reports/trunk-hardening-2026-12-01/README.md
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
   - Reports/boss-cores-2026-11-20/README.md
@@ -424,8 +425,8 @@ Since 11-15 (the owner's D3, 21:41Z: "Agreed. We can test it out";
 rung of `LADDER` does one thing to you (`does_to_you`), named on the planet
 card and in the landing alert: the Drifter smells your pumps
 (`pump_smell` 20 over `lure_r` 15 cells) and comes to eat their crystals; the
-Trunk walls the crystals it holds in amber and sets where you shoot it
-(below; until 11-17 it had the Drifter's pump smell, so planets 1 and 3 did
+Trunk walls the crystals it holds in amber and sets where you shoot it,
+and since 12-01 the amber springs back at you (below; until 11-17 it had the Drifter's pump smell, so planets 1 and 3 did
 the same thing); the
 Sprawler smells your soldiers from far off (`smell` 4 over 4 cells) but
 shies from fire (`fire_alarm` 50, since 11-17: the designer's fire-shy
@@ -517,6 +518,22 @@ ring stands from 0:15 (1,422 walkers set), and by 3:00 3,916 walkers are
 set into 3,681 wall cells against 1,321 and 1,339 with no fort, with the
 slime 9% smaller. A fire on the wall burns the stretch between two gates
 (the fed slime in a gate does not burn) and runs on over the crust outside.
+
+**The Trunk's amber springs back** (planet 3, 2026-12-01; `set_spring` 8 and
+`fort_sortie` 30 in `TRUNK_KEYS`, engine.wgsl's `springs`;
+[report](../../Reports/trunk-hardening-2026-12-01/README.md)). The owner:
+setting "makes the slime freeze which means i can just kill it with no
+threat of attacking me", and he picked "Sets then springs, rings raid". A
+shot walker now holds in amber 8 s, then springs out as a striker (the
+striker's mark, nothing taken in, its 3x charge) at the nearest soldier; a
+ring's walker that has held 8 s does the same when a soldier comes within
+30 dish cells of it (a rifle reaches 24), and the ring fills again behind
+it; ring walkers bud. With the spring off a set walker holds until the scar
+fades, as before. The gun lab's arena (40 rifles, 4 minutes, run seeds 1-3,
+paired): set slime at its peak 1,619, 1,381 and 2,707 against 2,861, 3,620
+and 4,524; seed 3's standoff (11 health lost, nothing killed after 3:30)
+became a fight the squad won at 3:36 losing 20 health; seed 2's squad fell
+at 2:28 against 3:36; seed 1 fell at 2:58 both ways.
 
 **Every run planet's slime** (11-17; `enemy_keys` and `ENEMY_RULES`) smells
 crystals it has not reached from across the map (`far_smell`;

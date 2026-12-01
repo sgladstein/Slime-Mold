@@ -3,6 +3,18 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## The Trunk's spring (2026-12-01, the thread "Revise or drop slime hardening")
+
+Scott: setting "makes the slime freeze which means i can just kill it with
+no threat of attacking me"; his card pick "Sets then springs, rings raid".
+Built on branch `claude/project-thread-lmli8q` (engine.wgsl `springs`,
+`set_spring` 8 and `fort_sortie` 30 in `TRUNK_KEYS`, test
+`set_slime_springs_out_as_strikers`):
+[report](../Reports/trunk-hardening-2026-12-01/README.md). Next, if he
+finds it too strong or weak in play: the hold (8 s) and the reach (30
+cells) are the levers; a sprung striker takes nothing in (`took` 0), so a
+bigger bead by blows taken is the next look if he wants one.
+
 ## Now (2026-11-28 09:30Z, new thread after the account move)
 
 This thread was rate-limited from 11-25 00:48Z to 11-27 23:04Z, then

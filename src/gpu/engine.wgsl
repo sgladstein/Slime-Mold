@@ -292,9 +292,11 @@ struct Params {
     // walkers that answer the news.
     news_mem: f32, prey_charge: f32, prey_rally: f32, prey_share: f32,
     // The charge's reach to a soldier (squared fine cells), how fresh news
-    // must be to rally a walker (fine steps of its age and hops), and two
-    // spare words.
-    prey_reach2: u32, prey_fresh: f32, prey_pad0: f32, prey_pad1: f32,
+    // must be to rally a walker (fine steps of its age and hops); then the
+    // Trunk's spring (2026-12-01, `springs`): the fine steps a set walker
+    // holds before it springs (0 off, today's setting) and the squared fine
+    // cells a soldier must be within for a ring's set walker to sortie.
+    prey_reach2: u32, prey_fresh: f32, set_spring: f32, fort_reach2: u32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -534,7 +536,12 @@ const SIDE_OUT: u32 = 0x8000u;
 // The most walkers a striker takes in (`StrikerRules::most`, 1 to 15;
 // bits 24-27 of `cond_r2`, 3 until 11-20's retune).
 fn cond_most() -> u32 { return max((P.cond_r2 >> 24u) & 15u, 1u); }
-fn condensed(k: u32) -> bool { return P.cond > 0.0 && (dense_word(k) & DENSE_BIT) != 0u; }
+fn condensed(k: u32) -> bool { return (P.cond > 0.0 || springs()) && (dense_word(k) & DENSE_BIT) != 0u; }
+// A striker's charge, times its pace: the strikers' haste while they are on
+// (`StrikerRules::haste`), else the sprung Trunk's own, the strikers' 3
+// (`springs`), so the Trunk's charge from its first spring needs no
+// striker pass.
+fn charge_haste() -> f32 { if (P.cond > 0.0) { return P.cond; } return 3.0; }
 // Specks are on (`roam`, 11-16, the owner's "Remove the bronze, keep the
 // specks"; with growth). Until 11-17 this was `condenses()`, also on for
 // condensing and thickening, both deleted.
@@ -623,7 +630,7 @@ fn armoured(k: u32) -> bool {
     // set word, as the CPU's `armoured`.
     if (lb == 0u && is_set(k)) {
         let w = set_word(k);
-        if (w >= P.set_armour) { return false; }
+        if (set_blows(w) >= P.set_armour) { return false; }
         set_put(k, w + 1u);
         return true;
     }
@@ -716,6 +723,44 @@ fn crust_of(i: u32) -> f32 { return bitcast<f32>(atomicLoad(&news[P.crust_at + i
 fn set_word(k: u32) -> u32 { return atomicLoad(&news[P.crust_at + P.w * P.h + k]); }
 fn set_put(k: u32, v: u32) { atomicStore(&news[P.crust_at + P.w * P.h + k], v); }
 fn is_set(k: u32) -> bool { return P.set_scar > 0.0 && set_word(k) > 0u; }
+// **The spring** (2026-12-01, the owner's pick on the thread "Revise or
+// drop slime hardening": "Sets then springs, rings raid"). His note: the
+// Trunk's setting "makes the slime freeze which means i can just kill it
+// with no threat of attacking me" (11-20 already: "hardened slime doesn't
+// attack you. It makes it easier"). Measured that day: 19-32% of planet
+// 3's slime set at its peak against 40 rifles, and on one map of three a
+// standoff in which the squad lost 11 health against 46 with setting off.
+// So with `set_spring` on, setting is a wind-up: a walker shot into amber
+// holds `set_spring` fine steps, then springs, out of the amber as a
+// striker (`DENSE_BIT` with nothing taken in) charging the nearest soldier
+// at `charge_haste`; one on a ring (`fort_at`) holds until a soldier is
+// within `fort_reach2` and it has held as long, so a held crystal's ring
+// sorties at a squad that comes near and fills again behind it. The set
+// word is then the fine step it set at (bits 5-31, mod 2^27), bit 4 its
+// ring's, and 1 + its blows (bits 0-3); with the spring off it is 1 +
+// its blows, as before, so the tests that pin today's setting stand.
+fn springs() -> bool { return P.set_scar > 0.0 && P.set_spring > 0.0; }
+const SET_RING: u32 = 16u;
+fn set_blows(w: u32) -> u32 { if (springs()) { return w & 15u; } return w; }
+fn set_now() -> u32 { return S.t & 0x7FFFFFFu; }
+fn set_held(w: u32) -> f32 { return f32((set_now() - (w >> 5u)) & 0x7FFFFFFu); }
+// A soldier within `fort_reach2` of cell `i`, as the crow flies.
+fn squad_by(i: u32) -> bool {
+    let x = f32(i % P.w) + 0.5;
+    let y = f32(i / P.w) + 0.5;
+    for (var u = 0u; u < P.nunits; u++) {
+        let dx = f32(SQ.units[u].x) + 0.5 - x;
+        let dy = f32(SQ.units[u].y) + 0.5 - y;
+        if (dx * dx + dy * dy <= f32(P.fort_reach2)) { return true; }
+    }
+    return false;
+}
+// Walker k springs: out of the amber, a striker that took nothing in.
+fn spring(k: u32) {
+    set_put(k, 0u);
+    let wd = dense_word(k);
+    set_dense(k, (wd & ~(HURT_BITS | RIPE_BITS | ROAM_BIT)) | DENSE_BIT);
+}
 // **The fort** (2026-11-18, the Enemy lane; the owner's note that day: he
 // had thought the walls "would form protecting the core of the slime or the
 // slime crystals giving them a base of sorts"): a mask the game writes, one
@@ -756,13 +801,20 @@ fn tethered(j: u32, own: u32) -> bool {
 // lump's member never sets.
 fn set_step(k: u32, here: u32) -> bool {
     if (P.set_scar <= 0.0 || lump_of(k) != 0u) { return false; }
+    // A sprung striker runs on and never sets again (`springs`).
+    if (springs() && (dense_word(k) & DENSE_BIT) != 0u) { return false; }
     let s = scar_at(here);
     let fort = fort_at(here);
-    if (set_word(k) > 0u) {
+    let w = set_word(k);
+    if (w > 0u) {
+        if (springs() && set_held(w) >= P.set_spring && (!fort || squad_by(here))) { spring(k); return false; }
         if (s < P.set_wake && !fort) { set_put(k, 0u); return false; }
         return true;
     }
-    if ((s >= P.set_scar || fort) && crust_of(here) >= P.set_crust) { set_put(k, 1u); return true; }
+    if ((s >= P.set_scar || fort) && crust_of(here) >= P.set_crust) {
+        if (springs()) { set_put(k, (set_now() << 5u) | select(0u, SET_RING, fort) | 1u); } else { set_put(k, 1u); }
+        return true;
+    }
     return false;
 }
 fn crust_put(i: u32, v: f32) { atomicStore(&news[P.crust_at + i], bitcast<u32>(v)); }
@@ -1233,7 +1285,7 @@ fn panic_to(k: u32, here: u32) -> vec3<f32> {
         }
         if (best >= 0) {
             goal_unit = true;
-            return vec3<f32>(f32(bx) + 0.5, f32(by) + 0.5, P.cond);
+            return vec3<f32>(f32(bx) + 0.5, f32(by) + 0.5, charge_haste());
         }
     }
     // A breakaway (`roam`) runs for its crystal at its own pace, and
@@ -1670,7 +1722,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     let k = gid.x;
     if (k >= P.n || !lives(k)) { return; }
     let t = S.t;
-    if (P.lump_on != 0u || P.cond > 0.0 || specks_on()) { hold_dense(k); }
+    if (P.lump_on != 0u || P.cond > 0.0 || springs() || specks_on()) { hold_dense(k); }
     hold_mind(k);
     let wk = walkers[k];
     var h = wk.z;
@@ -2518,7 +2570,9 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
     // dormant child with chance `dream` a step, at no energy cost, under
     // the same ceiling and into the same free cells.
     let dream = P.dream > 0.0 && lives(k) && state(k) == L_DORMANT && b < P.n && !lives(b) && unit(keyed(P.s_birth, t, k ^ 0x3C3C3C3Cu)) < P.dream;
-    if (!dream && (!ordinary(k) || is_set(k) || energy[k] < P.birth_at || b >= P.n || lives(b))) { return; }
+    // A ring's set walker still buds with the spring on (`springs`): the
+    // ring is the slime's barracks, not dead weight.
+    if (!dream && (!ordinary(k) || (is_set(k) && !(springs() && (set_word(k) & SET_RING) != 0u)) || energy[k] < P.birth_at || b >= P.n || lives(b))) { return; }
     // A garden's birth caps (`species_cap`): a parent divides only while
     // its side held fewer than its cap as the pass began (`capcount`), as
     // the CPU's `held`; the enemy in word 6, the player's mould in 7.

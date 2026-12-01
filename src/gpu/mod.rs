@@ -512,6 +512,14 @@ pub struct Settings {
     pub set_wake: f32,
     pub set_crust: f32,
     pub set_armour: u32,
+    /// **The spring** (2026-12-01, the owner's "Sets then springs, rings
+    /// raid"; engine.wgsl's `springs`): the game seconds a set walker
+    /// holds before it springs out as a striker charging the nearest
+    /// soldier (0 off: it holds until the scar fades, as before), and the
+    /// dish cells a soldier must come within for a ring's set walker
+    /// (`fort`) to sortie. GPU only, no CPU twin.
+    pub set_spring: f32,
+    pub fort_sortie: f32,
     /// Dry slime burns (`BigParams::fire_dry`, the plan's C1), and fed
     /// slime is fireproof (`fire_fed`).
     pub fire_dry: bool,
@@ -1048,6 +1056,8 @@ impl Settings {
             set_wake: t.set_wake,
             set_crust: t.set_crust,
             set_armour: t.set_armour,
+            set_spring: 0.0,
+            fort_sortie: 0.0,
             fire_dry: t.fire_dry,
             fire_fed: t.fire_fed,
             fire_alarm: t.fire_alarm,
@@ -1399,6 +1409,11 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "set_wake" => s.set_wake = f()?.max(0.0),
         "set_crust" => s.set_crust = f()?,
         "set_armour" => s.set_armour = int()?.clamp(1, 255),
+        // The spring (2026-12-01): seconds a set walker holds before it
+        // springs as a striker (0 off), and the dish cells a soldier comes
+        // within for a ring's set walker to sortie.
+        "set_spring" => s.set_spring = f()?.max(0.0),
+        "fort_sortie" => s.fort_sortie = f()?.max(0.0),
         // Dry slime burns (`fire_dry=1`, the plan's C1): the trail wets a
         // cell against fire only where the slime is fed; cut-off and set
         // slime burn. Needs the wither's news on.
@@ -2965,7 +2980,13 @@ impl Engine {
         let rally = if news_mem > 0.0 { s.prey_rally } else { 0.0 };
         b.extend(f32_bytes(&[news_mem, charge, rally, s.prey_share]));
         b.extend(u32_bytes(&[squad::r2(s.prey_reach * self.dish.p.scale as f32)]));
-        b.extend(f32_bytes(&[s.prey_fresh * fine_steps, 0.0, 0.0]));
+        b.extend(f32_bytes(&[s.prey_fresh * fine_steps]));
+        // The Trunk's spring (`springs`): its hold in fine steps, as the
+        // set word's clock counts them (`S.t`, one a fine step), and the
+        // ring's sortie reach in squared fine cells.
+        let spring = if s.set_spring > 0.0 { (s.set_spring * fine_steps).max(1.0) } else { 0.0 };
+        b.extend(f32_bytes(&[spring]));
+        b.extend(u32_bytes(&[squad::r2(s.fort_sortie * self.dish.p.scale as f32)]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
