@@ -16,18 +16,23 @@ impl<W: World> Game<W> {
         }
         let t0 = std::time::Instant::now();
         let out = f(self);
-        let ms = t0.elapsed().as_secs_f64() * 1e3;
-        if let Some(c) = self.costs.as_mut() {
-            match c.iter_mut().find(|e| e.0 == name) {
-                Some(e) => {
-                    e.1 += ms;
-                    e.2 = e.2.max(ms);
-                    e.3 += 1;
-                }
-                None => c.push((name, ms, ms, 1)),
-            }
-        }
+        self.add_cost(name, t0);
         out
+    }
+
+    /// Adds the CPU time since `t0` under `name` to `Game::costs`, if on.
+    #[inline]
+    pub(super) fn add_cost(&mut self, name: &'static str, t0: std::time::Instant) {
+        let Some(c) = self.costs.as_mut() else { return };
+        let ms = t0.elapsed().as_secs_f64() * 1e3;
+        match c.iter_mut().find(|e| e.0 == name) {
+            Some(e) => {
+                e.1 += ms;
+                e.2 = e.2.max(ms);
+                e.3 += 1;
+            }
+            None => c.push((name, ms, ms, 1)),
+        }
     }
 
     /// One squad frame (`Rules::frame_ticks` ticks) with the squad's turn
@@ -67,6 +72,9 @@ impl<W: World> Game<W> {
         if self.end.is_some() {
             return;
         }
+        // The whole first half's CPU time (`costs`' `begin_step`, with
+        // `frame_start` inside it: recording and submitting the frame).
+        let t_begin = std::time::Instant::now();
         // The soldier's price follows the living army (`Rules::soldier_step`,
         // 2026-11-22): soldiers that fell make the next one cheaper.
         if self.rules.soldier_step > 0.0 {
@@ -337,8 +345,9 @@ impl<W: World> Game<W> {
             self.raids.unit_cells = units.iter().zip(&who).take(squad::UNITS_MAX).filter(|(_, w)| !masked(w)).map(|(u, _)| super::raid_cell((u.x, u.y), size)).collect();
         }
         let f = Frame { units, shots, slime: squad::slime_trail(6.0), crater, sink: r.sink, spray, spray_speed, spray_share: r.spray_share, catch };
-        let out = self.world.frame_start(&f, r.frame_ticks);
+        let out = self.costed("frame_start", |g| g.world.frame_start(&f, r.frame_ticks));
         self.flight = Some(Flight { t, f, by, fired, who, from, out });
+        self.add_cost("begin_step", t_begin);
     }
 
     /// The second half of `step`: the frame's results, waited for if the
@@ -347,7 +356,13 @@ impl<W: World> Game<W> {
     /// step is running.
     pub fn finish_step(&mut self) {
         let Some(Flight { t, f, by, fired, who, from, out }) = self.flight.take() else { return };
-        let out = out.unwrap_or_else(|| self.world.frame_finish());
+        // `costs`' `frame_finish` is the wait for the frame's results and
+        // reading them; `finish_step` the rest of this half.
+        let out = match out {
+            Some(o) => o,
+            None => self.costed("frame_finish", |g| g.world.frame_finish()),
+        };
+        let t_finish = std::time::Instant::now();
         let r = self.rules;
         let sc = self.s();
         let dt = r.frame_ticks as f32 / r.tps as f32;
@@ -549,6 +564,7 @@ impl<W: World> Game<W> {
         // The kit and the gun cards read the step just finished (`gear.rs`),
         // after its end too, as the window did before 2026-11-20.
         self.costed("gear_turn", Self::gear_turn);
+        self.add_cost("finish_step", t_finish);
     }
 
     /// A scared piece's reach, past the gun's range (`Rules::panic_margin`):

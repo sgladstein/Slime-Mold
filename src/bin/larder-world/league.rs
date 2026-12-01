@@ -614,6 +614,15 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     // The waits before the loop (the slime's head start) are left out.
     let (mut t_bot, mut t_step) = (0.0f64, 0.0f64);
     let wait0 = app.game.as_ref().map_or(0.0, |g| g.world.wait_ms);
+    // The blocking read-backs' waits too (`read_wait=`, 12-01, the
+    // performance thread): `t_step` less `gpu_wait` is not all CPU, as
+    // each read-back waits for the GPU's whole queue.
+    let (read0, reads0) = (slime_mould::gpu::read_ms(), slime_mould::gpu::reads());
+    // `LARDER_COSTS=1`: the step's CPU parts and the read-backs by caller,
+    // printed after the league line (`bench::print_costs`).
+    if std::env::var_os("LARDER_COSTS").is_some() {
+        app.game.as_mut().unwrap().costs = Some(Vec::new());
+    }
     let t0 = std::time::Instant::now();
     loop {
         app.follow_mission();
@@ -822,7 +831,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let line = if spec.contains("stance=1") || spec.contains("spread=1") { format!("{line} fight={}", strat::fire_modes()) } else { line };
     // The wall time's split, in seconds, last so readers that stop at
     // `wall=` or compare lines can cut it off; and the early end's key.
-    let line = format!("{line} t_bot={t_bot:.1} t_step={t_step:.1} gpu_wait={:.1}", (g.world.wait_ms - wait0) / 1e3);
+    let line = format!("{line} t_bot={t_bot:.1} t_step={t_step:.1} gpu_wait={:.1} read_wait={:.1} reads={}", (g.world.wait_ms - wait0) / 1e3, (slime_mould::gpu::read_ms() - read0) / 1e3, slime_mould::gpu::reads() - reads0);
     let line = match decided {
         Some((share, hold)) => format!("{line} decided={share}:{hold}"),
         None => line,
@@ -887,6 +896,10 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         }
     }
     let found = g.starfall.earned();
+    // `LARDER_COSTS=1`: the step's parts, before the league line.
+    if let Some(g) = app.game.as_ref().filter(|g| g.costs.is_some()) {
+        bench::print_costs(g);
+    }
     Ok(Played { how, stars, secs: end, line, found })
 }
 

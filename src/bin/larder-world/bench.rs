@@ -482,12 +482,29 @@ pub(super) fn offscreen(args: Args, screen: (u32, u32), device: &wgpu::Device, q
 /// first: total, mean and longest ms a call, and the calls. The ones run
 /// once a game second (`time_*` and the like) are what make a step frame
 /// long once a second (planet 3 on the GTX 1070, 11-21: step p95 5 ms).
-fn print_costs(g: &Game<GpuWorld>) {
+///
+/// Then the blocking read-backs by caller (`gpu::read_sites`, 12-01): each
+/// waits for the GPU's whole queue, so a part that makes one shows the
+/// GPU's time as its own. `frame_finish` is the wait for a step's results;
+/// `begin_step` and `finish_step` are each half's whole CPU time.
+pub(super) fn print_costs(g: &Game<GpuWorld>) {
     let Some(c) = g.costs.as_ref() else { return };
     let mut c = c.clone();
     c.sort_by(|a, b| b.1.total_cmp(&a.1));
     println!("  CPU a step, by part (ms): total, mean a call, longest, calls");
-    for (name, total, max, n) in c {
+    for &(name, total, max, n) in &c {
         println!("    {name:<18} {total:9.1} {:8.3} {max:8.3} {n:6}", total / f64::from(n.max(1)));
+    }
+    let (runs, groups) = slime_mould::gpu::runs();
+    let steps = c.iter().find(|e| e.0 == "begin_step").map_or(1, |e| e.3.max(1));
+    let tick = g.world.e.tick_passes();
+    let sub = g.world.fine_steps().max(1) as u64;
+    println!("  the engine's own submits (bursts, tools): {:.2} a step, {:.0} workgroups a step; the step's ticks: {} passes, {} workgroups ({} engine ticks a step)", runs as f64 / steps as f64, groups as f64 / steps as f64, tick.len() as u64 * sub, tick.iter().map(|p| p.1 as u64).sum::<u64>() * sub, sub);
+    let sites = slime_mould::gpu::read_sites();
+    if !sites.is_empty() {
+        println!("  blocking read-backs by caller (ms waited in all, count): {:.1} ms", slime_mould::gpu::read_ms());
+        for (at, n, ms) in sites.iter().take(12) {
+            println!("    {at:<44} {ms:9.1} {n:6}");
+        }
     }
 }
