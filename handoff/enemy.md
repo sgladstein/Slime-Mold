@@ -16,8 +16,11 @@ Grudge grows from 1:00 on every map; its landing die-off (head start
 spends the off-crystal walkers' start energy) is the depth question the
 springs work owns. The Sprawler dies on the maps that roll the wind
 twist (seed 41: dead at 8:20 with it, 19,555 at 10:00 without); seed 40
-has a second cause not found. Next: the wind's push for a slime (a
-Direction tuning call), then seed 40.
+also rolled oasis soil, so its body stands on barren ground (3x upkeep,
+no births): windless it dies at `barren_upkeep` 3, holds at 1.5, grows at
+1. Every wind tried (fed walkers hold, gusts, 0.08) still shrinks or kills
+it (`raw/sprawler-fixes.tsv`). Next: the owner's pick on the decision
+card (wind and soil), then build it.
 
 ## The Trunk's spring (2026-12-01, the thread "Revise or drop slime hardening")
 

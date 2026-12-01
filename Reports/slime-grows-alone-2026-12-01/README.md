@@ -80,7 +80,35 @@ downwind corner by 2:30, off every crystal, before it starves.
 | wind off | 13,570 | 16,467 | 18,469 | 22,270 | 19,555 |
 
 Seed 40 dies more slowly with the wind off (6,882 at 2:00, 4,371 at 5:00,
-1,931 at 7:30), so its map has a second cause not yet found.
+1,931 at 7:30). Its second cause is the soil: it is the one of the four
+that rolled `Soil::Oases` (41-43 rolled `Bands`), barren ground everywhere
+but the oases, and barren ground costs a walker 3 times the upkeep
+(`barren_upkeep`) and takes no births. With the wind off, seed 40 dies at
+the default 3 (1,915 at 7:30), holds at 1.5 (10,184 at 10:00 from 10,351
+landed) and grows at 1 (24,020). An oasis round the nest alone (80 cells
+of plain soil, levelgen) does not save it.
+
+Every wind tried kills it or shrinks it on these maps
+([raw/sprawler-fixes.tsv](raw/sprawler-fixes.tsv), idle squad, nest oasis
+on in all):
+
+| Arm | seed | 2:00 | 5:00 | 10:00 |
+|---|---|---|---|---|
+| wind 0.25 (today) | 40 | 5,650 | dead | |
+| wind 0.25 | 41 | 10,353 | 2,246 | |
+| fed walkers hold (push x 1 - energy) | 40 | 8,853 | 880 | |
+| fed walkers hold | 41 | 13,573 | 3,628 | 1,076 |
+| barren 1 | 40 | 9,561 | 646 | |
+| barren 1 | 41 | 11,328 | 1,318 | |
+| wind 0.08, barren 1.5 | 40 | 11,445 | 5,059 | |
+| wind 0.08, barren 1.5 | 41 | 14,387 | 12,131 | 8,406 |
+| gusts (30 s of every 2 min) | 41 | 12,970 | 11,089 | (9,644 at 7:30) |
+| gusts, barren 1 | 40 | 10,834 | 8,034 | (8,965 at 7:30) |
+| gusts, barren 1 | 41 | 14,551 | 16,061 | (11,021 at 7:30) |
+| wind off, barren 1 | 40 | 11,948 | 17,772 | 24,020 |
+
+Seeds 42 and 43 (no wind, Bands) still grow with the nest oasis (31,409
+and 28,153 at 10:00).
 
 Tried on seeds 40 and 41 that did not save it (still squad unless
 marked): raids off, the shuttle off (`thread_shuttle` 0), the shuttle's
@@ -95,7 +123,8 @@ seed 40 340 and seed 41 430 at 10:00; reverted). Half upkeep with
 10:00) but not seed 40 (1,186 at 5:00), and left 42 and 43 where they were
 (29,035 and 29,120 against 32,962 and 27,087).
 
-Open: the wind is a run twist (Direction's), so how hard it may push a
-slime is a tuning call; a slime that grows on a windy planet needs either
-a weaker push (0.1 nearly holds seed 41) or a body that does not drift
-from its crystals.
+Open, for the owner: no wind that pushes the walkers lets the Sprawler
+grow on these two maps over ten minutes, so the wind twist (Direction's)
+and his 11-30 ruling cannot both hold as they are. Lowering
+`barren_upkeep` also weakens the Torch, the Sprawler's counter, since a
+burnt cell costs a walker the barren upkeep too (`big.rs`).

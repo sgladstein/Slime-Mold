@@ -1,0 +1,18 @@
+# Sprawler (planet 2), idle squad, slime count at game seconds 60 120 180 300 450 600; '-' = not run that far (stopped once dying). All with an 80-cell plain-soil oasis round the nest (levelgen, reverted). Software GPU, branch claude/project-thread-oii69y on 1198ecc. b = barren upkeep (default 3), w = twist_wind, gust = wind on 30 s of every 120 s, fedgrip = wind x (1 - energy/hunger_at).
+spr40-oasis	7962	5650	1527	-	-	-
+spr41-oasis	11999	10353	5047	2246	-	-
+spr42-oasis	11032	11215	12649	17883	24549	31409
+spr43-oasis	10774	13489	15332	18329	23442	28153
+spr40-oasis-nowind	9349	9786	7365	3577	1915	-
+spr40-oasis-fedgrip	9430	8853	4539	880	-	-
+spr41-oasis-fedgrip	13207	13573	10214	3628	2106	1076
+spr40-b1	8985	9561	5260	646	-	-
+spr40-b1-nowind	10226	11948	14605	17772	20586	24020
+spr41-b1	12365	11328	4795	1318	-	-
+spr40-b15-nowind	10314	12139	14266	10446	9715	10184
+spr40-b15-w08	9914	11445	10763	5059	-	-
+spr41-b15-w08	13366	14387	13824	12131	10002	8406
+spr40-gust	8271	8669	3779	1219	-	-
+spr40-gust-b1	9166	10834	11755	8034	8965	-
+spr41-gust	12465	12970	12256	11089	9644	-
+spr41-gust-b1	12984	14551	15136	16061	11021	-
