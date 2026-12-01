@@ -4394,11 +4394,13 @@ mod tests {
     /// the test is what it does on the software GPU: three race worlds
     /// alike for 20 s, then 20 s more as they are, in a wind east (the
     /// Lab's 0.25 of a step) and in a cold snap (the step at 0.3). The
-    /// wind moves the body's middle east, more than the plain world's
-    /// drifts either way; in the cold snap the walkers that go farthest in a
+    /// wind leans the body's middle east, a little more than the plain
+    /// world's drifts, and no farther than its scent's lead (since
+    /// 2026-12-01 it carries the crystals' scent, `sense_at`; it pushed
+    /// every step until then, 13.2 cells against 3.3); in the cold snap the walkers that go farthest in a
     /// second go about half as far as in the plain world (the step at 0.3;
     /// a walker turns as before, so it goes farther than 0.3 of its way).
-    /// Here: wind 13.2 cells east against 3.3; cold 2.51 a second against
+    /// Here: wind 4.5 cells east against 3.4; cold 2.51 a second against
     /// 4.92.
     #[test]
     fn the_wind_leans_the_slime_and_the_cold_slows_it() {
@@ -4458,7 +4460,7 @@ mod tests {
         eprintln!("cold: middle x {:.1} -> {:.1}, spread {:.1} -> {:.1}, went {wc:.2}", bc.0, ac.0, bc.2, ac.2);
         assert_eq!((b0.0, b0.2), (bw.0, bw.2), "the worlds are alike before the twist");
         let (plain, windy) = (a0.0 - b0.0, aw.0 - bw.0);
-        assert!(windy > plain.abs() + 2.0, "the wind moves the body east: {windy:.1} against {plain:.1}");
+        assert!(windy > plain + 0.5 && windy < plain + 8.0, "the wind leans the body east, without blowing it off: {windy:.1} against {plain:.1}");
         assert!(wc < 0.6 * w0, "a cold walker goes about half as far: {wc:.2} against {w0:.2}");
     }
 

@@ -287,6 +287,9 @@ pub fn set_key(p: &mut BigParams, key: &str, v: &str) -> Result<(), String> {
         // Food and the body (the one-body thread's switches, both engines).
         "scent_offset" => p.scent_offset = f()?,
         "energy_flow" => p.energy_flow = f()?,
+        // What barren soil costs a walker (the Sprawler's 1, 2026-12-01;
+        // the GPU's `Settings::barren_upkeep`).
+        "barren_upkeep" => p.barren_upkeep = f()?.max(0.0),
         // Lossy sharing: food fades as it travels (both engines since 11-13).
         "flow_loss" => p.flow_loss = f()?,
         // A part cut off from its food withers (`BigParams::wither` and its

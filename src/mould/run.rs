@@ -978,7 +978,15 @@ const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0)];
 // walkers: the disc round each crystal opens into four to seven spokes,
 // holes 25-29% of the body's outline against 0-8%. Neither rule alone
 // does it; with its own walk (0.8, 18) both made only a rough cross.
-const SPRAWLER_KEYS: &[(&str, &str)] = &[("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9")];
+//
+// **It spreads over barren ground at no extra cost** (`barren_upkeep` 1,
+// the map's 3; 2026-12-01, the thread "Make every slime grow when left
+// alone", `Reports/slime-grows-alone-2026-12-01/`): on a barrens planet
+// that rolls oases its nest and home crystal stand on barren soil, and
+// at 3 times the upkeep it starved alone (run seed 1796057740, wind off:
+// 1,915 at 7:30; 1.5 held it at 10,184 at 10:00, 1 grew it to 24,020).
+// Still no child is born on barren ground.
+const SPRAWLER_KEYS: &[(&str, &str)] = &[("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1")];
 
 /// The Sprawler's thread keys, the GPU engine's alone (no CPU twin).
 pub const THREAD_KEYS: [&str; 4] = ["thread_lanes", "thread_trail", "thread_shuttle", "thread_fed"];
@@ -1071,9 +1079,26 @@ const SLEEPER_KEYS: &[(&str, &str)] = &[("wake_alarm", "0.3"), ("dream", "0.003"
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge
 // and last stand (`SWARMER_RULES`) on a body that sleeps away from its
-// crystals, woken at the Sleeper's planet 6 bar (wake_alarm 0.3). No
-// dreaming: that is planet 6's.
-const DOZER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("wake_alarm", "0.3")];
+// crystals, woken at the Sleeper's planet 6 bar (wake_alarm 0.3).
+//
+// **Its sleeping field buds slowly at its edge** (`dream` 0.0003, a tenth
+// of the Sleeper's; 2026-12-01, the thread "Make every slime grow when
+// left alone", the owner's 11-30 ruling that every slime takes every
+// crystal in time). Until then it had no dreaming ("that is planet 6's")
+// and shrank alone to 0.3-0.5 of its landing by 10:00 (the 12-01
+// every-type census, run seeds 1796057740-43): from the landing 240,000 of
+// its 270,000 walkers sleep, each dies at `sleep_death` 1e-4 a fine step
+// (about 720 a second), while the fed walkers packed on its crystals find
+// no free cell to bud into (about 50 births a second; seed 40, still
+// squad, software GPU). At 0.0003 the field's edge buds about three times
+// what it loses: 262,000 at 1:00 and 275,000 at 2:00, births 1,100 a
+// second by then, landing size unchanged. Rejected: `sleep_death` 0 (an
+// undying field), which also grows it but lands it 25% bigger (346,000
+// against 277,000), since the planet grows alone before the squad lands.
+// Still the Sleeper's trait in kind: the Sleeper's field grows ten times
+// as fast, and its pitch ("every minute you farm, there is more to wake")
+// stays its own.
+const DOZER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("wake_alarm", "0.3"), ("dream", "0.0003")];
 // Grudge, planet 7 (joined 2026-11-17, when the GPU took its scar): its
 // memory of where it was hit pulls it back at twice the campaign tier's
 // weight (scar_weight 1, not 0.5), so a firing line it was hurt from draws
@@ -1866,7 +1891,7 @@ impl PlanetTwist {
                 let at = d.start as u32;
                 format!("From {}:{:02}, for a minute, the slime crawls in beads. Push then.", at / 60, at % 60)
             }
-            Twist::Wind => format!("From the {}: the slime leans and creeps {} all planet. Stand upwind, or let it blow onto your guns.", compass(self.angle + 180.0), compass(self.angle)),
+            Twist::Wind => format!("From the {}: the wind carries the slime's smells {}, so it sits on that side of its crystals all planet. Stand upwind of it.", compass(self.angle + 180.0), compass(self.angle)),
             Twist::None => String::new(),
         }
     }
@@ -4156,7 +4181,7 @@ mod tests {
         let cold = PlanetTwist { kind: Twist::Cold, angle: 0.0 };
         assert_eq!(cold.card(), "From 0:20, for a minute, the slime crawls in beads. Push then.");
         let west = PlanetTwist { kind: Twist::Wind, angle: 0.0 };
-        assert_eq!(west.card(), "From the west: the slime leans and creeps east all planet. Stand upwind, or let it blow onto your guns.");
+        assert_eq!(west.card(), "From the west: the wind carries the slime's smells east, so it sits on that side of its crystals all planet. Stand upwind of it.");
     }
 
     /// Each late threat waits for its planet (`FIRST_PLANET`, the owner
