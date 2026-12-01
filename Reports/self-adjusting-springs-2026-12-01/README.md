@@ -138,3 +138,17 @@ Deciding measures: a half cut's walkers at 10:00 over today's (cuts must
 still stick, Scott 11-29, but come back), a drain's drop from 4:50 to 6:00
 (the squad taking food must show), the greedy squad's soldiers and the
 slime at 10:00, and the sleeping types against the 0.7 line.
+
+## How carry looks (cloud, planet 1, run seed 1796057740)
+
+Today on the left, carry on the right, in each still. Five-second clips
+from 5:00 to 5:10 at zoom 6 and 12, held on the slime's heart
+([`film/`](film/)): `clip-today-z6.mp4`, `clip-carry-z6.mp4`,
+`clip-today-z12.mp4`, `clip-carry-z12.mp4`. Stills:
+[`near-z6-305s.jpg`](film/near-z6-305s.jpg),
+[`near-z12-305s.jpg`](film/near-z12-305s.jpg),
+[`whole-map-600s.jpg`](film/whole-map-600s.jpg) (50.0k against 44.7k).
+The body reads the same up close: the same goo, the same fed shine, the
+heart the same. Carry sits a little thicker over its crystals, and at
+10:00 it fills the right half more evenly and has not yet reached the
+top left strip.
