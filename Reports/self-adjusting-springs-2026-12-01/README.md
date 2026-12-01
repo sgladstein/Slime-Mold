@@ -75,3 +75,48 @@ off it cannot breed. Letting a walker carry one child's worth more
 the work; faster sharing on top closes most of the rest. The carry bends
 Scott's 11-30 21:56Z "no banking", though it is capped at 2 where today's
 bank is not. The PC census runs it as a third arm.
+
+## The census (Scott's GTX 1070, 12-01 overnight, commit 44d23f32f)
+
+72 games, all exit 0, raw output in [`raw/pc-summary-44d23f32f.txt`](raw/pc-summary-44d23f32f.txt).
+Walkers at 10:00 / crystals held, and each arm over today:
+
+| Type, seed | Today | Auto | Carry |
+|---|---|---|---|
+| Drifter 40 | 47,870 / 11 | 22,886 / 11 (0.48) | 44,530 / 11 (0.93) |
+| Drifter 41 | 41,238 / 9 | 22,162 / 9 (0.54) | 39,820 / 9 (0.97) |
+| Drifter 42 | 27,581 / 8 | 21,296 / 11 (0.77) | 36,675 / 11 (1.33) |
+| Drifter 43 | 39,388 / 7 | 14,406 / 7 (0.37) | 31,551 / 7 (0.80) |
+| Sprawler 40 | died | died | died |
+| Sprawler 41 | died | 10,480 / 2 | 31,052 / 4 |
+| Sprawler 42 | 30,382 / 14 | 22,770 / 10 (0.75) | 31,940 / 9 (1.05) |
+| Sprawler 43 | 25,599 / 11 | 7,774 / 5 (0.30) | 25,850 / 9 (1.01) |
+| Trunk 40 | 52,444 / 12 | 30,397 / 12 (0.58) | 63,015 / 12 (1.20) |
+| Trunk 41 | 96,704 / 16 | 53,696 / 16 (0.56) | 83,482 / 16 (0.86) |
+| Trunk 42 | 80,126 / 17 | 41,296 / 17 (0.52) | 71,346 / 17 (0.89) |
+| Trunk 43 | 84,794 / 12 | 41,310 / 12 (0.49) | 72,562 / 12 (0.86) |
+| Swarmer 40 | 113,563 / 14 | 46,746 / 14 (0.41) | 85,206 / 14 (0.75) |
+| Swarmer 41 | 81,843 / 11 | 45,705 / 10 (0.56) | 81,968 / 12 (1.00) |
+| Swarmer 42 | 136,746 / 22 | 78,375 / 22 (0.57) | 118,370 / 22 (0.87) |
+| Swarmer 43 | 126,832 / 22 | 81,722 / 22 (0.64) | 117,541 / 22 (0.93) |
+| Sporer 40 | 146,145 / 22 | 75,264 / 19 (0.51) | 110,419 / 22 (0.76) |
+| Sporer 41 | 216,193 / 32 | 128,057 / 32 (0.59) | 192,395 / 32 (0.89) |
+| Sporer 42 | 171,979 / 21 | 72,066 / 20 (0.42) | 130,242 / 21 (0.76) |
+| Sporer 43 | 176,405 / 26 | 111,404 / 26 (0.63) | 167,203 / 26 (0.95) |
+| Grudge 40 | 145,999 / 23 | 71,869 / 18 (0.49) | 132,515 / 28 (0.91) |
+| Grudge 41 | 61,452 / 7 | 43,620 / 9 (0.71) | 84,548 / 9 (1.38) |
+| Grudge 42 | 57,091 / 8 | 43,503 / 14 (0.76) | 97,380 / 14 (1.71) |
+| Grudge 43 | 161,117 / 31 | 98,010 / 30 (0.61) | 163,737 / 36 (1.02) |
+
+- **Auto (the review's test) fails**: every type is under 0.7 of today on
+  3 of 4 seeds except the Grudge (2 of 4). Setting the rate per type was
+  not enough; with no bank the food stays on the crystals.
+- **Carry passes the review's line**: no type is under 0.75 on any seed
+  where today lived. Carry against today: bigger on 9 of 23 paired seeds,
+  smaller on 14 (sign test p 0.40), so no size difference shows; median
+  ratio 0.93. It held as many crystals or more on 20 of 23.
+- **The Sprawler on seed 40 died in all three arms** and today's died on
+  seed 41 too (the left-alone problem the Enemy lane's "Make every slime
+  grow when left alone" thread has); carry's lived on 41 at 31,052.
+- Not tested: the Sleeper and Dozer (their buds and sleepers break the
+  food sum), a squad's pressure (cuts, drains, pumps), the look.
