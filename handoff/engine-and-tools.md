@@ -233,6 +233,17 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   soldiers_lost (Scott's worry: teaching it to run away). Found on the
   way: a save with a raid's way still building failed ("Way::Building
   cannot be serialized"); `Raids::settle_ways` now settles `pending`.
+- **Drills as training rows** (12-01, Scott: move away from hand rules):
+  with `LARDER_OBS` a branch prints `branch-obs ... start=ROW` and
+  `end=ROW` (the commander's last obs row at the save and at the
+  horizon). `research/drills/learn.py DRILL_OUT OBS_DIR` scores each
+  branch by the change in a logistic win chance fitted on OBS_DIR's rows
+  (else slime share cut minus 0.5 x squad share lost), fits a ridge per
+  alternative and judges it leave-one-moment-out against the plan as is
+  and the best fixed alternative. Build a chooser in only if it beats
+  both. Speed study (12-01, scratchpad report): steps 5-8 carry most
+  information per hour; REPS=1 on the 1070 (exact repeats); 600 s caps
+  with a win model save 57% of wall.
 - **League speed** (11-30, branch `claude/project-thread-ue5xye-speed`):
   the same games faster. `Sense` keeps its grid and row sums while the
   GPU grid is unchanged (`GpuWorld::held_grid_id`), `mass_near` sums row

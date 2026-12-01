@@ -10,7 +10,12 @@ which choice did best. That is training data whole games cannot give (one
 win or loss says little about any one decision).
 
 Score of one branch, higher better (the planet, not survival alone; the
-owner's worry that rewinds teach running away):
+owner's worry that rewinds teach running away). With `branch-obs` lines
+(the branch run with `LARDER_OBS`, 12-01) the score is the change in the
+chance of winning the planet, `pwin(end) - pwin(start)`, from a logistic
+model fitted here on every obs row of OBS_DIR against its game's `won`
+(the speed study: a value calibrated to winning allows 60 s horizons).
+Without them:
     cut  = -d_mould / (mould at the save + 100)     the slime's share cut
     lost = soldiers_lost / max(army at the save, 1) the squad's share lost
     score = cut - LOST * lost
@@ -33,6 +38,47 @@ from fit import feats, ridge  # noqa: E402
 
 LOST = float(sys.argv[sys.argv.index("--lost") + 1]) if "--lost" in sys.argv else 0.5
 NUM = re.compile(r"(\w+)=(-?[\d.]+)")
+# `think::obs_header`'s columns, which a `branch-obs` row follows.
+COLS = ["t", "mould", "grow", "net_out", "kill", "lost", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "posture", "rule", "explored", "prob", "standing"] + [f"g{y}{x}" for y in range(7) for x in range(7)]
+
+
+def win_model(d):
+    """A logistic model of `won` on an obs row's features, every row of
+    every game in `d`; returns pwin(row dict)."""
+    X, y = [], []
+    for f in glob.glob(os.path.join(d, "obs-*.csv")):
+        for r in csv.DictReader([l for l in open(f) if not l.startswith("#")]):
+            if r.get("won") in ("0", "1"):
+                X.append([1.0] + feats(r))
+                y.append(float(r["won"]))
+    if len(set(y)) < 2:
+        return None
+    X, y = np.array(X), np.array(y)
+    w = np.zeros(X.shape[1])
+    for _ in range(300):  # Newton steps with a little ridge
+        p = 1 / (1 + np.exp(-X @ w))
+        g = X.T @ (p - y) + 1.0 * w
+        H = X.T @ (X * (p * (1 - p))[:, None]) + np.eye(len(w))
+        w -= np.linalg.solve(H, g)
+    return lambda r: float(1 / (1 + np.exp(-np.array([1.0] + feats(r)) @ w)))
+
+
+def branch_obs(path):
+    """(game, save, at, alt) -> (start row, end row) from `branch-obs` lines."""
+    out = {}
+    for l in open(path, encoding="utf-8", errors="replace"):
+        if "branch-obs alt=" not in l:
+            continue
+        head = l.split("branch-obs alt=")[0].split()
+        game = head[0] if head else ""
+        save = head[1] if len(head) > 1 else game
+        rest = l.split("branch-obs alt=")[1]
+        alt = rest.split()[0]
+        at = float(re.search(r" at=(-?[\d.]+)", rest)[1])
+        kind, row = rest.split()[-1].split("=", 1)
+        d = dict(zip(COLS, row.split(",")))
+        out.setdefault((game, save, at, alt), {})[kind] = d
+    return out
 
 
 def obs_rows(d):
@@ -64,6 +110,10 @@ def branches(path):
 def main(a):
     b = branches(a[0])
     obs = obs_rows(a[1])
+    bo = branch_obs(a[0])
+    pwin = win_model(a[1]) if bo else None
+    if pwin:
+        print(f"scoring by the change in win chance ({len(bo)} branches with obs rows)")
     alts = sorted({k[3] for k in b}, key=lambda s: (s != "-", s))
     moments = defaultdict(dict)
     for (game, save, at, alt), n in b.items():
@@ -76,7 +126,11 @@ def main(a):
         if r is None:
             continue
         m0, army = float(r["mould"]), max(float(r["army"]), 1.0)
-        score = -n["d_mould"] / (m0 + 100) - LOST * n["soldiers_lost"] / army
+        e = bo.get((game, save, at, alt), {})
+        if pwin and "start" in e and "end" in e:
+            score = pwin(e["end"]) - pwin(e["start"])
+        else:
+            score = -n["d_mould"] / (m0 + 100) - LOST * n["soldiers_lost"] / army
         moments[(game, save, at)][alt] = (feats(r), score)
     keys = [k for k, v in moments.items() if all(x in v for x in alts)]
     print(f"{len(keys)} moments with all {len(alts)} alternatives: {', '.join(alts)}; lost weight {LOST}")
