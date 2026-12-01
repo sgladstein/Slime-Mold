@@ -22,6 +22,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-01, per-second play log line** (this branch, for the bot thread's
+  imitation learning from Scott's logs): `near` a squad a second in
+  `src/mould/playlog.rs` (aim and who aimed, dest, WASD steer, and the
+  commander's 7x7 slime grid round the squad from the held grid). Also
+  12-01: #1042 `pc-curve.ps1 -Decided/-Name/-Skip` (capped curve games);
+  PC queue state in project memory `engine-lane-2026-11-29`.
+
 - **Merged #889 (11-28 05:50Z)**: `push=40` (after 40 s with no harvest and
   no new 1% low, clear the slime's thinnest crystal; arms batch 1: longest
   stall fell in 7 pairs, rose in 0, p 0.008; batch 2: push=20 won 2 of 6
@@ -240,6 +247,18 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `--won`, no better than the rule. Not built in: 9 of 12 is p 0.15 on a
   sign test, and round one's 3-of-3 held-out gain played 58-58 on the
   curve. `learn=0.05` (round one's weights) stays as it is.
+- **Drills as training rows** (12-01, Scott: move away from hand rules):
+  with `LARDER_OBS` a branch prints `branch-obs ... start=ROW` and
+  `end=ROW` (the commander's last obs row at the save and at the
+  horizon). `research/drills/learn.py DRILL_OUT OBS_DIR` scores each
+  branch by the change in a logistic win chance fitted on OBS_DIR's rows
+  (else slime share cut minus 0.5 x squad share lost), fits a ridge per
+  alternative and judges it leave-one-moment-out against the plan as is
+  and the best fixed alternative. Build a chooser in only if it beats
+  both. Speed study (12-01, scratchpad report): steps 5-8 carry most
+  information per hour; REPS=1 for speed (whole games repeat exactly on the 1070,
+  branches from a save drift a little); 600 s caps
+  with a win model save 57% of wall.
 - **Every squad choice, and a hierarchy** (12-01, Scott: learn the choices,
   not hand rules): `research/bot-choices-2026-12-01/choices.md` lists about
   70 choices with code entry, clock, who makes them in the bot and his

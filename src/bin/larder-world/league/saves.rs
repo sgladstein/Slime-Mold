@@ -286,6 +286,9 @@ struct Outcome {
     secs: f32,
     wall: f32,
     load_ms: f32,
+    /// The commander's observation rows at the start and the end, with
+    /// `LARDER_OBS` (`strat::branch::last_obs`).
+    obs: (Option<String>, Option<String>),
 }
 
 const NUMS: [&str; 6] = ["d_mould", "killed", "soldiers_lost", "buildings_lost", "d_bank", "income"];
@@ -325,6 +328,13 @@ pub(in super::super) fn branch(base: Args, file: &str, alts: &str, reps: u32, ho
                 o.load_ms,
                 o.wall
             );
+            // With `LARDER_OBS`: what the commander saw at the save and at
+            // the end (the header is `think::obs_header`), so a learner can
+            // score the branch by the change in its chance of a win.
+            if let (Some(a), Some(b)) = &o.obs {
+                println!("branch-obs alt={} rep={rep} at={:.0} start={a}", alt.name, m.at);
+                println!("branch-obs alt={} rep={rep} at={:.0} end={b}", alt.name, m.at);
+            }
             runs.push(o);
         }
         all.push((alt.name.clone(), runs));
@@ -394,6 +404,7 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
     strat::arm_groups(r);
     strat::branch::restore_memory(&m.mem, &drv.hand, &alt.dials, alt.force.as_ref().map(|(p, s)| (p.as_str(), m.at + s)))?;
     let load_ms = t0.elapsed().as_secs_f32() * 1e3;
+    let obs_start = strat::branch::last_obs();
     let t1 = std::time::Instant::now();
     let g = app.game.as_ref().unwrap();
     let step = g.rules.frame_ticks as f32 / g.rules.tps as f32;
@@ -429,7 +440,7 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
     for i in 0..6 {
         nums[i] = now[i] - start[i];
     }
-    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms })
+    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms, obs: (obs_start, strat::branch::last_obs()) })
 }
 
 #[cfg(test)]

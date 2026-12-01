@@ -61,6 +61,13 @@ pub(crate) fn restore_memory(bytes: &[u8], hand: &str, dials: &[(String, String)
     Ok(())
 }
 
+/// The commander's last observation row (`LARDER_OBS`), for a branch's
+/// `branch-obs` lines: at a branch's start the save's, at its end the
+/// alternative's (12-01, the drills as training rows, `research/drills/learn.py`).
+pub(crate) fn last_obs() -> Option<String> {
+    MEM.with_borrow(|m| m.mind.obs.last().cloned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
