@@ -109,7 +109,12 @@ changed no game; with the charge the planet 2 bots fell sooner on 10 of
   against main, slime alone 10 minutes: more crystals held at 10:00 on 17
   of 22 that differed (p 0.017, by each arm's own count, with the 40-cell
   take in it), the same size (17 bigger, 12 smaller), two games 29%
-  smaller (Trunk and Grudge on seed 1796057742, not traced). Its
+  smaller (Trunk and Grudge on seed 1796057742). Split early (a still
+  parts a run, so later stills share its start) the Trunk's was the draw
+  (+27%, -1%, -2% at 6:00); the Grudge's map booms then starves in either
+  arm by build and GPU, part two's on the census builds (9 of 9, 20-28k
+  at 10:00 against 55-60k); the 40-cell take never fired, the specks
+  moved the Trunk and the scent decides the boom. Its
   review
   found the Sprawler's fed walkers, 79% of the body by 10:00, read the
   crystals' scent backwards (`thread_shuttle`), and specks are held to the

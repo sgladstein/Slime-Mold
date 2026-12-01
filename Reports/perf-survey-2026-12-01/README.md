@@ -1,47 +1,29 @@
 # Performance survey, 2026-12-01
 
 Scott 12-01 19:21Z: "start a thread to go in depth exploring performance
-improvements in our game." The survey as he reads it:
-[Performance survey: 4K frames and late planets](https://claude.ai/artifact/JknArix16ERoAdN2D4q1NR).
+improvements in our game." At 20:40Z he set the aim: "overall performance
+(and how fast the bot game can run for training)". The survey as he reads
+it: [Performance survey](https://claude.ai/artifact/JknArix16ERoAdN2D4q1NR).
 This file keeps its numbers and how they were taken. The 1070 runs it asks
 for are listed at the end.
 
-## 1. Why his 4K frames got worse after 11-30 evening
+## 1. Bot games for training, in short
 
-Bot games from the PC's batches ran on his GPU while he played. Slow
-seconds are a play log's seconds whose frame p95 was over 20 ms (a missed
-60 Hz refresh), at 3840 x 2004. Batch state from the PC's
-`slime-curve-out/run-nolearn.log` and `run-explore2.log` ("waiting: the
-owner is playing" lines, rows between them).
+Late planets are GPU-bound once two games share the 1070: at planet 12 a
+bot step takes 15.4 ms alone and each of a pair runs 1.53 times slower, so
+the pair gives 1.3 times the games an hour (the PC's 12-01 rows). On the
+software GPU most of a step's GPU is three slime passes (sense, trail,
+scent: 58%), then the gun cards' bursts (about 7% of a fight step), then a
+drawing pass no bot game looks at (3%). On the 1070 about half a step is
+not GPU wait; the cloud's CPU puts the rules at 1-2 ms a step, recording
+0.6-0.8 ms and the bot about 0.3 ms, so the 1070 run with `LARDER_COSTS=1`
+(below) is needed to split the rest.
 
-| Session (UTC) | Run's planet | Build | Seconds | Slow seconds | Bot game |
-|---|---|---|---|---|---|
-| 11-30 16:55 | 1 | 4026 | 218 | 0% | no (runner waiting) |
-| 11-30 17:11 | 2 | 4026 | 1146 | 0% | no |
-| 11-30 19:42 | 1 | 4048 | 278 | 0% | no |
-| 11-30 19:51 | 2 | 4048 | 66 | 0% | no |
-| 11-30 19:56 | 1 | 4048 | 304 | 0% | no |
-| 11-30 20:08 | 2 | 4048 | 78 | 0% | no |
-| 11-30 20:19 | 2 | 4070 | 77 | 1% | no |
-| 11-30 20:22 | 1 | 4070 | 242 | 0% | no |
-| 11-30 22:30 | 1 | 4110 | 214 | 58% | yes: a planet 12 game until 22:44 |
-| 11-30 22:37 | 2 | 4110 | 227 | 62% | yes |
-| 11-30 22:44 | 3 | 4110 | 102 | 39% | first 45 s |
-| 12-01 01:41 | 3 (Trunk) | 4127 | 549 | 13% | no |
-| 12-01 04:18 | Endless | 4150 | 1728 | 99% | yes: a 42 min planet 11 game until 04:42 |
-| 12-01 04:44 | 4 | 4150 | 164 | 100% | not in the logs read (explore2b ran that morning) |
-| 12-01 04:51 | 5 | 4150 | 467 | 46% | not in the logs read |
-| 12-01 15:10 | Endless | 4185 | 546 | 20% | not in the logs read |
-
-`pc-curve.ps1`'s `Busy()` stops only the *start* of the next game while the
-owner's `larder-world.exe` runs; one already running carries on, and late
-planets take 20 to 42 minutes a game. With a bot game running, World detail
-(Auto) drops from 50% to 40%. Play-log file names say `planet-N` for the
-map; the run's planet is the `log` line's `mission=Planet_K_of_12`.
-
-Not the code: on the software GPU at 3840 x 2004 (`bench=20 run=1:2
-mode=squads hand=strat:rush,aim=6 screen=3840x2004 detail=50 fps=30`), build 4070 (3e8c00e), 4110 (9fb6c7c) and main ran a frame in
-370, 386 and 365 ms at the median, within run-to-run noise.
+A side finding, not the aim: batch games that run while he plays share his
+GPU (58-99% of his 4K seconds over 20 ms with one running, 0-1% without;
+`pc-curve.ps1`'s `Busy()` only stops the *start* of a game). Engine's
+watcher pauses them. Not the code: builds 3e8c00e, 9fb6c7c and main ran a
+3840 x 2004 software-GPU frame in 370, 386 and 365 ms at the median.
 
 ## 2. Where a late step's time goes
 
@@ -95,21 +77,60 @@ survey's first pull request:
   tick on planets 5-8, 9.2 on 10, 12.2 on 11 (6.8 not GPU wait), 15.4 on 12
   (7.7).
 
+### On the 1070 (Engine's runs, 12-01; curve-out `reports/2026-12-01/perf-1070-*.txt`)
+
+- Planet 11 league game, `LARDER_COSTS=1`, 60 game s, #1053 build: 6.1 ms
+  a step, `frame_finish` (the GPU wait) 4.4 of it; `frame_start` 0.92;
+  `gear_turn` 0.37; the rules about 0.5. After #1054 (main 517ae42b, the
+  food-sized slime, so not the same game): the engine's record 0.628 ms a
+  call, its submit 0.064 ms a call.
+- Paired (two planet 11 games at once, seeds 1 and 2, #1053): 9.2 ms a
+  step; `frame_finish` 6.4; `gear_turn` 1.22, nearly all the burst snaps'
+  read (`read_snaps`, 241 reads, 830 ms: 3.4 ms a read, against 0.3 alone);
+  the walls' read 318 ms (gone in #1054). `t_step` 8.3 s against 5.5 alone.
+- GPU a step, each pass alone (`bench=2 hand=idle passes=8`): planet 11
+  3.2 ms (sense 21%, trail 19%, scent 14%, egain 5%, draw 4%); planet 12
+  4.5 ms (trail 26%, scent 18%, sense 9%, fate 6%, plant 5%, draw 5%).
+  Trail on planet 12 is 0.58 ms a run over 985k cells, many times what
+  reading and writing its field once would take.
+- 3840 x 2004 bench on planet 2, alone and beside a planet 11 bot game:
+  frame p50 11.15 and 11.16 ms (the bot game had ended before the bench's
+  measured frames; not a clean A/B).
+
 ## 3. Ranked opportunities
 
-1. Pause batch games while his game is open (suspend, resume on close):
-   back to the 0-1% sessions. Engine's scripts.
-2. Walls' agar with the step's own read-out instead of `Gather::read`.
-3. The slime grid summed on the GPU from landing (no first-second `grid_now`).
-4. The once-a-second rule jobs spread over the second's steps.
-5. Bursts dispatched over their own area, inside the step's submit.
-6. Burst snaps read a step later, with the step's read-out.
-7. sense, trail, scent: the 1070's own shares first; any cut changes the slime (Enemy).
-8. No `draw` pass in headless games (about 3% of GPU in batches).
+By win for bot training first, then for the game in play.
+
+| # | Change | Win | Risk | State |
+|---|---|---|---|---|
+| 1 | sense, trail, scent: same results, cheaper memory use | 54% of planet 11's GPU, 53% of planet 12's on the 1070 | must stay identical (Enemy's shader) | next; 1070 timing from 12-04 |
+| 2 | Bursts in one submit a step, over their own area | 3-7 submits a step at 0.064 ms each on the 1070 | medium | dropped: about 0.2 ms a step |
+| 3 | Bot games skip the drawing passes (`gpu::set_no_draw`) | ~3% of a step's GPU | none: same games | built (PR 2) |
+| 4 | Fewer engine ticks a step on late planets | up to half a late step's GPU | changes the slime: a design call | option only |
+| 5 | A step's passes as one compute pass | recording a step 0.64-0.80 to 0.34-0.37 ms CPU | none: same games | built (PR 3) |
+| 6 | The bot's set cells from the step's copy | 122 read-backs a minute on planet 4 | none | built (PR 2) |
+| 7 | Walls' agar read without a stall (`Gather::start`/`take`) | 118-128 stalls a minute on planet 11 | the broken-wall map is a step later; same games on the seeds checked | built (PR 2) |
+| 8 | Once-a-second rule jobs spread over the second | ~6 ms off one step a second | games differ slightly | next |
+| 9 | More bot games at once | 1.3x at planet 12 | RAM | in use |
+
+Item 2, tried: the engine's tool passes and their writes gathered into
+one command buffer a call (`Engine::begin_tools`; writes staged and copied
+in order). Per call it saved little, as most tool calls are one pass (a
+bullet's trail disc, a torch, a germ): planet 11 4.40 runs a step in 3.75
+submits, planet 4 4.26 in 4.19; same GPU tests green. A gathering across
+the whole `gear_turn` would make it one submit a step but needs every read
+and submit in it to flush first. On a real GPU a full-dish early-out pass
+like `hit` costs microseconds, so the win is the submits' CPU, which the
+cloud can't time: held until the 1070's `the engine's submit` ms says it
+pays. The patch is in the project's shared folder (`perf/tool-gathering-wip.patch`).
+
+PR 2's check: `league=4:1:60:fair` and `league=11:1:30:fair`, seed 1, with
+and without the three changes: the same league rows bar the timing fields;
+the walls' blocking reads 118 to 0.
 
 ## 4. Asked of the 1070 (through Engine)
 
 1. One planet 11 bot game with `LARDER_COSTS=1`.
 2. A 3840 x 2004 frame bench alone, then with one bot game beside it.
 3. `passes=8` on planets 11 and 12.
-4. After items 2 to 4 land, the window's longest late-planet step against today's.
+4. After items 2, 7 and 8 land, the window's longest late-planet step against today's.
