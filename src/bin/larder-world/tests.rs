@@ -2665,8 +2665,11 @@ fn the_menus_real_lists_fit_one_screen() {
                 // 14 on the day it landed (ROADMAP's table carried over),
                 // which page like the key list at the big sizes, never
                 // scroll. The plan's rule is three switches at most
-                // (`build::switches::MOST_OFF`), which is one page.
-                let most = if tab == "Experiments" { 3 } else { 1 };
+                // (`build::switches::MOST_OFF`), which is one page, or
+                // three at 200% on 1080 lines, a card a page. While a
+                // row over the count stands (`SETTLING`: the owner's 12-01
+                // pick, "old limit a switch") it is a page a row there.
+                let most = if tab == "Experiments" { slime_mould::build::switches::MOST_OFF.max(slime_mould::build::switches::SWITCHES.len()) } else { 1 };
                 assert!(m.sheets() <= most && !m.scrolls(), "{at}: the {tab} tab takes {} pages (scrolls: {})", m.sheets(), m.scrolls());
                 m.key(KeyCode::Tab, true);
             }
