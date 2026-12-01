@@ -779,9 +779,13 @@ impl<W: World> Game<W> {
         // The endless mode's beacon pulls from the whole map
         // (`EndlessRules::pull_reach`; the owner, 12-01 01:12Z: the slime
         // must be motivated to come to it). The one field takes one reach,
-        // so a lure there reaches as far.
+        // so while it pulls it is the field alone: a lure in it reached as
+        // far, and one 300-food lure in a kill box drew the whole map's
+        // slime off the beacon (the adversarial review, 12-01).
         let beacon = self.beacon_pull();
-        lures.extend(beacon.map(cell));
+        if let Some(b) = beacon {
+            lures = vec![cell(b)];
+        }
         if lures.is_empty() {
             return;
         }

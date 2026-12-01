@@ -3201,6 +3201,12 @@ impl App {
                         let line = if found > 0 { format!("+{won} points for the planet, +{found} from starfall and cores ({} now)", r.points + won + found) } else { format!("+{won} points for the shop ({} now)", r.points + won) };
                         ("On to the shop", line)
                     }
+                    // The endless mode's beacon fell: the waves it held,
+                    // not a run's planets (the review, 12-01).
+                    (false, _) if r.endless => {
+                        let held = g.endless.as_ref().map_or(0, |e| e.held);
+                        ("Back to the menu", format!("The beacon fell after {held} wave{} held", if held == 1 { "" } else { "s" }))
+                    }
                     (false, _) => {
                         let freed = r.depth - 1;
                         let stars: u32 = r.stars.iter().map(|&s| s as u32).sum();

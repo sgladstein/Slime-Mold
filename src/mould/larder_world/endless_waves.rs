@@ -21,7 +21,7 @@
 //!   Hunter and the Pinwheel come for the squad (the brainstorm's roster
 //!   put the Sapper first, "Sapper at the walls").
 
-use super::{BossCause, BossKind, Endless, Game, World};
+use super::{BossCause, BossKind, Endless, Game, Kind, World};
 
 /// Every this many waves the pods wake `POD_SHARE` of the slime's size, in the
 /// build phase's last `POD_LATE` seconds (spawned earlier, with no crystal
@@ -29,9 +29,9 @@ use super::{BossCause, BossKind, Endless, Game, World};
 pub const POD_EVERY: u32 = 3;
 const POD_SHARE: f32 = 0.4;
 const POD_LATE: f32 = 15.0;
-/// How many pods, and their reach, dish cells (at 12 a pod filled at
-/// about 1,000 walkers and woke 2,000 of its 13,600 in 15 s: film, run
-/// seed 7, wave 3).
+/// How many pods, and their reach, dish cells (at 12 the pods woke 2,000
+/// of their 13,600 in 15 s, at 24 4,500 in the first 10: film, run seed
+/// 7, wave 3).
 const PODS: usize = 2;
 const POD_R: f32 = 24.0;
 /// A pod sits within this share of the map's shorter side of its edge,
@@ -40,10 +40,16 @@ const POD_EDGE: f32 = 0.08;
 const POD_APART: f32 = 0.25;
 /// Mini-boss waves.
 pub const BOSS_EVERY: u32 = 5;
-pub const BOSS_MOST: u32 = 3;
+/// At most two: the march takes one of the engine's four lumps, and three
+/// mini-bosses with it left none for a fruit or a boss still alive from
+/// the wave before (`LUMPS`).
+pub const BOSS_MOST: u32 = 2;
 const BOSS_AFTER: f32 = 4.0;
 const BOSS_TRIES: f32 = 30.0;
 pub const BOSS_KINDS: [BossKind; 3] = [BossKind::Sapper, BossKind::Hunter, BossKind::Pinwheel];
+/// A spot the refill wakes slime on: its middle (fine cells) and reach
+/// (dish cells).
+type Spot = ((f32, f32), f32);
 /// New slime wakes within this many of a nest's radii of its middle.
 const NEST_SPREAD: f32 = 4.0;
 
@@ -94,7 +100,7 @@ impl<W: World> Game<W> {
             })
             .map(|i| (dist[i], i))
             .collect();
-        cells.sort_unstable_by(|a, b| b.0.cmp(&a.0));
+        cells.sort_unstable_by_key(|c| std::cmp::Reverse(c.0));
         let mut pods = Vec::new();
         for (_, i) in cells {
             if pods.len() >= PODS {
@@ -109,10 +115,21 @@ impl<W: World> Game<W> {
         pods
     }
 
-    /// Whether a live soldier's guns reach within `r` (fine cells) of `at`.
+    /// Whether a live soldier's guns, or a standing turret's, reach within
+    /// `r` (fine cells) of `at` (turrets ringing a nest left it "free",
+    /// and the refill woke into their fire: the adversarial review, 12-01).
     fn under_guns(&self, at: (f32, f32), r: f32) -> bool {
         let sc = self.s();
+        let b = self.rules.build;
+        let reach = |k: Kind| match k {
+            Kind::Turret => Some(b.turret_range),
+            Kind::Mortar => Some(b.mortar_range),
+            Kind::Sprayer => Some(b.sprayer_range),
+            Kind::Hunter => Some(b.hunter_range),
+            _ => None,
+        };
         self.soldiers.iter().any(|s| s.alive && (s.x - at.0).hypot(s.y - at.1) <= r + self.gun_range(s.squad as usize) * sc)
+            || self.buildings.iter().any(|t| t.alive && t.up() && reach(t.kind).is_some_and(|g| (t.at.0 - at.0).hypot(t.at.1 - at.1) <= r + g * sc))
     }
 
     /// Where the refill wakes now and the size it fills the slime to, with
@@ -124,10 +141,10 @@ impl<W: World> Game<W> {
     /// its mass as they began): only filling the nests' shortfall, they
     /// woke next to nothing once the slime had regrown on its own (film,
     /// run seed 7, wave 3: 32,000 of 34,000 already).
-    pub(super) fn refill_spots(&self, e: &mut Endless, left: f32) -> (Vec<((f32, f32), f32)>, u32) {
+    pub(super) fn refill_spots(&self, e: &mut Endless, left: f32) -> (Vec<Spot>, u32) {
         let want = self.endless_want();
         let sc = self.world.scale();
-        let nests: Vec<((f32, f32), f32)> = self
+        let nests: Vec<Spot> = self
             .world
             .crystals()
             .iter()
@@ -135,9 +152,14 @@ impl<W: World> Game<W> {
             .enumerate()
             .map(|(j, c)| (c.0, (NEST_SPREAD * self.world.crystal_r(j) / sc).max(2.0)))
             .collect();
-        let free_nests: Vec<((f32, f32), f32)> = nests.iter().enumerate().filter(|(j, _)| !self.ceiling.guarded.get(*j).copied().unwrap_or(false)).map(|(_, &n)| n).collect();
-        let free_pods: Vec<((f32, f32), f32)> = e.pods.iter().filter(|&&p| !self.under_guns(p, POD_R * sc)).map(|&p| (p, POD_R)).collect();
-        let pod_wave = (e.wave + 1) % POD_EVERY == 0;
+        let free_nests: Vec<Spot> = nests
+            .iter()
+            .enumerate()
+            .filter(|&(j, n)| !self.ceiling.guarded.get(j).copied().unwrap_or(false) && !self.under_guns(n.0, self.world.crystal_r(j)))
+            .map(|(_, &n)| n)
+            .collect();
+        let free_pods: Vec<Spot> = e.pods.iter().filter(|&&p| !self.under_guns(p, POD_R * sc)).map(|&p| (p, POD_R)).collect();
+        let pod_wave = (e.wave + 1).is_multiple_of(POD_EVERY);
         if !free_pods.is_empty() && pod_wave && left <= POD_LATE {
             let base = *e.pod_base.get_or_insert(self.world.mass() as u32);
             return (free_pods, want.max(base + (POD_SHARE * want as f32) as u32));
@@ -150,6 +172,11 @@ impl<W: World> Game<W> {
 
     /// The mini-bosses wave `n` brings.
     pub fn endless_bosses(n: u32) -> u32 {
+        // Only every `BOSS_EVERY`th wave (without the test, every wave
+        // from 5 brought them: the adversarial review, 12-01).
+        if n == 0 || !n.is_multiple_of(BOSS_EVERY) {
+            return 0;
+        }
         (n / BOSS_EVERY).min(BOSS_MOST)
     }
 
@@ -170,7 +197,7 @@ impl<W: World> Game<W> {
         // the slime has left for the wave, it formed of a few walkers and
         // broke at its first second).
         let mut parts = self.slime_parts();
-        parts.sort_unstable_by(|a, b| b.walkers.cmp(&a.walkers));
+        parts.sort_unstable_by_key(|p| std::cmp::Reverse(p.walkers));
         let spots: Vec<(f32, f32)> = parts.iter().filter(|p| !self.under_guns(p.centre, p.r)).take(3).map(|p| p.centre).collect();
         let kind = BOSS_KINDS[(e.bosses_formed as usize) % BOSS_KINDS.len()];
         let forced = self.rules.boss.kind;

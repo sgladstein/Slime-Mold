@@ -438,6 +438,15 @@ impl App {
                 HudEvent::Menu(MenuItem::Resume) => self.paused = self.menu_paused,
                 HudEvent::Menu(MenuItem::Restart) => {
                     self.drop_planet();
+                    // An endless game starts again from nothing: what its
+                    // shops sold lives in the run, and a restart kept it
+                    // all at wave 0 (the adversarial review, 12-01: buy at
+                    // wave 5, restart when the beacon is low, farm).
+                    if let Some(seed) = self.run.as_ref().filter(|r| r.endless).map(|r| r.seed) {
+                        let r = Run::endless(seed);
+                        self.run = Some(r.clone());
+                        self.args.run = Some(r);
+                    }
                     self.start()?;
                     self.paused = false;
                 }

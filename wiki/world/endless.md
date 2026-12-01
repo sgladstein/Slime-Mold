@@ -37,7 +37,7 @@ the lure's field. Between waves the nests refill it (`World::spawn_at`) up
 to its ceiling, which grows 25% of its landing size a wave held and never
 falls under that however much the squad kills; nests no soldier guards
 fill first. **Next wave** (N, or a click on the wave's pill) sets
-the wave off once the nests refill it and pays the food the pumps, drains and guards would
+the wave off once the nests refill it and pays the food the pumps and guards would
 have made in the time skipped, and a shop point for every 2 s.
 Only the beacon's fall (3,000 health) ends it; a wiped squad gets one
 soldier back at the beacon when the wave ends. The numbers are first
@@ -63,7 +63,7 @@ cheaper tools).
   open ground far from the beacon and the nests) wake 40% of the refill in
   the last 15 s before every 3rd wave, and all of it while the squad's
   guns cover every nest; every 5th wave brings a mini-boss (sapper, then
-  hunter, then pinwheel; one more each 5 waves, 3 at most) formed in the
+  hunter, then pinwheel; two from wave 10) formed in the
   slime's biggest part out of reach (`Game::endless_boss`). The HUD's
   wave line names them ("Wave 5 with a sapper", "from the edges too").
 

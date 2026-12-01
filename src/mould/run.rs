@@ -2920,11 +2920,15 @@ impl Run {
     /// do not reach.
     pub fn keep_trial(&mut self, k: usize) -> bool {
         let Some(&c) = self.offers.get(k) else { return false };
-        if self.field {
+        // The endless mode's sale over a paused planet sells as the shop
+        // does (a click and Buy took nothing during it: the adversarial
+        // review, 12-01).
+        let free = self.sale == Some(Sale::Pick);
+        if !self.selling() && !free {
             return false;
         }
         if !self.range {
-            let price = card_price(c);
+            let price = if free { 0 } else { card_price(c) };
             if price > self.points {
                 return false;
             }
@@ -2932,6 +2936,10 @@ impl Run {
             self.offers.remove(k);
             if self.held == Some(c) {
                 self.held = None;
+            }
+            if free {
+                self.offers.clear();
+                self.sale = None;
             }
         }
         true
@@ -3352,7 +3360,14 @@ impl Run {
         if store {
             self.sale = Some(Sale::Store);
         } else {
+            // The held card and a Hard planet's rare card sit last, past
+            // the three: kept in the third place (the bug check, 12-01).
+            let past = |c: &Card| self.offers.iter().skip(ENDLESS_PICK).any(|o| o == c);
+            let keep = self.held.filter(past).or_else(|| self.rare_offer().filter(past));
             self.offers.truncate(ENDLESS_PICK);
+            if let (Some(c), Some(last)) = (keep, self.offers.last_mut()) {
+                *last = c;
+            }
             self.sale = Some(Sale::Pick);
         }
     }
@@ -3750,7 +3765,7 @@ impl Run {
             }
             Pick::Reroll => {
                 let price = self.reroll_price();
-                if self.range || self.field || price > self.points {
+                if self.range || !self.selling() || price > self.points {
                     return false;
                 }
                 self.points -= price;
@@ -3762,7 +3777,7 @@ impl Run {
                 true
             }
             Pick::Hold => {
-                if self.range || self.field || self.offers.is_empty() {
+                if self.range || !self.selling() || self.offers.is_empty() {
                     return false;
                 }
                 let at = self.held.and_then(|h| self.offers.iter().position(|&c| c == h));
@@ -5396,10 +5411,18 @@ mod tests {
         let armour = r.shop().into_iter().find(|x| x.name == "Armour").expect("the store sells upgrades");
         assert!(r.pick(armour.pick));
         assert_eq!((r.level_of("hp"), r.points), (1, 80));
+        // A card clicked and kept (the pane's Buy, `keep_trial`) is the
+        // pick too, and the store's reroll works (the review, 12-01).
+        assert!(r.pick(Pick::Reroll), "the store rerolls");
+        r.endless_sale(false, 0, 6);
+        let points = r.points;
+        assert!(r.keep_trial(0));
+        assert_eq!((r.points, r.offers.len(), r.sale), (points, 0, None), "kept free, the rest gone");
+        assert!(!r.keep_trial(0), "one card a pick");
         r.field = false;
         r.sale = None;
         assert!(r.selling());
-        assert_eq!(r.roll_depth(), 2, "five waves held: planet 2's cards");
+        assert_eq!(r.roll_depth(), 3, "six waves held: planet 3's cards");
         r.waves_held = 100;
         assert_eq!(r.roll_depth(), 8);
     }

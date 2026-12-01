@@ -51,7 +51,7 @@ const CALL_PAY_SECS: f32 = 2.0;
 const CALL_FULL: f32 = 0.9;
 const NEST_ASK: f32 = 4.0;
 /// The food a call pays is at the rate of the last this many seconds.
-const CALL_RATE_SECS: usize = 10;
+const CALL_RATE_SECS: usize = 30;
 
 /// The whole store every this many waves held, a pick of one of three
 /// after the others (the owner, 12-01 01:11Z, "agreed").
@@ -208,6 +208,10 @@ pub struct Endless {
     /// The slime's mass as a pod wave's pods began waking it, this build
     /// phase (`Game::refill_spots`).
     pub pod_base: Option<u32>,
+    /// Waves sent with the slime at the engine's slots (`World::slots`):
+    /// each adds a blow to the marchers' armour, as the slime can grow no
+    /// more (the review, 12-01: from about wave 8 its size stood still).
+    pub over: u32,
 }
 
 impl<W: World> Game<W> {
@@ -260,7 +264,11 @@ impl<W: World> Game<W> {
                     e.began = t;
                     e.kills0 = self.killed;
                     e.bosses_due = Self::endless_bosses(e.wave);
-                    self.rules.raid.march_armour = r.armour_at(e.wave);
+                    let slots = self.world.slots();
+                    if slots > 0 && self.endless_want() as usize * 100 >= slots * 95 {
+                        e.over += 1;
+                    }
+                    self.rules.raid.march_armour = (r.armour_at(e.wave) + e.over).min(15);
                     let to = self.buildings[e.beacon].at;
                     self.send_raid(RaidAim::Building(e.beacon), to, r.size_at(e.wave), r.share, false);
                 }
@@ -306,10 +314,12 @@ impl<W: World> Game<W> {
         // stops at the mark.
         let secs = (by - t).max(1.0);
         let n = ((NEST_ASK * short as f32 / secs).ceil() as u32).min(short);
-        let each = n.div_ceil(spots.len() as u32);
-        for (at, r) in spots {
-            self.world.spawn_at(at, r, each);
-        }
+        // One spot a second, in turn, with all of it: the engine draws
+        // its wakes from the step and the slot alone, so a second spot in
+        // the same second drew the same slots and got only those that had
+        // failed to land at the first (the bug check, 12-01).
+        let (at, r) = spots[t as usize % spots.len()];
+        self.world.spawn_at(at, r, n);
     }
 
     /// The wave is over: `wave_done` of the slime it set off with (its own
@@ -327,6 +337,9 @@ impl<W: World> Game<W> {
     fn wave_left(&self, e: &Endless) -> f32 {
         let r = self.rules.endless;
         let want = (r.wave_done * r.size_at(e.wave) * e.set_off as f32).max(1.0);
+        if e.set_off == 0 {
+            return 0.0;
+        }
         let dead = e.set_off.saturating_sub(self.world.mass() as u32).max(self.killed.saturating_sub(e.kills0)) as f32;
         (1.0 - dead / want).clamp(0.0, 1.0)
     }
@@ -359,8 +372,8 @@ impl<W: World> Game<W> {
 
     /// A called wave sets off once the slime is refilled, paying a shop
     /// point for every `CALL_PAY_SECS` of the build phase skipped and the
-    /// food the squad's pumps, drains and guards would have brought in
-    /// meanwhile, at the last `CALL_RATE_SECS`' rate (his 04:43Z: "There
+    /// food the squad's pumps and guards would have brought in meanwhile,
+    /// at the last `CALL_RATE_SECS`' rate (his 04:43Z: "There
     /// should also a food bonus equal to how much food I would harvest
     /// just waiting because otherwise it will always be beneficial to
     /// wait"). The ledger books it as food given.
@@ -369,8 +382,11 @@ impl<W: World> Game<W> {
         if t < c + CALL_SECS || t >= e.until || (self.world.mass() as f32) < CALL_FULL * self.endless_want() as f32 {
             return;
         }
+        // Pumps and guards, not drains: a drain empties its crystal, and
+        // ten seconds of the whole squad draining before a call paid half
+        // a minute of it again from nothing (the review, 12-01).
         let now = self.income_now(CALL_RATE_SECS);
-        let rate = (now[Got::Pump as usize] + now[Got::Drain as usize] + now[Got::Guard as usize]).max(0.0);
+        let rate = (now[Got::Pump as usize] + now[Got::Guard as usize]).max(0.0);
         let skipped = e.until - t;
         e.early += (skipped / CALL_PAY_SECS) as u32;
         let food = rate * skipped;
@@ -467,7 +483,7 @@ impl<W: World> Game<W> {
         let clock = format!("{}:{:02}", left / 60, left % 60);
         let health = (100.0 * b.hp / b.max_hp.max(1.0)).ceil() as u32;
         Some(match e.phase {
-            Phase::Build if e.called.is_some() => format!("Wave {} coming as the nests refill \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, e.held),
+            Phase::Build if e.called.is_some() => format!("Wave {} coming as the nests refill (by {clock}) \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, e.held),
             Phase::Build => format!("Wave {}{} in {clock} (N: now) \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, wave_extra(e.wave + 1, !e.pods.is_empty()), e.held),
             Phase::Wave => format!("Wave {} attacking, {:.0}% to go \u{00B7} beacon {health}%", e.wave, (100.0 * self.wave_left(e)).ceil()),
         })
@@ -479,13 +495,13 @@ impl<W: World> Game<W> {
 pub fn wave_extra(n: u32, pods: bool) -> String {
     use super::endless_waves::{BOSS_EVERY, BOSS_KINDS, BOSS_MOST, POD_EVERY};
     let mut out = String::new();
-    if n >= BOSS_EVERY && n % BOSS_EVERY == 0 {
+    if n >= BOSS_EVERY && n.is_multiple_of(BOSS_EVERY) {
         // The kinds come in turn over the bosses formed so far, which the
         // waves before formed if they could: the first of this wave's.
-        let before: u32 = (1..n).map(|k| (k / BOSS_EVERY).min(BOSS_MOST) * u32::from(k % BOSS_EVERY == 0)).sum();
+        let before: u32 = (1..n).map(|k| (k / BOSS_EVERY).min(BOSS_MOST) * u32::from(k.is_multiple_of(BOSS_EVERY))).sum();
         out += &format!(" with a {}", BOSS_KINDS[before as usize % BOSS_KINDS.len()].name());
     }
-    if pods && n % POD_EVERY == 0 {
+    if pods && n.is_multiple_of(POD_EVERY) {
         out += " from the edges too";
     }
     out

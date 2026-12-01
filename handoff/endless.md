@@ -75,3 +75,20 @@ all of it when every nest is under the squad's guns), `endless_boss`
 (every `BOSS_EVERY` = 5th wave, kinds in turn Sapper, Hunter, Pinwheel,
 formed in the biggest part out of reach, `rules.boss.kind` forced for the
 call). `wave_extra` names them on the HUD.
+
+## 12-01 06:20Z: review fixes
+
+#1030 merged (shop + refill + Next wave). Scott asked for an adversarial
+review and a bug check after the list; both ran (subagents) and their
+findings are fixed on the restarted branch with the pods/bosses commit:
+Restart rebuilds `Run::endless(seed)` (shop loot was farmable), `keep_trial`
+sells during a sale (click + Buy did nothing), Reroll/Hold test
+`selling()`, bosses only on multiples of 5 (came every wave from 5), at
+most 2 (four lumps), the beacon's pull is the lure field alone in a wave
+(a lure stole it), `under_guns` counts turrets, the call pays pumps and
+guards over 30 s (not drains), `land_upgrades` keeps the kit (sets
+`kit.rules`) and scales live soldiers' hp, the pick keeps the held/rare
+card, one refill spot a second (same-tick spawns drew the same slots),
+`over` adds armour once the slime is at its slots, end screen counts waves.
+Not done: HUD "from the edges" when pods are guarded; `endless_lines`
+reads default rules; no-`base` window loses a sale (menu=0 only).
