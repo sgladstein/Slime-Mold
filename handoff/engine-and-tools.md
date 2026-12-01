@@ -240,6 +240,14 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `--won`, no better than the rule. Not built in: 9 of 12 is p 0.15 on a
   sign test, and round one's 3-of-3 held-out gain played 58-58 on the
   curve. `learn=0.05` (round one's weights) stays as it is.
+- **Every squad choice, and a hierarchy** (12-01, Scott: learn the choices,
+  not hand rules): `research/bot-choices-2026-12-01/choices.md` lists about
+  70 choices with code entry, clock, who makes them in the bot and his
+  counts over 618 log minutes; proposes L1 plan (5 s) / L2 objective per
+  squad / L3 tactics each second (move to one of 49 cells, fire mode,
+  spread, heal, device) / L4 the soldier AI; and says what is learnable
+  from his logs or drills. Scott's doc:
+  https://claude.ai/artifact/Te7aXV1Xc2k9PUwJ1mwswb. L3 movement first.
 - **League speed** (11-30, branch `claude/project-thread-ue5xye-speed`):
   the same games faster. `Sense` keeps its grid and row sums while the
   GPU grid is unchanged (`GpuWorld::held_grid_id`), `mass_near` sums row
