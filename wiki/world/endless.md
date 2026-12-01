@@ -34,8 +34,7 @@ During a wave the beacon pulls the calm slime from the whole map along
 the lure's field. Between waves the nests refill it (`World::spawn_at`) up
 to its ceiling, which grows 25% of its landing size a wave held and never
 falls under that however much the squad kills; nests no soldier guards
-fill first (pulled all the time, it left its nests, starved and shrank by
-half in the films). **Next wave** (N, or a click on the wave's pill) sets
+fill first. **Next wave** (N, or a click on the wave's pill) sets
 the wave off 5 s later and pays the food the pumps, drains and guards would
 have made in the time skipped, and a shop point for every 2 s.
 Only the beacon's fall (3,000 health) ends it; a wiped squad gets one
