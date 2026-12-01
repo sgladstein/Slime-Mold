@@ -125,3 +125,23 @@ text, `[panel]`, `[board]` from `Game::endless_board`,
 read. Not kept across builds: the slime (relands), walls' holes, mines,
 squad splits. A new Endless field worth keeping across builds goes in
 the board's text.
+
+## 12-01 18:30Z: walls cost steps
+
+Scott 18:05Z: walled in, the slime's drive to his base "was way down".
+Why: the beacon's field (`time_lure_paths`) and the march's way
+(`send_raid`) were built on `slime_ground`, where his walls are closed
+like rock; walled in, every block outside read `u32::MAX`, so the calm
+slime felt no pull and the march went straight at the beacon
+(`down_way`'s fallback). His card 18:10Z: "Walls cost steps (cheapest
+way)". Built: `raids::round_walk_walls` (the lure's search with each
+block of wall crossable at an extra cost; `round_walk_from` is it with no
+walls, so planets are unchanged), `Game::wall_walk` (per fine cell: 80
+fine cells of walking at a plain wall's health, x `wall_full(level)`
+over a plain wall's) and `Game::walled_way` (endless only, none with no
+wall standing), used for the beacon's pull and every endless raid. Key
+`set=endless_wall_walk=N` (0: walls are rock again). Test
+`walls_cost_steps_and_a_short_gap_wins`. Films (seed 7, idle, ring of 8
+walls round the beacon, wave 1 at 20 s): first kills before 1:40 against
+between 1:40 and 2:20 with walls as rock, east wall eaten through by
+3:00. Next: the timed waves (his 18:14Z note).

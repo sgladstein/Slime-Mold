@@ -17,6 +17,7 @@ code:
   - Game::sealed
   - Game::take_shop
   - Game::time_endless
+  - Game::walled_way
   - Kind::Beacon
   - Run::endless
   - Run::endless_sale
@@ -34,27 +35,27 @@ sealed nests at the far ends (no pump, no drain). A beacon stands at the
 landing; the slime comes for it in waves (60 s to build, 40 s between),
 each a raid of 60% of the slime's mass growing 4% a wave to 90%, which
 lasts until 85% of it is dead (5 minutes at most), its marching members one blow tougher every two waves
-from wave 1, the slime paying a quarter of its upkeep while a wave is on
-(on all of it, half a wave starved on the two-minute walk in).
+from wave 1, the slime paying a quarter of its upkeep while a wave is on.
 During a wave the beacon pulls the calm slime from the whole map along
-the lure's field. Between waves the nests refill it (`World::spawn_at`) up
+the lure's field. On it and on the march's way the player's walls are a
+long way round, not rock (`EndlessRules::wall_walk`: a cell of wall is
+worth 80 of walking, more as hardened): the slime takes a gap when its
+detour is shorter, else packs on the wall's cheapest stretch and bites
+through (his card, 12-01 18:10Z). Between waves the nests refill it  up
 to its ceiling, which grows 25% of its landing size a wave held and never
 falls under that however much the squad kills; nests no soldier guards
 fill first. **Next wave** (N, or a click on the wave's pill) sets
 the wave off once the nests refill it and pays the food the pumps and guards would
 have made in the time skipped, and a shop point for every 2 s.
 Only the beacon's fall (3,000 health) ends it; a wiped squad gets one
-soldier back at the beacon when the wave ends. The numbers are first
-guesses. The brainstorm and his answers: [report](../../Reports/tower-defense-2026-12-01/README.md).
+soldier back at the beacon when the wave ends. [Brainstorm and answers](../../Reports/tower-defense-2026-12-01/README.md).
 
 Between waves the game pauses under the loadout panel with a sale on it
 (`Run::endless_sale`): after each wave three gun cards, one taken free,
 drawn a planet deeper every 3 waves held; every fifth wave the whole store
 at its prices, with 40 points a wave held and the starfall's points (a
-planet's win pays about 200). Its right pane tells the next wave. What the
-store sells lands at once (`land_upgrades`: armour, shots, range, pumps,
-Bigger landing's soldiers at the beacon, a supply drop into the bank,
-cheaper tools).
+planet's win pays about 200). What the
+store sells lands at once (`land_upgrades`).
 
 ## Saving
 
@@ -106,6 +107,7 @@ refunded. Tests: `an_endless_game_left_mid_wave_carries_on`,
 - 2026-12-01 03:03Z: "Yes make it harder" (on the four starting soldiers holding the beacon through three waves).
 - 2026-12-01 04:37Z, after a game (log `logs/2026-12-01T04-18-37Z-endless-*` on `play-logs`): "It started a little challenging but not crazy. Then got super easy. Once I got strong enough to leave my base and attack the slime at the crystals and kill the mass that had built up, each subsequent wave would just stream a small amount of slime at me at a time, they would easily die, then half of them would retreat and starve themseleves ... I am quitting with 50k food ... there should be a way to start the next wave". The log: waves of 13,083, then about 6,000, then 330 to 490 walkers from wave 6. 04:43Z, agreeing to the fixes: "There should also a food bonus equal to how much food I would harvest just waiting because otherwise it will always be beneficial to wait."
 - 2026-12-01 15:28Z: "Endless mode should save your run when you quit to resume later."
+- 2026-12-01 18:05Z, after a short game: "with an open path to my base, the slime follows it, but when I built walls around everything, the slimes drive to attack my base was way down." 18:10Z card: "Walls cost steps (cheapest way)" (not: a siege at one breach point, straight at the beacon).
 - 2026-12-01 01:12Z: "the slime will need some slight changes to motivate them to get to the building. Otherwise, in a normal game while there are raids the majority of the slime stay back."
 
 ## Open
