@@ -807,3 +807,164 @@ branch-sum alt=move=0:-2:10 n=1 won=0 lost=0 d_mould=-14204~0 killed=1092~0 sold
 branch-sum alt=move=2:-2:10 n=1 won=0 lost=0 d_mould=-14145~0 killed=1152~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-29~0 income=771~0 mould30=4718~0 mould60=484~0 mould120=- wall=7.4
 END 2026-12-01T15:42:23-06:00 rc=0 wall=82s cmd-out/44.txt
 CMD 2026-12-01T15:42:24-06:00 larder-world "branch=/d/slime-moves-out/moves/saves/7-1-fair/league-7-1-fair-090s.sav" "alts=-;move=0:0:10;move=2:0:10;move=2:2:10;move=0:2:10;move=-2:2:10;move=-2:0:10;move=-2:-2:10;move=0:-2:10;move=2:-2:10" "reps=1" "horizon=60" (LARDER_OBS=/d/slime-moves-out/moves/obs)
+branch alt=- rep=0 at=90 horizon=60 how=won secs=40.0 d_mould=-4756 killed=1041 soldiers_lost=0 buildings_lost=0 d_bank=99 income=499 mould30=214 mould60=- mould120=- load_ms=343 wall=4.8
+branch alt=move=0:0:10 rep=0 at=90 horizon=60 how=won secs=47.0 d_mould=-4756 killed=964 soldiers_lost=0 buildings_lost=0 d_bank=-209 income=592 mould30=305 mould60=- mould120=- load_ms=343 wall=5.4
+branch alt=move=2:0:10 rep=0 at=90 horizon=60 how=won secs=48.0 d_mould=-4756 killed=891 soldiers_lost=0 buildings_lost=0 d_bank=-70 income=730 mould30=274 mould60=- mould120=- load_ms=349 wall=4.8
+branch alt=move=2:2:10 rep=0 at=90 horizon=60 how=won secs=48.0 d_mould=-4756 killed=922 soldiers_lost=0 buildings_lost=0 d_bank=-217 income=583 mould30=304 mould60=- mould120=- load_ms=340 wall=3.7
+branch alt=move=0:2:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-4755 killed=897 soldiers_lost=0 buildings_lost=0 d_bank=-51 income=749 mould30=452 mould60=1 mould120=- load_ms=342 wall=7.0
+branch alt=move=-2:2:10 rep=0 at=90 horizon=60 how=won secs=50.0 d_mould=-4756 killed=893 soldiers_lost=0 buildings_lost=0 d_bank=-169 income=631 mould30=437 mould60=- mould120=- load_ms=339 wall=6.0
+branch alt=move=-2:0:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-4752 killed=952 soldiers_lost=0 buildings_lost=0 d_bank=-18 income=782 mould30=470 mould60=4 mould120=- load_ms=342 wall=7.0
+branch alt=move=-2:-2:10 rep=0 at=90 horizon=60 how=won secs=57.0 d_mould=-4756 killed=934 soldiers_lost=0 buildings_lost=0 d_bank=-105 income=1095 mould30=425 mould60=- mould120=- load_ms=344 wall=6.3
+branch alt=move=0:-2:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-4755 killed=1034 soldiers_lost=0 buildings_lost=0 d_bank=16 income=1216 mould30=406 mould60=1 mould120=- load_ms=349 wall=6.6
+branch alt=move=2:-2:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-4720 killed=857 soldiers_lost=0 buildings_lost=0 d_bank=-77 income=723 mould30=496 mould60=36 mould120=- load_ms=347 wall=6.6
+branch-sum alt=- n=1 won=1 lost=0 d_mould=-4756~0 killed=1041~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=99~0 income=499~0 mould30=214~0 mould60=- mould120=- wall=4.8
+branch-sum alt=move=0:0:10 n=1 won=1 lost=0 d_mould=-4756~0 killed=964~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-209~0 income=592~0 mould30=305~0 mould60=- mould120=- wall=5.4
+branch-sum alt=move=2:0:10 n=1 won=1 lost=0 d_mould=-4756~0 killed=891~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-70~0 income=730~0 mould30=274~0 mould60=- mould120=- wall=4.8
+branch-sum alt=move=2:2:10 n=1 won=1 lost=0 d_mould=-4756~0 killed=922~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-217~0 income=583~0 mould30=304~0 mould60=- mould120=- wall=3.7
+branch-sum alt=move=0:2:10 n=1 won=0 lost=0 d_mould=-4755~0 killed=897~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-51~0 income=749~0 mould30=452~0 mould60=1~0 mould120=- wall=7.0
+branch-sum alt=move=-2:2:10 n=1 won=1 lost=0 d_mould=-4756~0 killed=893~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-169~0 income=631~0 mould30=437~0 mould60=- mould120=- wall=6.0
+branch-sum alt=move=-2:0:10 n=1 won=0 lost=0 d_mould=-4752~0 killed=952~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-18~0 income=782~0 mould30=470~0 mould60=4~0 mould120=- wall=7.0
+branch-sum alt=move=-2:-2:10 n=1 won=1 lost=0 d_mould=-4756~0 killed=934~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-105~0 income=1095~0 mould30=425~0 mould60=- mould120=- wall=6.3
+branch-sum alt=move=0:-2:10 n=1 won=0 lost=0 d_mould=-4755~0 killed=1034~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=16~0 income=1216~0 mould30=406~0 mould60=1~0 mould120=- wall=6.6
+branch-sum alt=move=2:-2:10 n=1 won=0 lost=0 d_mould=-4720~0 killed=857~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-77~0 income=723~0 mould30=496~0 mould60=36~0 mould120=- wall=6.6
+END 2026-12-01T15:43:31-06:00 rc=0 wall=67s cmd-out/45.txt
+CMD 2026-12-01T15:43:32-06:00 larder-world "branch=/d/slime-moves-out/moves/saves/7-1-fair/league-7-1-fair-120s.sav" "alts=-;move=0:0:10;move=2:0:10;move=2:2:10;move=0:2:10;move=-2:2:10;move=-2:0:10;move=-2:-2:10;move=0:-2:10;move=2:-2:10" "reps=1" "horizon=60" (LARDER_OBS=/d/slime-moves-out/moves/obs)
+branch alt=- rep=0 at=120 horizon=60 how=won secs=18.0 d_mould=-114 killed=76 soldiers_lost=0 buildings_lost=0 d_bank=-159 income=241 mould30=- mould60=- mould120=- load_ms=354 wall=1.4
+branch alt=move=0:0:10 rep=0 at=120 horizon=60 how=won secs=21.0 d_mould=-114 killed=63 soldiers_lost=0 buildings_lost=0 d_bank=-136 income=264 mould30=- mould60=- mould120=- load_ms=355 wall=1.6
+branch alt=move=2:0:10 rep=0 at=120 horizon=60 how=won secs=21.0 d_mould=-114 killed=67 soldiers_lost=0 buildings_lost=0 d_bank=-149 income=251 mould30=- mould60=- mould120=- load_ms=353 wall=1.6
+branch alt=move=2:2:10 rep=0 at=120 horizon=60 how=won secs=21.0 d_mould=-114 killed=49 soldiers_lost=0 buildings_lost=0 d_bank=-119 income=281 mould30=- mould60=- mould120=- load_ms=354 wall=1.7
+branch alt=move=0:2:10 rep=0 at=120 horizon=60 how=won secs=21.0 d_mould=-114 killed=69 soldiers_lost=0 buildings_lost=0 d_bank=-149 income=251 mould30=- mould60=- mould120=- load_ms=354 wall=1.7
+branch alt=move=-2:2:10 rep=0 at=120 horizon=60 how=won secs=18.0 d_mould=-114 killed=59 soldiers_lost=0 buildings_lost=0 d_bank=-185 income=215 mould30=- mould60=- mould120=- load_ms=355 wall=1.4
+branch alt=move=-2:0:10 rep=0 at=120 horizon=60 how=won secs=18.0 d_mould=-114 killed=69 soldiers_lost=0 buildings_lost=0 d_bank=-185 income=215 mould30=- mould60=- mould120=- load_ms=352 wall=1.4
+branch alt=move=-2:-2:10 rep=0 at=120 horizon=60 how=won secs=21.0 d_mould=-114 killed=77 soldiers_lost=0 buildings_lost=0 d_bank=-128 income=272 mould30=- mould60=- mould120=- load_ms=352 wall=1.6
+branch alt=move=0:-2:10 rep=0 at=120 horizon=60 how=won secs=18.0 d_mould=-114 killed=82 soldiers_lost=0 buildings_lost=0 d_bank=-164 income=236 mould30=- mould60=- mould120=- load_ms=354 wall=1.4
+branch alt=move=2:-2:10 rep=0 at=120 horizon=60 how=won secs=18.0 d_mould=-114 killed=78 soldiers_lost=0 buildings_lost=0 d_bank=-132 income=268 mould30=- mould60=- mould120=- load_ms=352 wall=1.5
+branch-sum alt=- n=1 won=1 lost=0 d_mould=-114~0 killed=76~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-159~0 income=241~0 mould30=- mould60=- mould120=- wall=1.4
+branch-sum alt=move=0:0:10 n=1 won=1 lost=0 d_mould=-114~0 killed=63~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-136~0 income=264~0 mould30=- mould60=- mould120=- wall=1.6
+branch-sum alt=move=2:0:10 n=1 won=1 lost=0 d_mould=-114~0 killed=67~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-149~0 income=251~0 mould30=- mould60=- mould120=- wall=1.6
+branch-sum alt=move=2:2:10 n=1 won=1 lost=0 d_mould=-114~0 killed=49~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-119~0 income=281~0 mould30=- mould60=- mould120=- wall=1.7
+branch-sum alt=move=0:2:10 n=1 won=1 lost=0 d_mould=-114~0 killed=69~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-149~0 income=251~0 mould30=- mould60=- mould120=- wall=1.7
+branch-sum alt=move=-2:2:10 n=1 won=1 lost=0 d_mould=-114~0 killed=59~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-185~0 income=215~0 mould30=- mould60=- mould120=- wall=1.4
+branch-sum alt=move=-2:0:10 n=1 won=1 lost=0 d_mould=-114~0 killed=69~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-185~0 income=215~0 mould30=- mould60=- mould120=- wall=1.4
+branch-sum alt=move=-2:-2:10 n=1 won=1 lost=0 d_mould=-114~0 killed=77~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-128~0 income=272~0 mould30=- mould60=- mould120=- wall=1.6
+branch-sum alt=move=0:-2:10 n=1 won=1 lost=0 d_mould=-114~0 killed=82~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-164~0 income=236~0 mould30=- mould60=- mould120=- wall=1.4
+branch-sum alt=move=2:-2:10 n=1 won=1 lost=0 d_mould=-114~0 killed=78~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-132~0 income=268~0 mould30=- mould60=- mould120=- wall=1.5
+END 2026-12-01T15:43:56-06:00 rc=0 wall=24s cmd-out/46.txt
+CMD 2026-12-01T15:43:57-06:00 larder-world "league=8:1:200:fair" "plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1" "save_at=60/90/120/150/180" "saves=/d/slime-moves-out/moves/saves/8-1-fair" (LARDER_OBS=/d/slime-moves-out/moves/obs)
+league-save path=D:/slime-moves-out/moves/saves/8-1-fair/league-8-1-fair-060s.sav at=60.0 bytes=122693600 save_ms=256
+league-save path=D:/slime-moves-out/moves/saves/8-1-fair/league-8-1-fair-090s.sav at=90.0 bytes=132427395 save_ms=309
+league-save path=D:/slime-moves-out/moves/saves/8-1-fair/league-8-1-fair-120s.sav at=120.0 bytes=124004967 save_ms=264
+league-save path=D:/slime-moves-out/moves/saves/8-1-fair/league-8-1-fair-150s.sav at=150.0 bytes=116610441 save_ms=256
+league-save path=D:/slime-moves-out/moves/saves/8-1-fair/league-8-1-fair-180s.sav at=180.0 bytes=120402523 save_ms=270
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1 curve=5.45 walkers=3.84 depth=8 seed=1 planet_seed=5525260916452582203 tier=sporer pip=fair how=open ended=open won=0 stars=0 secs=200.1 stall=0 origin=- killed=3423 turret_killed=0 mortar_killed=0 mould=5 start_mould=99271 peak_mould=100032 alive=22 peak_alive=22 min_alive=4 bought=31 bank=220 income=16120 pumped=11857 harvested=12852 lost_buildings=4 pumps=7 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=35 t_out=76 t_build=74 t_back=16 t_rush=0 t_regroup=0 t_burnt=16 t_cool=0 tools=0/0/0/0 drops=1/3/0/3/0/0 at150=2190/7803/17 at300=- at600=- wall=32 marks=30:2/99734/4/307,60:483/11289/9/114,90:733/11678/13/107,120:1094/12684/13/411,150:1685/9881/17/328,180:2211/7437/18/258,210:3251/285/20/302 fell=30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:4/4/0,210:7/7/0 fell_end=7 bitten_end=7 burned_end=0 starfall_end=0 blasted_end=0 late=1 stand=0:0:0:0:0 rest=340:36:1:0:1:310:0;628:116:1:0:1:239:0;532:316:1:0:1:46:1;580:324:1:0:1:94:1 waves=2/2 think=100/0/0/40/40/25:6 fight=2/123/34/42/0 t_bot=0.8 t_step=21.1 gpu_wait=9.9 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.06/hp/strike/rate/hp/fireproof/Germ/hp gun=germ+split+rate+range arms=0:carbine@1.06:Germ+Split+Rate+Range
+END 2026-12-01T15:44:34-06:00 rc=0 wall=37s cmd-out/47.txt
+CMD 2026-12-01T15:44:35-06:00 larder-world "branch=/d/slime-moves-out/moves/saves/8-1-fair/league-8-1-fair-060s.sav" "alts=-;move=0:0:10;move=2:0:10;move=2:2:10;move=0:2:10;move=-2:2:10;move=-2:0:10;move=-2:-2:10;move=0:-2:10;move=2:-2:10" "reps=1" "horizon=60" (LARDER_OBS=/d/slime-moves-out/moves/obs)
+branch alt=- rep=0 at=60 horizon=60 how=open secs=60.0 d_mould=721 killed=553 soldiers_lost=0 buildings_lost=0 d_bank=154 income=6554 mould30=12198 mould60=12389 mould120=- load_ms=362 wall=6.3
+branch alt=move=0:0:10 rep=0 at=60 horizon=60 how=open secs=60.0 d_mould=138 killed=857 soldiers_lost=0 buildings_lost=0 d_bank=188 income=5987 mould30=12236 mould60=11806 mould120=- load_ms=361 wall=7.0
+branch alt=move=2:0:10 rep=0 at=60 horizon=60 how=open secs=60.0 d_mould=-3049 killed=782 soldiers_lost=0 buildings_lost=0 d_bank=250 income=6550 mould30=12169 mould60=8619 mould120=- load_ms=367 wall=6.3
+branch alt=move=2:2:10 rep=0 at=60 horizon=60 how=open secs=60.0 d_mould=-65 killed=778 soldiers_lost=2 buildings_lost=0 d_bank=374 income=6174 mould30=12305 mould60=11603 mould120=- load_ms=385 wall=7.0
+branch alt=move=0:2:10 rep=0 at=60 horizon=60 how=open secs=60.0 d_mould=-651 killed=714 soldiers_lost=2 buildings_lost=1 d_bank=287 income=6087 mould30=12281 mould60=11017 mould120=- load_ms=356 wall=6.6
+branch alt=move=-2:2:10 rep=0 at=60 horizon=60 how=open secs=60.0 d_mould=-2370 killed=708 soldiers_lost=2 buildings_lost=1 d_bank=174 income=5174 mould30=12386 mould60=9298 mould120=- load_ms=356 wall=6.9
+branch alt=move=-2:0:10 rep=0 at=60 horizon=60 how=open secs=60.0 d_mould=1544 killed=496 soldiers_lost=0 buildings_lost=0 d_bank=-16 income=4484 mould30=12261 mould60=13212 mould120=- load_ms=376 wall=6.2
+branch alt=move=-2:-2:10 rep=0 at=60 horizon=60 how=open secs=60.0 d_mould=-2177 killed=809 soldiers_lost=0 buildings_lost=2 d_bank=269 income=6069 mould30=12323 mould60=9491 mould120=- load_ms=366 wall=9.1
+branch alt=move=0:-2:10 rep=0 at=60 horizon=60 how=open secs=60.0 d_mould=1957 killed=654 soldiers_lost=0 buildings_lost=0 d_bank=42 income=6742 mould30=12287 mould60=13625 mould120=- load_ms=446 wall=8.2
+branch alt=move=2:-2:10 rep=0 at=60 horizon=60 how=open secs=60.0 d_mould=-2471 killed=783 soldiers_lost=0 buildings_lost=0 d_bank=216 income=6116 mould30=12228 mould60=9197 mould120=- load_ms=446 wall=9.5
+branch-sum alt=- n=1 won=0 lost=0 d_mould=721~0 killed=553~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=154~0 income=6554~0 mould30=12198~0 mould60=12389~0 mould120=- wall=6.3
+branch-sum alt=move=0:0:10 n=1 won=0 lost=0 d_mould=138~0 killed=857~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=188~0 income=5987~0 mould30=12236~0 mould60=11806~0 mould120=- wall=7.0
+branch-sum alt=move=2:0:10 n=1 won=0 lost=0 d_mould=-3049~0 killed=782~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=250~0 income=6550~0 mould30=12169~0 mould60=8619~0 mould120=- wall=6.3
+branch-sum alt=move=2:2:10 n=1 won=0 lost=0 d_mould=-65~0 killed=778~0 soldiers_lost=2~0 buildings_lost=0~0 d_bank=374~0 income=6174~0 mould30=12305~0 mould60=11603~0 mould120=- wall=7.0
+branch-sum alt=move=0:2:10 n=1 won=0 lost=0 d_mould=-651~0 killed=714~0 soldiers_lost=2~0 buildings_lost=1~0 d_bank=287~0 income=6087~0 mould30=12281~0 mould60=11017~0 mould120=- wall=6.6
+branch-sum alt=move=-2:2:10 n=1 won=0 lost=0 d_mould=-2370~0 killed=708~0 soldiers_lost=2~0 buildings_lost=1~0 d_bank=174~0 income=5174~0 mould30=12386~0 mould60=9298~0 mould120=- wall=6.9
+branch-sum alt=move=-2:0:10 n=1 won=0 lost=0 d_mould=1544~0 killed=496~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-16~0 income=4484~0 mould30=12261~0 mould60=13212~0 mould120=- wall=6.2
+branch-sum alt=move=-2:-2:10 n=1 won=0 lost=0 d_mould=-2177~0 killed=809~0 soldiers_lost=0~0 buildings_lost=2~0 d_bank=269~0 income=6069~0 mould30=12323~0 mould60=9491~0 mould120=- wall=9.1
+branch-sum alt=move=0:-2:10 n=1 won=0 lost=0 d_mould=1957~0 killed=654~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=42~0 income=6742~0 mould30=12287~0 mould60=13625~0 mould120=- wall=8.2
+branch-sum alt=move=2:-2:10 n=1 won=0 lost=0 d_mould=-2471~0 killed=783~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=216~0 income=6116~0 mould30=12228~0 mould60=9197~0 mould120=- wall=9.5
+END 2026-12-01T15:45:58-06:00 rc=0 wall=83s cmd-out/48.txt
+CMD 2026-12-01T15:45:59-06:00 larder-world "branch=/d/slime-moves-out/moves/saves/8-1-fair/league-8-1-fair-090s.sav" "alts=-;move=0:0:10;move=2:0:10;move=2:2:10;move=0:2:10;move=-2:2:10;move=-2:0:10;move=-2:-2:10;move=0:-2:10;move=2:-2:10" "reps=1" "horizon=60" (LARDER_OBS=/d/slime-moves-out/moves/obs)
+branch alt=- rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-4481 killed=1565 soldiers_lost=4 buildings_lost=2 d_bank=692 income=6592 mould30=11304 mould60=7833 mould120=- load_ms=359 wall=7.3
+branch alt=move=0:0:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-5744 killed=1574 soldiers_lost=5 buildings_lost=2 d_bank=-96 income=5304 mould30=8790 mould60=6570 mould120=- load_ms=376 wall=7.2
+branch alt=move=2:0:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-5358 killed=1520 soldiers_lost=2 buildings_lost=1 d_bank=1250 income=6350 mould30=12834 mould60=6956 mould120=- load_ms=375 wall=7.3
+branch alt=move=2:2:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-5198 killed=1212 soldiers_lost=9 buildings_lost=1 d_bank=31 income=6430 mould30=8611 mould60=7116 mould120=- load_ms=376 wall=6.9
+branch alt=move=0:2:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-4469 killed=1196 soldiers_lost=8 buildings_lost=4 d_bank=42 income=5242 mould30=8757 mould60=7845 mould120=- load_ms=363 wall=6.8
+branch alt=move=-2:2:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-5862 killed=1865 soldiers_lost=1 buildings_lost=3 d_bank=633 income=5832 mould30=8889 mould60=6452 mould120=- load_ms=507 wall=7.5
+branch alt=move=-2:0:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-5386 killed=1266 soldiers_lost=3 buildings_lost=1 d_bank=1126 income=6726 mould30=9350 mould60=6928 mould120=- load_ms=374 wall=7.1
+branch alt=move=-2:-2:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-4279 killed=1426 soldiers_lost=0 buildings_lost=3 d_bank=884 income=5684 mould30=9263 mould60=8035 mould120=- load_ms=359 wall=7.3
+branch alt=move=0:-2:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-4966 killed=1359 soldiers_lost=0 buildings_lost=2 d_bank=-12 income=6387 mould30=9101 mould60=7348 mould120=- load_ms=359 wall=7.2
+branch alt=move=2:-2:10 rep=0 at=90 horizon=60 how=open secs=60.0 d_mould=-5397 killed=1684 soldiers_lost=0 buildings_lost=3 d_bank=-249 income=6051 mould30=11522 mould60=6917 mould120=- load_ms=376 wall=7.2
+branch-sum alt=- n=1 won=0 lost=0 d_mould=-4481~0 killed=1565~0 soldiers_lost=4~0 buildings_lost=2~0 d_bank=692~0 income=6592~0 mould30=11304~0 mould60=7833~0 mould120=- wall=7.3
+branch-sum alt=move=0:0:10 n=1 won=0 lost=0 d_mould=-5744~0 killed=1574~0 soldiers_lost=5~0 buildings_lost=2~0 d_bank=-96~0 income=5304~0 mould30=8790~0 mould60=6570~0 mould120=- wall=7.2
+branch-sum alt=move=2:0:10 n=1 won=0 lost=0 d_mould=-5358~0 killed=1520~0 soldiers_lost=2~0 buildings_lost=1~0 d_bank=1250~0 income=6350~0 mould30=12834~0 mould60=6956~0 mould120=- wall=7.3
+branch-sum alt=move=2:2:10 n=1 won=0 lost=0 d_mould=-5198~0 killed=1212~0 soldiers_lost=9~0 buildings_lost=1~0 d_bank=31~0 income=6430~0 mould30=8611~0 mould60=7116~0 mould120=- wall=6.9
+branch-sum alt=move=0:2:10 n=1 won=0 lost=0 d_mould=-4469~0 killed=1196~0 soldiers_lost=8~0 buildings_lost=4~0 d_bank=42~0 income=5242~0 mould30=8757~0 mould60=7845~0 mould120=- wall=6.8
+branch-sum alt=move=-2:2:10 n=1 won=0 lost=0 d_mould=-5862~0 killed=1865~0 soldiers_lost=1~0 buildings_lost=3~0 d_bank=633~0 income=5832~0 mould30=8889~0 mould60=6452~0 mould120=- wall=7.5
+branch-sum alt=move=-2:0:10 n=1 won=0 lost=0 d_mould=-5386~0 killed=1266~0 soldiers_lost=3~0 buildings_lost=1~0 d_bank=1126~0 income=6726~0 mould30=9350~0 mould60=6928~0 mould120=- wall=7.1
+branch-sum alt=move=-2:-2:10 n=1 won=0 lost=0 d_mould=-4279~0 killed=1426~0 soldiers_lost=0~0 buildings_lost=3~0 d_bank=884~0 income=5684~0 mould30=9263~0 mould60=8035~0 mould120=- wall=7.3
+branch-sum alt=move=0:-2:10 n=1 won=0 lost=0 d_mould=-4966~0 killed=1359~0 soldiers_lost=0~0 buildings_lost=2~0 d_bank=-12~0 income=6387~0 mould30=9101~0 mould60=7348~0 mould120=- wall=7.2
+branch-sum alt=move=2:-2:10 n=1 won=0 lost=0 d_mould=-5397~0 killed=1684~0 soldiers_lost=0~0 buildings_lost=3~0 d_bank=-249~0 income=6051~0 mould30=11522~0 mould60=6917~0 mould120=- wall=7.2
+END 2026-12-01T15:47:22-06:00 rc=0 wall=83s cmd-out/49.txt
+CMD 2026-12-01T15:47:23-06:00 larder-world "branch=/d/slime-moves-out/moves/saves/8-1-fair/league-8-1-fair-120s.sav" "alts=-;move=0:0:10;move=2:0:10;move=2:2:10;move=0:2:10;move=-2:2:10;move=-2:0:10;move=-2:-2:10;move=0:-2:10;move=2:-2:10" "reps=1" "horizon=60" (LARDER_OBS=/d/slime-moves-out/moves/obs)
+branch alt=- rep=0 at=120 horizon=60 how=open secs=60.0 d_mould=-8731 killed=1490 soldiers_lost=7 buildings_lost=2 d_bank=59 income=6359 mould30=8279 mould60=3510 mould120=- load_ms=348 wall=7.6
+branch alt=move=0:0:10 rep=0 at=120 horizon=60 how=open secs=60.0 d_mould=-7340 killed=1488 soldiers_lost=0 buildings_lost=2 d_bank=-70 income=6639 mould30=7421 mould60=4901 mould120=- load_ms=355 wall=6.9
+branch alt=move=2:0:10 rep=0 at=120 horizon=60 how=open secs=60.0 d_mould=-11349 killed=1757 soldiers_lost=2 buildings_lost=1 d_bank=104 income=5506 mould30=7610 mould60=892 mould120=- load_ms=351 wall=6.3
+branch alt=move=2:2:10 rep=0 at=120 horizon=60 how=open secs=60.0 d_mould=-8148 killed=1388 soldiers_lost=8 buildings_lost=2 d_bank=95 income=5095 mould30=7544 mould60=4093 mould120=- load_ms=342 wall=7.2
+branch alt=move=0:2:10 rep=0 at=120 horizon=60 how=open secs=60.0 d_mould=-9601 killed=1692 soldiers_lost=0 buildings_lost=2 d_bank=85 income=5504 mould30=7740 mould60=2640 mould120=- load_ms=369 wall=7.3
+branch alt=move=-2:2:10 rep=0 at=120 horizon=60 how=open secs=60.0 d_mould=-11859 killed=1429 soldiers_lost=6 buildings_lost=2 d_bank=199 income=5598 mould30=7216 mould60=382 mould120=- load_ms=359 wall=7.1
+branch alt=move=-2:0:10 rep=0 at=120 horizon=60 how=open secs=60.0 d_mould=-7698 killed=1622 soldiers_lost=7 buildings_lost=2 d_bank=154 income=6354 mould30=7523 mould60=4543 mould120=- load_ms=380 wall=7.1
+branch alt=move=-2:-2:10 rep=0 at=120 horizon=60 how=open secs=60.0 d_mould=-8029 killed=1970 soldiers_lost=10 buildings_lost=1 d_bank=-43 income=5157 mould30=7354 mould60=4212 mould120=- load_ms=374 wall=7.4
+branch alt=move=0:-2:10 rep=0 at=120 horizon=60 how=open secs=60.0 d_mould=-7820 killed=1709 soldiers_lost=0 buildings_lost=5 d_bank=57 income=5157 mould30=6910 mould60=4421 mould120=- load_ms=371 wall=7.2
+branch alt=move=2:-2:10 rep=0 at=120 horizon=60 how=open secs=60.0 d_mould=-11712 killed=1990 soldiers_lost=6 buildings_lost=1 d_bank=-108 income=6096 mould30=7634 mould60=529 mould120=- load_ms=352 wall=5.5
+branch-sum alt=- n=1 won=0 lost=0 d_mould=-8731~0 killed=1490~0 soldiers_lost=7~0 buildings_lost=2~0 d_bank=59~0 income=6359~0 mould30=8279~0 mould60=3510~0 mould120=- wall=7.6
+branch-sum alt=move=0:0:10 n=1 won=0 lost=0 d_mould=-7340~0 killed=1488~0 soldiers_lost=0~0 buildings_lost=2~0 d_bank=-70~0 income=6639~0 mould30=7421~0 mould60=4901~0 mould120=- wall=6.9
+branch-sum alt=move=2:0:10 n=1 won=0 lost=0 d_mould=-11349~0 killed=1757~0 soldiers_lost=2~0 buildings_lost=1~0 d_bank=104~0 income=5506~0 mould30=7610~0 mould60=892~0 mould120=- wall=6.3
+branch-sum alt=move=2:2:10 n=1 won=0 lost=0 d_mould=-8148~0 killed=1388~0 soldiers_lost=8~0 buildings_lost=2~0 d_bank=95~0 income=5095~0 mould30=7544~0 mould60=4093~0 mould120=- wall=7.2
+branch-sum alt=move=0:2:10 n=1 won=0 lost=0 d_mould=-9601~0 killed=1692~0 soldiers_lost=0~0 buildings_lost=2~0 d_bank=85~0 income=5504~0 mould30=7740~0 mould60=2640~0 mould120=- wall=7.3
+branch-sum alt=move=-2:2:10 n=1 won=0 lost=0 d_mould=-11859~0 killed=1429~0 soldiers_lost=6~0 buildings_lost=2~0 d_bank=199~0 income=5598~0 mould30=7216~0 mould60=382~0 mould120=- wall=7.1
+branch-sum alt=move=-2:0:10 n=1 won=0 lost=0 d_mould=-7698~0 killed=1622~0 soldiers_lost=7~0 buildings_lost=2~0 d_bank=154~0 income=6354~0 mould30=7523~0 mould60=4543~0 mould120=- wall=7.1
+branch-sum alt=move=-2:-2:10 n=1 won=0 lost=0 d_mould=-8029~0 killed=1970~0 soldiers_lost=10~0 buildings_lost=1~0 d_bank=-43~0 income=5157~0 mould30=7354~0 mould60=4212~0 mould120=- wall=7.4
+branch-sum alt=move=0:-2:10 n=1 won=0 lost=0 d_mould=-7820~0 killed=1709~0 soldiers_lost=0~0 buildings_lost=5~0 d_bank=57~0 income=5157~0 mould30=6910~0 mould60=4421~0 mould120=- wall=7.2
+branch-sum alt=move=2:-2:10 n=1 won=0 lost=0 d_mould=-11712~0 killed=1990~0 soldiers_lost=6~0 buildings_lost=1~0 d_bank=-108~0 income=6096~0 mould30=7634~0 mould60=529~0 mould120=- wall=5.5
+END 2026-12-01T15:48:43-06:00 rc=0 wall=80s cmd-out/50.txt
+CMD 2026-12-01T15:48:44-06:00 larder-world "branch=/d/slime-moves-out/moves/saves/8-1-fair/league-8-1-fair-150s.sav" "alts=-;move=0:0:10;move=2:0:10;move=2:2:10;move=0:2:10;move=-2:2:10;move=-2:0:10;move=-2:-2:10;move=0:-2:10;move=2:-2:10" "reps=1" "horizon=60" (LARDER_OBS=/d/slime-moves-out/moves/obs)
+branch alt=- rep=0 at=150 horizon=60 how=open secs=60.0 d_mould=-7792 killed=927 soldiers_lost=0 buildings_lost=2 d_bank=-589 income=4721 mould30=873 mould60=11 mould120=- load_ms=349 wall=6.6
+branch alt=move=0:0:10 rep=0 at=150 horizon=60 how=open secs=60.0 d_mould=-7771 killed=912 soldiers_lost=0 buildings_lost=2 d_bank=-612 income=4697 mould30=1156 mould60=32 mould120=- load_ms=349 wall=6.6
+branch alt=move=2:0:10 rep=0 at=150 horizon=60 how=open secs=60.0 d_mould=-7712 killed=820 soldiers_lost=2 buildings_lost=2 d_bank=-631 income=4668 mould30=970 mould60=91 mould120=- load_ms=352 wall=6.3
+branch alt=move=2:2:10 rep=0 at=150 horizon=60 how=open secs=60.0 d_mould=-7799 killed=962 soldiers_lost=1 buildings_lost=2 d_bank=-572 income=4727 mould30=787 mould60=4 mould120=- load_ms=344 wall=6.0
+branch alt=move=0:2:10 rep=0 at=150 horizon=60 how=open secs=60.0 d_mould=-7754 killed=936 soldiers_lost=1 buildings_lost=2 d_bank=-849 income=4861 mould30=765 mould60=49 mould120=- load_ms=350 wall=6.0
+branch alt=move=-2:2:10 rep=0 at=150 horizon=60 how=open secs=60.0 d_mould=-7790 killed=939 soldiers_lost=0 buildings_lost=2 d_bank=-917 income=4393 mould30=716 mould60=13 mould120=- load_ms=344 wall=6.0
+branch alt=move=-2:0:10 rep=0 at=150 horizon=60 how=open secs=60.0 d_mould=-7708 killed=957 soldiers_lost=0 buildings_lost=3 d_bank=-646 income=5083 mould30=2852 mould60=95 mould120=- load_ms=339 wall=6.5
+branch alt=move=-2:-2:10 rep=0 at=150 horizon=60 how=open secs=60.0 d_mould=-7788 killed=829 soldiers_lost=0 buildings_lost=2 d_bank=-577 income=4232 mould30=651 mould60=15 mould120=- load_ms=346 wall=6.0
+branch alt=move=0:-2:10 rep=0 at=150 horizon=60 how=open secs=60.0 d_mould=-7729 killed=770 soldiers_lost=5 buildings_lost=2 d_bank=-673 income=4626 mould30=787 mould60=74 mould120=- load_ms=344 wall=5.9
+branch alt=move=2:-2:10 rep=0 at=150 horizon=60 how=open secs=60.0 d_mould=-7798 killed=935 soldiers_lost=2 buildings_lost=2 d_bank=-603 income=4697 mould30=902 mould60=5 mould120=- load_ms=346 wall=6.3
+branch-sum alt=- n=1 won=0 lost=0 d_mould=-7792~0 killed=927~0 soldiers_lost=0~0 buildings_lost=2~0 d_bank=-589~0 income=4721~0 mould30=873~0 mould60=11~0 mould120=- wall=6.6
+branch-sum alt=move=0:0:10 n=1 won=0 lost=0 d_mould=-7771~0 killed=912~0 soldiers_lost=0~0 buildings_lost=2~0 d_bank=-612~0 income=4697~0 mould30=1156~0 mould60=32~0 mould120=- wall=6.6
+branch-sum alt=move=2:0:10 n=1 won=0 lost=0 d_mould=-7712~0 killed=820~0 soldiers_lost=2~0 buildings_lost=2~0 d_bank=-631~0 income=4668~0 mould30=970~0 mould60=91~0 mould120=- wall=6.3
+branch-sum alt=move=2:2:10 n=1 won=0 lost=0 d_mould=-7799~0 killed=962~0 soldiers_lost=1~0 buildings_lost=2~0 d_bank=-572~0 income=4727~0 mould30=787~0 mould60=4~0 mould120=- wall=6.0
+branch-sum alt=move=0:2:10 n=1 won=0 lost=0 d_mould=-7754~0 killed=936~0 soldiers_lost=1~0 buildings_lost=2~0 d_bank=-849~0 income=4861~0 mould30=765~0 mould60=49~0 mould120=- wall=6.0
+branch-sum alt=move=-2:2:10 n=1 won=0 lost=0 d_mould=-7790~0 killed=939~0 soldiers_lost=0~0 buildings_lost=2~0 d_bank=-917~0 income=4393~0 mould30=716~0 mould60=13~0 mould120=- wall=6.0
+branch-sum alt=move=-2:0:10 n=1 won=0 lost=0 d_mould=-7708~0 killed=957~0 soldiers_lost=0~0 buildings_lost=3~0 d_bank=-646~0 income=5083~0 mould30=2852~0 mould60=95~0 mould120=- wall=6.5
+branch-sum alt=move=-2:-2:10 n=1 won=0 lost=0 d_mould=-7788~0 killed=829~0 soldiers_lost=0~0 buildings_lost=2~0 d_bank=-577~0 income=4232~0 mould30=651~0 mould60=15~0 mould120=- wall=6.0
+branch-sum alt=move=0:-2:10 n=1 won=0 lost=0 d_mould=-7729~0 killed=770~0 soldiers_lost=5~0 buildings_lost=2~0 d_bank=-673~0 income=4626~0 mould30=787~0 mould60=74~0 mould120=- wall=5.9
+branch-sum alt=move=2:-2:10 n=1 won=0 lost=0 d_mould=-7798~0 killed=935~0 soldiers_lost=2~0 buildings_lost=2~0 d_bank=-603~0 income=4697~0 mould30=902~0 mould60=5~0 mould120=- wall=6.3
+END 2026-12-01T15:49:57-06:00 rc=0 wall=73s cmd-out/51.txt
+CMD 2026-12-01T15:49:58-06:00 larder-world "branch=/d/slime-moves-out/moves/saves/8-1-fair/league-8-1-fair-180s.sav" "alts=-;move=0:0:10;move=2:0:10;move=2:2:10;move=0:2:10;move=-2:2:10;move=-2:0:10;move=-2:-2:10;move=0:-2:10;move=2:-2:10" "reps=1" "horizon=60" (LARDER_OBS=/d/slime-moves-out/moves/obs)
+branch alt=- rep=0 at=180 horizon=60 how=won secs=27.0 d_mould=-695 killed=361 soldiers_lost=0 buildings_lost=0 d_bank=0 income=2000 mould30=- mould60=- mould120=- load_ms=403 wall=2.3
+branch alt=move=0:0:10 rep=0 at=180 horizon=60 how=won secs=27.0 d_mould=-694 killed=367 soldiers_lost=0 buildings_lost=0 d_bank=-1 income=1999 mould30=- mould60=- mould120=- load_ms=345 wall=2.9
+branch alt=move=2:0:10 rep=0 at=180 horizon=60 how=won secs=30.0 d_mould=-695 killed=362 soldiers_lost=0 buildings_lost=0 d_bank=-160 income=2240 mould30=0 mould60=- mould120=- load_ms=347 wall=2.9
+branch alt=move=2:2:10 rep=0 at=180 horizon=60 how=won secs=34.0 d_mould=-695 killed=348 soldiers_lost=0 buildings_lost=0 d_bank=118 income=2518 mould30=1 mould60=- mould120=- load_ms=341 wall=3.1
+branch alt=move=0:2:10 rep=0 at=180 horizon=60 how=won secs=30.0 d_mould=-695 killed=365 soldiers_lost=0 buildings_lost=0 d_bank=40 income=2440 mould30=0 mould60=- mould120=- load_ms=345 wall=3.0
+branch alt=move=-2:2:10 rep=0 at=180 horizon=60 how=won secs=44.0 d_mould=-695 killed=375 soldiers_lost=0 buildings_lost=0 d_bank=24 income=4524 mould30=4 mould60=- mould120=- load_ms=342 wall=4.1
+branch alt=move=-2:0:10 rep=0 at=180 horizon=60 how=won secs=27.0 d_mould=-695 killed=365 soldiers_lost=0 buildings_lost=0 d_bank=-27 income=2375 mould30=- mould60=- mould120=- load_ms=350 wall=2.5
+branch alt=move=-2:-2:10 rep=0 at=180 horizon=60 how=won secs=27.0 d_mould=-695 killed=356 soldiers_lost=0 buildings_lost=0 d_bank=95 income=2095 mould30=- mould60=- mould120=- load_ms=354 wall=2.4
+branch alt=move=0:-2:10 rep=0 at=180 horizon=60 how=won secs=27.0 d_mould=-695 killed=342 soldiers_lost=0 buildings_lost=0 d_bank=-53 income=1947 mould30=- mould60=- mould120=- load_ms=347 wall=2.5
+branch alt=move=2:-2:10 rep=0 at=180 horizon=60 how=won secs=27.0 d_mould=-695 killed=357 soldiers_lost=0 buildings_lost=0 d_bank=-48 income=1952 mould30=- mould60=- mould120=- load_ms=346 wall=2.6
+branch-sum alt=- n=1 won=1 lost=0 d_mould=-695~0 killed=361~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=0~0 income=2000~0 mould30=- mould60=- mould120=- wall=2.3
+branch-sum alt=move=0:0:10 n=1 won=1 lost=0 d_mould=-694~0 killed=367~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-1~0 income=1999~0 mould30=- mould60=- mould120=- wall=2.9
+branch-sum alt=move=2:0:10 n=1 won=1 lost=0 d_mould=-695~0 killed=362~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-160~0 income=2240~0 mould30=0~0 mould60=- mould120=- wall=2.9
+branch-sum alt=move=2:2:10 n=1 won=1 lost=0 d_mould=-695~0 killed=348~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=118~0 income=2518~0 mould30=1~0 mould60=- mould120=- wall=3.1
+branch-sum alt=move=0:2:10 n=1 won=1 lost=0 d_mould=-695~0 killed=365~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=40~0 income=2440~0 mould30=0~0 mould60=- mould120=- wall=3.0
+branch-sum alt=move=-2:2:10 n=1 won=1 lost=0 d_mould=-695~0 killed=375~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=24~0 income=4524~0 mould30=4~0 mould60=- mould120=- wall=4.1
+branch-sum alt=move=-2:0:10 n=1 won=1 lost=0 d_mould=-695~0 killed=365~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-27~0 income=2375~0 mould30=- mould60=- mould120=- wall=2.5
+branch-sum alt=move=-2:-2:10 n=1 won=1 lost=0 d_mould=-695~0 killed=356~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=95~0 income=2095~0 mould30=- mould60=- mould120=- wall=2.4
+branch-sum alt=move=0:-2:10 n=1 won=1 lost=0 d_mould=-695~0 killed=342~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-53~0 income=1947~0 mould30=- mould60=- mould120=- wall=2.5
+branch-sum alt=move=2:-2:10 n=1 won=1 lost=0 d_mould=-695~0 killed=357~0 soldiers_lost=0~0 buildings_lost=0~0 d_bank=-48~0 income=1952~0 mould30=- mould60=- mould120=- wall=2.6
+END 2026-12-01T15:50:36-06:00 rc=0 wall=38s cmd-out/52.txt
