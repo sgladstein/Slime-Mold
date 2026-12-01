@@ -114,7 +114,7 @@ Walkers at 10:00 / crystals held, and each arm over today:
 - **Carry passes the review's line**: no type is under 0.75 on any seed
   where today lived. Carry against today: bigger on 9 of 23 paired seeds,
   smaller on 14 (sign test p 0.40), so no size difference shows; median
-  ratio 0.93. It held as many crystals or more on 20 of 23.
+  ratio 0.93. It held as many crystals or more on 21 of 23 (fewer only on the Sprawler 42 and 43).
 - **The Sprawler on seed 40 died in all three arms** and today's died on
   seed 41 too (the left-alone problem the Enemy lane's "Make every slime
   grow when left alone" thread has); carry's lived on 41 at 31,052.
