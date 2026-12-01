@@ -1911,8 +1911,7 @@ fn twist_at(seed: u64, depth: u32) -> Option<PlanetTwist> {
     if !z.is_multiple_of(TWIST_ODDS) {
         return None;
     }
-    let kind = if (z >> 8).is_multiple_of(2) { Twist::Cold } else { Twist::Wind };
-    Some(PlanetTwist { kind, angle: ((z >> 16) % 8) as f32 * 45.0 })
+    Some(PlanetTwist { kind: Twist::Cold, angle: 0.0 })
 }
 
 /// A small seeded generator (splitmix64): the shop's draw must be the same
@@ -2089,10 +2088,11 @@ impl Run {
             return None;
         }
         let z = mix(n.seed ^ 0x5457_4953_5400_0000);
-        let roll = || {
-            let kind = if (z >> 8).is_multiple_of(2) { Twist::Cold } else { Twist::Wind };
-            Some(PlanetTwist { kind, angle: ((z >> 16) % 8) as f32 * 45.0 })
-        };
+        // Only the cold snap rolls (the owner's card, 2026-12-01 17:39Z,
+        // "Drop the wind twist": the wind starved the Sprawler alone on every
+        // windy map, `Reports/slime-grows-alone-2026-12-01/`). The wind's
+        // rule stays for `set=twist=2`.
+        let roll = || Some(PlanetTwist { kind: Twist::Cold, angle: 0.0 });
         match n.pip {
             Pip::Safe => None,
             Pip::Hard => roll(),
@@ -4179,19 +4179,17 @@ mod tests {
         let share = rolled as f32 / planets as f32;
         eprintln!("twists: {rolled} of {planets} planets ({share:.3}), {cold} cold, {wind} wind, {} ways", ways.len());
         assert!((0.28..0.38).contains(&share), "about one in three: {share}");
-        assert!(cold > rolled / 3 && wind > rolled / 3, "both kinds: {cold} cold, {wind} wind");
-        assert_eq!(ways.len(), 8, "every wind way");
+        // Only the cold snap rolls since 2026-12-01 (the owner dropped the
+        // wind).
+        assert!(cold == rolled && wind == 0 && ways.is_empty(), "only cold: {cold} cold, {wind} wind");
         // The run's rules carry the roll; the shop's range rolls none.
         let mut run = Run::new(0);
-        let seed = (0..200).find(|&s| twist_at(s, 2).is_some_and(|t| t.kind == Twist::Wind)).unwrap();
+        let seed = (0..200).find(|&s| twist_at(s, 2).is_some()).unwrap();
         run.seed = seed;
         run.depth = 2;
         let mut r = Rules::default();
         run.rules(&mut r);
-        assert_eq!(r.twist.kind, Twist::Wind);
-        assert_eq!(r.twist.wind_angle, twist_at(seed, 2).unwrap().angle);
-        let t = run.twist().unwrap();
-        assert!(t.card().starts_with("From the ") && t.card().contains("all planet"), "{}", t.card());
+        assert_eq!(r.twist.kind, Twist::Cold);
         assert!(Run::range(seed).twist().is_none());
         let cold = PlanetTwist { kind: Twist::Cold, angle: 0.0 };
         assert_eq!(cold.card(), "From 0:20, for a minute, the slime crawls in beads. Push then.");

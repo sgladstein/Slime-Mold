@@ -169,3 +169,5 @@ card (2026-12-01): scent wind (built, recommended), drop the wind, or
 keep the push. The planet card now says "From the north: the wind carries
 the slime's smells south, so it sits on that side of its crystals all
 planet. Stand upwind of it." (Direction owns the wording).
+
+**The owner's pick (2026-12-01 17:39Z): drop the wind twist.** No run rolls it; the cold snap is the only twist rolled. The scent-carrying wind stays on main behind `set=twist=2`, and the Sprawler's `barren_upkeep` 1 stays.

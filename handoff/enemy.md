@@ -23,9 +23,9 @@ no births): windless it dies at `barren_upkeep` 3, holds at 1.5, grows at
 (`raw/sprawler-fixes.tsv`). Built (PR #1037): the wind carries the
 crystals' scent (`engine.wgsl` `sense_at`, `WIND_LEAD` 12) and the
 Sprawler pays plain upkeep on barren soil (`barren_upkeep` 1); seeds
-40-43 at 10:00 alone: 20,806, 31,603, 18,291, 28,679. The owner's card
-(scent wind recommended, drop the wind, keep the push) is open: if he
-picks another, revert that half.
+40-43 at 10:00 alone: 20,806, 31,603, 18,291, 28,679. The owner picked
+"Drop the wind twist" (17:39Z): runs roll only the cold snap; the wind
+rule stays for `set=twist=2`.
 
 ## The Trunk's spring (2026-12-01, the thread "Revise or drop slime hardening")
 
