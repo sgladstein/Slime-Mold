@@ -471,15 +471,41 @@ pub trait World {
     /// frame's readout); 0 with no grid.
     fn walkers_in(&self, at: (f32, f32), r: f32) -> u32 {
         let bin = (self.scale() as usize).max(1);
-        let Some(g) = self.mould_grid(bin) else { return 0 };
+        let Some(g) = self.mould_grid_ref(bin) else { return 0 };
         let (w, _) = self.size();
         let gw = w.div_ceil(bin);
+        if gw == 0 {
+            return 0;
+        }
         let b = bin as f32;
-        g.iter()
-            .enumerate()
-            .filter(|&(i, _)| ((((i % gw) as f32 + 0.5) * b - at.0).hypot((((i / gw) as f32 + 0.5) * b) - at.1)) <= r)
-            .map(|(_, &n)| n)
-            .sum()
+        let hit = |i: usize| ((((i % gw) as f32 + 0.5) * b - at.0).hypot((((i / gw) as f32 + 0.5) * b) - at.1)) <= r;
+        // Only the squares round the disc are tested (2026-11-30, the
+        // bot's speed: it cloned and tested the whole grid, 0.7-1.9 ms a
+        // call). A square a whole `bin` past the disc's box is out by far
+        // more than rounding, so the sum is the full scan's.
+        let rows = g.len().div_ceil(gw);
+        let span = |c: f32, n: usize| -> (usize, usize) {
+            if !(c.is_finite() && r.is_finite()) {
+                return (0, n);
+            }
+            let (lo, hi) = ((f64::from(c) - f64::from(r)) / f64::from(b) - 1.5, (f64::from(c) + f64::from(r)) / f64::from(b) + 1.5);
+            (lo.floor().clamp(0.0, n as f64) as usize, (hi.ceil() + 1.0).clamp(0.0, n as f64) as usize)
+        };
+        let ((x0, x1), (y0, y1)) = (span(at.0, gw), span(at.1, rows));
+        let mut sum = 0u32;
+        for y in y0..y1 {
+            for i in (y * gw + x0)..(y * gw + x1).min(g.len()) {
+                if hit(i) {
+                    sum += g[i];
+                }
+            }
+        }
+        sum
+    }
+    /// `mould_grid`, borrowed where the world holds it already of `bin`
+    /// (`walkers_in` reads it in place); the default is `mould_grid`'s copy.
+    fn mould_grid_ref(&self, bin: usize) -> Option<std::borrow::Cow<'_, [u32]>> {
+        self.mould_grid(bin).map(std::borrow::Cow::Owned)
     }
 }
 

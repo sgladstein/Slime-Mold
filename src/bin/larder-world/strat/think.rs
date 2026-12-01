@@ -185,16 +185,18 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
     mm.mind.snaps.push(Snap { t, mould: g.mould as f32, killed: g.killed as f32, lost, income: g.income(), out: out_now, army: army as f32 });
     mm.mind.snaps.retain(|s| s.t >= t - 60.0);
     let r = read(g, mm, sense, range);
+    // The slime round the squad, once a think (it was built twice).
+    let near = grid(sense, range, m);
     // The danger net (`think=2`): this moment's chance the planet is won.
     if mm.mind.base.as_ref().is_some_and(|b| b.think >= 2) {
-        if let Some(p) = danger(&r, &grid(sense, range, m), t) {
+        if let Some(p) = danger(&r, &near, t) {
             mm.mind.pwin.push((t, p));
             mm.mind.pwin.retain(|x| x.0 >= t - 60.0);
         }
     }
     let (rule, why) = decide(g, mm, &r);
     let standing = g.buildings.iter().filter(|b| b.alive).count() as f32;
-    let (rule, why) = learned(mm, rule, why, &r, standing, &grid(sense, range, m), t);
+    let (rule, why) = learned(mm, rule, why, &r, standing, &near, t);
     let (pick, explored, prob) = explore(mm, rule, t);
     let why = if explored { "exploring" } else { why };
     // A forced posture (`force=`, a league branch) overrides the rule and

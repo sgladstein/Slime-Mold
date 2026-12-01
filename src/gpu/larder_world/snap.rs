@@ -159,8 +159,8 @@ snap_fields!(GpuWorld {
     // (`GpuWorld::save_state` flushes first) and built again as needed.
     // The wall cells are found again from the dish (`walls_new`, set
     // by the load). The wait counters are the window's timing, not the
-    // game's.
-    skip: [e, shared, ro, setc, walls, walls_new, stamps, profile, later, snaps, waits, wait_ms],
+    // game's. The grid's id is new with every load (`grid_id`).
+    skip: [e, shared, ro, setc, walls, walls_new, stamps, profile, later, snaps, waits, wait_ms, grid_id],
     values: [
         s, sub, crystals, living, ate, ate_mark, covered, cells, garden, sort, own, asleep, step_base, scarred, shrug, lumps, broken, want, grid, spread, struck,
         fire_new, burn_dirty, bites_mark, bites, life_mark, life, specks, ready, reached,
@@ -207,6 +207,7 @@ impl GpuWorld {
         // The wall gather is built again from the loaded dish.
         self.walls = None;
         self.walls_new = true;
+        self.grid_id = super::next_grid_id();
         queue.submit([]);
         if !r.is_empty() {
             return Err(format!("load: {} bytes left over", r.len()));
