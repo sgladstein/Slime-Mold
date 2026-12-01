@@ -227,6 +227,8 @@ corrected after its [review](../../Reports/food-flow-exploration-2026-11-30/revi
   or a food budget on today's ceiling (crystal flow by cover, minus pumps,
   over upkeep, no 3x roof; about two days)
   ([GPU prototype](../../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md), *Batch 7*).
+  Scott picked the check on every slime type (card, 12-01 02:54Z); it runs
+  on his PC from the [census kit](../../Reports/food-flow-exploration-2026-11-30/census/README.md).
 - Today's slime left alone died out on planet 2 of run 1796057733 (map 6
   above): off its crystals by 5:00, no walker ready to breed by 6:00.
 - Run-dry crystals: `crystal_flow` makes the whole disc reachable (one
