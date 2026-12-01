@@ -2523,55 +2523,44 @@ fn ngather(@builtin(global_invocation_id) gid: vec3<u32>) {
 }
 
 // One turn of the spread, from block `src` into block `dst` of the cells'
-// blocks (0 the gathered one, 1 and 2 the turns'), a workgroup a 16 x 16
-// tile of cells, as `trail`'s (`TRAIL_TILE`): the tile and its one-cell
-// rim read once into `news_tile`, then each cell takes the max of its own
-// and its eight from there. Each cell read its eight itself until
-// 2026-12-01 (the performance thread), nine atomic loads a cell with
-// news; on the 1070 `nspread` and `nab` were 6.3% of planet 11's GPU
-// step. Off the dish the tile holds 0, which no max takes, as the cell
-// skipped those neighbours before; whole numbers, so the same result.
-var<workgroup> news_tile: array<u32, 324>;
-fn nturn(wg: u32, li: u32, src: u32, dst: u32) {
+// blocks (0 the gathered one, 1 and 2 the turns'), a thread a cell.
+// (Tried 12-01, the performance thread: a 16 x 16 tile a workgroup read
+// once into workgroup memory, as `trail`. On the 1070 it was even on
+// planet 11, `nspread` and `nab` 0.204 to 0.192 ms a step, and slower on
+// planet 12, 0.174 to 0.239, where little of the dish holds news and a
+// cell with none reads only its own word; so a thread a cell stays.)
+fn nturn(i: u32, src: u32, dst: u32) {
     let c = P.w * P.h;
-    let tiles = (P.w + TRAIL_TILE - 1u) / TRAIL_TILE;
-    let x0 = (wg % tiles) * TRAIL_TILE;
-    let y0 = (wg / tiles) * TRAIL_TILE;
-    for (var k = li; k < TRAIL_RIM * TRAIL_RIM; k += 256u) {
-        let gx = x0 + k % TRAIL_RIM;
-        let gy = y0 + k / TRAIL_RIM;
-        var v = 0u;
-        if (gx >= 1u && gy >= 1u && gx <= P.w && gy <= P.h) { v = atomicLoad(&news[P.n + src * c + (gy - 1u) * P.w + gx - 1u]); }
-        news_tile[k] = v;
-    }
-    workgroupBarrier();
-    let x = x0 + li % TRAIL_TILE; let y = y0 + li / TRAIL_TILE;
-    if (x >= P.w || y >= P.h) { return; }
-    let k = (y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u;
-    let v = news_tile[k];
+    let v = atomicLoad(&news[P.n + src * c + i]);
     var best = v;
     if (v > 0u) {
+        let x = i32(i % P.w); let y = i32(i / P.w);
         for (var q = 0u; q < 8u; q++) {
             let d = NEIGH8[q];
-            best = max(best, news_tile[u32(i32(k) + d.y * i32(TRAIL_RIM) + d.x)]);
+            let nx = x + d.x; let ny = y + d.y;
+            if (nx < 0 || ny < 0 || nx >= i32(P.w) || ny >= i32(P.h)) { continue; }
+            best = max(best, atomicLoad(&news[P.n + src * c + u32(ny) * P.w + u32(nx)]));
         }
     }
-    atomicStore(&news[P.n + dst * c + y * P.w + x], best);
+    atomicStore(&news[P.n + dst * c + i], best);
 }
 
 @compute @workgroup_size(256)
-fn nspread(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
-    nturn(wg.x, li, 0u, 1u);
+fn nspread(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= P.w * P.h) { return; }
+    nturn(gid.x, 0u, 1u);
 }
 
 @compute @workgroup_size(256)
-fn nab(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
-    nturn(wg.x, li, 1u, 2u);
+fn nab(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= P.w * P.h) { return; }
+    nturn(gid.x, 1u, 2u);
 }
 
 @compute @workgroup_size(256)
-fn nba(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
-    nturn(wg.x, li, 2u, 1u);
+fn nba(@builtin(global_invocation_id) gid: vec3<u32>) {
+    if (gid.x >= P.w * P.h) { return; }
+    nturn(gid.x, 2u, 1u);
 }
 
 @compute @workgroup_size(256)
@@ -2979,8 +2968,10 @@ fn laid_by(s: u32, j: u32, all: f32) -> f32 {
 // each cell sums its 3 x 3 from there, in the same order with the same
 // terms, so the result is the same to the bit (2026-12-01, the performance
 // thread: on the 1070 the trail pass was 19% of planet 11's GPU step and
-// 26% of planet 12's, the most of any pass there). The same tiling as
-// `rows` below.
+// 26% of planet 12's, the most of any pass there; tiled it went from 0.620
+// to 0.492 ms a step on planet 11 and from 1.158 to 0.842 on planet 12,
+// and a planet 11 league game played the same). The same tiling as `rows`
+// below.
 const TRAIL_TILE: u32 = 16u;
 const TRAIL_RIM: u32 = 18u;
 // Tile cell k (k = row x TRAIL_RIM + column, the rim included): on the

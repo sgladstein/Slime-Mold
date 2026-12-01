@@ -27,53 +27,41 @@ to the file's owner (mostly Engine and tools).
 - Merged (#1057): a step's passes recorded as one compute pass when
   untimed (`Engine::record_share`): recording 0.64-0.80 to 0.34-0.37 ms a
   step on the cloud CPU, same league games on planets 4 and 11.
-- PR 4 (open): the trail pass and the food news' spread turns (`nspread`,
-  `nab`, `nba`) run a workgroup a 16 x 16 tile (`TRAIL_TILE` in
-  engine.wgsl; `tiles` in `tick_passes`): each cell's value after the
-  deposit (or its news) is worked out once for the tile and its rim into
-  workgroup memory, and each cell sums its 3 x 3 from there in the same
-  order with the same terms (Enemy agreed 12-01, asking that the
-  why-comments and the germ and alarm terms stay as they read).
-  Same league rows on planets 4, 11 and 12; GPU twin tests green. The
-  software GPU can't show the gain (its atomics are plain loads and its
-  barriers cost); the 1070's `passes=8` on planets 11 and 12, before and
-  after, decides it: revert if trail is not faster there.
+- PR #1059: the trail pass runs a workgroup a 16 x 16 tile (`TRAIL_TILE`
+  in engine.wgsl; `tiles` in `tick_passes`): each cell's value after the
+  deposit is worked out once for the tile and its rim into workgroup
+  memory, and each cell sums its 3 x 3 from there in the same order with
+  the same terms (Enemy agreed 12-01, asking that the why-comments and the
+  germ and alarm terms stay as they read). On the 1070 (Engine's runs,
+  curve-out `reports/2026-12-01/perf-1070-tile-*.txt`): trail 0.620 to
+  0.492 ms a step on planet 11, 1.158 to 0.842 on planet 12; the same
+  planet 11 league rows. Same league rows in the cloud on planets 4, 11
+  and 12; GPU twin tests green. The news spread (`nspread`, `nab`) tiled
+  the same way was even on planet 11 and slower on planet 12 (sparse news),
+  so it stays a thread a cell (comment at `nturn`).
   `LARDER_COSTS=gpu` on a league game also prints the GPU time of a
-  step's ticks (timestamps; `Stamps::ticks_only` with no drawing), so
-  `gpu_wait` less it is the bursts', tools' and readout's share.
-- Tried and held: tool passes gathered into one submit a call
-  (`Engine::begin_tools`, every Engine write through `put`): planet 11
-  4.40 runs a step in 3.75 submits, planet 4 4.26 in 4.19 (most calls are
-  one pass). Patch in the shared folder, `perf/tool-gathering-wip.patch`;
-  worth a gear_turn-wide gathering only if the 1070's submit is costly.
+  step's ticks (timestamps; `Stamps::ticks_only` with no drawing). On the
+  1070, planet 11 with #1059: ticks 3.79 ms a step against a 4.24 ms wait,
+  so the bursts, tools and readout are under 0.5 ms; the ticks are the
+  lever.
 - Why the GPU: paired planet 11 games on the 1070 ran 2 steps in 9.2 ms
   against a GPU that needs 4.4 ms a step, so pairs are nearly GPU-bound
   (96% busy) and training throughput moves with the GPU's ms a step; the
   read waits inside a paired step cost little throughput, as the other
   game's frame fills the GPU meanwhile.
-- Next, for the 1070 batch (asked of Engine 12-01): main
-  before and after PR 4, `bench=2 run=1:11` and `run=1:12 mode=squads
-  hand=idle screen=320x200 passes=8`, and a planet 11 league game with
-  `LARDER_COSTS=gpu`. Then, by those numbers: the bursts' `hit` and `kill`
-  passes for a step's bursts in one pass each (about 4.4 bursts a
-  fighting step on planet 11, each a full-dish and a full-slot pass; per
-  walker the bursts in order, so the same kills and counts); or `sense`
-  (21% on planet 11). Scent is near a streaming pass already (its 3 x 3
-  reads plain loads; its cost the counters it clears).
+- Next: `sense` (21% of planet 11's GPU step, 9% of 12's) and `scent`
+  (14%, 18%; near a streaming pass already: its 3 x 3 reads are plain
+  loads, its cost the counters it clears), each for the same results, timed
+  on the 1070 through Engine (`passes=8` on planets 11 and 12, main and the
+  branch). The bursts' `hit` and `kill` in one pass a step are worth at
+  most part of the 0.45 ms above.
 - Small, not built: `grid_now` (larder_world.rs) read the whole of `occ`
   back 102 times in a 60 s planet 11 bot game on the 1070 (about 1 ms
   each): asks at a square that is not a multiple of the summed one move it
   and miss. Summing on the GPU and reading the small grid would give the
   same numbers.
-- Asked of Engine for the 1070 (output to curve-out
-  `reports/2026-12-01/perf-1070-*.txt`): a planet 11 league game with
-  `LARDER_COSTS=1` on #1053 and again after #1054; two of them at once
-  (seeds 1 and 2, `-pair-`); a 3840 x 2004 bench alone and beside one bot
-  game; `passes=8` on planets 11 and 12. PC rows: a paired planet 11 game
-  spends 12.1 ms a step outside the frame wait against 5.1 alone, so
-  reads and submits inside a step may cost most when games share the GPU.
-  The pass shares pick which slime pass (sense, trail, scent) to make
-  cheaper for the same results.
+- The 1070 runs so far are on curve-out, `reports/2026-12-01/perf-1070-*.txt`
+  (the survey quotes them); ask Engine for more, with both builds' shas.
 - Engine owns the watcher that pauses batch games while he plays; don't
   build a second one.
 - The once-a-second rule jobs spread over the second (`turn.rs`) would
@@ -86,8 +74,8 @@ to the file's owner (mostly Engine and tools).
   shares and counts, not its times.
 - A pass made cheaper on the GPU's memory can read slower on the software
   GPU: there atomics are plain cached loads and a `workgroupBarrier` costs
-  (trail tiled: 13.2 to 13.8 ms a run on planet 11, within its noise).
-  Check same results in the cloud; time on the 1070.
+  (trail tiled: 13.2 to 13.8 ms a run on planet 11 there, 21% faster on
+  the 1070). Check same results in the cloud; time on the 1070.
 - On the 1070 about half a late step is not GPU wait (PC rows: planet 11
   10-12 ms a step, ~5 ms of it CPU side); the cloud can't split that.
 - A play log's file name says the map (`planet-N`); the run's planet is the

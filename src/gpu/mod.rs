@@ -3279,8 +3279,8 @@ impl Engine {
     /// on, `land` only with the crowd limit.
     pub fn tick_passes(&self) -> Vec<(usize, u32)> {
         let (n, cells) = (self.n.div_ceil(256), self.cells.div_ceil(256));
-        // The passes a workgroup a 16 x 16 tile of cells (engine.wgsl's
-        // `TRAIL_TILE`): the trail and the news' spread.
+        // The trail a workgroup a 16 x 16 tile of cells (engine.wgsl's
+        // `TRAIL_TILE`).
         let tiles = (self.dish.w as u32).div_ceil(16) * (self.dish.h as u32).div_ceil(16);
         let mut tick = Vec::new();
         // Each lump's centre as the step begins (the CPU's `sum_lumps`).
@@ -3316,9 +3316,9 @@ impl Engine {
         // from the gathered block, then the two others in turn; `nhear`
         // reads the last written and clears the gathered block).
         if self.withers {
-            tick.extend([(NGATHER, n), (NSPREAD, tiles)]);
+            tick.extend([(NGATHER, n), (NSPREAD, cells)]);
             for r in 1..self.reach {
-                tick.push((if r % 2 == 1 { NAB } else { NBA }, tiles));
+                tick.push((if r % 2 == 1 { NAB } else { NBA }, cells));
             }
             tick.push((NHEAR, n));
         }
