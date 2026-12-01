@@ -135,8 +135,9 @@ impl<W: World> Game<W> {
             || self.buildings.iter().any(|t| t.alive && t.up() && reach(t.kind).is_some_and(|g| (t.at.0 - at.0).hypot(t.at.1 - at.1) <= r + g * sc))
     }
 
-    /// Where the refill wakes now and the size it fills the slime to, with
-    /// `left` seconds of the build phase to go: the barest nest no gun
+    /// Where the refill for wave `n` wakes now and the size it fills the
+    /// slime to, with `left` seconds of its waking to go (a break's, or the
+    /// wave's own first seconds, `Game::endless_home`): the barest nest no gun
     /// covers (the barest of all if every one is covered and no pod is
     /// free), or the free pods while every nest is covered or, late in the
     /// break, packed; each with its reach (dish cells). In a pod wave's last `POD_LATE` seconds the pods wake
@@ -144,7 +145,7 @@ impl<W: World> Game<W> {
     /// its mass as they began): only filling the nests' shortfall, they
     /// woke next to nothing once the slime had regrown on its own (film,
     /// run seed 7, wave 3: 32,000 of 34,000 already).
-    pub(super) fn refill_spots(&self, e: &mut Endless, left: f32) -> (Vec<Spot>, u32) {
+    pub(super) fn refill_spots(&self, e: &mut Endless, left: f32, n: u32) -> (Vec<Spot>, u32) {
         let want = self.endless_want();
         let sc = self.world.scale();
         let covered = self.world.crystal_covered_each();
@@ -165,7 +166,7 @@ impl<W: World> Game<W> {
         nests.sort_by(|a, b| a.1.total_cmp(&b.1));
         let free_pods: Vec<Spot> = e.pods.iter().filter(|&&p| !self.under_guns(p, POD_R * sc)).map(|&p| (p, POD_R)).collect();
         let late = left <= POD_LATE && !free_pods.is_empty();
-        if late && (e.wave + 1).is_multiple_of(POD_EVERY) {
+        if late && n.is_multiple_of(POD_EVERY) {
             let base = *e.pod_base.get_or_insert(self.world.mass() as u32);
             return (free_pods, want.max(base + (POD_SHARE * want as f32) as u32));
         }
@@ -275,6 +276,28 @@ impl<W: World> Game<W> {
         }
         let at = super::raid_cell(to, (w, h));
         Some(Way::start_with(move || round_walk_walls(&ground, &walls, w, h, &[(at, 0)], limit)))
+    }
+
+    /// The beacon's pull in a wave (`time_lure_paths`): its walking
+    /// distance out to `reach` fine cells, walls crossed at their cost
+    /// (`wall_walk`), steepened `EndlessRules::pull` times so the calm
+    /// slime leans toward it that much harder than toward a lure (a
+    /// walker leans by the field's fall across its sensors, x the lure's
+    /// weight).
+    pub(super) fn beacon_way(&self, to: (f32, f32), reach: u32) -> Option<Way> {
+        let (ground, w, h) = self.slime_ground()?;
+        let walls = self.wall_walk(&ground);
+        let k = self.rules.endless.pull.max(0.0);
+        let at = super::raid_cell(to, (w, h));
+        Some(Way::start_with(move || {
+            let mut d = round_walk_walls(&ground, &walls, w, h, &[(at, 0)], reach);
+            if k != 1.0 {
+                for v in d.iter_mut().filter(|v| **v != u32::MAX) {
+                    *v = (*v as f32 * k).min(u32::MAX as f32 / 2.0) as u32;
+                }
+            }
+            d
+        }))
     }
 }
 

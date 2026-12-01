@@ -12,6 +12,7 @@ code:
   - Game::call_wave
   - Game::endless_board
   - Game::endless_boss
+  - Game::endless_fighting
   - Game::endless_pods
   - Game::restore_board
   - Game::sealed
@@ -32,30 +33,30 @@ A tower defense mode from the main menu's **Endless** button, beside Run (comman
 `endless=SEED`): planet 1's kit and slime on its own map, where the only
 crystals the squad can use ring the landing and the slime lives in three
 sealed nests at the far ends (no pump, no drain). A beacon stands at the
-landing; the slime comes for it in waves (60 s to build, 40 s between),
-each a raid of 60% of the slime's mass growing 4% a wave to 90%, which
-lasts until 85% of it is dead (5 minutes at most), its marching members one blow tougher every two waves
-from wave 1, the slime paying a quarter of its upkeep while a wave is on.
-During a wave the beacon pulls the calm slime from the whole map along
-the lure's field. On it and on the march's way the player's walls are a
-long way round, not rock (`EndlessRules::wall_walk`: a cell of wall is
-worth 80 of walking, more as hardened): the slime takes a gap when its
-detour is shorter, else packs on the wall's cheapest stretch and bites
-through (his card, 12-01 18:10Z). Between waves the nests refill it  up
-to its ceiling, which grows 25% of its landing size a wave held and never
-falls under that however much the squad kills; nests no soldier guards
-fill first. **Next wave** (N, or a click on the wave's pill) sets
-the wave off once the nests refill it and pays the food the pumps and guards would
-have made in the time skipped, and a shop point for every 2 s.
+landing; the slime comes for it in waves on a clock (60 s to build, then
+one every 3:30 whatever is left of the last; his ruling 12-01
+18:14Z), each a raid of 60% of the slime's mass growing 4% a wave to 90%,
+its marching members one blow tougher every two waves, the slime paying
+a quarter of its upkeep while a wave is on. The nests wake a wave's
+shortfall in its first 15 s; then it breeds no more. With 95% of it dead
+the wave is beaten and the rest of its time is a break: the nests refill
+the slime up to its ceiling (25% of its landing more a wave held, never
+less; unguarded nests first) and **Next
+wave** (N, or a click on the wave's pill) calls the next early, paying
+the food the pumps and guards would have made meanwhile and a shop point
+for every 2 s. During a wave the beacon pulls the slime from the whole
+map along the lure's field (3 times a lure's lean), on which the player's walls are a long way
+round, not rock (`EndlessRules::wall_walk`: a cell of wall is worth 80
+of walking, more as hardened; his card 18:10Z): it takes a gap when the
+detour is shorter, else bites through the wall's cheapest stretch.
 Only the beacon's fall (3,000 health) ends it; a wiped squad gets one
-soldier back at the beacon when the wave ends. [Brainstorm and answers](../../Reports/tower-defense-2026-12-01/README.md).
+soldier back at the beacon once a wave is held. [Brainstorm and answers](../../Reports/tower-defense-2026-12-01/README.md).
 
-Between waves the game pauses under the loadout panel with a sale on it
-(`Run::endless_sale`): after each wave three gun cards, one taken free,
-drawn a planet deeper every 3 waves held; every fifth wave the whole store
-at its prices, with 40 points a wave held and the starfall's points (a
-planet's win pays about 200). What the
-store sells lands at once (`land_upgrades`).
+Each wave held (beaten, or still on as the next sets off) pauses the
+game under the loadout panel with a sale (`Run::endless_sale`): three
+gun cards, one taken free, drawn a planet deeper every 3 waves held;
+every fifth the whole store at its prices, with 40 points a wave and the
+starfall's points. What it sells lands at once (`land_upgrades`).
 
 ## Saving
 
@@ -90,6 +91,10 @@ refunded. Tests: `an_endless_game_left_mid_wave_carries_on`,
   through the waves (30,000 to 42,000 by 5:30, was down to 13,700).
 - 12-01 05:00Z, after his first game: waves end on kills, not a clock; the
   nests refill a slime the squad wiped; Next wave.
+- 12-01 19:10Z, his 18:14Z ruling: waves on a 3:30 clock, a break
+  only once the wave is 95% dead (it was: a wave ended at 85% dead, 5
+  minutes at most, then 40 s to build, so a few walkers kept alive held
+  the wave open while the squad farmed).
 - 12-01 05:40Z: two slime pods at the map's edges (`Game::endless_pods`,
   open ground far from the beacon and the nests) wake 40% of the refill in
   the last 15 s before every 3rd wave, and all of it while the squad's
@@ -108,6 +113,7 @@ refunded. Tests: `an_endless_game_left_mid_wave_carries_on`,
 - 2026-12-01 04:37Z, after a game (log `logs/2026-12-01T04-18-37Z-endless-*` on `play-logs`): "It started a little challenging but not crazy. Then got super easy. Once I got strong enough to leave my base and attack the slime at the crystals and kill the mass that had built up, each subsequent wave would just stream a small amount of slime at me at a time, they would easily die, then half of them would retreat and starve themseleves ... I am quitting with 50k food ... there should be a way to start the next wave". The log: waves of 13,083, then about 6,000, then 330 to 490 walkers from wave 6. 04:43Z, agreeing to the fixes: "There should also a food bonus equal to how much food I would harvest just waiting because otherwise it will always be beneficial to wait."
 - 2026-12-01 15:28Z: "Endless mode should save your run when you quit to resume later."
 - 2026-12-01 18:05Z, after a short game: "with an open path to my base, the slime follows it, but when I built walls around everything, the slimes drive to attack my base was way down." 18:10Z card: "Walls cost steps (cheapest way)" (not: a siege at one breach point, straight at the beacon).
+- 2026-12-01 18:14Z: "I think waves should work on a timer, but the timer needs to be long enough and the slime needs to be aggressive enough that most slime has attacked and either been killed or killed you by the time the timer is up ... There is no "pre-specified" break between waves. You only get a break if you kill all the slime and it isn't time for the next wave yet. Otherwise, the current system could be gamed by killing most of the slime but keeping just enough alive to not end the wave and then you sit and collect food with just a small amount of slime (that is no threat) left in the map."
 - 2026-12-01 01:12Z: "the slime will need some slight changes to motivate them to get to the building. Otherwise, in a normal game while there are raids the majority of the slime stay back."
 
 ## Open

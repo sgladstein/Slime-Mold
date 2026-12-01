@@ -145,3 +145,25 @@ wall standing), used for the beacon's pull and every endless raid. Key
 walls round the beacon, wave 1 at 20 s): first kills before 1:40 against
 between 1:40 and 2:20 with walls as rock, east wall eaten through by
 3:00. Next: the timed waves (his 18:14Z note).
+
+## 12-01 19:10Z: waves on a clock
+
+Scott 18:14Z: waves on a timer long enough that most slime has attacked
+by then; no set break; a break only once all the slime is dead (the old
+85%-dead end let a squad keep a few walkers alive and farm). Built:
+`EndlessRules::every` 210 s from one set-off to the next whatever is
+left (`gap`, `wave_secs` and `wave_done` gone; keys `endless_every`,
+`endless_clear`, `endless_pull`); `clear` 0.95 of the wave's slime at its
+most (`Endless::set_off`, now the peak) dead = beaten, `Phase::Build` is
+the earned break; the nests wake a wave's shortfall in its first
+`SPAWN_SECS` 15 (`endless_home(e, t, n, by)`, `refill_spots(.., n)`),
+then `Game::endless_fighting` holds the birth cap at the walkers alive
+(`ceiling.rs`) so a wave can be beaten; a wave still on when the clock
+sends the next is held then (`endless_held`, shop due, a wiped squad's
+soldier back once a wave is held, any phase). Beacon pull x3
+(`Game::beacon_way` steepens the field; at 3 or 6 wave 1 was 80% to kill
+at 2:00 against 84% at 1, seed 7 idle). Films (seed 7, idle, first 20):
+wave 1's body reaches the beacon about 2:00 after it sets off; at the
+clock the idle squad had 58% still to kill and wave 2's refill woke
+14,250 to 20,700 in 6 s. Test `waves_come_on_the_clock_and_a_break_is_earned`.
+Open: `march_time` 90 s lets a march go mid-map on far maps.

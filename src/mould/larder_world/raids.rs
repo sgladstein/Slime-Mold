@@ -842,9 +842,9 @@ impl<W: World> Game<W> {
         let far = if beacon.is_some() { self.rules.endless.pull_reach } else { 0.0 };
         let reach = (self.rules.lure_reach.max(far).max(0.0) * self.world.scale()) as u32;
         // The beacon's way crosses the player's walls at a cost
-        // (`Game::walled_way`): closed by them, a walled-in base pulled
+        // (`Game::beacon_way`): closed by them, a walled-in base pulled
         // nothing.
-        let walled = beacon.and_then(|b| self.walled_way(b, reach));
+        let walled = beacon.and_then(|b| self.beacon_way(b, reach));
         self.raids.lure_way = Some(walled.unwrap_or_else(|| Way::start_lures(self.slime_ground(), lures, reach)));
         self.raids.lure_set = true;
     }

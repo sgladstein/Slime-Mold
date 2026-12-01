@@ -21,13 +21,18 @@
 //! - **The slime's sources** are the map's nests (`endless_map`), sealed:
 //!   no pump, no drain (`Game::sealed`). "I don't want this to become
 //!   something where you're going out to strike and win the game."
-//! - **Waves on a clock.** `first` seconds to build, then wave 1; each
-//!   wave is a raid at the beacon of `size_at` of the slime's mass (most
-//!   of it, against a raid's 15%), as one marching body where a lump is
-//!   free, its members taking `armour_at` blows; once `wave_done` of it
-//!   is dead (`wave_secs` at most) the wave is over and `gap` seconds of
-//!   building follow, which "Next wave" cuts short (`Game::call_wave`).
-//!   The planet's random raids are off (`RaidRules::every` 0).
+//! - **Waves on a clock** (his 18:14Z ruling: "I think waves should work
+//!   on a timer ... There is no "pre-specified" break between waves. You
+//!   only get a break if you kill all the slime and it isn't time for the
+//!   next wave yet"). `first` seconds to build, then a wave every `every`
+//!   seconds whatever is left of the last; each wave is a raid at the
+//!   beacon of `size_at` of the slime's mass (most of it, against a raid's
+//!   15%), as one marching body where a lump is free, its members taking
+//!   `armour_at` blows, the nests waking its shortfall in its first
+//!   `SPAWN_SECS`. Once `clear` of the wave's slime is dead the wave is
+//!   beaten and the rest of its time is a break, which "Next wave" cuts
+//!   short (`Game::call_wave`). The planet's random raids are off
+//!   (`RaidRules::every` 0).
 //! - **No other end.** The slime is never wiped (its nests regrow it),
 //!   the clock never runs out, and a squad wiped out is no loss: "If all
 //!   your soldiers die, a new one is produced at the beacon at the end of
@@ -52,6 +57,13 @@ const CALL_FULL: f32 = 0.9;
 const NEST_ASK: f32 = 4.0;
 /// The food a call pays is at the rate of the last this many seconds.
 const CALL_RATE_SECS: usize = 30;
+/// A wave's first seconds, in which the nests wake its shortfall (the
+/// slime under its size as it sets off) and it cannot be beaten: a wave on
+/// the clock may set off with the last one's slime still out and the
+/// nests not refilled. As long as a pod wave's late waking (`POD_LATE`).
+pub const SPAWN_SECS: f32 = 15.0;
+/// A wave is beaten no sooner than this many seconds after its spawning.
+const CLEAR_AFTER: f32 = 10.0;
 
 /// The whole store every this many waves held, a pick of one of three
 /// after the others (the owner, 12-01 01:11Z, "agreed").
@@ -70,21 +82,29 @@ pub struct EndlessRules {
     pub beacon_hp: f32,
     pub beacon_smell: f32,
     /// The beacon's pull on the calm slime reaches this far, dish cells
-    /// of walking (the lure's is 60).
+    /// of walking (the lure's is 60), and leans it this many times as
+    /// hard as a lure (`Game::beacon_way`): at 3 wave 1's slime was 80%
+    /// still to kill two minutes after it set off against 84% at 1 (and 80%
+    /// at 6; film, run seed 7, idle), its body over the map onto the squad.
     pub pull_reach: f32,
-    /// Building time before wave 1, and between waves.
+    pub pull: f32,
+    /// Building time before wave 1; then a wave sets off every `every`
+    /// seconds, beaten or not (the owner, 12-01 18:14Z: "the timer needs
+    /// to be long enough and the slime needs to be aggressive enough that
+    /// most slime has attacked and either been killed or killed you by the
+    /// time the timer is up"; "Next wave" brings it sooner). On run seed
+    /// 7's map wave 1's body reaches the beacon about two minutes after it
+    /// sets off (films, idle squad), so 3:30 leaves about a minute and a
+    /// half of fight before the next.
     pub first: f32,
-    pub gap: f32,
-    /// A wave's longest: it ends sooner once `wave_done` of the slime it
-    /// set off with is dead (`Game::wave_over`).
-    pub wave_secs: f32,
-    /// The share of the wave that must die for it to end (of the mass the
-    /// slime set off with, times the wave's own share). On a clock, the
-    /// owner's 12-01 04:18Z game sat out the second half of most waves
-    /// once the marchers had died, and those still alive at its end turned
-    /// home and starved: "the slime die halfway through and then I have
-    /// to sit and wait".
-    pub wave_done: f32,
+    pub every: f32,
+    /// The share of the wave's slime (its most since it set off, the
+    /// whole slime: the beacon pulls all of it) that must be dead for the
+    /// wave to be beaten and a break to begin. Before (12-01 05:00Z to
+    /// 18:14Z) a wave ended at 85% dead and a 40 s break followed, so a
+    /// squad that kept a few walkers alive kept the wave from ending and
+    /// farmed food on a slime that was no threat (his 18:14Z note).
+    pub clear: f32,
     /// Wave `n`'s share of the slime's mass: `size` + `size_step` x (n -
     /// 1), at most `size_max`; the share of the walkers in its reach that
     /// go, as a raid's.
@@ -136,10 +156,10 @@ impl Default for EndlessRules {
             beacon_hp: 3000.0,
             beacon_smell: 4.0,
             pull_reach: 4000.0,
+            pull: 3.0,
             first: 60.0,
-            gap: 40.0,
-            wave_secs: 300.0,
-            wave_done: 0.85,
+            every: 210.0,
+            clear: 0.95,
             size: 0.6,
             size_step: 0.04,
             size_max: 0.9,
@@ -184,18 +204,19 @@ pub struct Endless {
     pub wave: u32,
     pub held: u32,
     pub phase: Phase,
-    /// The game second the phase ends.
+    /// The game second the next wave sets off.
     pub until: f32,
     /// Soldiers sent at the beacon after a wave that wiped the squad.
     pub returned: u32,
     /// The wave after which a soldier last came back.
     pub back: u32,
-    /// A wave just ended and its shop is still to open (`Game::take_shop`).
+    /// A wave was just held (beaten, or still on as the next set off) and
+    /// its shop is still to open (`Game::take_shop`).
     pub shop_due: bool,
     /// The starfall's points already paid into a shop (`Starfall::earned`).
     pub found: u32,
-    /// The slime's mass as the wave set off (`Game::wave_over`), and the
-    /// second it did.
+    /// The wave's slime at its most since it set off (`Game::wave_left`),
+    /// and the second it set off.
     pub set_off: u32,
     pub began: f32,
     /// Walkers killed in all as it set off (`Game::killed`).
@@ -244,53 +265,85 @@ impl<W: World> Game<W> {
             self.endless = Some(e);
             return;
         }
-        if e.phase == Phase::Build {
-            self.endless_home(&mut e, t);
-            self.endless_called(&mut e, t);
-            // A squad wiped gets one soldier back once a wave is over, at
-            // any second of the build phase that finds nobody (checked
-            // only at the wave's end, a squad that fell to the slime still
-            // on the beacon a second later waited a whole wave: idle's
-            // film, run seed 7, had none from 385 s on).
-            if e.wave > 0 && e.back < e.wave && self.army() == 0 {
-                self.endless_return(e.beacon);
-                e.returned += 1;
-                e.back = e.wave;
+        match e.phase {
+            Phase::Build => {
+                let by = e.called.map_or(e.until, |c| c + CALL_SECS);
+                let n = e.wave + 1;
+                self.endless_home(&mut e, t, n, by);
+                self.endless_called(&mut e, t);
             }
-        }
-        if e.phase == Phase::Wave {
-            self.endless_boss(&mut e, t);
-        }
-        let over = e.phase == Phase::Wave && self.wave_over(&e);
-        if t >= e.until || over {
-            match e.phase {
-                Phase::Build => {
-                    e.wave += 1;
-                    e.phase = Phase::Wave;
-                    e.until = t + r.wave_secs;
-                    e.set_off = self.world.mass() as u32;
-                    e.began = t;
-                    e.kills0 = self.killed;
-                    e.bosses_due = Self::endless_bosses(e.wave);
-                    let slots = self.world.slots();
-                    if slots > 0 && self.endless_want() as usize * 100 >= slots * 95 {
-                        e.over += 1;
-                    }
-                    self.rules.raid.march_armour = (r.armour_at(e.wave) + e.over).min(15);
-                    let to = self.buildings[e.beacon].at;
-                    self.send_raid(RaidAim::Building(e.beacon), to, r.size_at(e.wave), r.share, false);
+            Phase::Wave => {
+                // Its first seconds wake its shortfall; after them the
+                // slime breeds no more until it is beaten (`ceiling.rs`).
+                if t < e.began + SPAWN_SECS {
+                    let (n, by) = (e.wave, e.began + SPAWN_SECS);
+                    self.endless_home(&mut e, t, n, by);
+                } else {
+                    e.pod_base = None;
                 }
-                Phase::Wave => {
-                    e.held += 1;
+                e.set_off = e.set_off.max(self.world.mass() as u32);
+                self.endless_boss(&mut e, t);
+                if self.wave_beaten(&e) {
+                    // A break until the clock's next wave.
                     e.phase = Phase::Build;
                     e.called = None;
                     e.pod_base = None;
-                    e.until = t + r.gap;
-                    e.shop_due = true;
+                    self.endless_held(&mut e);
                 }
             }
         }
+        // A squad wiped gets one soldier back once a wave is held, at any
+        // second after that finds nobody (checked only at the wave's end,
+        // a squad that fell to the slime still on the beacon a second
+        // later waited a whole wave: idle's film, run seed 7, had none
+        // from 385 s on).
+        if e.held > 0 && e.back < e.held && self.army() == 0 {
+            self.endless_return(e.beacon);
+            e.returned += 1;
+            e.back = e.held;
+        }
+        if t >= e.until {
+            // The clock's wave, whatever is left of the last: still on, it
+            // was held all its time and its shop opens now.
+            if e.phase == Phase::Wave {
+                self.endless_held(&mut e);
+            }
+            e.wave += 1;
+            e.phase = Phase::Wave;
+            e.until = t + r.every;
+            e.called = None;
+            e.set_off = self.world.mass() as u32;
+            e.began = t;
+            e.kills0 = self.killed;
+            e.bosses_due = Self::endless_bosses(e.wave);
+            let slots = self.world.slots();
+            if slots > 0 && self.endless_want() as usize * 100 >= slots * 95 {
+                e.over += 1;
+            }
+            self.rules.raid.march_armour = (r.armour_at(e.wave) + e.over).min(15);
+            let to = self.buildings[e.beacon].at;
+            self.send_raid(RaidAim::Building(e.beacon), to, r.size_at(e.wave), r.share, false);
+        }
         self.endless = Some(e);
+    }
+
+    /// Every wave sent is held now: the beacon stood through it, beaten or
+    /// on until the next set off. Its shop is due (one a second at most,
+    /// and a wave is held once).
+    fn endless_held(&self, e: &mut Endless) {
+        if e.held < e.wave {
+            e.held = e.wave;
+            e.shop_due = true;
+        }
+    }
+
+    /// Whether the wave on now is in its first seconds, the nests still
+    /// waking its slime; past them it breeds no more until it is beaten
+    /// (`ceiling.rs`), so "all of it dead" can be reached: the nests'
+    /// breeding hid the kills (a greedy bot's wave stood at "37% to go"
+    /// for three minutes, film, run seed 7, 12-01).
+    pub(super) fn endless_fighting(&self) -> bool {
+        self.endless.as_ref().is_some_and(|e| e.phase == Phase::Wave && self.time() >= e.began + SPAWN_SECS)
     }
 
     /// **The nests refill** between waves (`World::spawn_at`, Enemy's
@@ -307,9 +360,12 @@ impl<W: World> Game<W> {
     /// back at about 450 a wave. Before that, sending slime home as a raid
     /// (`RaidAim::Home`) did not stick: the walkers drifted back to the
     /// full nest (the third film, run seed 7).
-    fn endless_home(&mut self, e: &mut Endless, t: f32) {
-        let by = e.called.map_or(e.until, |c| c + CALL_SECS);
-        let (spots, goal) = self.refill_spots(e, by - t);
+    ///
+    /// Since the clock's waves (12-01 18:14Z): in a break before wave `n`,
+    /// and in wave `n`'s own first `SPAWN_SECS` (one that set off with the
+    /// last still out, or called early), by second `by`.
+    fn endless_home(&mut self, e: &mut Endless, t: f32, n: u32, by: f32) {
+        let (spots, goal) = self.refill_spots(e, by - t, n);
         let short = goal.saturating_sub(self.world.mass() as u32);
         if short == 0 || spots.is_empty() {
             return;
@@ -330,25 +386,22 @@ impl<W: World> Game<W> {
         self.world.spawn_at(at, r, n);
     }
 
-    /// The wave is over: `wave_done` of the slime it set off with (its own
-    /// share of it) is dead, a few seconds on.
-    fn wave_over(&self, e: &Endless) -> bool {
-        self.time() >= e.began + 10.0 && self.wave_left(e) <= 0.0
+    /// The wave is beaten: `clear` of its slime is dead, its spawning and
+    /// a few seconds over.
+    fn wave_beaten(&self, e: &Endless) -> bool {
+        self.time() >= e.began + SPAWN_SECS + CLEAR_AFTER && self.wave_left(e) <= 0.0
     }
 
-    /// The share of the wave still to die to end it: of `wave_done` x its
-    /// share x the slime's mass as it set off, the walkers killed since
-    /// or the mass it lost, whichever is more (its births in the wave,
-    /// on a quarter of its upkeep, hid the kills in the mass: a greedy
-    /// bot's wave 1 stood at "37% to go" for three minutes, film, run
-    /// seed 7).
+    /// The share of the wave still to die to beat it: of `clear` x its
+    /// slime at its most (`Endless::set_off`), the slime it has lost since,
+    /// killed or starved (the whole slime: the beacon pulls all of it, and
+    /// it breeds no more past its spawning, `endless_fighting`).
     fn wave_left(&self, e: &Endless) -> f32 {
-        let r = self.rules.endless;
-        let want = (r.wave_done * r.size_at(e.wave) * e.set_off as f32).max(1.0);
         if e.set_off == 0 {
             return 0.0;
         }
-        let dead = e.set_off.saturating_sub(self.world.mass() as u32).max(self.killed.saturating_sub(e.kills0)) as f32;
+        let want = (self.rules.endless.clear * e.set_off as f32).max(1.0);
+        let dead = e.set_off.saturating_sub(self.world.mass() as u32) as f32;
         (1.0 - dead / want).clamp(0.0, 1.0)
     }
 
@@ -497,8 +550,10 @@ impl<W: World> Game<W> {
         let health = (100.0 * b.hp / b.max_hp.max(1.0)).ceil() as u32;
         Some(match e.phase {
             Phase::Build if e.called.is_some() => format!("Wave {} coming as the nests refill (by {clock}) \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, e.held),
-            Phase::Build => format!("Wave {}{} in {clock} (N: now) \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, wave_extra(e.wave + 1, !e.pods.is_empty()), e.held),
-            Phase::Wave => format!("Wave {} attacking, {:.0}% to go \u{00B7} beacon {health}%", e.wave, (100.0 * self.wave_left(e)).ceil()),
+            // A break is earned: the last wave was beaten (the first
+            // build phase is none).
+            Phase::Build => format!("{}Wave {}{} in {clock} (N: now) \u{00B7} beacon {health}% \u{00B7} {} held", if e.wave > 0 { "Beaten! " } else { "" }, e.wave + 1, wave_extra(e.wave + 1, !e.pods.is_empty()), e.held),
+            Phase::Wave => format!("Wave {} attacking, {:.0}% to kill \u{00B7} wave {}{} in {clock} \u{00B7} beacon {health}%", e.wave, (100.0 * self.wave_left(e)).ceil(), e.wave + 1, wave_extra(e.wave + 1, !e.pods.is_empty())),
         })
     }
 }
@@ -558,5 +613,50 @@ mod tests {
         assert!(g.time() < called + CALL_SECS + 3.0, "early: {} after a call at {called}", g.time());
         assert!(e.early >= 20, "shop points for about 50 s skipped: {}", e.early);
         assert!(g.take_call_paid().is_some(), "the window hears what it paid");
+    }
+
+    /// **Waves on the clock** (the owner, 12-01 18:14Z): the next wave sets
+    /// off `every` seconds after the last whatever is left of it, holding
+    /// it (its shop due); a wave whose slime is dead past its spawning is
+    /// beaten, and the rest of its time is a break in which the slime
+    /// breeds again and a wave can be called.
+    #[test]
+    fn waves_come_on_the_clock_and_a_break_is_earned() {
+        use super::super::{race_world, Rules};
+        let endless = EndlessRules { on: true, first: 5.0, every: 40.0, ..EndlessRules::default() };
+        let mut g = Game::new(race_world(1, 1, 1_000), Rules { endless, ..Rules::default() }, 1);
+        let wave = |g: &Game<_>| g.endless.as_ref().map_or((0, 0, Phase::Build), |e| (e.wave, e.held, e.phase));
+        while wave(&g).0 < 1 && g.time() < 10.0 {
+            g.step();
+        }
+        let began = g.time();
+        assert_eq!(wave(&g), (1, 0, Phase::Wave), "wave 1 at {began}");
+        assert!(!g.endless_fighting(), "spawning first");
+        assert!(!g.endless_calls(), "no call while a wave is on");
+        while wave(&g).0 < 2 && g.time() < began + 45.0 {
+            g.step();
+        }
+        assert_eq!(wave(&g), (2, 1, Phase::Wave), "wave 2 on the clock, wave 1 held unbeaten, at {}", g.time());
+        assert!((g.time() - began - 40.0).abs() < 1.5, "40 s on: {}", g.time() - began);
+        assert!(g.take_shop().is_some(), "its shop opens");
+        // Past its spawning the slime breeds no more; 99% of it gone, the
+        // wave is beaten.
+        let two = g.time();
+        while g.time() < two + SPAWN_SECS + 1.0 {
+            g.step();
+        }
+        assert!(g.endless_fighting());
+        g.endless.as_mut().unwrap().set_off = 100 * g.world.mass() as u32;
+        while wave(&g).2 == Phase::Wave && g.time() < two + 39.0 {
+            g.step();
+        }
+        assert_eq!(wave(&g), (2, 2, Phase::Build), "beaten by {}", g.time());
+        assert!(g.time() >= two + SPAWN_SECS + CLEAR_AFTER, "not before its spawning and {CLEAR_AFTER} s");
+        assert!(g.endless_now().is_some_and(|l| l.starts_with("Beaten!")), "{:?}", g.endless_now());
+        assert!(g.endless_calls(), "a break: the next can be called");
+        while wave(&g).0 < 3 && g.time() < two + 45.0 {
+            g.step();
+        }
+        assert!((g.time() - two - 40.0).abs() < 1.5, "wave 3 still on the clock: {}", g.time() - two);
     }
 }
