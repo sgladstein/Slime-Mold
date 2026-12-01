@@ -2004,8 +2004,14 @@ impl<W: World> Game<W> {
     /// the gun's. A volley keeps its beat (a gap that is not whole frames
     /// would otherwise round every wait up) unless it fell behind; free
     /// fire waits from the shot, as it always has.
+    ///
+    /// The gap is the exact one (`shot_gap_f`) dithered to whole ticks
+    /// (`dither_ticks`), not rounded: until 12-01 it was rounded, so on a
+    /// gap of 2 to 4 ticks (a carbine, a Rate card, strike past the cap) a
+    /// level of Faster trigger (x0.85) often rounded back to the same
+    /// ticks and bought nothing (the owner, 12-01: "it says DPS same").
     pub(super) fn shot_done(&mut self, k: usize, q: usize, t: u64) {
-        let gap = self.shot_gap(q);
+        let gap = self.dither_ticks(self.shot_gap_f(q), k as u64, t);
         let d = self.spread_ticks(gap);
         let wait = gap - d + if d > 0 { Self::shot_roll(k, t, 0x5407) % (2 * d + 1) } else { 0 };
         let s = &self.soldiers[k];
@@ -2013,10 +2019,27 @@ impl<W: World> Game<W> {
         self.soldiers[k].ready = if self.squads[q].fire.is_some() && beat > t { beat } else { t + wait };
     }
 
+    /// `ticks` (a gap, at least 1) as a whole number of ticks whose mean
+    /// is `ticks`: its floor, plus one with the chance of its fraction, by
+    /// a roll steady for a replay (`shot_roll` of `who` at `t`). So every
+    /// cut to a gap counts on average, however short the gap (12-01).
+    pub(super) fn dither_ticks(&self, ticks: f32, who: u64, t: u64) -> u64 {
+        let ticks = ticks.max(1.0);
+        let whole = ticks.floor();
+        let frac = ticks - whole;
+        let roll = (Self::shot_roll(who as usize, t, 0xD17E) >> 40) as f32 / (1u64 << 24) as f32;
+        whole as u64 + u64::from(roll < frac)
+    }
+
     /// Ticks between squad `q`'s shots: its gun's (`Gun::rate`; the
     /// standard rifle's is `Rules::shot_every`), the controlled squad's
     /// `LeadRules::rate` times as often.
     pub(super) fn shot_gap(&self, q: usize) -> u64 {
+        (self.shot_gap_f(q).round() as u64).max(1)
+    }
+
+    /// `shot_gap` before it is made whole ticks: what `shot_done` dithers.
+    pub(super) fn shot_gap_f(&self, q: usize) -> f32 {
         let every = self.gun(q).every() / if self.leads(q) { self.rules.lead.rate.max(0.01) } else { 1.0 };
         // The rounds' `Rate` cards (11-14): x (1 + rate_card) a card.
         let every = every / (1.0 + self.rules.rate_card * self.mods(q).rate as f32).max(0.01);
@@ -2028,7 +2051,7 @@ impl<W: World> Game<W> {
         // shots: (wanted / cap) squared times as often. Raising the cap was
         // rejected: it is the GPU's 15 x 15 box a shot.
         let every = every / self.strike_over(q);
-        self.secs(every).max(1)
+        (every * self.rules.tps as f32).max(1.0)
     }
 
     /// Strike radius squad `q`'s shots would have with no cap, fine cells.

@@ -223,6 +223,16 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   its door (or middle) instead of at home. Refused (home as before) past
   6 ranges, off ground, or with slime there over half of `per` x army.
   `BUNKER` lines with `STRAT_DBG`.
+- **Disaster rewinds** (`rewind=SECS` on a league job, 12-01,
+  `league/saves.rs` `Rewind`): a save in memory every 15 s; when the squad
+  falls to 60% of its most in the last SECS (5 or more then) or is wiped,
+  the save from SECS before is written `...-rewind.sav`. A failed save is
+  logged, not fatal. `research/drills/rewind.sh` plays steps 4-8 Hard
+  with `rewind=60` and branches 5 alternatives (as played, bunker now,
+  edge 1.2, attack, fortify) for 90 s; judge on d_mould and killed beside
+  soldiers_lost (Scott's worry: teaching it to run away). Found on the
+  way: a save with a raid's way still building failed ("Way::Building
+  cannot be serialized"); `Raids::settle_ways` now settles `pending`.
 - **League speed** (11-30, branch `claude/project-thread-ue5xye-speed`):
   the same games faster. `Sense` keeps its grid and row sums while the
   GPU grid is unchanged (`GpuWorld::held_grid_id`), `mass_near` sums row

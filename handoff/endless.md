@@ -37,3 +37,66 @@ all fixed in #1027: demolishing the beacon (instant loss, infinite bank),
 "inf" repair, guard pay on sealed nests, a goal bar, a held run's
 `planet.sav` dropped after Endless. Next: nest budding with Enemy's
 `World::spawn_at` (#1028): now wired in, `RaidAim::Home` removed.
+
+## 12-01 04:40Z: the shop between waves
+
+`Game::take_shop` (endless.rs) owes a shop once a wave is over; the window's
+`endless_shop.rs` opens the loadout panel over the paused game with
+`Run::endless_sale` (`Sale::Pick`: three cards, `buy` takes one free and
+clears the rest; `Sale::Store` every `STORE_EVERY` = 5 waves: `Run::selling`
+lets the panel sell). `close_loadouts` lands upgrades (`land_upgrades`).
+Stills: `menu=shop-wave`, `menu=shop-store` with `endless=SEED`. Without a
+window (films, bots) the points come in and nothing is picked.
+
+## 12-01 05:00Z: Scott's first game, and the fixes
+
+His 04:18Z game got easy from wave 6: he cleared the nests, the slime's
+ceiling fell with it (the birth cap follows the walkers alive) and waves
+came at 330 to 490 walkers; clock-ended waves sent marchers home to
+starve; he quit with 50k food. Fixes (folded into PR #1030 with the shop):
+the ceiling never falls under its landing times `endless_growth` (grow
+0.25), `endless_home` spawns the whole shortfall on the nests over the
+build phase (unguarded nests first), a wave ends at `wave_done` 0.85 of it
+dead (`wave_secs` 300 the most), `Game::call_wave` (N, or a click on the
+pill: `Model::twist_click`, `HudEvent::TwistPill`) pays the skipped
+seconds' food at the last 10 s rate (his 04:43Z ask) and a point per 2 s.
+Shop gaps closed: `Shop::pane`, `Run::waves_held` deepening the pick
+(`ENDLESS_WAVES_DEEPER` 3), Bigger landing lands at the beacon
+(`Game::land_at_beacon`). Headless prints an `endless t` line a second.
+Next: edge pods (a squad on every nest kills the refill), mini-boss waves.
+
+## 12-01 05:40Z: pods and mini-boss waves
+
+`larder_world/endless_waves.rs`: `Game::endless_pods` (two spots at the
+map's edge by walking distance from the beacon, apart from the nests,
+chosen at the first second), `refill_spots` (unguarded nests; on every
+`POD_EVERY` = 3rd wave the pods take `POD_SHARE` 0.4 in the last 15 s, and
+all of it when every nest is under the squad's guns), `endless_boss`
+(every `BOSS_EVERY` = 5th wave, kinds in turn Sapper, Hunter, Pinwheel,
+formed in the biggest part out of reach, `rules.boss.kind` forced for the
+call). `wave_extra` names them on the HUD.
+
+## 12-01 06:20Z: review fixes
+
+#1030 merged (shop + refill + Next wave). Scott asked for an adversarial
+review and a bug check after the list; both ran (subagents) and their
+findings are fixed on the restarted branch with the pods/bosses commit:
+Restart rebuilds `Run::endless(seed)` (shop loot was farmable), `keep_trial`
+sells during a sale (click + Buy did nothing), Reroll/Hold test
+`selling()`, bosses only on multiples of 5 (came every wave from 5), at
+most 2 (four lumps), the beacon's pull is the lure field alone in a wave
+(a lure stole it), `under_guns` counts turrets, the call pays pumps and
+guards over 30 s (not drains), `land_upgrades` keeps the kit (sets
+`kit.rules`) and scales live soldiers' hp, the pick keeps the held/rare
+card, one refill spot a second (same-tick spawns drew the same slots),
+`over` adds armour once the slime is at its slots, end screen counts waves.
+Not done: HUD "from the edges" when pods are guarded; `endless_lines`
+reads default rules; no-`base` window loses a sale (menu=0 only).
+
+Later on the same branch: the refill picks the barest uncovered nest
+(cover from `crystal_covered_each`), within 6 nest radii, and overflows to
+the pods late in the break when every nest is packed; the slime's upkeep
+is divided by `endless_growth` (the nests' food held about 40,000 walkers
+and refill past that starved). Fast-clock films (25 s waves) end waves on
+the clock, so their marchers starve going home: judge refill only on
+real-clock films or play.

@@ -101,7 +101,11 @@ changed no game; with the charge the planet 2 bots fell sooner on 10 of
   word the CPU writes each second, specks aim only at those, an unguarded
   crystal taken with 40 covered cells) was built and parked 11-30: on a
   second seed it lost six crystals in ten seconds between 5:00 and 7:00 and
-  starved to 26-36k (*Part two, parked*). Its
+  starved to 26-36k (*Part two, parked*). Rebuilt on the keep fix
+  (12-01, *Part two again*) it no longer fell apart on six planet 2 maps
+  (upkeep never over x1.00; the spiral map ended at 60k against main's
+  34k) and held more crystals at 5:00 on 5 of 5, size at 10:00 mixed (4
+  of 6); a paired census on the 1070 decides it. Its
   review
   found the Sprawler's fed walkers, 79% of the body by 10:00, read the
   crystals' scent backwards (`thread_shuttle`), and specks are held to the

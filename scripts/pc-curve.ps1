@@ -36,7 +36,7 @@
 # so the old line stays comparable. Default arms now: main, old, kitecards.
 #
 # Its own clone (never the owner's play folder) at -Tree, on -Commit. One
-# game at a time; before each game it waits while the owner plays (a
+# game at a time unless -Parallel; before each game it waits while the owner plays (a
 # larder-world.exe from his play folder) or while gpu-timing.lock exists
 # (the GPU timing rule, project memory gtx1070-batch). The strategy league
 # keeps its PAUSE file while this runs.
@@ -46,6 +46,17 @@
 # games and at the end (scripts/curve_table.py turns them into the table).
 # A row already in the file is not played again, so a run stopped by sleep
 # picks up where it was.
+#
+# -Parallel N (the bot thread, 11-30): up to N games at once. A league game
+# waits on the GPU once a game tick (`league.rs` play: `app.step` then
+# `app.settle`), so one game leaves the GPU idle while its CPU half runs
+# and the CPU idle while the GPU runs; each game is one process on one
+# core. Each game's output goes to its own pair of files under
+# -Out\running, and only this script writes the rows file, so its appends
+# never interleave; a game cut off (sleep, Ctrl+C) leaves no row and is
+# played again. A further game starts only with -MinFreeGB of memory free
+# (one game holds about 0.9 GB). Rows carry `par=N`, since `wall=` is
+# longer when games share the PC. The games play exactly as one at a time.
 
 param(
     [switch]$DryRun,
@@ -56,6 +67,8 @@ param(
     [string[]]$Arms = @("main", "old", "kitecards"),
     [int]$Secs = 0,
     [int]$Every = 6,
+    [int]$Parallel = 1,
+    [double]$MinFreeGB = 1.2,
     [string]$Commit = "origin/main",
     [string]$Play = "C:\Users\Scott\Code\Slime Mold",
     [string]$Tree = "C:\Users\Scott\Code\slime-curve",
@@ -181,7 +194,8 @@ function PushRows {
 
 $done = @{}
 foreach ($l in Get-Content $rows) { if ($l -match '^CURVE arm=(\S+) step=(\d+) seed=(\d+) pip=(\S+)') { $done["$($Matches[1]) $($Matches[2]) $($Matches[3]) $($Matches[4])"] = 1 } }
-$played = 0
+# The games still to play, in the order one at a time plays them.
+$todo = New-Object System.Collections.Generic.Queue[object]
 foreach ($seed in $Seeds) {
     foreach ($step in $Steps) {
         foreach ($pip in $Pips) {
@@ -191,26 +205,82 @@ foreach ($seed in $Seeds) {
                 $p = PlanOf $arm
                 $cmd = "league=${step}:${seed}:${Secs}:${pip}"
                 if ($DryRun) { "dry: $key :: $exe $cmd plan=$p"; continue }
-                WaitTurn
-                $t0 = Get-Date
-                # `$res`, not `$out`: PowerShell names ignore case, so `$out`
-                # overwrote the -Out parameter and every push failed (first
-                # PC run, 11-28). Its lines are split again because stderr
-                # and stdout came back as one string, so `^league ` never
-                # matched and played games were written "failed".
-                $res = (& $exe $cmd "plan=$p" 2>&1 | ForEach-Object { "$_" }) -split "`r?`n"
-                $wall = [int]((Get-Date) - $t0).TotalSeconds
-                $line = $res | Where-Object { $_ -match '^league ' } | Select-Object -First 1
-                if (-not $line) {
-                    $why = ($res | Where-Object { $_ -match 'no (safe|fair|hard) planet' } | Select-Object -First 1)
-                    $line = if ($why) { "skipped $why" } else { "failed $($res | Select-Object -Last 1)" }
-                }
-                "CURVE arm=$arm step=$step seed=$seed pip=$pip wall=$wall $line" | Tee-Object -FilePath $rows -Append
-                $played++
-                if ($played % $Every -eq 0) { PushRows }
+                $todo.Enqueue(@{ arm = $arm; step = $step; seed = $seed; pip = $pip; cmd = $cmd; plan = $p })
             }
         }
     }
+}
+
+# Why no game may start now, or $null: the owner playing, the GPU timing
+# lock, or (for a game beside others) too little free memory.
+function Busy([int]$running) {
+    $playing = Get-CimInstance Win32_Process -Filter "Name='larder-world.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($Play) }
+    if ($playing) { return 'the owner is playing' }
+    if (Test-Path $lock) { return 'gpu-timing.lock' }
+    if ($running -gt 0) {
+        $free = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
+        if ($free -lt $MinFreeGB) { return "$([math]::Round($free, 2)) GB free" }
+    }
+    return $null
+}
+
+# A finished game's row, from its two output files (the one-at-a-time
+# run's `2>&1` read both streams; `^league ` is on stdout, the "no fair
+# planet" error on stderr).
+function RowOf($j) {
+    $wall = [int]((Get-Date) - $j.t0).TotalSeconds
+    $res = @()
+    foreach ($f in @($j.o, $j.e)) { if (Test-Path $f) { $res += @(Get-Content $f | ForEach-Object { "$_" }) } }
+    $line = $res | Where-Object { $_ -match '^league ' } | Select-Object -First 1
+    if (-not $line) {
+        $why = ($res | Where-Object { $_ -match 'no (safe|fair|hard) planet' } | Select-Object -First 1)
+        $line = if ($why) { "skipped $why" } else { "failed $($res | Select-Object -Last 1)" }
+    }
+    Remove-Item $j.o, $j.e -ErrorAction SilentlyContinue
+    return "CURVE arm=$($j.arm) step=$($j.step) seed=$($j.seed) pip=$($j.pip) wall=$wall par=$Parallel $line"
+}
+
+$runDir = Join-Path $Out "running"
+New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+$running = New-Object System.Collections.ArrayList
+$played = 0
+$said = $null
+try {
+    while ($todo.Count -gt 0 -or $running.Count -gt 0) {
+        # Rows of the games that ended, written here only.
+        foreach ($j in @($running)) {
+            if (-not $j.proc.HasExited) { continue }
+            $running.Remove($j)
+            RowOf $j | Tee-Object -FilePath $rows -Append
+            $played++
+            if ($played % $Every -eq 0) { PushRows }
+        }
+        # More games, up to -Parallel, when nothing holds them back.
+        while ($todo.Count -gt 0 -and $running.Count -lt [math]::Max(1, $Parallel)) {
+            $why = Busy $running.Count
+            if ($why) {
+                if ($why -ne $said) { "waiting: $why $(Get-Date -Format o)"; $said = $why }
+                break
+            }
+            $said = $null
+            $g = $todo.Dequeue()
+            $tag = "$($g.arm)-$($g.step)-$($g.seed)-$($g.pip)"
+            $g.o = Join-Path $runDir "$tag.out"
+            $g.e = Join-Path $runDir "$tag.err"
+            $g.t0 = Get-Date
+            # Quoted: the plan holds `|`, which is only text to the game.
+            $g.proc = Start-Process -FilePath $exe -ArgumentList @($g.cmd, "`"plan=$($g.plan)`"") -WorkingDirectory $Tree -NoNewWindow -PassThru -RedirectStandardOutput $g.o -RedirectStandardError $g.e
+            # Below normal, so the owner's own use of the PC comes first;
+            # the game plays the same.
+            try { $g.proc.PriorityClass = 'BelowNormal' } catch { }
+            [void]$running.Add($g)
+            "started: $tag ($($running.Count) running, $($todo.Count) to go)"
+        }
+        Start-Sleep -Seconds $(if ($running.Count -gt 0) { 2 } else { 60 })
+    }
+} finally {
+    # Ctrl+C: no game outlives the script (each would write no row).
+    foreach ($j in @($running)) { if (-not $j.proc.HasExited) { Stop-Process -Id $j.proc.Id -Force -ErrorAction SilentlyContinue } }
 }
 PushRows
 "done: $played games, rows in $rows"

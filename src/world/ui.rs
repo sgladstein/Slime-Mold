@@ -717,6 +717,9 @@ pub struct Model {
     /// ("Cold snap in 0:12", "Wind from the west") and hover, a pill in
     /// `TWIST` beside the tell's.
     pub twist: Option<(Icon, String, String)>,
+    /// A click on the twist's pill means something (`HudEvent::TwistPill`):
+    /// the endless mode's "Next wave" between waves (2026-12-01).
+    pub twist_click: bool,
     /// The slime's size as a bar in the top bar's middle (`SlimeGauge`),
     /// drawn in the goal's place: in a run the goal is to wipe the slime
     /// out, so the bar going to nothing is the goal, and `objective` is
@@ -1166,6 +1169,8 @@ pub enum HudEvent {
     SquadSplitHurt(usize),
     /// The squad panel's Let go: command no squad.
     SquadFree,
+    /// The twist's pill clicked (`Model::twist_click`).
+    TwistPill,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1199,6 +1204,8 @@ enum Hit {
     EndRunPage,
     /// The top bar's food pill: opens or closes the Food panel.
     FoodPill,
+    /// The twist's pill, when `Model::twist_click`.
+    TwistPill,
 }
 
 #[derive(Clone, Debug)]
@@ -1784,6 +1791,7 @@ impl Hud {
                 out.push(HudEvent::Menu(MenuItem::Opened));
             }
             Hit::FoodPill => self.food_open = !self.food_open,
+            Hit::TwistPill => out.push(HudEvent::TwistPill),
             _ => {}
         }
         (true, out)
@@ -2371,7 +2379,14 @@ impl Hud {
             c.icon(*icon, (t.x + 11.0 * s, t.y + (t.h - 14.0 * s) / 2.0), 14.0 * s, colour);
             c.text(Weight::SemiBold, ts, (t.x + 31.0 * s, t.y + t.h / 2.0 + 4.5 * s), Align::Left, words, colour);
             self.below = self.below.max(t.bottom());
+            let click = m.twist_click && colour == TWIST;
+            if click {
+                self.hits.push((t, Hit::TwistPill));
+            }
             if self.hover.is_some_and(|p| t.contains(p)) {
+                if click {
+                    c.rrect(Rect::new(t.x + 14.0 * s, t.bottom() - 2.0 * s, t.w - 28.0 * s, 2.0 * s), 1.0 * s, colour);
+                }
                 self.tip_small(tip, (t.x, t.bottom() + 6.0 * s), c, s);
             }
         }

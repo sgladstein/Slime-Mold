@@ -468,6 +468,10 @@ pub(super) fn shop_of(r: &Run) -> Shop {
         }
         lines.push(deal);
     }
+    // The endless mode's pane (12-01): the waves, not a planet ahead.
+    if r.endless {
+        lines = endless_lines(r);
+    }
     if r.range {
         lines = vec![
             "Everything is free. Put cards in the gun: the squad fires them left to right, over and over.".into(),
@@ -637,7 +641,13 @@ pub(super) fn shop_of(r: &Run) -> Shop {
     Shop {
         loadouts,
         new_loadout: row_of(Pick::NewLoadout),
-        heading: if r.range { "The gun range".into() } else { format!("{} next: {}", l.mission.name, l.mission.says) },
+        heading: if r.range {
+            "The gun range".into()
+        } else if r.endless {
+            format!("Endless: {} wave{} held", r.waves_held, if r.waves_held == 1 { "" } else { "s" })
+        } else {
+            format!("{} next: {}", l.mission.name, l.mission.says)
+        },
         lines,
         purse: if r.range { "Free".into() } else { format!("{} points", r.points) },
         rows,
@@ -650,10 +660,11 @@ pub(super) fn shop_of(r: &Run) -> Shop {
             format!("{}  ·  {gun}", r.loadout_name(r.editing))
         },
         field: r.field,
-        glance: (!r.range).then(|| glance_of(r.seed, r.depth)),
+        glance: (!r.range && !r.endless).then(|| glance_of(r.seed, r.depth)),
+        pane: r.endless.then(|| "THE NEXT WAVE".to_string()),
         dps: dps_of(r).map(|p| p.dps),
         stats: dps_of(r).map_or(Vec::new(), |p| profile_bars(&p)),
-        run: (!r.range).then(|| run_view(r)),
+        run: (!r.range && !r.endless).then(|| run_view(r)),
         slime: (!r.range && !does.is_empty()).then(|| (title_case(l.tier.name()), does.to_string())),
         beat: beat_it(l.tier).filter(|_| !r.range).map(str::to_string),
         twist: r.planet_line(),
@@ -968,6 +979,31 @@ fn ammo_bars(a: &slime_mould::mould::bullets::Ammo) -> Vec<(String, f32, String)
     // threshold roll, `Ammo::lasts`), for the payloads that last.
     .chain(a.shell.lasting().then(|| ("Lasts".to_string(), bar(a.lasts()), times(a.lasts()))))
     .collect()
+}
+
+/// The endless mode's shop pane: the next wave, how the store comes, what
+/// a wave pays, and the cards' depth (`Run::roll_depth`).
+fn endless_lines(r: &Run) -> Vec<String> {
+    use slime_mould::mould::larder_world::{EndlessRules, STORE_EVERY, WAVE_PAY};
+    let e = EndlessRules::default();
+    let next = r.waves_held + 1;
+    let mut lines = vec![format!(
+        "Wave {next} is {:.0}% of the slime, each of its marchers taking {} hit{}.",
+        100.0 * e.size_at(next),
+        e.armour_at(next) + 1,
+        if e.armour_at(next) == 0 { "" } else { "s" }
+    )];
+    lines.push(format!(
+        "The nests refill it to {:.0}% of its landing size (as far as the map holds), however much you killed; the wave ends when most of it is dead.",
+        100.0 * (1.0 + e.grow * r.waves_held as f32)
+    ));
+    lines.push("N or a click on the wave's pill calls it early, for the food the wait would have made and a point per 2 seconds.".into());
+    let to_store = STORE_EVERY - r.waves_held % STORE_EVERY;
+    lines.push(if r.sale == Some(run::Sale::Store) { format!("The store opens every {STORE_EVERY} waves; this is it.") } else { format!("The store opens after wave {}.", r.waves_held + to_store) });
+    lines.push(format!("Each wave held pays {WAVE_PAY} points; the starfall your squad picks up pays too."));
+    lines.push(format!("Cards are drawn as on planet {}, a planet deeper every {} waves.", r.roll_depth(), run::ENDLESS_WAVES_DEEPER));
+    lines.push("The game ends when the beacon falls.".into());
+    lines
 }
 
 /// The planet ahead drawn small for the shop's pane (`start::Glance`),
@@ -1291,7 +1327,7 @@ pub(super) fn page_named(name: &str) -> Option<Page> {
         "change-keys" => Page::Bind,
         // (`news-try`: its second tab, the things to try.)
         "news" | "news-try" => Page::News,
-        "shop" | "shop-mid" | "shop-build" | "shop-tools" | "shop-turrets" | "shop-landing" | "shop-loadouts" | "shop-loadouts-lobber" => Page::Shop,
+        "shop" | "shop-wave" | "shop-store" | "shop-mid" | "shop-build" | "shop-tools" | "shop-turrets" | "shop-landing" | "shop-loadouts" | "shop-loadouts-lobber" => Page::Shop,
         // (`stars@STEP`: the star map with the route picked up to STEP,
         // `headless`.)
         "stars" => Page::Stars,
@@ -1988,6 +2024,12 @@ impl App {
     /// page with only the guns and cards owned, nothing for sale, showing
     /// the loadout the commanded squad uses, the planet paused under it.
     pub(super) fn open_loadouts(&mut self) {
+        self.open_panel(None);
+    }
+
+    /// The loadout panel, or with `sale` (whole store, points in) the
+    /// endless mode's shop between waves on it (`Run::endless_sale`).
+    pub(super) fn open_panel(&mut self, sale: Option<(bool, u32, u32)>) {
         if self.args.run.is_none() || self.in_menu() {
             return;
         }
@@ -1998,6 +2040,9 @@ impl App {
         // The run as the planet has it (`args.run`), the menu's copy too.
         let Some(mut r) = self.args.run.clone() else { return };
         r.field = true;
+        if let Some((store, pay, held)) = sale {
+            r.endless_sale(store, pay, held);
+        }
         r.field_squad = Some((q as u8, l));
         self.field_was = l;
         self.field_paused = self.paused;
@@ -2028,10 +2073,16 @@ impl App {
         self.paused = self.field_paused;
         let Some(r) = self.run.as_mut() else { return };
         r.field = false;
+        r.sale = None;
         let chosen = r.field_squad.take();
         let r = r.clone();
-        self.args.run = Some(r.clone());
+        let before = self.args.run.replace(r.clone());
         let Some(g) = self.game.as_mut() else { return };
+        // What the endless mode's store sold lands at once (the run's
+        // upgrades are otherwise read as a planet lands).
+        if let Some(b) = before.filter(|_| r.endless) {
+            crate::endless_shop::land_upgrades(g, &b, &r);
+        }
         // The army's round, keeping what is live (`Rounds::set_round`).
         g.rounds.set_round(r.squad_cards(), r.budget());
         // Only a squad given another loadout (`Pick::SquadUses`), and its

@@ -419,6 +419,7 @@ impl App {
                     self.larder_sel = false;
                 }
                 HudEvent::Deselect(k) => self.controls.selected.retain(|&q| q != k),
+                HudEvent::TwistPill => self.call_wave(),
                 ev @ (HudEvent::Squad(_) | HudEvent::SquadInto(_) | HudEvent::SquadLink(_) | HudEvent::SquadSplit | HudEvent::SquadSplitOff(_) | HudEvent::SquadSplitHurt(_) | HudEvent::SquadCombine | HudEvent::SquadFree) => self.squad_panel_event(ev),
                 HudEvent::Group(g) => self.controls.selected = self.living(&self.controls.groups[g].clone()),
                 HudEvent::Idle => {
@@ -437,6 +438,15 @@ impl App {
                 HudEvent::Menu(MenuItem::Resume) => self.paused = self.menu_paused,
                 HudEvent::Menu(MenuItem::Restart) => {
                     self.drop_planet();
+                    // An endless game starts again from nothing: what its
+                    // shops sold lives in the run, and a restart kept it
+                    // all at wave 0 (the adversarial review, 12-01: buy at
+                    // wave 5, restart when the beacon is low, farm).
+                    if let Some(seed) = self.run.as_ref().filter(|r| r.endless).map(|r| r.seed) {
+                        let r = Run::endless(seed);
+                        self.run = Some(r.clone());
+                        self.args.run = Some(r);
+                    }
                     self.start()?;
                     self.paused = false;
                 }
@@ -776,6 +786,7 @@ impl App {
                 }
             }
             KeyCode::Tab => self.fast = !self.fast,
+            KeyCode::KeyN if self.endless_on() => self.call_wave(),
             KeyCode::KeyN if self.args.run.is_some() => self.hud.alert("Beat this planet to reach the next", None, theme::WARN),
             KeyCode::KeyN => {
                 // On a generated planet, N rolls a new one at the same depth;

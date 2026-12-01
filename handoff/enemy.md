@@ -17,23 +17,32 @@ bigger bead by blows taken is the next look if he wants one.
 
 ## Now (2026-11-28 09:30Z, new thread after the account move)
 
-- **12-01 (thread "Plan the slime's behavior overhaul")**: the food-flow
-  exploration ([report](../Reports/food-flow-exploration-2026-11-30/README.md),
-  [GPU prototype](../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md)):
-  springs with today's pace played close to today on six planet 2 maps;
-  Scott's card (02:54Z) asked for the same paired check on every slime
-  type, running on his PC from the [census kit](../Reports/food-flow-exploration-2026-11-30/census/README.md).
-  Map 6 (run 1796057733:2h): today's slime left alone walked off its
-  crystals and died in one draw of three (shuttle off and no upkeep rise
-  did not save it). Its ceiling's part is fixed on branch
-  `claude/project-thread-du0n6i` (`Rules::ceiling_keep` 8: an unguarded
-  crystal is kept down to 8 covered cells; a squad standing guard 5 s
-  takes it at 5%; Scott's yes 04:11Z); map 6 at 10:00 went from 47 and
-  25,861 to 34,412 and 52,360. The keep census (`census/keep.ps1`) runs
-  on his PC next; the body still thins along the map's edges (behaviour
-  plan, part two). For the Endless thread: `World::spawn_at` (a nest
-  buds new walkers, GPU only, the fling pass with `kir` 3), its pace the
-  caller's.
+- **12-01 (thread "Plan the slime's behavior overhaul")**, state at 07:00Z:
+  - Springs (food sets size): tested on every slime type on Scott's PC
+    (card 02:54Z) and NOT adopted: smaller at 10:00 on 29 of 31 maps,
+    a quarter to half today's size on five types, because landings grow
+    with depth and crystal charge does not
+    ([gpu-prototype.md](../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md),
+    Batch 8; doc for Scott: [Could the slime's size come from food?](https://claude.ai/artifact/XkXch3q1DsQggJeMS5P4pq)).
+    A rate set at landing is the thread "Prototype self-adjusting slime
+    springs"'s test.
+  - The ceiling's collapse: `Rules::ceiling_keep` 8 merged (#1031). Keep
+    census (60 games): no change on seven types; on the Sprawler it fixed
+    seed 42 and planet 2 maps 3 and 6, not map 2 (the slime walks off its
+    big crystals) nor seeds 40/41 (they starve with room to grow)
+    ([report](../Reports/food-flow-exploration-2026-11-30/README.md),
+    *The ceiling's collapse*).
+  - Part two (lost crystals smell full, specks aim at them) re-applied on
+    the keep fix: on six planet 2 maps it no longer falls apart and fixed
+    map 2 (60k against 34k), size mixed elsewhere
+    ([behaviour plan](../Reports/slime-behaviour-plan-2026-11-30/README.md),
+    *Part two again*). A 30-game census on the PC is queued by Engine
+    after the springs lab batch (kit `census/part2.ps1`, patch
+    `census/part-two-keep.patch`); if it holds up, land part two.
+  - Today's slime left alone (Sprawler seeds 40/41 die, Dozer and Grudge
+    shrink): the thread "Make every slime grow when left alone".
+  - For the Endless thread: `World::spawn_at` (a nest buds new walkers,
+    GPU only, the fling pass with `kir` 3), its pace the caller's.
 
 This thread was rate-limited from 11-25 00:48Z to 11-27 23:04Z, then
 Scott paused all work (11-27 23:02Z) to move accounts. State:

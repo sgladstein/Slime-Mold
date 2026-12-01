@@ -335,6 +335,12 @@ impl Raids {
         for w in [&mut self.unit_way, &mut self.food_way, &mut self.lure_way].into_iter().flatten() {
             w.settle();
         }
+        // The raid about to march waits on its way too (12-01: a league
+        // save at 4:45 on step 4 Hard refused "the enum variant
+        // Way::Building cannot be serialized").
+        if let Some((_, w)) = &mut self.pending {
+            w.settle();
+        }
     }
 }
 
@@ -773,9 +779,13 @@ impl<W: World> Game<W> {
         // The endless mode's beacon pulls from the whole map
         // (`EndlessRules::pull_reach`; the owner, 12-01 01:12Z: the slime
         // must be motivated to come to it). The one field takes one reach,
-        // so a lure there reaches as far.
+        // so while it pulls it is the field alone: a lure in it reached as
+        // far, and one 300-food lure in a kill box drew the whole map's
+        // slime off the beacon (the adversarial review, 12-01).
         let beacon = self.beacon_pull();
-        lures.extend(beacon.map(cell));
+        if let Some(b) = beacon {
+            lures = vec![cell(b)];
+        }
         if lures.is_empty() {
             return;
         }

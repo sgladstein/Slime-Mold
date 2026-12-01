@@ -726,9 +726,11 @@ same" and say what they do in words. After the review lane's check
 (2026-11-22): a kill burst on the hit counts only past the strike's own
 disc (so a Bomb, whose kill sits inside the rifle's strike and whose work
 is the throw, reads like the bare rifle), a needle lets its payload out at
-its first hit only (`shots.rs`, `one_burst`), and the rate is snapped to
-whole ticks as the game fires (a Rate card on the rifle is 1.875 shots a
-second, not 2). Turret designs (the review of 2026-11-28): the turrets'
+its first hit only (`shots.rs`, `one_burst`), and the rate is the
+exact mean as the game fires it: from 2026-12-01 a gap that is not whole
+ticks is dithered (`Game::dither_ticks`), not rounded, so every level of
+Faster trigger counts on a short gap (rounded, a level on a gap of 2 to 4
+ticks often bought nothing; a Rate card on the rifle read 1.875, now 2). Turret designs (the review of 2026-11-28): the turrets'
 table has the DPS column too, one turret of the design with its
 loadout's cards (none for one for sale), by its style as `buildings.rs`
 fires it (`dps::turret_estimate`, `turret_rate`): aimed, the rifle's
@@ -785,7 +787,7 @@ alone: the other half of a fire deck (the owner's Noita rule, 11-18).
 - The star map (the owner's pick, 11-25 23:45Z: directions 1 and 4): about 12 steps, two or three planets a step with clearly different difficulties (a curve step below, at, and 1.5 above the depth) paying x1, x1.5 and x2.25, and optional contracts ([brief](../../Reports/review-2026-11-25/route-choice-brief.md)). Not built yet. Directions 2 and 5 kept for later ([future directions](../../Reports/review-2026-11-25/future-route-directions.md)).
 - Does any plan beat the plain rifle (review step B, 11-26, [report](../../Reports/strategy-b-2026-11-26/README.md); hearts off, 12 game minutes, his three maps): on planet 2 only the rifle won all three, on planet 4 only the lure plan (pumps, turrets, a lure) did, so the best plan changes with the planet (3 maps, not significant); no plan wiped planet 6 out in 12 minutes, the first thing to check on the new win rule.
 - A breather planet around planet 6 (the planet review, 11-15): the owner judges the pace in play first (02:17Z, via the levelgen thread).
-- A tower defense mode, "Hold the Beacon" (the owner, 12-01 00:43Z; [report](../../Reports/tower-defense-2026-12-01/README.md)): built as the main menu's Endless mode (his 01:03Z "Endless mode in the menu for now. Maybe it becomes a planet later on"), not a star-map planet; see [the endless mode](endless.md).
+- A tower defense mode, "Hold the Beacon" (the owner, 12-01 00:43Z; [report](../../Reports/tower-defense-2026-12-01/README.md)): built as the main menu's Endless mode (his 01:03Z "Endless mode in the menu for now. Maybe it becomes a planet later on"), not a star-map planet; see [the endless mode](endless.md); its shop between waves (a free card each wave, the store every five) is the run's shop opened over the paused game.
 - The core world with C: 364,924 walkers, frame p95 12-14 ms on the 1070 (planet 1 4.6 ms) and a 12 s head-start pause before landing; kept until play says otherwise.
 
 ## Soldiers train before they join (2026-11-28)

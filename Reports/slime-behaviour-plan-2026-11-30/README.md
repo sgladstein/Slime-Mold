@@ -194,6 +194,55 @@ since Scott's 21:58Z ask to explore a food economy (crystals as springs,
 [`../food-flow-exploration-2026-11-30/`](../food-flow-exploration-2026-11-30/README.md))
 would replace the ceiling whose fall drives the spiral.
 
+## Part two again, on the keep fix (2026-12-01)
+
+Scott's 05:06Z go to the follow-ups this thread suggested: part two again,
+now on top of the keep fix (#1031: a crystal nobody guards stays held down
+to 8 covered cells, `Rules::ceiling_keep`). The same three pieces as above,
+the 40-cell cap only on taking (keeping is the keep fix's 8 cells), as
+[`../food-flow-exploration-2026-11-30/census/part-two-keep.patch`](../food-flow-exploration-2026-11-30/census/part-two-keep.patch).
+Planet 2 on the hard pip of batch 7's six maps (run seeds 1796057728 to
+33), slime alone 10 minutes, one draw each on the software GPU; extracts
+every 30 s in [`raw/part-two-keep/`](raw/part-two-keep/) (`pta` main with
+the fix, `ptp` with part two).
+
+| Map | Walkers 10:00, keep / part two | Crystals 5:00 | Crystals 10:00 | Ceiling 10:00 |
+|---|---|---|---|---|
+| 1 | 66,908 / 45,019 | 6 / 9 | 13 / 7 | 72,217 / 59,452 |
+| 2 | 33,714 / 60,357 | 14 / 17 | 6 / 13 | 32,028 / 78,371 |
+| 3 | 50,215 / 64,373 | 11 / 15 | 10 / 15 | 50,257 / 73,195 |
+| 4 | 60,933 / 61,169 | 8 / 11 | 9 / 8 | 67,982 / 67,982 |
+| 5 | 44,127 / 44,341 | 10 / 10 | 7 / 8 | 76,934 / 76,934 |
+| 6 | 34,412 / 32,012 | 6 / 9 | 9 / 11 | 63,209 / 92,587 |
+
+- **Part two no longer falls apart.** Map 2 (seed ...29) is where it
+  spiralled on 11-30; on the keep fix it ended biggest of the six. Its
+  upkeep never rose over x1.00 on any map, while main with the fix sat at
+  x1.53 for 236 s on map 2 and 18 s on map 3. It flips its held set more
+  (96 to 230 changes in 10 minutes against 52 to 164), but the keep rule
+  now holds a crystal through a thin spell, so the flips no longer drop
+  the ceiling.
+- **Main with the fix still collapsed on map 2.** After 5:00 its slime
+  walked off its two big crystals (805 and 1,047 cells) until a handful of
+  cells were covered, so even the keep rule let them go (5:30 and 6:10); it packed the small crystals and
+  shrank to 33,714 on upkeep x1.53. A lost crystal still smells as faint
+  as a held one, so nothing drew it back: finding 1 above, which part two
+  is for.
+- **More crystals early, size mixed.** Part two held more crystals at
+  5:00 on 5 of 5 maps that differed (sign test p 0.06); at 10:00 it was
+  bigger on 4 of 6 (p 0.69; two by under 1%) and held more crystals on 4
+  of 6. Map 1 went the other way (45,019 against 66,908, 7 crystals
+  against 13); today's map 1 alone has given 67,200 and 43,400 in two
+  draws (food-flow batch 7), so one draw a map cannot settle it.
+- **Growth, not the ceiling, held several of these slimes back.** On maps
+  5 and 6 in both arms, and map 1 under part two, the ceiling at 10:00
+  stood 14,000 to 60,000 walkers over the slime: births, not crystals,
+  were the limit (the review's slot lottery).
+
+A larger paired census on Scott's GTX 1070 (part two against the keep
+census's `keep8` arm on every slime type's planet, 30 games) is queued
+behind the springs lab batch.
+
 ## The plan, in outline
 
 The full plan is the doc and its copy [`plan.md`](plan.md); its section

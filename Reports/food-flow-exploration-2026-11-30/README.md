@@ -21,7 +21,12 @@ second just to live.
 > Batch 7 (12-01 evening, six paired maps) then withdrew the far-crystal
 > finding: left alone, springs with today's pace held as much ground as today.
 > Scott then picked the same check on every slime type (card, 02:54Z); its
-> kit for his PC is in [census/](census/README.md). The doc for Scott:
+> kit for his PC is in [census/](census/README.md). It answered no: on every
+> type but the Sprawler and the Sleeper, springs left the slime a quarter to
+> half today's size at 10:00 (smaller on 29 of 31 paired maps, p 5e-7): deeper
+> planets land more walkers on the same crystal charge, so a fixed rate
+> starves them. A rate set at landing from today's density is the lab's next
+> test ([gpu-prototype.md](gpu-prototype.md#batch-8-every-slime-type)). The doc for Scott:
 > [Could the slime's size come from food?](https://claude.ai/artifact/XkXch3q1DsQggJeMS5P4pq).
 >
 > Also here: the brief the research agents worked from ([brief.md](brief.md)),
@@ -393,9 +398,34 @@ soldier walking past dropped it), the 5% applies again.
 Upkeep never rose over x1.00 after the fix. The slime still thins to about
 21,000 between 5:00 and 7:00, living along the map's edges with few walkers
 on its crystals, and then regrows: that part is the behaviour plan's, not
-the ceiling's. Still: [`stills/keep-map6.jpg`](stills/keep-map6.jpg). A
-paired check on every slime type and planet 2's six hard maps runs on
-Scott's PC from [`census/keep.ps1`](census/keep.ps1).
+the ceiling's. Still: [`stills/keep-map6.jpg`](stills/keep-map6.jpg).
+
+**The keep census (12-01, Scott's GTX 1070).** `ceiling_keep` 8 against 0,
+slime alone 10 minutes, on each slime type's planet (run seeds 1796057740
+to 42, default pip) and batch 7's six planet 2 maps on the hard pip: 60
+games from [`census/keep.ps1`](census/keep.ps1), one line a game in
+[`raw/census-keep.tsv`](raw/census-keep.tsv) (main at the fix, `266ef9b4`,
+with the `LARDER_BEHAVE` counter).
+
+- **It changes nothing on seven of the eight types.** The Drifter, Trunk,
+  Swarmer, Sporer, Sleeper, Grudge and Dozer ended within 8% of the old
+  rule on all 21 maps (16 within 3%), the drift a run takes after its first
+  still.
+- **On the Sprawler it helps where the collapse struck, and does not save
+  the maps that starve.** Seed 42 went from 18,288 walkers on upkeep x1.53
+  to 24,388 on x1.00; planet 2 maps 3 and 6 from 38,191 to 50,026 and from
+  21,483 to 28,413. Map 1 went the other way (67,625 against 46,687), as
+  wide as that map's own swing (67,200 and 43,400 in two draws of one
+  build). Map 2 collapsed in both arms (25,030 and 25,721, upkeep x1.53):
+  its slime walked off its big crystals entirely, which no keep threshold
+  holds ([behaviour plan](../slime-behaviour-plan-2026-11-30/README.md),
+  *Part two again*). Seeds 40 and 41 starved in both arms; in cloud draws
+  of both they were dying by 4:00 with their ceiling 2 to 4 times over
+  them: hunger, not the ceiling (the thread "Make every slime grow when
+  left alone" has them).
+- **Over all 30 pairs:** bigger at 10:00 on 12, smaller on 17, one tie
+  (both dead; p 0.46), more crystals on 7 and fewer on 8 (p 1). Upkeep
+  over x1.00 at 10:00: two games before, one after (map 2).
 
 ## Method and sources
 
