@@ -127,40 +127,91 @@ fn dps_text(v: f32) -> String {
     if v < 9.95 { format!("{v:.1}") } else { format!("{v:.0}") }
 }
 
+/// A gun's two numbers as the shop writes them (the owner's pick,
+/// 2026-12-01 22:15Z): standing, then walking in, "52 / 11"; a turret,
+/// which only stands, one.
+fn dps_pair(d: Dps) -> String {
+    match d.close {
+        Some(c) => format!("{} / {}", dps_text(d.stand), dps_text(c)),
+        None => dps_text(d.stand),
+    }
+}
+
+/// Words in their inks, drawn one after another (`draw_parts`).
+type Parts = Vec<(String, Rgba)>;
+
 /// The change a pick makes to the gun's estimate, as the shop words it:
-/// "+4 DPS" green, "-2 DPS" red, "DPS same" faint; None with nothing to
-/// say. The bool: no change.
-fn dps_words(now: Option<f32>, after: Option<f32>, no_room: bool) -> Option<(String, Rgba, bool)> {
+/// "+4 / -2 DPS" (standing, walking in; 12-01), each change in its own
+/// ink, green up and red down, "0" for a half that does not move; "+4
+/// DPS" for a turret; "DPS same" faint when nothing moves. Returns the
+/// parts, the pill's ink (green both up, red both down, faint mixed) and
+/// whether nothing changes; None with nothing to say.
+fn dps_parts(now: Option<Dps>, after: Option<Dps>, no_room: bool) -> Option<(Parts, Rgba, bool)> {
     let (a, b) = (now?, after?);
-    let d = b - a;
     // Under a twentieth of a point, or a twentieth of a percent: the same.
-    let (t, ink, same) = if d.abs() < 0.05_f32.max(0.0005 * a) {
-        ("DPS same".to_string(), FAINT, true)
-    } else if d > 0.0 {
-        (format!("+{} DPS", dps_text(d)), GOOD, false)
-    } else {
-        (format!("-{} DPS", dps_text(-d)), WORSE, false)
+    let one = |x: f32, y: f32| -> (String, Rgba, i8) {
+        let d = y - x;
+        if d.abs() < 0.05_f32.max(0.0005 * x) {
+            ("0".to_string(), FAINT, 0)
+        } else if d > 0.0 {
+            (format!("+{}", dps_text(d)), GOOD, 1)
+        } else {
+            (format!("-{}", dps_text(-d)), WORSE, -1)
+        }
     };
+    let st = one(a.stand, b.stand);
+    let cl = a.close.zip(b.close).map(|(x, y)| one(x, y));
+    if st.2 == 0 && cl.as_ref().is_none_or(|c| c.2 == 0) {
+        return Some((vec![("DPS same".to_string(), FAINT)], FAINT, true));
+    }
     // With no room in the gun it would go to the bag: what it would do
     // in the gun, in a quieter ink. (It said "no room" too until the
     // owner, 2026-11-28 08:37Z: "I don't need anything to say new bullet
     // vs swap or no room"; picking it tries it on, in the bag.)
-    if no_room {
-        return Some((t, if same { FAINT } else { with_alpha(ink, 0.7) }, same));
+    let q = |ink: Rgba| if no_room && ink != FAINT { with_alpha(ink, 0.7) } else { ink };
+    let pill = match &cl {
+        Some(c) if st.2 >= 0 && c.2 >= 0 => GOOD,
+        Some(c) if st.2 <= 0 && c.2 <= 0 => WORSE,
+        Some(_) => FAINT,
+        None => st.1,
+    };
+    let mut parts = vec![(st.0, q(st.1))];
+    if let Some(c) = cl {
+        parts.push((" / ".to_string(), FAINT));
+        parts.push((c.0, q(c.1)));
+        parts.push((" DPS".to_string(), q(if pill == FAINT { MUTED } else { pill })));
+    } else {
+        parts.push((" DPS".to_string(), q(st.1)));
     }
-    Some((t, ink, same))
+    Some((parts, pill, false))
 }
 
-/// `dps_words` as a pill whose right edge is at `right` and whose text
+/// `dps_parts`' words drawn left to right from `at`, each in its ink
+/// times `dim`, in at most `room`; where they do not fit, the standing
+/// change alone. Returns the width drawn.
+fn draw_parts(c: &mut Canvas, px: f32, at: (f32, f32), parts: &[(String, Rgba)], room: f32, dim: f32) -> f32 {
+    let w: f32 = parts.iter().map(|p| c.atlas.measure(Weight::SemiBold, px, &p.0)).sum();
+    if w > room && parts.len() > 2 {
+        let t = format!("{}{}", parts[0].0, parts[parts.len() - 1].0);
+        return c.text_fit(Weight::SemiBold, px, at, Align::Left, &t, room, with_alpha(parts[0].1, dim));
+    }
+    let mut x = at.0;
+    for (t, ink) in parts {
+        x += c.text(Weight::SemiBold, px, (x, at.1), Align::Left, t, with_alpha(*ink, dim));
+    }
+    x - at.0
+}
+
+/// `dps_parts` as a pill whose right edge is at `right` and whose text
 /// sits on `base`. Returns its width (0: nothing to say).
 #[allow(clippy::too_many_arguments)]
-fn dps_chip(c: &mut Canvas, now: Option<f32>, after: Option<f32>, no_room: bool, right: f32, base: f32, px: f32, s: f32, dim: f32) -> f32 {
-    let Some((text, ink, same)) = dps_words(now, after, no_room) else { return 0.0 };
-    let w = c.atlas.measure(Weight::SemiBold, px, &text) + 12.0 * s;
+fn dps_chip(c: &mut Canvas, now: Option<Dps>, after: Option<Dps>, no_room: bool, right: f32, base: f32, px: f32, s: f32, dim: f32) -> f32 {
+    let Some((parts, ink, same)) = dps_parts(now, after, no_room) else { return 0.0 };
+    let w = parts.iter().map(|p| c.atlas.measure(Weight::SemiBold, px, &p.0)).sum::<f32>() + 12.0 * s;
     let h = px + 8.0 * s;
     let r = Rect::new(right - w, base - px * 0.78 - 4.0 * s, w, h);
     c.rrect(r, h / 2.0, with_alpha(ink, if same { 0.10 } else { 0.16 } * dim));
-    c.text(Weight::SemiBold, px, (r.x + 6.0 * s, base), Align::Left, &text, with_alpha(ink, dim));
+    draw_parts(c, px, (r.x + 6.0 * s, base), &parts, w, dim);
     w
 }
 
@@ -711,9 +762,9 @@ impl StartMenu {
             let nw = c.text(Weight::SemiBold, 16.5 * s, (x, gy), Align::Left, gun_name, TEXT);
             let mut dps_w = 0.0;
             if let Some(d) = shop.dps {
-                let v = dps_text(d);
+                let v = dps_pair(d);
                 let vw = c.text(Weight::SemiBold, 15.0 * s, (x + lw, gy), Align::Right, &v, TEXT);
-                let lab = if shop.turrets { "est. DPS a turret" } else { "est. DPS a soldier" };
+                let lab = if shop.turrets || d.close.is_none() { "est. DPS a turret" } else { "est. DPS standing / walking in" };
                 let w2 = c.text(Weight::Medium, 12.5 * s, (x + lw - vw - 7.0 * s, gy), Align::Right, lab, MUTED);
                 dps_w = vw + 7.0 * s + w2 + 16.0 * s;
             }
@@ -823,10 +874,10 @@ impl StartMenu {
             let base = row_y - 6.0 * s;
             let mut right = x + lw;
             if let Some(d) = shop.dps {
-                let v = dps_text(d);
+                let v = dps_pair(d);
                 let vw = c.text(Weight::SemiBold, 14.0 * s, (right, base), Align::Right, &v, TEXT);
                 right -= vw + 6.0 * s;
-                let lab = if shop.turrets { "est. DPS a turret" } else { "est. DPS a soldier" };
+                let lab = if shop.turrets || d.close.is_none() { "est. DPS a turret" } else { "est. DPS standing / walking in" };
                 let short = "DPS";
                 let room = right - names_right - 16.0 * s;
                 let lw2 = c.atlas.measure(Weight::Medium, 12.5 * s, lab);
@@ -1446,12 +1497,18 @@ impl StartMenu {
                     // the design in the loadout shown, if it has one.
                     let (mine, this) = if which == ShopArea::Guns { (shop.base().0, if row.on { shop.base().0 } else { row.dps }) } else { (yours.and_then(|y| y.dps), row.dps) };
                     let Some(v) = this else { continue };
+                    // Green better both ways, red worse both ways (12-01:
+                    // standing / walking in).
+                    let cmp = |a: f32, b: f32| if a > b + 0.05 { 1 } else if a < b - 0.05 { -1 } else { 0 };
                     let ink = match mine {
-                        Some(m) if !row.on && v > m + 0.05 => GOOD,
-                        Some(m) if !row.on && v < m - 0.05 => WORSE,
+                        Some(m) if !row.on => match (cmp(v.stand, m.stand), v.close.zip(m.close).map_or(0, |(a, b)| cmp(a, b))) {
+                            (x, y) if x >= 0 && y >= 0 && x + y > 0 => GOOD,
+                            (x, y) if x <= 0 && y <= 0 && x + y < 0 => WORSE,
+                            _ => ENERGY,
+                        },
                         _ => ENERGY,
                     };
-                    c.text_fit(Weight::SemiBold, 14.0 * s, (area.x + name_w + col_w - 8.0 * s, mid), Align::Right, &dps_text(v), col_w - 8.0 * s, ink);
+                    c.text_fit(Weight::SemiBold, 14.0 * s, (area.x + name_w + col_w - 8.0 * s, mid), Align::Right, &dps_pair(v), col_w - 8.0 * s, ink);
                     continue;
                 }
                 let Some((_, f, v)) = row.bars.iter().find(|b| b.0 == *l) else { continue };
@@ -1668,7 +1725,7 @@ impl StartMenu {
                     ShopArea::Guns if !row.on => "this gun",
                     _ => "with it",
                 };
-                let t = format!("Est. DPS  {} now  \u{b7}  {} {with}", dps_text(now), dps_text(then));
+                let t = format!("Est. DPS  {} now  \u{b7}  {} {with}", dps_pair(now), dps_pair(then));
                 c.text_fit(Weight::Medium, 13.0 * s, (r.x + p, y + 12.0 * s), Align::Left, &t, iw - cw - 10.0 * s, MUTED);
             }
         }
@@ -1781,7 +1838,7 @@ impl StartMenu {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn hand_card(&self, row: &ShopRow, now: Option<f32>, mine: &[(String, f32, String)], r: Rect, fit: f32, hot: bool, focused: bool, c: &mut Canvas, s: f32) {
+    fn hand_card(&self, row: &ShopRow, now: Option<Dps>, mine: &[(String, f32, String)], r: Rect, fit: f32, hot: bool, focused: bool, c: &mut Canvas, s: f32) {
         // A card taller than `HAND_TALL` (`hand`, 11-24) draws its face up
         // to a seventh larger, and centres it in the height; never so much
         // larger that the hand's fullest card (`fit`, its height at the
@@ -1814,19 +1871,9 @@ impl StartMenu {
             c.icon(b, (bx, r.y + 16.0 * s), 15.0 * s, with_alpha(TEXT, 0.8 * dim.max(0.6)));
             bx += 21.0 * s;
         }
-        if let Some((t, ink, _)) = dps_words(now, row.dps, row.no_room) {
+        if let Some((parts, _, _)) = dps_parts(now, row.dps, row.no_room) {
             let room = r.right() - pad - c.atlas.measure(Weight::SemiBold, 17.0 * s, &row.price) - 8.0 * s - bx;
-            // "· no room" on a line of its own where the line has no room
-            // for it (Look D, 11-24: "-2.2 DPS · no ro…" at 4K).
-            let tail = " \u{b7} no room";
-            if t.ends_with(tail) && c.atlas.measure(Weight::SemiBold, 12.5 * s, &t) > room {
-                c.text_fit(Weight::SemiBold, 12.5 * s, (bx, r.y + 28.0 * s), Align::Left, t.trim_end_matches(tail), room, with_alpha(ink, dim.max(0.6)));
-                if row.state != "held" {
-                    c.text(Weight::SemiBold, 11.5 * s, (r.right() - pad, r.y + 46.0 * s), Align::Right, "NO ROOM", with_alpha(ink, 0.8 * dim.max(0.6)));
-                }
-            } else {
-                c.text_fit(Weight::SemiBold, 12.5 * s, (bx, r.y + 28.0 * s), Align::Left, &t, room, with_alpha(ink, dim.max(0.6)));
-            }
+            draw_parts(c, 12.5 * s, (bx, r.y + 28.0 * s), &parts, room, dim.max(0.6));
         }
         // Its stats as bars (the owner, 2026-11-22 08:53Z: "make visual
         // for speed range, etc"): a rolled bullet's own numbers; else only
@@ -1892,7 +1939,7 @@ impl StartMenu {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn shelf_row(&self, row: &ShopRow, now: Option<f32>, r: Rect, hot: bool, focused: bool, c: &mut Canvas, s0: f32) {
+    fn shelf_row(&self, row: &ShopRow, now: Option<Dps>, r: Rect, hot: bool, focused: bool, c: &mut Canvas, s0: f32) {
         // A taller row (`shelf`) draws its icon, name and price up to a
         // third larger, and its whole text where one sentence was cut.
         let tall = r.h > SHELF_H * s0 * 1.1;

@@ -2,7 +2,8 @@
 
 Raw output for the doc "Shop DPS: how it is worked out, and other ways"
 (https://claude.ai/artifact/U3xcmpqWtAMrRVZYS3snk1). Main at 64be342.
-Not a report yet: kept here so the numbers outlive the cloud session.
+The fit behind the shop's numbers (12-01 late) is in `../README.md`; the
+files below are the earlier runs.
 
 - `harness.patch`: the 11-27 CPU test (`dps_review_measure`, rounds.rs) and
   the DPS_PICK/DPS_MOCK keys (headless.rs), plus `DPS_EST=1` on `gunlab=`

@@ -62,6 +62,111 @@ fn fire_rate(gun: &Gun, rate_cards: f32, rules: &Rules) -> f32 {
 /// on it) with `cards` (the gun's, in firing order), under `rules` and
 /// `rr` (the run's), in damage a second.
 pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32 {
+    estimate_cal(gun, cards, rules, rr, Cal::NONE)
+}
+
+/// **Dials fitted in the game** (the owner's pick, 2026-12-01 22:15Z,
+/// "Fitted formula plus a test fight"; `Reports/shop-dps-2026-12-01/`):
+/// the formula above, with each of its parts scaled by what that part
+/// was worth in the real game. Each dial is fitted on one card alone in
+/// the gun lab's arena (6 soldiers, 30 s, 3 seeds), as kills a
+/// soldier-second alive against the plain rifle's on the same seed, the
+/// median of the three (a seed can run away: planet 3 walking in, Rate
+/// was 2.3, 2.1 and 5.2 times the rifle).
+///
+/// Why: the bare formula assumes every shot lands in solid slime, so a
+/// ring (Blast, Wide) counts as full and every pellet and extra shot as
+/// fresh slime. In the game a Blast near the squad is held
+/// (`Rounds::reaches_squad`), a wide ring is mostly bare ground, and the
+/// next shot lands where the last one cleared: Blast read 5.8x the rifle
+/// and killed 1x walking in, the scattergun read 2.4x and killed 1x.
+/// Rejected: a table of what each card does alone, multiplied for a deck
+/// (method B, 12-01): 25 times the runs and further off on combos
+/// (median x1.73 against x1.37), as multiplying misses how cards overlap.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Cal {
+    /// Shots a second count as (shots a second)^alpha.
+    pub alpha: f32,
+    /// A payload's kill ring past the strike (Blast, Bomb), times this.
+    pub ring: f32,
+    /// The plain bullet's pop (Wide, Scatter, Delay, Thick), times this.
+    pub pop: f32,
+    /// Each hit past the first (Pierce, a needle), times this.
+    pub pierce: f32,
+    /// Split pieces, times this.
+    pub split: f32,
+    /// Pellets and the gun's bullets a shot count as n^beta.
+    pub beta: f32,
+    /// A Bomb bullet's whole area, times this.
+    pub bomb: f32,
+}
+
+impl Cal {
+    /// The bare formula: every part counted whole.
+    pub const NONE: Cal = Cal { alpha: 1.0, ring: 1.0, pop: 1.0, pierce: 1.0, split: 1.0, beta: 1.0, bomb: 1.0 };
+
+    fn lerp(a: Cal, b: Cal, t: f32) -> Cal {
+        let l = |x: f32, y: f32| x + (y - x) * t;
+        Cal { alpha: l(a.alpha, b.alpha), ring: l(a.ring, b.ring), pop: l(a.pop, b.pop), pierce: l(a.pierce, b.pierce), split: l(a.split, b.split), beta: l(a.beta, b.beta), bomb: l(a.bomb, b.bomb) }
+    }
+}
+
+/// Which fight a number is for (the owner's pick, 12-01): the squad
+/// standing and firing at slime in range (the gun lab's arena), or
+/// walking straight into it (`arena=6:close`). The same gun differs
+/// most on blasts: up close most of them are held.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fight {
+    Stand,
+    Close,
+}
+
+/// A gun's damage a second as the shop shows it: standing, and walking in
+/// (None for a turret, which only stands).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Dps {
+    pub stand: f32,
+    pub close: Option<f32>,
+}
+
+/// The dials as fitted, by planet: (planet, standing, walking in). The
+/// planets between take a straight line between their neighbours; past
+/// the last, its dials (planets 6 to 12 are not measured yet: a planet-7
+/// fight takes a minute on the cloud's software GPU, so they wait for the
+/// GTX 1070).
+const FITS: [(u32, Cal, Cal); 3] = [
+    (1, Cal { alpha: 0.819, ring: 0.895, pop: 0.630, pierce: 1.170, split: 0.748, beta: 0.338, bomb: 0.423 }, Cal { alpha: 1.190, ring: 0.159, pop: 1.085, pierce: 2.830, split: 1.455, beta: 0.404, bomb: 0.403 }),
+    (3, Cal { alpha: 0.703, ring: 0.305, pop: 1.249, pierce: 0.714, split: 0.605, beta: 0.160, bomb: 0.237 }, Cal { alpha: 1.187, ring: 0.040, pop: 1.909, pierce: 0.998, split: 1.050, beta: 0.288, bomb: 0.101 }),
+    (5, Cal { alpha: 0.866, ring: 0.908, pop: 1.625, pierce: 1.189, split: 0.708, beta: 0.402, bomb: 0.299 }, Cal { alpha: 1.164, ring: 0.218, pop: 2.091, pierce: 0.627, split: 1.089, beta: 0.550, bomb: 0.105 }),
+];
+
+/// The fitted dials for planet `depth` and `fight`.
+pub fn dials(depth: u32, fight: Fight) -> Cal {
+    let pick = |f: &(u32, Cal, Cal)| if fight == Fight::Stand { f.1 } else { f.2 };
+    let d = depth as f32;
+    for w in FITS.windows(2) {
+        let (a, b) = (&w[0], &w[1]);
+        if depth <= b.0 {
+            let t = ((d - a.0 as f32) / (b.0 - a.0) as f32).clamp(0.0, 1.0);
+            return Cal::lerp(pick(a), pick(b), t);
+        }
+    }
+    pick(&FITS[FITS.len() - 1])
+}
+
+/// The shop's number: `estimate` with the dials fitted for planet `depth`
+/// (the one the shop's picks are for) and `fight`.
+pub fn fitted(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules, depth: u32, fight: Fight) -> f32 {
+    estimate_cal(gun, cards, rules, rr, dials(depth, fight))
+}
+
+/// Both of the shop's numbers for a soldier's gun.
+pub fn fitted_pair(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules, depth: u32) -> Dps {
+    Dps { stand: fitted(gun, cards, rules, rr, depth, Fight::Stand), close: Some(fitted(gun, cards, rules, rr, depth, Fight::Close)) }
+}
+
+/// `estimate` with each part scaled by `cal`.
+pub fn estimate_cal(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules, cal: Cal) -> f32 {
     let sc = SCALE;
     // The unit: the default rules' plain strike, capped as the game caps it.
     let unit = area((Rules::default().strike * sc).min(R_MAX));
@@ -69,9 +174,9 @@ pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f3
     let strike = want.min(R_MAX);
     let n = |k: Card| cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == k).count() as f32;
     // Past the cap the area comes back as shots (`Game::strike_over`).
-    let rate = fire_rate(gun, n(Card::Rate), rules);
-    let per_shot = shot_area(strike, cards, rules, rr);
-    rate * gun.shots.max(1) as f32 * per_shot / unit * DAMAGE
+    let rate = fire_rate(gun, n(Card::Rate), rules).powf(cal.alpha);
+    let per_shot = shot_area(strike, cards, rules, rr, cal);
+    rate * (gun.shots.max(1) as f32).powf(cal.beta) * per_shot / unit * DAMAGE
 }
 
 /// The slime one shot of `cards` clears if every bullet lands, by area
@@ -79,7 +184,7 @@ pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f3
 /// (a bullet's `Rules::strike`, a shell's blast, a spray spot's kill):
 /// each bullet in turn's strikes, kill bursts, pieces and what it
 /// carries, averaged over the cards' turn.
-fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32 {
+fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules, cal: Cal) -> f32 {
     let sc = SCALE;
     let n = |k: Card| cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == k).count() as f32;
     let pierce = n(Card::Pierce);
@@ -88,11 +193,11 @@ fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32
     // One bullet of cast `i`, landing: its strikes and kill bursts, and
     // what it carries out where it hits (`depth` stops a loop).
     #[allow(clippy::too_many_arguments)]
-    fn bullet(i: usize, all: &[Cast], strike: f32, pierce: f32, split: i32, rules: &Rules, rr: &RoundRules, sc: f32, depth: usize) -> f32 {
+    fn bullet(i: usize, all: &[Cast], strike: f32, pierce: f32, split: i32, rules: &Rules, rr: &RoundRules, sc: f32, depth: usize, cal: Cal) -> f32 {
         let Some(c) = all.get(i) else { return 0.0 };
         let shape = c.ammo.set.shape();
         let r = (strike * c.ammo.reach()).min(R_MAX) * shape.r;
-        let hits = 1.0 + pierce + shape.pierce as f32;
+        let hits = 1.0 + cal.pierce * (pierce + shape.pierce as f32);
         let kill: f32 = if c.payload == Card::Plain {
             // The plain bullet's pop (`rounds::plain_bursts`, 2026-11-22):
             // on the hit, it is the strike's own disc again, so only what
@@ -100,18 +205,19 @@ fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32
             // bursts sit off the hit; delayed (Delay, Thick), the slime
             // has flowed back, so all of it counts.
             let pop: f32 = plain_bursts(c, (0.0, 0.0), r, rr, sc).iter().filter(|b| b.kill).map(|b| area(b.r * sc)).sum();
-            if c.scatter || c.trigger.is_some() { pop } else { (pop - area(r)).max(0.0) }
+            cal.pop * if c.scatter || c.trigger.is_some() { pop } else { (pop - area(r)).max(0.0) }
         } else {
             // A payload's kill burst on the hit covers the strike's own
             // disc, so only the ring past it is new slime (the review
             // lane, 2026-11-22: Blast and Bomb read about a strike too
             // high a hit); a scattered burst sits off the hit and counts
             // whole.
-            bursts(c, (0.0, 0.0), rr, sc, 30.0)
-                .iter()
-                .filter(|b| b.kill)
-                .map(|b| if b.at.0.hypot(b.at.1) < 1e-3 { (area(b.r * sc) - area(r)).max(0.0) } else { area(b.r * sc) })
-                .sum()
+            cal.ring
+                * bursts(c, (0.0, 0.0), rr, sc, 30.0)
+                    .iter()
+                    .filter(|b| b.kill)
+                    .map(|b| if b.at.0.hypot(b.at.1) < 1e-3 { (area(b.r * sc) - area(r)).max(0.0) } else { area(b.r * sc) })
+                    .sum::<f32>()
         };
         // A needle lets a payload out at its first hit only and flies on
         // plain (`shots.rs`, `one_burst`); Pierce cards on another set
@@ -126,16 +232,17 @@ fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32
             pr *= rules.split_r;
             pieces += k * area(pr);
         }
-        let carried = if depth < 4 { c.child.map_or(0.0, |j| bullet(j as usize, all, strike, pierce, split, rules, rr, sc, depth + 1)) } else { 0.0 };
-        shape.pellets.max(1) as f32 * (hits * area(r) + kill_hits * kill + pieces + carried)
+        let carried = if depth < 4 { c.child.map_or(0.0, |j| bullet(j as usize, all, strike, pierce, split, rules, rr, sc, depth + 1, cal)) } else { 0.0 };
+        let bomb = if c.payload == Card::Bomb { cal.bomb } else { 1.0 };
+        bomb * (shape.pellets.max(1) as f32).powf(cal.beta) * (hits * area(r) + kill_hits * kill + cal.split * pieces + carried)
     }
     let turn = cycle(&all);
     if turn.is_empty() {
         // No cast: the plain bullet.
         let plain = casts(&[Card::Plain]);
-        bullet(0, &plain, strike, pierce, split, rules, rr, sc, 0)
+        bullet(0, &plain, strike, pierce, split, rules, rr, sc, 0, cal)
     } else {
-        turn.iter().map(|&id| volley(&all, id as usize - 1).into_iter().map(|j| bullet(j, &all, strike, pierce, split, rules, rr, sc, 0)).sum::<f32>()).sum::<f32>() / turn.len() as f32
+        turn.iter().map(|&id| volley(&all, id as usize - 1).into_iter().map(|j| bullet(j, &all, strike, pierce, split, rules, rr, sc, 0, cal)).sum::<f32>()).sum::<f32>() / turn.len() as f32
     }
 }
 
@@ -155,8 +262,15 @@ fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32
 ///
 /// Rate cards speed each style alike. Not counted, as for a gun: misses,
 /// a shell's flight (slime that moved away), spots on bare ground, and
-/// the cards that work over time.
-pub fn turret_estimate(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32 {
+/// the cards that work over time. From 12-01 with the standing dials for
+/// planet `depth` (`dials`): a turret stands and fires at what comes in
+/// range, the fight the standing fit measured.
+pub fn turret_estimate(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRules, depth: u32) -> f32 {
+    turret_estimate_cal(t, cards, rules, rr, dials(depth, Fight::Stand))
+}
+
+/// `turret_estimate` with each part scaled by `cal`.
+fn turret_estimate_cal(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRules, cal: Cal) -> f32 {
     let sc = SCALE;
     let b = &rules.build;
     let unit = area((Rules::default().strike * sc).min(R_MAX));
@@ -166,7 +280,7 @@ pub fn turret_estimate(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRule
         TurretKind::Hunter => b.hunter_blast * t.blast * sc,
         TurretKind::Sprayer => b.sprayer_plain * sc,
     };
-    turret_rate(t, cards, rules) * t.shots.max(1) as f32 * shot_area(strike, cards, rules, rr) / unit * DAMAGE
+    turret_rate(t, cards, rules).powf(cal.alpha) * (t.shots.max(1) as f32).powf(cal.beta) * shot_area(strike, cards, rules, rr, cal) / unit * DAMAGE
 }
 
 /// Shots (volleys, sweeps) a second of one turret of design `t` with
@@ -205,13 +319,16 @@ pub struct Profile {
     pub speed: f32,
     /// The spread at the target, dish cells (smaller is truer).
     pub spread: f32,
-    /// `estimate`: damage times rate.
-    pub dps: f32,
+    /// The shop's numbers (`fitted_pair`): standing, and walking in.
+    pub dps: Dps,
 }
 
-/// `Profile` of `gun` with `cards`, as `estimate` reads them.
-pub fn profile(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> Profile {
-    let dps = estimate(gun, cards, rules, rr);
+/// `Profile` of `gun` with `cards` for planet `depth`: the bars as
+/// `estimate` reads them (a shot's damage is the slime it can reach), the
+/// damage a second as fitted to the game (`fitted_pair`).
+pub fn profile(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules, depth: u32) -> Profile {
+    let bare = estimate(gun, cards, rules, rr);
+    let dps = fitted_pair(gun, cards, rules, rr, depth);
     let n = |k: Card| cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == k).count() as f32;
     let rate = fire_rate(gun, n(Card::Rate), rules);
     // The bullets fired in turn, and those beside them (`volley`).
@@ -219,7 +336,7 @@ pub fn profile(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> Pro
     let fired: Vec<usize> = cycle(&all).iter().flat_map(|&id| volley(&all, id as usize - 1)).collect();
     let mean = |f: &dyn Fn(&Cast) -> f32| if fired.is_empty() { 1.0 } else { fired.iter().map(|&j| f(&all[j])).sum::<f32>() / fired.len() as f32 };
     Profile {
-        damage: dps / rate,
+        damage: bare / rate,
         rate,
         range: gun.range * (1.0 + rules.range_card * n(Card::Range)) * mean(&|c| c.ammo.range()),
         speed: rules.bullet_speed * mean(&|c| c.ammo.speed()),
@@ -270,13 +387,13 @@ mod tests {
     fn a_turret_reads_on_the_guns_scale() {
         let (rules, rr) = (Rules::default(), RoundRules::default());
         let sentry = Turret::average(super::super::turrets::Family::Sentry);
-        let shot = turret_estimate(&sentry, &[], &rules, &rr) / turret_rate(&sentry, &[], &rules);
+        let shot = turret_estimate_cal(&sentry, &[], &rules, &rr, Cal::NONE) / turret_rate(&sentry, &[], &rules);
         assert!((shot - DAMAGE).abs() < 0.01, "a Sentry's shot is the rifle's: {shot}");
         // One every `turret_every` on average, as the game dithers it.
         let want = 1.0 / rules.build.turret_every;
         assert!((turret_rate(&sentry, &[], &rules) - want).abs() < 1e-4, "{} a second, want {want}", turret_rate(&sentry, &[], &rules));
         let mortar = Turret::average(super::super::turrets::Family::Mortar);
-        let shell = turret_estimate(&mortar, &[], &rules, &rr) / turret_rate(&mortar, &[], &rules);
+        let shell = turret_estimate_cal(&mortar, &[], &rules, &rr, Cal::NONE) / turret_rate(&mortar, &[], &rules);
         // Its strike's area over the bullet's: 3 cells against 2.5 is 14.4.
         let want = DAMAGE * (rules.build.mortar_blast / rules.strike).powi(2);
         assert!(shell > DAMAGE && (shell - want).abs() < 0.01, "a shell is its strike's area: {shell}, want {want}");
@@ -296,8 +413,8 @@ mod tests {
                 let mut last = 0.0;
                 for l in 0..=4 {
                     let armed = Gun { rate: g.rate / 0.85f32.powi(l), ..g };
-                    let p = profile(&armed, cards, &r, &rr);
-                    assert!(p.rate > last && p.dps > 0.0, "{:?} {cards:?} level {l}: {} after {last}", g.kind, p.rate);
+                    let p = profile(&armed, cards, &r, &rr, 1);
+                    assert!(p.rate > last && p.dps.stand > 0.0, "{:?} {cards:?} level {l}: {} after {last}", g.kind, p.rate);
                     last = p.rate;
                 }
             }
@@ -351,14 +468,72 @@ mod tests {
     fn a_profile_moves_with_its_cards() {
         let g = GunKind::Rifle.average();
         let (r, rr) = (Rules::default(), RoundRules::default());
-        let base = profile(&g, &[], &r, &rr);
+        let base = profile(&g, &[], &r, &rr, 1);
         assert!((base.damage - 10.0).abs() < 1e-3 && (base.rate - 1.0).abs() < 1e-3 && (base.range - 24.0).abs() < 1e-3);
         // A half-second gap is 7.5 ticks, fired as 7 or 8 (`Game::dither_ticks`):
         // 2 a second on average (1.875 while gaps were rounded, to 12-01).
-        assert!((profile(&g, &[Card::Rate], &r, &rr).rate - 2.0).abs() < 1e-3);
-        assert!(profile(&g, &[Card::Range], &r, &rr).range > base.range * 1.5);
-        assert!(profile(&g, &[Card::Blast], &r, &rr).damage > base.damage * 2.0);
-        assert!((profile(&g, &[Card::Rate], &r, &rr).damage - base.damage).abs() < 1e-3, "Rate fires faster, not harder");
+        assert!((profile(&g, &[Card::Rate], &r, &rr, 1).rate - 2.0).abs() < 1e-3);
+        assert!(profile(&g, &[Card::Range], &r, &rr, 1).range > base.range * 1.5);
+        assert!(profile(&g, &[Card::Blast], &r, &rr, 1).damage > base.damage * 2.0);
+        assert!((profile(&g, &[Card::Rate], &r, &rr, 1).damage - base.damage).abs() < 1e-3, "Rate fires faster, not harder");
+    }
+
+    /// The shop's numbers are fitted so the starting rifle stays 10 on
+    /// every planet in both fights: every dial scales a part the plain
+    /// rifle does not have, or a one (one shot a second, one bullet).
+    #[test]
+    fn the_fitted_rifle_is_ten_everywhere() {
+        let g = GunKind::Rifle.average();
+        let (r, rr) = (Rules::default(), RoundRules::default());
+        for depth in 1..=crate::mould::run::PLANETS {
+            let d = fitted_pair(&g, &[], &r, &rr, depth);
+            assert!((d.stand - 10.0).abs() < 1e-3 && (d.close.unwrap() - 10.0).abs() < 1e-3, "planet {depth}: {d:?}");
+        }
+    }
+
+    /// A Blast near the squad is held (`Rounds::reaches_squad`), so
+    /// walking in it is worth less than standing off, on every planet:
+    /// the reason the shop shows two numbers.
+    #[test]
+    fn a_blast_reads_lower_walking_in() {
+        let g = GunKind::Rifle.average();
+        let (r, rr) = (Rules::default(), RoundRules::default());
+        for depth in 1..=crate::mould::run::PLANETS {
+            let d = fitted_pair(&g, &[Card::Blast], &r, &rr, depth);
+            assert!(d.close.unwrap() < 0.8 * d.stand, "planet {depth}: {d:?}");
+        }
+    }
+
+    /// **What the game measured on planet 1** (2026-12-01, the gun lab's
+    /// arena, 6 soldiers, 30 s, seeds 1 to 3; `Reports/shop-dps-2026-12-01/`):
+    /// each card alone, and the scattergun bare, as kills a soldier-second
+    /// alive against the plain rifle's on the same seed, standing and
+    /// walking in, the median of the three. The shop's fitted number for
+    /// each is within a quarter
+    /// of it. If a change to the formula breaks this, refit the dials
+    /// (`raw/fit.py` there) rather than widen it.
+    #[test]
+    #[allow(clippy::approx_constant)] // Split walking in measured 3.14, not pi
+    fn the_fit_matches_the_game_on_planet_one() {
+        let (r, rr) = (Rules::default(), RoundRules::default());
+        let rifle = GunKind::Rifle.average();
+        let scatter = GunKind::Scatter.average();
+        let measured: [(&str, &Gun, &[Card], f32, f32); 8] = [
+            ("Rate", &rifle, &[Card::Rate], 1.76, 2.28),
+            ("Blast", &rifle, &[Card::Blast], 5.26, 1.76),
+            ("Wide", &rifle, &[Card::Wide], 1.51, 1.57),
+            ("Scatter", &rifle, &[Card::Scatter], 1.31, 1.78),
+            ("Pierce", &rifle, &[Card::Pierce], 2.17, 3.83),
+            ("Split", &rifle, &[Card::Split], 2.10, 3.14),
+            ("Bomb", &rifle, &[Card::Bomb], 0.42, 0.40),
+            ("scattergun", &scatter, &[], 1.05, 0.95),
+        ];
+        for (name, gun, cards, stand, close) in measured {
+            for (fight, want) in [(Fight::Stand, stand), (Fight::Close, close)] {
+                let got = fitted(gun, cards, &r, &rr, 1, fight) / fitted(&rifle, &[], &r, &rr, 1, fight);
+                assert!(got < want * 1.25 && got > want / 1.25, "{name} {fight:?}: the shop says {got:.2} the rifle, the game {want:.2}");
+            }
+        }
     }
 
     #[test]
