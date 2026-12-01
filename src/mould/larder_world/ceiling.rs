@@ -43,6 +43,11 @@
 //!   and the other eleven gave it no reason to grow
 //!   (`Reports/slime-behaviour-plan-2026-11-30/`). At least its landing
 //!   walkers on the crystals it landed on.
+//! - Each second it tells the world which crystals it holds
+//!   (`World::set_held`, 2026-12-01, the behaviour plan's part two): one
+//!   it does not hold lays its full scent and draws specks, so the slime
+//!   is drawn back to the crystals it lost; an unguarded one is taken at
+//!   `CEILING_UNGUARDED_MOST` covered cells at most.
 //!
 //! Rejected:
 //! - The first cut (#659, 11-21): the ceiling from the crystal *cells* it
@@ -93,9 +98,11 @@ pub const CEILING_LET_GO: f64 = 0.05;
 /// rim and no squad building on it, the cover a crystal needs is at most
 /// this share of the slime's walkers (`CEILING_LET_GO_SLIME` to keep it,
 /// or since 12-01 only `Rules::ceiling_keep` cells), and at least
-/// `CEILING_LEAST_CELLS` cells. Only a small slime ever meets
-/// these before `CEILING_HELD`: at 25,000 walkers the floor is 125 cells,
-/// over the 91 its planet 2 home (905 cells) needed anyway.
+/// `CEILING_LEAST_CELLS` cells, and since 12-01 at most
+/// `CEILING_UNGUARDED_MOST` to take. At 25,000 walkers this share is 125
+/// cells, over the 91 its planet 2 home (905 cells) needed anyway, so on
+/// its own it only ever helped a small slime; the 40-cell cap is what lets
+/// a big one take a big crystal.
 ///
 /// Why: the cover a crystal needs was only a share of its own cells, which
 /// a slime shot down to a fraction of its size could not meet on its big
@@ -123,6 +130,29 @@ pub const CEILING_LET_GO_SLIME: f64 = 0.0025;
 /// The fewest covered cells that take or keep an unguarded crystal: a
 /// walker or two wandering onto one do not.
 pub const CEILING_LEAST_CELLS: f64 = 8.0;
+
+/// The most covered cells an unguarded crystal needs to be taken, however
+/// big the slime and the crystal (2026-12-01, the behaviour plan's part
+/// two, with `World::set_held`: a crystal the slime does not hold smells
+/// full and draws its specks, so it comes back to the ones it lost).
+///
+/// Why: with `CEILING_HELD_SLIME` alone the need grew with the slime, so a
+/// big slime needed ever more cover on a big crystal: on planet 2 alone
+/// (11-30, the build of #1015, 60,000 walkers) its 905-cell crystal sat at
+/// 35 covered cells against 91 needed and its 625-cell one at 27 against
+/// 63. Forty cells is a crystal's worth of threads crossing it, held for
+/// the 5 s of `CEILING_SMOOTH`. Keeping one is `Rules::ceiling_keep`'s.
+///
+/// Measured with part two's scent and specks (Scott's GTX 1070, 12-01, 30
+/// paired games against main with `ceiling_keep`, slime alone 10 minutes,
+/// every slime type's planet and planet 2's six hard maps): more crystals
+/// held at 10:00 on 17 of the 22 games that differed (sign test p 0.02),
+/// size unchanged (bigger on 17 of 29, p 0.46; two games 29% smaller, the
+/// Trunk and the Grudge on run seed 1796057742). Built and parked on
+/// 11-30, before `ceiling_keep`: then the held set flipped fast enough to
+/// drop the ceiling under the slime on one map (the behaviour plan's
+/// *Part two, parked*); with the keep rule its upkeep never rose there.
+pub const CEILING_UNGUARDED_MOST: f64 = 40.0;
 
 /// Game seconds in a row the squad must guard a crystal before the slime,
 /// spread thin over it, lets it go (`Rules::ceiling_keep`, 12-01): a
@@ -250,6 +280,14 @@ impl<W: World> Game<W> {
             let guard = if keep { c.guard_for.get(j).is_none_or(|&t| t >= CEILING_GUARD_HOLD) } else { guarded.get(j).copied().unwrap_or(true) };
             if !first && !guard {
                 let slime = if keep { r.ceiling_keep as f64 } else { (mould as f64 * if *hold { CEILING_LET_GO_SLIME } else { CEILING_HELD_SLIME }).max(CEILING_LEAST_CELLS) };
+                // To take, at most `CEILING_UNGUARDED_MOST` cells, however
+                // big the slime and the crystal; with no keep rule, to keep
+                // at most half that (or a big slime's crystal, taken at 40
+                // and let go under its share of the slime, 45 cells at
+                // 60,000 walkers on 905, would flip every second: the
+                // review, 12-01).
+                let most = if *hold { CEILING_UNGUARDED_MOST * CEILING_LET_GO / CEILING_HELD } else { CEILING_UNGUARDED_MOST };
+                let slime = if keep { slime } else { slime.min(most) };
                 need = need.min(slime);
             }
             // The endless mode's nests are its sources, held whether the
@@ -317,6 +355,10 @@ impl<W: World> Game<W> {
         // pace of 0.5% (run seed 1, the first try).
         c.cap = if r.ceiling_pace > 0.0 { c.now.min((living as f64 * (1.0 + r.ceiling_pace as f64) + 1.0).ceil() as u32) } else { c.now };
         self.world.set_ceiling(c.cap.max(1));
+        // The scent and the specks read which crystals it holds (engine.wgsl
+        // `pile_dim`, `roam_pick`): one it does not hold smells full and
+        // draws specks (`World::set_held`, 12-01).
+        self.world.set_held(&c.holding);
         // A broken slime starves on its own rule (`check_broken`), which
         // saves and gives back the upkeep it found.
         if self.broken.is_some() {
