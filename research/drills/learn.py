@@ -66,12 +66,10 @@ def win_model(d):
 def branch_obs(path):
     """(game, save, at, alt) -> (start row, end row) from `branch-obs` lines."""
     out = {}
-    for l in open(path, encoding="utf-8", errors="replace"):
+    for cur, l in lines(path):
         if "branch-obs alt=" not in l:
             continue
-        head = l.split("branch-obs alt=")[0].split()
-        game = head[0] if head else ""
-        save = head[1] if len(head) > 1 else game
+        game, save = key_of(l, "branch-obs alt=", cur)
         rest = l.split("branch-obs alt=")[1]
         alt = rest.split()[0]
         at = float(re.search(r" at=(-?[\d.]+)", rest)[1])
@@ -92,15 +90,35 @@ def obs_rows(d):
     return out
 
 
+GAME = re.compile(r"league-(\d+-\d+-[a-z]+)-\d+s")
+
+
+def lines(path):
+    """Each line with its game (STEP-SEED-PIP): a script's prefix, else the
+    last `league-save` path above it (the PC's drill runner writes no
+    prefix; a game's saves are written before its branches)."""
+    game = ""
+    for l in open(path, encoding="utf-8-sig", errors="replace"):
+        if l.startswith("league-save "):
+            m = GAME.search(l)
+            game = m[1] if m else game
+        yield game, l
+
+
+def key_of(l, tag, game):
+    head = l.split(tag)[0].split()
+    g = head[0] if head else game
+    save = head[1] if len(head) > 1 else g
+    return g, save
+
+
 def branches(path):
     """(save key, alt) -> mean outcome numbers over reps, and the save's second."""
     acc = defaultdict(list)
-    for l in open(path, encoding="utf-8", errors="replace"):
-        if " branch alt=" not in l and not l.startswith("branch alt="):
+    for cur, l in lines(path):
+        if "branch alt=" not in l:
             continue
-        head = l.split("branch alt=")[0].split()
-        game = head[0] if head else ""
-        save = head[1] if len(head) > 1 else game
+        game, save = key_of(l, "branch alt=", cur)
         alt = l.split("branch alt=")[1].split()[0]
         n = {k: float(v) for k, v in NUM.findall(l)}
         acc[(game, save, n.get("at", 0.0), alt)].append(n)
