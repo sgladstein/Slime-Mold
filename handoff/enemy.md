@@ -10,8 +10,9 @@ From the 12-01 every-type census (Sprawler died on 2 of 4 maps, Dozer
 [report](../Reports/slime-grows-alone-2026-12-01/README.md). Built on
 branch `claude/project-thread-oii69y`: the Dozer dreams at 0.0003
 (`run::DOZER_KEYS`; its sleepers died at ~720 a second, it budded ~50).
-Its 10-minute paired check (`raw/alone.ps1 -Tiers 12 -Arms
-"still,still+dream=0.0003"`) is queued on the 1070 through Engine. The
+Its 10-minute paired check on the 1070 (still squad): ahead on 4 of 4
+seeds (141k-194k → 214k-287k), above its landing on 2; a bigger `dream`
+is the lever if it should grow faster. The
 Grudge grows from 1:00 on every map; its landing die-off (head start
 spends the off-crystal walkers' start energy) is the depth question the
 springs work owns. The Sprawler dies on the maps that roll the wind

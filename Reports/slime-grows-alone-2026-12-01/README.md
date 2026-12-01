@@ -43,8 +43,14 @@ it (only off the crystals' scent, at no cost, under the ceiling). Its field
 then grows from its edge. Rejected: `sleep_death` 0, which also grows it
 but lands it 25% bigger, since planet 12 grows 60 s alone before the squad
 lands. The Sleeper keeps its trait in kind (ten times the rate) and its
-card. The paired 10-minute check on four seeds runs on the 1070
-(`alone.ps1 -Tiers 12 -Arms "still,still+dream=0.0003"`).
+card. The paired 10-minute check on four seeds on the 1070
+(`alone.ps1 -Tiers 12 -Arms "still,still+dream=0.0003"`, build 8c93f4f,
+branch `curve-out` a882f06eb), still squad, 10:00 against landed: seed
+40 141,488 → 286,951 (276,547); 41 109,350 → 214,156 (281,945); 42
+119,377 → 273,737 (247,573); 43 193,694 → 269,593 (323,298). Dream is
+ahead on 4 of 4 (sign test p 0.0625) and above its landing on 2; on 41
+and 43 it is still under it at 10:00, so a bigger `dream` is the next
+lever if the Dozer should take more ground sooner.
 
 ## The Grudge (planet 10): the landing outruns its food, then it grows
 
