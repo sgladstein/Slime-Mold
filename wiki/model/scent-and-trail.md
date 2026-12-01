@@ -2,7 +2,7 @@
 title: Scent and trail fields
 kind: mechanism
 status: open
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - Reports/lab-hunt-2026-11-26/README.md
   - Reports/lab-walker-sort-2026-11-24/README.md
@@ -97,7 +97,11 @@ changed no game; with the charge the planet 2 bots fell sooner on 10 of
   charge left), then the squad's pumps and soldiers, every calm walker
   reads it at 0.3 or its hunger, and the Sprawler's fed walkers no longer
   back off a free crystal; a lost crystal still smells as faint as a held
-  one. Next: crystals it does not hold smell full, specks that arrive. Its
+  one. Its second part (crystals it does not hold smell full from a held
+  word the CPU writes each second, specks aim only at those, an unguarded
+  crystal taken with 40 covered cells) was built and parked 11-30: on a
+  second seed it lost six crystals in ten seconds between 5:00 and 7:00 and
+  starved to 26-36k (*Part two, parked*). Its
   review
   found the Sprawler's fed walkers, 79% of the body by 10:00, read the
   crystals' scent backwards (`thread_shuttle`), and specks are held to the
