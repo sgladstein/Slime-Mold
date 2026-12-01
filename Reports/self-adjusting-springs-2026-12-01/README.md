@@ -152,3 +152,40 @@ The body reads the same up close: the same goo, the same fed shine, the
 heart the same. Carry sits a little thicker over its crystals, and at
 10:00 it fills the right half more evenly and has not yet reached the
 top left strip.
+
+### Round two results (Scott's 1070, 12-01 17:00-19:20Z, all 160 exit 0)
+
+Raw: [`raw/round2-summary-0-1d9ab6965.txt`](raw/round2-summary-0-1d9ab6965.txt)
+(today's arms) and [`raw/round2-summary-1-1d9ab6965.txt`](raw/round2-summary-1-1d9ab6965.txt)
+(carry's). Carry against today at 10:00, paired seeds (both dead dropped):
+
+| Case | Carry bigger / smaller | Sign p | Median carry / today |
+|---|---|---|---|
+| Sleeper and Dozer, alone | 6 / 2 | 0.29 | 1.03 |
+| Half cut at 5:00 | 9 / 14 | 0.41 | 0.92 |
+| Drain at 5:00 | 6 / 17 | 0.035 | 0.87 |
+| Greedy squad | 9 / 14 | 0.41 | 0.86 |
+
+- **Sleeper 0.99-1.03, Dozer 0.93-1.20**, and the Dozer held 30-41
+  crystals against today's 18-30. The sleeping types are fine.
+- **Cuts show more and stick more.** A half cut at 5:00 shows at 5:10 as a
+  40% drop with carry against 29% today (median of 23 and 22: today refills
+  from its bank within the second), and by 10:00 carry is back to 1.09 of
+  its size before the cut against today's 1.24.
+- **Drains show.** After the crystal it covers most is emptied at 5:00,
+  today's slime still grew to 1.31 of its 4:50 size by 10:00 (fell on 5 of
+  22); carry's to 1.07 (fell on 10 of 23). The only significant difference
+  in the census (p 0.035) is the one the design wants: taking food shrinks
+  it.
+- **Against the greedy squad** carry is smaller on planet 1 (Drifter
+  0.66-0.76; the squad lives in both) and about even elsewhere (the squad
+  dies in both from planet 2 on). The Sprawler died on all four seeds today
+  and lived on three with carry (9,058 to 27,196).
+- These runs are on main before #1037 (the Sprawler's wind and barren fix,
+  the Dozer's dream) and #1040 (part two), so the Sprawler's deaths in
+  today's arm are partly what #1037 fixed.
+
+**Reading:** carry plays at today's sizes on every type (medians 0.86 to
+1.03), with no hand number per type, and makes cuts and drains count more.
+It bends "no banking" by letting a walker hold up to two birth energies,
+where today's bank has no cap.
