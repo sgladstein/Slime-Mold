@@ -1544,7 +1544,8 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
                 eprintln!("EDGE t {:.1} {d}", g.time());
             }
         }
-    }
+    }    // A drill's forced move (`branch::move_turn`), over all of the above.
+    branch::move_turn(g);
 }
 
 /// The plan's turn (`strat_hand`).

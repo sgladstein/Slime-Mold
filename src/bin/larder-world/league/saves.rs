@@ -19,7 +19,10 @@
 //!   and spread. An alternative is plan dials (`key=value` joined by `,`)
 //!   added to the saved plan, plus `force=POSTURE[:SECS]` to hold one
 //!   commander posture (`think::Posture`) for SECS (the horizon if not
-//!   given); `-` plays the saved plan as it was.
+//!   given), plus `move=DX:DY[:SECS]` to send the main squad to the obs
+//!   grid's cell DX, DY (half a range a cell, -3 to 3) and keep it there
+//!   for SECS (10 if not given; `strat::branch::move_turn`); `-` plays the
+//!   saved plan as it was.
 //!
 //! On software Vulkan (lavapipe) a branch is an exact replay: three
 //! repeats of an alternative, in one process or in two, matched to the
@@ -248,18 +251,32 @@ struct Alt {
     name: String,
     dials: Vec<(String, String)>,
     force: Option<(String, f32)>,
+    /// `move=DX:DY[:SECS]`: the cell and seconds of a forced move
+    /// (`strat::branch::force_move`).
+    mv: Option<(i32, i32, f32)>,
 }
+
+/// A forced move's seconds when `move=` names none: level 3's choices
+/// are judged over 3-20 s.
+const MOVE_SECS: f32 = 10.0;
 
 fn parse_alts(v: &str, horizon: f32) -> Result<Vec<Alt>, String> {
     let mut out = Vec::new();
     for a in v.split(';').map(str::trim).filter(|a| !a.is_empty()) {
-        let mut alt = Alt { name: a.to_string(), dials: Vec::new(), force: None };
+        let mut alt = Alt { name: a.to_string(), dials: Vec::new(), force: None, mv: None };
         for w in a.split(',').map(str::trim).filter(|w| !w.is_empty() && *w != "-") {
             let (k, x) = w.split_once('=').ok_or_else(|| format!("alts: {w} is not key=value (a preset would replace the whole plan)"))?;
             if k == "force" {
                 let (p, s) = x.split_once(':').map_or((x, None), |(p, s)| (p, Some(s)));
                 let secs = s.map_or(Ok(horizon), |s| s.parse::<f32>().map_err(|e| format!("alts: {w}: {e}")))?;
                 alt.force = Some((p.to_string(), secs));
+            } else if k == "move" {
+                let bad = || format!("alts: {w}: move=DX:DY[:SECS], DX and DY whole cells from -{r} to {r}", r = strat::branch::MOVE_REACH);
+                let mut it = x.split(':');
+                let cell = |s: Option<&str>| s.and_then(|s| s.parse::<i32>().ok()).filter(|c| c.abs() <= strat::branch::MOVE_REACH);
+                let (dx, dy) = (cell(it.next()).ok_or_else(bad)?, cell(it.next()).ok_or_else(bad)?);
+                let secs = it.next().map_or(Ok(MOVE_SECS.min(horizon)), |s| s.parse::<f32>().map_err(|_| bad()))?;
+                alt.mv = Some((dx, dy, secs));
             } else {
                 // Checked here, so a bad dial fails before a GPU world is built.
                 Plan::parse(w)?;
@@ -269,7 +286,7 @@ fn parse_alts(v: &str, horizon: f32) -> Result<Vec<Alt>, String> {
         out.push(alt);
     }
     if out.is_empty() {
-        out.push(Alt { name: "-".into(), dials: Vec::new(), force: None });
+        out.push(Alt { name: "-".into(), dials: Vec::new(), force: None, mv: None });
     }
     Ok(out)
 }
@@ -403,6 +420,7 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
     drv.last_sec = m.last_sec;
     strat::arm_groups(r);
     strat::branch::restore_memory(&m.mem, &drv.hand, &alt.dials, alt.force.as_ref().map(|(p, s)| (p.as_str(), m.at + s)))?;
+    strat::branch::force_move(alt.mv);
     let load_ms = t0.elapsed().as_secs_f32() * 1e3;
     let obs_start = strat::branch::last_obs();
     let t1 = std::time::Instant::now();
@@ -460,6 +478,15 @@ mod tests {
         // A preset would replace the whole plan; a dial that is not one fails.
         assert!(parse_alts("rush", 60.0).is_err());
         assert!(parse_alts("nodial=1", 60.0).is_err());
+        // A forced move: a grid cell, its seconds (10, or the horizon if
+        // shorter), and nothing outside the 7x7 grid.
+        let m = parse_alts("move=2:-1;move=0:0:4;edge=1.2,move=-3:3", 6.0).unwrap();
+        assert_eq!(m.iter().map(|a| a.mv).collect::<Vec<_>>(), [Some((2, -1, 6.0)), Some((0, 0, 4.0)), Some((-3, 3, 6.0))]);
+        assert_eq!(m[2].dials, [("edge".to_string(), "1.2".to_string())]);
+        assert_eq!(parse_alts("move=1:1", 60.0).unwrap()[0].mv, Some((1, 1, 10.0)));
+        assert!(parse_alts("move=4:0", 60.0).is_err());
+        assert!(parse_alts("move=1", 60.0).is_err());
+        assert!(parse_alts("move=a:b", 60.0).is_err());
     }
 
     #[test]
