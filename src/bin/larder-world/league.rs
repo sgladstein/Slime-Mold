@@ -18,6 +18,11 @@
 //! - `save_at=T1/T2 saves=DIR` on either job saves the game at those
 //!   seconds; `branch=FILE alts=A;B reps=K horizon=H` plays alternatives
 //!   from a save (`league/saves.rs`, 2026-11-30).
+//! - `decided=SHARE:SECS` (training runs only, off by default): a game
+//!   whose slime has stayed at or below SHARE of its peak for SECS game
+//!   seconds, with no live heart and a soldier standing, ends there and
+//!   reads `how=decided ended=decided won=1` (`play`). A run job stops at
+//!   such a planet, as at any planet not won.
 //!
 //! A plan that starts `util:` is the utility bot's weights (`utility.rs`)
 //! with its own `shop` and `cards`; any other is the strategy bot's.
@@ -44,6 +49,25 @@ use slime_mould::mould::turrets::TurretKind;
 use slime_mould::mould::larder_world::QUICK;
 
 pub(super) mod saves;
+
+thread_local! {
+    /// `decided=SHARE:SECS` (2026-11-30, training only, off by default):
+    /// end a league game the squad has as good as won (`play`).
+    static DECIDED: std::cell::Cell<Option<(f32, f32)>> = const { std::cell::Cell::new(None) };
+}
+
+/// Reads `decided=SHARE:SECS` (`play`): SHARE of the slime's peak, held
+/// SECS game seconds.
+pub(super) fn set_decided(v: &str) -> Result<(), String> {
+    let (a, b) = v.split_once(':').ok_or("decided=SHARE:SECS, such as decided=0.01:30")?;
+    let share: f32 = a.parse().map_err(|_| format!("decided=: SHARE a number (got {a})"))?;
+    let hold: f32 = b.parse().map_err(|_| format!("decided=: SECS a number (got {b})"))?;
+    if !(0.0..1.0).contains(&share) || hold.is_nan() || hold < 0.0 {
+        return Err(format!("decided=: SHARE in 0..1 and SECS 0 or more (got {v})"));
+    }
+    DECIDED.set(Some((share, hold)));
+    Ok(())
+}
 
 /// The unlocks a plan may build with, as `Run::has` keys.
 const UNLOCKS: [&str; 9] = ["walls", "turret", "mortar", "sprayer", "hunter", "blast", "mine", "cord", "gas"];
@@ -571,6 +595,23 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     // 11-24: 109 s from 1:00 while the bot cut 16,452 to 13,468).
     let (mut low, mut harvested, mut moved, mut stall) = (start_mould, 0.0f32, 0.0f32, 0.0f32);
     let mut origin_low = u32::MAX;
+    // **A decided game ended early** (`decided=SHARE:SECS`, 2026-11-30,
+    // for training runs only; off by default): once the slime is at or
+    // below SHARE of its peak, with no live heart and a soldier standing,
+    // and has held there SECS game seconds without rising, the game stops
+    // and reads `how=decided won=1` with `secs` the cut. In 1,813 curve
+    // games (`origin/curve-out`) a 1% slime held 30 s met no game that
+    // was then lost, and cut 186 of 762 wins, about 12% of the wall time;
+    // a single moment under 1-2% met 4-6 losses (Hard steps 7-8, the squad
+    // wiped after the slime was cut to under 1%), hence the hold. Rows with
+    // it are not ordinary wins: `curve_table.py` leaves them out.
+    let decided = DECIDED.get();
+    let (mut held_from, mut held_mould, mut cut) = (None::<f32>, 0usize, None::<f32>);
+    // Where the wall time went (2026-11-30): the bot's moves, the game's
+    // steps (the rules and the GPU), and of those the waits on the GPU.
+    // The waits before the loop (the slime's head start) are left out.
+    let (mut t_bot, mut t_step) = (0.0f64, 0.0f64);
+    let wait0 = app.game.as_ref().map_or(0.0, |g| g.world.wait_ms);
     let t0 = std::time::Instant::now();
     loop {
         app.follow_mission();
@@ -594,8 +635,22 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         }
         let g = app.game.as_mut().unwrap();
         let sec = g.world.ticks() / g.rules.tps as u64;
-        if drv.moves(g) {
+        let tb = std::time::Instant::now();
+        let turn = drv.moves(g);
+        t_bot += tb.elapsed().as_secs_f64();
+        if turn {
             peak_mould = peak_mould.max(g.mould);
+            if let Some((share, hold)) = decided {
+                let low_now = (g.mould as f32) <= share * peak_mould as f32 && g.stand.live.filter(|h| h.origin).is_none() && g.alive() >= 1;
+                if !low_now || held_from.is_none() || g.mould > held_mould {
+                    held_from = low_now.then_some(since);
+                }
+                held_mould = g.mould;
+                if held_from.is_some_and(|f| since - f >= hold) {
+                    cut = Some(since);
+                    break;
+                }
+            }
             let members = g.stand.live.filter(|h| h.origin).map(|h| h.members);
             let worn = members.is_some_and(|n| n < origin_low);
             let lower = (g.mould as f32) < 0.99 * low as f32;
@@ -630,8 +685,10 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
                 fell.push(format!("{}:{}/{}/{}", sec, g.soldiers.len() - g.alive(), g.fell_bitten, g.fell_burned));
             }
         }
+        let ts = std::time::Instant::now();
         app.step(step);
         app.settle();
+        t_step += ts.elapsed().as_secs_f64();
         if let Some(dir) = &film {
             let t = app.game.as_ref().unwrap().time();
             while film_at.last().is_some_and(|&a| t >= a) {
@@ -643,8 +700,9 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let g = app.game.as_ref().unwrap();
     let verdict = app.mission.as_ref().and_then(|m| m.verdict);
     let stars = verdict.map_or(0, |v| v.stars);
-    let end = verdict.map_or(g.time(), |v| v.at);
+    let end = cut.unwrap_or_else(|| verdict.map_or(g.time(), |v| v.at));
     let how = match (verdict, g.end) {
+        _ if cut.is_some() => "decided",
         (Some(v), _) if v.stars > 0 => "won",
         (Some(_), _) | (None, Some(_)) => "lost",
         (None, None) => "open",
@@ -653,6 +711,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     // planet held on to the stalemate limit apart from one won by its goal;
     // `how` still counts both as won, as the run does).
     let ended = match (verdict.map(|v| v.cause), g.end) {
+        _ if cut.is_some() => "decided",
         (Some(Cause::Goal), _) => "goal",
         (Some(Cause::Cap), _) => "held",
         (Some(Cause::SquadWiped), _) => "squad",
@@ -699,7 +758,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         l.seed,
         l.tier.name(),
         r.pip().name().to_lowercase(),
-        u8::from(how == "won"),
+        u8::from(how == "won" || how == "decided"),
         g.killed,
         g.turret_killed,
         g.mortar_killed,
@@ -755,6 +814,13 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     // Turns in each fire mode and spread changes (`Plan::stance`,
     // `Plan::spread`): volley/free/defend/hold/spreads.
     let line = if spec.contains("stance=1") || spec.contains("spread=1") { format!("{line} fight={}", strat::fire_modes()) } else { line };
+    // The wall time's split, in seconds, last so readers that stop at
+    // `wall=` or compare lines can cut it off; and the early end's key.
+    let line = format!("{line} t_bot={t_bot:.1} t_step={t_step:.1} gpu_wait={:.1}", (g.world.wait_ms - wait0) / 1e3);
+    let line = match decided {
+        Some((share, hold)) => format!("{line} decided={share}:{hold}"),
+        None => line,
+    };
     // The commander's observations with this game's outcome (`LARDER_OBS`,
     // `strat/think.rs`), one file a game, for the danger net.
     if let (Ok(dir), Some((head, rows))) = (std::env::var("LARDER_OBS"), strat::observations()) {
@@ -763,7 +829,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
             let mut h = std::collections::hash_map::DefaultHasher::new();
             spec.hash(&mut h);
             let name = format!("{dir}/obs-{}-{}-{}-{:08x}.csv", r.depth, r.seed, r.pip().name().to_lowercase(), h.finish() as u32);
-            let won = u8::from(how == "won");
+            let won = u8::from(how == "won" || how == "decided");
             // The planet's step, pip and landing bank on every row (11-30
             // review: the net was never told how hard a planet is).
             let kit = format!("{},{},{:.0}", r.depth, r.pip().name().to_lowercase(), g.ledger.start);
@@ -783,7 +849,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
             let mut h = std::collections::hash_map::DefaultHasher::new();
             spec.hash(&mut h);
             let name = format!("{dir}/bld-{}-{}-{}-{:08x}.csv", r.depth, r.seed, r.pip().name().to_lowercase(), h.finish() as u32);
-            let won = u8::from(how == "won");
+            let won = u8::from(how == "won" || how == "decided");
             let secs = |t: Option<u64>| t.map_or(String::new(), |t| format!("{:.0}", g.at_secs(t)));
             let body: String = rows
                 .iter()

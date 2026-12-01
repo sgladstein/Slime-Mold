@@ -44,6 +44,17 @@ def rows(paths):
     return out
 
 
+def ordinary(games):
+    """The games played to their end: a game the league's training key
+    `decided=` cut early (`how=decided`, 2026-11-30) is neither a win with a
+    true time nor a loss, so it is left out of every count here, and said."""
+    cut = [g for g in games if g["how"] == "decided"]
+    if cut:
+        print(f"_{len(cut)} rows cut early by `decided=` (training runs) left out; curve rows come from runs without it._")
+        print()
+    return [g for g in games if g["how"] != "decided"]
+
+
 def median(xs):
     xs = sorted(xs)
     if not xs:
@@ -71,7 +82,7 @@ def sign_p(k, n):
 
 
 def main(paths):
-    games = rows(paths)
+    games = ordinary(rows(paths))
     if not games:
         print("no CURVE rows")
         return 1
