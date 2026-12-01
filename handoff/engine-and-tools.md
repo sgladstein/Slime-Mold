@@ -22,6 +22,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-01, per-second play log line** (this branch, for the bot thread's
+  imitation learning from Scott's logs): `near` a squad a second in
+  `src/mould/playlog.rs` (aim and who aimed, dest, WASD steer, and the
+  commander's 7x7 slime grid round the squad from the held grid). Also
+  12-01: #1042 `pc-curve.ps1 -Decided/-Name/-Skip` (capped curve games);
+  PC queue state in project memory `engine-lane-2026-11-29`.
+
 - **Merged #889 (11-28 05:50Z)**: `push=40` (after 40 s with no harvest and
   no new 1% low, clear the slime's thinnest crystal; arms batch 1: longest
   stall fell in 7 pairs, rose in 0, p 0.008; batch 2: push=20 won 2 of 6
