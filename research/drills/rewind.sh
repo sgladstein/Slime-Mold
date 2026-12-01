@@ -29,6 +29,6 @@ for g in $GAMES; do
   [ -d "$d" ] || "$BIN" league=$st:$sd:0:$pp plan="$PLAN" rewind=60 saves="$d" > "$d.log" 2>&1 || true
   for f in "$d"/*-rewind.sav; do
     [ -f "$f" ] || continue
-    "$BIN" branch="$f" alts="$ALTS" reps=${REPS:-1} horizon=$H 2>/dev/null | grep "^branch" | sed "s|^|$st-$sd-$pp $(basename "$f") |"
+    "$BIN" branch="$f" alts="$ALTS" reps=${REPS:-3} horizon=$H 2>/dev/null | grep "^branch" | sed "s|^|$st-$sd-$pp $(basename "$f") |"
   done
 done
