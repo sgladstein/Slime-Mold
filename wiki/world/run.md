@@ -726,9 +726,11 @@ same" and say what they do in words. After the review lane's check
 (2026-11-22): a kill burst on the hit counts only past the strike's own
 disc (so a Bomb, whose kill sits inside the rifle's strike and whose work
 is the throw, reads like the bare rifle), a needle lets its payload out at
-its first hit only (`shots.rs`, `one_burst`), and the rate is snapped to
-whole ticks as the game fires (a Rate card on the rifle is 1.875 shots a
-second, not 2). Turret designs (the review of 2026-11-28): the turrets'
+its first hit only (`shots.rs`, `one_burst`), and the rate is the
+exact mean as the game fires it: from 2026-12-01 a gap that is not whole
+ticks is dithered (`Game::dither_ticks`), not rounded, so every level of
+Faster trigger counts on a short gap (rounded, a level on a gap of 2 to 4
+ticks often bought nothing; a Rate card on the rifle read 1.875, now 2). Turret designs (the review of 2026-11-28): the turrets'
 table has the DPS column too, one turret of the design with its
 loadout's cards (none for one for sale), by its style as `buildings.rs`
 fires it (`dps::turret_estimate`, `turret_rate`): aimed, the rifle's

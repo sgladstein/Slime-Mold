@@ -1450,7 +1450,7 @@ impl<W: World> Game<W> {
                                     }
                                 }
                                 let every = self.turret_every(Some(k));
-                                self.buildings[k].ready = t + self.secs(every).max(1);
+                                self.buildings[k].ready = t + self.dither_ticks(every * self.rules.tps as f32, 0x7000_0000 + k as u64, t);
                                 self.buildings[k].working = true;
                                 self.pay(Paid::Shots, r.price);
                                 self.spent += r.price;
@@ -1480,7 +1480,7 @@ impl<W: World> Game<W> {
                             if d >= b.mortar_min * sc && d <= reach + 4.0 && self.lob_line(bd.at, aim) {
                                 self.fire_shells(k, &m, aim, b.mortar_blast, b.mortar_flight, b.mortar_speed);
                                 let every = b.mortar_every / dt / (1.0 + r.rate_card * m.rate as f32).max(0.01);
-                                self.buildings[k].ready = t + self.secs(every).max(1);
+                                self.buildings[k].ready = t + self.dither_ticks(every * self.rules.tps as f32, 0x7000_0000 + k as u64, t);
                                 self.buildings[k].working = true;
                                 self.pay(Paid::Shots, r.price);
                                 self.spent += r.price;
@@ -1526,7 +1526,7 @@ impl<W: World> Game<W> {
                                 self.sprays.push(Spray { from: bd.at, spots: (0..spots).map(at).collect(), fired: t, cast, sprayer: k, laid: false });
                                 self.sprays_fired += 1;
                                 let every = b.sprayer_every / dt / (1.0 + r.rate_card * m.rate as f32).max(0.01);
-                                self.buildings[k].ready = t + self.secs(every).max(1);
+                                self.buildings[k].ready = t + self.dither_ticks(every * self.rules.tps as f32, 0x7000_0000 + k as u64, t);
                                 self.buildings[k].working = true;
                                 self.pay(Paid::Shots, r.price);
                                 self.spent += r.price;
@@ -1549,7 +1549,7 @@ impl<W: World> Game<W> {
                             self.fire_shells(k, &m, to, b.hunter_blast, b.hunter_flight, b.hunter_speed);
                             self.hunter_marks[what as usize] += 1;
                             let every = b.hunter_every / dt / (1.0 + r.rate_card * m.rate as f32).max(0.01);
-                            self.buildings[k].ready = t + self.secs(every).max(1);
+                            self.buildings[k].ready = t + self.dither_ticks(every * self.rules.tps as f32, 0x7000_0000 + k as u64, t);
                             self.buildings[k].working = true;
                             self.pay(Paid::Shots, r.price);
                             self.spent += r.price;
