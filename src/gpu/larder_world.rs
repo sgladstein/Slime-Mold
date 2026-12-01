@@ -3442,6 +3442,77 @@ mod tests {
         assert!(hits as f32 >= t - 2.0, "the set cells came with the step {hits} times in {t:.0} game seconds");
     }
 
+    /// **The spring** (2026-12-01, the owner's "Sets then springs, rings
+    /// raid"; engine.wgsl's `springs`): a GPU-only rule, tested on the
+    /// software GPU. Two worlds alike with setting on, as
+    /// `the_set_cells_come_with_the_step`'s, one with `set_spring` 2 s:
+    /// with it, walkers that set spring out as strikers (the striker mark,
+    /// with no striker pass run), and none holds much past its 2 s; with
+    /// it off, walkers set and none becomes a striker.
+    #[test]
+    fn set_slime_springs_out_as_strikers() {
+        use crate::gpu::{floats, DENSE_HEAD};
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 2_000);
+        let play = |spring: &str| {
+            let mut s = twin_settings(seed, scale, walkers);
+            for (k, v) in [("alarm_keep", "0.9"), ("setting", "1"), ("crust_rise", "0.02"), ("crust_trail", "0"), ("set_spring", spring)] {
+                crate::gpu::set(&mut s, k, v).unwrap();
+            }
+            Game::new(GpuWorld::new(&device, &queue, s, scale), Rules { set_block: 5.0, ..Rules::default() }, seed)
+        };
+        let u32s = |b: &[u8]| b.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect::<Vec<u32>>();
+        // The living strikers (`DENSE_BIT`), the set walkers and the
+        // longest any set walker has held, in fine steps.
+        let count = |g: &Game<GpuWorld>| {
+            let e = &g.world.e;
+            let n = e.n as usize;
+            let news = u32s(&read_back(&e.device, &e.queue, &e.news));
+            let en = floats(&read_back(&e.device, &e.queue, &e.energy));
+            let t = u32s(&read_back(&e.device, &e.queue, &e.state))[0] & 0x7FF_FFFF;
+            let dense = (e.dense_at / 4) as usize + DENSE_HEAD;
+            let set_at = (e.crust_at / 4) as usize + e.cells as usize;
+            let live = |k: usize| en[k] >= 0.0;
+            let strikers = (0..n).filter(|&k| live(k) && news[dense + k] & 0x10000 != 0).count();
+            let set: Vec<u32> = (0..n).filter(|&k| live(k) && news[set_at + k] > 0).map(|k| news[set_at + k]).collect();
+            let held = set.iter().map(|&w| t.wrapping_sub(w >> 5) & 0x7FF_FFFF).max().unwrap_or(0);
+            (strikers, set.len(), held)
+        };
+        // A race world's squad sets a walker or two at a time, and a
+        // striker charges into its guns and dies within a second or two,
+        // so the strikers are summed over the seconds they were seen in.
+        let (mut seen, mut set_seen, mut most_held) = (0, 0, 0);
+        let mut g = play("2");
+        let fine = 15 * g.world.e.dish.p.substeps.clamp(1, 255) as u32;
+        while g.time() < 90.0 {
+            let sec = g.time() as u32;
+            g.step();
+            if g.time() as u32 != sec {
+                g.finish_step();
+                let (strikers, set, held) = count(&g);
+                (seen, set_seen, most_held) = (seen + strikers, set_seen + set, most_held.max(held));
+            }
+        }
+        eprintln!("spring 2 s: {seen} strikers and {set_seen} set summed over the seconds, longest hold {most_held} fine steps ({fine} a second)");
+        assert!(seen >= 3 && set_seen > 0, "set walkers sprang out as strikers: {seen} seen");
+        assert!(most_held <= 4 * fine, "none held much past its 2 s: {most_held} fine steps");
+        let mut bare = play("0");
+        let mut set_seen = 0;
+        while bare.time() < g.time() {
+            bare.step();
+        }
+        bare.finish_step();
+        let e = &bare.world.e;
+        let words = e.set_of();
+        set_seen += words.iter().filter(|&&w| w > 0).count();
+        let news = u32s(&read_back(&e.device, &e.queue, &e.news));
+        let dense = (e.dense_at / 4) as usize + DENSE_HEAD;
+        let en = floats(&read_back(&e.device, &e.queue, &e.energy));
+        let strikers = (0..e.n as usize).filter(|&k| en[k] >= 0.0 && news[dense + k] & 0x10000 != 0).count();
+        eprintln!("spring off: {set_seen} set, {strikers} strikers");
+        assert!(set_seen > 0 && strikers == 0, "with the spring off walkers set and none springs: {set_seen} set, {strikers} strikers");
+    }
+
     /// **The fort** (`Rules::fort`, 2026-11-18, the Enemy lane; the
     /// owner's note that day that he had thought the walls "would form
     /// protecting the core of the slime or the slime crystals") is a rule
