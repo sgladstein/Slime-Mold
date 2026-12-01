@@ -1147,9 +1147,9 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                 // crystal cells it covers, smoothed, and the ceiling.
                 if g.rules.ceiling > 0.0 {
                     println!("  ceiling t {:.0} s: slime {}, holds {} crystals, charge {:.0} x {:.2}, ceiling {} (landed {}), upkeep x{:.2}", g.time(), g.mould, g.ceiling.holds, g.ceiling.held, g.ceiling.density, g.ceiling.now, g.ceiling.start, g.ceiling.factor);
-                    // Each crystal: its covered cells (smoothed) of its cells, its charge left, held or not.
+                    // Each crystal: its covered cells (smoothed) of its cells, its charge left, held (`*`) or not, guarded by the squad (`g`) or not.
                     let (cells, cs) = (g.world.crystal_cells_each(), g.world.crystals());
-                    let each: Vec<String> = g.ceiling.cover.iter().enumerate().filter(|&(j, &v)| v >= 1.0 || g.ceiling.holding.get(j) == Some(&true)).map(|(j, &v)| format!("{j}{} {v:.0}/{} {:.0}%", if g.ceiling.holding.get(j) == Some(&true) { "*" } else { "" }, cells.get(j).copied().unwrap_or(0), 100.0 * cs.get(j).map_or(0.0, |c| c.1 as f64) / g.ceiling.full.get(j).copied().unwrap_or(1.0).max(1.0))).collect();
+                    let each: Vec<String> = g.ceiling.cover.iter().enumerate().filter(|&(j, &v)| v >= 1.0 || g.ceiling.holding.get(j) == Some(&true)).map(|(j, &v)| format!("{j}{}{} {v:.0}/{} {:.0}%", if g.ceiling.holding.get(j) == Some(&true) { "*" } else { "" }, if g.ceiling.guarded.get(j) == Some(&true) { "g" } else { "" }, cells.get(j).copied().unwrap_or(0), 100.0 * cs.get(j).map_or(0.0, |c| c.1 as f64) / g.ceiling.full.get(j).copied().unwrap_or(1.0).max(1.0))).collect();
                     println!("  ceiling crystals t {:.0} s: {}", g.time(), each.join(", "));
                 }
                 // The crystal heart (`origin.rs`): its members, the most it

@@ -364,6 +364,39 @@ from the first draft (should deep cuts come back while the slime drinks its
 crystals?) only comes back if the cycle fails in the game. In the toy, the
 cycle keeps deep cuts down as today's pace does.
 
+## The ceiling's collapse (12-01)
+
+Batch 7's map 6 (planet 2 of run 1796057733, hard pip, slime alone) showed
+the ceiling's own failure under the food question. The slime spread thin over
+its 939-cell home crystal as it probed (746 covered cells at 0:15, 62 at
+1:00), and with no soldier near it a dip under the 47 cells its 5% keeps let
+it go at 1:17. At 5 to 7% cover it never met the 10% that takes a crystal
+back, so its ceiling fell under it (52,927 to 31,588 against 33,250
+walkers): births stopped and upkeep rose x1.53. The rule of 11-27 that lets
+an unguarded crystal go only under a share of the slime (0.25%) asked 83
+cells at that size, more than the crystal's own 47, so it never helped a big
+slime.
+
+Scott said yes (12-01 04:11Z) to fixing it. `Rules::ceiling_keep` (8): with
+no soldier guarding it, a crystal the slime holds is kept while 8 of its
+cells are covered; once the squad has stood within gun range of it for 5
+seconds in a row (`CEILING_GUARD_HOLD`, after an independent review found a
+soldier walking past dropped it), the 5% applies again.
+`set=ceiling_keep=0` brings the old rule back.
+
+| Map 6 at 10:00 | Before | After |
+| --- | --- | --- |
+| Draw a (stills at 5:00, 10:00) | 47, starved out | 34,412, 9 crystals |
+| Draw b (stills at 4:00, 10:00) | 25,861, 4 crystals | 52,360, 9 crystals |
+| Three more draws before | 25,161, 30,064, 33,111 | |
+
+Upkeep never rose over x1.00 after the fix. The slime still thins to about
+21,000 between 5:00 and 7:00, living along the map's edges with few walkers
+on its crystals, and then regrows: that part is the behaviour plan's, not
+the ceiling's. Still: [`stills/keep-map6.jpg`](stills/keep-map6.jpg). A
+paired check on every slime type and planet 2's six hard maps runs on
+Scott's PC from [`census/keep.ps1`](census/keep.ps1).
+
 ## Method and sources
 
 Code at the working tree of 2026-11-30 (lines above). Logs:

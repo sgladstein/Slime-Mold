@@ -5643,3 +5643,125 @@ fn a_formation_turns_to_the_facing_it_is_given() {
     assert!(!g.apply(Cmd::FormFace(0, f32::NAN, 1.0)));
     assert_eq!(g.squads[0].form_face, (0.0, 1.0));
 }
+
+/// A world whose crystals' covered cells the test sets (`Game::time_ceiling`
+/// reads them), over a race world's crystals.
+struct Covers {
+    d: BigDish,
+    cover: Vec<usize>,
+}
+
+impl World for Covers {
+    fn size(&self) -> (usize, usize) {
+        World::size(&self.d)
+    }
+    fn scale(&self) -> f32 {
+        World::scale(&self.d)
+    }
+    fn ticks(&self) -> u64 {
+        World::ticks(&self.d)
+    }
+    fn frame(&mut self, f: &Frame, ticks: u32) -> FrameOut {
+        World::frame(&mut self.d, f, ticks)
+    }
+    fn build_wall(&mut self, a: (f32, f32), b: (f32, f32), width: f32) {
+        World::build_wall(&mut self.d, a, b, width)
+    }
+    fn burst(&mut self, b: &squad::Burst, k: &squad::BurstRules) -> squad::BurstOut {
+        World::burst(&mut self.d, b, k)
+    }
+    fn living(&self) -> usize {
+        World::living(&self.d)
+    }
+    fn crystals(&self) -> Vec<((f32, f32), f32)> {
+        World::crystals(&self.d)
+    }
+    fn crystal_r(&self, c: usize) -> f32 {
+        World::crystal_r(&self.d, c)
+    }
+    fn open(&self, x: f32, y: f32) -> bool {
+        World::open(&self.d, x, y)
+    }
+    fn wall_cell(&self, i: usize) -> bool {
+        World::wall_cell(&self.d, i)
+    }
+    fn stop_births(&mut self) {
+        World::stop_births(&mut self.d)
+    }
+    fn upkeep(&self) -> f32 {
+        World::upkeep(&self.d)
+    }
+    fn set_upkeep(&mut self, up: f32) {
+        World::set_upkeep(&mut self.d, up)
+    }
+    fn food_deposit(&self) -> f32 {
+        World::food_deposit(&self.d)
+    }
+    fn fine_steps(&self) -> u32 {
+        World::fine_steps(&self.d)
+    }
+    fn hash(&self) -> u64 {
+        World::hash(&self.d)
+    }
+    fn crystal_covered_each(&self) -> Vec<usize> {
+        self.cover.clone()
+    }
+    fn crystal_cells_each(&self) -> Vec<usize> {
+        vec![1_000; self.cover.len()]
+    }
+}
+
+/// **A crystal the slime took stays its own until the squad comes for it**
+/// (`Rules::ceiling_keep`, 2026-12-01): spread thin over a crystal it holds
+/// (3% of its cells, under the 5% `CEILING_LET_GO` asks) with no soldier
+/// near, the slime keeps it and its ceiling; a soldier passing its rim for
+/// two seconds does not take it, one standing there `CEILING_GUARD_HOLD`
+/// seconds does, and with no guard only leaving it (under 8 covered cells)
+/// lets it go.
+#[test]
+fn an_unguarded_crystal_stays_held_while_the_slime_spreads_thin_over_it() {
+    let d = race_world(3, 1, 1_000);
+    let n = World::crystals(&d).len();
+    assert!(n >= 2, "a race world with crystals: {n}");
+    let mut g = Game::new(Covers { d, cover: vec![500; n] }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
+    // No soldier anywhere near: every crystal unguarded.
+    g.soldiers.iter_mut().for_each(|s| s.alive = false);
+    g.mould = 20_000;
+    g.time_ceiling();
+    assert_eq!(g.ceiling.holds, n, "it lands holding every crystal it covers");
+    let full = g.ceiling.now;
+    // Spread thin over crystal 0: 30 of its 1,000 cells, for a minute.
+    g.world.cover[0] = 30;
+    for _ in 0..60 {
+        g.time_ceiling();
+    }
+    assert!(g.ceiling.holding[0], "kept at 3% cover with no guard: {:?}", g.ceiling.cover);
+    assert_eq!(g.ceiling.now, full, "its ceiling stays");
+    // A soldier passing its rim for two seconds: still the slime's.
+    let (c, _) = World::crystals(&g.world.d)[0];
+    let r = World::crystal_r(&g.world.d, 0);
+    g.soldiers[0].alive = true;
+    (g.soldiers[0].x, g.soldiers[0].y) = (c.0 + r, c.1);
+    for _ in 0..2 {
+        g.time_ceiling();
+    }
+    assert!(g.ceiling.guarded[0] && g.ceiling.holding[0], "a soldier passing does not take it");
+    g.soldiers[0].alive = false;
+    g.time_ceiling();
+    assert!(g.ceiling.holding[0] && g.ceiling.guard_for[0] == 0.0, "nor does it count once he is gone");
+    // One standing guard: the guard's 5% applies, so it lets it go.
+    g.soldiers[0].alive = true;
+    for _ in 0..ceiling::CEILING_GUARD_HOLD as usize {
+        g.time_ceiling();
+    }
+    assert!(g.ceiling.guarded[0] && !g.ceiling.holding[0], "a crystal guarded 5 s at 3% is let go");
+    assert!(g.ceiling.now < full, "and its ceiling falls: {} of {full}", g.ceiling.now);
+    // Back with no guard, a slime that leaves crystal 1 (under 8 cells)
+    // lets it go too.
+    g.soldiers[0].alive = false;
+    g.world.cover[1] = 2;
+    for _ in 0..60 {
+        g.time_ceiling();
+    }
+    assert!(!g.ceiling.holding[1], "a crystal it left is let go: {:?}", g.ceiling.cover);
+}

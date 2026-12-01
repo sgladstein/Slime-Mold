@@ -25,7 +25,13 @@ bigger bead by blows taken is the next look if he wants one.
   type, running on his PC from the [census kit](../Reports/food-flow-exploration-2026-11-30/census/README.md).
   Map 6 (run 1796057733:2h): today's slime left alone walked off its
   crystals and died in one draw of three (shuttle off and no upkeep rise
-  did not save it). For the Endless thread: `World::spawn_at` (a nest
+  did not save it). Its ceiling's part is fixed on branch
+  `claude/project-thread-du0n6i` (`Rules::ceiling_keep` 8: an unguarded
+  crystal is kept down to 8 covered cells; a squad standing guard 5 s
+  takes it at 5%; Scott's yes 04:11Z); map 6 at 10:00 went from 47 and
+  25,861 to 34,412 and 52,360. The keep census (`census/keep.ps1`) runs
+  on his PC next; the body still thins along the map's edges (behaviour
+  plan, part two). For the Endless thread: `World::spawn_at` (a nest
   buds new walkers, GPU only, the fling pass with `kir` 3), its pace the
   caller's.
 
