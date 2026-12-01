@@ -978,7 +978,15 @@ const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0)];
 // walkers: the disc round each crystal opens into four to seven spokes,
 // holes 25-29% of the body's outline against 0-8%. Neither rule alone
 // does it; with its own walk (0.8, 18) both made only a rough cross.
-const SPRAWLER_KEYS: &[(&str, &str)] = &[("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9")];
+//
+// **It spreads over barren ground at no extra cost** (`barren_upkeep` 1,
+// the map's 3; 2026-12-01, the thread "Make every slime grow when left
+// alone", `Reports/slime-grows-alone-2026-12-01/`): on a barrens planet
+// that rolls oases its nest and home crystal stand on barren soil, and
+// at 3 times the upkeep it starved alone (run seed 1796057740, wind off:
+// 1,915 at 7:30; 1.5 held it at 10,184 at 10:00, 1 grew it to 24,020).
+// Still no child is born on barren ground.
+const SPRAWLER_KEYS: &[(&str, &str)] = &[("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1")];
 
 /// The Sprawler's thread keys, the GPU engine's alone (no CPU twin).
 pub const THREAD_KEYS: [&str; 4] = ["thread_lanes", "thread_trail", "thread_shuttle", "thread_fed"];
@@ -1883,7 +1891,7 @@ impl PlanetTwist {
                 let at = d.start as u32;
                 format!("From {}:{:02}, for a minute, the slime crawls in beads. Push then.", at / 60, at % 60)
             }
-            Twist::Wind => format!("From the {}: the slime leans and creeps {} all planet. Stand upwind, or let it blow onto your guns.", compass(self.angle + 180.0), compass(self.angle)),
+            Twist::Wind => format!("From the {}: the wind carries the slime's smells {}, so it sits on that side of its crystals all planet. Stand upwind of it.", compass(self.angle + 180.0), compass(self.angle)),
             Twist::None => String::new(),
         }
     }
@@ -4173,7 +4181,7 @@ mod tests {
         let cold = PlanetTwist { kind: Twist::Cold, angle: 0.0 };
         assert_eq!(cold.card(), "From 0:20, for a minute, the slime crawls in beads. Push then.");
         let west = PlanetTwist { kind: Twist::Wind, angle: 0.0 };
-        assert_eq!(west.card(), "From the west: the slime leans and creeps east all planet. Stand upwind, or let it blow onto your guns.");
+        assert_eq!(west.card(), "From the west: the wind carries the slime's smells east, so it sits on that side of its crystals all planet. Stand upwind of it.");
     }
 
     /// Each late threat waits for its planet (`FIRST_PLANET`, the owner

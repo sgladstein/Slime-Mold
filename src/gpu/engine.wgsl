@@ -1183,12 +1183,27 @@ fn trail_at(i: u32, sp: u32) -> f32 {
     return sum;
 }
 
+// How far upwind a sensor smells the crystals, in steps of wind
+// (`sense_at`): 12 at the twist's 0.25 is about 3 of the Sprawler's steps.
+// 24 also held the windy maps, the body farther off its food.
+const WIND_LEAD: f32 = 12.0;
+
 fn sense_at(x: f32, y: f32, a: f32, so: f32, sso: f32, sp: u32, gw: f32, sw: f32) -> f32 {
     let c = cos(a); let s = sin(a);
     let i = cell(x + c * so, y + s * so);
     if (i == NONE || agar[i] == 0u || deep_shut(i) || crater_shut(i)) { return -1.0e6; }
+    // **The wind carries the crystals' scent** (2026-12-01, the thread
+    // "Make every slime grow when left alone"; it pushed every step before,
+    // and the Sprawler crept off its crystals and starved alone on every
+    // windy map, `Reports/slime-grows-alone-2026-12-01/`): a sensor smells
+    // the scent from `WIND_LEAD` steps' worth of wind upwind of where it
+    // stands, so the body settles on its food's downwind side and leans,
+    // but does not drift off it. Its trail stays where it lies: read
+    // upwind too, the body streamed off downwind along its own trail
+    // (run seed 1796057740, planet 2: off its home crystal by 1:00).
+    let wx = -P.wind_x * WIND_LEAD; let wy = -P.wind_y * WIND_LEAD;
     // `sw` is 1, or more for a hungry walker (`hunger_scent`); x 1 is exact.
-    var v = trail_at(i, sp) + sw * scent_at(x + c * sso, y + s * sso);
+    var v = trail_at(i, sp) + sw * scent_at(x + c * sso + wx, y + s * sso + wy);
     // Grazing: fresh grass smells good (the CPU's `graze_weight`, the
     // walker's species' own with `per`).
     if (gw != 0.0) { v += gw * grass[i]; }
@@ -2142,9 +2157,8 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     // A spinning walker curls after its turn, every step (the CPU's).
     if (mk == MIND_SPIN) { h += P.spin_curl; }
     // **The wind** (a planet twist, 2026-11-24, the Lab's prototype in
-    // `Reports/lab-twists-2026-11-24/`): every step is pushed downwind too,
-    // so the body leans and creeps with it and its trail is laid downwind.
-    // Its heading is its own, so it still turns to food and soldiers.
+    // `Reports/lab-twists-2026-11-24/`) pushed every step downwind here
+    // until 2026-12-01; it now carries the crystals' scent (`sense_at`).
     // **The streaming body's steer** (`stream_lanes` 3, 2026-11-28): a
     // packed streaming walker heads straight up or down the crystals'
     // scent, within half a turn step, where its sensors' lean (modes 0-2)
@@ -2152,8 +2166,8 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (P.stream_lanes > 2.5 && (sdir.x != 0.0 || sdir.y != 0.0)) {
         h = atan2(sdir.y, sdir.x) + (unit(keyed(P.s_turn, t, k ^ 0x5EA3u)) - 0.5) * ra;
     }
-    let nx = wk.x + cos(h) * st + P.wind_x;
-    let ny = wk.y + sin(h) * st + P.wind_y;
+    let nx = wk.x + cos(h) * st;
+    let ny = wk.y + sin(h) * st;
     let there = cell(nx, ny);
     // **The tether** (`tether`, 2026-11-18, the Enemy lane, from the Lab's
     // one-body prototype, Reports/lab-body-2026-11-18; the owner's play

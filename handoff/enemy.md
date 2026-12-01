@@ -18,9 +18,13 @@ springs work owns. The Sprawler dies on the maps that roll the wind
 twist (seed 41: dead at 8:20 with it, 19,555 at 10:00 without); seed 40
 also rolled oasis soil, so its body stands on barren ground (3x upkeep,
 no births): windless it dies at `barren_upkeep` 3, holds at 1.5, grows at
-1. Every wind tried (fed walkers hold, gusts, 0.08) still shrinks or kills
-it (`raw/sprawler-fixes.tsv`). Next: the owner's pick on the decision
-card (wind and soil), then build it.
+1. Every wind that pushes the walkers shrinks or kills it
+(`raw/sprawler-fixes.tsv`). Built (PR #1037): the wind carries the
+crystals' scent (`engine.wgsl` `sense_at`, `WIND_LEAD` 12) and the
+Sprawler pays plain upkeep on barren soil (`barren_upkeep` 1); seeds
+40-43 at 10:00 alone: 20,806, 31,603, 18,291, 28,679. The owner's card
+(scent wind recommended, drop the wind, keep the push) is open: if he
+picks another, revert that half.
 
 ## The Trunk's spring (2026-12-01, the thread "Revise or drop slime hardening")
 

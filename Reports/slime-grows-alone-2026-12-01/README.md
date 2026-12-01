@@ -123,8 +123,43 @@ seed 40 340 and seed 41 430 at 10:00; reverted). Half upkeep with
 10:00) but not seed 40 (1,186 at 5:00), and left 42 and 43 where they were
 (29,035 and 29,120 against 32,962 and 27,087).
 
-Open, for the owner: no wind that pushes the walkers lets the Sprawler
-grow on these two maps over ten minutes, so the wind twist (Direction's)
-and his 11-30 ruling cannot both hold as they are. Lowering
-`barren_upkeep` also weakens the Torch, the Sprawler's counter, since a
-burnt cell costs a walker the barren upkeep too (`big.rs`).
+No wind that pushes the walkers lets the Sprawler grow on these two maps
+over ten minutes.
+
+**Built: the wind carries the crystals' scent instead** (`engine.wgsl`
+`sense_at`, `WIND_LEAD` 12): a sensor smells the crystals from 12 steps'
+worth of wind upwind of where it stands, so the body settles on its
+food's downwind side and leans, and no step is pushed. Its trail is read
+where it lies: read upwind too (the first try), the body streamed off
+downwind along its own trail. **And the Sprawler pays plain upkeep on
+barren soil** (`barren_upkeep` 1 in `run::SPRAWLER_KEYS`, a new key on
+both engines; still no births there). Char shares the number on the GPU,
+but only the Trunk chars ground. Frame cost: two adds a sensor.
+
+Idle squad, ten minutes, one game a map
+([raw/sprawler-scent-wind.tsv](raw/sprawler-scent-wind.tsv); landing
+10,351 to 13,000):
+
+| Seed | wind | today | built |
+|---|---|---|---|
+| 40 | north-east, oasis soil | dead | 20,806 |
+| 41 | north | dead (8:20) | 31,603 |
+| 42 | none | 32,962 | 18,291 |
+| 43 | none | 27,087 | 28,679 |
+
+Seed 42 ended lower than today's run; one game is a direction (42 at
+`barren_upkeep` 3 with a nest oasis ended at 31,409). With the wind forced
+on (`set=twist=2`, east) on 42 and 43, today's push ended at 993 and 3,058;
+the scent wind at 17,558 and 6,572 (lead 24) and 21,880 and 20,962 at 7:30
+(lead 12). On seed 41 lead 24 ended at 20,310 and lead 12 (scent only,
+barren 3) at 11,309. On seed 40 the scent wind alone at barren 3 dies
+(17 at 7:30): the soil is its cause there.
+
+[Seed 41 at 3:00](sprawler-wind-seed41-3m.jpg) (wind from the north: the
+body below each crystal) and [seed 40](sprawler-wind-seed40-3m.jpg).
+
+The wind is Direction's twist and the owner was asked on the thread's
+card (2026-12-01): scent wind (built, recommended), drop the wind, or
+keep the push. The planet card now says "From the north: the wind carries
+the slime's smells south, so it sits on that side of its crystals all
+planet. Stand upwind of it." (Direction owns the wording).
