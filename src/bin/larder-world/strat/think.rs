@@ -540,7 +540,7 @@ pub(super) fn logging() -> bool {
 /// Squares across the grid round the squad, and each square's side in gun
 /// ranges.
 pub(super) const GRID: usize = 7;
-const CELL: f32 = 0.5;
+pub(super) const CELL: f32 = 0.5;
 
 /// The columns of a row, for the file's header.
 pub(super) fn obs_header() -> String {

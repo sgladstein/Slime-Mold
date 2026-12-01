@@ -247,6 +247,16 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `--won`, no better than the rule. Not built in: 9 of 12 is p 0.15 on a
   sign test, and round one's 3-of-3 held-out gain played 58-58 on the
   curve. `learn=0.05` (round one's weights) stays as it is.
+- **Forced moves** (12-01, the hierarchy's level 3, `research/bot-choices-2026-12-01/`):
+  a branch alternative `move=DX:DY[:SECS]` sends the main squad to the obs
+  grid's cell DX, DY (half a range a cell, -3..3) and holds that order on
+  it for SECS (10) over the plan's own (`strat::branch::move_turn`);
+  buying, building and fire go on. `research/drills/moves.sh` plays the
+  plan, stand and 8 ways one range out from saves at 60-180 s on steps
+  5-8, LARDER_OBS on, deleting each save once branched. Smoke (lavapipe,
+  step 5 Hard s1 at 80 s, 20 s horizon): west one range killed 6,559 and
+  left the slime -90 against the plan's 1,839 and +3,497; the other moves
+  were within 15% of the plan.
 - **Drills as training rows** (12-01, Scott: move away from hand rules):
   with `LARDER_OBS` a branch prints `branch-obs ... start=ROW` and
   `end=ROW` (the commander's last obs row at the save and at the

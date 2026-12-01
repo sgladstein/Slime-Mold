@@ -68,6 +68,65 @@ pub(crate) fn last_obs() -> Option<String> {
     MEM.with_borrow(|m| m.mind.obs.last().cloned())
 }
 
+/// **A forced move** (12-01, the choice hierarchy's level 3: each second
+/// the squad moves to one of the 7x7 grid's cells round it or carries on;
+/// `research/bot-choices-2026-12-01/choices.md`). A drill alternative
+/// `move=DX:DY[:SECS]` sends the main squad to the cell DX, DY squares
+/// (`think::grid`'s, half a gun range each) from its middle when the branch
+/// starts, and keeps that order on it for SECS over whatever the plan and
+/// `edge` chose that second. Buying, building and fire go on as the plan
+/// plays them, so a drill compares moves and nothing else. Not saved: a
+/// branch sets it at load (`force_move`), and `-` clears it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Forced {
+    /// Set at load: the cell and the seconds, placed on the first turn,
+    /// when the squad's middle and range are known.
+    Pending { cell: (i32, i32), secs: f32 },
+    /// Placed: the point and the game second it ends.
+    On { to: (f32, f32), until: f32 },
+}
+
+thread_local! {
+    static FORCED: RefCell<Option<Forced>> = const { RefCell::new(None) };
+}
+
+/// The cells a forced move may name: the obs grid's, centre 0.
+pub(crate) const MOVE_REACH: i32 = (think::GRID as i32 - 1) / 2;
+
+/// Sets (or with `None` clears) the forced move a branch plays.
+pub(crate) fn force_move(cell: Option<(i32, i32, f32)>) {
+    FORCED.with_borrow_mut(|f| *f = cell.map(|(x, y, secs)| Forced::Pending { cell: (x, y), secs }));
+}
+
+/// Once a turn, after the plan's (`strat_hand`): the forced move's order
+/// on the main squad while it lasts.
+pub(super) fn move_turn(g: &mut Game<GpuWorld>) {
+    let Some(f) = FORCED.with_borrow(|f| *f) else { return };
+    let Some(q) = g.active else { return };
+    let Some(m) = g.middle(q) else { return };
+    let t = g.time();
+    let (to, until) = match f {
+        Forced::Pending { cell, secs } => {
+            let side = think::CELL * g.gun_range(q) * g.world.scale();
+            let to = (m.0 + cell.0 as f32 * side, m.1 + cell.1 as f32 * side);
+            FORCED.with_borrow_mut(|f| *f = Some(Forced::On { to, until: t + secs }));
+            if std::env::var_os("STRAT_DBG").is_some() {
+                eprintln!("MOVE t {t:.1} cell {cell:?} from {m:?} to {to:?} ground {} for {secs} s", g.ground(to.0, to.1));
+            }
+            (to, t + secs)
+        }
+        Forced::On { to, until } => (to, until),
+    };
+    if t >= until {
+        FORCED.with_borrow_mut(|f| *f = None);
+        return;
+    }
+    let o = Order::Move(to.0, to.1);
+    if !g.members(q).iter().all(|&k| g.soldiers[k].order == o) {
+        g.apply(Cmd::SquadOrder(q as u8, o));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
