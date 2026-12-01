@@ -30,9 +30,21 @@ impl App {
             return;
         }
         self.open_panel(Some(sale));
-        let held = self.game.as_ref().and_then(|g| g.endless.as_ref()).map_or(0, |e| e.held);
         if let Some(m) = self.menu.as_mut() {
-            m.notice = Some(sale_line(sale.0, held));
+            m.notice = Some(sale_line(sale.0, sale.2));
+        }
+    }
+}
+
+impl App {
+    /// **Next wave** (N, or a click on the wave's pill): the wave sets off
+    /// in a few seconds (`Game::call_wave`), with the food the wait would
+    /// have brought in.
+    pub(super) fn call_wave(&mut self) {
+        let Some(g) = self.game.as_mut() else { return };
+        match g.call_wave() {
+            Some(food) => self.hud.alert(&format!("Wave called early: +{} food, and shop points", food.round() as i64), None, theme::GOOD),
+            None => self.hud.alert("A wave is on: N calls the next once it is over", None, theme::WARN),
         }
     }
 }
@@ -48,8 +60,8 @@ pub(super) fn sale_line(store: bool, held: u32) -> String {
 
 /// What the store sold (`before` to `after`) that a planet reads only as it
 /// lands (`Run::rules`, `Run::kit`), into the game under way: the squad's
-/// upgrades by the ratio of their rules, a supply drop into the bank, and
-/// cheaper tools.
+/// upgrades by the ratio of their rules, Bigger landing's soldiers at the
+/// beacon, a supply drop into the bank, and cheaper tools.
 pub(super) fn land_upgrades(g: &mut Game<GpuWorld>, before: &Run, after: &Run) {
     let (mut a, mut b) = (Rules::default(), Rules::default());
     before.rules(&mut a);
@@ -65,8 +77,11 @@ pub(super) fn land_upgrades(g: &mut Game<GpuWorld>, before: &Run, after: &Run) {
     r.build.pump_share *= ratio(a.build.pump_share, b.build.pump_share);
     r.build.pump_root *= ratio(a.build.pump_root, b.build.pump_root);
     r.build.pump_rate *= ratio(a.build.pump_rate, b.build.pump_rate);
-    // Bigger landing: the squad's cap; a supply drop: food now.
-    r.squad += b.squad.saturating_sub(a.squad);
+    // Bigger landing: its soldiers at the beacon now; a supply drop: food
+    // now.
+    let more = b.squad.saturating_sub(a.squad);
+    r.squad += more;
+    g.land_at_beacon(more);
     g.bank += (b.start_bank - a.start_bank).max(0.0);
     if before.level_of("tools+") != after.level_of("tools+") {
         let mut k = KitRules::default();

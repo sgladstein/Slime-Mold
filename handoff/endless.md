@@ -47,3 +47,20 @@ clears the rest; `Sale::Store` every `STORE_EVERY` = 5 waves: `Run::selling`
 lets the panel sell). `close_loadouts` lands upgrades (`land_upgrades`).
 Stills: `menu=shop-wave`, `menu=shop-store` with `endless=SEED`. Without a
 window (films, bots) the points come in and nothing is picked.
+
+## 12-01 05:00Z: Scott's first game, and the fixes
+
+His 04:18Z game got easy from wave 6: he cleared the nests, the slime's
+ceiling fell with it (the birth cap follows the walkers alive) and waves
+came at 330 to 490 walkers; clock-ended waves sent marchers home to
+starve; he quit with 50k food. Fixes (folded into PR #1030 with the shop):
+the ceiling never falls under its landing times `endless_growth` (grow
+0.25), `endless_home` spawns the whole shortfall on the nests over the
+build phase (unguarded nests first), a wave ends at `wave_done` 0.85 of it
+dead (`wave_secs` 300 the most), `Game::call_wave` (N, or a click on the
+pill: `Model::twist_click`, `HudEvent::TwistPill`) pays the skipped
+seconds' food at the last 10 s rate (his 04:43Z ask) and a point per 2 s.
+Shop gaps closed: `Shop::pane`, `Run::waves_held` deepening the pick
+(`ENDLESS_WAVES_DEEPER` 3), Bigger landing lands at the beacon
+(`Game::land_at_beacon`). Headless prints an `endless t` line a second.
+Next: edge pods (a squad on every nest kills the refill), mini-boss waves.

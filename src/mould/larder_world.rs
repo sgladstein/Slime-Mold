@@ -110,7 +110,7 @@ pub use stand::{Heart, Stand, StandRules};
 pub use origin::{OriginRules, OriginState};
 pub use twist::{Twist, TwistNow, TwistRules};
 pub use rescue::{Rescue, RescueRules};
-pub use endless::{Endless, EndlessRules, Phase as EndlessPhase, STORE_EVERY};
+pub use endless::{Endless, EndlessRules, Phase as EndlessPhase, STORE_EVERY, WAVE_PAY};
 pub use fallen::BodyRules;
 pub use levels::{apply_levels, crystal_levels, LevelRules};
 pub use strikers::{StrikerRules, Strikers};

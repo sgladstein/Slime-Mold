@@ -24,25 +24,33 @@
 //! - **Waves on a clock.** `first` seconds to build, then wave 1; each
 //!   wave is a raid at the beacon of `size_at` of the slime's mass (most
 //!   of it, against a raid's 15%), as one marching body where a lump is
-//!   free, its members taking `armour_at` blows; `wave_secs` later the
-//!   wave is over and `gap` seconds of building follow. The planet's
-//!   random raids are off (`RaidRules::every` 0).
+//!   free, its members taking `armour_at` blows; once `wave_done` of it
+//!   is dead (`wave_secs` at most) the wave is over and `gap` seconds of
+//!   building follow, which "Next wave" cuts short (`Game::call_wave`).
+//!   The planet's random raids are off (`RaidRules::every` 0).
 //! - **No other end.** The slime is never wiped (its nests regrow it),
 //!   the clock never runs out, and a squad wiped out is no loss: "If all
 //!   your soldiers die, a new one is produced at the beacon at the end of
 //!   the wave / between waves." Only the beacon's fall ends it.
 //!
 //! The shop between waves (a pick of one of three each wave, the full
-//! store every five, his 00:47Z ask and 01:11Z "agreed") comes next; the
-//! numbers here are first guesses, to tune in play.
+//! store every five, his 00:47Z ask and 01:11Z "agreed") is the window's
+//! (`Game::take_shop`). The numbers here are first guesses, to tune in
+//! play.
 
 use super::raids::RaidAim;
+use super::ledger::Got;
 use super::{Building, End, Game, Kind, World};
 
-/// A nest under this share of its cells covered is bare
-/// (`Game::endless_home`), and buds this many walkers a second.
-const HOME_BARE: f32 = 0.2;
-const NEST_BUD: u32 = 100;
+/// "Next wave" (`Game::call_wave`) starts the wave this many seconds
+/// later, the nests filling meanwhile, and pays a shop point for every
+/// `CALL_PAY_SECS` of the build phase it skipped.
+pub const CALL_SECS: f32 = 5.0;
+const CALL_PAY_SECS: f32 = 2.0;
+/// New slime wakes within this many of a nest's radii of its middle.
+const NEST_SPREAD: f32 = 2.0;
+/// The food a call pays is at the rate of the last this many seconds.
+const CALL_RATE_SECS: usize = 10;
 
 /// The whole store every this many waves held, a pick of one of three
 /// after the others (the owner, 12-01 01:11Z, "agreed").
@@ -66,8 +74,16 @@ pub struct EndlessRules {
     /// Building time before wave 1, and between waves.
     pub first: f32,
     pub gap: f32,
-    /// A wave's length.
+    /// A wave's longest: it ends sooner once `wave_done` of the slime it
+    /// set off with is dead (`Game::wave_over`).
     pub wave_secs: f32,
+    /// The share of the wave that must die for it to end (of the mass the
+    /// slime set off with, times the wave's own share). On a clock, the
+    /// owner's 12-01 04:18Z game sat out the second half of most waves
+    /// once the marchers had died, and those still alive at its end turned
+    /// home and starved: "the slime die halfway through and then I have
+    /// to sit and wait".
+    pub wave_done: f32,
     /// Wave `n`'s share of the slime's mass: `size` + `size_step` x (n -
     /// 1), at most `size_max`; the share of the walkers in its reach that
     /// go, as a raid's.
@@ -85,10 +101,16 @@ pub struct EndlessRules {
     /// seed 7, idle). Now 60 s to build, 60% of the slime, 120 s waves,
     /// armoured from wave 1.
     pub armour_every: u32,
-    /// The slime's ceiling grows by this share of itself a wave held
-    /// (`ceiling.rs`), and it may regrow `pace` of its walkers a second
-    /// between waves (`Rules::ceiling_pace` on a planet is a few tenths of
-    /// a percent, too slow to refill a wave's losses in a build phase).
+    /// The slime's ceiling grows by this share of its landing a wave held
+    /// (`ceiling.rs`), and never falls under it, so a slime killed off
+    /// still comes back as big (`Game::endless_home`); it may regrow
+    /// `pace` of its walkers a second between waves (`Rules::ceiling_pace`
+    /// on a planet is a few tenths of a percent, too slow to refill a
+    /// wave's losses in a build phase). At 0.15 with the ceiling free to
+    /// fall, the owner's 12-01 04:18Z game had waves of 13,000 walkers,
+    /// then 6,000, then 330 to 490 from wave 6 once his squad had cleared
+    /// the nests (the birth cap follows the walkers alive), and he quit at
+    /// 50,000 food with nothing to spend it on: "Then got super easy".
     pub grow: f32,
     pub pace: f32,
     /// The slime's upkeep while a wave is on, a share of its own: the
@@ -108,13 +130,14 @@ impl Default for EndlessRules {
             pull_reach: 4000.0,
             first: 60.0,
             gap: 40.0,
-            wave_secs: 120.0,
+            wave_secs: 300.0,
+            wave_done: 0.85,
             size: 0.6,
             size_step: 0.04,
             size_max: 0.9,
             share: 0.9,
             armour_every: 2,
-            grow: 0.15,
+            grow: 0.25,
             pace: 0.03,
             march_upkeep: 0.25,
         }
@@ -162,6 +185,12 @@ pub struct Endless {
     pub shop_due: bool,
     /// The starfall's points already paid into a shop (`Starfall::earned`).
     pub found: u32,
+    /// The slime's mass as the wave set off (`Game::wave_over`), and the
+    /// second it did.
+    pub set_off: u32,
+    pub began: f32,
+    /// Shop points owed for waves called early (`Game::call_wave`).
+    pub early: u32,
 }
 
 impl<W: World> Game<W> {
@@ -198,12 +227,15 @@ impl<W: World> Game<W> {
                 e.back = e.wave;
             }
         }
-        if t >= e.until {
+        let over = e.phase == Phase::Wave && self.wave_over(&e);
+        if t >= e.until || over {
             match e.phase {
                 Phase::Build => {
                     e.wave += 1;
                     e.phase = Phase::Wave;
                     e.until = t + r.wave_secs;
+                    e.set_off = self.world.mass() as u32;
+                    e.began = t;
                     self.rules.raid.march_armour = r.armour_at(e.wave);
                     let to = self.buildings[e.beacon].at;
                     self.send_raid(RaidAim::Building(e.beacon), to, r.size_at(e.wave), r.share, false);
@@ -219,49 +251,100 @@ impl<W: World> Game<W> {
         self.endless = Some(e);
     }
 
-    /// **The nests bud** between waves (`World::spawn_at`, Enemy's #1028
-    /// for this): a wave takes the slime nearest the beacon, so the
-    /// nearest nests emptied and nothing filled them again (the second
-    /// film, run seed 7: two of three nests bare by 4:20, the slime down to
-    /// the one that still fed it). Sending slime home as a raid
-    /// (`RaidAim::Home`, the first try) did not stick: the walkers drifted
-    /// back to the full nest and nest 2 never refilled in 8:40 (the third
-    /// film). Now once a game second while building, every nest under
-    /// `HOME_BARE` covered wakes up to `NEST_BUD` new walkers on itself,
-    /// within the slime's ceiling.
-    fn endless_home(&mut self, _e: &mut Endless, _t: f32) {
-        let covered = self.world.crystal_covered_each();
-        let cells = self.world.crystal_cells_each();
-        let nests = crate::mould::endless_map::NESTS.min(cells.len());
-        let spots: Vec<(f32, f32)> = self.world.crystals().iter().map(|c| c.0).collect();
-        let mut room = self.ceiling.now.saturating_sub(self.world.mass() as u32);
-        for (j, &n_cells) in cells.iter().enumerate().take(nests) {
-            if room == 0 {
-                break;
-            }
-            if (covered.get(j).copied().unwrap_or(0) as f32) >= HOME_BARE * n_cells as f32 {
-                continue;
-            }
-            let Some(&at) = spots.get(j) else { continue };
-            let r = (n_cells as f32 / std::f32::consts::PI).sqrt().max(2.0);
-            let n = NEST_BUD.min(room);
-            self.world.spawn_at(at, r, n);
-            room -= n;
+    /// **The nests refill** between waves (`World::spawn_at`, Enemy's
+    /// #1028 for this): once a game second while building, the slime's
+    /// shortfall under its ceiling (which never falls under its landing
+    /// times `endless_growth`, `ceiling.rs`) is woken on the nests, spread
+    /// over the seconds left so it is full as the wave sets off. Nests no
+    /// soldier guards take it first: one with the squad on it gets new
+    /// slime only while every nest has.
+    ///
+    /// Before (12-01 04:18Z, the owner's game): a nest under a fifth
+    /// covered budded 100 walkers a second up to the ceiling, which fell
+    /// with the slime; once his squad had cleared the nests the slime came
+    /// back at about 450 a wave. Before that, sending slime home as a raid
+    /// (`RaidAim::Home`) did not stick: the walkers drifted back to the
+    /// full nest (the third film, run seed 7).
+    fn endless_home(&mut self, e: &mut Endless, t: f32) {
+        let spots: Vec<(f32, f32)> = self.world.crystals().iter().map(|c| c.0).take(crate::mould::endless_map::NESTS).collect();
+        // Its landing grown by the waves held, not the ceiling's roof
+        // (three times the landing from the first second): filled to that
+        // before wave 1, the slime was three times its landing.
+        let want = ((self.ceiling.start as f32 * self.endless_growth()) as u32).min(self.ceiling.now);
+        let short = want.saturating_sub(self.world.mass() as u32);
+        if short == 0 || spots.is_empty() {
+            return;
         }
+        let secs = (e.until - t).max(1.0);
+        let n = (short as f32 / secs).ceil() as u32;
+        let free: Vec<usize> = (0..spots.len()).filter(|&j| !self.ceiling.guarded.get(j).copied().unwrap_or(false)).collect();
+        let to = if free.is_empty() { (0..spots.len()).collect() } else { free };
+        let each = n.div_ceil(to.len() as u32);
+        // Round the nest and past it: on a nest the slime packs, new slime
+        // lands only in cells with room (`World::spawn_at`).
+        let sc = self.world.scale();
+        for j in to {
+            let r = (NEST_SPREAD * self.world.crystal_r(j) / sc).max(2.0);
+            self.world.spawn_at(spots[j], r, each);
+        }
+    }
+
+    /// The wave is over: `wave_done` of the slime it set off with (its own
+    /// share of it) is dead, a few seconds on.
+    fn wave_over(&self, e: &Endless) -> bool {
+        let r = self.rules.endless;
+        let dead = e.set_off.saturating_sub(self.world.mass() as u32) as f32;
+        self.time() >= e.began + 10.0 && dead >= r.wave_done * r.size_at(e.wave) * e.set_off as f32
+    }
+
+    /// **Next wave** (the owner, 12-01 04:37Z: "there should be a way to
+    /// start the next wave because most waves after the initial few, the
+    /// slime die halfway through and then I have to sit and wait"): in a
+    /// build phase, the wave sets off `CALL_SECS` from now, paying a shop
+    /// point for every `CALL_PAY_SECS` skipped and, at once, the food the
+    /// squad's pumps, drains and guards would have brought in meanwhile at
+    /// the last `CALL_RATE_SECS`' rate (his 04:43Z: "There should also a
+    /// food bonus equal to how much food I would harvest just waiting
+    /// because otherwise it will always be beneficial to wait"). The
+    /// ledger books it as food given. The food it paid, if it did.
+    pub fn call_wave(&mut self) -> Option<f32> {
+        let t = self.time();
+        let now = self.income_now(CALL_RATE_SECS);
+        let rate = now[Got::Pump as usize] + now[Got::Drain as usize] + now[Got::Guard as usize];
+        if !self.endless_calls() {
+            return None;
+        }
+        let e = self.endless.as_mut()?;
+        let skipped = e.until - t - CALL_SECS;
+        e.early += (skipped / CALL_PAY_SECS) as u32;
+        e.until = t + CALL_SECS;
+        let food = rate.max(0.0) * skipped;
+        self.bank += food;
+        Some(food)
     }
 
     /// **The shop between waves**, once a wave is over: whether it is the
     /// whole store (every `STORE_EVERY` waves held, else a pick of one of
     /// three) and the points it brings, `WAVE_PAY` a wave held and the
     /// starfall's since the last. None while no wave has ended since the
-    /// last call. The window opens it over the paused game (`Run::endless_sale`).
-    pub fn take_shop(&mut self) -> Option<(bool, u32)> {
+    /// last call, with the waves held. The window opens it over the paused game (`Run::endless_sale`).
+    pub fn take_shop(&mut self) -> Option<(bool, u32, u32)> {
         let earned = self.starfall.earned();
         let e = self.endless.as_mut().filter(|e| e.shop_due)?;
         e.shop_due = false;
-        let pay = WAVE_PAY + earned.saturating_sub(e.found);
+        let pay = WAVE_PAY + earned.saturating_sub(e.found) + std::mem::take(&mut e.early);
         e.found = earned;
-        Some((e.held % STORE_EVERY == 0, pay))
+        Some((e.held % STORE_EVERY == 0, pay, e.held))
+    }
+
+    /// `n` soldiers at the beacon: what the store's Bigger landing sold
+    /// between waves (on a planet it reads only as the squad lands).
+    pub fn land_at_beacon(&mut self, n: usize) {
+        let Some(at) = self.beacon_at() else { return };
+        for k in 0..n {
+            let a = (k as f32 + self.rng.f32()) / n.max(1) as f32 * std::f32::consts::TAU;
+            self.add_soldier_at(at, a);
+        }
     }
 
     /// One soldier at the beacon, in squad 0 (the squad wiped out).
@@ -300,6 +383,12 @@ impl<W: World> Game<W> {
         if self.beacon_pull().is_some() { self.rules.endless.march_upkeep } else { 1.0 }
     }
 
+    /// A wave may be called now (`Game::call_wave`).
+    pub fn endless_calls(&self) -> bool {
+        let t = self.time();
+        self.endless.as_ref().is_some_and(|e| e.phase == Phase::Build && e.until > t + CALL_SECS)
+    }
+
     /// The slime's ceiling over a planet's, by the waves held.
     pub fn endless_growth(&self) -> f32 {
         let r = self.rules.endless;
@@ -317,8 +406,14 @@ impl<W: World> Game<W> {
         let clock = format!("{}:{:02}", left / 60, left % 60);
         let health = (100.0 * b.hp / b.max_hp.max(1.0)).ceil() as u32;
         Some(match e.phase {
-            Phase::Build => format!("Wave {} in {clock} \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, e.held),
-            Phase::Wave => format!("Wave {} attacking, {clock} left \u{00B7} beacon {health}%", e.wave),
+            Phase::Build => format!("Wave {} in {clock} (N: now) \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, e.held),
+            Phase::Wave => {
+                let r = self.rules.endless;
+                let want = (r.wave_done * r.size_at(e.wave) * e.set_off as f32).max(1.0);
+                let dead = e.set_off.saturating_sub(self.world.mass() as u32) as f32;
+                let left = (100.0 * (1.0 - dead / want)).clamp(0.0, 100.0).ceil() as u32;
+                format!("Wave {} attacking, {left}% to go \u{00B7} beacon {health}%", e.wave)
+            }
         })
     }
 }

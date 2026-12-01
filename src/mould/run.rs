@@ -1685,6 +1685,8 @@ pub enum Sale {
 
 /// Cards on offer in the endless mode's pick between waves.
 pub const ENDLESS_PICK: usize = 3;
+/// The endless mode's shop rolls a planet deeper every this many waves held.
+pub const ENDLESS_WAVES_DEEPER: u32 = 3;
 
 /// One run.
 #[derive(Clone, Debug, PartialEq)]
@@ -1721,6 +1723,10 @@ pub struct Run {
     /// The endless mode's shop between waves (`Sale`) on the loadout
     /// panel (`field`): a free pick, or the whole store; None elsewhere.
     pub sale: Option<Sale>,
+    /// Waves the endless mode's beacon has held, as of its last sale: its
+    /// shop's pane tells them, and the cards it draws are rolled deeper
+    /// with them (`roll_depth`).
+    pub waves_held: u32,
     /// This shop's guns for sale.
     pub gun_offers: Vec<Gun>,
     /// Device bodies owned (gun step E3, `bodies.rs`): at most one of each
@@ -1901,7 +1907,7 @@ impl Run {
                 owned[i] = 1;
             }
         }
-        Run { seed, depth: 1, points: 0, owned, cards: Vec::new(), offers: Vec::new(), guns: vec![first_gun()], loadouts: vec![Loadout { gun: Some(0), body: None, turret: None, cards: Vec::new() }, Loadout { turret: Some(0), ..Loadout::default() }], editing: 0, turret_loadout: 1, turrets: vec![Turret::plain(TurretKind::Gun)], quick: vec![1], turret_offers: Vec::new(), device_loadout: None, field: false, field_squad: None, sale: None, gun_offers: Vec::new(), bodies: Vec::new(), body_offers: Vec::new(), stars: Vec::new(), over: false, dev: false, rerolls: 0, held: None, paid_rerolls: 0, since_rare: 0, relics: Vec::new(), relic_offer: None, beaten: false, range: false, endless: false, played: 0.0, splits: Vec::new(), route: vec![Leg::default()], #[cfg(test)] tuned: None }
+        Run { seed, depth: 1, points: 0, owned, cards: Vec::new(), offers: Vec::new(), guns: vec![first_gun()], loadouts: vec![Loadout { gun: Some(0), body: None, turret: None, cards: Vec::new() }, Loadout { turret: Some(0), ..Loadout::default() }], editing: 0, turret_loadout: 1, turrets: vec![Turret::plain(TurretKind::Gun)], quick: vec![1], turret_offers: Vec::new(), device_loadout: None, field: false, field_squad: None, sale: None, waves_held: 0, gun_offers: Vec::new(), bodies: Vec::new(), body_offers: Vec::new(), stars: Vec::new(), over: false, dev: false, rerolls: 0, held: None, paid_rerolls: 0, since_rare: 0, relics: Vec::new(), relic_offer: None, beaten: false, range: false, endless: false, played: 0.0, splits: Vec::new(), route: vec![Leg::default()], #[cfg(test)] tuned: None }
     }
 
     /// The gun range (owner, 11-15 02:55Z: "I need a test environment
@@ -2159,6 +2165,13 @@ impl Run {
     /// planet nearest the step, so twelve steps keep the eight-planet
     /// shop (the gun range's own depth there).
     pub fn roll_depth(&self) -> u32 {
+        // The endless mode stays on planet 1 (its rules, its map); its
+        // shop's cards come from a planet deeper every `ENDLESS_WAVES_DEEPER`
+        // waves held, so a long hold is not fed planet 1's pool (the gap
+        // named at 12-01 04:30Z).
+        if self.endless {
+            return (1 + self.waves_held / ENDLESS_WAVES_DEEPER).min(8);
+        }
         if self.range {
             self.depth
         } else {
@@ -3330,8 +3343,9 @@ impl Run {
     /// whole store every five). `pay` points come in; the cards are drawn
     /// fresh, three of them for a pick, a whole shelf for the store. The
     /// window opens it as the loadout panel over the paused game.
-    pub fn endless_sale(&mut self, store: bool, pay: u32) {
+    pub fn endless_sale(&mut self, store: bool, pay: u32, held: u32) {
         self.points += pay;
+        self.waves_held = held;
         self.paid_rerolls = 0;
         self.rerolls += 1;
         self.restock();
@@ -5368,7 +5382,7 @@ mod tests {
     fn the_endless_pick_is_three_cards_one_free_and_the_store_sells() {
         let mut r = Run::endless(7);
         r.field = true;
-        r.endless_sale(false, 40);
+        r.endless_sale(false, 40, 1);
         assert_eq!(r.points, 40);
         let offers: Vec<_> = r.shop().into_iter().filter(|x| matches!(x.pick, Pick::Offer(_))).collect();
         assert_eq!(offers.len(), ENDLESS_PICK, "three on offer");
@@ -5377,7 +5391,7 @@ mod tests {
         let n = r.cards.len();
         assert!(r.pick(Pick::Offer(1)));
         assert_eq!((r.cards.len(), r.points, r.offers.len(), r.sale), (n + 1, 40, 0, None), "one taken, free, the rest gone");
-        r.endless_sale(true, 160);
+        r.endless_sale(true, 160, 5);
         assert_eq!(r.points, 200);
         let armour = r.shop().into_iter().find(|x| x.name == "Armour").expect("the store sells upgrades");
         assert!(r.pick(armour.pick));
@@ -5385,5 +5399,8 @@ mod tests {
         r.field = false;
         r.sale = None;
         assert!(r.selling());
+        assert_eq!(r.roll_depth(), 2, "five waves held: planet 2's cards");
+        r.waves_held = 100;
+        assert_eq!(r.roll_depth(), 8);
     }
 }

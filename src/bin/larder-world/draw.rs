@@ -799,6 +799,8 @@ fn turret_mark(marks: &mut Marks, lights: &mut Vec<Light>, looks: &[BuildingLook
 
 /// The endless mode's pill card (`Game::endless_now`).
 const ENDLESS_CARD: &str = "Endless: the slime comes in waves for your beacon. Build walls, turrets and pumps between waves; the game ends when the beacon falls.";
+/// Its card between waves, when a click calls the next (`Game::call_wave`).
+const ENDLESS_CALL: &str = "Click or press N to call the wave now: you get the food your pumps would have made meanwhile, and a shop point for every 2 seconds skipped.";
 
 /// A building's mark colour; None for walls, which the world draws.
 pub(super) fn building_colour(k: Kind) -> Option<[u8; 4]> {
@@ -3057,8 +3059,9 @@ impl App {
         let tier = run.map(|r| r.level().tier);
         m.tell = tier.and_then(|t| slime_tell(g, t));
         // A Rescue planet's line takes the twist's pill (it has no twist).
+        m.twist_click = g.endless_calls();
         m.twist = match (g.endless_now(), g.rescue_now()) {
-            (Some(now), _) => Some((Icon::Outpost, now, ENDLESS_CARD.to_string())),
+            (Some(now), _) => Some((Icon::Outpost, now, if g.endless_calls() { ENDLESS_CALL } else { ENDLESS_CARD }.to_string())),
             (None, Some(now)) => Some((Icon::Group, now, slime_mould::mould::run::RESCUE_CARD.to_string())),
             (None, None) => run.and_then(|r| r.twist()).and_then(|t| twist_tell(g, &t)),
         };

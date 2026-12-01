@@ -7,6 +7,7 @@ sources:
   - Reports/tower-defense-2026-12-01/README.md
 code:
   - EndlessRules
+  - Game::call_wave
   - Game::sealed
   - Game::take_shop
   - Game::time_endless
@@ -24,29 +25,39 @@ A tower defense mode from the main menu's **Endless** button, beside Run (comman
 `endless=SEED`): planet 1's kit and slime on its own map, where the only
 crystals the squad can use ring the landing and the slime lives in three
 sealed nests at the far ends (no pump, no drain). A beacon stands at the
-landing; the slime comes for it in waves on a clock (60 s to build, then a
-120 s wave, 40 s between), each a raid of 60% of the slime's mass growing
-4% a wave to 90%, its marching members one blow tougher every two waves
+landing; the slime comes for it in waves (60 s to build, 40 s between),
+each a raid of 60% of the slime's mass growing 4% a wave to 90%, which
+lasts until 85% of it is dead (5 minutes at most), its marching members one blow tougher every two waves
 from wave 1, the slime paying a quarter of its upkeep while a wave is on
-(on all of it, half a wave starved on the two-minute walk in). Harder since
-his 12-01 03:03Z "Yes make it harder": the four soldiers a game starts
-with now fall in wave 2 (about 5:00, was 6:00) and the slime grows through
-the waves (30,000 to 42,000 by 5:30, was down to 13,700).
-During a wave the beacon pulls the calm slime from the whole map along the
-lure's field; between waves a nest left bare buds new slime (`World::spawn_at`),
-the nests always count as held, and the slime's ceiling grows 15% a wave
-held, so it regrows and gets bigger (pulled all the time, it left its
-nests, starved and shrank by half in the films).
+(on all of it, half a wave starved on the two-minute walk in).
+During a wave the beacon pulls the calm slime from the whole map along
+the lure's field. Between waves the nests refill it (`World::spawn_at`) up
+to its ceiling, which grows 25% of its landing size a wave held and never
+falls under that however much the squad kills; nests no soldier guards
+fill first (pulled all the time, it left its nests, starved and shrank by
+half in the films). **Next wave** (N, or a click on the wave's pill) sets
+the wave off 5 s later and pays the food the pumps, drains and guards would
+have made in the time skipped, and a shop point for every 2 s.
 Only the beacon's fall (3,000 health) ends it; a wiped squad gets one
 soldier back at the beacon when the wave ends. The numbers are first
 guesses. The brainstorm and his answers: [report](../../Reports/tower-defense-2026-12-01/README.md).
 
 Between waves the game pauses under the loadout panel with a sale on it
-(`Run::endless_sale`): after each wave three gun cards, one taken free; every
-fifth wave the whole store at its prices, with 40 points a wave held and the
-starfall's points (a planet's win pays about 200). What the store sells
-lands at once (`land_upgrades`: armour, shots, range, pumps, a supply drop
-into the bank, cheaper tools).
+(`Run::endless_sale`): after each wave three gun cards, one taken free,
+drawn a planet deeper every 3 waves held; every fifth wave the whole store
+at its prices, with 40 points a wave held and the starfall's points (a
+planet's win pays about 200). Its right pane tells the next wave. What the
+store sells lands at once (`land_upgrades`: armour, shots, range, pumps,
+Bigger landing's soldiers at the beacon, a supply drop into the bank,
+cheaper tools).
+
+## History
+
+- 12-01 03:40Z, after his "Yes make it harder": the four soldiers a game
+  starts with fall in wave 2 (about 5:00, was 6:00) and the slime grows
+  through the waves (30,000 to 42,000 by 5:30, was down to 13,700).
+- 12-01 05:00Z, after his first game: waves end on kills, not a clock; the
+  nests refill a slime the squad wiped; Next wave.
 
 ## Owner's word
 
@@ -55,20 +66,17 @@ into the bank, cheaper tools).
 - 2026-12-01 01:03Z: "Endless mode in the menu for now. Maybe it becomes a planet later on."
 - 2026-12-01 01:11Z: the larder is old, so a new building to defend, soldiers spawn as normal; no striking out to win ("If it's just a source though, either a nest or pods or both work"); walls as in the normal game; start like planet 1 with crystals only in the home base; a new generator; squads stay; lose only when the beacon falls, a new soldier at the beacon after a wave if all died.
 - 2026-12-01 03:03Z: "Yes make it harder" (on the four starting soldiers holding the beacon through three waves).
+- 2026-12-01 04:37Z, after a game (log `logs/2026-12-01T04-18-37Z-endless-*` on `play-logs`): "It started a little challenging but not crazy. Then got super easy. Once I got strong enough to leave my base and attack the slime at the crystals and kill the mass that had built up, each subsequent wave would just stream a small amount of slime at me at a time, they would easily die, then half of them would retreat and starve themseleves ... I am quitting with 50k food ... there should be a way to start the next wave". The log: waves of 13,083, then about 6,000, then 330 to 490 walkers from wave 6. 04:43Z, agreeing to the fixes: "There should also a food bonus equal to how much food I would harvest just waiting because otherwise it will always be beneficial to wait."
 - 2026-12-01 01:12Z: "the slime will need some slight changes to motivate them to get to the building. Otherwise, in a normal game while there are raids the majority of the slime stay back."
 
 ## Open
 
-- The shop's right pane still tells "the planet ahead" (its stars and pay),
-  which means nothing between waves; and the pick draws planet 1's cards
-  however many waves are held (the run's depth stays 1).
-- Bigger landing in the store raises the squad's cap but lands no one.
+- Whether the slime's growth (25% of its landing a wave) keeps up with a
+  squad that spends a 50,000 food bank; tune from his next game.
 - Waves that change kind (one slime per game today), mini-boss waves, pods at the edges.
 - Tuning the beacon's health, the clock and the wave sizes in play.
-- Nests refill slowly against a squad that holds: with nests budding
-  (`World::spawn_at`, 100 walkers a second a bare nest between waves),
-  nine soldiers still shrink the slime 29,200 to 16,600 by 8:40 (film,
-  run seed 7), one nest bare until 8:20. Tune the bud rate in play.
+- A squad parked on every nest still kills the new slime as it wakes;
+  pods at the map's edges would give the waves somewhere else to start.
 
 ## Sources
 

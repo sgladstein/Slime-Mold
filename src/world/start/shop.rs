@@ -1519,7 +1519,7 @@ impl StartMenu {
             // repeated the heading word for word).
             let limit = r.bottom() - p;
             y += 14.0 * s;
-            let label = if shop.range { "THE RANGE" } else { "THE PLANET AHEAD" };
+            let label = if shop.range { "THE RANGE" } else { shop.pane.as_deref().unwrap_or("THE PLANET AHEAD") };
             c.text(Weight::SemiBold, 12.5 * s, (r.x + p, y), Align::Left, label, ACCENT);
             y += 22.0 * s;
             // The planet's slime and its one line, as its landing card
