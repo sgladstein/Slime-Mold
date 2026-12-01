@@ -17,7 +17,9 @@ second just to live.
 > built held births below the death rate, and without a bank the Sprawler
 > lost its threads (its shuttle needs fed walkers). The recommendation in
 > section 7 is replaced by the one in gpu-prototype.md; the numbers below
-> are left as they were. The doc for Scott:
+> are left as they were.
+> Batch 7 (12-01 evening, six paired maps) then withdrew the far-crystal
+> finding: left alone, springs with today's pace held as much ground as today. The doc for Scott:
 > [Could the slime's size come from food?](https://claude.ai/artifact/XkXch3q1DsQggJeMS5P4pq).
 >
 > Also here: the brief the research agents worked from ([brief.md](brief.md)),
