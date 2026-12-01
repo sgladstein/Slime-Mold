@@ -754,8 +754,10 @@ pub struct Rules {
     /// that 5% keeps let it go at 1:17; at 5 to 7% cover it never met the
     /// 10% that takes it back. Its ceiling fell from 52,927 to 31,588,
     /// under its 33,250 walkers, so births stopped and upkeep rose x1.53;
-    /// it fell to 16,000 to 22,000 by 3:00 in each of four draws, and in
-    /// one it starved out (47 walkers at 10:00).
+    /// it fell to 18,600 to 22,200 by 3:00, and at 10:00 five draws had
+    /// 47 (starved out), 25,200, 25,900, 30,100 and 33,100 walkers. With
+    /// this rule two of those draws had 34,400 and 52,400, holding 9
+    /// crystals, upkeep never raised.
     #[serde(default = "ceiling_keep_default")]
     pub ceiling_keep: f32,
     /// **The slime surges when it has eaten** (2026-11-15, the slime-enemy

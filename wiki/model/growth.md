@@ -230,7 +230,11 @@ corrected after its [review](../../Reports/food-flow-exploration-2026-11-30/revi
   Scott picked the check on every slime type (card, 12-01 02:54Z); it runs
   on his PC from the [census kit](../../Reports/food-flow-exploration-2026-11-30/census/README.md).
 - Today's slime left alone died out on planet 2 of run 1796057733 (map 6
-  above): off its crystals by 5:00, no walker ready to breed by 6:00.
+  above): off its crystals by 5:00, no walker ready to breed by 6:00. The
+  ceiling's part (its home crystal let go at 1:17, upkeep x1.53) is fixed
+  by `Rules::ceiling_keep` (12-01, *The run's ceiling*); the body still
+  thins to about two thirds of its landing along the map's edges before it
+  regrows.
 - Run-dry crystals: `crystal_flow` makes the whole disc reachable (one
   seed); for a mould left alone to keep growing, a crystal's yield has to
   rise with its charge (the Larder thread's rule).
@@ -396,6 +400,22 @@ twin):
   its home and grows back
   ([playtest](../../Reports/playtest-2026-11-27/README.md); its round 2,
   tougher slime and sooner mini-bosses, leaves this rule as it is).
+- Since 2026-12-01 (`Rules::ceiling_keep` 8, Scott's yes at 04:11Z) an
+  unguarded crystal the slime holds is kept while 8 of its cells are
+  covered, however thin it spreads; once the squad has stood guard 5 s in
+  a row (`CEILING_GUARD_HOLD`) the 5% applies again. The 0.25% share never
+  kept a big slime's crystal (83 cells at 33,000 walkers, over the 47 its
+  939-cell home needed): left alone on planet 2 of run 1796057733 (hard
+  pip) it thinned its home crystal to 47 cells and let it go at 1:17, its
+  ceiling fell under it (52,927 to 31,588 against 33,250), births stopped
+  and upkeep rose x1.53 (every draw alike: runs part only after their
+  first still). At 10:00 today's slime had 47 walkers, 25,200, 25,900,
+  30,100 and 33,100 in five draws; with the fix, paired with the first
+  and fourth, 34,400 and 52,400, holding 9 crystals, upkeep never raised.
+  It still thins to about 21,000 at 5:00 to 7:00, living along the map's
+  edges, which is the behaviour work's
+  ([food flow](../../Reports/food-flow-exploration-2026-11-30/README.md),
+  *The ceiling's collapse*).
 - Regrowth (2026-11-29, the owner's ask for curves after a quarter to
   nine tenths killed; run seed 1, planets 1-4, the squad on hold fire,
   `LARDER_CULL`): every planet's ceiling was its slots, twice its landing,
