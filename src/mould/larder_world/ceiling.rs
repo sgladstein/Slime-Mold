@@ -295,6 +295,12 @@ impl<W: World> Game<W> {
         // The endless mode's slime grows with each wave held
         // (`EndlessRules::grow`), its roof with it.
         let mut ceil = (held * c.density * grown).min(c.start as f64 * r.ceiling_roof.max(1.0) as f64 * grown);
+        // Nor under its landing grown so: killed off, it still comes back
+        // as big (`Game::endless_home`; the owner's 12-01 04:18Z game, his
+        // squad on the nests, had waves of 450 walkers from wave 6).
+        if r.endless.on {
+            ceil = ceil.max(c.start as f64 * grown);
+        }
         if slots > 0 {
             ceil = ceil.min(slots as f64);
         }

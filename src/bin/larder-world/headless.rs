@@ -58,14 +58,23 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             while r.stars.len() + 1 < r.depth as usize {
                 r.stars.push(0);
             }
-            if r.points == 0 {
+            let wave = flag == "shop-wave" || flag == "shop-store";
+            if r.points == 0 && !wave {
                 r.won(2);
             }
             // `menu=shop-mid` films a run three planets in: cards in the
             // gun and the bag, a second gun bought, armour and turrets, and
             // points left; `shop-build` and `shop-tools` with that tab open,
             // `shop-mid@TAB@NAME` with that tab open and that row picked.
-            if flag != "shop" {
+            // `menu=shop-wave` and `shop-store` (2026-12-01): the endless
+            // mode's shop between waves on the loadout panel, the pick of
+            // three and the whole store, 200 points in.
+            if wave {
+                r.field = true;
+                r.field_squad = Some((0, 0));
+                r.endless_sale(flag == "shop-store", 200, if flag == "shop-store" { 5 } else { 3 });
+                m.notice = Some(crate::endless_shop::sale_line(flag == "shop-store", if flag == "shop-store" { 5 } else { 3 }));
+            } else if flag != "shop" {
                 r.won(2);
                 r.won(3);
                 r.points += 900;
@@ -1189,6 +1198,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                 }
                 if g.rules.star.on {
                     println!("  cores t {:.0} s: {} dropped, pot {:.0} of {:.0}, {} re-formed, {} raids beaten; points {:.1} (ore {:.1}, cores {:.1}), the slime ate {:.1}", g.time(), g.starfall.cores, g.cores.pot, g.rules.star.core_pot, g.cores.reformed, g.cores.raids_beaten, g.starfall.points, g.starfall.ore_taken, g.starfall.core_taken, g.starfall.eaten);
+                }
+                // The endless mode (2026-12-01): its wave line, the slime
+                // and its ceiling, the squad.
+                if let Some(now) = g.endless_now() {
+                    println!("  endless t {:.0} s: {now}; slime {} (ceiling {}), {} soldiers, bank {:.0}", g.time(), g.world.mass(), g.ceiling.now, g.army(), g.bank);
                 }
                 // The last-stand heart (`stand.rs`, 2026-11-20): its members,
                 // centre, nearest soldier (world units), lunging or at rest.

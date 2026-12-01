@@ -419,6 +419,7 @@ impl App {
                     self.larder_sel = false;
                 }
                 HudEvent::Deselect(k) => self.controls.selected.retain(|&q| q != k),
+                HudEvent::TwistPill => self.call_wave(),
                 ev @ (HudEvent::Squad(_) | HudEvent::SquadInto(_) | HudEvent::SquadLink(_) | HudEvent::SquadSplit | HudEvent::SquadSplitOff(_) | HudEvent::SquadSplitHurt(_) | HudEvent::SquadCombine | HudEvent::SquadFree) => self.squad_panel_event(ev),
                 HudEvent::Group(g) => self.controls.selected = self.living(&self.controls.groups[g].clone()),
                 HudEvent::Idle => {
@@ -776,6 +777,7 @@ impl App {
                 }
             }
             KeyCode::Tab => self.fast = !self.fast,
+            KeyCode::KeyN if self.endless_on() => self.call_wave(),
             KeyCode::KeyN if self.args.run.is_some() => self.hud.alert("Beat this planet to reach the next", None, theme::WARN),
             KeyCode::KeyN => {
                 // On a generated planet, N rolls a new one at the same depth;

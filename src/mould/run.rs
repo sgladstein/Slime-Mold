@@ -1674,6 +1674,20 @@ pub struct Loadout {
 /// The most loadouts a run holds.
 pub const LOADOUTS_MAX: usize = 6;
 
+/// The endless mode's shop between waves (`Run::sale`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sale {
+    /// Three cards on offer, one taken free.
+    Pick,
+    /// The whole store, at its prices.
+    Store,
+}
+
+/// Cards on offer in the endless mode's pick between waves.
+pub const ENDLESS_PICK: usize = 3;
+/// The endless mode's shop rolls a planet deeper every this many waves held.
+pub const ENDLESS_WAVES_DEEPER: u32 = 3;
+
 /// One run.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Run {
@@ -1706,6 +1720,13 @@ pub struct Run {
     /// The squad the panel was opened for and the loadout it uses, which
     /// `Pick::SquadUses` changes; the window applies it on closing.
     pub field_squad: Option<(u8, usize)>,
+    /// The endless mode's shop between waves (`Sale`) on the loadout
+    /// panel (`field`): a free pick, or the whole store; None elsewhere.
+    pub sale: Option<Sale>,
+    /// Waves the endless mode's beacon has held, as of its last sale: its
+    /// shop's pane tells them, and the cards it draws are rolled deeper
+    /// with them (`roll_depth`).
+    pub waves_held: u32,
     /// This shop's guns for sale.
     pub gun_offers: Vec<Gun>,
     /// Device bodies owned (gun step E3, `bodies.rs`): at most one of each
@@ -1886,7 +1907,7 @@ impl Run {
                 owned[i] = 1;
             }
         }
-        Run { seed, depth: 1, points: 0, owned, cards: Vec::new(), offers: Vec::new(), guns: vec![first_gun()], loadouts: vec![Loadout { gun: Some(0), body: None, turret: None, cards: Vec::new() }, Loadout { turret: Some(0), ..Loadout::default() }], editing: 0, turret_loadout: 1, turrets: vec![Turret::plain(TurretKind::Gun)], quick: vec![1], turret_offers: Vec::new(), device_loadout: None, field: false, field_squad: None, gun_offers: Vec::new(), bodies: Vec::new(), body_offers: Vec::new(), stars: Vec::new(), over: false, dev: false, rerolls: 0, held: None, paid_rerolls: 0, since_rare: 0, relics: Vec::new(), relic_offer: None, beaten: false, range: false, endless: false, played: 0.0, splits: Vec::new(), route: vec![Leg::default()], #[cfg(test)] tuned: None }
+        Run { seed, depth: 1, points: 0, owned, cards: Vec::new(), offers: Vec::new(), guns: vec![first_gun()], loadouts: vec![Loadout { gun: Some(0), body: None, turret: None, cards: Vec::new() }, Loadout { turret: Some(0), ..Loadout::default() }], editing: 0, turret_loadout: 1, turrets: vec![Turret::plain(TurretKind::Gun)], quick: vec![1], turret_offers: Vec::new(), device_loadout: None, field: false, field_squad: None, sale: None, waves_held: 0, gun_offers: Vec::new(), bodies: Vec::new(), body_offers: Vec::new(), stars: Vec::new(), over: false, dev: false, rerolls: 0, held: None, paid_rerolls: 0, since_rare: 0, relics: Vec::new(), relic_offer: None, beaten: false, range: false, endless: false, played: 0.0, splits: Vec::new(), route: vec![Leg::default()], #[cfg(test)] tuned: None }
     }
 
     /// The gun range (owner, 11-15 02:55Z: "I need a test environment
@@ -2144,6 +2165,13 @@ impl Run {
     /// planet nearest the step, so twelve steps keep the eight-planet
     /// shop (the gun range's own depth there).
     pub fn roll_depth(&self) -> u32 {
+        // The endless mode stays on planet 1 (its rules, its map); its
+        // shop's cards come from a planet deeper every `ENDLESS_WAVES_DEEPER`
+        // waves held, so a long hold is not fed planet 1's pool (the gap
+        // named at 12-01 04:30Z).
+        if self.endless {
+            return (1 + self.waves_held / ENDLESS_WAVES_DEEPER).min(8);
+        }
         if self.range {
             self.depth
         } else {
@@ -2843,7 +2871,9 @@ impl Run {
         let &c = self.offers.get(k)?;
         // The range's shelf is free and never sold out.
         if !self.range {
-            let price = card_price(c);
+            // The endless mode's pick between waves: one free, the others go.
+            let free = self.sale == Some(Sale::Pick);
+            let price = if free { 0 } else { card_price(c) };
             if price > self.points {
                 return None;
             }
@@ -2851,6 +2881,10 @@ impl Run {
             self.offers.remove(k);
             if self.held == Some(c) {
                 self.held = None;
+            }
+            if free {
+                self.offers.clear();
+                self.sale = None;
             }
         }
         let room = self.fits(c);
@@ -3297,6 +3331,32 @@ impl Run {
         self.since_rare = if rare || at < power_from(3) { 0 } else { self.since_rare + 1 };
     }
 
+    /// The shop sells: not the loadout panel on a planet, unless it is the
+    /// endless mode's whole store between waves (`Sale::Store`).
+    pub fn selling(&self) -> bool {
+        !self.field || self.sale == Some(Sale::Store)
+    }
+
+    /// **The endless mode's shop between waves** (the owner, 12-01 00:47Z
+    /// "In between waves you get to shop at the store, or maybe every five
+    /// waves", agreed 01:11Z as a pick of one of three every wave and the
+    /// whole store every five). `pay` points come in; the cards are drawn
+    /// fresh, three of them for a pick, a whole shelf for the store. The
+    /// window opens it as the loadout panel over the paused game.
+    pub fn endless_sale(&mut self, store: bool, pay: u32, held: u32) {
+        self.points += pay;
+        self.waves_held = held;
+        self.paid_rerolls = 0;
+        self.rerolls += 1;
+        self.restock();
+        if store {
+            self.sale = Some(Sale::Store);
+        } else {
+            self.offers.truncate(ENDLESS_PICK);
+            self.sale = Some(Sale::Pick);
+        }
+    }
+
     /// What `Pick::Reroll` costs now: `REROLL_PRICE`, doubling each time
     /// in one shop.
     pub fn reroll_price(&self) -> u32 {
@@ -3364,7 +3424,7 @@ impl Run {
         // (`body_offers`, below).
         // The turret unlocks and Turret power went too (owner, 2026-11-27
         // 21:42Z): turrets are sold as designs (`turret_offers`, below).
-        for (i, it) in ITEMS.iter().enumerate().filter(|(_, it)| !self.range && !self.field && BodyKind::of_key(it.key).is_none() && turret_of_key(it.key).is_none() && !GONE.contains(&it.key)) {
+        for (i, it) in ITEMS.iter().enumerate().filter(|(_, it)| !self.range && self.selling() && BodyKind::of_key(it.key).is_none() && turret_of_key(it.key).is_none() && !GONE.contains(&it.key)) {
             let l = self.owned[i];
             let price = self.price(i);
             let needs = it.needs.is_some_and(|k| !self.has(k));
@@ -3399,10 +3459,10 @@ impl Run {
         for rl in self.relics.iter() {
             rows.push(Row { group: Group::Relics, face: Face::Item(rl.key()), on: true, name: rl.name().into(), about: rl.about().into(), price: String::new(), state: "owned".into(), ready: false, pick: Pick::Relic });
         }
-        if let Some(rl) = self.relic_offer.filter(|_| !self.field && !self.range) {
+        if let Some(rl) = self.relic_offer.filter(|_| self.selling() && !self.range) {
             rows.push(Row { group: Group::Relics, face: Face::Item(rl.key()), on: false, name: rl.name().into(), about: format!("A relic, rare: {}", rl.about()), price: rl.price().to_string(), state: "for sale".into(), ready: rl.price() <= self.points, pick: Pick::Relic });
         }
-        for (i, b) in self.body_offers.iter().enumerate().filter(|_| !self.field) {
+        for (i, b) in self.body_offers.iter().enumerate().filter(|_| self.selling()) {
             let p = b.price();
             let (price, state) = if self.range { (String::new(), "free".into()) } else { (p.to_string(), "for sale".into()) };
             let swap = if self.body_of(b.kind).is_some() { format!(" Replaces your {}.", b.kind.name()) } else { String::new() };
@@ -3423,7 +3483,7 @@ impl Run {
             };
             rows.push(Row { group: Group::Guns, face: Face::Item(turret_key(t.kind)), on, name: title(&t.title()), about, price: String::new(), state, ready: !on && self.editing != 0, pick: Pick::CarryTurret(i) });
         }
-        for (i, t) in self.turret_offers.iter().enumerate().filter(|_| !self.field) {
+        for (i, t) in self.turret_offers.iter().enumerate().filter(|_| self.selling()) {
             let p = t.price();
             let (price, state) = if self.range { (String::new(), "free".into()) } else { (p.to_string(), "for sale".into()) };
             rows.push(Row { group: Group::Guns, face: Face::Item(turret_key(t.kind)), on: false, name: title(&t.title()), about: format!("{} From planet {}; goes into a loadout of its own.", t.family.about(), t.depth), price, state, ready: self.range || p <= self.points, pick: Pick::Turret(i) });
@@ -3438,15 +3498,18 @@ impl Run {
             };
             rows.push(Row { group: Group::Guns, face: Face::Gun(*g), on, name: title(&g.title()), about, price: String::new(), state, ready: !on, pick: Pick::Carry(i) });
         }
-        for (i, g) in self.gun_offers.iter().enumerate().filter(|_| !self.field) {
+        for (i, g) in self.gun_offers.iter().enumerate().filter(|_| self.selling()) {
             let p = gun_price(g);
             let (price, state) = if self.range { (String::new(), "free".into()) } else { (p.to_string(), "for sale".into()) };
             rows.push(Row { group: Group::Guns, face: Face::Gun(*g), on: false, name: title(&g.title()), about: format!("From planet {}. Goes into {shown}.", g.depth), price, state, ready: self.range || p <= self.points, pick: Pick::Gun(i) });
         }
-        for (i, &c) in self.offers.iter().enumerate().filter(|_| !self.field) {
-            let p = card_price(c);
+        let free = self.sale == Some(Sale::Pick);
+        for (i, &c) in self.offers.iter().enumerate().filter(|_| self.selling() || free) {
+            let p = if free { 0 } else { card_price(c) };
             let held = self.held == Some(c) && !self.range;
-            let (price, state) = if self.range { (String::new(), "free".into()) } else { (p.to_string(), if held { "held".into() } else { "for sale".into() }) };
+            // The pick's cards say "free" where a price goes, so the shop
+            // shows them on its counter (an empty price is the bag's).
+            let (price, state) = if self.range { (String::new(), "free".into()) } else if free { ("free".into(), "free".into()) } else { (p.to_string(), if held { "held".into() } else { "for sale".into() }) };
             let about = if held { format!("{} Held: it comes back in every shop until you buy it.", c.about()) } else { c.about().into() };
             rows.push(Row { group: Group::Cards, face: Face::Card(c), on: false, name: card_title(c), about, price, state, ready: self.range || p <= self.points, pick: Pick::Offer(i) });
         }
@@ -3499,7 +3562,7 @@ impl Run {
             }
             // Luck's shop levers (gun step F): a paid reroll of the card
             // offers, and the hold, which steps along the cards on offer.
-            if !self.field && !self.offers.is_empty() {
+            if self.selling() && !self.offers.is_empty() {
                 let price = self.reroll_price();
                 let again = if self.paid_rerolls > 0 { " again" } else { "" };
                 rows.push(Row { price: price.to_string(), ..bar(format!("Reroll cards{again} ({price})"), format!("New cards on offer for {price} points (the guns and bodies stay); the price doubles with each reroll in this shop."), false, price <= self.points, Pick::Reroll) });
@@ -3568,7 +3631,8 @@ impl Run {
     /// A shop pick; false when it can't be done (too dear, maxed, locked).
     pub fn pick(&mut self, p: Pick) -> bool {
         match p {
-            Pick::Item(_) | Pick::Offer(_) | Pick::Gun(_) | Pick::Turret(_) if self.field => false,
+            Pick::Offer(i) if self.sale == Some(Sale::Pick) => self.buy(i).is_some(),
+            Pick::Item(_) | Pick::Offer(_) | Pick::Gun(_) | Pick::Turret(_) if !self.selling() => false,
             Pick::Item(i) => {
                 let Some(price) = self.price(i).filter(|&c| c <= self.points) else { return false };
                 if ITEMS[i].needs.is_some_and(|k| !self.has(k)) {
@@ -3606,7 +3670,7 @@ impl Run {
             Pick::Body(i) => {
                 let Some(&b) = self.body_offers.get(i) else { return false };
                 let price = if self.range { 0 } else { b.price() };
-                if price > self.points || self.field {
+                if price > self.points || !self.selling() {
                     return false;
                 }
                 self.points -= price;
@@ -3618,7 +3682,7 @@ impl Run {
             Pick::Turret(i) => {
                 let Some(&t) = self.turret_offers.get(i) else { return false };
                 let price = if self.range { 0 } else { t.price() };
-                if price > self.points || self.field {
+                if price > self.points || !self.selling() {
                     return false;
                 }
                 self.points -= price;
@@ -3675,7 +3739,7 @@ impl Run {
             }
             Pick::DevSkip => self.skip(),
             Pick::Relic => {
-                let Some(rl) = self.relic_offer.filter(|_| !self.field && !self.range) else { return false };
+                let Some(rl) = self.relic_offer.filter(|_| self.selling() && !self.range) else { return false };
                 if rl.price() > self.points {
                     return false;
                 }
@@ -5313,4 +5377,30 @@ mod tests {
         assert_eq!((k.reach_of(crate::mould::kit::Tool::Blast((0.0, 0.0))), k.blast_cd), (r.bodies[0].reach, KitRules::default().blast_cd * r.bodies[0].cool), "a rolled body's reach and cooldown");
     }
 
+
+    #[test]
+    fn the_endless_pick_is_three_cards_one_free_and_the_store_sells() {
+        let mut r = Run::endless(7);
+        r.field = true;
+        r.endless_sale(false, 40, 1);
+        assert_eq!(r.points, 40);
+        let offers: Vec<_> = r.shop().into_iter().filter(|x| matches!(x.pick, Pick::Offer(_))).collect();
+        assert_eq!(offers.len(), ENDLESS_PICK, "three on offer");
+        assert!(offers.iter().all(|x| x.ready && x.price == "free"));
+        assert!(!r.shop().iter().any(|x| matches!(x.pick, Pick::Item(_) | Pick::Gun(_) | Pick::Turret(_))), "a pick sells nothing else");
+        let n = r.cards.len();
+        assert!(r.pick(Pick::Offer(1)));
+        assert_eq!((r.cards.len(), r.points, r.offers.len(), r.sale), (n + 1, 40, 0, None), "one taken, free, the rest gone");
+        r.endless_sale(true, 160, 5);
+        assert_eq!(r.points, 200);
+        let armour = r.shop().into_iter().find(|x| x.name == "Armour").expect("the store sells upgrades");
+        assert!(r.pick(armour.pick));
+        assert_eq!((r.level_of("hp"), r.points), (1, 80));
+        r.field = false;
+        r.sale = None;
+        assert!(r.selling());
+        assert_eq!(r.roll_depth(), 2, "five waves held: planet 2's cards");
+        r.waves_held = 100;
+        assert_eq!(r.roll_depth(), 8);
+    }
 }

@@ -19,3 +19,6 @@ He put it in the main menu as an endless mode (01:03Z) and answered the rest at 
 Stills of the first build (run seed 7): [the menu](endless-menu.jpg),
 [nine soldiers holding at 6:25](endless-hold-6m25.jpg) (beacon 100%, the
 slime on one nest), [idle at 8:05](endless-idle-8m05.jpg) (beacon going).
+
+The shop between waves (12-01): [the pick of three](endless-pick.jpg),
+[the store every five waves](endless-store.jpg).
