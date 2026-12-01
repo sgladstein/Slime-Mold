@@ -187,7 +187,18 @@ pub struct Ceiling {
     pub upkeep: f32,
     /// The upkeep's factor now (1 at or under the ceiling).
     pub factor: f32,
+    /// Self-adjusting food springs (Lab prototype, 12-01): the spring set
+    /// at landing (0 off). With it on the ceiling is still worked out, for
+    /// the log, but caps no births and raises no upkeep.
+    #[serde(default)]
+    pub spring: f64,
 }
+
+/// Self-adjusting springs (Lab prototype, 12-01; the census review's 5x): the share of the richest
+/// crystal's cells (by charge a cell) that can drink its whole flow, so the
+/// least `crystal_eat` follows the spring. Batch 1-7's hand pick
+/// (`crystal_eat=0.02` at `spring=8.4e-6` on planet 2) was about a fifth.
+pub const SPRING_DRINKERS: f64 = 0.2;
 
 impl<W: World> Game<W> {
     /// Once a game second, after `check_broken`: the slime's birth ceiling
@@ -291,6 +302,22 @@ impl<W: World> Game<W> {
                 floor * r.ceiling_grow.max(0.1) as f64
             };
             c.upkeep = self.world.upkeep();
+            // **Self-adjusting springs** (Lab prototype, 12-01, Scott's ask
+            // for food-driven size that does not need rebalancing): at
+            // equilibrium a crystal's flow feeds flow / upkeep walkers, so
+            // a spring of K x density x upkeep keeps about K x the walkers
+            // today's ceiling gives the charge held, on every slime type,
+            // from numbers the landing already has. The fixed spring of the
+            // 12-01 census (8.4e-6, planet 2's Sprawler) was a quarter to
+            // half today's size on five of eight types.
+            let k = self.world.spring_auto() as f64;
+            if k > 0.0 {
+                c.spring = k * c.density * c.upkeep as f64;
+                let rich = c.full.iter().zip(cells.iter()).filter(|(_, &n)| n > 0).map(|(&f, &n)| f.max(0.0) / n as f64).fold(0.0, f64::max);
+                let eat = c.spring * rich / SPRING_DRINKERS;
+                self.world.set_spring(c.spring as f32, eat as f32);
+                eprintln!("spring_auto: K {k}, density {:.4} walkers a charge, upkeep {:.3e} a fine step, spring {:.3e}, least crystal_eat {:.4}", c.density, c.upkeep, c.spring, eat);
+            }
         }
         // The endless mode's slime grows with each wave held
         // (`EndlessRules::grow`), its roof with it.
@@ -309,14 +336,17 @@ impl<W: World> Game<W> {
         // not its mass: with the walkers condensed strikers hold counted
         // in (`World::mass`) planet 2's slime grew about 1% a second at a
         // pace of 0.5% (run seed 1, the first try).
-        c.cap = if r.ceiling_pace > 0.0 { c.now.min((living as f64 * (1.0 + r.ceiling_pace as f64) + 1.0).ceil() as u32) } else { c.now };
+        // With self-adjusting springs food sets the size: the ceiling only
+        // logs, and births are held by the pace and the slots alone.
+        let roof = if c.spring > 0.0 { if slots > 0 { slots as u32 } else { u32::MAX } } else { c.now };
+        c.cap = if r.ceiling_pace > 0.0 { roof.min((living as f64 * (1.0 + r.ceiling_pace as f64) + 1.0).ceil() as u32) } else { roof };
         self.world.set_ceiling(c.cap.max(1));
         // A broken slime starves on its own rule (`check_broken`), which
         // saves and gives back the upkeep it found.
         if self.broken.is_some() {
             return;
         }
-        let over = ((mould as f64 / ceil.max(1.0) - 1.0) / CEILING_OVER).clamp(0.0, 1.0);
+        let over = if c.spring > 0.0 { 0.0 } else { ((mould as f64 / ceil.max(1.0) - 1.0) / CEILING_OVER).clamp(0.0, 1.0) };
         c.factor = 1.0 + (r.ceiling_upkeep - 1.0).max(0.0) * over as f32;
         self.world.set_upkeep(c.upkeep * c.factor * march);
     }

@@ -70,7 +70,7 @@ pub const DRAW_SPORE_H: u32 = 117;
 pub const DRAW_SLEEP_DIE: u32 = 118;
 
 /// Bytes in `Params` (336 words).
-pub const PARAMS_BYTES: usize = 1344;
+pub const PARAMS_BYTES: usize = 1360;
 /// Where the prey trail's two rows sit in `Params` (2026-11-28, the scent
 /// thread's experiment, the switch `prey`; Params grew from 1280 to 1328,
 /// after the hunt's row): its keep a fine step (0 off), its spread, its
@@ -622,6 +622,20 @@ pub struct Settings {
     pub prey_share: f32,
     pub prey_reach: f32,
     pub prey_fresh: f32,
+    /// **Food springs** (Lab prototype, 2026-11-30 and 12-01, the food-flow
+    /// exploration and the self-adjusting springs thread): each crystal
+    /// gives `spring` x its charge a fine step, shared among the walkers
+    /// drinking it (its covered cells); 0 off. With it on, a walker's
+    /// energy stops at `birth_at` (no banking). Set by hand with `spring=`
+    /// or at landing by `spring_auto` (`ceiling.rs`).
+    pub spring: f32,
+    /// **Self-adjusting springs** (Lab prototype, 12-01): 0 off; K > 0 sets
+    /// `spring` at landing to K x the ceiling's walkers a unit of charge x
+    /// the shape's upkeep, so food alone keeps about the walkers today's
+    /// ceiling allows, per slime type with no hand number; it also raises
+    /// `crystal_eat` so a fifth of the richest crystal's cells can drink its
+    /// whole flow, and stops the ceiling capping births (the pace stays).
+    pub spring_auto: f32,
     /// **The streaming body** (`stream=W`, 2026-11-28, the Enemy lane; an
     /// experiment, off by default: the owner, 08:26Z, "the real veins is
     /// just a prototype or experimental option", the switch `stream` in
@@ -1078,6 +1092,8 @@ impl Settings {
             prey_share: 0.5,
             prey_reach: 30.0,
             prey_fresh: 1.0,
+            spring: 0.0,
+            spring_auto: 0.0,
             stream: 0.0,
             stream_lanes: 0.0,
             cull: 0.0,
@@ -1456,6 +1472,8 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "prey_share" => s.prey_share = f()?.clamp(0.0, 1.0),
         "prey_reach" => s.prey_reach = f()?.max(0.0),
         "prey_fresh" => s.prey_fresh = f()?.max(0.0),
+        "spring" => s.spring = f()?.max(0.0),
+        "spring_auto" => s.spring_auto = f()?.max(0.0),
         // The streaming body (`stream=W`, 2026-11-28, an experiment).
         "stream" => s.stream = f()?,
         "stream_lanes" => s.stream_lanes = f()?,
@@ -2987,6 +3005,8 @@ impl Engine {
         let spring = if s.set_spring > 0.0 { (s.set_spring * fine_steps).max(1.0) } else { 0.0 };
         b.extend(f32_bytes(&[spring]));
         b.extend(u32_bytes(&[squad::r2(s.fort_sortie * self.dish.p.scale as f32)]));
+        // Food springs (Lab prototype) and three spare words.
+        b.extend(f32_bytes(&[s.spring, 0.0, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

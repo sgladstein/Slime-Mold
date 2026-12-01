@@ -1008,6 +1008,114 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                 // their walkers that moved a cell or more, and how much the
                 // moves in a block run one way (|sum| over the sum of
                 // lengths, weighted by the moves; 0 milling, 1 one stream).
+                // LOCAL ONLY (behaviour-plan thread, 11-30): what the slime's
+                // walkers are doing and whether growth waits on food or room.
+                if std::env::var_os("LARDER_BEHAVE").is_some() {
+                    let e = &g.world.e;
+                    let n = e.n as usize;
+                    let en = slime_mould::gpu::floats(&read_back(&device, &queue, &e.energy));
+                    let ages: Vec<u32> = read_back(&device, &queue, &e.age).chunks_exact(4).take(n).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+                    let ws: Vec<u32> = read_back(&device, &queue, &e.wstat).chunks_exact(4).take(16).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+                    let reached: Vec<u32> = read_back(&device, &queue, &e.reached).chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+                    let words = e.dense_of();
+                    let s = &g.world.s;
+                    let live = |q: usize| !e.grows || en.get(q).copied().unwrap_or(-1.0) >= 0.0;
+                    let alive = (0..n).filter(|&q| live(q)).count();
+                    let fed_at = s.thread_fed * s.birth_energy;
+                    let fed = (0..n).filter(|&q| live(q) && s.thread_fed > 0.0 && en[q] >= fed_at).count();
+                    let ready = (0..n).filter(|&q| live(q) && en[q] >= s.birth_energy).count();
+                    let young = (0..n).filter(|&q| live(q) && (ages.get(q).copied().unwrap_or(u32::MAX) as f32) < s.explore as f32).count();
+                    let young2 = (0..n).filter(|&q| live(q) && (ages.get(q).copied().unwrap_or(u32::MAX) as f32) < 2.0 * s.explore as f32).count();
+                    let roaming = (0..n.min(words.len())).filter(|&q| live(q) && words[q] & slime_mould::mould::big::ROAM != 0).count();
+                    let touched = reached.iter().take(g.world.crystals().len()).filter(|&&r| r != 0).count();
+                    let on: Vec<String> = g.crystal_walkers().map_or(Vec::new(), |v| v.iter().enumerate().map(|(j, &(_, n, _))| format!("{j}:{n}")).collect());
+                    println!("  behave t {:.0} s: alive {alive}, cap {} (ceiling {}), capcount {} ready-now {} ready-banked {ready}, room {}; specks {roaming}; explorers <{} {young} <{} {young2}; fed >= {:.2} {fed}; crystals touched {touched} of {}", g.time(), g.ceiling.cap, g.ceiling.now, ws.get(6).copied().unwrap_or(0), ws.get(15).copied().unwrap_or(0), g.ceiling.cap as i64 - ws.get(6).copied().unwrap_or(0) as i64, s.explore, 2 * s.explore as u32, fed_at, g.world.crystals().len());
+                    println!("  behave crystals t {:.0} s: {}", g.time(), on.join(" "));
+                    // Specks: how far along their trip, which crystal they
+                    // aim at, how far from it; births in the last second
+                    // (age under a second's steps).
+                    let wk = slime_mould::gpu::floats(&read_back(&device, &queue, &e.walkers));
+                    let _sc = e.dish.p.scale as f32;
+                    let cs = g.world.crystals();
+                    let sps = g.rules.tps * g.world.fine_steps();
+                    let mut trips = [0usize; 4];
+                    let mut aims = vec![0usize; cs.len().max(1)];
+                    let mut dists: Vec<f32> = Vec::new();
+                    for q in 0..n.min(words.len()) {
+                        if !live(q) || words[q] & slime_mould::mould::big::ROAM == 0 { continue; }
+                        let trip = words[q] & 0xFFF; // RIPE_BITS (the grade sits at 12-14)
+                        trips[if trip <= 1 { 0 } else if trip <= 10 { 1 } else if trip <= 100 { 2 } else { 3 }] += 1;
+                        let j = ((words[q] >> slime_mould::mould::big::ROAM_SHIFT) & 63) as usize;
+                        if j < cs.len() {
+                            aims[j] += 1;
+                            let (cx, cy) = (cs[j].0 .0, cs[j].0 .1); // fine cells, as the walkers (piles x scale)
+                            dists.push((wk[4 * q] - cx).hypot(wk[4 * q + 1] - cy));
+                        }
+                    }
+                    dists.sort_by(|a, b| a.total_cmp(b));
+                    let med = dists.get(dists.len() / 2).copied().unwrap_or(-1.0);
+                    let born = (0..n).filter(|&q| live(q) && ages.get(q).is_some_and(|&a| a < sps)).count();
+                    let aim: Vec<String> = aims.iter().enumerate().filter(|(_, &c)| c > 0).map(|(j, c)| format!("{j}:{c}")).collect();
+                    println!("  behave specks t {:.0} s: trip <=1 {} 2-10 {} 11-100 {} >100 {}; median distance to aim {med:.0} fine cells; aims {}; born in last second {born} (steps a second {sps})", g.time(), trips[0], trips[1], trips[2], trips[3], aim.join(" "));
+                    // Who is at risk of dying: at zero energy (starving),
+                    // and with food news older than the wither lag.
+                    let nw: Vec<u32> = read_back(&device, &queue, &e.news).chunks_exact(4).take(n).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+                    let now = nw.iter().copied().max().unwrap_or(0);
+                    let lag = s.wither_lag;
+                    let stale = (0..n.min(nw.len())).filter(|&q| live(q) && nw[q].saturating_add(lag) < now).count();
+                    let zero = (0..n).filter(|&q| live(q) && en[q] == 0.0).count();
+                    let low = (0..n).filter(|&q| live(q) && en[q] > 0.0 && en[q] < 0.1).count();
+                    println!("  behave risk t {:.0} s: energy 0 {zero}, under 0.1 {low}; news older than {lag} steps {stale}", g.time());
+                    // Births' two tests (the review, 11-30): the child's
+                    // slot is the parent's XOR a draw over the next power of
+                    // two, so (slots - alive) / span of draws land free; the
+                    // free-cell share is what is left of the births seen.
+                    let span = n.max(2).next_power_of_two() as f64;
+                    let p_slot = (n as f64 - alive as f64).max(0.0) / span;
+                    let room = (g.ceiling.cap as f64 - ws.get(6).copied().unwrap_or(0) as f64).max(0.0);
+                    let rdy = ws.get(15).copied().unwrap_or(0) as f64;
+                    let tries = sps as f64 * rdy * p_slot * if rdy > room { room / rdy.max(1.0) } else { 1.0 };
+                    let p_cell = born as f64 / tries.max(1e-9);
+                    let pace = (g.rules.ceiling_pace as f64 * alive as f64).max(1.0);
+                    println!("  behave births t {:.0} s: born {born} of pace {pace:.0} ({:.2}); slot free {p_slot:.3}; tries a second {tries:.0}; cell free (estimate) {p_cell:.3}", g.time(), born as f64 / pace);
+                    // How speck trips end, and each crystal's state. The
+                    // walker sort (#789) moves walkers between slots, so a
+                    // slot is not one walker from second to second: trips are
+                    // read by age. Started this second: trip under a second's
+                    // steps; giving up within the next: trip over
+                    // SPECK_TRIP less a second's steps (none of those lands
+                    // first unless near a crystal, so this is an upper bound
+                    // on time-outs). Starts less time-outs, at steady state,
+                    // land.
+                    thread_local! {
+                        static EVER: std::cell::RefCell<(Vec<bool>, [u64; 2])> = const { std::cell::RefCell::new((Vec::new(), [0; 2])) };
+                    }
+                    let held = g.ceiling.holding.clone();
+                    let lim = slime_mould::mould::big::SPECK_TRIP as u32;
+                    let (mut started, mut ending) = (0u64, 0u64);
+                    for q in 0..n.min(words.len()) {
+                        if !live(q) || words[q] & slime_mould::mould::big::ROAM == 0 { continue; }
+                        let tr = words[q] & 0xFFF;
+                        if tr <= sps as u32 { started += 1; }
+                        if tr + sps as u32 >= lim { ending += 1; }
+                    }
+                    let (tot, state) = EVER.with(|p| {
+                        let mut p = p.borrow_mut();
+                        let (ever, tot) = &mut *p;
+                        tot[0] += started;
+                        tot[1] += ending;
+                        ever.resize(held.len(), false);
+                        let mut st = String::new();
+                        for (j, &h) in held.iter().enumerate() {
+                            st.push(if h { 'H' } else if ever[j] { 'l' } else { '.' });
+                            ever[j] |= h;
+                        }
+                        (*tot, st)
+                    });
+                    let all: f64 = cs.iter().map(|c| c.1 as f64).sum();
+                    let mine: f64 = cs.iter().zip(held.iter()).filter(|(_, &h)| h).map(|(c, _)| c.1 as f64).sum();
+                    println!("  behave trips t {:.0} s: started {started}, timing out {ending}; so far started {}, timed out at most {} ({:.0}%); crystals {state} (H held, l lost, . never); charge held {:.0}%", g.time(), tot[0], tot[1], 100.0 * tot[1] as f64 / tot[0].max(1) as f64, 100.0 * mine / all.max(1.0));
+                }
                 if std::env::var_os("LARDER_FLOW").is_some() {
                     let wk = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.walkers));
                     let en = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.energy));

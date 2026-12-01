@@ -323,6 +323,13 @@ pub trait World {
     /// No walker is born while the slime holds `n` or more (0 none); a
     /// world without it ignores it.
     fn set_ceiling(&mut self, _n: u32) {}
+    /// Self-adjusting food springs (Lab prototype, 12-01): the factor K
+    /// (0 off), and setting the spring and the least `crystal_eat` the game
+    /// works out at landing; a world without springs ignores them.
+    fn spring_auto(&self) -> f32 {
+        0.0
+    }
+    fn set_spring(&mut self, _spring: f32, _eat: f32) {}
     /// The slime stops eating (the origin's die-back, `origin.rs`); a
     /// world without it ignores it.
     fn set_starve(&mut self, _on: bool) {}

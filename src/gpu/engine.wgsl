@@ -297,6 +297,10 @@ struct Params {
     // holds before it springs (0 off, today's setting) and the squared fine
     // cells a soldier must be within for a ring's set walker to sortie.
     prey_reach2: u32, prey_fresh: f32, set_spring: f32, fort_reach2: u32,
+    // **Food springs** (Lab prototype, 2026-12-01, the self-adjusting
+    // springs thread): each crystal gives `food_spring` x its charge a
+    // fine step, shared by its drinkers; 0 off (today). Three spare words.
+    food_spring: f32, fs_pad0: f32, fs_pad1: f32, fs_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -2401,7 +2405,9 @@ fn life(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (mind_of(k, S.t) == MIND_STILL) { sh = 0.0; }
     let e = (energy[k] + g + sh) - up;
     if (e > 0.0) {
-        energy[k] = e;
+        // No banking with food springs (Lab prototype): a full walker
+        // wastes what it would eat past birth energy, so size follows food.
+        energy[k] = select(e, min(e, P.birth_at), P.food_spring > 0.0);
         return;
     }
     // A held body's member does not starve (the CPU's `live_and_die`).
@@ -3407,6 +3413,13 @@ fn eat(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (((ground[i] & PILE_BITS) != 0u || garden()) && n > 0u) {
         var c = charge[i];
         t = min(P.eat, c / f32(n));
+        // **Food springs** (Lab prototype, 2026-11-30 / 12-01): the crystal
+        // gives `food_spring` x its charge a fine step, shared among its
+        // drinkers (last tick's covered cells), never more than `eat` each.
+        if (P.food_spring > 0.0 && world(KEEP) && !garden()) {
+            let p = (ground[i] & PILE_BITS) - 1u;
+            t = min(P.eat, P.food_spring * max(piles[p].sum, 0.0) / max(f32(piles[p].covered), 1.0));
+        }
         // With `KEEP` (2026-11-21, the owner: crystals never run out from
         // eating, only the squad empties one) the cell keeps its charge:
         // the walkers take their share and `pilesum` counts it.

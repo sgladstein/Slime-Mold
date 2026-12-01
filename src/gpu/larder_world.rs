@@ -1495,6 +1495,15 @@ impl World for GpuWorld {
         self.s.ceiling = n;
     }
 
+    fn spring_auto(&self) -> f32 {
+        self.s.spring_auto
+    }
+
+    fn set_spring(&mut self, spring: f32, eat: f32) {
+        self.s.spring = spring;
+        self.s.crystal_eat = self.s.crystal_eat.max(eat);
+    }
+
     /// Written to the GPU with the next step's params (`Settings::no_eat`).
     fn set_starve(&mut self, on: bool) {
         self.s.no_eat = on;
@@ -1998,6 +2007,12 @@ mod tests {
         }
         fn set_ceiling(&mut self, n: u32) {
             self.g.set_ceiling(n)
+        }
+        fn spring_auto(&self) -> f32 {
+            self.g.spring_auto()
+        }
+        fn set_spring(&mut self, spring: f32, eat: f32) {
+            self.g.set_spring(spring, eat)
         }
         fn set_starve(&mut self, on: bool) {
             self.g.set_starve(on)
