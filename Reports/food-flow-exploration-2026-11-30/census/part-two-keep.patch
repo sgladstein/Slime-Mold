@@ -1,0 +1,127 @@
+diff --git a/src/gpu/engine.wgsl b/src/gpu/engine.wgsl
+index 8ba46e122..c905a7975 100644
+--- a/src/gpu/engine.wgsl
++++ b/src/gpu/engine.wgsl
+@@ -311,6 +311,15 @@ struct State { t: u32, top: f32, _a: u32, _b: u32 };
+ // charge and a walker on them at the last `pilesum` (the slime's birth
+ // ceiling, `CEIL`; Rust's `PILE_WORDS`).
+ struct Pile { start: u32, count: u32, cells: u32, centre: u32, sum: f32, left: f32, full: f32, _b: f32, covered: u32, _c: u32, _d: u32, _e: u32 };
++// Whether the slime holds pile `p`, as the CPU's ceiling counts it
++// (`World::set_held`, word 10, `_d`: 2 held, 1 not, 0 unknown). Unknown
++// falls back to the `reached` latch, so a world without a ceiling (and
++// the CPU twin tests) reads the piles as before 11-30.
++fn pile_dim(p: u32) -> bool {
++    let h = piles[p]._d;
++    if (h != 0u) { return h == 2u; }
++    return atomicLoad(&reached[p]) != 0u;
++}
+ // A wall being built (`Engine::build_wall`): the segment and its half
+ // width in fine cells, the health it starts with, the box of cells the
+ // `build` pass covers, whether it lets scent through, and how far a
+@@ -3162,10 +3171,17 @@ fn scent(@builtin(global_invocation_id) gid: vec3<u32>) {
+             if (open(j)) {
+                 // A reached pile lays `fed` of its scent (the CPU's
+                 // `fed_scent`), and a crystal its share left of that.
++                // Since 11-30 a crystal the ceiling counts lays `fed` only
++                // while the slime holds it (`pile_dim`): under `crystal_keep`
++                // the latch made a crystal lost an hour ago as faint as one
++                // it sits on, so nothing drew the slime back to it (the
++                // behaviour plan's finding 1). Held ones stay faint: full
++                // smell on held food packed the slime onto it (dead ends
++                // 11-07, 11-10).
+                 var l = lay[j];
+                 let pj = pile[j];
+                 if (l != 0.0 && pj != 0u) {
+-                    if (atomicLoad(&reached[pj - 1u]) != 0u) { l *= P.fed; }
++                    if (pile_dim(pj - 1u)) { l *= P.fed; }
+                     if (world(CRYSTALS)) { l *= piles[pj - 1u].left; }
+                 }
+                 sum += scent_in[j] + l;
+@@ -4979,12 +4995,16 @@ fn ripe_at(i: u32) -> bool {
+ // The crystal a breakaway on fine cell (`cx`, `cy`) leaves for (the CPU's
+ // `roam_pick`): the nearest with `ROAM_FRESH` of its charge left at least
+ // `roam_far` fine cells away, the first on a tie; 64 when there is none.
++// Since 11-30, not one the slime holds (`_d` 2, the CPU's ceiling): under
++// `crystal_keep` every crystal stays fresh, so specks aimed at the nearest,
++// usually one under the body, and 85% of trips ran out (the behaviour
++// plan's counters). With every crystal held no speck leaves.
+ fn roam_pick(cx: i32, cy: i32) -> u32 {
+     let far = i32(P.roam_far);
+     var best = -1;
+     var bj = 64u;
+     for (var p = 0u; p < min(P.npiles, 64u); p++) {
+-        if (piles[p].left < ROAM_FRESH) { continue; }
++        if (piles[p].left < ROAM_FRESH || piles[p]._d == 2u) { continue; }
+         let c = piles[p].centre;
+         let px = i32(c & 0xFFFFu); let py = i32(c >> 16u);
+         let d2 = (px - cx) * (px - cx) + (py - cy) * (py - cy);
+diff --git a/src/gpu/larder_world.rs b/src/gpu/larder_world.rs
+index 694665c5d..813dbbb0d 100644
+--- a/src/gpu/larder_world.rs
++++ b/src/gpu/larder_world.rs
+@@ -1512,6 +1512,17 @@ impl World for GpuWorld {
+         self.e.set_pile_levels(levels);
+     }
+ 
++    /// Word 10 of each pile (`Pile::_d` in engine.wgsl): 2 held, 1 not,
++    /// 0 unknown (the `reached` latch rules, as before 11-30). Fourteen
++    /// words a second on planet 2; a dish written over the engine's
++    /// (`Engine::inject`) clears them until the next second.
++    fn set_held(&mut self, held: &[bool]) {
++        for p in 0..self.e.npiles as usize {
++            let w: u32 = held.get(p).map_or(0, |&h| if h { 2 } else { 1 });
++            self.e.queue.write_buffer(&self.e.piles, ((p * PILE_WORDS + 10) * 4) as u64, &w.to_le_bytes());
++        }
++    }
++
+     /// Each of the pile's cells written 0 (the mirror's list of them).
+     fn empty_crystal(&mut self, c: usize) {
+         let d = &self.e.dish;
+@@ -1999,6 +2010,9 @@ mod tests {
+         fn set_ceiling(&mut self, n: u32) {
+             self.g.set_ceiling(n)
+         }
++        fn set_held(&mut self, held: &[bool]) {
++            self.g.set_held(held)
++        }
+         fn set_starve(&mut self, on: bool) {
+             self.g.set_starve(on)
+         }
+diff --git a/src/mould/larder_world/ceiling.rs b/src/mould/larder_world/ceiling.rs
+index b69c9bd1d..7373650db 100644
+--- a/src/mould/larder_world/ceiling.rs
++++ b/src/mould/larder_world/ceiling.rs
+@@ -250,6 +250,8 @@ impl<W: World> Game<W> {
+             let guard = if keep { c.guard_for.get(j).is_none_or(|&t| t >= CEILING_GUARD_HOLD) } else { guarded.get(j).copied().unwrap_or(true) };
+             if !first && !guard {
+                 let slime = if keep { r.ceiling_keep as f64 } else { (mould as f64 * if *hold { CEILING_LET_GO_SLIME } else { CEILING_HELD_SLIME }).max(CEILING_LEAST_CELLS) };
++                // Part two (lab): an unguarded crystal is taken at most at 40 covered cells.
++                let slime = if *hold { slime } else { slime.min(40.0) };
+                 need = need.min(slime);
+             }
+             // The endless mode's nests are its sources, held whether the
+@@ -311,6 +313,8 @@ impl<W: World> Game<W> {
+         // pace of 0.5% (run seed 1, the first try).
+         c.cap = if r.ceiling_pace > 0.0 { c.now.min((living as f64 * (1.0 + r.ceiling_pace as f64) + 1.0).ceil() as u32) } else { c.now };
+         self.world.set_ceiling(c.cap.max(1));
++        // Part two (lab): the scent and the specks read which crystals it holds.
++        self.world.set_held(&c.holding);
+         // A broken slime starves on its own rule (`check_broken`), which
+         // saves and gives back the upkeep it found.
+         if self.broken.is_some() {
+diff --git a/src/mould/larder_world/world.rs b/src/mould/larder_world/world.rs
+index 855b45445..aa9f084bb 100644
+--- a/src/mould/larder_world/world.rs
++++ b/src/mould/larder_world/world.rs
+@@ -333,6 +333,11 @@ pub trait World {
+     /// The slime's levels (`levels.rs`): crystal c's level `levels[c]`.
+     /// GPU only: a world without them ignores it.
+     fn set_levels(&mut self, _levels: &[u32]) {}
++    /// Which crystals the slime holds (`Ceiling::holding`, each second):
++    /// a crystal it does not hold lays its full scent and draws specks,
++    /// one it holds is faint (2026-11-30, the behaviour plan). GPU only: a
++    /// world without it keeps its `reached` latch.
++    fn set_held(&mut self, _held: &[bool]) {}
+     /// Empties crystal `c` at once, as a squad that drained it (a film's
+     /// tool, headless `LARDER_DRAIN=T`, 11-21); a world without it does
+     /// nothing.
