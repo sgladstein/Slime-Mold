@@ -234,6 +234,12 @@ the fix, `ptp` with part two).
   of 6. Map 1 went the other way (45,019 against 66,908, 7 crystals
   against 13); today's map 1 alone has given 67,200 and 43,400 in two
   draws (food-flow batch 7), so one draw a map cannot settle it.
+- **What it looks like** ([`part-two-keep.jpg`](part-two-keep.jpg), the
+  whole map at 5:00 and 10:00, rows: map 2 main, map 2 part two, map 1
+  main, map 1 part two): on map 2 main's slime pulls back to its
+  south-west corner and leaves its crystals bare, while part two's threads
+  reach the big crystals in the north and east; on map 1 it goes the
+  other way.
 - **Growth, not the ceiling, held several of these slimes back.** On maps
   5 and 6 in both arms, and map 1 under part two, the ceiling at 10:00
   stood 14,000 to 60,000 walkers over the slime: births, not crystals,
