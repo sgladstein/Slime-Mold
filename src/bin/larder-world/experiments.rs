@@ -225,8 +225,11 @@ mod tests {
         // planet's size, measured before it lands as a number in `run.rs`,
         // as `set=` measures a rule), and the league's save and branch
         // (`save_at=`/`saves=`, `branch=` with `alts=`, `reps=`,
-        // `horizon=`: 11-30, `league/saves.rs`, `strat/branch.rs`).
-        const BOT_TOOLS: &str = "league plan size save_at saves branch alts reps horizon";
+        // `horizon=`: 11-30, `league/saves.rs`, `strat/branch.rs`), and
+        // `decided=SHARE:SECS` (11-30: a training run's league game ended
+        // once the slime is as good as beaten, `league::play`; off by
+        // default, and never a rule of the game).
+        const BOT_TOOLS: &str = "league plan size save_at saves branch alts reps horizon decided";
         // The slime viewer's key (`viewer=PLANET`: a planet set up for
         // spawning and tuning, `viewer.rs`; the default game never reads it).
         const VIEWER_TOOLS: &str = "viewer";

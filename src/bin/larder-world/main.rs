@@ -2996,6 +2996,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "alts" => alts = v.to_string(),
             "reps" => reps = v.parse()?,
             "horizon" => horizon = v.parse()?,
+            "decided" => league::set_decided(v)?,
             "gunlab" => {
                 let w: Vec<&str> = v.split(':').collect();
                 let depth = w.first().ok_or("gunlab=DEPTH:SEED[:SECS]")?.parse::<u32>()?.clamp(1, slime_mould::mould::run::PLANETS);

@@ -124,6 +124,13 @@ const RO_GRID: u64 = RO_WSTAT + WSTAT_BYTES as u64;
 /// second is that second's; a new square is summed on the next frame.
 pub const GRID_EVERY: u64 = 15;
 
+/// A fresh `GpuWorld::grid_id`, unique in the process, so ids from two
+/// worlds never match.
+pub(crate) fn next_grid_id() -> u64 {
+    static IDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    IDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
 /// A frame's results in one buffer that is used again each frame: about
 /// 8 KB, and once a game second the mould grid (`GRID_EVERY`), copied
 /// after the frame's last pass in its own command buffer.
@@ -261,6 +268,10 @@ pub struct GpuWorld {
     /// last sum: its square, its game tick and the grid.
     want: Cell<usize>,
     grid: Option<(usize, u64, Vec<u32>)>,
+    /// A process-wide id that changes whenever `grid` does (a new sum or a
+    /// load), so a reader can keep what it built from the grid until then
+    /// (`held_grid_id`; the strategy bot's `Sense`, 2026-11-30).
+    grid_id: u64,
     /// GPU timestamps of each frame's ticks and drawing (`Stamps`: index 0
     /// to 1 the ticks, 1 to 2 the drawing), if the caller sets them.
     pub stamps: Option<Stamps>,
@@ -518,7 +529,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None };
+        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None };
         g.read_now();
         g
     }
@@ -621,6 +632,17 @@ impl GpuWorld {
         let mut later = self.later.borrow_mut();
         while let Some(cb) = later.pop_front() {
             self.send(cb, later.is_empty());
+        }
+    }
+
+    /// An id for what `mould_grid(bin)` answers now if it answers from
+    /// the grid the GPU last summed (no read-back): equal ids, equal
+    /// grids. None where it would read the cells back (a first ask, a
+    /// new square), which a reader must then ask for each time.
+    pub fn held_grid_id(&self, bin: usize) -> Option<u64> {
+        match &self.grid {
+            Some((b, _, _)) if *b > 0 && bin.is_multiple_of(*b) => Some(self.grid_id),
+            _ => None,
         }
     }
 
@@ -751,6 +773,7 @@ impl GpuWorld {
         self.burn_dirty = false;
         if let Some(g) = r.grid.take() {
             self.grid = Some((self.e.grid as usize, self.ticks(), g));
+            self.grid_id = next_grid_id();
         }
         if r.broken != self.broken {
             // Rare (a cell turns to rubble once), so a read-back of its own,
@@ -1567,6 +1590,16 @@ impl World for GpuWorld {
 
     fn crystals_reached(&self) -> Vec<bool> {
         self.reached.clone()
+    }
+
+    /// `mould_grid` borrowed where the held grid is already of `bin`
+    /// (the rules' and the mines' square), so `walkers_in` reads it in
+    /// place; else as `mould_grid`, side effects and all.
+    fn mould_grid_ref(&self, bin: usize) -> Option<std::borrow::Cow<'_, [u32]>> {
+        match &self.grid {
+            Some((b, _, g)) if *b == bin => Some(std::borrow::Cow::Borrowed(g)),
+            _ => self.mould_grid(bin).map(std::borrow::Cow::Owned),
+        }
     }
 
     fn mould_grid_held(&self, bin: usize) -> Option<Vec<u32>> {

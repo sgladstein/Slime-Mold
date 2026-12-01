@@ -206,6 +206,15 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   whose stand points sit inside slime.
 - Drill script `research/drills/kite.sh` (saves at 30/60/100 s on steps
   10-12, then `branch=` alternatives for 60 s); not run yet.
+- **League speed** (11-30, branch `claude/project-thread-ue5xye-speed`):
+  the same games faster. `Sense` keeps its grid and row sums while the
+  GPU grid is unchanged (`GpuWorld::held_grid_id`), `mass_near` sums row
+  spans (a test holds it to the full scan), `walkers_in` scans only the
+  disc's box in place (`World::mould_grid_ref`), the think grid is built
+  once. League lines end `t_bot= t_step= gpu_wait=` (seconds). Training
+  key `decided=SHARE:SECS` (off; `decided=0.01:30` per the throughput
+  study) ends a beaten game as `how=decided won=1`; `curve_table.py`
+  leaves those rows out, so curve rows come from runs without it.
 
 ## Next, in order
 

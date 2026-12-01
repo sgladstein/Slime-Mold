@@ -2,7 +2,7 @@
 title: The owner's decided choices about the games
 kind: method
 status: current
-updated: 2026-11-28
+updated: 2026-12-01
 sources:
   - CLAUDE.md
   - Reports/bug-check-2026-11-15/README.md
@@ -60,6 +60,7 @@ live only in [NOW.md](../NOW.md), *What waits on the owner* (since
 
 | When | Decision | Owner's words | Pages |
 |---|---|---|---|
+| 2026-12-01 01:03, thread "Explore a tower defense slime mode" | **Hold the Beacon, the tower defense mode, starts as Endless mode on the main menu.** It may become a planet later. It is outside Milestone 2 by his choice. Until he says otherwise it follows the defaults on its options page: after every wave a pick of one of three rewards, and the full store every 5 waves. The tower defense thread builds the first playable version | "Endless mode in the menu for now. Maybe it becomes a planet later on" | [Hold the Beacon page](https://claude.ai/artifact/JPXph3vdfzcT27HW9xpHP8) |
 | 2026-11-30 19:54, card, thread "Plan the slime's behavior overhaul" | **Every crystal the slime takes makes it bigger.** The independent review of the plan found three big crystals fill its 3x roof on planet 2, so the other eleven gave it no reason to grow. Now its 3x size needs most of the planet's crystal charge: each crystal it takes grows it, each one the squad guards keeps it smaller, and with three it is smaller than before. Turned down: halfway (the roof at half the charge) and keeping the rule | card "Should every crystal the slime takes make it bigger?": "Each crystal grows it" | [growth](model/growth.md), [review](../Reports/slime-behaviour-plan-2026-11-30/review.md) |
 | 2026-11-30 19:35, thread "Plan the slime's behavior overhaul" | **The slime never sits idle, and given time every slime takes every crystal.** Asked how the slime should act after his planet 2 slime ignored free crystals ([plan](../Reports/slime-behaviour-plan-2026-11-30/README.md)): far from the squad it may spread and dig into new crystals, hunt soldiers or hunt pumps, but never wait; after losing a crystal, counterattack and pulling in are both fine, by slime type and situation; each type wants crystals its own way, but with time and no soldier pressure every slime ends up holding all of them at its 3x roof. 19:36Z: an independent adversarial review of the plan before building | "sitting and doing nothing is not acceptable"; "Both are fine and different slimes and different situations should call for different reactions"; "Each slime type its own way, but given time (and no solider pressure) every slime should eventually take all the crystals and grow to max size" | [growth](model/growth.md), [scent and trail](model/scent-and-trail.md) |
 | 2026-11-30 18:01-18:27, card, thread "Review the HUD and in-game buttons" | **One glyph a meaning; square buttons keep a word under the icon.** Harden and Repair had shared the chevron; the review found fifteen buttons sharing a glyph and the command card losing every name from about 125% UI size. Of A (labels win the room), B (a word under the icon), C (both) and D (icons only) he picked B. Built with new icons and fixed building-card slots. | "wall update and repair have the same symbols. They should be different"; card "B: word under the icon" | [art direction](looks/art-direction.md), [HUD review](../Reports/hud-review-2026-11-30/README.md) |

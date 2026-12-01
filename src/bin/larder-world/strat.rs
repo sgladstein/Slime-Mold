@@ -42,6 +42,7 @@
 
 use super::*;
 use std::cell::RefCell;
+use std::rc::Rc;
 
 pub(super) mod branch;
 mod jobs;
@@ -877,7 +878,9 @@ pub(super) fn burnt() -> u32 {
 /// Slime squares (`mould_grid`) round a point and on a line, shared by
 /// the volley, the hunt and the defences.
 pub(super) struct Sense {
-    grid: Vec<u32>,
+    grid: Rc<Vec<u32>>,
+    /// Each row's running sums (`gw + 1` a row, from 0), for `mass_near`.
+    pre: Rc<Vec<u64>>,
     bin: usize,
     gw: usize,
     w: usize,
@@ -887,12 +890,39 @@ pub(super) struct Sense {
     floor: u32,
 }
 
+/// `SENSE_GRID`'s entry: the grid's id, square and dish width, the grid
+/// and its row sums.
+type SenseGrid = (u64, usize, usize, Rc<Vec<u32>>, Rc<Vec<u64>>);
+
+thread_local! {
+    /// The last grid `Sense::of` built, with its row sums, by the GPU
+    /// grid's id (`GpuWorld::held_grid_id`) and square (2026-11-30, the
+    /// bot's speed): the turn and `between` built it 8-10 times a game
+    /// second (each a coarsening of the whole dish grid, 0.2-0.9 ms) while
+    /// the grid changes once a second. Only the raw grid is kept:
+    /// `Sense::mop` changes a Sense's floor, and the set cells are asked
+    /// for each time, as before (their first ask in a step takes the
+    /// step's copy).
+    static SENSE_GRID: RefCell<Option<SenseGrid>> = const { RefCell::new(None) };
+}
+
 impl Sense {
     pub(super) fn of(g: &Game<GpuWorld>) -> Sense {
         let sc = g.world.scale();
         let bin = (4.0 * sc).round().max(1.0) as usize;
         let (w, _) = g.world.size();
-        Sense { grid: g.world.mould_grid(bin).unwrap_or_default(), bin, gw: w.div_ceil(bin), w, set: g.world.set_cells().unwrap_or_default(), floor: 8 }
+        let gw = w.div_ceil(bin);
+        let id = g.world.held_grid_id(bin);
+        let hit = id.and_then(|id| SENSE_GRID.with_borrow(|c| c.as_ref().filter(|c| (c.0, c.1, c.2) == (id, bin, w)).map(|c| (Rc::clone(&c.3), Rc::clone(&c.4)))));
+        let (grid, pre) = hit.unwrap_or_else(|| {
+            let grid = Rc::new(g.world.mould_grid(bin).unwrap_or_default());
+            let pre = Rc::new(row_sums(&grid, gw));
+            if let Some(id) = id {
+                SENSE_GRID.with_borrow_mut(|c| *c = Some((id, bin, w, Rc::clone(&grid), Rc::clone(&pre))));
+            }
+            (grid, pre)
+        });
+        Sense { grid, pre, bin, gw, w, set: g.world.set_cells().unwrap_or_default(), floor: 8 }
     }
 
     /// Every walker the squares hold.
@@ -914,8 +944,76 @@ impl Sense {
         (((i % self.gw) as f32 + 0.5) * self.bin as f32, ((i / self.gw) as f32 + 0.5) * self.bin as f32)
     }
 
-    /// Walkers in the squares within `r` of `p`.
+    /// Walkers in the squares within `r` of `p`: the squares whose centre
+    /// is within `r` (`dist`), exactly as a scan of every square
+    /// (`mass_near_scan`, which a test holds it to) but by row spans
+    /// (2026-11-30, the bot's speed: 55-133 us a call, 100+ calls a turn).
+    /// In each row the squares well inside the circle are summed from the
+    /// row's running sums, and the squares near its edge are tested one
+    /// by one with the scan's own `dist(centre, p) <= r`. The band is a
+    /// square wide or more, far beyond rounding.
     pub(super) fn mass_near(&self, p: (f32, f32), r: f32) -> u32 {
+        let gw = self.gw;
+        if gw == 0 || self.grid.is_empty() || !(p.0.is_finite() && p.1.is_finite() && r.is_finite()) || self.pre.len() != self.grid.len().div_ceil(gw) * (gw + 1) {
+            return self.mass_near_scan(p, r);
+        }
+        if r < 0.0 {
+            return 0;
+        }
+        let rows = self.grid.len().div_ceil(gw);
+        let b = self.bin as f64;
+        let (px, py, rr) = (f64::from(p.0), f64::from(p.1), f64::from(r));
+        let band = b + 1e-2 * rr;
+        // Square indices whose centre ((k + 0.5) b) lies in [lo, hi], clamped.
+        let range = |lo: f64, hi: f64, n: usize| -> (usize, usize) {
+            let a = (lo / b - 0.5).ceil().max(0.0);
+            let z = (hi / b - 0.5).floor().min(n as f64 - 1.0);
+            if a > z {
+                (1, 0)
+            } else {
+                (a as usize, z as usize)
+            }
+        };
+        let (y0, y1) = range(py - rr - band, py + rr + band, rows);
+        let mut sum = 0u64;
+        for y in y0..=y1 {
+            let dy = (y as f64 + 0.5) * b - py;
+            let hw = (rr * rr - dy * dy).max(0.0).sqrt();
+            let (o0, o1) = range(px - hw - band, px + hw + band, gw);
+            if o0 > o1 {
+                continue;
+            }
+            let (i0, i1) = if hw > band { range(px - hw + band, px + hw - band, gw) } else { (1, 0) };
+            let row = y * gw;
+            let len = self.grid.len();
+            let mut test = |a: usize, z: usize| {
+                for x in a..=z {
+                    let i = row + x;
+                    if i < len && dist(self.centre(i), p) <= r {
+                        sum += u64::from(self.grid[i]);
+                    }
+                }
+            };
+            if i0 > i1 {
+                test(o0, o1);
+            } else {
+                // The middle from the running sums (a short last row's
+                // missing squares hold 0 there).
+                let pr = &self.pre[y * (gw + 1)..(y + 1) * (gw + 1)];
+                if o0 < i0 {
+                    test(o0, i0 - 1);
+                }
+                if i1 < o1 {
+                    test(i1 + 1, o1);
+                }
+                sum += pr[i1 + 1] - pr[i0];
+            }
+        }
+        sum as u32
+    }
+
+    /// `mass_near` by testing every square: what it must equal.
+    fn mass_near_scan(&self, p: (f32, f32), r: f32) -> u32 {
         self.grid.iter().enumerate().filter(|&(i, _)| dist(self.centre(i), p) <= r).map(|(_, &c)| c).sum()
     }
 
@@ -1313,6 +1411,25 @@ pub(super) fn remnant(g: &Game<GpuWorld>) -> String {
     } else {
         v.join(";")
     }
+}
+
+/// Each row of `grid` (`gw` squares a row, the last maybe short) as its
+/// running sums from 0, `gw + 1` a row (`Sense::mass_near`).
+fn row_sums(grid: &[u32], gw: usize) -> Vec<u64> {
+    if gw == 0 {
+        return Vec::new();
+    }
+    let rows = grid.len().div_ceil(gw);
+    let mut pre = Vec::with_capacity(rows * (gw + 1));
+    for y in 0..rows {
+        let mut s = 0u64;
+        pre.push(0);
+        for x in 0..gw {
+            s += u64::from(grid.get(y * gw + x).copied().unwrap_or(0));
+            pre.push(s);
+        }
+    }
+    pre
 }
 
 pub(super) fn dist(a: (f32, f32), b: (f32, f32)) -> f32 {
@@ -2396,6 +2513,47 @@ fn hunt(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f32, s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `Sense::mass_near` by row spans is the scan of every square, on
+    /// random grids, points (in, near and off the grid) and radii.
+    #[test]
+    fn mass_near_by_spans_is_the_full_scan() {
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        for _ in 0..60 {
+            let bin = 1 + (next() % 12) as usize;
+            let w = 1 + (next() % 300) as usize;
+            let gw = w.div_ceil(bin);
+            let rows = 1 + (next() % 40) as usize;
+            // Sometimes a short last row, as a grid that doesn't fill it.
+            let len = (gw * rows).saturating_sub((next() % 2) as usize * (next() % gw as u64) as usize).max(1);
+            let grid: Vec<u32> = (0..len).map(|_| if next() % 3 == 0 { 0 } else { (next() % 500) as u32 }).collect();
+            let pre = Rc::new(row_sums(&grid, gw));
+            let s = Sense { grid: Rc::new(grid), pre, bin, gw, w, set: Vec::new(), floor: 8 };
+            let (gx, gy) = ((gw * bin) as f32, (rows * bin) as f32);
+            for k in 0..300 {
+                let f = |n: u64| (n % 10_000) as f32 / 10_000.0;
+                let p = (f(next()) * 1.6 * gx - 0.3 * gx, f(next()) * 1.6 * gy - 0.3 * gy);
+                let r = match k % 6 {
+                    0 => 0.0,
+                    1 => f(next()) * bin as f32,
+                    2 => f(next()) * 2.0 * gx.max(gy),
+                    // Radii landing on square centres exactly.
+                    3 => ((next() % 20) as f32) * bin as f32 * 0.5,
+                    4 => -f(next()),
+                    _ => f(next()) * 40.0 * bin as f32,
+                };
+                // A point on a square centre too.
+                let p = if k % 7 == 0 { s.centre((next() % len as u64) as usize) } else { p };
+                assert_eq!(s.mass_near(p, r), s.mass_near_scan(p, r), "bin {bin} w {w} len {len} p {p:?} r {r}");
+            }
+        }
+    }
 
     #[test]
     fn every_preset_parses_and_dials_win_over_it() {
