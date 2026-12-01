@@ -189,3 +189,28 @@ Raw: [`raw/round2-summary-0-1d9ab6965.txt`](raw/round2-summary-0-1d9ab6965.txt)
 1.03), with no hand number per type, and makes cuts and drains count more.
 It bends "no banking" by letting a walker hold up to two birth energies,
 where today's bank has no cap.
+
+## Round three: the food multiplier (Scott 19:51Z, "Are there tweaks so that it can grow larger?")
+
+[`census3.ps1`](census3.ps1), carry at `spring_auto` 1.5 and 2, slime alone,
+round one's six types and seeds (today and K=1 from round one; same engine
+code). Raw: [`raw/round3-summary-c446ddba5.txt`](raw/round3-summary-c446ddba5.txt).
+Walkers at 10:00 over today's (22 seeds where today lived):
+
+| K | Median | Range | Bigger than today |
+|---|---|---|---|
+| 1 (carry) | 0.93 | 0.75-1.71 | 8 of 22 |
+| 1.5 | 1.04 | 0.81-1.78 | 14 of 22 |
+| 2 | 1.08 | 0.84-1.84 | 15 of 22 |
+
+- Twice the food gives about a sixth more slime by 10:00, not twice: most
+  slimes are still growing at 10:00, held by the pace (0.5% a second) and
+  free room, not by food. K moves where it would settle, not how fast it
+  gets there.
+- Every type moves the same way (each type's rate is its own landing's), so
+  K does not tip one type against another. Walkers at zero energy at 10:00
+  do not rise (median 218, 222, 189).
+- The Sprawler on seed 40, dead in every other arm, was alive at 9,000 with
+  K=2.
+- To grow larger sooner the lever is the pace (`ceiling_pace`, Scott's
+  11-29 "cuts stick"), which also makes cuts refill faster.
