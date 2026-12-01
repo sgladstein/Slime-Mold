@@ -30,8 +30,9 @@
 //! list began on 11-17 as ROADMAP's table as it stood, 14 rows. The Enemy
 //! lane settled ten of them that day. On 11-18 the free recruits left the
 //! list as a campaign-only rule and Look and interface settled the set
-//! slime's look (amber). Two are left, and `MOST_OFF` is held by the
-//! compiler (`SETTLING` is false).
+//! slime's look (amber). Two were left, and `MOST_OFF` was held by the
+//! compiler (`SETTLING` false) until the owner's 12-01 pick added a fourth
+//! row (`counted_ceiling`, `SETTLING` true).
 
 /// The lanes of the 11-17 plan, as a row's owner.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -135,9 +136,15 @@ pub const MOST_OFF: usize = 3;
 /// drew, and deleted the glaze and the unmarked side
 /// (`Reports/sim-use-2026-11-17/e2b-look.md`). Two rows stand: shake and
 /// hit-stop (Squad and arsenal), crystals that refill (held with the
-/// owner's answer on the rush, D7). So this is false, and a row over the
-/// count stops the build.
-pub const SETTLING: bool = false;
+/// owner's answer on the rush, D7). So this was false, and a row over the
+/// count stopped the build.
+///
+/// True again since 2026-12-01: the owner's card of 19:49Z put food-driven
+/// slime size on by default with "old limit a switch" (`counted_ceiling`),
+/// a fourth row beside three Enemy rows still waiting on his play
+/// (crystals that refill, the streaming body, the prey trail). It bends
+/// the plan's three on his own pick; the next row settled sets this back.
+pub const SETTLING: bool = true;
 
 // The count, held by the compiler: with `SETTLING` false, a fourth row
 // does not build.
@@ -192,6 +199,16 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-11-28",
         sees: "Your soldiers leave a faint cream trail on the ground that fades in a few seconds; slime that smells it charges your nearest soldier at twice its pace, and half the slime it touches rushes in too",
         why_off: "The scent thread's experiment, which the owner chose to keep as a switch (11-28 18:28Z: \"As an Experiments switch\"); since his 11-29 pick (\"It charges you\") it wiped the planet 2 bots sooner on 10 of 10 paired games",
+    },
+    Switch {
+        key: "counted_ceiling",
+        label: "Counted size limit",
+        choices: &[Choice { name: "food", keys: &[] }, Choice { name: "counted", keys: &[("spring_auto", "0")] }],
+        default: "food",
+        lane: Lane::Enemy,
+        since: "2026-12-01",
+        sees: "The slime's size is capped by a count of the crystals it holds, as before 12-01, instead of by the food its crystals give: it banks food with no cap and refills a cut or a drain from that bank",
+        why_off: "The owner's card of 12-01 19:49Z (\"On by default, old limit a switch\"): food sets the size by default, and the counted limit stays to compare in play",
     },
 ];
 

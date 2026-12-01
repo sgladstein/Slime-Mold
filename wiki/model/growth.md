@@ -16,6 +16,7 @@ sources:
   - Reports/one-body-2026-11-12.md
   - Reports/playtest-2026-11-27/README.md
   - Reports/raid-march-2026-11-18/README.md
+  - Reports/self-adjusting-springs-2026-12-01/README.md
   - Reports/slime-behaviour-plan-2026-11-30/README.md
   - Reports/slime-ceiling-2026-11-21/README.md
   - Reports/slime-enemy-review-2026-11-12.md
@@ -52,9 +53,9 @@ code:
 
 ## Now
 
-In the run (11-21) its size follows the crystals it holds, with room to
-regrow to 1.5 times its landing on them (11-22, `ceiling_grow`)
-([ceiling](#the-runs-ceiling-2026-11-21)).
+In the run its size follows the food its crystals give (12-01,
+[food](#food-sets-the-size-2026-12-01)); the 11-21
+[ceiling](#the-runs-ceiling-2026-11-21) is a switch and Endless's.
 
 The big dish's walker count can follow its food (Larder World W0;
 `BigParams::upkeep` above 0, default 0, off). Each walker holds energy,
@@ -170,6 +171,36 @@ slime died out on map 6 (left its crystals for strands along the edges by
 ([food flow](../../Reports/food-flow-exploration-2026-11-30/README.md),
 [GPU prototype](../../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md),
 corrected after its [review](../../Reports/food-flow-exploration-2026-11-30/review.md)).
+
+## Food sets the size (2026-12-01)
+
+On by default since the owner's card of 12-01 19:49Z ("Bring food-driven
+slime size (2x carry) into the game?": "On by default, old limit a
+switch"). At the ceiling's first second each crystal is given a spring of
+K x the counted ceiling's walkers a unit of held charge x the shape's upkeep
+(`Settings::spring_auto`, K = `gpu::SPRING_K`, 1), so food alone keeps about
+the walkers the counted ceiling allowed, on every slime type, with no number
+per type; `crystal_eat` rises so a fifth of the richest crystal's cells drink
+its flow (`SPRING_DRINKERS`); a walker holds at most `spring_bank` (2) birth
+energies; the body shares faster (`energy_flow` at least 0.12,
+`SPRING_FLOW`) and the Sprawler's shuttle counts a walker fed at 0.3
+(`SPRING_FED`). The ceiling is still worked out each second, for the log,
+the crystals held (part two's scent and specks) and the endless mode, but
+caps no births and raises no upkeep.
+
+The Lab's census on the 1070 (before #1037 and #1040): with no carry the
+self-set rate gave 0.30 to 0.77 of the counted size (food sat on the
+crystals, the body off them could not breed); with the carry and the faster
+sharing, 0.75 to 1.71 on six types and four seeds (bigger 9, smaller 14, p
+0.40, median 0.93), crystals held as many or more on 21 of 23. Round two:
+the Sleeper 0.99-1.03 and the Dozer 0.93-1.20 of the counted size; a half
+cut at 5:00 shows as 40% gone at 5:10 (29% counted, which refilled from its
+bank) and stands at 1.09 of its size before the cut at 10:00 (1.24); a
+drain at 5:00 leaves it at 1.07 of its 4:50 size (1.31), the one difference
+that passed (p 0.035); against the greedy squad planet 1's slime is 0.66 to
+0.76 of the counted one and the others about even. The carry bends the
+owner's 11-30 "no banking", where the counted ceiling's bank had no cap
+([springs](../../Reports/self-adjusting-springs-2026-12-01/README.md)).
 
 ## Owner's word
 
