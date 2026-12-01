@@ -1201,6 +1201,9 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                 }
                 // The endless mode (2026-12-01): its wave line, the slime
                 // and its ceiling, the squad.
+                if let Some(e) = g.endless.as_ref().filter(|_| g.time() < 2.5) {
+                    println!("  endless pods: {:?}", e.pods);
+                }
                 if let Some(now) = g.endless_now() {
                     println!("  endless t {:.0} s: {now}; slime {} (ceiling {}), {} soldiers, bank {:.0}", g.time(), g.world.mass(), g.ceiling.now, g.army(), g.bank);
                 }

@@ -49,8 +49,6 @@ pub const CALL_SECS: f32 = 5.0;
 const CALL_PAY_SECS: f32 = 2.0;
 /// A called wave waits for the slime to be this share of its size.
 const CALL_FULL: f32 = 0.9;
-/// New slime wakes within this many of a nest's radii of its middle.
-const NEST_SPREAD: f32 = 4.0;
 const NEST_ASK: f32 = 4.0;
 /// The food a call pays is at the rate of the last this many seconds.
 const CALL_RATE_SECS: usize = 10;
@@ -201,6 +199,15 @@ pub struct Endless {
     /// Food a called wave paid as it set off, for the window to tell
     /// (`Game::take_call_paid`).
     pub call_paid: Option<f32>,
+    /// The slime's pods at the map's edges (`Game::endless_pods`).
+    pub pods: Vec<(f32, f32)>,
+    /// Mini-bosses this wave still owes, and how many have formed in all
+    /// (`Game::endless_boss`).
+    pub bosses_due: u32,
+    pub bosses_formed: u32,
+    /// The slime's mass as a pod wave's pods began waking it, this build
+    /// phase (`Game::refill_spots`).
+    pub pod_base: Option<u32>,
 }
 
 impl<W: World> Game<W> {
@@ -216,7 +223,8 @@ impl<W: World> Game<W> {
         let Some(mut e) = self.endless.take() else {
             let at = self.larder;
             self.buildings.push(Building { kind: Kind::Beacon, at, hp: r.beacon_hp, max_hp: r.beacon_hp, built: 1.0, alive: true, on: true, working: false, crystal: None, ready: 0, touching: 0, aim: None, dense: 0, drew: 0.0, level: 1, home: (0.0, 0.0), door: false, next: 0, deck: None, loadout: None, gun: None, slot: None });
-            self.endless = Some(Endless { beacon: self.buildings.len() - 1, until: t + r.first, ..Endless::default() });
+            let pods = self.endless_pods(at);
+            self.endless = Some(Endless { beacon: self.buildings.len() - 1, until: t + r.first, pods, ..Endless::default() });
             return;
         };
         if !self.buildings.get(e.beacon).is_some_and(|b| b.alive) {
@@ -238,6 +246,9 @@ impl<W: World> Game<W> {
                 e.back = e.wave;
             }
         }
+        if e.phase == Phase::Wave {
+            self.endless_boss(&mut e, t);
+        }
         let over = e.phase == Phase::Wave && self.wave_over(&e);
         if t >= e.until || over {
             match e.phase {
@@ -248,6 +259,7 @@ impl<W: World> Game<W> {
                     e.set_off = self.world.mass() as u32;
                     e.began = t;
                     e.kills0 = self.killed;
+                    e.bosses_due = Self::endless_bosses(e.wave);
                     self.rules.raid.march_armour = r.armour_at(e.wave);
                     let to = self.buildings[e.beacon].at;
                     self.send_raid(RaidAim::Building(e.beacon), to, r.size_at(e.wave), r.share, false);
@@ -256,6 +268,7 @@ impl<W: World> Game<W> {
                     e.held += 1;
                     e.phase = Phase::Build;
                     e.called = None;
+                    e.pod_base = None;
                     e.until = t + r.gap;
                     e.shop_due = true;
                 }
@@ -279,8 +292,9 @@ impl<W: World> Game<W> {
     /// (`RaidAim::Home`) did not stick: the walkers drifted back to the
     /// full nest (the third film, run seed 7).
     fn endless_home(&mut self, e: &mut Endless, t: f32) {
-        let spots: Vec<(f32, f32)> = self.world.crystals().iter().map(|c| c.0).take(crate::mould::endless_map::NESTS).collect();
-        let short = self.endless_want().saturating_sub(self.world.mass() as u32);
+        let by = e.called.map_or(e.until, |c| c + CALL_SECS);
+        let (spots, goal) = self.refill_spots(e, by - t);
+        let short = goal.saturating_sub(self.world.mass() as u32);
         if short == 0 || spots.is_empty() {
             return;
         }
@@ -290,20 +304,11 @@ impl<W: World> Game<W> {
         // as wave 2 set off (film, run seed 7, 97% culled at 2:30). At
         // most the whole shortfall a second, so a nest that lands them all
         // stops at the mark.
-        let by = e.called.map_or(e.until, |c| c + CALL_SECS);
         let secs = (by - t).max(1.0);
         let n = ((NEST_ASK * short as f32 / secs).ceil() as u32).min(short);
-        let free: Vec<usize> = (0..spots.len()).filter(|&j| !self.ceiling.guarded.get(j).copied().unwrap_or(false)).collect();
-        let to = if free.is_empty() { (0..spots.len()).collect() } else { free };
-        let each = n.div_ceil(to.len() as u32);
-        // Round the nest and well past it: new slime lands only in cells
-        // with room (`World::spawn_at`), and two nest radii were full at
-        // about 8,000 walkers (film, run seed 7, 97% culled at 2:30: 1,200
-        // to 7,800 in 40 s, most of it in the first 10).
-        let sc = self.world.scale();
-        for j in to {
-            let r = (NEST_SPREAD * self.world.crystal_r(j) / sc).max(2.0);
-            self.world.spawn_at(spots[j], r, each);
+        let each = n.div_ceil(spots.len() as u32);
+        for (at, r) in spots {
+            self.world.spawn_at(at, r, each);
         }
     }
 
@@ -330,7 +335,7 @@ impl<W: World> Game<W> {
     /// grown by the waves held, not the ceiling's roof (three times the
     /// landing from the first second: filled to that before wave 1, the
     /// slime was three times its landing).
-    fn endless_want(&self) -> u32 {
+    pub(super) fn endless_want(&self) -> u32 {
         ((self.ceiling.start as f32 * self.endless_growth()) as u32).min(self.ceiling.now)
     }
 
@@ -463,10 +468,27 @@ impl<W: World> Game<W> {
         let health = (100.0 * b.hp / b.max_hp.max(1.0)).ceil() as u32;
         Some(match e.phase {
             Phase::Build if e.called.is_some() => format!("Wave {} coming as the nests refill \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, e.held),
-            Phase::Build => format!("Wave {} in {clock} (N: now) \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, e.held),
+            Phase::Build => format!("Wave {}{} in {clock} (N: now) \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, wave_extra(e.wave + 1, !e.pods.is_empty()), e.held),
             Phase::Wave => format!("Wave {} attacking, {:.0}% to go \u{00B7} beacon {health}%", e.wave, (100.0 * self.wave_left(e)).ceil()),
         })
     }
+}
+
+/// What comes with wave `n` beyond the slime, for the HUD (" with a
+/// sapper", " from the edges too").
+pub fn wave_extra(n: u32, pods: bool) -> String {
+    use super::endless_waves::{BOSS_EVERY, BOSS_KINDS, BOSS_MOST, POD_EVERY};
+    let mut out = String::new();
+    if n >= BOSS_EVERY && n % BOSS_EVERY == 0 {
+        // The kinds come in turn over the bosses formed so far, which the
+        // waves before formed if they could: the first of this wave's.
+        let before: u32 = (1..n).map(|k| (k / BOSS_EVERY).min(BOSS_MOST) * u32::from(k % BOSS_EVERY == 0)).sum();
+        out += &format!(" with a {}", BOSS_KINDS[before as usize % BOSS_KINDS.len()].name());
+    }
+    if pods && n % POD_EVERY == 0 {
+        out += " from the edges too";
+    }
+    out
 }
 
 #[cfg(test)]

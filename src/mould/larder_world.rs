@@ -85,6 +85,7 @@ mod trample;
 mod gear;
 mod rescue;
 mod endless;
+mod endless_waves;
 mod fallen;
 mod ledger;
 mod wall_snap;

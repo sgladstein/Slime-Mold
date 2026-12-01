@@ -64,3 +64,14 @@ Shop gaps closed: `Shop::pane`, `Run::waves_held` deepening the pick
 (`ENDLESS_WAVES_DEEPER` 3), Bigger landing lands at the beacon
 (`Game::land_at_beacon`). Headless prints an `endless t` line a second.
 Next: edge pods (a squad on every nest kills the refill), mini-boss waves.
+
+## 12-01 05:40Z: pods and mini-boss waves
+
+`larder_world/endless_waves.rs`: `Game::endless_pods` (two spots at the
+map's edge by walking distance from the beacon, apart from the nests,
+chosen at the first second), `refill_spots` (unguarded nests; on every
+`POD_EVERY` = 3rd wave the pods take `POD_SHARE` 0.4 in the last 15 s, and
+all of it when every nest is under the squad's guns), `endless_boss`
+(every `BOSS_EVERY` = 5th wave, kinds in turn Sapper, Hunter, Pinwheel,
+formed in the biggest part out of reach, `rules.boss.kind` forced for the
+call). `wave_extra` names them on the HUD.
