@@ -1,0 +1,60 @@
+﻿== Grudge-keep-120.txt
+ceiling t 180 s: slime 36041, holds 7 crystals, charge 972480 x 0.31, ceiling 296994 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 42229, holds 8 crystals, charge 1009152 x 0.31, ceiling 308194 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 48470, holds 8 crystals, charge 1005248 x 0.31, ceiling 307002 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 59906, holds 9 crystals, charge 1029696 x 0.31, ceiling 314468 (landed 105238), upkeep x1.00
+== Grudge-keep-150.txt
+ceiling t 180 s: slime 36101, holds 7 crystals, charge 990144 x 0.31, ceiling 302389 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 41124, holds 6 crystals, charge 964160 x 0.31, ceiling 294453 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 47770, holds 8 crystals, charge 1005248 x 0.31, ceiling 307002 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 60280, holds 9 crystals, charge 1029696 x 0.31, ceiling 314468 (landed 105238), upkeep x1.00
+== Grudge-keep-180.txt
+ceiling t 180 s: slime 36134, holds 8 crystals, charge 1010688 x 0.31, ceiling 308663 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 39882, holds 7 crystals, charge 986240 x 0.31, ceiling 301197 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 49253, holds 8 crystals, charge 1005248 x 0.31, ceiling 307002 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 55116, holds 8 crystals, charge 1005248 x 0.31, ceiling 307002 (landed 105238), upkeep x1.00
+== Grudge-keep-30.txt
+ceiling t 180 s: slime 37925, holds 4 crystals, charge 908480 x 0.31, ceiling 277449 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 41270, holds 8 crystals, charge 1010688 x 0.31, ceiling 308663 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 45338, holds 7 crystals, charge 984704 x 0.31, ceiling 300727 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 56497, holds 7 crystals, charge 984704 x 0.31, ceiling 300727 (landed 105238), upkeep x1.00
+== Grudge-keep-60.txt
+ceiling t 180 s: slime 36063, holds 8 crystals, charge 1009152 x 0.31, ceiling 308194 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 38817, holds 9 crystals, charge 1024064 x 0.31, ceiling 312748 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 49554, holds 8 crystals, charge 1005248 x 0.31, ceiling 307002 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 59883, holds 8 crystals, charge 1009152 x 0.31, ceiling 308194 (landed 105238), upkeep x1.00
+== Grudge-keep-90.txt
+ceiling t 180 s: slime 36337, holds 6 crystals, charge 953472 x 0.31, ceiling 291189 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 41208, holds 7 crystals, charge 984704 x 0.31, ceiling 300727 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 44963, holds 7 crystals, charge 984704 x 0.31, ceiling 300727 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 57336, holds 8 crystals, charge 1009152 x 0.31, ceiling 308194 (landed 105238), upkeep x1.00
+== Grudge-part2-120.txt
+ceiling t 180 s: slime 37200, holds 4 crystals, charge 889664 x 0.31, ceiling 271702 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 56107, holds 1 crystals, charge 347520 x 0.31, ceiling 106132 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 22001, holds 3 crystals, charge 423552 x 0.31, ceiling 129352 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 24065, holds 3 crystals, charge 423552 x 0.31, ceiling 129352 (landed 105238), upkeep x1.00
+== Grudge-part2-150.txt
+ceiling t 180 s: slime 37310, holds 4 crystals, charge 888128 x 0.31, ceiling 271233 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 56471, holds 1 crystals, charge 347520 x 0.31, ceiling 106132 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 27478, holds 3 crystals, charge 423552 x 0.31, ceiling 129352 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 25755, holds 3 crystals, charge 423552 x 0.31, ceiling 129352 (landed 105238), upkeep x1.00
+== Grudge-part2-180.txt
+ceiling t 180 s: slime 37290, holds 4 crystals, charge 888128 x 0.31, ceiling 271233 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 57951, holds 3 crystals, charge 884032 x 0.31, ceiling 269982 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 20268, holds 3 crystals, charge 423552 x 0.31, ceiling 129352 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 25170, holds 3 crystals, charge 423552 x 0.31, ceiling 129352 (landed 105238), upkeep x1.00
+== Grudge-part2-30.txt
+ceiling t 180 s: slime 37598, holds 8 crystals, charge 1005248 x 0.31, ceiling 307002 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 53727, holds 4 crystals, charge 562688 x 0.31, ceiling 171844 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 21690, holds 8 crystals, charge 1167296 x 0.31, ceiling 315714 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 28409, holds 6 crystals, charge 929216 x 0.31, ceiling 283781 (landed 105238), upkeep x1.00
+== Grudge-part2-60.txt
+ceiling t 180 s: slime 36533, holds 6 crystals, charge 965696 x 0.31, ceiling 294922 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 58627, holds 1 crystals, charge 497152 x 0.31, ceiling 151830 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 51387, holds 4 crystals, charge 754048 x 0.31, ceiling 230285 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 20587, holds 2 crystals, charge 844672 x 0.31, ceiling 257962 (landed 105238), upkeep x1.00
+== Grudge-part2-90.txt
+ceiling t 180 s: slime 35628, holds 7 crystals, charge 986240 x 0.31, ceiling 301197 (landed 105238), upkeep x1.00
+ceiling t 300 s: slime 55675, holds 1 crystals, charge 497152 x 0.31, ceiling 151830 (landed 105238), upkeep x1.00
+ceiling t 450 s: slime 62280, holds 2 crystals, charge 515968 x 0.31, ceiling 157576 (landed 105238), upkeep x1.00
+ceiling t 600 s: slime 22905, holds 6 crystals, charge 929024 x 0.31, ceiling 283723 (landed 105238), upkeep x1.00
