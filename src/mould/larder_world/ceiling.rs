@@ -197,6 +197,8 @@ impl<W: World> Game<W> {
             .collect();
         let (slots, mould, living) = (self.world.slots(), self.mould, self.world.living());
         let first = self.ceiling.start == 0;
+        let sealed: Vec<bool> = (0..covered.len()).map(|j| self.sealed(j)).collect();
+        let grown = self.endless_growth() as f64;
         let c = &mut self.ceiling;
         if first {
             c.cover = covered.iter().map(|&v| v as f64).collect();
@@ -221,7 +223,9 @@ impl<W: World> Game<W> {
                 let slime = mould as f64 * if *hold { CEILING_LET_GO_SLIME } else { CEILING_HELD_SLIME };
                 need = need.min(slime.max(CEILING_LEAST_CELLS));
             }
-            *hold = n > 0.0 && cov >= need;
+            // The endless mode's nests are its sources, held whether the
+            // slime sits on them or is out on a wave (`Game::sealed`).
+            *hold = n > 0.0 && (cov >= need || sealed[j]);
             if *hold {
                 let (now, full) = (charge.get(j).copied().unwrap_or(0.0), c.full.get(j).copied().unwrap_or(0.0));
                 held += now.min(full).max(0.0);
@@ -259,7 +263,9 @@ impl<W: World> Game<W> {
             };
             c.upkeep = self.world.upkeep();
         }
-        let mut ceil = (held * c.density).min(c.start as f64 * r.ceiling_roof.max(1.0) as f64);
+        // The endless mode's slime grows with each wave held
+        // (`EndlessRules::grow`), its roof with it.
+        let mut ceil = (held * c.density * grown).min(c.start as f64 * r.ceiling_roof.max(1.0) as f64 * grown);
         if slots > 0 {
             ceil = ceil.min(slots as f64);
         }

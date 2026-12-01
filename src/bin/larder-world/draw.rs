@@ -797,6 +797,9 @@ fn turret_mark(marks: &mut Marks, lights: &mut Vec<Light>, looks: &[BuildingLook
     }
 }
 
+/// The endless mode's pill card (`Game::endless_now`).
+const ENDLESS_CARD: &str = "Endless: the slime comes in waves for your beacon. Build walls, turrets and pumps between waves; the game ends when the beacon falls.";
+
 /// A building's mark colour; None for walls, which the world draws.
 pub(super) fn building_colour(k: Kind) -> Option<[u8; 4]> {
     match k {
@@ -808,6 +811,7 @@ pub(super) fn building_colour(k: Kind) -> Option<[u8; 4]> {
         Kind::Pump => Some([90, 220, 230, 255]),
         Kind::Outpost => Some([214, 196, 150, 255]),
         Kind::Siren => Some([255, 120, 120, 255]),
+        Kind::Beacon => Some([120, 220, 255, 255]),
         Kind::Wall { .. } => None,
     }
 }
@@ -2393,7 +2397,7 @@ impl App {
             // up (owner, 2026-11-20 14:10Z: "there should not be a countdown
             // clock"): the time, then the speed star's time until it passes,
             // and the stalemate's limit only in its last two minutes.
-            clock: if self.args.range.is_some() {
+            clock: if self.args.range.is_some() || r.endless.on {
                 clock(t)
             } else if r.par > 0.0 {
                 if t < r.par {
@@ -2467,6 +2471,7 @@ impl App {
                         Kind::Pump => "building a pump",
                         Kind::Outpost => "building an outpost",
                         Kind::Siren => "building a siren",
+                        Kind::Beacon => "at the beacon",
                         Kind::Wall { .. } => "building a wall",
                     },
                     None => "building",
@@ -3052,9 +3057,10 @@ impl App {
         let tier = run.map(|r| r.level().tier);
         m.tell = tier.and_then(|t| slime_tell(g, t));
         // A Rescue planet's line takes the twist's pill (it has no twist).
-        m.twist = match g.rescue_now() {
-            Some(now) => Some((Icon::Group, now, slime_mould::mould::run::RESCUE_CARD.to_string())),
-            None => run.and_then(|r| r.twist()).and_then(|t| twist_tell(g, &t)),
+        m.twist = match (g.endless_now(), g.rescue_now()) {
+            (Some(now), _) => Some((Icon::Outpost, now, ENDLESS_CARD.to_string())),
+            (None, Some(now)) => Some((Icon::Group, now, slime_mould::mould::run::RESCUE_CARD.to_string())),
+            (None, None) => run.and_then(|r| r.twist()).and_then(|t| twist_tell(g, &t)),
         };
         // A run's middle (owner, 11-27): the slime's size as a bar in the
         // goal line's place, the heart and the stalemate as red pills. The
@@ -3976,6 +3982,7 @@ fn building_icon(k: Kind) -> Icon {
         Kind::Pump => Icon::Pump,
         Kind::Outpost => Icon::Outpost,
         Kind::Siren => Icon::Siren,
+        Kind::Beacon => Icon::Outpost,
         Kind::Wall { .. } => Icon::Wall,
     }
 }
@@ -4055,6 +4062,7 @@ impl App {
                     if bd.on { "on".into() } else { "off".into() }
                 }
                 Kind::Outpost => "standing".into(),
+                Kind::Beacon => "hold it: the game ends when it falls".into(),
                 Kind::Wall { .. } => {
                     let level = g.buildings[g.wall_of(bk)].level;
                     // One band at every level since 11-28 (Harden adds

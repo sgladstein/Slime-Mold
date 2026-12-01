@@ -78,13 +78,17 @@ const WINDOW_HEAD: &str = "plasmodia window planet 1";
 impl App {
     /// `planet.sav`, beside the run's save.
     fn planet_file(&self) -> Option<PathBuf> {
+        // An endless game is never saved, and leaves the run's save be.
+        if self.endless_on() {
+            return None;
+        }
         self.run_file.as_ref().map(|p| p.with_file_name("planet.sav"))
     }
 
     /// The planet being played in a run, as the save names it: the map,
     /// the run's seed and planet.
     pub(super) fn planet_tag(&self) -> Option<String> {
-        let r = self.args.run.as_ref().filter(|r| !r.over && !r.range && !r.field)?;
+        let r = self.args.run.as_ref().filter(|r| !r.over && !r.range && !r.field && !r.endless)?;
         Some(format!("{} run {} planet {}", self.name, r.seed, r.depth))
     }
 

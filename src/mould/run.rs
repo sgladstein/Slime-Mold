@@ -59,6 +59,9 @@ pub enum Ground {
     Planet { seed: u64, depth: u32 },
     /// A map already made.
     Made(Map),
+    /// The endless mode's map (`endless_map::map(seed)`), built when the
+    /// window starts it, as a planet's.
+    Endless { seed: u64 },
 }
 
 impl Ground {
@@ -68,6 +71,7 @@ impl Ground {
             Ground::Named(n) => Map::load(dir, n),
             Ground::Planet { seed, depth } => Ok(levelgen::level(*seed, *depth)),
             Ground::Made(m) => Ok(m.clone()),
+            Ground::Endless { seed } => Ok(crate::mould::endless_map::map(*seed)),
         }
     }
 }
@@ -1731,6 +1735,10 @@ pub struct Run {
     beaten: bool,
     /// The gun range (`Run::range`): a free armory, not a run.
     pub range: bool,
+    /// **The endless mode** (`Run::endless`, 2026-12-01): one planet held
+    /// against waves round a beacon (`larder_world::endless`), from the
+    /// main menu, not a run of planets.
+    pub endless: bool,
     /// Real seconds spent playing the run's planets (Milestone 2 test 2,
     /// 11-24: the run's play time on the end page and "Back to the run"):
     /// unpaused, no menu or shop or loadout panel, fast forward counted as
@@ -1771,6 +1779,9 @@ pub const HEAT_WALKERS: f32 = 1.25;
 pub const HEAT_RAID_FIRST: f32 = 0.6;
 pub const HEAT_RAID_EVERY: f32 = 0.8;
 pub const HEAT_PAY_X10: u32 = 15;
+
+/// The endless mode's clock: none (a day of game time).
+pub const ENDLESS_CAP: f32 = 86_400.0;
 
 /// The depth the gun range rolls its guns and bullets for at first.
 pub const RANGE_DEPTH: u32 = 3;
@@ -1861,7 +1872,7 @@ impl Run {
                 owned[i] = 1;
             }
         }
-        Run { seed, depth: 1, points: 0, owned, cards: Vec::new(), offers: Vec::new(), guns: vec![first_gun()], loadouts: vec![Loadout { gun: Some(0), body: None, turret: None, cards: Vec::new() }, Loadout { turret: Some(0), ..Loadout::default() }], editing: 0, turret_loadout: 1, turrets: vec![Turret::plain(TurretKind::Gun)], quick: vec![1], turret_offers: Vec::new(), device_loadout: None, field: false, field_squad: None, gun_offers: Vec::new(), bodies: Vec::new(), body_offers: Vec::new(), stars: Vec::new(), over: false, dev: false, rerolls: 0, held: None, paid_rerolls: 0, since_rare: 0, relics: Vec::new(), relic_offer: None, beaten: false, range: false, played: 0.0, splits: Vec::new(), route: vec![Leg::default()], #[cfg(test)] tuned: None }
+        Run { seed, depth: 1, points: 0, owned, cards: Vec::new(), offers: Vec::new(), guns: vec![first_gun()], loadouts: vec![Loadout { gun: Some(0), body: None, turret: None, cards: Vec::new() }, Loadout { turret: Some(0), ..Loadout::default() }], editing: 0, turret_loadout: 1, turrets: vec![Turret::plain(TurretKind::Gun)], quick: vec![1], turret_offers: Vec::new(), device_loadout: None, field: false, field_squad: None, gun_offers: Vec::new(), bodies: Vec::new(), body_offers: Vec::new(), stars: Vec::new(), over: false, dev: false, rerolls: 0, held: None, paid_rerolls: 0, since_rare: 0, relics: Vec::new(), relic_offer: None, beaten: false, range: false, endless: false, played: 0.0, splits: Vec::new(), route: vec![Leg::default()], #[cfg(test)] tuned: None }
     }
 
     /// The gun range (owner, 11-15 02:55Z: "I need a test environment
@@ -1880,6 +1891,18 @@ impl Run {
         r.loadouts.truncate(1);
         r.turret_loadout = 0;
         r.restock();
+        r
+    }
+
+    /// **The endless mode** (2026-12-01, the owner's tower defense mode,
+    /// 01:03Z: "Endless mode in the menu for now"): a run's first planet,
+    /// planet 1's kit and slime, on the mode's own map
+    /// (`endless_map::map`), held until its beacon falls
+    /// (`larder_world::endless`). 01:11Z: "you start like a normal planet
+    /// 1 game".
+    pub fn endless(seed: u64) -> Run {
+        let mut r = Run::new(seed);
+        r.endless = true;
         r
     }
 
@@ -2239,7 +2262,29 @@ impl Run {
         let area = area_of(&planet);
         let heat = if self.leg().heat { HEAT_WALKERS } else { 1.0 };
         let walkers = (1.0 + WALKERS_PER_DEPTH * (e - 1.0)) * area * size_roll(seed) * tier_size(tier) * heat;
-        Level { depth: d, seed, ground: Ground::Planet { seed: node.seed, depth: md }, tier, walkers, mission, grow: head_start(area), curve: e }
+        let level = Level { depth: d, seed, ground: Ground::Planet { seed: node.seed, depth: md }, tier, walkers, mission, grow: head_start(area), curve: e };
+        if self.endless {
+            return self.endless_level(level);
+        }
+        level
+    }
+
+    /// The endless mode's planet (`Run::endless`): planet 1's slime and
+    /// kit on the mode's map, a goal that is never met (only the beacon's
+    /// fall ends it, `larder_world::endless`) and no clock.
+    fn endless_level(&self, mut l: Level) -> Level {
+        let area = crate::mould::endless_map::AREA;
+        l.walkers = l.walkers / area_of(&self.planet()) * area;
+        l.grow = head_start(area);
+        l.ground = Ground::Endless { seed: self.seed };
+        l.mission.name = "Endless: hold the beacon".to_string();
+        l.mission.says = "Hold the beacon against the waves".to_string();
+        l.mission.map = format!("endless:{}", self.seed);
+        // A share of the charge no squad can reach: never met.
+        l.mission.goal = Goal::Take(2.0, 0.0);
+        l.mission.bonus = None;
+        l.mission.rules = vec![("drain".into(), Rules::default().drain), ("cap".into(), ENDLESS_CAP), ("par".into(), 0.0)];
+        l
     }
 
     /// The game's rules with the squad's and the buildings' upgrades.
@@ -2315,6 +2360,19 @@ impl Run {
         // A run is lost when its last soldier falls, food in the bank or
         // not (owner, 2026-11-18 15:56Z; `Rules::wipe_ends`).
         r.wipe_ends = 1.0;
+        // The endless mode: waves on its clock in place of the raids, and
+        // only the beacon's fall ends it (`larder_world::endless`).
+        if self.endless {
+            r.endless.on = true;
+            r.raid.every = 0.0;
+            // A nest is a source, not a crystal to take: no heart forms
+            // on one, and there is no origin to break.
+            r.heart.on = false;
+            r.origin.on = false;
+            r.ceiling_pace = r.ceiling_pace.max(r.endless.pace);
+            r.wipe_ends = 0.0;
+            r.cap = ENDLESS_CAP;
+        }
         let l = |k| f32::from(self.level_of(k));
         r.hp *= 1.0 + 0.25 * l("hp");
         r.strike *= 1.0 + 0.2 * l("strike");

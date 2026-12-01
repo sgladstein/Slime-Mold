@@ -54,6 +54,7 @@ work; a thread working on one directly may change it.
 - [Gun cards by planet](world/gun-cards.md): one row a card, the run planet it best answers and what you see; the gaps and the merge candidates.
 - [The squad toolkit](world/squad-toolkit.md): six tools from the mould's model (blast and crater, mine, det cord, germ, sleep gas, smell); with tools carried, the best plan changes by tier.
 - [The roguelike run](world/run.md): eight planets toward the slime's home world, a shop between them (upgrades, unlocks, gun cards), harder slime deeper; beside the campaign.
+- [The endless mode](world/endless.md): hold a beacon against waves of slime from sealed nests; the main menu's Endless row; shop between waves next.
 
 ## Other games in design
 
