@@ -1,0 +1,63 @@
+﻿# perf-1070 costs-after at 517ae42b on SCOTT-DESKTOP, 2026-12-01T15:55:09.0955035-06:00; PC otherwise idle (all runners held)
+
+===== larder-world.exe league=11:1:60:fair plan=bot (LARDER_COSTS=1) ; exit ; wall 19.3 s =====
+----- stdout -----
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    frame_finish          4025.7    4.468    6.214    901
+    begin_step            1011.4    1.123    6.682    901
+    frame_start            842.6    0.935    2.811    901
+    finish_step            768.5    0.853    8.045    901
+    gear_turn              543.0    0.603    7.958    901
+    squad_turn              69.0    0.077    4.528    901
+    time_bosses             63.1    1.052    3.273     60
+    pump_maps               58.7    0.065    3.815    901
+    time_hunt               53.7    0.894    1.364     60
+    time_unit_paths         53.1    0.885    0.982     60
+    time_food_paths         25.8    0.430    0.922     60
+    time_heart               5.9    0.098    0.165     60
+    trample                  5.5    0.006    0.258    901
+    time_origin              5.5    0.092    0.175     60
+    time_ceiling             3.7    0.062    0.111     60
+    fight_turn               1.8    0.002    0.029    901
+    solid                    1.2    0.001    0.008    901
+    time_levels              0.2    0.003    0.006     60
+    cover_turn               0.1    0.001    0.002     60
+    time_starfall            0.1    0.001    0.004     60
+    guard_pay                0.1    0.001    0.007     60
+    count_stuck              0.0    0.001    0.001     60
+    time_lure_paths          0.0    0.000    0.001     60
+    check_broken             0.0    0.000    0.002     60
+    time_raids               0.0    0.000    0.001     60
+    time_fruit               0.0    0.000    0.001     60
+    keep_panic_reach         0.0    0.000    0.000     60
+    time_fort                0.0    0.000    0.001     60
+    time_waves               0.0    0.000    0.001     60
+    mark_bulwark             0.0    0.000    0.000     60
+    time_stand               0.0    0.000    0.001     60
+    time_endless             0.0    0.000    0.001     60
+    time_rescue              0.0    0.000    0.000     60
+    time_cores               0.0    0.000    0.000     60
+    time_strikers            0.0    0.000    0.000     60
+    time_twist               0.0    0.000    0.000     60
+    mass                     0.0    0.000    0.000     60
+  the engine's own submits (bursts, tools): 6.88 a step, 18488 workgroups a step; the step's ticks: 52 passes, 74784 workgroups (2 engine ticks a step)
+  the engine's record: 0.628 ms a call, 1801 calls
+  the engine's submit: 0.064 ms a call, 1801 calls
+  blocking read-backs by caller (ms waited in all, count): 256.2 ms
+    src\gpu\mod.rs:3778                              136.8    363
+    src\gpu\larder_world.rs:578                      100.7    102
+    src\gpu\mod.rs:4562                               14.8      1
+    src\gpu\mod.rs:4541                                2.4      1
+    src\gpu\mod.rs:3539                                0.9      1
+    src\gpu\mod.rs:4542                                0.7      1
+league plan=bot curve=7.36 walkers=9.51 depth=11 seed=1 planet_seed=17440975003687890827 tier=grudge pip=fair how=open ended=open won=0 stars=0 secs=60.1 stall=0 origin=- killed=893 turret_killed=0 mortar_killed=0 mould=123753 start_mould=143026 peak_mould=153679 alive=16 peak_alive=15 min_alive=6 bought=14 bank=10 income=3610 pumped=0 harvested=3610 lost_buildings=0 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=0 t_out=61 t_build=0 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=0/0/0/0/0/0 at150=- at300=- at600=- wall=7 marks=60:0/143026/6/0,90:202/120311/10/106,120:887/123753/15/4 fell=60:0/0/0,90:0/0/0,120:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 t_bot=1.2 t_step=5.8 gpu_wait=3.9 read_wait=0.2 reads=528 shop=Tinder/strike/strike/strike/fireproof/rate/fireproof/hp/Germ/squad/fireproof/rate/harvest/Torch/hp/rate/range gun=tinder+germ+torch arms=0:rifle@1.00:Tinder+Germ+Torch
+----- stderr -----
+head start: the slime grew 60 s alone in 3.6 s
+STRAT t 0 out mould 143026 soldiers 6 hp 1.00 bank 0 killed 0 turret 0 pumps 0 buildings 0
+STRAT t 10 out mould 146881 soldiers 7 hp 1.00 bank 398 killed 10 turret 0 pumps 0 buildings 0
+STRAT t 20 out mould 151999 soldiers 9 hp 0.99 bank 198 killed 30 turret 0 pumps 0 buildings 0
+STRAT t 30 out mould 120311 soldiers 10 hp 0.99 bank 106 killed 202 turret 0 pumps 0 buildings 0
+STRAT t 40 out mould 116768 soldiers 12 hp 0.99 bank 146 killed 377 turret 0 pumps 0 buildings 0
+STRAT t 50 out mould 119762 soldiers 14 hp 0.95 bank 260 killed 600 turret 0 pumps 0 buildings 0
+STRAT t 60 out mould 123753 soldiers 15 hp 0.90 bank 4 killed 887 turret 0 pumps 0 buildings 0
