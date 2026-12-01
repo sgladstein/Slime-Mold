@@ -1071,9 +1071,26 @@ const SLEEPER_KEYS: &[(&str, &str)] = &[("wake_alarm", "0.3"), ("dream", "0.003"
 // The Dozer, planet 8 (2026-11-24, Direction's card: "It sleeps off every
 // charge. Each shot wakes it, and awake it charges"): the Swarmer's lunge
 // and last stand (`SWARMER_RULES`) on a body that sleeps away from its
-// crystals, woken at the Sleeper's planet 6 bar (wake_alarm 0.3). No
-// dreaming: that is planet 6's.
-const DOZER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("wake_alarm", "0.3")];
+// crystals, woken at the Sleeper's planet 6 bar (wake_alarm 0.3).
+//
+// **Its sleeping field buds slowly at its edge** (`dream` 0.0003, a tenth
+// of the Sleeper's; 2026-12-01, the thread "Make every slime grow when
+// left alone", the owner's 11-30 ruling that every slime takes every
+// crystal in time). Until then it had no dreaming ("that is planet 6's")
+// and shrank alone to 0.3-0.5 of its landing by 10:00 (the 12-01
+// every-type census, run seeds 1796057740-43): from the landing 240,000 of
+// its 270,000 walkers sleep, each dies at `sleep_death` 1e-4 a fine step
+// (about 720 a second), while the fed walkers packed on its crystals find
+// no free cell to bud into (about 50 births a second; seed 40, still
+// squad, software GPU). At 0.0003 the field's edge buds about three times
+// what it loses: 262,000 at 1:00 and 275,000 at 2:00, births 1,100 a
+// second by then, landing size unchanged. Rejected: `sleep_death` 0 (an
+// undying field), which also grows it but lands it 25% bigger (346,000
+// against 277,000), since the planet grows alone before the squad lands.
+// Still the Sleeper's trait in kind: the Sleeper's field grows ten times
+// as fast, and its pitch ("every minute you farm, there is more to wake")
+// stays its own.
+const DOZER_KEYS: &[(&str, &str)] = &[("surge_haste", "3"), ("wake_alarm", "0.3"), ("dream", "0.0003")];
 // Grudge, planet 7 (joined 2026-11-17, when the GPU took its scar): its
 // memory of where it was hit pulls it back at twice the campaign tier's
 // weight (scar_weight 1, not 0.5), so a firing line it was hurt from draws

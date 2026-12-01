@@ -3,6 +3,22 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## Every slime grows when left alone (2026-12-01, the thread "Make every slime grow when left alone")
+
+From the 12-01 every-type census (Sprawler died on 2 of 4 maps, Dozer
+0.3-0.5 of landing, Grudge 0.4-1.3):
+[report](../Reports/slime-grows-alone-2026-12-01/README.md). Built on
+branch `claude/project-thread-oii69y`: the Dozer dreams at 0.0003
+(`run::DOZER_KEYS`; its sleepers died at ~720 a second, it budded ~50).
+Its 10-minute paired check (`raw/alone.ps1 -Tiers 12 -Arms
+"still,still+dream=0.0003"`) is queued on the 1070 through Engine. The
+Grudge grows from 1:00 on every map; its landing die-off (head start
+spends the off-crystal walkers' start energy) is the depth question the
+springs work owns. The Sprawler dies on the maps that roll the wind
+twist (seed 41: dead at 8:20 with it, 19,555 at 10:00 without); seed 40
+has a second cause not found. Next: the wind's push for a slime (a
+Direction tuning call), then seed 40.
+
 ## The Trunk's spring (2026-12-01, the thread "Revise or drop slime hardening")
 
 Scott: setting "makes the slime freeze which means i can just kill it with
