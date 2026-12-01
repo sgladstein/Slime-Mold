@@ -10,8 +10,10 @@ code:
   - App::save_endless
   - EndlessRules
   - Game::call_wave
+  - Game::endless_board
   - Game::endless_boss
   - Game::endless_pods
+  - Game::restore_board
   - Game::sealed
   - Game::take_shop
   - Game::time_endless
@@ -67,10 +69,18 @@ waves if it was open; and every 180 s of play without a pause
 saved game" and lands it, paused (`App::resume_endless`), the shop open
 again with its cards if he quit in it. The save stays until the beacon
 falls or Restart, so a crash after a resume loses at most the last
-autosave. A campaign run held aside keeps its own saves. Like
-`planet.sav`, only the build that wrote it reads it: a save from another
-build is left and a new game starts. Test:
-`an_endless_game_left_mid_wave_carries_on`.
+autosave. A campaign run held aside keeps its own saves.
+
+Only the build that wrote `endless.sav` reads it, and `play.cmd` pulls a
+new build on most launches, so each save also writes `endless.txt`: the
+run's save text and the board (`Game::endless_board`: waves sent and
+held, bank, the beacon's health, each standing building's place, level,
+health and own loadout, the soldiers alive). Another build lands the map
+fresh and reads the board onto it (`Game::restore_board`): the slime
+lands anew on its nests and the build phase's refill grows it to the
+wave's ceiling, the next wave after a build phase, walls whole, ghosts
+refunded. Tests: `an_endless_game_left_mid_wave_carries_on`,
+`an_endless_game_carries_on_in_another_build`.
 
 ## History
 
@@ -100,8 +110,8 @@ build is left and a new game starts. Test:
 
 ## Open
 
-- Saves across builds: `play.cmd` pulls a new build on most launches, and
-  an `endless.sav` reads only in its own build.
+- Across builds the slime comes back fresh, not as it was (`endless.txt`
+  keeps no slime); the walls' holes and mines are not kept either.
 
 - Whether the slime's growth (25% of its landing a wave) keeps up with a
   squad that spends a 50,000 food bank; tune from his next game.

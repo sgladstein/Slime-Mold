@@ -84,6 +84,13 @@ const WINDOW_HEAD: &str = "plasmodia window planet 1";
 /// runs (`App::endless_extra`).
 pub(super) const ENDLESS_FILE: &str = "endless.sav";
 
+/// The endless game's layer another build reads, beside `endless.sav`
+/// (`App::endless_text`): the run's save text, the loadout panel's after
+/// `[panel]` when the shop between waves is open, and the board after
+/// `[board]` (`Game::endless_board`). Plain words, so a game quit on one
+/// build carries on in the next (`play.cmd` pulls main on most launches).
+pub(super) const ENDLESS_TEXT: &str = "endless.txt";
+
 /// An endless game saved (`App::endless_saved`).
 pub(super) struct EndlessSaved {
     /// The run the game played with, and the loadout panel's copy when the
@@ -92,9 +99,19 @@ pub(super) struct EndlessSaved {
     pub panel: Option<Run>,
     /// Waves held as of the last shop.
     pub held: u32,
-    /// This build wrote it (another build's can't be read).
+    /// This build wrote `endless.sav`: the whole game comes back.
     pub fits: bool,
-    bytes: Vec<u8>,
+    /// The whole game's bytes, when it fits.
+    bytes: Option<Vec<u8>>,
+    /// The board another build reads (`Game::restore_board`).
+    pub board: Option<String>,
+}
+
+/// `endless.txt`'s parts: the run, the panel's run, the board.
+fn split_text(text: &str) -> (&str, Option<&str>, Option<&str>) {
+    let (head, board) = text.split_once("\n[board]\n").map_or((text, None), |(h, b)| (h, Some(b)));
+    let (run, panel) = head.split_once("\n[panel]\n").map_or((head, None), |(r, p)| (r, Some(p)));
+    (run, panel, board)
 }
 
 impl App {
@@ -111,6 +128,34 @@ impl App {
     /// `endless.sav`, the endless game's, beside the run's save.
     pub(super) fn endless_file(&self) -> Option<PathBuf> {
         self.run_file.as_ref().map(|p| p.with_file_name(ENDLESS_FILE))
+    }
+
+    /// `endless.txt`, the layer another build reads.
+    fn endless_text_file(&self) -> Option<PathBuf> {
+        self.run_file.as_ref().map(|p| p.with_file_name(ENDLESS_TEXT))
+    }
+
+    /// The endless game as `endless.txt` holds it (`ENDLESS_TEXT`), None
+    /// before its beacon stands.
+    fn endless_text(&self) -> Option<String> {
+        let board = self.game.as_ref()?.endless_board()?;
+        let mut s = self.args.run.as_ref()?.save_text();
+        if let Some(p) = self.run.as_ref().filter(|r| r.field) {
+            s.push_str("\n[panel]\n");
+            s.push_str(&p.save_text());
+        }
+        s.push_str("\n[board]\n");
+        s.push_str(&board);
+        Some(s)
+    }
+
+    /// Writes `endless.txt` (beside and renamed over, as the run's).
+    fn write_endless_text(&self) {
+        let (Some(p), Some(text)) = (self.endless_text_file(), self.endless_text()) else { return };
+        let tmp = p.with_extension("txt.new");
+        if let Err(e) = std::fs::write(&tmp, text).and_then(|()| std::fs::rename(&tmp, &p)) {
+            eprintln!("larder-world: the endless game's text was not saved ({}: {e})", p.display());
+        }
     }
 
     /// The endless game being played, as its save names it: its seed (the
@@ -156,6 +201,7 @@ impl App {
             return;
         }
         let Some(tag) = self.endless_tag() else { return };
+        self.write_endless_text();
         let extra = self.endless_extra();
         let t0 = Instant::now();
         let Some(g) = self.game.as_mut() else { return };
@@ -180,22 +226,34 @@ impl App {
             self.saves.want = None;
         }
         self.saves.auto = 0.0;
-        if let Some(p) = self.endless_file() {
+        for p in [self.endless_file(), self.endless_text_file()].into_iter().flatten() {
             let _ = std::fs::remove_file(p);
         }
     }
 
-    /// The endless game `endless.sav` holds, read without building a
-    /// world: its seed, the runs, the waves held, and whether this build
-    /// can read it. None without a file or one that does not read at all.
+    /// The endless game saved, read without building a world: the runs
+    /// and the board from `endless.txt` (else the runs from `endless.sav`,
+    /// as a save from before the text wrote them), and the whole game when
+    /// this build wrote `endless.sav`. None without a save that reads.
     pub(super) fn endless_saved(&self) -> Option<EndlessSaved> {
-        let bytes = std::fs::read(self.endless_file()?).ok()?;
-        let (_, game, _, _, run, panel): (String, Vec<u8>, Option<Tracker>, u64, String, Option<String>) = bincode::deserialize(&bytes).ok()?;
-        let (commit, tag) = snap::peek(&game).ok()?;
+        let text = self.endless_text_file().and_then(|p| std::fs::read_to_string(p).ok());
+        let bytes = self.endless_file().and_then(|p| std::fs::read(p).ok());
+        type Window = (String, Vec<u8>, Option<Tracker>, u64, String, Option<String>);
+        let window = bytes.as_ref().and_then(|b| bincode::deserialize::<Window>(b).ok());
+        let (run, panel, board) = match &text {
+            Some(t) => {
+                let (run, panel, board) = split_text(t);
+                (run.to_string(), panel.map(str::to_string), board.map(str::to_string))
+            }
+            None => {
+                let w = window.as_ref()?;
+                (w.4.clone(), w.5.clone(), None)
+            }
+        };
         let run = Run::from_save(&run).ok().filter(|r| r.endless)?;
         let panel = panel.and_then(|p| Run::from_save(&p).ok()).filter(|r| r.endless);
-        let fits = commit == slime_mould::build::build().commit && tag == format!("endless {}", run.seed);
-        Some(EndlessSaved { held: panel.as_ref().unwrap_or(&run).waves_held, run, panel, fits, bytes })
+        let fits = window.as_ref().and_then(|w| snap::peek(&w.1).ok()).is_some_and(|(commit, tag)| commit == slime_mould::build::build().commit && tag == format!("endless {}", run.seed));
+        Some(EndlessSaved { held: panel.as_ref().unwrap_or(&run).waves_held, run, panel, fits, bytes: bytes.filter(|_| fits), board })
     }
 
     /// The menu's Endless row as the save on disk has it (read as the
@@ -206,13 +264,15 @@ impl App {
         let line = saved.as_ref().zip(waves.as_ref()).map(|(e, waves)| {
             if e.fits {
                 format!("Carry on your saved game, {waves}. Restart on its Esc menu begins a new one")
+            } else if e.board.is_some() {
+                format!("Carry on your saved game, {waves}, from the wave's start: a new build since, so the slime regrows. Restart on its Esc menu begins a new one")
             } else {
                 format!("Your saved game ({waves}) is from an older build and can't be read: a new game starts")
             }
         });
         if let Some(m) = self.menu.as_mut() {
             m.endless_saved = line;
-            if m.notice.is_none() && saved.as_ref().is_some_and(|e| e.fits) {
+            if m.notice.is_none() && saved.as_ref().is_some_and(|e| e.fits || e.board.is_some()) {
                 m.notice = waves.map(|w| format!("Your endless game is saved, {w}: Endless carries on where you left"));
             }
         }
@@ -221,29 +281,48 @@ impl App {
     /// **The menu's Endless with a game saved** (the owner, 12-01 15:28Z:
     /// "Endless mode should save your run when you quit to resume
     /// later"): lands the saved game's map and reads the save onto it,
-    /// paused, the shop between waves open again if it was. False when
-    /// there is no save this build reads (a new game starts, as before;
-    /// a save from another build is left on disk, and the first save of
-    /// the new game writes over it).
+    /// paused, the shop between waves open again if it was. A save this
+    /// build wrote comes back whole; another build's comes back from its
+    /// board (`endless.txt`, `Game::restore_board`): the waves, bank,
+    /// buildings and squad, the slime landed fresh on its nests, a build
+    /// phase before the next wave. False when there is neither (a new game
+    /// starts, as before).
     pub(super) fn resume_endless(&mut self) -> Result<bool, String> {
         let Some(saved) = self.endless_saved() else { return Ok(false) };
-        if !saved.fits {
+        if !saved.fits && saved.board.is_none() {
             return Ok(false);
         }
         let Some((base, _)) = self.base.clone() else { return Ok(false) };
         let Some(menu) = self.menu.take() else { return Ok(false) };
-        let EndlessSaved { run, panel, bytes, held, .. } = saved;
+        let EndlessSaved { run, panel, bytes, held, board, .. } = saved;
         if !self.endless_on() {
             self.held_run = self.run.take();
         }
         self.args = run_args(&base, &menu, &run);
-        self.run = Some(run);
+        self.run = Some(run.clone());
         self.round = self.args.round;
         self.parked = Some(menu);
         self.start()?;
-        let read = self.endless_tag().ok_or_else(|| "load: no endless game landed".to_string()).and_then(|tag| self.read_planet(&bytes, &tag));
+        let whole = match bytes {
+            Some(bytes) => self.endless_tag().ok_or_else(|| "load: no endless game landed".to_string()).and_then(|tag| self.read_planet(&bytes, &tag)),
+            None => Err("load: saved by another build".to_string()),
+        };
+        let read = match (whole, board) {
+            (Ok(()), _) => Ok(true),
+            (Err(e), Some(board)) => {
+                eprintln!("larder-world: the saved endless game reads from its board ({e})");
+                // The whole save may have been read in part: land afresh.
+                if e != "load: saved by another build" {
+                    self.args.run = Some(run.clone());
+                    self.run = Some(run);
+                    self.start()?;
+                }
+                self.land_board(&board).map(|()| false)
+            }
+            (Err(e), None) => Err(e),
+        };
         match read {
-            Ok(()) => {
+            Ok(whole) => {
                 self.paused = true;
                 // The shop between waves was open: open again, as it was
                 // (its cards, the points, what was bought already), and
@@ -262,7 +341,9 @@ impl App {
                         m.notice = Some(crate::endless_shop::sale_line(s == slime_mould::mould::run::Sale::Store, held));
                     }
                 } else {
-                    self.hud.alert(&format!("Carried on your endless game, {held} wave{} held: P to play", if held == 1 { "" } else { "s" }), None, theme::ACCENT);
+                    let waves = format!("{held} wave{} held", if held == 1 { "" } else { "s" });
+                    let line = if whole { format!("Carried on your endless game, {waves}: P to play") } else { format!("Carried on, {waves}, on a new build: the slime regrew, the next wave comes after a build phase. P to play") };
+                    self.hud.alert(&line, None, theme::ACCENT);
                 }
                 Ok(true)
             }
@@ -279,6 +360,18 @@ impl App {
                 Ok(true)
             }
         }
+    }
+
+    /// The board read onto the endless game `start` just landed: its first
+    /// second played so the beacon stands (`Game::time_endless`), then
+    /// `Game::restore_board`.
+    fn land_board(&mut self, board: &str) -> Result<(), String> {
+        let g = self.game.as_mut().ok_or("load: no endless game landed")?;
+        g.finish_step();
+        while g.endless.is_none() && g.time() < 5.0 {
+            g.step();
+        }
+        g.restore_board(board)
     }
 
     /// The planet being played in a run, as the save names it: the map,
@@ -463,7 +556,14 @@ impl App {
     pub(super) fn save_due(&mut self) -> Option<Due> {
         let why = self.saves.want?;
         match self.save_tag(why) {
-            Some(tag) => Some((why, tag, if self.endless_on() { self.endless_extra() } else { Vec::new() })),
+            Some(tag) => {
+                // The layer another build reads goes with the autosave
+                // (a few KB, written here).
+                if why == SaveFor::Auto && self.endless_on() {
+                    self.write_endless_text();
+                }
+                Some((why, tag, if self.endless_on() { self.endless_extra() } else { Vec::new() }))
+            }
             None => {
                 self.saves.want = None;
                 None

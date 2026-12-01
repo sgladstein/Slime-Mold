@@ -117,5 +117,11 @@ copy). The file stays after a resume; `drop_endless` on Restart, on the
 beacon's fall (`carry_on`) and when a save finds the game ended.
 `Run::save_text` now keeps `endless`, `waves_held` and `sale`. The
 Endless row's caption and the menu notice (`note_endless`, read as the
-menu opens). Next: a save another build can read (play.cmd updates the
-game on most launches), a text layer rebuilt on a fresh map.
+menu opens). Across builds: every save also writes `endless.txt` (run
+text, `[panel]`, `[board]` from `Game::endless_board`,
+`larder_world/endless_board.rs`); `resume_endless` falls back to
+`land_board` (one game second for the beacon, then
+`Game::restore_board`) when `endless.sav` is another build's or won't
+read. Not kept across builds: the slime (relands), walls' holes, mines,
+squad splits. A new Endless field worth keeping across builds goes in
+the board's text.

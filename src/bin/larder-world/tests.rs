@@ -1578,6 +1578,87 @@ fn an_endless_game_left_mid_wave_carries_on() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// **An endless game carries on in another build** (12-01: `play.cmd`
+/// pulls main on most launches, and `endless.sav` reads only in its own
+/// build): with `endless.sav` gone, `endless.txt` brings the game back on
+/// a fresh landing of its map: the waves sent and held, the bank, the
+/// beacon's health, the walls and turrets standing, a build phase before
+/// the next wave, paused.
+#[test]
+fn an_endless_game_carries_on_in_another_build() {
+    use slime_mould::mould::larder_world::{EndlessPhase, Kind};
+    use slime_mould::world::start::StartEvent;
+    let Some((device, queue)) = gpu() else { return };
+    let dir = std::env::temp_dir().join(format!("larder-endless-board-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let base = run_base();
+    let window = |run: Option<Run>| {
+        let mut a = base.clone();
+        a.run = run;
+        let mut app = offscreen(a, (1280, 720), &device, &queue).unwrap();
+        app.base = Some((base.clone(), true));
+        app.run_file = Some(dir.join("run.txt"));
+        app
+    };
+    let mut app = window(Some(Run::endless(5)));
+    app.run = app.args.run.clone();
+    app.parked = Some(start_menu(&base));
+    while app.game.as_ref().unwrap().time() < 4.0 {
+        app.step(1.0 / 15.0);
+    }
+    let g = app.game.as_mut().unwrap();
+    g.finish_step();
+    // A wall and a turret beside the beacon, standing, and waves held.
+    g.bank = 50_000.0;
+    let at = g.beacon_at().unwrap();
+    let mut placed = Vec::new();
+    for d in [12.0f32, 18.0, 24.0, 30.0, -12.0, -18.0, -24.0, -30.0] {
+        for kind in [Kind::Turret, Kind::Wall { to: (at.0 + d, at.1 + 10.0) }] {
+            let p = if matches!(kind, Kind::Wall { .. }) { (at.0 + d, at.1 - 10.0) } else { (at.0 + d, at.1) };
+            if placed.iter().filter(|k: &&Kind| std::mem::discriminant(*k) == std::mem::discriminant(&kind)).count() == 0 && g.build(kind, p) {
+                let k = g.buildings.len() - 1;
+                g.raise(k, 1.0);
+                placed.push(kind);
+            }
+        }
+    }
+    assert_eq!(placed.len(), 2, "a wall and a turret placed: {placed:?}");
+    let e = g.endless.as_mut().unwrap();
+    (e.wave, e.held) = (4, 3);
+    let beacon = e.beacon;
+    g.buildings[beacon].hp *= 0.5;
+    let standing = |g: &Game<GpuWorld>| {
+        let mut v: Vec<(String, (i32, i32), u8)> = g.buildings.iter().filter(|b| b.alive && b.built >= 1.0 && b.kind != Kind::Beacon).map(|b| (b.kind.name().to_string(), (b.at.0.round() as i32, b.at.1.round() as i32), b.level)).collect();
+        v.sort();
+        v
+    };
+    let (was, bank, beacon_hp, army) = (standing(g), g.bank, g.buildings[beacon].hp, g.army());
+    app.hud_event(HudEvent::Menu(MenuItem::MainMenu)).unwrap();
+    assert!(dir.join(resume::ENDLESS_TEXT).exists() && dir.join(resume::ENDLESS_FILE).exists());
+    // Another build: its whole save can't be read.
+    std::fs::write(dir.join(resume::ENDLESS_FILE), b"another build").unwrap();
+    let mut back = window(None);
+    back.menu = Some(start_menu(&base));
+    back.load_saves();
+    let m = back.menu.as_ref().unwrap();
+    assert!(m.endless_saved.as_deref().is_some_and(|l| l.contains("from the wave's start")), "{:?}", m.endless_saved);
+    back.menu_event(StartEvent::Endless).unwrap();
+    assert!(!back.in_menu() && back.paused && back.endless_open());
+    let g = back.game.as_ref().unwrap();
+    let e = g.endless.as_ref().unwrap();
+    assert_eq!((e.wave, e.held, e.phase), (4, 3, EndlessPhase::Build));
+    assert!(e.until > g.time() + 30.0, "a build phase first");
+    assert!((g.bank - bank).abs() < 1.0, "{} against {bank}", g.bank);
+    assert!((g.buildings[e.beacon].hp - beacon_hp).abs() < 1.0);
+    assert_eq!(standing(g), was, "the buildings stand where they stood");
+    assert!(g.army() >= army);
+    // Its next save is this build's whole game again.
+    back.save_planet();
+    assert!(back.endless_saved().is_some_and(|e| e.fits && e.board.is_some()));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn an_unreadable_run_save_is_moved_aside() {
     let dir = std::env::temp_dir().join(format!("larder-run-bad-{}", std::process::id()));
