@@ -739,8 +739,9 @@ pub struct Rules {
     /// collapsing when it loses its home crystal): with no soldier
     /// guarding it (none within gun range of its rim, no building on it), a
     /// crystal the slime holds is kept while this many of its cells are
-    /// covered (smoothed), however thin the slime has spread over it; with
-    /// a guard it is let go under `ceiling::CEILING_LET_GO` (5%) as before.
+    /// covered (smoothed), however thin the slime has spread over it; once
+    /// the squad has guarded it `ceiling::CEILING_GUARD_HOLD` (5) seconds in
+    /// a row it is let go under `ceiling::CEILING_LET_GO` (5%) as before.
     /// Crystals never run out from the slime's own eating (11-21), and only
     /// the squad takes them (11-30 19:35Z: "given time (and no solider
     /// pressure) every slime should eventually take all the crystals and

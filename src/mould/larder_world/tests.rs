@@ -5712,11 +5712,12 @@ impl World for Covers {
 }
 
 /// **A crystal the slime took stays its own until the squad comes for it**
-/// (`ceiling::CEILING_LEAST_CELLS`, 2026-12-01): spread thin over a crystal
-/// it holds (3% of its cells, under the 5% `CEILING_LET_GO` asks) with no
-/// soldier near, the slime keeps it and its ceiling; a soldier at its rim
-/// takes it back at that cover, and with no guard only leaving it (under 8
-/// covered cells) lets it go.
+/// (`Rules::ceiling_keep`, 2026-12-01): spread thin over a crystal it holds
+/// (3% of its cells, under the 5% `CEILING_LET_GO` asks) with no soldier
+/// near, the slime keeps it and its ceiling; a soldier passing its rim for
+/// two seconds does not take it, one standing there `CEILING_GUARD_HOLD`
+/// seconds does, and with no guard only leaving it (under 8 covered cells)
+/// lets it go.
 #[test]
 fn an_unguarded_crystal_stays_held_while_the_slime_spreads_thin_over_it() {
     let d = race_world(3, 1, 1_000);
@@ -5736,13 +5737,24 @@ fn an_unguarded_crystal_stays_held_while_the_slime_spreads_thin_over_it() {
     }
     assert!(g.ceiling.holding[0], "kept at 3% cover with no guard: {:?}", g.ceiling.cover);
     assert_eq!(g.ceiling.now, full, "its ceiling stays");
-    // A soldier at its rim: the guard's 5% applies, so it lets it go.
+    // A soldier passing its rim for two seconds: still the slime's.
     let (c, _) = World::crystals(&g.world.d)[0];
     let r = World::crystal_r(&g.world.d, 0);
     g.soldiers[0].alive = true;
     (g.soldiers[0].x, g.soldiers[0].y) = (c.0 + r, c.1);
+    for _ in 0..2 {
+        g.time_ceiling();
+    }
+    assert!(g.ceiling.guarded[0] && g.ceiling.holding[0], "a soldier passing does not take it");
+    g.soldiers[0].alive = false;
     g.time_ceiling();
-    assert!(g.ceiling.guarded[0] && !g.ceiling.holding[0], "a guarded crystal at 3% is let go");
+    assert!(g.ceiling.holding[0] && g.ceiling.guard_for[0] == 0.0, "nor does it count once he is gone");
+    // One standing guard: the guard's 5% applies, so it lets it go.
+    g.soldiers[0].alive = true;
+    for _ in 0..ceiling::CEILING_GUARD_HOLD as usize {
+        g.time_ceiling();
+    }
+    assert!(g.ceiling.guarded[0] && !g.ceiling.holding[0], "a crystal guarded 5 s at 3% is let go");
     assert!(g.ceiling.now < full, "and its ceiling falls: {} of {full}", g.ceiling.now);
     // Back with no guard, a slime that leaves crystal 1 (under 8 cells)
     // lets it go too.

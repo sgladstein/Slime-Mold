@@ -124,6 +124,15 @@ pub const CEILING_LET_GO_SLIME: f64 = 0.0025;
 /// walker or two wandering onto one do not.
 pub const CEILING_LEAST_CELLS: f64 = 8.0;
 
+/// Game seconds in a row the squad must guard a crystal before the slime,
+/// spread thin over it, lets it go (`Rules::ceiling_keep`, 12-01): a
+/// soldier walking past for a second or two does not take it, a squad that
+/// stands there does. Without it, a big slime's thin crystal (8 covered
+/// cells keep it unguarded, 5% of its cells guarded) went the moment a
+/// soldier passed, and taking it back asked the same 10% that had trapped
+/// it before (the review of the change, 12-01).
+pub const CEILING_GUARD_HOLD: f64 = 5.0;
+
 /// How far under the slime a falling ceiling may be set: when it loses a
 /// crystal its ceiling follows it down, at most this share under its size,
 /// so its upkeep stays mild while births are stopped, and it shrinks over
@@ -159,6 +168,11 @@ pub struct Ceiling {
     /// replay his game to learn it).
     #[serde(default)]
     pub guarded: Vec<bool>,
+    /// The game seconds in a row the squad has guarded each crystal (0 when
+    /// it does not): a held crystal counts as guarded for keeping only after
+    /// `CEILING_GUARD_HOLD`.
+    #[serde(default)]
+    pub guard_for: Vec<f64>,
     /// The charge the slime holds now.
     pub held: f64,
     /// The crystals it holds now.
@@ -210,6 +224,10 @@ impl<W: World> Game<W> {
         c.cover.resize(covered.len(), 0.0);
         c.holding.resize(covered.len(), false);
         c.guarded.clone_from(&guarded);
+        c.guard_for.resize(guarded.len(), 0.0);
+        for (t, &g) in c.guard_for.iter_mut().zip(&guarded) {
+            *t = if g { *t + 1.0 } else { 0.0 };
+        }
         for (s, &v) in c.cover.iter_mut().zip(&covered) {
             *s += (v as f64 - *s) / CEILING_SMOOTH;
         }
@@ -222,14 +240,13 @@ impl<W: World> Game<W> {
             let mut need = n * if *hold { CEILING_LET_GO } else { CEILING_HELD };
             // An unguarded crystal needs at most a share of the slime to
             // take, and to keep only `Rules::ceiling_keep` cells, however
-            // thin the slime has spread over it (not at the landing, whose
+            // thin the slime has spread over it, until the squad has stood
+            // guard `CEILING_GUARD_HOLD` seconds (not at the landing, whose
             // density stays as it was).
-            if !first && !guarded.get(j).copied().unwrap_or(true) {
-                let slime = if *hold && r.ceiling_keep > 0.0 {
-                    r.ceiling_keep as f64
-                } else {
-                    (mould as f64 * if *hold { CEILING_LET_GO_SLIME } else { CEILING_HELD_SLIME }).max(CEILING_LEAST_CELLS)
-                };
+            let keep = *hold && r.ceiling_keep > 0.0;
+            let guard = if keep { c.guard_for.get(j).is_none_or(|&t| t >= CEILING_GUARD_HOLD) } else { guarded.get(j).copied().unwrap_or(true) };
+            if !first && !guard {
+                let slime = if keep { r.ceiling_keep as f64 } else { (mould as f64 * if *hold { CEILING_LET_GO_SLIME } else { CEILING_HELD_SLIME }).max(CEILING_LEAST_CELLS) };
                 need = need.min(slime);
             }
             *hold = n > 0.0 && cov >= need;
