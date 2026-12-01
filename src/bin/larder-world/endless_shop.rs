@@ -48,7 +48,7 @@ impl App {
         if g.call_wave() {
             self.hud.alert("Wave called: it comes as soon as the nests refill", None, theme::GOOD);
         } else {
-            self.hud.alert("N calls the next wave between waves", None, theme::WARN);
+            self.hud.alert("N calls the next wave once this one is beaten", None, theme::WARN);
         }
     }
 }
