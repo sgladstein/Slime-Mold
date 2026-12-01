@@ -77,14 +77,34 @@ survey's first pull request:
   tick on planets 5-8, 9.2 on 10, 12.2 on 11 (6.8 not GPU wait), 15.4 on 12
   (7.7).
 
+### On the 1070 (Engine's runs, 12-01; curve-out `reports/2026-12-01/perf-1070-*.txt`)
+
+- Planet 11 league game, `LARDER_COSTS=1`, 60 game s, #1053 build: 6.1 ms
+  a step, `frame_finish` (the GPU wait) 4.4 of it; `frame_start` 0.92;
+  `gear_turn` 0.37; the rules about 0.5. After #1054 (main 517ae42b, the
+  food-sized slime, so not the same game): the engine's record 0.628 ms a
+  call, its submit 0.064 ms a call.
+- Paired (two planet 11 games at once, seeds 1 and 2, #1053): 9.2 ms a
+  step; `frame_finish` 6.4; `gear_turn` 1.22, nearly all the burst snaps'
+  read (`read_snaps`, 241 reads, 830 ms: 3.4 ms a read, against 0.3 alone);
+  the walls' read 318 ms (gone in #1054). `t_step` 8.3 s against 5.5 alone.
+- GPU a step, each pass alone (`bench=2 hand=idle passes=8`): planet 11
+  3.2 ms (sense 21%, trail 19%, scent 14%, egain 5%, draw 4%); planet 12
+  4.5 ms (trail 26%, scent 18%, sense 9%, fate 6%, plant 5%, draw 5%).
+  Trail on planet 12 is 0.58 ms a run over 985k cells, many times what
+  reading and writing its field once would take.
+- 3840 x 2004 bench on planet 2, alone and beside a planet 11 bot game:
+  frame p50 11.15 and 11.16 ms (the bot game had ended before the bench's
+  measured frames; not a clean A/B).
+
 ## 3. Ranked opportunities
 
 By win for bot training first, then for the game in play.
 
 | # | Change | Win | Risk | State |
 |---|---|---|---|---|
-| 1 | sense, trail, scent: same results, cheaper memory use | up to half their 58% if memory-bound | must stay identical (Enemy's shader) | waits on the 1070's shares |
-| 2 | Bursts in one submit a step, over their own area | 3-7 submits a step; their GPU share is a software-GPU number | medium | waits on the 1070's submit cost (see below) |
+| 1 | sense, trail, scent: same results, cheaper memory use | 54% of planet 11's GPU, 53% of planet 12's on the 1070 | must stay identical (Enemy's shader) | next; 1070 timing from 12-04 |
+| 2 | Bursts in one submit a step, over their own area | 3-7 submits a step at 0.064 ms each on the 1070 | medium | dropped: about 0.2 ms a step |
 | 3 | Bot games skip the drawing passes (`gpu::set_no_draw`) | ~3% of a step's GPU | none: same games | built (PR 2) |
 | 4 | Fewer engine ticks a step on late planets | up to half a late step's GPU | changes the slime: a design call | option only |
 | 5 | A step's passes as one compute pass | recording a step 0.64-0.80 to 0.34-0.37 ms CPU | none: same games | built (PR 3) |
