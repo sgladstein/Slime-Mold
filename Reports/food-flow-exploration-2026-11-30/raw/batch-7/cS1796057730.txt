@@ -1,0 +1,101 @@
+  behave risk t 30 s: energy 0 0, under 0.1 0; news older than 150 steps 64
+  behave births t 30 s: born 173 of pace 170 (1.02); slot free 0.298; tries a second 1540; cell free (estimate) 0.112
+  behave trips t 30 s: started 137, timing out 35; so far started 2987, timed out at most 1569 (53%); crystals HH..l.H..l.HH.l.ll.HHl (H held, l lost, . never); charge held 52%
+  ceiling t 30 s: slime 34072, holds 7 crystals, charge 1970752 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 30 s: 0* 45/805 100%, 1* 133/971 100%, 2 1/571 100%, 4 45/805 100%, 6* 74/469 100%, 9 17/655 100%, 11* 36/377 100%, 12* 42/521 100%, 14 29/469 100%, 16 35/625 100%, 17 35/571 100%, 19* 151/939 100%, 20* 77/743 100%, 21 26/571 100%
+  behave risk t 60 s: energy 0 0, under 0.1 4; news older than 150 steps 244
+  behave births t 60 s: born 200 of pace 197 (1.02); slot free 0.258; tries a second 1539; cell free (estimate) 0.130
+  behave trips t 60 s: started 76, timing out 84; so far started 5795, timed out at most 4369 (75%); crystals lHlll.l.Hl.Hl.H.Hl.HHl (H held, l lost, . never); charge held 43%
+  ceiling t 60 s: slime 39407, holds 7 crystals, charge 1619968 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 60 s: 0 57/805 100%, 1* 92/971 100%, 2 11/571 100%, 3 3/191 100%, 4 56/805 100%, 6 20/469 100%, 8* 40/191 100%, 9 10/655 100%, 11* 39/377 100%, 12 42/521 100%, 13 10/191 100%, 14* 44/469 100%, 16* 65/625 100%, 17 34/571 100%, 19* 213/939 100%, 20* 47/743 100%, 21 39/571 100%
+  behave risk t 90 s: energy 0 0, under 0.1 0; news older than 150 steps 61
+  behave births t 90 s: born 205 of pace 226 (0.91); slot free 0.214; tries a second 1452; cell free (estimate) 0.141
+  behave trips t 90 s: started 64, timing out 157; so far started 9291, timed out at most 6982 (75%); crystals HHlHl.H.Hl.HHlH.Hl.HHl (H held, l lost, . never); charge held 63%
+  ceiling t 90 s: slime 45130, holds 11 crystals, charge 2373600 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 90 s: 0* 94/805 100%, 1* 81/971 100%, 2 17/571 100%, 3* 13/191 100%, 4 32/805 100%, 5 4/445 100%, 6* 49/469 100%, 7 3/295 100%, 8* 73/191 100%, 9 7/655 100%, 10 2/377 100%, 11* 50/377 100%, 12* 86/521 100%, 13 12/191 100%, 14* 53/469 100%, 15 2/257 100%, 16* 64/625 100%, 17 29/571 100%, 18 1/239 100%, 19* 192/939 100%, 20* 42/743 100%, 21 20/571 100%
+  behave risk t 120 s: energy 0 0, under 0.1 927; news older than 150 steps 123
+  behave births t 120 s: born 178 of pace 257 (0.69); slot free 0.166; tries a second 1371; cell free (estimate) 0.130
+  behave trips t 120 s: started 74, timing out 63; so far started 13532, timed out at most 10445 (77%); crystals HHlHllH.Hl.HHll.lH.HHl (H held, l lost, . never); charge held 59%
+  ceiling t 120 s: slime 51419, holds 10 crystals, charge 2232800 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 120 s: 0* 209/805 100%, 1* 124/971 100%, 2 9/571 100%, 3* 16/191 100%, 4 10/805 100%, 5 17/445 100%, 6* 43/469 100%, 7 9/295 100%, 8* 180/191 100%, 9 12/655 100%, 10 6/377 100%, 11* 46/377 100%, 12* 32/521 100%, 13 14/191 100%, 14 11/469 100%, 15 1/257 100%, 16 42/625 100%, 17* 39/571 100%, 18 2/239 100%, 19* 186/939 100%, 20* 64/743 100%, 21 20/571 100%
+  behave risk t 150 s: energy 0 24, under 0.1 3551; news older than 150 steps 221
+  behave births t 150 s: born 155 of pace 280 (0.55); slot free 0.131; tries a second 1109; cell free (estimate) 0.140
+  behave trips t 150 s: started 120, timing out 156; so far started 18161, timed out at most 14546 (80%); crystals HHlllll.Hl.llHl.HH.HHl (H held, l lost, . never); charge held 57%
+  ceiling t 150 s: slime 56074, holds 8 crystals, charge 2162304 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 150 s: 0* 60/805 100%, 1* 95/971 100%, 2 20/571 100%, 3 11/191 100%, 4 37/805 100%, 5 19/445 100%, 6 12/469 100%, 7 2/295 100%, 8* 183/191 100%, 9 11/655 100%, 10 4/377 100%, 11 29/377 100%, 12 42/521 100%, 13* 28/191 100%, 14 34/469 100%, 15 19/257 100%, 16* 73/625 100%, 17* 60/571 100%, 18 12/239 100%, 19* 332/939 100%, 20* 47/743 100%, 21 25/571 100%
+  behave risk t 180 s: energy 0 129, under 0.1 5234; news older than 150 steps 1759
+  behave births t 180 s: born 162 of pace 298 (0.54); slot free 0.104; tries a second 972; cell free (estimate) 0.167
+  behave trips t 180 s: started 201, timing out 78; so far started 22805, timed out at most 18703 (82%); crystals lHllllH.Hl.Hlll.lH.HHH (H held, l lost, . never); charge held 48%
+  ceiling t 180 s: slime 59533, holds 8 crystals, charge 1818496 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 180 s: 0 40/805 100%, 1* 97/971 100%, 2 30/571 100%, 3 7/191 100%, 4 26/805 100%, 5 18/445 100%, 6* 75/469 100%, 7 11/295 100%, 8* 191/191 100%, 9 12/655 100%, 10 9/377 100%, 11* 69/377 100%, 12 46/521 100%, 13 2/191 100%, 14 12/469 100%, 15 2/257 100%, 16 40/625 100%, 17* 56/571 100%, 18 13/239 100%, 19* 354/939 100%, 20* 118/743 100%, 21* 50/571 100%
+  behave risk t 210 s: energy 0 253, under 0.1 5515; news older than 150 steps 44
+  behave births t 210 s: born 131 of pace 305 (0.43); slot free 0.092; tries a second 851; cell free (estimate) 0.154
+  behave trips t 210 s: started 189, timing out 157; so far started 28725, timed out at most 23113 (80%); crystals lHlHllH.Hl.Hlll.HH.HHH (H held, l lost, . never); charge held 55%
+  ceiling t 210 s: slime 61091, holds 10 crystals, charge 2076832 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 210 s: 0 67/805 100%, 1* 95/971 100%, 2 23/571 100%, 3* 12/191 100%, 4 9/805 100%, 5 15/445 100%, 6* 48/469 100%, 7 4/295 100%, 8* 191/191 100%, 9 25/655 100%, 10 1/377 100%, 11* 38/377 100%, 12 35/521 100%, 13 3/191 100%, 14 7/469 100%, 15 1/257 100%, 16* 35/625 100%, 17* 224/571 100%, 18 3/239 100%, 19* 347/939 100%, 20* 55/743 100%, 21* 46/571 100%
+  behave risk t 240 s: energy 0 302, under 0.1 6474; news older than 150 steps 33
+  behave births t 240 s: born 150 of pace 314 (0.48); slot free 0.079; tries a second 838; cell free (estimate) 0.179
+  behave trips t 240 s: started 131, timing out 64; so far started 34213, timed out at most 28217 (82%); crystals HHlHlll.Hl.llll.HH.HHl (H held, l lost, . never); charge held 57%
+  ceiling t 240 s: slime 62883, holds 8 crystals, charge 2156192 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 240 s: 0* 45/805 100%, 1* 70/971 100%, 2 41/571 100%, 3* 26/191 100%, 4 25/805 100%, 5 15/445 100%, 6 23/469 100%, 7 13/295 100%, 8* 191/191 100%, 9 26/655 100%, 10 2/377 100%, 11 17/377 100%, 12 43/521 100%, 13 1/191 100%, 14 28/469 100%, 16* 33/625 100%, 17* 80/571 100%, 18 3/239 100%, 19* 251/939 100%, 20* 243/743 100%, 21 18/571 100%
+  behave risk t 270 s: energy 0 134, under 0.1 5745; news older than 150 steps 73
+  behave births t 270 s: born 70 of pace 309 (0.23); slot free 0.086; tries a second 808; cell free (estimate) 0.087
+  behave trips t 270 s: started 222, timing out 205; so far started 40218, timed out at most 33439 (83%); crystals HHlHllH.Hl.HlHl.HHlHHl (H held, l lost, . never); charge held 63%
+  ceiling t 270 s: slime 61882, holds 11 crystals, charge 2397216 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 270 s: 0* 218/805 100%, 1* 54/971 100%, 2 36/571 100%, 3* 70/191 100%, 4 8/805 100%, 5 27/445 100%, 6* 47/469 100%, 7 5/295 100%, 8* 191/191 100%, 9 40/655 100%, 10 4/377 100%, 11* 40/377 100%, 12 36/521 100%, 13* 20/191 100%, 14 5/469 100%, 15 2/257 100%, 16* 42/625 100%, 17* 34/571 100%, 18 1/239 100%, 19* 370/939 100%, 20* 386/743 100%, 21 24/571 100%
+  behave risk t 300 s: energy 0 255, under 0.1 5624; news older than 150 steps 50
+  behave births t 300 s: born 105 of pace 311 (0.34); slot free 0.084; tries a second 806; cell free (estimate) 0.130
+  behave trips t 300 s: started 249, timing out 83; so far started 45674, timed out at most 38048 (83%); crystals lHlHlll.Hl.HHll.HHlHHl (H held, l lost, . never); charge held 48%
+  ceiling t 300 s: slime 62228, holds 9 crystals, charge 1837536 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 300 s: 0 37/805 100%, 1* 87/971 100%, 2 22/571 100%, 3* 114/191 100%, 4 44/805 100%, 5 15/445 100%, 6 35/469 100%, 7 4/295 100%, 8* 191/191 100%, 9 36/655 100%, 10 3/377 100%, 11* 43/377 100%, 12* 38/521 100%, 13 6/191 100%, 14 21/469 100%, 16* 68/625 100%, 17* 97/571 100%, 18 2/239 100%, 19* 347/939 100%, 20* 343/743 100%, 21 33/571 100%
+  behave risk t 330 s: energy 0 628, under 0.1 4412; news older than 150 steps 38
+  behave births t 330 s: born 124 of pace 319 (0.39); slot free 0.072; tries a second 695; cell free (estimate) 0.179
+  behave trips t 330 s: started 195, timing out 129; so far started 51072, timed out at most 42433 (83%); crystals HHHHHll.Hl.HHll.HHlHHH (H held, l lost, . never); charge held 80%
+  ceiling t 330 s: slime 63770, holds 13 crystals, charge 3027296 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 330 s: 0* 49/805 100%, 1* 85/971 100%, 2* 47/571 100%, 3* 175/191 100%, 4* 66/805 100%, 5 19/445 100%, 6 27/469 100%, 7 7/295 100%, 8* 191/191 100%, 9 40/655 100%, 10 6/377 100%, 11* 29/377 100%, 12* 55/521 100%, 13 2/191 100%, 14 25/469 100%, 15 2/257 100%, 16* 177/625 100%, 17* 136/571 100%, 19* 289/939 100%, 20* 113/743 100%, 21* 37/571 100%
+  behave risk t 360 s: energy 0 231, under 0.1 3380; news older than 150 steps 47
+  behave births t 360 s: born 79 of pace 327 (0.24); slot free 0.059; tries a second 584; cell free (estimate) 0.135
+  behave trips t 360 s: started 171, timing out 168; so far started 56338, timed out at most 47176 (84%); crystals HHlHHll.Hl.HHll.HHHHHH (H held, l lost, . never); charge held 77%
+  ceiling t 360 s: slime 65437, holds 13 crystals, charge 2911712 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 360 s: 0* 99/805 100%, 1* 58/971 100%, 2 27/571 100%, 3* 189/191 100%, 4* 65/805 100%, 5 23/445 100%, 6 33/469 100%, 7 6/295 100%, 8* 191/191 100%, 9 43/655 100%, 10 5/377 100%, 11* 48/377 100%, 12* 78/521 100%, 13 8/191 100%, 14 16/469 100%, 15 2/257 100%, 16* 295/625 100%, 17* 143/571 100%, 18* 82/239 100%, 19* 336/939 100%, 20* 54/743 100%, 21* 82/571 100%
+  behave risk t 390 s: energy 0 15, under 0.1 3169; news older than 150 steps 26
+  behave births t 390 s: born 54 of pace 335 (0.16); slot free 0.048; tries a second 481; cell free (estimate) 0.112
+  behave trips t 390 s: started 172, timing out 162; so far started 62436, timed out at most 52070 (83%); crystals HlHHHllHHl.HHll.HHlHHH (H held, l lost, . never); charge held 71%
+  ceiling t 390 s: slime 66941, holds 13 crystals, charge 2692192 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 390 s: 0* 101/805 100%, 1 59/971 100%, 2* 59/571 100%, 3* 190/191 100%, 4* 71/805 100%, 5 21/445 100%, 6 30/469 100%, 7* 36/295 100%, 8* 191/191 100%, 9 37/655 100%, 10 3/377 100%, 11* 44/377 100%, 12* 72/521 100%, 13 11/191 100%, 14 24/469 100%, 16* 402/625 100%, 17* 146/571 100%, 18 1/239 100%, 19* 437/939 100%, 20* 67/743 100%, 21* 50/571 100%
+  behave risk t 420 s: energy 0 37, under 0.1 2061; news older than 150 steps 29
+  behave births t 420 s: born 36 of pace 340 (0.11); slot free 0.040; tries a second 409; cell free (estimate) 0.088
+  behave trips t 420 s: started 132, timing out 267; so far started 68392, timed out at most 57517 (84%); crystals HlHHHlllHl.HHHl.HHlHHH (H held, l lost, . never); charge held 71%
+  ceiling t 420 s: slime 67955, holds 13 crystals, charge 2678880 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 420 s: 0* 61/805 100%, 1 91/971 100%, 2* 42/571 100%, 3* 190/191 100%, 4* 70/805 100%, 5 22/445 100%, 6 39/469 100%, 7 8/295 100%, 8* 191/191 100%, 9 35/655 100%, 10 7/377 100%, 11* 29/377 100%, 12* 90/521 100%, 13* 66/191 100%, 14 24/469 100%, 16* 498/625 100%, 17* 142/571 100%, 18 4/239 100%, 19* 564/939 100%, 20* 72/743 100%, 21* 62/571 100%
+  behave risk t 450 s: energy 0 155, under 0.1 3974; news older than 150 steps 25
+  behave births t 450 s: born 34 of pace 343 (0.10); slot free 0.035; tries a second 361; cell free (estimate) 0.094
+  behave trips t 450 s: started 234, timing out 127; so far started 74398, timed out at most 62340 (84%); crystals HllHHHllHl.HHlH.HHlHHH (H held, l lost, . never); charge held 72%
+  ceiling t 450 s: slime 68620, holds 13 crystals, charge 2713760 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 450 s: 0* 55/805 100%, 1 64/971 100%, 2 33/571 100%, 3* 190/191 100%, 4* 80/805 100%, 5* 39/445 100%, 6 25/469 100%, 7 9/295 100%, 8* 191/191 100%, 9 35/655 100%, 10 6/377 100%, 11* 33/377 100%, 12* 57/521 100%, 13 4/191 100%, 14* 37/469 100%, 16* 536/625 100%, 17* 117/571 100%, 18 6/239 100%, 19* 509/939 100%, 20* 79/743 100%, 21* 44/571 100%
+  behave risk t 480 s: energy 0 9, under 0.1 2845; news older than 150 steps 25
+  behave births t 480 s: born 35 of pace 345 (0.10); slot free 0.032; tries a second 334; cell free (estimate) 0.105
+  behave trips t 480 s: started 200, timing out 121; so far started 80169, timed out at most 67591 (84%); crystals HlHHHlHlHl.HHll.HHlHHH (H held, l lost, . never); charge held 73%
+  ceiling t 480 s: slime 68976, holds 13 crystals, charge 2774496 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 480 s: 0* 85/805 100%, 1 34/971 100%, 2* 132/571 100%, 3* 191/191 100%, 4* 79/805 100%, 5 33/445 100%, 6* 26/469 100%, 7 8/295 100%, 8* 191/191 100%, 9 45/655 100%, 10 6/377 100%, 11* 33/377 100%, 12* 83/521 100%, 13 6/191 100%, 14 28/469 100%, 15 1/257 100%, 16* 557/625 100%, 17* 63/571 100%, 18 4/239 100%, 19* 548/939 100%, 20* 73/743 100%, 21* 112/571 100%
+  behave risk t 510 s: energy 0 316, under 0.1 3869; news older than 150 steps 37
+  behave births t 510 s: born 12 of pace 348 (0.03); slot free 0.028; tries a second 290; cell free (estimate) 0.041
+  behave trips t 510 s: started 161, timing out 232; so far started 86100, timed out at most 72661 (84%); crystals llHHHlllHl.HHlH.HHlHlH (H held, l lost, . never); charge held 52%
+  ceiling t 510 s: slime 69562, holds 11 crystals, charge 1973984 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 510 s: 0 40/805 100%, 1 25/971 100%, 2* 135/571 100%, 3* 190/191 100%, 4* 82/805 100%, 5 25/445 100%, 6 43/469 100%, 7 7/295 100%, 8* 191/191 100%, 9 42/655 100%, 10 6/377 100%, 11* 28/377 100%, 12* 81/521 100%, 13 16/191 100%, 14* 29/469 100%, 15 1/257 100%, 16* 561/625 100%, 17* 89/571 100%, 18 3/239 100%, 19* 575/939 100%, 20 41/743 100%, 21* 86/571 100%
+  behave risk t 540 s: energy 0 88, under 0.1 3584; news older than 150 steps 11
+  behave births t 540 s: born 30 of pace 344 (0.09); slot free 0.033; tries a second 345; cell free (estimate) 0.087
+  behave trips t 540 s: started 136, timing out 180; so far started 92475, timed out at most 78219 (85%); crystals llHHHHllHl.HHHl.HHlHHH (H held, l lost, . never); charge held 59%
+  ceiling t 540 s: slime 68834, holds 13 crystals, charge 2249120 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 540 s: 0 50/805 100%, 1 17/971 100%, 2* 231/571 100%, 3* 190/191 100%, 4* 74/805 100%, 5* 29/445 100%, 6 43/469 100%, 7 8/295 100%, 8* 191/191 100%, 9 40/655 100%, 10 5/377 100%, 11* 29/377 100%, 12* 67/521 100%, 13* 21/191 100%, 14 18/469 100%, 16* 551/625 100%, 17* 61/571 100%, 18 4/239 100%, 19* 572/939 100%, 20* 50/743 100%, 21* 59/571 100%
+  behave risk t 570 s: energy 0 142, under 0.1 8575; news older than 150 steps 32
+  behave births t 570 s: born 23 of pace 346 (0.07); slot free 0.031; tries a second 327; cell free (estimate) 0.070
+  behave trips t 570 s: started 228, timing out 171; so far started 98747, timed out at most 83703 (85%); crystals HlHHHlHlHl.HHll.HHlHHH (H held, l lost, . never); charge held 73%
+  ceiling t 570 s: slime 69106, holds 13 crystals, charge 2774496 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 570 s: 0* 99/805 100%, 2* 340/571 100%, 3* 190/191 100%, 4* 86/805 100%, 5 38/445 100%, 6* 242/469 100%, 7 9/295 100%, 8* 191/191 100%, 9 35/655 100%, 10 6/377 100%, 11* 37/377 100%, 12* 59/521 100%, 13 18/191 100%, 14 18/469 100%, 16* 564/625 100%, 17* 60/571 100%, 18 3/239 100%, 19* 594/939 100%, 20* 62/743 100%, 21* 65/571 100%
+  behave risk t 600 s: energy 0 202, under 0.1 8820; news older than 150 steps 447
+  behave births t 600 s: born 16 of pace 340 (0.05); slot free 0.040; tries a second 407; cell free (estimate) 0.039
+  behave trips t 600 s: started 193, timing out 158; so far started 105173, timed out at most 89491 (85%); crystals llHHHlllHl.lHlH.HHlHHH (H held, l lost, . never); charge held 57%
+  ceiling t 600 s: slime 67984, holds 11 crystals, charge 2162784 x 1.04, ceiling 73195 (landed 29740), upkeep x1.00
+  ceiling crystals t 600 s: 0 26/805 100%, 2* 452/571 100%, 3* 190/191 100%, 4* 79/805 100%, 5 20/445 100%, 6 13/469 100%, 7 9/295 100%, 8* 191/191 100%, 9 47/655 100%, 10 4/377 100%, 11 14/377 100%, 12* 70/521 100%, 13 16/191 100%, 14* 273/469 100%, 15 2/257 100%, 16* 567/625 100%, 17* 49/571 100%, 18 5/239 100%, 19* 652/939 100%, 20* 72/743 100%, 21* 54/571 100%
+exit 0 secs 1512

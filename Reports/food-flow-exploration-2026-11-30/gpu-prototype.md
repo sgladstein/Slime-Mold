@@ -11,6 +11,18 @@ particle of slime; *upkeep* is the food a walker burns each second to live;
 
 ## The short answer
 
+> **Revised 12-01 02:30Z after batch 7** (clean runs and six paired maps,
+> [below](#batch-7-clean-runs-and-six-paired-maps)). Scott asked why springs
+> gave up far crystals. It does not: that reading came from batch 6's two
+> 10-minute runs, both hit by a drain or a half cut at 5:00. Left alone on
+> six maps, springs with today's pace and the shuttle at 0.3 ended 10 minutes
+> at sizes like today's and held as much ground or more. It starts faster
+> and runs hungrier. One map also swings widely on its own (today's slime,
+> same seed and build: 67,200 with 11 crystals, or 43,400 with 3, after a
+> still taken at 2:00), so every single-run comparison below is one draw.
+> The bullets below are the 12-01 morning reading; where batch 7 overturns
+> them, it wins.
+
 - **Food sets the size, and too fast at the start.** With crystals as
   springs the slime grows with what it drinks. Planet 2's crystals could feed
   about 81,000 walkers (review, finding 5), so springs alone fill the 72,217
@@ -224,7 +236,62 @@ are the same run.
   ready at once, so the pace's lottery mostly picks walkers inside the packed
   body, which have no free cell.
 
+## Batch 7: clean runs and six paired maps
+
+Scott (12-01 01:16Z): "Slimes already and are supposed to pack around
+crystals (whole still probing for new food/crystals and raiding). Why do they
+give up on far crystals?" Batch 6's two 10-minute springs runs had both been
+hit at 5:00 (a drain, a half cut), so first the same arm was run with nothing
+done to it (stills every 2 minutes), then today (`lw-feat`) against springs
+(`lw-spring2`, `spring=8.4e-6 crystal_eat=0.02 set=ceiling_roof=100
+thread_fed=0.3`, today's pace) on planet 2 of four more run seeds
+(1796057730 to 33), stills at 5:00 and 10:00. Same seed, same map: the
+stills show the same crystals and walls in both arms (Scott 12-01 01:55Z:
+"make sure you use the same planet"). Map 1 is 1796057728, map 2 ...29;
+today's arm on maps 1 and 2 is `feat` and `featB`.
+
+| Map (crystals) | Walkers 1:00, today / springs | 10:00 | Held at 10:00 | Charge held | Under 0.1 energy at 10:00 | At zero |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 (14) | 27.2k / 34.6k | 67.2k / 63.4k | 11 / 13 | 70% / 80% | 625 / 4,036 | 11 / 50 |
+| 2 (22) | 30.1k / 38.1k | 56.2k / 42.8k | 10 / 8 | 48% / 31% | 5,708 / 6,860 | 175 / 952 |
+| 3 (22) | 28.2k / 39.4k | 37.3k / 68.0k | 7 / 11 | 31% / 57% | 6,461 / 8,820 | 225 / 202 |
+| 4 (11) | 22.9k / 27.4k | 60.0k / 31.2k | 8 / 7 | 70% / 72% | 268 / 6,310 | 0 / 597 |
+| 5 (11) | 27.6k / 30.8k | 52.2k / 51.9k | 9 / 10 | 65% / 85% | 4,376 / 13,738 | 63 / 1,038 |
+| 6 (14) | 33.4k / 38.7k | 47 / 43.4k | 0 / 7 | 0% / 52% | 0 / 12,746 | 47 / 1,279 |
+
+Sign tests over the six maps (two-sided): springs bigger at 1:00 on 6 of 6
+(p 0.03, +12% to +40%); bigger at 10:00 on 2 (p 0.69); more crystals held
+on 4 (p 0.69); more charge held on 5 (p 0.22); more walkers under 0.1 on 6
+(p 0.03). With five measures none survives a Bonferroni correction (0.01).
+
+- **Springs does not give up far crystals when left alone.** On map 1 it
+  held all 14 from 6:00 to 8:00 and 13 at 10:00, with rings and threads over
+  the whole map like today's best run.
+- **It runs hungrier and swings more late.** Maps 4 and 6 fell about 30%
+  between 5:00 and 10:00 (45.6k to 31.2k, 62.3k to 43.4k).
+- **Runs are chaotic.** `featclean` (today, map 1, stills at 2, 4, 5, 6, 8
+  and 10 minutes) matched `feat` to the step through 2:00 and then parted:
+  43.4k with 3 crystals and upkeep x1.53 at 10:00, against 67.2k with 11.
+  A still (`at=`) changes the run after it. One run per map is one draw.
+- **Today's slime died out on map 6.** At 5:00 it was thin strands along the
+  map's edges, off its crystals (cover 5 to 65 cells a crystal), with 1,381
+  walkers at the shuttle's fed line; by 6:00 none was ready to breed (born 4
+  a second of a pace of 60) and it starved to 47 by 10:00 under a ceiling of
+  23,000 to 54,000 (6:00 to 8:00), upkeep x1.00. Its specks timed out 76%.
+  Not a food question; it breaks Scott's 11-30 19:35Z ruling and goes to the
+  behaviour work. Still: [`stills/map-six.jpg`](stills/map-six.jpg).
+
+Log extracts (every 30 s: ceiling, crystals, risk, births) are in
+[`raw/batch-7/`](raw/batch-7/).
+
 ## What it means for the design
+
+> **Revised after batch 7.** Springs with today's pace played close to today
+> on planet 2 with one key changed (the shuttle's fed line). The cost is in
+> the other slime types, which read energy in their own ways and are
+> untested. The Claude Doc now recommends running the same paired check on
+> every slime type's planets first; the food budget on today's ceiling stays
+> the cheaper fallback. The paragraph below is the morning's reading.
 
 Today's ceiling already works like a food budget added up for the whole
 slime (the charge it holds, times a rate, is the most walkers it keeps), with
