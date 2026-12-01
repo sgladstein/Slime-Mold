@@ -47,6 +47,15 @@
 # A row already in the file is not played again, so a run stopped by sleep
 # picks up where it was.
 #
+# Capped games (the bot thread, 12-01, after the owner's "This is like 36
+# hours of work"): -Secs 600 -Decided 0.01:30 plays each game for 10 game
+# minutes at most and ends it early once the slime is held under 1% of its
+# peak for 30 s (`decided=`, league.rs); the arm is judged on the slime left
+# and soldiers alive, not on wins, so steps 9-12 take 1-2 real minutes, not
+# 4-13. -Name puts the rows in curve-<sha>-<name>.txt, apart from the full
+# games' rows, and -Skip names other rows files in -Out whose cells are not
+# played again (-Skip curve-e871c8d3.txt: only the cells the full run left).
+#
 # -Parallel N (the bot thread, 11-30): up to N games at once. A league game
 # waits on the GPU once a game tick (`league.rs` play: `app.step` then
 # `app.settle`), so one game leaves the GPU idle while its CPU half runs
@@ -69,6 +78,9 @@ param(
     [int]$Every = 6,
     [int]$Parallel = 1,
     [double]$MinFreeGB = 1.2,
+    [string]$Decided = "",
+    [string]$Name = "",
+    [string[]]$Skip = @(),
     [string]$Commit = "origin/main",
     [string]$Play = "C:\Users\Scott\Code\Slime Mold",
     [string]$Tree = "C:\Users\Scott\Code\slime-curve",
@@ -156,7 +168,7 @@ if (-not $DryRun) {
 $sha = if ($DryRun) { "dry" } else { (git -C $Tree rev-parse --short=8 HEAD).Trim() }
 $exe = Join-Path $Tree "target\release\larder-world.exe"
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
-$rows = Join-Path $Out "curve-$sha.txt"
+$rows = Join-Path $Out $(if ($Name) { "curve-$sha-$Name.txt" } else { "curve-$sha.txt" })
 if (-not (Test-Path $rows)) { New-Item -ItemType File -Path $rows | Out-Null }
 $plan = (Get-Content (Join-Path $(if ($DryRun) { $Play } else { $Tree }) "scripts\run-bot-plan.txt") | Where-Object { $_ -notmatch '^#' -and $_.Trim() } | Select-Object -First 1).Trim()
 
@@ -185,15 +197,16 @@ function PushRows {
     git -C $git config user.name "Plasmodia curve bot"
     git -C $git config user.email "curve-bot@users.noreply.github.com"
     git -C $git pull --quiet origin curve-out 2>$null
-    Copy-Item $rows (Join-Path $git "curve-$sha.txt") -Force
-    git -C $git add "curve-$sha.txt"
+    $leaf = Split-Path $rows -Leaf
+    Copy-Item $rows (Join-Path $git $leaf) -Force
+    git -C $git add $leaf
     git -C $git commit --quiet -m "Curve rows from $env:COMPUTERNAME on $sha"
     git -C $git push --quiet origin curve-out
     if ($LASTEXITCODE -ne 0) { "push failed: the rows stay in $rows" }
 }
 
 $done = @{}
-foreach ($l in Get-Content $rows) { if ($l -match '^CURVE arm=(\S+) step=(\d+) seed=(\d+) pip=(\S+)') { $done["$($Matches[1]) $($Matches[2]) $($Matches[3]) $($Matches[4])"] = 1 } }
+foreach ($l in @(Get-Content $rows) + @($Skip | ForEach-Object { Get-Content (Join-Path $Out $_) })) { if ($l -match '^CURVE arm=(\S+) step=(\d+) seed=(\d+) pip=(\S+)') { $done["$($Matches[1]) $($Matches[2]) $($Matches[3]) $($Matches[4])"] = 1 } }
 # The games still to play, in the order one at a time plays them.
 $todo = New-Object System.Collections.Generic.Queue[object]
 foreach ($seed in $Seeds) {
@@ -204,6 +217,7 @@ foreach ($seed in $Seeds) {
                 if ($done.ContainsKey($key)) { continue }
                 $p = PlanOf $arm
                 $cmd = "league=${step}:${seed}:${Secs}:${pip}"
+                if ($Decided) { $cmd += " decided=$Decided" }
                 if ($DryRun) { "dry: $key :: $exe $cmd plan=$p"; continue }
                 $todo.Enqueue(@{ arm = $arm; step = $step; seed = $seed; pip = $pip; cmd = $cmd; plan = $p })
             }
