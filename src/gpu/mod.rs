@@ -3880,6 +3880,21 @@ impl Engine {
         self.run(shared, &[(FLING, self.n.div_ceil(256))]);
     }
 
+    /// **A nest buds** (Endless, 2026-12-01, `World::spawn_at`): every
+    /// empty slot wakes with chance `p` as an ordinary walker at a spot
+    /// drawn evenly in the disc of `rr` dish cells round (`x`, `y`) (dish
+    /// cells), if a child could land there (`breed`'s tests: agar, not
+    /// barren, deep, charred or shut, under the crowd, no wall between),
+    /// on half `birth_at`. The fling's pass with `kir` 3; counted on the
+    /// `news` gas word 3, as a fling. GPU only (the owner's 11-17 19:21Z
+    /// card). Nothing happens with growth off, where no slot is empty.
+    pub fn spawn_pass(&mut self, shared: &Shared, s: &Settings, x: f32, y: f32, rr: f32, p: f32) {
+        let k = self.dish.p.scale as f32;
+        self.write_params(s, Hand::default(), 0);
+        self.queue.write_buffer(&self.params, STRIKE_AT as u64, &f32_bytes(&[x * k, y * k, 0.0, p.clamp(0.0, 1.0), rr * k, 0.0, 0.0, 3.0]));
+        self.run(shared, &[(FLING, self.n.div_ceil(256))]);
+    }
+
     /// The alarm field now (zeros without one).
     /// The crater countdown a cell (the damage memory's first block), read
     /// back: the CPU's `BigDish::scorch`.
