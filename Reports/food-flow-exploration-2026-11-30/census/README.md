@@ -29,7 +29,9 @@ powershell -ExecutionPolicy Bypass -File Reports\food-flow-exploration-2026-11-3
 [`keep.ps1`](keep.ps1) checks the fix for the ceiling's collapse (Scott's
 yes, 12-01 04:11Z: `Rules::ceiling_keep`, a crystal nobody guards is kept
 while 8 of its cells are covered) against the rule before it
-(`set=ceiling_keep=0`), on the same slime types, three run seeds each:
+(`set=ceiling_keep=0`), on the same slime types with three run seeds each,
+then batch 7's six planet 2 maps on the hard pip: 60 games, about an hour
+on the 1070.
 
 ```
 git fetch origin claude/project-thread-du0n6i
