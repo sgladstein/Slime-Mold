@@ -250,6 +250,9 @@ pub struct GpuWorld {
     walls: Option<(Vec<u32>, super::Gather)>,
     /// A wall went up since `walls` was made.
     walls_new: bool,
+    /// A read of the wall cells' agar is owed: one was dropped unread (a
+    /// wall went up while it ran), so the next `keep` starts another.
+    walls_owed: bool,
     ro: Readout,
     /// **The set walkers a fine cell, copied out with a step** (performance
     /// thread, 2026-11-22): on a step that crosses a game second
@@ -529,7 +532,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None };
+        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None };
         g.read_now();
         g
     }
@@ -782,13 +785,44 @@ impl GpuWorld {
             self.grid = Some((self.e.grid as usize, self.ticks(), g));
             self.grid_id = next_grid_id();
         }
-        if r.broken != self.broken {
-            // Rare (a cell turns to rubble once), so a read-back of its own,
-            // of the wall cells' agar alone: only the walls pass opens agar
-            // on the GPU, and only at a wall cell. Until 2026-11-15 this
-            // read the whole buffer (3.9 MB at 6x, about 3 ms on the 1070 by
-            // the technical review's estimate, its finding 6) whenever the
+        // A read of the wall cells' agar started at the last readout: the
+        // queue ran it before this one's frame, so it is mapped by now
+        // (this readout's wait polled the device); the wait below is a
+        // fallback that keeps the step's result the same on any GPU. A
+        // wall that went up since drops it (its cells may be new), and it
+        // is read again.
+        if let Some((cells, g)) = self.walls.as_ref().filter(|w| w.1.pending()) {
+            if self.walls_new {
+                self.walls_owed = true;
+            } else {
+                let got = g.take(&self.e.device).or_else(|| {
+                    self.e.device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
+                    g.take(&self.e.device)
+                });
+                match got {
+                    Some((agar, _)) => {
+                        for (&i, b) in cells.iter().zip(agar.chunks_exact(4)) {
+                            self.e.dish.agar[i as usize] = u32::from_le_bytes(b.try_into().unwrap()) != 0;
+                        }
+                    }
+                    None => self.walls_owed = true,
+                }
+            }
+        }
+        if r.broken != self.broken || self.walls_owed {
+            // Rare (a cell turns to rubble once), so a read of its own, of
+            // the wall cells' agar alone: only the walls pass opens agar on
+            // the GPU, and only at a wall cell. Until 2026-11-15 this read
+            // the whole buffer (3.9 MB at 6x, about 3 ms on the 1070 by the
+            // technical review's estimate, its finding 6) whenever the
             // count moved, and the core world rings every nest with hedges.
+            //
+            // Started here and taken at the next readout (performance
+            // thread, 12-01): until then this was a blocking read, which
+            // emptied the GPU's queue in the middle of the step, 128 times
+            // a minute on planet 11 with a bot (the walls of its nests
+            // wear all game). The mirror's open ground now follows a broken
+            // wall one step (1/15 s) later.
             if self.walls_new || self.walls.is_none() {
                 let d = &self.e.dish;
                 let cells: Vec<u32> = (0..d.w * d.h).filter(|&i| d.wall.get(i).copied().unwrap_or(false)).map(|i| i as u32).collect();
@@ -796,12 +830,10 @@ impl GpuWorld {
                 self.walls = super::Gather::new(&self.e.device, &self.e.queue, &cells, old.as_ref().map(|w| &w.1)).map(|g| (cells, g));
                 self.walls_new = false;
             }
-            if let Some((cells, g)) = &self.walls {
-                let (agar, _) = g.read(&self.e.device, &self.e.queue, &self.e.agar, &self.e.agar);
-                for (&i, b) in cells.iter().zip(agar.chunks_exact(4)) {
-                    self.e.dish.agar[i as usize] = u32::from_le_bytes(b.try_into().unwrap()) != 0;
-                }
+            if let Some((_, g)) = &self.walls {
+                g.start(&self.e.device, &self.e.queue, &self.e.agar, &self.e.agar);
             }
+            self.walls_owed = false;
             self.broken = r.broken;
         }
     }
@@ -997,6 +1029,7 @@ impl World for GpuWorld {
             }
             return None;
         }
+        let t_rec = std::time::Instant::now();
         let mut enc = self.e.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("larder world") });
         let qs = self.stamps.as_ref().and_then(|st| st.take());
         self.e.record(&self.shared, &mut enc, n, soft, qs);
@@ -1005,7 +1038,13 @@ impl World for GpuWorld {
             self.stamps.as_ref().unwrap().resolve(&mut enc);
         }
         self.record_readout(&mut enc);
-        self.submit(enc);
+        let cb = enc.finish();
+        super::note_cost("record", t_rec);
+        let t_sub = std::time::Instant::now();
+        assert!(!self.ro.busy, "a frame's readout is still out (frame_finish first)");
+        self.ro.busy = true;
+        self.send(cb, true);
+        super::note_cost("submit", t_sub);
         if stamped {
             self.stamps.as_mut().unwrap().map();
         }
@@ -1664,19 +1703,24 @@ impl World for GpuWorld {
     /// Read back once a game second while a rule wants it (`Game::mark_bulwark`).
     fn set_cells(&self) -> Option<Vec<u32>> {
         self.e.setting.then(|| {
-            // The copy the step brought (`setc`), if it is of now.
-            if let Some((t, cells)) = self.setc.got.borrow_mut().take() {
-                if t == self.ticks() && cells.len() == self.e.cells as usize {
-                    self.setc.hits.set(self.setc.hits.get() + 1);
-                    // The tests read it back too: the step's copy must be
-                    // the read-back's cells.
-                    #[cfg(test)]
-                    {
-                        self.flush();
-                        assert_eq!(cells, self.e.set_cells_of(), "the step's copy of the set cells is the read-back's");
-                    }
-                    return cells;
+            // The copy the step brought (`setc`), if it is of now. Kept
+            // for every ask in the tick (12-01, the performance thread):
+            // taken by the first, the rules' bulwark, it left the strategy
+            // bot's `Sense` a blocking read-back of its own each game
+            // second on the Trunk's planets (122 a minute on planet 4,
+            // software GPU), of the cells as a burst after the step left
+            // them; now the bot sees the cells the rules do.
+            let kept = self.setc.got.borrow().as_ref().filter(|(t, c)| *t == self.ticks() && c.len() == self.e.cells as usize).map(|(_, c)| c.clone());
+            if let Some(cells) = kept {
+                self.setc.hits.set(self.setc.hits.get() + 1);
+                // The tests read it back too: the step's copy must be the
+                // read-back's cells.
+                #[cfg(test)]
+                {
+                    self.flush();
+                    assert_eq!(cells, self.e.set_cells_of(), "the step's copy of the set cells is the read-back's");
                 }
+                return cells;
             }
             self.flush();
             self.e.set_cells_of()
@@ -2358,7 +2402,9 @@ mod tests {
     /// and the frame's `keep` reads the wall cells' agar back (a gather of
     /// those cells alone, the technical review's finding 6), so the
     /// mirror's open ground equals the whole buffer read back. A second
-    /// wall renews the gathered cells.
+    /// wall renews the gathered cells. The read starts after the frame
+    /// that broke them and lands at the next frame's readout (12-01, no
+    /// blocking read in the step): closed after one step, open after two.
     #[test]
     fn a_wall_worn_to_rubble_opens_in_the_mirror() {
         let Some((device, queue)) = test_gpu() else { return };
@@ -2382,6 +2428,8 @@ mod tests {
                 bites[i] = 1_000;
             }
             g.e.queue.write_buffer(&g.e.bites, 0, &super::super::u32_bytes(&bites));
+            game.step();
+            assert!(new.iter().all(|&i| !game.world.e.dish.agar[i]), "wall {k}: the mirror opens a step later");
             game.step();
             let g = &game.world;
             let opened = new.iter().filter(|&&i| g.e.dish.agar[i]).count();

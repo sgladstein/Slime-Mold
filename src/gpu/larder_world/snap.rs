@@ -140,7 +140,8 @@ snap_fields!(Engine {
     ],
     pairs: [trail, scent, germ, species],
     // The crystals' levels are in `piles`; the game sets them again.
-    skip: [device, queue, groups, sorter, pile_levels],
+    // Whether frames draw is the process's (`gpu::set_no_draw`).
+    skip: [device, queue, groups, sorter, pile_levels, draws],
     values: [
         grows, energy_flows, gas_at, gas_until, gas_immune, mind_rest, clouds, minds, mind_until, lured, hunted, waved, wave_w, heart, strikers, striker_held,
         forted, clouded, cloud_until, cloud_top, cloud_at, withers, reach, specks, lumps_on, plant_no_clear, dense_at, plant_at, crust_at, plants,
@@ -163,7 +164,7 @@ snap_fields!(GpuWorld {
     skip: [e, shared, ro, setc, walls, walls_new, stamps, profile, later, snaps, waits, wait_ms, grid_id],
     values: [
         s, sub, crystals, living, ate, ate_mark, covered, cells, garden, sort, own, asleep, step_base, scarred, shrug, lumps, broken, want, grid, spread, struck,
-        fire_new, burn_dirty, bites_mark, bites, life_mark, life, specks, ready, reached,
+        fire_new, burn_dirty, bites_mark, bites, life_mark, life, specks, ready, reached, walls_owed,
     ],
 });
 
@@ -188,6 +189,12 @@ impl GpuWorld {
     /// not yet waited for (`World::save_later`).
     pub fn save_copies(&mut self) -> Result<Copies, String> {
         self.settle()?;
+        // A wall read still out (`keep` starts it after a frame and takes
+        // it at the next) is owed again by the loaded world, which builds
+        // its wall cells afresh: its mirror catches up a step after it.
+        if self.walls.as_ref().is_some_and(|w| w.1.pending()) {
+            self.walls_owed = true;
+        }
         let (device, queue) = (self.e.device.clone(), self.e.queue.clone());
         let mut sink = Sink::new(&device);
         self.e.snap_save(&device, &mut sink)?;

@@ -573,6 +573,10 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     if let Some(dir) = &film {
         std::fs::create_dir_all(dir).map_err(|e| format!("{dir}: {e}"))?;
     }
+    // Nothing shows a league game's picture unless it is filmed, so its
+    // engine skips the drawing's passes (12-01, the performance thread:
+    // the game plays the same, `gpu::set_no_draw`).
+    slime_mould::gpu::set_no_draw(film.is_none());
     let mut app = offscreen(args, screen, device, queue)?;
     let g = app.game.as_ref().ok_or("no game")?;
     let step = g.rules.frame_ticks as f32 / g.rules.tps as f32;

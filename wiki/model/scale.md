@@ -177,8 +177,11 @@ the census and the economy are not in those times.
 on the software GPU, sense, trail and scent take 58% of a planet 11 step's
 GPU time; the rules' own CPU is 1 to 2 ms a step, and blocking read-backs
 (about 7 a second there) stall the CPU and GPU on each other.
-`LARDER_COSTS=1` on a league game prints the split. His slower 4K frames
-from 11-30 evening were bot games on the PC beside his play, not the code.
+`LARDER_COSTS=1` on a league game prints the split. For bot training, late
+planets are GPU-bound once two games share the 1070 (a planet 12 pair gives
+1.3 times the games an hour). Bot games skip the drawing passes
+(`gpu::set_no_draw`, same games), and the walls' agar is read a step later
+without a stall.
 
 ## Owner's word
 
@@ -209,6 +212,6 @@ from 11-30 evening were bot games on the PC beside his play, not the code.
 
 ## Sources
 
-- [perf-survey-2026-12-01](../../Reports/perf-survey-2026-12-01/README.md): where a late step's time goes, and why his frames slowed on 11-30.
+- [perf-survey-2026-12-01](../../Reports/perf-survey-2026-12-01/README.md): where a late step's time goes, and what makes bot games for training faster.
 - [gpu-plan-2026-11-10.md](../../Reports/gpu-plan-2026-11-10.md) and its [independent review](../../Reports/gpu-plan-2026-11-10/review.md).
 - [larder-world-roadmap-2026-11-11.md](../../Reports/larder-world-roadmap-2026-11-11.md): phase 4 as Larder World W0.
