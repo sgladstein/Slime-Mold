@@ -386,6 +386,15 @@ pub struct Rules {
     /// (`run::WALL_HP`), a quarter of that on planet 1 and less deeper.
     pub wall_hp: f32,
     pub wall_harden: f32,
+    /// **Walls cost the slime steps** (`wall_ways.rs`, the owner's card
+    /// 2026-12-01 18:10Z): a cell of the player's wall is worth this many
+    /// fine cells of walking to a raid's way and a lure's at a plain
+    /// wall's health, more as hardened, so the slime goes by a gap when its
+    /// detour is shorter and otherwise bites through the wall's cheapest
+    /// stretch. 0 (the planets', bar the Experiments row `walls_cost`):
+    /// walls are rock to its ways. The endless mode sets 80
+    /// (`run::ENDLESS_WALL_WALK`).
+    pub wall_walk: f32,
     /// Set slime blocks soldiers (E2b, the owner's 01:13Z "Both"): a fine
     /// cell with this many set walkers or more in its 3 x 3 is no ground to
     /// soldiers' feet until the count falls under half of it
@@ -1190,12 +1199,12 @@ impl Rules {
             "beacon_hp" => &mut self.endless.beacon_hp,
             "beacon_smell" => &mut self.endless.beacon_smell,
             "endless_first" => &mut self.endless.first,
-            "endless_gap" => &mut self.endless.gap,
-            "endless_wave" => &mut self.endless.wave_secs,
+            "endless_every" => &mut self.endless.every,
+            "endless_clear" => &mut self.endless.clear,
+            "endless_pull" => &mut self.endless.pull,
             "endless_size" => &mut self.endless.size,
             "endless_step" => &mut self.endless.size_step,
             "endless_upkeep" => &mut self.endless.march_upkeep,
-            "endless_wall_walk" => &mut self.endless.wall_walk,
             "hunt_reach" => &mut self.hunt_reach,
             "hunt_lag" => &mut self.hunt_lag,
             "star_tail" => &mut self.star.tail,
@@ -1419,6 +1428,7 @@ impl Rules {
             "wall_cost" => &mut self.wall_cost,
             "wall_hp" => &mut self.wall_hp,
             "wall_harden" => &mut self.wall_harden,
+            "wall_walk" => &mut self.wall_walk,
             // Reserve recruit (11-17): its switch (`build::switches`,
             // "Free recruits") needs a key; until then only a campaign
             // mission's own rules could set it.
@@ -1507,6 +1517,7 @@ impl Default for Rules {
             wall_width: 2.0,
             wall_hp: 400.0,
             wall_harden: 1.0,
+            wall_walk: 0.0,
             set_block: 0.0,
             fort: 0.0,
             hoard: 1.0,

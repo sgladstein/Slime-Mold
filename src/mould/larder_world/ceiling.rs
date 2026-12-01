@@ -271,6 +271,7 @@ impl<W: World> Game<W> {
         let sealed: Vec<bool> = (0..covered.len()).map(|j| self.sealed(j)).collect();
         let grown = self.endless_growth() as f64;
         let march = self.endless_upkeep();
+        let fighting = self.endless_fighting();
         let c = &mut self.ceiling;
         if first {
             c.cover = covered.iter().map(|&v| v as f64).collect();
@@ -397,6 +398,13 @@ impl<W: World> Game<W> {
         // births are held by the pace and the slots alone.
         let roof = if c.spring > 0.0 { if slots > 0 { slots as u32 } else { u32::MAX } } else { c.now };
         c.cap = if r.ceiling_pace > 0.0 { roof.min((living as f64 * (1.0 + r.ceiling_pace as f64) + 1.0).ceil() as u32) } else { roof };
+        // An endless wave past its spawning breeds no more until it is
+        // beaten (`Game::endless_fighting`, the owner's 12-01 18:14Z
+        // ruling: a break only once all the slime is dead): its nests' own
+        // births kept a wave from ever being beaten.
+        if fighting {
+            c.cap = c.cap.min(living as u32);
+        }
         self.world.set_ceiling(c.cap.max(1));
         // The scent and the specks read which crystals it holds (engine.wgsl
         // `pile_dim`, `roam_pick`): one it does not hold smells full and

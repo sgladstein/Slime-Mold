@@ -51,8 +51,7 @@ bigger bead by blows taken is the next look if he wants one.
     landing (`GpuWorld::set_spring`). The ceiling only logs (it still sets
     the crystals held for part two); the endless mode keeps the counted
     ceiling. The switch `counted_ceiling` (`spring_auto=0`) plays the old
-    game; it is a fourth row, so `switches::SETTLING` is true until one
-    settles. Test: `food_sets_the_slime_size_with_the_ceiling_only_counted`.
+    game; a fifth row, so `switches::MOST_OFF` is 5 on his pick. Test: `food_sets_the_slime_size_with_the_ceiling_only_counted`.
     [Report](../Reports/self-adjusting-springs-2026-12-01/README.md).
   - The ceiling's collapse: `Rules::ceiling_keep` 8 merged (#1031). Keep
     census (60 games): no change on seven types; on the Sprawler it fixed

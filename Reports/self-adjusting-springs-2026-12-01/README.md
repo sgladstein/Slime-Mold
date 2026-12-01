@@ -189,3 +189,30 @@ Raw: [`raw/round2-summary-0-1d9ab6965.txt`](raw/round2-summary-0-1d9ab6965.txt)
 1.03), with no hand number per type, and makes cuts and drains count more.
 It bends "no banking" by letting a walker hold up to two birth energies,
 where today's bank has no cap.
+
+## On by default (12-01, PR #1052): the re-check on main
+
+Scott's card of 19:49Z ("Bring food-driven slime size (2x carry) into the
+game?": "On by default, old limit a switch") put carry in the game on main
+after #1037, #1040 (part two) and #1041: `spring_auto` = `gpu::SPRING_K`
+(1), `spring_bank` 2, `SPRING_FLOW` 0.12 and `SPRING_FED` 0.3 applied at
+landing; the old game is `try=counted_ceiling`; the endless mode keeps the
+counted ceiling. Re-check on the 1070 at 65c61a9ad (slime alone, 10:00,
+walkers / crystals held; curve-out `reports/2026-12-01/recheck-springs.txt`,
+df989dd6), the Grudge split early three ways because its map booms and
+starves under the counted ceiling:
+
+| Game | Food | Counted |
+|---|---|---|
+| Grudge 42, still at 0:30 | 101,820 / 14 | 24,358 / 6 |
+| Grudge 42, still at 1:30 | 107,337 / 14 | 55,369 / 8 |
+| Grudge 42, still at 2:30 | 104,904 / 14 | 45,498 / 6 |
+| Trunk 42 | 71,408 / 17 | 83,360 / 17 |
+| Sprawler 40 (planet 2) | 8,883 / 1 | 5,353 / 7 |
+
+The Grudge grows steadily with food in all three (75-77k at 5:00, no
+crash); counted, it boomed to 50k by 5:00 and starved to 19-37k by 7:30 in
+two of three. The Trunk at 0.86 is the census's ratio for it. The Sprawler
+on seed 40 (the oasis map) lives in both, small. Cloud, software GPU, 6:00:
+Trunk 42 54,161 / 17 against 50,854 / 17; Sprawler 42 (planet 2) 33,825 /
+10 against 24,197 / 13.

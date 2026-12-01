@@ -695,6 +695,15 @@ pub const TETHER: u32 = 2;
 /// smell off; here both are on.
 pub const LURE_PULL: f32 = 10.0;
 
+/// **Walls cost the slime steps in the endless mode** (`Rules::wall_walk`,
+/// the owner's card 2026-12-01 18:10Z): a cell of plain wall is worth 80
+/// fine cells of walking. A raid chewed through a planet 3 wall in about
+/// 50 s and a march walks about 3 cells a second, so a 2-cell wall is
+/// about its time to bite through; a ring of walls round the beacon had
+/// the slime on its cheapest stretch by 1:00 and through it by 2:20 (run
+/// seed 7, idle), and with a gap the slime went round for it.
+pub const ENDLESS_WALL_WALK: f32 = 80.0;
+
 /// **The slime's least walkers a covered crystal cell** (`Rules::ceiling`,
 /// 2026-11-21; `larder_world/ceiling.rs`): its ceiling is the crystal it
 /// covers times its landing density, at least this. On planet 1 (run seeds
@@ -2437,6 +2446,7 @@ impl Run {
             r.heart.on = false;
             r.origin.on = false;
             r.ceiling_pace = r.ceiling_pace.max(r.endless.pace);
+            r.wall_walk = ENDLESS_WALL_WALK;
             r.wipe_ends = 0.0;
             r.cap = ENDLESS_CAP;
         }

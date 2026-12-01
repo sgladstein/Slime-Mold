@@ -87,6 +87,7 @@ mod rescue;
 mod endless;
 mod endless_board;
 mod endless_waves;
+mod wall_ways;
 mod fallen;
 mod ledger;
 mod wall_snap;
