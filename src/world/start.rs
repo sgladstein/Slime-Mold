@@ -845,6 +845,8 @@ pub enum StartEvent {
     EditMaps,
     /// Start a roguelike run, or go back to the one under way.
     Run,
+    /// The endless mode (2026-12-01): hold a beacon against waves.
+    Endless,
     /// The gun range's armory (owner, 11-15 02:55Z: "a test environment
     /// ... where I can play with the guns and cards and bullets").
     Range,
@@ -907,6 +909,7 @@ enum Hit {
     Panel,
     Sandbox,
     Run,
+    Endless,
     Range,
     Viewer,
     /// A shop row: a click picks it (the pane tells it), Enter buys it.
@@ -1096,6 +1099,11 @@ const DRAG_FROM: f32 = 6.0;
 const CARD_W: f32 = 150.0;
 const CARD_H: f32 = 50.0;
 
+/// The gap between two buttons side by side in a main page row.
+fn gap_x(s: f32) -> f32 {
+    8.0 * s
+}
+
 impl StartMenu {
     pub fn new(title: &str, missions: Vec<Entry>, options: Vec<Opt>, keys: Vec<(String, String)>) -> Self {
         StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), run_live: false, run_now: None, run_end: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
@@ -1282,7 +1290,7 @@ impl StartMenu {
         match self.page {
             // (No Keys row since 11-15: the key list is Options' last tab,
             // and F1 or ? opens it from anywhere.)
-            Page::Main => [Hit::Run, Hit::Sandbox, Hit::Campaign].into_iter().chain(self.planets.then_some(Hit::RandomPlanet)).chain([Hit::Range, Hit::Viewer]).chain(self.record_row()).chain(self.build.is_some().then_some(Hit::Build)).chain([Hit::Options]).chain(self.edit_maps.then_some(Hit::EditMaps)).chain([Hit::Quit]).collect(),
+            Page::Main => [Hit::Run, Hit::Endless, Hit::Sandbox, Hit::Campaign].into_iter().chain(self.planets.then_some(Hit::RandomPlanet)).chain([Hit::Range, Hit::Viewer]).chain(self.record_row()).chain(self.build.is_some().then_some(Hit::Build)).chain([Hit::Options]).chain(self.edit_maps.then_some(Hit::EditMaps)).chain([Hit::Quit]).collect(),
             Page::Missions => (0..self.missions.len()).map(Hit::Mission).chain([Hit::Back]).collect(),
             Page::Options => self.tab_opts().into_iter().map(Hit::Reset).chain([Hit::ResetAll, Hit::Back]).collect(),
             Page::Keys if !self.binds.is_empty() => vec![Hit::Rebind, Hit::Back],
@@ -1342,6 +1350,7 @@ impl StartMenu {
                 return Some(StartEvent::Run);
             }
             Hit::Range => return Some(StartEvent::Range),
+            Hit::Endless => return Some(StartEvent::Endless),
             Hit::Viewer => return Some(StartEvent::Viewer),
             // (A new try: the game says again if it can't be done.)
             Hit::Buy(i) | Hit::Do(i) => {
@@ -1957,6 +1966,7 @@ impl StartMenu {
                 true,
                 false,
             ),
+            ("Endless", "Hold the beacon against waves of slime: build walls, turrets and pumps between them".into(), Hit::Endless, false, false),
             ("Sandbox", sandbox, Hit::Sandbox, false, false),
             ("Campaign", campaign, Hit::Campaign, false, false),
         ];
@@ -1995,9 +2005,18 @@ impl StartMenu {
             items.push(("Edit maps", "Draw a map in the map editor".into(), Hit::EditMaps, false, false));
         }
         items.push(("Quit", "Close the game".into(), Hit::Quit, false, true));
-        let longest = items.iter().map(|it| c.atlas.measure(Weight::SemiBold, 18.0 * s, it.0)).fold(0.0f32, f32::max);
+        let longest = items.iter().filter(|it| it.2 != Hit::Endless).map(|it| c.atlas.measure(Weight::SemiBold, 18.0 * s, it.0)).fold(0.0f32, f32::max);
+        // **Endless shares the Run row**, at its right (12-01): the page
+        // was full, a twelfth row scrolled at 200% on a 1280x540 window
+        // and shrank every row on 1080 lines (the fit tests), and the
+        // owner wants it on the main menu ("Endless mode in the menu for
+        // now", 01:03Z). The column widens to hold both names.
+        let measure = |c: &Canvas, label: &str| c.atlas.measure(Weight::SemiBold, 18.0 * s, label) + 48.0 * s;
+        let run_w = items.iter().find(|it| it.2 == Hit::Run).map_or(0.0, |it| measure(c, it.0));
+        let side_w = items.iter().find(|it| it.2 == Hit::Endless).map_or(0.0, |it| measure(c, it.0));
         // (Room for the "What is new" row's count beside its name.)
-        let w = (longest + 48.0 * s + if fresh > 0 { 70.0 * s } else { 0.0 }).max(280.0 * s);
+        let w = (longest + 48.0 * s + if fresh > 0 { 70.0 * s } else { 0.0 }).max(280.0 * s).max(run_w.max(160.0 * s) + gap_x(s) + side_w);
+        let side = items.iter().any(|it| it.2 == Hit::Endless);
         // Rows of 40 units, down to 34 where the page would otherwise run
         // under the hint: with the "What is new" row the page has nine,
         // and at 200% on 1080 lines nine rows of 40 scrolled (11-18). Down
@@ -2007,17 +2026,22 @@ impl StartMenu {
         // units under, found when the fit test took the record pages).
         let (gap, apart_by) = (4.0 * s, 12.0 * s);
         let aparts = items.iter().filter(|it| it.4).count() as f32;
+        let rows_n = items.iter().filter(|it| it.2 != Hit::Endless).count();
         // (Half a pixel under the room: filled to the last bit, the sum
         // of the rows came out 0.00003 over and the page scrolled.)
         let room = c.screen.1 as f32 - (FOOT + 12.0) * s - (top + self.scroll + 8.0 * s) - 0.5;
-        let rh = ((room - aparts * apart_by) / items.len() as f32 - gap).clamp(27.0 * s, 40.0 * s);
+        let rh = ((room - aparts * apart_by) / rows_n as f32 - gap).clamp(27.0 * s, 40.0 * s);
         let mut y = top + 8.0 * s;
         let mut placed = Vec::new();
         for (label, sub, hit, primary, apart) in items {
             if apart {
                 y += apart_by;
             }
-            let r = Rect::new(x, y, w, rh);
+            let r = match hit {
+                Hit::Run if side => Rect::new(x, y, w - side_w - gap_x(s), rh),
+                Hit::Endless => Rect::new(x + w - side_w, y - rh - gap, side_w, rh),
+                _ => Rect::new(x, y, w, rh),
+            };
             self.item(r, label, "", hit, primary, focus == Some(hit), c, s);
             if hit == Hit::Build && fresh > 0 {
                 // How many lines are new to this PC, at the row's right.
@@ -2028,7 +2052,9 @@ impl StartMenu {
                 c.text(Weight::SemiBold, 13.0 * s, (chip.x + chip.w / 2.0, chip.y + 15.5 * s), Align::Centre, &t, ACCENT);
             }
             placed.push((r, label.to_string(), sub, hit));
-            y += rh + gap;
+            if hit != Hit::Endless {
+                y += rh + gap;
+            }
         }
         // The row under the cursor, else the keyboard's.
         let hot = placed.iter().position(|p| self.hover.is_some_and(|h| p.0.contains(h)));
@@ -2045,7 +2071,8 @@ impl StartMenu {
                 Some(v) if v.over => (if v.won { "The home world is free".to_string() } else { format!("The run ended on planet {}", v.depth) }, format!("{}. New run starts again from planet 1.", v.line())),
                 _ => (name, sub),
             };
-            let bx = r.right() + 18.0 * s;
+            // (Past the column, so the Run row's caption clears Endless.)
+            let bx = r.right().max(x + w) + 18.0 * s;
             let bw = (if run.is_some() { 460.0 } else { 380.0 } * s).min(c.screen.0 as f32 - x - bx);
             let tw = bw - 32.0 * s;
             let lines = Self::count(c, Weight::Medium, 15.0 * s, tw, &sub);
@@ -3399,7 +3426,9 @@ mod tests {
         let mut m = menu();
         assert_eq!(m.key(KeyCode::Enter, true), vec![StartEvent::Run], "the run is first");
         m.key(KeyCode::ArrowDown, true);
-        assert_eq!(m.key(KeyCode::Enter, true), vec![StartEvent::Sandbox], "the sandbox is second");
+        assert_eq!(m.key(KeyCode::Enter, true), vec![StartEvent::Endless], "endless is second, beside the run");
+        m.key(KeyCode::ArrowDown, true);
+        assert_eq!(m.key(KeyCode::Enter, true), vec![StartEvent::Sandbox], "the sandbox is third");
         m.key(KeyCode::ArrowDown, true);
         assert!(m.key(KeyCode::Enter, true).is_empty());
         assert_eq!(m.page, Page::Missions);
@@ -3408,10 +3437,10 @@ mod tests {
         m.key(KeyCode::ArrowDown, true);
         assert_eq!(m.key(KeyCode::Enter, true), vec![StartEvent::Mission(1)]);
         m.key(KeyCode::Escape, true);
-        assert_eq!((m.page, m.focus), (Page::Main, 2), "back on the campaign row");
-        m.key(KeyCode::ArrowUp, true);
-        m.key(KeyCode::ArrowUp, true);
-        m.key(KeyCode::ArrowUp, true);
+        assert_eq!((m.page, m.focus), (Page::Main, 3), "back on the campaign row");
+        for _ in 0..4 {
+            m.key(KeyCode::ArrowUp, true);
+        }
         assert_eq!(m.key(KeyCode::Enter, true), vec![StartEvent::Quit], "up from the top wraps to quit");
     }
 
@@ -3810,11 +3839,11 @@ mod tests {
         assert!(m.rect_of(Hit::RandomPlanet).is_none());
         m.planets = true;
         assert_eq!(click(&mut m, &mut c, Hit::RandomPlanet), vec![StartEvent::RandomPlanet]);
-        assert_eq!(m.rows()[3], Hit::RandomPlanet, "after Run, Sandbox and Campaign");
+        assert_eq!(m.rows()[4], Hit::RandomPlanet, "after Run, Endless, Sandbox and Campaign");
         let y = |m: &StartMenu, h: Hit| m.rect_of(h).unwrap().y;
         assert!(y(&m, Hit::Campaign) < y(&m, Hit::RandomPlanet) && y(&m, Hit::RandomPlanet) < y(&m, Hit::Options));
         m.focus = 0;
-        for _ in 0..3 {
+        for _ in 0..4 {
             m.key(KeyCode::ArrowDown, true);
         }
         assert_eq!(m.key(KeyCode::Enter, true), vec![StartEvent::RandomPlanet]);
@@ -4186,7 +4215,7 @@ mod tests {
         m.build = Some(build_page(6, 2));
         c.clear();
         m.draw(&mut c);
-        assert_eq!(m.rows(), [Hit::Run, Hit::Sandbox, Hit::Campaign, Hit::Range, Hit::Viewer, Hit::Build, Hit::Options, Hit::Quit]);
+        assert_eq!(m.rows(), [Hit::Run, Hit::Endless, Hit::Sandbox, Hit::Campaign, Hit::Range, Hit::Viewer, Hit::Build, Hit::Options, Hit::Quit]);
         assert_eq!((said(&c, "2 new"), said(&c, "build 3127 (d08583d, 2026-11-18)"), said(&c, "Experiment on: Shake")), (1, 1, 0));
         // An experiment that is on is named in the corner; two are counted.
         m.options.push(Opt::new("exp:feel", "Shake", &["off", "on"], "off", "on", "").in_tab("Experiments"));

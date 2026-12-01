@@ -770,10 +770,17 @@ impl<W: World> Game<W> {
         let cell = |at: (f32, f32)| (at.0.clamp(0.0, w as f32 - 1.0) as u32) | ((at.1.clamp(0.0, h as f32 - 1.0) as u32) << 16);
         let mut lures: Vec<u32> = self.buildings.iter().filter(|b| b.kind == Kind::Lure && b.up() && b.on).map(|b| cell(b.at)).collect();
         lures.extend(self.lure_marks.iter().map(|m| cell(m.at)));
+        // The endless mode's beacon pulls from the whole map
+        // (`EndlessRules::pull_reach`; the owner, 12-01 01:12Z: the slime
+        // must be motivated to come to it). The one field takes one reach,
+        // so a lure there reaches as far.
+        let beacon = self.beacon_pull();
+        lures.extend(beacon.map(cell));
         if lures.is_empty() {
             return;
         }
-        let reach = (self.rules.lure_reach.max(0.0) * self.world.scale()) as u32;
+        let far = if beacon.is_some() { self.rules.endless.pull_reach } else { 0.0 };
+        let reach = (self.rules.lure_reach.max(far).max(0.0) * self.world.scale()) as u32;
         self.raids.lure_way = Some(Way::start_lures(self.slime_ground(), lures, reach));
         self.raids.lure_set = true;
     }
@@ -895,7 +902,7 @@ impl<W: World> Game<W> {
     /// Decides a raid at `to` (fine cells): `size` of the slime's mass (an
     /// infinite size sends the whole slime), `share` of the walkers in the
     /// reach. It goes at the next game second (`time_raids`).
-    fn send_raid(&mut self, aim: RaidAim, to: (f32, f32), size: f32, share: f32, last_stand: bool) {
+    pub(super) fn send_raid(&mut self, aim: RaidAim, to: (f32, f32), size: f32, share: f32, last_stand: bool) {
         let (reach, held) = if size.is_finite() { self.raid_reach(to, size * self.world.mass() as f32 / share.max(1e-3)) } else { (1.0e4, self.world.mass() as u32) };
         let way = Way::start(self.slime_ground(), super::raid_cell(to, self.world.size()));
         self.raids.pending = Some((Raid { tick: self.world.ticks(), aim, to, reach, size, held, share, last_stand }, way));

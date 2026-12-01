@@ -88,6 +88,10 @@ impl<W: World> Game<W> {
                     // A wall or door by its cells' wear as last read
                     // (`wall_check`; walls and doors since 2026-11-28 17:07Z).
                     Kind::Wall { .. } => self.worn.get(b).is_some_and(|w| w.1 > 0 || w.0 >= WALL_WORN * bd.max_hp),
+                    // The endless mode's beacon does not mend: its price
+                    // is infinite, so a repair showed "inf" and never paid
+                    // (the review 12-01). Its health is the game's clock.
+                    Kind::Beacon => false,
                     _ => bd.hp < REPAIR_FULL * bd.max_hp,
                 }
         })
@@ -215,6 +219,9 @@ impl<W: World> Game<W> {
         if matches!(bd.kind, Kind::Wall { .. }) {
             let (need, whole, placed) = self.wall_need(b);
             return self.build_price(bd.kind, bd.at) * need.min(whole) / placed.max(1.0);
+        }
+        if bd.kind == Kind::Beacon {
+            return 0.0;
         }
         self.build_price(bd.kind, bd.at) * ((bd.max_hp - bd.hp) / bd.max_hp.max(1.0)).max(0.0)
     }

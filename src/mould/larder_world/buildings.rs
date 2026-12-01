@@ -68,6 +68,14 @@ pub enum Kind {
     /// player wants it (a turret line, away from a crystal) or to wake a
     /// Sleeper on the player's own clock.
     Siren,
+    /// **The beacon** (2026-12-01, the endless mode, `endless.rs`): the
+    /// building the slime must destroy. The owner, 12-01 01:11Z: "a random
+    /// building that acts what you need to defend but soldiers shouldn't
+    /// be spawned there". Placed by the game at the landing, never built
+    /// or sold; slime on it bites it as it bites any building, and the
+    /// game is lost when it falls. It pulls the slime from the whole map
+    /// (the lure's field, `Game::time_lure_paths`).
+    Beacon,
     Wall { to: (f32, f32) },
     /// The turrets' first new body from the run shop's tree (owner,
     /// 2026-11-17 00:47Z, "Mortar anyway"; 2026-11-16 22:10Z: "the point is
@@ -110,6 +118,7 @@ impl Kind {
             Kind::Pump => "pump",
             Kind::Outpost => "outpost",
             Kind::Siren => "siren",
+            Kind::Beacon => "beacon",
             Kind::Wall { .. } => "wall",
             Kind::Mortar => "mortar",
             Kind::Sprayer => "sprayer",
@@ -626,6 +635,8 @@ impl<W: World> Game<W> {
             Kind::Pump => b.pump_cost,
             Kind::Outpost => b.outpost_cost,
             Kind::Siren => b.siren_cost,
+            // Never built: the game places it (`endless.rs`).
+            Kind::Beacon => f32::INFINITY,
             Kind::Wall { to } => self.wall_price(at, to),
         }
     }
@@ -656,6 +667,9 @@ impl<W: World> Game<W> {
         // judged there; the crystal's cells are not open ground.
         let at = if kind == Kind::Pump {
             let Some(c) = self.pump_crystal(at) else { return Some("a pump goes on a crystal") };
+            if self.sealed(c) {
+                return Some("a slime nest: no pump goes on it");
+            }
             if self.pump_on(c).is_some() {
                 return Some("this crystal has a pump: click it with the pump to upgrade");
             }
@@ -1034,6 +1048,7 @@ impl<W: World> Game<W> {
             Kind::Pump => b.pump_hp,
             Kind::Outpost => b.outpost_hp,
             Kind::Siren => b.siren_hp,
+            Kind::Beacon => self.rules.endless.beacon_hp,
             Kind::Wall { .. } => self.wall_full(1),
         };
         // A ghost starts at a tenth of its health and gains the rest as it
@@ -1070,7 +1085,10 @@ impl<W: World> Game<W> {
     /// order (`build_turn`). The food returned, or None if `b` is not a
     /// ghost (a standing building is not sold back).
     pub fn unbuild(&mut self, b: usize) -> Option<f32> {
-        let bd = self.buildings.get(b).copied().filter(|bd| bd.alive && bd.built < 1.0)?;
+        // (The endless mode's beacon is never called off or pulled down: its
+        // price is infinite, and pulled down it lost the game with an
+        // infinite refund, the review 12-01.)
+        let bd = self.buildings.get(b).copied().filter(|bd| bd.alive && bd.built < 1.0 && bd.kind != Kind::Beacon)?;
         let price = self.build_price(bd.kind, bd.at);
         self.buildings[b].alive = false;
         self.refund(Paid::of(bd.kind), price, bd.at, b);
@@ -1084,7 +1102,7 @@ impl<W: World> Game<W> {
     /// and not a ghost (`unbuild` calls those off for the whole price).
     /// The food returned, or None.
     pub fn demolish(&mut self, b: usize) -> Option<f32> {
-        let bd = self.buildings.get(b).copied().filter(|bd| bd.alive && bd.built >= 1.0 && !matches!(bd.kind, Kind::Wall { .. }))?;
+        let bd = self.buildings.get(b).copied().filter(|bd| bd.alive && bd.built >= 1.0 && !matches!(bd.kind, Kind::Wall { .. } | Kind::Beacon))?;
         let back = self.rules.build.demolish * self.build_price(bd.kind, bd.at);
         self.buildings[b].alive = false;
         self.refund(Paid::of(bd.kind), back, bd.at, b);
@@ -1577,6 +1595,12 @@ impl<W: World> Game<W> {
                 Kind::Outpost => {
                     u.smell_r = 3.0 * sc;
                     u.smell = self.world.food_deposit() * r.hoard * b.outpost_hoard * self.bank.max(0.0) / 10_000.0 * r.frame_ticks as f32;
+                }
+                // It smells of food to the slime, as a hoard does, so a body
+                // near it closes on it (`EndlessRules::beacon_smell`).
+                Kind::Beacon => {
+                    u.smell_r = 4.0 * sc;
+                    u.smell = self.world.food_deposit() * r.endless.beacon_smell * r.frame_ticks as f32;
                 }
                 Kind::Wall { .. } => unreachable!(),
             }

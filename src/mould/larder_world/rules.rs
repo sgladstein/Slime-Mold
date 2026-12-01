@@ -834,6 +834,11 @@ pub struct Rules {
     /// (`run::Run::rescue`). Off here.
     #[serde(default)]
     pub rescue: super::RescueRules,
+    /// **The endless mode** (2026-12-01; `endless.rs`): hold the beacon
+    /// against waves. Off here; the menu's Endless run turns it on
+    /// (`run::Run::endless`).
+    #[serde(default)]
+    pub endless: super::EndlessRules,
     /// **The slime eats your dead** (2026-11-28; `fallen.rs`): a fallen
     /// soldier smells of food and the slime eats it for its surge. On in a
     /// run (`run::ENEMY_RULES`), off here.
@@ -1013,6 +1018,11 @@ impl Rules {
                 self.bodies.on = v > 0.0;
                 return true;
             }
+            // The endless mode (`endless.rs`).
+            "endless" => {
+                self.endless.on = v > 0.0;
+                return true;
+            }
             // The rescue planet's dug-outs (`rescue.rs`).
             "rescue" => {
                 self.rescue.on = v > 0.0;
@@ -1102,6 +1112,7 @@ impl Rules {
             "twist" => self.twist.kind as u32 as f32,
             "bodies" => on(self.bodies.on),
             "rescue" => on(self.rescue.on),
+            "endless" => on(self.endless.on),
             "rescue_thick" => self.rescue.thick as f32,
             "rescue_sites" => self.rescue.sites as f32,
             "origin_bite" => self.origin.bite as f32,
@@ -1141,6 +1152,14 @@ impl Rules {
             "raid_march_stall" => &mut self.raid.march_stall,
             "raid_march_size" => &mut self.raid.march_size,
             "lure_reach" => &mut self.lure_reach,
+            "beacon_hp" => &mut self.endless.beacon_hp,
+            "beacon_smell" => &mut self.endless.beacon_smell,
+            "endless_first" => &mut self.endless.first,
+            "endless_gap" => &mut self.endless.gap,
+            "endless_wave" => &mut self.endless.wave_secs,
+            "endless_size" => &mut self.endless.size,
+            "endless_step" => &mut self.endless.size_step,
+            "endless_upkeep" => &mut self.endless.march_upkeep,
             "hunt_reach" => &mut self.hunt_reach,
             "hunt_lag" => &mut self.hunt_lag,
             "star_tail" => &mut self.star.tail,
@@ -1509,6 +1528,7 @@ impl Default for Rules {
             origin: super::OriginRules::default(),
             twist: super::TwistRules::default(),
             rescue: super::RescueRules::default(),
+            endless: super::EndlessRules::default(),
             bodies: super::BodyRules::default(),
             levels: super::LevelRules::default(),
         }

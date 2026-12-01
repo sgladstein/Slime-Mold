@@ -162,7 +162,7 @@ impl<W: World> Game<W> {
                     // (`Soldier::load`) a soldier would walk to the larder,
                     // bank nothing and turn round, for ever.
                     self.soldiers[k].homing = true;
-                } else if let Some((i, c)) = self.crystal_at((x, y)) {
+                } else if let Some((i, c)) = self.crystal_at((x, y)).filter(|&(i, _)| !self.sealed(i)) {
                     // From its rim (`Rules::crystal_solid`), with the slot's room.
                     let room = if self.rules.crystal_solid { RIM + 1.0 } else { 1.0 };
                     if (s.x - c.0).hypot(s.y - c.1) <= self.world.crystal_r(i) + room * sc {
@@ -541,6 +541,7 @@ impl<W: World> Game<W> {
             self.costed("time_origin", |g| g.time_origin());
             self.costed("time_stand", |g| g.time_stand());
             self.costed("time_rescue", |g| g.time_rescue());
+            self.costed("time_endless", |g| g.time_endless());
         }
         self.train(now - t);
         self.campaign_rules(now - t);
@@ -671,6 +672,11 @@ impl<W: World> Game<W> {
         let sc = self.s();
         let cs = self.world.crystals();
         for (i, &(c, charge)) in cs.iter().enumerate() {
+            if self.sealed(i) {
+                // A sealed nest of the endless mode pays nothing to a
+                // soldier by it (the owner: no going out to strike).
+                continue;
+            }
             if charge <= 0.0 {
                 continue;
             }
@@ -766,6 +772,10 @@ impl<W: World> Game<W> {
             return;
         }
         let t = self.time();
+        // The endless mode ends only when its beacon falls (`endless.rs`).
+        if self.rules.endless.on {
+            return;
+        }
         // With the reserve on, a wiped squad waits for its recruit unless
         // the mould holds the larder.
         let recruit = self.rules.reserve > 0.0 && self.larder_touch == 0;
