@@ -15,3 +15,7 @@ The mock-up is painted over a real planet frame from the bot league (`base.jpg`,
 ## His answers (12-01) and the first build
 
 He put it in the main menu as an endless mode (01:03Z) and answered the rest at 01:11Z; the build and its numbers are on [the endless mode's page](../../wiki/world/endless.md).
+
+Stills of the first build (run seed 7): [the menu](endless-menu.jpg),
+[nine soldiers holding at 6:25](endless-hold-6m25.jpg) (beacon 100%, the
+slime on one nest), [idle at 8:05](endless-idle-8m05.jpg) (beacon going).
