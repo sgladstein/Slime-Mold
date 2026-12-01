@@ -248,6 +248,12 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     // The endless mode (12-01): the main menu's Endless game turns it on
     // (`Run::endless`, `Run::rules`); a run planet is never endless.
     ("set:endless", MODE),
+    // The wind's direction (`TwistRules::wind_angle`): the owner dropped
+    // the wind twist from the run's rolls (2026-12-01 17:39Z, his card in
+    // the thread "Make every slime grow when left alone";
+    // `Reports/dead-ends.md`), so no planet sets it; it is read only with
+    // `set=twist=2`, kept for tests and films.
+    ("set:twist_angle", "the dropped wind twist's direction, read only with set=twist=2"),
 ];
 
 /// **The test the plan asks for** (job 1: "A test fails on a switch that
