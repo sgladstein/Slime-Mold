@@ -3,6 +3,30 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## Every slime grows when left alone (2026-12-01, the thread "Make every slime grow when left alone")
+
+From the 12-01 every-type census (Sprawler died on 2 of 4 maps, Dozer
+0.3-0.5 of landing, Grudge 0.4-1.3):
+[report](../Reports/slime-grows-alone-2026-12-01/README.md). Built on
+branch `claude/project-thread-oii69y`: the Dozer dreams at 0.0003
+(`run::DOZER_KEYS`; its sleepers died at ~720 a second, it budded ~50).
+Its 10-minute paired check on the 1070 (still squad): ahead on 4 of 4
+seeds (141k-194k → 214k-287k), above its landing on 2; a bigger `dream`
+is the lever if it should grow faster. The
+Grudge grows from 1:00 on every map; its landing die-off (head start
+spends the off-crystal walkers' start energy) is the depth question the
+springs work owns. The Sprawler dies on the maps that roll the wind
+twist (seed 41: dead at 8:20 with it, 19,555 at 10:00 without); seed 40
+also rolled oasis soil, so its body stands on barren ground (3x upkeep,
+no births): windless it dies at `barren_upkeep` 3, holds at 1.5, grows at
+1. Every wind that pushes the walkers shrinks or kills it
+(`raw/sprawler-fixes.tsv`). Built (PR #1037): the wind carries the
+crystals' scent (`engine.wgsl` `sense_at`, `WIND_LEAD` 12) and the
+Sprawler pays plain upkeep on barren soil (`barren_upkeep` 1); seeds
+40-43 at 10:00 alone: 20,806, 31,603, 18,291, 28,679. The owner's card
+(scent wind recommended, drop the wind, keep the push) is open: if he
+picks another, revert that half.
+
 ## The Trunk's spring (2026-12-01, the thread "Revise or drop slime hardening")
 
 Scott: setting "makes the slime freeze which means i can just kill it with

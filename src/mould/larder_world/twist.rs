@@ -9,10 +9,14 @@
 //!   planet 1 (run seed 1, idle squad): at 0:20 the body reached 105 cells
 //!   from its centre against 137, and the squad shot about 30% fewer
 //!   walkers while it lasted.
-//! - **The wind** (`Twist::Wind`): all planet, every step a walker takes is
-//!   also pushed `wind` times its own step towards `wind_angle` degrees (0
-//!   east, 90 south): the body leans and creeps downwind and lays its trail
-//!   there. The Lab's planet 1: the body's centre 8.5 cells east in 50 s,
+//! - **The wind** (`Twist::Wind`): all planet, the slime's sensors smell
+//!   the crystals' scent from upwind (`wind` times its step towards
+//!   `wind_angle` degrees, 0 east, 90 south, times `engine.wgsl`'s
+//!   `WIND_LEAD`), so the body settles on the downwind side of its food.
+//!   Until 2026-12-01 every step was pushed downwind instead, and the body
+//!   crept off its crystals and starved alone (the Sprawler on 4 of 4
+//!   windy maps; `Reports/slime-grows-alone-2026-12-01/`). In the Lab's
+//!   first form, on its planet 1: the body's centre 8.5 cells east in 50 s,
 //!   and it swallowed the north-east crystal it otherwise reached with a
 //!   thin arm; wind towards the squad killed 60% more by 1:30 (idle).
 //!
