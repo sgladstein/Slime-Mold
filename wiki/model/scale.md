@@ -181,7 +181,10 @@ GPU time; the rules' own CPU is 1 to 2 ms a step, and blocking read-backs
 planets are GPU-bound once two games share the 1070 (a planet 12 pair gives
 1.3 times the games an hour). Bot games skip the drawing passes
 (`gpu::set_no_draw`, same games), and the walls' agar is read a step later
-without a stall.
+without a stall. On the 1070 a planet 11 bot step is 6.1 ms, 4.4 of it
+the GPU; sense, trail and scent are 54% of that GPU (planet 12: 53%,
+trail alone 26%); recording a step is 0.63 ms (one compute pass a frame
+since #1057 halves it) and a submit 0.064 ms.
 
 ## Owner's word
 
