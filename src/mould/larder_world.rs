@@ -91,6 +91,7 @@ mod wall_ways;
 mod fallen;
 mod ledger;
 mod wall_snap;
+pub mod combos;
 pub use ledger::{Built, Got, Ledger, Paid, Row as LedgerRow, Spend};
 pub mod snap;
 // The moved modules' items keep their old paths (`larder_world::World`,
@@ -785,6 +786,9 @@ pub struct Game<W: World> {
     /// change by kind, a row a second beside `curve`, every one-off spend
     /// at its tick, and each building's own account.
     pub ledger: Ledger,
+    /// **Combos seen this planet** (`combos.rs`, field notes, 2026-12-01):
+    /// each card pair's count, which the window turns into a page.
+    pub combos: combos::Combos,
     /// The squad's tools (`mould::kit`) and the army's gun cards
     /// (`mould::rounds`), run after every finished step (`gear.rs`). Until
     /// 2026-11-20 the window's `App` held and ran both, so a game played
@@ -1006,6 +1010,7 @@ impl<W: World> Game<W> {
             origin: OriginState::default(),
             rendered: 0.0,
             ledger: Ledger::new(rules.start_bank),
+            combos: combos::Combos::default(),
             kit: Kit::new(Default::default()),
             rounds: Rounds::new(Vec::new(), Default::default()),
             carry_full: Vec::new(),
