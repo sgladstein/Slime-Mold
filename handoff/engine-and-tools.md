@@ -240,6 +240,18 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `--won`, no better than the rule. Not built in: 9 of 12 is p 0.15 on a
   sign test, and round one's 3-of-3 held-out gain played 58-58 on the
   curve. `learn=0.05` (round one's weights) stays as it is.
+- **Drills as training rows** (12-01, Scott: move away from hand rules):
+  with `LARDER_OBS` a branch prints `branch-obs ... start=ROW` and
+  `end=ROW` (the commander's last obs row at the save and at the
+  horizon). `research/drills/learn.py DRILL_OUT OBS_DIR` scores each
+  branch by the change in a logistic win chance fitted on OBS_DIR's rows
+  (else slime share cut minus 0.5 x squad share lost), fits a ridge per
+  alternative and judges it leave-one-moment-out against the plan as is
+  and the best fixed alternative. Build a chooser in only if it beats
+  both. Speed study (12-01, scratchpad report): steps 5-8 carry most
+  information per hour; REPS=1 for speed (whole games repeat exactly on the 1070,
+  branches from a save drift a little); 600 s caps
+  with a win model save 57% of wall.
 - **League speed** (11-30, branch `claude/project-thread-ue5xye-speed`):
   the same games faster. `Sense` keeps its grid and row sums while the
   GPU grid is unchanged (`GpuWorld::held_grid_id`), `mass_near` sums row
