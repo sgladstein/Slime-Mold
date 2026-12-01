@@ -455,9 +455,14 @@ impl<W: World> Game<W> {
     }
 
     /// The share of its upkeep the slime pays now (`EndlessRules::march_upkeep`
-    /// in a wave, else all of it).
+    /// in a wave, else all of it), over its growth (`endless_growth`): the
+    /// nests' food held about 40,000 walkers, and the refill woken past
+    /// that starved as fast as it woke (film, run seed 7: 41,100 before
+    /// wave 5 against 45,300 wanted, 39,300 ten seconds later), so a slime
+    /// twice its landing pays half as much a walker.
     pub fn endless_upkeep(&self) -> f32 {
-        if self.beacon_pull().is_some() { self.rules.endless.march_upkeep } else { 1.0 }
+        let wave = if self.beacon_pull().is_some() { self.rules.endless.march_upkeep } else { 1.0 };
+        if self.rules.endless.on { wave / self.endless_growth().max(1.0) } else { wave }
     }
 
     /// A wave may be called now (`Game::call_wave`).

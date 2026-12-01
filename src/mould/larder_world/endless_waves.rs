@@ -50,8 +50,10 @@ pub const BOSS_KINDS: [BossKind; 3] = [BossKind::Sapper, BossKind::Hunter, BossK
 /// A spot the refill wakes slime on: its middle (fine cells) and reach
 /// (dish cells).
 type Spot = ((f32, f32), f32);
+/// A nest this share covered is packed (`Game::refill_spots`).
+const NEST_FULL: f32 = 0.7;
 /// New slime wakes within this many of a nest's radii of its middle.
-const NEST_SPREAD: f32 = 4.0;
+const NEST_SPREAD: f32 = 6.0;
 
 impl<W: World> Game<W> {
     /// The pods' spots (fine cells): on the slime's ground at the map's
@@ -133,10 +135,10 @@ impl<W: World> Game<W> {
     }
 
     /// Where the refill wakes now and the size it fills the slime to, with
-    /// `left` seconds of the build phase to go: the nests no soldier
-    /// guards (all of them if every one is guarded and no pod is free), or
-    /// the free pods while every nest is guarded, each with its reach (dish
-    /// cells). In a pod wave's last `POD_LATE` seconds the pods wake
+    /// `left` seconds of the build phase to go: the barest nest no gun
+    /// covers (the barest of all if every one is covered and no pod is
+    /// free), or the free pods while every nest is covered or, late in the
+    /// break, packed; each with its reach (dish cells). In a pod wave's last `POD_LATE` seconds the pods wake
     /// `POD_SHARE` of the size on top of the slime there is (`pod_base`,
     /// its mass as they began): only filling the nests' shortfall, they
     /// woke next to nothing once the slime had regrown on its own (film,
@@ -144,30 +146,41 @@ impl<W: World> Game<W> {
     pub(super) fn refill_spots(&self, e: &mut Endless, left: f32) -> (Vec<Spot>, u32) {
         let want = self.endless_want();
         let sc = self.world.scale();
-        let nests: Vec<Spot> = self
+        let covered = self.world.crystal_covered_each();
+        let cells = self.world.crystal_cells_each();
+        // Each nest with its share covered, the barest first.
+        let mut nests: Vec<(Spot, f32, bool)> = self
             .world
             .crystals()
             .iter()
             .take(crate::mould::endless_map::NESTS)
             .enumerate()
-            .map(|(j, c)| (c.0, (NEST_SPREAD * self.world.crystal_r(j) / sc).max(2.0)))
+            .map(|(j, c)| {
+                let cover = covered.get(j).copied().unwrap_or(0) as f32 / cells.get(j).copied().unwrap_or(1).max(1) as f32;
+                let free = !self.ceiling.guarded.get(j).copied().unwrap_or(false) && !self.under_guns(c.0, self.world.crystal_r(j));
+                ((c.0, (NEST_SPREAD * self.world.crystal_r(j) / sc).max(2.0)), cover, free)
+            })
             .collect();
-        let free_nests: Vec<Spot> = nests
-            .iter()
-            .enumerate()
-            .filter(|&(j, n)| !self.ceiling.guarded.get(j).copied().unwrap_or(false) && !self.under_guns(n.0, self.world.crystal_r(j)))
-            .map(|(_, &n)| n)
-            .collect();
+        nests.sort_by(|a, b| a.1.total_cmp(&b.1));
         let free_pods: Vec<Spot> = e.pods.iter().filter(|&&p| !self.under_guns(p, POD_R * sc)).map(|&p| (p, POD_R)).collect();
-        let pod_wave = (e.wave + 1).is_multiple_of(POD_EVERY);
-        if !free_pods.is_empty() && pod_wave && left <= POD_LATE {
+        let late = left <= POD_LATE && !free_pods.is_empty();
+        if late && (e.wave + 1).is_multiple_of(POD_EVERY) {
             let base = *e.pod_base.get_or_insert(self.world.mass() as u32);
             return (free_pods, want.max(base + (POD_SHARE * want as f32) as u32));
         }
-        if !free_pods.is_empty() && free_nests.is_empty() {
+        let free_nest = nests.iter().find(|n| n.2);
+        if free_nest.is_none() && !free_pods.is_empty() {
             return (free_pods, want);
         }
-        (if free_nests.is_empty() { nests } else { free_nests }, want)
+        // The barest free nest; with every nest packed, the pods take the
+        // rest late in the break: on packed nests nothing lands (film, run
+        // seed 7: 26,600 walkers before wave 6 against 51,000 wanted, 200
+        // more in 20 s).
+        let nest = free_nest.or(nests.first());
+        if late && nest.is_none_or(|n| n.1 >= NEST_FULL) {
+            return (free_pods, want);
+        }
+        (nest.map(|n| vec![n.0]).unwrap_or_default(), want)
     }
 
     /// The mini-bosses wave `n` brings.

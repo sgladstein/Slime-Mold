@@ -92,3 +92,11 @@ card, one refill spot a second (same-tick spawns drew the same slots),
 `over` adds armour once the slime is at its slots, end screen counts waves.
 Not done: HUD "from the edges" when pods are guarded; `endless_lines`
 reads default rules; no-`base` window loses a sale (menu=0 only).
+
+Later on the same branch: the refill picks the barest uncovered nest
+(cover from `crystal_covered_each`), within 6 nest radii, and overflows to
+the pods late in the break when every nest is packed; the slime's upkeep
+is divided by `endless_growth` (the nests' food held about 40,000 walkers
+and refill past that starved). Fast-clock films (25 s waves) end waves on
+the clock, so their marchers starve going home: judge refill only on
+real-clock films or play.
