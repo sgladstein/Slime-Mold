@@ -109,6 +109,8 @@ $ArmDials = @{
     # from, the rules (not the learned picks) choosing the rest. Run on
     # fresh seeds (4 and up) with LARDER_OBS set.
     "explore2"  = "shelf=0,learn=0,explore=0.3"
+    # The bot thread (11-30): the run plan without keep distance (edge).
+    "noedge"    = "edge=0"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{
