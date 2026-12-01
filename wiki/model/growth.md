@@ -2,11 +2,12 @@
 title: Growth and starving on the big dish
 kind: mechanism
 status: open
-updated: 2026-11-30
+updated: 2026-12-01
 sources:
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/condense-2026-11-14/README.md
   - Reports/fed-mould-2026-11-13/README.md
+  - Reports/food-flow-exploration-2026-11-30/README.md
   - Reports/food-tubes-2026-11-11.md
   - Reports/growth-2026-11-11.md
   - Reports/lab-body-2026-11-18/README.md
@@ -143,6 +144,28 @@ backwards (`thread_shuttle`)
 ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md),
 *Findings*, corrected after its [review](../../Reports/slime-behaviour-plan-2026-11-30/review.md)).
 
+## Food from crystals instead of counts (2026-11-30)
+
+Asked whether the size could come from food alone, the Enemy lane put
+*springs* (each crystal gives `spring` times its charge a step, shared by the
+walkers drinking from it, no banked energy) into the GPU engine on a scratch
+branch and ran planet 2 (run 1796057728, the Sprawler) for 10 minutes, about
+25 variants, one seed. Springs alone grew 64% faster than today at 1:00 and
+filled the 72,217 slots by 5:00 (its crystals feed about 81,000). Without a
+bank only a quarter of the body reaches the shuttle's fed line
+(`thread_fed` 0.9), so the Sprawler packs onto its crystals as today's does
+with `thread_shuttle` off. With the fed line at 0.3 and today's pace the
+network came back at 5:00 (45.5k against 39.0k), then let go of the left half
+by 10:00 with 1,000-1,700 walkers at zero energy; a half cut came back to
+36.5k against 54.8k. A per-walker birth clock that ripens only at full
+energy held births below deaths (15.4k at 10:00). One shared pot moved every
+walker's energy together and was set aside. The lane recommends keeping the
+walkers overfed and making the ceiling a food sum (crystal flow by cover,
+minus pumps, over upkeep, no 3x roof)
+([food flow](../../Reports/food-flow-exploration-2026-11-30/README.md),
+[GPU prototype](../../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md),
+corrected after its [review](../../Reports/food-flow-exploration-2026-11-30/review.md)).
+
 ## Owner's word
 
 - 2026-11-11 14:06Z: "Crystal should run out which forces you to expand."
@@ -171,6 +194,16 @@ backwards (`thread_shuttle`)
   "Each crystal grows it" (its 3x roof needs most of the planet's crystal
   charge; over halfway and today's rule, where three big crystals filled it).
 
+- 2026-11-30 21:31Z: "It would be interesting if everything could be
+  determined by the simulation: Crystals provide slime with x amount of food
+  per second. Food is needed to keep walkers alive, grow new walkers, etc..."
+  and "I don't want to build a system that is hard to balance ... and it
+  constantly needs to be rebalanced with every change." 21:56Z: "If there is
+  no banking it will help. There can also be a general speed limit at how fast
+  new walkers can be created." 21:58Z: "The same after doesn't have to exactly
+  match the current. How can we make it better"
+  ([food flow](../../Reports/food-flow-exploration-2026-11-30/README.md)).
+
 ## Tried and rejected
 
 - A fix after the merge: the GPU cleared its grass eater counts only when grazing steered, so with growth on and grazing's weight 0 it over-ate the grass; the twin test now runs the GPU a few ticks first, which catches it (grass L1 0.12 before, 0 after).
@@ -184,6 +217,11 @@ backwards (`thread_shuttle`)
 
 ## Open
 
+- Food as the size limit (2026-12-01, asked of Scott): a food budget on
+  today's ceiling (crystal flow by cover, minus pumps, over upkeep, no 3x
+  roof; about two days) or walker-level springs on a lab branch (one to two
+  weeks of retuning every reader of energy)
+  ([GPU prototype](../../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md)).
 - Run-dry crystals: `crystal_flow` makes the whole disc reachable (one
   seed); for a mould left alone to keep growing, a crystal's yield has to
   rise with its charge (the Larder thread's rule).
@@ -429,4 +467,5 @@ twin):
 - [mould shape](../../Reports/mould-shape-2026-11-11.md), grass and crystals, size on crystals.
 - [Larder World roadmap](../../Reports/larder-world-roadmap-2026-11-11.md), W0.
 - [food tubes](../../Reports/food-tubes-2026-11-11.md): the race start joins crystals with tubes.
+- [food flow](../../Reports/food-flow-exploration-2026-11-30/README.md): springs in the GPU engine on planet 2, the review, ten designs.
 - [one body, lab](../../Reports/lab-body-2026-11-18/README.md): a tether on marching walkers, results and recommendation.
