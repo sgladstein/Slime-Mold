@@ -335,6 +335,12 @@ impl Raids {
         for w in [&mut self.unit_way, &mut self.food_way, &mut self.lure_way].into_iter().flatten() {
             w.settle();
         }
+        // The raid about to march waits on its way too (12-01: a league
+        // save at 4:45 on step 4 Hard refused "the enum variant
+        // Way::Building cannot be serialized").
+        if let Some((_, w)) = &mut self.pending {
+            w.settle();
+        }
     }
 }
 
