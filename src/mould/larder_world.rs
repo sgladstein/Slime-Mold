@@ -84,6 +84,7 @@ mod autocast;
 mod trample;
 mod gear;
 mod rescue;
+mod endless;
 mod fallen;
 mod ledger;
 mod wall_snap;
@@ -109,6 +110,7 @@ pub use stand::{Heart, Stand, StandRules};
 pub use origin::{OriginRules, OriginState};
 pub use twist::{Twist, TwistNow, TwistRules};
 pub use rescue::{Rescue, RescueRules};
+pub use endless::{Endless, EndlessRules, Phase as EndlessPhase};
 pub use fallen::BodyRules;
 pub use levels::{apply_levels, crystal_levels, LevelRules};
 pub use strikers::{StrikerRules, Strikers};
@@ -766,6 +768,9 @@ pub struct Game<W: World> {
     /// dug in; None off a rescue planet.
     #[serde(default)]
     pub rescue: Option<Rescue>,
+    /// The endless mode under way (`endless.rs`, `Rules::endless`): its
+    /// beacon and waves; None off the mode or before its first second.
+    pub endless: Option<Endless>,
     /// The last-stand heart (`stand.rs`).
     pub stand: Stand,
     /// The origin (`origin.rs`), the heart that is the planet's win.
@@ -992,6 +997,7 @@ impl<W: World> Game<W> {
             starfall: Starfall::new(seed),
             cores: Cores::default(),
             rescue: None,
+            endless: None,
             stand: Stand::default(),
             origin: OriginState::default(),
             rendered: 0.0,

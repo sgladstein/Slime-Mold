@@ -60,6 +60,7 @@ pub mod big;
 pub mod bodies;
 pub mod campaign;
 pub mod dps;
+pub mod endless_map;
 pub mod fever;
 pub mod bullets;
 pub mod guns;

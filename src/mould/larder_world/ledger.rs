@@ -180,7 +180,7 @@ impl Paid {
             Kind::Pump => Paid::Pump,
             Kind::Wall { .. } => Paid::Wall,
             Kind::Turret | Kind::Mortar | Kind::Sprayer | Kind::Hunter => Paid::Turret,
-            Kind::Lure | Kind::Outpost | Kind::Siren => Paid::Building,
+            Kind::Lure | Kind::Outpost | Kind::Siren | Kind::Beacon => Paid::Building,
         }
     }
     /// Lost to the slime rather than bought: not a choice of the player's.

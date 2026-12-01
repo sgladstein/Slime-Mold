@@ -237,7 +237,11 @@ mod tests {
         // Options page's World detail, for the bench and films at a size;
         // the same picture of the world at fewer pixels, not a switch).
         const PERF_TOOLS: &str = "detail";
-        let tools: Vec<&str> = TOOLS.split(' ').chain(ENGINE_TOOLS.split(' ')).chain(LAB_TOOLS.split(' ')).chain(BOT_TOOLS.split(' ')).chain(VIEWER_TOOLS.split(' ')).chain(PERF_TOOLS.split(' ')).collect();
+        // The endless mode's key (`endless=SEED`, 12-01: the main menu's
+        // Endless game on that seed, as `run=` sets up a run; a round, not
+        // a switch).
+        const ENDLESS_TOOLS: &str = "endless";
+        let tools: Vec<&str> = TOOLS.split(' ').chain(ENDLESS_TOOLS.split(' ')).chain(ENGINE_TOOLS.split(' ')).chain(LAB_TOOLS.split(' ')).chain(BOT_TOOLS.split(' ')).chain(VIEWER_TOOLS.split(' ')).chain(PERF_TOOLS.split(' ')).collect();
         let declared: Vec<&str> = SWITCHES.iter().flat_map(|s| s.choices.iter()).flat_map(|c| c.keys.iter()).filter_map(|(k, _)| k.strip_prefix(WINDOW_KEY)).collect();
         for k in keys {
             if WINDOW_KEYS.contains(&k) {

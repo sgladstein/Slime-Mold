@@ -1540,6 +1540,24 @@ impl App {
                 self.start()?;
                 self.paused = false;
             }
+            // The endless mode (2026-12-01): planet 1's kit on the mode's
+            // map, held round a beacon (`Run::endless`). A run under way
+            // waits aside, saves and all, and comes back after.
+            StartEvent::Endless => {
+                let Some((base, _)) = self.base.clone() else { return Ok(false) };
+                let Some(menu) = self.menu.take() else { return Ok(false) };
+                let seed = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(1, |d| d.as_secs());
+                let r = Run::endless(seed);
+                if !self.endless_on() {
+                    self.held_run = self.run.take();
+                }
+                self.args = run_args(&base, &menu, &r);
+                self.run = Some(r);
+                self.round = self.args.round;
+                self.parked = Some(menu);
+                self.start()?;
+                self.paused = false;
+            }
             StartEvent::NextLevel if self.fielding() => self.close_loadouts(),
             StartEvent::EndRun if self.fielding() => self.close_loadouts(),
             StartEvent::NextLevel if self.ranging() => {
@@ -2116,6 +2134,11 @@ impl App {
     /// last good save.
     pub(super) fn save_run(&mut self) {
         let Some(p) = self.run_file.clone() else { return };
+        // An endless game is not saved, and a run held aside meanwhile
+        // keeps its own save (`App::held_run`).
+        if self.endless_on() {
+            return;
+        }
         // The run in the shop, or as it landed on the planet being played;
         // the loadout panel's copy is the window's until it closes.
         let live = self.run.as_ref().filter(|r| !r.over && !r.range && !r.field).or(self.args.run.as_ref().filter(|r| !r.over && self.run.is_some()));
@@ -2148,6 +2171,11 @@ impl App {
         self.save_run();
     }
 
+    /// An endless game is the window's run now (`Run::endless`).
+    pub(super) fn endless_on(&self) -> bool {
+        self.run.as_ref().is_some_and(|r| r.endless)
+    }
+
     /// The end screen's carry-on in a run: the level's verdict goes to the
     /// run (a win's points and the next planet; a loss ends it), then the
     /// shop, or the main menu with the run's line when it is over. With
@@ -2155,6 +2183,21 @@ impl App {
     pub(super) fn carry_on(&mut self) -> Result<(), String> {
         let Some(v) = self.mission.as_ref().and_then(|t| t.verdict) else { return Ok(()) };
         let Some(mut r) = self.args.run.clone() else { return Ok(()) };
+        // The endless mode has no next planet: its end is the waves held.
+        if r.endless {
+            let held = self.game.as_ref().and_then(|g| g.endless.as_ref()).map_or(0, |e| e.held);
+            if self.base.is_none() {
+                println!("larder-world: the endless game is over: {held} waves held");
+                self.args.run = None;
+                self.run = self.held_run.take();
+                return Ok(());
+            }
+            self.back_to_menu()?;
+            if let Some(m) = self.menu.as_mut() {
+                m.notice = Some(format!("Endless: the beacon fell after {held} wave{} held", if held == 1 { "" } else { "s" }));
+            }
+            return Ok(());
+        }
         // What the squad took from starfall and boss cores (`Game::starfall`).
         r.found(self.game.as_ref().map_or(0, |g| g.starfall.earned()));
         // The slime that ended a lost planet, for the Past runs page.
@@ -2267,6 +2310,11 @@ impl App {
     /// screen's Main menu).
     pub(super) fn back_to_menu(&mut self) -> Result<(), String> {
         self.save_replay();
+        // Out of an endless game: it is over, and a run held aside comes
+        // back (`StartEvent::Endless`).
+        if self.endless_on() {
+            self.run = self.held_run.take();
+        }
         self.set_armory(false);
         // Out of the slime viewer: the look as saved, not as left.
         if self.viewer.take().is_some() {

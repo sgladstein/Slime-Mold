@@ -423,6 +423,8 @@ fn sprite_kind(k: Kind) -> Option<u32> {
         Kind::Sprayer => Some(8),
         // The turret's base under a hunter's long barrel and scope.
         Kind::Hunter => Some(9),
+        // The endless mode's beacon wears the old larder's sprite.
+        Kind::Beacon => Some(LARDER_SPRITE),
         // Drawn as a line, not a sprite.
         Kind::Wall { .. } => None,
     }
@@ -1177,6 +1179,10 @@ struct App {
     /// The roguelike run under way, between its levels too (`args.run` is
     /// the level being played; this is the run itself, in the shop).
     run: Option<Run>,
+    /// A run under way kept aside while an endless game plays in `run`
+    /// (`StartEvent::Endless`), back when it ends; its saves are left
+    /// alone meanwhile (`App::endless_on`).
+    held_run: Option<Run>,
     /// The gun range's armory, between rounds too (`args.range` is the
     /// one the round was armed from).
     range: Option<Run>,
@@ -1255,6 +1261,7 @@ impl App {
             gun_rolls: 0,
             ammo_rolls: 0,
             run: args.run.clone(),
+            held_run: None,
             range: args.range.clone(),
             armory: false,
             trial: None,
@@ -1471,6 +1478,7 @@ impl App {
         }
         let made = match level.map(|l| l.ground) {
             Some(RunGround::Made(m)) => Some(m),
+            Some(RunGround::Endless { seed }) => Some(slime_mould::mould::endless_map::map(seed)),
             _ => None,
         };
         // Engine keys last, over the race world's and the mission's tier
@@ -2917,6 +2925,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 args.run = Some(r);
             }
             "range" => args.range = Some(Run::range(v.parse()?)),
+            // `endless=SEED`: the endless mode on that seed (`Run::endless`).
+            "endless" => args.run = Some(Run::endless(v.parse()?)),
             "dev" => args.dev = v != "0",
             // `viewer=PLANET`: the slime viewer on that planet's slime
             // (`viewer.cmd` gives 1).
