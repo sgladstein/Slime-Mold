@@ -2523,39 +2523,55 @@ fn ngather(@builtin(global_invocation_id) gid: vec3<u32>) {
 }
 
 // One turn of the spread, from block `src` into block `dst` of the cells'
-// blocks (0 the gathered one, 1 and 2 the turns'), a thread a cell.
-fn nturn(i: u32, src: u32, dst: u32) {
+// blocks (0 the gathered one, 1 and 2 the turns'), a workgroup a 16 x 16
+// tile of cells, as `trail`'s (`TRAIL_TILE`): the tile and its one-cell
+// rim read once into `news_tile`, then each cell takes the max of its own
+// and its eight from there. Each cell read its eight itself until
+// 2026-12-01 (the performance thread), nine atomic loads a cell with
+// news; on the 1070 `nspread` and `nab` were 6.3% of planet 11's GPU
+// step. Off the dish the tile holds 0, which no max takes, as the cell
+// skipped those neighbours before; whole numbers, so the same result.
+var<workgroup> news_tile: array<u32, 324>;
+fn nturn(wg: u32, li: u32, src: u32, dst: u32) {
     let c = P.w * P.h;
-    let v = atomicLoad(&news[P.n + src * c + i]);
+    let tiles = (P.w + TRAIL_TILE - 1u) / TRAIL_TILE;
+    let x0 = (wg % tiles) * TRAIL_TILE;
+    let y0 = (wg / tiles) * TRAIL_TILE;
+    for (var k = li; k < TRAIL_RIM * TRAIL_RIM; k += 256u) {
+        let gx = x0 + k % TRAIL_RIM;
+        let gy = y0 + k / TRAIL_RIM;
+        var v = 0u;
+        if (gx >= 1u && gy >= 1u && gx <= P.w && gy <= P.h) { v = atomicLoad(&news[P.n + src * c + (gy - 1u) * P.w + gx - 1u]); }
+        news_tile[k] = v;
+    }
+    workgroupBarrier();
+    let x = x0 + li % TRAIL_TILE; let y = y0 + li / TRAIL_TILE;
+    if (x >= P.w || y >= P.h) { return; }
+    let k = (y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u;
+    let v = news_tile[k];
     var best = v;
     if (v > 0u) {
-        let x = i32(i % P.w); let y = i32(i / P.w);
         for (var q = 0u; q < 8u; q++) {
             let d = NEIGH8[q];
-            let nx = x + d.x; let ny = y + d.y;
-            if (nx < 0 || ny < 0 || nx >= i32(P.w) || ny >= i32(P.h)) { continue; }
-            best = max(best, atomicLoad(&news[P.n + src * c + u32(ny) * P.w + u32(nx)]));
+            best = max(best, news_tile[u32(i32(k) + d.y * i32(TRAIL_RIM) + d.x)]);
         }
     }
-    atomicStore(&news[P.n + dst * c + i], best);
+    atomicStore(&news[P.n + dst * c + y * P.w + x], best);
 }
 
 @compute @workgroup_size(256)
-fn nspread(@builtin(global_invocation_id) gid: vec3<u32>) {
-    if (gid.x >= P.w * P.h) { return; }
-    nturn(gid.x, 0u, 1u);
+fn nspread(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
+    nturn(wg.x, li, 0u, 1u);
 }
 
 @compute @workgroup_size(256)
-fn nab(@builtin(global_invocation_id) gid: vec3<u32>) {
-    if (gid.x >= P.w * P.h) { return; }
-    nturn(gid.x, 1u, 2u);
+fn nab(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
+    nturn(wg.x, li, 1u, 2u);
 }
 
 @compute @workgroup_size(256)
-fn nba(@builtin(global_invocation_id) gid: vec3<u32>) {
-    if (gid.x >= P.w * P.h) { return; }
-    nturn(gid.x, 2u, 1u);
+fn nba(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
+    nturn(wg.x, li, 2u, 1u);
 }
 
 @compute @workgroup_size(256)
@@ -2954,16 +2970,65 @@ fn laid_by(s: u32, j: u32, all: f32) -> f32 {
     return l;
 }
 
+// The trail's 3 x 3 spread reads every cell's trail after this tick's
+// deposit nine times, once for itself and once for each neighbour, and the
+// deposit is the costly part: `counted` and `laid` read the deposit
+// counters (atomics, which skip the GPU's first cache) block by block. So
+// a workgroup takes a 16 x 16 tile of cells (`TRAIL_TILE`), works out each
+// value once for the tile and its one-cell rim into workgroup memory, and
+// each cell sums its 3 x 3 from there, in the same order with the same
+// terms, so the result is the same to the bit (2026-12-01, the performance
+// thread: on the 1070 the trail pass was 19% of planet 11's GPU step and
+// 26% of planet 12's, the most of any pass there). The same tiling as
+// `rows` below.
+const TRAIL_TILE: u32 = 16u;
+const TRAIL_RIM: u32 = 18u;
+// Tile cell k (k = row x TRAIL_RIM + column, the rim included): on the
+// agar or not, each species' trail after the deposit (`[4k + s]`; the one
+// trail in `[4k]` with no species), the germ's and the alarm's.
+var<workgroup> trail_on: array<u32, 324>;
+var<workgroup> trail_v: array<f32, 1296>;
+var<workgroup> trail_g: array<f32, 324>;
+var<workgroup> trail_a: array<f32, 324>;
 @compute @workgroup_size(256)
-fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let i = gid.x;
+fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
     let c = P.w * P.h;
-    if (i >= c) { return; }
+    let tiles = (P.w + TRAIL_TILE - 1u) / TRAIL_TILE;
+    let x0 = (wg.x % tiles) * TRAIL_TILE;
+    let y0 = (wg.x / tiles) * TRAIL_TILE;
     // The germ spreads as the trail does, with its own keep; so does the
     // alarm (the germ fields' second block), with each waking walker's
     // relay laid first (the CPU adds them in `life_step`, before the spread).
     let germs = P.sick_steps > 0u;
     let al = alarms();
+    let capped = P.cap > 0u;
+    // The tile's values, off the dish and off the agar left unset: only a
+    // cell inside the rim sums, and only its neighbours on the agar.
+    for (var k = li; k < TRAIL_RIM * TRAIL_RIM; k += 256u) {
+        let gx = x0 + k % TRAIL_RIM;
+        let gy = y0 + k / TRAIL_RIM;
+        var on = 0u;
+        if (gx >= 1u && gy >= 1u && gx <= P.w && gy <= P.h) {
+            let j = (gy - 1u) * P.w + gx - 1u;
+            on = agar[j];
+            if (on != 0u) {
+                var all = 0.0;
+                if (capped) { all = counted(j); }
+                if (nsp() == 0u) {
+                    trail_v[4u * k] = trail_in[j] + laid(0u, j, all);
+                } else {
+                    for (var s = 0u; s < nsp(); s++) { trail_v[4u * k + s] = sp_in[s * c + j] + laid_by(s, j, all); }
+                }
+                if (germs) { trail_g[k] = germ_in[j] + P.sick_dep * f32(atomicLoad(&gdep[j])); }
+                if (al) { trail_a[k] = germ_in[c + j] + P.relay * f32(atomicLoad(&gdep[c + j])); }
+            }
+        }
+        trail_on[k] = on;
+    }
+    workgroupBarrier();
+    let x = x0 + li % TRAIL_TILE; let y = y0 + li / TRAIL_TILE;
+    if (x >= P.w || y >= P.h) { return; }
+    let i = y * P.w + x;
     // A pile is reached once tube lies on it: the CPU marks it at the end
     // of a tick from that tick's trail, which is this tick's `trail_in`, so
     // the scent pass below lays this tick's food as the CPU's next tick does.
@@ -2978,7 +3043,6 @@ fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
         for (var q = 0u; q < eaters && g > 0.0; q++) { g = max(g - P.graze_eat, 0.0); }
         grass[i] = g + P.graze_regrow * (1.0 - g);
     }
-    let x = i % P.w; let y = i / P.w;
     var gone = agar[i] == 0u || x == 0u || y == 0u || x + 1u == P.w || y + 1u == P.h;
     // The right mouse wipes trail and germ, as the looks report's knife.
     if (!gone && P.wipe != 0u) {
@@ -3084,19 +3148,16 @@ fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
         crust_step(i, 0.0);
         return;
     }
-    let capped = P.cap > 0u;
     var gsum = 0.0; var asum = 0.0; var n = 0.0;
     if (nsp() == 0u) {
         var sum = 0.0;
         for (var dy = 0u; dy < 3u; dy++) {
             for (var dx = 0u; dx < 3u; dx++) {
-                let j = (y + dy - 1u) * P.w + x + dx - 1u;
-                if (agar[j] != 0u) {
-                    var all = 0.0;
-                    if (capped) { all = counted(j); }
-                    sum += trail_in[j] + laid(0u, j, all);
-                    if (germs) { gsum += germ_in[j] + P.sick_dep * f32(atomicLoad(&gdep[j])); }
-                    if (al) { asum += germ_in[c + j] + P.relay * f32(atomicLoad(&gdep[c + j])); }
+                let k = (y - y0 + dy) * TRAIL_RIM + x - x0 + dx;
+                if (trail_on[k] != 0u) {
+                    sum += trail_v[4u * k];
+                    if (germs) { gsum += trail_g[k]; }
+                    if (al) { asum += trail_a[k]; }
                     n += 1.0;
                 }
             }
@@ -3113,13 +3174,11 @@ fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
         var sums = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
         for (var dy = 0u; dy < 3u; dy++) {
             for (var dx = 0u; dx < 3u; dx++) {
-                let j = (y + dy - 1u) * P.w + x + dx - 1u;
-                if (agar[j] != 0u) {
-                    var all = 0.0;
-                    if (capped) { all = counted(j); }
-                    for (var s = 0u; s < nsp(); s++) { sums[s] += sp_in[s * c + j] + laid_by(s, j, all); }
-                    if (germs) { gsum += germ_in[j] + P.sick_dep * f32(atomicLoad(&gdep[j])); }
-                    if (al) { asum += germ_in[c + j] + P.relay * f32(atomicLoad(&gdep[c + j])); }
+                let k = (y - y0 + dy) * TRAIL_RIM + x - x0 + dx;
+                if (trail_on[k] != 0u) {
+                    for (var s = 0u; s < nsp(); s++) { sums[s] += trail_v[4u * k + s]; }
+                    if (germs) { gsum += trail_g[k]; }
+                    if (al) { asum += trail_a[k]; }
                     n += 1.0;
                 }
             }
