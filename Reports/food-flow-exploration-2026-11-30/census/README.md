@@ -23,3 +23,19 @@ git apply Reports\food-flow-exploration-2026-11-30\census\springs-census.patch
 cargo build --release --locked --bin larder-world
 powershell -ExecutionPolicy Bypass -File Reports\food-flow-exploration-2026-11-30\census\census.ps1
 ```
+
+## The keep census (12-01)
+
+[`keep.ps1`](keep.ps1) checks the fix for the ceiling's collapse (Scott's
+yes, 12-01 04:11Z: `Rules::ceiling_keep`, a crystal nobody guards is kept
+while 8 of its cells are covered) against the rule before it
+(`set=ceiling_keep=0`), on the same slime types, three run seeds each:
+
+```
+git fetch origin claude/project-thread-du0n6i
+git worktree add --detach ..\slime-keep FETCH_HEAD
+cd ..\slime-keep
+git apply Reports\slime-behaviour-plan-2026-11-30\raw\behave-counter.patch
+cargo build --release --locked --bin larder-world
+powershell -ExecutionPolicy Bypass -File Reports\food-flow-exploration-2026-11-30\census\keep.ps1
+```
