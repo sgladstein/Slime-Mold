@@ -25,7 +25,7 @@ import numpy as np
 P = ["expand", "fortify", "harvest", "attack", "fallback"]
 SC = ["mould", "grow", "kill", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "standing"]
 PIPS = {"safe": 0, "fair": 1, "hard": 2}
-H = 12  # thoughts: 60 s
+H = int(os.environ.get("FIT_H", 12))  # thoughts (12: 60 s); FIT_H to try others
 # `--won`: the outcome is whether the planet was won (11-30 round two; the
 # 60 s slime change of round one moved the bot's postures little and won
 # nothing on curve 86b8401d, 58-58).

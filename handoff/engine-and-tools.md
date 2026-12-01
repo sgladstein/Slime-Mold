@@ -233,6 +233,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   soldiers_lost (Scott's worry: teaching it to run away). Found on the
   way: a save with a raid's way still building failed ("Way::Building
   cannot be serialized"); `Raids::settle_ways` now settles `pending`.
+- **Posture refit, round three** (12-01, explore2's 324 rows on
+  ac3a467f, seeds 4-12, plus 9765c835's): held out by seed, the model's
+  pick beat the rule's on 7 of 12 seeds at 60 s, 8 of 12 at 120 s
+  (`FIT_H=24`, mean +0.17), 9 of 12 at 180 s (`FIT_H=36`, +0.13); with
+  `--won`, no better than the rule. Not built in: 9 of 12 is p 0.15 on a
+  sign test, and round one's 3-of-3 held-out gain played 58-58 on the
+  curve. `learn=0.05` (round one's weights) stays as it is.
 - **League speed** (11-30, branch `claude/project-thread-ue5xye-speed`):
   the same games faster. `Sense` keeps its grid and row sums while the
   GPU grid is unchanged (`GpuWorld::held_grid_id`), `mass_near` sums row
