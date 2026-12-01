@@ -19,7 +19,9 @@ second just to live.
 > section 7 is replaced by the one in gpu-prototype.md; the numbers below
 > are left as they were.
 > Batch 7 (12-01 evening, six paired maps) then withdrew the far-crystal
-> finding: left alone, springs with today's pace held as much ground as today. The doc for Scott:
+> finding: left alone, springs with today's pace held as much ground as today.
+> Scott then picked the same check on every slime type (card, 02:54Z); its
+> kit for his PC is in [census/](census/README.md). The doc for Scott:
 > [Could the slime's size come from food?](https://claude.ai/artifact/XkXch3q1DsQggJeMS5P4pq).
 >
 > Also here: the brief the research agents worked from ([brief.md](brief.md)),
