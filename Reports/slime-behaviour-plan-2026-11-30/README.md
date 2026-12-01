@@ -165,6 +165,35 @@ The build (pull request after this report's second one), all on in the run:
   its hunger, and the Sprawler's shuttle spares a fed walker within
   `SHUTTLE_FREE` (4) sensor reaches of a free crystal.
 
+## Part two, parked (2026-11-30, night)
+
+Built on #1015 ([`raw/part-two.patch`](raw/part-two.patch), not landed):
+a held word a pile the CPU writes each second (`World::set_held`), so a
+crystal the slime does not hold lays its full scent (`pile_dim`) and
+specks aim only at crystals it does not hold (`roam_pick`); and an
+unguarded crystal needs at most 40 covered cells to take, 20 to keep
+(`CEILING_UNGUARDED_MOST`). Planet 2 alone, two run seeds, 10 minutes
+(logs every 30 s in [`raw/part-two/`](raw/part-two/)):
+
+| Run | Seed 1796057728: charge held 5:00 / 10:00, walkers 10:00 | Seed 1796057729 (22 crystals): 5:00 / 10:00, walkers 10:00 |
+|---|---|---|
+| main before #1015 | 34% / 2 crystals, 46.2k | 56% / 32%, 45.1k |
+| #1015 | 72% / 70%, 67.3k | 57% / 48%, 56.2k |
+| part two | 95% / 99%, 66.5k | 64% / 16%, 32.3k |
+| part two, no cap | | 63% / 14%, 34.0k |
+| part two, no full scent | | 61% / 13%, 26.3k |
+| part two, specks as before | | 93% / 14%, 36.7k |
+
+On the second seed every arm with any two of the three pieces fell apart
+between 5:00 and 7:00: it lost six or more crystals within about ten
+seconds, its ceiling fell under it, upkeep rose to x1.53 and it starved
+from about 45,000 walkers to 26,000 to 36,000, never retaking the big
+crystals. No one piece is the cause; together they make the held set
+flip faster, which sets off the ceiling's fall. Parked rather than tuned,
+since Scott's 21:58Z ask to explore a food economy (crystals as springs,
+[`../food-flow-exploration-2026-11-30/`](../food-flow-exploration-2026-11-30/README.md))
+would replace the ceiling whose fall drives the spiral.
+
 ## The plan, in outline
 
 The full plan is the doc and its copy [`plan.md`](plan.md); its section

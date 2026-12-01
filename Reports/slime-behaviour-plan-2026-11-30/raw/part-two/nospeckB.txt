@@ -1,0 +1,192 @@
+  behave t 30 s: alive 28220, cap 28363 (ceiling 62227), capcount 28220 ready-now 389 ready-banked 389, room 143; specks 1207; explorers <200 588 <400 1400; fed >= 0.90 2663; crystals touched 17 of 22
+  behave crystals t 30 s: 0:321 1:458 2:21 3:0 4:0 5:7 6:0 7:24 8:48 9:14 10:0 11:0 12:0 13:42 14:7 15:0 16:62 17:88 18:80 19:0 20:61 21:68
+  behave specks t 30 s: trip <=1 0 2-10 24 11-100 256 >100 927; median distance to aim 152 fine cells; aims 0:193 1:47 2:34 3:3 4:185 5:2 6:8 7:1 8:12 9:89 10:6 13:11 14:107 16:146 17:120 18:14 20:229; born in last second 44 (steps a second 30)
+  behave risk t 30 s: energy 0 0, under 0.1 0; news older than 150 steps 3512
+  behave births t 30 s: born 44 of pace 141 (0.31); slot free 0.383; tries a second 1641; cell free (estimate) 0.027
+  behave trips t 30 s: started 137, timing out 55; so far started 2288, timed out at most 1444 (63%); crystals HH.....HlH...Hl.lHH.l. (H held, l lost, . never); charge held 59%
+  ceiling t 30 s: slime 28220, holds 7 crystals, charge 1667136 x 0.04, ceiling 62227 (landed 26274), upkeep x1.00
+  ceiling crystals t 30 s: 0* 138/805 100%, 1* 271/1047 100%, 2 3/571 100%, 3 3/147 100%, 5 2/205 100%, 7* 28/713 100%, 8 15/257 100%, 9* 22/713 100%, 10 3/239 100%, 13* 46/397 100%, 14 17/545 100%, 16 23/313 100%, 17* 55/377 100%, 18* 49/397 100%, 20 23/805 100%, 21 14/205 100%
+  behave t 60 s: alive 29441, cap 29590 (ceiling 78371), capcount 29441 ready-now 392 ready-banked 392, room 149; specks 1413; explorers <200 344 <400 952; fed >= 0.90 1594; crystals touched 22 of 22
+  behave crystals t 60 s: 0:7 1:1165 2:7 3:51 4:0 5:3 6:0 7:72 8:25 9:20 10:13 11:8 12:11 13:225 14:2 15:9 16:8 17:8 18:218 19:0 20:13 21:8
+  behave specks t 60 s: trip <=1 19 2-10 12 11-100 226 >100 1156; median distance to aim 98 fine cells; aims 0:162 1:28 2:1 3:18 4:184 5:34 7:7 8:39 9:36 10:45 11:1 12:24 13:33 14:276 16:131 17:235 18:44 20:89 21:26; born in last second 89 (steps a second 30)
+  behave risk t 60 s: energy 0 0, under 0.1 10; news older than 150 steps 2824
+  behave births t 60 s: born 89 of pace 147 (0.60); slot free 0.373; tries a second 1669; cell free (estimate) 0.053
+  behave trips t 60 s: started 69, timing out 81; so far started 4503, timed out at most 3187 (71%); crystals HH.l.l.HHH.H.HH.llH.HH (H held, l lost, . never); charge held 75%
+  ceiling t 60 s: slime 29441, holds 11 crystals, charge 2114528 x 0.04, ceiling 78371 (landed 26274), upkeep x1.00
+  ceiling crystals t 60 s: 0* 33/805 100%, 1* 290/1047 100%, 2 5/571 100%, 3 13/147 100%, 5 10/205 100%, 7* 41/713 100%, 8* 27/257 100%, 9* 57/713 100%, 10 13/239 100%, 11* 14/205 100%, 12 6/205 100%, 13* 92/397 100%, 14* 33/545 100%, 15 3/295 100%, 16 12/313 100%, 17 12/377 100%, 18* 75/397 100%, 20* 22/805 100%, 21* 20/205 100%
+  behave t 90 s: alive 30477, cap 30631 (ceiling 78371), capcount 30477 ready-now 309 ready-banked 309, room 154; specks 1438; explorers <200 543 <400 1005; fed >= 0.90 1627; crystals touched 22 of 22
+  behave crystals t 90 s: 0:14 1:593 2:3 3:53 4:0 5:9 6:0 7:235 8:70 9:4 10:17 11:13 12:5 13:39 14:8 15:19 16:10 17:6 18:583 19:0 20:40 21:24
+  behave specks t 90 s: trip <=1 4 2-10 19 11-100 190 >100 1225; median distance to aim 91 fine cells; aims 0:121 1:21 3:14 4:88 5:80 7:4 8:57 9:31 10:33 11:4 12:55 13:79 14:192 16:226 17:291 18:40 20:61 21:41; born in last second 31 (steps a second 30)
+  behave risk t 90 s: energy 0 0, under 0.1 30; news older than 150 steps 5605
+  behave births t 90 s: born 31 of pace 152 (0.20); slot free 0.365; tries a second 1688; cell free (estimate) 0.018
+  behave trips t 90 s: started 61, timing out 61; so far started 6872, timed out at most 5164 (75%); crystals HH.l.l.HHH.H.HH.llH.HH (H held, l lost, . never); charge held 75%
+  ceiling t 90 s: slime 30477, holds 11 crystals, charge 2114528 x 0.04, ceiling 78371 (landed 26274), upkeep x1.00
+  ceiling crystals t 90 s: 0* 39/805 100%, 1* 193/1047 100%, 2 2/571 100%, 3 13/147 100%, 5 7/205 100%, 7* 86/713 100%, 8* 52/257 100%, 9* 43/713 100%, 10 7/239 100%, 11* 18/205 100%, 12 3/205 100%, 13* 38/397 100%, 14* 30/545 100%, 15 5/295 100%, 16 13/313 100%, 17 4/377 100%, 18* 184/397 100%, 20* 36/805 100%, 21* 23/205 100%
+  behave t 100 s: alive 30827, cap 30983 (ceiling 67994), capcount 30827 ready-now 125 ready-banked 125, room 156; specks 1499; explorers <200 471 <400 1033; fed >= 0.90 1021; crystals touched 22 of 22
+  behave crystals t 100 s: 0:14 1:306 2:1 3:0 4:1 5:0 6:6 7:15 8:112 9:98 10:9 11:5 12:1 13:55 14:62 15:1 16:149 17:61 18:249 19:0 20:249 21:228
+  behave specks t 100 s: trip <=1 1 2-10 22 11-100 315 >100 1161; median distance to aim 88 fine cells; aims 0:87 1:23 3:15 4:103 5:113 7:5 8:40 9:30 10:54 11:17 12:47 13:70 14:221 16:250 17:301 18:32 20:35 21:56; born in last second 79 (steps a second 30)
+  behave risk t 100 s: energy 0 1, under 0.1 1046; news older than 150 steps 304
+  behave births t 100 s: born 79 of pace 154 (0.51); slot free 0.363; tries a second 1360; cell free (estimate) 0.058
+  behave trips t 100 s: started 85, timing out 87; so far started 7787, timed out at most 5914 (76%); crystals lH.H.l.HHH.l.Hl.HHH.HH (H held, l lost, . never); charge held 65%
+  ceiling t 100 s: slime 30827, holds 11 crystals, charge 1821632 x 0.04, ceiling 67994 (landed 26274), upkeep x1.00
+  ceiling crystals t 100 s: 0 10/805 100%, 1* 213/1047 100%, 2 1/571 100%, 3* 9/147 100%, 5 11/205 100%, 6 2/445 100%, 7* 32/713 100%, 8* 57/257 100%, 9* 52/713 100%, 10 6/239 100%, 11 7/205 100%, 12 4/205 100%, 13* 33/397 100%, 14 18/545 100%, 15 2/295 100%, 16* 56/313 100%, 17* 42/377 100%, 18* 77/397 100%, 20* 103/805 100%, 21* 57/205 100%
+  behave t 130 s: alive 31627, cap 31787 (ceiling 75227), capcount 31627 ready-now 568 ready-banked 568, room 160; specks 1407; explorers <200 663 <400 1632; fed >= 0.90 2246; crystals touched 22 of 22
+  behave crystals t 130 s: 0:10 1:651 2:1 3:55 4:0 5:3 6:1 7:30 8:3 9:20 10:74 11:26 12:0 13:93 14:11 15:0 16:10 17:63 18:655 19:0 20:119 21:54
+  behave specks t 130 s: trip <=1 8 2-10 10 11-100 294 >100 1095; median distance to aim 76 fine cells; aims 0:39 1:8 3:9 4:70 5:100 7:12 8:73 9:11 10:74 11:38 12:71 13:141 14:129 16:183 17:258 18:24 20:73 21:94; born in last second 75 (steps a second 30)
+  behave risk t 130 s: energy 0 326, under 0.1 1816; news older than 150 steps 3098
+  behave births t 130 s: born 75 of pace 158 (0.47); slot free 0.357; tries a second 1712; cell free (estimate) 0.044
+  behave trips t 130 s: started 98, timing out 69; so far started 10185, timed out at most 7996 (79%); crystals HH.l.l.HHH.l.Hl.HlH.HH (H held, l lost, . never); charge held 72%
+  ceiling t 130 s: slime 31627, holds 10 crystals, charge 2015424 x 0.04, ceiling 75227 (landed 26274), upkeep x1.00
+  ceiling crystals t 130 s: 0* 48/805 100%, 1* 173/1047 100%, 2 6/571 100%, 3 11/147 100%, 4 1/333 100%, 5 9/205 100%, 6 1/445 100%, 7* 98/713 100%, 8* 27/257 100%, 9* 43/713 100%, 10 18/239 100%, 11 13/205 100%, 12 4/205 100%, 13* 48/397 100%, 14 22/545 100%, 15 2/295 100%, 16* 38/313 100%, 17 21/377 100%, 18* 181/397 100%, 20* 105/805 100%, 21* 56/205 100%
+  behave t 160 s: alive 32388, cap 32551 (ceiling 70334), capcount 32388 ready-now 96 ready-banked 96, room 163; specks 1751; explorers <200 875 <400 1687; fed >= 0.90 1604; crystals touched 22 of 22
+  behave crystals t 160 s: 0:4 1:264 2:9 3:0 4:0 5:14 6:0 7:7 8:9 9:20 10:3 11:135 12:45 13:105 14:4 15:28 16:54 17:5 18:236 19:8 20:700 21:107
+  behave specks t 160 s: trip <=1 4 2-10 35 11-100 269 >100 1443; median distance to aim 77 fine cells; aims 0:26 1:4 2:10 3:39 4:135 5:246 6:3 7:20 8:116 9:36 10:92 11:69 12:62 13:87 14:70 16:221 17:198 18:58 20:95 21:164; born in last second 81 (steps a second 30)
+  behave risk t 160 s: energy 0 41, under 0.1 1235; news older than 150 steps 2228
+  behave births t 160 s: born 81 of pace 162 (0.50); slot free 0.351; tries a second 1010; cell free (estimate) 0.080
+  behave trips t 160 s: started 125, timing out 71; so far started 12833, timed out at most 9807 (76%); crystals lHlH.l.HHHlH.HH.HlH.HH (H held, l lost, . never); charge held 67%
+  ceiling t 160 s: slime 32388, holds 12 crystals, charge 1884320 x 0.04, ceiling 70334 (landed 26274), upkeep x1.00
+  ceiling crystals t 160 s: 0 11/805 100%, 1* 176/1047 100%, 2 8/571 100%, 3* 12/147 100%, 4 1/333 100%, 5 10/205 100%, 6 5/445 100%, 7* 126/713 100%, 8* 20/257 100%, 9* 59/713 100%, 10 12/239 100%, 11* 96/205 100%, 12 16/205 100%, 13* 34/397 100%, 14* 25/545 100%, 15 8/295 100%, 16* 35/313 100%, 17 11/377 100%, 18* 110/397 100%, 19 4/257 100%, 20* 153/805 100%, 21* 57/205 100%
+  behave t 190 s: alive 33905, cap 34076 (ceiling 78371), capcount 33904 ready-now 101 ready-banked 100, room 172; specks 1684; explorers <200 524 <400 1115; fed >= 0.90 987; crystals touched 22 of 22
+  behave crystals t 190 s: 0:43 1:127 2:8 3:11 4:2 5:64 6:21 7:5 8:132 9:78 10:12 11:234 12:3 13:97 14:11 15:21 16:12 17:41 18:329 19:5 20:99 21:226
+  behave specks t 190 s: trip <=1 6 2-10 15 11-100 318 >100 1345; median distance to aim 72 fine cells; aims 0:40 1:15 2:12 3:46 4:117 5:278 7:33 8:136 9:43 10:55 11:97 12:145 13:125 14:55 15:1 16:186 17:76 18:35 19:2 20:52 21:135; born in last second 102 (steps a second 30)
+  behave risk t 190 s: energy 0 0, under 0.1 1943; news older than 150 steps 772
+  behave births t 190 s: born 102 of pace 170 (0.60); slot free 0.339; tries a second 1028; cell free (estimate) 0.099
+  behave trips t 190 s: started 79, timing out 53; so far started 15695, timed out at most 12272 (78%); crystals HHHl.H.HHHlHHHlHlHH.HH (H held, l lost, . never); charge held 84%
+  ceiling t 190 s: slime 33905, holds 15 crystals, charge 2367904 x 0.04, ceiling 78371 (landed 26274), upkeep x1.00
+  ceiling crystals t 190 s: 0* 29/805 100%, 1* 199/1047 100%, 2* 24/571 100%, 3 4/147 100%, 4 3/333 100%, 5* 43/205 100%, 6 8/445 100%, 7* 20/713 100%, 8* 56/257 100%, 9* 48/713 100%, 10 12/239 100%, 11* 61/205 100%, 12* 13/205 100%, 13* 53/397 100%, 14 13/545 100%, 15* 21/295 100%, 16 26/313 100%, 17* 42/377 100%, 18* 126/397 100%, 19 4/257 100%, 20* 55/805 100%, 21* 79/205 100%
+  behave t 200 s: alive 34090, cap 34262 (ceiling 71376), capcount 34090 ready-now 1457 ready-banked 1457, room 172; specks 1742; explorers <200 640 <400 1066; fed >= 0.90 3719; crystals touched 22 of 22
+  behave crystals t 200 s: 0:14 1:549 2:1 3:0 4:0 5:19 6:42 7:289 8:53 9:159 10:3 11:361 12:8 13:34 14:29 15:5 16:15 17:11 18:1040 19:0 20:57 21:339
+  behave specks t 200 s: trip <=1 4 2-10 31 11-100 329 >100 1378; median distance to aim 71 fine cells; aims 0:26 1:12 2:13 3:45 4:133 5:343 7:27 8:124 9:33 10:72 11:111 12:161 13:100 14:73 15:1 16:180 17:81 18:19 20:47 21:141; born in last second 134 (steps a second 30)
+  behave risk t 200 s: energy 0 119, under 0.1 1938; news older than 150 steps 1911
+  behave births t 200 s: born 134 of pace 170 (0.79); slot free 0.338; tries a second 1743; cell free (estimate) 0.077
+  behave trips t 200 s: started 103, timing out 60; so far started 16673, timed out at most 13008 (78%); crystals lHlH.H.HHHHHlHHHllH.HH (H held, l lost, . never); charge held 68%
+  ceiling t 200 s: slime 34090, holds 14 crystals, charge 1912256 x 0.04, ceiling 71376 (landed 26274), upkeep x1.00
+  ceiling crystals t 200 s: 0 19/805 100%, 1* 258/1047 100%, 2 6/571 100%, 3* 11/147 100%, 4 3/333 100%, 5* 12/205 100%, 6 9/445 100%, 7* 146/713 100%, 8* 24/257 100%, 9* 67/713 100%, 10* 19/239 100%, 11* 90/205 100%, 12 4/205 100%, 13* 41/397 100%, 14* 60/545 100%, 15* 25/295 100%, 16 16/313 100%, 17 11/377 100%, 18* 255/397 100%, 19 4/257 100%, 20* 70/805 100%, 21* 97/205 100%
+  behave t 230 s: alive 35888, cap 36069 (ceiling 78371), capcount 35878 ready-now 808 ready-banked 798, room 191; specks 1585; explorers <200 688 <400 1700; fed >= 0.90 4468; crystals touched 22 of 22
+  behave crystals t 230 s: 0:244 1:239 2:0 3:0 4:44 5:3 6:20 7:65 8:114 9:62 10:18 11:717 12:37 13:64 14:175 15:173 16:15 17:14 18:292 19:27 20:36 21:156
+  behave specks t 230 s: trip <=1 6 2-10 12 11-100 222 >100 1345; median distance to aim 74 fine cells; aims 0:23 1:14 2:15 3:90 4:172 5:174 7:31 8:100 9:24 10:155 11:107 12:120 13:44 14:31 16:122 17:44 18:38 20:114 21:167; born in last second 65 (steps a second 30)
+  behave risk t 230 s: energy 0 8, under 0.1 1434; news older than 150 steps 2622
+  behave births t 230 s: born 65 of pace 179 (0.36); slot free 0.324; tries a second 1857; cell free (estimate) 0.035
+  behave trips t 230 s: started 59, timing out 96; so far started 19447, timed out at most 15307 (79%); crystals HHll.l.HHHHHlHHHllH.HH (H held, l lost, . never); charge held 78%
+  ceiling t 230 s: slime 35888, holds 13 crystals, charge 2182880 x 0.04, ceiling 78371 (landed 26274), upkeep x1.00
+  ceiling crystals t 230 s: 0* 57/805 100%, 1* 103/1047 100%, 2 16/571 100%, 3 7/147 100%, 4 9/333 100%, 5 9/205 100%, 6 12/445 100%, 7* 115/713 100%, 8* 49/257 100%, 9* 53/713 100%, 10* 22/239 100%, 11* 196/205 100%, 12 15/205 100%, 13* 74/397 100%, 14* 41/545 100%, 15* 46/295 100%, 16 11/313 100%, 17 22/377 100%, 18* 142/397 100%, 19 10/257 100%, 20* 60/805 100%, 21* 73/205 100%
+  behave t 260 s: alive 38656, cap 38851 (ceiling 78371), capcount 38646 ready-now 3042 ready-banked 3032, room 205; specks 2163; explorers <200 929 <400 1925; fed >= 0.90 9566; crystals touched 22 of 22
+  behave crystals t 260 s: 0:12 1:37 2:129 3:2 4:4 5:61 6:90 7:16 8:104 9:37 10:14 11:549 12:40 13:107 14:2 15:6 16:2 17:21 18:1159 19:4 20:60 21:385
+  behave specks t 260 s: trip <=1 0 2-10 27 11-100 290 >100 1846; median distance to aim 70 fine cells; aims 0:6 1:7 2:72 3:72 4:96 5:415 6:3 7:25 8:142 9:33 10:174 11:139 12:88 13:110 14:68 16:141 17:135 18:45 19:3 20:133 21:256; born in last second 115 (steps a second 30)
+  behave risk t 260 s: energy 0 0, under 0.1 1927; news older than 150 steps 601
+  behave births t 260 s: born 115 of pace 193 (0.59); slot free 0.303; tries a second 1863; cell free (estimate) 0.062
+  behave trips t 260 s: started 85, timing out 66; so far started 22936, timed out at most 17557 (77%); crystals HHHl.l.HHHlHHHHHllH.HH (H held, l lost, . never); charge held 85%
+  ceiling t 260 s: slime 38656, holds 14 crystals, charge 2391232 x 0.04, ceiling 78371 (landed 26274), upkeep x1.00
+  ceiling crystals t 260 s: 0* 26/805 100%, 1* 93/1047 100%, 2* 51/571 100%, 3 7/147 100%, 4 2/333 100%, 5 19/205 100%, 6 18/445 100%, 7* 42/713 100%, 8* 41/257 100%, 9* 78/713 100%, 10 9/239 100%, 11* 137/205 100%, 12* 52/205 100%, 13* 87/397 100%, 14* 28/545 100%, 15* 16/295 100%, 16 24/313 100%, 17 25/377 100%, 18* 320/397 100%, 19 5/257 100%, 20* 48/805 100%, 21* 122/205 100%
+  behave t 290 s: alive 41354, cap 41562 (ceiling 74162), capcount 41354 ready-now 4704 ready-banked 4704, room 208; specks 2158; explorers <200 1012 <400 1799; fed >= 0.90 10374; crystals touched 22 of 22
+  behave crystals t 290 s: 0:65 1:35 2:2 3:1 4:400 5:58 6:55 7:8 8:131 9:216 10:3 11:769 12:4 13:12 14:8 15:7 16:9 17:9 18:1341 19:8 20:10 21:403
+  behave specks t 290 s: trip <=1 0 2-10 17 11-100 325 >100 1816; median distance to aim 71 fine cells; aims 0:4 1:17 2:91 3:132 4:127 5:285 6:4 7:27 8:189 9:48 10:178 11:102 12:112 13:122 14:37 15:1 16:86 17:112 18:80 19:11 20:160 21:233; born in last second 139 (steps a second 30)
+  behave risk t 290 s: energy 0 146, under 0.1 2467; news older than 150 steps 2079
+  behave births t 290 s: born 139 of pace 207 (0.67); slot free 0.282; tries a second 1762; cell free (estimate) 0.079
+  behave trips t 290 s: started 102, timing out 132; so far started 26166, timed out at most 20366 (78%); crystals HHllHl.HHHlHHHHHHlH.lH (H held, l lost, . never); charge held 71%
+  ceiling t 290 s: slime 41354, holds 14 crystals, charge 1986880 x 0.04, ceiling 74162 (landed 26274), upkeep x1.00
+  ceiling crystals t 290 s: 0* 45/805 100%, 1* 133/1047 100%, 2 14/571 100%, 3 4/147 100%, 4* 131/333 100%, 5 14/205 100%, 6 14/445 100%, 7* 40/713 100%, 8* 43/257 100%, 9* 161/713 100%, 10 10/239 100%, 11* 174/205 100%, 12* 13/205 100%, 13* 34/397 100%, 14* 33/545 100%, 15* 20/295 100%, 16* 18/313 100%, 17 21/377 100%, 18* 350/397 100%, 19 12/257 100%, 20 12/805 100%, 21* 115/205 100%
+  behave t 300 s: alive 42563, cap 42777 (ceiling 78371), capcount 42561 ready-now 5824 ready-banked 5822, room 216; specks 2168; explorers <200 1085 <400 2272; fed >= 0.90 12635; crystals touched 22 of 22
+  behave crystals t 300 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 300 s: trip <=1 12 2-10 25 11-100 280 >100 1851; median distance to aim 70 fine cells; aims 0:5 1:16 2:77 3:163 4:115 5:255 6:4 7:20 8:207 9:42 10:160 11:141 12:143 13:143 14:35 15:3 16:99 17:84 18:49 19:14 20:161 21:232; born in last second 174 (steps a second 30)
+  behave risk t 300 s: energy 0 51, under 0.1 2329; news older than 150 steps 488
+  behave births t 300 s: born 174 of pace 213 (0.82); slot free 0.273; tries a second 1770; cell free (estimate) 0.098
+  behave trips t 300 s: started 91, timing out 88; so far started 27386, timed out at most 21282 (78%); crystals HHHlHH.HHHHHHHHHHlHHHH (H held, l lost, . never); charge held 93%
+  ceiling t 300 s: slime 42563, holds 19 crystals, charge 2614880 x 0.04, ceiling 78371 (landed 26274), upkeep x1.00
+  ceiling crystals t 300 s: 0* 36/805 100%, 1* 204/1047 100%, 2* 47/571 100%, 3 6/147 100%, 4* 91/333 100%, 5* 52/205 100%, 6 20/445 100%, 7* 48/713 100%, 8* 59/257 100%, 9* 174/713 100%, 10* 19/239 100%, 11* 142/205 100%, 12* 14/205 100%, 13* 29/397 100%, 14* 30/545 100%, 15* 38/295 100%, 16* 35/313 100%, 17 16/377 100%, 18* 272/397 100%, 19* 43/257 100%, 20* 49/805 100%, 21* 105/205 100%
+  behave t 330 s: alive 44390, cap 44613 (ceiling 53729), capcount 44387 ready-now 8828 ready-banked 8825, room 226; specks 2280; explorers <200 637 <400 1308; fed >= 0.90 15595; crystals touched 22 of 22
+  behave crystals t 330 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 330 s: trip <=1 8 2-10 32 11-100 302 >100 1938; median distance to aim 71 fine cells; aims 1:47 2:40 3:198 4:193 5:281 6:1 7:5 8:128 9:60 10:119 11:174 12:130 13:153 14:21 15:2 16:119 17:96 18:62 19:3 20:219 21:229; born in last second 86 (steps a second 30)
+  behave risk t 330 s: energy 0 43, under 0.1 1825; news older than 150 steps 747
+  behave births t 330 s: born 86 of pace 222 (0.39); slot free 0.259; tries a second 1758; cell free (estimate) 0.049
+  behave trips t 330 s: started 81, timing out 85; so far started 30969, timed out at most 24382 (79%); crystals lHHllHllHHlHHHlHHlHllH (H held, l lost, . never); charge held 51%
+  ceiling t 330 s: slime 44390, holds 12 crystals, charge 1439456 x 0.04, ceiling 53729 (landed 26274), upkeep x1.00
+  ceiling crystals t 330 s: 0 11/805 100%, 1* 61/1047 100%, 2* 53/571 100%, 3 8/147 100%, 4 6/333 100%, 5* 99/205 100%, 6 7/445 100%, 7 17/713 100%, 8* 42/257 100%, 9* 32/713 100%, 10 12/239 100%, 11* 204/205 100%, 12* 21/205 100%, 13* 36/397 100%, 14 8/545 100%, 15* 44/295 100%, 16* 21/313 100%, 17 11/377 100%, 18* 393/397 100%, 19 9/257 100%, 20 21/805 100%, 21* 141/205 100%
+  behave t 360 s: alive 46302, cap 46535 (ceiling 53815), capcount 46294 ready-now 16130 ready-banked 16122, room 241; specks 2428; explorers <200 570 <400 1350; fed >= 0.90 22357; crystals touched 22 of 22
+  behave crystals t 360 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 360 s: trip <=1 2 2-10 39 11-100 409 >100 1978; median distance to aim 70 fine cells; aims 1:68 2:79 3:184 4:57 5:333 6:1 7:6 8:282 9:39 10:261 11:278 12:142 13:108 14:3 15:1 16:178 17:22 18:86 20:142 21:158; born in last second 111 (steps a second 30)
+  behave risk t 360 s: energy 0 36, under 0.1 1764; news older than 150 steps 1314
+  behave births t 360 s: born 111 of pace 232 (0.48); slot free 0.245; tries a second 1769; cell free (estimate) 0.063
+  behave trips t 360 s: started 116, timing out 124; so far started 34773, timed out at most 27292 (78%); crystals lHlHlHlHHHHHHllHHlHllH (H held, l lost, . never); charge held 51%
+  ceiling t 360 s: slime 46302, holds 13 crystals, charge 1441760 x 0.04, ceiling 53815 (landed 26274), upkeep x1.00
+  ceiling crystals t 360 s: 1* 26/1047 100%, 2 25/571 100%, 3* 10/147 100%, 4 3/333 100%, 5* 171/205 100%, 6 5/445 100%, 7* 32/713 100%, 8* 63/257 100%, 9* 47/713 100%, 10* 74/239 100%, 11* 200/205 100%, 12* 30/205 100%, 13 23/397 100%, 14 5/545 100%, 15* 37/295 100%, 16* 35/313 100%, 17 4/377 100%, 18* 381/397 100%, 19 6/257 100%, 20 18/805 100%, 21* 177/205 100%
+  behave t 390 s: alive 45617, cap 43336 (ceiling 43336), capcount 45617 ready-now 20696 ready-banked 20696, room -2281; specks 2586; explorers <200 0 <400 0; fed >= 0.90 24974; crystals touched 22 of 22
+  behave crystals t 390 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 390 s: trip <=1 21 2-10 62 11-100 431 >100 2072; median distance to aim 71 fine cells; aims 1:183 2:58 3:282 4:49 5:337 7:12 8:268 9:27 10:289 11:280 12:183 13:132 14:1 16:103 17:11 18:83 19:5 20:85 21:198; born in last second 0 (steps a second 30)
+  behave risk t 390 s: energy 0 101, under 0.1 1406; news older than 150 steps 779
+  behave births t 390 s: born 0 of pace 228 (0.00); slot free 0.250; tries a second 0; cell free (estimate) 0.000
+  behave trips t 390 s: started 163, timing out 119; so far started 39144, timed out at most 30960 (79%); crystals lllllHllHHHHHHlHllHllH (H held, l lost, . never); charge held 23%
+  ceiling t 390 s: slime 45617, holds 10 crystals, charge 654624 x 0.04, ceiling 43336 (landed 26274), upkeep x1.53
+  ceiling crystals t 390 s: 1 8/1047 100%, 2 16/571 100%, 3 3/147 100%, 4 3/333 100%, 5* 165/205 100%, 6 4/445 100%, 7 13/713 100%, 8* 102/257 100%, 9* 55/713 100%, 10* 36/239 100%, 11* 203/205 100%, 12* 39/205 100%, 13* 42/397 100%, 14 2/545 100%, 15* 49/295 100%, 16 18/313 100%, 18* 309/397 100%, 19 5/257 100%, 20 12/805 100%, 21* 201/205 100%
+  behave t 400 s: alive 45114, cap 42858 (ceiling 42858), capcount 45114 ready-now 21199 ready-banked 21199, room -2256; specks 2590; explorers <200 0 <400 0; fed >= 0.90 25632; crystals touched 22 of 22
+  behave crystals t 400 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 400 s: trip <=1 18 2-10 33 11-100 383 >100 2156; median distance to aim 72 fine cells; aims 1:206 2:84 3:308 4:40 5:374 7:9 8:236 9:19 10:195 11:245 12:183 13:106 16:130 17:4 18:56 19:2 20:103 21:290; born in last second 0 (steps a second 30)
+  behave risk t 400 s: energy 0 115, under 0.1 1412; news older than 150 steps 469
+  behave births t 400 s: born 0 of pace 226 (0.00); slot free 0.254; tries a second 0; cell free (estimate) 0.000
+  behave trips t 400 s: started 99, timing out 114; so far started 40514, timed out at most 32115 (79%); crystals lllllHllHHHHHHlHllHllH (H held, l lost, . never); charge held 23%
+  ceiling t 400 s: slime 45114, holds 10 crystals, charge 654624 x 0.04, ceiling 42858 (landed 26274), upkeep x1.53
+  ceiling crystals t 400 s: 1 8/1047 100%, 2 11/571 100%, 3 9/147 100%, 4 3/333 100%, 5* 152/205 100%, 6 5/445 100%, 7 24/713 100%, 8* 102/257 100%, 9* 72/713 100%, 10* 16/239 100%, 11* 204/205 100%, 12* 54/205 100%, 13* 77/397 100%, 14 1/545 100%, 15* 19/295 100%, 16 17/313 100%, 18* 188/397 100%, 19 9/257 100%, 20 5/805 100%, 21* 203/205 100%
+  behave t 430 s: alive 42016, cap 39915 (ceiling 39915), capcount 42016 ready-now 25340 ready-banked 25340, room -2101; specks 2365; explorers <200 0 <400 0; fed >= 0.90 27229; crystals touched 22 of 22
+  behave crystals t 430 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 430 s: trip <=1 0 2-10 43 11-100 370 >100 1952; median distance to aim 72 fine cells; aims 1:67 2:85 3:306 4:30 5:399 6:2 7:12 8:137 9:6 10:297 11:145 12:206 13:83 16:77 17:1 18:35 19:2 20:147 21:328; born in last second 0 (steps a second 30)
+  behave risk t 430 s: energy 0 690, under 0.1 1529; news older than 150 steps 284
+  behave births t 430 s: born 0 of pace 210 (0.00); slot free 0.277; tries a second 0; cell free (estimate) 0.000
+  behave trips t 430 s: started 125, timing out 141; so far started 44584, timed out at most 35804 (80%); crystals lllllHllHHHHHllHllHllH (H held, l lost, . never); charge held 20%
+  ceiling t 430 s: slime 42016, holds 9 crystals, charge 552992 x 0.04, ceiling 39915 (landed 26274), upkeep x1.53
+  ceiling crystals t 430 s: 1 7/1047 100%, 2 6/571 100%, 3 7/147 100%, 4 3/333 100%, 5* 177/205 100%, 6 5/445 100%, 7 18/713 100%, 8* 78/257 100%, 9* 60/713 100%, 10* 40/239 100%, 11* 204/205 100%, 12* 54/205 100%, 13 6/397 100%, 14 2/545 100%, 15* 20/295 100%, 16 10/313 100%, 18* 106/397 100%, 19 6/257 100%, 20 3/805 100%, 21* 204/205 100%
+  behave t 460 s: alive 40029, cap 38028 (ceiling 38028), capcount 40029 ready-now 27175 ready-banked 27175, room -2001; specks 2367; explorers <200 0 <400 0; fed >= 0.90 29066; crystals touched 22 of 22
+  behave crystals t 460 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 460 s: trip <=1 21 2-10 31 11-100 362 >100 1953; median distance to aim 71 fine cells; aims 1:8 2:107 3:630 4:11 5:345 6:2 7:9 8:146 9:8 10:233 11:207 12:227 13:33 16:34 18:16 19:2 20:119 21:230; born in last second 0 (steps a second 30)
+  behave risk t 460 s: energy 0 251, under 0.1 1345; news older than 150 steps 352
+  behave births t 460 s: born 0 of pace 200 (0.00); slot free 0.293; tries a second 0; cell free (estimate) 0.000
+  behave trips t 460 s: started 125, timing out 112; so far started 48315, timed out at most 38982 (81%); crystals lllllHllHHHHHlllllHllH (H held, l lost, . never); charge held 18%
+  ceiling t 460 s: slime 40029, holds 8 crystals, charge 515232 x 0.04, ceiling 38028 (landed 26274), upkeep x1.53
+  ceiling crystals t 460 s: 2 4/571 100%, 3 13/147 100%, 4 3/333 100%, 5* 196/205 100%, 6 5/445 100%, 7 14/713 100%, 8* 45/257 100%, 9* 67/713 100%, 10* 24/239 100%, 11* 204/205 100%, 12* 70/205 100%, 15 9/295 100%, 16 17/313 100%, 18* 20/397 100%, 19 4/257 100%, 20 2/805 100%, 21* 203/205 100%
+  behave t 490 s: alive 38940, cap 36993 (ceiling 36993), capcount 38940 ready-now 28832 ready-banked 28832, room -1947; specks 2322; explorers <200 0 <400 0; fed >= 0.90 29644; crystals touched 22 of 22
+  behave crystals t 490 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 490 s: trip <=1 0 2-10 22 11-100 378 >100 1922; median distance to aim 70 fine cells; aims 1:1 2:107 3:472 4:4 5:454 7:14 8:126 9:1 10:234 11:306 12:204 13:31 16:17 18:24 19:1 20:79 21:247; born in last second 0 (steps a second 30)
+  behave risk t 490 s: energy 0 87, under 0.1 1117; news older than 150 steps 84
+  behave births t 490 s: born 0 of pace 195 (0.00); slot free 0.301; tries a second 0; cell free (estimate) 0.000
+  behave trips t 490 s: started 65, timing out 87; so far started 51731, timed out at most 42035 (81%); crystals lllllHllHHHHHllllllllH (H held, l lost, . never); charge held 16%
+  ceiling t 490 s: slime 38940, holds 7 crystals, charge 439008 x 0.04, ceiling 36993 (landed 26274), upkeep x1.53
+  ceiling crystals t 490 s: 2 5/571 100%, 3 7/147 100%, 4 1/333 100%, 5* 203/205 100%, 6 2/445 100%, 7 24/713 100%, 8* 32/257 100%, 9* 71/713 100%, 10* 45/239 100%, 11* 204/205 100%, 12* 83/205 100%, 15 11/295 100%, 16 8/313 100%, 18 16/397 100%, 19 1/257 100%, 20 3/805 100%, 21* 203/205 100%
+  behave t 500 s: alive 38717, cap 36781 (ceiling 36781), capcount 38717 ready-now 28741 ready-banked 28741, room -1936; specks 2391; explorers <200 0 <400 0; fed >= 0.90 29570; crystals touched 22 of 22
+  behave crystals t 500 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 500 s: trip <=1 17 2-10 23 11-100 389 >100 1962; median distance to aim 71 fine cells; aims 1:1 2:136 3:474 5:383 7:15 8:121 9:2 10:272 11:325 12:256 13:13 16:15 18:24 19:1 20:106 21:247; born in last second 0 (steps a second 30)
+  behave risk t 500 s: energy 0 109, under 0.1 1112; news older than 150 steps 17
+  behave births t 500 s: born 0 of pace 194 (0.00); slot free 0.303; tries a second 0; cell free (estimate) 0.000
+  behave trips t 500 s: started 177, timing out 47; so far started 53038, timed out at most 43088 (81%); crystals lllllHllHHHHHllllllllH (H held, l lost, . never); charge held 16%
+  ceiling t 500 s: slime 38717, holds 7 crystals, charge 439008 x 0.04, ceiling 36781 (landed 26274), upkeep x1.53
+  ceiling crystals t 500 s: 2 8/571 100%, 3 5/147 100%, 5* 204/205 100%, 6 3/445 100%, 7 26/713 100%, 8* 32/257 100%, 9* 76/713 100%, 10* 56/239 100%, 11* 204/205 100%, 12* 118/205 100%, 15 8/295 100%, 16 8/313 100%, 18 32/397 100%, 19 2/257 100%, 20 4/805 100%, 21* 204/205 100%
+  behave t 530 s: alive 38026, cap 36125 (ceiling 36125), capcount 38026 ready-now 27405 ready-banked 27405, room -1901; specks 2294; explorers <200 0 <400 0; fed >= 0.90 28700; crystals touched 22 of 22
+  behave crystals t 530 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 530 s: trip <=1 0 2-10 12 11-100 366 >100 1916; median distance to aim 70 fine cells; aims 1:1 2:174 3:314 4:1 5:632 7:21 8:130 9:11 10:198 11:212 12:176 13:10 16:9 18:4 20:101 21:300; born in last second 0 (steps a second 30)
+  behave risk t 530 s: energy 0 67, under 0.1 1059; news older than 150 steps 20
+  behave births t 530 s: born 0 of pace 190 (0.00); slot free 0.308; tries a second 0; cell free (estimate) 0.000
+  behave trips t 530 s: started 60, timing out 64; so far started 56494, timed out at most 46219 (82%); crystals lllllHlllHHHHllllllllH (H held, l lost, . never); charge held 14%
+  ceiling t 530 s: slime 38026, holds 6 crystals, charge 389664 x 0.04, ceiling 36125 (landed 26274), upkeep x1.53
+  ceiling crystals t 530 s: 2 6/571 100%, 3 5/147 100%, 5* 203/205 100%, 6 1/445 100%, 7 23/713 100%, 8 20/257 100%, 9* 80/713 100%, 10* 36/239 100%, 11* 204/205 100%, 12* 102/205 100%, 15 8/295 100%, 16 3/313 100%, 18 26/397 100%, 19 2/257 100%, 20 3/805 100%, 21* 205/205 100%
+  behave t 560 s: alive 37468, cap 35595 (ceiling 35595), capcount 37468 ready-now 26685 ready-banked 26685, room -1873; specks 1965; explorers <200 0 <400 0; fed >= 0.90 28545; crystals touched 22 of 22
+  behave crystals t 560 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 560 s: trip <=1 0 2-10 12 11-100 310 >100 1643; median distance to aim 71 fine cells; aims 1:2 2:166 3:406 5:414 7:6 8:38 9:7 10:166 11:259 12:163 13:7 16:14 18:11 20:97 21:209; born in last second 0 (steps a second 30)
+  behave risk t 560 s: energy 0 53, under 0.1 1193; news older than 150 steps 14
+  behave births t 560 s: born 0 of pace 187 (0.00); slot free 0.312; tries a second 0; cell free (estimate) 0.000
+  behave trips t 560 s: started 79, timing out 130; so far started 59685, timed out at most 49481 (83%); crystals lllllHllHHHHHllllllllH (H held, l lost, . never); charge held 16%
+  ceiling t 560 s: slime 37468, holds 7 crystals, charge 439008 x 0.04, ceiling 35595 (landed 26274), upkeep x1.53
+  ceiling crystals t 560 s: 2 8/571 100%, 3 4/147 100%, 5* 203/205 100%, 7 24/713 100%, 8* 34/257 100%, 9* 75/713 100%, 10* 28/239 100%, 11* 205/205 100%, 12* 116/205 100%, 15 8/295 100%, 16 4/313 100%, 18 14/397 100%, 19 2/257 100%, 20 3/805 100%, 21* 204/205 100%
+  behave t 590 s: alive 36932, cap 35085 (ceiling 35085), capcount 36932 ready-now 26733 ready-banked 26733, room -1847; specks 2294; explorers <200 0 <400 0; fed >= 0.90 27843; crystals touched 22 of 22
+  behave crystals t 590 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 590 s: trip <=1 0 2-10 45 11-100 350 >100 1899; median distance to aim 71 fine cells; aims 1:3 2:231 3:510 5:359 7:13 8:23 9:7 10:156 11:284 12:268 17:1 20:123 21:316; born in last second 0 (steps a second 30)
+  behave risk t 590 s: energy 0 39, under 0.1 1459; news older than 150 steps 20
+  behave births t 590 s: born 0 of pace 185 (0.00); slot free 0.316; tries a second 0; cell free (estimate) 0.000
+  behave trips t 590 s: started 166, timing out 74; so far started 62958, timed out at most 52231 (83%); crystals lllllHlllHHHHllllllllH (H held, l lost, . never); charge held 14%
+  ceiling t 590 s: slime 36932, holds 6 crystals, charge 389664 x 0.04, ceiling 35085 (landed 26274), upkeep x1.53
+  ceiling crystals t 590 s: 2 8/571 100%, 3 4/147 100%, 5* 204/205 100%, 6 1/445 100%, 7 22/713 100%, 8 15/257 100%, 9* 79/713 100%, 10* 13/239 100%, 11* 204/205 100%, 12* 146/205 100%, 15 5/295 100%, 16 4/313 100%, 18 13/397 100%, 19 2/257 100%, 20 4/805 100%, 21* 204/205 100%
+  behave t 600 s: alive 36707, cap 34872 (ceiling 34872), capcount 36707 ready-now 26779 ready-banked 26779, room -1835; specks 2233; explorers <200 0 <400 0; fed >= 0.90 27603; crystals touched 22 of 22
+  behave crystals t 600 s: 0:81 1:808 2:11 3:25 4:4 5:145 6:4 7:115 8:20 9:568 10:16 11:304 12:10 13:12 14:46 15:55 16:8 17:7 18:1237 19:95 20:9 21:393
+  behave specks t 600 s: trip <=1 0 2-10 15 11-100 320 >100 1898; median distance to aim 70 fine cells; aims 1:5 2:179 3:376 5:428 7:13 8:22 9:10 10:211 11:284 12:299 17:1 20:117 21:288; born in last second 0 (steps a second 30)
+  behave risk t 600 s: energy 0 58, under 0.1 1437; news older than 150 steps 28
+  behave births t 600 s: born 0 of pace 184 (0.00); slot free 0.318; tries a second 0; cell free (estimate) 0.000
+  behave trips t 600 s: started 91, timing out 164; so far started 64040, timed out at most 53387 (83%); crystals lllllHlllHHHHllllllllH (H held, l lost, . never); charge held 14%
+  ceiling t 600 s: slime 36707, holds 6 crystals, charge 389664 x 0.04, ceiling 34872 (landed 26274), upkeep x1.53
+  ceiling crystals t 600 s: 2 13/571 100%, 3 7/147 100%, 5* 204/205 100%, 7 17/713 100%, 8 8/257 100%, 9* 57/713 100%, 10* 21/239 100%, 11* 204/205 100%, 12* 144/205 100%, 15 3/295 100%, 16 7/313 100%, 18 11/397 100%, 20 5/805 100%, 21* 204/205 100%
