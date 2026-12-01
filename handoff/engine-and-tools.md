@@ -206,6 +206,23 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   whose stand points sit inside slime.
 - Drill script `research/drills/kite.sh` (saves at 30/60/100 s on steps
   10-12, then `branch=` alternatives for 60 s); not run yet.
+- **The front** (`front=1`, 12-01, `edge::front_pick`, on in the run
+  plan; curve arm `nofront`): the attack posture's target (`starve`, was
+  the crystal with the most slime anywhere), the drain pick and the next
+  pump are scored: log worth, less slime guarding it over `per` x army,
+  less the walk (Dijkstra from the squad, slime squares 40x), less its
+  distance from held ground (home, pumps); the last pick keeps 0.3. Same
+  PR: `wallin=8` dropped from the run plan (Scott's "random wall"; arm
+  `wallin` puts it back, arm `choke3` tries a cheap map choke). Smoke:
+  step 4 seed 1, picks hold on one crystal and move on (FRONT lines with
+  `STRAT_DBG`).
+- **Bunker** (`bunker=1` with think, 12-01, `think::bunker`, on in the
+  run plan; arm `nobunker`): on entering the fall back, one map read and
+  `map::plan` with no budget gives the narrowest cut between the slime and
+  home plus our crystals; the squad guards half a range on home's side of
+  its door (or middle) instead of at home. Refused (home as before) past
+  6 ranges, off ground, or with slime there over half of `per` x army.
+  `BUNKER` lines with `STRAT_DBG`.
 - **League speed** (11-30, branch `claude/project-thread-ue5xye-speed`):
   the same games faster. `Sense` keeps its grid and row sums while the
   GPU grid is unchanged (`GpuWorld::held_grid_id`), `mass_near` sums row

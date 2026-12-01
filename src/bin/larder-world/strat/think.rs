@@ -135,6 +135,14 @@ pub(super) struct Mind {
     /// `strat/branch.rs`): the decision-level test plays an alternative
     /// to the rule's choice from one saved moment.
     forced: Option<(Posture, f32)>,
+    /// Where the squad bunkers while falling back (`Plan::bunker`): the
+    /// map's narrowest cut between the slime and what we hold, read once
+    /// when the fall back starts; None stands at home as before.
+    #[serde(default)]
+    pub bunker: Option<(f32, f32)>,
+    /// The bunker was read for this fall back (one map read each).
+    #[serde(default)]
+    bunker_read: bool,
 }
 
 /// The reads, for the decision and the log line.
@@ -216,6 +224,8 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
         if pick == Posture::FallBack {
             mind.fell_from = r.army.max(mind.fell_from);
         }
+        mind.bunker = None;
+        mind.bunker_read = false;
         mind.posture = pick;
         mind.since = t;
         mind.changes += 1;
@@ -240,7 +250,7 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
             g.bank,
         );
     }
-    dials(g, mm, pick, &r, sense);
+    dials(g, mm, pick, &r, sense, range);
 }
 
 impl Mind {
@@ -389,7 +399,7 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
 }
 
 /// The plan's dials for a posture.
-fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sense) {
+fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sense, range: f32) {
     let mut p = mm.mind.base.clone().unwrap_or_default();
     p.think = 1;
     p.grow = 0.0;
@@ -457,9 +467,15 @@ fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sen
         }
     }
     let cs = g.world.crystals();
-    mm.mind.post = (pk == Posture::Fortify)
-        .then(|| mm.pumps.iter().map(|(c, _)| *c).max_by_key(|&c| sense.mass_near(cs[c].0, g.world.crystal_r(c) + 1.0)).map(|c| cs[c].0))
-        .flatten();
+    if pk == Posture::FallBack && p.bunker > 0 && !mm.mind.bunker_read {
+        mm.mind.bunker = bunker(g, sense, range, p.per * g.alive() as f32);
+        mm.mind.bunker_read = true;
+    }
+    mm.mind.post = match pk {
+        Posture::Fortify => mm.pumps.iter().map(|(c, _)| *c).max_by_key(|&c| sense.mass_near(cs[c].0, g.world.crystal_r(c) + 1.0)).map(|c| cs[c].0),
+        Posture::FallBack => mm.mind.bunker,
+        _ => None,
+    };
     // Pumps placed before `guard` rose have no defences: give them some.
     if p.guard > 0 && (p.turrets > 0 || p.walls > 0) {
         let to = sense.middle().unwrap_or(g.world.crystals()[0].0);
@@ -471,6 +487,44 @@ fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sen
     }
     mm.plan = p;
 }
+
+/// **Bunker** (`Plan::bunker`, 12-01, the owner's notes on the films:
+/// "They are not going to a defendable location to bunker down"): falling
+/// back, the squad stands at the narrowest walk between the slime and
+/// home and our crystals (the map's min-cut, `map::plan` with no budget),
+/// half a range on home's side of it, so the slime meets it a few
+/// soldiers wide. None (home, as before) when there is no cut, or it is
+/// more than `BUNKER_FAR` ranges from home, or slime holds it (over half
+/// of `most`, what the squad takes: `per` walkers a soldier).
+fn bunker(g: &Game<GpuWorld>, sense: &Sense, range: f32, most: f32) -> Option<(f32, f32)> {
+    let m = super::map::read(g, sense);
+    let ch = super::map::plan(g, &m, f32::MAX / 4.0)?;
+    let home = g.world.crystals()[0].0;
+    let at = ch.door.map(|d| d.0).or_else(|| {
+        let n = ch.pieces.len() as f32;
+        (n > 0.0).then(|| {
+            let s = ch.pieces.iter().fold((0.0, 0.0), |s, &(a, b)| (s.0 + a.0 + b.0, s.1 + a.1 + b.1));
+            (s.0 / (2.0 * n), s.1 / (2.0 * n))
+        })
+    })?;
+    let d = dist(at, home);
+    if d > BUNKER_FAR * range {
+        return None;
+    }
+    let back = (0.5 * range).min(d);
+    let to = if d > 0.0 { (at.0 + (home.0 - at.0) / d * back, at.1 + (home.1 - at.1) / d * back) } else { at };
+    // Slime already on the stand, more than half what the squad takes:
+    // the cut is lost, home it is.
+    let (ground, mass) = (g.ground(to.0, to.1), sense.mass_near(to, 0.5 * range) as f32);
+    let ok = ground && mass < 0.5 * most;
+    if std::env::var_os("STRAT_DBG").is_some() {
+        eprintln!("BUNKER t {:.0} cut {} cells at ({:.0},{:.0}), stand ({:.0},{:.0}) {:.1} ranges from home, ground {ground} slime {mass:.0} of {most:.0}, ok {ok}", g.time(), ch.cells, at.0, at.1, to.0, to.1, d / range);
+    }
+    ok.then_some(to)
+}
+
+/// The farthest from home a bunker is taken, in gun ranges.
+const BUNKER_FAR: f32 = 6.0;
 
 /// **Observations for the danger net** (11-29, road map step 2, the
 /// owner's "Do you have a path to get to phase 3?"): with `LARDER_OBS=DIR`

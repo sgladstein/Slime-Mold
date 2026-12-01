@@ -72,23 +72,7 @@ fn plan(g: &Game<GpuWorld>, s: &Sense, m: (f32, f32), to: (f32, f32), range: f32
         (x >= 0.0 && y >= 0.0 && (x as usize) < gw && (y as usize) < gh).then(|| y as usize * gw + x as usize)
     };
     let (start, goal) = (cell(m)?, cell(to)?);
-    // Ground: a square any of whose five points a soldier may stand on,
-    // read again only when a wall stood or fell or the grid changed size
-    // (every turn, it cost seconds a game second on a step 12 planet).
-    let key = (g.walls, s.grid.len(), s.bin);
-    let open: std::rc::Rc<Vec<bool>> = OPEN.with_borrow_mut(|o| {
-        if o.as_ref().is_none_or(|(k, _)| *k != key) {
-            let v: Vec<bool> = (0..s.grid.len())
-                .map(|i| {
-                    let c = s.centre(i);
-                    let h = 0.3 * bin;
-                    [(0.0, 0.0), (-h, -h), (h, -h), (-h, h), (h, h)].iter().any(|d| g.standable(c.0 + d.0, c.1 + d.1))
-                })
-                .collect();
-            *o = Some((key, std::rc::Rc::new(v)));
-        }
-        o.as_ref().map(|(_, v)| v.clone()).unwrap_or_default()
-    });
+    let open = ground(g, s);
     // Squares from the nearest slime square (8-way, over any ground).
     let slime: Vec<bool> = s.grid.iter().map(|&c| c >= SLIME).collect();
     let mut clear = vec![u32::MAX; s.grid.len()];
@@ -186,10 +170,109 @@ fn plan(g: &Game<GpuWorld>, s: &Sense, m: (f32, f32), to: (f32, f32), range: f32
     straight_near.then(|| (s.centre(at), "round the slime"))
 }
 
+/// Ground: the squares any of whose five points a soldier may stand on,
+/// read again only when a wall stood or fell or the grid changed size
+/// (every turn, it cost seconds a game second on a step 12 planet).
+fn ground(g: &Game<GpuWorld>, s: &Sense) -> std::rc::Rc<Vec<bool>> {
+    let bin = s.bin as f32;
+    let key = (g.walls, s.grid.len(), s.bin);
+    OPEN.with_borrow_mut(|o| {
+        if o.as_ref().is_none_or(|(k, _)| *k != key) {
+            let v: Vec<bool> = (0..s.grid.len())
+                .map(|i| {
+                    let c = s.centre(i);
+                    let h = 0.3 * bin;
+                    [(0.0, 0.0), (-h, -h), (h, -h), (-h, h), (h, h)].iter().any(|d| g.standable(c.0 + d.0, c.1 + d.1))
+                })
+                .collect();
+            *o = Some((key, std::rc::Rc::new(v)));
+        }
+        o.as_ref().map(|(_, v)| v.clone()).unwrap_or_default()
+    })
+}
+
+/// **The front** (`Plan::front`, 11-30, the owner's notes on the films:
+/// "They are not going to one area and killing off the slime and slowly
+/// moving forward ... they are not trying to capture more crystals"; and
+/// 22:28Z: flexible over static rules). The crystal to take next, of
+/// `cands`, scored rather than taken by a fixed rule: its worth (log of
+/// its charge), less the slime guarding it against what the squad can
+/// take (`per` walkers a soldier), less the walk to it with slime on the
+/// way costing as if 40 times as long (Dijkstra on the slime grid from the
+/// squad), less its distance from what we hold (the pumps and home), so
+/// the front grows outward from held ground instead of jumping. Each term
+/// is in ranges, weighed by `w` (the weights a drill can tune later).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn front_pick(g: &Game<GpuWorld>, s: &Sense, m: (f32, f32), range: f32, cands: &[usize], held: &[(f32, f32)], per: f32, w: [f32; 3]) -> Option<usize> {
+    if s.grid.is_empty() || cands.is_empty() {
+        return None;
+    }
+    let gw = s.gw;
+    let gh = s.grid.len() / gw;
+    let bin = s.bin as f32;
+    let cell = |p: (f32, f32)| -> Option<usize> {
+        let (x, y) = ((p.0 / bin).floor(), (p.1 / bin).floor());
+        (x >= 0.0 && y >= 0.0 && (x as usize) < gw && (y as usize) < gh).then(|| y as usize * gw + x as usize)
+    };
+    let start = cell(m)?;
+    let open = ground(g, s);
+    let mut d = vec![u32::MAX; s.grid.len()];
+    let mut heap = BinaryHeap::new();
+    d[start] = 0;
+    heap.push(Reverse((0u32, start)));
+    while let Some(Reverse((di, i))) = heap.pop() {
+        if di > d[i] {
+            continue;
+        }
+        for j in around(i, gw, gh) {
+            let diag = i % gw != j % gw && i / gw != j / gw;
+            let c = if s.grid[j] >= SLIME { 400 } else { 10 };
+            let nd = di.saturating_add(c * if diag { 14 } else { 10 } / 10);
+            // A crystal's square is no ground (solid) but is a goal.
+            if (open[j] || cands.iter().any(|&k| cell(g.world.crystals()[k].0) == Some(j))) && nd < d[j] {
+                d[j] = nd;
+                if open[j] {
+                    heap.push(Reverse((nd, j)));
+                }
+            }
+        }
+    }
+    let cs = g.world.crystals();
+    let army = g.alive().max(1) as f32;
+    let pick = cands
+        .iter()
+        .filter_map(|&c| {
+            let at = cs[c].0;
+            // The crystal's own square, else the best square round it.
+            let walk = cell(at).map(|i| std::iter::once(i).chain(around(i, gw, gh)).map(|j| d[j]).min().unwrap_or(u32::MAX))?;
+            if walk == u32::MAX {
+                return None;
+            }
+            let walk = walk as f32 / 10.0 * bin / range;
+            let guard = s.mass_near(at, g.world.crystal_r(c) + range) as f32 / (per * army);
+            let from_held = held.iter().map(|&h| dist(h, at)).fold(f32::INFINITY, f32::min).min(dist(m, at)) / range;
+            let worth = (1.0 + cs[c].1.max(0.0) / 10_000.0).ln();
+            // The last pick keeps a little lead (`STICK`), so the squad
+            // finishes one crystal before the next draws it off as it walks.
+            let stick = if LAST.get() == Some(c) { STICK } else { 0.0 };
+            Some((c, stick + worth - w[0] * guard - w[1] * walk / 4.0 - w[2] * from_held / 4.0))
+        })
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|x| x.0);
+    LAST.set(pick);
+    pick
+}
+
+/// The lead the front's last pick keeps over the others (log-worth units:
+/// 0.3 is a crystal about a third richer).
+const STICK: f32 = 0.3;
+
 /// The ground squares with the walls count and grid they were read for.
 type Ground = Option<((u32, usize, usize), std::rc::Rc<Vec<bool>>)>;
 
 thread_local! {
+    /// The front's last pick (`front_pick`).
+    static LAST: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
     /// The ground squares (`plan`), with the walls count and grid they
     /// were read for.
     static OPEN: std::cell::RefCell<Ground> = const { std::cell::RefCell::new(None) };
