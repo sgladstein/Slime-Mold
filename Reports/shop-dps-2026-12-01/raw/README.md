@@ -33,3 +33,7 @@ Not a report yet: kept here so the numbers outlive the cloud session.
   `python3 C.py` scores C against A and today and prints the
   more-than-kills table. `c-chart.jsx` is the doc's C-vs-A chart.
 - About 10 s of wall time per 20 s game on lavapipe (4 cores).
+- The scripts read the scratch file names: `gpu-arena-a.log` to `-d.log`
+  (here `gpu-arena.log` plus `gpu-arena-ab.log`), `c1.log` (here
+  `gpu-hidden-fight.log`) and `c2.log` (here `gpu-walkin-reference.log`).
+  Link those names before running.

@@ -129,6 +129,31 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     }
                 }
             }
+            if let Some(n) = std::env::var("DPS_PICK").ok().and_then(|v| v.parse::<usize>().ok()) {
+                r.points += 500;
+                r.pick(slime_mould::mould::run::Pick::Offer(n));
+            }
+            if std::env::var("DPS_MOCK").is_ok() {
+                use slime_mould::mould::rounds::{self as rr_, Card};
+                let gun = r.armed_of(r.editing).unwrap_or_else(|| r.rack());
+                let mut rules = slime_mould::mould::larder_world::Rules::default();
+                r.rules(&mut rules);
+                let rrules = rr_::RoundRules { budget: r.budget(), ..rr_::RoundRules::default() };
+                let est = |cs: &[Card]| slime_mould::mould::dps::estimate(&gun, cs, &rules, &rrules);
+                let g = r.gun();
+                eprintln!("DPSMOCK gun {:?} now {:.1}", g, est(&g));
+                for &o in &r.offers {
+                    let mut add = g.clone();
+                    add.push(o);
+                    let mut line = format!("DPSMOCK offer {:?}: add-at-end {:.1}", o, est(&add));
+                    for i in 0..g.len() {
+                        let mut sw = g.clone();
+                        sw[i] = o;
+                        line += &format!(" | swap {} {:?} {:.1}", i, g[i], est(&sw));
+                    }
+                    eprintln!("{line}");
+                }
+            }
             m.shop = Some(shop_of(&r));
             m.run_live = true;
             if flag == "shop-landing" {

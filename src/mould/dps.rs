@@ -62,6 +62,35 @@ fn fire_rate(gun: &Gun, rate_cards: f32, rules: &Rules) -> f32 {
 /// on it) with `cards` (the gun's, in firing order), under `rules` and
 /// `rr` (the run's), in damage a second.
 pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32 {
+    estimate_cal(gun, cards, rules, rr, Cal::NONE)
+}
+
+/// Scratch (the 12-01 shop DPS thread, method A): correction factors on
+/// the formula's parts, fitted to single cards in the gun lab's arena.
+#[derive(Clone, Copy, Debug)]
+pub struct Cal {
+    /// Shots a second count as (shots a second)^alpha.
+    pub alpha: f32,
+    /// A Blast or Bomb kill ring's area past the strike, times this.
+    pub ring: f32,
+    /// The plain bullet's pop (Wide, Scatter, Delay, Thick), times this.
+    pub pop: f32,
+    /// Each hit past the first (Pierce, a needle), times this.
+    pub pierce: f32,
+    /// Split pieces, times this.
+    pub split: f32,
+    /// Pellets and the gun's bullets a shot count as n^beta.
+    pub beta: f32,
+    /// A Bomb bullet's whole area, times this.
+    pub bomb: f32,
+}
+
+impl Cal {
+    pub const NONE: Cal = Cal { alpha: 1.0, ring: 1.0, pop: 1.0, pierce: 1.0, split: 1.0, beta: 1.0, bomb: 1.0 };
+}
+
+/// `estimate` with correction factors `cal` (scratch, method A).
+pub fn estimate_cal(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules, cal: Cal) -> f32 {
     let sc = SCALE;
     // The unit: the default rules' plain strike, capped as the game caps it.
     let unit = area((Rules::default().strike * sc).min(R_MAX));
@@ -69,9 +98,9 @@ pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f3
     let strike = want.min(R_MAX);
     let n = |k: Card| cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == k).count() as f32;
     // Past the cap the area comes back as shots (`Game::strike_over`).
-    let rate = fire_rate(gun, n(Card::Rate), rules);
-    let per_shot = shot_area(strike, cards, rules, rr);
-    rate * gun.shots.max(1) as f32 * per_shot / unit * DAMAGE
+    let rate = fire_rate(gun, n(Card::Rate), rules).powf(cal.alpha);
+    let per_shot = shot_area(strike, cards, rules, rr, cal);
+    rate * (gun.shots.max(1) as f32).powf(cal.beta) * per_shot / unit * DAMAGE
 }
 
 /// The slime one shot of `cards` clears if every bullet lands, by area
@@ -79,7 +108,7 @@ pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f3
 /// (a bullet's `Rules::strike`, a shell's blast, a spray spot's kill):
 /// each bullet in turn's strikes, kill bursts, pieces and what it
 /// carries, averaged over the cards' turn.
-fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32 {
+fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules, cal: Cal) -> f32 {
     let sc = SCALE;
     let n = |k: Card| cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == k).count() as f32;
     let pierce = n(Card::Pierce);
@@ -88,11 +117,11 @@ fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32
     // One bullet of cast `i`, landing: its strikes and kill bursts, and
     // what it carries out where it hits (`depth` stops a loop).
     #[allow(clippy::too_many_arguments)]
-    fn bullet(i: usize, all: &[Cast], strike: f32, pierce: f32, split: i32, rules: &Rules, rr: &RoundRules, sc: f32, depth: usize) -> f32 {
+    fn bullet(i: usize, all: &[Cast], strike: f32, pierce: f32, split: i32, rules: &Rules, rr: &RoundRules, sc: f32, depth: usize, cal: Cal) -> f32 {
         let Some(c) = all.get(i) else { return 0.0 };
         let shape = c.ammo.set.shape();
         let r = (strike * c.ammo.reach()).min(R_MAX) * shape.r;
-        let hits = 1.0 + pierce + shape.pierce as f32;
+        let hits = 1.0 + cal.pierce * (pierce + shape.pierce as f32);
         let kill: f32 = if c.payload == Card::Plain {
             // The plain bullet's pop (`rounds::plain_bursts`, 2026-11-22):
             // on the hit, it is the strike's own disc again, so only what
@@ -100,18 +129,19 @@ fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32
             // bursts sit off the hit; delayed (Delay, Thick), the slime
             // has flowed back, so all of it counts.
             let pop: f32 = plain_bursts(c, (0.0, 0.0), r, rr, sc).iter().filter(|b| b.kill).map(|b| area(b.r * sc)).sum();
-            if c.scatter || c.trigger.is_some() { pop } else { (pop - area(r)).max(0.0) }
+            cal.pop * if c.scatter || c.trigger.is_some() { pop } else { (pop - area(r)).max(0.0) }
         } else {
             // A payload's kill burst on the hit covers the strike's own
             // disc, so only the ring past it is new slime (the review
             // lane, 2026-11-22: Blast and Bomb read about a strike too
             // high a hit); a scattered burst sits off the hit and counts
             // whole.
-            bursts(c, (0.0, 0.0), rr, sc, 30.0)
-                .iter()
-                .filter(|b| b.kill)
-                .map(|b| if b.at.0.hypot(b.at.1) < 1e-3 { (area(b.r * sc) - area(r)).max(0.0) } else { area(b.r * sc) })
-                .sum()
+            cal.ring
+                * bursts(c, (0.0, 0.0), rr, sc, 30.0)
+                    .iter()
+                    .filter(|b| b.kill)
+                    .map(|b| if b.at.0.hypot(b.at.1) < 1e-3 { (area(b.r * sc) - area(r)).max(0.0) } else { area(b.r * sc) })
+                    .sum::<f32>()
         };
         // A needle lets a payload out at its first hit only and flies on
         // plain (`shots.rs`, `one_burst`); Pierce cards on another set
@@ -126,16 +156,17 @@ fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32
             pr *= rules.split_r;
             pieces += k * area(pr);
         }
-        let carried = if depth < 4 { c.child.map_or(0.0, |j| bullet(j as usize, all, strike, pierce, split, rules, rr, sc, depth + 1)) } else { 0.0 };
-        shape.pellets.max(1) as f32 * (hits * area(r) + kill_hits * kill + pieces + carried)
+        let carried = if depth < 4 { c.child.map_or(0.0, |j| bullet(j as usize, all, strike, pierce, split, rules, rr, sc, depth + 1, cal)) } else { 0.0 };
+        let bomb = if c.payload == Card::Bomb { cal.bomb } else { 1.0 };
+        bomb * (shape.pellets.max(1) as f32).powf(cal.beta) * (hits * area(r) + kill_hits * kill + cal.split * pieces + carried)
     }
     let turn = cycle(&all);
     if turn.is_empty() {
         // No cast: the plain bullet.
         let plain = casts(&[Card::Plain]);
-        bullet(0, &plain, strike, pierce, split, rules, rr, sc, 0)
+        bullet(0, &plain, strike, pierce, split, rules, rr, sc, 0, cal)
     } else {
-        turn.iter().map(|&id| volley(&all, id as usize - 1).into_iter().map(|j| bullet(j, &all, strike, pierce, split, rules, rr, sc, 0)).sum::<f32>()).sum::<f32>() / turn.len() as f32
+        turn.iter().map(|&id| volley(&all, id as usize - 1).into_iter().map(|j| bullet(j, &all, strike, pierce, split, rules, rr, sc, 0, cal)).sum::<f32>()).sum::<f32>() / turn.len() as f32
     }
 }
 
@@ -166,7 +197,7 @@ pub fn turret_estimate(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRule
         TurretKind::Hunter => b.hunter_blast * t.blast * sc,
         TurretKind::Sprayer => b.sprayer_plain * sc,
     };
-    turret_rate(t, cards, rules) * t.shots.max(1) as f32 * shot_area(strike, cards, rules, rr) / unit * DAMAGE
+    turret_rate(t, cards, rules) * t.shots.max(1) as f32 * shot_area(strike, cards, rules, rr, Cal::NONE) / unit * DAMAGE
 }
 
 /// Shots (volleys, sweeps) a second of one turret of design `t` with
