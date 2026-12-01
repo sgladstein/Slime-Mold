@@ -154,14 +154,19 @@ branch and ran planet 2 (run 1796057728, the Sprawler) for 10 minutes, about
 filled the 72,217 slots by 5:00 (its crystals feed about 81,000). Without a
 bank only a quarter of the body reaches the shuttle's fed line
 (`thread_fed` 0.9), so the Sprawler packs onto its crystals as today's does
-with `thread_shuttle` off. With the fed line at 0.3 and today's pace the
-network came back at 5:00 (45.5k against 39.0k), then let go of the left half
-by 10:00 with 1,000-1,700 walkers at zero energy; a half cut came back to
-36.5k against 54.8k. A per-walker birth clock that ripens only at full
-energy held births below deaths (15.4k at 10:00). One shared pot moved every
-walker's energy together and was set aside. The lane recommends keeping the
-walkers overfed and making the ceiling a food sum (crystal flow by cover,
-minus pumps, over upkeep, no 3x roof)
+with `thread_shuttle` off. A per-walker birth clock that ripens only at full
+energy held births below deaths (15.4k at 10:00), and one shared pot moved
+every walker's energy together; both were set aside. With the fed line at 0.3
+and today's pace, six maps (planet 2 of six run seeds, today against springs,
+slime alone, 10 minutes, 12-01) ended at like sizes (springs bigger on 2 of 6,
+more charge held on 5 of 6, p 0.69 and 0.22); springs was bigger at 1:00 and
+had more walkers under 0.1 energy on all six (p 0.03 each; none survives a
+correction for five measures). An earlier reading that springs lets go of far
+crystals came from runs hit by a drain or a cut and was withdrawn. One map
+swings widely alone: today's slime on map 1 ended at 67.2k with 11 crystals or
+43.4k with 3, after a still taken at 2:00, so one run is one draw. Today's
+slime died out on map 6 (left its crystals for strands along the edges by
+5:00, starved to 47 by 10:00 under its ceiling)
 ([food flow](../../Reports/food-flow-exploration-2026-11-30/README.md),
 [GPU prototype](../../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md),
 corrected after its [review](../../Reports/food-flow-exploration-2026-11-30/review.md)).
@@ -217,11 +222,15 @@ corrected after its [review](../../Reports/food-flow-exploration-2026-11-30/revi
 
 ## Open
 
-- Food as the size limit (2026-12-01, asked of Scott): a food budget on
-  today's ceiling (crystal flow by cover, minus pumps, over upkeep, no 3x
-  roof; about two days) or walker-level springs on a lab branch (one to two
-  weeks of retuning every reader of energy)
-  ([GPU prototype](../../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md)).
+- Food as the size limit (2026-12-01 evening, asked of Scott): the same
+  paired check of springs on every slime type's planets first (recommended),
+  or a food budget on today's ceiling (crystal flow by cover, minus pumps,
+  over upkeep, no 3x roof; about two days)
+  ([GPU prototype](../../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md), *Batch 7*).
+  Scott picked the check on every slime type (card, 12-01 02:54Z); it runs
+  on his PC from the [census kit](../../Reports/food-flow-exploration-2026-11-30/census/README.md).
+- Today's slime left alone died out on planet 2 of run 1796057733 (map 6
+  above): off its crystals by 5:00, no walker ready to breed by 6:00.
 - Run-dry crystals: `crystal_flow` makes the whole disc reachable (one
   seed); for a mould left alone to keep growing, a crystal's yield has to
   rise with its charge (the Larder thread's rule).

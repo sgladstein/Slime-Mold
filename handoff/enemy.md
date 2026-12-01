@@ -5,6 +5,18 @@ given on 2026-11-17 is below it, unchanged.
 
 ## Now (2026-11-28 09:30Z, new thread after the account move)
 
+- **12-01 (thread "Plan the slime's behavior overhaul")**: the food-flow
+  exploration ([report](../Reports/food-flow-exploration-2026-11-30/README.md),
+  [GPU prototype](../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md)):
+  springs with today's pace played close to today on six planet 2 maps;
+  Scott's card (02:54Z) asked for the same paired check on every slime
+  type, running on his PC from the [census kit](../Reports/food-flow-exploration-2026-11-30/census/README.md).
+  Map 6 (run 1796057733:2h): today's slime left alone walked off its
+  crystals and died in one draw of three (shuttle off and no upkeep rise
+  did not save it). For the Endless thread: `World::spawn_at` (a nest
+  buds new walkers, GPU only, the fling pass with `kir` 3), its pace the
+  caller's.
+
 This thread was rate-limited from 11-25 00:48Z to 11-27 23:04Z, then
 Scott paused all work (11-27 23:02Z) to move accounts. State:
 

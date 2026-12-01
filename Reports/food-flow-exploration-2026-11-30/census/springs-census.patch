@@ -1,0 +1,345 @@
+diff --git a/src/bin/larder-world/headless.rs b/src/bin/larder-world/headless.rs
+index 3ac04b741..30447dd83 100644
+--- a/src/bin/larder-world/headless.rs
++++ b/src/bin/larder-world/headless.rs
+@@ -1008,6 +1008,114 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
+                 // their walkers that moved a cell or more, and how much the
+                 // moves in a block run one way (|sum| over the sum of
+                 // lengths, weighted by the moves; 0 milling, 1 one stream).
++                // LOCAL ONLY (behaviour-plan thread, 11-30): what the slime's
++                // walkers are doing and whether growth waits on food or room.
++                if std::env::var_os("LARDER_BEHAVE").is_some() {
++                    let e = &g.world.e;
++                    let n = e.n as usize;
++                    let en = slime_mould::gpu::floats(&read_back(&device, &queue, &e.energy));
++                    let ages: Vec<u32> = read_back(&device, &queue, &e.age).chunks_exact(4).take(n).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
++                    let ws: Vec<u32> = read_back(&device, &queue, &e.wstat).chunks_exact(4).take(16).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
++                    let reached: Vec<u32> = read_back(&device, &queue, &e.reached).chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
++                    let words = e.dense_of();
++                    let s = &g.world.s;
++                    let live = |q: usize| !e.grows || en.get(q).copied().unwrap_or(-1.0) >= 0.0;
++                    let alive = (0..n).filter(|&q| live(q)).count();
++                    let fed_at = s.thread_fed * s.birth_energy;
++                    let fed = (0..n).filter(|&q| live(q) && s.thread_fed > 0.0 && en[q] >= fed_at).count();
++                    let ready = (0..n).filter(|&q| live(q) && en[q] >= s.birth_energy).count();
++                    let young = (0..n).filter(|&q| live(q) && (ages.get(q).copied().unwrap_or(u32::MAX) as f32) < s.explore as f32).count();
++                    let young2 = (0..n).filter(|&q| live(q) && (ages.get(q).copied().unwrap_or(u32::MAX) as f32) < 2.0 * s.explore as f32).count();
++                    let roaming = (0..n.min(words.len())).filter(|&q| live(q) && words[q] & slime_mould::mould::big::ROAM != 0).count();
++                    let touched = reached.iter().take(g.world.crystals().len()).filter(|&&r| r != 0).count();
++                    let on: Vec<String> = g.crystal_walkers().map_or(Vec::new(), |v| v.iter().enumerate().map(|(j, &(_, n, _))| format!("{j}:{n}")).collect());
++                    println!("  behave t {:.0} s: alive {alive}, cap {} (ceiling {}), capcount {} ready-now {} ready-banked {ready}, room {}; specks {roaming}; explorers <{} {young} <{} {young2}; fed >= {:.2} {fed}; crystals touched {touched} of {}", g.time(), g.ceiling.cap, g.ceiling.now, ws.get(6).copied().unwrap_or(0), ws.get(15).copied().unwrap_or(0), g.ceiling.cap as i64 - ws.get(6).copied().unwrap_or(0) as i64, s.explore, 2 * s.explore as u32, fed_at, g.world.crystals().len());
++                    println!("  behave crystals t {:.0} s: {}", g.time(), on.join(" "));
++                    // Specks: how far along their trip, which crystal they
++                    // aim at, how far from it; births in the last second
++                    // (age under a second's steps).
++                    let wk = slime_mould::gpu::floats(&read_back(&device, &queue, &e.walkers));
++                    let _sc = e.dish.p.scale as f32;
++                    let cs = g.world.crystals();
++                    let sps = g.rules.tps * g.world.fine_steps();
++                    let mut trips = [0usize; 4];
++                    let mut aims = vec![0usize; cs.len().max(1)];
++                    let mut dists: Vec<f32> = Vec::new();
++                    for q in 0..n.min(words.len()) {
++                        if !live(q) || words[q] & slime_mould::mould::big::ROAM == 0 { continue; }
++                        let trip = words[q] & 0xFFF; // RIPE_BITS (the grade sits at 12-14)
++                        trips[if trip <= 1 { 0 } else if trip <= 10 { 1 } else if trip <= 100 { 2 } else { 3 }] += 1;
++                        let j = ((words[q] >> slime_mould::mould::big::ROAM_SHIFT) & 63) as usize;
++                        if j < cs.len() {
++                            aims[j] += 1;
++                            let (cx, cy) = (cs[j].0 .0, cs[j].0 .1); // fine cells, as the walkers (piles x scale)
++                            dists.push((wk[4 * q] - cx).hypot(wk[4 * q + 1] - cy));
++                        }
++                    }
++                    dists.sort_by(|a, b| a.total_cmp(b));
++                    let med = dists.get(dists.len() / 2).copied().unwrap_or(-1.0);
++                    let born = (0..n).filter(|&q| live(q) && ages.get(q).is_some_and(|&a| a < sps)).count();
++                    let aim: Vec<String> = aims.iter().enumerate().filter(|(_, &c)| c > 0).map(|(j, c)| format!("{j}:{c}")).collect();
++                    println!("  behave specks t {:.0} s: trip <=1 {} 2-10 {} 11-100 {} >100 {}; median distance to aim {med:.0} fine cells; aims {}; born in last second {born} (steps a second {sps})", g.time(), trips[0], trips[1], trips[2], trips[3], aim.join(" "));
++                    // Who is at risk of dying: at zero energy (starving),
++                    // and with food news older than the wither lag.
++                    let nw: Vec<u32> = read_back(&device, &queue, &e.news).chunks_exact(4).take(n).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
++                    let now = nw.iter().copied().max().unwrap_or(0);
++                    let lag = s.wither_lag;
++                    let stale = (0..n.min(nw.len())).filter(|&q| live(q) && nw[q].saturating_add(lag) < now).count();
++                    let zero = (0..n).filter(|&q| live(q) && en[q] == 0.0).count();
++                    let low = (0..n).filter(|&q| live(q) && en[q] > 0.0 && en[q] < 0.1).count();
++                    println!("  behave risk t {:.0} s: energy 0 {zero}, under 0.1 {low}; news older than {lag} steps {stale}", g.time());
++                    // Births' two tests (the review, 11-30): the child's
++                    // slot is the parent's XOR a draw over the next power of
++                    // two, so (slots - alive) / span of draws land free; the
++                    // free-cell share is what is left of the births seen.
++                    let span = n.max(2).next_power_of_two() as f64;
++                    let p_slot = (n as f64 - alive as f64).max(0.0) / span;
++                    let room = (g.ceiling.cap as f64 - ws.get(6).copied().unwrap_or(0) as f64).max(0.0);
++                    let rdy = ws.get(15).copied().unwrap_or(0) as f64;
++                    let tries = sps as f64 * rdy * p_slot * if rdy > room { room / rdy.max(1.0) } else { 1.0 };
++                    let p_cell = born as f64 / tries.max(1e-9);
++                    let pace = (g.rules.ceiling_pace as f64 * alive as f64).max(1.0);
++                    println!("  behave births t {:.0} s: born {born} of pace {pace:.0} ({:.2}); slot free {p_slot:.3}; tries a second {tries:.0}; cell free (estimate) {p_cell:.3}", g.time(), born as f64 / pace);
++                    // How speck trips end, and each crystal's state. The
++                    // walker sort (#789) moves walkers between slots, so a
++                    // slot is not one walker from second to second: trips are
++                    // read by age. Started this second: trip under a second's
++                    // steps; giving up within the next: trip over
++                    // SPECK_TRIP less a second's steps (none of those lands
++                    // first unless near a crystal, so this is an upper bound
++                    // on time-outs). Starts less time-outs, at steady state,
++                    // land.
++                    thread_local! {
++                        static EVER: std::cell::RefCell<(Vec<bool>, [u64; 2])> = const { std::cell::RefCell::new((Vec::new(), [0; 2])) };
++                    }
++                    let held = g.ceiling.holding.clone();
++                    let lim = slime_mould::mould::big::SPECK_TRIP as u32;
++                    let (mut started, mut ending) = (0u64, 0u64);
++                    for q in 0..n.min(words.len()) {
++                        if !live(q) || words[q] & slime_mould::mould::big::ROAM == 0 { continue; }
++                        let tr = words[q] & 0xFFF;
++                        if tr <= sps as u32 { started += 1; }
++                        if tr + sps as u32 >= lim { ending += 1; }
++                    }
++                    let (tot, state) = EVER.with(|p| {
++                        let mut p = p.borrow_mut();
++                        let (ever, tot) = &mut *p;
++                        tot[0] += started;
++                        tot[1] += ending;
++                        ever.resize(held.len(), false);
++                        let mut st = String::new();
++                        for (j, &h) in held.iter().enumerate() {
++                            st.push(if h { 'H' } else if ever[j] { 'l' } else { '.' });
++                            ever[j] |= h;
++                        }
++                        (*tot, st)
++                    });
++                    let all: f64 = cs.iter().map(|c| c.1 as f64).sum();
++                    let mine: f64 = cs.iter().zip(held.iter()).filter(|(_, &h)| h).map(|(c, _)| c.1 as f64).sum();
++                    println!("  behave trips t {:.0} s: started {started}, timing out {ending}; so far started {}, timed out at most {} ({:.0}%); crystals {state} (H held, l lost, . never); charge held {:.0}%", g.time(), tot[0], tot[1], 100.0 * tot[1] as f64 / tot[0].max(1) as f64, 100.0 * mine / all.max(1.0));
++                }
+                 if std::env::var_os("LARDER_FLOW").is_some() {
+                     let wk = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.walkers));
+                     let en = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.energy));
+diff --git a/src/gpu/engine.wgsl b/src/gpu/engine.wgsl
+index 9245e758a..8ab628775 100644
+--- a/src/gpu/engine.wgsl
++++ b/src/gpu/engine.wgsl
+@@ -294,7 +294,9 @@ struct Params {
+     // The charge's reach to a soldier (squared fine cells), how fresh news
+     // must be to rally a walker (fine steps of its age and hops), and two
+     // spare words.
+-    prey_reach2: u32, prey_fresh: f32, prey_pad0: f32, prey_pad1: f32,
++    prey_reach2: u32, prey_fresh: f32, spring: f32, bud_rate: f32,
++    // One pot (lab prototype): a fed walker's gain a fine step, 0 off.
++    pot: f32, pot_b: f32, pot_c: f32, pot_d: f32,
+ };
+ struct State { t: u32, top: f32, _a: u32, _b: u32 };
+ // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
+@@ -2346,10 +2348,15 @@ fn life(@builtin(global_invocation_id) gid: vec3<u32>) {
+     if (P.sick_steps > 0u && sick[k] > P.immune) { up *= P.sick_up; }
+     // A still walker spills its crystal share (`MIND_STILL`).
+     var sh = share[i];
++    // One pot (lab prototype): the crystals feed the whole body that has
++    // heard of food lately, not the walker on them.
++    if (P.pot > 0.0) { sh = select(0.0, P.pot, S.t + 1u <= atomicLoad(&news[k]) + (P.wclock & 0xFFFFu)); }
+     if (mind_of(k, S.t) == MIND_STILL) { sh = 0.0; }
+     let e = (energy[k] + g + sh) - up;
+     if (e > 0.0) {
+-        energy[k] = e;
++        // No banking with springs (lab prototype): a full walker wastes
++        // what it would eat past birth energy.
++        energy[k] = select(e, min(e, P.birth_at), P.spring > 0.0 || P.pot > 0.0);
+         return;
+     }
+     // A held body's member does not starve (the CPU's `live_and_die`).
+@@ -2518,6 +2525,20 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
+     // dormant child with chance `dream` a step, at no energy cost, under
+     // the same ceiling and into the same free cells.
+     let dream = P.dream > 0.0 && lives(k) && state(k) == L_DORMANT && b < P.n && !lives(b) && unit(keyed(P.s_birth, t, k ^ 0x3C3C3C3Cu)) < P.dream;
++    // **The bud clock** (lab prototype, 2026-11-30): a walker at birth
++    // energy ripens with chance `bud_rate` a step (bit 0 of its word,
++    // free while it is no speck), and only a ripe walker tries to bud,
++    // every step until it finds room; budding clears it. A chance on each
++    // try (the first cut) let almost nothing be born: a try finds a free
++    // cell 4 to 6% of the time on planet 2, so 100 tries a second gave 2.
++    if (!dream && P.bud_rate > 0.0 && ordinary(k) && !is_set(k) && energy[k] >= P.birth_at) {
++        let wd = dense_word(k);
++        if ((wd & ROAM_BIT) != 0u) { return; }
++        if ((wd & 1u) == 0u) {
++            if (unit(keyed(P.s_birth ^ 0x5EED5u, t, k)) < P.bud_rate) { set_dense(k, wd | 1u); }
++            return;
++        }
++    }
+     if (!dream && (!ordinary(k) || is_set(k) || energy[k] < P.birth_at || b >= P.n || lives(b))) { return; }
+     // A garden's birth caps (`species_cap`): a parent divides only while
+     // its side held fewer than its cap as the pass began (`capcount`), as
+@@ -2582,6 +2603,8 @@ fn born(@builtin(global_invocation_id) gid: vec3<u32>) {
+     } else {
+         energy[k] = half;
+         energy[b] = half;
++        // The bud clock: the parent starts ripening again.
++        if (P.bud_rate > 0.0) { set_dense(k, dense_word(k) & ~1u); }
+     }
+     atomicAdd(&occ[j], 1u);
+     // Born (`wstat[16]`, a running total for the play log, 11-30).
+@@ -3353,6 +3376,13 @@ fn eat(@builtin(global_invocation_id) gid: vec3<u32>) {
+     if (((ground[i] & PILE_BITS) != 0u || garden()) && n > 0u) {
+         var c = charge[i];
+         t = min(P.eat, c / f32(n));
++        // **Springs** (lab prototype, 2026-11-30): the crystal gives
++        // `spring` x its charge a fine step, shared among its drinkers
++        // (last tick's covered cells), never more than `eat` each.
++        if (P.spring > 0.0 && world(KEEP) && !garden()) {
++            let p = (ground[i] & PILE_BITS) - 1u;
++            t = min(P.eat, P.spring * max(piles[p].sum, 0.0) / max(f32(piles[p].covered), 1.0));
++        }
+         // With `KEEP` (2026-11-21, the owner: crystals never run out from
+         // eating, only the squad empties one) the cell keeps its charge:
+         // the walkers take their share and `pilesum` counts it.
+diff --git a/src/gpu/larder_world.rs b/src/gpu/larder_world.rs
+index 915b13dc7..214376761 100644
+--- a/src/gpu/larder_world.rs
++++ b/src/gpu/larder_world.rs
+@@ -1458,6 +1458,14 @@ impl World for GpuWorld {
+         self.s.ceiling = n;
+     }
+ 
++    fn pot_spring(&self) -> (f32, f32) {
++        (self.s.pot_spring, self.s.pot_fill)
++    }
++
++    fn set_pot(&mut self, g: f32) {
++        self.s.pot = g;
++    }
++
+     /// Written to the GPU with the next step's params (`Settings::no_eat`).
+     fn set_starve(&mut self, on: bool) {
+         self.s.no_eat = on;
+diff --git a/src/gpu/mod.rs b/src/gpu/mod.rs
+index 5ddd50917..8d9755687 100644
+--- a/src/gpu/mod.rs
++++ b/src/gpu/mod.rs
+@@ -70,7 +70,7 @@ pub const DRAW_SPORE_H: u32 = 117;
+ pub const DRAW_SLEEP_DIE: u32 = 118;
+ 
+ /// Bytes in `Params` (336 words).
+-pub const PARAMS_BYTES: usize = 1344;
++pub const PARAMS_BYTES: usize = 1360;
+ /// Where the prey trail's two rows sit in `Params` (2026-11-28, the scent
+ /// thread's experiment, the switch `prey`; Params grew from 1280 to 1328,
+ /// after the hunt's row): its keep a fine step (0 off), its spread, its
+@@ -636,6 +636,26 @@ pub struct Settings {
+     /// (0.32 against 0.35 with `stream` alone);
+     /// `Reports/streaming-slime-2026-11-28/`.
+     pub stream_lanes: f32,
++    /// **Springs** (lab prototype, 2026-11-30, the food-flow exploration):
++    /// each crystal gives `spring` x its charge a fine step, shared among
++    /// the walkers drinking it (its covered cells); 0 off. With it on, a
++    /// walker's energy is capped at `birth_at` (no banking).
++    pub spring: f32,
++    /// **The birth cycle** (lab prototype): a walker at birth energy buds
++    /// with this chance a fine step (1 / the mean fine steps between buds);
++    /// 0 off (buds at once).
++    pub bud_rate: f32,
++    /// **One pot** (lab prototype, 2026-11-30, the food-flow exploration):
++    /// the food each walker that has heard fresh food news gains a fine
++    /// step, set each second by the game (`ceiling.rs`) as the crystals'
++    /// flow over the living walkers; 0 off. With it on, crystals feed the
++    /// pot, not the walker on them, and energy is capped at `birth_at`.
++    pub pot: f32,
++    /// The pot's flow: each crystal gives `pot_spring` x its charge a fine
++    /// step once `pot_fill` of its cells are covered (in proportion
++    /// below); 0 off.
++    pub pot_spring: f32,
++    pub pot_fill: f32,
+     /// **The cull** (2026-11-29, the regrowth graphs): a measuring tool
+     /// that `LARDER_CULL` sets for a few frames, never a key or a rule:
+     /// each ordinary walker dies with this chance a fine step (`life`).
+@@ -1070,6 +1090,11 @@ impl Settings {
+             prey_fresh: 1.0,
+             stream: 0.0,
+             stream_lanes: 0.0,
++            spring: 0.0,
++            pot: 0.0,
++            pot_spring: 0.0,
++            pot_fill: 0.1,
++            bud_rate: 0.0,
+             cull: 0.0,
+             tether: 0,
+             crystal_keep: false,
+@@ -1444,6 +1469,10 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
+         // The streaming body (`stream=W`, 2026-11-28, an experiment).
+         "stream" => s.stream = f()?,
+         "stream_lanes" => s.stream_lanes = f()?,
++        "spring" => s.spring = f()?.max(0.0),
++        "bud_rate" => s.bud_rate = f()?.clamp(0.0, 1.0),
++        "pot_spring" => s.pot_spring = f()?.max(0.0),
++        "pot_fill" => s.pot_fill = f()?.clamp(0.001, 1.0),
+         // The tether (`tether=N`, 2026-11-18): slime on its way out from
+         // the body steps only where it touches N others (Lab, one body:
+         // Reports/lab-body-2026-11-18; 2 its pick).
+@@ -2965,7 +2994,8 @@ impl Engine {
+         let rally = if news_mem > 0.0 { s.prey_rally } else { 0.0 };
+         b.extend(f32_bytes(&[news_mem, charge, rally, s.prey_share]));
+         b.extend(u32_bytes(&[squad::r2(s.prey_reach * self.dish.p.scale as f32)]));
+-        b.extend(f32_bytes(&[s.prey_fresh * fine_steps, 0.0, 0.0]));
++        b.extend(f32_bytes(&[s.prey_fresh * fine_steps, s.spring, s.bud_rate]));
++        b.extend(f32_bytes(&[s.pot, 0.0, 0.0, 0.0]));
+         self.setting = crusts && scars && s.set_scar > 0.0;
+         self.energy_flows = self.grows && s.energy_flow > 0.0;
+         // Switching withering on starts every walker as if it heard of food
+diff --git a/src/mould/larder_world/ceiling.rs b/src/mould/larder_world/ceiling.rs
+index 7aab71b0b..0a0a6dabb 100644
+--- a/src/mould/larder_world/ceiling.rs
++++ b/src/mould/larder_world/ceiling.rs
+@@ -196,6 +196,7 @@ impl<W: World> Game<W> {
+             })
+             .collect();
+         let (slots, mould, living) = (self.world.slots(), self.mould, self.world.living());
++        let now_t = self.time();
+         let first = self.ceiling.start == 0;
+         let c = &mut self.ceiling;
+         if first {
+@@ -276,6 +277,27 @@ impl<W: World> Game<W> {
+         // pace of 0.5% (run seed 1, the first try).
+         c.cap = if r.ceiling_pace > 0.0 { c.now.min((living as f64 * (1.0 + r.ceiling_pace as f64) + 1.0).ceil() as u32) } else { c.now };
+         self.world.set_ceiling(c.cap.max(1));
++        // One pot (lab prototype, the food-flow exploration): each crystal's
++        // flow, in proportion to its cover up to `pot_fill` of its cells,
++        // shared by every walker (`life` gives it to those that have heard
++        // of food lately).
++        let (spring, fill) = self.world.pot_spring();
++        if spring > 0.0 {
++            let f: f64 = charge
++                .iter()
++                .enumerate()
++                .map(|(j, &ch)| {
++                    let n = cells.get(j).copied().unwrap_or(0) as f64;
++                    let cov = covered.get(j).copied().unwrap_or(0) as f64;
++                    if n <= 0.0 { 0.0 } else { spring as f64 * ch.max(0.0) * (cov / (fill as f64 * n)).min(1.0) }
++                })
++                .sum();
++            let g = (f / living.max(1) as f64) as f32;
++            self.world.set_pot(g.max(1e-12));
++            if std::env::var("LARDER_BEHAVE").is_ok() && (now_t as u64) % 30 == 0 && now_t.fract() < 0.99 {
++                eprintln!("pot t {:.0} s: flow {:.3}/s, walkers {}, gain {:.5}/s, K {:.0}", now_t, f * 30.0, living, g * 30.0, f / c.upkeep.max(1e-9) as f64);
++            }
++        }
+         // A broken slime starves on its own rule (`check_broken`), which
+         // saves and gives back the upkeep it found.
+         if self.broken.is_some() {
+diff --git a/src/mould/larder_world/world.rs b/src/mould/larder_world/world.rs
+index 120212d90..23f88fb90 100644
+--- a/src/mould/larder_world/world.rs
++++ b/src/mould/larder_world/world.rs
+@@ -315,6 +315,13 @@ pub trait World {
+     /// No walker is born while the slime holds `n` or more (0 none); a
+     /// world without it ignores it.
+     fn set_ceiling(&mut self, _n: u32) {}
++    /// One pot (lab prototype): the flow a unit of charge gives a fine step
++    /// and the share of a crystal's cells that gets its whole flow (0, _
++    /// off), and setting a fed walker's gain a fine step.
++    fn pot_spring(&self) -> (f32, f32) {
++        (0.0, 0.0)
++    }
++    fn set_pot(&mut self, _g: f32) {}
+     /// The slime stops eating (the origin's die-back, `origin.rs`); a
+     /// world without it ignores it.
+     fn set_starve(&mut self, _on: bool) {}
