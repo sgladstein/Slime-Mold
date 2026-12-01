@@ -42,6 +42,10 @@ cargo build --release --locked --bin larder-world
 powershell -ExecutionPolicy Bypass -File Reports\food-flow-exploration-2026-11-30\census\keep.ps1
 ```
 
+Ran 12-01 05:00 to 06:33Z (all 60 exited 0; the four Sprawler games on
+seeds 40 and 41 starved out early). Result: [`../README.md`](../README.md),
+*The ceiling's collapse*; table: [`../raw/census-keep.tsv`](../raw/census-keep.tsv).
+
 ## The part two census (12-01)
 
 [`part2.ps1`](part2.ps1) plays the behaviour plan's part two (parked 11-30,
