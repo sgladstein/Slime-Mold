@@ -672,6 +672,12 @@ impl GpuWorld {
             self.waits += 1;
             self.wait_ms += t0.elapsed().as_secs_f64() * 1e3;
         }
+        // A save's writer thread polls the same device (`snap`'s
+        // `Copies::bytes`, the autosave and F9 since #1013) and may be the
+        // one running this map's callback: the wait above can return before
+        // that thread sets the flag. Seen in CI 12-01 ("the readout mapped",
+        // an endless autosave written while the game stepped on).
+        settle(&self.e.device, &self.ro.ready);
         assert!(self.ro.ready.load(Ordering::Acquire), "the readout mapped");
         let words: Vec<u32> = self.ro.buf.get_mapped_range(..).chunks_exact(4).map(|b| u32::from_le_bytes(b.try_into().unwrap())).collect();
         self.ro.buf.unmap();
@@ -684,6 +690,7 @@ impl GpuWorld {
                 // callback may come a poll later.
                 if !self.setc.ready.load(Ordering::Acquire) {
                     self.e.device.poll(wgpu::PollType::Wait { submission_index: index, timeout: None }).expect("poll");
+                    settle(&self.e.device, &self.setc.ready);
                 }
                 if self.setc.ready.swap(false, Ordering::AcqRel) {
                     let cells: Vec<u32> = sb.get_mapped_range(..).chunks_exact(4).map(|b| u32::from_le_bytes(b.try_into().unwrap())).collect();
@@ -1512,6 +1519,17 @@ impl World for GpuWorld {
         self.e.set_pile_levels(levels);
     }
 
+    /// Word 10 of each pile (`Pile::_d` in engine.wgsl): 2 held, 1 not,
+    /// 0 unknown (the `reached` latch rules, as before 12-01). One word a
+    /// crystal a second (14 on planet 2); a dish written over the
+    /// engine's (`Engine::inject`) clears them until the next second.
+    fn set_held(&mut self, held: &[bool]) {
+        for p in 0..self.e.npiles as usize {
+            let w: u32 = held.get(p).map_or(0, |&h| if h { 2 } else { 1 });
+            self.e.queue.write_buffer(&self.e.piles, ((p * PILE_WORDS + 10) * 4) as u64, &w.to_le_bytes());
+        }
+    }
+
     /// Each of the pile's cells written 0 (the mirror's list of them).
     fn empty_crystal(&mut self, c: usize) {
         let d = &self.e.dish;
@@ -1720,6 +1738,17 @@ impl GpuWorld {
         let (y0, y1) = (cells.first()? / w, cells.last()? / w);
         let bytes = crate::gpu::read_back_range(&self.e.device, &self.e.queue, &self.e.health, (y0 * w * 4) as u64, ((y1 - y0 + 1) * w * 4) as u64);
         Some((y0, bytes.chunks_exact(4).map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect()))
+    }
+}
+
+/// Waits a little for a map's callback that another thread's poll is
+/// running (`GpuWorld::take`): polls and yields until `flag` is set, for at
+/// most about a second.
+fn settle(device: &wgpu::Device, flag: &AtomicBool) {
+    let t0 = Instant::now();
+    while !flag.load(Ordering::Acquire) && t0.elapsed().as_secs_f32() < 1.0 {
+        let _ = device.poll(wgpu::PollType::Poll);
+        std::thread::yield_now();
     }
 }
 
@@ -1998,6 +2027,9 @@ mod tests {
         }
         fn set_ceiling(&mut self, n: u32) {
             self.g.set_ceiling(n)
+        }
+        fn set_held(&mut self, held: &[bool]) {
+            self.g.set_held(held)
         }
         fn set_starve(&mut self, on: bool) {
             self.g.set_starve(on)
@@ -3412,6 +3444,62 @@ mod tests {
         assert_ne!(held.world.hash(), free.world.hash(), "the tether holds breakaways");
     }
 
+    /// **A crystal the slime does not hold smells full, and draws its
+    /// specks** (`World::set_held`, 2026-12-01, the behaviour plan's part
+    /// two): the scent pass lays `fed_scent` of a crystal's scent only while
+    /// the ceiling says the slime holds it (before, once it was ever
+    /// reached), and a speck never runs for a crystal it holds. A world
+    /// never told keeps the `reached` latch.
+    #[test]
+    fn a_crystal_the_slime_does_not_hold_smells_full_and_draws_its_specks() {
+        use crate::mould::big::{ROAM, ROAM_SHIFT};
+        use crate::mould::larder_world::shape_keys;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 2, 5_000);
+        // The scent over the dish at 12 s, and the specks counted by the
+        // crystal they run for, once a second.
+        let play = |held: Option<&dyn Fn(usize) -> Vec<bool>>| {
+            let mut s = race_settings(seed, scale, walkers);
+            for (key, v) in shape_keys("c").unwrap().1 {
+                crate::gpu::set(&mut s, key, v).unwrap();
+            }
+            for (key, v) in crate::mould::run::enemy_keys(1.0) {
+                crate::gpu::set(&mut s, key, &v).unwrap();
+            }
+            crate::gpu::set(&mut s, "fed_scent", "0.15").unwrap();
+            let mut g = Game::new(GpuWorld::new(&device, &queue, s, scale), Rules::default(), seed);
+            let n = g.world.crystals().len();
+            let mut runs = vec![0usize; 64];
+            let mut next = 0.0;
+            while g.time() < 12.0 {
+                if let Some(h) = held {
+                    g.world.set_held(&h(n));
+                }
+                g.step();
+                if g.time() >= next {
+                    next += 1.0;
+                    for w in g.world.e.dense_of() {
+                        if w & ROAM != 0 {
+                            runs[((w >> ROAM_SHIFT) & 63) as usize] += 1;
+                        }
+                    }
+                }
+            }
+            let scent: f64 = g.world.e.scent_of().iter().map(|&v| v as f64).sum();
+            (n, scent, runs)
+        };
+        let (n, held, held_runs) = play(Some(&|n| vec![true; n]));
+        let (_, lost, lost_runs) = play(Some(&|n| vec![false; n]));
+        let (_, _, home_runs) = play(Some(&|n| (0..n).map(|j| j == 0).collect()));
+        let (_, latch, _) = play(None);
+        eprintln!("{n} crystals; scent all held {held:.0}, none held {lost:.0}, never told {latch:.0}; specks by crystal, none held {:?}, home held {:?}", &lost_runs[..n], &home_runs[..n]);
+        assert!(lost > 1.5 * held, "crystals it does not hold smell full: {lost:.0} against {held:.0} held");
+        assert!(latch < lost, "never told, a crystal it reached stays faint: {latch:.0} against {lost:.0}");
+        assert_eq!(held_runs.iter().sum::<usize>(), 0, "with every crystal held no speck leaves");
+        assert!(lost_runs.iter().sum::<usize>() > 0, "with none held specks leave: {lost_runs:?}");
+        assert!(home_runs[0] == 0 && home_runs.iter().sum::<usize>() > 0, "and never for a held crystal: {home_runs:?}");
+    }
+
     /// **The set walkers come with the step** (performance thread,
     /// 2026-11-22, `GpuWorld::setc`): with setting on, each game second's
     /// `set_cells` is answered from the step's own copy, never a read-back
@@ -4324,11 +4412,13 @@ mod tests {
     /// the test is what it does on the software GPU: three race worlds
     /// alike for 20 s, then 20 s more as they are, in a wind east (the
     /// Lab's 0.25 of a step) and in a cold snap (the step at 0.3). The
-    /// wind moves the body's middle east, more than the plain world's
-    /// drifts either way; in the cold snap the walkers that go farthest in a
+    /// wind leans the body's middle east, a little more than the plain
+    /// world's drifts, and no farther than its scent's lead (since
+    /// 2026-12-01 it carries the crystals' scent, `sense_at`; it pushed
+    /// every step until then, 13.2 cells against 3.3); in the cold snap the walkers that go farthest in a
     /// second go about half as far as in the plain world (the step at 0.3;
     /// a walker turns as before, so it goes farther than 0.3 of its way).
-    /// Here: wind 13.2 cells east against 3.3; cold 2.51 a second against
+    /// Here: wind 4.5 cells east against 3.4; cold 2.51 a second against
     /// 4.92.
     #[test]
     fn the_wind_leans_the_slime_and_the_cold_slows_it() {
@@ -4388,7 +4478,7 @@ mod tests {
         eprintln!("cold: middle x {:.1} -> {:.1}, spread {:.1} -> {:.1}, went {wc:.2}", bc.0, ac.0, bc.2, ac.2);
         assert_eq!((b0.0, b0.2), (bw.0, bw.2), "the worlds are alike before the twist");
         let (plain, windy) = (a0.0 - b0.0, aw.0 - bw.0);
-        assert!(windy > plain.abs() + 2.0, "the wind moves the body east: {windy:.1} against {plain:.1}");
+        assert!(windy > plain + 0.5 && windy < plain + 8.0, "the wind leans the body east, without blowing it off: {windy:.1} against {plain:.1}");
         assert!(wc < 0.6 * w0, "a cold walker goes about half as far: {wc:.2} against {w0:.2}");
     }
 
@@ -6089,3 +6179,4 @@ mod tests {
         assert_eq!(worst, 0, "{worst} spores over a wall later");
     }
 }
+

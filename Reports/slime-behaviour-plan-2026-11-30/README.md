@@ -234,14 +234,76 @@ the fix, `ptp` with part two).
   of 6. Map 1 went the other way (45,019 against 66,908, 7 crystals
   against 13); today's map 1 alone has given 67,200 and 43,400 in two
   draws (food-flow batch 7), so one draw a map cannot settle it.
+- **What it looks like** ([`part-two-keep.jpg`](part-two-keep.jpg), the
+  whole map at 5:00 and 10:00, rows: map 2 main, map 2 part two, map 1
+  main, map 1 part two): on map 2 main's slime pulls back to its
+  south-west corner and leaves its crystals bare, while part two's threads
+  reach the big crystals in the north and east; on map 1 it goes the
+  other way.
 - **Growth, not the ceiling, held several of these slimes back.** On maps
   5 and 6 in both arms, and map 1 under part two, the ceiling at 10:00
   stood 14,000 to 60,000 walkers over the slime: births, not crystals,
   were the limit (the review's slot lottery).
 
-A larger paired census on Scott's GTX 1070 (part two against the keep
-census's `keep8` arm on every slime type's planet, 30 games) is queued
-behind the springs lab batch.
+**The census (12-01, Scott's GTX 1070, run by the Engine lane 07:31 to
+08:00Z).** Part two against the keep census's `keep8` arm (main with the
+keep fix), the same 30 games: each slime type's planet on run seeds
+1796057740 to 42 (default pip) and the six maps above, slime alone 10
+minutes, one line a game in
+[`raw/part-two-keep/census-part2.tsv`](raw/part-two-keep/census-part2.tsv)
+(its pair is `../food-flow-exploration-2026-11-30/raw/census-keep.tsv`;
+kit [`census/part2.ps1`](../food-flow-exploration-2026-11-30/census/part2.ps1)).
+
+| Slime type (games) | Crystals held at 10:00, summed, keep / part two | Walkers at 10:00, part two / keep |
+|---|---|---|
+| Drifter (3) | 27 / 30 | 0.98 |
+| Sprawler (3) | 8 / 9 | 1.21 on seed 42 (seed 40 dead in both; 41 dead under keep, 1,223 walkers under part two) |
+| Trunk (3) | 45 / 44 | 0.91 |
+| Swarmer (3) | 46 / 48 | 1.00 |
+| Sporer (3) | 76 / 74 | 1.00 |
+| Sleeper (3) | 75 / 97 | 0.98 |
+| Grudge (3) | 36 / 41 | 1.02 |
+| Dozer (3) | 52 / 81 | 1.05 |
+| Sprawler, planet 2 hard (6) | 44 / 62 | 1.13 |
+| All (30) | 409 / 486 | 1.01 |
+
+- **More crystals, same size.** Part two held more crystals at 10:00 on
+  17 games and fewer on 5 (8 ties; sign test p 0.017), and the same at
+  5:00 (17 to 5). Walkers at 10:00: bigger on 17, smaller on 12, one tie
+  (both dead; p 0.46). Of the four measures only crystals at 5:00 and
+  10:00 pass p 0.05, and neither survives a correction for four
+  (0.0125).
+- **The gain is where crystals were left.** The Sleeper took 22 more and
+  the Dozer 29 more over three maps each, the hard planet 2 Sprawler 18
+  more over six; the Trunk, Swarmer and Sporer already held about as many
+  as their maps let them.
+- **Two games 29% smaller:** the Trunk on seed 42 (33,729 at 1:00, 24,606
+  at 2:00, then grew to 57,072 against 80,035) and the Grudge on seed 42
+  (56,359 at 5:00, 32,845 at 7:30, 41,035 at 10:00 against 57,420). Both
+  fell with their ceiling four to nine times over them, so hunger, not the
+  ceiling; one draw each.
+- **Map 2 (...29) collapsed in both arms this time** (31,291 and 25,721,
+  upkeep x1.53), where the cloud draw of part two grew to 60,357: one
+  draw cannot say part two fixes that map, only that it no longer causes
+  the spiral.
+- Sprawler seeds 40 and 41 starve in both arms (seed 41 to 1,223 walkers
+  under part two, out under keep, which the tallies count as a win;
+  without it crystals 16 to 5, p 0.027, walkers 16 to 12, p 0.57). The
+  thread "Make every slime grow when left alone" has them.
+- **What the count means.** "Held" is each arm's own ceiling, and part two
+  lowers the bar to take a big crystal (40 cells), so the same cover can
+  count as held under part two and not under keep; walkers, the measure
+  that does not lean on it, show no change. No arm split the cap from the
+  scent and specks (the independent review, 12-01).
+
+Landed on by default 12-01 (the review's verdict: land with fixes): a
+software-GPU test of the scent and specks
+(`a_crystal_the_slime_does_not_hold_smells_full_and_draws_its_specks`:
+scent over the dish 6.4 times higher with no crystal held than with all
+held, no speck for a held crystal), the 40-cell take kept to 20 to keep
+when `ceiling_keep` is 0, and a guarded case in the ceiling test. Left for
+later: re-draws of the Trunk and Grudge games on seed 42 to tell a loss
+from a draw, and an arm with the cap alone.
 
 ## The plan, in outline
 

@@ -3261,6 +3261,9 @@ impl App {
         // is saved (the window's run.txt).
         m.pause_note = if self.planet_open() && self.run_file.is_some() {
             vec!["Quit any time: this planet and".into(), "your run are saved.".into()]
+        } else if self.endless_open() && self.run_file.is_some() {
+            // (12-01: the endless game is saved as it stands too.)
+            vec!["Quit any time: this endless".into(), "game is saved as it stands.".into()]
         } else {
             Vec::new()
         };

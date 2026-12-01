@@ -435,6 +435,15 @@ twin):
   swing, map 2 and seeds 40/41 lost in both arms (12 bigger, 17 smaller,
   p 0.46; [food flow](../../Reports/food-flow-exploration-2026-11-30/README.md),
   *The ceiling's collapse*).
+- Since 2026-12-01 an unguarded crystal the slime does not hold is taken
+  at 40 covered cells at most (`CEILING_UNGUARDED_MOST`; 20 to keep with
+  `ceiling_keep` 0), however big the slime: at 60,000 walkers the 0.5%
+  share had asked 300 cells, so threads crossing a big crystal never took
+  it. It landed with the behaviour plan's part two (lost crystals smell
+  full, *scent and trail*); with it the slime held more crystals on 17 of
+  22 paired games and was the same size
+  ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md),
+  *Part two again*).
 - Regrowth (2026-11-29, the owner's ask for curves after a quarter to
   nine tenths killed; run seed 1, planets 1-4, the squad on hold fire,
   `LARDER_CULL`): every planet's ceiling was its slots, twice its landing,

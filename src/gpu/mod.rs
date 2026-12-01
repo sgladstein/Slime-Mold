@@ -758,11 +758,19 @@ pub struct Settings {
     pub dream: f32,
     /// **The wind** (a planet twist, 2026-11-24, from the Lab's prototype,
     /// `Reports/lab-twists-2026-11-24/`; GPU only, no CPU twin): every
-    /// step a walker takes is also pushed this far (fine cells, x and y),
-    /// so the body leans and creeps downwind and lays its trail there.
+    /// sensor smells the crystals' scent from `WIND_LEAD` times this far
+    /// upwind (fine cells, x and y; until 2026-12-01 every step was pushed
+    /// this far), so the body sits downwind of its food.
     /// The game sets it (`World::set_twist`), so it has no key of its own
     /// (a planet twist, rolled on, not a switch); 0 none.
     pub wind: [f32; 2],
+    /// **What barren soil costs a walker** (`barren_upkeep=X`, 2026-12-01,
+    /// the thread "Make every slime grow when left alone"; GPU only): its
+    /// upkeep there is X times, in place of the map's (`BigParams::
+    /// barren_upkeep`, 3); 0 the map's. No child is born on barren soil
+    /// either way. Char (`char_barren`, only the Trunk's in the game)
+    /// shares the number.
+    pub barren_upkeep: f32,
     /// **The blows an ordinary walker takes** (`blows=B`, 2026-11-26, the
     /// thread "Make the slime's progression much stronger"; GPU only, no
     /// CPU twin): the slime's toughness by planet (`run::enemy_keys`), so
@@ -1094,6 +1102,7 @@ impl Settings {
             scar_burn: false,
             dream: 0.0,
             wind: [0.0, 0.0],
+            barren_upkeep: 0.0,
             blows: 1.0,
             level_blows: 0.0,
             level_speed: 0.0,
@@ -1474,6 +1483,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "scar_burn" => s.scar_burn = int()? != 0,
         "dream" => s.dream = f()?.clamp(0.0, 1.0),
         "blows" => s.blows = f()?.clamp(1.0, 15.0),
+        "barren_upkeep" => s.barren_upkeep = f()?.max(0.0),
         "level_blows" => s.level_blows = f()?.clamp(0.0, 15.0),
         "level_speed" => s.level_speed = f()?.clamp(0.0, 0.99),
         "level_bite" => s.level_bite = f()?.clamp(0.0, 15.0),
@@ -2841,7 +2851,7 @@ impl Engine {
         // (`lured`). It was one body's lossy sharing (`eloss`, `flow_loss`)
         // from 11-13 until the GPU's half of that rule was deleted on 11-17
         // (`Reports/dead-ends.md`).
-        b.extend(f32_bytes(&[t.sand_keep, t.clay_keep, t.barren_upkeep, if self.lured { s.lure_pull } else { 0.0 }]));
+        b.extend(f32_bytes(&[t.sand_keep, t.clay_keep, if s.barren_upkeep > 0.0 { s.barren_upkeep } else { t.barren_upkeep }, if self.lured { s.lure_pull } else { 0.0 }]));
         assert_eq!(b.len(), BODY_AT, "Params rows before the one body row moved");
         // The row's last word is the far smell (`far_smell`, S2, 11-17; it
         // held `fed_full`, then heat in the sensors, `fire_weight`, both
