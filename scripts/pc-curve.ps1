@@ -111,6 +111,13 @@ $ArmDials = @{
     "explore2"  = "shelf=0,learn=0,explore=0.3"
     # The bot thread (11-30): the run plan without keep distance (edge).
     "noedge"    = "edge=0"
+    # The bot thread (12-01): without the front, and with the old wall-in
+    # arc back; "choke3" walls a map choke that costs at most 0.3 of the
+    # landing bank.
+    "nofront"   = "front=0"
+    "wallin"    = "wallin=8"
+    "choke3"    = "choke=0.3"
+    "nobunker"  = "bunker=0"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{

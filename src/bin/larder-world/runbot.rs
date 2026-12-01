@@ -27,7 +27,13 @@ use super::*;
 /// won 32 of the curve's planets to the plan before's 18 (15 pairs to 1).
 /// Then wall in first and step back when burning (`wallin=8,fire=0.5`,
 /// arms batch 3, 11-28): planet 3 seeds 1-8 won 7 against the plan's 2.
-pub(super) const PLAN: &str = "bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,wallin=8,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,wallin=8,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7";
+/// 12-01 (the owner's notes on the films): the wall-in arc dropped ("a
+/// random wall segment for no reason"; that 7 to 2 had the wall and the
+/// step back together, curve arm `wallin` puts it back) and the front on
+/// (`front=1`, curve arm `nofront`) and the bunker (`bunker=1`, arm
+/// `nobunker`); the commander and keep distance
+/// (`think`, `edge`) as `scripts/run-bot-plan.txt` says.
+pub(super) const PLAN: &str = "bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1";
 
 /// The shop's items the bot buys, in this order, one level of each per
 /// pass while points last: what makes the squad kill faster and live

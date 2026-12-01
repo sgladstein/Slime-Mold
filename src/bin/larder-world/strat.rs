@@ -404,6 +404,17 @@ pub(super) struct Plan {
     /// walks re-planned round the slime, stopping this share of its range
     /// from it to shoot (`strat/edge.rs`). 0: off.
     pub edge: f32,
+    /// **The front** (11-30, the owner's notes on the films: no clearing
+    /// one area and moving forward, no taking more crystals): the next
+    /// crystal to drain is scored by worth, the slime guarding it, the walk
+    /// with slime on the way, and its distance from held ground
+    /// (`edge::front_pick`), not by worth over distance. 0: off.
+    pub front: u32,
+    /// **Bunker** (12-01, the owner's notes: "not going to a defendable
+    /// location to bunker down"): with `think`, 1 makes the fall back stand
+    /// at the map's narrowest walk between the slime and home
+    /// (`think::bunker`) instead of at home. 0: off.
+    pub bunker: u32,
     /// **Wall the choke** (11-30, the bot review's first hole; the owner's
     /// opening: a wall across the gap between his crystals and the slime in
     /// the first seconds, a door cut in it, pumps behind it): the map read
@@ -518,6 +529,8 @@ impl Default for Plan {
             explore: 0.0,
             learn: 0.0,
             edge: 0.0,
+            front: 0,
+            bunker: 0,
             choke: 0.0,
             jobs: 0,
             stance: 0,
@@ -551,7 +564,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 66] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "choke", "jobs", "stance", "spread", "clump"];
+    pub const DIALS: [&'static str; 68] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "choke", "jobs", "stance", "spread", "clump"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -606,6 +619,8 @@ impl Plan {
             "explore" => self.explore = num(v)?.clamp(0.0, 1.0),
             "learn" => self.learn = num(v)?.clamp(0.0, 10.0),
             "edge" => self.edge = num(v)?.clamp(0.0, 2.0),
+            "front" => self.front = whole(v)?.min(1),
+            "bunker" => self.bunker = whole(v)?.min(1),
             "own" => self.own = Some(v.split('/').filter(|s| !s.is_empty()).map(String::from).collect()),
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
             "kite" => self.kite = num(v)?.clamp(0.0, 1.0),
@@ -2020,13 +2035,19 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
     // Out: a crystal to pump (`more`), else to drain (`take` 0), else hunt.
     let pumps_now = MEM.with_borrow(|mm| mm.pumps.len()) as u32;
     if out && !mopping && p.more > 0 && pumps_now < p.pumps + p.more {
-        let target = (1..cs.len())
+        let free: Vec<usize> = (1..cs.len())
             .filter(|&c| cs[c].1 > 0.0 && g.pump_on(c).is_none() && g.pump_flows(c))
             .filter(|&c| sense.mass_near(cs[c].0, g.world.crystal_r(c) + range) < 120 * n as u32)
-            .min_by(|&a, &b| {
+            .collect();
+        // The front (`Plan::front`): the next pump goes next to held ground,
+        // scored on the map (`edge::front_pick`), not worth over distance.
+        let front = (p.front > 0).then(|| front_crystal(g, &p, &sense, m, range, &free, "pump")).flatten();
+        let target = front.or_else(|| {
+            free.iter().copied().min_by(|&a, &b| {
                 let v = |c: usize| dist(cs[c].0, m) / (1.0 + cs[c].1.min(400_000.0) / 100_000.0);
                 v(a).total_cmp(&v(b))
-            });
+            })
+        });
         if let Some(c) = target {
             if g.bank >= g.build_price(Kind::Pump, cs[c].0) && dist(cs[c].0, m) < 2.0 * range && place(g, &p, Want::Pump(c), &sense) {
                 return fin(g, 2);
@@ -2266,6 +2287,23 @@ const STORM_ARMY: usize = 40;
 /// The siege's closest stand to the origin's middle (`hunt`).
 const SIEGE_MIN: f32 = 2.0;
 
+/// The front's pick (`Plan::front`) among `cands`: held ground is the
+/// home crystal and the pumps. `STRAT_DBG` prints each pick.
+fn front_crystal(g: &Game<GpuWorld>, p: &Plan, sense: &Sense, m: (f32, f32), range: f32, cands: &[usize], what: &str) -> Option<usize> {
+    let cs = g.world.crystals();
+    let pumps: Vec<(f32, f32)> = MEM.with_borrow(|mm| mm.pumps.iter().map(|(c, _)| cs[*c].0).collect());
+    let held: Vec<(f32, f32)> = std::iter::once(cs[0].0).chain(pumps).collect();
+    let c = edge::front_pick(g, sense, m, range, cands, &held, p.per, [1.0, 1.0, 1.0]);
+    static DBG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *DBG.get_or_init(|| std::env::var_os("STRAT_DBG").is_some()) {
+        let t = g.time();
+        if (t - t.round()).abs() < 0.02 && (t.round() as u64).is_multiple_of(5) {
+            eprintln!("FRONT t {t:.0} {what} pick {c:?} of {cands:?}");
+        }
+    }
+    c
+}
+
 #[allow(clippy::too_many_arguments)]
 fn hunt(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f32, sense: &Sense, members: &[usize], out: bool, mopping: bool) {
     let t = g.time();
@@ -2293,11 +2331,18 @@ fn hunt(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f32, s
     let takeable = |c: usize| (sense.mass_near(cs[c].0, g.world.crystal_r(c) + range) as f32) < p.per * g.alive() as f32;
     // Starving (`starve`): the crystal with the most slime on it.
     if p.starve > 0 && out && !mopping && g.alive() as u32 >= p.starve {
-        let feed = (0..cs.len())
+        let fed: Vec<(usize, u32)> = (0..cs.len())
             .filter(|&c| cs[c].1 > DRY && g.pump_on(c).is_none() && !held.contains(&c))
             .map(|c| (c, sense.mass_near(cs[c].0, g.world.crystal_r(c) + range)))
             .filter(|&(_, n)| n > 0 && (p.deep || (n as f32) < p.per * g.alive() as f32))
-            .max_by_key(|&(_, n)| n);
+            .collect();
+        // The front (`Plan::front`, 12-01): of the slime's crystals, the one
+        // next to held ground, worth the most for the slime on it and the
+        // walk, not the one with the most slime wherever it is (the films
+        // of steps 10-12: the squad crossed the map to it through slime).
+        let cands: Vec<usize> = fed.iter().map(|f| f.0).collect();
+        let front = (p.front > 0).then(|| front_crystal(g, p, sense, m, range, &cands, "starve")).flatten();
+        let feed = front.map(|c| (c, 0)).or_else(|| fed.iter().copied().max_by_key(|&(_, n)| n));
         if let Some((c, _)) = feed {
             let at = cs[c].0;
             let o = Order::Clear(at.0, at.1);
@@ -2321,6 +2366,11 @@ fn hunt(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f32, s
             // landing to the slime's 741,760 crystal under 15,000 walkers,
             // 640 away, and lost (1070: income 2,100 all game).
             let easy: Vec<usize> = open.iter().copied().filter(|&c| takeable(c)).collect();
+            // The front (`Plan::front`): scored on the map, takeable or not
+            // (the guard term weighs what `easy` filtered).
+            if let Some(c) = (p.front > 0).then(|| front_crystal(g, p, sense, m, range, &open, "drain")).flatten() {
+                return Some(c);
+            }
             if easy.is_empty() { open } else { easy }
                 .into_iter()
                 .max_by(|&a, &b| {
