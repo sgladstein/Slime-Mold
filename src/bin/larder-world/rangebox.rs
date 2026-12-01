@@ -105,6 +105,8 @@ enum Hit {
     Unpin,
     Reset,
     Armory,
+    /// Back to the run's shop the range was opened from.
+    Shop,
 }
 
 /// A pinned result: its tally and what it was.
@@ -359,6 +361,12 @@ impl App {
             }
             Hit::Reset => {}
             Hit::Armory => return self.open_armory(),
+            Hit::Shop => {
+                if let Err(e) = self.close_shop_range() {
+                    eprintln!("larder-world: back to the shop: {e}");
+                }
+                return;
+            }
         }
         self.range_set(spec, false);
     }
@@ -435,6 +443,7 @@ impl App {
         let (top, bottom) = (self.hud.top, self.hud.bottom);
         let fast = self.fast;
         let paused = self.paused;
+        let from_shop = self.armory_from_shop();
         let Some(g) = self.game.as_ref() else { return };
         let casts = g.rounds.casts_of(g, 0);
         let gun = g.gun(0).title();
@@ -472,7 +481,7 @@ impl App {
         // panel is not drawn.
         let clip = (y + 34.0 * u, y + h - 8.0 * u);
         let mut yy = y + 24.0 * u;
-        c.text(Weight::SemiBold, 17.0 * u, (inner, yy), Align::Left, "Gun range", theme::TEXT);
+        c.text(Weight::SemiBold, 17.0 * u, (inner, yy), Align::Left, if from_shop { "Gun range: the shop's offers" } else { "Gun range" }, theme::TEXT);
         c.text_fit(Weight::Medium, 12.0 * u, (x + w - 12.0 * u, yy), Align::Right, &draw::capital(&gun), iw * 0.6, theme::MUTED);
         yy += 14.0 * u - rb.scroll;
         let shows = |top: f32, h: f32| top >= clip.0 - 0.5 && top + h <= clip.1 + 0.5;
@@ -528,6 +537,10 @@ impl App {
             ((if fast { "4x (Tab)" } else { "1x (Tab)" }).to_string(), Hit::Fast, fast),
             ("Armory (H)".to_string(), Hit::Armory, false),
         ];
+        // From a run's shop, the way back to it (the armory's Back to the
+        // shop too).
+        let shop = [("Shop".to_string(), Hit::Shop, false)];
+        let row: Vec<_> = row.into_iter().chain(shop.into_iter().filter(|_| from_shop)).collect();
         let bh = 26.0 * u;
         if shows(yy, bh) {
             let bw = iw / row.len() as f32;
@@ -545,6 +558,7 @@ impl App {
         let a = rb.pin.as_ref().map(|p| &p.tally);
         let state = match rb.trial {
             Trial::Running => format!("Trial: {:.0} of {TRIAL:.0} s", t.secs.min(TRIAL)),
+            Trial::Done if rb.cleared() => format!("Trial result: box cleared in {:.1} s{}", t.secs, if paused { " (P plays on)" } else { "" }),
             Trial::Done => format!("Trial result, {TRIAL:.0} s{}", if paused { " (paused: P plays on)" } else { "" }),
             _ => format!("Live, {:.0} s since the box started", t.secs),
         };

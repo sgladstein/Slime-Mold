@@ -641,7 +641,9 @@ pub(super) fn shop_of(r: &Run) -> Shop {
     Shop {
         loadouts,
         new_loadout: row_of(Pick::NewLoadout),
-        heading: if r.range {
+        heading: if r.from_shop {
+            "The gun range: your gear and the shop's offers, free to try".into()
+        } else if r.range {
             "The gun range".into()
         } else if r.endless {
             format!("Endless: {} wave{} held", r.waves_held, if r.waves_held == 1 { "" } else { "s" })
@@ -654,6 +656,10 @@ pub(super) fn shop_of(r: &Run) -> Shop {
         slots: gun.slots,
         budget: (slime_mould::mould::rounds::cost(&r.gun()), gun.budget),
         range: r.range,
+        from_shop: r.from_shop,
+        // A run's shop between planets opens the range on its offers; not
+        // the loadout panel on a planet, nor the endless mode's.
+        to_range: !r.range && !r.endless && !r.field && !r.over,
         turrets: r.editing_turrets(),
         bench: {
             let gun = r.gun_of(r.editing).map_or_else(|| "no gun: the turrets' rack, a squad fires the plain rifle".to_string(), |g| draw::capital(&g.title()));
@@ -1609,6 +1615,8 @@ impl App {
                 self.start()?;
                 self.paused = false;
             }
+            // The gun range from a run's shop (the overhaul, 2026-12-01).
+            StartEvent::ShopRange => self.open_shop_range()?,
             StartEvent::NextLevel if self.fielding() => self.close_loadouts(),
             StartEvent::EndRun if self.fielding() => self.close_loadouts(),
             StartEvent::NextLevel if self.ranging() => {
@@ -1621,11 +1629,14 @@ impl App {
                     self.round = self.args.round;
                     self.name = self.args.map.clone().unwrap_or_else(|| "noise".into());
                     self.parked = Some(menu);
+                    // The box's own alert names its slime (`App::start`),
+                    // and its panel the keys.
                     self.start()?;
                     self.paused = false;
-                    self.hud.alert("The gun range: I opens the armory, B buys soldiers, N a new map", None, theme::ACCENT);
                 }
             }
+            // Out of a range opened from a run's shop: back to that shop.
+            StartEvent::EndRun if self.ranging() && self.range.as_ref().is_some_and(|r| r.from_shop) => self.close_shop_range()?,
             StartEvent::EndRun if self.ranging() => {
                 // Leaves the range for the main page (the gun stays built
                 // for next time).
@@ -1972,6 +1983,11 @@ impl App {
     /// The gun range's armory as the menu's shop page (a new range the
     /// first time), over the menu's dish or the range round.
     pub(super) fn show_armory(&mut self) {
+        // The main menu's armory after a range opened from a run's shop
+        // was left another way (the Esc menu's Main menu).
+        if self.armory_from_shop() && !self.armory {
+            self.range = self.dev_range.take();
+        }
         let r = self.range.get_or_insert_with(|| Run::range(fresh_seed()));
         if let Some(m) = self.menu.as_mut() {
             m.shop = Some(shop_with(r, self.trial.as_ref()));
@@ -1979,6 +1995,52 @@ impl App {
                 m.show(Page::Shop);
             }
         }
+    }
+
+    /// The range plays a run's shop (`Run::from_shop`), not the main
+    /// menu's armory.
+    pub(super) fn armory_from_shop(&self) -> bool {
+        self.range.as_ref().is_some_and(|r| r.from_shop)
+    }
+
+    /// **The gun range from a run's shop** (the owner, 2026-12-01 21:02Z:
+    /// "When started from the shop, you can only test the guns/cards in
+    /// the shop"): the box on the planet ahead's slime, toughness and
+    /// ground (`Spec::ahead`), armed from a copy of the run with the
+    /// shelf's offers free (`Run::shop_trial`); H opens that copy as the
+    /// armory. The run itself waits in its shop untouched (and is saved
+    /// as it stands), and the main menu's armory waits aside.
+    pub(super) fn open_shop_range(&mut self) -> Result<(), String> {
+        let Some(run) = self.run.as_ref().filter(|r| !r.range && !r.endless && !r.field && !r.over) else { return Ok(()) };
+        let spec = slime_mould::mould::range_box::Spec::ahead(run);
+        let trial = run.shop_trial();
+        let (Some((base, chosen)), Some(menu)) = (self.base.clone(), self.menu.take()) else { return Ok(()) };
+        if !self.armory_from_shop() {
+            self.dev_range = self.range.take();
+        }
+        self.range = Some(trial.clone());
+        self.args = range_args(&base, chosen, &menu, &trial);
+        self.args.range_box = Some(spec);
+        self.round = self.args.round;
+        self.name = self.args.map.clone().unwrap_or_else(|| "noise".into());
+        self.parked = Some(menu);
+        self.start()?;
+        self.paused = false;
+        Ok(())
+    }
+
+    /// Out of a range opened from a run's shop, back into that shop as it
+    /// was: nothing tried there is kept, and the main menu's armory comes
+    /// back for its own Gun range.
+    pub(super) fn close_shop_range(&mut self) -> Result<(), String> {
+        self.set_armory(false);
+        self.range = self.dev_range.take();
+        if self.menu.is_some() {
+            self.parked = self.menu.take();
+        }
+        self.back_to_menu()?;
+        self.show_shop();
+        Ok(())
     }
 
     /// I in the range round: the armory over it, the round paused under

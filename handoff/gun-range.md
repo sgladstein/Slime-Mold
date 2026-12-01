@@ -26,12 +26,19 @@ now: `wiki/world/run.md`, *The gun range*.
 - For the DPS thread's hidden test fight: `rangebox::offscreen_box(spec,
   &Run, device, queue)` builds the box armed from a run, and
   `App::step_box(frames)` steps it; read `app.range_box.tally` between calls.
+- Entry from a run's shop (his 21:02Z rule): the shop's "Try in the gun
+  range" (`StartEvent::ShopRange`, `Shop::to_range`) opens the box on the
+  planet ahead (`range_box::Spec::ahead`: its slime, curve, ground by
+  biome) armed from `Run::shop_trial` (a copy, `range` and `from_shop`
+  set: offers free, no rolls or empties). H opens that copy as the armory;
+  its "Back to the shop" or the panel's Shop button (`App::close_shop_range`)
+  goes back with nothing kept. The main menu's armory waits in
+  `App::dev_range`. Window test
+  `a_runs_shop_opens_the_range_on_its_offers_and_keeps_nothing`.
 
 ## Next
 
-1. Entry from a run's shop: the next slime and curve, owned gear plus the
-   shop's offers on trial (his 21:02Z rule).
-2. The run's live meter: a pause-menu Shots page, an end-card Shots tab and a
+1. The run's live meter: a pause-menu Shots page, an end-card Shots tab and a
    last-planet line on owned cards, all from `FightTally`.
-3. An optional turret spot in the box; the field notes thread's combo
+2. An optional turret spot in the box; the field notes thread's combo
    spotter beside `FightTally` once it is shared.

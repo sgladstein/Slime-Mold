@@ -108,6 +108,7 @@ code:
   - Run::save_text
   - Run::settle
   - Run::shop
+  - Run::shop_trial
   - SAVE_HEAD
   - STUCK_WARN
   - StandRules
@@ -724,7 +725,11 @@ table per bullet. F5 runs a 20-second Trial that restarts the box and
 pauses at its end, F6 pins it as A to compare against, F7 resets; `box=` on
 the command line picks the layout (`box=charge,35,trunk,squad6`). A Trial
 ends early on a cleared box and reports its time; outside one the box fills
-again ([report](../../Reports/gun-range-box-2026-12-01/README.md)). Design
+again ([report](../../Reports/gun-range-box-2026-12-01/README.md)). A
+run's shop opens the same box with "Try in the gun range": the planet
+ahead's slime, toughness and ground (`Spec::ahead`), the run's gear, and an
+armory of only that shop's offers, free on a copy that is never kept
+(`Run::shop_trial`); Back to the shop returns to it as it was. Design
 doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
 
 ## The shop's readouts

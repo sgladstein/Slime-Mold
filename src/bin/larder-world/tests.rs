@@ -1911,6 +1911,56 @@ fn the_gun_range_builds_a_gun_and_plays_it() {
     assert_eq!(app.menu.as_ref().unwrap().page, Page::Main);
 }
 
+/// The gun range from a run's shop (the owner, 2026-12-01 21:02Z: "When
+/// started from the shop, you can only test the guns/cards in the shop"):
+/// the box plays the planet ahead's slime with the run's gear; its armory
+/// holds only the shelf's offers, free, and no rolls; what is bought there
+/// is never the run's; Back to the shop leaves the run as it was, and the
+/// main menu's Gun range is its own armory again.
+#[test]
+fn a_runs_shop_opens_the_range_on_its_offers_and_keeps_nothing() {
+    use slime_mould::mould::run::Pick;
+    use slime_mould::world::start::{Page, StartEvent};
+    let Some((device, queue)) = gpu() else { return };
+    let base = run_base();
+    let mut app = offscreen(base.clone(), (1280, 720), &device, &queue).unwrap();
+    app.base = Some((base.clone(), true));
+    app.open_menu().unwrap();
+    let mut r = Run::new(9);
+    r.points = 500;
+    r.restock();
+    app.run = Some(r);
+    app.show_shop();
+    let before = app.run.clone().unwrap();
+    let shop = app.menu.as_ref().unwrap().shop.as_ref().unwrap();
+    assert!(shop.to_range && !shop.range, "a run's shop offers the range");
+    app.menu_event(StartEvent::ShopRange).unwrap();
+    assert!(!app.in_menu() && !app.paused, "into the box");
+    let spec = app.range_box.as_ref().map(|b| b.spec).unwrap();
+    assert_eq!((spec.tier, spec.curve), (before.level().tier, before.level().curve), "the planet ahead's slime");
+    assert!(app.range.as_ref().is_some_and(|t| t.from_shop && t.offers == before.offers));
+    assert_eq!(app.run.as_ref(), Some(&before), "the run waits in its shop");
+    // The armory: the shelf's offers, free, and none of the range's rolls.
+    app.open_armory();
+    let shop = app.menu.as_ref().unwrap().shop.as_ref().unwrap();
+    assert!(shop.range && shop.from_shop && shop.purse == "Free");
+    let rows = app.range.as_ref().unwrap().shop();
+    assert!(!rows.iter().any(|x| matches!(x.pick, Pick::DevReroll | Pick::DevDepth(_) | Pick::EmptyGun | Pick::EmptyBag)), "no rolls from a shop");
+    let k = rows.iter().position(|x| x.pick == Pick::Offer(0)).expect("the shelf's first offer");
+    app.menu_event(StartEvent::Buy(k)).unwrap();
+    assert_eq!(app.range.as_ref().unwrap().cards.len(), before.cards.len() + 1, "taken free on the copy");
+    assert_eq!(app.run.as_ref(), Some(&before), "and not the run's");
+    // Back to the shop: the run as it was, its shop again.
+    app.menu_event(StartEvent::EndRun).unwrap();
+    let m = app.menu.as_ref().unwrap();
+    assert!(m.page == Page::Shop && m.shop.as_ref().is_some_and(|s| !s.range && s.to_range), "back in the run's shop");
+    assert_eq!(app.run.as_ref(), Some(&before));
+    assert!(app.range.is_none() && !app.armory);
+    // The main menu's Gun range is the free armory, not the shop's.
+    app.menu_event(StartEvent::Range).unwrap();
+    assert!(app.range.as_ref().is_some_and(|r| r.range && !r.from_shop));
+}
+
 /// CI's curve plays `scripts/run-bot-plan.txt`'s plan and the window's
 /// `runbot=` plays `runbot::PLAN`: the two stay one plan.
 #[test]

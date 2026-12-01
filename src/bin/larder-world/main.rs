@@ -1189,6 +1189,9 @@ struct App {
     /// (`StartEvent::Endless`), back when it ends; its saves are left
     /// alone meanwhile (`App::endless_on`).
     held_run: Option<Run>,
+    /// The main menu's gun range armory, set aside while the range plays
+    /// a run's shop (`App::open_shop_range`).
+    dev_range: Option<Run>,
     /// The gun range's armory, between rounds too (`args.range` is the
     /// one the round was armed from).
     range: Option<Run>,
@@ -1271,6 +1274,7 @@ impl App {
             ammo_rolls: 0,
             run: args.run.clone(),
             held_run: None,
+            dev_range: None,
             range: args.range.clone(),
             armory: false,
             trial: None,

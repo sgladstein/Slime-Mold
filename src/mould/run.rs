@@ -1804,6 +1804,12 @@ pub struct Run {
     beaten: bool,
     /// The gun range (`Run::range`): a free armory, not a run.
     pub range: bool,
+    /// A run's shop tried in the gun range (`Run::shop_trial`; the owner,
+    /// 2026-12-01 21:02Z: "When started from the shop, you can only test
+    /// the guns/cards in the shop"): the run's gear and its shop's offers,
+    /// free, on a copy that is never kept; the armory's rolls and empties
+    /// are not offered.
+    pub from_shop: bool,
     /// **The endless mode** (`Run::endless`, 2026-12-01): one planet held
     /// against waves round a beacon (`larder_world::endless`), from the
     /// main menu, not a run of planets.
@@ -1940,7 +1946,7 @@ impl Run {
                 owned[i] = 1;
             }
         }
-        Run { seed, depth: 1, points: 0, owned, cards: Vec::new(), offers: Vec::new(), guns: vec![first_gun()], loadouts: vec![Loadout { gun: Some(0), body: None, turret: None, cards: Vec::new() }, Loadout { turret: Some(0), ..Loadout::default() }], editing: 0, turret_loadout: 1, turrets: vec![Turret::plain(TurretKind::Gun)], quick: vec![1], turret_offers: Vec::new(), device_loadout: None, field: false, field_squad: None, sale: None, waves_held: 0, gun_offers: Vec::new(), bodies: Vec::new(), body_offers: Vec::new(), stars: Vec::new(), over: false, dev: false, rerolls: 0, held: None, paid_rerolls: 0, since_rare: 0, relics: Vec::new(), relic_offer: None, beaten: false, range: false, endless: false, played: 0.0, splits: Vec::new(), route: vec![Leg::default()], #[cfg(test)] tuned: None }
+        Run { seed, depth: 1, points: 0, owned, cards: Vec::new(), offers: Vec::new(), guns: vec![first_gun()], loadouts: vec![Loadout { gun: Some(0), body: None, turret: None, cards: Vec::new() }, Loadout { turret: Some(0), ..Loadout::default() }], editing: 0, turret_loadout: 1, turrets: vec![Turret::plain(TurretKind::Gun)], quick: vec![1], turret_offers: Vec::new(), device_loadout: None, field: false, field_squad: None, sale: None, waves_held: 0, gun_offers: Vec::new(), bodies: Vec::new(), body_offers: Vec::new(), stars: Vec::new(), over: false, dev: false, rerolls: 0, held: None, paid_rerolls: 0, since_rare: 0, relics: Vec::new(), relic_offer: None, beaten: false, range: false, from_shop: false, endless: false, played: 0.0, splits: Vec::new(), route: vec![Leg::default()], #[cfg(test)] tuned: None }
     }
 
     /// The gun range (owner, 11-15 02:55Z: "I need a test environment
@@ -1960,6 +1966,17 @@ impl Run {
         r.turret_loadout = 0;
         r.restock();
         r
+    }
+
+    /// The run's shop as a gun range armory (`from_shop`): a copy with
+    /// everything it owns and the offers on its shelf, free to fit there
+    /// and never kept. Its `level` and `planet` are the range's, so read
+    /// the planet ahead from the run itself first (`range_box::Spec::ahead`).
+    pub fn shop_trial(&self) -> Run {
+        let mut t = self.clone();
+        t.range = true;
+        t.from_shop = true;
+        t
     }
 
     /// **The endless mode** (2026-12-01, the owner's tower defense mode,
@@ -3652,7 +3669,7 @@ impl Run {
                 rows.push(bar(format!("Squad {} uses this", q + 1), format!("Squad {} fires {shown} (now {}).", q + 1, self.loadout_name(l)), false, true, Pick::SquadUses));
             }
         }
-        if self.range {
+        if self.range && !self.from_shop {
             let row = |name: &str, about: String, pick| Row { group: Group::Dev, face: Face::Dev, on: false, name: name.into(), about, price: String::new(), state: String::new(), ready: true, pick };
             rows.push(row("New rolls", "Roll the shelf's bullets and the rack's guns again.".into(), Pick::DevReroll));
             rows.push(row("Deeper rolls", format!("Roll them as on planet {} (now {}).", (self.depth + 1).min(PLANETS), self.depth), Pick::DevDepth(1)));
