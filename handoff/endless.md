@@ -8,15 +8,14 @@ what is true now: `wiki/world/endless.md`.
 
 - First playable build on branch `claude/project-thread-iu5lb9`: the menu's
   Endless row (`StartEvent::Endless`, `endless=SEED` on the command line),
-  slime sent home to bare nests between waves (`Game::endless_home`,
-  `RaidAim::Home`),
+  bare nests bud new slime between waves (`Game::endless_home`,
+  `World::spawn_at`),
   `mould/endless_map.rs` (nests first, then home crystals),
   `larder_world/endless.rs` (`EndlessRules`, `Game::time_endless`, the
   beacon `Kind::Beacon`, `Game::sealed`), `Run::endless` and
   `Ground::Endless`. A run under way waits in `App::held_run` and its saves
   are left alone (`App::endless_on`).
 - Small edits in other lanes' files: `raids.rs` (`send_raid` pub(super),
-  `RaidAim::Home`, `raid_pending`,
   the beacon in the lure field), `turn.rs` (`time_endless`, `check_end`
   returns early in the mode), `draw.rs` (the HUD pill, clock, beacon
   colour and panel), `start.rs` (the Endless button shares the Run row: a twelfth row broke the fit tests).
@@ -37,4 +36,4 @@ of each wave starved on the walk in). An adversarial review found five bugs,
 all fixed in #1027: demolishing the beacon (instant loss, infinite bank),
 "inf" repair, guard pay on sealed nests, a goal bar, a held run's
 `planet.sav` dropped after Endless. Next: nest budding with Enemy's
-`World::spawn_at` (#1028) once it lands.
+`World::spawn_at` (#1028): now wired in, `RaidAim::Home` removed.

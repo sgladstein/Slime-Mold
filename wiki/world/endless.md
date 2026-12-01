@@ -31,7 +31,7 @@ his 12-01 03:03Z "Yes make it harder": the four soldiers a game starts
 with now fall in wave 2 (about 5:00, was 6:00) and the slime grows through
 the waves (30,000 to 42,000 by 5:30, was down to 13,700).
 During a wave the beacon pulls the calm slime from the whole map along the
-lure's field; between waves a nest left bare gets slime sent back to it,
+lure's field; between waves a nest left bare buds new slime (`World::spawn_at`),
 the nests always count as held, and the slime's ceiling grows 15% a wave
 held, so it regrows and gets bigger (pulled all the time, it left its
 nests, starved and shrank by half in the films).
@@ -53,11 +53,10 @@ guesses. The brainstorm and his answers: [report](../../Reports/tower-defense-20
 - The shop between waves (a pick each wave, the store every five).
 - Waves that change kind (one slime per game today), mini-boss waves, pods at the edges.
 - Tuning the beacon's health, the clock and the wave sizes in play.
-- The slime keeps to one nest. Slime sent home to a bare nest does not
-  stay there, so a squad that holds shrinks it (film, run seed 7, nine
-  soldiers: 26,500 walkers at 3:05 to 7,100 at 8:40, nest 2 never
-  refilled); left alone it regrows (8,800 to 15,300). A nest that buds new
-  slime itself needs a spawn in the GPU engine (Enemy).
+- Nests refill slowly against a squad that holds: with nests budding
+  (`World::spawn_at`, 100 walkers a second a bare nest between waves),
+  nine soldiers still shrink the slime 29,200 to 16,600 by 8:40 (film,
+  run seed 7), one nest bare until 8:20. Tune the bud rate in play.
 
 ## Sources
 

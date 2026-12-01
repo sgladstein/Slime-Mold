@@ -3526,7 +3526,6 @@ fn raid_words<W: slime_mould::mould::larder_world::World>(g: &Game<W>, d: &slime
         RaidAim::Lure { from: Some(k), .. } => format!("A raid on your {} turns for the lure", name(k)),
         RaidAim::Lure { from: None, .. } => "A raid on your soldiers turns for the lure".into(),
         RaidAim::Soldiers(_) => "The slime is raiding your soldiers".into(),
-        RaidAim::Home(_) => "The slime goes back to a nest to regrow".into(),
     }
 }
 

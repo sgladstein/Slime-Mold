@@ -40,11 +40,9 @@ use super::raids::RaidAim;
 use super::{Building, End, Game, Kind, World};
 
 /// A nest under this share of its cells covered is bare
-/// (`Game::endless_home`), and gets this share of the slime's mass, at most
-/// once in this many seconds.
+/// (`Game::endless_home`), and buds this many walkers a second.
 const HOME_BARE: f32 = 0.2;
-const HOME_SIZE: f32 = 0.15;
-const HOME_EVERY: f32 = 30.0;
+const NEST_BUD: u32 = 100;
 
 /// The endless mode's numbers (`Rules::endless`). Times in game seconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -153,9 +151,6 @@ pub struct Endless {
     pub returned: u32,
     /// The wave after which a soldier last came back.
     pub back: u32,
-    /// The game second each nest was last sent slime to regrow
-    /// (`RaidAim::Home`).
-    pub homed: Vec<f32>,
 }
 
 impl<W: World> Game<W> {
@@ -212,27 +207,34 @@ impl<W: World> Game<W> {
         self.endless = Some(e);
     }
 
-    /// **Back to the nests** between waves: a wave takes the slime nearest
-    /// the beacon, so the nearest nest emptied and nothing filled it again
-    /// (the second film, run seed 7: 26,700 walkers at 3:50, two of three
-    /// nests bare by 4:20 and 7,100 left at 5:40, all on the one nest that
-    /// still fed it). Once a game second while building, a nest under
-    /// `HOME_BARE` covered gets `HOME_SIZE` of the slime nearest it, sent
-    /// as a raid (`RaidAim::Home`), at most every `HOME_EVERY` seconds a
-    /// nest.
-    fn endless_home(&mut self, e: &mut Endless, t: f32) {
-        if self.raid_pending() {
-            return;
-        }
+    /// **The nests bud** between waves (`World::spawn_at`, Enemy's #1028
+    /// for this): a wave takes the slime nearest the beacon, so the
+    /// nearest nests emptied and nothing filled them again (the second
+    /// film, run seed 7: two of three nests bare by 4:20, the slime down to
+    /// the one that still fed it). Sending slime home as a raid
+    /// (`RaidAim::Home`, the first try) did not stick: the walkers drifted
+    /// back to the full nest and nest 2 never refilled in 8:40 (the third
+    /// film). Now once a game second while building, every nest under
+    /// `HOME_BARE` covered wakes up to `NEST_BUD` new walkers on itself,
+    /// within the slime's ceiling.
+    fn endless_home(&mut self, _e: &mut Endless, _t: f32) {
         let covered = self.world.crystal_covered_each();
         let cells = self.world.crystal_cells_each();
         let nests = crate::mould::endless_map::NESTS.min(cells.len());
-        e.homed.resize(nests, f32::NEG_INFINITY);
-        let bare = (0..nests).find(|&j| t - e.homed[j] >= HOME_EVERY && (covered.get(j).copied().unwrap_or(0) as f32) < HOME_BARE * cells[j] as f32);
-        if let Some(j) = bare {
-            e.homed[j] = t;
-            let to = self.world.crystals()[j].0;
-            self.send_raid(RaidAim::Home(j), to, HOME_SIZE, 1.0, false);
+        let spots: Vec<(f32, f32)> = self.world.crystals().iter().map(|c| c.0).collect();
+        let mut room = self.ceiling.now.saturating_sub(self.world.mass() as u32);
+        for (j, &n_cells) in cells.iter().enumerate().take(nests) {
+            if room == 0 {
+                break;
+            }
+            if (covered.get(j).copied().unwrap_or(0) as f32) >= HOME_BARE * n_cells as f32 {
+                continue;
+            }
+            let Some(&at) = spots.get(j) else { continue };
+            let r = (n_cells as f32 / std::f32::consts::PI).sqrt().max(2.0);
+            let n = NEST_BUD.min(room);
+            self.world.spawn_at(at, r, n);
+            room -= n;
         }
     }
 

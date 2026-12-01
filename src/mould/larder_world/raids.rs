@@ -217,9 +217,6 @@ pub enum RaidAim {
     Lure { lure: usize, from: Option<usize> },
     /// The thickest knot of soldiers, round soldier `k`.
     Soldiers(usize),
-    /// Crystal `c`, a nest of the endless mode's left empty by a wave: the
-    /// slime nearest it goes back to it to regrow (`endless.rs`).
-    Home(usize),
 }
 
 /// One raid the game sent.
@@ -894,11 +891,6 @@ impl<W: World> Game<W> {
 
     /// The origin calls the body home (`origin.rs`): a raid on soldier `k`
     /// at `to`, unless one is already decided; whether it went.
-    /// Whether a raid is decided and waiting for its way.
-    pub(super) fn raid_pending(&self) -> bool {
-        self.raids.pending.is_some()
-    }
-
     pub(super) fn call_home(&mut self, k: usize, to: (f32, f32), size: f32, share: f32) -> bool {
         if self.raids.pending.is_some() {
             return false;
