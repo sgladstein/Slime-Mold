@@ -22,6 +22,9 @@ impl App {
         if self.in_menu() {
             return;
         }
+        if let Some(food) = self.game.as_mut().and_then(|g| g.take_call_paid()) {
+            self.hud.alert(&format!("Wave called early: +{} food, the wait's harvest, and shop points", food.round() as i64), None, theme::GOOD);
+        }
         let Some(sale) = self.game.as_mut().and_then(|g| g.take_shop()) else { return };
         if self.window.is_none() {
             if let Some(r) = self.args.run.as_mut() {
@@ -42,9 +45,10 @@ impl App {
     /// have brought in.
     pub(super) fn call_wave(&mut self) {
         let Some(g) = self.game.as_mut() else { return };
-        match g.call_wave() {
-            Some(food) => self.hud.alert(&format!("Wave called early: +{} food, and shop points", food.round() as i64), None, theme::GOOD),
-            None => self.hud.alert("A wave is on: N calls the next once it is over", None, theme::WARN),
+        if g.call_wave() {
+            self.hud.alert("Wave called: it comes as soon as the nests refill", None, theme::GOOD);
+        } else {
+            self.hud.alert("N calls the next wave between waves", None, theme::WARN);
         }
     }
 }

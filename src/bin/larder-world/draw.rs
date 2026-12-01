@@ -800,7 +800,7 @@ fn turret_mark(marks: &mut Marks, lights: &mut Vec<Light>, looks: &[BuildingLook
 /// The endless mode's pill card (`Game::endless_now`).
 const ENDLESS_CARD: &str = "Endless: the slime comes in waves for your beacon. Build walls, turrets and pumps between waves; the game ends when the beacon falls.";
 /// Its card between waves, when a click calls the next (`Game::call_wave`).
-const ENDLESS_CALL: &str = "Click or press N to call the wave now: you get the food your pumps would have made meanwhile, and a shop point for every 2 seconds skipped.";
+const ENDLESS_CALL: &str = "Click or press N to call the wave now: it comes as soon as the nests refill, and you get the food your pumps would have made meanwhile and a shop point for every 2 seconds skipped.";
 
 /// A building's mark colour; None for walls, which the world draws.
 pub(super) fn building_colour(k: Kind) -> Option<[u8; 4]> {

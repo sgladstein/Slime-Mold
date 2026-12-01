@@ -43,12 +43,15 @@ use super::ledger::Got;
 use super::{Building, End, Game, Kind, World};
 
 /// "Next wave" (`Game::call_wave`) starts the wave this many seconds
-/// later, the nests filling meanwhile, and pays a shop point for every
+/// later at the soonest, the nests filling meanwhile, and pays a shop point for every
 /// `CALL_PAY_SECS` of the build phase it skipped.
 pub const CALL_SECS: f32 = 5.0;
 const CALL_PAY_SECS: f32 = 2.0;
+/// A called wave waits for the slime to be this share of its size.
+const CALL_FULL: f32 = 0.9;
 /// New slime wakes within this many of a nest's radii of its middle.
-const NEST_SPREAD: f32 = 2.0;
+const NEST_SPREAD: f32 = 4.0;
+const NEST_ASK: f32 = 4.0;
 /// The food a call pays is at the rate of the last this many seconds.
 const CALL_RATE_SECS: usize = 10;
 
@@ -189,8 +192,15 @@ pub struct Endless {
     /// second it did.
     pub set_off: u32,
     pub began: f32,
+    /// Walkers killed in all as it set off (`Game::killed`).
+    pub kills0: u32,
     /// Shop points owed for waves called early (`Game::call_wave`).
     pub early: u32,
+    /// The second "Next wave" was pressed in this build phase, if it was.
+    pub called: Option<f32>,
+    /// Food a called wave paid as it set off, for the window to tell
+    /// (`Game::take_call_paid`).
+    pub call_paid: Option<f32>,
 }
 
 impl<W: World> Game<W> {
@@ -216,6 +226,7 @@ impl<W: World> Game<W> {
         }
         if e.phase == Phase::Build {
             self.endless_home(&mut e, t);
+            self.endless_called(&mut e, t);
             // A squad wiped gets one soldier back once a wave is over, at
             // any second of the build phase that finds nobody (checked
             // only at the wave's end, a squad that fell to the slime still
@@ -236,6 +247,7 @@ impl<W: World> Game<W> {
                     e.until = t + r.wave_secs;
                     e.set_off = self.world.mass() as u32;
                     e.began = t;
+                    e.kills0 = self.killed;
                     self.rules.raid.march_armour = r.armour_at(e.wave);
                     let to = self.buildings[e.beacon].at;
                     self.send_raid(RaidAim::Building(e.beacon), to, r.size_at(e.wave), r.share, false);
@@ -243,6 +255,7 @@ impl<W: World> Game<W> {
                 Phase::Wave => {
                     e.held += 1;
                     e.phase = Phase::Build;
+                    e.called = None;
                     e.until = t + r.gap;
                     e.shop_due = true;
                 }
@@ -267,21 +280,26 @@ impl<W: World> Game<W> {
     /// full nest (the third film, run seed 7).
     fn endless_home(&mut self, e: &mut Endless, t: f32) {
         let spots: Vec<(f32, f32)> = self.world.crystals().iter().map(|c| c.0).take(crate::mould::endless_map::NESTS).collect();
-        // Its landing grown by the waves held, not the ceiling's roof
-        // (three times the landing from the first second): filled to that
-        // before wave 1, the slime was three times its landing.
-        let want = ((self.ceiling.start as f32 * self.endless_growth()) as u32).min(self.ceiling.now);
-        let short = want.saturating_sub(self.world.mass() as u32);
+        let short = self.endless_want().saturating_sub(self.world.mass() as u32);
         if short == 0 || spots.is_empty() {
             return;
         }
-        let secs = (e.until - t).max(1.0);
-        let n = (short as f32 / secs).ceil() as u32;
+        // Asked for `NEST_ASK` times the second's share: about a third of
+        // the walkers asked for land (rock, water and full cells in the
+        // disc), so the even share left the slime at 7,800 of its 28,300
+        // as wave 2 set off (film, run seed 7, 97% culled at 2:30). At
+        // most the whole shortfall a second, so a nest that lands them all
+        // stops at the mark.
+        let by = e.called.map_or(e.until, |c| c + CALL_SECS);
+        let secs = (by - t).max(1.0);
+        let n = ((NEST_ASK * short as f32 / secs).ceil() as u32).min(short);
         let free: Vec<usize> = (0..spots.len()).filter(|&j| !self.ceiling.guarded.get(j).copied().unwrap_or(false)).collect();
         let to = if free.is_empty() { (0..spots.len()).collect() } else { free };
         let each = n.div_ceil(to.len() as u32);
-        // Round the nest and past it: on a nest the slime packs, new slime
-        // lands only in cells with room (`World::spawn_at`).
+        // Round the nest and well past it: new slime lands only in cells
+        // with room (`World::spawn_at`), and two nest radii were full at
+        // about 8,000 walkers (film, run seed 7, 97% culled at 2:30: 1,200
+        // to 7,800 in 40 s, most of it in the first 10).
         let sc = self.world.scale();
         for j in to {
             let r = (NEST_SPREAD * self.world.crystal_r(j) / sc).max(2.0);
@@ -292,35 +310,73 @@ impl<W: World> Game<W> {
     /// The wave is over: `wave_done` of the slime it set off with (its own
     /// share of it) is dead, a few seconds on.
     fn wave_over(&self, e: &Endless) -> bool {
+        self.time() >= e.began + 10.0 && self.wave_left(e) <= 0.0
+    }
+
+    /// The share of the wave still to die to end it: of `wave_done` x its
+    /// share x the slime's mass as it set off, the walkers killed since
+    /// or the mass it lost, whichever is more (its births in the wave,
+    /// on a quarter of its upkeep, hid the kills in the mass: a greedy
+    /// bot's wave 1 stood at "37% to go" for three minutes, film, run
+    /// seed 7).
+    fn wave_left(&self, e: &Endless) -> f32 {
         let r = self.rules.endless;
-        let dead = e.set_off.saturating_sub(self.world.mass() as u32) as f32;
-        self.time() >= e.began + 10.0 && dead >= r.wave_done * r.size_at(e.wave) * e.set_off as f32
+        let want = (r.wave_done * r.size_at(e.wave) * e.set_off as f32).max(1.0);
+        let dead = e.set_off.saturating_sub(self.world.mass() as u32).max(self.killed.saturating_sub(e.kills0)) as f32;
+        (1.0 - dead / want).clamp(0.0, 1.0)
+    }
+
+    /// The slime's size the nests refill it to between waves: its landing
+    /// grown by the waves held, not the ceiling's roof (three times the
+    /// landing from the first second: filled to that before wave 1, the
+    /// slime was three times its landing).
+    fn endless_want(&self) -> u32 {
+        ((self.ceiling.start as f32 * self.endless_growth()) as u32).min(self.ceiling.now)
     }
 
     /// **Next wave** (the owner, 12-01 04:37Z: "there should be a way to
     /// start the next wave because most waves after the initial few, the
     /// slime die halfway through and then I have to sit and wait"): in a
-    /// build phase, the wave sets off `CALL_SECS` from now, paying a shop
-    /// point for every `CALL_PAY_SECS` skipped and, at once, the food the
-    /// squad's pumps, drains and guards would have brought in meanwhile at
-    /// the last `CALL_RATE_SECS`' rate (his 04:43Z: "There should also a
-    /// food bonus equal to how much food I would harvest just waiting
-    /// because otherwise it will always be beneficial to wait"). The
-    /// ledger books it as food given. The food it paid, if it did.
-    pub fn call_wave(&mut self) -> Option<f32> {
-        let t = self.time();
-        let now = self.income_now(CALL_RATE_SECS);
-        let rate = now[Got::Pump as usize] + now[Got::Drain as usize] + now[Got::Guard as usize];
+    /// build phase, the wave sets off `CALL_SECS` from now, or as soon
+    /// after as the nests have refilled the slime to `CALL_FULL` of its
+    /// size (`Game::endless_called`): called the second the squad had
+    /// wiped it, the wave would be the scraps. Whether it was called.
+    pub fn call_wave(&mut self) -> bool {
         if !self.endless_calls() {
-            return None;
+            return false;
         }
-        let e = self.endless.as_mut()?;
-        let skipped = e.until - t - CALL_SECS;
+        let t = self.time();
+        self.endless.as_mut().is_some_and(|e| {
+            e.called = Some(t);
+            true
+        })
+    }
+
+    /// A called wave sets off once the slime is refilled, paying a shop
+    /// point for every `CALL_PAY_SECS` of the build phase skipped and the
+    /// food the squad's pumps, drains and guards would have brought in
+    /// meanwhile, at the last `CALL_RATE_SECS`' rate (his 04:43Z: "There
+    /// should also a food bonus equal to how much food I would harvest
+    /// just waiting because otherwise it will always be beneficial to
+    /// wait"). The ledger books it as food given.
+    fn endless_called(&mut self, e: &mut Endless, t: f32) {
+        let Some(c) = e.called else { return };
+        if t < c + CALL_SECS || t >= e.until || (self.world.mass() as f32) < CALL_FULL * self.endless_want() as f32 {
+            return;
+        }
+        let now = self.income_now(CALL_RATE_SECS);
+        let rate = (now[Got::Pump as usize] + now[Got::Drain as usize] + now[Got::Guard as usize]).max(0.0);
+        let skipped = e.until - t;
         e.early += (skipped / CALL_PAY_SECS) as u32;
-        e.until = t + CALL_SECS;
-        let food = rate.max(0.0) * skipped;
+        let food = rate * skipped;
         self.bank += food;
-        Some(food)
+        e.call_paid = Some(food);
+        e.until = t;
+    }
+
+    /// The food a called wave paid as it set off, once.
+    pub fn take_call_paid(&mut self) -> Option<f32> {
+        self.endless.as_mut()?.call_paid.take()
     }
 
     /// **The shop between waves**, once a wave is over: whether it is the
@@ -386,7 +442,7 @@ impl<W: World> Game<W> {
     /// A wave may be called now (`Game::call_wave`).
     pub fn endless_calls(&self) -> bool {
         let t = self.time();
-        self.endless.as_ref().is_some_and(|e| e.phase == Phase::Build && e.until > t + CALL_SECS)
+        self.endless.as_ref().is_some_and(|e| e.phase == Phase::Build && e.called.is_none() && e.until > t + CALL_SECS)
     }
 
     /// The slime's ceiling over a planet's, by the waves held.
@@ -406,14 +462,9 @@ impl<W: World> Game<W> {
         let clock = format!("{}:{:02}", left / 60, left % 60);
         let health = (100.0 * b.hp / b.max_hp.max(1.0)).ceil() as u32;
         Some(match e.phase {
+            Phase::Build if e.called.is_some() => format!("Wave {} coming as the nests refill \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, e.held),
             Phase::Build => format!("Wave {} in {clock} (N: now) \u{00B7} beacon {health}% \u{00B7} {} held", e.wave + 1, e.held),
-            Phase::Wave => {
-                let r = self.rules.endless;
-                let want = (r.wave_done * r.size_at(e.wave) * e.set_off as f32).max(1.0);
-                let dead = e.set_off.saturating_sub(self.world.mass() as u32) as f32;
-                let left = (100.0 * (1.0 - dead / want)).clamp(0.0, 100.0).ceil() as u32;
-                format!("Wave {} attacking, {left}% to go \u{00B7} beacon {health}%", e.wave)
-            }
+            Phase::Wave => format!("Wave {} attacking, {:.0}% to go \u{00B7} beacon {health}%", e.wave, (100.0 * self.wave_left(e)).ceil()),
         })
     }
 }
@@ -431,5 +482,30 @@ mod tests {
         assert_eq!(r.armour_at(1), 1);
         assert_eq!(r.armour_at(4), 2);
         assert_eq!(r.armour_at(1000), 15);
+    }
+
+    /// "Next wave" sets the wave off within a few seconds of the call and
+    /// owes shop points for the seconds skipped; a second call while it is
+    /// on its way does nothing.
+    #[test]
+    fn a_called_wave_comes_early_and_pays() {
+        use super::super::{race_world, Rules};
+        let rules = Rules { endless: EndlessRules { on: true, ..EndlessRules::default() }, ..Rules::default() };
+        let mut g = Game::new(race_world(1, 1, 1_000), rules, 1);
+        while g.endless.is_none() || g.time() < 5.0 {
+            g.step();
+        }
+        assert!(g.call_wave(), "between waves a wave can be called");
+        assert!(!g.endless_calls(), "called once");
+        assert!(!g.call_wave(), "a second call does nothing");
+        let called = g.time();
+        while g.endless.as_ref().is_some_and(|e| e.phase == Phase::Build) && g.time() < 60.0 {
+            g.step();
+        }
+        let e = g.endless.as_ref().unwrap();
+        assert_eq!(e.phase, Phase::Wave, "the wave set off");
+        assert!(g.time() < called + CALL_SECS + 3.0, "early: {} after a call at {called}", g.time());
+        assert!(e.early >= 20, "shop points for about 50 s skipped: {}", e.early);
+        assert!(g.take_call_paid().is_some(), "the window hears what it paid");
     }
 }
