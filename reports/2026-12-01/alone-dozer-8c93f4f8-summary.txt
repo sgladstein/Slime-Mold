@@ -1,0 +1,88 @@
+== d12-1796057740-still exit 0 secs 171
+behave t 60 s: alive 240541, cap 241745 (ceiling 569148), capcount 240539 ready-now 31386 ready-banked 33129, room 1206; specks 2185; explorers <0 0 <0 0; fed >= 0.90 34382; crystals touched 30 of 44
+ceiling t 60 s: slime 240541, holds 18 crystals, charge 2976288 x 0.19, ceiling 569148 (landed 276547), upkeep x1.00
+behave t 120 s: alive 238030, cap 239222 (ceiling 547706), capcount 238023 ready-now 39685 ready-banked 54848, room 1199; specks 1693; explorers <0 0 <0 0; fed >= 0.90 60614; crystals touched 31 of 44
+ceiling t 120 s: slime 238030, holds 14 crystals, charge 2864160 x 0.19, ceiling 547706 (landed 276547), upkeep x1.00
+behave t 300 s: alive 194096, cap 195068 (ceiling 527849), capcount 194092 ready-now 24247 ready-banked 61507, room 976; specks 1751; explorers <0 0 <0 0; fed >= 0.90 68168; crystals touched 33 of 44
+ceiling t 300 s: slime 194096, holds 10 crystals, charge 2760320 x 0.19, ceiling 527849 (landed 276547), upkeep x1.00
+t 300 s: mould 194096, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 1199.0,431.1
+behave t 600 s: alive 141488, cap 142197 (ceiling 573719), capcount 141470 ready-now 40790 ready-banked 52527, room 727; specks 2147; explorers <0 0 <0 0; fed >= 0.90 66276; crystals touched 34 of 44
+ceiling t 600 s: slime 141488, holds 19 crystals, charge 3000192 x 0.19, ceiling 573719 (landed 276547), upkeep x1.00
+t 600 s: mould 141488, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 1199.0,431.1
+== d12-1796057740-still+dream=0.0003 exit 0 secs 173
+behave t 60 s: alive 262553, cap 263867 (ceiling 569148), capcount 262530 ready-now 31202 ready-banked 33053, room 1337; specks 2170; explorers <0 0 <0 0; fed >= 0.90 34403; crystals touched 30 of 44
+ceiling t 60 s: slime 262553, holds 18 crystals, charge 2976288 x 0.19, ceiling 569148 (landed 276547), upkeep x1.00
+behave t 120 s: alive 274989, cap 276365 (ceiling 564540), capcount 274965 ready-now 39587 ready-banked 52982, room 1400; specks 1673; explorers <0 0 <0 0; fed >= 0.90 58320; crystals touched 30 of 44
+ceiling t 120 s: slime 274989, holds 17 crystals, charge 2952192 x 0.19, ceiling 564540 (landed 276547), upkeep x1.00
+behave t 300 s: alive 271526, cap 272885 (ceiling 522103), capcount 271511 ready-now 26109 ready-banked 65967, room 1374; specks 1754; explorers <0 0 <0 0; fed >= 0.90 72582; crystals touched 35 of 44
+ceiling t 300 s: slime 271526, holds 9 crystals, charge 2730272 x 0.19, ceiling 522103 (landed 276547), upkeep x1.00
+t 300 s: mould 271526, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 1199.0,431.1
+behave t 600 s: alive 286951, cap 288387 (ceiling 575506), capcount 286922 ready-now 53835 ready-banked 76836, room 1465; specks 3581; explorers <0 0 <0 0; fed >= 0.90 96288; crystals touched 35 of 44
+ceiling t 600 s: slime 286951, holds 20 crystals, charge 3009536 x 0.19, ceiling 575506 (landed 276547), upkeep x1.00
+t 600 s: mould 286951, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 1199.0,431.1
+== d12-1796057741-still exit 0 secs 167
+behave t 60 s: alive 241929, cap 243140 (ceiling 556056), capcount 241917 ready-now 13212 ready-banked 13788, room 1223; specks 2688; explorers <0 0 <0 0; fed >= 0.90 15389; crystals touched 21 of 38
+ceiling t 60 s: slime 241929, holds 10 crystals, charge 1442368 x 0.39, ceiling 556056 (landed 281945), upkeep x1.00
+behave t 120 s: alive 210567, cap 211621 (ceiling 583147), capcount 210567 ready-now 12714 ready-banked 18876, room 1054; specks 2816; explorers <0 0 <0 0; fed >= 0.90 22743; crystals touched 24 of 38
+ceiling t 120 s: slime 210567, holds 12 crystals, charge 1512640 x 0.39, ceiling 583147 (landed 281945), upkeep x1.00
+behave t 300 s: alive 153878, cap 154649 (ceiling 594966), capcount 153875 ready-now 11971 ready-banked 27164, room 774; specks 2112; explorers <0 0 <0 0; fed >= 0.90 33261; crystals touched 36 of 38
+ceiling t 300 s: slime 153878, holds 13 crystals, charge 1543296 x 0.39, ceiling 594966 (landed 281945), upkeep x1.00
+t 300 s: mould 153878, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 47.4,424.8
+behave t 600 s: alive 109350, cap 109898 (ceiling 599678), capcount 109324 ready-now 25394 ready-banked 40971, room 574; specks 1253; explorers <0 0 <0 0; fed >= 0.90 47312; crystals touched 36 of 38
+ceiling t 600 s: slime 109350, holds 13 crystals, charge 1555520 x 0.39, ceiling 599678 (landed 281945), upkeep x1.00
+t 600 s: mould 109350, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 47.4,424.8
+== d12-1796057741-still+dream=0.0003 exit 0 secs 176
+behave t 60 s: alive 256202, cap 257485 (ceiling 534665), capcount 256170 ready-now 10172 ready-banked 11637, room 1315; specks 1969; explorers <0 0 <0 0; fed >= 0.90 12999; crystals touched 21 of 38
+ceiling t 60 s: slime 256202, holds 8 crystals, charge 1386880 x 0.39, ceiling 534665 (landed 281945), upkeep x1.00
+behave t 120 s: alive 239142, cap 240339 (ceiling 560720), capcount 239142 ready-now 13006 ready-banked 16164, room 1197; specks 1350; explorers <0 0 <0 0; fed >= 0.90 18540; crystals touched 21 of 38
+ceiling t 120 s: slime 239142, holds 10 crystals, charge 1454464 x 0.39, ceiling 560720 (landed 281945), upkeep x1.00
+behave t 300 s: alive 215515, cap 216594 (ceiling 617048), capcount 215509 ready-now 15300 ready-banked 30880, room 1085; specks 1368; explorers <0 0 <0 0; fed >= 0.90 36519; crystals touched 33 of 38
+ceiling t 300 s: slime 215515, holds 15 crystals, charge 1600576 x 0.39, ceiling 617048 (landed 281945), upkeep x1.00
+t 300 s: mould 215515, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 47.4,424.8
+behave t 600 s: alive 214156, cap 215228 (ceiling 842510), capcount 214102 ready-now 23100 ready-banked 59051, room 1126; specks 1280; explorers <0 0 <0 0; fed >= 0.90 68977; crystals touched 34 of 38
+ceiling t 600 s: slime 214156, holds 25 crystals, charge 2185408 x 0.39, ceiling 842510 (landed 281945), upkeep x1.00
+t 600 s: mould 214156, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 47.4,424.8
+== d12-1796057742-still exit 0 secs 167
+behave t 60 s: alive 217143, cap 218230 (ceiling 516637), capcount 217143 ready-now 18424 ready-banked 19691, room 1087; specks 1793; explorers <0 0 <0 0; fed >= 0.90 25654; crystals touched 31 of 51
+ceiling t 60 s: slime 217143, holds 19 crystals, charge 1803904 x 0.29, ceiling 516637 (landed 247573), upkeep x1.00
+behave t 120 s: alive 202416, cap 203430 (ceiling 511505), capcount 202400 ready-now 25254 ready-banked 32753, room 1030; specks 1593; explorers <0 0 <0 0; fed >= 0.90 38531; crystals touched 31 of 51
+ceiling t 120 s: slime 202416, holds 18 crystals, charge 1785984 x 0.29, ceiling 511505 (landed 247573), upkeep x1.00
+behave t 300 s: alive 164232, cap 165055 (ceiling 462565), capcount 164219 ready-now 21032 ready-banked 42588, room 836; specks 1204; explorers <0 0 <0 0; fed >= 0.90 50534; crystals touched 33 of 51
+ceiling t 300 s: slime 164232, holds 11 crystals, charge 1615104 x 0.29, ceiling 462565 (landed 247573), upkeep x1.00
+t 300 s: mould 164232, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 936.2,731.5
+behave t 600 s: alive 119377, cap 119975 (ceiling 448433), capcount 119375 ready-now 15406 ready-banked 35483, room 600; specks 1268; explorers <0 0 <0 0; fed >= 0.90 40622; crystals touched 33 of 51
+ceiling t 600 s: slime 119377, holds 9 crystals, charge 1565760 x 0.29, ceiling 448433 (landed 247573), upkeep x1.00
+t 600 s: mould 119377, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 936.2,731.5
+== d12-1796057742-still+dream=0.0003 exit 0 secs 169
+behave t 60 s: alive 237445, cap 238634 (ceiling 516637), capcount 237441 ready-now 18531 ready-banked 19791, room 1193; specks 1807; explorers <0 0 <0 0; fed >= 0.90 25979; crystals touched 31 of 51
+ceiling t 60 s: slime 237445, holds 19 crystals, charge 1803904 x 0.29, ceiling 516637 (landed 247573), upkeep x1.00
+behave t 120 s: alive 241265, cap 242473 (ceiling 518929), capcount 241219 ready-now 24896 ready-banked 31440, room 1254; specks 1588; explorers <0 0 <0 0; fed >= 0.90 38087; crystals touched 31 of 51
+ceiling t 120 s: slime 241265, holds 19 crystals, charge 1811904 x 0.29, ceiling 518929 (landed 247573), upkeep x1.00
+behave t 300 s: alive 243161, cap 244378 (ceiling 477412), capcount 243139 ready-now 14800 ready-banked 43976, room 1239; specks 1272; explorers <0 0 <0 0; fed >= 0.90 54961; crystals touched 34 of 51
+ceiling t 300 s: slime 243161, holds 14 crystals, charge 1666944 x 0.29, ceiling 477412 (landed 247573), upkeep x1.00
+t 300 s: mould 243161, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 936.2,731.5
+behave t 600 s: alive 273737, cap 275107 (ceiling 580718), capcount 273710 ready-now 19308 ready-banked 52659, room 1397; specks 3462; explorers <0 0 <0 0; fed >= 0.90 71355; crystals touched 43 of 51
+ceiling t 600 s: slime 273737, holds 28 crystals, charge 2027648 x 0.29, ceiling 580718 (landed 247573), upkeep x1.00
+t 600 s: mould 273737, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 936.2,731.5
+== d12-1796057743-still exit 0 secs 190
+behave t 60 s: alive 278923, cap 280319 (ceiling 553796), capcount 278923 ready-now 31331 ready-banked 34518, room 1396; specks 2763; explorers <0 0 <0 0; fed >= 0.90 34751; crystals touched 31 of 61
+ceiling t 60 s: slime 278923, holds 24 crystals, charge 1941344 x 0.29, ceiling 553796 (landed 323298), upkeep x1.00
+behave t 120 s: alive 244003, cap 245225 (ceiling 560834), capcount 243997 ready-now 31972 ready-banked 37309, room 1228; specks 2416; explorers <0 0 <0 0; fed >= 0.90 38079; crystals touched 32 of 61
+ceiling t 120 s: slime 244003, holds 25 crystals, charge 1966016 x 0.29, ceiling 560834 (landed 323298), upkeep x1.00
+behave t 300 s: alive 234143, cap 235315 (ceiling 595778), capcount 234128 ready-now 38989 ready-banked 87791, room 1187; specks 3915; explorers <0 0 <0 0; fed >= 0.90 108313; crystals touched 48 of 61
+ceiling t 300 s: slime 234143, holds 30 crystals, charge 2088512 x 0.29, ceiling 595778 (landed 323298), upkeep x1.00
+t 300 s: mould 234143, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 913.8,726.0
+behave t 600 s: alive 193694, cap 194664 (ceiling 488327), capcount 193694 ready-now 34325 ready-banked 93636, room 970; specks 2700; explorers <0 0 <0 0; fed >= 0.90 112011; crystals touched 56 of 61
+ceiling t 600 s: slime 193694, holds 14 crystals, charge 1711840 x 0.29, ceiling 488327 (landed 323298), upkeep x1.00
+t 600 s: mould 193694, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 913.8,726.0
+== d12-1796057743-still+dream=0.0003 exit 0 secs 192
+behave t 60 s: alive 293960, cap 295431 (ceiling 553796), capcount 293960 ready-now 31898 ready-banked 34652, room 1471; specks 2706; explorers <0 0 <0 0; fed >= 0.90 34890; crystals touched 31 of 61
+ceiling t 60 s: slime 293960, holds 24 crystals, charge 1941344 x 0.29, ceiling 553796 (landed 323298), upkeep x1.00
+behave t 120 s: alive 273616, cap 274986 (ceiling 553796), capcount 273580 ready-now 33323 ready-banked 38405, room 1406; specks 2449; explorers <0 0 <0 0; fed >= 0.90 39263; crystals touched 31 of 61
+ceiling t 120 s: slime 273616, holds 24 crystals, charge 1941344 x 0.29, ceiling 553796 (landed 323298), upkeep x1.00
+behave t 300 s: alive 263982, cap 265303 (ceiling 555549), capcount 263942 ready-now 32098 ready-banked 86058, room 1361; specks 3426; explorers <0 0 <0 0; fed >= 0.90 96819; crystals touched 50 of 61
+ceiling t 300 s: slime 263982, holds 24 crystals, charge 1947488 x 0.29, ceiling 555549 (landed 323298), upkeep x1.00
+t 300 s: mould 263982, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 913.8,726.0
+behave t 600 s: alive 269593, cap 270942 (ceiling 896926), capcount 269593 ready-now 33049 ready-banked 108710, room 1349; specks 2455; explorers <0 0 <0 0; fed >= 0.90 122618; crystals touched 51 of 61
+ceiling t 600 s: slime 269593, holds 12 crystals, charge 3144192 x 0.29, ceiling 896926 (landed 323298), upkeep x1.00
+t 600 s: mould 269593, soldiers 4, bank 2000, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000; squad at 913.8,726.0

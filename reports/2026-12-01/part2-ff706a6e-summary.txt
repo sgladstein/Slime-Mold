@@ -1,0 +1,564 @@
+== Drifter-1796057740-part2 (depth 1) exit 0 secs 28
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 147
+behave births t 60 s: born 19263 of pace 96 (200.00); slot free 0.565; tries a second 1679; cell free (estimate) 11.471
+ceiling t 60 s: slime 19277, holds 8 crystals, charge 1316768 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 120 s: energy 0 13, under 0.1 1365; news older than 150 steps 32
+behave births t 120 s: born 20064 of pace 100 (200.00); slot free 0.553; tries a second 1709; cell free (estimate) 11.738
+ceiling t 120 s: slime 20064, holds 10 crystals, charge 1420800 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 80; news older than 150 steps 87
+behave births t 180 s: born 23315 of pace 117 (200.00); slot free 0.504; tries a second 1783; cell free (estimate) 13.079
+ceiling t 180 s: slime 23315, holds 10 crystals, charge 1405408 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 52
+behave births t 300 s: born 30419 of pace 152 (200.00); slot free 0.395; tries a second 1873; cell free (estimate) 16.240
+ceiling t 300 s: slime 30419, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 450 s: energy 0 0, under 0.1 0; news older than 150 steps 36
+behave births t 450 s: born 42425 of pace 212 (200.00); slot free 0.212; tries a second 1361; cell free (estimate) 31.175
+ceiling t 450 s: slime 42425, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 5
+behave births t 600 s: born 48977 of pace 245 (200.00); slot free 0.112; tries a second 827; cell free (estimate) 59.254
+ceiling t 600 s: slime 48977, holds 10 crystals, charge 1405408 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+== Drifter-1796057741-part2 (depth 1) exit 0 secs 23
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 334
+behave births t 60 s: born 20459 of pace 102 (200.00); slot free 0.519; tries a second 1681; cell free (estimate) 12.170
+ceiling t 60 s: slime 20459, holds 4 crystals, charge 1393152 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 120 s: energy 0 27, under 0.1 200; news older than 150 steps 29
+behave births t 120 s: born 17663 of pace 88 (200.00); slot free 0.562; tries a second 1533; cell free (estimate) 11.522
+ceiling t 120 s: slime 17663, holds 4 crystals, charge 1393152 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 17; news older than 150 steps 151
+behave births t 180 s: born 18198 of pace 91 (200.00); slot free 0.553; tries a second 1610; cell free (estimate) 11.301
+ceiling t 180 s: slime 18198, holds 5 crystals, charge 1459072 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 2; news older than 150 steps 63
+behave births t 300 s: born 24298 of pace 121 (200.00); slot free 0.460; tries a second 1712; cell free (estimate) 14.191
+ceiling t 300 s: slime 24298, holds 9 crystals, charge 1680896 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 450 s: energy 0 0, under 0.1 0; news older than 150 steps 55
+behave births t 450 s: born 33894 of pace 169 (200.00); slot free 0.314; tries a second 1619; cell free (estimate) 20.930
+ceiling t 450 s: slime 33894, holds 9 crystals, charge 1680896 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 41
+behave births t 600 s: born 41341 of pace 207 (200.00); slot free 0.200; tries a second 1261; cell free (estimate) 32.776
+ceiling t 600 s: slime 41341, holds 9 crystals, charge 1680896 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+== Drifter-1796057742-part2 (depth 1) exit 0 secs 22
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 614
+behave births t 60 s: born 15696 of pace 78 (200.00); slot free 0.514; tries a second 1234; cell free (estimate) 12.719
+ceiling t 60 s: slime 15696, holds 6 crystals, charge 698624 x 0.07, ceiling 45416 (landed 16464), upkeep x1.00
+behave risk t 120 s: energy 0 25, under 0.1 483; news older than 150 steps 17
+behave births t 120 s: born 13578 of pace 68 (200.00); slot free 0.547; tries a second 1131; cell free (estimate) 12.002
+ceiling t 120 s: slime 13578, holds 9 crystals, charge 940928 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 180 s: energy 0 1, under 0.1 13; news older than 150 steps 81
+behave births t 180 s: born 14216 of pace 71 (200.00); slot free 0.537; tries a second 1176; cell free (estimate) 12.093
+ceiling t 180 s: slime 14216, holds 7 crystals, charge 818688 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 140
+behave births t 300 s: born 14434 of pace 72 (200.00); slot free 0.533; tries a second 1264; cell free (estimate) 11.417
+ceiling t 300 s: slime 14434, holds 7 crystals, charge 764224 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 450 s: energy 0 0, under 0.1 0; news older than 150 steps 155
+behave births t 450 s: born 17122 of pace 86 (200.00); slot free 0.492; tries a second 1300; cell free (estimate) 13.171
+ceiling t 450 s: slime 17122, holds 3 crystals, charge 566464 x 0.07, ceiling 36824 (landed 16464), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 206
+behave births t 600 s: born 24296 of pace 121 (200.00); slot free 0.383; tries a second 1436; cell free (estimate) 16.918
+ceiling t 600 s: slime 24296, holds 11 crystals, charge 1013056 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+== Sprawler-1796057740-part2 (depth 2) exit 0 secs 13
+behave risk t 60 s: energy 0 0, under 0.1 638; news older than 150 steps 2125
+behave births t 60 s: born 1 of pace 38 (0.03); slot free 0.715; tries a second 21; cell free (estimate) 0.047
+ceiling t 60 s: slime 7628, holds 7 crystals, charge 843392 x 0.03, ceiling 28058 (landed 10351), upkeep x1.00
+behave risk t 120 s: energy 0 236, under 0.1 1077; news older than 150 steps 644
+behave births t 120 s: born 7 of pace 20 (0.34); slot free 0.823; tries a second 148; cell free (estimate) 0.047
+ceiling t 120 s: slime 4099, holds 4 crystals, charge 435456 x 0.03, ceiling 14487 (landed 10351), upkeep x1.00
+behave risk t 180 s: energy 0 45, under 0.1 503; news older than 150 steps 826
+behave births t 180 s: born 7 of pace 11 (0.64); slot free 0.881; tries a second 159; cell free (estimate) 0.044
+ceiling t 180 s: slime 2173, holds 4 crystals, charge 745344 x 0.03, ceiling 24796 (landed 10351), upkeep x1.00
+behave risk t 300 s: energy 0 5, under 0.1 84; news older than 150 steps 275
+behave births t 300 s: born 0 of pace 3 (0.00); slot free 0.931; tries a second 0; cell free (estimate) 0.000
+ceiling t 300 s: slime 552, holds 0 crystals, charge 0 x 0.03, ceiling 524 (landed 10351), upkeep x1.53
+== Sprawler-1796057741-part2 (depth 2) exit 0 secs 22
+behave risk t 60 s: energy 0 7, under 0.1 22; news older than 150 steps 289
+behave births t 60 s: born 5 of pace 59 (0.08); slot free 0.436; tries a second 65; cell free (estimate) 0.077
+ceiling t 60 s: slime 11807, holds 3 crystals, charge 1899904 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 120 s: energy 0 167, under 0.1 3833; news older than 150 steps 81
+behave births t 120 s: born 10 of pace 53 (0.19); slot free 0.456; tries a second 0; cell free (estimate) 10000000000.000
+ceiling t 120 s: slime 10504, holds 1 crystals, charge 285312 x 0.05, ceiling 13452 (landed 13452), upkeep x1.00
+behave risk t 180 s: energy 0 118, under 0.1 1737; news older than 150 steps 102
+behave births t 180 s: born 0 of pace 24 (0.00); slot free 0.541; tries a second 0; cell free (estimate) 0.000
+ceiling t 180 s: slime 4897, holds 2 crystals, charge 315904 x 0.05, ceiling 14894 (landed 13452), upkeep x1.00
+behave risk t 300 s: energy 0 7, under 0.1 31; news older than 150 steps 144
+behave births t 300 s: born 5 of pace 9 (0.53); slot free 0.587; tries a second 88; cell free (estimate) 0.057
+ceiling t 300 s: slime 1882, holds 3 crystals, charge 1899904 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 450 s: energy 0 0, under 0.1 19; news older than 150 steps 82
+behave births t 450 s: born 1 of pace 7 (0.14); slot free 0.593; tries a second 36; cell free (estimate) 0.028
+ceiling t 450 s: slime 1477, holds 3 crystals, charge 1925952 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 600 s: energy 0 1, under 0.1 44; news older than 150 steps 94
+behave births t 600 s: born 1 of pace 6 (0.16); slot free 0.597; tries a second 36; cell free (estimate) 0.028
+ceiling t 600 s: slime 1223, holds 3 crystals, charge 1925952 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+== Sprawler-1796057742-part2 (depth 2) exit 0 secs 23
+behave risk t 60 s: energy 0 161, under 0.1 944; news older than 150 steps 383
+behave births t 60 s: born 37 of pace 57 (0.65); slot free 0.377; tries a second 656; cell free (estimate) 0.056
+ceiling t 60 s: slime 11354, holds 6 crystals, charge 1547456 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+behave risk t 120 s: energy 0 50, under 0.1 323; news older than 150 steps 340
+behave births t 120 s: born 47 of pace 58 (0.81); slot free 0.372; tries a second 693; cell free (estimate) 0.068
+ceiling t 120 s: slime 11655, holds 7 crystals, charge 1132096 x 0.03, ceiling 30597 (landed 12021), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 95; news older than 150 steps 107
+behave births t 180 s: born 15 of pace 67 (0.23); slot free 0.347; tries a second 708; cell free (estimate) 0.021
+ceiling t 180 s: slime 13332, holds 9 crystals, charge 1639808 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 218
+behave births t 300 s: born 11 of pace 94 (0.12); slot free 0.264; tries a second 751; cell free (estimate) 0.015
+ceiling t 300 s: slime 18789, holds 8 crystals, charge 1606496 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+behave risk t 450 s: energy 0 0, under 0.1 0; news older than 150 steps 51
+behave births t 450 s: born 62 of pace 136 (0.46); slot free 0.136; tries a second 559; cell free (estimate) 0.111
+ceiling t 450 s: slime 27152, holds 7 crystals, charge 1136448 x 0.03, ceiling 30714 (landed 12021), upkeep x1.00
+behave risk t 600 s: energy 0 33, under 0.1 2910; news older than 150 steps 49
+behave births t 600 s: born 63 of pace 147 (0.43); slot free 0.100; tries a second 454; cell free (estimate) 0.139
+ceiling t 600 s: slime 29494, holds 6 crystals, charge 1113504 x 0.03, ceiling 30094 (landed 12021), upkeep x1.00
+== Trunk-1796057740-part2 (depth 3) exit 0 secs 33
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 3186
+behave births t 60 s: born 30571 of pace 153 (200.00); slot free 0.493; tries a second 2275; cell free (estimate) 13.435
+ceiling t 60 s: slime 30571, holds 6 crystals, charge 985152 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 120 s: energy 0 65, under 0.1 1153; news older than 150 steps 508
+behave births t 120 s: born 17370 of pace 87 (200.00); slot free 0.593; tries a second 1566; cell free (estimate) 11.091
+ceiling t 120 s: slime 17370, holds 6 crystals, charge 938496 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 180 s: energy 0 5, under 0.1 704; news older than 150 steps 336
+behave births t 180 s: born 19040 of pace 95 (200.00); slot free 0.581; tries a second 1689; cell free (estimate) 11.271
+ceiling t 180 s: slime 19040, holds 8 crystals, charge 983232 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 3; news older than 150 steps 388
+behave births t 300 s: born 28193 of pace 141 (200.00); slot free 0.511; tries a second 2221; cell free (estimate) 12.691
+ceiling t 300 s: slime 28193, holds 10 crystals, charge 1041472 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 450 s: energy 0 0, under 0.1 846; news older than 150 steps 796
+behave births t 450 s: born 43347 of pace 217 (200.00); slot free 0.395; tries a second 2655; cell free (estimate) 16.328
+ceiling t 450 s: slime 43347, holds 11 crystals, charge 1040128 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 600 s: energy 0 66, under 0.1 2896; news older than 150 steps 516
+behave births t 600 s: born 53324 of pace 267 (200.00); slot free 0.319; tries a second 2583; cell free (estimate) 20.641
+ceiling t 600 s: slime 53324, holds 11 crystals, charge 1078144 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+== Trunk-1796057741-part2 (depth 3) exit 0 secs 36
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 29
+behave births t 60 s: born 38889 of pace 194 (200.00); slot free 0.523; tries a second 3073; cell free (estimate) 12.654
+ceiling t 60 s: slime 38889, holds 9 crystals, charge 1347296 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 120 s: energy 0 103, under 0.1 2662; news older than 150 steps 14
+behave births t 120 s: born 37431 of pace 187 (200.00); slot free 0.534; tries a second 3091; cell free (estimate) 12.111
+ceiling t 120 s: slime 37431, holds 11 crystals, charge 1445152 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 845; news older than 150 steps 25
+behave births t 180 s: born 45036 of pace 225 (200.00); slot free 0.476; tries a second 3297; cell free (estimate) 13.660
+ceiling t 180 s: slime 45036, holds 14 crystals, charge 1565056 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 4; news older than 150 steps 16
+behave births t 300 s: born 62709 of pace 314 (200.00); slot free 0.341; tries a second 3334; cell free (estimate) 18.807
+ceiling t 300 s: slime 62709, holds 14 crystals, charge 1555424 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 450 s: energy 0 98, under 0.1 3250; news older than 150 steps 13
+behave births t 450 s: born 85552 of pace 428 (200.00); slot free 0.167; tries a second 2175; cell free (estimate) 39.338
+ceiling t 450 s: slime 85552, holds 17 crystals, charge 1681440 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 600 s: energy 0 257, under 0.1 5392; news older than 150 steps 0
+behave births t 600 s: born 97007 of pace 485 (200.00); slot free 0.079; tries a second 1160; cell free (estimate) 83.606
+ceiling t 600 s: slime 97007, holds 17 crystals, charge 1681440 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+== Trunk-1796057742-part2 (depth 3) exit 0 secs 33
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 862
+behave births t 60 s: born 33729 of pace 169 (200.00); slot free 0.530; tries a second 2705; cell free (estimate) 12.467
+ceiling t 60 s: slime 33729, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 120 s: energy 0 38, under 0.1 898; news older than 150 steps 558
+behave births t 120 s: born 24606 of pace 123 (200.00); slot free 0.600; tries a second 2250; cell free (estimate) 10.934
+ceiling t 120 s: slime 24606, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 180 s: energy 0 2, under 0.1 18; news older than 150 steps 246
+behave births t 180 s: born 29399 of pace 147 (200.00); slot free 0.564; tries a second 2553; cell free (estimate) 11.517
+ceiling t 180 s: slime 29399, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 267; news older than 150 steps 490
+behave births t 300 s: born 36547 of pace 183 (200.00); slot free 0.509; tries a second 2855; cell free (estimate) 12.799
+ceiling t 300 s: slime 36547, holds 7 crystals, charge 1271936 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 450 s: energy 0 0, under 0.1 859; news older than 150 steps 126
+behave births t 450 s: born 44087 of pace 220 (200.00); slot free 0.451; tries a second 3034; cell free (estimate) 14.532
+ceiling t 450 s: slime 44087, holds 14 crystals, charge 1489408 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 600 s: energy 0 227, under 0.1 1971; news older than 150 steps 153
+behave births t 600 s: born 57072 of pace 285 (200.00); slot free 0.352; tries a second 3066; cell free (estimate) 18.616
+ceiling t 600 s: slime 57072, holds 16 crystals, charge 1559008 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+== Swarmer-1796057740-part2 (depth 5) exit 0 secs 42
+behave risk t 60 s: energy 0 0, under 0.1 2217; news older than 150 steps 878
+behave births t 60 s: born 43096 of pace 215 (200.00); slot free 0.592; tries a second 3946; cell free (estimate) 10.923
+ceiling t 60 s: slime 43096, holds 12 crystals, charge 2281824 x 0.07, ceiling 120747 (landed 40491), upkeep x1.00
+behave risk t 120 s: energy 0 262, under 0.1 3439; news older than 150 steps 621
+behave births t 120 s: born 49000 of pace 245 (200.00); slot free 0.547; tries a second 4056; cell free (estimate) 12.080
+ceiling t 120 s: slime 49000, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40491), upkeep x1.00
+behave risk t 180 s: energy 0 122, under 0.1 1700; news older than 150 steps 501
+behave births t 180 s: born 61333 of pace 307 (200.00); slot free 0.453; tries a second 4270; cell free (estimate) 14.364
+ceiling t 180 s: slime 61333, holds 13 crystals, charge 2300640 x 0.07, ceiling 120747 (landed 40491), upkeep x1.00
+behave risk t 300 s: energy 0 1, under 0.1 498; news older than 150 steps 83
+behave births t 300 s: born 86424 of pace 432 (200.00); slot free 0.262; tries a second 3409; cell free (estimate) 25.348
+ceiling t 300 s: slime 86424, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40491), upkeep x1.00
+behave risk t 450 s: energy 0 116, under 0.1 3690; news older than 150 steps 61
+behave births t 450 s: born 105037 of pace 525 (200.00); slot free 0.120; tries a second 1902; cell free (estimate) 55.220
+ceiling t 450 s: slime 105037, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40491), upkeep x1.00
+behave risk t 600 s: energy 0 79, under 0.1 5708; news older than 150 steps 60
+behave births t 600 s: born 114070 of pace 570 (200.00); slot free 0.051; tries a second 880; cell free (estimate) 129.585
+ceiling t 600 s: slime 114070, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40491), upkeep x1.00
+== Swarmer-1796057741-part2 (depth 5) exit 0 secs 40
+behave risk t 60 s: energy 0 0, under 0.1 11024; news older than 150 steps 736
+behave births t 60 s: born 49374 of pace 247 (200.00); slot free 0.356; tries a second 2678; cell free (estimate) 18.438
+ceiling t 60 s: slime 49374, holds 8 crystals, charge 1961408 x 0.08, ceiling 142599 (landed 47584), upkeep x1.00
+behave risk t 120 s: energy 0 203, under 0.1 3913; news older than 150 steps 396
+behave births t 120 s: born 43837 of pace 219 (200.00); slot free 0.377; tries a second 2554; cell free (estimate) 17.162
+ceiling t 120 s: slime 43837, holds 10 crystals, charge 2372032 x 0.08, ceiling 142599 (landed 47584), upkeep x1.00
+behave risk t 180 s: energy 0 211, under 0.1 2443; news older than 150 steps 706
+behave births t 180 s: born 46870 of pace 234 (200.00); slot free 0.365; tries a second 2640; cell free (estimate) 17.752
+ceiling t 180 s: slime 46870, holds 8 crystals, charge 1998912 x 0.08, ceiling 142599 (landed 47584), upkeep x1.00
+behave risk t 300 s: energy 0 86, under 0.1 2517; news older than 150 steps 214
+behave births t 300 s: born 57262 of pace 286 (200.00); slot free 0.326; tries a second 2813; cell free (estimate) 20.359
+ceiling t 300 s: slime 57262, holds 9 crystals, charge 2348832 x 0.08, ceiling 142599 (landed 47584), upkeep x1.00
+behave risk t 450 s: energy 0 324, under 0.1 3466; news older than 150 steps 378
+behave births t 450 s: born 71394 of pace 357 (200.00); slot free 0.272; tries a second 3015; cell free (estimate) 23.679
+ceiling t 450 s: slime 71394, holds 10 crystals, charge 2367168 x 0.08, ceiling 142599 (landed 47584), upkeep x1.00
+behave risk t 600 s: energy 0 386, under 0.1 2978; news older than 150 steps 26
+behave births t 600 s: born 82508 of pace 413 (200.00); slot free 0.229; tries a second 2875; cell free (estimate) 28.703
+ceiling t 600 s: slime 82508, holds 12 crystals, charge 2423264 x 0.08, ceiling 142599 (landed 47584), upkeep x1.00
+== Swarmer-1796057742-part2 (depth 5) exit 0 secs 44
+behave risk t 60 s: energy 0 0, under 0.1 3276; news older than 150 steps 43
+behave births t 60 s: born 55828 of pace 279 (200.00); slot free 0.321; tries a second 2704; cell free (estimate) 20.647
+ceiling t 60 s: slime 55828, holds 19 crystals, charge 3305216 x 0.05, ceiling 139909 (landed 47275), upkeep x1.00
+behave risk t 120 s: energy 0 307, under 0.1 3297; news older than 150 steps 46
+behave births t 120 s: born 63461 of pace 317 (200.00); slot free 0.292; tries a second 2843; cell free (estimate) 22.319
+ceiling t 120 s: slime 63461, holds 20 crystals, charge 3329664 x 0.05, ceiling 139909 (landed 47275), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 1849; news older than 150 steps 17
+behave births t 180 s: born 77332 of pace 387 (200.00); slot free 0.239; tries a second 2779; cell free (estimate) 27.831
+ceiling t 180 s: slime 77332, holds 20 crystals, charge 3329664 x 0.05, ceiling 139909 (landed 47275), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 1
+behave births t 300 s: born 105560 of pace 528 (200.00); slot free 0.131; tries a second 2099; cell free (estimate) 50.288
+ceiling t 300 s: slime 105560, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47275), upkeep x1.00
+behave risk t 450 s: energy 0 0, under 0.1 0; news older than 150 steps 21
+behave births t 450 s: born 129051 of pace 645 (200.00); slot free 0.041; tries a second 806; cell free (estimate) 160.024
+ceiling t 450 s: slime 129051, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47275), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 1
+behave births t 600 s: born 137132 of pace 686 (200.00); slot free 0.011; tries a second 219; cell free (estimate) 625.363
+ceiling t 600 s: slime 137132, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47275), upkeep x1.00
+== Sporer-1796057740-part2 (depth 7) exit 0 secs 65
+behave risk t 60 s: energy 0 12106, under 0.1 15497; news older than 150 steps 588
+behave births t 60 s: born 88559 of pace 443 (200.00); slot free 0.644; tries a second 8815; cell free (estimate) 10.046
+ceiling t 60 s: slime 88559, holds 19 crystals, charge 2761568 x 0.12, ceiling 257480 (landed 86613), upkeep x1.00
+behave risk t 120 s: energy 0 318, under 0.1 4703; news older than 150 steps 217
+behave births t 120 s: born 73049 of pace 365 (200.00); slot free 0.704; tries a second 7873; cell free (estimate) 9.279
+ceiling t 120 s: slime 73049, holds 20 crystals, charge 2770944 x 0.12, ceiling 257480 (landed 86613), upkeep x1.00
+behave risk t 180 s: energy 0 585, under 0.1 4234; news older than 150 steps 487
+behave births t 180 s: born 83109 of pace 416 (200.00); slot free 0.665; tries a second 8321; cell free (estimate) 9.987
+ceiling t 180 s: slime 83109, holds 21 crystals, charge 2798720 x 0.12, ceiling 257480 (landed 86613), upkeep x1.00
+behave risk t 300 s: energy 0 64, under 0.1 2388; news older than 150 steps 488
+behave births t 300 s: born 110678 of pace 553 (200.00); slot free 0.560; tries a second 9475; cell free (estimate) 11.681
+ceiling t 300 s: slime 110678, holds 21 crystals, charge 2800544 x 0.12, ceiling 257480 (landed 86613), upkeep x1.00
+behave risk t 450 s: energy 0 374, under 0.1 8203; news older than 150 steps 129
+behave births t 450 s: born 135333 of pace 677 (200.00); slot free 0.466; tries a second 9478; cell free (estimate) 14.279
+ceiling t 450 s: slime 135333, holds 21 crystals, charge 2797184 x 0.12, ceiling 257480 (landed 86613), upkeep x1.00
+behave risk t 600 s: energy 0 902, under 0.1 10484; news older than 150 steps 186
+behave births t 600 s: born 146498 of pace 732 (200.00); slot free 0.423; tries a second 9538; cell free (estimate) 15.359
+ceiling t 600 s: slime 146498, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86613), upkeep x1.00
+== Sporer-1796057741-part2 (depth 7) exit 0 secs 66
+behave risk t 60 s: energy 0 6883, under 0.1 19434; news older than 150 steps 212
+behave births t 60 s: born 90269 of pace 451 (200.00); slot free 0.545; tries a second 7999; cell free (estimate) 11.285
+ceiling t 60 s: slime 90269, holds 24 crystals, charge 3057248 x 0.10, ceiling 233204 (landed 79931), upkeep x1.00
+behave risk t 120 s: energy 0 27, under 0.1 3058; news older than 150 steps 241
+behave births t 120 s: born 88620 of pace 443 (200.00); slot free 0.552; tries a second 7429; cell free (estimate) 11.928
+ceiling t 120 s: slime 88620, holds 29 crystals, charge 3235360 x 0.10, ceiling 233204 (landed 79931), upkeep x1.00
+behave risk t 180 s: energy 0 26, under 0.1 1209; news older than 150 steps 102
+behave births t 180 s: born 110739 of pace 554 (200.00); slot free 0.467; tries a second 7778; cell free (estimate) 14.237
+ceiling t 180 s: slime 110739, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79931), upkeep x1.00
+behave risk t 300 s: energy 0 7, under 0.1 969; news older than 150 steps 93
+behave births t 300 s: born 159791 of pace 799 (200.00); slot free 0.280; tries a second 6730; cell free (estimate) 23.745
+ceiling t 300 s: slime 159791, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79931), upkeep x1.00
+behave risk t 450 s: energy 0 163, under 0.1 5772; news older than 150 steps 78
+behave births t 450 s: born 198601 of pace 993 (200.00); slot free 0.132; tries a second 3940; cell free (estimate) 50.404
+ceiling t 450 s: slime 198601, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79931), upkeep x1.00
+behave risk t 600 s: energy 0 122, under 0.1 7585; news older than 150 steps 57
+behave births t 600 s: born 217862 of pace 1089 (200.00); slot free 0.059; tries a second 1924; cell free (estimate) 113.216
+ceiling t 600 s: slime 217862, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79931), upkeep x1.00
+== Sporer-1796057742-part2 (depth 7) exit 0 secs 65
+behave risk t 60 s: energy 0 15462, under 0.1 12515; news older than 150 steps 391
+behave births t 60 s: born 88733 of pace 444 (200.00); slot free 0.626; tries a second 8582; cell free (estimate) 10.340
+ceiling t 60 s: slime 88733, holds 18 crystals, charge 2862848 x 0.12, ceiling 252825 (landed 85238), upkeep x1.00
+behave risk t 120 s: energy 0 190, under 0.1 6218; news older than 150 steps 244
+behave births t 120 s: born 83568 of pace 418 (200.00); slot free 0.646; tries a second 8329; cell free (estimate) 10.033
+ceiling t 120 s: slime 83568, holds 21 crystals, charge 2921472 x 0.12, ceiling 252825 (landed 85238), upkeep x1.00
+behave risk t 180 s: energy 0 335, under 0.1 6471; news older than 150 steps 356
+behave births t 180 s: born 97719 of pace 489 (200.00); slot free 0.592; tries a second 8999; cell free (estimate) 10.858
+ceiling t 180 s: slime 97719, holds 20 crystals, charge 2903136 x 0.12, ceiling 252825 (landed 85238), upkeep x1.00
+behave risk t 300 s: energy 0 562, under 0.1 9025; news older than 150 steps 161
+behave births t 300 s: born 125977 of pace 630 (200.00); slot free 0.484; tries a second 9160; cell free (estimate) 13.753
+ceiling t 300 s: slime 125977, holds 22 crystals, charge 2936928 x 0.12, ceiling 252825 (landed 85238), upkeep x1.00
+behave risk t 450 s: energy 0 822, under 0.1 14106; news older than 150 steps 105
+behave births t 450 s: born 156910 of pace 785 (200.00); slot free 0.366; tries a second 8650; cell free (estimate) 18.141
+ceiling t 450 s: slime 156910, holds 20 crystals, charge 2903136 x 0.12, ceiling 252825 (landed 85238), upkeep x1.00
+behave risk t 600 s: energy 0 756, under 0.1 16037; news older than 150 steps 124
+behave births t 600 s: born 172699 of pace 863 (200.00); slot free 0.306; tries a second 8069; cell free (estimate) 21.402
+ceiling t 600 s: slime 172699, holds 20 crystals, charge 2903136 x 0.12, ceiling 252825 (landed 85238), upkeep x1.00
+== Sleeper-1796057740-part2 (depth 9) exit 0 secs 80
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 117709
+behave births t 60 s: born 153449 of pace 767 (200.00); slot free 0.446; tries a second 10428; cell free (estimate) 14.716
+ceiling t 60 s: slime 153449, holds 20 crystals, charge 5335040 x 0.08, ceiling 372117 (landed 124039), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 136205
+behave births t 120 s: born 177769 of pace 889 (200.00); slot free 0.400; tries a second 10795; cell free (estimate) 16.468
+ceiling t 120 s: slime 177769, holds 21 crystals, charge 5544320 x 0.08, ceiling 372117 (landed 124039), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 0; news older than 150 steps 152000
+behave births t 180 s: born 198316 of pace 992 (200.00); slot free 0.361; tries a second 11024; cell free (estimate) 17.989
+ceiling t 180 s: slime 198316, holds 20 crystals, charge 5335040 x 0.08, ceiling 372117 (landed 124039), upkeep x1.00
+behave risk t 300 s: energy 0 3, under 0.1 19; news older than 150 steps 136196
+behave births t 300 s: born 222482 of pace 1112 (200.00); slot free 0.315; tries a second 10785; cell free (estimate) 20.629
+ceiling t 300 s: slime 222482, holds 23 crystals, charge 5566784 x 0.08, ceiling 372117 (landed 124039), upkeep x1.00
+behave risk t 450 s: energy 0 7878, under 0.1 18748; news older than 150 steps 161357
+behave births t 450 s: born 227350 of pace 1137 (200.00); slot free 0.305; tries a second 10522; cell free (estimate) 21.608
+ceiling t 450 s: slime 227350, holds 31 crystals, charge 5916064 x 0.08, ceiling 372117 (landed 124039), upkeep x1.00
+behave risk t 600 s: energy 0 2562, under 0.1 12748; news older than 150 steps 95859
+behave births t 600 s: born 242146 of pace 1211 (200.00); slot free 0.277; tries a second 10147; cell free (estimate) 23.864
+ceiling t 600 s: slime 242146, holds 36 crystals, charge 6130016 x 0.08, ceiling 372117 (landed 124039), upkeep x1.00
+== Sleeper-1796057741-part2 (depth 9) exit 0 secs 79
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 138844
+behave births t 60 s: born 154038 of pace 770 (200.00); slot free 0.527; tries a second 12675; cell free (estimate) 12.153
+ceiling t 60 s: slime 154038, holds 10 crystals, charge 1935808 x 0.16, ceiling 306146 (landed 130331), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 149262
+behave births t 120 s: born 167592 of pace 838 (200.00); slot free 0.501; tries a second 12624; cell free (estimate) 13.276
+ceiling t 120 s: slime 167592, holds 13 crystals, charge 2469024 x 0.16, ceiling 390473 (landed 130331), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 0; news older than 150 steps 174348
+behave births t 180 s: born 202015 of pace 1010 (200.00); slot free 0.435; tries a second 13842; cell free (estimate) 14.594
+ceiling t 180 s: slime 202015, holds 14 crystals, charge 2506784 x 0.16, ceiling 390993 (landed 130331), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 1; news older than 150 steps 221325
+behave births t 300 s: born 250235 of pace 1251 (200.00); slot free 0.343; tries a second 13441; cell free (estimate) 18.618
+ceiling t 300 s: slime 250235, holds 19 crystals, charge 3125728 x 0.16, ceiling 390993 (landed 130331), upkeep x1.00
+behave risk t 450 s: energy 0 15373, under 0.1 34029; news older than 150 steps 153307
+behave births t 450 s: born 249782 of pace 1249 (200.00); slot free 0.344; tries a second 12917; cell free (estimate) 19.337
+ceiling t 450 s: slime 249782, holds 25 crystals, charge 3268096 x 0.16, ceiling 390993 (landed 130331), upkeep x1.00
+behave risk t 600 s: energy 0 22385, under 0.1 37961; news older than 150 steps 247126
+behave births t 600 s: born 286926 of pace 1435 (200.00); slot free 0.273; tries a second 12218; cell free (estimate) 23.484
+ceiling t 600 s: slime 286926, holds 25 crystals, charge 3268096 x 0.16, ceiling 390993 (landed 130331), upkeep x1.00
+== Sleeper-1796057742-part2 (depth 9) exit 0 secs 82
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 111261
+behave births t 60 s: born 148575 of pace 743 (200.00); slot free 0.395; tries a second 9215; cell free (estimate) 16.123
+ceiling t 60 s: slime 148575, holds 22 crystals, charge 5945600 x 0.06, ceiling 355503 (landed 118501), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 19670
+behave births t 120 s: born 171407 of pace 857 (200.00); slot free 0.352; tries a second 9266; cell free (estimate) 18.498
+ceiling t 120 s: slime 171407, holds 24 crystals, charge 6331776 x 0.06, ceiling 355503 (landed 118501), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 2; news older than 150 steps 85947
+behave births t 180 s: born 202786 of pace 1014 (200.00); slot free 0.292; tries a second 8907; cell free (estimate) 22.767
+ceiling t 180 s: slime 202786, holds 25 crystals, charge 6224256 x 0.06, ceiling 355503 (landed 118501), upkeep x1.00
+behave risk t 300 s: energy 0 1221, under 0.1 12792; news older than 150 steps 61293
+behave births t 300 s: born 240563 of pace 1203 (200.00); slot free 0.220; tries a second 8127; cell free (estimate) 29.601
+ceiling t 300 s: slime 240563, holds 35 crystals, charge 7029152 x 0.06, ceiling 355503 (landed 118501), upkeep x1.00
+behave risk t 450 s: energy 0 479, under 0.1 8378; news older than 150 steps 158468
+behave births t 450 s: born 254309 of pace 1272 (200.00); slot free 0.194; tries a second 7437; cell free (estimate) 34.196
+ceiling t 450 s: slime 254309, holds 36 crystals, charge 7039424 x 0.06, ceiling 355503 (landed 118501), upkeep x1.00
+behave risk t 600 s: energy 0 1102, under 0.1 9252; news older than 150 steps 66018
+behave births t 600 s: born 259509 of pace 1298 (200.00); slot free 0.184; tries a second 7166; cell free (estimate) 36.213
+ceiling t 600 s: slime 259509, holds 36 crystals, charge 7021792 x 0.06, ceiling 355503 (landed 118501), upkeep x1.00
+== Grudge-1796057740-part2 (depth 10) exit 0 secs 94
+behave risk t 60 s: energy 0 383, under 0.1 6499; news older than 150 steps 289
+behave births t 60 s: born 68101 of pace 341 (200.00); slot free 0.552; tries a second 5708; cell free (estimate) 11.930
+ceiling t 60 s: slime 68101, holds 17 crystals, charge 2587808 x 0.14, ceiling 357256 (landed 125217), upkeep x1.00
+behave risk t 120 s: energy 0 3, under 0.1 1047; news older than 150 steps 359
+behave births t 120 s: born 78670 of pace 393 (200.00); slot free 0.531; tries a second 6297; cell free (estimate) 12.494
+ceiling t 120 s: slime 78670, holds 16 crystals, charge 2563136 x 0.14, ceiling 357256 (landed 125217), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 1187; news older than 150 steps 686
+behave births t 180 s: born 94344 of pace 472 (200.00); slot free 0.501; tries a second 7116; cell free (estimate) 13.258
+ceiling t 180 s: slime 94344, holds 18 crystals, charge 2620704 x 0.14, ceiling 357256 (landed 125217), upkeep x1.00
+behave risk t 300 s: energy 0 203, under 0.1 3715; news older than 150 steps 1413
+behave births t 300 s: born 114742 of pace 574 (200.00); slot free 0.463; tries a second 7979; cell free (estimate) 14.380
+ceiling t 300 s: slime 114742, holds 19 crystals, charge 2868000 x 0.14, ceiling 357256 (landed 125217), upkeep x1.00
+behave risk t 450 s: energy 0 374, under 0.1 7072; news older than 150 steps 1301
+behave births t 450 s: born 134610 of pace 673 (200.00); slot free 0.425; tries a second 8892; cell free (estimate) 15.138
+ceiling t 450 s: slime 134610, holds 25 crystals, charge 2998304 x 0.14, ceiling 357256 (landed 125217), upkeep x1.00
+behave risk t 600 s: energy 0 214, under 0.1 8941; news older than 150 steps 1828
+behave births t 600 s: born 159433 of pace 797 (200.00); slot free 0.377; tries a second 9237; cell free (estimate) 17.261
+ceiling t 600 s: slime 159433, holds 27 crystals, charge 3467936 x 0.14, ceiling 357256 (landed 125217), upkeep x1.00
+== Grudge-1796057741-part2 (depth 10) exit 0 secs 93
+behave risk t 60 s: energy 0 298, under 0.1 6208; news older than 150 steps 1059
+behave births t 60 s: born 40557 of pace 203 (200.00); slot free 0.755; tries a second 4666; cell free (estimate) 8.692
+ceiling t 60 s: slime 40557, holds 6 crystals, charge 1282752 x 0.39, ceiling 435081 (landed 145027), upkeep x1.00
+behave risk t 120 s: energy 0 133, under 0.1 3453; news older than 150 steps 1289
+behave births t 120 s: born 41244 of pace 206 (200.00); slot free 0.754; tries a second 4703; cell free (estimate) 8.770
+ceiling t 120 s: slime 41244, holds 7 crystals, charge 1307200 x 0.39, ceiling 435081 (landed 145027), upkeep x1.00
+behave risk t 180 s: energy 0 82, under 0.1 2746; news older than 150 steps 1250
+behave births t 180 s: born 44126 of pace 221 (200.00); slot free 0.748; tries a second 4983; cell free (estimate) 8.855
+ceiling t 180 s: slime 44126, holds 7 crystals, charge 1307200 x 0.39, ceiling 435081 (landed 145027), upkeep x1.00
+behave risk t 300 s: energy 0 276, under 0.1 4490; news older than 150 steps 1768
+behave births t 300 s: born 52677 of pace 263 (200.00); slot free 0.732; tries a second 5819; cell free (estimate) 9.053
+ceiling t 300 s: slime 52677, holds 7 crystals, charge 1307200 x 0.39, ceiling 435081 (landed 145027), upkeep x1.00
+behave risk t 450 s: energy 0 237, under 0.1 4398; news older than 150 steps 1508
+behave births t 450 s: born 59583 of pace 298 (200.00); slot free 0.719; tries a second 6490; cell free (estimate) 9.181
+ceiling t 450 s: slime 59583, holds 6 crystals, charge 1282752 x 0.39, ceiling 435081 (landed 145027), upkeep x1.00
+behave risk t 600 s: energy 0 355, under 0.1 4723; news older than 150 steps 1289
+behave births t 600 s: born 63292 of pace 316 (200.00); slot free 0.712; tries a second 6981; cell free (estimate) 9.066
+ceiling t 600 s: slime 63292, holds 7 crystals, charge 1328640 x 0.39, ceiling 435081 (landed 145027), upkeep x1.00
+== Grudge-1796057742-part2 (depth 10) exit 0 secs 88
+behave risk t 60 s: energy 0 596, under 0.1 3023; news older than 150 steps 1222
+behave births t 60 s: born 32183 of pace 161 (200.00); slot free 0.552; tries a second 2682; cell free (estimate) 12.001
+ceiling t 60 s: slime 32183, holds 6 crystals, charge 953472 x 0.31, ceiling 291189 (landed 105238), upkeep x1.00
+behave risk t 120 s: energy 0 121, under 0.1 1316; news older than 150 steps 2636
+behave births t 120 s: born 33932 of pace 170 (200.00); slot free 0.548; tries a second 2814; cell free (estimate) 12.060
+ceiling t 120 s: slime 33932, holds 6 crystals, charge 953472 x 0.31, ceiling 291189 (landed 105238), upkeep x1.00
+behave risk t 180 s: energy 0 135, under 0.1 376; news older than 150 steps 1420
+behave births t 180 s: born 37290 of pace 186 (200.00); slot free 0.542; tries a second 3155; cell free (estimate) 11.820
+ceiling t 180 s: slime 37290, holds 4 crystals, charge 888128 x 0.31, ceiling 271233 (landed 105238), upkeep x1.00
+behave risk t 300 s: energy 0 996, under 0.1 4385; news older than 150 steps 38818
+behave births t 300 s: born 56359 of pace 282 (200.00); slot free 0.506; tries a second 4384; cell free (estimate) 12.855
+ceiling t 300 s: slime 56359, holds 4 crystals, charge 889664 x 0.31, ceiling 271702 (landed 105238), upkeep x1.00
+behave risk t 450 s: energy 0 135, under 0.1 615; news older than 150 steps 1468
+behave births t 450 s: born 32845 of pace 164 (200.00); slot free 0.551; tries a second 2824; cell free (estimate) 11.630
+ceiling t 450 s: slime 32845, holds 8 crystals, charge 1005248 x 0.31, ceiling 307002 (landed 105238), upkeep x1.00
+behave risk t 600 s: energy 0 7, under 0.1 258; news older than 150 steps 2451
+behave births t 600 s: born 41035 of pace 205 (200.00); slot free 0.535; tries a second 3354; cell free (estimate) 12.235
+ceiling t 600 s: slime 41035, holds 7 crystals, charge 984704 x 0.31, ceiling 300727 (landed 105238), upkeep x1.00
+== Dozer-1796057740-part2 (depth 12) exit 0 secs 175
+behave risk t 60 s: energy 0 10, under 0.1 54; news older than 150 steps 219217
+behave births t 60 s: born 254103 of pace 1271 (200.00); slot free 0.712; tries a second 27308; cell free (estimate) 9.305
+ceiling t 60 s: slime 254103, holds 23 crystals, charge 3094688 x 0.19, ceiling 591789 (landed 276547), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 63870
+behave births t 120 s: born 258646 of pace 1293 (200.00); slot free 0.708; tries a second 27906; cell free (estimate) 9.268
+ceiling t 120 s: slime 258646, holds 24 crystals, charge 3496736 x 0.19, ceiling 668672 (landed 276547), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 1; news older than 150 steps 58777
+behave births t 180 s: born 260684 of pace 1303 (200.00); slot free 0.706; tries a second 27639; cell free (estimate) 9.432
+ceiling t 180 s: slime 260684, holds 22 crystals, charge 3449344 x 0.19, ceiling 659609 (landed 276547), upkeep x1.00
+behave risk t 300 s: energy 0 8580, under 0.1 22859; news older than 150 steps 116966
+behave births t 300 s: born 275150 of pace 1376 (200.00); slot free 0.692; tries a second 28656; cell free (estimate) 9.602
+ceiling t 300 s: slime 275150, holds 20 crystals, charge 3028192 x 0.19, ceiling 579073 (landed 276547), upkeep x1.00
+behave risk t 450 s: energy 0 4324, under 0.1 24687; news older than 150 steps 153837
+behave births t 450 s: born 211011 of pace 1055 (200.00); slot free 0.753; tries a second 23889; cell free (estimate) 8.833
+ceiling t 450 s: slime 211011, holds 20 crystals, charge 3397344 x 0.19, ceiling 649665 (landed 276547), upkeep x1.00
+behave risk t 600 s: energy 0 1912, under 0.1 10233; news older than 150 steps 96233
+behave births t 600 s: born 149437 of pace 747 (200.00); slot free 0.812; tries a second 18345; cell free (estimate) 8.146
+ceiling t 600 s: slime 149437, holds 24 crystals, charge 4227072 x 0.19, ceiling 808332 (landed 276547), upkeep x1.00
+== Dozer-1796057741-part2 (depth 12) exit 0 secs 170
+behave risk t 60 s: energy 0 0, under 0.1 4; news older than 150 steps 149895
+behave births t 60 s: born 245376 of pace 1227 (200.00); slot free 0.401; tries a second 14841; cell free (estimate) 16.533
+ceiling t 60 s: slime 245376, holds 14 crystals, charge 1555904 x 0.39, ceiling 599826 (landed 281945), upkeep x1.00
+behave risk t 120 s: energy 0 15, under 0.1 537; news older than 150 steps 181838
+behave births t 120 s: born 216179 of pace 1081 (200.00); slot free 0.414; tries a second 13455; cell free (estimate) 16.067
+ceiling t 120 s: slime 216179, holds 20 crystals, charge 1711872 x 0.39, ceiling 659954 (landed 281945), upkeep x1.00
+behave risk t 180 s: energy 0 315, under 0.1 10088; news older than 150 steps 69454
+behave births t 180 s: born 203269 of pace 1016 (200.00); slot free 0.421; tries a second 12998; cell free (estimate) 15.638
+ceiling t 180 s: slime 203269, holds 19 crystals, charge 1711616 x 0.39, ceiling 659856 (landed 281945), upkeep x1.00
+behave risk t 300 s: energy 0 9562, under 0.1 22666; news older than 150 steps 58016
+behave births t 300 s: born 116545 of pace 583 (200.00); slot free 0.462; tries a second 8496; cell free (estimate) 13.717
+ceiling t 300 s: slime 116545, holds 21 crystals, charge 1753664 x 0.39, ceiling 676066 (landed 281945), upkeep x1.00
+behave risk t 450 s: energy 0 3582, under 0.1 12270; news older than 150 steps 58079
+behave births t 450 s: born 91998 of pace 460 (200.00); slot free 0.474; tries a second 6694; cell free (estimate) 13.744
+ceiling t 450 s: slime 91998, holds 20 crystals, charge 1720128 x 0.39, ceiling 663137 (landed 281945), upkeep x1.00
+behave risk t 600 s: energy 0 2236, under 0.1 6723; news older than 150 steps 41588
+behave births t 600 s: born 85370 of pace 427 (200.00); slot free 0.477; tries a second 6309; cell free (estimate) 13.531
+ceiling t 600 s: slime 85370, holds 25 crystals, charge 2182976 x 0.39, ceiling 841573 (landed 281945), upkeep x1.00
+== Dozer-1796057742-part2 (depth 12) exit 0 secs 162
+behave risk t 60 s: energy 0 1, under 0.1 78; news older than 150 steps 64261
+behave births t 60 s: born 231585 of pace 1158 (200.00); slot free 0.655; tries a second 22938; cell free (estimate) 10.096
+ceiling t 60 s: slime 231585, holds 29 crystals, charge 2048128 x 0.29, ceiling 586583 (landed 247573), upkeep x1.00
+behave risk t 120 s: energy 0 539, under 0.1 3500; news older than 150 steps 68174
+behave births t 120 s: born 222746 of pace 1114 (200.00); slot free 0.664; tries a second 22616; cell free (estimate) 9.849
+ceiling t 120 s: slime 222746, holds 27 crystals, charge 1999296 x 0.29, ceiling 572598 (landed 247573), upkeep x1.00
+behave risk t 180 s: energy 0 1858, under 0.1 13812; news older than 150 steps 152800
+behave births t 180 s: born 204552 of pace 1023 (200.00); slot free 0.681; tries a second 20960; cell free (estimate) 9.759
+ceiling t 180 s: slime 204552, holds 28 crystals, charge 2472960 x 0.29, ceiling 708255 (landed 247573), upkeep x1.00
+behave risk t 300 s: energy 0 2225, under 0.1 15421; news older than 150 steps 123889
+behave births t 300 s: born 167457 of pace 837 (200.00); slot free 0.716; tries a second 18138; cell free (estimate) 9.233
+ceiling t 300 s: slime 167457, holds 33 crystals, charge 2596608 x 0.29, ceiling 742719 (landed 247573), upkeep x1.00
+behave risk t 450 s: energy 0 1783, under 0.1 9669; news older than 150 steps 89710
+behave births t 450 s: born 129967 of pace 650 (200.00); slot free 0.752; tries a second 14778; cell free (estimate) 8.794
+ceiling t 450 s: slime 129967, holds 32 crystals, charge 2576000 x 0.29, ceiling 737765 (landed 247573), upkeep x1.00
+behave risk t 600 s: energy 0 1165, under 0.1 6047; news older than 150 steps 69867
+behave births t 600 s: born 112359 of pace 562 (200.00); slot free 0.769; tries a second 13125; cell free (estimate) 8.561
+ceiling t 600 s: slime 112359, holds 32 crystals, charge 2576000 x 0.29, ceiling 737765 (landed 247573), upkeep x1.00
+== Sprawler2h-1796057728-part2 (depth 2h) exit 0 secs 37
+behave risk t 60 s: energy 0 0, under 0.1 11; news older than 150 steps 750
+behave births t 60 s: born 67 of pace 136 (0.49); slot free 0.344; tries a second 1466; cell free (estimate) 0.046
+ceiling t 60 s: slime 27106, holds 6 crystals, charge 2114432 x 0.04, ceiling 72217 (landed 24205), upkeep x1.00
+behave risk t 120 s: energy 0 2, under 0.1 176; news older than 150 steps 858
+behave births t 120 s: born 91 of pace 152 (0.60); slot free 0.320; tries a second 1524; cell free (estimate) 0.060
+ceiling t 120 s: slime 30336, holds 8 crystals, charge 2384480 x 0.04, ceiling 72217 (landed 24205), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 2204; news older than 150 steps 1243
+behave births t 180 s: born 47 of pace 167 (0.28); slot free 0.297; tries a second 1522; cell free (estimate) 0.031
+ceiling t 180 s: slime 33339, holds 8 crystals, charge 2384480 x 0.04, ceiling 72217 (landed 24205), upkeep x1.00
+behave risk t 300 s: energy 0 18, under 0.1 2097; news older than 150 steps 1335
+behave births t 300 s: born 57 of pace 187 (0.30); slot free 0.265; tries a second 1503; cell free (estimate) 0.038
+ceiling t 300 s: slime 37481, holds 7 crystals, charge 1543744 x 0.04, ceiling 58999 (landed 24205), upkeep x1.00
+behave risk t 450 s: energy 0 0, under 0.1 0; news older than 150 steps 1871
+behave births t 450 s: born 136 of pace 258 (0.53); slot free 0.157; tries a second 1256; cell free (estimate) 0.108
+ceiling t 450 s: slime 51589, holds 12 crystals, charge 2489184 x 0.04, ceiling 72217 (landed 24205), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 324; news older than 150 steps 887
+behave births t 600 s: born 70 of pace 324 (0.22); slot free 0.057; tries a second 557; cell free (estimate) 0.126
+ceiling t 600 s: slime 64798, holds 14 crystals, charge 2533344 x 0.04, ceiling 72217 (landed 24205), upkeep x1.00
+== Sprawler2h-1796057729-part2 (depth 2h) exit 0 secs 36
+behave risk t 60 s: energy 0 0, under 0.1 23; news older than 150 steps 3723
+behave births t 60 s: born 74 of pace 147 (0.50); slot free 0.373; tries a second 1668; cell free (estimate) 0.044
+ceiling t 60 s: slime 29465, holds 10 crystals, charge 2015424 x 0.04, ceiling 75193 (landed 26262), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 2523; news older than 150 steps 2392
+behave births t 120 s: born 63 of pace 155 (0.41); slot free 0.362; tries a second 1694; cell free (estimate) 0.037
+ceiling t 120 s: slime 30933, holds 15 crystals, charge 2328576 x 0.04, ceiling 78371 (landed 26262), upkeep x1.00
+behave risk t 180 s: energy 0 74, under 0.1 1847; news older than 150 steps 2742
+behave births t 180 s: born 140 of pace 154 (0.91); slot free 0.363; tries a second 1698; cell free (estimate) 0.082
+ceiling t 180 s: slime 30812, holds 12 crystals, charge 1855680 x 0.04, ceiling 69233 (landed 26262), upkeep x1.00
+behave risk t 300 s: energy 0 70, under 0.1 2133; news older than 150 steps 1991
+behave births t 300 s: born 58 of pace 190 (0.31); slot free 0.309; tries a second 1787; cell free (estimate) 0.032
+ceiling t 300 s: slime 37910, holds 16 crystals, charge 2206752 x 0.04, ceiling 78371 (landed 26262), upkeep x1.00
+behave risk t 450 s: energy 0 327, under 0.1 1994; news older than 150 steps 162
+behave births t 450 s: born 0 of pace 179 (0.00); slot free 0.325; tries a second 0; cell free (estimate) 0.000
+ceiling t 450 s: slime 35780, holds 8 crystals, charge 533312 x 0.04, ceiling 33991 (landed 26262), upkeep x1.53
+behave risk t 600 s: energy 0 108, under 0.1 1049; news older than 150 steps 41
+behave births t 600 s: born 0 of pace 156 (0.00); slot free 0.359; tries a second 0; cell free (estimate) 0.000
+ceiling t 600 s: slime 31291, holds 6 crystals, charge 389664 x 0.04, ceiling 29726 (landed 26262), upkeep x1.53
+== Sprawler2h-1796057730-part2 (depth 2h) exit 0 secs 38
+behave risk t 60 s: energy 0 0, under 0.1 6; news older than 150 steps 111
+behave births t 60 s: born 59 of pace 144 (0.41); slot free 0.338; tries a second 1480; cell free (estimate) 0.040
+ceiling t 60 s: slime 28895, holds 8 crystals, charge 2309952 x 0.03, ceiling 62227 (landed 24594), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 1726; news older than 150 steps 97
+behave births t 120 s: born 64 of pace 160 (0.40); slot free 0.314; tries a second 1526; cell free (estimate) 0.042
+ceiling t 120 s: slime 32042, holds 8 crystals, charge 2234368 x 0.03, ceiling 60191 (landed 24594), upkeep x1.00
+behave risk t 180 s: energy 0 390, under 0.1 1995; news older than 150 steps 33
+behave births t 180 s: born 85 of pace 157 (0.54); slot free 0.318; tries a second 1519; cell free (estimate) 0.056
+ceiling t 180 s: slime 31449, holds 8 crystals, charge 1923328 x 0.03, ceiling 51812 (landed 24594), upkeep x1.00
+behave risk t 300 s: energy 0 63, under 0.1 1893; news older than 150 steps 67
+behave births t 300 s: born 71 of pace 202 (0.35); slot free 0.250; tries a second 1528; cell free (estimate) 0.046
+ceiling t 300 s: slime 40466, holds 12 crystals, charge 2618976 x 0.03, ceiling 70552 (landed 24594), upkeep x1.00
+behave risk t 450 s: energy 0 67, under 0.1 3487; news older than 150 steps 64
+behave births t 450 s: born 58 of pace 250 (0.23); slot free 0.177; tries a second 1340; cell free (estimate) 0.043
+ceiling t 450 s: slime 49958, holds 16 crystals, charge 2985888 x 0.03, ceiling 73195 (landed 24594), upkeep x1.00
+behave risk t 600 s: energy 0 395, under 0.1 4781; news older than 150 steps 35
+behave births t 600 s: born 68 of pace 274 (0.25); slot free 0.141; tries a second 1166; cell free (estimate) 0.058
+ceiling t 600 s: slime 54732, holds 14 crystals, charge 2546592 x 0.03, ceiling 68602 (landed 24594), upkeep x1.00
+== Sprawler2h-1796057731-part2 (depth 2h) exit 0 secs 36
+behave risk t 60 s: energy 0 1, under 0.1 872; news older than 150 steps 2315
+behave births t 60 s: born 75 of pace 113 (0.66); slot free 0.346; tries a second 1224; cell free (estimate) 0.061
+ceiling t 60 s: slime 22664, holds 7 crystals, charge 1560000 x 0.05, ceiling 67982 (landed 22705), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 1394
+behave births t 120 s: born 117 of pace 133 (0.88); slot free 0.315; tries a second 1277; cell free (estimate) 0.092
+ceiling t 120 s: slime 26640, holds 8 crystals, charge 1568832 x 0.05, ceiling 67982 (landed 22705), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 0; news older than 150 steps 1340
+behave births t 180 s: born 158 of pace 169 (0.93); slot free 0.261; tries a second 1337; cell free (estimate) 0.118
+ceiling t 180 s: slime 33833, holds 9 crystals, charge 1474496 x 0.05, ceiling 67982 (landed 22705), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 880
+behave births t 300 s: born 121 of pace 223 (0.54); slot free 0.179; tries a second 1241; cell free (estimate) 0.097
+ceiling t 300 s: slime 44504, holds 9 crystals, charge 1599744 x 0.05, ceiling 67982 (landed 22705), upkeep x1.00
+behave risk t 450 s: energy 0 138, under 0.1 4094; news older than 150 steps 301
+behave births t 450 s: born 81 of pace 246 (0.33); slot free 0.143; tries a second 1072; cell free (estimate) 0.076
+ceiling t 450 s: slime 49177, holds 11 crystals, charge 1673088 x 0.05, ceiling 67982 (landed 22705), upkeep x1.00
+behave risk t 600 s: energy 0 5, under 0.1 324; news older than 150 steps 285
+behave births t 600 s: born 102 of pace 289 (0.35); slot free 0.078; tries a second 698; cell free (estimate) 0.146
+ceiling t 600 s: slime 57710, holds 11 crystals, charge 1673088 x 0.05, ceiling 67982 (landed 22705), upkeep x1.00
+== Sprawler2h-1796057732-part2 (depth 2h) exit 0 secs 37
+behave risk t 60 s: energy 0 0, under 0.1 170; news older than 150 steps 2703
+behave births t 60 s: born 101 of pace 138 (0.73); slot free 0.377; tries a second 1581; cell free (estimate) 0.064
+ceiling t 60 s: slime 27582, holds 8 crystals, charge 1338560 x 0.06, ceiling 76934 (landed 25863), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 2379
+behave births t 120 s: born 84 of pace 163 (0.52); slot free 0.339; tries a second 1737; cell free (estimate) 0.048
+ceiling t 120 s: slime 32545, holds 9 crystals, charge 1356864 x 0.06, ceiling 76934 (landed 25863), upkeep x1.00
+behave risk t 180 s: energy 0 0, under 0.1 0; news older than 150 steps 2450
+behave births t 180 s: born 139 of pace 194 (0.72); slot free 0.291; tries a second 1705; cell free (estimate) 0.082
+ceiling t 180 s: slime 38741, holds 10 crystals, charge 1591232 x 0.06, ceiling 76934 (landed 25863), upkeep x1.00
+behave risk t 300 s: energy 0 0, under 0.1 0; news older than 150 steps 2119
+behave births t 300 s: born 130 of pace 231 (0.56); slot free 0.235; tries a second 1656; cell free (estimate) 0.079
+ceiling t 300 s: slime 46153, holds 9 crystals, charge 1572416 x 0.06, ceiling 76934 (landed 25863), upkeep x1.00
+behave risk t 450 s: energy 0 243, under 0.1 4560; news older than 150 steps 145
+behave births t 450 s: born 88 of pace 216 (0.41); slot free 0.258; tries a second 1676; cell free (estimate) 0.052
+ceiling t 450 s: slime 43182, holds 9 crystals, charge 1055168 x 0.06, ceiling 67562 (landed 25863), upkeep x1.00
+behave risk t 600 s: energy 0 302, under 0.1 4207; news older than 150 steps 186
+behave births t 600 s: born 90 of pace 246 (0.37); slot free 0.212; tries a second 1600; cell free (estimate) 0.056
+ceiling t 600 s: slime 49186, holds 10 crystals, charge 1079616 x 0.06, ceiling 69128 (landed 25863), upkeep x1.00
+== Sprawler2h-1796057733-part2 (depth 2h) exit 0 secs 37
+behave risk t 60 s: energy 0 0, under 0.1 164; news older than 150 steps 1594
+behave births t 60 s: born 1 of pace 161 (0.01); slot free 0.461; tries a second 14; cell free (estimate) 0.072
+ceiling t 60 s: slime 32185, holds 5 crystals, charge 1813408 x 0.05, ceiling 90808 (landed 31021), upkeep x1.00
+behave risk t 120 s: energy 0 775, under 0.1 5598; news older than 150 steps 1095
+behave births t 120 s: born 14 of pace 158 (0.09); slot free 0.466; tries a second 2221; cell free (estimate) 0.006
+ceiling t 120 s: slime 31548, holds 7 crystals, charge 1870848 x 0.05, ceiling 92587 (landed 31021), upkeep x1.00
+behave risk t 180 s: energy 0 392, under 0.1 5894; news older than 150 steps 402
+behave births t 180 s: born 6 of pace 140 (0.04); slot free 0.492; tries a second 103; cell free (estimate) 0.058
+ceiling t 180 s: slime 28094, holds 8 crystals, charge 1636000 x 0.05, ceiling 81924 (landed 31021), upkeep x1.00
+behave risk t 300 s: energy 0 1, under 0.1 1661; news older than 150 steps 426
+behave births t 300 s: born 80 of pace 117 (0.68); slot free 0.527; tries a second 1978; cell free (estimate) 0.040
+ceiling t 300 s: slime 23466, holds 8 crystals, charge 1890112 x 0.05, ceiling 92587 (landed 31021), upkeep x1.00
+behave risk t 450 s: energy 0 402, under 0.1 901; news older than 150 steps 1211
+behave births t 450 s: born 113 of pace 131 (0.86); slot free 0.507; tries a second 2114; cell free (estimate) 0.053
+ceiling t 450 s: slime 26135, holds 7 crystals, charge 1616320 x 0.05, ceiling 80939 (landed 31021), upkeep x1.00
+behave risk t 600 s: energy 0 286, under 0.1 81; news older than 150 steps 478
+behave births t 600 s: born 110 of pace 183 (0.60); slot free 0.427; tries a second 2409; cell free (estimate) 0.046
+ceiling t 600 s: slime 36592, holds 7 crystals, charge 750304 x 0.05, ceiling 37572 (landed 31021), upkeep x1.00
