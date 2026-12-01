@@ -994,10 +994,17 @@ fn endless_lines(r: &Run) -> Vec<String> {
         if e.armour_at(next) == 0 { "" } else { "s" }
     )];
     lines.push(format!(
-        "The nests refill it to {:.0}% of its landing size (as far as the map holds), however much you killed; the wave ends when most of it is dead.",
+        "The nests refill it to {:.0}% of its landing size (as far as the map holds), however much you killed.",
         100.0 * (1.0 + e.grow * r.waves_held as f32)
     ));
-    lines.push("N or a click on the wave's pill calls it early, for the food the wait would have made and a point per 2 seconds.".into());
+    let every = e.every.round() as u32;
+    lines.push(format!(
+        "A wave comes every {}:{:02}, whatever is left of the last; kill {:.0}% of it and you have a break until the next.",
+        every / 60,
+        every % 60,
+        100.0 * e.clear
+    ));
+    lines.push("In a break, N or a click on the wave's pill calls the next early, for the food the wait would have made and a point per 2 seconds.".into());
     let to_store = STORE_EVERY - r.waves_held % STORE_EVERY;
     lines.push(if r.sale == Some(run::Sale::Store) { format!("The store opens every {STORE_EVERY} waves; this is it.") } else { format!("The store opens after wave {}.", r.waves_held + to_store) });
     lines.push(format!("Each wave held pays {WAVE_PAY} points; the starfall your squad picks up pays too."));

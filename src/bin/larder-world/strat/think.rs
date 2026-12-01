@@ -783,7 +783,7 @@ fn log_buildings(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f32,
 
 /// Slime round the squad: `GRID` x `GRID` squares of `CELL` gun ranges,
 /// row by row, from the squares the turn already read.
-fn grid(sense: &Sense, range: f32, m: (f32, f32)) -> Vec<u32> {
+pub(super) fn grid(sense: &Sense, range: f32, m: (f32, f32)) -> Vec<u32> {
     let cell = CELL * range;
     let half = (GRID as f32 - 1.0) / 2.0;
     let mut v = Vec::with_capacity(GRID * GRID);

@@ -257,6 +257,16 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   step 5 Hard s1 at 80 s, 20 s horizon): west one range killed 6,559 and
   left the slime -90 against the plan's 1,839 and +3,497; the other moves
   were within 15% of the plan.
+- **Level 3's view** (12-01, `strat/view.rs`): each second the bot keeps the
+  main squad's 7x7 slime grid (think::grid's squares) for the last 3 s in
+  `Memory::view`; `view::row` adds walkable squares, health, bites, the
+  order and where it points, and the posture (205 columns). A branch prints
+  `branch-view-cols` once and `branch-view ... start=ROW` per run.
+  `research/drills/learn_moves.py DRILL OBS_DIR` fits a ridge per move on
+  it, each moment used in all 8 turns and mirrors of the square, and judges
+  it leave-one-moment-out against the plan and the best fixed move. Only
+  the squad's surroundings, never the whole map, so Scott's per-second
+  `near` lines can teach the same view.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
