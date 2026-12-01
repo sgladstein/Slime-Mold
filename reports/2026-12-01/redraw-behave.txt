@@ -1,0 +1,132 @@
+﻿== Trunk-keep-200.txt
+  behave t 120 s: alive 24668, cap 24793 (ceiling 99723), capcount 24667 ready-now 10068 ready-banked 12400, room 126; specks 1847; explorers <0 0 <0 0; fed >= 0.90 13413; crystals touched 6 of 17
+  behave risk t 120 s: energy 0 108, under 0.1 966; news older than 150 steps 560
+  behave births t 120 s: born 24668 of pace 123 (200.00); slot free 0.600; tries a second 2267; cell free (estimate) 10.883
+  behave trips t 120 s: started 57, timing out 113; so far started 14078, timed out at most 11105 (79%); crystals H............H..H (H held, l lost, . never); charge held 72%
+  behave t 180 s: alive 30145, cap 30297 (ceiling 99723), capcount 30141 ready-now 20097 ready-banked 21654, room 156; specks 755; explorers <0 0 <0 0; fed >= 0.90 24379; crystals touched 15 of 17
+  behave risk t 180 s: energy 0 7, under 0.1 217; news older than 150 steps 629
+  behave births t 180 s: born 30145 of pace 151 (200.00); slot free 0.558; tries a second 2611; cell free (estimate) 11.547
+  behave trips t 180 s: started 14, timing out 8; so far started 16561, timed out at most 13492 (81%); crystals H............H..H (H held, l lost, . never); charge held 72%
+  behave t 240 s: alive 34741, cap 34916 (ceiling 100612), capcount 34741 ready-now 9686 ready-banked 11891, room 175; specks 2062; explorers <0 0 <0 0; fed >= 0.90 13554; crystals touched 16 of 17
+  behave risk t 240 s: energy 0 38, under 0.1 103; news older than 150 steps 92
+  behave births t 240 s: born 34741 of pace 174 (200.00); slot free 0.523; tries a second 2745; cell free (estimate) 12.658
+  behave trips t 240 s: started 50, timing out 109; so far started 20972, timed out at most 16415 (78%); crystals H....l...H...H..H (H held, l lost, . never); charge held 73%
+  behave t 300 s: alive 41291, cap 41499 (ceiling 103260), capcount 41289 ready-now 16416 ready-banked 18818, room 210; specks 2045; explorers <0 0 <0 0; fed >= 0.90 24062; crystals touched 17 of 17
+  behave risk t 300 s: energy 0 7, under 0.1 61; news older than 150 steps 268
+  behave births t 300 s: born 41291 of pace 206 (200.00); slot free 0.473; tries a second 2979; cell free (estimate) 13.863
+  behave trips t 300 s: started 112, timing out 92; so far started 26819, timed out at most 21726 (81%); crystals HHHH.HHlHHHHHHl.H (H held, l lost, . never); charge held 91%
+  behave t 360 s: alive 50308, cap 50561 (ceiling 103260), capcount 50304 ready-now 22869 ready-banked 25269, room 257; specks 2491; explorers <0 0 <0 0; fed >= 0.90 33242; crystals touched 17 of 17
+  behave risk t 360 s: energy 0 11, under 0.1 1013; news older than 150 steps 562
+  behave births t 360 s: born 50308 of pace 252 (200.00); slot free 0.404; tries a second 3115; cell free (estimate) 16.151
+  behave trips t 360 s: started 170, timing out 108; so far started 33771, timed out at most 27837 (82%); crystals HHHHHHHHHHHHHHHHH (H held, l lost, . never); charge held 100%
+  behave t 420 s: alive 58617, cap 58912 (ceiling 103260), capcount 58616 ready-now 32270 ready-banked 34673, room 296; specks 2724; explorers <0 0 <0 0; fed >= 0.90 43989; crystals touched 17 of 17
+  behave risk t 420 s: energy 0 152, under 0.1 1723; news older than 150 steps 666
+  behave births t 420 s: born 58617 of pace 293 (200.00); slot free 0.341; tries a second 3025; cell free (estimate) 19.380
+  behave trips t 420 s: started 125, timing out 98; so far started 41786, timed out at most 35061 (84%); crystals HHHHHHHHHHHHHHHHH (H held, l lost, . never); charge held 100%
+  behave t 450 s: alive 62685, cap 63000 (ceiling 103260), capcount 62680 ready-now 37859 ready-banked 40258, room 320; specks 3127; explorers <0 0 <0 0; fed >= 0.90 47633; crystals touched 17 of 17
+  behave risk t 450 s: energy 0 27, under 0.1 1610; news older than 150 steps 699
+  behave births t 450 s: born 62685 of pace 313 (200.00); slot free 0.310; tries a second 2972; cell free (estimate) 21.093
+  behave trips t 450 s: started 213, timing out 101; so far started 46469, timed out at most 39104 (84%); crystals HHHHHHHHHHHHHHHHH (H held, l lost, . never); charge held 100%
+  behave t 480 s: alive 66869, cap 67205 (ceiling 103260), capcount 66866 ready-now 41884 ready-banked 44287, room 339; specks 3470; explorers <0 0 <0 0; fed >= 0.90 51687; crystals touched 17 of 17
+  behave risk t 480 s: energy 0 32, under 0.1 1348; news older than 150 steps 763
+  behave births t 480 s: born 66869 of pace 334 (200.00); slot free 0.278; tries a second 2824; cell free (estimate) 23.681
+  behave trips t 480 s: started 183, timing out 184; so far started 51763, timed out at most 43904 (85%); crystals HHHHHHHHHHHHHHHHH (H held, l lost, . never); charge held 100%
+== Trunk-part2-200.txt
+  behave t 120 s: alive 24606, cap 24731 (ceiling 99723), capcount 24606 ready-now 10462 ready-banked 12850, room 125; specks 1776; explorers <0 0 <0 0; fed >= 0.90 14437; crystals touched 7 of 17
+  behave risk t 120 s: energy 0 38, under 0.1 898; news older than 150 steps 558
+  behave births t 120 s: born 24606 of pace 123 (200.00); slot free 0.600; tries a second 2250; cell free (estimate) 10.934
+  behave trips t 120 s: started 56, timing out 9; so far started 11743, timed out at most 9145 (78%); crystals H............H..H (H held, l lost, . never); charge held 72%
+  behave t 180 s: alive 29399, cap 29547 (ceiling 99723), capcount 29396 ready-now 15015 ready-banked 17933, room 151; specks 1758; explorers <0 0 <0 0; fed >= 0.90 19329; crystals touched 15 of 17
+  behave risk t 180 s: energy 0 2, under 0.1 18; news older than 150 steps 246
+  behave births t 180 s: born 29399 of pace 147 (200.00); slot free 0.564; tries a second 2553; cell free (estimate) 11.517
+  behave trips t 180 s: started 124, timing out 118; so far started 15724, timed out at most 11909 (76%); crystals H..l.........H..H (H held, l lost, . never); charge held 72%
+  behave t 240 s: alive 32887, cap 33053 (ceiling 101840), capcount 32887 ready-now 16868 ready-banked 19945, room 166; specks 2009; explorers <0 0 <0 0; fed >= 0.90 22025; crystals touched 16 of 17
+  behave risk t 240 s: energy 0 1, under 0.1 7; news older than 150 steps 327
+  behave births t 240 s: born 32887 of pace 164 (200.00); slot free 0.537; tries a second 2674; cell free (estimate) 12.300
+  behave trips t 240 s: started 1, timing out 268; so far started 21435, timed out at most 17228 (80%); crystals Hl.l....Hl..lH..H (H held, l lost, . never); charge held 74%
+  behave t 300 s: alive 36606, cap 36791 (ceiling 103260), capcount 36604 ready-now 19933 ready-banked 23202, room 187; specks 2074; explorers <0 0 <0 0; fed >= 0.90 25026; crystals touched 17 of 17
+  behave risk t 300 s: energy 0 1, under 0.1 241; news older than 150 steps 512
+  behave births t 300 s: born 36606 of pace 183 (200.00); slot free 0.509; tries a second 2853; cell free (estimate) 12.831
+  behave trips t 300 s: started 234, timing out 6; so far started 28363, timed out at most 23339 (82%); crystals HH.l.l..Hl.HHH..H (H held, l lost, . never); charge held 82%
+  behave t 360 s: alive 39032, cap 39229 (ceiling 103260), capcount 39030 ready-now 21294 ready-banked 24630, room 199; specks 2071; explorers <0 0 <0 0; fed >= 0.90 26837; crystals touched 17 of 17
+  behave risk t 360 s: energy 0 58, under 0.1 1228; news older than 150 steps 974
+  behave births t 360 s: born 39032 of pace 195 (200.00); slot free 0.490; tries a second 2925; cell free (estimate) 13.342
+  behave trips t 360 s: started 152, timing out 73; so far started 35242, timed out at most 29550 (84%); crystals HlHl.HH.Hl.HlHHlH (H held, l lost, . never); charge held 85%
+  behave t 420 s: alive 42041, cap 42253 (ceiling 103260), capcount 42040 ready-now 21788 ready-banked 25155, room 213; specks 2517; explorers <0 0 <0 0; fed >= 0.90 26954; crystals touched 17 of 17
+  behave risk t 420 s: energy 0 3, under 0.1 943; news older than 150 steps 1428
+  behave births t 420 s: born 42041 of pace 210 (200.00); slot free 0.467; tries a second 2985; cell free (estimate) 14.086
+  behave trips t 420 s: started 96, timing out 86; so far started 42147, timed out at most 35551 (84%); crystals HHHHlHlHHHllHHHHH (H held, l lost, . never); charge held 94%
+  behave t 450 s: alive 44265, cap 44488 (ceiling 103260), capcount 44259 ready-now 22533 ready-banked 25897, room 229; specks 2731; explorers <0 0 <0 0; fed >= 0.90 28256; crystals touched 17 of 17
+  behave risk t 450 s: energy 0 9, under 0.1 888; news older than 150 steps 238
+  behave births t 450 s: born 44265 of pace 221 (200.00); slot free 0.450; tries a second 3092; cell free (estimate) 14.315
+  behave trips t 450 s: started 181, timing out 7; so far started 46557, timed out at most 39330 (84%); crystals HHHHlHHHHHHlHHHHH (H held, l lost, . never); charge held 96%
+  behave t 480 s: alive 47072, cap 47309 (ceiling 103260), capcount 47071 ready-now 23126 ready-banked 26500, room 238; specks 2737; explorers <0 0 <0 0; fed >= 0.90 29465; crystals touched 17 of 17
+  behave risk t 480 s: energy 0 2, under 0.1 779; news older than 150 steps 424
+  behave births t 480 s: born 47072 of pace 235 (200.00); slot free 0.429; tries a second 3061; cell free (estimate) 15.379
+  behave trips t 480 s: started 188, timing out 4; so far started 50428, timed out at most 42845 (85%); crystals HlHlHHHlHHHllHHlH (H held, l lost, . never); charge held 88%
+== Grudge-keep-200.txt
+  behave t 120 s: alive 33892, cap 34063 (ceiling 308194), capcount 33892 ready-now 12091 ready-banked 12091, room 171; specks 688; explorers <0 0 <0 0; fed >= 0.90 14993; crystals touched 9 of 14
+  behave risk t 120 s: energy 0 389, under 0.1 1750; news older than 150 steps 3073
+  behave births t 120 s: born 33892 of pace 169 (200.00); slot free 0.549; tries a second 2814; cell free (estimate) 12.044
+  behave trips t 120 s: started 52, timing out 5; so far started 8560, timed out at most 9084 (106%); crystals HH....HHHHlHH. (H held, l lost, . never); charge held 73%
+  behave t 180 s: alive 36134, cap 36316 (ceiling 308663), capcount 36133 ready-now 13401 ready-banked 13400, room 183; specks 1181; explorers <0 0 <0 0; fed >= 0.90 17457; crystals touched 12 of 14
+  behave risk t 180 s: energy 0 24, under 0.1 797; news older than 150 steps 2799
+  behave births t 180 s: born 36134 of pace 181 (200.00); slot free 0.544; tries a second 2988; cell free (estimate) 12.093
+  behave trips t 180 s: started 46, timing out 60; so far started 11602, timed out at most 11465 (99%); crystals HH....HHHHHHl. (H held, l lost, . never); charge held 73%
+  behave t 240 s: alive 38734, cap 38929 (ceiling 296994), capcount 38732 ready-now 19015 ready-banked 19013, room 197; specks 907; explorers <0 0 <0 0; fed >= 0.90 21293; crystals touched 14 of 14
+  behave risk t 240 s: energy 0 137, under 0.1 1767; news older than 150 steps 1773
+  behave births t 240 s: born 38734 of pace 194 (200.00); slot free 0.539; tries a second 3187; cell free (estimate) 12.153
+  behave trips t 240 s: started 17, timing out 14; so far started 14509, timed out at most 14441 (100%); crystals HH...lllHHHHH. (H held, l lost, . never); charge held 71%
+  behave t 300 s: alive 40030, cap 40232 (ceiling 307002), capcount 40030 ready-now 20193 ready-banked 20193, room 202; specks 1142; explorers <0 0 <0 0; fed >= 0.90 22817; crystals touched 14 of 14
+  behave risk t 300 s: energy 0 55, under 0.1 1077; news older than 150 steps 1256
+  behave births t 300 s: born 40030 of pace 200 (200.00); slot free 0.537; tries a second 3253; cell free (estimate) 12.305
+  behave trips t 300 s: started 34, timing out 0; so far started 17355, timed out at most 16877 (97%); crystals HH...lHHHHHlH. (H held, l lost, . never); charge held 73%
+  behave t 360 s: alive 42962, cap 43178 (ceiling 300727), capcount 42955 ready-now 23246 ready-banked 23239, room 223; specks 976; explorers <0 0 <0 0; fed >= 0.90 25603; crystals touched 14 of 14
+  behave risk t 360 s: energy 0 12, under 0.1 538; news older than 150 steps 2503
+  behave births t 360 s: born 42962 of pace 215 (200.00); slot free 0.531; tries a second 3554; cell free (estimate) 12.089
+  behave trips t 360 s: started 61, timing out 39; so far started 20842, timed out at most 20437 (98%); crystals HH...llHHHHlH. (H held, l lost, . never); charge held 71%
+  behave t 420 s: alive 48131, cap 48373 (ceiling 307002), capcount 48124 ready-now 26502 ready-banked 26499, room 249; specks 705; explorers <0 0 <0 0; fed >= 0.90 29630; crystals touched 14 of 14
+  behave risk t 420 s: energy 0 88, under 0.1 1338; news older than 150 steps 1229
+  behave births t 420 s: born 48131 of pace 241 (200.00); slot free 0.521; tries a second 3895; cell free (estimate) 12.358
+  behave trips t 420 s: started 40, timing out 7; so far started 23254, timed out at most 22686 (98%); crystals HH...lHHHHHlH. (H held, l lost, . never); charge held 73%
+  behave t 450 s: alive 49661, cap 49911 (ceiling 314468), capcount 49660 ready-now 26915 ready-banked 26914, room 251; specks 1538; explorers <0 0 <0 0; fed >= 0.90 29918; crystals touched 14 of 14
+  behave risk t 450 s: energy 0 68, under 0.1 1463; news older than 150 steps 2385
+  behave births t 450 s: born 49661 of pace 248 (200.00); slot free 0.518; tries a second 3904; cell free (estimate) 12.721
+  behave trips t 450 s: started 63, timing out 94; so far started 25111, timed out at most 23532 (94%); crystals HH...lHHHHHHH. (H held, l lost, . never); charge held 75%
+  behave t 480 s: alive 51284, cap 51542 (ceiling 308194), capcount 51270 ready-now 27527 ready-banked 27515, room 272; specks 1188; explorers <0 0 <0 0; fed >= 0.90 30394; crystals touched 14 of 14
+  behave risk t 480 s: energy 0 297, under 0.1 3119; news older than 150 steps 1196
+  behave births t 480 s: born 51284 of pace 256 (200.00); slot free 0.515; tries a second 4205; cell free (estimate) 12.195
+  behave trips t 480 s: started 36, timing out 25; so far started 27101, timed out at most 25730 (95%); crystals HH...llHHHHHH. (H held, l lost, . never); charge held 73%
+== Grudge-part2-200.txt
+  behave t 120 s: alive 33932, cap 34103 (ceiling 291189), capcount 33932 ready-now 12071 ready-banked 12071, room 171; specks 1066; explorers <0 0 <0 0; fed >= 0.90 15013; crystals touched 9 of 14
+  behave risk t 120 s: energy 0 121, under 0.1 1316; news older than 150 steps 2636
+  behave births t 120 s: born 33932 of pace 170 (200.00); slot free 0.548; tries a second 2814; cell free (estimate) 12.060
+  behave trips t 120 s: started 82, timing out 0; so far started 9664, timed out at most 9343 (97%); crystals HH....llHHHHl. (H held, l lost, . never); charge held 69%
+  behave t 180 s: alive 37290, cap 37478 (ceiling 271233), capcount 37284 ready-now 17415 ready-banked 17413, room 194; specks 27; explorers <0 0 <0 0; fed >= 0.90 19830; crystals touched 12 of 14
+  behave risk t 180 s: energy 0 135, under 0.1 376; news older than 150 steps 1420
+  behave births t 180 s: born 37290 of pace 186 (200.00); slot free 0.542; tries a second 3155; cell free (estimate) 11.820
+  behave trips t 180 s: started 0, timing out 0; so far started 11576, timed out at most 11108 (96%); crystals HH...llllHllH. (H held, l lost, . never); charge held 64%
+  behave t 240 s: alive 46434, cap 46668 (ceiling 279169), capcount 46434 ready-now 11641 ready-banked 11641, room 234; specks 197; explorers <0 0 <0 0; fed >= 0.90 17465; crystals touched 12 of 14
+  behave risk t 240 s: energy 0 12, under 0.1 55; news older than 150 steps 1836
+  behave births t 240 s: born 46434 of pace 232 (200.00); slot free 0.525; tries a second 3683; cell free (estimate) 12.609
+  behave trips t 240 s: started 6, timing out 12; so far started 12084, timed out at most 11369 (94%); crystals HH...lHllHlHl. (H held, l lost, . never); charge held 66%
+  behave t 300 s: alive 55042, cap 55319 (ceiling 277449), capcount 55040 ready-now 7669 ready-banked 7671, room 279; specks 1131; explorers <0 0 <0 0; fed >= 0.90 11014; crystals touched 14 of 14
+  behave risk t 300 s: energy 0 91, under 0.1 3679; news older than 150 steps 21867
+  behave births t 300 s: born 55042 of pace 275 (200.00); slot free 0.508; tries a second 4254; cell free (estimate) 12.940
+  behave trips t 300 s: started 18, timing out 50; so far started 14351, timed out at most 12621 (88%); crystals HH...HlllHHll. (H held, l lost, . never); charge held 66%
+  behave t 360 s: alive 44920, cap 45146 (ceiling 289469), capcount 44913 ready-now 12322 ready-banked 12315, room 233; specks 1006; explorers <0 0 <0 0; fed >= 0.90 16064; crystals touched 14 of 14
+  behave risk t 360 s: energy 0 665, under 0.1 7105; news older than 150 steps 1437
+  behave births t 360 s: born 44920 of pace 225 (200.00); slot free 0.527; tries a second 3687; cell free (estimate) 12.183
+  behave trips t 360 s: started 24, timing out 100; so far started 17806, timed out at most 15849 (89%); crystals HH...HHlHHlll. (H held, l lost, . never); charge held 69%
+  behave t 420 s: alive 34075, cap 34247 (ceiling 294922), capcount 34072 ready-now 19016 ready-banked 19013, room 175; specks 689; explorers <0 0 <0 0; fed >= 0.90 22464; crystals touched 14 of 14
+  behave risk t 420 s: energy 0 131, under 0.1 922; news older than 150 steps 2626
+  behave births t 420 s: born 34075 of pace 170 (200.00); slot free 0.548; tries a second 2878; cell free (estimate) 11.840
+  behave trips t 420 s: started 22, timing out 0; so far started 20701, timed out at most 18495 (89%); crystals HH..lllHHHHlll (H held, l lost, . never); charge held 70%
+  behave t 450 s: alive 35784, cap 35964 (ceiling 314468), capcount 35777 ready-now 21879 ready-banked 21874, room 187; specks 980; explorers <0 0 <0 0; fed >= 0.90 24497; crystals touched 14 of 14
+  behave risk t 450 s: energy 0 74, under 0.1 308; news older than 150 steps 2324
+  behave births t 450 s: born 35784 of pace 179 (200.00); slot free 0.545; tries a second 3057; cell free (estimate) 11.706
+  behave trips t 450 s: started 11, timing out 18; so far started 22009, timed out at most 19444 (88%); crystals HH..llHHHHHHHl (H held, l lost, . never); charge held 75%
+  behave t 480 s: alive 37650, cap 37840 (ceiling 302389), capcount 37648 ready-now 22566 ready-banked 22564, room 192; specks 1054; explorers <0 0 <0 0; fed >= 0.90 25037; crystals touched 14 of 14
+  behave risk t 480 s: energy 0 27, under 0.1 538; news older than 150 steps 2056
+  behave births t 480 s: born 37650 of pace 188 (200.00); slot free 0.541; tries a second 3118; cell free (estimate) 12.074
+  behave trips t 480 s: started 97, timing out 22; so far started 23486, timed out at most 20830 (89%); crystals HH..llHHHHlHll (H held, l lost, . never); charge held 72%
