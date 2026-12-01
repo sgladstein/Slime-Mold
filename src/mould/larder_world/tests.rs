@@ -2939,6 +2939,31 @@ fn a_rate_card_fires_twice_as_often() {
     assert_eq!(g.shot_gap(0), (plain as f32 / 4.0).round().max(1.0) as u64, "three cards, four times");
 }
 
+/// **Every cut to a gap counts** (the owner, 12-01: Faster trigger "says
+/// DPS same"): a gap that is not whole ticks is dithered, so the mean wait
+/// after a shot is the exact gap, and on a short gap (here 3.3
+/// ticks, which rounds to 3 either way) a level of Faster trigger (x0.85)
+/// fires faster on average where rounding bought nothing.
+#[test]
+fn faster_trigger_counts_on_a_short_gap() {
+    let mut g = small(1);
+    let tps = g.rules.tps as f32;
+    let mean_gap = |g: &Game<BigDish>| {
+        let n = 4000u64;
+        (0..n).map(|t| g.dither_ticks(g.shot_gap_f(0), 3, 100 + t)).sum::<u64>() as f32 / n as f32
+    };
+    g.rules.shot_every = 3.3 / tps;
+    let before = (g.shot_gap(0), mean_gap(&g));
+    g.rules.shot_every *= 0.85;
+    let after = (g.shot_gap(0), mean_gap(&g));
+    assert_eq!(before.0, after.0, "rounded, the level bought nothing: {before:?} {after:?}");
+    assert!((before.1 - 3.3).abs() < 0.05 && (after.1 - 3.3 * 0.85).abs() < 0.05, "dithered, the mean is the exact gap: {before:?} {after:?}");
+    for ticks in [1.0, 1.5, 7.5, 15.0] {
+        let m = (0..2000u64).map(|t| g.dither_ticks(ticks, 9, t)).sum::<u64>() as f32 / 2000.0;
+        assert!((m - ticks).abs() < 0.05, "{ticks} ticks dither to a mean of {m}");
+    }
+}
+
 /// **Heavier shots buy the controlled squad something** (2026-11-20,
 /// Direction): its strike is at the engines' cap already, so the area a
 /// level would add past the cap comes back as faster shots.

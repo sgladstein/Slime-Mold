@@ -818,3 +818,4 @@ per turret. Window test for the panel added.
   player's trigger, not a bug.
 
 - 2026-11-30: Esc deselects a selected building (squadmode.rs squad_key), also with no squad commanded; previously only while a squad was commanded.
+- 2026-12-01: shot gaps are dithered, not rounded, to whole ticks (`Game::dither_ticks`, `shot_gap_f`; turrets' `ready` too). Rounding at 15 ticks a second ate Faster trigger levels on gaps of 2 to 4 ticks (Scott's 12-01 playtest, "DPS same"). `dps::fire_rate` and `turret_rate` read the exact mean now (two Rate cards on the rifle: 2.0 a second, was 1.875). Branch `claude/project-thread-8e3vqm`.

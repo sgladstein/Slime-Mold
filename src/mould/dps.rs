@@ -45,15 +45,17 @@ fn area(r: f32) -> f32 {
 }
 
 /// Shots a second as the game fires them: the gun's gap, cut by the `Rate`
-/// cards and by a strike past the cap (`Game::strike_over`), then snapped
-/// to whole ticks as `Game::shot_gap` does (`Game::secs` rounds, at least
-/// one tick). So two Rate cards on the rifle are 15 / 8 = 1.875 a second,
-/// not 2 (the review lane, 2026-11-22).
+/// cards and by a strike past the cap (`Game::strike_over`), at most one
+/// shot a tick. Not snapped to whole ticks: from 12-01 the game dithers a
+/// gap that is not whole ticks (`Game::dither_ticks`), so its mean is the
+/// exact gap. From 11-22 to 12-01 both snapped, so two Rate cards on the
+/// rifle were 15 / 8 = 1.875 a second, and a level of Faster trigger on a
+/// short gap often bought nothing (the owner, 12-01).
 fn fire_rate(gun: &Gun, rate_cards: f32, rules: &Rules) -> f32 {
     let over = (rules.strike * SCALE / R_MAX).max(1.0).powi(2);
     let every = gun.every() / (1.0 + rules.rate_card * rate_cards).max(0.01) / over;
     let tps = rules.tps.max(1) as f32;
-    tps / (every * tps).round().max(1.0)
+    tps / (every * tps).max(1.0)
 }
 
 /// The estimate of one soldier firing `gun` (as armed: the run's upgrades
@@ -169,7 +171,8 @@ pub fn turret_estimate(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRule
 
 /// Shots (volleys, sweeps) a second of one turret of design `t` with
 /// `cards`: its style's gap over its rate roll and the Rate cards,
-/// snapped to whole ticks as `Game::secs` fires it.
+/// dithered to whole ticks as the game fires it (`Game::dither_ticks`), so
+/// the mean, at most one a tick.
 pub fn turret_rate(t: &Turret, cards: &[Card], rules: &Rules) -> f32 {
     let b = &rules.build;
     let every = match t.kind {
@@ -181,7 +184,7 @@ pub fn turret_rate(t: &Turret, cards: &[Card], rules: &Rules) -> f32 {
     let rate_cards = cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == Card::Rate).count() as f32;
     let every = every / t.rate.max(0.01) / (1.0 + rules.rate_card * rate_cards).max(0.01);
     let tps = rules.tps.max(1) as f32;
-    tps / (every * tps).round().max(1.0)
+    tps / (every * tps).max(1.0)
 }
 
 /// **The gun's stats as it fires with its cards** (the owner, 2026-11-22
@@ -269,10 +272,8 @@ mod tests {
         let sentry = Turret::average(super::super::turrets::Family::Sentry);
         let shot = turret_estimate(&sentry, &[], &rules, &rr) / turret_rate(&sentry, &[], &rules);
         assert!((shot - DAMAGE).abs() < 0.01, "a Sentry's shot is the rifle's: {shot}");
-        // One every `turret_every`, snapped to whole ticks as the game fires
-        // (0.5 s at 15 a second is 8 ticks: 1.875 a second).
-        let tps = rules.tps as f32;
-        let want = tps / (rules.build.turret_every * tps).round();
+        // One every `turret_every` on average, as the game dithers it.
+        let want = 1.0 / rules.build.turret_every;
         assert!((turret_rate(&sentry, &[], &rules) - want).abs() < 1e-4, "{} a second, want {want}", turret_rate(&sentry, &[], &rules));
         let mortar = Turret::average(super::super::turrets::Family::Mortar);
         let shell = turret_estimate(&mortar, &[], &rules, &rr) / turret_rate(&mortar, &[], &rules);
@@ -281,6 +282,25 @@ mod tests {
         assert!(shell > DAMAGE && (shell - want).abs() < 0.01, "a shell is its strike's area: {shell}, want {want}");
         for t in [sentry, mortar] {
             assert!(turret_rate(&t, &[Card::Rate], &rules) > turret_rate(&t, &[], &rules), "{:?}", t.kind);
+        }
+    }
+
+    /// Every level of Faster trigger (x0.85 a gap, `Run::armed_of`) reads
+    /// faster, however short the gap (the owner, 12-01: on a carbine with
+    /// a Rate card a level read "same", its 2.9 ticks rounded to 3).
+    #[test]
+    fn every_faster_trigger_level_reads_faster() {
+        let (r, rr) = (Rules::default(), RoundRules::default());
+        for g in [GunKind::Rifle.average(), GunKind::Carbine.average()] {
+            for cards in [&[][..], &[Card::Rate][..], &[Card::Rate, Card::Rate][..]] {
+                let mut last = 0.0;
+                for l in 0..=4 {
+                    let armed = Gun { rate: g.rate / 0.85f32.powi(l), ..g };
+                    let p = profile(&armed, cards, &r, &rr);
+                    assert!(p.rate > last && p.dps > 0.0, "{:?} {cards:?} level {l}: {} after {last}", g.kind, p.rate);
+                    last = p.rate;
+                }
+            }
         }
     }
 
@@ -333,8 +353,9 @@ mod tests {
         let (r, rr) = (Rules::default(), RoundRules::default());
         let base = profile(&g, &[], &r, &rr);
         assert!((base.damage - 10.0).abs() < 1e-3 && (base.rate - 1.0).abs() < 1e-3 && (base.range - 24.0).abs() < 1e-3);
-        // 15 ticks a second: a half-second gap is 7.5 ticks, rounded to 8.
-        assert!((profile(&g, &[Card::Rate], &r, &rr).rate - 1.875).abs() < 1e-3);
+        // A half-second gap is 7.5 ticks, fired as 7 or 8 (`Game::dither_ticks`):
+        // 2 a second on average (1.875 while gaps were rounded, to 12-01).
+        assert!((profile(&g, &[Card::Rate], &r, &rr).rate - 2.0).abs() < 1e-3);
         assert!(profile(&g, &[Card::Range], &r, &rr).range > base.range * 1.5);
         assert!(profile(&g, &[Card::Blast], &r, &rr).damage > base.damage * 2.0);
         assert!((profile(&g, &[Card::Rate], &r, &rr).damage - base.damage).abs() < 1e-3, "Rate fires faster, not harder");
