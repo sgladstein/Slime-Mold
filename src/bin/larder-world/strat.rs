@@ -49,6 +49,7 @@ mod jobs;
 mod map;
 mod think;
 mod edge;
+pub(super) mod view;
 
 /// A plan: the dials one strategy is played by.
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -785,6 +786,10 @@ struct Memory {
     jobs: jobs::Jobs,
     /// Fire discipline and spread (`Plan::stance`, `Plan::spread`).
     fight: Fight,
+    /// The main squad's slime grid for the last seconds, newest first, and
+    /// the second the newest is of (`strat/view.rs`).
+    view: Vec<Vec<u32>>,
+    view_t: Option<f32>,
 }
 
 /// What `fire_turn` keeps between moments.
@@ -1546,6 +1551,9 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
         }
     }    // A drill's forced move (`branch::move_turn`), over all of the above.
     branch::move_turn(g);
+    // Level 3's view keeps the last seconds' slime round the squad.
+    let sense = Sense::of(g);
+    MEM.with_borrow_mut(|mm| view::remember(g, mm, &sense));
 }
 
 /// The plan's turn (`strat_hand`).

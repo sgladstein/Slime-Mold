@@ -306,6 +306,8 @@ struct Outcome {
     /// The commander's observation rows at the start and the end, with
     /// `LARDER_OBS` (`strat::branch::last_obs`).
     obs: (Option<String>, Option<String>),
+    /// The main squad's level-3 view at the start (`strat::view::row`).
+    view: Option<String>,
 }
 
 const NUMS: [&str; 6] = ["d_mould", "killed", "soldiers_lost", "buildings_lost", "d_bank", "income"];
@@ -322,6 +324,7 @@ pub(in super::super) fn branch(base: Args, file: &str, alts: &str, reps: u32, ho
     let r = run_of(&m)?;
     let alts = parse_alts(alts, horizon)?;
     println!("branch-save path={file} bytes={} read_ms={:.0} at={:.1} plan={} depth={} seed={}", bytes.len(), t0.elapsed().as_secs_f64() * 1e3, m.at, m.spec, r.depth, r.seed);
+    println!("branch-view-cols {}", strat::view::header());
     // One planet landed for every run, each run's save read onto the last
     // one's world (see `run_once`).
     let mut app = offscreen(planet_args(&base, &r), (320, 200), device, queue)?;
@@ -351,6 +354,11 @@ pub(in super::super) fn branch(base: Args, file: &str, alts: &str, reps: u32, ho
             if let (Some(a), Some(b)) = &o.obs {
                 println!("branch-obs alt={} rep={rep} at={:.0} start={a}", alt.name, m.at);
                 println!("branch-obs alt={} rep={rep} at={:.0} end={b}", alt.name, m.at);
+            }
+            // The squad's view at the start (level 3's, `strat/view.rs`;
+            // columns on the `branch-view-cols` line), for the move drill.
+            if let Some(v) = &o.view {
+                println!("branch-view alt={} rep={rep} at={:.0} start={v}", alt.name, m.at);
             }
             runs.push(o);
         }
@@ -423,6 +431,7 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
     strat::branch::force_move(alt.mv);
     let load_ms = t0.elapsed().as_secs_f32() * 1e3;
     let obs_start = strat::branch::last_obs();
+    let view = strat::view::row(app.game.as_ref().unwrap());
     let t1 = std::time::Instant::now();
     let g = app.game.as_ref().unwrap();
     let step = g.rules.frame_ticks as f32 / g.rules.tps as f32;
@@ -458,7 +467,7 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
     for i in 0..6 {
         nums[i] = now[i] - start[i];
     }
-    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms, obs: (obs_start, strat::branch::last_obs()) })
+    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms, obs: (obs_start, strat::branch::last_obs()), view })
 }
 
 #[cfg(test)]
