@@ -120,3 +120,21 @@ Walkers at 10:00 / crystals held, and each arm over today:
   grow when left alone" thread has); carry's lived on 41 at 31,052.
 - Not tested: the Sleeper and Dozer (their buds and sleepers break the
   food sum), a squad's pressure (cuts, drains, pumps), the look.
+
+## Round two (queued 12-01): Sleeper, Dozer, cuts, drains, a squad
+
+[`census2.ps1`](census2.ps1), today against carry, the same four run seeds,
+10 minutes: the Sleeper and the Dozer alone (16 games); the six types alone
+with half the slime killed at 5:00 (`LARDER_CULL=300:0.5`, 48) or the
+crystal it covers most emptied at 5:00 (`LARDER_DRAIN=300`, 48); the six
+types against the greedy squad (48). 160 games, two at once on the 1070:
+
+```
+powershell -ExecutionPolicy Bypass -File Reports\self-adjusting-springs-2026-12-01\census2.ps1 -Part 0
+powershell -ExecutionPolicy Bypass -File Reports\self-adjusting-springs-2026-12-01\census2.ps1 -Part 1
+```
+
+Deciding measures: a half cut's walkers at 10:00 over today's (cuts must
+still stick, Scott 11-29, but come back), a drain's drop from 4:50 to 6:00
+(the squad taking food must show), the greedy squad's soldiers and the
+slime at 10:00, and the sleeping types against the 0.7 line.
