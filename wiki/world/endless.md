@@ -8,9 +8,11 @@ sources:
 code:
   - EndlessRules
   - Game::sealed
+  - Game::take_shop
   - Game::time_endless
   - Kind::Beacon
   - Run::endless
+  - Run::endless_sale
   - endless_map::map
 ---
 
@@ -39,6 +41,13 @@ Only the beacon's fall (3,000 health) ends it; a wiped squad gets one
 soldier back at the beacon when the wave ends. The numbers are first
 guesses. The brainstorm and his answers: [report](../../Reports/tower-defense-2026-12-01/README.md).
 
+Between waves the game pauses under the loadout panel with a sale on it
+(`Run::endless_sale`): after each wave three gun cards, one taken free; every
+fifth wave the whole store at its prices, with 40 points a wave held and the
+starfall's points (a planet's win pays about 200). What the store sells
+lands at once (`land_upgrades`: armour, shots, range, pumps, a supply drop
+into the bank, cheaper tools).
+
 ## Owner's word
 
 - 2026-12-01 00:43Z: "some sort of special Crystal or some sort of structure the slime has to destroy. And there are increasingly difficult waves of slime that come at you, and the whole point is to build up defenses walls turrets to protect."
@@ -50,7 +59,10 @@ guesses. The brainstorm and his answers: [report](../../Reports/tower-defense-20
 
 ## Open
 
-- The shop between waves (a pick each wave, the store every five).
+- The shop's right pane still tells "the planet ahead" (its stars and pay),
+  which means nothing between waves; and the pick draws planet 1's cards
+  however many waves are held (the run's depth stays 1).
+- Bigger landing in the store raises the squad's cap but lands no one.
 - Waves that change kind (one slime per game today), mini-boss waves, pods at the edges.
 - Tuning the beacon's health, the clock and the wave sizes in play.
 - Nests refill slowly against a squad that holds: with nests budding

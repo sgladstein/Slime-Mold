@@ -219,6 +219,7 @@ mod experiments;
 mod input;
 mod draw;
 mod ending;
+mod endless_shop;
 mod events;
 mod headless;
 mod hints;
@@ -2105,6 +2106,8 @@ impl App {
         self.age_notes(dt);
         // A step a command finished since the last frame (`catch_up`).
         self.catch_up();
+        // The endless mode's shop, owed once a wave is over.
+        self.endless_shop();
         let due = self.save_due();
         let Some(g) = self.game.as_mut() else { return };
         // The selected soldiers restock to the full carry (`Game::carry_full`).

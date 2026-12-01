@@ -44,6 +44,13 @@ use super::{Building, End, Game, Kind, World};
 const HOME_BARE: f32 = 0.2;
 const NEST_BUD: u32 = 100;
 
+/// The whole store every this many waves held, a pick of one of three
+/// after the others (the owner, 12-01 01:11Z, "agreed").
+pub const STORE_EVERY: u32 = 5;
+/// Shop points a wave held pays (a run planet's win pays about 200, so
+/// five waves are about a planet).
+pub const WAVE_PAY: u32 = 40;
+
 /// The endless mode's numbers (`Rules::endless`). Times in game seconds.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -151,6 +158,10 @@ pub struct Endless {
     pub returned: u32,
     /// The wave after which a soldier last came back.
     pub back: u32,
+    /// A wave just ended and its shop is still to open (`Game::take_shop`).
+    pub shop_due: bool,
+    /// The starfall's points already paid into a shop (`Starfall::earned`).
+    pub found: u32,
 }
 
 impl<W: World> Game<W> {
@@ -201,6 +212,7 @@ impl<W: World> Game<W> {
                     e.held += 1;
                     e.phase = Phase::Build;
                     e.until = t + r.gap;
+                    e.shop_due = true;
                 }
             }
         }
@@ -236,6 +248,20 @@ impl<W: World> Game<W> {
             self.world.spawn_at(at, r, n);
             room -= n;
         }
+    }
+
+    /// **The shop between waves**, once a wave is over: whether it is the
+    /// whole store (every `STORE_EVERY` waves held, else a pick of one of
+    /// three) and the points it brings, `WAVE_PAY` a wave held and the
+    /// starfall's since the last. None while no wave has ended since the
+    /// last call. The window opens it over the paused game (`Run::endless_sale`).
+    pub fn take_shop(&mut self) -> Option<(bool, u32)> {
+        let earned = self.starfall.earned();
+        let e = self.endless.as_mut().filter(|e| e.shop_due)?;
+        e.shop_due = false;
+        let pay = WAVE_PAY + earned.saturating_sub(e.found);
+        e.found = earned;
+        Some((e.held % STORE_EVERY == 0, pay))
     }
 
     /// One soldier at the beacon, in squad 0 (the squad wiped out).

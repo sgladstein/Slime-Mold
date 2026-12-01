@@ -37,3 +37,13 @@ all fixed in #1027: demolishing the beacon (instant loss, infinite bank),
 "inf" repair, guard pay on sealed nests, a goal bar, a held run's
 `planet.sav` dropped after Endless. Next: nest budding with Enemy's
 `World::spawn_at` (#1028): now wired in, `RaidAim::Home` removed.
+
+## 12-01 04:40Z: the shop between waves
+
+`Game::take_shop` (endless.rs) owes a shop once a wave is over; the window's
+`endless_shop.rs` opens the loadout panel over the paused game with
+`Run::endless_sale` (`Sale::Pick`: three cards, `buy` takes one free and
+clears the rest; `Sale::Store` every `STORE_EVERY` = 5 waves: `Run::selling`
+lets the panel sell). `close_loadouts` lands upgrades (`land_upgrades`).
+Stills: `menu=shop-wave`, `menu=shop-store` with `endless=SEED`. Without a
+window (films, bots) the points come in and nothing is picked.

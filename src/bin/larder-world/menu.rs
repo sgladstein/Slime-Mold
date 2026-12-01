@@ -1291,7 +1291,7 @@ pub(super) fn page_named(name: &str) -> Option<Page> {
         "change-keys" => Page::Bind,
         // (`news-try`: its second tab, the things to try.)
         "news" | "news-try" => Page::News,
-        "shop" | "shop-mid" | "shop-build" | "shop-tools" | "shop-turrets" | "shop-landing" | "shop-loadouts" | "shop-loadouts-lobber" => Page::Shop,
+        "shop" | "shop-wave" | "shop-store" | "shop-mid" | "shop-build" | "shop-tools" | "shop-turrets" | "shop-landing" | "shop-loadouts" | "shop-loadouts-lobber" => Page::Shop,
         // (`stars@STEP`: the star map with the route picked up to STEP,
         // `headless`.)
         "stars" => Page::Stars,
@@ -1988,6 +1988,12 @@ impl App {
     /// page with only the guns and cards owned, nothing for sale, showing
     /// the loadout the commanded squad uses, the planet paused under it.
     pub(super) fn open_loadouts(&mut self) {
+        self.open_panel(None);
+    }
+
+    /// The loadout panel, or with `sale` (whole store, points in) the
+    /// endless mode's shop between waves on it (`Run::endless_sale`).
+    pub(super) fn open_panel(&mut self, sale: Option<(bool, u32)>) {
         if self.args.run.is_none() || self.in_menu() {
             return;
         }
@@ -1998,6 +2004,9 @@ impl App {
         // The run as the planet has it (`args.run`), the menu's copy too.
         let Some(mut r) = self.args.run.clone() else { return };
         r.field = true;
+        if let Some((store, pay)) = sale {
+            r.endless_sale(store, pay);
+        }
         r.field_squad = Some((q as u8, l));
         self.field_was = l;
         self.field_paused = self.paused;
@@ -2028,10 +2037,16 @@ impl App {
         self.paused = self.field_paused;
         let Some(r) = self.run.as_mut() else { return };
         r.field = false;
+        r.sale = None;
         let chosen = r.field_squad.take();
         let r = r.clone();
-        self.args.run = Some(r.clone());
+        let before = self.args.run.replace(r.clone());
         let Some(g) = self.game.as_mut() else { return };
+        // What the endless mode's store sold lands at once (the run's
+        // upgrades are otherwise read as a planet lands).
+        if let Some(b) = before.filter(|_| r.endless) {
+            crate::endless_shop::land_upgrades(g, &b, &r);
+        }
         // The army's round, keeping what is live (`Rounds::set_round`).
         g.rounds.set_round(r.squad_cards(), r.budget());
         // Only a squad given another loadout (`Pick::SquadUses`), and its
