@@ -69,8 +69,31 @@ pub const CLAIM_LAND: u32 = 116;
 pub const DRAW_SPORE_H: u32 = 117;
 pub const DRAW_SLEEP_DIE: u32 = 118;
 
-/// Bytes in `Params` (336 words).
-pub const PARAMS_BYTES: usize = 1344;
+/// **The food multiplier** (`Settings::spring_auto`, K): the springs give
+/// K times the food that keeps the counted ceiling's walkers, so a bigger K
+/// grows every slime type bigger together. On since the owner's card of
+/// 2026-12-01 19:49Z at 1; 1.5 since the Lab's round three on his 19:51Z
+/// ask whether the slime can grow larger (slime alone, 22 seeds at 10:00
+/// over the counted size: median 0.93 at 1, 1.04 at 1.5, 1.08 at 2; bigger
+/// on 8, 14, 15). Twice the food is not twice the slime: most slimes are
+/// still growing at 10:00, held by the pace, so K sets where it settles and
+/// `ceiling_pace` how soon. One number to raise; `spring_auto=K` tries one.
+pub const SPRING_K: f32 = 1.5;
+/// With springs, the body shares its food faster (`energy_flow` at least
+/// this; shape C's own is 0.05): the walkers on a crystal fill to their
+/// carry and the rest must reach the body off it. The Lab's planet 1 runs
+/// (12-01): carry alone 0.77 of the counted size at 10:00, with 0.12 too
+/// 0.89; its census played this pair ("carry").
+pub const SPRING_FLOW: f32 = 0.12;
+/// With springs, the Sprawler's shuttle counts a walker fed at this share
+/// of birth energy (`thread_fed`, its tier's 0.9 at most this): with food
+/// shared out to two birth energies at most, few of its walkers off a
+/// crystal reach 0.9, and the shuttle stalled (the food-flow exploration's
+/// planet 2 runs, 11-30; the Lab's census played 0.3 on every Sprawler).
+pub const SPRING_FED: f32 = 0.3;
+
+/// Bytes in `Params` (340 words).
+pub const PARAMS_BYTES: usize = 1360;
 /// Where the prey trail's two rows sit in `Params` (2026-11-28, the scent
 /// thread's experiment, the switch `prey`; Params grew from 1280 to 1328,
 /// after the hunt's row): its keep a fine step (0 off), its spread, its
@@ -622,6 +645,31 @@ pub struct Settings {
     pub prey_share: f32,
     pub prey_reach: f32,
     pub prey_fresh: f32,
+    /// **Food springs** (the food-flow exploration of 11-30 and the Lab's
+    /// self-adjusting springs, 12-01; on in the game since Scott's card of
+    /// 2026-12-01 19:49Z, "On by default, old limit a switch"): each crystal
+    /// gives `spring` x its charge a fine step, shared among the walkers
+    /// drinking it (its covered cells); 0 off. With it on, a walker's
+    /// energy stops at `spring_bank` birth energies. Set by hand with
+    /// `spring=` or at landing by `spring_auto` (`ceiling.rs`).
+    pub spring: f32,
+    /// **Self-adjusting springs** (1, on, since 12-01; 0 is the counted
+    /// ceiling, the switch `counted_ceiling`): K > 0 sets `spring` at
+    /// landing to K x the ceiling's walkers a unit of charge x the shape's
+    /// upkeep, so food alone keeps about the walkers the counted ceiling
+    /// allowed, per slime type with no hand number; it also raises
+    /// `crystal_eat` so a fifth of the richest crystal's cells can drink its
+    /// whole flow, and stops the ceiling capping births (the pace stays).
+    /// The Lab's 72-game census (Reports/self-adjusting-springs-2026-12-01/)
+    /// found K 1 with no carry a half of the counted size on most types.
+    pub spring_auto: f32,
+    /// With springs, the most a walker holds, in birth energies (2 since
+    /// 12-01, "carry"; at least 1). With 1, Scott's 11-30 "no banking",
+    /// the walkers on a crystal sat full and the body off it could not
+    /// breed (the Lab's census: 0.30 to 0.77 of the counted size); 2 played
+    /// at the counted sizes (median 0.93) and bends that rule: today's
+    /// bank, under the counted ceiling, has no cap at all.
+    pub spring_bank: f32,
     /// **The streaming body** (`stream=W`, 2026-11-28, the Enemy lane; an
     /// experiment, off by default: the owner, 08:26Z, "the real veins is
     /// just a prototype or experimental option", the switch `stream` in
@@ -1086,6 +1134,9 @@ impl Settings {
             prey_share: 0.5,
             prey_reach: 30.0,
             prey_fresh: 1.0,
+            spring: 0.0,
+            spring_auto: SPRING_K,
+            spring_bank: 2.0,
             stream: 0.0,
             stream_lanes: 0.0,
             cull: 0.0,
@@ -1465,6 +1516,9 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "prey_share" => s.prey_share = f()?.clamp(0.0, 1.0),
         "prey_reach" => s.prey_reach = f()?.max(0.0),
         "prey_fresh" => s.prey_fresh = f()?.max(0.0),
+        "spring" => s.spring = f()?.max(0.0),
+        "spring_auto" => s.spring_auto = f()?.max(0.0),
+        "spring_bank" => s.spring_bank = f()?.max(1.0),
         // The streaming body (`stream=W`, 2026-11-28, an experiment).
         "stream" => s.stream = f()?,
         "stream_lanes" => s.stream_lanes = f()?,
@@ -2182,6 +2236,9 @@ pub struct Engine {
     pub converts: bool,
     pub boxes: bool,
     pub outside: bool,
+    /// Whether a frame ends with the drawing's passes (`draw_passes`):
+    /// off where nothing shows the picture (`set_no_draw`).
+    pub draws: bool,
     /// Species fields (0 for none), fixed for the dish's life.
     pub nsp: u32,
     /// Walker kinds (`mix_share`): 2 with the mix on, else 1; fixed for the
@@ -2483,6 +2540,7 @@ impl Engine {
             converts: false,
             boxes: false,
             outside: false,
+            draws: !NO_DRAW.load(Ordering::Relaxed),
             nsp,
             kinds,
             exploring: s.explores(),
@@ -2997,6 +3055,8 @@ impl Engine {
         let spring = if s.set_spring > 0.0 { (s.set_spring * fine_steps).max(1.0) } else { 0.0 };
         b.extend(f32_bytes(&[spring]));
         b.extend(u32_bytes(&[squad::r2(s.fort_sortie * self.dish.p.scale as f32)]));
+        // Food springs (`spring`, `spring_bank`) and two spare words.
+        b.extend(f32_bytes(&[s.spring, s.spring_bank, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
@@ -3086,6 +3146,30 @@ impl Engine {
         let stamps = if ticks > 0 { stamps } else { None };
         let (passes, ticked) = self.frame_passes(ticks, soft, open, close);
         let pipes = if self.outside { &shared.pipes } else { &shared.plain };
+        // Untimed, the whole frame is one compute pass (performance
+        // thread, 2026-12-01): wgpu still puts a barrier between two
+        // dispatches where one writes what the other uses (each dispatch
+        // is its own usage scope), so the passes run as before, in the
+        // same order, without a pass begun and ended for each (104 at
+        // planet 11's two ticks). The bind group is set again only when
+        // the side changes; every engine pipeline shares one layout.
+        // Recording a step took 0.64-0.80 ms of CPU and 0.34-0.37 ms
+        // after, on the cloud's CPU; the same league games on planets 4
+        // and 11. Timed (`stamps`), each pass is still its own, for the
+        // stamps at its edges.
+        if stamps.is_none() {
+            let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: None, timestamp_writes: None });
+            let mut bound = usize::MAX;
+            for &(p, groups, side) in &passes {
+                pass.set_pipeline(&pipes[p]);
+                if side != bound {
+                    pass.set_bind_group(0, &self.groups[side], &[]);
+                    bound = side;
+                }
+                pass.dispatch_workgroups(groups, 1, 1);
+            }
+            return;
+        }
         for (q, &(p, groups, side)) in passes.iter().enumerate() {
             let begin = (q == ticked.start).then_some(0);
             let end = if q + 1 == ticked.end {
@@ -3184,7 +3268,9 @@ impl Engine {
         if close {
             self.squad_on = false;
         }
-        out.extend(self.draw_passes(soft).into_iter().map(|(p, g)| (p, g, s)));
+        if self.draws {
+            out.extend(self.draw_passes(soft).into_iter().map(|(p, g)| (p, g, s)));
+        }
         (out, ticked)
     }
 
@@ -4678,6 +4764,20 @@ pub fn world_data(d: &BigDish) -> WorldData {
     WorldData { ground, charge, health, pcell: d.pile_cells.clone(), piles, npiles: npiles as u32 }
 }
 
+/// Engines made from now on skip the drawing's passes (`Engine::draws`).
+static NO_DRAW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// **No drawing where nothing shows it** (performance thread, 12-01): a
+/// bot game with no view and no film (`league=`) needs nothing the
+/// `histogram`, `top` and `draw` passes write. They write only the
+/// picture (`frame`), the view's `look` words and the soft curve's top,
+/// which the trail pass reads only for a shot's wound in `look`: no rule
+/// reads any of them, so a game plays the same. On the software GPU at
+/// planet 11 `draw` alone was 3.2% of a step's GPU time.
+pub fn set_no_draw(on: bool) {
+    NO_DRAW.store(on, Ordering::Relaxed);
+}
+
 thread_local! {
     static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// Each blocking read-back's caller, with its count and its ms waited
@@ -4733,6 +4833,32 @@ fn note_run(groups: u64) {
 /// gun cards' and tools' bursts) and the workgroups of 256 they dispatched.
 pub fn runs() -> (u64, u64) {
     RUNS.with(|r| r.get())
+}
+
+thread_local! {
+    static COSTS: std::cell::RefCell<Vec<(&'static str, u64, f64)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The CPU ms since `t0` under `name` (recording a frame, submitting it):
+/// for `gpu_costs`.
+pub fn note_cost(name: &'static str, t0: std::time::Instant) {
+    let ms = t0.elapsed().as_secs_f64() * 1e3;
+    COSTS.with(|c| {
+        let mut c = c.borrow_mut();
+        match c.iter_mut().find(|e| e.0 == name) {
+            Some(e) => {
+                e.1 += 1;
+                e.2 += ms;
+            }
+            None => c.push((name, 1, ms)),
+        }
+    });
+}
+
+/// **The engine's own CPU parts** (performance thread, 12-01): name,
+/// calls, ms in all.
+pub fn gpu_costs() -> Vec<(&'static str, u64, f64)> {
+    COSTS.with(|c| c.borrow().clone())
 }
 
 /// The ms all of this thread's blocking read-backs waited (`read_sites`).

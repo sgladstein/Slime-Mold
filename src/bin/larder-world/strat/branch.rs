@@ -75,7 +75,8 @@ pub(crate) fn last_obs() -> Option<String> {
 /// (`think::grid`'s, half a gun range each) from its middle when the branch
 /// starts, and keeps that order on it for SECS over whatever the plan and
 /// `edge` chose that second. Buying, building and fire go on as the plan
-/// plays them, so a drill compares moves and nothing else. Not saved: a
+/// plays them, so a drill compares moves and nothing else. The learned
+/// mover (`strat/mover.rs`) sends its picks the same way. Not saved: a
 /// branch sets it at load (`force_move`), and `-` clears it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Forced {
@@ -96,6 +97,11 @@ pub(crate) const MOVE_REACH: i32 = (think::GRID as i32 - 1) / 2;
 /// Sets (or with `None` clears) the forced move a branch plays.
 pub(crate) fn force_move(cell: Option<(i32, i32, f32)>) {
     FORCED.with_borrow_mut(|f| *f = cell.map(|(x, y, secs)| Forced::Pending { cell: (x, y), secs }));
+}
+
+/// Whether a forced move is set or on (the mover waits for it to end).
+pub(super) fn forced() -> bool {
+    FORCED.with_borrow(|f| f.is_some())
 }
 
 /// Once a turn, after the plan's (`strat_hand`): the forced move's order

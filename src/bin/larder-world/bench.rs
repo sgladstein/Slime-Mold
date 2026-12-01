@@ -500,6 +500,9 @@ pub(super) fn print_costs(g: &Game<GpuWorld>) {
     let tick = g.world.e.tick_passes();
     let sub = g.world.fine_steps().max(1) as u64;
     println!("  the engine's own submits (bursts, tools): {:.2} a step, {:.0} workgroups a step; the step's ticks: {} passes, {} workgroups ({} engine ticks a step)", runs as f64 / steps as f64, groups as f64 / steps as f64, tick.len() as u64 * sub, tick.iter().map(|p| p.1 as u64).sum::<u64>() * sub, sub);
+    for (name, n, ms) in slime_mould::gpu::gpu_costs() {
+        println!("  the engine's {name}: {:.3} ms a call, {n} calls", ms / n.max(1) as f64);
+    }
     let sites = slime_mould::gpu::read_sites();
     if !sites.is_empty() {
         println!("  blocking read-backs by caller (ms waited in all, count): {:.1} ms", slime_mould::gpu::read_ms());

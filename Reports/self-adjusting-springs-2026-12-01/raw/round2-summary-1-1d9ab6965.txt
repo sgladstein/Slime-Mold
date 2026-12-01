@@ -1,0 +1,1489 @@
+== sleep-Sleeper-1796057740-carry (depth 9) exit 0 secs 109
+spring_auto: K 1, density 0.0781 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.562e-5, least crystal_eat 0.0400
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 119783
+ceiling t 60 s: slime 158105, holds 20 crystals, charge 5335040 x 0.08, ceiling 373731 (landed 124577), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 133313
+ceiling t 120 s: slime 176826, holds 20 crystals, charge 5335040 x 0.08, ceiling 373731 (landed 124577), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 0; news older than 150 steps 178668
+ceiling t 240 s: slime 220925, holds 17 crystals, charge 4663296 x 0.08, ceiling 364207 (landed 124577), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 178813
+ceiling t 290 s: slime 227210, holds 20 crystals, charge 5335040 x 0.08, ceiling 373731 (landed 124577), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 62607
+ceiling t 310 s: slime 229410, holds 20 crystals, charge 5335040 x 0.08, ceiling 373731 (landed 124577), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 179474
+ceiling t 360 s: slime 229807, holds 20 crystals, charge 5335040 x 0.08, ceiling 373731 (landed 124577), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 103922
+ceiling t 420 s: slime 234963, holds 23 crystals, charge 5586016 x 0.08, ceiling 373731 (landed 124577), upkeep x1.00
+behave risk t 600 s: energy 0 1, under 0.1 0; news older than 150 steps 197708
+ceiling t 600 s: slime 252421, holds 27 crystals, charge 5786336 x 0.08, ceiling 373731 (landed 124577), upkeep x1.00
+t 600 s: mould 252421, soldiers 0, bank 2000, harvested 0, rendered 0, shots 185, killed 218, took 50%, crystals left 1.000
+== sleep-Sleeper-1796057741-carry (depth 9) exit 0 secs 115
+spring_auto: K 1, density 0.1582 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.165e-5, least crystal_eat 0.0810
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 141975
+ceiling t 60 s: slime 163808, holds 15 crystals, charge 2526464 x 0.16, ceiling 391212 (landed 130404), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 161123
+ceiling t 120 s: slime 189109, holds 20 crystals, charge 2936448 x 0.16, ceiling 391212 (landed 130404), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 0; news older than 150 steps 195343
+ceiling t 240 s: slime 230570, holds 22 crystals, charge 3183488 x 0.16, ceiling 391212 (landed 130404), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 195519
+ceiling t 290 s: slime 247005, holds 23 crystals, charge 3211808 x 0.16, ceiling 391212 (landed 130404), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 218140
+ceiling t 310 s: slime 254135, holds 24 crystals, charge 3240128 x 0.16, ceiling 391212 (landed 130404), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 116641
+ceiling t 360 s: slime 267421, holds 26 crystals, charge 3296416 x 0.16, ceiling 391212 (landed 130404), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 36; news older than 150 steps 244079
+ceiling t 420 s: slime 284073, holds 26 crystals, charge 3296416 x 0.16, ceiling 391212 (landed 130404), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 46; news older than 150 steps 267610
+ceiling t 600 s: slime 309152, holds 26 crystals, charge 3296416 x 0.16, ceiling 391212 (landed 130404), upkeep x1.00
+t 600 s: mould 309152, soldiers 0, bank 2000, harvested 0, rendered 0, shots 125, killed 37, took 50%, crystals left 1.000
+== sleep-Sleeper-1796057742-carry (depth 9) exit 0 secs 78
+spring_auto: K 1, density 0.0638 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.276e-5, least crystal_eat 0.0408
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 114999
+ceiling t 60 s: slime 149522, holds 19 crystals, charge 5367552 x 0.06, ceiling 342395 (landed 118629), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 130298
+ceiling t 120 s: slime 173951, holds 22 crystals, charge 5945600 x 0.06, ceiling 355846 (landed 118629), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 0; news older than 150 steps 148323
+ceiling t 240 s: slime 217782, holds 23 crystals, charge 6185600 x 0.06, ceiling 355846 (landed 118629), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 3; news older than 150 steps 139308
+ceiling t 290 s: slime 228568, holds 29 crystals, charge 6799744 x 0.06, ceiling 355846 (landed 118629), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 3; news older than 150 steps 115694
+ceiling t 310 s: slime 233423, holds 32 crystals, charge 6962816 x 0.06, ceiling 355846 (landed 118629), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 1; news older than 150 steps 89449
+ceiling t 360 s: slime 239261, holds 32 crystals, charge 6891744 x 0.06, ceiling 355846 (landed 118629), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 290; news older than 150 steps 181033
+ceiling t 420 s: slime 245343, holds 34 crystals, charge 6998560 x 0.06, ceiling 355846 (landed 118629), upkeep x1.00
+behave risk t 600 s: energy 0 17, under 0.1 4701; news older than 150 steps 185307
+ceiling t 600 s: slime 254385, holds 35 crystals, charge 7029152 x 0.06, ceiling 355846 (landed 118629), upkeep x1.00
+t 600 s: mould 254385, soldiers 0, bank 2000, harvested 0, rendered 0, shots 236, killed 152, took 50%, crystals left 1.000
+== sleep-Sleeper-1796057743-carry (depth 9) exit 0 secs 70
+spring_auto: K 1, density 0.1239 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.477e-5, least crystal_eat 0.0634
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 94883
+ceiling t 60 s: slime 109116, holds 10 crystals, charge 1748576 x 0.12, ceiling 216587 (landed 92856), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 104878
+ceiling t 120 s: slime 129680, holds 9 crystals, charge 1727968 x 0.12, ceiling 214034 (landed 92856), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 0; news older than 150 steps 133024
+ceiling t 240 s: slime 151277, holds 8 crystals, charge 1715008 x 0.12, ceiling 212429 (landed 92856), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 115600
+ceiling t 290 s: slime 155405, holds 11 crystals, charge 1786336 x 0.12, ceiling 221264 (landed 92856), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 81274
+ceiling t 310 s: slime 158525, holds 12 crystals, charge 1995616 x 0.12, ceiling 247187 (landed 92856), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 518; news older than 150 steps 142930
+ceiling t 360 s: slime 168769, holds 13 crystals, charge 2425184 x 0.12, ceiling 278568 (landed 92856), upkeep x1.00
+behave risk t 420 s: energy 0 1, under 0.1 40; news older than 150 steps 146550
+ceiling t 420 s: slime 174385, holds 15 crystals, charge 2485888 x 0.12, ceiling 278568 (landed 92856), upkeep x1.00
+behave risk t 600 s: energy 0 1, under 0.1 64; news older than 150 steps 170530
+ceiling t 600 s: slime 204451, holds 19 crystals, charge 2846080 x 0.12, ceiling 278568 (landed 92856), upkeep x1.00
+t 600 s: mould 204451, soldiers 0, bank 2000, harvested 0, rendered 0, shots 116, killed 99, took 50%, crystals left 1.000
+== sleep-Dozer-1796057740-carry (depth 12) exit 0 secs 196
+spring_auto: K 1, density 0.1910 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.819e-5, least crystal_eat 0.0978
+behave risk t 60 s: energy 0 0, under 0.1 4; news older than 150 steps 208374
+ceiling t 60 s: slime 246368, holds 24 crystals, charge 3478496 x 0.19, ceiling 664267 (landed 276166), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 3; news older than 150 steps 195095
+ceiling t 120 s: slime 247254, holds 23 crystals, charge 3460160 x 0.19, ceiling 660766 (landed 276166), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 18; news older than 150 steps 171505
+ceiling t 240 s: slime 240832, holds 27 crystals, charge 4289888 x 0.19, ceiling 819214 (landed 276166), upkeep x1.00
+behave risk t 290 s: energy 0 4, under 0.1 14; news older than 150 steps 168401
+ceiling t 290 s: slime 219669, holds 27 crystals, charge 4289888 x 0.19, ceiling 819214 (landed 276166), upkeep x1.00
+behave risk t 310 s: energy 0 4, under 0.1 13; news older than 150 steps 160246
+ceiling t 310 s: slime 211253, holds 27 crystals, charge 4289888 x 0.19, ceiling 819214 (landed 276166), upkeep x1.00
+behave risk t 360 s: energy 0 4, under 0.1 9; news older than 150 steps 142783
+ceiling t 360 s: slime 195450, holds 28 crystals, charge 4314336 x 0.19, ceiling 823883 (landed 276166), upkeep x1.00
+behave risk t 420 s: energy 0 3, under 0.1 33; news older than 150 steps 140766
+ceiling t 420 s: slime 193257, holds 31 crystals, charge 4390112 x 0.19, ceiling 828498 (landed 276166), upkeep x1.00
+behave risk t 600 s: energy 0 2, under 0.1 17; news older than 150 steps 99088
+ceiling t 600 s: slime 162582, holds 32 crystals, charge 4770528 x 0.19, ceiling 828498 (landed 276166), upkeep x1.00
+t 600 s: mould 162582, soldiers 0, bank 2000, harvested 0, rendered 0, shots 157, killed 24, took 50%, crystals left 1.000
+== sleep-Dozer-1796057741-carry (depth 12) exit 0 secs 200
+spring_auto: K 1, density 0.3854 walkers a charge, upkeep 2.000e-4 a fine step, spring 7.708e-5, least crystal_eat 0.1973
+behave risk t 60 s: energy 0 1, under 0.1 2; news older than 150 steps 234778
+ceiling t 60 s: slime 258724, holds 20 crystals, charge 1720128 x 0.39, ceiling 662977 (landed 281877), upkeep x1.00
+behave risk t 120 s: energy 0 1, under 0.1 2; news older than 150 steps 204006
+ceiling t 120 s: slime 239649, holds 29 crystals, charge 2718976 x 0.39, ceiling 845631 (landed 281877), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 0; news older than 150 steps 128108
+ceiling t 240 s: slime 194465, holds 30 crystals, charge 2731648 x 0.39, ceiling 845631 (landed 281877), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 2; news older than 150 steps 135636
+ceiling t 290 s: slime 175017, holds 30 crystals, charge 2731648 x 0.39, ceiling 845631 (landed 281877), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 2; news older than 150 steps 128398
+ceiling t 310 s: slime 167783, holds 30 crystals, charge 2731648 x 0.39, ceiling 845631 (landed 281877), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 2; news older than 150 steps 112293
+ceiling t 360 s: slime 152040, holds 30 crystals, charge 2731648 x 0.39, ceiling 845631 (landed 281877), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 1; news older than 150 steps 97231
+ceiling t 420 s: slime 140535, holds 31 crystals, charge 2762560 x 0.39, ceiling 845631 (landed 281877), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 1; news older than 150 steps 63659
+ceiling t 600 s: slime 107884, holds 30 crystals, charge 2731648 x 0.39, ceiling 845631 (landed 281877), upkeep x1.00
+t 600 s: mould 107884, soldiers 0, bank 2000, harvested 0, rendered 0, shots 60, killed 37, took 50%, crystals left 1.000
+== sleep-Dozer-1796057742-carry (depth 12) exit 0 secs 197
+spring_auto: K 1, density 0.2869 walkers a charge, upkeep 2.000e-4 a fine step, spring 5.738e-5, least crystal_eat 0.1836
+behave risk t 60 s: energy 0 1, under 0.1 3; news older than 150 steps 200314
+ceiling t 60 s: slime 231343, holds 28 crystals, charge 2027520 x 0.29, ceiling 581666 (landed 247993), upkeep x1.00
+behave risk t 120 s: energy 0 1, under 0.1 2; news older than 150 steps 172841
+ceiling t 120 s: slime 205614, holds 30 crystals, charge 2076416 x 0.29, ceiling 595694 (landed 247993), upkeep x1.00
+behave risk t 240 s: energy 0 1, under 0.1 47; news older than 150 steps 152852
+ceiling t 240 s: slime 194665, holds 34 crystals, charge 2610304 x 0.29, ceiling 743979 (landed 247993), upkeep x1.00
+behave risk t 290 s: energy 0 1, under 0.1 38; news older than 150 steps 134993
+ceiling t 290 s: slime 179801, holds 36 crystals, charge 2643520 x 0.29, ceiling 743979 (landed 247993), upkeep x1.00
+behave risk t 310 s: energy 0 1, under 0.1 38; news older than 150 steps 129434
+ceiling t 310 s: slime 174198, holds 36 crystals, charge 2643520 x 0.29, ceiling 743979 (landed 247993), upkeep x1.00
+behave risk t 360 s: energy 0 1, under 0.1 34; news older than 150 steps 114968
+ceiling t 360 s: slime 159105, holds 36 crystals, charge 2643520 x 0.29, ceiling 743979 (landed 247993), upkeep x1.00
+behave risk t 420 s: energy 0 1, under 0.1 30; news older than 150 steps 100976
+ceiling t 420 s: slime 144452, holds 36 crystals, charge 2643520 x 0.29, ceiling 743979 (landed 247993), upkeep x1.00
+behave risk t 600 s: energy 0 1, under 0.1 20; news older than 150 steps 73453
+ceiling t 600 s: slime 119321, holds 36 crystals, charge 2643520 x 0.29, ceiling 743979 (landed 247993), upkeep x1.00
+t 600 s: mould 119321, soldiers 0, bank 2000, harvested 0, rendered 0, shots 51, killed 3, took 50%, crystals left 1.000
+== sleep-Dozer-1796057743-carry (depth 12) exit 0 secs 215
+spring_auto: K 1, density 0.2852 walkers a charge, upkeep 2.000e-4 a fine step, spring 5.703e-5, least crystal_eat 0.1825
+behave risk t 60 s: energy 0 0, under 0.1 15; news older than 150 steps 248142
+ceiling t 60 s: slime 280700, holds 26 crystals, charge 1984832 x 0.29, ceiling 566009 (landed 323188), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 12; news older than 150 steps 211810
+ceiling t 120 s: slime 249435, holds 28 crystals, charge 2036032 x 0.29, ceiling 580610 (landed 323188), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 7; news older than 150 steps 168612
+ceiling t 240 s: slime 253218, holds 34 crystals, charge 3639584 x 0.29, ceiling 969564 (landed 323188), upkeep x1.00
+behave risk t 290 s: energy 0 1, under 0.1 20; news older than 150 steps 188497
+ceiling t 290 s: slime 243436, holds 35 crystals, charge 4021792 x 0.29, ceiling 969564 (landed 323188), upkeep x1.00
+behave risk t 310 s: energy 0 1, under 0.1 19; news older than 150 steps 180176
+ceiling t 310 s: slime 237135, holds 37 crystals, charge 4064576 x 0.29, ceiling 969564 (landed 323188), upkeep x1.00
+behave risk t 360 s: energy 0 8, under 0.1 146; news older than 150 steps 178030
+ceiling t 360 s: slime 237114, holds 37 crystals, charge 4064576 x 0.29, ceiling 969564 (landed 323188), upkeep x1.00
+behave risk t 420 s: energy 0 6, under 0.1 117; news older than 150 steps 156275
+ceiling t 420 s: slime 216014, holds 38 crystals, charge 4085184 x 0.29, ceiling 969564 (landed 323188), upkeep x1.00
+behave risk t 600 s: energy 0 4, under 0.1 145; news older than 150 steps 117807
+ceiling t 600 s: slime 180054, holds 41 crystals, charge 4143872 x 0.29, ceiling 969564 (landed 323188), upkeep x1.00
+t 600 s: mould 180054, soldiers 0, bank 2000, harvested 0, rendered 0, shots 200, killed 134, took 50%, crystals left 1.000
+== cut-Drifter-1796057740-carry (depth 1) exit 0 secs 32
+spring_auto: K 1, density 0.0519 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.039e-5, least crystal_eat 0.0266
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 163
+ceiling t 60 s: slime 22622, holds 10 crystals, charge 1419232 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 56
+ceiling t 120 s: slime 25182, holds 10 crystals, charge 1420800 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 0; news older than 150 steps 28
+ceiling t 240 s: slime 30401, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 52
+ceiling t 290 s: slime 33406, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 440
+ceiling t 310 s: slime 21008, holds 10 crystals, charge 1415424 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 47
+ceiling t 360 s: slime 24456, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 22
+ceiling t 420 s: slime 28939, holds 10 crystals, charge 1405408 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 65
+ceiling t 600 s: slime 39153, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+t 600 s: mould 39153, soldiers 0, bank 2000, harvested 0, rendered 0, shots 1142, killed 9280, took 50%, crystals left 1.000
+== cut-Drifter-1796057741-carry (depth 1) exit 0 secs 36
+spring_auto: K 1, density 0.0432 walkers a charge, upkeep 2.000e-4 a fine step, spring 8.640e-6, least crystal_eat 0.0221
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 344
+ceiling t 60 s: slime 21580, holds 5 crystals, charge 1449792 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 120 s: energy 0 43, under 0.1 698; news older than 150 steps 30
+ceiling t 120 s: slime 20106, holds 4 crystals, charge 1393152 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 3; news older than 150 steps 229
+ceiling t 240 s: slime 23814, holds 7 crystals, charge 1588928 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 146
+ceiling t 290 s: slime 26490, holds 7 crystals, charge 1588928 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 1; news older than 150 steps 152
+ceiling t 310 s: slime 18031, holds 7 crystals, charge 1588928 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 165
+ceiling t 360 s: slime 20690, holds 8 crystals, charge 1638272 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 147
+ceiling t 420 s: slime 24418, holds 9 crystals, charge 1680896 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 1; news older than 150 steps 71
+ceiling t 600 s: slime 34142, holds 9 crystals, charge 1680896 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+t 600 s: mould 34142, soldiers 0, bank 2000, harvested 0, rendered 0, shots 955, killed 9386, took 50%, crystals left 1.000
+== cut-Drifter-1796057742-carry (depth 1) exit 0 secs 35
+spring_auto: K 1, density 0.0650 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.300e-5, least crystal_eat 0.0416
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 564
+ceiling t 60 s: slime 19988, holds 9 crystals, charge 946560 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 11; news older than 150 steps 95
+ceiling t 120 s: slime 22208, holds 10 crystals, charge 967168 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 240 s: energy 0 1, under 0.1 4; news older than 150 steps 116
+ceiling t 240 s: slime 24465, holds 10 crystals, charge 967168 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 79
+ceiling t 290 s: slime 25698, holds 9 crystals, charge 934272 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 134
+ceiling t 310 s: slime 17212, holds 10 crystals, charge 967168 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 129
+ceiling t 360 s: slime 18786, holds 9 crystals, charge 934272 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 420 s: energy 0 2, under 0.1 0; news older than 150 steps 118
+ceiling t 420 s: slime 22294, holds 10 crystals, charge 967168 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 106
+ceiling t 600 s: slime 31342, holds 11 crystals, charge 1013056 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+t 600 s: mould 31342, soldiers 0, bank 2000, harvested 0, rendered 0, shots 1614, killed 14557, took 50%, crystals left 1.000
+== cut-Drifter-1796057743-carry (depth 1) exit 0 secs 36
+spring_auto: K 1, density 0.0392 walkers a charge, upkeep 2.000e-4 a fine step, spring 7.837e-6, least crystal_eat 0.0251
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 442
+ceiling t 60 s: slime 19706, holds 6 crystals, charge 1913472 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 145; news older than 150 steps 244
+ceiling t 120 s: slime 18841, holds 5 crystals, charge 1898016 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 7; news older than 150 steps 162
+ceiling t 240 s: slime 22202, holds 5 crystals, charge 1898016 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 1; news older than 150 steps 186
+ceiling t 290 s: slime 23944, holds 5 crystals, charge 1898016 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 71
+ceiling t 310 s: slime 16150, holds 4 crystals, charge 1885056 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 360 s: energy 0 1, under 0.1 2; news older than 150 steps 89
+ceiling t 360 s: slime 18083, holds 5 crystals, charge 1898016 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 2; news older than 150 steps 78
+ceiling t 420 s: slime 20882, holds 5 crystals, charge 1898016 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 130
+ceiling t 600 s: slime 27471, holds 6 crystals, charge 1912128 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+t 600 s: mould 27471, soldiers 0, bank 2000, harvested 0, rendered 0, shots 1001, killed 7995, took 50%, crystals left 1.000
+== cut-Sprawler-1796057740-carry (depth 2) exit 0 secs 9
+spring_auto: K 1, density 0.0333 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.654e-6, least crystal_eat 0.0170
+behave risk t 60 s: energy 0 122, under 0.1 234; news older than 150 steps 102
+ceiling t 60 s: slime 8050, holds 5 crystals, charge 343808 x 0.03, ceiling 11438 (landed 10351), upkeep x1.00
+behave risk t 120 s: energy 0 119, under 0.1 1139; news older than 150 steps 850
+ceiling t 120 s: slime 3252, holds 3 crystals, charge 753280 x 0.03, ceiling 25060 (landed 10351), upkeep x1.00
+== cut-Sprawler-1796057741-carry (depth 2) exit 0 secs 38
+spring_auto: K 1, density 0.0471 walkers a charge, upkeep 2.000e-4 a fine step, spring 9.430e-6, least crystal_eat 0.0302
+behave risk t 60 s: energy 0 0, under 0.1 1; news older than 150 steps 229
+ceiling t 60 s: slime 16160, holds 3 crystals, charge 1886592 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 120 s: energy 0 7, under 0.1 2200; news older than 150 steps 82
+ceiling t 120 s: slime 20909, holds 5 crystals, charge 1958880 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 240 s: energy 0 114, under 0.1 5789; news older than 150 steps 67
+ceiling t 240 s: slime 28751, holds 4 crystals, charge 1944768 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 290 s: energy 0 1177, under 0.1 7874; news older than 150 steps 42
+ceiling t 290 s: slime 30598, holds 4 crystals, charge 1944768 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 310 s: energy 0 121, under 0.1 3621; news older than 150 steps 36
+ceiling t 310 s: slime 16082, holds 6 crystals, charge 1980864 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 360 s: energy 0 5, under 0.1 3857; news older than 150 steps 157
+ceiling t 360 s: slime 19118, holds 4 crystals, charge 1944768 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 420 s: energy 0 308, under 0.1 5428; news older than 150 steps 55
+ceiling t 420 s: slime 22507, holds 4 crystals, charge 1944768 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 600 s: energy 0 1336, under 0.1 8058; news older than 150 steps 86
+ceiling t 600 s: slime 29939, holds 5 crystals, charge 1958880 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+t 600 s: mould 29939, soldiers 0, bank 2000, harvested 0, rendered 0, shots 100, killed 937, took 50%, crystals left 1.000
+== cut-Sprawler-1796057742-carry (depth 2) exit 0 secs 45
+spring_auto: K 1, density 0.0270 walkers a charge, upkeep 2.000e-4 a fine step, spring 5.405e-6, least crystal_eat 0.0173
+behave risk t 60 s: energy 0 131, under 0.1 1130; news older than 150 steps 725
+ceiling t 60 s: slime 13531, holds 3 crystals, charge 757856 x 0.03, ceiling 20482 (landed 12021), upkeep x1.00
+behave risk t 120 s: energy 0 87, under 0.1 827; news older than 150 steps 116
+ceiling t 120 s: slime 16576, holds 5 crystals, charge 834976 x 0.03, ceiling 22567 (landed 12021), upkeep x1.00
+behave risk t 240 s: energy 0 26, under 0.1 623; news older than 150 steps 159
+ceiling t 240 s: slime 25915, holds 7 crystals, charge 894016 x 0.03, ceiling 24162 (landed 12021), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 1852; news older than 150 steps 16
+ceiling t 290 s: slime 30163, holds 7 crystals, charge 894016 x 0.03, ceiling 24162 (landed 12021), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 1369; news older than 150 steps 750
+ceiling t 310 s: slime 16384, holds 6 crystals, charge 869344 x 0.03, ceiling 23495 (landed 12021), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 229
+ceiling t 360 s: slime 20259, holds 7 crystals, charge 894016 x 0.03, ceiling 24162 (landed 12021), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 3719; news older than 150 steps 108
+ceiling t 420 s: slime 26161, holds 8 crystals, charge 1167808 x 0.03, ceiling 31562 (landed 12021), upkeep x1.00
+behave risk t 600 s: energy 0 366, under 0.1 12291; news older than 150 steps 163
+ceiling t 600 s: slime 32633, holds 10 crystals, charge 1655840 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+t 600 s: mould 32633, soldiers 0, bank 2000, harvested 0, rendered 0, shots 156, killed 1437, took 50%, crystals left 1.000
+== cut-Sprawler-1796057743-carry (depth 2) exit 0 secs 33
+spring_auto: K 1, density 0.0326 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.524e-6, least crystal_eat 0.0167
+behave risk t 60 s: energy 0 8, under 0.1 25; news older than 150 steps 598
+ceiling t 60 s: slime 12555, holds 2 crystals, charge 540864 x 0.03, ceiling 17643 (landed 10905), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 82; news older than 150 steps 297
+ceiling t 120 s: slime 15964, holds 5 crystals, charge 634816 x 0.03, ceiling 20708 (landed 10905), upkeep x1.00
+behave risk t 240 s: energy 0 3, under 0.1 2625; news older than 150 steps 270
+ceiling t 240 s: slime 20349, holds 6 crystals, charge 639296 x 0.03, ceiling 20854 (landed 10905), upkeep x1.00
+behave risk t 290 s: energy 0 20, under 0.1 4526; news older than 150 steps 166
+ceiling t 290 s: slime 20721, holds 10 crystals, charge 758336 x 0.03, ceiling 24737 (landed 10905), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 3073; news older than 150 steps 1168
+ceiling t 310 s: slime 10803, holds 6 crystals, charge 633536 x 0.03, ceiling 20666 (landed 10905), upkeep x1.00
+behave risk t 360 s: energy 0 12, under 0.1 2033; news older than 150 steps 200
+ceiling t 360 s: slime 10525, holds 12 crystals, charge 1261312 x 0.03, ceiling 32715 (landed 10905), upkeep x1.00
+behave risk t 420 s: energy 0 4, under 0.1 194; news older than 150 steps 250
+ceiling t 420 s: slime 12883, holds 8 crystals, charge 674688 x 0.03, ceiling 22008 (landed 10905), upkeep x1.00
+behave risk t 600 s: energy 0 830, under 0.1 6640; news older than 150 steps 525
+ceiling t 600 s: slime 25186, holds 9 crystals, charge 705600 x 0.03, ceiling 23927 (landed 10905), upkeep x1.00
+t 600 s: mould 25186, soldiers 0, bank 2000, harvested 0, rendered 0, shots 346, killed 1576, took 50%, crystals left 1.000
+== cut-Trunk-1796057740-carry (depth 3) exit 0 secs 53
+spring_auto: K 1, density 0.1149 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.298e-5, least crystal_eat 0.0588
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 2066
+ceiling t 60 s: slime 38136, holds 8 crystals, charge 971008 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 120 s: energy 0 155, under 0.1 2621; news older than 150 steps 730
+ceiling t 120 s: slime 34710, holds 11 crystals, charge 1040128 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 3; news older than 150 steps 307
+ceiling t 240 s: slime 47003, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 290 s: energy 0 2, under 0.1 6; news older than 150 steps 277
+ceiling t 290 s: slime 51534, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 8; news older than 150 steps 616
+ceiling t 310 s: slime 30328, holds 11 crystals, charge 1078144 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 360 s: energy 0 1, under 0.1 0; news older than 150 steps 346
+ceiling t 360 s: slime 36225, holds 10 crystals, charge 1014208 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 420 s: energy 0 1, under 0.1 2; news older than 150 steps 393
+ceiling t 420 s: slime 43680, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 600 s: energy 0 44, under 0.1 2573; news older than 150 steps 213
+ceiling t 600 s: slime 56387, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+t 600 s: mould 56387, soldiers 0, bank 2000, harvested 0, rendered 0, shots 106, killed 531, took 50%, crystals left 1.000
+== cut-Trunk-1796057741-carry (depth 3) exit 0 secs 61
+spring_auto: K 1, density 0.0852 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.703e-5, least crystal_eat 0.0436
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 58
+ceiling t 60 s: slime 43771, holds 9 crystals, charge 1347296 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 120 s: energy 0 217, under 0.1 4075; news older than 150 steps 25
+ceiling t 120 s: slime 49284, holds 12 crystals, charge 1479104 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 240 s: energy 0 6, under 0.1 2460; news older than 150 steps 25
+ceiling t 240 s: slime 65878, holds 14 crystals, charge 1555424 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 290 s: energy 0 17, under 0.1 2283; news older than 150 steps 16
+ceiling t 290 s: slime 71690, holds 17 crystals, charge 1681440 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 714; news older than 150 steps 104
+ceiling t 310 s: slime 41958, holds 15 crystals, charge 1595488 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 1230; news older than 150 steps 57
+ceiling t 360 s: slime 51030, holds 14 crystals, charge 1555424 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 131; news older than 150 steps 35
+ceiling t 420 s: slime 60293, holds 15 crystals, charge 1601312 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 3258; news older than 150 steps 60
+ceiling t 600 s: slime 82114, holds 16 crystals, charge 1641376 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+t 600 s: mould 82114, soldiers 0, bank 2000, harvested 0, rendered 0, shots 284, killed 713, took 50%, crystals left 1.000
+== cut-Trunk-1796057742-carry (depth 3) exit 0 secs 56
+spring_auto: K 1, density 0.0866 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.732e-5, least crystal_eat 0.0554
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 863
+ceiling t 60 s: slime 34120, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 120 s: energy 0 115, under 0.1 2167; news older than 150 steps 288
+ceiling t 120 s: slime 27621, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 240 s: energy 0 1, under 0.1 1388; news older than 150 steps 161
+ceiling t 240 s: slime 38001, holds 11 crystals, charge 1393888 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 290 s: energy 0 81, under 0.1 1157; news older than 150 steps 311
+ceiling t 290 s: slime 42910, holds 16 crystals, charge 1576640 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 310 s: energy 0 2, under 0.1 526; news older than 150 steps 279
+ceiling t 310 s: slime 26819, holds 13 crystals, charge 1493152 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 394; news older than 150 steps 192
+ceiling t 360 s: slime 33383, holds 12 crystals, charge 1436512 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 1; news older than 150 steps 281
+ceiling t 420 s: slime 42190, holds 17 crystals, charge 1589600 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 431
+ceiling t 600 s: slime 61621, holds 17 crystals, charge 1589600 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+t 600 s: mould 61621, soldiers 0, bank 2000, harvested 0, rendered 0, shots 674, killed 1787, took 50%, crystals left 1.000
+== cut-Trunk-1796057743-carry (depth 3) exit 0 secs 60
+spring_auto: K 1, density 0.0613 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.226e-5, least crystal_eat 0.0314
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 804
+ceiling t 60 s: slime 32410, holds 9 crystals, charge 1513280 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 910; news older than 150 steps 111
+ceiling t 120 s: slime 40244, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 240 s: energy 0 79, under 0.1 817; news older than 150 steps 43
+ceiling t 240 s: slime 55594, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 290 s: energy 0 61, under 0.1 713; news older than 150 steps 27
+ceiling t 290 s: slime 60458, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 310 s: energy 0 4, under 0.1 325; news older than 150 steps 62
+ceiling t 310 s: slime 36542, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 360 s: energy 0 2, under 0.1 97; news older than 150 steps 1096
+ceiling t 360 s: slime 42838, holds 11 crystals, charge 2002176 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 20
+ceiling t 420 s: slime 50527, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 1039; news older than 150 steps 2
+ceiling t 600 s: slime 66380, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+t 600 s: mould 66380, soldiers 0, bank 2000, harvested 0, rendered 0, shots 218, killed 1376, took 50%, crystals left 1.000
+== cut-Swarmer-1796057740-carry (depth 5) exit 0 secs 50
+spring_auto: K 1, density 0.0698 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.396e-5, least crystal_eat 0.0357
+behave risk t 60 s: energy 0 0, under 0.1 808; news older than 150 steps 838
+ceiling t 60 s: slime 48428, holds 12 crystals, charge 2281824 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 120 s: energy 0 512, under 0.1 4057; news older than 150 steps 418
+ceiling t 120 s: slime 57604, holds 13 crystals, charge 2300640 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 240 s: energy 0 2, under 0.1 1011; news older than 150 steps 413
+ceiling t 240 s: slime 75102, holds 13 crystals, charge 2300640 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 290 s: energy 0 77, under 0.1 769; news older than 150 steps 134
+ceiling t 290 s: slime 81923, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 1216; news older than 150 steps 239
+ceiling t 310 s: slime 48671, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 426; news older than 150 steps 310
+ceiling t 360 s: slime 57657, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 420 s: energy 0 6, under 0.1 1428; news older than 150 steps 232
+ceiling t 420 s: slime 68242, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 600 s: energy 0 349, under 0.1 7420; news older than 150 steps 63
+ceiling t 600 s: slime 84547, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+t 600 s: mould 84547, soldiers 0, bank 2000, harvested 0, rendered 0, shots 110, killed 659, took 50%, crystals left 1.000
+== cut-Swarmer-1796057741-carry (depth 5) exit 0 secs 40
+spring_auto: K 1, density 0.0785 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.571e-5, least crystal_eat 0.0402
+behave risk t 60 s: energy 0 0, under 0.1 7709; news older than 150 steps 2414
+ceiling t 60 s: slime 50449, holds 8 crystals, charge 1980832 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 120 s: energy 0 333, under 0.1 3581; news older than 150 steps 232
+ceiling t 120 s: slime 53717, holds 11 crystals, charge 2385504 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 240 s: energy 0 378, under 0.1 2416; news older than 150 steps 40
+ceiling t 240 s: slime 68375, holds 11 crystals, charge 2404928 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 290 s: energy 0 149, under 0.1 2728; news older than 150 steps 113
+ceiling t 290 s: slime 73486, holds 11 crystals, charge 2385504 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 310 s: energy 0 30, under 0.1 1424; news older than 150 steps 161
+ceiling t 310 s: slime 43838, holds 10 crystals, charge 2367168 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 1128; news older than 150 steps 98
+ceiling t 360 s: slime 51680, holds 10 crystals, charge 2367168 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 420 s: energy 0 1, under 0.1 1747; news older than 150 steps 132
+ceiling t 420 s: slime 60855, holds 10 crystals, charge 2367168 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 600 s: energy 0 379, under 0.1 8660; news older than 150 steps 18
+ceiling t 600 s: slime 76282, holds 11 crystals, charge 2385504 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+t 600 s: mould 76282, soldiers 0, bank 2000, harvested 0, rendered 0, shots 138, killed 281, took 50%, crystals left 1.000
+== cut-Swarmer-1796057742-carry (depth 5) exit 0 secs 49
+spring_auto: K 1, density 0.0536 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.073e-5, least crystal_eat 0.0275
+behave risk t 60 s: energy 0 0, under 0.1 18; news older than 150 steps 55
+ceiling t 60 s: slime 57542, holds 14 crystals, charge 2944064 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 120 s: energy 0 286, under 0.1 3911; news older than 150 steps 14
+ceiling t 120 s: slime 69192, holds 20 crystals, charge 3329664 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 240 s: energy 0 31, under 0.1 1825; news older than 150 steps 14
+ceiling t 240 s: slime 91634, holds 21 crystals, charge 3443584 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 1624; news older than 150 steps 21
+ceiling t 290 s: slime 99762, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 132; news older than 150 steps 29
+ceiling t 310 s: slime 63620, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 18
+ceiling t 360 s: slime 73226, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 79
+ceiling t 420 s: slime 84892, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 600 s: energy 0 41, under 0.1 3270; news older than 150 steps 52
+ceiling t 600 s: slime 107440, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+t 600 s: mould 107440, soldiers 0, bank 2000, harvested 0, rendered 0, shots 114, killed 654, took 50%, crystals left 1.000
+== cut-Swarmer-1796057743-carry (depth 5) exit 0 secs 51
+spring_auto: K 1, density 0.0457 walkers a charge, upkeep 2.000e-4 a fine step, spring 9.134e-6, least crystal_eat 0.0292
+behave risk t 60 s: energy 0 0, under 0.1 65; news older than 150 steps 456
+ceiling t 60 s: slime 55479, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 120 s: energy 0 10, under 0.1 109; news older than 150 steps 342
+ceiling t 120 s: slime 70434, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 55; news older than 150 steps 469
+ceiling t 240 s: slime 93729, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 290 s: energy 0 3, under 0.1 1553; news older than 150 steps 325
+ceiling t 290 s: slime 99860, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 310 s: energy 0 6, under 0.1 757; news older than 150 steps 438
+ceiling t 310 s: slime 63391, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 285; news older than 150 steps 205
+ceiling t 360 s: slime 73409, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 371
+ceiling t 420 s: slime 85760, holds 21 crystals, charge 3664224 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 600 s: energy 0 203, under 0.1 1569; news older than 150 steps 180
+ceiling t 600 s: slime 107767, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+t 600 s: mould 107767, soldiers 0, bank 2000, harvested 0, rendered 0, shots 85, killed 374, took 50%, crystals left 1.000
+== cut-Sporer-1796057740-carry (depth 7) exit 0 secs 77
+spring_auto: K 1, density 0.1231 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.463e-5, least crystal_eat 0.0788
+behave risk t 60 s: energy 0 6683, under 0.1 17681; news older than 150 steps 641
+ceiling t 60 s: slime 95472, holds 19 crystals, charge 2753664 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 120 s: energy 0 534, under 0.1 5475; news older than 150 steps 420
+ceiling t 120 s: slime 80685, holds 21 crystals, charge 2798720 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 240 s: energy 0 141, under 0.1 3004; news older than 150 steps 612
+ceiling t 240 s: slime 94327, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 290 s: energy 0 60, under 0.1 2372; news older than 150 steps 569
+ceiling t 290 s: slime 100555, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 310 s: energy 0 94, under 0.1 986; news older than 150 steps 484
+ceiling t 310 s: slime 56883, holds 20 crystals, charge 2786432 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 360 s: energy 0 1, under 0.1 341; news older than 150 steps 786
+ceiling t 360 s: slime 68098, holds 19 crystals, charge 2769152 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 823; news older than 150 steps 935
+ceiling t 420 s: slime 82507, holds 20 crystals, charge 2784608 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 600 s: energy 0 270, under 0.1 2753; news older than 150 steps 724
+ceiling t 600 s: slime 108855, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+t 600 s: mould 108855, soldiers 0, bank 2000, harvested 0, rendered 0, shots 124, killed 211, took 50%, crystals left 1.000
+== cut-Sporer-1796057741-carry (depth 7) exit 0 secs 78
+spring_auto: K 1, density 0.0956 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.911e-5, least crystal_eat 0.0489
+behave risk t 60 s: energy 0 5, under 0.1 16849; news older than 150 steps 179
+ceiling t 60 s: slime 99456, holds 27 crystals, charge 3214176 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 120 s: energy 0 36, under 0.1 3346; news older than 150 steps 173
+ceiling t 120 s: slime 111323, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 240 s: energy 0 100, under 0.1 2151; news older than 150 steps 123
+ceiling t 240 s: slime 149149, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 290 s: energy 0 38, under 0.1 3283; news older than 150 steps 150
+ceiling t 290 s: slime 160889, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 310 s: energy 0 46, under 0.1 1742; news older than 150 steps 196
+ceiling t 310 s: slime 96580, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 360 s: energy 0 69, under 0.1 896; news older than 150 steps 342
+ceiling t 360 s: slime 114333, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 1477; news older than 150 steps 246
+ceiling t 420 s: slime 134925, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 600 s: energy 0 269, under 0.1 7040; news older than 150 steps 124
+ceiling t 600 s: slime 177033, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+t 600 s: mould 177033, soldiers 0, bank 2000, harvested 0, rendered 0, shots 135, killed 183, took 50%, crystals left 1.000
+== cut-Sporer-1796057742-carry (depth 7) exit 0 secs 76
+spring_auto: K 1, density 0.1156 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.313e-5, least crystal_eat 0.0740
+behave risk t 60 s: energy 0 8618, under 0.1 18275; news older than 150 steps 340
+ceiling t 60 s: slime 100674, holds 18 crystals, charge 2862848 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 120 s: energy 0 165, under 0.1 5490; news older than 150 steps 304
+ceiling t 120 s: slime 95371, holds 21 crystals, charge 2921472 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 240 s: energy 0 651, under 0.1 10130; news older than 150 steps 2110
+ceiling t 240 s: slime 118910, holds 20 crystals, charge 2903136 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 290 s: energy 0 472, under 0.1 11413; news older than 150 steps 188
+ceiling t 290 s: slime 121169, holds 20 crystals, charge 2903136 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 310 s: energy 0 272, under 0.1 5217; news older than 150 steps 182
+ceiling t 310 s: slime 69805, holds 20 crystals, charge 2903136 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 360 s: energy 0 1, under 0.1 3749; news older than 150 steps 262
+ceiling t 360 s: slime 85306, holds 20 crystals, charge 2898528 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 420 s: energy 0 5, under 0.1 4271; news older than 150 steps 214
+ceiling t 420 s: slime 103530, holds 20 crystals, charge 2898528 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 600 s: energy 0 864, under 0.1 15052; news older than 150 steps 957
+ceiling t 600 s: slime 127461, holds 22 crystals, charge 2936928 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+t 600 s: mould 127461, soldiers 0, bank 2000, harvested 0, rendered 0, shots 82, killed 233, took 50%, crystals left 1.000
+== cut-Sporer-1796057743-carry (depth 7) exit 0 secs 80
+spring_auto: K 1, density 0.1706 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.412e-5, least crystal_eat 0.0874
+behave risk t 60 s: energy 0 2256, under 0.1 23564; news older than 150 steps 1128
+ceiling t 60 s: slime 128561, holds 25 crystals, charge 2597376 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 120 s: energy 0 305, under 0.1 7019; news older than 150 steps 913
+ceiling t 120 s: slime 124343, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 240 s: energy 0 239, under 0.1 5600; news older than 150 steps 788
+ceiling t 240 s: slime 143437, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 290 s: energy 0 305, under 0.1 5239; news older than 150 steps 864
+ceiling t 290 s: slime 145825, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 310 s: energy 0 87, under 0.1 2556; news older than 150 steps 674
+ceiling t 310 s: slime 89620, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 360 s: energy 0 6, under 0.1 1608; news older than 150 steps 989
+ceiling t 360 s: slime 104015, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 420 s: energy 0 9, under 0.1 2072; news older than 150 steps 1022
+ceiling t 420 s: slime 121180, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 600 s: energy 0 68, under 0.1 2284; news older than 150 steps 947
+ceiling t 600 s: slime 149590, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+t 600 s: mould 149590, soldiers 0, bank 2000, harvested 0, rendered 0, shots 138, killed 265, took 50%, crystals left 1.000
+== cut-Grudge-1796057740-carry (depth 10) exit 0 secs 98
+spring_auto: K 1, density 0.1397 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.794e-5, least crystal_eat 0.0894
+behave risk t 60 s: energy 0 657, under 0.1 7447; news older than 150 steps 399
+ceiling t 60 s: slime 79643, holds 17 crystals, charge 2587808 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 120 s: energy 0 173, under 0.1 2934; news older than 150 steps 538
+ceiling t 120 s: slime 86581, holds 18 crystals, charge 2620704 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 240 s: energy 0 325, under 0.1 7416; news older than 150 steps 1019
+ceiling t 240 s: slime 101654, holds 19 crystals, charge 2660064 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 290 s: energy 0 246, under 0.1 6768; news older than 150 steps 1258
+ceiling t 290 s: slime 107068, holds 20 crystals, charge 2699424 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 310 s: energy 0 100, under 0.1 3571; news older than 150 steps 1006
+ceiling t 310 s: slime 63196, holds 19 crystals, charge 2660064 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 360 s: energy 0 27, under 0.1 2968; news older than 150 steps 757
+ceiling t 360 s: slime 73134, holds 19 crystals, charge 2660064 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 420 s: energy 0 186, under 0.1 2394; news older than 150 steps 1276
+ceiling t 420 s: slime 86622, holds 20 crystals, charge 2699424 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 600 s: energy 0 238, under 0.1 2952; news older than 150 steps 805
+ceiling t 600 s: slime 121604, holds 20 crystals, charge 2699424 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+t 600 s: mould 121604, soldiers 0, bank 2000, harvested 0, rendered 0, shots 119, killed 98, took 50%, crystals left 1.000
+== cut-Grudge-1796057741-carry (depth 10) exit 0 secs 99
+spring_auto: K 1, density 0.3887 walkers a charge, upkeep 2.000e-4 a fine step, spring 7.774e-5, least crystal_eat 0.2488
+behave risk t 60 s: energy 0 443, under 0.1 3406; news older than 150 steps 1610
+ceiling t 60 s: slime 58115, holds 10 crystals, charge 1439104 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 120 s: energy 0 150, under 0.1 2098; news older than 150 steps 2402
+ceiling t 120 s: slime 66300, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 240 s: energy 0 22, under 0.1 2328; news older than 150 steps 2272
+ceiling t 240 s: slime 78978, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 290 s: energy 0 407, under 0.1 5174; news older than 150 steps 2898
+ceiling t 290 s: slime 81413, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 310 s: energy 0 52, under 0.1 2489; news older than 150 steps 5652
+ceiling t 310 s: slime 48849, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 360 s: energy 0 35, under 0.1 2064; news older than 150 steps 3021
+ceiling t 360 s: slime 55733, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 420 s: energy 0 41, under 0.1 2037; news older than 150 steps 3633
+ceiling t 420 s: slime 62048, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 600 s: energy 0 68, under 0.1 3925; news older than 150 steps 3833
+ceiling t 600 s: slime 73342, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+t 600 s: mould 73342, soldiers 0, bank 2000, harvested 0, rendered 0, shots 66, killed 132, took 50%, crystals left 1.000
+== cut-Grudge-1796057742-carry (depth 10) exit 0 secs 98
+spring_auto: K 1, density 0.3051 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.102e-5, least crystal_eat 0.1562
+behave risk t 60 s: energy 0 712, under 0.1 3086; news older than 150 steps 1317
+ceiling t 60 s: slime 45343, holds 9 crystals, charge 1029696 x 0.31, ceiling 314184 (landed 105143), upkeep x1.00
+behave risk t 120 s: energy 0 163, under 0.1 514; news older than 150 steps 3185
+ceiling t 120 s: slime 51651, holds 9 crystals, charge 1029696 x 0.31, ceiling 314184 (landed 105143), upkeep x1.00
+behave risk t 240 s: energy 0 70, under 0.1 2520; news older than 150 steps 1875
+ceiling t 240 s: slime 63257, holds 11 crystals, charge 1067328 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+behave risk t 290 s: energy 0 114, under 0.1 3149; news older than 150 steps 1467
+ceiling t 290 s: slime 68843, holds 12 crystals, charge 1286592 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+behave risk t 310 s: energy 0 75, under 0.1 1680; news older than 150 steps 2122
+ceiling t 310 s: slime 43084, holds 12 crystals, charge 1286592 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+behave risk t 360 s: energy 0 101, under 0.1 2537; news older than 150 steps 1934
+ceiling t 360 s: slime 52315, holds 12 crystals, charge 1286592 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+behave risk t 420 s: energy 0 129, under 0.1 2180; news older than 150 steps 2186
+ceiling t 420 s: slime 62162, holds 12 crystals, charge 1286592 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+behave risk t 600 s: energy 0 366, under 0.1 3493; news older than 150 steps 818
+ceiling t 600 s: slime 88079, holds 14 crystals, charge 1378368 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+t 600 s: mould 88079, soldiers 0, bank 2000, harvested 0, rendered 0, shots 90, killed 263, took 50%, crystals left 1.000
+== cut-Grudge-1796057743-carry (depth 10) exit 0 secs 105
+spring_auto: K 1, density 0.1509 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.018e-5, least crystal_eat 0.0773
+behave risk t 60 s: energy 0 117, under 0.1 2803; news older than 150 steps 854
+ceiling t 60 s: slime 78298, holds 22 crystals, charge 2785536 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 120 s: energy 0 48, under 0.1 1276; news older than 150 steps 1270
+ceiling t 120 s: slime 91473, holds 23 crystals, charge 2798944 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 240 s: energy 0 726, under 0.1 5980; news older than 150 steps 917
+ceiling t 240 s: slime 124426, holds 31 crystals, charge 2974944 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 290 s: energy 0 123, under 0.1 2466; news older than 150 steps 1212
+ceiling t 290 s: slime 132356, holds 30 crystals, charge 2954336 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 310 s: energy 0 4, under 0.1 1122; news older than 150 steps 1262
+ceiling t 310 s: slime 74853, holds 27 crystals, charge 2890464 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 360 s: energy 0 17, under 0.1 849; news older than 150 steps 933
+ceiling t 360 s: slime 88601, holds 29 crystals, charge 2911136 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 420 s: energy 0 50, under 0.1 1139; news older than 150 steps 1724
+ceiling t 420 s: slime 104268, holds 27 crystals, charge 2876864 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 600 s: energy 0 107, under 0.1 4175; news older than 150 steps 1795
+ceiling t 600 s: slime 139689, holds 33 crystals, charge 2995936 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+t 600 s: mould 139689, soldiers 0, bank 2000, harvested 0, rendered 0, shots 78, killed 100, took 50%, crystals left 1.000
+== drain-Drifter-1796057740-carry (depth 1) exit 0 secs 30
+spring_auto: K 1, density 0.0519 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.039e-5, least crystal_eat 0.0266
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 163
+ceiling t 60 s: slime 22622, holds 10 crystals, charge 1419232 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 56
+ceiling t 120 s: slime 25182, holds 10 crystals, charge 1420800 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 1; news older than 150 steps 114
+ceiling t 240 s: slime 31798, holds 10 crystals, charge 1419232 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 40
+ceiling t 290 s: slime 35126, holds 11 crystals, charge 1445472 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 544
+ceiling t 310 s: slime 36214, holds 11 crystals, charge 1084896 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 46
+ceiling t 360 s: slime 38753, holds 10 crystals, charge 1084896 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 75
+ceiling t 420 s: slime 41055, holds 10 crystals, charge 1084896 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+behave risk t 600 s: energy 0 77, under 0.1 4351; news older than 150 steps 74
+ceiling t 600 s: slime 43651, holds 10 crystals, charge 1084896 x 0.05, ceiling 56316 (landed 18772), upkeep x1.00
+t 600 s: mould 43651, soldiers 0, bank 2000, harvested 0, rendered 0, shots 1067, killed 8208, took 0%, crystals left 0.751
+== drain-Drifter-1796057741-carry (depth 1) exit 0 secs 30
+spring_auto: K 1, density 0.0432 walkers a charge, upkeep 2.000e-4 a fine step, spring 8.640e-6, least crystal_eat 0.0221
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 344
+ceiling t 60 s: slime 21580, holds 5 crystals, charge 1449792 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 120 s: energy 0 43, under 0.1 698; news older than 150 steps 30
+ceiling t 120 s: slime 20106, holds 4 crystals, charge 1393152 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 1; news older than 150 steps 113
+ceiling t 240 s: slime 24315, holds 8 crystals, charge 1638272 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 104
+ceiling t 290 s: slime 26996, holds 7 crystals, charge 1588928 x 0.04, ceiling 54462 (landed 18154), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 9030
+ceiling t 310 s: slime 27628, holds 8 crystals, charge 1044864 x 0.04, ceiling 45139 (landed 18154), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 2; news older than 150 steps 98
+ceiling t 360 s: slime 27529, holds 7 crystals, charge 1044864 x 0.04, ceiling 45139 (landed 18154), upkeep x1.00
+behave risk t 420 s: energy 0 2, under 0.1 1; news older than 150 steps 58
+ceiling t 420 s: slime 27767, holds 8 crystals, charge 1087488 x 0.04, ceiling 46980 (landed 18154), upkeep x1.00
+behave risk t 600 s: energy 0 659, under 0.1 0; news older than 150 steps 757
+ceiling t 600 s: slime 29991, holds 8 crystals, charge 1087488 x 0.04, ceiling 46980 (landed 18154), upkeep x1.00
+t 600 s: mould 29991, soldiers 0, bank 2000, harvested 0, rendered 0, shots 919, killed 8699, took 0%, crystals left 0.647
+== drain-Drifter-1796057742-carry (depth 1) exit 0 secs 31
+spring_auto: K 1, density 0.0650 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.300e-5, least crystal_eat 0.0416
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 564
+ceiling t 60 s: slime 19988, holds 9 crystals, charge 946560 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 11; news older than 150 steps 95
+ceiling t 120 s: slime 22208, holds 10 crystals, charge 967168 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 0; news older than 150 steps 73
+ceiling t 240 s: slime 24551, holds 10 crystals, charge 967168 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 60
+ceiling t 290 s: slime 26097, holds 10 crystals, charge 967168 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 8233
+ceiling t 310 s: slime 26284, holds 11 crystals, charge 556736 x 0.07, ceiling 36192 (landed 16464), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 4508
+ceiling t 360 s: slime 24087, holds 8 crystals, charge 477952 x 0.07, ceiling 31070 (landed 16464), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 4; news older than 150 steps 2220
+ceiling t 420 s: slime 25091, holds 9 crystals, charge 510848 x 0.07, ceiling 33209 (landed 16464), upkeep x1.00
+behave risk t 600 s: energy 0 643, under 0.1 0; news older than 150 steps 653
+ceiling t 600 s: slime 30537, holds 10 crystals, charge 556736 x 0.07, ceiling 36192 (landed 16464), upkeep x1.00
+t 600 s: mould 30537, soldiers 0, bank 2000, harvested 0, rendered 0, shots 1772, killed 15456, took 0%, crystals left 0.550
+== drain-Drifter-1796057743-carry (depth 1) exit 0 secs 29
+spring_auto: K 1, density 0.0392 walkers a charge, upkeep 2.000e-4 a fine step, spring 7.837e-6, least crystal_eat 0.0251
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 442
+ceiling t 60 s: slime 19706, holds 6 crystals, charge 1913472 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 145; news older than 150 steps 244
+ceiling t 120 s: slime 18841, holds 5 crystals, charge 1898016 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 1; news older than 150 steps 140
+ceiling t 240 s: slime 21939, holds 6 crystals, charge 1912128 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 290 s: energy 0 1, under 0.1 4; news older than 150 steps 122
+ceiling t 290 s: slime 23707, holds 5 crystals, charge 1898016 x 0.04, ceiling 52320 (landed 17440), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 4; news older than 150 steps 118
+ceiling t 310 s: slime 24465, holds 5 crystals, charge 584096 x 0.04, ceiling 23095 (landed 17440), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 182
+ceiling t 360 s: slime 25928, holds 5 crystals, charge 598208 x 0.04, ceiling 23095 (landed 17440), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 178
+ceiling t 420 s: slime 26751, holds 5 crystals, charge 598208 x 0.04, ceiling 23095 (landed 17440), upkeep x1.00
+behave risk t 600 s: energy 0 175, under 0.1 2715; news older than 150 steps 73
+ceiling t 600 s: slime 22752, holds 6 crystals, charge 613664 x 0.04, ceiling 24047 (landed 17440), upkeep x1.00
+t 600 s: mould 22752, soldiers 0, bank 2000, harvested 0, rendered 0, shots 1070, killed 8365, took 0%, crystals left 0.318
+== drain-Sprawler-1796057740-carry (depth 2) exit 0 secs 12
+spring_auto: K 1, density 0.0333 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.654e-6, least crystal_eat 0.0170
+behave risk t 60 s: energy 0 122, under 0.1 234; news older than 150 steps 102
+ceiling t 60 s: slime 8050, holds 5 crystals, charge 343808 x 0.03, ceiling 11438 (landed 10351), upkeep x1.00
+behave risk t 120 s: energy 0 119, under 0.1 1139; news older than 150 steps 850
+ceiling t 120 s: slime 3252, holds 3 crystals, charge 753280 x 0.03, ceiling 25060 (landed 10351), upkeep x1.00
+== drain-Sprawler-1796057741-carry (depth 2) exit 0 secs 31
+spring_auto: K 1, density 0.0471 walkers a charge, upkeep 2.000e-4 a fine step, spring 9.430e-6, least crystal_eat 0.0302
+behave risk t 60 s: energy 0 0, under 0.1 1; news older than 150 steps 229
+ceiling t 60 s: slime 16160, holds 3 crystals, charge 1886592 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 120 s: energy 0 7, under 0.1 2200; news older than 150 steps 82
+ceiling t 120 s: slime 20909, holds 5 crystals, charge 1958880 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 240 s: energy 0 114, under 0.1 5789; news older than 150 steps 67
+ceiling t 240 s: slime 28751, holds 4 crystals, charge 1944768 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 290 s: energy 0 1177, under 0.1 7874; news older than 150 steps 42
+ceiling t 290 s: slime 30598, holds 4 crystals, charge 1944768 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 310 s: energy 0 666, under 0.1 8591; news older than 150 steps 78
+ceiling t 310 s: slime 29011, holds 4 crystals, charge 360768 x 0.05, ceiling 27560 (landed 13452), upkeep x1.00
+behave risk t 360 s: energy 0 821, under 0.1 6696; news older than 150 steps 372
+ceiling t 360 s: slime 19077, holds 3 crystals, charge 372544 x 0.05, ceiling 18123 (landed 13452), upkeep x1.00
+behave risk t 420 s: energy 0 456, under 0.1 1204; news older than 150 steps 260
+ceiling t 420 s: slime 9484, holds 1 crystals, charge 285312 x 0.05, ceiling 13452 (landed 13452), upkeep x1.00
+behave risk t 600 s: energy 0 226, under 0.1 3344; news older than 150 steps 253
+ceiling t 600 s: slime 14785, holds 2 crystals, charge 309760 x 0.05, ceiling 14605 (landed 13452), upkeep x1.00
+t 600 s: mould 14785, soldiers 0, bank 2000, harvested 0, rendered 0, shots 100, killed 1002, took 0%, crystals left 0.227
+== drain-Sprawler-1796057742-carry (depth 2) exit 0 secs 39
+spring_auto: K 1, density 0.0270 walkers a charge, upkeep 2.000e-4 a fine step, spring 5.405e-6, least crystal_eat 0.0173
+behave risk t 60 s: energy 0 131, under 0.1 1130; news older than 150 steps 725
+ceiling t 60 s: slime 13531, holds 3 crystals, charge 757856 x 0.03, ceiling 20482 (landed 12021), upkeep x1.00
+behave risk t 120 s: energy 0 87, under 0.1 827; news older than 150 steps 116
+ceiling t 120 s: slime 16576, holds 5 crystals, charge 834976 x 0.03, ceiling 22567 (landed 12021), upkeep x1.00
+behave risk t 240 s: energy 0 26, under 0.1 623; news older than 150 steps 159
+ceiling t 240 s: slime 25915, holds 7 crystals, charge 894016 x 0.03, ceiling 24162 (landed 12021), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 1852; news older than 150 steps 16
+ceiling t 290 s: slime 30163, holds 7 crystals, charge 894016 x 0.03, ceiling 24162 (landed 12021), upkeep x1.00
+behave risk t 310 s: energy 0 72, under 0.1 3637; news older than 150 steps 1435
+ceiling t 310 s: slime 31563, holds 8 crystals, charge 1314752 x 0.03, ceiling 35533 (landed 12021), upkeep x1.00
+behave risk t 360 s: energy 0 730, under 0.1 8538; news older than 150 steps 186
+ceiling t 360 s: slime 31344, holds 7 crystals, charge 1314752 x 0.03, ceiling 35533 (landed 12021), upkeep x1.00
+behave risk t 420 s: energy 0 440, under 0.1 12344; news older than 150 steps 173
+ceiling t 420 s: slime 30980, holds 7 crystals, charge 1563872 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+behave risk t 600 s: energy 0 871, under 0.1 10718; news older than 150 steps 208
+ceiling t 600 s: slime 31061, holds 8 crystals, charge 1588544 x 0.03, ceiling 36063 (landed 12021), upkeep x1.00
+t 600 s: mould 31061, soldiers 0, bank 2000, harvested 0, rendered 0, shots 156, killed 1437, took 0%, crystals left 0.976
+== drain-Sprawler-1796057743-carry (depth 2) exit 0 secs 34
+spring_auto: K 1, density 0.0326 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.524e-6, least crystal_eat 0.0167
+behave risk t 60 s: energy 0 8, under 0.1 25; news older than 150 steps 598
+ceiling t 60 s: slime 12555, holds 2 crystals, charge 540864 x 0.03, ceiling 17643 (landed 10905), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 82; news older than 150 steps 297
+ceiling t 120 s: slime 15964, holds 5 crystals, charge 634816 x 0.03, ceiling 20708 (landed 10905), upkeep x1.00
+behave risk t 240 s: energy 0 3, under 0.1 2625; news older than 150 steps 270
+ceiling t 240 s: slime 20349, holds 6 crystals, charge 639296 x 0.03, ceiling 20854 (landed 10905), upkeep x1.00
+behave risk t 290 s: energy 0 20, under 0.1 4526; news older than 150 steps 166
+ceiling t 290 s: slime 20721, holds 10 crystals, charge 758336 x 0.03, ceiling 24737 (landed 10905), upkeep x1.00
+behave risk t 310 s: energy 0 469, under 0.1 6552; news older than 150 steps 873
+ceiling t 310 s: slime 20086, holds 8 crystals, charge 204288 x 0.03, ceiling 19082 (landed 10905), upkeep x1.00
+behave risk t 360 s: energy 0 7, under 0.1 5120; news older than 150 steps 361
+ceiling t 360 s: slime 15158, holds 12 crystals, charge 792640 x 0.03, ceiling 25856 (landed 10905), upkeep x1.00
+behave risk t 420 s: energy 0 460, under 0.1 5154; news older than 150 steps 404
+ceiling t 420 s: slime 10947, holds 12 crystals, charge 806080 x 0.03, ceiling 26294 (landed 10905), upkeep x1.00
+behave risk t 600 s: energy 0 21, under 0.1 2323; news older than 150 steps 358
+ceiling t 600 s: slime 5477, holds 3 crystals, charge 544576 x 0.03, ceiling 17764 (landed 10905), upkeep x1.00
+t 600 s: mould 5477, soldiers 0, bank 2000, harvested 0, rendered 0, shots 346, killed 1576, took 0%, crystals left 0.640
+== drain-Trunk-1796057740-carry (depth 3) exit 0 secs 51
+spring_auto: K 1, density 0.1149 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.298e-5, least crystal_eat 0.0588
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 2066
+ceiling t 60 s: slime 38136, holds 8 crystals, charge 971008 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 120 s: energy 0 155, under 0.1 2621; news older than 150 steps 730
+ceiling t 120 s: slime 34710, holds 11 crystals, charge 1040128 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 3; news older than 150 steps 307
+ceiling t 240 s: slime 47003, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 290 s: energy 0 2, under 0.1 6; news older than 150 steps 277
+ceiling t 290 s: slime 51534, holds 12 crystals, charge 1104064 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 15; news older than 150 steps 738
+ceiling t 310 s: slime 53017, holds 11 crystals, charge 676096 x 0.11, ceiling 77673 (landed 31710), upkeep x1.00
+behave risk t 360 s: energy 0 4, under 0.1 1225; news older than 150 steps 267
+ceiling t 360 s: slime 56875, holds 11 crystals, charge 702016 x 0.11, ceiling 80651 (landed 31710), upkeep x1.00
+behave risk t 420 s: energy 0 153, under 0.1 3111; news older than 150 steps 199
+ceiling t 420 s: slime 59553, holds 11 crystals, charge 702016 x 0.11, ceiling 80651 (landed 31710), upkeep x1.00
+behave risk t 600 s: energy 0 274, under 0.1 7556; news older than 150 steps 138
+ceiling t 600 s: slime 57072, holds 11 crystals, charge 702016 x 0.11, ceiling 80651 (landed 31710), upkeep x1.00
+t 600 s: mould 57072, soldiers 0, bank 2000, harvested 0, rendered 0, shots 106, killed 531, took 0%, crystals left 0.636
+== drain-Trunk-1796057741-carry (depth 3) exit 0 secs 52
+spring_auto: K 1, density 0.0852 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.703e-5, least crystal_eat 0.0436
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 58
+ceiling t 60 s: slime 43771, holds 9 crystals, charge 1347296 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 120 s: energy 0 217, under 0.1 4075; news older than 150 steps 25
+ceiling t 120 s: slime 49284, holds 12 crystals, charge 1479104 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 240 s: energy 0 6, under 0.1 2460; news older than 150 steps 25
+ceiling t 240 s: slime 65878, holds 14 crystals, charge 1555424 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 290 s: energy 0 17, under 0.1 2283; news older than 150 steps 16
+ceiling t 290 s: slime 71690, holds 17 crystals, charge 1681440 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 310 s: energy 0 17, under 0.1 2403; news older than 150 steps 91
+ceiling t 310 s: slime 74084, holds 16 crystals, charge 1233504 x 0.09, ceiling 105049 (landed 35799), upkeep x1.00
+behave risk t 360 s: energy 0 229, under 0.1 3736; news older than 150 steps 34
+ceiling t 360 s: slime 78414, holds 15 crystals, charge 1233504 x 0.09, ceiling 105049 (landed 35799), upkeep x1.00
+behave risk t 420 s: energy 0 231, under 0.1 4932; news older than 150 steps 65
+ceiling t 420 s: slime 80146, holds 14 crystals, charge 1193440 x 0.09, ceiling 101637 (landed 35799), upkeep x1.00
+behave risk t 600 s: energy 0 1034, under 0.1 6749; news older than 150 steps 9
+ceiling t 600 s: slime 68677, holds 14 crystals, charge 1193440 x 0.09, ceiling 101637 (landed 35799), upkeep x1.00
+t 600 s: mould 68677, soldiers 0, bank 2000, harvested 0, rendered 0, shots 284, killed 713, took 0%, crystals left 0.761
+== drain-Trunk-1796057742-carry (depth 3) exit 0 secs 52
+spring_auto: K 1, density 0.0866 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.732e-5, least crystal_eat 0.0554
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 863
+ceiling t 60 s: slime 34120, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 120 s: energy 0 115, under 0.1 2167; news older than 150 steps 288
+ceiling t 120 s: slime 27621, holds 3 crystals, charge 1151360 x 0.09, ceiling 99723 (landed 34420), upkeep x1.00
+behave risk t 240 s: energy 0 12, under 0.1 1904; news older than 150 steps 208
+ceiling t 240 s: slime 38042, holds 12 crystals, charge 1436512 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 290 s: energy 0 72, under 0.1 1302; news older than 150 steps 317
+ceiling t 290 s: slime 42885, holds 17 crystals, charge 1589600 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 310 s: energy 0 126, under 0.1 1006; news older than 150 steps 518
+ceiling t 310 s: slime 45406, holds 16 crystals, charge 868448 x 0.09, ceiling 75219 (landed 34420), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 437; news older than 150 steps 794
+ceiling t 360 s: slime 50714, holds 16 crystals, charge 899040 x 0.09, ceiling 77869 (landed 34420), upkeep x1.00
+behave risk t 420 s: energy 0 111, under 0.1 1654; news older than 150 steps 432
+ceiling t 420 s: slime 54801, holds 16 crystals, charge 899040 x 0.09, ceiling 77869 (landed 34420), upkeep x1.00
+behave risk t 600 s: energy 0 810, under 0.1 755; news older than 150 steps 772
+ceiling t 600 s: slime 54253, holds 16 crystals, charge 899040 x 0.09, ceiling 77869 (landed 34420), upkeep x1.00
+t 600 s: mould 54253, soldiers 0, bank 2000, harvested 0, rendered 0, shots 673, killed 1790, took 0%, crystals left 0.566
+== drain-Trunk-1796057743-carry (depth 3) exit 0 secs 52
+spring_auto: K 1, density 0.0613 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.226e-5, least crystal_eat 0.0314
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 804
+ceiling t 60 s: slime 32410, holds 9 crystals, charge 1513280 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 910; news older than 150 steps 111
+ceiling t 120 s: slime 40244, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 240 s: energy 0 79, under 0.1 817; news older than 150 steps 43
+ceiling t 240 s: slime 55594, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 290 s: energy 0 61, under 0.1 713; news older than 150 steps 27
+ceiling t 290 s: slime 60458, holds 12 crystals, charge 2039936 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 310 s: energy 0 40, under 0.1 615; news older than 150 steps 9
+ceiling t 310 s: slime 62123, holds 12 crystals, charge 1542784 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 360 s: energy 0 100, under 0.1 1540; news older than 150 steps 31
+ceiling t 360 s: slime 65471, holds 10 crystals, charge 1505024 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 420 s: energy 0 196, under 0.1 3701; news older than 150 steps 24
+ceiling t 420 s: slime 67014, holds 11 crystals, charge 1542784 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 600 s: energy 0 228, under 0.1 7829; news older than 150 steps 36
+ceiling t 600 s: slime 56111, holds 11 crystals, charge 1542784 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+t 600 s: mould 56111, soldiers 0, bank 2000, harvested 0, rendered 0, shots 218, killed 1376, took 0%, crystals left 0.756
+== drain-Swarmer-1796057740-carry (depth 5) exit 0 secs 58
+spring_auto: K 1, density 0.0698 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.396e-5, least crystal_eat 0.0357
+behave risk t 60 s: energy 0 0, under 0.1 808; news older than 150 steps 838
+ceiling t 60 s: slime 48428, holds 12 crystals, charge 2281824 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 120 s: energy 0 512, under 0.1 4057; news older than 150 steps 418
+ceiling t 120 s: slime 57604, holds 13 crystals, charge 2300640 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 240 s: energy 0 2, under 0.1 1011; news older than 150 steps 413
+ceiling t 240 s: slime 75102, holds 13 crystals, charge 2300640 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 290 s: energy 0 77, under 0.1 769; news older than 150 steps 134
+ceiling t 290 s: slime 81923, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 3058; news older than 150 steps 300
+ceiling t 310 s: slime 84268, holds 14 crystals, charge 1875264 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 360 s: energy 0 224, under 0.1 6624; news older than 150 steps 261
+ceiling t 360 s: slime 86745, holds 13 crystals, charge 1875264 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 420 s: energy 0 363, under 0.1 9871; news older than 150 steps 202
+ceiling t 420 s: slime 83837, holds 13 crystals, charge 1875264 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 600 s: energy 0 1218, under 0.1 8186; news older than 150 steps 73
+ceiling t 600 s: slime 72207, holds 13 crystals, charge 1875264 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+t 600 s: mould 72207, soldiers 0, bank 2000, harvested 0, rendered 0, shots 110, killed 659, took 0%, crystals left 0.808
+== drain-Swarmer-1796057741-carry (depth 5) exit 0 secs 57
+spring_auto: K 1, density 0.0785 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.571e-5, least crystal_eat 0.0402
+behave risk t 60 s: energy 0 0, under 0.1 7709; news older than 150 steps 2414
+ceiling t 60 s: slime 50449, holds 8 crystals, charge 1980832 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 120 s: energy 0 333, under 0.1 3581; news older than 150 steps 232
+ceiling t 120 s: slime 53717, holds 11 crystals, charge 2385504 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 240 s: energy 0 378, under 0.1 2416; news older than 150 steps 40
+ceiling t 240 s: slime 68375, holds 11 crystals, charge 2404928 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 290 s: energy 0 149, under 0.1 2728; news older than 150 steps 113
+ceiling t 290 s: slime 73486, holds 11 crystals, charge 2385504 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 310 s: energy 0 71, under 0.1 3632; news older than 150 steps 193
+ceiling t 310 s: slime 75890, holds 12 crystals, charge 1942496 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 360 s: energy 0 214, under 0.1 5088; news older than 150 steps 285
+ceiling t 360 s: slime 80397, holds 9 crystals, charge 1886400 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 420 s: energy 0 236, under 0.1 7136; news older than 150 steps 62
+ceiling t 420 s: slime 82366, holds 10 crystals, charge 1904736 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 600 s: energy 0 385, under 0.1 11000; news older than 150 steps 245
+ceiling t 600 s: slime 70640, holds 11 crystals, charge 1942496 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+t 600 s: mould 70640, soldiers 0, bank 2000, harvested 0, rendered 0, shots 138, killed 281, took 0%, crystals left 0.802
+== drain-Swarmer-1796057742-carry (depth 5) exit 0 secs 53
+spring_auto: K 1, density 0.0536 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.073e-5, least crystal_eat 0.0275
+behave risk t 60 s: energy 0 0, under 0.1 18; news older than 150 steps 55
+ceiling t 60 s: slime 57542, holds 14 crystals, charge 2944064 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 120 s: energy 0 286, under 0.1 3911; news older than 150 steps 14
+ceiling t 120 s: slime 69192, holds 20 crystals, charge 3329664 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 240 s: energy 0 31, under 0.1 1825; news older than 150 steps 14
+ceiling t 240 s: slime 91634, holds 21 crystals, charge 3443584 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 1624; news older than 150 steps 21
+ceiling t 290 s: slime 99762, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 310 s: energy 0 2, under 0.1 1003; news older than 150 steps 32
+ceiling t 310 s: slime 102771, holds 22 crystals, charge 2967360 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 5270; news older than 150 steps 1047
+ceiling t 360 s: slime 107105, holds 21 crystals, charge 2967360 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 420 s: energy 0 234, under 0.1 5718; news older than 150 steps 2312
+ceiling t 420 s: slime 105685, holds 21 crystals, charge 2967360 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 600 s: energy 0 1163, under 0.1 4043; news older than 150 steps 1120
+ceiling t 600 s: slime 106289, holds 21 crystals, charge 2967360 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+t 600 s: mould 106289, soldiers 0, bank 2000, harvested 0, rendered 0, shots 114, killed 654, took 0%, crystals left 0.843
+== drain-Swarmer-1796057743-carry (depth 5) exit 0 secs 49
+spring_auto: K 1, density 0.0457 walkers a charge, upkeep 2.000e-4 a fine step, spring 9.134e-6, least crystal_eat 0.0292
+behave risk t 60 s: energy 0 0, under 0.1 65; news older than 150 steps 456
+ceiling t 60 s: slime 55479, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 120 s: energy 0 10, under 0.1 109; news older than 150 steps 342
+ceiling t 120 s: slime 70434, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 55; news older than 150 steps 469
+ceiling t 240 s: slime 93729, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 290 s: energy 0 3, under 0.1 1553; news older than 150 steps 325
+ceiling t 290 s: slime 99860, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 310 s: energy 0 116, under 0.1 2037; news older than 150 steps 244
+ceiling t 310 s: slime 101935, holds 22 crystals, charge 3373344 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 360 s: energy 0 70, under 0.1 1494; news older than 150 steps 296
+ceiling t 360 s: slime 105432, holds 21 crystals, charge 3373344 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 420 s: energy 0 58, under 0.1 1638; news older than 150 steps 190
+ceiling t 420 s: slime 109968, holds 21 crystals, charge 3373344 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 600 s: energy 0 229, under 0.1 6098; news older than 150 steps 39
+ceiling t 600 s: slime 117219, holds 21 crystals, charge 3373344 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+t 600 s: mould 117219, soldiers 0, bank 2000, harvested 0, rendered 0, shots 85, killed 374, took 0%, crystals left 0.907
+== drain-Sporer-1796057740-carry (depth 7) exit 0 secs 75
+spring_auto: K 1, density 0.1231 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.463e-5, least crystal_eat 0.0788
+behave risk t 60 s: energy 0 6683, under 0.1 17681; news older than 150 steps 641
+ceiling t 60 s: slime 95472, holds 19 crystals, charge 2753664 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 120 s: energy 0 534, under 0.1 5475; news older than 150 steps 420
+ceiling t 120 s: slime 80685, holds 21 crystals, charge 2798720 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 240 s: energy 0 141, under 0.1 3004; news older than 150 steps 612
+ceiling t 240 s: slime 94327, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 290 s: energy 0 60, under 0.1 2372; news older than 150 steps 569
+ceiling t 290 s: slime 100555, holds 22 crystals, charge 2816000 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 310 s: energy 0 164, under 0.1 2643; news older than 150 steps 556
+ceiling t 310 s: slime 103494, holds 21 crystals, charge 1533344 x 0.12, ceiling 188810 (landed 86688), upkeep x1.00
+behave risk t 360 s: energy 0 495, under 0.1 5959; news older than 150 steps 476
+ceiling t 360 s: slime 108030, holds 21 crystals, charge 1548800 x 0.12, ceiling 190714 (landed 86688), upkeep x1.00
+behave risk t 420 s: energy 0 235, under 0.1 8148; news older than 150 steps 480
+ceiling t 420 s: slime 106685, holds 20 crystals, charge 1533344 x 0.12, ceiling 188810 (landed 86688), upkeep x1.00
+behave risk t 600 s: energy 0 436, under 0.1 12995; news older than 150 steps 834
+ceiling t 600 s: slime 85825, holds 21 crystals, charge 1548800 x 0.12, ceiling 190714 (landed 86688), upkeep x1.00
+t 600 s: mould 85825, soldiers 0, bank 2000, harvested 0, rendered 0, shots 124, killed 211, took 0%, crystals left 0.550
+== drain-Sporer-1796057741-carry (depth 7) exit 0 secs 79
+spring_auto: K 1, density 0.0956 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.911e-5, least crystal_eat 0.0489
+behave risk t 60 s: energy 0 5, under 0.1 16849; news older than 150 steps 179
+ceiling t 60 s: slime 99456, holds 27 crystals, charge 3214176 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 120 s: energy 0 36, under 0.1 3346; news older than 150 steps 173
+ceiling t 120 s: slime 111323, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 240 s: energy 0 100, under 0.1 2151; news older than 150 steps 123
+ceiling t 240 s: slime 149149, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 290 s: energy 0 38, under 0.1 3283; news older than 150 steps 150
+ceiling t 290 s: slime 160889, holds 32 crystals, charge 3340512 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 310 s: energy 0 251, under 0.1 3448; news older than 150 steps 139
+ceiling t 310 s: slime 164767, holds 32 crystals, charge 2926176 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 360 s: energy 0 243, under 0.1 5636; news older than 150 steps 126
+ceiling t 360 s: slime 173111, holds 31 crystals, charge 2926176 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 420 s: energy 0 267, under 0.1 7287; news older than 150 steps 153
+ceiling t 420 s: slime 178997, holds 31 crystals, charge 2926176 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 600 s: energy 0 1902, under 0.1 16329; news older than 150 steps 1738
+ceiling t 600 s: slime 179658, holds 31 crystals, charge 2926176 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+t 600 s: mould 179658, soldiers 0, bank 2000, harvested 0, rendered 0, shots 135, killed 183, took 0%, crystals left 0.876
+== drain-Sporer-1796057742-carry (depth 7) exit 0 secs 85
+spring_auto: K 1, density 0.1156 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.313e-5, least crystal_eat 0.0740
+behave risk t 60 s: energy 0 8618, under 0.1 18275; news older than 150 steps 340
+ceiling t 60 s: slime 100674, holds 18 crystals, charge 2862848 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 120 s: energy 0 165, under 0.1 5490; news older than 150 steps 304
+ceiling t 120 s: slime 95371, holds 21 crystals, charge 2921472 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 240 s: energy 0 651, under 0.1 10130; news older than 150 steps 2110
+ceiling t 240 s: slime 118910, holds 20 crystals, charge 2903136 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 290 s: energy 0 472, under 0.1 11413; news older than 150 steps 188
+ceiling t 290 s: slime 121169, holds 20 crystals, charge 2903136 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 310 s: energy 0 776, under 0.1 11787; news older than 150 steps 115
+ceiling t 310 s: slime 122363, holds 20 crystals, charge 2488800 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 360 s: energy 0 623, under 0.1 12825; news older than 150 steps 154
+ceiling t 360 s: slime 125626, holds 19 crystals, charge 2488800 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 420 s: energy 0 618, under 0.1 14339; news older than 150 steps 131
+ceiling t 420 s: slime 127045, holds 21 crystals, charge 2522592 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 600 s: energy 0 891, under 0.1 15743; news older than 150 steps 210
+ceiling t 600 s: slime 120889, holds 21 crystals, charge 2522592 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+t 600 s: mould 120889, soldiers 0, bank 2000, harvested 0, rendered 0, shots 82, killed 233, took 0%, crystals left 0.859
+== drain-Sporer-1796057743-carry (depth 7) exit 0 secs 89
+spring_auto: K 1, density 0.1706 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.412e-5, least crystal_eat 0.0874
+behave risk t 60 s: energy 0 2256, under 0.1 23564; news older than 150 steps 1128
+ceiling t 60 s: slime 128561, holds 25 crystals, charge 2597376 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 120 s: energy 0 305, under 0.1 7019; news older than 150 steps 913
+ceiling t 120 s: slime 124343, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 240 s: energy 0 239, under 0.1 5600; news older than 150 steps 788
+ceiling t 240 s: slime 143437, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 290 s: energy 0 305, under 0.1 5239; news older than 150 steps 864
+ceiling t 290 s: slime 145825, holds 26 crystals, charge 2627968 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 310 s: energy 0 174, under 0.1 4489; news older than 150 steps 845
+ceiling t 310 s: slime 146927, holds 26 crystals, charge 2267392 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 360 s: energy 0 504, under 0.1 4511; news older than 150 steps 825
+ceiling t 360 s: slime 151613, holds 25 crystals, charge 2267392 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 420 s: energy 0 127, under 0.1 4688; news older than 150 steps 727
+ceiling t 420 s: slime 156341, holds 25 crystals, charge 2267392 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 600 s: energy 0 360, under 0.1 9710; news older than 150 steps 819
+ceiling t 600 s: slime 164113, holds 25 crystals, charge 2267392 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+t 600 s: mould 164113, soldiers 0, bank 2000, harvested 0, rendered 0, shots 138, killed 265, took 0%, crystals left 0.863
+== drain-Grudge-1796057740-carry (depth 10) exit 0 secs 102
+spring_auto: K 1, density 0.1397 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.794e-5, least crystal_eat 0.0894
+behave risk t 60 s: energy 0 657, under 0.1 7447; news older than 150 steps 399
+ceiling t 60 s: slime 79643, holds 17 crystals, charge 2587808 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 120 s: energy 0 173, under 0.1 2934; news older than 150 steps 538
+ceiling t 120 s: slime 86581, holds 18 crystals, charge 2620704 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 240 s: energy 0 325, under 0.1 7416; news older than 150 steps 1019
+ceiling t 240 s: slime 101654, holds 19 crystals, charge 2660064 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 290 s: energy 0 246, under 0.1 6768; news older than 150 steps 1258
+ceiling t 290 s: slime 107068, holds 20 crystals, charge 2699424 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 310 s: energy 0 459, under 0.1 7314; news older than 150 steps 3346
+ceiling t 310 s: slime 109099, holds 20 crystals, charge 2146976 x 0.14, ceiling 299951 (landed 124089), upkeep x1.00
+behave risk t 360 s: energy 0 410, under 0.1 8004; news older than 150 steps 8237
+ceiling t 360 s: slime 107951, holds 19 crystals, charge 2146976 x 0.14, ceiling 299951 (landed 124089), upkeep x1.00
+behave risk t 420 s: energy 0 316, under 0.1 7951; news older than 150 steps 614
+ceiling t 420 s: slime 112130, holds 19 crystals, charge 2146976 x 0.14, ceiling 299951 (landed 124089), upkeep x1.00
+behave risk t 600 s: energy 0 1867, under 0.1 7211; news older than 150 steps 2665
+ceiling t 600 s: slime 118540, holds 27 crystals, charge 2954848 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+t 600 s: mould 118540, soldiers 0, bank 2000, harvested 0, rendered 0, shots 119, killed 98, took 0%, crystals left 0.845
+== drain-Grudge-1796057741-carry (depth 10) exit 0 secs 104
+spring_auto: K 1, density 0.3887 walkers a charge, upkeep 2.000e-4 a fine step, spring 7.774e-5, least crystal_eat 0.2488
+behave risk t 60 s: energy 0 443, under 0.1 3406; news older than 150 steps 1610
+ceiling t 60 s: slime 58115, holds 10 crystals, charge 1439104 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 120 s: energy 0 150, under 0.1 2098; news older than 150 steps 2402
+ceiling t 120 s: slime 66300, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 240 s: energy 0 22, under 0.1 2328; news older than 150 steps 2272
+ceiling t 240 s: slime 78978, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 290 s: energy 0 407, under 0.1 5174; news older than 150 steps 2898
+ceiling t 290 s: slime 81413, holds 9 crystals, charge 1402432 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 310 s: energy 0 267, under 0.1 5684; news older than 150 steps 19184
+ceiling t 310 s: slime 80824, holds 9 crystals, charge 939072 x 0.39, ceiling 365009 (landed 145327), upkeep x1.00
+behave risk t 360 s: energy 0 253, under 0.1 6235; news older than 150 steps 7530
+ceiling t 360 s: slime 71632, holds 8 crystals, charge 939072 x 0.39, ceiling 365009 (landed 145327), upkeep x1.00
+behave risk t 420 s: energy 0 214, under 0.1 5560; news older than 150 steps 4528
+ceiling t 420 s: slime 65437, holds 8 crystals, charge 939072 x 0.39, ceiling 365009 (landed 145327), upkeep x1.00
+behave risk t 600 s: energy 0 3591, under 0.1 4451; news older than 150 steps 5323
+ceiling t 600 s: slime 65244, holds 8 crystals, charge 939072 x 0.39, ceiling 365009 (landed 145327), upkeep x1.00
+t 600 s: mould 65244, soldiers 0, bank 2000, harvested 0, rendered 0, shots 66, killed 132, took 0%, crystals left 0.690
+== drain-Grudge-1796057742-carry (depth 10) exit 0 secs 100
+spring_auto: K 1, density 0.3051 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.102e-5, least crystal_eat 0.1562
+behave risk t 60 s: energy 0 712, under 0.1 3086; news older than 150 steps 1317
+ceiling t 60 s: slime 45343, holds 9 crystals, charge 1029696 x 0.31, ceiling 314184 (landed 105143), upkeep x1.00
+behave risk t 120 s: energy 0 163, under 0.1 514; news older than 150 steps 3185
+ceiling t 120 s: slime 51651, holds 9 crystals, charge 1029696 x 0.31, ceiling 314184 (landed 105143), upkeep x1.00
+behave risk t 240 s: energy 0 70, under 0.1 2520; news older than 150 steps 1875
+ceiling t 240 s: slime 63257, holds 11 crystals, charge 1067328 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+behave risk t 290 s: energy 0 114, under 0.1 3149; news older than 150 steps 1467
+ceiling t 290 s: slime 68843, holds 12 crystals, charge 1286592 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+behave risk t 310 s: energy 0 228, under 0.1 3480; news older than 150 steps 14476
+ceiling t 310 s: slime 70885, holds 12 crystals, charge 789440 x 0.31, ceiling 240876 (landed 105143), upkeep x1.00
+behave risk t 360 s: energy 0 281, under 0.1 5321; news older than 150 steps 7264
+ceiling t 360 s: slime 70770, holds 11 crystals, charge 789440 x 0.31, ceiling 240876 (landed 105143), upkeep x1.00
+behave risk t 420 s: energy 0 397, under 0.1 6197; news older than 150 steps 5520
+ceiling t 420 s: slime 71032, holds 11 crystals, charge 789440 x 0.31, ceiling 240876 (landed 105143), upkeep x1.00
+behave risk t 600 s: energy 0 2001, under 0.1 3670; news older than 150 steps 2442
+ceiling t 600 s: slime 82814, holds 13 crystals, charge 881216 x 0.31, ceiling 268879 (landed 105143), upkeep x1.00
+t 600 s: mould 82814, soldiers 0, bank 2000, harvested 0, rendered 0, shots 90, killed 263, took 0%, crystals left 0.639
+== drain-Grudge-1796057743-carry (depth 10) exit 0 secs 118
+spring_auto: K 1, density 0.1509 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.018e-5, least crystal_eat 0.0773
+behave risk t 60 s: energy 0 117, under 0.1 2803; news older than 150 steps 854
+ceiling t 60 s: slime 78298, holds 22 crystals, charge 2785536 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 120 s: energy 0 48, under 0.1 1276; news older than 150 steps 1270
+ceiling t 120 s: slime 91473, holds 23 crystals, charge 2798944 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 240 s: energy 0 726, under 0.1 5980; news older than 150 steps 917
+ceiling t 240 s: slime 124426, holds 31 crystals, charge 2974944 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 290 s: energy 0 123, under 0.1 2466; news older than 150 steps 1212
+ceiling t 290 s: slime 132356, holds 30 crystals, charge 2954336 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 310 s: energy 0 50, under 0.1 2981; news older than 150 steps 1380
+ceiling t 310 s: slime 136517, holds 34 crystals, charge 1529952 x 0.15, ceiling 230852 (landed 117431), upkeep x1.00
+behave risk t 360 s: energy 0 201, under 0.1 4487; news older than 150 steps 2055
+ceiling t 360 s: slime 145417, holds 32 crystals, charge 1490592 x 0.15, ceiling 224913 (landed 117431), upkeep x1.00
+behave risk t 420 s: energy 0 133, under 0.1 6014; news older than 150 steps 2716
+ceiling t 420 s: slime 151543, holds 32 crystals, charge 1503488 x 0.15, ceiling 226859 (landed 117431), upkeep x1.00
+behave risk t 600 s: energy 0 398, under 0.1 11074; news older than 150 steps 2405
+ceiling t 600 s: slime 141743, holds 34 crystals, charge 1563456 x 0.15, ceiling 235907 (landed 117431), upkeep x1.00
+t 600 s: mould 141743, soldiers 0, bank 2000, harvested 0, rendered 0, shots 78, killed 100, took 0%, crystals left 0.516
+== greedy-Drifter-1796057740-carry (depth 1) exit 0 secs 42
+spring_auto: K 1, density 0.0519 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.039e-5, least crystal_eat 0.0266
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 175
+ceiling t 60 s: slime 21174, holds 7 crystals, charge 936352 x 0.05, ceiling 48641 (landed 18772), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 1; news older than 150 steps 34
+ceiling t 120 s: slime 17241, holds 6 crystals, charge 561952 x 0.05, ceiling 29192 (landed 18772), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 0; news older than 150 steps 326
+ceiling t 240 s: slime 8974, holds 1 crystals, charge 412160 x 0.05, ceiling 21410 (landed 18772), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 388
+ceiling t 290 s: slime 9463, holds 2 crystals, charge 435104 x 0.05, ceiling 22602 (landed 18772), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 738
+ceiling t 310 s: slime 9618, holds 2 crystals, charge 435104 x 0.05, ceiling 22602 (landed 18772), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 263
+ceiling t 360 s: slime 7735, holds 1 crystals, charge 412160 x 0.05, ceiling 21410 (landed 18772), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 2; news older than 150 steps 425
+ceiling t 420 s: slime 8925, holds 1 crystals, charge 412160 x 0.05, ceiling 21410 (landed 18772), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 652
+ceiling t 600 s: slime 9381, holds 1 crystals, charge 412160 x 0.05, ceiling 21410 (landed 18772), upkeep x1.00
+t 600 s: mould 9381, soldiers 55, bank 293, harvested 18702, rendered 0, shots 8243, killed 26993, took 100%, crystals left 0.285; squad at 309.3,210.0
+== greedy-Drifter-1796057741-carry (depth 1) exit 0 secs 42
+spring_auto: K 1, density 0.0432 walkers a charge, upkeep 2.000e-4 a fine step, spring 8.640e-6, least crystal_eat 0.0221
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 359
+ceiling t 60 s: slime 19951, holds 5 crystals, charge 1086976 x 0.04, ceiling 46958 (landed 18154), upkeep x1.00
+behave risk t 120 s: energy 0 20, under 0.1 340; news older than 150 steps 24
+ceiling t 120 s: slime 14421, holds 5 crystals, charge 788540 x 0.04, ceiling 34066 (landed 18154), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 1; news older than 150 steps 149
+ceiling t 240 s: slime 13203, holds 1 crystals, charge 593408 x 0.04, ceiling 25636 (landed 18154), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 299
+ceiling t 290 s: slime 13470, holds 1 crystals, charge 593408 x 0.04, ceiling 25636 (landed 18154), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 308
+ceiling t 310 s: slime 13511, holds 1 crystals, charge 593408 x 0.04, ceiling 25636 (landed 18154), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 16; news older than 150 steps 177
+ceiling t 360 s: slime 13832, holds 1 crystals, charge 593408 x 0.04, ceiling 25636 (landed 18154), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 107
+ceiling t 420 s: slime 14037, holds 1 crystals, charge 593408 x 0.04, ceiling 25636 (landed 18154), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 197
+ceiling t 600 s: slime 14314, holds 1 crystals, charge 593408 x 0.04, ceiling 25636 (landed 18154), upkeep x1.00
+t 600 s: mould 14314, soldiers 50, bank 388, harvested 16795, rendered 0, shots 6366, killed 14233, took 100%, crystals left 0.353; squad at 239.5,58.9
+== greedy-Drifter-1796057742-carry (depth 1) exit 0 secs 39
+spring_auto: K 1, density 0.0650 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.300e-5, least crystal_eat 0.0416
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 605
+ceiling t 60 s: slime 16755, holds 7 crystals, charge 763063 x 0.07, ceiling 49392 (landed 16464), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 60; news older than 150 steps 89
+ceiling t 120 s: slime 14790, holds 6 crystals, charge 636656 x 0.07, ceiling 41387 (landed 16464), upkeep x1.00
+behave risk t 240 s: energy 0 1, under 0.1 4; news older than 150 steps 304
+ceiling t 240 s: slime 9150, holds 2 crystals, charge 476928 x 0.07, ceiling 31004 (landed 16464), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 335
+ceiling t 290 s: slime 8397, holds 1 crystals, charge 456320 x 0.07, ceiling 29664 (landed 16464), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 803
+ceiling t 310 s: slime 8250, holds 1 crystals, charge 456320 x 0.07, ceiling 29664 (landed 16464), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 60
+ceiling t 360 s: slime 7996, holds 1 crystals, charge 456320 x 0.07, ceiling 29664 (landed 16464), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 226
+ceiling t 420 s: slime 7639, holds 1 crystals, charge 456320 x 0.07, ceiling 29664 (landed 16464), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 0; news older than 150 steps 261
+ceiling t 600 s: slime 9006, holds 1 crystals, charge 456320 x 0.07, ceiling 29664 (landed 16464), upkeep x1.00
+t 600 s: mould 9006, soldiers 51, bank 81, harvested 16888, rendered 0, shots 5977, killed 21294, took 100%, crystals left 0.450; squad at 206.3,54.3
+== greedy-Drifter-1796057743-carry (depth 1) exit 0 secs 34
+spring_auto: K 1, density 0.0392 walkers a charge, upkeep 2.000e-4 a fine step, spring 7.837e-6, least crystal_eat 0.0251
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 550
+ceiling t 60 s: slime 15838, holds 5 crystals, charge 599552 x 0.04, ceiling 23494 (landed 17440), upkeep x1.00
+behave risk t 120 s: energy 0 1, under 0.1 104; news older than 150 steps 283
+ceiling t 120 s: slime 13203, holds 4 crystals, charge 584096 x 0.04, ceiling 22888 (landed 17440), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 1; news older than 150 steps 90
+ceiling t 240 s: slime 9850, holds 2 crystals, charge 458016 x 0.04, ceiling 17948 (landed 17440), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 2; news older than 150 steps 71
+ceiling t 290 s: slime 9531, holds 1 crystals, charge 445056 x 0.04, ceiling 17440 (landed 17440), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 87
+ceiling t 310 s: slime 7948, holds 1 crystals, charge 445056 x 0.04, ceiling 17440 (landed 17440), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 261
+ceiling t 360 s: slime 8831, holds 1 crystals, charge 445056 x 0.04, ceiling 17440 (landed 17440), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 1; news older than 150 steps 708
+ceiling t 420 s: slime 9367, holds 1 crystals, charge 445056 x 0.04, ceiling 17440 (landed 17440), upkeep x1.00
+behave risk t 600 s: energy 0 0, under 0.1 6; news older than 150 steps 339
+ceiling t 600 s: slime 11133, holds 1 crystals, charge 445056 x 0.04, ceiling 17440 (landed 17440), upkeep x1.00
+t 600 s: mould 11133, soldiers 40, bank 261, harvested 12664, rendered 0, shots 4845, killed 16301, took 100%, crystals left 0.231; squad at 161.1,199.8
+== greedy-Sprawler-1796057740-carry (depth 2) exit 0 secs 19
+spring_auto: K 1, density 0.0333 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.654e-6, least crystal_eat 0.0170
+behave risk t 60 s: energy 0 158, under 0.1 324; news older than 150 steps 200
+ceiling t 60 s: slime 6684, holds 3 crystals, charge 631424 x 0.03, ceiling 21006 (landed 10351), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 3; news older than 150 steps 5
+ceiling t 120 s: slime 1355, holds 2 crystals, charge 74452 x 0.03, ceiling 2477 (landed 10351), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 0; news older than 150 steps 1
+ceiling t 240 s: slime 509, holds 2 crystals, charge 137134 x 0.03, ceiling 4562 (landed 10351), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 0; news older than 150 steps 5
+ceiling t 290 s: slime 444, holds 2 crystals, charge 135794 x 0.03, ceiling 4518 (landed 10351), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 6
+ceiling t 310 s: slime 475, holds 1 crystals, charge 109560 x 0.03, ceiling 3645 (landed 10351), upkeep x1.00
+behave risk t 360 s: energy 0 1, under 0.1 2; news older than 150 steps 0
+ceiling t 360 s: slime 4, holds 0 crystals, charge 0 x 0.03, ceiling 4 (landed 10351), upkeep x1.00
+== greedy-Sprawler-1796057741-carry (depth 2) exit 0 secs 30
+spring_auto: K 1, density 0.0471 walkers a charge, upkeep 2.000e-4 a fine step, spring 9.430e-6, least crystal_eat 0.0302
+behave risk t 60 s: energy 0 3, under 0.1 16; news older than 150 steps 229
+ceiling t 60 s: slime 15741, holds 2 crystals, charge 1491278 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 120 s: energy 0 3, under 0.1 1; news older than 150 steps 126
+ceiling t 120 s: slime 19451, holds 2 crystals, charge 1491281 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 240 s: energy 0 792, under 0.1 4040; news older than 150 steps 184
+ceiling t 240 s: slime 24773, holds 4 crystals, charge 1572369 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 290 s: energy 0 486, under 0.1 6454; news older than 150 steps 72
+ceiling t 290 s: slime 26979, holds 5 crystals, charge 1580849 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 310 s: energy 0 149, under 0.1 6262; news older than 150 steps 57
+ceiling t 310 s: slime 27604, holds 5 crystals, charge 1580849 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 360 s: energy 0 478, under 0.1 7985; news older than 150 steps 94
+ceiling t 360 s: slime 29165, holds 5 crystals, charge 1554801 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 420 s: energy 0 702, under 0.1 7132; news older than 150 steps 48
+ceiling t 420 s: slime 25174, holds 6 crystals, charge 1607923 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+behave risk t 600 s: energy 0 874, under 0.1 9824; news older than 150 steps 117
+ceiling t 600 s: slime 27196, holds 2 crystals, charge 1486698 x 0.05, ceiling 40356 (landed 13452), upkeep x1.00
+t 600 s: mould 27196, soldiers 0, bank 235, harvested 1435, rendered 0, shots 602, killed 6312, took 100%, crystals left 0.813
+== greedy-Sprawler-1796057742-carry (depth 2) exit 0 secs 30
+spring_auto: K 1, density 0.0270 walkers a charge, upkeep 2.000e-4 a fine step, spring 5.405e-6, least crystal_eat 0.0173
+behave risk t 60 s: energy 0 229, under 0.1 1083; news older than 150 steps 1343
+ceiling t 60 s: slime 12129, holds 2 crystals, charge 911633 x 0.03, ceiling 24638 (landed 12021), upkeep x1.00
+behave risk t 120 s: energy 0 607, under 0.1 256; news older than 150 steps 150
+ceiling t 120 s: slime 13958, holds 4 crystals, charge 1211351 x 0.03, ceiling 32739 (landed 12021), upkeep x1.00
+behave risk t 240 s: energy 0 9, under 0.1 434; news older than 150 steps 151
+ceiling t 240 s: slime 20691, holds 3 crystals, charge 757856 x 0.03, ceiling 20482 (landed 12021), upkeep x1.00
+behave risk t 290 s: energy 0 0, under 0.1 3812; news older than 150 steps 13
+ceiling t 290 s: slime 24797, holds 5 crystals, charge 834976 x 0.03, ceiling 21141 (landed 12021), upkeep x1.00
+behave risk t 310 s: energy 0 215, under 0.1 7776; news older than 150 steps 1537
+ceiling t 310 s: slime 26523, holds 5 crystals, charge 834976 x 0.03, ceiling 21141 (landed 12021), upkeep x1.00
+behave risk t 360 s: energy 0 573, under 0.1 6403; news older than 150 steps 215
+ceiling t 360 s: slime 23431, holds 3 crystals, charge 757856 x 0.03, ceiling 22259 (landed 12021), upkeep x1.00
+behave risk t 420 s: energy 0 318, under 0.1 5832; news older than 150 steps 542
+ceiling t 420 s: slime 24965, holds 5 crystals, charge 834976 x 0.03, ceiling 22311 (landed 12021), upkeep x1.00
+behave risk t 600 s: energy 0 595, under 0.1 6061; news older than 150 steps 171
+ceiling t 600 s: slime 24742, holds 3 crystals, charge 754592 x 0.03, ceiling 23505 (landed 12021), upkeep x1.00
+t 600 s: mould 24742, soldiers 0, bank 374, harvested 1974, rendered 0, shots 671, killed 6711, took 100%, crystals left 0.856
+== greedy-Sprawler-1796057743-carry (depth 2) exit 0 secs 30
+spring_auto: K 1, density 0.0326 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.524e-6, least crystal_eat 0.0167
+behave risk t 60 s: energy 0 1, under 0.1 31; news older than 150 steps 420
+ceiling t 60 s: slime 10835, holds 1 crystals, charge 480768 x 0.03, ceiling 15683 (landed 10905), upkeep x1.00
+behave risk t 120 s: energy 0 4, under 0.1 60; news older than 150 steps 208
+ceiling t 120 s: slime 11977, holds 1 crystals, charge 480768 x 0.03, ceiling 15683 (landed 10905), upkeep x1.00
+behave risk t 240 s: energy 0 3, under 0.1 8; news older than 150 steps 326
+ceiling t 240 s: slime 2936, holds 2 crystals, charge 516087 x 0.03, ceiling 16835 (landed 10905), upkeep x1.00
+behave risk t 290 s: energy 0 2, under 0.1 140; news older than 150 steps 313
+ceiling t 290 s: slime 3323, holds 2 crystals, charge 516792 x 0.03, ceiling 16858 (landed 10905), upkeep x1.00
+behave risk t 310 s: energy 0 19, under 0.1 10; news older than 150 steps 644
+ceiling t 310 s: slime 3521, holds 1 crystals, charge 480768 x 0.03, ceiling 15683 (landed 10905), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 5; news older than 150 steps 166
+ceiling t 360 s: slime 4198, holds 1 crystals, charge 480768 x 0.03, ceiling 15683 (landed 10905), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 4; news older than 150 steps 168
+ceiling t 420 s: slime 5101, holds 1 crystals, charge 480768 x 0.03, ceiling 15683 (landed 10905), upkeep x1.00
+behave risk t 600 s: energy 0 1, under 0.1 4; news older than 150 steps 442
+ceiling t 600 s: slime 9058, holds 2 crystals, charge 501376 x 0.03, ceiling 16355 (landed 10905), upkeep x1.00
+t 600 s: mould 9058, soldiers 0, bank 21, harvested 6020, rendered 0, shots 2815, killed 17428, took 100%, crystals left 0.583
+== greedy-Trunk-1796057740-carry (depth 3) exit 0 secs 41
+spring_auto: K 1, density 0.1149 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.298e-5, least crystal_eat 0.0588
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 2602
+ceiling t 60 s: slime 36916, holds 7 crystals, charge 892484 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 120 s: energy 0 61, under 0.1 2263; news older than 150 steps 85
+ceiling t 120 s: slime 35229, holds 10 crystals, charge 1026756 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 240 s: energy 0 1, under 0.1 68; news older than 150 steps 486
+ceiling t 240 s: slime 48610, holds 11 crystals, charge 1063428 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 290 s: energy 0 7, under 0.1 7; news older than 150 steps 302
+ceiling t 290 s: slime 53195, holds 12 crystals, charge 1089348 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 310 s: energy 0 1, under 0.1 10; news older than 150 steps 521
+ceiling t 310 s: slime 55155, holds 12 crystals, charge 1089348 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 39; news older than 150 steps 248
+ceiling t 360 s: slime 59095, holds 12 crystals, charge 1089348 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 420 s: energy 0 2, under 0.1 1691; news older than 150 steps 361
+ceiling t 420 s: slime 62265, holds 12 crystals, charge 1089348 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+behave risk t 600 s: energy 0 154, under 0.1 9264; news older than 150 steps 144
+ceiling t 600 s: slime 60258, holds 12 crystals, charge 1089348 x 0.11, ceiling 95128 (landed 31710), upkeep x1.00
+t 600 s: mould 60258, soldiers 0, bank 123, harvested 123, rendered 0, shots 173, killed 9650, took 100%, crystals left 0.987
+== greedy-Trunk-1796057741-carry (depth 3) exit 0 secs 44
+spring_auto: K 1, density 0.0852 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.703e-5, least crystal_eat 0.0436
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 38
+ceiling t 60 s: slime 43934, holds 9 crystals, charge 1358496 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 120 s: energy 0 133, under 0.1 3710; news older than 150 steps 11
+ceiling t 120 s: slime 50032, holds 11 crystals, charge 1421312 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 240 s: energy 0 156, under 0.1 3939; news older than 150 steps 12
+ceiling t 240 s: slime 64316, holds 13 crystals, charge 1517664 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 290 s: energy 0 1, under 0.1 1657; news older than 150 steps 21
+ceiling t 290 s: slime 70410, holds 14 crystals, charge 1555424 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 310 s: energy 0 26, under 0.1 5475; news older than 150 steps 13
+ceiling t 310 s: slime 72831, holds 13 crystals, charge 1517664 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 360 s: energy 0 314, under 0.1 7217; news older than 150 steps 32
+ceiling t 360 s: slime 74314, holds 14 crystals, charge 1563552 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 420 s: energy 0 43, under 0.1 8101; news older than 150 steps 40
+ceiling t 420 s: slime 77098, holds 16 crystals, charge 1641376 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+behave risk t 600 s: energy 0 500, under 0.1 8426; news older than 150 steps 59
+ceiling t 600 s: slime 75490, holds 12 crystals, charge 1487616 x 0.09, ceiling 107395 (landed 35799), upkeep x1.00
+t 600 s: mould 75490, soldiers 0, bank 0, harvested 0, rendered 0, shots 163, killed 7686, took 50%, crystals left 1.000
+== greedy-Trunk-1796057742-carry (depth 3) exit 0 secs 43
+spring_auto: K 1, density 0.0866 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.732e-5, least crystal_eat 0.0554
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 410
+ceiling t 60 s: slime 33487, holds 3 crystals, charge 1146578 x 0.09, ceiling 99309 (landed 34420), upkeep x1.00
+behave risk t 120 s: energy 0 302, under 0.1 2187; news older than 150 steps 227
+ceiling t 120 s: slime 29640, holds 3 crystals, charge 1146578 x 0.09, ceiling 99309 (landed 34420), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 141; news older than 150 steps 349
+ceiling t 240 s: slime 35026, holds 3 crystals, charge 1146578 x 0.09, ceiling 99309 (landed 34420), upkeep x1.00
+behave risk t 290 s: energy 0 1, under 0.1 1; news older than 150 steps 198
+ceiling t 290 s: slime 37217, holds 8 crystals, charge 1293362 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 310 s: energy 0 0, under 0.1 0; news older than 150 steps 449
+ceiling t 310 s: slime 38268, holds 6 crystals, charge 1226450 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+behave risk t 360 s: energy 0 0, under 0.1 0; news older than 150 steps 489
+ceiling t 360 s: slime 41537, holds 6 crystals, charge 1180082 x 0.09, ceiling 102210 (landed 34420), upkeep x1.00
+behave risk t 420 s: energy 0 0, under 0.1 0; news older than 150 steps 714
+ceiling t 420 s: slime 43906, holds 5 crystals, charge 1169810 x 0.09, ceiling 101321 (landed 34420), upkeep x1.00
+behave risk t 600 s: energy 0 17, under 0.1 276; news older than 150 steps 954
+ceiling t 600 s: slime 51306, holds 7 crystals, charge 1236722 x 0.09, ceiling 103260 (landed 34420), upkeep x1.00
+t 600 s: mould 51306, soldiers 0, bank 54, harvested 54, rendered 0, shots 273, killed 14033, took 100%, crystals left 0.997
+== greedy-Trunk-1796057743-carry (depth 3) exit 0 secs 45
+spring_auto: K 1, density 0.0613 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.226e-5, least crystal_eat 0.0314
+behave risk t 60 s: energy 0 0, under 0.1 0; news older than 150 steps 869
+ceiling t 60 s: slime 32449, holds 8 crystals, charge 1906110 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 2; news older than 150 steps 166
+ceiling t 120 s: slime 40476, holds 10 crystals, charge 1978526 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 281; news older than 150 steps 36
+ceiling t 240 s: slime 61550, holds 12 crystals, charge 2039230 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 290 s: energy 0 521, under 0.1 8167; news older than 150 steps 20
+ceiling t 290 s: slime 67751, holds 11 crystals, charge 2016286 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 310 s: energy 0 635, under 0.1 9430; news older than 150 steps 34
+ceiling t 310 s: slime 67411, holds 11 crystals, charge 2001470 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 360 s: energy 0 479, under 0.1 8091; news older than 150 steps 6
+ceiling t 360 s: slime 64894, holds 12 crystals, charge 2039230 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 420 s: energy 0 502, under 0.1 7514; news older than 150 steps 81
+ceiling t 420 s: slime 62463, holds 11 crystals, charge 2001470 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+behave risk t 600 s: energy 0 90, under 0.1 6524; news older than 150 steps 24
+ceiling t 600 s: slime 68219, holds 12 crystals, charge 2039230 x 0.06, ceiling 85944 (landed 28648), upkeep x1.00
+t 600 s: mould 68219, soldiers 0, bank 5, harvested 5, rendered 0, shots 183, killed 8724, took 100%, crystals left 1.000
+== greedy-Swarmer-1796057740-carry (depth 5) exit 0 secs 51
+spring_auto: K 1, density 0.0698 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.396e-5, least crystal_eat 0.0357
+behave risk t 60 s: energy 0 0, under 0.1 530; news older than 150 steps 706
+ceiling t 60 s: slime 46281, holds 9 crystals, charge 2034528 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 120 s: energy 0 433, under 0.1 6901; news older than 150 steps 398
+ceiling t 120 s: slime 53707, holds 12 crystals, charge 2092704 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 240 s: energy 0 1, under 0.1 2566; news older than 150 steps 233
+ceiling t 240 s: slime 71249, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 290 s: energy 0 249, under 0.1 7231; news older than 150 steps 333
+ceiling t 290 s: slime 77437, holds 13 crystals, charge 2300640 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 310 s: energy 0 121, under 0.1 7244; news older than 150 steps 411
+ceiling t 310 s: slime 78777, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 360 s: energy 0 684, under 0.1 6711; news older than 150 steps 124
+ceiling t 360 s: slime 81261, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 420 s: energy 0 100, under 0.1 7117; news older than 150 steps 133
+ceiling t 420 s: slime 83663, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+behave risk t 600 s: energy 0 264, under 0.1 8240; news older than 150 steps 155
+ceiling t 600 s: slime 87767, holds 14 crystals, charge 2320320 x 0.07, ceiling 120747 (landed 40502), upkeep x1.00
+t 600 s: mould 87767, soldiers 0, bank 0, harvested 0, rendered 0, shots 153, killed 1053, took 50%, crystals left 1.000
+== greedy-Swarmer-1796057741-carry (depth 5) exit 0 secs 50
+spring_auto: K 1, density 0.0785 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.571e-5, least crystal_eat 0.0402
+behave risk t 60 s: energy 0 0, under 0.1 6980; news older than 150 steps 1899
+ceiling t 60 s: slime 49502, holds 4 crystals, charge 1653888 x 0.08, ceiling 129875 (landed 47573), upkeep x1.00
+behave risk t 120 s: energy 0 284, under 0.1 3866; news older than 150 steps 434
+ceiling t 120 s: slime 50014, holds 9 crystals, charge 2334272 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 240 s: energy 0 29, under 0.1 2510; news older than 150 steps 89
+ceiling t 240 s: slime 64377, holds 11 crystals, charge 2385504 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 290 s: energy 0 61, under 0.1 5399; news older than 150 steps 156
+ceiling t 290 s: slime 71100, holds 11 crystals, charge 2385504 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 310 s: energy 0 247, under 0.1 6336; news older than 150 steps 103
+ceiling t 310 s: slime 72942, holds 11 crystals, charge 2385504 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 360 s: energy 0 207, under 0.1 7525; news older than 150 steps 194
+ceiling t 360 s: slime 76045, holds 11 crystals, charge 2404928 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 420 s: energy 0 226, under 0.1 8756; news older than 150 steps 81
+ceiling t 420 s: slime 78337, holds 11 crystals, charge 2385504 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+behave risk t 600 s: energy 0 172, under 0.1 9270; news older than 150 steps 72
+ceiling t 600 s: slime 80988, holds 11 crystals, charge 2385504 x 0.08, ceiling 142599 (landed 47573), upkeep x1.00
+t 600 s: mould 80988, soldiers 0, bank 0, harvested 0, rendered 0, shots 125, killed 658, took 50%, crystals left 1.000
+== greedy-Swarmer-1796057742-carry (depth 5) exit 0 secs 53
+spring_auto: K 1, density 0.0536 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.073e-5, least crystal_eat 0.0275
+behave risk t 60 s: energy 0 0, under 0.1 19; news older than 150 steps 43
+ceiling t 60 s: slime 57675, holds 9 crystals, charge 2645952 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 120 s: energy 0 343, under 0.1 5798; news older than 150 steps 66
+ceiling t 120 s: slime 68015, holds 13 crystals, charge 3002912 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 240 s: energy 0 5, under 0.1 5790; news older than 150 steps 29
+ceiling t 240 s: slime 89247, holds 20 crystals, charge 3329664 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 290 s: energy 0 304, under 0.1 8749; news older than 150 steps 7
+ceiling t 290 s: slime 96581, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 310 s: energy 0 498, under 0.1 6830; news older than 150 steps 6
+ceiling t 310 s: slime 97522, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 360 s: energy 0 33, under 0.1 4737; news older than 150 steps 46
+ceiling t 360 s: slime 102664, holds 21 crystals, charge 3443584 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 420 s: energy 0 201, under 0.1 7487; news older than 150 steps 18
+ceiling t 420 s: slime 110350, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+behave risk t 600 s: energy 0 689, under 0.1 10111; news older than 150 steps 1
+ceiling t 600 s: slime 115787, holds 22 crystals, charge 3519808 x 0.05, ceiling 139909 (landed 47194), upkeep x1.00
+t 600 s: mould 115787, soldiers 0, bank 0, harvested 0, rendered 0, shots 131, killed 1026, took 50%, crystals left 1.000
+== greedy-Swarmer-1796057743-carry (depth 5) exit 0 secs 57
+spring_auto: K 1, density 0.0457 walkers a charge, upkeep 2.000e-4 a fine step, spring 9.134e-6, least crystal_eat 0.0292
+behave risk t 60 s: energy 0 0, under 0.1 509; news older than 150 steps 85
+ceiling t 60 s: slime 55284, holds 16 crystals, charge 3477344 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 0; news older than 150 steps 123
+ceiling t 120 s: slime 69288, holds 14 crystals, charge 3159616 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 240 s: energy 0 266, under 0.1 5142; news older than 150 steps 75
+ceiling t 240 s: slime 95411, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 290 s: energy 0 94, under 0.1 3973; news older than 150 steps 102
+ceiling t 290 s: slime 99304, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 310 s: energy 0 100, under 0.1 3252; news older than 150 steps 526
+ceiling t 310 s: slime 101377, holds 20 crystals, charge 3556896 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 360 s: energy 0 312, under 0.1 4330; news older than 150 steps 73
+ceiling t 360 s: slime 105961, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 420 s: energy 0 132, under 0.1 5311; news older than 150 steps 36
+ceiling t 420 s: slime 108299, holds 22 crystals, charge 3720864 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+behave risk t 600 s: energy 0 144, under 0.1 5281; news older than 150 steps 26
+ceiling t 600 s: slime 111443, holds 20 crystals, charge 3556896 x 0.05, ceiling 127050 (landed 42482), upkeep x1.00
+t 600 s: mould 111443, soldiers 0, bank 0, harvested 0, rendered 0, shots 110, killed 558, took 50%, crystals left 1.000
+== greedy-Sporer-1796057740-carry (depth 7) exit 0 secs 103
+spring_auto: K 1, density 0.1231 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.463e-5, least crystal_eat 0.0788
+behave risk t 60 s: energy 0 5747, under 0.1 17339; news older than 150 steps 843
+ceiling t 60 s: slime 96710, holds 17 crystals, charge 2679045 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 120 s: energy 0 392, under 0.1 5788; news older than 150 steps 463
+ceiling t 120 s: slime 85050, holds 19 crystals, charge 2720773 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 240 s: energy 0 98, under 0.1 3943; news older than 150 steps 535
+ceiling t 240 s: slime 100333, holds 19 crystals, charge 2722597 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 290 s: energy 0 256, under 0.1 3486; news older than 150 steps 635
+ceiling t 290 s: slime 105477, holds 22 crystals, charge 2783109 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 310 s: energy 0 102, under 0.1 3228; news older than 150 steps 446
+ceiling t 310 s: slime 108315, holds 19 crystals, charge 2736261 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 360 s: energy 0 129, under 0.1 3230; news older than 150 steps 1259
+ceiling t 360 s: slime 113953, holds 19 crystals, charge 2734725 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 420 s: energy 0 61, under 0.1 10938; news older than 150 steps 1066
+ceiling t 420 s: slime 119365, holds 20 crystals, charge 2739589 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+behave risk t 600 s: energy 0 649, under 0.1 11096; news older than 150 steps 493
+ceiling t 600 s: slime 121810, holds 22 crystals, charge 2783109 x 0.12, ceiling 257480 (landed 86688), upkeep x1.00
+t 600 s: mould 121810, soldiers 0, bank 140, harvested 140, rendered 0, shots 148, killed 251, took 100%, crystals left 0.988
+== greedy-Sporer-1796057741-carry (depth 7) exit 0 secs 94
+spring_auto: K 1, density 0.0956 walkers a charge, upkeep 2.000e-4 a fine step, spring 1.911e-5, least crystal_eat 0.0489
+behave risk t 60 s: energy 0 6, under 0.1 6523; news older than 150 steps 664
+ceiling t 60 s: slime 99696, holds 16 crystals, charge 2799801 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 120 s: energy 0 0, under 0.1 2795; news older than 150 steps 3131
+ceiling t 120 s: slime 123465, holds 29 crystals, charge 3193817 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 240 s: energy 0 18, under 0.1 5981; news older than 150 steps 241
+ceiling t 240 s: slime 155194, holds 31 crystals, charge 3301401 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 290 s: energy 0 429, under 0.1 8781; news older than 150 steps 200
+ceiling t 290 s: slime 166928, holds 31 crystals, charge 3280153 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 310 s: energy 0 597, under 0.1 10841; news older than 150 steps 134
+ceiling t 310 s: slime 170572, holds 32 crystals, charge 3320217 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 360 s: energy 0 101, under 0.1 11262; news older than 150 steps 246
+ceiling t 360 s: slime 175856, holds 32 crystals, charge 3320217 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 420 s: energy 0 269, under 0.1 7626; news older than 150 steps 217
+ceiling t 420 s: slime 180764, holds 32 crystals, charge 3320217 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+behave risk t 600 s: energy 0 139, under 0.1 12608; news older than 150 steps 812
+ceiling t 600 s: slime 197847, holds 32 crystals, charge 3320217 x 0.10, ceiling 233204 (landed 79800), upkeep x1.00
+t 600 s: mould 197847, soldiers 0, bank 167, harvested 167, rendered 0, shots 259, killed 424, took 100%, crystals left 0.994
+== greedy-Sporer-1796057742-carry (depth 7) exit 0 secs 92
+spring_auto: K 1, density 0.1156 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.313e-5, least crystal_eat 0.0740
+behave risk t 60 s: energy 0 2068, under 0.1 24458; news older than 150 steps 396
+ceiling t 60 s: slime 103843, holds 20 crystals, charge 2878077 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 120 s: energy 0 150, under 0.1 3941; news older than 150 steps 500
+ceiling t 120 s: slime 96944, holds 21 crystals, charge 2900637 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 240 s: energy 0 176, under 0.1 5368; news older than 150 steps 980
+ceiling t 240 s: slime 121539, holds 20 crystals, charge 2882301 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 290 s: energy 0 237, under 0.1 8938; news older than 150 steps 680
+ceiling t 290 s: slime 132032, holds 20 crystals, charge 2882301 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 310 s: energy 0 655, under 0.1 11092; news older than 150 steps 400
+ceiling t 310 s: slime 135020, holds 21 crystals, charge 2900637 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 360 s: energy 0 1289, under 0.1 13724; news older than 150 steps 258
+ceiling t 360 s: slime 138903, holds 22 crystals, charge 2916093 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 420 s: energy 0 363, under 0.1 13646; news older than 150 steps 257
+ceiling t 420 s: slime 147048, holds 22 crystals, charge 2916093 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+behave risk t 600 s: energy 0 300, under 0.1 14362; news older than 150 steps 756
+ceiling t 600 s: slime 146537, holds 22 crystals, charge 2916093 x 0.12, ceiling 252825 (landed 84903), upkeep x1.00
+t 600 s: mould 146537, soldiers 0, bank 146, harvested 146, rendered 0, shots 259, killed 536, took 100%, crystals left 0.993
+== greedy-Sporer-1796057743-carry (depth 7) exit 0 secs 102
+spring_auto: K 1, density 0.1706 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.412e-5, least crystal_eat 0.0874
+behave risk t 60 s: energy 0 1915, under 0.1 23077; news older than 150 steps 1196
+ceiling t 60 s: slime 128497, holds 23 crystals, charge 2478191 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 120 s: energy 0 683, under 0.1 6358; news older than 150 steps 1079
+ceiling t 120 s: slime 123107, holds 26 crystals, charge 2593327 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 240 s: energy 0 160, under 0.1 3025; news older than 150 steps 2847
+ceiling t 240 s: slime 142043, holds 26 crystals, charge 2593327 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 290 s: energy 0 93, under 0.1 3365; news older than 150 steps 1062
+ceiling t 290 s: slime 147278, holds 26 crystals, charge 2593327 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 310 s: energy 0 395, under 0.1 2784; news older than 150 steps 1088
+ceiling t 310 s: slime 149211, holds 26 crystals, charge 2593327 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 360 s: energy 0 18, under 0.1 1510; news older than 150 steps 3568
+ceiling t 360 s: slime 153600, holds 26 crystals, charge 2593327 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 420 s: energy 0 252, under 0.1 2361; news older than 150 steps 1123
+ceiling t 420 s: slime 158560, holds 26 crystals, charge 2593327 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+behave risk t 600 s: energy 0 75, under 0.1 1929; news older than 150 steps 1008
+ceiling t 600 s: slime 180738, holds 26 crystals, charge 2593327 x 0.17, ceiling 328847 (landed 112087), upkeep x1.00
+t 600 s: mould 180738, soldiers 0, bank 266, harvested 266, rendered 0, shots 219, killed 816, took 100%, crystals left 0.987
+== greedy-Grudge-1796057740-carry (depth 10) exit 0 secs 133
+spring_auto: K 1, density 0.1397 walkers a charge, upkeep 2.000e-4 a fine step, spring 2.794e-5, least crystal_eat 0.0894
+behave risk t 60 s: energy 0 577, under 0.1 7829; news older than 150 steps 405
+ceiling t 60 s: slime 79470, holds 16 crystals, charge 2568128 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 120 s: energy 0 514, under 0.1 3879; news older than 150 steps 673
+ceiling t 120 s: slime 84368, holds 16 crystals, charge 2568128 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 240 s: energy 0 247, under 0.1 487; news older than 150 steps 1646
+ceiling t 240 s: slime 105817, holds 16 crystals, charge 2565376 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 290 s: energy 0 1, under 0.1 2957; news older than 150 steps 446
+ceiling t 290 s: slime 128502, holds 19 crystals, charge 2880928 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 310 s: energy 0 720, under 0.1 8052; news older than 150 steps 371
+ceiling t 310 s: slime 137526, holds 18 crystals, charge 2539712 x 0.14, ceiling 354819 (landed 124089), upkeep x1.00
+behave risk t 360 s: energy 0 1461, under 0.1 13283; news older than 150 steps 1125
+ceiling t 360 s: slime 144850, holds 25 crystals, charge 3414656 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 420 s: energy 0 4068, under 0.1 14465; news older than 150 steps 1015
+ceiling t 420 s: slime 151885, holds 25 crystals, charge 3415360 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+behave risk t 600 s: energy 0 1647, under 0.1 11221; news older than 150 steps 1027
+ceiling t 600 s: slime 175455, holds 28 crystals, charge 3517664 x 0.14, ceiling 357256 (landed 124089), upkeep x1.00
+t 600 s: mould 175455, soldiers 3, bank 0, harvested 0, rendered 0, shots 116, killed 272, took 50%, crystals left 1.000; squad at 692.2,560.1
+== greedy-Grudge-1796057741-carry (depth 10) exit 0 secs 131
+spring_auto: K 1, density 0.3887 walkers a charge, upkeep 2.000e-4 a fine step, spring 7.774e-5, least crystal_eat 0.2488
+behave risk t 60 s: energy 0 668, under 0.1 3617; news older than 150 steps 1912
+ceiling t 60 s: slime 51402, holds 7 crystals, charge 1307200 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 120 s: energy 0 520, under 0.1 2318; news older than 150 steps 2299
+ceiling t 120 s: slime 54866, holds 7 crystals, charge 1307200 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 240 s: energy 0 20, under 0.1 717; news older than 150 steps 1878
+ceiling t 240 s: slime 77316, holds 7 crystals, charge 1307200 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 290 s: energy 0 3045, under 0.1 8374; news older than 150 steps 3207
+ceiling t 290 s: slime 86383, holds 7 crystals, charge 1307200 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 310 s: energy 0 2131, under 0.1 9954; news older than 150 steps 13637
+ceiling t 310 s: slime 84163, holds 7 crystals, charge 1307200 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 360 s: energy 0 4821, under 0.1 8245; news older than 150 steps 1706
+ceiling t 360 s: slime 83684, holds 6 crystals, charge 1286656 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 420 s: energy 0 772, under 0.1 10963; news older than 150 steps 6066
+ceiling t 420 s: slime 81598, holds 6 crystals, charge 1270528 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+behave risk t 600 s: energy 0 947, under 0.1 7541; news older than 150 steps 2759
+ceiling t 600 s: slime 83550, holds 5 crystals, charge 1249984 x 0.39, ceiling 435981 (landed 145327), upkeep x1.00
+t 600 s: mould 83550, soldiers 1, bank 0, harvested 0, rendered 0, shots 311, killed 596, took 50%, crystals left 1.000; squad at 793.8,277.7
+== greedy-Grudge-1796057742-carry (depth 10) exit 0 secs 126
+spring_auto: K 1, density 0.3051 walkers a charge, upkeep 2.000e-4 a fine step, spring 6.102e-5, least crystal_eat 0.1562
+behave risk t 60 s: energy 0 636, under 0.1 3300; news older than 150 steps 1473
+ceiling t 60 s: slime 45532, holds 9 crystals, charge 1029696 x 0.31, ceiling 314184 (landed 105143), upkeep x1.00
+behave risk t 120 s: energy 0 426, under 0.1 2485; news older than 150 steps 1929
+ceiling t 120 s: slime 51753, holds 9 crystals, charge 1029696 x 0.31, ceiling 314184 (landed 105143), upkeep x1.00
+behave risk t 240 s: energy 0 0, under 0.1 826; news older than 150 steps 2630
+ceiling t 240 s: slime 68858, holds 6 crystals, charge 929216 x 0.31, ceiling 283525 (landed 105143), upkeep x1.00
+behave risk t 290 s: energy 0 201, under 0.1 5507; news older than 150 steps 2259
+ceiling t 290 s: slime 74155, holds 6 crystals, charge 929216 x 0.31, ceiling 283525 (landed 105143), upkeep x1.00
+behave risk t 310 s: energy 0 1434, under 0.1 8664; news older than 150 steps 23186
+ceiling t 310 s: slime 69465, holds 6 crystals, charge 929216 x 0.31, ceiling 283525 (landed 105143), upkeep x1.00
+behave risk t 360 s: energy 0 962, under 0.1 7818; news older than 150 steps 5012
+ceiling t 360 s: slime 64777, holds 6 crystals, charge 929216 x 0.31, ceiling 283525 (landed 105143), upkeep x1.00
+behave risk t 420 s: energy 0 1836, under 0.1 6628; news older than 150 steps 4495
+ceiling t 420 s: slime 59982, holds 9 crystals, charge 1206656 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+behave risk t 600 s: energy 0 11431, under 0.1 7991; news older than 150 steps 17458
+ceiling t 600 s: slime 86871, holds 10 crystals, charge 1243328 x 0.31, ceiling 315429 (landed 105143), upkeep x1.00
+t 600 s: mould 86871, soldiers 0, bank 0, harvested 0, rendered 0, shots 263, killed 330, took 50%, crystals left 1.000
+== greedy-Grudge-1796057743-carry (depth 10) exit 0 secs 136
+spring_auto: K 1, density 0.1509 walkers a charge, upkeep 2.000e-4 a fine step, spring 3.018e-5, least crystal_eat 0.0773
+behave risk t 60 s: energy 0 151, under 0.1 2763; news older than 150 steps 1151
+ceiling t 60 s: slime 77786, holds 24 crystals, charge 2821600 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 120 s: energy 0 46, under 0.1 1251; news older than 150 steps 715
+ceiling t 120 s: slime 91732, holds 25 crystals, charge 2844000 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 240 s: energy 0 290, under 0.1 4328; news older than 150 steps 583
+ceiling t 240 s: slime 120987, holds 24 crystals, charge 2814400 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 290 s: energy 0 15, under 0.1 2512; news older than 150 steps 206
+ceiling t 290 s: slime 133115, holds 22 crystals, charge 2746368 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 310 s: energy 0 16, under 0.1 3496; news older than 150 steps 416
+ceiling t 310 s: slime 138354, holds 21 crystals, charge 2751104 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 360 s: energy 0 329, under 0.1 7522; news older than 150 steps 742
+ceiling t 360 s: slime 151099, holds 26 crystals, charge 2859840 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 420 s: energy 0 3339, under 0.1 9709; news older than 150 steps 1503
+ceiling t 420 s: slime 156890, holds 31 crystals, charge 2992672 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+behave risk t 600 s: energy 0 118, under 0.1 7226; news older than 150 steps 806
+ceiling t 600 s: slime 173142, holds 33 crystals, charge 3042880 x 0.15, ceiling 340323 (landed 117431), upkeep x1.00
+t 600 s: mould 173142, soldiers 0, bank 0, harvested 0, rendered 0, shots 230, killed 357, took 50%, crystals left 1.000
