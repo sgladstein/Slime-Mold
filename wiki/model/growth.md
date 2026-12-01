@@ -423,7 +423,13 @@ twin):
   It still thins to about 21,000 at 5:00 to 7:00, living along the map's
   edges, which is the behaviour work's
   ([food flow](../../Reports/food-flow-exploration-2026-11-30/README.md),
-  *The ceiling's collapse*).
+  *The ceiling's collapse*). The keep rule cannot hold a crystal the slime
+  walks off entirely: on run 1796057729 (hard pip) main with the fix left
+  its two big crystals for a handful of covered cells after 5:00, let them
+  go and shrank to 33,714 on upkeep x1.53, while the behaviour plan's part
+  two (lost crystals smell full) on the same map grew to 60,357
+  ([behaviour plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md),
+  *Part two again*).
 - Regrowth (2026-11-29, the owner's ask for curves after a quarter to
   nine tenths killed; run seed 1, planets 1-4, the squad on hold fire,
   `LARDER_CULL`): every planet's ceiling was its slots, twice its landing,
