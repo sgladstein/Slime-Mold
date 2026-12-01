@@ -21,7 +21,12 @@ second just to live.
 > Batch 7 (12-01 evening, six paired maps) then withdrew the far-crystal
 > finding: left alone, springs with today's pace held as much ground as today.
 > Scott then picked the same check on every slime type (card, 02:54Z); its
-> kit for his PC is in [census/](census/README.md). The doc for Scott:
+> kit for his PC is in [census/](census/README.md). It answered no: on every
+> type but the Sprawler and the Sleeper, springs left the slime a quarter to
+> half today's size at 10:00 (smaller on 29 of 31 paired maps, p 5e-7): deeper
+> planets land more walkers on the same crystal charge, so a fixed rate
+> starves them. A rate set at landing from today's density is the lab's next
+> test ([gpu-prototype.md](gpu-prototype.md#batch-8-every-slime-type)). The doc for Scott:
 > [Could the slime's size come from food?](https://claude.ai/artifact/XkXch3q1DsQggJeMS5P4pq).
 >
 > Also here: the brief the research agents worked from ([brief.md](brief.md)),

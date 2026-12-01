@@ -11,6 +11,18 @@ particle of slime; *upkeep* is the food a walker burns each second to live;
 
 ## The short answer
 
+> **Revised 12-01 05:30Z after the census on every slime type**
+> ([below](#batch-8-every-slime-type)). Springs as tuned on planet 2 does
+> not carry to the other slime types: left alone 10 minutes, the springs
+> slime ended smaller than today's on 29 of 31 paired maps (p 5e-7), at a
+> quarter to half today's size for the Drifter, Trunk, Swarmer, Sporer and
+> Grudge. Under springs the slime settles near spring x held charge /
+> upkeep; every type has the same upkeep, but landings grow with run depth
+> and crystal charge does not, so deeper planets have less food a walker.
+> A rate set per planet at landing from today's density would match
+> today's ceiling by construction; untested, and a lab thread takes it.
+> Springs as tested is not adopted.
+
 > **Revised 12-01 02:30Z after batch 7** (clean runs and six paired maps,
 > [below](#batch-7-clean-runs-and-six-paired-maps)). Scott asked why springs
 > gave up far crystals. It does not: that reading came from batch 6's two
@@ -283,6 +295,84 @@ on 4 (p 0.69); more charge held on 5 (p 0.22); more walkers under 0.1 on 6
 
 Log extracts (every 30 s: ceiling, crystals, risk, births) are in
 [`raw/batch-7/`](raw/batch-7/).
+
+## Batch 8: every slime type
+
+Scott's card (12-01 02:54Z): "Test springs on every slime type". The same
+two arms as batch 7 (today, and springs with today's pace, `spring=8.4e-6
+crystal_eat=0.02 set=ceiling_roof=100`, `thread_fed=0.3` on the Sprawler)
+on each slime type's planet of the twelve-step run (depth 1 Drifter, 2
+Sprawler, 3 Trunk, 5 Swarmer, 7 Sporer, 9 Sleeper, 10 Grudge, 12 Dozer;
+default pip), run seeds 1796057740 to 43, slime alone 10 game minutes
+(`hand=idle set=wipe_ends=0`), on Scott's GTX 1070 from
+[`census/`](census/README.md) (main `c018d9cc0` with the patch; 64 games, all
+exited 0). Extract: [`raw/census-every-type.tsv`](raw/census-every-type.tsv)
+(walkers at 1, 2, 5 and 10 minutes, crystals and charge held, walkers under
+0.1 energy, upkeep, landing size and ceiling at 10:00; the full
+`summary.txt` stays on his PC).
+
+| Slime type | Today at 10:00 (mean) | Springs | Springs / today | Today / landing | Springs / landing |
+| --- | --- | --- | --- | --- | --- |
+| Drifter | 39,838 | 19,430 | 0.49 | 1.7 to 2.7 | 0.9 to 1.2 |
+| Sprawler | 10,288 | 14,078 | 1.37 | 0 to 2.0 | 0 to 2.4 |
+| Trunk | 74,597 | 28,894 | 0.39 | 1.7 to 3.0 | 0.6 to 1.2 |
+| Swarmer | 115,510 | 56,938 | 0.49 | 1.8 to 3.0 | 0.8 to 1.9 |
+| Sporer | 178,242 | 57,213 | 0.32 | 1.6 to 2.7 | 0.4 to 1.1 |
+| Sleeper | 251,586 | 244,374 | 0.97 | 2.0 to 2.3 | 2.0 to 2.2 |
+| Grudge | 103,932 | 27,472 | 0.26 | 0.4 to 1.3 | 0.1 to 0.4 |
+| Dozer | 127,835 | 94,875 | 0.74 | 0.3 to 0.5 | 0.3 to 0.4 |
+
+Sign tests over the 32 pairs (two-sided): springs smaller at 10:00 on 29
+of 31 (one tie, both wiped; p 5e-7), on all four maps of every type but the
+Sprawler (bigger on 2 of 3); bigger at 1:00 on 14 of 32 (p 0.60); more
+crystals held at 10:00 on 6 of 21 (p 0.08). The first survives any
+correction.
+
+- **Springs ties size to the planet's charge, not its landing.** Today's
+  ceiling counts the charge held times a density set at landing (3 times
+  the landing over three quarters of the charge), so every type grows
+  toward its roof. Under springs the slime levels off near spring x held
+  charge / upkeep (about 0.042 x the held charge at 8.4e-6), and every type
+  has the default shape's upkeep (0.0002; neither `tiers.rs` nor `run.rs`
+  sets it). Landings grow with depth (1 + 0.2 a step times the tier's
+  size, `run.rs`) while crystal charges come from biome tables that do not,
+  so walkers a unit of charge rise about 3x from depth 1 to 12. The rate
+  that reaches today's ceiling is 2.5 to 3.4 times the tested one on the
+  Drifter, 2.6 to 4.8 on the Trunk, 1.7 to 3.8 on the Swarmer, 2.7 to 7.3
+  on the Sporer and 8 to 28 on the Grudge (the independent review, 12-01;
+  this page first read it as each type's appetite, which the code does not
+  bear out). The springs Drifter sits flat at about 1.1 times its landing
+  from 2:00 to 10:00: a food balance, not slow growth.
+- **A rate set at landing would close most of it, untested.** spring =
+  upkeep x today's density gives today's ceiling as the food balance by
+  construction, and follows sizes, pips and charges with no hand tuning. It
+  leaves out the cap a walker drinks (`crystal_eat` must scale with the
+  rate, or a deep planet's slime must cover every cell of a crystal to
+  draw its flow), growth that is not food (the Sleeper's dream buds cost no
+  energy and its sleepers pay no upkeep, which is why it matched; the
+  Dozer's sleepers die, so it shrank in both arms), and the Sprawler's
+  lanes stacking up to 4 walkers on a crystal cell. Across seeds of one
+  type the matching rate varied 1.5 to 3.5 times, so expect about 50% either
+  way. A lab thread tests it (12-01).
+- **What weakens the comparison** (none overturns the 20 of 20 on the five
+  types that pack crystals): "today" is `c018d9cc0`, before
+  `Rules::ceiling_keep` and the Trunk's spring; the rate was set on the
+  Sprawler at the hard pip, which lands it at 24,000 to 30,000 against
+  10,000 to 13,000 here; the idle squad fires at slime in its reach, and
+  raids and hunts grow with depth; the still at 5:00 changes the run after
+  it, so 10:00 is one draw past a nudge; landing sizes differ up to 6%
+  between arms.
+- **Today's slime does not always grow when left alone.** The Sprawler
+  died out on 2 of 4 maps in both arms (seed 40 wiped by 3:07 today and
+  3:51 with springs; seed 41 at 659 walkers today, 5,263 with springs). The
+  Dozer shrank to 0.3 to 0.5 of its landing (91,000 to 172,000 from
+  248,000 to 323,000) under ceilings of 553,000 to 970,000, and the Grudge
+  ended at 0.4 to 1.3 of its landing. Both break Scott's 11-30 19:35Z ruling
+  that every slime, given time and no soldier pressure, takes every crystal
+  and grows to its most. (An idle squad still fires at slime in its reach,
+  so "alone" is not quite alone near the landing.) These are behaviour
+  questions, not food ones; a new Enemy thread takes them (12-01), and
+  until they are fixed neither arm is a fair baseline for those three.
 
 ## What it means for the design
 

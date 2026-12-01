@@ -222,13 +222,21 @@ corrected after its [review](../../Reports/food-flow-exploration-2026-11-30/revi
 
 ## Open
 
-- Food as the size limit (2026-12-01 evening, asked of Scott): the same
-  paired check of springs on every slime type's planets first (recommended),
-  or a food budget on today's ceiling (crystal flow by cover, minus pumps,
-  over upkeep, no 3x roof; about two days)
-  ([GPU prototype](../../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md), *Batch 7*).
-  Scott picked the check on every slime type (card, 12-01 02:54Z); it runs
-  on his PC from the [census kit](../../Reports/food-flow-exploration-2026-11-30/census/README.md).
+- Food as the size limit: Scott picked the paired check of springs on
+  every slime type (card, 12-01 02:54Z), run on his PC from the
+  [census kit](../../Reports/food-flow-exploration-2026-11-30/census/README.md).
+  Springs ended smaller than today on 29 of 31 maps (p 5e-7), a quarter to
+  half today's size on the Drifter, Trunk, Swarmer, Sporer and Grudge.
+  Every type has the same upkeep, but landings grow with run depth and
+  crystal charge does not, so a fixed rate starves deeper planets; a rate
+  set at landing from today's density (spring = upkeep x density) would
+  match today's ceiling by construction, and a lab thread tests it (12-01)
+  ([GPU prototype](../../Reports/food-flow-exploration-2026-11-30/gpu-prototype.md), *Batch 8*).
+- Left alone (default pip, run seeds 1796057740-43, idle squad), today's
+  Sprawler died on 2 of 4 maps, the Dozer shrank to 0.3-0.5 of its landing
+  under ceilings 2-3 times its size, and the Grudge ended at 0.4-1.3; the
+  Drifter, Trunk, Swarmer, Sporer and Sleeper grew 1.6-3 times. Against the
+  11-30 19:35Z ruling (every slime takes every crystal in time).
 - Today's slime left alone died out on planet 2 of run 1796057733 (map 6
   above): off its crystals by 5:00, no walker ready to breed by 6:00. The
   ceiling's part (its home crystal let go at 1:17, upkeep x1.53) is fixed
