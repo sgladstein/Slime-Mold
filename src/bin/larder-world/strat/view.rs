@@ -76,9 +76,23 @@ fn order_kind(o: &Order) -> (u32, Option<(f32, f32)>) {
 }
 
 /// The main squad's view now, as a row of `header`'s columns; `None` with
-/// no squad. Slime squares missing from the history (the game's first two
-/// seconds) repeat the oldest one kept.
+/// no squad. The drills print it (`branch-view`) and the mover reads it
+/// (`strat/mover.rs`), so both see the same numbers.
 pub(crate) fn row(g: &Game<GpuWorld>) -> Option<String> {
+    let v = values(g)?;
+    let k = HIST * GRID * GRID + GRID * GRID;
+    let mut out: Vec<String> = v[..k].iter().map(|x| x.to_string()).collect();
+    out.push(v[k].to_string());
+    out.extend(v[k + 1..k + 5].iter().map(|x| format!("{x:.3}")));
+    out.push(v[k + 5].to_string());
+    out.extend(v[k + 6..k + 8].iter().map(|x| format!("{x:.2}")));
+    out.push(v[k + 8].to_string());
+    Some(out.join(","))
+}
+
+/// `row`'s values. Slime squares missing from the history (the game's
+/// first two seconds) repeat the oldest one kept.
+pub(crate) fn values(g: &Game<GpuWorld>) -> Option<Vec<f32>> {
     let q = g.active?;
     let m = g.middle(q)?;
     let range = g.gun_range(q) * g.world.scale();
@@ -87,18 +101,18 @@ pub(crate) fn row(g: &Game<GpuWorld>) -> Option<String> {
         return None;
     }
     let (hist, posture) = MEM.with_borrow(|mm| (mm.view.clone(), mm.mind.posture));
-    let mut v: Vec<String> = Vec::with_capacity(HIST * GRID * GRID + GRID * GRID + 9);
+    let mut v: Vec<f32> = Vec::with_capacity(HIST * GRID * GRID + GRID * GRID + 9);
     let last = hist.last().cloned().unwrap_or_else(|| vec![0; GRID * GRID]);
     for s in 0..HIST {
         let gr = hist.get(s).unwrap_or(&last);
-        v.extend(gr.iter().map(|c| c.to_string()));
+        v.extend(gr.iter().map(|&c| c as f32));
     }
     let cell = CELL * range;
     let half = (GRID as f32 - 1.0) / 2.0;
     for y in 0..GRID {
         for x in 0..GRID {
             let at = (m.0 + (x as f32 - half) * cell, m.1 + (y as f32 - half) * cell);
-            v.push(if g.ground(at.0, at.1) { "1" } else { "0" }.to_string());
+            v.push(if g.ground(at.0, at.1) { 1.0 } else { 0.0 });
         }
     }
     let n = members.len() as f32;
@@ -109,16 +123,16 @@ pub(crate) fn row(g: &Game<GpuWorld>) -> Option<String> {
     let (kind, to) = order_kind(&g.soldiers[members[0]].order);
     let to = to.map_or((0.0, 0.0), |p| (((p.0 - m.0) / cell).clamp(-6.0, 6.0), ((p.1 - m.1) / cell).clamp(-6.0, 6.0)));
     let posture = think::Posture::ALL.iter().position(|&x| x == posture).unwrap_or(0);
-    v.push(members.len().to_string());
-    v.push(format!("{:.3}", hp.iter().sum::<f32>() / n));
-    v.push(format!("{:.3}", hp.iter().copied().fold(f32::MAX, f32::min)));
-    v.push(format!("{bitten:.3}"));
-    v.push(format!("{aiming:.3}"));
-    v.push(kind.to_string());
-    v.push(format!("{:.2}", to.0));
-    v.push(format!("{:.2}", to.1));
-    v.push(posture.to_string());
-    Some(v.join(","))
+    v.push(n);
+    v.push(hp.iter().sum::<f32>() / n);
+    v.push(hp.iter().copied().fold(f32::MAX, f32::min));
+    v.push(bitten);
+    v.push(aiming);
+    v.push(kind as f32);
+    v.push(to.0);
+    v.push(to.1);
+    v.push(posture as f32);
+    Some(v)
 }
 
 #[cfg(test)]
