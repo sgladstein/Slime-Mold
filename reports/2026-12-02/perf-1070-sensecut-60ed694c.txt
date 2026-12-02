@@ -1,0 +1,1 @@
+﻿# perf-1070 sense cut at 60ed694c4 (claude/project-thread-194ged, D:\slime-sensecut) on SCOTT-DESKTOP, 2026-12-01T22:54:53.3114216-06:00; PC otherwise idle (all runners held). bench=2 run=1:P mode=squads hand=idle screen=320x200 passes=8, LARDER_SENSE_CUT per run.
