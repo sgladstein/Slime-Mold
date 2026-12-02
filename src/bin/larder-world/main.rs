@@ -206,6 +206,39 @@ fn kind_look(kind: u16) -> LumpLook {
     }
 }
 
+/// **A mini-boss's tell**, 0-1 (`LumpBody::tell`; the mini-boss look
+/// thread, 2026-12-02): the owner, 12-02, saw no difference between the
+/// kinds but their colour, and nothing on a body said what it would do
+/// next. From the game's own clocks, until the behaviour thread's phase
+/// bits replace them:
+/// - every kind, the last `TELL_GATHER` seconds of its gather (it clenches
+///   in place, then leaves to hunt or for its errand);
+/// - a sitting mortar, the last `TELL_LOB` seconds before each throw.
+///
+/// Once the game reports a body's move (the behaviour thread's word,
+/// 12-02: bit 8 clear, bits 9-10 the move, 1 the tell, bits 11-15 its
+/// progress 0-31), that is the tell, full by a third of the way in.
+fn boss_tell<W: slime_mould::mould::larder_world::World>(g: &Game<W>, b: &slime_mould::mould::larder_world::Boss, code: u16) -> f32 {
+    use slime_mould::mould::larder_world::{BossKind, BossPhase};
+    if code & 1 << 8 == 0 && (code >> 9) & 3 == 1 {
+        let p = ((code >> 11) & 31) as f32 / 31.0;
+        return (p * 3.0).min(1.0);
+    }
+    let tps = g.rules.tps as f32;
+    let now = g.world.ticks();
+    let ramp = |left: f32, span: f32| if left < 0.0 || left > span { 0.0 } else { let x = 1.0 - left / span; x * x * (3.0 - 2.0 * x) };
+    match b.phase {
+        BossPhase::Gather => ramp(g.rules.boss.gather - now.saturating_sub(b.born) as f32 / tps, TELL_GATHER),
+        BossPhase::Sit(_, last) if b.kind == BossKind::Mortar && last > 0 => ramp(g.rules.boss.lob_every - now.saturating_sub(last) as f32 / tps, TELL_LOB),
+        _ => 0.0,
+    }
+}
+/// The tell's length before a body leaves its gather, and before a
+/// mortar's throw, game seconds (the behaviour thread's roster: a 2-3 s
+/// tell, a mortar's 1 s swell).
+const TELL_GATHER: f32 = 2.5;
+const TELL_LOB: f32 = 1.2;
+
 /// A leech's take (bank food) at which its core is half the charge's cyan
 /// (`LumpBody::fill`, `take / (take + LEECH_HALF)`): a leech took about
 /// 280 in its first minute on planet 3 (mini-boss round 3), so a full one
@@ -223,6 +256,7 @@ mod endless_shop;
 mod events;
 mod headless;
 mod hints;
+mod field_notes;
 mod met;
 mod bench;
 mod hands;
@@ -1086,6 +1120,8 @@ struct App {
     star_hint: StarHint,
     /// First-sight hints for the slime's later threats (`hints.rs`).
     hints: hints::Hints,
+    /// Field notes' finds (`field_notes.rs`).
+    notes: field_notes::Notes,
     /// The broken mould (`Rules::broken`) told.
     broken_told: bool,
     /// Raids the HUD has told of (`Game::raids`).
@@ -1345,6 +1381,7 @@ impl App {
             drops_told: (0, 0),
             star_hint: StarHint::default(),
             hints: hints::Hints::default(),
+            notes: field_notes::Notes::default(),
             broken_told: false,
             raids_told: 0,
             robbed_at: None,
@@ -2436,6 +2473,23 @@ impl App {
         // First-sight hints (`hints.rs`); Options' Hints row turns them and
         // the Starfall one off.
         self.hints.update(g, self.window.is_some(), self.star_hint.show.is_some());
+        // Field notes (`field_notes.rs`): a combo seen for the first time on
+        // this PC pays its shop points into the run and says so where it
+        // happened.
+        if g.combos.counts().any(|(c, n)| n >= c.need()) {
+            let at = self.args.run.as_ref().filter(|r| !r.range).map(|r| field_notes::Where { run: self.run_file.as_deref().map_or(0, |f| runs::load(&runs::path_beside(f)).len() as u32 + 1), planet: r.depth, slime: title_case(r.level().tier.name()) });
+            for (c, spot, n) in self.notes.update(g, self.window.is_some(), at.as_ref()) {
+                let paid = match self.args.run.as_mut().filter(|r| !r.range) {
+                    Some(r) => {
+                        r.points += field_notes::FIND_PAY;
+                        format!(", +{} shop points", field_notes::FIND_PAY)
+                    }
+                    None => String::new(),
+                };
+                let (a, b) = c.cards();
+                self.hud.alert(&format!("New field note: {} ({b} and {a}), {n} {}{paid}", c.name(), c.unit()), Some(spot), theme::GOOD);
+            }
+        }
         if !self.hints.on {
             self.star_hint.show = None;
         }
@@ -2795,21 +2849,22 @@ impl App {
                     // Bit 3: out on its errand (not gathering), so its
                     // members' own density carries its look.
                     let held = if code & 8 != 0 { 1.0 } else { 0.0 };
-                    *l = LumpBody { at: b.centre, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held };
+                    let tell = if remain < 1.0 { 0.0 } else { boss_tell(g, b, code) };
+                    *l = LumpBody { at: b.centre, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell };
                 }
             }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its
             // strength its ripeness, its members' density carrying it.
             if let Some((l, at, ripe)) = g.fruit_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0 };
+                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0 };
                 }
             }
             // The last-stand heart (`stand.rs`, 2026-11-20): its own look,
             // its strength what is left of it.
             if let Some((l, at, left)) = g.heart_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0 };
+                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0 };
                 }
             }
             v.set_lumps(&lumps);

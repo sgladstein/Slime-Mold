@@ -668,7 +668,7 @@ pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
 }
 
 /// A count with its thousands set off ("12,630").
-fn grouped(n: usize) -> String {
+pub(super) fn grouped(n: usize) -> String {
     let d = n.to_string();
     let mut out = String::new();
     for (i, ch) in d.chars().enumerate() {
