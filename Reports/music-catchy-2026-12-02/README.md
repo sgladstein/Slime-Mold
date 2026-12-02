@@ -55,6 +55,7 @@ to pick parts; asked for research, an integration review and a better way
 to review). Plan doc: https://claude.ai/artifact/XbmTKA1YGoWprNaXwTtti2.
 `LEAD=square` is now catchy.py's default.
 
+- [integration-review.md](integration-review.md): how the game drives the music today (heat, hold, crossfades, menus, planets), headless heat traces (the music sits in fight and big fight after 10-20 s) and nine ranked fixes.
 - [research.md](research.md): the research brief (adaptive music, catchy melody, electronic
   production, planet variety, listening tests), with sources. Main point:
   the notes are not the deciding variable; sound, arrangement and mix are.
