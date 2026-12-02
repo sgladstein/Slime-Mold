@@ -36,6 +36,17 @@ def env_ar(n, a, r, sustain=None):
     return e
 
 
+def tail(x, secs=0.015):
+    """A raised-cosine fade over a note's last `secs`: tone() and kick()
+    render a fixed length, and a note cut while still sounding clicks (the
+    12-02 review measured cuts at 12-30% of peak, a burst above 2 kHz at
+    every calm bar line)."""
+    n = min(len(x) // 4, int(secs * SR))
+    if n > 1:
+        x[-n:] *= 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, n))
+    return x
+
+
 def tone(f, dur, amp=1.0, partials=8, bright=0.5, a=0.01, r=0.4, detune=0.0, vib=0.0, sq=False):
     """Additive saw/square-ish tone. bright 0..1 sets the partial roll-off."""
     n = int(dur * SR)
@@ -54,7 +65,7 @@ def tone(f, dur, amp=1.0, partials=8, bright=0.5, a=0.01, r=0.4, detune=0.0, vib
         if detune:
             out += w * np.sin(2 * np.pi * fk * (1 + detune) * t + rng.uniform(0, 6.28))
     out *= env_ar(n, a, r) * amp
-    return out
+    return tail(out)
 
 
 def noise_hit(dur, lo, hi, amp=1.0, a=0.001, r=0.08):
@@ -65,15 +76,15 @@ def noise_hit(dur, lo, hi, amp=1.0, a=0.001, r=0.08):
     X[(f < lo) | (f > hi)] = 0
     x = np.fft.irfft(X, n)
     x /= np.abs(x).max() + 1e-9
-    return x * env_ar(n, a, r) * amp
+    return tail(x * env_ar(n, a, r) * amp)
 
 
-def kick(amp=1.0, f0=110, f1=42, r=0.25):
-    n = int(0.6 * SR)
+def kick(amp=1.0, f0=110, f1=42, r=0.25, dur=0.6):
+    n = int(dur * SR)
     t = np.arange(n) / SR
     f = f1 + (f0 - f1) * np.exp(-t / 0.03)
     ph = 2 * np.pi * np.cumsum(f) / SR
-    return np.sin(ph) * np.exp(-t / r) * amp
+    return tail(np.sin(ph) * np.exp(-t / r) * amp)
 
 
 def taiko(amp=1.0):
