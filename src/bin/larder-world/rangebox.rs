@@ -233,11 +233,12 @@ fn short(v: f64) -> String {
 }
 
 /// What a cast slot is called on the panel: its payload, or plain.
-fn cast_name(casts: &[rounds::Cast], c: usize) -> String {
+pub(super) fn cast_name(casts: &[rounds::Cast], c: usize) -> String {
     match c.checked_sub(1).and_then(|i| casts.get(i)) {
         Some(cast) if cast.payload != rounds::Card::Plain => format!("Shot {c}: {}", cast.payload.title()),
         Some(_) => format!("Shot {c}: plain"),
-        None => "No card".into(),
+        // The loadout's own words for a gun with no cards.
+        None => "Plain shots".into(),
     }
 }
 

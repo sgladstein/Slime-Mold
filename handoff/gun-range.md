@@ -36,9 +36,21 @@ now: `wiki/world/run.md`, *The gun range*.
   `App::dev_range`. Window test
   `a_runs_shop_opens_the_range_on_its_offers_and_keeps_nothing`.
 
+- The run's live meter: the window keeps `App::run_tally` (a `FightTally`
+  made in `start` for every planet that is not the box, observed after each
+  step beside `rb.saw`). `draw::end_shots` turns it into `ui::EndShots`,
+  shown on the pause menu's Shots page (`MenuPage::Shots`, `Hit::ShotsPage`,
+  only while the menu is up: `wants_economy`) and the end card's Shots tab
+  (`Hit::EndTab(2)`; `end_tabs` lists only the tabs the card has). The
+  tables split by squad (`FightTally::squads`), rows named by
+  `rangebox::cast_name`. HUD test
+  `the_shots_meter_opens_from_the_end_card_and_the_pause_menu`; stills from
+  `film_food` (`pause-shots.png`, with the `tally observe` cost line) and
+  `film_ends` (`end-<case>-shots.png`).
+
 ## Next
 
-1. The run's live meter: a pause-menu Shots page, an end-card Shots tab and a
-   last-planet line on owned cards, all from `FightTally`.
+1. A last-planet line on owned cards in the shop (kills, hit share) from the
+   planet's `run_tally`, carried on the run.
 2. An optional turret spot in the box; the field notes thread's combo
    spotter beside `FightTally` once it is shared.

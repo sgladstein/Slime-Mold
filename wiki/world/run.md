@@ -732,6 +732,20 @@ armory of only that shop's offers, free on a copy that is never kept
 (`Run::shop_trial`); Back to the shop returns to it as it was. Design
 doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
 
+**The run's live meter** (2026-12-01, the same design, agreed 21:01Z):
+every planet of a run keeps a `FightTally` from its landing (the window's
+`run_tally`), and the pause menu's Shots page and the end card's Shots tab
+show it (`ui/shots.rs`, filled by `draw::end_shots`): a lead sentence, five
+numbers (walkers killed, kills a second on average, shots, hit share,
+soldiers' worth of health lost), kills a second over the planet stacked by
+cause (bullet strikes, bursts, fire, turrets, other), kills by cause as one
+bar, and a table a squad of each fused shot its loadout fires (shots, hit
+share, kills, mean cells flown), since squads can carry different guns
+(`FightTally::squads`). Counting costs well under a microsecond a step
+(the film's `tally observe` line: 0.02 µs, plus one small slime-grid read a
+second). The gun range's box keeps its own panel and
+no Shots page.
+
 ## The shop's readouts
 
 Since 2026-11-22 (the owner's ask, 04:20Z: "hover over should show what is

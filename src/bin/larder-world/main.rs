@@ -1217,6 +1217,10 @@ struct App {
     /// The gun range's box and stats panel (`rangebox.rs`), while a range
     /// round plays.
     range_box: Option<rangebox::RangeBox>,
+    /// The round's fight counters for the pause menu's Shots page and the
+    /// end card's Shots tab (the gun range overhaul, 2026-12-01): every
+    /// round but the gun range's box, which keeps its own.
+    run_tally: Option<slime_mould::mould::larder_world::tally::FightTally>,
     tweaks: slime_mould::world::tweaks::Tweaks,
     /// The slime this round plays, by the name the tweaks file gives it:
     /// a rung's (`drifter`) or one of the owner's own (`custom NAME`), on
@@ -1391,6 +1395,7 @@ impl App {
             run_checked: None,
             viewer: None,
             range_box: None,
+            run_tally: None,
         };
         if app.args.viewer {
             app.tweaks = slime_mould::world::tweaks::Tweaks::load();
@@ -1759,6 +1764,7 @@ impl App {
         self.mission = if self.viewer.is_some() { None } else { mission.map(|m| Tracker::new(m, &game)) };
         // The range's panel keeps its pin and its Trial over a new box.
         self.range_box = boxed.map(|b| rangebox::RangeBox::restart(self.range_box.take(), b, &game));
+        self.run_tally = boxed.is_none().then(|| slime_mould::mould::larder_world::tally::FightTally::new(&game));
         self.mission_sec = 0;
         let e = &game.world.e;
         let size = (e.dish.w, e.dish.h);
@@ -2200,6 +2206,9 @@ impl App {
             if let Some(rb) = self.range_box.as_mut() {
                 rb.saw(g);
             }
+            if let Some(t) = self.run_tally.as_mut() {
+                t.observe(g);
+            }
             turret_fired(g, &mut self.blooks);
         step_notes(g, &mut self.blooks, &mut self.looks, &mut self.banked);
             self.seen = g.world.ticks();
@@ -2247,6 +2256,9 @@ impl App {
                 shot_marks(g, &mut self.tracers, &mut self.looks, self.listener.as_mut());
                 if let Some(rb) = self.range_box.as_mut() {
                     rb.saw(g);
+                }
+                if let Some(t) = self.run_tally.as_mut() {
+                    t.observe(g);
                 }
                 turret_fired(g, &mut self.blooks);
                 step_notes(g, &mut self.blooks, &mut self.looks, &mut self.banked);
@@ -2516,6 +2528,9 @@ impl App {
         shot_marks(g, &mut self.tracers, &mut self.looks, self.listener.as_mut());
         if let Some(rb) = self.range_box.as_mut() {
             rb.saw(g);
+        }
+        if let Some(t) = self.run_tally.as_mut() {
+            t.observe(g);
         }
         turret_fired(g, &mut self.blooks);
         step_notes(g, &mut self.blooks, &mut self.looks, &mut self.banked);

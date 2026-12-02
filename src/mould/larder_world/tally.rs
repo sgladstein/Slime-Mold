@@ -206,6 +206,10 @@ pub struct FightTally {
     mould_n: u32,
     pub kills: [u64; CAUSES],
     pub casts: [CastTally; CASTS],
+    /// `casts` split by the firing soldier's squad (`Soldier::squad`), for
+    /// a run's meter, whose squads can carry different loadouts: slot 1 of
+    /// one squad is not slot 1 of another.
+    pub squads: Vec<[CastTally; CASTS]>,
     /// Burst kills by payload (`Pop::payload`), in the order first seen.
     pub bursts: Vec<(Card, u64)>,
     /// Bullets by how far they flew (`FLIGHT_BIN` dish cells a bin) and how
@@ -250,6 +254,7 @@ impl FightTally {
             mould_n: 0,
             kills: [0; CAUSES],
             casts: [CastTally::default(); CASTS],
+            squads: Vec::new(),
             bursts: Vec::new(),
             flight: [[0; FLIGHT_BINS]; ENDS],
             per_hit: [[0; KILL_BINS]; 2],
@@ -334,16 +339,22 @@ impl FightTally {
         // its bullet's whole flight so far.
         let (mut strike, mut turret_strike) = (0u32, 0u32);
         for (q, sh) in g.last_shots.iter().enumerate() {
-            if sh.by.is_none() {
+            let Some(by) = sh.by else {
                 turret_strike += sh.killed;
                 continue;
-            }
+            };
             let c = ((sh.cast & !PIECE) as usize).min(CASTS - 1);
+            let sq = g.soldiers.get(by).map_or(0, |s| s.squad as usize);
+            if self.squads.len() <= sq {
+                self.squads.resize(sq + 1, [CastTally::default(); CASTS]);
+            }
             strike += sh.killed;
             self.now.cast_kills[c] += sh.killed;
             self.casts[c].kills += u64::from(sh.killed);
+            self.squads[sq][c].kills += u64::from(sh.killed);
             if sh.fired {
                 self.casts[c].fired += 1;
+                self.squads[sq][c].fired += 1;
                 self.now.fired += 1;
             }
             let before = g.flown.get(q).map_or(0.0, |b| b.flown);
@@ -364,6 +375,8 @@ impl FightTally {
             if end == FlightEnd::Hit {
                 self.casts[c].hits += 1;
                 self.casts[c].flight += f64::from(d);
+                self.squads[sq][c].hits += 1;
+                self.squads[sq][c].flight += f64::from(d);
                 self.per_hit[STRIKES][kill_bin(sh.killed)] += 1;
             }
             let b = ((d / FLIGHT_BIN) as usize).min(FLIGHT_BINS - 1);
@@ -474,6 +487,12 @@ mod tests {
         }
         assert_eq!(t.total(), u64::from(g.killed - killed0), "causes {:?}", t.kills);
         assert_eq!(t.fired(), g.shots - shots0, "every bullet fired in one slot");
+        // The squads' split adds up to the slots'.
+        for c in 0..CASTS {
+            let sum = |f: fn(&CastTally) -> u64| t.squads.iter().map(|s| f(&s[c])).sum::<u64>();
+            let all = &t.casts[c];
+            assert_eq!((sum(|x| u64::from(x.fired)), sum(|x| u64::from(x.hits)), sum(|x| x.kills)), (u64::from(all.fired), u64::from(all.hits), all.kills), "slot {c}");
+        }
         assert!(t.kills_of(Cause::Strike) > 0 && t.kills_of(Cause::Burst) > 0, "causes {:?}", t.kills);
         assert_eq!(t.kills_of(Cause::Other), 0, "nothing unnamed: {:?}", t.kills);
         let rows: u64 = t.seconds.iter().map(|s| u64::from(s.total())).sum();
