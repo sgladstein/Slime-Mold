@@ -65,6 +65,24 @@ CUTS = [
     ("boss-leech", "b2-leech/planet-3-1-idle-018s-near.png", None),
     ("boss-mortar", "b2-mortar/planet-3-1-idle-026s-near.png", None),
     ("boss-pinwheel", "b2-pinwheel/planet-3-1-idle-018s-near.png", None),
+    # Field notes' combos (2026-12-01, `larder_world::combos`), each the
+    # moment a bot's fight on planet 1 first passed the combo's need:
+    # `run=1:1 hand=greedy LARDER_HINTS=off at=6,9,..,90 centre=X,Y,8
+    # load=0,CARDS` (the same `at=` list as the run that found the time,
+    # so the fight is the same), X,Y the film's `combos t` line's place.
+    # Sleep and shatter and Let it spread are staged instead (a bot rarely
+    # gasses and shatters one spot): `run=1:1 hand=idle screen=800x500
+    # centre=296,158,9 boom=30.2,296,158,gas boom=33.5,296,158,shatter`
+    # (and germ, then detonate at 35), the frame just after the reader.
+    ("combo-fuse", "n-fuse/planet-1-309482983877645047-greedy-024s-near.png", None),
+    ("combo-firedamp", "n-firedamp/planet-1-309482983877645047-greedy-042s-near.png", None),
+    ("combo-shatter", "n-shatter/planet-1-309482983877645047-idle-34500ms-near.png", (150, 60, 650, 372)),
+    ("combo-spread", "n-spread/planet-1-309482983877645047-idle-036s-near.png", (150, 60, 650, 372)),
+    ("combo-carried", "n-carried/planet-1-309482983877645047-greedy-057s-near.png", None),
+    ("combo-killzone", "n-killzone/planet-1-309482983877645047-greedy-060s-near.png", None),
+    ("combo-crossfire", "n-crossfire/planet-1-309482983877645047-greedy-027s-near.png", None),
+    ("combo-lured", "n-lured/planet-1-309482983877645047-greedy-027s-near.png", None),
+    ("combo-spores", "n-spores/planet-1-309482983877645047-greedy-057s-near.png", None),
 ]
 
 # The middle of a near frame, clear of the HUD's top and bottom bars: a
@@ -72,20 +90,29 @@ CUTS = [
 MIDDLE = (320, 200, 960, 600)
 
 
-def main(films):
+def main(films, only=None):
+    """Cut every cell, or with `only` (a key prefix, `--only=combo-`)
+    paste only those onto the sheet as it is, so new cells need only
+    their own films."""
     rows = (len(CUTS) + COLS - 1) // COLS
+    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "met-stills.png")
     sheet = Image.new("RGB", (W * COLS, H * rows), (18, 21, 25))
+    if only:
+        sheet.paste(Image.open(out).convert("RGB"), (0, 0))
     for i, (key, frame, box) in enumerate(CUTS):
+        if only and not key.startswith(only):
+            continue
         path = os.path.join(films, frame)
         if not os.path.exists(path):
             print(f"{key}: no {frame}, left dark")
             continue
         im = Image.open(path).convert("RGB").crop(box or MIDDLE).resize((W, H), Image.LANCZOS)
         sheet.paste(im, ((i % COLS) * W, (i // COLS) * H))
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "met-stills.png")
     sheet.save(out, optimize=True)
     print(f"{out}: {sheet.size[0]}x{sheet.size[1]}, {os.path.getsize(out)} bytes")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else ".")
+    args = [a for a in sys.argv[1:] if not a.startswith("--only=")]
+    only = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--only=")), None)
+    main(args[0] if args else ".", only)

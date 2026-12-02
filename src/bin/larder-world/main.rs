@@ -223,6 +223,7 @@ mod endless_shop;
 mod events;
 mod headless;
 mod hints;
+mod field_notes;
 mod met;
 mod bench;
 mod hands;
@@ -1086,6 +1087,8 @@ struct App {
     star_hint: StarHint,
     /// First-sight hints for the slime's later threats (`hints.rs`).
     hints: hints::Hints,
+    /// Field notes' finds (`field_notes.rs`).
+    notes: field_notes::Notes,
     /// The broken mould (`Rules::broken`) told.
     broken_told: bool,
     /// Raids the HUD has told of (`Game::raids`).
@@ -1337,6 +1340,7 @@ impl App {
             drops_told: (0, 0),
             star_hint: StarHint::default(),
             hints: hints::Hints::default(),
+            notes: field_notes::Notes::default(),
             broken_told: false,
             raids_told: 0,
             robbed_at: None,
@@ -2399,6 +2403,23 @@ impl App {
         // First-sight hints (`hints.rs`); Options' Hints row turns them and
         // the Starfall one off.
         self.hints.update(g, self.window.is_some(), self.star_hint.show.is_some());
+        // Field notes (`field_notes.rs`): a combo seen for the first time on
+        // this PC pays its shop points into the run and says so where it
+        // happened.
+        if g.combos.counts().any(|(c, n)| n >= c.need()) {
+            let at = self.args.run.as_ref().filter(|r| !r.range).map(|r| field_notes::Where { run: self.run_file.as_deref().map_or(0, |f| runs::load(&runs::path_beside(f)).len() as u32 + 1), planet: r.depth, slime: title_case(r.level().tier.name()) });
+            for (c, spot, n) in self.notes.update(g, self.window.is_some(), at.as_ref()) {
+                let paid = match self.args.run.as_mut().filter(|r| !r.range) {
+                    Some(r) => {
+                        r.points += field_notes::FIND_PAY;
+                        format!(", +{} shop points", field_notes::FIND_PAY)
+                    }
+                    None => String::new(),
+                };
+                let (a, b) = c.cards();
+                self.hud.alert(&format!("New field note: {} ({b} and {a}), {n} {}{paid}", c.name(), c.unit()), Some(spot), theme::GOOD);
+            }
+        }
         if !self.hints.on {
             self.star_hint.show = None;
         }
