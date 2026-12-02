@@ -940,6 +940,17 @@ the doc's order" (card 00:28Z):
    start `MEMBER_EDGE` 1.5 past the members' reach. Left as is: the
    `#[serde(default)]` on new fields is moot (saves are bincode); the
    herald's surge may bite through a wall where ordinary slime would.
+7. **The look thread's two films** (12-02 afternoon, planet-1 rig run
+   1795038793:1 greedy, `boss_first=15 boss_every=30 boss_grade_lo=0.6`):
+   the mortar's `seen` now checks lines across its whole throw band
+   (`2 * body + shell * sc`, offsets at quarters; a line starting on rock
+   is skipped), as a push's side walkers that hit rock take random
+   headings (`fly` in `engine.wgsl`); the mortar test counts throws from
+   `Bosses::thrown`. The buried seed's re-form reach is capped at
+   `max(5 * sqrt(want / pi), 2 * body)`, not `2 * body`. Open: a seed that
+   rises at `BURROW_MOST` on bare ground is judged broken against its
+   first count (by design); a slower seed in the open (6 u/s there)
+   might want a longer `BURROW_MOST` or judging against its seed.
 
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.

@@ -1330,9 +1330,37 @@ impl<W: World> Game<W> {
         // water or a wall turns aside and lands there, and on the owner's
         // planet 4 (run 1795038793) the first throws filmed splashed on a
         // rock ridge between it and the squad. Your walls block it.
+        // The whole band it throws, not only its middle line (12-02): the
+        // ring flies as a block along one heading (a push), so a walker at
+        // its side flies its own parallel line, and one that meets rock
+        // takes a new heading at random and flies on (`fly`). On the look
+        // thread's planet-1 rig (run 1795038793, boss_kind=5) a mortar
+        // sat at the mouth of the Drifter's rock ring threw with its middle
+        // clear: much of the ring struck the ring wall and flew off over
+        // 100 cells east into the ring, where the shell's pull, a
+        // straight line, held them against the rock (median 98-120 cells
+        // from the target for its whole life). Lines that start off the
+        // ground carry no walkers, so a wall along its side doesn't stop it.
         let ground = self.boss_ground();
         let short = 4.0 * sc;
-        let seen = |p: (f32, f32)| ground.as_ref().is_none_or(|(g, w, h)| line_clear(g, *w, *h, centre, p, short));
+        // As wide as the ring can reach (twice its body, and `shell`): with
+        // the body's radius and lines at a half and a whole of it, the
+        // first throw from that mouth still lost most of its ring, its
+        // walkers 20 to 30 cells out on the ring wall's side.
+        let band = 2.0 * body + r.shell.max(0.0) * sc;
+        let seen = |p: (f32, f32)| {
+            ground.as_ref().is_none_or(|(g, w, h)| {
+                let l = d(p).max(1e-3);
+                let (nx, ny) = (-(p.1 - centre.1) / l, (p.0 - centre.0) / l);
+                let on = |q: (f32, f32)| q.0 >= 0.0 && q.1 >= 0.0 && (q.0 as usize) < *w && (q.1 as usize) < *h && g[q.1 as usize * w + q.0 as usize];
+                line_clear(g, *w, *h, centre, p, short)
+                    && [-1.0, -0.75, -0.5, -0.25, 0.25, 0.5, 0.75, 1.0].iter().all(|&o| {
+                        let (ox, oy) = (nx * o * band, ny * o * band);
+                        let from = (centre.0 + ox, centre.1 + oy);
+                        !on(from) || line_clear(g, *w, *h, from, (p.0 + ox, p.1 + oy), short)
+                    })
+            })
+        };
         let target = self.player_things().into_iter().filter(|&p| d(p) > body && d(p) <= reach && seen(p)).min_by(|a, c| d(*a).total_cmp(&d(*c)));
         let Some(t) = target else { return false };
         // Its lead (`mortar_lead`): a soldier's walk over the last second
@@ -1487,8 +1515,17 @@ impl<W: World> Game<W> {
             // times its pace the seed spread from 2 to 4.6 times a packed
             // disc's in four seconds (the look thread's film), a scatter of
             // beads over 40 to 50 cells with nothing to shoot at.
+            // As far as five packed radii of the seed it dived with, not
+            // two of the body it has now (12-02): a seed racing on bare
+            // ground strings out, the reach from its own shrinking body
+            // dropped more each second, and the body shrank with it (the
+            // look thread's planet-1 rig, run 1795038793 boss_kind=3: 405
+            // dived as 78, then 44, 12 and 6, and once 0, broken with no
+            // shot fired). At its pace a seed spreads to 4.6 times a packed
+            // disc's mean distance, about 3 packed radii.
             let want = (r.burrow_hold.clamp(0.0, 1.0) * seed as f32).max(1.0);
-            let reach = self.reach_holding(centre, (2.0 * body / sc).max(1.0), want);
+            let most = (5.0 * (want / std::f32::consts::PI).sqrt()).max(2.0 * body);
+            let reach = self.reach_holding(centre, (most / sc).max(1.0), want);
             // Never where it would take another body's walkers (a march,
             // a fruit, the heart, another boss): it crawls on through them.
             if !self.lump_clash(centre, reach, Some(b.lump)) {
