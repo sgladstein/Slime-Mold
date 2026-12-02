@@ -2467,9 +2467,12 @@ fn boss_skin(l: ptr<function, Lump>, rel: vec2<f32>, radius: f32, fade: f32) {
             relief = smoothstep(0.0, 0.5, v);
         }
         case 1u: {
+            // Wide dark bands (from a third of each ring, was a tenth): at
+            // zoom 6 the thin ones showed as one faint ring.
             let w = sin(6.2831853 * r * 3.0);
-            seam = smoothstep(0.6, 1.0, w) * smoothstep(0.15, 0.4, r);
-            spot = 0.5 * (1.0 - smoothstep(0.0, 0.6, r));
+            seam = smoothstep(-0.1, 0.6, w) * smoothstep(0.12, 0.3, r);
+            // No lit centre: its packed body already glows there, and a
+            // spot on top washed out the inner rings.
             relief = 0.5 + 0.5 * w;
         }
         case 3u: {
@@ -2487,22 +2490,33 @@ fn boss_skin(l: ptr<function, Lump>, rel: vec2<f32>, radius: f32, fade: f32) {
             spot = smoothstep(0.75, 1.0, w) * (1.0 - smoothstep(0.5, 1.0, r));
             relief = 0.5 + 0.5 * w;
         }
+        // The mortar: a crater, its vent a lit disc ringed dark, lit
+        // brighter by its throw's tell. A vent a tenth of its radius
+        // across (exp(-r^2 / 0.06), dark at the centre) showed nothing at
+        // zoom 6; pocks in the middle of each Voronoi cell (and before
+        // them seams round it, which read as the hunter's plates) were
+        // lost under its members' specks at zoom 12 (the review, 12-02,
+        // `skins-z12.jpg`).
         case 6u: {
-            let pit = exp(-r * r / 0.06);
-            // The vent alone: pocks in the middle of each Voronoi cell (and
-            // before them seams round it, which read as the hunter's
-            // plates) were lost under its members' specks at zoom 12 (the
-            // review, 12-02, `skins-z12.jpg`).
-            seam = 0.8 * pit;
-            relief = -1.2 * pit + 0.4 * smoothstep(0.1, 0.35, r) * (1.0 - smoothstep(0.5, 0.9, r));
-            // The vent lights with its throw's tell.
-            spot = pit * (0.3 + 1.2 * (*l).tell);
+            let pit = exp(-r * r / 0.08);
+            let lip = exp(-pow((r - 0.42) / 0.12, 2.0));
+            seam = 0.9 * lip;
+            relief = 1.0 * lip - 0.8 * pit;
+            spot = 0.8 * pit * (1.0 + 0.8 * (*l).tell);
         }
-        // The roller: none. Spiral ribs (sin(5a + 7r)) were tried: fixed in
-        // the body's frame, they showed as straight spokes from its centre
+        // The roller: a lit hub, the axle its arms turn about, ringed by
+        // a dark band, and a dark pin at its centre; nothing over the arms
+        // themselves. Spiral ribs (sin(5a + 7r)) were tried: fixed in the
+        // body's frame, they showed as straight spokes from its centre
         // and slid across its real arms (the engine's `PIN_ARMS`, which turn
         // as it closes on its prey); the arms are its pattern (the review,
         // 12-02).
+        case 7u: {
+            let hub = exp(-pow((r - 0.2) / 0.08, 2.0));
+            spot = 1.3 * hub;
+            seam = 0.8 * exp(-pow((r - 0.36) / 0.07, 2.0)) + 0.6 * exp(-r * r / 0.008);
+            relief = hub;
+        }
         default: {}
     }
     let body = (*l).share * fade;
@@ -2672,7 +2686,7 @@ const ROLL_RIM: f32 = 0.8;
 const ROLL_GLOSS: f32 = 0.5;
 // The zooms a skin fades in over (`boss_skin`, screen pixels a cell), how
 // dark its seams go, how bright its spots, and how much it raises.
-const SKIN_ZOOM: vec2<f32> = vec2<f32>(8.0, 11.0);
+const SKIN_ZOOM: vec2<f32> = vec2<f32>(3.5, 5.5);
 const SKIN_SEAM: f32 = 0.4;
 const SKIN_SEAM_GLOW: f32 = 0.7;
 const SKIN_SPOT: f32 = 0.5;
