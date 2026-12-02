@@ -146,6 +146,10 @@ $ArmDials = @{
     # The bot thread (12-02): the learned mover on (strat/mover.rs); off in
     # the plan since it lost the squad in 53 of 61 capped games (27 without).
     "mover"     = "mover=0.01"
+    # The bot thread (12-02): the refit mover (with moves4's states) at a
+    # higher margin, firing on about a third to half of its moments
+    # instead of 85%.
+    "mover3"    = "mover=0.03"
     # The springs lab (12-02): is the food-sized slime (#1052, K 1.5 in
     # #1055) why the bot got weaker between e871c8d3 and 8b88a6d6? The run
     # plan without the mover (as `main` from #1079 on), on the counted size

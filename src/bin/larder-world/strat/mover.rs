@@ -26,6 +26,15 @@
 //! 43% on steps 5-8). The drill scores one move and then the plan's play;
 //! in a game it moves again every 10 s, into states the drill never saw.
 //! Off in the run plan; curve arm `mover`.
+//!
+//! 12-02, refit with those states (moves4: the drill run with
+//! `DIALS=mover=0.01`, so every branch plays on with the mover, 120 s
+//! horizon, 96 moments of 34 games on a35ce03c) and moves2's full 205: on
+//! 496 moments held out by game it beat the plan 286 to 175 and the best
+//! fixed move 234 to 164. On moves4's own moments alone no fixed move beat
+//! the mover's play (all near 50/50); the refit picks a move over its
+//! margin on 85% of them at `mover=0.01` and 49% at 0.03. Curve arms
+//! `mover` and `mover3` measure both before it goes on again.
 
 use super::view;
 use super::*;

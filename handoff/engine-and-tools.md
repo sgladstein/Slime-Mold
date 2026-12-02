@@ -298,9 +298,15 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   (8b88a6d6, `main` with it against `nomover`, seeds 1-3, 600 s) the squad
   was wiped in 53 of 61 games with it, 27 of 61 without (steps 5-8: 29 of
   34 against 16; it kills more slime first). The drill scores one move
-  then the plan; the game chains a move every 10 s. Next: drills from
-  states the mover itself reaches (its own play as `-`), and a score that
-  sees the squad's death past 60 s. Curve arm `mover`.
+  then the plan; the game chains a move every 10 s. **Refit (12-02)** with
+  moves4 (`DIALS=mover=0.01 LEN=600`, horizon 120, steps 5-8, seeds 11-13,
+  a35ce03c, rows and obs in curve-out `obs/a35ce03c-moves4/`: 96 moments
+  from the mover's own games, its play as `-`) and moves2's full 205 (run
+  46757153382): 496 moments, held out by game 286/175 against the plan and
+  234/164 against the best fixed move. On moves4's moments alone nothing
+  beat the mover's play (all near 50/50). Curve arms `mover` (0.01, fires
+  on about 85% of moments) and `mover3` (0.03, about 40%) against `main`
+  decide whether it goes on again.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
