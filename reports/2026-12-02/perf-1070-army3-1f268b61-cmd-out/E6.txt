@@ -1,0 +1,12 @@
+﻿run E6 D:\slime-army2\target\release\larder-world.exe bench=60 run=1:11 mode=squads hand=greedy set=start_bank=1000000000 set=recruit_time=0 screen=3840x2004 centre=squad,6 detail=50 viewpasses=30 set=max_squad=400
+env: LARDER_MARKS_SKIP=7 (set in the game's environment: LARDER_MARKS_SKIP=7)
+exit 101; wall 1.1 s
+--- stdout ---
+larder-world machine at the start: RAM 3.7 GB free of 8.0; GPU memory 1948 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, CalculatorApp.exe, Video.UI.exe, claude.exe, msedgewebview2.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+--- stderr ---
+
+thread 'main' (25432) panicked at src\world\view.rs:669:17:
+LARDER_MARKS_SKIP: draw_marks moved
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+--- rc=101 wall=1.1 s
