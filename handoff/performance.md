@@ -103,13 +103,19 @@ to the file's owner (mostly Engine and tools).
   1070 carries (trail: about 85 bytes a cell read and written, 56 MB a
   run on planet 11, 0.22 ms at 256 GB/s against 0.247 measured), so more
   from them means smaller fields, which changes the results.
-- This branch: a burst's `hit` and the `ignite` pass (fuel, lights,
+- Merged (#1085): a burst's `hit` and the `ignite` pass (fuel, lights,
   trodden ground) run a thread for each cell of the rows their discs reach
   (`rows_from`, `Engine::disc_rows`), not the whole dish; same league rows
-  on planets 3 (Tinder) and 11 (Tinder, Germ, Torch), and the burst, fire
-  and plant GPU tests pass. Small: the 1070's solo burst read waited about
-  0.08 ms a step on planet 11, `kill` (a thread a slot) included.
-- Left, each 1-2% of a late step: `egain` reading each cell's mean
+  on planets 3 and 11. On the 1070 (curve-out d7eec972, a solo 60 s planet
+  11 bot game, identical league lines bar `read_wait`): `read_snaps`
+  waited 173.3 ms over 428 batches on main and 27.0 ms on the PR, 0.40 to
+  0.06 ms of GPU a batch, about 0.16 ms of a fight step (5%). The whole-dish
+  early-out passes cost far more than the survey guessed.
+- The fight's own passes (curve-out 8caaf4d9, `bench=10 hand=greedy
+  passes=8`, main 87b66970): planet 11 `shots` 0.010, `strike` 0.028,
+  `cut` 0.005 ms a step (GPU 3.321); planet 7 about the same. 1%, not a
+  lever.
+- Left, each under 1-2% of a late step: `egain` reading each cell's mean
   instead of its sum and count (8 neighbours, 3 atomic loads each); the
   news turns (`nspread`, `nab`); `pcopy`'s copy of the plants (0.05 ms a
   step) folded into `fire` for the plants' block.
