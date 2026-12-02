@@ -1,0 +1,4 @@
+# depth=8 seed=11 pip=safe plan=rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1,explore=0.3
+i,kind,t,posture,d_crystal,d_pump,d_home,d_mid,between,open_near,open_far,len,bank,army,mould,income,b00,b01,b02,b03,b04,b10,b11,b12,b13,b14,b20,b21,b22,b23,b24,b30,b31,b32,b33,b34,b40,b41,b42,b43,b44,stood,working,touch,alive,hp,placed,gone,fell,drew,paid,back,won,end,tier,depth,pip,start_bank
+0,pump,5,0,0.00,,0.00,4.43,-0.00,8,5,0.00,434,7,52700,26.9,0,77,8,0,0,8,0,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,10,319,0,0.00,0,53,1,876,500,32,0,337,sporer,8,safe,2000
+1,turret,55,1,0.10,,0.29,3.40,0.93,8,7,0.00,22,13,19501,57.5,1,0,2,33,9,13,1,8,14,0,15,7,31,12,0,10,4,1,1,0,0,0,0,0,0,57,9,201,1,0.73,52,,0,0,350,,0,337,sporer,8,safe,2000
