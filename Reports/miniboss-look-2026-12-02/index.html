@@ -194,6 +194,34 @@ code{font-family:var(--mono);font-size:.85em}
 </div>
 </div>
 
+<h2>After: what is built (12-02)</h2>
+<p>All clips are the same game (planet 2, seed 1795106014, the greedy bot), with each kind forced on and its move turned on early by a setting. They run in real time at 4 frames a second.</p>
+<div class="grid">
+  <figure><video src="tell-fade-z6.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">violet</span> Hunter at zoom 6, 0:19 to 0:24. It warns before it sets off: the body darkens and its edge burns. The warning fades out over 0.3 s once it moves.</figcaption></figure>
+  <figure><video src="tell-fade-z12.mp4" autoplay muted loop playsinline></video><figcaption>The same at zoom 12. The chitin plates hold still as the body moves. Before the review they stepped a cell at a time.</figcaption></figure>
+  <figure><video src="burrow-look-z6.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">ember</span> Burrower at zoom 6. Its seed dives as a rust stain under a gold film, then rises with its colour flooding back.</figcaption></figure>
+  <figure><video src="burrow-look-z12.mp4" autoplay muted loop playsinline></video><figcaption>The burrower at zoom 12.</figcaption></figure>
+  <figure><video src="roller-look-z6.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">cobalt</span> Roller at zoom 6. It winds up with the warning, then its front edge burns as it rolls.</figcaption></figure>
+  <figure><video src="roller-look-z12.mp4" autoplay muted loop playsinline></video><figcaption>The roller at zoom 12. This was filmed before the review dropped its drawn ribs: its own turning arms are its pattern now.</figcaption></figure>
+</div>
+<figure><img src="tell-fade-strip.jpg" alt="Hunter at zoom 12 from 0:21 to 0:22.5 in quarter seconds: dark body with a burning edge, then fading, then the plain violet body moving off"><figcaption>The hunter at zoom 12, 0:21 to 0:22.5, a quarter second apart: warning, warning, warning, fading, fading, set off, set off.</figcaption></figure>
+<figure><img src="skins-z12.jpg" alt="Six kinds at zoom 12 with their skins"><figcaption>Skins at zoom 12, before the review, at 0:26 with the same body in each: hunter plates, burrower rings, siphon veins, herald rings, mortar (nothing reads), roller (its ribs showed as spokes). After the review the mortar keeps only its vent and the roller has no skin.</figcaption></figure>
+<figure><img src="herald-look-strip.jpg" alt="Herald frames"><figcaption><span class="tag">bone</span> Herald, before the review. During its warning it went dark slate and read as the siphon. It now darkens by a quarter and stays the palest body on the slime.</figcaption></figure>
+<h3 style="margin-top:22px">At rest, at zoom 6 (after the review)</h3>
+<p>The same body at 0:26 with each kind forced on. Top: hunter, roller, burrower. Bottom: siphon, herald, mortar. The skins now show from about zoom 4, and the weak ones were made bolder: the burrower's segment bands, the mortar's lit crater vent (brighter before each throw), and the roller's lit hub, the axle its real arms turn about.</p>
+<div class="grid">
+  <figure><video src="rest_h6.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">violet</span> Hunter at zoom 6, 0:22 to 0:28, moving. Its plates ride with the body.</figcaption></figure>
+  <figure><video src="rest_r6.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">cobalt</span> Roller at zoom 6, 0:32 to 0:35: its lit hub, then its wind-up and roll.</figcaption></figure>
+</div>
+<figure><img src="rest-z6.jpg" alt="Six kinds at zoom 6 at rest, each with its own pattern"><figcaption>Zoom 6</figcaption></figure>
+<figure><img src="rest-z12.jpg" alt="Six kinds at zoom 12 at rest"><figcaption>Zoom 12</figcaption></figure>
+<figure><img src="herald-surge-squad.jpg" alt="The herald's surge reaching the squad in pale grey, six frames"><figcaption><span class="tag">bone</span> The herald's surge at the squad, 0:22 to 0:26 (zoom 8, centred on the squad): pale grey streaks among the soldiers at 0:23.5 to 0:24.</figcaption></figure>
+<h3 style="margin-top:22px">What the review left open</h3>
+<ul>
+  <li><s>At rest, at zoom 6, every kind is still a coloured blob.</s> Fixed above.</li>
+  <li><s>The herald's surge turns orange where it reaches the squad.</s> On the behaviour thread's fix (#1096) the surge reaches the squad in the herald's colour; it went dark slate there, the siphon's look, and now keeps its pale tone (below). The siphon now throws on the GPU too (the behaviour thread's rig); its tendril is in its drinking colour.</li>
+  <li>The 1070 timing of the view's prep pass with the larger per-cell boss data is still to do. I expect it to be small, because the cost is only on boss cells.</li>
+</ul>
 <h2>Three layers, in order</h2>
 <div class="opts">
   <div class="opt rec"><b>1. The tell</b><p>View only, as soon as Enemy reports the phase. Skin darkens, membrane burns, heart flares. It fixes the step edge and the white rings first. The behaviour thread has said it will add the phase bits.</p></div>

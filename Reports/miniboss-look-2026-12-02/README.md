@@ -49,3 +49,16 @@ boss_roll_every=8`, 33-40 s: wind-up 34-36 s, roll 36-39 s) and
 `roller-mortar-strip.jpg` (roller at 34, 35.5 and 36.5 s; mortar on run
 1795119328:2 at 21.5 s in its tell and 22.25 s throwing, its shells now in
 its green).
+
+Built: the Herald's surge in its colour (12-02). `herald-look-strip.jpg`
+(run 1795106014:2, `boss_kind=2 boss_herald_every=6`: 22.5 s its tell,
+23.5 s the surge forming grey round it, 24 s streaming). The surge's
+members barely closed on the squad (median 157 to 126 units from it over
+3 s), so at the squad the slime stays the sheet's orange.
+
+Built: skins (12-02). `skins-z12.jpg` (left to right: hunter plates,
+burrower rings, siphon veins, herald rings, mortar vent and pocks, roller
+spiral; run 1795106014:2, each `boss_kind`, 26 s, zoom 12) and
+`skins-z6-hunter.jpg` (the hunter at zoom 6: no skin). Static, no clock:
+the mock-up's beating and turning patterns moved on their own.
+
