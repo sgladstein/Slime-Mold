@@ -73,7 +73,10 @@ arms; lost under specks). At rest at zoom 6 (12-02, branch
 5.5 so the skins carry each kind at play zoom; the burrower's bands
 widened (no lit centre), the mortar a lit crater vent (`pit` 0.08, lip
 ring at 0.42), the roller a lit hub ring at 0.2 with a dark pin (nothing
-over its engine arms). Stills `rest-z6.jpg`, `rest-z12.jpg`. Not done from
+over its engine arms). Stills `rest-z6.jpg`, `rest-z12.jpg`; #1095 merged. Sent slime keeps
+its tone (`Lump::thin`, branch `claude/project-thread-cjjggp-sent`): on
+#1096 the herald's surge reaches the squad as a held shell lump, and the
+body's cover darkening drew it dark slate there (the siphon's look). Not done from
 the review: radial skins sized from the body's real extent (long bodies clip
 them); the droplet's `atomicMax` order by lump number; the burrower's rust
 stain reading like a bite; the pouncer's shadow cast away from the light,

@@ -2172,7 +2172,7 @@ const CORE_FLORA_GLOW: vec3<f32> = vec3<f32>(36.0, 8.0, 44.0);
 // members a cell the sharp window holds about one member, so the ratio is
 // shot noise: about 30% of the body crossed the threshold by chance and
 // re-rolled every frame, and the body boiled. The wide count is steady.
-struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32 };
+struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32, thin: f32 };
 
 // The mini-bosses', the fruit's and the heart's colours, by the view's
 // kind (`LumpLook`: 1 ember, 2 violet, 3 ink, 4 bone, 5 fruit, 6 mortar,
@@ -2331,7 +2331,7 @@ const LUMP_SPECK: f32 = 0.75;
 // not on a line between their centres).
 fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     var l: Lump;
-    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0;
+    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0; l.thin = 0.0;
     if (P.n_lumps == 0u || wide <= 1e-3) { return l; }
     var best = 1e30;
     var bk = 0u;
@@ -2376,6 +2376,7 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     // over its way it never packed, and drew as the slime's orange (run
     // 1795106014:2, `boss_kind=2 boss_herald_every=6`, 23.5 s).
     let thin = clamp(P.lump_thin[bk], 0.0, 1.0);
+    l.thin = thin;
     let own = smoothstep(mix(LUMP_OWN.x, LUMP_THIN.x, thin), mix(LUMP_OWN.y, LUMP_THIN.y, thin), l.cover) * clamp(P.lump_held[bk], 0.0, 1.0);
     l.share = max(smoothstep(0.05, 0.7, clamp(share, 0.0, 1.0)), own) * rem;
     // A fruit's few strays round its rim (2026-11-20): where only they
@@ -2548,7 +2549,13 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
         core *= 0.2;
     }
     if (l.look == 8u) { core = HEART_LIGHT; }
-    let skin = sk * (0.55 + 0.55 * smoothstep(0.3, 0.9, l.cover)) * (1.0 - 0.45 * rim);
+    // Sent slime (`thin`: a herald's surge, a siphon's tendril, a shell)
+    // keeps its skin's own tone: strung out it is all thin cover and all
+    // membrane, and by the body's darkening the bone herald's surge
+    // reached the squad as dark slate streaks, the ink siphon's colour
+    // (run 1795106014:2, 23.5 s, on the behaviour thread's #1096).
+    let tone = mix(0.55 + 0.55 * smoothstep(0.3, 0.9, l.cover), 1.0, l.thin);
+    let skin = sk * tone * (1.0 - 0.45 * rim * (1.0 - l.thin));
     // **Buried** (`LumpBody::bury`, the mini-boss look thread, 2026-12-02:
     // a burrower's seed diving through the slime at three times a
     // mini-boss's pace): its skin sinks under the sheet's own gold and
