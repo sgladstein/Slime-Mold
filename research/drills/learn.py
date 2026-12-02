@@ -63,6 +63,42 @@ def win_model(d):
     return lambda r: float(1 / (1 + np.exp(-np.array([1.0] + feats(r)) @ w)))
 
 
+def value_model(d, cap=599.0):
+    """The outcome's value, won 1, open 0, lost -1 (the capped curve's
+    order): two logistic models on the same features as `win_model`, one of
+    `won` and one of losing (not won, ended before `cap` game seconds);
+    returns value(row dict) = P(won) - P(lost). 12-02: the win model alone,
+    on moves3's 42 games (4 won), taught the mover to cut slime at any cost
+    to the squad, which then died twice as fast in whole games."""
+    X, yw, yl = [], [], []
+    for f in glob.glob(os.path.join(d, "obs-*.csv")):
+        rows = list(csv.DictReader([l for l in open(f) if not l.startswith("#")]))
+        if not rows or rows[-1].get("won") not in ("0", "1"):
+            continue
+        won = float(rows[-1]["won"])
+        lost = float(won == 0 and float(rows[-1].get("end") or cap + 1) < cap)
+        for r in rows:
+            X.append([1.0] + feats(r))
+            yw.append(won)
+            yl.append(lost)
+    if len(set(yw)) < 2 or len(set(yl)) < 2:
+        return None
+    X = np.array(X)
+
+    def fit(y):
+        w = np.zeros(X.shape[1])
+        for _ in range(300):
+            p = 1 / (1 + np.exp(-X @ w))
+            g = X.T @ (p - y) + 1.0 * w
+            H = X.T @ (X * (p * (1 - p))[:, None]) + np.eye(len(w))
+            w -= np.linalg.solve(H, g)
+        return w
+
+    ww, wl = fit(np.array(yw)), fit(np.array(yl))
+    sig = lambda z: 1 / (1 + np.exp(-z))
+    return lambda r: float(sig(np.array([1.0] + feats(r)) @ ww) - sig(np.array([1.0] + feats(r)) @ wl))
+
+
 def branch_obs(path):
     """(game, save, at, alt) -> (start row, end row) from `branch-obs` lines."""
     out = {}
