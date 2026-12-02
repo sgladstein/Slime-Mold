@@ -26,12 +26,53 @@ now: `wiki/world/run.md`, *The gun range*.
 - For the DPS thread's hidden test fight: `rangebox::offscreen_box(spec,
   &Run, device, queue)` builds the box armed from a run, and
   `App::step_box(frames)` steps it; read `app.range_box.tally` between calls.
+- Entry from a run's shop (his 21:02Z rule): the shop's "Try in the gun
+  range" (`StartEvent::ShopRange`, `Shop::to_range`) opens the box on the
+  planet ahead (`range_box::Spec::ahead`: its slime, curve, ground by
+  biome) armed from `Run::shop_trial` (a copy, `range` and `from_shop`
+  set: offers free, no rolls or empties). H opens that copy as the armory;
+  its "Back to the shop" or the panel's Shop button (`App::close_shop_range`)
+  goes back with nothing kept. The main menu's armory waits in
+  `App::dev_range`. Window test
+  `a_runs_shop_opens_the_range_on_its_offers_and_keeps_nothing`.
+
+- The run's live meter: the window keeps `App::run_tally` (a `FightTally`
+  made in `start` for every planet that is not the box, observed after each
+  step beside `rb.saw`). `draw::end_shots` turns it into `ui::EndShots`,
+  shown on the pause menu's Shots page (`MenuPage::Shots`, `Hit::ShotsPage`,
+  only while the menu is up: `wants_economy`) and the end card's Shots tab
+  (`Hit::EndTab(2)`; `end_tabs` lists only the tabs the card has). The
+  tables split by squad (`FightTally::squads`), rows named by
+  `rangebox::cast_name`. HUD test
+  `the_shots_meter_opens_from_the_end_card_and_the_pause_menu`; stills from
+  `film_food` (`pause-shots.png`, with the `tally observe` cost line) and
+  `film_ends` (`end-<case>-shots.png`).
+
+- The review (2026-12-02, doc "Gun range review",
+  https://claude.ai/artifact/2FY4QqfZrWQ4FDQjDKDKuT) and its fixes, in
+  PR #1065: `shop_trial` opens loadout 0; range guns free; the box takes
+  `Run::upgrades`, `run::bite_at(curve)` and `steal = 0`, armed with
+  `Run::armed`; `close_armory` in the box keeps everything when
+  `args.range` equals the armory's run, else `range_fresh` (a new box);
+  `RangeBox::early` (cleared or squad down); `keeps_view` keeps the camera
+  across `start` on the same box; `range_key` waits under the menu;
+  `FightTally::rebase` and the counters-ran-back guard; `run_tally` rebuilt
+  in `read_planet`; `drop_planet_here` (only the run's planet on screen
+  drops `planet.sav`); `tally::hits_each`.
 
 ## Next
 
-1. Entry from a run's shop: the next slime and curve, owned gear plus the
-   shop's offers on trial (his 21:02Z rule).
-2. The run's live meter: a pause-menu Shots page, an end-card Shots tab and a
-   last-planet line on owned cards, all from `FightTally`.
-3. An optional turret spot in the box; the field notes thread's combo
-   spotter beside `FightTally` once it is shared.
+Scott's pick 12-02 01:30Z, in this order, after #1065 merges:
+
+1. B, A vs B at a glance: A named by its cards (done in #1065), a signed
+   difference on each tile, A's time to clear.
+2. A, a spread: "Trial x5" over seeds 1-5, low / middle / high for kills a
+   second and time to clear, for A and the new gear.
+3. C, one-step compare: closing the armory with A pinned runs a Trial by
+   itself; orders locked during it.
+4. D, a toughness row (planets 1-8 by curve) in the setup.
+5. E, better credit: each `Pop` carries its shooter and slot, turret pops
+   kept out of squads' rows, a Device cause from `kit` kills.
+
+Later: a last-planet line on owned cards in the shop; a turret spot in the
+box; the panel's text at 720p; the field notes' combo spotter.

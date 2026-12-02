@@ -344,6 +344,12 @@ pub struct Shop {
     /// The gun range's armory, not a run's shop: its buttons go back to
     /// the range or leave it, and Esc goes back to the range.
     pub range: bool,
+    /// The armory of a gun range opened from a run's shop (`Run::from_shop`):
+    /// its way out goes back to that shop.
+    pub from_shop: bool,
+    /// A run's shop that can open the gun range on its offers
+    /// (`StartEvent::ShopRange`): a button on its bottom bar.
+    pub to_range: bool,
     /// The gun slots show the turrets' deck (`run::Pick::EditTurrets`):
     /// the bench is named for them, not the carried gun.
     pub turrets: bool,
@@ -397,6 +403,51 @@ pub struct Shop {
     /// `stats` are that gun's; this is the gun as it is really, which the
     /// shelf's chips and the pane measure against.
     pub was: Option<(Option<Dps>, Vec<Stat>)>,
+    /// The hidden test fight of the gun the slots show (the owner's pick,
+    /// 2026-12-01 22:15Z, "Fitted formula plus a test fight"; the window's
+    /// `testfight.rs`): short rounds in the gun range's box against the
+    /// planet ahead's slime, filled in as they finish. None outside a
+    /// run's shop.
+    pub test: Option<TestFight>,
+    /// The same for the gun as it is really, while a card is tried on.
+    pub test_was: Option<TestFight>,
+}
+
+/// A gun's hidden test fight (`Shop::test`): a row a box.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TestFight {
+    pub rows: Vec<TestRow>,
+    /// Tries finished, of all.
+    pub done: u32,
+    pub of: u32,
+    /// The box could not be built (no GPU); nothing to show.
+    pub failed: bool,
+    /// Game seconds a try, and the soldiers on the line.
+    pub secs: f32,
+    pub squad: u32,
+}
+
+/// One box of a test fight: how far its tries got (all killed and how
+/// fast, or how many killed), its shots held of all, and the squad's
+/// health lost, a mean in soldiers.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TestRow {
+    /// "Standing" (a lump of slime 20 cells out) or "Charged" (it pours
+    /// at the squad).
+    pub name: String,
+    pub tries: u32,
+    pub kills: (u64, u64),
+    /// Kills a second, low and high over the tries: a try that kills the
+    /// whole box counts its time to do it. Not shown (the box runs out of
+    /// slime, so strong guns read alike); it colours a tried-on card.
+    pub rate: (f32, f32),
+    /// Tries that killed the whole box, and their times, fastest and
+    /// slowest, seconds.
+    pub cleared: u32,
+    pub clear: (f32, f32),
+    pub held: u32,
+    pub fired: u32,
+    pub hurt: f32,
 }
 
 impl Shop {
@@ -860,6 +911,11 @@ pub enum StartEvent {
     /// The gun range's armory (owner, 11-15 02:55Z: "a test environment
     /// ... where I can play with the guns and cards and bullets").
     Range,
+    /// The gun range from a run's shop (the owner, 2026-12-01 21:02Z:
+    /// "When started from the shop, you can only test the guns/cards in
+    /// the shop"): the run's gear and the shelf's offers, free on a copy,
+    /// against the planet ahead's slime (`Shop::to_range`).
+    ShopRange,
     /// The slime viewer (2026-11-20, `viewer.rs` in the window: each slime
     /// and its events on demand, its looks and rules to tune).
     Viewer,
@@ -925,6 +981,8 @@ enum Hit {
     Endless,
     Range,
     Viewer,
+    /// A run's shop's "Try in the gun range" (`StartEvent::ShopRange`).
+    ShopRange,
     /// A shop row: a click picks it (the pane tells it), Enter buys it.
     Buy(usize),
     /// Shop row `i` bought or done at once (the pane's button, the gun
@@ -1390,6 +1448,7 @@ impl StartMenu {
                 return Some(StartEvent::Run);
             }
             Hit::Range => return Some(StartEvent::Range),
+            Hit::ShopRange => return Some(StartEvent::ShopRange),
             Hit::Endless => return Some(StartEvent::Endless),
             Hit::Viewer => return Some(StartEvent::Viewer),
             // (A new try: the game says again if it can't be done.)
@@ -3573,7 +3632,7 @@ mod tests {
         for k in 0..n {
             add(if k < n / 2 { BAG } else { "Cards" }, ShopArea::Cards, k);
         }
-        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), stats: profile(0.5), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None }
+        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), stats: profile(0.5), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None }
     }
 
     /// `shop` with `n` loadouts on its row of cards (2026-11-27), the
@@ -3665,7 +3724,7 @@ mod tests {
             rows.push(r);
         }
         let lines = vec!["Everything is free. Put cards in the gun: the squad fires them left to right, over and over.".into(), "Guns and bullets are rolled as on planet 3; the buttons along the bottom roll them again, deeper or shallower".into()];
-        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, stats: Vec::new(), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None }
+        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, stats: Vec::new(), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None }
     }
 
     /// Shop B (owner's pick, 11-15 19:37Z): a click picks a row and the

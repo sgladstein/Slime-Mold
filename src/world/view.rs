@@ -141,7 +141,7 @@ impl SlimeLook {
     }
 }
 
-const PARAMS_BYTES: usize = 352;
+const PARAMS_BYTES: usize = 384;
 /// Cells round the shown ones that the look's samples reach: the slope
 /// (1.5), the cast shadow (up to 1.8 toward the light) and the bilinear
 /// blend (1) all fit in 4.
@@ -268,11 +268,17 @@ pub struct LumpBody {
     /// skin darkens, its core burns brighter and its membrane glows hot,
     /// so the player sees the attack coming. 0 at rest.
     pub tell: f32,
+    /// 0-1, how high it is off the ground (a pouncer in its leap, the
+    /// mini-boss look thread, 2026-12-02): it stands taller and its shadow
+    /// falls away from it on the ground, down-light by its height.
+    pub lift: f32,
+    /// Its body's radius in cells, for that shadow's size (0: no shadow).
+    pub radius: f32,
 }
 
 impl Default for LumpBody {
     fn default() -> Self {
-        LumpBody { at: (0.0, 0.0), look: LumpLook::Plain, strength: 0.0, remain: 1.0, fill: 0.0, held: 0.0, tell: 0.0 }
+        LumpBody { at: (0.0, 0.0), look: LumpLook::Plain, strength: 0.0, remain: 1.0, fill: 0.0, held: 0.0, tell: 0.0, lift: 0.0, radius: 0.0 }
     }
 }
 
@@ -482,6 +488,8 @@ pub struct View {
     lump_fill: [f32; MAX_LUMPS],
     lump_held: [f32; MAX_LUMPS],
     lump_tell: [f32; MAX_LUMPS],
+    lump_lift: [f32; MAX_LUMPS],
+    lump_radius: [f32; MAX_LUMPS],
     /// The plants' first cell block in `news` (words; 0 off,
     /// `set_plants`).
     plant_at: u32,
@@ -690,6 +698,8 @@ impl View {
             lump_fill: [0.0; MAX_LUMPS],
             lump_held: [0.0; MAX_LUMPS],
             lump_tell: [0.0; MAX_LUMPS],
+            lump_lift: [0.0; MAX_LUMPS],
+            lump_radius: [0.0; MAX_LUMPS],
             plant_at: 0,
             crust_at: 0,
             mind_at: 0,
@@ -1063,12 +1073,15 @@ impl View {
     pub fn set_lumps(&mut self, lumps: &[LumpBody]) {
         self.lumps = [[0.0; 4]; MAX_LUMPS];
         (self.lump_fade, self.lump_fill, self.lump_held, self.lump_tell) = ([1.0; MAX_LUMPS], [0.0; MAX_LUMPS], [0.0; MAX_LUMPS], [0.0; MAX_LUMPS]);
+        (self.lump_lift, self.lump_radius) = ([0.0; MAX_LUMPS], [0.0; MAX_LUMPS]);
         for (k, l) in lumps.iter().take(MAX_LUMPS).enumerate() {
             self.lumps[k] = [l.at.0, l.at.1, l.look as u32 as f32, l.strength.clamp(0.0, 1.0)];
             self.lump_fade[k] = l.remain.clamp(0.0, 1.0);
             self.lump_fill[k] = l.fill.clamp(0.0, 1.0);
             self.lump_held[k] = l.held.clamp(0.0, 1.0);
             self.lump_tell[k] = l.tell.clamp(0.0, 1.0);
+            self.lump_lift[k] = l.lift.clamp(0.0, 1.0);
+            self.lump_radius[k] = l.radius.max(0.0);
         }
     }
 
@@ -1517,7 +1530,9 @@ impl View {
             b.extend(v.to_le_bytes());
         }
         // `lump_tell`: each mini-boss's tell, 0-1 (`LumpBody::tell`).
-        for v in self.lump_tell {
+        // `lump_lift`, `lump_radius`: each one's height off the ground and
+        // its radius, for its shadow (`LumpBody::lift`).
+        for v in self.lump_tell.into_iter().chain(self.lump_lift).chain(self.lump_radius) {
             b.extend(v.to_le_bytes());
         }
         debug_assert_eq!(b.len(), PARAMS_BYTES);
@@ -2685,7 +2700,7 @@ mod tests {
             q.submit([enc.finish()]);
             view.picture()
         };
-        let lump = |look: LumpLook, remain: f32, fill: f32| LumpBody { at: (14.0, 16.0), look, strength: 1.0, remain, fill, held: 0.0, tell: 0.0 };
+        let lump = |look: LumpLook, remain: f32, fill: f32| LumpBody { at: (14.0, 16.0), look, strength: 1.0, remain, fill, held: 0.0, tell: 0.0, lift: 0.0, radius: 0.0 };
         let none = shot(&[]);
         let plain = shot(&[lump(LumpLook::Plain, 1.0, 0.0)]);
         assert!(none.as_raw() == plain.as_raw(), "a Plain lump changed the picture");
@@ -2797,7 +2812,7 @@ mod tests {
         let mut cam = Camera::new((w, h), screen);
         cam.zoom_to(6.0, (0.0, 0.0));
         cam.centre_on(c);
-        view.set_lumps(&[LumpBody { at: (24.0, 20.0), look: LumpLook::Violet, strength: 1.0, remain: 1.0, fill: 0.0, held: 0.0, tell: 0.0 }]);
+        view.set_lumps(&[LumpBody { at: (24.0, 20.0), look: LumpLook::Violet, strength: 1.0, remain: 1.0, fill: 0.0, held: 0.0, tell: 0.0, lift: 0.0, radius: 0.0 }]);
         let mut enc = dev.create_command_encoder(&Default::default());
         view.record(&mut enc, &cam, None);
         q.submit([enc.finish()]);

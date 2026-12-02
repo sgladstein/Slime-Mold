@@ -109,6 +109,7 @@ code:
   - Run::save_text
   - Run::settle
   - Run::shop
+  - Run::shop_trial
   - SAVE_HEAD
   - STUCK_WARN
   - StandRules
@@ -729,8 +730,36 @@ table per bullet. F5 runs a 20-second Trial that restarts the box and
 pauses at its end, F6 pins it as A to compare against, F7 resets; `box=` on
 the command line picks the layout (`box=charge,35,trunk,squad6`). A Trial
 ends early on a cleared box and reports its time; outside one the box fills
-again ([report](../../Reports/gun-range-box-2026-12-01/README.md)). Design
+again ([report](../../Reports/gun-range-box-2026-12-01/README.md)). A
+run's shop opens the same box with "Try in the gun range": the planet
+ahead's slime, toughness and ground (`Spec::ahead`), the run's gear, and an
+armory of only that shop's offers, free on a copy that is never kept
+(`Run::shop_trial`); Back to the shop returns to it as it was. Since the
+review of 2026-12-02 ([doc](https://claude.ai/artifact/2FY4QqfZrWQ4FDQjDKDKuT))
+the box lands the squad as a planet would: the squads' loadout (the copy
+opens on it), the armory's upgrades (`Run::upgrades`) and gun as armed,
+a run's soldier health and the curve's bite (`run::bite_at`), and no
+food lost at its base; every gun on the copy's shelf is free. A Trial also
+ends when the squad falls, the armory closed unchanged keeps the numbers,
+F5 and F7 keep the camera on the same box and wait under the pause menu,
+and the panel and meter print hits a shot (Pierce and Split hit more than
+once). `FightTally` starts again from where the game's counters run back
+(a new `Rounds` mid-planet) and rebases while a result is up. Design
 doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
+
+**The run's live meter** (2026-12-01, the same design, agreed 21:01Z):
+every planet of a run keeps a `FightTally` from its landing (the window's
+`run_tally`), and the pause menu's Shots page and the end card's Shots tab
+show it (`ui/shots.rs`, filled by `draw::end_shots`): a lead sentence, five
+numbers (walkers killed, kills a second on average, shots, hits a shot,
+soldiers' worth of health lost), kills a second over the planet stacked by
+cause (bullet strikes, bursts, fire, turrets, other), kills by cause as one
+bar, and a table a squad of each fused shot its loadout fires (shots, hit
+share, kills, mean cells flown), since squads can carry different guns
+(`FightTally::squads`). Counting costs well under a microsecond a step
+(the film's `tally observe` line: 0.02 µs, plus one small slime-grid read a
+second). The gun range's box keeps its own panel and
+no Shots page.
 
 ## The shop's readouts
 
@@ -796,9 +825,21 @@ times off (blast combinations read low walking in). Rejected: a table of each ca
 multiplied for a deck (method B): many more runs and further off on
 combinations, as multiplying misses how cards overlap
 ([doc](https://claude.ai/artifact/U3xcmpqWtAMrRVZYS3snk1),
-[raw](../../Reports/shop-dps-2026-12-01/README.md)). The second part of the
-pick, a short hidden fight of the exact gun that also shows blasts held,
-health lost and a spread of kills, waits for the gun range's box.
+[raw](../../Reports/shop-dps-2026-12-01/README.md)).
+
+**The test fight** (2026-12-02, the second half of the same pick): the
+shop also fights the gun as it stands, hidden, in the gun range's box
+(`testfight.rs` in the window, on `rangebox::offscreen_box` and its
+`FightTally`), against the planet ahead's slime: 3 soldiers, 20 game
+seconds, a lump standing 20 cells off and a charge, two seeds each, about
+4 ms of each frame until done (25 to 60 s of wall time on the software
+GPU). Under the planet ahead it shows, a line a box, the time to kill the
+whole box or the kills, low to high over the tries, the shots held (a
+blast that would hit the squad) and the soldiers' health lost; a card
+tried on adds a line a box, now and with it. It is not shown as a DPS:
+the box holds 1,200 to 1,600 walkers, a strong gun runs out of slime, and
+scored against the arena its ratios to the rifle were further off than
+the fitted formula's ([raw](../../Reports/shop-dps-2026-12-01/README.md)).
 
 ## Fireproof
 

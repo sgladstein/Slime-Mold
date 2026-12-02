@@ -43,6 +43,9 @@ art", ideas 5 and 6 of the shop-explains design
   at=...` writes the dish alone; `LARDER_DISH_BOOM=CARDS` casts once at
   the slime first. Software GPU: 2.5 ms a frame for the dish (CPU-bound
   llvmpipe; nothing measured on the 1070 yet).
+- Restarting the dish finishes its step in flight first (`finish_step`):
+  `Game::from_save` refuses while a frame is out, and in #1070 the live
+  dish went dark at its first nine-second loop (fixed 12-02).
 
 ## Next
 

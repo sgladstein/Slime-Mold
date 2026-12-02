@@ -62,7 +62,9 @@ pub mod theme {
 use theme::*;
 
 mod economy;
+mod shots;
 pub use economy::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, FoodPanel, ECO_DRAIN, ECO_PUMP, ECO_REST};
+pub use shots::{shot_ink, EndShots, ShotsRow, ShotsSquad, CAUSE_INKS, CAUSE_NAMES};
 
 /// The command card's buttons and its padding, UI units (pixels at 1080
 /// lines). Until the art director's layout pass (11-14 02:34Z: "the
@@ -779,6 +781,10 @@ pub struct Model {
     /// it: the pause menu's Economy page (filled while the menu is up,
     /// `Hud::wants_economy`).
     pub economy: Option<Box<EndEconomy>>,
+    /// The planet's shots so far, as the end card's Shots tab draws them:
+    /// the pause menu's Shots page (the gun range overhaul, 2026-12-01;
+    /// filled while the menu is up, as `economy`).
+    pub shots: Option<Box<EndShots>>,
     /// Which of `resources` is the food: a click on its pill opens the
     /// Food panel.
     pub food_at: Option<usize>,
@@ -921,6 +927,10 @@ pub struct Ending {
     pub economy: Option<Box<EndEconomy>>,
     /// Which tile of `tiles` opens the Economy tab when clicked.
     pub eco_tile: Option<usize>,
+    /// The Shots tab (`shots`): the planet's shots by squad and fused
+    /// shot, kills by cause and a second (the gun range overhaul,
+    /// 2026-12-01); none for a card with no tally behind it.
+    pub shots: Option<Box<EndShots>>,
 }
 
 impl Ending {
@@ -1198,6 +1208,8 @@ enum Hit {
     SquadFree,
     /// The end card's tabs: 0 the Summary, 1 the Economy.
     EndTab(u8),
+    /// The pause menu's Shots button.
+    ShotsPage,
     /// The pause menu's Economy button.
     EcoPage,
     /// The pause menu's End run button: opens its confirm page.
@@ -1261,6 +1273,8 @@ enum MenuPage {
     Experiments,
     /// The planet's economy so far (2026-11-30).
     Economy,
+    /// The planet's shots so far (the gun range overhaul, 2026-12-01).
+    Shots,
     /// End run's confirm page (2026-11-30): a click that loses the run
     /// asks once before it does.
     EndRun,
@@ -1303,8 +1317,10 @@ pub struct Hud {
     /// Its first button carries a run on (`Model::carry_on`), as last
     /// drawn: Enter presses it (`key`).
     end_carry: bool,
-    /// The end card's tab: 0 the Summary, 1 the Economy.
+    /// The end card's tab: 0 the Summary, 1 the Economy, 2 the Shots.
     end_tab: u8,
+    /// The end card has an Economy tab, a Shots tab (`end_tabs`).
+    end_has: (bool, bool),
     /// The Food panel is open (the food pill or F4; Esc or either again
     /// closes it).
     food_open: bool,
@@ -1423,7 +1439,7 @@ impl Default for Hud {
 
 impl Hud {
     pub fn new() -> Self {
-        Hud { shift: false, scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_carry: false, end_tab: 0, food_open: false, split_open: false, split_hover: None, split_x0: 0.0, split_down: None, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
+        Hud { shift: false, scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_has: (false, false), end_carry: false, end_tab: 0, food_open: false, split_open: false, split_hover: None, split_x0: 0.0, split_down: None, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
     }
 
     /// One frame's time (ms), the interval between frames in the window
@@ -1690,6 +1706,10 @@ impl Hud {
                         self.menu = Some(MenuPage::Economy);
                         self.help_direct = false;
                     }
+                    Some(Hit::ShotsPage) => {
+                        self.menu = Some(MenuPage::Shots);
+                        self.help_direct = false;
+                    }
                     Some(Hit::EndRunPage) => {
                         self.menu = Some(MenuPage::EndRun);
                         self.help_direct = false;
@@ -1824,7 +1844,7 @@ impl Hud {
                         out.push(HudEvent::Menu(MenuItem::Resume));
                     }
                 }
-                Some(MenuPage::Main | MenuPage::Experiments | MenuPage::Economy | MenuPage::EndRun) => {
+                Some(MenuPage::Main | MenuPage::Experiments | MenuPage::Economy | MenuPage::Shots | MenuPage::EndRun) => {
                     self.menu = Some(MenuPage::Help);
                     self.help_direct = false;
                 }
@@ -1860,7 +1880,7 @@ impl Hud {
                     self.menu = None;
                     out.push(HudEvent::Menu(MenuItem::Resume));
                 }
-                Some(MenuPage::Help | MenuPage::Experiments | MenuPage::Economy | MenuPage::EndRun) => self.menu = Some(MenuPage::Main),
+                Some(MenuPage::Help | MenuPage::Experiments | MenuPage::Economy | MenuPage::Shots | MenuPage::EndRun) => self.menu = Some(MenuPage::Main),
                 Some(MenuPage::Main) => {
                     self.menu = None;
                     out.push(HudEvent::Menu(MenuItem::Resume));
@@ -2052,13 +2072,15 @@ impl Hud {
             self.hover_card(h, p, a, c, s);
         }
         self.end = m.end.is_some();
+        self.end_has = m.end.as_ref().map_or((false, false), |e| (e.economy.is_some(), e.shots.is_some()));
         self.end_carry = m.carry_on.is_some();
         if m.end.is_none() {
             self.end_tab = 0;
         }
         if let Some(e) = &m.end {
-            match &e.economy {
-                Some(eco) if self.end_tab == 1 => self.end_economy(e, eco, m.main_menu, m.carry_on.as_deref(), c, s),
+            match (&e.economy, &e.shots) {
+                (Some(eco), _) if self.end_tab == 1 => self.end_economy(e, eco, m.main_menu, m.carry_on.as_deref(), c, s),
+                (_, Some(sh)) if self.end_tab == 2 => self.end_shots(e, sh, m.main_menu, m.carry_on.as_deref(), c, s),
                 _ => self.end_screen(e, m.main_menu, m.carry_on.as_deref(), c, s),
             }
         } else if let Some(page) = self.menu {
@@ -3729,6 +3751,9 @@ impl Hud {
                 if m.economy.is_some() {
                     items.push(("Economy".into(), Hit::EcoPage, false));
                 }
+                if m.shots.is_some() {
+                    items.push(("Shots".into(), Hit::ShotsPage, false));
+                }
                 if !m.experiments.is_empty() {
                     items.push((exp, Hit::ExpPage, false));
                 }
@@ -3856,6 +3881,10 @@ impl Hud {
             MenuPage::EndRun => self.end_run_draw(m, c, s),
             MenuPage::Economy => match &m.economy {
                 Some(e) => self.eco_page(m, e, c, s),
+                None => self.menu = Some(MenuPage::Main),
+            },
+            MenuPage::Shots => match &m.shots {
+                Some(sh) => self.shots_page(m, sh, c, s),
                 None => self.menu = Some(MenuPage::Main),
             },
             MenuPage::Help => {
@@ -4036,7 +4065,7 @@ impl Hud {
         // The outcome's colour along the card's top edge.
         c.rrect(Rect::new(r.x + 16.0 * s, r.y, w - 32.0 * s, 3.0 * s), 1.5 * s, tone);
         let mut y = r.y + pad;
-        if e.economy.is_some() {
+        if e.economy.is_some() || e.shots.is_some() {
             self.end_tabs(r, r.y + 20.0 * s, c, s);
             y += economy::TABS_H * s;
         }
@@ -4167,6 +4196,11 @@ impl Hud {
     /// Opens the menu on its Economy page (the films).
     pub fn show_economy(&mut self) {
         self.menu = Some(MenuPage::Economy);
+    }
+
+    /// Opens the menu on its Shots page (the films).
+    pub fn show_shots(&mut self) {
+        self.menu = Some(MenuPage::Shots);
     }
 
     /// Opens the menu on its controls page.
@@ -5507,6 +5541,74 @@ mod tests {
                 assert!(!r.c.runs.iter().any(|x| x.text.contains("north-west")), "{screen:?} at {user}: Summary still shows the pumps");
             }
         }
+    }
+
+    /// The run's live meter (the gun range overhaul, 2026-12-01): the end
+    /// card's Shots tab opens from its tab, with or without an Economy
+    /// tab, fits with its buttons and four squads' tables at every UI size
+    /// and screen, and Summary goes back; the pause menu shows Shots when
+    /// the window gives it one, and Esc goes back from it.
+    #[test]
+    fn the_shots_meter_opens_from_the_end_card_and_the_pause_menu() {
+        let rows = |q: usize| (0..4).map(|c| ShotsRow { name: if c == 0 { "Plain shots".into() } else { format!("Shot {c}: Seeker") }, ink: shot_ink(c), fired: 400 + c as u32, hits: 240 + c as u32, kills: 1200 * (q as u64 + 1), flight: 14.0 }).collect();
+        let shots = EndShots {
+            lead: "1,840 shots, 61% of them hits; 9,204 walkers killed, 72% by bullet strikes.".into(),
+            kpis: (0..5).map(|k| (format!("{k}.5"), "kills a second, on average".to_string())).collect(),
+            rate: (0..120).map(|t| [(t % 30) as f32, 4.0, 2.0, 1.0, 0.0]).collect(),
+            per: 5.0,
+            length: 600.0,
+            from: 0.0,
+            causes: [6600, 1800, 600, 200, 4],
+            squads: (0..4).map(|q| ShotsSquad { name: format!("Squad {} · Rifle", q + 1), rows: rows(q) }).collect(),
+        };
+        for eco in [false, true] {
+            let end = Ending { title: "Mission won".into(), won: Some(true), tiles: vec![("1".into(), "played".into())], economy: eco.then(Box::default), shots: Some(Box::new(shots.clone())), ..Ending::default() };
+            for screen in [(1280, 800), (1920, 1080)] {
+                for user in crate::world::settings::STEPS {
+                    let mut r = Rig::new(screen);
+                    r.c.ui.user = user;
+                    r.m.main_menu = true;
+                    r.m.end = Some(end.clone());
+                    r.draw();
+                    assert_eq!(r.hud.hits.iter().any(|(_, h)| *h == Hit::EndTab(1)), eco, "{screen:?} at {user}: the Economy tab");
+                    let tab = r.hud.hits.iter().find(|(_, h)| *h == Hit::EndTab(2)).map(|(b, _)| *b).expect("a Shots tab");
+                    r.hud.moved(Some((tab.x + tab.w / 2.0, tab.y + tab.h / 2.0)));
+                    r.click(Button::Left, true);
+                    r.click(Button::Left, false);
+                    r.draw();
+                    for t in ["Squad 1 · Rifle", "Squad 4 · Rifle", "Plain shots", "Shot 3: Seeker", "KILLS BY CAUSE", "4,800"] {
+                        assert!(r.c.runs.iter().any(|x| x.text.contains(t) || x.text.to_uppercase().contains(t)), "{screen:?} at {user}: no {t}");
+                    }
+                    for x in &r.c.runs {
+                        assert!(x.x >= 0.0 && x.x + x.w <= screen.0 as f32 + 0.5 && x.base <= screen.1 as f32, "{screen:?} at {user}: {:?} off the screen", x.text);
+                    }
+                    let quit = r.hud.hits.iter().find(|(_, h)| *h == Hit::Menu(MenuItem::Quit)).map(|(b, _)| *b).unwrap();
+                    assert!(quit.bottom() <= screen.1 as f32 && quit.y > 0.0, "{screen:?} at {user}: Quit {quit:?} off screen");
+                    let back = r.hud.hits.iter().find(|(_, h)| *h == Hit::EndTab(0)).map(|(b, _)| *b).unwrap();
+                    r.hud.moved(Some((back.x + back.w / 2.0, back.y + back.h / 2.0)));
+                    r.click(Button::Left, true);
+                    r.click(Button::Left, false);
+                    r.draw();
+                    assert!(!r.c.runs.iter().any(|x| x.text.contains("Squad 4")), "{screen:?} at {user}: Summary still shows the squads");
+                }
+            }
+        }
+        // The pause menu: no Shots item without the window's numbers.
+        let mut r = Rig::new((1920, 1080));
+        r.key(KeyCode::Escape);
+        r.draw();
+        assert!(!r.hud.hits.iter().any(|(_, h)| *h == Hit::ShotsPage), "a Shots item with nothing to show");
+        r.m.shots = Some(Box::new(shots));
+        r.draw();
+        let item = r.hud.hits.iter().find(|(_, h)| *h == Hit::ShotsPage).map(|(b, _)| *b).expect("a Shots button");
+        r.hud.moved(Some((item.x + item.w / 2.0, item.y + item.h / 2.0)));
+        r.click(Button::Left, true);
+        r.click(Button::Left, false);
+        assert_eq!(r.hud.menu, Some(MenuPage::Shots));
+        r.draw();
+        assert!(r.c.runs.iter().any(|x| x.text == "Squad 2 · Rifle"), "the page's tables");
+        r.key(KeyCode::Escape);
+        assert_eq!(r.hud.menu, Some(MenuPage::Main));
     }
 
     /// The Food panel (2026-11-30): a click on the food pill or F4 opens

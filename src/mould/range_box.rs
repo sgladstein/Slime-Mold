@@ -22,8 +22,10 @@
 //! Every crystal is food the slime can't run out of (2026-11-21 ruling:
 //! only the squad empties a crystal, and the range's squad never drains).
 
+use super::levelgen::Biome;
 use super::map::{Crystal, Items, Map, G_ROCK, MAP_SCALE};
 use super::plants;
+use super::run::Run;
 use super::tiers::Tier;
 
 /// The box, dish cells, its rock wall included.
@@ -115,6 +117,16 @@ impl Ground {
             Ground::Wet => "Wet",
         }
     }
+
+    /// The box's ground nearest a planet's biome: the barren and rocky
+    /// worlds bare, the watery ones wet, the rest grass.
+    pub fn of(biome: Biome) -> Ground {
+        match biome {
+            Biome::Barrens | Biome::Highlands | Biome::Caves => Ground::Barren,
+            Biome::Fen | Biome::Valley | Biome::Jungle => Ground::Wet,
+            Biome::Meadow | Biome::Core => Ground::Meadow,
+        }
+    }
 }
 
 /// The squad sizes the range offers.
@@ -146,6 +158,14 @@ impl Default for Spec {
 }
 
 impl Spec {
+    /// The box for run `r`'s planet ahead, as its shop sees it (the gun
+    /// range opened from a run's shop): that planet's slime, toughness
+    /// (`Level::curve`) and ground; the rest as the default box.
+    pub fn ahead(r: &Run) -> Spec {
+        let l = r.level();
+        Spec { tier: l.tier, curve: l.curve, ground: Ground::of(r.planet().biome), seed: l.seed, ..Spec::default() }
+    }
+
     /// `box=` words, comma-joined, in any order: a preset, a slime, a
     /// ground (`lump`, `sporer`, `wet`), a distance (`20`), `squadN`,
     /// `dummy`, `planetN` (its toughness), `seedN`. Unnamed parts keep their defaults.

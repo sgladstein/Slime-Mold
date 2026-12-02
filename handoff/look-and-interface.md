@@ -13,6 +13,17 @@ mortar's next throw), and from the behaviour thread's move bits once they
 land (bit 8 clear, bits 9-10 move 1 = tell, 11-15 progress). Next: a
 silhouette per kind as each new behaviour lands (pouncer first: move 2 in
 the air, height ~ sin(pi x progress) for a ground shadow), skins last.
+Tell merged (#1067). Pouncer pass (12-02 PR, this branch): `mat_at` now
+carries `lump` (it never did, so nothing reading it knew where a boss was);
+planet 2's dashes and cut-off/bolt colours are dimmed over a boss's body
+(`off_boss`, `DASH_OFF_BOSS`); a flung member's droplet takes its lump's
+colour (layer 2 bit 13, lump in 14-15, `DROP_LUMP_CORE`); `LumpBody::lift`
+and `radius` (uniforms `lump_lift`, `lump_radius`) cast a shadow away from
+the light (`lump_cast`, `LIFT_*`); `at` is the world's live lump readout.
+The behaviour thread's Burrower PR makes move 2's progress span the flight
+only (lift = sin(pi x progress)) and slows the leap to ~0.7 s; recheck the
+shadow then. Next: the Burrower, move 3 buried (hops ~5 units 5 times a
+second through the tubes).
 
 ## State (2026-11-28): one thread again
 
@@ -82,8 +93,14 @@ fitted per planet and fight (`dps::FITS`; refit with
 are `Option<Dps>`; `shop.rs` writes "52 / 11" (`dps_pair`) and a pick's
 pill as two coloured changes (`dps_parts`, `draw_parts`, falling back to
 the standing change where it does not fit). A turret keeps one number
-(`close: None`, standing dials). Next, same thread: the short hidden
-fight of the exact gun in the gun range's box, once that box lands.
+(`close: None`, standing dials). 12-02, the test fight
+(`testfight.rs` in the window): `App::test_fight_frame` runs the gun's
+hidden fights in the range box about 4 ms a frame on the shop page (the
+real gun and a tried-on one, by `testfight::key_of`; kept for the last 8
+keys), `Shop::test` / `test_was` carry the result, `shop.rs`
+`test_block` draws it under the planet ahead and the picked pane a line a
+box. `testfight=DEPTH:SEED gun= deck=` prints it; `LARDER_TESTFIGHT=1`
+finishes it before a `menu=shop...` still.
 
 **11-28, star map round two (Scott 15:02Z: "Go with option B but work in
 making the planets look more realistic ... The wobbliness of a looks very

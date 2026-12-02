@@ -75,10 +75,80 @@ rifle's; `raw/combo_check.py`, `raw/combo_close.py`):
   the first hit only is the next thing to try.
 
 So the fit removes the large misreads and ranks better, but on a
-combination it is still about 1.3 to 1.6 times off either way. Getting
-combinations right is the second half of the pick: a short hidden fight of
-the exact gun in the gun range's box, which also reports blasts held and
-health lost.
+combination it is still about 1.3 to 1.6 times off either way. The second
+half of the pick, below, was meant to close that gap; it does not, but it
+shows what the number cannot.
+
+## The test fight in the box (2026-12-02)
+
+The shop fights the gun as it stands, hidden, in the gun range's box
+(`src/bin/larder-world/testfight.rs`, on `rangebox::offscreen_box` and its
+`FightTally`), against the planet ahead's slime: 3 soldiers, 20 game
+seconds, a lump that stands 20 cells off ("Standing") and a charge that
+pours at the squad ("Charged"), two seeds each. It runs about 4 ms of each
+shop frame and finishes in 25 to 60 s of wall time on the software GPU
+(untimed on the 1070). The 48 guns below were run with
+`testfight=DEPTH:1 gun= deck=` on lavapipe.
+
+**As a DPS it is worse than the fitted formula.** Its kills a second over
+the plain rifle's, scored on the same arena fights as the fit
+(`raw/box_vs.py`, median off by, 31 guns on planets 1, 3 and 5; the
+fitted formula was fitted on 24 of them):
+
+| | standing | walking in / charged | planet-1 combinations, standing | walking in |
+|---|---|---|---|---|
+| fitted formula | x1.00 | x1.01 | x1.58 | x1.44 |
+| box, kills a second | x1.63 | x1.78 | x3.29 | x2.34 |
+| box, best 3 seconds | x1.43 | x1.40 | x2.09 | x1.88 |
+
+The box holds 1,200 to 1,600 walkers, so a strong gun runs out of slime:
+from a few seconds in, its kills are what is left, and Blast, Pierce
+Blast and Trigger Blast Blast all read alike. A bigger box would be a
+small arena, back to the 30 to 100 s fights the fit ran on. So the shop
+shows no kills a second from it (they still colour a tried-on card's
+line, green only when both tries beat both).
+
+**What it shows instead** (`raw/test_fight_table.py`, seed 1; "all in"
+is the time to kill the whole box, else the kills in 20 s):
+
+| Planet | Gun | Standing | held | health lost | Charged | held | health lost |
+|---|---|---|---|---|---|---|---|
+| 1 | rifle | 971 killed | 0/242 | 0.01 | 1437 killed | 0/245 | 0.35 |
+| 1 | rifle blast | all in 11 s | 22/122 | 0.01 | all in 7-10 s | 15/97 | 0.01 |
+| 1 | rifle bomb | 79-85 killed | 0/120 | 0.00 | 235-278 killed | 0/224 | 0.00 |
+| 1 | rifle wide blast | all in 9-10 s | 20/94 | 0.01 | all in 6 s | 4/64 | 0.04 |
+| 1 | scattergun | 550-599 killed | 0/540 | 0.01 | 1305-1402 killed | 0/572 | 0.40 |
+| 3 | rifle | 1260 killed | 0/266 | 1.27 | 1467-1649 killed | 0/265 | 0.44 |
+| 3 | rifle blast | all in 17-19 s | 150/181 | 1.06 | all in 8-9 s | 28/113 | 0.03 |
+| 3 | rifle wide blast | 1260 killed | 264/266 | 1.27 | all in 6 s in 1 of 2, 1467 | 143/166 | 0.15 |
+| 3 | scattergun | 1262 killed | 0/624 | 2.48 | 1477-1593 killed | 0/604 | 0.95 |
+| 5 | rifle | 1244 killed | 0/280 | 1.44 | 1478 killed | 0/278 | 0.83 |
+| 5 | rifle blast | all in 6 s in 1 of 2, 1205 | 146/179 | 0.84 | all in 7 s in 1 of 2, 1589 | 141/180 | 0.46 |
+| 5 | rifle wide blast | 1244 killed | 278/280 | 1.44 | 1478 killed | 277/278 | 0.83 |
+
+- **Wide Blast on planets 3 and 5 holds every shot standing.** That slime
+  walks onto a squad that stands, the wide ring reaches the soldiers, and
+  264 of 266 and 278 of 280 shots go off as plain bullets: the same kills
+  and the same health lost as the bare rifle. The fitted formula still
+  says 3.0 and 6.9 times the rifle standing there. This is the case the
+  test fight is for.
+- **A plain blast is a coin toss on planet 5**: one seed kills the box in
+  6 s with 8 shots held, the other holds 138 of 140. The shop shows it as
+  a range.
+- **Bomb** kills a tenth to a fifth of what the rifle kills and costs no
+  health: its throw is its work, which the box does not count.
+- **Health lost** sorts guns the number cannot: on planet 3 the
+  scattergun loses 2.5 soldiers' health standing where the rifle loses
+  1.3.
+
+In the shop ([test-fight-shop.png](test-fight-shop.png), planet 4's
+shop with a scattergun; [test-fight-tried-on.png](test-fight-tried-on.png),
+Pierce tried on the rifle before planet 2):
+
+The first batch (12-01) took the landing off the clock twice (`Game::time`
+already counts from it), so its tries ran past 20 s and a quick clear
+read 0 s. It was fixed before this batch, whose best-3-seconds scores
+match the first batch's (that measure reads the tally's own seconds).
 
 ## Files
 
@@ -92,3 +162,8 @@ health lost.
   run's rules); writes `fits.json`, whose numbers are `dps::FITS`.
 - About 20 s of wall time per planet-1 fight on 4 cores, 30 to 100 s on
   planets 3 and 5 with two streams.
+- `raw/gpu-test-fight.log`: the test fight's 48 guns (16 a planet, seed
+  1, `testfight=DEPTH:1 gun= deck=`, 20 to 60 s each on lavapipe);
+  `raw/box_vs.py` scores it against the arena (`python3 box_vs.py
+  gpu-test-fight.log peak` or `rate`, from `raw/`), and
+  `raw/test_fight_table.py` prints it as the shop words it.

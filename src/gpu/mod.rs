@@ -3279,8 +3279,8 @@ impl Engine {
     /// on, `land` only with the crowd limit.
     pub fn tick_passes(&self) -> Vec<(usize, u32)> {
         let (n, cells) = (self.n.div_ceil(256), self.cells.div_ceil(256));
-        // The trail a workgroup a 16 x 16 tile of cells (engine.wgsl's
-        // `TRAIL_TILE`).
+        // The trail and the scent a workgroup a 16 x 16 tile of cells
+        // (engine.wgsl's `TRAIL_TILE`).
         let tiles = (self.dish.w as u32).div_ceil(16) * (self.dish.h as u32).div_ceil(16);
         let mut tick = Vec::new();
         // Each lump's centre as the step begins (the CPU's `sum_lumps`).
@@ -3356,7 +3356,7 @@ impl Engine {
                 tick.push((LAND, n));
             }
         }
-        tick.extend([(TRAIL, tiles), (SCENT, cells)]);
+        tick.extend([(TRAIL, tiles), (SCENT, tiles)]);
         if self.clouded {
             tick.push((GASP, n));
         }
