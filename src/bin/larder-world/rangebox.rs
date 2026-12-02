@@ -11,8 +11,8 @@
 //! range is not a fight, and the numbers are why you are there.
 //!
 //! - **Setup** (folds away): the target preset, its distance, the slime,
-//!   the ground, the squad's size and the dummy. A change starts the box
-//!   again.
+//!   the ground, the squad's size, the dummy and the toughness (as on
+//!   planet 1 to 8, improvement D). A change starts the box again.
 //! - **Trial** (F5): the box again from the same start, 20 s, then it
 //!   pauses on the result. **Pin** (F6) keeps the last result as A, drawn
 //!   grey behind every chart. **Reset** (F7) starts the box again with no
@@ -91,6 +91,8 @@ enum Hit {
     Slime(Tier),
     Ground(BoxGround),
     Squad(u32),
+    /// The slime's toughness, as on planet 1 to 8 (`Spec::curve`).
+    Curve(u8),
     Dummy,
     Fast,
     Trial,
@@ -360,8 +362,15 @@ impl RangeBox {
     /// The box's words for a pin's label.
     fn label(&self) -> String {
         let s = &self.spec;
-        format!("{} at {:.0}, {}, {}", s.preset.name(), s.dist, title(s.tier.name()), s.ground.name().to_lowercase())
+        format!("{} at {:.0}, {}, {}, {}", s.preset.name(), s.dist, title(s.tier.name()), s.ground.name().to_lowercase(), tough_words(s.curve))
     }
+}
+
+/// The toughness in words (as on that planet), with the blows a walker
+/// takes there.
+fn tough_words(curve: f32) -> String {
+    let at = if (curve - curve.round()).abs() < 0.05 { format!("planet {:.0}", curve) } else { format!("planet {curve:.1}") };
+    format!("{at} ({:.1} blows)", slime_mould::mould::run::blows(curve))
 }
 
 fn title(s: &str) -> String {
@@ -581,7 +590,7 @@ impl App {
         let Some(rb) = self.range_box.as_mut() else { return };
         let mut spec = rb.spec;
         // A new box: the spread was the old one's.
-        if matches!(hit, Hit::Preset(_) | Hit::Dist(_) | Hit::Slime(_) | Hit::Ground(_) | Hit::Squad(_) | Hit::Dummy) {
+        if matches!(hit, Hit::Preset(_) | Hit::Dist(_) | Hit::Slime(_) | Hit::Ground(_) | Hit::Squad(_) | Hit::Curve(_) | Hit::Dummy) {
             rb.spread = None;
         }
         match hit {
@@ -595,6 +604,7 @@ impl App {
             Hit::Slime(t) => spec.tier = t,
             Hit::Ground(g) => spec.ground = g,
             Hit::Squad(n) => spec.squad = n,
+            Hit::Curve(k) => spec.curve = f32::from(k),
             Hit::Dummy => spec.dummy = !spec.dummy,
             Hit::Fast => {
                 self.fast = !self.fast;
@@ -791,7 +801,7 @@ impl App {
         let s = rb.spec;
         let head = Rect::new(inner, yy, iw, 22.0 * u);
         if shows(yy, head.h) {
-            let line = format!("{} {} at {:.0} cells, {}, {}, {} soldier{}{}", if rb.setup_open { "-" } else { "+" }, s.preset.name(), s.dist, title(s.tier.name()), s.ground.name().to_lowercase(), s.squad, if s.squad == 1 { "" } else { "s" }, if s.dummy { ", dummy" } else { "" });
+            let line = format!("{} {} at {:.0} cells, {}, {}, {} soldier{}, {}{}", if rb.setup_open { "-" } else { "+" }, s.preset.name(), s.dist, title(s.tier.name()), s.ground.name().to_lowercase(), s.squad, if s.squad == 1 { "" } else { "s" }, tough_words(s.curve), if s.dummy { ", dummy" } else { "" });
             c.text_fit(Weight::SemiBold, 12.5 * u, (inner, yy + 15.0 * u), Align::Left, &line, iw, if hover(head) { theme::TEXT } else { theme::ACCENT });
             rb.hits.push((head, Hit::Setup));
         }
@@ -810,6 +820,11 @@ impl App {
             let mut row: Vec<_> = SQUADS.iter().map(|&n| (format!("{n}"), Hit::Squad(n), s.squad == n)).collect();
             row.push(("Dummy".into(), Hit::Dummy, s.dummy));
             pills(c, &mut rb.hits, &mut yy, "Squad", &row, cursor);
+            // The slime as tough as on planet 1 to 8 (improvement D, the
+            // owner's pick 2026-12-02): its blows, hunt and bite by the
+            // run's curve. A shop's box opens on the planet ahead's.
+            let row: Vec<_> = (1..=8u8).map(|k| (format!("{k}"), Hit::Curve(k), (s.curve - f32::from(k)).abs() < 0.5)).collect();
+            pills(c, &mut rb.hits, &mut yy, "Toughness", &row, cursor);
             yy += 4.0 * u;
         }
         // The buttons.
@@ -1345,6 +1360,13 @@ mod tests {
         assert_eq!(rb.spec.preset, Preset::Cord, "a switch starts the box again");
         assert_eq!(rb.pin.as_ref().map(|p| p.tally.total()), Some(kills), "with A kept");
         assert_eq!((rb.trial, rb.tally.total()), (Trial::Off, 0));
+        // The toughness row (improvement D): the box as tough as planet 4,
+        // its slime's blows and its bite.
+        app.range_click(Hit::Curve(4));
+        assert_eq!(app.range_box.as_ref().unwrap().spec.curve, 4.0);
+        let g = app.game.as_ref().unwrap();
+        assert_eq!(g.rules.drain, slime_mould::mould::run::bite_at(4.0).1, "planet 4's bite");
+        assert!(slime_mould::mould::run::bite_at(4.0).1 != slime_mould::mould::run::bite_at(1.0).1, "and it differs from planet 1's");
     }
 
     /// Trial x5 (improvement A, 2026-12-02): five boxes on seeds 1 to 5 at

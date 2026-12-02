@@ -88,6 +88,10 @@ now: `wiki/world/run.md`, *The gun range*.
   `start` and each `range_frame`. The objective line says orders wait.
   Mid-Trial the count tiles compare against A's first n whole seconds
   (`FightTally::seconds`). Film `film_range_ab` adds `range-b-mid.png`.
+- D, toughness: `Hit::Curve(k)` pills 1-8 set `Spec::curve` (already the
+  box's `run_shape` keys and `bite_at`); `tough_words` puts "planet 4 (2.8
+  blows)" (`run::blows`) in the setup line and A's label. The box test
+  checks planet 4's bite reaches the rules.
 
 ## Next
 
@@ -96,7 +100,7 @@ Scott's pick 12-02 01:30Z, in this order, after #1065 merges:
 1. B: done (above), its PR after #1065.
 2. A: done (above).
 3. C: done (above).
-4. D, a toughness row (planets 1-8 by curve) in the setup.
+4. D: done (above).
 5. E, better credit: each `Pop` carries its shooter and slot, turret pops
    kept out of squads' rows, a Device cause from `kit` kills.
 

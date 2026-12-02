@@ -759,7 +759,9 @@ speed go back after, and any other restart stops it. With A pinned,
 closing the armory on new gear runs its Trial at once (a x5 when A was
 one), and every Trial holds the player's orders (`Game::orders_held`:
 `Game::apply` refuses each `Cmd`), so the two sides fight alike; mid-Trial
-the count tiles meet A at the same second. Design
+the count tiles meet A at the same second. A Toughness row (1 to 8)
+sets `Spec::curve`, the slime's blows, hunt and bite as on that planet,
+and the setup line names it with the blows a walker takes. Design
 doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
 
 **The run's live meter** (2026-12-01, the same design, agreed 21:01Z):
