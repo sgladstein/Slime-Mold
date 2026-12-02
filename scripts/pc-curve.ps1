@@ -146,6 +146,19 @@ $ArmDials = @{
     # The bot thread (12-02): the learned mover on (strat/mover.rs); off in
     # the plan since it lost the squad in 53 of 61 capped games (27 without).
     "mover"     = "mover=0.01"
+    # The springs lab (12-02): is the food-sized slime (#1052, K 1.5 in
+    # #1055) why the bot got weaker between e871c8d3 and 8b88a6d6? The run
+    # plan without the mover (as `main` from #1079 on), on the counted size
+    # limit (the counted_ceiling switch's "counted") or on food at K 1; the
+    # game keys are in $ArmKeys below.
+    "counted"   = "mover=0"
+    "food1"     = "mover=0"
+}
+# Arms that also set game keys (`gpu::set`, as on the game's command line),
+# after league= and decided=.
+$ArmKeys = @{
+    "counted" = "spring_auto=0"
+    "food1"   = "spring_auto=1"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{
@@ -221,6 +234,7 @@ foreach ($seed in $Seeds) {
                 $p = PlanOf $arm
                 $cmd = "league=${step}:${seed}:${Secs}:${pip}"
                 if ($Decided) { $cmd += " decided=$Decided" }
+                if ($ArmKeys.ContainsKey($arm)) { $cmd += " $($ArmKeys[$arm])" }
                 if ($DryRun) { "dry: $key :: $exe $cmd plan=$p"; continue }
                 $todo.Enqueue(@{ arm = $arm; step = $step; seed = $seed; pip = $pip; cmd = $cmd; plan = $p })
             }
