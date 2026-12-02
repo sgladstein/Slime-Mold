@@ -76,7 +76,13 @@ ring at 0.42), the roller a lit hub ring at 0.2 with a dark pin (nothing
 over its engine arms). Stills `rest-z6.jpg`, `rest-z12.jpg`; #1095 merged. Sent slime keeps
 its tone (`Lump::thin`, branch `claude/project-thread-cjjggp-sent`): on
 #1096 the herald's surge reaches the squad as a held shell lump, and the
-body's cover darkening drew it dark slate there (the siphon's look). Not done from
+body's cover darkening drew it dark slate there (the siphon's look);
+#1097 merged. Long bodies (branch `claude/project-thread-cjjggp-long`):
+the herald's rings faded at half its disc radius; now to 1.8-2.8 with
+dark bands between. Burrower bands and siphon veins already reached the
+ends. Still: centre features (mortar vent, roller hub, herald heart) sit
+at the members' centroid, outside a C-bent body. 1070 timing of the
+skins queued with Engine (main 9f0a2a463 vs 4e2f8e8de's shader). Not done from
 the review: radial skins sized from the body's real extent (long bodies clip
 them); the droplet's `atomicMax` order by lump number; the burrower's rust
 stain reading like a bite; the pouncer's shadow cast away from the light,

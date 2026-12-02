@@ -2488,7 +2488,15 @@ fn boss_skin(l: ptr<function, Lump>, rel: vec2<f32>, radius: f32, fade: f32) {
         }
         case 4u: {
             let w = sin(6.2831853 * r * 2.2);
-            spot = smoothstep(0.75, 1.0, w) * (1.0 - smoothstep(0.5, 1.0, r));
+            // Out to the ends of a long body: faded from half its disc
+            // radius to one (`lump_radius`, a disc of its members), a body
+            // strung out along a rock showed one ring at its middle and
+            // plain ends (the review, 12-02, `rest-z12.jpg`).
+            let fade = 1.0 - smoothstep(1.8, 2.8, r);
+            spot = smoothstep(0.75, 1.0, w) * fade;
+            // A faint dark band between its rings: by light alone they
+            // hardly showed on so pale a skin away from its heart.
+            seam = 0.5 * (1.0 - smoothstep(-0.95, -0.5, w)) * fade * smoothstep(0.15, 0.35, r);
             relief = 0.5 + 0.5 * w;
         }
         // The mortar: a crater, its vent a lit disc ringed dark, lit
