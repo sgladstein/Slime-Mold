@@ -3217,8 +3217,9 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
 // (each cell's scent plus what it lays, or not open), then spreads from
 // there, adding the same terms in the same order, so the scent is the same
 // to the bit (2026-12-02, the performance thread: scent was 14% of planet
-// 11's GPU step on the 1070 and 18% of planet 12's; the trail's tiles,
-// above, went 21 to 27% faster there).
+// 11's GPU step on the 1070 and 19% of planet 12's; tiled it went from
+// 0.436 to 0.240 ms a step on planet 11 and from 0.799 to 0.509 on planet
+// 12, and a planet 11 league game played the same).
 var<workgroup> scent_on: array<u32, 324>;
 var<workgroup> scent_v: array<f32, 324>;
 @compute @workgroup_size(256)

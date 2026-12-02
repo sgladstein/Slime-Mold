@@ -65,13 +65,20 @@ to the file's owner (mostly Engine and tools).
   both (`POPS_MOST`, `pops_gone`/`pops_since`; `PENDING_MOST`) and adds
   `heap=`/`peak_heap=` (MB, `heap.rs`, a counting allocator) to league's
   line, to split the PC's private bytes into the game's heap and the
-  driver's. Next: Engine's memory trace again on the PR's build with the
-  heap numbers; if the driver holds most, look at what the engine maps
-  (staging, read-backs) on the PC.
+  driver's.
+- Memory after #1066 (Engine's PC trace on main 385bc6562, curve-out
+  fafc304c): the same planet 11 game peaked at 679 MB working set and
+  1,209 MB private (2,148 and 3,269 before), flat from about game second
+  1,100; heap 108 MB, peak 269 MB, so the rest is the driver's. By RAM
+  the PC fits 5 or 6 games; on late planets the GPU caps it first (a pair
+  keeps it 96% busy). Games an hour at `-Parallel 4`: Engine, in the bot
+  thread's capped curve.
 - Scent tiled as the trail (this branch; `scent_on`/`scent_v`
   in engine.wgsl, `(SCENT, tiles)` in `tick_passes`): same league rows on
-  planets 4, 11 and 12 in the cloud, GPU twin tests green; timing on the
-  1070 through Engine before its PR goes in the queue.
+  planets 4, 11 and 12 in the cloud, GPU twin tests green. On the 1070
+  (curve-out 096b54a4, `passes=8`): planet 11 scent 0.436 to 0.240 ms a
+  step (GPU step 3.059 to 2.874), planet 12 0.799 to 0.509 (4.138 to
+  3.850); a planet 11 league game identical bar the timings.
 - Next GPU: `sense` (21% of planet 11's GPU step, 9% of 12's), each
   for the same results, timed on the 1070 through Engine (`passes=8` on
   planets 11 and 12, main and the branch). The bursts' `hit` and `kill` in
