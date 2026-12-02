@@ -851,9 +851,6 @@ const NONE: u32 = 0xFFFFFFFFu;
 // their branches even when off: on the software GPU, 24% more GPU time a
 // frame on key 1 and 18% on key 4 (3 of 3 rounds each, 2026-11-11).
 override OUTSIDE: bool = true;
-// Timing only (the performance thread, 12-02; never merged): where `sense`
-// stops, to split its cost on the 1070. 0 runs all of it.
-override SENSE_CUT: u32 = 0u;
 fn nsp() -> u32 { if (OUTSIDE) { return P.nsp; } return 0u; }
 fn explore() -> u32 { if (OUTSIDE) { return P.explore; } return 0u; }
 fn bshare() -> f32 { if (OUTSIDE) { return P.bshare; } return 0.0; }
@@ -1209,15 +1206,7 @@ const WIND_LEAD: f32 = 12.0;
 fn sense_at(x: f32, y: f32, a: f32, so: f32, sso: f32, sp: u32, gw: f32, sw: f32) -> f32 {
     let c = cos(a); let s = sin(a);
     let i = cell(x + c * so, y + s * so);
-    // Timing only (`SENSE_CUT` 7 to 12, never merged): each leaves out one
-    // part of the reading.
-    if (SENSE_CUT == 11u) {
-        if (i == NONE || agar[i] == 0u) { return -1.0e6; }
-    } else if (SENSE_CUT == 7u) {
-        if (i == NONE || agar[i] == 0u || deep_shut(i)) { return -1.0e6; }
-    } else {
     if (i == NONE || agar[i] == 0u || deep_shut(i) || crater_shut(i)) { return -1.0e6; }
-    }
     // **The wind carries the crystals' scent** (2026-12-01, the thread
     // "Make every slime grow when left alone"; it pushed every step before,
     // and the Sprawler crept off its crystals and starved alone on every
@@ -1229,11 +1218,7 @@ fn sense_at(x: f32, y: f32, a: f32, so: f32, sso: f32, sp: u32, gw: f32, sw: f32
     // (run seed 1796057740, planet 2: off its home crystal by 1:00).
     let wx = -P.wind_x * WIND_LEAD; let wy = -P.wind_y * WIND_LEAD;
     // `sw` is 1, or more for a hungry walker (`hunger_scent`); x 1 is exact.
-    var tv = 0.0;
-    if (SENSE_CUT != 10u) { tv = trail_at(i, sp); }
-    var sv = 0.0;
-    if (SENSE_CUT != 9u) { sv = scent_at(x + c * sso + wx, y + s * sso + wy); }
-    var v = tv + sw * sv;
+    var v = trail_at(i, sp) + sw * scent_at(x + c * sso + wx, y + s * sso + wy);
     // Grazing: fresh grass smells good (the CPU's `graze_weight`, the
     // walker's species' own with `per`).
     if (gw != 0.0) { v += gw * grass[i]; }
@@ -1241,14 +1226,9 @@ fn sense_at(x: f32, y: f32, a: f32, so: f32, sso: f32, sp: u32, gw: f32, sw: f32
     // under 0 it flees one.
     // The scar beside it (`scar_weight`), summed with the alarm first as
     // the CPU's `sense` sums them.
-    if (SENSE_CUT == 8u) {
-    } else if (SENSE_CUT == 7u) {
-        if (alarms()) { v += P.alarm_w * alarm_at(i); }
-    } else {
     if (scars()) { v += P.alarm_w * alarm_at(i) + P.scar_w * scar_at(i); } else if (alarms()) { v += P.alarm_w * alarm_at(i); }
-    }
     // The crust (`crust_weight`), last as on the CPU.
-    if (P.crust_w != 0.0 && SENSE_CUT != 7u && SENSE_CUT != 12u) { v += P.crust_w * crust_of(i); }
+    if (P.crust_w != 0.0) { v += P.crust_w * crust_of(i); }
     return v;
 }
 
@@ -1777,7 +1757,6 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     let wk = walkers[k];
     var h = wk.z;
     let here = cell(wk.x, wk.y);
-    if (SENSE_CUT == 1u) { intent[k] = vec4<f32>(wk.x, wk.y, h, f32(held_word ^ held_mind)); icell[k] = NONE; return; }
     // Infect reaches every living walker, as the CPU's `infect` before the
     // tick, whatever its life state.
     if (P.sick_steps > 0u && P.infect != 0u) {
@@ -1829,7 +1808,6 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         }
     }
     else if (set_step(k, here)) { icell[k] = NONE; return; }
-    if (SENSE_CUT == 2u) { intent[k] = vec4<f32>(wk.x, wk.y, h, f32(held_word ^ held_mind)); icell[k] = NONE; return; }
     // The CPU's `move_walkers` order: the walker's size, trail-set settings
     // from the trail where it stands, then catching and the sick walker's
     // changes.
@@ -1924,7 +1902,6 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         beat = heart_beat(wk.x, wk.y, t);
         st *= 1.0 + HEART_HASTE * max(beat.z, 0.0);
     }
-    if (SENSE_CUT == 3u) { intent[k] = vec4<f32>(so + sa + ra + st + sso + gw + sw, beat.z, h, select(0.0, 1.0, scared || ex) + f32(mk + lb)); icell[k] = NONE; return; }
     var f: f32; var fl: f32; var fr: f32;
     var out = false;
     var sdir = vec2<f32>(0.0, 0.0);
@@ -1971,13 +1948,9 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         fl = panic_at(wk.x, wk.y, h - sa, so, goal);
         fr = panic_at(wk.x, wk.y, h + sa, so, goal);
     } else {
-        if (SENSE_CUT == 4u) {
-            f = gw + sw; fl = so; fr = sso;
-        } else {
         f = sense_at(wk.x, wk.y, h, so, sso, sp, gw, sw);
         fl = sense_at(wk.x, wk.y, h - sa, so, sso, sp, gw, sw);
         fr = sense_at(wk.x, wk.y, h + sa, so, sso, sp, gw, sw);
-        }
         // Explorers steer to the lowest reading; a wall stays a wall.
         if (ex) {
             if (f > -1.0e5) { f = -f; }
@@ -2163,7 +2136,6 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             }
         }
     }
-    if (SENSE_CUT == 5u) { intent[k] = vec4<f32>(f, fl, fr, h); icell[k] = NONE; return; }
     // Blind reads 0 and Sour the negative, after whatever made the
     // readings (the CPU's `big::mind_reads`: x 0 and x -1); a wall stays a
     // wall. A blind walker turns by the plain rule alone, off walls.
@@ -2212,7 +2184,6 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     let nx = wk.x + cos(h) * st;
     let ny = wk.y + sin(h) * st;
     let there = cell(nx, ny);
-    if (SENSE_CUT == 6u) { intent[k] = vec4<f32>(nx, ny, h, 0.0); icell[k] = there; return; }
     // **The tether** (`tether`, 2026-11-18, the Enemy lane, from the Lab's
     // one-body prototype, Reports/lab-body-2026-11-18; the owner's play
     // notes that day: "Seeing the individual walkers doesn't bother me when
