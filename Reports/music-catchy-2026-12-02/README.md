@@ -48,3 +48,22 @@ LUFS, B -15.4, C -15.8, D -15.3, E -14.4.
 
 Page: https://claude.ai/artifact/5KpXgNe6chpoPQyx8VyrxV (`index.html`, clips
 in `a/`; db `answers`: `best`, `general`, `v-<id>` verdict and note, `v-lead-<sound>` for the leads).
+
+**Round four, the plan** (owner 12-02 14:20Z: he picked the square lead; A
+to E "all sounded good ... slightly different but relatively similar", hard
+to pick parts; asked for research, an integration review and a better way
+to review). Plan doc: https://claude.ai/artifact/XbmTKA1YGoWprNaXwTtti2.
+`LEAD=square` is now catchy.py's default.
+
+- `research.md`: the research brief (adaptive music, catchy melody, electronic
+  production, planet variety, listening tests), with sources. Main point:
+  the notes are not the deciding variable; sound, arrangement and mix are.
+- **Mixer page** (`mixer/index.html`, https://claude.ai/artifact/RF49LhcYVBgHZ1xJaSVFx5):
+  today, hook and lift (square lead) as stems (tune, plucks, bass, drums,
+  extra per layer; `PARTS=` in stems.py and catchy.py, parts sum to the
+  layer exactly), played in sync with the game's `weights()` on a fight
+  slider, mute/solo/fader per part, "I like this"/"This bugs me" marks (db
+  `marks`: version, second, bar, heat, layers, parts, note) and the mix per
+  version (db `mix`). Stems (44 MB Opus) are not kept in the repo:
+  `python3 mixer_stems.py OUT today hook lift` remakes them; `mixer/manifest.json`
+  is the one the page was published with.

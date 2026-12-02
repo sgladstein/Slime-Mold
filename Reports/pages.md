@@ -322,3 +322,4 @@ if the link ever stops working. Newest last.
 | 11-30 | Play Log Review (how threads used his logs, how often they replayed his games, what the log adds) | https://claude.ai/artifact/EnAkmP8NDN6mL6PQJtq1bU | `play-log-review-2026-11-30/` (open `index.html`) |
 | 12-01 | Hold the Beacon (tower defense mode brainstorm) | https://claude.ai/artifact/JPXph3vdfzcT27HW9xpHP8 | `tower-defense-2026-12-01/` |
 | 12-02 | Plasmodia Catchier Music (four catchier versions of the loops in the same style beside today's: hook, hook with a lift, today's tune tightened, riff) | https://claude.ai/artifact/5KpXgNe6chpoPQyx8VyrxV | `music-catchy-2026-12-02/` (open `index.html`) |
+| 12-02 | Plasmodia Music Mixer (today, hook and lift as stems on a fight slider, mute/solo per part, mark-the-moment buttons) | https://claude.ai/artifact/RF49LhcYVBgHZ1xJaSVFx5 | `music-catchy-2026-12-02/mixer/` (stems by `mixer_stems.py`, not kept) |

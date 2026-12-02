@@ -72,6 +72,8 @@ def m_(name):
 
 def add(buf, x, at, pan=0.0):
     """Add x at `at` s, its tail wrapping round to the loop's start."""
+    if not want(CUR[0]):
+        return
     i = int(round(at * SR)) % N
     if x.ndim == 1:
         th = (np.clip(pan, -1, 1) + 1) * np.pi / 4
@@ -117,7 +119,16 @@ def circ_smooth(x, tau):
 # "The original is very electronica sounding which I like"); 'saw' and
 # 'square' are classic synth leads. A first cut had a vowel-formant 'wet'
 # lead and struck bells in the calm layer; he did not like the bells.
-LEAD = os.environ.get('LEAD', 'tone')
+LEAD = os.environ.get('LEAD', 'square')  # the owner's pick, 12-02 14:20Z
+
+# Render one part alone (PARTS=tune,plucks,...), for the listening mixer;
+# the parts of a layer sum to the whole layer.
+PARTS_ONLY = set(filter(None, os.environ.get('PARTS', '').split(',')))
+CUR = ['all']
+
+
+def want(part):
+    return not PARTS_ONLY or part in PARTS_ONLY
 
 
 def lead_track(notes, amp, bright, glide=0.028, vib=0.006, octave=0, chorus=0.0045, style=None):
@@ -339,6 +350,7 @@ def layer(kind, sp):
         ch, sc = prog[bar]
         half = bar in sp['half']
         # plucks
+        CUR[0] = 'plucks'
         for st in range(16):
             if lv == 0 and st % 2:
                 continue
@@ -352,6 +364,7 @@ def layer(kind, sp):
             add(buf, tone(midi(m), 0.5, amp, partials=9, bright=bright, a=0.002, r=[0.16, 0.11, 0.08, 0.08][lv]),
                 b0 + st * S16, 0.6 * np.sin((bar * 16 + st) * 0.37))
         # bass
+        CUR[0] = 'bass'
         bass = sp['bass']
         if bass == 'riff':
             pat = RIFF_CALM if lv == 0 else RIFF
@@ -379,6 +392,7 @@ def layer(kind, sp):
                 add(buf, tone(midi(m), 0.2, 0.075 if lv == 2 else 0.085, partials=10, bright=0.55 if lv == 2 else 0.75,
                               a=0.002, r=0.07, sq=True), b0 + st * S16)
         # build: heartbeat on 1 and 3, a riser into every fourth bar
+        CUR[0] = 'drums'
         if lv == 1:
             for b in (0, 2):
                 add(buf, kick(0.2, 75, 48, 0.16), b0 + b * BEAT)
@@ -386,6 +400,7 @@ def layer(kind, sp):
             if bar % 4 == 3:
                 add(buf, swell(4 * BEAT, 0.07), b0, 0.0)
         # drums
+        CUR[0] = 'drums'
         if lv >= 2:
             for b in range(4):
                 if half and b % 2:
@@ -402,25 +417,30 @@ def layer(kind, sp):
             if bar % 4 == 0:
                 add(buf, noise_hit(1.6, 3000, 15000, 0.12, r=0.6), b0, -0.3)
         if lv == 3:
+            CUR[0] = 'drums'
             for b in range(4):
                 if half and b % 2 == 0:
                     continue
                 add(buf, taiko(0.22), b0 + b * BEAT + BEAT / 2, -0.4 if b % 2 else 0.4)
             for h in range(2):
+                CUR[0] = 'extra'
                 m = ROOT + 24 + ch + COUNTER[(bar * 2 + h) % len(COUNTER)]
                 if sc is MAJOR:
                     m = ROOT + 24 + ch + [7, 9, 12, 9, 7, 4, 2, 4][(bar * 2 + h) % 8]
                 add(buf, tone(midi(m), 2 * BEAT, 0.05, partials=14, bright=0.85, a=0.01, r=0.9, detune=0.006), b0 + h * 2 * BEAT, -0.5)
             if bar % 4 == 3:
+                CUR[0] = 'drums'
                 for r_ in range(8):
                     add(buf, noise_hit(0.12, 300, 6000, 0.08 + 0.03 * r_, r=0.04), b0 + 3 * BEAT + r_ * S16 / 2, 0.1)
                 add(buf, kick(0.28, 60, 32, 1.0), b0 + 4 * BEAT - 0.01)
     # a snare roll out of the half-time climb, back into the hook
+    CUR[0] = 'drums'
     if sp['half'] and lv >= 2:
         b0 = 23 * 4 * BEAT
         for r_ in range(16):
             add(buf, noise_hit(0.12, 400, 8000, 0.05 + 0.02 * r_, r=0.04), b0 + 2 * BEAT + r_ * S16 / 2, 0.05)
     # the tune
+    CUR[0] = 'tune'
     if lv == 0:
         for t0, d, m, v in to_time(sp['calm_tune']):
             add(buf, tone(midi(m), d + 0.5, 0.055, partials=6, bright=0.2, a=0.05, r=d * 0.8, vib=0.004), t0, 0.1)
@@ -441,8 +461,10 @@ def layer(kind, sp):
             ch_amp = [0, 0.06, 0.078, 0.085][lv]
             chant = sp['chant'] if lv >= 2 else [n for n in sp['chant'] if n[0] % 8 < 2]
             lead += lead_track(to_time(chant), ch_amp, br)
-        buf += lead
+        if want('tune'):
+            buf += lead
     # bubbles in calm and build
+    CUR[0] = 'extra'
     if lv <= 1:
         rng = np.random.default_rng(3)
         t = 1.0
