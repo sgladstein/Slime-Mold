@@ -988,7 +988,11 @@ the doc's order" (card 00:28Z):
    line; GPU only), re-set each second from its edge (`SIPHON_ROPE` 1.5);
    held counts round the rope's middle (`siphon`, `leech_on`). It does
    not spread itself along the line (the throw lays it); test
-   `a_rope_lump_holds_its_line`.
+   `a_rope_lump_holds_its_line`. Scott 19:02Z: Wrecker covers
+   (`wreck_cover`: ring from `wreck_reach` closing over `WRECK_CLOSE` 4 s,
+   rope along a wall `WRECK_WALL`); Pouncer crouch has pull and leash
+   x `CROUCH_BALL` 0.8 so it flies rounder (rig needs
+   `boss_pounce_every=6` on planet 1).
 
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.

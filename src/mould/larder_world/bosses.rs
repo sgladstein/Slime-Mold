@@ -979,11 +979,16 @@ const SIPHON_MOST: f32 = 20.0;
 const SIPHON_GROW_MOST: f32 = 3.0;
 /// A siphon's tendril rope's half width, dish cells (`Lump::rope`).
 const SIPHON_ROPE: f32 = 1.5;
-/// How far past a building's touch a wrecker's ring sits, dish cells
-/// (`wreck_ring`): its band's inner edge clear of the building, so what
-/// eats the building is its bite (`BossRules::wreck`), at a pace you can
-/// watch, and the wrap reads as a body round it.
+/// How far past a building's touch a wrecker's edge is when it sits on
+/// it, dish cells (`wreck_reach`): it sits before its body piles on (the
+/// first film's pumps died of its touch on the way in), then covers it.
 const WRECK_RING: f32 = 1.5;
+/// A wrecker's half width along a wall it eats, dish cells
+/// (`Game::wreck_cover`).
+const WRECK_WALL: f32 = 2.0;
+/// Seconds a wrecker's ring takes to close over its building
+/// (`Game::wreck_cover`).
+const WRECK_CLOSE: f32 = 4.0;
 /// How far past a lump's reach (dish cells) a member can stand: forming
 /// counts the cell a walker is in, a fling the walker's point, a cell's
 /// diagonal apart.
@@ -1003,6 +1008,8 @@ const ERUPT_FLING: f32 = 12.0;
 const LAND_FLING: f32 = 8.0;
 /// Seconds a pouncer stays on its prey before it hops back out.
 const LAND_STAY: f32 = 2.0;
+/// A crouching pouncer's leash, times its clench (`Game::pounce`).
+const CROUCH_BALL: f32 = 0.8;
 /// Seconds after a burrower rises before it may dive again.
 const BURROW_REST: f32 = 10.0;
 
@@ -1223,17 +1230,11 @@ impl<W: World> Game<W> {
                     (BossPhase::Sit(..), BossKind::Sapper | BossKind::Hunter | BossKind::Pinwheel) => go(p),
                     // Round the squad: aimed past it, not through its guns.
                     (_, BossKind::Hunter | BossKind::Pinwheel) => go(self.boss_steer(b.lump, self.round_squad(centre, p, body), false, centre, body)),
+                    (BossPhase::Sit(_, since), BossKind::Wrecker) => self.wreck_cover(p, body, now.saturating_sub(since), strong, clench),
                     (BossPhase::Sit(..), kind) => {
                         // A leech rings its pump (`ring`): the pull still
                         // presses it in, onto the ring's inner edge.
-                        // A wrecker wraps its building the same way, just
-                        // outside its touch, so the wrap shows and its bite
-                        // (`wreck`) eats it, not a body piled on top.
-                        let ring = match kind {
-                            BossKind::Leech => self.leech_ring(p),
-                            BossKind::Wrecker => self.wreck_ring(p),
-                            _ => 0.0,
-                        };
+                        let ring = if kind == BossKind::Leech { self.leech_ring(p) } else { 0.0 };
                         Lump { aim: cell(p), pull: 0.5 * r.pull, leash: clench, ring, ..strong }
                     }
                     // Standing off on purpose is no stall: counted as one,
@@ -2063,7 +2064,12 @@ impl<W: World> Game<W> {
         let sc = self.world.scale();
         let size = self.world.size();
         let cell = move |p: (f32, f32)| crate::mould::larder_world::raid_cell(p, size);
-        let crouched = Lump { aim: cell(centre), leash: clench, ..strong };
+        // Pulled in round its centre (12-02 evening, the owner: it might
+        // "look even better if when it was in the air, it condensed a
+        // little into a more spherical shape"): thrown walkers fly straight
+        // and do not steer, so the shape it takes off in is the one it
+        // flies in, and it had crouched as it stood, a slab.
+        let crouched = Lump { aim: cell(centre), pull: r.pull, leash: clench * CROUCH_BALL, ..strong };
         match b.phase {
             BossPhase::Crouch(since) => {
                 if (now - since) as f32 / tps < r.crouch {
@@ -2658,7 +2664,7 @@ impl<W: World> Game<W> {
             // It sits (and spreads into its ring) with its edge still at
             // the ring, before its body piles onto the building: on the
             // first film both pumps died of its touch on the way in.
-            BossKind::Wrecker => self.wreck_ring(p) + 2.0 * sc,
+            BossKind::Wrecker => self.wreck_reach(p) + 2.0 * sc,
             _ => 2.0 * sc,
         };
         let off = (p.0 - b.centre.0).hypot(p.1 - b.centre.1);
@@ -2734,17 +2740,49 @@ impl<W: World> Game<W> {
         }
     }
 
-    /// The ring (fine cells) a wrecker sat at `p` holds round its building:
-    /// a leech's round a pump, at least `WRECK_RING` dish cells past the
-    /// building's touch (`BuildRules::touch`); 0 on a wall's point, which
-    /// it presses into as a sapper does.
-    fn wreck_ring(&self, p: (f32, f32)) -> f32 {
+    /// How far from a building at `p` a wrecker's edge is when it sits
+    /// on it (fine cells): `WRECK_RING` dish cells past the building's
+    /// touch (`BuildRules::touch`), or a leech's ring round a pump; 0 on a
+    /// wall's point.
+    fn wreck_reach(&self, p: (f32, f32)) -> f32 {
         let standing = self.buildings.iter().any(|w| w.alive && !matches!(w.kind, Kind::Wall { .. }) && (w.at.0 - p.0).hypot(w.at.1 - p.1) < 1.0);
         if !standing {
             return 0.0;
         }
         let sc = self.world.scale();
         self.leech_ring(p).max((self.rules.build.touch + WRECK_RING) * sc)
+    }
+
+    /// **A wrecker over what it eats** (the owner, 12-02 19:02Z: "covered
+    /// over the building instead of just surrounding it. Although not sure
+    /// how this would look on a wall"): a disc pulled onto a building, or
+    /// on a wall a rope along it (`Lump::rope`) its body's length each
+    /// way from `p`, as wide as `WRECK_WALL`. On a building it rings it
+    /// first (`wreck_reach`) and closes in over `WRECK_CLOSE` seconds
+    /// (`sat` ticks since it sat), so the wrap and then the cover show:
+    /// pulled straight on, a turret died of its touch before the body was
+    /// over it (300 to 0 in 2 s, its edge beside it); held in a ring (that
+    /// evening's first cut) it stood clear in the middle 6 s.
+    fn wreck_cover(&self, p: (f32, f32), body: f32, sat: u64, strong: Lump, clench: f32) -> Lump {
+        let r = self.rules.boss;
+        let size = self.world.size();
+        let cell = move |q: (f32, f32)| crate::mould::larder_world::raid_cell(q, size);
+        let closed = (sat as f32 / (WRECK_CLOSE * self.rules.tps as f32)).min(1.0);
+        let ring = self.wreck_reach(p) * (1.0 - closed);
+        let ring = if ring < self.world.scale() { 0.0 } else { ring };
+        let plain = Lump { aim: cell(p), pull: r.pull, leash: clench, ring, ..strong };
+        let wall = self.buildings.iter().filter(|w| w.alive).find_map(|w| match w.kind {
+            Kind::Wall { to } if (nearest_on(w.at, to, p).0 - p.0).hypot(nearest_on(w.at, to, p).1 - p.1) < 0.5 => Some((w.at, to)),
+            _ => None,
+        });
+        let Some((a, b)) = wall else { return plain };
+        let l = (b.0 - a.0).hypot(b.1 - a.1);
+        if l < 1.0 {
+            return plain;
+        }
+        let (ux, uy) = ((b.0 - a.0) / l, (b.1 - a.1) / l);
+        let along = |s: f32| nearest_on(a, b, (p.0 + ux * s, p.1 + uy * s));
+        Lump { aim: cell(along(-body)), ..plain }.rope(WRECK_WALL * self.world.scale(), cell(along(body)))
     }
 
     /// The live leech sitting on building `k` (a pump), if any.
