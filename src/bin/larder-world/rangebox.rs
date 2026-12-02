@@ -108,6 +108,25 @@ enum Early {
 pub(super) struct Pinned {
     tally: FightTally,
     label: String,
+    /// How its Trial ended early, if it did: A's time to clear (or the
+    /// squad's fall) sits beside the next Trial's (improvement B, the
+    /// owner's pick 2026-12-02 01:30Z).
+    early: Option<Early>,
+}
+
+/// The signed change from A's `a` to `b`, as the tiles print it: "+18%",
+/// "-4%", "same", or "new" when A had none; and whether it is better,
+/// worse or neither for a tile where `higher` is better (None: neutral).
+fn versus(b: f64, a: f64, higher: Option<bool>) -> (String, Option<bool>) {
+    if a.abs() < 1e-9 {
+        return if b.abs() < 1e-9 { ("same".into(), None) } else { ("new".into(), higher) };
+    }
+    let d = 100.0 * (b - a) / a.abs();
+    if d.abs() < 0.5 {
+        return ("same".into(), None);
+    }
+    let words = if d.abs() >= 995.0 { format!("{:+.0}x", b / a) } else { format!("{d:+.0}%") };
+    (words, higher.map(|h| h == (d > 0.0)))
 }
 
 pub(super) struct RangeBox {
@@ -257,13 +276,17 @@ fn short(v: f64) -> String {
     }
 }
 
-/// What a cast slot is called on the panel: its payload, or plain.
-pub(super) fn cast_name(casts: &[rounds::Cast], c: usize) -> String {
+/// What a cast slot is called on the panel and the meter: its payload, or
+/// plain. Slot 0 is a bullet with no cast: "Plain shots" for a gun with no
+/// cards (the loadout's words), else the cards it flies with ("Pierce"),
+/// which carry no cast of their own (a film of Rifle + Pierce read "Plain
+/// shots", 2026-12-02).
+pub(super) fn cast_name(casts: &[rounds::Cast], cards: &[rounds::Card], c: usize) -> String {
     match c.checked_sub(1).and_then(|i| casts.get(i)) {
         Some(cast) if cast.payload != rounds::Card::Plain => format!("Shot {c}: {}", cast.payload.title()),
         Some(_) => format!("Shot {c}: plain"),
-        // The loadout's own words for a gun with no cards.
-        None => "Plain shots".into(),
+        None if cards.is_empty() => "Plain shots".into(),
+        None => cards.iter().map(|k| k.title()).collect::<Vec<_>>().join(", "),
     }
 }
 
@@ -421,7 +444,7 @@ impl App {
         self.range_set(spec, false);
     }
 
-    fn range_trial(&mut self) {
+    pub(super) fn range_trial(&mut self) {
         let Some(spec) = self.range_box.as_ref().map(|rb| rb.spec) else { return };
         self.range_set(spec, true);
         if let Some(rb) = self.range_box.as_mut() {
@@ -429,7 +452,7 @@ impl App {
         }
     }
 
-    fn range_pin(&mut self) {
+    pub(super) fn range_pin(&mut self) {
         let gun = self.game.as_ref().map(|g| g.gun(0).title()).unwrap_or_default();
         // A names its cards too (the review, 2026-12-02: "A" could not
         // say which card set it was).
@@ -441,7 +464,8 @@ impl App {
         }
         let gear = if cards.is_empty() { draw::capital(&gun) } else { format!("{} + {}", draw::capital(&gun), cards.join(", ")) };
         let label = format!("{gear}; {}", rb.label());
-        rb.pin = Some(Pinned { tally: rb.tally.clone(), label });
+        let early = if rb.trial == Trial::Done { rb.early } else { None };
+        rb.pin = Some(Pinned { tally: rb.tally.clone(), label, early });
         rb.say(if rb.trial == Trial::Done { "Pinned as A" } else { "Pinned as A (a running count; a Trial compares like with like)" });
     }
 
@@ -502,6 +526,7 @@ impl App {
         let from_shop = self.armory_from_shop();
         let Some(g) = self.game.as_ref() else { return };
         let casts = g.rounds.casts_of(g, 0);
+        let cards = g.rounds.cards_of(g, 0);
         let gun = g.gun(0).title();
         let Some(rb) = self.range_box.as_mut() else { return };
         rb.hits.clear();
@@ -612,11 +637,32 @@ impl App {
         // What is on show: live, a Trial, its result; and A.
         let t = &rb.tally;
         let a = rb.pin.as_ref().map(|p| &p.tally);
+        // A's time to clear beside this one's (improvement B, 12-02): how
+        // much faster, or that only one of them cleared the box.
+        let a_end = rb.pin.as_ref().map(|p| (p.early, p.tally.secs));
+        let plays = if paused { " (P plays on)" } else { "" };
         let state = match rb.trial {
             Trial::Running => format!("Trial: {:.0} of {TRIAL:.0} s", t.secs.min(TRIAL)),
-            Trial::Done if rb.cleared() => format!("Trial result: box cleared in {:.1} s{}", t.secs, if paused { " (P plays on)" } else { "" }),
-            Trial::Done if rb.early == Some(Early::SquadDown) => format!("Trial result: squad down at {:.1} s{}", t.secs, if paused { " (P plays on)" } else { "" }),
-            Trial::Done => format!("Trial result, {TRIAL:.0} s{}", if paused { " (paused: P plays on)" } else { "" }),
+            Trial::Done if rb.cleared() => {
+                let vs = match a_end {
+                    Some((Some(Early::Cleared), s)) => {
+                        let d = 100.0 * (s - t.secs) / s.max(0.1);
+                        if d.abs() < 0.5 { ", as fast as A".into() } else if d > 0.0 { format!(", {d:.0}% faster than A") } else { format!(", {:.0}% slower than A", -d) }
+                    }
+                    Some((Some(Early::SquadDown), _)) => "; A's squad fell".into(),
+                    Some((None, _)) => "; A did not".into(),
+                    None => String::new(),
+                };
+                format!("Trial: cleared in {:.1} s{vs}{plays}", t.secs)
+            }
+            Trial::Done => {
+                let head = if rb.early == Some(Early::SquadDown) { format!("Trial: squad down at {:.1} s", t.secs) } else { format!("Trial, {TRIAL:.0} s") };
+                let vs = match a_end {
+                    Some((Some(Early::Cleared), s)) => format!("; A cleared in {s:.1} s"),
+                    _ => String::new(),
+                };
+                format!("{head}{vs}{plays}")
+            }
             _ => format!("Live, {:.0} s since the box started", t.secs),
         };
         if shows(yy, 18.0 * u) {
@@ -624,7 +670,13 @@ impl App {
             if let Some(p) = rb.pin.as_ref() {
                 let r = Rect::new(inner + iw * 0.56, yy, iw * 0.44, 18.0 * u);
                 c.rrect(Rect::new(r.x, r.y + 5.0 * u, 10.0 * u, 3.0 * u), 1.0 * u, PIN_INK);
-                c.text_fit(Weight::Medium, 11.0 * u, (r.x + 14.0 * u, yy + 13.0 * u), Align::Left, &format!("A: {}", p.label), r.w - 30.0 * u, theme::MUTED);
+                // How A ended first: the label (gear, box) runs long and is cut.
+                let how = match p.early {
+                    Some(Early::Cleared) => format!(", cleared in {:.1} s", p.tally.secs),
+                    Some(Early::SquadDown) => format!(", squad down at {:.1} s", p.tally.secs),
+                    None => String::new(),
+                };
+                c.text_fit(Weight::Medium, 11.0 * u, (r.x + 14.0 * u, yy + 13.0 * u), Align::Left, &format!("A{how}: {}", p.label), r.w - 30.0 * u, theme::MUTED);
                 c.text(Weight::SemiBold, 11.0 * u, (r.right(), yy + 13.0 * u), Align::Right, "x", if hover(r) { theme::TEXT } else { theme::FAINT });
                 rb.hits.push((Rect::new(r.right() - 14.0 * u, r.y, 14.0 * u, r.h), Hit::Unpin));
             }
@@ -633,25 +685,47 @@ impl App {
         // Headline tiles.
         let rate = |t: &FightTally| if rb.trial == Trial::Off { t.rate(5) } else { t.mean_rate() };
         let hit_rate = |t: &FightTally| tally::hits_each(t.hits(), t.fired());
-        let tiles: [(&str, String, Option<String>); 5] = [
+        let hits_each = |t: &FightTally| f64::from(t.hits()) / f64::from(t.fired().max(1));
+        // (name, the value, A's as printed, the change from A, which way
+        // is better: improvement B, a signed difference on each tile).
+        let tile = |name: &'static str, v: String, num: f64, av: Option<(String, f64)>, higher: Option<bool>| {
+            let vs = av.as_ref().map(|(_, n)| versus(num, *n, higher));
+            (name, v, av.map(|(w, _)| w), vs)
+        };
+        let tiles = [
             // Outside a Trial the last 5 seconds, so say so: A's is always
             // its Trial's whole mean (the review, 2026-12-02).
-            (if rb.trial == Trial::Off { "Kills a second, last 5 s" } else { "Kills a second" }, short(f64::from(rate(t))), a.map(|a| short(f64::from(a.mean_rate())))),
-            ("Kills", short(t.total() as f64), a.map(|a| short(a.total() as f64))),
-            ("Shots", short(f64::from(t.fired())), a.map(|a| short(f64::from(a.fired())))),
-            ("Hits a shot", hit_rate(t), a.map(hit_rate)),
-            ("Health lost", short(f64::from(t.hp_lost)), a.map(|a| short(f64::from(a.hp_lost)))),
+            tile(if rb.trial == Trial::Off { "Kills a second, last 5 s" } else { "Kills a second" }, short(f64::from(rate(t))), f64::from(rate(t)), a.map(|a| (short(f64::from(a.mean_rate())), f64::from(a.mean_rate()))), Some(true)),
+            tile("Kills", short(t.total() as f64), t.total() as f64, a.map(|a| (short(a.total() as f64), a.total() as f64)), Some(true)),
+            tile("Shots", short(f64::from(t.fired())), f64::from(t.fired()), a.map(|a| (short(f64::from(a.fired())), f64::from(a.fired()))), None),
+            // Neutral, as shots are: a blast hits less a shot and kills
+            // more, a pierce the other way round (the 12-02 film, Rifle
+            // against Standard blast: 0.45 hits a shot, -54%, and +123%
+            // kills a second).
+            tile("Hits a shot", hit_rate(t), hits_each(t), a.map(|a| (hit_rate(a), hits_each(a))), None),
+            tile("Health lost", short(f64::from(t.hp_lost)), f64::from(t.hp_lost), a.map(|a| (short(f64::from(a.hp_lost)), f64::from(a.hp_lost))), Some(false)),
         ];
         let th = 50.0 * u;
         if shows(yy, th) {
             let tw = iw / tiles.len() as f32;
-            for (k, (name, v, av)) in tiles.iter().enumerate() {
+            for (k, (name, v, av, vs)) in tiles.iter().enumerate() {
                 let r = Rect::new(inner + k as f32 * tw, yy, tw - 4.0 * u, th - 4.0 * u);
                 c.rrect(r, 6.0 * u, [255, 255, 255, 14]);
                 c.text_fit(Weight::Medium, 10.0 * u, (r.x + 6.0 * u, r.y + 13.0 * u), Align::Left, name, r.w - 8.0 * u, theme::MUTED);
-                c.text_fit(Weight::SemiBold, 17.0 * u, (r.x + 6.0 * u, r.y + 32.0 * u), Align::Left, v, r.w - 8.0 * u, theme::TEXT);
+                let room = if vs.is_some() { r.w * 0.56 } else { r.w - 8.0 * u };
+                c.text_fit(Weight::SemiBold, 17.0 * u, (r.x + 6.0 * u, r.y + 32.0 * u), Align::Left, v, room, theme::TEXT);
+                // The change from A, green where it is better for the
+                // squad, red where worse, grey for neither (shots).
+                if let Some((words, better)) = vs {
+                    let ink = match better {
+                        Some(true) => theme::GOOD,
+                        Some(false) => theme::BAD,
+                        None => theme::MUTED,
+                    };
+                    c.text_fit(Weight::SemiBold, 11.0 * u, (r.right() - 5.0 * u, r.y + 31.0 * u), Align::Right, words, r.w * 0.42, ink);
+                }
                 if let Some(av) = av {
-                    c.text_fit(Weight::Medium, 10.0 * u, (r.right() - 5.0 * u, r.y + 42.0 * u), Align::Right, &format!("A {av}"), r.w - 8.0 * u, theme::FAINT);
+                    c.text_fit(Weight::Medium, 10.0 * u, (r.x + 6.0 * u, r.y + 43.0 * u), Align::Left, &format!("A {av}"), r.w - 8.0 * u, theme::FAINT);
                 }
             }
         }
@@ -778,8 +852,10 @@ impl App {
             c.text_fit(Weight::Medium, 10.5 * u, (inner, r.bottom() + 13.0 * u), Align::Left, &line, iw, theme::MUTED);
         }
         yy += rh + 4.0 * u;
-        // 7. A row per fused shot.
-        let slots: Vec<usize> = (0..CASTS).filter(|&k| t.casts[k].fired > 0 || a.is_some_and(|a| a.casts[k].fired > 0)).collect();
+        // 7. A row per fused shot this gear fired. (Not A's too: the rows
+        // show this round's numbers, and A's slot-0 plain shots read as a
+        // row of noughts named after the new cards.)
+        let slots: Vec<usize> = (0..CASTS).filter(|&k| t.casts[k].fired > 0).collect();
         let row_h = 17.0 * u;
         let cols_x = [0.0, 0.40, 0.53, 0.64, 0.76, 0.88];
         let head = ["Fused shot", "Shots", "Hits each", "Kills", "Bursts", "Flight"];
@@ -795,7 +871,7 @@ impl App {
                 let ct = &t.casts[k];
                 c.rrect(Rect::new(inner, yy + 4.0 * u, 3.0 * u, 10.0 * u), 1.0 * u, cast_ink(k));
                 let cells = [
-                    cast_name(&casts, k),
+                    cast_name(&casts, &cards, k),
                     short(f64::from(ct.fired)),
                     tally::hits_each(ct.hits, ct.fired),
                     short(ct.kills as f64),

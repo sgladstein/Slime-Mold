@@ -744,7 +744,14 @@ ends when the squad falls, the armory closed unchanged keeps the numbers,
 F5 and F7 keep the camera on the same box and wait under the pause menu,
 and the panel and meter print hits a shot (Pierce and Split hit more than
 once). `FightTally` starts again from where the game's counters run back
-(a new `Rounds` mid-planet) and rebases while a result is up. Design
+(a new `Rounds` mid-planet) and rebases while a result is up. With A
+pinned, each headline tile shows its signed change from A and A's number
+under it, green or red where more is better or worse (kills a second,
+kills, health lost) and grey where it can go either way (shots, hits a
+shot: a blast hits less and kills more), and the result line gives both
+times to clear ("cleared in 11.0 s, 13% slower than A", or which one
+cleared); the shot table lists only this gear's fused shots (his pick of
+the review's improvements, 2026-12-02 01:30Z, B first). Design
 doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
 
 **The run's live meter** (2026-12-01, the same design, agreed 21:01Z):

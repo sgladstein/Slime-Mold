@@ -59,13 +59,21 @@ now: `wiki/world/run.md`, *The gun range*.
   `FightTally::rebase` and the counters-ran-back guard; `run_tally` rebuilt
   in `read_planet`; `drop_planet_here` (only the run's planet on screen
   drops `planet.sav`); `tally::hits_each`.
+- B, A vs B at a glance (his first pick of the improvements): `Pinned`
+  keeps A's `early`; `versus(b, a, higher)` prints a tile's signed change
+  and whether it is better (None for shots and hits a shot); the tiles
+  draw it right of the value with A's number under it; the result line
+  compares the times to clear and the pin line leads with how A ended.
+  `cast_name` names slot 0 after the loadout's cards; the shot table shows
+  only this gear's slots. `start` writes no replay for a box. Film
+  `film_range_ab` (`FILM_BOX`, `FILM_CARD`, `FILM_SIZE`): a Trial, pin,
+  a card added, a Trial, stills `range-a.png` and `range-ab.png`.
 
 ## Next
 
 Scott's pick 12-02 01:30Z, in this order, after #1065 merges:
 
-1. B, A vs B at a glance: A named by its cards (done in #1065), a signed
-   difference on each tile, A's time to clear.
+1. B: done (above), its PR after #1065.
 2. A, a spread: "Trial x5" over seeds 1-5, low / middle / high for kills a
    second and time to clear, for A and the new gear.
 3. C, one-step compare: closing the armory with A pinned runs a Trial by

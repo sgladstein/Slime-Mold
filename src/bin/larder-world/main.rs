@@ -1474,7 +1474,11 @@ impl App {
 
     /// A new round on the map named in `args` (or the noise world).
     fn start(&mut self) -> Result<(), String> {
-        self.save_replay();
+        // A gun range box replaced (F5, F7, new gear) is no round to
+        // replay: each wrote a replay file.
+        if self.range_box.is_none() {
+            self.save_replay();
+        }
         // The pause menu's picks that wait for a new round (2026-11-19).
         self.take_experiments();
         // A switch's window keys (`win:NAME`, the Experiments tab's picks

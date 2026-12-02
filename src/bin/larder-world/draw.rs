@@ -653,13 +653,14 @@ pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
         .filter(|(_, sq)| sq.iter().any(|c| c.fired > 0))
         .map(|(q, sq)| {
             let casts = g.rounds.casts_of(g, q);
+            let cards = g.rounds.cards_of(g, q);
             let bursts: Vec<(slime_mould::mould::rounds::Card, u32)> = t.bursts.iter().filter(|(p, _)| !credited.contains(p)).map(|&(p, k)| (p, u32::try_from(k).unwrap_or(u32::MAX))).collect();
             credited.extend(casts.iter().map(|c| c.payload));
             let rows = sq
                 .iter()
                 .enumerate()
                 .filter(|(_, c)| c.fired > 0 || c.kills > 0)
-                .map(|(c, x)| ShotsRow { name: super::rangebox::cast_name(&casts, c), ink: slime_mould::world::ui::shot_ink(c), fired: x.fired, hits: x.hits, kills: x.kills + u64::from(super::rangebox::burst_of_slot(&casts, &bursts, c)), flight: x.mean_flight() })
+                .map(|(c, x)| ShotsRow { name: super::rangebox::cast_name(&casts, &cards, c), ink: slime_mould::world::ui::shot_ink(c), fired: x.fired, hits: x.hits, kills: x.kills + u64::from(super::rangebox::burst_of_slot(&casts, &bursts, c)), flight: x.mean_flight() })
                 .collect();
             ShotsSquad { name: format!("Squad {} · {}", q + 1, capital(&g.gun(q).title())), rows }
         })
