@@ -139,6 +139,17 @@ PARTS_ONLY = set(filter(None, os.environ.get('PARTS', '').split(',')))
 # + plucks 'thin' and counter down: 87 / 86; 'down' instead: 89 / 88. With
 # the lead at +3: thin 85 / 83, down 87 / 87. The plucks' arrangement moves
 # it more than the lead's level; 'thin' keeps their register and sparkle.
+# Takes (2026-12-02, against the one-loop repeat the review measured): the
+# game swaps take at each 8-bar section (src/sound/score.rs SECTION_BARS).
+# 'a' is the loop as it was; 'b' plays the same bars as a groove variation
+# (another arpeggio order, a pickup kick and ghost snares, the bass on the
+# off-beat octave, the kick out of each section's last bar under a fill);
+# 'c' is a breather (the tune rests, half-time kick for the section's first
+# four bars, the bass drops out of its last bar). Written as
+# <layer>-b.ogg / <layer>-c.ogg beside the main loops.
+TAKE = [os.environ.get('TAKE', 'a')]
+PATTERN_B = [0, 4, 2, 5, 3, 6, 4, 1]
+
 FIGHT_MIX = dict(drums_db=-5.0, lead_db=3.0, build_lead_db=3.0, plucks='thin', counter_down=True)
 CUR = ['all']
 GAIN = [1.0]  # the drums' gain in the layer being rendered (FIGHT_MIX)
@@ -371,13 +382,16 @@ def layer(kind, sp):
     bright = [0.15, 0.45, 0.8, 0.9][lv]
     prog = sp['prog']
     riff_mode = sp['bass'] == 'riff'
+    tk = TAKE[0]
     fm = FIGHT_MIX
     GAIN[0] = 10 ** (fm['drums_db'] / 20) if lv >= 2 else 1.0
-    sung = tune_steps(sp) if lv >= 2 and fm['plucks'] != 'same' else set()
+    sung = tune_steps(sp) if lv >= 2 and fm['plucks'] != 'same' and tk != 'c' else set()
     for bar in range(24):
         b0 = bar * 4 * BEAT
         ch, sc = prog[bar]
         half = bar in sp['half']
+        sec_bar = bar % 8          # the bar within its 8-bar section
+        breath = tk == 'c' and sec_bar < 4
         # plucks
         CUR[0] = 'plucks'
         for st in range(16):
@@ -386,16 +400,20 @@ def layer(kind, sp):
             under = (bar * 16 + st) in sung
             if under and st % 2:
                 continue  # 8ths while the tune sings
+            if tk == 'b' and lv >= 2 and st not in (0, 3, 6, 8, 11, 14):
+                continue  # take b: the plucks in a 3+3+2 groove, not running 16ths
             up = 12 if (lv >= 2 and bar % 2 and not half and not under) else 0
             if under and fm['plucks'] == 'down':
                 up = -12
-            m = ROOT + 24 + ch + sc[PATTERN[st % 8] % len(sc)] + up
+            pat = PATTERN_B if tk == 'b' else PATTERN
+            m = ROOT + 24 + ch + sc[pat[st % 8] % len(sc)] + up
             amp = [0.07, 0.08, 0.085, 0.085][lv]
             if sp['accent']:
                 amp *= 1.35 if st in (0, 6, 12) else 0.85
             if riff_mode and lv >= 2:
                 amp *= 0.7
-            add(buf, tone(midi(m), 0.5, amp, partials=9, bright=bright, a=0.002, r=[0.16, 0.11, 0.08, 0.08][lv]),
+            rel = 0.16 if (tk == 'b' and lv >= 2) else [0.16, 0.11, 0.08, 0.08][lv]
+            add(buf, tone(midi(m), 0.5, amp * (1.25 if (tk == 'b' and lv >= 2) else 1.0), partials=9, bright=bright, a=0.002, r=rel),
                 b0 + st * S16, 0.6 * np.sin((bar * 16 + st) * 0.37))
         # bass
         CUR[0] = 'bass'
@@ -422,7 +440,10 @@ def layer(kind, sp):
             for st in range(16):
                 if half and st % 2:
                     continue
-                m = ROOT + ch + (12 if st % 4 == 2 else 0)
+                if tk == 'c' and sec_bar == 7 and st >= 8:
+                    continue  # the bass drops out for the last half bar before the next section
+                octv = (st % 2 == 1) if tk == 'b' else (st % 4 == 2)
+                m = ROOT + ch + (12 if octv else 0)
                 add(buf, tone(midi(m), 0.2, 0.075 if lv == 2 else 0.085, partials=10, bright=0.55 if lv == 2 else 0.75,
                               a=0.002, r=0.07, sq=True), b0 + st * S16)
         # build: heartbeat on 1 and 3, a riser into every fourth bar
@@ -436,15 +457,32 @@ def layer(kind, sp):
         # drums
         CUR[0] = 'drums'
         if lv >= 2:
+            last = sec_bar == 7
             for b in range(4):
                 if half and b % 2:
                     continue
-                add(buf, kick(0.3 if lv == 2 else 0.33, 120, 55, 0.18), b0 + b * BEAT)
+                if (breath and b % 2) or (tk == 'b' and last and b >= 2):
+                    pass  # half-time kick in a breather; no kick under take b's fill
+                else:
+                    add(buf, kick(0.3 if lv == 2 else 0.33, 120, 55, 0.18), b0 + b * BEAT)
                 if (b % 2 and not half) or (half and b == 2):
                     add(buf, noise_hit(0.25, 400, 8000, 0.36, r=0.09), b0 + b * BEAT, 0.05)
                     add(buf, tone(midi(52), 0.2, 0.08, partials=3, bright=0.3, a=0.001, r=0.05), b0 + b * BEAT)
+            if tk == 'b' and not half:
+                add(buf, kick(0.2, 120, 55, 0.14), b0 + 14 * S16)  # a pickup kick into the next beat 1
+                for st in (7, 15):
+                    add(buf, noise_hit(0.12, 500, 7000, 0.08, r=0.05), b0 + st * S16, 0.05)  # ghost snares
+                if last:
+                    for r_ in range(8):
+                        add(buf, noise_hit(0.12, 300, 6000, 0.07 + 0.03 * r_, r=0.04), b0 + 2 * BEAT + r_ * S16, 0.1)
             for st in range(16):
                 if half and st % 2:
+                    continue
+                if breath and st % 2:
+                    continue  # 8th hats in a breather
+                if tk == 'b':
+                    if st % 4 == 2:  # take b: open hats on the off-beats only
+                        add(buf, noise_hit(0.2, 6000, 15000, 0.1, r=0.08), b0 + st * S16, 0.4)
                     continue
                 hat_r = 0.06 if (lv == 3 and st % 4 == 2) else 0.015
                 add(buf, noise_hit(0.12, 7000, 15000, 0.09 if st % 2 else 0.065, r=hat_r), b0 + st * S16, 0.4)
@@ -477,7 +515,7 @@ def layer(kind, sp):
             add(buf, noise_hit(0.12, 400, 8000, 0.05 + 0.02 * r_, r=0.04), b0 + 2 * BEAT + r_ * S16 / 2, 0.05)
     # the tune
     CUR[0] = 'tune'
-    if lv == 0:
+    if lv == 0 and tk != 'c':
         for t0, d, m, v in to_time(sp['calm_tune']):
             add(buf, tone(midi(m), d + 0.5, 0.055, partials=6, bright=0.2, a=0.05, r=d * 0.8, vib=0.004), t0, 0.1)
         for t0, d, m, v in to_time(sp['chant']):
@@ -497,7 +535,7 @@ def layer(kind, sp):
             ch_amp = [0, 0.06, 0.078, 0.085][lv]
             chant = sp['chant'] if lv >= 2 else [n for n in sp['chant'] if n[0] % 8 < 2]
             lead += lead_track(to_time(chant), ch_amp, br)
-        if want('tune'):
+        if want('tune') and tk != 'c':
             buf += lead
     # bubbles in calm and build
     CUR[0] = 'extra'
@@ -514,15 +552,24 @@ def render(name, out):
     sp = spec(name)
     os.makedirs(out, exist_ok=True)
     layers = {k: layer(k, sp) for k in LAYERS}
+    takes = [t for t in os.environ.get('TAKES', '').split(',') if t]
+    alt = {}
+    for t in takes:
+        TAKE[0] = t
+        alt[t] = {k: layer(k, sp) for k in LAYERS}
+    TAKE[0] = 'a'
     g = 10 ** ((-20 - lufs(layers['calm'].astype(np.float32))) / 20)
-    pk = max(np.abs(b).max() for b in layers.values()) * g
+    # one gain for every take, from the main calm layer (the game scales a
+    # folder by its main calm layer)
+    pk = max(np.abs(b).max() for lay in [layers, *alt.values()] for b in lay.values()) * g
     if pk > 0.95:
         g *= 0.95 / pk
     trim = {'calm': 1.0, 'build': 1.0, 'fight': 0.89, 'peak': 0.8}
-    for k, b in layers.items():
-        b = b * trim[k] * g
-        writewav(f'{out}/{k}.wav', b.astype(np.float32))
-        print(name, k, 'LUFS %.1f' % lufs(b.astype(np.float32)), 'peak %.2f' % np.abs(b).max(), flush=True)
+    for t, lay in [('', layers), *[('-' + t, lay) for t, lay in alt.items()]]:
+        for k, b in lay.items():
+            b = b * trim[k] * g
+            writewav(f'{out}/{k}{t}.wav', b.astype(np.float32))
+            print(name, k + t, 'LUFS %.1f' % lufs(b.astype(np.float32)), 'peak %.2f' % np.abs(b).max(), flush=True)
 
 
 if __name__ == '__main__':

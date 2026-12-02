@@ -41,6 +41,7 @@ code:
   - Pieces
   - RIPPLE_VOICED
   - SCORE_LEVEL
+  - SECTION_BARS
   - SETTLE
   - SHOTS_VOICED
   - SILENT
@@ -193,7 +194,11 @@ menus hear no fight. Since 2026-12-02 one layer plays at a time, chosen with
 `LAYER_HYST` either side of each boundary and changed only on a bar line
 (`MUSIC_BARS` 24 a loop): up on the next bar, down on the next 4-bar phrase,
 fading over about a beat up (`LAYER_UP`) and a bar down (`LAYER_DOWN`). The
-squad's heartbeat waits for the loops' next 8th note. Every generated note and
+squad's heartbeat waits for the loops' next 8th note. A folder may hold other
+takes of its loops (`calm-b.ogg`, `fight-c.ogg`, ...; `MusicSet::alts`): at
+each 8-bar section line (`SECTION_BARS`) the score moves to another take with
+chance `TAKE_CHANGE`, crossfading over `TAKE_XF`, so a two-hour run does not
+hear one 60 s loop 120 times. Every generated note and
 drum ends on a 15 ms fade (`music.tail`; until 2026-12-02 notes were cut at
 12-30% of their peak and clicked, a tick on every calm bar line). A folder is scaled by its calm
 layer's loudness, so a generator's hot master lands where the pad sat.
