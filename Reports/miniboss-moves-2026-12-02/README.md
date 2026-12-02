@@ -146,3 +146,20 @@ Films at `herald_take` 0.5, 0:24 to 0:36 on the same run:
 strip [herald-z6-strip.jpg](herald-z6-strip.jpg) (0:26 to 0:34). The pale
 wanderer walks for its crystal on the right while the slime round the squad
 surges in at it from the left; the squad drops from 7 to 5 by 0:35.
+
+## The adversarial review (12-02)
+
+Two independent review agents (one on state and lump bookkeeping, one on
+play and fairness) read the code of all six moves. The fixes, each in the
+Siphon/Herald PR: a pouncer in the air was judged broken (its thrown
+walkers uncounted; on the CPU, prey 60 cells off, quorum 0.2: Broken at
+10 of 73 mid-leap, now none); a regroup while siphoning re-counted the
+leech's first members (54 to 36, under `least` 40) and could fizzle it, as
+it could a buried seed; the tendril held a lump after its pump was gone,
+for the leech's whole life; a buried seed re-forming each second healed
+its blows and could take walkers from a march, fruit, the heart or
+another boss; the herald and a mortar's first throw had no tell; a roll
+could overshoot into rock; the lead could aim off the map; members on a
+throw's inner edge were flung (seen in the mortar's test once its first
+throw moved). Left: the herald's surge bites as slime does (no line
+check), `#[serde(default)]` on new fields (moot under bincode).

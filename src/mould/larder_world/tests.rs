@@ -6050,7 +6050,38 @@ fn a_herald_sends_the_slime_round_it_at_the_squad() {
     let first = moved.first().expect("a surge had walkers");
     let nearest = moved.iter().map(|m| m.1).fold(f32::INFINITY, f32::min);
     assert!(nearest < first.1 - 5.0, "a surge closes on the soldier: {:.1} from {:.1}", nearest, first.1);
-    assert!(g.bosses.shells.is_empty() || g.bosses.shells.iter().all(|sh| sh.until > g.world.ticks()), "each surge is let go");
+    // Each surge is let go `herald_for` on: with no pulse due, after 3 s
+    // no shell is left and only the herald holds a lump.
+    g.rules.boss.herald_every = 1e6;
+    for _ in 0..3 * tps {
+        g.step();
+    }
+    assert!(g.bosses.shells.is_empty(), "each surge is let go: {:?}", g.bosses.shells.len());
+    assert_eq!((0..crate::mould::big::LUMPS).filter(|&l| g.lump_taken(l)).count(), 1, "only the herald holds a lump");
+}
+
+/// **A long pounce** (the review of the moves, 12-02): a hunter whose
+/// leap takes over a second is not judged broken while its thrown body is
+/// in the air (flung walkers are not counted till they land).
+#[test]
+fn a_long_pounce_is_not_broken_in_the_air() {
+    let mut g = small(3);
+    g.rules.boss = BossRules { least: 1, gather: 1.0, life: 60.0, quorum: 0.2, kind: 1.0, stage: 400.0, crouch: 1.0, pounce_every: 8.0, ..BossRules::default() };
+    let tps = g.rules.tps as usize;
+    let w = &g.world;
+    let living: Vec<usize> = (0..w.walkers.len()).filter(|&k| w.lives(k)).collect();
+    let (x, y) = living.iter().fold((0.0, 0.0), |a, &k| (a.0 + w.walkers[k].0, a.1 + w.walkers[k].1));
+    let at = (x / living.len() as f32, y / living.len() as f32);
+    assert!(g.form_boss(at, 6.0, BossCause::Staged));
+    for s in g.soldiers.iter_mut() {
+        (s.x, s.y) = (at.0 + 60.0, at.1);
+    }
+    for _ in 0..14 * tps {
+        g.step();
+    }
+    eprintln!("pounces {}, ended {:?}", g.bosses.pounces, g.bosses.ended.iter().map(|(b, e, t)| (b.phase, *e, *t)).collect::<Vec<_>>());
+    assert!(g.bosses.pounces >= 1, "it pounced");
+    assert!(!g.bosses.ended.iter().any(|(b, e, _)| *e == BossEnd::Broken && matches!(b.phase, BossPhase::Crouch(_) | BossPhase::Leap(..))), "broken in the air");
 }
 
 /// **The Burrower** (`BossRules::burrow`, 2026-12-02): a sapper with its

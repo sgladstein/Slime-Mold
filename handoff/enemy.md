@@ -906,15 +906,28 @@ the doc's order" (card 00:28Z):
    knot: re-formed round its centre each second down; `BURROW_REST` 10 s.
 4. The **Siphon** (leech): `siphon` (30 from curve place 2),
    `siphon_share` 0.25, `siphon_hold` 6, `siphon_rest` 6; `Game::siphon`;
-   the tendril is a `Shell` with `until` u64::MAX released when cut or
-   when its leech ends; `Boss::tendril` (lump + 1), `Boss::cut`;
+   the tendril is a `Shell` living at most `SIPHON_MOST` 20 s, released
+   when cut, when its pump stops being the leech's goal, or when its
+   leech ends (`Game::cut_tendril`); `Boss::tendril` (lump + 1), `Boss::cut`;
    `Bosses::siphons`; `leech_on` also takes a holding tendril. No shader
    line shape: the four-band throw lands it as a line, then it draws onto
    the pump's ring.
 5. The **Herald** (wanderer): `herald_every` (6 from curve place 2),
    `herald_reach` 25, `herald_near` 60, `herald_take` 0.5, `herald_haste`
    2, `herald_for` 3; `Game::herald`; each surge is a `Shell` that
-   expires; `Bosses::surges`; `Boss::pounced` holds its last pulse.
+   expires; `Bosses::surges`; `Boss::pounced` holds its last pulse,
+   `Boss::cut` its tell (move 1 for the second before a pulse).
+6. **Adversarial review** (the owner's ask, 04:03Z; two independent
+   agents, logic and play): 16 findings, the real ones fixed in the
+   Siphon/Herald PR. Pouncer not judged while in `Crouch`/`Leap` (test
+   `a_long_pounce_is_not_broken_in_the_air`); burrower seed armour 0 while
+   down, dives at `members`, `Game::lump_clash` before every re-form,
+   `Game::hold_still` keeps the stall regroup off a seed or a draining
+   siphon; mortar's first throw after sitting waits `MORTAR_TELL`; roll
+   overshoot cut short of rock; lead clamped to the map; throw rings
+   start `MEMBER_EDGE` 1.5 past the members' reach. Left as is: the
+   `#[serde(default)]` on new fields is moot (saves are bincode); the
+   herald's surge may bite through a wall where ordinary slime would.
 
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
