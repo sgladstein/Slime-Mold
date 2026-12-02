@@ -93,6 +93,7 @@ impl Spawn {
             Spawn::Boss(BossKind::Mortar) => "Sits and lobs slime at soldiers and buildings in reach (moss and acid green).",
             Spawn::Boss(BossKind::Pinwheel) => "A hunter whose body turns in arms (cobalt and ice blue).",
             Spawn::Boss(BossKind::Wrecker) => "Goes round your soldiers to your nearest unguarded building, wraps it and eats it.",
+            Spawn::Boss(BossKind::Siege) => "Keeps out of your guns and lobs slime over your walls at your pumps and buildings.",
             Spawn::Fruit => "The slime streams into a knot that ripens and bursts into spores, as when the squad hurts it.",
             Spawn::Ore => "Ore falls after the planet's warning: soldiers who reach it earn shop points.",
             Spawn::Core => "A broken boss's core: soldiers drain it for points, or the slime takes it back and the boss forms again.",
@@ -105,7 +106,7 @@ impl Spawn {
     }
 }
 
-const SPAWNS: [Spawn; 15] = [
+const SPAWNS: [Spawn; 16] = [
     Spawn::Boss(BossKind::Hunter),
     Spawn::Boss(BossKind::Wanderer),
     Spawn::Boss(BossKind::Sapper),
@@ -113,6 +114,7 @@ const SPAWNS: [Spawn; 15] = [
     Spawn::Boss(BossKind::Mortar),
     Spawn::Boss(BossKind::Pinwheel),
     Spawn::Boss(BossKind::Wrecker),
+    Spawn::Boss(BossKind::Siege),
     Spawn::Fruit,
     Spawn::Ore,
     Spawn::Core,

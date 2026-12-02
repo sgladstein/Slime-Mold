@@ -163,7 +163,7 @@ pub struct BossRules {
     /// wrecker needs something built, a leech a pump, a wanderer a fresh
     /// crystal far off); a cut-off part makes only the runners (hunter,
     /// wanderer, pinwheel). `kind` 1-7 forces one (0 draws).
-    pub kinds: [f32; 7],
+    pub kinds: [f32; 8],
     pub kind: f32,
     /// **The mortar** (the owner's pick, 2026-11-20 13:21Z, "Mortar
     /// first"): every `lob_every` seconds it throws the slime in a ring
@@ -382,6 +382,16 @@ pub struct BossRules {
     /// slime does.
     #[serde(default)]
     pub wreck: f32,
+    /// **The Siege** (`BossKind::Siege`): how far past the guns' reach and
+    /// the panic margin it throws, dish cells (the Mortar's `lob` is 30),
+    /// how often (seconds), and how far past them it keeps (as
+    /// `siphon_shy`; under 0 it walks on in).
+    #[serde(default)]
+    pub siege_lob: f32,
+    #[serde(default)]
+    pub siege_every: f32,
+    #[serde(default)]
+    pub siege_shy: f32,
     /// **The Herald** (the wanderer, 2026-12-02, step 5): every
     /// `herald_every` seconds, with a soldier within `herald_near` dish
     /// cells, the ordinary slime within `herald_reach` dish cells of the
@@ -464,7 +474,7 @@ impl BossRules {
             quorum: 0.2 - 0.08 * t,
             // The mortar from planet 4 (the proposal the owner picked); from
             // planet 3 since 2026-11-27, as the threat that hurt.
-            kinds: [1.0, 1.0, 1.0, 1.0, if depth >= 3.0 { 1.0 } else { 0.0 }, if depth >= 3.0 { 1.0 } else { 0.0 }, 1.0],
+            kinds: [1.0, 1.0, 1.0, 1.0, if depth >= 3.0 { 1.0 } else { 0.0 }, if depth >= 3.0 { 1.0 } else { 0.0 }, 1.0, if depth >= 3.0 { 1.0 } else { 0.0 }],
             // Tougher by the planet (2026-11-22, the thread "Make the run
             // harder after full-game win": 54 mini-bosses on the owner's
             // 11-22 run of all 8 planets were all broken, fizzled or spent
@@ -606,7 +616,7 @@ impl Default for BossRules {
             lunge_pull: 2.0,
             lunge_haste: 2.0,
             fade: 1.5,
-            kinds: [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0],
+            kinds: [1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0],
             kind: 0.0,
             lob: 30.0,
             lob_every: 5.0,
@@ -650,6 +660,9 @@ impl Default for BossRules {
             siphon_shy: 0.0,
             herald_shy: 0.0,
             wreck: 0.08,
+            siege_lob: 50.0,
+            siege_every: 6.0,
+            siege_shy: 0.0,
             herald_every: 0.0,
             herald_reach: 25.0,
             herald_near: 60.0,
@@ -722,10 +735,19 @@ pub enum BossKind {
     /// guards (else the nearest building, else a wall), wraps it and eats
     /// it, `wreck` of its health a second (`Game::wreck`).
     Wrecker = 7,
+    /// **The Siege** (the owner's card, 2026-12-02 21:24Z: "a new eighth
+    /// kind", the mortar "that goes after bases/pumps and shoots over
+    /// walls and longer distances", 15:43Z): it keeps out of the guns
+    /// (`siege_shy`), and from `siege_lob` dish cells past their reach
+    /// throws shells as the Mortar does, at your nearest building or pump
+    /// only, every `siege_every` seconds; its shells fly over walls
+    /// (`big::LUMP_LOFT`). The view draws it as a Mortar (`lump_looks`
+    /// has three bits for the kind).
+    Siege = 8,
 }
 
 impl BossKind {
-    pub const ALL: [BossKind; 7] = [BossKind::Hunter, BossKind::Wanderer, BossKind::Sapper, BossKind::Leech, BossKind::Mortar, BossKind::Pinwheel, BossKind::Wrecker];
+    pub const ALL: [BossKind; 8] = [BossKind::Hunter, BossKind::Wanderer, BossKind::Sapper, BossKind::Leech, BossKind::Mortar, BossKind::Pinwheel, BossKind::Wrecker, BossKind::Siege];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -736,7 +758,14 @@ impl BossKind {
             BossKind::Mortar => "mortar",
             BossKind::Pinwheel => "pinwheel",
             BossKind::Wrecker => "wrecker",
+            BossKind::Siege => "siege",
         }
+    }
+
+    /// Its kind as the view's three bits read it (`Game::lump_looks`): a
+    /// siege draws as a mortar.
+    pub fn look(self) -> BossKind {
+        if self == BossKind::Siege { BossKind::Mortar } else { self }
     }
 }
 
@@ -1150,7 +1179,7 @@ impl<W: World> Game<W> {
             // A burrower (`burrow`) hunts the squad, not walls: the
             // Wrecker goes for your base (the owner's card, 12-02 15:49Z).
             let burrower = b.kind == BossKind::Sapper && r.burrow > 0.0;
-            let errand = if now < hunt || b.kind == BossKind::Mortar || back.is_some() || burrower {
+            let errand = if now < hunt || matches!(b.kind, BossKind::Mortar | BossKind::Siege) || back.is_some() || burrower {
                 None
             } else if round {
                 self.round_errand(&mut b, now)
@@ -1196,12 +1225,17 @@ impl<W: World> Game<W> {
                 self.world.grow_lump_most(b.lump, (centre, reach), b.first.saturating_sub(members).min(b.first.div_ceil(8)));
                 let aim = self.boss_steer(b.lump, p, false, centre, body);
                 Lump { haste: haste * 1.3, ..go(aim) }
-            } else if b.kind == BossKind::Mortar {
+            } else if let Some(away) = if b.kind == BossKind::Siege { self.shy_of(centre, body, r.siege_shy) } else { None } {
+                // A siege keeps out of the guns, as a siphon does.
+                b.phase = BossPhase::Go(away);
+                go(away)
+            } else if matches!(b.kind, BossKind::Mortar | BossKind::Siege) {
                 // Held on where it sat down (its aim its own centre let the
                 // body drift with the slime round it: 28 cells in 11 s on
                 // the CPU dish).
+                let siege = b.kind == BossKind::Siege;
                 let hold = Lump { aim: cell(b.at), pull: 0.5 * r.pull, leash: clench, armour: r.armour_word(r.armour_at(0.5 * b.grade), b.grade), ..strong };
-                if self.mortar(&mut b, centre, body, now, secs(r.lob_every)) {
+                if self.mortar(&mut b, centre, body, now, secs(if siege { r.siege_every } else { r.lob_every }), siege) {
                     hold
                 } else {
                     // Nothing in reach along a clear line: it walks toward
@@ -1209,7 +1243,8 @@ impl<W: World> Game<W> {
                     // trip's clock. Sitting where it formed, one on the
                     // owner's planet 4 (run 1795119328) never threw in
                     // 90 s, its nearest thing past its reach.
-                    let near = self.player_things().into_iter().min_by(|a, c| (a.0 - centre.0).hypot(a.1 - centre.1).total_cmp(&(c.0 - centre.0).hypot(c.1 - centre.1)));
+                    let things = if siege { self.siege_things() } else { self.player_things() };
+                    let near = things.into_iter().min_by(|a, c| (a.0 - centre.0).hypot(a.1 - centre.1).total_cmp(&(c.0 - centre.0).hypot(c.1 - centre.1)));
                     match near {
                         Some(p) => {
                             b.phase = BossPhase::Go(p);
@@ -1338,6 +1373,9 @@ impl<W: World> Game<W> {
             };
             if seed > 0 && b.seed == 0 {
                 self.surface(&mut b, seed, centre, now);
+            } else if b.kind == BossKind::Sapper && r.burrow_hold >= 1.0 && b.rose > 0 && now >= b.rose + secs(1.0) && now < b.rose + secs(2.0) {
+                // **It erupts**, the second after it rose (`surface`).
+                self.splash(b.members, centre, ERUPT_FLING);
             }
             if b.kind == BossKind::Wanderer && r.herald_every > 0.0 && now >= hunt {
                 self.herald(&mut b, centre, body, now);
@@ -1372,7 +1410,7 @@ impl<W: World> Game<W> {
                 };
             if now >= hunt {
                 match (b.phase, b.kind, b.visited) {
-                    (BossPhase::Go(_), BossKind::Leech | BossKind::Sapper, 0) | (BossPhase::Go(_), BossKind::Mortar | BossKind::Hunter | BossKind::Pinwheel, _) => b.walked += 1.0,
+                    (BossPhase::Go(_), BossKind::Leech | BossKind::Sapper, 0) | (BossPhase::Go(_), BossKind::Mortar | BossKind::Siege | BossKind::Hunter | BossKind::Pinwheel, _) => b.walked += 1.0,
                     (BossPhase::Hunt(_), BossKind::Hunter | BossKind::Pinwheel, _) if far => b.walked += 1.0,
                     _ => b.lived += 1.0,
                 }
@@ -1447,6 +1485,36 @@ impl<W: World> Game<W> {
         })
     }
 
+    /// The ground a siege's shell flies over (`big::LUMP_LOFT`): the map's
+    /// open ground and your walls' cells (not agar, so the first cut, open
+    /// ground alone, had a siege walk round a wall to its turret, 12-02).
+    fn open_ground(&self) -> Option<(Vec<bool>, usize, usize)> {
+        self.world.raid_ground().map(|(mut g, w, h)| {
+            let open = self.world.open_cells();
+            if open.len() == g.len() {
+                for (i, (a, o)) in g.iter_mut().zip(open).enumerate() {
+                    *a = (*a && o) || self.world.wall_cell(i);
+                }
+            }
+            (g, w, h)
+        })
+    }
+
+    /// What a siege throws at: your standing buildings and pumps, not your
+    /// walls or soldiers.
+    fn siege_targets(&self) -> Vec<(f32, f32)> {
+        self.buildings.iter().filter(|w| w.alive && !matches!(w.kind, Kind::Wall { .. })).map(|w| w.at).collect()
+    }
+
+    /// What a siege throws at: your buildings, and with none left your
+    /// soldiers, as a mortar (over walls still). Buildings only, it sat
+    /// still once it had shelled the planet-1 rig's turret down in two
+    /// throws (12-02), the squad 100 cells off.
+    fn siege_things(&self) -> Vec<(f32, f32)> {
+        let b = self.siege_targets();
+        if b.is_empty() { self.player_things() } else { b }
+    }
+
     /// **A mortar's second** (`BossRules::lob`): its target, the nearest
     /// soldier or building past its body and within `lob` dish cells of its
     /// edge, kept in its phase (`Sit`, with the tick it last threw), and,
@@ -1456,10 +1524,13 @@ impl<W: World> Game<W> {
     /// way for the same steps), so the ring lands round the target. Its
     /// walkers thrown are counted in `visited`.
     /// False with nothing in reach along a clear line: it walks then.
-    fn mortar(&mut self, b: &mut Boss, centre: (f32, f32), body: f32, now: u64, every: u64) -> bool {
+    fn mortar(&mut self, b: &mut Boss, centre: (f32, f32), body: f32, now: u64, every: u64, siege: bool) -> bool {
         let r = self.rules.boss;
         let sc = self.world.scale();
-        let reach = body + (self.gun_range_max() + self.rules.panic_margin.max(0.0) + r.lob.max(0.0)) * sc;
+        // A siege (`BossKind::Siege`) throws farther, at buildings only,
+        // over walls.
+        let lob = if siege { r.siege_lob } else { r.lob };
+        let reach = body + (self.gun_range_max() + self.rules.panic_margin.max(0.0) + lob.max(0.0)) * sc;
         let d = |p: (f32, f32)| (p.0 - centre.0).hypot(p.1 - centre.1);
         // Only along a clear line: a thrown walker that meets rock, deep
         // water or a wall turns aside and lands there, and on the owner's
@@ -1476,7 +1547,7 @@ impl<W: World> Game<W> {
         // straight line, held them against the rock (median 98-120 cells
         // from the target for its whole life). Lines that start off the
         // ground carry no walkers, so a wall along its side doesn't stop it.
-        let ground = self.boss_ground();
+        let ground = if siege { self.open_ground() } else { self.boss_ground() };
         let short = 4.0 * sc;
         // As wide as the ring can reach (twice its body, and `shell`): with
         // the body's radius and lines at a half and a whole of it, the
@@ -1484,7 +1555,8 @@ impl<W: World> Game<W> {
         // walkers 20 to 30 cells out on the ring wall's side.
         let band = 2.0 * body + r.shell.max(0.0) * sc;
         let seen = |p: (f32, f32)| ground.as_ref().is_none_or(|(g, w, h)| band_clear(g, *w, *h, centre, p, band, short));
-        let target = self.player_things().into_iter().filter(|&p| d(p) > body && d(p) <= reach && seen(p)).min_by(|a, c| d(*a).total_cmp(&d(*c)));
+        let things = if siege { self.siege_things() } else { self.player_things() };
+        let target = things.into_iter().filter(|&p| d(p) > body && d(p) <= reach && seen(p)).min_by(|a, c| d(*a).total_cmp(&d(*c)));
         let Some(t) = target else { return false };
         // Its lead (`mortar_lead`): a soldier's walk over the last second
         // carried on for the shell's flight, cut back toward the target
@@ -1561,7 +1633,8 @@ impl<W: World> Game<W> {
             // to its members' centre, halfway home, as a stream (filmed
             // on the owner's planet 4, run 1795038793 at 1:34). Its pull
             // brings every member to the target instead.
-            self.world.set_lump(sl, Lump { aim: cell, pull: r.pull, armour: r.armour_word(r.armour_at(0.5 * b.grade), b.grade), bite: r.bite_at(b.grade), ..Lump::default() });
+            let loft = if siege { crate::mould::big::LUMP_LOFT } else { 0 };
+            self.world.set_lump(sl, Lump { aim: cell, pull: r.pull, armour: r.armour_word(r.armour_at(0.5 * b.grade), b.grade) | loft, bite: r.bite_at(b.grade), ..Lump::default() });
             let look = self.lump_looks()[b.lump];
             self.bosses.shells.push(Shell { lump: sl, target: t, look, until: now + ((r.shell_life.max(0.0) * self.rules.tps as f32).round() as u64).max(1) });
             self.bosses.shelled += 1;
@@ -1657,7 +1730,10 @@ impl<W: World> Game<W> {
             let reach = self.reach_holding(centre, (most / sc).max(1.0), want);
             // Never where it would take another body's walkers (a march,
             // a fruit, the heart, another boss): it crawls on through them.
-            if !self.lump_clash(centre, reach, Some(b.lump)) {
+            // The whole body down is not re-formed: its members travel in
+            // flight (`big::LUMP_UNDER`), and forming takes in ordinary
+            // walkers only, so it would let them all go.
+            if !whole && !self.lump_clash(centre, reach, Some(b.lump)) {
                 self.world.form_lump(b.lump, Some((centre, reach)));
             }
             b.seed = seed;
@@ -1669,7 +1745,12 @@ impl<W: World> Game<W> {
         // counter; it keeps its bite.
         // The whole body down is out of reach instead (`BURIED_ARMOUR`): it
         // is underground, and what answers it is where it comes up.
-        let armour = if whole { BURIED_ARMOUR } else { 0 };
+        // And truly under (`big::LUMP_UNDER`, the owner 21:39Z: "it still
+        // clearly take up its own space. It should disappear ... You also
+        // cannot shoot it while it is underground"): on the GPU its
+        // members leave their cells and travel with it out of reach, under
+        // the slime and your walls; the armour stays for the CPU engine.
+        let armour = if whole { BURIED_ARMOUR | crate::mould::big::LUMP_UNDER } else { 0 };
         Some(Lump { aim: crate::mould::larder_world::raid_cell(aim, self.world.size()), pull: r.pull, leash: clench, haste: r.haste_at(b.grade) * r.burrow.max(1.0), armour, ..strong })
     }
 
@@ -1815,9 +1896,8 @@ impl<W: World> Game<W> {
         // `SHELL_CORE` of it, is thrown straight out `ERUPT_FLING` dish
         // cells all round, onto the soldiers it came up among; its members
         // keep their lump and close back in on its prey.
-        if self.rules.boss.burrow_hold >= 1.0 {
-            self.splash(b.members, centre, ERUPT_FLING);
-        }
+        // The splash waits a second (the boss loop): buried, its members
+        // are in flight and land only as this second's lump goes out.
         if b.members < seed {
             let sc = self.world.scale();
             let most = 2.0 * (seed as f32 / std::f32::consts::PI).sqrt() / sc;
@@ -2124,9 +2204,9 @@ impl<W: World> Game<W> {
                 b.phase = BossPhase::Leap(to, now + flight + LEAP_SETTLE);
                 (b.pounced, b.hop) = (now, 1);
                 let _ = out;
-                Some(Lump { aim: cell(to), pull: r.pull, leash: clench, ..strong })
+                Some(Lump { aim: cell(to), pull: r.pull, leash: clench, armour: strong.armour | crate::mould::big::LUMP_HOME, ..strong })
             }
-            BossPhase::Leap(to, until) if now < until => Some(Lump { aim: cell(to), pull: r.pull, leash: clench, ..strong }),
+            BossPhase::Leap(to, until) if now < until => Some(Lump { aim: cell(to), pull: r.pull, leash: clench, armour: strong.armour | crate::mould::big::LUMP_HOME, ..strong }),
             BossPhase::Leap(..) => {
                 // Down on its prey: it splashes onto the squad round it
                 // (12-02 afternoon, the owner: its leap read as "a surge").
@@ -2164,7 +2244,7 @@ impl<W: World> Game<W> {
                 // Its next pounce counts from here (`pounce_every`), and the
                 // view's flight from here too (`move_bits`).
                 (b.pounced, b.hop) = (now, 2);
-                Some(Lump { aim: cell(to), pull: r.pull, leash: clench, ..strong })
+                Some(Lump { aim: cell(to), pull: r.pull, leash: clench, armour: strong.armour | crate::mould::big::LUMP_HOME, ..strong })
             }
             BossPhase::Hunt(Some(s)) if s < self.soldiers.len() && self.soldiers[s].alive => {
                 let p = (self.soldiers[s].x, self.soldiers[s].y);
@@ -2406,7 +2486,7 @@ impl<W: World> Game<W> {
         // things, which (never inside the guns, `crowded_knot`) is at the
         // edge of their reach: from the knot weighted by nearness the first
         // one filmed sat 260 units off with nothing to throw at.
-        if cause == BossCause::Crowd && matches!(b.kind, BossKind::Leech | BossKind::Sapper | BossKind::Mortar) {
+        if cause == BossCause::Crowd && matches!(b.kind, BossKind::Leech | BossKind::Sapper | BossKind::Mortar | BossKind::Siege) {
             if let Some(p) = self.crowded_knot(Some(&b)) {
                 at = p;
             }
@@ -2457,7 +2537,7 @@ impl<W: World> Game<W> {
             .enumerate()
             .map(|(i, &kind)| {
                 let runner = matches!(kind, BossKind::Hunter | BossKind::Wanderer | BossKind::Pinwheel);
-                let able = matches!(kind, BossKind::Hunter | BossKind::Mortar | BossKind::Pinwheel) || self.boss_goal(&Boss { kind, ..*b }).is_some();
+                let able = matches!(kind, BossKind::Hunter | BossKind::Mortar | BossKind::Pinwheel) || (kind == BossKind::Siege && !self.siege_targets().is_empty()) || self.boss_goal(&Boss { kind, ..*b }).is_some();
                 let late = if kind == BossKind::Mortar { r.late_mortar.max(0.0) * army } else { 0.0 };
                 if (b.cause != BossCause::Cut || runner) && able { r.kinds[i].max(0.0) + late } else { 0.0 }
             })
@@ -2582,7 +2662,7 @@ impl<W: World> Game<W> {
         let d = |p: (f32, f32)| (p.0 - b.centre.0).hypot(p.1 - b.centre.1);
         let near = |ps: Vec<(f32, f32)>| ps.into_iter().min_by(|a, c| d(*a).total_cmp(&d(*c)));
         match b.kind {
-            BossKind::Hunter | BossKind::Mortar | BossKind::Pinwheel => None,
+            BossKind::Hunter | BossKind::Mortar | BossKind::Pinwheel | BossKind::Siege => None,
             BossKind::Wanderer => {
                 // A hop toward the player (2026-11-20): the nearest fresh
                 // crystal to it of those nearer the player's things than it
@@ -2760,7 +2840,7 @@ impl<W: World> Game<W> {
     fn goal_holds(&self, b: &Boss, q: (f32, f32)) -> bool {
         let r = self.rules.boss;
         match b.kind {
-            BossKind::Hunter | BossKind::Mortar | BossKind::Pinwheel => false,
+            BossKind::Hunter | BossKind::Mortar | BossKind::Pinwheel | BossKind::Siege => false,
             BossKind::Wanderer => self.world.crystals().iter().enumerate().any(|(j, c)| c.0 == q && (j >= 64 || b.visited & 1 << j == 0) && c.1 > 0.0 && c.1 >= r.fresh * self.start_charge.get(j).copied().unwrap_or(0.0)),
             BossKind::Sapper => self.on_wall(q) || self.buildings.iter().any(|w| w.alive && !matches!(w.kind, Kind::Wall { .. }) && w.at == q),
             // Its building while it stands; a wall only while nothing else
@@ -3074,7 +3154,7 @@ impl<W: World> Game<W> {
     /// (`move_bits`).
     pub fn lump_looks(&self) -> [u16; LUMPS] {
         let mut out = [0u16; LUMPS];
-        let word = |b: &Boss| b.kind as u16 | (!matches!(b.phase, BossPhase::Gather) as u16) << 3 | ((b.grade.clamp(0.0, 1.0) * 15.0).round() as u16) << 4;
+        let word = |b: &Boss| b.kind.look() as u16 | (!matches!(b.phase, BossPhase::Gather) as u16) << 3 | ((b.grade.clamp(0.0, 1.0) * 15.0).round() as u16) << 4;
         let now = self.world.ticks();
         let tps = self.rules.tps as f32;
         for b in &self.bosses.live {
@@ -3109,8 +3189,9 @@ impl<W: World> Game<W> {
             BossPhase::Wind(since) => (1, now.saturating_sub(since) as f32 / (r.roll_wind.max(1e-3) * tps)),
             BossPhase::Roll(_, until) => (2, now.saturating_sub(b.pounced) as f32 / until.saturating_sub(b.pounced).max(1) as f32),
             // A mortar's last `MORTAR_TELL` seconds before a throw.
-            BossPhase::Sit(_, last) if b.kind == BossKind::Mortar && last > 0 => {
-                let next = last + ((r.lob_every.max(0.0) * tps).round() as u64).max(1);
+            BossPhase::Sit(_, last) if matches!(b.kind, BossKind::Mortar | BossKind::Siege) && last > 0 => {
+                let every = if b.kind == BossKind::Siege { r.siege_every } else { r.lob_every };
+                let next = last + ((every.max(0.0) * tps).round() as u64).max(1);
                 let tell = (MORTAR_TELL * tps).round() as u64;
                 match now + tell >= next && now < next {
                     true => (1, (now + tell - next) as f32 / tell.max(1) as f32),

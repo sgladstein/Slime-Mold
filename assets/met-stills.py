@@ -71,6 +71,10 @@ CUTS = [
     # set=boss_front=30 set=boss_front_crowd=0.5 set=boss_kind=7
     # turret=120,140 centre=124,136,8 screen=960x600 at=42`.
     ("boss-wrecker", "b2-wrecker/planet-1-13876219401762503630-greedy-042s-near.png", (240, 150, 720, 450)),
+    # The Siege (12-02 evening) lobbing over a wall at a turret, 960x600:
+    # the Wrecker's rig with `set=boss_kind=8 turret=120,140
+    # turret=105,160 wall=150,112,150,168 centre=185,130,4 at=36.5`.
+    ("boss-siege", "b2-siege/planet-1-13876219401762503630-greedy-36500ms-near.png", (100, 40, 580, 340)),
     # Field notes' combos (2026-12-01, `larder_world::combos`), each the
     # moment a bot's fight on planet 1 first passed the combo's need:
     # `run=1:1 hand=greedy LARDER_HINTS=off at=6,9,..,90 centre=X,Y,8
