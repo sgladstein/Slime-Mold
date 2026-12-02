@@ -53,7 +53,7 @@ BOSSES = [
   skin="Rings round its heart, running to both ends of a long body"),
  dict(key="mortar", name="Mortar", was="", hue="#2a4a16", colour="moss", first=4,
   role="Sits outside your guns and shells your squad.",
-  desc="The Mortar is artillery. It forms just outside your guns' reach, settles, and every five seconds throws a ring of its own slime at the nearest soldier or building it can reach (within your guns' reach plus 30 cells). It aims where a walking soldier will be when the shell lands. The ring comes down round the target and stays the Mortar's own for eight seconds, with its bite and armour, before it melts back into the slime. It does not walk once it has settled, and it takes half the hits a member that other bosses do: strong from afar, weak up close.",
+  desc="The Mortar is artillery. It forms just outside your guns' reach, settles, and every five seconds throws a ring of its own slime at the nearest soldier or building it can reach (within your guns' reach plus 30 cells). It aims where a walking soldier will be when the shell lands, and throws only along a clear band of ground: behind rock it walks until it has one. The ring comes down round the target and stays the Mortar's own for eight seconds, with its bite and armour, before it melts back into the slime. It does not walk once it has settled, and it takes half the hits a member that other bosses do: strong from afar, weak up close.",
   moves=[("Settle", "Walks to a spot just outside the guns, then sits."),
          ("Swell (the warning)", "1 s before each throw its vent brightens and its skin darkens."),
          ("Shell", "A ring 1.5 cells thick from just outside its body, thrown at the target's spot a second ahead. Every 5 s."),
@@ -162,7 +162,7 @@ figure.big{{grid-column:1/-1}} figure.big video{{cursor:zoom-out}}
 
 <div class="method"><h3>Notes from filming</h3>
 <ul>
-<li><b>The Mortar's shells miss.</b> On today's build its shells fly away from their target (third Mortar clip). The game's log puts the thrown ring a median 96 to 139 units from the soldier it was aimed at. The Pouncer's leap uses the same throw and lands fine, so it is likely the shell's steering after it leaves. Sent to the thread that owns mini-boss behaviour.</li>
+<li><b>The Mortar's shells missed; fixed.</b> On the first build these were filmed on, its shells landed a median 96 to 139 units from their target: it threw from the mouth of a rock ring, checking only the middle of its line. Since #1107 it throws only along a clear band and walks to find one; the Mortar clips are re-filmed on that build, and its shell now comes down round the squad.</li>
 <li><b>The Burrower's seed can fizzle.</b> As it races, the seed sheds walkers: 405 to 78 to 12 to 6 in five seconds. In one run it rose and bit the squad, in another (same game, a different camera) it ran out and broke on its own. Also sent to the behaviour thread.</li>
 <li><b>A bot squad on planet 2 or later is wiped in under half a minute</b> on today's build from a bare start, which is why these were filmed on planet 1's map.</li>
 </ul></div>

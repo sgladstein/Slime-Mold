@@ -146,6 +146,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   Curve arms `honest` (think=1,shelf=0) and `explore` (+explore=0.2);
   `shelf=0` is how any result quoted as the bot's skill should be run
   (the default shelf shows the bot's wanted cards as if offered).
+  12-02: the draw hashed only the plan, the second and the change count,
+  so every game drew the same posture at the same second (97% of
+  explore3's pairs matched); it now hashes the landing's slime too.
+  explore3 (86e50b6d) and earlier explore runs are confounded with the
+  game's clock.
 - **Save and branch** (11-30, `league/saves.rs`, `strat/branch.rs`):
   `league=... save_at=90/150 saves=DIR` writes the game and the bot's
   memory (~80 MB each, ~0.3 s); `branch=FILE "alts=think=1;force=attack;force=expand:30" reps=3 horizon=60`
@@ -186,8 +191,9 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   the slime's log change over the next minute, on the explore rows; on a
   settled thought the commander takes the best-rated posture when it beats
   the rule's by M. Held-out seeds: model's pick +0.47/+0.34/+0.33 vs the
-  rule's +0.43/+0.24/+0.32; it attacks far more. On in the run plan at
-  0.05; curve arms `nolearn` (learn=0) and `learned` (honest + learn).
+  rule's +0.43/+0.24/+0.32; it attacks far more. Was on in the run plan
+  at 0.05 (off since 12-02, below); curve arms `nolearn` (learn=0),
+  `learn` (0.05) and `learned` (honest + learn).
   Refit after each explore run: `python3 -I research/posture-value/fit.py
   OBSDIR` (held-out report), `--hold 99 --out .../weights.txt` (all rows),
   then fix the test row in `posture_values_match_the_fit`.
@@ -195,13 +201,30 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   attacks 81% of the time (59% in won games); `fit.py --value FOOD_OBS`
   (#1102) scores explored postures by the change in P(won) - P(lost)
   instead of slime cut. explore3 (`explore=0.3` with the plan's learn on,
-  86e50b6d, steps 5-8, seeds 4-12) is the data; main vs nolearn on the
-  food slime follows it on the PC.
+  86e50b6d, steps 5-8, seeds 4-12, obs on curve-out `obs/86e50b6d/`).
+  **Off in the run plan (12-02):** capped curve 40495c2c (steps 5-8,
+  seeds 1-3): posture shares Attack 71% with them, 40% without; without
+  them the squad lasted longer in 17 games, shorter in 6 (p 0.035), won
+  4 vs 3, wiped 19 vs 22. The won-minus-lost refit (branch
+  claude/project-thread-ue5xye-refit, 96a29635, unmerged: Attack 25%,
+  Expand 37%, FallBack 17%) won 3, wiped 20, and lasted longer than
+  without in 8, shorter in 16. Curve arm `learn` puts the old ones back.
+  explore4 (288 more games from 96a29635, `obs/96a29635-explore4/`) is
+  the next data; the label itself is being re-thought (Scott 12-02:
+  score each drill on its own tactical outcome, not winning).
   Curve 86b8401d (#990 on main, 216 games, main vs nolearn): 58 wins
   each, differing pairs 6:6. Time shares barely moved (attack 36% vs
   37%, mop 31% vs 28%): the learned picks change little and win nothing.
   Kept on (not worse); next is a refit with more rows and a longer
   outcome than the next minute's slime change.
+  **Food race (12-02, the audit):** a posture is to be scored on what it
+  did to the food on both sides over 30-60 s, not the planet's outcome.
+  Obs rows (and so `branch-obs`) end with `think::FOOD_RACE`: food_got,
+  slime_held, slime_holds, slime_feeds (the walkers its held food could
+  keep), soldier_eq. `research/posture-value/race.py DRILL` reads a posture
+  drill (moves.sh with `MOVES="-;force=expand:30;..."`) for each part's
+  signal (choice share, repeat r) and each posture's change against the
+  plan.
 - **Grudge counter** (11-30, owner's ask to film steps 10-12; films in the
   project's bot-films folder): the bot carried step 7's Germ onto the
   Grudge (resists it), 73-98% of hits shrugged off by scar, squads wiped
@@ -321,7 +344,18 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `research/drills/repeats.py ROWS OBS`):** about 60% of one branch's
   score is repeat noise (r 0.37 between repeats); the best move is worth
   +0.10 a moment on fresh repeats. `branch_obs` now keeps every repeat and
-  the learners average them; moves6 (REPS=2, seeds 15-16) is the next fit.
+  the learners average them. **New label (12-02, Scott: "minimizing
+  damage to the soldiers (while staying within firing range"):** the
+  `branch-squad` line (league/saves.rs `Squad`) logs the main squad's
+  soldiers and health at the start, and at +10/+20/+30 s the health they
+  lost and their seconds with slime in reach; `learn_moves.py --hurt[=W]
+  [--reach-cost=C]` scores a move by minus the health lost over W s in
+  soldiers, less C a second its reach falls below 0.8 of the moment's best
+  alternative's. Lavapipe smoke (step 5 Fair at 30 s, health 607): plan
+  1.7 lost / 7.6 s in reach at +10 s, west 2.9 / 8.7, east 31.3 / 2.7.
+  Drills for it run with a 30 s horizon and REPS=3 (`repeats.py` for the
+  signal check). Audit of every learner's label:
+  https://claude.ai/artifact/W7PXUBnA1f5V1fkw7mfMKZ.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

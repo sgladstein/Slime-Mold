@@ -314,7 +314,31 @@ struct Outcome {
     obs: (Option<String>, Option<String>),
     /// The main squad's level-3 view at the start (`strat::view::row`).
     view: Option<String>,
+    /// The main squad's soldiers at the start, their health then, and at
+    /// +10, +20 and +30 s the health they had lost so far and the seconds
+    /// they had slime in reach to fire at, averaged over them (`Squad`).
+    squad: Squad,
 }
+
+/// What a move did to the squad that made it (12-02, Scott: "for learning
+/// to move/kite, shouldn't the only metric that matters is minimizing
+/// damage to the soldiers (while staying within firing range?"). Scored
+/// by win chance over 120 s, one branch was about 60% repeat noise
+/// (moves5) and the mover learned to cut slime at any cost to the squad.
+#[derive(Default)]
+struct Squad {
+    n: usize,
+    hp: f32,
+    /// Health lost (each step's drop, so healing does not hide a hit; a
+    /// death loses what was left), at +10, +20 and +30 s.
+    hurt: [Option<f32>; 3],
+    /// Seconds with slime in reach (`Soldier::aim`, as it fires), each
+    /// soldier's alive time averaged over the squad, at +10, +20 and +30 s.
+    reach: [Option<f32>; 3],
+}
+
+/// The seconds `Squad`'s marks are taken at.
+const SQUAD_MARKS: [f32; 3] = [10.0, 20.0, 30.0];
 
 const NUMS: [&str; 6] = ["d_mould", "killed", "soldiers_lost", "buildings_lost", "d_bank", "income"];
 
@@ -354,6 +378,12 @@ pub(in super::super) fn branch(base: Args, file: &str, alts: &str, reps: u32, ho
                 o.load_ms,
                 o.wall
             );
+            // The main squad's health lost and seconds in reach at +10,
+            // +20 and +30 s (`Squad`), for scoring a move by what it cost
+            // the squad that made it.
+            let q = &o.squad;
+            let three = |v: &[Option<f32>; 3]| v.iter().map(|x| x.map_or("-".to_string(), |x| format!("{x:.1}"))).collect::<Vec<_>>().join("/");
+            println!("branch-squad alt={} rep={rep} at={:.0} n={} hp={:.0} hurt={} reach={}", alt.name, m.at, q.n, q.hp, three(&q.hurt), three(&q.reach));
             // With `LARDER_OBS`: what the commander saw at the save and at
             // the end (the header is `think::obs_header`), so a learner can
             // score the branch by the change in its chance of a win.
@@ -444,6 +474,12 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
     let lost = |g: &Game<GpuWorld>| (g.soldiers.len() - g.alive()) as f32;
     let start = [g.mould as f32, g.killed as f32, lost(g), g.lost_buildings as f32, g.bank, g.income()];
     let mut marks = [None; 3];
+    // The main squad as the branch starts (a forced move's, `branch::move_turn`).
+    let crew: Vec<usize> = g.active.map(|q| g.members(q)).unwrap_or_default();
+    let hp_of = |g: &Game<GpuWorld>, k: usize| if g.soldiers[k].alive { g.soldiers[k].hp.max(0.0) } else { 0.0 };
+    let mut last: Vec<f32> = crew.iter().map(|&k| hp_of(g, k)).collect();
+    let mut sq = Squad { n: crew.len(), hp: last.iter().sum(), ..Default::default() };
+    let (mut hurt, mut reach, mut t_prev) = (0.0f32, 0.0f32, g.time());
     loop {
         app.follow_mission();
         let verdict = app.mission.as_ref().and_then(|t| t.verdict);
@@ -452,6 +488,25 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
         for (i, s) in [30.0, 60.0, 120.0].into_iter().enumerate() {
             if marks[i].is_none() && since >= s {
                 marks[i] = Some(g.mould);
+            }
+        }
+        // Since the last step: each soldier's drop in health, and the
+        // step's seconds for each alive soldier with slime to fire at.
+        let dt = g.time() - t_prev;
+        t_prev = g.time();
+        let aim_min = g.rules.aim_min;
+        for (j, &k) in crew.iter().enumerate() {
+            let h = hp_of(g, k);
+            hurt += (last[j] - h).max(0.0);
+            last[j] = h;
+            let s = &g.soldiers[k];
+            if s.alive && s.aim.is_some() && s.dense >= aim_min {
+                reach += dt / crew.len() as f32;
+            }
+        }
+        for (i, s) in SQUAD_MARKS.into_iter().enumerate() {
+            if sq.hurt[i].is_none() && since >= s {
+                (sq.hurt[i], sq.reach[i]) = (Some(hurt), Some(reach));
             }
         }
         if verdict.is_some() || g.end.is_some() || since >= horizon {
@@ -473,7 +528,14 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
     for i in 0..6 {
         nums[i] = now[i] - start[i];
     }
-    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms, obs: (obs_start, strat::branch::last_obs()), view })
+    // A branch that ended before a mark (the planet won or lost) has what
+    // it had then at that mark.
+    for (i, &mark) in SQUAD_MARKS.iter().enumerate() {
+        if sq.hurt[i].is_none() && (how != "open" || g.time() - m.at >= mark) {
+            (sq.hurt[i], sq.reach[i]) = (Some(hurt), Some(reach));
+        }
+    }
+    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms, obs: (obs_start, strat::branch::last_obs()), view, squad: sq })
 }
 
 #[cfg(test)]

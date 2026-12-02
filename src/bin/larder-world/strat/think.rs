@@ -550,8 +550,22 @@ pub(super) fn obs_header() -> String {
             h.push(format!("g{y}{x}"));
         }
     }
+    h.extend(FOOD_RACE.map(String::from));
     h.join(",")
 }
+
+/// The food race's columns, after the grid (12-02, the audit of the bot's
+/// training labels, Scott: "Winning games is way too high level"): a
+/// posture is to be scored by what it did to the food on both sides over
+/// 30-60 s, not by the planet's outcome. Our food got so far
+/// (`Ledger::got_all`); the charge and the crystals the slime holds, and
+/// the walkers its held food could keep (`Ceiling`: the springs' flow,
+/// spring x held, over one walker's upkeep; 0 with the counted ceiling),
+/// which on the food-sized slime sets how far it can regrow; and every
+/// soldier's health over a soldier's full, summed. Lavapipe, step 7 Fair
+/// seed 1, run plan: at 30 s our food 493, the slime holding 26 crystals
+/// (3.2M charge, food for 609k walkers against its 33k), soldiers 7.0 of 8.
+const FOOD_RACE: [&str; 5] = ["food_got", "slime_held", "slime_holds", "slime_feeds", "soldier_eq"];
 
 #[allow(clippy::too_many_arguments)]
 fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32, f32), r: &Read, pick: Posture, how: (Posture, bool, f32)) -> String {
@@ -579,6 +593,11 @@ fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32,
         g.buildings.iter().filter(|b| b.alive).count().to_string(),
     ];
     v.extend(grid(sense, range, m).iter().map(|n| n.to_string()));
+    let c = &g.ceiling;
+    let feeds = if c.upkeep > 0.0 { c.spring * c.held / c.upkeep as f64 } else { 0.0 };
+    let full = g.rules.hp.max(1.0);
+    let eq: f32 = g.soldiers.iter().filter(|s| s.alive).map(|s| s.hp.max(0.0) / full).sum();
+    v.extend([format!("{:.0}", g.ledger.got_all()), format!("{:.1}", c.held), c.holds.to_string(), format!("{feeds:.0}"), format!("{eq:.2}")]);
     v.join(",")
 }
 
@@ -587,7 +606,11 @@ fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32,
 /// up drawn evenly in place of the rule's; returns the posture taken,
 /// whether it was drawn, and the chance this policy had of taking it, so
 /// a learner can weigh each logged choice. Drawn from a hash of the plan,
-/// the clock and the changes so far: a game replays the same.
+/// the clock, the changes so far and the slime at the landing: a game
+/// replays the same. 12-02: without the landing's slime every game drew
+/// the same posture at the same second (97% of explore3's pairs of games
+/// at one second matched; all 96 drew Fortify at 50 s), so a posture's
+/// effect could not be told from the game's clock.
 fn explore(mm: &Memory, rule: Posture, t: f32) -> (Posture, bool, f32) {
     let e = mm.mind.base.as_ref().map_or(0.0, |b| b.explore);
     let settled = t - mm.mind.since >= DWELL;
@@ -598,7 +621,7 @@ fn explore(mm: &Memory, rule: Posture, t: f32) -> (Posture, bool, f32) {
     let k = OPTS.len() as f32;
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    (&mm.spec, t.to_bits(), mm.mind.changes).hash(&mut h);
+    (&mm.spec, t.to_bits(), mm.mind.changes, mm.start.to_bits()).hash(&mut h);
     let h = h.finish();
     let u = (h % 1_000_000) as f32 / 1_000_000.0;
     let draw = OPTS[((h / 1_000_000) % OPTS.len() as u64) as usize];
