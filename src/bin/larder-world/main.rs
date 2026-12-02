@@ -221,6 +221,13 @@ fn kind_look(kind: u16) -> LumpLook {
 fn boss_tell<W: slime_mould::mould::larder_world::World>(g: &Game<W>, b: &slime_mould::mould::larder_world::Boss, code: u16) -> f32 {
     use slime_mould::mould::larder_world::{BossKind, BossPhase};
     if code & 1 << 8 == 0 && (code >> 9) & 3 == 1 {
+        // Not a burrower's rise (its move 1 too): its colour floods back
+        // instead (`boss_bury`). With the tell's hot rim over it, the
+        // members it was taking back in lit as pale pink squares a cell
+        // wide all through the sheet (run 1795106014:2, 32.5 s, zoom 12).
+        if b.kind == BossKind::Sapper && b.rose > 0 && g.world.ticks() < b.rose + g.rules.tps as u64 {
+            return 0.0;
+        }
         let p = ((code >> 11) & 31) as f32 / 31.0;
         return (p * 3.0).min(1.0);
     }
@@ -230,6 +237,23 @@ fn boss_tell<W: slime_mould::mould::larder_world::World>(g: &Game<W>, b: &slime_
     match b.phase {
         BossPhase::Gather => ramp(g.rules.boss.gather - now.saturating_sub(b.born) as f32 / tps, TELL_GATHER),
         BossPhase::Sit(_, last) if b.kind == BossKind::Mortar && last > 0 => ramp(g.rules.boss.lob_every - now.saturating_sub(last) as f32 / tps, TELL_LOB),
+        _ => 0.0,
+    }
+}
+/// How far under the slime a body is, 0-1 (`LumpBody::bury`, the mini-boss
+/// look thread, 2026-12-02): a burrower's seed while it is down (the
+/// behaviour thread's move 3, `Boss::seed`), then coming up out of the
+/// sheet over its second of rising (`Boss::rose`, move 1 with its progress),
+/// the skin flooding back from under the gold as the body regrows round
+/// the seed.
+fn boss_bury<W: slime_mould::mould::larder_world::World>(g: &Game<W>, b: &slime_mould::mould::larder_world::Boss, code: u16) -> f32 {
+    if code & 1 << 8 != 0 { return 0.0; }
+    match (code >> 9) & 3 {
+        3 => 1.0,
+        1 if b.kind == slime_mould::mould::larder_world::BossKind::Sapper && b.rose > 0 && g.world.ticks() < b.rose + g.rules.tps as u64 => {
+            let x = ((code >> 11) & 31) as f32 / 31.0;
+            1.0 - x * x * (3.0 - 2.0 * x)
+        }
         _ => 0.0,
     }
 }
@@ -2895,23 +2919,27 @@ impl App {
                     // pouncer's leap: its progress over flight and settle),
                     // its height as sin(pi x progress), that thread's
                     // proxy (the flight is a push at a constant pace).
-                    let lift = if code & 1 << 8 == 0 && (code >> 9) & 3 == 2 { (std::f32::consts::PI * ((code >> 11) & 31) as f32 / 31.0).sin() } else { 0.0 };
+                    // A hunter's alone: a roller's move 2 is its roll, on
+                    // the ground (the behaviour thread's step 3, 12-02).
+                    let leaping = b.kind == slime_mould::mould::larder_world::BossKind::Hunter;
+                    let lift = if leaping && code & 1 << 8 == 0 && (code >> 9) & 3 == 2 { (std::f32::consts::PI * ((code >> 11) & 31) as f32 / 31.0).sin() } else { 0.0 };
                     let radius = (b.members as f32 / (std::f32::consts::PI * LUMP_DENSITY)).sqrt();
-                    *l = LumpBody { at: now_at.get(b.lump).copied().flatten().map_or(b.centre, |(x, y, _)| (x, y)), look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius };
+                    let bury = boss_bury(g, b, code);
+                    *l = LumpBody { at: now_at.get(b.lump).copied().flatten().map_or(b.centre, |(x, y, _)| (x, y)), look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius, bury };
                 }
             }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its
             // strength its ripeness, its members' density carrying it.
             if let Some((l, at, ripe)) = g.fruit_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0 };
+                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0 };
                 }
             }
             // The last-stand heart (`stand.rs`, 2026-11-20): its own look,
             // its strength what is left of it.
             if let Some((l, at, left)) = g.heart_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0 };
+                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0 };
                 }
             }
             v.set_lumps(&lumps);

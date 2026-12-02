@@ -36,3 +36,9 @@ kind with the behaviour thread (flight shadow for pouncer and shells,
 burrower under the gold, siphon tube with beads, herald's ring through the
 sheet, mortar vent), 3 skins at zoom 10+ last (bends rule 1, tied to the
 body's own clocks).
+
+Built: the Burrower (12-02). `burrow-look-z6.mp4`, `burrow-look-z12.mp4`
+(run 1795106014:2 greedy, `boss_kind=3 boss_burrow=3`, frames 21-35 s at
+uneven steps, 2 a second) and `burrow-look-strip.jpg` (21 s walking, 22.75 s
+buried, 32.5 s rising, 33 s up). Buried: a rust stain under a gold film,
+raised; rising: its colour floods back, no tell rim.
