@@ -262,6 +262,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   step 5 Hard s1 at 80 s, 20 s horizon): west one range killed 6,559 and
   left the slime -90 against the plan's 1,839 and +3,497; the other moves
   were within 15% of the plan.
+  On GitHub when the PC can't take it: `.github/workflows/drills.yml`
+  plays `scripts/drills-queue.txt` (a pull request that changes the queue
+  runs it), one game a job on one shared build, 12 at a time, every
+  `branch` line in the job log as `DRILL <game> <save> ...`. First run 12-01:
+  moves2, steps 5-8 seeds 3-6 all pips, 48 games, about 2 runner hours each.
 - **Level 3's view** (12-01, `strat/view.rs`): each second the bot keeps the
   main squad's 7x7 slime grid (think::grid's squares) for the last 3 s in
   `Memory::view`; `view::row` adds walkable squares, health, bites, the
