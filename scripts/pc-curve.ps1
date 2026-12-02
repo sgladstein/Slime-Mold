@@ -129,11 +129,21 @@ $ArmDials = @{
     # The bot thread (11-30): the run plan without its learned postures,
     # and the learned ones on honest kit.
     "nolearn"   = "learn=0"
+    # The bot thread (12-02): the learned postures back on, since the
+    # run plan dropped them (on the food slime the squad lasted longer
+    # without them, 17 games to 6).
+    "learn"     = "learn=0.05"
     "learned"   = "think=1,shelf=0,learn=0.05"
     # The bot thread (11-30, round two): more random postures to learn
     # from, the rules (not the learned picks) choosing the rest. Run on
     # fresh seeds (4 and up) with LARDER_OBS set.
     "explore2"  = "shelf=0,learn=0,explore=0.3"
+    # The bot thread (12-02): the run plan as it is (its kit, its learned
+    # postures) with 3 in 10 settled thoughts drawn at random, to relearn
+    # the postures on the food-sized slime (#1052), where the slime regrows
+    # what the squad kills. Scott 12-02 14:00Z: the harder slime stays,
+    # the bot has to get better at it. Run with LARDER_OBS set.
+    "explore3"  = "explore=0.3"
     # The bot thread (11-30): the run plan without keep distance (edge).
     "noedge"    = "edge=0"
     # The bot thread (12-01): without the front, and with the old wall-in

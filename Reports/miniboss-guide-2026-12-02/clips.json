@@ -1,0 +1,104 @@
+{
+ "pouncer": [
+  {
+   "file": "pouncer-1.mp4",
+   "tag": "Zoom 6 · on the boss · 0:23-0:32",
+   "cap": "It walks in from the slime's front toward the squad (off screen, lower left). At 0:30 it crouches: its skin darkens, its core dims and its edge glows hot violet."
+  },
+  {
+   "file": "pouncer-2.mp4",
+   "tag": "Zoom 12 · on the boss · 0:28-0:33",
+   "cap": "The 1.5 s crouch up close, then the whole body lifts off and flies, casting a shadow on the ground."
+  },
+  {
+   "file": "pouncer-3.mp4",
+   "tag": "Zoom 5 · fixed on the fight · 0:29-0:41",
+   "cap": "The leap at 0:32 lands on the squad two seconds later. It bites on landing and a soldier falls at 0:34, then another at 0:39."
+  }
+ ],
+ "roller": [
+  {
+   "file": "roller-1.mp4",
+   "tag": "Zoom 6 · on the boss · 0:23-0:33",
+   "cap": "It walks in as one body. Near its prey its arms open and turn, and at 0:30 it stops to wind up."
+  },
+  {
+   "file": "roller-2.mp4",
+   "tag": "Zoom 12 · on the boss · 0:29-0:35",
+   "cap": "The 2 s wind-up: arms turning, dark skin, hot rim. Then it rolls off toward the squad with its front edge lit."
+  },
+  {
+   "file": "roller-3.mp4",
+   "tag": "Zoom 5 · fixed on the fight · 0:29-0:40",
+   "cap": "The roll crosses about 60 units in two seconds and runs into the squad. Soldiers fall at 0:35 and 0:39, and the squad shoots it apart as it sits on them."
+  }
+ ],
+ "burrower": [
+  {
+   "file": "burrower-1.mp4",
+   "tag": "Zoom 6 · on the boss · 0:21-0:34",
+   "cap": "At 0:23 it dives: the big ember body lets go and a small seed races off under the slime. At 0:33 it rises back to full size near the squad."
+  },
+  {
+   "file": "burrower-2.mp4",
+   "tag": "Zoom 12 · on the boss · 0:22-0:29",
+   "cap": "The dive up close, in a second run of the same game. Here the seed thinned out as it raced and broke on its own at 0:29, untouched, dropping its core (the red gem). See the notes at the end."
+  },
+  {
+   "file": "burrower-3.mp4",
+   "tag": "Zoom 6 · on the boss · 0:33-0:44",
+   "cap": "Risen at 0:33, it walks into the squad at 0:38 and a soldier falls at 0:43."
+  }
+ ],
+ "siphon": [
+  {
+   "file": "siphon-1.mp4",
+   "tag": "Zoom 6 · on the boss · 0:46-0:58",
+   "cap": "It walks down to the pump and throws its tendril at 0:53. From then the pump's pay goes into the Siphon: 30 stolen at 0:53, 314 by 1:00."
+  },
+  {
+   "file": "siphon-2.mp4",
+   "tag": "Zoom 12 · on the boss · 0:50-0:58",
+   "cap": "The throw up close: a quarter of its body flies down the line in bands and wraps the pump in a pale sheet."
+  },
+  {
+   "file": "siphon-3.mp4",
+   "tag": "Zoom 8 · fixed on the pump · 0:51-1:04",
+   "cap": "The tendril holds the pump while the two soldiers guarding it are worn down. One falls at 1:04 and the other a second later; the Siphon has stolen 476 by then."
+  }
+ ],
+ "herald": [
+  {
+   "file": "herald-1.mp4",
+   "tag": "Zoom 6 · on the boss · 0:26-0:41",
+   "cap": "It walks to a fresh crystal that happens to sit right beside the squad, and roots there. The squad shoots it the whole time it sits."
+  },
+  {
+   "file": "herald-2.mp4",
+   "tag": "Zoom 12 · on the boss · 0:33-0:44",
+   "cap": "Rooted, up close: the rings round its heart. Around 0:38 its skin darkens and its edge glows before a surge."
+  },
+  {
+   "file": "herald-3.mp4",
+   "tag": "Zoom 4 · fixed · 0:21-0:30",
+   "cap": "Its first surge at 0:25, before it reached the squad: 52 walkers of ordinary slime stream from the Herald (top) to the nearest soldier (lower left) in its pale colour, and that soldier falls by 0:27."
+  }
+ ],
+ "mortar": [
+  {
+   "file": "mortar-1.mp4",
+   "tag": "Zoom 6 · on the boss · 0:33-0:45",
+   "cap": "It walks to a spot with a clear line to the squad and settles at 0:36. At 0:37 the outer ring of its body flies off toward the squad (lower left, off screen), and it throws again at 0:42."
+  },
+  {
+   "file": "mortar-2.mp4",
+   "tag": "Zoom 12 · on the boss · 0:34-0:42",
+   "cap": "Up close: the glowing vent in its dark crater, brightening before the throw at 0:37, then the ring leaving."
+  },
+  {
+   "file": "mortar-3.mp4",
+   "tag": "Zoom 4 · fixed · 0:35-0:46",
+   "cap": "The shell thrown at 0:37 crosses about 100 units of open ground and comes down round the squad (lower left) at 0:41 to 0:43, with four soldiers inside it. It lands as scattered drops of slime rather than a ring. Filmed after the aim fix (#1107)."
+  }
+ ]
+}

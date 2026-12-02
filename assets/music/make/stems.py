@@ -37,8 +37,20 @@ THEME = [(12, 2), (15, 1), (14, 1), (12, 2), (10, 2), (7, 3), (8, 1), (10, 2), (
 COUNTER = [7, 10, 12, 10, 7, 5, 3, 5]  # saw counter-line, a note a half bar
 
 
+# Render one part alone (PARTS=tune,plucks,bass,drums,extra), for the
+# listening mixer (2026-12-02); the parts of a layer sum to the layer.
+PARTS_ONLY = set(filter(None, os.environ.get('PARTS', '').split(',')))
+CUR = ['all']
+
+
+def want(part):
+    return not PARTS_ONLY or part in PARTS_ONLY
+
+
 def add(buf, x, at, pan=0.0):
     """Add x at `at` s, its tail wrapping round to the loop's start."""
+    if not want(CUR[0]):
+        return
     i = int(round(at * SR)) % N
     th = (np.clip(pan, -1, 1) + 1) * np.pi / 4
     g = (np.cos(th) * 1.414, np.sin(th) * 1.414)
@@ -78,6 +90,7 @@ def layer(kind):
         b0 = bar * 4 * BEAT
         ch = PROG[bar % 4]
         # plucks: 8ths in calm, 16ths above
+        CUR[0] = 'plucks'
         for st in range(16):
             if lv == 0 and st % 2:
                 continue
@@ -86,6 +99,7 @@ def layer(kind):
             amp = [0.07, 0.08, 0.085, 0.085][lv]
             add(buf, tone(midi(m), 0.5, amp, partials=9, bright=bright, a=0.002, r=[0.16, 0.11, 0.08, 0.08][lv]), b0 + st * S16, 0.6 * np.sin((bar * 16 + st) * 0.37))
         # bass
+        CUR[0] = 'bass'
         if lv == 0:
             add(buf, tone(midi(ROOT + ch), 4 * BEAT, 0.07, partials=6, bright=0.25, a=0.08, r=1.6, sq=True), b0)
         elif lv == 1:
@@ -96,6 +110,7 @@ def layer(kind):
                 m = ROOT + ch + (12 if st % 4 == 2 else 0)
                 add(buf, tone(midi(m), 0.2, 0.075 if lv == 2 else 0.085, partials=10, bright=0.55 if lv == 2 else 0.75, a=0.002, r=0.07, sq=True), b0 + st * S16)
         # build: heartbeat on 1 and 3, a riser into every fourth bar
+        CUR[0] = 'drums'
         if lv == 1:
             for b in (0, 2):
                 add(buf, kick(0.2, 75, 48, 0.16), b0 + b * BEAT)
@@ -103,6 +118,7 @@ def layer(kind):
             if bar % 4 == 3:
                 add(buf, swell(4 * BEAT, 0.07), b0, 0.0)
         # drums
+        CUR[0] = 'drums'
         if lv >= 2:
             for b in range(4):
                 add(buf, kick(0.3 if lv == 2 else 0.33, 120, 55, 0.18), b0 + b * BEAT)
@@ -115,16 +131,20 @@ def layer(kind):
             if bar % 4 == 0:
                 add(buf, noise_hit(1.6, 3000, 15000, 0.12, r=0.6), b0, -0.3)
         if lv == 3:
+            CUR[0] = 'drums'
             for b in range(4):
                 add(buf, taiko(0.22), b0 + b * BEAT + BEAT / 2, -0.4 if b % 2 else 0.4)
             for h in range(2):
+                CUR[0] = 'extra'
                 m = ROOT + 24 + ch + COUNTER[(bar * 2 + h) % len(COUNTER)]
                 add(buf, tone(midi(m), 2 * BEAT, 0.05, partials=14, bright=0.85, a=0.01, r=0.9, detune=0.006), b0 + h * 2 * BEAT, -0.5)
             if bar % 4 == 3:
+                CUR[0] = 'drums'
                 for r_ in range(8):
                     add(buf, noise_hit(0.12, 300, 6000, 0.08 + 0.03 * r_, r=0.04), b0 + 3 * BEAT + r_ * S16 / 2, 0.1)
                 add(buf, kick(0.28, 60, 32, 1.0), b0 + 4 * BEAT - 0.01)
     # the theme, twice in the loop; louder and an octave up in a fight
+    CUR[0] = 'tune'
     t_amp = [0.06, 0.075, 0.085, 0.095][lv]
     oct_ = 12 if lv >= 2 else 0
     for start in (0.0, 30.0):
@@ -133,6 +153,7 @@ def layer(kind):
             add(buf, tone(midi(52 + m + oct_), b * BEAT + 0.5, t_amp, partials=6, bright=0.25 + 0.15 * lv, a=0.05, r=b * BEAT * 0.8, vib=0.004), t, 0.1)
             t += b * BEAT
     # bubbles in calm and build: the slime's wet pops
+    CUR[0] = 'extra'
     if lv <= 1:
         rng = np.random.default_rng(3)
         t = 1.0
@@ -142,15 +163,16 @@ def layer(kind):
     return circ_reverb(buf, wet=[0.35, 0.3, 0.22, 0.2][lv])
 
 
-out = sys.argv[1]
-os.makedirs(out, exist_ok=True)
-layers = {k: layer(k) for k in ['calm', 'build', 'fight', 'peak']}
-g = 10 ** ((-20 - lufs(layers['calm'].astype(np.float32))) / 20)
-pk = max(np.abs(b).max() for b in layers.values()) * g  # before the trims
-if pk > 0.95:
-    g *= 0.95 / pk
-TRIM = {'calm': 1.0, 'build': 1.0, 'fight': 0.89, 'peak': 0.8}
-for name, b in layers.items():
-    b = b * TRIM[name]
-    writewav(f'{out}/{name}.wav', (b * g).astype(np.float32))
-    print(name, 'LUFS %.1f' % lufs((b * g).astype(np.float32)), 'peak %.2f' % (np.abs(b).max() * g))
+if __name__ == '__main__':
+    out = sys.argv[1]
+    os.makedirs(out, exist_ok=True)
+    layers = {k: layer(k) for k in ['calm', 'build', 'fight', 'peak']}
+    g = 10 ** ((-20 - lufs(layers['calm'].astype(np.float32))) / 20)
+    pk = max(np.abs(b).max() for b in layers.values()) * g  # before the trims
+    if pk > 0.95:
+        g *= 0.95 / pk
+    TRIM = {'calm': 1.0, 'build': 1.0, 'fight': 0.89, 'peak': 0.8}
+    for name, b in layers.items():
+        b = b * TRIM[name]
+        writewav(f'{out}/{name}.wav', (b * g).astype(np.float32))
+        print(name, 'LUFS %.1f' % lufs((b * g).astype(np.float32)), 'peak %.2f' % (np.abs(b).max() * g))

@@ -1087,6 +1087,14 @@ struct App {
     /// Each boss lump's centre as drawn, eased frame to frame
     /// (`ease_lump_at`).
     lump_at: [Option<(f32, f32)>; slime_mould::world::view::MAX_LUMPS],
+    /// Each boss lump's centre and radius as last drawn on the ground, so
+    /// a pouncer in the air (`lift` above 0) is drawn on the line from
+    /// where it left the ground to where it lands, at its take-off size.
+    /// Mid-flight the world's readout of its lump lagged at the start and
+    /// its member count fell to about 10, so the cast shadow sat at the
+    /// take-off point the size of a pea (the mini-boss look thread, 12-02,
+    /// run 1795038793:1 at 33 s).
+    lump_ground: [Option<((f32, f32), f32)>; slime_mould::world::view::MAX_LUMPS],
     camera: Camera,
     controls: Controls,
     /// The squad mode's input (`mode=squads`), None in the RTS round.
@@ -1430,6 +1438,7 @@ impl App {
             charge0: Vec::new(),
             view: None,
             lump_at: [None; slime_mould::world::view::MAX_LUMPS],
+            lump_ground: [None; slime_mould::world::view::MAX_LUMPS],
             camera: Camera::new((512, 320), (1280, 800)),
             controls: Controls::new(0),
             sq: None,
@@ -2974,9 +2983,26 @@ impl App {
                     // the ground (the behaviour thread's step 3, 12-02).
                     let leaping = b.kind == slime_mould::mould::larder_world::BossKind::Hunter;
                     let lift = if leaping && code & 1 << 8 == 0 && (code >> 9) & 3 == 2 { (std::f32::consts::PI * ((code >> 11) & 31) as f32 / 31.0).sin() } else { 0.0 };
-                    let radius = (b.members as f32 / (std::f32::consts::PI * LUMP_DENSITY)).sqrt();
+                    let mut radius = (b.members as f32 / (std::f32::consts::PI * LUMP_DENSITY)).sqrt();
                     let bury = boss_bury(g, b, code);
-                    let at = now_at.get(b.lump).copied().flatten().unwrap_or(b.centre);
+                    let mut at = now_at.get(b.lump).copied().flatten().unwrap_or(b.centre);
+                    // In the air: on the line from take-off to its landing
+                    // spot by its progress (the flight is a push at a
+                    // constant pace), at its take-off size.
+                    let flying = leaping && code & 1 << 8 == 0 && (code >> 9) & 3 == 2;
+                    match (b.phase, self.lump_ground.get(b.lump).copied().flatten()) {
+                        (slime_mould::mould::larder_world::BossPhase::Leap(to, _), Some((from, r0))) if flying => {
+                            let k = ((code >> 11) & 31) as f32 / 31.0;
+                            at = (from.0 + (to.0 - from.0) * k, from.1 + (to.1 - from.1) * k);
+                            radius = radius.max(r0);
+                        }
+                        _ if lift <= 0.0 => {
+                            if let Some(gr) = self.lump_ground.get_mut(b.lump) {
+                                *gr = Some((at, radius));
+                            }
+                        }
+                        _ => {}
+                    }
                     // A roller in its roll (the behaviour thread's step 3,
                     // `BossPhase::Roll`): the way to the point it rolls for.
                     let dir = match b.phase {

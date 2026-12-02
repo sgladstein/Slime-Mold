@@ -754,6 +754,12 @@ impl WorldListener {
         let reach = g.rules.range * g.world.scale();
         let (mut touching, mut tx, mut ty) = (0u32, 0.0f32, 0.0f32);
         let mut danger = 0.0f32;
+        // The music's danger (2026-12-02 review): aim counts only inside
+        // half the gun's reach, and wherever the camera points. With the
+        // pulse's danger (any target in reach, scaled by being on screen),
+        // a planet sat in the fight and big-fight layers from 10-20 s on:
+        // calm and building were about a tenth of it.
+        let mut music_danger = 0.0f32;
         for (i, s) in g.soldiers.iter().enumerate() {
             if !s.alive {
                 continue;
@@ -767,6 +773,8 @@ impl WorldListener {
             let aim = s.aim.map_or(0.0, |a| (1.0 - (a.0 - s.x).hypot(a.1 - s.y) / reach.max(1.0)).clamp(0.0, 1.0));
             let near = aim.max((s.touching as f32 / TOUCH_FULL).min(1.0));
             danger = danger.max(near * ear.place((s.x, s.y)).1);
+            let close = s.aim.map_or(0.0, |a| (1.0 - (a.0 - s.x).hypot(a.1 - s.y) / (0.5 * reach).max(1.0)).clamp(0.0, 1.0));
+            music_danger = music_danger.max(close.max((s.touching as f32 / TOUCH_FULL).min(1.0)));
             // Hurt: health lost, in chunks.
             if let (Some(hp), Some(acc), Some(wait)) = (self.hp.get_mut(i), self.hurt.get_mut(i), self.hurt_wait.get_mut(i)) {
                 *acc += (*hp - s.hp).max(0.0);
@@ -891,13 +899,13 @@ impl WorldListener {
         let grown = ((g.mould as f32 / self.mould0 - 1.0) * 0.25).clamp(0.0, 0.3);
         let kills = ((1.0 + self.kill_rate).ln() / (1.0 + FIGHT_KILLS).ln()).min(1.0);
         let harm = (touching as f32 / (2.0 * TOUCH_FULL)).min(1.0);
-        let heat = 0.5 * danger + 0.3 * kills + 0.3 * harm + grown;
+        let heat = 0.5 * music_danger + 0.3 * kills + 0.3 * harm + grown;
         let tension = if g.end.is_some() { 0.0 } else { heat.min(1.0) };
         self.stats.heat_sum += tension as f64;
         self.stats.heat_peak = self.stats.heat_peak.max(tension);
         self.stats.heat_n += 1;
         self.stats.heat = tension;
-        out.push(SoundCmd::Score { mood: self.mood, tension, level: self.music, hushed });
+        out.push(SoundCmd::Score { mood: self.mood, tension, level: self.music, hushed, settle: g.end.is_some() });
         self.body(g, ear, dt, killed, &mut out);
         self.news(g, ear, &mut out);
         self.events(g, ear, &mut out);

@@ -2,12 +2,13 @@
 title: Sound
 kind: look
 status: current
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - Reports/kit-sounds-2026-11-24/README.md
   - Reports/larder-sound-2026-11-12.md
   - Reports/mould-sound-2026-11-10.md
   - Reports/music-bed-2026-11-22/README.md
+  - Reports/music-catchy-2026-12-02/README.md
   - Reports/music-loops-2026-11-28/README.md
   - Reports/slime-voices-2026-11-29/README.md
   - Reports/sound-mix-2026-11-28/README.md
@@ -27,10 +28,12 @@ code:
   - FULL_KILL
   - GunVoice
   - Health
+  - LAYER_HYST
   - LOUDNESS_LAW
   - Listener::hear
   - MOODS
   - MUSIC_HOLD
+  - MUSIC_SETTLE
   - Music
   - PIECE_MIN
   - PIECE_SHARE
@@ -178,11 +181,19 @@ name, `menu`, or `any` for every planet without its own) holds up to four
 loops, `calm`, `build`, `fight` and `peak` (`.ogg` or `.wav`), made as one
 piece on one bar grid; one playhead runs them all, and the fight's heat
 fades between them (`music::weights`, equal power). The heat (the score's
-`tension`, `WorldListener`) is the pulse's danger, the kills a second (log,
-`FIGHT_KILLS`) and the slime on the soldiers, so the music follows how big
-the fight is, not only how near. It rises in about 1.5 s and is held
-`MUSIC_HOLD` 12 s at its peak before it falls over `MUSIC_FALL` 10 s, so a
-short spike or a lull keeps its layer. A folder is scaled by its calm
+`tension`, `WorldListener`) is the music's danger (aim inside half the
+gun's reach or slime on a soldier, wherever the camera is; since 2026-12-02,
+when any target in reach on screen kept a planet in the fight layers from
+10-20 s on), the kills a second (log, `FIGHT_KILLS`) and the slime on the
+soldiers, so the music follows how big the fight is, not only how near. It
+rises in about 1.5 s and is held `MUSIC_HOLD` 12 s at its peak before it
+falls over `MUSIC_FALL` 10 s, so a short spike or a lull keeps its layer; a
+planet that is over drops the hold and falls over `MUSIC_SETTLE` 2.5 s, and
+menus hear no fight. Since 2026-12-02 one layer plays at a time, chosen with
+`LAYER_HYST` either side of each boundary and changed only on a bar line
+(`MUSIC_BARS` 24 a loop): up on the next bar, down on the next 4-bar phrase,
+fading over about a beat up (`LAYER_UP`) and a bar down (`LAYER_DOWN`). The
+squad's heartbeat waits for the loops' next 8th note. A folder is scaled by its calm
 layer's loudness, so a generator's hot master lands where the pad sat.
 `LARDER_MUSIC=DIR` reads another folder, `LARDER_MUSIC=off` plays the pad.
 What ships is the owner's pick, direction C (a wet plucked bio-synth, E
@@ -259,6 +270,7 @@ rolls.
 ## Sources
 
 - [slime-voices-2026-11-29](../../Reports/slime-voices-2026-11-29/README.md); the voices page, clips and sketch code in that folder.
+- [music-catchy-2026-12-02](../../Reports/music-catchy-2026-12-02/README.md); the catchier-music page, clips and `assets/music/make/catchy.py`; the listening mixer (all five versions as stems, live pump and lead-echo switches) and `cards.py`, one-change A/B clips.
 - [music-loops-2026-11-28](../../Reports/music-loops-2026-11-28/README.md); the directions and loops pages and clips in that folder.
 - [sound-mix-2026-11-28](../../Reports/sound-mix-2026-11-28/README.md); the mix test page and clips in that folder.
 - [kit-sounds-2026-11-24](../../Reports/kit-sounds-2026-11-24/README.md); clips in that folder.

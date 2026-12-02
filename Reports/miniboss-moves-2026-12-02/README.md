@@ -179,3 +179,35 @@ the pump) and stole about 40 a second:
 [siphon-z6-strip.jpg](siphon-z6-strip.jpg) (0:50, 0:54, 0:56, 1:02). A
 planet 2 hunter (run 1795119328, greedy, `set=boss_kind=1`) closed 16
 units a second and pounced at 0:27.
+
+## Shells that flew off and a seed that drained (12-02, the look thread's films)
+
+Both on the look thread's planet-1 rig: run 1795038793:1, `hand=greedy`,
+`set=boss_first=15 boss_first_sd=0 boss_every=30 boss_grade_lo=0.6`,
+camera `centre=212,165,4`.
+
+**Mortar** (`boss_kind=5 boss_mortar_lead=1 boss_lob_every=5`). It sat at
+the mouth of the Drifter's rock ring, about 84 units from its target, and
+checked only the middle line of its throw. The ring flies as a block (a
+push), each walker on its own parallel line; those on the ring wall's side
+struck the rock, took a new heading at random and flew on, over 100 units
+east into the ring, where the shell's straight pull held them against the
+rock. Its first shell's members read a median 98 to 120 units from the
+target for their whole 8 s. Now the mortar throws only when lines across
+its whole band (twice its body plus `shell`, at quarter steps) are clear,
+a line that starts on rock counting clear as it carries no walkers;
+otherwise it walks. On the same rig it walked 12 units out of the mouth
+first; its first shell (172 walkers) closed from 92 to a median 16 units
+of the target in 6 s, with three soldiers there cut from 70 to 35 health,
+and the later shells landed 9 to 14 units off:
+[mortar-band-strip.jpg](mortar-band-strip.jpg) (0:40, 0:42, 0:44, 0:46).
+
+**Burrower** (`boss_kind=3 boss_burrow=3`). A buried seed re-forms each
+second as far as holds `burrow_hold` of the size it dived at, and that
+reach was capped at twice its present body: racing, the seed strings out,
+the cap dropped more each second and the body shrank with it. On main:
+95, 82, 25, 0 members a second apart, then a regroup. The cap is now five
+packed radii of the seed it dived with (a racing seed spreads to about
+three): the same dive held 73 to 117. That seed still rose at its 10 s
+limit 82 units short of the squad, on bare ground, and was judged broken
+(74 of 577), as the rule says a seed that rises where the slime is thin is.

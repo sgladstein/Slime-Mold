@@ -28,7 +28,7 @@ fn main() -> Result<(), String> {
         for f in 0..frames {
             let t = f as f32 / frames as f32;
             let tension = if t < 1.0 / 3.0 { 0.0 } else if t < 2.0 / 3.0 { ((t - 1.0 / 3.0) * 6.0).min(1.0) } else { (1.0 - (t - 2.0 / 3.0) * 6.0).max(0.0) };
-            bank.apply(SoundCmd::Score { mood, tension, level: 1.0, hushed: false });
+            bank.apply(SoundCmd::Score { mood, tension, level: 1.0, hushed: false, settle: false });
             let mut buf = vec![0.0f32; sr as usize / 60 * 2];
             bank.render(&mut buf, 2);
             all.extend_from_slice(&buf);

@@ -39,7 +39,7 @@ from fit import feats, ridge  # noqa: E402
 LOST = float(sys.argv[sys.argv.index("--lost") + 1]) if "--lost" in sys.argv else 0.5
 NUM = re.compile(r"(\w+)=(-?[\d.]+)")
 # `think::obs_header`'s columns, which a `branch-obs` row follows.
-COLS = ["t", "mould", "grow", "net_out", "kill", "lost", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "posture", "rule", "explored", "prob", "standing"] + [f"g{y}{x}" for y in range(7) for x in range(7)]
+COLS = ["t", "mould", "grow", "net_out", "kill", "lost", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "posture", "rule", "explored", "prob", "standing"] + [f"g{y}{x}" for y in range(7) for x in range(7)] + ["food_got", "slime_held", "slime_holds", "slime_feeds", "soldier_eq"]
 
 
 def win_model(d):
@@ -100,7 +100,12 @@ def value_model(d, cap=599.0):
 
 
 def branch_obs(path):
-    """(game, save, at, alt) -> (start row, end row) from `branch-obs` lines."""
+    """(game, save, at, alt) -> {rep: {"start": row, "end": row}} from
+    `branch-obs` lines. 12-02: each repeat is kept (the first version kept
+    the last), since one branch's score is mostly noise (moves5 at
+    86e50b6d, REPS=3: the moves' scores agree between repeats at r 0.37,
+    and the best move's +0.27 a moment on its own repeat is +0.10 on fresh
+    ones)."""
     out = {}
     for cur, l in lines(path):
         if "branch-obs alt=" not in l:
@@ -109,10 +114,18 @@ def branch_obs(path):
         rest = l.split("branch-obs alt=")[1]
         alt = rest.split()[0]
         at = float(re.search(r" at=(-?[\d.]+)", rest)[1])
+        rep = re.search(r" rep=(\d+)", rest)
         kind, row = rest.split()[-1].split("=", 1)
         d = dict(zip(COLS, row.split(",")))
-        out.setdefault((game, save, at, alt), {})[kind] = d
+        out.setdefault((game, save, at, alt), {}).setdefault(int(rep[1]) if rep else 0, {})[kind] = d
     return out
+
+
+def rep_mean(e, f):
+    """The mean over a branch's repeats of f(end) - f(start), or None when
+    no repeat has both rows (`branch_obs`'s value)."""
+    v = [f(x["end"]) - f(x["start"]) for x in (e or {}).values() if "start" in x and "end" in x]
+    return float(np.mean(v)) if v else None
 
 
 def obs_rows(d):
@@ -143,6 +156,10 @@ def lines(path):
 
 def key_of(l, tag, game):
     head = l.split(tag)[0].split()
+    # The PC's drill runner (moves5 on) prefixes the save's name alone,
+    # which names its game too.
+    if len(head) == 1 and GAME.fullmatch(head[0]):
+        return GAME.fullmatch(head[0])[1], head[0]
     g = head[0] if head else game
     save = head[1] if len(head) > 1 else g
     return g, save
@@ -180,9 +197,9 @@ def main(a):
         if r is None:
             continue
         m0, army = float(r["mould"]), max(float(r["army"]), 1.0)
-        e = bo.get((game, save, at, alt), {})
-        if pwin and "start" in e and "end" in e:
-            score = pwin(e["end"]) - pwin(e["start"])
+        d = rep_mean(bo.get((game, save, at, alt)), pwin) if pwin else None
+        if d is not None:
+            score = d
         else:
             score = -n["d_mould"] / (m0 + 100) - LOST * n["soldiers_lost"] / army
         moments[(game, save, at)][alt] = (feats(r), score)

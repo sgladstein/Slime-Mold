@@ -65,6 +65,50 @@ pub const SCORE_LEVEL: f32 = 0.36;
 pub const MUSIC_HOLD: f32 = 12.0;
 pub const MUSIC_FALL: f32 = 10.0;
 
+/// The music's own time (2026-12-02 review, Reports/music-catchy-2026-12-02):
+/// until then the layers crossfaded the moment the tension moved, so drums
+/// could come in mid-bar, and a held tension near a crossfade's middle
+/// played two layers half and half for a minute at a time. Now the loops
+/// pick one layer, with `LAYER_HYST` either side of each boundary, and
+/// change it only on a bar line (`MUSIC_BARS` bars a loop): a rising fight
+/// on the next bar, a falling one on the next 4-bar phrase. The fade then
+/// takes about a beat going up and a bar going down (`LAYER_UP`,
+/// `LAYER_DOWN`, time constants, s).
+pub const MUSIC_BARS: usize = 24;
+pub const LAYER_HYST: f32 = 0.04;
+pub const LAYER_UP: f32 = 0.35;
+pub const LAYER_DOWN: f32 = 1.0;
+/// A planet that is over lets its fight go at once, falling with this time
+/// constant (s) instead of holding `MUSIC_HOLD` and falling `MUSIC_FALL`:
+/// a won planet played fight music for about 37 s, into the shop.
+pub const MUSIC_SETTLE: f32 = 2.5;
+
+/// The tension at which layer `i` of `n` plays alone (`weights`).
+fn layer_centre(n: usize, i: usize) -> f32 {
+    if n <= 1 {
+        0.0
+    } else {
+        0.15 + 0.7 * i as f32 / (n - 1) as f32
+    }
+}
+
+/// The layer a held tension `t` asks for, from layer `cur`: past a
+/// boundary by `LAYER_HYST` to move.
+fn layer_for(n: usize, t: f32, cur: usize) -> usize {
+    if n <= 1 {
+        return 0;
+    }
+    let bound = |i: usize| 0.5 * (layer_centre(n, i) + layer_centre(n, i + 1));
+    let mut l = cur.min(n - 1);
+    while l + 1 < n && t > bound(l) + LAYER_HYST {
+        l += 1;
+    }
+    while l > 0 && t < bound(l - 1) - LAYER_HYST {
+        l -= 1;
+    }
+    l
+}
+
 /// One planet's music and air.
 #[derive(Clone, Copy, Debug)]
 pub struct MoodSpec {
@@ -251,7 +295,15 @@ pub struct Score {
     /// `MUSIC_HOLD` s at its last peak, then down over `MUSIC_FALL` s.
     music_t: f32,
     hold: f32,
-    /// Each layer's weight now, eased toward `weights` at `music_t`.
+    /// The layer playing (`layer_for`), changed on bar lines; `shown_t`
+    /// eases to its tension and sets the weights (one value eased, so a
+    /// change keeps equal power); the bar the playhead was last in.
+    layer: usize,
+    shown_t: f32,
+    last_bar: usize,
+    /// The planet is over (`settle`).
+    settled: bool,
+    /// Each layer's weight now: `weights` at `shown_t`.
     w_now: [f32; 4],
     /// The code-made pad's share: 1 on a planet without loops, 0 with.
     pad_gain: f32,
@@ -293,6 +345,10 @@ impl Score {
             fade: 0.0,
             music_t: 0.0,
             hold: 0.0,
+            layer: 0,
+            shown_t: 0.15,
+            last_bar: 0,
+            settled: false,
             w_now: [1.0, 0.0, 0.0, 0.0],
             pad_gain: 1.0,
         }
@@ -310,6 +366,22 @@ impl Score {
         (self.music_t, self.w_now)
     }
 
+    /// The planet is over: the loops drop a fight's hold and fall to calm
+    /// over a few bars (`MUSIC_SETTLE`).
+    pub fn settle(&mut self, on: bool) {
+        self.settled = on;
+    }
+
+    /// Seconds to the playing loops' next 8th note, if loops play: the
+    /// squad's heartbeat lands on it (`VoiceBank::apply`).
+    pub fn to_next_eighth(&self) -> Option<f32> {
+        let (m, c) = (self.music.as_ref()?, self.cur?);
+        let len = m.sets[c].layers.first()?.len();
+        let eighth = (len / (MUSIC_BARS * 8)).max(1);
+        let into = (self.pos % len) % eighth;
+        Some(((eighth - into) % eighth) as f32 / self.sr)
+    }
+
     /// The set this mood plays, if any.
     fn wanted(&self) -> Option<usize> {
         self.music.as_ref().and_then(|m| m.by_mood[self.mood as usize])
@@ -319,7 +391,9 @@ impl Score {
     /// (0 ..= 1), the music level (0 ..= 2, 1 = `SCORE_LEVEL`), and whether
     /// the game is paused (the score plays on, quieter).
     pub fn set(&mut self, mood: Mood, tension: f32, level: f32, hushed: bool) {
-        self.tension = tension.clamp(0.0, 1.0);
+        // In menus the world behind them is a backdrop: its fights are not
+        // the player's (2026-12-02 review: menu music could climb with one).
+        self.tension = if mood == Mood::Menu { 0.0 } else { tension.clamp(0.0, 1.0) };
         self.level = level.clamp(0.0, 2.0);
         self.hushed = hushed;
         if mood != self.mood || !self.started {
@@ -469,19 +543,33 @@ impl Score {
             // out." The tension rises fast and is then held a while at its
             // peak before it eases, so a short spike brings the next layer
             // and keeps it, not a few seconds of it.
+            if self.settled {
+                self.hold = 0.0;
+            }
             if self.tension >= self.music_t {
                 self.music_t += (self.tension - self.music_t) * (dt / 1.5).min(1.0);
                 self.hold = MUSIC_HOLD;
             } else if self.hold > 0.0 {
                 self.hold -= dt;
             } else {
-                self.music_t += (self.tension - self.music_t) * (dt / MUSIC_FALL).min(1.0);
+                let fall = if self.settled { MUSIC_SETTLE } else { MUSIC_FALL };
+                self.music_t += (self.tension - self.music_t) * (dt / fall).min(1.0);
             }
             if let (Some(m), Some(c)) = (self.music.as_ref(), self.cur) {
-                let w = weights(m.sets[c].layers.len(), self.music_t);
-                for (n, t) in self.w_now.iter_mut().zip(w) {
-                    *n += (t - *n) * dt.min(1.0);
+                let set = &m.sets[c];
+                let n = set.layers.len();
+                let len = set.layers.first().map_or(1, |t| t.len()).max(1);
+                let bar = (self.pos % len) / (len / MUSIC_BARS).max(1);
+                let crossed = bar != self.last_bar;
+                self.last_bar = bar;
+                let want = layer_for(n, self.music_t, self.layer);
+                if crossed && (want > self.layer || (want < self.layer && bar.is_multiple_of(4))) {
+                    self.layer = want;
                 }
+                let to = layer_centre(n, self.layer);
+                let tc = if to > self.shown_t { LAYER_UP } else { LAYER_DOWN };
+                self.shown_t += (to - self.shown_t) * (dt / tc).min(1.0);
+                self.w_now = weights(n, self.shown_t);
             }
         }
         let level = self.level_now * self.hush_now * SCORE_LEVEL;
@@ -699,6 +787,58 @@ mod tests {
         s.set(Mood::Meadow, 0.5, 0.0, false);
         play(&mut s, 8.0);
         assert_eq!(play(&mut s, 1.0).0, 0.0);
+    }
+
+    /// The loops change layer only on a bar line (2026-12-02), going up on
+    /// the next bar and down on the next 4-bar phrase, and an ended planet
+    /// lets its fight go in seconds where a lull holds it.
+    #[test]
+    fn layers_change_on_bar_lines_and_settle_at_the_end() {
+        use super::super::music::{Music, Track};
+        // 2.4 s loops: bars of 0.1 s, 4,800 samples.
+        let loop_of = |amp: f32| {
+            let l: Vec<i16> = (0..115_200).map(|i| ((i as f32 * 0.03).sin() * amp) as i16).collect();
+            Track { r: l.clone(), l }
+        };
+        let music = Arc::new(Music::of_tracks(vec![loop_of(1000.0), loop_of(2000.0), loop_of(4000.0), loop_of(8000.0)]));
+        let bar = 115_200 / MUSIC_BARS;
+        let mut s = Score::new(48_000, 3);
+        s.set_music(Some(music.clone()));
+        s.set(Mood::Meadow, 0.0, 1.0, false);
+        play(&mut s, 3.0);
+        assert_eq!(s.layer, 0);
+        s.set(Mood::Meadow, 1.0, 1.0, false);
+        let mut changes = 0;
+        for _ in 0..(4 * 48_000) {
+            let was = s.layer;
+            s.sample();
+            if s.layer != was {
+                changes += 1;
+                // Changed in the first slow-control block of a bar.
+                assert!((s.pos - 1) % 115_200 % bar < 64, "a change off the bar line at {}", s.pos % 115_200);
+            }
+        }
+        assert!(changes >= 1 && s.layer == 3, "the fight reached the top layer: {changes} changes, layer {}", s.layer);
+        assert!(s.w_now[3] > 0.99, "the top layer plays alone: {:?}", s.w_now);
+        // A lull holds the fight; the planet's end lets it go.
+        let run = |settle: bool| {
+            let mut s = Score::new(48_000, 3);
+            s.set_music(Some(music.clone()));
+            s.set(Mood::Meadow, 1.0, 1.0, false);
+            play(&mut s, 6.0);
+            s.set(Mood::Meadow, 0.0, 1.0, false);
+            s.settle(settle);
+            play(&mut s, 8.0);
+            s.layer
+        };
+        assert_eq!(run(false), 3, "a lull keeps the fight");
+        assert_eq!(run(true), 0, "an ended planet settles to calm");
+        // Hysteresis: a held tension on a boundary picks a side and stays.
+        let b = 0.5 * (layer_centre(4, 1) + layer_centre(4, 2));
+        assert_eq!(layer_for(4, b, 1), 1);
+        assert_eq!(layer_for(4, b, 2), 2);
+        assert_eq!(layer_for(4, 1.0, 0), 3);
+        assert_eq!(layer_for(4, 0.0, 3), 0);
     }
 
     #[test]
