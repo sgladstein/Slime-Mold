@@ -2455,7 +2455,9 @@ fn lump_cast(x: f32, y: f32) -> f32 {
         let lift = P.lump_lift[k];
         let r = P.lump_radius[k];
         if (lift <= 0.02 || r <= 0.0 || P.lumps[k].z < 0.5) { continue; }
-        let c = P.lumps[k].xy - ld * LIFT_CAST * lift;
+        // Cast by its own size as well: a body of 1,245 is some 27 cells
+        // across, and a fixed 12 cells left the shadow under it.
+        let c = P.lumps[k].xy - ld * max(LIFT_CAST, LIFT_CAST_R * r) * lift;
         let d = length(vec2<f32>(x, y) - c) - 0.85 * r;
         let soft = 0.5 / P.zoom + LIFT_SOFT * r * lift;
         sh = max(sh, LIFT_SHADOW * (1.0 - 0.4 * lift) * (1.0 - smoothstep(-soft, soft, d)) * clamp(P.lump_fade[k], 0.0, 1.0));
@@ -2463,9 +2465,12 @@ fn lump_cast(x: f32, y: f32) -> f32 {
     return sh;
 }
 const LIFT_CAST: f32 = 12.0;
+const LIFT_CAST_R: f32 = 1.1;
 const LIFT_SOFT: f32 = 0.35;
-const LIFT_SHADOW: f32 = 0.55;
+const LIFT_SHADOW: f32 = 0.6;
 const LIFT_RISE: f32 = 1.5;
+// How much of the Sprawler's dash light a mini-boss's body takes away.
+const DASH_OFF_BOSS: f32 = 0.9;
 
 // How much the tell darkens the skin, dims the core's light and lights
 // the membrane at full. A brighter core (x2.5 at full) was tried first:
@@ -3020,11 +3025,17 @@ fn mat_at(x: f32, y: f32) -> Mat {
     m.body = mix(mix(a.body, b.body, tx), mix(c.body, d.body, tx), ty);
     m.gem = mix(mix(a.gem, b.gem, tx), mix(c.gem, d.gem, tx), ty);
     m.vis = mix(mix(a.vis, b.vis, tx), mix(c.vis, d.vis, tx), ty);
+    // A mini-boss's share (12-02: it was left 0 here, so nothing that read
+    // `mat_at` knew where a boss's body was).
+    m.lump = mix(mix(a.lump, b.lump, tx), mix(c.lump, d.lump, tx), ty);
     return m;
 }
 
 // The wide walker count under the last `shaded` point, for the specks' light.
 var<private> under_body: f32;
+// A mini-boss's share of the material there (`shaded`'s `m.lump`), for the
+// Sprawler's dashes (`DASH_OFF_BOSS`).
+var<private> under_lump: f32;
 // How much of a walker's speck light shows at the pixel `shaded` last
 // worked out: on a crystal's faces only where the slime's film lies there
 // (polish review 11-23, finding 14), else 1. Set in `shaded`'s crystal
@@ -3650,6 +3661,7 @@ fn bite_share(x: f32, y: f32) -> f32 {
 fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     var m = mat_at(x, y);
     under_body = m.body;
+    under_lump = m.lump;
     speck_gem = 1.0;
     // No wound is drawn (owner, 2026-11-12 04:38Z, on a blind A/B of the
     // old ember burn and a char where walkers died: "Neither. Both of
@@ -5205,6 +5217,12 @@ fn draw_specks(@builtin(global_invocation_id) gid: vec3<u32>) {
                     let n = normalize(vec3<f32>(o, sqrt(max(1.0 - dot(o, o), 0.0))));
                     let f = u32(round(15.0 * clamp((dot(n, l) + 0.3) / 1.3, 0.0, 1.0)));
                     v = (lv << 10u) | (2u << 8u) | (h4 << 4u) | f;
+                    // A mini-boss's member in flight (a pouncer's leap, a
+                    // mortar's shell) keeps its lump's colour (bit 13, its
+                    // lump in bits 14-15): drawn in its level's colour, the
+                    // whole leaping body read as orange slime flung along
+                    // (the mini-boss look thread, 2026-12-02).
+                    if (member) { v |= (1u << 13u) | ((lump_k - 1u) << 14u); }
                 } else {
                     let ts = clamp(dot(s - (p - sh), dir) / len, 0.0, 1.0);
                     if (distance(p - sh, s - dir * (ts * len)) <= rh * (1.0 - 0.7 * ts)) { v = 1u << 8u; }
@@ -5377,6 +5395,8 @@ fn drop_rgb(lv: f32, spray: bool, hh: f32) -> vec3<f32> {
     return min(mix(slow, fast, hh), vec3<f32>(255.0));
 }
 const DROP_LAND: f32 = 0.75;
+// A boss member's droplet: its skin toward its core's light by this.
+const DROP_LUMP_CORE: f32 = 0.35;
 // Off the map in the shaded view: darker than any ground or rock.
 const BACK: vec3<f32> = vec3<f32>(6.0, 8.0, 10.0);
 // The micro-look's strength: the first cut (one) read only as a faint
@@ -5448,7 +5468,8 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
                 // The specks' light needs the body count only where a
                 // walker is.
                 under_body = 0.0;
-                if ((n & 1023u) != 0u) { under_body = mat_at(fx, fy).body; }
+                under_lump = 0.0;
+                if ((n & 1023u) != 0u) { let mu = mat_at(fx, fy); under_body = mu.body; under_lump = mu.lump; }
             } else {
                 c = shaded(fx, fy, 0.75 / f32(P.fine));
                 c = terrain_over(c, fx, fy);
@@ -5490,7 +5511,16 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
             let old_look = P.slime_look == 8u || P.slime_look == 9u;
             var own = min(c * 1.35 + vec3<f32>(38.0, 30.0, 18.0), vec3<f32>(255.0));
             if (old_look) { own = vec3<f32>(255.0, 222.0, 130.0); }
-            c = mix(c, select(own, THREAD_RGB, P.slime_look == 1u && P.streak > 0.0), lit * select(0.6, 0.92, old_look));
+            // Over a mini-boss's body a streaking slime's dashes (the
+            // Sprawler's) are all but off, the cut-off and bolting colours
+            // below too (the owner, 12-02: "lots of tiny lines in some
+            // frames"): when the slime round a boss was cut off from food,
+            // its walkers' amber dashes crossed the body by the hundred and
+            // hid it. Its own members still show as its dots.
+            let off_boss = select(1.0, 1.0 - DASH_OFF_BOSS * clamp(under_lump, 0.0, 1.0), P.streak > 0.0);
+            let dashes = P.slime_look == 1u && P.streak > 0.0;
+            lit *= off_boss;
+            c = mix(c, select(own, THREAD_RGB, dashes), lit * select(0.6, 0.92, old_look));
             // An absorbed walker's streak (`draw_absorbed`) takes its
             // warm-white outright, as the phases below do.
             let hot = atomicExchange(&specks[P.shalf + y * P.stride + x], 0u);
@@ -5512,7 +5542,12 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
                 let h4 = (drop >> 4u) & 15u;
                 var hh = 0.0;
                 if (h4 > 0u) { hh = f32(h4 - 1u) / 14.0; }
-                let dc = drop_rgb(f32((drop >> 10u) & 7u), h4 > 0u, hh);
+                var dc = drop_rgb(f32((drop >> 10u) & 7u), h4 > 0u, hh);
+                if (((drop >> 13u) & 1u) == 1u) {
+                    let li = (drop >> 14u) & 3u;
+                    let lk = u32(P.lumps[li].z + 0.5);
+                    dc = mix(dc, mix(lump_skin(lk), lump_core(lk), DROP_LUMP_CORE), clamp(P.lump_fade[li], 0.0, 1.0));
+                }
                 let fl = f32(drop & 15u) / 15.0 * 1.3 - 0.3;
                 let lz = normalize(LIGHT).z;
                 let shade = clamp(1.0 + DROP_SLOPE * (fl - lz), DROP_FLOOR, 1.4);
@@ -5535,12 +5570,12 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
             // Cut-off walkers' specks take their phase's colour outright
             // (added light was lost on the bright body: no pixel of a
             // bolting piece read red on the first film).
-            c = mix(c, vec3<f32>(255.0, 178.0, 40.0), min(f32((n >> 10u) & 1023u) * (0.4 / 15.0), 0.75));
+            c = mix(c, vec3<f32>(255.0, 178.0, 40.0), min(f32((n >> 10u) & 1023u) * (0.4 / 15.0), 0.75) * off_boss);
             // The bolt's share 0.6 a walker (was 0.5) since the living goo
             // (11-28): the speck under it is the slime's own colour, not the
             // warm pale gold, so at 0.5 a bolting walker on a greyed piece
             // read brick (173, 76, 59), not red.
-            c = mix(c, vec3<f32>(235.0, 52.0, 40.0), min(f32(n >> 20u) * (0.6 / 15.0), 0.85));
+            c = mix(c, vec3<f32>(235.0, 52.0, 40.0), min(f32(n >> 20u) * (0.6 / 15.0), 0.85) * off_boss);
             // Rock and walls only dim: the scent there is 0, and its lines
             // would trace their faces.
             if (P.scent_view != 0u) {

@@ -2776,6 +2776,11 @@ impl App {
             // one's lump, centre, look by its kind, strength by its grade,
             // look left by its fade and a leech's fill by its take.
             let looks = g.lump_looks();
+            // Each lump's centre as the world last read it out, fresher than
+            // a boss's `centre` (kept once a game second): a pouncer's leap
+            // lasts about a second, so its shadow stayed where it set off
+            // (the mini-boss look thread, 2026-12-02).
+            let now_at = g.world.lumps();
             let mut lumps = [LumpBody::default(); slime_mould::world::view::MAX_LUMPS];
             for b in g.bosses.live.iter().chain(g.bosses.fading.iter().map(|f| &f.0)) {
                 let code = looks.get(b.lump).copied().unwrap_or(0);
@@ -2800,7 +2805,7 @@ impl App {
                     // proxy (the flight is a push at a constant pace).
                     let lift = if code & 1 << 8 == 0 && (code >> 9) & 3 == 2 { (std::f32::consts::PI * ((code >> 11) & 31) as f32 / 31.0).sin() } else { 0.0 };
                     let radius = (b.members as f32 / (std::f32::consts::PI * LUMP_DENSITY)).sqrt();
-                    *l = LumpBody { at: b.centre, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius };
+                    *l = LumpBody { at: now_at.get(b.lump).copied().flatten().map_or(b.centre, |(x, y, _)| (x, y)), look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius };
                 }
             }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its
