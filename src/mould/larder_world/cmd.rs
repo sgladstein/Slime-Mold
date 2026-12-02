@@ -385,6 +385,10 @@ impl<W: World> Game<W> {
     /// A step still running finishes first (`finish_step`), so a command
     /// lands between whole steps, where a replay puts it.
     pub fn apply(&mut self, c: Cmd) -> bool {
+        // The gun range's Trial holds every order (`Game::orders_held`).
+        if self.orders_held {
+            return false;
+        }
         self.finish_step();
         self.log.push((self.world.ticks(), c));
         // The rescue planet's stranded hold their dug-out until reached.

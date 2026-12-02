@@ -19,6 +19,10 @@
 //!   Trial. Tab is the game's fast forward (4x), H the armory, as before.
 //!   (T, P and R were the doc's keys; the game already binds them: the
 //!   turret, pause, rally.)
+//! - **Trial x5** (F8, improvement A, the owner's pick 2026-12-02 01:30Z):
+//!   the Trial on seeds 1 to 5 one after another at 4x, then the spread:
+//!   low, middle and high kills a second and time to clear, for this gear
+//!   and for a pinned A that was a x5 too. One box's luck is not the gun.
 //! - **Stats**, all measured by `larder_world::tally::FightTally`, never
 //!   worked out: kills a second, kills, shots, hit rate and health lost;
 //!   kills a second over time, one band per fused shot; the seconds by
@@ -35,6 +39,8 @@ use slime_mould::world::canvas::{Align, Rect, Weight};
 pub(super) const TRIAL: f32 = 20.0;
 /// Seconds the over-time charts show while no Trial runs.
 const WINDOW: usize = 30;
+/// Trial x5's seeds: each box's scatter and the game's dice.
+const SERIES: [u64; 5] = [1, 2, 3, 4, 5];
 
 /// The shots' and causes' inks are the meter's (`world::ui::shots`), one
 /// set for the panel and the Shots page (the review, 2026-12-02: strikes
@@ -88,6 +94,7 @@ enum Hit {
     Dummy,
     Fast,
     Trial,
+    Series,
     Pin,
     Unpin,
     Reset,
@@ -103,11 +110,93 @@ enum Early {
     SquadDown,
 }
 
+/// One seed of a Trial x5: what its Trial came to.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct OneSeed {
+    /// Kills a second over the Trial.
+    rate: f32,
+    secs: f32,
+    early: Option<Early>,
+}
+
+impl OneSeed {
+    /// Time to clear as a sort key: a cleared box its seconds, one that
+    /// stood the 20 s after every cleared one, a fallen squad last.
+    fn clear_key(&self) -> f32 {
+        match self.early {
+            Some(Early::Cleared) => self.secs,
+            None => TRIAL + 1.0,
+            Some(Early::SquadDown) => TRIAL + 2.0,
+        }
+    }
+
+    fn clear_words(&self) -> String {
+        match self.early {
+            Some(Early::Cleared) => format!("{:.1} s", self.secs),
+            None => format!("{TRIAL:.0} s+"),
+            Some(Early::SquadDown) => "down".into(),
+        }
+    }
+}
+
+/// A Trial x5's results, seed by seed (improvement A).
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Spread(Vec<OneSeed>);
+
+impl Spread {
+    /// Low, middle and high of `key` (the middle is the median seed).
+    fn lmh(&self, key: impl Fn(&OneSeed) -> f32) -> Option<[OneSeed; 3]> {
+        let mut v = self.0.clone();
+        v.sort_by(|a, b| key(a).total_cmp(&key(b)));
+        Some([*v.first()?, v[v.len() / 2], *v.last()?])
+    }
+
+    fn rates(&self) -> Option<[f32; 3]> {
+        self.lmh(|s| s.rate).map(|v| v.map(|s| s.rate))
+    }
+
+    fn clears(&self) -> Option<[String; 3]> {
+        self.lmh(OneSeed::clear_key).map(|v| v.map(|s| s.clear_words()))
+    }
+
+    fn cleared(&self) -> usize {
+        self.0.iter().filter(|s| s.early == Some(Early::Cleared)).count()
+    }
+}
+
+/// A Trial x5 under way.
+struct Series {
+    done: Vec<OneSeed>,
+    /// The box's and the game's seeds before it, and the speed.
+    was: (u64, u64, bool),
+}
+
 /// A pinned result: its tally and what it was.
 #[derive(Clone)]
 pub(super) struct Pinned {
     tally: FightTally,
     label: String,
+    /// Its Trial x5's spread, when A was one.
+    spread: Option<Spread>,
+    /// How its Trial ended early, if it did: A's time to clear (or the
+    /// squad's fall) sits beside the next Trial's (improvement B, the
+    /// owner's pick 2026-12-02 01:30Z).
+    early: Option<Early>,
+}
+
+/// The signed change from A's `a` to `b`, as the tiles print it: "+18%",
+/// "-4%", "same", or "new" when A had none; and whether it is better,
+/// worse or neither for a tile where `higher` is better (None: neutral).
+fn versus(b: f64, a: f64, higher: Option<bool>) -> (String, Option<bool>) {
+    if a.abs() < 1e-9 {
+        return if b.abs() < 1e-9 { ("same".into(), None) } else { ("new".into(), higher) };
+    }
+    let d = 100.0 * (b - a) / a.abs();
+    if d.abs() < 0.5 {
+        return ("same".into(), None);
+    }
+    let words = if d.abs() >= 995.0 { format!("{:+.0}x", b / a) } else { format!("{d:+.0}%") };
+    (words, higher.map(|h| h == (d > 0.0)))
 }
 
 pub(super) struct RangeBox {
@@ -134,6 +223,15 @@ pub(super) struct RangeBox {
     early: Option<Early>,
     /// The squad's fall was told outside a Trial (once until it stands).
     down_told: bool,
+    /// A Trial x5 under way, and the last one's spread (kept until the
+    /// gear or the box changes).
+    series: Option<Series>,
+    pub spread: Option<Spread>,
+    /// A seed of the x5 is over: the next box is due (`range_frame`).
+    next_due: bool,
+    /// The box on screen is a finished x5's last seed: its tiles and
+    /// charts are that one box's, and the state line says so.
+    last_seed: bool,
 }
 
 impl RangeBox {
@@ -149,7 +247,8 @@ impl RangeBox {
                 trial: if o.trial == Trial::Asked { Trial::Running } else { Trial::Off },
                 pause_due: false,
                 setup_open: o.setup_open,
-                fit_due: o.spec != spec || o.fit_due,
+                // The x5's next seed is the same box to look at.
+                fit_due: Spec { seed: spec.seed, ..o.spec } != spec || o.fit_due,
                 hits: Vec::new(),
                 panel: o.panel,
                 cursor: o.cursor,
@@ -159,6 +258,10 @@ impl RangeBox {
                 status_secs: o.status_secs,
                 early: None,
                 down_told: false,
+                series: o.series,
+                spread: o.spread,
+                next_due: false,
+                last_seed: false,
             },
             None => RangeBox {
                 spec,
@@ -177,6 +280,10 @@ impl RangeBox {
                 status_secs: 0.0,
                 early: None,
                 down_told: false,
+                series: None,
+                spread: None,
+                next_due: false,
+                last_seed: false,
             },
         }
     }
@@ -205,10 +312,29 @@ impl RangeBox {
             } else {
                 None
             };
+            // A seed of a Trial x5: the next one starts, no pause until
+            // the fifth.
+            if let Some(se) = self.series.as_mut() {
+                se.done.push(OneSeed { rate: self.tally.mean_rate(), secs: self.tally.secs, early: self.early });
+                if se.done.len() < SERIES.len() {
+                    self.pause_due = false;
+                    self.next_due = true;
+                } else {
+                    self.spread = Some(Spread(se.done.clone()));
+                    self.last_seed = true;
+                }
+            }
         }
         if !down {
             self.down_told = false;
         }
+    }
+
+    /// A Trial is running: the game refuses the player's orders
+    /// (`Game::orders_held`; the review's pick C, 2026-12-02: a Trial
+    /// compares like with like only when nobody steers either side).
+    pub(super) fn holds_orders(&self) -> bool {
+        self.trial == Trial::Running
     }
 
     /// The box is the one on screen again (not a new layout), so the
@@ -257,13 +383,17 @@ fn short(v: f64) -> String {
     }
 }
 
-/// What a cast slot is called on the panel: its payload, or plain.
-pub(super) fn cast_name(casts: &[rounds::Cast], c: usize) -> String {
+/// What a cast slot is called on the panel and the meter: its payload, or
+/// plain. Slot 0 is a bullet with no cast: "Plain shots" for a gun with no
+/// cards (the loadout's words), else the cards it flies with ("Pierce"),
+/// which carry no cast of their own (a film of Rifle + Pierce read "Plain
+/// shots", 2026-12-02).
+pub(super) fn cast_name(casts: &[rounds::Cast], cards: &[rounds::Card], c: usize) -> String {
     match c.checked_sub(1).and_then(|i| casts.get(i)) {
         Some(cast) if cast.payload != rounds::Card::Plain => format!("Shot {c}: {}", cast.payload.title()),
         Some(_) => format!("Shot {c}: plain"),
-        // The loadout's own words for a gun with no cards.
-        None => "Plain shots".into(),
+        None if cards.is_empty() => "Plain shots".into(),
+        None => cards.iter().map(|k| k.title()).collect::<Vec<_>>().join(", "),
     }
 }
 
@@ -312,6 +442,35 @@ impl App {
     pub(super) fn range_frame(&mut self, dt: f32) {
         let Some(rb) = self.range_box.as_mut() else { return };
         rb.status_secs = (rb.status_secs - dt).max(0.0);
+        if let Some(g) = self.game.as_mut() {
+            g.orders_held = rb.holds_orders();
+        }
+        // A Trial x5's next seed.
+        if rb.next_due {
+            rb.next_due = false;
+            let k = rb.series.as_ref().map_or(0, |se| se.done.len());
+            let spec = Spec { seed: SERIES[k.min(SERIES.len() - 1)], ..rb.spec };
+            self.args.seed = spec.seed;
+            self.range_set(spec, true);
+            if let Some(rb) = self.range_box.as_mut() {
+                rb.say(format!("Trial x5: seed {} of {}", k + 1, SERIES.len()));
+            }
+            return;
+        }
+        // Its fifth: the seeds and the speed as they were, and the spread.
+        if rb.pause_due && rb.series.as_ref().is_some_and(|se| se.done.len() >= SERIES.len()) {
+            let words = rb.spread.as_ref().and_then(Spread::rates).map(|[l, m, h]| format!("Trial x5 done: kills a second {} / {} / {}, cleared {} of {}", short(f64::from(l)), short(f64::from(m)), short(f64::from(h)), rb.spread.as_ref().map_or(0, Spread::cleared), SERIES.len()));
+            if let Some(seed) = self.series_stop() {
+                if let Some(rb) = self.range_box.as_mut() {
+                    rb.spec.seed = seed;
+                }
+            }
+            let Some(rb) = self.range_box.as_mut() else { return };
+            rb.pause_due = false;
+            rb.say(words.unwrap_or_default() + ". F6 pins it as A");
+            self.paused = true;
+            return;
+        }
         if rb.pause_due {
             rb.pause_due = false;
             match rb.early {
@@ -346,8 +505,24 @@ impl App {
         }
     }
 
+    /// A Trial x5 under way stops: the game's seed and the speed go back,
+    /// and the box's seed to go back to is returned.
+    fn series_stop(&mut self) -> Option<u64> {
+        let se = self.range_box.as_mut()?.series.take()?;
+        let (box_seed, game_seed, fast) = se.was;
+        self.args.seed = game_seed;
+        self.fast = fast;
+        Some(box_seed)
+    }
+
     /// The box again with `spec` (a switch changed, Reset or a Trial).
-    fn range_set(&mut self, spec: Spec, trial: bool) {
+    /// Anything but a Trial stops a Trial x5.
+    fn range_set(&mut self, mut spec: Spec, trial: bool) {
+        if !trial {
+            if let Some(seed) = self.series_stop() {
+                spec.seed = seed;
+            }
+        }
         if let Some(rb) = self.range_box.as_mut() {
             rb.trial = if trial { Trial::Asked } else { Trial::Off };
         }
@@ -362,16 +537,35 @@ impl App {
     }
 
     /// The gear changed (the armory closed): a fresh box on it, the pin
-    /// kept, and a word of what the squad now carries.
-    pub(super) fn range_fresh(&mut self, spec: Spec) {
-        self.range_set(spec, false);
+    /// kept, and a word of what the squad now carries. With A pinned the
+    /// new gear's Trial runs by itself, a x5 when A was one (the review's
+    /// pick C, 2026-12-02: one step from the armory to the comparison).
+    pub(super) fn range_fresh(&mut self, mut spec: Spec) {
+        if let Some(seed) = self.series_stop() {
+            spec.seed = seed;
+        }
+        // The spread was the old gear's.
+        let against = self.range_box.as_mut().and_then(|rb| {
+            rb.spread = None;
+            rb.spec = spec;
+            rb.pin.as_ref().map(|p| p.spread.is_some())
+        });
+        match against {
+            Some(true) => self.range_series(),
+            Some(false) => self.range_set(spec, true),
+            None => self.range_set(spec, false),
+        }
         let what = self.range.as_ref().map(|r| {
             let cards: Vec<String> = r.squad_cards().iter().map(|c| c.title()).collect();
             let gun = draw::capital(&r.armed().title());
             if cards.is_empty() { format!("{gun}, no cards: plain shots") } else { format!("{gun}: {}", cards.join(", ")) }
         });
         if let (Some(rb), Some(w)) = (self.range_box.as_mut(), what) {
-            rb.say(format!("New gear, a fresh box. {w}"));
+            rb.say(match against {
+                Some(true) => format!("{w}, against A: a Trial x5 by itself, orders held"),
+                Some(false) => format!("{w}, against A: a Trial by itself, orders held"),
+                None => format!("New gear, a fresh box. {w}"),
+            });
         }
     }
 
@@ -386,6 +580,10 @@ impl App {
     fn range_click(&mut self, hit: Hit) {
         let Some(rb) = self.range_box.as_mut() else { return };
         let mut spec = rb.spec;
+        // A new box: the spread was the old one's.
+        if matches!(hit, Hit::Preset(_) | Hit::Dist(_) | Hit::Slime(_) | Hit::Ground(_) | Hit::Squad(_) | Hit::Dummy) {
+            rb.spread = None;
+        }
         match hit {
             Hit::Panel => return,
             Hit::Setup => {
@@ -403,6 +601,7 @@ impl App {
                 return;
             }
             Hit::Trial => return self.range_trial(),
+            Hit::Series => return self.range_series(),
             Hit::Pin => return self.range_pin(),
             Hit::Unpin => {
                 rb.pin = None;
@@ -421,15 +620,39 @@ impl App {
         self.range_set(spec, false);
     }
 
-    fn range_trial(&mut self) {
-        let Some(spec) = self.range_box.as_ref().map(|rb| rb.spec) else { return };
+    pub(super) fn range_trial(&mut self) {
+        let Some(mut spec) = self.range_box.as_ref().map(|rb| rb.spec) else { return };
+        if let Some(seed) = self.series_stop() {
+            spec.seed = seed;
+        }
         self.range_set(spec, true);
         if let Some(rb) = self.range_box.as_mut() {
             rb.say(format!("Trial: {TRIAL:.0} s from the box's start"));
         }
     }
 
-    fn range_pin(&mut self) {
+    /// Trial x5 (F8): the Trial on each of `SERIES` at 4x, then the
+    /// spread. Again while one runs stops it.
+    pub(super) fn range_series(&mut self) {
+        let Some(spec) = self.range_box.as_ref().map(|rb| rb.spec) else { return };
+        if let Some(seed) = self.series_stop() {
+            return self.range_set(Spec { seed, ..spec }, false);
+        }
+        let was = (spec.seed, self.args.seed, self.fast);
+        if let Some(rb) = self.range_box.as_mut() {
+            rb.series = Some(Series { done: Vec::new(), was });
+            rb.spread = None;
+        }
+        // 100 game seconds: at 4x, 25 s.
+        self.fast = true;
+        self.args.seed = SERIES[0];
+        self.range_set(Spec { seed: SERIES[0], ..spec }, true);
+        if let Some(rb) = self.range_box.as_mut() {
+            rb.say(format!("Trial x5: the box on seeds 1 to {}, {TRIAL:.0} s each at 4x; F8 again stops it", SERIES.len()));
+        }
+    }
+
+    pub(super) fn range_pin(&mut self) {
         let gun = self.game.as_ref().map(|g| g.gun(0).title()).unwrap_or_default();
         // A names its cards too (the review, 2026-12-02: "A" could not
         // say which card set it was).
@@ -441,7 +664,10 @@ impl App {
         }
         let gear = if cards.is_empty() { draw::capital(&gun) } else { format!("{} + {}", draw::capital(&gun), cards.join(", ")) };
         let label = format!("{gear}; {}", rb.label());
-        rb.pin = Some(Pinned { tally: rb.tally.clone(), label });
+        let early = if rb.trial == Trial::Done { rb.early } else { None };
+        // A Trial x5's spread goes with it (kept until the gear changes).
+        let spread = rb.spread.clone().filter(|_| rb.series.is_none());
+        rb.pin = Some(Pinned { tally: rb.tally.clone(), label, early, spread });
         rb.say(if rb.trial == Trial::Done { "Pinned as A" } else { "Pinned as A (a running count; a Trial compares like with like)" });
     }
 
@@ -454,6 +680,7 @@ impl App {
         }
         match code {
             KeyCode::F5 => self.range_trial(),
+            KeyCode::F8 => self.range_series(),
             KeyCode::F6 => self.range_pin(),
             KeyCode::F7 => self.range_click(Hit::Reset),
             _ => return false,
@@ -502,6 +729,7 @@ impl App {
         let from_shop = self.armory_from_shop();
         let Some(g) = self.game.as_ref() else { return };
         let casts = g.rounds.casts_of(g, 0);
+        let cards = g.rounds.cards_of(g, 0);
         let gun = g.gun(0).title();
         let Some(rb) = self.range_box.as_mut() else { return };
         rb.hits.clear();
@@ -585,9 +813,11 @@ impl App {
             yy += 4.0 * u;
         }
         // The buttons.
-        let trial_on = matches!(rb.trial, Trial::Running);
+        let series_at = rb.series.as_ref().map(|se| se.done.len() + 1);
+        let trial_on = matches!(rb.trial, Trial::Running) && series_at.is_none();
         let row = [
             (if trial_on { format!("Trial {:.0} s", (TRIAL - rb.tally.secs).max(0.0)) } else { "Trial (F5)".into() }, Hit::Trial, trial_on),
+            (series_at.map_or("x5 (F8)".into(), |k| format!("x5: {k} of {}", SERIES.len())), Hit::Series, series_at.is_some()),
             (if rb.pin.is_some() { "Pin again (F6)".into() } else { "Pin as A (F6)".into() }, Hit::Pin, false),
             ("Reset (F7)".to_string(), Hit::Reset, false),
             ((if fast { "4x (Tab)" } else { "1x (Tab)" }).to_string(), Hit::Fast, fast),
@@ -612,11 +842,34 @@ impl App {
         // What is on show: live, a Trial, its result; and A.
         let t = &rb.tally;
         let a = rb.pin.as_ref().map(|p| &p.tally);
+        // A's time to clear beside this one's (improvement B, 12-02): how
+        // much faster, or that only one of them cleared the box.
+        let a_end = rb.pin.as_ref().map(|p| (p.early, p.tally.secs));
+        let plays = if paused { " (P plays on)" } else { "" };
         let state = match rb.trial {
-            Trial::Running => format!("Trial: {:.0} of {TRIAL:.0} s", t.secs.min(TRIAL)),
-            Trial::Done if rb.cleared() => format!("Trial result: box cleared in {:.1} s{}", t.secs, if paused { " (P plays on)" } else { "" }),
-            Trial::Done if rb.early == Some(Early::SquadDown) => format!("Trial result: squad down at {:.1} s{}", t.secs, if paused { " (P plays on)" } else { "" }),
-            Trial::Done => format!("Trial result, {TRIAL:.0} s{}", if paused { " (paused: P plays on)" } else { "" }),
+            Trial::Running if series_at.is_some() => format!("Trial x5: seed {} of {}, {:.0} of {TRIAL:.0} s, orders held", series_at.unwrap_or(1), SERIES.len(), t.secs.min(TRIAL)),
+            Trial::Running => format!("Trial: {:.0} of {TRIAL:.0} s, orders held", t.secs.min(TRIAL)),
+            Trial::Done if rb.cleared() => {
+                let vs = match a_end {
+                    Some((Some(Early::Cleared), s)) => {
+                        let d = 100.0 * (s - t.secs) / s.max(0.1);
+                        if d.abs() < 0.5 { ", as fast as A".into() } else if d > 0.0 { format!(", {d:.0}% faster than A") } else { format!(", {:.0}% slower than A", -d) }
+                    }
+                    Some((Some(Early::SquadDown), _)) => "; A's squad fell".into(),
+                    Some((None, _)) => "; A did not".into(),
+                    None => String::new(),
+                };
+                format!("{}: cleared in {:.1} s{vs}{plays}", if rb.last_seed { "Seed 5 of 5" } else { "Trial" }, t.secs)
+            }
+            Trial::Done => {
+                let which = if rb.last_seed { "Seed 5 of 5" } else { "Trial" };
+                let head = if rb.early == Some(Early::SquadDown) { format!("{which}: squad down at {:.1} s", t.secs) } else { format!("{which}, {TRIAL:.0} s") };
+                let vs = match a_end {
+                    Some((Some(Early::Cleared), s)) => format!("; A cleared in {s:.1} s"),
+                    _ => String::new(),
+                };
+                format!("{head}{vs}{plays}")
+            }
             _ => format!("Live, {:.0} s since the box started", t.secs),
         };
         if shows(yy, 18.0 * u) {
@@ -624,7 +877,14 @@ impl App {
             if let Some(p) = rb.pin.as_ref() {
                 let r = Rect::new(inner + iw * 0.56, yy, iw * 0.44, 18.0 * u);
                 c.rrect(Rect::new(r.x, r.y + 5.0 * u, 10.0 * u, 3.0 * u), 1.0 * u, PIN_INK);
-                c.text_fit(Weight::Medium, 11.0 * u, (r.x + 14.0 * u, yy + 13.0 * u), Align::Left, &format!("A: {}", p.label), r.w - 30.0 * u, theme::MUTED);
+                // How A ended first: the label (gear, box) runs long and is cut.
+                let how = match (&p.spread, p.early) {
+                    (Some(sp), _) => format!(" x5, cleared {} of {}", sp.cleared(), sp.0.len()),
+                    (None, Some(Early::Cleared)) => format!(", cleared in {:.1} s", p.tally.secs),
+                    (None, Some(Early::SquadDown)) => format!(", squad down at {:.1} s", p.tally.secs),
+                    (None, None) => String::new(),
+                };
+                c.text_fit(Weight::Medium, 11.0 * u, (r.x + 14.0 * u, yy + 13.0 * u), Align::Left, &format!("A{how}: {}", p.label), r.w - 30.0 * u, theme::MUTED);
                 c.text(Weight::SemiBold, 11.0 * u, (r.right(), yy + 13.0 * u), Align::Right, "x", if hover(r) { theme::TEXT } else { theme::FAINT });
                 rb.hits.push((Rect::new(r.right() - 14.0 * u, r.y, 14.0 * u, r.h), Hit::Unpin));
             }
@@ -633,29 +893,130 @@ impl App {
         // Headline tiles.
         let rate = |t: &FightTally| if rb.trial == Trial::Off { t.rate(5) } else { t.mean_rate() };
         let hit_rate = |t: &FightTally| tally::hits_each(t.hits(), t.fired());
-        let tiles: [(&str, String, Option<String>); 5] = [
+        let hits_each = |t: &FightTally| f64::from(t.hits()) / f64::from(t.fired().max(1));
+        // (name, the value, A's as printed, the change from A, which way
+        // is better: improvement B, a signed difference on each tile).
+        let tile = |name: &'static str, v: String, num: f64, av: Option<(String, f64)>, higher: Option<bool>| {
+            let vs = av.as_ref().map(|(_, n)| versus(num, *n, higher));
+            (name, v, av.map(|(w, _)| w), vs)
+        };
+        // Mid-Trial, the running counts meet A's at the same second (its
+        // first n whole seconds): against A's whole Trial, kills 5 s in
+        // read -14% in red for gear that went on to clear the box.
+        let n = if rb.trial == Trial::Running { t.seconds.len() } else { 0 };
+        let upto = |x: &FightTally, f: fn(&tally::Second) -> f64| x.seconds.iter().take(n).map(f).sum::<f64>();
+        let kills_of = |s: &tally::Second| f64::from(s.total());
+        let fired_of = |s: &tally::Second| f64::from(s.fired);
+        let hurt_of = |s: &tally::Second| f64::from(s.hp_lost);
+        // (B's number to compare, A's printed and its number.)
+        let count = |b_all: f64, a_all: fn(&FightTally) -> f64, f: fn(&tally::Second) -> f64| -> (f64, Option<(String, f64)>) {
+            match a {
+                Some(a) if n > 0 => (upto(t, f), Some((format!("{} ({n} s)", short(upto(a, f))), upto(a, f)))),
+                Some(a) => (b_all, Some((short(a_all(a)), a_all(a)))),
+                None => (b_all, None),
+            }
+        };
+        let a_rate = a.map(|a| {
+            let r = if n > 0 { upto(a, kills_of) / n.min(a.seconds.len()).max(1) as f64 } else { f64::from(a.mean_rate()) };
+            (short(r), r)
+        });
+        let (kb, ka) = count(t.total() as f64, |a| a.total() as f64, kills_of);
+        let (fb, fa) = count(f64::from(t.fired()), |a| f64::from(a.fired()), fired_of);
+        let (hb, ha) = count(f64::from(t.hp_lost), |a| f64::from(a.hp_lost), hurt_of);
+        let tiles = [
             // Outside a Trial the last 5 seconds, so say so: A's is always
             // its Trial's whole mean (the review, 2026-12-02).
-            (if rb.trial == Trial::Off { "Kills a second, last 5 s" } else { "Kills a second" }, short(f64::from(rate(t))), a.map(|a| short(f64::from(a.mean_rate())))),
-            ("Kills", short(t.total() as f64), a.map(|a| short(a.total() as f64))),
-            ("Shots", short(f64::from(t.fired())), a.map(|a| short(f64::from(a.fired())))),
-            ("Hits a shot", hit_rate(t), a.map(hit_rate)),
-            ("Health lost", short(f64::from(t.hp_lost)), a.map(|a| short(f64::from(a.hp_lost)))),
+            tile(if rb.trial == Trial::Off { "Kills a second, last 5 s" } else { "Kills a second" }, short(f64::from(rate(t))), f64::from(rate(t)), a_rate, Some(true)),
+            tile("Kills", short(t.total() as f64), kb, ka, Some(true)),
+            tile("Shots", short(f64::from(t.fired())), fb, fa, None),
+            // Neutral, as shots are: a blast hits less a shot and kills
+            // more, a pierce the other way round (the 12-02 film, Rifle
+            // against Standard blast: 0.45 hits a shot, -54%, and +123%
+            // kills a second).
+            tile("Hits a shot", hit_rate(t), hits_each(t), a.map(|a| (hit_rate(a), hits_each(a))), None),
+            tile("Health lost", short(f64::from(t.hp_lost)), hb, ha, Some(false)),
         ];
         let th = 50.0 * u;
         if shows(yy, th) {
             let tw = iw / tiles.len() as f32;
-            for (k, (name, v, av)) in tiles.iter().enumerate() {
+            for (k, (name, v, av, vs)) in tiles.iter().enumerate() {
                 let r = Rect::new(inner + k as f32 * tw, yy, tw - 4.0 * u, th - 4.0 * u);
                 c.rrect(r, 6.0 * u, [255, 255, 255, 14]);
                 c.text_fit(Weight::Medium, 10.0 * u, (r.x + 6.0 * u, r.y + 13.0 * u), Align::Left, name, r.w - 8.0 * u, theme::MUTED);
-                c.text_fit(Weight::SemiBold, 17.0 * u, (r.x + 6.0 * u, r.y + 32.0 * u), Align::Left, v, r.w - 8.0 * u, theme::TEXT);
+                let room = if vs.is_some() { r.w * 0.56 } else { r.w - 8.0 * u };
+                c.text_fit(Weight::SemiBold, 17.0 * u, (r.x + 6.0 * u, r.y + 32.0 * u), Align::Left, v, room, theme::TEXT);
+                // The change from A, green where it is better for the
+                // squad, red where worse, grey for neither (shots).
+                if let Some((words, better)) = vs {
+                    let ink = match better {
+                        Some(true) => theme::GOOD,
+                        Some(false) => theme::BAD,
+                        None => theme::MUTED,
+                    };
+                    c.text_fit(Weight::SemiBold, 11.0 * u, (r.right() - 5.0 * u, r.y + 31.0 * u), Align::Right, words, r.w * 0.42, ink);
+                }
                 if let Some(av) = av {
-                    c.text_fit(Weight::Medium, 10.0 * u, (r.right() - 5.0 * u, r.y + 42.0 * u), Align::Right, &format!("A {av}"), r.w - 8.0 * u, theme::FAINT);
+                    c.text_fit(Weight::Medium, 10.0 * u, (r.x + 6.0 * u, r.y + 43.0 * u), Align::Left, &format!("A {av}"), r.w - 8.0 * u, theme::FAINT);
                 }
             }
         }
         yy += th + 4.0 * u;
+        // The spread over seeds 1 to 5 (improvement A): the x5 under way
+        // or done, and A's if A was one. Low, middle and high kills a
+        // second and time to clear, and every seed's kills a second as a
+        // dot on one line, this gear above A.
+        let running = rb.series.as_ref().map(|se| Spread(se.done.clone()));
+        let mine = running.as_ref().or(rb.spread.as_ref()).filter(|sp| !sp.0.is_empty());
+        let theirs = rb.pin.as_ref().and_then(|p| p.spread.as_ref());
+        if mine.is_some() || theirs.is_some() || running.is_some() {
+            let rh = 15.0 * u;
+            let all = 16.0 * u + 2.0 * rh + if theirs.is_some() { 2.0 * 11.0 * u } else { 0.0 } + 30.0 * u;
+            if shows(yy, all) {
+                let cols = [0.0, 0.40, 0.60, 0.80];
+                let head = match (&running, mine) {
+                    (Some(sp), _) => format!("Trial x5, {} of {} seeds", sp.0.len(), SERIES.len()),
+                    (None, Some(sp)) => format!("Over seeds 1 to {}: cleared {} of {}", SERIES.len(), sp.cleared(), sp.0.len()),
+                    (None, None) => "This gear: no Trial x5 yet (F8)".into(),
+                };
+                c.text_fit(Weight::SemiBold, 12.0 * u, (inner, yy + 12.0 * u), Align::Left, &head, iw * 0.4 - 4.0 * u, theme::TEXT);
+                for (k, w) in ["Low", "Middle", "High"].iter().enumerate() {
+                    c.text(Weight::Medium, 10.0 * u, (inner + cols[k + 1] * iw, yy + 12.0 * u), Align::Left, w, theme::MUTED);
+                }
+                let mut ry = yy + 16.0 * u;
+                let rows = [
+                    ("Kills a second", mine.and_then(Spread::rates).map(|v| v.map(|x| short(f64::from(x)))), theirs.and_then(Spread::rates).map(|v| v.map(|x| short(f64::from(x))))),
+                    ("Time to clear", mine.and_then(Spread::clears), theirs.and_then(Spread::clears)),
+                ];
+                for (name, v, av) in &rows {
+                    c.text(Weight::Medium, 10.5 * u, (inner, ry + 11.0 * u), Align::Left, name, theme::MUTED);
+                    for k in 0..3 {
+                        let x0 = inner + cols[k + 1] * iw;
+                        let w = v.as_ref().map_or("-", |v| v[k].as_str());
+                        c.text_fit(Weight::SemiBold, 12.0 * u, (x0, ry + 11.5 * u), Align::Left, w, 0.2 * iw - 4.0 * u, theme::TEXT);
+                        if let Some(av) = av {
+                            c.text_fit(Weight::Medium, 10.0 * u, (x0, ry + rh + 8.0 * u), Align::Left, &format!("A {}", av[k]), 0.2 * iw - 4.0 * u, theme::FAINT);
+                        }
+                    }
+                    ry += rh + if av.is_some() { 11.0 * u } else { 0.0 };
+                }
+                // Every seed's kills a second: this gear's dots above A's.
+                let strip = Rect::new(inner + cols[1] * iw, ry + 3.0 * u, iw * (1.0 - cols[1]) - 4.0 * u, 18.0 * u);
+                let top = mine.iter().chain(theirs.iter()).flat_map(|sp| sp.0.iter().map(|s| s.rate)).fold(1.0f32, f32::max) * 1.1;
+                c.text_fit(Weight::Medium, 10.5 * u, (inner, strip.y + 12.0 * u), Align::Left, "Each seed, kills a second", iw * cols[1] - 4.0 * u, theme::MUTED);
+                c.rrect(Rect::new(strip.x, strip.y + strip.h / 2.0 - 0.5 * u, strip.w, 1.0 * u), 0.5 * u, [255, 255, 255, 24]);
+                for (sp, dy, ink) in [(theirs, 0.75, PIN_INK), (mine, 0.25, theme::ACCENT)] {
+                    let Some(sp) = sp else { continue };
+                    for one in &sp.0 {
+                        let cx = strip.x + strip.w * (one.rate / top).clamp(0.0, 1.0);
+                        let r = 3.5 * u;
+                        c.rrect(Rect::new(cx - r, strip.y + strip.h * dy - r, 2.0 * r, 2.0 * r), r, ink);
+                    }
+                }
+                c.text(Weight::Medium, 9.5 * u, (strip.x, strip.bottom() + 8.0 * u), Align::Left, "0", theme::FAINT);
+                c.text(Weight::Medium, 9.5 * u, (strip.right(), strip.bottom() + 8.0 * u), Align::Right, &short(f64::from(top)), theme::FAINT);
+            }
+            yy += all + 4.0 * u;
+        }
         // A chart's frame: its title and the plot's rect.
         let chart_h = 52.0 * u;
         let frame = |c: &mut Canvas, yy: &mut f32, name: &str, note: &str| -> Option<Rect> {
@@ -778,8 +1139,10 @@ impl App {
             c.text_fit(Weight::Medium, 10.5 * u, (inner, r.bottom() + 13.0 * u), Align::Left, &line, iw, theme::MUTED);
         }
         yy += rh + 4.0 * u;
-        // 7. A row per fused shot.
-        let slots: Vec<usize> = (0..CASTS).filter(|&k| t.casts[k].fired > 0 || a.is_some_and(|a| a.casts[k].fired > 0)).collect();
+        // 7. A row per fused shot this gear fired. (Not A's too: the rows
+        // show this round's numbers, and A's slot-0 plain shots read as a
+        // row of noughts named after the new cards.)
+        let slots: Vec<usize> = (0..CASTS).filter(|&k| t.casts[k].fired > 0).collect();
         let row_h = 17.0 * u;
         let cols_x = [0.0, 0.40, 0.53, 0.64, 0.76, 0.88];
         let head = ["Fused shot", "Shots", "Hits each", "Kills", "Bursts", "Flight"];
@@ -795,7 +1158,7 @@ impl App {
                 let ct = &t.casts[k];
                 c.rrect(Rect::new(inner, yy + 4.0 * u, 3.0 * u, 10.0 * u), 1.0 * u, cast_ink(k));
                 let cells = [
-                    cast_name(&casts, k),
+                    cast_name(&casts, &cards, k),
                     short(f64::from(ct.fired)),
                     tally::hits_each(ct.hits, ct.fired),
                     short(ct.kills as f64),
@@ -903,6 +1266,12 @@ mod tests {
         app.prepare();
         assert_eq!((app.camera.zoom, app.camera.x, app.camera.y), view, "F5 kept the view");
         assert_eq!(app.range_box.as_ref().unwrap().trial, Trial::Running);
+        // A Trial holds the player's orders (pick C).
+        {
+            use slime_mould::mould::larder_world::{Cmd, Order};
+            let g = app.game.as_mut().unwrap();
+            assert!(g.orders_held && !g.apply(Cmd::SquadOrder(0, Order::Move(30.0, 30.0))), "a Trial holds orders");
+        }
         // A few steps, then the armory opened and closed unchanged: the
         // Trial and its count stay.
         app.step_box(30);
@@ -920,6 +1289,18 @@ mod tests {
         let rb = app.range_box.as_ref().unwrap();
         assert_eq!((rb.trial, rb.tally.fired()), (Trial::Off, 0), "a fresh box");
         assert_eq!(app.args.range.as_ref(), Some(&more));
+        assert!(!app.game.as_ref().unwrap().orders_held, "no Trial, orders go");
+        // With A pinned, the next gear's Trial runs by itself (pick C).
+        app.step_box(60);
+        app.range_pin();
+        assert!(app.range_box.as_ref().unwrap().pin.is_some());
+        let offer = more.shop().iter().filter(|x| matches!(x.pick, slime_mould::mould::run::Pick::Offer(_))).nth(1).map(|x| x.pick).unwrap();
+        assert!(more.pick(offer));
+        app.range = Some(more);
+        app.close_armory();
+        let rb = app.range_box.as_ref().unwrap();
+        assert_eq!((rb.trial, rb.tally.fired()), (Trial::Running, 0), "new gear against A: its Trial at once");
+        assert!(app.game.as_ref().unwrap().orders_held);
     }
 
     /// The box starts with its squad on the line and its slime, the tally
@@ -964,5 +1345,56 @@ mod tests {
         assert_eq!(rb.spec.preset, Preset::Cord, "a switch starts the box again");
         assert_eq!(rb.pin.as_ref().map(|p| p.tally.total()), Some(kills), "with A kept");
         assert_eq!((rb.trial, rb.tally.total()), (Trial::Off, 0));
+    }
+
+    /// Trial x5 (improvement A, 2026-12-02): five boxes on seeds 1 to 5 at
+    /// 4x, no pause between them, then the spread, paused, with the box's
+    /// and the game's seeds and the speed as they were; F6 pins the spread
+    /// with A; F8 while it runs stops it.
+    #[test]
+    fn a_trial_x5_plays_five_seeds_and_keeps_their_spread() {
+        let Some((device, queue)) = super::super::bench::gpu() else { return };
+        let spec = Spec { dist: 10.0, squad: 6, seed: 9, ..Spec::default() };
+        let mut app = offscreen_box(spec, &Run::range(3), &device, &queue).unwrap();
+        assert_eq!(app.args.seed, 9);
+        app.range_series();
+        assert!(app.fast && app.args.seed == 1 && app.range_box.as_ref().unwrap().spec.seed == 1, "seed 1 at 4x");
+        let step = app.game.as_ref().map(|g| g.rules.frame_ticks as f32 / g.rules.tps as f32).unwrap();
+        let mut seeds = Vec::new();
+        for _ in 0..(5.0 * (TRIAL + 2.0) / step) as usize {
+            if app.paused {
+                break;
+            }
+            let s = app.range_box.as_ref().unwrap().spec.seed;
+            if seeds.last() != Some(&s) {
+                seeds.push(s);
+            }
+            app.step(step);
+            app.settle();
+            app.range_frame(step);
+        }
+        let rb = app.range_box.as_ref().unwrap();
+        let spread = rb.spread.clone().expect("a spread");
+        eprintln!("x5: {:?}", spread.0);
+        assert_eq!(seeds, vec![1, 2, 3, 4, 5], "one box a seed");
+        assert_eq!(spread.0.len(), 5);
+        assert!(spread.0.iter().any(|s| s.rate != spread.0[0].rate), "the seeds differ: {:?}", spread.0);
+        assert!(rb.series.is_none() && rb.trial == Trial::Done && app.paused, "paused on the fifth");
+        assert_eq!((app.args.seed, rb.spec.seed, app.fast), (9, 9, false), "seeds and speed as they were");
+        let [l, m, h] = spread.rates().unwrap();
+        assert!(l <= m && m <= h);
+        app.range_pin();
+        assert_eq!(app.range_box.as_ref().unwrap().pin.as_ref().and_then(|p| p.spread.clone()), Some(spread), "A keeps the spread");
+        // Stopped part way.
+        app.range_series();
+        for _ in 0..10 {
+            app.step(step);
+            app.settle();
+            app.range_frame(step);
+        }
+        app.range_series();
+        let rb = app.range_box.as_ref().unwrap();
+        assert!(rb.series.is_none() && rb.trial == Trial::Off && rb.spread.is_none(), "F8 again stops it");
+        assert_eq!((app.args.seed, rb.spec.seed, app.fast), (9, 9, false));
     }
 }

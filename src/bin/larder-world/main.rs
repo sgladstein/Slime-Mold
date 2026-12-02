@@ -1482,7 +1482,11 @@ impl App {
 
     /// A new round on the map named in `args` (or the noise world).
     fn start(&mut self) -> Result<(), String> {
-        self.save_replay();
+        // A gun range box replaced (F5, F7, new gear) is no round to
+        // replay: each wrote a replay file.
+        if self.range_box.is_none() {
+            self.save_replay();
+        }
         // The pause menu's picks that wait for a new round (2026-11-19).
         self.take_experiments();
         // A switch's window keys (`win:NAME`, the Experiments tab's picks
@@ -1849,6 +1853,9 @@ impl App {
         self.mission = if self.viewer.is_some() { None } else { mission.map(|m| Tracker::new(m, &game)) };
         // The range's panel keeps its pin and its Trial over a new box.
         self.range_box = boxed.map(|b| rangebox::RangeBox::restart(self.range_box.take(), b, &game));
+        // A Trial holds the player's orders (`Game::orders_held`, the
+        // range review's pick C, 2026-12-02); set after the box's own.
+        game.orders_held = self.range_box.as_ref().is_some_and(rangebox::RangeBox::holds_orders);
         self.run_tally = boxed.is_none().then(|| slime_mould::mould::larder_world::tally::FightTally::new(&game));
         self.mission_sec = 0;
         let e = &game.world.e;

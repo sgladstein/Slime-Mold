@@ -744,7 +744,22 @@ ends when the squad falls, the armory closed unchanged keeps the numbers,
 F5 and F7 keep the camera on the same box and wait under the pause menu,
 and the panel and meter print hits a shot (Pierce and Split hit more than
 once). `FightTally` starts again from where the game's counters run back
-(a new `Rounds` mid-planet) and rebases while a result is up. Design
+(a new `Rounds` mid-planet) and rebases while a result is up. With A
+pinned, each headline tile shows its signed change from A and A's number
+under it, green or red where more is better or worse (kills a second,
+kills, health lost) and grey where it can go either way (shots, hits a
+shot: a blast hits less and kills more), and the result line gives both
+times to clear ("cleared in 11.0 s, 13% slower than A", or which one
+cleared); the shot table lists only this gear's fused shots (his pick of
+the review's improvements, 2026-12-02 01:30Z, B first). Trial x5 (F8)
+plays the Trial on box and game seeds 1 to 5 in a row at 4x, then shows
+low, middle and high kills a second and time to clear with a dot a seed,
+A's beside them when A was a x5 too (F6 pins the spread); the seeds and
+speed go back after, and any other restart stops it. With A pinned,
+closing the armory on new gear runs its Trial at once (a x5 when A was
+one), and every Trial holds the player's orders (`Game::orders_held`:
+`Game::apply` refuses each `Cmd`), so the two sides fight alike; mid-Trial
+the count tiles meet A at the same second. Design
 doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
 
 **The run's live meter** (2026-12-01, the same design, agreed 21:01Z):
