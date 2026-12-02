@@ -996,6 +996,32 @@ the doc's order" (card 00:28Z):
    (`herald_feeler`: a fat rope toward the nearest soldier through the
    tell and `HERALD_FEELER_FOR` 1.5 s of the pulse; rig the planet-1 one
    with `boss_kind=2 boss_herald_every=6 centre=240,125,5 at=35..40`).
+   12-02 evening (#1122 merged; this branch's PR after it): Scott's
+   card 21:24Z, an eighth kind, the **Siege** (`BossKind::Siege` = 8,
+   `kinds[7]`, `boss_siege`, from depth 3; `lump_looks` shows it as a
+   Mortar, `BossKind::look`, the word has 3 bits): stands off past the
+   guns (`siege_shy`, `shy_of`), lobs at buildings (`siege_targets`, the
+   squad once none is left, `siege_things`) from `siege_lob` 50 past
+   the guns every `siege_every` 6 s, over walls: its shell lump has
+   `big::LUMP_LOFT` (engine `fly`: a lofted flung walker skips
+   `wall_between` and passes wall cells) and its clear-band check uses
+   `open_ground` (walls' cells open). Rig: Wrecker rig + `boss_kind=8
+   turret=120,140 turret=105,160 wall=150,112,150,168
+   centre=185,130,4 at=35..38`. Scott 21:28Z, pouncer balls up in the
+   air: Leap/hop lumps carry `LUMP_HOME` (a flung member heads for the
+   lump's aim at a pace that lands it as its flight ends). Scott
+   21:39Z, burrower truly under: `big::LUMP_UNDER` on the buried lump;
+   engine `fate` turns each ground member into a flung walker with its
+   timer held at `UNDER_TT`, `fly` slides the body from its centre to
+   its aim at haste x `UNDER_PACE` 0.2 (under rock, crystals, water and
+   walls too), `lumpsum` still counts them; they land once the bit is
+   gone (or once out of rock). Off the cells' count, missed by shots and
+   blasts, no trail, bites or eating. No re-form while down; the
+   eruption splash waits a second (they land first). `set_lump` turns
+   the GPU's life states on for it. Test
+   `a_buried_lump_travels_under_and_lands`. Planet-1 rig: `boss_kind=3
+   boss_burrow=3` dives at 22 s, 8 s down, rises on the squad at 30 s.
+   Look's #1129 hides a buried body (reads move 3).
 
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
