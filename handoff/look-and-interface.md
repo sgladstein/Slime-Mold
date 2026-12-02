@@ -49,8 +49,15 @@ surge and tendril are shell lumps, but strung out they never packed past
 448 B, 1 for every shell lump) lowers the cover gates to `LUMP_THIN`. The
 herald's tell before each surge is its move 1 (already wired). The Siphon
 could not be filmed: three runs, no tendril thrown (sent to the behaviour
-thread). Next: skins (Scott's order, last), then the adversarial review he
-asked for once all the look work is done.
+thread). Skins (12-02, the last of Scott's order): `boss_skin` in
+`lump_here`, static patterns in the body's frame (radius from
+`lump_radius`), faded in over `SKIN_ZOOM` (8 to 11 pixels a cell), not on
+shell lumps; seams darken albedo and dim the core glow (`SKIN_SEAM_GLOW`:
+by albedo alone ink and mortar showed nothing), spots glow in the core
+colour, relief adds to `pack`. Features under 1.5 cells vanish (the lump
+values are blended off coarse cells). Bends rule 1 (drawn, not walkers).
+Next: the adversarial review Scott asked for once all the look work is
+done.
 
 ## State (2026-11-28): one thread again
 

@@ -56,3 +56,9 @@ Built: the Herald's surge in its colour (12-02). `herald-look-strip.jpg`
 members barely closed on the squad (median 157 to 126 units from it over
 3 s), so at the squad the slime stays the sheet's orange.
 
+Built: skins (12-02). `skins-z12.jpg` (left to right: hunter plates,
+burrower rings, siphon veins, herald rings, mortar vent and pocks, roller
+spiral; run 1795106014:2, each `boss_kind`, 26 s, zoom 12) and
+`skins-z6-hunter.jpg` (the hunter at zoom 6: no skin). Static, no clock:
+the mock-up's beating and turning patterns moved on their own.
+
