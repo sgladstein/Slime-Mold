@@ -234,9 +234,32 @@ fn boss_tell<W: slime_mould::mould::larder_world::World>(g: &Game<W>, b: &slime_
     let tps = g.rules.tps as f32;
     let now = g.world.ticks();
     let ramp = |left: f32, span: f32| if left < 0.0 || left > span { 0.0 } else { let x = 1.0 - left / span; x * x * (3.0 - 2.0 * x) };
+    // Out over `TELL_OUT` once the move it warned of starts (the review,
+    // 12-02: it dropped from full to nothing in one frame as a crouch
+    // became a leap, a wind-up a roll, a herald's swell its pulse). A
+    // leap, roll and pulse all start at `Boss::pounced`.
+    let out = |since: u64| (1.0 - since as f32 / (TELL_OUT * tps).max(1.0)).max(0.0);
+    if code & 1 << 8 == 0 && (code >> 9) & 3 == 2 {
+        return out(now.saturating_sub(b.pounced));
+    }
     match b.phase {
-        BossPhase::Gather => ramp(g.rules.boss.gather - now.saturating_sub(b.born) as f32 / tps, TELL_GATHER),
-        BossPhase::Sit(_, last) if b.kind == BossKind::Mortar && last > 0 => ramp(g.rules.boss.lob_every - now.saturating_sub(last) as f32 / tps, TELL_LOB),
+        // Only a body that sets off at the squad (a pouncer, a roller):
+        // a herald, a siphon and a burrower leave their gather to wander,
+        // drain and dig, and a warning before nothing that hurts was an
+        // effect bigger than its damage (the review, 12-02). A mortar
+        // warns before each throw instead.
+        BossPhase::Gather if matches!(b.kind, BossKind::Hunter | BossKind::Pinwheel) => ramp(g.rules.boss.gather - now.saturating_sub(b.born) as f32 / tps, TELL_GATHER),
+        // Out over `TELL_OUT` as it sets off, as after a move's tell.
+        _ if matches!(b.kind, BossKind::Hunter | BossKind::Pinwheel) => {
+            let left = now.saturating_sub(b.born) as f32 / tps - g.rules.boss.gather;
+            if (0.0..TELL_OUT).contains(&left) { 1.0 - left / TELL_OUT } else { 0.0 }
+        }
+        // A mortar's tell before each throw is its move 1 (above): a ramp
+        // here over a longer 1.2 s climbed to 0.07, dropped to 0 as the
+        // move began and climbed again (the review, 12-02). Not faded out
+        // after its throw: a sit's `last` is also set on the step it sits
+        // down (`round_errand`), where a fade would flash the full tell;
+        // the shell it throws carries the eye on instead.
         _ => 0.0,
     }
 }
@@ -257,11 +280,29 @@ fn boss_bury<W: slime_mould::mould::larder_world::World>(g: &Game<W>, b: &slime_
         _ => 0.0,
     }
 }
-/// The tell's length before a body leaves its gather, and before a
-/// mortar's throw, game seconds (the behaviour thread's roster: a 2-3 s
-/// tell, a mortar's 1 s swell).
+/// A boss lump's centre as drawn: the world's readout is a whole cell plus
+/// a half (its sums divided as integers), so a moving body stepped a cell
+/// at a time and one sat on a cell's edge flipped between two each frame,
+/// and its skin, shadow and front shook with it (the review, 12-02). Eased
+/// toward the readout within `EASE_SNAP` cells; a jump past that (a leap,
+/// a lump taken by another body) is taken at once.
+fn ease_lump_at(was: Option<(f32, f32)>, now: (f32, f32)) -> (f32, f32) {
+    match was {
+        Some(w) if (now.0 - w.0).hypot(now.1 - w.1) <= EASE_SNAP => (w.0 + (now.0 - w.0) * EASE_RATE, w.1 + (now.1 - w.1) * EASE_RATE),
+        _ => now,
+    }
+}
+const EASE_SNAP: f32 = 2.5;
+/// How long thrown slime takes to lose its boss's colour, game seconds.
+const SHELL_FADE: f32 = 0.5;
+const EASE_RATE: f32 = 0.3;
+
+/// The tell's length before a body leaves its gather, game seconds (the
+/// behaviour thread's roster: a 2-3 s tell).
 const TELL_GATHER: f32 = 2.5;
-const TELL_LOB: f32 = 1.2;
+/// How long the tell takes to go out once the move it warned of starts,
+/// game seconds.
+const TELL_OUT: f32 = 0.3;
 
 /// Members a cell of a held mini-boss's body (a hunter of 420 is about
 /// 25 x 35 cells, 0.5 to 0.6 a cell: `LUMP_N` in `view.wgsl`), for the
@@ -1043,6 +1084,9 @@ struct App {
     /// Each crystal's charge at the start (for the hover's share left).
     charge0: Vec<f32>,
     view: Option<View>,
+    /// Each boss lump's centre as drawn, eased frame to frame
+    /// (`ease_lump_at`).
+    lump_at: [Option<(f32, f32)>; slime_mould::world::view::MAX_LUMPS],
     camera: Camera,
     controls: Controls,
     /// The squad mode's input (`mode=squads`), None in the RTS round.
@@ -1385,6 +1429,7 @@ impl App {
             game: None,
             charge0: Vec::new(),
             view: None,
+            lump_at: [None; slime_mould::world::view::MAX_LUMPS],
             camera: Camera::new((512, 320), (1280, 800)),
             controls: Controls::new(0),
             sq: None,
@@ -2896,7 +2941,13 @@ impl App {
             // a boss's `centre` (kept once a game second): a pouncer's leap
             // lasts about a second, so its shadow stayed where it set off
             // (the mini-boss look thread, 2026-12-02).
-            let now_at = g.world.lumps();
+            let raw_at = g.world.lumps();
+            let mut now_at = [None; slime_mould::world::view::MAX_LUMPS];
+            for (k, r) in raw_at.iter().enumerate().take(now_at.len()) {
+                let eased = r.map(|(x, y, _)| ease_lump_at(self.lump_at[k], (x, y)));
+                self.lump_at[k] = eased;
+                now_at[k] = eased;
+            }
             let mut lumps = [LumpBody::default(); slime_mould::world::view::MAX_LUMPS];
             for b in g.bosses.live.iter().chain(g.bosses.fading.iter().map(|f| &f.0)) {
                 let code = looks.get(b.lump).copied().unwrap_or(0);
@@ -2925,11 +2976,15 @@ impl App {
                     let lift = if leaping && code & 1 << 8 == 0 && (code >> 9) & 3 == 2 { (std::f32::consts::PI * ((code >> 11) & 31) as f32 / 31.0).sin() } else { 0.0 };
                     let radius = (b.members as f32 / (std::f32::consts::PI * LUMP_DENSITY)).sqrt();
                     let bury = boss_bury(g, b, code);
-                    let at = now_at.get(b.lump).copied().flatten().map_or(b.centre, |(x, y, _)| (x, y));
+                    let at = now_at.get(b.lump).copied().flatten().unwrap_or(b.centre);
                     // A roller in its roll (the behaviour thread's step 3,
                     // `BossPhase::Roll`): the way to the point it rolls for.
                     let dir = match b.phase {
-                        slime_mould::mould::larder_world::BossPhase::Roll(to, _) if remain >= 1.0 => (to.0 - at.0, to.1 - at.1),
+                        // None once within its body of that point: the
+                        // phase changes once a game second, and past `to`
+                        // the way pointed back, so the burn lit its back
+                        // (the review, 12-02).
+                        slime_mould::mould::larder_world::BossPhase::Roll(to, _) if remain >= 1.0 && (to.0 - at.0).hypot(to.1 - at.1) > radius.max(4.0) => (to.0 - at.0, to.1 - at.1),
                         _ => (0.0, 0.0),
                     };
                     *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius, bury, dir, thin: 0.0 };
@@ -2949,9 +3004,13 @@ impl App {
                     (_, Some(l)) => l,
                     (k, None) => kind_look(k),
                 };
-                let at = now_at.get(sh.lump).copied().flatten().map_or(sh.target, |(x, y, _)| (x, y));
+                let at = now_at.get(sh.lump).copied().flatten().unwrap_or(sh.target);
+                // Out over its last `SHELL_FADE`: dropped from `shells`
+                // at `until`, its colour popped back to the slime's in one
+                // frame (the review, 12-02).
+                let left = sh.until.saturating_sub(g.world.ticks()) as f32 / (SHELL_FADE * g.rules.tps as f32).max(1.0);
                 if let Some(l) = lumps.get_mut(sh.lump) {
-                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0), thin: 1.0 };
+                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain: left.clamp(0.0, 1.0), fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0), thin: 1.0 };
                 }
             }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its
