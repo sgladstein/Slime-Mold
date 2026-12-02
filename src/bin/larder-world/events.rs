@@ -48,6 +48,10 @@ impl ApplicationHandler for App {
         canvas.ui = UiSize { user: ui_user(), dpi: window.scale_factor() as f32 };
         self.canvas = Some(canvas);
         self.canvas_pass = Some(CanvasPass::new(pixels.device(), pixels.queue()));
+        // The field notes' own pictures (discovery 2), for the Record page.
+        if let Some(cp) = self.canvas_pass.as_ref() {
+            super::field_notes::load_pictures(cp);
+        }
         self.blit = Some(blit::Blit::new(pixels.device(), pixels.render_texture_format()));
         self.gpu = Some((pixels.device().clone(), pixels.queue().clone()));
         self.pixels = Some(pixels);

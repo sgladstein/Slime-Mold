@@ -659,6 +659,10 @@ pub struct Met {
     pub said: String,
     /// Its cell in the stills' sheet (`Canvas::still`).
     pub still: Option<u32>,
+    /// A picture of the player's own in the live rows, drawn over `still`
+    /// (a field note's cut where it was found: place, width, height;
+    /// `Canvas::live_cut`).
+    pub live: Option<(u32, u32, u32)>,
     pub met: bool,
     /// Planets won with it there, and planets it won.
     pub beaten: u32,
@@ -3092,9 +3096,10 @@ impl StartMenu {
                     told = Some(i);
                 }
                 let pic = Rect::new(tile.x + 4.0 * s, tile.y + 4.0 * s, tile.w - 8.0 * s, ph);
-                match m.still {
-                    Some(cell) => c.still(pic, 7.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
-                    None => {
+                match (m.live, m.still) {
+                    (Some((slot, w, h)), _) => c.live_cut(pic, 7.0 * s, slot, (w, h), 255),
+                    (None, Some(cell)) => c.still(pic, 7.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
+                    (None, None) => {
                         // A blank field note: no picture, its known side.
                         c.rrect(pic, 7.0 * s, [18, 21, 25, 255]);
                         if m.group == 3 {
@@ -3135,9 +3140,10 @@ impl StartMenu {
         self.glass(pane, c, s);
         let px = pane.x + 18.0 * s;
         let pic = Rect::new(px, pane.y + 18.0 * s, big / ratio, big);
-        match m.still {
-            Some(cell) => c.still(pic, 10.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
-            None => c.rrect(pic, 10.0 * s, [18, 21, 25, 255]),
+        match (m.live, m.still) {
+            (Some((slot, w, h)), _) => c.live_cut(pic, 10.0 * s, slot, (w, h), 255),
+            (None, Some(cell)) => c.still(pic, 10.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
+            (None, None) => c.rrect(pic, 10.0 * s, [18, 21, 25, 255]),
         }
         let mut y = pic.bottom() + 34.0 * s;
         c.text_fit(Weight::SemiBold, 19.0 * s, (px, y), Align::Left, &m.name, tw2, if m.met { TEXT } else { [150, 158, 168, 255] });

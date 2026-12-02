@@ -471,6 +471,11 @@ pub(super) fn offscreen(args: Args, screen: (u32, u32), device: &wgpu::Device, q
     // The UI size `ui=` gave (100% in the tests, which never set it).
     app.canvas.as_mut().unwrap().ui.user = ui_user();
     app.canvas_pass = Some(CanvasPass::new(device, queue));
+    // Field notes' saved pictures, as the window loads them (a film of
+    // `menu=notes` with `LARDER_SETTINGS` beside some shows them).
+    if let Some(cp) = app.canvas_pass.as_ref() {
+        super::field_notes::load_pictures(cp);
+    }
     app.gpu = Some((device.clone(), queue.clone()));
     // The slime viewer's look (`viewer=`); nothing in other films.
     app.apply_look_tweaks();
