@@ -1,0 +1,71 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+league-save path=D:/slime-moves7-out/moves7/saves/5-15-fair/league-5-15-fair-060s.sav at=60.0 bytes=77300560 save_ms=188
+league-save path=D:/slime-moves7-out/moves7/saves/5-15-fair/league-5-15-fair-090s.sav at=90.0 bytes=78603165 save_ms=180
+league-save path=D:/slime-moves7-out/moves7/saves/5-15-fair/league-5-15-fair-120s.sav at=120.0 bytes=80326776 save_ms=180
+league-save path=D:/slime-moves7-out/moves7/saves/5-15-fair/league-5-15-fair-150s.sav at=150.0 bytes=81383662 save_ms=182
+league-save path=D:/slime-moves7-out/moves7/saves/5-15-fair/league-5-15-fair-180s.sav at=180.0 bytes=81046626 save_ms=182
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1 curve=3.55 walkers=2.54 depth=5 seed=15 planet_seed=7704039326490822959 tier=swarmer pip=fair how=open ended=open won=0 stars=0 secs=600.1 stall=20 origin=1004/1004:2:1 killed=79425 turret_killed=0 mortar_killed=0 mould=15762 start_mould=61932 peak_mould=66282 alive=66 peak_alive=67 min_alive=4 bought=66 bank=25 income=35858 pumped=14833 harvested=22263 lost_buildings=6 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=25 t_out=424 t_build=53 t_back=99 t_rush=0 t_regroup=0 t_burnt=99 t_cool=0 tools=0/0/0/0 drops=3/5/0/132/20/0 at150=10722/47200/27 at300=28356/45584/52 at600=79424/15762/66 wall=34 marks=30:137/65272/7/210,60:3517/65805/11/239,90:7290/54327/15/35,120:8720/48698/20/78,150:10193/46751/25/285,180:11724/47992/30/251,210:14150/48559/35/386,240:15724/50425/40/287,270:20132/49116/45/67,300:22750/49350/50/201,330:48089/25329/55/420,360:52181/21757/60/557,390:55184/18701/63/312,420:57752/18115/66/492,450:59900/18607/63/686,480:64578/16650/64/680,510:66422/18504/65/265,540:72197/15258/65/629,570:75221/15965/66/192,600:78889/15798/66/20 fell=30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0,330:0/0/0,360:0/0/0,390:0/0/0,420:0/0/0,450:4/4/0,480:4/4/0,510:4/4/0,540:4/4/0,570:4/4/0,600:4/4/0 fell_end=4 bitten_end=4 burned_end=0 starfall_end=0 blasted_end=0 late=1 stand=0:2:4:4:4 rest=- waves=7/7 heap=55 peak_heap=251 think=85/0/50/470/0/0:10 fight=0/529/26/46/0 t_bot=1.0 t_step=29.5 gpu_wait=14.6 read_wait=0.5 reads=7828 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.89/hp/hp gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.89:Split+Rate+Range+torch.needle
+--- stderr ---
+head start: the slime grew 11 s alone in 0.3 s
+STRAT t 0 build mould 61932 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 63944 soldiers 5 hp 1.00 bank 1 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 20 out mould 65401 soldiers 7 hp 0.95 bank 279 killed 165 turret 0 pumps 1 buildings 1
+STRAT t 30 out mould 66171 soldiers 8 hp 0.80 bank 143 killed 1030 turret 0 pumps 1 buildings 1
+STRAT t 40 out mould 65950 soldiers 10 hp 0.77 bank 362 killed 2431 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 65725 soldiers 11 hp 0.79 bank 272 killed 3712 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 65552 soldiers 12 hp 0.81 bank 253 killed 4855 turret 0 pumps 1 buildings 1
+STRAT t 70 out mould 65164 soldiers 13 hp 0.60 bank 107 killed 6113 turret 0 pumps 1 buildings 1
+STRAT t 80 out mould 53509 soldiers 15 hp 0.62 bank 104 killed 7363 turret 0 pumps 1 buildings 1
+STRAT t 90 out mould 49550 soldiers 17 hp 0.68 bank 171 killed 8208 turret 0 pumps 1 buildings 1
+STRAT t 100 out mould 48860 soldiers 18 hp 0.70 bank 148 killed 8551 turret 0 pumps 1 buildings 1
+STRAT t 110 out mould 48637 soldiers 20 hp 0.74 bank 147 killed 8734 turret 0 pumps 1 buildings 1
+STRAT t 120 out mould 48222 soldiers 22 hp 0.84 bank 363 killed 9264 turret 0 pumps 1 buildings 1
+STRAT t 130 out mould 46731 soldiers 23 hp 0.85 bank 240 killed 9783 turret 0 pumps 1 buildings 1
+STRAT t 140 out mould 46740 soldiers 25 hp 0.87 bank 354 killed 10218 turret 0 pumps 1 buildings 1
+STRAT t 150 back mould 47200 soldiers 27 hp 0.87 bank 296 killed 10722 turret 0 pumps 1 buildings 1
+STRAT t 160 back mould 47534 soldiers 28 hp 0.91 bank 80 killed 11305 turret 0 pumps 1 buildings 1
+STRAT t 170 out mould 47997 soldiers 30 hp 0.90 bank 320 killed 11771 turret 0 pumps 1 buildings 1
+STRAT t 180 out mould 48509 soldiers 32 hp 0.91 bank 52 killed 12297 turret 0 pumps 1 buildings 1
+STRAT t 190 out mould 48474 soldiers 33 hp 0.88 bank 234 killed 13173 turret 0 pumps 1 buildings 1
+STRAT t 200 back mould 48518 soldiers 35 hp 0.88 bank 455 killed 14217 turret 0 pumps 2 buildings 2
+STRAT t 210 back mould 49248 soldiers 37 hp 0.85 bank 183 killed 14551 turret 0 pumps 3 buildings 3
+STRAT t 220 out mould 49881 soldiers 38 hp 0.84 bank 20 killed 15019 turret 0 pumps 3 buildings 3
+STRAT t 230 out mould 49408 soldiers 40 hp 0.84 bank 441 killed 16837 turret 0 pumps 3 buildings 3
+STRAT t 240 out mould 48936 soldiers 42 hp 0.89 bank 261 killed 18508 turret 0 pumps 3 buildings 3
+STRAT t 250 out mould 48818 soldiers 43 hp 0.89 bank 207 killed 19500 turret 0 pumps 3 buildings 3
+STRAT t 260 out mould 48988 soldiers 45 hp 0.90 bank 191 killed 20286 turret 0 pumps 3 buildings 3
+STRAT t 270 out mould 49075 soldiers 47 hp 0.91 bank 436 killed 21395 turret 0 pumps 3 buildings 3
+STRAT t 280 out mould 48813 soldiers 48 hp 0.91 bank 34 killed 22446 turret 0 pumps 3 buildings 3
+STRAT t 290 out mould 49261 soldiers 50 hp 0.91 bank 290 killed 22878 turret 0 pumps 3 buildings 3
+STRAT t 300 out mould 45584 soldiers 52 hp 0.87 bank 270 killed 28356 turret 0 pumps 3 buildings 3
+STRAT t 310 out mould 29216 soldiers 53 hp 0.86 bank 3 killed 45421 turret 0 pumps 3 buildings 3
+STRAT t 320 out mould 25120 soldiers 55 hp 0.86 bank 465 killed 48185 turret 0 pumps 3 buildings 3
+STRAT t 330 out mould 23730 soldiers 57 hp 0.85 bank 290 killed 49116 turret 0 pumps 3 buildings 3
+STRAT t 340 back mould 23328 soldiers 58 hp 0.85 bank 79 killed 50343 turret 0 pumps 3 buildings 3
+STRAT t 350 out mould 21608 soldiers 60 hp 0.85 bank 607 killed 52328 turret 0 pumps 3 buildings 3
+STRAT t 360 out mould 19799 soldiers 62 hp 0.85 bank 363 killed 53793 turret 0 pumps 3 buildings 3
+STRAT t 370 out mould 18810 soldiers 62 hp 0.84 bank 421 killed 54718 turret 0 pumps 3 buildings 3
+STRAT t 380 out mould 18725 soldiers 63 hp 0.84 bank 427 killed 55201 turret 0 pumps 3 buildings 3
+STRAT t 390 out mould 19004 soldiers 65 hp 0.84 bank 551 killed 56031 turret 0 pumps 3 buildings 3
+STRAT t 400 out mould 18415 soldiers 66 hp 0.83 bank 547 killed 56976 turret 0 pumps 2 buildings 2
+STRAT t 410 out mould 18076 soldiers 67 hp 0.83 bank 571 killed 57794 turret 0 pumps 2 buildings 2
+STRAT t 420 build mould 17498 soldiers 63 hp 0.82 bank 445 killed 59290 turret 0 pumps 2 buildings 2
+STRAT t 430 build mould 18043 soldiers 63 hp 0.81 bank 444 killed 59488 turret 0 pumps 2 buildings 2
+STRAT t 440 home mould 18658 soldiers 63 hp 0.83 bank 716 killed 59941 turret 0 pumps 2 buildings 2
+STRAT t 450 out mould 19052 soldiers 64 hp 0.83 bank 234 killed 60597 turret 0 pumps 1 buildings 1
+STRAT t 460 out mould 17064 soldiers 64 hp 0.83 bank 571 killed 63335 turret 0 pumps 1 buildings 1
+STRAT t 470 out mould 16718 soldiers 64 hp 0.82 bank 692 killed 64651 turret 0 pumps 1 buildings 1
+STRAT t 480 out mould 17007 soldiers 64 hp 0.82 bank 74 killed 65330 turret 0 pumps 1 buildings 1
+STRAT t 490 out mould 17582 soldiers 65 hp 0.82 bank 174 killed 65783 turret 0 pumps 1 buildings 1
+STRAT t 500 out mould 18586 soldiers 65 hp 0.82 bank 277 killed 66550 turret 0 pumps 1 buildings 1
+STRAT t 510 out mould 18296 soldiers 65 hp 0.81 bank 398 killed 68321 turret 0 pumps 1 buildings 1
+STRAT t 520 out mould 15810 soldiers 65 hp 0.81 bank 520 killed 71071 turret 0 pumps 1 buildings 1
+STRAT t 530 out mould 15338 soldiers 65 hp 0.81 bank 641 killed 72207 turret 0 pumps 1 buildings 1
+STRAT t 540 back mould 15766 soldiers 65 hp 0.81 bank 13 killed 72887 turret 0 pumps 1 buildings 1
+STRAT t 550 back mould 16096 soldiers 66 hp 0.77 bank 113 killed 74119 turret 0 pumps 1 buildings 1
+STRAT t 560 out mould 16028 soldiers 66 hp 0.77 bank 201 killed 75252 turret 0 pumps 1 buildings 1
+STRAT t 570 build mould 16217 soldiers 66 hp 0.76 bank 151 killed 76541 turret 0 pumps 1 buildings 1
+STRAT t 580 build mould 16215 soldiers 66 hp 0.76 bank 19 killed 77168 turret 0 pumps 1 buildings 1
+STRAT t 590 build mould 15554 soldiers 66 hp 0.76 bank 20 killed 79046 turret 0 pumps 1 buildings 1
+STRAT t 600 back mould 15762 soldiers 66 hp 0.75 bank 26 killed 79424 turret 0 pumps 1 buildings 1
+--- rc=0
