@@ -37,7 +37,9 @@ WON = "--won" in sys.argv
 # the commander for attacking: on the food-sized slime (#1052), which
 # regrows what the squad kills, it spent 69% of its time in Attack (75% in
 # the games it lost) and won 3 or 4 of 34 capped games on steps 5-8.
-VALUE = sys.argv[sys.argv.index("--value") + 1] if "--value" in sys.argv else None
+# Set from the command line in `__main__` only: learn.py imports this file
+# under learn_moves.py, whose own `--value` takes no folder.
+VALUE = None
 _V = None
 
 
@@ -138,4 +140,6 @@ def main(a):
 
 
 if __name__ == "__main__":
+    if "--value" in sys.argv:
+        VALUE = sys.argv[sys.argv.index("--value") + 1]
     main(sys.argv[1:])

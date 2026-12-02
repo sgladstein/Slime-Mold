@@ -191,6 +191,12 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   Refit after each explore run: `python3 -I research/posture-value/fit.py
   OBSDIR` (held-out report), `--hold 99 --out .../weights.txt` (all rows),
   then fix the test row in `posture_values_match_the_fit`.
+  **Food slime (12-02):** in lost games on steps 5-8 the commander
+  attacks 81% of the time (59% in won games); `fit.py --value FOOD_OBS`
+  (#1102) scores explored postures by the change in P(won) - P(lost)
+  instead of slime cut. explore3 (`explore=0.3` with the plan's learn on,
+  86e50b6d, steps 5-8, seeds 4-12) is the data; main vs nolearn on the
+  food slime follows it on the PC.
   Curve 86b8401d (#990 on main, 216 games, main vs nolearn): 58 wins
   each, differing pairs 6:6. Time shares barely moved (attack 36% vs
   37%, mop 31% vs 28%): the learned picks change little and win nothing.
@@ -305,8 +311,17 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   46757153382): 496 moments, held out by game 286/175 against the plan and
   234/164 against the best fixed move. On moves4's moments alone nothing
   beat the mover's play (all near 50/50). Curve arms `mover` (0.01, fires
-  on about 85% of moments) and `mover3` (0.03, about 40%) against `main`
-  decide whether it goes on again.
+  on about 85% of moments) and `mover3` (0.03, about 40%) against `main`:
+  c1d34db1 steps 5-8, mover wiped 28 of 34 against main's 18, so it stays
+  off. Cause: the drill's win model was fitted on moves3's 42 games and
+  barely counted lost soldiers; on 717 curve games the edge vanishes.
+  `learn_moves.py --value` (#1100) scores by P(won) - P(lost)
+  (`learn.value_model`); fit it on hundreds of whole curve games, never a
+  drill's. **Repeats (12-02, moves5, REPS=3,
+  `research/drills/repeats.py ROWS OBS`):** about 60% of one branch's
+  score is repeat noise (r 0.37 between repeats); the best move is worth
+  +0.10 a moment on fresh repeats. `branch_obs` now keeps every repeat and
+  the learners average them; moves6 (REPS=2, seeds 15-16) is the next fit.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
