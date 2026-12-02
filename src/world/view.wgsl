@@ -2172,7 +2172,7 @@ const CORE_FLORA_GLOW: vec3<f32> = vec3<f32>(36.0, 8.0, 44.0);
 // members a cell the sharp window holds about one member, so the ratio is
 // shot noise: about 30% of the body crossed the threshold by chance and
 // re-rolled every frame, and the body boiled. The wide count is steady.
-struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32, thin: f32 };
+struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32, thin: f32, crack: f32 };
 
 // The mini-bosses', the fruit's and the heart's colours, by the view's
 // kind (`LumpLook`: 1 ember, 2 violet, 3 ink, 4 bone, 5 fruit, 6 mortar,
@@ -2187,6 +2187,7 @@ const LUMP_SKIN_FRUIT: vec3<f32> = vec3<f32>(62.0, 34.0, 16.0);
 const LUMP_SKIN_MORTAR: vec3<f32> = vec3<f32>(34.0, 58.0, 18.0);
 const LUMP_SKIN_PINWHEEL: vec3<f32> = vec3<f32>(26.0, 44.0, 120.0);
 const LUMP_SKIN_HEART: vec3<f32> = vec3<f32>(44.0, 12.0, 8.0);
+const LUMP_SKIN_WRECKER: vec3<f32> = vec3<f32>(118.0, 18.0, 96.0);
 const LUMP_CORE_EMBER: vec3<f32> = vec3<f32>(255.0, 120.0, 60.0);
 const LUMP_CORE_VIOLET: vec3<f32> = vec3<f32>(220.0, 150.0, 255.0);
 const LUMP_CORE_INK: vec3<f32> = vec3<f32>(200.0, 180.0, 255.0);
@@ -2195,6 +2196,7 @@ const LUMP_CORE_FRUIT: vec3<f32> = vec3<f32>(255.0, 220.0, 150.0);
 const LUMP_CORE_MORTAR: vec3<f32> = vec3<f32>(196.0, 245.0, 70.0);
 const LUMP_CORE_PINWHEEL: vec3<f32> = vec3<f32>(150.0, 205.0, 255.0);
 const LUMP_CORE_HEART: vec3<f32> = vec3<f32>(255.0, 120.0, 30.0);
+const LUMP_CORE_WRECKER: vec3<f32> = vec3<f32>(255.0, 80.0, 200.0);
 
 // Each look's skin (the body's albedo), core light (emissive, where its
 // members are thickest) and hit colour (a member's dot as it takes hits).
@@ -2237,6 +2239,10 @@ fn lump_skin(k: u32) -> vec3<f32> {
         // wash over the gold; a gold core, a pale straw disc like the
         // fruit's cream.
         case 8u: { return LUMP_SKIN_HEART; }
+        // The wrecker (12-02, the base-eater): magenta, between the
+        // ember's crimson and the pouncer's violet, apart from both by its
+        // hot pink core (`LumpLook::Wrecker`).
+        case 9u: { return LUMP_SKIN_WRECKER; }
         default: { return species_hue(); }
     }
 }
@@ -2257,6 +2263,7 @@ fn lump_core(k: u32) -> vec3<f32> {
         case 7u: { return LUMP_CORE_PINWHEEL; }
         // The heart's hot orange core (255, 196, 80 to 11-24).
         case 8u: { return LUMP_CORE_HEART; }
+        case 9u: { return LUMP_CORE_WRECKER; }
         default: { return vec3<f32>(0.0); }
     }
 }
@@ -2331,7 +2338,7 @@ const LUMP_SPECK: f32 = 0.75;
 // not on a line between their centres).
 fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     var l: Lump;
-    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0; l.thin = 0.0;
+    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0; l.thin = 0.0; l.crack = 0.0;
     if (P.n_lumps == 0u || wide <= 1e-3) { return l; }
     var best = 1e30;
     var bk = 0u;
@@ -2526,9 +2533,32 @@ fn boss_skin(l: ptr<function, Lump>, rel: vec2<f32>, radius: f32, fade: f32) {
             seam = 0.8 * exp(-pow((r - 0.36) / 0.07, 2.0)) + 0.6 * exp(-r * r / 0.008);
             relief = hub;
         }
+        // The wrecker: a ring of dark teeth round its rim pointing in, a
+        // mouth, and lit pits inside where it digests (12-02). Static in
+        // its frame like the others; its members' churn moves under it.
+        case 9u: {
+            let tooth = 1.0 - smoothstep(0.0, 0.35, abs(fract(a * 1.7507 + 0.5) - 0.5) * 2.0 - (r - 0.5) * 1.6);
+            let rim = smoothstep(0.45, 0.6, r) * (1.0 - smoothstep(1.3, 1.6, r));
+            seam = 0.9 * tooth * rim;
+            let n = vnoise(rel * 0.45);
+            spot = smoothstep(0.62, 0.8, n) * (1.0 - smoothstep(0.35, 0.5, r));
+            relief = 0.5 * tooth * rim + 0.3 * n;
+        }
         default: {}
     }
     let body = (*l).share * fade;
+    // Buried: its skin is under the earth, so none of it shows; the
+    // ground it heaves up splits in cracks lit by its core (`BURY_CRACK`).
+    // Plates a third of a cell's Voronoi scale (`skin_plates`), so the
+    // cracks are a few cells apart at zoom 6 to 12.
+    let b = (*l).bury;
+    if (b > 0.0) {
+        let v = skin_plates(rel / 3.0);
+        (*l).crack = (1.0 - smoothstep(0.04, 0.16, v)) * b * body;
+        seam *= 1.0 - b;
+        spot *= 1.0 - b;
+        relief = mix(relief, smoothstep(0.0, 0.4, v), b);
+    }
     (*l).seam = seam * body;
     (*l).spot = spot * body;
     (*l).pack += SKIN_RELIEF * relief * body * smoothstep(0.1, 0.5, (*l).cover);
@@ -2577,6 +2607,17 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
     let sv = s * (1.0 - BURY_HIDE * l.bury);
     m.albedo = mix(m.albedo, skin, sv);
     m.gloss = mix(m.gloss, min(LUMP_GLOSS + 0.1 * rim, 1.0), sv);
+    // **The whole body down** (the behaviour thread's #1114, 12-02: the
+    // full body dives, not a seed, after Scott's "disappears and
+    // reappears"): where it is buried its members draw as the earth they
+    // push up, a dry, dark mound (`BURY_SOIL`, `BURY_DRY`) heaved by
+    // their density (`BURY_RISE`), split by cracks lit in its core colour
+    // close in (`crack`). The rust stain under a gold film (below) read on
+    // open ground as the boss in a dirty skin, not as anything under it
+    // (run 1795038793:1, `boss_kind=3 boss_burrow=3`, 25 s).
+    let soil = s * l.bury * smoothstep(0.15, 0.5, l.cover);
+    m.albedo = mix(m.albedo, BURY_SOIL * (0.8 + 0.4 * smoothstep(0.3, 1.0, l.cover)), BURY_EARTH * soil);
+    m.gloss = mix(m.gloss, BURY_DRY, soil);
     m.lump = max(m.lump, s);
     // The tell dims the core's light here, before a seam dims it: taken
     // off after, it drove the glow below zero on a seam (0.3 - 0.7 of the
@@ -2599,6 +2640,7 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
     // where they pack: a diving seed is clenched but thin (about a tenth
     // of the body), so by its core alone it showed nothing.
     m.glow += lump_core(l.look) * BURY_GLOW * s * l.cover * l.bury;
+    m.glow += lump_core(l.look) * BURY_CRACK * clamp(l.crack, 0.0, 1.0) * s;
     // **The tell** (`LumpBody::tell`, the mini-boss look thread,
     // 2026-12-02): before it commits to an attack its skin darkens, its
     // core light dims, and its membrane glows hot in
@@ -2740,6 +2782,11 @@ const BURY_HIDE: f32 = 0.3;
 const BURY_HEAT: f32 = 0.45;
 const BURY_GLOW: f32 = 0.1;
 const BURY_RISE: f32 = 1.2;
+// The buried body as heaved earth: dark soil, dry, a hint of rust.
+const BURY_SOIL: vec3<f32> = vec3<f32>(66.0, 46.0, 34.0);
+const BURY_EARTH: f32 = 0.85;
+const BURY_DRY: f32 = 0.12;
+const BURY_CRACK: f32 = 0.6;
 
 // **Set slime** (the simulation-use plan's E2b, 2026-11-17;
 // `BigDish::set_cells`): walkers that stopped where they were hurt are drawn

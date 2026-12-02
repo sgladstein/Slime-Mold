@@ -202,6 +202,7 @@ fn kind_look(kind: u16) -> LumpLook {
         4 => LumpLook::Ink,
         5 => LumpLook::Mortar,
         6 => LumpLook::Pinwheel,
+        7 => LumpLook::Wrecker,
         _ => LumpLook::Plain,
     }
 }
