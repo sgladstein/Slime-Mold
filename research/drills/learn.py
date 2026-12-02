@@ -39,7 +39,7 @@ from fit import feats, ridge  # noqa: E402
 LOST = float(sys.argv[sys.argv.index("--lost") + 1]) if "--lost" in sys.argv else 0.5
 NUM = re.compile(r"(\w+)=(-?[\d.]+)")
 # `think::obs_header`'s columns, which a `branch-obs` row follows.
-COLS = ["t", "mould", "grow", "net_out", "kill", "lost", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "posture", "rule", "explored", "prob", "standing"] + [f"g{y}{x}" for y in range(7) for x in range(7)]
+COLS = ["t", "mould", "grow", "net_out", "kill", "lost", "army", "kps", "sites", "pumps", "pressed", "home_mass", "income", "bank", "posture", "rule", "explored", "prob", "standing"] + [f"g{y}{x}" for y in range(7) for x in range(7)] + ["food_got", "slime_held", "slime_holds", "slime_feeds", "soldier_eq"]
 
 
 def win_model(d):
