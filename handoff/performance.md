@@ -115,10 +115,25 @@ to the file's owner (mostly Engine and tools).
   passes=8`, main 87b66970): planet 11 `shots` 0.010, `strike` 0.028,
   `cut` 0.005 ms a step (GPU 3.321); planet 7 about the same. 1%, not a
   lever.
-- Left, each under 1-2% of a late step: `egain` reading each cell's mean
-  instead of its sum and count (8 neighbours, 3 atomic loads each); the
-  news turns (`nspread`, `nab`); `pcopy`'s copy of the plants (0.05 ms a
-  step) folded into `fire` for the plants' block.
+- Merged (#1127, Scott's card 12-02 21:25Z "Small same-results wins"):
+  with the news and one body's flow on, `ngather` + `esum` run as
+  `ngesum` and `nhear` + `egain` (+ `ripen` with specks) as `nhgain` /
+  `nhgainr`, a thread a walker; `egain` reads each cell's count once;
+  `fire` writes the plants' A block and `pcopyf` copies only the fire's.
+  The 1070 (curve-out `reports/2026-12-02/perf-1070-fuse-09296121-vs-684417cf.txt`,
+  `passes=8`): GPU a step 3.326 to 3.120 ms on planet 11 (-6.2%), 4.876
+  to 4.578 on planet 12 (-6.1%); the five old passes 0.586 against 0.379
+  for the two on 11, 0.745 against 0.468 on 12; a 60 s planet 11 bot
+  game's ticks 3.63 to 3.42 ms a step over three runs each. Same league
+  lines on the software GPU (planet 11 at 30 and 60 s, planet 4 at 60 s).
+  The news turns (`nspread`, `nab`) are left a thread a cell (tiled was
+  no better, comment at `nturn`).
+- On the 1070 main 092961212 no longer repeats a bot game run to run
+  (league `11:1:60:fair` three runs: killed 1063/1122/1093), where
+  385bc656 and the 8a876089 drills did; the software GPU still repeats.
+  Engine is bisecting 8a876089..092961212 (12-02 22:10Z); #1115's and
+  #1124's GPU changes have no float atomics or order-dependent writes
+  found on reading.
 - Small, not built: `grid_now` (larder_world.rs) read the whole of `occ`
   back 102 times in a 60 s planet 11 bot game on the 1070 (about 1 ms
   each): asks at a square that is not a multiple of the summed one move it
@@ -175,6 +190,9 @@ and `GAS_CALM`/`GAS_SLOTS`, `marks::MAX_MARKS` 8192).
   the step's CPU already runs beside the GPU's drawing, 400 costs about
   1 ms a frame over 200, and 60 fps at 4K is held back by the world view
   itself at any army size (Milestone 2's exit test 5, Engine's and Look's).
+- The soldier figures are most of the marks left: with them off
+  (`LARDER_MARKS_SKIP=7`, army timing 3's E6, curve-out 6d39039f) marks
+  took 0.110 ms at 400 against 1.701, the view 16.5 against 18.6 ms.
 - Left: `prepare` grows 0.8 to 1.6 ms from 200 to 800 (draw.rs's marks;
   a streak's crowd count is 0.1 ms of it at 800); the CPU step at 800,
   5.7 ms (steering 3.5); a bot game at 400 soldiers steps slower than at
