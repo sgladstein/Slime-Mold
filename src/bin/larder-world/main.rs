@@ -244,6 +244,10 @@ const TELL_LOB: f32 = 1.2;
 /// 280 in its first minute on planet 3 (mini-boss round 3), so a full one
 /// reads as two-thirds cyan, never all of it (that is a crystal's).
 const LEECH_HALF: f32 = 150.0;
+/// Every allocation counted (`heap`): a bot game's line says its heap.
+#[global_allocator]
+static ALLOC: heap::Counted = heap::Counted;
+
 mod args;
 mod autodetail;
 mod card_dish;
@@ -256,6 +260,7 @@ mod ending;
 mod endless_shop;
 mod events;
 mod headless;
+mod heap;
 mod hints;
 mod field_notes;
 mod met;
@@ -2532,7 +2537,7 @@ impl App {
         l.bangs(&g.kit.bangs);
         l.puffs(&g.kit.puffs);
         // The gun cards' payloads (sound pass two, 2026-11-20).
-        l.pops(&g.rounds.pops);
+        l.pops(&g.rounds.pops, g.rounds.pops_gone);
         // The score: the planet's mood, the menus' own under a menu.
         l.mood = if self.menu.is_some() { slime_mould::sound::Mood::Menu } else { self.planet_mood };
         l.music = music_user();

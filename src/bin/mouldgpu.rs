@@ -3586,14 +3586,14 @@ mod tests {
         while cpu.end.is_none() && cpu.time() < 30.0 {
             cpu.step();
             let pre = cpu.world.clone();
-            let n0 = rc.pops.len();
+            let n0 = rc.pops_made();
             rc.after_step(&mut cpu);
             frames += 1;
-            if rc.pops.len() == n0 {
+            if rc.pops_made() == n0 {
                 continue;
             }
             gpu.world.e.inject(&pre);
-            for p in &rc.pops[n0..] {
+            for p in rc.pops_since(n0) {
                 // A bomb's throw is a burst of its own since 2026-11-16.
                 let flung: u32 = std::iter::once(&p.burst).chain(&p.throw).map(|b| gpu.world.burst(b, &k).flung).sum();
                 assert_eq!(flung as usize, p.flung, "frame {frames}: walkers flung");
