@@ -1480,6 +1480,11 @@ struct Pending {
     strike: f32,
     /// A Trigger or Expire let it out (`Rounds::carried`).
     carried: bool,
+    /// Whose, and its slot (`Rounds::pop_by`).
+    #[serde(default)]
+    by: PopBy,
+    #[serde(default)]
+    slot: u8,
 }
 
 /// A burning flare (`Card::Flare`, 2026-11-17): its alarm burst, the tick
@@ -1490,6 +1495,22 @@ struct Burn {
     burst: Burst,
     next: u64,
     out: u64,
+}
+
+/// Who let a pop out (the gun range review's E, the owner's pick
+/// 2026-12-02 01:30Z): a squad's soldier, a turret or sprayer, or a
+/// device. Before, the fight tally gave a payload's bursts to the first
+/// squad slot casting it, turrets' and devices' too.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize)]
+pub enum PopBy {
+    /// Not known: a staged cast (`cast_at`), or a pop saved before.
+    #[default]
+    Unknown,
+    /// A soldier of squad `0`.
+    Squad(u8),
+    Turret,
+    Device,
 }
 
 /// One burst as the window or a page draws it.
@@ -1508,6 +1529,12 @@ pub struct Pop {
     /// A Trigger or Expire carried it and let it out (`Cast::child`): its
     /// kills are a Carried charge's (`larder_world::combos`).
     pub carried: bool,
+    /// Who let it out, and the cast slot (1 on; 0 none) of the bullet
+    /// that carried it.
+    #[serde(default)]
+    pub by: PopBy,
+    #[serde(default)]
+    pub slot: u8,
 }
 
 /// The army's rounds: one loadout for every squad without its own cards
@@ -1581,6 +1608,15 @@ pub struct Rounds {
     /// The cast going off now was let out by a Trigger or Expire
     /// (`Cast::child`), so its pops count to a Carried charge.
     carried: bool,
+    /// Who the cast going off now is (`Pop::by`) and its slot.
+    #[serde(default)]
+    pop_by: PopBy,
+    #[serde(default)]
+    pop_slot: u8,
+    /// Walkers the devices' casts killed (`PopBy::Device`), of `killed`:
+    /// the fight tally's Device cause with the kit's own bangs.
+    #[serde(default)]
+    pub device_killed: usize,
     /// The casts going off now are a device's (`cast_device_at`): each
     /// fire they light brings this much brush (`RoundRules::device_brush`).
     brush: f32,
@@ -1848,6 +1884,7 @@ impl Rounds {
                 None => (g.squads.len(), turret.and_then(|t| g.buildings.get(t)).map(|b| b.at)),
             };
             self.by_turret = by.is_none();
+            (self.pop_by, self.pop_slot) = (if by.is_some() { PopBy::Squad(q as u8) } else { PopBy::Turret }, cast);
             self.strike = hit_r;
             // A turret fires on its own; a soldier does unless its squad
             // has a fire order (the player's aimed volley).
@@ -1907,7 +1944,7 @@ impl Rounds {
                             self.dropped += 1;
                         } else {
                             let secs = if tr == Card::Delay { self.rules.delay_secs } else { self.rules.thick_secs };
-                            self.pending.push(Pending { cast: c, at: hit, dir, due: t + (secs * tps as f32).round() as u64, turret: by.is_none(), auto: self.auto, strike: hit_r, carried: self.carried });
+                            self.pending.push(Pending { cast: c, at: hit, dir, due: t + (secs * tps as f32).round() as u64, turret: by.is_none(), auto: self.auto, strike: hit_r, carried: self.carried, by: self.pop_by, slot: self.pop_slot });
                         }
                     }
                 }
@@ -1916,6 +1953,7 @@ impl Rounds {
         self.by_turret = false;
         self.auto = false;
         self.carried = false;
+        (self.pop_by, self.pop_slot) = (PopBy::Unknown, 0);
         self.burn(g);
         self.flush(g);
         if self.pending.is_empty() {
@@ -1939,10 +1977,12 @@ impl Rounds {
             self.auto = p.auto;
             self.strike = p.strike;
             self.carried = p.carried;
+            (self.pop_by, self.pop_slot) = (p.by, p.slot);
             self.fire(g, &p.cast, p.at, Some(p.dir));
             self.by_turret = false;
             self.auto = false;
             self.carried = false;
+            (self.pop_by, self.pop_slot) = (PopBy::Unknown, 0);
         }
         self.flush(g);
     }
@@ -2021,6 +2061,9 @@ impl Rounds {
                 Due::Pop(i) => {
                     self.pops[i].killed += killed;
                     self.pops[i].flung += flung;
+                    if self.pops[i].by == PopBy::Device {
+                        self.device_killed += killed;
+                    }
                 }
                 Due::Shove => self.shoved += flung,
                 Due::Burn => {}
@@ -2100,6 +2143,8 @@ impl Rounds {
     /// modifiers or trail cards did nothing at all.
     pub fn cast_device_at<W: World>(&mut self, g: &mut Game<W>, at: (f32, f32), cards: &[Card]) {
         self.brush = self.rules.device_brush;
+        let was_by = (self.pop_by, self.pop_slot);
+        (self.pop_by, self.pop_slot) = (PopBy::Device, 0);
         let cs = casts(cards);
         self.cast_all(g, &cs, at);
         let was = self.strike;
@@ -2111,6 +2156,7 @@ impl Rounds {
         self.flush(g);
         self.lay_spot_trails(g, trails(cards), &[at]);
         self.brush = 0.0;
+        (self.pop_by, self.pop_slot) = was_by;
         if cs.iter().any(|c| c.payload == Card::Torch) {
             self.backdraft(g);
         }
@@ -2132,7 +2178,7 @@ impl Rounds {
             s.laid = true;
             s.clone()
         }).collect();
-        let (was_turret, was_auto, was_strike) = (self.by_turret, self.auto, self.strike);
+        let (was_turret, was_auto, was_strike, was_by) = (self.by_turret, self.auto, self.strike, (self.pop_by, self.pop_slot));
         self.by_turret = true;
         self.auto = true;
         self.spraying = true;
@@ -2145,6 +2191,7 @@ impl Rounds {
             let n = trails(&g.turret_cards(Some(sp.sprayer)).map(|d| d.cards()).unwrap_or_default());
             self.lay_spot_trails(g, n, &sp.spots);
             let c = (sp.cast as usize).checked_sub(1).and_then(|i| turret_casts_of(g, Some(sp.sprayer)).get(i).copied());
+            (self.pop_by, self.pop_slot) = (PopBy::Turret, sp.cast);
             for &at in &sp.spots {
                 match c {
                     Some(c) if c.payload != Card::Plain || plain_pops(&c) => self.fire(g, &c, at, None),
@@ -2154,7 +2201,7 @@ impl Rounds {
                         let i = self.pops.len();
                         self.queued.push((b, k, Due::Pop(i)));
                         self.queued_turret.push(true);
-                        self.pops.push(Pop { burst: b, throw: None, payload: Card::Plain, tick: g.world.ticks(), killed: 0, flung: 0, carried: false });
+                        self.pops.push(Pop { burst: b, throw: None, payload: Card::Plain, tick: g.world.ticks(), killed: 0, flung: 0, carried: false, by: PopBy::Turret, slot: sp.cast });
                     }
                 }
                 self.sprayed += 1;
@@ -2163,6 +2210,7 @@ impl Rounds {
         self.flush(g);
         self.spraying = false;
         (self.by_turret, self.auto, self.strike) = (was_turret, was_auto, was_strike);
+        (self.pop_by, self.pop_slot) = was_by;
     }
 
     /// Backdraft (`RoundRules::backdraft_gap`): a device's fire lights the
@@ -2544,7 +2592,7 @@ impl Rounds {
                 self.queued.push((p, k, Due::Pop(i)));
                 self.queued_turret.push(self.by_turret);
             }
-            self.pops.push(Pop { burst, throw, payload: c.payload, tick: t, killed: 0, flung: 0, carried: self.carried });
+            self.pops.push(Pop { burst, throw, payload: c.payload, tick: t, killed: 0, flung: 0, carried: self.carried, by: self.pop_by, slot: self.pop_slot });
             // A blast hurts the soldiers in its kill disc (2026-11-18,
             // `RoundRules::blast_hurt`).
             if c.payload == Card::Blast && burst.kill && self.rules.blast_hurt > 0.0 {
@@ -2592,7 +2640,7 @@ mod tests {
     #[test]
     fn old_pops_go_past_the_most_and_are_still_numbered() {
         let mut rd = Rounds::default();
-        let pop = |tick| Pop { burst: Burst::default(), throw: None, payload: Card::Plain, tick, killed: 0, flung: 0, carried: false };
+        let pop = |tick| Pop { burst: Burst::default(), throw: None, payload: Card::Plain, tick, killed: 0, flung: 0, carried: false, by: PopBy::Unknown, slot: 0 };
         rd.pops.extend((0..POPS_MOST as u64 + 1).map(pop));
         rd.trim_pops();
         assert_eq!(rd.pops.len(), POPS_MOST / 2);

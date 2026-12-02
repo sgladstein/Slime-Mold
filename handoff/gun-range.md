@@ -11,7 +11,7 @@ now: `wiki/world/run.md`, *The gun range*.
 - `larder_world/tally.rs`: `FightTally`, one set of fight counters read
   by differencing the game's own (`killed`, `fire_killed`, `turret_killed`,
   the rounds' `killed`/`burned`/`pops`, `last_shots`, `flown`, soldiers' hp)
-  after each step. Kills by cause (strike, burst, fire, turret, other) and by
+  after each step. Kills by cause (strike, burst, fire, turret, device, other) and by
   cast slot, kills a hit, flight by how a bullet ended, a row a second. No
   counter of its own in the game; the test checks it adds up to the game's.
   Germ deaths (starving in the engine) are not counted.
@@ -88,6 +88,20 @@ now: `wiki/world/run.md`, *The gun range*.
   `start` and each `range_frame`. The objective line says orders wait.
   Mid-Trial the count tiles compare against A's first n whole seconds
   (`FightTally::seconds`). Film `film_range_ab` adds `range-b-mid.png`.
+- D, toughness: `Hit::Curve(k)` pills 1-8 set `Spec::curve` (already the
+  box's `run_shape` keys and `bite_at`); `tough_words` puts "planet 4 (2.8
+  blows)" (`run::blows`) in the setup line and A's label. The box test
+  checks planet 4's bite reaches the rules.
+- E, credit: `rounds::PopBy` (Unknown, Squad(q), Turret, Device) and
+  `Pop::by`/`Pop::slot` (serde default), set from `Rounds::pop_by`/
+  `pop_slot` in the hit path, `Pending`, the sprayer and
+  `cast_device_at`; `Rounds::device_killed` counts device pops' kills in
+  `flush`. `FightTally`: `CastTally::bursts` and `Second::cast_bursts` by
+  squad and slot from squad pops only; `Cause::Device` (CAUSES 6) = device
+  casts + `Kit::killed` (outside `Game::killed`, so `all` adds it).
+  `burst_of_slot` is gone. `ui::shots::CAUSE_INKS`/`CAUSE_NAMES` have
+  Devices (brass). Tests `a_devices_casts_are_its_own_not_a_squads` and
+  the slot check in `the_tally_adds_up_to_the_games_kills_and_shots`.
 
 ## Next
 
@@ -96,9 +110,8 @@ Scott's pick 12-02 01:30Z, in this order, after #1065 merges:
 1. B: done (above), its PR after #1065.
 2. A: done (above).
 3. C: done (above).
-4. D, a toughness row (planets 1-8 by curve) in the setup.
-5. E, better credit: each `Pop` carries its shooter and slot, turret pops
-   kept out of squads' rows, a Device cause from `kit` kills.
+4. D: done (above).
+5. E: done (above). All five of his picks are built.
 
 Later: a last-planet line on owned cards in the shop; a turret spot in the
 box; the panel's text at 720p; the field notes' combo spotter.
