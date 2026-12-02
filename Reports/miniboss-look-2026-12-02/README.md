@@ -62,3 +62,13 @@ spiral; run 1795106014:2, each `boss_kind`, 26 s, zoom 12) and
 `skins-z6-hunter.jpg` (the hunter at zoom 6: no skin). Static, no clock:
 the mock-up's beating and turning patterns moved on their own.
 
+
+Leap shadow, round two (12-02, after Scott's 15:43Z note that the disc
+"isn't even close"): the body's own shape cast on the ground, following
+it through the air. `leap-shadow.jpg` (left: crouched at 31.6 s; right:
+mid-leap at 32.8 s, the shadow down and right of the body),
+`leap-shadow-z6.mp4` (zoom 6, 31.8 to 34 s) and `leap-shadow-z11.mp4`
+(zoom 11, 32 to 34.4 s); run 1795038793:1 with the guide's planet-4 keys,
+`boss_kind=1`, fixed camera, every game step. The leap is still a slow
+glide in this build; the behaviour thread's tight ball in the air comes
+next.
