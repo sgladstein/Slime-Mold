@@ -129,6 +129,10 @@ $ArmDials = @{
     # The bot thread (11-30): the run plan without its learned postures,
     # and the learned ones on honest kit.
     "nolearn"   = "learn=0"
+    # The bot thread (12-02): the learned postures back on, since the
+    # run plan dropped them (on the food slime the squad lasted longer
+    # without them, 17 games to 6).
+    "learn"     = "learn=0.05"
     "learned"   = "think=1,shelf=0,learn=0.05"
     # The bot thread (11-30, round two): more random postures to learn
     # from, the rules (not the learned picks) choosing the rest. Run on
