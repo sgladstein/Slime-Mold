@@ -30,8 +30,9 @@ CALM_RMS = 0.08
 
 
 def module_for(version):
-    if version == 'today':
+    if version in ('today', 'today-remix'):
         import stems as m
+        m.FIGHT_MIX['on'] = version == 'today-remix'
         return m, (lambda k: m.layer(k))
     import catchy as m
     sp = m.spec(version)
@@ -40,7 +41,7 @@ def module_for(version):
 
 def m_spec_half(version):
     """Bars where the fight kick plays half time (the page's pump follows the kicks)."""
-    if version == 'today':
+    if version in ('today', 'today-remix'):
         return []
     import catchy
     return catchy.spec(version)['half']

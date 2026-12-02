@@ -41,6 +41,25 @@ COUNTER = [7, 10, 12, 10, 7, 5, 3, 5]  # saw counter-line, a note a half bar
 # listening mixer (2026-12-02); the parts of a layer sum to the layer.
 PARTS_ONLY = set(filter(None, os.environ.get('PARTS', '').split(',')))
 CUR = ['all']
+GAIN = [1.0]  # the drums' gain in the layer being rendered (FIGHT_MIX)
+
+# The fight mix from catchy.py (the 12-02 adversarial review: the tune is
+# buried in fight and big fight), off here so the shipped loops stay as
+# they are until a version is picked; `today-remix` in the listening mixer
+# turns it on. Same knobs as catchy.FIGHT_MIX.
+FIGHT_MIX = dict(on=False, drums_db=-5.0, lead_db=3.0, build_lead_db=3.0, counter_down=True)
+
+
+def tune_steps():
+    """The 16th steps where the theme is sounding (both statements)."""
+    on = set()
+    for start in (0.0, 30.0):
+        t = start + 2 * BEAT
+        for _, b in THEME:
+            for k in range(int(round(t / S16)), int(round((t + b * BEAT) / S16))):
+                on.add(k)
+            t += b * BEAT
+    return on
 
 
 def want(part):
@@ -51,6 +70,8 @@ def add(buf, x, at, pan=0.0):
     """Add x at `at` s, its tail wrapping round to the loop's start."""
     if not want(CUR[0]):
         return
+    if CUR[0] == 'drums' and GAIN[0] != 1.0:
+        x = x * GAIN[0]
     i = int(round(at * SR)) % N
     th = (np.clip(pan, -1, 1) + 1) * np.pi / 4
     g = (np.cos(th) * 1.414, np.sin(th) * 1.414)
@@ -86,6 +107,9 @@ def layer(kind):
     lv = ['calm', 'build', 'fight', 'peak'].index(kind)
     buf = np.zeros((N, 2))
     bright = [0.15, 0.45, 0.8, 0.9][lv]
+    fm = FIGHT_MIX if FIGHT_MIX['on'] else None
+    GAIN[0] = 10 ** (fm['drums_db'] / 20) if fm and lv >= 2 else 1.0
+    sung = tune_steps() if fm and lv >= 2 else set()
     for bar in range(24):
         b0 = bar * 4 * BEAT
         ch = PROG[bar % 4]
@@ -94,7 +118,10 @@ def layer(kind):
         for st in range(16):
             if lv == 0 and st % 2:
                 continue
-            up = 12 if (lv >= 2 and bar % 2) else 0
+            under = (bar * 16 + st) in sung
+            if under and st % 2:
+                continue  # FIGHT_MIX: 8ths while the tune sings
+            up = 12 if (lv >= 2 and bar % 2 and not under) else 0
             m = ROOT + 24 + ch + SCALE[PATTERN[st % 8] % len(SCALE)] + up
             amp = [0.07, 0.08, 0.085, 0.085][lv]
             add(buf, tone(midi(m), 0.5, amp, partials=9, bright=bright, a=0.002, r=[0.16, 0.11, 0.08, 0.08][lv]), b0 + st * S16, 0.6 * np.sin((bar * 16 + st) * 0.37))
@@ -136,7 +163,7 @@ def layer(kind):
                 add(buf, taiko(0.22), b0 + b * BEAT + BEAT / 2, -0.4 if b % 2 else 0.4)
             for h in range(2):
                 CUR[0] = 'extra'
-                m = ROOT + 24 + ch + COUNTER[(bar * 2 + h) % len(COUNTER)]
+                m = ROOT + 24 + ch + COUNTER[(bar * 2 + h) % len(COUNTER)] - (12 if fm and fm['counter_down'] else 0)
                 add(buf, tone(midi(m), 2 * BEAT, 0.05, partials=14, bright=0.85, a=0.01, r=0.9, detune=0.006), b0 + h * 2 * BEAT, -0.5)
             if bar % 4 == 3:
                 CUR[0] = 'drums'
@@ -146,6 +173,8 @@ def layer(kind):
     # the theme, twice in the loop; louder and an octave up in a fight
     CUR[0] = 'tune'
     t_amp = [0.06, 0.075, 0.085, 0.095][lv]
+    if fm:
+        t_amp *= 10 ** ((fm['lead_db'] if lv >= 2 else fm['build_lead_db'] if lv == 1 else 0) / 20)
     oct_ = 12 if lv >= 2 else 0
     for start in (0.0, 30.0):
         t = start + 2 * BEAT

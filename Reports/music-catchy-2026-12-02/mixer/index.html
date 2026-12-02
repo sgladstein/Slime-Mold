@@ -34,8 +34,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);min-width:5.5rem}
 .ver button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .pos{font:13px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
-.bars{display:grid;grid-template-columns:repeat(24,1fr);gap:2px}
-.bars span{height:8px;border-radius:2px;background:var(--track)}
+.bars{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;cursor:pointer;padding:5px 0;touch-action:manipulation}
+.bars span{height:14px;border-radius:3px;background:var(--track)}
+.bars span:hover{background:color-mix(in srgb,var(--accent) 35%,var(--track))}
 .bars span.on{background:var(--accent)}
 .bars span.sec{margin-left:3px}
 .heat{display:grid;gap:6px}
@@ -78,13 +79,14 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--a
 </style>
 <div class="wrap">
 <header class="lead"><h1>Plasmodia music mixer</h1>
-<p><strong>Play the music the way the game does, and take it apart.</strong> Drag the fight slider to move between calm, building, fight and big fight. As in the game, one layer plays at a time and it changes on a bar line: up on the next bar, down at the next 4-bar phrase. Mute or solo a part to hear what it adds. Switch version while it plays: the new one picks up at the same bar. All five versions are here. Since the review (12-02 afternoon) the four new ones have a fight mix that puts the tune in front: drums 5 dB down, the plucks to 8ths under the tune, the big fight's second line an octave lower, and the tune up 3 dB. Every version's notes now fade out instead of clicking.</p>
+<p><strong>Play the music the way the game does, and take it apart.</strong> Drag the fight slider to move between calm, building, fight and big fight. As in the game, one layer plays at a time and it changes on a bar line: up on the next bar, down at the next 4-bar phrase. Mute or solo a part to hear what it adds. Switch version while it plays: the new one picks up at the same bar. All five versions are here. Since the review (12-02 afternoon) the four new ones have a fight mix that puts the tune in front: drums 5 dB down, the plucks to 8ths under the tune, the big fight's second line an octave lower, and the tune up 3 dB. "Today, remixed" is the game's music with only that fight mix, so you can hear the mix alone. Every version's notes now fade out instead of clicking.</p>
 <p>When something grabs you, or bothers you, press a button. It saves the moment with what was playing, so I can find the part.</p>
 <p class="status" id="status">Loading…</p></header>
 
 <section class="panel" aria-label="Transport">
 <div class="row ver" id="ver">
 <button type="button" data-v="today" aria-pressed="true">Today</button>
+<button type="button" data-v="today-remix" aria-pressed="false">Today, remixed</button>
 <button type="button" data-v="hook" aria-pressed="false">Hook, square lead</button>
 <button type="button" data-v="lift" aria-pressed="false">Hook with a lift, square lead</button>
 <button type="button" data-v="theme" aria-pressed="false">Theme, square lead</button>
@@ -93,7 +95,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--a
 <button type="button" id="auto" disabled>Run a fight</button>
 <button type="button" id="back" disabled>Back 4 bars</button>
 <span class="pos" id="pos">bar 1 of 24 · 0:00</span></div>
-<div class="bars" id="bars" aria-hidden="true"></div>
+<div class="bars" id="bars" role="group" aria-label="Bars: click one to jump there"></div>
 <div class="heat"><label for="heat"><b>Fight</b> <span class="pos" id="heatv">0.08</span></label>
 <input type="range" id="heat" min="0" max="1" step="0.01" value="0.08">
 <div class="scale"><span>calm</span><span>building</span><span>fight</span><span>big fight</span></div>
@@ -103,7 +105,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--a
 <section class="panel" aria-label="Parts">
 <h2>Parts</h2>
 <div class="strips" id="strips"></div>
-<p class="keys">Keys: space play/pause · L like · B bugs me · ← back 4 bars</p>
+<p class="keys">Click a bar to jump there · Keys: space play/pause · L like · B bugs me · ← back 4 bars</p>
 </section>
 
 <section class="panel" aria-label="Try a change">
@@ -129,7 +131,6 @@ const LOOP=60, BAR=2.5;
 const st=document.getElementById('status');
 let manifest=null, ctx=null, version='today', playing=false, t0=0, pausedAt=0;
 let heat=0.08, autoRun=null, db=null;
-const cache={};           // version -> {layer: {part: AudioBuffer}}
 let nodes=null;           // {srcs:[], lp:{layer:{part:gain}}, bus:{part:gain}, out:gain}
 const fader={}, mute={}, solo={};
 const fx={pump:false,echo:false,grit:false};
@@ -160,7 +161,8 @@ function stepLayer(){const now=performance.now(),dt=Math.min(0.1,(now-lastT)/100
  if(nodes&&fx.pump)applyFx(false)}
 
 // bars strip
-const bars=document.getElementById('bars');for(let i=0;i<24;i++){const s=document.createElement('span');if(i&&i%8===0)s.className='sec';bars.appendChild(s)}
+const bars=document.getElementById('bars');for(let i=0;i<24;i++){const s=document.createElement('span');if(i&&i%8===0)s.className='sec';s.title='Bar '+(i+1);bars.appendChild(s)}
+bars.addEventListener('click',e=>{const r=bars.getBoundingClientRect();const i=Math.max(0,Math.min(23,Math.floor((e.clientX-r.left)/r.width*24)));seek(i*BAR)});
 const meters=document.getElementById('meters');LAYERS.forEach(l=>{const m=document.createElement('div');m.className='meter';m.innerHTML='<span>'+LNAME[l]+'</span><i><b id="m-'+l+'" style="background:var(--'+l+')"></b></i>';meters.appendChild(m)});
 const strips=document.getElementById('strips');
 PARTS.forEach(([p,nm,sub])=>{const d=document.createElement('div');d.className='strip';d.id='strip-'+p;
@@ -176,18 +178,34 @@ function applyParts(){PARTS.forEach(([p])=>{const v=partLevel(p);document.getEle
 function applyHeat(){document.getElementById('heatv').textContent=heat.toFixed(2);stepLayer()}
 document.getElementById('heat').addEventListener('input',e=>{stopAuto();heat=+e.target.value;applyHeat()});
 
-async function loadVersion(v){
- if(cache[v])return cache[v];
- const layers=manifest.versions[v].layers;const out={};let done=0,total=0;
- Object.values(layers).forEach(ps=>total+=ps.length);
- await Promise.all(Object.entries(layers).map(async([l,ps])=>{out[l]={};
-  await Promise.all(ps.map(async p=>{const r=await fetch('s/'+v+'/'+l+'-'+p+'.ogg');if(!r.ok)throw new Error('missing '+l+'-'+p);
-   const buf=await ctx.decodeAudioData(await r.arrayBuffer());out[l][p]=buf;done++;st.textContent='Loading '+label(v)+': '+done+' of '+total+' parts';}))}));
- // keep at most two versions decoded (memory)
- const keys=Object.keys(cache);if(keys.length>=2){delete cache[keys.find(k=>k!==version)||keys[0]]}
- out._grit=gritFor(out);cache[v]=out;return out}
+// Loading (12-02 owner: "make the switches faster/smoother"): the compressed
+// stems of every version are fetched once and kept; decoded audio is kept per
+// (version, layer) in a small LRU, the playing layer first, so a version switch
+// waits only for one layer (or nothing, once warmed).
+const raw={};             // 'v/l-p' -> Promise<ArrayBuffer>
+const dec=new Map();      // 'v|l' -> {part: AudioBuffer}, most recent last
+const pending={};         // 'v|l' -> Promise
+const DEC_MAX=10;
+function fetchRaw(v,l,p){const k=v+'/'+l+'-'+p;if(!raw[k])raw[k]=fetch('s/'+k+'.ogg').then(r=>{if(!r.ok)throw new Error('missing '+k);return r.arrayBuffer()});return raw[k]}
+function getLayer(v,l){const k=v+'|'+l;if(dec.has(k)){const b=dec.get(k);dec.delete(k);dec.set(k,b);return Promise.resolve(b)}
+ if(pending[k])return pending[k];
+ const ps=(manifest.versions[v].layers[l])||[];
+ pending[k]=Promise.all(ps.map(async p=>[p,await ctx.decodeAudioData((await fetchRaw(v,l,p)).slice(0))])).then(es=>{
+  const b=Object.fromEntries(es);dec.set(k,b);delete pending[k];
+  if((l==='fight'||(l==='peak'&&!gritOf[v]))&&b.tune){gritOf[v]=gritFor(b.tune);if(nodes&&nodes.v===v){nodes.lead.pre.gain.value=1/gritOf[v].pk;applyFx(false)}}
+  // keep every version's playing layer (instant switches) and all of this version's layers
+  while(dec.size>DEC_MAX){const keep=k=>k.startsWith(version+'|')||k.endsWith('|'+LAYERS[layerNow]);
+   const old=[...dec.keys()].find(x=>!keep(x))||[...dec.keys()].find(x=>x!==version+'|'+LAYERS[layerNow]);dec.delete(old)}
+  return b}).catch(e=>{delete pending[k];throw e});
+ return pending[k]}
+const gritOf={};
+// warm the cache: this version's other layers, then the playing layer of every other version
+function warm(){if(!ctx||!manifest)return;const vs=Object.keys(manifest.versions);
+ const order=[...LAYERS.map(l=>[version,l]),...vs.filter(v=>v!==version).map(v=>[v,LAYERS[layerNow]])];
+ order.reduce((pr,[v,l])=>pr.then(()=>getLayer(v,l)).catch(()=>{}),Promise.resolve());
+ vs.forEach(v=>LAYERS.forEach(l=>(manifest.versions[v].layers[l]||[]).forEach(p=>fetchRaw(v,l,p).catch(()=>{}))))}
 // the lead's drive: tanh(DRIVE·x/peak), scaled back to the same RMS (cards.py worked())
-function gritFor(bufs){let pk=1e-6,a=0,b=0,n=0;const t=bufs.fight&&bufs.fight.tune||bufs.peak&&bufs.peak.tune;if(!t)return{pk:1,comp:1};
+function gritFor(t){let pk=1e-6,a=0,b=0,n=0;if(!t)return{pk:1,comp:1};
  for(let c=0;c<t.numberOfChannels;c++){const d=t.getChannelData(c);for(let i=0;i<d.length;i++){const x=Math.abs(d[i]);if(x>pk)pk=x}}
  const k=Math.tanh(DRIVE);for(let c=0;c<t.numberOfChannels;c++){const d=t.getChannelData(c);for(let i=0;i<d.length;i+=4){const x=d[i],y=Math.tanh(DRIVE*x/pk)*pk/k;a+=x*x;b+=y*y;n++}}
  return{pk,comp:Math.sqrt(a/Math.max(b,1e-12))}}
@@ -199,49 +217,57 @@ function pumpCurve(v){if(pumpCache[v])return pumpCache[v];const sr=ctx.sampleRat
  kicks.forEach(t0=>{const i0=Math.round(t0*sr),m=Math.round(0.8*sr);for(let j=0;j<m;j++){const t=j/sr,e=t<0.004?t/0.004:Math.exp(-(t-0.004)/0.11),i=(i0+j)%n;if(-e<d[i])d[i]=-e}});
  pumpCache[v]=b;return b}
 function shaperCurve(){const n=2049,c=new Float32Array(n),k=Math.tanh(DRIVE);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(DRIVE*x)/k}return c}
-function label(v){return {today:'Today',hook:'Hook, square lead',lift:'Hook with a lift',theme:'Theme, square lead',riff:'Riff and chant'}[v]||v}
+function label(v){return {today:'Today','today-remix':'Today, remixed',hook:'Hook, square lead',lift:'Hook with a lift',theme:'Theme, square lead',riff:'Riff and chant'}[v]||v}
 
 function position(){if(!ctx)return 0;return playing?((ctx.currentTime-t0)%LOOP+LOOP)%LOOP:pausedAt}
 function stopNodes(fade){if(!nodes)return;const n=nodes;nodes=null;const now=ctx.currentTime;
- n.out.gain.setTargetAtTime(0,now,fade?0.05:0.005);setTimeout(()=>{n.srcs.forEach(s=>{try{s.stop()}catch(e){}});n.out.disconnect()},fade?400:60)}
-function startNodes(bufs,offset){
+ n.out.gain.setTargetAtTime(0,now,fade?0.025:0.005);setTimeout(()=>{n.srcs.forEach(s=>{try{s.stop()}catch(e){}});n.out.disconnect()},fade?300:60)}
+function attachLayer(n,l,bufs){if(n.lp[l]||nodes!==n)return;const i=LAYERS.indexOf(l);n.lp[l]={};
+ const when=Math.max(ctx.currentTime+0.02,n.when);
+ Object.entries(bufs).forEach(([p,buf])=>{const g=ctx.createGain();g.gain.value=wNow[i];g.connect(n.bus[p]);
+  const len=Math.min(LOOP,buf.duration),s=ctx.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=0;s.loopEnd=len;s.connect(g);
+  s.start(when,(((when-t0)%len)+len)%len);n.srcs.push(s);n.lp[l][p]=g})}
+function startNodes(v,offset){
  const out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);
  const bus={};PARTS.forEach(([p])=>{bus[p]=ctx.createGain();bus[p].gain.value=partLevel(p)});
- const w=wNow;const lp={};const srcs=[];const when=ctx.currentTime+0.06;
+ const lp={};const srcs=[];const when=ctx.currentTime+0.03;
  // pump: a whole-loop curve of -env from this version's fight kicks, looped with the stems, added to each pumped part's gain
  const ps=ctx.createBufferSource();ps.buffer=pumpCurve(version);ps.loop=true;ps.loopStart=0;ps.loopEnd=LOOP;ps.start(when,offset%LOOP);srcs.push(ps);
  const depth={};['bass','plucks','extra'].forEach(p=>{const g=ctx.createGain();g.gain.value=1;bus[p].connect(g);g.connect(out);
   const d=ctx.createGain();d.gain.value=0;ps.connect(d);d.connect(g.gain);depth[p]=d});
  ['drums'].forEach(p=>bus[p].connect(out));
  // lead: clean or driven, plus a ping-pong echo on the dotted 8th
- const gr=bufs._grit||{pk:1,comp:1};const clean=ctx.createGain(),pre=ctx.createGain(),sh=ctx.createWaveShaper(),post=ctx.createGain(),send=ctx.createGain();
+ const gr=gritOf[v]||{pk:1,comp:1};const clean=ctx.createGain(),pre=ctx.createGain(),sh=ctx.createWaveShaper(),post=ctx.createGain(),send=ctx.createGain();
  sh.curve=shaperCurve();pre.gain.value=1/gr.pk;post.gain.value=gr.pk*gr.comp;
  const tuneOut=ctx.createGain();bus.tune.connect(clean);clean.connect(tuneOut);bus.tune.connect(pre);pre.connect(sh);sh.connect(post);post.connect(tuneOut);tuneOut.connect(out);tuneOut.connect(send);
  const d1=ctx.createDelay(1),d2=ctx.createDelay(1),l1=ctx.createBiquadFilter(),l2=ctx.createBiquadFilter(),g1=ctx.createGain(),g2=ctx.createGain(),pL=ctx.createStereoPanner(),pR=ctx.createStereoPanner();
  d1.delayTime.value=d2.delayTime.value=0.75*BEAT;l1.frequency.value=3500;l2.frequency.value=2800;g1.gain.value=g2.gain.value=0.42;pL.pan.value=-0.8;pR.pan.value=0.8;
  send.connect(d1);d1.connect(l1);l1.connect(g1);g1.connect(pL);pL.connect(out);g1.connect(d2);d2.connect(l2);l2.connect(g2);g2.connect(pR);pR.connect(out);g2.connect(d1);
- const lead={clean,post,send};
- LAYERS.forEach((l,i)=>{lp[l]={};Object.entries(bufs[l]||{}).forEach(([p,buf])=>{const g=ctx.createGain();g.gain.value=w[i];g.connect(bus[p]);
-  const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=0;s.loopEnd=Math.min(LOOP,buf.duration);s.connect(g);s.start(when,offset%Math.min(LOOP,buf.duration));srcs.push(s);lp[l][p]=g})});
- out.gain.setTargetAtTime(1,when,0.04);
- t0=when-offset;nodes={srcs,lp,bus,out,depth,lead};applyFx(true)}
+ const lead={clean,post,send,pre};
+ out.gain.setTargetAtTime(1,when,0.025);
+ t0=when-offset;const n={srcs,lp,bus,out,depth,lead,when,v};nodes=n;applyFx(true);
+ // the playing layer first, then the rest, each joining in time as it decodes
+ const order=[LAYERS[layerNow],...LAYERS.filter((_,i)=>i!==layerNow)];
+ order.forEach(l=>{const k=v+'|'+l;if(dec.has(k))attachLayer(n,l,dec.get(k));else getLayer(v,l).then(b=>attachLayer(n,l,b)).catch(err)});
+ return n}
 function applyFx(now){if(!nodes)return;const t=ctx.currentTime,tc=now?0.001:0.05;
  const k=fx.pump?PUMP*Math.min(1,wNow[2]+wNow[3]):0;nodes.depth.bass.gain.setTargetAtTime(k,t,tc);nodes.depth.plucks.gain.setTargetAtTime(k*0.6,t,tc);nodes.depth.extra.gain.setTargetAtTime(k*0.6,t,tc);
- const gr=fx.grit,g=cache[version]&&cache[version]._grit;nodes.lead.clean.gain.setTargetAtTime(gr?0:1,t,tc);nodes.lead.post.gain.setTargetAtTime(gr?(g?g.pk*g.comp:1):0,t,tc);nodes.lead.send.gain.setTargetAtTime(fx.echo?ECHO_WET:0,t,tc)}
+ const gr=fx.grit,g=gritOf[version];nodes.lead.clean.gain.setTargetAtTime(gr?0:1,t,tc);nodes.lead.post.gain.setTargetAtTime(gr?(g?g.pk*g.comp:1):0,t,tc);nodes.lead.send.gain.setTargetAtTime(fx.echo?ECHO_WET:0,t,tc)}
 FX.forEach(k=>document.getElementById('fx-'+k).addEventListener('change',e=>{fx[k]=e.target.checked;applyFx(false);saveMix()}));
 
 async function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:32000})}if(ctx.state==='suspended')await ctx.resume()}
-async function play(){await ensureCtx();const bufs=await loadVersion(version);st.textContent='Playing '+label(version)+'.';
- startNodes(bufs,pausedAt);playing=true;document.getElementById('play').textContent='Pause'}
+async function play(){await ensureCtx();st.textContent='Loading '+label(version)+'…';await getLayer(version,LAYERS[layerNow]);
+ startNodes(version,pausedAt);playing=true;document.getElementById('play').textContent='Pause';st.textContent='Playing '+label(version)+'.';warm()}
 function pause(){pausedAt=position();stopNodes(true);playing=false;document.getElementById('play').textContent='Play'}
-async function seek(sec){sec=((sec%LOOP)+LOOP)%LOOP;if(playing){stopNodes(true);startNodes(cache[version],sec)}else{pausedAt=sec;tick()}}
+async function seek(sec){sec=((sec%LOOP)+LOOP)%LOOP;lastBar=Math.floor(sec/BAR);if(playing){stopNodes(true);startNodes(version,sec)}else pausedAt=sec}
 document.getElementById('play').addEventListener('click',()=>playing?pause():play().catch(err));
 document.getElementById('back').addEventListener('click',()=>seek(Math.floor(position()/BAR)*BAR-4*BAR));
 document.querySelectorAll('#ver button').forEach(b=>b.addEventListener('click',async()=>{
  if(b.dataset.v===version)return;const pos=position();
  document.querySelectorAll('#ver button').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));
  version=b.dataset.v;loadMix();
- if(ctx){try{const bufs=await loadVersion(version);if(playing){stopNodes(true);startNodes(bufs,position()===pos?pos:position())}st.textContent=(playing?'Playing ':'Ready: ')+label(version)+'.'}catch(e){err(e)}}
+ if(ctx){try{const v=version;if(!dec.has(v+'|'+LAYERS[layerNow]))st.textContent='Loading '+label(v)+'…';await getLayer(v,LAYERS[layerNow]);
+  if(v!==version)return;if(playing){stopNodes(true);startNodes(v,position())}st.textContent=(playing?'Playing ':'Ready: ')+label(v)+'.';warm()}catch(e){err(e)}}
  else st.textContent='Ready: '+label(version)+'. Press Play.'}));
 function err(e){st.textContent='Could not play: '+(e&&e.message?e.message:e)+'. Try the Claude desktop app or Chrome.'}
 

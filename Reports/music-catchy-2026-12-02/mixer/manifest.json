@@ -35,6 +35,38 @@
    "loudness_before_match": -16.4,
    "half_bars": []
   },
+  "today-remix": {
+   "layers": {
+    "calm": [
+     "tune",
+     "plucks",
+     "bass",
+     "extra"
+    ],
+    "build": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ],
+    "fight": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums"
+    ],
+    "peak": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ]
+   },
+   "loudness_before_match": -17.1,
+   "half_bars": []
+  },
   "hook": {
    "layers": {
     "calm": [
