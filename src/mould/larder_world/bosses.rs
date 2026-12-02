@@ -306,6 +306,29 @@ pub struct BossRules {
     pub burrow_hold: f32,
     #[serde(default)]
     pub burrow_near: f32,
+    /// **The Roller** (the pinwheel, 2026-12-02, step 3 of the owner's
+    /// pick): within `stage_reach` of its prey on a clear line, every
+    /// `roll_every` seconds, it winds up where it stands for `roll_wind`
+    /// seconds (its arms turning, clenched: the tell), then rolls in a
+    /// straight line through the spot its prey stood on and `roll_past`
+    /// dish cells on, at `roll_haste` x its pace, its arms sweeping, for
+    /// at most `roll_for` seconds. Step aside while it winds up. 0: off.
+    #[serde(default)]
+    pub roll_every: f32,
+    #[serde(default)]
+    pub roll_wind: f32,
+    #[serde(default)]
+    pub roll_haste: f32,
+    #[serde(default)]
+    pub roll_for: f32,
+    #[serde(default)]
+    pub roll_past: f32,
+    /// **The mortar's lead** (step 3): it throws at where a soldier it
+    /// targets will be when the shell lands, from the soldier's walk over
+    /// the last second, x this (1 full lead, 0 at where it stands). The
+    /// lead is cut to `lob` past the guns and to a clear line.
+    #[serde(default)]
+    pub mortar_lead: f32,
 }
 
 impl BossRules {
@@ -395,6 +418,8 @@ impl BossRules {
             front: 30.0,
             front_crowd: 0.5,
             pounce_every: 8.0,
+            roll_every: 8.0,
+            mortar_lead: 1.0,
             // The Burrower: its seed at three times a mini-boss's pace.
             burrow: 3.0,
             ..BossRules::default()
@@ -524,6 +549,12 @@ impl Default for BossRules {
             stage: 20.0,
             crouch: 1.5,
             pounce_every: 0.0,
+            roll_every: 0.0,
+            roll_wind: 2.0,
+            roll_haste: 3.0,
+            roll_for: 2.5,
+            roll_past: 20.0,
+            mortar_lead: 0.0,
             // 1.5, the mortar's (was 3): at 3 a 50-unit leap flew 0.3 s,
             // a streak of a few frames; at 1.5 about 0.7 s, long enough
             // to see it in the air (the look thread's film, 12-02).
@@ -555,6 +586,12 @@ pub enum BossPhase {
     /// A hunter in the air (`BossRules::pounce_every`) at a point (fine
     /// cells), till the tick.
     Leap((f32, f32), u64),
+    /// A pinwheel winding up to roll (`BossRules::roll_wind`), since the
+    /// tick.
+    Wind(u64),
+    /// A pinwheel rolling (`BossRules::roll_every`) for a point (fine
+    /// cells) past where its prey stood, till the tick.
+    Roll((f32, f32), u64),
 }
 
 /// **What a mini-boss is** (`BossRules::kinds`), the view's kind number
@@ -715,6 +752,13 @@ pub struct Bosses {
     /// Burrowers' dives (`BossRules::burrow`).
     #[serde(default)]
     pub dives: u32,
+    /// Rollers' rolls (`BossRules::roll_every`).
+    #[serde(default)]
+    pub rolls: u32,
+    /// Each soldier where it stood a game second ago (`BossRules::
+    /// mortar_lead`), by index; empty before the first second.
+    #[serde(default)]
+    pub seen: Vec<(f32, f32)>,
     /// Their own draws, apart from `Game::rng`.
     rng: Rng,
 }
@@ -790,8 +834,13 @@ const LEAP_SETTLE: u64 = 8;
 /// Dish cells a burrower must have to go, past `BossRules::burrow_near`,
 /// to dive: not a dodge under the squad's guns.
 const BURROW_FROM: f32 = 20.0;
+/// Seconds of a mortar's tell before each throw (`Game::move_bits`, move
+/// 1; the view swells it).
+const MORTAR_TELL: f32 = 1.0;
 /// Seconds a burrower's seed may stay down before it rises where it is.
 const BURROW_MOST: f32 = 10.0;
+/// Seconds after a burrower rises before it may dive again.
+const BURROW_REST: f32 = 10.0;
 
 impl Bosses {
     /// Every way still building waited for (`Game::save`).
@@ -806,7 +855,7 @@ impl Bosses {
 
 impl Bosses {
     pub fn new(seed: u64) -> Bosses {
-        Bosses { live: Vec::new(), ended: Vec::new(), fading: Vec::new(), stolen: 0.0, returned: 0.0, next: None, crowd_top: 0.0, ways: Vec::new(), regrouped: 0, shells: Vec::new(), thrown: 0, shelled: 0, pounces: 0, dives: 0, rng: Rng::new(seed ^ 0xb055_5eed) }
+        Bosses { live: Vec::new(), ended: Vec::new(), fading: Vec::new(), stolen: 0.0, returned: 0.0, next: None, crowd_top: 0.0, ways: Vec::new(), regrouped: 0, shells: Vec::new(), thrown: 0, shelled: 0, pounces: 0, dives: 0, rolls: 0, seen: Vec::new(), rng: Rng::new(seed ^ 0xb055_5eed) }
     }
 
     /// A normal draw (Box-Muller) with mean `m` and spread `sd`.
@@ -993,7 +1042,11 @@ impl<W: World> Game<W> {
                     }
                     _ => go(self.boss_steer(b.lump, p, false, centre, body)),
                 }
-            } else if let Some(l) = if b.kind == BossKind::Hunter && r.pounce_every > 0.0 { self.pounce(&mut b, centre, body, now, strong, clench) } else { None } {
+            } else if let Some(l) = match b.kind {
+                BossKind::Hunter if r.pounce_every > 0.0 => self.pounce(&mut b, centre, body, now, strong, clench),
+                BossKind::Pinwheel if r.roll_every > 0.0 => self.roll(&mut b, centre, body, now, strong, clench),
+                _ => None,
+            } {
                 l
             } else {
                 let keep = if let BossPhase::Hunt(p) = b.phase { p } else { None };
@@ -1075,6 +1128,8 @@ impl<W: World> Game<W> {
             self.bosses.live[k] = b;
             k += 1;
         }
+        // Where each soldier stands, for next second's mortar leads.
+        self.bosses.seen = self.soldiers.iter().map(|s| (s.x, s.y)).collect();
         // A boss forms only while another lump stays free after it (the
         // Enemy lane's review of 11-22, with `most` 3 from planet 6): the
         // world's `LUMPS` (4) also carry raid marches, fruits, mortar
@@ -1163,6 +1218,23 @@ impl<W: World> Game<W> {
         let seen = |p: (f32, f32)| ground.as_ref().is_none_or(|(g, w, h)| line_clear(g, *w, *h, centre, p, short));
         let target = self.player_things().into_iter().filter(|&p| d(p) > body && d(p) <= reach && seen(p)).min_by(|a, c| d(*a).total_cmp(&d(*c)));
         let Some(t) = target else { return false };
+        // Its lead (`mortar_lead`): a soldier's walk over the last second
+        // carried on for the shell's flight, cut back toward the target
+        // till it is in reach on a clear line.
+        let lead = |g: &Self, t: (f32, f32)| -> (f32, f32) {
+            let k = g.soldiers.iter().position(|s| s.alive && (s.x, s.y) == t);
+            let Some(was) = k.and_then(|k| g.bosses.seen.get(k).copied()) else { return t };
+            let per = (g.world.walker_step() * MORTAR_FLING).max(1e-3);
+            let flight = d(t) / per / (g.world.fine_steps().max(1) as f32 * g.rules.tps as f32);
+            let (vx, vy) = (t.0 - was.0, t.1 - was.1);
+            // A soldier that jumped (a new life, a teleport) is not led.
+            if vx.hypot(vy) > 40.0 * sc {
+                return t;
+            }
+            let x = r.mortar_lead.max(0.0) * flight;
+            (0..=4).map(|i| 1.0 - i as f32 / 4.0).map(|f| (t.0 + vx * x * f, t.1 + vy * x * f)).find(|&p| d(p) > body && d(p) <= reach && seen(p)).unwrap_or(t)
+        };
+        let t = if r.mortar_lead > 0.0 { lead(self, t) } else { t };
         let last = match b.phase {
             BossPhase::Sit(_, t) => t,
             // Arrived from a walk (or first sat): held here from now on.
@@ -1259,7 +1331,11 @@ impl<W: World> Game<W> {
         let way = (aim.0 - centre.0).hypot(aim.1 - centre.1);
         // And at most `BURROW_MOST` seconds down, should its seed stall.
         let long = seed > 0 && now.saturating_sub(b.dived) as f32 >= BURROW_MOST * self.rules.tps as f32;
-        if b.members == 0 || way < 1e-3 || left <= 0.0 || long || (seed == 0 && left < BURROW_FROM * sc) {
+        // Not again for `BURROW_REST` seconds after it rose: on run
+        // 1795106014's planet 2 (the look thread's film) one rose small at
+        // its 10 s and dived again the next second.
+        let rested = b.rose == 0 || now.saturating_sub(b.rose) as f32 >= BURROW_REST * self.rules.tps as f32;
+        if b.members == 0 || way < 1e-3 || left <= 0.0 || long || (seed == 0 && (left < BURROW_FROM * sc || !rested)) {
             return None;
         }
         if seed == 0 {
@@ -1277,6 +1353,14 @@ impl<W: World> Game<W> {
             self.bosses.dives += 1;
             (b.seed, b.dived) = (size, now);
         } else {
+            // Kept a knot: each second down it re-forms round its centre as
+            // far as holds its seed, dropping its stragglers. At three
+            // times its pace the seed spread from 2 to 4.6 times a packed
+            // disc's in four seconds (the look thread's film), a scatter of
+            // beads over 40 to 50 cells with nothing to shoot at.
+            let want = (r.burrow_hold.clamp(0.0, 1.0) * seed as f32).max(1.0);
+            let reach = self.reach_holding(centre, (2.0 * body / sc).max(1.0), want);
+            self.world.form_lump(b.lump, Some((centre, reach)));
             b.seed = seed;
         }
         Some(Lump { aim: crate::mould::larder_world::raid_cell(aim, self.world.size()), pull: r.pull, leash: clench, haste: r.haste_at(b.grade) * r.burrow.max(1.0), ..strong })
@@ -1294,6 +1378,72 @@ impl<W: World> Game<W> {
             let most = 2.0 * (seed as f32 / std::f32::consts::PI).sqrt() / sc;
             let reach = self.reach_holding(centre, most.max(1.0), seed as f32);
             self.world.grow_lump_most(b.lump, (centre, reach), seed - b.members);
+        }
+    }
+
+    /// **A roller's second** (`BossRules::roll_every`): the lump to set
+    /// while it winds up or rolls, or None to hunt on as before. From the
+    /// hunt, once its last roll (`Boss::pounced`) is `roll_every` old and
+    /// its prey stands within `stage_reach` on a clear line, it winds up
+    /// (`BossPhase::Wind`): clenched where it stands, its arms turning,
+    /// for `roll_wind` seconds. Then it rolls (`BossPhase::Roll`) for a
+    /// point through where its prey stood then and `roll_past` dish cells
+    /// on, at `roll_haste` x its pace, till it gets there or `roll_for`
+    /// seconds pass. Its arms turn at the one rate they always do (a
+    /// faster turn jumped them round, `BossRules::spin_near`).
+    fn roll(&mut self, b: &mut Boss, centre: (f32, f32), body: f32, now: u64, strong: Lump, clench: f32) -> Option<Lump> {
+        let r = self.rules.boss;
+        let tps = self.rules.tps as f32;
+        let sc = self.world.scale();
+        let size = self.world.size();
+        let cell = move |p: (f32, f32)| crate::mould::larder_world::raid_cell(p, size);
+        let way = if b.lump.is_multiple_of(2) { 1.0 } else { -1.0 };
+        let spin = way * r.spin * std::f32::consts::TAU / (tps * self.world.fine_steps().max(1) as f32);
+        // On its own leash, not clenched: clenched and turning, a roll on
+        // the CPU test world made 1 to 3 cells a second against its hunt's 7.
+        let leash = r.leash_at(r.leash, b.grade);
+        // Its arms still while it rolls: turning, a body of 1,245 on planet
+        // 2 rolled 3 to 4 units a second, slower than it hunts (6 to 14).
+        let rolling = |to: (f32, f32)| Lump { aim: cell(to), pull: r.pull * r.lunge_pull.max(1.0), leash, haste: r.haste_at(b.grade) * r.roll_haste.max(1.0), ..strong };
+        match b.phase {
+            BossPhase::Wind(since) => {
+                if (now - since) as f32 / tps < r.roll_wind {
+                    return Some(Lump { aim: cell(centre), leash: clench, spin, ..strong });
+                }
+                let (dx, dy) = (b.at.0 - centre.0, b.at.1 - centre.1);
+                let d = dx.hypot(dy).max(1e-3);
+                let on = body + r.roll_past.max(0.0) * sc;
+                let to = ((b.at.0 + dx / d * on).clamp(0.0, size.0 as f32 - 1.0), (b.at.1 + dy / d * on).clamp(0.0, size.1 as f32 - 1.0));
+                b.phase = BossPhase::Roll(to, now + ((r.roll_for.max(0.0) * tps).round() as u64).max(1));
+                b.pounced = now;
+                self.bosses.rolls += 1;
+                Some(rolling(to))
+            }
+            BossPhase::Roll(to, until) if now < until && (to.0 - centre.0).hypot(to.1 - centre.1) > body => Some(rolling(to)),
+            BossPhase::Roll(..) => {
+                b.phase = BossPhase::Hunt(None);
+                None
+            }
+            BossPhase::Hunt(Some(s)) if s < self.soldiers.len() && self.soldiers[s].alive => {
+                let p = (self.soldiers[s].x, self.soldiers[s].y);
+                let ready = b.pounced == 0 || (now - b.pounced) as f32 / tps >= r.roll_every;
+                let d = (p.0 - centre.0).hypot(p.1 - centre.1);
+                if !ready || d > self.stage_reach(body) {
+                    return None;
+                }
+                // A clear line, as a pounce's: a roll into rock tears the
+                // body apart along it (`BossRules::spin_haste`).
+                let ground = self.boss_ground();
+                let k = (body / d.max(1e-3)).min(1.0);
+                let edge = (centre.0 + (p.0 - centre.0) * k, centre.1 + (p.1 - centre.1) * k);
+                if !ground.as_ref().is_none_or(|(g, w, h)| line_clear(g, *w, *h, edge, p, body + 3.0 * sc)) {
+                    return None;
+                }
+                b.at = p;
+                b.phase = BossPhase::Wind(now);
+                Some(Lump { aim: cell(centre), leash: clench, spin, ..strong })
+            }
+            _ => None,
         }
     }
 
@@ -2187,8 +2337,9 @@ impl<W: World> Game<W> {
     /// **What a live one is doing, for the view** (2026-12-02, the look
     /// thread's ask: each kind's tell and attack must read): `lump_looks`
     /// bits 9-10 its move, 0 none (walking, sitting), 1 its tell (a
-    /// pouncer's crouch, a burrower's first second risen), 2 its attack
-    /// (a pouncer in the air), 3 buried (a burrower's seed), and bits 11-15 how far through it, 0 to 31.
+    /// pouncer's crouch, a burrower's first second risen, a roller's wind-up,
+    /// a mortar's last second before a throw), 2 its attack (a pouncer in
+    /// the air, a roller rolling), 3 buried (a burrower's seed), and bits 11-15 how far through it, 0 to 31.
     /// Only while bit 8 (fading) is clear; a fade keeps bits 9-15.
     fn move_bits(&self, b: &Boss, now: u64, tps: f32) -> u16 {
         let r = self.rules.boss;
@@ -2198,6 +2349,17 @@ impl<W: World> Game<W> {
             // sin(pi x progress) over flight and settle peaked after it
             // had landed); held at 31 while it settles.
             BossPhase::Leap(_, until) => (2, now.saturating_sub(b.pounced) as f32 / until.saturating_sub(b.pounced + LEAP_SETTLE).max(1) as f32),
+            BossPhase::Wind(since) => (1, now.saturating_sub(since) as f32 / (r.roll_wind.max(1e-3) * tps)),
+            BossPhase::Roll(_, until) => (2, now.saturating_sub(b.pounced) as f32 / until.saturating_sub(b.pounced).max(1) as f32),
+            // A mortar's last `MORTAR_TELL` seconds before a throw.
+            BossPhase::Sit(_, last) if b.kind == BossKind::Mortar && last > 0 => {
+                let next = last + ((r.lob_every.max(0.0) * tps).round() as u64).max(1);
+                let tell = (MORTAR_TELL * tps).round() as u64;
+                match now + tell >= next && now < next {
+                    true => (1, (now + tell - next) as f32 / tell.max(1) as f32),
+                    false => return 0,
+                }
+            }
             _ if b.seed > 0 => (3, 0.0),
             // A burrower rising: its first second up (its body regrows
             // round it over that second).

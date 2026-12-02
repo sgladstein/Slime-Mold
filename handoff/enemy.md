@@ -896,8 +896,14 @@ the doc's order" (card 00:28Z):
    regroup does. The membership-hop design is a dead end (see
    `Reports/dead-ends.md`). Leap progress spans the flight only and
    `pounce_fling` is 1.5 (look thread's asks).
-3. The **Roller** (pinwheel rolls in a straight line) and the mortar's
-   tell and lead.
+3. The **Roller** (pinwheel) and the mortar's tell and lead:
+   `roll_every` (8 from curve place 2), `roll_wind` 2, `roll_haste` 3,
+   `roll_for` 2.5, `roll_past` 20; `BossPhase::Wind`/`Roll` (moves 1/2;
+   `Boss::pounced` holds its last roll's tick); `Bosses::rolls`, the play
+   log's `boss ... roll` line. Arms turn in the wind-up only (turning
+   rolls went 3-4 u/s). `mortar_lead` 1 (from `Bosses::seen`, soldiers a
+   second ago), move 1 for `MORTAR_TELL` 1 s before each throw. Seed
+   knot: re-formed round its centre each second down; `BURROW_REST` 10 s.
 4. The **Siphon** (leech's tendril; needs a line shape for lumps in
    `engine.wgsl`).
 5. The **Herald** (wanderer drives ordinary slime round it in pulses).

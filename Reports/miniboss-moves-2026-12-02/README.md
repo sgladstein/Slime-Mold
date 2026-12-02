@@ -87,3 +87,37 @@ a seed and rises bigger; no race on the CPU engine, whose seed here is
 
 Cost: once a game second on the CPU (one lump form on the dive, one
 grow on the rise); nothing a step.
+
+### Follow-up from the look thread's film
+
+On run 1795106014's planet 2 the seed spread from 2 to 4.6 times a
+packed disc's in four seconds, a scatter of beads, and dived again the
+second after it rose. It now re-forms round its centre each second down
+(spread 1.25 to 1.4 on run 1795119328, where it raced 70 units in 3 s
+and rose 27 units from the squad at 384) and rests 10 s after rising.
+
+## Step 3: the Roller, and the mortar's tell and lead
+
+Staged on planet 2 as above, `set=boss_kind=6 set=boss_roll_every=8`:
+the pinwheel of 1,245 wound up at 0:30 about 56 units from the squad,
+rolled at 0:32 and covered 30 units in 3 s (about 11 a second; with its
+arms turning as it rolled, the first cut, 3 to 4), and rolled again at
+0:42 and 0:53. The CPU test `a_roller_winds_up_then_rolls_through_its_prey`:
+rolled 34 cells in 3 s from its wind-up, past where its prey stood.
+
+| Clip | Zoom | What to look for |
+|---|---|---|
+| [roll-z6.mp4](roll-z6.mp4) | 6 | 0:30 the blue body stops and its rim darkens (the wind-up), 0:32 it pours straight down at the squad by the crystal |
+| [roll-z12.mp4](roll-z12.mp4) | 12 | the same, close |
+| [roll-z6-strip.jpg](roll-z6-strip.jpg) | 6 | 29 s hunting, 31 s winding up, 32 s, 33 s rolling, 35 s on the squad |
+| [mortar-z6.mp4](mortar-z6.mp4) | 6 | 0:21 to 0:25: the mortar's throws with the lead on |
+
+The mortar (`mortar_lead` 1) throws at where a soldier it targets will
+be when the shell lands, from its walk over the last second, cut back to
+a clear line in reach. The CPU test `a_mortar_leads_a_walking_soldier`:
+a soldier walking 6 cells a second, thrown at 7.5 cells ahead of it
+(at it with the lead off). The view gets move 1 for the second before
+each throw.
+
+Cost: once a game second on the CPU (a line test while in reach, the
+soldiers' positions copied once a second); nothing a step.

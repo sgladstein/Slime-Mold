@@ -89,6 +89,8 @@ pub struct Playlog {
     born: Vec<u64>,
     /// Pounces already written (`Bosses::pounces`, 2026-12-02).
     pounces: u32,
+    /// Rolls already written (`Bosses::rolls`, 2026-12-02).
+    rolls: u32,
     /// The ledger's one-off spends already written (`spends`).
     spends: usize,
     /// The map is written once a round (`map`), at its first second.
@@ -189,6 +191,17 @@ impl Playlog {
             }
             self.pounces = g.bosses.pounces;
         }
+        // Each roll as it sets off (the same thread): from where, to where.
+        if g.bosses.rolls < self.rolls {
+            self.rolls = 0;
+        }
+        if g.bosses.rolls > self.rolls {
+            for b in g.bosses.live.iter().filter(|b| matches!(b.phase, BossPhase::Roll(..)) && b.pounced + g.rules.tps as u64 > g.world.ticks()) {
+                let BossPhase::Roll(to, _) = b.phase else { continue };
+                s += &format!("boss t={t:.1} roll kind={} members={} at={:.0},{:.0} to={:.0},{:.0}\n", b.kind.name(), b.members, b.centre.0, b.centre.1, to.0, to.1);
+            }
+            self.rolls = g.bosses.rolls;
+        }
         let every = (5 * g.rules.tps) as u64;
         for b in &g.bosses.live {
             if !self.born.contains(&b.born) {
@@ -204,6 +217,8 @@ impl Playlog {
                     BossPhase::Back(..) => "back",
                     BossPhase::Crouch(_) => "crouch",
                     BossPhase::Leap(..) => "leap",
+                    BossPhase::Wind(_) => "wind",
+                    BossPhase::Roll(..) => "roll",
                 };
                 let near = g.soldiers.iter().filter(|x| x.alive).map(|x| (x.x - b.centre.0).hypot(x.y - b.centre.1)).fold(f32::INFINITY, f32::min);
                 s += &format!("boss t={t:.1} kind={} phase={phase} members={} at={:.0},{:.0} near={near:.0}\n", b.kind.name(), b.members, b.centre.0, b.centre.1);

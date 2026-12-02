@@ -5886,6 +5886,83 @@ fn a_pouncer_crouches_then_leaps_at_its_prey() {
     assert!(d1 < 0.4 * d0, "it lands near where its prey stood: {d1:.1} of {d0:.1}");
 }
 
+/// **The Roller** (`BossRules::roll_every`, 2026-12-02): a pinwheel in reach
+/// of its prey winds up `roll_wind` seconds where it stands, then rolls
+/// through the spot its prey stood on and past it, moving farther in its
+/// roll than it did winding up.
+#[test]
+fn a_roller_winds_up_then_rolls_through_its_prey() {
+    let mut g = small(2);
+    g.rules.boss = BossRules { least: 1, gather: 1.0, life: 60.0, quorum: 0.0, kind: 6.0, stage: 400.0, roll_every: 8.0, roll_wind: 1.0, ..BossRules::default() };
+    let tps = g.rules.tps as usize;
+    let w = &g.world;
+    let living: Vec<usize> = (0..w.walkers.len()).filter(|&k| w.lives(k)).collect();
+    let (x, y) = living.iter().fold((0.0, 0.0), |a, &k| (a.0 + w.walkers[k].0, a.1 + w.walkers[k].1));
+    let at = (x / living.len() as f32, y / living.len() as f32);
+    assert!(g.form_boss(at, 6.0, BossCause::Staged));
+    for s in g.soldiers.iter_mut() {
+        (s.x, s.y) = (at.0 + 30.0, at.1);
+    }
+    let mut phases: Vec<(BossPhase, (f32, f32))> = Vec::new();
+    for _ in 0..12 * tps {
+        g.step();
+        if let Some(b) = g.bosses.live.first().filter(|_| g.world.ticks().is_multiple_of(tps as u64)) {
+            phases.push((b.phase, b.centre));
+        }
+    }
+    for p in &phases {
+        eprintln!("{p:?}");
+    }
+    let wind = phases.iter().position(|p| matches!(p.0, BossPhase::Wind(_))).expect("it wound up");
+    let roll = phases.iter().position(|p| matches!(p.0, BossPhase::Roll(..))).expect("it rolled");
+    assert!(roll > wind, "the wind-up comes first");
+    assert!(g.bosses.rolls >= 1);
+    let BossPhase::Roll(to, _) = phases[roll].0 else { unreachable!() };
+    assert!(to.0 > at.0 + 30.0, "it rolls past where its prey stood: {to:?}");
+    let end = phases.iter().skip(roll).find(|p| !matches!(p.0, BossPhase::Roll(..))).map_or(phases.last().unwrap().1, |p| p.1);
+    let (from, went) = (phases[wind].1, phases[roll - 1].1);
+    eprintln!("wound up at {from:?} ({went:?} as it set off), rolled to {end:?}, aiming {to:?}");
+    assert!(end.0 - went.0 > 10.0, "it rolled on: {:.1} cells", end.0 - went.0);
+}
+
+/// **The mortar's lead** (`BossRules::mortar_lead`): it throws at where a
+/// walking soldier will be when the shell lands, not where it stands.
+#[test]
+fn a_mortar_leads_a_walking_soldier() {
+    let mut aims = Vec::new();
+    for lead in [0.0, 1.0] {
+        let mut g = small(2);
+        g.rules.boss = BossRules { least: 1, gather: 1.0, life: 60.0, quorum: 0.0, kind: 5.0, lob_every: 2.0, mortar_lead: lead, ..BossRules::default() };
+        let tps = g.rules.tps as usize;
+        let w = &g.world;
+        let living: Vec<usize> = (0..w.walkers.len()).filter(|&k| w.lives(k)).collect();
+        let (x, y) = living.iter().fold((0.0, 0.0), |a, &k| (a.0 + w.walkers[k].0, a.1 + w.walkers[k].1));
+        let at = (x / living.len() as f32, y / living.len() as f32);
+        assert!(g.form_boss(at, 6.0, BossCause::Staged));
+        let mut aim = None;
+        for k in 0..8 * tps {
+            // One soldier walks north at 6 cells a second, 25 cells east.
+            let y = at.1 - 10.0 + 6.0 * k as f32 / tps as f32;
+            for (i, s) in g.soldiers.iter_mut().enumerate() {
+                (s.x, s.y, s.alive) = (at.0 + 25.0, y, i == 0);
+            }
+            g.step();
+            if let Some(b) = g.bosses.live.first() {
+                if let BossPhase::Sit(t, last) = b.phase {
+                    if last == g.world.ticks() && aim.is_none() && k > 2 * tps {
+                        aim = Some((t, (g.soldiers[0].x, g.soldiers[0].y)));
+                    }
+                }
+            }
+        }
+        eprintln!("lead {lead}: {aim:?}, {} thrown", g.bosses.thrown);
+        aims.push(aim.expect("it threw"));
+    }
+    let ((t0, s0), (t1, s1)) = (aims[0], aims[1]);
+    assert!((t0.1 - s0.1).abs() < 1.0, "unled, it throws at the soldier: {t0:?} {s0:?}");
+    assert!(t1.1 > s1.1 + 0.5, "led, it throws ahead of the soldier's walk: {t1:?} {s1:?}");
+}
+
 /// **The Burrower** (`BossRules::burrow`, 2026-12-02): a sapper with its
 /// wall far off dives (a seed of `burrow_hold` of it, never judged broken
 /// while down), and rises, taking in the slime round it, by the wall or after
