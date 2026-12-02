@@ -82,6 +82,15 @@ pub const LAYER_DOWN: f32 = 1.0;
 /// constant (s) instead of holding `MUSIC_HOLD` and falling `MUSIC_FALL`:
 /// a won planet played fight music for about 37 s, into the shop.
 pub const MUSIC_SETTLE: f32 = 2.5;
+/// Bars a section: a folder with other takes (`MusicSet::alts`) may swap
+/// take at each section line, crossfading over `TAKE_XF` s. The research
+/// brief (Reports/music-catchy-2026-12-02/research.md) and the 12-02 review:
+/// one 60 s loop is heard about 120 times in a two-hour run; 8-bar sections
+/// re-dealt from a few takes break the exact repeat while keeping the grid.
+pub const SECTION_BARS: usize = 8;
+pub const TAKE_XF: f32 = 0.02;
+/// The chance a section line moves to another take (else it stays).
+pub const TAKE_CHANGE: f32 = 0.65;
 
 /// The tension at which layer `i` of `n` plays alone (`weights`).
 fn layer_centre(n: usize, i: usize) -> f32 {
@@ -303,6 +312,11 @@ pub struct Score {
     last_bar: usize,
     /// The planet is over (`settle`).
     settled: bool,
+    /// The take playing (`MusicSet::track`), the one it replaced and the
+    /// samples left of their crossfade.
+    take: usize,
+    take_prev: usize,
+    take_xf: u32,
     /// Each layer's weight now: `weights` at `shown_t`.
     w_now: [f32; 4],
     /// The code-made pad's share: 1 on a planet without loops, 0 with.
@@ -349,6 +363,9 @@ impl Score {
             shown_t: 0.15,
             last_bar: 0,
             settled: false,
+            take: 0,
+            take_prev: 0,
+            take_xf: 0,
             w_now: [1.0, 0.0, 0.0, 0.0],
             pad_gain: 1.0,
         }
@@ -534,6 +551,8 @@ impl Score {
             if self.fade < 0.01 && want != self.cur {
                 self.cur = want;
                 self.pos = 0;
+                self.take = 0;
+                self.take_xf = 0;
             }
             let pad_to = if want.is_some() { 0.0 } else { 1.0 };
             self.pad_gain += (pad_to - self.pad_gain) * (dt / 0.5).min(1.0);
@@ -620,14 +639,35 @@ impl Score {
         let (mut ml, mut mr) = (0.0f32, 0.0f32);
         if let (Some(m), Some(c)) = (self.music.as_ref(), self.cur) {
             let set = &m.sets[c];
+            // A section line: maybe another take (never on the loop's first
+            // sample of a new set, which starts on the main take).
+            let len = set.layers.first().map_or(1, |t| t.len()).max(1);
+            let section = (len / MUSIC_BARS * SECTION_BARS).max(1);
+            if set.takes() > 1 && self.pos > 0 && self.pos.is_multiple_of(section) && self.rng.unit() < TAKE_CHANGE {
+                let other = 1 + (self.rng.unit() * (set.takes() - 1) as f32) as usize % (set.takes() - 1);
+                self.take_prev = self.take;
+                self.take = (self.take + other) % set.takes();
+                self.take_xf = (TAKE_XF * self.sr) as u32;
+            }
+            let take = self.take.min(set.takes() - 1);
+            let xf_n = (TAKE_XF * self.sr).max(1.0);
+            let x = self.take_xf as f32 / xf_n;
             let g = set.gain * self.fade / 32768.0;
-            for (t, &w) in set.layers.iter().zip(&self.w_now) {
+            for (k, &w) in self.w_now.iter().enumerate().take(set.layers.len()) {
                 if w > 1e-4 {
+                    let t = set.track(take, k);
                     let i = self.pos % t.len();
-                    ml += t.l[i] as f32 * w * g;
-                    mr += t.r[i] as f32 * w * g;
+                    let (mut sl, mut sr) = (t.l[i] as f32, t.r[i] as f32);
+                    if self.take_xf > 0 {
+                        let p = set.track(self.take_prev.min(set.takes() - 1), k);
+                        sl = sl * (1.0 - x) + p.l[i] as f32 * x;
+                        sr = sr * (1.0 - x) + p.r[i] as f32 * x;
+                    }
+                    ml += sl * w * g;
+                    mr += sr * w * g;
                 }
             }
+            self.take_xf = self.take_xf.saturating_sub(1);
             self.pos = self.pos.wrapping_add(1);
         }
         l += ml;
@@ -839,6 +879,34 @@ mod tests {
         assert_eq!(layer_for(4, b, 2), 2);
         assert_eq!(layer_for(4, 1.0, 0), 3);
         assert_eq!(layer_for(4, 0.0, 3), 0);
+    }
+
+    /// A folder with other takes swaps take only on 8-bar section lines
+    /// (2026-12-02), and every take gets played.
+    #[test]
+    fn takes_swap_on_section_lines() {
+        use super::super::music::{Music, Track};
+        // 2.4 s loops, take k a constant 1000·(k+1): the take playing reads
+        // straight off the output's sign-free level.
+        let flat = |v: i16| Track { l: vec![v; 115_200], r: vec![v; 115_200] };
+        let music = Arc::new(Music::of_takes(vec![flat(1000)], vec![vec![flat(2000)], vec![flat(3000)]]));
+        let section = 115_200 / MUSIC_BARS * SECTION_BARS;
+        let mut s = Score::new(48_000, 5);
+        s.set_music(Some(music));
+        s.set(Mood::Meadow, 0.0, 1.0, false);
+        let mut seen = [false; 3];
+        let mut changes = 0;
+        for _ in 0..(60 * 48_000) {
+            let was = s.take;
+            s.sample();
+            if s.take != was {
+                changes += 1;
+                assert_eq!((s.pos - 1) % section, 0, "a take change off the section line at {}", s.pos);
+            }
+            seen[s.take] = true;
+        }
+        assert!(changes >= 10, "the takes are re-dealt: {changes} changes in 60 s (25 sections)");
+        assert!(seen.iter().all(|&b| b), "every take plays: {seen:?}");
     }
 
     #[test]
