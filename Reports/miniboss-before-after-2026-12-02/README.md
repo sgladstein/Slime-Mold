@@ -43,6 +43,9 @@ cover the building, no siphon or herald):
 - `after-herald.mp4`: `boss_kind=2 boss_herald_every=6`, fixed 238,162
   zoom 4, 22 to 31 s (surge of 62 members at 25 s).
 
+- `after-herald-feeler.mp4`: behaviour branch 5a20ebf1 (#1122), fixed
+  240,125 zoom 5, 34 to 40.5 s (rope 35.5-38, pulls back 39).
+
 Without the per-kind move keys (`boss_pounce_every`, `boss_roll_every`,
 `boss_burrow`) planet 1's defaults leave those moves off, and the bosses
 only walk in.
