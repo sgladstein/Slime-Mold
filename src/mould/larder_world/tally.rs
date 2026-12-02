@@ -33,8 +33,8 @@ pub enum Cause {
     Fire,
     /// Turrets' bullets and casts (`Game::turret_killed`).
     Turret,
-    /// The devices: the kit's own bangs (`Kit::killed`, which
-    /// `Game::killed` leaves out) and their cards' casts
+    /// The devices: the kit's own bangs (`Kit::killed`, in
+    /// `Game::killed` since 2026-12-02) and their cards' casts
     /// (`Rounds::device_killed`; in Burst until the review's E,
     /// 2026-12-02).
     Device,
@@ -454,11 +454,11 @@ impl FightTally {
         // The turrets' casts are in `Rounds::killed` and `turret_killed`
         // both: they are the turrets'.
         // The devices' casts are in `Rounds::killed` too, and the kit's
-        // bangs in neither it nor `Game::killed`.
+        // bangs in `Game::killed` only.
         let dev_cast = (now.device_killed - last.device_killed) as u32;
         let device = dev_cast + (now.kit_killed - last.kit_killed) as u32;
         let burst = rounds.saturating_sub(burned).saturating_sub(turret.saturating_sub(turret_strike)).saturating_sub(dev_cast);
-        let all = now.killed - last.killed + (now.kit_killed - last.kit_killed) as u32;
+        let all = now.killed - last.killed;
         let other = all.saturating_sub(strike + burst + fire + turret + device);
         for (c, k) in [(Cause::Strike, strike), (Cause::Burst, burst), (Cause::Fire, fire), (Cause::Turret, turret), (Cause::Device, device), (Cause::Other, other)] {
             self.kills[c as usize] += u64::from(k);

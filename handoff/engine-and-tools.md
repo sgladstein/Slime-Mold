@@ -22,6 +22,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-02, kit kills in `Game::killed`** (gun range thread's find): `Kit::bang`
+  (blasts, mines, cords) now adds its kills to `Game::killed`, as guns,
+  casts and trail burns already did; the tally's Device cause no longer adds
+  `Kit::killed` on top. Play change: fruiting's hurt, endless kills and raid
+  ends now see kit kills. Test `kit::a_blasts_kills_are_in_the_games_count`.
 - **12-01, per-second play log line** (this branch, for the bot thread's
   imitation learning from Scott's logs): `near` a squad a second in
   `src/mould/playlog.rs` (aim and who aimed, dest, WASD steer, and the
