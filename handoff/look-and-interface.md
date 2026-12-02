@@ -43,7 +43,14 @@ membrane (`ROLL_RIM`, `ROLL_GLOSS`). The tell's rim starts at a cover of
 blue no longer burns into white squares. Shell lumps (`Bosses::shells`:
 mortar shells, and the siphon's tendril and herald's surge to come) get a
 `LumpBody` with the boss's look, so they draw and fly in its colour (they
-were orange). Next: Siphon and Herald (steps 4-5), then skins.
+were orange). #1088 merged. Herald and Siphon (12-02, on #1091): their
+surge and tendril are shell lumps, but strung out they never packed past
+`LUMP_OWN` and drew orange; `LumpBody::thin` (uniform `lump_thin`, params
+448 B, 1 for every shell lump) lowers the cover gates to `LUMP_THIN`. The
+herald's tell before each surge is its move 1 (already wired). The Siphon
+could not be filmed: three runs, no tendril thrown (sent to the behaviour
+thread). Next: skins (Scott's order, last), then the adversarial review he
+asked for once all the look work is done.
 
 ## State (2026-11-28): one thread again
 
