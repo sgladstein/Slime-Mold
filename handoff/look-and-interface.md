@@ -117,6 +117,23 @@ paths) draws a buried body's cells as the ground's own colour
 there, and keeps `BURY_MOUND` 0.3 of it in the land's. Faint cracks
 (`BURY_CRACK` 0.35) close in. It sinks as a dark hole in the sheet and
 crosses open ground as a faint churned patch.
+Underground, round three (12-02, branch
+`claude/project-thread-cjjggp-vanish`, Scott 21:39Z: "It doesn't look
+like it burrows but just changes appearance ... it still clearly take up
+its own space. It should disappear (and have some visible disturbance in
+the ground ... You also cannot shoot it while it is underground"). In
+`splat`, a member of a lump with `lump_bury` > 0.5 (`under`) is left out
+of the sheet's count and draws no bead; its `FG_LUMP` count and flag stay.
+`lump_here` sets `Lump::under` = bury x smoothstep(0.25, 0.7, cover) and
+scales share, core, rise, pack and skin by 1 - bury, so no body is drawn.
+`bury_ground(m, l, slime, wp)` churns the ground as drawn (albedo x
+(`BURY_TURNED` 0.92 + `BURY_CHURN` 0.3 x clod noise), matte, faint
+cracks) where no other slime covers it, and `prep` adds `BURY_HEAVE` 0.6 x
+under to the land's height, so slime over it lifts. Mixing toward the
+ground cell's stored colour (`gcol`, round two) drew a dark brown disc.
+The hole it still leaves in the slime and the shots it still stops are
+the game side: the behaviour thread was asked (buried members out of
+occupancy, shots pass, no trail or bite until it rises).
 
 ## State (2026-11-28): one thread again
 

@@ -2172,7 +2172,7 @@ const CORE_FLORA_GLOW: vec3<f32> = vec3<f32>(36.0, 8.0, 44.0);
 // members a cell the sharp window holds about one member, so the ratio is
 // shot noise: about 30% of the body crossed the threshold by chance and
 // re-rolled every frame, and the body boiled. The wide count is steady.
-struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32, thin: f32, crack: f32 };
+struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32, thin: f32, crack: f32, under: f32 };
 
 // The mini-bosses', the fruit's and the heart's colours, by the view's
 // kind (`LumpLook`: 1 ember, 2 violet, 3 ink, 4 bone, 5 fruit, 6 mortar,
@@ -2338,7 +2338,7 @@ const LUMP_SPECK: f32 = 0.75;
 // not on a line between their centres).
 fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     var l: Lump;
-    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0; l.thin = 0.0; l.crack = 0.0;
+    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0; l.thin = 0.0; l.crack = 0.0; l.under = 0.0;
     if (P.n_lumps == 0u || wide <= 1e-3) { return l; }
     var best = 1e30;
     var bk = 0u;
@@ -2406,8 +2406,6 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     l.rise = LUMP_RISE * l.share * l.cover * l.cover * (0.7 + 0.3 * l.strength);
     // In the air it stands taller (`LIFT_RISE`), so it catches the light.
     l.rise *= 1.0 + LIFT_RISE * clamp(P.lump_lift[bk], 0.0, 1.0);
-    // Under the slime it heaves the sheet up over it (`BURY_RISE`).
-    l.rise *= 1.0 + BURY_RISE * l.bury;
     // A fruit (2026-11-20) packs three and four members a cell over a
     // span of 30 cells and more: at the full rise its edge was a cliff
     // that shaded as dark steps a cell wide at zoom 12. It swells low.
@@ -2426,6 +2424,21 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     if (P.look_zoom > SKIN_ZOOM.x && l.share > 0.0 && P.lump_thin[bk] < 0.5) {
         boss_skin(&l, off, P.lump_radius[bk], smoothstep(SKIN_ZOOM.x, SKIN_ZOOM.y, P.look_zoom));
     }
+    // **Gone under** (Scott 12-02 21:39Z, the third try: "It should
+    // disappear (and have some visible disturbance in the ground, but not
+    // just change colors/skin"). A buried body's members are not drawn as
+    // body at all (`splat` leaves them out of the sheet's count and draws
+    // no bead), so nothing of its skin, light, rise or pack stays; what is
+    // left is `under`, by its members' cover alone (not their share of
+    // the walkers, which they no longer are), for the ground's heave and
+    // churn (`bury_ground`). The two tries before, the skin under a gold
+    // veil and the body as a slab of earth, both read as the boss itself
+    // in a new coat.
+    // Its core only (cover 0.25 to 0.7): by the wide Gaussian's tail the
+    // churn spread a body's width past its members, a dark spotted field.
+    l.under = l.bury * smoothstep(0.25, 0.7, l.cover);
+    let up = 1.0 - l.bury;
+    l.share *= up; l.core *= up; l.rise *= up; l.pack *= up; l.seam *= up; l.spot *= up;
     return l;
 }
 
@@ -2565,27 +2578,32 @@ fn boss_skin(l: ptr<function, Lump>, rel: vec2<f32>, radius: f32, fade: f32) {
 }
 
 // **Under the ground** (the behaviour thread's #1114, 12-02: the whole
-// body dives). Where a buried body's members are, the cell draws as the
-// ground there (its own soil colour, `gcol`), darkened a little as turned
-// earth, dry and unlit, heaved up by their density (`BURY_RISE`), and
-// close in split by faint cracks in its core colour (`Lump::crack`): the
-// ground over a thing tunnelling. Scott 12-02 19:02Z on the first try (the
-// body drawn as a brown cracked slab, `BURY_SOIL`): "The burrower doesn't
-// look like it goes underground at all"; a slab of a colour the ground
-// lacks read as a thing on top of it. Before that, its skin under a gold
-// veil read as the boss in a dirty skin.
-fn bury_ground(m0: Mat, l: Lump, gcol: vec3<f32>) -> Mat {
-    let b = l.share * l.bury * smoothstep(0.1, 0.4, l.cover);
+// body dives). A buried body is not drawn (`lump_here`'s `under`): what
+// shows is the ground it moves under. Under slime, only a low heave in the
+// sheet over it (`BURY_HEAVE`, in `prep`'s height); on bare ground the
+// same heave, and the soil over it churned, clods darker and lighter
+// (`BURY_CHURN`), dry, with faint cracks in its core colour close in
+// (`Lump::crack`). Scott 12-02 21:39Z on the second try (this function
+// drew the whole patch as darkened soil, the film lifted off): "It
+// doesn't look like it burrows but just changes appearance ... it still
+// clearly take up its own space. It should disappear (and have some
+// visible disturbance in the ground)". 19:02Z on the first (a brown
+// cracked slab, `BURY_SOIL`): "doesn't look like it goes underground at
+// all". `slime`: how much other slime covers the point (its thickness).
+fn bury_ground(m0: Mat, l: Lump, slime: f32, wp: vec2<f32>) -> Mat {
+    let b = l.under * (1.0 - smoothstep(0.05, 0.3, slime));
     if (b <= 0.0) { return m0; }
     var m = m0;
-    m.albedo = mix(m.albedo, gcol * BURY_TURNED, b);
+    // Clods a cell or two across, by the world point (still while it
+    // moves: the churn is where it is, not a pattern it carries).
+    let clod = vnoise(wp * 0.9) - 0.5;
+    // On the ground as drawn (`m0`): mixed toward the soil's own colour
+    // (the ground cell's stored colour, darker than the lit
+    // ground) the patch drew as a dark brown disc, the body's outline
+    // again.
+    m.albedo = m.albedo * (1.0 + (BURY_TURNED - 1.0 + BURY_CHURN * clod) * b);
     m.gloss = mix(m.gloss, 0.05, b);
-    // The ground's own detail and plants show (`vis`), and nothing of the
-    // dense body's darkening (`body`): left at the slime's, the soil's
-    // detail stayed under and the mound drew near black.
-    m.vis = mix(m.vis, 1.0, b);
-    m.body = mix(m.body, 0.0, b);
-    m.glow = mix(m.glow, lump_core(l.look) * BURY_CRACK * clamp(l.crack, 0.0, 1.0), b);
+    m.glow = m.glow + lump_core(l.look) * BURY_CRACK * clamp(l.crack, 0.0, 1.0) * b;
     return m;
 }
 
@@ -2789,19 +2807,22 @@ const SKIN_SEAM: f32 = 0.4;
 const SKIN_SEAM_GLOW: f32 = 0.7;
 const SKIN_SPOT: f32 = 0.5;
 const SKIN_RELIEF: f32 = 1.2;
-// How much of a buried body's skin the slime hides, how much of its core
-// light shows through, and how much higher it heaves the sheet.
+// How much of a rising body's skin the slime hides and how much of its
+// core light shows through, over its second of coming up (`Lump::bury`
+// falling from 1).
 const BURY_HIDE: f32 = 0.3;
 const BURY_HEAT: f32 = 0.45;
 const BURY_GLOW: f32 = 0.1;
-const BURY_RISE: f32 = 1.2;
 // The ground over a buried body (`bury_ground`): its own soil, darkened
 // as turned earth; faint cracks in the body's core colour close in.
-const BURY_TURNED: f32 = 0.9;
+const BURY_TURNED: f32 = 0.92;
 const BURY_CRACK: f32 = 0.35;
-// How much of its members' height stays as the ground's heave: at all of
-// it the clumps stood as dark-flanked lumps, a blotched black patch.
-const BURY_MOUND: f32 = 0.3;
+// The heave over a buried body, in the land's height (`prep`), by its
+// members' cover: a low swell, not a body (the members' own height at 0.3
+// of it, the second try, still stood as the burrower's outline). And how
+// far the churned soil's clods go darker and lighter than turned earth.
+const BURY_HEAVE: f32 = 0.6;
+const BURY_CHURN: f32 = 0.3;
 
 // **Set slime** (the simulation-use plan's E2b, 2026-11-17;
 // `BigDish::set_cells`): walkers that stopped where they were hurt are drawn
@@ -3255,10 +3276,9 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     }
     let lump = lump_here(wx, wy, lcb / max(nb, 1e-3), lcb / wb * kf * kf, flags);
     th_h = th_h + lump.rise;
-    // A buried body (`bury_ground`): its height stays in the land's (the
-    // mound), but not in the film's, so no slime film is drawn over it and
-    // the ground's own detail and plants show, heaved up.
-    let buried = lump.share * lump.bury * smoothstep(0.1, 0.4, lump.cover);
+    // A buried body (`bury_ground`): a low heave of the land over it, so
+    // the slime over it (other walkers, drawn as ever) lifts with it.
+    let heave = BURY_HEAVE * lump.under;
     // The hard terrain a whole cell (`tcell`), from the fine cell at the
     // cell's corner.
     if (gid.x % P.fine == 0u && gid.y % P.fine == 0u) {
@@ -3287,15 +3307,15 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     if (P.fine == 1u) {
         let ix = i32(floor(wx)); let iy = i32(floor(wy));
         let hh = cell_height(ix, iy, th_h);
-        hcell[i] = hh.x - hh.y * buried * (1.0 - BURY_MOUND) + set_rise(ss, wide) + lump.pack;
-        hcell[P.rw * P.rh + i] = hh.y * (1.0 - buried);
+        hcell[i] = hh.x + heave + set_rise(ss, wide) + lump.pack;
+        hcell[P.rw * P.rh + i] = hh.y;
         hcell[2u * P.rw * P.rh + i] = ground_pack(ground_cell(ix, iy).col);
         var m1 = cell_mat(ix, iy, tm, cut_v, mat_dense);
         m1.body = wide;
         m1.glow += ABSORB_RGB * 0.45 * flash;
         m1 = flush_mat(m1, hot);
         m1 = lump_mat(m1, lump, tm);
-        m1 = bury_ground(m1, lump, ground_cell(ix, iy).col);
+        m1 = bury_ground(m1, lump, tm, vec2<f32>(wx, wy));
         m1 = set_mat(m1, ss, wide);
         m1 = dormant_mat(m1, dormant_share(gid.x, gid.y));
         m1 = scar_mat(m1, scar_share(wx, wy), tm);
@@ -3328,14 +3348,14 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     mt.glow += ABSORB_RGB * 0.45 * flash;
     mt = flush_mat(mt, hot);
     mt = lump_mat(mt, lump, tm);
-    mt = bury_ground(mt, lump, gcol);
+    mt = bury_ground(mt, lump, tm, vec2<f32>(wx, wy));
     mt = set_mat(mt, ss, wide);
     mt = dormant_mat(mt, dormant_share(gid.x, gid.y));
     mt = scar_mat(mt, scar_share(wx, wy), tm);
     mt = fed_mat(mt, fed, fed_in);
     mt = vein_mat(mt, flow, wide);
-    hcell[i] = h.x - h.y * buried * (1.0 - BURY_MOUND) + set_rise(ss, wide) + lump.pack;
-    hcell[P.rw * P.rh + i] = h.y * (1.0 - buried);
+    hcell[i] = h.x + heave + set_rise(ss, wide) + lump.pack;
+    hcell[P.rw * P.rh + i] = h.y;
     hcell[2u * P.rw * P.rh + i] = ground_pack(gcol);
     mcell[i] = mat_pack(mt);
 }
@@ -5359,6 +5379,11 @@ fn draw_specks(@builtin(global_invocation_id) gid: vec3<u32>) {
     // lump's material and counts once, in `prep`'s body and its own count.
     let lump_k = (dw >> LUMP_SHIFT) & 7u;
     let member = P.n_lumps > 0u && lump_k != 0u && lump_k <= 4u && P.lumps[min(lump_k, 4u) - 1u].z >= 0.5;
+    // A member of a buried body (`lump_here`'s `under`, Scott 12-02
+    // 21:39Z: "It should disappear"): not in the sheet's count, so it is no
+    // body and leaves no hole, and no bead; only its own count and its
+    // lump's flag go in, for the heave and churn over it.
+    let under = member && P.lump_bury[min(lump_k, 4u) - 1u] > 0.5;
     if (P.news_on == 1u && !member) {
         let heard = news[k];
         let now = state[0] + 1u;
@@ -5424,7 +5449,7 @@ fn draw_specks(@builtin(global_invocation_id) gid: vec3<u32>) {
     let lv_streak = streak && P.ripe_at == 0u && !member && cond == 0u;
     if (streak) { lay_streak(w, cnt, kf, select(0u, dcnt, lv_streak)); }
     if (gx >= 0 && gy >= 0 && gx < i32(P.rw) && gy < i32(P.rh)) {
-        if (!streak) { atomicAdd(&fgrid[u32(gy) * P.rw + u32(gx)], cnt); }
+        if (!streak && !under) { atomicAdd(&fgrid[u32(gy) * P.rw + u32(gx)], cnt); }
         // The Sleeper's crust: this walker dormant (low 16 bits) or awake
         // (high), for `dormant_share`.
         if (crust_look() && !member) {
@@ -5569,6 +5594,7 @@ fn draw_specks(@builtin(global_invocation_id) gid: vec3<u32>) {
     // as ordinary specks. The word for `atomicMax`: hits on top (a hit
     // member's dot wins its pixel), then energy, the layer, the lump (bits
     // 4-5, for its fade and fill), the look.
+    if (under) { return; }
     if (member) {
         let lk = min(u32(P.lumps[lump_k - 1u].z + 0.5), 15u);
         let hits = min(dw >> 28u, 15u);

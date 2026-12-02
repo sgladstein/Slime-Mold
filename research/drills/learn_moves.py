@@ -238,6 +238,10 @@ def moments_of(rows, obs):
 
 
 def sign_p(a, b):
+    # Python ints: counts summed from numpy bools are numpy int64, whose
+    # 2 ** n wraps to 0 past 63 moments and printed every p as 1.000
+    # (moves7, 12-02: 42/74 read p 1.000, really 0.004).
+    a, b = int(a), int(b)
     n = a + b
     return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(a, b) + 1)) / 2 ** n) if n else 1.0
 
