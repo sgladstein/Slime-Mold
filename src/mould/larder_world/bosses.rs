@@ -253,6 +253,37 @@ pub struct BossRules {
     pub back_at: f32,
     #[serde(default)]
     pub back_secs: f32,
+    /// **Forms at the front** (2026-12-02, the owner: "they should be
+    /// better at getting to the soldiers or base"; in his 26 logs from
+    /// 11-26, 90 formed a median 110 to 290 world units from his squad,
+    /// closed on it at about a unit a second against a soldier's 20, and
+    /// none bit a soldier). A crowded knot's weight falls as
+    /// 1 / (1 + (d / `front`)^4), d its distance in dish cells past the
+    /// guns' reach of the player's nearest thing, instead of `near`'s
+    /// gentle 1 / (1 + (d / `near`)^2) (0: `near` as before). The crowd a
+    /// knot needs falls toward the front too, to `crowd` x `front_crowd`
+    /// at the guns' edge: the slime is thinner there.
+    #[serde(default)]
+    pub front: f32,
+    #[serde(default)]
+    pub front_crowd: f32,
+    /// **The Pouncer** (the hunter, 2026-12-02, the owner's pick of the
+    /// behaviour doc): within `stage` dish cells past the guns' reach of
+    /// its prey, on a clear line, it crouches `crouch` seconds (clenched
+    /// flat where it stands, its tell) and then leaps: its whole body is
+    /// thrown at the spot the prey stood on as the crouch began
+    /// (`squad::Burst::push`, as the mortar throws), at `pounce_fling` x a
+    /// walker's step a fine step, and lands biting. Again `pounce_every`
+    /// seconds after (0: no pounce, the old walk in). A squad that moves
+    /// during the crouch is not where it lands.
+    #[serde(default)]
+    pub stage: f32,
+    #[serde(default)]
+    pub crouch: f32,
+    #[serde(default)]
+    pub pounce_every: f32,
+    #[serde(default)]
+    pub pounce_fling: f32,
 }
 
 impl BossRules {
@@ -336,6 +367,12 @@ impl BossRules {
             ward_hi: 0.25 + 0.4 * t,
             stalk: (0.4 + 1.2 * t).min(1.0),
             backs: if depth >= 5.0 { 2 } else { 1 },
+            // **Reach the squad, again** (2026-12-02, the owner's pick of
+            // the behaviour doc, "All six"): formed at the slime's front
+            // and the hunter pounces. Every planet with mini-bosses.
+            front: 30.0,
+            front_crowd: 0.5,
+            pounce_every: 8.0,
             ..BossRules::default()
         }
     }
@@ -455,6 +492,12 @@ impl Default for BossRules {
             backs: 0,
             back_at: 0.5,
             back_secs: 10.0,
+            front: 0.0,
+            front_crowd: 1.0,
+            stage: 20.0,
+            crouch: 1.5,
+            pounce_every: 0.0,
+            pounce_fling: 3.0,
         }
     }
 }
@@ -477,6 +520,11 @@ pub enum BossPhase {
     /// point in its own thick slime away from the squad (fine cells),
     /// since the tick, taking in the slime round it as it goes.
     Back((f32, f32), u64),
+    /// A hunter crouched to pounce (`BossRules::crouch`), since the tick.
+    Crouch(u64),
+    /// A hunter in the air (`BossRules::pounce_every`) at a point (fine
+    /// cells), till the tick.
+    Leap((f32, f32), u64),
 }
 
 /// **What a mini-boss is** (`BossRules::kinds`), the view's kind number
@@ -546,6 +594,9 @@ pub struct Boss {
     /// Times it has fallen back to feed (`BossRules::backs`).
     #[serde(default)]
     pub backs: u32,
+    /// The tick of its last pounce (`BossRules::pounce_every`; 0 none).
+    #[serde(default)]
+    pub pounced: u64,
 }
 
 /// What made a mini-boss.
@@ -617,6 +668,9 @@ pub struct Bosses {
     /// Walkers thrown, and how many throws kept their own lump.
     pub thrown: u64,
     pub shelled: u32,
+    /// Pounces leapt (`BossRules::pounce_every`).
+    #[serde(default)]
+    pub pounces: u32,
     /// Their own draws, apart from `Game::rng`.
     rng: Rng,
 }
@@ -669,6 +723,8 @@ struct BossWay {
 /// slime, and the re-formed members' hits are healed (`World::form_lump`),
 /// which is why it never happens in a fight.
 const STALL: u32 = 6;
+/// `STALL` with `BossRules::front` on (2026-12-02).
+const STALL_FRONT: u32 = 3;
 
 /// A goal that has moved this far (dish cells) from its way's gets a new
 /// way (a goal changed: a leech's pump worn down, a sapper through its
@@ -684,6 +740,9 @@ const MORTAR_FLING: f32 = 1.5;
 /// The share of a mortar's walkers it keeps when it throws: the rest of
 /// its body, and `BossRules::shell` past it, is the throw.
 const SHELL_CORE: f32 = 0.6;
+/// Ticks a pouncer stays in the air past its flight (`BossPhase::Leap`):
+/// the lump's sums lag a step, and its members land over a few.
+const LEAP_SETTLE: u64 = 8;
 
 impl Bosses {
     /// Every way still building waited for (`Game::save`).
@@ -698,7 +757,7 @@ impl Bosses {
 
 impl Bosses {
     pub fn new(seed: u64) -> Bosses {
-        Bosses { live: Vec::new(), ended: Vec::new(), fading: Vec::new(), stolen: 0.0, returned: 0.0, next: None, crowd_top: 0.0, ways: Vec::new(), regrouped: 0, shells: Vec::new(), thrown: 0, shelled: 0, rng: Rng::new(seed ^ 0xb055_5eed) }
+        Bosses { live: Vec::new(), ended: Vec::new(), fading: Vec::new(), stolen: 0.0, returned: 0.0, next: None, crowd_top: 0.0, ways: Vec::new(), regrouped: 0, shells: Vec::new(), thrown: 0, shelled: 0, pounces: 0, rng: Rng::new(seed ^ 0xb055_5eed) }
     }
 
     /// A normal draw (Box-Muller) with mean `m` and spread `sd`.
@@ -877,6 +936,8 @@ impl<W: World> Game<W> {
                     }
                     _ => go(self.boss_steer(b.lump, p, false, centre, body)),
                 }
+            } else if let Some(l) = if b.kind == BossKind::Hunter && r.pounce_every > 0.0 { self.pounce(&mut b, centre, body, now, strong, clench) } else { None } {
+                l
             } else {
                 let keep = if let BossPhase::Hunt(p) = b.phase { p } else { None };
                 let prey = self.boss_prey(centre, keep);
@@ -921,9 +982,20 @@ impl<W: World> Game<W> {
             // sapper's way to its errand (not a sapper's way on through
             // its hole, `visited` 1), a mortar's to a shot and a late
             // runner's round a big squad are its trip.
+            // A runner still on its way to the front (`BossRules::front`,
+            // 2026-12-02) walks on its trip's clock too, so its `life`
+            // starts where the fight does: in the owner's logs a hunter
+            // spent its 90 s walking and stood still, its clock run out,
+            // 70 units short.
+            let far = r.front > 0.0
+                && match b.phase {
+                    BossPhase::Hunt(Some(s)) if s < self.soldiers.len() => (self.soldiers[s].x - centre.0).hypot(self.soldiers[s].y - centre.1) > self.stage_reach(body),
+                    _ => false,
+                };
             if now >= hunt {
                 match (b.phase, b.kind, b.visited) {
                     (BossPhase::Go(_), BossKind::Leech | BossKind::Sapper, 0) | (BossPhase::Go(_), BossKind::Mortar | BossKind::Hunter | BossKind::Pinwheel, _) => b.walked += 1.0,
+                    (BossPhase::Hunt(_), BossKind::Hunter | BossKind::Pinwheel, _) if far => b.walked += 1.0,
                     _ => b.lived += 1.0,
                 }
             }
@@ -1094,6 +1166,86 @@ impl<W: World> Game<W> {
         true
     }
 
+    /// How near its prey a runner's fight starts (fine cells; its body's
+    /// radius `body`): `BossRules::stage` dish cells past the guns' reach
+    /// and the panic margin, past its own edge.
+    fn stage_reach(&self, body: f32) -> f32 {
+        let r = self.rules.boss;
+        body + (self.gun_range_max() + self.rules.panic_margin.max(0.0) + r.stage.max(0.0)) * self.world.scale()
+    }
+
+    /// **A pouncer's second** (`BossRules::pounce_every`, 2026-12-02): the
+    /// lump to set while it crouches or flies, or None to hunt on as
+    /// before. From the hunt, once its last pounce is `pounce_every` old
+    /// and its prey stands within `stage_reach` on a clear line, it
+    /// crouches (`BossPhase::Crouch`): clenched where it stands, on
+    /// `clench`'s leash, for `crouch` seconds. Then it leaps at where its
+    /// prey stands now: its whole body, out to as far round as holds its
+    /// members, is pushed that way as one (`squad::Burst::push`, the
+    /// mortar's throw) for the steps that carry it there, and it flies
+    /// (`BossPhase::Leap`) aimed at that spot, landing as itself, with its
+    /// armour and bite. The crouch is the squad's moment to move: it lands
+    /// where its prey was.
+    fn pounce(&mut self, b: &mut Boss, centre: (f32, f32), body: f32, now: u64, strong: Lump, clench: f32) -> Option<Lump> {
+        let r = self.rules.boss;
+        let tps = self.rules.tps as f32;
+        let sc = self.world.scale();
+        let size = self.world.size();
+        let cell = move |p: (f32, f32)| crate::mould::larder_world::raid_cell(p, size);
+        let crouched = Lump { aim: cell(centre), leash: clench, ..strong };
+        match b.phase {
+            BossPhase::Crouch(since) => {
+                if (now - since) as f32 / tps < r.crouch {
+                    return Some(crouched);
+                }
+                let to = b.at;
+                let d = (to.0 - centre.0).hypot(to.1 - centre.1);
+                let per = (self.world.walker_step() * r.pounce_fling.max(0.1)).max(1e-3);
+                let steps = (d / per).round().clamp(1.0, u16::MAX as f32) as u16;
+                let n = b.members.max(1) as f32;
+                let all = self.reach_holding(centre, (2.0 * body / sc).max(1.0), n) + 1.0;
+                let leap = Burst { at: (centre.0 / sc, centre.1 / sc), r: 0.0, fling: all, fling_steps: steps, push: Some((to.1 - centre.1).atan2(to.0 - centre.0)), ..Burst::default() };
+                let out = self.world.burst(&leap, &BurstRules { fling_speed: r.pounce_fling.max(0.1), ..BurstRules::default() });
+                self.bosses.pounces += 1;
+                let flight = (steps as u64).div_ceil(self.world.fine_steps().max(1) as u64);
+                b.phase = BossPhase::Leap(to, now + flight + LEAP_SETTLE);
+                b.pounced = now;
+                let _ = out;
+                Some(Lump { aim: cell(to), pull: r.pull, leash: clench, ..strong })
+            }
+            BossPhase::Leap(to, until) if now < until => Some(Lump { aim: cell(to), pull: r.pull, leash: clench, ..strong }),
+            BossPhase::Leap(..) => {
+                b.phase = BossPhase::Hunt(None);
+                None
+            }
+            BossPhase::Hunt(Some(s)) if s < self.soldiers.len() && self.soldiers[s].alive => {
+                let p = (self.soldiers[s].x, self.soldiers[s].y);
+                let ready = b.pounced == 0 || (now - b.pounced) as f32 / tps >= r.pounce_every;
+                let d = (p.0 - centre.0).hypot(p.1 - centre.1);
+                if !ready || d > self.stage_reach(body) {
+                    return None;
+                }
+                // A clear line from its edge to the prey's: a thrown walker
+                // that meets rock or a wall lands there (the mortar's
+                // first throws). Its own centre may sit on the slime's
+                // crust, and its prey by a building, so both ends are let
+                // off by a body and three dish cells, as `boss_steer`'s.
+                let ground = self.boss_ground();
+                let k = (body / d.max(1e-3)).min(1.0);
+                let edge = (centre.0 + (p.0 - centre.0) * k, centre.1 + (p.1 - centre.1) * k);
+                if !ground.as_ref().is_none_or(|(g, w, h)| line_clear(g, *w, *h, edge, p, body + 3.0 * sc)) {
+                    return None;
+                }
+                // Where it will land: the prey's spot as it crouches, kept
+                // in `at` (a hunter's `at` is only where it formed).
+                b.at = p;
+                b.phase = BossPhase::Crouch(now);
+                Some(crouched)
+            }
+            _ => None,
+        }
+    }
+
     /// **Where the mini-boss on `lump` steers for, going to `to`** (fine
     /// cells; its centre `centre`, its body's radius `body`, fine cells): a
     /// body's length and ten dish cells down its way (`BossWay`), as a
@@ -1202,7 +1354,10 @@ impl<W: World> Game<W> {
         let near = self.soldiers.iter().any(|s| s.alive && (s.x - centre.0).hypot(s.y - centre.1) < fight);
         // A regroup takes every walker in its reach, so never on the heart
         // (as `form_boss`).
-        if self.bosses.ways[i].still >= STALL && !near && !self.on_heart(lead, (3.0 * body / sc).max(1.0)) {
+        // Sooner with `front` (2026-12-02): in the owner's logs since 11-26
+        // his leeches stood still half their walk, sappers a third.
+        let stall = if self.rules.boss.front > 0.0 { STALL_FRONT } else { STALL };
+        if self.bosses.ways[i].still >= stall && !near && !self.on_heart(lead, (3.0 * body / sc).max(1.0)) {
             // As far round as holds no more walkers than it has: forming
             // takes every walker in reach, and in a thick body a first cut
             // at one and a half radii took in the slime round it (a hunter
@@ -1294,7 +1449,7 @@ impl<W: World> Game<W> {
         // none at all: no pump or wall stood within 180 units of a knot.
         let now = self.world.ticks();
         let r = self.rules.boss;
-        let mut b = Boss { lump: 0, born: now, at, cause, phase: BossPhase::Gather, first: 0, members: 0, centre: at, grade: 0.0, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0 };
+        let mut b = Boss { lump: 0, born: now, at, cause, phase: BossPhase::Gather, first: 0, members: 0, centre: at, grade: 0.0, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0 };
         b.kind = self.pick_kind(&b);
         let mut at = at;
         // A mortar likewise takes the crowded knot nearest the player's
@@ -1694,6 +1849,10 @@ impl<W: World> Game<W> {
         // A full square: a walker on each of its fine cells.
         let full = ((2 * q + 1) * (2 * q + 1) * bin * bin) as f32;
         let floor = (r.crowd.clamp(0.0, 1.0) * full).ceil() as u64;
+        // Thinner at the front (`BossRules::front_crowd`): the least any
+        // square may hold, checked again by its distance below.
+        let front = r.front > 0.0;
+        let floor_lo = if front { (r.crowd.clamp(0.0, 1.0) * r.front_crowd.clamp(0.0, 1.0) * full).ceil() as u64 } else { floor };
         let mut sums: Vec<(usize, u64)> = Vec::new();
         for y in q..gh.saturating_sub(q) {
             for x in q..gw.saturating_sub(q) {
@@ -1701,7 +1860,7 @@ impl<W: World> Game<W> {
                     continue;
                 }
                 let b = boxed(x, y);
-                if b < floor.max(1) {
+                if b < floor_lo.max(1) {
                     continue;
                 }
                 let p = ((x as f32 + 0.5) * bin as f32, (y as f32 + 0.5) * bin as f32);
@@ -1745,7 +1904,19 @@ impl<W: World> Game<W> {
                     return 0.0;
                 }
                 let d = mine_here.nearest(at(i)) / sc;
-                let w = if r.near > 0.0 && d.is_finite() { 1.0 / (1.0 + (d / r.near).powi(2)) } else { 1.0 };
+                let w = if front && d.is_finite() {
+                    // Past the guns' reach of the nearest thing, in fronts.
+                    let past = ((d - fight / sc) / r.front).max(0.0);
+                    let need = r.crowd.clamp(0.0, 1.0) * (r.front_crowd.clamp(0.0, 1.0) + (1.0 - r.front_crowd.clamp(0.0, 1.0)) * past.min(1.0));
+                    if (b as f32) < need * full {
+                        return 0.0;
+                    }
+                    1.0 / (1.0 + past.powi(4))
+                } else if r.near > 0.0 && d.is_finite() {
+                    1.0 / (1.0 + (d / r.near).powi(2))
+                } else {
+                    1.0
+                };
                 b as f64 * w as f64
             })
             .collect();
@@ -1861,12 +2032,15 @@ impl<W: World> Game<W> {
     /// bits 4-7 its strength grade 0-15 (`Boss::grade`), bit 8 set while it
     /// fades after breaking up (`BossRules::fade`) and bits 9-15 how far
     /// through the fade, 0 to 127 (from the game's ticks, so it moves a
-    /// frame at a time).
+    /// frame at a time); with bit 8 clear, bits 9-15 are its move
+    /// (`move_bits`).
     pub fn lump_looks(&self) -> [u16; LUMPS] {
         let mut out = [0u16; LUMPS];
         let word = |b: &Boss| b.kind as u16 | (!matches!(b.phase, BossPhase::Gather) as u16) << 3 | ((b.grade.clamp(0.0, 1.0) * 15.0).round() as u16) << 4;
+        let now = self.world.ticks();
+        let tps = self.rules.tps as f32;
         for b in &self.bosses.live {
-            out[b.lump] = word(b);
+            out[b.lump] = word(b) | self.move_bits(b, now, tps);
         }
         for sh in &self.bosses.shells {
             out[sh.lump] = sh.look;
@@ -1877,6 +2051,22 @@ impl<W: World> Game<W> {
             out[b.lump] = word(b) | 1 << 8 | ((gone * 127.0).round() as u16) << 9;
         }
         out
+    }
+
+    /// **What a live one is doing, for the view** (2026-12-02, the look
+    /// thread's ask: each kind's tell and attack must read): `lump_looks`
+    /// bits 9-10 its move, 0 none (walking, sitting), 1 its tell (a
+    /// pouncer's crouch), 2 its attack (a pouncer in the air), 3 buried
+    /// (kept for the burrower), and bits 11-15 how far through it, 0 to 31.
+    /// Only while bit 8 (fading) is clear; a fade keeps bits 9-15.
+    fn move_bits(&self, b: &Boss, now: u64, tps: f32) -> u16 {
+        let r = self.rules.boss;
+        let (mv, k) = match b.phase {
+            BossPhase::Crouch(since) => (1u16, now.saturating_sub(since) as f32 / (r.crouch.max(1e-3) * tps)),
+            BossPhase::Leap(_, until) => (2, now.saturating_sub(b.pounced) as f32 / until.saturating_sub(b.pounced).max(1) as f32),
+            _ => return 0,
+        };
+        mv << 9 | ((k.clamp(0.0, 1.0) * 31.0).round() as u16) << 11
     }
 
     /// Late in the planet (`BossRules::late`): the slime under that share

@@ -464,6 +464,10 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     // body (its centre plus its radius as a packed disc) or 15 of a live
     // shell's target. A proxy: the play does not record what killed whom.
     let mut boss_fallen = 0u32;
+    // `LARDER_EVENTS=1` (2026-12-02, the mini-boss behaviour thread): the
+    // play log's raid and mini-boss lines (`Playlog::events`) as the game
+    // runs, so a film reads its bosses as the owner's logs do.
+    let mut events = std::env::var("LARDER_EVENTS").is_ok_and(|v| v == "1").then(|| (slime_mould::mould::playlog::Playlog::default(), u64::MAX));
     // `turret=X,Y,T`: the buildings still to stand, at their seconds.
     let mut late: Vec<usize> = (0..turrets.len()).filter(|&i| turrets[i].2 > 0.0).collect();
     let inside = |lk: &[u8], cells: &[usize]| -> u32 { cells.iter().map(|&i| lk[4 * i + 1] as u32).sum() };
@@ -911,6 +915,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             app.settle();
             if let Some(g) = app.game.as_ref() {
                 path_log(g);
+                // Once a game second, as the window writes its log.
+                if let Some((ev, sec)) = events.as_mut().filter(|(_, sec)| g.time().floor() as u64 != *sec) {
+                    *sec = g.time().floor() as u64;
+                    print!("{}", ev.events(g));
+                }
                 let by_boss = |x: f32, y: f32| {
                     g.bosses.live.iter().filter(|b| b.members > 0).any(|b| (b.centre.0 - x).hypot(b.centre.1 - y) < (b.members as f32 / std::f32::consts::PI).sqrt() + 10.0)
                         || g.bosses.shells.iter().any(|sh| (sh.target.0 - x).hypot(sh.target.1 - y) < 15.0)
