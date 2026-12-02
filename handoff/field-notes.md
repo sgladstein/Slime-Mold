@@ -49,9 +49,27 @@ art", ideas 5 and 6 of the shop-explains design
 
 ## Next
 
-1. D: the gun row's fused shot plays the whole shot on hover.
-2. Unhovered cards keep their icons; mock A had them hold a still of
-   their most telling frame.
-3. Discovery 2 (a corner card with a crop of his own fight).
-4. Time the dish on the 1070 in the next batch.
-5. Scott's pick on the mock page may change any of this.
+1. Time the dish on the 1070 in the next batch (stills run at 4x speed
+   in the background, at most 8 small steps a frame).
+2. Scott's pick on the mock page may change any of this.
+
+Done 12-02 (PR after #1071): stills of every counter card (`capture`
+into places 1-9 of the live rows, `canvas::live_at`, made one at a time
+while nothing is hovered, kept in `App::dish_stills` by card until the
+run's planet changes), and take D: a fused shot under the cursor plays
+in the dish on a strip under its frame (`StartMenu::hot_shot` /
+`live_shot`). The shop's rows are the trial's when a card is tried on
+(`shop_with`), so the dish reads cards off the trial's run then. The
+headless shop film now always puts its shop run in the app, so
+`menu=shop-mid hover=X,Y` films D.
+
+Discovery 2 built 12-02 (PR after #1075), replacing discovery 1's alert:
+`field_notes::Toast` (top right, 7 s, slides), `cut` draws the world once
+more at `CUT_ZOOM` 2.5 centred on the find and copies a 204x128 cut into
+the combo's live place (`canvas::NOTE_SLOT` + combo) and a keep buffer;
+the next frame saves it as `field-notes/KEY.png` beside the settings
+(window only), loaded back at start (`load_pictures`) and drawn on the
+Record tile over the film still (`Met::live`). The cut is sent in its
+own submit: the view's camera is one uniform buffer, so two draws in one
+encoder both took the frame's camera. Film: `run=1:1 hand=greedy
+load=0,pull at=...,29,30` finds Crossfire at about 29 s.

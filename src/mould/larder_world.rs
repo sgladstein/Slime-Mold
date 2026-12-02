@@ -774,6 +774,12 @@ pub struct Game<W: World> {
     /// dug in; None off a rescue planet.
     #[serde(default)]
     pub rescue: Option<Rescue>,
+    /// **Orders held** (the gun range's Trial, 2026-12-02): every `Cmd`
+    /// is refused, so the squad stands on its line and free fire through a
+    /// Trial and two Trials compare like with like. The owner's pick C of
+    /// the range review ("orders locked during it"). Never set on a planet.
+    #[serde(default)]
+    pub orders_held: bool,
     /// The endless mode under way (`endless.rs`, `Rules::endless`): its
     /// beacon and waves; None off the mode or before its first second.
     pub endless: Option<Endless>,
@@ -1006,6 +1012,7 @@ impl<W: World> Game<W> {
             starfall: Starfall::new(seed),
             cores: Cores::default(),
             rescue: None,
+            orders_held: false,
             endless: None,
             stand: Stand::default(),
             origin: OriginState::default(),

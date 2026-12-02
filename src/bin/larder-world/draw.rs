@@ -653,13 +653,14 @@ pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
         .filter(|(_, sq)| sq.iter().any(|c| c.fired > 0))
         .map(|(q, sq)| {
             let casts = g.rounds.casts_of(g, q);
+            let cards = g.rounds.cards_of(g, q);
             let bursts: Vec<(slime_mould::mould::rounds::Card, u32)> = t.bursts.iter().filter(|(p, _)| !credited.contains(p)).map(|&(p, k)| (p, u32::try_from(k).unwrap_or(u32::MAX))).collect();
             credited.extend(casts.iter().map(|c| c.payload));
             let rows = sq
                 .iter()
                 .enumerate()
                 .filter(|(_, c)| c.fired > 0 || c.kills > 0)
-                .map(|(c, x)| ShotsRow { name: super::rangebox::cast_name(&casts, c), ink: slime_mould::world::ui::shot_ink(c), fired: x.fired, hits: x.hits, kills: x.kills + u64::from(super::rangebox::burst_of_slot(&casts, &bursts, c)), flight: x.mean_flight() })
+                .map(|(c, x)| ShotsRow { name: super::rangebox::cast_name(&casts, &cards, c), ink: slime_mould::world::ui::shot_ink(c), fired: x.fired, hits: x.hits, kills: x.kills + u64::from(super::rangebox::burst_of_slot(&casts, &bursts, c)), flight: x.mean_flight() })
                 .collect();
             ShotsSquad { name: format!("Squad {} · {}", q + 1, capital(&g.gun(q).title())), rows }
         })
@@ -2501,8 +2502,10 @@ impl App {
             most_off: slime_mould::build::switches::MOST_OFF,
             objective: Some(if let Some(tr) = &self.mission {
                 origin_line(g, tr.progress_line())
+            } else if self.range_box.as_ref().is_some_and(super::rangebox::RangeBox::holds_orders) {
+                "Gun range: a Trial, your orders wait for its end; F7 stops it".into()
             } else if self.args.range.is_some() {
-                "Gun range: F5 a 20 s Trial, F6 pins it as A, F7 resets, H the armory, Tab 4x".into()
+                "Gun range: F5 a 20 s Trial, F8 on five seeds, F6 pins it as A, F7 resets, H the armory".into()
             } else if g.core_rule.kind == CoreKind::Headless {
                 "Wipe out the slime, or out-harvest it and cut it down by 15:00".into()
             } else if g.core_down.is_some() {
