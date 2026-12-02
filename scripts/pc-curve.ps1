@@ -153,12 +153,17 @@ $ArmDials = @{
     # game keys are in $ArmKeys below.
     "counted"   = "mover=0"
     "food1"     = "mover=0"
+    # The springs lab (12-02): its fix candidate, hunger on food springs
+    # (births capped at what the held crystals feed, upkeep raised over it).
+    # Needs a build with spring_hunger (lab branch at 738ad6b4c).
+    "hunger"    = "mover=0"
 }
 # Arms that also set game keys (`gpu::set`, as on the game's command line),
 # after league= and decided=.
 $ArmKeys = @{
     "counted" = "spring_auto=0"
     "food1"   = "spring_auto=1"
+    "hunger"  = "spring_hunger=1"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{
