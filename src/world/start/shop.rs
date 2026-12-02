@@ -641,6 +641,9 @@ impl StartMenu {
         if !self.shop.as_ref().is_some_and(|s| s.field) {
             v.push(Hit::EndRun);
         }
+        if self.shop.as_ref().is_some_and(|s| s.to_range) {
+            v.push(Hit::ShopRange);
+        }
         v
     }
 
@@ -761,7 +764,7 @@ impl StartMenu {
         let by = sh - BOTTOM * s;
         c.rrect(Rect::new(0.0, by, sw, sh - by), 0.0, [8, 11, 14, 236]);
         c.rrect(Rect::new(0.0, by, sw, s.max(1.0)), 0.0, EDGE);
-        let (next, end) = if shop.range { ("Back to the range", "Leave the range") } else if shop.field { ("Back to the planet", "") } else { ("Land on the next planet", "Give up the run") };
+        let (next, end) = if shop.from_shop { ("Back to the range", "Back to the shop") } else if shop.range { ("Back to the range", "Leave the range") } else if shop.field { ("Back to the planet", "") } else { ("Land on the next planet", "Give up the run") };
         let bh = 40.0 * s;
         let bt = by + (BOTTOM * s - bh) / 2.0;
         let wn = c.atlas.measure(Weight::SemiBold, 18.0 * s, next) + 36.0 * s;
@@ -773,6 +776,14 @@ impl StartMenu {
             self.item(Rect::new(x + wn + 10.0 * s, bt, we, bh), end, "", Hit::EndRun, false, ring(Hit::EndRun), c, s);
         }
         let mut bx = x + wn + 10.0 * s + we + 20.0 * s;
+        // A run's shop: its offers tried in the gun range, on the planet
+        // ahead's slime (the gun range overhaul, 2026-12-01).
+        if shop.to_range {
+            let label = "Try in the gun range";
+            let wr = c.atlas.measure(Weight::SemiBold, 18.0 * s, label) + 36.0 * s;
+            self.item(Rect::new(bx - 10.0 * s, bt, wr, bh), label, "", Hit::ShopRange, false, ring(Hit::ShopRange), c, s);
+            bx += wr + 10.0 * s;
+        }
         let tools = self.tools();
         if !tools.is_empty() {
             // As big as fits, down to 12.5 units.

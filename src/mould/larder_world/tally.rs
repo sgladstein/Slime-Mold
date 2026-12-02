@@ -131,7 +131,23 @@ pub struct CastTally {
     pub flight: f64,
 }
 
+/// Hits a shot fired, as the panel and the meter print it: "0.93", "2.7"
+/// (the review, 2026-12-02: as a percent it read 141% for Pierce and 258%
+/// for Split, whose bullets hit more than once).
+pub fn hits_each(hits: u32, fired: u32) -> String {
+    let v = if fired == 0 { 0.0 } else { hits as f32 / fired as f32 };
+    if v >= 9.95 {
+        format!("{v:.0}")
+    } else if v >= 2.0 {
+        format!("{v:.1}")
+    } else {
+        format!("{v:.2}")
+    }
+}
+
 impl CastTally {
+    /// Hits a shot fired: a piercing bullet's every hit and each split
+    /// piece's count, so above 1 for those cards.
     pub fn hit_share(&self) -> f32 {
         if self.fired == 0 {
             0.0
@@ -191,6 +207,20 @@ impl Last {
         let r = &g.rounds;
         Last { killed: g.killed, fire_killed: g.fire_killed, turret_killed: g.turret_killed, rounds_killed: r.killed, rounds_burned: r.burned, held_own: r.held_own, gassed: r.gassed, flung: r.flung }
     }
+
+    /// Some counter is below `before`'s: the game's were replaced (a new
+    /// card set, `g.rounds = Rounds::new(..)`, or a saved game read in),
+    /// and a difference would wrap.
+    fn behind(&self, before: &Last) -> bool {
+        self.killed < before.killed
+            || self.fire_killed < before.fire_killed
+            || self.turret_killed < before.turret_killed
+            || self.rounds_killed < before.rounds_killed
+            || self.rounds_burned < before.rounds_burned
+            || self.held_own < before.held_own
+            || self.gassed < before.gassed
+            || self.flung < before.flung
+    }
 }
 
 /// A fight's shots and what they did, from `new` on.
@@ -206,6 +236,10 @@ pub struct FightTally {
     mould_n: u32,
     pub kills: [u64; CAUSES],
     pub casts: [CastTally; CASTS],
+    /// `casts` split by the firing soldier's squad (`Soldier::squad`), for
+    /// a run's meter, whose squads can carry different loadouts: slot 1 of
+    /// one squad is not slot 1 of another.
+    pub squads: Vec<[CastTally; CASTS]>,
     /// Burst kills by payload (`Pop::payload`), in the order first seen.
     pub bursts: Vec<(Card, u64)>,
     /// Bullets by how far they flew (`FLIGHT_BIN` dish cells a bin) and how
@@ -251,6 +285,7 @@ impl FightTally {
             mould_n: 0,
             kills: [0; CAUSES],
             casts: [CastTally::default(); CASTS],
+            squads: Vec::new(),
             bursts: Vec::new(),
             flight: [[0; FLIGHT_BINS]; ENDS],
             per_hit: [[0; KILL_BINS]; 2],
@@ -325,9 +360,26 @@ impl FightTally {
     }
 
     /// Takes in the step just run. Call it after every step.
+    /// Takes `g`'s counters as the new starting point without counting
+    /// the steps since the last observe: the gun range while a Trial's
+    /// result is up (the review, 2026-12-02: the step the window finished
+    /// after the pause, diffed later, put its strike kills in Other).
+    pub fn rebase<W: World>(&mut self, g: &Game<W>) {
+        self.last = Last::of(g);
+        self.pops_done = g.rounds.pops_made();
+        self.hp = g.soldiers.iter().map(|s| s.hp.max(0.0)).collect();
+    }
+
     pub fn observe<W: World>(&mut self, g: &Game<W>) {
         let since = g.time() - self.t0;
         let now = Last::of(g);
+        // The game's counters ran backwards (its card set replaced
+        // mid-planet, H off a run): start again from here rather than wrap
+        // (the review, 2026-12-02: Burst kills read 4,294,967,296).
+        if now.behind(&self.last) || g.rounds.pops_made() < self.pops_done {
+            self.rebase(g);
+            return;
+        }
         let last = std::mem::replace(&mut self.last, now);
         let sc = g.world.scale().max(1e-6);
         // Strikes: each leg that hit slime. With flying bullets the legs
@@ -335,16 +387,22 @@ impl FightTally {
         // its bullet's whole flight so far.
         let (mut strike, mut turret_strike) = (0u32, 0u32);
         for (q, sh) in g.last_shots.iter().enumerate() {
-            if sh.by.is_none() {
+            let Some(by) = sh.by else {
                 turret_strike += sh.killed;
                 continue;
-            }
+            };
             let c = ((sh.cast & !PIECE) as usize).min(CASTS - 1);
+            let sq = g.soldiers.get(by).map_or(0, |s| s.squad as usize);
+            if self.squads.len() <= sq {
+                self.squads.resize(sq + 1, [CastTally::default(); CASTS]);
+            }
             strike += sh.killed;
             self.now.cast_kills[c] += sh.killed;
             self.casts[c].kills += u64::from(sh.killed);
+            self.squads[sq][c].kills += u64::from(sh.killed);
             if sh.fired {
                 self.casts[c].fired += 1;
+                self.squads[sq][c].fired += 1;
                 self.now.fired += 1;
             }
             let before = g.flown.get(q).map_or(0.0, |b| b.flown);
@@ -365,6 +423,8 @@ impl FightTally {
             if end == FlightEnd::Hit {
                 self.casts[c].hits += 1;
                 self.casts[c].flight += f64::from(d);
+                self.squads[sq][c].hits += 1;
+                self.squads[sq][c].flight += f64::from(d);
                 self.per_hit[STRIKES][kill_bin(sh.killed)] += 1;
             }
             let b = ((d / FLIGHT_BIN) as usize).min(FLIGHT_BINS - 1);
@@ -476,6 +536,12 @@ mod tests {
         }
         assert_eq!(t.total(), u64::from(g.killed - killed0), "causes {:?}", t.kills);
         assert_eq!(t.fired(), g.shots - shots0, "every bullet fired in one slot");
+        // The squads' split adds up to the slots'.
+        for c in 0..CASTS {
+            let sum = |f: fn(&CastTally) -> u64| t.squads.iter().map(|s| f(&s[c])).sum::<u64>();
+            let all = &t.casts[c];
+            assert_eq!((sum(|x| u64::from(x.fired)), sum(|x| u64::from(x.hits)), sum(|x| x.kills)), (u64::from(all.fired), u64::from(all.hits), all.kills), "slot {c}");
+        }
         assert!(t.kills_of(Cause::Strike) > 0 && t.kills_of(Cause::Burst) > 0, "causes {:?}", t.kills);
         assert_eq!(t.kills_of(Cause::Other), 0, "nothing unnamed: {:?}", t.kills);
         let rows: u64 = t.seconds.iter().map(|s| u64::from(s.total())).sum();
@@ -487,5 +553,40 @@ mod tests {
         let hit_flights: u32 = t.flight[FlightEnd::Hit as usize].iter().sum();
         assert_eq!(hit_flights, t.hits());
         assert_eq!(t.per_hit[STRIKES].iter().sum::<u32>(), t.hits());
+    }
+
+    /// The game's counters replaced mid-fight (H off a run puts in a new
+    /// `Rounds`; the review, 2026-12-02): the tally starts again from there
+    /// instead of wrapping, and goes on adding up.
+    #[test]
+    fn the_tally_starts_again_when_the_games_counters_run_back() {
+        let mut w = BigDish::new(race_params(2, 2, 3000));
+        w.threads = 1;
+        let mut g = Game::new(w, Rules::default(), 2);
+        for _ in 0..30 {
+            g.step();
+        }
+        let blast = || crate::mould::rounds::Rounds::new(vec![Card::Blast], crate::mould::rounds::RoundRules::default());
+        g.rounds = blast();
+        g.with_rounds(|rd, g| rd.arm(g));
+        g.bank = 1.0e9;
+        for k in 0..g.soldiers.len() {
+            g.apply(Cmd::Order(k, Order::Attack));
+        }
+        let mut t = FightTally::new(&g);
+        for _ in 0..450 {
+            g.step();
+            t.observe(&g);
+        }
+        let before = t.total();
+        assert!(before > 0 && g.rounds.killed > 0, "the Blast killed");
+        g.rounds = blast();
+        g.with_rounds(|rd, g| rd.arm(g));
+        for _ in 0..120 {
+            g.step();
+            t.observe(&g);
+        }
+        assert!(t.total() >= before && t.total() < before + 1_000_000, "no wrap: {} after {before}", t.total());
+        assert!(t.kills.iter().all(|&k| k < 1_000_000), "{:?}", t.kills);
     }
 }

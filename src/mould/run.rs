@@ -881,6 +881,13 @@ fn curve_depth_of(depth: u32, planets: u32) -> f32 {
 
 /// A table's value at curve place `e`, read off its eight values between
 /// the two nearest (exactly the value at a whole place on the curve).
+/// A planet's soldier health and bite at curve place `e` (`rules`' `hp`
+/// and `drain`), for the gun range's box, which plays no planet but
+/// should hurt as the planet ahead does (the review, 2026-12-02).
+pub fn bite_at(e: f32) -> (f32, f32) {
+    (SOLDIER_HP, curve_at(&DRAIN, e))
+}
+
 fn curve_at(table: &[f32; 8], e: f32) -> f32 {
     let x = (e - 1.0).clamp(0.0, 7.0);
     let i = x.floor() as usize;
@@ -1804,6 +1811,12 @@ pub struct Run {
     beaten: bool,
     /// The gun range (`Run::range`): a free armory, not a run.
     pub range: bool,
+    /// A run's shop tried in the gun range (`Run::shop_trial`; the owner,
+    /// 2026-12-01 21:02Z: "When started from the shop, you can only test
+    /// the guns/cards in the shop"): the run's gear and its shop's offers,
+    /// free, on a copy that is never kept; the armory's rolls and empties
+    /// are not offered.
+    pub from_shop: bool,
     /// **The endless mode** (`Run::endless`, 2026-12-01): one planet held
     /// against waves round a beacon (`larder_world::endless`), from the
     /// main menu, not a run of planets.
@@ -1940,7 +1953,7 @@ impl Run {
                 owned[i] = 1;
             }
         }
-        Run { seed, depth: 1, points: 0, owned, cards: Vec::new(), offers: Vec::new(), guns: vec![first_gun()], loadouts: vec![Loadout { gun: Some(0), body: None, turret: None, cards: Vec::new() }, Loadout { turret: Some(0), ..Loadout::default() }], editing: 0, turret_loadout: 1, turrets: vec![Turret::plain(TurretKind::Gun)], quick: vec![1], turret_offers: Vec::new(), device_loadout: None, field: false, field_squad: None, sale: None, waves_held: 0, gun_offers: Vec::new(), bodies: Vec::new(), body_offers: Vec::new(), stars: Vec::new(), over: false, dev: false, rerolls: 0, held: None, paid_rerolls: 0, since_rare: 0, relics: Vec::new(), relic_offer: None, beaten: false, range: false, endless: false, played: 0.0, splits: Vec::new(), route: vec![Leg::default()], #[cfg(test)] tuned: None }
+        Run { seed, depth: 1, points: 0, owned, cards: Vec::new(), offers: Vec::new(), guns: vec![first_gun()], loadouts: vec![Loadout { gun: Some(0), body: None, turret: None, cards: Vec::new() }, Loadout { turret: Some(0), ..Loadout::default() }], editing: 0, turret_loadout: 1, turrets: vec![Turret::plain(TurretKind::Gun)], quick: vec![1], turret_offers: Vec::new(), device_loadout: None, field: false, field_squad: None, sale: None, waves_held: 0, gun_offers: Vec::new(), bodies: Vec::new(), body_offers: Vec::new(), stars: Vec::new(), over: false, dev: false, rerolls: 0, held: None, paid_rerolls: 0, since_rare: 0, relics: Vec::new(), relic_offer: None, beaten: false, range: false, from_shop: false, endless: false, played: 0.0, splits: Vec::new(), route: vec![Leg::default()], #[cfg(test)] tuned: None }
     }
 
     /// The gun range (owner, 11-15 02:55Z: "I need a test environment
@@ -1960,6 +1973,23 @@ impl Run {
         r.turret_loadout = 0;
         r.restock();
         r
+    }
+
+    /// The run's shop as a gun range armory (`from_shop`): a copy with
+    /// everything it owns and the offers on its shelf, free to fit there
+    /// and never kept. Its `level` and `planet` are the range's, so read
+    /// the planet ahead from the run itself first (`range_box::Spec::ahead`).
+    ///
+    /// It opens on the squads' loadout (the review, 2026-12-02): the box's
+    /// soldiers fire loadout 0 (`armed`, `squad_cards`) and the range hides
+    /// the loadout buttons, so a copy that kept the shop's turret or second
+    /// loadout on show took cards that never fired.
+    pub fn shop_trial(&self) -> Run {
+        let mut t = self.clone();
+        t.range = true;
+        t.from_shop = true;
+        t.edit(0);
+        t
     }
 
     /// **The endless mode** (2026-12-01, the owner's tower defense mode,
@@ -2450,6 +2480,15 @@ impl Run {
             r.wipe_ends = 0.0;
             r.cap = ENDLESS_CAP;
         }
+        self.upgrades(r);
+    }
+
+    /// The squad's upgrades over `r` (`rules`' last part): health, strike,
+    /// rate, range, squad size, bank, harvest, fireproofing and pumps. The
+    /// gun range's box takes them too, from its armory's run, so a shop's
+    /// range tests the squad as it lands (the review, 2026-12-02: the box
+    /// fired range 24 and rate 1 where the planet would land 30 and 1.38).
+    pub fn upgrades(&self, r: &mut Rules) {
         let l = |k| f32::from(self.level_of(k));
         r.hp *= 1.0 + 0.25 * l("hp");
         r.strike *= 1.0 + 0.2 * l("strike");
@@ -3652,7 +3691,7 @@ impl Run {
                 rows.push(bar(format!("Squad {} uses this", q + 1), format!("Squad {} fires {shown} (now {}).", q + 1, self.loadout_name(l)), false, true, Pick::SquadUses));
             }
         }
-        if self.range {
+        if self.range && !self.from_shop {
             let row = |name: &str, about: String, pick| Row { group: Group::Dev, face: Face::Dev, on: false, name: name.into(), about, price: String::new(), state: String::new(), ready: true, pick };
             rows.push(row("New rolls", "Roll the shelf's bullets and the rack's guns again.".into(), Pick::DevReroll));
             rows.push(row("Deeper rolls", format!("Roll them as on planet {} (now {}).", (self.depth + 1).min(PLANETS), self.depth), Pick::DevDepth(1)));
@@ -3763,7 +3802,10 @@ impl Run {
                     self.take_gun(k);
                     return true;
                 }
-                let price = gun_price(&g);
+                // A kind the range does not own yet is free too (a shop's
+                // copy owns only the run's guns; the review, 2026-12-02: a
+                // Scatter on offer said free and could not be taken).
+                let price = if self.range { 0 } else { gun_price(&g) };
                 if price > self.points {
                     return false;
                 }
@@ -5473,5 +5515,53 @@ mod tests {
         assert_eq!(r.roll_depth(), 3, "six waves held: planet 3's cards");
         r.waves_held = 100;
         assert_eq!(r.roll_depth(), 8);
+    }
+
+    /// A shop's range copy (the review, 2026-12-02): it opens on the
+    /// squads' loadout whatever the shop showed, so the cards fitted there
+    /// are the ones the box fires; any gun on offer is free, owned kind or
+    /// not; and the upgrades `rules` puts on a planet are the box's too.
+    #[test]
+    fn a_shops_range_copy_fires_what_it_shows_and_takes_any_gun_free() {
+        let mut r = Run::new(9);
+        r.restock();
+        assert!(r.pick(Pick::NewLoadout));
+        let shown = r.loadouts.len() - 1;
+        r.edit(shown);
+        assert!(shown > 0 && r.editing == shown, "a second loadout on show");
+        let mut t = r.shop_trial();
+        assert_eq!(t.editing, 0, "the copy opens on the squads' loadout");
+        let offer = t.shop().iter().find(|x| matches!(x.pick, Pick::Offer(_))).map(|x| x.pick).unwrap();
+        assert!(t.pick(offer));
+        assert_eq!(t.squad_cards(), t.gun(), "what the armory shows is what the box fires");
+        assert_eq!(r.editing, shown, "the run itself is untouched");
+        // A gun kind the run does not own, with no points: free all the same.
+        let mut r = Run::new(9);
+        r.depth = 3;
+        r.route.resize(3, Leg::default());
+        r.restock();
+        r.points = 0;
+        let kinds: Vec<GunKind> = r.guns.iter().map(|g| g.kind).collect();
+        let mut t = r.shop_trial();
+        let new = t.gun_offers.iter().position(|g| !kinds.contains(&g.kind));
+        if let Some(i) = new {
+            let g = t.gun_offers[i];
+            assert!(t.pick(Pick::Gun(i)), "a new kind of gun is taken free");
+            assert_eq!((t.carried(), t.points), (g, 0));
+        }
+        // The upgrades: the box's rules as a planet's.
+        let mut r = Run::new(9);
+        for key in ["range", "rate", "strike", "hp"] {
+            let i = ITEMS.iter().position(|it| it.key == key).unwrap();
+            r.owned[i] = 2;
+        }
+        let t = r.shop_trial();
+        let (mut planet, mut boxed) = (Rules::default(), Rules::default());
+        r.rules(&mut planet);
+        boxed.hp = SOLDIER_HP;
+        t.upgrades(&mut boxed);
+        assert_eq!((boxed.hp, boxed.strike, boxed.range, boxed.shot_every), (planet.hp, planet.strike, planet.range, planet.shot_every));
+        assert_eq!(t.armed(), r.armed(), "the landing gun, upgrades on");
+        assert!(t.armed().range > t.carried().range);
     }
 }

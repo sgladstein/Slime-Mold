@@ -266,6 +266,19 @@ fn film_ends() {
         if let Some(e) = m.end.as_ref().and_then(|e| e.economy.as_ref()) {
             println!("{path}: {} | {:?} | ins {:?} | outs {:?} | pumps {:?} | {} spends, {} rows", e.lead, e.kpis, e.ins, e.outs, e.pumps, e.spends.len(), e.bank.len());
         }
+        // The Shots tab (2026-12-01): `DIR/end-<case>-shots.png`.
+        app.hud.show_end_tab(2);
+        app.prepare();
+        let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("film") });
+        view.record(&mut enc, &app.camera, None);
+        cp.record(&mut enc, &view.out, view.stride);
+        queue.submit([enc.finish()]);
+        let path = format!("{dir}/end-{case}-shots.png");
+        view.picture().save(&path).unwrap();
+        if let Some(s) = m.end.as_ref().and_then(|e| e.shots.as_ref()) {
+            println!("{path}: {} | {:?} | causes {:?} | {} squads", s.lead, s.kpis, s.causes, s.squads.len());
+        }
         app.hud.show_end_tab(0);
     }
 }
@@ -639,4 +652,22 @@ fn film_food() {
     shoot(&mut app, "pause-main");
     app.hud.show_economy();
     shoot(&mut app, "pause-economy");
+    // The Shots page (2026-12-01, the run's live meter from the gun
+    // range's counters): `DIR/pause-shots.png`. And what the meter's
+    // counting costs a step (`FightTally::observe`, run every step of a
+    // run's planet): the last step's shots observed again and again.
+    if let Some(g) = app.game.as_ref() {
+        let mut t = slime_mould::mould::larder_world::tally::FightTally::new(g);
+        let at = std::time::Instant::now();
+        for _ in 0..2000 {
+            t.observe(g);
+        }
+        println!("tally observe: {:.2} µs a step ({} shots this step)", at.elapsed().as_secs_f64() * 1e6 / 2000.0, g.last_shots.len());
+    }
+    app.hud.show_shots();
+    let m = app.model(None, None);
+    if let Some(s) = &m.shots {
+        println!("shots: {} | {:?} | causes {:?} | {} squads", s.lead, s.kpis, s.causes, s.squads.len());
+    }
+    shoot(&mut app, "pause-shots");
 }
