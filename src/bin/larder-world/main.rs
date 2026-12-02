@@ -2530,7 +2530,7 @@ impl App {
         l.bangs(&g.kit.bangs);
         l.puffs(&g.kit.puffs);
         // The gun cards' payloads (sound pass two, 2026-11-20).
-        l.pops(&g.rounds.pops);
+        l.pops(&g.rounds.pops, g.rounds.pops_gone);
         // The score: the planet's mood, the menus' own under a menu.
         l.mood = if self.menu.is_some() { slime_mould::sound::Mood::Menu } else { self.planet_mood };
         l.music = music_user();
