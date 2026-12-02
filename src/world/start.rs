@@ -29,6 +29,7 @@
 
 use winit::keyboard::KeyCode;
 
+pub use crate::mould::dps::Dps;
 use super::canvas::{Align, Canvas, Rect, Rgba, Weight};
 use super::controls::Button;
 use super::icons::Icon;
@@ -306,7 +307,8 @@ pub struct ShopRow {
     /// The gun's estimated damage a second once this is picked (a card
     /// bought or put in, taken out; a gun carried), against `Shop::dps`
     /// (`mould::dps`; the owner, 2026-11-22); None where it changes no gun.
-    pub dps: Option<f32>,
+    /// Two numbers from 12-01, standing and walking in (`dps::Dps`).
+    pub dps: Option<Dps>,
     /// The gun has no room for it now (slots or budget), so it would go to
     /// the bag: `dps` is the gun's with it in all the same.
     pub no_room: bool,
@@ -346,8 +348,9 @@ pub struct Shop {
     /// the bench is named for them, not the carried gun.
     pub turrets: bool,
     /// The estimated damage a second of the gun the slots show, one
-    /// soldier, every shot landing (`mould::dps`; the owner, 2026-11-22).
-    pub dps: Option<f32>,
+    /// soldier (`mould::dps`; the owner, 2026-11-22), standing and walking
+    /// in as fitted to the game (12-01).
+    pub dps: Option<Dps>,
     /// The gun the slots show, as `ShopRow::stats` (its tick on a row's
     /// bars).
     pub stats: Vec<(String, f32, String)>,
@@ -393,13 +396,13 @@ pub struct Shop {
     /// moved as if owned), the slots show the gun with it and `dps` and
     /// `stats` are that gun's; this is the gun as it is really, which the
     /// shelf's chips and the pane measure against.
-    pub was: Option<(Option<f32>, Vec<Stat>)>,
+    pub was: Option<(Option<Dps>, Vec<Stat>)>,
 }
 
 impl Shop {
     /// The gun the shelf's cards are measured against: as it really is,
     /// not with a card being tried on.
-    pub fn base(&self) -> (Option<f32>, &[(String, f32, String)]) {
+    pub fn base(&self) -> (Option<Dps>, &[(String, f32, String)]) {
         match &self.was {
             Some((d, st)) => (*d, st.as_slice()),
             None => (self.dps, self.stats.as_slice()),
@@ -3538,7 +3541,7 @@ mod tests {
             r.on = area == ShopArea::Cards && k < 3 || area == ShopArea::Guns && k == 0;
             // The DPS readouts (2026-11-22): a pill, a column, the pane's
             // bars, and a card with no room; bullet cards' bars.
-            r.dps = Some(10.0 + k as f32 * 3.5);
+            r.dps = Some(Dps { stand: 10.0 + k as f32 * 3.5, close: (area != ShopArea::Turrets).then_some(8.0 + k as f32 * 1.5) });
             if area != ShopArea::Upgrades || k < 2 {
                 r.stats = profile(0.4 + 0.05 * k as f32);
             }
@@ -3563,7 +3566,7 @@ mod tests {
         for k in 0..n {
             add(if k < n / 2 { BAG } else { "Cards" }, ShopArea::Cards, k);
         }
-        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(14.0), stats: profile(0.5), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None }
+        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), stats: profile(0.5), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None }
     }
 
     /// `shop` with `n` loadouts on its row of cards (2026-11-27), the

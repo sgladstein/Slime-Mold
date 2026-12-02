@@ -14,6 +14,7 @@ sources:
   - Reports/fruiting-2026-11-20/README.md
   - Reports/gun-order-2026-11-14.md
   - Reports/gun-range-2026-11-15.md
+  - Reports/gun-range-box-2026-12-01/README.md
   - Reports/hunt-rerun-2026-11-28/README.md
   - Reports/lab-bait-trade-2026-11-24/README.md
   - Reports/lab-crystal-bait-2026-11-24/README.md
@@ -42,6 +43,7 @@ sources:
   - Reports/run-progression-2026-11-15/README.md
   - Reports/run-progression-2026-11-15/does-to-you.md
   - Reports/shop-b-2026-11-15/README.md
+  - Reports/shop-dps-2026-12-01/README.md
   - Reports/sim-use-2026-11-17/c4b-fire-shy-sprawler.md
   - Reports/sim-use-2026-11-17/s1-unit-paths.md
   - Reports/sim-use-2026-11-17/s2-far-smell.md
@@ -66,6 +68,7 @@ code:
   - Contract::pool
   - DropGround
   - DropGround::snap
+  - FightTally
   - FruitRules
   - Game::boss_aim
   - Game::fruit_looks
@@ -136,6 +139,7 @@ code:
   - par
   - raid_cores
   - range_args
+  - range_box::map
   - reward
   - round_walk
   - run_args
@@ -704,6 +708,25 @@ empty tools sit on the bottom bar ([report](../../Reports/shop-b-2026-11-15/READ
 armory over the paused round and Back re-arms every squad
 ([report](../../Reports/gun-range-2026-11-15.md)).
 
+Since 2026-12-01 the round is a box, not a planet (his ask, 20:59Z: "just a
+box with slime to kill"): `range_box::map` lays a walled 80 by 48 dish-cell
+floor with the squad on a line at the left and one of four slime layouts at
+`Spec::dist` (10, 20 or 35 cells): a lump on a crystal, a charge that sets
+off at the squad, a spread mesh and a cord; the slime is any of the run's
+kinds with its `does_to_you` keys and rules, the ground meadow, barren or wet,
+the squad 1, 3 or 6 soldiers on free fire, and a still dummy switches the
+slime's steps off. A panel on the right (the window's `rangebox.rs`) shows
+`FightTally`, the counters the run's meter and the shop's test fight read
+too: kills a second stacked by the bullet that made them, kills, shots, hit
+rate and health lost, then seconds by kills, kills a hit, how far bullets
+flew by how they ended, slime near the squad and kills by cause, and a
+table per bullet. F5 runs a 20-second Trial that restarts the box and
+pauses at its end, F6 pins it as A to compare against, F7 resets; `box=` on
+the command line picks the layout (`box=charge,35,trunk,squad6`). A Trial
+ends early on a cleared box and reports its time; outside one the box fills
+again ([report](../../Reports/gun-range-box-2026-12-01/README.md)). Design
+doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
+
 ## The shop's readouts
 
 Since 2026-11-22 (the owner's ask, 04:20Z: "hover over should show what is
@@ -742,6 +765,35 @@ hunter, its shells a volley each a strike of its blast (a Mortar's 3-cell
 shell is 14.4); sprayed, its spots a sweep each struck at
 `sprayer_plain`. A turret loadout's "est. DPS a turret" over the slots
 is the same number (it read the rifle's before).
+
+**Fitted to the game, two numbers** (2026-12-01, the owner's pick of
+"Fitted formula plus a test fight" at 22:15Z, after a review found the
+bare formula ranked Blast at 5.8 times the rifle and the scattergun at 2.4
+when, with the squad walking in, Blast killed 1.1 to 1.8 times what the
+rifle did and the scattergun about the same): the
+shop's DPS is the formula above with each part scaled by a dial fitted in
+the game (`dps::Cal`, `dps::dials`, `dps::fitted`): fire rate and the
+gun's bullets a shot as a power, the kill ring of Blast and Bomb, the
+plain bullet's pop, each pierce, the split pieces and a Bomb's whole
+shot. The dials come from short fights in the gun lab's arena (6
+soldiers, 30 s, 3 seeds, each card alone against the plain rifle, kills a
+soldier-second alive) on planets 1, 3 and 5, a straight line between them
+and planet 5's past it; once standing at range (`arena=6`) and once
+walking straight into the thickest slime (`arena=6:close`), where a blast
+near the squad is held. So a gun shows two numbers, standing / walking in
+("52 / 11"), and a pick's pill both changes ("+4 / -2 DPS", each in its
+own ink, the pill green or red only when both agree). A turret, which
+only stands, keeps one number, on the standing dials. The bars stay the
+bare formula's. Bomb now reads below the bare rifle (0.1 to 0.4 times
+its kills: its work is the throw). On combinations it was not fitted on
+it ranks better than the bare formula but is still about 1.3 to 1.6
+times off (blast combinations read low walking in). Rejected: a table of each card's measured worth
+multiplied for a deck (method B): many more runs and further off on
+combinations, as multiplying misses how cards overlap
+([doc](https://claude.ai/artifact/U3xcmpqWtAMrRVZYS3snk1),
+[raw](../../Reports/shop-dps-2026-12-01/README.md)). The second part of the
+pick, a short hidden fight of the exact gun that also shows blasts held,
+health lost and a spread of kills, waits for the gun range's box.
 
 ## Fireproof
 
@@ -824,4 +876,5 @@ For a planet goal other than the heart, the Lab built a rescue (11-24, its branc
 - [report](../../Reports/roguelike-run-2026-11-14/README.md), *What was built*.
 - [arranging the gun](../../Reports/gun-order-2026-11-14.md), *What was built*.
 - [the gun range](../../Reports/gun-range-2026-11-15.md), *What was built*.
+- [the gun range box](../../Reports/gun-range-box-2026-12-01/README.md), *What was built*, *Films*.
 - [the whole-game review](../../Reports/whole-game-review-2026-11-15/README.md), *Re-check on main after the review*.

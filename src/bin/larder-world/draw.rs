@@ -2423,7 +2423,7 @@ impl App {
             objective: Some(if let Some(tr) = &self.mission {
                 origin_line(g, tr.progress_line())
             } else if self.args.range.is_some() {
-                "Gun range: H opens the armory, B buys soldiers, N a new map".into()
+                "Gun range: F5 a 20 s Trial, F6 pins it as A, F7 resets, H the armory, Tab 4x".into()
             } else if g.core_rule.kind == CoreKind::Headless {
                 "Wipe out the slime, or out-harvest it and cut it down by 15:00".into()
             } else if g.core_down.is_some() {
@@ -3171,7 +3171,9 @@ impl App {
             _ => None,
         };
         // The card waits while the end plays out in the picture (`ending`).
-        let shown = self.end_shown();
+        // The gun range's box never shows an end card: a cleared box fills
+        // again (`App::range_frame`).
+        let shown = self.end_shown() && self.range_box.is_none();
         if let Some(tr) = self.mission.as_ref().filter(|t| shown && t.verdict.is_some()) {
             let mut end = mission_screen(tr, g);
             if let (Some(r), Some(v)) = (&self.args.run, tr.verdict) {
