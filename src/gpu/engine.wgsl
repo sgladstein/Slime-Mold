@@ -4714,15 +4714,28 @@ fn alight(@builtin(global_invocation_id) gid: vec3<u32>) {
     tally(k);
 }
 
+// **A burst's rows only** (2026-12-02, the performance thread): `hit` and
+// `ignite` ran a thread for every cell of the dish, a few times a step in
+// a fight, for discs a few cells across (a bot game on planet 7 made 7
+// such submits a step, 12,000 workgroups next to its ticks' 48,000). Now
+// thread 0 is the first cell of the first row a disc can reach (its
+// centre's row less the disc's whole-cell reach and one more), and the
+// threads run to the end of its last row; `Engine::burst` and
+// `Engine::discs` dispatch at least that many. Each cell does the same
+// work as before, so the results are the same; the rows' bounds are
+// whole cells round `i32(centre)` and `ceil(r)`, as the passes' own tests.
+fn rows_from(y: i32) -> u32 { return u32(clamp(y, 0, i32(P.h))) * P.w; }
+
 // The strike's cells: within `kr` its trail (each species' too) is
 // cleared, within `kar` `kalarm` is added to the alarm on agar. As the
 // CPU, the struck cells hold the points at whole-cell offsets (dx, dy)
 // from the centre, by dx^2 + dy^2.
 @compute @workgroup_size(256)
 fn hit(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let i = gid.x;
     let c = P.w * P.h;
-    if (i >= c) { return; }
+    let reach = i32(ceil(max(max(P.kr, P.kar), P.kcr))) + 1;
+    let i = rows_from(i32(P.ky) - reach) + gid.x;
+    if (i >= min(rows_from(i32(P.ky) + reach + 1), c)) { return; }
     let dx = f32(i32(i % P.w) - i32(P.kx));
     let dy = f32(i32(i / P.w) - i32(P.ky));
     let d2 = dx * dx + dy * dy;
@@ -5655,8 +5668,18 @@ fn firekill(@builtin(global_invocation_id) gid: vec3<u32>) {
 // the wet and off a crystal with fewer plants, a bare one turning scrub.
 @compute @workgroup_size(256)
 fn ignite(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let i = gid.x;
-    if (i >= P.w * P.h || agar[i] == 0u) { return; }
+    // The discs' rows (`rows_from`, above): every mode reads only cells
+    // within a disc's whole-cell square.
+    var top = i32(P.h);
+    var bottom = 0;
+    for (var q = 0u; q < min(pw(49u) & 0xFFu, 3u); q++) {
+        let cy = i32(floor(pf(51u + 4u * q)));
+        let r = i32(ceil(pf(52u + 4u * q))) + 1;
+        top = min(top, cy - r);
+        bottom = max(bottom, cy + r + 1);
+    }
+    let i = rows_from(top) + gid.x;
+    if (i >= min(rows_from(bottom), P.w * P.h) || agar[i] == 0u) { return; }
     if ((pw(49u) >> 8u) == 1u) {
         if (pwet(i) || (ground[i] & PILE_BITS) != 0u) { return; }
         let lx = i32(i % P.w); let ly = i32(i / P.w);
