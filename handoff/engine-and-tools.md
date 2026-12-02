@@ -146,6 +146,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   Curve arms `honest` (think=1,shelf=0) and `explore` (+explore=0.2);
   `shelf=0` is how any result quoted as the bot's skill should be run
   (the default shelf shows the bot's wanted cards as if offered).
+  12-02: the draw hashed only the plan, the second and the change count,
+  so every game drew the same posture at the same second (97% of
+  explore3's pairs matched); it now hashes the landing's slime too.
+  explore3 (86e50b6d) and earlier explore runs are confounded with the
+  game's clock.
 - **Save and branch** (11-30, `league/saves.rs`, `strat/branch.rs`):
   `league=... save_at=90/150 saves=DIR` writes the game and the bot's
   memory (~80 MB each, ~0.3 s); `branch=FILE "alts=think=1;force=attack;force=expand:30" reps=3 horizon=60`
@@ -321,7 +326,18 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `research/drills/repeats.py ROWS OBS`):** about 60% of one branch's
   score is repeat noise (r 0.37 between repeats); the best move is worth
   +0.10 a moment on fresh repeats. `branch_obs` now keeps every repeat and
-  the learners average them; moves6 (REPS=2, seeds 15-16) is the next fit.
+  the learners average them. **New label (12-02, Scott: "minimizing
+  damage to the soldiers (while staying within firing range"):** the
+  `branch-squad` line (league/saves.rs `Squad`) logs the main squad's
+  soldiers and health at the start, and at +10/+20/+30 s the health they
+  lost and their seconds with slime in reach; `learn_moves.py --hurt[=W]
+  [--reach-cost=C]` scores a move by minus the health lost over W s in
+  soldiers, less C a second its reach falls below 0.8 of the moment's best
+  alternative's. Lavapipe smoke (step 5 Fair at 30 s, health 607): plan
+  1.7 lost / 7.6 s in reach at +10 s, west 2.9 / 8.7, east 31.3 / 2.7.
+  Drills for it run with a 30 s horizon and REPS=3 (`repeats.py` for the
+  signal check). Audit of every learner's label:
+  https://claude.ai/artifact/W7PXUBnA1f5V1fkw7mfMKZ.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

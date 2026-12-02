@@ -38,7 +38,9 @@ research/drills/mover-weights.txt): the moves, the features' means and
 spreads, the weights, and one moment's view with the gains it should get,
 which the bot's test checks.
 
-    python3 -I research/drills/learn_moves.py ROWS OBS_DIR [ROWS OBS_DIR ...] [--save=PATH] [--value]
+    python3 -I research/drills/learn_moves.py ROWS OBS_DIR [ROWS OBS_DIR ...] [--save=PATH] [--value | --hurt[=10|20|30] [--reach-cost=C]]
+
+(OBS_DIR is unused with `--hurt`; give any folder.)
 
 `--value` scores each branch by the change in P(won) - P(lost) (learn.py
 `value_model`) instead of win chance alone: 12-02, the refit on 496
@@ -151,6 +153,54 @@ LAM = 100.0
 # `value_model`), the capped curve's order of outcomes, not by win chance
 # alone.
 VALUE = "--value" in sys.argv
+# `--hurt[=W]` (12-02, Scott: "For learning to move/kite, shouldn't the only
+# metric that matters is minimizing damage to the soldiers (while staying
+# within firing range?"): a branch scores minus the health its squad lost
+# over W s (10, 20 or 30; `branch-squad`, league/saves.rs), in soldiers
+# (the squad's health at the start over its size), less REACH_COST
+# soldiers a second its squad's time with slime in reach falls below 0.8
+# of the moment's best alternative's (so walking out of range to stay
+# whole does not pay, and pushing in pays where the slime near the squad
+# died). Repeats are averaged. Win chance over 120 s was mostly noise
+# (moves5: r 0.37 between repeats) and taught the mover to cut slime at
+# any cost to the squad.
+HURT = next((int(a.split("=")[1]) if "=" in a else 20 for a in sys.argv if a.startswith("--hurt")), None)
+REACH_COST = float(next((a.split("=")[1] for a in sys.argv if a.startswith("--reach-cost=")), 0.2))
+
+
+def squad_rows(path):
+    """(game, save, at, alt) -> mean over repeats of (soldiers, health,
+    health lost, seconds in reach) at HURT s, from `branch-squad` lines."""
+    i = {10: 0, 20: 1, 30: 2}[HURT]
+    acc = defaultdict(list)
+    for cur, l in lines(path):
+        if "branch-squad alt=" not in l:
+            continue
+        game, save = key_of(l, "branch-squad alt=", cur)
+        rest = l.split("branch-squad alt=")[1]
+        alt = rest.split()[0]
+        kv = dict(re.findall(r" (\w+)=(\S+)", rest))
+        hurt, reach = kv["hurt"].split("/")[i], kv["reach"].split("/")[i]
+        if "-" in (hurt, reach):
+            continue
+        acc[(game, save, float(kv["at"]), alt)].append((float(kv["n"]), float(kv["hp"]), float(hurt), float(reach)))
+    return {k: tuple(np.mean(v, axis=0)) for k, v in acc.items()}
+
+
+def hurt_scores(rows):
+    """(game, save, at) -> {alt: score} by `--hurt`."""
+    by = defaultdict(dict)
+    for (game, save, at, alt), v in squad_rows(rows).items():
+        by[(game, save, at)][alt] = v
+    out = {}
+    for k, m in by.items():
+        best = max(v[3] for v in m.values())
+        out[k] = {}
+        for alt, (n, hp, hurt, reach) in m.items():
+            if n < 1 or hp <= 0:
+                continue
+            out[k][alt] = -hurt / (hp / n) - REACH_COST * max(0.0, 0.8 * best - reach)
+    return out
 
 
 def norm_fit(A, y, lam=LAM):
@@ -161,6 +211,15 @@ def norm_fit(A, y, lam=LAM):
 
 def moments_of(rows, obs):
     """(game, save, at) -> {alt: score}, and -> view."""
+    if HURT:
+        vw = views(rows)
+        hs = hurt_scores(rows)
+        print(f"{rows}: {len(vw)} moments with a view; scoring by health lost over {HURT} s, reach cost {REACH_COST}")
+        out = defaultdict(dict)
+        for k, m in hs.items():
+            if k in vw:
+                out[k] = m
+        return out, vw
     b, bo, vw = branches(rows), branch_obs(rows), views(rows)
     pwin = (value_model if VALUE else win_model)(obs) if bo and obs else None
     what = "the change in P(won) - P(lost)" if VALUE else "the change in win chance"

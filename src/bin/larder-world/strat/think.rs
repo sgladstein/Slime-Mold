@@ -587,7 +587,11 @@ fn obs_row(g: &Game<GpuWorld>, _mm: &Memory, sense: &Sense, range: f32, m: (f32,
 /// up drawn evenly in place of the rule's; returns the posture taken,
 /// whether it was drawn, and the chance this policy had of taking it, so
 /// a learner can weigh each logged choice. Drawn from a hash of the plan,
-/// the clock and the changes so far: a game replays the same.
+/// the clock, the changes so far and the slime at the landing: a game
+/// replays the same. 12-02: without the landing's slime every game drew
+/// the same posture at the same second (97% of explore3's pairs of games
+/// at one second matched; all 96 drew Fortify at 50 s), so a posture's
+/// effect could not be told from the game's clock.
 fn explore(mm: &Memory, rule: Posture, t: f32) -> (Posture, bool, f32) {
     let e = mm.mind.base.as_ref().map_or(0.0, |b| b.explore);
     let settled = t - mm.mind.since >= DWELL;
@@ -598,7 +602,7 @@ fn explore(mm: &Memory, rule: Posture, t: f32) -> (Posture, bool, f32) {
     let k = OPTS.len() as f32;
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
-    (&mm.spec, t.to_bits(), mm.mind.changes).hash(&mut h);
+    (&mm.spec, t.to_bits(), mm.mind.changes, mm.start.to_bits()).hash(&mut h);
     let h = h.finish();
     let u = (h % 1_000_000) as f32 / 1_000_000.0;
     let draw = OPTS[((h / 1_000_000) % OPTS.len() as u64) as usize];
