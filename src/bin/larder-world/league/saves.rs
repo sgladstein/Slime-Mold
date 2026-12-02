@@ -530,8 +530,8 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
     }
     // A branch that ended before a mark (the planet won or lost) has what
     // it had then at that mark.
-    for i in 0..SQUAD_MARKS.len() {
-        if sq.hurt[i].is_none() && (how != "open" || g.time() - m.at >= SQUAD_MARKS[i]) {
+    for (i, &mark) in SQUAD_MARKS.iter().enumerate() {
+        if sq.hurt[i].is_none() && (how != "open" || g.time() - m.at >= mark) {
             (sq.hurt[i], sq.reach[i]) = (Some(hurt), Some(reach));
         }
     }
