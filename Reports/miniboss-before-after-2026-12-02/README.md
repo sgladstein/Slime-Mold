@@ -24,6 +24,25 @@ boss_front=30 boss_front_crowd=0.5`:
 - `after-wrecker.mp4`: `boss_kind=7 turret=120,140`, fixed 124,136 zoom
   8, 37.5 to 45.5 s (sits at 39, ring at 40, turret falls at 45).
 
+Second round, after Scott's 19:02Z notes (pouncer rounder in the air,
+burrower doesn't look underground, roller clip too short, wrecker should
+cover the building, no siphon or herald):
+
+- `after-burrower.mp4` (zoom 4, 22 to 34 s) and `after-burrower-z9.mp4`
+  (zoom 9, 23 to 31 s): the buried look of #1121 (ground colour, film
+  height dropped, `BURY_MOUND` 0.3), filmed with that shader.
+- `after-roller.mp4`: fixed 212,160 zoom 5, 29 to 38 s (wind-up 30-31,
+  rolls 32-35, reaches the squad at 36).
+- `after-pouncer-ball.mp4`: behaviour branch e2ddcf88 (#1122), crouch
+  pulls in (spread 1.71 to 1.23), 31 to 37.5 s, cropped 800x600.
+- `after-wrecker.mp4` (replaced): #1122's wrecker rings at 40 s and closes
+  over the turret by 42; turret dead at 43.
+- `after-siphon.mp4`: run 1795106014:1, `hand=pumps boss_first=40
+  boss_every=25 boss_siphon=30 boss_siphon_shy=-1`, fixed 362,100 zoom 7,
+  50 to 62 s (latches at 54, 267 to 429 members, 40 food a second).
+- `after-herald.mp4`: `boss_kind=2 boss_herald_every=6`, fixed 238,162
+  zoom 4, 22 to 31 s (surge of 62 members at 25 s).
+
 Without the per-kind move keys (`boss_pounce_every`, `boss_roll_every`,
 `boss_burrow`) planet 1's defaults leave those moves off, and the bosses
 only walk in.

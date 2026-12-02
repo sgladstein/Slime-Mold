@@ -30,12 +30,21 @@ CALM_RMS = 0.08
 
 
 def module_for(version):
-    if version == 'today':
+    if version in ('today', 'today-remix'):
         import stems as m
+        m.FIGHT_MIX['on'] = version == 'today-remix'
         return m, (lambda k: m.layer(k))
     import catchy as m
     sp = m.spec(version)
     return m, (lambda k: m.layer(k, sp))
+
+
+def m_spec_half(version):
+    """Bars where the fight kick plays half time (the page's pump follows the kicks)."""
+    if version in ('today', 'today-remix'):
+        return []
+    import catchy
+    return catchy.spec(version)['half']
 
 
 def render(version, out):
@@ -79,7 +88,8 @@ def main():
             subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libopus', '-b:a', '96k', ogg], check=True)
             os.remove(wav)
             files.setdefault(k, []).append(p)
-        manifest['versions'][v] = {'layers': files, 'loudness_before_match': round(float(loud), 1)}
+        half = sorted(m_spec_half(v))
+        manifest['versions'][v] = {'layers': files, 'loudness_before_match': round(float(loud), 1), 'half_bars': half}
         print(v, 'mean layer LUFS %.1f' % loud, 'gain %.2f dB' % (target - loud), flush=True)
     with open(os.path.join(out, 'manifest.json'), 'w') as f:
         json.dump(manifest, f, indent=1)

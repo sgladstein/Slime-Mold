@@ -5191,6 +5191,75 @@ mod tests {
         assert!(turning > 0.33 * plain && turning > 5.0 && plain > 5.0, "and it still walks: {turning:.1} cells turning against {plain:.1} plain");
     }
 
+    /// **A rope** (`Lump::rope`, a Siphon's tendril, 12-02 evening; GPU
+    /// only): a lump of about 350 walkers on a race world, formed round
+    /// the middle of a rope 40 cells long, holds within its band of the
+    /// line and stays on both halves of it, where a lump pulled to its aim
+    /// gathers on that end. A rope does not spread itself along its line
+    /// (a disc formed at one end stayed there: 0.66 of it in the first
+    /// quarter after 10 s, whether its members read the trail as usual or
+    /// turned over; each pulled to its own place along it bunched mid-rope,
+    /// as the walker sort moves slots): the Siphon's throw lays it along
+    /// the line in four bands.
+    #[test]
+    fn a_rope_lump_holds_its_line() {
+        use crate::gpu::floats;
+        use crate::mould::big::{Lump, LUMP_BITS, LUMP_SHIFT};
+        use crate::mould::larder_world::{raid_cell, BossRules, World};
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 6_000);
+        let rules = Rules { boss: BossRules { every: 0.0, first: 0.0, ..BossRules::default() }, ..Rules::default() };
+        let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), rules, seed);
+        while g.time() < 2.0 {
+            g.step();
+        }
+        // The most crowded 12-cell square, as the pinwheel's test.
+        let e = &g.world.e;
+        let wk = floats(&read_back(&e.device, &e.queue, &e.walkers));
+        let en = floats(&read_back(&e.device, &e.queue, &e.energy));
+        let (w, h) = g.world.size();
+        let (bw, bh) = (w / 12 + 1, h / 12 + 1);
+        let mut bins = vec![0u32; bw * bh];
+        for q in 0..e.n as usize {
+            let (x, y) = (wk[4 * q], wk[4 * q + 1]);
+            if (!e.grows || en[q] >= 0.0) && x >= 0.0 && y >= 0.0 && (x as usize) < w && (y as usize) < h {
+                bins[(y as usize / 12) * bw + x as usize / 12] += 1;
+            }
+        }
+        let top = (0..bins.len()).max_by_key(|&b| bins[b]).unwrap();
+        let at = ((top % bw) as f32 * 12.0 + 6.0, (top / bw) as f32 * 12.0 + 6.0);
+        let (aim, to) = (((at.0 - 20.0).max(2.0), at.1), ((at.0 + 20.0).min(w as f32 - 2.0), at.1));
+        let b = BossRules::default();
+        let run = |rope: bool| -> (usize, f32, f32) {
+            let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), rules, seed);
+            while g.time() < 2.0 {
+                g.step();
+            }
+            g.world.form_lump(0, Some((at, 12.0)));
+            let l = Lump { aim: raid_cell(aim, (w, h)), pull: b.pull, leash: b.leash_at(b.clench, 0.5), ..Lump::default() };
+            g.world.set_lump(0, if rope { l.rope(2.0, raid_cell(to, (w, h))) } else { l });
+            let t0 = g.time();
+            while g.time() < t0 + 4.0 {
+                g.step();
+            }
+            let e = &g.world.e;
+            let wk = floats(&read_back(&e.device, &e.queue, &e.walkers));
+            let news: Vec<u32> = read_back(&e.device, &e.queue, &e.news).chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+            let base = e.dense_at as usize / 4 + crate::gpu::DENSE_HEAD;
+            let m: Vec<(f32, f32)> = (0..e.n as usize).filter(|&q| (news[base + q] & LUMP_BITS) >> LUMP_SHIFT == 1).map(|q| (wk[4 * q], wk[4 * q + 1])).collect();
+            let n = m.len().max(1) as f32;
+            let on = m.iter().filter(|p| (p.1 - at.1).abs() <= 4.0 && p.0 >= aim.0 - 4.0 && p.0 <= to.0 + 4.0).count() as f32 / n;
+            let far = m.iter().filter(|p| p.0 >= at.0).count() as f32 / n;
+            (m.len(), on, far)
+        };
+        let (n, on, far) = run(true);
+        let (_, _, plain) = run(false);
+        eprintln!("rope: {n} members, {on:.2} within its band, {far:.2} on its far half; pulled to its aim {plain:.2}");
+        assert!(n > 100, "a lump formed: {n}");
+        assert!(on > 0.7, "it holds its band: {on:.2}");
+        assert!(far > 0.25 && far > plain + 0.1, "and stays on both halves: {far:.2} on the far one, {plain:.2} for a lump pulled to its aim");
+    }
+
     #[test]
     fn plants_and_fire_run_on_the_gpu_as_on_the_cpu() {
         use crate::mould::big::BigDish;

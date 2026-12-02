@@ -82,6 +82,20 @@ each mark. [cards.py](cards.py) renders the same changes offline as 8-bar
 A/B clips of the fight layer, loudness-matched at -19 LUFS (a first try at
 -16 was peak-capped and missed the match by up to 1 dB).
 
+**After the adversarial review** (12-02 17:07Z ask, [adversarial-review.md](adversarial-review.md)):
+note ends fade (`music.tail`, the shipped loops re-rendered, PR #1117); a
+fight mix in catchy.py (`FIGHT_MIX`: drums -5 dB and the tune +3 dB in fight
+and big fight, the plucks to 8ths while the tune sings, the big fight's
+counter-line an octave down). Share of 0.1 s moments the tune beats the rest
+in 1-4 kHz on hook, fight / big fight: 49 / 33% before; drums and lead
+alone 73 / 67%; with the plucks thinned and the counter down 85 / 83%
+(plucks an octave down instead: 87 / 87%, kept as an option for its mud
+risk). Mixer version 3: all five versions re-rendered, one layer at a time
+changed on bar lines as `score.rs` does (the slider no longer plays blends
+the game never plays), echo and grit as separate switches (cards.py too,
+its echo now panned), and the pump on each version's real kicks
+(`half_bars` in the manifest).
+
 **The game's music fixes** (from the integration review): the music's
 danger counts aim inside half the reach or slime on a soldier, off screen
 too; one layer at a time with hysteresis, changed only on bar lines (up next

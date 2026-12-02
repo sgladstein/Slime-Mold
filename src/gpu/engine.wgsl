@@ -1436,6 +1436,17 @@ fn lump_flinch(here: u32) -> vec3<f32> {
     return vec3<f32>(f32(x + 2 * bd.x) + 0.5, f32(y + 2 * bd.y) + 0.5, FLINCH_HASTE);
 }
 
+// A rope lump's nearest point to (x, y) (`Lump::ring` under 0): on the
+// line from its aim to the cell in its `spin` word's bits.
+fn rope_at(l: Lump, x: f32, y: f32) -> vec2<f32> {
+    let e = bitcast<u32>(l.spin);
+    let ax = f32(l.aim & 0xFFFFu) + 0.5; let ay = f32(l.aim >> 16u) + 0.5;
+    let ex = f32(e & 0xFFFFu) + 0.5; let ey = f32(e >> 16u) + 0.5;
+    let vx = ex - ax; let vy = ey - ay;
+    let t = clamp(((x - ax) * vx + (y - ay) * vy) / max(vx * vx + vy * vy, 1.0e-3), 0.0, 1.0);
+    return vec2<f32>(ax + t * vx, ay + t * vy);
+}
+
 // Where lump b's member k runs: its centre, at its own pace, once farther
 // than the leash (`Lump::leash_k` x members, squared); else calm.
 fn lump_leash(b: u32, k: u32) -> vec3<f32> {
@@ -1443,6 +1454,16 @@ fn lump_leash(b: u32, k: u32) -> vec3<f32> {
     let c = lump_centre(b);
     if (c.z <= 0.0) { return vec3<f32>(-1.0, -1.0, 0.0); }
     let wk = walkers[k];
+    // A rope (`Lump::ring` under 0, a Siphon's tendril, 12-02 evening):
+    // farther than -ring from its line, it runs back to the line's nearest
+    // point. The look thread asked for one thin rope from body to pump; a
+    // ring round the pump left the tendril a separate blob there.
+    if (P.lumps[b].ring < 0.0) {
+        let q = rope_at(P.lumps[b], wk.x, wk.y);
+        let rx = wk.x - q.x; let ry = wk.y - q.y;
+        if (rx * rx + ry * ry > P.lumps[b].ring * P.lumps[b].ring) { return vec3<f32>(q.x, q.y, 1.0); }
+        return vec3<f32>(-1.0, -1.0, 0.0);
+    }
     // A ring (`Lump::ring`): out from the aim inside it, back past its band.
     let ring = P.lumps[b].ring;
     if (ring > 0.0) {
@@ -2019,6 +2040,8 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             // where they bunch they spread round it.
             let lc = lump_centre(lb - 1u);
             if (l.ring > 0.0 && lc.z > 0.0) { dx = wk.x - lc.x; dy = wk.y - lc.y; }
+            // A rope's pulls to its line, so it stays thin along it.
+            if (l.ring < 0.0) { let q = rope_at(l, wk.x, wk.y); dx = q.x - wk.x; dy = q.y - wk.y; }
             let r = max(sqrt(dx * dx + dy * dy), 1.0e-3);
             // A turning lump's pull (`Lump::spin`): full between its arms,
             // turned outward along them (`PIN_STAR`), so the body packs
@@ -2030,7 +2053,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             // lump turning in arms walked 0.5 cells in 4 s against 21.5).
             let gx = f32(l.aim & 0xFFFFu) + 0.5 - lc.x;
             let gy = f32(l.aim >> 16u) + 0.5 - lc.y;
-            if (l.spin != 0.0 && lc.z > 0.0 && gx * gx + gy * gy < l.lk * lc.z) {
+            if (l.spin != 0.0 && l.ring >= 0.0 && lc.z > 0.0 && gx * gx + gy * gy < l.lk * lc.z) {
                 let ax = wk.x - lc.x; let ay = wk.y - lc.y;
                 let ar = sqrt(ax * ax + ay * ay);
                 pull = pull * max(0.0, 1.0 - PIN_PUSH * cos(PIN_ARMS * (l.spin * f32(S.t) - atan2(ay, ax) + PIN_TWIST * ar)));
@@ -2046,7 +2069,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         // arms that sweep round. A plain lean along the tangent (its
         // first version) only turned a disc, which looks the same at
         // every turn: no arms showed on the owner's planets 3 and 4.
-        if (lb != 0u && P.lumps[lb - 1u].spin != 0.0) {
+        if (lb != 0u && P.lumps[lb - 1u].spin != 0.0 && P.lumps[lb - 1u].ring >= 0.0) {
             let lc = lump_centre(lb - 1u);
             if (lc.z > 0.0) {
                 let l = P.lumps[lb - 1u];

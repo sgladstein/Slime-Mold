@@ -159,7 +159,11 @@ pub struct Lump {
     /// strangling the pump, and it can be seen and shot. Directions only
     /// (no square root, no division), so both engines run the same. Its
     /// `pull` is away from its members' centre instead of to `aim`, so a
-    /// ring bunched on one side spreads round.
+    /// ring bunched on one side spreads round. **Under 0, a rope** (12-02
+    /// evening, a Siphon's tendril; GPU only, the CPU dish holds it as a
+    /// disc on `aim`): its members hold within -`ring` of the line from
+    /// `aim` to the cell whose bits `spin` carries (`Lump::rope`), pulled
+    /// to its nearest point, and it has no arms.
     pub ring: f32,
     /// **Arms** (2026-11-20, the Pinwheel, the owner's second pick of his
     /// mini-boss doc): three spokes round its members' centre turn at
@@ -172,6 +176,12 @@ pub struct Lump {
 }
 
 impl Lump {
+    /// A rope lump (`ring` under 0): `half` fine cells to each side of
+    /// the line from `aim` to the fine cell `to` (x | y << 16).
+    pub fn rope(self, half: f32, to: u32) -> Lump {
+        Lump { ring: -half.max(0.5), spin: f32::from_bits(to), ..self }
+    }
+
     /// The leash as both engines test it: a member at squared distance d2
     /// from the centre runs back when d2 > `leash_k()` x members.
     pub fn leash_k(&self) -> f32 {
