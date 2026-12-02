@@ -1,33 +1,97 @@
-﻿# view-1070 mini-boss look at 9f0a2a463 (D:\slime-bosslook) on SCOTT-DESKTOP, 2026-12-02T04:28:02.2935483-06:00; PC otherwise idle (all runners held). A = current view.wgsl, B = LARDER_VIEW_WGSL=D:\slime-bosslook\old-view.wgsl (4e2f8e8de's view.wgsl).
+﻿# view-1070 mini-boss look at 9f0a2a463 (D:\slime-bosslook) on SCOTT-DESKTOP, 2026-12-02T04:31:31.8211681-06:00; rerun with bench=20, a fixed centre=140,92,Z (no follow=boss) and a BOM-free old-view.wgsl; PC otherwise idle (all runners held). A = current view.wgsl, B = LARDER_VIEW_WGSL=D:\slime-bosslook\old-view.wgsl (4e2f8e8de's view.wgsl). A run that timed 0 view frames with hand=greedy is rerun with hand=idle and marked -idle.
 
-===== A6-r1 : variant A, zoom 6, repeat 1 ; exit 0; wall 18.9 s ; cmd-out/1-A6-r1.txt =====
-  view, every pass timed alone (median of 0 frames): 0.000 ms in all
-  machine at the end: RAM 3.0 GB free of 8.0; GPU memory 1938 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, CalculatorApp.exe, Video.UI.exe, claude.exe, msedgewebview2.exe
+===== A6-r1 : variant A, zoom 6, repeat 1, hand greedy ; exit 0; wall 10.1 s ; cmd-out/1-A6-r1.txt =====
+view line: view: zoom 6 at 140,92
+boss lines: time_bosses              0.0    0.002    0.006     20
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 5.218 ms in all
+    base       4.597 ms   88.1%  (30 frames)
+    marks      0.017 ms    0.3%  (30 frames)
+    compose    0.085 ms    1.6%  (30 frames)
+    specks     0.046 ms    0.9%  (30 frames)
+    prep       0.469 ms    9.0%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
 
-===== A6-r2 : variant A, zoom 6, repeat 2 ; exit 0; wall 13.6 s ; cmd-out/2-A6-r2.txt =====
-  view, every pass timed alone (median of 0 frames): 0.000 ms in all
-  machine at the end: RAM 3.0 GB free of 8.0; GPU memory 1938 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, CalculatorApp.exe, Video.UI.exe, claude.exe, msedgewebview2.exe
+===== A6-r2 : variant A, zoom 6, repeat 2, hand greedy ; exit 0; wall 10 s ; cmd-out/2-A6-r2.txt =====
+view line: view: zoom 6 at 140,92
+boss lines: time_bosses              0.0    0.002    0.007     20
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 5.219 ms in all
+    base       4.599 ms   88.1%  (30 frames)
+    marks      0.017 ms    0.3%  (30 frames)
+    compose    0.085 ms    1.6%  (30 frames)
+    specks     0.046 ms    0.9%  (30 frames)
+    prep       0.470 ms    9.0%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
 
-===== B6-r1 : variant B, zoom 6, repeat 1 ; exit 101; wall 1.2 s ; cmd-out/3-B6-r1.txt =====
-1 â”‚ ï»¿// The camera's view pass (src/world/view.rs): a world-sized RGBA frame
-  â”‚  expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file
+===== B6-r1 : variant B, zoom 6, repeat 1, hand greedy ; exit 0; wall 15.5 s ; cmd-out/3-B6-r1.txt =====
+view line: view: zoom 6 at 140,92
+boss lines: time_bosses              0.0    0.002    0.007     20
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 5.226 ms in all
+    base       4.601 ms   88.1%  (30 frames)
+    marks      0.017 ms    0.3%  (30 frames)
+    compose    0.085 ms    1.6%  (30 frames)
+    specks     0.046 ms    0.9%  (30 frames)
+    prep       0.471 ms    9.0%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
 
-===== B6-r2 : variant B, zoom 6, repeat 2 ; exit 101; wall 1.1 s ; cmd-out/4-B6-r2.txt =====
-1 â”‚ ï»¿// The camera's view pass (src/world/view.rs): a world-sized RGBA frame
-  â”‚  expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file
+===== B6-r2 : variant B, zoom 6, repeat 2, hand greedy ; exit 0; wall 10 s ; cmd-out/4-B6-r2.txt =====
+view line: view: zoom 6 at 140,92
+boss lines: time_bosses              0.0    0.002    0.007     20
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 5.208 ms in all
+    base       4.587 ms   88.1%  (30 frames)
+    marks      0.017 ms    0.3%  (30 frames)
+    compose    0.085 ms    1.6%  (30 frames)
+    specks     0.046 ms    0.9%  (30 frames)
+    prep       0.469 ms    9.0%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
 
-===== A12-r1 : variant A, zoom 12, repeat 1 ; exit 0; wall 12.1 s ; cmd-out/5-A12-r1.txt =====
-  view, every pass timed alone (median of 0 frames): 0.000 ms in all
-  machine at the end: RAM 3.0 GB free of 8.0; GPU memory 1938 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, CalculatorApp.exe, Video.UI.exe, claude.exe, msedgewebview2.exe
+===== A12-r1 : variant A, zoom 12, repeat 1, hand greedy ; exit 0; wall 8.9 s ; cmd-out/5-A12-r1.txt =====
+view line: view: zoom 12 at 140,92
+boss lines: time_bosses              0.0    0.002    0.007     20
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 4.424 ms in all
+    base       4.128 ms   93.3%  (30 frames)
+    marks      0.006 ms    0.1%  (30 frames)
+    compose    0.085 ms    1.9%  (30 frames)
+    specks     0.051 ms    1.2%  (30 frames)
+    prep       0.153 ms    3.4%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
 
-===== A12-r2 : variant A, zoom 12, repeat 2 ; exit 0; wall 12.6 s ; cmd-out/6-A12-r2.txt =====
-  view, every pass timed alone (median of 0 frames): 0.000 ms in all
-  machine at the end: RAM 2.9 GB free of 8.0; GPU memory 1950 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, CalculatorApp.exe, Video.UI.exe, claude.exe, msedgewebview2.exe
+===== A12-r2 : variant A, zoom 12, repeat 2, hand greedy ; exit 0; wall 8.9 s ; cmd-out/6-A12-r2.txt =====
+view line: view: zoom 12 at 140,92
+boss lines: time_bosses              0.0    0.002    0.007     20
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 4.425 ms in all
+    base       4.128 ms   93.3%  (30 frames)
+    marks      0.006 ms    0.1%  (30 frames)
+    compose    0.085 ms    1.9%  (30 frames)
+    specks     0.051 ms    1.2%  (30 frames)
+    prep       0.153 ms    3.5%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
 
-===== B12-r1 : variant B, zoom 12, repeat 1 ; exit 101; wall 1.6 s ; cmd-out/7-B12-r1.txt =====
-1 â”‚ ï»¿// The camera's view pass (src/world/view.rs): a world-sized RGBA frame
-  â”‚  expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file
+===== B12-r1 : variant B, zoom 12, repeat 1, hand greedy ; exit 0; wall 8.9 s ; cmd-out/7-B12-r1.txt =====
+view line: view: zoom 12 at 140,92
+boss lines: time_bosses              0.0    0.002    0.007     20
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 4.423 ms in all
+    base       4.128 ms   93.3%  (30 frames)
+    marks      0.006 ms    0.1%  (30 frames)
+    compose    0.085 ms    1.9%  (30 frames)
+    specks     0.051 ms    1.1%  (30 frames)
+    prep       0.153 ms    3.5%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
 
-===== B12-r2 : variant B, zoom 12, repeat 2 ; exit 101; wall 1.2 s ; cmd-out/8-B12-r2.txt =====
-1 â”‚ ï»¿// The camera's view pass (src/world/view.rs): a world-sized RGBA frame
-  â”‚  expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file
+===== B12-r2 : variant B, zoom 12, repeat 2, hand greedy ; exit 0; wall 8.9 s ; cmd-out/8-B12-r2.txt =====
+view line: view: zoom 12 at 140,92
+boss lines: time_bosses              0.0    0.002    0.007     20
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 4.426 ms in all
+    base       4.130 ms   93.3%  (30 frames)
+    marks      0.006 ms    0.1%  (30 frames)
+    compose    0.085 ms    1.9%  (30 frames)
+    specks     0.051 ms    1.2%  (30 frames)
+    prep       0.153 ms    3.5%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
