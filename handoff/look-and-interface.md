@@ -34,7 +34,16 @@ The rise has no tell (`boss_tell` skips a sapper's rising second): its
 hot rim over the members being taken back lit pale pink squares. A
 pouncer's shadow is a hunter's only (a roller's move 2 is on the ground). Behaviour issues sent to that thread: burrow 0 on the run's planet 2,
 the seed scatters (spread 2 to 5), it re-dives straight after a timed-out
-rise. Next: Roller, Mortar, Siphon, Herald as each behaviour lands.
+rise. Burrower merged (#1084, closed by hand: the queue took its head
+before a later merge push). Roller and Mortar (12-02, on step 3 #1083):
+`LumpBody::dir` (uniforms `lump_dir_x`, `lump_dir_y`, params 432 B) from
+`BossPhase::Roll`'s point; `lump_here`'s `front` lights the front third's
+membrane (`ROLL_RIM`, `ROLL_GLOSS`). The tell's rim starts at a cover of
+0.4 and is brought to one brightness (`TELL_LUM`), so the roller's pale
+blue no longer burns into white squares. Shell lumps (`Bosses::shells`:
+mortar shells, and the siphon's tendril and herald's surge to come) get a
+`LumpBody` with the boss's look, so they draw and fly in its colour (they
+were orange). Next: Siphon and Herald (steps 4-5), then skins.
 
 ## State (2026-11-28): one thread again
 

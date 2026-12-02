@@ -2925,21 +2925,47 @@ impl App {
                     let lift = if leaping && code & 1 << 8 == 0 && (code >> 9) & 3 == 2 { (std::f32::consts::PI * ((code >> 11) & 31) as f32 / 31.0).sin() } else { 0.0 };
                     let radius = (b.members as f32 / (std::f32::consts::PI * LUMP_DENSITY)).sqrt();
                     let bury = boss_bury(g, b, code);
-                    *l = LumpBody { at: now_at.get(b.lump).copied().flatten().map_or(b.centre, |(x, y, _)| (x, y)), look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius, bury };
+                    let at = now_at.get(b.lump).copied().flatten().map_or(b.centre, |(x, y, _)| (x, y));
+                    // A roller in its roll (the behaviour thread's step 3,
+                    // `BossPhase::Roll`): the way to the point it rolls for.
+                    let dir = match b.phase {
+                        slime_mould::mould::larder_world::BossPhase::Roll(to, _) if remain >= 1.0 => (to.0 - at.0, to.1 - at.1),
+                        _ => (0.0, 0.0),
+                    };
+                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius, bury, dir };
+                }
+            }
+            // A mortar's shell, a siphon's tendril, a herald's surge (the
+            // behaviour thread's own lumps, `Bosses::shells`): their look
+            // word is the boss's, so they draw in its colour, flung or
+            // landed. Without them the thrown members fell back to the
+            // slime's orange (the mini-boss look thread, 12-02: a mortar's
+            // shell flew as orange pellets off a moss body, run
+            // 1795119328:2, 22.25 s).
+            for sh in &g.bosses.shells {
+                let code = looks.get(sh.lump).copied().unwrap_or(sh.look);
+                let look = match (code & 7, self.args.boss_look) {
+                    (0, _) => continue,
+                    (_, Some(l)) => l,
+                    (k, None) => kind_look(k),
+                };
+                let at = now_at.get(sh.lump).copied().flatten().map_or(sh.target, |(x, y, _)| (x, y));
+                if let Some(l) = lumps.get_mut(sh.lump) {
+                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0) };
                 }
             }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its
             // strength its ripeness, its members' density carrying it.
             if let Some((l, at, ripe)) = g.fruit_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0 };
+                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0) };
                 }
             }
             // The last-stand heart (`stand.rs`, 2026-11-20): its own look,
             // its strength what is left of it.
             if let Some((l, at, left)) = g.heart_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0 };
+                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0) };
                 }
             }
             v.set_lumps(&lumps);
