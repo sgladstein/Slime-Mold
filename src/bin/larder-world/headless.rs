@@ -20,6 +20,46 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     let tgun = args.tgun;
     let tfam = args.tfam.clone();
     let mut app = offscreen(args, screen, &device, &queue)?;
+    // `LARDER_DISH=CARDS` (living card art, 2026-12-01): the shop's card
+    // dish for the run's planet ahead, loaded with CARDS, a picture each
+    // `at=` game second of its loop (`card_dish`).
+    if let (Ok(cards), Some(r)) = (std::env::var("LARDER_DISH"), app.args.run.as_ref()) {
+        let cards = rounds::parse(&cards).ok_or("LARDER_DISH=CARDS: a card list")?;
+        let t0 = std::time::Instant::now();
+        let mut d = super::card_dish::CardDish::new(&device, &queue, r)?;
+        println!("  card dish built in {:.2} s", t0.elapsed().as_secs_f32());
+        d.show(Some(cards));
+        if let (Ok(b), Some(g)) = (std::env::var("LARDER_DISH_BOOM"), d.game_mut()) {
+            let c = rounds::parse(&b).ok_or("LARDER_DISH_BOOM")?;
+            let at = (g.world.e.dish.w as f32 * 0.78, g.world.e.dish.h as f32 * 0.5);
+            g.with_rounds(|rd, g| rd.cast_cards_at(g, at, &c));
+            g.step();
+            println!("  boom {b} at {at:?}: gassed {} killed {}", g.rounds.gassed, g.rounds.killed);
+        }
+        let (mut t, dt) = (0.0f32, 1.0 / 30.0);
+        let (lw, lh) = (slime_mould::world::canvas::LIVE_W, slime_mould::world::canvas::LIVE_H);
+        let target = device.create_buffer(&wgpu::BufferDescriptor { label: Some("dish copy"), size: (lw * lh * 4) as u64, usage: wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        for &want in at {
+            let t0 = std::time::Instant::now();
+            let n0 = t;
+            while t + 1e-4 < want {
+                d.tick(dt);
+                t += dt;
+            }
+            if t > n0 {
+                println!("  ticks to {t:.1} s: {:.2} ms a frame (software GPU)", t0.elapsed().as_secs_f32() * 1e3 / ((t - n0) / dt));
+            }
+            let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("dish") });
+            d.record(&mut enc, (&target, 0, lw));
+            queue.submit([enc.finish()]);
+            let path = format!("{dir}/dish-{:05}ms.png", (t * 1000.0).round() as u32);
+            d.picture().save(&path).map_err(|e| format!("{path}: {e}"))?;
+            if let Some(g) = d.game() {
+                println!("{path}: t {:.1}, {} walkers, {} killed by cards, {} gassed, cast {:?} dropped {} unsupported {} short {}, soldiers {}, shots {}", g.time(), g.world.e.alive(), g.rounds.killed, g.rounds.gassed, g.rounds.cast, g.rounds.dropped, g.rounds.unsupported, g.rounds.short, g.soldiers.iter().filter(|s| s.alive).count(), g.last_shots.len());
+            }
+        }
+        return Ok(());
+    }
     if let (Some(b), Some(g)) = (bank, app.game.as_mut()) {
         g.bank = b;
     }
@@ -277,6 +317,8 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     // `drag=`: where each drag starts and ends on the screen, found once
     // the shop is laid out (the slots stay put as cards move).
     let mut drag_path: Vec<((f32, f32), (f32, f32))> = Vec::new();
+    // The game second the shop card's dish was last played to.
+    let mut dish_t = 0.0f32;
     // `go` (the range's armory closed): the drags share the frames before
     // the film's first whole second, the round plays after. A drag from a
     // gun to itself is a click on it.
@@ -1471,6 +1513,15 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         // them: without this the run's first "all" picture was zoomed in
         // past the world's edges (fit with no insets).
         app.prepare();
+        // The shop card's dish plays the film's time since the last
+        // picture, at 30 steps a second (living card art, 2026-12-01).
+        if let Some(d) = app.card_dish.as_mut() {
+            while dish_t + 1e-4 < t {
+                d.tick(1.0 / 30.0);
+                dish_t += 1.0 / 30.0;
+            }
+        }
+        dish_t = t;
         for tag in ["all", "near"] {
             if tag == "all" && app.menu.is_some() {
                 // A menu's picture as the window frames its dish (`menu_camera`).
@@ -1488,6 +1539,9 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
             let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("shot") });
             view.record(&mut enc, &app.camera, None);
+            if let (Some(d), Some(target)) = (app.card_dish.as_mut(), cp.live_target()) {
+                d.record(&mut enc, target);
+            }
             cp.record(&mut enc, &view.out, view.stride);
             queue.submit([enc.finish()]);
             // Whole seconds keep their old names; a time between (a frame
