@@ -1,0 +1,35 @@
+﻿# perf-1070 sense cut at e96328f29 (claude/project-thread-194ged, D:\slime-sensecut) on SCOTT-DESKTOP, 2026-12-01T23:14:21.8370365-06:00; PC otherwise idle (all runners held). bench=2 run=1:P mode=squads hand=idle screen=320x200 passes=8, LARDER_SENSE_CUT per run.
+
+===== P=11 cut=0 ; exit 0; wall 9.6 s ; cmd-out/1.txt =====
+GPU a step, every pass timed alone (median of 8 steps): 2.902 ms in all
+sense        2 a step    0.670 ms a step    0.335 ms a run   23.1%
+
+===== P=11 cut=7 ; exit 0; wall 9.3 s ; cmd-out/2.txt =====
+GPU a step, every pass timed alone (median of 8 steps): 2.834 ms in all
+sense        2 a step    0.601 ms a step    0.301 ms a run   21.2%
+LARDER_SENSE_CUT=7: sense stops early (timing only)
+
+===== P=11 cut=8 ; exit 0; wall 8.8 s ; cmd-out/3.txt =====
+GPU a step, every pass timed alone (median of 8 steps): 2.821 ms in all
+sense        2 a step    0.592 ms a step    0.296 ms a run   21.0%
+LARDER_SENSE_CUT=8: sense stops early (timing only)
+
+===== P=11 cut=9 ; exit 0; wall 9.2 s ; cmd-out/4.txt =====
+GPU a step, every pass timed alone (median of 8 steps): 2.792 ms in all
+sense        2 a step    0.583 ms a step    0.293 ms a run   20.9%
+LARDER_SENSE_CUT=9: sense stops early (timing only)
+
+===== P=11 cut=10 ; exit 0; wall 9.3 s ; cmd-out/5.txt =====
+GPU a step, every pass timed alone (median of 8 steps): 2.934 ms in all
+sense        2 a step    0.652 ms a step    0.326 ms a run   22.2%
+LARDER_SENSE_CUT=10: sense stops early (timing only)
+
+===== P=11 cut=11 ; exit 0; wall 9.3 s ; cmd-out/6.txt =====
+GPU a step, every pass timed alone (median of 8 steps): 2.857 ms in all
+sense        2 a step    0.626 ms a step    0.313 ms a run   21.9%
+LARDER_SENSE_CUT=11: sense stops early (timing only)
+
+===== P=11 cut=12 ; exit 0; wall 9.3 s ; cmd-out/7.txt =====
+GPU a step, every pass timed alone (median of 8 steps): 2.887 ms in all
+sense        2 a step    0.659 ms a step    0.328 ms a run   22.8%
+LARDER_SENSE_CUT=12: sense stops early (timing only)
