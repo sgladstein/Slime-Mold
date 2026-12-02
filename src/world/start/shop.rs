@@ -202,6 +202,108 @@ fn draw_parts(c: &mut Canvas, px: f32, at: (f32, f32), parts: &[(String, Rgba)],
     x - at.0
 }
 
+/// A low-high pair as the pane words it: one number when the two agree
+/// to a twentieth, else "a to b".
+fn span(lo: f32, hi: f32, f: impl Fn(f32) -> String) -> String {
+    if hi <= lo * 1.05 + 0.5 {
+        f((lo + hi) / 2.0)
+    } else {
+        format!("{} to {}", f(lo), f(hi))
+    }
+}
+
+/// How far a test fight box's tries got, as the pane words it (12-02):
+/// "all killed in 9 to 11 s", "1,000 to 1,220 killed" in the try's
+/// seconds, or both when some tries cleared it; "testing" while none has
+/// finished. Not kills a second: the box holds about 1,200 to 1,600
+/// walkers, so a strong gun runs out of slime and kills a second reads
+/// strong guns alike (the 12-02 batch, `Reports/shop-dps-2026-12-01/`).
+/// `short`, for a tried-on card's line, which holds two: "all in 9 s",
+/// and "1,598 to all in 14 s" where some tries cleared it.
+fn result_text(r: &TestRow, short: bool) -> String {
+    let secs = |v: f32| format!("{v:.0}");
+    let n = |v: f32| crate::mould::render::thousands(v.round() as u32);
+    let all = format!("all {}in {} s", if short { "" } else { "killed " }, span(r.clear.0, r.clear.1, secs));
+    if r.tries == 0 {
+        "testing".into()
+    } else if r.cleared >= r.tries {
+        all
+    } else if r.cleared == 0 {
+        format!("{} killed", span(r.kills.0 as f32, r.kills.1 as f32, n))
+    } else if short {
+        format!("{} to {all}", n(r.kills.0 as f32))
+    } else {
+        let rest = if r.tries - r.cleared == 1 { "the other" } else { "the others" };
+        format!("{all} in {} of {} tries, {} in {rest}", r.cleared, r.tries, n(r.kills.0 as f32))
+    }
+}
+
+/// A box's result after its kills: blasts held where any were, and the
+/// squad's health lost where it shows.
+fn test_tail(r: &TestRow) -> String {
+    let mut t = Vec::new();
+    if r.held > 0 {
+        t.push(format!("{} of {} shots held", r.held, r.fired));
+    }
+    if r.tries > 0 && r.hurt >= 0.05 {
+        t.push(format!("{:.1} soldiers' health lost", r.hurt));
+    }
+    t.join("  \u{b7}  ")
+}
+
+/// Green when `then` beats `now` at both ends of their ranges, red when
+/// it loses at both, else quiet.
+fn test_ink(now: &TestRow, then: &TestRow) -> Rgba {
+    if now.tries == 0 || then.tries == 0 {
+        MUTED
+    } else if then.rate.0 > now.rate.1 {
+        GOOD
+    } else if then.rate.1 < now.rate.0 {
+        WORSE
+    } else {
+        MUTED
+    }
+}
+
+/// **The hidden test fight** (the owner's pick, 2026-12-01 22:15Z,
+/// "Fitted formula plus a test fight"; `Shop::test`) in the pane with
+/// nothing picked, under the planet ahead's slime: what the gun the slots
+/// show did in the gun range's box against that slime, a row a box: the
+/// time to kill the whole box or the kills in the try's seconds, low to
+/// high over the tries, shots held and the squad's health lost.
+/// Returns the height used.
+#[allow(clippy::too_many_arguments)]
+fn test_block(c: &mut Canvas, t: &TestFight, x: f32, y: f32, iw: f32, limit: f32, s: f32) -> f32 {
+    if t.failed || t.rows.is_empty() || y + 60.0 * s > limit {
+        return 0.0;
+    }
+    let mut yy = y + 4.0 * s;
+    c.text(Weight::SemiBold, 12.5 * s, (x, yy + 10.0 * s), Align::Left, "YOUR GUN AGAINST IT", ACCENT);
+    let how = if t.done < t.of { format!("test fight {} of {}", t.done + 1, t.of) } else { format!("test fight, {} soldiers, {:.0} s", t.squad, t.secs) };
+    c.text_fit(Weight::Medium, 12.0 * s, (x + iw, yy + 10.0 * s), Align::Right, &how, iw * 0.5, FAINT);
+    yy += 24.0 * s;
+    for r in &t.rows {
+        if yy + 18.0 * s > limit {
+            break;
+        }
+        let nw = c.text(Weight::SemiBold, 14.0 * s, (x, yy + 12.0 * s), Align::Left, &r.name, TEXT);
+        let k = result_text(r, false);
+        let kw = c.text(Weight::Medium, 14.0 * s, (x + nw + 8.0 * s, yy + 12.0 * s), Align::Left, &k, if r.tries == 0 { FAINT } else { TEXT });
+        let tail = test_tail(r);
+        if !tail.is_empty() {
+            let room = iw - nw - kw - 24.0 * s;
+            if c.atlas.measure(Weight::Medium, 12.5 * s, &tail) <= room {
+                c.text(Weight::Medium, 12.5 * s, (x + iw, yy + 12.0 * s), Align::Right, &tail, MUTED);
+            } else if yy + 38.0 * s <= limit {
+                yy += 19.0 * s;
+                c.text_fit(Weight::Medium, 12.5 * s, (x + 12.0 * s, yy + 12.0 * s), Align::Left, &tail, iw - 12.0 * s, MUTED);
+            }
+        }
+        yy += 22.0 * s;
+    }
+    yy - y + 12.0 * s
+}
+
 /// `dps_parts` as a pill whose right edge is at `right` and whose text
 /// sits on `base`. Returns its width (0: nothing to say).
 #[allow(clippy::too_many_arguments)]
@@ -1624,6 +1726,10 @@ impl StartMenu {
                 para(c, Weight::Medium, 14.5 * s, (b.x + 14.0 * s, b.y + 46.0 * s), iw - 26.0 * s, 20.0 * s, line, TEXT, limit);
                 y += h + 10.0 * s;
             }
+            // The gun's hidden test fight against that slime (12-01).
+            if let Some(t) = &shop.test {
+                y += test_block(c, t, r.x + p, y, iw, limit, s);
+            }
             for l in &shop.lines {
                 y += para(c, Weight::Medium, 14.5 * s, (r.x + p, y), iw, 21.0 * s, l, [201, 210, 219, 255], limit) + 6.0 * s;
             }
@@ -1741,6 +1847,19 @@ impl StartMenu {
                 };
                 let t = format!("Est. DPS  {} now  \u{b7}  {} {with}", dps_pair(now), dps_pair(then));
                 c.text_fit(Weight::Medium, 13.0 * s, (r.x + p, y + 12.0 * s), Align::Left, &t, iw - cw - 10.0 * s, MUTED);
+                y += 22.0 * s;
+            }
+        }
+        // A card tried on (12-01): the test fight now and with it, a line
+        // a box, green where both ends of its kills a second are better.
+        if let (Some(then), Some(now), true) = (&shop.test, &shop.test_was, row.area == ShopArea::Cards) {
+            for (a, b) in now.rows.iter().zip(&then.rows) {
+                if now.failed || then.failed || y + 20.0 * s > limit {
+                    break;
+                }
+                let t = format!("Test, {}  {} now  \u{b7}  {} with it", b.name.to_lowercase(), result_text(a, true), result_text(b, true));
+                c.text_fit(Weight::Medium, 13.0 * s, (r.x + p, y + 12.0 * s), Align::Left, &t, iw, test_ink(a, b));
+                y += 19.0 * s;
             }
         }
         // A look under the pointer: the button belongs to the picked
@@ -2119,5 +2238,26 @@ impl StartMenu {
             c.outline(r, 6.0 * s, 1.5 * s, with_alpha(ACCENT, 0.9));
             c.text(Weight::SemiBold, 11.5 * s, (r.right() - 6.0 * s, r.bottom() - 6.0 * s), Align::Right, "trying", ACCENT);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The test fight's words (12-02): all killed and how fast, how many
+    /// killed, or both; never kills a second.
+    #[test]
+    fn a_test_fight_says_how_far_it_got() {
+        let r = |tries, cleared, kills, clear| TestRow { name: "Standing".into(), tries, cleared, kills, clear, ..TestRow::default() };
+        assert_eq!(result_text(&r(0, 0, (0, 0), (0.0, 0.0)), false), "testing");
+        assert_eq!(result_text(&r(2, 2, (1200, 1200), (9.2, 11.4)), false), "all killed in 9 to 11 s");
+        assert_eq!(result_text(&r(2, 2, (1200, 1200), (10.1, 10.3)), false), "all killed in 10 s");
+        assert_eq!(result_text(&r(2, 0, (1000, 1220), (0.0, 0.0)), false), "1,000 to 1,220 killed");
+        assert_eq!(result_text(&r(2, 0, (1180, 1220), (0.0, 0.0)), false), "1,200 killed");
+        assert_eq!(result_text(&r(2, 1, (1100, 1200), (18.0, 18.0)), false), "all killed in 18 s in 1 of 2 tries, 1,100 in the other");
+        // A tried-on card's line holds two, so it is shorter.
+        assert_eq!(result_text(&r(2, 2, (1200, 1200), (10.1, 10.3)), true), "all in 10 s");
+        assert_eq!(result_text(&r(2, 1, (1100, 1200), (18.0, 18.0)), true), "1,100 to all in 18 s");
     }
 }

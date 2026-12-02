@@ -687,6 +687,9 @@ pub(super) fn shop_of(r: &Run) -> Shop {
             .collect(),
         plain_shot,
         was: None,
+        // Filled in each frame by the hidden test fight (`testfight.rs`).
+        test: None,
+        test_was: None,
     }
 }
 
@@ -707,6 +710,13 @@ pub(super) struct Trial {
     /// with its slot: put back when the trial ends, so trying a card on
     /// a full gun leaves the gun as it was.
     out: Vec<(rounds::Card, usize)>,
+}
+
+impl Trial {
+    /// The run with the card on (the hidden test fight's, `testfight.rs`).
+    pub(super) fn run(&self) -> &Run {
+        &self.run
+    }
 }
 
 /// The shop page for run `r`, with the card tried on if there is one:

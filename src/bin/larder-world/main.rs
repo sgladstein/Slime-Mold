@@ -278,6 +278,7 @@ mod uisize;
 mod volume;
 mod viewer;
 mod rangebox;
+mod testfight;
 use uisize::*;
 use volume::*;
 use slime_mould::world::settings::{self, UiSize};
@@ -1246,6 +1247,9 @@ struct App {
     /// A card on the shelf tried on while it is picked (`menu::Trial`):
     /// the shop shows its copy of the run, never saved or landed.
     trial: Option<menu::Trial>,
+    /// The shop's hidden test fights, the shown gun's and those kept
+    /// (`testfight.rs`), newest first.
+    test_fights: Vec<testfight::Fights>,
     /// The armory is up over a live range round (the start menu's shop
     /// page, the round paused under it), not the menu over its dish
     /// (`App::set_armory`).
@@ -1330,6 +1334,7 @@ impl App {
             range: args.range.clone(),
             armory: false,
             trial: None,
+            test_fights: Vec::new(),
             armory_minimap: false,
             args,
             window: None,
@@ -2651,6 +2656,8 @@ impl App {
         let step_ms = t_step.elapsed().as_secs_f32() * 1e3;
         self.viewer_frame(dt);
         self.range_frame(dt);
+        // The shop's hidden test fight (`testfight.rs`), a few ms a frame.
+        self.test_fight_frame();
         // The dish under the menu plays on: a round it ends starts again.
         // (Not the gun range's paused under its armory.)
         // A run planet's dish ends at its mission's verdict (`open_menu`).
@@ -3048,6 +3055,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // `gunlab=DEPTH:SEED[:SECS]` with `deck=CARDS` (and `gun=KIND`): one
     // deck on one planet with the bot hand (`runbot::gun_lab`).
     let mut gunlab: Option<(u32, u64, f32)> = None;
+    // `testfight=DEPTH:SEED` (with `gun=` and `deck=`, as `gunlab=`): the
+    // shop's hidden test fight of that gun, printed (`testfight::print`).
+    let mut testfight: Option<(u32, u64)> = None;
     let mut deck = String::new();
     // `arena=N[:focus|guard|close]`: the gun lab's arena, N soldiers and no
     // economy (`runbot::arena_hand`); `close` walks the squad into the
@@ -3232,6 +3242,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let seed = w.get(1).map_or(Ok(1), |s| s.parse::<u64>())?;
                 let secs = w.get(2).map_or(Ok(0.0), |s| s.parse::<f32>())?;
                 gunlab = Some((depth, seed, secs));
+            }
+            "testfight" => {
+                let (d, sd) = v.split_once(':').unwrap_or((v, "1"));
+                testfight = Some((d.parse::<u32>()?.clamp(1, slime_mould::mould::run::PLANETS), sd.parse()?));
             }
             "deck" => deck = v.to_string(),
             "arena" => {
@@ -3547,6 +3561,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             league::Job::Planet { depth, seed, secs, pip } => league::planet(base, depth, seed, secs, pip, &league_plan, &device, &queue)?,
             league::Job::Run { seed, to, secs, pip } => league::whole_run(base, seed, to, secs, pip, &league_plan, &device, &queue)?,
         }
+        return Ok(());
+    }
+    if let Some((depth, seed)) = testfight {
+        let gpu = gpu().ok_or("no GPU adapter")?;
+        let kind = base.gun.clone().unwrap_or_else(|| "rifle".into());
+        testfight::print(depth, seed, &kind, &deck, &gpu)?;
         return Ok(());
     }
     if let Some((depth, seed, secs)) = gunlab {
