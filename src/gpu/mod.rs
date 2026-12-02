@@ -3279,6 +3279,9 @@ impl Engine {
     /// on, `land` only with the crowd limit.
     pub fn tick_passes(&self) -> Vec<(usize, u32)> {
         let (n, cells) = (self.n.div_ceil(256), self.cells.div_ceil(256));
+        // The trail a workgroup a 16 x 16 tile of cells (engine.wgsl's
+        // `TRAIL_TILE`).
+        let tiles = (self.dish.w as u32).div_ceil(16) * (self.dish.h as u32).div_ceil(16);
         let mut tick = Vec::new();
         // Each lump's centre as the step begins (the CPU's `sum_lumps`).
         if self.lumps_on {
@@ -3353,7 +3356,7 @@ impl Engine {
                 tick.push((LAND, n));
             }
         }
-        tick.extend([(TRAIL, cells), (SCENT, cells)]);
+        tick.extend([(TRAIL, tiles), (SCENT, cells)]);
         if self.clouded {
             tick.push((GASP, n));
         }
@@ -5106,6 +5109,8 @@ pub struct Stamps {
     pub all: Vec<(f64, f64, f64)>,
     /// A fourth stamp, at the view pass's end (`world::View::record`).
     pub view: bool,
+    /// The stamps a frame writes: 3, 4 with `view`, 2 with no drawing.
+    n: u32,
 }
 
 impl Stamps {
@@ -5115,11 +5120,21 @@ impl Stamps {
 
     /// With `view`, a fourth stamp (index 3) the view pass writes.
     pub fn with_view(device: &wgpu::Device, queue: &wgpu::Queue, view: bool) -> Self {
-        let n = 3 + view as u32;
+        Self::count(device, queue, view, 3 + view as u32)
+    }
+
+    /// The ticks' stamps alone, for frames with no drawing (`set_no_draw`;
+    /// the league's `LARDER_COSTS=gpu`): the drawing's end stamp would
+    /// never be written, and the resolve waits for every stamp it copies.
+    pub fn ticks_only(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
+        Self::count(device, queue, false, 2)
+    }
+
+    fn count(device: &wgpu::Device, queue: &wgpu::Queue, view: bool, n: u32) -> Self {
         let qs = device.create_query_set(&wgpu::QuerySetDescriptor { label: Some("frame"), ty: wgpu::QueryType::Timestamp, count: n });
         let resolve = device.create_buffer(&wgpu::BufferDescriptor { label: Some("resolve"), size: n as u64 * 8, usage: wgpu::BufferUsages::QUERY_RESOLVE | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
         let read = device.create_buffer(&wgpu::BufferDescriptor { label: Some("stamps"), size: n as u64 * 8, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-        Stamps { qs, resolve, read, ready: Arc::new(AtomicBool::new(false)), busy: false, period: queue.get_timestamp_period() as f64, sim_ms: 0.0, draw_ms: 0.0, view_ms: 0.0, all: Vec::new(), view }
+        Stamps { qs, resolve, read, ready: Arc::new(AtomicBool::new(false)), busy: false, period: queue.get_timestamp_period() as f64, sim_ms: 0.0, draw_ms: 0.0, view_ms: 0.0, all: Vec::new(), view, n }
     }
 
     /// The query set to write this frame, if the last reading is in.
@@ -5128,9 +5143,8 @@ impl Stamps {
     }
 
     pub fn resolve(&self, enc: &mut wgpu::CommandEncoder) {
-        let n = 3 + self.view as u32;
-        enc.resolve_query_set(&self.qs, 0..n, &self.resolve, 0);
-        enc.copy_buffer_to_buffer(&self.resolve, 0, &self.read, 0, n as u64 * 8);
+        enc.resolve_query_set(&self.qs, 0..self.n, &self.resolve, 0);
+        enc.copy_buffer_to_buffer(&self.resolve, 0, &self.read, 0, self.n as u64 * 8);
     }
 
     /// After the submit: ask for the reading.
@@ -5154,7 +5168,8 @@ impl Stamps {
         self.ready.store(false, Ordering::Release);
         self.busy = false;
         let ms = |a: u64, b: u64| b.saturating_sub(a) as f64 * self.period / 1e6;
-        let (sim, draw) = (ms(t[0], t[1]), ms(t[1], t[2]));
+        let sim = ms(t[0], t[1]);
+        let draw = if self.n > 2 { ms(t[1], t[2]) } else { 0.0 };
         let view = if self.view { ms(t[2], t[3]) } else { 0.0 };
         // Smoothed, so the panel's number can be read; seeded with the
         // first reading (it started at 0 until the review of 2026-11-11, so

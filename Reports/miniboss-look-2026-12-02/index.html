@@ -1,0 +1,206 @@
+<title>Mini-boss Looks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: a field notebook: one column of findings, wide film strips, a per-kind storyboard table. */
+:root{
+  --bg:#f3f1ec; --ink:#1f1b24; --mute:#625b6b; --line:#d9d3cc; --card:#fbfaf7;
+  --gold:#c98a16; --violet:#7b3fd0; --hot:#e0523a;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:Inter,ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#17141b;--ink:#ece8f1;--mute:#a59eb0;--line:#342e3c;--card:#1f1b25;--gold:#e0a63a;--violet:#a77ef0;--hot:#f07a62;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17141b;--ink:#ece8f1;--mute:#a59eb0;--line:#342e3c;--card:#1f1b25;--gold:#e0a63a;--violet:#a77ef0;--hot:#f07a62;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:2.3rem}
+h2{font-size:1.5rem;margin-top:44px}
+h3{font-size:1.1rem}
+p,li{max-width:68ch}
+.lede{color:var(--mute);font-size:1.05rem}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+figure{margin:0;min-width:0}
+figure img,figure video{width:100%;display:block;border-radius:6px;border:1px solid var(--line)}
+figcaption{font-size:.85rem;color:var(--mute);margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-top:14px}
+.tag{font-family:var(--mono);font-size:.72rem;color:var(--gold)}
+.kinds{display:grid;gap:16px;margin-top:16px}
+.kind{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+@media (max-width:700px){.kind{grid-template-columns:1fr}}
+.kind svg{width:100%;height:auto;display:block}
+.kind dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0 0;font-size:.92rem}
+.kind dt{color:var(--mute)}
+.kind dd{margin:0}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+.opt{padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.opt.rec{border-color:var(--violet)}
+.opt b{font-family:var(--display)}
+code{font-family:var(--mono);font-size:.85em}
+.note{border-left:3px solid var(--hot);padding:4px 12px;color:var(--mute)}
+@media (prefers-reduced-motion: reduce){video{display:none}}
+</style>
+
+<div class="wrap">
+<p class="eyebrow">Plasmodia · look thread · 2 Dec 2026</p>
+<h1>Mini-boss looks</h1>
+<p class="lede">Scott said the mini-bosses only differ by colour in play. This page shows why, what a first in-game mock-up taught, and the look plan that goes with the behaviour thread's new roster.</p>
+
+<h2>Why they all look the same</h2>
+<p>All six kinds use one drawing. The view counts the lump's member walkers and lays a coloured skin over the slime where they stand, raises a dome where they pack and lights a core inside. The only thing a kind changes is two colours (<code>lump_skin</code>, <code>lump_core</code>). The pinwheel alone has a shape of its own, its turning arms from the engine.</p>
+<p>The behaviour thread found the rest of the reason in your logs since 11-26. None of the 90 mini-bosses bit a soldier, and they crawl at 1 to 3 world units a second. So the body takes the shape of whatever slime it formed in, and it reads as a stain of violet paint in the sheet rather than as a creature.</p>
+<div class="pair">
+  <figure><img src="today-31.png" alt="Today's hunter at 31 s, a violet patch spread along a rock"><figcaption>Today, hunter, 0:31, zoom 10 (planet 2, seed 1795106014). 493 members, grade 0.67. It has no front, no heart and no outline of its own.</figcaption></figure>
+  <figure><img src="today-33.png" alt="Today's hunter at 33 s"><figcaption>Two seconds later it has smeared into a new shape. Nothing on it tells you what it will do next.</figcaption></figure>
+</div>
+
+<h2>What the mock-up showed</h2>
+<p>I added three things to the view shader and filmed the same game with each kind's colour. The game is identical in every clip; only the drawing changes.</p>
+<ul>
+  <li><b>A heart</b>: a lit nucleus at the members' centre, beating.</li>
+  <li><b>A skin per kind</b>: plates, spiral ribs, rolling rings, veins, a pulse ring, a vent.</li>
+  <li><b>A tell</b>: for 2.5 s of every 8 the skin darkens and its edge burns hot. In the game this would follow the behaviour thread's wind-up phase.</li>
+</ul>
+<div class="grid">
+  <figure><video src="today.mp4" autoplay muted loop playsinline></video><figcaption>Today</figcaption></figure>
+  <figure><video src="pouncer.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">violet</span> Pouncer skin: chitin plates</figcaption></figure>
+  <figure><video src="roller.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">cobalt</span> Roller skin: turning spiral ribs</figcaption></figure>
+  <figure><video src="burrower.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">ember</span> Burrower skin: heat under the skin, rings rolling out</figcaption></figure>
+  <figure><video src="siphon.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">ink</span> Siphon skin: dark glass, lit veins</figcaption></figure>
+  <figure><video src="herald.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">bone</span> Herald skin: a ring leaves the heart each beat</figcaption></figure>
+  <figure><video src="mortar.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">moss</span> Mortar skin: a vent that glows before a throw</figcaption></figure>
+</div>
+<p>Clips run 0:30 to 0:37 at 4 frames a second (half-second game steps). The tell runs from 0:32 to 0:34.5.</p>
+<div class="pair">
+  <figure><img src="pouncer-31.png" alt="Pouncer mock at rest"><figcaption>Mock, at rest (0:31)</figcaption></figure>
+  <figure><img src="pouncer-33.png" alt="Pouncer mock in its tell, edge burning"><figcaption>Mock, in its tell (0:33): the darkened body and burning edge read at once</figcaption></figure>
+</div>
+<h3 style="margin-top:22px">What it taught</h3>
+<ul>
+  <li><b>The tell works.</b> A darkened body with a burning membrane reads at zoom 10 from across the screen. It is the one change worth keeping as it is. It needs two fixes: the edge shows cell steps on its lower side (rule 4), and stray members light up as little white rings, which is noise.</li>
+  <li><b>Skins barely read.</b> On a body this spread out and this packed, the core light washes over the pattern. Plates and veins show only at zoom 12 and up. A skin can't carry a kind on its own.</li>
+  <li><b>Silhouette is the real fix.</b> What you would tell apart at zoom 3 is the shape and how it moves. That comes from the behaviour: a pouncer that flies, a roller that rolls. The view's job is then to shade that shape well and to light its tell.</li>
+</ul>
+
+<h2>The plan, kind by kind</h2>
+<p>Each kind follows the behaviour thread's proposed roster (Scott is choosing on its card). Every kind will stage outside the guns, hold a 2 to 3 s tell, then commit. Each look below is read from the simulation: the members' density, the phase the engine reports, and the lump's own clocks.</p>
+
+<div class="kinds">
+
+<div class="kind">
+<svg viewBox="0 0 300 110" role="img" aria-label="Pouncer storyboard: crouch, flight with shadow, splat">
+  <rect width="300" height="110" fill="#3b3529"/>
+  <text x="50" y="102" fill="#d8cfc0" font-size="9" text-anchor="middle" font-family="sans-serif">crouch 1.5 s</text>
+  <ellipse cx="50" cy="62" rx="34" ry="16" fill="#5d2da3"/><ellipse cx="50" cy="62" rx="34" ry="16" fill="none" stroke="#ffd0a0" stroke-width="3"/><circle cx="50" cy="62" r="5" fill="#f4dcff"/>
+  <text x="150" y="102" fill="#d8cfc0" font-size="9" text-anchor="middle" font-family="sans-serif">flight 1 s</text>
+  <ellipse cx="160" cy="74" rx="16" ry="6" fill="#000" opacity=".4"/><ellipse cx="145" cy="42" rx="18" ry="16" fill="#8a52e0"/><path d="M115 58 L132 48" stroke="#8a52e0" stroke-width="4" opacity=".5"/>
+  <text x="250" y="102" fill="#d8cfc0" font-size="9" text-anchor="middle" font-family="sans-serif">lands, bites</text>
+  <path d="M222 62 q8 -18 28 -16 q22 0 28 16 q-6 12 -28 12 q-22 0 -28 -12z" fill="#7b3fd0"/><circle cx="214" cy="66" r="3" fill="#7b3fd0"/><circle cx="285" cy="58" r="3" fill="#7b3fd0"/><circle cx="250" cy="44" r="3" fill="#7b3fd0"/>
+</svg>
+<div><h3>Pouncer <span class="tag">was Hunter · violet</span></h3>
+<dl><dt>Body</dt><dd>A tight, high violet dome with a lit heart: plates show up close.</dd>
+<dt>Tell</dt><dd>Flattens wide and low (it crouches), the skin darkens, the edge burns.</dd>
+<dt>Attack</dt><dd>In flight it is a ball that casts its own shadow on the ground, with a short smear behind it. It lands as a splat with droplets thrown out.</dd>
+<dt>Needs</dt><dd>Phase bits; the lump's height in flight (a new number from Enemy) for the shadow's offset.</dd></dl></div>
+</div>
+
+<div class="kind">
+<svg viewBox="0 0 300 110" role="img" aria-label="Roller storyboard: arms spin up, rolls through, leaves a groove">
+  <rect width="300" height="110" fill="#3b3529"/>
+  <g transform="translate(50 55)"><circle r="24" fill="#1a2c78"/><g stroke="#9fcfff" stroke-width="3"><path d="M0 0 L22 -6"/><path d="M0 0 L-6 -22"/><path d="M0 0 L-22 6"/><path d="M0 0 L6 22"/></g><circle r="5" fill="#cfe6ff"/></g>
+  <text x="50" y="102" fill="#d8cfc0" font-size="9" text-anchor="middle" font-family="sans-serif">spins up 2 s</text>
+  <g transform="translate(160 55)"><circle r="22" fill="#26409a"/><circle r="22" fill="none" stroke="#bfe0ff" stroke-width="2" stroke-dasharray="6 5"/><circle r="5" fill="#e6f2ff"/></g><path d="M100 70 L138 70" stroke="#26409a" stroke-width="8" opacity=".35"/>
+  <text x="150" y="102" fill="#d8cfc0" font-size="9" text-anchor="middle" font-family="sans-serif">rolls 12-15 u/s</text>
+  <path d="M200 66 L290 66" stroke="#26409a" stroke-width="6" opacity=".25"/><g transform="translate(272 50)"><circle r="14" fill="#1a2c78"/></g>
+  <text x="250" y="102" fill="#d8cfc0" font-size="9" text-anchor="middle" font-family="sans-serif">turns, comes back</text>
+</svg>
+<div><h3>Roller <span class="tag">was Pinwheel · cobalt</span></h3>
+<dl><dt>Body</dt><dd>A wheel: today's engine arms, ribs that turn with its real spin.</dd>
+<dt>Tell</dt><dd>The arms speed up to a blur and the rim lights ice-blue, faster as the spin-up ends.</dd>
+<dt>Attack</dt><dd>A straight roll with a crushed lane left in the slime behind it (the walkers it pushed aside, not paint).</dd>
+<dt>Needs</dt><dd>Phase bits; its spin rate (it has one).</dd></dl></div>
+</div>
+
+<div class="kind">
+<svg viewBox="0 0 300 110" role="img" aria-label="Burrower storyboard: bulge racing under gold, surfaces at wall">
+  <rect width="300" height="110" fill="#3b3529"/>
+  <path d="M0 60 q60 -20 150 0 t150 0 v50 h-300z" fill="#d79a22"/>
+  <ellipse cx="70" cy="62" rx="22" ry="9" fill="#e0523a" opacity=".7"/><ellipse cx="70" cy="60" rx="14" ry="5" fill="#ffb07a" opacity=".6"/>
+  <path d="M30 62 L48 62" stroke="#e0523a" stroke-width="3" opacity=".5"/>
+  <text x="70" y="102" fill="#3b2a10" font-size="9" text-anchor="middle" font-family="sans-serif">races under the gold</text>
+  <rect x="236" y="20" width="10" height="60" fill="#8a8f98"/>
+  <ellipse cx="220" cy="52" rx="20" ry="16" fill="#8f1a24"/><ellipse cx="220" cy="52" rx="20" ry="16" fill="none" stroke="#ffb07a" stroke-width="3"/>
+  <text x="220" y="102" fill="#3b2a10" font-size="9" text-anchor="middle" font-family="sans-serif">surfaces, eats the wall</text>
+</svg>
+<div><h3>Burrower <span class="tag">was Sapper · ember</span></h3>
+<dl><dt>Body</dt><dd>Underground it is a moving bulge in the gold body with ember heat showing through the skin. Its membership slides through the slime, so the bulge is real data.</dd>
+<dt>Tell</dt><dd>It surfaces: the gold parts, crimson rises, the edge burns for its 2 s gather.</dd>
+<dt>Attack</dt><dd>Presses into the wall. The wall's own damage look carries it.</dd>
+<dt>Needs</dt><dd>A buried flag so the view draws the gold over its colour, and phase bits.</dd></dl></div>
+</div>
+
+<div class="kind">
+<svg viewBox="0 0 300 110" role="img" aria-label="Siphon storyboard: tendril grows to pump, food flows back">
+  <rect width="300" height="110" fill="#3b3529"/>
+  <ellipse cx="50" cy="60" rx="30" ry="22" fill="#1a1422"/><circle cx="50" cy="60" r="6" fill="#c8b4ff"/>
+  <path d="M78 58 C120 40 170 70 230 52" stroke="#1a1422" stroke-width="6" fill="none"/>
+  <circle cx="120" cy="49" r="3" fill="#6fe8ff"/><circle cx="160" cy="58" r="3" fill="#6fe8ff"/><circle cx="200" cy="56" r="3" fill="#6fe8ff"/>
+  <polygon points="250,40 266,49 266,67 250,76 234,67 234,49" fill="#2fb6d0"/>
+  <text x="150" y="102" fill="#d8cfc0" font-size="9" text-anchor="middle" font-family="sans-serif">tendril 2 s, then cyan beads flow home</text>
+</svg>
+<div><h3>Siphon <span class="tag">was Leech · ink</span></h3>
+<dl><dt>Body</dt><dd>Dark ink glass that fills with cyan as it drinks (today's fill already does this).</dd>
+<dt>Tell</dt><dd>The tendril reaching out over 2 s: a thin glossy tube of its own members, the shootable part.</dd>
+<dt>Attack</dt><dd>Cyan beads (food) or red beads (health) running along the tube to the body. When the tube is cut, its two ends snap back.</dd>
+<dt>Needs</dt><dd>The tendril's members marked as the lump's, and its take each second for the beads.</dd></dl></div>
+</div>
+
+<div class="kind">
+<svg viewBox="0 0 300 110" role="img" aria-label="Herald storyboard: pulse rings push ordinary slime outward">
+  <rect width="300" height="110" fill="#3b3529"/>
+  <rect x="0" y="0" width="300" height="110" fill="#c98a16" opacity=".55"/>
+  <circle cx="80" cy="55" r="20" fill="#d8d2e0"/><circle cx="80" cy="55" r="5" fill="#fff"/>
+  <circle cx="80" cy="55" r="38" fill="none" stroke="#fff3c4" stroke-width="3" opacity=".8"/>
+  <circle cx="80" cy="55" r="62" fill="none" stroke="#fff3c4" stroke-width="2" opacity=".45"/>
+  <path d="M190 55 L250 55" stroke="#3b2a10" stroke-width="2" marker-end="url(#a)"/>
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6z" fill="#3b2a10"/></marker></defs>
+  <text x="220" y="45" fill="#3b2a10" font-size="9" text-anchor="middle" font-family="sans-serif">slime surges</text>
+  <text x="80" y="102" fill="#3b2a10" font-size="9" text-anchor="middle" font-family="sans-serif">a pulse every 6 s</text>
+</svg>
+<div><h3>Herald <span class="tag">was Wanderer · bone</span></h3>
+<dl><dt>Body</dt><dd>A pale bone queen kept back from the front, beating visibly.</dd>
+<dt>Tell</dt><dd>Its heart swells and brightens for the second before a pulse.</dd>
+<dt>Attack</dt><dd>A ring of light running out through the ordinary slime as the surge passes, lit on the walkers it moves (the alarm flush is already drawn this way). The player sees what is driving the wave and goes for it.</dd>
+<dt>Needs</dt><dd>Its pulse clock and reach.</dd></dl></div>
+</div>
+
+<div class="kind">
+<svg viewBox="0 0 300 110" role="img" aria-label="Mortar storyboard: swell and clench, throw, shell lands">
+  <rect width="300" height="110" fill="#3b3529"/>
+  <path d="M20 80 Q50 20 80 80z" fill="#22401a"/><ellipse cx="50" cy="42" rx="9" ry="5" fill="#c4f546"/>
+  <text x="50" y="102" fill="#d8cfc0" font-size="9" text-anchor="middle" font-family="sans-serif">swell + clench 1 s</text>
+  <path d="M60 36 Q150 -10 230 60" stroke="#c4f546" stroke-width="2" fill="none" stroke-dasharray="4 5"/>
+  <circle cx="150" cy="18" r="7" fill="#3a6a22"/>
+  <ellipse cx="232" cy="68" rx="20" ry="6" fill="none" stroke="#e0523a" stroke-width="2"/>
+  <text x="232" y="102" fill="#d8cfc0" font-size="9" text-anchor="middle" font-family="sans-serif">shell lands, leads target</text>
+</svg>
+<div><h3>Mortar <span class="tag">kept · moss</span></h3>
+<dl><dt>Body</dt><dd>A squat cone with a vent at its heart, the acid core showing in the vent.</dd>
+<dt>Tell</dt><dd>The vent glows brighter and the cone swells over its new 1 s clench.</dd>
+<dt>Attack</dt><dd>The shell in flight with a shadow (shared with the pouncer's flight), then the landing ring it has today.</dd>
+<dt>Needs</dt><dd>Phase bits; shell height for the shadow.</dd></dl></div>
+</div>
+</div>
+
+<h2>Three layers, in order</h2>
+<div class="opts">
+  <div class="opt rec"><b>1. The tell</b><p>View only, as soon as Enemy reports the phase. Skin darkens, membrane burns, heart flares. It fixes the step edge and the white rings first. The behaviour thread has said it will add the phase bits.</p></div>
+  <div class="opt rec"><b>2. The silhouette</b><p>Built with each new kind as the behaviour thread lands it: shadows in flight, the burrower under the gold, the siphon's tube, the herald's ring through the sheet.</p></div>
+  <div class="opt"><b>3. The skin</b><p>Plates, ribs and veins at zoom 10 and up only, last. They help close up, but they can't carry a kind alone.</p></div>
+</div>
+<p class="note">Rules: layer 3's skins are patterns drawn round the body's centre, so they bend rule 1 (the picture is the data), but they are tied to its own clocks: its spin, its pulse, its heart. Colours stay as they are (you kept the vivid hues on 11-28).</p>
+<p><b>Cost at 4K:</b> it all runs in the view's prep pass, only on cells where a boss's members stand (a few thousand cells at most). Its worst piece is the plates' nine-tap pattern. I expect well under 0.1 ms on the 1070. I haven't timed it on the 1070 yet; that goes in the milestone's timing batch.</p>
+<p class="eyebrow" style="margin-top:36px">Mock-up shader and films: Reports/miniboss-look-2026-12-02/ once the PR lands</p>
+</div>

@@ -536,7 +536,7 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                 _ => None,
             };
             if let Some((t, cards)) = design {
-                s.dps = Some(slime_mould::mould::dps::turret_estimate(&t, &cards, &rules, &rr));
+                s.dps = Some(slime_mould::mould::dps::Dps { stand: slime_mould::mould::dps::turret_estimate(&t, &cards, &rules, &rr, r.depth), close: None });
             }
             s.stats = after.map_or(Vec::new(), |a| profile_bars(&a.0));
             match row.face {
@@ -882,15 +882,18 @@ fn profile_with(r: &Run, cards: &[rounds::Card]) -> Option<Profile> {
     let mut rules = Rules::default();
     r.rules(&mut rules);
     let rr = RoundRules { budget: r.budget(), ..RoundRules::default() };
-    let mut p = slime_mould::mould::dps::profile(&gun, cards, &rules, &rr);
+    // The dials fitted for the planet the shop's picks are for (12-01).
+    let mut p = slime_mould::mould::dps::profile(&gun, cards, &rules, &rr, r.depth);
     // A turret design's loadout (11-28): its damage a second and its rate
     // as the design fires them (`dps::turret_estimate`), so the slots'
     // "est. DPS a turret" agrees with the turrets' table (it read the
     // rifle's: a Mortar 8.6 over a table's 3.2). Its reach as it fires.
     if let Some(t) = r.loadouts.get(r.editing).and_then(|l| l.turret).and_then(|i| r.turrets.get(i)) {
-        p.dps = slime_mould::mould::dps::turret_estimate(t, cards, &rules, &rr);
+        // A turret only stands: one number (12-01).
+        let d = slime_mould::mould::dps::turret_estimate(t, cards, &rules, &rr, r.depth);
+        p.dps = slime_mould::mould::dps::Dps { stand: d, close: None };
         p.rate = slime_mould::mould::dps::turret_rate(t, cards, &rules);
-        p.damage = p.dps / p.rate.max(1e-3);
+        p.damage = d / p.rate.max(1e-3);
         p.range = t.numbers().0 * (1.0 + rules.range_card * cards.iter().filter(|&&c| c == rounds::Card::Range).count() as f32);
     }
     Some(p)
@@ -1328,6 +1331,8 @@ pub(super) fn page_named(name: &str) -> Option<Page> {
         "runs" => Page::Runs,
         // (The Slimes met page over those runs, `headless`.)
         "met" => Page::Met,
+        // (The Field notes page over made-up finds, `headless`.)
+        "notes" => Page::Notes,
         "campaign" | "missions" => Page::Missions,
         "options" | "options-planet" | "options-mould" | "options-experiments" => Page::Options,
         "keys" => Page::Keys,
@@ -1421,6 +1426,7 @@ impl App {
             menu.build = Some(build_page(&self.memory));
             // Each slime and threat, as this PC has met them (`met.rs`).
             menu.met = super::met::entries(&menu.runs, self.run.as_ref());
+            menu.notes = super::field_notes::entries();
         }
         self.args = round_args(&base, chosen, &menu, &StartEvent::Sandbox);
         // A run's planet behind the menu (Look D, 11-20): one of planets 1
@@ -2024,6 +2030,8 @@ impl App {
         let what = if cards.is_empty() { format!("{}, no cards: plain shots", draw::capital(&r.carried().title())) } else { format!("{}: {}", draw::capital(&r.carried().title()), cards.join(", ")) };
         self.hud.alert(&what, None, theme::ACCENT);
         self.args.range = Some(r);
+        // The range's numbers start again on the new gear.
+        self.range_rearmed();
     }
 
     /// The loadout panel is up over a run's planet (`Run::field`).
@@ -2284,6 +2292,12 @@ impl App {
             if !kept.is_empty() {
                 kept_line = Some(format!("Contract kept: {}", kept.join(", ")));
             }
+        }
+        // Field notes: each combo found on the planet keeps its best count
+        // against this slime (`field_notes.rs`).
+        if let Some(g) = self.game.as_ref() {
+            let at = super::field_notes::Where { run: self.run_file.as_deref().map_or(0, |f| super::runs::load(&super::runs::path_beside(f)).len() as u32 + 1), planet: r.depth, slime: slime.clone() };
+            self.notes.ended(g, &at, self.window.is_some());
         }
         if v.stars > 0 {
             r.won(v.stars);

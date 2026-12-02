@@ -206,6 +206,39 @@ fn kind_look(kind: u16) -> LumpLook {
     }
 }
 
+/// **A mini-boss's tell**, 0-1 (`LumpBody::tell`; the mini-boss look
+/// thread, 2026-12-02): the owner, 12-02, saw no difference between the
+/// kinds but their colour, and nothing on a body said what it would do
+/// next. From the game's own clocks, until the behaviour thread's phase
+/// bits replace them:
+/// - every kind, the last `TELL_GATHER` seconds of its gather (it clenches
+///   in place, then leaves to hunt or for its errand);
+/// - a sitting mortar, the last `TELL_LOB` seconds before each throw.
+///
+/// Once the game reports a body's move (the behaviour thread's word,
+/// 12-02: bit 8 clear, bits 9-10 the move, 1 the tell, bits 11-15 its
+/// progress 0-31), that is the tell, full by a third of the way in.
+fn boss_tell<W: slime_mould::mould::larder_world::World>(g: &Game<W>, b: &slime_mould::mould::larder_world::Boss, code: u16) -> f32 {
+    use slime_mould::mould::larder_world::{BossKind, BossPhase};
+    if code & 1 << 8 == 0 && (code >> 9) & 3 == 1 {
+        let p = ((code >> 11) & 31) as f32 / 31.0;
+        return (p * 3.0).min(1.0);
+    }
+    let tps = g.rules.tps as f32;
+    let now = g.world.ticks();
+    let ramp = |left: f32, span: f32| if left < 0.0 || left > span { 0.0 } else { let x = 1.0 - left / span; x * x * (3.0 - 2.0 * x) };
+    match b.phase {
+        BossPhase::Gather => ramp(g.rules.boss.gather - now.saturating_sub(b.born) as f32 / tps, TELL_GATHER),
+        BossPhase::Sit(_, last) if b.kind == BossKind::Mortar && last > 0 => ramp(g.rules.boss.lob_every - now.saturating_sub(last) as f32 / tps, TELL_LOB),
+        _ => 0.0,
+    }
+}
+/// The tell's length before a body leaves its gather, and before a
+/// mortar's throw, game seconds (the behaviour thread's roster: a 2-3 s
+/// tell, a mortar's 1 s swell).
+const TELL_GATHER: f32 = 2.5;
+const TELL_LOB: f32 = 1.2;
+
 /// A leech's take (bank food) at which its core is half the charge's cyan
 /// (`LumpBody::fill`, `take / (take + LEECH_HALF)`): a leech took about
 /// 280 in its first minute on planet 3 (mini-boss round 3), so a full one
@@ -223,6 +256,7 @@ mod endless_shop;
 mod events;
 mod headless;
 mod hints;
+mod field_notes;
 mod met;
 mod bench;
 mod hands;
@@ -237,6 +271,7 @@ mod squadmode;
 mod uisize;
 mod volume;
 mod viewer;
+mod rangebox;
 use uisize::*;
 use volume::*;
 use slime_mould::world::settings::{self, UiSize};
@@ -773,6 +808,10 @@ struct Args {
     /// range's armory (H opens it over the fight), with no time limit and a
     /// bank that does not run dry. `range=1` (or `range=SEED`) starts one.
     range: Option<Run>,
+    /// `box=WORDS` (the gun range overhaul, 2026-12-01): the range's box
+    /// (`range_box::Spec::parse`: preset, slime, ground, distance, squad,
+    /// dummy). A range round with none plays the default box.
+    range_box: Option<slime_mould::mould::range_box::Spec>,
 }
 
 impl Args {
@@ -1081,6 +1120,8 @@ struct App {
     star_hint: StarHint,
     /// First-sight hints for the slime's later threats (`hints.rs`).
     hints: hints::Hints,
+    /// Field notes' finds (`field_notes.rs`).
+    notes: field_notes::Notes,
     /// The broken mould (`Rules::broken`) told.
     broken_told: bool,
     /// Raids the HUD has told of (`Game::raids`).
@@ -1206,6 +1247,9 @@ struct App {
     /// the window reads at every round (`tweaks::Tweaks`; empty in the
     /// films and tests, which play the game's own).
     viewer: Option<viewer::Viewer>,
+    /// The gun range's box and stats panel (`rangebox.rs`), while a range
+    /// round plays.
+    range_box: Option<rangebox::RangeBox>,
     tweaks: slime_mould::world::tweaks::Tweaks,
     /// The slime this round plays, by the name the tweaks file gives it:
     /// a rung's (`drifter`) or one of the owner's own (`custom NAME`), on
@@ -1329,6 +1373,7 @@ impl App {
             drops_told: (0, 0),
             star_hint: StarHint::default(),
             hints: hints::Hints::default(),
+            notes: field_notes::Notes::default(),
             broken_told: false,
             raids_told: 0,
             robbed_at: None,
@@ -1378,6 +1423,7 @@ impl App {
             run_mid: None,
             run_checked: None,
             viewer: None,
+            range_box: None,
         };
         if app.args.viewer {
             app.tweaks = slime_mould::world::tweaks::Tweaks::load();
@@ -1421,6 +1467,9 @@ impl App {
         // ground a hand-made map by name or, from the level generator, a
         // made one.
         let level = a.run.as_ref().map(Run::level);
+        // The gun range's box (`range_box`, 2026-12-01): every range round
+        // plays one, the default if none was set.
+        let boxed = a.range.as_ref().map(|_| a.range_box.unwrap_or_default());
         let mission = match (&level, &a.mission) {
             (Some(l), _) => Some(l.mission.clone()),
             (None, Some(name)) => {
@@ -1437,6 +1486,12 @@ impl App {
         // minute on every planet (the slime-enemy thread found why).
         if let Some(l) = &level {
             run_shape(&mut s, l.walkers * a.size(), l.curve)?;
+        } else if let Some(b) = &boxed {
+            // The box's slime is a run's (shape C at the box planet's
+            // toughness), its walkers the preset's.
+            run_shape(&mut s, 1.0, b.curve)?;
+            s.walkers = b.preset.walkers();
+            s.capacity = s.walkers * 5 / 2;
         }
         // The food the planet's slime eats to build a surge (`run::surge_food`).
         let surge_food = level.as_ref().map(|l| slime_mould::mould::run::surge_food(l.curve, l.walkers * a.size()));
@@ -1450,7 +1505,7 @@ impl App {
             (None, Some(l)) => self.tweaks.planet(l.depth).map(str::to_string),
             _ => None,
         };
-        let slime = picked.filter(|n| self.tweaks.base_of(n).is_some()).or(ladder);
+        let slime = picked.filter(|n| self.tweaks.base_of(n).is_some()).or(ladder).or_else(|| boxed.map(|b| b.tier.name().to_string()));
         let base = slime.as_deref().map(|n| self.tweaks.base_of(n).map_or(n.to_string(), |t| t.name().to_string()));
         // A ladder name not built yet (drifter, sprawler, trunk) plays
         // the plain mould, and says so.
@@ -1460,7 +1515,7 @@ impl App {
                     tier.settings(&mut s)?;
                     // In a run, what the tier does to you over its own keys
                     // (`run::does_to_you`).
-                    if level.is_some() {
+                    if level.is_some() || boxed.is_some() {
                         for &(k, v) in slime_mould::mould::run::does_to_you(tier).keys {
                             slime_mould::gpu::set(&mut s, k, v)?;
                         }
@@ -1480,7 +1535,7 @@ impl App {
         let made = match level.map(|l| l.ground) {
             Some(RunGround::Made(m)) => Some(m),
             Some(RunGround::Endless { seed }) => Some(slime_mould::mould::endless_map::map(seed)),
-            _ => None,
+            _ => boxed.map(|b| slime_mould::mould::range_box::map(&b)),
         };
         // Engine keys last, over the race world's and the mission's tier
         // (`set:` keys are the game's rules, set below).
@@ -1509,6 +1564,11 @@ impl App {
                     eprintln!("larder-world: the tweaks file's slime {tier} {k}: {e}");
                 }
             }
+        }
+        // The range's dummy sits still (its walkers take no step) and never
+        // bites (`Rules::drain` 0, below).
+        if boxed.is_some_and(|b| b.dummy) {
+            slime_mould::gpu::set(&mut s, "step", "0")?;
         }
         let mut walkers = s.walkers;
         let own = a.own || mission.as_ref().is_some_and(|m| m.own);
@@ -1576,6 +1636,18 @@ impl App {
             rules.cap = RANGE_CAP;
             rules.start_bank = rules.start_bank.max(RANGE_BANK);
         }
+        // The box: its squad on the line, what its slime does to you, a
+        // wiped squad never ends it, and the dummy does not bite.
+        if let Some(b) = &boxed {
+            rules.squad = b.squad as usize;
+            rules.wipe_ends = 0.0;
+            for &(k, v) in slime_mould::mould::run::does_to_you(b.tier).rules {
+                rules.set(k, v);
+            }
+            if b.dummy {
+                rules.drain = 0.0;
+            }
+        }
         if let Some(c) = a.crater {
             rules.crater = c;
         }
@@ -1618,6 +1690,12 @@ impl App {
                 slime_mould::mould::larder_world::head_start(&mut world, grow, &rules);
                 eprintln!("head start: the slime grew {grow:.0} s alone in {:.1} s", t0.elapsed().as_secs_f32());
             }
+        } else if let Some(b) = &boxed {
+            // A lump is a body and a mesh a net before the squad lands.
+            let grow = a.grow.unwrap_or(b.preset.grow());
+            if grow > 0.0 {
+                slime_mould::mould::larder_world::head_start(&mut world, grow, &rules);
+            }
         }
         // Rule keys (`set=NAME=V`, 11-15, W44) last, over everything above.
         for (k, v) in a.keys.iter().filter_map(|(k, v)| k.strip_prefix(RULE_KEY).map(|k| (k, v))) {
@@ -1646,6 +1724,22 @@ impl App {
             }
         }
         let mut game = Game::new(world, rules, a.seed).with_tier(core_tier);
+        // The box's Charge: a raid of most of the slime at once, at the
+        // squad, by play's own raid (`Game::force_raid`); no other raid
+        // comes while the box plays.
+        if let Some(b) = boxed.filter(|b| b.preset == slime_mould::mould::range_box::Preset::Charge) {
+            let r = &mut game.rules.raid;
+            (r.every, r.size, r.size_sd, r.size_min, r.size_max, r.share) = (1.0e6, b.preset.raid_share(), 0.0, 0.0, 1.0, 1.0);
+            game.force_raid();
+        }
+        // The box's soldiers fire at the thickest slime in reach, not only
+        // at slime near them (`Stance::Free`; the default `Defend` left a
+        // still dummy unshot).
+        if boxed.is_some() {
+            for k in 0..game.soldiers.len() {
+                game.apply(Cmd::Stance(k, Stance::Free));
+            }
+        }
         self.sq = a.squads.then(SquadInput::new);
         if a.squads {
             game.apply(Cmd::Active(0));
@@ -1696,6 +1790,8 @@ impl App {
             self.name = m.map.clone();
         }
         self.mission = if self.viewer.is_some() { None } else { mission.map(|m| Tracker::new(m, &game)) };
+        // The range's panel keeps its pin and its Trial over a new box.
+        self.range_box = boxed.map(|b| rangebox::RangeBox::restart(self.range_box.take(), b, &game));
         self.mission_sec = 0;
         let e = &game.world.e;
         let size = (e.dish.w, e.dish.h);
@@ -1866,6 +1962,12 @@ impl App {
                         self.intro_seen = None;
                     }
                     None => self.hud.alert(&tr.mission.name, None, theme::ACCENT),
+                }
+            }
+            // The range's box: its slime and what it does to you.
+            None if self.range_box.is_some() => {
+                if let Some(b) = self.range_box.as_ref().map(|rb| rb.spec) {
+                    self.hud.alert(&format!("Gun range: {}. {}", title_case(b.tier.name()), slime_mould::mould::run::does_to_you(b.tier).says), None, theme::ACCENT);
                 }
             }
             None => self.hud.alert(&format!("{}: take the slime's core, or hold more crystals than it at 15:00", map_title(&self.name, self.args.seed)), None, theme::ACCENT),
@@ -2128,6 +2230,9 @@ impl App {
             feel(&g.rounds.pops, &mut self.felt, &mut self.trauma, &mut self.stop, &mut self.stop_cool, (self.args.shake * shake_user(), self.args.hitstop));
             self.finished.0 += 1;
             shot_marks(g, &mut self.tracers, &mut self.looks, self.listener.as_mut());
+            if let Some(rb) = self.range_box.as_mut() {
+                rb.saw(g);
+            }
             turret_fired(g, &mut self.blooks);
         step_notes(g, &mut self.blooks, &mut self.looks, &mut self.banked);
             self.seen = g.world.ticks();
@@ -2173,6 +2278,9 @@ impl App {
                 feel(&g.rounds.pops, &mut self.felt, &mut self.trauma, &mut self.stop, &mut self.stop_cool, (self.args.shake * shake_user(), self.args.hitstop));
                 self.finished.1 += 1;
                 shot_marks(g, &mut self.tracers, &mut self.looks, self.listener.as_mut());
+                if let Some(rb) = self.range_box.as_mut() {
+                    rb.saw(g);
+                }
                 turret_fired(g, &mut self.blooks);
                 step_notes(g, &mut self.blooks, &mut self.looks, &mut self.banked);
                 self.seen = g.world.ticks();
@@ -2328,6 +2436,23 @@ impl App {
         // First-sight hints (`hints.rs`); Options' Hints row turns them and
         // the Starfall one off.
         self.hints.update(g, self.window.is_some(), self.star_hint.show.is_some());
+        // Field notes (`field_notes.rs`): a combo seen for the first time on
+        // this PC pays its shop points into the run and says so where it
+        // happened.
+        if g.combos.counts().any(|(c, n)| n >= c.need()) {
+            let at = self.args.run.as_ref().filter(|r| !r.range).map(|r| field_notes::Where { run: self.run_file.as_deref().map_or(0, |f| runs::load(&runs::path_beside(f)).len() as u32 + 1), planet: r.depth, slime: title_case(r.level().tier.name()) });
+            for (c, spot, n) in self.notes.update(g, self.window.is_some(), at.as_ref()) {
+                let paid = match self.args.run.as_mut().filter(|r| !r.range) {
+                    Some(r) => {
+                        r.points += field_notes::FIND_PAY;
+                        format!(", +{} shop points", field_notes::FIND_PAY)
+                    }
+                    None => String::new(),
+                };
+                let (a, b) = c.cards();
+                self.hud.alert(&format!("New field note: {} ({b} and {a}), {n} {}{paid}", c.name(), c.unit()), Some(spot), theme::GOOD);
+            }
+        }
         if !self.hints.on {
             self.star_hint.show = None;
         }
@@ -2379,7 +2504,9 @@ impl App {
             }
         }
         if g.stolen > self.stolen {
-            if self.robbed_at.is_none_or(|r| t - r > 30.0) {
+            // Not in the range's box, whose base sits on its firing line and
+            // whose bank never runs dry.
+            if self.range_box.is_none() && self.robbed_at.is_none_or(|r| t - r > 30.0) {
                 self.hud.alert("The slime is at your base, eating the bank", Some(g.larder), theme::BAD);
                 self.robbed_at = Some(t);
             }
@@ -2397,7 +2524,10 @@ impl App {
         }
         if let Some(end) = g.end {
             println!("larder-world: {} on {} seed {}: {}; score {:+.3}", end.band(), self.name, self.args.seed, summary(g), g.score().unwrap_or(0.0));
-            self.save_replay();
+            // A gun range box cleared is no round to replay.
+            if self.range_box.is_none() {
+                self.save_replay();
+            }
         }
     }
 
@@ -2434,6 +2564,9 @@ impl App {
         self.seen = g.world.ticks();
         feel(&g.rounds.pops, &mut self.felt, &mut self.trauma, &mut self.stop, &mut self.stop_cool, (self.args.shake * shake_user(), self.args.hitstop));
         shot_marks(g, &mut self.tracers, &mut self.looks, self.listener.as_mut());
+        if let Some(rb) = self.range_box.as_mut() {
+            rb.saw(g);
+        }
         turret_fired(g, &mut self.blooks);
         step_notes(g, &mut self.blooks, &mut self.looks, &mut self.banked);
     }
@@ -2521,6 +2654,7 @@ impl App {
         self.step(dt);
         let step_ms = t_step.elapsed().as_secs_f32() * 1e3;
         self.viewer_frame(dt);
+        self.range_frame(dt);
         // The dish under the menu plays on: a round it ends starts again.
         // (Not the gun range's paused under its armory.)
         // A run planet's dish ends at its mission's verdict (`open_menu`).
@@ -2675,21 +2809,22 @@ impl App {
                     // Bit 3: out on its errand (not gathering), so its
                     // members' own density carries its look.
                     let held = if code & 8 != 0 { 1.0 } else { 0.0 };
-                    *l = LumpBody { at: b.centre, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held };
+                    let tell = if remain < 1.0 { 0.0 } else { boss_tell(g, b, code) };
+                    *l = LumpBody { at: b.centre, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell };
                 }
             }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its
             // strength its ripeness, its members' density carrying it.
             if let Some((l, at, ripe)) = g.fruit_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0 };
+                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0 };
                 }
             }
             // The last-stand heart (`stand.rs`, 2026-11-20): its own look,
             // its strength what is left of it.
             if let Some((l, at, left)) = g.heart_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0 };
+                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0 };
                 }
             }
             v.set_lumps(&lumps);
@@ -2749,6 +2884,8 @@ impl App {
             self.camera.set_inset(self.hud.top, c.screen.1 as f32 - self.hud.bottom);
             // The slime viewer's panel over the HUD.
             self.viewer_draw(&mut c);
+            // The gun range's stats panel (`rangebox.rs`).
+            self.range_draw(&mut c);
             if let Some(cp) = self.canvas_pass.as_mut() {
                 cp.upload(&mut c);
             }
@@ -2838,11 +2975,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // deck on one planet with the bot hand (`runbot::gun_lab`).
     let mut gunlab: Option<(u32, u64, f32)> = None;
     let mut deck = String::new();
-    // `arena=N[:focus]`: the gun lab's arena, N soldiers and no economy
-    // (`runbot::arena_hand`); `tail=T`: seconds more with fire held.
+    // `arena=N[:focus|guard|close]`: the gun lab's arena, N soldiers and no
+    // economy (`runbot::arena_hand`); `close` walks the squad into the
+    // thickest slime (the shop's "walking in" number); `tail=T`: seconds
+    // more with fire held.
     let mut arena = 0usize;
     let mut focus = false;
     let mut guard = false;
+    let mut close = false;
     let mut tail = 0.0f32;
     let (mut bench_secs, mut fps, mut stamps, mut grid, mut fast, mut passes) = (None::<f32>, 60.0f32, true, 0usize, false, 0u32);
     let (mut settle, mut squad1, mut spread) = (false, false, true);
@@ -2928,6 +3068,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 args.run = Some(r);
             }
             "range" => args.range = Some(Run::range(v.parse()?)),
+            "box" => args.range_box = Some(slime_mould::mould::range_box::Spec::parse(v)?),
             // `endless=SEED`: the endless mode on that seed (`Run::endless`).
             "endless" => args.run = Some(Run::endless(v.parse()?)),
             "dev" => args.dev = v != "0",
@@ -3024,6 +3165,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 arena = n.parse()?;
                 focus = how == "focus";
                 guard = how == "guard";
+                close = how == "close";
             }
             "tail" => tail = v.parse()?,
             "runbot" => {
@@ -3336,7 +3478,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some((depth, seed, secs)) = gunlab {
         let (device, queue) = gpu().ok_or("no GPU adapter")?;
         let kind = base.gun.clone().unwrap_or_else(|| "rifle".into());
-        runbot::gun_lab(base, (depth, seed, secs, arena), (&kind, &deck, focus, tail, guard), &device, &queue)?;
+        runbot::gun_lab(base, (depth, seed, secs, arena), (&kind, &deck, focus, tail, guard, close), &device, &queue)?;
         return Ok(());
     }
     if let Some((seed, to)) = runbot {

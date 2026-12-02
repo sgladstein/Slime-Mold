@@ -1,0 +1,145 @@
+diff --git a/src/world/view.rs b/src/world/view.rs
+index 6f9b59b..3a57887 100644
+--- a/src/world/view.rs
++++ b/src/world/view.rs
+@@ -1505,7 +1505,7 @@ impl View {
+         // fades (view.wgsl's note on it).
+         // `veins`: the streaming body's veins' strength (`set_veins`).
+         // `prey_fresh`: the fine steps the squad's news stays fresh (`set_prey`).
+-        for v in [zoom_full.to_bits(), self.veins.to_bits(), self.prey_fresh.to_bits(), 0] {
++        for v in [zoom_full.to_bits(), self.veins.to_bits(), self.prey_fresh.to_bits(), self.game_t.to_bits()] {
+             b.extend(v.to_le_bytes());
+         }
+         debug_assert_eq!(b.len(), PARAMS_BYTES);
+diff --git a/src/world/view.wgsl b/src/world/view.wgsl
+index 35acd16..ee45179 100644
+--- a/src/world/view.wgsl
++++ b/src/world/view.wgsl
+@@ -2155,7 +2155,7 @@ const CORE_FLORA_GLOW: vec3<f32> = vec3<f32>(36.0, 8.0, 44.0);
+ // members a cell the sharp window holds about one member, so the ratio is
+ // shot noise: about 30% of the body crossed the threshold by chance and
+ // re-rolled every frame, and the body boiled. The wide count is steady.
+-struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32 };
++struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, seam: f32, spot: f32, tell: f32 };
+ 
+ // The mini-bosses', the fruit's and the heart's colours, by the view's
+ // kind (`LumpLook`: 1 ember, 2 violet, 3 ink, 4 bone, 5 fruit, 6 mortar,
+@@ -2312,7 +2312,7 @@ const LUMP_SPECK: f32 = 0.75;
+ // not on a line between their centres).
+ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
+     var l: Lump;
+-    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0;
++    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.seam = 0.0; l.spot = 0.0; l.tell = 0.0;
+     if (P.n_lumps == 0u || wide <= 1e-3) { return l; }
+     var best = 1e30;
+     var bk = 0u;
+@@ -2377,9 +2377,96 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
+     // it flat (raised 1.6 and 3.0 that way, the slab did not change).
+     // Not the fruit's: it packs its own way and swells low on purpose.
+     if (l.look != 5u) { l.pack = LUMP_PACK * l.share * smoothstep(LUMP_PACK_N.x, LUMP_PACK_N.y, wide); }
++    if (BOSS_PROTO != 0u && l.look != 5u && l.look != 8u) { boss_skin(&l, vec2<f32>(x, y) - P.lumps[bk].xy, bitcast<f32>(P.view_spare2)); }
+     return l;
+ }
+ 
++// ---- Mock-up (the mini-boss look thread, 2026-12-02): a body per kind ----
++const BOSS_PROTO: u32 = 1u;
++// Body radius the patterns scale to, world cells.
++const BOSS_R: f32 = 16.0;
++fn bh(p: vec2<f32>) -> vec2<f32> {
++    let q = vec2<f32>(dot(p, vec2<f32>(127.1, 311.7)), dot(p, vec2<f32>(269.5, 183.3)));
++    return fract(sin(q) * 43758.5453);
++}
++// Voronoi: distance to the nearest seam (second minus first).
++fn bvor(p: vec2<f32>) -> f32 {
++    let i = floor(p); let f = fract(p);
++    var d1 = 9.0; var d2 = 9.0;
++    for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) {
++        let g = vec2<f32>(f32(x), f32(y));
++        let o = bh(i + g);
++        let d = length(g + o - f);
++        if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
++    } }
++    return d2 - d1;
++}
++fn boss_skin(l: ptr<function, Lump>, rel: vec2<f32>, t: f32) {
++    let r = length(rel) / BOSS_R;
++    let a = atan2(rel.y, rel.x);
++    let body = (*l).share;
++    // The tell (mock: 2.5 s of every 8): in the game, the phase bits.
++    let cyc = fract(t / 8.0);
++    let tell = smoothstep(0.0, 0.1, cyc) * (1.0 - smoothstep(0.28, 0.32, cyc));
++    (*l).tell = tell * body;
++    // The nucleus: a lit heart at the members' centre, beating, hot in the tell.
++    let beat = 0.5 + 0.5 * sin(6.2831853 * t * mix(0.8, 3.0, tell));
++    var nuc = exp(-r * r / 0.035) * (0.55 + 0.45 * beat);
++    var seam = 0.0;
++    var relief = 0.0;
++    var spot = 0.0;
++    switch (*l).look {
++        // Pouncer: chitin plates, seams dark, plates domed; crouches flatter in the tell.
++        case 2u: {
++            let v = bvor(rel / 4.2);
++            seam = 1.0 - smoothstep(0.05, 0.22, v);
++            relief = smoothstep(0.0, 0.5, v) * (1.0 - 0.6 * tell);
++        }
++        // Roller: spiral ribs turning with its spin, faster in the tell.
++        case 7u: {
++            let sp = t * mix(1.2, 5.0, tell);
++            let w = sin(5.0 * (a - sp) + 7.0 * r);
++            seam = smoothstep(0.55, 0.95, w);
++            relief = 0.5 + 0.5 * w;
++        }
++        // Burrower: a hot thing under the skin, segment rings rolling outward.
++        case 1u: {
++            let w = sin(6.2831853 * (r * 3.0 - t * 0.9));
++            seam = smoothstep(0.6, 1.0, w) * smoothstep(0.15, 0.4, r);
++            relief = 0.5 + 0.5 * w;
++            spot = smoothstep(0.7, 0.0, r) * 0.8;
++        }
++        // Siphon: dark glass with lit veins running in to the heart.
++        case 3u: {
++            let n = vnoise(rel * 0.35 + vec2<f32>(0.0, t * 0.3));
++            let vein = abs(sin(7.0 * a + 3.0 * n + r * 2.0));
++            spot = (1.0 - smoothstep(0.0, 0.12, vein)) * smoothstep(0.1, 0.3, r) * (0.6 + 0.4 * beat);
++            relief = 0.3 * n;
++        }
++        // Herald: a ring of light leaving the heart each beat (its surge).
++        case 4u: {
++            let ph = fract(t / 2.0);
++            let ring = exp(-pow((r - ph * 1.3) / 0.08, 2.0)) * (1.0 - ph);
++            spot = ring * 1.2;
++            relief = ring;
++            nuc *= 1.3;
++        }
++        // Mortar: a vent at its heart that glows and swells before a throw.
++        case 6u: {
++            let pit = exp(-r * r / 0.06);
++            let pock = 1.0 - smoothstep(0.08, 0.2, bvor(rel / 3.0));
++            seam = pock * 0.7 * smoothstep(0.25, 0.4, r);
++            relief = -1.2 * pit + 0.4 * smoothstep(0.1, 0.35, r) * (1.0 - smoothstep(0.5, 0.9, r));
++            spot = pit * (0.4 + 1.4 * tell);
++            nuc *= 0.4;
++        }
++        default: {}
++    }
++    (*l).seam = seam * body;
++    (*l).spot = (spot + nuc * (1.0 + 0.8 * tell)) * body;
++    (*l).pack = (*l).pack + 1.4 * relief * body * smoothstep(0.1, 0.5, (*l).cover);
++}
++
+ // The material over a cell where a lump is (`lump_here`): its skin by its
+ // share, its gloss, and its core's light.
+ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
+@@ -2408,6 +2495,12 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
+     m.gloss = mix(m.gloss, min(LUMP_GLOSS + 0.1 * rim, 1.0), s);
+     m.lump = max(m.lump, s);
+     m.glow = m.glow * (1.0 - s) + lump_glow(l.look, l.fill) * core * l.core;
++    if (BOSS_PROTO != 0u) {
++        m.albedo = mix(m.albedo, m.albedo * 0.35, clamp(l.seam, 0.0, 1.0) * s);
++        // The tell: the skin darkens and tightens, the rim burns.
++        m.albedo = m.albedo * (1.0 - 0.55 * l.tell);
++        m.glow += lump_core(l.look) * 0.55 * l.spot * s + mix(lump_core(l.look), vec3<f32>(255.0, 250.0, 240.0), 0.4) * 1.1 * l.tell * rim * rim * s;
++    }
+     return m;
+ }
+ 

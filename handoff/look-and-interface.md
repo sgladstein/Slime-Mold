@@ -1,5 +1,19 @@
 # Look and interface: state and brief
 
+## Mini-boss look thread (2026-12-02)
+
+Scott 12-02: the mini-bosses differ only by colour. A side thread
+("Improve the mini-boss look") works beside the behaviour thread ("Make
+mini-bosses behave differently", which owns `bosses.rs`). Survey, mock-up
+and plan: `Reports/miniboss-look-2026-12-02/` (PR #1064). Step 1, the
+tell (`LumpBody::tell`, `lump_tell` uniform after `view_spare2`,
+`TELL_DARK`/`TELL_DIM`/`TELL_RIM` in `view.wgsl`, `boss_tell` in the
+window's `main.rs`): from the game's clocks today (end of gather, a
+mortar's next throw), and from the behaviour thread's move bits once they
+land (bit 8 clear, bits 9-10 move 1 = tell, 11-15 progress). Next: a
+silhouette per kind as each new behaviour lands (pouncer first: move 2 in
+the air, height ~ sin(pi x progress) for a ground shadow), skins last.
+
 ## State (2026-11-28): one thread again
 
 From 11-28 the lane is **one thread** for the world look and the HUD (the
@@ -58,6 +72,18 @@ in `src/mould/dps.rs`; `menu.rs` fills `ShopRow::dps` for `Pick::Turret`
 bare and `Pick::CarryTurret` with its loadout's cards; `gun_table` colours
 a turret against the carried design), and a turret loadout's slots line
 uses it too (`profile_with`). Mortar 3.2 where the rifle model said 8.6.
+
+**12-01, the shop's DPS fitted, two numbers** (the shop DPS thread, the
+owner's pick 22:15Z, "Fitted formula plus a test fight"; `wiki/world/run.md`
+"Fitted to the game"): `dps::fitted_pair` gives a gun two numbers,
+standing / walking in (`dps::Dps`), the bare formula with seven dials
+fitted per planet and fight (`dps::FITS`; refit with
+`Reports/shop-dps-2026-12-01/raw/fit.py`). `ShopRow::dps` and `Shop::dps`
+are `Option<Dps>`; `shop.rs` writes "52 / 11" (`dps_pair`) and a pick's
+pill as two coloured changes (`dps_parts`, `draw_parts`, falling back to
+the standing change where it does not fit). A turret keeps one number
+(`close: None`, standing dials). Next, same thread: the short hidden
+fight of the exact gun in the gun range's box, once that box lands.
 
 **11-28, star map round two (Scott 15:02Z: "Go with option B but work in
 making the planets look more realistic ... The wobbliness of a looks very

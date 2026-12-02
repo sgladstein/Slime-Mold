@@ -1,0 +1,314 @@
+diff --git a/src/bin/larder-world/headless.rs b/src/bin/larder-world/headless.rs
+index 16d9d99..bac97ba 100644
+--- a/src/bin/larder-world/headless.rs
++++ b/src/bin/larder-world/headless.rs
+@@ -129,6 +129,31 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
+                     }
+                 }
+             }
++            if let Some(n) = std::env::var("DPS_PICK").ok().and_then(|v| v.parse::<usize>().ok()) {
++                r.points += 500;
++                r.pick(slime_mould::mould::run::Pick::Offer(n));
++            }
++            if std::env::var("DPS_MOCK").is_ok() {
++                use slime_mould::mould::rounds::{self as rr_, Card};
++                let gun = r.armed_of(r.editing).unwrap_or_else(|| r.rack());
++                let mut rules = slime_mould::mould::larder_world::Rules::default();
++                r.rules(&mut rules);
++                let rrules = rr_::RoundRules { budget: r.budget(), ..rr_::RoundRules::default() };
++                let est = |cs: &[Card]| slime_mould::mould::dps::estimate(&gun, cs, &rules, &rrules);
++                let g = r.gun();
++                eprintln!("DPSMOCK gun {:?} now {:.1}", g, est(&g));
++                for &o in &r.offers {
++                    let mut add = g.clone();
++                    add.push(o);
++                    let mut line = format!("DPSMOCK offer {:?}: add-at-end {:.1}", o, est(&add));
++                    for i in 0..g.len() {
++                        let mut sw = g.clone();
++                        sw[i] = o;
++                        line += &format!(" | swap {} {:?} {:.1}", i, g[i], est(&sw));
++                    }
++                    eprintln!("{line}");
++                }
++            }
+             m.shop = Some(shop_of(&r));
+             m.run_live = true;
+             if flag == "shop-landing" {
+diff --git a/src/bin/larder-world/runbot.rs b/src/bin/larder-world/runbot.rs
+index b70f77a..7b40199 100644
+--- a/src/bin/larder-world/runbot.rs
++++ b/src/bin/larder-world/runbot.rs
+@@ -119,6 +119,21 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
+     let cost = rd::cost(&cards);
+     let from = cards.iter().map(|&c| slime_mould::mould::run::power_from(c.tier())).max().unwrap_or(1);
+     let head = format!("gunlab depth={depth} seed={seed} arena={arena} focus={} guard={} tail={tail} gun={} deck={deck} cost={cost} budget={} slots={} from={from}", u8::from(focus), u8::from(guard), gun.kind.key(), gun.budget, gun.slots);
++    if std::env::var("DPS_EST").is_ok() {
++        let mut rules = slime_mould::mould::larder_world::Rules::default();
++        r.rules(&mut rules);
++        let rr = rd::RoundRules { budget: r.budget(), ..rd::RoundRules::default() };
++        let armed = slime_mould::mould::guns::Gun { rate: gun.rate / 0.85f32.powf(f32::from(r.level_of("rate"))), ..gun };
++        println!("dpsest depth={depth} seed={seed} gun={} deck={deck} strike={:.2} rate_lv={} est={:.2} est_plain={:.2}", gun.kind.key(), rules.strike, r.level_of("rate"), slime_mould::mould::dps::estimate(&armed, &cards, &rules, &rr), slime_mould::mould::dps::estimate(&armed, &[], &rules, &rr));
++        if let Ok(v) = std::env::var("DPS_CAL") {
++            let f: Vec<f32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
++            if let [alpha, ring, pop, pierce, split, beta, bomb] = f[..] {
++                let cal = slime_mould::mould::dps::Cal { alpha, ring, pop, pierce, split, beta, bomb };
++                println!("dpscal depth={depth} seed={seed} gun={} deck={deck} cal={:.2} cal_rifle={:.2}", gun.kind.key(), slime_mould::mould::dps::estimate_cal(&armed, &cards, &rules, &rr, cal), slime_mould::mould::dps::estimate_cal(&slime_mould::mould::guns::GunKind::Rifle.average_at(depth), &[], &rules, &rr, cal));
++            }
++        }
++        return Ok(());
++    }
+     let twice = cards.iter().enumerate().any(|(i, c)| c.kind() != Kind::Payload && !matches!(c, rd::Card::Ammo(_)) && cards[..i].contains(c));
+     if rd::fit_gun(cards.clone(), &gun).is_err() || twice {
+         println!("{head} how=unfit");
+@@ -297,7 +312,7 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
+     };
+     let ro = &g.rounds;
+     println!(
+-        "{head} how={how} cause={cause} won={} stars={stars} secs={ended:.1} killed={} mould={} start_mould={start_mould} mould_fire={} mould_mean={:.0} alive_fire={} hp_lost_fire={:.2} alive={} peak={peak_alive} min_alive={} hp={:.3} hp_lost={hp_lost:.2} bank={:.0} shots={} hits={} hit_cells={} shot_kills={shot_kills} kill_range={:.1} far_share={:.3} round_kills={} fire_kills={} gassed={} flung={} dropped={} unsupported={} bullets_dropped={} harvest={:.0} on_crystal={:.0} best10={best10} first_kill={:.1} near={:.0} per10={} wall={:.0} marks={}",
++        "{head} how={how} cause={cause} won={} stars={stars} secs={ended:.1} killed={} mould={} start_mould={start_mould} mould_fire={} mould_mean={:.0} alive_fire={} hp_lost_fire={:.2} alive={} peak={peak_alive} min_alive={} hp={:.3} hp_lost={hp_lost:.2} bank={:.0} shots={} hits={} hit_cells={} shot_kills={shot_kills} kill_range={:.1} far_share={:.3} round_kills={} fire_kills={} gassed={} flung={} dropped={} unsupported={} bullets_dropped={} harvest={:.0} on_crystal={:.0} best10={best10} held={} first_kill={:.1} near={:.0} per10={} wall={:.0} marks={}",
+         u8::from(won),
+         g.killed,
+         g.mould,
+@@ -323,6 +338,7 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
+         g.bullets_dropped,
+         harvest_fire.unwrap_or(g.harvested) - harvest0,
+         if guard_n > 0 { guard_sum / f64::from(guard_n) } else { -1.0 },
++        ro.held_own,
+         first_kill.unwrap_or(-1.0),
+         if near_n > 0 { near_sum / f64::from(near_n) } else { 0.0 },
+         per10.iter().map(u32::to_string).collect::<Vec<_>>().join("/"),
+@@ -456,6 +472,17 @@ fn arena_hand(g: &mut Game<GpuWorld>, n: usize, since: f32, focus: bool, hold: b
+         }
+         return;
+     }
++    // The hidden-fight prototype's up-close fight (12-01, shop DPS
++    // rethink, `LAB_CLOSE=1`): the squad walks into the thickest slime
++    // and never stops at range, so a blast near the squad is held and
++    // the slime reaches it.
++    if !focus && std::env::var("LAB_CLOSE").is_ok() {
++        if let Some(&(p, _, _)) = ranked.first() {
++            let o = if std::env::var("LAB_CLOSE").is_ok_and(|v| v == "move") { Order::Move(p.0, p.1) } else { Order::Fight(p.0, p.1) };
++            g.apply(Cmd::SquadOrder(q as u8, o));
++        }
++        return;
++    }
+     if near.is_none() {
+         if let Some(&(p, d, _)) = ranked.first() {
+             let f = (d - 0.7 * range).max(0.0) / d.max(1.0);
+diff --git a/src/mould/dps.rs b/src/mould/dps.rs
+index 2d72e9e..d560c2c 100644
+--- a/src/mould/dps.rs
++++ b/src/mould/dps.rs
+@@ -62,6 +62,35 @@ fn fire_rate(gun: &Gun, rate_cards: f32, rules: &Rules) -> f32 {
+ /// on it) with `cards` (the gun's, in firing order), under `rules` and
+ /// `rr` (the run's), in damage a second.
+ pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32 {
++    estimate_cal(gun, cards, rules, rr, Cal::NONE)
++}
++
++/// Scratch (the 12-01 shop DPS thread, method A): correction factors on
++/// the formula's parts, fitted to single cards in the gun lab's arena.
++#[derive(Clone, Copy, Debug)]
++pub struct Cal {
++    /// Shots a second count as (shots a second)^alpha.
++    pub alpha: f32,
++    /// A Blast or Bomb kill ring's area past the strike, times this.
++    pub ring: f32,
++    /// The plain bullet's pop (Wide, Scatter, Delay, Thick), times this.
++    pub pop: f32,
++    /// Each hit past the first (Pierce, a needle), times this.
++    pub pierce: f32,
++    /// Split pieces, times this.
++    pub split: f32,
++    /// Pellets and the gun's bullets a shot count as n^beta.
++    pub beta: f32,
++    /// A Bomb bullet's whole area, times this.
++    pub bomb: f32,
++}
++
++impl Cal {
++    pub const NONE: Cal = Cal { alpha: 1.0, ring: 1.0, pop: 1.0, pierce: 1.0, split: 1.0, beta: 1.0, bomb: 1.0 };
++}
++
++/// `estimate` with correction factors `cal` (scratch, method A).
++pub fn estimate_cal(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules, cal: Cal) -> f32 {
+     let sc = SCALE;
+     // The unit: the default rules' plain strike, capped as the game caps it.
+     let unit = area((Rules::default().strike * sc).min(R_MAX));
+@@ -69,9 +98,9 @@ pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f3
+     let strike = want.min(R_MAX);
+     let n = |k: Card| cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == k).count() as f32;
+     // Past the cap the area comes back as shots (`Game::strike_over`).
+-    let rate = fire_rate(gun, n(Card::Rate), rules);
+-    let per_shot = shot_area(strike, cards, rules, rr);
+-    rate * gun.shots.max(1) as f32 * per_shot / unit * DAMAGE
++    let rate = fire_rate(gun, n(Card::Rate), rules).powf(cal.alpha);
++    let per_shot = shot_area(strike, cards, rules, rr, cal);
++    rate * (gun.shots.max(1) as f32).powf(cal.beta) * per_shot / unit * DAMAGE
+ }
+ 
+ /// The slime one shot of `cards` clears if every bullet lands, by area
+@@ -79,7 +108,7 @@ pub fn estimate(gun: &Gun, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f3
+ /// (a bullet's `Rules::strike`, a shell's blast, a spray spot's kill):
+ /// each bullet in turn's strikes, kill bursts, pieces and what it
+ /// carries, averaged over the cards' turn.
+-fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32 {
++fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules, cal: Cal) -> f32 {
+     let sc = SCALE;
+     let n = |k: Card| cards.iter().take(super::rounds::MAX_SLOTS).filter(|&&c| c == k).count() as f32;
+     let pierce = n(Card::Pierce);
+@@ -88,11 +117,11 @@ fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32
+     // One bullet of cast `i`, landing: its strikes and kill bursts, and
+     // what it carries out where it hits (`depth` stops a loop).
+     #[allow(clippy::too_many_arguments)]
+-    fn bullet(i: usize, all: &[Cast], strike: f32, pierce: f32, split: i32, rules: &Rules, rr: &RoundRules, sc: f32, depth: usize) -> f32 {
++    fn bullet(i: usize, all: &[Cast], strike: f32, pierce: f32, split: i32, rules: &Rules, rr: &RoundRules, sc: f32, depth: usize, cal: Cal) -> f32 {
+         let Some(c) = all.get(i) else { return 0.0 };
+         let shape = c.ammo.set.shape();
+         let r = (strike * c.ammo.reach()).min(R_MAX) * shape.r;
+-        let hits = 1.0 + pierce + shape.pierce as f32;
++        let hits = 1.0 + cal.pierce * (pierce + shape.pierce as f32);
+         let kill: f32 = if c.payload == Card::Plain {
+             // The plain bullet's pop (`rounds::plain_bursts`, 2026-11-22):
+             // on the hit, it is the strike's own disc again, so only what
+@@ -100,18 +129,19 @@ fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32
+             // bursts sit off the hit; delayed (Delay, Thick), the slime
+             // has flowed back, so all of it counts.
+             let pop: f32 = plain_bursts(c, (0.0, 0.0), r, rr, sc).iter().filter(|b| b.kill).map(|b| area(b.r * sc)).sum();
+-            if c.scatter || c.trigger.is_some() { pop } else { (pop - area(r)).max(0.0) }
++            cal.pop * if c.scatter || c.trigger.is_some() { pop } else { (pop - area(r)).max(0.0) }
+         } else {
+             // A payload's kill burst on the hit covers the strike's own
+             // disc, so only the ring past it is new slime (the review
+             // lane, 2026-11-22: Blast and Bomb read about a strike too
+             // high a hit); a scattered burst sits off the hit and counts
+             // whole.
+-            bursts(c, (0.0, 0.0), rr, sc, 30.0)
+-                .iter()
+-                .filter(|b| b.kill)
+-                .map(|b| if b.at.0.hypot(b.at.1) < 1e-3 { (area(b.r * sc) - area(r)).max(0.0) } else { area(b.r * sc) })
+-                .sum()
++            cal.ring
++                * bursts(c, (0.0, 0.0), rr, sc, 30.0)
++                    .iter()
++                    .filter(|b| b.kill)
++                    .map(|b| if b.at.0.hypot(b.at.1) < 1e-3 { (area(b.r * sc) - area(r)).max(0.0) } else { area(b.r * sc) })
++                    .sum::<f32>()
+         };
+         // A needle lets a payload out at its first hit only and flies on
+         // plain (`shots.rs`, `one_burst`); Pierce cards on another set
+@@ -126,16 +156,17 @@ fn shot_area(strike: f32, cards: &[Card], rules: &Rules, rr: &RoundRules) -> f32
+             pr *= rules.split_r;
+             pieces += k * area(pr);
+         }
+-        let carried = if depth < 4 { c.child.map_or(0.0, |j| bullet(j as usize, all, strike, pierce, split, rules, rr, sc, depth + 1)) } else { 0.0 };
+-        shape.pellets.max(1) as f32 * (hits * area(r) + kill_hits * kill + pieces + carried)
++        let carried = if depth < 4 { c.child.map_or(0.0, |j| bullet(j as usize, all, strike, pierce, split, rules, rr, sc, depth + 1, cal)) } else { 0.0 };
++        let bomb = if c.payload == Card::Bomb { cal.bomb } else { 1.0 };
++        bomb * (shape.pellets.max(1) as f32).powf(cal.beta) * (hits * area(r) + kill_hits * kill + cal.split * pieces + carried)
+     }
+     let turn = cycle(&all);
+     if turn.is_empty() {
+         // No cast: the plain bullet.
+         let plain = casts(&[Card::Plain]);
+-        bullet(0, &plain, strike, pierce, split, rules, rr, sc, 0)
++        bullet(0, &plain, strike, pierce, split, rules, rr, sc, 0, cal)
+     } else {
+-        turn.iter().map(|&id| volley(&all, id as usize - 1).into_iter().map(|j| bullet(j, &all, strike, pierce, split, rules, rr, sc, 0)).sum::<f32>()).sum::<f32>() / turn.len() as f32
++        turn.iter().map(|&id| volley(&all, id as usize - 1).into_iter().map(|j| bullet(j, &all, strike, pierce, split, rules, rr, sc, 0, cal)).sum::<f32>()).sum::<f32>() / turn.len() as f32
+     }
+ }
+ 
+@@ -166,7 +197,7 @@ pub fn turret_estimate(t: &Turret, cards: &[Card], rules: &Rules, rr: &RoundRule
+         TurretKind::Hunter => b.hunter_blast * t.blast * sc,
+         TurretKind::Sprayer => b.sprayer_plain * sc,
+     };
+-    turret_rate(t, cards, rules) * t.shots.max(1) as f32 * shot_area(strike, cards, rules, rr) / unit * DAMAGE
++    turret_rate(t, cards, rules) * t.shots.max(1) as f32 * shot_area(strike, cards, rules, rr, Cal::NONE) / unit * DAMAGE
+ }
+ 
+ /// Shots (volleys, sweeps) a second of one turret of design `t` with
+diff --git a/src/mould/rounds.rs b/src/mould/rounds.rs
+index a02efab..9e58d92 100644
+--- a/src/mould/rounds.rs
++++ b/src/mould/rounds.rs
+@@ -4066,4 +4066,79 @@ mod tests {
+         assert!(bb.flung > bb.killed, "bomb {bb:?}");
+         assert!(blast.crater >= 10 * bomb.crater && bomb.fling > blast.r, "{blast:?} {bomb:?}");
+     }
++
++    /// Scratch (DPS review 11-27): the shop estimate against kills.
++    #[test]
++    #[ignore]
++    fn dps_review_measure() {
++        use crate::mould::dps::estimate;
++        use crate::mould::guns::GunKind;
++        let needle = |sh| Card::Ammo(Ammo { set: Set::Needle, ..Ammo::standard(sh) });
++        let secs: u64 = std::env::var("DPS_SECS").ok().and_then(|v| v.parse().ok()).unwrap_or(20);
++        let seeds: Vec<u64> = std::env::var("DPS_SEEDS").ok().map(|v| v.split(',').map(|x| x.parse().unwrap()).collect()).unwrap_or(vec![2, 3, 4]);
++        let mut decks: Vec<(&str, GunKind, Vec<Card>)> = vec![
++            ("rifle", GunKind::Rifle, vec![]),
++            ("Rate", GunKind::Rifle, vec![Card::Rate]),
++            ("Pierce", GunKind::Rifle, vec![Card::Pierce]),
++            ("Split", GunKind::Rifle, vec![Card::Split]),
++            ("Blast", GunKind::Rifle, vec![Card::Blast]),
++            ("Bomb", GunKind::Rifle, vec![Card::Bomb]),
++            ("Wide", GunKind::Rifle, vec![Card::Wide]),
++            ("Scatter", GunKind::Rifle, vec![Card::Scatter]),
++            ("Delay", GunKind::Rifle, vec![Card::Delay]),
++            ("Wide Blast", GunKind::Rifle, vec![Card::Wide, Card::Blast]),
++            ("Pierce Blast", GunKind::Rifle, vec![Card::Pierce, Card::Blast]),
++            ("needle", GunKind::Rifle, vec![needle(Shell::Plain)]),
++            ("needle blast", GunKind::Rifle, vec![needle(Shell::Blast)]),
++            ("Gas", GunKind::Rifle, vec![Card::Gas]),
++            ("Germ", GunKind::Rifle, vec![Card::Germ]),
++            ("Blast Germ", GunKind::Rifle, vec![Card::Blast, Card::Germ]),
++            ("Blast Gas", GunKind::Rifle, vec![Card::Blast, Card::Gas]),
++            ("Blast Blast", GunKind::Rifle, vec![Card::Blast, Card::Blast]),
++            ("Multi Blast Blast", GunKind::Rifle, vec![Card::Multicast, Card::Blast, Card::Blast]),
++            ("Trigger Blast Blast", GunKind::Rifle, vec![Card::Trigger, Card::Blast, Card::Blast]),
++            ("carbine", GunKind::Carbine, vec![]),
++            ("long", GunKind::Long, vec![]),
++            ("scatter", GunKind::Scatter, vec![]),
++            ("scatter Blast", GunKind::Scatter, vec![Card::Blast]),
++        ];
++        if let Ok(only) = std::env::var("DPS_ONLY") {
++            let keep: Vec<&str> = only.split(',').collect();
++            decks.retain(|d| keep.contains(&d.0));
++        }
++        for (name, kind, cards) in decks {
++            let gun = kind.average();
++            let est = estimate(&gun, &cards, &Rules::default(), &RoundRules::default());
++            let mut line = format!("{name:>22} est {est:6.1}");
++            for &seed in &seeds {
++                let mut g = attacking(seed);
++                for q in 0..g.squads.len().max(1) {
++                    if !cards.is_empty() {
++                        g.apply(Cmd::Load(q as u8, Some(Deck::new(&cards))));
++                    }
++                    if kind != GunKind::Rifle {
++                        g.arm(q, Some(gun));
++                    }
++                }
++                if std::env::var("DPS_NOHURT").is_ok() {
++                    g.rounds.rules.blast_hurt = 0.0;
++                }
++                let m0 = g.world.living();
++                let (k0, s0, h0, rk0) = (g.killed, g.shots, g.hits, g.rounds.killed);
++                let alive0 = g.soldiers.iter().filter(|s| s.alive).count();
++                let (t0, tps) = (g.world.ticks(), g.rules.tps as u64);
++                let mut soldier_secs = 0.0f32;
++                while g.world.ticks() < t0 + secs * tps {
++                    let a = g.world.ticks();
++                    g.step();
++                    soldier_secs += g.soldiers.iter().filter(|s| s.alive).count() as f32 * (g.world.ticks() - a) as f32 / tps as f32;
++                }
++                let kills = (g.killed - k0) as f32;
++                let near: f32 = g.soldiers.iter().filter(|s| s.alive).filter_map(|s| s.aim.map(|a| (a.0 - s.x).hypot(a.1 - s.y) / g.world.scale())).sum();
++                line += &format!(" | s{seed}: mass-lost {} sick {}", m0 as i64 - g.world.living() as i64, g.world.life_counts()[0]);
++                line += &format!(" kill/sold-s {:6.2} shots/sold-s {:4.2} hits/shot {:4.2} rounds {:5} alive {alive0}->{} cast {:?} pops {} near {:.0}", kills / soldier_secs, (g.shots - s0) as f32 / soldier_secs, (g.hits - h0) as f32 / ((g.shots - s0).max(1)) as f32, g.rounds.killed - rk0, g.soldiers.iter().filter(|s| s.alive).count(), g.rounds.cast, g.rounds.pops.len(), near);
++            }
++            println!("{line}");
++        }
++    }
+ }

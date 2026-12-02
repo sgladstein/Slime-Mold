@@ -194,7 +194,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         // `menu=runs` and `main-runs` (Direction 11-24): the Past runs
         // page, and the main page with its row, over three made-up ended
         // runs on `run=`'s seed.
-        if flag == "runs" || flag == "main-runs" || flag == "met" {
+        if flag == "runs" || flag == "main-runs" || flag == "met" || flag == "notes" {
             if let Some(r) = app.run.clone().or_else(|| app.args.run.clone()) {
                 m.runs = runs::film_runs(&r);
             }
@@ -202,7 +202,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         // `menu=met` (Direction 11-24): the Slimes met page over those
         // runs, and the threats of planets 1 to 3 met with made-up counts
         // (a film's PC has seen no hint).
-        if flag == "met" || flag == "main-runs" {
+        // `menu=notes` (2026-12-01): the Field notes page over made-up finds.
+        if flag == "met" || flag == "main-runs" || flag == "notes" {
+            m.notes = super::field_notes::film_entries();
+        }
+        if flag == "met" || flag == "main-runs" || flag == "notes" {
             m.met = super::met::entries(&m.runs, None);
             for (k, e) in m.met.iter_mut().enumerate().filter(|(_, e)| e.group > 0) {
                 if ["Strikers", "Fruiting", "Cores", "Waves", "Hunter", "Wanderer", "Pinwheel"].contains(&e.name.as_str()) {
@@ -1371,6 +1375,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         // seeker turns stay printed as 0 since steering was deleted (11-17).
         if !rd.round.is_empty() || g.squads.iter().any(|s| s.deck.is_some()) || g.turret_deck.is_some() {
             println!("  rounds t {:>4.0} s: {} casts (blast, gas, germ, bomb {:?}), {} walkers killed, {} flung, {} not on this world, {} lodged, {} trail bursts, {} carried casts let out, {} walkers gassed, {} shoves, {} killed by turrets, {} casts beside another, {} batches of {} bursts, 0 seeker turns, {} soldier hits in {} cells, {} ran out of range and {} hit a wall with no slime struck, {} pulls too near to pull, {} Mind casts, {} reader casts, {} flares, {} torches, {} walkers killed by fire", g.time(), rd.cast.iter().sum::<u32>(), &rd.cast[..4], rd.killed, rd.flung, rd.unsupported, rd.waiting(), rd.trailed, g.releases, rd.gassed, rd.pushes, g.turret_killed, g.multicast, rd.batches, rd.batched, g.hits, g.hit_cells, g.missed_range, g.missed_wall, rd.short, rd.cast[4], rd.cast[5], rd.cast[6], rd.cast[7], g.fire_killed);
+            // Field notes' combos seen so far (`larder_world::combos`).
+            let seen: Vec<String> = g.combos.counts().filter(|c| c.1 > 0).map(|(c, n)| { let a = g.combos.at[c as usize]; format!("{} {n} @{:.0},{:.0}", c.key(), a.0, a.1) }).collect();
+            if !seen.is_empty() {
+                println!("  combos t {:>4.0} s: {}", g.time(), seen.join(", "));
+            }
         }
         if g.shells_fired > 0 {
             let next = g.shells.last().map_or(String::new(), |s| format!(", the newest coming down at {:.0},{:.0}", s.to.0, s.to.1));

@@ -141,7 +141,7 @@ impl SlimeLook {
     }
 }
 
-const PARAMS_BYTES: usize = 336;
+const PARAMS_BYTES: usize = 352;
 /// Cells round the shown ones that the look's samples reach: the slope
 /// (1.5), the cast shadow (up to 1.8 toward the light) and the bilinear
 /// blend (1) all fit in 4.
@@ -263,11 +263,16 @@ pub struct LumpBody {
     /// round it, about 0.36 a cell in the thick slime there); 0 while it
     /// gathers, when its colour seeps through the sheet by its share.
     pub held: f32,
+    /// 0-1, how far into its **tell** it is (the mini-boss look thread,
+    /// 2026-12-02): the seconds before it commits to an attack, when its
+    /// skin darkens, its core burns brighter and its membrane glows hot,
+    /// so the player sees the attack coming. 0 at rest.
+    pub tell: f32,
 }
 
 impl Default for LumpBody {
     fn default() -> Self {
-        LumpBody { at: (0.0, 0.0), look: LumpLook::Plain, strength: 0.0, remain: 1.0, fill: 0.0, held: 0.0 }
+        LumpBody { at: (0.0, 0.0), look: LumpLook::Plain, strength: 0.0, remain: 1.0, fill: 0.0, held: 0.0, tell: 0.0 }
     }
 }
 
@@ -476,6 +481,7 @@ pub struct View {
     lump_fade: [f32; MAX_LUMPS],
     lump_fill: [f32; MAX_LUMPS],
     lump_held: [f32; MAX_LUMPS],
+    lump_tell: [f32; MAX_LUMPS],
     /// The plants' first cell block in `news` (words; 0 off,
     /// `set_plants`).
     plant_at: u32,
@@ -683,6 +689,7 @@ impl View {
             lump_fade: [1.0; MAX_LUMPS],
             lump_fill: [0.0; MAX_LUMPS],
             lump_held: [0.0; MAX_LUMPS],
+            lump_tell: [0.0; MAX_LUMPS],
             plant_at: 0,
             crust_at: 0,
             mind_at: 0,
@@ -1055,12 +1062,13 @@ impl View {
     /// dense words). An empty slice draws every lump as ordinary slime.
     pub fn set_lumps(&mut self, lumps: &[LumpBody]) {
         self.lumps = [[0.0; 4]; MAX_LUMPS];
-        (self.lump_fade, self.lump_fill, self.lump_held) = ([1.0; MAX_LUMPS], [0.0; MAX_LUMPS], [0.0; MAX_LUMPS]);
+        (self.lump_fade, self.lump_fill, self.lump_held, self.lump_tell) = ([1.0; MAX_LUMPS], [0.0; MAX_LUMPS], [0.0; MAX_LUMPS], [0.0; MAX_LUMPS]);
         for (k, l) in lumps.iter().take(MAX_LUMPS).enumerate() {
             self.lumps[k] = [l.at.0, l.at.1, l.look as u32 as f32, l.strength.clamp(0.0, 1.0)];
             self.lump_fade[k] = l.remain.clamp(0.0, 1.0);
             self.lump_fill[k] = l.fill.clamp(0.0, 1.0);
             self.lump_held[k] = l.held.clamp(0.0, 1.0);
+            self.lump_tell[k] = l.tell.clamp(0.0, 1.0);
         }
     }
 
@@ -1506,6 +1514,10 @@ impl View {
         // `veins`: the streaming body's veins' strength (`set_veins`).
         // `prey_fresh`: the fine steps the squad's news stays fresh (`set_prey`).
         for v in [zoom_full.to_bits(), self.veins.to_bits(), self.prey_fresh.to_bits(), 0] {
+            b.extend(v.to_le_bytes());
+        }
+        // `lump_tell`: each mini-boss's tell, 0-1 (`LumpBody::tell`).
+        for v in self.lump_tell {
             b.extend(v.to_le_bytes());
         }
         debug_assert_eq!(b.len(), PARAMS_BYTES);
@@ -2673,7 +2685,7 @@ mod tests {
             q.submit([enc.finish()]);
             view.picture()
         };
-        let lump = |look: LumpLook, remain: f32, fill: f32| LumpBody { at: (14.0, 16.0), look, strength: 1.0, remain, fill, held: 0.0 };
+        let lump = |look: LumpLook, remain: f32, fill: f32| LumpBody { at: (14.0, 16.0), look, strength: 1.0, remain, fill, held: 0.0, tell: 0.0 };
         let none = shot(&[]);
         let plain = shot(&[lump(LumpLook::Plain, 1.0, 0.0)]);
         assert!(none.as_raw() == plain.as_raw(), "a Plain lump changed the picture");
@@ -2785,7 +2797,7 @@ mod tests {
         let mut cam = Camera::new((w, h), screen);
         cam.zoom_to(6.0, (0.0, 0.0));
         cam.centre_on(c);
-        view.set_lumps(&[LumpBody { at: (24.0, 20.0), look: LumpLook::Violet, strength: 1.0, remain: 1.0, fill: 0.0, held: 0.0 }]);
+        view.set_lumps(&[LumpBody { at: (24.0, 20.0), look: LumpLook::Violet, strength: 1.0, remain: 1.0, fill: 0.0, held: 0.0, tell: 0.0 }]);
         let mut enc = dev.create_command_encoder(&Default::default());
         view.record(&mut enc, &cam, None);
         q.submit([enc.finish()]);
