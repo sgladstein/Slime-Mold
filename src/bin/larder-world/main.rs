@@ -211,6 +211,10 @@ fn kind_look(kind: u16) -> LumpLook {
 /// 280 in its first minute on planet 3 (mini-boss round 3), so a full one
 /// reads as two-thirds cyan, never all of it (that is a crystal's).
 const LEECH_HALF: f32 = 150.0;
+/// Every allocation counted (`heap`): a bot game's line says its heap.
+#[global_allocator]
+static ALLOC: heap::Counted = heap::Counted;
+
 mod args;
 mod autodetail;
 mod blit;
@@ -222,6 +226,7 @@ mod ending;
 mod endless_shop;
 mod events;
 mod headless;
+mod heap;
 mod hints;
 mod met;
 mod bench;
