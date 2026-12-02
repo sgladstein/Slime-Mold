@@ -1845,6 +1845,9 @@ impl App {
         self.mission = if self.viewer.is_some() { None } else { mission.map(|m| Tracker::new(m, &game)) };
         // The range's panel keeps its pin and its Trial over a new box.
         self.range_box = boxed.map(|b| rangebox::RangeBox::restart(self.range_box.take(), b, &game));
+        // A Trial holds the player's orders (`Game::orders_held`, the
+        // range review's pick C, 2026-12-02); set after the box's own.
+        game.orders_held = self.range_box.as_ref().is_some_and(rangebox::RangeBox::holds_orders);
         self.run_tally = boxed.is_none().then(|| slime_mould::mould::larder_world::tally::FightTally::new(&game));
         self.mission_sec = 0;
         let e = &game.world.e;

@@ -755,7 +755,11 @@ the review's improvements, 2026-12-02 01:30Z, B first). Trial x5 (F8)
 plays the Trial on box and game seeds 1 to 5 in a row at 4x, then shows
 low, middle and high kills a second and time to clear with a dot a seed,
 A's beside them when A was a x5 too (F6 pins the spread); the seeds and
-speed go back after, and any other restart stops it. Design
+speed go back after, and any other restart stops it. With A pinned,
+closing the armory on new gear runs its Trial at once (a x5 when A was
+one), and every Trial holds the player's orders (`Game::orders_held`:
+`Game::apply` refuses each `Cmd`), so the two sides fight alike; mid-Trial
+the count tiles meet A at the same second. Design
 doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
 
 **The run's live meter** (2026-12-01, the same design, agreed 21:01Z):

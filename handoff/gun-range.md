@@ -80,6 +80,14 @@ now: `wiki/world/run.md`, *The gun range*.
   "Seed 5 of 5". `close_armory` with nothing changed keeps a Trial's
   result paused. Test `a_trial_x5_plays_five_seeds_and_keeps_their_spread`;
   film `FILM_X5=1 film_range_ab`.
+- C, one step to compare: `range_fresh` (the armory closed on new gear)
+  runs `range_set(spec, true)`, or `range_series` when A has a spread,
+  if A is pinned. `Game::orders_held` (larder_world.rs, serde default) is
+  checked first in `Game::apply` (cmd.rs) and refuses every command;
+  the window sets it from `RangeBox::holds_orders` (a Trial running) in
+  `start` and each `range_frame`. The objective line says orders wait.
+  Mid-Trial the count tiles compare against A's first n whole seconds
+  (`FightTally::seconds`). Film `film_range_ab` adds `range-b-mid.png`.
 
 ## Next
 
@@ -87,8 +95,7 @@ Scott's pick 12-02 01:30Z, in this order, after #1065 merges:
 
 1. B: done (above), its PR after #1065.
 2. A: done (above).
-3. C, one-step compare: closing the armory with A pinned runs a Trial by
-   itself; orders locked during it.
+3. C: done (above).
 4. D, a toughness row (planets 1-8 by curve) in the setup.
 5. E, better credit: each `Pop` carries its shooter and slot, turret pops
    kept out of squads' rows, a Device cause from `kit` kills.

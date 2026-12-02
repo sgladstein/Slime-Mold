@@ -2502,8 +2502,10 @@ impl App {
             most_off: slime_mould::build::switches::MOST_OFF,
             objective: Some(if let Some(tr) = &self.mission {
                 origin_line(g, tr.progress_line())
+            } else if self.range_box.as_ref().is_some_and(super::rangebox::RangeBox::holds_orders) {
+                "Gun range: a Trial, your orders wait for its end; F7 stops it".into()
             } else if self.args.range.is_some() {
-                "Gun range: F5 a 20 s Trial, F6 pins it as A, F7 resets, H the armory, Tab 4x".into()
+                "Gun range: F5 a 20 s Trial, F8 on five seeds, F6 pins it as A, F7 resets, H the armory".into()
             } else if g.core_rule.kind == CoreKind::Headless {
                 "Wipe out the slime, or out-harvest it and cut it down by 15:00".into()
             } else if g.core_down.is_some() {

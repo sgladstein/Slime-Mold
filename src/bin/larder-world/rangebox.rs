@@ -330,6 +330,13 @@ impl RangeBox {
         }
     }
 
+    /// A Trial is running: the game refuses the player's orders
+    /// (`Game::orders_held`; the review's pick C, 2026-12-02: a Trial
+    /// compares like with like only when nobody steers either side).
+    pub(super) fn holds_orders(&self) -> bool {
+        self.trial == Trial::Running
+    }
+
     /// The box is the one on screen again (not a new layout), so the
     /// camera stays where the player left it.
     pub(super) fn keeps_view(&self) -> bool {
@@ -435,6 +442,9 @@ impl App {
     pub(super) fn range_frame(&mut self, dt: f32) {
         let Some(rb) = self.range_box.as_mut() else { return };
         rb.status_secs = (rb.status_secs - dt).max(0.0);
+        if let Some(g) = self.game.as_mut() {
+            g.orders_held = rb.holds_orders();
+        }
         // A Trial x5's next seed.
         if rb.next_due {
             rb.next_due = false;
@@ -527,12 +537,23 @@ impl App {
     }
 
     /// The gear changed (the armory closed): a fresh box on it, the pin
-    /// kept, and a word of what the squad now carries.
-    pub(super) fn range_fresh(&mut self, spec: Spec) {
-        self.range_set(spec, false);
+    /// kept, and a word of what the squad now carries. With A pinned the
+    /// new gear's Trial runs by itself, a x5 when A was one (the review's
+    /// pick C, 2026-12-02: one step from the armory to the comparison).
+    pub(super) fn range_fresh(&mut self, mut spec: Spec) {
+        if let Some(seed) = self.series_stop() {
+            spec.seed = seed;
+        }
         // The spread was the old gear's.
-        if let Some(rb) = self.range_box.as_mut() {
+        let against = self.range_box.as_mut().and_then(|rb| {
             rb.spread = None;
+            rb.spec = spec;
+            rb.pin.as_ref().map(|p| p.spread.is_some())
+        });
+        match against {
+            Some(true) => self.range_series(),
+            Some(false) => self.range_set(spec, true),
+            None => self.range_set(spec, false),
         }
         let what = self.range.as_ref().map(|r| {
             let cards: Vec<String> = r.squad_cards().iter().map(|c| c.title()).collect();
@@ -540,7 +561,11 @@ impl App {
             if cards.is_empty() { format!("{gun}, no cards: plain shots") } else { format!("{gun}: {}", cards.join(", ")) }
         });
         if let (Some(rb), Some(w)) = (self.range_box.as_mut(), what) {
-            rb.say(format!("New gear, a fresh box. {w}"));
+            rb.say(match against {
+                Some(true) => format!("{w}, against A: a Trial x5 by itself, orders held"),
+                Some(false) => format!("{w}, against A: a Trial by itself, orders held"),
+                None => format!("New gear, a fresh box. {w}"),
+            });
         }
     }
 
@@ -822,8 +847,8 @@ impl App {
         let a_end = rb.pin.as_ref().map(|p| (p.early, p.tally.secs));
         let plays = if paused { " (P plays on)" } else { "" };
         let state = match rb.trial {
-            Trial::Running if series_at.is_some() => format!("Trial x5: seed {} of {}, {:.0} of {TRIAL:.0} s", series_at.unwrap_or(1), SERIES.len(), t.secs.min(TRIAL)),
-            Trial::Running => format!("Trial: {:.0} of {TRIAL:.0} s", t.secs.min(TRIAL)),
+            Trial::Running if series_at.is_some() => format!("Trial x5: seed {} of {}, {:.0} of {TRIAL:.0} s, orders held", series_at.unwrap_or(1), SERIES.len(), t.secs.min(TRIAL)),
+            Trial::Running => format!("Trial: {:.0} of {TRIAL:.0} s, orders held", t.secs.min(TRIAL)),
             Trial::Done if rb.cleared() => {
                 let vs = match a_end {
                     Some((Some(Early::Cleared), s)) => {
@@ -875,18 +900,41 @@ impl App {
             let vs = av.as_ref().map(|(_, n)| versus(num, *n, higher));
             (name, v, av.map(|(w, _)| w), vs)
         };
+        // Mid-Trial, the running counts meet A's at the same second (its
+        // first n whole seconds): against A's whole Trial, kills 5 s in
+        // read -14% in red for gear that went on to clear the box.
+        let n = if rb.trial == Trial::Running { t.seconds.len() } else { 0 };
+        let upto = |x: &FightTally, f: fn(&tally::Second) -> f64| x.seconds.iter().take(n).map(f).sum::<f64>();
+        let kills_of = |s: &tally::Second| f64::from(s.total());
+        let fired_of = |s: &tally::Second| f64::from(s.fired);
+        let hurt_of = |s: &tally::Second| f64::from(s.hp_lost);
+        // (B's number to compare, A's printed and its number.)
+        let count = |b_all: f64, a_all: fn(&FightTally) -> f64, f: fn(&tally::Second) -> f64| -> (f64, Option<(String, f64)>) {
+            match a {
+                Some(a) if n > 0 => (upto(t, f), Some((format!("{} ({n} s)", short(upto(a, f))), upto(a, f)))),
+                Some(a) => (b_all, Some((short(a_all(a)), a_all(a)))),
+                None => (b_all, None),
+            }
+        };
+        let a_rate = a.map(|a| {
+            let r = if n > 0 { upto(a, kills_of) / n.min(a.seconds.len()).max(1) as f64 } else { f64::from(a.mean_rate()) };
+            (short(r), r)
+        });
+        let (kb, ka) = count(t.total() as f64, |a| a.total() as f64, kills_of);
+        let (fb, fa) = count(f64::from(t.fired()), |a| f64::from(a.fired()), fired_of);
+        let (hb, ha) = count(f64::from(t.hp_lost), |a| f64::from(a.hp_lost), hurt_of);
         let tiles = [
             // Outside a Trial the last 5 seconds, so say so: A's is always
             // its Trial's whole mean (the review, 2026-12-02).
-            tile(if rb.trial == Trial::Off { "Kills a second, last 5 s" } else { "Kills a second" }, short(f64::from(rate(t))), f64::from(rate(t)), a.map(|a| (short(f64::from(a.mean_rate())), f64::from(a.mean_rate()))), Some(true)),
-            tile("Kills", short(t.total() as f64), t.total() as f64, a.map(|a| (short(a.total() as f64), a.total() as f64)), Some(true)),
-            tile("Shots", short(f64::from(t.fired())), f64::from(t.fired()), a.map(|a| (short(f64::from(a.fired())), f64::from(a.fired()))), None),
+            tile(if rb.trial == Trial::Off { "Kills a second, last 5 s" } else { "Kills a second" }, short(f64::from(rate(t))), f64::from(rate(t)), a_rate, Some(true)),
+            tile("Kills", short(t.total() as f64), kb, ka, Some(true)),
+            tile("Shots", short(f64::from(t.fired())), fb, fa, None),
             // Neutral, as shots are: a blast hits less a shot and kills
             // more, a pierce the other way round (the 12-02 film, Rifle
             // against Standard blast: 0.45 hits a shot, -54%, and +123%
             // kills a second).
             tile("Hits a shot", hit_rate(t), hits_each(t), a.map(|a| (hit_rate(a), hits_each(a))), None),
-            tile("Health lost", short(f64::from(t.hp_lost)), f64::from(t.hp_lost), a.map(|a| (short(f64::from(a.hp_lost)), f64::from(a.hp_lost))), Some(false)),
+            tile("Health lost", short(f64::from(t.hp_lost)), hb, ha, Some(false)),
         ];
         let th = 50.0 * u;
         if shows(yy, th) {
@@ -1218,6 +1266,12 @@ mod tests {
         app.prepare();
         assert_eq!((app.camera.zoom, app.camera.x, app.camera.y), view, "F5 kept the view");
         assert_eq!(app.range_box.as_ref().unwrap().trial, Trial::Running);
+        // A Trial holds the player's orders (pick C).
+        {
+            use slime_mould::mould::larder_world::{Cmd, Order};
+            let g = app.game.as_mut().unwrap();
+            assert!(g.orders_held && !g.apply(Cmd::SquadOrder(0, Order::Move(30.0, 30.0))), "a Trial holds orders");
+        }
         // A few steps, then the armory opened and closed unchanged: the
         // Trial and its count stay.
         app.step_box(30);
@@ -1235,6 +1289,18 @@ mod tests {
         let rb = app.range_box.as_ref().unwrap();
         assert_eq!((rb.trial, rb.tally.fired()), (Trial::Off, 0), "a fresh box");
         assert_eq!(app.args.range.as_ref(), Some(&more));
+        assert!(!app.game.as_ref().unwrap().orders_held, "no Trial, orders go");
+        // With A pinned, the next gear's Trial runs by itself (pick C).
+        app.step_box(60);
+        app.range_pin();
+        assert!(app.range_box.as_ref().unwrap().pin.is_some());
+        let offer = more.shop().iter().filter(|x| matches!(x.pick, slime_mould::mould::run::Pick::Offer(_))).nth(1).map(|x| x.pick).unwrap();
+        assert!(more.pick(offer));
+        app.range = Some(more);
+        app.close_armory();
+        let rb = app.range_box.as_ref().unwrap();
+        assert_eq!((rb.trial, rb.tally.fired()), (Trial::Running, 0), "new gear against A: its Trial at once");
+        assert!(app.game.as_ref().unwrap().orders_held);
     }
 
     /// The box starts with its squad on the line and its slime, the tally

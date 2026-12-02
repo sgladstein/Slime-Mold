@@ -715,9 +715,12 @@ fn film_range_ab() {
     let x5 = env("FILM_X5").is_some();
     let trial = |app: &mut App| {
         app.prepare();
-        if x5 {
+        // With A pinned, closing the armory on new gear already started
+        // the Trial (pick C).
+        let running = app.range_box.as_ref().is_some_and(|rb| rb.holds_orders());
+        if !running && x5 {
             app.range_series();
-        } else {
+        } else if !running {
             app.range_trial();
         }
         let step = app.game.as_ref().map(|g| g.rules.frame_ticks as f32 / g.rules.tps as f32).unwrap();
@@ -749,6 +752,14 @@ fn film_range_ab() {
     assert!(more.pick(pick));
     app.range = Some(more);
     app.close_armory();
+    // B's Trial 5 s in: the orders-held line.
+    let step = app.game.as_ref().map(|g| g.rules.frame_ticks as f32 / g.rules.tps as f32).unwrap();
+    for _ in 0..(5.0 / step) as usize {
+        app.step(step);
+        app.settle();
+        app.range_frame(step);
+    }
+    shoot(&mut app, "range-b-mid");
     trial(&mut app);
     shoot(&mut app, "range-ab");
 }
