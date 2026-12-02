@@ -3227,7 +3227,10 @@ impl Engine {
                 }
             }
             if nunits > 0 {
-                out.push((if self.squad_one { SMELL1 } else { SMELL }, 1, s));
+                // A workgroup a 64 x 64 tile of cells (engine.wgsl's
+                // `SMELL_TILE`, 2026-12-02); before, one for the map.
+                let tiles = (self.dish.w as u32).div_ceil(64) * (self.dish.h as u32).div_ceil(64);
+                out.push(if self.squad_one { (SMELL1, 1, s) } else { (SMELL, tiles, s) });
             }
         }
         let tick = self.tick_passes();

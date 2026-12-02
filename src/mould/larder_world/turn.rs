@@ -80,7 +80,7 @@ impl<W: World> Game<W> {
         if self.rules.soldier_step > 0.0 {
             self.reprice();
         }
-        self.costed("solid", |g| g.solid = g.solid_now());
+        self.costed("solid", |g| g.set_solid(g.solid_now()));
         self.costed("pump_maps", Self::pump_maps);
         let r = self.rules;
         let sc = self.s();

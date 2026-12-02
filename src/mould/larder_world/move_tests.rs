@@ -104,7 +104,7 @@ fn movement_cost(g: &mut Game<BigDish>, dt: f32) -> (f64, usize) {
     let asked = g.paths.asked.clone();
     let saved = (g.squads.clone(), g.columns.clone(), g.soldiers.clone(), g.ranks.clone(), g.ranked, g.map_waits);
     let t0 = std::time::Instant::now();
-    g.solid = g.solid_now();
+    g.set_solid(g.solid_now());
     g.squad_turn(dt);
     if g.rules.squads && g.rules.steer {
         g.steer_all(dt);

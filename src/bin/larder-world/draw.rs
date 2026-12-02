@@ -1206,16 +1206,38 @@ impl App {
                         let mut todo = vec![first];
                         seen[first] = true;
                         let mut top = at[first].1;
+                        // Neighbours found on a grid of cells a link wide
+                        // (a hair over, so rounding never puts two linked
+                        // soldiers two cells apart): trying every member
+                        // for every member reached was 320,000 distances a
+                        // frame for a squad of 800 (2026-12-02). The group
+                        // and its top are the same whatever order it is
+                        // reached in. Off the map's numbers, every member.
+                        let link = LABEL_LINK * sc;
+                        let size = 1.01 * link;
+                        let cell = |p: (f32, f32)| ((p.0 / size).floor() as i64, (p.1 / size).floor() as i64);
+                        let finite = at.iter().all(|p| p.0.is_finite() && p.1.is_finite());
+                        let mut grid: std::collections::HashMap<(i64, i64), Vec<usize>> = std::collections::HashMap::new();
+                        if finite {
+                            for (j, &p) in at.iter().enumerate() {
+                                grid.entry(cell(p)).or_default().push(j);
+                            }
+                        }
+                        let every: Vec<usize> = if finite { Vec::new() } else { (0..at.len()).collect() };
                         while let Some(i) = todo.pop() {
                             if (at[i].0 - x).abs() <= LABEL_COLUMN * sc {
                                 top = top.min(at[i].1);
                             }
-                            for j in 0..at.len() {
-                                if !seen[j] && (at[j].0 - at[i].0).hypot(at[j].1 - at[i].1) <= LABEL_LINK * sc {
+                            let (cx, cy) = cell(at[i]);
+                            let near = (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| (cx + dx, cy + dy))).filter_map(|c| grid.get(&c)).flatten().chain(every.iter());
+                            let mut found = Vec::new();
+                            for &j in near {
+                                if !seen[j] && (at[j].0 - at[i].0).hypot(at[j].1 - at[i].1) <= link {
                                     seen[j] = true;
-                                    todo.push(j);
+                                    found.push(j);
                                 }
                             }
+                            todo.extend(found);
                         }
                         (x, top)
                     });
@@ -2419,6 +2441,9 @@ impl App {
                 self.marks.plate(at, off, &label, 1.5, LABEL_PLATE);
                 self.marks.label(at, off, &label, 1.5, theme::TEXT);
             }
+        }
+        if let Ok(drop) = std::env::var("LARDER_DROP_MARKS") {
+            self.marks.list.retain(|m| !drop.split(',').any(|d| d == format!("{:?}", m.shape)));
         }
     }
 

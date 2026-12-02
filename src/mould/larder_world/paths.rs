@@ -399,10 +399,25 @@ impl<W: World> Game<W> {
         // which can differ at a rim's edge in f32: walking maps
         // (`standable_cells`) test the same way, and old replays stay
         // exact (review, 2026-11-16).
-        self.solid.iter().copied().find(|&(c, r)| {
+        let hit = |&(c, r): &((f32, f32), f32)| {
             let (dx, dy) = (c.0 - p.0, c.1 - p.1);
             dx.abs() < r && dy.abs() < r && dx.hypot(dy) < r
-        })
+        };
+        // Only the crystals whose box reaches `p`'s block of the map
+        // (`SolidGrid`), in the same order, so the same crystal is found:
+        // trying every crystal at every cell of every soldier's straight
+        // line was 85% of the walk with 800 soldiers on planet 11 (2026-12-02).
+        if let Some(list) = self.solid_grid.near(self.solid.len(), p) {
+            return list.iter().map(|&i| self.solid[i as usize]).find(hit);
+        }
+        self.solid.iter().copied().find(hit)
+    }
+
+    /// `solid` and the lookup by block that `solid_at` reads it through.
+    pub(super) fn set_solid(&mut self, solid: Vec<((f32, f32), f32)>) {
+        let (w, h) = self.world.size();
+        self.solid_grid = SolidGrid::new(&solid, w, h);
+        self.solid = solid;
     }
 
     /// How near `p` a soldier must stand to work at it, fine cells: `near`
@@ -969,7 +984,23 @@ impl<W: World> Game<W> {
             let i = y as usize * w + x as usize;
             if i != last {
                 last = i;
-                if !self.standable((i % w) as f32 + 0.5, (i / w) as f32 + 0.5) {
+                // Asked once a pass for each cell (`stand_memo`): the
+                // lines of 800 soldiers to their places cross the same
+                // cells again and again, 48,000 cells a step on planet 1
+                // (2026-12-02).
+                let ok = match self.stand_memo.get(i).filter(|_| self.stand_memo_on) {
+                    Some(c) => match c.get() {
+                        1 => false,
+                        2 => true,
+                        _ => {
+                            let v = self.standable((i % w) as f32 + 0.5, (i / w) as f32 + 0.5);
+                            c.set(1 + u8::from(v));
+                            v
+                        }
+                    },
+                    None => self.standable((i % w) as f32 + 0.5, (i / w) as f32 + 0.5),
+                };
+                if !ok {
                     return false;
                 }
             }
@@ -977,11 +1008,54 @@ impl<W: World> Game<W> {
         true
     }
 
+    /// Starts `walk_line`'s memo of each cell's `standable` for a pass in
+    /// which the ground, doors, bulwark and crystals stand still
+    /// (`Game::stand_memo`); `stand_memo_stop` ends it.
+    pub(super) fn stand_memo_start(&mut self) {
+        if std::env::var_os("NO_STAND_MEMO").is_some() {
+            return;
+        }
+        let (w, h) = self.world.size();
+        if self.stand_memo.len() != w * h {
+            self.stand_memo = vec![std::cell::Cell::new(0); w * h];
+        } else {
+            for c in &self.stand_memo {
+                c.set(0);
+            }
+        }
+        self.stand_memo_on = true;
+    }
+
+    pub(super) fn stand_memo_stop(&mut self) {
+        self.stand_memo_on = false;
+    }
+
     /// Whether every cell on the line from `a` to `b` is clear to fire
     /// across (`World::clear`: open ground or deep water).
     pub fn clear_line(&self, a: (f32, f32), b: (f32, f32)) -> bool {
+        // `squad::path`'s cells in its order, without building the list,
+        // stopping at the first that fails (as `walk_line`): every soldier
+        // fighting asks this several times a step (`in_contact`), and with
+        // 800 the lists were thousands of allocations a step (2026-12-02).
         let (w, h) = self.world.size();
-        squad::path(w, h, a, b).into_iter().all(|i| self.world.clear((i as usize % w) as f32 + 0.5, (i as usize / w) as f32 + 0.5))
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let n = (dx.hypot(dy) * 2.0).ceil().max(1.0) as usize;
+        let mut last = None;
+        for k in 0..=n {
+            let t = k as f32 / n as f32;
+            let (x, y) = (a.0 + dx * t, a.1 + dy * t);
+            if x < 0.0 || y < 0.0 || x >= w as f32 || y >= h as f32 {
+                break;
+            }
+            let i = (y as usize * w + x as usize) as u32;
+            if last != Some(i) {
+                last = Some(i);
+                if !self.world.clear((i as usize % w) as f32 + 0.5, (i as usize / w) as f32 + 0.5) {
+                    return false;
+                }
+            }
+        }
+        true
     }
 
     /// Walk soldier `k` toward its goal for `dt` game seconds: straight
@@ -1258,5 +1332,72 @@ impl<W: World> Game<W> {
         }
         out.push(to);
         out
+    }
+}
+
+/// `Game::solid` by block of the map: for each `SOLID_BLOCK`-cell square,
+/// the crystals whose box (centre +- radius) reaches it, in `solid`'s
+/// order. A point's crystal (`Game::solid_at`) is among its block's: a
+/// point inside a box is in a block the box reaches, as division by the
+/// block side keeps the order of the numbers it divides.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct SolidGrid {
+    /// The `solid` it was built for, by length; `usize::MAX` when unbuilt.
+    of: usize,
+    bw: usize,
+    bh: usize,
+    /// Each block's first index into `list`, and one past its last.
+    start: Vec<u32>,
+    list: Vec<u16>,
+}
+
+const SOLID_BLOCK: f32 = 16.0;
+
+impl SolidGrid {
+    pub(crate) fn new(solid: &[((f32, f32), f32)], w: usize, h: usize) -> SolidGrid {
+        if solid.len() > u16::MAX as usize || w == 0 || h == 0 || std::env::var_os("NO_SOLID_GRID").is_some() {
+            return SolidGrid { of: usize::MAX, ..SolidGrid::default() };
+        }
+        let bw = (w as f32 / SOLID_BLOCK).ceil() as usize;
+        let bh = (h as f32 / SOLID_BLOCK).ceil() as usize;
+        let span = |lo: f32, hi: f32, n: usize| {
+            let a = (lo / SOLID_BLOCK).floor().max(0.0) as usize;
+            let b = ((hi / SOLID_BLOCK).floor().max(0.0) as usize).min(n.saturating_sub(1));
+            (a, b)
+        };
+        let mut per: Vec<Vec<u16>> = vec![Vec::new(); bw * bh];
+        for (i, &(c, r)) in solid.iter().enumerate() {
+            if !(c.0.is_finite() && c.1.is_finite() && r.is_finite()) {
+                return SolidGrid { of: usize::MAX, ..SolidGrid::default() };
+            }
+            let ((x0, x1), (y0, y1)) = (span(c.0 - r, c.0 + r, bw), span(c.1 - r, c.1 + r, bh));
+            for by in y0..=y1 {
+                for bx in x0..=x1 {
+                    per[by * bw + bx].push(i as u16);
+                }
+            }
+        }
+        let mut start = Vec::with_capacity(per.len() + 1);
+        let mut list = Vec::new();
+        for b in &per {
+            start.push(list.len() as u32);
+            list.extend_from_slice(b);
+        }
+        start.push(list.len() as u32);
+        SolidGrid { of: solid.len(), bw, bh, start, list }
+    }
+
+    /// The crystals to try at `p`, if this grid is built for a `solid` of
+    /// `len` and `p` lies on the map; `None` means try them all.
+    fn near(&self, len: usize, p: (f32, f32)) -> Option<&[u16]> {
+        if self.of != len || !(p.0 >= 0.0 && p.1 >= 0.0) {
+            return None;
+        }
+        let (bx, by) = ((p.0 / SOLID_BLOCK) as usize, (p.1 / SOLID_BLOCK) as usize);
+        if bx >= self.bw || by >= self.bh {
+            return None;
+        }
+        let b = by * self.bw + bx;
+        Some(&self.list[self.start[b] as usize..self.start[b + 1] as usize])
     }
 }
