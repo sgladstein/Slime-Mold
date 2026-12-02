@@ -20,6 +20,7 @@ sources:
   - Reports/levelgen-review-2026-11-14/README.md
   - Reports/lure-rings-2026-11-18/README.md
   - Reports/mini-boss-look-2026-11-16/README.md
+  - Reports/miniboss-before-after-2026-12-02/README.md
   - Reports/miniboss-guide-2026-12-02/README.md
   - Reports/miniboss-look-2026-12-02/README.md
   - Reports/path-look-2026-11-28/README.md

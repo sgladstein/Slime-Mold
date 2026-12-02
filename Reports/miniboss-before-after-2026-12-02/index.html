@@ -1,0 +1,97 @@
+<title>Mini-boss Moves, Before and After</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one band per mini-boss, the old clip beside the new, a short "what to watch" under each pair. */
+:root {
+  --bg: #f3f1f5; --panel: #ffffff; --fg: #1d1a22; --muted: #5d5867; --line: #dcd7e2;
+  --accent: #7a3bd0; --old: #8a8494; --new: #1f7a4d;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #15131a; --panel: #1e1b25; --fg: #ece8f2; --muted: #a59fb0; --line: #332e3d;
+  --accent: #b88cff; --old: #8f889b; --new: #5fd39a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #15131a; --panel: #1e1b25; --fg: #ece8f2; --muted: #a59fb0; --line: #332e3d;
+  --accent: #b88cff; --old: #8f889b; --new: #5fd39a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 2rem 3rem; }
+main { max-width: 1120px; margin: 0 auto; display: grid; gap: 2.5rem; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; line-height: 1.15; }
+h2 { font-size: 1.35rem; display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
+.kind { font: 600 .72rem/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+header { display: grid; gap: .75rem; max-width: 68ch; }
+header p { margin: 0; color: var(--muted); }
+section { display: grid; gap: 1rem; border-top: 1px solid var(--line); padding-top: 1.75rem; }
+.lede { margin: 0; max-width: 68ch; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.pair.one { grid-template-columns: minmax(0, 560px); }
+figure { margin: 0; display: grid; gap: .5rem; min-width: 0; }
+video { width: 100%; max-width: 100%; border-radius: 6px; background: #000; display: block; }
+.tag { font: 600 .72rem/1 var(--body); letter-spacing: .08em; text-transform: uppercase; }
+.tag.old { color: var(--old); } .tag.new { color: var(--new); }
+figcaption { display: grid; gap: .3rem; font-size: .9rem; color: var(--muted); }
+figcaption b { color: var(--fg); font-weight: 600; }
+.watch { margin: 0; padding: .8rem 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; max-width: 80ch; }
+.watch b { color: var(--accent); }
+footer { color: var(--muted); font-size: .85rem; max-width: 80ch; }
+code { font-size: .85em; }
+@media (max-width: 720px) { .pair { grid-template-columns: 1fr; } h1 { font-size: 1.6rem; } }
+</style>
+<main>
+<header>
+  <span class="kind">Plasmodia · mini-bosses · 2 December</span>
+  <h1>Mini-boss moves, before and after</h1>
+  <p>Your notes of 15:43: the Pouncer, Roller and Burrower all walked up and surged, the leap's shadow looked wrong, there were no arms, and the Burrower vanished and popped up elsewhere. Two threads split the fix: one changed how they move, this one changed how the new moves look. Each clip plays at the game's real speed, every game step, on planet 1's map with the mini-boss forced.</p>
+</header>
+
+<section>
+  <h2>Pouncer <span class="kind">violet · leaps at a soldier</span></h2>
+  <p class="lede">It now leaps from outside your guns' reach, flies about 90 units in under a second, splashes onto the squad, then hops back out to leap again. In the air its shadow is its own body's shape, cast down and to the right of it and softer the higher it is. The old round shadow is gone.</p>
+  <div class="pair">
+    <figure><video src="before-pouncer.mp4" autoplay muted loop playsinline controls></video>
+      <figcaption><span class="tag old">Before</span><span><b>Zoom 5, 0:29 to 0:41.</b> It walks most of the way, then surges the last stretch onto the squad.</span></figcaption></figure>
+    <figure><video src="after-pouncer.mp4" autoplay muted loop playsinline controls></video>
+      <figcaption><span class="tag new">After</span><span><b>Zoom 4, 0:31 to 0:38.</b> Crouched dark at 0:32, airborne at 0:34 to 0:35, lands on the squad with a splash at 0:36.</span></figcaption></figure>
+  </div>
+  <p class="watch"><b>Watch:</b> the dark shape sliding beside the body while it flies, and the drops thrown out round the squad when it lands.</p>
+</section>
+
+<section>
+  <h2>Burrower <span class="kind">crimson · goes under</span></h2>
+  <p class="lede">The whole body now goes under, not a small seed, and comes up among the soldiers. While it is down it draws as a moving mound of dark heaved earth. Close in, the mound splits into cracks that glow in the burrower's ember colour. The mound is its real body, just drawn as the ground it pushes up.</p>
+  <div class="pair">
+    <figure><video src="before-burrower.mp4" autoplay muted loop playsinline controls></video>
+      <figcaption><span class="tag old">Before</span><span><b>Zoom 6, 0:21 to 0:34.</b> The body lets go, a small seed races off, and it reappears near the squad.</span></figcaption></figure>
+    <figure><video src="after-burrower.mp4" autoplay muted loop playsinline controls></video>
+      <figcaption><span class="tag new">After</span><span><b>Zoom 4, 0:22 to 0:33.</b> The whole body goes down at the slime's edge and the mound crosses open ground straight onto the squad.</span></figcaption></figure>
+  </div>
+  <p class="watch"><b>Watch:</b> the brown mound moving over grass and through the gold slime. At zoom 9 or closer the glowing cracks show.</p>
+</section>
+
+<section>
+  <h2>Roller <span class="kind">cobalt · rolls through the squad</span></h2>
+  <p class="lede">You saw no arms because there were none in the slime itself: the old twist never gathered its members into spokes. They are real now. While it winds up, its body pulls into curved arms off a hub, and its edge burns pale. Then it rolls straight through the squad and out the far side. The arms don't turn during the roll yet, because with a turn the body tore apart.</p>
+  <div class="pair">
+    <figure><video src="before-roller.mp4" autoplay muted loop playsinline controls></video>
+      <figcaption><span class="tag old">Before</span><span><b>Zoom 12, 0:29 to 0:35.</b> A round body with a dark skin and hot rim, no arms.</span></figcaption></figure>
+    <figure><video src="after-roller.mp4" autoplay muted loop playsinline controls></video>
+      <figcaption><span class="tag new">After</span><span><b>Zoom 9, 0:29.5 to 0:33.</b> The wind-up from 0:30: lobes reach out of the body as curved arms, then it sets off.</span></figcaption></figure>
+  </div>
+  <p class="watch"><b>Watch:</b> the lower-left and upper arms curling out of the body from 0:30.5 to 0:32.</p>
+</section>
+
+<section>
+  <h2>Wrecker <span class="kind">magenta · new, eats your buildings</span></h2>
+  <p class="lede">The new base-eating mini-boss you asked for. It goes round your soldiers for a building nobody guards, spreads into a ring round it and eats it. Its colour is magenta with a hot pink glow, which no other mini-boss or the slime uses.</p>
+  <div class="pair one">
+    <figure><video src="after-wrecker.mp4" autoplay muted loop playsinline controls></video>
+      <figcaption><span class="tag new">New</span><span><b>Zoom 8, 0:37.5 to 0:45.5.</b> It reaches a lone turret at 0:39, closes a full ring round it by 0:40, and the turret falls at 0:45.</span></figcaption></figure>
+  </div>
+</section>
+
+<footer>Not on this page: the Siphon growing as it drinks and the Herald hanging back from your guns, both from the behaviour thread; and the Siphon's tendril as one rope and the Herald's feelers, which that thread is building next. Rig: run 1795038793:1, greedy bot, <code>boss_first=15 boss_every=30 boss_grade_lo=0.6 boss_front=30</code>, plus <code>boss_pounce_every=6</code>, <code>boss_burrow=3</code> or <code>boss_roll_every=8</code>; the Wrecker with a turret placed at 120,140. Software rendering, so the picture is the game's but the frame rate isn't.</footer>
+</main>
