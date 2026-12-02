@@ -96,6 +96,11 @@ the game never plays), echo and grit as separate switches (cards.py too,
 its echo now panned), and the pump on each version's real kicks
 (`half_bars` in the manifest).
 
+**Shipped** (owner's card 12-02 22:24Z: "Hook, square lead"): `TAKES=b,c
+python3 catchy.py OUT hook`, encoded vorbis 128k 48 kHz into
+`assets/music/any/` (main take plus `-b` and `-c`, 8.9 MB); the game loads
+"4 layer(s), 60 s ×4, 3 take(s)".
+
 **The game's music fixes** (from the integration review): the music's
 danger counts aim inside half the reach or slime on a soldier, off screen
 too; one layer at a time with hysteresis, changed only on bar lines (up next

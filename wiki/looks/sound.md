@@ -208,7 +208,11 @@ minor, 96 bpm) with D's slow theme, made in code
 (`assets/music/make/stems.py`): calm plucks and a held bass; building adds
 a pulsing bass, a heartbeat and a riser, no drums; the fight brings drums
 and the theme an octave up; a big fight adds taiko, a saw counter-line and
-rolls.
+rolls. Since 2026-12-02 (his card: "Hook, square lead") the loops are
+`assets/music/make/catchy.py hook` with `TAKES=b,c`: the same bed and
+chords, a short two-bar hook on a square-wave lead, the fight mix
+(`FIGHT_MIX`: drums down, the tune up and the plucks thinned under it), and
+a groove take and a breather take dealt in by the 8-bar sections.
 
 ## Owner's word
 
