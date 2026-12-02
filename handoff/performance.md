@@ -73,16 +73,46 @@ to the file's owner (mostly Engine and tools).
   the PC fits 5 or 6 games; on late planets the GPU caps it first (a pair
   keeps it 96% busy). Games an hour at `-Parallel 4`: Engine, in the bot
   thread's capped curve.
-- Scent tiled as the trail (this branch; `scent_on`/`scent_v`
-  in engine.wgsl, `(SCENT, tiles)` in `tick_passes`): same league rows on
-  planets 4, 11 and 12 in the cloud, GPU twin tests green. On the 1070
-  (curve-out 096b54a4, `passes=8`): planet 11 scent 0.436 to 0.240 ms a
-  step (GPU step 3.059 to 2.874), planet 12 0.799 to 0.509 (4.138 to
-  3.850); a planet 11 league game identical bar the timings.
-- Next GPU: `sense` (21% of planet 11's GPU step, 9% of 12's), each
-  for the same results, timed on the 1070 through Engine (`passes=8` on
-  planets 11 and 12, main and the branch). The bursts' `hit` and `kill` in
-  one pass a step are worth at most part of the 0.45 ms above.
+- Merged (#1074): the scent pass tiled as the trail (`scent_on`/`scent_v`
+  in engine.wgsl, `(SCENT, tiles)` in `tick_passes`); same league rows on
+  planets 4, 11 and 12 in the cloud. On the 1070 (curve-out 096b54a4,
+  `passes=8`): planet 11 scent 0.436 to 0.240 ms a step (GPU step 3.059
+  to 2.874), planet 12 0.799 to 0.509 (4.138 to 3.850); a planet 11
+  league game identical bar the timings.
+- Sense, looked into (12-02), no same-results lever: two timing-only
+  rounds on the 1070 (`LARDER_SENSE_CUT`, commits 60ed694c4 and e96328f29
+  on this branch, reverted; curve-out 931dbce9 and afeae50f). On planet
+  11, of 0.67 ms a step: the three `sense_at` readings 0.32, the move's
+  checks 0.15, the setup before the readings 0.07, the leans and the turn
+  about 0; inside a reading nothing over 0.09 ms (its three atomic reads
+  0.07 together, so atomics are not slow on the 1070; the scent 0.09, the
+  alarm and scar 0.08, the deep-water and crater checks 0.04, the trail
+  0.02, the crust 0.01). Packing the living walkers tighter would not
+  help: between sorts they fill 92-100% of each 32 slots (a cloud probe of
+  `energy` every step, planet 11).
+- Throughput (12-02): Engine's capped curve at `-Parallel 4` (steps 5-12)
+  played 12.1 game seconds a second; with four late games (steps 10-12)
+  the 1070 was 96-98% busy (`nvidia-smi dmon` sm, curve-out dc6f847c), so
+  the GPU's work a game second is the cap. A late game then waits about
+  8.5 ms on each blocking read (planet 11, par 4: t_step 0.269 s, gpu_wait
+  0.112, read_wait 0.121 a game second, 14 reads), but the GPU stays busy
+  meanwhile. Nearly all of a bot game's blocking reads are the bursts'
+  kill counts (`read_snaps`, about 0.7 a step); the rest are the grid at
+  the start and the strikers' condense.
+- The trail and scent passes now move about as much memory a step as the
+  1070 carries (trail: about 85 bytes a cell read and written, 56 MB a
+  run on planet 11, 0.22 ms at 256 GB/s against 0.247 measured), so more
+  from them means smaller fields, which changes the results.
+- This branch: a burst's `hit` and the `ignite` pass (fuel, lights,
+  trodden ground) run a thread for each cell of the rows their discs reach
+  (`rows_from`, `Engine::disc_rows`), not the whole dish; same league rows
+  on planets 3 (Tinder) and 11 (Tinder, Germ, Torch), and the burst, fire
+  and plant GPU tests pass. Small: the 1070's solo burst read waited about
+  0.08 ms a step on planet 11, `kill` (a thread a slot) included.
+- Left, each 1-2% of a late step: `egain` reading each cell's mean
+  instead of its sum and count (8 neighbours, 3 atomic loads each); the
+  news turns (`nspread`, `nab`); `pcopy`'s copy of the plants (0.05 ms a
+  step) folded into `fire` for the plants' block.
 - Small, not built: `grid_now` (larder_world.rs) read the whole of `occ`
   back 102 times in a 60 s planet 11 bot game on the 1070 (about 1 ms
   each): asks at a square that is not a multiple of the summed one move it

@@ -3453,8 +3453,26 @@ impl Engine {
                 w.extend([(x * k).to_bits(), (y * k).to_bits(), (r * k).to_bits(), share.to_bits()]);
             }
             self.queue.write_buffer(&self.news, self.plant_at + 4 * 49, &u32_bytes(&w));
-            self.run(shared, &[(IGNITE, self.cells.div_ceil(256))]);
+            // Only the rows the discs reach (engine.wgsl's `rows_from`).
+            let reach: Vec<(f32, f32)> = chunk.iter().map(|&(_, y, r, _)| (y * k, r * k)).collect();
+            self.run(shared, &[(IGNITE, self.disc_rows(&reach))]);
         }
+    }
+
+    /// Workgroups for a pass over the rows that discs (centre row `y`,
+    /// radius `r`, fine cells) reach, as engine.wgsl's `hit` and `ignite`
+    /// start them (`rows_from`): from a disc's whole-cell reach and one
+    /// more round its centre's row, here one more again so the count is
+    /// never short; never more than the dish's.
+    fn disc_rows(&self, discs: &[(f32, f32)]) -> u32 {
+        let (mut top, mut bottom) = (i64::MAX, i64::MIN);
+        for &(y, r) in discs {
+            let (c, r) = (y.floor() as i64, r.max(0.0).ceil() as i64 + 2);
+            top = top.min(c - r);
+            bottom = bottom.max(c + r + 1);
+        }
+        let rows = bottom.saturating_sub(top).clamp(0, self.dish.h as i64) as u64;
+        (rows * self.dish.w as u64).min(self.cells as u64).div_ceil(256) as u32
     }
 
     /// The plants now (density, kind, fire's heat, char), read back: the
@@ -3907,7 +3925,10 @@ impl Engine {
         self.scorched |= steps > 0;
         self.write_params(s, Hand::default(), 0);
         self.queue.write_buffer(&self.params, STRIKE_AT as u64, &f32_bytes(&[x * k, y * k, r * k, alarm, alarm_r * k, crater_r * k, steps as f32, germ_r * k]));
-        self.run(shared, &[(HIT, self.cells.div_ceil(256)), (KILL, self.n.div_ceil(256))]);
+        // `hit` covers only the rows its disc reaches (engine.wgsl's
+        // `rows_from`, 12-02): a row more than the shader's reach here.
+        let rows = self.disc_rows(&[(y * k, (r * k).max(alarm_r * k).max(crater_r * k))]);
+        self.run(shared, &[(HIT, rows), (KILL, self.n.div_ceil(256))]);
     }
 
     /// Walkers killed by strikes (`strike`) since the dish was made or
