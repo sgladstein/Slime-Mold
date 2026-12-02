@@ -1086,6 +1086,16 @@ pub struct StartMenu {
     /// of its icon (`Canvas::live`).
     pub hot_card: Option<usize>,
     pub live_card: Option<usize>,
+    /// The gun row's fused shot under the cursor (its rows, in slot
+    /// order; empty: none), and the shot the live dish plays (take D,
+    /// 2026-12-02): a strip under that shot's frame plays it.
+    pub hot_shot: Vec<usize>,
+    pub live_shot: Vec<usize>,
+    /// The hand's rows as drawn this frame, and the dish place holding a
+    /// still of each card made so far (`Canvas::live`), drawn for its
+    /// icon when the card is not under the cursor.
+    pub hand_rows: Vec<usize>,
+    pub card_stills: Vec<(usize, u32)>,
     /// The keys that can be moved, as the game reads them, and what each
     /// does (the Change keys page; empty hides its button).
     pub binds: Vec<(KeyCode, String)>,
@@ -1177,7 +1187,7 @@ fn gap_x(s: f32) -> f32 {
 
 impl StartMenu {
     pub fn new(title: &str, missions: Vec<Entry>, options: Vec<Opt>, keys: Vec<(String, String)>) -> Self {
-        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), hot_card: None, live_card: None, run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
+        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), hot_card: None, live_card: None, hot_shot: Vec::new(), live_shot: Vec::new(), hand_rows: Vec::new(), card_stills: Vec::new(), run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
     }
 
     /// The option named `key`.

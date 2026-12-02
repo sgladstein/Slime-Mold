@@ -71,6 +71,16 @@ pub const STILL_COLS: u32 = 6;
 pub const LIVE_W: u32 = 256;
 pub const LIVE_H: u32 = 128;
 pub const LIVE_Y: u32 = 8 * STILL_H;
+/// Places for dish pictures below the sheet, `LIVE_COLS` a row: place 0
+/// the live one, the rest the stills of the cards not hovered (living card
+/// art's second step, 2026-12-02).
+pub const LIVE_SLOTS: u32 = 10;
+pub const LIVE_COLS: u32 = 5;
+
+/// Where dish place `slot` starts in the stills' buffer, in pixels.
+pub fn live_at(slot: u32) -> (u32, u32) {
+    ((slot % LIVE_COLS) * LIVE_W, LIVE_Y + (slot / LIVE_COLS) * LIVE_H)
+}
 
 pub type Rgba = [u8; 4];
 
@@ -447,10 +457,11 @@ impl Canvas {
         self.push(Prim { radius, uv, fill: grey.clamp(0.0, 1.0), ..Prim::new(PICTURE, (r.x, r.y), (r.right(), r.bottom()), [255, 255, 255, alpha]) });
     }
 
-    /// The card dish's live picture (`LIVE_W` x `LIVE_H` at `LIVE_Y`)
+    /// Dish place `slot`'s picture (`live_at`, `LIVE_W` x `LIVE_H`)
     /// filling `r`, its corners rounded; drawn as a still is.
-    pub fn live(&mut self, r: Rect, radius: f32, alpha: u8) {
-        let uv = (LIVE_Y << 16, LIVE_W | (LIVE_H << 16));
+    pub fn live(&mut self, r: Rect, radius: f32, slot: u32, alpha: u8) {
+        let (x0, y0) = live_at(slot.min(LIVE_SLOTS - 1));
+        let uv = (x0 | (y0 << 16), LIVE_W | (LIVE_H << 16));
         self.push(Prim { radius, uv, fill: 0.0, ..Prim::new(PICTURE, (r.x, r.y), (r.right(), r.bottom()), [255, 255, 255, alpha]) });
     }
 
@@ -680,7 +691,7 @@ impl CanvasPass {
                 // Rows below the sheet for the card dish's picture
                 // (`LIVE_Y`); a sheet grown into them keeps its own rows
                 // and the dish draws over its last.
-                let rows = img.height().max(LIVE_Y + LIVE_H);
+                let rows = img.height().max(live_at(LIVE_SLOTS - 1).1 + LIVE_H);
                 let b = storage(device, "canvas stills", (img.width() * rows * 4) as u64);
                 queue.write_buffer(&b, 0, img.as_raw());
                 (b, img.width())
@@ -710,11 +721,12 @@ impl CanvasPass {
         }
     }
 
-    /// Where the card dish writes its picture: the stills' buffer, the
-    /// byte at the start of row `LIVE_Y`, and its row in pixels; None
-    /// when the sheet did not load.
-    pub fn live_target(&self) -> Option<(&wgpu::Buffer, u64, u32)> {
-        (self.stills_w >= LIVE_W).then(|| (&self.stills, (LIVE_Y * self.stills_w * 4) as u64, self.stills_w))
+    /// Where the card dish writes a picture: the stills' buffer, the
+    /// byte where dish place `slot` starts (`live_at`), and the buffer's
+    /// row in pixels; None when the sheet did not load.
+    pub fn live_target(&self, slot: u32) -> Option<(&wgpu::Buffer, u64, u32)> {
+        let (x, y) = live_at(slot.min(LIVE_SLOTS - 1));
+        (self.stills_w >= LIVE_COLS * LIVE_W).then(|| (&self.stills, ((y * self.stills_w + x) * 4) as u64, self.stills_w))
     }
 
     /// Uploads this frame's shapes (and the atlas if it grew).
@@ -797,7 +809,7 @@ mod tests {
     fn the_stills_sheet_leaves_the_live_rows_free() {
         let img = image::load_from_memory(STILLS).expect("the stills sheet decodes");
         assert!(img.height() <= LIVE_Y, "sheet {} rows, live rows from {LIVE_Y}", img.height());
-        assert!(img.width() >= LIVE_W, "the live picture fits a row of the sheet");
+        assert!(img.width() >= LIVE_COLS * LIVE_W, "a row of dish places fits a row of the sheet");
     }
 
     #[test]

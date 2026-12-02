@@ -50,7 +50,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                 println!("  ticks to {t:.1} s: {:.2} ms a frame (software GPU)", t0.elapsed().as_secs_f32() * 1e3 / ((t - n0) / dt));
             }
             let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("dish") });
-            d.record(&mut enc, (&target, 0, lw));
+            d.record_to(&mut enc, (&target, 0, lw));
             queue.submit([enc.finish()]);
             let path = format!("{dir}/dish-{:05}ms.png", (t * 1000.0).round() as u32);
             d.picture().save(&path).map_err(|e| format!("{path}: {e}"))?;
@@ -179,9 +179,10 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             // So does a picked row (`@TAB@NAME`): a card on the shelf
             // picked is tried on in it (`App::sync_trial`).
             // And the hidden test fight's (`LARDER_TESTFIGHT=1`, 12-01).
-            if !drags.is_empty() || extra.contains('@') || std::env::var("LARDER_TESTFIGHT").is_ok_and(|v| v != "0") {
-                shop_run = Some(r);
-            }
+            // And the shop card's dish (living card art, 2026-12-02),
+            // which reads the cards of the shop's rows off the app's run:
+            // so always.
+            shop_run = Some(r);
         }
         // `menu=stars@STEP` (the star map, 2026-11-26): the run won up to
         // step STEP (2 by default), a fork picked at each step by turns,
@@ -1554,8 +1555,8 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
             let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("shot") });
             view.record(&mut enc, &app.camera, None);
-            if let (Some(d), Some(target)) = (app.card_dish.as_mut(), cp.live_target()) {
-                d.record(&mut enc, target);
+            if let Some(d) = app.card_dish.as_mut() {
+                d.record(&mut enc, cp);
             }
             cp.record(&mut enc, &view.out, view.stride);
             queue.submit([enc.finish()]);
