@@ -1,0 +1,6 @@
+# depth=6 seed=18 pip=hard plan=rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1,learn=0
+i,kind,t,posture,d_crystal,d_pump,d_home,d_mid,between,open_near,open_far,len,bank,army,mould,income,b00,b01,b02,b03,b04,b10,b11,b12,b13,b14,b20,b21,b22,b23,b24,b30,b31,b32,b33,b34,b40,b41,b42,b43,b44,stood,working,touch,alive,hp,placed,gone,fell,drew,paid,back,won,end,tier,depth,pip,start_bank
+0,pump,5,0,0.00,,0.00,7.51,0.00,7,7,0.00,350,7,134596,10.1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,43,43,2091,1,0.35,0,,0,1965,500,47,0,219,swarmer,6,hard,2000
+1,pump,175,0,0.00,0.63,0.63,6.36,-0.78,8,6,0.00,184,20,51389,70.2,0,0,0,0,0,0,0,0,0,0,6,2,0,0,0,26,2,0,6,4,19,1,1,90,131,9,9,26,1,0.98,172,,0,386,500,,0,219,swarmer,6,hard,2000
+2,pump,180,0,0.00,0.41,0.46,6.34,-1.00,8,7,0.00,144,20,51460,70.4,0,0,0,0,0,0,0,0,0,0,5,6,1,0,0,21,18,1,0,3,91,21,0,206,41,8,8,127,1,0.65,179,,0,351,500,,0,219,swarmer,6,hard,2000
+3,pump,190,3,0.00,0.69,1.02,6.80,-0.88,5,5,0.00,125,20,51153,71.7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,98,11,3,5,2,6,5,5,1,0.96,186,,0,307,500,,0,219,swarmer,6,hard,2000
