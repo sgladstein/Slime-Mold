@@ -80,6 +80,7 @@ pub mod organ;
 pub mod own_mould;
 pub mod plans;
 pub mod plants;
+pub mod range_box;
 pub mod play;
 pub mod playlog;
 pub mod render;

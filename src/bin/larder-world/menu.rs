@@ -2027,6 +2027,8 @@ impl App {
         let what = if cards.is_empty() { format!("{}, no cards: plain shots", draw::capital(&r.carried().title())) } else { format!("{}: {}", draw::capital(&r.carried().title()), cards.join(", ")) };
         self.hud.alert(&what, None, theme::ACCENT);
         self.args.range = Some(r);
+        // The range's numbers start again on the new gear.
+        self.range_rearmed();
     }
 
     /// The loadout panel is up over a run's planet (`Run::field`).

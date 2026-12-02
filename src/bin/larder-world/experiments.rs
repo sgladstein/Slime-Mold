@@ -242,7 +242,11 @@ mod tests {
         // Endless game on that seed, as `run=` sets up a run; a round, not
         // a switch).
         const ENDLESS_TOOLS: &str = "endless";
-        let tools: Vec<&str> = TOOLS.split(' ').chain(ENDLESS_TOOLS.split(' ')).chain(ENGINE_TOOLS.split(' ')).chain(LAB_TOOLS.split(' ')).chain(BOT_TOOLS.split(' ')).chain(VIEWER_TOOLS.split(' ')).chain(PERF_TOOLS.split(' ')).collect();
+        // The gun range's box (`box=SHAPE,DIST,...`, 12-01: which layout
+        // the range's round lays, `range_box::Spec::parse`; a round, not a
+        // switch).
+        const RANGE_TOOLS: &str = "box";
+        let tools: Vec<&str> = TOOLS.split(' ').chain(ENDLESS_TOOLS.split(' ')).chain(RANGE_TOOLS.split(' ')).chain(ENGINE_TOOLS.split(' ')).chain(LAB_TOOLS.split(' ')).chain(BOT_TOOLS.split(' ')).chain(VIEWER_TOOLS.split(' ')).chain(PERF_TOOLS.split(' ')).collect();
         let declared: Vec<&str> = SWITCHES.iter().flat_map(|s| s.choices.iter()).flat_map(|c| c.keys.iter()).filter_map(|(k, _)| k.strip_prefix(WINDOW_KEY)).collect();
         for k in keys {
             if WINDOW_KEYS.contains(&k) {

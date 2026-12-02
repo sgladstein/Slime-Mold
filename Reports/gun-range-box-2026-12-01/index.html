@@ -1,0 +1,115 @@
+<title>Gun Range Box</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column, films full width, the four layouts in a 2x2 grid. */
+:root {
+  --bg: #f3f5f7; --panel: #ffffff; --fg: #1b2129; --muted: #5b6673; --line: #d9dfe6;
+  --accent: #2f78c4; --slime: #c27a0e;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161c; --panel: #1a2029; --fg: #e4e9ef; --muted: #9aa6b4; --line: #2b3440;
+  --accent: #6cb2ff; --slime: #f0a53a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161c; --panel: #1a2029; --fg: #e4e9ef; --muted: #9aa6b4; --line: #2b3440;
+  --accent: #6cb2ff; --slime: #f0a53a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 32px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 28px; }
+h1, h2 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.25rem; }
+p { margin: 0; max-width: 68ch; }
+.lede { color: var(--muted); font-size: 1.05rem; }
+section { display: flex; flex-direction: column; gap: 12px; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+video, img { width: 100%; max-width: 100%; border-radius: 6px; border: 1px solid var(--line); background: #000; display: block; }
+figcaption { color: var(--muted); font-size: 0.9rem; }
+figcaption b { color: var(--fg); font-weight: 600; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+.counts { font-variant-numeric: tabular-nums; }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+.scroll { overflow-x: auto; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.82rem; letter-spacing: 0.03em; text-transform: uppercase; }
+kbd { font-family: var(--body); font-size: 0.85em; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: var(--panel); }
+.try { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+ul { margin: 0; padding-left: 1.2em; max-width: 68ch; }
+li + li { margin-top: 4px; }
+</style>
+
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:10px">
+    <h1>Gun Range Box</h1>
+    <p class="lede">The gun range is now a walled box of live slime with a stats panel on the right, instead of a whole planet. You pick the slime, its shape, the distance, the ground and the squad in the panel, and the numbers fill in as you shoot.</p>
+    <p class="try">To try it: Main menu, <b>Gun range</b>, then <b>Back to the range</b>. <kbd>F5</kbd> runs a 20-second Trial and pauses on its result, <kbd>F6</kbd> pins that result as A so the next Trial shows beside it, <kbd>F7</kbd> resets the box, <kbd>H</kbd> opens the armory, <kbd>Tab</kbd> plays 4x.</p>
+  </header>
+
+  <section>
+    <h2>The fight, at zoom 6</h2>
+    <figure>
+      <video src="charge-zoom6.mp4" controls muted loop playsinline autoplay></video>
+      <figcaption class="counts"><b>Charge at 20 cells, Drifter, meadow, 3 soldiers, the armory's plain rifle.</b> 1 to 16 s of game time, real speed. The raid sets off at 2 s. By 8 s: 25 shots, 186 walkers killed, 1,484 of 1,600 left. A soldier falls at 11 s. By 16 s: 41 shots, 459 killed. The panel's Kills a second bars, Slime at the squad and Health lost climb with the charge.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The same fight, at zoom 12</h2>
+    <figure>
+      <video src="charge-zoom12.mp4" controls muted loop playsinline autoplay></video>
+      <figcaption class="counts"><b>Same seed and box, the camera held on the squad's front.</b> Shots hit the first slime in their path, each kill shows in the panel the step it happens, and the hurt soldier's bar drops as the slime reaches the line.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The four shapes, at 8 seconds</h2>
+    <p>Each shape tests something different about a gun. All four at 20 cells, 3 soldiers, the same rifle.</p>
+    <div class="grid">
+      <figure>
+        <img src="lump-8s.jpg" alt="A round slime body on its crystal, 20 cells from the squad" loading="lazy">
+        <figcaption class="counts"><b>Lump</b>, one body on its food: raw damage. Drifter, meadow. 24 shots, 44 killed, 1,156 left.</figcaption>
+      </figure>
+      <figure>
+        <img src="charge-8s.jpg" alt="The slime pouring across the box at the squad" loading="lazy">
+        <figcaption class="counts"><b>Charge</b>, it pours at the squad: control and health lost. Drifter, meadow. 25 shots, 186 killed, 1,424 left.</figcaption>
+      </figure>
+      <figure>
+        <img src="mesh-8s.jpg" alt="A thin spread of slime over the far half of the box" loading="lazy">
+        <figcaption class="counts"><b>Mesh</b>, a thin net over the far half: spread and seekers. Drifter, meadow. 25 shots, 38 killed, 962 left.</figcaption>
+      </figure>
+      <figure>
+        <img src="cord-trunk-barren-8s.jpg" alt="A long amber cord of Trunk slime running away from the squad on bare ground" loading="lazy">
+        <figcaption class="counts"><b>Cord</b>, a long line away from the squad: pierce and carriers. Trunk, barren ground. 26 shots, 41 killed, 1,161 left.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the panel shows</h2>
+    <div class="scroll"><table>
+      <tr><th>Part</th><th>What it counts</th></tr>
+      <tr><td>Five tiles</td><td>Kills a second, kills, shots, hit rate, health lost. With a pinned Trial, A's value sits under each.</td></tr>
+      <tr><td>Kills a second</td><td>The last 30 seconds as bars, each coloured by the shot that made the kills (the shop's four shot colours), with bursts, fire and turrets in their own colours.</td></tr>
+      <tr><td>Seconds by kills</td><td>How steady the damage is: how many seconds killed 0, 1 to 5, 6 to 20 and so on.</td></tr>
+      <tr><td>Kills a hit</td><td>Strikes and bursts side by side: does a hit kill one walker or a hundred.</td></tr>
+      <tr><td>How far bullets flew</td><td>Flight in 4-cell bins, split by how each bullet ended: hit, out of range, blocked.</td></tr>
+      <tr><td>Slime at the squad</td><td>Walkers within 6 cells of a soldier, each second.</td></tr>
+      <tr><td>Kills by cause</td><td>Strike, burst, fire, turret, other, as one bar.</td></tr>
+      <tr><td>Per-shot table</td><td>For each shot in the gun: shots, hit share, kills, burst kills, mean flight.</td></tr>
+    </table></div>
+    <p>Every number comes from the game's own counters, read after each step. A Trial ends at 20 seconds, or sooner if the squad kills the whole box; then it shows the time it took. Outside a Trial, a cleared box fills again by itself.</p>
+  </section>
+
+  <section>
+    <h2>Next</h2>
+    <ul>
+      <li>Entry from a run's shop: the next planet's slime, with your owned gear and the shop's offers to try.</li>
+      <li>The run's live meter from the same counters: a Shots page on the pause menu and a Shots tab on the end card.</li>
+      <li>A turret spot in the box.</li>
+    </ul>
+  </section>
+</div>
