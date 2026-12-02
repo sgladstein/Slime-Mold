@@ -7,30 +7,38 @@ cells of the 7x7 grid round it (`move=DX:DY:SECS`). Each branch is scored,
 higher better, by the change in the chance of winning the planet over the
 horizon (`branch-obs` rows and learn.py's win model fitted on OBS_DIR), or
 without obs rows by learn.py's slime-cut-minus-losses score. OBS_DIR must
-hold whole games with outcomes (a curve's obs): the drill's own games stop
-at 200 s and all say not won, and a win model on them scores noise (12-01:
-the first 40 moments read 17 better / 13 worse than the plan on those,
-8 / 17 on the capped curve's 295 games).
+hold whole games with outcomes, of the same build where the game changed
+(a curve's obs, or moves.sh `LEN=600`'s own): the drill's games cut at
+200 s all say not won, and a win model on them scores noise (12-01: the
+first 40 moments read 17 better / 13 worse than the plan on those, 8 / 17
+on the capped curve's 295 games). Several drills, each with its own
+OBS_DIR, are pooled.
 
-The chooser sees the squad's view at the start (`branch-view`,
-strat/view.rs): the slime grid now and two seconds before, walkable
-squares, health, bites, its order and posture. One ridge regression per
-alternative predicts its score; it picks the best. The grid has no
-preferred direction, so every moment is also used turned and mirrored
-(the 8 symmetries of the square), with the moves turned to match: 8x the
-rows for the same PC time.
+The squad's view at the start (`branch-view`, strat/view.rs): the slime
+grid now and two seconds before, walkable squares, health, bites, its
+order and posture. Two movers are judged, leave one game out (no save of
+a game trains its own pick), against the plan as is and against the best
+fixed move (best on the other games):
 
-Judged leave one moment out (all 8 copies of it out) against the plan as
-is and against the best fixed alternative. Build a mover into the bot
-only if it beats both on held-out moments.
+- per move: one ridge regression per alternative on the whole view (168
+  features), every moment also turned and mirrored (the 8 symmetries of
+  the square) with its moves turned to match;
+- pooled (`dest_feats`): one ridge for every move, on 19 features of the
+  view and the move's cell (the slime at and round the cell and its
+  change, the slime round the squad, the move's length and whether it goes
+  toward the slime's middle, health and bites), predicting the move's
+  score less the plan's. It needs no turning (nothing in it has a
+  direction) and pools 9 moves' rows into one fit. 12-01, 354 moments:
+  per move 181/127 better/worse than the plan; pooled 180/116 (p < 0.001)
+  and 180/139 against the best fixed move (p 0.025).
 
-`--save=PATH` also fits on every moment and writes the weights the bot's
-mover reads (strat/mover.rs, `include_str!` of
-research/drills/mover-weights.txt): the alternatives, the columns'
-means and spreads, a weight row per alternative, and one moment's view
-with the scores it should get, which the bot's test checks.
+`--save=PATH` fits the pooled mover on every moment and writes what the
+bot's mover reads (strat/mover.rs, `include_str!` of
+research/drills/mover-weights.txt): the moves, the features' means and
+spreads, the weights, and one moment's view with the gains it should get,
+which the bot's test checks.
 
-    python3 -I research/drills/learn_moves.py DRILL_OUT.txt OBS_DIR [--save=PATH]
+    python3 -I research/drills/learn_moves.py ROWS OBS_DIR [ROWS OBS_DIR ...] [--save=PATH]
 """
 import math, os, re, sys
 from collections import defaultdict
@@ -103,88 +111,141 @@ def ridge(X, y, lam):
     return np.linalg.solve(A, X.T @ y)
 
 
-def main(a, out=None):
-    b = branches(a[0])
-    bo = branch_obs(a[0])
-    vw = views(a[0])
-    pwin = win_model(a[1]) if bo and len(a) > 1 else None
-    print(f"{len(vw)} moments with a view; scoring by {'the change in win chance' if pwin else 'slime cut minus losses'}")
-    moments = defaultdict(dict)
+def dest_feats(v, a):
+    """The pooled mover's features of view `v` and move `a` (strat/mover.rs
+    `dest_feats` is the same, checked by its test)."""
+    s0, s2, op = (grid(v, n) for n in ("s0", "s2", "open"))
+    m = re.fullmatch(r"move=(-?\d+):(-?\d+)(:[\d.]+)?", a)
+    dx, dy = int(m[1]), int(m[2])
+    ch = s0 - s2
+
+    def box(g, x, y, r):
+        return g[max(0, y + H - r):y + H + r + 1, max(0, x + H - r):x + H + r + 1].sum()
+
+    def sl(z):
+        return math.copysign(math.log1p(abs(z)), z) if z else 0.0
+
+    tot = s0.sum()
+    ys, xs = np.mgrid[-H:H + 1, -H:H + 1]
+    cx, cy = ((s0 * xs).sum() / tot, (s0 * ys).sum() / tot) if tot > 0 else (0.0, 0.0)
+    d = math.hypot(dx, dy)
+    toward = (dx * cx + dy * cy) / (d * max(math.hypot(cx, cy), 1e-6)) if d > 0 else 0.0
+    return [
+        math.log1p(box(s0, dx, dy, 0)), math.log1p(box(s0, dx, dy, 1)), sl(box(ch, dx, dy, 1)),
+        float(op[dy + H, dx + H]), math.log1p(box(s0, 0, 0, 1)), sl(box(ch, 0, 0, 1)), math.log1p(tot), sl(ch.sum()),
+        d / 2.83, toward, toward * math.log1p(tot), toward * sl(ch.sum()),
+        v["hp"], v["hp_min"], v["bitten"], v["aiming"], math.log1p(v["n"]),
+        toward * v["bitten"], toward * (1 - v["hp_min"]),
+    ]
+
+
+LAM = 100.0
+
+
+def norm_fit(A, y, lam=LAM):
+    mu, sd = A.mean(0), A.std(0) + 1e-6
+    mu[0], sd[0] = 0.0, 1.0
+    return mu, sd, ridge((A - mu) / sd, y, lam)
+
+
+def moments_of(rows, obs):
+    """(game, save, at) -> {alt: score}, and -> view."""
+    b, bo, vw = branches(rows), branch_obs(rows), views(rows)
+    pwin = win_model(obs) if bo and obs else None
+    print(f"{rows}: {len(vw)} moments with a view; scoring by {'the change in win chance' if pwin else 'slime cut minus losses'}")
+    out = defaultdict(dict)
     for (game, save, at, alt), n in b.items():
         v = vw.get((game, save, at))
         if v is None:
             continue
         e = bo.get((game, save, at, alt), {})
         if pwin and "start" in e and "end" in e:
-            score = pwin(e["end"]) - pwin(e["start"])
-        else:
-            score = -n["d_mould"] / 1e4 - LOST * n["soldiers_lost"] / max(v["n"], 1.0)
-        moments[(game, save, at)][alt] = score
+            out[(game, save, at)][alt] = pwin(e["end"]) - pwin(e["start"])
+        elif not pwin:
+            out[(game, save, at)][alt] = -n["d_mould"] / 1e4 - LOST * n["soldiers_lost"] / max(v["n"], 1.0)
+    return out, vw
+
+
+def sign_p(a, b):
+    n = a + b
+    return min(1.0, 2 * sum(math.comb(n, i) for i in range(min(a, b) + 1)) / 2 ** n) if n else 1.0
+
+
+def main(pairs, out=None):
+    moments, vw = {}, {}
+    for i, (rows, obs) in enumerate(pairs):
+        m, v = moments_of(rows, obs)
+        for k, x in m.items():
+            moments[(i,) + k] = x
+            vw[(i,) + k] = v[k]
     alts = sorted({x for m in moments.values() for x in m}, key=lambda s: (s != "-", s))
-    keys = [k for k, m in moments.items() if all(x in m for x in alts)]
-    # Only alternatives that map onto each other under the symmetries.
-    if any(turn_alt(x, s) not in alts for x in alts for s in SYMS):
-        print("the alternatives are not closed under turns; using the moments unturned")
-        syms = SYMS[:1]
-    else:
-        syms = SYMS
-    print(f"{len(keys)} moments with all {len(alts)} alternatives; {len(syms)} copies each")
-    if len(keys) < 4:
-        print("too few moments to fit")
+    if "-" not in alts:
+        print("no `-` (the plan as is) among the alternatives")
         return
-    best = defaultdict(int)
-    for k in keys:
-        best[max(alts, key=lambda x: moments[k][x])] += 1
-    print("best alternative by moment: " + ", ".join(f"{x} {best[x]}" for x in alts))
-    print("mean score: " + ", ".join(f"{x} {np.mean([moments[k][x] for k in keys]):+.4f}" for x in alts))
+    moves = [x for x in alts if x != "-"]
+    keys = [k for k, m in moments.items() if all(x in m for x in alts)]
+    games = sorted({k[:2] for k in keys})
+    print(f"{len(keys)} moments with all {len(alts)} alternatives, from {len(games)} games")
+    if len(games) < 3:
+        print("too few games to fit")
+        return
+    plan = {k: moments[k]["-"] for k in keys}
+    for x in moves:
+        print(f"  fixed {x:16s} mean {np.mean([moments[k][x] for k in keys]):+.4f}, against the plan %d/%d" % (
+            sum(moments[k][x] > plan[k] + 1e-9 for k in keys), sum(moments[k][x] < plan[k] - 1e-9 for k in keys)))
+    print(f"  plan as is mean {np.mean(list(plan.values())):+.4f}")
+    turned = all(turn_alt(x, s) in alts for x in alts for s in SYMS)
+    syms = SYMS if turned else SYMS[:1]
     rows = {k: [(feats(vw[k], s), {turn_alt(x, s): moments[k][x] for x in alts}) for s in syms] for k in keys}
-    got, base, fixed, oracle = [], [], [], []
-    for k in keys:
-        train = [(f, sc) for kk in keys if kk != k for f, sc in rows[kk]]
-        X = np.array([[1.0] + f for f, _ in train])
-        mu, sd = X.mean(0), X.std(0) + 1e-6
-        mu[0], sd[0] = 0.0, 1.0
-        Xn = (X - mu) / sd
-        w = {x: ridge(Xn, np.array([sc[x] for _, sc in train]), 10.0) for x in alts}
-        f = (np.array([1.0] + rows[k][0][0]) - mu) / sd
-        pick = max(alts, key=lambda x: f @ w[x])
-        bf = max(alts, key=lambda x: np.mean([moments[kk][x] for kk in keys if kk != k]))
-        got.append(moments[k][pick])
-        base.append(moments[k]["-"] if "-" in alts else moments[k][alts[0]])
-        fixed.append(moments[k][bf])
-        oracle.append(max(moments[k].values()))
-    beats = lambda u, v: (sum(p > q + 1e-9 for p, q in zip(u, v)), sum(q > p + 1e-9 for p, q in zip(u, v)))
-    print(f"held out: mover {np.mean(got):+.4f}, plan as is {np.mean(base):+.4f}, best fixed {np.mean(fixed):+.4f}, best possible {np.mean(oracle):+.4f}")
-    print("mover vs plan as is, moments better/worse: %d/%d" % beats(got, base))
-    print("mover vs best fixed, moments better/worse: %d/%d" % beats(got, fixed))
+    X = {k: np.array([[1.0] + dest_feats(vw[k], x) for x in moves]) for k in keys}
+    Y = {k: np.array([moments[k][x] - plan[k] for x in moves]) for k in keys}
+    per, pooled, fixed = {}, {}, {}
+    for gm in games:
+        tr = [k for k in keys if k[:2] != gm]
+        A = np.array([[1.0] + f for k in tr for f, _ in rows[k]])
+        mu, sd, _ = norm_fit(A, np.zeros(len(A)))
+        w = {x: ridge((A - mu) / sd, np.array([sc[x] for k in tr for _, sc in rows[k]]), LAM) for x in alts}
+        pm, ps, pw = norm_fit(np.vstack([X[k] for k in tr]), np.concatenate([Y[k] for k in tr]))
+        bf = max(alts, key=lambda x: np.mean([moments[k][x] for k in tr]))
+        for k in keys:
+            if k[:2] != gm:
+                continue
+            f = (np.array([1.0] + rows[k][0][0]) - mu) / sd
+            per[k] = moments[k][max(alts, key=lambda x: f @ w[x])]
+            g = ((X[k] - pm) / ps) @ pw
+            pooled[k] = moments[k][moves[int(np.argmax(g))] if g.max() > 0 else "-"]
+            fixed[k] = moments[k][bf]
+    best = np.mean([max(moments[k].values()) for k in keys])
+    print(f"held out by game: plan {np.mean(list(plan.values())):+.4f}, best fixed {np.mean(list(fixed.values())):+.4f}, best possible {best:+.4f}")
+    for name, got in (("per move", per), ("pooled", pooled)):
+        for vs, other in (("the plan as is", plan), ("the best fixed move", fixed)):
+            a = sum(got[k] > other[k] + 1e-9 for k in keys)
+            b = sum(got[k] < other[k] - 1e-9 for k in keys)
+            print(f"{name} mover {np.mean(list(got.values())):+.4f}, against {vs} moments better/worse {a}/{b} (sign test p {sign_p(a, b):.3f})")
     if out:
-        write(out, keys, rows, alts, vw)
+        write(out, keys, moves, X, Y, vw)
 
 
-def write(path, keys, rows, alts, vw):
-    """Fit on every moment and write the bot's weights (strat/mover.rs)."""
-    train = [(f, sc) for k in keys for f, sc in rows[k]]
-    X = np.array([[1.0] + f for f, _ in train])
-    mu, sd = X.mean(0), X.std(0) + 1e-6
-    mu[0], sd[0] = 0.0, 1.0
-    Xn = (X - mu) / sd
-    w = {x: ridge(Xn, np.array([sc[x] for _, sc in train]), 10.0) for x in alts}
-    v = vw[keys[0]]
-    f = (np.array([1.0] + feats(v, SYMS[0])) - mu) / sd
+def write(path, keys, moves, X, Y, vw):
+    """Fit the pooled mover on every moment and write the bot's weights."""
+    mu, sd, w = norm_fit(np.vstack([X[k] for k in keys]), np.concatenate([Y[k] for k in keys]))
+    k = keys[0]
     num = lambda a: " ".join(f"{x:.9g}" for x in a)
+    v = vw[k]
     with open(path, "w") as o:
-        o.write(f"# The level-3 mover (research/drills/learn_moves.py --save): {len(keys)} moments x {len(rows[keys[0]])} turns.\n")
-        o.write("alts " + " ".join(alts) + "\n")
+        o.write(f"# The level-3 mover (research/drills/learn_moves.py --save): pooled, {len(keys)} moments, {len(moves)} moves.\n")
+        o.write("moves " + " ".join(moves) + "\n")
         o.write("mu " + num(mu) + "\n")
         o.write("sd " + num(sd) + "\n")
-        for x in alts:
-            o.write(f"w {x} " + num(w[x]) + "\n")
+        o.write("w " + num(w) + "\n")
         o.write("cols " + ",".join(v) + "\n")
         o.write("check " + ",".join(f"{v[c]:.9g}" for c in v) + "\n")
-        o.write("expect " + num([f @ w[x] for x in alts]) + "\n")
-    print(f"wrote {path}: {len(alts)} alternatives, {len(mu)} weights each")
+        o.write("expect " + num(((X[k] - mu) / sd) @ w) + "\n")
+    print(f"wrote {path}: {len(moves)} moves, {len(w)} weights")
 
 
 if __name__ == "__main__":
     sv = [x.split("=", 1)[1] for x in sys.argv[1:] if x.startswith("--save=")]
-    main([x for x in sys.argv[1:] if not x.startswith("--") and not re.fullmatch(r"-?[\d.]+", x)], sv[0] if sv else None)
+    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    pairs = [(a[i], a[i + 1] if i + 1 < len(a) else None) for i in range(0, len(a), 2)]
+    main(pairs, sv[0] if sv else None)
