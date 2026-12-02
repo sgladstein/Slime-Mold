@@ -46,15 +46,17 @@ use super::big::{spray_picked, spray_share_q, spray_timer, BigDish, LIFE_DEAD, L
 /// Units 256 since 2026-11-16 (the soldier-cap thread; 96 before, 64
 /// before 11-12): soldiers, the home and up to `BuildRules::max` (40)
 /// buildings share them, so at 96 a soldier past about 55 dropped out of
-/// the frame silently (no bite, harvest or aim). 256 leaves room for 200
-/// soldiers with every building. `engine.wgsl`'s `Squad` arrays must match
-/// (`the_shader_holds_the_frame`).
-pub const UNITS_MAX: usize = 256;
+/// the frame silently (no bite, harvest or aim). 256 left room for 200
+/// soldiers with every building; 512 since 2026-12-02, for the owner's
+/// 400 (`Rules::max_squad`; 400 + the home + 40 buildings is 441).
+/// `engine.wgsl`'s `Squad` arrays must match (`the_shader_holds_the_frame`).
+pub const UNITS_MAX: usize = 512;
 /// Shots (bullet legs) a frame, so bullets in flight (`Game::bullets`).
 /// 1024 since 2026-11-16, with the 200-soldier cap: 200 riflemen fighting
 /// peaked at 129 in flight (`examples/soldiercap.rs`, planet 1), and
 /// buckshot's four pellets a shot would pass 256, the newest dropped.
-pub const SHOTS_MAX: usize = 1024;
+/// 2048 since 2026-12-02, doubled with the 400-soldier cap.
+pub const SHOTS_MAX: usize = 2048;
 pub const PATH_MAX: usize = 16_384;
 /// The side of the blocks a unit aims at, in cells.
 pub const BIN: usize = 4;
