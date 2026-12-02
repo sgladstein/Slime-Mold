@@ -639,6 +639,10 @@ impl Kit {
         let b = Burst { at: (p.0 / s, p.1 / s), r, kill: true, alarm: self.rules.blast_alarm, alarm_r: 2.0 * r, crater: steps, crater_r: crater, ..Burst::default() };
         let br = self.burst_rules(g);
         let killed = g.world.burst(&b, &br).killed as usize;
+        // In the game's count too, as the guns', casts' and trail burns' are:
+        // the end line's "slime killed", fruiting's hurt and the raids read
+        // it (it left the kit's bangs out until 2026-12-02).
+        g.killed += killed as u32;
         self.bangs.push(Bang { at: p, r: r * s, tick: g.world.ticks(), killed, tool: tool as u8 });
         killed
     }
@@ -763,5 +767,23 @@ mod tests {
             assert_eq!(World::living(d), living, "nothing killed");
             assert!(g.bank < bank, "paid");
         }
+    }
+    /// A blast's kills are in the game's count (`Game::killed`, the end
+    /// line's "slime killed"), as a gun's are: it left the kit's bangs out
+    /// until the gun range thread found it (2026-12-02).
+    #[test]
+    fn a_blasts_kills_are_in_the_games_count() {
+        let mut g = Game::new(race_world(3, 2, 5_000), Rules { start_bank: 1e6, ..Rules::default() }, 3);
+        let mut kit = Kit::new(KitRules { carry_max: 0, ..KitRules::default() });
+        for _ in 0..20 {
+            g.step();
+        }
+        let k = (0..g.world.walkers.len()).find(|&k| g.world.lives(k)).expect("a walker");
+        let (x, y, _) = g.world.walkers[k];
+        (g.soldiers[0].x, g.soldiers[0].y) = (x, y);
+        let before = g.killed;
+        assert!(kit.use_tool(&mut g, Tool::Blast((x, y))), "used");
+        assert!(kit.killed[0] > 0, "the blast killed");
+        assert_eq!((g.killed - before) as usize, kit.killed[0]);
     }
 }
