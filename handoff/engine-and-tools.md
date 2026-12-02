@@ -217,6 +217,14 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   37%, mop 31% vs 28%): the learned picks change little and win nothing.
   Kept on (not worse); next is a refit with more rows and a longer
   outcome than the next minute's slime change.
+  **Food race (12-02, the audit):** a posture is to be scored on what it
+  did to the food on both sides over 30-60 s, not the planet's outcome.
+  Obs rows (and so `branch-obs`) end with `think::FOOD_RACE`: food_got,
+  slime_held, slime_holds, slime_feeds (the walkers its held food could
+  keep), soldier_eq. `research/posture-value/race.py DRILL` reads a posture
+  drill (moves.sh with `MOVES="-;force=expand:30;..."`) for each part's
+  signal (choice share, repeat r) and each posture's change against the
+  plan.
 - **Grudge counter** (11-30, owner's ask to film steps 10-12; films in the
   project's bot-films folder): the bot carried step 7's Germ onto the
   Grudge (resists it), 73-98% of hits shrugged off by scar, squads wiped
