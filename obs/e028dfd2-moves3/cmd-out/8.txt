@@ -1,0 +1,4 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+--- stderr ---
+Error: "league: step 6 of run 7 has no Hard planet"
+--- rc=1
