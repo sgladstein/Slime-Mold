@@ -5151,7 +5151,12 @@ mod tests {
         eprintln!("pinwheel: h3 still {:.3}, spun {:.3}; phase moved {turned:.2} rad in 3 s", mean(&still), mean(&spun));
         assert!(mean(&spun) > 1.6 * mean(&still) && mean(&spun) > 0.1, "three arms: h3 {:.3} spun against {:.3} still", mean(&spun), mean(&still));
         assert!(turned.abs() > 2.0, "and they turn: the phase moved {turned:.2} rad in 3 s");
-        assert!(turning > 0.5 * plain && plain > 5.0, "and it still walks: {turning:.1} cells turning against {plain:.1} plain");
+        // A third of a plain lump's pace since the bosses' pull went from
+        // 30 to 300 (12-02): the plain lump's walk doubled (11.5 to 21.5
+        // cells in 4 s), its arms' lean (`PIN_LEAN` x the pull) grew with
+        // it, and the turning lump still walks farther than it did (6.5
+        // to 8.5). The Roller rolls with its arms still anyway.
+        assert!(turning > 0.33 * plain && turning > 5.0 && plain > 5.0, "and it still walks: {turning:.1} cells turning against {plain:.1} plain");
     }
 
     #[test]
