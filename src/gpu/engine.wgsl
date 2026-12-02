@@ -937,7 +937,18 @@ const UNDER_TT: u32 = 0xFF00u;
 // nothing to watch; ordinary walkers wander and crowd, so a lump walks at
 // well under its step. About 28 cells a second at this, twice a hunter.
 const UNDER_PACE: f32 = 0.2;
+// A pouncer's ball in the air (`LUMP_HOME`, `fly`): its radius as a share
+// of the body's packed one (a crouched body takes off at about 0.65 of it,
+// so about 0.7 of its take-off size), and the share of the gap past it a
+// member closes each step.
+const BALL_R: f32 = 0.45;
+const BALL_RATE: f32 = 0.15;
 fn lump_word(lb: u32) -> u32 { if (lb == 0u) { return 0u; } return P.lumps[lb - 1u].armour; }
+// Slot k is a thrown member of a leaping lump (`LUMP_HOME`) in the air.
+fn home_flier(k: u32) -> bool {
+    let w = spec[k];
+    return lives(k) && ((w >> 9u) & 3u) == L_SPORE && (w & FLUNG) != 0u && (lump_word(lump_of(k)) & LUMP_HOME) != 0u;
+}
 // Slot k is a buried member travelling (as above).
 fn under_flier(k: u32) -> bool {
     let w = spec[k];
@@ -4873,13 +4884,37 @@ fn fly(@builtin(global_invocation_id) gid: vec3<u32>) {
         under_st = min(P.st * hs * UNDER_PACE, max(go, 0.25 * P.st * UNDER_PACE));
         if (length(v) > 1.0e-3) { h = atan2(v.y, v.x); } else { under_st = 0.0; }
     }
-    if (!under && flung && lh != 0u && (P.lumps[lh - 1u].armour & LUMP_HOME) != 0u && tt > 0u) {
-        let aim = P.lumps[lh - 1u].aim;
-        let ax = f32(aim & 0xFFFFu) + 0.5 - wk.x;
-        let ay = f32(aim >> 16u) + 0.5 - wk.y;
-        let al = sqrt(ax * ax + ay * ay);
-        if (al > 0.5) { h = atan2(ay, ax); }
-        pace = clamp(al / (f32(tt) * max(P.fling_st, 1.0e-3)), 0.0, 2.0);
+    // Since the owner's notes on the first cut (12-02 23:24Z: it "slowly
+    // shrinks into a ball across its entire flight ... it should shrink
+    // relatively quickly and not as small ... when it hits the ground go
+    // back to the full size"): each member heading for the aim had the
+    // body close on one point the whole way. Now the body's centre (its
+    // flying members counted, `lumpsum`) moves to the aim to arrive as the
+    // flight ends, each member keeping its place round it, and a member
+    // out past `BALL_R` of the body's packed radius is drawn in by
+    // `BALL_RATE` of the gap a step: a ball within a fifth of the flight,
+    // held to the landing. A member with its flight over that finds its
+    // cell full heads straight out from the centre, so the body lands
+    // spreading back to its full size, not as a streak on along its way.
+    if (!under && flung && lh != 0u && (P.lumps[lh - 1u].armour & LUMP_HOME) != 0u) {
+        let lc = lump_centre(lh - 1u);
+        if (lc.z > 0.0) {
+            let e = wk.xy - lc.xy;
+            let el = length(e);
+            if (tt > 0u) {
+                let aim = P.lumps[lh - 1u].aim;
+                let ap = vec2<f32>(f32(aim & 0xFFFFu) + 0.5, f32(aim >> 16u) + 0.5);
+                var sv = (ap - lc.xy) / f32(tt);
+                let ball = BALL_R * sqrt(lc.z / 3.14159265);
+                if (el > ball) { sv -= e / el * (el - ball) * BALL_RATE; }
+                let sl = length(sv);
+                if (sl > 1.0e-4) { h = atan2(sv.y, sv.x); }
+                pace = clamp(sl / max(P.fling_st, 1.0e-3), 0.0, 3.0);
+            } else {
+                if (el > 0.5) { h = atan2(e.y, e.x); }
+                pace = clamp(P.st / max(P.fling_st, 1.0e-3), 0.0, 1.0);
+            }
+        }
     }
     // It flies `spore_speed` x `step` ignoring the crowd, or, off the agar,
     // stays with a new heading. A spray droplet (`DOOM`) slows as it flies:
@@ -5525,7 +5560,9 @@ fn lumpsum(@builtin(global_invocation_id) gid: vec3<u32>) {
     let k = gid.x;
     // A buried member counts (`LUMP_UNDER`): its body keeps its centre
     // and count underground.
-    if (k >= P.n || !(ordinary(k) || under_flier(k))) { return; }
+    // So does a leaping one (`LUMP_HOME`), so the ball in the air flies
+    // round its own centre.
+    if (k >= P.n || !(ordinary(k) || under_flier(k) || home_flier(k))) { return; }
     let lb = lump_of(k);
     if (lb == 0u) { return; }
     let wk = walkers[k];

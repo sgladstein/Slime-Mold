@@ -1008,8 +1008,12 @@ the doc's order" (card 00:28Z):
    `open_ground` (walls' cells open). Rig: Wrecker rig + `boss_kind=8
    turret=120,140 turret=105,160 wall=150,112,150,168
    centre=185,130,4 at=35..38`. Scott 21:28Z, pouncer balls up in the
-   air: Leap/hop lumps carry `LUMP_HOME` (a flung member heads for the
-   lump's aim at a pace that lands it as its flight ends). Scott
+   air: Leap/hop lumps carry `LUMP_HOME`; round two (his 23:24Z notes:
+   shrank slowly, too small, no spring back) moves the flying body's
+   centre to the aim (`lumpsum` counts its fliers, `home_flier`), draws
+   members past `BALL_R` 0.45 of the packed radius in at `BALL_RATE`
+   0.15 a step, and sends a lander that finds its cell full straight out
+   from the centre. Scott
    21:39Z, burrower truly under: `big::LUMP_UNDER` on the buried lump;
    engine `fate` turns each ground member into a flung walker with its
    timer held at `UNDER_TT`, `fly` slides the body from its centre to
