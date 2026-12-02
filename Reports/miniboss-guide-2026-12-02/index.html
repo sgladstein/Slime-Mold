@@ -1,0 +1,164 @@
+<title>Mini-boss Field Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: a field guide, one plate per boss: header with its colour, text beside its moves, then a row of real-time clips. */
+:root{
+  --bg:#f3f1ec; --ink:#1f1b24; --mute:#5f5868; --line:#d9d3cc; --card:#fbfaf7; --gold:#b87a0e;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:Inter,ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#17141b;--ink:#ece8f1;--mute:#a59eb0;--line:#342e3c;--card:#1f1b25;--gold:#e0a63a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17141b;--ink:#ece8f1;--mute:#a59eb0;--line:#342e3c;--card:#1f1b25;--gold:#e0a63a;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-block:32px 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:2.4rem} h2{font-size:1.6rem} h3{font-size:1rem;margin-top:14px;text-transform:uppercase;letter-spacing:.06em;font-family:var(--mono);font-weight:400;color:var(--mute)}
+p,li{max-width:70ch}
+.lede{color:var(--mute);font-size:1.05rem;margin-top:10px}
+.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+nav.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+nav.jump a{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;font-size:.9rem;background:var(--card)}
+nav.jump a:focus-visible,nav.jump a:hover{border-color:var(--hue)}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--hue);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.tablewrap{overflow-x:auto;margin-top:12px}
+table.stats{border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:640px;width:100%;font-size:.92rem}
+table.stats th,table.stats td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.stats thead th{font-family:var(--mono);font-weight:400;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+table.stats td.note{color:var(--mute);font-size:.85rem}
+.boss{margin-top:44px;padding-top:22px;border-top:3px solid var(--hue)}
+.bosshead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+@media (max-width:760px){.bosshead{grid-template-columns:auto minmax(0,1fr)} .facts{grid-column:1/-1}}
+.swatch{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 38% 34%,rgba(255,255,255,.35),transparent 45%),var(--hue);box-shadow:0 0 0 3px var(--card),0 0 0 4px var(--line)}
+.was{font-family:var(--body);font-size:.95rem;font-weight:400;color:var(--mute)}
+.role{margin:4px 0 0;color:var(--mute)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0}
+.facts div{min-width:0} .facts dt{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)} .facts dd{margin:0;font-weight:600}
+.text{min-width:0}
+.moves{padding-left:18px;margin:8px 0} .moves li{margin:4px 0}
+.counter{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:16px}
+figure{margin:0;min-width:0}
+figure video{cursor:zoom-in;width:100%;height:auto;aspect-ratio:8/5;display:block;border-radius:6px;border:1px solid var(--line);background:#000;max-width:100%}
+figcaption{font-size:.86rem;color:var(--mute);margin-top:6px}
+.tag{font-family:var(--mono);font-size:.72rem;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
+figure.big{grid-column:1/-1} figure.big video{cursor:zoom-out}
+.method{margin-top:56px;font-size:.9rem;color:var(--mute)}
+.method code{font-family:var(--mono);font-size:.8rem;overflow-wrap:anywhere}
+@media (prefers-reduced-motion: reduce){figure video{} }
+</style>
+<div class="wrap">
+<p class="eyebrow">Plasmodia · enemy roster · 2 December 2026</p>
+<h1>Mini-boss Field Guide</h1>
+<p class="lede">Six mini-bosses can form out of the slime. Each one is a knot of the slime's own walkers, held together, tougher and harder-biting than the slime round it, with its own colour, its own close-up mark and its own move. Every move that can hurt you has a warning first: the boss's skin goes dark, its inner light dims and its edge glows hot. Break one and it drops a core.</p>
+<nav class="jump" aria-label="Bosses"><a href="#pouncer" style="--hue:#7838be"><span class="dot"></span>Pouncer</a> <a href="#roller" style="--hue:#1a2c78"><span class="dot"></span>Roller</a> <a href="#burrower" style="--hue:#7a1a24"><span class="dot"></span>Burrower</a> <a href="#siphon" style="--hue:#2a2236"><span class="dot"></span>Siphon</a> <a href="#herald" style="--hue:#8c8698"><span class="dot"></span>Herald</a> <a href="#mortar" style="--hue:#2a4a16"><span class="dot"></span>Mortar</a></nav>
+<p class="lede" style="font-size:.95rem">Every clip runs at the game&#39;s own 15 steps a second, in real time, and loops. Click one to see it full width.</p>
+
+<h2 style="margin-top:36px">What every mini-boss shares</h2>
+<p>Each one forms where the slime crowds at its front, just past your guns' reach, and clenches for 6 s before it sets off. Its strength is rolled as it forms, so two on the same planet can differ a lot; the ranges below run from the weakest to the strongest roll. Late in a planet, once the slime is under 60% of its peak, every new one rolls near the top. The numbers are a standard 12-planet run.</p>
+<div class="tablewrap"><table class="stats"><thead><tr><th></th><th>Planet 3</th><th>Planet 4</th><th>Planet 8</th><th>Planet 12</th><th>Note</th></tr></thead><tbody>
+<tr><th scope="row">Hits a member takes</th><td>7 to 12</td><td>8 to 13</td><td>11 to 14</td><td>13 to 15</td><td class="note">Ordinary slime takes 1. The Mortar takes half.</td></tr>
+<tr><th scope="row">Hits that glance off</th><td>9 to 22%</td><td>13 to 26%</td><td>31 to 44%</td><td>51 to 65%</td><td class="note">The boss's ward: these shots do nothing.</td></tr>
+<tr><th scope="row">Bite</th><td>3 to 4</td><td>3 to 5</td><td>4 to 6</td><td>5 to 7</td><td class="note">Each member touches a soldier as this many ordinary walkers.</td></tr>
+<tr><th scope="row">Pace</th><td>1.3 to 1.6x</td><td>1.4 to 1.6x</td><td>1.6 to 1.9x</td><td>1.9 to 2.1x</td><td class="note">Against ordinary slime's pace.</td></tr>
+<tr><th scope="row">Size (reach)</th><td>5.1 to 6.8</td><td>5.2 to 6.9</td><td>5.7 to 7.3</td><td>6.4 to 7.8</td><td class="note">Dish cells it gathers from; hundreds of walkers.</td></tr>
+<tr><th scope="row">Breaks up under</th><td>19%</td><td>19%</td><td>15%</td><td>12%</td><td class="note">Of the members it formed with.</td></tr>
+<tr><th scope="row">At once, at most</th><td>1</td><td>1</td><td>2</td><td>3</td><td class="note"></td></tr>
+<tr><th scope="row">A new chance about every</th><td>103 s</td><td>97 s</td><td>67 s</td><td>35 s</td><td class="note">First one about 57 s, 55 s, 43 s, 30 s in.</td></tr>
+</tbody></table></div>
+
+<section class="boss" id="pouncer" style="--hue:#7838be">
+<header class="bosshead"><span class="swatch" aria-hidden="true"></span><div><h2>Pouncer <span class="was">(the hunter before 12-02)</span></h2>
+<p class="role">Hunts your soldiers and leaps on them.</p></div>
+<dl class="facts"><div><dt>Colour</dt><dd>violet</dd></div><div><dt>From</dt><dd>planet 3</dd></div><div><dt>Close-up mark</dt><dd>Chitin plates</dd></div></dl></header>
+<div class="cols"><div class="text"><p>The Pouncer is the plain killer. It forms at the slime's front, picks the soldier who is easiest to catch (a builder, a pump guard, a straggler rather than the middle of the blob) and walks at it. A little past your guns' reach, with a clear line, it stops, crouches flat and then throws its whole body at the spot that soldier stood on. It lands biting, eats into the squad, and does it again eight seconds later.</p>
+<h3>What it does</h3><ul class="moves"><li><b>Stalks the lone soldier.</b> Its target is the soldier with the fewest guns covering them, and it keeps that target unless another becomes clearly easier.</li>
+<li><b>Crouch (the warning).</b> 1.5 s pressed flat where it stands: its skin goes dark, its inner light dims and its edge glows hot violet.</li>
+<li><b>Leap.</b> The whole body flies at where the target stood when the crouch began, then bites on landing. Again every 8 s.</li>
+<li><b>Lunge.</b> While it hunts, every 5 s it surges for 1 s at twice its pull and pace.</li>
+<li><b>Falls back to feed.</b> Shot under half its size, it runs from the squad for up to 10 s and regrows from the slime round it (once on planets 3 to 7, twice from planet 8).</li>
+<li><b>Goes round a big army.</b> Late in a planet against a full army, it skips the squad's front and goes for a building or pump out of the guns' reach, or the squad's far side.</li></ul>
+<p class="counter"><b>How to beat it:</b> Move the squad while it crouches: it lands where you were, not where you are. Spread soldiers out so one leap can't land on many.</p></div></div>
+<div class="clips"><figure><video src="pouncer-1.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 6 · on the boss · 0:23-0:32</span> It walks in from the slime&#x27;s front toward the squad (off screen, lower left). At 0:30 it crouches: its skin darkens, its core dims and its edge glows hot violet.</figcaption></figure>
+<figure><video src="pouncer-2.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 12 · on the boss · 0:28-0:33</span> The 1.5 s crouch up close, then the whole body lifts off and flies, casting a shadow on the ground.</figcaption></figure>
+<figure><video src="pouncer-3.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 5 · fixed on the fight · 0:29-0:41</span> The leap at 0:32 lands on the squad two seconds later. It bites on landing and a soldier falls at 0:34, then another at 0:39.</figcaption></figure></div>
+</section><section class="boss" id="roller" style="--hue:#1a2c78">
+<header class="bosshead"><span class="swatch" aria-hidden="true"></span><div><h2>Roller <span class="was">(the pinwheel before 12-02)</span></h2>
+<p class="role">Winds up, then rolls straight through your squad.</p></div>
+<dl class="facts"><div><dt>Colour</dt><dd>cobalt</dd></div><div><dt>From</dt><dd>planet 4</dd></div><div><dt>Close-up mark</dt><dd>A lit hub at its centre</dd></div></dl></header>
+<div class="cols"><div class="text"><p>The Roller is a hunter whose body gathers into three arms that turn about its centre. Near its prey, with a clear line, it stops and winds up for two seconds, arms turning, then rolls in a straight line through where the soldier stood and 20 cells past, at three times its pace, sweeping whatever its arms cross. Its front edge glows while it rolls, so you can see which way it is coming.</p>
+<h3>What it does</h3><ul class="moves"><li><b>Arms.</b> Three arms turning a fifth of a turn a second, only within 45 cells of its prey (further out it walks as one body).</li>
+<li><b>Wind-up (the warning).</b> 2 s turning on the spot, clenched, dark skin and a hot rim.</li>
+<li><b>Roll.</b> Straight through the target's spot and 20 cells on, at 3x pace, for up to 2.5 s. Again every 8 s.</li>
+<li><b>Stalks, falls back, goes round.</b> Like the Pouncer, it picks the least-guarded soldier, runs to regrow when shot under half, and late against a full army goes round the squad's front.</li></ul>
+<p class="counter"><b>How to beat it:</b> Step sideways during the wind-up. The roll is a straight line and can't turn once it starts.</p></div></div>
+<div class="clips"><figure><video src="roller-1.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 6 · on the boss · 0:23-0:33</span> It walks in as one body. Near its prey its arms open and turn, and at 0:30 it stops to wind up.</figcaption></figure>
+<figure><video src="roller-2.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 12 · on the boss · 0:29-0:35</span> The 2 s wind-up: arms turning, dark skin, hot rim. Then it rolls off toward the squad with its front edge lit.</figcaption></figure>
+<figure><video src="roller-3.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 5 · fixed on the fight · 0:29-0:40</span> The roll crosses about 60 units in two seconds and runs into the squad. Soldiers fall at 0:35 and 0:39, and the squad shoots it apart as it sits on them.</figcaption></figure></div>
+</section><section class="boss" id="burrower" style="--hue:#7a1a24">
+<header class="bosshead"><span class="swatch" aria-hidden="true"></span><div><h2>Burrower <span class="was">(the sapper before 12-02)</span></h2>
+<p class="role">Sneaks under the slime to your walls, buildings or squad.</p></div>
+<dl class="facts"><div><dt>Colour</dt><dd>ember</dd></div><div><dt>From</dt><dd>planet 3</dd></div><div><dt>Close-up mark</dt><dd>Dark segment bands</dd></div></dl></header>
+<div class="cols"><div class="text"><p>The Burrower goes for what you have built: a wall, a turret, a pump. With nothing built it goes for the squad. Far from its goal it dives: it shrinks into a small seed of its own colour at its leading edge, lets the rest of its body go as ordinary slime, and races through the slime at three times its pace. Close to its goal it rises, takes in the slime round it back up to the size it dived at, and presses in.</p>
+<h3>What it does</h3><ul class="moves"><li><b>Dive.</b> Keeps 15% of itself as a seed and drops the rest. The seed shows under the slime as a dark rust stain under a glossy gold film.</li>
+<li><b>Race.</b> The seed moves at 3x pace and is small enough to slip past rock and walls that would stop a big body.</li>
+<li><b>Rise.</b> Within 8 cells of its goal (or after 10 s under), it regrows to its dive size from the slime around it, colour flooding back up.</li>
+<li><b>Press.</b> Full-size again, it bites into the wall, building or soldiers.</li></ul>
+<p class="counter"><b>How to beat it:</b> Catch the seed: it is a tenth of the boss and dies to any hit. Or burn the slime where it will rise, so it comes up small.</p></div></div>
+<div class="clips"><figure><video src="burrower-1.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 6 · on the boss · 0:21-0:34</span> At 0:23 it dives: the big ember body lets go and a small seed races off under the slime. At 0:33 it rises back to full size near the squad.</figcaption></figure>
+<figure><video src="burrower-2.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 12 · on the boss · 0:22-0:29</span> The dive up close, in a second run of the same game. Here the seed thinned out as it raced and broke on its own at 0:29, untouched, dropping its core (the red gem). See the notes at the end.</figcaption></figure>
+<figure><video src="burrower-3.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 6 · on the boss · 0:33-0:44</span> Risen at 0:33, it walks into the squad at 0:38 and a soldier falls at 0:43.</figcaption></figure></div>
+</section><section class="boss" id="siphon" style="--hue:#2a2236">
+<header class="bosshead"><span class="swatch" aria-hidden="true"></span><div><h2>Siphon <span class="was">(the leech before 12-02)</span></h2>
+<p class="role">Steals your pump's income from a distance.</p></div>
+<dl class="facts"><div><dt>Colour</dt><dd>ink</dd></div><div><dt>From</dt><dd>planet 3</dd></div><div><dt>Close-up mark</dt><dd>Veins</dd></div></dl></header>
+<div class="cols"><div class="text"><p>The Siphon goes for a pump. It stops short of it, within 30 cells on a clear line, and throws a tendril of a quarter of its body down the line in four bands that land round the pump. While enough of the tendril holds on, the pump's pay goes into the Siphon instead of your bank.</p>
+<h3>What it does</h3><ul class="moves"><li><b>Tendril.</b> A quarter of its body, thrown in four bands that ring the pump.</li>
+<li><b>Theft.</b> While at least 6 of the tendril's walkers hold round the pump, the pump's pay goes to the Siphon.</li>
+<li><b>Re-throw.</b> Shoot the tendril below that and the theft stops; it throws again 6 s later. It lets go when the pump is gone.</li>
+<li><b>No room to throw.</b> If the slime already has its most bosses and shells out, it walks up and sits on the pump as a ring.</li></ul>
+<p class="counter"><b>How to beat it:</b> Shoot the tendril to cut it, then kill the Siphon itself during the 6 s it needs to throw again.</p></div></div>
+<div class="clips"><figure><video src="siphon-1.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 6 · on the boss · 0:46-0:58</span> It walks down to the pump and throws its tendril at 0:53. From then the pump&#x27;s pay goes into the Siphon: 30 stolen at 0:53, 314 by 1:00.</figcaption></figure>
+<figure><video src="siphon-2.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 12 · on the boss · 0:50-0:58</span> The throw up close: a quarter of its body flies down the line in bands and wraps the pump in a pale sheet.</figcaption></figure>
+<figure><video src="siphon-3.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 8 · fixed on the pump · 0:51-1:04</span> The tendril holds the pump while the two soldiers guarding it are worn down. One falls at 1:04 and the other a second later; the Siphon has stolen 476 by then.</figcaption></figure></div>
+</section><section class="boss" id="herald" style="--hue:#8c8698">
+<header class="bosshead"><span class="swatch" aria-hidden="true"></span><div><h2>Herald <span class="was">(the wanderer before 12-02)</span></h2>
+<p class="role">Crosses the map and sends waves of slime at your soldiers.</p></div>
+<dl class="facts"><div><dt>Colour</dt><dd>bone</dd></div><div><dt>From</dt><dd>planet 3</dd></div><div><dt>Close-up mark</dt><dd>Rings round its heart, running to both ends of a long body</dd></div></dl></header>
+<div class="cols"><div class="text"><p>The Herald is a walker, not a fighter. It heads for a fresh crystal at least 40 cells away, roots there for 15 s to eat and grow, then sets off again. As it passes your squad, every six seconds the ordinary slime between it and your nearest soldier swells for a second and then surges at that soldier in the Herald's pale colour, biting like the Herald, for four seconds before it settles back. Kill the Herald and the waves stop.</p>
+<h3>What it does</h3><ul class="moves"><li><b>Wander.</b> To a crystal with at least half its charge left, 40 or more cells off; it roots there 15 s and takes in the slime around it (up to twice its reach).</li>
+<li><b>Swell (the warning).</b> 1 s before each wave the slime that will surge swells and darkens.</li>
+<li><b>Surge.</b> Every 6 s with a soldier within 60 cells: up to 35% of its own size in ordinary slime, from within 25 cells of the halfway point, rushes that soldier at 2x pace for 4 s with the Herald's bite.</li>
+<li><b>Waves stop with it.</b> The surge is borrowed slime; once the Herald dies nothing sends it.</li></ul>
+<p class="counter"><b>How to beat it:</b> Kill the Herald itself, not the waves. It is not a hunter and keeps walking to its crystal, so cut it off on the way.</p></div></div>
+<div class="clips"><figure><video src="herald-1.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 6 · on the boss · 0:26-0:41</span> It walks to a fresh crystal that happens to sit right beside the squad, and roots there. The squad shoots it the whole time it sits.</figcaption></figure>
+<figure><video src="herald-2.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 12 · on the boss · 0:33-0:44</span> Rooted, up close: the rings round its heart. Around 0:38 its skin darkens and its edge glows before a surge.</figcaption></figure>
+<figure><video src="herald-3.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 4 · fixed · 0:21-0:30</span> Its first surge at 0:25, before it reached the squad: 52 walkers of ordinary slime stream from the Herald (top) to the nearest soldier (lower left) in its pale colour, and that soldier falls by 0:27.</figcaption></figure></div>
+</section><section class="boss" id="mortar" style="--hue:#2a4a16">
+<header class="bosshead"><span class="swatch" aria-hidden="true"></span><div><h2>Mortar</h2>
+<p class="role">Sits outside your guns and shells your squad.</p></div>
+<dl class="facts"><div><dt>Colour</dt><dd>moss</dd></div><div><dt>From</dt><dd>planet 4</dd></div><div><dt>Close-up mark</dt><dd>A glowing vent in a dark crater</dd></div></dl></header>
+<div class="cols"><div class="text"><p>The Mortar is artillery. It forms just outside your guns' reach, settles, and every five seconds throws a ring of its own slime at the nearest soldier or building it can reach (within your guns' reach plus 30 cells). It aims where a walking soldier will be when the shell lands. The ring comes down round the target and stays the Mortar's own for eight seconds, with its bite and armour, before it melts back into the slime. It does not walk once it has settled, and it takes half the hits a member that other bosses do: strong from afar, weak up close.</p>
+<h3>What it does</h3><ul class="moves"><li><b>Settle.</b> Walks to a spot just outside the guns, then sits.</li>
+<li><b>Swell (the warning).</b> 1 s before each throw its vent brightens and its skin darkens.</li>
+<li><b>Shell.</b> A ring 1.5 cells thick from just outside its body, thrown at the target's spot a second ahead. Every 5 s.</li>
+<li><b>Shell lives on.</b> 8 s as the Mortar's own slime round the target, then it is let go.</li>
+<li><b>Late threat.</b> Late in a planet against a big army, Mortars become more likely, so the threat lands as shells.</li></ul>
+<p class="counter"><b>How to beat it:</b> Charge it. It has half the toughness of other bosses and can't move away. Don't stand still in a crowd while it is throwing.</p></div></div>
+<div class="clips"><figure><video src="mortar-1.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 6 · on the boss · 0:33-0:45</span> It settles at 0:34 and throws every 5 s (0:35, 0:40, 0:45). Each throw is the outer ring of its body flying off.</figcaption></figure>
+<figure><video src="mortar-2.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 12 · on the boss · 0:33-0:42</span> Up close: the glowing vent in its dark crater, brightening before each throw.</figcaption></figure>
+<figure><video src="mortar-3.mp4" autoplay muted loop playsinline preload="auto" width="800" height="500"></video><figcaption><span class="tag">Zoom 4 · fixed · 0:33-0:48 · a bug</span> The shells should land round the squad (lower left). On today&#x27;s build they fly up and right over the slime&#x27;s own body instead, about 100 units from their target. Sent to the behaviour thread.</figcaption></figure></div>
+</section>
+
+<div class="method"><h3>Notes from filming</h3>
+<ul>
+<li><b>The Mortar's shells miss.</b> On today's build its shells fly away from their target (third Mortar clip). The game's log puts the thrown ring a median 96 to 139 units from the soldier it was aimed at. The Pouncer's leap uses the same throw and lands fine, so it is likely the shell's steering after it leaves. Sent to the thread that owns mini-boss behaviour.</li>
+<li><b>The Burrower's seed can fizzle.</b> As it races, the seed sheds walkers: 405 to 78 to 12 to 6 in five seconds. In one run it rose and bit the squad, in another (same game, a different camera) it ran out and broke on its own. Also sent to the behaviour thread.</li>
+<li><b>A bot squad on planet 2 or later is wiped in under half a minute</b> on today's build from a bare start, which is why these were filmed on planet 1's map.</li>
+</ul></div>
+<div class="method"><h3>How these were filmed</h3>
+<p>Every clip is one frame per game step (15 a second), played back in real time and looping. On today's build a bot squad on a bare planet 2 or later start is wiped in under half a minute, so the clips are on planet 1's map with planet 4's mini-boss rules switched on, a bot squad of 6 to 10 playing. Each boss kind is forced (<code>set=boss_kind=N</code>). Software rendering, no GPU: what you see is the game's own picture, not its frame rate.</p>
+<p>Source and clips: <code>Reports/miniboss-guide-2026-12-02/</code>.</p></div>
+</div>
+<script>document.querySelectorAll('figure video').forEach(v=>v.addEventListener('click',()=>v.parentElement.classList.toggle('big')));</script>
