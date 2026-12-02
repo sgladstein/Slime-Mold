@@ -71,4 +71,13 @@
 # P(won) - P(lost) over 60 s (96a29635, Attack 25%) did no better: won 3,
 # wiped 20, the squad lasting longer than without in 8 and shorter in 16.
 # Curve arm `learn` puts them back.
-bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1
+# Then (the bot thread, 2026-12-02): kite while falling back
+# (fallkite=0.7). The fall back walks home and stands, and keep distance
+# only re-plans walks, so slime that followed the squad home met it
+# standing (a forced fall back from a step 5 Hard save lost 8 of 9 in 20 s).
+# Drill kite1 (27 moments of steps 5-8 Hard): soldiers lost by +30 s,
+# fallback 3.88, with kiting at 0.7 of range 2.65 (better in 19 moments,
+# worse in 2). Kiting all the time (kite=0.7, capped curve ff5b77cc) kept
+# the squad longer (14 cells to 9) but cut less slime (20 to 9) and won no
+# more (5 to 5), so it kites only falling back. Curve arm `nofallkite`.
+bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7
