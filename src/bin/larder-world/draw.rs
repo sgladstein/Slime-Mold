@@ -598,13 +598,13 @@ pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
     const RATE_COLS: usize = 120;
     let secs = t.seconds.len();
     let per = secs.div_ceil(RATE_COLS).max(1);
-    let rate: Vec<[f32; 5]> = t
+    let rate: Vec<[f32; tally::CAUSES]> = t
         .seconds
         .chunks(per)
         .map(|ch| {
-            let mut v = [0.0f32; 5];
+            let mut v = [0.0f32; tally::CAUSES];
             for sec in ch {
-                for (k, n) in sec.kills.iter().enumerate().take(5) {
+                for (k, n) in sec.kills.iter().enumerate() {
                     v[k] += *n as f32;
                 }
             }
@@ -613,11 +613,8 @@ pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
         .collect();
     let total = t.total();
     let (fired, hits) = (t.fired(), t.hits());
-    let mut causes = [0u64; 5];
-    for (k, c) in causes.iter_mut().enumerate() {
-        *c = t.kills.get(k).copied().unwrap_or(0);
-    }
-    let top = (0..5).max_by_key(|&k| causes[k]).filter(|&k| causes[k] > 0);
+    let causes = t.kills;
+    let top = (0..tally::CAUSES).max_by_key(|&k| causes[k]).filter(|&k| causes[k] > 0);
     let lead = match top {
         Some(k) => format!(
             "{} shots, {} hits each; {} walkers killed, {:.0}% by {}.",
@@ -641,11 +638,10 @@ pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
         (format!("{:.1}", t.hp_lost / hp), "soldiers' worth of health lost".to_string()),
     ];
     // A shot's kills are its strikes' and its bursts' (the review,
-    // 2026-12-02: strikes alone made a Blast shot look weak). Bursts are
-    // counted by payload over the planet, so each payload's go to the
-    // first squad and slot that casts it, as the gun range's panel credits
-    // them within one gun.
-    let mut credited: Vec<slime_mould::mould::rounds::Card> = Vec::new();
+    // 2026-12-02: strikes alone made a Blast shot look weak), each pop
+    // credited to the squad and slot that let it out (`Pop::by`, the
+    // review's E; before, a payload's bursts went to the first squad and
+    // slot casting it, turrets' and devices' too).
     let squads = t
         .squads
         .iter()
@@ -654,13 +650,11 @@ pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
         .map(|(q, sq)| {
             let casts = g.rounds.casts_of(g, q);
             let cards = g.rounds.cards_of(g, q);
-            let bursts: Vec<(slime_mould::mould::rounds::Card, u32)> = t.bursts.iter().filter(|(p, _)| !credited.contains(p)).map(|&(p, k)| (p, u32::try_from(k).unwrap_or(u32::MAX))).collect();
-            credited.extend(casts.iter().map(|c| c.payload));
             let rows = sq
                 .iter()
                 .enumerate()
-                .filter(|(_, c)| c.fired > 0 || c.kills > 0)
-                .map(|(c, x)| ShotsRow { name: super::rangebox::cast_name(&casts, &cards, c), ink: slime_mould::world::ui::shot_ink(c), fired: x.fired, hits: x.hits, kills: x.kills + u64::from(super::rangebox::burst_of_slot(&casts, &bursts, c)), flight: x.mean_flight() })
+                .filter(|(_, c)| c.fired > 0 || c.kills > 0 || c.bursts > 0)
+                .map(|(c, x)| ShotsRow { name: super::rangebox::cast_name(&casts, &cards, c), ink: slime_mould::world::ui::shot_ink(c), fired: x.fired, hits: x.hits, kills: x.kills + x.bursts, flight: x.mean_flight() })
                 .collect();
             ShotsSquad { name: format!("Squad {} · {}", q + 1, capital(&g.gun(q).title())), rows }
         })

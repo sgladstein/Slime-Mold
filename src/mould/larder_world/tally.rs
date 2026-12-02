@@ -18,7 +18,7 @@
 //! so fire is one cause, not a fused shot's.
 
 use super::{Game, World};
-use crate::mould::rounds::{Card, MAX_SLOTS, PIECE};
+use crate::mould::rounds::{Card, PopBy, MAX_SLOTS, PIECE};
 
 /// What killed a walker.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,15 +33,20 @@ pub enum Cause {
     Fire,
     /// Turrets' bullets and casts (`Game::turret_killed`).
     Turret,
+    /// The devices: the kit's own bangs (`Kit::killed`, which
+    /// `Game::killed` leaves out) and their cards' casts
+    /// (`Rounds::device_killed`; in Burst until the review's E,
+    /// 2026-12-02).
+    Device,
     /// The rest of `Game::killed` (none today; a new kind of kill shows here
     /// until it is named).
     Other,
 }
 
-pub const CAUSES: usize = 5;
+pub const CAUSES: usize = 6;
 
 impl Cause {
-    pub const ALL: [Cause; CAUSES] = [Cause::Strike, Cause::Burst, Cause::Fire, Cause::Turret, Cause::Other];
+    pub const ALL: [Cause; CAUSES] = [Cause::Strike, Cause::Burst, Cause::Fire, Cause::Turret, Cause::Device, Cause::Other];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -49,6 +54,7 @@ impl Cause {
             Cause::Burst => "burst",
             Cause::Fire => "fire",
             Cause::Turret => "turret",
+            Cause::Device => "device",
             Cause::Other => "other",
         }
     }
@@ -127,6 +133,10 @@ pub struct CastTally {
     pub hits: u32,
     /// Walkers its strikes killed.
     pub kills: u64,
+    /// Walkers its casts' bursts killed (`Pop::by`, `Pop::slot`; the
+    /// review's E, 2026-12-02: before, a payload's bursts went to the
+    /// first slot casting it, a turret's and a device's too).
+    pub bursts: u64,
     /// The sum of the dish cells flown to each hit, for the mean.
     pub flight: f64,
 }
@@ -173,6 +183,8 @@ pub struct Second {
     pub cast_kills: [u32; CASTS],
     /// Burst kills by payload.
     pub burst_kills: Vec<(Card, u32)>,
+    /// Burst kills by cast slot (`Pop::slot`), a squad's pops only.
+    pub cast_bursts: [u32; CASTS],
     /// Walkers within `NEAR` of a squad, at the second's end.
     pub near: u32,
     /// Soldiers' health lost in it.
@@ -193,6 +205,9 @@ impl Second {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Last {
     killed: u32,
+    /// The kit's bangs (`Kit::killed`), outside `killed`.
+    kit_killed: usize,
+    device_killed: usize,
     fire_killed: u32,
     turret_killed: u32,
     rounds_killed: usize,
@@ -205,7 +220,7 @@ struct Last {
 impl Last {
     fn of<W: World>(g: &Game<W>) -> Last {
         let r = &g.rounds;
-        Last { killed: g.killed, fire_killed: g.fire_killed, turret_killed: g.turret_killed, rounds_killed: r.killed, rounds_burned: r.burned, held_own: r.held_own, gassed: r.gassed, flung: r.flung }
+        Last { killed: g.killed, kit_killed: g.kit.killed.iter().sum(), device_killed: r.device_killed, fire_killed: g.fire_killed, turret_killed: g.turret_killed, rounds_killed: r.killed, rounds_burned: r.burned, held_own: r.held_own, gassed: r.gassed, flung: r.flung }
     }
 
     /// Some counter is below `before`'s: the game's were replaced (a new
@@ -213,6 +228,8 @@ impl Last {
     /// and a difference would wrap.
     fn behind(&self, before: &Last) -> bool {
         self.killed < before.killed
+            || self.kit_killed < before.kit_killed
+            || self.device_killed < before.device_killed
             || self.fire_killed < before.fire_killed
             || self.turret_killed < before.turret_killed
             || self.rounds_killed < before.rounds_killed
@@ -436,22 +453,41 @@ impl FightTally {
         let burned = (now.rounds_burned - last.rounds_burned) as u32;
         // The turrets' casts are in `Rounds::killed` and `turret_killed`
         // both: they are the turrets'.
-        let burst = rounds.saturating_sub(burned).saturating_sub(turret.saturating_sub(turret_strike));
-        let all = now.killed - last.killed;
-        let other = all.saturating_sub(strike + burst + fire + turret);
-        for (c, k) in [(Cause::Strike, strike), (Cause::Burst, burst), (Cause::Fire, fire), (Cause::Turret, turret), (Cause::Other, other)] {
+        // The devices' casts are in `Rounds::killed` too, and the kit's
+        // bangs in neither it nor `Game::killed`.
+        let dev_cast = (now.device_killed - last.device_killed) as u32;
+        let device = dev_cast + (now.kit_killed - last.kit_killed) as u32;
+        let burst = rounds.saturating_sub(burned).saturating_sub(turret.saturating_sub(turret_strike)).saturating_sub(dev_cast);
+        let all = now.killed - last.killed + (now.kit_killed - last.kit_killed) as u32;
+        let other = all.saturating_sub(strike + burst + fire + turret + device);
+        for (c, k) in [(Cause::Strike, strike), (Cause::Burst, burst), (Cause::Fire, fire), (Cause::Turret, turret), (Cause::Device, device), (Cause::Other, other)] {
             self.kills[c as usize] += u64::from(k);
             self.now.kills[c as usize] += k;
         }
         if all > 0 && self.first_kill.is_none() {
             self.first_kill = Some(since);
         }
-        // Bursts by payload, each pop once its kills are in.
+        // Bursts by payload and by squad and slot, each pop once its kills
+        // are in; a turret's and a device's are their causes', not the
+        // squads' (the review's E).
         let tick = g.world.ticks();
         let pops = g.rounds.pops_since(self.pops_done);
         self.pops_done = self.pops_done.max(g.rounds.pops_gone);
         for p in pops.iter().take_while(|p| p.tick + POP_SETTLE <= tick) {
+            if matches!(p.by, PopBy::Turret | PopBy::Device) {
+                self.pops_done += 1;
+                continue;
+            }
             self.per_hit[BURSTS][kill_bin(p.killed as u32)] += 1;
+            if let PopBy::Squad(q) = p.by {
+                let (q, c) = (q as usize, (p.slot as usize).min(CASTS - 1));
+                if self.squads.len() <= q {
+                    self.squads.resize(q + 1, [CastTally::default(); CASTS]);
+                }
+                self.casts[c].bursts += p.killed as u64;
+                self.squads[q][c].bursts += p.killed as u64;
+                self.now.cast_bursts[c] += p.killed as u32;
+            }
             if p.killed > 0 {
                 match self.bursts.iter_mut().find(|(c, _)| *c == p.payload) {
                     Some(b) => b.1 += p.killed as u64,
@@ -553,6 +589,35 @@ mod tests {
         let hit_flights: u32 = t.flight[FlightEnd::Hit as usize].iter().sum();
         assert_eq!(hit_flights, t.hits());
         assert_eq!(t.per_hit[STRIKES].iter().sum::<u32>(), t.hits());
+        // The bursts by slot are the squad's own (the review's E): the
+        // Blast's slot holds them all, split by squad as the strikes are.
+        let by_slot: u64 = t.casts.iter().map(|c| c.bursts).sum();
+        let by_payload: u64 = t.bursts.iter().map(|b| b.1).sum();
+        assert_eq!(by_slot, by_payload, "every squad pop has its slot");
+        assert!(t.casts[1].bursts > 0 && t.casts[0].bursts == 0, "slot 1 casts the Blast: {:?}", t.casts.map(|c| c.bursts));
+        assert_eq!(t.squads.iter().map(|s| s[1].bursts).sum::<u64>(), t.casts[1].bursts);
+    }
+
+    /// A device's cards going off (a canister, a mine's cards) are the
+    /// Device cause, not a squad's burst (the review's E, 2026-12-02).
+    #[test]
+    fn a_devices_casts_are_its_own_not_a_squads() {
+        // As rounds.rs's `a_devices_and_a_sprayers_lone_cards_show`: the
+        // slime's core, three seconds in.
+        let mut g = Game::new(super::super::race_world(1, 2, 5_000), Rules::default(), 1);
+        for _ in 0..(g.rules.tps * 3) {
+            g.step();
+        }
+        let mut t = FightTally::new(&g);
+        let at = g.core;
+        g.with_rounds(|rd, g| rd.cast_device_at(g, at, &[Card::Blast]));
+        for _ in 0..(2 * g.rules.tps / g.rules.frame_ticks.max(1)) {
+            g.step();
+            t.observe(&g);
+        }
+        assert!(g.rounds.device_killed > 0, "the device's blast killed");
+        assert_eq!(t.kills_of(Cause::Device), g.rounds.device_killed as u64, "causes {:?}", t.kills);
+        assert!(t.bursts.is_empty() && t.casts.iter().all(|c| c.bursts == 0), "no squad's: {:?}", t.bursts);
     }
 
     /// The game's counters replaced mid-fight (H off a run puts in a new

@@ -1874,7 +1874,7 @@ mod tests {
         let mut g = small(1);
         let mut l = WorldListener::new(&g);
         let ear = whole(&g);
-        let pop = |payload: Card| Pop { burst: Burst { at: (20.0, 20.0), r: 4.0, kill: true, ..Burst::default() }, throw: None, payload, tick: 3, killed: 12, flung: 0, carried: false };
+        let pop = |payload: Card| Pop { burst: Burst { at: (20.0, 20.0), r: 4.0, kill: true, ..Burst::default() }, throw: None, payload, tick: 3, killed: 12, flung: 0, carried: false, by: crate::mould::rounds::PopBy::Squad(0), slot: 1 };
         let has = |c: &[SoundCmd], k: GrainKind| c.iter().any(|c| matches!(c, SoundCmd::Grain { kind, .. } | SoundCmd::Burst { kind, .. } if *kind == k));
         let mut pops = vec![pop(Card::Gas)];
         l.pops(&pops, 0);
