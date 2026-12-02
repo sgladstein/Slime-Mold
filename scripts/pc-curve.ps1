@@ -157,6 +157,10 @@ $ArmDials = @{
     # (births capped at what the held crystals feed, upkeep raised over it).
     # Needs a build with spring_hunger (lab branch at 738ad6b4c).
     "hunger"    = "mover=0"
+    # The same at K 1, where its food line meets the counted ceiling before
+    # that one's roof (at K 1.5 the line sat over a cut slime, so hunger
+    # never bit: steps 5-8 on 738ad6b4c played as main).
+    "hunger1"   = "mover=0"
 }
 # Arms that also set game keys (`gpu::set`, as on the game's command line),
 # after league= and decided=.
@@ -164,6 +168,7 @@ $ArmKeys = @{
     "counted" = "spring_auto=0"
     "food1"   = "spring_auto=1"
     "hunger"  = "spring_hunger=1"
+    "hunger1" = "spring_hunger=1 spring_auto=1"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{
