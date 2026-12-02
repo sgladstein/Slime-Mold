@@ -95,6 +95,68 @@
     ]
    },
    "loudness_before_match": -16.2
+  },
+  "theme": {
+   "layers": {
+    "calm": [
+     "tune",
+     "plucks",
+     "bass",
+     "extra"
+    ],
+    "build": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ],
+    "fight": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums"
+    ],
+    "peak": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ]
+   },
+   "loudness_before_match": -15.9
+  },
+  "riff": {
+   "layers": {
+    "calm": [
+     "tune",
+     "plucks",
+     "bass",
+     "extra"
+    ],
+    "build": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ],
+    "fight": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums"
+    ],
+    "peak": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ]
+   },
+   "loudness_before_match": -15.1
   }
  }
 }

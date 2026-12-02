@@ -69,6 +69,18 @@ to review). Plan doc: https://claude.ai/artifact/XbmTKA1YGoWprNaXwTtti2.
   `python3 mixer_stems.py OUT today hook lift` remakes them; `mixer/manifest.json`
   is the one the page was published with.
 
+**Mixer, version 2** (owner 12-02 15:29Z: "Let me know when all the updated
+music is up in the mixer"): all five versions (today, hook, lift, theme,
+riff; the last four with the square lead), plus two live switches in the
+page: **Pump** (bass, plucks and extras dip under each fight kick, depth 0.5
+on the bass and 0.3 on the others, 0.11 s release, scaled by the fight and
+big-fight weights) and **Lead echo and grit** (tanh drive 2 scaled back to
+the same RMS, then a ping-pong echo on the dotted 8th, 0.42 a repeat,
+darkened to 3.5 then 2.8 kHz). Switches save with the mix (`fx`) and with
+each mark. [cards.py](cards.py) renders the same changes offline as 8-bar
+A/B clips of the fight layer, loudness-matched at -19 LUFS (a first try at
+-16 was peak-capped and missed the match by up to 1 dB).
+
 **The game's music fixes** (from the integration review): the music's
 danger counts aim inside half the reach or slime on a soldier, off screen
 too; one layer at a time with hysteresis, changed only on bar lines (up next
