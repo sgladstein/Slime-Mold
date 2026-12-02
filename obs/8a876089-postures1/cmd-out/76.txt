@@ -1,0 +1,207 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+branch-save path=D:/slime-postures1-out/postures1/saves/7-18-fair/league-7-18-fair-180s.sav bytes=106142057 read_ms=219 at=180.0 plan=rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1,learn=0 depth=7 seed=18
+branch-view-cols s0_00,s0_01,s0_02,s0_03,s0_04,s0_05,s0_06,s0_10,s0_11,s0_12,s0_13,s0_14,s0_15,s0_16,s0_20,s0_21,s0_22,s0_23,s0_24,s0_25,s0_26,s0_30,s0_31,s0_32,s0_33,s0_34,s0_35,s0_36,s0_40,s0_41,s0_42,s0_43,s0_44,s0_45,s0_46,s0_50,s0_51,s0_52,s0_53,s0_54,s0_55,s0_56,s0_60,s0_61,s0_62,s0_63,s0_64,s0_65,s0_66,s1_00,s1_01,s1_02,s1_03,s1_04,s1_05,s1_06,s1_10,s1_11,s1_12,s1_13,s1_14,s1_15,s1_16,s1_20,s1_21,s1_22,s1_23,s1_24,s1_25,s1_26,s1_30,s1_31,s1_32,s1_33,s1_34,s1_35,s1_36,s1_40,s1_41,s1_42,s1_43,s1_44,s1_45,s1_46,s1_50,s1_51,s1_52,s1_53,s1_54,s1_55,s1_56,s1_60,s1_61,s1_62,s1_63,s1_64,s1_65,s1_66,s2_00,s2_01,s2_02,s2_03,s2_04,s2_05,s2_06,s2_10,s2_11,s2_12,s2_13,s2_14,s2_15,s2_16,s2_20,s2_21,s2_22,s2_23,s2_24,s2_25,s2_26,s2_30,s2_31,s2_32,s2_33,s2_34,s2_35,s2_36,s2_40,s2_41,s2_42,s2_43,s2_44,s2_45,s2_46,s2_50,s2_51,s2_52,s2_53,s2_54,s2_55,s2_56,s2_60,s2_61,s2_62,s2_63,s2_64,s2_65,s2_66,open_00,open_01,open_02,open_03,open_04,open_05,open_06,open_10,open_11,open_12,open_13,open_14,open_15,open_16,open_20,open_21,open_22,open_23,open_24,open_25,open_26,open_30,open_31,open_32,open_33,open_34,open_35,open_36,open_40,open_41,open_42,open_43,open_44,open_45,open_46,open_50,open_51,open_52,open_53,open_54,open_55,open_56,open_60,open_61,open_62,open_63,open_64,open_65,open_66,n,hp,hp_min,bitten,aiming,order,to_x,to_y,posture
+branch alt=- rep=0 at=180 horizon=60 how=lost secs=52.9 d_mould=685 killed=4399 soldiers_lost=15 buildings_lost=0 d_bank=146 income=547 mould30=20164 mould60=- mould120=- load_ms=327 wall=4.0
+branch-squad alt=- rep=0 at=180 n=14 hp=223 hurt=77.0/168.5/207.7 reach=7.4/11.8/14.3
+branch-obs alt=- rep=0 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=- rep=0 at=180 end=230,20892,72.4,,47.0,0.167,1,3.45,0,1,162,324,10.2,325,4,4,0,1.000,5,0,0,0,0,0,0,3,0,0,0,0,11,1,31,0,0,6,6,6,4,62,0,0,11,43,24,0,1,0,0,2,13,13,0,0,0,0,0,2,16,81,0,0,0,0,2,46,124,5,5715,2618432.0,13,485177,0.14
+branch-view alt=- rep=0 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=- rep=1 at=180 horizon=60 how=lost secs=52.0 d_mould=772 killed=4608 soldiers_lost=15 buildings_lost=0 d_bank=169 income=569 mould30=20112 mould60=- mould120=- load_ms=337 wall=4.3
+branch-squad alt=- rep=1 at=180 n=14 hp=223 hurt=65.7/127.8/177.3 reach=7.7/12.8/16.4
+branch-obs alt=- rep=1 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=- rep=1 at=180 end=230,20967,82.0,,51.8,0.167,1,3.45,0,1,201,888,11.1,356,4,4,0,1.000,5,0,0,0,0,0,0,164,0,0,1,1,0,33,27,0,2,26,15,1,12,2,0,1,27,71,8,3,10,0,0,5,14,391,2,0,0,0,2,0,134,29,0,0,0,0,9,343,192,0,5746,2608672.0,12,483369,0.22
+branch-view alt=- rep=1 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=- rep=2 at=180 horizon=60 how=open secs=60.0 d_mould=1042 killed=4876 soldiers_lost=14 buildings_lost=0 d_bank=-114 income=686 mould30=20127 mould60=21326 mould120=- load_ms=324 wall=4.8
+branch-squad alt=- rep=2 at=180 n=14 hp=223 hurt=53.0/121.5/162.4 reach=7.2/12.5/16.1
+branch-obs alt=- rep=2 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=- rep=2 at=180 end=235,20968,74.0,,46.8,0.200,2,3.45,0,1,66,295,12.0,39,4,4,0,1.000,5,0,0,0,0,0,0,45,0,0,2,3,3,0,67,0,1,20,4,0,4,35,0,0,3,24,14,16,19,0,0,0,1,16,1,0,0,0,0,0,25,209,0,0,0,0,1,84,306,28,5829,2657856.0,15,492482,0.21
+branch-view alt=- rep=2 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=expand:30 rep=0 at=180 horizon=60 how=lost secs=46.6 d_mould=267 killed=4645 soldiers_lost=15 buildings_lost=0 d_bank=111 income=511 mould30=19887 mould60=- mould120=- load_ms=320 wall=3.4
+branch-squad alt=force=expand:30 rep=0 at=180 n=14 hp=223 hurt=61.2/113.2/165.9 reach=7.5/12.9/16.9
+branch-obs alt=force=expand:30 rep=0 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=expand:30 rep=0 at=180 end=225,20495,85.0,,72.1,0.267,1,3.45,0,1,117,342,10.8,302,4,4,0,1.000,5,0,0,0,0,0,0,59,0,0,3,0,2,1,2,0,5,17,4,0,1,7,0,0,2,61,22,20,10,0,0,2,6,23,0,0,0,0,1,0,63,46,12,0,0,9,16,220,187,46,5692,2617632.0,12,485029,0.15
+branch-view alt=force=expand:30 rep=0 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=expand:30 rep=1 at=180 horizon=60 how=lost secs=53.9 d_mould=722 killed=4550 soldiers_lost=15 buildings_lost=0 d_bank=167 income=567 mould30=20164 mould60=- mould120=- load_ms=345 wall=2.9
+branch-squad alt=force=expand:30 rep=1 at=180 n=14 hp=223 hurt=54.3/114.4/172.4 reach=7.3/12.8/16.6
+branch-obs alt=force=expand:30 rep=1 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=expand:30 rep=1 at=180 end=230,20871,77.9,,51.7,0.233,1,3.45,0,1,178,334,10.3,335,4,4,0,1.000,5,0,0,0,0,0,0,61,0,0,0,0,3,2,86,0,0,9,12,3,5,98,0,0,14,45,19,1,1,0,0,4,18,35,2,1,0,0,0,6,25,14,0,0,0,0,0,56,40,0,5725,2624928.0,13,486381,0.31
+branch-view alt=force=expand:30 rep=1 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=expand:30 rep=2 at=180 horizon=60 how=lost secs=53.0 d_mould=891 killed=4146 soldiers_lost=15 buildings_lost=0 d_bank=147 income=547 mould30=20009 mould60=- mould120=- load_ms=324 wall=4.9
+branch-squad alt=force=expand:30 rep=2 at=180 n=14 hp=223 hurt=52.3/139.1/187.2 reach=8.0/13.2/16.8
+branch-obs alt=force=expand:30 rep=2 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=expand:30 rep=2 at=180 end=230,21037,74.9,,42.7,0.167,1,3.45,0,1,124,824,10.4,325,4,4,0,1.000,5,0,0,0,0,0,0,32,0,0,0,0,0,1,13,0,0,7,19,1,4,11,0,0,8,38,20,3,3,0,0,1,11,261,183,0,0,0,0,2,20,59,2,0,0,0,10,47,149,0,5715,2591168.0,12,480125,0.15
+branch-view alt=force=expand:30 rep=2 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=fortify:30 rep=0 at=180 horizon=60 how=lost secs=52.9 d_mould=862 killed=3859 soldiers_lost=15 buildings_lost=0 d_bank=148 income=555 mould30=20066 mould60=- mould120=- load_ms=325 wall=4.3
+branch-squad alt=force=fortify:30 rep=0 at=180 n=14 hp=223 hurt=62.7/116.1/129.1 reach=7.6/13.0/16.9
+branch-obs alt=force=fortify:30 rep=0 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=fortify:30 rep=0 at=180 end=230,21058,65.7,,32.8,0.100,5,3.45,0,1,94,234,10.6,322,4,4,0,1.000,5,0,0,0,0,0,0,2,0,0,0,0,3,4,91,0,0,5,5,3,4,12,0,0,6,6,32,26,5,0,0,5,5,17,2,0,0,0,0,1,3,12,763,0,0,1,35,72,518,10,5719,2603136.0,12,482343,1.34
+branch-view alt=force=fortify:30 rep=0 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=fortify:30 rep=1 at=180 horizon=60 how=open secs=60.0 d_mould=1096 killed=3799 soldiers_lost=14 buildings_lost=0 d_bank=-176 income=626 mould30=20242 mould60=21380 mould120=- load_ms=325 wall=4.6
+branch-squad alt=force=fortify:30 rep=1 at=180 n=14 hp=223 hurt=60.8/117.6/147.1 reach=7.6/12.7/16.1
+branch-obs alt=force=fortify:30 rep=1 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=fortify:30 rep=1 at=180 end=235,21029,51.0,,26.9,0.167,1,3.45,0,1,240,737,10.7,383,4,4,0,1.000,5,0,0,0,0,0,0,0,0,0,1,0,4,0,39,0,0,20,34,0,1,9,0,0,13,116,104,9,1,0,0,0,16,226,1,0,0,0,0,3,3,29,0,0,0,0,4,109,470,2,5775,2656128.0,15,492162,0.51
+branch-view alt=force=fortify:30 rep=1 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=fortify:30 rep=2 at=180 horizon=60 how=open secs=60.0 d_mould=1449 killed=3989 soldiers_lost=14 buildings_lost=0 d_bank=199 income=599 mould30=20246 mould60=21733 mould120=- load_ms=328 wall=4.7
+branch-squad alt=force=fortify:30 rep=2 at=180 n=14 hp=223 hurt=50.7/102.0/127.8 reach=8.1/13.5/17.1
+branch-obs alt=force=fortify:30 rep=2 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=fortify:30 rep=2 at=180 end=235,21399,68.0,,26.9,0.100,3,3.45,0,1,555,775,10.0,358,4,4,0,1.000,5,0,0,0,0,0,0,0,0,0,0,1,4,3,1,0,0,17,28,5,0,0,0,0,3,28,141,0,4,0,0,0,68,213,7,0,0,0,0,1,0,18,10,0,0,0,14,75,499,26,5748,2637312.0,14,488676,0.85
+branch-view alt=force=fortify:30 rep=2 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=harvest:30 rep=0 at=180 horizon=60 how=lost secs=53.3 d_mould=854 killed=4909 soldiers_lost=15 buildings_lost=0 d_bank=195 income=595 mould30=20010 mould60=- mould120=- load_ms=327 wall=4.3
+branch-squad alt=force=harvest:30 rep=0 at=180 n=14 hp=223 hurt=61.0/154.6/196.6 reach=8.3/13.3/16.6
+branch-obs alt=force=harvest:30 rep=0 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=harvest:30 rep=0 at=180 end=230,20933,91.5,,62.7,0.167,1,3.45,0,1,91,952,10.3,369,4,4,0,1.000,5,0,0,0,0,0,0,101,0,0,0,0,2,1,103,0,0,3,4,0,1,34,0,0,5,28,25,8,4,0,0,1,3,193,157,0,0,0,0,1,10,153,5,0,0,1,28,60,313,0,5759,2611104.0,12,483819,0.16
+branch-view alt=force=harvest:30 rep=0 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=harvest:30 rep=1 at=180 horizon=60 how=open secs=60.0 d_mould=948 killed=5013 soldiers_lost=14 buildings_lost=0 d_bank=-28 income=772 mould30=20076 mould60=21232 mould120=- load_ms=329 wall=4.9
+branch-squad alt=force=harvest:30 rep=1 at=180 n=14 hp=223 hurt=52.6/118.4/142.5 reach=7.7/13.3/17.2
+branch-obs alt=force=harvest:30 rep=1 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=harvest:30 rep=1 at=180 end=235,20956,79.6,,51.5,0.200,2,3.45,0,1,70,247,13.3,125,4,4,0,1.000,5,0,0,0,0,0,0,13,0,0,0,3,35,2,83,0,0,7,15,0,4,17,0,0,4,20,13,21,28,0,0,0,6,12,2,1,0,0,0,0,9,32,0,0,0,8,30,33,185,4,5915,2572928.0,11,476746,1.53
+branch-view alt=force=harvest:30 rep=1 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=harvest:30 rep=2 at=180 horizon=60 how=lost secs=53.5 d_mould=632 killed=4781 soldiers_lost=15 buildings_lost=0 d_bank=-188 income=612 mould30=19993 mould60=- mould120=- load_ms=330 wall=4.4
+branch-squad alt=force=harvest:30 rep=2 at=180 n=14 hp=223 hurt=60.1/117.2/175.6 reach=7.6/12.8/16.4
+branch-obs alt=force=harvest:30 rep=2 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=harvest:30 rep=2 at=180 end=230,20746,80.6,,55.4,0.167,1,3.45,0,1,92,911,10.7,385,4,4,0,1.000,5,0,0,0,0,0,0,99,0,0,0,0,3,2,38,0,0,4,10,0,0,2,0,0,7,36,20,5,0,0,0,1,3,148,172,0,0,0,0,2,17,136,10,0,0,0,22,109,349,0,5775,2617632.0,12,485029,0.25
+branch-view alt=force=harvest:30 rep=2 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=attack:30 rep=0 at=180 horizon=60 how=lost secs=54.8 d_mould=763 killed=4782 soldiers_lost=15 buildings_lost=0 d_bank=-150 income=650 mould30=20104 mould60=- mould120=- load_ms=328 wall=4.6
+branch-squad alt=force=attack:30 rep=0 at=180 n=14 hp=223 hurt=57.5/103.4/144.8 reach=7.7/13.4/17.9
+branch-obs alt=force=attack:30 rep=0 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=attack:30 rep=0 at=180 end=230,20921,83.8,,58.9,0.267,2,3.45,0,1,128,254,12.9,11,4,4,0,1.000,5,0,0,0,0,0,0,87,0,0,0,1,2,6,47,0,0,5,6,0,4,8,0,0,5,57,20,4,1,0,0,0,10,20,2,0,0,0,0,3,24,15,0,0,0,0,41,15,114,0,5801,2624928.0,13,486381,0.24
+branch-view alt=force=attack:30 rep=0 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=attack:30 rep=1 at=180 horizon=60 how=lost secs=52.9 d_mould=475 killed=4920 soldiers_lost=15 buildings_lost=0 d_bank=202 income=602 mould30=19903 mould60=- mould120=- load_ms=326 wall=4.6
+branch-squad alt=force=attack:30 rep=1 at=180 n=14 hp=223 hurt=58.2/137.0/179.9 reach=7.7/12.9/17.1
+branch-obs alt=force=attack:30 rep=1 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=attack:30 rep=1 at=180 end=230,20641,82.2,,58.1,0.233,1,3.45,1,1,143,354,10.6,381,4,4,0,1.000,5,0,0,0,0,0,0,87,0,0,0,1,2,0,59,0,0,3,13,0,0,1,0,0,15,52,27,4,2,0,0,1,5,31,0,0,0,0,0,1,15,89,0,0,0,2,46,63,293,0,5771,2600192.0,12,481797,0.18
+branch-view alt=force=attack:30 rep=1 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=attack:30 rep=2 at=180 horizon=60 how=lost secs=54.3 d_mould=609 killed=4780 soldiers_lost=15 buildings_lost=0 d_bank=179 income=579 mould30=20000 mould60=- mould120=- load_ms=328 wall=4.6
+branch-squad alt=force=attack:30 rep=2 at=180 n=14 hp=223 hurt=55.6/142.9/192.1 reach=7.9/12.9/16.2
+branch-obs alt=force=attack:30 rep=2 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=attack:30 rep=2 at=180 end=230,20760,83.2,,57.9,0.167,1,3.45,0,1,140,380,9.6,338,4,4,0,1.000,5,0,0,0,0,0,0,83,0,0,0,0,1,0,95,0,0,3,17,1,0,9,0,0,12,42,52,11,1,0,0,0,2,16,0,0,0,0,0,1,11,83,0,0,0,4,13,198,508,0,5728,2607648.0,12,483179,0.25
+branch-view alt=force=attack:30 rep=2 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=fallback:30 rep=0 at=180 horizon=60 how=lost secs=44.9 d_mould=367 killed=4234 soldiers_lost=15 buildings_lost=0 d_bank=76 income=476 mould30=20033 mould60=- mould120=- load_ms=327 wall=3.8
+branch-squad alt=force=fallback:30 rep=0 at=180 n=14 hp=223 hurt=67.2/153.5/209.2 reach=8.0/12.8/15.4
+branch-obs alt=force=fallback:30 rep=0 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=fallback:30 rep=0 at=180 end=220,20509,98.1,,82.2,0.267,1,3.45,0,1,146,315,10.5,236,4,4,0,1.000,5,0,0,0,0,0,0,181,0,0,0,0,42,65,15,0,0,14,15,0,2,65,0,0,16,45,19,4,2,0,0,0,12,4,1,0,0,0,0,3,8,19,6,0,0,4,90,15,64,38,5626,2576192.0,11,477350,0.37
+branch-view alt=force=fallback:30 rep=0 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=fallback:30 rep=1 at=180 horizon=60 how=open secs=60.0 d_mould=1142 killed=4653 soldiers_lost=14 buildings_lost=0 d_bank=-140 income=660 mould30=20130 mould60=21426 mould120=- load_ms=319 wall=4.8
+branch-squad alt=force=fallback:30 rep=1 at=180 n=14 hp=223 hurt=66.4/112.9/148.1 reach=7.6/13.3/17.7
+branch-obs alt=force=fallback:30 rep=1 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=fallback:30 rep=1 at=180 end=235,21142,76.4,,40.0,0.167,2,3.45,0,1,138,475,11.2,14,4,4,0,1.000,5,0,0,0,0,0,0,0,0,0,0,0,4,2,58,0,0,13,12,1,1,14,0,0,20,35,31,7,27,0,0,0,10,11,27,1,0,0,0,1,3,192,5,0,0,0,14,111,332,20,5804,2575520.0,11,477226,0.47
+branch-view alt=force=fallback:30 rep=1 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch alt=force=fallback:30 rep=2 at=180 horizon=60 how=lost secs=49.3 d_mould=427 killed=4627 soldiers_lost=15 buildings_lost=0 d_bank=134 income=534 mould30=19914 mould60=- mould120=- load_ms=323 wall=3.8
+branch-squad alt=force=fallback:30 rep=2 at=180 n=14 hp=223 hurt=53.6/139.3/197.6 reach=7.5/12.5/15.7
+branch-obs alt=force=fallback:30 rep=2 at=180 start=175,21046,68.1,9.7,58.4,0.000,14,3.45,1,1,19,883,28.4,148,0,0,0,1.000,5,0,0,0,0,0,0,10,0,0,0,0,4,114,84,0,0,3,7,0,1,36,0,0,3,0,2,5,32,0,0,0,4,16,133,128,0,0,0,2,9,281,1298,0,0,5,18,9,22,182,5138,2499968.0,7,463227,2.74
+branch-obs alt=force=fallback:30 rep=2 at=180 end=225,20537,87.1,,73.8,0.233,1,3.45,0,1,143,352,10.7,298,4,4,0,1.000,5,0,0,0,0,0,0,14,0,0,4,2,1,1,3,0,3,40,6,0,2,5,0,0,3,53,19,40,23,0,0,1,2,14,0,0,0,0,0,0,27,72,6,0,1,4,1,161,237,8,5688,2620800.0,12,485616,0.24
+branch-view alt=force=fallback:30 rep=2 at=180 start=0,0,0,0,0,0,2,0,0,0,2,4,47,12,0,0,15,12,0,34,98,0,0,16,2,5,86,94,0,0,1,10,34,212,34,0,0,3,5,27,189,618,0,0,4,19,124,57,247,0,0,0,0,0,0,2,0,0,0,1,2,59,25,0,0,11,13,1,19,90,0,0,28,5,12,54,109,0,0,3,16,52,243,39,0,0,3,8,29,214,774,0,0,3,29,93,70,239,0,0,0,0,0,0,2,0,0,3,1,1,77,30,0,0,29,34,4,12,65,0,0,23,8,5,26,105,0,0,0,23,53,188,71,0,0,11,31,10,246,988,0,0,2,25,70,49,215,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,0,0,1,0,0,0,1,1,1,1,0,0,1,1,1,1,1,0,0,1,1,1,1,1,0,0,1,0,1,1,1,14,0.152,0.018,0.000,1.000,0,0.00,0.00,0
+branch-sum alt=- n=3 won=0 lost=2 d_mould=833~186 killed=4628~239 soldiers_lost=15~1 buildings_lost=0~0 d_bank=67~157 income=600~75 mould30=20134~27 mould60=21326~0 mould120=- wall=4.3
+branch-sum alt=force=expand:30 n=3 won=0 lost=3 d_mould=627~323 killed=4447~265 soldiers_lost=15~0 buildings_lost=0~0 d_bank=142~28 income=542~28 mould30=20020~139 mould60=- mould120=- wall=3.7
+branch-sum alt=force=fortify:30 n=3 won=0 lost=1 d_mould=1136~296 killed=3882~97 soldiers_lost=14~1 buildings_lost=0~0 d_bank=57~203 income=593~36 mould30=20185~103 mould60=21556~250 mould120=- wall=4.5
+branch-sum alt=force=harvest:30 n=3 won=0 lost=2 d_mould=811~162 killed=4901~116 soldiers_lost=15~1 buildings_lost=0~0 d_bank=-7~192 income=659~98 mould30=20026~44 mould60=21232~0 mould120=- wall=4.6
+branch-sum alt=force=attack:30 n=3 won=0 lost=3 d_mould=616~144 killed=4827~80 soldiers_lost=15~0 buildings_lost=0~0 d_bank=77~197 income=611~36 mould30=20002~101 mould60=- mould120=- wall=4.6
+branch-sum alt=force=fallback:30 n=3 won=0 lost=2 d_mould=645~431 killed=4505~235 soldiers_lost=15~1 buildings_lost=0~0 d_bank=23~145 income=557~94 mould30=20026~108 mould60=21426~0 mould120=- wall=4.1
+--- stderr ---
+head start: the slime grew 25 s alone in 1.4 s
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20021 soldiers 8 hp 0.17 bank 318 killed 13620 turret 127 pumps 1 buildings 5
+STRAT t 200 back mould 20128 soldiers 5 hp 0.10 bank 17 killed 14897 turret 188 pumps 1 buildings 5
+STRAT t 210 back mould 20164 soldiers 3 hp 0.36 bank 126 killed 15543 turret 247 pumps 1 buildings 5
+STRAT t 220 home mould 20589 soldiers 1 hp 0.59 bank 225 killed 15951 turret 305 pumps 1 buildings 5
+STRAT t 230 home mould 20892 soldiers 1 hp 0.14 bank 325 killed 16306 turret 363 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20103 soldiers 8 hp 0.19 bank 320 killed 13563 turret 129 pumps 1 buildings 5
+STRAT t 200 back mould 20061 soldiers 5 hp 0.18 bank 22 killed 15038 turret 182 pumps 1 buildings 5
+STRAT t 210 back mould 20112 soldiers 6 hp 0.23 bank 136 killed 15623 turret 214 pumps 1 buildings 5
+STRAT t 220 home mould 20563 soldiers 2 hp 0.42 bank 260 killed 16138 turret 251 pumps 1 buildings 5
+STRAT t 230 home mould 20967 soldiers 1 hp 0.22 bank 356 killed 16592 turret 295 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20157 soldiers 8 hp 0.20 bank 320 killed 13589 turret 122 pumps 1 buildings 5
+STRAT t 200 home mould 20135 soldiers 6 hp 0.16 bank 22 killed 15007 turret 162 pumps 1 buildings 5
+STRAT t 210 home mould 20127 soldiers 4 hp 0.38 bank 175 killed 15565 turret 201 pumps 1 buildings 5
+STRAT t 220 home mould 20504 soldiers 3 hp 0.31 bank 289 killed 16130 turret 238 pumps 1 buildings 5
+STRAT t 230 home mould 20882 soldiers 1 hp 0.49 bank 392 killed 16561 turret 266 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20085 soldiers 8 hp 0.19 bank 320 killed 13654 turret 124 pumps 1 buildings 5
+STRAT t 200 back mould 19989 soldiers 7 hp 0.15 bank 33 killed 15133 turret 168 pumps 1 buildings 5
+STRAT t 210 back mould 19887 soldiers 6 hp 0.23 bank 147 killed 15836 turret 203 pumps 1 buildings 5
+STRAT t 220 home mould 20327 soldiers 3 hp 0.19 bank 255 killed 16358 turret 228 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20066 soldiers 8 hp 0.20 bank 320 killed 13678 turret 121 pumps 1 buildings 5
+STRAT t 200 back mould 20085 soldiers 7 hp 0.15 bank 26 killed 14965 turret 159 pumps 1 buildings 5
+STRAT t 210 back mould 20164 soldiers 6 hp 0.24 bank 141 killed 15535 turret 183 pumps 1 buildings 5
+STRAT t 220 back mould 20459 soldiers 2 hp 0.44 bank 242 killed 16033 turret 213 pumps 1 buildings 5
+STRAT t 230 back mould 20871 soldiers 1 hp 0.31 bank 335 killed 16517 turret 275 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20071 soldiers 10 hp 0.16 bank 311 killed 13584 turret 125 pumps 1 buildings 5
+STRAT t 200 back mould 20071 soldiers 5 hp 0.16 bank 13 killed 14824 turret 200 pumps 1 buildings 5
+STRAT t 210 back mould 20009 soldiers 5 hp 0.26 bank 126 killed 15396 turret 241 pumps 1 buildings 5
+STRAT t 220 back mould 20514 soldiers 2 hp 0.38 bank 232 killed 15740 turret 276 pumps 1 buildings 5
+STRAT t 230 home mould 21037 soldiers 1 hp 0.15 bank 325 killed 16104 turret 323 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20096 soldiers 8 hp 0.19 bank 318 killed 13543 turret 127 pumps 1 buildings 5
+STRAT t 200 back mould 20071 soldiers 7 hp 0.15 bank 11 killed 14778 turret 175 pumps 1 buildings 5
+STRAT t 210 home mould 20066 soldiers 7 hp 0.31 bank 103 killed 15138 turret 255 pumps 1 buildings 5
+STRAT t 220 home mould 20553 soldiers 6 hp 0.32 bank 207 killed 15389 turret 302 pumps 1 buildings 5
+STRAT t 230 back mould 21058 soldiers 5 hp 0.27 bank 322 killed 15761 turret 341 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20116 soldiers 8 hp 0.19 bank 320 killed 13524 turret 123 pumps 1 buildings 5
+STRAT t 200 back mould 20240 soldiers 5 hp 0.20 bank 15 killed 14586 turret 190 pumps 1 buildings 5
+STRAT t 210 home mould 20242 soldiers 6 hp 0.29 bank 113 killed 15186 turret 441 pumps 1 buildings 5
+STRAT t 220 home mould 20789 soldiers 6 hp 0.29 bank 218 killed 15268 turret 456 pumps 1 buildings 5
+STRAT t 230 home mould 20989 soldiers 4 hp 0.28 bank 333 killed 15635 turret 513 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20164 soldiers 9 hp 0.18 bank 314 killed 13460 turret 121 pumps 1 buildings 5
+STRAT t 200 back mould 20140 soldiers 6 hp 0.19 bank 7 killed 14722 turret 169 pumps 1 buildings 5
+STRAT t 210 home mould 20246 soldiers 6 hp 0.32 bank 108 killed 15162 turret 277 pumps 1 buildings 5
+STRAT t 220 home mould 20689 soldiers 5 hp 0.33 bank 205 killed 15403 turret 343 pumps 1 buildings 5
+STRAT t 230 back mould 21194 soldiers 5 hp 0.23 bank 311 killed 15719 turret 385 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20024 soldiers 9 hp 0.17 bank 320 killed 13617 turret 119 pumps 1 buildings 5
+STRAT t 200 back mould 20069 soldiers 5 hp 0.13 bank 61 killed 15003 turret 143 pumps 1 buildings 5
+STRAT t 210 back mould 20010 soldiers 4 hp 0.29 bank 175 killed 15873 turret 183 pumps 1 buildings 5
+STRAT t 220 home mould 20434 soldiers 1 hp 0.67 bank 276 killed 16404 turret 234 pumps 1 buildings 5
+STRAT t 230 home mould 20933 soldiers 1 hp 0.16 bank 369 killed 16885 turret 316 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 out mould 20071 soldiers 9 hp 0.18 bank 320 killed 13635 turret 124 pumps 1 buildings 5
+STRAT t 200 back mould 20105 soldiers 6 hp 0.17 bank 41 killed 14862 turret 148 pumps 1 buildings 5
+STRAT t 210 back mould 20076 soldiers 6 hp 0.29 bank 248 killed 15644 turret 179 pumps 1 buildings 5
+STRAT t 220 home mould 20552 soldiers 6 hp 0.22 bank 360 killed 16129 turret 204 pumps 1 buildings 5
+STRAT t 230 home mould 20845 soldiers 1 hp 0.74 bank 69 killed 16676 turret 240 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20060 soldiers 8 hp 0.19 bank 320 killed 13579 turret 120 pumps 1 buildings 5
+STRAT t 200 back mould 19989 soldiers 5 hp 0.20 bank 64 killed 15071 turret 152 pumps 1 buildings 5
+STRAT t 210 back mould 19993 soldiers 6 hp 0.23 bank 178 killed 15803 turret 190 pumps 1 buildings 5
+STRAT t 220 home mould 20305 soldiers 3 hp 0.27 bank 292 killed 16358 turret 225 pumps 1 buildings 5
+STRAT t 230 back mould 20746 soldiers 1 hp 0.25 bank 385 killed 16733 turret 286 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20074 soldiers 8 hp 0.20 bank 320 killed 13554 turret 123 pumps 1 buildings 5
+STRAT t 200 back mould 20174 soldiers 8 hp 0.14 bank 23 killed 14850 turret 181 pumps 1 buildings 5
+STRAT t 210 back mould 20104 soldiers 7 hp 0.25 bank 201 killed 15556 turret 213 pumps 1 buildings 5
+STRAT t 220 back mould 20443 soldiers 3 hp 0.30 bank 312 killed 16141 turret 240 pumps 1 buildings 5
+STRAT t 230 back mould 20921 soldiers 1 hp 0.24 bank 11 killed 16618 turret 309 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20059 soldiers 8 hp 0.20 bank 347 killed 13537 turret 126 pumps 1 buildings 5
+STRAT t 200 back mould 19918 soldiers 7 hp 0.12 bank 62 killed 15080 turret 166 pumps 1 buildings 5
+STRAT t 210 back mould 19903 soldiers 6 hp 0.22 bank 176 killed 15727 turret 186 pumps 1 buildings 5
+STRAT t 220 home mould 20232 soldiers 1 hp 0.73 bank 288 killed 16345 turret 221 pumps 1 buildings 5
+STRAT t 230 back mould 20641 soldiers 1 hp 0.18 bank 381 killed 16822 turret 285 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20121 soldiers 8 hp 0.20 bank 347 killed 13528 turret 121 pumps 1 buildings 5
+STRAT t 200 back mould 20000 soldiers 5 hp 0.15 bank 51 killed 14907 turret 173 pumps 1 buildings 5
+STRAT t 210 back mould 20000 soldiers 5 hp 0.25 bank 144 killed 15640 turret 232 pumps 1 buildings 5
+STRAT t 220 home mould 20496 soldiers 2 hp 0.42 bank 245 killed 16112 turret 275 pumps 1 buildings 5
+STRAT t 230 home mould 20760 soldiers 1 hp 0.25 bank 338 killed 16643 turret 328 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20034 soldiers 8 hp 0.19 bank 320 killed 13582 turret 130 pumps 1 buildings 5
+STRAT t 200 back mould 20078 soldiers 5 hp 0.13 bank 28 killed 14900 turret 181 pumps 1 buildings 5
+STRAT t 210 home mould 20033 soldiers 2 hp 0.54 bank 139 killed 15578 turret 229 pumps 1 buildings 5
+STRAT t 220 back mould 20509 soldiers 1 hp 0.37 bank 236 killed 16049 turret 286 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20043 soldiers 8 hp 0.19 bank 320 killed 13697 turret 122 pumps 1 buildings 5
+STRAT t 200 back mould 20137 soldiers 8 hp 0.13 bank 24 killed 14923 turret 177 pumps 1 buildings 5
+STRAT t 210 back mould 20130 soldiers 6 hp 0.28 bank 136 killed 15533 turret 216 pumps 1 buildings 5
+STRAT t 220 back mould 20661 soldiers 5 hp 0.26 bank 249 killed 15894 turret 247 pumps 1 buildings 5
+STRAT t 230 home mould 20982 soldiers 2 hp 0.38 bank 364 killed 16330 turret 278 pumps 1 buildings 5
+STRAT t 180 back mould 20284 soldiers 14 hp 0.15 bank 205 killed 12063 turret 87 pumps 1 buildings 5
+STRAT t 190 back mould 20077 soldiers 8 hp 0.20 bank 320 killed 13678 turret 121 pumps 1 buildings 5
+STRAT t 200 home mould 20065 soldiers 5 hp 0.16 bank 30 killed 14930 turret 149 pumps 1 buildings 5
+STRAT t 210 back mould 19914 soldiers 5 hp 0.24 bank 143 killed 15732 turret 184 pumps 1 buildings 5
+STRAT t 220 home mould 20352 soldiers 1 hp 0.68 bank 251 killed 16174 turret 210 pumps 1 buildings 5
+--- rc=0
