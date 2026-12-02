@@ -432,7 +432,7 @@ def layer(kind, sp):
                 CUR[0] = 'drums'
                 for r_ in range(8):
                     add(buf, noise_hit(0.12, 300, 6000, 0.08 + 0.03 * r_, r=0.04), b0 + 3 * BEAT + r_ * S16 / 2, 0.1)
-                add(buf, kick(0.28, 60, 32, 1.0), b0 + 4 * BEAT - 0.01)
+                add(buf, kick(0.28, 60, 32, 1.0, dur=2.5), b0 + 4 * BEAT - 0.01)
     # a snare roll out of the half-time climb, back into the hook
     CUR[0] = 'drums'
     if sp['half'] and lv >= 2:
