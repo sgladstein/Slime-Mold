@@ -38,14 +38,21 @@ research/drills/mover-weights.txt): the moves, the features' means and
 spreads, the weights, and one moment's view with the gains it should get,
 which the bot's test checks.
 
-    python3 -I research/drills/learn_moves.py ROWS OBS_DIR [ROWS OBS_DIR ...] [--save=PATH]
+    python3 -I research/drills/learn_moves.py ROWS OBS_DIR [ROWS OBS_DIR ...] [--save=PATH] [--value]
+
+`--value` scores each branch by the change in P(won) - P(lost) (learn.py
+`value_model`) instead of win chance alone: 12-02, the refit on 496
+moments passed the gate (286/175) and still lost the squad in whole games
+(steps 5-8: wiped 28 of 34 against 18, at 140 s against 267), because a
+win model fitted on moves3's 42 games (4 won) valued cutting slime over
+keeping soldiers.
 """
 import math, os, re, sys
 from collections import defaultdict
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from learn import branches, branch_obs, lines, key_of, win_model, LOST  # noqa: E402
+from learn import branches, branch_obs, lines, key_of, win_model, value_model, LOST  # noqa: E402
 
 G = 7
 H = G // 2
@@ -140,6 +147,10 @@ def dest_feats(v, a):
 
 
 LAM = 100.0
+# `--value`: score branches by the change in P(won) - P(lost) (learn.py
+# `value_model`), the capped curve's order of outcomes, not by win chance
+# alone.
+VALUE = "--value" in sys.argv
 
 
 def norm_fit(A, y, lam=LAM):
@@ -151,8 +162,9 @@ def norm_fit(A, y, lam=LAM):
 def moments_of(rows, obs):
     """(game, save, at) -> {alt: score}, and -> view."""
     b, bo, vw = branches(rows), branch_obs(rows), views(rows)
-    pwin = win_model(obs) if bo and obs else None
-    print(f"{rows}: {len(vw)} moments with a view; scoring by {'the change in win chance' if pwin else 'slime cut minus losses'}")
+    pwin = (value_model if VALUE else win_model)(obs) if bo and obs else None
+    what = "the change in P(won) - P(lost)" if VALUE else "the change in win chance"
+    print(f"{rows}: {len(vw)} moments with a view; scoring by {what if pwin else 'slime cut minus losses'}")
     out = defaultdict(dict)
     for (game, save, at, alt), n in b.items():
         v = vw.get((game, save, at))
