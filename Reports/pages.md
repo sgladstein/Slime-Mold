@@ -321,3 +321,4 @@ if the link ever stops working. Newest last.
 | 11-30 | Hardened Wall Looks (round 1: five tints, too alike; round 2: a material per level, fieldstone, dressed stone, reinforced brick, alloy plate, built) | https://claude.ai/artifact/XFVdNCFGg9v2UVWv7t7iGR | `hardened-wall-look-2026-11-30/` (open `index.html`) |
 | 11-30 | Play Log Review (how threads used his logs, how often they replayed his games, what the log adds) | https://claude.ai/artifact/EnAkmP8NDN6mL6PQJtq1bU | `play-log-review-2026-11-30/` (open `index.html`) |
 | 12-01 | Hold the Beacon (tower defense mode brainstorm) | https://claude.ai/artifact/JPXph3vdfzcT27HW9xpHP8 | `tower-defense-2026-12-01/` |
+| 12-02 | Mini-boss Looks (why they read only as colour; mock-up of hearts, skins and tells; a look plan per kind of the new roster) | https://claude.ai/artifact/176fBdTWVxP9C7jM564ZJy | `miniboss-look-2026-12-02/` (open `index.html`) |
