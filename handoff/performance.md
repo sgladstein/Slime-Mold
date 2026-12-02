@@ -61,16 +61,25 @@ to the file's owner (mostly Engine and tools).
   (`paths`, 2.6 MB a map on planet 11, capped at 48 maps, 128 MB), and two
   lists that never shrank: `Rounds::pops` (every payload pop, 176 bytes,
   in every save) and a bot game's `WorldListener::pending` (every shot,
-  72 bytes; nothing calls `hear` without drawing). PR (this branch) bounds
+  72 bytes; nothing calls `hear` without drawing). Merged (#1066): bounds
   both (`POPS_MOST`, `pops_gone`/`pops_since`; `PENDING_MOST`) and adds
   `heap=`/`peak_heap=` (MB, `heap.rs`, a counting allocator) to league's
   line, to split the PC's private bytes into the game's heap and the
-  driver's. Next: Engine's memory trace again on the PR's build with the
-  heap numbers; if the driver holds most, look at what the engine maps
-  (staging, read-backs) on the PC.
-- Next GPU: `scent` tiled as the trail (built, same league rows on planets
-  4 and 11 in the cloud; scratch commit, to time on the 1070 after the
-  memory PR), then `sense` (21% of planet 11's GPU step, 9% of 12's), each
+  driver's.
+- Memory after #1066 (Engine's PC trace on main 385bc6562, curve-out
+  fafc304c): the same planet 11 game peaked at 679 MB working set and
+  1,209 MB private (2,148 and 3,269 before), flat from about game second
+  1,100; heap 108 MB, peak 269 MB, so the rest is the driver's. By RAM
+  the PC fits 5 or 6 games; on late planets the GPU caps it first (a pair
+  keeps it 96% busy). Games an hour at `-Parallel 4`: Engine, in the bot
+  thread's capped curve.
+- Scent tiled as the trail (this branch; `scent_on`/`scent_v`
+  in engine.wgsl, `(SCENT, tiles)` in `tick_passes`): same league rows on
+  planets 4, 11 and 12 in the cloud, GPU twin tests green. On the 1070
+  (curve-out 096b54a4, `passes=8`): planet 11 scent 0.436 to 0.240 ms a
+  step (GPU step 3.059 to 2.874), planet 12 0.799 to 0.509 (4.138 to
+  3.850); a planet 11 league game identical bar the timings.
+- Next GPU: `sense` (21% of planet 11's GPU step, 9% of 12's), each
   for the same results, timed on the 1070 through Engine (`passes=8` on
   planets 11 and 12, main and the branch). The bursts' `hit` and `kill` in
   one pass a step are worth at most part of the 0.45 ms above.
