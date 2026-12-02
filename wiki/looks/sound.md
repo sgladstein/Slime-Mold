@@ -270,7 +270,7 @@ rolls.
 ## Sources
 
 - [slime-voices-2026-11-29](../../Reports/slime-voices-2026-11-29/README.md); the voices page, clips and sketch code in that folder.
-- [music-catchy-2026-12-02](../../Reports/music-catchy-2026-12-02/README.md); the catchier-music page, clips and `assets/music/make/catchy.py`.
+- [music-catchy-2026-12-02](../../Reports/music-catchy-2026-12-02/README.md); the catchier-music page, clips and `assets/music/make/catchy.py`; the listening mixer (all five versions as stems, live pump and lead-echo switches) and `cards.py`, one-change A/B clips.
 - [music-loops-2026-11-28](../../Reports/music-loops-2026-11-28/README.md); the directions and loops pages and clips in that folder.
 - [sound-mix-2026-11-28](../../Reports/sound-mix-2026-11-28/README.md); the mix test page and clips in that folder.
 - [kit-sounds-2026-11-24](../../Reports/kit-sounds-2026-11-24/README.md); clips in that folder.
