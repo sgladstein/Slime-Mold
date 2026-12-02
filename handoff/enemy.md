@@ -916,7 +916,17 @@ the doc's order" (card 00:28Z):
    `herald_reach` 25, `herald_near` 60, `herald_take` 0.5, `herald_haste`
    2, `herald_for` 3; `Game::herald`; each surge is a `Shell` that
    expires; `Bosses::surges`; `Boss::pounced` holds its last pulse,
-   `Boss::cut` its tell (move 1 for the second before a pulse).
+   `Boss::cut` its tell (move 1 for the second before a pulse). Since
+   the look thread's film (12-02): the surge is grown round the point
+   halfway from its edge to the soldier (round the herald it never
+   reached the squad), `herald_take` 0.35, `herald_for` 4.
+   Open: a leech on run 1795106014 planet 1 (`hand=pumps`,
+   `set=boss_kind=4 boss_first=40`) stood 15 s at (362, 44), 85 units
+   from its pump with rock on the straight line, crawling about 1 unit
+   a second with its way's next point (349, 101) in sight; a 3x
+   burrower seed tried there stood still too (tried and reverted), so
+   the lump itself is pinned there, not the Siphon's rules. The
+   owner's logs' "closing 1 u/s" is likely the same; not looked into.
 6. **Adversarial review** (the owner's ask, 04:03Z; two independent
    agents, logic and play): 16 findings, the real ones fixed in the
    Siphon/Herald PR. Pouncer not judged while in `Crouch`/`Leap` (test
