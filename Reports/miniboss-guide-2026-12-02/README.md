@@ -26,6 +26,8 @@ seed broke at 29 s in `b12` but rose at 33 s in `b6`); the Pouncer's,
 Roller's, Mortar's and Siphon's events matched across their runs.
 
 Found while filming, sent to the behaviour thread: the Mortar's shells
-land a median 96 to 139 units from their target (log `shell t` lines),
-flying over the slime's own body; the Burrower's seed sheds walkers as
+landed a median 96 to 139 units from their target (log `shell t` lines),
+flying over the slime's own body (fixed by #1107; the Mortar clips are
+re-filmed on main at 09d029607, where the shell thrown at 37 s lands
+round the squad, median 23 from its target at 43 s); the Burrower's seed sheds walkers as
 it races (405 to 6 in five seconds) and can break on its own.
