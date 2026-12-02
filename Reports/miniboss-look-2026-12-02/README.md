@@ -86,3 +86,12 @@ boss_every=25`): `wrecker-look.jpg` (zoom 12 at 46 s gathering, zoom 12
 and 6 at 52 s on its way to a pump). The Roller's arms do not show at
 zoom 9 in its roll (29.5 to 35.5 s): its body breaks into dapples, no
 spokes; sent to the behaviour thread.
+
+Gone under (12-02, Scott 21:39Z: still "just changes appearance", it
+"take[s] up its own space", it "should disappear"): the buried body is
+not drawn at all; only a low heave of the ground and churned soil where
+no other slime covers it. `burrow-gone-z4.mp4` (fixed 212,165 zoom 4, 22
+to 34 s) and `burrow-gone-z9.mp4` (following, zoom 9, 23 to 31 s), same
+rig as above on main after #1122. The hole it leaves on diving (23-24 s)
+is the game's: its members still hold their cells until the behaviour
+thread takes buried members out of occupancy.
