@@ -868,3 +868,36 @@ Start from `handoff/slime-enemy.md`, `handoff/simulation-use.md`,
   runs go in one batch before the milestone check; ask Engine and tools.
 - New mini-boss kinds: Scott picked the Mortar first (11-20 13:21Z);
   the Pinwheel (his doc's second proposal) is next.
+
+## Mini-boss behaviour (2026-12-02, the thread "Make mini-bosses behave differently")
+
+Not this lane's thread, but the lane's file (`bosses.rs`), so recorded here.
+Scott (12-02 00:21Z): mini-bosses differ only by colour; they should be
+better at reaching soldiers or the base. His 26 logs from 11-26: 90
+mini-bosses, none bit a soldier (formed 110-290 world units off, closed at
+about 1 unit a second, stood stuck 16-49% of their walk). Doc:
+https://claude.ai/artifact/KhWzJtJEAG4yJftix66a9e. He picked "All six, in
+the doc's order" (card 00:28Z):
+
+1. Shared fixes + the **Pouncer** (hunter): `BossRules::front`,
+   `front_crowd`, `stage`, `crouch`, `pounce_every`, `pounce_fling`
+   (set keys `boss_*`), `BossPhase::Crouch`/`Leap`, `Bosses::pounces`,
+   `STALL_FRONT`, the play log's `boss ... pounce` line, `lump_looks`
+   bits 9-15 when bit 8 is clear (`move_bits`: 9-10 move 0 none, 1 tell,
+   2 attack, 3 buried; 11-15 progress 0-31; the look thread reads them,
+   #1067). Branch `claude/project-thread-36eo8c`.
+2. The **Burrower** (sapper rides through the slime's own body as a moving
+   membership; surfaces at the edge nearest walls/buildings).
+3. The **Roller** (pinwheel rolls in a straight line) and the mortar's
+   tell and lead.
+4. The **Siphon** (leech's tendril; needs a line shape for lumps in
+   `engine.wgsl`).
+5. The **Herald** (wanderer drives ordinary slime round it in pulses).
+
+`run=SEED:2` films are curve place below 2, where `for_curve` gives no
+mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
+`LARDER_EVENTS=1` prints the play log's boss lines in a headless film.
+
+Also from the performance thread: #1059 (merged 12-02 ~00:55Z) tiles the
+trail pass 16x16 a workgroup, bit-identical, 21-27% faster on the 1070;
+the scent pass is next the same way.
