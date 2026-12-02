@@ -366,7 +366,7 @@ impl FightTally {
     /// after the pause, diffed later, put its strike kills in Other).
     pub fn rebase<W: World>(&mut self, g: &Game<W>) {
         self.last = Last::of(g);
-        self.pops_done = g.rounds.pops.len();
+        self.pops_done = g.rounds.pops_made();
         self.hp = g.soldiers.iter().map(|s| s.hp.max(0.0)).collect();
     }
 
@@ -376,7 +376,7 @@ impl FightTally {
         // The game's counters ran backwards (its card set replaced
         // mid-planet, H off a run): start again from here rather than wrap
         // (the review, 2026-12-02: Burst kills read 4,294,967,296).
-        if now.behind(&self.last) || g.rounds.pops.len() < self.pops_done {
+        if now.behind(&self.last) || g.rounds.pops_made() < self.pops_done {
             self.rebase(g);
             return;
         }
