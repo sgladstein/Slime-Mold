@@ -1,0 +1,142 @@
+﻿# perf-1070 fuse pair (PR #1127): main 092961212 (D:\slime-fuse-main) vs PR head 684417cf4 (D:\slime-fuse-pr) on SCOTT-DESKTOP, 2026-12-02T16:03:37.4087726-06:00; PC otherwise idle (all drills and curves held); every run solo.
+# (1) bench=10 run=1:11 mode=squads hand=greedy screen=320x200 passes=8; (2) the same with run=1:12; (3) league=11:1:60:fair with env LARDER_COSTS=gpu
+
+===== run 1 on main 092961212: D:\slime-fuse-main\target\release\larder-world.exe bench=10 run=1:11 mode=squads hand=greedy screen=320x200 passes=8 ; env (none) ; exit 0 ; wall 14.6 s ; cmd-out/1-main-09296121.txt =====
+  GPU a step, every pass timed alone (median of 8 steps): 3.326 ms in all
+    shots        1 a step    0.010 ms a step    0.010 ms a run    0.3%, on 5 of 8 steps
+    strike       1 a step    0.028 ms a step    0.028 ms a run    0.8%, on 5 of 8 steps
+    cut          1 a step    0.005 ms a step    0.005 ms a run    0.2%, on 5 of 8 steps
+    shout        1 a step    0.006 ms a step    0.007 ms a run    0.2%, on 5 of 8 steps
+    smell        1 a step    0.008 ms a step    0.008 ms a run    0.2%
+    sense        2 a step    0.758 ms a step    0.379 ms a run   22.8%
+    walk         2 a step    0.122 ms a step    0.061 ms a run    3.7%
+    walls        2 a step    0.034 ms a step    0.017 ms a run    1.0%
+    fate         2 a step    0.068 ms a step    0.034 ms a run    2.0%
+    fly          2 a step    0.043 ms a step    0.021 ms a run    1.3%
+    alight       2 a step    0.022 ms a step    0.011 ms a run    0.7%
+    eat          2 a step    0.012 ms a step    0.006 ms a run    0.3%
+    pilesum      4 a step    0.042 ms a step    0.010 ms a run    1.2%
+    flow         2 a step    0.006 ms a step    0.003 ms a run    0.2%
+    ngather      2 a step    0.086 ms a step    0.043 ms a run    2.6%
+    nspread      2 a step    0.107 ms a step    0.053 ms a run    3.2%
+    nab          2 a step    0.109 ms a step    0.054 ms a run    3.3%
+    nhear        2 a step    0.086 ms a step    0.043 ms a run    2.6%
+    esum         2 a step    0.090 ms a step    0.045 ms a run    2.7%
+    egain        2 a step    0.186 ms a step    0.093 ms a run    5.6%
+    ripen        2 a step    0.138 ms a step    0.069 ms a run    4.1%
+    life         2 a step    0.119 ms a step    0.059 ms a run    3.6%
+    capclear     2 a step    0.004 ms a step    0.002 ms a run    0.1%
+    capcount     2 a step    0.034 ms a step    0.017 ms a run    1.0%
+    breed        2 a step    0.057 ms a step    0.028 ms a run    1.7%
+    born         2 a step    0.026 ms a step    0.013 ms a run    0.8%
+    trail        2 a step    0.529 ms a step    0.265 ms a run   15.9%
+    scent        2 a step    0.295 ms a step    0.148 ms a run    8.9%
+    plant        1 a step    0.117 ms a step    0.117 ms a run    3.5%
+    pcopy        1 a step    0.049 ms a step    0.049 ms a run    1.5%
+    units        1 a step    0.021 ms a step    0.021 ms a run    0.6%
+    harvest      1 a step    0.004 ms a step    0.004 ms a run    0.1%
+    draw         1 a step    0.131 ms a step    0.131 ms a run    3.9%
+
+===== run 1 on PR #1127 684417cf4: D:\slime-fuse-pr\target\release\larder-world.exe bench=10 run=1:11 mode=squads hand=greedy screen=320x200 passes=8 ; env (none) ; exit 0 ; wall 9.3 s ; cmd-out/1-pr-684417cf.txt =====
+  GPU a step, every pass timed alone (median of 8 steps): 3.120 ms in all
+    shots        1 a step    0.010 ms a step    0.010 ms a run    0.3%, on 5 of 8 steps
+    strike       1 a step    0.028 ms a step    0.029 ms a run    0.9%, on 5 of 8 steps
+    cut          1 a step    0.005 ms a step    0.005 ms a run    0.2%, on 5 of 8 steps
+    shout        1 a step    0.006 ms a step    0.007 ms a run    0.2%, on 5 of 8 steps
+    smell        1 a step    0.008 ms a step    0.008 ms a run    0.3%
+    sense        2 a step    0.759 ms a step    0.377 ms a run   24.3%
+    walk         2 a step    0.123 ms a step    0.061 ms a run    3.9%
+    walls        2 a step    0.034 ms a step    0.017 ms a run    1.1%
+    fate         2 a step    0.067 ms a step    0.034 ms a run    2.2%
+    fly          2 a step    0.043 ms a step    0.021 ms a run    1.4%
+    alight       2 a step    0.023 ms a step    0.012 ms a run    0.7%
+    eat          2 a step    0.011 ms a step    0.005 ms a run    0.4%
+    pilesum      4 a step    0.042 ms a step    0.010 ms a run    1.3%
+    flow         2 a step    0.006 ms a step    0.003 ms a run    0.2%
+    ngesum       2 a step    0.131 ms a step    0.065 ms a run    4.2%
+    nspread      2 a step    0.108 ms a step    0.054 ms a run    3.5%
+    nab          2 a step    0.108 ms a step    0.054 ms a run    3.5%
+    nhgainr      2 a step    0.248 ms a step    0.123 ms a run    7.9%
+    life         2 a step    0.119 ms a step    0.059 ms a run    3.8%
+    capclear     2 a step    0.004 ms a step    0.002 ms a run    0.1%
+    capcount     2 a step    0.035 ms a step    0.017 ms a run    1.1%
+    breed        2 a step    0.057 ms a step    0.028 ms a run    1.8%
+    born         2 a step    0.026 ms a step    0.013 ms a run    0.8%
+    trail        2 a step    0.527 ms a step    0.263 ms a run   16.9%
+    scent        2 a step    0.295 ms a step    0.148 ms a run    9.5%
+    plant        1 a step    0.117 ms a step    0.117 ms a run    3.8%
+    pcopy        1 a step    0.050 ms a step    0.050 ms a run    1.6%
+    units        1 a step    0.021 ms a step    0.021 ms a run    0.7%
+    harvest      1 a step    0.004 ms a step    0.004 ms a run    0.1%
+    draw         1 a step    0.131 ms a step    0.131 ms a run    4.2%
+
+===== run 2 on main 092961212: D:\slime-fuse-main\target\release\larder-world.exe bench=10 run=1:12 mode=squads hand=greedy screen=320x200 passes=8 ; env (none) ; exit 0 ; wall 21.6 s ; cmd-out/2-main-09296121.txt =====
+  GPU a step, every pass timed alone (median of 8 steps): 4.876 ms in all
+    smell        1 a step    0.008 ms a step    0.008 ms a run    0.2%
+    sense        2 a step    0.895 ms a step    0.443 ms a run   18.4%
+    walk         2 a step    0.175 ms a step    0.087 ms a run    3.6%
+    walls        2 a step    0.043 ms a step    0.022 ms a run    0.9%
+    fate         2 a step    0.228 ms a step    0.114 ms a run    4.7%
+    fly          2 a step    0.094 ms a step    0.047 ms a run    1.9%
+    alight       2 a step    0.051 ms a step    0.025 ms a run    1.0%
+    eat          2 a step    0.013 ms a step    0.007 ms a run    0.3%
+    pilesum      4 a step    0.043 ms a step    0.011 ms a run    0.9%
+    flow         2 a step    0.007 ms a step    0.003 ms a run    0.1%
+    ngather      2 a step    0.126 ms a step    0.063 ms a run    2.6%
+    nspread      2 a step    0.135 ms a step    0.067 ms a run    2.8%
+    nab          2 a step    0.138 ms a step    0.069 ms a run    2.8%
+    nhear        2 a step    0.122 ms a step    0.061 ms a run    2.5%
+    esum         2 a step    0.125 ms a step    0.062 ms a run    2.6%
+    egain        2 a step    0.208 ms a step    0.104 ms a run    4.3%
+    ripen        2 a step    0.164 ms a step    0.081 ms a run    3.4%
+    life         2 a step    0.160 ms a step    0.080 ms a run    3.3%
+    capclear     2 a step    0.004 ms a step    0.002 ms a run    0.1%
+    capcount     2 a step    0.064 ms a step    0.032 ms a run    1.3%
+    breed        2 a step    0.150 ms a step    0.075 ms a run    3.1%
+    born         2 a step    0.052 ms a step    0.026 ms a run    1.1%
+    trail        2 a step    0.845 ms a step    0.426 ms a run   17.3%
+    scent        2 a step    0.510 ms a step    0.255 ms a run   10.5%
+    plant        1 a step    0.207 ms a step    0.207 ms a run    4.3%
+    pcopy        1 a step    0.073 ms a step    0.073 ms a run    1.5%
+    units        1 a step    0.019 ms a step    0.019 ms a run    0.4%
+    harvest      1 a step    0.003 ms a step    0.003 ms a run    0.1%
+    draw         1 a step    0.203 ms a step    0.203 ms a run    4.2%
+
+===== run 2 on PR #1127 684417cf4: D:\slime-fuse-pr\target\release\larder-world.exe bench=10 run=1:12 mode=squads hand=greedy screen=320x200 passes=8 ; env (none) ; exit 0 ; wall 21.6 s ; cmd-out/2-pr-684417cf.txt =====
+  GPU a step, every pass timed alone (median of 8 steps): 4.578 ms in all
+    smell        1 a step    0.008 ms a step    0.008 ms a run    0.2%
+    sense        2 a step    0.880 ms a step    0.426 ms a run   19.2%
+    walk         2 a step    0.175 ms a step    0.087 ms a run    3.8%
+    walls        2 a step    0.043 ms a step    0.022 ms a run    0.9%
+    fate         2 a step    0.228 ms a step    0.114 ms a run    5.0%
+    fly          2 a step    0.094 ms a step    0.047 ms a run    2.1%
+    alight       2 a step    0.051 ms a step    0.026 ms a run    1.1%
+    eat          2 a step    0.013 ms a step    0.006 ms a run    0.3%
+    pilesum      4 a step    0.043 ms a step    0.011 ms a run    0.9%
+    flow         2 a step    0.006 ms a step    0.003 ms a run    0.1%
+    ngesum       2 a step    0.174 ms a step    0.087 ms a run    3.8%
+    nspread      2 a step    0.135 ms a step    0.067 ms a run    2.9%
+    nab          2 a step    0.138 ms a step    0.069 ms a run    3.0%
+    nhgainr      2 a step    0.294 ms a step    0.146 ms a run    6.4%
+    life         2 a step    0.161 ms a step    0.080 ms a run    3.5%
+    capclear     2 a step    0.004 ms a step    0.002 ms a run    0.1%
+    capcount     2 a step    0.064 ms a step    0.032 ms a run    1.4%
+    breed        2 a step    0.150 ms a step    0.076 ms a run    3.3%
+    born         2 a step    0.053 ms a step    0.026 ms a run    1.2%
+    trail        2 a step    0.847 ms a step    0.426 ms a run   18.5%
+    scent        2 a step    0.510 ms a step    0.255 ms a run   11.1%
+    plant        1 a step    0.207 ms a step    0.207 ms a run    4.5%
+    pcopy        1 a step    0.074 ms a step    0.074 ms a run    1.6%
+    units        1 a step    0.019 ms a step    0.019 ms a run    0.4%
+    harvest      1 a step    0.004 ms a step    0.004 ms a run    0.1%
+    draw         1 a step    0.203 ms a step    0.203 ms a run    4.4%
+
+===== run 3 on main 092961212: D:\slime-fuse-main\target\release\larder-world.exe league=11:1:60:fair ; env LARDER_COSTS=gpu ; exit 0 ; wall 13.9 s ; cmd-out/3-main-09296121.txt =====
+league plan= curve=7.36 walkers=9.51 depth=11 seed=1 planet_seed=17440975003687890827 tier=grudge pip=fair how=open ended=open won=0 stars=0 secs=60.1 stall=0 origin=- killed=1063 turret_killed=0 mortar_killed=0 mould=129532 start_mould=143026 peak_mould=154757 alive=16 peak_alive=15 min_alive=6 bought=14 bank=147 income=3747 pumped=0 harvested=3747 lost_buildings=0 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=0 t_out=61 t_build=0 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=0/0/0/0/0/0 at150=- at300=- at600=- wall=7 marks=60:0/143026/6/0,90:251/123890/10/61,120:1062/129532/15/141 fell=60:0/0/0,90:0/0/0,120:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=83 peak_heap=232 t_bot=1.3 t_step=5.6 gpu_wait=3.7 read_wait=0.1 reads=584 shop=Tinder/strike/strike/strike/fireproof/rate/fireproof/hp/Germ/squad/fireproof/rate/harvest/Torch/hp/rate/range gun=tinder+germ+torch arms=0:rifle@1.00:Tinder+Germ+Torch
+  GPU, a step's ticks (timestamps, median of 901 steps): 3.634 ms
+
+===== run 3 on PR #1127 684417cf4: D:\slime-fuse-pr\target\release\larder-world.exe league=11:1:60:fair ; env LARDER_COSTS=gpu ; exit 0 ; wall 13.3 s ; cmd-out/3-pr-684417cf.txt =====
+league plan= curve=7.36 walkers=9.51 depth=11 seed=1 planet_seed=17440975003687890827 tier=grudge pip=fair how=open ended=open won=0 stars=0 secs=60.1 stall=0 origin=- killed=1091 turret_killed=0 mortar_killed=0 mould=129425 start_mould=143026 peak_mould=154757 alive=16 peak_alive=15 min_alive=6 bought=14 bank=150 income=3750 pumped=0 harvested=3750 lost_buildings=0 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=0 t_out=61 t_build=0 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=0/0/0/0/0/0 at150=- at300=- at600=- wall=7 marks=60:0/143026/6/0,90:251/123890/10/61,120:1082/129425/15/144 fell=60:0/0/0,90:0/0/0,120:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=80 peak_heap=232 t_bot=1.3 t_step=5.2 gpu_wait=3.4 read_wait=0.1 reads=590 shop=Tinder/strike/strike/strike/fireproof/rate/fireproof/hp/Germ/squad/fireproof/rate/harvest/Torch/hp/rate/range gun=tinder+germ+torch arms=0:rifle@1.00:Tinder+Germ+Torch
+  GPU, a step's ticks (timestamps, median of 901 steps): 3.416 ms
+
+# league lines match apart from timing fields (t_bot, t_step, gpu_wait, read_wait, heap, peak_heap, wall): False; differing: bank main=147 pr=150; harvested main=3747 pr=3750; income main=3747 pr=3750; killed main=1063 pr=1091; marks main=60:0/143026/6/0,90:251/123890/10/61,120:1062/129532/15/141 pr=60:0/143026/6/0,90:251/123890/10/61,120:1082/129425/15/144; mould main=129532 pr=129425; reads main=584 pr=590
