@@ -3211,10 +3211,57 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     crust_step(i, trail_out[i]);
 }
 
+// The scent's 3 x 3 spread read each cell's ground, lay, pile and scent
+// nine times, a thread a cell. Now a workgroup takes a 16 x 16 tile of
+// cells and reads the tile and its one-cell rim once into workgroup memory
+// (each cell's scent plus what it lays, or not open), then spreads from
+// there, adding the same terms in the same order, so the scent is the same
+// to the bit (2026-12-02, the performance thread: scent was 14% of planet
+// 11's GPU step on the 1070 and 18% of planet 12's; the trail's tiles,
+// above, went 21 to 27% faster there).
+var<workgroup> scent_on: array<u32, 324>;
+var<workgroup> scent_v: array<f32, 324>;
 @compute @workgroup_size(256)
-fn scent(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let i = gid.x;
-    if (i >= P.w * P.h) { return; }
+fn scent(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
+    let tiles = (P.w + TRAIL_TILE - 1u) / TRAIL_TILE;
+    let x0 = (wg.x % tiles) * TRAIL_TILE;
+    let y0 = (wg.x / tiles) * TRAIL_TILE;
+    // Tile cell k is dish cell (x0 + k % 18 - 1, y0 + k / 18 - 1).
+    for (var k = li; k < TRAIL_RIM * TRAIL_RIM; k += 256u) {
+        let gx = x0 + k % TRAIL_RIM;
+        let gy = y0 + k / TRAIL_RIM;
+        var on = 0u;
+        if (gx >= 1u && gy >= 1u && gx <= P.w && gy <= P.h) {
+            let j = (gy - 1u) * P.w + gx - 1u;
+            if (open(j)) {
+                on = 1u;
+                // A reached pile lays `fed` of its scent (the CPU's
+                // `fed_scent`), and a crystal its share left of that.
+                // Since 12-01 a crystal the ceiling counts lays `fed` only
+                // while the slime holds it (`pile_dim`): under `crystal_keep`
+                // the latch made a crystal lost an hour ago as faint as one
+                // it sits on, so nothing drew the slime back to it (the
+                // behaviour plan's finding 1; on planet 2 of run 1796057729
+                // main walked off its two big crystals after 5:00, let them
+                // go and shrank to 33,714 walkers, and with this grew to
+                // 60,357). Held ones stay faint: full smell on held food
+                // packed the slime onto it (dead ends 11-07, 11-10).
+                var l = lay[j];
+                let pj = pile[j];
+                if (l != 0.0 && pj != 0u) {
+                    if (pile_dim(pj - 1u)) { l *= P.fed; }
+                    if (world(CRYSTALS)) { l *= piles[pj - 1u].left; }
+                }
+                scent_v[k] = scent_in[j] + l;
+            }
+        }
+        scent_on[k] = on;
+    }
+    workgroupBarrier();
+    let x = x0 + li % TRAIL_TILE;
+    let y = y0 + li / TRAIL_TILE;
+    if (x >= P.w || y >= P.h) { return; }
+    let i = y * P.w + x;
     atomicStore(&claim[i], NONE);
     if (P.sick_steps > 0u) { atomicStore(&gdep[i], 0u); }
     if (cycles()) { atomicStore(&gdep[P.w * P.h + i], 0u); atomicStore(&gdep[2u * P.w * P.h + i], 0u); }
@@ -3236,31 +3283,15 @@ fn scent(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (cycles()) { atomicStore(&bdep[o + 2u * m * c], 0u); atomicStore(&bdep[o + 3u * m * c], 0u); }
     }
     if (i == 0u) { S.t = S.t + 1u; }
-    let x = i % P.w; let y = i / P.w;
-    if (!open(i) || x == 0u || y == 0u || x + 1u == P.w || y + 1u == P.h) { scent_out[i] = 0.0; return; }
+    // This cell's place in the tile, rim included.
+    let ki = (y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u;
+    if (scent_on[ki] == 0u || x == 0u || y == 0u || x + 1u == P.w || y + 1u == P.h) { scent_out[i] = 0.0; return; }
     var sum = 0.0; var n = 0.0;
     for (var dy = 0u; dy < 3u; dy++) {
         for (var dx = 0u; dx < 3u; dx++) {
-            let j = (y + dy - 1u) * P.w + x + dx - 1u;
-            if (open(j)) {
-                // A reached pile lays `fed` of its scent (the CPU's
-                // `fed_scent`), and a crystal its share left of that.
-                // Since 12-01 a crystal the ceiling counts lays `fed` only
-                // while the slime holds it (`pile_dim`): under `crystal_keep`
-                // the latch made a crystal lost an hour ago as faint as one
-                // it sits on, so nothing drew the slime back to it (the
-                // behaviour plan's finding 1; on planet 2 of run 1796057729
-                // main walked off its two big crystals after 5:00, let them
-                // go and shrank to 33,714 walkers, and with this grew to
-                // 60,357). Held ones stay faint: full smell on held food
-                // packed the slime onto it (dead ends 11-07, 11-10).
-                var l = lay[j];
-                let pj = pile[j];
-                if (l != 0.0 && pj != 0u) {
-                    if (pile_dim(pj - 1u)) { l *= P.fed; }
-                    if (world(CRYSTALS)) { l *= piles[pj - 1u].left; }
-                }
-                sum += scent_in[j] + l;
+            let k = (y - y0 + dy) * TRAIL_RIM + x - x0 + dx;
+            if (scent_on[k] != 0u) {
+                sum += scent_v[k];
                 n += 1.0;
             }
         }
