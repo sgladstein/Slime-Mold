@@ -68,9 +68,13 @@ moved before the seam's (glow went negative); skin spots dim with the tell
 and go out under bury; the bone herald darkens by `TELL_DARK_BONE` (it read
 as the siphon); shell lumps fade over `SHELL_FADE` before `until`; the
 roller's skin and the mortar's pocks dropped (spokes sliding over its real
-arms; lost under specks). Not done from the review: a shape per kind at
-rest at zoom 6 (the big open item: between moves every kind is a coloured
-blob); radial skins sized from the body's real extent (long bodies clip
+arms; lost under specks). At rest at zoom 6 (12-02, branch
+`claude/project-thread-cjjggp-rest`, after #1094): `SKIN_ZOOM` now 3.5 to
+5.5 so the skins carry each kind at play zoom; the burrower's bands
+widened (no lit centre), the mortar a lit crater vent (`pit` 0.08, lip
+ring at 0.42), the roller a lit hub ring at 0.2 with a dark pin (nothing
+over its engine arms). Stills `rest-z6.jpg`, `rest-z12.jpg`. Not done from
+the review: radial skins sized from the body's real extent (long bodies clip
 them); the droplet's `atomicMax` order by lump number; the burrower's rust
 stain reading like a bite; the pouncer's shadow cast away from the light,
 not toward the landing; a 1070 timing of `prep` with the larger `Lump`.
