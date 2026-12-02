@@ -983,6 +983,19 @@ the doc's order" (card 00:28Z):
    Slimes met still (cell 22 of `assets/met-stills.png`, combos moved
    one on) and hint words; `boss_siphon_shy`/`boss_herald_shy` are
    `NOT_SWITCHES` (0 is on).
+   Siphon tendril is a rope (`Lump::rope`: `ring` under 0, the far end's
+   cell in `spin`'s bits; engine `rope_at`, `lump_leash`, pull to the
+   line; GPU only), re-set each second from its edge (`SIPHON_ROPE` 1.5);
+   held counts round the rope's middle (`siphon`, `leech_on`). It does
+   not spread itself along the line (the throw lays it); test
+   `a_rope_lump_holds_its_line`. Scott 19:02Z: Wrecker covers
+   (`wreck_cover`: ring from `wreck_reach` closing over `WRECK_CLOSE` 4 s,
+   rope along a wall `WRECK_WALL`); Pouncer crouch has pull and leash
+   x `CROUCH_BALL` 0.8 so it flies rounder (rig needs
+   `boss_pounce_every=6` on planet 1). Herald feeler
+   (`herald_feeler`: a fat rope toward the nearest soldier through the
+   tell and `HERALD_FEELER_FOR` 1.5 s of the pulse; rig the planet-1 one
+   with `boss_kind=2 boss_herald_every=6 centre=240,125,5 at=35..40`).
 
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
