@@ -119,8 +119,9 @@ in order). Per call it saved little, as most tool calls are one pass (a
 bullet's trail disc, a torch, a germ): planet 11 4.40 runs a step in 3.75
 submits, planet 4 4.26 in 4.19; same GPU tests green. A gathering across
 the whole `gear_turn` would make it one submit a step but needs every read
-and submit in it to flush first. On a real GPU a full-dish early-out pass
-like `hit` costs microseconds, so the win is the submits' CPU, which the
+and submit in it to flush first. (Wrong, 12-02: on the 1070 a batch of
+bursts' whole-dish passes took 0.40 ms of GPU; see section 5.) So the win
+looked like the submits' CPU, which the
 cloud can't time: held until the 1070's `the engine's submit` ms says it
 pays. The patch is in the project's shared folder (`perf/tool-gathering-wip.patch`).
 
@@ -134,3 +135,43 @@ the walls' blocking reads 118 to 0.
 2. A 3840 x 2004 frame bench alone, then with one bot game beside it.
 3. `passes=8` on planets 11 and 12.
 4. After items 2, 7 and 8 land, the window's longest late-planet step against today's.
+
+## 5. What the 1070 said, and what was built (12-02)
+
+Engine's runs are on curve-out under `reports/2026-12-01/` and
+`reports/2026-12-02/`; each change played the same league games, bar
+timings, in the cloud and on the 1070.
+
+| Change | Planet 11 on the 1070 | PR |
+|---|---|---|
+| trail pass in 16 x 16 tiles | trail 0.620 to 0.492 ms a step (planet 12: 1.158 to 0.842) | #1059 |
+| memory a bot game: two lists bounded | peak private 3,269 to 1,209 MB; heap 108 MB, the rest the driver's | #1066 |
+| scent pass in 16 x 16 tiles | scent 0.436 to 0.240 ms a step (planet 12: 0.799 to 0.509) | #1074 |
+| a burst's `hit` and `ignite` over the rows their discs reach | bursts' GPU 0.40 to 0.06 ms a batch, about 0.16 ms of a fight step (60 s bot game, 428 batches; `read_snaps`' wait on an idle GPU) | #1085 |
+
+A bot game's GPU step on planet 11 is now about 2.74 ms with drawing
+skipped, against 3.2 at the survey (planet 12: 3.65 against 4.5), before
+#1085's share of a fight step. The PC runs four bot games at once (12.1 to
+15.2 game seconds a second over Engine's capped curves), and with four
+late games the 1070 is 96-98% busy (`nvidia-smi dmon`), so the GPU's work
+a game second is the cap; the blocking reads that remain (the bursts'
+counts, about 0.7 a step) wait for the other games' work but leave the GPU
+no idle time.
+
+Looked into, no same-results lever:
+
+- `sense` (0.67 ms a step on planet 11): two timing-only rounds
+  (`LARDER_SENSE_CUT`, reverted) put 0.32 ms in its three sensor readings,
+  0.15 in the move's checks and 0.07 in the setup; no part of a reading is
+  over 0.09 ms, and its atomic reads (0.07 together) are not slow on the
+  1070. The walkers fill 92-100% of each 32 slots between sorts, so
+  packing them would not help.
+- `trail` and `scent` now move about as much memory a step as the 1070
+  carries (trail about 85 bytes a cell, 0.22 ms at 256 GB/s against 0.247
+  measured).
+- The fight's own passes (`shots`, `strike`, `cut`): about 0.04 ms a step
+  in a planet 11 or 7 fight, 1%.
+
+Left, each under 1-2% of a late step: `pcopy`'s plant copy (0.05 ms) folded
+into `fire`; `egain` reading cell means; the news turns. The large lever
+left is a design one (section 3, item 4).

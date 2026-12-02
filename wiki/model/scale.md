@@ -2,7 +2,7 @@
 title: The mould at scale (the GPU plan)
 kind: mechanism
 status: open
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - Reports/gpu-plan-2026-11-10.md
   - Reports/larder-world-roadmap-2026-11-11.md
@@ -185,6 +185,11 @@ without a stall. On the 1070 a planet 11 bot step is 6.1 ms, 4.4 of it
 the GPU; sense, trail and scent are 54% of that GPU (planet 12: 53%,
 trail alone 26%); recording a step is 0.63 ms (one compute pass a frame
 since #1057 halves it) and a submit 0.064 ms.
+By 12-02 (same games throughout) the trail and scent passes run in tiles
+(#1059, #1074) and the shot bursts' passes cover only the rows a disc
+reaches (#1085: 0.40 to 0.06 ms of GPU a batch), so a planet 11 GPU step is
+2.74 ms; four bot games keep the 1070 96-98% busy, so GPU work per game
+second is the cap.
 
 ## Owner's word
 
