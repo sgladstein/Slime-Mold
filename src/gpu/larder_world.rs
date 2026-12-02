@@ -4383,12 +4383,11 @@ mod tests {
         assert!(g.rescued() && g.end.is_none(), "every dug-out home keeps the contract, and the planet goes on: {:?}", g.end);
     }
 
-    /// The squad's smell in map tiles and the harvest that walks only
-    /// the units that take (2026-12-02) play as the one-thread passes
-    /// (`Engine::squad_one`): a squad draining its crystal, smelling and
-    /// laying the prey trail, the same game to the bit.
+    /// The harvest that walks only the units that take (2026-12-02) plays
+    /// as the one-thread passes (`Engine::squad_one`): a squad draining its
+    /// crystal, the same game to the bit.
     #[test]
-    fn the_tiled_smell_and_the_takers_harvest_play_as_one_thread() {
+    fn the_takers_harvest_plays_as_one_thread() {
         let Some((device, queue)) = test_gpu() else { return };
         let (seed, scale, walkers) = (2, 1, 4_000);
         let run = |one: bool| {
@@ -4403,9 +4402,9 @@ mod tests {
             }
             (g.harvested, g.mould, g.killed, g.shots, g.world.crystals().iter().map(|c| c.1).collect::<Vec<_>>())
         };
-        let tiled = run(false);
-        assert!(tiled.0 > 0.0, "nothing harvested");
-        assert_eq!(tiled, run(true));
+        let takers = run(false);
+        assert!(takers.0 > 0.0, "nothing harvested");
+        assert_eq!(takers, run(true));
     }
 
     /// **The hunt comes in wide** (`waves.rs`'s hunted waves, 2026-11-28).

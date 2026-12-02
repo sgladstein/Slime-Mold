@@ -4124,55 +4124,30 @@ fn prey_stamp(cx: i32, cy: i32, tx: i32, ty: i32, n: i32) {
     }
 }
 
-// Each unit's smell on the agar cells of its disc, the units in order;
-// each thread adds to its own cells of each disc (`owned_from`), so
-// overlapping discs add up in the CPU's order without a race. A workgroup
-// a 64 x 64 tile of the map (`SMELL_TILE`), each thread its 16 cells there
-// (x and y mod 16), each disc clipped to the tile: one workgroup took every
-// disc whole, a few thousand cells each in turn, and with 800 soldiers it
-// was 0.72 ms of a step on the GTX 1070 (2026-12-02; 0.26 at 200). A
-// cell's adds are the same, in the same order, so the scent is the same
-// to the bit. The box a disc is clipped to is a cell wider than
-// `isqrt`'s each way (a float root, not its loop at every unit for every
-// thread); the disc test alone picks the cells, as before.
-const SMELL_TILE: u32 = 64u;
+// Each unit's smell on the agar cells of its disc. One workgroup, the units
+// in order; each thread adds to its own cells of each disc (`owned_from`),
+// so overlapping discs add up in the CPU's order without a race.
+// Tried 2026-12-02, reverted: a workgroup a 64 x 64 tile, each disc clipped
+// to it (same scent to the bit). Faster on the software GPU, slower on the
+// GTX 1070 with 800 soldiers on planet 11: 0.72 to 1.13 ms a step (0.26 to
+// 0.32 at 200). A squad's discs sit on a few tiles, so those tiles still
+// take every unit in turn, and every tile reads every unit.
 @compute @workgroup_size(256)
-fn smell(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
+fn smell(@builtin(local_invocation_index) li: u32) {
     let tx = i32(li % 16u);
     let ty = i32(li / 16u);
-    let tiles = (P.w + SMELL_TILE - 1u) / SMELL_TILE;
-    let x0 = i32((wg.x % tiles) * SMELL_TILE);
-    let y0 = i32((wg.x / tiles) * SMELL_TILE);
-    let x1 = min(x0 + i32(SMELL_TILE), i32(P.w)) - 1;
-    let y1 = min(y0 + i32(SMELL_TILE), i32(P.h)) - 1;
-    let c = P.w * P.h;
-    let prey = P.prey_keep > 0.0;
-    let pr = i32(sqrt(f32(P.prey_r2))) + 1;
     for (var u = 0u; u < P.nunits; u++) {
         let un = SQ.units[u];
+        if (P.prey_keep > 0.0 && (un.sight2 & PREY) != 0u) { prey_stamp(i32(un.x), i32(un.y), tx, ty, 16); }
+        if (un.smell <= 0.0) { continue; }
+        let r = isqrt(un.smell2);
         let cx = i32(un.x);
         let cy = i32(un.y);
-        // The prey trail's stamp (`prey_stamp`), clipped the same way.
-        if (prey && (un.sight2 & PREY) != 0u && cx + pr >= x0 && cx - pr <= x1 && cy + pr >= y0 && cy - pr <= y1) {
-            for (var y = owned_from(max(cy - pr, y0), ty); y <= min(cy + pr, y1); y += 16) {
-                for (var x = owned_from(max(cx - pr, x0), tx); x <= min(cx + pr, x1); x += 16) {
-                    let dx = x - cx;
-                    let dy = y - cy;
-                    if (u32(dx * dx + dy * dy) <= P.prey_r2) {
-                        let i = u32(y) * P.w + u32(x);
-                        if (agar[i] != 0u) { germ_in[3u * c + i] = max(germ_in[3u * c + i], P.prey_lay); }
-                    }
-                }
-            }
-        }
-        if (un.smell <= 0.0) { continue; }
-        let r = i32(sqrt(f32(un.smell2))) + 1;
-        if (cx + r < x0 || cx - r > x1 || cy + r < y0 || cy - r > y1) { continue; }
-        for (var y = owned_from(max(cy - r, y0), ty); y <= min(cy + r, y1); y += 16) {
-            for (var x = owned_from(max(cx - r, x0), tx); x <= min(cx + r, x1); x += 16) {
+        for (var y = owned_from(cy - r, ty); y <= cy + r; y += 16) {
+            for (var x = owned_from(cx - r, tx); x <= cx + r; x += 16) {
                 let dx = x - cx;
                 let dy = y - cy;
-                if (u32(dx * dx + dy * dy) <= un.smell2) {
+                if (x >= 0 && y >= 0 && x < i32(P.w) && y < i32(P.h) && u32(dx * dx + dy * dy) <= un.smell2) {
                     let i = u32(y) * P.w + u32(x);
                     if (agar[i] != 0u) { scent_in[i] += un.smell; }
                 }

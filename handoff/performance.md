@@ -158,15 +158,25 @@ possible?" `max_squad` is 200 (his "Flat 200"); raising it is his call.
   `clear_line` without a list; the rest point and the short gap from one
   `aim_round` (`steer_rest_short`); soldier pairs off a grid; rank by a
   heap greedy match (`nearest_first`, equal to the sorted one); the
-  squad plate's group from a grid (`group_top`, draw.rs); the GPU `smell`
-  pass a workgroup a 64-cell tile and `harvest` running only the units
-  that take (bit mask a 256-unit window). Tests pin each against the
-  old way. Cloud, planet 11 at 800: steering 8.4 to 4.0 ms a step,
-  `squad_turn` 1.6 to 0.8, step p50 11.5 to 6.3 ms.
-- Open: the 1070 rerun of the fixes (build b77e5647f, Engine queued
-  12-02 16:47Z); the marks pass at 400+ (view.wgsl, Look's); `prepare`'s
-  marks; the walk's remaining 2.7K lines and 95K cells a step at 800; and
-  the step's CPU off the frame, the big lever left.
+  squad plate's group from a grid (`group_top`, draw.rs); the GPU
+  `harvest` running only the units that take (a bit mask over each
+  256-unit window). Tests pin each against the old way. PR #1115.
+- The 1070 with these (build b77e5647f, curve-out
+  `reports/2026-12-02/perf-1070-army-6f162bbc-b77e5647-cmd-out/`, same end
+  lines as before): at 4K on planet 11, frames with a step 16.4 ms at 200,
+  19.3 at 400, 22.8 at 800 (29.3 before); the step 2.15 / 3.38 / 5.74 ms
+  (12.27 before at 800); steering 0.94 / 1.76 / 3.48 (9.08); `squad_turn`
+  0.31 / 0.48 / 0.85 (1.79); `harvest` 0.53 to 0.007 ms at 800. Marks are
+  unchanged: 0.1 / 2.35 / 4.7 ms. A frame is step + prepare + GPU tail
+  run one after the other.
+- Dropped: the smell pass tiled 64 x 64 (same scent) was faster on the
+  software GPU and slower on the 1070, 0.72 to 1.13 ms at 800 (comment
+  at `smell` in engine.wgsl).
+- Open: the marks pass at 400+ (view.wgsl, Look's), the biggest GPU
+  growth; `smell` at 800 (0.72 ms, one workgroup takes every disc in
+  turn); `prepare`'s marks; the walk's remaining 2.7K lines and 95K cells
+  a step at 800; and the step's CPU off the frame (it runs before the GPU
+  tail, not beside it), the big lever left.
 
 ## Gotchas
 
