@@ -983,6 +983,12 @@ the doc's order" (card 00:28Z):
    Slimes met still (cell 22 of `assets/met-stills.png`, combos moved
    one on) and hint words; `boss_siphon_shy`/`boss_herald_shy` are
    `NOT_SWITCHES` (0 is on).
+   Siphon tendril is a rope (`Lump::rope`: `ring` under 0, the far end's
+   cell in `spin`'s bits; engine `rope_at`, `lump_leash`, pull to the
+   line; GPU only), re-set each second from its edge (`SIPHON_ROPE` 1.5);
+   held counts round the rope's middle (`siphon`, `leech_on`). It does
+   not spread itself along the line (the throw lays it); test
+   `a_rope_lump_holds_its_line`.
 
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.

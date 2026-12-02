@@ -977,6 +977,8 @@ const SIPHON_MOST: f32 = 20.0;
 /// The most a siphon grows to on what it steals, times its first count
 /// (`BossRules::siphon_grow`).
 const SIPHON_GROW_MOST: f32 = 3.0;
+/// A siphon's tendril rope's half width, dish cells (`Lump::rope`).
+const SIPHON_ROPE: f32 = 1.5;
 /// How far past a building's touch a wrecker's ring sits, dish cells
 /// (`wreck_ring`): its band's inner edge clear of the building, so what
 /// eats the building is its bite (`BossRules::wreck`), at a pace you can
@@ -1888,12 +1890,19 @@ impl<W: World> Game<W> {
             // Counted on the pump as `leech_on` counts it: a tendril held
             // short of a walled pump (the line's leeway) drained nothing and
             // was never cut (the review, 12-02).
-            let near = self.leech_ring(p) + 6.0 * sc;
+            // A rope (`Lump::rope`) holds round the middle of its line.
+            let near = self.leech_ring(p) + 6.0 * sc + 0.5 * (d - body).max(0.0);
             let held = self.world.lumps()[tl].filter(|l| (l.0 - p.0).hypot(l.1 - p.1) <= near).map_or(0, |l| l.2);
             // Landed by now (a throw's flight is under a second); under
             // `siphon_hold` it is cut.
             if now >= b.pounced + 2 * tps && (held as f32) < r.siphon_hold.max(1.0) {
                 self.cut_tendril(b, now);
+            } else {
+                // Its rope runs from its edge as it stands now.
+                let k = (body / d.max(1e-3)).min(1.0);
+                let edge = (centre.0 + (p.0 - centre.0) * k, centre.1 + (p.1 - centre.1) * k);
+                let rope = Lump { aim: cell(p), pull: r.pull, leash: clench, armour: strong.armour, bite: strong.bite, ..Lump::default() };
+                self.world.set_lump(tl, rope.rope(SIPHON_ROPE * sc, cell(edge)));
             }
             return Some(Lump { aim: cell(b.at), pull: 0.5 * r.pull, leash: clench, ..strong });
         }
@@ -1923,12 +1932,15 @@ impl<W: World> Game<W> {
         }
         self.world.form_lump(b.lump, Some((centre, inner)));
         self.world.grow_lump(tl, (centre, outer));
-        let ring = self.leech_ring(p);
         // Clenched as a sitting leech is: unleashed, the CPU's tendril
-        // drifted 40 cells past its pump in 10 s (the review, 12-02).
-        self.world.set_lump(tl, Lump { aim: cell(p), pull: r.pull, leash: clench, ring, armour: r.armour_word(r.armour_at(b.grade), b.grade), bite: r.bite_at(b.grade), ..Lump::default() });
+        // drifted 40 cells past its pump in 10 s (the review, 12-02). One
+        // thin rope from its edge to the pump (`Lump::rope`, 12-02 evening,
+        // the look thread: it had drawn onto a ring round the pump, a blob
+        // apart from the body, so nothing joined the two).
+        let rope = Lump { aim: cell(p), pull: r.pull, leash: clench, armour: r.armour_word(r.armour_at(b.grade), b.grade), bite: r.bite_at(b.grade), ..Lump::default() };
+        self.world.set_lump(tl, rope.rope(SIPHON_ROPE * sc, cell(edge)));
         // Four bands, the outer flying farthest: it lands as a line from
-        // its edge to the pump, then draws onto the pump's ring.
+        // its edge to the pump, and holds there as the rope.
         let per = (self.world.walker_step() * MORTAR_FLING).max(1e-3);
         let heading = (p.1 - centre.1).atan2(p.0 - centre.0);
         for i in 0..4 {
@@ -2748,14 +2760,17 @@ impl<W: World> Game<W> {
     }
 
     /// Or a siphon whose tendril holds `siphon_hold` walkers with its
-    /// centre within the pump's ring and six dish cells.
+    /// centre within the pump's ring, six dish cells and half its rope's
+    /// length.
     pub fn leech_on(&self, k: usize) -> Option<usize> {
         let at = self.buildings.get(k)?.at;
         let sat = self.bosses.live.iter().position(|b| b.kind == BossKind::Leech && matches!(b.phase, BossPhase::Sit(p, _) if (p.0 - at.0).hypot(p.1 - at.1) < 1.0));
         sat.or_else(|| {
             let lumps = self.world.lumps();
-            let near = self.leech_ring(at) + 6.0 * self.world.scale();
             self.bosses.live.iter().position(|b| {
+                // Round the middle of its rope, as `Game::siphon` counts it.
+                let body = (b.members as f32 / std::f32::consts::PI).sqrt();
+                let near = self.leech_ring(at) + 6.0 * self.world.scale() + 0.5 * ((b.centre.0 - at.0).hypot(b.centre.1 - at.1) - body).max(0.0);
                 b.tendril > 0
                     && self.bosses.shells.iter().any(|sh| sh.lump + 1 == b.tendril as usize && (sh.target.0 - at.0).hypot(sh.target.1 - at.1) < 1.0)
                     && lumps[b.tendril as usize - 1].is_some_and(|(x, y, n)| n as f32 >= self.rules.boss.siphon_hold.max(1.0) && (x - at.0).hypot(y - at.1) <= near)
