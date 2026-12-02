@@ -378,6 +378,18 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   (12-02, `Plan::fallkite`, `strat::between` kites at the larger of
   `kite` and it while the commander's posture is FallBack; the steer is
   let go when kiting ends). Curve arm `nofallkite`.
+  **moves7 and postures1 (12-02, Scott's labels):** the health label
+  repeats (moves7, 8184b0e1, 149 moments: r 0.90 where the 1070's
+  repeats differ, `research/drills/hurt_repeats.py DRILL [W] [C]`), but
+  no mover on the 7x7 view picks the best cell held out by game (pooled
+  10/19 against the plan, per move 42/74); dead-ends entry. postures1
+  (8a876089, 93 moments, 60 s, `research/posture-value/race.py`): food
+  (r 0.83) and squad strength (r 0.74) repeat, the slime's held food
+  barely (0.62); on food + 400 x squad change, harvest beats the plan by
+  336 a moment (45/42), fallback loses 1,359 (19/70), fortify 1,150, and
+  a ridge on the start row does no better than always harvest. Note
+  `learn_moves.py`'s sign test printed p 1.000 past 63 moments (numpy
+  int64 2 ** n); fixed.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

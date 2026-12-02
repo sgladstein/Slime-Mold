@@ -1963,9 +1963,18 @@ pub const CONDENSE: usize = 71;
 pub const CONDLEAD: usize = 72;
 /// The last stand wakes the sleepers (2026-11-24, `Engine::rouse`).
 pub const ROUSE: usize = 73;
+/// The news's walker passes with one body's and the specks' (2026-12-02,
+/// the performance thread): `ngather` + `esum`, `nhear` + `egain`, and that
+/// with `ripen`, each a thread a walker; `tick_passes` picks them when the
+/// passes they join all run.
+pub const NGESUM: usize = 74;
+pub const NHGAIN: usize = 75;
+pub const NHGAINR: usize = 76;
+/// `pcopy` with fire on: the fire's copy only (`fire` copies the plants).
+pub const PCOPYF: usize = 77;
 /// Every entry point, in pipeline order.
-pub const PASSES: [&str; 74] = [
-    "sense", "walk", "trail", "scent", "histogram", "top", "draw", "jump", "land", "convert", "life", "breed", "born", "eat", "pilesum", "flow", "walls", "build", "evict", "settle", "unclaim", "shots", "strike", "cut", "smell", "units", "harvest", "rows", "fate", "fly", "alight", "hit", "kill", "shout", "esum", "egain", "count", "smell1", "units1", "harvest1", "tend", "ownclear", "owncount", "ngather", "nspread", "nab", "nba", "nhear", "capclear", "capcount", "gas", "calm", "gaslay", "gasp", "fling", "ripen", "dclear", "dcount", "baitlay", "plant", "fire", "pcopy", "firekill", "ignite", "lumpclear", "lumpsum", "lumpform", "mindlay", "readkill", "setclear", "setcount", "condense", "condlead", "rouse",
+pub const PASSES: [&str; 78] = [
+    "sense", "walk", "trail", "scent", "histogram", "top", "draw", "jump", "land", "convert", "life", "breed", "born", "eat", "pilesum", "flow", "walls", "build", "evict", "settle", "unclaim", "shots", "strike", "cut", "smell", "units", "harvest", "rows", "fate", "fly", "alight", "hit", "kill", "shout", "esum", "egain", "count", "smell1", "units1", "harvest1", "tend", "ownclear", "owncount", "ngather", "nspread", "nab", "nba", "nhear", "capclear", "capcount", "gas", "calm", "gaslay", "gasp", "fling", "ripen", "dclear", "dcount", "baitlay", "plant", "fire", "pcopy", "firekill", "ignite", "lumpclear", "lumpsum", "lumpform", "mindlay", "readkill", "setclear", "setcount", "condense", "condlead", "rouse", "ngesum", "nhgain", "nhgainr", "pcopyf",
 ];
 
 impl Shared {
@@ -3315,21 +3324,31 @@ impl Engine {
         // before `live_and_die`: gathered, spread `reach` times (the first
         // from the gathered block, then the two others in turn; `nhear`
         // reads the last written and clears the gathered block).
+        //
+        // One body's flow, as the CPU's `flow_energy` after `eat_crystals`
+        // and before `live_and_die` (`life` clears its sums). With the news
+        // too its two passes ride on the news's own (`ngesum`, `nhgain`),
+        // and the specks' `ripen` on those (`nhgainr`): nothing in one reads
+        // what another writes, so the steps are the same (engine.wgsl,
+        // above `ngesum`; 2026-12-02).
+        let (fuse, ripen) = (self.withers && self.energy_flows, self.grows && self.specks);
         if self.withers {
-            tick.extend([(NGATHER, n), (NSPREAD, cells)]);
+            tick.extend([(if fuse { NGESUM } else { NGATHER }, n), (NSPREAD, cells)]);
             for r in 1..self.reach {
                 tick.push((if r % 2 == 1 { NAB } else { NBA }, cells));
             }
-            tick.push((NHEAR, n));
+            tick.push(match (fuse, ripen) {
+                (true, true) => (NHGAINR, n),
+                (true, false) => (NHGAIN, n),
+                _ => (NHEAR, n),
+            });
         }
-        // One body's flow, as the CPU's `flow_energy` after `eat_crystals`
-        // and before `live_and_die` (`life` clears its sums).
-        if self.energy_flows {
+        if self.energy_flows && !fuse {
             tick.extend([(ESUM, n), (EGAIN, n)]);
         }
         if self.grows {
             // The specks before `life` (`ripen`).
-            if self.specks {
+            if self.specks && !fuse {
                 tick.push((RIPEN, n));
             }
             tick.push((LIFE, n));
@@ -3376,7 +3395,8 @@ impl Engine {
         if self.fire_on {
             v.push((FIRE, cells));
         }
-        v.push((PCOPY, cells));
+        // With fire on, `fire` copies the plants and `pcopyf` the fire.
+        v.push((if self.fire_on { PCOPYF } else { PCOPY }, cells));
         if self.fire_on {
             v.push((FIREKILL, self.n.div_ceil(256)));
         }
