@@ -904,9 +904,17 @@ the doc's order" (card 00:28Z):
    rolls went 3-4 u/s). `mortar_lead` 1 (from `Bosses::seen`, soldiers a
    second ago), move 1 for `MORTAR_TELL` 1 s before each throw. Seed
    knot: re-formed round its centre each second down; `BURROW_REST` 10 s.
-4. The **Siphon** (leech's tendril; needs a line shape for lumps in
-   `engine.wgsl`).
-5. The **Herald** (wanderer drives ordinary slime round it in pulses).
+4. The **Siphon** (leech): `siphon` (30 from curve place 2),
+   `siphon_share` 0.25, `siphon_hold` 6, `siphon_rest` 6; `Game::siphon`;
+   the tendril is a `Shell` with `until` u64::MAX released when cut or
+   when its leech ends; `Boss::tendril` (lump + 1), `Boss::cut`;
+   `Bosses::siphons`; `leech_on` also takes a holding tendril. No shader
+   line shape: the four-band throw lands it as a line, then it draws onto
+   the pump's ring.
+5. The **Herald** (wanderer): `herald_every` (6 from curve place 2),
+   `herald_reach` 25, `herald_near` 60, `herald_take` 0.5, `herald_haste`
+   2, `herald_for` 3; `Game::herald`; each surge is a `Shell` that
+   expires; `Bosses::surges`; `Boss::pounced` holds its last pulse.
 
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.

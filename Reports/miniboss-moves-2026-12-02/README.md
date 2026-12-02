@@ -121,3 +121,28 @@ each throw.
 
 Cost: once a game second on the CPU (a line test while in reach, the
 soldiers' positions copied once a second); nothing a step.
+
+## Step 4: the Siphon
+
+Not filmed: on run 1795119328's planet 2 no hand that builds a pump
+lived to the mini-boss (greedy builds none by 0:70; pumps, bot and
+squadwork lost their squads by 0:30 to 0:52). The CPU test
+`a_siphon_drains_a_pump_from_range_and_throws_again_when_cut`: the
+leech threw its tendril from 32.5 cells, its tendril held the pump by
+5 s while it stood 33.5 cells off (not sat on the pump), took the
+pump's pay, and, its tendril cut, threw again 3 s later (its rest).
+
+## Step 5: the Herald
+
+The CPU test `a_herald_sends_the_slime_round_it_at_the_squad`: two
+surges in 12 s at a rest of 4; a surge of 383 walkers closed from 32
+cells to 9 on the soldier. On planet 2 (run 1795119328, `set=boss_kind=2
+set=boss_herald_every=6`) the wanderer walked for its crystal past the
+squad and its surges took 3 soldiers between 0:34 and 0:37 at
+`herald_take` 1; it is 0.5 now.
+
+Films at `herald_take` 0.5, 0:24 to 0:36 on the same run:
+[herald-z6.mp4](herald-z6.mp4), [herald-z12.mp4](herald-z12.mp4) and the
+strip [herald-z6-strip.jpg](herald-z6-strip.jpg) (0:26 to 0:34). The pale
+wanderer walks for its crystal on the right while the slime round the squad
+surges in at it from the left; the squad drops from 7 to 5 by 0:35.

@@ -329,6 +329,44 @@ pub struct BossRules {
     /// lead is cut to `lob` past the guns and to a clear line.
     #[serde(default)]
     pub mortar_lead: f32,
+    /// **The Siphon** (the leech, 2026-12-02, step 4): within its body and
+    /// `siphon` dish cells of its pump, on a clear line, it stops and
+    /// throws a tendril: the `siphon_share` of itself outside the rest,
+    /// flung down the line in four bands that land along it, as a lump of
+    /// its own (a `Shell` that does not expire) that rings the pump as a
+    /// sitting leech does. While at least `siphon_hold` of the tendril's
+    /// walkers hold round the pump, the pump's pay goes into the leech
+    /// (`Game::leech_on`). Shoot the tendril under that and it is cut: it
+    /// throws again `siphon_rest` seconds later. With no lump free it
+    /// walks to the pump and sits on it, as before. 0: it walks.
+    #[serde(default)]
+    pub siphon: f32,
+    #[serde(default)]
+    pub siphon_share: f32,
+    #[serde(default)]
+    pub siphon_hold: f32,
+    #[serde(default)]
+    pub siphon_rest: f32,
+    /// **The Herald** (the wanderer, 2026-12-02, step 5): every
+    /// `herald_every` seconds, with a soldier within `herald_near` dish
+    /// cells, the ordinary slime within `herald_reach` dish cells round it,
+    /// up to `herald_take` x its own members, surges at that soldier as a
+    /// body of the herald's colour (a `Shell` aimed at the soldier, at
+    /// `herald_haste` x pace, with its bite) for `herald_for` seconds, and
+    /// is let go where it got to. The herald itself goes on to its
+    /// crystal: kill it and the waves stop. 0: off.
+    #[serde(default)]
+    pub herald_every: f32,
+    #[serde(default)]
+    pub herald_reach: f32,
+    #[serde(default)]
+    pub herald_near: f32,
+    #[serde(default)]
+    pub herald_take: f32,
+    #[serde(default)]
+    pub herald_haste: f32,
+    #[serde(default)]
+    pub herald_for: f32,
 }
 
 impl BossRules {
@@ -420,6 +458,8 @@ impl BossRules {
             pounce_every: 8.0,
             roll_every: 8.0,
             mortar_lead: 1.0,
+            siphon: 30.0,
+            herald_every: 6.0,
             // The Burrower: its seed at three times a mini-boss's pace.
             burrow: 3.0,
             ..BossRules::default()
@@ -555,6 +595,16 @@ impl Default for BossRules {
             roll_for: 2.5,
             roll_past: 20.0,
             mortar_lead: 0.0,
+            siphon: 0.0,
+            siphon_share: 0.25,
+            siphon_hold: 6.0,
+            siphon_rest: 6.0,
+            herald_every: 0.0,
+            herald_reach: 25.0,
+            herald_near: 60.0,
+            herald_take: 0.5,
+            herald_haste: 2.0,
+            herald_for: 3.0,
             // 1.5, the mortar's (was 3): at 3 a 50-unit leap flew 0.3 s,
             // a streak of a few frames; at 1.5 about 0.7 s, long enough
             // to see it in the air (the look thread's film, 12-02).
@@ -675,6 +725,12 @@ pub struct Boss {
     /// of move 1 for the view.
     #[serde(default)]
     pub rose: u64,
+    /// A siphon's tendril (`BossRules::siphon`): its lump + 1, 0 none.
+    #[serde(default)]
+    pub tendril: u8,
+    /// The tick a siphon's tendril was last cut (0 never).
+    #[serde(default)]
+    pub cut: u64,
 }
 
 /// What made a mini-boss.
@@ -755,6 +811,12 @@ pub struct Bosses {
     /// Rollers' rolls (`BossRules::roll_every`).
     #[serde(default)]
     pub rolls: u32,
+    /// Siphons' tendrils thrown (`BossRules::siphon`).
+    #[serde(default)]
+    pub siphons: u32,
+    /// Heralds' surges (`BossRules::herald_every`).
+    #[serde(default)]
+    pub surges: u32,
     /// Each soldier where it stood a game second ago (`BossRules::
     /// mortar_lead`), by index; empty before the first second.
     #[serde(default)]
@@ -855,7 +917,7 @@ impl Bosses {
 
 impl Bosses {
     pub fn new(seed: u64) -> Bosses {
-        Bosses { live: Vec::new(), ended: Vec::new(), fading: Vec::new(), stolen: 0.0, returned: 0.0, next: None, crowd_top: 0.0, ways: Vec::new(), regrouped: 0, shells: Vec::new(), thrown: 0, shelled: 0, pounces: 0, dives: 0, rolls: 0, seen: Vec::new(), rng: Rng::new(seed ^ 0xb055_5eed) }
+        Bosses { live: Vec::new(), ended: Vec::new(), fading: Vec::new(), stolen: 0.0, returned: 0.0, next: None, crowd_top: 0.0, ways: Vec::new(), regrouped: 0, shells: Vec::new(), thrown: 0, shelled: 0, pounces: 0, dives: 0, rolls: 0, siphons: 0, surges: 0, seen: Vec::new(), rng: Rng::new(seed ^ 0xb055_5eed) }
     }
 
     /// A normal draw (Box-Muller) with mean `m` and spread `sd`.
@@ -933,6 +995,12 @@ impl<W: World> Game<W> {
                 if e == BossEnd::Broken && b.stolen > 0.0 {
                     self.earn(Got::Returned, b.stolen);
                     self.bosses.returned += b.stolen;
+                }
+                // Its tendril goes with it (let go next second).
+                if b.tendril > 0 {
+                    for sh in self.bosses.shells.iter_mut().filter(|sh| sh.lump + 1 == b.tendril as usize) {
+                        sh.until = now;
+                    }
                 }
                 if e == BossEnd::Fizzled || r.fade <= 0.0 {
                     self.world.form_lump(b.lump, None);
@@ -1036,6 +1104,10 @@ impl<W: World> Game<W> {
                         let ring = if kind == BossKind::Leech { self.leech_ring(p) } else { 0.0 };
                         Lump { aim: cell(p), pull: 0.5 * r.pull, leash: clench, ring, ..strong }
                     }
+                    (BossPhase::Go(_), BossKind::Leech) if r.siphon > 0.0 => {
+                        let aim = self.boss_steer(b.lump, p, false, centre, body);
+                        self.siphon(&mut b, p, centre, body, now, strong, clench).unwrap_or_else(|| go(aim))
+                    }
                     (BossPhase::Go(_), BossKind::Sapper) if r.burrow > 0.0 && b.visited == 0 => {
                         let aim = self.boss_steer(b.lump, p, false, centre, body);
                         self.burrow(&mut b, seed, p, aim, centre, body, strong, clench, now).unwrap_or_else(|| go(aim))
@@ -1096,6 +1168,9 @@ impl<W: World> Game<W> {
             };
             if seed > 0 && b.seed == 0 {
                 self.surface(&mut b, seed, centre, now);
+            }
+            if b.kind == BossKind::Wanderer && r.herald_every > 0.0 && now >= hunt {
+                self.herald(&mut b, centre, body, now);
             }
             self.world.set_lump(b.lump, lump);
             // Gathered again (`STALL`): counted again as a new body next
@@ -1379,6 +1454,103 @@ impl<W: World> Game<W> {
             let reach = self.reach_holding(centre, most.max(1.0), seed as f32);
             self.world.grow_lump_most(b.lump, (centre, reach), seed - b.members);
         }
+    }
+
+    /// **A herald's pulse** (`BossRules::herald_every`): due once its last
+    /// (`Boss::pounced`) is `herald_every` old and a soldier stands within
+    /// `herald_near`, the slime round it surges at that soldier as a
+    /// short-lived lump of its own, while another lump stays free after it.
+    fn herald(&mut self, b: &mut Boss, centre: (f32, f32), body: f32, now: u64) {
+        let r = self.rules.boss;
+        let sc = self.world.scale();
+        let tps = self.rules.tps as f32;
+        if b.pounced > 0 && ((now - b.pounced) as f32) < r.herald_every * tps {
+            return;
+        }
+        let Some(s) = self.nearest_soldier(centre) else { return };
+        let to = (self.soldiers[s].x, self.soldiers[s].y);
+        if (to.0 - centre.0).hypot(to.1 - centre.1) > body + r.herald_near.max(0.0) * sc {
+            return;
+        }
+        let free: Vec<usize> = (0..LUMPS).filter(|&l| !self.lump_taken(l)).collect();
+        let Some(&wl) = free.first().filter(|_| free.len() >= 2) else { return };
+        let room = (r.herald_take.max(0.0) * b.members as f32).round() as u32;
+        if room == 0 {
+            return;
+        }
+        self.world.grow_lump_most(wl, (centre, (body / sc + r.herald_reach.max(0.0)).max(1.0)), room);
+        let size = self.world.size();
+        self.world.set_lump(wl, Lump { aim: crate::mould::larder_world::raid_cell(to, size), pull: r.pull, haste: r.haste_at(b.grade) * r.herald_haste.max(1.0), bite: r.bite_at(b.grade), ..Lump::default() });
+        let look = self.lump_looks()[b.lump];
+        self.bosses.shells.push(Shell { lump: wl, target: to, look, until: now + ((r.herald_for.max(0.0) * tps).round() as u64).max(1) });
+        self.bosses.surges += 1;
+        b.pounced = now;
+    }
+
+    /// **A siphon's second** (`BossRules::siphon`), on its way to its pump
+    /// at `p`: the lump to set while it stands off and drains, or None to
+    /// walk on as before.
+    #[allow(clippy::too_many_arguments)]
+    fn siphon(&mut self, b: &mut Boss, p: (f32, f32), centre: (f32, f32), body: f32, now: u64, strong: Lump, clench: f32) -> Option<Lump> {
+        let r = self.rules.boss;
+        let sc = self.world.scale();
+        let tps = self.rules.tps as u64;
+        let size = self.world.size();
+        let cell = move |q: (f32, f32)| crate::mould::larder_world::raid_cell(q, size);
+        let d = (p.0 - centre.0).hypot(p.1 - centre.1);
+        if b.tendril > 0 {
+            let tl = b.tendril as usize - 1;
+            let held = self.world.lumps()[tl].map_or(0, |l| l.2);
+            // Landed by now (a throw's flight is under a second); under
+            // `siphon_hold` it is cut.
+            if now >= b.pounced + 2 * tps && (held as f32) < r.siphon_hold.max(1.0) {
+                for sh in self.bosses.shells.iter_mut().filter(|sh| sh.lump == tl) {
+                    sh.until = now;
+                }
+                (b.tendril, b.cut) = (0, now);
+            }
+            return Some(Lump { aim: cell(b.at), pull: 0.5 * r.pull, leash: clench, ..strong });
+        }
+        if d > body + r.siphon.max(0.0) * sc || b.members == 0 {
+            return None;
+        }
+        let ground = self.boss_ground();
+        let k = (body / d.max(1e-3)).min(1.0);
+        let edge = (centre.0 + (p.0 - centre.0) * k, centre.1 + (p.1 - centre.1) * k);
+        if !ground.as_ref().is_none_or(|(g, w, h)| line_clear(g, *w, *h, edge, p, body + 3.0 * sc)) {
+            return None;
+        }
+        // Cut lately: it waits where it stands.
+        if b.cut > 0 && now < b.cut + (r.siphon_rest.max(0.0) * tps as f32).round() as u64 {
+            return Some(Lump { aim: cell(b.at), pull: 0.5 * r.pull, leash: clench, ..strong });
+        }
+        // A lump of its own while another stays free after it (the
+        // shells' rule: raids, fruits and other bosses need one).
+        let free: Vec<usize> = (0..LUMPS).filter(|&l| !self.lump_taken(l)).collect();
+        let &tl = free.first().filter(|_| free.len() >= 2)?;
+        let n = b.members.max(1) as f32;
+        let inner = self.reach_holding(centre, (body / sc).max(1.0), (1.0 - r.siphon_share.clamp(0.05, 0.9)) * n);
+        let outer = self.reach_holding(centre, (2.0 * body / sc).max(inner + 1.0), n).max(inner) + r.shell.max(0.1);
+        self.world.form_lump(b.lump, Some((centre, inner)));
+        self.world.grow_lump(tl, (centre, outer));
+        let ring = self.leech_ring(p);
+        self.world.set_lump(tl, Lump { aim: cell(p), pull: r.pull, ring, armour: r.armour_word(r.armour_at(b.grade), b.grade), bite: r.bite_at(b.grade), ..Lump::default() });
+        // Four bands, the outer flying farthest: it lands as a line from
+        // its edge to the pump, then draws onto the pump's ring.
+        let per = (self.world.walker_step() * MORTAR_FLING).max(1e-3);
+        let heading = (p.1 - centre.1).atan2(p.0 - centre.0);
+        for i in 0..4 {
+            let (lo, hi) = (inner + (outer - inner) * i as f32 / 4.0, inner + (outer - inner) * (i + 1) as f32 / 4.0);
+            let far = (d - body) * (i + 1) as f32 / 4.0;
+            let steps = (far / per).round().clamp(1.0, u16::MAX as f32) as u16;
+            let band = Burst { at: (centre.0 / sc, centre.1 / sc), r: lo, fling: hi, fling_steps: steps, push: Some(heading), ..Burst::default() };
+            self.world.burst(&band, &BurstRules { fling_speed: MORTAR_FLING, ..BurstRules::default() });
+        }
+        let look = self.lump_looks()[b.lump];
+        self.bosses.shells.push(Shell { lump: tl, target: p, look, until: u64::MAX });
+        self.bosses.siphons += 1;
+        (b.tendril, b.pounced, b.at, b.visited) = (tl as u8 + 1, now, centre, 1);
+        Some(Lump { aim: cell(centre), pull: 0.5 * r.pull, leash: clench, ..strong })
     }
 
     /// **A roller's second** (`BossRules::roll_every`): the lump to set
@@ -1730,7 +1902,7 @@ impl<W: World> Game<W> {
         // none at all: no pump or wall stood within 180 units of a knot.
         let now = self.world.ticks();
         let r = self.rules.boss;
-        let mut b = Boss { lump: 0, born: now, at, cause, phase: BossPhase::Gather, first: 0, members: 0, centre: at, grade: 0.0, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0 };
+        let mut b = Boss { lump: 0, born: now, at, cause, phase: BossPhase::Gather, first: 0, members: 0, centre: at, grade: 0.0, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0 };
         b.kind = self.pick_kind(&b);
         let mut at = at;
         // A mortar likewise takes the crowded knot nearest the player's
@@ -2090,9 +2262,20 @@ impl<W: World> Game<W> {
         }
     }
 
+    /// Or a siphon whose tendril holds `siphon_hold` walkers with its
+    /// centre within the pump's ring and six dish cells.
     pub fn leech_on(&self, k: usize) -> Option<usize> {
         let at = self.buildings.get(k)?.at;
-        self.bosses.live.iter().position(|b| b.kind == BossKind::Leech && matches!(b.phase, BossPhase::Sit(p, _) if (p.0 - at.0).hypot(p.1 - at.1) < 1.0))
+        let sat = self.bosses.live.iter().position(|b| b.kind == BossKind::Leech && matches!(b.phase, BossPhase::Sit(p, _) if (p.0 - at.0).hypot(p.1 - at.1) < 1.0));
+        sat.or_else(|| {
+            let lumps = self.world.lumps();
+            let near = self.leech_ring(at) + 6.0 * self.world.scale();
+            self.bosses.live.iter().position(|b| {
+                b.tendril > 0
+                    && self.bosses.shells.iter().any(|sh| sh.lump + 1 == b.tendril as usize && (sh.target.0 - at.0).hypot(sh.target.1 - at.1) < 1.0)
+                    && lumps[b.tendril as usize - 1].is_some_and(|(x, y, n)| n as f32 >= self.rules.boss.siphon_hold.max(1.0) && (x - at.0).hypot(y - at.1) <= near)
+            })
+        })
     }
 
     /// The mould grid at a dish cell a square (`World::mould_grid`) with
@@ -2339,7 +2522,7 @@ impl<W: World> Game<W> {
     /// bits 9-10 its move, 0 none (walking, sitting), 1 its tell (a
     /// pouncer's crouch, a burrower's first second risen, a roller's wind-up,
     /// a mortar's last second before a throw), 2 its attack (a pouncer in
-    /// the air, a roller rolling), 3 buried (a burrower's seed), and bits 11-15 how far through it, 0 to 31.
+    /// the air, a roller rolling, a herald's first second after a pulse), 3 buried (a burrower's seed), and bits 11-15 how far through it, 0 to 31.
     /// Only while bit 8 (fading) is clear; a fade keeps bits 9-15.
     fn move_bits(&self, b: &Boss, now: u64, tps: f32) -> u16 {
         let r = self.rules.boss;
@@ -2361,6 +2544,9 @@ impl<W: World> Game<W> {
                 }
             }
             _ if b.seed > 0 => (3, 0.0),
+            // A herald's pulse: its first second after (the slime round it
+            // surging, `Game::herald`).
+            _ if b.kind == BossKind::Wanderer && r.herald_every > 0.0 && b.pounced > 0 && now < b.pounced + tps as u64 => (2, now.saturating_sub(b.pounced) as f32 / tps.max(1.0)),
             // A burrower rising: its first second up (its body regrows
             // round it over that second).
             _ if b.rose > 0 && now < b.rose + tps as u64 => (1, now.saturating_sub(b.rose) as f32 / tps.max(1.0)),
