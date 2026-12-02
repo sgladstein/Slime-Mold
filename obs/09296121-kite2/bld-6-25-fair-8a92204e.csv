@@ -1,0 +1,5 @@
+# depth=6 seed=25 pip=fair plan=rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1
+i,kind,t,posture,d_crystal,d_pump,d_home,d_mid,between,open_near,open_far,len,bank,army,mould,income,b00,b01,b02,b03,b04,b10,b11,b12,b13,b14,b20,b21,b22,b23,b24,b30,b31,b32,b33,b34,b40,b41,b42,b43,b44,stood,working,touch,alive,hp,placed,gone,fell,drew,paid,back,won,end,tier,depth,pip,start_bank
+0,pump,5,0,0.00,,0.00,5.27,0.00,8,7,0.00,333,7,56151,6.6,0,0,79,148,38,0,0,0,10,15,0,0,0,0,33,0,0,0,0,4,0,0,0,0,0,40,39,110,1,0.66,0,,0,3630,500,34,0,200,swarmer,6,fair,2000
+1,turret,195,1,0.12,0.37,0.37,3.32,0.97,6,7,0.00,213,30,78751,51.5,832,832,773,7,5,925,1199,435,315,510,238,4,2,21,419,6,0,1,19,31,0,0,0,0,0,2,0,0,1,1.00,191,,0,0,350,,0,200,swarmer,6,fair,2000
+2,turret,200,1,0.12,0.37,0.37,3.35,0.87,6,6,0.00,121,30,78711,51.5,862,855,437,141,41,681,233,188,335,613,2,0,0,131,238,0,0,0,14,5,0,0,0,0,0,1,1,0,1,1.00,198,,0,0,350,,0,200,swarmer,6,fair,2000
