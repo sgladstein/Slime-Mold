@@ -529,8 +529,15 @@ impl Default for BossRules {
             gather: 6.0,
             clench: 1.0,
             // The body probe's held body (aim 30, leash 1.3: compact 1.2,
-            // aspect 2, 6 of 6 seeds; `examples/bodyprobe.rs`).
-            pull: 30.0,
+            // aspect 2, 6 of 6 seeds; `examples/bodyprobe.rs`). 300 since
+            // 12-02: the pull is added to what each member smells, and in
+            // thick slime the trail and the food's smell drown 30, so a
+            // boss crawled (about a unit a second in the owner's logs). On
+            // planet 1 (run 1795106014, `hand=pumps`) a leech of 230 stood
+            // 15 s 85 units from its pump at 30; at 300 it went 12 units a
+            // second and was on the pump in 8 s. A looser leash alone (3)
+            // took it 20 units in 14 s.
+            pull: 300.0,
             leash: 1.3,
             haste: 1.0,
             quorum: 0.3,

@@ -920,13 +920,15 @@ the doc's order" (card 00:28Z):
    the look thread's film (12-02): the surge is grown round the point
    halfway from its edge to the soldier (round the herald it never
    reached the squad), `herald_take` 0.35, `herald_for` 4.
-   Open: a leech on run 1795106014 planet 1 (`hand=pumps`,
-   `set=boss_kind=4 boss_first=40`) stood 15 s at (362, 44), 85 units
-   from its pump with rock on the straight line, crawling about 1 unit
-   a second with its way's next point (349, 101) in sight; a 3x
-   burrower seed tried there stood still too (tried and reverted), so
-   the lump itself is pinned there, not the Siphon's rules. The
-   owner's logs' "closing 1 u/s" is likely the same; not looked into.
+   **Why bosses crawled** (12-02, same day): the boss's `pull` (30) is
+   added to each member's smell readings, and in thick slime the trail
+   and food smell drown it. A leech on run 1795106014 planet 1
+   (`hand=pumps`, `set=boss_kind=4 boss_first=40 boss_siphon=30`) stood
+   15 s at (362, 44) at ~1 u/s; at pull 300 it went 12 u/s, reached its
+   pump in 8 s and its tendril (130) drained 40 a second. `pull` 300 now
+   for every boss (a looser leash alone, 3, barely helped; a 3x burrow
+   seed for a stuck leech was tried and reverted). A planet-2 hunter
+   (run 1795119328, greedy) now closes 16 u/s and pounced at 0:27.
 6. **Adversarial review** (the owner's ask, 04:03Z; two independent
    agents, logic and play): 16 findings, the real ones fixed in the
    Siphon/Herald PR. Pouncer not judged while in `Crouch`/`Leap` (test

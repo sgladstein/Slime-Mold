@@ -163,3 +163,19 @@ could overshoot into rock; the lead could aim off the map; members on a
 throw's inner edge were flung (seen in the mortar's test once its first
 throw moved). Left: the herald's surge bites as slime does (no line
 check), `#[serde(default)]` on new fields (moot under bincode).
+
+## Why they crawled, and the Siphon on the GPU (12-02, follow-up)
+
+A boss's `pull` (30) is added to each member's smell readings, and in
+thick slime the trail and food smell drown it. On run 1795106014 planet 1
+(`hand=pumps`, `set=boss_kind=4 boss_every=25 boss_first=40
+boss_first_sd=0 boss_front=30 boss_front_crowd=0.5 boss_siphon=30`) a
+leech of 230 stood 15 s at (362, 44), 85 units from its pump, about a
+unit a second. Same run: leash 3 alone, 20 units in 14 s; pull 300, 12
+units a second, on its pump in 8 s. `pull` is 300 now. On the same rig
+the leech threw its tendril at 0:53 (130 walkers, median 16 units from
+the pump) and stole about 40 a second:
+[siphon-z6.mp4](siphon-z6.mp4) (0:50 to 1:10, a frame every 2 s) and
+[siphon-z6-strip.jpg](siphon-z6-strip.jpg) (0:50, 0:54, 0:56, 1:02). A
+planet 2 hunter (run 1795119328, greedy, `set=boss_kind=1`) closed 16
+units a second and pounced at 0:27.
