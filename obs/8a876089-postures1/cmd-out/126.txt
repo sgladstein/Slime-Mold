@@ -1,0 +1,30 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+larder-world: new field note: Spore cloud (Split and Gas, Germ or a Mind bullet), 21 pieces spread, +50 shop points at 68,268
+league-save path=D:/slime-postures1-out/postures1/saves/8-20-safe/league-8-20-safe-060s.sav at=60.0 bytes=73957109 save_ms=185
+league-save path=D:/slime-postures1-out/postures1/saves/8-20-safe/league-8-20-safe-120s.sav at=120.0 bytes=74490871 save_ms=181
+league-save path=D:/slime-postures1-out/postures1/saves/8-20-safe/league-8-20-safe-180s.sav at=180.0 bytes=71764495 save_ms=180
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1,learn=0|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1,learn=0 curve=4.45 walkers=2.62 depth=8 seed=20 planet_seed=12601582133850143249 tier=sporer pip=safe how=lost ended=squad won=0 stars=0 secs=203.1 stall=24 origin=- killed=12006 turret_killed=0 mortar_killed=0 mould=15002 start_mould=64058 peak_mould=67561 alive=0 peak_alive=18 min_alive=1 bought=14 bank=21 income=4121 pumped=779 harvested=3556 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=29 t_out=72 t_build=6 t_back=97 t_rush=0 t_regroup=0 t_burnt=93 t_cool=0 tools=0/0/0/0 drops=2/0/0/0/140/0 at150=7660/17856/18 at300=- at600=- wall=16 marks=30:3/66322/7/42,60:1055/22959/10/331,90:3062/19755/12/322,120:4426/17523/16/389,150:5938/18725/17/21,180:9537/16649/9/21,210:11886/14727/3/21 fell=30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:9/9/0,210:15/15/0 fell_end=18 bitten_end=18 burned_end=0 starfall_end=0 blasted_end=0 late=1 stand=0:0:0:0:0 rest=- waves=2/2 heap=43 peak_heap=238 think=40/0/60/75/30/0:6 fight=0/169/30/5/0 t_bot=0.3 t_step=14.2 gpu_wait=5.5 read_wait=3.0 reads=2884 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.97/hp/hp/hp/Germ/fireproof/strike/rate gun=germ+split+rate arms=0:carbine@0.97:Germ+Split+Rate
+--- stderr ---
+head start: the slime grew 11 s alone in 0.5 s
+STRAT t 0 build mould 64058 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 home mould 65825 soldiers 5 hp 1.00 bank 111 killed 1 turret 0 pumps 1 buildings 1
+STRAT t 20 home mould 66467 soldiers 7 hp 1.00 bank 79 killed 4 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 67512 soldiers 8 hp 0.99 bank 6 killed 99 turret 0 pumps 1 buildings 1
+STRAT t 40 out mould 55397 soldiers 10 hp 0.94 bank 187 killed 561 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 22242 soldiers 10 hp 0.88 bank 347 killed 1100 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 20935 soldiers 10 hp 0.84 bank 20 killed 2051 turret 0 pumps 0 buildings 0
+STRAT t 70 out mould 19986 soldiers 11 hp 0.78 bank 125 killed 2570 turret 0 pumps 0 buildings 0
+STRAT t 80 out mould 19753 soldiers 12 hp 0.72 bank 329 killed 3115 turret 0 pumps 0 buildings 0
+STRAT t 90 back mould 18681 soldiers 14 hp 0.71 bank 158 killed 3773 turret 0 pumps 0 buildings 0
+STRAT t 100 back mould 17242 soldiers 15 hp 0.68 bank 67 killed 4071 turret 0 pumps 0 buildings 0
+STRAT t 110 back mould 17561 soldiers 16 hp 0.66 bank 69 killed 4459 turret 0 pumps 0 buildings 0
+STRAT t 120 back mould 17868 soldiers 17 hp 0.63 bank 81 killed 5027 turret 0 pumps 0 buildings 0
+STRAT t 130 back mould 18324 soldiers 17 hp 0.58 bank 260 killed 5439 turret 0 pumps 0 buildings 0
+STRAT t 140 out mould 18647 soldiers 17 hp 0.51 bank 21 killed 6312 turret 0 pumps 0 buildings 0
+STRAT t 150 back mould 17856 soldiers 18 hp 0.44 bank 21 killed 7660 turret 0 pumps 0 buildings 0
+STRAT t 160 back mould 17233 soldiers 18 hp 0.38 bank 21 killed 8687 turret 0 pumps 0 buildings 0
+STRAT t 170 back mould 16572 soldiers 9 hp 0.23 bank 21 killed 9728 turret 0 pumps 0 buildings 0
+STRAT t 180 back mould 15963 soldiers 7 hp 0.19 bank 21 killed 10475 turret 0 pumps 0 buildings 0
+STRAT t 190 back mould 14626 soldiers 6 hp 0.09 bank 21 killed 11487 turret 0 pumps 0 buildings 0
+STRAT t 200 back mould 14791 soldiers 3 hp 0.06 bank 21 killed 11915 turret 0 pumps 0 buildings 0
+--- rc=0
