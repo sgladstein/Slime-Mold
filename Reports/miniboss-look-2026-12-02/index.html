@@ -209,12 +209,17 @@ code{font-family:var(--mono);font-size:.85em}
 <figure><img src="herald-look-strip.jpg" alt="Herald frames"><figcaption><span class="tag">bone</span> Herald, before the review. During its warning it went dark slate and read as the siphon. It now darkens by a quarter and stays the palest body on the slime.</figcaption></figure>
 <h3 style="margin-top:22px">At rest, at zoom 6 (after the review)</h3>
 <p>The same body at 0:26 with each kind forced on. Top: hunter, roller, burrower. Bottom: siphon, herald, mortar. The skins now show from about zoom 4, and the weak ones were made bolder: the burrower's segment bands, the mortar's lit crater vent (brighter before each throw), and the roller's lit hub, the axle its real arms turn about.</p>
+<div class="grid">
+  <figure><video src="rest_h6.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">violet</span> Hunter at zoom 6, 0:22 to 0:28, moving. Its plates ride with the body.</figcaption></figure>
+  <figure><video src="rest_r6.mp4" autoplay muted loop playsinline></video><figcaption><span class="tag">cobalt</span> Roller at zoom 6, 0:32 to 0:35: its lit hub, then its wind-up and roll.</figcaption></figure>
+</div>
 <figure><img src="rest-z6.jpg" alt="Six kinds at zoom 6 at rest, each with its own pattern"><figcaption>Zoom 6</figcaption></figure>
 <figure><img src="rest-z12.jpg" alt="Six kinds at zoom 12 at rest"><figcaption>Zoom 12</figcaption></figure>
+<figure><img src="herald-surge-squad.jpg" alt="The herald's surge reaching the squad in pale grey, six frames"><figcaption><span class="tag">bone</span> The herald's surge at the squad, 0:22 to 0:26 (zoom 8, centred on the squad): pale grey streaks among the soldiers at 0:23.5 to 0:24.</figcaption></figure>
 <h3 style="margin-top:22px">What the review left open</h3>
 <ul>
   <li><s>At rest, at zoom 6, every kind is still a coloured blob.</s> Fixed above.</li>
-  <li>The siphon's tendril has not been seen in a test game yet. The herald's surge is in its colour as it streams out, but turns orange where it reaches the squad.</li>
+  <li><s>The herald's surge turns orange where it reaches the squad.</s> On the behaviour thread's fix (#1096) the surge reaches the squad in the herald's colour; it went dark slate there, the siphon's look, and now keeps its pale tone (below). The siphon now throws on the GPU too (the behaviour thread's rig); its tendril is in its drinking colour.</li>
   <li>The 1070 timing of the view's prep pass with the larger per-cell boss data is still to do. I expect it to be small, because the cost is only on boss cells.</li>
 </ul>
 <h2>Three layers, in order</h2>
