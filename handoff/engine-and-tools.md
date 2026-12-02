@@ -186,8 +186,9 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   the slime's log change over the next minute, on the explore rows; on a
   settled thought the commander takes the best-rated posture when it beats
   the rule's by M. Held-out seeds: model's pick +0.47/+0.34/+0.33 vs the
-  rule's +0.43/+0.24/+0.32; it attacks far more. On in the run plan at
-  0.05; curve arms `nolearn` (learn=0) and `learned` (honest + learn).
+  rule's +0.43/+0.24/+0.32; it attacks far more. Was on in the run plan
+  at 0.05 (off since 12-02, below); curve arms `nolearn` (learn=0),
+  `learn` (0.05) and `learned` (honest + learn).
   Refit after each explore run: `python3 -I research/posture-value/fit.py
   OBSDIR` (held-out report), `--hold 99 --out .../weights.txt` (all rows),
   then fix the test row in `posture_values_match_the_fit`.
@@ -195,8 +196,17 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   attacks 81% of the time (59% in won games); `fit.py --value FOOD_OBS`
   (#1102) scores explored postures by the change in P(won) - P(lost)
   instead of slime cut. explore3 (`explore=0.3` with the plan's learn on,
-  86e50b6d, steps 5-8, seeds 4-12) is the data; main vs nolearn on the
-  food slime follows it on the PC.
+  86e50b6d, steps 5-8, seeds 4-12, obs on curve-out `obs/86e50b6d/`).
+  **Off in the run plan (12-02):** capped curve 40495c2c (steps 5-8,
+  seeds 1-3): posture shares Attack 71% with them, 40% without; without
+  them the squad lasted longer in 17 games, shorter in 6 (p 0.035), won
+  4 vs 3, wiped 19 vs 22. The won-minus-lost refit (branch
+  claude/project-thread-ue5xye-refit, 96a29635, unmerged: Attack 25%,
+  Expand 37%, FallBack 17%) won 3, wiped 20, and lasted longer than
+  without in 8, shorter in 16. Curve arm `learn` puts the old ones back.
+  explore4 (288 more games from 96a29635, `obs/96a29635-explore4/`) is
+  the next data; the label itself is being re-thought (Scott 12-02:
+  score each drill on its own tactical outcome, not winning).
   Curve 86b8401d (#990 on main, 216 games, main vs nolearn): 58 wins
   each, differing pairs 6:6. Time shares barely moved (attack 36% vs
   37%, mop 31% vs 28%): the learned picks change little and win nothing.
