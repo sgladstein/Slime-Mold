@@ -349,8 +349,9 @@ pub struct BossRules {
     pub siphon_rest: f32,
     /// **The Herald** (the wanderer, 2026-12-02, step 5): every
     /// `herald_every` seconds, with a soldier within `herald_near` dish
-    /// cells, the ordinary slime within `herald_reach` dish cells round it,
-    /// up to `herald_take` x its own members, surges at that soldier as a
+    /// cells, the ordinary slime within `herald_reach` dish cells of the
+    /// point halfway from its edge to that soldier, up to `herald_take` x
+    /// its own members, surges at that soldier as a
     /// body of the herald's colour (a `Shell` aimed at the soldier, at
     /// `herald_haste` x pace, with its bite) for `herald_for` seconds, and
     /// is let go where it got to. The herald itself goes on to its
@@ -602,9 +603,9 @@ impl Default for BossRules {
             herald_every: 0.0,
             herald_reach: 25.0,
             herald_near: 60.0,
-            herald_take: 0.5,
+            herald_take: 0.35,
             herald_haste: 2.0,
-            herald_for: 3.0,
+            herald_for: 4.0,
             // 1.5, the mortar's (was 3): at 3 a 50-unit leap flew 0.3 s,
             // a streak of a few frames; at 1.5 about 0.7 s, long enough
             // to see it in the air (the look thread's film, 12-02).
@@ -1584,7 +1585,18 @@ impl<W: World> Game<W> {
         if now < b.cut + ((MORTAR_TELL * tps).round() as u64).max(1) {
             return;
         }
-        self.world.grow_lump_most(wl, (centre, (body / sc + r.herald_reach.max(0.0)).max(1.0)), room);
+        // From halfway between its edge and the soldier, not round itself:
+        // taken round the herald, a surge on planet 2 (run 1795106014, the
+        // look thread's film) had its middle 157 units from the soldier
+        // and closed 30 in 2 s, so none of it reached the squad; from
+        // halfway, on the same run its middle went 37 to 16 units from the
+        // squad in 3 s. 4 s now (`herald_for`, from 3), and a third of the
+        // herald's members (`herald_take`, from a half: that surge of 323
+        // took 3 of 4 soldiers).
+        let d = (to.0 - centre.0).hypot(to.1 - centre.1).max(1e-3);
+        let k = (body + 0.5 * (d - body).max(0.0)) / d;
+        let mid = (centre.0 + (to.0 - centre.0) * k, centre.1 + (to.1 - centre.1) * k);
+        self.world.grow_lump_most(wl, (mid, r.herald_reach.max(1.0)), room);
         let size = self.world.size();
         self.world.set_lump(wl, Lump { aim: crate::mould::larder_world::raid_cell(to, size), pull: r.pull, haste: r.haste_at(b.grade) * r.herald_haste.max(1.0), bite: r.bite_at(b.grade), ..Lump::default() });
         let look = self.lump_looks()[b.lump];
