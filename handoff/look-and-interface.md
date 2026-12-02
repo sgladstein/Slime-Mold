@@ -97,6 +97,16 @@ radius (`App::lump_ground`; mid-flight the world's lump readout lagged at
 take-off and its members fell to ~10). Clips `leap-shadow-z6.mp4`,
 `leap-shadow-z11.mp4`. Next: the landing splash, the roller's arms and the
 whole-body burrow mound on the behaviour thread's new moves.
+Earth and Wrecker (12-02, branch `claude/project-thread-cjjggp-earth`, on
+the behaviour thread's #1114): a buried body (move 3, now the whole
+body) draws as heaved earth: `BURY_SOIL` albedo by `BURY_EARTH`, matte
+`BURY_DRY`, cracks from `skin_plates(rel / 3)` lit in its core colour
+(`Lump::crack`, `BURY_CRACK`, close in only); the old gold veil is kept
+under it. The Wrecker (`BossKind::Wrecker`, kind bits 7) is
+`LumpLook::Wrecker` = 9: magenta skin, hot pink core, a ring of dark teeth
+and lit pits (`boss_skin` case 9). The Roller's arms are not in the
+walkers yet (zoom 9 film, 29.5-35.5 s: dapples, no spokes); asked the
+behaviour thread to pack them, else draw turning spokes in its skin.
 
 ## State (2026-11-28): one thread again
 

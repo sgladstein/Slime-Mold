@@ -72,3 +72,17 @@ mid-leap at 32.8 s, the shadow down and right of the body),
 `boss_kind=1`, fixed camera, every game step. The leap is still a slow
 glide in this build; the behaviour thread's tight ball in the air comes
 next.
+
+Whole-body burrow and the Wrecker (12-02, on the behaviour thread's #1114,
+run 1795038793:1, greedy, `boss_first=15 boss_first_sd=0 boss_every=30
+boss_grade_lo=0.6 boss_front=30 boss_front_crowd=0.5`, every step): with
+the whole body down, the rust stain under a gold film read on open ground
+as the boss in a dirty skin. Now it is a mound of dark earth, matte,
+split by cracks lit in its ember colour close in: `burrow-earth-z4.mp4`
+(`boss_kind=3 boss_burrow=3`, fixed 212,165 zoom 4, 22 to 33 s) and
+`burrow-earth-z9.mp4` (following, zoom 9, 23 to 30 s). The Wrecker
+(`boss_kind=7`, run 1795106014:1, `hand=pumps boss_first=40
+boss_every=25`): `wrecker-look.jpg` (zoom 12 at 46 s gathering, zoom 12
+and 6 at 52 s on its way to a pump). The Roller's arms do not show at
+zoom 9 in its roll (29.5 to 35.5 s): its body breaks into dapples, no
+spokes; sent to the behaviour thread.

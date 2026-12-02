@@ -217,6 +217,14 @@ pub enum LumpLook {
     /// slime's own gold run dark and hot, dimming as it is cut down (its
     /// strength).
     Heart = 8,
+    /// **The Wrecker** (2026-12-02, the behaviour thread's `BossKind::
+    /// Wrecker`, the owner's base-eating seventh kind): magenta skin over
+    /// a hot pink core, between the crimson burrower and the violet
+    /// pouncer and kept apart from both by its pink light, ringed by dark
+    /// teeth so the thing eating your buildings is found at once. Teal
+    /// (verdigris, corrosion) was the first thought, but the only cyan in
+    /// the world is the crystals' charge (`lump_glow`).
+    Wrecker = 9,
 }
 
 impl LumpLook {
@@ -232,6 +240,7 @@ impl LumpLook {
             "mortar" | "6" => Self::Mortar,
             "pinwheel" | "7" => Self::Pinwheel,
             "heart" | "8" => Self::Heart,
+            "wrecker" | "9" => Self::Wrecker,
             _ => return None,
         })
     }
