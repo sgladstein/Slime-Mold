@@ -658,6 +658,22 @@ impl View {
         // timing a change on the 1070 without a rebuild (performance
         // thread, 11-15: each part's cost measured by leaving it out).
         let source = std::env::var("LARDER_VIEW_WGSL").ok().and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_else(|| SHADER.to_string());
+        // Timing only (soldier-cap thread, 2026-12-02; reverted before a
+        // pull request): `LARDER_MARKS_SKIP=7,9` leaves those mark shapes
+        // out of `draw_marks` (7 soldier, 9 streak, 10 flash, 0 disc), so
+        // neither the marks pass nor compose draws them.
+        let source = match std::env::var("LARDER_MARKS_SKIP") {
+            Ok(v) if !v.is_empty() => {
+                let test: Vec<String> = v.split(',').map(|k| format!("shape == {}u", k.trim())).collect();
+                let at = "    let shape = marks[b + 6u];\n";
+                assert!(source.contains(at), "LARDER_MARKS_SKIP: draw_marks moved");
+                source.replacen(at, &format!("{at}    if ({}) {{ return; }}\n", test.join(" || ")), 1)
+            }
+            _ => source,
+        };
+        // Timing only, as above: `LARDER_MARKS_UNDER=0` works out every
+        // mark's every pixel again, as before 2026-12-02 (`under`).
+        let source = if std::env::var("LARDER_MARKS_UNDER").is_ok_and(|v| v == "0") { source.replace("if (under(", "if (false && under(") } else { source };
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("view"), source: wgpu::ShaderSource::Wgsl(source.into()) });
         let entry = |binding: u32, ty: wgpu::BufferBindingType| wgpu::BindGroupLayoutEntry {
             binding,

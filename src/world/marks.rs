@@ -21,7 +21,7 @@ pub const MARK_WORDS: usize = 12;
 /// first, and never removed in a level) and every bullet's tracer could
 /// pass 2,048, and past the cap the newest marks, the living, are dropped.
 /// The marks pass costs by marks drawn, not by the buffer.
-pub const MAX_MARKS: usize = 4096;
+pub const MAX_MARKS: usize = 16384;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]

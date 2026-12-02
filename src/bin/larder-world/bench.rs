@@ -77,7 +77,12 @@ pub(super) fn bench(args: Args, b: &Bench, device: &wgpu::Device, queue: &wgpu::
     let over = |app: &App| app.game.as_ref().is_none_or(|g| g.end.is_some()) || app.mission.as_ref().is_some_and(|m| m.verdict.is_some());
     // One frame as the window draws it: the game's steps, the sound, the
     // HUD and marks, the view and canvas; the GPU waited for.
-    let frame = |app: &mut App, t0: Instant, step: f64| -> Result<[f64; 5], String> {
+    // Timing only (soldier-cap thread, 2026-12-02): `LARDER_BENCH_INFLIGHT=1`
+    // waits for the frame before this one, not this one, as a window with a
+    // frame queued does, so a step's CPU can run while the GPU draws.
+    let inflight = std::env::var_os("LARDER_BENCH_INFLIGHT").is_some();
+    let mut prev: Option<wgpu::SubmissionIndex> = None;
+    let mut frame = |app: &mut App, t0: Instant, step: f64| -> Result<[f64; 5], String> {
         if follow {
             let at = squad_middle(app);
             app.camera.centre_on(at);
@@ -101,7 +106,10 @@ pub(super) fn bench(args: Args, b: &Bench, device: &wgpu::Device, queue: &wgpu::
         let t3 = Instant::now();
         // A GPU that never finishes the frame is an error, not a hang (as
         // `STALL`): two minutes, against a few milliseconds a frame.
-        device.poll(wgpu::PollType::Wait { submission_index: Some(index), timeout: Some(std::time::Duration::from_secs(120)) }).map_err(|e| format!("poll: {e}"))?;
+        let wait = if inflight { prev.replace(index) } else { Some(index) };
+        if let Some(index) = wait {
+            device.poll(wgpu::PollType::Wait { submission_index: Some(index), timeout: Some(std::time::Duration::from_secs(120)) }).map_err(|e| format!("poll: {e}"))?;
+        }
         // Auto's World detail steps by the frame's own time here (no
         // vsync: `autodetail`), as the window's by its interval.
         app.auto_frame(ms(t0) as f32);
