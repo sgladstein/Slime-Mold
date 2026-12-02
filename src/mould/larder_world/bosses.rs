@@ -1010,6 +1010,10 @@ const LAND_FLING: f32 = 8.0;
 const LAND_STAY: f32 = 2.0;
 /// A crouching pouncer's leash, times its clench (`Game::pounce`).
 const CROUCH_BALL: f32 = 0.8;
+/// How far past its edge a herald's feeler reaches, dish cells, and for
+/// how many seconds of its pulse it holds (`Game::herald_feeler`).
+const HERALD_FEELER: f32 = 10.0;
+const HERALD_FEELER_FOR: f32 = 1.5;
 /// Seconds after a burrower rises before it may dive again.
 const BURROW_REST: f32 = 10.0;
 
@@ -1344,6 +1348,7 @@ impl<W: World> Game<W> {
             if b.kind == BossKind::Leech && r.siphon_grow > 0.0 && b.stolen > b.fed {
                 self.siphon_grow(&mut b, centre, body);
             }
+            let lump = if b.kind == BossKind::Wanderer && r.herald_every > 0.0 { self.herald_feeler(&b, centre, body, now).unwrap_or(lump) } else { lump };
             self.world.set_lump(b.lump, lump);
             // Gathered again (`STALL`): counted again as a new body next
             // second, so a remnant under `least` fizzles and the quorum is
@@ -1819,6 +1824,37 @@ impl<W: World> Game<W> {
             let reach = self.reach_holding(centre, most.max(1.0), seed as f32);
             self.world.grow_lump_most(b.lump, (centre, reach), seed - b.members);
         }
+    }
+
+    /// **A herald's feeler** (the owner, 12-02 15:43Z, point 8: the
+    /// descriptions speak of arms and tendrils, "but for the most part,
+    /// they are all just blobs"; the look thread's order: Wrecker, Siphon,
+    /// then Herald feelers): through its tell (`Boss::cut`) and the first
+    /// `HERALD_FEELER_FOR` seconds of its pulse it reaches its body out
+    /// toward the slime it sends, a fat rope (`Lump::rope`) from half a
+    /// body behind its centre to `HERALD_FEELER` dish cells past its edge,
+    /// toward its nearest soldier. None outside those seconds.
+    fn herald_feeler(&self, b: &Boss, centre: (f32, f32), body: f32, now: u64) -> Option<Lump> {
+        let r = self.rules.boss;
+        let sc = self.world.scale();
+        let tps = self.rules.tps.max(1) as u64;
+        let telling = b.cut > b.pounced && now < b.cut + 2 * tps;
+        let pulsing = b.pounced > 0 && now < b.pounced + ((HERALD_FEELER_FOR * tps as f32).round() as u64).max(1);
+        if !(telling || pulsing) || b.members == 0 {
+            return None;
+        }
+        let s = self.nearest_soldier(centre)?;
+        let to = (self.soldiers[s].x, self.soldiers[s].y);
+        let d = (to.0 - centre.0).hypot(to.1 - centre.1).max(1e-3);
+        let (ux, uy) = ((to.0 - centre.0) / d, (to.1 - centre.1) / d);
+        let (w, h) = self.world.size();
+        let on = |q: (f32, f32)| (q.0.clamp(0.0, w as f32 - 1.0), q.1.clamp(0.0, h as f32 - 1.0));
+        let back = on((centre.0 - ux * 0.5 * body, centre.1 - uy * 0.5 * body));
+        let tip = on((centre.0 + ux * (body + HERALD_FEELER * sc), centre.1 + uy * (body + HERALD_FEELER * sc)));
+        let size = (w, h);
+        let cell = move |q: (f32, f32)| crate::mould::larder_world::raid_cell(q, size);
+        let strong = Lump { armour: r.armour_word(r.armour_at(b.grade), b.grade), bite: r.bite_at(b.grade), ..Lump::default() };
+        Some(Lump { aim: cell(back), pull: r.pull, leash: r.leash_at(r.clench, b.grade), ..strong }.rope((0.4 * body).max(2.0 * sc), cell(tip)))
     }
 
     /// **A herald's pulse** (`BossRules::herald_every`): due once its last

@@ -992,7 +992,10 @@ the doc's order" (card 00:28Z):
    (`wreck_cover`: ring from `wreck_reach` closing over `WRECK_CLOSE` 4 s,
    rope along a wall `WRECK_WALL`); Pouncer crouch has pull and leash
    x `CROUCH_BALL` 0.8 so it flies rounder (rig needs
-   `boss_pounce_every=6` on planet 1).
+   `boss_pounce_every=6` on planet 1). Herald feeler
+   (`herald_feeler`: a fat rope toward the nearest soldier through the
+   tell and `HERALD_FEELER_FOR` 1.5 s of the pulse; rig the planet-1 one
+   with `boss_kind=2 boss_herald_every=6 centre=240,125,5 at=35..40`).
 
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
