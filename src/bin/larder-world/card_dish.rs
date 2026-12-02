@@ -363,7 +363,7 @@ impl super::App {
             None => {
                 // The next hand card with no still, in a free place.
                 let next = hand_cards.iter().find(|(_, c)| !self.dish_stills.iter().any(|x| x.0 == *c));
-                let free = (1..slime_mould::world::canvas::LIVE_SLOTS).find(|s| !self.dish_stills.iter().any(|x| x.1 == *s));
+                let free = (1..slime_mould::world::canvas::NOTE_SLOT).find(|s| !self.dish_stills.iter().any(|x| x.1 == *s));
                 match (next, free) {
                     (Some(&(_, c)), Some(slot)) => {
                         if !(d.slot == slot && d.cards.as_ref().and_then(|v| v.first()) == Some(&c)) {

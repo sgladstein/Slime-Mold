@@ -1538,6 +1538,10 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             }
         }
         dish_t = t;
+        // A field note's card ages by the film's game time (discovery 2).
+        if let (Some(n), Some(g)) = (app.note_toast.as_mut(), app.game.as_ref()) {
+            n.age = (g.time() - n.born).max(0.0);
+        }
         for tag in ["all", "near"] {
             if tag == "all" && app.menu.is_some() {
                 // A menu's picture as the window frames its dish (`menu_camera`).
@@ -1554,6 +1558,18 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             app.prepare();
             let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
             let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("shot") });
+            // A field note found since the last picture: its cut, as the
+            // window takes it (discovery 2), and its card shows it.
+            // (Sent on its own: the view's camera is one uniform buffer.)
+            if let Some((c, spot)) = app.note_snap.take() {
+                let keep = super::field_notes::keep_buffer(&device);
+                let mut cut = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("field note cut") });
+                super::field_notes::cut(&mut cut, view, &app.camera, spot, cp, c, &keep);
+                queue.submit([cut.finish()]);
+                if let Some(t) = app.note_toast.as_mut() {
+                    t.shot = true;
+                }
+            }
             view.record(&mut enc, &app.camera, None);
             if let Some(d) = app.card_dish.as_mut() {
                 d.record(&mut enc, cp);
