@@ -868,3 +868,85 @@ Start from `handoff/slime-enemy.md`, `handoff/simulation-use.md`,
   runs go in one batch before the milestone check; ask Engine and tools.
 - New mini-boss kinds: Scott picked the Mortar first (11-20 13:21Z);
   the Pinwheel (his doc's second proposal) is next.
+
+## Mini-boss behaviour (2026-12-02, the thread "Make mini-bosses behave differently")
+
+Not this lane's thread, but the lane's file (`bosses.rs`), so recorded here.
+Scott (12-02 00:21Z): mini-bosses differ only by colour; they should be
+better at reaching soldiers or the base. His 26 logs from 11-26: 90
+mini-bosses, none bit a soldier (formed 110-290 world units off, closed at
+about 1 unit a second, stood stuck 16-49% of their walk). Doc:
+https://claude.ai/artifact/KhWzJtJEAG4yJftix66a9e. He picked "All six, in
+the doc's order" (card 00:28Z):
+
+1. Shared fixes + the **Pouncer** (hunter): `BossRules::front`,
+   `front_crowd`, `stage`, `crouch`, `pounce_every`, `pounce_fling`
+   (set keys `boss_*`), `BossPhase::Crouch`/`Leap`, `Bosses::pounces`,
+   `STALL_FRONT`, the play log's `boss ... pounce` line, `lump_looks`
+   bits 9-15 when bit 8 is clear (`move_bits`: 9-10 move 0 none, 1 tell,
+   2 attack, 3 buried; 11-15 progress 0-31; the look thread reads them,
+   #1067). Branch `claude/project-thread-36eo8c`.
+   Merged #1069.
+2. The **Burrower** (sapper): `BossRules::burrow` (seed pace x, 3),
+   `burrow_hold` (seed share, 0.15), `burrow_near` (rise distance, 8),
+   `BURROW_FROM` 20 dish cells, `BURROW_MOST` 10 s; `Game::burrow` and
+   `Game::surface`; `Boss::seed` (size to rise to, 0 up), `dived`,
+   `rose`; `Bosses::dives`; move 3 while down, move 1 its first second
+   up. A seed is never judged broken. Rising heals (fresh walkers), as a
+   regroup does. The membership-hop design is a dead end (see
+   `Reports/dead-ends.md`). Leap progress spans the flight only and
+   `pounce_fling` is 1.5 (look thread's asks).
+3. The **Roller** (pinwheel) and the mortar's tell and lead:
+   `roll_every` (8 from curve place 2), `roll_wind` 2, `roll_haste` 3,
+   `roll_for` 2.5, `roll_past` 20; `BossPhase::Wind`/`Roll` (moves 1/2;
+   `Boss::pounced` holds its last roll's tick); `Bosses::rolls`, the play
+   log's `boss ... roll` line. Arms turn in the wind-up only (turning
+   rolls went 3-4 u/s). `mortar_lead` 1 (from `Bosses::seen`, soldiers a
+   second ago), move 1 for `MORTAR_TELL` 1 s before each throw. Seed
+   knot: re-formed round its centre each second down; `BURROW_REST` 10 s.
+4. The **Siphon** (leech): `siphon` (30 from curve place 2),
+   `siphon_share` 0.25, `siphon_hold` 6, `siphon_rest` 6; `Game::siphon`;
+   the tendril is a `Shell` living at most `SIPHON_MOST` 20 s, released
+   when cut, when its pump stops being the leech's goal, or when its
+   leech ends (`Game::cut_tendril`); `Boss::tendril` (lump + 1), `Boss::cut`;
+   `Bosses::siphons`; `leech_on` also takes a holding tendril. No shader
+   line shape: the four-band throw lands it as a line, then it draws onto
+   the pump's ring.
+5. The **Herald** (wanderer): `herald_every` (6 from curve place 2),
+   `herald_reach` 25, `herald_near` 60, `herald_take` 0.5, `herald_haste`
+   2, `herald_for` 3; `Game::herald`; each surge is a `Shell` that
+   expires; `Bosses::surges`; `Boss::pounced` holds its last pulse,
+   `Boss::cut` its tell (move 1 for the second before a pulse). Since
+   the look thread's film (12-02): the surge is grown round the point
+   halfway from its edge to the soldier (round the herald it never
+   reached the squad), `herald_take` 0.35, `herald_for` 4.
+   **Why bosses crawled** (12-02, same day): the boss's `pull` (30) is
+   added to each member's smell readings, and in thick slime the trail
+   and food smell drown it. A leech on run 1795106014 planet 1
+   (`hand=pumps`, `set=boss_kind=4 boss_first=40 boss_siphon=30`) stood
+   15 s at (362, 44) at ~1 u/s; at pull 300 it went 12 u/s, reached its
+   pump in 8 s and its tendril (130) drained 40 a second. `pull` 300 now
+   for every boss (a looser leash alone, 3, barely helped; a 3x burrow
+   seed for a stuck leech was tried and reverted). A planet-2 hunter
+   (run 1795119328, greedy) now closes 16 u/s and pounced at 0:27.
+6. **Adversarial review** (the owner's ask, 04:03Z; two independent
+   agents, logic and play): 16 findings, the real ones fixed in the
+   Siphon/Herald PR. Pouncer not judged while in `Crouch`/`Leap` (test
+   `a_long_pounce_is_not_broken_in_the_air`); burrower seed armour 0 while
+   down, dives at `members`, `Game::lump_clash` before every re-form,
+   `Game::hold_still` keeps the stall regroup off a seed or a draining
+   siphon; mortar's first throw after sitting waits `MORTAR_TELL`; roll
+   overshoot cut short of rock; lead clamped to the map; throw rings
+   start `MEMBER_EDGE` 1.5 past the members' reach. Left as is: the
+   `#[serde(default)]` on new fields is moot (saves are bincode); the
+   herald's surge may bite through a wall where ordinary slime would.
+
+`run=SEED:2` films are curve place below 2, where `for_curve` gives no
+mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
+`LARDER_EVENTS=1` prints the play log's boss lines in a headless film.
+
+Also from the performance thread: #1059 (merged 12-02 ~00:55Z) tiles the
+trail pass 16x16 a workgroup, bit-identical, 21-27% faster on the 1070;
+the scent pass is next the same way.
+
+Scent pass tiled 16x16 (#1074, same results, performance thread).

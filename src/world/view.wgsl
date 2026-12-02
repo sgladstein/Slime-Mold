@@ -91,6 +91,23 @@ struct V {
     // where full detail shows them. Pixel sizes (a line's width, an edge's
     // blend, a speck) stay on `zoom`. Three spare words.
     look_zoom: f32, veins: f32, prey_fresh: f32, view_spare2: u32,
+    // Each mini-boss's tell, 0-1 (`View::set_lumps`, `LumpBody::tell`,
+    // 2026-12-02): the seconds before it commits to an attack.
+    lump_tell: vec4<f32>,
+    // Each one's height off the ground, 0-1, and its radius in cells
+    // (`LumpBody::lift`, `radius`): its shadow (`lump_cast`).
+    lump_lift: vec4<f32>,
+    lump_radius: vec4<f32>,
+    // How far under the slime each one is, 0-1 (`LumpBody::bury`): a
+    // burrower's seed diving through the sheet (`lump_mat`).
+    lump_bury: vec4<f32>,
+    // The way each one rushes, a unit vector (`LumpBody::dir`: a roller
+    // in its roll), x then y; 0 at rest (`lump_here`'s `front`).
+    lump_dir_x: vec4<f32>,
+    lump_dir_y: vec4<f32>,
+    // How thinly each one's members may stand and still show its look,
+    // 0-1 (`LumpBody::thin`: a boss's thrown or sent slime).
+    lump_thin: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -2155,7 +2172,7 @@ const CORE_FLORA_GLOW: vec3<f32> = vec3<f32>(36.0, 8.0, 44.0);
 // members a cell the sharp window holds about one member, so the ratio is
 // shot noise: about 30% of the body crossed the threshold by chance and
 // re-rolled every frame, and the body boiled. The wide count is steady.
-struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32 };
+struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32, thin: f32 };
 
 // The mini-bosses', the fruit's and the heart's colours, by the view's
 // kind (`LumpLook`: 1 ember, 2 violet, 3 ink, 4 bone, 5 fruit, 6 mortar,
@@ -2285,6 +2302,8 @@ const LUMP_PACK_N: vec2<f32> = vec2<f32>(0.5, 2.2);
 // the sheet round them (`lump_here`): 0.2 is 0.08 members a cell, 0.8 is
 // 0.56.
 const LUMP_OWN: vec2<f32> = vec2<f32>(0.2, 0.8);
+// The same for a boss's sent slime (`LumpBody::thin`).
+const LUMP_THIN: vec2<f32> = vec2<f32>(0.04, 0.35);
 // Members a cell (wide) where the core light starts and is full ((0.55,
 // 1.3) in round 1, for a loose 0.5-a-cell body; raised with the clench,
 // so a held body glows where it packs and a lunge's clench lights it).
@@ -2312,7 +2331,7 @@ const LUMP_SPECK: f32 = 0.75;
 // not on a line between their centres).
 fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     var l: Lump;
-    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0;
+    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0; l.thin = 0.0;
     if (P.n_lumps == 0u || wide <= 1e-3) { return l; }
     var best = 1e30;
     var bk = 0u;
@@ -2332,6 +2351,15 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     // comes apart into the sheet rather than popping back to gold.
     let rem = clamp(P.lump_fade[bk], 0.0, 1.0);
     l.fill = P.lump_fill[bk];
+    l.tell = clamp(P.lump_tell[bk], 0.0, 1.0) * rem;
+    l.bury = clamp(P.lump_bury[bk], 0.0, 1.0);
+    // How far round to its front this cell is, while it rushes: 1 dead
+    // ahead, 0 from its flanks back.
+    let dir = vec2<f32>(P.lump_dir_x[bk], P.lump_dir_y[bk]);
+    let off = vec2<f32>(x, y) - P.lumps[bk].xy;
+    if (dot(dir, dir) > 0.25 && dot(off, off) > 1e-4) {
+        l.front = smoothstep(0.4, 0.9, dot(normalize(off), dir)) * rem;
+    }
     // By the body's wide Gaussian: by the sharp one the skin's edge
     // changed within a fine cell and drew as stairs at zoom 24.
     l.cover = 1.0 - exp(-wide / LUMP_N);
@@ -2343,7 +2371,13 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     // alone it showed only as dark flecks in a raised gold collar. A
     // gathering one still seeps through by its share. A stray member (0.1
     // a cell, cover 0.25) adds nothing.
-    let own = smoothstep(LUMP_OWN.x, LUMP_OWN.y, l.cover) * clamp(P.lump_held[bk], 0.0, 1.0);
+    // A boss's sent slime (`LumpBody::thin`: a herald's surge, a siphon's
+    // tendril, a shell) shows down to a much thinner cover: strung out
+    // over its way it never packed, and drew as the slime's orange (run
+    // 1795106014:2, `boss_kind=2 boss_herald_every=6`, 23.5 s).
+    let thin = clamp(P.lump_thin[bk], 0.0, 1.0);
+    l.thin = thin;
+    let own = smoothstep(mix(LUMP_OWN.x, LUMP_THIN.x, thin), mix(LUMP_OWN.y, LUMP_THIN.y, thin), l.cover) * clamp(P.lump_held[bk], 0.0, 1.0);
     l.share = max(smoothstep(0.05, 0.7, clamp(share, 0.0, 1.0)), own) * rem;
     // A fruit's few strays round its rim (2026-11-20): where only they
     // stand, their share of the walkers is whole however thin they are,
@@ -2354,7 +2388,7 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     // body sitting in a thin sheet drew the same, a flat band of violet a
     // cell wide stepped by the cell along its rim (run 1:3,
     // `boss=85,310,85`, 95 s, zoom 12).
-    l.share *= smoothstep(0.05, 0.35, l.cover);
+    l.share *= smoothstep(mix(0.05, 0.02, thin), mix(0.35, 0.15, thin), l.cover);
     // A leech's drink lights the whole of it (`LUMP_DRINK`), wherever its
     // members are, not only where they pack: on its pump it sits under the
     // rig and on the crystal, and only a glow round them showed it there.
@@ -2363,6 +2397,10 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     let hot = select(LUMP_HOT, HEART_HOT, l.look == 8u);
     l.core = l.share * (smoothstep(hot.x, hot.y, wide) * (0.6 + 0.4 * l.strength) + LUMP_DRINK * l.fill) * rem;
     l.rise = LUMP_RISE * l.share * l.cover * l.cover * (0.7 + 0.3 * l.strength);
+    // In the air it stands taller (`LIFT_RISE`), so it catches the light.
+    l.rise *= 1.0 + LIFT_RISE * clamp(P.lump_lift[bk], 0.0, 1.0);
+    // Under the slime it heaves the sheet up over it (`BURY_RISE`).
+    l.rise *= 1.0 + BURY_RISE * l.bury;
     // A fruit (2026-11-20) packs three and four members a cell over a
     // span of 30 cells and more: at the full rise its edge was a cliff
     // that shaded as dark steps a cell wide at zoom 12. It swells low.
@@ -2377,7 +2415,123 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     // it flat (raised 1.6 and 3.0 that way, the slab did not change).
     // Not the fruit's: it packs its own way and swells low on purpose.
     if (l.look != 5u) { l.pack = LUMP_PACK * l.share * smoothstep(LUMP_PACK_N.x, LUMP_PACK_N.y, wide); }
+    // Its skin, close in (`boss_skin`); not a thrown or sent lump's.
+    if (P.look_zoom > SKIN_ZOOM.x && l.share > 0.0 && P.lump_thin[bk] < 0.5) {
+        boss_skin(&l, off, P.lump_radius[bk], smoothstep(SKIN_ZOOM.x, SKIN_ZOOM.y, P.look_zoom));
+    }
     return l;
+}
+
+// **A skin per kind** (the mini-boss look thread, 2026-12-02, Scott's
+// order: the tell, then a shape per kind, skins last): a pattern over the
+// body in its own frame, so it rides with the members, seen only close in
+// (`SKIN_ZOOM`: the mock-up's skins washed out under the core's light and
+// read only from zoom 12). It bends the rule that everything on screen is
+// the simulation: the seams and spots are drawn, not walkers; they only
+// darken or light the members' own body, never where no member stands.
+// Still, no clock: an animated pattern (the mock-up's beating heart,
+// turning ribs, outgoing rings) moved on its own and read as painted.
+// Hunter: chitin plates. Burrower: segment rings. Siphon: veins to its
+// heart. Herald: rings round its heart. Mortar: a vent pit. Roller:
+// none, its turning arms are the engine's own.
+fn skin_hash(p: vec2<f32>) -> vec2<f32> {
+    let q = vec2<f32>(dot(p, vec2<f32>(127.1, 311.7)), dot(p, vec2<f32>(269.5, 183.3)));
+    return fract(sin(q) * 43758.5453);
+}
+// Voronoi: how far into a plate (second-nearest minus nearest seed).
+fn skin_plates(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    var d1 = 9.0;
+    var d2 = 9.0;
+    for (var y = -1; y <= 1; y++) {
+        for (var x = -1; x <= 1; x++) {
+            let g = vec2<f32>(f32(x), f32(y));
+            let d = length(g + skin_hash(i + g) - f);
+            if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+        }
+    }
+    return d2 - d1;
+}
+fn boss_skin(l: ptr<function, Lump>, rel: vec2<f32>, radius: f32, fade: f32) {
+    let r = length(rel) / max(radius, 4.0);
+    // Off the exact centre: the centre is eased between cells now
+    // (`ease_lump_at` in the game), and atan2(0, 0) is undefined in WGSL.
+    let a = atan2(rel.y, rel.x + 1e-4);
+    var seam = 0.0;
+    var spot = 0.0;
+    var relief = 0.0;
+    switch (*l).look {
+        case 2u: {
+            let v = skin_plates(rel / 4.2);
+            seam = 1.0 - smoothstep(0.05, 0.2, v);
+            relief = smoothstep(0.0, 0.5, v);
+        }
+        case 1u: {
+            // Wide dark bands (from a third of each ring, was a tenth): at
+            // zoom 6 the thin ones showed as one faint ring.
+            let w = sin(6.2831853 * r * 3.0);
+            seam = smoothstep(-0.1, 0.6, w) * smoothstep(0.12, 0.3, r);
+            // No lit centre: its packed body already glows there, and a
+            // spot on top washed out the inner rings.
+            relief = 0.5 + 0.5 * w;
+        }
+        case 3u: {
+            let n = vnoise(rel * 0.35);
+            // Wide: the skin is read off the coarse cells and blended, so
+            // a vein under a cell or two wide (7 at |sin| < 0.16) vanished.
+            let vein = abs(sin(5.0 * a + 3.0 * n + 2.0 * r));
+            let line = (1.0 - smoothstep(0.15, 0.5, vein)) * smoothstep(0.1, 0.3, r);
+            seam = 0.8 * line;
+            spot = line;
+            relief = 0.3 * n;
+        }
+        case 4u: {
+            let w = sin(6.2831853 * r * 2.2);
+            // Out to the ends of a long body: faded from half its disc
+            // radius to one (`lump_radius`, a disc of its members), a body
+            // strung out along a rock showed one ring at its middle and
+            // plain ends (the review, 12-02, `rest-z12.jpg`).
+            let fade = 1.0 - smoothstep(1.8, 2.8, r);
+            spot = smoothstep(0.75, 1.0, w) * fade;
+            // A faint dark band between its rings: by light alone they
+            // hardly showed on so pale a skin away from its heart.
+            seam = 0.5 * (1.0 - smoothstep(-0.95, -0.5, w)) * fade * smoothstep(0.15, 0.35, r);
+            relief = 0.5 + 0.5 * w;
+        }
+        // The mortar: a crater, its vent a lit disc ringed dark, lit
+        // brighter by its throw's tell. A vent a tenth of its radius
+        // across (exp(-r^2 / 0.06), dark at the centre) showed nothing at
+        // zoom 6; pocks in the middle of each Voronoi cell (and before
+        // them seams round it, which read as the hunter's plates) were
+        // lost under its members' specks at zoom 12 (the review, 12-02,
+        // `skins-z12.jpg`).
+        case 6u: {
+            let pit = exp(-r * r / 0.08);
+            let lip = exp(-pow((r - 0.42) / 0.12, 2.0));
+            seam = 0.9 * lip;
+            relief = 1.0 * lip - 0.8 * pit;
+            spot = 0.8 * pit * (1.0 + 0.8 * (*l).tell);
+        }
+        // The roller: a lit hub, the axle its arms turn about, ringed by
+        // a dark band, and a dark pin at its centre; nothing over the arms
+        // themselves. Spiral ribs (sin(5a + 7r)) were tried: fixed in the
+        // body's frame, they showed as straight spokes from its centre
+        // and slid across its real arms (the engine's `PIN_ARMS`, which turn
+        // as it closes on its prey); the arms are its pattern (the review,
+        // 12-02).
+        case 7u: {
+            let hub = exp(-pow((r - 0.2) / 0.08, 2.0));
+            spot = 1.3 * hub;
+            seam = 0.8 * exp(-pow((r - 0.36) / 0.07, 2.0)) + 0.6 * exp(-r * r / 0.008);
+            relief = hub;
+        }
+        default: {}
+    }
+    let body = (*l).share * fade;
+    (*l).seam = seam * body;
+    (*l).spot = spot * body;
+    (*l).pack += SKIN_RELIEF * relief * body * smoothstep(0.1, 0.5, (*l).cover);
 }
 
 // The material over a cell where a lump is (`lump_here`): its skin by its
@@ -2403,13 +2557,161 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
         core *= 0.2;
     }
     if (l.look == 8u) { core = HEART_LIGHT; }
-    let skin = sk * (0.55 + 0.55 * smoothstep(0.3, 0.9, l.cover)) * (1.0 - 0.45 * rim);
-    m.albedo = mix(m.albedo, skin, s);
-    m.gloss = mix(m.gloss, min(LUMP_GLOSS + 0.1 * rim, 1.0), s);
+    // Sent slime (`thin`: a herald's surge, a siphon's tendril, a shell)
+    // keeps its skin's own tone: strung out it is all thin cover and all
+    // membrane, and by the body's darkening the bone herald's surge
+    // reached the squad as dark slate streaks, the ink siphon's colour
+    // (run 1795106014:2, 23.5 s, on the behaviour thread's #1096).
+    let tone = mix(0.55 + 0.55 * smoothstep(0.3, 0.9, l.cover), 1.0, l.thin);
+    let skin = sk * tone * (1.0 - 0.45 * rim * (1.0 - l.thin));
+    // **Buried** (`LumpBody::bury`, the mini-boss look thread, 2026-12-02:
+    // a burrower's seed diving through the slime at three times a
+    // mini-boss's pace): its skin sinks under the sheet's own gold and
+    // gloss (`BURY_HIDE`), and its core shows through only as a dull heat
+    // (`BURY_HEAT`): a rust stain under a glossy gold film, raised, so it
+    // reads as under the sheet and still as the boss to shoot (its counter
+    // is catching the seed before it rises). Hidden by 0.85 (and 0.6-0.7
+    // with a brighter `BURY_GLOW`) the ember seed went the slime's own
+    // orange and could not be found at zoom 12 (run 1795106014:2,
+    // `boss_kind=3 boss_burrow=3`, 22.75 s).
+    let sv = s * (1.0 - BURY_HIDE * l.bury);
+    m.albedo = mix(m.albedo, skin, sv);
+    m.gloss = mix(m.gloss, min(LUMP_GLOSS + 0.1 * rim, 1.0), sv);
     m.lump = max(m.lump, s);
-    m.glow = m.glow * (1.0 - s) + lump_glow(l.look, l.fill) * core * l.core;
+    // The tell dims the core's light here, before a seam dims it: taken
+    // off after, it drove the glow below zero on a seam (0.3 - 0.7 of the
+    // core's light), cancelling the fed and vein glow added later (the
+    // review, 12-02).
+    let dim = 1.0 - TELL_DIM * l.tell;
+    m.glow = m.glow * (1.0 - sv) + lump_glow(l.look, l.fill) * core * l.core * (1.0 - (1.0 - BURY_HEAT) * l.bury) * dim;
+    // Its skin (`boss_skin`): seams darken, spots glow in its core colour.
+    // A seam dims the core's light too: by the albedo alone, an ink or
+    // mortar body packed past `LUMP_HOT` glowed over its seams and showed
+    // none (run 1795106014:2, 26 s, zoom 12).
+    m.albedo = mix(m.albedo, m.albedo * SKIN_SEAM, clamp(l.seam, 0.0, 1.0) * sv);
+    m.glow *= 1.0 - SKIN_SEAM_GLOW * clamp(l.seam, 0.0, 1.0) * sv;
+    // Its spots dim with its core under the tell, and go out under the
+    // slime: added after both, a burrower's lit centre showed through its
+    // bury and the tell's dimmed core was lit again by its spots (the
+    // review, 12-02).
+    m.glow += lump_core(l.look) * SKIN_SPOT * clamp(l.spot, 0.0, 1.5) * sv * dim * (1.0 - l.bury);
+    // Its own warmth through the sheet wherever its members are, not only
+    // where they pack: a diving seed is clenched but thin (about a tenth
+    // of the body), so by its core alone it showed nothing.
+    m.glow += lump_core(l.look) * BURY_GLOW * s * l.cover * l.bury;
+    // **The tell** (`LumpBody::tell`, the mini-boss look thread,
+    // 2026-12-02): before it commits to an attack its skin darkens, its
+    // core light dims, and its membrane glows hot in
+    // its own core colour run toward white: the light goes from the body to
+    // its edge. Mocked up first on all six
+    // kinds (`Reports/miniboss-look-2026-12-02/`): the darkened body with a
+    // burning edge read at zoom 10 at once, where skin patterns did not.
+    // The edge is by the members' own cover (the body's wide Gaussian), a
+    // band about its middle, not times its share (a gathering body's share
+    // falls off where it meets the sheet, and its edge stayed dark): by
+    // `rim` x the share it stepped by the cell on one side, and lone strays
+    // (cover under 0.3) lit as small white rings. At 1.6 x a core run
+    // 40% to white the edge clipped white at zoom 12; at 1.1 it keeps the
+    // kind's hue.
+    //
+    // The rim's band starts at a cover of 0.4 (was 0.3), and its light is
+    // the core colour brought to one brightness (`TELL_LUM`): the roller's
+    // pale blue run 20% to white at 1.1 burned white, and its members
+    // round the edge, each a bump of cover 0.3-0.5, lit as white squares a
+    // cell wide (run 1795106014:2, `boss_kind=6 boss_roll_every=8`, 34.5 s,
+    // zoom 12).
+    let rim_col = mix(lump_core(l.look), vec3<f32>(255.0, 250.0, 240.0), 0.2);
+    let rim_lit = rim_col * (TELL_LUM / max(dot(rim_col, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0));
+    if (l.tell > 0.0) {
+        let edge = smoothstep(0.4, 0.55, l.cover) * (1.0 - smoothstep(0.6, 0.92, l.cover));
+        m.albedo = m.albedo * (1.0 - tell_dark(l.look) * l.tell * s);
+        m.glow += rim_lit * TELL_RIM * l.tell * edge;
+    }
+    // **Rushing** (`LumpBody::dir`, the mini-boss look thread, 2026-12-02:
+    // a roller in its roll, the behaviour thread's step 3): the membrane
+    // on its front burns in the tell's light and the body ahead of its
+    // middle glosses, a bow wave on the members piling up where it
+    // drives, so a roll reads as a charge, not as the blob drifting.
+    // At 1.0 over the front 60 degrees either side and a band out to a
+    // cover of 1 it lit the whole front half pale, a headlight bigger than
+    // the roll (37 s, zoom 12); now its front third's membrane.
+    if (l.front > 0.0) {
+        let band = smoothstep(0.4, 0.55, l.cover) * (1.0 - smoothstep(0.62, 0.9, l.cover));
+        m.glow += rim_lit * ROLL_RIM * l.front * band;
+        m.gloss = mix(m.gloss, 1.0, ROLL_GLOSS * l.front * s);
+    }
     return m;
 }
+// **A mini-boss in the air** (`LumpBody::lift`, the mini-boss look thread,
+// 2026-12-02; the behaviour thread's pouncer leaps at its prey as one
+// body): its shadow on the ground, a soft disc of its radius cast away
+// from the light by its height (`LIFT_CAST` cells at the top of the leap),
+// paler and softer the higher it is, so the leap reads as off the ground,
+// not as a smear along it. Its members are where they are in the dish;
+// only the shadow and its rise (`LIFT_RISE`) say it is up.
+fn lump_cast(x: f32, y: f32) -> f32 {
+    if (P.n_lumps == 0u) { return 0.0; }
+    let ld = normalize(LIGHT.xy);
+    var sh = 0.0;
+    for (var k = 0u; k < 4u; k++) {
+        let lift = P.lump_lift[k];
+        let r = P.lump_radius[k];
+        if (lift <= 0.02 || r <= 0.0 || P.lumps[k].z < 0.5) { continue; }
+        // Cast by its own size as well: a body of 1,245 is some 27 cells
+        // across, and a fixed 12 cells left the shadow under it.
+        let c = P.lumps[k].xy - ld * max(LIFT_CAST, LIFT_CAST_R * r) * lift;
+        let d = length(vec2<f32>(x, y) - c) - 0.85 * r;
+        let soft = 0.5 / P.zoom + LIFT_SOFT * r * lift;
+        sh = max(sh, LIFT_SHADOW * (1.0 - 0.4 * lift) * (1.0 - smoothstep(-soft, soft, d)) * clamp(P.lump_fade[k], 0.0, 1.0));
+    }
+    return sh;
+}
+const LIFT_CAST: f32 = 12.0;
+const LIFT_CAST_R: f32 = 1.1;
+const LIFT_SOFT: f32 = 0.35;
+const LIFT_SHADOW: f32 = 0.6;
+const LIFT_RISE: f32 = 1.5;
+// How much of the Sprawler's dash light a mini-boss's body takes away.
+const DASH_OFF_BOSS: f32 = 0.9;
+
+// How much the tell darkens the skin, dims the core's light and lights
+// the membrane at full. A brighter core (x2.5 at full) was tried first:
+// a gathering body packs past `LUMP_HOT` all over, so it washed the whole
+// body pale pink and the edge was lost (run 1795106014:2, 0:21, zoom 6).
+const TELL_DARK: f32 = 0.55;
+// The bone herald's: its pale skin taken down by 0.55 went the ink
+// siphon's dark slate under a pale rim, and it read as the siphon at the
+// moment it warns (the review, 12-02). By a quarter it stays the palest
+// body on the slime with its edge burning. The siphon, the burrower and
+// the ember have no tell since then (`boss_tell` in the game: no gather
+// tell for a body that does not set off at the squad), so the near-black
+// ink, which a darkening could not change, needs none of its own.
+const TELL_DARK_BONE: f32 = 0.25;
+fn tell_dark(k: u32) -> f32 {
+    if (k == 4u) { return TELL_DARK_BONE; }
+    return TELL_DARK;
+}
+const TELL_DIM: f32 = 0.7;
+const TELL_RIM: f32 = 1.1;
+// The brightness the tell's rim light is brought to (its luminance, 0-255
+// a channel): about the ember's core run 20% to white.
+const TELL_LUM: f32 = 165.0;
+// A rushing body's front membrane light and gloss (`LumpBody::dir`).
+const ROLL_RIM: f32 = 0.8;
+const ROLL_GLOSS: f32 = 0.5;
+// The zooms a skin fades in over (`boss_skin`, screen pixels a cell), how
+// dark its seams go, how bright its spots, and how much it raises.
+const SKIN_ZOOM: vec2<f32> = vec2<f32>(3.5, 5.5);
+const SKIN_SEAM: f32 = 0.4;
+const SKIN_SEAM_GLOW: f32 = 0.7;
+const SKIN_SPOT: f32 = 0.5;
+const SKIN_RELIEF: f32 = 1.2;
+// How much of a buried body's skin the slime hides, how much of its core
+// light shows through, and how much higher it heaves the sheet.
+const BURY_HIDE: f32 = 0.3;
+const BURY_HEAT: f32 = 0.45;
+const BURY_GLOW: f32 = 0.1;
+const BURY_RISE: f32 = 1.2;
 
 // **Set slime** (the simulation-use plan's E2b, 2026-11-17;
 // `BigDish::set_cells`): walkers that stopped where they were hurt are drawn
@@ -2956,11 +3258,17 @@ fn mat_at(x: f32, y: f32) -> Mat {
     m.body = mix(mix(a.body, b.body, tx), mix(c.body, d.body, tx), ty);
     m.gem = mix(mix(a.gem, b.gem, tx), mix(c.gem, d.gem, tx), ty);
     m.vis = mix(mix(a.vis, b.vis, tx), mix(c.vis, d.vis, tx), ty);
+    // A mini-boss's share (12-02: it was left 0 here, so nothing that read
+    // `mat_at` knew where a boss's body was).
+    m.lump = mix(mix(a.lump, b.lump, tx), mix(c.lump, d.lump, tx), ty);
     return m;
 }
 
 // The wide walker count under the last `shaded` point, for the specks' light.
 var<private> under_body: f32;
+// A mini-boss's share of the material there (`shaded`'s `m.lump`), for the
+// Sprawler's dashes (`DASH_OFF_BOSS`).
+var<private> under_lump: f32;
 // How much of a walker's speck light shows at the pixel `shaded` last
 // worked out: on a crystal's faces only where the slime's film lies there
 // (polish review 11-23, finding 14), else 1. Set in `shaded`'s crystal
@@ -3586,6 +3894,7 @@ fn bite_share(x: f32, y: f32) -> f32 {
 fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     var m = mat_at(x, y);
     under_body = m.body;
+    under_lump = m.lump;
     speck_gem = 1.0;
     // No wound is drawn (owner, 2026-11-12 04:38Z, on a blind A/B of the
     // old ember burn and a char where walkers died: "Neither. Both of
@@ -3798,6 +4107,10 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         }
         gem_shade = GEM_SHADOW * gsh;
     }
+    // A mini-boss in the air casts its shadow (`lump_cast`), on everything
+    // but itself: its body is up above where the shadow falls.
+    let air_sh = lump_cast(x, y) * (1.0 - clamp(m.lump, 0.0, 1.0));
+    gem_shade = 1.0 - (1.0 - gem_shade) * (1.0 - air_sh);
     let half_v = normalize(l + vec3<f32>(0.0, 0.0, 1.0));
     // A wet sheet: the glossier (thicker) the mould, the tighter and
     // brighter its highlight, so a raised vein carries a sharp white glint
@@ -5137,6 +5450,12 @@ fn draw_specks(@builtin(global_invocation_id) gid: vec3<u32>) {
                     let n = normalize(vec3<f32>(o, sqrt(max(1.0 - dot(o, o), 0.0))));
                     let f = u32(round(15.0 * clamp((dot(n, l) + 0.3) / 1.3, 0.0, 1.0)));
                     v = (lv << 10u) | (2u << 8u) | (h4 << 4u) | f;
+                    // A mini-boss's member in flight (a pouncer's leap, a
+                    // mortar's shell) keeps its lump's colour (bit 13, its
+                    // lump in bits 14-15): drawn in its level's colour, the
+                    // whole leaping body read as orange slime flung along
+                    // (the mini-boss look thread, 2026-12-02).
+                    if (member) { v |= (1u << 13u) | ((lump_k - 1u) << 14u); }
                 } else {
                     let ts = clamp(dot(s - (p - sh), dir) / len, 0.0, 1.0);
                     if (distance(p - sh, s - dir * (ts * len)) <= rh * (1.0 - 0.7 * ts)) { v = 1u << 8u; }
@@ -5309,6 +5628,8 @@ fn drop_rgb(lv: f32, spray: bool, hh: f32) -> vec3<f32> {
     return min(mix(slow, fast, hh), vec3<f32>(255.0));
 }
 const DROP_LAND: f32 = 0.75;
+// A boss member's droplet: its skin toward its core's light by this.
+const DROP_LUMP_CORE: f32 = 0.35;
 // Off the map in the shaded view: darker than any ground or rock.
 const BACK: vec3<f32> = vec3<f32>(6.0, 8.0, 10.0);
 // The micro-look's strength: the first cut (one) read only as a faint
@@ -5380,7 +5701,8 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
                 // The specks' light needs the body count only where a
                 // walker is.
                 under_body = 0.0;
-                if ((n & 1023u) != 0u) { under_body = mat_at(fx, fy).body; }
+                under_lump = 0.0;
+                if ((n & 1023u) != 0u) { let mu = mat_at(fx, fy); under_body = mu.body; under_lump = mu.lump; }
             } else {
                 c = shaded(fx, fy, 0.75 / f32(P.fine));
                 c = terrain_over(c, fx, fy);
@@ -5422,7 +5744,16 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
             let old_look = P.slime_look == 8u || P.slime_look == 9u;
             var own = min(c * 1.35 + vec3<f32>(38.0, 30.0, 18.0), vec3<f32>(255.0));
             if (old_look) { own = vec3<f32>(255.0, 222.0, 130.0); }
-            c = mix(c, select(own, THREAD_RGB, P.slime_look == 1u && P.streak > 0.0), lit * select(0.6, 0.92, old_look));
+            // Over a mini-boss's body a streaking slime's dashes (the
+            // Sprawler's) are all but off, the cut-off and bolting colours
+            // below too (the owner, 12-02: "lots of tiny lines in some
+            // frames"): when the slime round a boss was cut off from food,
+            // its walkers' amber dashes crossed the body by the hundred and
+            // hid it. Its own members still show as its dots.
+            let off_boss = select(1.0, 1.0 - DASH_OFF_BOSS * clamp(under_lump, 0.0, 1.0), P.streak > 0.0);
+            let dashes = P.slime_look == 1u && P.streak > 0.0;
+            lit *= off_boss;
+            c = mix(c, select(own, THREAD_RGB, dashes), lit * select(0.6, 0.92, old_look));
             // An absorbed walker's streak (`draw_absorbed`) takes its
             // warm-white outright, as the phases below do.
             let hot = atomicExchange(&specks[P.shalf + y * P.stride + x], 0u);
@@ -5444,7 +5775,12 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
                 let h4 = (drop >> 4u) & 15u;
                 var hh = 0.0;
                 if (h4 > 0u) { hh = f32(h4 - 1u) / 14.0; }
-                let dc = drop_rgb(f32((drop >> 10u) & 7u), h4 > 0u, hh);
+                var dc = drop_rgb(f32((drop >> 10u) & 7u), h4 > 0u, hh);
+                if (((drop >> 13u) & 1u) == 1u) {
+                    let li = (drop >> 14u) & 3u;
+                    let lk = u32(P.lumps[li].z + 0.5);
+                    dc = mix(dc, mix(lump_skin(lk), lump_core(lk), DROP_LUMP_CORE), clamp(P.lump_fade[li], 0.0, 1.0));
+                }
                 let fl = f32(drop & 15u) / 15.0 * 1.3 - 0.3;
                 let lz = normalize(LIGHT).z;
                 let shade = clamp(1.0 + DROP_SLOPE * (fl - lz), DROP_FLOOR, 1.4);
@@ -5467,12 +5803,12 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
             // Cut-off walkers' specks take their phase's colour outright
             // (added light was lost on the bright body: no pixel of a
             // bolting piece read red on the first film).
-            c = mix(c, vec3<f32>(255.0, 178.0, 40.0), min(f32((n >> 10u) & 1023u) * (0.4 / 15.0), 0.75));
+            c = mix(c, vec3<f32>(255.0, 178.0, 40.0), min(f32((n >> 10u) & 1023u) * (0.4 / 15.0), 0.75) * off_boss);
             // The bolt's share 0.6 a walker (was 0.5) since the living goo
             // (11-28): the speck under it is the slime's own colour, not the
             // warm pale gold, so at 0.5 a bolting walker on a greyed piece
             // read brick (173, 76, 59), not red.
-            c = mix(c, vec3<f32>(235.0, 52.0, 40.0), min(f32(n >> 20u) * (0.6 / 15.0), 0.85));
+            c = mix(c, vec3<f32>(235.0, 52.0, 40.0), min(f32(n >> 20u) * (0.6 / 15.0), 0.85) * off_boss);
             // Rock and walls only dim: the scent there is 0, and its lines
             // would trace their faces.
             if (P.scent_view != 0u) {

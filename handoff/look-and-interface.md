@@ -1,5 +1,93 @@
 # Look and interface: state and brief
 
+## Mini-boss look thread (2026-12-02)
+
+Scott 12-02: the mini-bosses differ only by colour. A side thread
+("Improve the mini-boss look") works beside the behaviour thread ("Make
+mini-bosses behave differently", which owns `bosses.rs`). Survey, mock-up
+and plan: `Reports/miniboss-look-2026-12-02/` (PR #1064). Step 1, the
+tell (`LumpBody::tell`, `lump_tell` uniform after `view_spare2`,
+`TELL_DARK`/`TELL_DIM`/`TELL_RIM` in `view.wgsl`, `boss_tell` in the
+window's `main.rs`): from the game's clocks today (end of gather, a
+mortar's next throw), and from the behaviour thread's move bits once they
+land (bit 8 clear, bits 9-10 move 1 = tell, 11-15 progress). Next: a
+silhouette per kind as each new behaviour lands (pouncer first: move 2 in
+the air, height ~ sin(pi x progress) for a ground shadow), skins last.
+Tell merged (#1067). Pouncer pass (12-02 PR, this branch): `mat_at` now
+carries `lump` (it never did, so nothing reading it knew where a boss was);
+planet 2's dashes and cut-off/bolt colours are dimmed over a boss's body
+(`off_boss`, `DASH_OFF_BOSS`); a flung member's droplet takes its lump's
+colour (layer 2 bit 13, lump in 14-15, `DROP_LUMP_CORE`); `LumpBody::lift`
+and `radius` (uniforms `lump_lift`, `lump_radius`) cast a shadow away from
+the light (`lump_cast`, `LIFT_*`); `at` is the world's live lump readout.
+The behaviour thread's Burrower PR makes move 2's progress span the flight
+only (lift = sin(pi x progress)) and slows the leap to ~0.7 s; recheck the
+shadow then. Pouncer pass merged (#1072). Burrower (12-02, branch
+`claude/project-thread-cjjggp-burrow`, on the behaviour thread's
+`claude/project-thread-36eo8c`; PR after theirs merges): `LumpBody::bury`
+(uniform `lump_bury`), from `boss_bury` in `main.rs`: 1 while its seed is
+down (move 3), then 1 - smoothstep(progress) over its rising second (move 1
+with `Boss::rose`). Under the slime its skin is veiled by the gold
+(`BURY_HIDE` 0.3), its core dims to `BURY_HEAT`, a little of its core
+colour glows through (`BURY_GLOW`), and it heaves the sheet (`BURY_RISE`).
+The rise has no tell (`boss_tell` skips a sapper's rising second): its
+hot rim over the members being taken back lit pale pink squares. A
+pouncer's shadow is a hunter's only (a roller's move 2 is on the ground). Behaviour issues sent to that thread: burrow 0 on the run's planet 2,
+the seed scatters (spread 2 to 5), it re-dives straight after a timed-out
+rise. Burrower merged (#1084, closed by hand: the queue took its head
+before a later merge push). Roller and Mortar (12-02, on step 3 #1083):
+`LumpBody::dir` (uniforms `lump_dir_x`, `lump_dir_y`, params 432 B) from
+`BossPhase::Roll`'s point; `lump_here`'s `front` lights the front third's
+membrane (`ROLL_RIM`, `ROLL_GLOSS`). The tell's rim starts at a cover of
+0.4 and is brought to one brightness (`TELL_LUM`), so the roller's pale
+blue no longer burns into white squares. Shell lumps (`Bosses::shells`:
+mortar shells, and the siphon's tendril and herald's surge to come) get a
+`LumpBody` with the boss's look, so they draw and fly in its colour (they
+were orange). #1088 merged. Herald and Siphon (12-02, on #1091): their
+surge and tendril are shell lumps, but strung out they never packed past
+`LUMP_OWN` and drew orange; `LumpBody::thin` (uniform `lump_thin`, params
+448 B, 1 for every shell lump) lowers the cover gates to `LUMP_THIN`. The
+herald's tell before each surge is its move 1 (already wired). The Siphon
+could not be filmed: three runs, no tendril thrown (sent to the behaviour
+thread). Skins (12-02, the last of Scott's order): `boss_skin` in
+`lump_here`, static patterns in the body's frame (radius from
+`lump_radius`), faded in over `SKIN_ZOOM` (8 to 11 pixels a cell), not on
+shell lumps; seams darken albedo and dim the core glow (`SKIN_SEAM_GLOW`:
+by albedo alone ink and mortar showed nothing), spots glow in the core
+colour, relief adds to `pack`. Features under 1.5 cells vanish (the lump
+values are blended off coarse cells). Bends rule 1 (drawn, not walkers).
+Skins and herald/siphon on #1092/#1093. Adversarial review (12-02, two
+agents, look-and-rules and correctness), fixed on branch
+`claude/project-thread-cjjggp-review`: the lump centre is eased frame to
+frame (`ease_lump_at`, App::lump_at; the world's readout is whole cells,
+so skins, shadow and front stepped and shook); the roller's `dir` is 0
+within its body of its point (it pointed back after overshoot); the gather
+tell only for a hunter or pinwheel, the mortar's redundant `Sit` ramp gone,
+and the tell fades over `TELL_OUT` once move 2 starts; the tell's core dim
+moved before the seam's (glow went negative); skin spots dim with the tell
+and go out under bury; the bone herald darkens by `TELL_DARK_BONE` (it read
+as the siphon); shell lumps fade over `SHELL_FADE` before `until`; the
+roller's skin and the mortar's pocks dropped (spokes sliding over its real
+arms; lost under specks). At rest at zoom 6 (12-02, branch
+`claude/project-thread-cjjggp-rest`, after #1094): `SKIN_ZOOM` now 3.5 to
+5.5 so the skins carry each kind at play zoom; the burrower's bands
+widened (no lit centre), the mortar a lit crater vent (`pit` 0.08, lip
+ring at 0.42), the roller a lit hub ring at 0.2 with a dark pin (nothing
+over its engine arms). Stills `rest-z6.jpg`, `rest-z12.jpg`; #1095 merged. Sent slime keeps
+its tone (`Lump::thin`, branch `claude/project-thread-cjjggp-sent`): on
+#1096 the herald's surge reaches the squad as a held shell lump, and the
+body's cover darkening drew it dark slate there (the siphon's look);
+#1097 merged. Long bodies (branch `claude/project-thread-cjjggp-long`):
+the herald's rings faded at half its disc radius; now to 1.8-2.8 with
+dark bands between. Burrower bands and siphon veins already reached the
+ends. Still: centre features (mortar vent, roller hub, herald heart) sit
+at the members' centroid, outside a C-bent body. 1070 timing of the
+skins queued with Engine (main 9f0a2a463 vs 4e2f8e8de's shader). Not done from
+the review: radial skins sized from the body's real extent (long bodies clip
+them); the droplet's `atomicMax` order by lump number; the burrower's rust
+stain reading like a bite; the pouncer's shadow cast away from the light,
+not toward the landing; a 1070 timing of `prep` with the larger `Lump`.
+
 ## State (2026-11-28): one thread again
 
 From 11-28 the lane is **one thread** for the world look and the HUD (the
@@ -58,6 +146,24 @@ in `src/mould/dps.rs`; `menu.rs` fills `ShopRow::dps` for `Pick::Turret`
 bare and `Pick::CarryTurret` with its loadout's cards; `gun_table` colours
 a turret against the carried design), and a turret loadout's slots line
 uses it too (`profile_with`). Mortar 3.2 where the rifle model said 8.6.
+
+**12-01, the shop's DPS fitted, two numbers** (the shop DPS thread, the
+owner's pick 22:15Z, "Fitted formula plus a test fight"; `wiki/world/run.md`
+"Fitted to the game"): `dps::fitted_pair` gives a gun two numbers,
+standing / walking in (`dps::Dps`), the bare formula with seven dials
+fitted per planet and fight (`dps::FITS`; refit with
+`Reports/shop-dps-2026-12-01/raw/fit.py`). `ShopRow::dps` and `Shop::dps`
+are `Option<Dps>`; `shop.rs` writes "52 / 11" (`dps_pair`) and a pick's
+pill as two coloured changes (`dps_parts`, `draw_parts`, falling back to
+the standing change where it does not fit). A turret keeps one number
+(`close: None`, standing dials). 12-02, the test fight
+(`testfight.rs` in the window): `App::test_fight_frame` runs the gun's
+hidden fights in the range box about 4 ms a frame on the shop page (the
+real gun and a tried-on one, by `testfight::key_of`; kept for the last 8
+keys), `Shop::test` / `test_was` carry the result, `shop.rs`
+`test_block` draws it under the planet ahead and the picked pane a line a
+box. `testfight=DEPTH:SEED gun= deck=` prints it; `LARDER_TESTFIGHT=1`
+finishes it before a `menu=shop...` still.
 
 **11-28, star map round two (Scott 15:02Z: "Go with option B but work in
 making the planets look more realistic ... The wobbliness of a looks very

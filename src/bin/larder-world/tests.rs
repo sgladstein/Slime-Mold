@@ -1461,6 +1461,10 @@ fn a_planet_left_mid_game_carries_on() {
     let g = back.game.as_ref().unwrap();
     assert_eq!((g.time(), g.mould, g.alive(), g.bank), (t, mould, alive, bank));
     assert!(!planet.exists(), "a save is read once");
+    // The Shots meter counts from the resume, not from a fresh landing
+    // (the review, 2026-12-02: the save's kills showed as Other).
+    let m = back.run_tally.as_ref().unwrap();
+    assert_eq!((m.t0, m.total(), m.fired()), (t, 0, 0), "the meter starts where the planet carries on");
     // The loaded game saves the bytes it was read from.
     assert!(back.game.as_mut().unwrap().save(&tag).unwrap() == left, "the resumed game saves the same bytes");
     // The play time came back with the run, and a paused planet adds none.
@@ -1478,6 +1482,46 @@ fn a_planet_left_mid_game_carries_on() {
     other.run.as_mut().unwrap().depth = 2;
     other.menu_event(StartEvent::Run).unwrap();
     assert!(other.in_menu() && !planet.exists(), "a save of another planet is dropped");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// **The gun range leaves a run's planet save be** (the review,
+/// 2026-12-02; needs a GPU): a run left mid-planet, then the main menu's
+/// gun range and its box, then the box's Main menu: `planet.sav` is still
+/// there for Back to the run.
+#[test]
+fn the_gun_range_keeps_a_runs_planet_save() {
+    use slime_mould::world::start::StartEvent;
+    let Some((device, queue)) = gpu() else { return };
+    let dir = std::env::temp_dir().join(format!("larder-range-sav-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let base = run_base();
+    let mut a = base.clone();
+    a.run = Some(Run::new(1));
+    let mut app = offscreen(a, (1280, 720), &device, &queue).unwrap();
+    app.base = Some((base.clone(), true));
+    app.run_file = Some(dir.join("run.txt"));
+    app.run = app.args.run.clone();
+    app.parked = Some(start_menu(&base));
+    while app.game.as_ref().unwrap().time() < 5.0 {
+        app.step(1.0 / 15.0);
+    }
+    app.save_run();
+    app.game.as_mut().unwrap().finish_step();
+    app.hud_event(HudEvent::Menu(MenuItem::MainMenu)).unwrap();
+    let planet = dir.join("planet.sav");
+    assert!(planet.exists(), "left mid-planet");
+    app.menu_event(StartEvent::Range).unwrap();
+    app.menu_event(StartEvent::NextLevel).unwrap();
+    assert!(app.range_box.is_some(), "in the box");
+    for _ in 0..10 {
+        app.step(1.0 / 15.0);
+    }
+    app.hud_event(HudEvent::Menu(MenuItem::Restart)).unwrap();
+    assert!(planet.exists(), "the box's Restart kept the run's planet");
+    app.hud_event(HudEvent::Menu(MenuItem::MainMenu)).unwrap();
+    assert!(planet.exists(), "the box's Main menu kept the run's planet");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1890,8 +1934,10 @@ fn the_gun_range_builds_a_gun_and_plays_it() {
     assert!(!app.in_menu() && !app.armory && !app.paused);
     assert_eq!(app.view.as_ref().map(|v| v.minimap), minimap, "the minimap as it was");
     let g = app.game.as_ref().unwrap();
-    assert!(g.time() >= t, "the same round: {} then {t}", g.time());
-    assert!((0..g.squads.len()).all(|q| g.gun(q).kind == GunKind::Long));
+    // New gear lays a fresh box on it (the review, 2026-12-02: the
+    // upgrades reach its rules, and the numbers start fair).
+    assert!(g.time() < t, "a fresh box: {} after {t}", g.time());
+    assert!(g.soldiers.iter().all(|s| g.gun(s.squad as usize).kind == GunKind::Long), "every soldier's squad carries it");
     assert_eq!(g.rounds.cards_of(g, 0), r.gun(), "the cards came along");
     // Restart keeps the range's gun.
     app.start().unwrap();
@@ -1909,6 +1955,56 @@ fn the_gun_range_builds_a_gun_and_plays_it() {
     // Leave from the menu's armory: the main page.
     app.menu_event(StartEvent::EndRun).unwrap();
     assert_eq!(app.menu.as_ref().unwrap().page, Page::Main);
+}
+
+/// The gun range from a run's shop (the owner, 2026-12-01 21:02Z: "When
+/// started from the shop, you can only test the guns/cards in the shop"):
+/// the box plays the planet ahead's slime with the run's gear; its armory
+/// holds only the shelf's offers, free, and no rolls; what is bought there
+/// is never the run's; Back to the shop leaves the run as it was, and the
+/// main menu's Gun range is its own armory again.
+#[test]
+fn a_runs_shop_opens_the_range_on_its_offers_and_keeps_nothing() {
+    use slime_mould::mould::run::Pick;
+    use slime_mould::world::start::{Page, StartEvent};
+    let Some((device, queue)) = gpu() else { return };
+    let base = run_base();
+    let mut app = offscreen(base.clone(), (1280, 720), &device, &queue).unwrap();
+    app.base = Some((base.clone(), true));
+    app.open_menu().unwrap();
+    let mut r = Run::new(9);
+    r.points = 500;
+    r.restock();
+    app.run = Some(r);
+    app.show_shop();
+    let before = app.run.clone().unwrap();
+    let shop = app.menu.as_ref().unwrap().shop.as_ref().unwrap();
+    assert!(shop.to_range && !shop.range, "a run's shop offers the range");
+    app.menu_event(StartEvent::ShopRange).unwrap();
+    assert!(!app.in_menu() && !app.paused, "into the box");
+    let spec = app.range_box.as_ref().map(|b| b.spec).unwrap();
+    assert_eq!((spec.tier, spec.curve), (before.level().tier, before.level().curve), "the planet ahead's slime");
+    assert!(app.range.as_ref().is_some_and(|t| t.from_shop && t.offers == before.offers));
+    assert_eq!(app.run.as_ref(), Some(&before), "the run waits in its shop");
+    // The armory: the shelf's offers, free, and none of the range's rolls.
+    app.open_armory();
+    let shop = app.menu.as_ref().unwrap().shop.as_ref().unwrap();
+    assert!(shop.range && shop.from_shop && shop.purse == "Free");
+    let rows = app.range.as_ref().unwrap().shop();
+    assert!(!rows.iter().any(|x| matches!(x.pick, Pick::DevReroll | Pick::DevDepth(_) | Pick::EmptyGun | Pick::EmptyBag)), "no rolls from a shop");
+    let k = rows.iter().position(|x| x.pick == Pick::Offer(0)).expect("the shelf's first offer");
+    app.menu_event(StartEvent::Buy(k)).unwrap();
+    assert_eq!(app.range.as_ref().unwrap().cards.len(), before.cards.len() + 1, "taken free on the copy");
+    assert_eq!(app.run.as_ref(), Some(&before), "and not the run's");
+    // Back to the shop: the run as it was, its shop again.
+    app.menu_event(StartEvent::EndRun).unwrap();
+    let m = app.menu.as_ref().unwrap();
+    assert!(m.page == Page::Shop && m.shop.as_ref().is_some_and(|s| !s.range && s.to_range), "back in the run's shop");
+    assert_eq!(app.run.as_ref(), Some(&before));
+    assert!(app.range.is_none() && !app.armory);
+    // The main menu's Gun range is the free armory, not the shop's.
+    app.menu_event(StartEvent::Range).unwrap();
+    assert!(app.range.as_ref().is_some_and(|r| r.range && !r.from_shop));
 }
 
 /// CI's curve plays `scripts/run-bot-plan.txt`'s plan and the window's
@@ -2802,7 +2898,7 @@ fn a_building_selected_shows_its_card_and_acts() {
 #[test]
 fn blasts_shake_and_hold_only_when_asked() {
     use slime_mould::mould::rounds::{Card, Pop};
-    let pop = |tick: u64| Pop { burst: Default::default(), throw: None, payload: Card::Bomb, tick, killed: 6, flung: 80 };
+    let pop = |tick: u64| Pop { burst: Default::default(), throw: None, payload: Card::Bomb, tick, killed: 6, flung: 80, carried: false, by: Default::default(), slot: 0 };
     let (mut felt, mut trauma, mut stop, mut cool) = (0u64, 0.0f32, 0.0f32, 0.0f32);
     feel(&[pop(10)], &mut felt, &mut trauma, &mut stop, &mut cool, (0.0, 0.0));
     assert_eq!((trauma, stop, felt), (0.0, 0.0, 10), "off by default, but felt");

@@ -87,6 +87,10 @@ pub struct Playlog {
     raids: usize,
     ended: usize,
     born: Vec<u64>,
+    /// Pounces already written (`Bosses::pounces`, 2026-12-02).
+    pounces: u32,
+    /// Rolls already written (`Bosses::rolls`, 2026-12-02).
+    rolls: u32,
     /// The ledger's one-off spends already written (`spends`).
     spends: usize,
     /// The map is written once a round (`map`), at its first second.
@@ -158,6 +162,7 @@ impl Playlog {
     /// boss t=190.0 formed kind=hunter cause=Crowd grade=0.50 at=325,69
     /// boss t=195.0 kind=hunter phase=hunt members=437 at=324,70 near=330
     /// boss t=205.0 ended=Broken kind=hunter members=15 first=437 stole=0
+    /// boss t=212.0 pounce kind=hunter members=380 at=300,120 to=330,150
     /// ```
     pub fn events<W: World>(&mut self, g: &Game<W>) -> String {
         let mut s = String::new();
@@ -174,6 +179,29 @@ impl Playlog {
             s += &format!("boss t={t:.1} ended={how:?} kind={} members={} first={} stole={:.0}\n", b.kind.name(), b.members, b.first, b.stolen);
         }
         self.ended = g.bosses.ended.len();
+        // Each pounce as it leaps (the mini-boss behaviour thread,
+        // 2026-12-02): from where, to where, its nearest soldier then.
+        if g.bosses.pounces < self.pounces {
+            self.pounces = 0;
+        }
+        if g.bosses.pounces > self.pounces {
+            for b in g.bosses.live.iter().filter(|b| matches!(b.phase, BossPhase::Leap(..)) && b.pounced + g.rules.tps as u64 > g.world.ticks()) {
+                let BossPhase::Leap(to, _) = b.phase else { continue };
+                s += &format!("boss t={t:.1} pounce kind={} members={} at={:.0},{:.0} to={:.0},{:.0}\n", b.kind.name(), b.members, b.centre.0, b.centre.1, to.0, to.1);
+            }
+            self.pounces = g.bosses.pounces;
+        }
+        // Each roll as it sets off (the same thread): from where, to where.
+        if g.bosses.rolls < self.rolls {
+            self.rolls = 0;
+        }
+        if g.bosses.rolls > self.rolls {
+            for b in g.bosses.live.iter().filter(|b| matches!(b.phase, BossPhase::Roll(..)) && b.pounced + g.rules.tps as u64 > g.world.ticks()) {
+                let BossPhase::Roll(to, _) = b.phase else { continue };
+                s += &format!("boss t={t:.1} roll kind={} members={} at={:.0},{:.0} to={:.0},{:.0}\n", b.kind.name(), b.members, b.centre.0, b.centre.1, to.0, to.1);
+            }
+            self.rolls = g.bosses.rolls;
+        }
         let every = (5 * g.rules.tps) as u64;
         for b in &g.bosses.live {
             if !self.born.contains(&b.born) {
@@ -181,11 +209,16 @@ impl Playlog {
                 s += &format!("boss t={t:.1} formed kind={} cause={:?} grade={:.2} at={:.0},{:.0}\n", b.kind.name(), b.cause, b.grade, b.at.0, b.at.1);
             } else if g.world.ticks().saturating_sub(b.born) / every != g.world.ticks().saturating_sub(b.born + g.rules.tps as u64) / every {
                 let phase = match b.phase {
+                    _ if b.seed > 0 => "burrow",
                     BossPhase::Gather => "gather",
                     BossPhase::Hunt(_) => "hunt",
                     BossPhase::Go(_) => "go",
                     BossPhase::Sit(..) => "sit",
                     BossPhase::Back(..) => "back",
+                    BossPhase::Crouch(_) => "crouch",
+                    BossPhase::Leap(..) => "leap",
+                    BossPhase::Wind(_) => "wind",
+                    BossPhase::Roll(..) => "roll",
                 };
                 let near = g.soldiers.iter().filter(|x| x.alive).map(|x| (x.x - b.centre.0).hypot(x.y - b.centre.1)).fold(f32::INFINITY, f32::min);
                 s += &format!("boss t={t:.1} kind={} phase={phase} members={} at={:.0},{:.0} near={near:.0}\n", b.kind.name(), b.members, b.centre.0, b.centre.1);

@@ -136,7 +136,7 @@ pub fn clock(t: f32) -> String {
 
 /// The tab row's height, UI units.
 pub(super) const TABS_H: f32 = 34.0;
-const ECO_W: f32 = 1000.0;
+pub(super) const ECO_W: f32 = 1000.0;
 const INCOME_H: f32 = 150.0;
 const BANK_H: f32 = 196.0;
 const ROW_H: f32 = 21.0;
@@ -147,15 +147,20 @@ impl Hud {
     /// The end card's two tabs, centred at `y` across `r`; the economy's
     /// is drawn only when there is one.
     pub(super) fn end_tabs(&mut self, r: Rect, y: f32, c: &mut Canvas, s: f32) {
-        let names = ["Summary", "Economy"];
+        // The Shots tab (the gun range overhaul, 2026-12-01) when the card
+        // has one; each keeps its number (`Hit::EndTab`).
+        let (eco, shots) = self.end_has;
+        let tabs: Vec<(u8, &str)> = [(0, "Summary", true), (1, "Economy", eco), (2, "Shots", shots)].into_iter().filter(|t| t.2).map(|t| (t.0, t.1)).collect();
+        let names: Vec<&str> = tabs.iter().map(|t| t.1).collect();
         let px = 14.0 * s;
         let ws: Vec<f32> = names.iter().map(|n| c.atlas.measure(Weight::SemiBold, px, n) + 32.0 * s).collect();
         let gap = 4.0 * s;
-        let total: f32 = ws.iter().sum::<f32>() + gap;
+        let total: f32 = ws.iter().sum::<f32>() + gap * (ws.len().max(1) - 1) as f32;
         let mut x = r.x + (r.w - total) / 2.0;
         for (k, n) in names.iter().enumerate() {
             let t = Rect::new(x, y, ws[k], TABS_H * s - 4.0 * s);
-            let on = self.end_tab == k as u8;
+            let tab = tabs[k].0;
+            let on = self.end_tab == tab;
             let hot = self.hover.is_some_and(|p| t.contains(p));
             if on {
                 c.panel(t, 8.0 * s, [255, 255, 255, 20], [255, 255, 255, 14], 1.0, EDGE);
@@ -163,7 +168,7 @@ impl Hud {
                 c.rrect(t, 8.0 * s, [255, 255, 255, 10]);
             }
             c.text(Weight::SemiBold, px, (t.x + t.w / 2.0, t.y + t.h / 2.0 + 5.0 * s), Align::Centre, n, if on { TEXT } else { MUTED });
-            self.hits.push((t, Hit::EndTab(k as u8)));
+            self.hits.push((t, Hit::EndTab(tab)));
             x += ws[k] + gap;
         }
     }
@@ -437,7 +442,7 @@ impl Hud {
 }
 
 /// A box's header: its title, then each key's swatch and words.
-fn legend(key: &[(String, Option<Rgba>)], r: Rect, c: &mut Canvas, s: f32) {
+pub(super) fn legend(key: &[(String, Option<Rgba>)], r: Rect, c: &mut Canvas, s: f32) {
     let y = r.y + 19.0 * s;
     let mut x = r.x + 14.0 * s;
     for (words, colour) in key {
@@ -458,7 +463,7 @@ fn legend(key: &[(String, Option<Rgba>)], r: Rect, c: &mut Canvas, s: f32) {
 }
 
 /// Faint lines at round values under `top`, labelled at the left.
-fn grid(plot: Rect, top: f32, label: impl Fn(f32) -> String, c: &mut Canvas, s: f32) {
+pub(super) fn grid(plot: Rect, top: f32, label: impl Fn(f32) -> String, c: &mut Canvas, s: f32) {
     let raw = top / 4.0;
     let mag = 10f32.powf(raw.log10().floor());
     let step = [1.0, 2.0, 2.5, 5.0, 10.0].iter().map(|m| m * mag).find(|v| *v >= raw).unwrap_or(raw);
@@ -473,7 +478,7 @@ fn grid(plot: Rect, top: f32, label: impl Fn(f32) -> String, c: &mut Canvas, s: 
 
 /// The clock under a chart: every 5 minutes (every minute under 6), the
 /// end bold at the right.
-fn time_axis(plot: Rect, length: f32, y: f32, c: &mut Canvas, s: f32) {
+pub(super) fn time_axis(plot: Rect, length: f32, y: f32, c: &mut Canvas, s: f32) {
     let every = if length < 360.0 { 60.0 } else { 300.0 };
     let mut t = 0.0;
     while t < length - every * 0.4 {
@@ -485,7 +490,7 @@ fn time_axis(plot: Rect, length: f32, y: f32, c: &mut Canvas, s: f32) {
 }
 
 /// A small dark plate of words by the pointer.
-fn eco_tip(text: &str, p: (f32, f32), c: &mut Canvas, s: f32) {
+pub(super) fn eco_tip(text: &str, p: (f32, f32), c: &mut Canvas, s: f32) {
     let px = 13.0 * s;
     let w = c.atlas.measure(Weight::Medium, px, text) + 20.0 * s;
     let h = 28.0 * s;
@@ -498,7 +503,7 @@ fn eco_tip(text: &str, p: (f32, f32), c: &mut Canvas, s: f32) {
 
 /// A table's header row and its columns' right edges (the first column
 /// is left-aligned at `x0`).
-fn head(r: Rect, names: &[&str], right: &[f32], c: &mut Canvas, s: f32) -> f32 {
+pub(super) fn head(r: Rect, names: &[&str], right: &[f32], c: &mut Canvas, s: f32) -> f32 {
     let y = r.y + 22.0 * s;
     for (k, n) in names.iter().enumerate() {
         let (x, a) = if k == 0 { (r.x + 14.0 * s, Align::Left) } else { (right[k - 1], Align::Right) };
@@ -509,7 +514,7 @@ fn head(r: Rect, names: &[&str], right: &[f32], c: &mut Canvas, s: f32) -> f32 {
 
 /// One row: a swatch and a name, then values right-aligned at `right`.
 #[allow(clippy::too_many_arguments)]
-fn row(r: Rect, y: f32, swatch: Option<Rgba>, name: &str, values: &[(String, Rgba, bool)], right: &[f32], c: &mut Canvas, s: f32) {
+pub(super) fn row(r: Rect, y: f32, swatch: Option<Rgba>, name: &str, values: &[(String, Rgba, bool)], right: &[f32], c: &mut Canvas, s: f32) {
     c.rrect(Rect::new(r.x + 14.0 * s, y, r.w - 28.0 * s, 1.0 * s), 0.0, [255, 255, 255, 12]);
     let base = y + 15.0 * s;
     let mut x = r.x + 14.0 * s;

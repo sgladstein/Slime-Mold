@@ -1,0 +1,101 @@
+# Move drills on GitHub (12-01, the choice hierarchy's level 3,
+# research/bot-choices-2026-12-01/choices.md): research/drills/moves.sh,
+# one game a job, for when the owner's PC can't take the batch (his rule,
+# 11-28 03:34Z: long bot runs go to his PC when it is on and connected,
+# else GitHub). Each game plays to 200 s, saves at 60/90/120/150/180 s and
+# from each save plays the plan as is against the forced moves for the
+# horizon: on Mesa's software Vulkan a late planet is about 2 real seconds
+# a game second, so about two runner hours a game.
+#
+# The games are in scripts/drills-queue.txt, one `STEP:SEED:PIP [KEY=VALUE
+# ...]` a line (keys: moves.sh's MOVES, SECS, AT, REPS, and H for the
+# horizon, 60). Like arms.yml, a pull request that changes the queue runs
+# it from its own branch, with no dispatch. One build is shared by every
+# game (a save loads only on the binary that wrote it, and the branches of
+# a game run in its own job), and the play jobs need no checkout, so the
+# run carries on if the pull request merges meanwhile. max-parallel leaves
+# runners for the merge queue's CI.
+#
+# Every `branch...` line moves.sh prints goes to the job log, prefixed by
+# the game and the save, as `DRILL <game> <save> branch...` (a cloud session
+# reads job logs; its proxy refuses the artifact store):
+#   python3 -I research/drills/learn_moves.py ROWS.txt OBS_DIR
+# with OBS_DIR from whole league games (the win model needs outcomes; these
+# games stop at 200 s).
+name: Drills
+
+on:
+  pull_request:
+    paths: ["scripts/drills-queue.txt", ".github/workflows/drills.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: drills-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      games: ${{ steps.queue.outputs.games }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.98
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: run-bot
+      - run: cargo build --release --locked --bin larder-world
+      - id: queue
+        run: |
+          echo "games=$(grep -v '^#' scripts/drills-queue.txt | grep . | jq -R -s -c 'split("\n") | map(select(length > 0))')" >> "$GITHUB_OUTPUT"
+          mkdir -p kit/research/drills kit/scripts
+          cp target/release/larder-world kit/
+          cp research/drills/moves.sh kit/research/drills/
+          cp scripts/run-bot-plan.txt kit/scripts/
+          git rev-parse HEAD > kit/sha.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drill-kit
+          path: kit/
+          retention-days: 2
+
+  play:
+    name: game ${{ matrix.game }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        game: ${{ fromJSON(needs.build.outputs.games) }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: drill-kit
+          path: kit
+      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - name: drill
+        env:
+          WGPU_BACKEND: vulkan
+          LINE: ${{ matrix.game }}
+        run: |
+          chmod +x kit/larder-world kit/research/drills/moves.sh
+          echo "DRILL build $(cat kit/sha.txt)"
+          # $LINE unquoted on purpose: the game, then KEY=VALUE words.
+          set -- $LINE
+          game=$1; shift
+          for kv in "$@"; do export "$kv"; done
+          t0=$(date +%s)
+          kit/research/drills/moves.sh "$PWD/kit/larder-world" out "${H:-60}" "$game" | sed 's/^/DRILL /' | tee rows.txt
+          echo "DRILL done $game wall=$(( $(date +%s) - t0 )) rows=$(wc -l < rows.txt)"
+          tail -n 3 out/saves/*.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drill-${{ strategy.job-index }}
+          path: rows.txt

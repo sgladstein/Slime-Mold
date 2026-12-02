@@ -4,7 +4,8 @@
 
 use super::*;
 use slime_mould::mould::larder_world::{Got, Paid};
-use slime_mould::world::ui::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, Ending, FoodPanel, SquadFact, ECO_DRAIN, ECO_PUMP, ECO_REST};
+use slime_mould::mould::larder_world::tally::{self, FightTally};
+use slime_mould::world::ui::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, EndShots, Ending, FoodPanel, ShotsRow, ShotsSquad, SquadFact, ECO_DRAIN, ECO_PUMP, ECO_REST};
 
 /// The look's ground field from the game's world: rock, wet and agar from
 /// the engine's CPU mirror; crystals from its own cells (`pile_of`, so
@@ -224,7 +225,7 @@ pub(super) fn end_screen(end: End, g: &Game<GpuWorld>, t: f32, place: String) ->
         lines.push(format!("You took {:.0}% of the charge gone from the crystals", s * 100.0));
     }
     lines.push(format!("Score {:+.2} (a win is over 1, a loss under -1)", g.score().unwrap_or(0.0)));
-    Ending { place, title: title.into(), won, stars: None, says: String::new(), tiles: end_tiles(g, at), lines, curve: g.curve.clone(), economy: Some(Box::new(end_economy(g))), eco_tile: Some(ECO_TILE) }
+    Ending { place, title: title.into(), won, stars: None, says: String::new(), tiles: end_tiles(g, at), lines, curve: g.curve.clone(), economy: Some(Box::new(end_economy(g))), eco_tile: Some(ECO_TILE), shots: None }
 }
 
 /// A mission's end: the cause in the title (stars when won), one sentence
@@ -252,7 +253,7 @@ pub(super) fn mission_screen(tr: &Tracker, g: &Game<GpuWorld>) -> Ending {
         .to_string()
     };
     let lines = if v.stars > 0 { vec![star_line(tr, g, v)] } else { Vec::new() };
-    Ending { place: tr.mission.name.clone(), title, won: Some(v.stars > 0), stars: Some(v.stars), says: lead(g, v), tiles: end_tiles(g, v.at), lines, curve: g.curve.clone(), economy: Some(Box::new(end_economy(g))), eco_tile: Some(ECO_TILE) }
+    Ending { place: tr.mission.name.clone(), title, won: Some(v.stars > 0), stars: Some(v.stars), says: lead(g, v), tiles: end_tiles(g, v.at), lines, curve: g.curve.clone(), economy: Some(Box::new(end_economy(g))), eco_tile: Some(ECO_TILE), shots: None }
 }
 
 /// A fact's first letter in capitals, as the HUD's other labels (the
@@ -588,8 +589,81 @@ fn walkers(n: usize) -> String {
     }
 }
 
+/// The meter's Shots page and tab (the gun range overhaul, 2026-12-01):
+/// the planet's `FightTally` as the card shows it. Kills a second go in at
+/// most `RATE_COLS` columns, each the mean of its seconds; a squad gets a
+/// table when it fired, a row for each fused shot that fired or killed,
+/// named from its loadout now (`Rounds::casts_of`).
+pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
+    const RATE_COLS: usize = 120;
+    let secs = t.seconds.len();
+    let per = secs.div_ceil(RATE_COLS).max(1);
+    let rate: Vec<[f32; tally::CAUSES]> = t
+        .seconds
+        .chunks(per)
+        .map(|ch| {
+            let mut v = [0.0f32; tally::CAUSES];
+            for sec in ch {
+                for (k, n) in sec.kills.iter().enumerate() {
+                    v[k] += *n as f32;
+                }
+            }
+            v.map(|x| x / ch.len() as f32)
+        })
+        .collect();
+    let total = t.total();
+    let (fired, hits) = (t.fired(), t.hits());
+    let causes = t.kills;
+    let top = (0..tally::CAUSES).max_by_key(|&k| causes[k]).filter(|&k| causes[k] > 0);
+    let lead = match top {
+        Some(k) => format!(
+            "{} shots, {} hits each; {} walkers killed, {:.0}% by {}.",
+            grouped(fired as usize),
+            tally::hits_each(hits, fired),
+            grouped(total as usize),
+            100.0 * causes[k] as f32 / total.max(1) as f32,
+            slime_mould::world::ui::CAUSE_NAMES[k].to_lowercase()
+        ),
+        None if fired > 0 => format!("{} shots and nothing killed yet.", grouped(fired as usize)),
+        None => "No shots yet.".to_string(),
+    };
+    // A planet carried on from its save counts from there.
+    let lead = if t.t0 >= 1.0 { format!("Since you carried on at {}: {lead}", clock(t.t0)) } else { lead };
+    let hp = g.rules.hp.max(1.0);
+    let kpis = vec![
+        (grouped(total as usize), "walkers killed".to_string()),
+        (format!("{:.1}", t.mean_rate()), "kills a second, on average".to_string()),
+        (grouped(fired as usize), "shots fired".to_string()),
+        (tally::hits_each(hits, fired), "hits a shot (pierce and split hit more than once)".to_string()),
+        (format!("{:.1}", t.hp_lost / hp), "soldiers' worth of health lost".to_string()),
+    ];
+    // A shot's kills are its strikes' and its bursts' (the review,
+    // 2026-12-02: strikes alone made a Blast shot look weak), each pop
+    // credited to the squad and slot that let it out (`Pop::by`, the
+    // review's E; before, a payload's bursts went to the first squad and
+    // slot casting it, turrets' and devices' too).
+    let squads = t
+        .squads
+        .iter()
+        .enumerate()
+        .filter(|(_, sq)| sq.iter().any(|c| c.fired > 0))
+        .map(|(q, sq)| {
+            let casts = g.rounds.casts_of(g, q);
+            let cards = g.rounds.cards_of(g, q);
+            let rows = sq
+                .iter()
+                .enumerate()
+                .filter(|(_, c)| c.fired > 0 || c.kills > 0 || c.bursts > 0)
+                .map(|(c, x)| ShotsRow { name: super::rangebox::cast_name(&casts, &cards, c), ink: slime_mould::world::ui::shot_ink(c), fired: x.fired, hits: x.hits, kills: x.kills + x.bursts, flight: x.mean_flight() })
+                .collect();
+            ShotsSquad { name: format!("Squad {} · {}", q + 1, capital(&g.gun(q).title())), rows }
+        })
+        .collect();
+    EndShots { lead, kpis, rate, per: per as f32, length: secs as f32, from: t.t0, causes, squads }
+}
+
 /// A count with its thousands set off ("12,630").
-fn grouped(n: usize) -> String {
+pub(super) fn grouped(n: usize) -> String {
     let d = n.to_string();
     let mut out = String::new();
     for (i, ch) in d.chars().enumerate() {
@@ -2422,8 +2496,10 @@ impl App {
             most_off: slime_mould::build::switches::MOST_OFF,
             objective: Some(if let Some(tr) = &self.mission {
                 origin_line(g, tr.progress_line())
+            } else if self.range_box.as_ref().is_some_and(super::rangebox::RangeBox::holds_orders) {
+                "Gun range: a Trial, your orders wait for its end; F7 stops it".into()
             } else if self.args.range.is_some() {
-                "Gun range: H opens the armory, B buys soldiers, N a new map".into()
+                "Gun range: F5 a 20 s Trial, F8 on five seeds, F6 pins it as A, F7 resets, H the armory".into()
             } else if g.core_rule.kind == CoreKind::Headless {
                 "Wipe out the slime, or out-harvest it and cut it down by 15:00".into()
             } else if g.core_down.is_some() {
@@ -2439,6 +2515,7 @@ impl App {
             food_at: Some(0),
             food: self.hud.food_open().then(|| Box::new(food_panel(g))),
             economy: self.hud.wants_economy().then(|| Box::new(end_economy(g))),
+            shots: self.run_tally.as_ref().filter(|_| self.hud.wants_economy()).map(|t| Box::new(end_shots(t, g))),
             ..Model::default()
         };
         m.selection = sel.iter().map(|&k| {
@@ -3171,7 +3248,9 @@ impl App {
             _ => None,
         };
         // The card waits while the end plays out in the picture (`ending`).
-        let shown = self.end_shown();
+        // The gun range's box never shows an end card: a cleared box fills
+        // again (`App::range_frame`).
+        let shown = self.end_shown() && self.range_box.is_none();
         if let Some(tr) = self.mission.as_ref().filter(|t| shown && t.verdict.is_some()) {
             let mut end = mission_screen(tr, g);
             if let (Some(r), Some(v)) = (&self.args.run, tr.verdict) {
@@ -3224,6 +3303,10 @@ impl App {
             m.end = Some(end);
         } else if let Some(end) = g.end.filter(|_| shown) {
             m.end = Some(end_screen(end, g, t, map_title(&self.name, self.args.seed)));
+        }
+        // The end card's Shots tab (the gun range overhaul, 2026-12-01).
+        if let (Some(e), Some(tally)) = (m.end.as_mut(), self.run_tally.as_ref()) {
+            e.shots = Some(Box::new(end_shots(tally, g)));
         }
         m.help = if self.sq.is_some() {
             m.help_base = Some(squad_help());

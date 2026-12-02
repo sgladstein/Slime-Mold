@@ -2,7 +2,7 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
@@ -14,6 +14,7 @@ sources:
   - Reports/fruiting-2026-11-20/README.md
   - Reports/gun-order-2026-11-14.md
   - Reports/gun-range-2026-11-15.md
+  - Reports/gun-range-box-2026-12-01/README.md
   - Reports/hunt-rerun-2026-11-28/README.md
   - Reports/lab-bait-trade-2026-11-24/README.md
   - Reports/lab-crystal-bait-2026-11-24/README.md
@@ -26,6 +27,7 @@ sources:
   - Reports/lure-field-2026-11-18/README.md
   - Reports/menu-fixes-2026-11-15/README.md
   - Reports/mini-boss-2026-11-16/README.md
+  - Reports/miniboss-moves-2026-12-02/README.md
   - Reports/miniboss-review-2026-11-20/README.md
   - Reports/origin-design-2026-11-18/README.md
   - Reports/origin-design-2026-11-22/README.md
@@ -42,6 +44,7 @@ sources:
   - Reports/run-progression-2026-11-15/README.md
   - Reports/run-progression-2026-11-15/does-to-you.md
   - Reports/shop-b-2026-11-15/README.md
+  - Reports/shop-dps-2026-12-01/README.md
   - Reports/sim-use-2026-11-17/c4b-fire-shy-sprawler.md
   - Reports/sim-use-2026-11-17/s1-unit-paths.md
   - Reports/sim-use-2026-11-17/s2-far-smell.md
@@ -66,6 +69,7 @@ code:
   - Contract::pool
   - DropGround
   - DropGround::snap
+  - FightTally
   - FruitRules
   - Game::boss_aim
   - Game::fruit_looks
@@ -105,6 +109,7 @@ code:
   - Run::save_text
   - Run::settle
   - Run::shop
+  - Run::shop_trial
   - SAVE_HEAD
   - STUCK_WARN
   - StandRules
@@ -136,6 +141,7 @@ code:
   - par
   - raid_cores
   - range_args
+  - range_box::map
   - reward
   - round_walk
   - run_args
@@ -365,6 +371,10 @@ The Mortar (the owner's pick of his doc's two proposals, 11-20 13:21Z, "Mortar f
 The Pinwheel (the owner's second pick, 11-20): a sixth kind, from planet 3 on, a runner that hunts like the hunter in deep cobalt with a sky-blue core. Within 90 world units of its prey (`spin_near`) its body unfurls into three curved arms that turn round it (`Lump::spin`, the engine's: each member leans toward the nearest of three turning spokes); farther off it walks compact, since turning all the way halved its pace. On the owner's planet 3 and 4 maps with every boss a pinwheel it reached the squad 8 times of 21 ([report](../../Reports/miniboss-review-2026-11-20/README.md)).
 
 **Stronger and smarter by planet** (2026-11-26, the owner: "more stronger scarier smarter better progress ion scaled mini bosses. I think this is important"). A member can count only 15 blows, so the strength past that is a **ward**: a share of the blows that land glances off uncounted (`BossRules::ward_lo`/`ward_hi` by grade, 0 to 25% on planet 2 up to 30 to 65% on planet 8; packed in `Lump::armour` bits 8-15, engine.wgsl's `armoured`, GPU only). A hunter or pinwheel **stalks the lone soldier**: its prey scores its distance plus `stalk` x 8 dish cells for each other soldier within the guns' reach of it (`Game::boss_prey`; 0.4 on planet 2, full from planet 5), so it goes for the builder or the guard at a pump instead of the nearest gun in the blob, and keeps its prey while that scores within a fifth of the best. Shot under half its first members it **falls back to feed** (`BossPhase::Back`, `Game::back_point`): it runs a third faster into its own thick slime past the guns, takes in the slime round it (no more than it lost, an eighth of its first members a second), and hunts again at nine tenths or after 10 s; once on planets 2 to 4, twice from 5 (`backs`). It takes its walkers from the slime, so it makes no new slime.
+
+## Mini-boss moves (2026-12-02)
+
+Since the owner's pick of the behaviour doc: none of 90 in his logs from 11-26 bit a soldier), they form at the slime's front (`BossRules::front` 30: a knot's weight falls as 1 / (1 + (d / 30)^4), d in dish cells past the guns of his nearest thing, and the crowd it needs falls to half there), a runner's walk to its fight counts on its `trip` clock and not its `life`, a stuck one regroups after 3 s (`STALL_FRONT`), and the hunter is the **Pouncer**: within `stage` 20 dish cells past the guns of its prey, on a clear line, it crouches 1.5 s (`BossPhase::Crouch`, the tell) and then its whole body is thrown at the spot the prey stood on (`BossPhase::Leap`, `squad::Burst::push` at `pounce_fling` 1.5, about 0.8 s in the air), every 8 s (`pounce_every`). On planet 2 (run 1795119328, hand greedy) one formed 112 units off and pounced 49 units at 0:30, against 293 and no contact as the median in his logs. The sapper is the **Burrower** (`BossRules::burrow` 3): with more than 20 dish cells to go to its wall (or its prey, with nothing built) it dives, re-forming as a seed of `burrow_hold` 15% of itself at its leading edge and letting the rest go as ordinary slime; the seed runs at 3 times its pace and is never judged broken while down; within `burrow_near` 8 dish cells of its goal, past its full body's edge, or after 10 s, it rises, taking in the slime round it back up to the size it dived at (on planet 2: 1,245 to a seed of 209, 15 units a second against the walker's 10, rose at 570 where the slime was thin). Sliding its membership through the slime without moving walkers was tried first and dropped ([dead end](../../Reports/dead-ends.md)). The view reads each move from `lump_looks` bits 9-15 (`Game::move_bits`: 1 a pouncer's crouch or a burrower's first second up, 2 a pouncer in the air, 3 a burrower down). The pinwheel is the **Roller** (`roll_every` 8): within `stage` past the guns on a clear line it winds up 2 s where it stands, arms turning (`BossPhase::Wind`, move 1), then rolls with its arms still at 3 times its pace (`roll_haste`) through the spot its prey stood on and 20 dish cells on, for up to 2.5 s (`BossPhase::Roll`, move 2; on planet 2 about 11 units a second against 3 to 4 turning). The mortar leads a walking soldier (`mortar_lead` 1: its walk over the last second carried on for the shell's flight, cut back to a clear line in reach) and shows move 1 for the second before each throw (`MORTAR_TELL`). A burrower's seed re-forms round its centre each second down, keeping it a knot, and rests 10 s after rising (`BURROW_REST`). The leech is the **Siphon** (`siphon` 30): within its body and 30 dish cells of its pump on a clear line it stops and throws a tendril, the outer quarter of itself flung down the line in four bands, as a lump of its own that rings the pump; while 6 or more of its walkers hold round the pump (`siphon_hold`) the pump's pay goes into the leech (`Game::leech_on`); shot under that it is cut and throws again 6 s later (`siphon_rest`); with no lump free it walks and sits on the pump as before. The wanderer is the **Herald** (`herald_every` 6): with a soldier within 60 dish cells, the ordinary slime within 25 dish cells of the point halfway from its edge to that soldier (taken round the herald itself, a surge's middle stayed 157 units off and never reached the squad), up to a third of its own members (`herald_take` 0.35), surges at that soldier for 4 s as a lump of its own in the herald's colour, at twice its pace and with its bite, then is let go; the herald walks on to its crystal (move 2 for the first second after a pulse). All six of the owner's roster are built. A boss's pull is 300 since the same day (from 30): it is added to each member's smell readings, and in thick slime the trail and food smell drowned 30, so a boss crawled about a unit a second, as in the owner's logs; at 300 a leech that stood 15 s 85 units off its pump on planet 1 went 12 units a second and drained it, and a planet 2 hunter closed 16 units a second. An adversarial review of them (12-02, the owner's ask) changed: a pouncer is not judged broken or sent back to feed while crouched or in the air (its thrown walkers are not counted till they land); a burrower's seed is soft while down (armour 0, since its knot re-forms each second and forming heals blows), dives at its members now (not its first count), never re-forms where it would take a march's, fruit's, the heart's or another boss's walkers (`Game::lump_clash`), and is not regrouped while down (`Game::hold_still`); a siphon is not regrouped while it drains, lets its tendril go once its pump is no longer its goal or after 20 s (`SIPHON_MOST`), counts its hold on the pump as `leech_on` does, clenches the tendril, and walks closer during its rest; the herald tells for a second (move 1) before each surge; a mortar's first throw after sitting comes after its tell; a roll's overshoot stops short of rock; a lead stays on the map; and a throw's ring starts 1.5 dish cells past its members (`MEMBER_EDGE`), so no member is flung. [Report and clips](../../Reports/miniboss-moves-2026-12-02/README.md).
 
 ## Ending early, the play log, pressure by depth
 
@@ -704,6 +714,74 @@ empty tools sit on the bottom bar ([report](../../Reports/shop-b-2026-11-15/READ
 armory over the paused round and Back re-arms every squad
 ([report](../../Reports/gun-range-2026-11-15.md)).
 
+Since 2026-12-01 the round is a box, not a planet (his ask, 20:59Z: "just a
+box with slime to kill"): `range_box::map` lays a walled 80 by 48 dish-cell
+floor with the squad on a line at the left and one of four slime layouts at
+`Spec::dist` (10, 20 or 35 cells): a lump on a crystal, a charge that sets
+off at the squad, a spread mesh and a cord; the slime is any of the run's
+kinds with its `does_to_you` keys and rules, the ground meadow, barren or wet,
+the squad 1, 3 or 6 soldiers on free fire, and a still dummy switches the
+slime's steps off. A panel on the right (the window's `rangebox.rs`) shows
+`FightTally`, the counters the run's meter and the shop's test fight read
+too: kills a second stacked by the bullet that made them, kills, shots, hit
+rate and health lost, then seconds by kills, kills a hit, how far bullets
+flew by how they ended, slime near the squad and kills by cause, and a
+table per bullet. F5 runs a 20-second Trial that restarts the box and
+pauses at its end, F6 pins it as A to compare against, F7 resets; `box=` on
+the command line picks the layout (`box=charge,35,trunk,squad6`). A Trial
+ends early on a cleared box and reports its time; outside one the box fills
+again ([report](../../Reports/gun-range-box-2026-12-01/README.md)). A
+run's shop opens the same box with "Try in the gun range": the planet
+ahead's slime, toughness and ground (`Spec::ahead`), the run's gear, and an
+armory of only that shop's offers, free on a copy that is never kept
+(`Run::shop_trial`); Back to the shop returns to it as it was. Since the
+review of 2026-12-02 ([doc](https://claude.ai/artifact/2FY4QqfZrWQ4FDQjDKDKuT))
+the box lands the squad as a planet would: the squads' loadout (the copy
+opens on it), the armory's upgrades (`Run::upgrades`) and gun as armed,
+a run's soldier health and the curve's bite (`run::bite_at`), and no
+food lost at its base; every gun on the copy's shelf is free. A Trial also
+ends when the squad falls, the armory closed unchanged keeps the numbers,
+F5 and F7 keep the camera on the same box and wait under the pause menu,
+and the panel and meter print hits a shot (Pierce and Split hit more than
+once). `FightTally` starts again from where the game's counters run back
+(a new `Rounds` mid-planet) and rebases while a result is up. With A
+pinned, each headline tile shows its signed change from A and A's number
+under it, green or red where more is better or worse (kills a second,
+kills, health lost) and grey where it can go either way (shots, hits a
+shot: a blast hits less and kills more), and the result line gives both
+times to clear ("cleared in 11.0 s, 13% slower than A", or which one
+cleared); the shot table lists only this gear's fused shots (his pick of
+the review's improvements, 2026-12-02 01:30Z, B first). Trial x5 (F8)
+plays the Trial on box and game seeds 1 to 5 in a row at 4x, then shows
+low, middle and high kills a second and time to clear with a dot a seed,
+A's beside them when A was a x5 too (F6 pins the spread); the seeds and
+speed go back after, and any other restart stops it. With A pinned,
+closing the armory on new gear runs its Trial at once (a x5 when A was
+one), and every Trial holds the player's orders (`Game::orders_held`:
+`Game::apply` refuses each `Cmd`), so the two sides fight alike; mid-Trial
+the count tiles meet A at the same second. A Toughness row (1 to 8)
+sets `Spec::curve`, the slime's blows, hunt and bite as on that planet,
+and the setup line names it with the blows a walker takes. Each pop
+carries who let it out (`Pop::by`: a squad, a turret, a device) and its
+cast slot, so bursts are credited to the squad and slot that fired them,
+turrets' stay the Turret cause, and a Device cause holds the kit's bangs
+(which `Game::killed` leaves out) and its cards' casts. Design
+doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
+
+**The run's live meter** (2026-12-01, the same design, agreed 21:01Z):
+every planet of a run keeps a `FightTally` from its landing (the window's
+`run_tally`), and the pause menu's Shots page and the end card's Shots tab
+show it (`ui/shots.rs`, filled by `draw::end_shots`): a lead sentence, five
+numbers (walkers killed, kills a second on average, shots, hits a shot,
+soldiers' worth of health lost), kills a second over the planet stacked by
+cause (bullet strikes, bursts, fire, turrets, devices, other), kills by cause as one
+bar, and a table a squad of each fused shot its loadout fires (shots, hit
+share, kills, mean cells flown), since squads can carry different guns
+(`FightTally::squads`). Counting costs well under a microsecond a step
+(the film's `tally observe` line: 0.02 µs, plus one small slime-grid read a
+second). The gun range's box keeps its own panel and
+no Shots page.
+
 ## The shop's readouts
 
 Since 2026-11-22 (the owner's ask, 04:20Z: "hover over should show what is
@@ -742,6 +820,47 @@ hunter, its shells a volley each a strike of its blast (a Mortar's 3-cell
 shell is 14.4); sprayed, its spots a sweep each struck at
 `sprayer_plain`. A turret loadout's "est. DPS a turret" over the slots
 is the same number (it read the rifle's before).
+
+**Fitted to the game, two numbers** (2026-12-01, the owner's pick of
+"Fitted formula plus a test fight" at 22:15Z, after a review found the
+bare formula ranked Blast at 5.8 times the rifle and the scattergun at 2.4
+when, with the squad walking in, Blast killed 1.1 to 1.8 times what the
+rifle did and the scattergun about the same): the
+shop's DPS is the formula above with each part scaled by a dial fitted in
+the game (`dps::Cal`, `dps::dials`, `dps::fitted`): fire rate and the
+gun's bullets a shot as a power, the kill ring of Blast and Bomb, the
+plain bullet's pop, each pierce, the split pieces and a Bomb's whole
+shot. The dials come from short fights in the gun lab's arena (6
+soldiers, 30 s, 3 seeds, each card alone against the plain rifle, kills a
+soldier-second alive) on planets 1, 3 and 5, a straight line between them
+and planet 5's past it; once standing at range (`arena=6`) and once
+walking straight into the thickest slime (`arena=6:close`), where a blast
+near the squad is held. So a gun shows two numbers, standing / walking in
+("52 / 11"), and a pick's pill both changes ("+4 / -2 DPS", each in its
+own ink, the pill green or red only when both agree). A turret, which
+only stands, keeps one number, on the standing dials. The bars stay the
+bare formula's. Bomb now reads below the bare rifle (0.1 to 0.4 times
+its kills: its work is the throw). On combinations it was not fitted on
+it ranks better than the bare formula but is still about 1.3 to 1.6
+times off (blast combinations read low walking in). Rejected: a table of each card's measured worth
+multiplied for a deck (method B): many more runs and further off on
+combinations, as multiplying misses how cards overlap
+([doc](https://claude.ai/artifact/U3xcmpqWtAMrRVZYS3snk1),
+[raw](../../Reports/shop-dps-2026-12-01/README.md)).
+
+**The test fight** (2026-12-02, the second half of the same pick): the
+shop also fights the gun as it stands, hidden, in the gun range's box
+(`testfight.rs` in the window, on `rangebox::offscreen_box` and its
+`FightTally`), against the planet ahead's slime: 3 soldiers, 20 game
+seconds, a lump standing 20 cells off and a charge, two seeds each, about
+4 ms of each frame until done (25 to 60 s of wall time on the software
+GPU). Under the planet ahead it shows, a line a box, the time to kill the
+whole box or the kills, low to high over the tries, the shots held (a
+blast that would hit the squad) and the soldiers' health lost; a card
+tried on adds a line a box, now and with it. It is not shown as a DPS:
+the box holds 1,200 to 1,600 walkers, a strong gun runs out of slime, and
+scored against the arena its ratios to the rifle were further off than
+the fitted formula's ([raw](../../Reports/shop-dps-2026-12-01/README.md)).
 
 ## Fireproof
 
@@ -824,4 +943,5 @@ For a planet goal other than the heart, the Lab built a rescue (11-24, its branc
 - [report](../../Reports/roguelike-run-2026-11-14/README.md), *What was built*.
 - [arranging the gun](../../Reports/gun-order-2026-11-14.md), *What was built*.
 - [the gun range](../../Reports/gun-range-2026-11-15.md), *What was built*.
+- [the gun range box](../../Reports/gun-range-box-2026-12-01/README.md), *What was built*, *Films*.
 - [the whole-game review](../../Reports/whole-game-review-2026-11-15/README.md), *Re-check on main after the review*.

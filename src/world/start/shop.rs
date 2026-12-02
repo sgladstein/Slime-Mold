@@ -127,40 +127,193 @@ fn dps_text(v: f32) -> String {
     if v < 9.95 { format!("{v:.1}") } else { format!("{v:.0}") }
 }
 
+/// A gun's two numbers as the shop writes them (the owner's pick,
+/// 2026-12-01 22:15Z): standing, then walking in, "52 / 11"; a turret,
+/// which only stands, one.
+fn dps_pair(d: Dps) -> String {
+    match d.close {
+        Some(c) => format!("{} / {}", dps_text(d.stand), dps_text(c)),
+        None => dps_text(d.stand),
+    }
+}
+
+/// Words in their inks, drawn one after another (`draw_parts`).
+type Parts = Vec<(String, Rgba)>;
+
 /// The change a pick makes to the gun's estimate, as the shop words it:
-/// "+4 DPS" green, "-2 DPS" red, "DPS same" faint; None with nothing to
-/// say. The bool: no change.
-fn dps_words(now: Option<f32>, after: Option<f32>, no_room: bool) -> Option<(String, Rgba, bool)> {
+/// "+4 / -2 DPS" (standing, walking in; 12-01), each change in its own
+/// ink, green up and red down, "0" for a half that does not move; "+4
+/// DPS" for a turret; "DPS same" faint when nothing moves. Returns the
+/// parts, the pill's ink (green both up, red both down, faint mixed) and
+/// whether nothing changes; None with nothing to say.
+fn dps_parts(now: Option<Dps>, after: Option<Dps>, no_room: bool) -> Option<(Parts, Rgba, bool)> {
     let (a, b) = (now?, after?);
-    let d = b - a;
     // Under a twentieth of a point, or a twentieth of a percent: the same.
-    let (t, ink, same) = if d.abs() < 0.05_f32.max(0.0005 * a) {
-        ("DPS same".to_string(), FAINT, true)
-    } else if d > 0.0 {
-        (format!("+{} DPS", dps_text(d)), GOOD, false)
-    } else {
-        (format!("-{} DPS", dps_text(-d)), WORSE, false)
+    let one = |x: f32, y: f32| -> (String, Rgba, i8) {
+        let d = y - x;
+        if d.abs() < 0.05_f32.max(0.0005 * x) {
+            ("0".to_string(), FAINT, 0)
+        } else if d > 0.0 {
+            (format!("+{}", dps_text(d)), GOOD, 1)
+        } else {
+            (format!("-{}", dps_text(-d)), WORSE, -1)
+        }
     };
+    let st = one(a.stand, b.stand);
+    let cl = a.close.zip(b.close).map(|(x, y)| one(x, y));
+    if st.2 == 0 && cl.as_ref().is_none_or(|c| c.2 == 0) {
+        return Some((vec![("DPS same".to_string(), FAINT)], FAINT, true));
+    }
     // With no room in the gun it would go to the bag: what it would do
     // in the gun, in a quieter ink. (It said "no room" too until the
     // owner, 2026-11-28 08:37Z: "I don't need anything to say new bullet
     // vs swap or no room"; picking it tries it on, in the bag.)
-    if no_room {
-        return Some((t, if same { FAINT } else { with_alpha(ink, 0.7) }, same));
+    let q = |ink: Rgba| if no_room && ink != FAINT { with_alpha(ink, 0.7) } else { ink };
+    let pill = match &cl {
+        Some(c) if st.2 >= 0 && c.2 >= 0 => GOOD,
+        Some(c) if st.2 <= 0 && c.2 <= 0 => WORSE,
+        Some(_) => FAINT,
+        None => st.1,
+    };
+    let mut parts = vec![(st.0, q(st.1))];
+    if let Some(c) = cl {
+        parts.push((" / ".to_string(), FAINT));
+        parts.push((c.0, q(c.1)));
+        parts.push((" DPS".to_string(), q(if pill == FAINT { MUTED } else { pill })));
+    } else {
+        parts.push((" DPS".to_string(), q(st.1)));
     }
-    Some((t, ink, same))
+    Some((parts, pill, false))
 }
 
-/// `dps_words` as a pill whose right edge is at `right` and whose text
+/// `dps_parts`' words drawn left to right from `at`, each in its ink
+/// times `dim`, in at most `room`; where they do not fit, the standing
+/// change alone. Returns the width drawn.
+fn draw_parts(c: &mut Canvas, px: f32, at: (f32, f32), parts: &[(String, Rgba)], room: f32, dim: f32) -> f32 {
+    let w: f32 = parts.iter().map(|p| c.atlas.measure(Weight::SemiBold, px, &p.0)).sum();
+    if w > room && parts.len() > 2 {
+        let t = format!("{}{}", parts[0].0, parts[parts.len() - 1].0);
+        return c.text_fit(Weight::SemiBold, px, at, Align::Left, &t, room, with_alpha(parts[0].1, dim));
+    }
+    let mut x = at.0;
+    for (t, ink) in parts {
+        x += c.text(Weight::SemiBold, px, (x, at.1), Align::Left, t, with_alpha(*ink, dim));
+    }
+    x - at.0
+}
+
+/// A low-high pair as the pane words it: one number when the two agree
+/// to a twentieth, else "a to b".
+fn span(lo: f32, hi: f32, f: impl Fn(f32) -> String) -> String {
+    if hi <= lo * 1.05 + 0.5 {
+        f((lo + hi) / 2.0)
+    } else {
+        format!("{} to {}", f(lo), f(hi))
+    }
+}
+
+/// How far a test fight box's tries got, as the pane words it (12-02):
+/// "all killed in 9 to 11 s", "1,000 to 1,220 killed" in the try's
+/// seconds, or both when some tries cleared it; "testing" while none has
+/// finished. Not kills a second: the box holds about 1,200 to 1,600
+/// walkers, so a strong gun runs out of slime and kills a second reads
+/// strong guns alike (the 12-02 batch, `Reports/shop-dps-2026-12-01/`).
+/// `short`, for a tried-on card's line, which holds two: "all in 9 s",
+/// and "1,598 to all in 14 s" where some tries cleared it.
+fn result_text(r: &TestRow, short: bool) -> String {
+    let secs = |v: f32| format!("{v:.0}");
+    let n = |v: f32| crate::mould::render::thousands(v.round() as u32);
+    let all = format!("all {}in {} s", if short { "" } else { "killed " }, span(r.clear.0, r.clear.1, secs));
+    if r.tries == 0 {
+        "testing".into()
+    } else if r.cleared >= r.tries {
+        all
+    } else if r.cleared == 0 {
+        format!("{} killed", span(r.kills.0 as f32, r.kills.1 as f32, n))
+    } else if short {
+        format!("{} to {all}", n(r.kills.0 as f32))
+    } else {
+        let rest = if r.tries - r.cleared == 1 { "the other" } else { "the others" };
+        format!("{all} in {} of {} tries, {} in {rest}", r.cleared, r.tries, n(r.kills.0 as f32))
+    }
+}
+
+/// A box's result after its kills: blasts held where any were, and the
+/// squad's health lost where it shows.
+fn test_tail(r: &TestRow) -> String {
+    let mut t = Vec::new();
+    if r.held > 0 {
+        t.push(format!("{} of {} shots held", r.held, r.fired));
+    }
+    if r.tries > 0 && r.hurt >= 0.05 {
+        t.push(format!("{:.1} soldiers' health lost", r.hurt));
+    }
+    t.join("  \u{b7}  ")
+}
+
+/// Green when `then` beats `now` at both ends of their ranges, red when
+/// it loses at both, else quiet.
+fn test_ink(now: &TestRow, then: &TestRow) -> Rgba {
+    if now.tries == 0 || then.tries == 0 {
+        MUTED
+    } else if then.rate.0 > now.rate.1 {
+        GOOD
+    } else if then.rate.1 < now.rate.0 {
+        WORSE
+    } else {
+        MUTED
+    }
+}
+
+/// **The hidden test fight** (the owner's pick, 2026-12-01 22:15Z,
+/// "Fitted formula plus a test fight"; `Shop::test`) in the pane with
+/// nothing picked, under the planet ahead's slime: what the gun the slots
+/// show did in the gun range's box against that slime, a row a box: the
+/// time to kill the whole box or the kills in the try's seconds, low to
+/// high over the tries, shots held and the squad's health lost.
+/// Returns the height used.
+#[allow(clippy::too_many_arguments)]
+fn test_block(c: &mut Canvas, t: &TestFight, x: f32, y: f32, iw: f32, limit: f32, s: f32) -> f32 {
+    if t.failed || t.rows.is_empty() || y + 60.0 * s > limit {
+        return 0.0;
+    }
+    let mut yy = y + 4.0 * s;
+    c.text(Weight::SemiBold, 12.5 * s, (x, yy + 10.0 * s), Align::Left, "YOUR GUN AGAINST IT", ACCENT);
+    let how = if t.done < t.of { format!("test fight {} of {}", t.done + 1, t.of) } else { format!("test fight, {} soldiers, {:.0} s", t.squad, t.secs) };
+    c.text_fit(Weight::Medium, 12.0 * s, (x + iw, yy + 10.0 * s), Align::Right, &how, iw * 0.5, FAINT);
+    yy += 24.0 * s;
+    for r in &t.rows {
+        if yy + 18.0 * s > limit {
+            break;
+        }
+        let nw = c.text(Weight::SemiBold, 14.0 * s, (x, yy + 12.0 * s), Align::Left, &r.name, TEXT);
+        let k = result_text(r, false);
+        let kw = c.text(Weight::Medium, 14.0 * s, (x + nw + 8.0 * s, yy + 12.0 * s), Align::Left, &k, if r.tries == 0 { FAINT } else { TEXT });
+        let tail = test_tail(r);
+        if !tail.is_empty() {
+            let room = iw - nw - kw - 24.0 * s;
+            if c.atlas.measure(Weight::Medium, 12.5 * s, &tail) <= room {
+                c.text(Weight::Medium, 12.5 * s, (x + iw, yy + 12.0 * s), Align::Right, &tail, MUTED);
+            } else if yy + 38.0 * s <= limit {
+                yy += 19.0 * s;
+                c.text_fit(Weight::Medium, 12.5 * s, (x + 12.0 * s, yy + 12.0 * s), Align::Left, &tail, iw - 12.0 * s, MUTED);
+            }
+        }
+        yy += 22.0 * s;
+    }
+    yy - y + 12.0 * s
+}
+
+/// `dps_parts` as a pill whose right edge is at `right` and whose text
 /// sits on `base`. Returns its width (0: nothing to say).
 #[allow(clippy::too_many_arguments)]
-fn dps_chip(c: &mut Canvas, now: Option<f32>, after: Option<f32>, no_room: bool, right: f32, base: f32, px: f32, s: f32, dim: f32) -> f32 {
-    let Some((text, ink, same)) = dps_words(now, after, no_room) else { return 0.0 };
-    let w = c.atlas.measure(Weight::SemiBold, px, &text) + 12.0 * s;
+fn dps_chip(c: &mut Canvas, now: Option<Dps>, after: Option<Dps>, no_room: bool, right: f32, base: f32, px: f32, s: f32, dim: f32) -> f32 {
+    let Some((parts, ink, same)) = dps_parts(now, after, no_room) else { return 0.0 };
+    let w = parts.iter().map(|p| c.atlas.measure(Weight::SemiBold, px, &p.0)).sum::<f32>() + 12.0 * s;
     let h = px + 8.0 * s;
     let r = Rect::new(right - w, base - px * 0.78 - 4.0 * s, w, h);
     c.rrect(r, h / 2.0, with_alpha(ink, if same { 0.10 } else { 0.16 } * dim));
-    c.text(Weight::SemiBold, px, (r.x + 6.0 * s, base), Align::Left, &text, with_alpha(ink, dim));
+    draw_parts(c, px, (r.x + 6.0 * s, base), &parts, w, dim);
     w
 }
 
@@ -488,6 +641,9 @@ impl StartMenu {
         if !self.shop.as_ref().is_some_and(|s| s.field) {
             v.push(Hit::EndRun);
         }
+        if self.shop.as_ref().is_some_and(|s| s.to_range) {
+            v.push(Hit::ShopRange);
+        }
         v
     }
 
@@ -561,6 +717,10 @@ impl StartMenu {
 
     /// The shop, drawn whole on one screen.
     pub(super) fn shop_page(&mut self, c: &mut Canvas, s: f32, focus: Option<Hit>) {
+        self.hot_card = None;
+        self.hot_shot.clear();
+        self.hand_rows.clear();
+        let mut strip: Option<(Rect, Rgba, String)> = None;
         let Some(shop) = self.shop.clone() else { return };
         let (sw, sh) = (c.screen.0 as f32, c.screen.1 as f32);
         let (x, g) = (24.0 * s, GAP * s);
@@ -607,7 +767,7 @@ impl StartMenu {
         let by = sh - BOTTOM * s;
         c.rrect(Rect::new(0.0, by, sw, sh - by), 0.0, [8, 11, 14, 236]);
         c.rrect(Rect::new(0.0, by, sw, s.max(1.0)), 0.0, EDGE);
-        let (next, end) = if shop.range { ("Back to the range", "Leave the range") } else if shop.field { ("Back to the planet", "") } else { ("Land on the next planet", "Give up the run") };
+        let (next, end) = if shop.from_shop { ("Back to the range", "Back to the shop") } else if shop.range { ("Back to the range", "Leave the range") } else if shop.field { ("Back to the planet", "") } else { ("Land on the next planet", "Give up the run") };
         let bh = 40.0 * s;
         let bt = by + (BOTTOM * s - bh) / 2.0;
         let wn = c.atlas.measure(Weight::SemiBold, 18.0 * s, next) + 36.0 * s;
@@ -619,6 +779,14 @@ impl StartMenu {
             self.item(Rect::new(x + wn + 10.0 * s, bt, we, bh), end, "", Hit::EndRun, false, ring(Hit::EndRun), c, s);
         }
         let mut bx = x + wn + 10.0 * s + we + 20.0 * s;
+        // A run's shop: its offers tried in the gun range, on the planet
+        // ahead's slime (the gun range overhaul, 2026-12-01).
+        if shop.to_range {
+            let label = "Try in the gun range";
+            let wr = c.atlas.measure(Weight::SemiBold, 18.0 * s, label) + 36.0 * s;
+            self.item(Rect::new(bx - 10.0 * s, bt, wr, bh), label, "", Hit::ShopRange, false, ring(Hit::ShopRange), c, s);
+            bx += wr + 10.0 * s;
+        }
         let tools = self.tools();
         if !tools.is_empty() {
             // As big as fits, down to 12.5 units.
@@ -711,9 +879,9 @@ impl StartMenu {
             let nw = c.text(Weight::SemiBold, 16.5 * s, (x, gy), Align::Left, gun_name, TEXT);
             let mut dps_w = 0.0;
             if let Some(d) = shop.dps {
-                let v = dps_text(d);
+                let v = dps_pair(d);
                 let vw = c.text(Weight::SemiBold, 15.0 * s, (x + lw, gy), Align::Right, &v, TEXT);
-                let lab = if shop.turrets { "est. DPS a turret" } else { "est. DPS a soldier" };
+                let lab = if shop.turrets || d.close.is_none() { "est. DPS a turret" } else { "est. DPS standing / walking in" };
                 let w2 = c.text(Weight::Medium, 12.5 * s, (x + lw - vw - 7.0 * s, gy), Align::Right, lab, MUTED);
                 dps_w = vw + 7.0 * s + w2 + 16.0 * s;
             }
@@ -802,6 +970,21 @@ impl StartMenu {
                     ShotTag::Every => (EVERY_INK, "Every shot".to_string()),
                     ShotTag::Idle => (FAINT, "Does nothing".to_string()),
                 };
+                // Take D of living card art (2026-12-02): a fired shot
+                // under the cursor plays in the dish, as the squad fires
+                // it, on a strip under its frame (over the bag).
+                if let ShotTag::Fired(_) = t {
+                    let rows: Vec<usize> = places[i..=j].iter().filter_map(|p| p.and_then(|k| on.get(k).copied())).collect();
+                    if !rows.is_empty() && drag.is_none() && hot(f) {
+                        if self.live_shot == rows {
+                            let h = 96.0 * s;
+                            let w = (2.0 * h).max(f.w.min(2.0 * h));
+                            let x = (f.x + (f.w - w) / 2.0).clamp(x, (sw - w - x).max(x));
+                            strip = Some((Rect::new(x, f.bottom() + 8.0 * s, w, w / 2.0), ink, format!("{name}, fired on the next slime")));
+                        }
+                        self.hot_shot = rows;
+                    }
+                }
                 c.rrect(f, 10.0 * s, with_alpha(ink, 0.08));
                 c.outline(f, 10.0 * s, 1.5 * s, with_alpha(ink, 0.8));
                 let w = c.text_fit(Weight::SemiBold, 11.5 * s, (f.x + 6.0 * s, f.y - 3.0 * s), Align::Left, &name, f.w - 6.0 * s, ink);
@@ -823,10 +1006,10 @@ impl StartMenu {
             let base = row_y - 6.0 * s;
             let mut right = x + lw;
             if let Some(d) = shop.dps {
-                let v = dps_text(d);
+                let v = dps_pair(d);
                 let vw = c.text(Weight::SemiBold, 14.0 * s, (right, base), Align::Right, &v, TEXT);
                 right -= vw + 6.0 * s;
-                let lab = if shop.turrets { "est. DPS a turret" } else { "est. DPS a soldier" };
+                let lab = if shop.turrets || d.close.is_none() { "est. DPS a turret" } else { "est. DPS standing / walking in" };
                 let short = "DPS";
                 let room = right - names_right - 16.0 * s;
                 let lw2 = c.atlas.measure(Weight::Medium, 12.5 * s, lab);
@@ -1038,7 +1221,8 @@ impl StartMenu {
                     page(n, 1, self);
                     for (j, &i) in tab.rows.iter().enumerate() {
                         let r = Rect::new(x0 + j as f32 * (w + g), y0, w, h);
-                        self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r), ring(Hit::Buy(i)), c, s);
+                        let live = self.live_here(i, hot(r));
+                        self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r), ring(Hit::Buy(i)), live, c, s);
                         self.hits.push((r, Hit::Buy(i)));
                     }
                 }
@@ -1068,7 +1252,8 @@ impl StartMenu {
                         page(n, 1, self);
                         for (j, &i) in tab.rows.iter().enumerate() {
                             let r = Rect::new(x0 + j as f32 * (w + g), y0, w, h);
-                            self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r) && drag.is_none(), ring(Hit::Buy(i)), c, s);
+                            let live = self.live_here(i, hot(r) && drag.is_none());
+                            self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r) && drag.is_none(), ring(Hit::Buy(i)), live, c, s);
                             self.hits.push((r, Hit::Buy(i)));
                             if drag == Some(i) {
                                 from = Some(r);
@@ -1136,6 +1321,15 @@ impl StartMenu {
             let r = Rect::new(p.0 - CARD_W * s / 2.0, p.1 - ch * 0.4, CARD_W * s, ch);
             c.rrect(Rect::new(r.x + 4.0 * s, r.y + 6.0 * s, r.w, r.h), 9.0 * s, [0, 0, 0, 110]);
             self.card_tile(&shop.rows[i], r, true, false, None, true, c, s);
+        }
+        // The hovered shot's dish (take D), over the bag under the row.
+        if let Some((r, ink, words)) = strip {
+            let back = Rect::new(r.x - 6.0 * s, r.y - 6.0 * s, r.w + 12.0 * s, r.h + 30.0 * s);
+            c.shadow(back, 10.0 * s, 14.0 * s, 4.0 * s, [0, 0, 0, 120]);
+            c.rrect(back, 10.0 * s, [14, 17, 22, 245]);
+            c.live(r, 6.0 * s, 0, 255);
+            c.outline(r, 6.0 * s, 1.0 * s, with_alpha(ink, 0.8));
+            c.text_fit(Weight::Medium, 11.5 * s, (r.x + 2.0 * s, r.bottom() + 17.0 * s), Align::Left, &words, r.w - 4.0 * s, MUTED);
         }
         // The strip's bead under the pointer, named, over everything.
         if let Some((at, t)) = tip.filter(|_| drag.is_none()) {
@@ -1446,12 +1640,18 @@ impl StartMenu {
                     // the design in the loadout shown, if it has one.
                     let (mine, this) = if which == ShopArea::Guns { (shop.base().0, if row.on { shop.base().0 } else { row.dps }) } else { (yours.and_then(|y| y.dps), row.dps) };
                     let Some(v) = this else { continue };
+                    // Green better both ways, red worse both ways (12-01:
+                    // standing / walking in).
+                    let cmp = |a: f32, b: f32| if a > b + 0.05 { 1 } else if a < b - 0.05 { -1 } else { 0 };
                     let ink = match mine {
-                        Some(m) if !row.on && v > m + 0.05 => GOOD,
-                        Some(m) if !row.on && v < m - 0.05 => WORSE,
+                        Some(m) if !row.on => match (cmp(v.stand, m.stand), v.close.zip(m.close).map_or(0, |(a, b)| cmp(a, b))) {
+                            (x, y) if x >= 0 && y >= 0 && x + y > 0 => GOOD,
+                            (x, y) if x <= 0 && y <= 0 && x + y < 0 => WORSE,
+                            _ => ENERGY,
+                        },
                         _ => ENERGY,
                     };
-                    c.text_fit(Weight::SemiBold, 14.0 * s, (area.x + name_w + col_w - 8.0 * s, mid), Align::Right, &dps_text(v), col_w - 8.0 * s, ink);
+                    c.text_fit(Weight::SemiBold, 14.0 * s, (area.x + name_w + col_w - 8.0 * s, mid), Align::Right, &dps_pair(v), col_w - 8.0 * s, ink);
                     continue;
                 }
                 let Some((_, f, v)) = row.bars.iter().find(|b| b.0 == *l) else { continue };
@@ -1552,6 +1752,10 @@ impl StartMenu {
                 c.text_fit(Weight::SemiBold, 17.0 * s, (b.x + 14.0 * s, b.y + 24.0 * s), Align::Left, name, iw - 26.0 * s, t);
                 para(c, Weight::Medium, 14.5 * s, (b.x + 14.0 * s, b.y + 46.0 * s), iw - 26.0 * s, 20.0 * s, line, TEXT, limit);
                 y += h + 10.0 * s;
+            }
+            // The gun's hidden test fight against that slime (12-01).
+            if let Some(t) = &shop.test {
+                y += test_block(c, t, r.x + p, y, iw, limit, s);
             }
             for l in &shop.lines {
                 y += para(c, Weight::Medium, 14.5 * s, (r.x + p, y), iw, 21.0 * s, l, [201, 210, 219, 255], limit) + 6.0 * s;
@@ -1668,8 +1872,21 @@ impl StartMenu {
                     ShopArea::Guns if !row.on => "this gun",
                     _ => "with it",
                 };
-                let t = format!("Est. DPS  {} now  \u{b7}  {} {with}", dps_text(now), dps_text(then));
+                let t = format!("Est. DPS  {} now  \u{b7}  {} {with}", dps_pair(now), dps_pair(then));
                 c.text_fit(Weight::Medium, 13.0 * s, (r.x + p, y + 12.0 * s), Align::Left, &t, iw - cw - 10.0 * s, MUTED);
+                y += 22.0 * s;
+            }
+        }
+        // A card tried on (12-01): the test fight now and with it, a line
+        // a box, green where both ends of its kills a second are better.
+        if let (Some(then), Some(now), true) = (&shop.test, &shop.test_was, row.area == ShopArea::Cards) {
+            for (a, b) in now.rows.iter().zip(&then.rows) {
+                if now.failed || then.failed || y + 20.0 * s > limit {
+                    break;
+                }
+                let t = format!("Test, {}  {} now  \u{b7}  {} with it", b.name.to_lowercase(), result_text(a, true), result_text(b, true));
+                c.text_fit(Weight::Medium, 13.0 * s, (r.x + p, y + 12.0 * s), Align::Left, &t, iw, test_ink(a, b));
+                y += 19.0 * s;
             }
         }
         // A look under the pointer: the button belongs to the picked
@@ -1780,8 +1997,24 @@ impl StartMenu {
             .fold(0.0, f32::max)
     }
 
+    /// Living card art (2026-12-01): row `i` of the hand, under the
+    /// cursor when `hot`, is noted as the hovered card; true when the
+    /// window's dish shows it, so its face draws the dish for its icon.
+    fn live_here(&mut self, i: usize, hot: bool) -> Option<u32> {
+        self.hand_rows.push(i);
+        if hot {
+            self.hot_card = Some(i);
+        }
+        if hot && self.live_card == Some(i) {
+            return Some(0);
+        }
+        // Not under the cursor: the still of its dish, once made (a
+        // hovered card waits for its live picture with its icon).
+        self.card_stills.iter().find(|x| x.0 == i).filter(|_| !hot).map(|x| x.1)
+    }
+
     #[allow(clippy::too_many_arguments)]
-    fn hand_card(&self, row: &ShopRow, now: Option<f32>, mine: &[(String, f32, String)], r: Rect, fit: f32, hot: bool, focused: bool, c: &mut Canvas, s: f32) {
+    fn hand_card(&self, row: &ShopRow, now: Option<Dps>, mine: &[(String, f32, String)], r: Rect, fit: f32, hot: bool, focused: bool, live: Option<u32>, c: &mut Canvas, s: f32) {
         // A card taller than `HAND_TALL` (`hand`, 11-24) draws its face up
         // to a seventh larger, and centres it in the height; never so much
         // larger that the hand's fullest card (`fit`, its height at the
@@ -1814,19 +2047,9 @@ impl StartMenu {
             c.icon(b, (bx, r.y + 16.0 * s), 15.0 * s, with_alpha(TEXT, 0.8 * dim.max(0.6)));
             bx += 21.0 * s;
         }
-        if let Some((t, ink, _)) = dps_words(now, row.dps, row.no_room) {
+        if let Some((parts, _, _)) = dps_parts(now, row.dps, row.no_room) {
             let room = r.right() - pad - c.atlas.measure(Weight::SemiBold, 17.0 * s, &row.price) - 8.0 * s - bx;
-            // "· no room" on a line of its own where the line has no room
-            // for it (Look D, 11-24: "-2.2 DPS · no ro…" at 4K).
-            let tail = " \u{b7} no room";
-            if t.ends_with(tail) && c.atlas.measure(Weight::SemiBold, 12.5 * s, &t) > room {
-                c.text_fit(Weight::SemiBold, 12.5 * s, (bx, r.y + 28.0 * s), Align::Left, t.trim_end_matches(tail), room, with_alpha(ink, dim.max(0.6)));
-                if row.state != "held" {
-                    c.text(Weight::SemiBold, 11.5 * s, (r.right() - pad, r.y + 46.0 * s), Align::Right, "NO ROOM", with_alpha(ink, 0.8 * dim.max(0.6)));
-                }
-            } else {
-                c.text_fit(Weight::SemiBold, 12.5 * s, (bx, r.y + 28.0 * s), Align::Left, &t, room, with_alpha(ink, dim.max(0.6)));
-            }
+            draw_parts(c, 12.5 * s, (bx, r.y + 28.0 * s), &parts, room, dim.max(0.6));
         }
         // Its stats as bars (the owner, 2026-11-22 08:53Z: "make visual
         // for speed range, etc"): a rolled bullet's own numbers; else only
@@ -1858,7 +2081,18 @@ impl StartMenu {
         // (Never lowered past the room the fullest card leaves: `fit` at
         // this face's size.)
         let top = r.y + 38.0 * s + (0.3 * (grown - 16.0 * s).max(0.0)).min((r.h - fit * grow).max(0.0));
-        c.icon(row.icon, (r.x + (r.w - ic) / 2.0, top + ic_box - ic), ic, tint);
+        if let Some(slot) = live {
+            // The live dish for the icon (living card art, 2026-12-01):
+            // twice as wide as tall, from just under the DPS line to just
+            // over the name, so no other line of the face moves.
+            let h = ic_box + 10.0 * s;
+            let w = (2.0 * h).min(room);
+            let at = Rect::new(r.x + (r.w - w) / 2.0, top - 6.0 * s, w, w / 2.0);
+            c.live(at, 6.0 * s, slot, if slot == 0 { 255 } else { (255.0 * dim.max(0.6)) as u8 });
+            c.outline(at, 6.0 * s, 1.0 * s, with_alpha(tint, 0.7));
+        } else {
+            c.icon(row.icon, (r.x + (r.w - ic) / 2.0, top + ic_box - ic), ic, tint);
+        }
         let ink = with_alpha(TEXT, dim.max(0.6));
         let px = fit_px(c, &row.name, 17.0 * s, 13.5 * s, room);
         let name_y = top + name_dy;
@@ -1892,7 +2126,7 @@ impl StartMenu {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn shelf_row(&self, row: &ShopRow, now: Option<f32>, r: Rect, hot: bool, focused: bool, c: &mut Canvas, s0: f32) {
+    fn shelf_row(&self, row: &ShopRow, now: Option<Dps>, r: Rect, hot: bool, focused: bool, c: &mut Canvas, s0: f32) {
         // A taller row (`shelf`) draws its icon, name and price up to a
         // third larger, and its whole text where one sentence was cut.
         let tall = r.h > SHELF_H * s0 * 1.1;
@@ -2037,5 +2271,26 @@ impl StartMenu {
             c.outline(r, 6.0 * s, 1.5 * s, with_alpha(ACCENT, 0.9));
             c.text(Weight::SemiBold, 11.5 * s, (r.right() - 6.0 * s, r.bottom() - 6.0 * s), Align::Right, "trying", ACCENT);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The test fight's words (12-02): all killed and how fast, how many
+    /// killed, or both; never kills a second.
+    #[test]
+    fn a_test_fight_says_how_far_it_got() {
+        let r = |tries, cleared, kills, clear| TestRow { name: "Standing".into(), tries, cleared, kills, clear, ..TestRow::default() };
+        assert_eq!(result_text(&r(0, 0, (0, 0), (0.0, 0.0)), false), "testing");
+        assert_eq!(result_text(&r(2, 2, (1200, 1200), (9.2, 11.4)), false), "all killed in 9 to 11 s");
+        assert_eq!(result_text(&r(2, 2, (1200, 1200), (10.1, 10.3)), false), "all killed in 10 s");
+        assert_eq!(result_text(&r(2, 0, (1000, 1220), (0.0, 0.0)), false), "1,000 to 1,220 killed");
+        assert_eq!(result_text(&r(2, 0, (1180, 1220), (0.0, 0.0)), false), "1,200 killed");
+        assert_eq!(result_text(&r(2, 1, (1100, 1200), (18.0, 18.0)), false), "all killed in 18 s in 1 of 2 tries, 1,100 in the other");
+        // A tried-on card's line holds two, so it is shorter.
+        assert_eq!(result_text(&r(2, 2, (1200, 1200), (10.1, 10.3)), true), "all in 10 s");
+        assert_eq!(result_text(&r(2, 1, (1100, 1200), (18.0, 18.0)), true), "1,100 to all in 18 s");
     }
 }

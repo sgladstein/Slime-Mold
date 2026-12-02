@@ -20,6 +20,46 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     let tgun = args.tgun;
     let tfam = args.tfam.clone();
     let mut app = offscreen(args, screen, &device, &queue)?;
+    // `LARDER_DISH=CARDS` (living card art, 2026-12-01): the shop's card
+    // dish for the run's planet ahead, loaded with CARDS, a picture each
+    // `at=` game second of its loop (`card_dish`).
+    if let (Ok(cards), Some(r)) = (std::env::var("LARDER_DISH"), app.args.run.as_ref()) {
+        let cards = rounds::parse(&cards).ok_or("LARDER_DISH=CARDS: a card list")?;
+        let t0 = std::time::Instant::now();
+        let mut d = super::card_dish::CardDish::new(&device, &queue, r)?;
+        println!("  card dish built in {:.2} s", t0.elapsed().as_secs_f32());
+        d.show(Some(cards));
+        if let (Ok(b), Some(g)) = (std::env::var("LARDER_DISH_BOOM"), d.game_mut()) {
+            let c = rounds::parse(&b).ok_or("LARDER_DISH_BOOM")?;
+            let at = (g.world.e.dish.w as f32 * 0.78, g.world.e.dish.h as f32 * 0.5);
+            g.with_rounds(|rd, g| rd.cast_cards_at(g, at, &c));
+            g.step();
+            println!("  boom {b} at {at:?}: gassed {} killed {}", g.rounds.gassed, g.rounds.killed);
+        }
+        let (mut t, dt) = (0.0f32, 1.0 / 30.0);
+        let (lw, lh) = (slime_mould::world::canvas::LIVE_W, slime_mould::world::canvas::LIVE_H);
+        let target = device.create_buffer(&wgpu::BufferDescriptor { label: Some("dish copy"), size: (lw * lh * 4) as u64, usage: wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+        for &want in at {
+            let t0 = std::time::Instant::now();
+            let n0 = t;
+            while t + 1e-4 < want {
+                d.tick(dt);
+                t += dt;
+            }
+            if t > n0 {
+                println!("  ticks to {t:.1} s: {:.2} ms a frame (software GPU)", t0.elapsed().as_secs_f32() * 1e3 / ((t - n0) / dt));
+            }
+            let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("dish") });
+            d.record_to(&mut enc, (&target, 0, lw));
+            queue.submit([enc.finish()]);
+            let path = format!("{dir}/dish-{:05}ms.png", (t * 1000.0).round() as u32);
+            d.picture().save(&path).map_err(|e| format!("{path}: {e}"))?;
+            if let Some(g) = d.game() {
+                println!("{path}: t {:.1}, {} walkers, {} killed by cards, {} gassed, cast {:?} dropped {} unsupported {} short {}, soldiers {}, shots {}", g.time(), g.world.e.alive(), g.rounds.killed, g.rounds.gassed, g.rounds.cast, g.rounds.dropped, g.rounds.unsupported, g.rounds.short, g.soldiers.iter().filter(|s| s.alive).count(), g.last_shots.len());
+            }
+        }
+        return Ok(());
+    }
     if let (Some(b), Some(g)) = (bank, app.game.as_mut()) {
         g.bank = b;
     }
@@ -138,9 +178,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             // changes it as the window's would.
             // So does a picked row (`@TAB@NAME`): a card on the shelf
             // picked is tried on in it (`App::sync_trial`).
-            if !drags.is_empty() || extra.contains('@') {
-                shop_run = Some(r);
-            }
+            // And the hidden test fight's (`LARDER_TESTFIGHT=1`, 12-01).
+            // And the shop card's dish (living card art, 2026-12-02),
+            // which reads the cards of the shop's rows off the app's run:
+            // so always.
+            shop_run = Some(r);
         }
         // `menu=stars@STEP` (the star map, 2026-11-26): the run won up to
         // step STEP (2 by default), a fork picked at each step by turns,
@@ -194,7 +236,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         // `menu=runs` and `main-runs` (Direction 11-24): the Past runs
         // page, and the main page with its row, over three made-up ended
         // runs on `run=`'s seed.
-        if flag == "runs" || flag == "main-runs" || flag == "met" {
+        if flag == "runs" || flag == "main-runs" || flag == "met" || flag == "notes" {
             if let Some(r) = app.run.clone().or_else(|| app.args.run.clone()) {
                 m.runs = runs::film_runs(&r);
             }
@@ -202,7 +244,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         // `menu=met` (Direction 11-24): the Slimes met page over those
         // runs, and the threats of planets 1 to 3 met with made-up counts
         // (a film's PC has seen no hint).
-        if flag == "met" || flag == "main-runs" {
+        // `menu=notes` (2026-12-01): the Field notes page over made-up finds.
+        if flag == "met" || flag == "main-runs" || flag == "notes" {
+            m.notes = super::field_notes::film_entries();
+        }
+        if flag == "met" || flag == "main-runs" || flag == "notes" {
             m.met = super::met::entries(&m.runs, None);
             for (k, e) in m.met.iter_mut().enumerate().filter(|(_, e)| e.group > 0) {
                 if ["Strikers", "Fruiting", "Cores", "Waves", "Hunter", "Wanderer", "Pinwheel"].contains(&e.name.as_str()) {
@@ -264,6 +310,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     // A card on the shelf picked is tried on, as a click on it does.
     if app.menu.as_ref().is_some_and(|m| m.page == slime_mould::world::start::Page::Shop) {
         app.sync_trial();
+        // `LARDER_TESTFIGHT=1`: the shop's hidden test fight run to its
+        // end first (`testfight.rs`, 12-01; about 25 s on the software GPU).
+        if std::env::var("LARDER_TESTFIGHT").is_ok_and(|v| v != "0") {
+            app.test_fight_finish();
+        }
     }
     // `hover=X,Y` over a menu page: its pointer there (the shop's detail
     // box describes the card under it).
@@ -273,6 +324,8 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     // `drag=`: where each drag starts and ends on the screen, found once
     // the shop is laid out (the slots stay put as cards move).
     let mut drag_path: Vec<((f32, f32), (f32, f32))> = Vec::new();
+    // The game second the shop card's dish was last played to.
+    let mut dish_t = 0.0f32;
     // `go` (the range's armory closed): the drags share the frames before
     // the film's first whole second, the round plays after. A drag from a
     // gun to itself is a click on it.
@@ -418,6 +471,10 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     // body (its centre plus its radius as a packed disc) or 15 of a live
     // shell's target. A proxy: the play does not record what killed whom.
     let mut boss_fallen = 0u32;
+    // `LARDER_EVENTS=1` (2026-12-02, the mini-boss behaviour thread): the
+    // play log's raid and mini-boss lines (`Playlog::events`) as the game
+    // runs, so a film reads its bosses as the owner's logs do.
+    let mut events = std::env::var("LARDER_EVENTS").is_ok_and(|v| v == "1").then(|| (slime_mould::mould::playlog::Playlog::default(), u64::MAX));
     // `turret=X,Y,T`: the buildings still to stand, at their seconds.
     let mut late: Vec<usize> = (0..turrets.len()).filter(|&i| turrets[i].2 > 0.0).collect();
     let inside = |lk: &[u8], cells: &[usize]| -> u32 { cells.iter().map(|&i| lk[4 * i + 1] as u32).sum() };
@@ -865,6 +922,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             app.settle();
             if let Some(g) = app.game.as_ref() {
                 path_log(g);
+                // Once a game second, as the window writes its log.
+                if let Some((ev, sec)) = events.as_mut().filter(|(_, sec)| g.time().floor() as u64 != *sec) {
+                    *sec = g.time().floor() as u64;
+                    print!("{}", ev.events(g));
+                }
                 let by_boss = |x: f32, y: f32| {
                     g.bosses.live.iter().filter(|b| b.members > 0).any(|b| (b.centre.0 - x).hypot(b.centre.1 - y) < (b.members as f32 / std::f32::consts::PI).sqrt() + 10.0)
                         || g.bosses.shells.iter().any(|sh| (sh.target.0 - x).hypot(sh.target.1 - y) < 15.0)
@@ -1362,6 +1424,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         // seeker turns stay printed as 0 since steering was deleted (11-17).
         if !rd.round.is_empty() || g.squads.iter().any(|s| s.deck.is_some()) || g.turret_deck.is_some() {
             println!("  rounds t {:>4.0} s: {} casts (blast, gas, germ, bomb {:?}), {} walkers killed, {} flung, {} not on this world, {} lodged, {} trail bursts, {} carried casts let out, {} walkers gassed, {} shoves, {} killed by turrets, {} casts beside another, {} batches of {} bursts, 0 seeker turns, {} soldier hits in {} cells, {} ran out of range and {} hit a wall with no slime struck, {} pulls too near to pull, {} Mind casts, {} reader casts, {} flares, {} torches, {} walkers killed by fire", g.time(), rd.cast.iter().sum::<u32>(), &rd.cast[..4], rd.killed, rd.flung, rd.unsupported, rd.waiting(), rd.trailed, g.releases, rd.gassed, rd.pushes, g.turret_killed, g.multicast, rd.batches, rd.batched, g.hits, g.hit_cells, g.missed_range, g.missed_wall, rd.short, rd.cast[4], rd.cast[5], rd.cast[6], rd.cast[7], g.fire_killed);
+            // Field notes' combos seen so far (`larder_world::combos`).
+            let seen: Vec<String> = g.combos.counts().filter(|c| c.1 > 0).map(|(c, n)| { let a = g.combos.at[c as usize]; format!("{} {n} @{:.0},{:.0}", c.key(), a.0, a.1) }).collect();
+            if !seen.is_empty() {
+                println!("  combos t {:>4.0} s: {}", g.time(), seen.join(", "));
+            }
         }
         if g.shells_fired > 0 {
             let next = g.shells.last().map_or(String::new(), |s| format!(", the newest coming down at {:.0},{:.0}", s.to.0, s.to.1));
@@ -1462,6 +1529,19 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         // them: without this the run's first "all" picture was zoomed in
         // past the world's edges (fit with no insets).
         app.prepare();
+        // The shop card's dish plays the film's time since the last
+        // picture, at 30 steps a second (living card art, 2026-12-01).
+        if let Some(d) = app.card_dish.as_mut() {
+            while dish_t + 1e-4 < t {
+                d.tick(1.0 / 30.0);
+                dish_t += 1.0 / 30.0;
+            }
+        }
+        dish_t = t;
+        // A field note's card ages by the film's game time (discovery 2).
+        if let (Some(n), Some(g)) = (app.note_toast.as_mut(), app.game.as_ref()) {
+            n.age = (g.time() - n.born).max(0.0);
+        }
         for tag in ["all", "near"] {
             if tag == "all" && app.menu.is_some() {
                 // A menu's picture as the window frames its dish (`menu_camera`).
@@ -1478,7 +1558,22 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             app.prepare();
             let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
             let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("shot") });
+            // A field note found since the last picture: its cut, as the
+            // window takes it (discovery 2), and its card shows it.
+            // (Sent on its own: the view's camera is one uniform buffer.)
+            if let Some((c, spot)) = app.note_snap.take() {
+                let keep = super::field_notes::keep_buffer(&device);
+                let mut cut = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("field note cut") });
+                super::field_notes::cut(&mut cut, view, &app.camera, spot, cp, c, &keep);
+                queue.submit([cut.finish()]);
+                if let Some(t) = app.note_toast.as_mut() {
+                    t.shot = true;
+                }
+            }
             view.record(&mut enc, &app.camera, None);
+            if let Some(d) = app.card_dish.as_mut() {
+                d.record(&mut enc, cp);
+            }
             cp.record(&mut enc, &view.out, view.stride);
             queue.submit([enc.finish()]);
             // Whole seconds keep their old names; a time between (a frame

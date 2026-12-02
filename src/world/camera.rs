@@ -43,6 +43,10 @@ pub struct Camera {
     /// panels): the view may scroll that far past the world's edge, so
     /// the world's last rows can be brought out from under them.
     pub inset: (f32, f32),
+    /// Screen pixels on the right a side panel covers (the gun range's
+    /// stats, 2026-12-01): the world is framed and centred left of it, and
+    /// may scroll that far past its right edge. 0 for every other screen.
+    pub right: f32,
 }
 
 impl Camera {
@@ -50,7 +54,7 @@ impl Camera {
     /// than the screen (you scroll it), at the largest whole zoom that fits
     /// when it is smaller (a small dish fills the window as it always did).
     pub fn new(world: (usize, usize), screen: (u32, u32)) -> Self {
-        let mut c = Camera { world: (world.0 as f32, world.1 as f32), screen: (screen.0 as f32, screen.1 as f32), x: 0.0, y: 0.0, zoom: 1.0, inset: (0.0, 0.0) };
+        let mut c = Camera { world: (world.0 as f32, world.1 as f32), screen: (screen.0 as f32, screen.1 as f32), x: 0.0, y: 0.0, zoom: 1.0, inset: (0.0, 0.0), right: 0.0 };
         let fit = c.fit();
         c.zoom = if fit >= 1.0 { fit.floor().min(MAX_ZOOM) } else { 1.0 };
         c.centre_on((c.world.0 / 2.0, c.world.1 / 2.0));
@@ -60,7 +64,8 @@ impl Camera {
     /// The zoom at which the whole world just fits on the screen.
     pub fn fit(&self) -> f32 {
         let h = (self.screen.1 - self.inset.0 - self.inset.1).max(1.0);
-        (self.screen.0 / self.world.0).min(h / self.world.1)
+        let w = (self.screen.0 - self.right).max(1.0);
+        (w / self.world.0).min(h / self.world.1)
     }
 
     /// The smallest zoom allowed: the fit, or 1 if the world fits at 1.
@@ -97,6 +102,8 @@ impl Camera {
     /// world is centred, otherwise the view stops at the world's edge.
     pub fn clamp(&mut self) {
         let (w, h) = self.span();
+        // Left of a side panel (`right`; 0 is the whole width).
+        let w = w - self.right / self.zoom;
         // `>=` on the bounds too, not only the spans: when the view is the
         // world's size to within rounding, the clamp's bounds can cross by
         // an ulp and `f32::clamp` panics (planet 5 seed 1 at 960x600,
@@ -116,6 +123,15 @@ impl Camera {
         self.y = if band >= self.world.1 || -top >= hi { (self.world.1 - band) / 2.0 - top } else { self.y.clamp(0.0f32.min(hi), hi) };
     }
 
+    /// A side panel's width on the right changed: keep the view legal.
+    pub fn set_right(&mut self, px: f32) {
+        if self.right != px {
+            self.right = px;
+            self.zoom = self.zoom.max(self.min_zoom());
+            self.clamp();
+        }
+    }
+
     /// The UI's insets changed (its panels' heights): keep the view legal.
     pub fn set_inset(&mut self, top: f32, bottom: f32) {
         if self.inset != (top, bottom) {
@@ -131,7 +147,7 @@ impl Camera {
     /// bar).
     pub fn centre_on(&mut self, w: (f32, f32)) {
         let (sw, _) = self.span();
-        self.x = w.0 - sw / 2.0;
+        self.x = w.0 - (sw - self.right / self.zoom) / 2.0;
         self.y = w.1 - self.band_mid();
         self.clamp();
     }

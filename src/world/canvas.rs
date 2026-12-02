@@ -63,6 +63,30 @@ static STILLS: &[u8] = include_bytes!("../../assets/met-stills.png");
 pub const STILL_W: u32 = 240;
 pub const STILL_H: u32 = 150;
 pub const STILL_COLS: u32 = 6;
+/// **The card dish's picture** (living card art, 2026-12-01): a live
+/// `LIVE_W` x `LIVE_H` picture at row `LIVE_Y` of the stills' buffer,
+/// below the sheet (room for 8 rows of stills, 48 cells), written each
+/// frame by the shop's dish (`CanvasPass::live_target`) and drawn by
+/// `Canvas::live` as any still is.
+pub const LIVE_W: u32 = 256;
+pub const LIVE_H: u32 = 128;
+pub const LIVE_Y: u32 = 8 * STILL_H;
+/// Places for dish pictures below the sheet, `LIVE_COLS` a row: place 0
+/// the live one, the rest the stills of the cards not hovered (living card
+/// art's second step, 2026-12-02).
+/// Places `NOTE_SLOT` on (one a combo, `Combo` order) hold field notes'
+/// own pictures (discovery 2, 2026-12-02): a cut of the player's fight
+/// where a combo was first found, `NOTE_W` x `LIVE_H` (a still's shape),
+/// drawn by `Canvas::live_cut`.
+pub const LIVE_SLOTS: u32 = 20;
+pub const LIVE_COLS: u32 = 5;
+pub const NOTE_SLOT: u32 = 10;
+pub const NOTE_W: u32 = LIVE_H * STILL_W / STILL_H;
+
+/// Where dish place `slot` starts in the stills' buffer, in pixels.
+pub fn live_at(slot: u32) -> (u32, u32) {
+    ((slot % LIVE_COLS) * LIVE_W, LIVE_Y + (slot / LIVE_COLS) * LIVE_H)
+}
 
 pub type Rgba = [u8; 4];
 
@@ -439,6 +463,20 @@ impl Canvas {
         self.push(Prim { radius, uv, fill: grey.clamp(0.0, 1.0), ..Prim::new(PICTURE, (r.x, r.y), (r.right(), r.bottom()), [255, 255, 255, alpha]) });
     }
 
+    /// Dish place `slot`'s picture (`live_at`, `LIVE_W` x `LIVE_H`)
+    /// filling `r`, its corners rounded; drawn as a still is.
+    pub fn live(&mut self, r: Rect, radius: f32, slot: u32, alpha: u8) {
+        self.live_cut(r, radius, slot, (LIVE_W, LIVE_H), alpha);
+    }
+
+    /// As `live`, the place's first `size` pixels only (a field note's
+    /// picture, `NOTE_W` wide).
+    pub fn live_cut(&mut self, r: Rect, radius: f32, slot: u32, size: (u32, u32), alpha: u8) {
+        let (x0, y0) = live_at(slot.min(LIVE_SLOTS - 1));
+        let uv = (x0 | (y0 << 16), size.0.min(LIVE_W) | (size.1.min(LIVE_H) << 16));
+        self.push(Prim { radius, uv, fill: 0.0, ..Prim::new(PICTURE, (r.x, r.y), (r.right(), r.bottom()), [255, 255, 255, alpha]) });
+    }
+
     /// A lit planet filling `r` (a square) as a disc, worked out per pixel
     /// in `canvas.wgsl` (`planet_rgb`) from its world type `kind` (that
     /// file's palettes' order: meadow, barrens, fen, river valley, jungle,
@@ -662,7 +700,11 @@ impl CanvasPass {
         let (stills, stills_w) = match image::load_from_memory(STILLS) {
             Ok(img) => {
                 let img = img.to_rgba8();
-                let b = storage(device, "canvas stills", (img.width() * img.height() * 4) as u64);
+                // Rows below the sheet for the card dish's picture
+                // (`LIVE_Y`); a sheet grown into them keeps its own rows
+                // and the dish draws over its last.
+                let rows = img.height().max(live_at(LIVE_SLOTS - 1).1 + LIVE_H);
+                let b = storage(device, "canvas stills", (img.width() * rows * 4) as u64);
                 queue.write_buffer(&b, 0, img.as_raw());
                 (b, img.width())
             }
@@ -688,6 +730,25 @@ impl CanvasPass {
             screen: (0, 0),
             stride: 0,
             n: 0,
+        }
+    }
+
+    /// Where the card dish writes a picture: the stills' buffer, the
+    /// byte where dish place `slot` starts (`live_at`), and the buffer's
+    /// row in pixels; None when the sheet did not load.
+    pub fn live_target(&self, slot: u32) -> Option<(&wgpu::Buffer, u64, u32)> {
+        let (x, y) = live_at(slot.min(LIVE_SLOTS - 1));
+        (self.stills_w >= LIVE_COLS * LIVE_W).then(|| (&self.stills, ((y * self.stills_w + x) * 4) as u64, self.stills_w))
+    }
+
+    /// Writes `img` (at most `LIVE_W` x `LIVE_H`) into dish place `slot`
+    /// (a field note's saved picture, loaded back).
+    pub fn write_live(&self, slot: u32, img: &image::RgbaImage) {
+        let Some((buf, at, row)) = self.live_target(slot) else { return };
+        let w = img.width().min(LIVE_W) as usize;
+        for y in 0..img.height().min(LIVE_H) as usize {
+            let line = &img.as_raw()[y * img.width() as usize * 4..][..w * 4];
+            self.queue.write_buffer(buf, at + (y as u64) * row as u64 * 4, line);
         }
     }
 
@@ -763,6 +824,17 @@ fn u32s(v: &[u32]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The stills sheet stops above the card dish's live rows (`LIVE_Y`),
+    /// so a still is never drawn over by the dish; a sheet that grows past
+    /// 8 rows moves `LIVE_Y` down with it.
+    #[test]
+    fn the_stills_sheet_leaves_the_live_rows_free() {
+        let img = image::load_from_memory(STILLS).expect("the stills sheet decodes");
+        assert!(img.height() <= LIVE_Y, "sheet {} rows, live rows from {LIVE_Y}", img.height());
+        assert!(img.width() >= LIVE_COLS * LIVE_W, "a row of dish places fits a row of the sheet");
+        assert!(NOTE_SLOT + crate::mould::larder_world::combos::COMBOS as u32 <= LIVE_SLOTS, "a place for each combo's field note");
+    }
 
     #[test]
     fn text_measures_and_rasterizes_into_the_atlas() {

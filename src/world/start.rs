@@ -29,6 +29,7 @@
 
 use winit::keyboard::KeyCode;
 
+pub use crate::mould::dps::Dps;
 use super::canvas::{Align, Canvas, Rect, Rgba, Weight};
 use super::controls::Button;
 use super::icons::Icon;
@@ -306,7 +307,8 @@ pub struct ShopRow {
     /// The gun's estimated damage a second once this is picked (a card
     /// bought or put in, taken out; a gun carried), against `Shop::dps`
     /// (`mould::dps`; the owner, 2026-11-22); None where it changes no gun.
-    pub dps: Option<f32>,
+    /// Two numbers from 12-01, standing and walking in (`dps::Dps`).
+    pub dps: Option<Dps>,
     /// The gun has no room for it now (slots or budget), so it would go to
     /// the bag: `dps` is the gun's with it in all the same.
     pub no_room: bool,
@@ -342,12 +344,19 @@ pub struct Shop {
     /// The gun range's armory, not a run's shop: its buttons go back to
     /// the range or leave it, and Esc goes back to the range.
     pub range: bool,
+    /// The armory of a gun range opened from a run's shop (`Run::from_shop`):
+    /// its way out goes back to that shop.
+    pub from_shop: bool,
+    /// A run's shop that can open the gun range on its offers
+    /// (`StartEvent::ShopRange`): a button on its bottom bar.
+    pub to_range: bool,
     /// The gun slots show the turrets' deck (`run::Pick::EditTurrets`):
     /// the bench is named for them, not the carried gun.
     pub turrets: bool,
     /// The estimated damage a second of the gun the slots show, one
-    /// soldier, every shot landing (`mould::dps`; the owner, 2026-11-22).
-    pub dps: Option<f32>,
+    /// soldier (`mould::dps`; the owner, 2026-11-22), standing and walking
+    /// in as fitted to the game (12-01).
+    pub dps: Option<Dps>,
     /// The gun the slots show, as `ShopRow::stats` (its tick on a row's
     /// bars).
     pub stats: Vec<(String, f32, String)>,
@@ -393,13 +402,58 @@ pub struct Shop {
     /// moved as if owned), the slots show the gun with it and `dps` and
     /// `stats` are that gun's; this is the gun as it is really, which the
     /// shelf's chips and the pane measure against.
-    pub was: Option<(Option<f32>, Vec<Stat>)>,
+    pub was: Option<(Option<Dps>, Vec<Stat>)>,
+    /// The hidden test fight of the gun the slots show (the owner's pick,
+    /// 2026-12-01 22:15Z, "Fitted formula plus a test fight"; the window's
+    /// `testfight.rs`): short rounds in the gun range's box against the
+    /// planet ahead's slime, filled in as they finish. None outside a
+    /// run's shop.
+    pub test: Option<TestFight>,
+    /// The same for the gun as it is really, while a card is tried on.
+    pub test_was: Option<TestFight>,
+}
+
+/// A gun's hidden test fight (`Shop::test`): a row a box.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TestFight {
+    pub rows: Vec<TestRow>,
+    /// Tries finished, of all.
+    pub done: u32,
+    pub of: u32,
+    /// The box could not be built (no GPU); nothing to show.
+    pub failed: bool,
+    /// Game seconds a try, and the soldiers on the line.
+    pub secs: f32,
+    pub squad: u32,
+}
+
+/// One box of a test fight: how far its tries got (all killed and how
+/// fast, or how many killed), its shots held of all, and the squad's
+/// health lost, a mean in soldiers.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TestRow {
+    /// "Standing" (a lump of slime 20 cells out) or "Charged" (it pours
+    /// at the squad).
+    pub name: String,
+    pub tries: u32,
+    pub kills: (u64, u64),
+    /// Kills a second, low and high over the tries: a try that kills the
+    /// whole box counts its time to do it. Not shown (the box runs out of
+    /// slime, so strong guns read alike); it colours a tried-on card.
+    pub rate: (f32, f32),
+    /// Tries that killed the whole box, and their times, fastest and
+    /// slowest, seconds.
+    pub cleared: u32,
+    pub clear: (f32, f32),
+    pub held: u32,
+    pub fired: u32,
+    pub hurt: f32,
 }
 
 impl Shop {
     /// The gun the shelf's cards are measured against: as it really is,
     /// not with a card being tried on.
-    pub fn base(&self) -> (Option<f32>, &[(String, f32, String)]) {
+    pub fn base(&self) -> (Option<Dps>, &[(String, f32, String)]) {
         match &self.was {
             Some((d, st)) => (*d, st.as_slice()),
             None => (self.dps, self.stats.as_slice()),
@@ -605,10 +659,18 @@ pub struct Met {
     pub said: String,
     /// Its cell in the stills' sheet (`Canvas::still`).
     pub still: Option<u32>,
+    /// A picture of the player's own in the live rows, drawn over `still`
+    /// (a field note's cut where it was found: place, width, height;
+    /// `Canvas::live_cut`).
+    pub live: Option<(u32, u32, u32)>,
     pub met: bool,
     /// Planets won with it there, and planets it won.
     pub beaten: u32,
     pub won: u32,
+    /// A field note's own lines (`Page::Notes`): the tile's second line in
+    /// place of the beaten and won counts, and the pane's last lines.
+    pub line: Option<String>,
+    pub tail: Vec<String>,
 }
 
 /// The fastest win of each planet, from 1, over `runs` (Direction 11-24:
@@ -853,6 +915,11 @@ pub enum StartEvent {
     /// The gun range's armory (owner, 11-15 02:55Z: "a test environment
     /// ... where I can play with the guns and cards and bullets").
     Range,
+    /// The gun range from a run's shop (the owner, 2026-12-01 21:02Z:
+    /// "When started from the shop, you can only test the guns/cards in
+    /// the shop"): the run's gear and the shelf's offers, free on a copy,
+    /// against the planet ahead's slime (`Shop::to_range`).
+    ShopRange,
     /// The slime viewer (2026-11-20, `viewer.rs` in the window: each slime
     /// and its events on demand, its looks and rules to tune).
     Viewer,
@@ -899,6 +966,9 @@ pub enum Page {
     Runs,
     /// Each slime and threat met on this PC (Direction 11-24).
     Met,
+    /// Field notes: each combo the game has seen happen in a fight on this
+    /// PC, and blanks for the rest (2026-12-01).
+    Notes,
     /// Your keys: each squad key, a click and a key press to move it
     /// (Direction 11-24, `world::keys`).
     Bind,
@@ -915,6 +985,8 @@ enum Hit {
     Endless,
     Range,
     Viewer,
+    /// A run's shop's "Try in the gun range" (`StartEvent::ShopRange`).
+    ShopRange,
     /// A shop row: a click picks it (the pane tells it), Enter buys it.
     Buy(usize),
     /// Shop row `i` bought or done at once (the pane's button, the gun
@@ -965,6 +1037,7 @@ enum Hit {
     PastRun(usize),
     /// The main page's "Slimes met" row.
     Met,
+    Notes,
     /// Slime or threat `i` on the Slimes met page: the pane tells it.
     Seen(usize),
     /// The key list's "Change keys" button.
@@ -1021,6 +1094,25 @@ pub struct StartMenu {
     /// Each slime and threat, met or not (`Met`); empty hides the main
     /// page's "Slimes met" row.
     pub met: Vec<Met>,
+    /// The Field notes page's combos (`Page::Notes`), filled as `met` is.
+    pub notes: Vec<Met>,
+    /// **Living card art** (2026-12-01): the shop row under the cursor
+    /// on the cards' hand (`hot_card`, set as the shop draws), and the row
+    /// whose live dish the window has drawn into the canvas's live rows
+    /// (`live_card`, set by the window), which that card shows in place
+    /// of its icon (`Canvas::live`).
+    pub hot_card: Option<usize>,
+    pub live_card: Option<usize>,
+    /// The gun row's fused shot under the cursor (its rows, in slot
+    /// order; empty: none), and the shot the live dish plays (take D,
+    /// 2026-12-02): a strip under that shot's frame plays it.
+    pub hot_shot: Vec<usize>,
+    pub live_shot: Vec<usize>,
+    /// The hand's rows as drawn this frame, and the dish place holding a
+    /// still of each card made so far (`Canvas::live`), drawn for its
+    /// icon when the card is not under the cursor.
+    pub hand_rows: Vec<usize>,
+    pub card_stills: Vec<(usize, u32)>,
     /// The keys that can be moved, as the game reads them, and what each
     /// does (the Change keys page; empty hides its button).
     pub binds: Vec<(KeyCode, String)>,
@@ -1112,7 +1204,7 @@ fn gap_x(s: f32) -> f32 {
 
 impl StartMenu {
     pub fn new(title: &str, missions: Vec<Entry>, options: Vec<Opt>, keys: Vec<(String, String)>) -> Self {
-        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
+        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), hot_card: None, live_card: None, hot_shot: Vec::new(), live_shot: Vec::new(), hand_rows: Vec::new(), card_stills: Vec::new(), run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
     }
 
     /// The option named `key`.
@@ -1181,6 +1273,19 @@ impl StartMenu {
         } else {
             (!self.met.is_empty()).then_some(Hit::Met)
         }
+    }
+
+    /// The Record's tabs that have something to show, in order: Past runs,
+    /// Slimes met, Field notes (shown as tabs once two have).
+    fn record_tabs(&self) -> Vec<(Page, Hit)> {
+        [(Page::Runs, Hit::Runs, !self.runs.is_empty()), (Page::Met, Hit::Met, !self.met.is_empty()), (Page::Notes, Hit::Notes, !self.notes.is_empty())].into_iter().filter(|t| t.2).map(|t| (t.0, t.1)).collect()
+    }
+
+    /// The Record's next tab after this page, round to the first (Tab).
+    fn next_record(&self) -> Option<Page> {
+        let tabs = self.record_tabs();
+        let i = tabs.iter().position(|t| t.0 == self.page)?;
+        (tabs.len() > 1).then(|| tabs[(i + 1) % tabs.len()].0)
     }
 
     fn tabbed(&self) -> bool {
@@ -1310,6 +1415,7 @@ impl StartMenu {
             }
             Page::Runs => (0..self.runs.len()).map(Hit::PastRun).chain([Hit::Replay, Hit::Back]).collect(),
             Page::Met => (0..self.met.len()).map(Hit::Seen).chain([Hit::Back]).collect(),
+            Page::Notes => (0..self.notes.len()).map(Hit::Seen).chain([Hit::Back]).collect(),
             Page::Stars => self.star_rows(),
         }
     }
@@ -1339,7 +1445,7 @@ impl StartMenu {
                 Page::Shop => Hit::Run,
                 Page::News => Hit::Build,
                 Page::Runs => Hit::Runs,
-                Page::Met => self.record_row().unwrap_or(Hit::Met),
+                Page::Met | Page::Notes => self.record_row().unwrap_or(Hit::Met),
                 Page::Main | Page::Stars => Hit::Run,
             };
             self.focus = self.rows().iter().position(|&h| h == led).unwrap_or(0);
@@ -1356,6 +1462,7 @@ impl StartMenu {
                 return Some(StartEvent::Run);
             }
             Hit::Range => return Some(StartEvent::Range),
+            Hit::ShopRange => return Some(StartEvent::ShopRange),
             Hit::Endless => return Some(StartEvent::Endless),
             Hit::Viewer => return Some(StartEvent::Viewer),
             // (A new try: the game says again if it can't be done.)
@@ -1417,6 +1524,7 @@ impl StartMenu {
                 return Some(StartEvent::Replay(r.seed));
             }
             Hit::Met => self.show(Page::Met),
+            Hit::Notes => self.show(Page::Notes),
             Hit::Seen(_) => {}
             Hit::NewsTab(k) => self.open_news_tab(k),
             // (A line's row only takes the focus: `button`.)
@@ -1454,7 +1562,7 @@ impl StartMenu {
         self.sheet = (self.sheet as isize + by).rem_euclid(n) as usize;
         if matches!(self.page, Page::Options | Page::Missions | Page::Shop | Page::Runs | Page::Bind) {
             self.focus = self.sheet * self.per.max(1);
-        } else if matches!(self.page, Page::News | Page::Met) {
+        } else if matches!(self.page, Page::News | Page::Met | Page::Notes) {
             // (Both tabs page by height, and the slimes met by rows of
             // tiles: each page's first row, kept by the page as it draws.)
             self.focus = self.try_first.get(self.sheet).copied().unwrap_or(0);
@@ -1617,8 +1725,11 @@ impl StartMenu {
                 self.open_tab(at + 1);
             }
             KeyCode::Tab if self.page == Page::News => self.open_news_tab(self.news_tab + 1),
-            KeyCode::Tab if self.page == Page::Runs && !self.met.is_empty() => self.show(Page::Met),
-            KeyCode::Tab if self.page == Page::Met && !self.runs.is_empty() => self.show(Page::Runs),
+            KeyCode::Tab if matches!(self.page, Page::Runs | Page::Met | Page::Notes) && self.next_record().is_some() => {
+                if let Some(p) = self.next_record() {
+                    self.show(p);
+                }
+            }
             // The shop's tabs: Tab goes round, 1 to 9 pick one.
             KeyCode::Tab if self.page == Page::Shop => self.open_shop_tab(self.shop_tab + 1),
             _ if self.page == Page::Shop && digit(code).is_some_and(|n| n >= 1 && n <= self.shop_tabs().len()) => {
@@ -1633,7 +1744,7 @@ impl StartMenu {
                 self.picked = true;
             }
             KeyCode::PageUp | KeyCode::PageDown => self.flip(if code == KeyCode::PageUp { -1 } else { 1 }),
-            KeyCode::ArrowLeft | KeyCode::ArrowRight | KeyCode::KeyA | KeyCode::KeyD if matches!(self.page, Page::Keys | Page::Runs | Page::Bind) || (self.page == Page::Met && self.sheets > 1) || (self.page == Page::News && self.news_tab == 0) => {
+            KeyCode::ArrowLeft | KeyCode::ArrowRight | KeyCode::KeyA | KeyCode::KeyD if matches!(self.page, Page::Keys | Page::Runs | Page::Bind) || (matches!(self.page, Page::Met | Page::Notes) && self.sheets > 1) || (self.page == Page::News && self.news_tab == 0) => {
                 self.flip(if matches!(code, KeyCode::ArrowLeft | KeyCode::KeyA) { -1 } else { 1 });
             }
             KeyCode::Escape | KeyCode::Backspace if code == KeyCode::Escape || self.page != Page::Options => {
@@ -1707,7 +1818,7 @@ impl StartMenu {
         // 17:31Z) found the title and its line repeated on every page took
         // 130 to 220 of the 565 units a 1080-line screen has at 200%
         // (`Reports/menu-layout-research-2026-11-15/`).
-        let inner = matches!(self.page, Page::Options | Page::Keys | Page::Missions | Page::News | Page::Runs | Page::Met | Page::Bind);
+        let inner = matches!(self.page, Page::Options | Page::Keys | Page::Missions | Page::News | Page::Runs | Page::Met | Page::Notes | Page::Bind);
         // A shade down the left, fading out, so the panel reads over the
         // dish; the shop and the inner pages span the screen, so they dim
         // all of it.
@@ -1807,6 +1918,7 @@ impl StartMenu {
             Page::News => self.try_page(c, x, at, s, focus),
             Page::Runs => self.runs_page(c, x, at, s, focus),
             Page::Met => self.met_page(c, x, at, s, focus),
+            Page::Notes => self.notes_page(c, x, at, s, focus),
             // (Their own frames, above.)
             Page::Shop | Page::Stars => at,
         };
@@ -1864,6 +1976,10 @@ impl StartMenu {
             Page::News => "Up/Down pick  ·  Enter or click ticks it  ·  Tab what is new  ·  Esc back",
             Page::Runs if self.sheets > 1 => "Up/Down pick a run  ·  Left/Right or the wheel turn the page  ·  Esc back",
             Page::Runs if !self.met.is_empty() => "Up/Down pick a run  ·  Tab the slimes met  ·  Esc back",
+            Page::Notes if self.sheets > 1 => "Up/Down pick one  ·  Left/Right or the wheel turn the page  ·  Esc back",
+            Page::Notes if self.next_record().is_some() => "Up/Down pick one  ·  Tab the past runs  ·  Esc back",
+            Page::Notes => "Up/Down pick one  ·  Esc back",
+            Page::Met if !self.notes.is_empty() && self.sheets <= 1 => "Up/Down pick one  ·  Tab the field notes  ·  Esc back",
             Page::Runs => "Up/Down pick a run  ·  Esc back",
             Page::Met if self.sheets > 1 => "Up/Down pick one  ·  Left/Right or the wheel turn the page  ·  Esc back",
             Page::Met if !self.runs.is_empty() => "Up/Down pick one  ·  Tab the past runs  ·  Esc back",
@@ -2122,9 +2238,10 @@ impl StartMenu {
         let build = self.build.as_ref().filter(|_| self.page == Page::News);
         let name = match self.page {
             Page::Missions => "Campaign".to_string(),
-            Page::Runs | Page::Met if !self.runs.is_empty() && !self.met.is_empty() => "Record".to_string(),
+            Page::Runs | Page::Met | Page::Notes if self.record_tabs().len() > 1 => "Record".to_string(),
             Page::Runs => "Past runs".to_string(),
             Page::Met => "Slimes met".to_string(),
+            Page::Notes => "Field notes".to_string(),
             Page::News => build.map_or(String::new(), |b| {
                 let mut n = b.name.clone();
                 if let Some(f) = n.get_mut(0..1) {
@@ -2143,10 +2260,19 @@ impl StartMenu {
             Some(b) => vec![(counted("What is new", b.fresh()), Hit::NewsTab(0)), (counted("Things to try", b.untried()), Hit::NewsTab(1))],
             None if self.tabbed() => self.tabs().into_iter().enumerate().map(|(k, t)| (t, Hit::Tab(k))).collect(),
             // The runs that ended and the slimes met, two tabs of one place.
-            None if matches!(self.page, Page::Runs | Page::Met) && !self.runs.is_empty() && !self.met.is_empty() => {
-                let k = self.met.iter().filter(|m| m.met).count();
-                vec![("Past runs".to_string(), Hit::Runs), (format!("Slimes met ({k} of {})", self.met.len()), Hit::Met)]
-            }
+            None if matches!(self.page, Page::Runs | Page::Met | Page::Notes) && self.record_tabs().len() > 1 => self
+                .record_tabs()
+                .into_iter()
+                .map(|(p, hit)| {
+                    let of = |v: &[Met]| format!("{} of {}", v.iter().filter(|m| m.met).count(), v.len());
+                    let t = match p {
+                        Page::Met => format!("Slimes met ({})", of(&self.met)),
+                        Page::Notes => format!("Field notes ({})", of(&self.notes)),
+                        _ => "Past runs".to_string(),
+                    };
+                    (t, hit)
+                })
+                .collect(),
             None => Vec::new(),
         };
         let tx = x + c.text(Weight::SemiBold, 22.0 * s, (x, 36.0 * s), Align::Left, &name, TEXT) + 24.0 * s;
@@ -2172,8 +2298,7 @@ impl StartMenu {
             let lit = match self.page {
                 Page::News => self.news_tab,
                 Page::Keys => tabs.len() - 1,
-                Page::Runs => 0,
-                Page::Met => 1,
+                Page::Runs | Page::Met | Page::Notes => self.record_tabs().iter().position(|t| t.0 == self.page).unwrap_or(0),
                 _ => self.opt_tab,
             };
             let mut tx = tx;
@@ -2884,6 +3009,15 @@ impl StartMenu {
         bottom
     }
 
+    /// The Field notes page (2026-12-01): the Slimes met page's tiles and
+    /// pane, a tile per combo (`Met::group` 3).
+    fn notes_page(&mut self, c: &mut Canvas, x: f32, top: f32, s: f32, focus: Option<Hit>) -> f32 {
+        let notes = std::mem::take(&mut self.notes);
+        let bottom = self.met_drawn(c, &notes, x, top, s, focus);
+        self.notes = notes;
+        bottom
+    }
+
     /// The Slimes met page: each slime and threat as a tile (its still, its
     /// name, how it went), in three sections, the ones not met greyed; the
     /// one under the cursor (else the keyboard's) told in full beside them.
@@ -2897,7 +3031,7 @@ impl StartMenu {
         let inner = lw - 32.0 * s;
         let gap = 10.0 * s;
         let ratio = crate::world::canvas::STILL_H as f32 / crate::world::canvas::STILL_W as f32;
-        let sections: Vec<(&str, Vec<usize>)> = [(0u8, "Slimes"), (1, "Threats"), (2, "Mini-bosses")].into_iter().map(|(g, name)| (name, (0..n).filter(|&i| met[i].group == g).collect::<Vec<_>>())).filter(|(_, v)| !v.is_empty()).collect();
+        let sections: Vec<(&str, Vec<usize>)> = [(0u8, "Slimes"), (1, "Threats"), (2, "Mini-bosses"), (3, "Combos")].into_iter().map(|(g, name)| (name, (0..n).filter(|&i| met[i].group == g).collect::<Vec<_>>())).filter(|(_, v)| !v.is_empty()).collect();
         let cols = (((inner + gap) / (150.0 * s + gap)).floor() as usize).clamp(3, 6);
         let tw = (inner - gap * (cols - 1) as f32) / cols as f32;
         let ph = (tw - 8.0 * s) * ratio;
@@ -2937,7 +3071,8 @@ impl StartMenu {
         let body_h: f32 = shown.iter().map(h_of).sum();
         let panel = Rect::new(x, top, lw, 44.0 * s + body_h + 6.0 * s);
         self.glass(panel, c, s);
-        c.text_fit(Weight::SemiBold, 15.0 * s, (panel.x + 20.0 * s, panel.y + 28.0 * s), Align::Left, &format!("{k} of {n} met on this PC; the grey ones are still ahead"), panel.w - 40.0 * s, MUTED);
+        let head = if met.iter().all(|m| m.group == 3) { format!("{k} of {n} combos seen on this PC; each blank names one card and a clue") } else { format!("{k} of {n} met on this PC; the grey ones are still ahead") };
+        c.text_fit(Weight::SemiBold, 15.0 * s, (panel.x + 20.0 * s, panel.y + 28.0 * s), Align::Left, &head, panel.w - 40.0 * s, MUTED);
         let mut told = None;
         let mut y = panel.y + 44.0 * s;
         for &(si, r) in &shown {
@@ -2961,13 +3096,22 @@ impl StartMenu {
                     told = Some(i);
                 }
                 let pic = Rect::new(tile.x + 4.0 * s, tile.y + 4.0 * s, tile.w - 8.0 * s, ph);
-                match m.still {
-                    Some(cell) => c.still(pic, 7.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
-                    None => c.rrect(pic, 7.0 * s, [18, 21, 25, 255]),
+                match (m.live, m.still) {
+                    (Some((slot, w, h)), _) => c.live_cut(pic, 7.0 * s, slot, (w, h), 255),
+                    (None, Some(cell)) => c.still(pic, 7.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
+                    (None, None) => {
+                        // A blank field note: no picture, its known side.
+                        c.rrect(pic, 7.0 * s, [18, 21, 25, 255]);
+                        if m.group == 3 {
+                            c.text_fit(Weight::SemiBold, 13.0 * s, (pic.x + pic.w / 2.0, pic.y + pic.h / 2.0 + 5.0 * s), Align::Centre, &m.kind, pic.w - 16.0 * s, [112, 120, 130, 255]);
+                        }
+                    }
                 }
                 let ink = if m.met { TEXT } else { [120, 128, 138, 255] };
                 c.text_fit(Weight::SemiBold, 14.0 * s, (tile.x + 10.0 * s, pic.bottom() + 20.0 * s), Align::Left, &m.name, tile.w - 20.0 * s, ink);
-                let how = if !m.met {
+                let how = if let Some(l) = &m.line {
+                    l.clone()
+                } else if !m.met {
                     "not met yet".to_string()
                 } else if m.beaten + m.won == 0 {
                     "met".to_string()
@@ -2984,7 +3128,9 @@ impl StartMenu {
         let Some(m) = told.or((n > 0).then_some(0)).map(|i| &met[i]) else { return panel.bottom() };
         let tw2 = nw - 36.0 * s;
         let words_h = Self::count(c, Weight::Medium, 15.0 * s, tw2, &m.words) * 22.0 * s;
-        let rest = 18.0 * s + 40.0 * s + 22.0 * s + 34.0 * s + words_h + 34.0 * s + 2.0 * 22.0 * s + 12.0 * s;
+        // A field note's own last lines, else the beaten and won pair.
+        let tail_h: f32 = if m.tail.is_empty() { 2.0 * 22.0 * s } else { m.tail.iter().map(|l| Self::count(c, Weight::Medium, 14.0 * s, tw2, l) * 21.0 * s).sum() };
+        let rest = 18.0 * s + 40.0 * s + 22.0 * s + 34.0 * s + words_h + 34.0 * s + tail_h + 12.0 * s;
         // The still as wide as the pane, lower where the pane would run
         // under the hint (the 4K films, 11-24), its shape kept.
         let ratio = crate::world::canvas::STILL_H as f32 / crate::world::canvas::STILL_W as f32;
@@ -2994,9 +3140,10 @@ impl StartMenu {
         self.glass(pane, c, s);
         let px = pane.x + 18.0 * s;
         let pic = Rect::new(px, pane.y + 18.0 * s, big / ratio, big);
-        match m.still {
-            Some(cell) => c.still(pic, 10.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
-            None => c.rrect(pic, 10.0 * s, [18, 21, 25, 255]),
+        match (m.live, m.still) {
+            (Some((slot, w, h)), _) => c.live_cut(pic, 10.0 * s, slot, (w, h), 255),
+            (None, Some(cell)) => c.still(pic, 10.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
+            (None, None) => c.rrect(pic, 10.0 * s, [18, 21, 25, 255]),
         }
         let mut y = pic.bottom() + 34.0 * s;
         c.text_fit(Weight::SemiBold, 19.0 * s, (px, y), Align::Left, &m.name, tw2, if m.met { TEXT } else { [150, 158, 168, 255] });
@@ -3007,7 +3154,11 @@ impl StartMenu {
         y += 24.0 * s;
         y += self.lines(c, Weight::Medium, 15.0 * s, (px, y), tw2, 22.0 * s, &m.words, TEXT);
         y += 12.0 * s;
-        if m.met {
+        if !m.tail.is_empty() {
+            for l in &m.tail {
+                y += self.lines(c, Weight::Medium, 14.0 * s, (px, y), tw2, 21.0 * s, l, if m.met { TEXT } else { MUTED });
+            }
+        } else if m.met {
             let line = |n: u32, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
             c.text_fit(Weight::Medium, 14.0 * s, (px, y), Align::Left, &format!("Beaten: {} with it there", line(m.beaten, "planet", "planets")), tw2, TEXT);
             y += 22.0 * s;
@@ -3472,7 +3623,7 @@ mod tests {
             r.on = area == ShopArea::Cards && k < 3 || area == ShopArea::Guns && k == 0;
             // The DPS readouts (2026-11-22): a pill, a column, the pane's
             // bars, and a card with no room; bullet cards' bars.
-            r.dps = Some(10.0 + k as f32 * 3.5);
+            r.dps = Some(Dps { stand: 10.0 + k as f32 * 3.5, close: (area != ShopArea::Turrets).then_some(8.0 + k as f32 * 1.5) });
             if area != ShopArea::Upgrades || k < 2 {
                 r.stats = profile(0.4 + 0.05 * k as f32);
             }
@@ -3497,7 +3648,7 @@ mod tests {
         for k in 0..n {
             add(if k < n / 2 { BAG } else { "Cards" }, ShopArea::Cards, k);
         }
-        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(14.0), stats: profile(0.5), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None }
+        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), stats: profile(0.5), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None }
     }
 
     /// `shop` with `n` loadouts on its row of cards (2026-11-27), the
@@ -3589,7 +3740,7 @@ mod tests {
             rows.push(r);
         }
         let lines = vec!["Everything is free. Put cards in the gun: the squad fires them left to right, over and over.".into(), "Guns and bullets are rolled as on planet 3; the buttons along the bottom roll them again, deeper or shallower".into()];
-        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, stats: Vec::new(), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None }
+        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, stats: Vec::new(), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None }
     }
 
     /// Shop B (owner's pick, 11-15 19:37Z): a click picks a row and the
@@ -4014,12 +4165,13 @@ mod tests {
     #[test]
     fn every_page_follows_the_ui_size() {
         for screen in [(1280, 800), (1920, 1080), (2560, 1440)] {
-            for page in [Page::Main, Page::Missions, Page::Options, Page::Keys, Page::Shop, Page::News, Page::Runs, Page::Met, Page::Bind] {
+            for page in [Page::Main, Page::Missions, Page::Options, Page::Keys, Page::Shop, Page::News, Page::Runs, Page::Met, Page::Notes, Page::Bind] {
                 let size = |user: f32| {
                     let mut m = menu();
                     m.build = Some(build_page(12, 4));
                     m.runs = past_runs(30);
                     m.met = met_list();
+                    m.notes = notes_list();
                     m.keys = (0..40).map(|k| (format!("K{k}"), "Does a thing".to_string())).collect();
                     m.binds = binds();
                     m.shop = Some(if page == Page::Shop { armory(9) } else { shop(14) });
@@ -4041,7 +4193,7 @@ mod tests {
                         let b = m.body.unwrap_or(Rect::new(0.0, 0.0, screen.0 as f32, screen.1 as f32));
                         // The shop's two buttons and the inner pages'
                         // header are fixed, over and under the body.
-                        let fixed = matches!(h, Hit::Next | Hit::EndRun) || (matches!(page, Page::Options | Page::Keys | Page::Missions | Page::News | Page::Runs | Page::Met | Page::Bind) && matches!(h, Hit::Back | Hit::Rebind | Hit::ResetKeys | Hit::Replay));
+                        let fixed = matches!(h, Hit::Next | Hit::EndRun) || (matches!(page, Page::Options | Page::Keys | Page::Missions | Page::News | Page::Runs | Page::Met | Page::Notes | Page::Bind) && matches!(h, Hit::Back | Hit::Rebind | Hit::ResetKeys | Hit::Replay));
                         assert!(r.y >= 0.0 && r.bottom() <= screen.1 as f32, "{screen:?} {page:?} at {user}: {h:?} {r:?} off the screen");
                         assert!(fixed || (r.y >= b.y - 0.5 && r.bottom() <= b.bottom() + 0.5), "{screen:?} {page:?} at {user}: {h:?} {r:?} not in view of {b:?}");
                     }
@@ -4053,7 +4205,7 @@ mod tests {
                         Page::Missions => Hit::Mission(0),
                         Page::News => Hit::Line(0),
                         Page::Runs => Hit::PastRun(0),
-                        Page::Met => Hit::Seen(0),
+                        Page::Met | Page::Notes => Hit::Seen(0),
                         Page::Bind => Hit::Bind(0),
                         Page::Keys | Page::Main => Hit::Back,
                     };
@@ -4084,6 +4236,26 @@ mod tests {
                 met: i % 3 != 2,
                 beaten: i as u32,
                 won: 1,
+                ..Met::default()
+            })
+            .collect()
+    }
+
+    /// Nine field notes (`Page::Notes`), a third found, with long best
+    /// lines.
+    fn notes_list() -> Vec<Met> {
+        (0..9)
+            .map(|i| Met {
+                name: format!("Combo {i}"),
+                kind: "Torch, Blast or Scorch, with Tinder".into(),
+                group: 3,
+                words: "Fire runs along the brush Tinder lays, so a light at one end walks into the slime, even on ground that hardly burns.".into(),
+                said: "First seen in run 12, on planet 2 (The Sprawler)".into(),
+                still: (i % 3 == 0).then_some(22 + i as u32),
+                met: i % 3 == 0,
+                line: Some("best 1,275 · The Sprawler".into()),
+                tail: vec!["The Sprawler: 1,275 burned, run 3".into(), "The Grudge: 904 burned, run 12".into(), "The Dozer: 12,630 burned, run 14".into()],
+                ..Met::default()
             })
             .collect()
     }
@@ -4506,7 +4678,8 @@ mod tests {
             // on 2160 lines.
             m.runs = past_runs(30);
             m.met = met_list();
-            for page in [Page::Runs, Page::Met] {
+            m.notes = notes_list();
+            for page in [Page::Runs, Page::Met, Page::Notes] {
                 m.show(page);
                 for row in 0..m.rows().len() {
                     m.focus = row;

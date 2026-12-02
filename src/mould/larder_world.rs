@@ -91,6 +91,8 @@ mod wall_ways;
 mod fallen;
 mod ledger;
 mod wall_snap;
+pub mod combos;
+pub mod tally;
 pub use ledger::{Built, Got, Ledger, Paid, Row as LedgerRow, Spend};
 pub mod snap;
 // The moved modules' items keep their old paths (`larder_world::World`,
@@ -772,6 +774,12 @@ pub struct Game<W: World> {
     /// dug in; None off a rescue planet.
     #[serde(default)]
     pub rescue: Option<Rescue>,
+    /// **Orders held** (the gun range's Trial, 2026-12-02): every `Cmd`
+    /// is refused, so the squad stands on its line and free fire through a
+    /// Trial and two Trials compare like with like. The owner's pick C of
+    /// the range review ("orders locked during it"). Never set on a planet.
+    #[serde(default)]
+    pub orders_held: bool,
     /// The endless mode under way (`endless.rs`, `Rules::endless`): its
     /// beacon and waves; None off the mode or before its first second.
     pub endless: Option<Endless>,
@@ -785,6 +793,9 @@ pub struct Game<W: World> {
     /// change by kind, a row a second beside `curve`, every one-off spend
     /// at its tick, and each building's own account.
     pub ledger: Ledger,
+    /// **Combos seen this planet** (`combos.rs`, field notes, 2026-12-01):
+    /// each card pair's count, which the window turns into a page.
+    pub combos: combos::Combos,
     /// The squad's tools (`mould::kit`) and the army's gun cards
     /// (`mould::rounds`), run after every finished step (`gear.rs`). Until
     /// 2026-11-20 the window's `App` held and ran both, so a game played
@@ -1001,11 +1012,13 @@ impl<W: World> Game<W> {
             starfall: Starfall::new(seed),
             cores: Cores::default(),
             rescue: None,
+            orders_held: false,
             endless: None,
             stand: Stand::default(),
             origin: OriginState::default(),
             rendered: 0.0,
             ledger: Ledger::new(rules.start_bank),
+            combos: combos::Combos::default(),
             kit: Kit::new(Default::default()),
             rounds: Rounds::new(Vec::new(), Default::default()),
             carry_full: Vec::new(),

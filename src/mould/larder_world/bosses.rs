@@ -253,6 +253,121 @@ pub struct BossRules {
     pub back_at: f32,
     #[serde(default)]
     pub back_secs: f32,
+    /// **Forms at the front** (2026-12-02, the owner: "they should be
+    /// better at getting to the soldiers or base"; in his 26 logs from
+    /// 11-26, 90 formed a median 110 to 290 world units from his squad,
+    /// closed on it at about a unit a second against a soldier's 20, and
+    /// none bit a soldier). A crowded knot's weight falls as
+    /// 1 / (1 + (d / `front`)^4), d its distance in dish cells past the
+    /// guns' reach of the player's nearest thing, instead of `near`'s
+    /// gentle 1 / (1 + (d / `near`)^2) (0: `near` as before). The crowd a
+    /// knot needs falls toward the front too, to `crowd` x `front_crowd`
+    /// at the guns' edge: the slime is thinner there.
+    #[serde(default)]
+    pub front: f32,
+    #[serde(default)]
+    pub front_crowd: f32,
+    /// **The Pouncer** (the hunter, 2026-12-02, the owner's pick of the
+    /// behaviour doc): within `stage` dish cells past the guns' reach of
+    /// its prey, on a clear line, it crouches `crouch` seconds (clenched
+    /// flat where it stands, its tell) and then leaps: its whole body is
+    /// thrown at the spot the prey stood on as the crouch began
+    /// (`squad::Burst::push`, as the mortar throws), at `pounce_fling` x a
+    /// walker's step a fine step, and lands biting. Again `pounce_every`
+    /// seconds after (0: no pounce, the old walk in). A squad that moves
+    /// during the crouch is not where it lands.
+    #[serde(default)]
+    pub stage: f32,
+    #[serde(default)]
+    pub crouch: f32,
+    #[serde(default)]
+    pub pounce_every: f32,
+    #[serde(default)]
+    pub pounce_fling: f32,
+    /// **The Burrower** (the sapper, 2026-12-02, step 2 of the owner's
+    /// pick): on its way to its wall or building, or to its prey with
+    /// nothing built, it dives (`Game::burrow`): it gathers into a seed of
+    /// `burrow_hold` of itself at its leading edge, lets the rest go as
+    /// ordinary slime, and the seed runs at `burrow` times its pace, small
+    /// enough to slip past what holds a big body (the owner's sappers
+    /// stood still a third of their walk). Within `burrow_near` dish cells
+    /// of its goal it rises (`Game::surface`), taking in the slime round
+    /// it back up to the size it dived at, and presses in. 0: it walks.
+    /// Tried first and dropped (`Reports/dead-ends.md`): sliding its
+    /// membership through the slime by re-forming down its way; the slime
+    /// between a mini-boss and the squad on planet 2 was a quarter as
+    /// thick as the boss, and it went no faster than its feet.
+    /// The counter: catch the seed (a tenth of it, and unarmoured by
+    /// numbers) before it rises, or burn the slime where it would rise,
+    /// so it comes up small.
+    #[serde(default)]
+    pub burrow: f32,
+    #[serde(default)]
+    pub burrow_hold: f32,
+    #[serde(default)]
+    pub burrow_near: f32,
+    /// **The Roller** (the pinwheel, 2026-12-02, step 3 of the owner's
+    /// pick): within `stage_reach` of its prey on a clear line, every
+    /// `roll_every` seconds, it winds up where it stands for `roll_wind`
+    /// seconds (its arms turning, clenched: the tell), then rolls in a
+    /// straight line through the spot its prey stood on and `roll_past`
+    /// dish cells on, at `roll_haste` x its pace, its arms sweeping, for
+    /// at most `roll_for` seconds. Step aside while it winds up. 0: off.
+    #[serde(default)]
+    pub roll_every: f32,
+    #[serde(default)]
+    pub roll_wind: f32,
+    #[serde(default)]
+    pub roll_haste: f32,
+    #[serde(default)]
+    pub roll_for: f32,
+    #[serde(default)]
+    pub roll_past: f32,
+    /// **The mortar's lead** (step 3): it throws at where a soldier it
+    /// targets will be when the shell lands, from the soldier's walk over
+    /// the last second, x this (1 full lead, 0 at where it stands). The
+    /// lead is cut to `lob` past the guns and to a clear line.
+    #[serde(default)]
+    pub mortar_lead: f32,
+    /// **The Siphon** (the leech, 2026-12-02, step 4): within its body and
+    /// `siphon` dish cells of its pump, on a clear line, it stops and
+    /// throws a tendril: the `siphon_share` of itself outside the rest,
+    /// flung down the line in four bands that land along it, as a lump of
+    /// its own (a `Shell` that does not expire) that rings the pump as a
+    /// sitting leech does. While at least `siphon_hold` of the tendril's
+    /// walkers hold round the pump, the pump's pay goes into the leech
+    /// (`Game::leech_on`). Shoot the tendril under that and it is cut: it
+    /// throws again `siphon_rest` seconds later. With no lump free it
+    /// walks to the pump and sits on it, as before. 0: it walks.
+    #[serde(default)]
+    pub siphon: f32,
+    #[serde(default)]
+    pub siphon_share: f32,
+    #[serde(default)]
+    pub siphon_hold: f32,
+    #[serde(default)]
+    pub siphon_rest: f32,
+    /// **The Herald** (the wanderer, 2026-12-02, step 5): every
+    /// `herald_every` seconds, with a soldier within `herald_near` dish
+    /// cells, the ordinary slime within `herald_reach` dish cells of the
+    /// point halfway from its edge to that soldier, up to `herald_take` x
+    /// its own members, surges at that soldier as a
+    /// body of the herald's colour (a `Shell` aimed at the soldier, at
+    /// `herald_haste` x pace, with its bite) for `herald_for` seconds, and
+    /// is let go where it got to. The herald itself goes on to its
+    /// crystal: kill it and the waves stop. 0: off.
+    #[serde(default)]
+    pub herald_every: f32,
+    #[serde(default)]
+    pub herald_reach: f32,
+    #[serde(default)]
+    pub herald_near: f32,
+    #[serde(default)]
+    pub herald_take: f32,
+    #[serde(default)]
+    pub herald_haste: f32,
+    #[serde(default)]
+    pub herald_for: f32,
 }
 
 impl BossRules {
@@ -336,6 +451,18 @@ impl BossRules {
             ward_hi: 0.25 + 0.4 * t,
             stalk: (0.4 + 1.2 * t).min(1.0),
             backs: if depth >= 5.0 { 2 } else { 1 },
+            // **Reach the squad, again** (2026-12-02, the owner's pick of
+            // the behaviour doc, "All six"): formed at the slime's front
+            // and the hunter pounces. Every planet with mini-bosses.
+            front: 30.0,
+            front_crowd: 0.5,
+            pounce_every: 8.0,
+            roll_every: 8.0,
+            mortar_lead: 1.0,
+            siphon: 30.0,
+            herald_every: 6.0,
+            // The Burrower: its seed at three times a mini-boss's pace.
+            burrow: 3.0,
             ..BossRules::default()
         }
     }
@@ -402,8 +529,15 @@ impl Default for BossRules {
             gather: 6.0,
             clench: 1.0,
             // The body probe's held body (aim 30, leash 1.3: compact 1.2,
-            // aspect 2, 6 of 6 seeds; `examples/bodyprobe.rs`).
-            pull: 30.0,
+            // aspect 2, 6 of 6 seeds; `examples/bodyprobe.rs`). 300 since
+            // 12-02: the pull is added to what each member smells, and in
+            // thick slime the trail and the food's smell drown 30, so a
+            // boss crawled (about a unit a second in the owner's logs). On
+            // planet 1 (run 1795106014, `hand=pumps`) a leech of 230 stood
+            // 15 s 85 units from its pump at 30; at 300 it went 12 units a
+            // second and was on the pump in 8 s. A looser leash alone (3)
+            // took it 20 units in 14 s.
+            pull: 300.0,
             leash: 1.3,
             haste: 1.0,
             quorum: 0.3,
@@ -455,6 +589,34 @@ impl Default for BossRules {
             backs: 0,
             back_at: 0.5,
             back_secs: 10.0,
+            burrow: 0.0,
+            burrow_hold: 0.15,
+            burrow_near: 8.0,
+            front: 0.0,
+            front_crowd: 1.0,
+            stage: 20.0,
+            crouch: 1.5,
+            pounce_every: 0.0,
+            roll_every: 0.0,
+            roll_wind: 2.0,
+            roll_haste: 3.0,
+            roll_for: 2.5,
+            roll_past: 20.0,
+            mortar_lead: 0.0,
+            siphon: 0.0,
+            siphon_share: 0.25,
+            siphon_hold: 6.0,
+            siphon_rest: 6.0,
+            herald_every: 0.0,
+            herald_reach: 25.0,
+            herald_near: 60.0,
+            herald_take: 0.35,
+            herald_haste: 2.0,
+            herald_for: 4.0,
+            // 1.5, the mortar's (was 3): at 3 a 50-unit leap flew 0.3 s,
+            // a streak of a few frames; at 1.5 about 0.7 s, long enough
+            // to see it in the air (the look thread's film, 12-02).
+            pounce_fling: 1.5,
         }
     }
 }
@@ -477,6 +639,17 @@ pub enum BossPhase {
     /// point in its own thick slime away from the squad (fine cells),
     /// since the tick, taking in the slime round it as it goes.
     Back((f32, f32), u64),
+    /// A hunter crouched to pounce (`BossRules::crouch`), since the tick.
+    Crouch(u64),
+    /// A hunter in the air (`BossRules::pounce_every`) at a point (fine
+    /// cells), till the tick.
+    Leap((f32, f32), u64),
+    /// A pinwheel winding up to roll (`BossRules::roll_wind`), since the
+    /// tick.
+    Wind(u64),
+    /// A pinwheel rolling (`BossRules::roll_every`) for a point (fine
+    /// cells) past where its prey stood, till the tick.
+    Roll((f32, f32), u64),
 }
 
 /// **What a mini-boss is** (`BossRules::kinds`), the view's kind number
@@ -546,6 +719,26 @@ pub struct Boss {
     /// Times it has fallen back to feed (`BossRules::backs`).
     #[serde(default)]
     pub backs: u32,
+    /// The tick of its last pounce (`BossRules::pounce_every`; 0 none).
+    #[serde(default)]
+    pub pounced: u64,
+    /// A burrower travelling inside the slime (`BossRules::burrow`): the
+    /// members its seed dived with, 0 above ground.
+    #[serde(default)]
+    pub seed: u32,
+    /// The tick a burrower last dived (`Game::burrow`).
+    #[serde(default)]
+    pub dived: u64,
+    /// The tick a burrower last rose (`Game::surface`; 0 never): a second
+    /// of move 1 for the view.
+    #[serde(default)]
+    pub rose: u64,
+    /// A siphon's tendril (`BossRules::siphon`): its lump + 1, 0 none.
+    #[serde(default)]
+    pub tendril: u8,
+    /// The tick a siphon's tendril was last cut, or a herald's last tell began (0 never).
+    #[serde(default)]
+    pub cut: u64,
 }
 
 /// What made a mini-boss.
@@ -617,6 +810,25 @@ pub struct Bosses {
     /// Walkers thrown, and how many throws kept their own lump.
     pub thrown: u64,
     pub shelled: u32,
+    /// Pounces leapt (`BossRules::pounce_every`).
+    #[serde(default)]
+    pub pounces: u32,
+    /// Burrowers' dives (`BossRules::burrow`).
+    #[serde(default)]
+    pub dives: u32,
+    /// Rollers' rolls (`BossRules::roll_every`).
+    #[serde(default)]
+    pub rolls: u32,
+    /// Siphons' tendrils thrown (`BossRules::siphon`).
+    #[serde(default)]
+    pub siphons: u32,
+    /// Heralds' surges (`BossRules::herald_every`).
+    #[serde(default)]
+    pub surges: u32,
+    /// Each soldier where it stood a game second ago (`BossRules::
+    /// mortar_lead`), by index; empty before the first second.
+    #[serde(default)]
+    pub seen: Vec<(f32, f32)>,
     /// Their own draws, apart from `Game::rng`.
     rng: Rng,
 }
@@ -669,6 +881,8 @@ struct BossWay {
 /// slime, and the re-formed members' hits are healed (`World::form_lump`),
 /// which is why it never happens in a fight.
 const STALL: u32 = 6;
+/// `STALL` with `BossRules::front` on (2026-12-02).
+const STALL_FRONT: u32 = 3;
 
 /// A goal that has moved this far (dish cells) from its way's gets a new
 /// way (a goal changed: a leech's pump worn down, a sapper through its
@@ -684,6 +898,27 @@ const MORTAR_FLING: f32 = 1.5;
 /// The share of a mortar's walkers it keeps when it throws: the rest of
 /// its body, and `BossRules::shell` past it, is the throw.
 const SHELL_CORE: f32 = 0.6;
+/// Ticks a pouncer stays in the air past its flight (`BossPhase::Leap`):
+/// the lump's sums lag a step, and its members land over a few.
+const LEAP_SETTLE: u64 = 8;
+/// Dish cells a burrower must have to go, past `BossRules::burrow_near`,
+/// to dive: not a dodge under the squad's guns.
+const BURROW_FROM: f32 = 20.0;
+/// Seconds of a mortar's tell before each throw (`Game::move_bits`, move
+/// 1; the view swells it).
+const MORTAR_TELL: f32 = 1.0;
+/// The longest a siphon's tendril holds on (seconds) before it is let go
+/// and thrown again: two of the four lumps for a leech's whole life left
+/// none for the heart or a last stand (the review, 12-02).
+const SIPHON_MOST: f32 = 20.0;
+/// How far past a lump's reach (dish cells) a member can stand: forming
+/// counts the cell a walker is in, a fling the walker's point, a cell's
+/// diagonal apart.
+const MEMBER_EDGE: f32 = 1.5;
+/// Seconds a burrower's seed may stay down before it rises where it is.
+const BURROW_MOST: f32 = 10.0;
+/// Seconds after a burrower rises before it may dive again.
+const BURROW_REST: f32 = 10.0;
 
 impl Bosses {
     /// Every way still building waited for (`Game::save`).
@@ -698,7 +933,7 @@ impl Bosses {
 
 impl Bosses {
     pub fn new(seed: u64) -> Bosses {
-        Bosses { live: Vec::new(), ended: Vec::new(), fading: Vec::new(), stolen: 0.0, returned: 0.0, next: None, crowd_top: 0.0, ways: Vec::new(), regrouped: 0, shells: Vec::new(), thrown: 0, shelled: 0, rng: Rng::new(seed ^ 0xb055_5eed) }
+        Bosses { live: Vec::new(), ended: Vec::new(), fading: Vec::new(), stolen: 0.0, returned: 0.0, next: None, crowd_top: 0.0, ways: Vec::new(), regrouped: 0, shells: Vec::new(), thrown: 0, shelled: 0, pounces: 0, dives: 0, rolls: 0, siphons: 0, surges: 0, seen: Vec::new(), rng: Rng::new(seed ^ 0xb055_5eed) }
     }
 
     /// A normal draw (Box-Muller) with mean `m` and spread `sd`.
@@ -757,9 +992,15 @@ impl<W: World> Game<W> {
             if first {
                 b.first = members;
             }
+            let leaping = matches!(b.phase, BossPhase::Crouch(..) | BossPhase::Leap(..));
             let end = if first && members < r.least.max(1) {
                 Some(BossEnd::Fizzled)
-            } else if b.first > 0 && (members as f32) < r.quorum * b.first as f32 {
+            // A burrower's seed is not broken (`BossRules::burrow`): it
+            // dives as a tenth of itself and is judged once it rises.
+            // Nor is a pouncer in the air: its thrown walkers are not
+            // counted till they land, and a leap of over a second read as
+            // 10 of 73 members and broke it mid-flight (the review, 12-02).
+            } else if b.first > 0 && b.seed == 0 && !leaping && (members as f32) < r.quorum * b.first as f32 {
                 Some(BossEnd::Broken)
             } else if b.lived > r.life || b.walked > r.trip {
                 Some(BossEnd::Spent)
@@ -775,6 +1016,8 @@ impl<W: World> Game<W> {
                     self.earn(Got::Returned, b.stolen);
                     self.bosses.returned += b.stolen;
                 }
+                // Its tendril goes with it (let go next second).
+                self.cut_tendril(&mut b, now);
                 if e == BossEnd::Fizzled || r.fade <= 0.0 {
                     self.world.form_lump(b.lump, None);
                 } else {
@@ -785,12 +1028,14 @@ impl<W: World> Game<W> {
                 continue;
             }
             let hunt = b.born + secs(r.gather);
+            // Buried only while `burrow` says so again this second.
+            let seed = std::mem::replace(&mut b.seed, 0);
             // **Falling back to feed** (`BossRules::backs`): a hunter shot
             // under `back_at` of its first members runs into its own thick
             // slime away from the squad, taking it in, and hunts again
             // when it is back to nine tenths or `back_secs` are up.
             let hunter = matches!(b.kind, BossKind::Hunter | BossKind::Pinwheel);
-            if hunter && now >= hunt && b.first > 0 && b.backs < r.backs && !matches!(b.phase, BossPhase::Back(..)) && (members as f32) < r.back_at * b.first as f32 {
+            if hunter && now >= hunt && !leaping && b.first > 0 && b.backs < r.backs && !matches!(b.phase, BossPhase::Back(..)) && (members as f32) < r.back_at * b.first as f32 {
                 if let Some(p) = self.back_point(centre) {
                     b.phase = BossPhase::Back(p, now);
                     b.backs += 1;
@@ -814,6 +1059,18 @@ impl<W: World> Game<W> {
             } else {
                 self.errand(&mut b, now)
             };
+            // A siphon's tendril is let go once its leech is no longer on
+            // its way to the pump it holds (the pump gone, another pump its
+            // goal, hunting or fed back) or its shell ran out: left on, it
+            // held a lump to the leech's end and the leech stood clenched
+            // every second (the review of the moves, 12-02).
+            if b.tendril > 0 {
+                let tl = b.tendril as usize - 1;
+                let on = matches!(b.phase, BossPhase::Go(_)) && errand.is_some_and(|q| self.bosses.shells.iter().any(|sh| sh.lump == tl && (sh.target.0 - q.0).hypot(sh.target.1 - q.1) < 1.0));
+                if !on {
+                    self.cut_tendril(&mut b, now);
+                }
+            }
             let size = self.world.size();
             let cell = move |p: (f32, f32)| crate::mould::larder_world::raid_cell(p, size);
             let strong = Lump { armour: r.armour_word(r.armour_at(b.grade), b.grade), bite: r.bite_at(b.grade), ..Lump::default() };
@@ -875,14 +1132,55 @@ impl<W: World> Game<W> {
                         let ring = if kind == BossKind::Leech { self.leech_ring(p) } else { 0.0 };
                         Lump { aim: cell(p), pull: 0.5 * r.pull, leash: clench, ring, ..strong }
                     }
+                    // Standing off on purpose is no stall: counted as one,
+                    // it regrouped every 3 s and counted its quorum again,
+                    // 54 to 36 walkers, under `least` (the review, 12-02).
+                    (BossPhase::Go(_), BossKind::Leech) if r.siphon > 0.0 => match self.siphon(&mut b, p, centre, body, now, strong, clench) {
+                        Some(l) => {
+                            self.hold_still(b.lump, centre);
+                            l
+                        }
+                        None => go(self.boss_steer(b.lump, p, false, centre, body)),
+                    },
+                    (BossPhase::Go(_), BossKind::Sapper) if r.burrow > 0.0 && b.visited == 0 => {
+                        // Nor is a seed's crawl: a regroup would count the
+                        // seed as the whole body and fizzle it.
+                        if seed > 0 {
+                            self.hold_still(b.lump, centre);
+                        }
+                        let aim = self.boss_steer(b.lump, p, false, centre, body);
+                        self.burrow(&mut b, seed, p, aim, centre, body, strong, clench, now).unwrap_or_else(|| go(aim))
+                    }
                     _ => go(self.boss_steer(b.lump, p, false, centre, body)),
                 }
+            } else if let Some(l) = match b.kind {
+                BossKind::Hunter if r.pounce_every > 0.0 => self.pounce(&mut b, centre, body, now, strong, clench),
+                BossKind::Pinwheel if r.roll_every > 0.0 => self.roll(&mut b, centre, body, now, strong, clench),
+                _ => None,
+            } {
+                l
             } else {
                 let keep = if let BossPhase::Hunt(p) = b.phase { p } else { None };
                 let prey = self.boss_prey(centre, keep);
                 b.phase = BossPhase::Hunt(prey);
-                match prey {
-                    Some(s) => {
+                // A burrower with nothing built hunts as it goes to a wall:
+                // through its slime
+                // (on planet 2 with the greedy hand, which builds no walls,
+                // a sapper only ever hunted).
+                let dug = match prey {
+                    Some(s) if b.kind == BossKind::Sapper && r.burrow > 0.0 => {
+                        let to = (self.soldiers[s].x, self.soldiers[s].y);
+                        if seed > 0 {
+                            self.hold_still(b.lump, centre);
+                        }
+                        let aim = self.boss_steer(b.lump, to, true, centre, body);
+                        self.burrow(&mut b, seed, to, aim, centre, body, strong, clench, now)
+                    }
+                    _ => None,
+                };
+                match (prey, dug) {
+                    (_, Some(l)) => l,
+                    (Some(s), None) => {
                         // The lunge: harder and faster for a moment.
                         let (pull, haste) = if r.lunging(now - hunt, tps) { (r.lunge_pull.max(0.0), r.lunge_haste.max(1.0)) } else { (1.0, 1.0) };
                         let aim = self.boss_steer(b.lump, (self.soldiers[s].x, self.soldiers[s].y), true, centre, body);
@@ -907,9 +1205,15 @@ impl<W: World> Game<W> {
                         let haste = if spin != 0.0 { haste * r.spin_haste.max(1.0) } else { haste };
                         Lump { aim: cell(aim), pull: r.pull * pull, leash, haste: r.haste_at(b.grade) * haste, spin, ..strong }
                     }
-                    None => Lump { aim: cell(centre), leash, ..strong },
+                    (None, None) => Lump { aim: cell(centre), leash, ..strong },
                 }
             };
+            if seed > 0 && b.seed == 0 {
+                self.surface(&mut b, seed, centre, now);
+            }
+            if b.kind == BossKind::Wanderer && r.herald_every > 0.0 && now >= hunt {
+                self.herald(&mut b, centre, body, now);
+            }
             self.world.set_lump(b.lump, lump);
             // Gathered again (`STALL`): counted again as a new body next
             // second, so a remnant under `least` fizzles and the quorum is
@@ -921,15 +1225,28 @@ impl<W: World> Game<W> {
             // sapper's way to its errand (not a sapper's way on through
             // its hole, `visited` 1), a mortar's to a shot and a late
             // runner's round a big squad are its trip.
+            // A runner still on its way to the front (`BossRules::front`,
+            // 2026-12-02) walks on its trip's clock too, so its `life`
+            // starts where the fight does: in the owner's logs a hunter
+            // spent its 90 s walking and stood still, its clock run out,
+            // 70 units short.
+            let far = r.front > 0.0
+                && match b.phase {
+                    BossPhase::Hunt(Some(s)) if s < self.soldiers.len() => (self.soldiers[s].x - centre.0).hypot(self.soldiers[s].y - centre.1) > self.stage_reach(body),
+                    _ => false,
+                };
             if now >= hunt {
                 match (b.phase, b.kind, b.visited) {
                     (BossPhase::Go(_), BossKind::Leech | BossKind::Sapper, 0) | (BossPhase::Go(_), BossKind::Mortar | BossKind::Hunter | BossKind::Pinwheel, _) => b.walked += 1.0,
+                    (BossPhase::Hunt(_), BossKind::Hunter | BossKind::Pinwheel, _) if far => b.walked += 1.0,
                     _ => b.lived += 1.0,
                 }
             }
             self.bosses.live[k] = b;
             k += 1;
         }
+        // Where each soldier stands, for next second's mortar leads.
+        self.bosses.seen = self.soldiers.iter().map(|s| (s.x, s.y)).collect();
         // A boss forms only while another lump stays free after it (the
         // Enemy lane's review of 11-22, with `most` 3 from planet 6): the
         // world's `LUMPS` (4) also carry raid marches, fruits, mortar
@@ -1018,16 +1335,39 @@ impl<W: World> Game<W> {
         let seen = |p: (f32, f32)| ground.as_ref().is_none_or(|(g, w, h)| line_clear(g, *w, *h, centre, p, short));
         let target = self.player_things().into_iter().filter(|&p| d(p) > body && d(p) <= reach && seen(p)).min_by(|a, c| d(*a).total_cmp(&d(*c)));
         let Some(t) = target else { return false };
+        // Its lead (`mortar_lead`): a soldier's walk over the last second
+        // carried on for the shell's flight, cut back toward the target
+        // till it is in reach on a clear line.
+        let lead = |g: &Self, t: (f32, f32)| -> (f32, f32) {
+            let k = g.soldiers.iter().position(|s| s.alive && (s.x, s.y) == t);
+            let Some(was) = k.and_then(|k| g.bosses.seen.get(k).copied()) else { return t };
+            let per = (g.world.walker_step() * MORTAR_FLING).max(1e-3);
+            let flight = d(t) / per / (g.world.fine_steps().max(1) as f32 * g.rules.tps as f32);
+            let (vx, vy) = (t.0 - was.0, t.1 - was.1);
+            // A soldier that jumped (a new life, a teleport) is not led.
+            if vx.hypot(vy) > 40.0 * sc {
+                return t;
+            }
+            let x = r.mortar_lead.max(0.0) * flight;
+            // On the map: `line_clear` counts off it clear.
+            let (w, h) = g.world.size();
+            let on = |q: (f32, f32)| (q.0.clamp(0.0, w as f32 - 1.0), q.1.clamp(0.0, h as f32 - 1.0));
+            (0..=4).map(|i| 1.0 - i as f32 / 4.0).map(|f| on((t.0 + vx * x * f, t.1 + vy * x * f))).find(|&p| d(p) > body && d(p) <= reach && seen(p)).unwrap_or(t)
+        };
+        let t = if r.mortar_lead > 0.0 { lead(self, t) } else { t };
         let last = match b.phase {
             BossPhase::Sit(_, t) => t,
-            // Arrived from a walk (or first sat): held here from now on.
+            // Arrived from a walk (or first sat): held here from now on,
+            // and its first throw `MORTAR_TELL` on, after its tell (thrown
+            // at once, the first throw and each after a walk came with no
+            // warning, led: the review, 12-02).
             _ => {
                 b.at = centre;
-                0
+                (now + (MORTAR_TELL * self.rules.tps as f32).round() as u64).saturating_sub(every.max(1)).max(1)
             }
         };
         b.phase = BossPhase::Sit(t, last);
-        if last > 0 && now < last + every.max(1) {
+        if now < last + every.max(1) {
             return true;
         }
         // `walker_step` is in fine cells, as the target's distance.
@@ -1075,7 +1415,11 @@ impl<W: World> Game<W> {
             self.bosses.shells.push(Shell { lump: sl, target: t, look, until: now + ((r.shell_life.max(0.0) * self.rules.tps as f32).round() as u64).max(1) });
             self.bosses.shelled += 1;
         }
-        let throw = Burst { at: (centre.0 / sc, centre.1 / sc), r: inner, fling: outer, fling_steps: steps, push: Some((t.1 - centre.1).atan2(t.0 - centre.0)), ..Burst::default() };
+        // From `MEMBER_EDGE` past `inner`: forming counts a walker's cell
+        // (floored), the fling its point, so a member on the edge was
+        // flung and, landing far off, ran home (the mortar's test, once its
+        // first throw waited on its tell).
+        let throw = Burst { at: (centre.0 / sc, centre.1 / sc), r: (inner + MEMBER_EDGE).min(outer), fling: outer, fling_steps: steps, push: Some((t.1 - centre.1).atan2(t.0 - centre.0)), ..Burst::default() };
         let out = self.world.burst(&throw, &BurstRules { fling_speed: MORTAR_FLING, ..BurstRules::default() });
         b.visited += out.flung as u64;
         self.bosses.thrown += out.flung as u64;
@@ -1092,6 +1436,406 @@ impl<W: World> Game<W> {
         }
         b.phase = BossPhase::Sit(t, now);
         true
+    }
+
+    /// **A burrower's second** (`BossRules::burrow`), going to `p` by
+    /// `aim` (its way's next point). Above ground, with more than
+    /// `BURROW_FROM` dish cells to go before `burrow_near`, it dives: it
+    /// forms again as the `burrow_hold` of itself at its leading edge (the
+    /// seed), letting the rest go as ordinary slime. Buried, the seed runs
+    /// for `aim` at `burrow` times its pace, clenched; within
+    /// `burrow_near` it rises (`Game::surface`). The lump to set, or None
+    /// to walk as before. `seed` is last second's (`Boss::seed`).
+    #[allow(clippy::too_many_arguments)]
+    fn burrow(&mut self, b: &mut Boss, seed: u32, p: (f32, f32), aim: (f32, f32), centre: (f32, f32), body: f32, strong: Lump, clench: f32, now: u64) -> Option<Lump> {
+        let r = self.rules.boss;
+        let sc = self.world.scale();
+        // Measured from the edge of the body it rises to: from the
+        // seed's own, on planet 2 a seed stalled 38 units from the squad
+        // with 14 still to go, and never rose.
+        let full = if seed > 0 { (seed as f32 / std::f32::consts::PI).sqrt() } else { body };
+        let left = (p.0 - centre.0).hypot(p.1 - centre.1) - full - r.burrow_near.max(0.0) * sc;
+        let way = (aim.0 - centre.0).hypot(aim.1 - centre.1);
+        // And at most `BURROW_MOST` seconds down, should its seed stall.
+        let long = seed > 0 && now.saturating_sub(b.dived) as f32 >= BURROW_MOST * self.rules.tps as f32;
+        // Not again for `BURROW_REST` seconds after it rose: on run
+        // 1795106014's planet 2 (the look thread's film) one rose small at
+        // its 10 s and dived again the next second.
+        let rested = b.rose == 0 || now.saturating_sub(b.rose) as f32 >= BURROW_REST * self.rules.tps as f32;
+        if b.members == 0 || way < 1e-3 || left <= 0.0 || long || (seed == 0 && (left < BURROW_FROM * sc || !rested)) {
+            return None;
+        }
+        if seed == 0 {
+            // Its leading edge: half a body on toward `aim`, as far round
+            // as holds its seed (`reach_holding`).
+            // Its members now, not its first count: from its first, a
+            // sapper shot down to a quarter rose whole (the review, 12-02).
+            let size = b.members;
+            let want = (r.burrow_hold.clamp(0.0, 1.0) * size as f32).max(1.0);
+            let k = (0.5 * body / way).min(1.0);
+            let front = (centre.0 + (aim.0 - centre.0) * k, centre.1 + (aim.1 - centre.1) * k);
+            let reach = self.reach_holding(front, (body / sc).max(1.0), want);
+            if self.lump_clash(front, 2.0 * reach, Some(b.lump)) {
+                return None;
+            }
+            self.world.form_lump(b.lump, Some((front, reach)));
+            self.bosses.dives += 1;
+            (b.seed, b.dived) = (size, now);
+        } else {
+            // Kept a knot: each second down it re-forms round its centre as
+            // far as holds its seed, dropping its stragglers. At three
+            // times its pace the seed spread from 2 to 4.6 times a packed
+            // disc's in four seconds (the look thread's film), a scatter of
+            // beads over 40 to 50 cells with nothing to shoot at.
+            let want = (r.burrow_hold.clamp(0.0, 1.0) * seed as f32).max(1.0);
+            let reach = self.reach_holding(centre, (2.0 * body / sc).max(1.0), want);
+            // Never where it would take another body's walkers (a march,
+            // a fruit, the heart, another boss): it crawls on through them.
+            if !self.lump_clash(centre, reach, Some(b.lump)) {
+                self.world.form_lump(b.lump, Some((centre, reach)));
+            }
+            b.seed = seed;
+        }
+        // Soft while down, its armour off (one blow kills a member): its
+        // knot re-forms each second, and forming heals its members' blows
+        // (`World::form_lump`), so an armoured seed could only be shot down
+        // within a second (the review, 12-02). Catching the seed is the
+        // counter; it keeps its bite.
+        Some(Lump { aim: crate::mould::larder_world::raid_cell(aim, self.world.size()), pull: r.pull, leash: clench, haste: r.haste_at(b.grade) * r.burrow.max(1.0), armour: 0, ..strong })
+    }
+
+    /// Lets go of `b`'s siphon tendril, if it has one (its shell ends
+    /// this second), and starts its rest (`BossRules::siphon_rest`).
+    fn cut_tendril(&mut self, b: &mut Boss, now: u64) {
+        if b.tendril == 0 {
+            return;
+        }
+        let tl = b.tendril as usize - 1;
+        for sh in self.bosses.shells.iter_mut().filter(|sh| sh.lump == tl) {
+            sh.until = sh.until.min(now);
+        }
+        (b.tendril, b.cut) = (0, now);
+    }
+
+    /// A boss holding still on purpose (a siphon draining, a seed
+    /// crawling): its way's stall count starts again, so `boss_stall`
+    /// does not regroup it.
+    fn hold_still(&mut self, lump: usize, centre: (f32, f32)) {
+        if let Some(w) = self.bosses.ways.iter_mut().find(|w| w.lump == lump) {
+            (w.mark, w.still) = (centre, 0);
+        }
+    }
+
+    /// Whether forming a lump of the walkers within `reach` dish cells of
+    /// `at` would take another body's: a march's, a ripening fruit's or
+    /// the heart's (`form_boss`'s rule), and with `own` another boss's or
+    /// shell's (`World::form_lump` takes every walker in its reach).
+    fn lump_clash(&self, at: (f32, f32), reach: f32, own: Option<usize>) -> bool {
+        let sc = self.world.scale();
+        let near = |c: (f32, f32), n: u32, k: f32| (c.0 - at.0).hypot(c.1 - at.1) < k * (n as f32 / std::f32::consts::PI).sqrt() + 2.0 * reach * sc;
+        let k = self.rules.raid.march_leash.max(1.0);
+        if self.raids.marching.iter().any(|m| near(m.centre, m.members, k)) || self.fruits.live.is_some_and(|f| near(f.centre, f.members, 1.0)) || self.on_heart(at, reach) {
+            return true;
+        }
+        let Some(own) = own else { return false };
+        let lumps = self.world.lumps();
+        let held = self.bosses.live.iter().map(|b| b.lump).chain(self.bosses.shells.iter().map(|sh| sh.lump));
+        held.filter(|&l| l != own).any(|l| lumps.get(l).copied().flatten().is_some_and(|(x, y, n)| near((x, y), n, 1.0)))
+    }
+
+    /// **A burrower rising** (`BossRules::burrow`): its seed takes in
+    /// the slime round it up to the size it dived at (`Boss::seed`;
+    /// `World::grow_lump_most`), out to twice that body's radius: it comes
+    /// up its old size, out of the slime by your wall, or smaller where
+    /// the slime there is thin (and is judged broken by its quorum then).
+    fn surface(&mut self, b: &mut Boss, seed: u32, centre: (f32, f32), now: u64) {
+        b.rose = now;
+        if b.members < seed {
+            let sc = self.world.scale();
+            let most = 2.0 * (seed as f32 / std::f32::consts::PI).sqrt() / sc;
+            let reach = self.reach_holding(centre, most.max(1.0), seed as f32);
+            self.world.grow_lump_most(b.lump, (centre, reach), seed - b.members);
+        }
+    }
+
+    /// **A herald's pulse** (`BossRules::herald_every`): due once its last
+    /// (`Boss::pounced`) is `herald_every` old and a soldier stands within
+    /// `herald_near`, the slime round it surges at that soldier as a
+    /// short-lived lump of its own, while another lump stays free after it.
+    fn herald(&mut self, b: &mut Boss, centre: (f32, f32), body: f32, now: u64) {
+        let r = self.rules.boss;
+        let sc = self.world.scale();
+        let tps = self.rules.tps as f32;
+        if b.pounced > 0 && ((now - b.pounced) as f32) < r.herald_every * tps {
+            return;
+        }
+        let Some(s) = self.nearest_soldier(centre) else { return };
+        let to = (self.soldiers[s].x, self.soldiers[s].y);
+        if (to.0 - centre.0).hypot(to.1 - centre.1) > body + r.herald_near.max(0.0) * sc {
+            return;
+        }
+        let free: Vec<usize> = (0..LUMPS).filter(|&l| !self.lump_taken(l)).collect();
+        let Some(&wl) = free.first().filter(|_| free.len() >= 2) else { return };
+        let room = (r.herald_take.max(0.0) * b.members as f32).round() as u32;
+        if room == 0 {
+            return;
+        }
+        // Told first (`Boss::cut`, a wanderer's tell): a second of warning
+        // before the slime round it moves; fired at once, a surge took
+        // soldiers with no sign (the review, 12-02). A tell gone stale
+        // (the soldier walked off) is told again.
+        let tps_u = self.rules.tps.max(1) as u64;
+        if b.cut <= b.pounced || now >= b.cut + 2 * tps_u {
+            b.cut = now;
+            return;
+        }
+        if now < b.cut + ((MORTAR_TELL * tps).round() as u64).max(1) {
+            return;
+        }
+        // From halfway between its edge and the soldier, not round itself:
+        // taken round the herald, a surge on planet 2 (run 1795106014, the
+        // look thread's film) had its middle 157 units from the soldier
+        // and closed 30 in 2 s, so none of it reached the squad; from
+        // halfway, on the same run its middle went 37 to 16 units from the
+        // squad in 3 s. 4 s now (`herald_for`, from 3), and a third of the
+        // herald's members (`herald_take`, from a half: that surge of 323
+        // took 3 of 4 soldiers).
+        let d = (to.0 - centre.0).hypot(to.1 - centre.1).max(1e-3);
+        let k = (body + 0.5 * (d - body).max(0.0)) / d;
+        let mid = (centre.0 + (to.0 - centre.0) * k, centre.1 + (to.1 - centre.1) * k);
+        self.world.grow_lump_most(wl, (mid, r.herald_reach.max(1.0)), room);
+        let size = self.world.size();
+        self.world.set_lump(wl, Lump { aim: crate::mould::larder_world::raid_cell(to, size), pull: r.pull, haste: r.haste_at(b.grade) * r.herald_haste.max(1.0), bite: r.bite_at(b.grade), ..Lump::default() });
+        let look = self.lump_looks()[b.lump];
+        self.bosses.shells.push(Shell { lump: wl, target: to, look, until: now + ((r.herald_for.max(0.0) * tps).round() as u64).max(1) });
+        self.bosses.surges += 1;
+        b.pounced = now;
+    }
+
+    /// **A siphon's second** (`BossRules::siphon`), on its way to its pump
+    /// at `p`: the lump to set while it stands off and drains, or None to
+    /// walk on as before.
+    #[allow(clippy::too_many_arguments)]
+    fn siphon(&mut self, b: &mut Boss, p: (f32, f32), centre: (f32, f32), body: f32, now: u64, strong: Lump, clench: f32) -> Option<Lump> {
+        let r = self.rules.boss;
+        let sc = self.world.scale();
+        let tps = self.rules.tps as u64;
+        let size = self.world.size();
+        let cell = move |q: (f32, f32)| crate::mould::larder_world::raid_cell(q, size);
+        let d = (p.0 - centre.0).hypot(p.1 - centre.1);
+        if b.tendril > 0 {
+            let tl = b.tendril as usize - 1;
+            // Counted on the pump as `leech_on` counts it: a tendril held
+            // short of a walled pump (the line's leeway) drained nothing and
+            // was never cut (the review, 12-02).
+            let near = self.leech_ring(p) + 6.0 * sc;
+            let held = self.world.lumps()[tl].filter(|l| (l.0 - p.0).hypot(l.1 - p.1) <= near).map_or(0, |l| l.2);
+            // Landed by now (a throw's flight is under a second); under
+            // `siphon_hold` it is cut.
+            if now >= b.pounced + 2 * tps && (held as f32) < r.siphon_hold.max(1.0) {
+                self.cut_tendril(b, now);
+            }
+            return Some(Lump { aim: cell(b.at), pull: 0.5 * r.pull, leash: clench, ..strong });
+        }
+        if d > body + r.siphon.max(0.0) * sc || b.members == 0 {
+            return None;
+        }
+        let ground = self.boss_ground();
+        let k = (body / d.max(1e-3)).min(1.0);
+        let edge = (centre.0 + (p.0 - centre.0) * k, centre.1 + (p.1 - centre.1) * k);
+        if !ground.as_ref().is_none_or(|(g, w, h)| line_clear(g, *w, *h, edge, p, body + 3.0 * sc)) {
+            return None;
+        }
+        // Cut lately: it walks on toward the pump, and throws again from
+        // nearer.
+        if b.cut > 0 && now < b.cut + (r.siphon_rest.max(0.0) * tps as f32).round() as u64 {
+            return None;
+        }
+        // A lump of its own while another stays free after it (the
+        // shells' rule: raids, fruits and other bosses need one).
+        let free: Vec<usize> = (0..LUMPS).filter(|&l| !self.lump_taken(l)).collect();
+        let &tl = free.first().filter(|_| free.len() >= 2)?;
+        let n = b.members.max(1) as f32;
+        let inner = self.reach_holding(centre, (body / sc).max(1.0), (1.0 - r.siphon_share.clamp(0.05, 0.9)) * n);
+        let outer = self.reach_holding(centre, (2.0 * body / sc).max(inner + 1.0), n).max(inner) + r.shell.max(0.1);
+        if self.lump_clash(centre, inner, Some(b.lump)) {
+            return None;
+        }
+        self.world.form_lump(b.lump, Some((centre, inner)));
+        self.world.grow_lump(tl, (centre, outer));
+        let ring = self.leech_ring(p);
+        // Clenched as a sitting leech is: unleashed, the CPU's tendril
+        // drifted 40 cells past its pump in 10 s (the review, 12-02).
+        self.world.set_lump(tl, Lump { aim: cell(p), pull: r.pull, leash: clench, ring, armour: r.armour_word(r.armour_at(b.grade), b.grade), bite: r.bite_at(b.grade), ..Lump::default() });
+        // Four bands, the outer flying farthest: it lands as a line from
+        // its edge to the pump, then draws onto the pump's ring.
+        let per = (self.world.walker_step() * MORTAR_FLING).max(1e-3);
+        let heading = (p.1 - centre.1).atan2(p.0 - centre.0);
+        for i in 0..4 {
+            // From `MEMBER_EDGE` past `inner`, as the mortar's throw.
+            let from = (inner + MEMBER_EDGE).min(outer);
+            let (lo, hi) = (from + (outer - from) * i as f32 / 4.0, from + (outer - from) * (i + 1) as f32 / 4.0);
+            let far = (d - body) * (i + 1) as f32 / 4.0;
+            let steps = (far / per).round().clamp(1.0, u16::MAX as f32) as u16;
+            let band = Burst { at: (centre.0 / sc, centre.1 / sc), r: lo, fling: hi, fling_steps: steps, push: Some(heading), ..Burst::default() };
+            self.world.burst(&band, &BurstRules { fling_speed: MORTAR_FLING, ..BurstRules::default() });
+        }
+        let look = self.lump_looks()[b.lump];
+        self.bosses.shells.push(Shell { lump: tl, target: p, look, until: now + ((SIPHON_MOST * tps as f32).round() as u64).max(1) });
+        self.bosses.siphons += 1;
+        (b.tendril, b.pounced, b.at, b.visited) = (tl as u8 + 1, now, centre, 1);
+        Some(Lump { aim: cell(centre), pull: 0.5 * r.pull, leash: clench, ..strong })
+    }
+
+    /// **A roller's second** (`BossRules::roll_every`): the lump to set
+    /// while it winds up or rolls, or None to hunt on as before. From the
+    /// hunt, once its last roll (`Boss::pounced`) is `roll_every` old and
+    /// its prey stands within `stage_reach` on a clear line, it winds up
+    /// (`BossPhase::Wind`): clenched where it stands, its arms turning,
+    /// for `roll_wind` seconds. Then it rolls (`BossPhase::Roll`) for a
+    /// point through where its prey stood then and `roll_past` dish cells
+    /// on, at `roll_haste` x its pace, till it gets there or `roll_for`
+    /// seconds pass. Its arms turn at the one rate they always do (a
+    /// faster turn jumped them round, `BossRules::spin_near`).
+    fn roll(&mut self, b: &mut Boss, centre: (f32, f32), body: f32, now: u64, strong: Lump, clench: f32) -> Option<Lump> {
+        let r = self.rules.boss;
+        let tps = self.rules.tps as f32;
+        let sc = self.world.scale();
+        let size = self.world.size();
+        let cell = move |p: (f32, f32)| crate::mould::larder_world::raid_cell(p, size);
+        let way = if b.lump.is_multiple_of(2) { 1.0 } else { -1.0 };
+        let spin = way * r.spin * std::f32::consts::TAU / (tps * self.world.fine_steps().max(1) as f32);
+        // On its own leash, not clenched: clenched and turning, a roll on
+        // the CPU test world made 1 to 3 cells a second against its hunt's 7.
+        let leash = r.leash_at(r.leash, b.grade);
+        // Its arms still while it rolls: turning, a body of 1,245 on planet
+        // 2 rolled 3 to 4 units a second, slower than it hunts (6 to 14).
+        let rolling = |to: (f32, f32)| Lump { aim: cell(to), pull: r.pull * r.lunge_pull.max(1.0), leash, haste: r.haste_at(b.grade) * r.roll_haste.max(1.0), ..strong };
+        match b.phase {
+            BossPhase::Wind(since) => {
+                if (now - since) as f32 / tps < r.roll_wind {
+                    return Some(Lump { aim: cell(centre), leash: clench, spin, ..strong });
+                }
+                let (dx, dy) = (b.at.0 - centre.0, b.at.1 - centre.1);
+                let d = dx.hypot(dy).max(1e-3);
+                let on = body + r.roll_past.max(0.0) * sc;
+                // Past its prey as far as the ground stays open (rock, water,
+                // walls): pressed into rock, a roll spent the rest of its
+                // `roll_for` there (the review, 12-02).
+                let past = |f: f32| ((b.at.0 + dx / d * on * f).clamp(0.0, size.0 as f32 - 1.0), (b.at.1 + dy / d * on * f).clamp(0.0, size.1 as f32 - 1.0));
+                let ground = self.boss_ground();
+                let to = [1.0, 0.5, 0.0].into_iter().map(past).find(|&q| ground.as_ref().is_none_or(|(g, w, h)| line_clear(g, *w, *h, b.at, q, 0.0))).unwrap_or(b.at);
+                b.phase = BossPhase::Roll(to, now + ((r.roll_for.max(0.0) * tps).round() as u64).max(1));
+                b.pounced = now;
+                self.bosses.rolls += 1;
+                Some(rolling(to))
+            }
+            BossPhase::Roll(to, until) if now < until && (to.0 - centre.0).hypot(to.1 - centre.1) > body => Some(rolling(to)),
+            BossPhase::Roll(..) => {
+                b.phase = BossPhase::Hunt(None);
+                None
+            }
+            BossPhase::Hunt(Some(s)) if s < self.soldiers.len() && self.soldiers[s].alive => {
+                let p = (self.soldiers[s].x, self.soldiers[s].y);
+                let ready = b.pounced == 0 || (now - b.pounced) as f32 / tps >= r.roll_every;
+                let d = (p.0 - centre.0).hypot(p.1 - centre.1);
+                if !ready || d > self.stage_reach(body) {
+                    return None;
+                }
+                // A clear line, as a pounce's: a roll into rock tears the
+                // body apart along it (`BossRules::spin_haste`).
+                let ground = self.boss_ground();
+                let k = (body / d.max(1e-3)).min(1.0);
+                let edge = (centre.0 + (p.0 - centre.0) * k, centre.1 + (p.1 - centre.1) * k);
+                if !ground.as_ref().is_none_or(|(g, w, h)| line_clear(g, *w, *h, edge, p, body + 3.0 * sc)) {
+                    return None;
+                }
+                b.at = p;
+                b.phase = BossPhase::Wind(now);
+                Some(Lump { aim: cell(centre), leash: clench, spin, ..strong })
+            }
+            _ => None,
+        }
+    }
+
+    /// How near its prey a runner's fight starts (fine cells; its body's
+    /// radius `body`): `BossRules::stage` dish cells past the guns' reach
+    /// and the panic margin, past its own edge.
+    fn stage_reach(&self, body: f32) -> f32 {
+        let r = self.rules.boss;
+        body + (self.gun_range_max() + self.rules.panic_margin.max(0.0) + r.stage.max(0.0)) * self.world.scale()
+    }
+
+    /// **A pouncer's second** (`BossRules::pounce_every`, 2026-12-02): the
+    /// lump to set while it crouches or flies, or None to hunt on as
+    /// before. From the hunt, once its last pounce is `pounce_every` old
+    /// and its prey stands within `stage_reach` on a clear line, it
+    /// crouches (`BossPhase::Crouch`): clenched where it stands, on
+    /// `clench`'s leash, for `crouch` seconds. Then it leaps at where its
+    /// prey stands now: its whole body, out to as far round as holds its
+    /// members, is pushed that way as one (`squad::Burst::push`, the
+    /// mortar's throw) for the steps that carry it there, and it flies
+    /// (`BossPhase::Leap`) aimed at that spot, landing as itself, with its
+    /// armour and bite. The crouch is the squad's moment to move: it lands
+    /// where its prey was.
+    fn pounce(&mut self, b: &mut Boss, centre: (f32, f32), body: f32, now: u64, strong: Lump, clench: f32) -> Option<Lump> {
+        let r = self.rules.boss;
+        let tps = self.rules.tps as f32;
+        let sc = self.world.scale();
+        let size = self.world.size();
+        let cell = move |p: (f32, f32)| crate::mould::larder_world::raid_cell(p, size);
+        let crouched = Lump { aim: cell(centre), leash: clench, ..strong };
+        match b.phase {
+            BossPhase::Crouch(since) => {
+                if (now - since) as f32 / tps < r.crouch {
+                    return Some(crouched);
+                }
+                let to = b.at;
+                let d = (to.0 - centre.0).hypot(to.1 - centre.1);
+                let per = (self.world.walker_step() * r.pounce_fling.max(0.1)).max(1e-3);
+                let steps = (d / per).round().clamp(1.0, u16::MAX as f32) as u16;
+                let n = b.members.max(1) as f32;
+                let all = self.reach_holding(centre, (2.0 * body / sc).max(1.0), n) + 1.0;
+                let leap = Burst { at: (centre.0 / sc, centre.1 / sc), r: 0.0, fling: all, fling_steps: steps, push: Some((to.1 - centre.1).atan2(to.0 - centre.0)), ..Burst::default() };
+                let out = self.world.burst(&leap, &BurstRules { fling_speed: r.pounce_fling.max(0.1), ..BurstRules::default() });
+                self.bosses.pounces += 1;
+                let flight = (steps as u64).div_ceil(self.world.fine_steps().max(1) as u64);
+                b.phase = BossPhase::Leap(to, now + flight + LEAP_SETTLE);
+                b.pounced = now;
+                let _ = out;
+                Some(Lump { aim: cell(to), pull: r.pull, leash: clench, ..strong })
+            }
+            BossPhase::Leap(to, until) if now < until => Some(Lump { aim: cell(to), pull: r.pull, leash: clench, ..strong }),
+            BossPhase::Leap(..) => {
+                b.phase = BossPhase::Hunt(None);
+                None
+            }
+            BossPhase::Hunt(Some(s)) if s < self.soldiers.len() && self.soldiers[s].alive => {
+                let p = (self.soldiers[s].x, self.soldiers[s].y);
+                let ready = b.pounced == 0 || (now - b.pounced) as f32 / tps >= r.pounce_every;
+                let d = (p.0 - centre.0).hypot(p.1 - centre.1);
+                if !ready || d > self.stage_reach(body) {
+                    return None;
+                }
+                // A clear line from its edge to the prey's: a thrown walker
+                // that meets rock or a wall lands there (the mortar's
+                // first throws). Its own centre may sit on the slime's
+                // crust, and its prey by a building, so both ends are let
+                // off by a body and three dish cells, as `boss_steer`'s.
+                let ground = self.boss_ground();
+                let k = (body / d.max(1e-3)).min(1.0);
+                let edge = (centre.0 + (p.0 - centre.0) * k, centre.1 + (p.1 - centre.1) * k);
+                if !ground.as_ref().is_none_or(|(g, w, h)| line_clear(g, *w, *h, edge, p, body + 3.0 * sc)) {
+                    return None;
+                }
+                // Where it will land: the prey's spot as it crouches, kept
+                // in `at` (a hunter's `at` is only where it formed).
+                b.at = p;
+                b.phase = BossPhase::Crouch(now);
+                Some(crouched)
+            }
+            _ => None,
+        }
     }
 
     /// **Where the mini-boss on `lump` steers for, going to `to`** (fine
@@ -1202,7 +1946,10 @@ impl<W: World> Game<W> {
         let near = self.soldiers.iter().any(|s| s.alive && (s.x - centre.0).hypot(s.y - centre.1) < fight);
         // A regroup takes every walker in its reach, so never on the heart
         // (as `form_boss`).
-        if self.bosses.ways[i].still >= STALL && !near && !self.on_heart(lead, (3.0 * body / sc).max(1.0)) {
+        // Sooner with `front` (2026-12-02): in the owner's logs since 11-26
+        // his leeches stood still half their walk, sappers a third.
+        let stall = if self.rules.boss.front > 0.0 { STALL_FRONT } else { STALL };
+        if self.bosses.ways[i].still >= stall && !near && !self.on_heart(lead, (3.0 * body / sc).max(1.0)) {
             // As far round as holds no more walkers than it has: forming
             // takes every walker in reach, and in a thick body a first cut
             // at one and a half radii took in the slime round it (a hunter
@@ -1294,7 +2041,7 @@ impl<W: World> Game<W> {
         // none at all: no pump or wall stood within 180 units of a knot.
         let now = self.world.ticks();
         let r = self.rules.boss;
-        let mut b = Boss { lump: 0, born: now, at, cause, phase: BossPhase::Gather, first: 0, members: 0, centre: at, grade: 0.0, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0 };
+        let mut b = Boss { lump: 0, born: now, at, cause, phase: BossPhase::Gather, first: 0, members: 0, centre: at, grade: 0.0, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0 };
         b.kind = self.pick_kind(&b);
         let mut at = at;
         // A mortar likewise takes the crowded knot nearest the player's
@@ -1309,16 +2056,8 @@ impl<W: World> Game<W> {
         // Never on a march (`RaidRules::march`): a lump forming takes every
         // walker in its reach from its lump, and a march is both a crowded
         // knot and a part away from food.
-        let sc = self.world.scale();
-        let on = |m: &super::March| (m.centre.0 - at.0).hypot(m.centre.1 - at.1) < self.rules.raid.march_leash.max(1.0) * (m.members as f32 / std::f32::consts::PI).sqrt() + 2.0 * reach * sc;
-        if self.raids.marching.iter().any(on) {
-            return false;
-        }
         // Nor on a ripening fruit (`fruit.rs`, 2026-11-20), for the same
         // reason.
-        if self.fruits.live.is_some_and(|f| (f.centre.0 - at.0).hypot(f.centre.1 - at.1) < (f.members as f32 / std::f32::consts::PI).sqrt() + 2.0 * reach * sc) {
-            return false;
-        }
         // Nor on the heart (the origin or the last stand's, 11-24): on
         // planet 7 map C the crowd's top was the packed heart, and a Crowd
         // wanderer formed there at 58 s took 954 of its 1,575 members
@@ -1326,7 +2065,7 @@ impl<W: World> Game<W> {
         // at 59 s with no shot fired. Kept out of the engine, where a
         // lump that never took another's members also stopped a mortar
         // taking its thrown members back (the CPU's mortar test).
-        if self.on_heart(at, reach) {
+        if self.lump_clash(at, reach, None) {
             return false;
         }
         // A lump no boss, march or fruit holds.
@@ -1654,9 +2393,20 @@ impl<W: World> Game<W> {
         }
     }
 
+    /// Or a siphon whose tendril holds `siphon_hold` walkers with its
+    /// centre within the pump's ring and six dish cells.
     pub fn leech_on(&self, k: usize) -> Option<usize> {
         let at = self.buildings.get(k)?.at;
-        self.bosses.live.iter().position(|b| b.kind == BossKind::Leech && matches!(b.phase, BossPhase::Sit(p, _) if (p.0 - at.0).hypot(p.1 - at.1) < 1.0))
+        let sat = self.bosses.live.iter().position(|b| b.kind == BossKind::Leech && matches!(b.phase, BossPhase::Sit(p, _) if (p.0 - at.0).hypot(p.1 - at.1) < 1.0));
+        sat.or_else(|| {
+            let lumps = self.world.lumps();
+            let near = self.leech_ring(at) + 6.0 * self.world.scale();
+            self.bosses.live.iter().position(|b| {
+                b.tendril > 0
+                    && self.bosses.shells.iter().any(|sh| sh.lump + 1 == b.tendril as usize && (sh.target.0 - at.0).hypot(sh.target.1 - at.1) < 1.0)
+                    && lumps[b.tendril as usize - 1].is_some_and(|(x, y, n)| n as f32 >= self.rules.boss.siphon_hold.max(1.0) && (x - at.0).hypot(y - at.1) <= near)
+            })
+        })
     }
 
     /// The mould grid at a dish cell a square (`World::mould_grid`) with
@@ -1694,6 +2444,10 @@ impl<W: World> Game<W> {
         // A full square: a walker on each of its fine cells.
         let full = ((2 * q + 1) * (2 * q + 1) * bin * bin) as f32;
         let floor = (r.crowd.clamp(0.0, 1.0) * full).ceil() as u64;
+        // Thinner at the front (`BossRules::front_crowd`): the least any
+        // square may hold, checked again by its distance below.
+        let front = r.front > 0.0;
+        let floor_lo = if front { (r.crowd.clamp(0.0, 1.0) * r.front_crowd.clamp(0.0, 1.0) * full).ceil() as u64 } else { floor };
         let mut sums: Vec<(usize, u64)> = Vec::new();
         for y in q..gh.saturating_sub(q) {
             for x in q..gw.saturating_sub(q) {
@@ -1701,7 +2455,7 @@ impl<W: World> Game<W> {
                     continue;
                 }
                 let b = boxed(x, y);
-                if b < floor.max(1) {
+                if b < floor_lo.max(1) {
                     continue;
                 }
                 let p = ((x as f32 + 0.5) * bin as f32, (y as f32 + 0.5) * bin as f32);
@@ -1745,7 +2499,19 @@ impl<W: World> Game<W> {
                     return 0.0;
                 }
                 let d = mine_here.nearest(at(i)) / sc;
-                let w = if r.near > 0.0 && d.is_finite() { 1.0 / (1.0 + (d / r.near).powi(2)) } else { 1.0 };
+                let w = if front && d.is_finite() {
+                    // Past the guns' reach of the nearest thing, in fronts.
+                    let past = ((d - fight / sc) / r.front).max(0.0);
+                    let need = r.crowd.clamp(0.0, 1.0) * (r.front_crowd.clamp(0.0, 1.0) + (1.0 - r.front_crowd.clamp(0.0, 1.0)) * past.min(1.0));
+                    if (b as f32) < need * full {
+                        return 0.0;
+                    }
+                    1.0 / (1.0 + past.powi(4))
+                } else if r.near > 0.0 && d.is_finite() {
+                    1.0 / (1.0 + (d / r.near).powi(2))
+                } else {
+                    1.0
+                };
                 b as f64 * w as f64
             })
             .collect();
@@ -1861,12 +2627,15 @@ impl<W: World> Game<W> {
     /// bits 4-7 its strength grade 0-15 (`Boss::grade`), bit 8 set while it
     /// fades after breaking up (`BossRules::fade`) and bits 9-15 how far
     /// through the fade, 0 to 127 (from the game's ticks, so it moves a
-    /// frame at a time).
+    /// frame at a time); with bit 8 clear, bits 9-15 are its move
+    /// (`move_bits`).
     pub fn lump_looks(&self) -> [u16; LUMPS] {
         let mut out = [0u16; LUMPS];
         let word = |b: &Boss| b.kind as u16 | (!matches!(b.phase, BossPhase::Gather) as u16) << 3 | ((b.grade.clamp(0.0, 1.0) * 15.0).round() as u16) << 4;
+        let now = self.world.ticks();
+        let tps = self.rules.tps as f32;
         for b in &self.bosses.live {
-            out[b.lump] = word(b);
+            out[b.lump] = word(b) | self.move_bits(b, now, tps);
         }
         for sh in &self.bosses.shells {
             out[sh.lump] = sh.look;
@@ -1877,6 +2646,46 @@ impl<W: World> Game<W> {
             out[b.lump] = word(b) | 1 << 8 | ((gone * 127.0).round() as u16) << 9;
         }
         out
+    }
+
+    /// **What a live one is doing, for the view** (2026-12-02, the look
+    /// thread's ask: each kind's tell and attack must read): `lump_looks`
+    /// bits 9-10 its move, 0 none (walking, sitting), 1 its tell (a
+    /// pouncer's crouch, a burrower's first second risen, a roller's wind-up,
+    /// a mortar's last second before a throw), 2 its attack (a pouncer in
+    /// the air, a roller rolling, a herald's first second after a pulse), 3 buried (a burrower's seed), and bits 11-15 how far through it, 0 to 31.
+    /// Only while bit 8 (fading) is clear; a fade keeps bits 9-15.
+    fn move_bits(&self, b: &Boss, now: u64, tps: f32) -> u16 {
+        let r = self.rules.boss;
+        let (mv, k) = match b.phase {
+            BossPhase::Crouch(since) => (1u16, now.saturating_sub(since) as f32 / (r.crouch.max(1e-3) * tps)),
+            // Over the flight alone (the look thread, 12-02: a height of
+            // sin(pi x progress) over flight and settle peaked after it
+            // had landed); held at 31 while it settles.
+            BossPhase::Leap(_, until) => (2, now.saturating_sub(b.pounced) as f32 / until.saturating_sub(b.pounced + LEAP_SETTLE).max(1) as f32),
+            BossPhase::Wind(since) => (1, now.saturating_sub(since) as f32 / (r.roll_wind.max(1e-3) * tps)),
+            BossPhase::Roll(_, until) => (2, now.saturating_sub(b.pounced) as f32 / until.saturating_sub(b.pounced).max(1) as f32),
+            // A mortar's last `MORTAR_TELL` seconds before a throw.
+            BossPhase::Sit(_, last) if b.kind == BossKind::Mortar && last > 0 => {
+                let next = last + ((r.lob_every.max(0.0) * tps).round() as u64).max(1);
+                let tell = (MORTAR_TELL * tps).round() as u64;
+                match now + tell >= next && now < next {
+                    true => (1, (now + tell - next) as f32 / tell.max(1) as f32),
+                    false => return 0,
+                }
+            }
+            _ if b.seed > 0 => (3, 0.0),
+            // A herald's tell: the second before its pulse.
+            _ if b.kind == BossKind::Wanderer && r.herald_every > 0.0 && b.cut > b.pounced && now < b.cut + tps as u64 => (1, now.saturating_sub(b.cut) as f32 / tps.max(1.0)),
+            // A herald's pulse: its first second after (the slime round it
+            // surging, `Game::herald`).
+            _ if b.kind == BossKind::Wanderer && r.herald_every > 0.0 && b.pounced > 0 && now < b.pounced + tps as u64 => (2, now.saturating_sub(b.pounced) as f32 / tps.max(1.0)),
+            // A burrower rising: its first second up (its body regrows
+            // round it over that second).
+            _ if b.rose > 0 && now < b.rose + tps as u64 => (1, now.saturating_sub(b.rose) as f32 / tps.max(1.0)),
+            _ => return 0,
+        };
+        mv << 9 | ((k.clamp(0.0, 1.0) * 31.0).round() as u16) << 11
     }
 
     /// Late in the planet (`BossRules::late`): the slime under that share

@@ -17,7 +17,7 @@ seed by off-policy value: among held-out explored rows, the mean outcome
 where the drawn posture is the model's pick against where it is the rule's
 pick (both unbiased, the draw being uniform).
 
-    python3 -I research/posture-value/fit.py DIR... [--won] [--hold SEED] [--out FILE]
+    python3 -I research/posture-value/fit.py DIR... [--won | --value OBS_DIR] [--hold SEED] [--out FILE]
 """
 import csv, glob, math, os, sys
 import numpy as np
@@ -30,6 +30,26 @@ H = int(os.environ.get("FIT_H", 12))  # thoughts (12: 60 s); FIT_H to try others
 # 60 s slime change of round one moved the bot's postures little and won
 # nothing on curve 86b8401d, 58-58).
 WON = "--won" in sys.argv
+# `--value DIR` (12-02): the outcome is the change in P(won) - P(lost) over
+# the H thoughts (research/drills/learn.py `value_model`, fitted on DIR's
+# whole games), and at a game's end the outcome itself (won 1, lost -1,
+# open 0) less the start's value. The slime's 60 s change (round one) paid
+# the commander for attacking: on the food-sized slime (#1052), which
+# regrows what the squad kills, it spent 69% of its time in Attack (75% in
+# the games it lost) and won 3 or 4 of 34 capped games on steps 5-8.
+VALUE = sys.argv[sys.argv.index("--value") + 1] if "--value" in sys.argv else None
+_V = None
+
+
+def value(r):
+    global _V
+    if _V is None:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "drills"))
+        from learn import value_model
+        _V = value_model(VALUE)
+        if _V is None:
+            sys.exit(f"--value {VALUE}: no whole games with both outcomes there")
+    return _V(r)
 
 
 def slog(v):
@@ -60,7 +80,11 @@ def load(d):
             if r["explored"] != "1" and r["rule"] == r["posture"] and float(r["prob"]) >= 0.999:
                 continue  # unsettled: not a choice point
             m0 = float(r["mould"])
-            if WON:
+            if VALUE:
+                last = rows[-1]
+                end = 1.0 if last["won"] == "1" else (-1.0 if float(last.get("end") or 600) < 599 else 0.0)
+                y = (value(rows[i + H]) if i + H < len(rows) else end) - value(r)
+            elif WON:
                 y = 1.0 if r["won"] == "1" else 0.0
             elif i + H < len(rows):
                 y = -math.log((float(rows[i + H]["mould"]) + 100) / (m0 + 100))
@@ -76,7 +100,10 @@ def ridge(X, y, lam):
 
 
 def main(a):
-    rows = [r for d in a if os.path.isdir(d) for r in load(d)]
+    # The data folders: every argument but the options and their values
+    # (the --value folder is data only when also given on its own).
+    dirs = [d for i, d in enumerate(a) if not d.startswith("--") and (i == 0 or a[i - 1] not in ("--value", "--hold", "--out"))]
+    rows = [r for d in dirs if os.path.isdir(d) for r in load(d)]
     seeds = sorted({r[0] for r in rows})
     holds = [int(a[a.index("--hold") + 1])] if "--hold" in a else seeds
     ex = [r for r in rows if r[3] and r[2] < 5 and r[1] < 5]

@@ -134,6 +134,12 @@ $ArmDials = @{
     # from, the rules (not the learned picks) choosing the rest. Run on
     # fresh seeds (4 and up) with LARDER_OBS set.
     "explore2"  = "shelf=0,learn=0,explore=0.3"
+    # The bot thread (12-02): the run plan as it is (its kit, its learned
+    # postures) with 3 in 10 settled thoughts drawn at random, to relearn
+    # the postures on the food-sized slime (#1052), where the slime regrows
+    # what the squad kills. Scott 12-02 14:00Z: the harder slime stays,
+    # the bot has to get better at it. Run with LARDER_OBS set.
+    "explore3"  = "explore=0.3"
     # The bot thread (11-30): the run plan without keep distance (edge).
     "noedge"    = "edge=0"
     # The bot thread (12-01): without the front, and with the old wall-in
@@ -143,8 +149,36 @@ $ArmDials = @{
     "wallin"    = "wallin=8"
     "choke3"    = "choke=0.3"
     "nobunker"  = "bunker=0"
-    # The bot thread (12-01): the learned mover on (strat/mover.rs).
-    "mover"     = "mover=0.02"
+    # The bot thread (12-02): the learned mover on (strat/mover.rs); off in
+    # the plan since it lost the squad in 53 of 61 capped games (27 without).
+    "mover"     = "mover=0.01"
+    # The bot thread (12-02): the refit mover (with moves4's states) at a
+    # higher margin, firing on about a third to half of its moments
+    # instead of 85%.
+    "mover3"    = "mover=0.03"
+    # The springs lab (12-02): is the food-sized slime (#1052, K 1.5 in
+    # #1055) why the bot got weaker between e871c8d3 and 8b88a6d6? The run
+    # plan without the mover (as `main` from #1079 on), on the counted size
+    # limit (the counted_ceiling switch's "counted") or on food at K 1; the
+    # game keys are in $ArmKeys below.
+    "counted"   = "mover=0"
+    "food1"     = "mover=0"
+    # The springs lab (12-02): its fix candidate, hunger on food springs
+    # (births capped at what the held crystals feed, upkeep raised over it).
+    # Needs a build with spring_hunger (lab branch at 738ad6b4c).
+    "hunger"    = "mover=0"
+    # The same at K 1, where its food line meets the counted ceiling before
+    # that one's roof (at K 1.5 the line sat over a cut slime, so hunger
+    # never bit: steps 5-8 on 738ad6b4c played as main).
+    "hunger1"   = "mover=0"
+}
+# Arms that also set game keys (`gpu::set`, as on the game's command line),
+# after league= and decided=.
+$ArmKeys = @{
+    "counted" = "spring_auto=0"
+    "food1"   = "spring_auto=1"
+    "hunger"  = "spring_hunger=1"
+    "hunger1" = "spring_hunger=1 spring_auto=1"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{
@@ -220,6 +254,7 @@ foreach ($seed in $Seeds) {
                 $p = PlanOf $arm
                 $cmd = "league=${step}:${seed}:${Secs}:${pip}"
                 if ($Decided) { $cmd += " decided=$Decided" }
+                if ($ArmKeys.ContainsKey($arm)) { $cmd += " $($ArmKeys[$arm])" }
                 if ($DryRun) { "dry: $key :: $exe $cmd plan=$p"; continue }
                 $todo.Enqueue(@{ arm = $arm; step = $step; seed = $seed; pip = $pip; cmd = $cmd; plan = $p })
             }

@@ -1,0 +1,57 @@
+# The move drill's queue (.github/workflows/drills.yml): one game a line,
+# `STEP:SEED:PIP [KEY=VALUE ...]` (keys: research/drills/moves.sh's MOVES,
+# SECS, AT, REPS, and H for the horizon, 60). A pull request that changes
+# this file runs every line, one job a game, about two runner hours a late
+# game on Mesa. A step with no such game just prints no rows.
+#
+# 12-01 moves2: steps 5-8, seeds 3-6, every pip, 48 games, about 240
+# moments of the plan against 9 forced moves (level 3's first mover; the
+# PC's driver is paused until 12-04).
+5:3:hard
+5:3:fair
+5:3:safe
+6:3:hard
+6:3:fair
+6:3:safe
+7:3:hard
+7:3:fair
+7:3:safe
+8:3:hard
+8:3:fair
+8:3:safe
+5:4:hard
+5:4:fair
+5:4:safe
+6:4:hard
+6:4:fair
+6:4:safe
+7:4:hard
+7:4:fair
+7:4:safe
+8:4:hard
+8:4:fair
+8:4:safe
+5:5:hard
+5:5:fair
+5:5:safe
+6:5:hard
+6:5:fair
+6:5:safe
+7:5:hard
+7:5:fair
+7:5:safe
+8:5:hard
+8:5:fair
+8:5:safe
+5:6:hard
+5:6:fair
+5:6:safe
+6:6:hard
+6:6:fair
+6:6:safe
+7:6:hard
+7:6:fair
+7:6:safe
+8:6:hard
+8:6:fair
+8:6:safe

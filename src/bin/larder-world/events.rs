@@ -48,6 +48,10 @@ impl ApplicationHandler for App {
         canvas.ui = UiSize { user: ui_user(), dpi: window.scale_factor() as f32 };
         self.canvas = Some(canvas);
         self.canvas_pass = Some(CanvasPass::new(pixels.device(), pixels.queue()));
+        // The field notes' own pictures (discovery 2), for the Record page.
+        if let Some(cp) = self.canvas_pass.as_ref() {
+            super::field_notes::load_pictures(cp);
+        }
         self.blit = Some(blit::Blit::new(pixels.device(), pixels.render_texture_format()));
         self.gpu = Some((pixels.device().clone(), pixels.queue().clone()));
         self.pixels = Some(pixels);
@@ -133,6 +137,10 @@ impl ApplicationHandler for App {
                 if pressed && !event.repeat && !self.in_menu() && self.viewer_key(code) {
                     return;
                 }
+                // The gun range's F5, F6 and F7 (`rangebox.rs`).
+                if pressed && !event.repeat && !self.in_menu() && self.range_key(code) {
+                    return;
+                }
                 // The start menu takes every key while it is up.
                 if self.in_menu() {
                     let repeat = event.repeat && !matches!(code, KeyCode::ArrowUp | KeyCode::ArrowDown);
@@ -199,6 +207,8 @@ impl ApplicationHandler for App {
                 // Over the slime viewer's panel the world and HUD see no
                 // cursor (`viewer.rs`).
                 let at = if self.viewer_moved(Some(at)) { None } else { Some(at) };
+                // And over the gun range's.
+                let at = if at.is_some_and(|p| self.range_moved(Some(p))) { None } else { at };
                 self.hud.moved(at);
                 self.controls.moved(at, &mut self.camera, mm);
             }
@@ -228,7 +238,7 @@ impl ApplicationHandler for App {
                     }
                     return;
                 }
-                if self.viewer_wheel(notches) || self.move_wheel(notches) || self.split_wheel(notches) || self.squad_wheel(notches) || self.squad_zoom(notches) {
+                if self.viewer_wheel(notches) || self.range_wheel(notches) || self.move_wheel(notches) || self.split_wheel(notches) || self.squad_wheel(notches) || self.squad_zoom(notches) {
                     return;
                 }
                 self.controls.wheel(notches, &mut self.camera);
@@ -254,7 +264,7 @@ impl ApplicationHandler for App {
                 if down {
                     self.intro_pressed();
                 }
-                if self.viewer_button(b, down) {
+                if self.viewer_button(b, down) || self.range_button(b, down) {
                     return;
                 }
                 let (took, events) = self.hud.button(b, down, &self.camera, self.shift);

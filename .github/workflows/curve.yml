@@ -84,7 +84,7 @@ jobs:
             nocounter) echo "counter=0";;
             think) echo "think=1";;
             think2) echo "think=2";;
-            mover) echo "mover=0.02";;
+            mover) echo "mover=0.01";;
             *) echo "no arm $1" >&2; exit 1;; esac; }
           for pip in $PIPS; do
             for arm in $ARMS; do

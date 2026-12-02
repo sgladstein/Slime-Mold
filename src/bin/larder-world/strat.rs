@@ -423,8 +423,9 @@ pub(super) struct Plan {
     /// beats the plan's own walk by this margin in the drill's units (the
     /// change in the chance of winning the planet a minute on;
     /// `strat/mover.rs`). 0 (the default, and the run plan's): off. The
-    /// first fit (40 moments) lost to the plan held out, 8 moments better
-    /// and 17 worse; it goes in the run plan when a fit beats it.
+    /// pooled fit beat the plan held out by game in the drill (180 moments
+    /// better, 116 worse of 354), but on in whole games (0.01, the capped
+    /// curve 8b88a6d6) the squad was wiped in 53 of 61 against 27 of 61.
     pub mover: f32,
     /// **Wall the choke** (11-30, the bot review's first hole; the owner's
     /// opening: a wall across the gap between his crystals and the slime in

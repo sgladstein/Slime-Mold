@@ -140,6 +140,12 @@ fn path_of(r: &Run, at: f32, suffix: &str) -> Result<String, String> {
 
 /// Seconds between the rewind's saves in memory.
 pub(super) const REWIND_EVERY: f32 = 15.0;
+/// The game second of the rewind's first save. The plan's memory starts
+/// fresh on every turn under a second (`strat::turn`), so a branch from an
+/// earlier save lost its alternative's dials and forced posture on its
+/// first turn (12-01: 7-1-hard's 0 s rewind save refused `force=fallback`,
+/// its memory still the default plan with no commander).
+const REWIND_FIRST: f32 = 2.0;
 /// A disaster: the squad at or under this share of the most it held in
 /// the last `rewind=` seconds.
 const DISASTER: f32 = 0.6;
@@ -185,7 +191,7 @@ impl Rewind {
             self.alive.push((now, alive));
             self.alive.retain(|a| now - a.0 <= self.secs);
         }
-        if self.kept.last().is_none_or(|k| now - k.0 >= REWIND_EVERY) {
+        if now >= REWIND_FIRST && self.kept.last().is_none_or(|k| now - k.0 >= REWIND_EVERY) {
             let (at, bytes, _) = moment(app, r, spec, last_sec)?;
             self.kept.push((at, bytes));
             let keep = self.secs + REWIND_EVERY;

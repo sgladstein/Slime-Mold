@@ -271,6 +271,9 @@ pub(super) fn key_card(squads: bool) -> Vec<(String, String)> {
             ("Esc".into(), "Cancel placing, or the menu".into()),
             ("F1 or ?".into(), "The key card".into()),
             ("Ctrl + / Ctrl -".into(), "Bigger or smaller UI and text (saved)".into()),
+            // The gun range's own keys (the review, 2026-12-02: the card
+            // did not list them), one line so the list keeps its pages.
+            ("F5 / F8 / F6 / F7".into(), "Gun range: a 20 s Trial, or on 5 seeds; pin as A; a fresh box".into()),
         ];
         let tools = at(&more, "Building and tools");
         let mut more = more;
@@ -536,7 +539,7 @@ pub(super) fn shop_of(r: &Run) -> Shop {
                 _ => None,
             };
             if let Some((t, cards)) = design {
-                s.dps = Some(slime_mould::mould::dps::turret_estimate(&t, &cards, &rules, &rr));
+                s.dps = Some(slime_mould::mould::dps::Dps { stand: slime_mould::mould::dps::turret_estimate(&t, &cards, &rules, &rr, r.depth), close: None });
             }
             s.stats = after.map_or(Vec::new(), |a| profile_bars(&a.0));
             match row.face {
@@ -641,7 +644,9 @@ pub(super) fn shop_of(r: &Run) -> Shop {
     Shop {
         loadouts,
         new_loadout: row_of(Pick::NewLoadout),
-        heading: if r.range {
+        heading: if r.from_shop {
+            "The gun range: your gear and the shop's offers, free to try".into()
+        } else if r.range {
             "The gun range".into()
         } else if r.endless {
             format!("Endless: {} wave{} held", r.waves_held, if r.waves_held == 1 { "" } else { "s" })
@@ -654,6 +659,10 @@ pub(super) fn shop_of(r: &Run) -> Shop {
         slots: gun.slots,
         budget: (slime_mould::mould::rounds::cost(&r.gun()), gun.budget),
         range: r.range,
+        from_shop: r.from_shop,
+        // A run's shop between planets opens the range on its offers; not
+        // the loadout panel on a planet, nor the endless mode's.
+        to_range: !r.range && !r.endless && !r.field && !r.over,
         turrets: r.editing_turrets(),
         bench: {
             let gun = r.gun_of(r.editing).map_or_else(|| "no gun: the turrets' rack, a squad fires the plain rifle".to_string(), |g| draw::capital(&g.title()));
@@ -678,6 +687,9 @@ pub(super) fn shop_of(r: &Run) -> Shop {
             .collect(),
         plain_shot,
         was: None,
+        // Filled in each frame by the hidden test fight (`testfight.rs`).
+        test: None,
+        test_was: None,
     }
 }
 
@@ -693,11 +705,18 @@ pub(super) struct Trial {
     /// The offer it is.
     k: usize,
     card: rounds::Card,
-    run: Run,
+    pub(super) run: Run,
     /// The player's own cards it was dropped over (`Run::swap_in`), each
     /// with its slot: put back when the trial ends, so trying a card on
     /// a full gun leaves the gun as it was.
     out: Vec<(rounds::Card, usize)>,
+}
+
+impl Trial {
+    /// The run with the card on (the hidden test fight's, `testfight.rs`).
+    pub(super) fn run(&self) -> &Run {
+        &self.run
+    }
 }
 
 /// The shop page for run `r`, with the card tried on if there is one:
@@ -882,15 +901,18 @@ fn profile_with(r: &Run, cards: &[rounds::Card]) -> Option<Profile> {
     let mut rules = Rules::default();
     r.rules(&mut rules);
     let rr = RoundRules { budget: r.budget(), ..RoundRules::default() };
-    let mut p = slime_mould::mould::dps::profile(&gun, cards, &rules, &rr);
+    // The dials fitted for the planet the shop's picks are for (12-01).
+    let mut p = slime_mould::mould::dps::profile(&gun, cards, &rules, &rr, r.depth);
     // A turret design's loadout (11-28): its damage a second and its rate
     // as the design fires them (`dps::turret_estimate`), so the slots'
     // "est. DPS a turret" agrees with the turrets' table (it read the
     // rifle's: a Mortar 8.6 over a table's 3.2). Its reach as it fires.
     if let Some(t) = r.loadouts.get(r.editing).and_then(|l| l.turret).and_then(|i| r.turrets.get(i)) {
-        p.dps = slime_mould::mould::dps::turret_estimate(t, cards, &rules, &rr);
+        // A turret only stands: one number (12-01).
+        let d = slime_mould::mould::dps::turret_estimate(t, cards, &rules, &rr, r.depth);
+        p.dps = slime_mould::mould::dps::Dps { stand: d, close: None };
         p.rate = slime_mould::mould::dps::turret_rate(t, cards, &rules);
-        p.damage = p.dps / p.rate.max(1e-3);
+        p.damage = d / p.rate.max(1e-3);
         p.range = t.numbers().0 * (1.0 + rules.range_card * cards.iter().filter(|&&c| c == rounds::Card::Range).count() as f32);
     }
     Some(p)
@@ -1328,6 +1350,8 @@ pub(super) fn page_named(name: &str) -> Option<Page> {
         "runs" => Page::Runs,
         // (The Slimes met page over those runs, `headless`.)
         "met" => Page::Met,
+        // (The Field notes page over made-up finds, `headless`.)
+        "notes" => Page::Notes,
         "campaign" | "missions" => Page::Missions,
         "options" | "options-planet" | "options-mould" | "options-experiments" => Page::Options,
         "keys" => Page::Keys,
@@ -1421,6 +1445,7 @@ impl App {
             menu.build = Some(build_page(&self.memory));
             // Each slime and threat, as this PC has met them (`met.rs`).
             menu.met = super::met::entries(&menu.runs, self.run.as_ref());
+            menu.notes = super::field_notes::entries();
         }
         self.args = round_args(&base, chosen, &menu, &StartEvent::Sandbox);
         // A run's planet behind the menu (Look D, 11-20): one of planets 1
@@ -1606,6 +1631,8 @@ impl App {
                 self.start()?;
                 self.paused = false;
             }
+            // The gun range from a run's shop (the overhaul, 2026-12-01).
+            StartEvent::ShopRange => self.open_shop_range()?,
             StartEvent::NextLevel if self.fielding() => self.close_loadouts(),
             StartEvent::EndRun if self.fielding() => self.close_loadouts(),
             StartEvent::NextLevel if self.ranging() => {
@@ -1618,11 +1645,14 @@ impl App {
                     self.round = self.args.round;
                     self.name = self.args.map.clone().unwrap_or_else(|| "noise".into());
                     self.parked = Some(menu);
+                    // The box's own alert names its slime (`App::start`),
+                    // and its panel the keys.
                     self.start()?;
                     self.paused = false;
-                    self.hud.alert("The gun range: I opens the armory, B buys soldiers, N a new map", None, theme::ACCENT);
                 }
             }
+            // Out of a range opened from a run's shop: back to that shop.
+            StartEvent::EndRun if self.ranging() && self.range.as_ref().is_some_and(|r| r.from_shop) => self.close_shop_range()?,
             StartEvent::EndRun if self.ranging() => {
                 // Leaves the range for the main page (the gun stays built
                 // for next time).
@@ -1817,7 +1847,7 @@ impl App {
     }
 
     /// The shop page on show is the gun range's armory.
-    fn ranging(&self) -> bool {
+    pub(super) fn ranging(&self) -> bool {
         self.menu.as_ref().and_then(|m| m.shop.as_ref()).is_some_and(|s| s.range)
     }
 
@@ -1969,6 +1999,11 @@ impl App {
     /// The gun range's armory as the menu's shop page (a new range the
     /// first time), over the menu's dish or the range round.
     pub(super) fn show_armory(&mut self) {
+        // The main menu's armory after a range opened from a run's shop
+        // was left another way (the Esc menu's Main menu).
+        if self.armory_from_shop() && !self.armory {
+            self.range = self.dev_range.take();
+        }
         let r = self.range.get_or_insert_with(|| Run::range(fresh_seed()));
         if let Some(m) = self.menu.as_mut() {
             m.shop = Some(shop_with(r, self.trial.as_ref()));
@@ -1976,6 +2011,52 @@ impl App {
                 m.show(Page::Shop);
             }
         }
+    }
+
+    /// The range plays a run's shop (`Run::from_shop`), not the main
+    /// menu's armory.
+    pub(super) fn armory_from_shop(&self) -> bool {
+        self.range.as_ref().is_some_and(|r| r.from_shop)
+    }
+
+    /// **The gun range from a run's shop** (the owner, 2026-12-01 21:02Z:
+    /// "When started from the shop, you can only test the guns/cards in
+    /// the shop"): the box on the planet ahead's slime, toughness and
+    /// ground (`Spec::ahead`), armed from a copy of the run with the
+    /// shelf's offers free (`Run::shop_trial`); H opens that copy as the
+    /// armory. The run itself waits in its shop untouched (and is saved
+    /// as it stands), and the main menu's armory waits aside.
+    pub(super) fn open_shop_range(&mut self) -> Result<(), String> {
+        let Some(run) = self.run.as_ref().filter(|r| !r.range && !r.endless && !r.field && !r.over) else { return Ok(()) };
+        let spec = slime_mould::mould::range_box::Spec::ahead(run);
+        let trial = run.shop_trial();
+        let (Some((base, chosen)), Some(menu)) = (self.base.clone(), self.menu.take()) else { return Ok(()) };
+        if !self.armory_from_shop() {
+            self.dev_range = self.range.take();
+        }
+        self.range = Some(trial.clone());
+        self.args = range_args(&base, chosen, &menu, &trial);
+        self.args.range_box = Some(spec);
+        self.round = self.args.round;
+        self.name = self.args.map.clone().unwrap_or_else(|| "noise".into());
+        self.parked = Some(menu);
+        self.start()?;
+        self.paused = false;
+        Ok(())
+    }
+
+    /// Out of a range opened from a run's shop, back into that shop as it
+    /// was: nothing tried there is kept, and the main menu's armory comes
+    /// back for its own Gun range.
+    pub(super) fn close_shop_range(&mut self) -> Result<(), String> {
+        self.set_armory(false);
+        self.range = self.dev_range.take();
+        if self.menu.is_some() {
+            self.parked = self.menu.take();
+        }
+        self.back_to_menu()?;
+        self.show_shop();
+        Ok(())
     }
 
     /// I in the range round: the armory over it, the round paused under
@@ -2010,6 +2091,20 @@ impl App {
         }
         self.paused = false;
         let Some(r) = self.range.clone() else { return };
+        // The box (the review, 2026-12-02): nothing changed, nothing lost,
+        // the Trial or result on screen stays; changed gear lays a fresh
+        // box, so the upgrades reach its rules too and the numbers that
+        // follow are a fair start.
+        if let Some(spec) = self.range_box.as_ref().map(|rb| rb.spec) {
+            if self.args.range.as_ref() == Some(&r) {
+                // A Trial's result stays up, paused, as it was.
+                self.paused = self.range_box.as_ref().is_some_and(|rb| rb.trial == super::rangebox::Trial::Done);
+                return;
+            }
+            self.args.range = Some(r);
+            self.range_fresh(spec);
+            return;
+        }
         if let Some(g) = self.game.as_mut() {
             let mut rr = RoundRules { budget: r.budget(), ..RoundRules::default() };
             r.round_rules(&mut rr);
@@ -2024,6 +2119,8 @@ impl App {
         let what = if cards.is_empty() { format!("{}, no cards: plain shots", draw::capital(&r.carried().title())) } else { format!("{}: {}", draw::capital(&r.carried().title()), cards.join(", ")) };
         self.hud.alert(&what, None, theme::ACCENT);
         self.args.range = Some(r);
+        // The range's numbers start again on the new gear.
+        self.range_rearmed();
     }
 
     /// The loadout panel is up over a run's planet (`Run::field`).
@@ -2284,6 +2381,12 @@ impl App {
             if !kept.is_empty() {
                 kept_line = Some(format!("Contract kept: {}", kept.join(", ")));
             }
+        }
+        // Field notes: each combo found on the planet keeps its best count
+        // against this slime (`field_notes.rs`).
+        if let Some(g) = self.game.as_ref() {
+            let at = super::field_notes::Where { run: self.run_file.as_deref().map_or(0, |f| super::runs::load(&super::runs::path_beside(f)).len() as u32 + 1), planet: r.depth, slime: slime.clone() };
+            self.notes.ended(g, &at, self.window.is_some());
         }
         if v.stars > 0 {
             r.won(v.stars);

@@ -2524,6 +2524,11 @@ fn ngather(@builtin(global_invocation_id) gid: vec3<u32>) {
 
 // One turn of the spread, from block `src` into block `dst` of the cells'
 // blocks (0 the gathered one, 1 and 2 the turns'), a thread a cell.
+// (Tried 12-01, the performance thread: a 16 x 16 tile a workgroup read
+// once into workgroup memory, as `trail`. On the 1070 it was even on
+// planet 11, `nspread` and `nab` 0.204 to 0.192 ms a step, and slower on
+// planet 12, 0.174 to 0.239, where little of the dish holds news and a
+// cell with none reads only its own word; so a thread a cell stays.)
 fn nturn(i: u32, src: u32, dst: u32) {
     let c = P.w * P.h;
     let v = atomicLoad(&news[P.n + src * c + i]);
@@ -2954,16 +2959,67 @@ fn laid_by(s: u32, j: u32, all: f32) -> f32 {
     return l;
 }
 
+// The trail's 3 x 3 spread reads every cell's trail after this tick's
+// deposit nine times, once for itself and once for each neighbour, and the
+// deposit is the costly part: `counted` and `laid` read the deposit
+// counters (atomics, which skip the GPU's first cache) block by block. So
+// a workgroup takes a 16 x 16 tile of cells (`TRAIL_TILE`), works out each
+// value once for the tile and its one-cell rim into workgroup memory, and
+// each cell sums its 3 x 3 from there, in the same order with the same
+// terms, so the result is the same to the bit (2026-12-01, the performance
+// thread: on the 1070 the trail pass was 19% of planet 11's GPU step and
+// 26% of planet 12's, the most of any pass there; tiled it went from 0.620
+// to 0.492 ms a step on planet 11 and from 1.158 to 0.842 on planet 12,
+// and a planet 11 league game played the same). The same tiling as `rows`
+// below.
+const TRAIL_TILE: u32 = 16u;
+const TRAIL_RIM: u32 = 18u;
+// Tile cell k (k = row x TRAIL_RIM + column, the rim included): on the
+// agar or not, each species' trail after the deposit (`[4k + s]`; the one
+// trail in `[4k]` with no species), the germ's and the alarm's.
+var<workgroup> trail_on: array<u32, 324>;
+var<workgroup> trail_v: array<f32, 1296>;
+var<workgroup> trail_g: array<f32, 324>;
+var<workgroup> trail_a: array<f32, 324>;
 @compute @workgroup_size(256)
-fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let i = gid.x;
+fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
     let c = P.w * P.h;
-    if (i >= c) { return; }
+    let tiles = (P.w + TRAIL_TILE - 1u) / TRAIL_TILE;
+    let x0 = (wg.x % tiles) * TRAIL_TILE;
+    let y0 = (wg.x / tiles) * TRAIL_TILE;
     // The germ spreads as the trail does, with its own keep; so does the
     // alarm (the germ fields' second block), with each waking walker's
     // relay laid first (the CPU adds them in `life_step`, before the spread).
     let germs = P.sick_steps > 0u;
     let al = alarms();
+    let capped = P.cap > 0u;
+    // The tile's values, off the dish and off the agar left unset: only a
+    // cell inside the rim sums, and only its neighbours on the agar.
+    for (var k = li; k < TRAIL_RIM * TRAIL_RIM; k += 256u) {
+        let gx = x0 + k % TRAIL_RIM;
+        let gy = y0 + k / TRAIL_RIM;
+        var on = 0u;
+        if (gx >= 1u && gy >= 1u && gx <= P.w && gy <= P.h) {
+            let j = (gy - 1u) * P.w + gx - 1u;
+            on = agar[j];
+            if (on != 0u) {
+                var all = 0.0;
+                if (capped) { all = counted(j); }
+                if (nsp() == 0u) {
+                    trail_v[4u * k] = trail_in[j] + laid(0u, j, all);
+                } else {
+                    for (var s = 0u; s < nsp(); s++) { trail_v[4u * k + s] = sp_in[s * c + j] + laid_by(s, j, all); }
+                }
+                if (germs) { trail_g[k] = germ_in[j] + P.sick_dep * f32(atomicLoad(&gdep[j])); }
+                if (al) { trail_a[k] = germ_in[c + j] + P.relay * f32(atomicLoad(&gdep[c + j])); }
+            }
+        }
+        trail_on[k] = on;
+    }
+    workgroupBarrier();
+    let x = x0 + li % TRAIL_TILE; let y = y0 + li / TRAIL_TILE;
+    if (x >= P.w || y >= P.h) { return; }
+    let i = y * P.w + x;
     // A pile is reached once tube lies on it: the CPU marks it at the end
     // of a tick from that tick's trail, which is this tick's `trail_in`, so
     // the scent pass below lays this tick's food as the CPU's next tick does.
@@ -2978,7 +3034,6 @@ fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
         for (var q = 0u; q < eaters && g > 0.0; q++) { g = max(g - P.graze_eat, 0.0); }
         grass[i] = g + P.graze_regrow * (1.0 - g);
     }
-    let x = i % P.w; let y = i / P.w;
     var gone = agar[i] == 0u || x == 0u || y == 0u || x + 1u == P.w || y + 1u == P.h;
     // The right mouse wipes trail and germ, as the looks report's knife.
     if (!gone && P.wipe != 0u) {
@@ -3084,19 +3139,16 @@ fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
         crust_step(i, 0.0);
         return;
     }
-    let capped = P.cap > 0u;
     var gsum = 0.0; var asum = 0.0; var n = 0.0;
     if (nsp() == 0u) {
         var sum = 0.0;
         for (var dy = 0u; dy < 3u; dy++) {
             for (var dx = 0u; dx < 3u; dx++) {
-                let j = (y + dy - 1u) * P.w + x + dx - 1u;
-                if (agar[j] != 0u) {
-                    var all = 0.0;
-                    if (capped) { all = counted(j); }
-                    sum += trail_in[j] + laid(0u, j, all);
-                    if (germs) { gsum += germ_in[j] + P.sick_dep * f32(atomicLoad(&gdep[j])); }
-                    if (al) { asum += germ_in[c + j] + P.relay * f32(atomicLoad(&gdep[c + j])); }
+                let k = (y - y0 + dy) * TRAIL_RIM + x - x0 + dx;
+                if (trail_on[k] != 0u) {
+                    sum += trail_v[4u * k];
+                    if (germs) { gsum += trail_g[k]; }
+                    if (al) { asum += trail_a[k]; }
                     n += 1.0;
                 }
             }
@@ -3113,13 +3165,11 @@ fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
         var sums = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
         for (var dy = 0u; dy < 3u; dy++) {
             for (var dx = 0u; dx < 3u; dx++) {
-                let j = (y + dy - 1u) * P.w + x + dx - 1u;
-                if (agar[j] != 0u) {
-                    var all = 0.0;
-                    if (capped) { all = counted(j); }
-                    for (var s = 0u; s < nsp(); s++) { sums[s] += sp_in[s * c + j] + laid_by(s, j, all); }
-                    if (germs) { gsum += germ_in[j] + P.sick_dep * f32(atomicLoad(&gdep[j])); }
-                    if (al) { asum += germ_in[c + j] + P.relay * f32(atomicLoad(&gdep[c + j])); }
+                let k = (y - y0 + dy) * TRAIL_RIM + x - x0 + dx;
+                if (trail_on[k] != 0u) {
+                    for (var s = 0u; s < nsp(); s++) { sums[s] += trail_v[4u * k + s]; }
+                    if (germs) { gsum += trail_g[k]; }
+                    if (al) { asum += trail_a[k]; }
                     n += 1.0;
                 }
             }
@@ -3161,10 +3211,58 @@ fn trail(@builtin(global_invocation_id) gid: vec3<u32>) {
     crust_step(i, trail_out[i]);
 }
 
+// The scent's 3 x 3 spread read each cell's ground, lay, pile and scent
+// nine times, a thread a cell. Now a workgroup takes a 16 x 16 tile of
+// cells and reads the tile and its one-cell rim once into workgroup memory
+// (each cell's scent plus what it lays, or not open), then spreads from
+// there, adding the same terms in the same order, so the scent is the same
+// to the bit (2026-12-02, the performance thread: scent was 14% of planet
+// 11's GPU step on the 1070 and 19% of planet 12's; tiled it went from
+// 0.436 to 0.240 ms a step on planet 11 and from 0.799 to 0.509 on planet
+// 12, and a planet 11 league game played the same).
+var<workgroup> scent_on: array<u32, 324>;
+var<workgroup> scent_v: array<f32, 324>;
 @compute @workgroup_size(256)
-fn scent(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let i = gid.x;
-    if (i >= P.w * P.h) { return; }
+fn scent(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
+    let tiles = (P.w + TRAIL_TILE - 1u) / TRAIL_TILE;
+    let x0 = (wg.x % tiles) * TRAIL_TILE;
+    let y0 = (wg.x / tiles) * TRAIL_TILE;
+    // Tile cell k is dish cell (x0 + k % 18 - 1, y0 + k / 18 - 1).
+    for (var k = li; k < TRAIL_RIM * TRAIL_RIM; k += 256u) {
+        let gx = x0 + k % TRAIL_RIM;
+        let gy = y0 + k / TRAIL_RIM;
+        var on = 0u;
+        if (gx >= 1u && gy >= 1u && gx <= P.w && gy <= P.h) {
+            let j = (gy - 1u) * P.w + gx - 1u;
+            if (open(j)) {
+                on = 1u;
+                // A reached pile lays `fed` of its scent (the CPU's
+                // `fed_scent`), and a crystal its share left of that.
+                // Since 12-01 a crystal the ceiling counts lays `fed` only
+                // while the slime holds it (`pile_dim`): under `crystal_keep`
+                // the latch made a crystal lost an hour ago as faint as one
+                // it sits on, so nothing drew the slime back to it (the
+                // behaviour plan's finding 1; on planet 2 of run 1796057729
+                // main walked off its two big crystals after 5:00, let them
+                // go and shrank to 33,714 walkers, and with this grew to
+                // 60,357). Held ones stay faint: full smell on held food
+                // packed the slime onto it (dead ends 11-07, 11-10).
+                var l = lay[j];
+                let pj = pile[j];
+                if (l != 0.0 && pj != 0u) {
+                    if (pile_dim(pj - 1u)) { l *= P.fed; }
+                    if (world(CRYSTALS)) { l *= piles[pj - 1u].left; }
+                }
+                scent_v[k] = scent_in[j] + l;
+            }
+        }
+        scent_on[k] = on;
+    }
+    workgroupBarrier();
+    let x = x0 + li % TRAIL_TILE;
+    let y = y0 + li / TRAIL_TILE;
+    if (x >= P.w || y >= P.h) { return; }
+    let i = y * P.w + x;
     atomicStore(&claim[i], NONE);
     if (P.sick_steps > 0u) { atomicStore(&gdep[i], 0u); }
     if (cycles()) { atomicStore(&gdep[P.w * P.h + i], 0u); atomicStore(&gdep[2u * P.w * P.h + i], 0u); }
@@ -3186,31 +3284,15 @@ fn scent(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (cycles()) { atomicStore(&bdep[o + 2u * m * c], 0u); atomicStore(&bdep[o + 3u * m * c], 0u); }
     }
     if (i == 0u) { S.t = S.t + 1u; }
-    let x = i % P.w; let y = i / P.w;
-    if (!open(i) || x == 0u || y == 0u || x + 1u == P.w || y + 1u == P.h) { scent_out[i] = 0.0; return; }
+    // This cell's place in the tile, rim included.
+    let ki = (y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u;
+    if (scent_on[ki] == 0u || x == 0u || y == 0u || x + 1u == P.w || y + 1u == P.h) { scent_out[i] = 0.0; return; }
     var sum = 0.0; var n = 0.0;
     for (var dy = 0u; dy < 3u; dy++) {
         for (var dx = 0u; dx < 3u; dx++) {
-            let j = (y + dy - 1u) * P.w + x + dx - 1u;
-            if (open(j)) {
-                // A reached pile lays `fed` of its scent (the CPU's
-                // `fed_scent`), and a crystal its share left of that.
-                // Since 12-01 a crystal the ceiling counts lays `fed` only
-                // while the slime holds it (`pile_dim`): under `crystal_keep`
-                // the latch made a crystal lost an hour ago as faint as one
-                // it sits on, so nothing drew the slime back to it (the
-                // behaviour plan's finding 1; on planet 2 of run 1796057729
-                // main walked off its two big crystals after 5:00, let them
-                // go and shrank to 33,714 walkers, and with this grew to
-                // 60,357). Held ones stay faint: full smell on held food
-                // packed the slime onto it (dead ends 11-07, 11-10).
-                var l = lay[j];
-                let pj = pile[j];
-                if (l != 0.0 && pj != 0u) {
-                    if (pile_dim(pj - 1u)) { l *= P.fed; }
-                    if (world(CRYSTALS)) { l *= piles[pj - 1u].left; }
-                }
-                sum += scent_in[j] + l;
+            let k = (y - y0 + dy) * TRAIL_RIM + x - x0 + dx;
+            if (scent_on[k] != 0u) {
+                sum += scent_v[k];
                 n += 1.0;
             }
         }
@@ -4632,15 +4714,28 @@ fn alight(@builtin(global_invocation_id) gid: vec3<u32>) {
     tally(k);
 }
 
+// **A burst's rows only** (2026-12-02, the performance thread): `hit` and
+// `ignite` ran a thread for every cell of the dish, a few times a step in
+// a fight, for discs a few cells across (a bot game on planet 7 made 7
+// such submits a step, 12,000 workgroups next to its ticks' 48,000). Now
+// thread 0 is the first cell of the first row a disc can reach (its
+// centre's row less the disc's whole-cell reach and one more), and the
+// threads run to the end of its last row; `Engine::burst` and
+// `Engine::discs` dispatch at least that many. Each cell does the same
+// work as before, so the results are the same; the rows' bounds are
+// whole cells round `i32(centre)` and `ceil(r)`, as the passes' own tests.
+fn rows_from(y: i32) -> u32 { return u32(clamp(y, 0, i32(P.h))) * P.w; }
+
 // The strike's cells: within `kr` its trail (each species' too) is
 // cleared, within `kar` `kalarm` is added to the alarm on agar. As the
 // CPU, the struck cells hold the points at whole-cell offsets (dx, dy)
 // from the centre, by dx^2 + dy^2.
 @compute @workgroup_size(256)
 fn hit(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let i = gid.x;
     let c = P.w * P.h;
-    if (i >= c) { return; }
+    let reach = i32(ceil(max(max(P.kr, P.kar), P.kcr))) + 1;
+    let i = rows_from(i32(P.ky) - reach) + gid.x;
+    if (i >= min(rows_from(i32(P.ky) + reach + 1), c)) { return; }
     let dx = f32(i32(i % P.w) - i32(P.kx));
     let dy = f32(i32(i / P.w) - i32(P.ky));
     let d2 = dx * dx + dy * dy;
@@ -5573,8 +5668,18 @@ fn firekill(@builtin(global_invocation_id) gid: vec3<u32>) {
 // the wet and off a crystal with fewer plants, a bare one turning scrub.
 @compute @workgroup_size(256)
 fn ignite(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let i = gid.x;
-    if (i >= P.w * P.h || agar[i] == 0u) { return; }
+    // The discs' rows (`rows_from`, above): every mode reads only cells
+    // within a disc's whole-cell square.
+    var top = i32(P.h);
+    var bottom = 0;
+    for (var q = 0u; q < min(pw(49u) & 0xFFu, 3u); q++) {
+        let cy = i32(floor(pf(51u + 4u * q)));
+        let r = i32(ceil(pf(52u + 4u * q))) + 1;
+        top = min(top, cy - r);
+        bottom = max(bottom, cy + r + 1);
+    }
+    let i = rows_from(top) + gid.x;
+    if (i >= min(rows_from(bottom), P.w * P.h) || agar[i] == 0u) { return; }
     if ((pw(49u) >> 8u) == 1u) {
         if (pwet(i) || (ground[i] & PILE_BITS) != 0u) { return; }
         let lx = i32(i % P.w); let ly = i32(i / P.w);
