@@ -68,3 +68,15 @@ to review). Plan doc: https://claude.ai/artifact/XbmTKA1YGoWprNaXwTtti2.
   version (db `mix`). Stems (44 MB Opus) are not kept in the repo:
   `python3 mixer_stems.py OUT today hook lift` remakes them; `mixer/manifest.json`
   is the one the page was published with.
+
+**The game's music fixes** (from the integration review): the music's
+danger counts aim inside half the reach or slime on a soldier, off screen
+too; one layer at a time with hysteresis, changed only on bar lines (up next
+bar, down next 4-bar phrase); an ended planet settles in a few seconds
+(`MUSIC_SETTLE`), menus hear no fight; the squad's heartbeat waits for the
+loops' next 8th note. Headless, greedy bot, 5 s samples, before → after:
+planet 1 (240 s) calm/build/fight/peak 8/2/76/14% → 10/8/73/8%, samples in
+a two-layer blend 45% → 0%, mean heat 0.48 → 0.35; planet 2 (165 s)
+6/0/3/91% → 6/3/6/85%, blends 21% → 0%. The greedy bot fights all planet,
+so the fight layers still lead; a per-planet scale for the heat is left for
+later.
