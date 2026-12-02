@@ -74,6 +74,8 @@ def add(buf, x, at, pan=0.0):
     """Add x at `at` s, its tail wrapping round to the loop's start."""
     if not want(CUR[0]):
         return
+    if CUR[0] == 'drums' and GAIN[0] != 1.0:
+        x = x * GAIN[0]
     i = int(round(at * SR)) % N
     if x.ndim == 1:
         th = (np.clip(pan, -1, 1) + 1) * np.pi / 4
@@ -124,7 +126,22 @@ LEAD = os.environ.get('LEAD', 'square')  # the owner's pick, 12-02 14:20Z
 # Render one part alone (PARTS=tune,plucks,...), for the listening mixer;
 # the parts of a layer sum to the whole layer.
 PARTS_ONLY = set(filter(None, os.environ.get('PARTS', '').split(',')))
+
+# The fight mix (2026-12-02 adversarial review: in fight and big fight the
+# tune was -8 and -11 dB of the layer and won its own 1-4 kHz band in only
+# 53% / 33% of moments, so the versions "sounded alike"). Gains in dB on
+# the fight layers (lv >= 2); `plucks` is how the plucks give the tune room
+# while it plays: 'same' (as before), 'thin' (8ths), 'down' (an octave
+# below the tune, 8ths); `counter_down` drops the big fight's saw line an
+# octave out of the tune's register.
+# Measured on hook (share of moments the tune beats the rest in 1-4 kHz,
+# fight / big fight): as before 49% / 33%; drums -5, lead +4: 73 / 67;
+# + plucks 'thin' and counter down: 87 / 86; 'down' instead: 89 / 88. With
+# the lead at +3: thin 85 / 83, down 87 / 87. The plucks' arrangement moves
+# it more than the lead's level; 'thin' keeps their register and sparkle.
+FIGHT_MIX = dict(drums_db=-5.0, lead_db=3.0, build_lead_db=3.0, plucks='thin', counter_down=True)
 CUR = ['all']
+GAIN = [1.0]  # the drums' gain in the layer being rendered (FIGHT_MIX)
 
 
 def want(part):
@@ -338,6 +355,15 @@ def to_time(notes, vel=1.0):
     return [((b * 16 + s) * S16, ln * S16, m, vel) for b, s, ln, m in notes]
 
 
+def tune_steps(sp):
+    """The 16th steps (bar*16+step) where the tune is sounding."""
+    on = set()
+    for b, st, ln, _ in sp['tune'] + sp.get('harm', []) + sp.get('chant', []):
+        for k in range(ln):
+            on.add(b * 16 + st + k)
+    return on
+
+
 def layer(kind, sp):
     music.rng = np.random.default_rng(11)
     lv = LAYERS.index(kind)
@@ -345,6 +371,9 @@ def layer(kind, sp):
     bright = [0.15, 0.45, 0.8, 0.9][lv]
     prog = sp['prog']
     riff_mode = sp['bass'] == 'riff'
+    fm = FIGHT_MIX
+    GAIN[0] = 10 ** (fm['drums_db'] / 20) if lv >= 2 else 1.0
+    sung = tune_steps(sp) if lv >= 2 and fm['plucks'] != 'same' else set()
     for bar in range(24):
         b0 = bar * 4 * BEAT
         ch, sc = prog[bar]
@@ -354,7 +383,12 @@ def layer(kind, sp):
         for st in range(16):
             if lv == 0 and st % 2:
                 continue
-            up = 12 if (lv >= 2 and bar % 2 and not half) else 0
+            under = (bar * 16 + st) in sung
+            if under and st % 2:
+                continue  # 8ths while the tune sings
+            up = 12 if (lv >= 2 and bar % 2 and not half and not under) else 0
+            if under and fm['plucks'] == 'down':
+                up = -12
             m = ROOT + 24 + ch + sc[PATTERN[st % 8] % len(sc)] + up
             amp = [0.07, 0.08, 0.085, 0.085][lv]
             if sp['accent']:
@@ -427,6 +461,8 @@ def layer(kind, sp):
                 m = ROOT + 24 + ch + COUNTER[(bar * 2 + h) % len(COUNTER)]
                 if sc is MAJOR:
                     m = ROOT + 24 + ch + [7, 9, 12, 9, 7, 4, 2, 4][(bar * 2 + h) % 8]
+                if fm['counter_down']:
+                    m -= 12
                 add(buf, tone(midi(m), 2 * BEAT, 0.05, partials=14, bright=0.85, a=0.01, r=0.9, detune=0.006), b0 + h * 2 * BEAT, -0.5)
             if bar % 4 == 3:
                 CUR[0] = 'drums'
@@ -449,7 +485,7 @@ def layer(kind, sp):
                 add(buf, tone(midi(m), d + 0.5, 0.05, partials=6, bright=0.2, a=0.05, r=d * 0.8, vib=0.004), t0, 0.1)
     else:
         soft = sp.get('soft_lead')
-        amp = [0, 0.065, 0.078, 0.085][lv]
+        amp = [0, 0.065, 0.078, 0.085][lv] * 10 ** ((fm['lead_db'] if lv >= 2 else fm['build_lead_db'] if lv == 1 else 0) / 20)
         br = [0, 0.35, 0.55, 0.6][lv] - (0.1 if soft else 0)
         tune = sp['tune'] if lv >= 2 else [n for n in sp['tune'] if n[0] < 8 or n[0] >= 16]
         lead = lead_track(to_time(tune), amp, br)

@@ -10,7 +10,8 @@ Cards (side B is the change):
   tune    the tune 3 dB louder in the mix
   pump    bass and plucks duck under each kick ("sidechain")
   drums   the drums 4 dB quieter
-  lead    the square lead with a dotted-8th echo and a little grit
+  echo    the square lead with a dotted-8th echo, repeats panned
+  grit    the square lead with a little drive (same loudness)
 
     python3 cards.py OUT [version]   # version: hook (default), lift, today
 
@@ -47,26 +48,31 @@ def lowpass(x, cut):
     return np.stack([np.fft.irfft(np.fft.rfft(x[:, c]) * shape, len(x)) for c in range(2)], 1)
 
 
-def worked(tune):
-    """Grit (soft clip, about 2x drive) then a ping-pong echo on the dotted
-    8th, darkened each repeat. The loop is circular, so the echo wraps."""
+def grit(tune):
+    """Soft clip at about 2x drive, scaled back to the same RMS."""
     pk = np.abs(tune).max() + 1e-9
     drive = 2.0
     g = np.tanh(drive * tune / pk) * pk / np.tanh(drive)
-    g *= np.sqrt(np.mean(tune ** 2) / np.mean(g ** 2))
+    return g * np.sqrt(np.mean(tune ** 2) / np.mean(g ** 2))
+
+
+def echo(x):
+    """A ping-pong echo on the dotted 8th, darkened each repeat, repeats
+    panned 0.8 left then right (the lead is near the centre, so swapping its
+    channels, as a first cut did, left the echo mono; the 12-02 review).
+    The loop is circular, so the echo wraps."""
     d = int(round(0.75 * BEAT * SR))
-    wet = np.zeros_like(g)
-    src = lowpass(g, 3500)
+    th = (np.array([-0.8, 0.8]) + 1) * np.pi / 4
+    pans = [np.array([np.cos(t), np.sin(t)]) * 1.414 for t in th]
+    wet = np.zeros_like(x)
+    src = lowpass(x, 3500).mean(1)
     for k in range(1, 5):
-        rep = np.roll(src, k * d, axis=0) * 0.42 ** k
-        if k % 2:
-            rep = rep[:, ::-1]  # ping-pong: odd repeats swap sides
-        wet += rep
-        src = lowpass(src, 2800)
-    return g + 0.55 * wet
+        wet += np.roll(src, k * d)[:, None] * 0.42 ** k * pans[(k + 1) % 2]
+        src = lowpass(np.stack([src, src], 1), 2800).mean(1)
+    return x + 0.55 * wet
 
 
-def mixdown(parts, layer, fader=None, pump=0.0, lead=False):
+def mixdown(parts, layer, fader=None, pump=0.0, lead=None):
     fader = fader or {}
     out = 0
     for (k, p), x in parts.items():
@@ -74,7 +80,7 @@ def mixdown(parts, layer, fader=None, pump=0.0, lead=False):
             continue
         x = x * fader.get(p, 1.0)
         if lead and p == 'tune':
-            x = worked(x)
+            x = grit(x) if lead == 'grit' else echo(x)
         if pump and p in ('bass', 'plucks', 'extra'):
             x = x * duck(len(x), pump if p == 'bass' else pump * 0.6)
         out = out + x
@@ -104,8 +110,10 @@ CARDS = {
                  b='bass and plucks duck under each kick', b_args=dict(pump=0.5)),
     'drums': dict(q='Which one sits better behind a fight?',
                   b='the drums 4 dB quieter', b_args=dict(fader={'drums': 0.63})),
-    'lead': dict(q='Which lead sound do you like more?',
-                 b='square lead with a dotted-8th echo and a little grit', b_args=dict(lead=True)),
+    'echo': dict(q='Which lead sound do you like more?',
+                 b='the square lead with a dotted-8th echo', b_args=dict(lead='echo')),
+    'grit': dict(q='Which lead sound do you like more?',
+                 b='the square lead with a little drive', b_args=dict(lead='grit')),
 }
 
 

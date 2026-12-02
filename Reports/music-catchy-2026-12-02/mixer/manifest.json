@@ -32,7 +32,40 @@
      "extra"
     ]
    },
-   "loudness_before_match": -16.4
+   "loudness_before_match": -16.4,
+   "half_bars": []
+  },
+  "today-remix": {
+   "layers": {
+    "calm": [
+     "tune",
+     "plucks",
+     "bass",
+     "extra"
+    ],
+    "build": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ],
+    "fight": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums"
+    ],
+    "peak": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ]
+   },
+   "loudness_before_match": -17.1,
+   "half_bars": []
   },
   "hook": {
    "layers": {
@@ -63,7 +96,8 @@
      "extra"
     ]
    },
-   "loudness_before_match": -16.0
+   "loudness_before_match": -16.5,
+   "half_bars": []
   },
   "lift": {
    "layers": {
@@ -94,7 +128,13 @@
      "extra"
     ]
    },
-   "loudness_before_match": -16.2
+   "loudness_before_match": -16.5,
+   "half_bars": [
+    16,
+    17,
+    18,
+    19
+   ]
   },
   "theme": {
    "layers": {
@@ -125,7 +165,8 @@
      "extra"
     ]
    },
-   "loudness_before_match": -15.9
+   "loudness_before_match": -16.5,
+   "half_bars": []
   },
   "riff": {
    "layers": {
@@ -156,7 +197,8 @@
      "extra"
     ]
    },
-   "loudness_before_match": -15.1
+   "loudness_before_match": -16.5,
+   "half_bars": []
   }
  }
 }
