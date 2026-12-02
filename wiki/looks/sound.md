@@ -2,12 +2,13 @@
 title: Sound
 kind: look
 status: current
-updated: 2026-11-29
+updated: 2026-12-02
 sources:
   - Reports/kit-sounds-2026-11-24/README.md
   - Reports/larder-sound-2026-11-12.md
   - Reports/mould-sound-2026-11-10.md
   - Reports/music-bed-2026-11-22/README.md
+  - Reports/music-catchy-2026-12-02/README.md
   - Reports/music-loops-2026-11-28/README.md
   - Reports/slime-voices-2026-11-29/README.md
   - Reports/sound-mix-2026-11-28/README.md
@@ -259,6 +260,7 @@ rolls.
 ## Sources
 
 - [slime-voices-2026-11-29](../../Reports/slime-voices-2026-11-29/README.md); the voices page, clips and sketch code in that folder.
+- [music-catchy-2026-12-02](../../Reports/music-catchy-2026-12-02/README.md); the catchier-music page, clips and `assets/music/make/catchy.py`.
 - [music-loops-2026-11-28](../../Reports/music-loops-2026-11-28/README.md); the directions and loops pages and clips in that folder.
 - [sound-mix-2026-11-28](../../Reports/sound-mix-2026-11-28/README.md); the mix test page and clips in that folder.
 - [kit-sounds-2026-11-24](../../Reports/kit-sounds-2026-11-24/README.md); clips in that folder.

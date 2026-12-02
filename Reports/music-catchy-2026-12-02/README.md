@@ -1,0 +1,42 @@
+# Catchier music, 2026-12-02
+
+The owner, 12-02 00:23Z: "review the game music to improve upon it. I Like
+it. We don't need a change in vibe/style, but it needs to be better or
+catchy."
+
+**A composer's read of round two** (`assets/music/make/stems.py`, the loops
+in `assets/music/any/`):
+
+1. The tune runs in 5-bar phrases (40 beats, twice a loop) over a 4-bar chord
+   cycle, so it lands on a different chord each time and never ends where the
+   harmony does.
+2. It clashes with the plucks. The plucks play a minor pentatonic on each
+   chord root (E, C, D, A minor, so C minor is C Eb F G Bb); the tune is plain
+   E minor and sings E and B over it, a semitone off.
+3. No hook: every note on the beat and two to four beats long.
+4. No repetition or development: one 8-note arpeggio figure for the whole
+   minute, the tune twice and nothing else.
+5. The tune is a soft, dark tone under brighter plucks.
+
+**Four versions** (`assets/music/make/catchy.py`), each a full set of four
+layers on today's 60 s, 24-bar grid, same key, tempo and parts:
+
+- B hook: a two-bar hook (G B A G on E minor, G C Bb G on C minor), an
+  answer that ends open then closed, plucks accented 3-3-2, a gliding
+  lead with vowel formants; bars 17-20 rest.
+- C hook with a lift: B, then the hook in long notes climbing C, D, E, B
+  minor over bars 17-24, drums half-time under the climb and a roll back
+  in, a harmony line on the hook's second pass in a fight.
+- D today's tune tightened: its opening bar kept, cut to 4-bar phrases; the
+  C and D chords made major pentatonic (inside E minor) so it stops
+  clashing; a syncopated bass.
+- E riff: a one-bar syncopated bass riff on each chord, doubled by the
+  plucks in a fight, a short chant on top.
+
+The lead sits 1-2 dB over the accompaniment in the 300-5000 Hz band (round
+two's tune sat under it). Game-level loudness of an 86 s tour through the
+layers (the game's crossfade, calm scaled to `CALM_RMS`): today -16.0 LUFS,
+B -15.6, C -15.8, D -15.5, E -14.3. The page's clips are matched to -18.
+
+Page: https://claude.ai/artifact/5KpXgNe6chpoPQyx8VyrxV (`index.html`, clips
+in `a/`; db `answers`: `best`, `general`, `v-<id>` verdict and note).
