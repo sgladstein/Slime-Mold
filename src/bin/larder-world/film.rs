@@ -678,7 +678,7 @@ fn film_food() {
 /// `FILM_CARD` (Pierce) fitted in the armory, which lays a fresh box, and
 /// a second Trial: `DIR/range-a.png` on A's result and `DIR/range-ab.png`
 /// on B's, the tiles' changes from A beside each number. `FILM_SIZE`
-/// (1600x900).
+/// (1600x900); `FILM_X5=1` plays a Trial x5 a side (the spread).
 ///
 /// `FILM=DIR cargo test --release --bin larder-world film_range_ab --
 /// --ignored --nocapture`
@@ -711,11 +711,17 @@ fn film_range_ab() {
         view.picture().save(&path).unwrap();
         println!("{path}");
     };
+    // FILM_X5=1: each side a Trial x5 (seeds 1 to 5) instead of one Trial.
+    let x5 = env("FILM_X5").is_some();
     let trial = |app: &mut App| {
         app.prepare();
-        app.range_trial();
+        if x5 {
+            app.range_series();
+        } else {
+            app.range_trial();
+        }
         let step = app.game.as_ref().map(|g| g.rules.frame_ticks as f32 / g.rules.tps as f32).unwrap();
-        for _ in 0..(40.0 / step) as usize {
+        for _ in 0..((if x5 { 120.0 } else { 40.0 }) / step) as usize {
             if app.paused {
                 break;
             }
@@ -723,8 +729,12 @@ fn film_range_ab() {
             app.settle();
             app.range_frame(step);
         }
-        let t = &app.range_box.as_ref().unwrap().tally;
+        let rb = app.range_box.as_ref().unwrap();
+        let t = &rb.tally;
         println!("trial: {:.1} s, {} shots, {} hits, {} killed, {:.1} hp lost", t.secs, t.fired(), t.hits(), t.total(), t.hp_lost);
+        if let Some(sp) = rb.spread.as_ref() {
+            println!("spread: {sp:?}");
+        }
     };
     trial(&mut app);
     shoot(&mut app, "range-a");

@@ -60,3 +60,16 @@ card added, the armory closed (a fresh box), a second Trial.
 Stills: `ab-pierce.jpg` (the whole screen, Pierce), `ab-blast-squad6-panel.jpg`
 (the panel's top, both cleared). With six rifles the blast is slower: the
 squad already clears a Lump, and a blast's 0.23 hits a shot wastes shots.
+
+## Trial x5 (2026-12-02)
+
+Improvement A: `FILM_X5=1 film_range_ab`, Charge 20, 3 soldiers, each side
+on seeds 1 to 5.
+
+| Gear | Kills a second, low / middle / high | Time to clear | Cleared |
+|---|---|---|---|
+| Rifle | 69 / 72 / 74 | 20 s+ each | 0 of 5 |
+| Rifle + Pierce | 109 / 124 / 133 | 12 / 13 / 15 s | 5 of 5 |
+
+Still: `x5-pierce-panel.jpg`. One seed's luck moves kills a second about
+7% for the rifle and 20% with Pierce, which a single Trial cannot show.
