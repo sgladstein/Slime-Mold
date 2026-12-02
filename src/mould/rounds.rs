@@ -70,12 +70,20 @@
 pub use super::bullets::{Ammo, Set, Shell};
 use super::big;
 use super::kit::KitRules;
-use super::larder_world::{BulletMods, Game, LureMark, World};
+use super::larder_world::{combos, BulletMods, Game, LureMark, World};
 pub use super::squad::Burst;
 use super::squad::BurstRules;
 
 /// Most lodged casts (Delay and Thick) waiting at once.
 pub const PENDING_MAX: usize = 64;
+/// Most pops kept (`Rounds::pops`); past it the newest `POPS_MOST / 2`
+/// stay. Everything that reads them reads the newest: the window lights a
+/// burst for 0.1 s, the squad's blast check looks back half a second, the
+/// sound hears those since its last frame. Until 12-02 every pop of the
+/// game was kept, 176 bytes each, in every save and clone, growing with
+/// the army all game (the performance thread: about 15 a game second on
+/// planet 11 with 14 soldiers; a bot game there reaches 140).
+pub const POPS_MOST: usize = 1 << 14;
 /// Cards the standard rifle holds (`guns::Gun::standard`); a rolled gun
 /// holds its own `Gun::slots`, up to `MAX_SLOTS`.
 pub const SLOTS: usize = 4;
@@ -1470,6 +1478,8 @@ struct Pending {
     auto: bool,
     /// The shot's strike, fine cells (a plain pop's size, `plain_bursts`).
     strike: f32,
+    /// A Trigger or Expire let it out (`Rounds::carried`).
+    carried: bool,
 }
 
 /// A burning flare (`Card::Flare`, 2026-11-17): its alarm burst, the tick
@@ -1495,6 +1505,9 @@ pub struct Pop {
     pub tick: u64,
     pub killed: usize,
     pub flung: usize,
+    /// A Trigger or Expire carried it and let it out (`Cast::child`): its
+    /// kills are a Carried charge's (`larder_world::combos`).
+    pub carried: bool,
 }
 
 /// The army's rounds: one loadout for every squad without its own cards
@@ -1552,7 +1565,11 @@ pub struct Rounds {
     /// The strike of the shot whose cast goes off now, fine cells (a
     /// plain pop's size, `plain_bursts`).
     strike: f32,
+    /// The payloads gone off lately, oldest first (`POPS_MOST`).
     pub pops: Vec<Pop>,
+    /// Pops dropped from the front of `pops`: the round's pop `n` is
+    /// `pops[n - pops_gone]` (`pops_since`).
+    pub pops_gone: u64,
     /// This step's payload and shove bursts, run as one batch at its end
     /// (`World::bursts`; `Rounds::flush`), with what each counts for.
     queued: Vec<(Burst, BurstRules, Due)>,
@@ -1561,6 +1578,9 @@ pub struct Rounds {
     /// The casts going off now are a turret's (`after_step`), so `fire`
     /// marks their bursts in `queued_turret`.
     by_turret: bool,
+    /// The cast going off now was let out by a Trigger or Expire
+    /// (`Cast::child`), so its pops count to a Carried charge.
+    carried: bool,
     /// The casts going off now are a device's (`cast_device_at`): each
     /// fire they light brings this much brush (`RoundRules::device_brush`).
     brush: f32,
@@ -1598,6 +1618,27 @@ enum Due {
     Shove,
     /// A burning flare's lay again: it kills nothing, so counts nothing.
     Burn,
+}
+
+/// Field notes (`larder_world::combos`): a trail's discs (dish cells,
+/// `scale` fine cells each) as the combos see them: Tinder's brush and
+/// Mist's gas first, then the lights on them (a Scorch trail's burn;
+/// Tinder's own spark lights only gas).
+fn note_discs<W: World>(g: &mut Game<W>, discs: &[Burst], s: f32) {
+    let (t, tps) = (g.world.ticks(), g.rules.tps as f32);
+    for b in discs {
+        let at = (b.at.0 * s, b.at.1 * s);
+        if b.fuel > 0.0 {
+            g.combos.brush(at, b.r * s, t);
+        }
+        if b.cloud > 0.0 {
+            g.combos.gas(at, b.r * s, t);
+        }
+    }
+    for b in discs.iter().filter(|b| b.burn || b.light > 0.0) {
+        let kind = if b.burn { combos::Light::Fire } else { combos::Light::Spark };
+        g.combos.lit((b.at.0 * s, b.at.1 * s), b.r * s, kind, t, tps);
+    }
 }
 
 /// A payload's place in `Rounds::cast`; plain bullets are not counted.
@@ -1726,6 +1767,26 @@ impl Rounds {
         (n > 0).then(|| m.cycle[s.next as usize % n] as usize - 1)
     }
 
+    /// Pops the round has had, the dropped ones included.
+    pub fn pops_made(&self) -> u64 {
+        self.pops_gone + self.pops.len() as u64
+    }
+
+    /// The round's pops from its `n`th on, those still kept.
+    pub fn pops_since(&self, n: u64) -> &[Pop] {
+        let i = n.saturating_sub(self.pops_gone).min(self.pops.len() as u64);
+        &self.pops[i as usize..]
+    }
+
+    /// Past `POPS_MOST` pops, the oldest go.
+    fn trim_pops(&mut self) {
+        if self.pops.len() > POPS_MOST {
+            let gone = self.pops.len() - POPS_MOST / 2;
+            self.pops.drain(..gone);
+            self.pops_gone += gone as u64;
+        }
+    }
+
     /// Lodged casts: what, where (fine cells), and the tick each goes off
     /// by.
     pub fn lodged(&self) -> impl Iterator<Item = (Cast, (f32, f32), u64)> + '_ {
@@ -1737,6 +1798,20 @@ impl Rounds {
     /// and lodged casts that are due go off. A split piece casts only
     /// its parent's status, smaller (`PIECE`).
     pub fn after_step<W: World>(&mut self, g: &mut Game<W>) {
+        // Before any pop of this step: `queued` holds their places.
+        self.trim_pops();
+        // Field notes (`larder_world::combos`): the step's fire kills to a
+        // lit fuse or firedamp, and its bullets' kills to the zones a
+        // Heave, Pull or Dart opened.
+        {
+            let t = g.world.ticks();
+            let fk = g.fire_killed;
+            g.combos.fire(fk, t);
+            let kills: Vec<((f32, f32), u32, bool)> = g.last_shots.iter().filter(|s| s.killed > 0).filter_map(|s| s.hit.map(|h| (h, s.killed, s.by.is_none()))).collect();
+            for (at, n, turret) in kills {
+                g.combos.killed(at, n, turret, t);
+            }
+        }
         self.arm(g);
         self.lay_trails(g);
         self.carrion(g);
@@ -1788,12 +1863,22 @@ impl Rounds {
                 by_squad[q].get_or_insert_with(|| if by.is_none() { turret_casts(g) } else { self.casts_of(g, q) }).get(cast as usize - 1).copied()
             };
             let Some(c) = c else { continue };
+            // Let out by a Trigger or Expire: some cast of its loadout
+            // carries this one (`Cast::child`).
+            let ci = cast as usize - 1;
+            self.carried = if by.is_none() && own_deck(g, turret) {
+                turret_casts_of(g, turret).iter().any(|x| x.child.map(usize::from) == Some(ci))
+            } else {
+                by_squad[q].as_ref().is_some_and(|l| l.iter().any(|x| x.child.map(usize::from) == Some(ci)))
+            };
             if piece {
                 if spreads(c.payload) && castable(&g.world, c.payload) {
                     self.piece = Some(g.rules.split_r);
                     self.fire(g, &Cast { trigger: None, ..c }, hit, Some(dir));
                     self.piece = None;
                     self.pieces += 1;
+                    let t = g.world.ticks();
+                    g.combos.spore(hit, t);
                 }
                 continue;
             }
@@ -1822,7 +1907,7 @@ impl Rounds {
                             self.dropped += 1;
                         } else {
                             let secs = if tr == Card::Delay { self.rules.delay_secs } else { self.rules.thick_secs };
-                            self.pending.push(Pending { cast: c, at: hit, dir, due: t + (secs * tps as f32).round() as u64, turret: by.is_none(), auto: self.auto, strike: hit_r });
+                            self.pending.push(Pending { cast: c, at: hit, dir, due: t + (secs * tps as f32).round() as u64, turret: by.is_none(), auto: self.auto, strike: hit_r, carried: self.carried });
                         }
                     }
                 }
@@ -1830,6 +1915,7 @@ impl Rounds {
         }
         self.by_turret = false;
         self.auto = false;
+        self.carried = false;
         self.burn(g);
         self.flush(g);
         if self.pending.is_empty() {
@@ -1852,9 +1938,11 @@ impl Rounds {
             self.by_turret = p.turret;
             self.auto = p.auto;
             self.strike = p.strike;
+            self.carried = p.carried;
             self.fire(g, &p.cast, p.at, Some(p.dir));
             self.by_turret = false;
             self.auto = false;
+            self.carried = false;
         }
         self.flush(g);
     }
@@ -1888,8 +1976,32 @@ impl Rounds {
         self.batches += 1;
         self.batched += q.len() as u32;
         let sc = g.world.scale();
+        // Field notes (`larder_world::combos`): gas laid, then lights
+        // landing on it or on Tinder's brush, then each burst's kills.
+        let (t, tps) = (g.world.ticks(), g.rules.tps as f32);
+        for (b, _, _) in &q {
+            if b.gas > 0 || b.cloud > 0.0 {
+                g.combos.gas((b.at.0 * sc, b.at.1 * sc), b.r * sc, t);
+            }
+        }
+        for (b, _, _) in &q {
+            let fire = b.burn || b.crater > 0 || b.light > self.rules.flare_light;
+            if fire || b.light > 0.0 {
+                let kind = if fire { combos::Light::Fire } else { combos::Light::Spark };
+                g.combos.lit((b.at.0 * sc, b.at.1 * sc), b.r * sc, kind, t, tps);
+            }
+        }
         let mut kills = Vec::new();
         for (j, ((b, _, due), out)) in q.iter().zip(outs).enumerate() {
+            if out.killed > 0 {
+                let at = (b.at.0 * sc, b.at.1 * sc);
+                g.combos.killed(at, out.killed, tur.get(j).copied().unwrap_or(false), t);
+                if let Due::Pop(i) = *due {
+                    if let Some(p) = self.pops.get(i) {
+                        g.combos.burst(p.payload, p.carried, at, out.killed, t);
+                    }
+                }
+            }
             let (killed, flung) = (out.killed as usize, out.flung as usize);
             // A turret's cast kills are the turrets' (they were counted as
             // the soldiers' until the independent review, 2026-11-16), and
@@ -1946,6 +2058,7 @@ impl Rounds {
         }
         let until = now + (self.rules.dart_secs * lasts * g.rules.tps as f32).round().max(1.0) as u64;
         g.lure_marks.push(LureMark { at, until });
+        g.combos.darted(at, combos::DART_R * g.world.scale(), until);
         self.darts.push((at, until));
         self.darted += 1;
     }
@@ -2041,7 +2154,7 @@ impl Rounds {
                         let i = self.pops.len();
                         self.queued.push((b, k, Due::Pop(i)));
                         self.queued_turret.push(true);
-                        self.pops.push(Pop { burst: b, throw: None, payload: Card::Plain, tick: g.world.ticks(), killed: 0, flung: 0 });
+                        self.pops.push(Pop { burst: b, throw: None, payload: Card::Plain, tick: g.world.ticks(), killed: 0, flung: 0, carried: false });
                     }
                 }
                 self.sprayed += 1;
@@ -2126,6 +2239,7 @@ impl Rounds {
                 }
                 discs.retain(|b| b.burn || b.crater > 0 || b.bait > 0.0 || b.smother || b.cloud > 0.0 || b.fuel > 0.0);
             }
+            note_discs(g, &discs, s);
             for b in discs {
                 burned += g.world.burst(&b, &k).killed as usize;
                 self.trailed += 1;
@@ -2217,6 +2331,7 @@ impl Rounds {
                 }
                 discs.retain(|b| b.burn || b.crater > 0 || b.bait > 0.0 || b.smother || b.cloud > 0.0 || b.fuel > 0.0);
             }
+            note_discs(g, &discs, s);
             for b in discs {
                 burned += g.world.burst(&b, &k).killed as usize;
                 self.trailed += 1;
@@ -2338,6 +2453,14 @@ impl Rounds {
         if b.push.is_some() {
             self.pushes += 1;
         }
+        // Field notes: a Heave toward a turret opens a kill zone there, a
+        // soldier's Pull a crossfire between the hit and the gun.
+        let (t, tps) = (g.world.ticks(), g.rules.tps as f32);
+        match (c.herd, toward) {
+            (None, Some(to)) if c.heave > 0 => g.combos.heaved(to, rr.corral_reach * s, t, tps),
+            (Some(Card::Pull), Some(to)) if !self.by_turret => g.combos.pulled(hit, to, reach, t, tps),
+            _ => {}
+        }
         self.shoves += 1;
         self.queued.push((b, kr, Due::Shove));
         self.queued_turret.push(self.by_turret);
@@ -2421,7 +2544,7 @@ impl Rounds {
                 self.queued.push((p, k, Due::Pop(i)));
                 self.queued_turret.push(self.by_turret);
             }
-            self.pops.push(Pop { burst, throw, payload: c.payload, tick: t, killed: 0, flung: 0 });
+            self.pops.push(Pop { burst, throw, payload: c.payload, tick: t, killed: 0, flung: 0, carried: self.carried });
             // A blast hurts the soldiers in its kill disc (2026-11-18,
             // `RoundRules::blast_hurt`).
             if c.payload == Card::Blast && burst.kill && self.rules.blast_hurt > 0.0 {
@@ -2466,6 +2589,20 @@ mod tests {
     /// The budget (owner's card, 11-14 15:34Z: capacity at loadout): a set
     /// that costs more than the gun's budget, or has more than `SLOTS`
     /// cards, is refused and says by how much; one that fits builds.
+    #[test]
+    fn old_pops_go_past_the_most_and_are_still_numbered() {
+        let mut rd = Rounds::default();
+        let pop = |tick| Pop { burst: Burst::default(), throw: None, payload: Card::Plain, tick, killed: 0, flung: 0, carried: false };
+        rd.pops.extend((0..POPS_MOST as u64 + 1).map(pop));
+        rd.trim_pops();
+        assert_eq!(rd.pops.len(), POPS_MOST / 2);
+        assert_eq!(rd.pops_made(), POPS_MOST as u64 + 1, "dropped pops still count");
+        assert_eq!(rd.pops_since(rd.pops_made() - 1)[0].tick, POPS_MOST as u64, "the newest stays where it was");
+        assert_eq!(rd.pops_since(0).len(), POPS_MOST / 2, "the dropped ones are gone");
+        rd.trim_pops();
+        assert_eq!(rd.pops.len(), POPS_MOST / 2, "under the most nothing goes");
+    }
+
     #[test]
     fn a_gun_takes_only_the_cards_its_budget_holds() {
         let r = RoundRules::default();

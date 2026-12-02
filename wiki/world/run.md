@@ -2,7 +2,7 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
@@ -27,6 +27,7 @@ sources:
   - Reports/lure-field-2026-11-18/README.md
   - Reports/menu-fixes-2026-11-15/README.md
   - Reports/mini-boss-2026-11-16/README.md
+  - Reports/miniboss-moves-2026-12-02/README.md
   - Reports/miniboss-review-2026-11-20/README.md
   - Reports/origin-design-2026-11-18/README.md
   - Reports/origin-design-2026-11-22/README.md
@@ -369,6 +370,10 @@ The Mortar (the owner's pick of his doc's two proposals, 11-20 13:21Z, "Mortar f
 The Pinwheel (the owner's second pick, 11-20): a sixth kind, from planet 3 on, a runner that hunts like the hunter in deep cobalt with a sky-blue core. Within 90 world units of its prey (`spin_near`) its body unfurls into three curved arms that turn round it (`Lump::spin`, the engine's: each member leans toward the nearest of three turning spokes); farther off it walks compact, since turning all the way halved its pace. On the owner's planet 3 and 4 maps with every boss a pinwheel it reached the squad 8 times of 21 ([report](../../Reports/miniboss-review-2026-11-20/README.md)).
 
 **Stronger and smarter by planet** (2026-11-26, the owner: "more stronger scarier smarter better progress ion scaled mini bosses. I think this is important"). A member can count only 15 blows, so the strength past that is a **ward**: a share of the blows that land glances off uncounted (`BossRules::ward_lo`/`ward_hi` by grade, 0 to 25% on planet 2 up to 30 to 65% on planet 8; packed in `Lump::armour` bits 8-15, engine.wgsl's `armoured`, GPU only). A hunter or pinwheel **stalks the lone soldier**: its prey scores its distance plus `stalk` x 8 dish cells for each other soldier within the guns' reach of it (`Game::boss_prey`; 0.4 on planet 2, full from planet 5), so it goes for the builder or the guard at a pump instead of the nearest gun in the blob, and keeps its prey while that scores within a fifth of the best. Shot under half its first members it **falls back to feed** (`BossPhase::Back`, `Game::back_point`): it runs a third faster into its own thick slime past the guns, takes in the slime round it (no more than it lost, an eighth of its first members a second), and hunts again at nine tenths or after 10 s; once on planets 2 to 4, twice from 5 (`backs`). It takes its walkers from the slime, so it makes no new slime.
+
+## Mini-boss moves (2026-12-02)
+
+Since the owner's pick of the behaviour doc: none of 90 in his logs from 11-26 bit a soldier) they form at the slime's front (`BossRules::front` 30: a knot's weight falls as 1 / (1 + (d / 30)^4), d in dish cells past the guns of his nearest thing, and the crowd it needs falls to half there), a runner's walk to its fight counts on its `trip` clock and not its `life`, a stuck one regroups after 3 s (`STALL_FRONT`), and the hunter is the **Pouncer**: within `stage` 20 dish cells past the guns of its prey, on a clear line, it crouches 1.5 s (`BossPhase::Crouch`, the tell) and then its whole body is thrown at the spot the prey stood on (`BossPhase::Leap`, `squad::Burst::push` at `pounce_fling` 3), every 8 s (`pounce_every`). On planet 2 (run 1795119328, hand greedy) one formed 112 units off and pounced 49 units at 0:30, against 293 and no contact as the median in his logs. The view reads the move from `lump_looks` bits 9-15 (`Game::move_bits`). Next, in order: the Burrower, the Roller and the mortar's tell, the Siphon, the Herald. [Report and clips](../../Reports/miniboss-moves-2026-12-02/README.md).
 
 ## Ending early, the play log, pressure by depth
 

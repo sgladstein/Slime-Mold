@@ -1,0 +1,342 @@
+<title>Field Notes and Living Card Art</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one reading column of options; each option is a real game screen with the idea laid on top, a short "what it is / costs" note beside it. */
+:root {
+  --bg: #eef1f4; --fg: #17202a; --muted: #5a6876; --line: #d3dae2; --card: #ffffff; --accent: #1f7fd1; --pick: #12805a;
+  /* The game's own colours: the mock screens are the game, so they keep its look in both themes. */
+  --g-bg: #0f1318; --g-panel: #151a20; --g-tile: #252b34; --g-tile2: #1d232b; --g-text: #ecf0f4; --g-muted: #929ca8; --g-faint: #606a76; --g-accent: #60beff; --g-good: #5ed684; --g-bad: #f08070;
+  --k-payload: #f2c94c; --k-reader: #e956b1; --k-mod: #6d8cff; --k-flight: #4fc7c0; --k-build: #9aa6b4;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif; --body: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #0b0e12; --fg: #e6ebf0; --muted: #98a4b1; --line: #263039; --card: #131920; --accent: #6cb8ff; --pick: #5ed684; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #0b0e12; --fg: #e6ebf0; --muted: #98a4b1; --line: #263039; --card: #131920; --accent: #6cb8ff; --pick: #5ed684; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 34px; line-height: 1.15; }
+h2 { font-size: 24px; }
+h3 { font-size: 18px; }
+p { margin: 0; max-width: 68ch; }
+.lede { display: grid; gap: 12px; }
+.lede p { color: var(--muted); }
+.eyebrow { font: 600 12px/1 var(--body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+section.part { display: grid; gap: 28px; }
+.part > header { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 24px; }
+.part > header p { color: var(--muted); }
+.opt { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+@media (max-width: 900px) { .opt { grid-template-columns: minmax(0, 1fr); } }
+.opt .note { display: grid; gap: 10px; min-width: 0; }
+.tag { display: inline-flex; align-items: center; gap: 8px; font: 600 13px/1 var(--display); }
+.tag b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--fg); color: var(--bg); font-size: 14px; }
+.note dl { margin: 0; display: grid; gap: 6px; font-size: 14px; }
+.note dt { font-weight: 600; }
+.note dd { margin: 0 0 4px; color: var(--muted); }
+.rec { color: var(--pick); font-weight: 600; font-size: 14px; }
+
+/* A game screen */
+.screen { position: relative; width: 100%; max-width: 100%; aspect-ratio: 1600 / 1000; background: var(--g-bg) center / cover no-repeat; border-radius: 10px; overflow: hidden; container-type: inline-size; box-shadow: 0 1px 0 var(--line); font-family: var(--body); color: var(--g-text); }
+.screen.fight { aspect-ratio: 800 / 500; }
+.screen .ov { position: absolute; }
+.cap { font-size: 13px; color: var(--muted); }
+/* Units inside a screen: 1u = 1 game pixel on the 1600-wide shot. */
+.screen { --u: calc(100cqw / 1600); }
+.screen.fight { --u: calc(100cqw / 800); }
+
+/* Game cards */
+.gcard { position: absolute; background: var(--g-tile); border-radius: calc(10 * var(--u)); border: calc(1 * var(--u)) solid #333b46; display: flex; flex-direction: column; align-items: center; padding: calc(12 * var(--u)) calc(14 * var(--u)); gap: calc(6 * var(--u)); box-sizing: border-box; }
+.gcard::before { content: ""; position: absolute; left: calc(10 * var(--u)); right: calc(10 * var(--u)); top: calc(4 * var(--u)); height: calc(4 * var(--u)); border-radius: 4px; background: var(--k, var(--k-payload)); }
+.gcard .top { align-self: stretch; display: flex; justify-content: space-between; font-size: calc(13 * var(--u)); color: var(--g-faint); margin-top: calc(6 * var(--u)); }
+.gcard .price { color: var(--g-accent); font-size: calc(17 * var(--u)); font-weight: 600; }
+.gcard .art { width: calc(112 * var(--u)); height: calc(112 * var(--u)); border-radius: calc(12 * var(--u)); overflow: hidden; margin-top: calc(10 * var(--u)); position: relative; background: #0c0f13; }
+.gcard .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gcard .art.still img { filter: saturate(0.75) brightness(0.8); }
+.gcard.hot { background: #2c3440; border-color: var(--g-accent); box-shadow: 0 0 0 calc(1 * var(--u)) var(--g-accent); }
+.gcard .name { font-weight: 600; font-size: calc(17 * var(--u)); margin-top: calc(8 * var(--u)); }
+.gcard .words { font-size: calc(13 * var(--u)); color: #cfd6de; text-align: center; line-height: 1.45; }
+.gcard .glyph { width: calc(46 * var(--u)); height: calc(46 * var(--u)); margin-top: calc(40 * var(--u)); margin-bottom: calc(24 * var(--u)); display: grid; place-items: center; font-size: calc(30 * var(--u)); color: var(--k); }
+.split2 { display: grid; grid-template-columns: 1fr 1fr; gap: calc(3 * var(--u)); width: calc(176 * var(--u)) !important; }
+.split2 > div { position: relative; overflow: hidden; border-radius: calc(8 * var(--u)); }
+.split2 img { width: 100%; height: 100%; object-fit: cover; }
+.split2 span, .art span.lbl { position: absolute; left: calc(4 * var(--u)); bottom: calc(4 * var(--u)); font-size: calc(10.5 * var(--u)); background: rgba(10, 13, 17, 0.75); padding: calc(1 * var(--u)) calc(5 * var(--u)); border-radius: calc(4 * var(--u)); color: var(--g-text); }
+
+/* Game record page */
+.rec-screen { background: var(--g-bg); }
+.gtabs { position: absolute; left: calc(38 * var(--u)); top: calc(10 * var(--u)); display: flex; gap: calc(8 * var(--u)); align-items: center; }
+.gtabs .t { font-size: calc(13 * var(--u)); padding: calc(9 * var(--u)) calc(13 * var(--u)); border-radius: calc(7 * var(--u)); background: #1e252e; color: var(--g-muted); border: calc(1 * var(--u)) solid #2d3540; }
+.gtabs .t.on { background: #1d3550; color: var(--g-text); border-color: var(--g-accent); }
+.gtabs .ttl { font-size: calc(19 * var(--u)); font-weight: 600; margin-right: calc(16 * var(--u)); }
+.gpanel { position: absolute; background: rgba(21, 26, 32, 0.94); border: calc(1 * var(--u)) solid #2a323c; border-radius: calc(12 * var(--u)); box-sizing: border-box; }
+.gpanel .head { font-size: calc(13 * var(--u)); color: var(--g-muted); }
+.gpanel .sec { font-size: calc(12.5 * var(--u)); color: #c9d2db; font-weight: 600; }
+.grid { display: grid; gap: calc(10 * var(--u)); }
+.ctile { background: rgba(255, 255, 255, 0.04); border-radius: calc(10 * var(--u)); padding: calc(6 * var(--u)); display: grid; gap: calc(5 * var(--u)); box-sizing: border-box; }
+.ctile.on { background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--g-accent); }
+.ctile .pic { aspect-ratio: 240 / 150; border-radius: calc(7 * var(--u)); overflow: hidden; background: #12161b; display: flex; align-items: center; justify-content: center; gap: calc(6 * var(--u)); }
+.ctile .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ctile .n { font-size: calc(13.5 * var(--u)); font-weight: 600; padding: 0 calc(4 * var(--u)); }
+.ctile .h { font-size: calc(12 * var(--u)); color: var(--g-muted); padding: 0 calc(4 * var(--u)) calc(3 * var(--u)); }
+.ctile.blank .n { color: #7c8792; }
+.chip { display: inline-flex; align-items: center; gap: calc(5 * var(--u)); font-size: calc(12 * var(--u)); font-weight: 600; padding: calc(4 * var(--u)) calc(7 * var(--u)); border-radius: calc(6 * var(--u)); background: #222932; color: var(--g-text); border-top: calc(3 * var(--u)) solid var(--k, var(--k-payload)); white-space: nowrap; }
+.chip.q { color: #6f7a86; border-top-color: #3a434e; background: #1b2128; }
+.plus { color: var(--g-faint); font-size: calc(14 * var(--u)); }
+.pane-t { font-size: calc(19 * var(--u)); font-weight: 600; }
+.pane-s { font-size: calc(13.5 * var(--u)); color: var(--g-muted); }
+.pane-k { font-size: calc(13.5 * var(--u)); font-weight: 600; color: var(--g-accent); }
+.pane-p { font-size: calc(14.5 * var(--u)); line-height: 1.5; color: var(--g-text); }
+.tbl { width: 100%; border-collapse: collapse; font-size: calc(13.5 * var(--u)); font-variant-numeric: tabular-nums; }
+.tbl td { padding: calc(5 * var(--u)) 0; border-top: calc(1 * var(--u)) solid #262e38; }
+.tbl td.r { text-align: right; }
+.tbl tr.none td { color: var(--g-faint); }
+.journal .row { display: grid; grid-template-columns: calc(130 * var(--u)) minmax(0, 1fr) calc(120 * var(--u)); gap: calc(14 * var(--u)); padding: calc(12 * var(--u)) calc(6 * var(--u)); border-top: calc(1 * var(--u)) solid #262e38; align-items: start; }
+.journal .when { font-family: var(--mono); font-size: calc(11.5 * var(--u)); color: var(--g-faint); line-height: 1.5; }
+.journal .what { font-size: calc(14 * var(--u)); line-height: 1.5; }
+.journal .what b { color: var(--g-text); }
+.journal .what i { color: var(--g-muted); font-style: normal; }
+.journal .num { text-align: right; font-size: calc(20 * var(--u)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.journal .num small { display: block; font-size: calc(11.5 * var(--u)); color: var(--g-muted); font-weight: 500; }
+.journal .row.blank .what { color: #76818c; }
+.redact { background: #2a313a; color: transparent; border-radius: calc(3 * var(--u)); }
+.mx { border-collapse: separate; border-spacing: calc(4 * var(--u)); font-size: calc(12 * var(--u)); }
+.mx th { color: var(--g-muted); font-weight: 600; text-align: left; white-space: nowrap; padding-right: calc(6 * var(--u)); }
+.mx thead th { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; height: calc(84 * var(--u)); padding: 0; vertical-align: bottom; }
+.mx td { width: calc(40 * var(--u)); height: calc(40 * var(--u)); border-radius: calc(6 * var(--u)); background: #181d23; text-align: center; vertical-align: middle; }
+.mx td.f { background: #1d3550; box-shadow: inset 0 0 0 calc(1.5 * var(--u)) var(--g-accent); color: var(--g-text); font-weight: 700; }
+.mx td.u { background: #232a33; color: #6f7a86; font-weight: 700; }
+.mx td.self { background: transparent; }
+/* fight overlays */
+.alert { position: absolute; left: calc(10 * var(--u)); top: calc(40 * var(--u)); font-size: calc(11.5 * var(--u)); background: rgba(12, 16, 20, 0.85); border-left: calc(3 * var(--u)) solid var(--g-good); padding: calc(5 * var(--u)) calc(9 * var(--u)); border-radius: calc(4 * var(--u)); }
+.ring { position: absolute; border-radius: 50%; border: calc(1.6 * var(--u)) solid rgba(255, 255, 255, 0.85); box-shadow: 0 0 calc(8 * var(--u)) rgba(255, 255, 255, 0.3); }
+.hang { position: absolute; transform: translateX(-50%); background: rgba(14, 18, 23, 0.9); border: calc(1 * var(--u)) solid #39424e; border-radius: calc(7 * var(--u)); padding: calc(6 * var(--u)) calc(10 * var(--u)); font-size: calc(11.5 * var(--u)); text-align: center; white-space: nowrap; }
+.hang b { display: block; font-size: calc(13 * var(--u)); color: #ffd27a; }
+.toast { position: absolute; right: calc(14 * var(--u)); top: calc(48 * var(--u)); width: calc(190 * var(--u)); background: rgba(16, 20, 26, 0.95); border: calc(1 * var(--u)) solid #39424e; border-radius: calc(9 * var(--u)); padding: calc(8 * var(--u)); display: grid; gap: calc(5 * var(--u)); font-size: calc(10.5 * var(--u)); }
+.toast img { width: 100%; border-radius: calc(5 * var(--u)); display: block; }
+.toast .k { color: #ffd27a; font-weight: 700; font-size: calc(9.5 * var(--u)); letter-spacing: 0.08em; text-transform: uppercase; }
+.toast .t { font-size: calc(13 * var(--u)); font-weight: 600; }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.figs figure { margin: 0; display: grid; gap: 6px; min-width: 0; }
+.figs img { width: 100%; border-radius: 8px; display: block; aspect-ratio: 1; object-fit: cover; }
+.figs figcaption { font-size: 13px; color: var(--muted); }
+.figs figcaption b { color: var(--fg); font-weight: 600; }
+.answer { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: grid; gap: 10px; }
+.answer ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .loop { content-visibility: auto; } }
+</style>
+
+<div class="wrap">
+  <div class="lede">
+    <div class="eyebrow">Mock-ups to pick from · 2026-12-01</div>
+    <h1>Field notes and living card art</h1>
+    <p>Four takes on each idea, laid on real screens from today's build. Every moving picture is the game's own engine on planet 1 (the Drifter), filmed headless: one shot fired into the slime at second 30, a frame every half second, played at about four times speed. That is what a card's dish would show, only smaller and live.</p>
+    <p>Pick one of each (or mix), plus one of the two discovery moments. My recommendation is at the end.</p>
+  </div>
+
+  <section class="part" aria-labelledby="real">
+    <header><div class="eyebrow">What the engine shows today</div><h2 id="real">The filmed loops</h2>
+    <p>Five cards fired into the same patch of slime, and the same patch with nothing fired. These are the pictures the card art would be made of. The Torch does little here because this patch is thick and there are few plants under it; on the next planet's slime that is exactly what the card would tell you.</p></header>
+    <div class="figs">
+      <figure><img class="loop" src="germ.webp" alt="Germ: the slime turns red as the sickness spreads, then thins out"><figcaption><b>Germ</b>, sickness runs through the body, which thins as it dies</figcaption></figure>
+      <figure><img class="loop" src="blast.webp" alt="Blast: three craters punched in the slime"><figcaption><b>Blast</b>, three shots, 451, 272 and 283 killed</figcaption></figure>
+      <figure><img class="loop" src="shatter.webp" alt="Gas then Shatter: the slime pales asleep, then a hole opens"><figcaption><b>Gas, then Shatter</b>, 1,821 asleep, 1,821 shattered</figcaption></figure>
+      <figure><img class="loop" src="detonate.webp" alt="Germ then Detonate: red spreads, then a large hole"><figcaption><b>Germ, then Detonate</b>, 3,562 killed at 5 s</figcaption></figure>
+      <figure><img class="loop" src="torch2.webp" alt="Torch: a small patch of plants burns at the edge"><figcaption><b>Torch</b>, a little fire at the edge, nothing in the body</figcaption></figure>
+      <figure><img class="loop" src="plain.webp" alt="Untouched slime"><figcaption><b>Nothing fired</b>, the same patch, for comparison</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="fn">
+    <header><div class="eyebrow">Part 1</div><h2 id="fn">Field notes</h2>
+    <p>The game watches for nine combos it can see happen in a fight: fire running a Tinder line, a fire set in gas, Shatter on gassed slime, Detonate on sick slime, a Trigger's carried charge, Heave into a turret, Pull into the squad's fire, a Dart that brings slime to a turret, and Split pieces spreading a status. A combo counts once it kills about 150 on one planet, so an accident doesn't. All four takes live on the Record page beside Past runs and Slimes met, keep the best number per slime on this PC, and pay 50 shop points for each first find.</p></header>
+
+    <div class="opt">
+      <div class="screen rec-screen" role="img" aria-label="Option A: a grid of combo tiles">
+        <div class="gtabs"><span class="ttl">Record</span><span class="t">Past runs</span><span class="t">Slimes met (13 of 22)</span><span class="t on">Field notes (3 of 9)</span></div>
+        <div class="gpanel" style="left:calc(38*var(--u));top:calc(68*var(--u));width:calc(720*var(--u));height:calc(560*var(--u));padding:calc(16*var(--u))">
+          <div class="head" style="margin-bottom:calc(12*var(--u))">3 of 9 combos found on this PC; the rest are blanks with a clue</div>
+          <div class="grid" style="grid-template-columns:repeat(3,1fr)">
+            <div class="ctile on"><div class="pic"><img src="shatter-still.jpg" alt=""></div><div class="n">Sleep and shatter</div><div class="h">best 1,821 · the Drifter</div></div>
+            <div class="ctile"><div class="pic"><img src="detonate-still.jpg" alt=""></div><div class="n">Let it spread</div><div class="h">best 3,562 · the Drifter</div></div>
+            <div class="ctile"><div class="pic"><span class="chip" style="--k:var(--k-mod)">Heave</span><span class="plus">+</span><span class="chip" style="--k:var(--k-build)">Turret</span></div><div class="n">Kill zone</div><div class="h">best 640 · the Sprawler</div></div>
+            <div class="ctile blank"><div class="pic"><span class="chip q">?</span><span class="plus">+</span><span class="chip" style="--k:var(--k-flight)">Tinder</span></div><div class="n">Fuse</div><div class="h">not found yet</div></div>
+            <div class="ctile blank"><div class="pic"><span class="chip q">?</span><span class="plus">+</span><span class="chip" style="--k:var(--k-payload)">Gas</span></div><div class="n">Firedamp</div><div class="h">not found yet</div></div>
+            <div class="ctile blank"><div class="pic"><span class="chip" style="--k:var(--k-mod)">Trigger</span><span class="plus">+</span><span class="chip q">?</span></div><div class="n">Carried charge</div><div class="h">not found yet</div></div>
+            <div class="ctile blank"><div class="pic"><span class="chip" style="--k:var(--k-mod)">Pull</span><span class="plus">+</span><span class="chip q">?</span></div><div class="n">Crossfire</div><div class="h">not found yet</div></div>
+            <div class="ctile blank"><div class="pic"><span class="chip" style="--k:var(--k-payload)">Dart</span><span class="plus">+</span><span class="chip q">?</span></div><div class="n">Lured in</div><div class="h">not found yet</div></div>
+            <div class="ctile blank"><div class="pic"><span class="chip" style="--k:var(--k-flight)">Split</span><span class="plus">+</span><span class="chip q">?</span></div><div class="n">Spore cloud</div><div class="h">not found yet</div></div>
+          </div>
+        </div>
+        <div class="gpanel" style="left:calc(778*var(--u));top:calc(68*var(--u));width:calc(570*var(--u));height:calc(640*var(--u));padding:calc(18*var(--u));display:grid;gap:calc(8*var(--u));align-content:start">
+          <div style="border-radius:calc(10*var(--u));overflow:hidden;aspect-ratio:500/330"><img src="shatter-wide.webp" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+          <div class="pane-t" style="margin-top:calc(8*var(--u))">Sleep and shatter</div>
+          <div class="pane-s">Gas or Mist, then Shatter · found run 12, planet 1</div>
+          <div class="pane-p" style="margin-top:calc(6*var(--u))">Shatter kills only sleeping slime. Gas it first and the whole cloud breaks at once.</div>
+          <table class="tbl" style="margin-top:calc(6*var(--u))"><tr><td>The Drifter</td><td class="r">1,821 shattered · run 12</td></tr><tr><td>The Swarmer</td><td class="r">904 · run 14</td></tr><tr class="none"><td>The Sleeper</td><td class="r">not tried</td></tr></table>
+        </div>
+      </div>
+      <div class="note"><div class="tag"><b>A</b>Combo tiles</div>
+        <p>A third tab, built like Slimes met: a tile per combo, its two cards on the blanks, a filmed loop of it in the pane, and your best number against each slime underneath.</p>
+        <dl><dt>Blanks</dt><dd>Show one card and a "?". The clue line shows in the pane on hover.</dd><dt>Pictures</dt><dd>Each found combo plays a loop like the ones above, filmed once per combo for the stills sheet.</dd><dt>Cost</dt><dd>Small: the Slimes met page's grid and pane already exist.</dd></dl>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="screen rec-screen" role="img" aria-label="Option B: a researcher's journal">
+        <div class="gtabs"><span class="ttl">Record</span><span class="t">Past runs</span><span class="t">Slimes met (13 of 22)</span><span class="t on">Field notes (3 of 9)</span></div>
+        <div class="gpanel journal" style="left:calc(38*var(--u));top:calc(68*var(--u));width:calc(1310*var(--u));height:calc(880*var(--u));padding:calc(18*var(--u)) calc(26*var(--u))">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:calc(8*var(--u))"><div class="pane-t">Field notes</div><div class="pane-s">3 of 9 written · the blanks are what the slime has not shown you yet</div></div>
+          <div class="row"><div class="when">RUN 12 · PLANET 1<br>THE DRIFTER · 4:12</div><div class="what"><b>Sleep and shatter.</b> Gassed a lobe near the second crystal, then put Shatter into it. The sleeping slime broke all at once. <i>Gas or Mist, then Shatter.</i></div><div class="num">1,821<small>shattered</small></div></div>
+          <div class="row"><div class="when">RUN 12 · PLANET 3<br>THE TRUNK · 6:40</div><div class="what"><b>Let it spread.</b> Germ first, then waited. Detonate five seconds later took the whole sick lobe. Waiting longer would have taken more. <i>Germ, then Detonate.</i></div><div class="num">3,562<small>detonated</small></div></div>
+          <div class="row"><div class="when">RUN 14 · PLANET 2<br>THE SPRAWLER · 2:05</div><div class="what"><b>Kill zone.</b> Heaved a raid into the turret by the pump. The turret did the rest. <i>Heave, with a turret in reach.</i></div><div class="num">640<small>by turrets</small></div></div>
+          <div class="row blank"><div class="when">NOT YET SEEN</div><div class="what"><b style="color:#9aa4ae">Fuse.</b> Tinder lays a road. Something has to start the walk. <span class="redact">burned along the line into the body</span></div><div class="num" style="color:#5b6570">?</div></div>
+          <div class="row blank"><div class="when">NOT YET SEEN</div><div class="what"><b style="color:#9aa4ae">Firedamp.</b> Sleeping gas doesn't like a spark. <span class="redact">the cloud went up with the slime in it</span></div><div class="num" style="color:#5b6570">?</div></div>
+          <div class="row blank"><div class="when">NOT YET SEEN</div><div class="what"><b style="color:#9aa4ae">Carried charge.</b> Something rides inside a Trigger, and it has to kill. <span class="redact">let out at the hit</span></div><div class="num" style="color:#5b6570">?</div></div>
+          <div class="row blank"><div class="when">NOT YET SEEN</div><div class="what"><b style="color:#9aa4ae">Crossfire.</b> Pull it close, then don't stop shooting.</div><div class="num" style="color:#5b6570">?</div></div>
+        </div>
+      </div>
+      <div class="note"><div class="tag"><b>B</b>The researcher's journal</div>
+        <p>One long page of dated entries, written as notes from the field: when and where you first saw it, what happened, and your number. Blanks are struck-out lines with the clue left readable.</p>
+        <dl><dt>Feel</dt><dd>The most "book". Reads like a record of your runs, not a checklist.</dd><dt>Weak spot</dt><dd>No pictures; the best number per slime needs a second line or a hover.</dd><dt>Cost</dt><dd>Small. The sentences are templates filled from the fight.</dd></dl>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="screen rec-screen" role="img" aria-label="Option C: a card-by-card grid">
+        <div class="gtabs"><span class="ttl">Record</span><span class="t">Past runs</span><span class="t">Slimes met (13 of 22)</span><span class="t on">Field notes (3 of 9)</span></div>
+        <div class="gpanel" style="left:calc(38*var(--u));top:calc(68*var(--u));width:calc(720*var(--u));height:calc(640*var(--u));padding:calc(18*var(--u))">
+          <div class="head" style="margin-bottom:calc(10*var(--u))">Which cards work together. A lit square is found; a "?" is a combo that exists and you haven't seen.</div>
+          <table class="mx">
+            <thead><tr><th></th><th>Gas</th><th>Germ</th><th>Tinder</th><th>Trigger</th><th>Heave</th><th>Pull</th><th>Dart</th><th>Split</th></tr></thead>
+            <tr><th>Shatter</th><td class="f on">✓</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th>Detonate</th><td></td><td class="f">✓</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th>Torch, Blast</th><td class="u">?</td><td></td><td class="u">?</td><td></td><td></td><td></td><td></td><td></td></tr>
+            <tr><th>Any payload</th><td></td><td></td><td></td><td class="u">?</td><td></td><td></td><td></td><td class="u">?</td></tr>
+            <tr><th>A turret</th><td></td><td></td><td></td><td></td><td class="f">✓</td><td></td><td class="u">?</td><td></td></tr>
+            <tr><th>The squad</th><td></td><td></td><td></td><td></td><td></td><td class="u">?</td><td></td><td></td></tr>
+          </table>
+        </div>
+        <div class="gpanel" style="left:calc(778*var(--u));top:calc(68*var(--u));width:calc(570*var(--u));height:calc(420*var(--u));padding:calc(18*var(--u));display:grid;gap:calc(8*var(--u));align-content:start">
+          <div class="pane-k">Gas × Torch, Blast</div>
+          <div class="pane-t">? Not found yet</div>
+          <div class="pane-p">Sleeping gas doesn't like a spark.</div>
+          <div class="pane-s" style="margin-top:calc(10*var(--u))">You own Gas. Torch is on the next shelf.</div>
+        </div>
+      </div>
+      <div class="note"><div class="tag"><b>C</b>The card web</div>
+        <p>A grid of cards against cards. Each found combo lights its square; the unknown ones show "?" in their square, so you can see which cards have something left to find.</p>
+        <dl><dt>Feel</dt><dd>The most useful for planning a build: it tells you where to look.</dd><dt>Weak spot</dt><dd>Gives more away (which two cards) than the riddles do, and gets sparse as cards are added.</dd><dt>Cost</dt><dd>Small to medium.</dd></dl>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="screen" role="img" aria-label="Option D: combos listed under each slime on the Slimes met page" style="background-image:url(met.jpg)">
+        <div class="gpanel" style="left:calc(779*var(--u));top:calc(68*var(--u));width:calc(570*var(--u));height:calc(860*var(--u));padding:calc(17*var(--u));display:grid;gap:calc(7*var(--u));align-content:start;background:#161b21">
+          <div style="border-radius:calc(10*var(--u));overflow:hidden"><img src="drifter.jpg" alt="" style="width:100%;display:block"></div>
+          <div class="pane-t" style="margin-top:calc(8*var(--u))">The Drifter</div>
+          <div class="pane-s">The slime of planet 1 · beaten 3 · it won 0</div>
+          <div class="pane-k" style="margin-top:calc(10*var(--u))">Field notes on the Drifter · 2 of 9</div>
+          <table class="tbl">
+            <tr><td>Let it spread <span style="color:var(--g-muted)">Germ, Detonate</span></td><td class="r">3,562 · run 12</td></tr>
+            <tr><td>Sleep and shatter <span style="color:var(--g-muted)">Gas, Shatter</span></td><td class="r">1,821 · run 12</td></tr>
+            <tr class="none"><td>? and Tinder</td><td class="r">Tinder lays a road</td></tr>
+            <tr class="none"><td>? and Gas</td><td class="r">gas hates a spark</td></tr>
+            <tr class="none"><td>Heave and ?</td><td class="r">found on the Sprawler</td></tr>
+            <tr class="none"><td>Trigger and ?</td><td class="r">rides inside, kills</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="note"><div class="tag"><b>D</b>Under each slime</div>
+        <p>No new tab. The Slimes met pane lists, under each slime, the combos you've used on it with your best number, and the blanks with their clues.</p>
+        <dl><dt>Feel</dt><dd>Ties each combo to the slime it works on, which is the question you have in a shop.</dd><dt>Weak spot</dt><dd>There's no one page that says "3 of 9"; a combo used on three slimes shows three times.</dd><dt>Cost</dt><dd>Smallest.</dd></dl>
+      </div>
+    </div>
+
+    <h3>The moment you find one</h3>
+    <div class="opt">
+      <div style="display:grid;gap:14px;min-width:0">
+        <div class="screen fight" style="background-image:url(fight.jpg)" role="img" aria-label="Discovery shown as a ring and a label on the spot">
+          <div class="ring" style="left:calc(205*var(--u));top:calc(55*var(--u));width:calc(300*var(--u));height:calc(300*var(--u))"></div>
+          <div class="hang" style="left:calc(355*var(--u));top:calc(250*var(--u))"><b>Field note: Sleep and shatter</b>Gas, then Shatter · 1,821 · +50 points</div>
+        </div>
+        <div class="cap"><b>1. On the spot.</b> A ring round where it happened, sized by the kill, and one line under it for seven seconds, the same way first-sight hints hang today. No pause.</div>
+        <div class="screen fight" style="background-image:url(fight.jpg)" role="img" aria-label="Discovery shown as a card in the corner with a small loop">
+          <div class="toast"><div class="k">New field note · +50 points</div><img src="shatter.webp" alt=""><div class="t">Sleep and shatter</div><div style="color:var(--g-muted)">Gas, then Shatter. 1,821 so far.</div></div>
+        </div>
+        <div class="cap"><b>2. A page in the corner.</b> A small card slides in at the top right with the combo's name and a crop of your own fight around where it happened, then tucks away. It is a real piece of your screen, not a drawing.</div>
+      </div>
+      <div class="note"><div class="tag"><b>1 or 2</b>Discovery</div>
+        <p>Both pay 50 shop points at once and add the page. Option 1 points at the slime; option 2 keeps the moment as a picture for the page (it would also give option A its pictures from your own fights instead of my films).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="lc">
+    <header><div class="eyebrow">Part 2</div><h2 id="lc">Living card art</h2>
+    <p>The real shop from today's build, planet 4 next. In every take the dish runs on the next planet's slime and follows the card's roll, and only the card under the cursor moves; the rest hold their most telling frame, so the shop stays calm and at most one or two dishes cost frame time.</p></header>
+
+    <div class="opt">
+      <div class="screen" style="background-image:url(shop.jpg)" role="img" aria-label="Option A: the hovered card's icon is a live dish">
+        <div class="gcard hot" style="left:calc(35*var(--u));top:calc(390*var(--u));width:calc(216*var(--u));height:calc(368*var(--u));--k:var(--k-payload)"><div class="top"><span>Germ</span><span class="price">160</span></div><div class="art"><img src="germ.webp" alt=""></div><div class="name">Germ</div><div class="words">Infects slime where it hits; the sickness spreads. Budget 4.</div></div>
+        <div class="gcard" style="left:calc(260*var(--u));top:calc(390*var(--u));width:calc(216*var(--u));height:calc(368*var(--u))"><div class="top"><span></span><span class="price">150</span></div><div class="art still"><img src="blast-still.jpg" alt=""></div><div class="name">Blast</div><div class="words">Kills slime where it hits and leaves a crater. Budget 3.</div></div>
+        <div class="gcard" style="left:calc(485*var(--u));top:calc(390*var(--u));width:calc(216*var(--u));height:calc(368*var(--u));--k:var(--k-reader)"><div class="top"><span></span><span class="price">120</span></div><div class="art still"><img src="shatter-still.jpg" alt=""></div><div class="name">Shatter</div><div class="words">Kills sleeping slime where it hits. Budget 2.</div></div>
+        <div class="gcard" style="left:calc(710*var(--u));top:calc(390*var(--u));width:calc(216*var(--u));height:calc(368*var(--u));--k:var(--k-reader)"><div class="top"><span></span><span class="price">120</span></div><div class="art still"><img src="detonate-still.jpg" alt=""></div><div class="name">Detonate</div><div class="words">Kills sick slime where it hits; let it spread first. Budget 2.</div></div>
+        <div class="gcard" style="left:calc(935*var(--u));top:calc(390*var(--u));width:calc(216*var(--u));height:calc(368*var(--u))"><div class="top"><span></span><span class="price">50</span></div><div class="art still"><img src="torch2-still.jpg" alt=""></div><div class="name">Torch</div><div class="words">Sets the plants where it hits on fire. Budget 1.</div></div>
+      </div>
+      <div class="note"><div class="tag"><b>A</b>The icon is the dish</div>
+        <p>As the design doc put it: the picture in the middle of each card is a small window on the engine. The hovered card (Germ) plays live; the others show a still of their most telling frame.</p>
+        <dl><dt>Feel</dt><dd>The shelf becomes a row of little petri dishes. Strongest "the picture is the data".</dd><dt>Weak spot</dt><dd>At 112 px a subtle card (Spin, Blind, Torch on a damp body) can read as nothing. Kinds lose their icon, so the shelf is harder to scan by kind.</dd><dt>Cost</dt><dd>Medium: one tiny GPU world of about 64 × 64 cells, about 0.3 ms a frame on the 1070 by its size (to be measured).</dd></dl>
+        <div class="rec">Recommended, with D.</div>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="screen" style="background-image:url(shop.jpg)" role="img" aria-label="Option B: icons stay; the side pane shows a large dish">
+        <div class="gcard hot" style="left:calc(35*var(--u));top:calc(390*var(--u));width:calc(216*var(--u));height:calc(368*var(--u));--k:var(--k-payload)"><div class="top"><span></span><span class="price">160</span></div><div class="glyph"><svg viewBox="0 0 40 40" width="100%" height="100%" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="20" cy="20" r="6"/><path d="M20 4v6M20 30v6M4 20h6M30 20h6M8.7 8.7l4.2 4.2M27.1 27.1l4.2 4.2M8.7 31.3l4.2-4.2M27.1 12.9l4.2-4.2"/></g></svg></div><div class="name">Germ</div><div class="words">Infects slime where it hits; the sickness spreads. Budget 4.</div></div>
+        <div class="gpanel" style="left:calc(1180*var(--u));top:calc(440*var(--u));width:calc(398*var(--u));height:calc(300*var(--u));padding:calc(12*var(--u));background:#1a2027;display:grid;gap:calc(6*var(--u))">
+          <div style="border-radius:calc(8*var(--u));overflow:hidden;aspect-ratio:500/330"><img src="germ-wide.webp" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></div>
+          <div style="font-size:calc(12.5*var(--u));color:var(--g-muted)">Germ on the Trunk's slime, as it is on planet 4 · 4× speed</div>
+        </div>
+      </div>
+      <div class="note"><div class="tag"><b>B</b>Icons stay, the pane plays</div>
+        <p>Cards keep their icons. Hovering one turns the planet-ahead pane's picture into a larger dish of that card on the next slime; moving off brings the map back.</p>
+        <dl><dt>Feel</dt><dd>Biggest and clearest picture; the shelf looks the same as today.</dd><dt>Weak spot</dt><dd>The cards themselves don't come alive, and the map hides while you browse.</dd><dt>Cost</dt><dd>Medium, same engine as A, one dish.</dd></dl>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="screen" style="background-image:url(shop.jpg)" role="img" aria-label="Option C: the hovered card shows plain against this card side by side">
+        <div class="gcard hot" style="left:calc(35*var(--u));top:calc(390*var(--u));width:calc(216*var(--u));height:calc(368*var(--u));--k:var(--k-payload)"><div class="top"><span></span><span class="price">150</span></div><div class="art split2"><div><img src="plain.webp" alt=""><span>no card</span></div><div><img src="blast.webp" alt=""><span>Blast</span></div></div><div class="name">Blast</div><div class="words">Kills slime where it hits and leaves a crater. Budget 3.</div></div>
+      </div>
+      <div class="note"><div class="tag"><b>C</b>Side by side</div>
+        <p>The hovered card's picture splits: the left half is the same slime on the same seed with a plain bullet, the right half with this card. The difference is the card.</p>
+        <dl><dt>Feel</dt><dd>Answers "what does it change", not only "what does it do".</dd><dt>Weak spot</dt><dd>Two tiny halves are harder to read than one; the slime moving on its own looks like an effect in both halves.</dd><dt>Cost</dt><dd>Two dishes at once.</dd></dl>
+      </div>
+    </div>
+
+    <div class="opt">
+      <div class="screen" style="background-image:url(shop.jpg)" role="img" aria-label="Option D: fused shots in the gun row each get a strip dish">
+        <div class="ov" style="left:calc(67*var(--u));top:calc(116*var(--u));width:calc(292*var(--u));height:calc(47*var(--u));border-radius:calc(8*var(--u));border:calc(1.5*var(--u)) solid var(--g-accent);box-sizing:border-box;background:#18212b;display:grid;grid-template-columns:1fr 1fr;gap:calc(4*var(--u));padding:calc(4*var(--u))">
+          <span class="chip" style="--k:var(--k-payload);justify-content:center">1 · Gas</span><span class="chip" style="--k:var(--k-reader);justify-content:center">2 · Shatter</span>
+        </div>
+        <div class="ov" style="left:calc(67*var(--u));top:calc(168*var(--u));width:calc(292*var(--u));height:calc(150*var(--u));border-radius:calc(8*var(--u));overflow:hidden;box-shadow:0 0 0 calc(1.5*var(--u)) var(--g-accent)"><img src="shatter-wide.webp" alt="" style="width:100%;height:100%;object-fit:cover;display:block"><span style="position:absolute;left:calc(6*var(--u));bottom:calc(6*var(--u));font-size:calc(12*var(--u));background:rgba(10,13,17,.8);padding:calc(2*var(--u)) calc(7*var(--u));border-radius:calc(4*var(--u))">This shot: gas, then shatter</span></div>
+      </div>
+      <div class="note"><div class="tag"><b>D</b>The gun row plays the whole shot</div>
+        <p>Hover a fused shot in the gun row and a strip under it plays that shot as the squad would fire it: Gas then Shatter, Trigger carrying a Blast, Torch and Tinder making a fuse. While you drag a card onto the gun, the strip replays with it in place.</p>
+        <dl><dt>Feel</dt><dd>The combo preview, with no number. Goes with any of A to C.</dd><dt>Weak spot</dt><dd>Covers the bag while it plays.</dd><dt>Cost</dt><dd>Same engine, a wider dish, one at a time.</dd></dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="pick">
+    <header><div class="eyebrow">My recommendation</div><h2 id="pick">What I'd build</h2></header>
+    <div class="answer">
+      <ul>
+        <li><b>Field notes A, with discovery 2.</b> The tiles match Slimes met, so the Record page reads as one book, and the corner card saves a crop of your own fight as each page's picture, so the book fills with your runs instead of my films. B's journal lines can sit in A's pane as the page's text.</li>
+        <li><b>Card art A plus D.</b> The hovered card's icon becomes the dish, and the gun row's fused shot plays the whole shot when hovered. One small live world on the next planet's slime, built once, used by both.</li>
+        <li>If small cards turn out hard to read on the 1070's 4K screen at 250%, B (the pane) is the fallback, using the same dish.</li>
+      </ul>
+      <p class="cap">Reply with letters, for example "A, 2, A+D", or mix parts.</p>
+    </div>
+  </section>
+</div>

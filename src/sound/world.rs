@@ -315,6 +315,10 @@ pub struct WorldStats {
 /// The upper ends of `WorldStats::kill_hist`'s bins.
 pub const KILL_BINS: [u32; 7] = [0, 1, 2, 4, 8, 16, 32];
 
+/// Shots kept for the next `hear` (`WorldListener::shots`); past it the
+/// older ones go unheard.
+const PENDING_MOST: usize = 1 << 16;
+
 pub struct WorldListener {
     ticks: u64,
     full: f32,
@@ -379,7 +383,7 @@ pub struct WorldListener {
     /// Sound pass two: the rounds' pops heard so far (`pops`) and the new
     /// ones waiting for `hear`; raids, surges, bosses formed and ended
     /// already heard; each building's last life.
-    pops_seen: usize,
+    pops_seen: u64,
     pops_new: Vec<Pop>,
     raids_seen: usize,
     surges_seen: u32,
@@ -606,6 +610,15 @@ impl WorldListener {
     /// step: the window runs several a drawn frame and each overwrites the
     /// last's shots.
     pub fn shots(&mut self, shots: &[Shot]) {
+        // Nobody heard the last `PENDING_MOST`: a game that draws no frames
+        // (a bot game, `league`) never calls `hear`, and until 12-02 kept
+        // every shot of the game here, 72 bytes each (the performance
+        // thread: about 30 a game second on planet 11 with 14 soldiers,
+        // and a bot game there reaches an army of 140). A drawn frame
+        // hears a few hundred.
+        if self.pending.len() > PENDING_MOST {
+            self.pending.clear();
+        }
         // With bullets (`Rules::bullet_speed`) a shot is several legs: the
         // crack is the leg it was fired on, the impact the leg it landed
         // on, and the legs between are silent.
@@ -1131,12 +1144,16 @@ impl WorldListener {
     /// off), called with the whole list each frame like `bangs`: the ones
     /// past the last call are heard at the next `hear`. A shorter list is a
     /// new round's.
-    pub fn pops(&mut self, pops: &[Pop]) {
-        if pops.len() < self.pops_seen {
+    /// `gone`: pops dropped from the list's front (`Rounds::pops_gone`),
+    /// so `pops[0]` is the round's pop number `gone`.
+    pub fn pops(&mut self, pops: &[Pop], gone: u64) {
+        let made = gone + pops.len() as u64;
+        if made < self.pops_seen {
             self.pops_seen = 0;
         }
-        self.pops_new.extend(pops[self.pops_seen..].iter().copied().filter(|p| payload_heard(p.payload)));
-        self.pops_seen = pops.len();
+        let from = self.pops_seen.saturating_sub(gone).min(pops.len() as u64) as usize;
+        self.pops_new.extend(pops[from..].iter().copied().filter(|p| payload_heard(p.payload)));
+        self.pops_seen = made;
     }
 
     /// **Sound pass two** (2026-11-20): what made no sound before. A gun
@@ -1857,19 +1874,27 @@ mod tests {
         let mut g = small(1);
         let mut l = WorldListener::new(&g);
         let ear = whole(&g);
-        let pop = |payload: Card| Pop { burst: Burst { at: (20.0, 20.0), r: 4.0, kill: true, ..Burst::default() }, throw: None, payload, tick: 3, killed: 12, flung: 0 };
+        let pop = |payload: Card| Pop { burst: Burst { at: (20.0, 20.0), r: 4.0, kill: true, ..Burst::default() }, throw: None, payload, tick: 3, killed: 12, flung: 0, carried: false };
         let has = |c: &[SoundCmd], k: GrainKind| c.iter().any(|c| matches!(c, SoundCmd::Grain { kind, .. } | SoundCmd::Burst { kind, .. } if *kind == k));
         let mut pops = vec![pop(Card::Gas)];
-        l.pops(&pops);
+        l.pops(&pops, 0);
         assert!(has(&l.hear(&g, ear, 1.0 / 60.0, false), GrainKind::Hiss));
-        l.pops(&pops);
+        l.pops(&pops, 0);
         assert!(!has(&l.hear(&g, ear, 1.0 / 60.0, false), GrainKind::Hiss), "the same pop again is not new");
         pops.push(pop(Card::Blast));
         pops.push(pop(Card::Plain));
-        l.pops(&pops);
+        l.pops(&pops, 0);
         let cmds = l.hear(&g, ear, 1.0 / 60.0, false);
         assert!(has(&cmds, GrainKind::Thud) && has(&cmds, GrainKind::Grit));
         assert_eq!(l.stats.payloads, 2, "the plain bullet's pop is the gun's and the hit's");
+        // The rounds dropped their oldest pop (`Rounds::trim_pops`): the
+        // ones left are not new again, one more is.
+        let mut kept = pops[1..].to_vec();
+        l.pops(&kept, 1);
+        assert!(l.pops_new.is_empty(), "kept pops already heard");
+        kept.push(pop(Card::Gas));
+        l.pops(&kept, 1);
+        assert_eq!(l.pops_new.len(), 1, "only the new pop");
         g.raids.sent.push(Raid { tick: 5, aim: RaidAim::Building(0), to: (30.0, 30.0), reach: 10.0, size: 0.1, held: 100, share: 0.5, last_stand: false });
         g.surges += 1;
         let swells = |c: &[SoundCmd]| c.iter().filter(|c| matches!(c, SoundCmd::Grain { kind: GrainKind::Swell, .. })).count();

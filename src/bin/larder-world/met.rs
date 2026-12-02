@@ -23,7 +23,7 @@ use super::hints;
 /// The stills' sheet (`assets/met-stills.png`, `Canvas::still`), a cell a
 /// key in this order: the slimes by planet, the threats, the mini-bosses.
 /// `assets/met-stills.py` films and cuts it in the same order.
-pub(super) const STILLS: [&str; 22] = [
+pub(super) const STILLS: [&str; 31] = [
     "slime-drifter",
     "slime-sprawler",
     "slime-trunk",
@@ -46,6 +46,16 @@ pub(super) const STILLS: [&str; 22] = [
     "boss-leech",
     "boss-mortar",
     "boss-pinwheel",
+    // Field notes' combos (`field_notes::entries`), `Combo::ALL` order.
+    "combo-fuse",
+    "combo-firedamp",
+    "combo-shatter",
+    "combo-spread",
+    "combo-carried",
+    "combo-killzone",
+    "combo-crossfire",
+    "combo-lured",
+    "combo-spores",
 ];
 
 /// A threat's name on the page and what it is, by its hint key.
@@ -101,6 +111,7 @@ pub(super) fn entries(runs: &[PastRun], live: Option<&Run>) -> Vec<Met> {
             met,
             beaten,
             won,
+            ..Met::default()
         });
     }
     let keys = ["strikers", "fruit", "core", "wave", "lunge", "stand", "wake", "scar"].map(String::from).into_iter().chain(BossKind::ALL.iter().map(|b| format!("boss-{}", b.name())));
@@ -123,6 +134,7 @@ pub(super) fn entries(runs: &[PastRun], live: Option<&Run>) -> Vec<Met> {
             met: seen.contains(&key) || beaten + won > 0,
             beaten,
             won,
+            ..Met::default()
         });
     }
     out
@@ -137,7 +149,7 @@ mod tests {
     #[test]
     fn each_slime_and_threat_has_a_still_and_words() {
         let all = entries(&[], None);
-        assert_eq!(all.len(), STILLS.len());
+        assert_eq!(all.len(), STILLS.iter().filter(|k| !k.starts_with("combo-")).count());
         for (i, m) in all.iter().enumerate() {
             assert_eq!(m.still, Some(i as u32), "{} is not cell {i}", m.name);
             assert!(!m.words.is_empty() && !m.name.is_empty(), "{m:?}");

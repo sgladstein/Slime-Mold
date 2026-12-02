@@ -10,7 +10,7 @@ to the file's owner (mostly Engine and tools).
   and the doc he reads (linked there).
 - Branch: `claude/project-thread-194ged`.
 
-## State (12-01)
+## State (12-02)
 
 - Merged (#1053): `LARDER_COSTS=1` on a league game prints CPU by part
   (`begin_step`, `frame_start`, `frame_finish`, `finish_step`, `gear_turn`
@@ -27,7 +27,7 @@ to the file's owner (mostly Engine and tools).
 - Merged (#1057): a step's passes recorded as one compute pass when
   untimed (`Engine::record_share`): recording 0.64-0.80 to 0.34-0.37 ms a
   step on the cloud CPU, same league games on planets 4 and 11.
-- PR #1059: the trail pass runs a workgroup a 16 x 16 tile (`TRAIL_TILE`
+- Merged (#1059): the trail pass runs a workgroup a 16 x 16 tile (`TRAIL_TILE`
   in engine.wgsl; `tiles` in `tick_passes`): each cell's value after the
   deposit is worked out once for the tile and its rim into workgroup
   memory, and each cell sums its 3 x 3 from there in the same order with
@@ -49,12 +49,31 @@ to the file's owner (mostly Engine and tools).
   (96% busy) and training throughput moves with the GPU's ms a step; the
   read waits inside a paired step cost little throughput, as the other
   game's frame fills the GPU meanwhile.
-- Next: `sense` (21% of planet 11's GPU step, 9% of 12's) and `scent`
-  (14%, 18%; near a streaming pass already: its 3 x 3 reads are plain
-  loads, its cost the counters it clears), each for the same results, timed
-  on the 1070 through Engine (`passes=8` on planets 11 and 12, main and the
-  branch). The bursts' `hit` and `kill` in one pass a step are worth at
-  most part of the 0.45 ms above.
+- Memory a bot game (12-02; Engine's PC runs 2-3 games at once and its 8
+  GB caps a fourth). Engine's traces (curve-out a4497f35,
+  `reports/2026-12-01/mem-1070-11-1-fair*.csv`): a full-clock planet 11
+  game, army to 140, grew from 354 MB working set / 845 MB private at game
+  second 10 to about 2 GB / 3.1 GB by second 2,600, then flat; the same
+  with and without `LARDER_OBS`. A cloud heaptrack of the same game's first
+  100 s (attached at t 10, `heaptrack -p`; `heaptrack_print -F` stacks or a
+  parse of the trace's `+`/`-`/`c` lines for live bytes by site over time)
+  found the heap growing 0.35 MB a game second: the walking-map cache
+  (`paths`, 2.6 MB a map on planet 11, capped at 48 maps, 128 MB), and two
+  lists that never shrank: `Rounds::pops` (every payload pop, 176 bytes,
+  in every save) and a bot game's `WorldListener::pending` (every shot,
+  72 bytes; nothing calls `hear` without drawing). PR (this branch) bounds
+  both (`POPS_MOST`, `pops_gone`/`pops_since`; `PENDING_MOST`) and adds
+  `heap=`/`peak_heap=` (MB, `heap.rs`, a counting allocator) to league's
+  line, to split the PC's private bytes into the game's heap and the
+  driver's. Next: Engine's memory trace again on the PR's build with the
+  heap numbers; if the driver holds most, look at what the engine maps
+  (staging, read-backs) on the PC.
+- Next GPU: `scent` tiled as the trail (built, same league rows on planets
+  4 and 11 in the cloud; scratch commit, to time on the 1070 after the
+  memory PR), then `sense` (21% of planet 11's GPU step, 9% of 12's), each
+  for the same results, timed on the 1070 through Engine (`passes=8` on
+  planets 11 and 12, main and the branch). The bursts' `hit` and `kill` in
+  one pass a step are worth at most part of the 0.45 ms above.
 - Small, not built: `grid_now` (larder_world.rs) read the whole of `occ`
   back 102 times in a 60 s planet 11 bot game on the 1070 (about 1 ms
   each): asks at a square that is not a multiple of the summed one move it
@@ -81,5 +100,8 @@ to the file's owner (mostly Engine and tools).
 - A play log's file name says the map (`planet-N`); the run's planet is the
   `log` line's `mission=Planet_K_of_12`.
 - PC batch logs (`slime-curve-out/*.log`) are UTF-16 for the waiter logs.
+- heaptrack on a game that ends cleanly reports nothing leaked: attach late
+  and `kill -9`, or read live bytes at a time from the trace itself. The
+  bot loses planet 11 seed 1 at about 103 s on main e028dfd2.
 - Every new `Engine`/`GpuWorld` field goes in `snap.rs`'s `snap_fields!`
   lists (buffers, pairs, skip or values) or the build fails.

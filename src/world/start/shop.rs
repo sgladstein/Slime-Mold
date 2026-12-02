@@ -612,6 +612,7 @@ impl StartMenu {
 
     /// The shop, drawn whole on one screen.
     pub(super) fn shop_page(&mut self, c: &mut Canvas, s: f32, focus: Option<Hit>) {
+        self.hot_card = None;
         let Some(shop) = self.shop.clone() else { return };
         let (sw, sh) = (c.screen.0 as f32, c.screen.1 as f32);
         let (x, g) = (24.0 * s, GAP * s);
@@ -1089,7 +1090,8 @@ impl StartMenu {
                     page(n, 1, self);
                     for (j, &i) in tab.rows.iter().enumerate() {
                         let r = Rect::new(x0 + j as f32 * (w + g), y0, w, h);
-                        self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r), ring(Hit::Buy(i)), c, s);
+                        let live = self.live_here(i, hot(r));
+                        self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r), ring(Hit::Buy(i)), live, c, s);
                         self.hits.push((r, Hit::Buy(i)));
                     }
                 }
@@ -1119,7 +1121,8 @@ impl StartMenu {
                         page(n, 1, self);
                         for (j, &i) in tab.rows.iter().enumerate() {
                             let r = Rect::new(x0 + j as f32 * (w + g), y0, w, h);
-                            self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r) && drag.is_none(), ring(Hit::Buy(i)), c, s);
+                            let live = self.live_here(i, hot(r) && drag.is_none());
+                            self.hand_card(&shop.rows[i], shop.base().0, shop.base().1, r, fit, hot(r) && drag.is_none(), ring(Hit::Buy(i)), live, c, s);
                             self.hits.push((r, Hit::Buy(i)));
                             if drag == Some(i) {
                                 from = Some(r);
@@ -1837,8 +1840,18 @@ impl StartMenu {
             .fold(0.0, f32::max)
     }
 
+    /// Living card art (2026-12-01): row `i` of the hand, under the
+    /// cursor when `hot`, is noted as the hovered card; true when the
+    /// window's dish shows it, so its face draws the dish for its icon.
+    fn live_here(&mut self, i: usize, hot: bool) -> bool {
+        if hot {
+            self.hot_card = Some(i);
+        }
+        hot && self.live_card == Some(i)
+    }
+
     #[allow(clippy::too_many_arguments)]
-    fn hand_card(&self, row: &ShopRow, now: Option<Dps>, mine: &[(String, f32, String)], r: Rect, fit: f32, hot: bool, focused: bool, c: &mut Canvas, s: f32) {
+    fn hand_card(&self, row: &ShopRow, now: Option<Dps>, mine: &[(String, f32, String)], r: Rect, fit: f32, hot: bool, focused: bool, live: bool, c: &mut Canvas, s: f32) {
         // A card taller than `HAND_TALL` (`hand`, 11-24) draws its face up
         // to a seventh larger, and centres it in the height; never so much
         // larger that the hand's fullest card (`fit`, its height at the
@@ -1905,7 +1918,18 @@ impl StartMenu {
         // (Never lowered past the room the fullest card leaves: `fit` at
         // this face's size.)
         let top = r.y + 38.0 * s + (0.3 * (grown - 16.0 * s).max(0.0)).min((r.h - fit * grow).max(0.0));
-        c.icon(row.icon, (r.x + (r.w - ic) / 2.0, top + ic_box - ic), ic, tint);
+        if live {
+            // The live dish for the icon (living card art, 2026-12-01):
+            // twice as wide as tall, from just under the DPS line to just
+            // over the name, so no other line of the face moves.
+            let h = ic_box + 10.0 * s;
+            let w = (2.0 * h).min(room);
+            let at = Rect::new(r.x + (r.w - w) / 2.0, top - 6.0 * s, w, w / 2.0);
+            c.live(at, 6.0 * s, 255);
+            c.outline(at, 6.0 * s, 1.0 * s, with_alpha(tint, 0.7));
+        } else {
+            c.icon(row.icon, (r.x + (r.w - ic) / 2.0, top + ic_box - ic), ic, tint);
+        }
         let ink = with_alpha(TEXT, dim.max(0.6));
         let px = fit_px(c, &row.name, 17.0 * s, 13.5 * s, room);
         let name_y = top + name_dy;
