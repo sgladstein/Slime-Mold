@@ -143,9 +143,9 @@ $ArmDials = @{
     "wallin"    = "wallin=8"
     "choke3"    = "choke=0.3"
     "nobunker"  = "bunker=0"
-    # The bot thread (12-02): the run plan without the learned mover
-    # (strat/mover.rs).
-    "nomover"   = "mover=0"
+    # The bot thread (12-02): the learned mover on (strat/mover.rs); off in
+    # the plan since it lost the squad in 53 of 61 capped games (27 without).
+    "mover"     = "mover=0.01"
 }
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{

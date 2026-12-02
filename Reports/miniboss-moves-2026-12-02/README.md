@@ -49,3 +49,41 @@ cells, landed 6.6 from the spot.
 
 Cost: all of it runs once a game second on the CPU (one push burst a
 pounce, a line test a second while in reach); nothing a step.
+
+The two pounce clips were re-encoded on 12-02 in time order (the first
+encoding put the whole-second frames first, a half-second flicker at the
+start). They were filmed at `pounce_fling` 3, before it dropped to 1.5
+for a slower, more readable flight (the look thread's ask).
+
+## Step 2: the Burrower
+
+What was built is in `wiki/world/run.md`, *Mini-boss moves*. Staged on
+planet 2 as step 1, with `set=boss_kind=3 set=boss_burrow=3
+set=boss_burrow_hold=0.15` (greedy hand, which builds no walls, so the
+sapper hunts): the sapper of 1,245 dived at 0:22 112 units from the
+squad as a seed of 209, ran 76 units in 5 s (15 a second; the same
+sapper walking made 48 in that time), hung on rock at 204,84, and rose
+at 0:33 when its 10 s were up, 50 units off, at 682 (the slime round it
+was thin). Never judged broken while down.
+
+| Clip | Zoom | What to look for |
+|---|---|---|
+| [burrow-z6.mp4](burrow-z6.mp4) | 6 | 0:22: the red body by the rock gap shrinks to a dark seed and races left along the tube; 0:33 it rises as a red body on the rock edge |
+| [burrow-z12.mp4](burrow-z12.mp4) | 12 | the dive and the seed, close |
+| [burrow-z6-strip.jpg](burrow-z6-strip.jpg) | 6 | 22 s whole, 23 s diving, 25 s and 27 s the seed racing, 34 s risen |
+
+Until the look thread's buried look lands, the seed reads as a scatter
+of dark walkers (its 3x pace spreads it: 2.3 to 3.8 times a packed
+disc's spread against 0.8 walking).
+
+Tried first and dropped: sliding its membership through the slime by
+re-forming the lump five times a second down its way. On planet 2 it
+was no faster than walking, since the slime ahead of a mini-boss is a
+quarter as thick as the mini-boss ([dead end](../dead-ends.md)).
+
+The CPU test `a_burrower_dives_as_a_seed_and_rises_its_size`: dives as
+a seed and rises bigger; no race on the CPU engine, whose seed here is
+8 walkers.
+
+Cost: once a game second on the CPU (one lump form on the dive, one
+grow on the rise); nothing a step.

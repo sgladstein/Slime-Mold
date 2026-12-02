@@ -267,8 +267,8 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   it leave-one-moment-out against the plan and the best fixed move. Only
   the squad's surroundings, never the whole map, so Scott's per-second
   `near` lines can teach the same view.
-- **The learned mover** (12-01/02, `strat/mover.rs`, dial `mover`,
-  `mover=0.01` on in the run plan, curve arm `nomover`): every 10 s, with no
+- **The learned mover** (12-01/02, `strat/mover.rs`, dial `mover`, off in
+  the run plan, curve arm `mover`): every 10 s, with no
   forced move on, it scores each drill move from the view (`view::values`,
   the drill's `branch-view` row) with one pooled ridge on 19 features of the
   view and the move's cell (`dest_feats`; weights in
@@ -284,7 +284,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   game on 354 moments: pooled 180/116 better/worse than the plan (p < 0.001)
   and 180/139 than the best fixed move (p 0.025); one ridge a move on the
   whole view 178/136 and 168/137. Weights fitted on the 314 moments of the
-  food-sized slime builds. Next: the capped curve's `nomover` arm.
+  food-sized slime builds. **Then off again (12-02):** on the capped curve
+  (8b88a6d6, `main` with it against `nomover`, seeds 1-3, 600 s) the squad
+  was wiped in 53 of 61 games with it, 27 of 61 without (steps 5-8: 29 of
+  34 against 16; it kills more slime first). The drill scores one move
+  then the plan; the game chains a move every 10 s. Next: drills from
+  states the mover itself reaches (its own play as `-`), and a score that
+  sees the squad's death past 60 s. Curve arm `mover`.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
