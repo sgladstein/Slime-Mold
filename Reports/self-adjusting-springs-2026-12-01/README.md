@@ -214,3 +214,23 @@ Walkers at 10:00 over today's (22 seeds where today lived):
   K=2.
 - To grow larger sooner the lever is the pace (`ceiling_pace`, Scott's
   11-29 "cuts stick"), which also makes cuts refill faster.
+
+## Regrowth after a cut (12-02, Scott: "how long does it take the slime to recover?")
+
+Main 86e50b6d7 (food on, K 1.5), cloud, run seed 1796057740, slime alone,
+`LARDER_CULL=300:SHARE` at 5:00, 15-minute games; raw in
+[`raw/regrowth/`](raw/regrowth/) (`an.py`, `run2.sh`). The cull kills
+less than asked while the slime breeds through its second, so the share
+that went is given. "Back" is the first second at or over its size at
+4:59.
+
+| Planet, rule | Cut that landed | Back to its size before |
+|---|---|---|
+| 1 Drifter, food | 6% / 15% / 36% / 67% | 38 s / 85 s / 179 s / 321 s |
+| 1 Drifter, counted (`spring_auto=0`) | 4% / 10% / 22% / 47% | 15 s / 38 s / 83 s / 167 s |
+| 3 Trunk, food | 7% / 17% / 41% / 70% | 40 s / 90 s / 186 s / 293 s |
+
+Under food a cut lands deeper (no unlimited bank to breed from in the cull's
+second) and takes about twice as long to come back. On planet 3 the cut
+games ended 6-10% over the uncut one at 15:00 (one draw each; runs are
+chaotic).
