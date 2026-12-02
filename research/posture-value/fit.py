@@ -108,7 +108,8 @@ def main(a):
     holds = [int(a[a.index("--hold") + 1])] if "--hold" in a else seeds
     ex = [r for r in rows if r[3] and r[2] < 5 and r[1] < 5]
     print(f"{len(rows)} choice rows, {len(ex)} explored, seeds {seeds}")
-    lam = 3.0
+    lam = float(os.environ.get("FIT_LAM", 3.0))  # ridge; FIT_LAM to try others
+    pool = {"model": [], "rule": [], "any": []}
     for hold in holds:
         tr = [r for r in ex if r[0] != hold]
         te = [r for r in ex if r[0] == hold]
@@ -126,7 +127,14 @@ def main(a):
         alls = [r[5] for r in te]
         picks = [pick(r[4]) for r in te]
         share = [picks.count(k) / max(len(picks), 1) for k in range(5)]
+        pool["model"] += mine; pool["rule"] += rule; pool["any"] += alls
         print(f"hold {hold}: model's pick {np.mean(mine):+.3f} (n {len(mine)}), rule's pick {np.mean(rule):+.3f} (n {len(rule)}), any {np.mean(alls):+.3f}; model picks " + " ".join(f"{P[k]} {share[k]:.2f}" for k in range(5)))
+    if len(holds) > 1:
+        # Every hold's rows together (12-02: on explore3's 9 seeds a hold
+        # has 10 to 25 rows a side, too few to read alone).
+        rs = [r[1] for r in ex]
+        print("pooled: " + ", ".join(f"{k} {np.mean(v):+.3f} (se {np.std(v) / np.sqrt(max(len(v), 1)):.3f}, n {len(v)})" for k, v in pool.items())
+              + "; the rule picks " + " ".join(f"{P[k]} {rs.count(k) / max(len(rs), 1):.2f}" for k in range(5)))
     if "--out" in a:
         X = np.array([r[4] for r in ex]); mu, sd = X.mean(0), X.std(0) + 1e-6
         with open(a[a.index("--out") + 1], "w") as f:

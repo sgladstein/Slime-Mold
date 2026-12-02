@@ -613,12 +613,27 @@ fn explore(mm: &Memory, rule: Posture, t: f32) -> (Posture, bool, f32) {
 /// **Learned postures** (`Plan::learn`, 11-30): on a settled thought (as
 /// `explore`'s: held `DWELL`, the rule not mopping up) the posture the
 /// value model rates best, when it beats the rule's by `learn`. The model
-/// (`research/posture-value/fit.py`) is a ridge fit per posture of the
-/// slime's log change over the next minute on the explore arm's randomly
-/// drawn postures (curve 9765c835, 216 games); on each held-out seed its
-/// pick beat the rule's (+0.47 vs +0.43, +0.34 vs +0.24, +0.33 vs +0.32),
-/// mostly by attacking more. The observation row logs the result as the
-/// rule's pick, so a later explore run measures the learned policy.
+/// (`research/posture-value/fit.py`) is a ridge fit per posture on the
+/// explore arm's randomly drawn postures. The observation row logs the
+/// result as the rule's pick, so a later explore run measures the learned
+/// policy.
+///
+/// First fit (11-30): the slime's log change over the next minute (curve
+/// 9765c835, 216 games, the counted slime); its pick beat the rule's on
+/// each held-out seed, mostly by attacking more. On the food-sized slime
+/// (#1052), which regrows what the squad kills, that attacking lost: the
+/// commander attacked 81% of the time in the games it lost on steps 5-8
+/// (59% in those it won), and won 3-4 of 34 capped games there.
+///
+/// Refit (12-02): the change in P(won) - P(lost) over the next minute
+/// (`fit.py --value`, the value fitted on 320 food-slime games), on
+/// explore3 (86e50b6d, explore=0.3, steps 5-8, seeds 4-12, 785 drawn
+/// postures), ridge 30. Held out by seed, doubly robust on all 2333
+/// settled thoughts: the model's pick +0.044 against the rule's +0.004
+/// (paired +0.040, se 0.021, rows not independent); always Expand +0.024,
+/// always Attack -0.017, always Fortify -0.091. It moves the commander from
+/// Attack (58% of the rule's picks) to Expand and Harvest, taking crystals
+/// from the slime instead of cutting slime that grows back.
 fn learned(mm: &Memory, rule: Posture, why: &'static str, r: &Read, standing: f32, grid: &[u32], t: f32) -> (Posture, &'static str) {
     let margin = mm.mind.base.as_ref().map_or(0.0, |b| b.learn);
     let settled = t - mm.mind.since >= DWELL;
@@ -887,13 +902,14 @@ mod tests {
     }
 
     /// The game's posture values are `fit.py`'s for the same row (curve
-    /// 9765c835, step 6 Fair seed 1 at 0:20, the first explored thought).
+    /// 9765c835, step 6 Fair seed 1 at 0:20, the first explored thought;
+    /// values from the 12-02 refit's weights).
     #[test]
     fn posture_values_match_the_fit() {
         let r = Read { mould: 51876.0, grow: 81.8, net_out: None, kill: 63.2, lost: 0.0, army: 7.0, kps: 8.28, sites: 7, pumps: 1, pressed: 66, home_mass: 66, income: 14.4, pump_price: 0.0, bank: 259.0 };
         let grid = [16, 6, 1, 0, 0, 0, 0, 5, 38, 3, 0, 0, 0, 0, 1, 20, 5, 2, 0, 0, 0, 1, 3, 4, 1, 0, 0, 0, 0, 1, 4, 1, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0];
         let v = values(&r, 4.0, &grid, 20.0).expect("weights load");
-        for (got, want) in v.iter().zip([-0.00225, 0.11962, 0.18227, 0.41115, -0.10978]) {
+        for (got, want) in v.iter().zip([0.05563, -0.09660, -0.01435, -0.09409, 0.02762]) {
             assert!((got - want).abs() < 1e-3, "{v:?}");
         }
     }
