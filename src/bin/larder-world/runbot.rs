@@ -353,6 +353,31 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
     Ok(())
 }
 
+/// The gun lab's run (`gun_lab`): run `seed` played to planet `depth`
+/// with the bot's shop, then armed with gun `kind` (its average at that
+/// planet) and the cards `deck` (`lab_deck`). Also the hidden test fight's
+/// check (`testfight=`, 12-01).
+pub(super) fn lab_run(depth: u32, seed: u64, kind: &str, deck: &str) -> Result<Run, String> {
+    use slime_mould::mould::guns::GunKind;
+    let mut r = Run::new(seed);
+    r.restock();
+    while r.depth < depth {
+        r.won(2);
+        r.offers.clear();
+        shop(&mut r);
+    }
+    let kind = GunKind::parse(kind).ok_or_else(|| format!("gun={kind}: rifle, carbine, long or scatter"))?;
+    let gun = kind.average_at(depth);
+    let cards = lab_deck(deck, depth)?;
+    slime_mould::mould::rounds::fit_gun(cards.clone(), &gun).map_err(|_| format!("deck={deck}: over the gun's budget or slots"))?;
+    r.guns = vec![gun];
+    if let Some(l) = r.loadouts.get_mut(r.editing) {
+        l.gun = Some(0);
+    }
+    r.cards = cards.iter().map(|&c| (c, true)).collect();
+    Ok(r)
+}
+
 /// A lab deck: cards by name joined with `+` (`rounds::parse`), where a
 /// payload may name its set after a dot (`blast.buckshot`, `gas.slug`):
 /// that shell's bullet as a shop at `depth` rolls it on average, the set's
