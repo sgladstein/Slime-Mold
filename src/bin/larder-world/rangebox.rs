@@ -11,8 +11,8 @@
 //! range is not a fight, and the numbers are why you are there.
 //!
 //! - **Setup** (folds away): the target preset, its distance, the slime,
-//!   the ground, the squad's size and the dummy. A change starts the box
-//!   again.
+//!   the ground, the squad's size, the dummy and the toughness (as on
+//!   planet 1 to 8, improvement D). A change starts the box again.
 //! - **Trial** (F5): the box again from the same start, 20 s, then it
 //!   pauses on the result. **Pin** (F6) keeps the last result as A, drawn
 //!   grey behind every chart. **Reset** (F7) starts the box again with no
@@ -51,6 +51,7 @@ use slime_mould::world::ui::{shot_ink as cast_ink, CAUSE_INKS};
 const BURST_INK: Rgba = CAUSE_INKS[1];
 const FIRE_INK: Rgba = CAUSE_INKS[2];
 const TURRET_INK: Rgba = CAUSE_INKS[3];
+const DEVICE_INK: Rgba = CAUSE_INKS[4];
 /// The pinned A, everywhere.
 const PIN_INK: Rgba = [150, 156, 164, 150];
 
@@ -91,6 +92,8 @@ enum Hit {
     Slime(Tier),
     Ground(BoxGround),
     Squad(u32),
+    /// The slime's toughness, as on planet 1 to 8 (`Spec::curve`).
+    Curve(u8),
     Dummy,
     Fast,
     Trial,
@@ -360,8 +363,15 @@ impl RangeBox {
     /// The box's words for a pin's label.
     fn label(&self) -> String {
         let s = &self.spec;
-        format!("{} at {:.0}, {}, {}", s.preset.name(), s.dist, title(s.tier.name()), s.ground.name().to_lowercase())
+        format!("{} at {:.0}, {}, {}, {}", s.preset.name(), s.dist, title(s.tier.name()), s.ground.name().to_lowercase(), tough_words(s.curve))
     }
+}
+
+/// The toughness in words (as on that planet), with the blows a walker
+/// takes there.
+fn tough_words(curve: f32) -> String {
+    let at = if (curve - curve.round()).abs() < 0.05 { format!("planet {:.0}", curve) } else { format!("planet {curve:.1}") };
+    format!("{at} ({:.1} blows)", slime_mould::mould::run::blows(curve))
 }
 
 fn title(s: &str) -> String {
@@ -395,17 +405,6 @@ pub(super) fn cast_name(casts: &[rounds::Cast], cards: &[rounds::Card], c: usize
         None if cards.is_empty() => "Plain shots".into(),
         None => cards.iter().map(|k| k.title()).collect::<Vec<_>>().join(", "),
     }
-}
-
-/// The burst kills that are cast slot `c`'s: each payload's goes to the
-/// first slot that casts it.
-pub(super) fn burst_of_slot(casts: &[rounds::Cast], bursts: &[(rounds::Card, u32)], c: usize) -> u32 {
-    let Some(cast) = c.checked_sub(1).and_then(|i| casts.get(i)) else { return 0 };
-    let first = casts.iter().position(|k| k.payload == cast.payload) == Some(c - 1);
-    if !first {
-        return 0;
-    }
-    bursts.iter().filter(|(p, _)| *p == cast.payload).map(|(_, k)| *k).sum()
 }
 
 /// Stacked bars across `r`: each column's parts bottom up, scaled to
@@ -581,7 +580,7 @@ impl App {
         let Some(rb) = self.range_box.as_mut() else { return };
         let mut spec = rb.spec;
         // A new box: the spread was the old one's.
-        if matches!(hit, Hit::Preset(_) | Hit::Dist(_) | Hit::Slime(_) | Hit::Ground(_) | Hit::Squad(_) | Hit::Dummy) {
+        if matches!(hit, Hit::Preset(_) | Hit::Dist(_) | Hit::Slime(_) | Hit::Ground(_) | Hit::Squad(_) | Hit::Curve(_) | Hit::Dummy) {
             rb.spread = None;
         }
         match hit {
@@ -595,6 +594,7 @@ impl App {
             Hit::Slime(t) => spec.tier = t,
             Hit::Ground(g) => spec.ground = g,
             Hit::Squad(n) => spec.squad = n,
+            Hit::Curve(k) => spec.curve = f32::from(k),
             Hit::Dummy => spec.dummy = !spec.dummy,
             Hit::Fast => {
                 self.fast = !self.fast;
@@ -791,7 +791,7 @@ impl App {
         let s = rb.spec;
         let head = Rect::new(inner, yy, iw, 22.0 * u);
         if shows(yy, head.h) {
-            let line = format!("{} {} at {:.0} cells, {}, {}, {} soldier{}{}", if rb.setup_open { "-" } else { "+" }, s.preset.name(), s.dist, title(s.tier.name()), s.ground.name().to_lowercase(), s.squad, if s.squad == 1 { "" } else { "s" }, if s.dummy { ", dummy" } else { "" });
+            let line = format!("{} {} at {:.0} cells, {}, {}, {} soldier{}, {}{}", if rb.setup_open { "-" } else { "+" }, s.preset.name(), s.dist, title(s.tier.name()), s.ground.name().to_lowercase(), s.squad, if s.squad == 1 { "" } else { "s" }, tough_words(s.curve), if s.dummy { ", dummy" } else { "" });
             c.text_fit(Weight::SemiBold, 12.5 * u, (inner, yy + 15.0 * u), Align::Left, &line, iw, if hover(head) { theme::TEXT } else { theme::ACCENT });
             rb.hits.push((head, Hit::Setup));
         }
@@ -810,6 +810,11 @@ impl App {
             let mut row: Vec<_> = SQUADS.iter().map(|&n| (format!("{n}"), Hit::Squad(n), s.squad == n)).collect();
             row.push(("Dummy".into(), Hit::Dummy, s.dummy));
             pills(c, &mut rb.hits, &mut yy, "Squad", &row, cursor);
+            // The slime as tough as on planet 1 to 8 (improvement D, the
+            // owner's pick 2026-12-02): its blows, hunt and bite by the
+            // run's curve. A shop's box opens on the planet ahead's.
+            let row: Vec<_> = (1..=8u8).map(|k| (format!("{k}"), Hit::Curve(k), (s.curve - f32::from(k)).abs() < 0.5)).collect();
+            pills(c, &mut rb.hits, &mut yy, "Toughness", &row, cursor);
             yy += 4.0 * u;
         }
         // The buttons.
@@ -1030,18 +1035,20 @@ impl App {
             c.text_fit(Weight::Medium, 10.5 * u, (inner + iw, top + 13.0 * u), Align::Right, note, iw * 0.55, theme::FAINT);
             Some(Rect::new(inner, top + 18.0 * u, iw, chart_h))
         };
-        // 1. Kills a second over time, one band per fused shot, then the
-        // casts' bursts, fire and turrets.
+        // 1. Kills a second over time, one band per fused shot (its strikes
+        // and its own pops' bursts, `Pop::by`), then bursts of no slot,
+        // fire, turrets and devices.
         let n = if rb.trial == Trial::Off { WINDOW } else { TRIAL as usize };
         let from = if rb.trial == Trial::Off { t.seconds.len().saturating_sub(n) } else { 0 };
         let shown: Vec<&tally::Second> = t.seconds.iter().skip(from).take(n).collect();
         let col = |s: &tally::Second| -> Vec<(f32, Rgba)> {
-            let mut v: Vec<(f32, Rgba)> = (0..CASTS).map(|k| (s.cast_kills[k] as f32 + burst_of_slot(&casts, &s.burst_kills, k) as f32, cast_ink(k))).filter(|p| p.0 > 0.0).collect();
-            let slots: u32 = (0..CASTS).map(|k| burst_of_slot(&casts, &s.burst_kills, k)).sum();
+            let mut v: Vec<(f32, Rgba)> = (0..CASTS).map(|k| ((s.cast_kills[k] + s.cast_bursts[k]) as f32, cast_ink(k))).filter(|p| p.0 > 0.0).collect();
+            let slots: u32 = s.cast_bursts.iter().sum();
             let other_bursts = s.kills[Cause::Burst as usize].saturating_sub(slots);
             v.push((other_bursts as f32, BURST_INK));
             v.push((s.kills[Cause::Fire as usize] as f32, FIRE_INK));
             v.push((s.kills[Cause::Turret as usize] as f32, TURRET_INK));
+            v.push((s.kills[Cause::Device as usize] as f32, DEVICE_INK));
             v.push((s.kills[Cause::Other as usize] as f32, theme::FAINT));
             v
         };
@@ -1152,7 +1159,6 @@ impl App {
             }
         }
         yy += row_h;
-        let burst_total: Vec<(rounds::Card, u32)> = t.bursts.iter().map(|&(p, k)| (p, k as u32)).collect();
         for &k in &slots {
             if shows(yy, row_h) {
                 let ct = &t.casts[k];
@@ -1162,7 +1168,7 @@ impl App {
                     short(f64::from(ct.fired)),
                     tally::hits_each(ct.hits, ct.fired),
                     short(ct.kills as f64),
-                    short(f64::from(burst_of_slot(&casts, &burst_total, k))),
+                    short(ct.bursts as f64),
                     format!("{:.0}", ct.mean_flight()),
                 ];
                 for (j, cell) in cells.iter().enumerate() {
@@ -1345,6 +1351,13 @@ mod tests {
         assert_eq!(rb.spec.preset, Preset::Cord, "a switch starts the box again");
         assert_eq!(rb.pin.as_ref().map(|p| p.tally.total()), Some(kills), "with A kept");
         assert_eq!((rb.trial, rb.tally.total()), (Trial::Off, 0));
+        // The toughness row (improvement D): the box as tough as planet 4,
+        // its slime's blows and its bite.
+        app.range_click(Hit::Curve(4));
+        assert_eq!(app.range_box.as_ref().unwrap().spec.curve, 4.0);
+        let g = app.game.as_ref().unwrap();
+        assert_eq!(g.rules.drain, slime_mould::mould::run::bite_at(4.0).1, "planet 4's bite");
+        assert!(slime_mould::mould::run::bite_at(4.0).1 != slime_mould::mould::run::bite_at(1.0).1, "and it differs from planet 1's");
     }
 
     /// Trial x5 (improvement A, 2026-12-02): five boxes on seeds 1 to 5 at

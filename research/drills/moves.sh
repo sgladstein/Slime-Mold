@@ -15,7 +15,10 @@
 #     GAMES   STEP:SEED:PIP, default steps 5-8 Hard and Fair, seeds 1-2
 #   env MOVES (alternatives, default: as played, stand, 8 ways one range
 #   out), SECS (how long a move is held, 10), AT (save seconds, 60/90/120/150/180),
-#   LEN (game seconds the saves are played from, 200)
+#   LEN (game seconds the saves are played from, 200), DIALS (plan dials
+#   added to every planet's part of the run plan, as arms.yml's `dials=`:
+#   `DIALS=mover=0.01` drills from the states the learned mover reaches,
+#   with its own play as `-`)
 #
 # Each save is about 150 MB on a late planet, so a save is deleted once its
 # branches are played. The games' obs CSVs land in OUTDIR/obs, but a game
@@ -31,6 +34,7 @@ GAMES=${*:-"5:1:hard 5:2:hard 6:1:hard 6:2:hard 7:1:hard 7:2:hard 8:1:hard 8:2:h
 S=${SECS:-10}
 MOVES=${MOVES:-"-;move=0:0:$S;move=2:0:$S;move=2:2:$S;move=0:2:$S;move=-2:2:$S;move=-2:0:$S;move=-2:-2:$S;move=0:-2:$S;move=2:-2:$S"}
 PLAN="$(grep -v '^#' "$(dirname "$0")/../../scripts/run-bot-plan.txt" | grep -v '^$' | head -1)"
+[ -n "$DIALS" ] && PLAN="$(echo "$PLAN" | sed "s/|/,$DIALS|/g"),$DIALS"
 export LARDER_OBS="$OUT/obs"
 mkdir -p "$OUT/saves" "$LARDER_OBS"
 for g in $GAMES; do

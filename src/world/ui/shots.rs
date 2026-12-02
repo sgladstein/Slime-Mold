@@ -21,9 +21,11 @@ pub const SHOT_INKS: [Rgba; 4] = [[96, 190, 255, 255], [255, 126, 182, 255], [18
 /// A bullet with no cast.
 pub const PLAIN_INK: Rgba = [200, 206, 214, 255];
 /// Kills by cause, in `tally::Cause` order: strike, burst, fire, turret,
+/// device (a dull brass, the kit's metal; the review's E, 2026-12-02),
 /// other.
-pub const CAUSE_INKS: [Rgba; 5] = [PLAIN_INK, [255, 226, 160, 255], [255, 128, 48, 255], [120, 170, 200, 255], [120, 126, 134, 255]];
-pub const CAUSE_NAMES: [&str; 5] = ["Bullet strikes", "Bursts", "Fire", "Turrets", "Other"];
+pub const CAUSE_INKS: [Rgba; CAUSES] = [PLAIN_INK, [255, 226, 160, 255], [255, 128, 48, 255], [120, 170, 200, 255], [196, 164, 96, 255], [120, 126, 134, 255]];
+pub const CAUSE_NAMES: [&str; CAUSES] = ["Bullet strikes", "Bursts", "Fire", "Turrets", "Devices", "Other"];
+use crate::mould::larder_world::tally::CAUSES;
 
 /// The colour of cast slot `c` (0 the plain bullet).
 pub fn shot_ink(c: usize) -> Rgba {
@@ -43,7 +45,7 @@ pub struct EndShots {
     pub kpis: Vec<(String, String)>,
     /// Kills a second by cause (`CAUSE_INKS`), one entry a column, each
     /// the mean of `per` seconds.
-    pub rate: Vec<[f32; 5]>,
+    pub rate: Vec<[f32; CAUSES]>,
     pub per: f32,
     /// Seconds the planet ran.
     pub length: f32,
@@ -51,7 +53,7 @@ pub struct EndShots {
     /// for a planet carried on from its save (the chart's tip adds it).
     pub from: f32,
     /// Kills by cause, `CAUSE_NAMES` in order.
-    pub causes: [u64; 5],
+    pub causes: [u64; CAUSES],
     /// A table a squad that fired.
     pub squads: Vec<ShotsSquad>,
 }
@@ -218,7 +220,7 @@ impl Hud {
     /// mean of its seconds; hovering one reads its time and kills.
     fn shots_rate(&mut self, sh: &EndShots, r: Rect, tip: &mut Option<String>, c: &mut Canvas, s: f32) {
         c.panel(r, 10.0 * s, [255, 255, 255, 12], [255, 255, 255, 6], 1.0, EDGE);
-        let used: Vec<usize> = (0..5).filter(|&k| sh.causes[k] > 0).collect();
+        let used: Vec<usize> = (0..CAUSES).filter(|&k| sh.causes[k] > 0).collect();
         let mut key: Vec<(String, Option<Rgba>)> = vec![("Kills a second".into(), None)];
         key.extend(used.iter().map(|&k| (CAUSE_NAMES[k].to_string(), Some(CAUSE_INKS[k]))));
         legend(&key, r, c, s);

@@ -73,3 +73,10 @@ on seeds 1 to 5.
 
 Still: `x5-pierce-panel.jpg`. One seed's luck moves kills a second about
 7% for the rifle and 20% with Pierce, which a single Trial cannot show.
+
+## Toughness (2026-12-02)
+
+Improvement D: the setup's Toughness row. `film_range_ab`, Charge 20, 3
+soldiers, `planet4` (2.8 blows a walker): Rifle 739 killed and 105 health
+lost in 20 s (planet 1: 1,436 and 34); + Pierce 1,600 killed, 96 lost,
+not cleared in 20 s (planet 1: cleared in 12 s).
