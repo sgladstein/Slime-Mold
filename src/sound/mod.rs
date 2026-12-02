@@ -398,8 +398,9 @@ pub enum SoundCmd {
     /// air. Absolute targets, re-sent every drawn frame: the planet's
     /// `mood`, `tension` 0 ..= 1 (how near the slime is), `level` the
     /// Options page's Music (1 = 100%, 0 = off), and `hushed` (paused: it
-    /// plays on, quieter).
-    Score { mood: Mood, tension: f32, level: f32, hushed: bool },
+    /// plays on, quieter), and `settle` (the planet is over: the music lets
+    /// a fight go at once, `Score::settle`).
+    Score { mood: Mood, tension: f32, level: f32, hushed: bool, settle: bool },
     /// **The player's mixer** (2026-11-30, the owner: "Build a sound mixer
     /// for me to test out changing the gun versus slime versus music versus
     /// etc. levels"): the Options page's Sound rows, 1 = as balanced

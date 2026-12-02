@@ -1042,7 +1042,12 @@ impl VoiceBank {
                 t.spread.target = spread;
             }
             SoundCmd::Grain { kind, pan, gain, delay } => {
-                self.spawn(kind, pan, gain, (delay.max(0.0) * self.sr) as u32, true, 255);
+                // The squad's heartbeat keeps the music's time while loops
+                // play (2026-12-02 review: it beat at 60-150 a minute free,
+                // against the loops' own 96 bpm and the build layer's
+                // heartbeat), so it lands on the loops' next 8th note.
+                let wait = if kind == GrainKind::Heart { self.score.to_next_eighth().unwrap_or(0.0) } else { 0.0 };
+                self.spawn(kind, pan, gain, ((delay.max(0.0) + wait) * self.sr) as u32, true, 255);
             }
             SoundCmd::Burst { kind, rate, secs, pan, spread, gain } => {
                 let slot = self.bursts.iter().position(|b| !b.active).or_else(|| {
@@ -1082,7 +1087,10 @@ impl VoiceBank {
                 let m = m.clamp(0.0, 1.0);
                 self.master.target = m * m;
             }
-            SoundCmd::Score { mood, tension, level, hushed } => self.score.set(mood, tension, level, hushed),
+            SoundCmd::Score { mood, tension, level, hushed, settle } => {
+                self.score.set(mood, tension, level, hushed);
+                self.score.settle(settle);
+            }
         }
     }
 

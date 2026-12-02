@@ -1,0 +1,100 @@
+{
+ "loop_seconds": 60.0,
+ "bpm": 96,
+ "bars": 24,
+ "versions": {
+  "today": {
+   "layers": {
+    "calm": [
+     "tune",
+     "plucks",
+     "bass",
+     "extra"
+    ],
+    "build": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ],
+    "fight": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums"
+    ],
+    "peak": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ]
+   },
+   "loudness_before_match": -16.4
+  },
+  "hook": {
+   "layers": {
+    "calm": [
+     "tune",
+     "plucks",
+     "bass",
+     "extra"
+    ],
+    "build": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ],
+    "fight": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums"
+    ],
+    "peak": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ]
+   },
+   "loudness_before_match": -16.0
+  },
+  "lift": {
+   "layers": {
+    "calm": [
+     "tune",
+     "plucks",
+     "bass",
+     "extra"
+    ],
+    "build": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ],
+    "fight": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums"
+    ],
+    "peak": [
+     "tune",
+     "plucks",
+     "bass",
+     "drums",
+     "extra"
+    ]
+   },
+   "loudness_before_match": -16.2
+  }
+ }
+}

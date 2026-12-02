@@ -1,0 +1,128 @@
+<title>Plasmodia Catchier Music</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one listening column; each version a card with its player, what changed, and a verdict. */
+:root{
+  --bg:#f3f5f2; --surface:#ffffff; --ink:#18201b; --muted:#5d6a62; --line:#d7ddd8;
+  --accent:#2f7d5b; --accent-ink:#ffffff; --keep:#2f7d5b; --maybe:#b07a18; --no:#b0443a; --today:#e7ece8;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111613; --surface:#18201b; --ink:#e4ebe6; --muted:#9aa8a0; --line:#2b352f;
+  --accent:#5cc196; --accent-ink:#0d1410; --keep:#5cc196; --maybe:#e0aa45; --no:#e2776c; --today:#1f2a24; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111613; --surface:#18201b; --ink:#e4ebe6; --muted:#9aa8a0; --line:#2b352f;
+  --accent:#5cc196; --accent-ink:#0d1410; --keep:#5cc196; --maybe:#e0aa45; --no:#e2776c; --today:#1f2a24; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+.wrap{max-width:880px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.3rem}
+p{margin:0;max-width:65ch}
+.lead{display:grid;gap:10px;color:var(--muted)}
+.lead strong{color:var(--ink)}
+.status{font:13px var(--mono);color:var(--muted)}
+section{display:grid;gap:12px}
+.sec-head{display:grid;gap:6px}
+.sec-head p{color:var(--muted)}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:3.2rem minmax(0,1fr);gap:12px}
+.row.today{background:var(--today)}
+.tag{font:600 15px var(--mono);color:var(--accent);padding-top:2px}
+.body{display:grid;gap:10px;min-width:0}
+.name{font-weight:600}
+.what{color:var(--muted);display:grid;gap:4px}
+.what ul{margin:0;padding-left:1.1rem;display:grid;gap:2px}
+audio{width:100%;height:36px}
+.verdict{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.verdict button{font:500 14px var(--body);border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 14px;cursor:pointer}
+.verdict button:focus-visible,.note:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.verdict button[aria-pressed="true"][data-v="keep"]{background:var(--keep);border-color:var(--keep);color:var(--accent-ink)}
+.verdict button[aria-pressed="true"][data-v="maybe"]{background:var(--maybe);border-color:var(--maybe);color:var(--accent-ink)}
+.verdict button[aria-pressed="true"][data-v="no"]{background:var(--no);border-color:var(--no);color:var(--accent-ink)}
+.note{flex:1 1 220px;min-width:0;font:14px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+textarea{width:100%;box-sizing:border-box;min-height:90px;font:14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px}
+.qs{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.qs fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+.qs legend{font-weight:600;margin-bottom:4px}
+.pick{display:flex;flex-wrap:wrap;gap:8px 16px}.pick label{display:flex;gap:8px;font-size:14px}
+.map{font:12.5px var(--mono);color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.foot{font-size:13px;color:var(--muted);display:grid;gap:6px}
+</style>
+<div class="wrap">
+<header class="lead"><h1>Plasmodia music, made catchier</h1>
+<p><strong>Version 2, from your note:</strong> the bells are gone, and the tune now plays on the original's own electronic voice in every version. Three lead sounds to choose from are further down.</p>
+<p><strong>Same sound, better tune.</strong> All four versions keep today's key, tempo, wet plucks, square bass, bubbles and drums. What changes is the writing: a short hook you can hum, phrases that land with the chords, and repetition that builds.</p>
+<p>Why today's tune doesn't stick: it runs in 5-bar phrases over a 4-bar chord cycle, so it never ends where the harmony does; it sings notes a half step off what the plucks play on two of the four chords; and every note is long and on the beat, so nothing short repeats for the ear to catch.</p>
+<p>Each clip is 86 seconds and walks through the game's four layers the way a fight does, all at the same loudness:</p>
+<div class="map"><span>0:00 calm</span><span>0:20 building</span><span>0:38 fight</span><span>0:55 big fight</span><span>1:08 easing back</span><span>1:18 calm</span></div>
+<p class="status" id="status">Loading…</p></header>
+
+<section aria-label="Versions">
+<article class="row today" data-id="today"><div class="tag">A</div><div class="body"><div class="name">Today</div>
+<div class="what"><p>The loops in the game now, for comparison.</p></div>
+<audio controls preload="none" src="a/v2-today.mp3"></audio></div></article>
+
+<article class="row" data-id="hook"><div class="tag">B</div><div class="body"><div class="name">Hook</div>
+<div class="what"><p>A new two-bar hook. It sings one shape over the first chord and the same shape over the next, so the chord seems to shift under it.</p>
+<ul><li>Question and answer: the first answer ends open, the second comes home.</li><li>Plucks accented 3-3-2, a light swing.</li><li>The tune rests for four bars near the end of the loop, so its return lands.</li></ul></div>
+<audio controls preload="none" src="a/v2-hook.mp3"></audio></div></article>
+
+<article class="row" data-id="lift"><div class="tag">C</div><div class="body"><div class="name">Hook with a lift</div>
+<div class="what"><p>B's hook, then a second half that develops it: the hook in long notes, climbing a step on each new chord.</p>
+<ul><li>Drums drop to half-time under the climb, then a snare roll throws back into the hook.</li><li>A harmony line under the hook on its second pass in a fight.</li><li>The calm layer plays the climb softly.</li></ul></div>
+<audio controls preload="none" src="a/v2-lift.mp3"></audio></div></article>
+
+<article class="row" data-id="theme"><div class="tag">D</div><div class="body"><div class="name">Today's tune, tightened</div>
+<div class="what"><p>Keeps today's melody (its opening bar is the same) but cuts it into 4-bar phrases that line up with the chords.</p>
+<ul><li>Two of the chords made to fit the tune, so it stops clashing. This is a little warmer and less alien than today.</li><li>A syncopated bass groove.</li></ul></div>
+<audio controls preload="none" src="a/v2-theme.mp3"></audio></div></article>
+
+<article class="row" data-id="riff"><div class="tag">E</div><div class="body"><div class="name">Riff</div>
+<div class="what"><p>The catchy part is in the bass: a busy one-bar riff on each chord, which the plucks double in a fight. A short chant on top every few bars instead of a long tune.</p></div>
+<audio controls preload="none" src="a/v2-riff.mp3"></audio></div></article>
+</section>
+
+<section><div class="sec-head"><h2>The lead's sound</h2><p>B's hook, building into a fight (36 s), on three leads. Pick one and it goes on whichever version you choose.</p></div>
+<article class="row today" data-id="lead-tone"><div class="tag">1</div><div class="body"><div class="name">The original's voice</div><div class="what"><p>The soft, slightly hollow tone today's tune plays on, a little louder. Used in all five clips above.</p></div><audio controls preload="none" src="a/lead-tone.mp3"></audio></div></article>
+<article class="row" data-id="lead-saw"><div class="tag">2</div><div class="body"><div class="name">Saw lead</div><div class="what"><p>Two detuned saw waves through a filter that opens in the fight: brighter and more classic synth.</p></div><audio controls preload="none" src="a/lead-saw.mp3"></audio></div></article>
+<article class="row" data-id="lead-square"><div class="tag">3</div><div class="body"><div class="name">Square lead</div><div class="what"><p>Two detuned square waves: hollower and more retro.</p></div><audio controls preload="none" src="a/lead-square.mp3"></audio></div></article>
+</section>
+
+<section><div class="qs">
+<fieldset><legend>Which should go in the game?</legend><div class="pick">
+<label><input type="radio" name="best" value="today" id="best-today"> A today</label>
+<label><input type="radio" name="best" value="hook" id="best-hook"> B hook</label>
+<label><input type="radio" name="best" value="lift" id="best-lift"> C hook with a lift</label>
+<label><input type="radio" name="best" value="theme" id="best-theme"> D tune tightened</label>
+<label><input type="radio" name="best" value="riff" id="best-riff"> E riff</label>
+<label><input type="radio" name="best" value="mix" id="best-mix"> A mix (say which in the note)</label></div></fieldset>
+<textarea id="general" placeholder="Anything: the hook, the lead's sound, too busy, mix C's lift with E's riff…"></textarea></div></section>
+
+<footer class="foot"><p>Rendered 2026-12-02 by assets/music/make/catchy.py (version 2: LEAD=tone; the lead clips LEAD=saw and LEAD=square). Clips are loudness-matched so none wins by being louder; in the game, B, C and D come out about half a decibel louder than today and E about 1.7 dB.</p></footer>
+</div>
+<script>
+let db=null;const st=document.getElementById('status');
+document.querySelectorAll('audio').forEach(au=>au.addEventListener('play',()=>document.querySelectorAll('audio').forEach(o=>{if(o!==au)o.pause()})));
+document.querySelectorAll('article.row').forEach(row=>{
+  const id=row.dataset.id, body=row.querySelector('.body');
+  const v=document.createElement('div');v.className='verdict';
+  [['keep','Like it'],['maybe','Maybe'],['no','No']].forEach(([k,t])=>{const b=document.createElement('button');b.type='button';b.dataset.v=k;b.textContent=t;b.setAttribute('aria-pressed','false');
+    b.addEventListener('click',()=>{v.querySelectorAll('button').forEach(o=>o.setAttribute('aria-pressed',String(o===b)));saveRow(id)});v.appendChild(b)});
+  const n=document.createElement('input');n.className='note';n.id='note-'+id;n.placeholder='A note on this one';n.addEventListener('change',()=>saveRow(id));v.appendChild(n);body.appendChild(v)});
+function saveRow(id){const row=document.querySelector('article[data-id="'+id+'"]');const p=row.querySelector('button[aria-pressed="true"]');
+  save('v-'+id,{verdict:p?p.dataset.v:'',note:row.querySelector('.note').value})}
+document.querySelectorAll('input[name=best]').forEach(r=>r.addEventListener('change',()=>save('best',{choice:r.value})));
+document.getElementById('general').addEventListener('change',e=>save('general',{note:e.target.value}));
+async function save(id,v){if(!db){st.textContent="Answers can't be saved in this view; open it on claude.ai while signed in.";return}
+ try{await db.collection('answers').doc(id).set(Object.assign({},v,{at:new Date().toISOString()}));st.textContent='Saved.'}catch(e){st.textContent='Could not save. Try again in a moment.'}}
+(async()=>{try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+ if(!db){st.textContent="Answers can't be saved in this view; open it on claude.ai while signed in.";return}
+ try{const s=await db.collection('answers').get();s.docs.forEach(d=>{const v=d.data()||{};
+  if(d.id==='best'){const r=document.querySelector('input[name=best][value="'+v.choice+'"]');if(r)r.checked=true}
+  else if(d.id==='general')document.getElementById('general').value=v.note||'';
+  else if(d.id.startsWith('v-')){const row=document.querySelector('article[data-id="'+d.id.slice(2)+'"]');if(!row)return;
+    row.querySelectorAll('.verdict button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v.verdict)));row.querySelector('.note').value=v.note||''}});
+  st.textContent=s.size?'Loaded your saved answers.':'Nothing saved yet. Answers save as you go.'}catch(e){st.textContent='Could not load saved answers; new ones still save.'}})();
+</script>
