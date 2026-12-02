@@ -265,8 +265,9 @@ pub struct FightTally {
     pub now: Second,
     last: Last,
     hp: Vec<f32>,
-    /// `Rounds::pops` before this index are counted.
-    pops_done: usize,
+    /// The round's pops before this number are counted (`Rounds::pops_since`:
+    /// the rounds drop their oldest past `POPS_MOST`).
+    pops_done: u64,
 }
 
 /// A pop's kills are all in by this many ticks after it is cast (its burst
@@ -297,7 +298,7 @@ impl FightTally {
             now: Second::default(),
             last: Last::of(g),
             hp: g.soldiers.iter().map(|s| s.hp.max(0.0)).collect(),
-            pops_done: g.rounds.pops.len(),
+            pops_done: g.rounds.pops_made(),
         }
     }
 
@@ -447,8 +448,9 @@ impl FightTally {
         }
         // Bursts by payload, each pop once its kills are in.
         let tick = g.world.ticks();
-        let pops = &g.rounds.pops;
-        while let Some(p) = pops.get(self.pops_done).filter(|p| p.tick + POP_SETTLE <= tick) {
+        let pops = g.rounds.pops_since(self.pops_done);
+        self.pops_done = self.pops_done.max(g.rounds.pops_gone);
+        for p in pops.iter().take_while(|p| p.tick + POP_SETTLE <= tick) {
             self.per_hit[BURSTS][kill_bin(p.killed as u32)] += 1;
             if p.killed > 0 {
                 match self.bursts.iter_mut().find(|(c, _)| *c == p.payload) {

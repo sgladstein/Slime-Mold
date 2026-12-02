@@ -702,7 +702,7 @@ pub(super) struct Trial {
     /// The offer it is.
     k: usize,
     card: rounds::Card,
-    run: Run,
+    pub(super) run: Run,
     /// The player's own cards it was dropped over (`Run::swap_in`), each
     /// with its slot: put back when the trial ends, so trying a card on
     /// a full gun leaves the gun as it was.
@@ -1837,7 +1837,7 @@ impl App {
     }
 
     /// The shop page on show is the gun range's armory.
-    fn ranging(&self) -> bool {
+    pub(super) fn ranging(&self) -> bool {
         self.menu.as_ref().and_then(|m| m.shop.as_ref()).is_some_and(|s| s.range)
     }
 

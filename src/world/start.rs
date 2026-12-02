@@ -1047,6 +1047,13 @@ pub struct StartMenu {
     pub met: Vec<Met>,
     /// The Field notes page's combos (`Page::Notes`), filled as `met` is.
     pub notes: Vec<Met>,
+    /// **Living card art** (2026-12-01): the shop row under the cursor
+    /// on the cards' hand (`hot_card`, set as the shop draws), and the row
+    /// whose live dish the window has drawn into the canvas's live rows
+    /// (`live_card`, set by the window), which that card shows in place
+    /// of its icon (`Canvas::live`).
+    pub hot_card: Option<usize>,
+    pub live_card: Option<usize>,
     /// The keys that can be moved, as the game reads them, and what each
     /// does (the Change keys page; empty hides its button).
     pub binds: Vec<(KeyCode, String)>,
@@ -1138,7 +1145,7 @@ fn gap_x(s: f32) -> f32 {
 
 impl StartMenu {
     pub fn new(title: &str, missions: Vec<Entry>, options: Vec<Opt>, keys: Vec<(String, String)>) -> Self {
-        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
+        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), hot_card: None, live_card: None, run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
     }
 
     /// The option named `key`.

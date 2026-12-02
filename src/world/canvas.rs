@@ -63,6 +63,14 @@ static STILLS: &[u8] = include_bytes!("../../assets/met-stills.png");
 pub const STILL_W: u32 = 240;
 pub const STILL_H: u32 = 150;
 pub const STILL_COLS: u32 = 6;
+/// **The card dish's picture** (living card art, 2026-12-01): a live
+/// `LIVE_W` x `LIVE_H` picture at row `LIVE_Y` of the stills' buffer,
+/// below the sheet (room for 8 rows of stills, 48 cells), written each
+/// frame by the shop's dish (`CanvasPass::live_target`) and drawn by
+/// `Canvas::live` as any still is.
+pub const LIVE_W: u32 = 256;
+pub const LIVE_H: u32 = 128;
+pub const LIVE_Y: u32 = 8 * STILL_H;
 
 pub type Rgba = [u8; 4];
 
@@ -439,6 +447,13 @@ impl Canvas {
         self.push(Prim { radius, uv, fill: grey.clamp(0.0, 1.0), ..Prim::new(PICTURE, (r.x, r.y), (r.right(), r.bottom()), [255, 255, 255, alpha]) });
     }
 
+    /// The card dish's live picture (`LIVE_W` x `LIVE_H` at `LIVE_Y`)
+    /// filling `r`, its corners rounded; drawn as a still is.
+    pub fn live(&mut self, r: Rect, radius: f32, alpha: u8) {
+        let uv = (LIVE_Y << 16, LIVE_W | (LIVE_H << 16));
+        self.push(Prim { radius, uv, fill: 0.0, ..Prim::new(PICTURE, (r.x, r.y), (r.right(), r.bottom()), [255, 255, 255, alpha]) });
+    }
+
     /// A lit planet filling `r` (a square) as a disc, worked out per pixel
     /// in `canvas.wgsl` (`planet_rgb`) from its world type `kind` (that
     /// file's palettes' order: meadow, barrens, fen, river valley, jungle,
@@ -662,7 +677,11 @@ impl CanvasPass {
         let (stills, stills_w) = match image::load_from_memory(STILLS) {
             Ok(img) => {
                 let img = img.to_rgba8();
-                let b = storage(device, "canvas stills", (img.width() * img.height() * 4) as u64);
+                // Rows below the sheet for the card dish's picture
+                // (`LIVE_Y`); a sheet grown into them keeps its own rows
+                // and the dish draws over its last.
+                let rows = img.height().max(LIVE_Y + LIVE_H);
+                let b = storage(device, "canvas stills", (img.width() * rows * 4) as u64);
                 queue.write_buffer(&b, 0, img.as_raw());
                 (b, img.width())
             }
@@ -689,6 +708,13 @@ impl CanvasPass {
             stride: 0,
             n: 0,
         }
+    }
+
+    /// Where the card dish writes its picture: the stills' buffer, the
+    /// byte at the start of row `LIVE_Y`, and its row in pixels; None
+    /// when the sheet did not load.
+    pub fn live_target(&self) -> Option<(&wgpu::Buffer, u64, u32)> {
+        (self.stills_w >= LIVE_W).then(|| (&self.stills, (LIVE_Y * self.stills_w * 4) as u64, self.stills_w))
     }
 
     /// Uploads this frame's shapes (and the atlas if it grew).
@@ -763,6 +789,16 @@ fn u32s(v: &[u32]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The stills sheet stops above the card dish's live rows (`LIVE_Y`),
+    /// so a still is never drawn over by the dish; a sheet that grows past
+    /// 8 rows moves `LIVE_Y` down with it.
+    #[test]
+    fn the_stills_sheet_leaves_the_live_rows_free() {
+        let img = image::load_from_memory(STILLS).expect("the stills sheet decodes");
+        assert!(img.height() <= LIVE_Y, "sheet {} rows, live rows from {LIVE_Y}", img.height());
+        assert!(img.width() >= LIVE_W, "the live picture fits a row of the sheet");
+    }
 
     #[test]
     fn text_measures_and_rasterizes_into_the_atlas() {

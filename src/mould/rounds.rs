@@ -76,6 +76,14 @@ use super::squad::BurstRules;
 
 /// Most lodged casts (Delay and Thick) waiting at once.
 pub const PENDING_MAX: usize = 64;
+/// Most pops kept (`Rounds::pops`); past it the newest `POPS_MOST / 2`
+/// stay. Everything that reads them reads the newest: the window lights a
+/// burst for 0.1 s, the squad's blast check looks back half a second, the
+/// sound hears those since its last frame. Until 12-02 every pop of the
+/// game was kept, 176 bytes each, in every save and clone, growing with
+/// the army all game (the performance thread: about 15 a game second on
+/// planet 11 with 14 soldiers; a bot game there reaches 140).
+pub const POPS_MOST: usize = 1 << 14;
 /// Cards the standard rifle holds (`guns::Gun::standard`); a rolled gun
 /// holds its own `Gun::slots`, up to `MAX_SLOTS`.
 pub const SLOTS: usize = 4;
@@ -1557,7 +1565,11 @@ pub struct Rounds {
     /// The strike of the shot whose cast goes off now, fine cells (a
     /// plain pop's size, `plain_bursts`).
     strike: f32,
+    /// The payloads gone off lately, oldest first (`POPS_MOST`).
     pub pops: Vec<Pop>,
+    /// Pops dropped from the front of `pops`: the round's pop `n` is
+    /// `pops[n - pops_gone]` (`pops_since`).
+    pub pops_gone: u64,
     /// This step's payload and shove bursts, run as one batch at its end
     /// (`World::bursts`; `Rounds::flush`), with what each counts for.
     queued: Vec<(Burst, BurstRules, Due)>,
@@ -1755,6 +1767,26 @@ impl Rounds {
         (n > 0).then(|| m.cycle[s.next as usize % n] as usize - 1)
     }
 
+    /// Pops the round has had, the dropped ones included.
+    pub fn pops_made(&self) -> u64 {
+        self.pops_gone + self.pops.len() as u64
+    }
+
+    /// The round's pops from its `n`th on, those still kept.
+    pub fn pops_since(&self, n: u64) -> &[Pop] {
+        let i = n.saturating_sub(self.pops_gone).min(self.pops.len() as u64);
+        &self.pops[i as usize..]
+    }
+
+    /// Past `POPS_MOST` pops, the oldest go.
+    fn trim_pops(&mut self) {
+        if self.pops.len() > POPS_MOST {
+            let gone = self.pops.len() - POPS_MOST / 2;
+            self.pops.drain(..gone);
+            self.pops_gone += gone as u64;
+        }
+    }
+
     /// Lodged casts: what, where (fine cells), and the tick each goes off
     /// by.
     pub fn lodged(&self) -> impl Iterator<Item = (Cast, (f32, f32), u64)> + '_ {
@@ -1766,6 +1798,8 @@ impl Rounds {
     /// and lodged casts that are due go off. A split piece casts only
     /// its parent's status, smaller (`PIECE`).
     pub fn after_step<W: World>(&mut self, g: &mut Game<W>) {
+        // Before any pop of this step: `queued` holds their places.
+        self.trim_pops();
         // Field notes (`larder_world::combos`): the step's fire kills to a
         // lit fuse or firedamp, and its bullets' kills to the zones a
         // Heave, Pull or Dart opened.
@@ -2555,6 +2589,20 @@ mod tests {
     /// The budget (owner's card, 11-14 15:34Z: capacity at loadout): a set
     /// that costs more than the gun's budget, or has more than `SLOTS`
     /// cards, is refused and says by how much; one that fits builds.
+    #[test]
+    fn old_pops_go_past_the_most_and_are_still_numbered() {
+        let mut rd = Rounds::default();
+        let pop = |tick| Pop { burst: Burst::default(), throw: None, payload: Card::Plain, tick, killed: 0, flung: 0, carried: false };
+        rd.pops.extend((0..POPS_MOST as u64 + 1).map(pop));
+        rd.trim_pops();
+        assert_eq!(rd.pops.len(), POPS_MOST / 2);
+        assert_eq!(rd.pops_made(), POPS_MOST as u64 + 1, "dropped pops still count");
+        assert_eq!(rd.pops_since(rd.pops_made() - 1)[0].tick, POPS_MOST as u64, "the newest stays where it was");
+        assert_eq!(rd.pops_since(0).len(), POPS_MOST / 2, "the dropped ones are gone");
+        rd.trim_pops();
+        assert_eq!(rd.pops.len(), POPS_MOST / 2, "under the most nothing goes");
+    }
+
     #[test]
     fn a_gun_takes_only_the_cards_its_budget_holds() {
         let r = RoundRules::default();
