@@ -1,1 +1,461 @@
-﻿# perf-1070 army timing on SCOTT-DESKTOP, 2026-12-02T08:40:49.2281605-06:00; PC otherwise idle (all runners held). A = main 86e50b6d7 (D:\slime-moves5\target\release\larder-world.exe); B = 6f162bbc0 on claude/project-thread-194ged (D:\slime-army\target\release\larder-world.exe).
+﻿# perf-1070 army timing on SCOTT-DESKTOP, 2026-12-02T08:48:53.6702599-06:00; PC otherwise idle (all runners held). A = main 86e50b6d7 (D:\slime-moves5\target\release\larder-world.exe); B = 6f162bbc0 on claude/project-thread-194ged (D:\slime-army\target\release\larder-world.exe). K has set=start_bank=1000000000 (corrected 12-02 14:45Z); an earlier run 1 with start_bank=1000000 (bank=1e6) is kept as cmd-out/1-A-bank1e6.txt and is not in this report's table.
+
+===== run 1 : build A ; larder-world.exe bench=60 run=1:11 mode=squads hand=greedy set=start_bank=1000000000 set=recruit_time=0 screen=3840x2004 centre=squad,6 viewpasses=30 set=max_squad=40 ; exit 0; wall 55.4 s ; cmd-out/1-A.txt =====
+  every frame (3600 of them), ms: frame p50 13.02 p95 15.56 max 177.90; step  p50 0.11 p95 1.22 max 162.30; prepare  p50 0.58 p95 0.73 max 3.26; record  p50 0.14 p95 0.21 max 1.38; GPU tail  p50 11.96 p95 13.55 max 16.14
+  frames with a step (900 of them), ms: frame p50 13.81 p95 16.16 max 20.18; step  p50 1.01 p95 1.73 max 5.56; prepare  p50 0.59 p95 0.66 max 1.20; record  p50 0.15 p95 0.19 max 0.65; GPU tail  p50 12.10 p95 14.00 max 16.14
+  longest frames, at game time: 0.00 s: 177.90 (step 162.30, prepare 1.14, record 0.23, tail 14.22); 30.02 s: 23.09 (step 10.19, prepare 0.76, record 0.16, tail 11.98); 48.02 s: 21.32 (step 9.14, prepare 0.90, record 0.17, tail 11.11)
+  GPU buffers: 1487.5 MB for 1024 x 640 cells (2270 bytes a cell), the biggest 124.1 MB
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step             974.3    1.083    5.537    900
+    frame_start            455.9    0.507    2.034    900
+    finish_step            301.3    0.335    8.968    900
+    squad_turn             130.5    0.145    4.682    900
+    frame_finish            87.9    0.098    2.197    900
+    time_bosses             85.2    1.420    4.951     60
+    time_unit_paths         73.7    1.228    2.050     60
+    time_hunt               72.3    1.205    1.739     60
+    pump_maps               69.1    0.077    3.826    900
+    time_food_paths         35.9    0.599    1.405     60
+    time_heart               6.1    0.101    0.225     60
+    time_origin              5.5    0.092    0.179     60
+    gear_turn                5.2    0.006    0.050    900
+    time_ceiling             4.7    0.079    0.103     60
+    fight_turn               3.5    0.004    0.008    900
+    trample                  2.3    0.003    0.212    900
+    solid                    1.7    0.002    0.005    900
+    guard_pay                0.2    0.003    0.007     60
+    time_levels              0.2    0.003    0.005     60
+    cover_turn               0.1    0.002    0.006     60
+    time_starfall            0.1    0.001    0.006     60
+    count_stuck              0.1    0.001    0.003     60
+    time_lure_paths          0.0    0.001    0.006     60
+    keep_panic_reach         0.0    0.001    0.001     60
+    time_raids               0.0    0.001    0.004     60
+    check_broken             0.0    0.001    0.003     60
+    time_fruit               0.0    0.000    0.003     60
+    mark_bulwark             0.0    0.000    0.009     60
+    time_stand               0.0    0.000    0.002     60
+    time_waves               0.0    0.000    0.002     60
+    time_rescue              0.0    0.000    0.003     60
+    time_cores               0.0    0.000    0.002     60
+    time_endless             0.0    0.000    0.002     60
+    time_fort                0.0    0.000    0.002     60
+    time_strikers            0.0    0.000    0.000     60
+    time_twist               0.0    0.000    0.000     60
+    mass                     0.0    0.000    0.000     60
+  t 60 s: mould 121638, soldiers 23, buildings 0, harvested 0, shots 3434, killed 8447
+  view, every pass timed alone (median of 30 frames): 10.302 ms in all
+    base       6.427 ms   62.4%  (30 frames)
+    marks      0.030 ms    0.3%  (30 frames)
+    compose    0.669 ms    6.5%  (30 frames)
+    specks     0.097 ms    0.9%  (30 frames)
+    prep       3.073 ms   29.8%  (30 frames)
+    drain      0.004 ms    0.0%  (30 frames)
+
+===== run 2 : build A ; larder-world.exe bench=60 run=1:11 mode=squads hand=greedy set=start_bank=1000000000 set=recruit_time=0 screen=3840x2004 centre=squad,6 viewpasses=30 set=max_squad=200 ; exit 0; wall 60.6 s ; cmd-out/2-A.txt =====
+  every frame (3600 of them), ms: frame p50 14.35 p95 18.73 max 177.63; step  p50 0.13 p95 3.40 max 161.91; prepare  p50 0.75 p95 0.89 max 1.77; record  p50 0.15 p95 0.20 max 1.39; GPU tail  p50 12.47 p95 15.00 max 17.23
+  frames with a step (900 of them), ms: frame p50 16.72 p95 19.62 max 23.07; step  p50 2.98 p95 3.59 max 7.69; prepare  p50 0.76 p95 0.86 max 1.42; record  p50 0.15 p95 0.19 max 0.31; GPU tail  p50 12.95 p95 15.51 max 17.23
+  longest frames, at game time: 0.00 s: 177.63 (step 161.91, prepare 1.23, record 0.23, tail 14.25); 30.02 s: 26.83 (step 12.62, prepare 0.97, record 0.18, tail 13.06); 43.02 s: 23.65 (step 8.12, prepare 1.06, record 0.19, tail 14.27)
+  GPU buffers: 1111.2 MB for 1024 x 640 cells (1695 bytes a cell), the biggest 124.1 MB
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step            2707.8    3.009    7.660    900
+    frame_start            469.5    0.522    1.789    900
+    finish_step            329.4    0.366   11.364    900
+    squad_turn             312.2    0.347    4.865    900
+    pump_maps              113.2    0.126    4.037    900
+    frame_finish            91.6    0.102    2.356    900
+    time_bosses             85.8    1.429    6.659     60
+    time_unit_paths         75.0    1.250    2.080     60
+    time_hunt               73.9    1.232    1.548     60
+    time_food_paths         35.6    0.593    1.285     60
+    trample                 13.7    0.015    1.538    900
+    fight_turn               8.1    0.009    0.032    900
+    time_ceiling             7.6    0.126    0.156     60
+    gear_turn                6.4    0.007    0.022    900
+    time_heart               6.0    0.101    0.150     60
+    time_origin              5.4    0.090    0.143     60
+    solid                    1.6    0.002    0.004    900
+    guard_pay                0.6    0.009    0.026     60
+    cover_turn               0.3    0.004    0.007     60
+    time_levels              0.2    0.003    0.004     60
+    count_stuck              0.1    0.001    0.003     60
+    time_starfall            0.1    0.001    0.006     60
+    keep_panic_reach         0.1    0.001    0.002     60
+    time_lure_paths          0.0    0.001    0.006     60
+    check_broken             0.0    0.001    0.003     60
+    time_raids               0.0    0.001    0.004     60
+    time_fruit               0.0    0.000    0.003     60
+    mark_bulwark             0.0    0.000    0.007     60
+    time_stand               0.0    0.000    0.002     60
+    time_waves               0.0    0.000    0.002     60
+    time_endless             0.0    0.000    0.002     60
+    time_rescue              0.0    0.000    0.002     60
+    time_cores               0.0    0.000    0.002     60
+    time_fort                0.0    0.000    0.002     60
+    time_strikers            0.0    0.000    0.000     60
+    time_twist               0.0    0.000    0.000     60
+    mass                     0.0    0.000    0.000     60
+  t 60 s: mould 117781, soldiers 194, buildings 0, harvested 0, shots 13818, killed 12861
+  view, every pass timed alone (median of 30 frames): 10.498 ms in all
+    base       6.410 ms   61.1%  (30 frames)
+    marks      0.222 ms    2.1%  (30 frames)
+    compose    0.688 ms    6.6%  (30 frames)
+    specks     0.095 ms    0.9%  (30 frames)
+    prep       3.072 ms   29.3%  (30 frames)
+    drain      0.004 ms    0.0%  (30 frames)
+
+===== run 3 : build B ; larder-world.exe bench=60 run=1:11 mode=squads hand=greedy set=start_bank=1000000000 set=recruit_time=0 screen=3840x2004 centre=squad,6 viewpasses=30 set=max_squad=200 ; exit 0; wall 60.7 s ; cmd-out/3-B.txt =====
+  every frame (3600 of them), ms: frame p50 14.47 p95 18.94 max 179.05; step  p50 0.15 p95 3.45 max 163.23; prepare  p50 0.75 p95 0.89 max 3.24; record  p50 0.14 p95 0.20 max 1.44; GPU tail  p50 12.57 p95 15.11 max 37.74
+  frames with a step (900 of them), ms: frame p50 17.12 p95 19.74 max 36.93; step  p50 3.00 p95 3.66 max 13.24; prepare  p50 0.76 p95 0.87 max 1.41; record  p50 0.15 p95 0.18 max 1.38; GPU tail  p50 13.39 p95 15.73 max 32.08
+  longest frames, at game time: 0.00 s: 179.05 (step 163.23, prepare 1.28, record 0.23, tail 14.31); 51.03 s: 39.74 (step 0.24, prepare 1.53, record 0.23, tail 37.74); 51.05 s: 36.93 (step 3.69, prepare 0.93, record 0.24, tail 32.08, stepped)
+  GPU buffers: 1111.9 MB for 1024 x 640 cells (1697 bytes a cell), the biggest 124.1 MB
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step            2752.2    3.058   13.184    900
+    x_steer_all           1578.6    1.754   11.702    900
+    frame_start            511.4    0.568    1.748    900
+    squad_turn             307.5    0.342    4.910    900
+    finish_step            273.2    0.304   10.142    900
+    x_each_soldier         220.9    0.245    0.578    900
+    pump_maps              113.4    0.126    3.968    900
+    frame_finish           108.5    0.121    2.604    900
+    time_bosses             77.3    1.288    6.984     60
+    time_unit_paths         55.7    0.929    2.546     60
+    time_hunt               53.7    0.895    1.167     60
+    time_food_paths         26.6    0.444    1.024     60
+    trample                 14.0    0.016    1.522    900
+    time_ceiling             7.7    0.129    0.286     60
+    fight_turn               6.7    0.007    0.019    900
+    gear_turn                6.5    0.007    0.023    900
+    time_heart               5.9    0.098    0.166     60
+    time_origin              5.5    0.091    0.127     60
+    x_fly_catch              3.7    0.004    0.029    900
+    x_rest                   3.1    0.003    0.006    900
+    x_units                  2.5    0.003    0.012    900
+    solid                    1.8    0.002    0.058    900
+    guard_pay                0.7    0.012    0.037     60
+    cover_turn               0.3    0.004    0.008     60
+    time_levels              0.2    0.003    0.005     60
+    count_stuck              0.1    0.002    0.004     60
+    time_starfall            0.1    0.001    0.007     60
+    keep_panic_reach         0.1    0.001    0.006     60
+    check_broken             0.0    0.001    0.003     60
+    time_lure_paths          0.0    0.001    0.004     60
+    time_raids               0.0    0.001    0.005     60
+    time_fruit               0.0    0.001    0.003     60
+    mark_bulwark             0.0    0.000    0.008     60
+    time_waves               0.0    0.000    0.001     60
+    time_endless             0.0    0.000    0.003     60
+    time_fort                0.0    0.000    0.002     60
+    time_stand               0.0    0.000    0.002     60
+    time_cores               0.0    0.000    0.002     60
+    time_rescue              0.0    0.000    0.002     60
+    time_strikers            0.0    0.000    0.000     60
+    time_twist               0.0    0.000    0.000     60
+    mass                     0.0    0.000    0.000     60
+  t 60 s: mould 117749, soldiers 189, buildings 0, harvested 0, shots 13748, killed 12894
+  view, every pass timed alone (median of 30 frames): 10.352 ms in all
+    base       6.408 ms   61.9%  (30 frames)
+    marks      0.098 ms    1.0%  (30 frames)
+    compose    0.674 ms    6.5%  (30 frames)
+    specks     0.096 ms    0.9%  (30 frames)
+    prep       3.073 ms   29.7%  (30 frames)
+    drain      0.004 ms    0.0%  (30 frames)
+
+===== run 4 : build B ; larder-world.exe bench=60 run=1:11 mode=squads hand=greedy set=start_bank=1000000000 set=recruit_time=0 screen=3840x2004 centre=squad,6 viewpasses=30 set=max_squad=400 ; exit 0; wall 68.2 s ; cmd-out/4-B.txt =====
+  every frame (3600 of them), ms: frame p50 16.25 p95 23.37 max 179.01; step  p50 0.18 p95 6.53 max 163.09; prepare  p50 1.14 p95 1.42 max 2.56; record  p50 0.15 p95 0.21 max 1.38; GPU tail  p50 13.56 p95 17.12 max 19.96
+  frames with a step (900 of them), ms: frame p50 21.14 p95 25.78 max 30.93; step  p50 5.75 p95 6.98 max 11.52; prepare  p50 1.16 p95 1.42 max 2.56; record  p50 0.15 p95 0.19 max 1.38; GPU tail  p50 14.07 p95 18.17 max 19.96
+  longest frames, at game time: 0.00 s: 179.01 (step 163.09, prepare 1.36, record 0.24, tail 14.32); 55.58 s: 30.93 (step 9.97, prepare 1.33, record 0.16, tail 19.47, stepped); 55.65 s: 29.36 (step 8.45, prepare 1.15, record 0.15, tail 19.60, stepped)
+  GPU buffers: 1111.9 MB for 1024 x 640 cells (1697 bytes a cell), the biggest 124.1 MB
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step            5201.2    5.779   11.463    900
+    x_steer_all           3457.0    3.841    5.822    900
+    squad_turn             618.1    0.687    5.178    900
+    frame_start            536.5    0.596    2.180    900
+    x_each_soldier         428.1    0.476    1.913    900
+    finish_step            342.0    0.380   10.643    900
+    pump_maps              131.4    0.146    4.509    900
+    time_bosses            113.2    1.887    7.398     60
+    frame_finish           112.8    0.125    2.813    900
+    time_unit_paths         55.3    0.921    1.674     60
+    time_hunt               54.2    0.903    1.195     60
+    trample                 31.6    0.035    1.384    900
+    time_food_paths         25.8    0.431    0.905     60
+    time_ceiling            11.1    0.186    0.197     60
+    fight_turn              10.7    0.012    0.034    900
+    gear_turn                7.7    0.009    0.104    900
+    time_heart               6.0    0.100    0.211     60
+    x_fly_catch              6.0    0.007    0.020    900
+    time_origin              5.5    0.091    0.218     60
+    x_rest                   5.4    0.006    0.010    900
+    x_units                  3.2    0.004    0.015    900
+    solid                    1.7    0.002    0.005    900
+    guard_pay                1.6    0.027    0.052     60
+    cover_turn               0.4    0.006    0.010     60
+    time_levels              0.2    0.003    0.005     60
+    count_stuck              0.1    0.002    0.004     60
+    keep_panic_reach         0.1    0.001    0.002     60
+    time_starfall            0.1    0.001    0.007     60
+    time_lure_paths          0.0    0.001    0.004     60
+    time_raids               0.0    0.001    0.005     60
+    check_broken             0.0    0.001    0.003     60
+    time_fruit               0.0    0.001    0.003     60
+    mark_bulwark             0.0    0.000    0.009     60
+    time_fort                0.0    0.000    0.002     60
+    time_waves               0.0    0.000    0.001     60
+    time_endless             0.0    0.000    0.004     60
+    time_stand               0.0    0.000    0.002     60
+    time_cores               0.0    0.000    0.002     60
+    time_rescue              0.0    0.000    0.002     60
+    time_strikers            0.0    0.000    0.000     60
+    time_twist               0.0    0.000    0.000     60
+    mass                     0.0    0.000    0.000     60
+  t 60 s: mould 116720, soldiers 381, buildings 0, harvested 0, shots 22174, killed 12710
+  view, every pass timed alone (median of 30 frames): 14.183 ms in all
+    base       7.691 ms   54.2%  (30 frames)
+    marks      2.470 ms   17.4%  (30 frames)
+    compose    0.860 ms    6.1%  (30 frames)
+    specks     0.099 ms    0.7%  (30 frames)
+    prep       3.072 ms   21.7%  (30 frames)
+    drain      0.004 ms    0.0%  (30 frames)
+
+===== run 5 : build B ; larder-world.exe bench=60 run=1:11 mode=squads hand=greedy set=start_bank=1000000000 set=recruit_time=0 screen=3840x2004 centre=squad,6 viewpasses=30 set=max_squad=800 ; exit 0; wall 78.6 s ; cmd-out/5-B.txt =====
+  every frame (3600 of them), ms: frame p50 17.70 p95 31.43 max 190.67; step  p50 0.23 p95 13.80 max 174.21; prepare  p50 2.31 p95 3.61 max 24.68; record  p50 0.16 p95 0.22 max 1.83; GPU tail  p50 13.55 p95 17.15 max 31.03
+  frames with a step (900 of them), ms: frame p50 29.21 p95 33.19 max 49.16; step  p50 12.20 p95 14.43 max 20.88; prepare  p50 2.52 p95 3.95 max 4.68; record  p50 0.17 p95 0.23 max 0.33; GPU tail  p50 13.74 p95 18.03 max 28.94
+  longest frames, at game time: 0.00 s: 190.67 (step 174.21, prepare 1.84, record 0.24, tail 14.37); 23.45 s: 49.16 (step 17.36, prepare 2.62, record 0.24, tail 28.94, stepped); 56.25 s: 38.20 (step 17.03, prepare 4.44, record 0.22, tail 16.50, stepped)
+  GPU buffers: 1111.9 MB for 1024 x 640 cells (1697 bytes a cell), the biggest 124.1 MB
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step           11223.3   12.470   20.808    900
+    x_steer_all           8151.6    9.057   14.720    900
+    squad_turn            1592.7    1.770    6.331    900
+    x_each_soldier         738.8    0.821    2.171    900
+    frame_start            585.1    0.650    1.085    900
+    finish_step            544.7    0.605   16.790    900
+    time_bosses            232.1    3.869    9.628     60
+    frame_finish           114.4    0.127    3.142    900
+    pump_maps              105.0    0.117    3.950    900
+    trample                 84.7    0.094    3.779    900
+    time_hunt               56.1    0.935    1.717     60
+    time_unit_paths         54.2    0.903    1.306     60
+    time_food_paths         26.0    0.434    0.935     60
+    fight_turn              20.1    0.022    0.044    900
+    time_ceiling            18.4    0.306    0.345     60
+    x_fly_catch             10.6    0.012    0.040    900
+    x_rest                   9.9    0.011    0.028    900
+    gear_turn                9.4    0.010    0.029    900
+    time_heart               5.8    0.097    0.142     60
+    time_origin              5.4    0.089    0.108     60
+    x_units                  3.1    0.003    0.023    900
+    guard_pay                2.9    0.049    0.116     60
+    solid                    1.9    0.002    0.004    900
+    cover_turn               0.6    0.009    0.017     60
+    count_stuck              0.2    0.003    0.007     60
+    time_levels              0.2    0.003    0.004     60
+    keep_panic_reach         0.1    0.002    0.004     60
+    time_starfall            0.1    0.001    0.007     60
+    check_broken             0.0    0.001    0.003     60
+    time_lure_paths          0.0    0.001    0.010     60
+    time_raids               0.0    0.001    0.005     60
+    time_fruit               0.0    0.000    0.003     60
+    mark_bulwark             0.0    0.000    0.008     60
+    time_waves               0.0    0.000    0.001     60
+    time_endless             0.0    0.000    0.004     60
+    time_stand               0.0    0.000    0.002     60
+    time_fort                0.0    0.000    0.003     60
+    time_cores               0.0    0.000    0.002     60
+    time_rescue              0.0    0.000    0.002     60
+    time_strikers            0.0    0.000    0.000     60
+    time_twist               0.0    0.000    0.000     60
+    mass                     0.0    0.000    0.000     60
+  t 60 s: mould 117599, soldiers 777, buildings 0, harvested 0, shots 35681, killed 11948
+  view, every pass timed alone (median of 30 frames): 16.756 ms in all
+    base       7.747 ms   46.2%  (30 frames)
+    marks      4.725 ms   28.2%  (30 frames)
+    compose    1.102 ms    6.6%  (30 frames)
+    specks     0.099 ms    0.6%  (30 frames)
+    prep       3.081 ms   18.4%  (30 frames)
+    drain      0.004 ms    0.0%  (30 frames)
+
+===== run 6 : build B ; larder-world.exe bench=30 run=1:11 mode=squads hand=greedy set=start_bank=1000000000 set=recruit_time=0 screen=320x200 passes=8 set=max_squad=200 ; exit 0; wall 13.1 s ; cmd-out/6-B.txt =====
+  every frame (1800 of them), ms: frame p50 2.64 p95 6.12 max 166.42; step  p50 0.12 p95 3.52 max 161.53; prepare  p50 0.59 p95 0.70 max 2.95; record  p50 0.11 p95 0.15 max 1.44; GPU tail  p50 1.41 p95 2.50 max 3.89
+  frames with a step (450 of them), ms: frame p50 5.68 p95 7.74 max 11.10; step  p50 3.10 p95 3.73 max 7.52; prepare  p50 0.60 p95 0.68 max 1.09; record  p50 0.12 p95 0.15 max 0.20; GPU tail  p50 1.72 p95 3.28 max 3.89
+  longest frames, at game time: 0.00 s: 166.42 (step 161.53, prepare 2.95, record 0.21, tail 1.72); 0.98 s: 11.10 (step 6.58, prepare 0.52, record 0.20, tail 3.79, stepped); 0.92 s: 10.39 (step 7.52, prepare 0.53, record 0.12, tail 2.22, stepped)
+  GPU buffers: 214.2 MB for 1024 x 640 cells (327 bytes a cell), the biggest 46.0 MB
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  GPU a step, every pass timed alone (median of 8 steps): 3.933 ms in all
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step            1430.7    3.179    7.493    450
+    x_steer_all            878.6    1.952    2.825    450
+    frame_start            235.2    0.523    0.988    450
+    squad_turn             148.1    0.329    4.899    450
+    finish_step            115.6    0.257    9.782    450
+    x_each_soldier         110.4    0.245    0.420    450
+    frame_finish            54.8    0.122    2.273    450
+    pump_maps               51.2    0.114    4.044    450
+    time_hunt               27.1    0.902    1.389     30
+    time_unit_paths         27.0    0.900    0.985     30
+    time_bosses             25.3    0.842    6.691     30
+    time_food_paths         12.8    0.428    0.950     30
+    trample                  4.4    0.010    1.536    450
+    time_ceiling             3.6    0.121    0.136     30
+    time_origin              2.7    0.089    0.110     30
+    time_heart               2.6    0.086    0.126     30
+    gear_turn                2.4    0.005    0.022    450
+    fight_turn               2.2    0.005    0.012    450
+    x_rest                   1.6    0.003    0.006    450
+    x_fly_catch              1.4    0.003    0.007    450
+    solid                    0.6    0.001    0.002    450
+    x_units                  0.5    0.001    0.005    450
+    guard_pay                0.2    0.006    0.008     30
+    cover_turn               0.1    0.003    0.007     30
+    time_levels              0.1    0.003    0.003     30
+    time_starfall            0.0    0.001    0.007     30
+    count_stuck              0.0    0.001    0.002     30
+    keep_panic_reach         0.0    0.001    0.001     30
+    time_lure_paths          0.0    0.001    0.004     30
+    time_raids               0.0    0.001    0.005     30
+    check_broken             0.0    0.001    0.003     30
+    time_fruit               0.0    0.001    0.003     30
+    mark_bulwark             0.0    0.000    0.007     30
+    time_endless             0.0    0.000    0.003     30
+    time_waves               0.0    0.000    0.001     30
+    time_stand               0.0    0.000    0.002     30
+    time_fort                0.0    0.000    0.002     30
+    time_cores               0.0    0.000    0.002     30
+    time_rescue              0.0    0.000    0.002     30
+    time_strikers            0.0    0.000    0.000     30
+    time_twist               0.0    0.000    0.000     30
+    mass                     0.0    0.000    0.000     30
+  t 30 s: mould 117121, soldiers 197, buildings 0, harvested 0, shots 5097, killed 5365
+  passes:
+    shots        1 a step    0.027 ms a step    0.027 ms a run    0.7%
+    strike       1 a step    0.135 ms a step    0.135 ms a run    3.4%
+    cut          1 a step    0.006 ms a step    0.006 ms a run    0.1%
+    shout        1 a step    0.075 ms a step    0.075 ms a run    1.9%
+    smell        1 a step    0.255 ms a step    0.255 ms a run    6.5%
+    lumpclear    2 a step    0.006 ms a step    0.003 ms a run    0.1%
+    lumpsum      2 a step    0.036 ms a step    0.019 ms a run    0.9%
+    sense        2 a step    0.764 ms a step    0.383 ms a run   19.4%
+    walk         2 a step    0.107 ms a step    0.054 ms a run    2.7%
+    walls        2 a step    0.034 ms a step    0.017 ms a run    0.9%
+    fate         2 a step    0.063 ms a step    0.031 ms a run    1.6%
+    fly          2 a step    0.041 ms a step    0.021 ms a run    1.1%
+    alight       2 a step    0.023 ms a step    0.012 ms a run    0.6%
+    eat          2 a step    0.011 ms a step    0.006 ms a run    0.3%
+    pilesum      4 a step    0.041 ms a step    0.010 ms a run    1.1%
+    flow         2 a step    0.006 ms a step    0.003 ms a run    0.2%
+    ngather      2 a step    0.077 ms a step    0.039 ms a run    2.0%
+    nspread      2 a step    0.105 ms a step    0.052 ms a run    2.7%
+    nab          2 a step    0.107 ms a step    0.054 ms a run    2.7%
+    nhear        2 a step    0.076 ms a step    0.038 ms a run    1.9%
+    esum         2 a step    0.081 ms a step    0.041 ms a run    2.1%
+    egain        2 a step    0.157 ms a step    0.078 ms a run    4.0%
+    ripen        2 a step    0.114 ms a step    0.057 ms a run    2.9%
+    life         2 a step    0.106 ms a step    0.053 ms a run    2.7%
+    capclear     2 a step    0.004 ms a step    0.002 ms a run    0.1%
+    capcount     2 a step    0.031 ms a step    0.016 ms a run    0.8%
+    breed        2 a step    0.057 ms a step    0.029 ms a run    1.5%
+    born         2 a step    0.027 ms a step    0.013 ms a run    0.7%
+    trail        2 a step    0.529 ms a step    0.265 ms a run   13.5%
+    scent        2 a step    0.301 ms a step    0.151 ms a run    7.7%
+    plant        1 a step    0.116 ms a step    0.116 ms a run    3.0%
+    pcopy        1 a step    0.050 ms a step    0.050 ms a run    1.3%
+    dclear       1 a step    0.013 ms a step    0.013 ms a run    0.3%
+    dcount       1 a step    0.032 ms a step    0.032 ms a run    0.8%
+    units        1 a step    0.056 ms a step    0.056 ms a run    1.4%
+    harvest      1 a step    0.141 ms a step    0.141 ms a run    3.6%
+    draw         1 a step    0.129 ms a step    0.129 ms a run    3.3%
+
+===== run 7 : build B ; larder-world.exe bench=30 run=1:11 mode=squads hand=greedy set=start_bank=1000000000 set=recruit_time=0 screen=320x200 passes=8 set=max_squad=800 ; exit 0; wall 20.8 s ; cmd-out/7-B.txt =====
+  every frame (1800 of them), ms: frame p50 3.50 p95 18.33 max 180.53; step  p50 0.22 p95 13.92 max 171.85; prepare  p50 1.80 p95 2.52 max 3.54; record  p50 0.14 p95 0.20 max 1.36; GPU tail  p50 0.97 p95 5.24 max 8.96
+  frames with a step (450 of them), ms: frame p50 16.94 p95 21.73 max 28.39; step  p50 13.18 p95 14.53 max 21.11; prepare  p50 1.97 p95 2.80 max 3.10; record  p50 0.16 p95 0.20 max 0.27; GPU tail  p50 1.28 p95 5.52 max 8.96
+  longest frames, at game time: 0.00 s: 180.53 (step 171.85, prepare 3.54, record 0.22, tail 4.93); 0.92 s: 28.39 (step 19.68, prepare 1.16, record 0.14, tail 7.41, stepped); 0.98 s: 28.35 (step 17.99, prepare 1.20, record 0.20, tail 8.96, stepped)
+  GPU buffers: 228.1 MB for 1024 x 640 cells (348 bytes a cell), the biggest 46.0 MB
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  GPU a step, every pass timed alone (median of 8 steps): 5.307 ms in all
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step            5868.2   13.040   21.040    450
+    x_steer_all           4442.7    9.873   14.608    450
+    squad_turn             766.4    1.703    6.257    450
+    x_each_soldier         334.1    0.742    1.481    450
+    frame_start            255.9    0.569    1.267    450
+    finish_step            166.2    0.369   13.402    450
+    frame_finish            58.4    0.130    2.958    450
+    pump_maps               51.2    0.114    3.947    450
+    trample                 30.6    0.068    3.267    450
+    time_hunt               28.6    0.952    1.377     30
+    time_bosses             28.3    0.944    9.206     30
+    time_unit_paths         27.4    0.913    1.390     30
+    time_food_paths         12.9    0.431    0.918     30
+    time_ceiling             9.0    0.300    0.356     30
+    fight_turn               7.6    0.017    0.033    450
+    x_rest                   4.9    0.011    0.016    450
+    gear_turn                3.2    0.007    0.028    450
+    time_origin              2.7    0.091    0.144     30
+    time_heart               2.6    0.088    0.137     30
+    x_fly_catch              1.9    0.004    0.013    450
+    x_units                  1.1    0.002    0.009    450
+    guard_pay                1.0    0.034    0.053     30
+    solid                    0.7    0.002    0.003    450
+    cover_turn               0.2    0.007    0.013     30
+    time_levels              0.1    0.003    0.004     30
+    count_stuck              0.1    0.003    0.004     30
+    keep_panic_reach         0.1    0.002    0.013     30
+    time_starfall            0.0    0.001    0.007     30
+    check_broken             0.0    0.001    0.003     30
+    time_lure_paths          0.0    0.001    0.004     30
+    time_raids               0.0    0.001    0.005     30
+    time_fruit               0.0    0.001    0.003     30
+    mark_bulwark             0.0    0.001    0.008     30
+    time_endless             0.0    0.000    0.004     30
+    time_fort                0.0    0.000    0.002     30
+    time_stand               0.0    0.000    0.002     30
+    time_waves               0.0    0.000    0.001     30
+    time_rescue              0.0    0.000    0.002     30
+    time_cores               0.0    0.000    0.002     30
+    time_strikers            0.0    0.000    0.000     30
+    time_twist               0.0    0.000    0.000     30
+    mass                     0.0    0.000    0.000     30
+  t 30 s: mould 116643, soldiers 798, buildings 0, harvested 0, shots 6138, killed 5381
+  passes:
+    shots        1 a step    0.026 ms a step    0.026 ms a run    0.5%
+    strike       1 a step    0.201 ms a step    0.201 ms a run    3.8%
+    cut          1 a step    0.006 ms a step    0.006 ms a run    0.1%
+    shout        1 a step    0.079 ms a step    0.079 ms a run    1.5%
+    smell        1 a step    0.723 ms a step    0.723 ms a run   13.6%
+    lumpclear    2 a step    0.006 ms a step    0.003 ms a run    0.1%
+    lumpsum      2 a step    0.036 ms a step    0.019 ms a run    0.7%
+    sense        2 a step    1.087 ms a step    0.542 ms a run   20.5%
+    walk         2 a step    0.107 ms a step    0.053 ms a run    2.0%
+    walls        2 a step    0.033 ms a step    0.017 ms a run    0.6%
+    fate         2 a step    0.063 ms a step    0.031 ms a run    1.2%
+    fly          2 a step    0.042 ms a step    0.021 ms a run    0.8%
+    alight       2 a step    0.023 ms a step    0.012 ms a run    0.4%
+    eat          2 a step    0.011 ms a step    0.006 ms a run    0.2%
+    pilesum      4 a step    0.041 ms a step    0.010 ms a run    0.8%
+    flow         2 a step    0.006 ms a step    0.003 ms a run    0.1%
+    ngather      2 a step    0.077 ms a step    0.038 ms a run    1.5%
+    nspread      2 a step    0.104 ms a step    0.052 ms a run    2.0%
+    nab          2 a step    0.107 ms a step    0.053 ms a run    2.0%
+    nhear        2 a step    0.076 ms a step    0.038 ms a run    1.4%
+    esum         2 a step    0.080 ms a step    0.040 ms a run    1.5%
+    egain        2 a step    0.156 ms a step    0.078 ms a run    2.9%
+    ripen        2 a step    0.114 ms a step    0.057 ms a run    2.1%
+    life         2 a step    0.105 ms a step    0.052 ms a run    2.0%
+    capclear     2 a step    0.004 ms a step    0.002 ms a run    0.1%
+    capcount     2 a step    0.031 ms a step    0.015 ms a run    0.6%
+    breed        2 a step    0.057 ms a step    0.029 ms a run    1.1%
+    born         2 a step    0.025 ms a step    0.013 ms a run    0.5%
+    trail        2 a step    0.529 ms a step    0.265 ms a run   10.0%
+    scent        2 a step    0.301 ms a step    0.151 ms a run    5.7%
+    plant        1 a step    0.117 ms a step    0.117 ms a run    2.2%
+    pcopy        1 a step    0.050 ms a step    0.050 ms a run    0.9%
+    dclear       1 a step    0.012 ms a step    0.012 ms a run    0.2%
+    dcount       1 a step    0.031 ms a step    0.031 ms a run    0.6%
+    units        1 a step    0.208 ms a step    0.208 ms a run    3.9%
+    harvest      1 a step    0.527 ms a step    0.527 ms a run    9.9%
+    draw         1 a step    0.129 ms a step    0.129 ms a run    2.4%
