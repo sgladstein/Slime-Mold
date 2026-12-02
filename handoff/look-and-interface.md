@@ -30,8 +30,9 @@ down (move 3), then 1 - smoothstep(progress) over its rising second (move 1
 with `Boss::rose`). Under the slime its skin is veiled by the gold
 (`BURY_HIDE` 0.3), its core dims to `BURY_HEAT`, a little of its core
 colour glows through (`BURY_GLOW`), and it heaves the sheet (`BURY_RISE`).
-The rise keeps the tell (move 1), so the skin floods back with the hot
-rim. Behaviour issues sent to that thread: burrow 0 on the run's planet 2,
+The rise has no tell (`boss_tell` skips a sapper's rising second): its
+hot rim over the members being taken back lit pale pink squares. A
+pouncer's shadow is a hunter's only (a roller's move 2 is on the ground). Behaviour issues sent to that thread: burrow 0 on the run's planet 2,
 the seed scatters (spread 2 to 5), it re-dives straight after a timed-out
 rise. Next: Roller, Mortar, Siphon, Herald as each behaviour lands.
 
