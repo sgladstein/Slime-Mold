@@ -56,8 +56,24 @@ shell lumps; seams darken albedo and dim the core glow (`SKIN_SEAM_GLOW`:
 by albedo alone ink and mortar showed nothing), spots glow in the core
 colour, relief adds to `pack`. Features under 1.5 cells vanish (the lump
 values are blended off coarse cells). Bends rule 1 (drawn, not walkers).
-Next: the adversarial review Scott asked for once all the look work is
-done.
+Skins and herald/siphon on #1092/#1093. Adversarial review (12-02, two
+agents, look-and-rules and correctness), fixed on branch
+`claude/project-thread-cjjggp-review`: the lump centre is eased frame to
+frame (`ease_lump_at`, App::lump_at; the world's readout is whole cells,
+so skins, shadow and front stepped and shook); the roller's `dir` is 0
+within its body of its point (it pointed back after overshoot); the gather
+tell only for a hunter or pinwheel, the mortar's redundant `Sit` ramp gone,
+and the tell fades over `TELL_OUT` once move 2 starts; the tell's core dim
+moved before the seam's (glow went negative); skin spots dim with the tell
+and go out under bury; the bone herald darkens by `TELL_DARK_BONE` (it read
+as the siphon); shell lumps fade over `SHELL_FADE` before `until`; the
+roller's skin and the mortar's pocks dropped (spokes sliding over its real
+arms; lost under specks). Not done from the review: a shape per kind at
+rest at zoom 6 (the big open item: between moves every kind is a coloured
+blob); radial skins sized from the body's real extent (long bodies clip
+them); the droplet's `atomicMax` order by lump number; the burrower's rust
+stain reading like a bite; the pouncer's shadow cast away from the light,
+not toward the landing; a 1070 timing of `prep` with the larger `Lump`.
 
 ## State (2026-11-28): one thread again
 

@@ -265,7 +265,7 @@ pub struct LumpBody {
     pub held: f32,
     /// 0-1, how far into its **tell** it is (the mini-boss look thread,
     /// 2026-12-02): the seconds before it commits to an attack, when its
-    /// skin darkens, its core burns brighter and its membrane glows hot,
+    /// skin darkens, its core's light dims and its membrane glows hot,
     /// so the player sees the attack coming. 0 at rest.
     pub tell: f32,
     /// 0-1, how high it is off the ground (a pouncer in its leap, the

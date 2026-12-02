@@ -2431,8 +2431,8 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
 // Still, no clock: an animated pattern (the mock-up's beating heart,
 // turning ribs, outgoing rings) moved on its own and read as painted.
 // Hunter: chitin plates. Burrower: segment rings. Siphon: veins to its
-// heart. Herald: rings round its heart. Mortar: a vent pit and pocks.
-// Roller: spiral ribs between its arms.
+// heart. Herald: rings round its heart. Mortar: a vent pit. Roller:
+// none, its turning arms are the engine's own.
 fn skin_hash(p: vec2<f32>) -> vec2<f32> {
     let q = vec2<f32>(dot(p, vec2<f32>(127.1, 311.7)), dot(p, vec2<f32>(269.5, 183.3)));
     return fract(sin(q) * 43758.5453);
@@ -2454,7 +2454,9 @@ fn skin_plates(p: vec2<f32>) -> f32 {
 }
 fn boss_skin(l: ptr<function, Lump>, rel: vec2<f32>, radius: f32, fade: f32) {
     let r = length(rel) / max(radius, 4.0);
-    let a = atan2(rel.y, rel.x);
+    // Off the exact centre: the centre is eased between cells now
+    // (`ease_lump_at` in the game), and atan2(0, 0) is undefined in WGSL.
+    let a = atan2(rel.y, rel.x + 1e-4);
     var seam = 0.0;
     var spot = 0.0;
     var relief = 0.0;
@@ -2487,18 +2489,20 @@ fn boss_skin(l: ptr<function, Lump>, rel: vec2<f32>, radius: f32, fade: f32) {
         }
         case 6u: {
             let pit = exp(-r * r / 0.06);
-            // Pocks in the middle of each cell, not seams round it (those
-            // read as the hunter's plates).
-            seam = smoothstep(0.45, 0.75, skin_plates(rel / 4.0)) * smoothstep(0.25, 0.4, r) + 0.8 * pit;
+            // The vent alone: pocks in the middle of each Voronoi cell (and
+            // before them seams round it, which read as the hunter's
+            // plates) were lost under its members' specks at zoom 12 (the
+            // review, 12-02, `skins-z12.jpg`).
+            seam = 0.8 * pit;
             relief = -1.2 * pit + 0.4 * smoothstep(0.1, 0.35, r) * (1.0 - smoothstep(0.5, 0.9, r));
             // The vent lights with its throw's tell.
             spot = pit * (0.3 + 1.2 * (*l).tell);
         }
-        case 7u: {
-            let w = sin(5.0 * a + 7.0 * r);
-            seam = smoothstep(0.55, 0.95, w);
-            relief = 0.5 + 0.5 * w;
-        }
+        // The roller: none. Spiral ribs (sin(5a + 7r)) were tried: fixed in
+        // the body's frame, they showed as straight spokes from its centre
+        // and slid across its real arms (the engine's `PIN_ARMS`, which turn
+        // as it closes on its prey); the arms are its pattern (the review,
+        // 12-02).
         default: {}
     }
     let body = (*l).share * fade;
@@ -2545,14 +2549,23 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
     m.albedo = mix(m.albedo, skin, sv);
     m.gloss = mix(m.gloss, min(LUMP_GLOSS + 0.1 * rim, 1.0), sv);
     m.lump = max(m.lump, s);
-    m.glow = m.glow * (1.0 - sv) + lump_glow(l.look, l.fill) * core * l.core * (1.0 - (1.0 - BURY_HEAT) * l.bury);
+    // The tell dims the core's light here, before a seam dims it: taken
+    // off after, it drove the glow below zero on a seam (0.3 - 0.7 of the
+    // core's light), cancelling the fed and vein glow added later (the
+    // review, 12-02).
+    let dim = 1.0 - TELL_DIM * l.tell;
+    m.glow = m.glow * (1.0 - sv) + lump_glow(l.look, l.fill) * core * l.core * (1.0 - (1.0 - BURY_HEAT) * l.bury) * dim;
     // Its skin (`boss_skin`): seams darken, spots glow in its core colour.
     // A seam dims the core's light too: by the albedo alone, an ink or
     // mortar body packed past `LUMP_HOT` glowed over its seams and showed
     // none (run 1795106014:2, 26 s, zoom 12).
     m.albedo = mix(m.albedo, m.albedo * SKIN_SEAM, clamp(l.seam, 0.0, 1.0) * sv);
     m.glow *= 1.0 - SKIN_SEAM_GLOW * clamp(l.seam, 0.0, 1.0) * sv;
-    m.glow += lump_core(l.look) * SKIN_SPOT * clamp(l.spot, 0.0, 1.5) * sv;
+    // Its spots dim with its core under the tell, and go out under the
+    // slime: added after both, a burrower's lit centre showed through its
+    // bury and the tell's dimmed core was lit again by its spots (the
+    // review, 12-02).
+    m.glow += lump_core(l.look) * SKIN_SPOT * clamp(l.spot, 0.0, 1.5) * sv * dim * (1.0 - l.bury);
     // Its own warmth through the sheet wherever its members are, not only
     // where they pack: a diving seed is clenched but thin (about a tenth
     // of the body), so by its core alone it showed nothing.
@@ -2582,8 +2595,7 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
     let rim_lit = rim_col * (TELL_LUM / max(dot(rim_col, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0));
     if (l.tell > 0.0) {
         let edge = smoothstep(0.4, 0.55, l.cover) * (1.0 - smoothstep(0.6, 0.92, l.cover));
-        m.albedo = m.albedo * (1.0 - TELL_DARK * l.tell * s);
-        m.glow -= lump_glow(l.look, l.fill) * core * l.core * TELL_DIM * l.tell;
+        m.albedo = m.albedo * (1.0 - tell_dark(l.look) * l.tell * s);
         m.glow += rim_lit * TELL_RIM * l.tell * edge;
     }
     // **Rushing** (`LumpBody::dir`, the mini-boss look thread, 2026-12-02:
@@ -2638,6 +2650,18 @@ const DASH_OFF_BOSS: f32 = 0.9;
 // a gathering body packs past `LUMP_HOT` all over, so it washed the whole
 // body pale pink and the edge was lost (run 1795106014:2, 0:21, zoom 6).
 const TELL_DARK: f32 = 0.55;
+// The bone herald's: its pale skin taken down by 0.55 went the ink
+// siphon's dark slate under a pale rim, and it read as the siphon at the
+// moment it warns (the review, 12-02). By a quarter it stays the palest
+// body on the slime with its edge burning. The siphon, the burrower and
+// the ember have no tell since then (`boss_tell` in the game: no gather
+// tell for a body that does not set off at the squad), so the near-black
+// ink, which a darkening could not change, needs none of its own.
+const TELL_DARK_BONE: f32 = 0.25;
+fn tell_dark(k: u32) -> f32 {
+    if (k == 4u) { return TELL_DARK_BONE; }
+    return TELL_DARK;
+}
 const TELL_DIM: f32 = 0.7;
 const TELL_RIM: f32 = 1.1;
 // The brightness the tell's rim light is brought to (its luminance, 0-255
@@ -2646,8 +2670,6 @@ const TELL_LUM: f32 = 165.0;
 // A rushing body's front membrane light and gloss (`LumpBody::dir`).
 const ROLL_RIM: f32 = 0.8;
 const ROLL_GLOSS: f32 = 0.5;
-// How much of a buried body's skin the slime hides, how much of its core
-// light shows through, and how much higher it heaves the sheet.
 // The zooms a skin fades in over (`boss_skin`, screen pixels a cell), how
 // dark its seams go, how bright its spots, and how much it raises.
 const SKIN_ZOOM: vec2<f32> = vec2<f32>(8.0, 11.0);
@@ -2655,6 +2677,8 @@ const SKIN_SEAM: f32 = 0.4;
 const SKIN_SEAM_GLOW: f32 = 0.7;
 const SKIN_SPOT: f32 = 0.5;
 const SKIN_RELIEF: f32 = 1.2;
+// How much of a buried body's skin the slime hides, how much of its core
+// light shows through, and how much higher it heaves the sheet.
 const BURY_HIDE: f32 = 0.3;
 const BURY_HEAT: f32 = 0.45;
 const BURY_GLOW: f32 = 0.1;
