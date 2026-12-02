@@ -134,6 +134,12 @@ $ArmDials = @{
     # from, the rules (not the learned picks) choosing the rest. Run on
     # fresh seeds (4 and up) with LARDER_OBS set.
     "explore2"  = "shelf=0,learn=0,explore=0.3"
+    # The bot thread (12-02): the run plan as it is (its kit, its learned
+    # postures) with 3 in 10 settled thoughts drawn at random, to relearn
+    # the postures on the food-sized slime (#1052), where the slime regrows
+    # what the squad kills. Scott 12-02 14:00Z: the harder slime stays,
+    # the bot has to get better at it. Run with LARDER_OBS set.
+    "explore3"  = "explore=0.3"
     # The bot thread (11-30): the run plan without keep distance (edge).
     "noedge"    = "edge=0"
     # The bot thread (12-01): without the front, and with the old wall-in
