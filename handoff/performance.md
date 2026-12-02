@@ -135,48 +135,50 @@ to the file's owner (mostly Engine and tools).
 
 "Explore performance upgrades that would allow me to increase the max
 number of soldiers ... If you have 200 soldiers right now, is that
-possible?" `max_squad` is 200 (his "Flat 200"); raising it is his call.
+possible?" His card 17:16Z: "Smooth 400 first, then raise". The cap is
+400 since this branch's second pull request (`Rules::max_squad`, with
+`squad::UNITS_MAX` 512, `SHOTS_MAX` 2048, engine.wgsl's `Squad` arrays
+and `GAS_CALM`/`GAS_SLOTS`, `marks::MAX_MARKS` 8192).
 
-- Bench: `larder-world bench=20 run=1:11 mode=squads hand=greedy
-  screen=320x200 set=start_bank=1000000000 set=recruit_time=0
-  set=max_squad=N` (greedy keeps one squad of everyone). Over 256 needs
-  `squad::UNITS_MAX` and `SHOTS_MAX` raised (and engine.wgsl's Squad
-  arrays and GAS consts, `marks::MAX_MARKS`): timing-only commit 6f162bbc0
-  on this branch, reverted in the PR.
-- The 1070 at 4K, planet 11, before the fixes (curve-out
-  `reports/2026-12-02/perf-1070-army-*`): frames with a step 17.1 ms at
-  200, 21.1 at 400, 29.2 at 800; the CPU step 3.0 / 5.75 / 12.2 ms; the
-  marks pass 0.1-0.2 / 2.5 / 4.7 ms; prepare 0.76 / 1.16 / 2.52; the GPU
-  tail about 13.5 ms at every size (the 4K view). So 200 is fine and the
-  step's CPU is what grows.
-- Built (same games to the bit: bench end lines equal on planets 1 and 11
-  at 800 with each piece on and off and with `squad1=1`, and against main
-  on planets 8 and 11 at 40 and 200):
-  steering's want walks share a per-pass standable-cell memo
-  (`stand_memo`) and the place counts (`place_memo`, also in `squad_turn`
-  ahead of `rim_spots`); `solid_at` by 16-cell blocks (`SolidGrid`);
-  `clear_line` without a list; the rest point and the short gap from one
-  `aim_round` (`steer_rest_short`); soldier pairs off a grid; rank by a
-  heap greedy match (`nearest_first`, equal to the sorted one); the
-  squad plate's group from a grid (`group_top`, draw.rs); the GPU
-  `harvest` running only the units that take (a bit mask over each
-  256-unit window). Tests pin each against the old way. PR #1115.
-- The 1070 with these (build b77e5647f, curve-out
-  `reports/2026-12-02/perf-1070-army-6f162bbc-b77e5647-cmd-out/`, same end
-  lines as before): at 4K on planet 11, frames with a step 16.4 ms at 200,
-  19.3 at 400, 22.8 at 800 (29.3 before); the step 2.15 / 3.38 / 5.74 ms
-  (12.27 before at 800); steering 0.94 / 1.76 / 3.48 (9.08); `squad_turn`
-  0.31 / 0.48 / 0.85 (1.79); `harvest` 0.53 to 0.007 ms at 800. Marks are
-  unchanged: 0.1 / 2.35 / 4.7 ms. A frame is step + prepare + GPU tail
-  run one after the other.
-- Dropped: the smell pass tiled 64 x 64 (same scent) was faster on the
-  software GPU and slower on the 1070, 0.72 to 1.13 ms at 800 (comment
-  at `smell` in engine.wgsl).
-- Open: the marks pass at 400+ (view.wgsl, Look's), the biggest GPU
-  growth; `smell` at 800 (0.72 ms, one workgroup takes every disc in
-  turn); `prepare`'s marks; the walk's remaining 2.7K lines and 95K cells
-  a step at 800; and the step's CPU off the frame (it runs before the GPU
-  tail, not beside it), the big lever left.
+- Bench: `larder-world bench=60 run=1:11 mode=squads hand=greedy
+  set=start_bank=1000000000 set=recruit_time=0 screen=3840x2004
+  centre=squad,6 detail=50 viewpasses=30 set=max_squad=N` (greedy keeps
+  one squad of everyone). Until #1115 `centre=squad` put the bench's
+  camera at infinity, so the army runs before it timed the view with the
+  soldiers off the screen; their step times stand, their view times do
+  not.
+- #1115 (merged 12-02): same games to the bit (bench end lines equal
+  main's on planets 8 and 11 at 40 and 200, and on planets 1 and 11 at
+  800 with each piece on and off). Steering's want walks share a
+  standable-cell memo for the pass (`stand_memo`) and the place counts
+  (`place_memo`, also in `squad_turn` ahead of `rim_spots`); `solid_at`
+  by 16-cell blocks (`SolidGrid`); `clear_line` without a list; the rest
+  point and the short gap from one `aim_round` (`steer_rest_short`);
+  soldier pairs off a grid; rank by a heap greedy match
+  (`nearest_first`); the squad plate's group from a grid (`group_top`);
+  `harvest` running only the units that take. On the 1070 at 800 the
+  step went 12.27 to 5.74 ms, steering 9.08 to 3.48, `harvest` 0.53 to
+  0.007 ms. The smell pass tiled 64 x 64 was slower there and was dropped
+  (dead end).
+- Marks (this PR): `draw_marks` runs the top mark first and a mark skips
+  a pixel a higher mark has claimed (`under`), as its claim would lose;
+  the same claims in any order. The 1070, camera on the squad (army
+  timing 3, curve-out `reports/2026-12-02/perf-1070-army3-1f268b61-cmd-out/`):
+  marks 6.58 to 1.70 ms at 400, 8.24 to 2.51 at 800.
+- The 1070 now, 4K, zoom 6 on the squad, World detail 50%: the view is
+  17.4 ms at 200 (base 12.1, prep 3.4), 18.6 at 400, 19.5 at 800. The
+  bench waits for each frame (step + prepare + view in a row): frames
+  with a step 22.3 / 24.9 / 29.7 ms. Waiting for the frame before instead,
+  as the window does (`LARDER_BENCH_INFLIGHT=1` in timing commit
+  1f268b616, reverted): every frame p50 18.5 ms at 200 and 19.5 at 400,
+  p95 21.1 and 22.9; frames with a step 18.1 and 18.9. So in the window
+  the step's CPU already runs beside the GPU's drawing, 400 costs about
+  1 ms a frame over 200, and 60 fps at 4K is held back by the world view
+  itself at any army size (Milestone 2's exit test 5, Engine's and Look's).
+- Left: `prepare` grows 0.8 to 1.6 ms from 200 to 800 (draw.rs's marks;
+  a streak's crowd count is 0.1 ms of it at 800); the CPU step at 800,
+  5.7 ms (steering 3.5); a bot game at 400 soldiers steps slower than at
+  200 (CPU about 3.4 against 2.2 ms a step on the 1070).
 
 ## Gotchas
 
@@ -192,6 +194,9 @@ possible?" `max_squad` is 200 (his "Flat 200"); raising it is his call.
 - A play log's file name says the map (`planet-N`); the run's planet is the
   `log` line's `mission=Planet_K_of_12`.
 - PC batch logs (`slime-curve-out/*.log`) are UTF-16 for the waiter logs.
+- The PC's clone checks text out with CRLF (`core.autocrlf=true`), so a
+  shader patch anchored on `"\n"` (a timing switch's string replace)
+  never matches there; match without the newline.
 - heaptrack on a game that ends cleanly reports nothing leaked: attach late
   and `kill -9`, or read live bytes at a time from the trace itself. The
   bot loses planet 11 seed 1 at about 103 s on main e028dfd2.

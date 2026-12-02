@@ -6559,17 +6559,28 @@ fn half(b: u32) -> vec2<f32> {
     return h;
 }
 
-// Each mark gets SPLIT workgroups (wg.y), which share its box (or line)
+// Each mark gets SPLIT workgroups (wg.x), which share its box (or line)
 // between them. One 64-thread workgroup a mark walked a big mark's whole
 // box alone: one 480-pixel ring cost the view 0.7 ms on the GTX 1070 (the
 // camera thread, 2026-11-11). Small marks leave the extra groups idle.
 const SPLIT: u32 = 16u;
 
+// Whether a later mark, drawn over mark k, has claimed the pixel already:
+// k's claim there would lose (`claim` keeps the highest), so its shape is
+// not worked out there. The marks run last first (wg.y counts down from
+// the top mark), so in a crowd most of a soldier's box under the soldiers
+// drawn over it is passed by. The claims, and so the picture, are the same
+// whatever order the workgroups run in; only the work changes (soldier-cap
+// thread, 2026-12-02: 800 soldiers' figures were most of the view's time).
+fn under(x: f32, y: f32, k: u32) -> bool {
+    return atomicLoad(&top[u32(y) * P.stride + u32(x)]) > k + 1u;
+}
+
 @compute @workgroup_size(64)
 fn draw_marks(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
-    let k = wg.x;
-    let t0 = li + 64u * wg.y;
-    if (k >= P.n_marks) { return; }
+    if (wg.y >= P.n_marks) { return; }
+    let k = P.n_marks - 1u - wg.y;
+    let t0 = li + 64u * wg.x;
     let b = k * 12u;
     let s = anchor(b);
     let shape = marks[b + 6u];
@@ -6578,7 +6589,7 @@ fn draw_marks(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
     let flags = marks[b + 10u];
     let extra = marks[b + 11u];
     // A dot on the minimap: four threads, a 2 x 2 dot.
-    if ((flags & 2u) != 0u && P.mw > 0u && wg.y == 0u && li < 4u) {
+    if ((flags & 2u) != 0u && P.mw > 0u && wg.x == 0u && li < 4u) {
         let ms = f32(P.mw) / f32(P.ww);
         let mx = i32(f32(P.mx) + bitcast<f32>(marks[b]) * ms) + i32(li & 1u);
         let my = i32(f32(P.my) + bitcast<f32>(marks[b + 1u]) * ms) + i32(li >> 1u);
@@ -6614,6 +6625,7 @@ fn draw_marks(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
         let total = w * (u32(hi.y - lo.y) + 1u);
         for (var j = t0; j < total; j += 64u * SPLIT) {
             let q = floor(lo) + vec2<f32>(f32(j % w), f32(j / w));
+            if (under(q.x, q.y, k)) { continue; }
             if (streak_at(b, q + vec2<f32>(0.5)).x > 0.004) { claim(i32(q.x), i32(q.y), k, false); }
         }
         return;
@@ -6628,6 +6640,7 @@ fn draw_marks(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
         let total = w * (u32(hi.y - lo.y) + 1u);
         for (var j = t0; j < total; j += 64u * SPLIT) {
             let q = floor(lo) + vec2<f32>(f32(j % w), f32(j / w));
+            if (under(q.x, q.y, k)) { continue; }
             let g = flash_at(b, q + vec2<f32>(0.5));
             if (g.x > 0.004 || g.y > 0.0) { claim(i32(q.x), i32(q.y), k, false); }
         }
@@ -6667,6 +6680,7 @@ fn draw_marks(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
     for (var j = t0; j < total; j += 64u * SPLIT) {
         let qx = x0 + f32(j % w);
         let qy = y0 + f32(j / w);
+        if (under(qx, qy, k)) { continue; }
         let d = vec2<f32>(qx + 0.5, qy + 0.5) - s;
         var on = false;
         if (shape == DISC) {

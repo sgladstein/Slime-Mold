@@ -2,7 +2,7 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-11-30
+updated: 2026-12-02
 sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
@@ -60,8 +60,11 @@ drain or build with every member on the work; there is no larder. It is `mode=sq
 the start menu's *Control* option. It is the window's default (2026-11-15, #330; owner 07:57Z); missions and
 headless `look=`/`bench` runs stay on the RTS round (`mode=rts` or Control: rts
 brings it back), so the campaign keeps the old mode (owner 08:09Z). Detail: [report](../../Reports/squad-mode-2026-11-14/README.md).
-Up to 200 soldiers since 2026-11-16 (`Rules::max_squad`; 40 before; owner
-05:06Z picked "Flat 200, the realistic max": "I want to test the max"); a
+Up to 400 soldiers since 2026-12-02 (`Rules::max_squad`; the owner's card
+"Smooth 400 first, then raise": on the GTX 1070 at 4K a frame with 400
+costs about 1 ms more than with 200, `handoff/performance.md`). Up to 200
+from 2026-11-16 (40 before; owner 05:06Z picked "Flat 200, the realistic
+max": "I want to test the max"); a
 soldier costs the CPU about 0.01 ms a step on planet 1 and 0.03 ms on a 6x
 planet, and the GPU next to nothing; on the 1070 at 200 soldiers a step's
 frame p95 is 9.1 ms on planet 1 and 14.9 ms on planet 8

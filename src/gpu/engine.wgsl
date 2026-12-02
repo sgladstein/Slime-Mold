@@ -423,7 +423,7 @@ const OVER: u32 = 0x80000000u;
 // The flag in a unit's `sight2` (`squad::PREY`): it leaves the prey trail
 // (a soldier the mask does not hide; `prey_stamp`).
 const PREY: u32 = 0x40000000u;
-struct Squad { units: array<SqUnit, 256>, uout: array<SqUnitOut, 256>, shots: array<SqShot, 1024>, sout: array<SqShotOut, 1024>, path: array<u32> };
+struct Squad { units: array<SqUnit, 512>, uout: array<SqUnitOut, 512>, shots: array<SqShot, 2048>, sout: array<SqShotOut, 2048>, path: array<u32> };
 @group(0) @binding(42) var<storage, read_write> SQ: Squad;
 @group(0) @binding(43) var<storage, read_write> kills: array<atomic<u32>>;
 // The look (2026-11-11, src/world/look in the view): shots that landed this
@@ -476,10 +476,11 @@ struct Squad { units: array<SqUnit, 256>, uout: array<SqUnitOut, 256>, shots: ar
 // (`mindlay`), written with each status laid.
 const GAS_HEAD: u32 = 8u;
 const GAS_UNITS: u32 = 8u;
-// GAS_HEAD + 4 and + 5 times `squad::UNITS_MAX` (256 since 11-16; 392 and
-// 488 at 96), checked by `squad`'s `the_shader_holds_the_frame`.
-const GAS_CALM: u32 = 1032u;
-const GAS_SLOTS: u32 = 1288u;
+// GAS_HEAD + 4 and + 5 times `squad::UNITS_MAX` (512 since 2026-12-02;
+// 1032 and 1288 at 256, 392 and 488 at 96), checked by `squad`'s
+// `the_shader_holds_the_frame`.
+const GAS_CALM: u32 = 2056u;
+const GAS_SLOTS: u32 = 2568u;
 fn gas_base() -> u32 { return P.n + 3u * P.w * P.h; }
 fn gas_word(i: u32) -> u32 { return atomicLoad(&news[gas_base() + i]); }
 // The dense block (condensing's, 11-14, the condense thread; it keeps the

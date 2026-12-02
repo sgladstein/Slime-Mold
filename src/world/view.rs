@@ -1619,8 +1619,9 @@ impl View {
         // follows, then the marks at the screen's own pixels.
         let world_passes = passes.len();
         if self.n_marks > 0 {
-            // `SPLIT` workgroups a mark (view.wgsl's draw_marks).
-            passes.push((1, (self.n_marks, 16)));
+            // `SPLIT` workgroups a mark (view.wgsl's draw_marks), the
+            // splits of one mark together and the top mark first.
+            passes.push((1, (16, self.n_marks)));
         }
         if self.has_overlay || self.n_marks > 0 {
             passes.push((2, if s_full { (fx, fy) } else { (gx, gy) }));

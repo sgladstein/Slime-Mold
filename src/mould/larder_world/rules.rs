@@ -364,9 +364,13 @@ pub struct Rules {
     /// 1.32x, 8 squads 1.52x. 1 is a fair split (no gain), 0 independent.
     #[serde(default = "recruit_share_default")]
     pub recruit_share: f32,
-    /// The most soldiers alive at once. 200 since 2026-11-16 (owner, after
-    /// the soldier-cap thread's measures: "Flat 200, the realistic max",
-    /// "I want to test the max"); 40 before, the M2 design number. The
+    /// The most soldiers alive at once. 400 since 2026-12-02 (owner's card
+    /// in the thread "Raise the soldier cap past 200": "Smooth 400 first,
+    /// then raise"; on the GTX 1070 at 4K a frame with 400 costs about 1 ms
+    /// more than with 200 once the marks skip covered pixels, `under` in
+    /// view.wgsl). 200 from 2026-11-16 (owner, after the soldier-cap
+    /// thread's measures: "Flat 200, the realistic max", "I want to test
+    /// the max"); 40 before, the M2 design number. The
     /// window's soldiers' turn costs about 0.01 ms a soldier a step on a
     /// planet-1 map and 0.03 ms on a 6x planet (cloud CPU,
     /// `examples/soldiercap.rs`; `Reports/soldier-cap-2026-11-16.md`).
@@ -1542,7 +1546,7 @@ impl Default for Rules {
             soldier_step: 0.0,
             recruit_time: 0.0,
             recruit_share: recruit_share_default(),
-            max_squad: 200,
+            max_squad: 400,
             wall_cost: 20.0,
             wall_width: 2.0,
             wall_hp: 400.0,
