@@ -27,10 +27,28 @@ art", ideas 5 and 6 of the shop-explains design
 - Known: Fuse credits every fire kill while lit (Torch alone burns 938,
   with Tinder 1,277). Kill zone and Crossfire stills read weakly.
 
+- Field notes merged (#1061).
+- **Living card art built** (mock A): `src/bin/larder-world/card_dish.rs`.
+  A 48 x 24 dish-cell world of the planet ahead (700 walkers on one
+  crystal, `Start::Home`; the level's tier keys; the run's gun and kit on a
+  squad at the left; `rules.doze = 0`, else every gas shot is held as too
+  near the squad), saved after 1 s and restarted per card and every
+  `LOOP` = 9 s. Its own `View` draws 256 x 128 into rows below the stills
+  sheet (`canvas::LIVE_Y`, `CanvasPass::live_target`, `Canvas::live`).
+  The shop's `hand_card` draws it for the hovered row
+  (`StartMenu::hot_card` set as it draws, `live_card` set by the window
+  once the dish has a picture). Built on the first hover, dropped when the
+  shop closes. `wire_view` (main.rs) binds a view to a world for both.
+- Film: `LARDER_DISH=CARDS larder-world look=DIR run=1:2 mode=squads
+  at=...` writes the dish alone; `LARDER_DISH_BOOM=CARDS` casts once at
+  the slime first. Software GPU: 2.5 ms a frame for the dish (CPU-bound
+  llvmpipe; nothing measured on the 1070 yet).
+
 ## Next
 
-1. Living card art (mock A, with D for fused shots, unless Scott picks
-   otherwise): a tiny GPU dish on the next planet's slime under the hovered
-   card. Send the dish constructor's shape to the shop DPS thread first, and
-   quote its frame cost at 4K.
-2. Scott's pick on the mock page.
+1. D: the gun row's fused shot plays the whole shot on hover.
+2. Unhovered cards keep their icons; mock A had them hold a still of
+   their most telling frame.
+3. Discovery 2 (a corner card with a crop of his own fight).
+4. Time the dish on the 1070 in the next batch.
+5. Scott's pick on the mock page may change any of this.
