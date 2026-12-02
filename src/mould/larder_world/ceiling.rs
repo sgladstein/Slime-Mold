@@ -233,6 +233,11 @@ pub struct Ceiling {
     /// upkeep.
     #[serde(default)]
     pub spring: f64,
+    /// With hunger (`Settings::spring_hunger`): the walkers the held
+    /// crystals' flow feeds, falling at most `CEILING_FALL` a second under
+    /// the slime as the counted ceiling did (0 off).
+    #[serde(default)]
+    pub food: f64,
 }
 
 /// Self-adjusting springs (the Lab, 12-01; its census review's 5x): the
@@ -394,9 +399,32 @@ impl<W: World> Game<W> {
         // not its mass: with the walkers condensed strikers hold counted
         // in (`World::mass`) planet 2's slime grew about 1% a second at a
         // pace of 0.5% (run seed 1, the first try).
+        // **Hunger** (the Lab, 12-02, `Settings::spring_hunger`): with food
+        // springs the held crystals feed flow / upkeep walkers (spring x
+        // charge held / upkeep, K x the density x the charge); a slime over
+        // that pays more upkeep, as over the counted ceiling, so a drain or
+        // a cut that leaves it bigger than its food starves it down instead
+        // of it living on its carry (the run bot's curve, 12-02). It also
+        // stops births over that, as the counted ceiling did: upkeep alone
+        // did not shrink a drained slime that was under its food, and births
+        // went on at the pace while the squad drained it.
+        let hunger = c.spring > 0.0 && self.world.spring_hunger() > 0.0;
+        if hunger {
+            let mut food = c.spring * held * grown / c.upkeep.max(1e-12) as f64;
+            if !first && food < mould as f64 * (1.0 - CEILING_FALL) {
+                food = food.max((mould as f64 * (1.0 - CEILING_FALL)).min(if c.food > 0.0 { c.food } else { food }));
+            }
+            c.food = food;
+        }
         // With food springs food sets the size: the ceiling only logs, and
         // births are held by the pace and the slots alone.
-        let roof = if c.spring > 0.0 { if slots > 0 { slots as u32 } else { u32::MAX } } else { c.now };
+        let roof = if hunger {
+            (if slots > 0 { c.food.min(slots as f64) } else { c.food }).round().max(1.0) as u32
+        } else if c.spring > 0.0 {
+            if slots > 0 { slots as u32 } else { u32::MAX }
+        } else {
+            c.now
+        };
         c.cap = if r.ceiling_pace > 0.0 { roof.min((living as f64 * (1.0 + r.ceiling_pace as f64) + 1.0).ceil() as u32) } else { roof };
         // An endless wave past its spawning breeds no more until it is
         // beaten (`Game::endless_fighting`, the owner's 12-01 18:14Z
@@ -415,7 +443,13 @@ impl<W: World> Game<W> {
         if self.broken.is_some() {
             return;
         }
-        let over = if c.spring > 0.0 { 0.0 } else { ((mould as f64 / ceil.max(1.0) - 1.0) / CEILING_OVER).clamp(0.0, 1.0) };
+        let over = if hunger {
+            ((mould as f64 / c.food.max(1.0) - 1.0) / CEILING_OVER).clamp(0.0, 1.0)
+        } else if c.spring > 0.0 {
+            0.0
+        } else {
+            ((mould as f64 / ceil.max(1.0) - 1.0) / CEILING_OVER).clamp(0.0, 1.0)
+        };
         c.factor = 1.0 + (r.ceiling_upkeep - 1.0).max(0.0) * over as f32;
         self.world.set_upkeep(c.upkeep * c.factor * march);
     }

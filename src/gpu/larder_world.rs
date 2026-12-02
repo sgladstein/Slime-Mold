@@ -1545,6 +1545,10 @@ impl World for GpuWorld {
         self.s.spring_auto
     }
 
+    fn spring_hunger(&self) -> f32 {
+        self.s.spring_hunger
+    }
+
     /// The springs bring their own sharing and the Sprawler's fed line
     /// (`SPRING_FLOW`, `SPRING_FED`), as the Lab's census played them.
     fn set_spring(&mut self, spring: f32, eat: f32) {
@@ -2096,6 +2100,9 @@ mod tests {
         }
         fn spring_auto(&self) -> f32 {
             self.g.spring_auto()
+        }
+        fn spring_hunger(&self) -> f32 {
+            self.g.spring_hunger()
         }
         fn set_spring(&mut self, spring: f32, eat: f32) {
             self.g.set_spring(spring, eat)

@@ -330,6 +330,10 @@ pub trait World {
     fn spring_auto(&self) -> f32 {
         0.0
     }
+    /// Hunger with food springs (the Lab, 12-02): 0 off.
+    fn spring_hunger(&self) -> f32 {
+        0.0
+    }
     fn set_spring(&mut self, _spring: f32, _eat: f32) {}
     /// The slime stops eating (the origin's die-back, `origin.rs`); a
     /// world without it ignores it.

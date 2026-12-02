@@ -663,6 +663,15 @@ pub struct Settings {
     /// The Lab's 72-game census (Reports/self-adjusting-springs-2026-12-01/)
     /// found K 1 with no carry a half of the counted size on most types.
     pub spring_auto: f32,
+    /// **Hunger** (the Lab, 12-02; off while Scott reviews it): with food
+    /// springs, the slime's upkeep rises as it outgrows what its held
+    /// crystals' flow can feed (flow / upkeep walkers), to
+    /// `Rules::ceiling_upkeep` times at `CEILING_OVER` over, as the counted
+    /// ceiling's did. 0 off, 1 on. Why: the run bot's capped curve at
+    /// 8b88a6d6 won 3 and was wiped 16 of 34 on steps 5-8 with food, 18 and
+    /// 7 with the counted limit: with nothing raising upkeep a drained or
+    /// cut slime lived on its carry and regrew to the slots.
+    pub spring_hunger: f32,
     /// With springs, the most a walker holds, in birth energies (2 since
     /// 12-01, "carry"; at least 1). With 1, Scott's 11-30 "no banking",
     /// the walkers on a crystal sat full and the body off it could not
@@ -1136,6 +1145,7 @@ impl Settings {
             prey_fresh: 1.0,
             spring: 0.0,
             spring_auto: SPRING_K,
+            spring_hunger: 0.0,
             spring_bank: 2.0,
             stream: 0.0,
             stream_lanes: 0.0,
@@ -1518,6 +1528,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "prey_fresh" => s.prey_fresh = f()?.max(0.0),
         "spring" => s.spring = f()?.max(0.0),
         "spring_auto" => s.spring_auto = f()?.max(0.0),
+        "spring_hunger" => s.spring_hunger = f()?.max(0.0),
         "spring_bank" => s.spring_bank = f()?.max(1.0),
         // The streaming body (`stream=W`, 2026-11-28, an experiment).
         "stream" => s.stream = f()?,
