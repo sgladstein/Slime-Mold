@@ -78,7 +78,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--a
 </style>
 <div class="wrap">
 <header class="lead"><h1>Plasmodia music mixer</h1>
-<p><strong>Play the music the way the game does, and take it apart.</strong> Drag the fight slider to move between calm, building, fight and big fight; the layers crossfade as in the game. Mute or solo a part to hear what it adds. Switch version while it plays: the new one picks up at the same bar. All five versions are here now, and two new switches under "Try a change".</p>
+<p><strong>Play the music the way the game does, and take it apart.</strong> Drag the fight slider to move between calm, building, fight and big fight. As in the game, one layer plays at a time and it changes on a bar line: up on the next bar, down at the next 4-bar phrase. Mute or solo a part to hear what it adds. Switch version while it plays: the new one picks up at the same bar. All five versions are here. Since the review (12-02 afternoon) the four new ones have a fight mix that puts the tune in front: drums 5 dB down, the plucks to 8ths under the tune, the big fight's second line an octave lower, and the tune up 3 dB. Every version's notes now fade out instead of clicking.</p>
 <p>When something grabs you, or bothers you, press a button. It saves the moment with what was playing, so I can find the part.</p>
 <p class="status" id="status">Loading…</p></header>
 
@@ -110,8 +110,9 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--a
 <h2>Try a change</h2>
 <p style="color:var(--muted)">Each switch changes one thing, live, on whichever version is playing. Flip it back and forth during a fight. The Tune and Drums faders above are the other two things worth trying: tune up a little, drums down.</p>
 <div class="fx">
-<label><input type="checkbox" id="fx-pump"><span><b>Pump</b><small>Bass and plucks dip under each kick and swell back, so the groove breathes. Only in the fight layers, where the kick is.</small></span></label>
-<label><input type="checkbox" id="fx-echo"><span><b>Lead echo and grit</b><small>The tune gets an echo on the dotted 8th, bouncing left and right, and a little drive on its edge.</small></span></label>
+<label><input type="checkbox" id="fx-pump"><span><b>Pump</b><small>Bass and plucks dip under each kick and swell back, so the groove breathes. Only in the fight layers, on the beats where that version's kick plays.</small></span></label>
+<label><input type="checkbox" id="fx-echo"><span><b>Lead echo</b><small>The tune gets an echo on the dotted 8th, bouncing left and right.</small></span></label>
+<label><input type="checkbox" id="fx-grit"><span><b>Lead grit</b><small>A little drive on the tune's edge, at the same loudness.</small></span></label>
 </div></section>
 <section class="panel marks" aria-label="Marks">
 <h2>Mark the moment</h2>
@@ -119,7 +120,7 @@ button.primary{background:var(--accent);border-color:var(--accent);color:var(--a
 <input class="note" id="note" placeholder="Optional: what about it? (typed before you press, saved with the mark)">
 <ol class="log" id="log"></ol>
 </section>
-<footer class="lead"><p style="font-size:13px">Stems rendered 2026-12-02 by Reports/music-catchy-2026-12-02/mixer_stems.py (today = assets/music/make/stems.py, the loops in the game; the others catchy.py with the square lead). The two switches run in the page (WebAudio), matching cards.py's offline versions. Versions matched for loudness. Best in the Claude desktop app or Chrome.</p></footer>
+<footer class="lead"><p style="font-size:13px">Stems rendered 2026-12-02 by Reports/music-catchy-2026-12-02/mixer_stems.py (today = assets/music/make/stems.py, the loops in the game; the others catchy.py with the square lead). The switches run in the page (WebAudio), matching cards.py's offline versions. Layer changes follow src/sound/score.rs (one layer, bar lines, hysteresis). Versions matched for loudness. Best in the Claude desktop app or Chrome.</p></footer>
 </div>
 <script>
 const PARTS=[['tune','Tune','the melody'],['plucks','Plucks','the arpeggio'],['bass','Bass',''],['drums','Drums','kick, snare, hats, heartbeat, risers'],['extra','Extras','bubbles, the big fight\'s saw line']];
@@ -131,7 +132,8 @@ let heat=0.08, autoRun=null, db=null;
 const cache={};           // version -> {layer: {part: AudioBuffer}}
 let nodes=null;           // {srcs:[], lp:{layer:{part:gain}}, bus:{part:gain}, out:gain}
 const fader={}, mute={}, solo={};
-const fx={pump:false,echo:false};
+const fx={pump:false,echo:false,grit:false};
+const FX=['pump','echo','grit'];
 const BEAT=0.625, PUMP=0.5, ECHO_WET=0.55, DRIVE=2;
 PARTS.forEach(([p])=>{fader[p]=1;mute[p]=false;solo[p]=false});
 
@@ -139,6 +141,23 @@ PARTS.forEach(([p])=>{fader[p]=1;mute[p]=false;solo[p]=false});
 function weights(n,t){const w=[0,0,0,0];if(n<=1){w[0]=1;return w}
  let x=Math.min(Math.max((t-0.15)/0.7,0),1)*(n-1);let i=Math.min(Math.floor(x),n-2);let f=x-i;
  f=Math.min(Math.max((f-0.2)/0.6,0),1);f=f*f*(3-2*f);const th=f*Math.PI/2;w[i]=Math.cos(th);w[i+1]=Math.sin(th);return w}
+
+// the game's layer choice: src/sound/score.rs layer_for(), changed only on bar lines
+// (up on the next bar, down on the next 4-bar phrase), faded over LAYER_UP / LAYER_DOWN
+const HYST=0.04,LAYER_UP=0.35,LAYER_DOWN=1.0;
+const centre=i=>0.15+0.7*i/3;
+function layerFor(t,cur){const bound=i=>0.5*(centre(i)+centre(i+1));let l=Math.min(cur,3);
+ while(l+1<4&&t>bound(l)+HYST)l++;while(l>0&&t<bound(l-1)-HYST)l--;return l}
+let layerNow=0,shownT=0.15,lastBar=-1,lastT=performance.now(),wNow=weights(4,0.15);
+function stepLayer(){const now=performance.now(),dt=Math.min(0.1,(now-lastT)/1000);lastT=now;
+ const want=layerFor(heat,layerNow);
+ if(!playing){layerNow=want;shownT=centre(want)}
+ else{const bar=Math.floor(position()/BAR);const crossed=bar!==lastBar;lastBar=bar;
+  if(crossed&&(want>layerNow||(want<layerNow&&bar%4===0)))layerNow=want;
+  const to=centre(layerNow),tc=to>shownT?LAYER_UP:LAYER_DOWN;shownT+=(to-shownT)*Math.min(1,dt/tc)}
+ wNow=weights(4,shownT);LAYERS.forEach((l,i)=>{document.getElementById('m-'+l).style.width=Math.round(wNow[i]*100)+'%';
+  if(nodes)Object.values(nodes.lp[l]||{}).forEach(g=>g.gain.setTargetAtTime(wNow[i],ctx.currentTime,0.02))});
+ if(nodes&&fx.pump)applyFx(false)}
 
 // bars strip
 const bars=document.getElementById('bars');for(let i=0;i<24;i++){const s=document.createElement('span');if(i&&i%8===0)s.className='sec';bars.appendChild(s)}
@@ -154,9 +173,7 @@ PARTS.forEach(([p,nm,sub])=>{const d=document.createElement('div');d.className='
 function partLevel(p){const anySolo=PARTS.some(([q])=>solo[q]);if(mute[p])return 0;if(anySolo&&!solo[p])return 0;return fader[p]}
 function applyParts(){PARTS.forEach(([p])=>{const v=partLevel(p);document.getElementById('strip-'+p).classList.toggle('quiet',v===0);
  if(nodes&&nodes.bus[p])nodes.bus[p].gain.setTargetAtTime(v,ctx.currentTime,0.03)})}
-function applyHeat(){const w=weights(4,heat);document.getElementById('heatv').textContent=heat.toFixed(2);
- LAYERS.forEach((l,i)=>{document.getElementById('m-'+l).style.width=Math.round(w[i]*100)+'%';
-  if(nodes)Object.values(nodes.lp[l]||{}).forEach(g=>g.gain.setTargetAtTime(w[i],ctx.currentTime,0.12))});applyFx(false)}
+function applyHeat(){document.getElementById('heatv').textContent=heat.toFixed(2);stepLayer()}
 document.getElementById('heat').addEventListener('input',e=>{stopAuto();heat=+e.target.value;applyHeat()});
 
 async function loadVersion(v){
@@ -174,6 +191,13 @@ function gritFor(bufs){let pk=1e-6,a=0,b=0,n=0;const t=bufs.fight&&bufs.fight.tu
  for(let c=0;c<t.numberOfChannels;c++){const d=t.getChannelData(c);for(let i=0;i<d.length;i++){const x=Math.abs(d[i]);if(x>pk)pk=x}}
  const k=Math.tanh(DRIVE);for(let c=0;c<t.numberOfChannels;c++){const d=t.getChannelData(c);for(let i=0;i<d.length;i+=4){const x=d[i],y=Math.tanh(DRIVE*x/pk)*pk/k;a+=x*x;b+=y*y;n++}}
  return{pk,comp:Math.sqrt(a/Math.max(b,1e-12))}}
+// the fight kick lands on every beat, except the half-time bars (lift's climb: beats 1 and 3 only)
+const pumpCache={};
+function pumpCurve(v){if(pumpCache[v])return pumpCache[v];const sr=ctx.sampleRate,n=Math.round(LOOP*sr),b=ctx.createBuffer(1,n,sr),d=b.getChannelData(0);
+ const half=new Set((manifest.versions[v]&&manifest.versions[v].half_bars)||[]);const kicks=[];
+ for(let bar=0;bar<24;bar++)for(let k=0;k<4;k++){if(half.has(bar)&&k%2)continue;kicks.push((bar*4+k)*BEAT)}
+ kicks.forEach(t0=>{const i0=Math.round(t0*sr),m=Math.round(0.8*sr);for(let j=0;j<m;j++){const t=j/sr,e=t<0.004?t/0.004:Math.exp(-(t-0.004)/0.11),i=(i0+j)%n;if(-e<d[i])d[i]=-e}});
+ pumpCache[v]=b;return b}
 function shaperCurve(){const n=2049,c=new Float32Array(n),k=Math.tanh(DRIVE);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(DRIVE*x)/k}return c}
 function label(v){return {today:'Today',hook:'Hook, square lead',lift:'Hook with a lift',theme:'Theme, square lead',riff:'Riff and chant'}[v]||v}
 
@@ -183,18 +207,16 @@ function stopNodes(fade){if(!nodes)return;const n=nodes;nodes=null;const now=ctx
 function startNodes(bufs,offset){
  const out=ctx.createGain();out.gain.value=0;out.connect(ctx.destination);
  const bus={};PARTS.forEach(([p])=>{bus[p]=ctx.createGain();bus[p].gain.value=partLevel(p)});
- const w=weights(4,heat);const lp={};const srcs=[];const when=ctx.currentTime+0.06;
- // pump: a one-beat curve of -env, looped in time with the stems, added to each pumped part's gain
- const nb=Math.round(BEAT*ctx.sampleRate),pb=ctx.createBuffer(1,nb,ctx.sampleRate),pd=pb.getChannelData(0);
- for(let i=0;i<nb;i++){const t=i/ctx.sampleRate;pd[i]=-(t<0.004?t/0.004:Math.exp(-(t-0.004)/0.11))}
- const ps=ctx.createBufferSource();ps.buffer=pb;ps.loop=true;ps.start(when,offset%BEAT);srcs.push(ps);
+ const w=wNow;const lp={};const srcs=[];const when=ctx.currentTime+0.06;
+ // pump: a whole-loop curve of -env from this version's fight kicks, looped with the stems, added to each pumped part's gain
+ const ps=ctx.createBufferSource();ps.buffer=pumpCurve(version);ps.loop=true;ps.loopStart=0;ps.loopEnd=LOOP;ps.start(when,offset%LOOP);srcs.push(ps);
  const depth={};['bass','plucks','extra'].forEach(p=>{const g=ctx.createGain();g.gain.value=1;bus[p].connect(g);g.connect(out);
   const d=ctx.createGain();d.gain.value=0;ps.connect(d);d.connect(g.gain);depth[p]=d});
  ['drums'].forEach(p=>bus[p].connect(out));
  // lead: clean or driven, plus a ping-pong echo on the dotted 8th
  const gr=bufs._grit||{pk:1,comp:1};const clean=ctx.createGain(),pre=ctx.createGain(),sh=ctx.createWaveShaper(),post=ctx.createGain(),send=ctx.createGain();
  sh.curve=shaperCurve();pre.gain.value=1/gr.pk;post.gain.value=gr.pk*gr.comp;
- bus.tune.connect(clean);clean.connect(out);bus.tune.connect(pre);pre.connect(sh);sh.connect(post);post.connect(out);post.connect(send);
+ const tuneOut=ctx.createGain();bus.tune.connect(clean);clean.connect(tuneOut);bus.tune.connect(pre);pre.connect(sh);sh.connect(post);post.connect(tuneOut);tuneOut.connect(out);tuneOut.connect(send);
  const d1=ctx.createDelay(1),d2=ctx.createDelay(1),l1=ctx.createBiquadFilter(),l2=ctx.createBiquadFilter(),g1=ctx.createGain(),g2=ctx.createGain(),pL=ctx.createStereoPanner(),pR=ctx.createStereoPanner();
  d1.delayTime.value=d2.delayTime.value=0.75*BEAT;l1.frequency.value=3500;l2.frequency.value=2800;g1.gain.value=g2.gain.value=0.42;pL.pan.value=-0.8;pR.pan.value=0.8;
  send.connect(d1);d1.connect(l1);l1.connect(g1);g1.connect(pL);pL.connect(out);g1.connect(d2);d2.connect(l2);l2.connect(g2);g2.connect(pR);pR.connect(out);g2.connect(d1);
@@ -203,10 +225,10 @@ function startNodes(bufs,offset){
   const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=0;s.loopEnd=Math.min(LOOP,buf.duration);s.connect(g);s.start(when,offset%Math.min(LOOP,buf.duration));srcs.push(s);lp[l][p]=g})});
  out.gain.setTargetAtTime(1,when,0.04);
  t0=when-offset;nodes={srcs,lp,bus,out,depth,lead};applyFx(true)}
-function applyFx(now){if(!nodes)return;const w=weights(4,heat),t=ctx.currentTime,tc=now?0.001:0.05;
- const k=fx.pump?PUMP*Math.min(1,w[2]+w[3]):0;nodes.depth.bass.gain.setTargetAtTime(k,t,tc);nodes.depth.plucks.gain.setTargetAtTime(k*0.6,t,tc);nodes.depth.extra.gain.setTargetAtTime(k*0.6,t,tc);
- const e=fx.echo;nodes.lead.clean.gain.setTargetAtTime(e?0:1,t,tc);nodes.lead.post.gain.setTargetAtTime(e?(cache[version]&&cache[version]._grit?cache[version]._grit.pk*cache[version]._grit.comp:1):0,t,tc);nodes.lead.send.gain.setTargetAtTime(e?ECHO_WET:0,t,tc)}
-['pump','echo'].forEach(k=>document.getElementById('fx-'+k).addEventListener('change',e=>{fx[k]=e.target.checked;applyFx(false);saveMix()}));
+function applyFx(now){if(!nodes)return;const t=ctx.currentTime,tc=now?0.001:0.05;
+ const k=fx.pump?PUMP*Math.min(1,wNow[2]+wNow[3]):0;nodes.depth.bass.gain.setTargetAtTime(k,t,tc);nodes.depth.plucks.gain.setTargetAtTime(k*0.6,t,tc);nodes.depth.extra.gain.setTargetAtTime(k*0.6,t,tc);
+ const gr=fx.grit,g=cache[version]&&cache[version]._grit;nodes.lead.clean.gain.setTargetAtTime(gr?0:1,t,tc);nodes.lead.post.gain.setTargetAtTime(gr?(g?g.pk*g.comp:1):0,t,tc);nodes.lead.send.gain.setTargetAtTime(fx.echo?ECHO_WET:0,t,tc)}
+FX.forEach(k=>document.getElementById('fx-'+k).addEventListener('change',e=>{fx[k]=e.target.checked;applyFx(false);saveMix()}));
 
 async function ensureCtx(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)({sampleRate:32000})}if(ctx.state==='suspended')await ctx.resume()}
 async function play(){await ensureCtx();const bufs=await loadVersion(version);st.textContent='Playing '+label(version)+'.';
@@ -232,20 +254,20 @@ document.getElementById('auto').addEventListener('click',async()=>{if(autoRun){s
   let j=0;while(j<FIGHT.length-2&&FIGHT[j+1][0]<=t)j++;const[a,ha]=FIGHT[j],[b,hb]=FIGHT[j+1];heat=ha+(hb-ha)*Math.min(1,(t-a)/(b-a));
   document.getElementById('heat').value=heat;applyHeat();autoRun.raf=requestAnimationFrame(step)};autoRun={raf:requestAnimationFrame(step)}});
 
-function tick(){const p=position();const bar=Math.floor(p/BAR);
+function tick(){stepLayer();const p=position();const bar=Math.floor(p/BAR);
  document.getElementById('pos').textContent='bar '+(bar+1)+' of 24 · 0:'+String(Math.floor(p)).padStart(2,'0');
  [...bars.children].forEach((s,i)=>s.classList.toggle('on',i===bar));requestAnimationFrame(tick)}
 
 // marks
 const log=document.getElementById('log');let marks=[];
-function snapshot(kind){const p=position();const w=weights(4,heat);
+function snapshot(kind){const p=position();const w=wNow;
  return {kind,version,sec:+p.toFixed(2),bar:Math.floor(p/BAR)+1,heat:+heat.toFixed(2),
   layers:LAYERS.filter((l,i)=>w[i]>0.05),parts:PARTS.map(([q])=>q).filter(q=>partLevel(q)>0),
   levels:Object.fromEntries(PARTS.map(([q])=>[q,partLevel(q)])),fx:{...fx},note:document.getElementById('note').value.trim(),at:new Date().toISOString()}}
 function renderLog(){log.textContent='';marks.slice().sort((a,b)=>b.at<a.at?-1:1).forEach(m=>{const li=document.createElement('li');
  const k=document.createElement('span');k.className='k '+m.kind;k.textContent=m.kind==='like'?'Like':'Bugs me';
  const d=document.createElement('span');d.className='d';const b=document.createElement('b');b.textContent=label(m.version)+', bar '+m.bar;d.appendChild(b);
- d.appendChild(document.createTextNode(' · '+(m.layers||[]).map(l=>LNAME[l]).join(' + ')+' · parts: '+(m.parts||[]).join(', ')+(m.fx&&m.fx.pump?' · pump':'')+(m.fx&&m.fx.echo?' · echo':'')+(m.note?' · "'+m.note+'"':'')));
+ d.appendChild(document.createTextNode(' · '+(m.layers||[]).map(l=>LNAME[l]).join(' + ')+' · parts: '+(m.parts||[]).join(', ')+(m.fx&&m.fx.pump?' · pump':'')+(m.fx&&m.fx.echo?' · echo':'')+(m.fx&&m.fx.grit?' · grit':'')+(m.note?' · "'+m.note+'"':'')));
  const go=document.createElement('button');go.type='button';go.textContent='Hear it';go.addEventListener('click',async()=>{
   if(m.version!==version)document.querySelector('#ver button[data-v="'+m.version+'"]').click();
   heat=m.heat;document.getElementById('heat').value=heat;applyHeat();await ensureCtx();if(!playing){pausedAt=Math.max(0,m.sec-2*BAR);await play().catch(err)}else seek(m.sec-2*BAR)});
@@ -266,7 +288,7 @@ function saveMix(){if(!db)return;clearTimeout(mixTimer);mixTimer=setTimeout(asyn
 const savedMix={};
 function loadMix(){const m=savedMix[version];PARTS.forEach(([p])=>{fader[p]=m&&m.fader&&p in m.fader?m.fader[p]:1;mute[p]=!!(m&&m.mute&&m.mute[p]);solo[p]=!!(m&&m.solo&&m.solo[p]);
  document.getElementById('f-'+p).value=fader[p];document.getElementById('mute-'+p).setAttribute('aria-pressed',String(mute[p]));document.getElementById('solo-'+p).setAttribute('aria-pressed',String(solo[p]))});
- if(m&&m.fx)['pump','echo'].forEach(k=>{fx[k]=!!m.fx[k];document.getElementById('fx-'+k).checked=fx[k]});applyParts();applyFx(false)}
+ if(m&&m.fx)FX.forEach(k=>{fx[k]=!!m.fx[k];document.getElementById('fx-'+k).checked=fx[k]});applyParts();applyFx(false)}
 
 (async()=>{
  try{manifest=await (await fetch('s/manifest.json')).json()}catch(e){st.textContent='Could not load the music list.';return}

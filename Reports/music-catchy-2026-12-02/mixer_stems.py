@@ -38,6 +38,14 @@ def module_for(version):
     return m, (lambda k: m.layer(k, sp))
 
 
+def m_spec_half(version):
+    """Bars where the fight kick plays half time (the page's pump follows the kicks)."""
+    if version == 'today':
+        return []
+    import catchy
+    return catchy.spec(version)['half']
+
+
 def render(version, out):
     m, lay = module_for(version)
     m.PARTS_ONLY.clear()
@@ -79,7 +87,8 @@ def main():
             subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-c:a', 'libopus', '-b:a', '96k', ogg], check=True)
             os.remove(wav)
             files.setdefault(k, []).append(p)
-        manifest['versions'][v] = {'layers': files, 'loudness_before_match': round(float(loud), 1)}
+        half = sorted(m_spec_half(v))
+        manifest['versions'][v] = {'layers': files, 'loudness_before_match': round(float(loud), 1), 'half_bars': half}
         print(v, 'mean layer LUFS %.1f' % loud, 'gain %.2f dB' % (target - loud), flush=True)
     with open(os.path.join(out, 'manifest.json'), 'w') as f:
         json.dump(manifest, f, indent=1)
