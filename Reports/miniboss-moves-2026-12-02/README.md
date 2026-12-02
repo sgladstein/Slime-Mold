@@ -243,3 +243,29 @@ Stills: [pouncer-leap-strip.jpg](pouncer-leap-strip.jpg) (0:33 crouched
 top left, 0:34, 0:35 in the air, 0:36 landed with its splash) and
 [burrower-whole-strip.jpg](burrower-whole-strip.jpg) (0:32, 0:34, 0:36
 down and closing, 0:38 risen on the squad).
+
+### Arms and a ring (12-02 evening)
+
+The look thread's film of the Roller still had no arms at any step: a
+dark blob with a pale ring while it wound up, dappled patches as it
+rolled. The arms' lean alone never packed the members into spokes, and
+at 0.2 turns a second they turned faster than the members could follow.
+The engine now gives a turning body a star-shaped leash, sends a member
+off an arm across to it, turns the pull outward along an arm, and turns
+the arms at 0.06 turns a second. On the GPU test world the members'
+three-arm measure went 0.15 to 0.20 (a still body 0.08), and a plot of
+them shows three curved arms off a hub. The roll itself keeps no turn:
+with it, a body of 577 rolled the wrong way and tore.
+
+[roller-arms-strip.jpg](roller-arms-strip.jpg): planet-1 rig,
+`boss_kind=6 boss_roll_every=8 centre=236,108,9`, 29.5 to 33 s every
+half second. 29.5 and 30: the old blob with a pale ring at its middle;
+30.5 to 32: the wind-up, lobes reaching out of the body; 32.5 on: the
+roll.
+
+The Wrecker now sits with its edge still at its building and spreads into
+a ring round it, just past the building's touch, so its bite eats the
+building, not a body piled on it. [wrecker-ring-strip.jpg](wrecker-ring-strip.jpg):
+the planet-1 rig, `boss_kind=7 turret=120,140 centre=124,136,8`, 38 to
+45 s a second apart: the turret shooting it on the way in, the ring
+closing at 40, the turret's bar falling 300 to 40 in 5 s, gone at 45.

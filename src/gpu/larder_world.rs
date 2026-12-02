@@ -5074,7 +5074,12 @@ mod tests {
     /// llvmpipe (11-20): h3 0.159 spun against 0.064 still, 350 members;
     /// the phase moved 9.7 rad in 3 s (0.2 turns a second x 3 arms is
     /// 11.3). Walking to an aim it keeps most of a still lump's pace (7.5
-    /// cells in 4 s against 11.5 at haste 2; at 1, 5.5).
+    /// cells in 4 s against 11.5 at haste 2; at 1, 5.5). Since the star
+    /// leash (12-02 evening, `PIN_STAR` in the engine) at the game's 0.06
+    /// turns a second: h3 0.20 against 0.08 still, the phase moved 2.35
+    /// rad in 3 s (3.4 at the full rate), and a plot of the members shows
+    /// three curved arms off a hub, where at 0.2 it showed a blob with a
+    /// faint tail (h3 0.15 to 0.18 whatever the leash).
     #[test]
     fn a_spinning_lump_gathers_into_turning_arms() {
         use crate::gpu::floats;
@@ -5135,10 +5140,11 @@ mod tests {
             (out, end.0 - start.0)
         };
         let (still, _) = run(0.0, 0.0);
-        let (spun, _) = run(0.2, 0.0);
+        let turns = BossRules::default().spin;
+        let (spun, _) = run(turns, 0.0);
         // Walking to an aim 40 cells off, it keeps most of a still lump's pace.
         let (_, plain) = run(0.0, 40.0);
-        let (_, turning) = run(0.2, 40.0);
+        let (_, turning) = run(turns, 40.0);
         eprintln!("pinwheel: walked {turning:.1} cells in 4 s turning, {plain:.1} plain");
         let mean = |v: &[(f32, f32)]| v[4..].iter().map(|p| p.0).sum::<f32>() / (v.len() - 4) as f32;
         // How far the phase went, unwrapped, after the first second.
@@ -5150,12 +5156,14 @@ mod tests {
         }).sum::<f32>();
         eprintln!("pinwheel: h3 still {:.3}, spun {:.3}; phase moved {turned:.2} rad in 3 s", mean(&still), mean(&spun));
         assert!(mean(&spun) > 1.6 * mean(&still) && mean(&spun) > 0.1, "three arms: h3 {:.3} spun against {:.3} still", mean(&spun), mean(&still));
-        assert!(turned.abs() > 2.0, "and they turn: the phase moved {turned:.2} rad in 3 s");
+        assert!(turned.abs() > 1.5, "and they turn: the phase moved {turned:.2} rad in 3 s");
         // A third of a plain lump's pace since the bosses' pull went from
         // 30 to 300 (12-02): the plain lump's walk doubled (11.5 to 21.5
         // cells in 4 s), its arms' lean (`PIN_LEAN` x the pull) grew with
         // it, and the turning lump still walks farther than it did (6.5
-        // to 8.5). The Roller rolls with its arms still anyway.
+        // to 8.5). With the star leash: 10.5 against 21.5, as every member
+        // pulls toward an aim off its body. The Roller rolls with its arms
+        // still anyway.
         assert!(turning > 0.33 * plain && turning > 5.0 && plain > 5.0, "and it still walks: {turning:.1} cells turning against {plain:.1} plain");
     }
 

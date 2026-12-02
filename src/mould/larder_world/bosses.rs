@@ -181,7 +181,11 @@ pub struct BossRules {
     /// three arms that turn about its centre at `spin` turns a second
     /// (`Lump::spin`; the way by the lump it holds, so two turn opposite
     /// ways) and sweep across the squad; its lunge is a faster turn
-    /// (x `lunge_pull`) instead of a harder pull. From planet 3.
+    /// (x `lunge_pull`) instead of a harder pull. From planet 3. 0.06
+    /// since 12-02 evening, with the engine's star leash (`PIN_STAR`): at
+    /// 0.2 the arms turned faster than its members could follow and the
+    /// body smeared to a blob (the owner, 15:43Z: "I don't see any arms";
+    /// the look thread's film had no spoke at any step).
     pub spin: f32,
     /// The pinwheel's pace on top of its grade's (`haste_at`): leaning into
     /// its arms, members spend their steps going round, and without it
@@ -606,7 +610,7 @@ impl Default for BossRules {
             kind: 0.0,
             lob: 30.0,
             lob_every: 5.0,
-            spin: 0.2,
+            spin: 0.06,
             spin_haste: 1.3,
             spin_near: 45.0,
             shell: 1.5,
@@ -973,6 +977,11 @@ const SIPHON_MOST: f32 = 20.0;
 /// The most a siphon grows to on what it steals, times its first count
 /// (`BossRules::siphon_grow`).
 const SIPHON_GROW_MOST: f32 = 3.0;
+/// How far past a building's touch a wrecker's ring sits, dish cells
+/// (`wreck_ring`): its band's inner edge clear of the building, so what
+/// eats the building is its bite (`BossRules::wreck`), at a pace you can
+/// watch, and the wrap reads as a body round it.
+const WRECK_RING: f32 = 1.5;
 /// How far past a lump's reach (dish cells) a member can stand: forming
 /// counts the cell a walker is in, a fling the walker's point, a cell's
 /// diagonal apart.
@@ -1215,7 +1224,14 @@ impl<W: World> Game<W> {
                     (BossPhase::Sit(..), kind) => {
                         // A leech rings its pump (`ring`): the pull still
                         // presses it in, onto the ring's inner edge.
-                        let ring = if kind == BossKind::Leech { self.leech_ring(p) } else { 0.0 };
+                        // A wrecker wraps its building the same way, just
+                        // outside its touch, so the wrap shows and its bite
+                        // (`wreck`) eats it, not a body piled on top.
+                        let ring = match kind {
+                            BossKind::Leech => self.leech_ring(p),
+                            BossKind::Wrecker => self.wreck_ring(p),
+                            _ => 0.0,
+                        };
                         Lump { aim: cell(p), pull: 0.5 * r.pull, leash: clench, ring, ..strong }
                     }
                     // Standing off on purpose is no stall: counted as one,
@@ -1953,7 +1969,10 @@ impl<W: World> Game<W> {
         // the CPU test world made 1 to 3 cells a second against its hunt's 7.
         let leash = r.leash_at(r.leash, b.grade);
         // Its arms still while it rolls: turning, a body of 1,245 on planet
-        // 2 rolled 3 to 4 units a second, slower than it hunts (6 to 14).
+        // 2 rolled 3 to 4 units a second, slower than it hunts (6 to 14);
+        // with the star leash (12-02 evening) a body of 577 on planet 1
+        // rolled 10 a second the wrong way and tore (spread 1.5 to 2.8):
+        // the arms' lean outweighs the roll's pull.
         let rolling = |to: (f32, f32)| Lump { aim: cell(to), pull: r.pull * r.lunge_pull.max(1.0), leash, haste: r.haste_at(b.grade) * r.roll_haste.max(1.0), ..strong };
         match b.phase {
             BossPhase::Wind(since) => {
@@ -2624,6 +2643,10 @@ impl<W: World> Game<W> {
         };
         let reach = match b.kind {
             BossKind::Wanderer => self.world.crystals().iter().position(|c| c.0 == p).map_or(0.0, |j| self.world.crystal_r(j)),
+            // It sits (and spreads into its ring) with its edge still at
+            // the ring, before its body piles onto the building: on the
+            // first film both pumps died of its touch on the way in.
+            BossKind::Wrecker => self.wreck_ring(p) + 2.0 * sc,
             _ => 2.0 * sc,
         };
         let off = (p.0 - b.centre.0).hypot(p.1 - b.centre.1);
@@ -2697,6 +2720,19 @@ impl<W: World> Game<W> {
                 !guarded && self.buildings.iter().any(|w| w.alive && w.kind == Kind::Pump && w.up() && w.at == q)
             }
         }
+    }
+
+    /// The ring (fine cells) a wrecker sat at `p` holds round its building:
+    /// a leech's round a pump, at least `WRECK_RING` dish cells past the
+    /// building's touch (`BuildRules::touch`); 0 on a wall's point, which
+    /// it presses into as a sapper does.
+    fn wreck_ring(&self, p: (f32, f32)) -> f32 {
+        let standing = self.buildings.iter().any(|w| w.alive && !matches!(w.kind, Kind::Wall { .. }) && (w.at.0 - p.0).hypot(w.at.1 - p.1) < 1.0);
+        if !standing {
+            return 0.0;
+        }
+        let sc = self.world.scale();
+        self.leech_ring(p).max((self.rules.build.touch + WRECK_RING) * sc)
     }
 
     /// The live leech sitting on building `k` (a pump), if any.

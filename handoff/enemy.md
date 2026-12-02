@@ -970,6 +970,19 @@ the doc's order" (card 00:28Z):
    1/2/3 (+`boss_burrow=3`)/6; siphon and wrecker on run 1795106014:1
    `hand=pumps boss_first=40 boss_every=25 boss_siphon=30` (soldiers
    guard both pumps there: `boss_siphon_shy=-1` shows growth).
+   Same evening: the Wrecker sits early (`errand` reach `wreck_ring` +
+   2 cells) and rings its building (`wreck_ring`, `WRECK_RING` 1.5 past
+   `BuildRules::touch`); its rig is the planet-1 one with `boss_kind=7
+   turret=120,140 centre=124,136,8 at=37..46` (sits at 39 s, turret falls
+   at 45). The Roller's arms: engine `lump_leash` star (`PIN_STAR`,
+   `PIN_REACH`, `PIN_HUB`, `PIN_ARM`), pull turned out along an arm
+   (`PIN_PUSH`, only while its aim is on its body), `spin` 0.06; the roll
+   keeps no spin (with it a body of 577 rolled the wrong way and tore).
+   Its rig: the planet-1 one with `boss_kind=6 boss_roll_every=8
+   centre=236,108,9 at=29.5..33` (winds 30-32 s). The Wrecker has a
+   Slimes met still (cell 22 of `assets/met-stills.png`, combos moved
+   one on) and hint words; `boss_siphon_shy`/`boss_herald_shy` are
+   `NOT_SWITCHES` (0 is on).
 
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
