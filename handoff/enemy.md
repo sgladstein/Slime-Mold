@@ -886,8 +886,16 @@ the doc's order" (card 00:28Z):
    bits 9-15 when bit 8 is clear (`move_bits`: 9-10 move 0 none, 1 tell,
    2 attack, 3 buried; 11-15 progress 0-31; the look thread reads them,
    #1067). Branch `claude/project-thread-36eo8c`.
-2. The **Burrower** (sapper rides through the slime's own body as a moving
-   membership; surfaces at the edge nearest walls/buildings).
+   Merged #1069.
+2. The **Burrower** (sapper): `BossRules::burrow` (seed pace x, 3),
+   `burrow_hold` (seed share, 0.15), `burrow_near` (rise distance, 8),
+   `BURROW_FROM` 20 dish cells, `BURROW_MOST` 10 s; `Game::burrow` and
+   `Game::surface`; `Boss::seed` (size to rise to, 0 up), `dived`,
+   `rose`; `Bosses::dives`; move 3 while down, move 1 its first second
+   up. A seed is never judged broken. Rising heals (fresh walkers), as a
+   regroup does. The membership-hop design is a dead end (see
+   `Reports/dead-ends.md`). Leap progress spans the flight only and
+   `pounce_fling` is 1.5 (look thread's asks).
 3. The **Roller** (pinwheel rolls in a straight line) and the mortar's
    tell and lead.
 4. The **Siphon** (leech's tendril; needs a line shape for lumps in
@@ -901,3 +909,5 @@ mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
 Also from the performance thread: #1059 (merged 12-02 ~00:55Z) tiles the
 trail pass 16x16 a workgroup, bit-identical, 21-27% faster on the 1070;
 the scent pass is next the same way.
+
+Scent pass tiled 16x16 (#1074, same results, performance thread).
