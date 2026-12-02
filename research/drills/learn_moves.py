@@ -52,7 +52,7 @@ from collections import defaultdict
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from learn import branches, branch_obs, lines, key_of, win_model, value_model, LOST  # noqa: E402
+from learn import branches, branch_obs, rep_mean, lines, key_of, win_model, value_model, LOST  # noqa: E402
 
 G = 7
 H = G // 2
@@ -170,9 +170,9 @@ def moments_of(rows, obs):
         v = vw.get((game, save, at))
         if v is None:
             continue
-        e = bo.get((game, save, at, alt), {})
-        if pwin and "start" in e and "end" in e:
-            out[(game, save, at)][alt] = pwin(e["end"]) - pwin(e["start"])
+        d = rep_mean(bo.get((game, save, at, alt)), pwin) if pwin else None
+        if d is not None:
+            out[(game, save, at)][alt] = d
         elif not pwin:
             out[(game, save, at)][alt] = -n["d_mould"] / 1e4 - LOST * n["soldiers_lost"] / max(v["n"], 1.0)
     return out, vw
