@@ -2539,28 +2539,32 @@ fn life(@builtin(global_invocation_id) gid: vec3<u32>) {
 // 11-17: it shortened a cut part's wait but the part still died at once,
 // and it cost shape C 30% of its size; withering took the job
 // (Reports/dead-ends.md). Only dispatched with growth and `energy_flow` on.
+//
+// When the news runs too (`withers`), `ngesum` and `nhgain` (below the
+// news) do these with the news's own walker passes, a thread a walker
+// each: neither reads what the other writes, so a step is the same to the
+// bit, with two reads of every walker fewer (the performance thread,
+// 2026-12-02).
+fn esum_k(k: u32, i: u32) {
+    atomicAdd(&body[i], u32(round(max(energy[k], 0.0) * ESCALE)));
+    atomicAdd(&body[P.w * P.h + i], 1u);
+}
+
 @compute @workgroup_size(256)
 fn esum(@builtin(global_invocation_id) gid: vec3<u32>) {
     let k = gid.x;
     if (k >= P.n || !ordinary(k)) { return; }
     let wk = walkers[k];
-    let i = cell(wk.x, wk.y);
-    atomicAdd(&body[i], u32(round(max(energy[k], 0.0) * ESCALE)));
-    atomicAdd(&body[P.w * P.h + i], 1u);
+    esum_k(k, cell(wk.x, wk.y));
 }
 
-fn emean(i: u32) -> f32 {
-    return f32(atomicLoad(&body[i])) / ESCALE / f32(atomicLoad(&body[P.w * P.h + i]));
-}
-
-@compute @workgroup_size(256)
-fn egain(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let k = gid.x;
-    if (k >= P.n || !ordinary(k)) { return; }
-    let wk = walkers[k];
-    let i = cell(wk.x, wk.y);
+// Each cell's count is read once and its mean worked out from it, the
+// same sum as before to the bit (until 12-02 `emean` read the count again
+// for every neighbour that had one: 24 reads to 16 on a full ring).
+fn egain_k(k: u32, i: u32) {
     let c = P.w * P.h;
-    let m = emean(i);
+    let ni = atomicLoad(&body[c + i]);
+    let m = f32(atomicLoad(&body[i])) / ESCALE / f32(ni);
     let x = i32(i % P.w); let y = i32(i / P.w);
     var f = 0.0;
     for (var q = 0u; q < 8u; q++) {
@@ -2568,12 +2572,21 @@ fn egain(@builtin(global_invocation_id) gid: vec3<u32>) {
         let nx = x + d.x; let ny = y + d.y;
         if (nx < 0 || ny < 0 || nx >= i32(P.w) || ny >= i32(P.h)) { continue; }
         let j = u32(ny) * P.w + u32(nx);
-        if (atomicLoad(&body[c + j]) > 0u) {
-            let df = emean(j) - m;
+        let nj = atomicLoad(&body[c + j]);
+        if (nj > 0u) {
+            let df = f32(atomicLoad(&body[j])) / ESCALE / f32(nj) - m;
             f += df;
         }
     }
-    energy[k] = max(energy[k] + P.eflow * f / f32(atomicLoad(&body[c + i])), 0.0);
+    energy[k] = max(energy[k] + P.eflow * f / f32(ni), 0.0);
+}
+
+@compute @workgroup_size(256)
+fn egain(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let k = gid.x;
+    if (k >= P.n || !ordinary(k)) { return; }
+    let wk = walkers[k];
+    egain_k(k, cell(wk.x, wk.y));
 }
 // The CPU's order round a cell.
 const NEIGH8 = array<vec2<i32>, 8>(vec2(1, 0), vec2(1, 1), vec2(0, 1), vec2(-1, 1), vec2(-1, 0), vec2(-1, -1), vec2(0, -1), vec2(1, -1));
@@ -2587,17 +2600,20 @@ const NEIGH8 = array<vec2<i32>, 8>(vec2(1, 0), vec2(1, 1), vec2(0, 1), vec2(-1, 
 // `nhear`: each walker takes its cell's news if later than its own.
 // Whole numbers and a max, so the order the threads run in changes
 // nothing.
-@compute @workgroup_size(256)
-fn ngather(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let k = gid.x;
-    if (k >= P.n || !ordinary(k)) { return; }
-    let wk = walkers[k];
-    let i = cell(wk.x, wk.y);
+fn ngather_k(k: u32, i: u32) {
     // A provoked walker hears nothing, not even its own eating (`MIND_DEAF`).
     // Nor does a still one, which took none (`MIND_STILL`).
     let mk = mind_of(k, S.t);
     if (share[i] > 0.0 && mk != MIND_DEAF && mk != MIND_STILL) { atomicStore(&news[k], S.t + 1u); }
     atomicMax(&news[P.n + i], atomicLoad(&news[k]));
+}
+
+@compute @workgroup_size(256)
+fn ngather(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let k = gid.x;
+    if (k >= P.n || !ordinary(k)) { return; }
+    let wk = walkers[k];
+    ngather_k(k, cell(wk.x, wk.y));
 }
 
 // One turn of the spread, from block `src` into block `dst` of the cells'
@@ -2641,12 +2657,7 @@ fn nba(@builtin(global_invocation_id) gid: vec3<u32>) {
     nturn(gid.x, 2u, 1u);
 }
 
-@compute @workgroup_size(256)
-fn nhear(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let k = gid.x;
-    if (k >= P.n || !ordinary(k)) { return; }
-    let wk = walkers[k];
-    let i = cell(wk.x, wk.y);
+fn nhear_k(k: u32, i: u32) {
     let c = P.w * P.h;
     // The spread ends in its second turn's block with an even reach.
     let last = select(1u, 2u, ((P.wclock >> 24u) & 1u) == 1u);
@@ -2654,6 +2665,55 @@ fn nhear(@builtin(global_invocation_id) gid: vec3<u32>) {
     // The gathered block was read by `nspread` only; every cell with news
     // in it holds a walker that runs here, so it is clear for next step.
     atomicStore(&news[P.n + i], 0u);
+}
+
+@compute @workgroup_size(256)
+fn nhear(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let k = gid.x;
+    if (k >= P.n || !ordinary(k)) { return; }
+    let wk = walkers[k];
+    nhear_k(k, cell(wk.x, wk.y));
+}
+
+// The news's walker passes with one body's (`esum`, `egain`) and the
+// specks' (`ripen`), a thread a walker, when they run (2026-12-02, the
+// performance thread: each pass read every walker's place, life and kind
+// again). `ngesum` gathers and sums before the spread, which reads only
+// the news; `nhgain` hears, gains, then ripens. None reads what another
+// writes: `esum` and `egain` touch `body` and the walker's energy, which
+// the news passes never read; `ripen` reads the crowd, the crystals and
+// its own words, and `egain` leaves every ordinary walker ordinary
+// (energy floored at 0). So each walker ends the step as with the passes
+// one after another, to the bit.
+@compute @workgroup_size(256)
+fn ngesum(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let k = gid.x;
+    if (k >= P.n || !ordinary(k)) { return; }
+    let wk = walkers[k];
+    let i = cell(wk.x, wk.y);
+    ngather_k(k, i);
+    esum_k(k, i);
+}
+
+@compute @workgroup_size(256)
+fn nhgain(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let k = gid.x;
+    if (k >= P.n || !ordinary(k)) { return; }
+    let wk = walkers[k];
+    let i = cell(wk.x, wk.y);
+    nhear_k(k, i);
+    egain_k(k, i);
+}
+
+@compute @workgroup_size(256)
+fn nhgainr(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let k = gid.x;
+    if (k >= P.n || !ordinary(k)) { return; }
+    let wk = walkers[k];
+    let i = cell(wk.x, wk.y);
+    nhear_k(k, i);
+    egain_k(k, i);
+    ripen_k(k, wk);
 }
 
 // The slot a parent's child takes this tick: k xor one keyed mask, so each
@@ -5259,20 +5319,17 @@ fn roam_pick(cx: i32, cy: i32) -> u32 {
 // does. Until 11-17 it also ripened walkers toward condensing
 // (`condense`), aged the absorbed's words and sent condensed walkers off;
 // condensing and thickening were deleted (Reports/dead-ends.md).
-@compute @workgroup_size(256)
-fn ripen(@builtin(global_invocation_id) gid: vec3<u32>) {
-    let k = gid.x;
-    if (k >= P.n) { return; }
+// `ripen_k` is walker k's part, an ordinary walker's (`nhgainr` runs it
+// after the news and one body's gain).
+fn ripen_k(k: u32, wk: vec4<f32>) {
     if (P.roam == 0u) { return; }
     let wd = dense_word(k);
-    if (!ordinary(k)) { return; }
     // A condensed striker never leaves as a speck.
     if ((wd & DENSE_BIT) != 0u) { return; }
     // A breakaway (`roam`, 11-16, the CPU's specks) lands within
     // `roam_land` of its crystal or when it runs dry, or gives up after
     // `SPECK_TRIP` steps on its way (its low bits count them), and is
     // ordinary slime again.
-    let wk = walkers[k];
     let cx = i32(floor(wk.x)); let cy = i32(floor(wk.y));
     if ((wd & ROAM_BIT) != 0u) {
         let j = (wd >> ROAM_SHIFT) & 63u;
@@ -5296,6 +5353,13 @@ fn ripen(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (bj < 64u && unit(keyed(P.s_condense, S.t, 0x80000000u | bj)) < P.roam_share) {
         set_dense(k, ROAM_BIT | (bj << ROAM_SHIFT) | (wd & GRADE_BITS));
     }
+}
+
+@compute @workgroup_size(256)
+fn ripen(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let k = gid.x;
+    if (k >= P.n || P.roam == 0u || !ordinary(k)) { return; }
+    ripen_k(k, walkers[k]);
 }
 
 // Each cell's lump members' bite for the frame's reads (`bite_cell`, the
@@ -5664,6 +5728,9 @@ fn fire(@builtin(global_invocation_id) gid: vec3<u32>) {
     let heat = pget(PB_FA, i);
     // The fuel: plants, and the crust at `crust_fuel` (C2), eaten after.
     let pl = pget(PB_B, i);
+    // The plants this cell ends the tick with (`pcopy`'s first copy, done
+    // here: no fire thread reads the old block).
+    var pb = pl;
     var p = pl;
     if (P.crust_fuel > 0.0) { p = pl + P.crust_fuel * crust_of(i); }
     // Moisture and the chance (owner 11-14 19:18Z; `plants::fire_step`).
@@ -5677,8 +5744,8 @@ fn fire(@builtin(global_invocation_id) gid: vec3<u32>) {
     } else if (heat > 0.0) {
         let slow = 1.0 - pf(14u) * m;
         let eat = min(pf(5u) * heat * slow, p);
-        if (eat <= pl) { pset(PB_B, i, pl - eat); }
-        else { pset(PB_B, i, 0.0); crust_put(i, max(crust_of(i) - (eat - pl) / P.crust_fuel, 0.0)); }
+        if (eat <= pl) { pb = pl - eat; pset(PB_B, i, pb); }
+        else { pb = 0.0; pset(PB_B, i, 0.0); crust_put(i, max(crust_of(i) - (eat - pl) / P.crust_fuel, 0.0)); }
         ate = eat;
         let top = (1.0 - pf(15u) * m) * min(p / pf(48u), 1.0);
         if (p - eat < pf(7u)) { to = heat * pf(47u); }
@@ -5700,7 +5767,7 @@ fn fire(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
     pset(PB_FB, i, to);
     let ch = pget(PB_CHAR, i);
-    let clear = select(max(pget(PB_B, i) - pf(7u), 0.0) * pf(12u), 0.0, to > 0.0);
+    let clear = select(max(pb - pf(7u), 0.0) * pf(12u), 0.0, to > 0.0);
     pset(PB_CHAR, i, max(min(ch * pf(11u) + ate * pf(10u), 1.0) - clear, 0.0));
     // Gas ignites (`gas_burn`, C5; the CPU's `fire_tick`, after the char
     // as there): cloud over it (this tick's, in `germ_out`'s third block)
@@ -5728,6 +5795,7 @@ fn fire(@builtin(global_invocation_id) gid: vec3<u32>) {
     // 2026-11-24): the counter its card names. The alarm it lays above
     // scars the cell again only at the scar's slow gain.
     if (to > 0.0 && P.scar_burn != 0u) { atomicStore(&crater[P.w * P.h + i], 0u); }
+    pset(PB_A, i, pb);
 }
 
 // The key on the fire step that rolls a gas flash's catch (the CPU's
@@ -5749,6 +5817,17 @@ fn pcopy(@builtin(global_invocation_id) gid: vec3<u32>) {
     let i = gid.x;
     if (i >= P.w * P.h) { return; }
     pset(PB_A, i, pget(PB_B, i));
+    pset(PB_FA, i, pget(PB_FB, i));
+}
+
+// With fire on, `fire` copies the plants itself (it never reads block A)
+// and this copies only the fire, which `fire` reads round each cell so
+// cannot (2026-12-02, the performance thread: `pcopy` was 0.05 ms of a
+// 3.3 ms step on planet 11 on the GTX 1070).
+@compute @workgroup_size(256)
+fn pcopyf(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x;
+    if (i >= P.w * P.h) { return; }
     pset(PB_FA, i, pget(PB_FB, i));
 }
 
