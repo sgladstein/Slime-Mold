@@ -196,6 +196,7 @@ impl Playlog {
                 s += &format!("boss t={t:.1} formed kind={} cause={:?} grade={:.2} at={:.0},{:.0}\n", b.kind.name(), b.cause, b.grade, b.at.0, b.at.1);
             } else if g.world.ticks().saturating_sub(b.born) / every != g.world.ticks().saturating_sub(b.born + g.rules.tps as u64) / every {
                 let phase = match b.phase {
+                    _ if b.seed > 0 => "burrow",
                     BossPhase::Gather => "gather",
                     BossPhase::Hunt(_) => "hunt",
                     BossPhase::Go(_) => "go",
