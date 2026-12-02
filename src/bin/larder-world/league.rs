@@ -783,7 +783,7 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     // and the walkers the hunters' shells killed.
     let bodies = format!("{}/{}/{}/{}", count(|k| *k == Kind::Mortar), count(|k| *k == Kind::Sprayer), count(|k| *k == Kind::Hunter), g.hunter_killed);
     let line = format!(
-        "depth={} seed={} planet_seed={} tier={} pip={} how={how} ended={ended} won={} stars={stars} secs={end:.1} stall={stall:.0} origin={origin} killed={} turret_killed={} mortar_killed={} mould={} start_mould={start_mould} peak_mould={peak_mould} alive={} peak_alive={peak_alive} min_alive={} bought={bought} bank={:.0} income={:.0} pumped={:.0} harvested={:.0} lost_buildings={} pumps={} turrets={} walls={} lures={} bodies={} t_home={} t_out={} t_build={} t_back={} t_rush={} t_regroup={} t_burnt={} t_cool={} tools={tools} drops={drops} at150={} at300={} at600={} wall={:.0} marks={} fell={} fell_end={} bitten_end={} burned_end={} starfall_end={} blasted_end={} late={} stand={}:{}:{}:{}:{} rest={} waves={}/{}",
+        "depth={} seed={} planet_seed={} tier={} pip={} how={how} ended={ended} won={} stars={stars} secs={end:.1} stall={stall:.0} origin={origin} killed={} turret_killed={} mortar_killed={} mould={} start_mould={start_mould} peak_mould={peak_mould} alive={} peak_alive={peak_alive} min_alive={} bought={bought} bank={:.0} income={:.0} pumped={:.0} harvested={:.0} lost_buildings={} pumps={} turrets={} walls={} lures={} bodies={} t_home={} t_out={} t_build={} t_back={} t_rush={} t_regroup={} t_burnt={} t_cool={} tools={tools} drops={drops} at150={} at300={} at600={} wall={:.0} marks={} fell={} fell_end={} bitten_end={} burned_end={} starfall_end={} blasted_end={} late={} stand={}:{}:{}:{}:{} rest={} waves={}/{} heap={} peak_heap={}",
         r.depth,
         r.seed,
         l.seed,
@@ -838,7 +838,11 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         if how != "won" && g.mould <= 50 { strat::remnant(g) } else { "-".to_string() },
         // The waves sent, and of them the hunt's (`waves.rs`).
         g.waves.sent,
-        g.waves.hunted
+        g.waves.hunted,
+        // The process's live heap and its most, MB (`heap`): of a game's
+        // memory, what is the game's own and not the GPU driver's.
+        crate::heap::live() >> 20,
+        crate::heap::peak() >> 20
     );
     // The commander's postures (`Plan::think`), when it played.
     let line = if spec.contains("think=1") || spec.contains("think=2") { format!("{line} think={}", strat::thought()) } else { line };

@@ -1,5 +1,19 @@
 # Look and interface: state and brief
 
+## Mini-boss look thread (2026-12-02)
+
+Scott 12-02: the mini-bosses differ only by colour. A side thread
+("Improve the mini-boss look") works beside the behaviour thread ("Make
+mini-bosses behave differently", which owns `bosses.rs`). Survey, mock-up
+and plan: `Reports/miniboss-look-2026-12-02/` (PR #1064). Step 1, the
+tell (`LumpBody::tell`, `lump_tell` uniform after `view_spare2`,
+`TELL_DARK`/`TELL_DIM`/`TELL_RIM` in `view.wgsl`, `boss_tell` in the
+window's `main.rs`): from the game's clocks today (end of gather, a
+mortar's next throw), and from the behaviour thread's move bits once they
+land (bit 8 clear, bits 9-10 move 1 = tell, 11-15 progress). Next: a
+silhouette per kind as each new behaviour lands (pouncer first: move 2 in
+the air, height ~ sin(pi x progress) for a ground shadow), skins last.
+
 ## State (2026-11-28): one thread again
 
 From 11-28 the lane is **one thread** for the world look and the HUD (the

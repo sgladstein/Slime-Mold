@@ -4368,7 +4368,7 @@ fn squads_shoot_a_mini_boss_first() {
     // Its body's edge within the defend reach: the mini-boss first, slime
     // on the soldier or not.
     let close = at(r + 0.5 * g.rules.defend * sc);
-    let boss = Boss { lump: 0, born: 0, at: close, cause: BossCause::Staged, phase: BossPhase::Hunt(Some(0)), first: 300, members: 300, centre: close, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0 };
+    let boss = Boss { lump: 0, born: 0, at: close, cause: BossCause::Staged, phase: BossPhase::Hunt(Some(0)), first: 300, members: 300, centre: close, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0 };
     g.bosses.live.push(boss);
     for touching in [0, 2] {
         set(&mut g, touching);
@@ -5314,7 +5314,7 @@ fn late_against_a_big_army_the_mortar_comes_from_planet_2() {
         (g.rules.strikers.few, g.rules.strikers.full) = if big { (0.0, 1.0) } else { (100.0, 200.0) };
         g.peak = if late { g.mould * 10 } else { g.mould };
         let c = (g.soldiers[0].x, g.soldiers[0].y);
-        let b = Boss { lump: 0, born: 0, at: c, cause: BossCause::Crowd, phase: BossPhase::Gather, first: 0, members: 0, centre: c, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0 };
+        let b = Boss { lump: 0, born: 0, at: c, cause: BossCause::Crowd, phase: BossPhase::Gather, first: 0, members: 0, centre: c, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0 };
         (0..200).filter(|_| g.pick_kind(&b) == BossKind::Mortar).count()
     };
     let (early, small_squad, big) = (draws(false, true), draws(true, false), draws(true, true));
@@ -5338,7 +5338,7 @@ fn late_against_a_big_army_a_hunter_goes_round_to_a_building() {
         let at = (if c.0 < w as f32 / 2.0 { w as f32 - 20.0 } else { 20.0 }, if c.1 < h as f32 / 2.0 { h as f32 - 20.0 } else { 20.0 });
         g.buildings.push(Building { kind: Kind::Pump, at, hp: 100.0, max_hp: 100.0, built: 1.0, alive: true, on: true, working: false, crystal: None, ready: 0, touching: 0, aim: None, dense: 0, drew: 0.0, level: 1, home: (0.0, 0.0), door: false, next: 0, deck: None, loadout: None, gun: None, slot: None });
         let from = ((c.0 + at.0) / 2.0, (c.1 + at.1) / 2.0);
-        let mut b = Boss { lump: 0, born: 0, at: from, cause: BossCause::Crowd, phase: BossPhase::Hunt(None), first: 100, members: 100, centre: from, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0 };
+        let mut b = Boss { lump: 0, born: 0, at: from, cause: BossCause::Crowd, phase: BossPhase::Hunt(None), first: 100, members: 100, centre: from, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0 };
         let round = g.boss_late() && g.army_scale() >= 1.0;
         (round, if round { g.round_errand(&mut b, 0) } else { None }, at)
     };
@@ -5842,4 +5842,46 @@ fn a_big_slime_takes_an_unguarded_crystal_at_forty_cells_and_says_so() {
     assert!(g.ceiling.holding[1], "45 cells take it: {:?}", g.ceiling.cover);
     assert!(g.ceiling.now > before, "and its ceiling rises: {} from {before}", g.ceiling.now);
     assert_eq!(g.world.held, g.ceiling.holding, "the world hears it took it");
+}
+
+/// **The Pouncer** (`BossRules::pounce_every`, 2026-12-02, the owner's pick
+/// of the mini-boss behaviour doc): a hunter in reach of its prey crouches
+/// `crouch` seconds where it stands, then its whole body is thrown at where
+/// the prey stood and lands there; it hunts again after.
+#[test]
+fn a_pouncer_crouches_then_leaps_at_its_prey() {
+    let mut g = small(2);
+    g.rules.boss = BossRules { least: 1, gather: 1.0, life: 60.0, quorum: 0.0, kind: 1.0, stage: 400.0, crouch: 1.0, pounce_every: 8.0, ..BossRules::default() };
+    let tps = g.rules.tps as usize;
+    let w = &g.world;
+    let living: Vec<usize> = (0..w.walkers.len()).filter(|&k| w.lives(k)).collect();
+    let (x, y) = living.iter().fold((0.0, 0.0), |a, &k| (a.0 + w.walkers[k].0, a.1 + w.walkers[k].1));
+    let at = (x / living.len() as f32, y / living.len() as f32);
+    assert!(g.form_boss(at, 6.0, BossCause::Staged));
+    // The squad on clear ground 40 cells east of it (the race world's
+    // squad stands past a rock ridge, which a pounce will not cross).
+    for s in g.soldiers.iter_mut() {
+        (s.x, s.y) = (at.0 + 40.0, at.1);
+    }
+    let mut phases: Vec<(BossPhase, (f32, f32), u32)> = Vec::new();
+    for _ in 0..14 * tps {
+        g.step();
+        if let Some(b) = g.bosses.live.first().filter(|_| g.world.ticks().is_multiple_of(tps as u64)) {
+            phases.push((b.phase, b.centre, b.members));
+        }
+    }
+    for p in &phases {
+        eprintln!("{p:?}");
+    }
+    eprintln!("pounces {}", g.bosses.pounces);
+    let crouch = phases.iter().position(|p| matches!(p.0, BossPhase::Crouch(_))).expect("it crouched");
+    let leap = phases.iter().position(|p| matches!(p.0, BossPhase::Leap(..))).expect("it leapt");
+    assert!(leap > crouch, "the crouch comes first");
+    assert_eq!(g.bosses.pounces, 1, "one pounce in 14 s at one each 8 s from the first");
+    let BossPhase::Leap(to, _) = phases[leap].0 else { unreachable!() };
+    let from = phases[crouch].1;
+    let landed = phases.iter().skip(leap).find(|p| !matches!(p.0, BossPhase::Leap(..))).map(|p| p.1).expect("it landed");
+    let (d0, d1) = ((to.0 - from.0).hypot(to.1 - from.1), (to.0 - landed.0).hypot(to.1 - landed.1));
+    eprintln!("leapt {d0:.1} toward {to:?}; landed {d1:.1} from it");
+    assert!(d1 < 0.4 * d0, "it lands near where its prey stood: {d1:.1} of {d0:.1}");
 }

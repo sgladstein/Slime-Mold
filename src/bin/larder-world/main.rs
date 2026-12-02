@@ -206,13 +206,51 @@ fn kind_look(kind: u16) -> LumpLook {
     }
 }
 
+/// **A mini-boss's tell**, 0-1 (`LumpBody::tell`; the mini-boss look
+/// thread, 2026-12-02): the owner, 12-02, saw no difference between the
+/// kinds but their colour, and nothing on a body said what it would do
+/// next. From the game's own clocks, until the behaviour thread's phase
+/// bits replace them:
+/// - every kind, the last `TELL_GATHER` seconds of its gather (it clenches
+///   in place, then leaves to hunt or for its errand);
+/// - a sitting mortar, the last `TELL_LOB` seconds before each throw.
+///
+/// Once the game reports a body's move (the behaviour thread's word,
+/// 12-02: bit 8 clear, bits 9-10 the move, 1 the tell, bits 11-15 its
+/// progress 0-31), that is the tell, full by a third of the way in.
+fn boss_tell<W: slime_mould::mould::larder_world::World>(g: &Game<W>, b: &slime_mould::mould::larder_world::Boss, code: u16) -> f32 {
+    use slime_mould::mould::larder_world::{BossKind, BossPhase};
+    if code & 1 << 8 == 0 && (code >> 9) & 3 == 1 {
+        let p = ((code >> 11) & 31) as f32 / 31.0;
+        return (p * 3.0).min(1.0);
+    }
+    let tps = g.rules.tps as f32;
+    let now = g.world.ticks();
+    let ramp = |left: f32, span: f32| if left < 0.0 || left > span { 0.0 } else { let x = 1.0 - left / span; x * x * (3.0 - 2.0 * x) };
+    match b.phase {
+        BossPhase::Gather => ramp(g.rules.boss.gather - now.saturating_sub(b.born) as f32 / tps, TELL_GATHER),
+        BossPhase::Sit(_, last) if b.kind == BossKind::Mortar && last > 0 => ramp(g.rules.boss.lob_every - now.saturating_sub(last) as f32 / tps, TELL_LOB),
+        _ => 0.0,
+    }
+}
+/// The tell's length before a body leaves its gather, and before a
+/// mortar's throw, game seconds (the behaviour thread's roster: a 2-3 s
+/// tell, a mortar's 1 s swell).
+const TELL_GATHER: f32 = 2.5;
+const TELL_LOB: f32 = 1.2;
+
 /// A leech's take (bank food) at which its core is half the charge's cyan
 /// (`LumpBody::fill`, `take / (take + LEECH_HALF)`): a leech took about
 /// 280 in its first minute on planet 3 (mini-boss round 3), so a full one
 /// reads as two-thirds cyan, never all of it (that is a crystal's).
 const LEECH_HALF: f32 = 150.0;
+/// Every allocation counted (`heap`): a bot game's line says its heap.
+#[global_allocator]
+static ALLOC: heap::Counted = heap::Counted;
+
 mod args;
 mod autodetail;
+mod card_dish;
 mod blit;
 mod cursor;
 mod experiments;
@@ -222,7 +260,9 @@ mod ending;
 mod endless_shop;
 mod events;
 mod headless;
+mod heap;
 mod hints;
+mod field_notes;
 mod met;
 mod bench;
 mod hands;
@@ -1087,6 +1127,14 @@ struct App {
     star_hint: StarHint,
     /// First-sight hints for the slime's later threats (`hints.rs`).
     hints: hints::Hints,
+    /// Field notes' finds (`field_notes.rs`).
+    notes: field_notes::Notes,
+    /// Living card art (`card_dish`, 2026-12-01): the shop's dish, the
+    /// row it follows, and whether building it failed (then the cards
+    /// keep their icons for the session).
+    card_dish: Option<card_dish::CardDish>,
+    dish_row: Option<usize>,
+    dish_failed: bool,
     /// The broken mould (`Rules::broken`) told.
     broken_told: bool,
     /// Raids the HUD has told of (`Game::raids`).
@@ -1342,6 +1390,10 @@ impl App {
             drops_told: (0, 0),
             star_hint: StarHint::default(),
             hints: hints::Hints::default(),
+            notes: field_notes::Notes::default(),
+            card_dish: None,
+            dish_row: None,
+            dish_failed: false,
             broken_told: false,
             raids_told: 0,
             robbed_at: None,
@@ -1772,76 +1824,14 @@ impl App {
         self.live = live_cells(&game, &self.live);
         self.wall_mask = (0..codes.len()).map(|i| game.world.e.dish.wall.get(i).copied().unwrap_or(false)).collect();
         self.codes = codes;
+        // The tweaks file's body look for this slime (`body TIER`) over
+        // its own.
+        let body = who.as_deref().and_then(|w| self.tweaks.body_of(w)).and_then(slime_mould::world::view::SlimeLook::parse).unwrap_or(slime_mould::world::view::SlimeLook::of(core_tier));
         if let Some(v) = self.view.as_mut() {
-            v.set_world(&e.frame, size);
-            v.set_look(&e.look, &ground, &e.walkers, e.n);
-            v.set_alive(e.grows.then_some(&e.energy));
-            // The Sleeper's crust (Look B, 11-20): each walker's life word.
-            v.set_life(Some(&e.spec));
-            // The Grudge's scars (Look B, 11-20): the engine's damage memory.
-            v.set_scar(Some(&e.crater));
-            // Each walker's news of food (plan C8, 2026-11-14): a cut-off
-            // walker's speck amber while it leans, red once it bolts; the
-            // mould ashen by the share cut off. Only when the world withers
-            // (news is kept then).
-            let ws = &game.world.s;
-            v.set_news(e.withers.then_some((&e.news, &e.state)), ws.wither_lag, ws.panic_lean);
-            // The dense words, always where the world grows: a lump's
-            // members are marked in them (bits 25-27, the mini-bosses,
-            // 2026-11-16). The ripening's warmth (`ripe_at`) is 0 since
-            // condensing was deleted (11-17); the view's bronze reads bit
-            // 16, which nothing sets now.
-            let dense = e.grows;
-            v.set_dense(dense.then_some((&e.news, &e.state)), (e.dense_at / 4) as u32 + slime_mould::gpu::DENSE_HEAD as u32, 0);
-            // Plants, their fire and the char (11-14), from the same buffer.
-            v.set_plants(e.plants.then_some((&e.news, &e.state)), (e.plant_at / 4) as u32 + slime_mould::gpu::PLANT_HEAD as u32, e.dish.flora_of.unwrap_or(0) as u32);
-            // The crust (2026-11-17, the simulation-use plan's E1a), from
-            // the same buffer, when the world has one (`crust=1`).
-            v.set_crust((e.crust_at > 0).then_some((&e.news, &e.state)), (e.crust_at / 4) as u32);
-            // Set slime (E2b), from the block after the crust's set words.
-            v.set_setting((e.crust_at / 4) as u32 + e.cells + e.n);
-            // The Mind statuses on the slime they hold (Look A5,
-            // 2026-11-18): each slot's Mind word, after the gas's
-            // (`Engine::mind_words`), fading over a status's last 1.5 s.
-            let mind_at = (e.gas_at / 4) as u32 + slime_mould::gpu::GAS_SLOTS as u32 + e.n;
-            let fine_tps = game.rules.tps as f32 * game.world.fine_steps() as f32;
-            v.set_minds(Some((&e.news, &e.state)), mind_at, (1.5 * fine_tps).round() as u32);
-            // The slime's own look (Look B, 2026-11-19), by its tier, and a
-            // walker's pace in dish cells over the look's streak.
-            let pace = game.world.s.step / game.world.scale() * fine_tps;
-            // The tweaks file's body look for this slime (`body TIER`) over
-            // its own.
-            let body = who.as_deref().and_then(|w| self.tweaks.body_of(w)).and_then(slime_mould::world::view::SlimeLook::parse).unwrap_or(slime_mould::world::view::SlimeLook::of(core_tier));
-            v.set_slime_look(body, pace * slime_mould::world::view::STREAK_SECS);
-            // The veins (Look B, 11-28) while the streaming body sorts the
-            // slime into lanes (`stream`, Experiments), and only then.
-            v.set_veins(if game.world.s.stream > 0.0 && game.world.s.stream_lanes > 0.0 { 1.0 } else { 0.0 });
-            // The crystals as hexagons at screen resolution (the owner's
-            // playtest, 2026-11-14: "The crystals are pixelated").
-            let gems: Vec<((f32, f32), f32)> = game.world.crystals().iter().enumerate().map(|(i, c)| (c.0, game.world.crystal_r(i))).collect();
-            v.set_crystals(&gems, &e.dish.pile_of);
-            // Their charge live from the engine, so a crystal sinks, dims
-            // and greys where it is taken, and glows where it is being
-            // taken (the owner's playtest, 04:53Z: "harvesting crystals
-            // could look way better").
-            if !e.dish.pile_fill.is_empty() {
-                v.set_charge(Some((&e.charge, &e.dish.pile_fill)));
-            }
-            // The engine's alarm field, so a siren's call (and a shot's
-            // alarm) is the field itself spreading and fading (the art
-            // director, 11-14: not rings timed from the call); full at a
-            // siren's call. Drawn on the slime it reaches, as the slime's
-            // own colour (the look lane, 11-17; the `alarm_look=` key that
-            // scaled the old haze went with the haze).
-            v.set_alarm(Some([&e.germ[0], &e.germ[1]]), game.rules.build.siren_alarm);
-            // The prey trail (the scent thread's experiment), drawn when on.
-            v.set_prey(game.world.s.prey_life > 0.0, Some((&e.state, e.prey_fresh_steps(&game.world.s))));
+            wire_view(v, &game, &ground, body);
             if self.args.scent {
                 v.scent = true;
             }
-            // The body's walkers a cell, from the start's living walkers
-            // (the look's `body`; a growing world has ten slots a walker).
-            v.set_body_density(e.alive() as f32 / (size.0 * size.1) as f32);
             // On the larder, at zoom 4 or the whole map if that is closer
             // (the minimap shows the rest).
             self.camera = Camera::new(size, v.screen);
@@ -2404,6 +2394,23 @@ impl App {
         // First-sight hints (`hints.rs`); Options' Hints row turns them and
         // the Starfall one off.
         self.hints.update(g, self.window.is_some(), self.star_hint.show.is_some());
+        // Field notes (`field_notes.rs`): a combo seen for the first time on
+        // this PC pays its shop points into the run and says so where it
+        // happened.
+        if g.combos.counts().any(|(c, n)| n >= c.need()) {
+            let at = self.args.run.as_ref().filter(|r| !r.range).map(|r| field_notes::Where { run: self.run_file.as_deref().map_or(0, |f| runs::load(&runs::path_beside(f)).len() as u32 + 1), planet: r.depth, slime: title_case(r.level().tier.name()) });
+            for (c, spot, n) in self.notes.update(g, self.window.is_some(), at.as_ref()) {
+                let paid = match self.args.run.as_mut().filter(|r| !r.range) {
+                    Some(r) => {
+                        r.points += field_notes::FIND_PAY;
+                        format!(", +{} shop points", field_notes::FIND_PAY)
+                    }
+                    None => String::new(),
+                };
+                let (a, b) = c.cards();
+                self.hud.alert(&format!("New field note: {} ({b} and {a}), {n} {}{paid}", c.name(), c.unit()), Some(spot), theme::GOOD);
+            }
+        }
         if !self.hints.on {
             self.star_hint.show = None;
         }
@@ -2535,7 +2542,7 @@ impl App {
         l.bangs(&g.kit.bangs);
         l.puffs(&g.kit.puffs);
         // The gun cards' payloads (sound pass two, 2026-11-20).
-        l.pops(&g.rounds.pops);
+        l.pops(&g.rounds.pops, g.rounds.pops_gone);
         // The score: the planet's mood, the menus' own under a menu.
         l.mood = if self.menu.is_some() { slime_mould::sound::Mood::Menu } else { self.planet_mood };
         l.music = music_user();
@@ -2603,6 +2610,9 @@ impl App {
         }
         let t_step = Instant::now();
         self.step(dt);
+        if let Some(d) = self.card_dish.as_mut() {
+            d.tick(dt);
+        }
         let step_ms = t_step.elapsed().as_secs_f32() * 1e3;
         self.viewer_frame(dt);
         self.range_frame(dt);
@@ -2634,6 +2644,7 @@ impl App {
         (self.camera.x, self.camera.y) = (still.x, still.y);
         let (Some(p), Some(view)) = (&self.pixels, self.view.as_ref()) else { return };
         let mut canvas_pass = self.canvas_pass.as_mut();
+        let mut dish = self.card_dish.as_mut();
         let blit = self.blit.as_ref();
         // `render_with` takes the swap chain's next image before it calls
         // this and submits and presents after: the times either side.
@@ -2643,6 +2654,11 @@ impl App {
             let t_rec = Instant::now();
             rec.0 = (t_rec - t_render).as_secs_f32() * 1e3;
             view.record(enc, &camera, None);
+            // The shop card's live dish into the canvas's live rows, before
+            // the canvas draws it (living card art, 2026-12-01).
+            if let (Some(d), Some(target)) = (dish.as_mut(), canvas_pass.as_ref().and_then(|cp| cp.live_target())) {
+                d.record(enc, target);
+            }
             if let Some(cp) = canvas_pass.as_mut() {
                 cp.record(enc, &view.out, view.stride);
             }
@@ -2762,21 +2778,22 @@ impl App {
                     // Bit 3: out on its errand (not gathering), so its
                     // members' own density carries its look.
                     let held = if code & 8 != 0 { 1.0 } else { 0.0 };
-                    *l = LumpBody { at: b.centre, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held };
+                    let tell = if remain < 1.0 { 0.0 } else { boss_tell(g, b, code) };
+                    *l = LumpBody { at: b.centre, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell };
                 }
             }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its
             // strength its ripeness, its members' density carrying it.
             if let Some((l, at, ripe)) = g.fruit_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0 };
+                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0 };
                 }
             }
             // The last-stand heart (`stand.rs`, 2026-11-20): its own look,
             // its strength what is left of it.
             if let Some((l, at, left)) = g.heart_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0 };
+                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0 };
                 }
             }
             v.set_lumps(&lumps);
@@ -2828,6 +2845,7 @@ impl App {
                 v.minimap_off = true;
                 v.set_marks(&self.marks);
             }
+            self.card_dish_frame();
             return;
         }
         if let Some(mut c) = self.canvas.take() {
@@ -2853,6 +2871,77 @@ impl App {
         }
     }
 
+}
+
+/// Binds `v` to `game`'s world: its buffers, look, crystals and slime
+/// look (`body`). The window's view at each round's start, and the shop's
+/// card dish (`card_dish`, 2026-12-01) on its own small world.
+fn wire_view(v: &mut View, game: &Game<GpuWorld>, ground: &wgpu::Buffer, body: slime_mould::world::view::SlimeLook) {
+    let e = &game.world.e;
+    let size = (e.dish.w, e.dish.h);
+    v.set_world(&e.frame, size);
+    v.set_look(&e.look, ground, &e.walkers, e.n);
+    v.set_alive(e.grows.then_some(&e.energy));
+    // The Sleeper's crust (Look B, 11-20): each walker's life word.
+    v.set_life(Some(&e.spec));
+    // The Grudge's scars (Look B, 11-20): the engine's damage memory.
+    v.set_scar(Some(&e.crater));
+    // Each walker's news of food (plan C8, 2026-11-14): a cut-off
+    // walker's speck amber while it leans, red once it bolts; the
+    // mould ashen by the share cut off. Only when the world withers
+    // (news is kept then).
+    let ws = &game.world.s;
+    v.set_news(e.withers.then_some((&e.news, &e.state)), ws.wither_lag, ws.panic_lean);
+    // The dense words, always where the world grows: a lump's
+    // members are marked in them (bits 25-27, the mini-bosses,
+    // 2026-11-16). The ripening's warmth (`ripe_at`) is 0 since
+    // condensing was deleted (11-17); the view's bronze reads bit
+    // 16, which nothing sets now.
+    let dense = e.grows;
+    v.set_dense(dense.then_some((&e.news, &e.state)), (e.dense_at / 4) as u32 + slime_mould::gpu::DENSE_HEAD as u32, 0);
+    // Plants, their fire and the char (11-14), from the same buffer.
+    v.set_plants(e.plants.then_some((&e.news, &e.state)), (e.plant_at / 4) as u32 + slime_mould::gpu::PLANT_HEAD as u32, e.dish.flora_of.unwrap_or(0) as u32);
+    // The crust (2026-11-17, the simulation-use plan's E1a), from
+    // the same buffer, when the world has one (`crust=1`).
+    v.set_crust((e.crust_at > 0).then_some((&e.news, &e.state)), (e.crust_at / 4) as u32);
+    // Set slime (E2b), from the block after the crust's set words.
+    v.set_setting((e.crust_at / 4) as u32 + e.cells + e.n);
+    // The Mind statuses on the slime they hold (Look A5,
+    // 2026-11-18): each slot's Mind word, after the gas's
+    // (`Engine::mind_words`), fading over a status's last 1.5 s.
+    let mind_at = (e.gas_at / 4) as u32 + slime_mould::gpu::GAS_SLOTS as u32 + e.n;
+    let fine_tps = game.rules.tps as f32 * game.world.fine_steps() as f32;
+    v.set_minds(Some((&e.news, &e.state)), mind_at, (1.5 * fine_tps).round() as u32);
+    // The slime's own look (Look B, 2026-11-19), by its tier, and a
+    // walker's pace in dish cells over the look's streak.
+    let pace = game.world.s.step / game.world.scale() * fine_tps;
+    v.set_slime_look(body, pace * slime_mould::world::view::STREAK_SECS);
+    // The veins (Look B, 11-28) while the streaming body sorts the
+    // slime into lanes (`stream`, Experiments), and only then.
+    v.set_veins(if game.world.s.stream > 0.0 && game.world.s.stream_lanes > 0.0 { 1.0 } else { 0.0 });
+    // The crystals as hexagons at screen resolution (the owner's
+    // playtest, 2026-11-14: "The crystals are pixelated").
+    let gems: Vec<((f32, f32), f32)> = game.world.crystals().iter().enumerate().map(|(i, c)| (c.0, game.world.crystal_r(i))).collect();
+    v.set_crystals(&gems, &e.dish.pile_of);
+    // Their charge live from the engine, so a crystal sinks, dims
+    // and greys where it is taken, and glows where it is being
+    // taken (the owner's playtest, 04:53Z: "harvesting crystals
+    // could look way better").
+    if !e.dish.pile_fill.is_empty() {
+        v.set_charge(Some((&e.charge, &e.dish.pile_fill)));
+    }
+    // The engine's alarm field, so a siren's call (and a shot's
+    // alarm) is the field itself spreading and fading (the art
+    // director, 11-14: not rings timed from the call); full at a
+    // siren's call. Drawn on the slime it reaches, as the slime's
+    // own colour (the look lane, 11-17; the `alarm_look=` key that
+    // scaled the old haze went with the haze).
+    v.set_alarm(Some([&e.germ[0], &e.germ[1]]), game.rules.build.siren_alarm);
+    // The prey trail (the scent thread's experiment), drawn when on.
+    v.set_prey(game.world.s.prey_life > 0.0, Some((&e.state, e.prey_fresh_steps(&game.world.s))));
+    // The body's walkers a cell, from the start's living walkers
+    // (the look's `body`; a growing world has ten slots a walker).
+    v.set_body_density(e.alive() as f32 / (size.0 * size.1) as f32);
 }
 
 /// `cut=T,X,Y,R[,HOLD[,WIDTH]]` and `cutsquad=X,Y[,T[,N]]` (the slime-enemy
