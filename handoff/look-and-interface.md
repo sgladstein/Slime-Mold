@@ -87,6 +87,16 @@ the review: radial skins sized from the body's real extent (long bodies clip
 them); the droplet's `atomicMax` order by lump number; the burrower's rust
 stain reading like a bite; the pouncer's shadow cast away from the light,
 not toward the landing; a 1070 timing of `prep` with the larger `Lump`.
+Leap shadow, round two (12-02, branch `claude/project-thread-cjjggp-leap`,
+Scott 15:43Z: the disc "isn't even close"): `lump_cast` now casts the
+body's own shape (the member share, `lump_share_at`, sampled at the point
+up the light from each pixel) instead of a disc, soft by height
+(`LIFT_SOFT`, `LIFT_EDGE`); in the air the body is drawn on the line from
+its take-off to `BossPhase::Leap`'s point by progress, at its take-off
+radius (`App::lump_ground`; mid-flight the world's lump readout lagged at
+take-off and its members fell to ~10). Clips `leap-shadow-z6.mp4`,
+`leap-shadow-z11.mp4`. Next: the landing splash, the roller's arms and the
+whole-body burrow mound on the behaviour thread's new moves.
 
 ## State (2026-11-28): one thread again
 

@@ -2644,32 +2644,60 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
 }
 // **A mini-boss in the air** (`LumpBody::lift`, the mini-boss look thread,
 // 2026-12-02; the behaviour thread's pouncer leaps at its prey as one
-// body): its shadow on the ground, a soft disc of its radius cast away
-// from the light by its height (`LIFT_CAST` cells at the top of the leap),
-// paler and softer the higher it is, so the leap reads as off the ground,
-// not as a smear along it. Its members are where they are in the dish;
-// only the shadow and its rise (`LIFT_RISE`) say it is up.
+// body): its shadow on the ground is its own body's shape (its members'
+// share in the prepared cells, `lump_share_at`), moved away from the light
+// by its height and softened as it rises, so the shadow is the body's
+// outline and leaves its feet as it goes up. Its members are where they are
+// in the dish; only the shadow and its rise (`LIFT_RISE`) say it is up.
+// First cut (dropped 12-02, the owner's "not even close to looking
+// correct"): a soft disc of 0.85 its radius cast 12 cells or 1.1 radii
+// away. The disc did not match the body, which on film was a surge strung
+// along the ground, so it read as a dark blot beside it, not under it.
 fn lump_cast(x: f32, y: f32) -> f32 {
     if (P.n_lumps == 0u) { return 0.0; }
     let ld = normalize(LIGHT.xy);
+    // Height over ground to ground offset, from the light's slope.
+    let slope = length(LIGHT.xy) / max(LIGHT.z, 0.1);
     var sh = 0.0;
     for (var k = 0u; k < 4u; k++) {
         let lift = P.lump_lift[k];
         let r = P.lump_radius[k];
         if (lift <= 0.02 || r <= 0.0 || P.lumps[k].z < 0.5) { continue; }
-        // Cast by its own size as well: a body of 1,245 is some 27 cells
-        // across, and a fixed 12 cells left the shadow under it.
-        let c = P.lumps[k].xy - ld * max(LIFT_CAST, LIFT_CAST_R * r) * lift;
-        let d = length(vec2<f32>(x, y) - c) - 0.85 * r;
-        let soft = 0.5 / P.zoom + LIFT_SOFT * r * lift;
-        sh = max(sh, LIFT_SHADOW * (1.0 - 0.4 * lift) * (1.0 - smoothstep(-soft, soft, d)) * clamp(P.lump_fade[k], 0.0, 1.0));
+        // The body above this point of ground: toward the light by its
+        // height. Far from the body's footprint there is nothing to read.
+        let h = LIFT_HEIGHT * max(r, LIFT_HEIGHT_MIN) * lift * slope;
+        let q = vec2<f32>(x, y) + ld * h;
+        if (length(q - P.lumps[k].xy) > LIFT_REACH * r + 3.0) { continue; }
+        // Softer the higher it is: five reads on a cross `LIFT_SOFT` x the
+        // height wide (a penumbra grows with the gap).
+        let s = 0.5 / P.zoom + LIFT_SOFT * h;
+        let cov = 0.4 * lump_share_at(q.x, q.y) + 0.15 * (lump_share_at(q.x + s, q.y) + lump_share_at(q.x - s, q.y) + lump_share_at(q.x, q.y + s) + lump_share_at(q.x, q.y - s));
+        sh = max(sh, LIFT_SHADOW * (1.0 - 0.35 * lift) * smoothstep(LIFT_EDGE.x, LIFT_EDGE.y, cov) * clamp(P.lump_fade[k], 0.0, 1.0));
     }
     return sh;
 }
-const LIFT_CAST: f32 = 12.0;
-const LIFT_CAST_R: f32 = 1.1;
-const LIFT_SOFT: f32 = 0.35;
-const LIFT_SHADOW: f32 = 0.6;
+// A boss's members' share of the prepared cell at world point (x, y),
+// bilinear (`mat_at`'s `lump`, without the rest of the material).
+fn lump_share_at(x: f32, y: f32) -> f32 {
+    let f = fpos(x, y);
+    let ix = i32(floor(f.x)); let iy = i32(floor(f.y));
+    let tx = f.x - floor(f.x); let ty = f.y - floor(f.y);
+    let a = f32((mcell[ridx(ix, iy)].z >> 8u) & 255u);
+    let b = f32((mcell[ridx(ix + 1, iy)].z >> 8u) & 255u);
+    let c = f32((mcell[ridx(ix, iy + 1)].z >> 8u) & 255u);
+    let d = f32((mcell[ridx(ix + 1, iy + 1)].z >> 8u) & 255u);
+    return mix(mix(a, b, tx), mix(c, d, tx), ty) / 255.0;
+}
+// Its height at the top of the leap, in its radii (at least
+// `LIFT_HEIGHT_MIN` cells' worth), and how far round its centre its body
+// may lie (`lump_cast` reads nothing past it).
+const LIFT_HEIGHT: f32 = 0.9;
+const LIFT_HEIGHT_MIN: f32 = 8.0;
+const LIFT_REACH: f32 = 2.2;
+const LIFT_SOFT: f32 = 0.18;
+// The share over which the shadow's edge goes from none to full.
+const LIFT_EDGE: vec2<f32> = vec2<f32>(0.08, 0.45);
+const LIFT_SHADOW: f32 = 0.65;
 const LIFT_RISE: f32 = 1.5;
 // How much of the Sprawler's dash light a mini-boss's body takes away.
 const DASH_OFF_BOSS: f32 = 0.9;
