@@ -1,0 +1,38 @@
+# Mini-boss looks (2026-12-02)
+
+Scott, 12-02 00:21Z: in his play the mini-bosses differ only by colour; he
+asked for a thread on improving their look, beside the behaviour thread
+("Make mini-bosses behave differently").
+
+Page: https://claude.ai/artifact/176fBdTWVxP9C7jM564ZJy (copy `index.html`).
+
+**Why they look alike.** All six kinds are one drawing in `view.wgsl`
+(`lump_here`, `lump_mat`): a skin over the lump's member walkers by their
+share, a dome where they pack, a core light. A kind changes only
+`lump_skin` and `lump_core`; the pinwheel alone has a shape (engine arms).
+The behaviour thread found in his logs since 11-26 that none of 90 bosses
+bit a soldier and they crawl at 1-3 world units/s, so the body takes the
+shape of the slime it formed in and reads as a stain.
+
+**Mock-up** (`mockup.diff`, not merged; `film2.sh` films it): a beating
+nucleus at the lump centre, a skin pattern per look (plates, spiral ribs,
+rolling rings, veins, a pulse ring, a vent) as height and seam darkening,
+and a tell (2.5 s of every 8: albedo x0.45, membrane rim lit hot). Game
+time reaches the shader in `view_spare2`. Run 1795106014:2, greedy,
+`set=boss_kind=1 set=boss_first=15`, `boss_look=` each colour, zoom 10,
+0:30-0:37 every 0.5 s.
+
+Findings:
+- The tell reads at once at zoom 10. Faults to fix before it lands: its
+  rim shows cell steps on one side (rule 4), and stray members light as
+  small white rings.
+- Skins barely read: on a spread, packed body the core light washes them;
+  plates and veins show from zoom 12. A skin can't carry a kind alone.
+- What tells kinds apart at zoom 3 is silhouette and motion, which come
+  from the behaviour; the view shades that shape and lights the tell.
+
+Plan: 1 the tell (view only, on Enemy's phase bits), 2 a silhouette per
+kind with the behaviour thread (flight shadow for pouncer and shells,
+burrower under the gold, siphon tube with beads, herald's ring through the
+sheet, mortar vent), 3 skins at zoom 10+ last (bends rule 1, tied to the
+body's own clocks).
