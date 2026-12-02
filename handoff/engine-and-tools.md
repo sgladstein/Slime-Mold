@@ -348,6 +348,19 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   Drills for it run with a 30 s horizon and REPS=3 (`repeats.py` for the
   signal check). Audit of every learner's label:
   https://claude.ai/artifact/W7PXUBnA1f5V1fkw7mfMKZ.
+  **Falling back and kiting (12-02, drill kite1 on 8a876089, 27 moments
+  of steps 5-8 Hard seeds 21-23 at 60/120/180 s, 30 s branches,
+  `obs/8a876089-kite1/` on curve-out):** the fall back (forced, or the
+  commander's "losing soldiers fast") walks every soldier home and
+  stands; `edge` only re-plans walks (`edge::plan` returns at `NEAR` of
+  the goal), so slime that follows the squad home meets it standing. On
+  a 5:18 Hard 60 s save it lost 8 of 9 in 20 s. Squad health lost by
+  +30 s, in soldiers, mean of 27: plan 2.76, fallback 3.88 (worse than
+  the plan 18 moments to 5, p 0.011), fallback with `kite=0.7` 2.65
+  (better than plain fallback 19 to 2, p < 0.001; seconds in reach 16.9
+  against 21.0, at the 0.8 line), plan with `kite=0.7` 2.34 (better
+  than the plan 12 to 6, p 0.24, reach unchanged), `kite=0.5` no help
+  to either. Curve arm `kite7` (`kite=0.7`) is the whole-game check.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
