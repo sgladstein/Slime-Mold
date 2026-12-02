@@ -107,6 +107,16 @@ under it. The Wrecker (`BossKind::Wrecker`, kind bits 7) is
 and lit pits (`boss_skin` case 9). The Roller's arms are not in the
 walkers yet (zoom 9 film, 29.5-35.5 s: dapples, no spokes); asked the
 behaviour thread to pack them, else draw turning spokes in its skin.
+Underground, round two (12-02, branch `claude/project-thread-cjjggp-under`,
+Scott 19:02Z: the heaved-earth slab "doesn't look like it goes
+underground at all"): `bury_ground` (after `lump_mat`, both composite
+paths) draws a buried body's cells as the ground's own colour
+(`gcol x BURY_TURNED`), dry, with the ground's detail and plants shown
+(`vis` 1, `body` 0); the prep pass drops its height from the film's
+(`hcell` second half x (1 - buried)), so no slime film or goo is drawn
+there, and keeps `BURY_MOUND` 0.3 of it in the land's. Faint cracks
+(`BURY_CRACK` 0.35) close in. It sinks as a dark hole in the sheet and
+crosses open ground as a faint churned patch.
 
 ## State (2026-11-28): one thread again
 
