@@ -1610,9 +1610,21 @@ impl App {
         }
         // The box: its squad on the line, what its slime does to you, a
         // wiped squad never ends it, and the dummy does not bite.
+        // Since the review (2026-12-02) it hurts as a run's planet at its
+        // curve place does (a run's soldier health and the curve's bite),
+        // with the armory's upgrades on the squad, so a shop's range tests
+        // the squad as it will land.
         if let Some(b) = &boxed {
+            (rules.hp, rules.drain) = slime_mould::mould::run::bite_at(b.curve);
+            if let Some(r) = &a.range {
+                r.upgrades(&mut rules);
+            }
             rules.squad = b.squad as usize;
             rules.wipe_ends = 0.0;
+            // Its base sits on the firing line: slime there ate the bank
+            // (about 234 food a second, the review 2026-12-02), so a long
+            // session with the squad down could run it dry and end the box.
+            rules.steal = 0.0;
             for &(k, v) in slime_mould::mould::run::does_to_you(b.tier).rules {
                 rules.set(k, v);
             }
@@ -1726,8 +1738,11 @@ impl App {
             // A run lands with the gun it carries, upgraded (`Run::armed`).
             game.apply(Cmd::Arm(0, Some(r.armed())));
         } else if let Some(r) = &a.range {
-            // The range: the armory's gun as it is.
-            game.apply(Cmd::Arm(0, Some(r.carried())));
+            // The range: the squads' loadout's gun with the upgrades, as a
+            // run lands with it (the review, 2026-12-02: it armed the
+            // edited loadout's bare gun, `carried`, so a shop's range left
+            // Longer barrels and Faster trigger out).
+            game.apply(Cmd::Arm(0, Some(r.armed())));
         }
         // A run's tools, gun cards and turret deck (`Game::kit_out`): the
         // cards it bought (`Run::gun`), the range's the ones put in at its
@@ -1849,6 +1864,7 @@ impl App {
             v.set_body_density(e.alive() as f32 / (size.0 * size.1) as f32);
             // On the larder, at zoom 4 or the whole map if that is closer
             // (the minimap shows the rest).
+            let was = self.camera;
             self.camera = Camera::new(size, v.screen);
             // The HUD's insets before it has drawn, so the larder opens in
             // the middle of the band above the bottom panels, not under
@@ -1858,6 +1874,11 @@ impl App {
             let z = self.camera.fit().max(4.0);
             self.camera.zoom_to(z, self.camera.to_screen(self.camera.centre()));
             self.camera.centre_on(game.larder);
+            // The same box again (F5, F7, a refill): the player's own zoom
+            // and pan stay (the review, 2026-12-02: each Trial re-framed it).
+            if self.range_box.as_ref().is_some_and(|rb| rb.keeps_view()) && was.world == self.camera.world && was.screen == self.camera.screen {
+                self.camera = was;
+            }
         }
         self.ground = Some(ground);
         (self.ground_at, self.ground_walls, self.ground_cost) = (0.0, 0, (0, 0.0, 0.0, 0.0));

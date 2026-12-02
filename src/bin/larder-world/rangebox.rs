@@ -36,37 +36,24 @@ pub(super) const TRIAL: f32 = 20.0;
 /// Seconds the over-time charts show while no Trial runs.
 const WINDOW: usize = 30;
 
-/// The fused shots' inks, as the shop's gun row frames them
-/// (`world::start::shop::SHOT_INKS`, the owner's pick B, 2026-11-24): a
-/// shot keeps its colour from the bench to the range.
-const SHOT_INKS: [Rgba; 4] = [[96, 190, 255, 255], [255, 126, 182, 255], [182, 156, 255, 255], [150, 214, 120, 255]];
-/// A bullet with no cast (a plain gun's).
-const PLAIN_INK: Rgba = [200, 206, 214, 255];
-/// The other causes: a cast's burst white-hot, fire ember, turrets steel.
-const BURST_INK: Rgba = [255, 226, 160, 255];
-const FIRE_INK: Rgba = [255, 128, 48, 255];
-const TURRET_INK: Rgba = [120, 170, 200, 255];
+/// The shots' and causes' inks are the meter's (`world::ui::shots`), one
+/// set for the panel and the Shots page (the review, 2026-12-02: strikes
+/// were blue in the panel's cause bar and grey everywhere else): each fused
+/// shot keeps its colour from the shop's gun row (the owner's pick B,
+/// 2026-11-24), a cast's burst white-hot, fire ember, turrets steel.
+use slime_mould::world::ui::{shot_ink as cast_ink, CAUSE_INKS};
+const BURST_INK: Rgba = CAUSE_INKS[1];
+const FIRE_INK: Rgba = CAUSE_INKS[2];
+const TURRET_INK: Rgba = CAUSE_INKS[3];
 /// The pinned A, everywhere.
 const PIN_INK: Rgba = [150, 156, 164, 150];
 
 type Rgba = [u8; 4];
 
-/// A cast slot's ink (0 plain).
-fn cast_ink(c: usize) -> Rgba {
-    if c == 0 {
-        PLAIN_INK
-    } else {
-        SHOT_INKS[(c - 1) % SHOT_INKS.len()]
-    }
-}
-
 fn cause_ink(c: Cause) -> Rgba {
     match c {
-        Cause::Strike => SHOT_INKS[0],
-        Cause::Burst => BURST_INK,
-        Cause::Fire => FIRE_INK,
-        Cause::Turret => TURRET_INK,
         Cause::Other => theme::FAINT,
+        c => CAUSE_INKS[c as usize],
     }
 }
 
@@ -109,6 +96,13 @@ enum Hit {
     Shop,
 }
 
+/// Why a Trial ended before its 20 seconds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Early {
+    Cleared,
+    SquadDown,
+}
+
 /// A pinned result: its tally and what it was.
 #[derive(Clone)]
 pub(super) struct Pinned {
@@ -134,6 +128,12 @@ pub(super) struct RangeBox {
     scroll: f32,
     status: String,
     status_secs: f32,
+    /// How the Trial on screen ended early: the box cleared, or the squad
+    /// down (the review, 2026-12-02: any end said "cleared", and a dead
+    /// squad got no word while a Trial ran on with no shooter).
+    early: Option<Early>,
+    /// The squad's fall was told outside a Trial (once until it stands).
+    down_told: bool,
 }
 
 impl RangeBox {
@@ -157,6 +157,8 @@ impl RangeBox {
                 scroll: o.scroll,
                 status: o.status,
                 status_secs: o.status_secs,
+                early: None,
+                down_told: false,
             },
             None => RangeBox {
                 spec,
@@ -173,6 +175,8 @@ impl RangeBox {
                 scroll: 0.0,
                 status: String::new(),
                 status_secs: 0.0,
+                early: None,
+                down_told: false,
             },
         }
     }
@@ -181,20 +185,41 @@ impl RangeBox {
     /// result is up; a Trial ends at `TRIAL` seconds.
     pub(super) fn saw<W: World>(&mut self, g: &Game<W>) {
         if self.trial == Trial::Done {
+            self.tally.rebase(g);
             return;
         }
         self.tally.observe(g);
         // A Trial ends at 20 s, or sooner when the squad kills the last of
-        // the slime (the game ends on `MouldWiped`; its time is the result).
-        if self.trial == Trial::Running && (self.tally.secs >= TRIAL || g.end.is_some()) {
+        // the slime (the game ends on `MouldWiped`; its time is the result)
+        // or the last soldier falls (the time it held).
+        let down = !g.soldiers.iter().any(|s| s.alive);
+        if self.trial == Trial::Running && (self.tally.secs >= TRIAL || g.end.is_some() || down) {
             self.trial = Trial::Done;
             self.pause_due = true;
+            self.early = if self.tally.secs >= TRIAL {
+                None
+            } else if matches!(g.end, Some(slime_mould::mould::larder::End::MouldWiped(_))) {
+                Some(Early::Cleared)
+            } else if down {
+                Some(Early::SquadDown)
+            } else {
+                None
+            };
         }
+        if !down {
+            self.down_told = false;
+        }
+    }
+
+    /// The box is the one on screen again (not a new layout), so the
+    /// camera stays where the player left it.
+    pub(super) fn keeps_view(&self) -> bool {
+        !self.fit_due
     }
 
     /// The Trial killed the whole box before its 20 s were up.
     fn cleared(&self) -> bool {
-        self.tally.secs < TRIAL - 0.5
+        self.early == Some(Early::Cleared)
     }
 
     fn say(&mut self, text: impl Into<String>) {
@@ -244,7 +269,7 @@ pub(super) fn cast_name(casts: &[rounds::Cast], c: usize) -> String {
 
 /// The burst kills that are cast slot `c`'s: each payload's goes to the
 /// first slot that casts it.
-fn burst_of_slot(casts: &[rounds::Cast], bursts: &[(rounds::Card, u32)], c: usize) -> u32 {
+pub(super) fn burst_of_slot(casts: &[rounds::Cast], bursts: &[(rounds::Card, u32)], c: usize) -> u32 {
     let Some(cast) = c.checked_sub(1).and_then(|i| casts.get(i)) else { return 0 };
     let first = casts.iter().position(|k| k.payload == cast.payload) == Some(c - 1);
     if !first {
@@ -289,12 +314,18 @@ impl App {
         rb.status_secs = (rb.status_secs - dt).max(0.0);
         if rb.pause_due {
             rb.pause_due = false;
-            if rb.cleared() {
-                rb.say(format!("Box cleared in {:.1} s. F6 pins it as A; F5 runs it again", rb.tally.secs));
-            } else {
-                rb.say("Trial done. F6 pins it as A; F5 runs it again");
+            match rb.early {
+                Some(Early::Cleared) => rb.say(format!("Box cleared in {:.1} s. F6 pins it as A; F5 runs it again", rb.tally.secs)),
+                Some(Early::SquadDown) => rb.say(format!("Squad down at {:.1} s. F6 pins it as A; F5 runs it again", rb.tally.secs)),
+                None => rb.say("Trial done. F6 pins it as A; F5 runs it again"),
             }
             self.paused = true;
+        }
+        // The squad down outside a Trial: said once.
+        let down = self.game.as_ref().is_some_and(|g| !g.soldiers.iter().any(|s| s.alive));
+        if down && rb.trial == Trial::Off && !rb.down_told {
+            rb.down_told = true;
+            rb.say("Your squad is down: F7 lays a fresh box, B buys soldiers");
         }
         // Played on past a Trial's result: the numbers roll on.
         if rb.trial == Trial::Done && !self.paused {
@@ -303,9 +334,13 @@ impl App {
         // The squad killed every walker: the game has ended (`MouldWiped`)
         // and would show its end card. The box fills again instead, as F7
         // does, once a Trial's result is off the screen.
-        let ended = self.game.as_ref().and_then(|g| g.end.map(|_| g.time()));
-        if let Some(t) = ended.filter(|_| rb.trial != Trial::Done) {
-            rb.say(format!("Box cleared at {t:.0} s: a fresh one"));
+        let ended = self.game.as_ref().and_then(|g| g.end.map(|e| (e, g.time())));
+        if let Some((e, t)) = ended.filter(|_| rb.trial != Trial::Done) {
+            if matches!(e, slime_mould::mould::larder::End::MouldWiped(_)) {
+                rb.say(format!("Box cleared at {t:.0} s: a fresh one"));
+            } else {
+                rb.say(format!("The box ended at {t:.0} s: a fresh one"));
+            }
             let spec = rb.spec;
             self.range_set(spec, false);
         }
@@ -323,6 +358,20 @@ impl App {
             if let Some(rb) = self.range_box.as_mut() {
                 rb.say(format!("The box did not start: {e}"));
             }
+        }
+    }
+
+    /// The gear changed (the armory closed): a fresh box on it, the pin
+    /// kept, and a word of what the squad now carries.
+    pub(super) fn range_fresh(&mut self, spec: Spec) {
+        self.range_set(spec, false);
+        let what = self.range.as_ref().map(|r| {
+            let cards: Vec<String> = r.squad_cards().iter().map(|c| c.title()).collect();
+            let gun = draw::capital(&r.armed().title());
+            if cards.is_empty() { format!("{gun}, no cards: plain shots") } else { format!("{gun}: {}", cards.join(", ")) }
+        });
+        if let (Some(rb), Some(w)) = (self.range_box.as_mut(), what) {
+            rb.say(format!("New gear, a fresh box. {w}"));
         }
     }
 
@@ -382,19 +431,25 @@ impl App {
 
     fn range_pin(&mut self) {
         let gun = self.game.as_ref().map(|g| g.gun(0).title()).unwrap_or_default();
+        // A names its cards too (the review, 2026-12-02: "A" could not
+        // say which card set it was).
+        let cards: Vec<String> = self.range.as_ref().map(|r| r.squad_cards().iter().map(|c| c.title()).collect()).unwrap_or_default();
         let Some(rb) = self.range_box.as_mut() else { return };
         if rb.tally.secs < 1.0 {
             rb.say("Nothing to pin yet");
             return;
         }
-        let label = format!("{}, {}", draw::capital(&gun), rb.label());
+        let gear = if cards.is_empty() { draw::capital(&gun) } else { format!("{} + {}", draw::capital(&gun), cards.join(", ")) };
+        let label = format!("{gear}; {}", rb.label());
         rb.pin = Some(Pinned { tally: rb.tally.clone(), label });
         rb.say(if rb.trial == Trial::Done { "Pinned as A" } else { "Pinned as A (a running count; a Trial compares like with like)" });
     }
 
     /// F5 Trial, F6 Pin, F7 Reset. True if the range took the key.
     pub(super) fn range_key(&mut self, code: KeyCode) -> bool {
-        if self.range_box.is_none() || self.armory {
+        // Not under the pause menu (the review, 2026-12-02: F5 restarted
+        // the box and ran a Trial hidden behind it).
+        if self.range_box.is_none() || self.armory || self.hud.menu_open() {
             return false;
         }
         match code {
@@ -560,6 +615,7 @@ impl App {
         let state = match rb.trial {
             Trial::Running => format!("Trial: {:.0} of {TRIAL:.0} s", t.secs.min(TRIAL)),
             Trial::Done if rb.cleared() => format!("Trial result: box cleared in {:.1} s{}", t.secs, if paused { " (P plays on)" } else { "" }),
+            Trial::Done if rb.early == Some(Early::SquadDown) => format!("Trial result: squad down at {:.1} s{}", t.secs, if paused { " (P plays on)" } else { "" }),
             Trial::Done => format!("Trial result, {TRIAL:.0} s{}", if paused { " (paused: P plays on)" } else { "" }),
             _ => format!("Live, {:.0} s since the box started", t.secs),
         };
@@ -576,12 +632,14 @@ impl App {
         yy += 20.0 * u;
         // Headline tiles.
         let rate = |t: &FightTally| if rb.trial == Trial::Off { t.rate(5) } else { t.mean_rate() };
-        let hit_rate = |t: &FightTally| if t.fired() == 0 { 0.0 } else { 100.0 * t.hits() as f32 / t.fired() as f32 };
+        let hit_rate = |t: &FightTally| tally::hits_each(t.hits(), t.fired());
         let tiles: [(&str, String, Option<String>); 5] = [
-            ("Kills a second", short(f64::from(rate(t))), a.map(|a| short(f64::from(a.mean_rate())))),
+            // Outside a Trial the last 5 seconds, so say so: A's is always
+            // its Trial's whole mean (the review, 2026-12-02).
+            (if rb.trial == Trial::Off { "Kills a second, last 5 s" } else { "Kills a second" }, short(f64::from(rate(t))), a.map(|a| short(f64::from(a.mean_rate())))),
             ("Kills", short(t.total() as f64), a.map(|a| short(a.total() as f64))),
             ("Shots", short(f64::from(t.fired())), a.map(|a| short(f64::from(a.fired())))),
-            ("Hit rate", format!("{:.0}%", hit_rate(t)), a.map(|a| format!("{:.0}%", hit_rate(a)))),
+            ("Hits a shot", hit_rate(t), a.map(hit_rate)),
             ("Health lost", short(f64::from(t.hp_lost)), a.map(|a| short(f64::from(a.hp_lost)))),
         ];
         let th = 50.0 * u;
@@ -626,9 +684,16 @@ impl App {
             v.push((s.kills[Cause::Other as usize] as f32, theme::FAINT));
             v
         };
-        let mut cols: Vec<Vec<(f32, Rgba)>> = shown.iter().map(|s| col(s)).collect();
+        // The rolling window's newest second sits under "now": fewer than
+        // its 30 seconds are padded on the left (the review, 2026-12-02:
+        // they filled from the left under a "30 s ago ... now" axis). A
+        // Trial's 20 seconds fill from 0 s.
+        let lead = if rb.trial == Trial::Off { n - shown.len() } else { 0 };
+        let mut cols: Vec<Vec<(f32, Rgba)>> = vec![Vec::new(); lead];
+        cols.extend(shown.iter().map(|s| col(s)));
         cols.resize(n, Vec::new());
-        let ghost: Vec<Option<f32>> = (0..n).map(|k| a.and_then(|a| a.seconds.get(from + k)).map(|s| s.total() as f32)).collect();
+        let second_at = |k: usize| (from + k).checked_sub(lead);
+        let ghost: Vec<Option<f32>> = (0..n).map(|k| a.and_then(|a| second_at(k).and_then(|i| a.seconds.get(i))).map(|s| s.total() as f32)).collect();
         let most = shown.iter().map(|s| s.total() as f32).chain(ghost.iter().flatten().copied()).fold(1.0, f32::max);
         if let Some(r) = frame(c, &mut yy, "Kills a second", &format!("most {}", short(f64::from(most)))) {
             bars(c, r, &cols, &ghost, most, u);
@@ -656,7 +721,7 @@ impl App {
             let mut cols = Vec::new();
             let mut ghost = Vec::new();
             for b in 0..KILL_BINS {
-                cols.push(vec![(t.per_hit[tally::STRIKES][b] as f32, SHOT_INKS[0])]);
+                cols.push(vec![(t.per_hit[tally::STRIKES][b] as f32, CAUSE_INKS[0])]);
                 cols.push(vec![(t.per_hit[tally::BURSTS][b] as f32, BURST_INK)]);
                 ghost.push(a.map(|a| a.per_hit[tally::STRIKES][b] as f32));
                 ghost.push(a.map(|a| a.per_hit[tally::BURSTS][b] as f32));
@@ -681,11 +746,12 @@ impl App {
         }
         // 5. Slime at the squad, a second at a time.
         let near: Vec<Vec<(f32, Rgba)>> = {
-            let mut v: Vec<_> = shown.iter().map(|s| vec![(s.near as f32, theme::BAD)]).collect();
+            let mut v: Vec<_> = vec![Vec::new(); lead];
+            v.extend(shown.iter().map(|s| vec![(s.near as f32, theme::BAD)]));
             v.resize(n, Vec::new());
             v
         };
-        let ghost: Vec<Option<f32>> = (0..n).map(|k| a.and_then(|a| a.seconds.get(from + k)).map(|s| s.near as f32)).collect();
+        let ghost: Vec<Option<f32>> = (0..n).map(|k| a.and_then(|a| second_at(k).and_then(|i| a.seconds.get(i))).map(|s| s.near as f32)).collect();
         let most = shown.iter().map(|s| s.near as f32).chain(ghost.iter().flatten().copied()).fold(1.0, f32::max);
         if let Some(r) = frame(c, &mut yy, "Slime at the squad", &format!("walkers within {:.0} cells; most {}", tally::NEAR, short(f64::from(most)))) {
             bars(c, r, &near, &ghost, most, u);
@@ -716,7 +782,7 @@ impl App {
         let slots: Vec<usize> = (0..CASTS).filter(|&k| t.casts[k].fired > 0 || a.is_some_and(|a| a.casts[k].fired > 0)).collect();
         let row_h = 17.0 * u;
         let cols_x = [0.0, 0.40, 0.53, 0.64, 0.76, 0.88];
-        let head = ["Fused shot", "Shots", "Hit", "Kills", "Bursts", "Flight"];
+        let head = ["Fused shot", "Shots", "Hits each", "Kills", "Bursts", "Flight"];
         if shows(yy, row_h) && !slots.is_empty() {
             for (k, hd) in head.iter().enumerate() {
                 c.text(Weight::SemiBold, 10.0 * u, (inner + cols_x[k] * iw, yy + 12.0 * u), Align::Left, hd, theme::MUTED);
@@ -731,7 +797,7 @@ impl App {
                 let cells = [
                     cast_name(&casts, k),
                     short(f64::from(ct.fired)),
-                    format!("{:.0}%", 100.0 * ct.hit_share()),
+                    tally::hits_each(ct.hits, ct.fired),
                     short(ct.kills as f64),
                     short(f64::from(burst_of_slot(&casts, &burst_total, k))),
                     format!("{:.0}", ct.mean_flight()),
@@ -794,6 +860,67 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The review's fixes to the box (2026-12-02): a shop's range lands
+    /// the squad with the run's upgrades and the planet's soldier health;
+    /// F5 and F7 wait while the pause menu is up; F5 keeps the player's
+    /// camera on the same box; the armory closed with nothing changed keeps
+    /// the numbers, and with new gear lays a fresh box on it.
+    #[test]
+    fn the_box_lands_the_runs_squad_and_keeps_the_players_view() {
+        use slime_mould::mould::run::{ITEMS, SOLDIER_HP};
+        let Some((device, queue)) = super::super::bench::gpu() else { return };
+        let mut r = Run::new(9);
+        r.restock();
+        for key in ["range", "rate", "hp"] {
+            let i = ITEMS.iter().position(|it| it.key == key).unwrap();
+            r.owned[i] = 2;
+        }
+        let trial = r.shop_trial();
+        let spec = Spec { dist: 20.0, ..Spec::default() };
+        let args = Args { squads: true, seed: spec.seed, scale: 2, walkers: 5000, range: Some(trial.clone()), range_box: Some(spec), ..Default::default() };
+        let mut app = super::super::bench::offscreen(args, (1280, 720), &device, &queue).unwrap();
+        app.range = Some(trial.clone());
+        let g = app.game.as_ref().unwrap();
+        assert_eq!(g.rules.hp, SOLDIER_HP * 1.5, "a run's soldier, two health levels on");
+        assert_eq!(g.gun(0), r.armed(), "the gun the squad lands with, upgrades on");
+        assert!(g.gun(0).range > r.carried().range);
+        // F5 under the pause menu: nothing.
+        app.prepare();
+        app.hud.show_shots();
+        assert!(!app.range_key(KeyCode::F5) && app.range_box.as_ref().unwrap().trial == Trial::Off, "F5 under the menu");
+        for _ in 0..2 {
+            app.hud.key(KeyCode::Escape, true, false, &mut app.camera);
+        }
+        assert!(!app.hud.menu_open(), "Esc closed the menu");
+        app.paused = false;
+        // The player's zoom and pan survive F5 on the same box.
+        app.prepare();
+        app.camera.zoom_to(app.camera.zoom * 1.5, app.camera.to_screen(app.camera.centre()));
+        app.camera.centre_on((40.0, 30.0));
+        let view = (app.camera.zoom, app.camera.x, app.camera.y);
+        assert!(app.range_key(KeyCode::F5));
+        app.prepare();
+        assert_eq!((app.camera.zoom, app.camera.x, app.camera.y), view, "F5 kept the view");
+        assert_eq!(app.range_box.as_ref().unwrap().trial, Trial::Running);
+        // A few steps, then the armory opened and closed unchanged: the
+        // Trial and its count stay.
+        app.step_box(30);
+        let shots = app.range_box.as_ref().unwrap().tally.fired();
+        assert!(shots > 0, "the squad fired");
+        app.close_armory();
+        let rb = app.range_box.as_ref().unwrap();
+        assert_eq!((rb.trial, rb.tally.fired()), (Trial::Running, shots), "nothing changed, nothing lost");
+        // New gear (a card in): a fresh box with it.
+        let mut more = trial.clone();
+        let offer = more.shop().iter().find(|x| matches!(x.pick, slime_mould::mould::run::Pick::Offer(_))).map(|x| x.pick).unwrap();
+        assert!(more.pick(offer));
+        app.range = Some(more.clone());
+        app.close_armory();
+        let rb = app.range_box.as_ref().unwrap();
+        assert_eq!((rb.trial, rb.tally.fired()), (Trial::Off, 0), "a fresh box");
+        assert_eq!(app.args.range.as_ref(), Some(&more));
+    }
 
     /// The box starts with its squad on the line and its slime, the tally
     /// counts what the squad kills, a Trial stops at 20 s on its result and

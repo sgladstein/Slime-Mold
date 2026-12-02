@@ -1461,6 +1461,10 @@ fn a_planet_left_mid_game_carries_on() {
     let g = back.game.as_ref().unwrap();
     assert_eq!((g.time(), g.mould, g.alive(), g.bank), (t, mould, alive, bank));
     assert!(!planet.exists(), "a save is read once");
+    // The Shots meter counts from the resume, not from a fresh landing
+    // (the review, 2026-12-02: the save's kills showed as Other).
+    let m = back.run_tally.as_ref().unwrap();
+    assert_eq!((m.t0, m.total(), m.fired()), (t, 0, 0), "the meter starts where the planet carries on");
     // The loaded game saves the bytes it was read from.
     assert!(back.game.as_mut().unwrap().save(&tag).unwrap() == left, "the resumed game saves the same bytes");
     // The play time came back with the run, and a paused planet adds none.
@@ -1478,6 +1482,46 @@ fn a_planet_left_mid_game_carries_on() {
     other.run.as_mut().unwrap().depth = 2;
     other.menu_event(StartEvent::Run).unwrap();
     assert!(other.in_menu() && !planet.exists(), "a save of another planet is dropped");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// **The gun range leaves a run's planet save be** (the review,
+/// 2026-12-02; needs a GPU): a run left mid-planet, then the main menu's
+/// gun range and its box, then the box's Main menu: `planet.sav` is still
+/// there for Back to the run.
+#[test]
+fn the_gun_range_keeps_a_runs_planet_save() {
+    use slime_mould::world::start::StartEvent;
+    let Some((device, queue)) = gpu() else { return };
+    let dir = std::env::temp_dir().join(format!("larder-range-sav-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let base = run_base();
+    let mut a = base.clone();
+    a.run = Some(Run::new(1));
+    let mut app = offscreen(a, (1280, 720), &device, &queue).unwrap();
+    app.base = Some((base.clone(), true));
+    app.run_file = Some(dir.join("run.txt"));
+    app.run = app.args.run.clone();
+    app.parked = Some(start_menu(&base));
+    while app.game.as_ref().unwrap().time() < 5.0 {
+        app.step(1.0 / 15.0);
+    }
+    app.save_run();
+    app.game.as_mut().unwrap().finish_step();
+    app.hud_event(HudEvent::Menu(MenuItem::MainMenu)).unwrap();
+    let planet = dir.join("planet.sav");
+    assert!(planet.exists(), "left mid-planet");
+    app.menu_event(StartEvent::Range).unwrap();
+    app.menu_event(StartEvent::NextLevel).unwrap();
+    assert!(app.range_box.is_some(), "in the box");
+    for _ in 0..10 {
+        app.step(1.0 / 15.0);
+    }
+    app.hud_event(HudEvent::Menu(MenuItem::Restart)).unwrap();
+    assert!(planet.exists(), "the box's Restart kept the run's planet");
+    app.hud_event(HudEvent::Menu(MenuItem::MainMenu)).unwrap();
+    assert!(planet.exists(), "the box's Main menu kept the run's planet");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1890,8 +1934,10 @@ fn the_gun_range_builds_a_gun_and_plays_it() {
     assert!(!app.in_menu() && !app.armory && !app.paused);
     assert_eq!(app.view.as_ref().map(|v| v.minimap), minimap, "the minimap as it was");
     let g = app.game.as_ref().unwrap();
-    assert!(g.time() >= t, "the same round: {} then {t}", g.time());
-    assert!((0..g.squads.len()).all(|q| g.gun(q).kind == GunKind::Long));
+    // New gear lays a fresh box on it (the review, 2026-12-02: the
+    // upgrades reach its rules, and the numbers start fair).
+    assert!(g.time() < t, "a fresh box: {} after {t}", g.time());
+    assert!(g.soldiers.iter().all(|s| g.gun(s.squad as usize).kind == GunKind::Long), "every soldier's squad carries it");
     assert_eq!(g.rounds.cards_of(g, 0), r.gun(), "the cards came along");
     // Restart keeps the range's gun.
     app.start().unwrap();

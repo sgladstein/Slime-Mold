@@ -47,6 +47,9 @@ pub struct EndShots {
     pub per: f32,
     /// Seconds the planet ran.
     pub length: f32,
+    /// The planet's clock when counting began: 0 from the landing, later
+    /// for a planet carried on from its save (the chart's tip adds it).
+    pub from: f32,
     /// Kills by cause, `CAUSE_NAMES` in order.
     pub causes: [u64; 5],
     /// A table a squad that fired.
@@ -67,8 +70,9 @@ pub struct ShotsRow {
     pub name: String,
     pub ink: Rgba,
     pub fired: u32,
-    /// Hits a bullet fired, 0 to 1 (a piercing bullet's each).
-    pub hit: f32,
+    /// Slime hits (a piercing bullet's each, each split piece's).
+    pub hits: u32,
+    /// Its strikes' kills and its bursts'.
     pub kills: u64,
     /// Mean dish cells flown to a hit.
     pub flight: f32,
@@ -236,7 +240,7 @@ impl Hud {
             }
             let col = Rect::new(x, plot.y, cw, plot.h);
             if self.hover.is_some_and(|p| col.contains(p)) {
-                let t = i as f32 * sh.per;
+                let t = sh.from + i as f32 * sh.per;
                 *tip = Some(format!("{}: {:.1} kills a second", clock(t), v.iter().sum::<f32>()));
             }
         }
@@ -278,9 +282,9 @@ fn shots_table(q: &ShotsSquad, b: Rect, c: &mut Canvas, s: f32) {
     c.text_fit(Weight::SemiBold, 14.0 * s, (b.x + 14.0 * s, b.y + 19.0 * s), Align::Left, &q.name, b.w - 28.0 * s, TEXT);
     let cols = [b.right() - 168.0 * s, b.right() - 116.0 * s, b.right() - 62.0 * s, b.right() - 14.0 * s];
     let hb = Rect::new(b.x, b.y + 22.0 * s, b.w, b.h);
-    let mut y = head(hb, &["Shot", "Shots", "Hit", "Kills", "Flown"], &cols, c, s);
+    let mut y = head(hb, &["Shot", "Shots", "Hits each", "Kills", "Flown"], &cols, c, s);
     for x in &q.rows {
-        let vals = [(grouped_u(u64::from(x.fired)), TEXT, false), (format!("{:.0}%", 100.0 * x.hit), TEXT, false), (grouped_u(x.kills), TEXT, true), (if x.hit > 0.0 { format!("{:.0}", x.flight) } else { "-".into() }, MUTED, false)];
+        let vals = [(grouped_u(u64::from(x.fired)), TEXT, false), (crate::mould::larder_world::tally::hits_each(x.hits, x.fired), TEXT, false), (grouped_u(x.kills), TEXT, true), (if x.hits > 0 { format!("{:.0}", x.flight) } else { "-".into() }, MUTED, false)];
         row(hb, y, Some(x.ink), &x.name, &vals, &cols, c, s);
         y += ROW_H * s;
     }

@@ -271,6 +271,9 @@ pub(super) fn key_card(squads: bool) -> Vec<(String, String)> {
             ("Esc".into(), "Cancel placing, or the menu".into()),
             ("F1 or ?".into(), "The key card".into()),
             ("Ctrl + / Ctrl -".into(), "Bigger or smaller UI and text (saved)".into()),
+            // The gun range's own keys (the review, 2026-12-02: the card
+            // did not list them), one line so the list keeps its pages.
+            ("F5 / F6 / F7".into(), "Gun range: a 20 s Trial; pin it as A; a fresh box".into()),
         ];
         let tools = at(&more, "Building and tools");
         let mut more = more;
@@ -2075,6 +2078,18 @@ impl App {
         }
         self.paused = false;
         let Some(r) = self.range.clone() else { return };
+        // The box (the review, 2026-12-02): nothing changed, nothing lost,
+        // the Trial or result on screen stays; changed gear lays a fresh
+        // box, so the upgrades reach its rules too and the numbers that
+        // follow are a fair start.
+        if let Some(spec) = self.range_box.as_ref().map(|rb| rb.spec) {
+            if self.args.range.as_ref() == Some(&r) {
+                return;
+            }
+            self.args.range = Some(r);
+            self.range_fresh(spec);
+            return;
+        }
         if let Some(g) = self.game.as_mut() {
             let mut rr = RoundRules { budget: r.budget(), ..RoundRules::default() };
             r.round_rules(&mut rr);

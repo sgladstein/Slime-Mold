@@ -729,14 +729,24 @@ again ([report](../../Reports/gun-range-box-2026-12-01/README.md)). A
 run's shop opens the same box with "Try in the gun range": the planet
 ahead's slime, toughness and ground (`Spec::ahead`), the run's gear, and an
 armory of only that shop's offers, free on a copy that is never kept
-(`Run::shop_trial`); Back to the shop returns to it as it was. Design
+(`Run::shop_trial`); Back to the shop returns to it as it was. Since the
+review of 2026-12-02 ([doc](https://claude.ai/artifact/2FY4QqfZrWQ4FDQjDKDKuT))
+the box lands the squad as a planet would: the squads' loadout (the copy
+opens on it), the armory's upgrades (`Run::upgrades`) and gun as armed,
+a run's soldier health and the curve's bite (`run::bite_at`), and no
+food lost at its base; every gun on the copy's shelf is free. A Trial also
+ends when the squad falls, the armory closed unchanged keeps the numbers,
+F5 and F7 keep the camera on the same box and wait under the pause menu,
+and the panel and meter print hits a shot (Pierce and Split hit more than
+once). `FightTally` starts again from where the game's counters run back
+(a new `Rounds` mid-planet) and rebases while a result is up. Design
 doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
 
 **The run's live meter** (2026-12-01, the same design, agreed 21:01Z):
 every planet of a run keeps a `FightTally` from its landing (the window's
 `run_tally`), and the pause menu's Shots page and the end card's Shots tab
 show it (`ui/shots.rs`, filled by `draw::end_shots`): a lead sentence, five
-numbers (walkers killed, kills a second on average, shots, hit share,
+numbers (walkers killed, kills a second on average, shots, hits a shot,
 soldiers' worth of health lost), kills a second over the planet stacked by
 cause (bullet strikes, bursts, fire, turrets, other), kills by cause as one
 bar, and a table a squad of each fused shot its loadout fires (shots, hit

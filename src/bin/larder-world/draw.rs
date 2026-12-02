@@ -4,7 +4,7 @@
 
 use super::*;
 use slime_mould::mould::larder_world::{Got, Paid};
-use slime_mould::mould::larder_world::tally::FightTally;
+use slime_mould::mould::larder_world::tally::{self, FightTally};
 use slime_mould::world::ui::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, EndShots, Ending, FoodPanel, ShotsRow, ShotsSquad, SquadFact, ECO_DRAIN, ECO_PUMP, ECO_REST};
 
 /// The look's ground field from the game's world: rock, wet and agar from
@@ -620,9 +620,9 @@ pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
     let top = (0..5).max_by_key(|&k| causes[k]).filter(|&k| causes[k] > 0);
     let lead = match top {
         Some(k) => format!(
-            "{} shots, {:.0}% of them hits; {} walkers killed, {:.0}% by {}.",
+            "{} shots, {} hits each; {} walkers killed, {:.0}% by {}.",
             grouped(fired as usize),
-            100.0 * hits as f32 / fired.max(1) as f32,
+            tally::hits_each(hits, fired),
             grouped(total as usize),
             100.0 * causes[k] as f32 / total.max(1) as f32,
             slime_mould::world::ui::CAUSE_NAMES[k].to_lowercase()
@@ -630,14 +630,22 @@ pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
         None if fired > 0 => format!("{} shots and nothing killed yet.", grouped(fired as usize)),
         None => "No shots yet.".to_string(),
     };
+    // A planet carried on from its save counts from there.
+    let lead = if t.t0 >= 1.0 { format!("Since you carried on at {}: {lead}", clock(t.t0)) } else { lead };
     let hp = g.rules.hp.max(1.0);
     let kpis = vec![
         (grouped(total as usize), "walkers killed".to_string()),
         (format!("{:.1}", t.mean_rate()), "kills a second, on average".to_string()),
         (grouped(fired as usize), "shots fired".to_string()),
-        (format!("{:.0}%", 100.0 * hits as f32 / fired.max(1) as f32), "of shots hit slime".to_string()),
+        (tally::hits_each(hits, fired), "hits a shot (pierce and split hit more than once)".to_string()),
         (format!("{:.1}", t.hp_lost / hp), "soldiers' worth of health lost".to_string()),
     ];
+    // A shot's kills are its strikes' and its bursts' (the review,
+    // 2026-12-02: strikes alone made a Blast shot look weak). Bursts are
+    // counted by payload over the planet, so each payload's go to the
+    // first squad and slot that casts it, as the gun range's panel credits
+    // them within one gun.
+    let mut credited: Vec<slime_mould::mould::rounds::Card> = Vec::new();
     let squads = t
         .squads
         .iter()
@@ -645,16 +653,18 @@ pub(super) fn end_shots(t: &FightTally, g: &Game<GpuWorld>) -> EndShots {
         .filter(|(_, sq)| sq.iter().any(|c| c.fired > 0))
         .map(|(q, sq)| {
             let casts = g.rounds.casts_of(g, q);
+            let bursts: Vec<(slime_mould::mould::rounds::Card, u32)> = t.bursts.iter().filter(|(p, _)| !credited.contains(p)).map(|&(p, k)| (p, u32::try_from(k).unwrap_or(u32::MAX))).collect();
+            credited.extend(casts.iter().map(|c| c.payload));
             let rows = sq
                 .iter()
                 .enumerate()
                 .filter(|(_, c)| c.fired > 0 || c.kills > 0)
-                .map(|(c, x)| ShotsRow { name: super::rangebox::cast_name(&casts, c), ink: slime_mould::world::ui::shot_ink(c), fired: x.fired, hit: x.hit_share(), kills: x.kills, flight: x.mean_flight() })
+                .map(|(c, x)| ShotsRow { name: super::rangebox::cast_name(&casts, c), ink: slime_mould::world::ui::shot_ink(c), fired: x.fired, hits: x.hits, kills: x.kills + u64::from(super::rangebox::burst_of_slot(&casts, &bursts, c)), flight: x.mean_flight() })
                 .collect();
             ShotsSquad { name: format!("Squad {} · {}", q + 1, capital(&g.gun(q).title())), rows }
         })
         .collect();
-    EndShots { lead, kpis, rate, per: per as f32, length: secs as f32, causes, squads }
+    EndShots { lead, kpis, rate, per: per as f32, length: secs as f32, from: t.t0, causes, squads }
 }
 
 /// A count with its thousands set off ("12,630").

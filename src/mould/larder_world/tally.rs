@@ -131,7 +131,23 @@ pub struct CastTally {
     pub flight: f64,
 }
 
+/// Hits a shot fired, as the panel and the meter print it: "0.93", "2.7"
+/// (the review, 2026-12-02: as a percent it read 141% for Pierce and 258%
+/// for Split, whose bullets hit more than once).
+pub fn hits_each(hits: u32, fired: u32) -> String {
+    let v = if fired == 0 { 0.0 } else { hits as f32 / fired as f32 };
+    if v >= 9.95 {
+        format!("{v:.0}")
+    } else if v >= 2.0 {
+        format!("{v:.1}")
+    } else {
+        format!("{v:.2}")
+    }
+}
+
 impl CastTally {
+    /// Hits a shot fired: a piercing bullet's every hit and each split
+    /// piece's count, so above 1 for those cards.
     pub fn hit_share(&self) -> f32 {
         if self.fired == 0 {
             0.0
@@ -190,6 +206,20 @@ impl Last {
     fn of<W: World>(g: &Game<W>) -> Last {
         let r = &g.rounds;
         Last { killed: g.killed, fire_killed: g.fire_killed, turret_killed: g.turret_killed, rounds_killed: r.killed, rounds_burned: r.burned, held_own: r.held_own, gassed: r.gassed, flung: r.flung }
+    }
+
+    /// Some counter is below `before`'s: the game's were replaced (a new
+    /// card set, `g.rounds = Rounds::new(..)`, or a saved game read in),
+    /// and a difference would wrap.
+    fn behind(&self, before: &Last) -> bool {
+        self.killed < before.killed
+            || self.fire_killed < before.fire_killed
+            || self.turret_killed < before.turret_killed
+            || self.rounds_killed < before.rounds_killed
+            || self.rounds_burned < before.rounds_burned
+            || self.held_own < before.held_own
+            || self.gassed < before.gassed
+            || self.flung < before.flung
     }
 }
 
@@ -329,9 +359,26 @@ impl FightTally {
     }
 
     /// Takes in the step just run. Call it after every step.
+    /// Takes `g`'s counters as the new starting point without counting
+    /// the steps since the last observe: the gun range while a Trial's
+    /// result is up (the review, 2026-12-02: the step the window finished
+    /// after the pause, diffed later, put its strike kills in Other).
+    pub fn rebase<W: World>(&mut self, g: &Game<W>) {
+        self.last = Last::of(g);
+        self.pops_done = g.rounds.pops.len();
+        self.hp = g.soldiers.iter().map(|s| s.hp.max(0.0)).collect();
+    }
+
     pub fn observe<W: World>(&mut self, g: &Game<W>) {
         let since = g.time() - self.t0;
         let now = Last::of(g);
+        // The game's counters ran backwards (its card set replaced
+        // mid-planet, H off a run): start again from here rather than wrap
+        // (the review, 2026-12-02: Burst kills read 4,294,967,296).
+        if now.behind(&self.last) || g.rounds.pops.len() < self.pops_done {
+            self.rebase(g);
+            return;
+        }
         let last = std::mem::replace(&mut self.last, now);
         let sc = g.world.scale().max(1e-6);
         // Strikes: each leg that hit slime. With flying bullets the legs
@@ -504,5 +551,40 @@ mod tests {
         let hit_flights: u32 = t.flight[FlightEnd::Hit as usize].iter().sum();
         assert_eq!(hit_flights, t.hits());
         assert_eq!(t.per_hit[STRIKES].iter().sum::<u32>(), t.hits());
+    }
+
+    /// The game's counters replaced mid-fight (H off a run puts in a new
+    /// `Rounds`; the review, 2026-12-02): the tally starts again from there
+    /// instead of wrapping, and goes on adding up.
+    #[test]
+    fn the_tally_starts_again_when_the_games_counters_run_back() {
+        let mut w = BigDish::new(race_params(2, 2, 3000));
+        w.threads = 1;
+        let mut g = Game::new(w, Rules::default(), 2);
+        for _ in 0..30 {
+            g.step();
+        }
+        let blast = || crate::mould::rounds::Rounds::new(vec![Card::Blast], crate::mould::rounds::RoundRules::default());
+        g.rounds = blast();
+        g.with_rounds(|rd, g| rd.arm(g));
+        g.bank = 1.0e9;
+        for k in 0..g.soldiers.len() {
+            g.apply(Cmd::Order(k, Order::Attack));
+        }
+        let mut t = FightTally::new(&g);
+        for _ in 0..450 {
+            g.step();
+            t.observe(&g);
+        }
+        let before = t.total();
+        assert!(before > 0 && g.rounds.killed > 0, "the Blast killed");
+        g.rounds = blast();
+        g.with_rounds(|rd, g| rd.arm(g));
+        for _ in 0..120 {
+            g.step();
+            t.observe(&g);
+        }
+        assert!(t.total() >= before && t.total() < before + 1_000_000, "no wrap: {} after {before}", t.total());
+        assert!(t.kills.iter().all(|&k| k < 1_000_000), "{:?}", t.kills);
     }
 }

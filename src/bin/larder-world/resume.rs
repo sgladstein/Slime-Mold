@@ -408,7 +408,7 @@ impl App {
         }
         let Some(p) = self.planet_file() else { return };
         if !self.planet_open() {
-            self.drop_planet();
+            self.drop_planet_here();
             return;
         }
         let Some(tag) = self.planet_tag() else { return };
@@ -449,6 +449,17 @@ impl App {
     }
 
     /// Removes `planet.sav`, if there is one.
+    /// `drop_planet` only when the game on screen is the run's planet
+    /// (`planet_tag`): leaving the gun range, a sandbox or a mission said
+    /// nothing about the run's planet, and dropped its save (the review,
+    /// 2026-12-02: a run left mid-planet, then the gun range's Main menu,
+    /// Quit or Restart, and Back to the run landed the planet fresh).
+    pub(super) fn drop_planet_here(&mut self) {
+        if self.planet_tag().is_some() {
+            self.drop_planet();
+        }
+    }
+
     pub(super) fn drop_planet(&mut self) {
         // An autosave being written would put it back.
         self.settle_saves();
@@ -522,6 +533,12 @@ impl App {
         let fresh = self.game.take().ok_or("load: no planet landed")?;
         let Game { world, .. } = fresh;
         self.game = Some(Game::from_save(&game, tag, world)?);
+        // The Shots meter counts from here: its counters were taken on the
+        // fresh game `start` built (the review, 2026-12-02: everything
+        // before the save showed as Other kills in the first second).
+        if self.run_tally.is_some() {
+            self.run_tally = self.game.as_ref().map(slime_mould::mould::larder_world::tally::FightTally::new);
+        }
         self.mission = mission;
         self.mission_sec = mission_sec;
         Ok(())
