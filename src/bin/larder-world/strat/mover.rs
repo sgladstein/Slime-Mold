@@ -19,8 +19,13 @@
 //!
 //! 12-01, held out by game on 354 drill moments: it beat the plan as is on
 //! 180 moments and lost 116, and the best fixed move 180 to 139 (a first
-//! fit, one ridge a move on the whole view, lost to the plan on 40). On in
-//! the run plan (`mover=0.01`); the capped curve's `nomover` arm measures it.
+//! fit, one ridge a move on the whole view, lost to the plan on 40). But in
+//! whole games it lost the squad: the capped curve (8b88a6d6, steps 5-12,
+//! seeds 1-3, 600 s) wiped it in 53 of 61 games with `mover=0.01` against
+//! 27 of 61 without, killing more slime on the way (slime left 32% against
+//! 43% on steps 5-8). The drill scores one move and then the plan's play;
+//! in a game it moves again every 10 s, into states the drill never saw.
+//! Off in the run plan; curve arm `mover`.
 
 use super::view;
 use super::*;
