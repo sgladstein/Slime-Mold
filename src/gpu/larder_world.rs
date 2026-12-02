@@ -6306,5 +6306,36 @@ mod tests {
         assert_eq!(over1, 0, "{over1} spores left over the wall");
         assert_eq!(worst, 0, "{worst} spores over a wall later");
     }
-}
 
+    /// **A siphon grows on what it steals** (`BossRules::siphon_grow`,
+    /// the owner 12-02 15:43Z): food taken into a leech buds as new
+    /// walkers round it, taken into its body (`World::spawn_at`, GPU only).
+    #[test]
+    fn a_siphon_grows_on_what_it_steals() {
+        use crate::mould::larder_world::{BossCause, BossKind, BossRules};
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 4_000);
+        let s = race_settings(seed, scale, walkers);
+        let boss = BossRules { every: 0.0, first: 0.0, least: 1, gather: 1.0, life: 120.0, quorum: 0.0, kind: BossKind::Leech as u8 as f32, siphon_grow: 0.5, ..BossRules::default() };
+        let mut g = Game::new(GpuWorld::new(&device, &queue, s, scale), Rules { boss, ..Rules::default() }, seed);
+        while g.time() < 20.0 {
+            g.step();
+        }
+        let home = g.world.crystals()[0].0;
+        assert!(g.form_boss(home, 4.0, BossCause::Staged));
+        let tps = g.rules.tps as usize;
+        for _ in 0..2 * tps {
+            g.step();
+        }
+        let first = g.bosses.live[0].members;
+        // As if a pump's pay went into it: 200 food, 100 walkers' worth.
+        g.bosses.live[0].stolen += 200.0;
+        for _ in 0..3 * tps {
+            g.step();
+        }
+        let b = g.bosses.live[0];
+        eprintln!("siphon: {first} members, then {} after 200 food (fed {:.0})", b.members, b.fed);
+        assert!(b.fed >= 199.0, "it grew on all it took: fed {:.0}", b.fed);
+        assert!(b.members > first + 40, "it grew: {first} -> {}", b.members);
+    }
+}

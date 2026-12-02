@@ -951,6 +951,25 @@ the doc's order" (card 00:28Z):
    rises at `BURROW_MOST` on bare ground is judged broken against its
    first count (by design); a slower seed in the open (6 u/s there)
    might want a longer `BURROW_MOST` or judging against its seed.
+8. **Scott's notes, 12-02 15:43Z** (in the look thread; card 15:49Z: the
+   base-wrecker is a new seventh kind). Built on this branch: whole-body
+   Burrower (`burrow_hold` 1, `BURIED_ARMOUR`, no errand, `Game::splash`
+   on rising, `BURROW_MOST` 15); Pouncer `band_clear` before a leap,
+   landing splash (`LAND_FLING`), hop out after `LAND_STAY` 2 s
+   (`Boss::hop`, `Boss::landed`), `pounce_every` 6; Roller wind-up with
+   `pull` (arms lean `PIN_LEAN` x |pull|: none before), `roll_for` 4;
+   Siphon `siphon_grow` (`World::spawn_at` + `grow_lump_most`, GPU only,
+   cap `SIPHON_GROW_MOST` 3, `Boss::fed`), `siphon_shy` (`Game::shy_of`),
+   goals and `goal_holds` skip guarded pumps; Herald `herald_shy`;
+   `BossKind::Wrecker` = 7 (`kinds[6]`, `boss_wrecker`, `wreck` 0.08,
+   `Game::wreck`, viewer row). Open: the look thread draws the leap, the
+   buried mound, arms and the Wrecker's look; his point 8 (arms and
+   tendrils that read in the body); the siege mortar he floated (point 7).
+   Rigs: planet-1 run 1795038793:1 greedy `boss_first=15 boss_every=30
+   boss_grade_lo=0.6 boss_front=30 boss_front_crowd=0.5` with boss_kind
+   1/2/3 (+`boss_burrow=3`)/6; siphon and wrecker on run 1795106014:1
+   `hand=pumps boss_first=40 boss_every=25 boss_siphon=30` (soldiers
+   guard both pumps there: `boss_siphon_shy=-1` shows growth).
 
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
