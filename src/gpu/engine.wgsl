@@ -1209,7 +1209,15 @@ const WIND_LEAD: f32 = 12.0;
 fn sense_at(x: f32, y: f32, a: f32, so: f32, sso: f32, sp: u32, gw: f32, sw: f32) -> f32 {
     let c = cos(a); let s = sin(a);
     let i = cell(x + c * so, y + s * so);
+    // Timing only (`SENSE_CUT` 7 to 12, never merged): each leaves out one
+    // part of the reading.
+    if (SENSE_CUT == 11u) {
+        if (i == NONE || agar[i] == 0u) { return -1.0e6; }
+    } else if (SENSE_CUT == 7u) {
+        if (i == NONE || agar[i] == 0u || deep_shut(i)) { return -1.0e6; }
+    } else {
     if (i == NONE || agar[i] == 0u || deep_shut(i) || crater_shut(i)) { return -1.0e6; }
+    }
     // **The wind carries the crystals' scent** (2026-12-01, the thread
     // "Make every slime grow when left alone"; it pushed every step before,
     // and the Sprawler crept off its crystals and starved alone on every
@@ -1221,7 +1229,11 @@ fn sense_at(x: f32, y: f32, a: f32, so: f32, sso: f32, sp: u32, gw: f32, sw: f32
     // (run seed 1796057740, planet 2: off its home crystal by 1:00).
     let wx = -P.wind_x * WIND_LEAD; let wy = -P.wind_y * WIND_LEAD;
     // `sw` is 1, or more for a hungry walker (`hunger_scent`); x 1 is exact.
-    var v = trail_at(i, sp) + sw * scent_at(x + c * sso + wx, y + s * sso + wy);
+    var tv = 0.0;
+    if (SENSE_CUT != 10u) { tv = trail_at(i, sp); }
+    var sv = 0.0;
+    if (SENSE_CUT != 9u) { sv = scent_at(x + c * sso + wx, y + s * sso + wy); }
+    var v = tv + sw * sv;
     // Grazing: fresh grass smells good (the CPU's `graze_weight`, the
     // walker's species' own with `per`).
     if (gw != 0.0) { v += gw * grass[i]; }
@@ -1229,9 +1241,14 @@ fn sense_at(x: f32, y: f32, a: f32, so: f32, sso: f32, sp: u32, gw: f32, sw: f32
     // under 0 it flees one.
     // The scar beside it (`scar_weight`), summed with the alarm first as
     // the CPU's `sense` sums them.
+    if (SENSE_CUT == 8u) {
+    } else if (SENSE_CUT == 7u) {
+        if (alarms()) { v += P.alarm_w * alarm_at(i); }
+    } else {
     if (scars()) { v += P.alarm_w * alarm_at(i) + P.scar_w * scar_at(i); } else if (alarms()) { v += P.alarm_w * alarm_at(i); }
+    }
     // The crust (`crust_weight`), last as on the CPU.
-    if (P.crust_w != 0.0) { v += P.crust_w * crust_of(i); }
+    if (P.crust_w != 0.0 && SENSE_CUT != 7u && SENSE_CUT != 12u) { v += P.crust_w * crust_of(i); }
     return v;
 }
 
