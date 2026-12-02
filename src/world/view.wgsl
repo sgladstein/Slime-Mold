@@ -101,6 +101,10 @@ struct V {
     // How far under the slime each one is, 0-1 (`LumpBody::bury`): a
     // burrower's seed diving through the sheet (`lump_mat`).
     lump_bury: vec4<f32>,
+    // The way each one rushes, a unit vector (`LumpBody::dir`: a roller
+    // in its roll), x then y; 0 at rest (`lump_here`'s `front`).
+    lump_dir_x: vec4<f32>,
+    lump_dir_y: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -2165,7 +2169,7 @@ const CORE_FLORA_GLOW: vec3<f32> = vec3<f32>(36.0, 8.0, 44.0);
 // members a cell the sharp window holds about one member, so the ratio is
 // shot noise: about 30% of the body crossed the threshold by chance and
 // re-rolled every frame, and the body boiled. The wide count is steady.
-struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32 };
+struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32 };
 
 // The mini-bosses', the fruit's and the heart's colours, by the view's
 // kind (`LumpLook`: 1 ember, 2 violet, 3 ink, 4 bone, 5 fruit, 6 mortar,
@@ -2322,7 +2326,7 @@ const LUMP_SPECK: f32 = 0.75;
 // not on a line between their centres).
 fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     var l: Lump;
-    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0;
+    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0;
     if (P.n_lumps == 0u || wide <= 1e-3) { return l; }
     var best = 1e30;
     var bk = 0u;
@@ -2344,6 +2348,13 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     l.fill = P.lump_fill[bk];
     l.tell = clamp(P.lump_tell[bk], 0.0, 1.0) * rem;
     l.bury = clamp(P.lump_bury[bk], 0.0, 1.0);
+    // How far round to its front this cell is, while it rushes: 1 dead
+    // ahead, 0 from its flanks back.
+    let dir = vec2<f32>(P.lump_dir_x[bk], P.lump_dir_y[bk]);
+    let off = vec2<f32>(x, y) - P.lumps[bk].xy;
+    if (dot(dir, dir) > 0.25 && dot(off, off) > 1e-4) {
+        l.front = smoothstep(0.4, 0.9, dot(normalize(off), dir)) * rem;
+    }
     // By the body's wide Gaussian: by the sharp one the skin's edge
     // changed within a fine cell and drew as stairs at zoom 24.
     l.cover = 1.0 - exp(-wide / LUMP_N);
@@ -2453,11 +2464,33 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
     // (cover under 0.3) lit as small white rings. At 1.6 x a core run
     // 40% to white the edge clipped white at zoom 12; at 1.1 it keeps the
     // kind's hue.
+    //
+    // The rim's band starts at a cover of 0.4 (was 0.3), and its light is
+    // the core colour brought to one brightness (`TELL_LUM`): the roller's
+    // pale blue run 20% to white at 1.1 burned white, and its members
+    // round the edge, each a bump of cover 0.3-0.5, lit as white squares a
+    // cell wide (run 1795106014:2, `boss_kind=6 boss_roll_every=8`, 34.5 s,
+    // zoom 12).
+    let rim_col = mix(lump_core(l.look), vec3<f32>(255.0, 250.0, 240.0), 0.2);
+    let rim_lit = rim_col * (TELL_LUM / max(dot(rim_col, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0));
     if (l.tell > 0.0) {
-        let edge = smoothstep(0.3, 0.5, l.cover) * (1.0 - smoothstep(0.55, 0.92, l.cover));
+        let edge = smoothstep(0.4, 0.55, l.cover) * (1.0 - smoothstep(0.6, 0.92, l.cover));
         m.albedo = m.albedo * (1.0 - TELL_DARK * l.tell * s);
         m.glow -= lump_glow(l.look, l.fill) * core * l.core * TELL_DIM * l.tell;
-        m.glow += mix(lump_core(l.look), vec3<f32>(255.0, 250.0, 240.0), 0.2) * TELL_RIM * l.tell * edge;
+        m.glow += rim_lit * TELL_RIM * l.tell * edge;
+    }
+    // **Rushing** (`LumpBody::dir`, the mini-boss look thread, 2026-12-02:
+    // a roller in its roll, the behaviour thread's step 3): the membrane
+    // on its front burns in the tell's light and the body ahead of its
+    // middle glosses, a bow wave on the members piling up where it
+    // drives, so a roll reads as a charge, not as the blob drifting.
+    // At 1.0 over the front 60 degrees either side and a band out to a
+    // cover of 1 it lit the whole front half pale, a headlight bigger than
+    // the roll (37 s, zoom 12); now its front third's membrane.
+    if (l.front > 0.0) {
+        let band = smoothstep(0.4, 0.55, l.cover) * (1.0 - smoothstep(0.62, 0.9, l.cover));
+        m.glow += rim_lit * ROLL_RIM * l.front * band;
+        m.gloss = mix(m.gloss, 1.0, ROLL_GLOSS * l.front * s);
     }
     return m;
 }
@@ -2500,6 +2533,12 @@ const DASH_OFF_BOSS: f32 = 0.9;
 const TELL_DARK: f32 = 0.55;
 const TELL_DIM: f32 = 0.7;
 const TELL_RIM: f32 = 1.1;
+// The brightness the tell's rim light is brought to (its luminance, 0-255
+// a channel): about the ember's core run 20% to white.
+const TELL_LUM: f32 = 165.0;
+// A rushing body's front membrane light and gloss (`LumpBody::dir`).
+const ROLL_RIM: f32 = 0.8;
+const ROLL_GLOSS: f32 = 0.5;
 // How much of a buried body's skin the slime hides, how much of its core
 // light shows through, and how much higher it heaves the sheet.
 const BURY_HIDE: f32 = 0.3;
