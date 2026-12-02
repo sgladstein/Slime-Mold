@@ -1,0 +1,97 @@
+﻿# view-1070 mini-boss look at 9f0a2a463 (D:\slime-bosslook) on SCOTT-DESKTOP, 2026-12-02T04:34:52.6316639-06:00; second rerun with set=boss_every=30 (so the hunter forms), bench=20, a fixed centre=140,92,Z (no follow=boss) and a BOM-free old-view.wgsl; PC otherwise idle (all runners held). A = current view.wgsl, B = LARDER_VIEW_WGSL=D:\slime-bosslook\old-view.wgsl (4e2f8e8de's view.wgsl). A run that timed 0 view frames with hand=greedy is rerun with hand=idle and marked -idle.
+
+===== A6-r1 : variant A, zoom 6, repeat 1, hand greedy ; exit 0; wall 10.6 s ; cmd-out/1-A6-r1.txt =====
+view line: view: zoom 6 at 140,92
+boss lines: (none)
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 5.251 ms in all
+    base       4.631 ms   88.2%  (30 frames)
+    marks      0.013 ms    0.2%  (30 frames)
+    compose    0.085 ms    1.6%  (30 frames)
+    specks     0.051 ms    1.0%  (30 frames)
+    prep       0.471 ms    9.0%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
+
+===== A6-r2 : variant A, zoom 6, repeat 2, hand greedy ; exit 0; wall 10.5 s ; cmd-out/2-A6-r2.txt =====
+view line: view: zoom 6 at 140,92
+boss lines: (none)
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 5.247 ms in all
+    base       4.627 ms   88.2%  (30 frames)
+    marks      0.013 ms    0.2%  (30 frames)
+    compose    0.085 ms    1.6%  (30 frames)
+    specks     0.051 ms    1.0%  (30 frames)
+    prep       0.471 ms    9.0%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
+
+===== B6-r1 : variant B, zoom 6, repeat 1, hand greedy ; exit 0; wall 10 s ; cmd-out/3-B6-r1.txt =====
+view line: view: zoom 6 at 140,92
+boss lines: (none)
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 5.247 ms in all
+    base       4.627 ms   88.2%  (30 frames)
+    marks      0.013 ms    0.2%  (30 frames)
+    compose    0.085 ms    1.6%  (30 frames)
+    specks     0.051 ms    1.0%  (30 frames)
+    prep       0.471 ms    9.0%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
+
+===== B6-r2 : variant B, zoom 6, repeat 2, hand greedy ; exit 0; wall 9.9 s ; cmd-out/4-B6-r2.txt =====
+view line: view: zoom 6 at 140,92
+boss lines: (none)
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 5.247 ms in all
+    base       4.626 ms   88.2%  (30 frames)
+    marks      0.013 ms    0.2%  (30 frames)
+    compose    0.085 ms    1.6%  (30 frames)
+    specks     0.051 ms    1.0%  (30 frames)
+    prep       0.471 ms    9.0%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
+
+===== A12-r1 : variant A, zoom 12, repeat 1, hand greedy ; exit 0; wall 8.9 s ; cmd-out/5-A12-r1.txt =====
+view line: view: zoom 12 at 140,92
+boss lines: (none)
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 4.523 ms in all
+    base       4.224 ms   93.4%  (30 frames)
+    marks      0.005 ms    0.1%  (30 frames)
+    compose    0.085 ms    1.9%  (30 frames)
+    specks     0.050 ms    1.1%  (30 frames)
+    prep       0.156 ms    3.4%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
+
+===== A12-r2 : variant A, zoom 12, repeat 2, hand greedy ; exit 0; wall 9.4 s ; cmd-out/6-A12-r2.txt =====
+view line: view: zoom 12 at 140,92
+boss lines: (none)
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 4.524 ms in all
+    base       4.225 ms   93.4%  (30 frames)
+    marks      0.006 ms    0.1%  (30 frames)
+    compose    0.085 ms    1.9%  (30 frames)
+    specks     0.050 ms    1.1%  (30 frames)
+    prep       0.156 ms    3.4%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
+
+===== B12-r1 : variant B, zoom 12, repeat 1, hand greedy ; exit 0; wall 9.4 s ; cmd-out/7-B12-r1.txt =====
+view line: view: zoom 12 at 140,92
+boss lines: (none)
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 4.525 ms in all
+    base       4.225 ms   93.4%  (30 frames)
+    marks      0.006 ms    0.1%  (30 frames)
+    compose    0.085 ms    1.9%  (30 frames)
+    specks     0.050 ms    1.1%  (30 frames)
+    prep       0.156 ms    3.5%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
+
+===== B12-r2 : variant B, zoom 12, repeat 2, hand greedy ; exit 0; wall 9.4 s ; cmd-out/8-B12-r2.txt =====
+view line: view: zoom 12 at 140,92
+boss lines: (none)
+game end: (not ended in the bench)
+  view, every pass timed alone (median of 30 frames): 4.525 ms in all
+    base       4.225 ms   93.4%  (30 frames)
+    marks      0.006 ms    0.1%  (30 frames)
+    compose    0.085 ms    1.9%  (30 frames)
+    specks     0.050 ms    1.1%  (30 frames)
+    prep       0.156 ms    3.5%  (30 frames)
+    drain      0.003 ms    0.1%  (30 frames)
