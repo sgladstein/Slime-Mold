@@ -103,7 +103,7 @@ pub(super) fn shop(r: &mut Run) -> Vec<String> {
 /// SECS. With `arena=N` the arena hand does (`arena_hand`), SECS then
 /// `tail` more seconds with fire held, so slow killers (germ, fire) and
 /// what wakes from sleep are counted at the end.
-pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, usize), (kind, deck, focus, tail, guard): (&str, &str, bool, f32, bool), device: &wgpu::Device, queue: &wgpu::Queue) -> Result<(), String> {
+pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, usize), (kind, deck, focus, tail, guard, close): (&str, &str, bool, f32, bool, bool), device: &wgpu::Device, queue: &wgpu::Queue) -> Result<(), String> {
     use slime_mould::mould::guns::GunKind;
     use slime_mould::mould::rounds::{self as rd, Kind};
     let mut r = Run::new(seed);
@@ -118,7 +118,22 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
     let cards = lab_deck(deck, depth)?;
     let cost = rd::cost(&cards);
     let from = cards.iter().map(|&c| slime_mould::mould::run::power_from(c.tier())).max().unwrap_or(1);
-    let head = format!("gunlab depth={depth} seed={seed} arena={arena} focus={} guard={} tail={tail} gun={} deck={deck} cost={cost} budget={} slots={} from={from}", u8::from(focus), u8::from(guard), gun.kind.key(), gun.budget, gun.slots);
+    let head = format!("gunlab depth={depth} seed={seed} arena={arena} focus={} guard={} close={} tail={tail} gun={} deck={deck} cost={cost} budget={} slots={} from={from}", u8::from(focus), u8::from(guard), u8::from(close), gun.kind.key(), gun.budget, gun.slots);
+    if std::env::var("DPS_EST").is_ok() {
+        let mut rules = slime_mould::mould::larder_world::Rules::default();
+        r.rules(&mut rules);
+        let rr = rd::RoundRules { budget: r.budget(), ..rd::RoundRules::default() };
+        let armed = slime_mould::mould::guns::Gun { rate: gun.rate / 0.85f32.powf(f32::from(r.level_of("rate"))), ..gun };
+        println!("dpsest depth={depth} seed={seed} gun={} deck={deck} strike={:.2} rate_lv={} est={:.2} est_plain={:.2}", gun.kind.key(), rules.strike, r.level_of("rate"), slime_mould::mould::dps::estimate(&armed, &cards, &rules, &rr), slime_mould::mould::dps::estimate(&armed, &[], &rules, &rr));
+        if let Ok(v) = std::env::var("DPS_CAL") {
+            let f: Vec<f32> = v.split(',').filter_map(|x| x.parse().ok()).collect();
+            if let [alpha, ring, pop, pierce, split, beta, bomb] = f[..] {
+                let cal = slime_mould::mould::dps::Cal { alpha, ring, pop, pierce, split, beta, bomb };
+                println!("dpscal depth={depth} seed={seed} gun={} deck={deck} cal={:.2} cal_rifle={:.2}", gun.kind.key(), slime_mould::mould::dps::estimate_cal(&armed, &cards, &rules, &rr, cal), slime_mould::mould::dps::estimate_cal(&slime_mould::mould::guns::GunKind::Rifle.average_at(depth), &[], &rules, &rr, cal));
+            }
+        }
+        return Ok(());
+    }
     let twice = cards.iter().enumerate().any(|(i, c)| c.kind() != Kind::Payload && !matches!(c, rd::Card::Ammo(_)) && cards[..i].contains(c));
     if rd::fit_gun(cards.clone(), &gun).is_err() || twice {
         println!("{head} how=unfit");
@@ -166,6 +181,7 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
     let mut kill10: Vec<u32> = Vec::new();
     let mut near_sum = 0.0f64;
     let mut near_n = 0u32;
+    let mut alive_secs = 0.0f64;
     let mut mould_sum = 0.0f64;
     let mut mould_n = 0u32;
     let mut mould_fire: Option<usize> = None;
@@ -197,7 +213,7 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
                 if guard {
                     guard_hand(g, arena, since, since > fire_secs);
                 } else {
-                    arena_hand(g, arena, since, focus, since > fire_secs);
+                    arena_hand(g, arena, since, (focus, close), since > fire_secs);
                 }
                 if let Some(c) = GUARDED.with(std::cell::Cell::get) {
                     let cs = g.world.crystals();
@@ -218,6 +234,10 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
                 hp_n += 1;
             }
             if since <= fire_secs {
+                // Soldier-seconds alive in the fire (12-01 calibration: a
+                // later planet wipes the arena, so kills a soldier-second
+                // alive is the rate that does not saturate).
+                alive_secs += alive as f64;
                 mould_sum += g.mould as f64;
                 mould_n += 1;
             } else if mould_fire.is_none() {
@@ -297,7 +317,7 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
     };
     let ro = &g.rounds;
     println!(
-        "{head} how={how} cause={cause} won={} stars={stars} secs={ended:.1} killed={} mould={} start_mould={start_mould} mould_fire={} mould_mean={:.0} alive_fire={} hp_lost_fire={:.2} alive={} peak={peak_alive} min_alive={} hp={:.3} hp_lost={hp_lost:.2} bank={:.0} shots={} hits={} hit_cells={} shot_kills={shot_kills} kill_range={:.1} far_share={:.3} round_kills={} fire_kills={} gassed={} flung={} dropped={} unsupported={} bullets_dropped={} harvest={:.0} on_crystal={:.0} best10={best10} first_kill={:.1} near={:.0} per10={} wall={:.0} marks={}",
+        "{head} how={how} cause={cause} won={} stars={stars} secs={ended:.1} killed={} mould={} start_mould={start_mould} mould_fire={} mould_mean={:.0} alive_fire={} hp_lost_fire={:.2} alive={} peak={peak_alive} min_alive={} hp={:.3} hp_lost={hp_lost:.2} bank={:.0} shots={} hits={} hit_cells={} shot_kills={shot_kills} kill_range={:.1} far_share={:.3} round_kills={} fire_kills={} gassed={} flung={} dropped={} unsupported={} bullets_dropped={} harvest={:.0} on_crystal={:.0} best10={best10} held={} alive_secs={alive_secs:.0} first_kill={:.1} near={:.0} per10={} wall={:.0} marks={}",
         u8::from(won),
         g.killed,
         g.mould,
@@ -323,6 +343,7 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
         g.bullets_dropped,
         harvest_fire.unwrap_or(g.harvested) - harvest0,
         if guard_n > 0 { guard_sum / f64::from(guard_n) } else { -1.0 },
+        ro.held_own,
         first_kill.unwrap_or(-1.0),
         if near_n > 0 { near_sum / f64::from(near_n) } else { 0.0 },
         per10.iter().map(u32::to_string).collect::<Vec<_>>().join("/"),
@@ -377,7 +398,7 @@ pub(super) fn lab_deck(s: &str, depth: u32) -> Result<Vec<slime_mould::mould::ro
 /// every bullet on one point, which favours area cards). Bitten and under
 /// half health it steps back a range. `hold` (the tail): fire held, the
 /// squad walks back to the larder.
-fn arena_hand(g: &mut Game<GpuWorld>, n: usize, since: f32, focus: bool, hold: bool) {
+fn arena_hand(g: &mut Game<GpuWorld>, n: usize, since: f32, (focus, close): (bool, bool), hold: bool) {
     if since < 1.0 {
         g.bank = 1.0e9;
         while g.alive() < n {
@@ -453,6 +474,17 @@ fn arena_hand(g: &mut Game<GpuWorld>, n: usize, since: f32, focus: bool, hold: b
         if let Some(a) = near {
             let d = (a.0 - m.0).hypot(a.1 - m.1).max(1.0);
             g.apply(Cmd::SquadOrder(q as u8, Order::Move(m.0 - (a.0 - m.0) / d * range, m.1 - (a.1 - m.1) / d * range)));
+        }
+        return;
+    }
+    // Walking in (`arena=N:close`, 12-01, the shop's second number): the
+    // squad walks straight into the thickest slime and never stops at
+    // range, so a blast near the squad is held (`Rounds::reaches_squad`)
+    // and the slime reaches it. (A Fight order stopped at range and read
+    // like standing: Blast 3.6x the rifle; walking in it is 1.5x.)
+    if close {
+        if let Some(&(p, _, _)) = ranked.first() {
+            g.apply(Cmd::SquadOrder(q as u8, Order::Move(p.0, p.1)));
         }
         return;
     }

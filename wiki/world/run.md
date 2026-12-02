@@ -42,6 +42,7 @@ sources:
   - Reports/run-progression-2026-11-15/README.md
   - Reports/run-progression-2026-11-15/does-to-you.md
   - Reports/shop-b-2026-11-15/README.md
+  - Reports/shop-dps-2026-12-01/README.md
   - Reports/sim-use-2026-11-17/c4b-fire-shy-sprawler.md
   - Reports/sim-use-2026-11-17/s1-unit-paths.md
   - Reports/sim-use-2026-11-17/s2-far-smell.md
@@ -742,6 +743,35 @@ hunter, its shells a volley each a strike of its blast (a Mortar's 3-cell
 shell is 14.4); sprayed, its spots a sweep each struck at
 `sprayer_plain`. A turret loadout's "est. DPS a turret" over the slots
 is the same number (it read the rifle's before).
+
+**Fitted to the game, two numbers** (2026-12-01, the owner's pick of
+"Fitted formula plus a test fight" at 22:15Z, after a review found the
+bare formula ranked Blast at 5.8 times the rifle and the scattergun at 2.4
+when, with the squad walking in, Blast killed 1.1 to 1.8 times what the
+rifle did and the scattergun about the same): the
+shop's DPS is the formula above with each part scaled by a dial fitted in
+the game (`dps::Cal`, `dps::dials`, `dps::fitted`): fire rate and the
+gun's bullets a shot as a power, the kill ring of Blast and Bomb, the
+plain bullet's pop, each pierce, the split pieces and a Bomb's whole
+shot. The dials come from short fights in the gun lab's arena (6
+soldiers, 30 s, 3 seeds, each card alone against the plain rifle, kills a
+soldier-second alive) on planets 1, 3 and 5, a straight line between them
+and planet 5's past it; once standing at range (`arena=6`) and once
+walking straight into the thickest slime (`arena=6:close`), where a blast
+near the squad is held. So a gun shows two numbers, standing / walking in
+("52 / 11"), and a pick's pill both changes ("+4 / -2 DPS", each in its
+own ink, the pill green or red only when both agree). A turret, which
+only stands, keeps one number, on the standing dials. The bars stay the
+bare formula's. Bomb now reads below the bare rifle (0.1 to 0.4 times
+its kills: its work is the throw). On combinations it was not fitted on
+it ranks better than the bare formula but is still about 1.3 to 1.6
+times off (blast combinations read low walking in). Rejected: a table of each card's measured worth
+multiplied for a deck (method B): many more runs and further off on
+combinations, as multiplying misses how cards overlap
+([doc](https://claude.ai/artifact/U3xcmpqWtAMrRVZYS3snk1),
+[raw](../../Reports/shop-dps-2026-12-01/README.md)). The second part of the
+pick, a short hidden fight of the exact gun that also shows blasts held,
+health lost and a spread of kills, waits for the gun range's box.
 
 ## Fireproof
 

@@ -59,6 +59,18 @@ bare and `Pick::CarryTurret` with its loadout's cards; `gun_table` colours
 a turret against the carried design), and a turret loadout's slots line
 uses it too (`profile_with`). Mortar 3.2 where the rifle model said 8.6.
 
+**12-01, the shop's DPS fitted, two numbers** (the shop DPS thread, the
+owner's pick 22:15Z, "Fitted formula plus a test fight"; `wiki/world/run.md`
+"Fitted to the game"): `dps::fitted_pair` gives a gun two numbers,
+standing / walking in (`dps::Dps`), the bare formula with seven dials
+fitted per planet and fight (`dps::FITS`; refit with
+`Reports/shop-dps-2026-12-01/raw/fit.py`). `ShopRow::dps` and `Shop::dps`
+are `Option<Dps>`; `shop.rs` writes "52 / 11" (`dps_pair`) and a pick's
+pill as two coloured changes (`dps_parts`, `draw_parts`, falling back to
+the standing change where it does not fit). A turret keeps one number
+(`close: None`, standing dials). Next, same thread: the short hidden
+fight of the exact gun in the gun range's box, once that box lands.
+
 **11-28, star map round two (Scott 15:02Z: "Go with option B but work in
 making the planets look more realistic ... The wobbliness of a looks very
 artificial ... something that bothers me about the perfectly aligned sharp

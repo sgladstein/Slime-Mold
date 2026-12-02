@@ -2838,11 +2838,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // deck on one planet with the bot hand (`runbot::gun_lab`).
     let mut gunlab: Option<(u32, u64, f32)> = None;
     let mut deck = String::new();
-    // `arena=N[:focus]`: the gun lab's arena, N soldiers and no economy
-    // (`runbot::arena_hand`); `tail=T`: seconds more with fire held.
+    // `arena=N[:focus|guard|close]`: the gun lab's arena, N soldiers and no
+    // economy (`runbot::arena_hand`); `close` walks the squad into the
+    // thickest slime (the shop's "walking in" number); `tail=T`: seconds
+    // more with fire held.
     let mut arena = 0usize;
     let mut focus = false;
     let mut guard = false;
+    let mut close = false;
     let mut tail = 0.0f32;
     let (mut bench_secs, mut fps, mut stamps, mut grid, mut fast, mut passes) = (None::<f32>, 60.0f32, true, 0usize, false, 0u32);
     let (mut settle, mut squad1, mut spread) = (false, false, true);
@@ -3024,6 +3027,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 arena = n.parse()?;
                 focus = how == "focus";
                 guard = how == "guard";
+                close = how == "close";
             }
             "tail" => tail = v.parse()?,
             "runbot" => {
@@ -3336,7 +3340,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some((depth, seed, secs)) = gunlab {
         let (device, queue) = gpu().ok_or("no GPU adapter")?;
         let kind = base.gun.clone().unwrap_or_else(|| "rifle".into());
-        runbot::gun_lab(base, (depth, seed, secs, arena), (&kind, &deck, focus, tail, guard), &device, &queue)?;
+        runbot::gun_lab(base, (depth, seed, secs, arena), (&kind, &deck, focus, tail, guard, close), &device, &queue)?;
         return Ok(());
     }
     if let Some((seed, to)) = runbot {
