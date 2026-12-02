@@ -5554,11 +5554,11 @@ mod tests {
         let shots = EndShots {
             lead: "1,840 shots, 61% of them hits; 9,204 walkers killed, 72% by bullet strikes.".into(),
             kpis: (0..5).map(|k| (format!("{k}.5"), "kills a second, on average".to_string())).collect(),
-            rate: (0..120).map(|t| [(t % 30) as f32, 4.0, 2.0, 1.0, 0.0]).collect(),
+            rate: (0..120).map(|t| [(t % 30) as f32, 4.0, 2.0, 1.0, 0.5, 0.0]).collect(),
             per: 5.0,
             length: 600.0,
             from: 0.0,
-            causes: [6600, 1800, 600, 200, 4],
+            causes: [6600, 1800, 600, 200, 90, 4],
             squads: (0..4).map(|q| ShotsSquad { name: format!("Squad {} · Rifle", q + 1), rows: rows(q) }).collect(),
         };
         for eco in [false, true] {

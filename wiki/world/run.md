@@ -761,7 +761,11 @@ one), and every Trial holds the player's orders (`Game::orders_held`:
 `Game::apply` refuses each `Cmd`), so the two sides fight alike; mid-Trial
 the count tiles meet A at the same second. A Toughness row (1 to 8)
 sets `Spec::curve`, the slime's blows, hunt and bite as on that planet,
-and the setup line names it with the blows a walker takes. Design
+and the setup line names it with the blows a walker takes. Each pop
+carries who let it out (`Pop::by`: a squad, a turret, a device) and its
+cast slot, so bursts are credited to the squad and slot that fired them,
+turrets' stay the Turret cause, and a Device cause holds the kit's bangs
+(which `Game::killed` leaves out) and its cards' casts. Design
 doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
 
 **The run's live meter** (2026-12-01, the same design, agreed 21:01Z):
@@ -770,7 +774,7 @@ every planet of a run keeps a `FightTally` from its landing (the window's
 show it (`ui/shots.rs`, filled by `draw::end_shots`): a lead sentence, five
 numbers (walkers killed, kills a second on average, shots, hits a shot,
 soldiers' worth of health lost), kills a second over the planet stacked by
-cause (bullet strikes, bursts, fire, turrets, other), kills by cause as one
+cause (bullet strikes, bursts, fire, turrets, devices, other), kills by cause as one
 bar, and a table a squad of each fused shot its loadout fires (shots, hit
 share, kills, mean cells flown), since squads can carry different guns
 (`FightTally::squads`). Counting costs well under a microsecond a step

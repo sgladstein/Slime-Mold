@@ -51,6 +51,7 @@ use slime_mould::world::ui::{shot_ink as cast_ink, CAUSE_INKS};
 const BURST_INK: Rgba = CAUSE_INKS[1];
 const FIRE_INK: Rgba = CAUSE_INKS[2];
 const TURRET_INK: Rgba = CAUSE_INKS[3];
+const DEVICE_INK: Rgba = CAUSE_INKS[4];
 /// The pinned A, everywhere.
 const PIN_INK: Rgba = [150, 156, 164, 150];
 
@@ -404,17 +405,6 @@ pub(super) fn cast_name(casts: &[rounds::Cast], cards: &[rounds::Card], c: usize
         None if cards.is_empty() => "Plain shots".into(),
         None => cards.iter().map(|k| k.title()).collect::<Vec<_>>().join(", "),
     }
-}
-
-/// The burst kills that are cast slot `c`'s: each payload's goes to the
-/// first slot that casts it.
-pub(super) fn burst_of_slot(casts: &[rounds::Cast], bursts: &[(rounds::Card, u32)], c: usize) -> u32 {
-    let Some(cast) = c.checked_sub(1).and_then(|i| casts.get(i)) else { return 0 };
-    let first = casts.iter().position(|k| k.payload == cast.payload) == Some(c - 1);
-    if !first {
-        return 0;
-    }
-    bursts.iter().filter(|(p, _)| *p == cast.payload).map(|(_, k)| *k).sum()
 }
 
 /// Stacked bars across `r`: each column's parts bottom up, scaled to
@@ -1045,18 +1035,20 @@ impl App {
             c.text_fit(Weight::Medium, 10.5 * u, (inner + iw, top + 13.0 * u), Align::Right, note, iw * 0.55, theme::FAINT);
             Some(Rect::new(inner, top + 18.0 * u, iw, chart_h))
         };
-        // 1. Kills a second over time, one band per fused shot, then the
-        // casts' bursts, fire and turrets.
+        // 1. Kills a second over time, one band per fused shot (its strikes
+        // and its own pops' bursts, `Pop::by`), then bursts of no slot,
+        // fire, turrets and devices.
         let n = if rb.trial == Trial::Off { WINDOW } else { TRIAL as usize };
         let from = if rb.trial == Trial::Off { t.seconds.len().saturating_sub(n) } else { 0 };
         let shown: Vec<&tally::Second> = t.seconds.iter().skip(from).take(n).collect();
         let col = |s: &tally::Second| -> Vec<(f32, Rgba)> {
-            let mut v: Vec<(f32, Rgba)> = (0..CASTS).map(|k| (s.cast_kills[k] as f32 + burst_of_slot(&casts, &s.burst_kills, k) as f32, cast_ink(k))).filter(|p| p.0 > 0.0).collect();
-            let slots: u32 = (0..CASTS).map(|k| burst_of_slot(&casts, &s.burst_kills, k)).sum();
+            let mut v: Vec<(f32, Rgba)> = (0..CASTS).map(|k| ((s.cast_kills[k] + s.cast_bursts[k]) as f32, cast_ink(k))).filter(|p| p.0 > 0.0).collect();
+            let slots: u32 = s.cast_bursts.iter().sum();
             let other_bursts = s.kills[Cause::Burst as usize].saturating_sub(slots);
             v.push((other_bursts as f32, BURST_INK));
             v.push((s.kills[Cause::Fire as usize] as f32, FIRE_INK));
             v.push((s.kills[Cause::Turret as usize] as f32, TURRET_INK));
+            v.push((s.kills[Cause::Device as usize] as f32, DEVICE_INK));
             v.push((s.kills[Cause::Other as usize] as f32, theme::FAINT));
             v
         };
@@ -1167,7 +1159,6 @@ impl App {
             }
         }
         yy += row_h;
-        let burst_total: Vec<(rounds::Card, u32)> = t.bursts.iter().map(|&(p, k)| (p, k as u32)).collect();
         for &k in &slots {
             if shows(yy, row_h) {
                 let ct = &t.casts[k];
@@ -1177,7 +1168,7 @@ impl App {
                     short(f64::from(ct.fired)),
                     tally::hits_each(ct.hits, ct.fired),
                     short(ct.kills as f64),
-                    short(f64::from(burst_of_slot(&casts, &burst_total, k))),
+                    short(ct.bursts as f64),
                     format!("{:.0}", ct.mean_flight()),
                 ];
                 for (j, cell) in cells.iter().enumerate() {
