@@ -624,8 +624,20 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let (read0, reads0) = (slime_mould::gpu::read_ms(), slime_mould::gpu::reads());
     // `LARDER_COSTS=1`: the step's CPU parts and the read-backs by caller,
     // printed after the league line (`bench::print_costs`).
-    if std::env::var_os("LARDER_COSTS").is_some() {
-        app.game.as_mut().unwrap().costs = Some(Vec::new());
+    // `LARDER_COSTS=gpu` adds the GPU's own time for each step's ticks
+    // (timestamps; the game plays the same), so `gpu_wait` less it is what
+    // else a step waits for: the bursts' and tools' passes, the readout's
+    // copy and the hand-over (12-01, the performance thread: on the 1070 a
+    // planet 11 bot step waited 4.5 ms, and its ticks timed alone in the
+    // bench took 3.2). Timed, each pass is recorded on its own, so the
+    // engine's record reads as it did before the one-pass recording.
+    if let Some(v) = std::env::var_os("LARDER_COSTS") {
+        let g = app.game.as_mut().unwrap();
+        g.costs = Some(Vec::new());
+        if v == "gpu" && device.features().contains(wgpu::Features::TIMESTAMP_QUERY) {
+            let st = if g.world.e.draws { slime_mould::gpu::Stamps::new(device, queue) } else { slime_mould::gpu::Stamps::ticks_only(device, queue) };
+            g.world.stamps = Some(st);
+        }
     }
     let t0 = std::time::Instant::now();
     loop {
@@ -903,6 +915,9 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     // `LARDER_COSTS=1`: the step's parts, before the league line.
     if let Some(g) = app.game.as_ref().filter(|g| g.costs.is_some()) {
         bench::print_costs(g);
+        if let Some((ticks, _, _, n)) = g.world.stamps.as_ref().map(|s| s.median()).filter(|m| m.3 > 0) {
+            println!("  GPU, a step's ticks (timestamps, median of {n} steps): {ticks:.3} ms");
+        }
     }
     Ok(Played { how, stars, secs: end, line, found })
 }
