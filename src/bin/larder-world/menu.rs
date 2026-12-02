@@ -1331,6 +1331,8 @@ pub(super) fn page_named(name: &str) -> Option<Page> {
         "runs" => Page::Runs,
         // (The Slimes met page over those runs, `headless`.)
         "met" => Page::Met,
+        // (The Field notes page over made-up finds, `headless`.)
+        "notes" => Page::Notes,
         "campaign" | "missions" => Page::Missions,
         "options" | "options-planet" | "options-mould" | "options-experiments" => Page::Options,
         "keys" => Page::Keys,
@@ -1424,6 +1426,7 @@ impl App {
             menu.build = Some(build_page(&self.memory));
             // Each slime and threat, as this PC has met them (`met.rs`).
             menu.met = super::met::entries(&menu.runs, self.run.as_ref());
+            menu.notes = super::field_notes::entries();
         }
         self.args = round_args(&base, chosen, &menu, &StartEvent::Sandbox);
         // A run's planet behind the menu (Look D, 11-20): one of planets 1
@@ -2289,6 +2292,12 @@ impl App {
             if !kept.is_empty() {
                 kept_line = Some(format!("Contract kept: {}", kept.join(", ")));
             }
+        }
+        // Field notes: each combo found on the planet keeps its best count
+        // against this slime (`field_notes.rs`).
+        if let Some(g) = self.game.as_ref() {
+            let at = super::field_notes::Where { run: self.run_file.as_deref().map_or(0, |f| super::runs::load(&super::runs::path_beside(f)).len() as u32 + 1), planet: r.depth, slime: slime.clone() };
+            self.notes.ended(g, &at, self.window.is_some());
         }
         if v.stars > 0 {
             r.won(v.stars);
