@@ -4368,7 +4368,7 @@ fn squads_shoot_a_mini_boss_first() {
     // Its body's edge within the defend reach: the mini-boss first, slime
     // on the soldier or not.
     let close = at(r + 0.5 * g.rules.defend * sc);
-    let boss = Boss { lump: 0, born: 0, at: close, cause: BossCause::Staged, phase: BossPhase::Hunt(Some(0)), first: 300, members: 300, centre: close, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0 };
+    let boss = Boss { lump: 0, born: 0, at: close, cause: BossCause::Staged, phase: BossPhase::Hunt(Some(0)), first: 300, members: 300, centre: close, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
     g.bosses.live.push(boss);
     for touching in [0, 2] {
         set(&mut g, touching);
@@ -5319,7 +5319,7 @@ fn late_against_a_big_army_the_mortar_comes_from_planet_2() {
         (g.rules.strikers.few, g.rules.strikers.full) = if big { (0.0, 1.0) } else { (100.0, 200.0) };
         g.peak = if late { g.mould * 10 } else { g.mould };
         let c = (g.soldiers[0].x, g.soldiers[0].y);
-        let b = Boss { lump: 0, born: 0, at: c, cause: BossCause::Crowd, phase: BossPhase::Gather, first: 0, members: 0, centre: c, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0 };
+        let b = Boss { lump: 0, born: 0, at: c, cause: BossCause::Crowd, phase: BossPhase::Gather, first: 0, members: 0, centre: c, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
         (0..200).filter(|_| g.pick_kind(&b) == BossKind::Mortar).count()
     };
     let (early, small_squad, big) = (draws(false, true), draws(true, false), draws(true, true));
@@ -5343,7 +5343,7 @@ fn late_against_a_big_army_a_hunter_goes_round_to_a_building() {
         let at = (if c.0 < w as f32 / 2.0 { w as f32 - 20.0 } else { 20.0 }, if c.1 < h as f32 / 2.0 { h as f32 - 20.0 } else { 20.0 });
         g.buildings.push(Building { kind: Kind::Pump, at, hp: 100.0, max_hp: 100.0, built: 1.0, alive: true, on: true, working: false, crystal: None, ready: 0, touching: 0, aim: None, dense: 0, drew: 0.0, level: 1, home: (0.0, 0.0), door: false, next: 0, deck: None, loadout: None, gun: None, slot: None });
         let from = ((c.0 + at.0) / 2.0, (c.1 + at.1) / 2.0);
-        let mut b = Boss { lump: 0, born: 0, at: from, cause: BossCause::Crowd, phase: BossPhase::Hunt(None), first: 100, members: 100, centre: from, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0 };
+        let mut b = Boss { lump: 0, born: 0, at: from, cause: BossCause::Crowd, phase: BossPhase::Hunt(None), first: 100, members: 100, centre: from, grade: 0.5, kind: BossKind::Hunter, stolen: 0.0, visited: 0, lived: 0.0, walked: 0.0, backs: 0, pounced: 0, seed: 0, dived: 0, rose: 0, tendril: 0, cut: 0, fed: 0.0, hop: 0, landed: 0 };
         let round = g.boss_late() && g.army_scale() >= 1.0;
         (round, if round { g.round_errand(&mut b, 0) } else { None }, at)
     };
@@ -6029,7 +6029,9 @@ fn a_siphon_drains_a_pump_from_range_and_throws_again_when_cut() {
 #[test]
 fn a_herald_sends_the_slime_round_it_at_the_squad() {
     let mut g = small(2);
-    g.rules.boss = BossRules { least: 1, gather: 1.0, life: 60.0, quorum: 0.0, kind: 2.0, herald_every: 4.0, herald_for: 2.0, herald_reach: 10.0, herald_take: 2.0, ..BossRules::default() };
+    // Standing its ground (`herald_shy` under 0): its surges are the test,
+    // and the squad pinned 30 cells off is inside the guns it keeps out of.
+    g.rules.boss = BossRules { least: 1, gather: 1.0, life: 60.0, quorum: 0.0, kind: 2.0, herald_every: 4.0, herald_for: 2.0, herald_reach: 10.0, herald_take: 2.0, herald_shy: -1.0, ..BossRules::default() };
     let tps = g.rules.tps as usize;
     let w = &g.world;
     let living: Vec<usize> = (0..w.walkers.len()).filter(|&k| w.lives(k)).collect();
@@ -6127,4 +6129,79 @@ fn a_burrower_dives_as_a_seed_and_rises_its_size() {
             assert_eq!(g.bosses.dives, 0);
         }
     }
+}
+
+/// **The Wrecker** (`BossKind::Wrecker`, the owner's card 12-02 15:49Z): it
+/// goes for the nearest building no soldier guards, wraps it and eats it
+/// down to nothing (`BossRules::wreck`).
+#[test]
+fn a_wrecker_goes_for_a_building_and_eats_it() {
+    let mut g = staged_kind(2, BossKind::Wrecker, BossRules { wreck: 0.1, ..BossRules::default() });
+    g.bank = 1e6;
+    let at = g.world.crystals()[14].0;
+    assert!(g.build(Kind::Pump, at), "{:?}", g.build_blocked(Kind::Pump, at));
+    let pump = g.buildings.len() - 1;
+    g.buildings[pump].hp = g.buildings[pump].max_hp;
+    // The squad far off, so the pump is unguarded.
+    for s in g.soldiers.iter_mut() {
+        (s.x, s.y) = (2.0, 2.0);
+    }
+    let tps = g.rules.tps as usize;
+    let mut sat = None;
+    for s in 0..60 {
+        for _ in 0..tps {
+            g.step();
+        }
+        let Some(b) = g.bosses.live.first().copied() else { break };
+        if sat.is_none() && matches!(b.phase, BossPhase::Sit(..)) {
+            sat = Some(s);
+        }
+        if !g.buildings[pump].alive {
+            eprintln!("wrecker: sat at {sat:?} s, the pump fell at {s} s");
+            break;
+        }
+    }
+    assert!(sat.is_some(), "it sat on the pump");
+    assert!(!g.buildings[pump].alive, "it ate the pump: health {:.0} of {:.0}", g.buildings[pump].hp, g.buildings[pump].max_hp);
+}
+
+/// **A shy siphon** (`BossRules::siphon_shy`, the owner 12-02 15:43Z: "it
+/// should also avoid soldiers when it can"): with a soldier inside the
+/// guns' reach of it, it lets its tendril go and backs away.
+#[test]
+fn a_siphon_backs_off_from_soldiers() {
+    let mut g = staged_kind(2, BossKind::Leech, BossRules { siphon: 30.0, ..BossRules::default() });
+    g.bank = 1e6;
+    let at = g.world.crystals()[14].0;
+    assert!(g.build(Kind::Pump, at), "{:?}", g.build_blocked(Kind::Pump, at));
+    let pump = g.buildings.len() - 1;
+    (g.buildings[pump].hp, g.buildings[pump].max_hp) = (1e9, 1e9);
+    for s in g.soldiers.iter_mut() {
+        (s.x, s.y) = (2.0, 2.0);
+    }
+    let tps = g.rules.tps as usize;
+    let mut held = false;
+    for _ in 0..40 {
+        for _ in 0..tps {
+            g.step();
+        }
+        if g.bosses.live[0].tendril > 0 {
+            held = true;
+            break;
+        }
+    }
+    assert!(held, "unguarded, it throws its tendril");
+    // A soldier walks up beside it, tough enough to stay.
+    let c = g.bosses.live[0].centre;
+    let body = (g.bosses.live[0].members as f32 / std::f32::consts::PI).sqrt();
+    (g.soldiers[0].x, g.soldiers[0].y, g.soldiers[0].hp) = (c.0 + body + 4.0, c.1, 1e6);
+    let near = |g: &Game<BigDish>| (g.bosses.live[0].centre.0 - g.soldiers[0].x).hypot(g.bosses.live[0].centre.1 - g.soldiers[0].y);
+    let was = near(&g);
+    for _ in 0..3 * tps {
+        g.step();
+    }
+    let b = g.bosses.live[0];
+    eprintln!("shy siphon: tendril {}, from the soldier {was:.1} -> {:.1}", b.tendril, near(&g));
+    assert_eq!(b.tendril, 0, "it let its tendril go");
+    assert!(near(&g) > was + 2.0, "it backed away: {was:.1} -> {:.1}", near(&g));
 }

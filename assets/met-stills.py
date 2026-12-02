@@ -65,6 +65,12 @@ CUTS = [
     ("boss-leech", "b2-leech/planet-3-1-idle-018s-near.png", None),
     ("boss-mortar", "b2-mortar/planet-3-1-idle-026s-near.png", None),
     ("boss-pinwheel", "b2-pinwheel/planet-3-1-idle-018s-near.png", None),
+    # The Wrecker (12-02) wrapped round a placed turret, 960x600:
+    # `run=1795038793:1 mode=squads hand=greedy set=boss_first=15
+    # set=boss_first_sd=0 set=boss_every=30 set=boss_grade_lo=0.6
+    # set=boss_front=30 set=boss_front_crowd=0.5 set=boss_kind=7
+    # turret=120,140 centre=124,136,8 screen=960x600 at=42`.
+    ("boss-wrecker", "b2-wrecker/planet-1-13876219401762503630-greedy-042s-near.png", (240, 150, 720, 450)),
     # Field notes' combos (2026-12-01, `larder_world::combos`), each the
     # moment a bot's fight on planet 1 first passed the combo's need:
     # `run=1:1 hand=greedy LARDER_HINTS=off at=6,9,..,90 centre=X,Y,8

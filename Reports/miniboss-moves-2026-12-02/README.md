@@ -211,3 +211,61 @@ packed radii of the seed it dived with (a racing seed spreads to about
 three): the same dive held 73 to 117. That seed still rose at its 10 s
 limit 82 units short of the squad, on bare ground, and was judged broken
 (74 of 577), as the rule says a seed that rises where the slime is thin is.
+
+## Making the moves distinct (12-02 afternoon, the owner's notes)
+
+His notes after the look thread's films: the pouncer, roller and burrower
+all "walk near them and then slightly surge towards them"; the siphon
+should grow on what it steals and avoid soldiers; a second base attacker;
+the herald should support the slime near it, not walk into the guns
+alone. His card picked a new seventh kind for the base-wrecker. Each on
+the planet-1 rig above (`boss_front=30 boss_front_crowd=0.5` added), lavapipe:
+
+- **Burrower** (`boss_kind=3 boss_burrow=3`): the whole body (577) went
+  down on its hunt, grew to 735 taking in slime on the way, crossed about
+  100 units in 12 s with no shot landing, rose by the squad at 0:37 in a
+  splash, and two soldiers died in the next two seconds.
+- **Pouncer** (`boss_kind=1`): crouched at 0:32 about 80 units off, flew
+  as one slab, landed 5 units from its mark at 0:36; 9 soldiers became 4
+  by 0:38. Before the band check its first leap over the Drifter's ring
+  wall came down 60 units short, strewn along its line.
+- **Roller** (`boss_kind=6`): its wind-up now has arms (with no pull its
+  arms had no lean at all); it rolled about 20 units a second into the
+  squad, 4 s instead of 2.5.
+- **Siphon** (run 1795106014:1, `hand=pumps`, `boss_kind=4`): there the
+  soldiers stand by both pumps, so it hovers out of range (its counter).
+  With `boss_siphon_shy=-1` it took 40 food a second and grew 165 to 362
+  in 12 s under fire, then wiped the four soldiers by the pump.
+- **Wrecker** (same run, `boss_kind=7`): with both pumps guarded it went
+  in anyway; the squad of four was lost at 0:59.
+
+Stills: [pouncer-leap-strip.jpg](pouncer-leap-strip.jpg) (0:33 crouched
+top left, 0:34, 0:35 in the air, 0:36 landed with its splash) and
+[burrower-whole-strip.jpg](burrower-whole-strip.jpg) (0:32, 0:34, 0:36
+down and closing, 0:38 risen on the squad).
+
+### Arms and a ring (12-02 evening)
+
+The look thread's film of the Roller still had no arms at any step: a
+dark blob with a pale ring while it wound up, dappled patches as it
+rolled. The arms' lean alone never packed the members into spokes, and
+at 0.2 turns a second they turned faster than the members could follow.
+The engine now gives a turning body a star-shaped leash, sends a member
+off an arm across to it, turns the pull outward along an arm, and turns
+the arms at 0.06 turns a second. On the GPU test world the members'
+three-arm measure went 0.15 to 0.20 (a still body 0.08), and a plot of
+them shows three curved arms off a hub. The roll itself keeps no turn:
+with it, a body of 577 rolled the wrong way and tore.
+
+[roller-arms-strip.jpg](roller-arms-strip.jpg): planet-1 rig,
+`boss_kind=6 boss_roll_every=8 centre=236,108,9`, 29.5 to 33 s every
+half second. 29.5 and 30: the old blob with a pale ring at its middle;
+30.5 to 32: the wind-up, lobes reaching out of the body; 32.5 on: the
+roll.
+
+The Wrecker now sits with its edge still at its building and spreads into
+a ring round it, just past the building's touch, so its bite eats the
+building, not a body piled on it. [wrecker-ring-strip.jpg](wrecker-ring-strip.jpg):
+the planet-1 rig, `boss_kind=7 turret=120,140 centre=124,136,8`, 38 to
+45 s a second apart: the turret shooting it on the way in, the ring
+closing at 40, the turret's bar falling 300 to 40 in 5 s, gone at 45.

@@ -5074,7 +5074,12 @@ mod tests {
     /// llvmpipe (11-20): h3 0.159 spun against 0.064 still, 350 members;
     /// the phase moved 9.7 rad in 3 s (0.2 turns a second x 3 arms is
     /// 11.3). Walking to an aim it keeps most of a still lump's pace (7.5
-    /// cells in 4 s against 11.5 at haste 2; at 1, 5.5).
+    /// cells in 4 s against 11.5 at haste 2; at 1, 5.5). Since the star
+    /// leash (12-02 evening, `PIN_STAR` in the engine) at the game's 0.06
+    /// turns a second: h3 0.20 against 0.08 still, the phase moved 2.35
+    /// rad in 3 s (3.4 at the full rate), and a plot of the members shows
+    /// three curved arms off a hub, where at 0.2 it showed a blob with a
+    /// faint tail (h3 0.15 to 0.18 whatever the leash).
     #[test]
     fn a_spinning_lump_gathers_into_turning_arms() {
         use crate::gpu::floats;
@@ -5135,10 +5140,11 @@ mod tests {
             (out, end.0 - start.0)
         };
         let (still, _) = run(0.0, 0.0);
-        let (spun, _) = run(0.2, 0.0);
+        let turns = BossRules::default().spin;
+        let (spun, _) = run(turns, 0.0);
         // Walking to an aim 40 cells off, it keeps most of a still lump's pace.
         let (_, plain) = run(0.0, 40.0);
-        let (_, turning) = run(0.2, 40.0);
+        let (_, turning) = run(turns, 40.0);
         eprintln!("pinwheel: walked {turning:.1} cells in 4 s turning, {plain:.1} plain");
         let mean = |v: &[(f32, f32)]| v[4..].iter().map(|p| p.0).sum::<f32>() / (v.len() - 4) as f32;
         // How far the phase went, unwrapped, after the first second.
@@ -5150,12 +5156,14 @@ mod tests {
         }).sum::<f32>();
         eprintln!("pinwheel: h3 still {:.3}, spun {:.3}; phase moved {turned:.2} rad in 3 s", mean(&still), mean(&spun));
         assert!(mean(&spun) > 1.6 * mean(&still) && mean(&spun) > 0.1, "three arms: h3 {:.3} spun against {:.3} still", mean(&spun), mean(&still));
-        assert!(turned.abs() > 2.0, "and they turn: the phase moved {turned:.2} rad in 3 s");
+        assert!(turned.abs() > 1.5, "and they turn: the phase moved {turned:.2} rad in 3 s");
         // A third of a plain lump's pace since the bosses' pull went from
         // 30 to 300 (12-02): the plain lump's walk doubled (11.5 to 21.5
         // cells in 4 s), its arms' lean (`PIN_LEAN` x the pull) grew with
         // it, and the turning lump still walks farther than it did (6.5
-        // to 8.5). The Roller rolls with its arms still anyway.
+        // to 8.5). With the star leash: 10.5 against 21.5, as every member
+        // pulls toward an aim off its body. The Roller rolls with its arms
+        // still anyway.
         assert!(turning > 0.33 * plain && turning > 5.0 && plain > 5.0, "and it still walks: {turning:.1} cells turning against {plain:.1} plain");
     }
 
@@ -6306,5 +6314,36 @@ mod tests {
         assert_eq!(over1, 0, "{over1} spores left over the wall");
         assert_eq!(worst, 0, "{worst} spores over a wall later");
     }
-}
 
+    /// **A siphon grows on what it steals** (`BossRules::siphon_grow`,
+    /// the owner 12-02 15:43Z): food taken into a leech buds as new
+    /// walkers round it, taken into its body (`World::spawn_at`, GPU only).
+    #[test]
+    fn a_siphon_grows_on_what_it_steals() {
+        use crate::mould::larder_world::{BossCause, BossKind, BossRules};
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 4_000);
+        let s = race_settings(seed, scale, walkers);
+        let boss = BossRules { every: 0.0, first: 0.0, least: 1, gather: 1.0, life: 120.0, quorum: 0.0, kind: BossKind::Leech as u8 as f32, siphon_grow: 0.5, ..BossRules::default() };
+        let mut g = Game::new(GpuWorld::new(&device, &queue, s, scale), Rules { boss, ..Rules::default() }, seed);
+        while g.time() < 20.0 {
+            g.step();
+        }
+        let home = g.world.crystals()[0].0;
+        assert!(g.form_boss(home, 4.0, BossCause::Staged));
+        let tps = g.rules.tps as usize;
+        for _ in 0..2 * tps {
+            g.step();
+        }
+        let first = g.bosses.live[0].members;
+        // As if a pump's pay went into it: 200 food, 100 walkers' worth.
+        g.bosses.live[0].stolen += 200.0;
+        for _ in 0..3 * tps {
+            g.step();
+        }
+        let b = g.bosses.live[0];
+        eprintln!("siphon: {first} members, then {} after 200 food (fed {:.0})", b.members, b.fed);
+        assert!(b.fed >= 199.0, "it grew on all it took: fed {:.0}", b.fed);
+        assert!(b.members > first + 40, "it grew: {first} -> {}", b.members);
+    }
+}

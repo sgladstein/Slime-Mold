@@ -916,6 +916,19 @@ const PIN_ARMS: f32 = 3.0;
 // own pull smeared the arms into a bar.
 const PIN_LEAN: f32 = 3.0;
 const PIN_TWIST: f32 = 0.08;
+// How far a turning lump's leash reaches out along its arms and in
+// between them, as a share of its disc's radius (`lump_leash`).
+const PIN_STAR: f32 = 0.8;
+// And how hard its pull turns outward along an arm: 1 - PIN_PUSH x the
+// arm's cosine of the pull (2 is as hard out on an arm as in between).
+const PIN_PUSH: f32 = 1.5;
+// A turning lump's leash, times its disc's (the arms take room).
+const PIN_REACH: f32 = 2.0;
+// A turning lump's hub, where members are free, and its arms' half width
+// (to each side of an arm's middle, at least 2 cells), as shares of its
+// leash's disc's radius.
+const PIN_HUB: f32 = 0.3;
+const PIN_ARM: f32 = 0.2;
 // `DOOM` (bit 14, gun look 2026-11-15): a flung spore that is a shot's
 // spray droplet (the CPU's `BigDish::doomed`): a struck walker thrown out of
 // the hit (`strike`). It slows to a stop, lays nothing, and dies where it
@@ -1442,7 +1455,33 @@ fn lump_leash(b: u32, k: u32) -> vec3<f32> {
     }
     if (lk <= 0.0) { return vec3<f32>(-1.0, -1.0, 0.0); }
     let dx = wk.x - c.x; let dy = wk.y - c.y;
-    if (dx * dx + dy * dy > lk * c.z) { return vec3<f32>(c.x, c.y, 1.0); }
+    var lim = lk * c.z;
+    // A turning lump's leash is a star (`PIN_STAR`): out to 1 + PIN_STAR of
+    // its disc along each arm, in to 1 - PIN_STAR between them, scaled to
+    // hold the disc's area. The arms' lean alone (11-20 to 12-02) gathered
+    // a clenched disc only to dappled patches: the look thread's film of
+    // the Roller (12-02 17:02Z) had no spoke anywhere, and the owner saw
+    // no arms (15:43Z). Between the arms a member past the star runs back
+    // to the centre, and the lean takes it on into an arm.
+    let spin = P.lumps[b].spin;
+    if (spin != 0.0) {
+        let r = sqrt(dx * dx + dy * dy);
+        let ph = PIN_ARMS * (spin * f32(S.t) - atan2(dy, dx) + PIN_TWIST * r);
+        let g = 1.0 + PIN_STAR * cos(ph);
+        lim = lim * PIN_REACH * PIN_REACH * g * g / (1.0 + 0.5 * PIN_STAR * PIN_STAR);
+        if (dx * dx + dy * dy > lim) { return vec3<f32>(c.x, c.y, 1.0); }
+        // Off its arm (more than `PIN_ARM` cells to the side of the
+        // nearest's middle), past the hub: it runs across to the arm at
+        // its own distance out, as a ring's member runs to its band.
+        let off = ph - TAU * round(ph / TAU);
+        let a = atan2(dy, dx) + off / PIN_ARMS;
+        let disc = sqrt(lk * c.z);
+        if (r > PIN_HUB * disc && abs(off) / PIN_ARMS * r > max(PIN_ARM * disc, 2.0)) {
+            return vec3<f32>(c.x + r * cos(a), c.y + r * sin(a), 1.0);
+        }
+        return vec3<f32>(-1.0, -1.0, 0.0);
+    }
+    if (dx * dx + dy * dy > lim) { return vec3<f32>(c.x, c.y, 1.0); }
     return vec3<f32>(-1.0, -1.0, 0.0);
 }
 
@@ -1980,9 +2019,24 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             let lc = lump_centre(lb - 1u);
             if (l.ring > 0.0 && lc.z > 0.0) { dx = wk.x - lc.x; dy = wk.y - lc.y; }
             let r = max(sqrt(dx * dx + dy * dy), 1.0e-3);
-            f += l.pull * (cos(h) * dx + sin(h) * dy) / r;
-            fl += l.pull * (cos(h - sa) * dx + sin(h - sa) * dy) / r;
-            fr += l.pull * (cos(h + sa) * dx + sin(h + sa) * dy) / r;
+            // A turning lump's pull (`Lump::spin`): full between its arms,
+            // turned outward along them (`PIN_STAR`), so the body packs
+            // into spokes out to its star leash (`lump_leash`) instead of
+            // a disc round its aim.
+            var pull = l.pull;
+            // Only round its own centre: marching to an aim off its body
+            // (a Roller's roll), every member pulls, or it stood still (a
+            // lump turning in arms walked 0.5 cells in 4 s against 21.5).
+            let gx = f32(l.aim & 0xFFFFu) + 0.5 - lc.x;
+            let gy = f32(l.aim >> 16u) + 0.5 - lc.y;
+            if (l.spin != 0.0 && lc.z > 0.0 && gx * gx + gy * gy < l.lk * lc.z) {
+                let ax = wk.x - lc.x; let ay = wk.y - lc.y;
+                let ar = sqrt(ax * ax + ay * ay);
+                pull = pull * max(0.0, 1.0 - PIN_PUSH * cos(PIN_ARMS * (l.spin * f32(S.t) - atan2(ay, ax) + PIN_TWIST * ar)));
+            }
+            f += pull * (cos(h) * dx + sin(h) * dy) / r;
+            fl += pull * (cos(h - sa) * dx + sin(h - sa) * dy) / r;
+            fr += pull * (cos(h + sa) * dx + sin(h + sa) * dy) / r;
         }
         // A lump's arms (`Lump::spin`, the Pinwheel, 2026-11-20): round
         // its members' centre, `PIN_ARMS` spokes turn at `spin` radians a

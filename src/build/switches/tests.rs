@@ -191,6 +191,7 @@ const CAMPAIGN: &str = "a rule the frozen campaign's missions set themselves; th
 const LEVEL: &str = "set on each run planet by its mission's rules (`run::level`), which `Run::rules` does not hold";
 const MODE: &str = "a game mode's own flag, set by the menu row that starts that mode";
 const RELIC: &str = "set by a relic the player buys in the run's shop (`Run::round_rules`), not by a key";
+const MARGIN: &str = "a margin past the guns' reach whose 0 is on (under 0 turns it off)";
 const LEAST: &str = "a threshold whose 0 is its strictest setting, not off";
 const NOT_SWITCHES: &[(&str, &str)] = &[
     ("graze", DISH),
@@ -231,6 +232,8 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     // `set=boss_kind=N` forces a mini-boss's kind for its film; 0 draws
     // one by the kinds' weights, which is the game.
     ("set:boss_kind", FILM),
+    ("set:boss_siphon_shy", MARGIN),
+    ("set:boss_herald_shy", MARGIN),
     // The free recruit (`Rules::reserve`): a row until 2026-11-18. The
     // campaign's missions set it (`campaign::RESERVE`, the owner's
     // no-soft-lock pick of 11-12); squad mode has no larder to send one
