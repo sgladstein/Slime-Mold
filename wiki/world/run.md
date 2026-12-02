@@ -2,7 +2,7 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-12-01
+updated: 2026-12-02
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
@@ -791,9 +791,21 @@ times off (blast combinations read low walking in). Rejected: a table of each ca
 multiplied for a deck (method B): many more runs and further off on
 combinations, as multiplying misses how cards overlap
 ([doc](https://claude.ai/artifact/U3xcmpqWtAMrRVZYS3snk1),
-[raw](../../Reports/shop-dps-2026-12-01/README.md)). The second part of the
-pick, a short hidden fight of the exact gun that also shows blasts held,
-health lost and a spread of kills, waits for the gun range's box.
+[raw](../../Reports/shop-dps-2026-12-01/README.md)).
+
+**The test fight** (2026-12-02, the second half of the same pick): the
+shop also fights the gun as it stands, hidden, in the gun range's box
+(`testfight.rs` in the window, on `rangebox::offscreen_box` and its
+`FightTally`), against the planet ahead's slime: 3 soldiers, 20 game
+seconds, a lump standing 20 cells off and a charge, two seeds each, about
+4 ms of each frame until done (25 to 60 s of wall time on the software
+GPU). Under the planet ahead it shows, a line a box, the time to kill the
+whole box or the kills, low to high over the tries, the shots held (a
+blast that would hit the squad) and the soldiers' health lost; a card
+tried on adds a line a box, now and with it. It is not shown as a DPS:
+the box holds 1,200 to 1,600 walkers, a strong gun runs out of slime, and
+scored against the arena its ratios to the rifle were further off than
+the fitted formula's ([raw](../../Reports/shop-dps-2026-12-01/README.md)).
 
 ## Fireproof
 

@@ -68,8 +68,14 @@ fitted per planet and fight (`dps::FITS`; refit with
 are `Option<Dps>`; `shop.rs` writes "52 / 11" (`dps_pair`) and a pick's
 pill as two coloured changes (`dps_parts`, `draw_parts`, falling back to
 the standing change where it does not fit). A turret keeps one number
-(`close: None`, standing dials). Next, same thread: the short hidden
-fight of the exact gun in the gun range's box, once that box lands.
+(`close: None`, standing dials). 12-02, the test fight
+(`testfight.rs` in the window): `App::test_fight_frame` runs the gun's
+hidden fights in the range box about 4 ms a frame on the shop page (the
+real gun and a tried-on one, by `testfight::key_of`; kept for the last 8
+keys), `Shop::test` / `test_was` carry the result, `shop.rs`
+`test_block` draws it under the planet ahead and the picked pane a line a
+box. `testfight=DEPTH:SEED gun= deck=` prints it; `LARDER_TESTFIGHT=1`
+finishes it before a `menu=shop...` still.
 
 **11-28, star map round two (Scott 15:02Z: "Go with option B but work in
 making the planets look more realistic ... The wobbliness of a looks very

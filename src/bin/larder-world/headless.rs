@@ -138,7 +138,8 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             // changes it as the window's would.
             // So does a picked row (`@TAB@NAME`): a card on the shelf
             // picked is tried on in it (`App::sync_trial`).
-            if !drags.is_empty() || extra.contains('@') {
+            // And the hidden test fight's (`LARDER_TESTFIGHT=1`, 12-01).
+            if !drags.is_empty() || extra.contains('@') || std::env::var("LARDER_TESTFIGHT").is_ok_and(|v| v != "0") {
                 shop_run = Some(r);
             }
         }
@@ -264,6 +265,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     // A card on the shelf picked is tried on, as a click on it does.
     if app.menu.as_ref().is_some_and(|m| m.page == slime_mould::world::start::Page::Shop) {
         app.sync_trial();
+        // `LARDER_TESTFIGHT=1`: the shop's hidden test fight run to its
+        // end first (`testfight.rs`, 12-01; about 25 s on the software GPU).
+        if std::env::var("LARDER_TESTFIGHT").is_ok_and(|v| v != "0") {
+            app.test_fight_finish();
+        }
     }
     // `hover=X,Y` over a menu page: its pointer there (the shop's detail
     // box describes the card under it).
