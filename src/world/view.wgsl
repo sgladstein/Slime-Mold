@@ -98,6 +98,9 @@ struct V {
     // (`LumpBody::lift`, `radius`): its shadow (`lump_cast`).
     lump_lift: vec4<f32>,
     lump_radius: vec4<f32>,
+    // How far under the slime each one is, 0-1 (`LumpBody::bury`): a
+    // burrower's seed diving through the sheet (`lump_mat`).
+    lump_bury: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -2162,7 +2165,7 @@ const CORE_FLORA_GLOW: vec3<f32> = vec3<f32>(36.0, 8.0, 44.0);
 // members a cell the sharp window holds about one member, so the ratio is
 // shot noise: about 30% of the body crossed the threshold by chance and
 // re-rolled every frame, and the body boiled. The wide count is steady.
-struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32 };
+struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32 };
 
 // The mini-bosses', the fruit's and the heart's colours, by the view's
 // kind (`LumpLook`: 1 ember, 2 violet, 3 ink, 4 bone, 5 fruit, 6 mortar,
@@ -2319,7 +2322,7 @@ const LUMP_SPECK: f32 = 0.75;
 // not on a line between their centres).
 fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     var l: Lump;
-    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0;
+    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0;
     if (P.n_lumps == 0u || wide <= 1e-3) { return l; }
     var best = 1e30;
     var bk = 0u;
@@ -2340,6 +2343,7 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     let rem = clamp(P.lump_fade[bk], 0.0, 1.0);
     l.fill = P.lump_fill[bk];
     l.tell = clamp(P.lump_tell[bk], 0.0, 1.0) * rem;
+    l.bury = clamp(P.lump_bury[bk], 0.0, 1.0);
     // By the body's wide Gaussian: by the sharp one the skin's edge
     // changed within a fine cell and drew as stairs at zoom 24.
     l.cover = 1.0 - exp(-wide / LUMP_N);
@@ -2373,6 +2377,8 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     l.rise = LUMP_RISE * l.share * l.cover * l.cover * (0.7 + 0.3 * l.strength);
     // In the air it stands taller (`LIFT_RISE`), so it catches the light.
     l.rise *= 1.0 + LIFT_RISE * clamp(P.lump_lift[bk], 0.0, 1.0);
+    // Under the slime it heaves the sheet up over it (`BURY_RISE`).
+    l.rise *= 1.0 + BURY_RISE * l.bury;
     // A fruit (2026-11-20) packs three and four members a cell over a
     // span of 30 cells and more: at the full rise its edge was a cliff
     // that shaded as dark steps a cell wide at zoom 12. It swells low.
@@ -2414,10 +2420,25 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
     }
     if (l.look == 8u) { core = HEART_LIGHT; }
     let skin = sk * (0.55 + 0.55 * smoothstep(0.3, 0.9, l.cover)) * (1.0 - 0.45 * rim);
-    m.albedo = mix(m.albedo, skin, s);
-    m.gloss = mix(m.gloss, min(LUMP_GLOSS + 0.1 * rim, 1.0), s);
+    // **Buried** (`LumpBody::bury`, the mini-boss look thread, 2026-12-02:
+    // a burrower's seed diving through the slime at three times a
+    // mini-boss's pace): its skin sinks under the sheet's own gold and
+    // gloss (`BURY_HIDE`), and its core shows through only as a dull heat
+    // (`BURY_HEAT`): a rust stain under a glossy gold film, raised, so it
+    // reads as under the sheet and still as the boss to shoot (its counter
+    // is catching the seed before it rises). Hidden by 0.85 (and 0.6-0.7
+    // with a brighter `BURY_GLOW`) the ember seed went the slime's own
+    // orange and could not be found at zoom 12 (run 1795106014:2,
+    // `boss_kind=3 boss_burrow=3`, 22.75 s).
+    let sv = s * (1.0 - BURY_HIDE * l.bury);
+    m.albedo = mix(m.albedo, skin, sv);
+    m.gloss = mix(m.gloss, min(LUMP_GLOSS + 0.1 * rim, 1.0), sv);
     m.lump = max(m.lump, s);
-    m.glow = m.glow * (1.0 - s) + lump_glow(l.look, l.fill) * core * l.core;
+    m.glow = m.glow * (1.0 - sv) + lump_glow(l.look, l.fill) * core * l.core * (1.0 - (1.0 - BURY_HEAT) * l.bury);
+    // Its own warmth through the sheet wherever its members are, not only
+    // where they pack: a diving seed is clenched but thin (about a tenth
+    // of the body), so by its core alone it showed nothing.
+    m.glow += lump_core(l.look) * BURY_GLOW * s * l.cover * l.bury;
     // **The tell** (`LumpBody::tell`, the mini-boss look thread,
     // 2026-12-02): before it commits to an attack its skin darkens, its
     // core light dims, and its membrane glows hot in
@@ -2479,6 +2500,12 @@ const DASH_OFF_BOSS: f32 = 0.9;
 const TELL_DARK: f32 = 0.55;
 const TELL_DIM: f32 = 0.7;
 const TELL_RIM: f32 = 1.1;
+// How much of a buried body's skin the slime hides, how much of its core
+// light shows through, and how much higher it heaves the sheet.
+const BURY_HIDE: f32 = 0.3;
+const BURY_HEAT: f32 = 0.45;
+const BURY_GLOW: f32 = 0.1;
+const BURY_RISE: f32 = 1.2;
 
 // **Set slime** (the simulation-use plan's E2b, 2026-11-17;
 // `BigDish::set_cells`): walkers that stopped where they were hurt are drawn

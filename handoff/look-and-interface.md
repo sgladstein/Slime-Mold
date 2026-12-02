@@ -22,8 +22,18 @@ and `radius` (uniforms `lump_lift`, `lump_radius`) cast a shadow away from
 the light (`lump_cast`, `LIFT_*`); `at` is the world's live lump readout.
 The behaviour thread's Burrower PR makes move 2's progress span the flight
 only (lift = sin(pi x progress)) and slows the leap to ~0.7 s; recheck the
-shadow then. Next: the Burrower, move 3 buried (hops ~5 units 5 times a
-second through the tubes).
+shadow then. Pouncer pass merged (#1072). Burrower (12-02, branch
+`claude/project-thread-cjjggp-burrow`, on the behaviour thread's
+`claude/project-thread-36eo8c`; PR after theirs merges): `LumpBody::bury`
+(uniform `lump_bury`), from `boss_bury` in `main.rs`: 1 while its seed is
+down (move 3), then 1 - smoothstep(progress) over its rising second (move 1
+with `Boss::rose`). Under the slime its skin is veiled by the gold
+(`BURY_HIDE` 0.3), its core dims to `BURY_HEAT`, a little of its core
+colour glows through (`BURY_GLOW`), and it heaves the sheet (`BURY_RISE`).
+The rise keeps the tell (move 1), so the skin floods back with the hot
+rim. Behaviour issues sent to that thread: burrow 0 on the run's planet 2,
+the seed scatters (spread 2 to 5), it re-dives straight after a timed-out
+rise. Next: Roller, Mortar, Siphon, Herald as each behaviour lands.
 
 ## State (2026-11-28): one thread again
 
