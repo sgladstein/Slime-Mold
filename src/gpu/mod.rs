@@ -3471,7 +3471,7 @@ impl Engine {
             top = top.min(c - r);
             bottom = bottom.max(c + r + 1);
         }
-        let rows = (bottom - top).clamp(0, self.dish.h as i64) as u64;
+        let rows = bottom.saturating_sub(top).clamp(0, self.dish.h as i64) as u64;
         (rows * self.dish.w as u64).min(self.cells as u64).div_ceil(256) as u32
     }
 
