@@ -235,6 +235,54 @@ pub fn hex_point(i: usize) -> Option<(f32, f32)> {
     hex_table().get(i).copied()
 }
 
+/// Each member at `at` matched to one of `places` (an index, or None for
+/// a member left over), nearest pair first: every member and place by
+/// their squared distance (`f32::total_cmp`), then member, then place,
+/// each member and each place taken once (`rank_squad`).
+///
+/// Sorting all n x n pairs, as this did until 2026-12-02, was most of a
+/// re-match past a few hundred (800 in one squad: 640,000 pairs, tens of
+/// ms on the cloud's CPU, at every death). The same match from heaps: each
+/// member's places by distance, and each member's nearest place not yet
+/// seen taken, so the pair taken next is always the nearest pair left
+/// (`nearest_first_is_the_sorted_match` holds it to the sort).
+pub(super) fn nearest_first(at: &[(f32, f32)], places: &[(f32, f32)]) -> Vec<Option<usize>> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    // `f32::total_cmp`'s order as an integer's.
+    let key = |d: f32| {
+        let b = d.to_bits() as i32;
+        b ^ ((((b >> 31) as u32) >> 1) as i32)
+    };
+    let mut rows: Vec<BinaryHeap<Reverse<(i32, usize)>>> = at
+        .iter()
+        .map(|s| BinaryHeap::from(places.iter().enumerate().map(|(r, p)| Reverse((key((s.0 - p.0).powi(2) + (s.1 - p.1).powi(2)), r))).collect::<Vec<_>>()))
+        .collect();
+    let mut best: BinaryHeap<Reverse<(i32, usize, usize)>> = BinaryHeap::with_capacity(at.len());
+    for (i, row) in rows.iter_mut().enumerate() {
+        if let Some(Reverse((d, r))) = row.pop() {
+            best.push(Reverse((d, i, r)));
+        }
+    }
+    let mut out = vec![None; at.len()];
+    let mut taken = vec![false; places.len()];
+    while let Some(Reverse((_, i, r))) = best.pop() {
+        if taken[r] {
+            // Its next place not yet taken.
+            while let Some(Reverse((d, r))) = rows[i].pop() {
+                if !taken[r] {
+                    best.push(Reverse((d, i, r)));
+                    break;
+                }
+            }
+            continue;
+        }
+        taken[r] = true;
+        out[i] = Some(r);
+    }
+    out
+}
+
 /// Passes of trading places that uncross members' walks (`rank_squad`),
 /// at most: each pass is every pair once (200 soldiers, 19,900 pairs).
 const UNCROSS: usize = 4;
@@ -1064,6 +1112,27 @@ impl<W: World> Game<W> {
         Some(if near.is_empty() { all } else { mean(&near) })
     }
 
+    /// `place`'s two counts for every soldier at once (`Game::place_memo`):
+    /// each squad's live members, and each soldier's index among its
+    /// squad's live members before it. Counted once a pass instead of once
+    /// a call: with 800 soldiers every call counted all 800, twice for
+    /// each soldier of a walking squad (`steer_rest_short`).
+    pub(super) fn place_counts(&self) -> Option<(Vec<u32>, Vec<u32>)> {
+        let mut count = vec![0u32; self.squads.len().max(SQUADS_MAX)];
+        let mut at = vec![0u32; self.soldiers.len()];
+        for (k, s) in self.soldiers.iter().enumerate() {
+            let q = s.squad as usize;
+            if q >= count.len() {
+                return None;
+            }
+            at[k] = count[q];
+            if s.alive {
+                count[q] += 1;
+            }
+        }
+        Some((count, at))
+    }
+
     /// Soldier `k`'s place in its squad's formation, as an offset from the
     /// anchor, dish cells, turned to the squad's facing (`turned`). Its
     /// rank is the one `rank_squad` matched it to, or its index among the
@@ -1084,10 +1153,16 @@ impl<W: World> Game<W> {
         // Counted, not listed: every soldier asks this several times a
         // step, and a list each time was most of a 200-soldier step.
         let mine = |j: &Soldier| j.alive && j.squad as usize == q;
-        let n = self.soldiers.iter().filter(|j| mine(j)).count();
+        let n = match &self.place_memo {
+            Some((n, _)) => n[q] as usize,
+            None => self.soldiers.iter().filter(|j| mine(j)).count(),
+        };
         let r = match self.ranks.get(k) {
             Some(&r) if self.ranked[q] as usize == n && (r as usize) < n => r as usize,
-            _ => self.soldiers[..k].iter().filter(|j| mine(j)).count(),
+            _ => match &self.place_memo {
+                Some((_, at)) => at[k] as usize,
+                None => self.soldiers[..k].iter().filter(|j| mine(j)).count(),
+            },
         };
         if let Some(o) = self.column_place(k, r, n) {
             return o;
@@ -1328,26 +1403,11 @@ impl<W: World> Game<W> {
             self.squads[q].rank_shape = (sq.formation, sq.spread, self.columns[q].on);
             return;
         }
-        let mut pairs: Vec<(f32, usize, usize)> = Vec::with_capacity(n * n);
-        for (i, &k) in m.iter().enumerate() {
-            let s = self.soldiers[k];
-            for (r, p) in places.iter().enumerate() {
-                pairs.push(((s.x - p.0).powi(2) + (s.y - p.1).powi(2), i, r));
-            }
-        }
-        pairs.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
-        let (mut placed, mut taken) = (vec![false; n], vec![false; n]);
-        let mut left = n;
-        for (_, i, r) in pairs {
-            if placed[i] || taken[r] {
-                continue;
-            }
-            placed[i] = true;
-            taken[r] = true;
-            self.ranks[m[i]] = r as u16;
-            left -= 1;
-            if left == 0 {
-                break;
+        // Nearest pair first (`nearest_first`).
+        let at: Vec<(f32, f32)> = m.iter().map(|&k| (self.soldiers[k].x, self.soldiers[k].y)).collect();
+        for (i, r) in nearest_first(&at, &places).into_iter().enumerate() {
+            if let Some(r) = r {
+                self.ranks[m[i]] = r as u16;
             }
         }
         if self.rules.steer {
@@ -1389,7 +1449,10 @@ impl<W: World> Game<W> {
     /// since (a blob and a ring never turn).
     fn rerank(&self, q: usize) -> bool {
         let sq = self.squads[q];
-        let n = self.soldiers.iter().filter(|j| j.alive && j.squad as usize == q).count();
+        let n = match &self.place_memo {
+            Some((n, _)) => n[q] as usize,
+            None => self.soldiers.iter().filter(|j| j.alive && j.squad as usize == q).count(),
+        };
         // A line or a column sent another way: its places turn round it.
         let f = sq.shape_face();
         let turned = sq.formation.turns() && f.0 * sq.rank_face.0 + f.1 * sq.rank_face.1 < TURNED;
@@ -1629,6 +1692,14 @@ impl<W: World> Game<W> {
     /// (`rank_squad`): round the anchor while it moves, round the point
     /// they all stand round while it rests.
     pub(super) fn squad_turn(&mut self, dt: f32) {
+        // `place`'s counts once for the turn (`place_counts`): nothing here
+        // changes who lives or which squad they are in but the queued order
+        // a squad starts on arriving, after which they are counted again.
+        // Counted at every call (each soldier's goal asks its place), the
+        // rim spots alone were 800 x 800 counts a step with 800 soldiers
+        // (2026-12-02).
+        self.place_memo = self.place_counts();
+        self.stand_memo_start();
         self.rim_spots();
         let sc = self.s();
         for q in self.live_squads() {
@@ -1709,7 +1780,14 @@ impl<W: World> Game<W> {
             // was "ahead" while it stood in its places and never moved again,
             // and a sent wedge never arrived (bug sweep, 2026-11-14: seed 4's
             // wedge stood 4.1 cells from its middle, the lead 4, for good).
-            let rest = if self.rules.steer && !self.columns[q].on { self.steer_rest(q, at) } else { self.shape_off(q, at) };
+            // (`steer_short` below comes with it: the same anchor, and
+            // nothing between moves a soldier or changes a place.)
+            let (rest, short) = if self.rules.steer && !self.columns[q].on {
+                let (r, s) = self.steer_rest_short(q, at);
+                (r, Some(s))
+            } else {
+                (self.shape_off(q, at), None)
+            };
             let mid = (mid.0 - rest.0, mid.1 - rest.1);
             let gap = |p: (f32, f32)| (p.0 - mid.0).hypot(p.1 - mid.1);
             // A funnelling squad's head (`funnel`) waits only for the
@@ -1769,7 +1847,7 @@ impl<W: World> Game<W> {
                 // members are strung out round another squad, and without
                 // it two squads of 200 crossing never arrived (26 s, both
                 // seeds; with it 22 and 24 s).
-                let behind = if self.columns[q].on { self.members(q).iter().map(|&k| (self.soldiers[k].x - at.0).hypot(self.soldiers[k].y - at.1)).fold(f32::MAX, f32::min) } else { gap(at).max(self.steer_short(q, at)) };
+                let behind = if self.columns[q].on { self.members(q).iter().map(|&k| (self.soldiers[k].x - at.0).hypot(self.soldiers[k].y - at.1)).fold(f32::MAX, f32::min) } else { gap(at).max(short.unwrap_or_else(|| self.steer_short(q, at))) };
                 let f = ((1.5 * LEAD * sc - behind) / (LEAD * sc)).clamp(0.0, 1.0);
                 let f = if self.squad_speed(q) < STOOD { f.max(0.5) } else { f };
                 if gap(a) >= gap(at) - 1e-3 { (at.0 + (a.0 - at.0) * f, at.1 + (a.1 - at.1) * f) } else { a }
@@ -1874,6 +1952,8 @@ impl<W: World> Game<W> {
                         self.squads[q].blob_face = f;
                     }
                     self.squad_next(q);
+                    self.place_memo = self.place_counts();
+                    self.stand_memo_start();
                     continue;
                 }
             }
@@ -1924,6 +2004,8 @@ impl<W: World> Game<W> {
                 s.homing = false;
             }
         }
+        self.place_memo = None;
+        self.stand_memo_stop();
     }
 
     /// How far squad `q`'s middle stands from an anchor at `at` once every

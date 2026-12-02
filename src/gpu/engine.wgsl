@@ -4181,6 +4181,11 @@ fn prey_stamp(cx: i32, cy: i32, tx: i32, ty: i32, n: i32) {
 // Each unit's smell on the agar cells of its disc. One workgroup, the units
 // in order; each thread adds to its own cells of each disc (`owned_from`),
 // so overlapping discs add up in the CPU's order without a race.
+// Tried 2026-12-02, reverted: a workgroup a 64 x 64 tile, each disc clipped
+// to it (same scent to the bit). Faster on the software GPU, slower on the
+// GTX 1070 with 800 soldiers on planet 11: 0.72 to 1.13 ms a step (0.26 to
+// 0.32 at 200). A squad's discs sit on a few tiles, so those tiles still
+// take every unit in turn, and every tile reads every unit.
 @compute @workgroup_size(256)
 fn smell(@builtin(local_invocation_index) li: u32) {
     let tx = i32(li % 16u);
@@ -4323,6 +4328,8 @@ fn units(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_index)
 var<workgroup> hc: array<f32, 256>;
 var<workgroup> hrem: f32;
 var<workgroup> hpieces: u32;
+var<workgroup> hmask: array<atomic<u32>, 8>;
+var<workgroup> hbits: array<u32, 8>;
 
 // The harvest: in unit order, each unit with `take` takes up to that much
 // charge from the crystal cells of its disc, cell by cell (row-major), as
@@ -4333,62 +4340,90 @@ var<workgroup> hpieces: u32;
 // loaded and written by the thread whose number is its x mod 256, so two
 // units on one crystal take in order, the second seeing what the first
 // left, without a race.
+// The units that take are found 256 at a time, a bit each, and only they
+// are walked: every unit cost the pass a barrier, taking or not, and with
+// 800 soldiers none taking it was 0.53 ms of a step on the GTX 1070
+// (2026-12-02; 0.14 at 200). The same units take in the same order.
 @compute @workgroup_size(256)
 fn harvest(@builtin(local_invocation_index) li: u32) {
-    for (var u = 0u; u < P.nunits; u++) {
-        let un = SQ.units[u];
-        let on = un.take > 0.0 && world(CRYSTALS);
-        let r = isqrt(un.take2);
-        let side = u32(2 * r + 1);
-        let segs = (side + 255u) / 256u;
-        let cx = i32(un.x);
-        let cy = i32(un.y);
-        if (li == 0u) {
-            hrem = un.take;
-            hpieces = select(0u, side * segs, on);
-        }
-        let pieces = workgroupUniformLoad(&hpieces);
-        for (var q = 0u; q < pieces; q++) {
-            // Piece q: row q / segs of the box, its 256-cell stretch q % segs;
-            // this thread's cell of it, k along, is the one whose x is li
-            // mod 256.
-            let y = cy - r + i32(q / segs);
-            let xs = cx - r + 256 * i32(q % segs);
-            let x = xs + ((i32(li) - xs) % 256 + 256) % 256;
-            let k = u32(x - xs);
-            let dx = x - cx;
-            let dy = y - cy;
-            var i = NONE;
-            var c = 0.0;
-            if (x <= cx + r && x >= 0 && y >= 0 && x < i32(P.w) && y < i32(P.h) && u32(dx * dx + dy * dy) <= un.take2) {
-                i = u32(y) * P.w + u32(x);
-                c = charge[i];
+    let crystals = world(CRYSTALS);
+    for (var base = 0u; base < P.nunits; base += 256u) {
+        if (li < 8u) { atomicStore(&hmask[li], 0u); }
+        workgroupBarrier();
+        let v = base + li;
+        if (v < P.nunits) {
+            if (SQ.units[v].take > 0.0 && crystals) {
+                atomicOr(&hmask[li / 32u], 1u << (li % 32u));
+            } else {
+                SQ.uout[v].took = 0.0;
             }
-            hc[k] = c;
-            workgroupBarrier();
-            // Only the stretch's own cells (a box narrower than 256 leaves
-            // the rest at 0): over all 256 the pass took 0.49 ms a step at
-            // 5k walkers on the 1070, against 0.09 for the one-thread pass
-            // (harvest1), and 1.33 against 0.77 at 100k (2026-11-12).
-            let n = u32(min(256, cx + r - xs + 1));
-            if (li == 0u) {
-                var rem = hrem;
-                for (var j = 0u; j < n && rem > 0.0; j++) {
-                    let cj = hc[j];
-                    if (cj > 0.0) {
-                        let t = min(cj, rem);
-                        hc[j] = cj - t;
-                        rem = rem - t;
-                    }
-                }
-                hrem = rem;
-            }
-            workgroupBarrier();
-            if (i != NONE && c > 0.0) { charge[i] = hc[k]; }
-            if (workgroupUniformLoad(&hrem) <= 0.0) { break; }
         }
-        if (li == 0u) { SQ.uout[u].took = select(0.0, un.take - hrem, on); }
+        workgroupBarrier();
+        if (li < 8u) { hbits[li] = atomicLoad(&hmask[li]); }
+        for (var wd = 0u; wd < 8u; wd++) {
+            var bits = workgroupUniformLoad(&hbits[wd]);
+            while (bits != 0u) {
+                let u = base + 32u * wd + firstTrailingBit(bits);
+                bits = bits & (bits - 1u);
+                harvest_unit(u, li);
+            }
+        }
     }
+}
+
+// Unit `u`'s harvest (`harvest`), which takes.
+fn harvest_unit(u: u32, li: u32) {
+    let un = SQ.units[u];
+    let r = isqrt(un.take2);
+    let side = u32(2 * r + 1);
+    let segs = (side + 255u) / 256u;
+    let cx = i32(un.x);
+    let cy = i32(un.y);
+    if (li == 0u) {
+        hrem = un.take;
+        hpieces = side * segs;
+    }
+    let pieces = workgroupUniformLoad(&hpieces);
+    for (var q = 0u; q < pieces; q++) {
+        // Piece q: row q / segs of the box, its 256-cell stretch q % segs;
+        // this thread's cell of it, k along, is the one whose x is li
+        // mod 256.
+        let y = cy - r + i32(q / segs);
+        let xs = cx - r + 256 * i32(q % segs);
+        let x = xs + ((i32(li) - xs) % 256 + 256) % 256;
+        let k = u32(x - xs);
+        let dx = x - cx;
+        let dy = y - cy;
+        var i = NONE;
+        var c = 0.0;
+        if (x <= cx + r && x >= 0 && y >= 0 && x < i32(P.w) && y < i32(P.h) && u32(dx * dx + dy * dy) <= un.take2) {
+            i = u32(y) * P.w + u32(x);
+            c = charge[i];
+        }
+        hc[k] = c;
+        workgroupBarrier();
+        // Only the stretch's own cells (a box narrower than 256 leaves
+        // the rest at 0): over all 256 the pass took 0.49 ms a step at
+        // 5k walkers on the 1070, against 0.09 for the one-thread pass
+        // (harvest1), and 1.33 against 0.77 at 100k (2026-11-12).
+        let n = u32(min(256, cx + r - xs + 1));
+        if (li == 0u) {
+            var rem = hrem;
+            for (var j = 0u; j < n && rem > 0.0; j++) {
+                let cj = hc[j];
+                if (cj > 0.0) {
+                    let t = min(cj, rem);
+                    hc[j] = cj - t;
+                    rem = rem - t;
+                }
+            }
+            hrem = rem;
+        }
+        workgroupBarrier();
+        if (i != NONE && c > 0.0) { charge[i] = hc[k]; }
+        if (workgroupUniformLoad(&hrem) <= 0.0) { break; }
+    }
+    if (li == 0u) { SQ.uout[u].took = un.take - hrem; }
 }
 
 // The three unit passes as they were before 2026-11-12, one thread each

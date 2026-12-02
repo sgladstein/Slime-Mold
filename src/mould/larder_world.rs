@@ -691,6 +691,9 @@ pub struct Game<W: World> {
     /// Crystals with charge left, centre and radius, fine cells: the ground
     /// soldiers can't stand on (`Rules::crystal_solid`), kept each step.
     solid: Vec<((f32, f32), f32)>,
+    /// `solid` by block of the map, for `solid_at` (`set_solid`).
+    #[serde(skip)]
+    solid_grid: paths::SolidGrid,
     /// Each crystal's charge at the start, for the shrinking solid disc.
     crystal_full: Vec<f32>,
     pub rng: Rng,
@@ -708,6 +711,22 @@ pub struct Game<W: World> {
     /// changed since ranks its members by index until it is matched again.
     pub(super) ranks: Vec<u16>,
     pub(super) ranked: [u16; SQUADS_MAX],
+    /// While `steer_all` or `squad_turn` runs, each squad's live members
+    /// and each soldier's index among its squad's before it
+    /// (`Game::place`'s two counts, `place_counts`, taken once for the
+    /// pass instead of once a call). Nothing in either pass changes who
+    /// lives or which squad they are in, but the queued order a squad
+    /// starts on arriving, after which `squad_turn` counts again.
+    #[serde(skip)]
+    pub(super) place_memo: Option<(Vec<u32>, Vec<u32>)>,
+    /// While on (`Game::stand_memo_start`), each cell's `standable` at its
+    /// middle as `walk_line` first asked it this pass: 0 not yet, 1 no,
+    /// 2 yes. Nothing in the passes it is on for changes the ground,
+    /// the doors, the bulwark or the crystals.
+    #[serde(skip)]
+    pub(super) stand_memo: Vec<std::cell::Cell<u8>>,
+    #[serde(skip)]
+    pub(super) stand_memo_on: bool,
     /// The walking map `Game::guide` went by last, if any (`Squad::map`).
     guided: Option<usize>,
     /// Walks and anchor steps that waited on a walking map being built,
@@ -976,6 +995,7 @@ impl<W: World> Game<W> {
             cap_held: None,
             paths: Paths::default(),
             solid: Vec::new(),
+            solid_grid: paths::SolidGrid::default(),
             crystal_full: Vec::new(),
             rng: Rng::new(seed ^ 0x001a_2de2_501d),
             log: Vec::new(),
@@ -985,6 +1005,9 @@ impl<W: World> Game<W> {
             active: None,
             ranks: Vec::new(),
             ranked: [0; SQUADS_MAX],
+            place_memo: None,
+            stand_memo: Vec::new(),
+            stand_memo_on: false,
             guided: None,
             map_waits: 0,
             columns: vec![funnel::Column::default(); SQUADS_MAX],
@@ -1028,7 +1051,7 @@ impl<W: World> Game<W> {
         g.crystal_full = g.world.crystals().iter().map(|c| c.1).collect();
         g.charge_was = g.crystal_full.iter().map(|&c| c as f64).sum();
         g.take_surges();
-        g.solid = g.solid_now();
+        g.set_solid(g.solid_now());
         g.keep_panic_reach();
         for k in 0..rules.squad {
             let a = k as f32 / rules.squad.max(1) as f32 * std::f32::consts::TAU;

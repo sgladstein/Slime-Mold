@@ -42,9 +42,15 @@ pub(super) fn bench(args: Args, b: &Bench, device: &wgpu::Device, queue: &wgpu::
     app.game.as_mut().unwrap().world.e.squad_one = b.squad1;
     // The step's CPU parts (`Game::costs`, 11-21), printed after the run.
     app.game.as_mut().unwrap().costs = Some(Vec::new());
+    // `centre=squad,ZOOM` (infinite from the parser): the camera follows the
+    // squad each frame, as the window and the films do. Until 2026-12-02 the
+    // bench put the camera at infinity, clamped to wherever that left it,
+    // so the army runs' marks were timed with the soldiers off the screen
+    // or half on it (the soldier-cap thread).
+    let follow = b.view.is_some_and(|v| v.0.is_infinite());
     if let Some((x, y, zoom)) = b.view {
         // `centre=larder,ZOOM`: on the squad's base (NaN from the parser).
-        let (x, y) = if x.is_nan() { app.game.as_ref().map_or((0.0, 0.0), |g| g.larder) } else { (x, y) };
+        let (x, y) = if x.is_nan() { app.game.as_ref().map_or((0.0, 0.0), |g| g.larder) } else if follow { squad_middle(&app) } else { (x, y) };
         // The HUD sets the camera's insets as it draws (as `headless`).
         app.prepare();
         app.camera.zoom_to(zoom, app.camera.to_screen(app.camera.centre()));
@@ -72,6 +78,10 @@ pub(super) fn bench(args: Args, b: &Bench, device: &wgpu::Device, queue: &wgpu::
     // One frame as the window draws it: the game's steps, the sound, the
     // HUD and marks, the view and canvas; the GPU waited for.
     let frame = |app: &mut App, t0: Instant, step: f64| -> Result<[f64; 5], String> {
+        if follow {
+            let at = squad_middle(app);
+            app.camera.centre_on(at);
+        }
         if let Some(g) = app.game.as_ref().filter(|_| app.tape.is_some()) {
             let alive: Vec<(f32, f32)> = g.soldiers.iter().filter(|s| s.alive).map(|s| (s.x, s.y)).collect();
             let n = alive.len().max(1) as f32;
@@ -251,6 +261,15 @@ pub(super) fn bench(args: Args, b: &Bench, device: &wgpu::Device, queue: &wgpu::
         print_view_passes(&mut app, b.viewpasses, dt, device, queue)?;
     }
     Ok(last)
+}
+
+/// The controlled squad's middle (the soldiers' mean in the old mode), or
+/// the larder when none lives: where the window's camera follows.
+fn squad_middle(app: &App) -> (f32, f32) {
+    let Some(g) = app.game.as_ref() else { return (0.0, 0.0) };
+    let alive: Vec<(f32, f32)> = g.soldiers.iter().filter(|s| s.alive).map(|s| (s.x, s.y)).collect();
+    let mean = (!alive.is_empty()).then(|| (alive.iter().map(|p| p.0).sum::<f32>() / alive.len() as f32, alive.iter().map(|p| p.1).sum::<f32>() / alive.len() as f32));
+    g.active.and_then(|q| g.middle(q)).filter(|_| g.rules.squads).or(mean).unwrap_or(g.larder)
 }
 
 /// The bench's `passes=N`: `n` more game steps with every GPU pass timed

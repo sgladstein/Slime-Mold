@@ -141,7 +141,7 @@ impl<W: World> Game<W> {
     /// Where soldier `k` heads round its squad's anchor at `a`, fine cells:
     /// its place if it can stand there and the anchor can see it, else its
     /// place's distance from the anchor on its own side (`stand_off`).
-    fn aim_round(&self, k: usize, a: (f32, f32)) -> (f32, f32) {
+    pub(super) fn aim_round(&self, k: usize, a: (f32, f32)) -> (f32, f32) {
         let sc = self.s();
         let o = self.place(k);
         let slot = (a.0 + o.0 * sc, a.1 + o.1 * sc);
@@ -166,15 +166,31 @@ impl<W: World> Game<W> {
     /// from the formation's own places (`shape_off`), members kept off
     /// rock at their distance stood behind those places for good, and the
     /// anchor waited for them for good (planet 1, 40 soldiers, from 17 s).
-    pub(super) fn steer_rest(&self, q: usize, at: (f32, f32)) -> (f32, f32) {
+    ///
+    /// With `steer_short` for the same anchor, each member's `aim_round`
+    /// found once for both, the same sums in the same order: each
+    /// member's straight walk from the anchor to its place was walked
+    /// twice a step (2026-12-02: with 800 in one squad, most of the squad
+    /// turn). Was `steer_rest`.
+    pub(super) fn steer_rest_short(&self, q: usize, at: (f32, f32)) -> ((f32, f32), f32) {
         let m = self.members(q);
-        let Some(mid) = self.middle(q) else { return (0.0, 0.0) };
+        let Some(mid) = self.middle(q) else { return ((0.0, 0.0), 0.0) };
         let stray = self.stray(q);
         let near: Vec<usize> = m.iter().copied().filter(|&k| (self.soldiers[k].x - mid.0).hypot(self.soldiers[k].y - mid.1) <= stray).collect();
-        let near = if near.is_empty() { m } else { near };
-        let (x, y) = near.iter().map(|&k| self.aim_round(k, at)).fold((0.0, 0.0), |s, p| (s.0 + p.0 - at.0, s.1 + p.1 - at.1));
-        let n = near.len().max(1) as f32;
-        (x / n, y / n)
+        if near.is_empty() {
+            let (x, y) = m.iter().map(|&k| self.aim_round(k, at)).fold((0.0, 0.0), |s, p| (s.0 + p.0 - at.0, s.1 + p.1 - at.1));
+            let n = m.len().max(1) as f32;
+            return ((x / n, y / n), 0.0);
+        }
+        let aims: Vec<(f32, f32)> = near.iter().map(|&k| self.aim_round(k, at)).collect();
+        let (x, y) = aims.iter().fold((0.0, 0.0), |s, p| (s.0 + p.0 - at.0, s.1 + p.1 - at.1));
+        let n = near.len() as f32;
+        let mut d = 0.0;
+        for (&k, a) in near.iter().zip(&aims) {
+            let s = self.soldiers[k];
+            d += (s.x - a.0).hypot(s.y - a.1);
+        }
+        ((x / n, y / n), d / n)
     }
 
     /// How far squad `q`'s members are, on average, from where they head
@@ -438,8 +454,9 @@ impl<W: World> Game<W> {
     /// Every living soldier's walk this step in the squad mode
     /// (`Rules::steer`): what it wants, elbow room and queuing, then its
     /// velocity eased toward that and walked on standable ground. In place
-    /// of `elbow_room` and `walk`. Pairs are all pairs (200 soldiers are
-    /// 19,900, a few microseconds); a grid would pay past a thousand.
+    /// of `elbow_room` and `walk`. Pairs come off a grid (all pairs, the
+    /// first guess of "a few microseconds" for 200, were 1.2 ms a step at
+    /// 800 on the cloud's CPU, 2026-12-02).
     pub(super) fn steer_all(&mut self, dt: f32) {
         let r = self.rules;
         let sc = self.s();
@@ -455,10 +472,12 @@ impl<W: World> Game<W> {
         // 6-cell door's 40 walked back 0.18 -> 0.71 cells on arriving).
         let reach = 1.25 * min;
         let stood = 0.1 * full;
+        self.place_memo = self.place_counts();
         let mut want: Vec<Option<(f32, f32)>> = vec![Some((0.0, 0.0)); n];
         // Where each soldier of a squad standing in formation walks to:
         // its place, for the queuing below.
         let mut place: Vec<Option<(f32, f32)>> = vec![None; n];
+        self.stand_memo_start();
         for (k, w) in want.iter_mut().enumerate() {
             self.soldiers[k].was = (self.soldiers[k].x, self.soldiers[k].y);
             if self.soldiers[k].alive {
@@ -473,17 +492,53 @@ impl<W: World> Game<W> {
                 }
             }
         }
+        self.stand_memo_stop();
         // Elbow room and queuing, from where everyone stands before the
         // pass, so the order soldiers are visited in changes nothing.
         let mut push = vec![(0.0f32, 0.0f32); n];
         let mut brake = vec![(0.0f32, 0.0f32); n];
         if min > 0.0 {
+            // The pairs within `reach` of each other, found on a grid of
+            // `reach`-wide cells instead of trying every pair (800
+            // soldiers are 319,600 pairs, 1.2 ms a step on the cloud's
+            // CPU). Each soldier's neighbours after it go in index order,
+            // so every push and brake adds up in the all-pairs loop's
+            // order and the walk is the same to the bit. A soldier off the
+            // map's numbers (not finite) falls back to every pair.
+            let grid_ok = self.soldiers.iter().all(|s| !s.alive || (s.x.is_finite() && s.y.is_finite()));
+            // A hair wider than `reach`, so rounding in the division never
+            // puts two soldiers under `reach` apart two cells apart.
+            let size = 1.01 * reach;
+            let cell = |v: f32| (v / size).floor() as i64;
+            let mut grid: std::collections::HashMap<(i64, i64), Vec<usize>> = std::collections::HashMap::new();
+            if grid_ok {
+                for (k, s) in self.soldiers.iter().enumerate() {
+                    if s.alive {
+                        grid.entry((cell(s.x), cell(s.y))).or_default().push(k);
+                    }
+                }
+            }
+            let mut near: Vec<usize> = Vec::new();
             for i in 0..n {
                 let a = self.soldiers[i];
                 if !a.alive {
                     continue;
                 }
-                for j in i + 1..n {
+                near.clear();
+                if grid_ok {
+                    let (cx, cy) = (cell(a.x), cell(a.y));
+                    for gy in cy - 1..=cy + 1 {
+                        for gx in cx - 1..=cx + 1 {
+                            if let Some(v) = grid.get(&(gx, gy)) {
+                                near.extend(v.iter().copied().filter(|&j| j > i));
+                            }
+                        }
+                    }
+                    near.sort_unstable();
+                } else {
+                    near.extend(i + 1..n);
+                }
+                for &j in &near {
                     let b = self.soldiers[j];
                     if !b.alive {
                         continue;
@@ -638,6 +693,7 @@ impl<W: World> Game<W> {
             let sk = &mut self.soldiers[k];
             (sk.x, sk.y, sk.vx, sk.vy) = (x, y, v.0, v.1);
         }
+        self.place_memo = None;
     }
 
     /// Soldiers' positions drawn `a` (0-1) of the way from where this

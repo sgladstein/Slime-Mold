@@ -6131,6 +6131,161 @@ fn a_burrower_dives_as_a_seed_and_rises_its_size() {
     }
 }
 
+/// The match `rank_squad` took until 2026-12-02 (every pair sorted) and
+/// the heaps it takes now (`squads::nearest_first`) agree, ties and
+/// uneven counts included.
+#[test]
+fn nearest_first_is_the_sorted_match() {
+    fn sorted(at: &[(f32, f32)], places: &[(f32, f32)]) -> Vec<Option<usize>> {
+        let mut pairs = Vec::new();
+        for (i, s) in at.iter().enumerate() {
+            for (r, p) in places.iter().enumerate() {
+                pairs.push(((s.0 - p.0).powi(2) + (s.1 - p.1).powi(2), i, r));
+            }
+        }
+        pairs.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+        let mut out = vec![None; at.len()];
+        let mut taken = vec![false; places.len()];
+        for (_, i, r) in pairs {
+            if out[i].is_none() && !taken[r] {
+                out[i] = Some(r);
+                taken[r] = true;
+            }
+        }
+        out
+    }
+    let mut rng = Rng::new(7);
+    for case in 0..300usize {
+        let n = 1 + case % 50;
+        let np = match case % 6 {
+            0 => n + 3,
+            1 => n.saturating_sub(2).max(1),
+            _ => n,
+        };
+        // On a coarse lattice half the time, so equal distances are common.
+        let coarse = case % 2 == 0;
+        let pt = |rng: &mut Rng| if coarse { (rng.below(10) as f32 * 0.5, rng.below(10) as f32 * 0.5) } else { (rng.f32() * 40.0, rng.f32() * 40.0) };
+        let at: Vec<(f32, f32)> = (0..n).map(|_| pt(&mut rng)).collect();
+        let places: Vec<(f32, f32)> = (0..np).map(|_| pt(&mut rng)).collect();
+        assert_eq!(squads::nearest_first(&at, &places), sorted(&at, &places), "case {case}");
+    }
+}
+
+/// `solid_at` by block (`SolidGrid`) finds the crystal trying every one
+/// in order finds, on and off the map and at rims.
+#[test]
+fn solid_at_by_block_is_the_full_scan() {
+    let mut g = small(4);
+    let (w, h) = g.world.size();
+    let mut rng = Rng::new(11);
+    for round in 0..6 {
+        // Overlapping discs, some past the map's edge.
+        let solid: Vec<((f32, f32), f32)> = (0..20 + 10 * round).map(|_| ((rng.f32() * (w as f32 + 20.0) - 10.0, rng.f32() * (h as f32 + 20.0) - 10.0), 1.0 + rng.f32() * 30.0)).collect();
+        g.set_solid(solid.clone());
+        let scan = |p: (f32, f32)| {
+            solid.iter().copied().find(|&(c, r)| {
+                let (dx, dy) = (c.0 - p.0, c.1 - p.1);
+                dx.abs() < r && dy.abs() < r && dx.hypot(dy) < r
+            })
+        };
+        for _ in 0..20_000 {
+            let p = (rng.f32() * (w as f32 + 40.0) - 20.0, rng.f32() * (h as f32 + 40.0) - 20.0);
+            assert_eq!(g.solid_at(p), scan(p), "at {p:?}");
+        }
+        // Right at rims.
+        for &(c, r) in &solid {
+            for k in 0..16 {
+                let a = k as f32 * std::f32::consts::FRAC_PI_8;
+                let p = (c.0 + r * a.cos(), c.1 + r * a.sin());
+                assert_eq!(g.solid_at(p), scan(p), "at {p:?}");
+            }
+        }
+    }
+}
+
+/// `place` reads the same from its counts taken once (`place_counts`,
+/// `Game::place_memo`) as counting at each call, dead soldiers and
+/// several squads included.
+#[test]
+fn place_from_its_counts_is_place_counted() {
+    let mut g = small(5);
+    let s0 = g.soldiers[0];
+    for i in 0..60 {
+        let mut s = s0;
+        s.x += (i % 8) as f32;
+        s.y += (i / 8) as f32;
+        s.squad = (i % 3) as u8;
+        s.alive = i % 7 != 3;
+        g.soldiers.push(s);
+    }
+    g.ranks = vec![0; g.soldiers.len()];
+    let counted: Vec<(f32, f32)> = (0..g.soldiers.len()).map(|k| g.place(k)).collect();
+    g.place_memo = g.place_counts();
+    let memo: Vec<(f32, f32)> = (0..g.soldiers.len()).map(|k| g.place(k)).collect();
+    g.place_memo = None;
+    assert_eq!(memo, counted);
+}
+
+/// `walk_line` with each cell's `standable` kept for the pass
+/// (`stand_memo_start`) answers as it does without, asked again and
+/// again over the same cells.
+#[test]
+fn walk_line_with_its_memo_is_walk_line() {
+    let mut g = small(6);
+    let (w, h) = g.world.size();
+    let mut rng = Rng::new(13);
+    let lines: Vec<((f32, f32), (f32, f32))> = (0..4_000)
+        .map(|_| {
+            let a = (rng.f32() * w as f32, rng.f32() * h as f32);
+            let b = (a.0 + (rng.f32() - 0.5) * 60.0, a.1 + (rng.f32() - 0.5) * 60.0);
+            (a, b)
+        })
+        .collect();
+    let plain: Vec<bool> = lines.iter().map(|&(a, b)| g.walk_line(a, b)).collect();
+    assert!(plain.iter().any(|&o| o) && plain.iter().any(|&o| !o));
+    g.stand_memo_start();
+    for _ in 0..2 {
+        let kept: Vec<bool> = lines.iter().map(|&(a, b)| g.walk_line(a, b)).collect();
+        assert_eq!(kept, plain);
+    }
+    g.stand_memo_stop();
+}
+
+/// `steer_rest_short` gives what `steer_rest` (its first half, as it was
+/// until 2026-12-02) and `steer_short` gave apart.
+#[test]
+fn steer_rest_short_is_the_two_apart() {
+    let mut g = small(8);
+    let s0 = g.soldiers[0];
+    for i in 0..40 {
+        let mut s = s0;
+        s.x += (i % 7) as f32 * 1.7;
+        s.y += (i / 7) as f32 * 1.3;
+        s.squad = 0;
+        g.soldiers.push(s);
+    }
+    // One far off, past the squad's stray, so it is left out.
+    let mut far = s0;
+    far.x += 60.0;
+    g.soldiers.push(far);
+    g.ranks = vec![0; g.soldiers.len()];
+    let rest = |g: &Game<BigDish>, q: usize, at: (f32, f32)| {
+        let m = g.members(q);
+        let Some(mid) = g.middle(q) else { return (0.0, 0.0) };
+        let stray = g.stray(q);
+        let near: Vec<usize> = m.iter().copied().filter(|&k| (g.soldiers[k].x - mid.0).hypot(g.soldiers[k].y - mid.1) <= stray).collect();
+        let near = if near.is_empty() { m } else { near };
+        let (x, y) = near.iter().map(|&k| g.aim_round(k, at)).fold((0.0, 0.0), |s, p| (s.0 + p.0 - at.0, s.1 + p.1 - at.1));
+        let n = near.len().max(1) as f32;
+        (x / n, y / n)
+    };
+    for at in [(s0.x, s0.y), (s0.x + 5.0, s0.y - 3.0), (s0.x + 30.0, s0.y + 20.0)] {
+        let (r, short) = g.steer_rest_short(0, at);
+        assert_eq!(r, rest(&g, 0, at));
+        assert_eq!(short, g.steer_short(0, at));
+    }
+}
+
 /// **The Wrecker** (`BossKind::Wrecker`, the owner's card 12-02 15:49Z): it
 /// goes for the nearest building no soldier guards, wraps it and eats it
 /// down to nothing (`BossRules::wreck`).
