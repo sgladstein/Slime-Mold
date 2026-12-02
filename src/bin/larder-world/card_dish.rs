@@ -28,7 +28,7 @@ use slime_mould::mould::rounds::{self, Card, Deck, RoundRules};
 use slime_mould::mould::run::{self, Run};
 use slime_mould::world::canvas::{LIVE_H, LIVE_W};
 use slime_mould::world::view::SlimeLook;
-use slime_mould::world::{look, Camera, View};
+use slime_mould::world::{look, Camera, CanvasPass, View};
 
 /// The dish's map, in map cells (4 a dish cell): 48 x 24 dish cells.
 const MAP: (usize, usize) = (192, 96);
@@ -61,7 +61,18 @@ pub(super) struct CardDish {
     pub(super) of: (u64, u32),
     /// A picture has been drawn since the cards changed.
     pub(super) drawn: bool,
+    /// The dish place it draws into (`canvas::live_at`): 0 the live
+    /// picture, else a still being made for a card not hovered, taken
+    /// once the cards have played `TELL` (then `still_done`).
+    pub(super) slot: u32,
+    pub(super) still_done: bool,
 }
+
+/// Game seconds into a card's loop that its still is taken: the films'
+/// most telling moment (Blast's craters, Gas's cloud, Torch's fire).
+const TELL: f32 = 3.0;
+/// How many times faster than real time a still is made.
+const FAST: f32 = 4.0;
 
 /// The cards a dish fires for shop card `c`: `c` alone when it makes a
 /// shot by itself, else `c` and a plain bullet (a card that changes the
@@ -147,20 +158,32 @@ impl CardDish {
         let zoom = (LIVE_W as f32 / (size.0 as f32 - 2.0)).max(LIVE_H as f32 / (size.1 as f32 - 2.0));
         cam.zoom_to(zoom, cam.to_screen(cam.centre()));
         cam.centre_on((size.0 as f32 * 0.5, size.1 as f32 * 0.5));
-        Ok(CardDish { game: Some(game), view, _ground: ground, cam, saved, cards: None, played: 0.0, owed: 0.0, of: (r.seed, r.depth), drawn: false })
+        Ok(CardDish { game: Some(game), view, _ground: ground, cam, saved, cards: None, played: 0.0, owed: 0.0, of: (r.seed, r.depth), drawn: false, slot: 0, still_done: false })
     }
 
-    /// Plays `cards` (None: nothing) from the saved start; the same cards
-    /// play on.
+    /// Plays `cards` live (None: nothing) from the saved start; the same
+    /// cards play on (a still being made of them turns live).
     pub(super) fn show(&mut self, cards: Option<Vec<Card>>) {
-        if cards == self.cards {
+        if cards == self.cards && self.slot == 0 {
             return;
         }
+        let same = cards == self.cards;
+        self.slot = 0;
         self.cards = cards;
         self.drawn = false;
-        if self.cards.is_some() {
+        if self.cards.is_some() && !same {
             self.restart();
         }
+    }
+
+    /// Makes a still of `cards` in dish place `slot` (at `FAST` times real
+    /// time, taken at `TELL`).
+    pub(super) fn capture(&mut self, cards: Vec<Card>, slot: u32) {
+        if self.cards.as_ref() == Some(&cards) && self.slot == slot {
+            return;
+        }
+        (self.cards, self.slot, self.still_done, self.drawn) = (Some(cards), slot, false, false);
+        self.restart();
     }
 
     fn restart(&mut self) {
@@ -186,12 +209,17 @@ impl CardDish {
         if self.cards.is_none() {
             return;
         }
+        let still = self.slot > 0;
+        if still && self.played >= TELL {
+            return;
+        }
         if self.played >= LOOP {
             self.restart();
         }
         let Some(g) = self.game.as_mut() else { return };
         let step = g.rules.frame_ticks.max(1) as f32 / g.rules.tps as f32;
-        self.owed = (self.owed + dt).min(3.0 * step);
+        let (pace, most) = if still { (FAST, 2.0 * FAST) } else { (1.0, 3.0) };
+        self.owed = (self.owed + dt * pace).min(most * step);
         // `begin_step` alone: it finishes the last step first, a frame
         // after it was handed to the GPU, so the dish never waits on its
         // own step (`Game::step` would wait each time).
@@ -204,18 +232,27 @@ impl CardDish {
         self.view.set_alarm_side((g.world.e.done % 2) as u32);
     }
 
-    /// Draws the dish and copies the picture into the canvas's live rows
-    /// (`target`: the buffer, the first byte, its row in pixels).
-    pub(super) fn record(&mut self, enc: &mut wgpu::CommandEncoder, target: (&wgpu::Buffer, u64, u32)) {
-        if self.cards.is_none() || self.game.is_none() {
+    /// Draws the dish and copies the picture into its place in the
+    /// canvas's live rows: every frame when live, once at `TELL` for a
+    /// still.
+    pub(super) fn record(&mut self, enc: &mut wgpu::CommandEncoder, cp: &CanvasPass) {
+        if self.cards.is_none() || self.game.is_none() || (self.slot > 0 && (self.still_done || self.played < TELL)) {
             return;
         }
+        let Some(target) = cp.live_target(self.slot) else { return };
+        self.record_to(enc, target);
+        self.drawn = true;
+        self.still_done = self.slot > 0;
+    }
+
+    /// Draws the dish into `target` (the buffer, the first byte, its row
+    /// in pixels).
+    pub(super) fn record_to(&mut self, enc: &mut wgpu::CommandEncoder, target: (&wgpu::Buffer, u64, u32)) {
         self.view.record(enc, &self.cam, None);
         let (buf, at, row) = target;
         for y in 0..LIVE_H as u64 {
             enc.copy_buffer_to_buffer(&self.view.out, y * self.view.stride as u64 * 4, buf, at + y * row as u64 * 4, LIVE_W as u64 * 4);
         }
-        self.drawn = true;
     }
 
     /// The dish's picture now (films and tests; waits for the GPU).
@@ -232,57 +269,119 @@ impl CardDish {
     }
 }
 
+/// What the dish is asked to play: a hand card, or a fused shot of the
+/// gun row (its rows).
+#[derive(Clone, Debug, PartialEq)]
+pub(super) enum Want {
+    Card(usize),
+    Shot(Vec<usize>),
+}
+
+/// The cards a fused shot fires: its cards, and the gun's plain bullet
+/// after them when they make no shot alone.
+fn load_shot(cards: Vec<Card>) -> Vec<Card> {
+    let mut v = cards;
+    if rounds::casts(&v).is_empty() {
+        v.push(Card::Plain);
+    }
+    v
+}
+
 impl super::App {
-    /// Once a frame while the menu is up (after it is drawn): the dish
-    /// follows the shop card under the cursor, built for the planet ahead
-    /// the first time a card is hovered, dropped once the shop closes.
+    /// Once a frame while the menu is up (after it is drawn). The dish
+    /// plays the shop card or fused shot under the cursor live; with
+    /// nothing under it, it makes a still of each hand card in turn
+    /// (`TELL` in, `FAST` times real time), which the cards then show for
+    /// their icons. Built when the shop first shows cards, dropped once
+    /// it closes.
     pub(super) fn card_dish_frame(&mut self) {
         let Some(m) = self.menu.as_mut() else {
             self.card_dish = None;
             return;
         };
         if m.page != slime_mould::world::start::Page::Shop || m.shop.is_none() {
-            m.live_card = None;
+            (m.live_card, m.live_shot, m.card_stills) = (None, Vec::new(), Vec::new());
             self.card_dish = None;
-            self.dish_row = None;
+            self.dish_want = None;
+            self.dish_stills.clear();
             return;
         }
-        let hot = m.hot_card;
+        let want = if !m.hot_shot.is_empty() { Some(Want::Shot(m.hot_shot.clone())) } else { m.hot_card.map(Want::Card) };
+        let hand = m.hand_rows.clone();
+        // The hand's cards by name, to tell when it changed (a buy or a
+        // reroll) and its cards must be read again.
+        let names: Vec<String> = m.shop.as_ref().map_or_else(Vec::new, |s| hand.iter().filter_map(|&i| s.rows.get(i).map(|r| r.name.clone())).collect());
         let ranging = self.ranging();
-        let r = match self.trial.as_ref() {
-            Some(t) => Some(&t.run),
-            None if ranging => self.range.as_ref(),
-            None => self.run.as_ref(),
-        };
-        let Some(r) = r else { return };
-        if hot != self.dish_row {
-            self.dish_row = hot;
-            let card = hot.and_then(|i| r.shop().into_iter().nth(i)).and_then(|row| match row.face {
-                slime_mould::mould::run::Face::Card(c) => Some(c),
-                _ => None,
-            });
-            let stale = self.card_dish.as_ref().is_some_and(|d| d.of != (r.seed, r.depth));
-            if stale {
-                self.card_dish = None;
+        // The shop's rows are the trial's when a card is tried on
+        // (`shop_with` builds them from its copy), else the run's.
+        let Some(real) = (if ranging { self.range.as_ref() } else { self.run.as_ref() }) else { return };
+        let r = self.trial.as_ref().map_or(real, |t| &t.run);
+        let of = (r.seed, r.depth);
+        if self.card_dish.as_ref().is_some_and(|d| d.of != of) {
+            self.card_dish = None;
+            self.dish_stills.clear();
+        }
+        // Each shop row's card, read again when the hand changed or the
+        // cursor came to something new.
+        if names != self.dish_names || want != self.dish_want {
+            self.dish_cards = r.shop().into_iter().map(|row| if let slime_mould::mould::run::Face::Card(c) = row.face { Some(c) } else { None }).collect();
+            self.dish_names = names;
+        }
+        let card_of = |i: usize, cards: &[Option<Card>]| cards.get(i).copied().flatten();
+        let hand_cards: Vec<(usize, Card)> = hand.iter().filter_map(|&i| card_of(i, &self.dish_cards).map(|c| (i, c))).collect();
+        let wanted: Option<Vec<Card>> = match &want {
+            Some(Want::Card(i)) => card_of(*i, &self.dish_cards).map(load_of),
+            Some(Want::Shot(rows)) => {
+                let v: Vec<Card> = rows.iter().filter_map(|&i| card_of(i, &self.dish_cards)).collect();
+                (!v.is_empty()).then(|| load_shot(v))
             }
-            if card.is_some() && self.card_dish.is_none() && !self.dish_failed {
-                if let Some((device, queue)) = self.gpu.as_ref() {
-                    match CardDish::new(device, queue, r) {
-                        Ok(d) => self.card_dish = Some(d),
-                        Err(e) => {
-                            eprintln!("larder-world: the card dish was not built ({e}); the cards keep their icons");
-                            self.dish_failed = true;
-                        }
+            None => None,
+        };
+        self.dish_want = want.clone();
+        if self.card_dish.is_none() && !self.dish_failed && (wanted.is_some() || !hand_cards.is_empty()) {
+            if let Some((device, queue)) = self.gpu.as_ref() {
+                match CardDish::new(device, queue, r) {
+                    Ok(d) => self.card_dish = Some(d),
+                    Err(e) => {
+                        eprintln!("larder-world: the card dish was not built ({e}); the cards keep their icons");
+                        self.dish_failed = true;
                     }
                 }
             }
-            if let Some(d) = self.card_dish.as_mut() {
-                d.show(card.map(load_of));
+        }
+        let Some(d) = self.card_dish.as_mut() else { return };
+        // A still just taken is kept.
+        if d.slot > 0 && d.still_done {
+            if let Some(c) = d.cards.as_ref().and_then(|v| v.first().copied()) {
+                if !self.dish_stills.iter().any(|x| x.0 == c) {
+                    self.dish_stills.push((c, d.slot));
+                }
             }
         }
-        let live = self.card_dish.as_ref().is_some_and(|d| d.cards.is_some() && d.drawn);
+        match wanted {
+            Some(cards) => d.show(Some(cards)),
+            None => {
+                // The next hand card with no still, in a free place.
+                let next = hand_cards.iter().find(|(_, c)| !self.dish_stills.iter().any(|x| x.0 == *c));
+                let free = (1..slime_mould::world::canvas::LIVE_SLOTS).find(|s| !self.dish_stills.iter().any(|x| x.1 == *s));
+                match (next, free) {
+                    (Some(&(_, c)), Some(slot)) => {
+                        if !(d.slot == slot && d.cards.as_ref().and_then(|v| v.first()) == Some(&c)) {
+                            d.capture(load_of(c), slot);
+                        }
+                    }
+                    _ => d.show(None),
+                }
+            }
+        }
+        let live = d.slot == 0 && d.cards.is_some() && d.drawn;
         if let Some(m) = self.menu.as_mut() {
-            m.live_card = if live { self.dish_row } else { None };
+            (m.live_card, m.live_shot) = match (&want, live) {
+                (Some(Want::Card(i)), true) => (Some(*i), Vec::new()),
+                (Some(Want::Shot(rows)), true) => (None, rows.clone()),
+                _ => (None, Vec::new()),
+            };
+            m.card_stills = hand_cards.iter().filter_map(|&(i, c)| self.dish_stills.iter().find(|x| x.0 == c).map(|x| (i, x.1))).collect();
         }
     }
 }

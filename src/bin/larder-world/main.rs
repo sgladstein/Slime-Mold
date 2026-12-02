@@ -1138,8 +1138,13 @@ struct App {
     /// row it follows, and whether building it failed (then the cards
     /// keep their icons for the session).
     card_dish: Option<card_dish::CardDish>,
-    dish_row: Option<usize>,
+    dish_want: Option<card_dish::Want>,
     dish_failed: bool,
+    /// The shop's rows' cards (`card_dish_frame`), the hand's names they
+    /// were read for, and each card's still in its dish place.
+    dish_cards: Vec<Option<rounds::Card>>,
+    dish_names: Vec<String>,
+    dish_stills: Vec<(rounds::Card, u32)>,
     /// The broken mould (`Rules::broken`) told.
     broken_told: bool,
     /// Raids the HUD has told of (`Game::raids`).
@@ -1405,8 +1410,11 @@ impl App {
             hints: hints::Hints::default(),
             notes: field_notes::Notes::default(),
             card_dish: None,
-            dish_row: None,
+            dish_want: None,
             dish_failed: false,
+            dish_cards: Vec::new(),
+            dish_names: Vec::new(),
+            dish_stills: Vec::new(),
             broken_told: false,
             raids_told: 0,
             robbed_at: None,
@@ -2701,8 +2709,8 @@ impl App {
             view.record(enc, &camera, None);
             // The shop card's live dish into the canvas's live rows, before
             // the canvas draws it (living card art, 2026-12-01).
-            if let (Some(d), Some(target)) = (dish.as_mut(), canvas_pass.as_ref().and_then(|cp| cp.live_target())) {
-                d.record(enc, target);
+            if let (Some(d), Some(cp)) = (dish.as_mut(), canvas_pass.as_ref()) {
+                d.record(enc, cp);
             }
             if let Some(cp) = canvas_pass.as_mut() {
                 cp.record(enc, &view.out, view.stride);

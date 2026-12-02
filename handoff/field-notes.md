@@ -49,9 +49,18 @@ art", ideas 5 and 6 of the shop-explains design
 
 ## Next
 
-1. D: the gun row's fused shot plays the whole shot on hover.
-2. Unhovered cards keep their icons; mock A had them hold a still of
-   their most telling frame.
-3. Discovery 2 (a corner card with a crop of his own fight).
-4. Time the dish on the 1070 in the next batch.
-5. Scott's pick on the mock page may change any of this.
+1. Discovery 2 (a corner card with a crop of his own fight on a first
+   find).
+2. Time the dish on the 1070 in the next batch (stills run at 4x speed
+   in the background, at most 8 small steps a frame).
+3. Scott's pick on the mock page may change any of this.
+
+Done 12-02 (PR after #1071): stills of every counter card (`capture`
+into places 1-9 of the live rows, `canvas::live_at`, made one at a time
+while nothing is hovered, kept in `App::dish_stills` by card until the
+run's planet changes), and take D: a fused shot under the cursor plays
+in the dish on a strip under its frame (`StartMenu::hot_shot` /
+`live_shot`). The shop's rows are the trial's when a card is tried on
+(`shop_with`), so the dish reads cards off the trial's run then. The
+headless shop film now always puts its shop run in the app, so
+`menu=shop-mid hover=X,Y` films D.
