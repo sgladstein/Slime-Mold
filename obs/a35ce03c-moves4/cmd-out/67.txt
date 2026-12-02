@@ -1,0 +1,15 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+league-save path=D:/slime-moves4-out/moves4/saves/7-12-hard/league-7-12-hard-060s.sav at=60.0 bytes=219535225 save_ms=474
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1,mover=0.01|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1,mover=0.01 curve=7.32 walkers=10.82 depth=7 seed=12 planet_seed=4956212214971443241 tier=sporer pip=hard how=lost ended=squad won=0 stars=0 secs=80.4 stall=21 origin=- killed=4461 turret_killed=0 mortar_killed=0 mould=53696 start_mould=167508 peak_mould=176322 alive=0 peak_alive=8 min_alive=1 bought=4 bank=342 income=442 pumped=376 harvested=376 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=32 t_out=26 t_build=3 t_back=20 t_rush=0 t_regroup=0 t_burnt=3 t_cool=0 tools=0/0/0/0 drops=0/0/0/0/0/0 at150=- at300=- at600=- wall=8 marks=60:0/167508/4/300,90:436/88742/8/261,120:2565/51574/5/342 fell=60:0/0/0,90:0/0/0,120:3/3/0 fell_end=8 bitten_end=8 burned_end=0 starfall_end=0 blasted_end=0 late=1 stand=0:0:0:0:0 rest=- waves=0/0 heap=87 peak_heap=555 think=25/0/0/60/0/0:1 fight=22/24/32/3/0 t_bot=0.5 t_step=5.6 gpu_wait=3.7 read_wait=0.2 reads=1308 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.00/fireproof/hp/strike/hp/rate/Germ gun=germ+rate+range arms=0:carbine@1.00:Germ+Rate+Range
+--- stderr ---
+head start: the slime grew 60 s alone in 3.3 s
+STRAT t 0 build mould 167508 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 home mould 172207 soldiers 5 hp 0.99 bank 37 killed 22 turret 0 pumps 1 buildings 1
+STRAT t 20 out mould 175918 soldiers 7 hp 0.93 bank 152 killed 166 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 88742 soldiers 8 hp 0.83 bank 261 killed 436 turret 0 pumps 1 buildings 1
+STRAT t 40 out mould 57020 soldiers 8 hp 0.74 bank 342 killed 697 turret 0 pumps 0 buildings 0
+STRAT t 50 out mould 54002 soldiers 8 hp 0.69 bank 342 killed 911 turret 0 pumps 0 buildings 0
+STRAT t 60 back mould 51574 soldiers 5 hp 0.43 bank 342 killed 2565 turret 0 pumps 0 buildings 0
+STRAT t 70 back mould 51529 soldiers 1 hp 0.38 bank 342 killed 4058 turret 0 pumps 0 buildings 0
+STRAT t 80 back mould 53696 soldiers 1 hp 0.08 bank 342 killed 4402 turret 0 pumps 0 buildings 0
+--- rc=0
