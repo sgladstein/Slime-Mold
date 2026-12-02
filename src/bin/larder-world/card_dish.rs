@@ -164,7 +164,11 @@ impl CardDish {
     }
 
     fn restart(&mut self) {
-        let Some(g) = self.game.take() else { return };
+        let Some(mut g) = self.game.take() else { return };
+        // The step still out finishes first: the world loads a save only
+        // between frames ("a frame is still running" otherwise, and the
+        // dish went dark at its first loop, 2026-12-02).
+        g.finish_step();
         match Game::from_save(&self.saved, TAG, g.world) {
             Ok(mut g) => {
                 g.apply(Cmd::Load(0, Some(Deck::new(self.cards.as_deref().unwrap_or(&[])))));

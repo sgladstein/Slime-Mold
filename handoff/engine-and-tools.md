@@ -267,21 +267,24 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   it leave-one-moment-out against the plan and the best fixed move. Only
   the squad's surroundings, never the whole map, so Scott's per-second
   `near` lines can teach the same view.
-- **The learned mover** (12-01, `strat/mover.rs`, dial `mover`, off in the
-  run plan; curve arm `mover` = 0.02): every 10 s, with no forced move on, it
-  scores the view (`view::values`, the drill's `branch-view` row) for each
-  drill move with the ridge weights in `research/drills/mover-weights.txt`
-  (`learn_moves.py --save`), and sends the main squad to the best move's
-  cell (`branch::force_move`) when it beats the plan's own by the margin.
-  The weights file carries one moment and Python's scores for it; the test
-  checks the bot's features give the same. `STRAT_DBG` prints `MOVER` lines.
-  First weights: 40 PC moments, scored on the capped curve's win model
-  (obs/e871c8d3, 295 whole games; held-out-seed AUC 0.79 at 60-240 s):
-  held out 8 better / 17 worse than the plan, so off. (Scored on the
-  drill's own 200 s games, which all say not won, it read 17 / 13: wrong.)
-  Refit on moves2 (GitHub, #1056); on in the plan only once it beats the
-  plan held out, then the curve's `mover` arm. moves.sh `LEN=600` plays the
-  base games to the cap so the same build gives win labels.
+- **The learned mover** (12-01/02, `strat/mover.rs`, dial `mover`,
+  `mover=0.01` on in the run plan, curve arm `nomover`): every 10 s, with no
+  forced move on, it scores each drill move from the view (`view::values`,
+  the drill's `branch-view` row) with one pooled ridge on 19 features of the
+  view and the move's cell (`dest_feats`; weights in
+  `research/drills/mover-weights.txt` from `learn_moves.py --save`), and
+  sends the main squad to the best move's cell (`branch::force_move`) when
+  its predicted gain over the plan passes the margin. The weights file
+  carries one moment and Python's gains for it; the test checks the bot's
+  features give the same. `STRAT_DBG` prints `MOVER` lines.
+  Data: the PC's moves (40 moments, 944ae9d7), GitHub's moves2 (#1056,
+  517ae42b) and the PC's moves3 (195, e028dfd2, `LEN=600` so its own games
+  label the win model). Win models: a drill's own 200 s games all say not
+  won, so never fit on them; use a curve's obs or `LEN=600`'s. Held out by
+  game on 354 moments: pooled 180/116 better/worse than the plan (p < 0.001)
+  and 180/139 than the best fixed move (p 0.025); one ridge a move on the
+  whole view 178/136 and 168/137. Weights fitted on the 314 moments of the
+  food-sized slime builds. Next: the capped curve's `nomover` arm.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

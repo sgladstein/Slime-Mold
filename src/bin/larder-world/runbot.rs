@@ -31,9 +31,10 @@ use super::*;
 /// random wall segment for no reason"; that 7 to 2 had the wall and the
 /// step back together, curve arm `wallin` puts it back) and the front on
 /// (`front=1`, curve arm `nofront`) and the bunker (`bunker=1`, arm
-/// `nobunker`); the commander and keep distance
+/// `nobunker`), and 12-02 the learned mover (`mover=0.01`, arm `nomover`);
+/// the commander and keep distance
 /// (`think`, `edge`) as `scripts/run-bot-plan.txt` says.
-pub(super) const PLAN: &str = "bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1";
+pub(super) const PLAN: &str = "bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1,mover=0.01|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1,mover=0.01";
 
 /// The shop's items the bot buys, in this order, one level of each per
 /// pass while points last: what makes the squad kill faster and live
@@ -351,6 +352,31 @@ pub(super) fn gun_lab(base: Args, (depth, seed, secs, arena): (u32, u64, f32, us
         marks.join(",")
     );
     Ok(())
+}
+
+/// The gun lab's run (`gun_lab`): run `seed` played to planet `depth`
+/// with the bot's shop, then armed with gun `kind` (its average at that
+/// planet) and the cards `deck` (`lab_deck`). Also the hidden test fight's
+/// check (`testfight=`, 12-01).
+pub(super) fn lab_run(depth: u32, seed: u64, kind: &str, deck: &str) -> Result<Run, String> {
+    use slime_mould::mould::guns::GunKind;
+    let mut r = Run::new(seed);
+    r.restock();
+    while r.depth < depth {
+        r.won(2);
+        r.offers.clear();
+        shop(&mut r);
+    }
+    let kind = GunKind::parse(kind).ok_or_else(|| format!("gun={kind}: rifle, carbine, long or scatter"))?;
+    let gun = kind.average_at(depth);
+    let cards = lab_deck(deck, depth)?;
+    slime_mould::mould::rounds::fit_gun(cards.clone(), &gun).map_err(|_| format!("deck={deck}: over the gun's budget or slots"))?;
+    r.guns = vec![gun];
+    if let Some(l) = r.loadouts.get_mut(r.editing) {
+        l.gun = Some(0);
+    }
+    r.cards = cards.iter().map(|&c| (c, true)).collect();
+    Ok(r)
 }
 
 /// A lab deck: cards by name joined with `+` (`rounds::parse`), where a

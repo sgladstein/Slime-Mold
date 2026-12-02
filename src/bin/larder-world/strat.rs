@@ -422,9 +422,9 @@ pub(super) struct Plan {
     /// to the grid cell a model fitted on the move drill rates best, when it
     /// beats the plan's own walk by this margin in the drill's units (the
     /// change in the chance of winning the planet a minute on;
-    /// `strat/mover.rs`). 0 (the default, and the run plan's): off. The
-    /// first fit (40 moments) lost to the plan held out, 8 moments better
-    /// and 17 worse; it goes in the run plan when a fit beats it.
+    /// `strat/mover.rs`). 0 (the default): off. The run plan's 0.01: the
+    /// pooled fit beat the plan held out by game, 180 moments better and 116
+    /// worse of 354 (12-02).
     pub mover: f32,
     /// **Wall the choke** (11-30, the bot review's first hole; the owner's
     /// opening: a wall across the gap between his crystals and the slime in
