@@ -105,6 +105,9 @@ struct V {
     // in its roll), x then y; 0 at rest (`lump_here`'s `front`).
     lump_dir_x: vec4<f32>,
     lump_dir_y: vec4<f32>,
+    // How thinly each one's members may stand and still show its look,
+    // 0-1 (`LumpBody::thin`: a boss's thrown or sent slime).
+    lump_thin: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -2299,6 +2302,8 @@ const LUMP_PACK_N: vec2<f32> = vec2<f32>(0.5, 2.2);
 // the sheet round them (`lump_here`): 0.2 is 0.08 members a cell, 0.8 is
 // 0.56.
 const LUMP_OWN: vec2<f32> = vec2<f32>(0.2, 0.8);
+// The same for a boss's sent slime (`LumpBody::thin`).
+const LUMP_THIN: vec2<f32> = vec2<f32>(0.04, 0.35);
 // Members a cell (wide) where the core light starts and is full ((0.55,
 // 1.3) in round 1, for a loose 0.5-a-cell body; raised with the clench,
 // so a held body glows where it packs and a lunge's clench lights it).
@@ -2366,7 +2371,12 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     // alone it showed only as dark flecks in a raised gold collar. A
     // gathering one still seeps through by its share. A stray member (0.1
     // a cell, cover 0.25) adds nothing.
-    let own = smoothstep(LUMP_OWN.x, LUMP_OWN.y, l.cover) * clamp(P.lump_held[bk], 0.0, 1.0);
+    // A boss's sent slime (`LumpBody::thin`: a herald's surge, a siphon's
+    // tendril, a shell) shows down to a much thinner cover: strung out
+    // over its way it never packed, and drew as the slime's orange (run
+    // 1795106014:2, `boss_kind=2 boss_herald_every=6`, 23.5 s).
+    let thin = clamp(P.lump_thin[bk], 0.0, 1.0);
+    let own = smoothstep(mix(LUMP_OWN.x, LUMP_THIN.x, thin), mix(LUMP_OWN.y, LUMP_THIN.y, thin), l.cover) * clamp(P.lump_held[bk], 0.0, 1.0);
     l.share = max(smoothstep(0.05, 0.7, clamp(share, 0.0, 1.0)), own) * rem;
     // A fruit's few strays round its rim (2026-11-20): where only they
     // stand, their share of the walkers is whole however thin they are,
@@ -2377,7 +2387,7 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     // body sitting in a thin sheet drew the same, a flat band of violet a
     // cell wide stepped by the cell along its rim (run 1:3,
     // `boss=85,310,85`, 95 s, zoom 12).
-    l.share *= smoothstep(0.05, 0.35, l.cover);
+    l.share *= smoothstep(mix(0.05, 0.02, thin), mix(0.35, 0.15, thin), l.cover);
     // A leech's drink lights the whole of it (`LUMP_DRINK`), wherever its
     // members are, not only where they pack: on its pump it sits under the
     // rig and on the crystal, and only a glow round them showed it there.

@@ -2932,7 +2932,7 @@ impl App {
                         slime_mould::mould::larder_world::BossPhase::Roll(to, _) if remain >= 1.0 => (to.0 - at.0, to.1 - at.1),
                         _ => (0.0, 0.0),
                     };
-                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius, bury, dir };
+                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius, bury, dir, thin: 0.0 };
                 }
             }
             // A mortar's shell, a siphon's tendril, a herald's surge (the
@@ -2951,21 +2951,21 @@ impl App {
                 };
                 let at = now_at.get(sh.lump).copied().flatten().map_or(sh.target, |(x, y, _)| (x, y));
                 if let Some(l) = lumps.get_mut(sh.lump) {
-                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0) };
+                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0), thin: 1.0 };
                 }
             }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its
             // strength its ripeness, its members' density carrying it.
             if let Some((l, at, ripe)) = g.fruit_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0) };
+                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0), thin: 0.0 };
                 }
             }
             // The last-stand heart (`stand.rs`, 2026-11-20): its own look,
             // its strength what is left of it.
             if let Some((l, at, left)) = g.heart_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0) };
+                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0), thin: 0.0 };
                 }
             }
             v.set_lumps(&lumps);

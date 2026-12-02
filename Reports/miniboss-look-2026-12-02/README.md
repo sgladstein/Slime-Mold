@@ -49,3 +49,10 @@ boss_roll_every=8`, 33-40 s: wind-up 34-36 s, roll 36-39 s) and
 `roller-mortar-strip.jpg` (roller at 34, 35.5 and 36.5 s; mortar on run
 1795119328:2 at 21.5 s in its tell and 22.25 s throwing, its shells now in
 its green).
+
+Built: the Herald's surge in its colour (12-02). `herald-look-strip.jpg`
+(run 1795106014:2, `boss_kind=2 boss_herald_every=6`: 22.5 s its tell,
+23.5 s the surge forming grey round it, 24 s streaming). The surge's
+members barely closed on the squad (median 157 to 126 units from it over
+3 s), so at the squad the slime stays the sheet's orange.
+
