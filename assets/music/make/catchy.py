@@ -106,17 +106,6 @@ def swell(dur, amp):
     return x * np.linspace(0, 1, n) ** 2 * amp
 
 
-def bell(f, dur, amp):
-    """A soft struck bell: the calm layer's voice for the tune."""
-    n = int(dur * SR)
-    t = np.arange(n) / SR
-    att = np.minimum(t / 0.004, 1)
-    x = (np.sin(2 * np.pi * f * t) * np.exp(-t / (dur * 0.45))
-         + 0.3 * np.sin(2 * np.pi * 2.76 * f * t) * np.exp(-t / (dur * 0.12))
-         + 0.1 * np.sin(2 * np.pi * 5.4 * f * t) * np.exp(-t / (dur * 0.05)))
-    return x * att * amp
-
-
 def circ_smooth(x, tau):
     """One-pole smoothing done as a circular convolution (the loop wraps)."""
     k = np.exp(-np.arange(N) / SR / tau)
@@ -124,7 +113,35 @@ def circ_smooth(x, tau):
     return np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(k), N)
 
 
-def lead_track(notes, amp, bright, glide=0.028, vib=0.006, octave=0, chorus=0.0045):
+# The lead's sound: 'tone' is round two's own tune voice (the owner, 12-02:
+# "The original is very electronica sounding which I like"); 'saw' and
+# 'square' are classic synth leads. A first cut had a vowel-formant 'wet'
+# lead and struck bells in the calm layer; he did not like the bells.
+LEAD = os.environ.get('LEAD', 'tone')
+
+
+def lead_track(notes, amp, bright, glide=0.028, vib=0.006, octave=0, chorus=0.0045, style=None):
+    style = style or LEAD
+    if style == 'tone':
+        return tone_track(notes, amp, bright, octave)
+    return synth_lead(notes, amp, bright, glide=0.012, vib=vib, octave=octave, chorus=0.006, square=style == 'square')
+
+
+def tone_track(notes, amp, bright, octave=0):
+    """Round two's tune voice: soft additive notes with a light vibrato."""
+    buf = np.zeros((N, 2))
+    for t0, d, m, v in notes:
+        add(buf, tone(midi(m + octave), d + 0.5, amp * v * 1.3, partials=6, bright=bright, a=0.04, r=d * 0.8, vib=0.004), t0, 0.1)
+    return buf
+
+
+def synth_lead(notes, amp, bright, glide=0.012, vib=0.006, octave=0, chorus=0.006, square=False):
+    """A plain electronic lead: two detuned saws (or squares) through a
+    low-pass, one oscillator a phrase with a short glide."""
+    return wet_lead(notes, amp * (0.75 if square else 0.6), bright, glide, vib, octave, chorus, plain=True, square=square)
+
+
+def wet_lead(notes, amp, bright, glide=0.028, vib=0.006, octave=0, chorus=0.0045, plain=False, square=False):
     """A wet lead that glides between notes: notes (t0 s, dur s, midi, vel).
 
     One continuous oscillator, so a phrase slides like a voice; a delayed
@@ -173,17 +190,23 @@ def lead_track(notes, amp, bright, glide=0.028, vib=0.006, octave=0, chorus=0.00
     lf = lf + vibd * np.log2(1 + vib) * np.sin(2 * np.pi * 5.3 * tt)
     f = 2 ** lf
     out = np.zeros((N, 2))
-    tilt = 1.0 + 2.5 * (1 - bright)
+    tilt = 1.0 if plain else 1.0 + 2.5 * (1 - bright)
     for c, det in ((0, 1.0), (1, 1.0 + chorus)):
         ph = 2 * np.pi * np.cumsum(f * det) / SR
         x = np.zeros(N)
-        for k in range(1, 13):
+        for k in range(1, 25 if plain else 13):
+            if square and k % 2 == 0:
+                continue
             x += np.sin(k * ph) / k ** tilt * (f * k < 15000)
         out[:, c] = x
     mixed = np.stack([out[:, 0] + 0.5 * out[:, 1], out[:, 1] + 0.5 * out[:, 0]], 1)
     fr = np.fft.rfftfreq(N, 1 / SR)
-    shape = (0.55 + 0.9 * np.exp(-((fr - 750) / 260) ** 2) + 0.55 * np.exp(-((fr - 1900) / 500) ** 2))
-    shape /= np.sqrt(1 + (fr / 4500) ** 4)
+    if plain:
+        cut = 900 + 3200 * bright
+        shape = 1 / np.sqrt(1 + (fr / cut) ** 4) * (1 + 0.4 * np.exp(-((fr - cut) / (cut * 0.25)) ** 2))
+    else:
+        shape = (0.55 + 0.9 * np.exp(-((fr - 750) / 260) ** 2) + 0.55 * np.exp(-((fr - 1900) / 500) ** 2))
+        shape /= np.sqrt(1 + (fr / 4500) ** 4)
     shape *= 1 / np.sqrt(1 + (120 / np.maximum(fr, 1)) ** 4)
     for c in range(2):
         mixed[:, c] = np.fft.irfft(np.fft.rfft(mixed[:, c] * env) * shape, N)
@@ -400,10 +423,10 @@ def layer(kind, sp):
     # the tune
     if lv == 0:
         for t0, d, m, v in to_time(sp['calm_tune']):
-            add(buf, bell(midi(m + 12), max(d, 0.6) + 1.2, 0.05), t0, 0.15)
+            add(buf, tone(midi(m), d + 0.5, 0.055, partials=6, bright=0.2, a=0.05, r=d * 0.8, vib=0.004), t0, 0.1)
         for t0, d, m, v in to_time(sp['chant']):
             if (t0 / (16 * S16)) % 8 < 2:
-                add(buf, bell(midi(m + 12), d + 1.2, 0.045), t0, 0.15)
+                add(buf, tone(midi(m), d + 0.5, 0.05, partials=6, bright=0.2, a=0.05, r=d * 0.8, vib=0.004), t0, 0.1)
     else:
         soft = sp.get('soft_lead')
         amp = [0, 0.065, 0.078, 0.085][lv]

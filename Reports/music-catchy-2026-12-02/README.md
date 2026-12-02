@@ -38,5 +38,13 @@ two's tune sat under it). Game-level loudness of an 86 s tour through the
 layers (the game's crossfade, calm scaled to `CALM_RMS`): today -16.0 LUFS,
 B -15.6, C -15.8, D -15.5, E -14.3. The page's clips are matched to -18.
 
+**Version 2** (owner 12-02 02:19Z: "The original is very electronica
+sounding which I like. I don't like the new bell sound in all the new
+music."): the calm layer's struck bells and the vowel-formant 'wet' lead are
+gone; the tune plays on round two's own voice (`LEAD=tone`, the default),
+and three 36 s clips of B's hook compare that voice with a saw lead and a
+square lead (`LEAD=saw`, `LEAD=square`). Game-level tours now: today -16.0
+LUFS, B -15.4, C -15.8, D -15.3, E -14.4.
+
 Page: https://claude.ai/artifact/5KpXgNe6chpoPQyx8VyrxV (`index.html`, clips
-in `a/`; db `answers`: `best`, `general`, `v-<id>` verdict and note).
+in `a/`; db `answers`: `best`, `general`, `v-<id>` verdict and note, `v-lead-<sound>` for the leads).

@@ -52,6 +52,7 @@ textarea{width:100%;box-sizing:border-box;min-height:90px;font:14px var(--body);
 </style>
 <div class="wrap">
 <header class="lead"><h1>Plasmodia music, made catchier</h1>
+<p><strong>Version 2, from your note:</strong> the bells are gone, and the tune now plays on the original's own electronic voice in every version. Three lead sounds to choose from are further down.</p>
 <p><strong>Same sound, better tune.</strong> All four versions keep today's key, tempo, wet plucks, square bass, bubbles and drums. What changes is the writing: a short hook you can hum, phrases that land with the chords, and repetition that builds.</p>
 <p>Why today's tune doesn't stick: it runs in 5-bar phrases over a 4-bar chord cycle, so it never ends where the harmony does; it sings notes a half step off what the plucks play on two of the four chords; and every note is long and on the beat, so nothing short repeats for the ear to catch.</p>
 <p>Each clip is 86 seconds and walks through the game's four layers the way a fight does, all at the same loudness:</p>
@@ -61,26 +62,32 @@ textarea{width:100%;box-sizing:border-box;min-height:90px;font:14px var(--body);
 <section aria-label="Versions">
 <article class="row today" data-id="today"><div class="tag">A</div><div class="body"><div class="name">Today</div>
 <div class="what"><p>The loops in the game now, for comparison.</p></div>
-<audio controls preload="none" src="a/tour-today.mp3"></audio></div></article>
+<audio controls preload="none" src="a/v2-today.mp3"></audio></div></article>
 
 <article class="row" data-id="hook"><div class="tag">B</div><div class="body"><div class="name">Hook</div>
-<div class="what"><p>A new two-bar hook on a wet, gliding lead. It sings one shape over the first chord and the same shape over the next, so the chord seems to shift under it.</p>
+<div class="what"><p>A new two-bar hook. It sings one shape over the first chord and the same shape over the next, so the chord seems to shift under it.</p>
 <ul><li>Question and answer: the first answer ends open, the second comes home.</li><li>Plucks accented 3-3-2, a light swing.</li><li>The tune rests for four bars near the end of the loop, so its return lands.</li></ul></div>
-<audio controls preload="none" src="a/tour-hook.mp3"></audio></div></article>
+<audio controls preload="none" src="a/v2-hook.mp3"></audio></div></article>
 
 <article class="row" data-id="lift"><div class="tag">C</div><div class="body"><div class="name">Hook with a lift</div>
 <div class="what"><p>B's hook, then a second half that develops it: the hook in long notes, climbing a step on each new chord.</p>
-<ul><li>Drums drop to half-time under the climb, then a snare roll throws back into the hook.</li><li>A harmony line under the hook on its second pass in a fight.</li><li>The calm layer plays the climb on soft bells.</li></ul></div>
-<audio controls preload="none" src="a/tour-lift.mp3"></audio></div></article>
+<ul><li>Drums drop to half-time under the climb, then a snare roll throws back into the hook.</li><li>A harmony line under the hook on its second pass in a fight.</li><li>The calm layer plays the climb softly.</li></ul></div>
+<audio controls preload="none" src="a/v2-lift.mp3"></audio></div></article>
 
 <article class="row" data-id="theme"><div class="tag">D</div><div class="body"><div class="name">Today's tune, tightened</div>
 <div class="what"><p>Keeps today's melody (its opening bar is the same) but cuts it into 4-bar phrases that line up with the chords.</p>
 <ul><li>Two of the chords made to fit the tune, so it stops clashing. This is a little warmer and less alien than today.</li><li>A syncopated bass groove.</li></ul></div>
-<audio controls preload="none" src="a/tour-theme.mp3"></audio></div></article>
+<audio controls preload="none" src="a/v2-theme.mp3"></audio></div></article>
 
 <article class="row" data-id="riff"><div class="tag">E</div><div class="body"><div class="name">Riff</div>
 <div class="what"><p>The catchy part is in the bass: a busy one-bar riff on each chord, which the plucks double in a fight. A short chant on top every few bars instead of a long tune.</p></div>
-<audio controls preload="none" src="a/tour-riff.mp3"></audio></div></article>
+<audio controls preload="none" src="a/v2-riff.mp3"></audio></div></article>
+</section>
+
+<section><div class="sec-head"><h2>The lead's sound</h2><p>B's hook, building into a fight (36 s), on three leads. Pick one and it goes on whichever version you choose.</p></div>
+<article class="row today" data-id="lead-tone"><div class="tag">1</div><div class="body"><div class="name">The original's voice</div><div class="what"><p>The soft, slightly hollow tone today's tune plays on, a little louder. Used in all five clips above.</p></div><audio controls preload="none" src="a/lead-tone.mp3"></audio></div></article>
+<article class="row" data-id="lead-saw"><div class="tag">2</div><div class="body"><div class="name">Saw lead</div><div class="what"><p>Two detuned saw waves through a filter that opens in the fight: brighter and more classic synth.</p></div><audio controls preload="none" src="a/lead-saw.mp3"></audio></div></article>
+<article class="row" data-id="lead-square"><div class="tag">3</div><div class="body"><div class="name">Square lead</div><div class="what"><p>Two detuned square waves: hollower and more retro.</p></div><audio controls preload="none" src="a/lead-square.mp3"></audio></div></article>
 </section>
 
 <section><div class="qs">
@@ -93,7 +100,7 @@ textarea{width:100%;box-sizing:border-box;min-height:90px;font:14px var(--body);
 <label><input type="radio" name="best" value="mix" id="best-mix"> A mix (say which in the note)</label></div></fieldset>
 <textarea id="general" placeholder="Anything: the hook, the lead's sound, too busy, mix C's lift with E's riff…"></textarea></div></section>
 
-<footer class="foot"><p>Rendered 2026-12-02 by assets/music/make/catchy.py. Clips are loudness-matched so none wins by being louder; in the game, B, C and D come out about half a decibel louder than today and E about 1.7 dB.</p></footer>
+<footer class="foot"><p>Rendered 2026-12-02 by assets/music/make/catchy.py (version 2: LEAD=tone; the lead clips LEAD=saw and LEAD=square). Clips are loudness-matched so none wins by being louder; in the game, B, C and D come out about half a decibel louder than today and E about 1.7 dB.</p></footer>
 </div>
 <script>
 let db=null;const st=document.getElementById('status');
