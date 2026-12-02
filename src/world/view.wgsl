@@ -91,6 +91,9 @@ struct V {
     // where full detail shows them. Pixel sizes (a line's width, an edge's
     // blend, a speck) stay on `zoom`. Three spare words.
     look_zoom: f32, veins: f32, prey_fresh: f32, view_spare2: u32,
+    // Each mini-boss's tell, 0-1 (`View::set_lumps`, `LumpBody::tell`,
+    // 2026-12-02): the seconds before it commits to an attack.
+    lump_tell: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -2155,7 +2158,7 @@ const CORE_FLORA_GLOW: vec3<f32> = vec3<f32>(36.0, 8.0, 44.0);
 // members a cell the sharp window holds about one member, so the ratio is
 // shot noise: about 30% of the body crossed the threshold by chance and
 // re-rolled every frame, and the body boiled. The wide count is steady.
-struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32 };
+struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32 };
 
 // The mini-bosses', the fruit's and the heart's colours, by the view's
 // kind (`LumpLook`: 1 ember, 2 violet, 3 ink, 4 bone, 5 fruit, 6 mortar,
@@ -2312,7 +2315,7 @@ const LUMP_SPECK: f32 = 0.75;
 // not on a line between their centres).
 fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     var l: Lump;
-    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0;
+    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0;
     if (P.n_lumps == 0u || wide <= 1e-3) { return l; }
     var best = 1e30;
     var bk = 0u;
@@ -2332,6 +2335,7 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     // comes apart into the sheet rather than popping back to gold.
     let rem = clamp(P.lump_fade[bk], 0.0, 1.0);
     l.fill = P.lump_fill[bk];
+    l.tell = clamp(P.lump_tell[bk], 0.0, 1.0) * rem;
     // By the body's wide Gaussian: by the sharp one the skin's edge
     // changed within a fine cell and drew as stairs at zoom 24.
     l.cover = 1.0 - exp(-wide / LUMP_N);
@@ -2408,8 +2412,35 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
     m.gloss = mix(m.gloss, min(LUMP_GLOSS + 0.1 * rim, 1.0), s);
     m.lump = max(m.lump, s);
     m.glow = m.glow * (1.0 - s) + lump_glow(l.look, l.fill) * core * l.core;
+    // **The tell** (`LumpBody::tell`, the mini-boss look thread,
+    // 2026-12-02): before it commits to an attack its skin darkens, its
+    // core light dims, and its membrane glows hot in
+    // its own core colour run toward white: the light goes from the body to
+    // its edge. Mocked up first on all six
+    // kinds (`Reports/miniboss-look-2026-12-02/`): the darkened body with a
+    // burning edge read at zoom 10 at once, where skin patterns did not.
+    // The edge is by the members' own cover (the body's wide Gaussian), a
+    // band about its middle, not times its share (a gathering body's share
+    // falls off where it meets the sheet, and its edge stayed dark): by
+    // `rim` x the share it stepped by the cell on one side, and lone strays
+    // (cover under 0.3) lit as small white rings. At 1.6 x a core run
+    // 40% to white the edge clipped white at zoom 12; at 1.1 it keeps the
+    // kind's hue.
+    if (l.tell > 0.0) {
+        let edge = smoothstep(0.3, 0.5, l.cover) * (1.0 - smoothstep(0.55, 0.92, l.cover));
+        m.albedo = m.albedo * (1.0 - TELL_DARK * l.tell * s);
+        m.glow -= lump_glow(l.look, l.fill) * core * l.core * TELL_DIM * l.tell;
+        m.glow += mix(lump_core(l.look), vec3<f32>(255.0, 250.0, 240.0), 0.2) * TELL_RIM * l.tell * edge;
+    }
     return m;
 }
+// How much the tell darkens the skin, dims the core's light and lights
+// the membrane at full. A brighter core (x2.5 at full) was tried first:
+// a gathering body packs past `LUMP_HOT` all over, so it washed the whole
+// body pale pink and the edge was lost (run 1795106014:2, 0:21, zoom 6).
+const TELL_DARK: f32 = 0.55;
+const TELL_DIM: f32 = 0.7;
+const TELL_RIM: f32 = 1.1;
 
 // **Set slime** (the simulation-use plan's E2b, 2026-11-17;
 // `BigDish::set_cells`): walkers that stopped where they were hurt are drawn
