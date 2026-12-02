@@ -851,6 +851,9 @@ const NONE: u32 = 0xFFFFFFFFu;
 // their branches even when off: on the software GPU, 24% more GPU time a
 // frame on key 1 and 18% on key 4 (3 of 3 rounds each, 2026-11-11).
 override OUTSIDE: bool = true;
+// Timing only (the performance thread, 12-02; never merged): where `sense`
+// stops, to split its cost on the 1070. 0 runs all of it.
+override SENSE_CUT: u32 = 0u;
 fn nsp() -> u32 { if (OUTSIDE) { return P.nsp; } return 0u; }
 fn explore() -> u32 { if (OUTSIDE) { return P.explore; } return 0u; }
 fn bshare() -> f32 { if (OUTSIDE) { return P.bshare; } return 0.0; }
@@ -1757,6 +1760,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     let wk = walkers[k];
     var h = wk.z;
     let here = cell(wk.x, wk.y);
+    if (SENSE_CUT == 1u) { intent[k] = vec4<f32>(wk.x, wk.y, h, f32(held_word ^ held_mind)); icell[k] = NONE; return; }
     // Infect reaches every living walker, as the CPU's `infect` before the
     // tick, whatever its life state.
     if (P.sick_steps > 0u && P.infect != 0u) {
@@ -1808,6 +1812,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         }
     }
     else if (set_step(k, here)) { icell[k] = NONE; return; }
+    if (SENSE_CUT == 2u) { intent[k] = vec4<f32>(wk.x, wk.y, h, f32(held_word ^ held_mind)); icell[k] = NONE; return; }
     // The CPU's `move_walkers` order: the walker's size, trail-set settings
     // from the trail where it stands, then catching and the sick walker's
     // changes.
@@ -1902,6 +1907,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         beat = heart_beat(wk.x, wk.y, t);
         st *= 1.0 + HEART_HASTE * max(beat.z, 0.0);
     }
+    if (SENSE_CUT == 3u) { intent[k] = vec4<f32>(so + sa + ra + st + sso + gw + sw, beat.z, h, select(0.0, 1.0, scared || ex) + f32(mk + lb)); icell[k] = NONE; return; }
     var f: f32; var fl: f32; var fr: f32;
     var out = false;
     var sdir = vec2<f32>(0.0, 0.0);
@@ -1948,9 +1954,13 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         fl = panic_at(wk.x, wk.y, h - sa, so, goal);
         fr = panic_at(wk.x, wk.y, h + sa, so, goal);
     } else {
+        if (SENSE_CUT == 4u) {
+            f = gw + sw; fl = so; fr = sso;
+        } else {
         f = sense_at(wk.x, wk.y, h, so, sso, sp, gw, sw);
         fl = sense_at(wk.x, wk.y, h - sa, so, sso, sp, gw, sw);
         fr = sense_at(wk.x, wk.y, h + sa, so, sso, sp, gw, sw);
+        }
         // Explorers steer to the lowest reading; a wall stays a wall.
         if (ex) {
             if (f > -1.0e5) { f = -f; }
@@ -2136,6 +2146,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             }
         }
     }
+    if (SENSE_CUT == 5u) { intent[k] = vec4<f32>(f, fl, fr, h); icell[k] = NONE; return; }
     // Blind reads 0 and Sour the negative, after whatever made the
     // readings (the CPU's `big::mind_reads`: x 0 and x -1); a wall stays a
     // wall. A blind walker turns by the plain rule alone, off walls.
@@ -2184,6 +2195,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     let nx = wk.x + cos(h) * st;
     let ny = wk.y + sin(h) * st;
     let there = cell(nx, ny);
+    if (SENSE_CUT == 6u) { intent[k] = vec4<f32>(nx, ny, h, 0.0); icell[k] = there; return; }
     // **The tether** (`tether`, 2026-11-18, the Enemy lane, from the Lab's
     // one-body prototype, Reports/lab-body-2026-11-18; the owner's play
     // notes that day: "Seeing the individual walkers doesn't bother me when

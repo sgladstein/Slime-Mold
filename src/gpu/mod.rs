@@ -2000,7 +2000,12 @@ impl Shared {
                 })
                 .collect()
         };
-        Shared { bgl, pipes: build(&[]), plain: build(&[("OUTSIDE", 0.0)]) }
+        // Timing only (never merged): `LARDER_SENSE_CUT=N` stops `sense` at its Nth cut.
+        let cut = std::env::var("LARDER_SENSE_CUT").ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0);
+        if cut > 0.0 {
+            eprintln!("LARDER_SENSE_CUT={cut}: sense stops early (timing only)");
+        }
+        Shared { bgl, pipes: build(&[("SENSE_CUT", cut)]), plain: build(&[("OUTSIDE", 0.0), ("SENSE_CUT", cut)]) }
     }
 }
 
