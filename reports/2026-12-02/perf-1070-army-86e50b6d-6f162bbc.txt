@@ -1,0 +1,1 @@
+﻿# perf-1070 army timing on SCOTT-DESKTOP, 2026-12-02T08:40:49.2281605-06:00; PC otherwise idle (all runners held). A = main 86e50b6d7 (D:\slime-moves5\target\release\larder-world.exe); B = 6f162bbc0 on claude/project-thread-194ged (D:\slime-army\target\release\larder-world.exe).
