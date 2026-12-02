@@ -1,0 +1,23 @@
+﻿B6-r2 (LARDER_VIEW_WGSL=D:\slime-bosslook\old-view.wgsl) larder-world.exe run=1795106014:2 mode=squads hand=greedy set=boss_kind=1 set=boss_first=15 set=boss_first_sd=0 follow=boss centre=squad,6 bench=40 viewpasses=30
+--- stdout ---
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1734 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, CalculatorApp.exe, Video.UI.exe, claude.exe, msedgewebview2.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+--- stderr ---
+
+thread 'main' (22848) panicked at C:\Users\Scott\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\wgpu-29.0.4\src\backend\wgpu_core.rs:1081:30:
+wgpu error: Validation Error
+
+Caused by:
+  In Device::create_shader_module, label = 'view'
+    
+Shader 'view' parsing error: expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file, found "\u{feff}"
+  â”Œâ”€ wgsl:1:1
+  â”‚
+1 â”‚ ï»¿// The camera's view pass (src/world/view.rs): a world-sized RGBA frame
+  â”‚  expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file
+
+
+
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+--- rc=101 wall=1.1 s

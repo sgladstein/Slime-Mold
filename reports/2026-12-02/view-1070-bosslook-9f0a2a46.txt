@@ -1,0 +1,33 @@
+﻿# view-1070 mini-boss look at 9f0a2a463 (D:\slime-bosslook) on SCOTT-DESKTOP, 2026-12-02T04:28:02.2935483-06:00; PC otherwise idle (all runners held). A = current view.wgsl, B = LARDER_VIEW_WGSL=D:\slime-bosslook\old-view.wgsl (4e2f8e8de's view.wgsl).
+
+===== A6-r1 : variant A, zoom 6, repeat 1 ; exit 0; wall 18.9 s ; cmd-out/1-A6-r1.txt =====
+  view, every pass timed alone (median of 0 frames): 0.000 ms in all
+  machine at the end: RAM 3.0 GB free of 8.0; GPU memory 1938 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, CalculatorApp.exe, Video.UI.exe, claude.exe, msedgewebview2.exe
+
+===== A6-r2 : variant A, zoom 6, repeat 2 ; exit 0; wall 13.6 s ; cmd-out/2-A6-r2.txt =====
+  view, every pass timed alone (median of 0 frames): 0.000 ms in all
+  machine at the end: RAM 3.0 GB free of 8.0; GPU memory 1938 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, CalculatorApp.exe, Video.UI.exe, claude.exe, msedgewebview2.exe
+
+===== B6-r1 : variant B, zoom 6, repeat 1 ; exit 101; wall 1.2 s ; cmd-out/3-B6-r1.txt =====
+1 â”‚ ï»¿// The camera's view pass (src/world/view.rs): a world-sized RGBA frame
+  â”‚  expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file
+
+===== B6-r2 : variant B, zoom 6, repeat 2 ; exit 101; wall 1.1 s ; cmd-out/4-B6-r2.txt =====
+1 â”‚ ï»¿// The camera's view pass (src/world/view.rs): a world-sized RGBA frame
+  â”‚  expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file
+
+===== A12-r1 : variant A, zoom 12, repeat 1 ; exit 0; wall 12.1 s ; cmd-out/5-A12-r1.txt =====
+  view, every pass timed alone (median of 0 frames): 0.000 ms in all
+  machine at the end: RAM 3.0 GB free of 8.0; GPU memory 1938 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, CalculatorApp.exe, Video.UI.exe, claude.exe, msedgewebview2.exe
+
+===== A12-r2 : variant A, zoom 12, repeat 2 ; exit 0; wall 12.6 s ; cmd-out/6-A12-r2.txt =====
+  view, every pass timed alone (median of 0 frames): 0.000 ms in all
+  machine at the end: RAM 2.9 GB free of 8.0; GPU memory 1950 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, CalculatorApp.exe, Video.UI.exe, claude.exe, msedgewebview2.exe
+
+===== B12-r1 : variant B, zoom 12, repeat 1 ; exit 101; wall 1.6 s ; cmd-out/7-B12-r1.txt =====
+1 â”‚ ï»¿// The camera's view pass (src/world/view.rs): a world-sized RGBA frame
+  â”‚  expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file
+
+===== B12-r2 : variant B, zoom 12, repeat 2 ; exit 101; wall 1.2 s ; cmd-out/8-B12-r2.txt =====
+1 â”‚ ï»¿// The camera's view pass (src/world/view.rs): a world-sized RGBA frame
+  â”‚  expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file
