@@ -42,3 +42,10 @@ Built: the Burrower (12-02). `burrow-look-z6.mp4`, `burrow-look-z12.mp4`
 uneven steps, 2 a second) and `burrow-look-strip.jpg` (21 s walking, 22.75 s
 buried, 32.5 s rising, 33 s up). Buried: a rust stain under a gold film,
 raised; rising: its colour floods back, no tell rim.
+
+Built: the Roller and the Mortar (12-02). `roller-look-z6.mp4`,
+`roller-look-z12.mp4` (run 1795106014:2 greedy, `boss_kind=6
+boss_roll_every=8`, 33-40 s: wind-up 34-36 s, roll 36-39 s) and
+`roller-mortar-strip.jpg` (roller at 34, 35.5 and 36.5 s; mortar on run
+1795119328:2 at 21.5 s in its tell and 22.25 s throwing, its shells now in
+its green).
