@@ -1138,8 +1138,20 @@ struct App {
     /// row it follows, and whether building it failed (then the cards
     /// keep their icons for the session).
     card_dish: Option<card_dish::CardDish>,
-    dish_row: Option<usize>,
+    dish_want: Option<card_dish::Want>,
     dish_failed: bool,
+    /// The shop's rows' cards (`card_dish_frame`), the hand's names they
+    /// were read for, and each card's still in its dish place.
+    dish_cards: Vec<Option<rounds::Card>>,
+    dish_names: Vec<String>,
+    dish_stills: Vec<(rounds::Card, u32)>,
+    /// Discovery 2 (`field_notes.rs`): a find's card in the corner, the
+    /// cut of the fight still to take (the combo and where), the buffer it
+    /// is kept in and the combo whose cut is to be saved next frame.
+    note_toast: Option<field_notes::Toast>,
+    note_snap: Option<(slime_mould::mould::larder_world::combos::Combo, (f32, f32))>,
+    note_keep: Option<wgpu::Buffer>,
+    note_save: Option<slime_mould::mould::larder_world::combos::Combo>,
     /// The broken mould (`Rules::broken`) told.
     broken_told: bool,
     /// Raids the HUD has told of (`Game::raids`).
@@ -1405,8 +1417,15 @@ impl App {
             hints: hints::Hints::default(),
             notes: field_notes::Notes::default(),
             card_dish: None,
-            dish_row: None,
+            dish_want: None,
             dish_failed: false,
+            dish_cards: Vec::new(),
+            dish_names: Vec::new(),
+            dish_stills: Vec::new(),
+            note_toast: None,
+            note_snap: None,
+            note_keep: None,
+            note_save: None,
             broken_told: false,
             raids_told: 0,
             robbed_at: None,
@@ -1474,7 +1493,11 @@ impl App {
 
     /// A new round on the map named in `args` (or the noise world).
     fn start(&mut self) -> Result<(), String> {
-        self.save_replay();
+        // A gun range box replaced (F5, F7, new gear) is no round to
+        // replay: each wrote a replay file.
+        if self.range_box.is_none() {
+            self.save_replay();
+        }
         // The pause menu's picks that wait for a new round (2026-11-19).
         self.take_experiments();
         // A switch's window keys (`win:NAME`, the Experiments tab's picks
@@ -1841,6 +1864,9 @@ impl App {
         self.mission = if self.viewer.is_some() { None } else { mission.map(|m| Tracker::new(m, &game)) };
         // The range's panel keeps its pin and its Trial over a new box.
         self.range_box = boxed.map(|b| rangebox::RangeBox::restart(self.range_box.take(), b, &game));
+        // A Trial holds the player's orders (`Game::orders_held`, the
+        // range review's pick C, 2026-12-02); set after the box's own.
+        game.orders_held = self.range_box.as_ref().is_some_and(rangebox::RangeBox::holds_orders);
         self.run_tally = boxed.is_none().then(|| slime_mould::mould::larder_world::tally::FightTally::new(&game));
         self.mission_sec = 0;
         let e = &game.world.e;
@@ -2449,8 +2475,14 @@ impl App {
                     }
                     None => String::new(),
                 };
+                // Discovery 2 (his mock page's take 2, 2026-12-02): a card
+                // slides in at the top right with a cut of the fight where
+                // it happened (`field_notes::cut`), in place of take 1's
+                // alert line on the spot. Films keep the line in the log.
                 let (a, b) = c.cards();
-                self.hud.alert(&format!("New field note: {} ({b} and {a}), {n} {}{paid}", c.name(), c.unit()), Some(spot), theme::GOOD);
+                println!("larder-world: new field note: {} ({b} and {a}), {n} {}{paid} at {:.0},{:.0}", c.name(), c.unit(), spot.0, spot.1);
+                self.note_toast = Some(field_notes::Toast { combo: c, n, paid: !paid.is_empty(), age: 0.0, born: g.time(), shot: false });
+                self.note_snap = Some((c, spot));
             }
         }
         if !self.hints.on {
@@ -2644,6 +2676,9 @@ impl App {
         // The interval since the last frame, vsync's 16.7 ms when the GPU
         // keeps up: Auto's World detail steps by it (`autodetail`).
         self.auto_frame(dt * 1e3);
+        if let Some(t) = self.note_toast.as_mut() {
+            t.age += dt;
+        }
         self.update_cursor(event_loop);
         if !self.in_menu() {
             // WASD pans only while paused (`Controls::wasd_pan`): set here
@@ -2691,6 +2726,20 @@ impl App {
         let mut canvas_pass = self.canvas_pass.as_mut();
         let mut dish = self.card_dish.as_mut();
         let blit = self.blit.as_ref();
+        // A field note's cut of the fight, drawn and sent on its own first
+        // (once a find): the view writes its camera into one uniform
+        // buffer, so a second draw in the frame's own encoder would take
+        // the frame's camera for both.
+        let mut cut = None;
+        if let Some((c, spot)) = self.note_snap.take() {
+            let keep = self.note_keep.get_or_insert_with(|| field_notes::keep_buffer(p.device()));
+            if let Some(cp) = canvas_pass.as_ref() {
+                let mut enc = p.device().create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("field note cut") });
+                field_notes::cut(&mut enc, view, &camera, spot, cp, c, keep);
+                p.queue().submit([enc.finish()]);
+                cut = Some(c);
+            }
+        }
         // `render_with` takes the swap chain's next image before it calls
         // this and submits and presents after: the times either side.
         let t_render = Instant::now();
@@ -2701,8 +2750,8 @@ impl App {
             view.record(enc, &camera, None);
             // The shop card's live dish into the canvas's live rows, before
             // the canvas draws it (living card art, 2026-12-01).
-            if let (Some(d), Some(target)) = (dish.as_mut(), canvas_pass.as_ref().and_then(|cp| cp.live_target())) {
-                d.record(enc, target);
+            if let (Some(d), Some(cp)) = (dish.as_mut(), canvas_pass.as_ref()) {
+                d.record(enc, cp);
             }
             if let Some(cp) = canvas_pass.as_mut() {
                 cp.record(enc, &view.out, view.stride);
@@ -2719,6 +2768,19 @@ impl App {
         let present_ms = t_render.elapsed().as_secs_f32() * 1e3 - rec.0 - rec.1;
         if let Err(err) = res {
             return self.fail(event_loop, format!("render failed: {err}"));
+        }
+        // The cut is in its place: the card shows it, and the next frame
+        // saves it as the page's picture (its GPU work done by then).
+        if let Some(c) = self.note_save.take() {
+            if let (Some(keep), Some(p)) = (self.note_keep.as_ref(), self.pixels.as_ref()) {
+                field_notes::save_cut(p.device(), p.queue(), keep, c);
+            }
+        }
+        if let Some(c) = cut {
+            if let Some(t) = self.note_toast.as_mut().filter(|t| t.combo == c) {
+                t.shot = true;
+            }
+            self.note_save = Some(c);
         }
         self.frame_ms.push(t0.elapsed().as_secs_f32() * 1e3);
         self.playlog.frame(t0.elapsed().as_secs_f32() * 1e3);
@@ -2912,6 +2974,12 @@ impl App {
             self.viewer_draw(&mut c);
             // The gun range's stats panel (`rangebox.rs`).
             self.range_draw(&mut c);
+            // A field note's find, in the corner (`field_notes::Toast`).
+            if let Some(t) = self.note_toast.as_ref() {
+                if !t.draw(&mut c, self.hud.top) {
+                    self.note_toast = None;
+                }
+            }
             if let Some(cp) = self.canvas_pass.as_mut() {
                 cp.upload(&mut c);
             }

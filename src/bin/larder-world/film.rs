@@ -671,3 +671,95 @@ fn film_food() {
     }
     shoot(&mut app, "pause-shots");
 }
+
+/// **The gun range's A against B** (improvement B, the owner's pick
+/// 2026-12-02 01:30Z): a box (`FILM_BOX`, `charge,20` by default) run as a
+/// Trial with the armory's plain rifle, pinned as A, then the card
+/// `FILM_CARD` (Pierce) fitted in the armory, which lays a fresh box, and
+/// a second Trial: `DIR/range-a.png` on A's result and `DIR/range-ab.png`
+/// on B's, the tiles' changes from A beside each number. `FILM_SIZE`
+/// (1600x900); `FILM_X5=1` plays a Trial x5 a side (the spread).
+///
+/// `FILM=DIR cargo test --release --bin larder-world film_range_ab --
+/// --ignored --nocapture`
+#[test]
+#[ignore]
+fn film_range_ab() {
+    use slime_mould::mould::range_box::Spec;
+    use slime_mould::mould::run::Pick;
+    let env = |k: &str| std::env::var(k).ok();
+    let dir = env("FILM").expect("FILM=DIR");
+    std::fs::create_dir_all(&dir).unwrap();
+    let Some((device, queue)) = gpu() else { panic!("no gpu") };
+    let size = env("FILM_SIZE").map_or((1600, 900), |v| {
+        let (a, b) = v.split_once('x').unwrap();
+        (a.parse().unwrap(), b.parse().unwrap())
+    });
+    let spec = Spec::parse(&env("FILM_BOX").unwrap_or("charge,20".into())).unwrap();
+    let run = Run::range(3);
+    let args = Args { squads: true, seed: spec.seed, scale: 2, walkers: 5000, range: Some(run.clone()), range_box: Some(spec), ..Default::default() };
+    let mut app = offscreen(args, size, &device, &queue).unwrap();
+    app.range = Some(run.clone());
+    let shoot = |app: &mut App, name: &str| {
+        app.prepare();
+        let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("film") });
+        view.record(&mut enc, &app.camera, None);
+        cp.record(&mut enc, &view.out, view.stride);
+        queue.submit([enc.finish()]);
+        let path = format!("{dir}/{name}.png");
+        view.picture().save(&path).unwrap();
+        println!("{path}");
+    };
+    // FILM_X5=1: each side a Trial x5 (seeds 1 to 5) instead of one Trial.
+    let x5 = env("FILM_X5").is_some();
+    let trial = |app: &mut App| {
+        app.prepare();
+        // With A pinned, closing the armory on new gear already started
+        // the Trial (pick C).
+        let running = app.range_box.as_ref().is_some_and(|rb| rb.holds_orders());
+        if !running && x5 {
+            app.range_series();
+        } else if !running {
+            app.range_trial();
+        }
+        let step = app.game.as_ref().map(|g| g.rules.frame_ticks as f32 / g.rules.tps as f32).unwrap();
+        for _ in 0..((if x5 { 120.0 } else { 40.0 }) / step) as usize {
+            if app.paused {
+                break;
+            }
+            app.step(step);
+            app.settle();
+            app.range_frame(step);
+        }
+        let rb = app.range_box.as_ref().unwrap();
+        let t = &rb.tally;
+        println!("trial: {:.1} s, {} shots, {} hits, {} killed, {:.1} hp lost", t.secs, t.fired(), t.hits(), t.total(), t.hp_lost);
+        if let Some(sp) = rb.spread.as_ref() {
+            println!("spread: {sp:?}");
+        }
+    };
+    trial(&mut app);
+    shoot(&mut app, "range-a");
+    app.range_pin();
+    let card = env("FILM_CARD").unwrap_or("Pierce".into());
+    let mut more = app.range.clone().unwrap();
+    let rows = more.shop();
+    let Some(pick) = rows.iter().find(|x| matches!(x.pick, Pick::Offer(_)) && x.name.contains(card.as_str())).map(|x| x.pick) else {
+        let names: Vec<&str> = rows.iter().filter(|x| matches!(x.pick, Pick::Offer(_))).map(|x| x.name.as_str()).collect();
+        panic!("FILM_CARD {card} is not on offer; these are: {names:?}");
+    };
+    assert!(more.pick(pick));
+    app.range = Some(more);
+    app.close_armory();
+    // B's Trial 5 s in: the orders-held line.
+    let step = app.game.as_ref().map(|g| g.rules.frame_ticks as f32 / g.rules.tps as f32).unwrap();
+    for _ in 0..(5.0 / step) as usize {
+        app.step(step);
+        app.settle();
+        app.range_frame(step);
+    }
+    shoot(&mut app, "range-b-mid");
+    trial(&mut app);
+    shoot(&mut app, "range-ab");
+}

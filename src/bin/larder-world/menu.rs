@@ -273,7 +273,7 @@ pub(super) fn key_card(squads: bool) -> Vec<(String, String)> {
             ("Ctrl + / Ctrl -".into(), "Bigger or smaller UI and text (saved)".into()),
             // The gun range's own keys (the review, 2026-12-02: the card
             // did not list them), one line so the list keeps its pages.
-            ("F5 / F6 / F7".into(), "Gun range: a 20 s Trial; pin it as A; a fresh box".into()),
+            ("F5 / F8 / F6 / F7".into(), "Gun range: a 20 s Trial, or on 5 seeds; pin as A; a fresh box".into()),
         ];
         let tools = at(&more, "Building and tools");
         let mut more = more;
@@ -2097,6 +2097,8 @@ impl App {
         // follow are a fair start.
         if let Some(spec) = self.range_box.as_ref().map(|rb| rb.spec) {
             if self.args.range.as_ref() == Some(&r) {
+                // A Trial's result stays up, paused, as it was.
+                self.paused = self.range_box.as_ref().is_some_and(|rb| rb.trial == super::rangebox::Trial::Done);
                 return;
             }
             self.args.range = Some(r);

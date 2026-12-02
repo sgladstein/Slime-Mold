@@ -44,3 +44,32 @@ The Charge clip (1 to 16 s): the raid leaves at 2 s, a soldier falls at
 - A Lump at 10 cells is cleared in 16 s (93 shots, 1,200 killed, the window
   test): a Trial now ends on a cleared box and reports its time; outside a
   Trial the box fills again.
+
+## A against B at a glance (2026-12-02)
+
+Scott's pick of the review's improvements, B first. Film `film_range_ab`
+(software Vulkan, 1600x900): a 20 s Trial with the armory's rifle, F6, a
+card added, the armory closed (a fresh box), a second Trial.
+
+| Box | A: Rifle | B | Tiles (B against A) |
+|---|---|---|---|
+| Charge 20, 3 soldiers, + Pierce | 20 s, 1,436 killed, 122 shots | cleared in 12 s, 1,600 killed, 68 shots | kills a second +86%, shots -44%, hits a shot +44%, health lost -96% |
+| Lump 20, 3 soldiers, + Standard blast | 20 s, 974 killed | cleared in 11 s, 1,197 killed | kills a second +123%, hits a shot 0.45 (-54%, grey) |
+| Lump 20, 6 soldiers, + Standard blast | cleared in 15 s, 1,209 killed | cleared in 17 s, 1,193 killed | "13% slower than A", kills a second -13% |
+
+Stills: `ab-pierce.jpg` (the whole screen, Pierce), `ab-blast-squad6-panel.jpg`
+(the panel's top, both cleared). With six rifles the blast is slower: the
+squad already clears a Lump, and a blast's 0.23 hits a shot wastes shots.
+
+## Trial x5 (2026-12-02)
+
+Improvement A: `FILM_X5=1 film_range_ab`, Charge 20, 3 soldiers, each side
+on seeds 1 to 5.
+
+| Gear | Kills a second, low / middle / high | Time to clear | Cleared |
+|---|---|---|---|
+| Rifle | 69 / 72 / 74 | 20 s+ each | 0 of 5 |
+| Rifle + Pierce | 109 / 124 / 133 | 12 / 13 / 15 s | 5 of 5 |
+
+Still: `x5-pierce-panel.jpg`. One seed's luck moves kills a second about
+7% for the rifle and 20% with Pierce, which a single Trial cannot show.

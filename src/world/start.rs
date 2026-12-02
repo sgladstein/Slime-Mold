@@ -659,6 +659,10 @@ pub struct Met {
     pub said: String,
     /// Its cell in the stills' sheet (`Canvas::still`).
     pub still: Option<u32>,
+    /// A picture of the player's own in the live rows, drawn over `still`
+    /// (a field note's cut where it was found: place, width, height;
+    /// `Canvas::live_cut`).
+    pub live: Option<(u32, u32, u32)>,
     pub met: bool,
     /// Planets won with it there, and planets it won.
     pub beaten: u32,
@@ -1099,6 +1103,16 @@ pub struct StartMenu {
     /// of its icon (`Canvas::live`).
     pub hot_card: Option<usize>,
     pub live_card: Option<usize>,
+    /// The gun row's fused shot under the cursor (its rows, in slot
+    /// order; empty: none), and the shot the live dish plays (take D,
+    /// 2026-12-02): a strip under that shot's frame plays it.
+    pub hot_shot: Vec<usize>,
+    pub live_shot: Vec<usize>,
+    /// The hand's rows as drawn this frame, and the dish place holding a
+    /// still of each card made so far (`Canvas::live`), drawn for its
+    /// icon when the card is not under the cursor.
+    pub hand_rows: Vec<usize>,
+    pub card_stills: Vec<(usize, u32)>,
     /// The keys that can be moved, as the game reads them, and what each
     /// does (the Change keys page; empty hides its button).
     pub binds: Vec<(KeyCode, String)>,
@@ -1190,7 +1204,7 @@ fn gap_x(s: f32) -> f32 {
 
 impl StartMenu {
     pub fn new(title: &str, missions: Vec<Entry>, options: Vec<Opt>, keys: Vec<(String, String)>) -> Self {
-        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), hot_card: None, live_card: None, run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
+        StartMenu { title: title.into(), missions, options, keys, page: Page::Main, edit_maps: false, planets: false, notice: None, shop: None, stars: None, star_pick: None, heat: false, landing: None, runs: Vec::new(), met: Vec::new(), notes: Vec::new(), hot_card: None, live_card: None, hot_shot: Vec::new(), live_shot: Vec::new(), hand_rows: Vec::new(), card_stills: Vec::new(), run_live: false, run_now: None, run_end: None, endless_saved: None, shop_tab: 0, picked: false, bag_sheet: 0, focus: 0, keys_from: Page::Main, hover: None, pressed: None, press_at: None, drag: None, slot_rects: Vec::new(), bag: None, hits: Vec::new(), scroll: 0.0, scroll_max: 0.0, body: None, drawn: Vec::new(), follow: false, opt_tab: 0, sheet: 0, sheets: 1, per: 1, build: None, most_off: 3, news_tab: 0, try_first: Vec::new(), binds: Vec::new(), binding: None, note: None, run_seed: String::new(), run_pick: 0 }
     }
 
     /// The option named `key`.
@@ -3082,9 +3096,10 @@ impl StartMenu {
                     told = Some(i);
                 }
                 let pic = Rect::new(tile.x + 4.0 * s, tile.y + 4.0 * s, tile.w - 8.0 * s, ph);
-                match m.still {
-                    Some(cell) => c.still(pic, 7.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
-                    None => {
+                match (m.live, m.still) {
+                    (Some((slot, w, h)), _) => c.live_cut(pic, 7.0 * s, slot, (w, h), 255),
+                    (None, Some(cell)) => c.still(pic, 7.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
+                    (None, None) => {
                         // A blank field note: no picture, its known side.
                         c.rrect(pic, 7.0 * s, [18, 21, 25, 255]);
                         if m.group == 3 {
@@ -3125,9 +3140,10 @@ impl StartMenu {
         self.glass(pane, c, s);
         let px = pane.x + 18.0 * s;
         let pic = Rect::new(px, pane.y + 18.0 * s, big / ratio, big);
-        match m.still {
-            Some(cell) => c.still(pic, 10.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
-            None => c.rrect(pic, 10.0 * s, [18, 21, 25, 255]),
+        match (m.live, m.still) {
+            (Some((slot, w, h)), _) => c.live_cut(pic, 10.0 * s, slot, (w, h), 255),
+            (None, Some(cell)) => c.still(pic, 10.0 * s, cell, if m.met { 0.0 } else { 0.85 }, if m.met { 255 } else { 150 }),
+            (None, None) => c.rrect(pic, 10.0 * s, [18, 21, 25, 255]),
         }
         let mut y = pic.bottom() + 34.0 * s;
         c.text_fit(Weight::SemiBold, 19.0 * s, (px, y), Align::Left, &m.name, tw2, if m.met { TEXT } else { [150, 158, 168, 255] });
