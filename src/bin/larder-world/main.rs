@@ -239,6 +239,11 @@ fn boss_tell<W: slime_mould::mould::larder_world::World>(g: &Game<W>, b: &slime_
 const TELL_GATHER: f32 = 2.5;
 const TELL_LOB: f32 = 1.2;
 
+/// Members a cell of a held mini-boss's body (a hunter of 420 is about
+/// 25 x 35 cells, 0.5 to 0.6 a cell: `LUMP_N` in `view.wgsl`), for the
+/// radius its shadow takes.
+const LUMP_DENSITY: f32 = 0.55;
+
 /// A leech's take (bank food) at which its core is half the charge's cyan
 /// (`LumpBody::fill`, `take / (take + LEECH_HALF)`): a leech took about
 /// 280 in its first minute on planet 3 (mini-boss round 3), so a full one
@@ -2789,21 +2794,27 @@ impl App {
                     // members' own density carries its look.
                     let held = if code & 8 != 0 { 1.0 } else { 0.0 };
                     let tell = if remain < 1.0 { 0.0 } else { boss_tell(g, b, code) };
-                    *l = LumpBody { at: b.centre, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell };
+                    // In the air (the behaviour thread's move 2, a
+                    // pouncer's leap: its progress over flight and settle),
+                    // its height as sin(pi x progress), that thread's
+                    // proxy (the flight is a push at a constant pace).
+                    let lift = if code & 1 << 8 == 0 && (code >> 9) & 3 == 2 { (std::f32::consts::PI * ((code >> 11) & 31) as f32 / 31.0).sin() } else { 0.0 };
+                    let radius = (b.members as f32 / (std::f32::consts::PI * LUMP_DENSITY)).sqrt();
+                    *l = LumpBody { at: b.centre, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius };
                 }
             }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its
             // strength its ripeness, its members' density carrying it.
             if let Some((l, at, ripe)) = g.fruit_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0 };
+                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0 };
                 }
             }
             // The last-stand heart (`stand.rs`, 2026-11-20): its own look,
             // its strength what is left of it.
             if let Some((l, at, left)) = g.heart_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0 };
+                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0 };
                 }
             }
             v.set_lumps(&lumps);

@@ -94,6 +94,10 @@ struct V {
     // Each mini-boss's tell, 0-1 (`View::set_lumps`, `LumpBody::tell`,
     // 2026-12-02): the seconds before it commits to an attack.
     lump_tell: vec4<f32>,
+    // Each one's height off the ground, 0-1, and its radius in cells
+    // (`LumpBody::lift`, `radius`): its shadow (`lump_cast`).
+    lump_lift: vec4<f32>,
+    lump_radius: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -2367,6 +2371,8 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     let hot = select(LUMP_HOT, HEART_HOT, l.look == 8u);
     l.core = l.share * (smoothstep(hot.x, hot.y, wide) * (0.6 + 0.4 * l.strength) + LUMP_DRINK * l.fill) * rem;
     l.rise = LUMP_RISE * l.share * l.cover * l.cover * (0.7 + 0.3 * l.strength);
+    // In the air it stands taller (`LIFT_RISE`), so it catches the light.
+    l.rise *= 1.0 + LIFT_RISE * clamp(P.lump_lift[bk], 0.0, 1.0);
     // A fruit (2026-11-20) packs three and four members a cell over a
     // span of 30 cells and more: at the full rise its edge was a cliff
     // that shaded as dark steps a cell wide at zoom 12. It swells low.
@@ -2434,6 +2440,33 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
     }
     return m;
 }
+// **A mini-boss in the air** (`LumpBody::lift`, the mini-boss look thread,
+// 2026-12-02; the behaviour thread's pouncer leaps at its prey as one
+// body): its shadow on the ground, a soft disc of its radius cast away
+// from the light by its height (`LIFT_CAST` cells at the top of the leap),
+// paler and softer the higher it is, so the leap reads as off the ground,
+// not as a smear along it. Its members are where they are in the dish;
+// only the shadow and its rise (`LIFT_RISE`) say it is up.
+fn lump_cast(x: f32, y: f32) -> f32 {
+    if (P.n_lumps == 0u) { return 0.0; }
+    let ld = normalize(LIGHT.xy);
+    var sh = 0.0;
+    for (var k = 0u; k < 4u; k++) {
+        let lift = P.lump_lift[k];
+        let r = P.lump_radius[k];
+        if (lift <= 0.02 || r <= 0.0 || P.lumps[k].z < 0.5) { continue; }
+        let c = P.lumps[k].xy - ld * LIFT_CAST * lift;
+        let d = length(vec2<f32>(x, y) - c) - 0.85 * r;
+        let soft = 0.5 / P.zoom + LIFT_SOFT * r * lift;
+        sh = max(sh, LIFT_SHADOW * (1.0 - 0.4 * lift) * (1.0 - smoothstep(-soft, soft, d)) * clamp(P.lump_fade[k], 0.0, 1.0));
+    }
+    return sh;
+}
+const LIFT_CAST: f32 = 12.0;
+const LIFT_SOFT: f32 = 0.35;
+const LIFT_SHADOW: f32 = 0.55;
+const LIFT_RISE: f32 = 1.5;
+
 // How much the tell darkens the skin, dims the core's light and lights
 // the membrane at full. A brighter core (x2.5 at full) was tried first:
 // a gathering body packs past `LUMP_HOT` all over, so it washed the whole
@@ -3829,6 +3862,10 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         }
         gem_shade = GEM_SHADOW * gsh;
     }
+    // A mini-boss in the air casts its shadow (`lump_cast`), on everything
+    // but itself: its body is up above where the shadow falls.
+    let air_sh = lump_cast(x, y) * (1.0 - clamp(m.lump, 0.0, 1.0));
+    gem_shade = 1.0 - (1.0 - gem_shade) * (1.0 - air_sh);
     let half_v = normalize(l + vec3<f32>(0.0, 0.0, 1.0));
     // A wet sheet: the glossier (thicker) the mould, the tighter and
     // brighter its highlight, so a raised vein carries a sharp white glint
