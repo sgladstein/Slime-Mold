@@ -105,7 +105,7 @@ impl<W: World> Game<W> {
         // velocity, elbow room and queuing together (`steer`).
         let steer = r.squads && r.steer;
         if steer {
-            self.costed("x_steer_all", |g| g.steer_all(dt));
+            self.steer_all(dt);
         } else {
             for s in self.soldiers.iter_mut() {
                 s.was = (s.x, s.y);
@@ -115,7 +115,6 @@ impl<W: World> Game<W> {
             // and shots all see the spread squad.
             self.elbow_room(dt);
         }
-        let t_each = std::time::Instant::now();
         for k in 0..self.soldiers.len() {
             if !self.soldiers[k].alive {
                 continue;
@@ -291,8 +290,6 @@ impl<W: World> Game<W> {
             let s = self.soldiers[k];
             self.heal(k, (s.x - was.0).hypot(s.y - was.1), shot, dt);
         }
-        self.add_cost("x_each_soldier", t_each);
-        let t_units = std::time::Instant::now();
         // The player's own mould's gardeners (`own_mould`; nothing here
         // unless the world has one).
         let tended = self.world.tend(&self.soldiers, self.bank, r.frame_ticks);
@@ -327,8 +324,6 @@ impl<W: World> Game<W> {
         self.drop_units(&mut units, &mut who, &mut from);
         // The dead (`fallen.rs`): bodies smell of food for the slime to eat.
         self.body_units(&mut units, &mut who, &mut from);
-        self.add_cost("x_units", t_units);
-        let t_fly = std::time::Instant::now();
         let fired = shots.len() as u32;
         let (shots, by) = self.fly(shots, &shooters, &aims, dt);
         let crater = (r.crater * (r.tps * self.world.fine_steps()) as f32).round().clamp(0.0, u16::MAX as f32) as u16;
@@ -339,8 +334,6 @@ impl<W: World> Game<W> {
         let spray = (r.spray_secs * (r.tps * self.world.fine_steps()) as f32).round().clamp(0.0, u16::MAX as f32) as u16;
         let spray_speed = r.spray_reach * self.world.scale() / (0.7 * spray as f32 + 0.3);
         let catch = self.catches(&by, dt);
-        self.add_cost("x_fly_catch", t_fly);
-        let t_rest = std::time::Instant::now();
         // The units the slime charges, for their walking distance (S1,
         // `time_unit_paths`), as the world takes them; a masked soldier
         // (the toolkit's mask, smell 0) is left out, so the charge's paths
@@ -352,7 +345,6 @@ impl<W: World> Game<W> {
             self.raids.unit_cells = units.iter().zip(&who).take(squad::UNITS_MAX).filter(|(_, w)| !masked(w)).map(|(u, _)| super::raid_cell((u.x, u.y), size)).collect();
         }
         let f = Frame { units, shots, slime: squad::slime_trail(6.0), crater, sink: r.sink, spray, spray_speed, spray_share: r.spray_share, catch };
-        self.add_cost("x_rest", t_rest);
         let out = self.costed("frame_start", |g| g.world.frame_start(&f, r.frame_ticks));
         self.flight = Some(Flight { t, f, by, fired, who, from, out });
         self.add_cost("begin_step", t_begin);

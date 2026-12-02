@@ -1012,9 +1012,6 @@ impl<W: World> Game<W> {
     /// which the ground, doors, bulwark and crystals stand still
     /// (`Game::stand_memo`); `stand_memo_stop` ends it.
     pub(super) fn stand_memo_start(&mut self) {
-        if std::env::var_os("NO_STAND_MEMO").is_some() {
-            return;
-        }
         let (w, h) = self.world.size();
         if self.stand_memo.len() != w * h {
             self.stand_memo = vec![std::cell::Cell::new(0); w * h];
@@ -1355,7 +1352,7 @@ const SOLID_BLOCK: f32 = 16.0;
 
 impl SolidGrid {
     pub(crate) fn new(solid: &[((f32, f32), f32)], w: usize, h: usize) -> SolidGrid {
-        if solid.len() > u16::MAX as usize || w == 0 || h == 0 || std::env::var_os("NO_SOLID_GRID").is_some() {
+        if solid.len() > u16::MAX as usize || w == 0 || h == 0 {
             return SolidGrid { of: usize::MAX, ..SolidGrid::default() };
         }
         let bw = (w as f32 / SOLID_BLOCK).ceil() as usize;

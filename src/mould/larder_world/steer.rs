@@ -141,7 +141,7 @@ impl<W: World> Game<W> {
     /// Where soldier `k` heads round its squad's anchor at `a`, fine cells:
     /// its place if it can stand there and the anchor can see it, else its
     /// place's distance from the anchor on its own side (`stand_off`).
-    fn aim_round(&self, k: usize, a: (f32, f32)) -> (f32, f32) {
+    pub(super) fn aim_round(&self, k: usize, a: (f32, f32)) -> (f32, f32) {
         let sc = self.s();
         let o = self.place(k);
         let slot = (a.0 + o.0 * sc, a.1 + o.1 * sc);
@@ -454,8 +454,9 @@ impl<W: World> Game<W> {
     /// Every living soldier's walk this step in the squad mode
     /// (`Rules::steer`): what it wants, elbow room and queuing, then its
     /// velocity eased toward that and walked on standable ground. In place
-    /// of `elbow_room` and `walk`. Pairs are all pairs (200 soldiers are
-    /// 19,900, a few microseconds); a grid would pay past a thousand.
+    /// of `elbow_room` and `walk`. Pairs come off a grid (all pairs, the
+    /// first guess of "a few microseconds" for 200, were 1.2 ms a step at
+    /// 800 on the cloud's CPU, 2026-12-02).
     pub(super) fn steer_all(&mut self, dt: f32) {
         let r = self.rules;
         let sc = self.s();
@@ -476,7 +477,6 @@ impl<W: World> Game<W> {
         // Where each soldier of a squad standing in formation walks to:
         // its place, for the queuing below.
         let mut place: Vec<Option<(f32, f32)>> = vec![None; n];
-        let t_a = std::time::Instant::now();
         self.stand_memo_start();
         for (k, w) in want.iter_mut().enumerate() {
             self.soldiers[k].was = (self.soldiers[k].x, self.soldiers[k].y);
@@ -493,8 +493,6 @@ impl<W: World> Game<W> {
             }
         }
         self.stand_memo_stop();
-        self.add_cost("x_steer_want", t_a);
-        let t_b = std::time::Instant::now();
         // Elbow room and queuing, from where everyone stands before the
         // pass, so the order soldiers are visited in changes nothing.
         let mut push = vec![(0.0f32, 0.0f32); n];
@@ -507,7 +505,7 @@ impl<W: World> Game<W> {
             // so every push and brake adds up in the all-pairs loop's
             // order and the walk is the same to the bit. A soldier off the
             // map's numbers (not finite) falls back to every pair.
-            let grid_ok = std::env::var_os("NO_PAIR_GRID").is_none() && self.soldiers.iter().all(|s| !s.alive || (s.x.is_finite() && s.y.is_finite()));
+            let grid_ok = self.soldiers.iter().all(|s| !s.alive || (s.x.is_finite() && s.y.is_finite()));
             // A hair wider than `reach`, so rounding in the division never
             // puts two soldiers under `reach` apart two cells apart.
             let size = 1.01 * reach;
@@ -637,8 +635,6 @@ impl<W: World> Game<W> {
                 }
             }
         }
-        self.add_cost("x_steer_pairs", t_b);
-        let t_c = std::time::Instant::now();
         for k in 0..n {
             if !self.soldiers[k].alive {
                 continue;
@@ -697,7 +693,6 @@ impl<W: World> Game<W> {
             let sk = &mut self.soldiers[k];
             (sk.x, sk.y, sk.vx, sk.vy) = (x, y, v.0, v.1);
         }
-        self.add_cost("x_steer_walk", t_c);
         self.place_memo = None;
     }
 

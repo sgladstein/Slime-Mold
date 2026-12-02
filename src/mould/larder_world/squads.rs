@@ -235,6 +235,54 @@ pub fn hex_point(i: usize) -> Option<(f32, f32)> {
     hex_table().get(i).copied()
 }
 
+/// Each member at `at` matched to one of `places` (an index, or None for
+/// a member left over), nearest pair first: every member and place by
+/// their squared distance (`f32::total_cmp`), then member, then place,
+/// each member and each place taken once (`rank_squad`).
+///
+/// Sorting all n x n pairs, as this did until 2026-12-02, was most of a
+/// re-match past a few hundred (800 in one squad: 640,000 pairs, tens of
+/// ms on the cloud's CPU, at every death). The same match from heaps: each
+/// member's places by distance, and each member's nearest place not yet
+/// seen taken, so the pair taken next is always the nearest pair left
+/// (`nearest_first_is_the_sorted_match` holds it to the sort).
+pub(super) fn nearest_first(at: &[(f32, f32)], places: &[(f32, f32)]) -> Vec<Option<usize>> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    // `f32::total_cmp`'s order as an integer's.
+    let key = |d: f32| {
+        let b = d.to_bits() as i32;
+        b ^ ((((b >> 31) as u32) >> 1) as i32)
+    };
+    let mut rows: Vec<BinaryHeap<Reverse<(i32, usize)>>> = at
+        .iter()
+        .map(|s| BinaryHeap::from(places.iter().enumerate().map(|(r, p)| Reverse((key((s.0 - p.0).powi(2) + (s.1 - p.1).powi(2)), r))).collect::<Vec<_>>()))
+        .collect();
+    let mut best: BinaryHeap<Reverse<(i32, usize, usize)>> = BinaryHeap::with_capacity(at.len());
+    for (i, row) in rows.iter_mut().enumerate() {
+        if let Some(Reverse((d, r))) = row.pop() {
+            best.push(Reverse((d, i, r)));
+        }
+    }
+    let mut out = vec![None; at.len()];
+    let mut taken = vec![false; places.len()];
+    while let Some(Reverse((_, i, r))) = best.pop() {
+        if taken[r] {
+            // Its next place not yet taken.
+            while let Some(Reverse((d, r))) = rows[i].pop() {
+                if !taken[r] {
+                    best.push(Reverse((d, i, r)));
+                    break;
+                }
+            }
+            continue;
+        }
+        taken[r] = true;
+        out[i] = Some(r);
+    }
+    out
+}
+
 /// Passes of trading places that uncross members' walks (`rank_squad`),
 /// at most: each pass is every pair once (200 soldiers, 19,900 pairs).
 const UNCROSS: usize = 4;
@@ -1070,9 +1118,6 @@ impl<W: World> Game<W> {
     /// a call: with 800 soldiers every call counted all 800, twice for
     /// each soldier of a walking squad (`steer_rest_short`).
     pub(super) fn place_counts(&self) -> Option<(Vec<u32>, Vec<u32>)> {
-        if std::env::var_os("NO_PLACE_MEMO").is_some() {
-            return None;
-        }
         let mut count = vec![0u32; self.squads.len().max(SQUADS_MAX)];
         let mut at = vec![0u32; self.soldiers.len()];
         for (k, s) in self.soldiers.iter().enumerate() {
@@ -1358,75 +1403,11 @@ impl<W: World> Game<W> {
             self.squads[q].rank_shape = (sq.formation, sq.spread, self.columns[q].on);
             return;
         }
-        // Nearest pair first: every member and place by their squared
-        // distance, then member, then place, each member and each place
-        // taken once. Sorting all n x n pairs was most of a re-match past
-        // a few hundred (800 in one squad: 640,000 pairs, tens of ms on
-        // the cloud's CPU, at every death). The same match, the same
-        // pairs in the same order: a heap of each member's places by
-        // distance, and a heap of each member's nearest place not yet
-        // seen taken, so the pair taken next is always the nearest pair
-        // left (`f32::total_cmp`'s order, as the sort had it).
-        if std::env::var_os("NO_FAST_RANK").is_none() && places.len() == n {
-            use std::cmp::Reverse;
-            use std::collections::BinaryHeap;
-            // `f32::total_cmp` as an integer's order.
-            let key = |d: f32| {
-                let b = d.to_bits() as i32;
-                b ^ ((((b >> 31) as u32) >> 1) as i32)
-            };
-            let mut rows: Vec<BinaryHeap<Reverse<(i32, u32)>>> = m
-                .iter()
-                .map(|&k| {
-                    let s = self.soldiers[k];
-                    let row: Vec<Reverse<(i32, u32)>> = places.iter().enumerate().map(|(r, p)| Reverse((key((s.x - p.0).powi(2) + (s.y - p.1).powi(2)), r as u32))).collect();
-                    BinaryHeap::from(row)
-                })
-                .collect();
-            let mut best: BinaryHeap<Reverse<(i32, u32, u32)>> = BinaryHeap::with_capacity(n);
-            for (i, row) in rows.iter_mut().enumerate() {
-                if let Some(Reverse((d, r))) = row.pop() {
-                    best.push(Reverse((d, i as u32, r)));
-                }
-            }
-            let mut taken = vec![false; n];
-            while let Some(Reverse((_, i, r))) = best.pop() {
-                let (i, r) = (i as usize, r as usize);
-                if taken[r] {
-                    // Its next place not yet taken.
-                    while let Some(Reverse((d, r))) = rows[i].pop() {
-                        if !taken[r as usize] {
-                            best.push(Reverse((d, i as u32, r)));
-                            break;
-                        }
-                    }
-                    continue;
-                }
-                taken[r] = true;
+        // Nearest pair first (`nearest_first`).
+        let at: Vec<(f32, f32)> = m.iter().map(|&k| (self.soldiers[k].x, self.soldiers[k].y)).collect();
+        for (i, r) in nearest_first(&at, &places).into_iter().enumerate() {
+            if let Some(r) = r {
                 self.ranks[m[i]] = r as u16;
-            }
-        } else {
-            let mut pairs: Vec<(f32, usize, usize)> = Vec::with_capacity(n * n);
-            for (i, &k) in m.iter().enumerate() {
-                let s = self.soldiers[k];
-                for (r, p) in places.iter().enumerate() {
-                    pairs.push(((s.x - p.0).powi(2) + (s.y - p.1).powi(2), i, r));
-                }
-            }
-            pairs.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
-            let (mut placed, mut taken) = (vec![false; n], vec![false; n]);
-            let mut left = n;
-            for (_, i, r) in pairs {
-                if placed[i] || taken[r] {
-                    continue;
-                }
-                placed[i] = true;
-                taken[r] = true;
-                self.ranks[m[i]] = r as u16;
-                left -= 1;
-                if left == 0 {
-                    break;
-                }
             }
         }
         if self.rules.steer {
@@ -1719,9 +1700,7 @@ impl<W: World> Game<W> {
         // (2026-12-02).
         self.place_memo = self.place_counts();
         self.stand_memo_start();
-        let t_rim = std::time::Instant::now();
         self.rim_spots();
-        self.add_cost("x_rim_spots", t_rim);
         let sc = self.s();
         for q in self.live_squads() {
             let sq = self.squads[q];
@@ -1762,9 +1741,7 @@ impl<W: World> Game<W> {
                         let beat = self.world.ticks() % (self.rules.tps.max(1) as u64) < (self.rules.frame_ticks.max(1) as u64);
                         let jammed = || m.iter().any(|&k| self.goal(k).is_some_and(|p| (p.0 - self.soldiers[k].x).hypot(p.1 - self.soldiers[k].y) > self.gap() * sc));
                         if m.iter().all(|&k| self.soldiers[k].order == o) && (!self.rules.steer || moved || self.rerank(q) || (beat && jammed())) {
-                            let t_r = std::time::Instant::now();
                             self.rank_squad(q, (x, y));
-                            self.add_cost("x_rank", t_r);
                         }
                     }
                 }
@@ -2003,9 +1980,7 @@ impl<W: World> Game<W> {
             let beat = self.world.ticks() % (self.rules.tps.max(1) as u64) < (self.rules.frame_ticks.max(1) as u64);
             let col_rank = self.columns[q].on && (!self.rules.squeeze || beat);
             if !self.rules.steer || started || col_rank || self.rerank(q) {
-                let t_r = std::time::Instant::now();
                 self.rank_squad(q, a);
-                self.add_cost("x_rank", t_r);
             }
             // The match moves with the anchor: once there, the squad isn't
             // matched again round its goal as if it came from where it

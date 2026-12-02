@@ -711,10 +711,12 @@ pub struct Game<W: World> {
     /// changed since ranks its members by index until it is matched again.
     pub(super) ranks: Vec<u16>,
     pub(super) ranked: [u16; SQUADS_MAX],
-    /// While `steer_all` runs, each squad's live members and each
-    /// soldier's index among its squad's (`Game::place`'s two counts,
-    /// taken once for the pass instead of once a call). Nothing in the
-    /// pass changes who lives or which squad they are in.
+    /// While `steer_all` or `squad_turn` runs, each squad's live members
+    /// and each soldier's index among its squad's before it
+    /// (`Game::place`'s two counts, `place_counts`, taken once for the
+    /// pass instead of once a call). Nothing in either pass changes who
+    /// lives or which squad they are in, but the queued order a squad
+    /// starts on arriving, after which `squad_turn` counts again.
     #[serde(skip)]
     pub(super) place_memo: Option<(Vec<u32>, Vec<u32>)>,
     /// While on (`Game::stand_memo_start`), each cell's `standable` at its

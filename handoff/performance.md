@@ -131,6 +131,43 @@ to the file's owner (mostly Engine and tools).
 - The once-a-second rule jobs spread over the second (`turn.rs`) would
   smooth the window's frames, not bot throughput; not started.
 
+## Soldier cap (Scott 12-02 13:58Z)
+
+"Explore performance upgrades that would allow me to increase the max
+number of soldiers ... If you have 200 soldiers right now, is that
+possible?" `max_squad` is 200 (his "Flat 200"); raising it is his call.
+
+- Bench: `larder-world bench=20 run=1:11 mode=squads hand=greedy
+  screen=320x200 set=start_bank=1000000000 set=recruit_time=0
+  set=max_squad=N` (greedy keeps one squad of everyone). Over 256 needs
+  `squad::UNITS_MAX` and `SHOTS_MAX` raised (and engine.wgsl's Squad
+  arrays and GAS consts, `marks::MAX_MARKS`): timing-only commit 6f162bbc0
+  on this branch, reverted in the PR.
+- The 1070 at 4K, planet 11, before the fixes (curve-out
+  `reports/2026-12-02/perf-1070-army-*`): frames with a step 17.1 ms at
+  200, 21.1 at 400, 29.2 at 800; the CPU step 3.0 / 5.75 / 12.2 ms; the
+  marks pass 0.1-0.2 / 2.5 / 4.7 ms; prepare 0.76 / 1.16 / 2.52; the GPU
+  tail about 13.5 ms at every size (the 4K view). So 200 is fine and the
+  step's CPU is what grows.
+- Built (same games to the bit: bench end lines equal on planets 1 and 11
+  at 800 with each piece on and off and with `squad1=1`, and against main
+  on planets 8 and 11 at 40 and 200):
+  steering's want walks share a per-pass standable-cell memo
+  (`stand_memo`) and the place counts (`place_memo`, also in `squad_turn`
+  ahead of `rim_spots`); `solid_at` by 16-cell blocks (`SolidGrid`);
+  `clear_line` without a list; the rest point and the short gap from one
+  `aim_round` (`steer_rest_short`); soldier pairs off a grid; rank by a
+  heap greedy match (`nearest_first`, equal to the sorted one); the
+  squad plate's group from a grid (`group_top`, draw.rs); the GPU `smell`
+  pass a workgroup a 64-cell tile and `harvest` running only the units
+  that take (bit mask a 256-unit window). Tests pin each against the
+  old way. Cloud, planet 11 at 800: steering 8.4 to 4.0 ms a step,
+  `squad_turn` 1.6 to 0.8, step p50 11.5 to 6.3 ms.
+- Open: the 1070 rerun of the fixes (build b77e5647f, Engine queued
+  12-02 16:47Z); the marks pass at 400+ (view.wgsl, Look's); `prepare`'s
+  marks; the walk's remaining 2.7K lines and 95K cells a step at 800; and
+  the step's CPU off the frame, the big lever left.
+
 ## Gotchas
 
 - The software GPU's milliseconds are 20-40x the 1070's, and its submits

@@ -49,12 +49,12 @@ use super::big::{spray_picked, spray_share_q, spray_timer, BigDish, LIFE_DEAD, L
 /// the frame silently (no bite, harvest or aim). 256 leaves room for 200
 /// soldiers with every building. `engine.wgsl`'s `Squad` arrays must match
 /// (`the_shader_holds_the_frame`).
-pub const UNITS_MAX: usize = 1024;
+pub const UNITS_MAX: usize = 256;
 /// Shots (bullet legs) a frame, so bullets in flight (`Game::bullets`).
 /// 1024 since 2026-11-16, with the 200-soldier cap: 200 riflemen fighting
 /// peaked at 129 in flight (`examples/soldiercap.rs`, planet 1), and
 /// buckshot's four pellets a shot would pass 256, the newest dropped.
-pub const SHOTS_MAX: usize = 4096;
+pub const SHOTS_MAX: usize = 1024;
 pub const PATH_MAX: usize = 16_384;
 /// The side of the blocks a unit aims at, in cells.
 pub const BIN: usize = 4;

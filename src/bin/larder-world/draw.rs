@@ -1202,43 +1202,7 @@ impl App {
                         let at: Vec<(f32, f32)> = members.iter().map(|&k| (g.soldiers[k].x, g.soldiers[k].y)).collect();
                         let first = members.iter().position(|&k| k == c).unwrap_or(0);
                         let x = at[first].0;
-                        let mut seen = vec![false; at.len()];
-                        let mut todo = vec![first];
-                        seen[first] = true;
-                        let mut top = at[first].1;
-                        // Neighbours found on a grid of cells a link wide
-                        // (a hair over, so rounding never puts two linked
-                        // soldiers two cells apart): trying every member
-                        // for every member reached was 320,000 distances a
-                        // frame for a squad of 800 (2026-12-02). The group
-                        // and its top are the same whatever order it is
-                        // reached in. Off the map's numbers, every member.
-                        let link = LABEL_LINK * sc;
-                        let size = 1.01 * link;
-                        let cell = |p: (f32, f32)| ((p.0 / size).floor() as i64, (p.1 / size).floor() as i64);
-                        let finite = at.iter().all(|p| p.0.is_finite() && p.1.is_finite());
-                        let mut grid: std::collections::HashMap<(i64, i64), Vec<usize>> = std::collections::HashMap::new();
-                        if finite {
-                            for (j, &p) in at.iter().enumerate() {
-                                grid.entry(cell(p)).or_default().push(j);
-                            }
-                        }
-                        let every: Vec<usize> = if finite { Vec::new() } else { (0..at.len()).collect() };
-                        while let Some(i) = todo.pop() {
-                            if (at[i].0 - x).abs() <= LABEL_COLUMN * sc {
-                                top = top.min(at[i].1);
-                            }
-                            let (cx, cy) = cell(at[i]);
-                            let near = (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| (cx + dx, cy + dy))).filter_map(|c| grid.get(&c)).flatten().chain(every.iter());
-                            let mut found = Vec::new();
-                            for &j in near {
-                                if !seen[j] && (at[j].0 - at[i].0).hypot(at[j].1 - at[i].1) <= link {
-                                    seen[j] = true;
-                                    found.push(j);
-                                }
-                            }
-                            todo.extend(found);
-                        }
+                        let top = group_top(&at, first, LABEL_LINK * sc, LABEL_COLUMN * sc);
                         (x, top)
                     });
                     // On a small dark plate (polish review 11-23, finding
@@ -2441,9 +2405,6 @@ impl App {
                 self.marks.plate(at, off, &label, 1.5, LABEL_PLATE);
                 self.marks.label(at, off, &label, 1.5, theme::TEXT);
             }
-        }
-        if let Ok(drop) = std::env::var("LARDER_DROP_MARKS") {
-            self.marks.list.retain(|m| !drop.split(',').any(|d| d == format!("{:?}", m.shape)));
         }
     }
 
@@ -3928,6 +3889,48 @@ pub(super) fn soldier_r<W: World>(g: &Game<W>, zoom: f32) -> f32 {
 const LAND_SECS: f32 = 0.55;
 const LAND_STAGGER: f32 = 0.04;
 const LAND_LIFT: f32 = 7.0;
+
+/// The top (least y) of the soldiers at `at` linked to soldier `first`
+/// through neighbours at most `link` apart, of those within `column` of
+/// its x: where a squad's number plate goes (`App::marks`). Neighbours
+/// are found on a grid of cells a hair over `link` wide, so rounding
+/// never puts two linked soldiers two cells apart: trying every member
+/// for every member reached was 320,000 distances a frame for a squad of
+/// 800 (2026-12-02). The group and its top are the same whatever order
+/// it is reached in. Off the map's numbers, every member is tried.
+fn group_top(at: &[(f32, f32)], first: usize, link: f32, column: f32) -> f32 {
+    let x = at[first].0;
+    let size = 1.01 * link;
+    let cell = |p: (f32, f32)| ((p.0 / size).floor() as i64, (p.1 / size).floor() as i64);
+    let finite = size > 0.0 && at.iter().all(|p| p.0.is_finite() && p.1.is_finite());
+    let mut grid: std::collections::HashMap<(i64, i64), Vec<usize>> = std::collections::HashMap::new();
+    if finite {
+        for (j, &p) in at.iter().enumerate() {
+            grid.entry(cell(p)).or_default().push(j);
+        }
+    }
+    let every: Vec<usize> = if finite { Vec::new() } else { (0..at.len()).collect() };
+    let mut seen = vec![false; at.len()];
+    let mut todo = vec![first];
+    seen[first] = true;
+    let mut top = at[first].1;
+    while let Some(i) = todo.pop() {
+        if (at[i].0 - x).abs() <= column {
+            top = top.min(at[i].1);
+        }
+        let (cx, cy) = cell(at[i]);
+        let near = (-1..=1).flat_map(|dy| (-1..=1).map(move |dx| (cx + dx, cy + dy))).filter_map(|c| grid.get(&c)).flatten().chain(every.iter());
+        let mut found = Vec::new();
+        for &j in near {
+            if !seen[j] && (at[j].0 - at[i].0).hypot(at[j].1 - at[i].1) <= link {
+                seen[j] = true;
+                found.push(j);
+            }
+        }
+        todo.extend(found);
+    }
+    top
+}
 
 /// How far apart two soldiers of a squad may stand and still count as one
 /// group for its number (`App::marks`' squad labels), in dish cells.

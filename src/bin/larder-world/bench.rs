@@ -240,24 +240,6 @@ pub(super) fn bench(args: Args, b: &Bench, device: &wgpu::Device, queue: &wgpu::
     let verdict = app.mission.as_ref().and_then(|m| m.verdict).map_or(String::new(), |v| format!(", mission: {} star{} ({:?})", v.stars, if v.stars == 1 { "" } else { "s" }, v.cause));
     let last = format!("  t {:.0} s: mould {}, soldiers {}, buildings {}, harvested {:.0}, shots {}, killed {}{}{verdict}", g.time(), g.mould, g.alive(), g.buildings.len(), g.harvested, g.shots, g.killed, g.end.map_or(String::new(), |e| format!(", ended: {}", e.band())));
     println!("{last}");
-    if std::env::var_os("LARDER_MARKS").is_some() {
-        let mut by: std::collections::BTreeMap<String, (usize, f64)> = std::collections::BTreeMap::new();
-        let z = app.camera.zoom;
-        for m in &app.marks.list {
-            let e = by.entry(format!("{:?}", m.shape)).or_insert((0, 0.0));
-            e.0 += 1;
-            let work = if format!("{:?}", m.shape) == "Line" {
-                let len = (m.half.0 - m.at.0).hypot(m.half.1 - m.at.1) * z;
-                let wd = m.extra.clamp(1, 12) as f32;
-                (len.ceil() + 1.0) * wd * wd
-            } else {
-                let h = if m.flags & 1 != 0 { (m.half.0 * z).max(2.0) * (m.half.1 * z).max(2.0) } else { m.half.0 * m.half.1 };
-                4.0 * h
-            };
-            e.1 += work as f64;
-        }
-        println!("  marks (last frame) {} at zoom {z}, (count, pixel work) by shape: {:?}; squads {}", app.marks.len(), by, app.game.as_ref().map_or(0, |g| g.live_squads().len()));
-    }
     print_costs(g);
     if app.viewer.is_some() {
         println!("{}", app.viewer_bench()?);
