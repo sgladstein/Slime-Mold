@@ -1,0 +1,27 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+league-save path=D:/slime-moves7-out/moves7/saves/8-16-fair/league-8-16-fair-060s.sav at=60.0 bytes=118147622 save_ms=254
+league-save path=D:/slime-moves7-out/moves7/saves/8-16-fair/league-8-16-fair-090s.sav at=90.0 bytes=123771336 save_ms=262
+league-save path=D:/slime-moves7-out/moves7/saves/8-16-fair/league-8-16-fair-120s.sav at=120.0 bytes=121202568 save_ms=261
+league-save path=D:/slime-moves7-out/moves7/saves/8-16-fair/league-8-16-fair-150s.sav at=150.0 bytes=115892539 save_ms=256
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,learn=0.05,edge=0.7,front=1,bunker=1 curve=5.45 walkers=4.47 depth=8 seed=16 planet_seed=8830149831616507222 tier=sporer pip=fair how=lost ended=squad won=0 stars=0 secs=173.6 stall=53 origin=1741/1741:1:0 killed=18096 turret_killed=0 mortar_killed=0 mould=37249 start_mould=116570 peak_mould=122352 alive=0 peak_alive=16 min_alive=4 bought=12 bank=384 income=3683 pumped=368 harvested=3592 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=15 t_out=76 t_build=13 t_back=70 t_rush=0 t_regroup=0 t_burnt=49 t_cool=0 tools=0/0/0/0 drops=2/1/0/0/54/0 at150=15238/37944/9 at300=- at600=- wall=14 marks=30:0/118306/4/300,60:1593/35599/8/320,90:3698/40356/11/128,120:7160/38468/15/173,150:11234/35640/14/384,180:16110/38345/9/384 fell=30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:2/2/0,180:7/7/0 fell_end=16 bitten_end=16 burned_end=0 starfall_end=0 blasted_end=0 late=1 stand=0:0:4:0:9 rest=- waves=2/2 heap=52 peak_heap=318 think=25/0/0/150/0/0:1 fight=0/149/16/9/0 t_bot=0.5 t_step=10.3 gpu_wait=6.0 read_wait=0.2 reads=3536 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.08/hp/strike/rate/hp/fireproof/Germ/hp gun=germ+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@1.08:Germ+Rate+Range+torch.needle
+--- stderr ---
+head start: the slime grew 25 s alone in 1.0 s
+STRAT t 0 build mould 116570 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 120750 soldiers 5 hp 0.99 bank 300 killed 13 turret 0 pumps 1 buildings 1
+STRAT t 20 out mould 87931 soldiers 7 hp 0.93 bank 34 killed 346 turret 0 pumps 1 buildings 1
+STRAT t 30 out mould 37432 soldiers 8 hp 0.86 bank 164 killed 1135 turret 0 pumps 1 buildings 1
+STRAT t 40 out mould 36206 soldiers 8 hp 0.78 bank 127 killed 1888 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 37877 soldiers 9 hp 0.75 bank 151 killed 2587 turret 0 pumps 0 buildings 0
+STRAT t 60 out mould 39678 soldiers 10 hp 0.72 bank 216 killed 3368 turret 0 pumps 0 buildings 0
+STRAT t 70 out mould 40740 soldiers 11 hp 0.71 bank 392 killed 3964 turret 0 pumps 0 buildings 0
+STRAT t 80 out mould 40700 soldiers 13 hp 0.74 bank 28 killed 4391 turret 0 pumps 0 buildings 0
+STRAT t 90 back mould 38579 soldiers 14 hp 0.68 bank 165 killed 6233 turret 0 pumps 0 buildings 0
+STRAT t 100 back mould 38491 soldiers 15 hp 0.66 bank 23 killed 8113 turret 0 pumps 0 buildings 0
+STRAT t 110 back mould 38979 soldiers 16 hp 0.54 bank 384 killed 9164 turret 0 pumps 0 buildings 0
+STRAT t 120 back mould 36033 soldiers 15 hp 0.31 bank 384 killed 10310 turret 0 pumps 0 buildings 0
+STRAT t 130 back mould 35883 soldiers 12 hp 0.30 bank 384 killed 11676 turret 0 pumps 0 buildings 0
+STRAT t 140 back mould 37376 soldiers 9 hp 0.32 bank 384 killed 12359 turret 0 pumps 0 buildings 0
+STRAT t 150 back mould 37944 soldiers 9 hp 0.24 bank 384 killed 15238 turret 0 pumps 0 buildings 0
+STRAT t 160 back mould 38313 soldiers 9 hp 0.21 bank 384 killed 16806 turret 0 pumps 0 buildings 0
+STRAT t 170 back mould 37112 soldiers 7 hp 0.21 bank 384 killed 17863 turret 0 pumps 0 buildings 0
+--- rc=0
