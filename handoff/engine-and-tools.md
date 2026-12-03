@@ -459,6 +459,23 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   0.24; kills alike); off, dead-ends entry. Its kite=0.7 against the plan
   on steps 7-8 kept only +0.12 (se 0.11, 27 moments), against tune1's
   +1.49 (se 0.64, 21 moments): the curve decides.
+- **Whole games say the micro is done; tune the commander** (12-03).
+  Capped curve 111bb421 (34 cells, steps 5-8): main won 6 (one on step 8),
+  spread1 5, late9 5, late7 4, slime left alike (late7 left more in 14
+  cells, less in 7, p 0.08); late9's median squad life on steps 7-8 402 s
+  against 281, but 8 cells longer and 8 shorter. With attack-less, kite5
+  (52ebcf8a) and kite7 (ff5b77cc), no micro dial has moved a whole game:
+  on steps 7-8 the army stays at 10-30 and the slime regrows. So the
+  commander's own constants are now dials, at their old values by default
+  (`Plan::bleed` 0.2, `rebuilt` 0.7, `lose` 1.25, `minarmy` 0 = 6/8,
+  `homearmy` 12; `think::decide`, and `homearmy` also sets when an
+  expanding squad goes out), and round one of a whole-game tuning plays
+  them: `research/drills/macro1-arms.txt` (26 sets from `tune_alts.py
+  --arms`, with press), `scripts/pc-curve.ps1 -ArmFile FILE` (arms from a
+  file; without -Arms, main and every arm in it), read by
+  `research/drills/curve_tune.py ROWS ARMFILE [STEPS]` (per arm life and
+  slime cut against main by cell, each level's main effect with resampled
+  se, best combinations). Steps 7-8, seeds 1-3, all pips: 486 games.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

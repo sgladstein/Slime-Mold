@@ -1,0 +1,30 @@
+# macro1 (12-03): the commander's thresholds tuned on whole games of steps 7-8
+# (scripts/pc-curve.ps1 -ArmFile; read by research/drills/curve_tune.py).
+# Written by: python3 -I research/drills/tune_alts.py --arms 26 1 press=0.75/1.5/3 bleed=0.1/0.2/0.35 rebuilt=0.5/0.7/1 lose=1.1/1.25/1.6 minarmy=0/12/20 homearmy=12/20/30
+# base press=1.5,bleed=0.2,rebuilt=0.7,lose=1.25,minarmy=0,homearmy=12
+t01 press=3,bleed=0.2,rebuilt=0.5,lose=1.1,minarmy=12,homearmy=20
+t02 press=0.75,bleed=0.1,rebuilt=1,lose=1.6,minarmy=20,homearmy=30
+t03 press=3,bleed=0.2,rebuilt=1,lose=1.1,minarmy=12,homearmy=30
+t04 press=1.5,bleed=0.2,rebuilt=1,lose=1.6,minarmy=12,homearmy=20
+t05 press=1.5,bleed=0.35,rebuilt=0.5,lose=1.25,minarmy=0,homearmy=20
+t06 press=1.5,bleed=0.35,rebuilt=0.7,lose=1.25,minarmy=0,homearmy=12
+t07 press=3,bleed=0.2,rebuilt=0.7,lose=1.25,minarmy=20,homearmy=12
+t08 press=1.5,bleed=0.35,rebuilt=0.5,lose=1.1,minarmy=0,homearmy=30
+t09 press=1.5,bleed=0.2,rebuilt=0.5,lose=1.25,minarmy=0,homearmy=30
+t10 press=1.5,bleed=0.35,rebuilt=0.5,lose=1.1,minarmy=12,homearmy=30
+t11 press=0.75,bleed=0.1,rebuilt=1,lose=1.25,minarmy=20,homearmy=20
+t12 press=3,bleed=0.35,rebuilt=1,lose=1.1,minarmy=0,homearmy=12
+t13 press=1.5,bleed=0.1,rebuilt=0.7,lose=1.6,minarmy=12,homearmy=12
+t14 press=0.75,bleed=0.1,rebuilt=0.5,lose=1.25,minarmy=12,homearmy=20
+t15 press=1.5,bleed=0.35,rebuilt=0.7,lose=1.1,minarmy=0,homearmy=12
+t16 press=0.75,bleed=0.2,rebuilt=0.7,lose=1.1,minarmy=0,homearmy=30
+t17 press=0.75,bleed=0.2,rebuilt=0.5,lose=1.6,minarmy=20,homearmy=20
+t18 press=0.75,bleed=0.1,rebuilt=0.7,lose=1.1,minarmy=20,homearmy=12
+t19 press=3,bleed=0.2,rebuilt=0.7,lose=1.25,minarmy=20,homearmy=30
+t20 press=3,bleed=0.1,rebuilt=0.7,lose=1.6,minarmy=0,homearmy=12
+t21 press=0.75,bleed=0.1,rebuilt=0.7,lose=1.6,minarmy=20,homearmy=20
+t22 press=0.75,bleed=0.1,rebuilt=0.5,lose=1.25,minarmy=12,homearmy=12
+t23 press=3,bleed=0.35,rebuilt=0.5,lose=1.1,minarmy=0,homearmy=30
+t24 press=3,bleed=0.35,rebuilt=1,lose=1.25,minarmy=12,homearmy=12
+t25 press=0.75,bleed=0.2,rebuilt=1,lose=1.6,minarmy=12,homearmy=20
+t26 press=1.5,bleed=0.1,rebuilt=1,lose=1.6,minarmy=20,homearmy=20
