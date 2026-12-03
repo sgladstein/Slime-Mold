@@ -369,6 +369,15 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   against 21.0, at the 0.8 line), plan with `kite=0.7` 2.34 (better
   than the plan 12 to 6, p 0.24, reach unchanged), `kite=0.5` no help
   to either. Curve arm `kite7` (`kite=0.7`) is the whole-game check.
+  Capped curve ff5b77cc (main vs kite7, steps 5-8, seeds 1-3, 34 cells,
+  600 s; the 1070 no longer repeats games exactly on that build): won 4
+  / 2, wiped 19 / 18, outcome 5 better 5 worse; the squad lasted longer
+  with kite in 14 cells and shorter in 9 (median 584 s against 384), but
+  kite left more slime in 20 and less in 9 (p 0.06). So kiting stays out
+  of the plan in general and runs only while falling back: `fallkite=0.7`
+  (12-02, `Plan::fallkite`, `strat::between` kites at the larger of
+  `kite` and it while the commander's posture is FallBack; the steer is
+  let go when kiting ends). Curve arm `nofallkite`.
   **moves7 and postures1 (12-02, Scott's labels):** the health label
   repeats (moves7, 8184b0e1, 149 moments: r 0.90 where the 1070's
   repeats differ, `research/drills/hurt_repeats.py DRILL [W] [C]`), but

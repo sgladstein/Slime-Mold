@@ -49,3 +49,17 @@ cover the building, no siphon or herald):
 Without the per-kind move keys (`boss_pounce_every`, `boss_roll_every`,
 `boss_burrow`) planet 1's defaults leave those moves off, and the bosses
 only walk in.
+
+Third round, after Scott's 21:28Z and 21:39Z notes (the pouncer should
+ball up in the air, not in the crouch; the burrower should truly go under:
+take no room, vanish, not be shot), on the behaviour thread's #1132
+(branch head 0ad91c5d merged with main, #1129 included):
+
+- `after-burrower.mp4` (fixed 212,165 zoom 4, 21 to 33 s) and
+  `after-burrower-z9.mp4` (following, zoom 9, 21 to 32 s): members leave
+  their cells while down (`big::LUMP_UNDER`), so no hole; rises at 30 s.
+- `after-pouncer-ball.mp4`: `LUMP_HOME` pulls the thrown body in round its
+  middle in flight; 31 to 37.5 s, cropped 800x600.
+- `after-siege.mp4`: `boss_kind=8 turret=120,140 turret=105,160
+  wall=150,112,150,168`, fixed 185,130 zoom 4, 33 to 39.5 s (sits at
+  220,102 from 34 s; the 120,140 turret 300 to 246 hp).

@@ -520,7 +520,8 @@ impl Driver {
         let tool_plan = hand.strip_prefix("strat:").map(Plan::parse).transpose()?.filter(|p| p.mines > 0 || p.blast > 0);
         let (aim_hz, kite, mop, standoff) = (pl.aim, pl.kite, pl.mop, pl.standoff);
         // Between turns: at the aim rate, or five times a second to kite.
-        let tick_hz = if kite > 0.0 { aim_hz.max(5.0) } else { aim_hz };
+        // (`fallkite` kites while the plan falls back.)
+        let tick_hz = if kite > 0.0 || pl.fallkite > 0.0 { aim_hz.max(5.0) } else { aim_hz };
         Ok(Driver { hand, tool_plan, aim_hz, kite, mop, standoff, tick_hz, last_sec: u64::MAX, next_aim: 0 })
     }
 

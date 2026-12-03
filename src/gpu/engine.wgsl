@@ -917,6 +917,43 @@ const PIN_ARMS: f32 = 3.0;
 // own pull smeared the arms into a bar.
 const PIN_LEAN: f32 = 3.0;
 const PIN_TWIST: f32 = 0.08;
+// A lump whose thrown members fly over walls (`big::LUMP_LOFT`), and one
+// whose thrown members fly at its aim (`big::LUMP_HOME`).
+const LUMP_LOFT: u32 = 0x10000u;
+const LUMP_HOME: u32 = 0x20000u;
+// **A buried lump** (`big::LUMP_UNDER`, a Burrower whole underground,
+// 12-02 evening): its members on the ground leave it (`fate`) and travel
+// as flung walkers with their timer held at `UNDER_TT` or more (`fly`):
+// off the cells' count, so they take no room and pass under the slime;
+// missed by shots and blasts, as every walker in flight is (`strike`,
+// `kill`); laying no trail, biting nothing, eating nothing. They are
+// counted in their lump's sums still (`lumpsum`), so the body keeps its
+// centre and count. Once the bit is gone they land where they are.
+const LUMP_UNDER: u32 = 0x40000u;
+const UNDER_TT: u32 = 0xFF00u;
+// A buried member's step, times its lump's haste and a walker's step: at
+// a whole step (the first cut) a Burrower at its haste (3.9) went 100 dish
+// cells in its first second down on the owner's planet 1, a jump with
+// nothing to watch; ordinary walkers wander and crowd, so a lump walks at
+// well under its step. About 28 cells a second at this, twice a hunter.
+const UNDER_PACE: f32 = 0.2;
+// A pouncer's ball in the air (`LUMP_HOME`, `fly`): its radius as a share
+// of the body's packed one (a crouched body takes off at about 0.65 of it,
+// so about 0.7 of its take-off size), and the share of the gap past it a
+// member closes each step.
+const BALL_R: f32 = 0.45;
+const BALL_RATE: f32 = 0.15;
+fn lump_word(lb: u32) -> u32 { if (lb == 0u) { return 0u; } return P.lumps[lb - 1u].armour; }
+// Slot k is a thrown member of a leaping lump (`LUMP_HOME`) in the air.
+fn home_flier(k: u32) -> bool {
+    let w = spec[k];
+    return lives(k) && ((w >> 9u) & 3u) == L_SPORE && (w & FLUNG) != 0u && (lump_word(lump_of(k)) & LUMP_HOME) != 0u;
+}
+// Slot k is a buried member travelling (as above).
+fn under_flier(k: u32) -> bool {
+    let w = spec[k];
+    return lives(k) && ((w >> 9u) & 3u) == L_SPORE && (w & FLUNG) != 0u && (w >> 16u) >= UNDER_TT && (lump_word(lump_of(k)) & LUMP_UNDER) != 0u;
+}
 // How far a turning lump's leash reaches out along its arms and in
 // between them, as a share of its disc's radius (`lump_leash`).
 const PIN_STAR: f32 = 0.8;
@@ -4700,6 +4737,14 @@ fn fate(@builtin(global_invocation_id) gid: vec3<u32>) {
         tm = P.spore_steps;
         mark = FRUIT;
         walkers[k] = vec4<f32>(wk.x, wk.y, unit(keyed(P.s_spore_h, S.t, k)) * TAU, 0.0);
+    } else if (st == L_WALKER && (lump_word(lump_of(k)) & LUMP_UNDER) != 0u) {
+        // A buried lump's member goes under (`LUMP_UNDER`): it leaves its
+        // cell and travels in `fly` from the next tick.
+        atomicSub(&occ[here], 1u);
+        st = L_SPORE;
+        tm = 0xFFFFu;
+        mark = FLUNG;
+        walkers[k] = vec4<f32>(wk.x, wk.y, wk.z, 0.0);
     } else if ((w & DOZE) != 0u) {
         st = L_DORMANT;
         tm = P.sleep_rest;
@@ -4787,12 +4832,97 @@ fn fly(@builtin(global_invocation_id) gid: vec3<u32>) {
             h -= P.ra;
         }
     }
+    // A homing lump's thrown member (`LUMP_HOME`, a Pouncer's leap) heads
+    // for its lump's aim at the pace that lands it there as its flight
+    // ends (its steps left, `tt`), so the body shrinks round its landing
+    // point as it flies, as a thing thrown up and coming down does, and
+    // lands in a heap that its splash spreads. Thrown along one heading it
+    // kept its take-off outline the whole way (the owner, 21:28Z: "there
+    // is no change in shape while in the air"); pulled to its lump's
+    // centre it stalled, as the centre counts only members on the ground.
+    let lh = lump_of(k);
+    var pace = 1.0;
+    // A buried member (`LUMP_UNDER`): the whole body slides as one from
+    // its centre toward its lump's aim at its lump's pace, a member out
+    // past the body's packed radius drawn back in, so it keeps its shape
+    // underground; a held timer (`UNDER_TT`) whose lump is no longer
+    // buried lands at once (below).
+    let under_mark = flung && tt >= UNDER_TT;
+    // Underground it passes under rock, crystals and water as under the
+    // slime (on the owner's planet 1 a dive aimed past a crystal piled its
+    // body round the crystal's edge, a ring 30 cells out that never
+    // reached the squad); one still off the ground once its lump rose (or
+    // let it go) stays under and makes for the lump's aim till it is out.
+    let here_c = cell(wk.x, wk.y);
+    let in_rock = here_c == NONE || agar[here_c] == 0u;
+    let buried = (lump_word(lh) & LUMP_UNDER) != 0u;
+    let under = under_mark && (buried || in_rock);
+    var under_st = 0.0;
+    if (under) {
+        var v = vec2<f32>(cos(h), sin(h));
+        var go = 1.0e6;
+        if (lh != 0u) {
+            let lc = lump_centre(lh - 1u);
+            let aim = P.lumps[lh - 1u].aim;
+            let ap = vec2<f32>(f32(aim & 0xFFFFu) + 0.5, f32(aim >> 16u) + 0.5);
+            if (!buried) {
+                let d = ap - wk.xy;
+                go = length(d);
+                if (go > 0.5) { v = d / go; }
+            } else if (lc.z > 0.0) {
+                v = vec2<f32>(0.0, 0.0);
+                let d = ap - lc.xy;
+                go = length(d);
+                if (go > 0.5) { v = d / go; }
+                let e = lc.xy - wk.xy;
+                let el = length(e);
+                let r = sqrt(lc.z / 3.14159265);
+                if (el > r) { v += e / el * min((el - r) / max(r, 1.0), 1.0); }
+            }
+        }
+        let hs = select(1.0, P.lumps[max(lh, 1u) - 1u].haste, lh != 0u && P.lumps[max(lh, 1u) - 1u].haste > 0.0);
+        under_st = min(P.st * hs * UNDER_PACE, max(go, 0.25 * P.st * UNDER_PACE));
+        if (length(v) > 1.0e-3) { h = atan2(v.y, v.x); } else { under_st = 0.0; }
+    }
+    // Since the owner's notes on the first cut (12-02 23:24Z: it "slowly
+    // shrinks into a ball across its entire flight ... it should shrink
+    // relatively quickly and not as small ... when it hits the ground go
+    // back to the full size"): each member heading for the aim had the
+    // body close on one point the whole way. Now the body's centre (its
+    // flying members counted, `lumpsum`) moves to the aim to arrive as the
+    // flight ends, each member keeping its place round it, and a member
+    // out past `BALL_R` of the body's packed radius is drawn in by
+    // `BALL_RATE` of the gap a step: a ball within a fifth of the flight,
+    // held to the landing. A member with its flight over that finds its
+    // cell full heads straight out from the centre, so the body lands
+    // spreading back to its full size, not as a streak on along its way.
+    if (!under && flung && lh != 0u && (P.lumps[lh - 1u].armour & LUMP_HOME) != 0u) {
+        let lc = lump_centre(lh - 1u);
+        if (lc.z > 0.0) {
+            let e = wk.xy - lc.xy;
+            let el = length(e);
+            if (tt > 0u) {
+                let aim = P.lumps[lh - 1u].aim;
+                let ap = vec2<f32>(f32(aim & 0xFFFFu) + 0.5, f32(aim >> 16u) + 0.5);
+                var sv = (ap - lc.xy) / f32(tt);
+                let ball = BALL_R * sqrt(lc.z / 3.14159265);
+                if (el > ball) { sv -= e / el * (el - ball) * BALL_RATE; }
+                let sl = length(sv);
+                if (sl > 1.0e-4) { h = atan2(sv.y, sv.x); }
+                pace = clamp(sl / max(P.fling_st, 1.0e-3), 0.0, 3.0);
+            } else {
+                if (el > 0.5) { h = atan2(e.y, e.x); }
+                pace = clamp(P.st / max(P.fling_st, 1.0e-3), 0.0, 1.0);
+            }
+        }
+    }
     // It flies `spore_speed` x `step` ignoring the crowd, or, off the agar,
     // stays with a new heading. A spray droplet (`DOOM`) slows as it flies:
     // its pace x the first speed x (0.4 + 0.6 x its steps left x the
     // flight's reciprocal) (the CPU's f32 products).
     let doom = (w & DOOM) != 0u;
-    var sst = select(P.spore_st, P.fling_st, flung);
+    var sst = select(P.spore_st, P.fling_st, flung) * pace;
+    if (under) { sst = under_st; }
     if (doom) { sst = P.spray_st * spray_pace(k) * (0.4 + 0.6 * f32(tt) * P.spray_inv); }
     let nx = wk.x + cos(h) * sst;
     let ny = wk.y + sin(h) * sst;
@@ -4812,11 +4942,30 @@ fn fly(@builtin(global_invocation_id) gid: vec3<u32>) {
     var fw = max(sst * f32(max(P.tick_steps & 255u, 1u)), 0.01);
     if (doom) { fw = -fw; }
     var at = vec4<f32>(nx, ny, h, fw);
-    if (j == NONE || agar[j] == 0u || wall_between(wk.x, wk.y, nx, ny) != NONE) { at = vec4<f32>(wk.x, wk.y, unit(keyed(P.s_spore_h, t, k | 0x40000000u)) * TAU, fw); }
+    // A lofted lump's thrown member (`LUMP_LOFT`, a Siege's shell, 12-02
+    // evening, the owner: a mortar that "shoots over walls") flies over
+    // your walls; rock and water still stop it. A wall's cells are not
+    // agar, so it flies through them too (only skipping `wall_between`,
+    // the first cut, the shell still turned aside on the wall itself).
+    let lft = lump_of(k);
+    let lofted = flung && lft != 0u && (P.lumps[lft - 1u].armour & LUMP_LOFT) != 0u;
+    let over = lofted || under;
+    let shut = j == NONE || (agar[j] == 0u && !under && !(lofted && (ground[j] & WALL) != 0u));
+    if (shut || (!over && wall_between(wk.x, wk.y, nx, ny) != NONE)) { at = vec4<f32>(wk.x, wk.y, unit(keyed(P.s_spore_h, t, k | 0x40000000u)) * TAU, fw); }
+    // Buried, it is drawn as no droplet (its fourth word 0) and lays no
+    // flight; its timer holds.
+    if (under) {
+        at.w = 0.0;
+        walkers[k] = at;
+        tally(k);
+        return;
+    }
     walkers[k] = at;
     let i = cell(at.x, at.y);
     let c = P.w * P.h;
-    let t2 = max(tt, 1u) - 1u;
+    // Its lump risen (no longer `LUMP_UNDER`), on open ground: it lands
+    // now.
+    let t2 = select(max(tt, 1u) - 1u, 0u, under_mark);
     // A spray droplet lays nothing and dies where it lands: its slot is
     // freed as a strike frees it (it left its cell when it was thrown).
     if (doom) {
@@ -5409,7 +5558,11 @@ fn lumpclear() {
 @compute @workgroup_size(256)
 fn lumpsum(@builtin(global_invocation_id) gid: vec3<u32>) {
     let k = gid.x;
-    if (k >= P.n || !ordinary(k)) { return; }
+    // A buried member counts (`LUMP_UNDER`): its body keeps its centre
+    // and count underground.
+    // So does a leaping one (`LUMP_HOME`), so the ball in the air flies
+    // round its own centre.
+    if (k >= P.n || !(ordinary(k) || under_flier(k) || home_flier(k))) { return; }
     let lb = lump_of(k);
     if (lb == 0u) { return; }
     let wk = walkers[k];
