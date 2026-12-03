@@ -12,6 +12,7 @@ sources:
   - Reports/formations-on-the-move-2026-11-28/README.md
   - Reports/free-camera-2026-11-15/README.md
   - Reports/guards-2026-11-15/README.md
+  - Reports/heal-huddle-2026-12-03/README.md
   - Reports/manual-aim-2026-12-03/README.md
   - Reports/map-sharing-2026-11-16/README.md
   - Reports/narrow-squads-2026-11-15/README.md
@@ -390,7 +391,7 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   place packed round the rim at the tightest gap, so a big squad all
   stands in reach (`Game::huddle_crystal`, `HealRules::huddle`); and while
   it heals, free fire only defends (`HealRules::hold`), so only soldiers
-  the slime reaches fire and pause.
+  the slime reaches fire and pause ([report](../../Reports/heal-huddle-2026-12-03/README.md)).
 - **How soldiers walk** (rework 2026-11-16, `Rules::steer`, on; owner
   05:17Z: "still clunky overall"). Each soldier has a velocity: in step
   with its squad's anchor, closing on its place, slowing into it; elbow
