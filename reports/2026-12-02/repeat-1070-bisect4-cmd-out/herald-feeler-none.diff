@@ -1,0 +1,13 @@
+diff --git a/src/mould/larder_world/bosses.rs b/src/mould/larder_world/bosses.rs
+index f610bc158..11bda3a1b 100644
+--- a/src/mould/larder_world/bosses.rs
++++ b/src/mould/larder_world/bosses.rs
+@@ -1835,6 +1835,8 @@ impl<W: World> Game<W> {
+     /// body behind its centre to `HERALD_FEELER` dish cells past its edge,
+     /// toward its nearest soldier. None outside those seconds.
+     fn herald_feeler(&self, b: &Boss, centre: (f32, f32), body: f32, now: u64) -> Option<Lump> {
++        // bisect4 (local scratch, never pushed): the feeler off, to confirm it is what makes league=11:1:60:fair not repeat.
++        if true { return None; }
+         let r = self.rules.boss;
+         let sc = self.world.scale();
+         let tps = self.rules.tps.max(1) as u64;
