@@ -1044,6 +1044,20 @@ the doc's order" (card 00:28Z):
    nearest, not any). The rope end is now a whole number
    (`big::rope_end`, x + 4096 y) rather than packed bits in a float.
 
+10. **The Roller rolls as a ball and whips** (12-03, Scott 21:51 CST:
+    "move like normal, then start to form some arms and then just
+    crashes into the squad like a normal slime"). The roll now runs on
+    `clench`'s leash (a tight ball; the look thread adds tread bands
+    that turn with the distance rolled). Once a soldier is within
+    `WHIP_TOUCH` (2) x its body's radius, or the roll is spent, it goes
+    `BossPhase::Whip`: aim on itself, lunge pull, its own leash, arms
+    turning at `WHIP_SPIN` 1.5 x, for `ROLL_WHIP` 1.5 s, then hunts. On
+    the rig (`set=boss_kind=6 set=boss_roll_every=6`, roll 32-36 s) the
+    ball rolls about 17 u/s (24 unclenched) and the whip's spiral sweeps
+    the squad; touching its edge never fired there (the roll stalls 20
+    units off under fire), hence the arms' reach. `move_bits` reports
+    Whip as move 2 held at 31.
+
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
 `LARDER_EVENTS=1` prints the play log's boss lines in a headless film.

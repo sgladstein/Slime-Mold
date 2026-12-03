@@ -5894,7 +5894,7 @@ fn a_pouncer_crouches_then_leaps_at_its_prey() {
 /// **The Roller** (`BossRules::roll_every`, 2026-12-02): a pinwheel in reach
 /// of its prey winds up `roll_wind` seconds where it stands, then rolls
 /// through the spot its prey stood on and past it, moving farther in its
-/// roll than it did winding up.
+/// roll than it did winding up; then its arms whip (`BossPhase::Whip`).
 #[test]
 fn a_roller_winds_up_then_rolls_through_its_prey() {
     let mut g = small(2);
@@ -5928,6 +5928,9 @@ fn a_roller_winds_up_then_rolls_through_its_prey() {
     let (from, went) = (phases[wind].1, phases[roll - 1].1);
     eprintln!("wound up at {from:?} ({went:?} as it set off), rolled to {end:?}, aiming {to:?}");
     assert!(end.0 - went.0 > 10.0, "it rolled on: {:.1} cells", end.0 - went.0);
+    // Its arms burst out once the roll hits or is spent (12-03).
+    let after = phases.iter().skip(roll).find(|p| !matches!(p.0, BossPhase::Roll(..))).map(|p| p.0);
+    assert!(matches!(after, Some(BossPhase::Whip(_))), "it whips after the roll: {after:?}");
 }
 
 /// **The mortar's lead** (`BossRules::mortar_lead`): it throws at where a
