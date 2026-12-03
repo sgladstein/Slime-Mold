@@ -11,7 +11,7 @@
 //! its button (Buy, Put it in the gun, Take it out). A click picks; Enter
 //! or the button buys; a drag from the counter or the bag onto a slot
 //! buys and places in one move. The bottom bar holds Land and Give up
-//! (the range: Back to the range, Leave, and the range's five tools).
+//! (the range: The gun range, Leave, and the range's five tools).
 //!
 //! Until then the shop was one long page: the upgrades in a grid with
 //! Buildings and Tools as folders, the armory beside it. At 200% it
@@ -767,7 +767,11 @@ impl StartMenu {
         let by = sh - BOTTOM * s;
         c.rrect(Rect::new(0.0, by, sw, sh - by), 0.0, [8, 11, 14, 236]);
         c.rrect(Rect::new(0.0, by, sw, s.max(1.0)), 0.0, EDGE);
-        let (next, end) = if shop.from_shop { ("Back to the range", "Back to the shop") } else if shop.range { ("Back to the range", "Leave the range") } else if shop.field { ("Back to the planet", "") } else { ("Land on the next planet", "Give up the run") };
+        // The way into the box is named for it (the owner, 12-03: he did
+        // not like "Back to the range", which the main menu's Gun range
+        // showed on the way in too; "Just name it The Gun Range").
+        let into = "The gun range";
+        let (next, end) = if shop.from_shop { (into, "Back to the shop") } else if shop.range { (into, "Leave the range") } else if shop.field { ("Back to the planet", "") } else { ("Land on the next planet", "Give up the run") };
         let bh = 40.0 * s;
         let bt = by + (BOTTOM * s - bh) / 2.0;
         let wn = c.atlas.measure(Weight::SemiBold, 18.0 * s, next) + 36.0 * s;
@@ -815,7 +819,7 @@ impl StartMenu {
         }
         // The hint whole, or a shorter one, or none (never cut short).
         let hints: [&str; 2] = if shop.range {
-            ["Click picks  ·  Enter takes it  ·  drag a card into the gun  ·  Tab next tab  ·  Esc back to the range", "Click picks  ·  Enter takes it  ·  Esc back"]
+            ["Click picks  ·  Enter takes it  ·  drag a card into the gun  ·  Tab next tab  ·  Esc to the gun range", "Click picks  ·  Enter takes it  ·  Esc back"]
         } else {
             ["Click picks  ·  Enter buys  ·  drag a card into the gun  ·  Tab next tab  ·  Esc back", "Click picks  ·  Enter buys  ·  Esc back"]
         };

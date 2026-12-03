@@ -16,8 +16,8 @@ now: `wiki/world/run.md`, *The gun range*.
   counter of its own in the game; the test checks it adds up to the game's.
   Germ deaths (starving in the engine) are not counted.
 - `mould/range_box.rs`: `Spec` (preset, distance, slime kind, ground,
-  squad, dummy, curve, seed; `box=` words) and `map(&Spec)`, the walled box
-  in map cells.
+  squad, walk, dummy, curve, seed; `box=` words) and `map(&Spec)`, the
+  walled box in map cells, 100 by 60 dish cells since 12-03.
 - The window: `rangebox.rs` (the panel, F5 Trial, F6 pin, F7 reset, the
   setup), hooks in `main.rs` (`start` builds the box when `a.range` is set;
   `rb.saw(g)` after each `shot_marks`), `events.rs`, `menu.rs`
@@ -98,10 +98,33 @@ now: `wiki/world/run.md`, *The gun range*.
   `cast_device_at`; `Rounds::device_killed` counts device pops' kills in
   `flush`. `FightTally`: `CastTally::bursts` and `Second::cast_bursts` by
   squad and slot from squad pops only; `Cause::Device` (CAUSES 6) = device
-  casts + `Kit::killed` (outside `Game::killed`, so `all` adds it).
+  casts + `Kit::killed` (in `Game::killed` since #1087, 12-02).
   `burst_of_slot` is gone. `ui::shots::CAUSE_INKS`/`CAUSE_NAMES` have
   Devices (brass). Tests `a_devices_casts_are_its_own_not_a_squads` and
   the slot check in `the_tally_adds_up_to_the_games_kills_and_shots`.
+
+- Scott's 12-03 asks (04:07Z, 04:34Z; in `wiki/decisions-game.md`):
+  `W`/`H` 100 by 60; `Spec::dist` defaults to `FAR` (the far end) and
+  `Spec::walk` (default on) makes `App::start` give squad 0 an
+  `Order::Fight` to `Spec::target()`; `box=...,stand` turns it off, and
+  the shop's hidden fight (`testfight::specs_for`) stands at `STAND_AT`
+  20. The Distance and Squad pills and `Hit::Dist`/`Hit::Squad` are gone,
+  Dummy is on the Target row. `RangeBox::army` (the most `Game::army()`
+  the box had) is read in `start` as the next box's `Spec::squad`.
+  `FightTally::first_shot`, `soldier_secs`, `Second::alive`,
+  `per_soldier`, `per_soldier_last`, `per_soldier_first`. DPS: the plain
+  rifle (`Rifle::run` = `Run::range(1)`) fought hidden in the shown box
+  (`RangeBox::shown_spec`) by `Fights::boxes`, kept in
+  `App::range_rifle` (16), stepped 4 ms a frame from `range_frame`
+  (`rifle_work`; `rifle_finish` for films and tests); `dps_of` = 10
+  (`Rifle::dps`, the shop's rifle) times kills a soldier-second over the
+  rifle's. The strip over the tiles, the over-time chart and the x5 rows
+  read it; `OneSeed` keeps `seed` and `per_soldier`, `Pinned` its `spec`.
+  The shop's estimate beside it is `dps::fitted_pair` for the armory run's
+  loadout 0 at the box's curve. The armory's way in reads "The gun range"
+  (`shop.rs`). Test
+  `the_far_box_walks_up_reads_dps_and_keeps_bought_soldiers`; film
+  `film_range_ab` defaults to a far Charge and prints the rifle's rate.
 
 ## Next
 

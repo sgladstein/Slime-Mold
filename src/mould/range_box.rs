@@ -11,13 +11,25 @@
 //! slime's starts (`Items::moulds`) and food: what the slime does next is
 //! its own.
 //!
-//! - **Lump**: one body on its crystal at the chosen distance.
-//! - **Charge**: slime at the far wall, its food behind the squad, so it
-//!   pours through the line.
-//! - **Mesh**: many small starts thrown over the far half (the Sprawler's
+//! - **Lump**: one body on its crystal.
+//! - **Charge**: slime with its food behind the squad, so it pours through
+//!   the line.
+//! - **Mesh**: many small starts thrown over the far part (the Sprawler's
 //!   shape).
-//! - **Cord**: starts strung down the middle away from the line (the
-//!   Trunk's shape).
+//! - **Cord**: starts strung down the middle toward the line (the Trunk's
+//!   shape).
+//!
+//! **The slime starts at the far end** (the owner, 2026-12-03 04:07Z:
+//! "The gun range should be a little bit bigger ... The slime should always
+//! start at the far end, we don't need an option"). Before, a Distance row
+//! put it 10, 20 or 35 cells from the line, the box was 80 by 48 cells,
+//! and a squad of 1, 3 or 6 was picked on the panel. Now the box is 100 by
+//! 60, the slime's start is the far end (`FAR`), and the squad walks up
+//! to it (`Spec::walk`): a lump parked at the far end was never shot at
+//! (a 20 s Trial, rifle, 0 shots), since no gun reaches 78 cells (the long
+//! gun reaches 40). The squad's size is the soldiers the player has
+//! (`Spec::squad`, carried from box to box by the window), bought with the
+//! HUD's Buy soldier as on a planet.
 //!
 //! Every crystal is food the slime can't run out of (2026-11-21 ruling:
 //! only the squad empties a crystal, and the range's squad never drains).
@@ -28,17 +40,19 @@ use super::plants;
 use super::run::Run;
 use super::tiers::Tier;
 
-/// The box, dish cells, its rock wall included.
-pub const W: f32 = 80.0;
-pub const H: f32 = 48.0;
+/// The box, dish cells, its rock wall included (80 by 48 until 12-03).
+pub const W: f32 = 100.0;
+pub const H: f32 = 60.0;
 /// The rock wall's thickness, dish cells.
 pub const WALL: f32 = 2.0;
 /// The firing line's distance from the left wall's inside, dish cells: the
 /// squad's landing.
 pub const LINE: f32 = 12.0;
-/// The distances a target can stand from the line, dish cells (near,
-/// middle, far; the standard rifle reaches 24).
-pub const DISTS: [f32; 3] = [10.0, 20.0, 35.0];
+/// The far end's slime start from the line, dish cells: the box's whole
+/// length less the walls, the line and a margin (the standard rifle
+/// reaches 24, the long gun 40). The range's every box starts its slime
+/// here; a `box=` number or the shop's hidden fight can set another.
+pub const FAR: f32 = W - 2.0 * WALL - LINE - 6.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Preset {
@@ -129,19 +143,25 @@ impl Ground {
     }
 }
 
-/// The squad sizes the range offers.
-pub const SQUADS: [u32; 3] = [1, 3, 6];
+/// Soldiers a box lands when no one has bought any yet.
+pub const SQUAD: u32 = 3;
 
 /// One box: everything a Trial repeats.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spec {
     pub tier: Tier,
     pub preset: Preset,
-    /// From the line, dish cells (`DISTS`).
+    /// The slime's start from the line, dish cells: `FAR` in the range.
     pub dist: f32,
     pub ground: Ground,
-    /// Soldiers on the line.
+    /// Soldiers on the line: the window carries the soldiers the player
+    /// has into the next box (bought with the HUD's Buy soldier).
     pub squad: u32,
+    /// The squad attack-moves to the slime's start as the box begins
+    /// (`Order::Fight`: it stops where its guns reach and fires, and walks
+    /// on when the slime in reach thins). The range's boxes walk; the
+    /// shop's hidden fight stands (its numbers were fitted standing).
+    pub walk: bool,
     /// The slime sits still and never bites, for pure damage readings.
     pub dummy: bool,
     /// The planet whose toughness the slime has (`run::enemy_keys`, its
@@ -153,7 +173,7 @@ pub struct Spec {
 
 impl Default for Spec {
     fn default() -> Spec {
-        Spec { tier: Tier::Drifter, preset: Preset::Lump, dist: DISTS[1], ground: Ground::Meadow, squad: 3, dummy: false, curve: 1.0, seed: 1 }
+        Spec { tier: Tier::Drifter, preset: Preset::Lump, dist: FAR, ground: Ground::Meadow, squad: SQUAD, walk: true, dummy: false, curve: 1.0, seed: 1 }
     }
 }
 
@@ -167,8 +187,9 @@ impl Spec {
     }
 
     /// `box=` words, comma-joined, in any order: a preset, a slime, a
-    /// ground (`lump`, `sporer`, `wet`), a distance (`20`), `squadN`,
-    /// `dummy`, `planetN` (its toughness), `seedN`. Unnamed parts keep their defaults.
+    /// ground (`lump`, `sporer`, `wet`), a distance (`20`; the far end
+    /// unnamed), `squadN`, `dummy`, `stand` (the squad does not walk up),
+    /// `planetN` (its toughness), `seedN`. Unnamed parts keep their defaults.
     pub fn parse(s: &str) -> Result<Spec, String> {
         let mut spec = Spec::default();
         for w in s.split([',', ':', '+']).map(str::trim).filter(|w| !w.is_empty()) {
@@ -181,6 +202,8 @@ impl Spec {
                 spec.tier = t;
             } else if lw == "dummy" {
                 spec.dummy = true;
+            } else if lw == "stand" {
+                spec.walk = false;
             } else if let Some(n) = lw.strip_prefix("squad") {
                 spec.squad = n.parse().map_err(|_| format!("box={s}: squadN, N soldiers"))?;
             } else if let Some(n) = lw.strip_prefix("planet") {
@@ -188,9 +211,9 @@ impl Spec {
             } else if let Some(n) = lw.strip_prefix("seed") {
                 spec.seed = n.parse().map_err(|_| format!("box={s}: seedN"))?;
             } else if let Ok(d) = w.parse::<f32>() {
-                spec.dist = d.clamp(4.0, W - LINE - 2.0 * WALL - 6.0);
+                spec.dist = d.clamp(4.0, FAR);
             } else {
-                return Err(format!("box={s}: {w} is no preset (lump, charge, mesh, cord), slime, ground (meadow, barren, wet), distance, squadN, dummy, planetN or seedN"));
+                return Err(format!("box={s}: {w} is no preset (lump, charge, mesh, cord), slime, ground (meadow, barren, wet), distance, squadN, dummy, stand, planetN or seedN"));
             }
         }
         Ok(spec)
@@ -198,14 +221,35 @@ impl Spec {
 
     /// The words `parse` reads back.
     pub fn words(&self) -> String {
-        format!("{},{},{},{:.0},squad{}{},planet{},seed{}", self.preset.name().to_ascii_lowercase(), self.tier.name(), self.ground.name().to_ascii_lowercase(), self.dist, self.squad, if self.dummy { ",dummy" } else { "" }, self.curve, self.seed)
+        format!("{},{},{},{:.0},squad{}{}{},planet{},seed{}", self.preset.name().to_ascii_lowercase(), self.tier.name(), self.ground.name().to_ascii_lowercase(), self.dist, self.squad, if self.dummy { ",dummy" } else { "" }, if self.walk { "" } else { ",stand" }, self.curve, self.seed)
     }
 
     /// The squad's landing, dish cells.
     pub fn landing(&self) -> (f32, f32) {
         (WALL + LINE, H / 2.0)
     }
+
+    /// Where the slime starts, dish cells: the point the squad walks to.
+    pub fn target(&self) -> (f32, f32) {
+        let (lx, ly) = self.landing();
+        ((lx + self.dist).min(far()), ly)
+    }
+
+    /// The same box but for the seed and the soldiers: what a Trial
+    /// repeats, and what a measure made in it is good for.
+    pub fn same_box(&self, other: &Spec) -> bool {
+        Spec { seed: other.seed, squad: other.squad, ..*self } == *other
+    }
 }
+
+/// The last x a start or crystal takes, dish cells: a margin off the far
+/// wall.
+fn far() -> f32 {
+    W - WALL - 6.0
+}
+
+/// A Cord's least length, dish cells.
+const CORD: f32 = 30.0;
 
 /// A tiny hash for the box's scatter (the same box from the same seed).
 fn hash(a: u64, b: u64) -> f32 {
@@ -252,7 +296,7 @@ pub fn map(spec: &Spec) -> Map {
     };
     let (lx, ly) = spec.landing();
     let mid = H / 2.0;
-    let far = W - WALL - 6.0;
+    let far = far();
     let at = |x: f32, y: f32| (x * s, y * s);
     let crystal = |x: f32, y: f32, r: f32, charge: f32| Crystal { x: x * s, y: y * s, r: r * s, charge };
     let mut items = Items { landing: Some(at(lx, ly)), flora: Some(match spec.ground {
@@ -273,8 +317,9 @@ pub fn map(spec: &Spec) -> Map {
             // Its start's food first (the world puts the crystal nearest
             // the first start first, `BigDish::map_piles`), then the bait
             // behind the line, bigger and richer. Home sits 8 cells past
-            // the distance: from the far wall (the first build) the raid
-            // took 9 s to come in range at every distance, half a Trial.
+            // the distance. The first build's far wall took the raid 9 s to
+            // come in range, half a Trial; from 12-03 the box starts it at
+            // the far end again and the squad walks out to meet it.
             let home = (tx + 8.0).min(far);
             items.crystals.push(crystal(home, mid, 3.0, 128.0));
             items.crystals.push(crystal(WALL + 4.0, mid, 3.5, 512.0));
@@ -292,8 +337,10 @@ pub fn map(spec: &Spec) -> Map {
             }
         }
         Preset::Cord => {
+            // At least `CORD` cells long: from the far end, a cord down the
+            // box toward the line (one start, not a cord, before 12-03).
             items.crystals.push(crystal(far, mid, 3.5, 256.0));
-            let mut x = tx;
+            let mut x = tx.min(far - CORD);
             while x <= far {
                 items.moulds.push(at(x, mid));
                 x += 3.0;
@@ -312,7 +359,7 @@ mod tests {
     fn every_box_has_food_a_slime_start_and_a_landing_inside_its_wall() {
         for preset in Preset::ALL {
             for ground in Ground::ALL {
-                for dist in DISTS {
+                for dist in [10.0, 20.0, FAR] {
                     let spec = Spec { preset, ground, dist, ..Spec::default() };
                     let m = map(&spec);
                     assert_eq!((m.w % 4, m.h % 4), (0, 0), "whole dish cells");
@@ -333,8 +380,9 @@ mod tests {
 
     #[test]
     fn a_spec_reads_back_from_its_words() {
-        let spec = Spec { tier: Tier::Sporer, preset: Preset::Cord, dist: 35.0, ground: Ground::Wet, squad: 6, dummy: true, curve: 3.0, seed: 9 };
+        let spec = Spec { tier: Tier::Sporer, preset: Preset::Cord, dist: 35.0, ground: Ground::Wet, squad: 6, walk: false, dummy: true, curve: 3.0, seed: 9 };
         assert_eq!(Spec::parse(&spec.words()), Ok(spec));
+        assert_eq!(Spec::parse(&Spec::default().words()), Ok(Spec::default()));
         assert_eq!(Spec::parse("charge"), Ok(Spec { preset: Preset::Charge, ..Spec::default() }));
         assert!(Spec::parse("lumpy").is_err());
     }
