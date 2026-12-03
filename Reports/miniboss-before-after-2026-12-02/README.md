@@ -63,3 +63,20 @@ take no room, vanish, not be shot), on the behaviour thread's #1132
 - `after-siege.mp4`: `boss_kind=8 turret=120,140 turret=105,160
   wall=150,112,150,168`, fixed 185,130 zoom 4, 33 to 39.5 s (sits at
   220,102 from 34 s; the 120,140 turret 300 to 246 hp).
+
+Fourth round, after Scott's 23:24Z note (burrower options; pouncer should
+ball quickly, less small, full size on landing, stay in frame; the Siege's
+shell should clearly go over the wall), on #1132's head ee2fe43 merged with
+this branch:
+
+- `bury-option-0.mp4` to `bury-option-3.mp4`: the burrower followed at zoom
+  6, 21.5 to 31 s, with view.wgsl `BURY_STYLE` 0 (today's churn and ember
+  cracks), 1 (dome: `BURY_RIDGE` height over the lump's centre, no colour),
+  2 (split ring: Voronoi cracks and a `BURY_RIM` lip at the lump's edge),
+  3 (both). Swapped with `LARDER_VIEW_WGSL`, same run and seconds.
+- `after-pouncer-ball.mp4`: fixed 205,170 zoom 5, 33 to 38.5 s; balled by
+  34.5, lands about 35.8, full spread by 37; flying beads swell with lift
+  (`DROP_LIFT_SWELL`).
+- `after-siege.mp4`: fixed 185,130 zoom 5, 34 to 40 s; the shell is drawn
+  on a lob from the thrower's centre (main.rs `shell_arc`), thrown about
+  35.5, lands 37.5.

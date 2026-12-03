@@ -2172,7 +2172,7 @@ const CORE_FLORA_GLOW: vec3<f32> = vec3<f32>(36.0, 8.0, 44.0);
 // members a cell the sharp window holds about one member, so the ratio is
 // shot noise: about 30% of the body crossed the threshold by chance and
 // re-rolled every frame, and the body boiled. The wide count is steady.
-struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32, thin: f32, crack: f32, under: f32 };
+struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32, thin: f32, crack: f32, under: f32, edge: f32 };
 
 // The mini-bosses', the fruit's and the heart's colours, by the view's
 // kind (`LumpLook`: 1 ember, 2 violet, 3 ink, 4 bone, 5 fruit, 6 mortar,
@@ -2338,7 +2338,7 @@ const LUMP_SPECK: f32 = 0.75;
 // not on a line between their centres).
 fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     var l: Lump;
-    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0; l.thin = 0.0; l.crack = 0.0; l.under = 0.0;
+    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0; l.thin = 0.0; l.crack = 0.0; l.under = 0.0; l.edge = 0.0;
     if (P.n_lumps == 0u || wide <= 1e-3) { return l; }
     var best = 1e30;
     var bk = 0u;
@@ -2437,6 +2437,15 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     // Its core only (cover 0.25 to 0.7): by the wide Gaussian's tail the
     // churn spread a body's width past its members, a dark spotted field.
     l.under = l.bury * smoothstep(0.25, 0.7, l.cover);
+    // The options of 12-02 23:24Z (`BURY_STYLE` 1-3): by the body's
+    // centre and radius, not its members' cover, which at a ridge's height
+    // stood every member up as its own bump (a pocked field). `under` a
+    // dome over its middle, `edge` a band round its rim.
+    if (BURY_STYLE != 0u) {
+        let dd = length(off) / max(P.lump_radius[bk], 3.0);
+        l.under = l.bury * (1.0 - smoothstep(0.35, 1.15, dd));
+        l.edge = l.bury * smoothstep(0.6, 0.9, dd) * (1.0 - smoothstep(1.0, 1.3, dd));
+    }
     let up = 1.0 - l.bury;
     l.share *= up; l.core *= up; l.rise *= up; l.pack *= up; l.seam *= up; l.spot *= up;
     return l;
@@ -2591,20 +2600,50 @@ fn boss_skin(l: ptr<function, Lump>, rel: vec2<f32>, radius: f32, fade: f32) {
 // cracked slab, `BURY_SOIL`): "doesn't look like it goes underground at
 // all". `slime`: how much other slime covers the point (its thickness).
 fn bury_ground(m0: Mat, l: Lump, slime: f32, wp: vec2<f32>) -> Mat {
-    let b = l.under * (1.0 - smoothstep(0.05, 0.3, slime));
-    if (b <= 0.0) { return m0; }
+    let open = 1.0 - smoothstep(0.05, 0.3, slime);
     var m = m0;
-    // Clods a cell or two across, by the world point (still while it
-    // moves: the churn is where it is, not a pattern it carries).
-    let clod = vnoise(wp * 0.9) - 0.5;
-    // On the ground as drawn (`m0`): mixed toward the soil's own colour
-    // (the ground cell's stored colour, darker than the lit
-    // ground) the patch drew as a dark brown disc, the body's outline
-    // again.
-    m.albedo = m.albedo * (1.0 + (BURY_TURNED - 1.0 + BURY_CHURN * clod) * b);
-    m.gloss = mix(m.gloss, 0.05, b);
-    m.glow = m.glow + lump_core(l.look) * BURY_CRACK * clamp(l.crack, 0.0, 1.0) * b;
+    if (BURY_STYLE == 0u) {
+        let b = l.under * open;
+        if (b <= 0.0) { return m0; }
+        // Clods a cell or two across, by the world point (still while it
+        // moves: the churn is where it is, not a pattern it carries).
+        let clod = vnoise(wp * 0.9) - 0.5;
+        // On the ground as drawn (`m0`): mixed toward the soil's own
+        // colour (the ground cell's stored colour, darker than the lit
+        // ground) the patch drew as a dark brown disc, the body's outline
+        // again.
+        m.albedo = m.albedo * (1.0 + (BURY_TURNED - 1.0 + BURY_CHURN * clod) * b);
+        m.gloss = mix(m.gloss, 0.05, b);
+        m.glow = m.glow + lump_core(l.look) * BURY_CRACK * clamp(l.crack, 0.0, 1.0) * b;
+        return m;
+    }
+    // A dome of lifted soil (1, 3): a little darker and drier where it is
+    // pushed up, the light doing the rest (`bury_heave`).
+    if (BURY_STYLE == 1u || BURY_STYLE == 3u) {
+        let b = l.under * open;
+        m.albedo = m.albedo * (1.0 - 0.12 * b);
+        m.gloss = mix(m.gloss, 0.05, b);
+    }
+    // Split ground round its rim (2, 3): the soil breaks along cracks a
+    // couple of cells apart, dark in the cracks, pale lifted crumbs beside.
+    if (BURY_STYLE == 2u || BURY_STYLE == 3u) {
+        let e = l.edge * open;
+        let v = skin_plates(wp / 2.2);
+        let crack = 1.0 - smoothstep(0.03, 0.12, v);
+        let crumb = smoothstep(0.12, 0.2, v) * (1.0 - smoothstep(0.2, 0.32, v));
+        m.albedo = m.albedo * (1.0 - BURY_SPLIT * crack * e) * (1.0 + 0.35 * crumb * e);
+    }
     return m;
+}
+
+// The ground's lift over a buried body (`prep`): a low swell by its cover,
+// a dome over its middle (1, 3) and a raised broken rim (2, 3).
+fn bury_heave(l: Lump) -> f32 {
+    if (BURY_STYLE == 0u) { return BURY_HEAVE * l.under; }
+    var h = 0.0;
+    if (BURY_STYLE == 1u || BURY_STYLE == 3u) { h += BURY_RIDGE * l.under * l.under * (3.0 - 2.0 * l.under); }
+    if (BURY_STYLE == 2u || BURY_STYLE == 3u) { h += BURY_RIM * l.edge; }
+    return h;
 }
 
 // The material over a cell where a lump is (`lump_here`): its skin by its
@@ -2823,6 +2862,15 @@ const BURY_CRACK: f32 = 0.35;
 // far the churned soil's clods go darker and lighter than turned earth.
 const BURY_HEAVE: f32 = 0.6;
 const BURY_CHURN: f32 = 0.3;
+// Which buried look (Scott 12-02 23:24Z, "give me a couple options"): 0
+// the low swell, 1 a tall ridge (`BURY_RIDGE`), 2 split ground round its
+// edge (`BURY_SPLIT`), 3 both.
+const BURY_STYLE: u32 = 0u;
+// How much bigger a boss's flung member draws at the top of its arc.
+const DROP_LIFT_SWELL: f32 = 0.8;
+const BURY_RIDGE: f32 = 6.0;
+const BURY_SPLIT: f32 = 0.6;
+const BURY_RIM: f32 = 1.6;
 
 // **Set slime** (the simulation-use plan's E2b, 2026-11-17;
 // `BigDish::set_cells`): walkers that stopped where they were hurt are drawn
@@ -3278,7 +3326,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     th_h = th_h + lump.rise;
     // A buried body (`bury_ground`): a low heave of the land over it, so
     // the slime over it (other walkers, drawn as ever) lifts with it.
-    let heave = BURY_HEAVE * lump.under;
+    let heave = bury_heave(lump);
     // The hard terrain a whole cell (`tcell`), from the fine cell at the
     // cell's corner.
     if (gid.x % P.fine == 0u && gid.y % P.fine == 0u) {
@@ -5529,6 +5577,12 @@ fn draw_specks(@builtin(global_invocation_id) gid: vec3<u32>) {
             rh = max(rh * SPORE_HEAD, 1.0);
             len = max(min(len, SPORE_TAIL * P.zoom), 1.0);
         }
+        // A boss's member in the air (`lump_lift`: a leap, a mortar's
+        // lob) swells toward the top of its arc, nearer the eye, so a
+        // shell reads as going up over a wall and coming down (Scott 12-02
+        // 23:24Z: the Siege's shell "doesn't look clearly like it's going
+        // over the wall").
+        if (member) { rh = rh * (1.0 + DROP_LIFT_SWELL * clamp(P.lump_lift[min(lump_k, 4u) - 1u], 0.0, 1.0)); }
         let dir = vec2<f32>(cos(w.z), sin(w.z));
         let tail = s - dir * len;
         let l = normalize(LIGHT);
