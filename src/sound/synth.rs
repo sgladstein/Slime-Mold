@@ -20,7 +20,7 @@
 
 use super::creature::{Cave, Creature};
 use super::score::Score;
-use super::{AlertKind, GrainKind, GunVoice, SoundCmd, TextureKind};
+use super::{AlertKind, Cue, GrainKind, GunVoice, SoundCmd, TextureKind};
 
 /// Grains that can sound at once, across every texture, burst and verb.
 /// Over this the quietest playing grain is stolen. 64 until 2026-11-20,
@@ -34,6 +34,10 @@ const BURSTS: usize = 6;
 /// once while a squad drains a drop) could take every slot from a
 /// soldier's fall.
 const TONES: usize = 12;
+/// The heartbeat's second thump ("dub"), seconds after the first: the
+/// build loop's own heartbeat's gap (0.19 until 2026-12-03, which flammed
+/// against it).
+const HEART_DUB: f32 = 0.22;
 /// The first-run master level: well below full, so the first launch is
 /// never loud. The Options page's Volume scales it (`master_at`).
 pub const DEFAULT_MASTER: f32 = 0.5;
@@ -825,6 +829,9 @@ pub struct SynthStats {
     pub verb_grains: u64,
     pub bursts: u64,
     pub alerts: u64,
+    /// Heartbeats played (`SoundCmd::Pulse`) and stingers (`SoundCmd::Cue`).
+    pub heartbeats: u64,
+    pub stings: u64,
     pub steals: u64,
     pub samples: u64,
     /// **The mix meter**: the energy (sum of squares, both channels, before
@@ -906,6 +913,12 @@ pub struct VoiceBank {
     block: u32,
     /// The music bed and the planet's air (`SoundCmd::Score`).
     score: Score,
+    /// The squad's heartbeat (`SoundCmd::Pulse`): beats a minute (0 none)
+    /// and each beat's gain; free-running, the phase to the next beat; on
+    /// the loops' grid, the 16th the last beat fell on.
+    pulse: (f32, f32),
+    heart_t: f32,
+    heart_k: Option<usize>,
     pub stats: SynthStats,
 }
 
@@ -935,6 +948,8 @@ fn cmd_finite(cmd: &SoundCmd) -> bool {
         SoundCmd::Master(m) => m.is_finite(),
         SoundCmd::Score { tension, level, .. } => ok(&[tension, level]),
         SoundCmd::Mix { gun, impact, body, fx } => ok(&[gun, impact, body, fx]),
+        SoundCmd::Cue { weight, .. } => weight.is_finite(),
+        SoundCmd::Pulse { rate, gain } => ok(&[rate, gain]),
     }
 }
 
@@ -981,6 +996,9 @@ impl VoiceBank {
             k_master_hp: 1.0 - (-std::f32::consts::TAU * MASTER_HP_HZ / sr).exp(),
             block: 0,
             score: Score::new(sample_rate, seed),
+            pulse: (0.0, 0.0),
+            heart_t: 0.999,
+            heart_k: None,
             stats: SynthStats { limit_min: 1.0, ..SynthStats::default() },
         }
     }
@@ -1042,13 +1060,12 @@ impl VoiceBank {
                 t.spread.target = spread;
             }
             SoundCmd::Grain { kind, pan, gain, delay } => {
-                // The squad's heartbeat keeps the music's time while loops
-                // play (2026-12-02 review: it beat at 60-150 a minute free,
-                // against the loops' own 96 bpm and the build layer's
-                // heartbeat), so it lands on the loops' next 8th note.
-                let wait = if kind == GrainKind::Heart { self.score.to_next_eighth().unwrap_or(0.0) } else { 0.0 };
-                self.spawn(kind, pan, gain, ((delay.max(0.0) + wait) * self.sr) as u32, true, 255);
+                self.spawn(kind, pan, gain, (delay.max(0.0) * self.sr) as u32, true, 255);
             }
+            SoundCmd::Pulse { rate, gain } => {
+                self.pulse = (rate.clamp(0.0, 300.0), gain.clamp(0.0, 1.0));
+            }
+            SoundCmd::Cue { kind, weight } => self.cue(kind, weight),
             SoundCmd::Burst { kind, rate, secs, pan, spread, gain } => {
                 let slot = self.bursts.iter().position(|b| !b.active).or_else(|| {
                     // Full: replace the one nearest its end.
@@ -1211,6 +1228,9 @@ impl VoiceBank {
 
     fn alert(&mut self, kind: AlertKind, weight: f32, pan: f32) {
         let w = weight.clamp(0.0, 1.0);
+        // The bar's chord, at or under E (so the ladders stay where they
+        // were or lower: the coin's top partial under 17 kHz).
+        let chord = self.score.chord_now().map(|c| if c > 0 { c - 12 } else { c });
         let marimba = [(1.0, 1.0, 0.35), (3.93, 0.25, 0.08), (9.2, 0.08, 0.03), (0.0, 0.0, 0.1), (0.0, 0.0, 0.1)];
         let bell = [(1.0, 1.0, 0.9), (2.0, 0.5, 0.6), (2.76, 0.35, 0.4), (5.4, 0.15, 0.2), (0.5, 0.3, 1.2)];
         // A coin: bright, glassy and short (a struck small bar's inharmonic
@@ -1224,7 +1244,10 @@ impl VoiceBank {
         match kind {
             AlertKind::Joined => {
                 let k = ((w * (PENTA.len() - 1) as f32).round() as usize).min(PENTA.len() - 1);
-                notes[0] = (PENTA[k], 0.0, 0.10 + 0.08 * w, 0);
+                // On the bar's chord with loops heard (the shop's buy click
+                // plays over the menu's loops), as the coin below.
+                let f = chord.map_or(PENTA[k], |c| 659.25 * 2f32.powf((c + [0, 3, 5, 7, 10, 12][k]) as f32 / 12.0));
+                notes[0] = (f, 0.0, 0.10 + 0.08 * w, 0);
             }
             AlertKind::Bell => {
                 // The end of a dish: a rising triad if it scored, more notes
@@ -1253,18 +1276,26 @@ impl VoiceBank {
             }
             // C major pentatonic from E5, two octaves up as the drop drains
             // (the top's highest partial, 6.3 x E7, stays under 17 kHz).
+            // With loops heard (2026-12-03) the ladder is the bar's chord's
+            // minor pentatonic instead, from its root at or under E5
+            // (`Score::chord_now`): C major's E and A sat a semitone off the
+            // loops' C minor and D minor bars.
             AlertKind::Coin => {
                 const UP: [f32; 11] = [659.25, 783.99, 880.0, 1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0, 2349.3, 2637.0];
+                const PENTA_MINOR: [i32; 11] = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24];
                 let k = ((w * (UP.len() - 1) as f32).round() as usize).min(UP.len() - 1);
-                notes[0] = (UP[k], 0.0, 0.07, 2);
+                let f = chord.map_or(UP[k], |c| 659.25 * 2f32.powf((c + PENTA_MINOR[k]) as f32 / 12.0));
+                notes[0] = (f, 0.0, 0.07, 2);
             }
-            // C6 E6 G6, quick, then a held C7 for a core.
+            // C6 E6 G6, quick, then a held C7 for a core; with loops heard,
+            // the bar's minor chord from its root at or under E6.
             AlertKind::Cashed => {
-                for (j, f) in [1046.5, 1318.5, 1568.0].iter().enumerate() {
+                let triad = chord.map_or([1046.5, 1318.5, 1568.0, 2093.0], |c| [0, 3, 7, 12].map(|s| 1318.5 * 2f32.powf((c + s) as f32 / 12.0)));
+                for (j, f) in triad.iter().take(3).enumerate() {
                     notes[j] = (*f, 0.06 * j as f32, 0.12, 2);
                 }
                 if w >= 0.9 {
-                    notes[3] = (2093.0, 0.18, 0.11, 1);
+                    notes[3] = (triad[3], 0.18, 0.11, 1);
                 }
             }
             AlertKind::Died => {
@@ -1273,35 +1304,158 @@ impl VoiceBank {
                 notes[2] = (98.0, 1.0, 0.3, 1);
             }
         }
-        let (gl, gr) = pan_gains(pan * 0.6);
         for &(f, delay, g, voice) in notes.iter().filter(|n| n.2 > 0.0) {
             let partials = match voice {
                 1 => bell,
                 2 => coin,
                 _ => marimba,
             };
-            let longest = partials.iter().map(|p| p.2).fold(0.0f32, f32::max);
-            if let Some(slot) = self.tones.iter_mut().find(|t| !t.active) {
-                *slot = Tone {
-                    active: true,
-                    wait: (delay * self.sr) as u32,
-                    t: 0,
-                    len: (longest * 6.0 * self.sr) as u32,
-                    f0: f,
-                    partials: partials.map(|(r, a, tau)| (r, a * g, (-1.0 / (tau.max(1e-3) * self.sr)).exp())),
-                    env: [1.0; 5],
-                    phase: [0.0; 5],
-                    gl,
-                    gr,
-                };
-            }
+            self.tone(f, delay, g, partials, pan);
         }
         self.stats.alerts += 1;
     }
 
-    /// Per-block bookkeeping: habituation. Every 512 samples.
+    /// **The squad's heartbeat** (`SoundCmd::Pulse`), from the block
+    /// that starts now to the next (`dt` s). With loops playing it keeps
+    /// their time: the beat lands every `HEART_STEPS` 16ths (6, 4 or 3: 64,
+    /// 96 or 128 a minute at the loops' 96) counted from the last beat, so
+    /// the gaps are even, and the "dub" falls `HEART_DUB` s after, with the
+    /// build layer's own heartbeat. Without loops it runs free at `rate`.
+    fn heartbeat(&mut self, dt: f32) {
+        let (rate, gain) = self.pulse;
+        if rate <= 0.0 || gain <= 0.0 {
+            (self.heart_t, self.heart_k) = (0.999, None);
+            return;
+        }
+        let at = match self.score.step_secs(16) {
+            Some(step) => {
+                let every = ((60.0 / rate / step).round() as usize).clamp(2, 8);
+                let k = match self.heart_k.map(|k| k + every) {
+                    Some(k) if self.score.secs_to_step(16, k).is_some_and(|s| s >= 0.0) => k,
+                    // The first beat, or the loops restarted under it: the
+                    // next 8th.
+                    _ => self.score.next_step(16).map_or(0, |(k, _)| k.next_multiple_of(2)),
+                };
+                match self.score.secs_to_step(16, k) {
+                    Some(s) if s < dt => {
+                        self.heart_k = Some(k);
+                        Some(s.max(0.0))
+                    }
+                    _ => None,
+                }
+            }
+            None => {
+                self.heart_k = None;
+                self.heart_t += dt * rate / 60.0;
+                (self.heart_t >= 1.0).then(|| {
+                    self.heart_t -= self.heart_t.floor();
+                    0.0
+                })
+            }
+        };
+        if let Some(wait) = at {
+            let w = (wait * self.sr) as u32;
+            self.spawn(GrainKind::Heart, 0.0, gain, w, true, 255);
+            self.spawn(GrainKind::Heart, 0.0, gain * 0.6, w + (HEART_DUB * self.sr) as u32, true, 255);
+            self.stats.heartbeats += 1;
+        }
+    }
+
+    /// A moment for the music (`Cue`): `Landed` restarts the loops; the
+    /// rest play a stinger on the bar's chord at the next beat while loops
+    /// are heard, else the alert they replaced.
+    fn cue(&mut self, kind: Cue, weight: f32) {
+        if kind == Cue::Landed {
+            self.score.restart();
+            (self.heart_k, self.heart_t) = (None, 0.999);
+            return;
+        }
+        match (self.score.chord_now(), self.score.next_step(4)) {
+            (Some(chord), Some((_, wait))) => self.sting(kind, weight.clamp(0.0, 1.0), chord, wait),
+            _ => match kind {
+                Cue::Won => self.alert(AlertKind::Bell, weight, 0.0),
+                Cue::Core => self.alert(AlertKind::Bell, 2.0 / 3.0, 0.0),
+                Cue::Lost => self.alert(AlertKind::Died, 1.0, 0.0),
+                Cue::Landed => {}
+            },
+        }
+    }
+
+    /// **A stinger** (2026-12-03; research brief and 12-02 review): a short
+    /// phrase in a square voice like the loops' lead, on the minor chord of
+    /// the bar playing (`chord`, semitones from E), from the next beat
+    /// (`wait` s), in 16ths at the loops' tempo. A win climbs the chord to
+    /// its octave and holds it (a part win stops short); the slime's core
+    /// falling is a fifth up to the octave; a loss falls down the chord in
+    /// 8ths to a long low root. Replaces the planet end's bell, which
+    /// sounded in no key of the music (the owner, 12-02: no bells).
+    fn sting(&mut self, kind: Cue, weight: f32, chord: i32, wait: f32) {
+        let step = self.score.step_secs(16).unwrap_or(0.156);
+        let root = 329.63 * 2f32.powf(chord as f32 / 12.0); // the chord's root from E4
+        // (semitones from the root, 16ths after the beat, gain, ring s)
+        let mut notes: [(i32, f32, f32, f32); 5] = [(0, 0.0, 0.0, 0.0); 5];
+        match kind {
+            Cue::Won => {
+                let n = 1 + (weight * 3.0).round() as usize;
+                for (j, semi) in [0, 3, 7, 12].into_iter().enumerate().take(n) {
+                    notes[j] = (semi, j as f32, 0.12, if j + 1 == n { 0.9 } else { 0.18 });
+                }
+                if n == 4 {
+                    // The octave lands on the 8th after the climb, held,
+                    // with the fifth under it.
+                    notes[3].1 = 4.0;
+                    notes[4] = (7, 4.0, 0.06, 0.9);
+                }
+            }
+            Cue::Core => {
+                notes[0] = (7, 0.0, 0.11, 0.25);
+                notes[1] = (12, 2.0, 0.12, 0.6);
+            }
+            Cue::Lost => {
+                for (j, semi) in [12, 7, 3, 0].into_iter().enumerate() {
+                    notes[j] = (semi, 2.0 * j as f32, 0.11, if j == 3 { 1.4 } else { 0.3 });
+                }
+                notes[4] = (-12, 6.0, 0.08, 1.6);
+            }
+            Cue::Landed => return,
+        }
+        // The music's level, as the loops are at it (1 = 100%).
+        let level = self.score.level();
+        for &(semi, at, g, ring) in notes.iter().filter(|n| n.2 > 0.0) {
+            let f = root * 2f32.powf(semi as f32 / 12.0);
+            // A square's odd partials, the high ones dying first.
+            let part = [(1.0, 1.0, ring), (3.0, 0.3, ring * 0.7), (5.0, 0.17, ring * 0.5), (7.0, 0.1, ring * 0.4), (9.0, 0.07, ring * 0.3)];
+            self.tone(f, wait + at * step, g * level, part, 0.0);
+        }
+        self.stats.stings += 1;
+    }
+
+    /// Start one alert tone: `partials` (ratio, amp, ring s) at `f0` Hz,
+    /// `delay` s from now, at `gain`.
+    fn tone(&mut self, f0: f32, delay: f32, gain: f32, partials: [(f32, f32, f32); 5], pan: f32) {
+        let (gl, gr) = pan_gains(pan * 0.6);
+        let longest = partials.iter().map(|p| p.2).fold(0.0f32, f32::max);
+        if let Some(slot) = self.tones.iter_mut().find(|t| !t.active) {
+            *slot = Tone {
+                active: true,
+                wait: (delay * self.sr) as u32,
+                t: 0,
+                len: (longest * 6.0 * self.sr) as u32,
+                f0,
+                partials: partials.map(|(r, a, tau)| (r, a * gain, (-1.0 / (tau.max(1e-3) * self.sr)).exp())),
+                env: [1.0; 5],
+                phase: [0.0; 5],
+                gl,
+                gr,
+            };
+        }
+    }
+
+    /// Per-block bookkeeping: the heartbeat and habituation. Every 512
+    /// samples.
     fn block_update(&mut self) {
         let dt = 512.0 / self.sr;
+        self.heartbeat(dt);
         for t in self.textures.iter_mut() {
             let (r, l) = (t.rate.target, t.level.target);
             let rel = |a: f32, b: f32| (a - b).abs() / b.abs().max(1e-3);
@@ -1616,6 +1770,75 @@ mod tests {
 
     fn creep(rate: f32, level: f32) -> SoundCmd {
         SoundCmd::Texture { kind: TextureKind::Creep, rate, level, pan: 0.0, spread: 0.3 }
+    }
+
+    /// A bank playing loops of 60 s (silent: the grid is what matters).
+    fn with_loops() -> VoiceBank {
+        use super::super::music::{Music, Track};
+        let quiet = || Track { l: vec![0; 2_880_000], r: vec![0; 2_880_000] };
+        let mut b = VoiceBank::new(48_000, 7);
+        b.set_music(Some(std::sync::Arc::new(Music::of_tracks(vec![quiet(), quiet()]))));
+        b.apply(SoundCmd::Score { mood: super::super::Mood::Meadow, tension: 0.0, level: 1.0, hushed: false, settle: false });
+        render(&mut b, 3.0);
+        b
+    }
+
+    /// The heartbeat keeps the loops' time (2026-12-03): every beat 4
+    /// 16ths after the last at 96 a minute, 3 at 128, never the 1-2-1
+    /// limp of a free beat snapped to the next 8th; free without loops.
+    #[test]
+    fn the_heartbeat_keeps_the_music_time() {
+        let mut b = with_loops();
+        let mut ks = Vec::new();
+        for (rate, secs) in [(96.0, 5.0), (128.0, 5.0)] {
+            b.apply(SoundCmd::Pulse { rate, gain: 0.3 });
+            for _ in 0..(secs * 48_000.0 / 512.0) as usize {
+                let n = b.stats.heartbeats;
+                render(&mut b, 512.0 / 48_000.0);
+                if b.stats.heartbeats > n {
+                    ks.push((rate, b.heart_k.unwrap()));
+                }
+            }
+        }
+        let gaps: Vec<(f32, usize)> = ks.windows(2).map(|w| (w[1].0, w[1].1 - w[0].1)).collect();
+        assert!(gaps.len() > 12, "{ks:?}");
+        assert!(gaps.iter().all(|&(r, g)| if r == 96.0 { g == 4 } else { g == 3 || g == 4 }), "{gaps:?}");
+        assert!(gaps.iter().filter(|g| g.0 == 128.0 && g.1 == 3).count() > 6, "{gaps:?}");
+        b.apply(SoundCmd::Pulse { rate: 0.0, gain: 0.0 });
+        let n = b.stats.heartbeats;
+        render(&mut b, 2.0);
+        assert_eq!(b.stats.heartbeats, n, "off is off");
+        // No loops: free at the rate asked.
+        let mut free = VoiceBank::new(48_000, 7);
+        free.apply(SoundCmd::Pulse { rate: 120.0, gain: 0.3 });
+        for _ in 0..(10.0 * 48_000.0 / 512.0) as usize {
+            render(&mut free, 512.0 / 48_000.0);
+        }
+        assert!((19..=21).contains(&free.stats.heartbeats), "{}", free.stats.heartbeats);
+    }
+
+    /// Stingers (2026-12-03): with loops heard a win plays on the bar's
+    /// chord, from the next beat; with none, the old bells.
+    #[test]
+    fn stingers_play_on_the_chord_and_fall_back_to_bells() {
+        let mut b = with_loops();
+        let chord = b.score.chord_now().unwrap();
+        let root = 329.63 * 2f32.powf(chord as f32 / 12.0);
+        let wait = b.score.next_step(4).unwrap().1;
+        b.apply(SoundCmd::Cue { kind: Cue::Won, weight: 1.0 });
+        assert_eq!((b.stats.stings, b.stats.alerts), (1, 0));
+        let tones: Vec<&Tone> = b.tones.iter().filter(|t| t.active).collect();
+        assert_eq!(tones.len(), 5);
+        for t in tones {
+            let semi = 12.0 * (t.f0 / root).log2();
+            assert!([0.0, 3.0, 7.0, 12.0].iter().any(|s| (semi - s).abs() < 0.01), "{semi} off the chord");
+            assert!(t.wait as f32 / 48_000.0 >= wait - 1e-3, "not before the beat");
+        }
+        // Music off: the bells, as before.
+        b.apply(SoundCmd::Score { mood: super::super::Mood::Meadow, tension: 0.0, level: 0.0, hushed: false, settle: false });
+        render(&mut b, 8.0);
+        b.apply(SoundCmd::Cue { kind: Cue::Lost, weight: 1.0 });
+        assert_eq!((b.stats.stings, b.stats.alerts), (1, 1));
     }
 
     /// The owner's cut-out (2026-11-20): one NaN must not silence the

@@ -71,7 +71,8 @@ pub const MUSIC_FALL: f32 = 10.0;
 /// played two layers half and half for a minute at a time. Now the loops
 /// pick one layer, with `LAYER_HYST` either side of each boundary, and
 /// change it only on a bar line (`MUSIC_BARS` bars a loop): a rising fight
-/// on the next bar, a falling one on the next 4-bar phrase. The fade then
+/// on the next 2-bar line (every bar until 2026-12-03), a falling one on the
+/// next 4-bar phrase. The fade then
 /// takes about a beat going up and a bar going down (`LAYER_UP`,
 /// `LAYER_DOWN`, time constants, s).
 pub const MUSIC_BARS: usize = 24;
@@ -91,6 +92,12 @@ pub const SECTION_BARS: usize = 8;
 pub const TAKE_XF: f32 = 0.02;
 /// The chance a section line moves to another take (else it stays).
 pub const TAKE_CHANGE: f32 = 0.65;
+/// The loops' chords, one a bar, as semitones from E (all minor): Em Cm Dm
+/// Am, `TODAY_PROG` in assets/music/make/catchy.py, which every shipped
+/// version (today, hook, its takes) plays. Stingers and the coin ticks are
+/// pitched on the bar's chord (`Score::chord_now`; the 12-02 review: the
+/// coin and win notes were a semitone off the Cm and Dm bars).
+pub const LOOP_CHORDS: [i32; 4] = [0, -4, -2, 5];
 
 /// The tension at which layer `i` of `n` plays alone (`weights`).
 fn layer_centre(n: usize, i: usize) -> f32 {
@@ -312,6 +319,8 @@ pub struct Score {
     last_bar: usize,
     /// The planet is over (`settle`).
     settled: bool,
+    /// Start the loops again from bar 1 once they have faded out (`restart`).
+    restart: bool,
     /// The take playing (`MusicSet::track`), the one it replaced and the
     /// samples left of their crossfade.
     take: usize,
@@ -363,6 +372,7 @@ impl Score {
             shown_t: 0.15,
             last_bar: 0,
             settled: false,
+            restart: false,
             take: 0,
             take_prev: 0,
             take_xf: 0,
@@ -389,14 +399,58 @@ impl Score {
         self.settled = on;
     }
 
-    /// Seconds to the playing loops' next 8th note, if loops play: the
-    /// squad's heartbeat lands on it (`VoiceBank::apply`).
-    pub fn to_next_eighth(&self) -> Option<f32> {
+    /// A new planet: the loops fade out quickly and start again from bar 1
+    /// (2026-12-02 review, finding 8: a landing came in wherever the menu's
+    /// loop had got to, mid-phrase).
+    pub fn restart(&mut self) {
+        self.restart = true;
+    }
+
+    /// The loops playing, heard: their length in samples. None with no
+    /// loops, while a new set fades in or out, or with the music off.
+    fn playing(&self) -> Option<usize> {
         let (m, c) = (self.music.as_ref()?, self.cur?);
         let len = m.sets[c].layers.first()?.len();
-        let eighth = (len / (MUSIC_BARS * 8)).max(1);
-        let into = (self.pos % len) % eighth;
-        Some(((eighth - into) % eighth) as f32 / self.sr)
+        (len > 0 && self.fade > 0.5 && !self.restart && self.level_now * self.hush_now > 0.0).then_some(len)
+    }
+
+    /// The sample (counted on the playhead, `pos`) where grid step `k`
+    /// starts, `per_bar` steps a bar (16 = 16th notes); integer so the
+    /// grid never drifts from the loop at any sample rate.
+    fn grid_sample(len: usize, per_bar: usize, k: usize) -> usize {
+        let per_loop = MUSIC_BARS * per_bar;
+        (k / per_loop) * len + (k % per_loop) * len / per_loop
+    }
+
+    /// The loops' grid, if they play: the first step of `per_bar` a bar at
+    /// or after the playhead, and the seconds to it.
+    pub fn next_step(&self, per_bar: usize) -> Option<(usize, f32)> {
+        let len = self.playing()?;
+        let per_loop = MUSIC_BARS * per_bar;
+        let mut k = (self.pos / len) * per_loop + (self.pos % len) * per_loop / len;
+        while Self::grid_sample(len, per_bar, k) < self.pos {
+            k += 1;
+        }
+        Some((k, self.secs_to_step(per_bar, k)?))
+    }
+
+    /// Seconds from the playhead to grid step `k` (negative if passed).
+    pub fn secs_to_step(&self, per_bar: usize, k: usize) -> Option<f32> {
+        let len = self.playing()?;
+        Some((Self::grid_sample(len, per_bar, k) as f64 - self.pos as f64) as f32 / self.sr)
+    }
+
+    /// The seconds a grid step lasts, `per_bar` a bar.
+    pub fn step_secs(&self, per_bar: usize) -> Option<f32> {
+        Some(self.playing()? as f32 / (MUSIC_BARS * per_bar) as f32 / self.sr)
+    }
+
+    /// The chord of the bar playing, as semitones from E (`LOOP_CHORDS`),
+    /// if loops play and are heard.
+    pub fn chord_now(&self) -> Option<i32> {
+        let len = self.playing()?;
+        let bar = (self.pos % len) * MUSIC_BARS / len;
+        Some(LOOP_CHORDS[bar % LOOP_CHORDS.len()])
     }
 
     /// The set this mood plays, if any.
@@ -546,13 +600,23 @@ impl Score {
             // from the top; the layers follow the tension (already eased:
             // 2 s up, 6 s down), each weight over a further second.
             let want = self.wanted();
-            let to = if want.is_some() && want == self.cur { 1.0 } else { 0.0 };
+            let to = if want.is_some() && want == self.cur && !self.restart { 1.0 } else { 0.0 };
             self.fade += (to - self.fade) * (dt / if to > self.fade { 1.0 } else { 0.25 }).min(1.0);
-            if self.fade < 0.01 && want != self.cur {
+            if self.fade < 0.01 && (want != self.cur || self.restart) {
                 self.cur = want;
                 self.pos = 0;
                 self.take = 0;
                 self.take_xf = 0;
+                self.restart = false;
+                // Nothing plays: the new start takes the layer the fight
+                // asks at once, not after a bar's fade.
+                if let (Some(m), Some(c)) = (self.music.as_ref(), self.cur) {
+                    let n = m.sets[c].layers.len();
+                    self.layer = layer_for(n, self.music_t, self.layer);
+                    self.shown_t = layer_centre(n, self.layer);
+                    self.w_now = weights(n, self.shown_t);
+                    self.last_bar = 0;
+                }
             }
             let pad_to = if want.is_some() { 0.0 } else { 1.0 };
             self.pad_gain += (pad_to - self.pad_gain) * (dt / 0.5).min(1.0);
@@ -582,7 +646,10 @@ impl Score {
                 let crossed = bar != self.last_bar;
                 self.last_bar = bar;
                 let want = layer_for(n, self.music_t, self.layer);
-                if crossed && (want > self.layer || (want < self.layer && bar.is_multiple_of(4))) {
+                // Up on the next 2-bar line (the 12-02 review: a change on
+                // any bar cut the tune's 2-bar calls in half), down on the
+                // next 4-bar phrase.
+                if crossed && ((want > self.layer && bar.is_multiple_of(2)) || (want < self.layer && bar.is_multiple_of(4))) {
                     self.layer = want;
                 }
                 let to = layer_centre(n, self.layer);
@@ -907,6 +974,42 @@ mod tests {
         }
         assert!(changes >= 10, "the takes are re-dealt: {changes} changes in 60 s (25 sections)");
         assert!(seen.iter().all(|&b| b), "every take plays: {seen:?}");
+    }
+
+    /// A landing starts the loops again from bar 1 (2026-12-03), and the
+    /// music's grid and chord read off the playhead.
+    #[test]
+    fn a_landing_starts_at_bar_one_on_the_grid() {
+        use super::super::music::{Music, Track};
+        let loop_of = |amp: f32| {
+            let l: Vec<i16> = (0..115_200).map(|i| ((i as f32 * 0.03).sin() * amp) as i16).collect();
+            Track { r: l.clone(), l }
+        };
+        let music = Arc::new(Music::of_tracks(vec![loop_of(1000.0), loop_of(4000.0)]));
+        let mut s = Score::new(48_000, 3);
+        s.set_music(Some(music));
+        s.set(Mood::Menu, 0.0, 1.0, false);
+        play(&mut s, 3.7);
+        assert!(s.pos > 3 * 48_000, "the menu's loops run on: {}", s.pos);
+        assert!(s.chord_now().is_some() && s.next_step(16).is_some());
+        // The same set plays on the planet: only the landing restarts it.
+        s.set(Mood::Meadow, 0.0, 1.0, false);
+        s.restart();
+        assert!(s.chord_now().is_none(), "no grid while it fades out");
+        play(&mut s, 1.5);
+        assert!(s.pos < 48_000 / 2, "playing again from the top: {}", s.pos);
+        play(&mut s, 1.0);
+        let len = 115_200;
+        let bar = s.pos % len * MUSIC_BARS / len;
+        assert_eq!(s.chord_now(), Some(LOOP_CHORDS[bar % 4]));
+        let (k, secs) = s.next_step(16).unwrap();
+        let step = s.step_secs(16).unwrap();
+        assert!((0.0..step).contains(&secs) || secs == 0.0, "the next 16th is ahead, within one: {secs} of {step}");
+        assert!((s.secs_to_step(16, k + 3).unwrap() - secs - 3.0 * step).abs() < 1e-3);
+        // Music off: no grid, so the heartbeat and stingers fall back.
+        s.set(Mood::Meadow, 0.0, 0.0, false);
+        play(&mut s, 8.0);
+        assert!(s.next_step(16).is_none());
     }
 
     #[test]

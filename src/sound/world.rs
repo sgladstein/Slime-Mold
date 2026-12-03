@@ -37,7 +37,7 @@ use super::pieces::{blobs, Pieces};
 use crate::mould::larder::End;
 
 use super::listen::density;
-use super::{AlertKind, GrainKind, GunVoice, Mood, SoundCmd, TextureKind};
+use super::{AlertKind, Cue, GrainKind, GunVoice, Mood, SoundCmd, TextureKind};
 use crate::mould::guns::GunKind;
 
 /// Walkers a shot must kill to sound at full weight: the 90th centile of a
@@ -73,10 +73,11 @@ const RATE_SMOOTH: f32 = 0.3;
 /// Health lost before a soldier groans, and the least gap between groans.
 const HURT_EVERY: f32 = 8.0;
 const HURT_GAP: f32 = 0.35;
-/// The pulse: beats a minute with mould just in sight, and with it on a
-/// soldier; quieter than that, no pulse at all.
-const PULSE_SLOW: f32 = 60.0;
-const PULSE_FAST: f32 = 150.0;
+/// The pulse: beats a minute as danger climbs past `PULSE_FLOOR`, in
+/// thirds. A free 60-150 until 2026-12-03; now the music's own values at
+/// its 96 bpm (a beat every 6, 4 or 3 16ths), which the bank holds to the
+/// loops' grid (`SoundCmd::Pulse`).
+const PULSE_TEMPI: [f32; 3] = [64.0, 96.0, 128.0];
 /// Danger under which there is no pulse. 0.05 until 2026-11-20, when a
 /// squad that saw mould anywhere in its gun's range heard it: the pulse
 /// played most of every fight (236 beats in 150 s on planet 1) and was
@@ -321,6 +322,8 @@ const PENDING_MOST: usize = 1 << 16;
 
 pub struct WorldListener {
     ticks: u64,
+    /// The landing cue went out (`Cue::Landed`, on the first `hear`).
+    landed: bool,
     full: f32,
     pending: Vec<Shot>,
     hp: Vec<f32>,
@@ -409,6 +412,7 @@ impl WorldListener {
     pub fn new<W: World>(g: &Game<W>) -> Self {
         let mut l = WorldListener {
             ticks: 0,
+            landed: false,
             full: FULL_KILL,
             pending: Vec::new(),
             hp: Vec::new(),
@@ -635,6 +639,11 @@ impl WorldListener {
             self.rebaseline(g);
         }
         out.push(SoundCmd::Hush(hushed));
+        // A new listener is a new planet: the music starts from bar 1.
+        if !self.landed {
+            self.landed = true;
+            out.push(SoundCmd::Cue { kind: Cue::Landed, weight: 1.0 });
+        }
         // A rate that went NaN once (a 0/0 in the game's numbers) would
         // stay NaN in its smoothing for good; start it again from zero.
         // The voice bank refuses what is left (`VoiceBank::apply`).
@@ -795,21 +804,22 @@ impl WorldListener {
         out.push(SoundCmd::Texture { kind: TextureKind::Creep, rate, level: level * touch_gain, pan: touch_pan, spread: 0.3 });
         self.stats.touching = touching;
         self.stats.danger = danger;
-        // The pulse is the squad's, so it sits in the middle; the beat's
-        // second thump ("dub") is quieter and a fifth of a second after.
+        // The pulse is the squad's, so it sits in the middle. The bank
+        // plays it (`SoundCmd::Pulse`), on the music's grid while loops
+        // play; `beats` here counts it at the same tempo.
         if danger > PULSE_FLOOR && !hushed && g.end.is_none() {
             let d = ((danger - PULSE_FLOOR) / (1.0 - PULSE_FLOOR)).clamp(0.0, 1.0);
-            self.beat += dt * (PULSE_SLOW + (PULSE_FAST - PULSE_SLOW) * d) / 60.0;
+            let rate = PULSE_TEMPI[((d * 3.0) as usize).min(2)];
+            self.beat += dt * rate / 60.0;
             if self.beat >= 1.0 {
                 self.beat -= self.beat.floor();
-                let gain = 0.12 + 0.3 * d;
-                out.push(SoundCmd::Grain { kind: GrainKind::Heart, pan: 0.0, gain, delay: 0.0 });
-                out.push(SoundCmd::Grain { kind: GrainKind::Heart, pan: 0.0, gain: gain * 0.6, delay: 0.19 });
                 self.stats.beats += 1;
             }
+            out.push(SoundCmd::Pulse { rate, gain: 0.12 + 0.3 * d });
         } else {
             // Ready to beat at once when the mould next comes into sight.
             self.beat = 0.999;
+            out.push(SoundCmd::Pulse { rate: 0.0, gain: 0.0 });
         }
 
         // --- soldiers fallen and bought --------------------------------
@@ -869,17 +879,19 @@ impl WorldListener {
         if g.core_down.is_some() && !self.core_down {
             let (pan, _) = ear.place(g.core);
             out.push(SoundCmd::Grain { kind: GrainKind::Thud, pan, gain: 0.8, delay: 0.0 });
-            out.push(SoundCmd::Alert { kind: AlertKind::Bell, weight: 2.0 / 3.0, pan });
+            out.push(SoundCmd::Cue { kind: Cue::Core, weight: 2.0 / 3.0 });
             self.stats.cores += 1;
         }
         self.core_down = g.core_down.is_some();
         self.coins(g, ear, dt, &mut out);
         if let (Some(end), false) = (g.end, self.ended) {
             self.stats.endings += 1;
+            // A stinger on the music's chord and beat, or the old bells
+            // with no loops heard (`Cue`).
             out.push(match end {
-                End::MouldWiped(_) => SoundCmd::Alert { kind: AlertKind::Bell, weight: 1.0, pan: 0.0 },
-                End::Cap(share) => SoundCmd::Alert { kind: AlertKind::Bell, weight: share.clamp(0.0, 1.0), pan: 0.0 },
-                End::SquadWiped(_) | End::Overrun(_) => SoundCmd::Alert { kind: AlertKind::Died, weight: 1.0, pan: 0.0 },
+                End::MouldWiped(_) => SoundCmd::Cue { kind: Cue::Won, weight: 1.0 },
+                End::Cap(share) => SoundCmd::Cue { kind: Cue::Won, weight: share.clamp(0.0, 1.0) },
+                End::SquadWiped(_) | End::Overrun(_) => SoundCmd::Cue { kind: Cue::Lost, weight: 1.0 },
             });
             // A lost planet: under the falling bells the slime rises
             // (sound pass two).

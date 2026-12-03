@@ -159,6 +159,61 @@ def want(part):
     return not PARTS_ONLY or part in PARTS_ONLY
 
 
+# Small speakers (2026-12-02 adversarial review, finding 4: laptop and
+# phone speakers roll off under about 150-200 Hz, and the bass and kick
+# lived almost wholly below that: on a small speaker the fight lost its
+# floor). The bass gets a driven copy of itself kept to 180-1500 Hz, its
+# harmonics, which the ear hears as the same low note (the missing
+# fundamental); the kick gets a click and a short body near 170 Hz; and
+# every layer loses what is under 35 Hz, which no speaker plays and which
+# only used up headroom. SMALL=0 renders without, for comparing.
+SMALL = os.environ.get('SMALL', '1') != '0'
+BASS_UPPER = 0.55   # the driven copy's level against the bass
+FREQS = np.fft.rfftfreq(N, 1 / SR)
+
+
+def band(x, lo=None, hi=None, order=2):
+    """A circular (the loop wraps) high- and/or low-pass, Butterworth of
+    `order` in magnitude, on each channel of x."""
+    shape = np.ones_like(FREQS)
+    if lo:
+        shape *= 1 / np.sqrt(1 + (lo / np.maximum(FREQS, 1e-3)) ** (2 * order))
+    if hi:
+        shape *= 1 / np.sqrt(1 + (FREQS / hi) ** (2 * order))
+    return np.stack([np.fft.irfft(np.fft.rfft(x[:, c]) * shape, N) for c in range(x.shape[1])], 1)
+
+
+def bass_upper(bass):
+    """The bass's own harmonics, for small speakers: soft-clipped at about
+    3x drive, kept to 180-1500 Hz, at the bass's RMS times BASS_UPPER."""
+    pk = np.abs(bass).max()
+    if pk == 0:
+        return bass
+    # Steep under 180 Hz (6th order): the clipped copy is mostly its
+    # fundamental, which a gentle slope let back in (a first cut added low
+    # end, not harmonics: the calm loop's share under 150 Hz went 45 -> 60%).
+    up = band(np.tanh(3.0 * bass / pk), 180, 1500, order=6)
+    return up * BASS_UPPER * np.sqrt(np.mean(bass ** 2) / (np.mean(up ** 2) + 1e-12))
+
+
+def punch(amp, f0=120, f1=55, r=0.18, dur=0.6):
+    """The kick, with what a small speaker can play of it: a short body at
+    170 Hz and a 2.5-6 kHz click on the attack (SMALL)."""
+    k = kick(amp, f0, f1, r, dur)
+    if not SMALL:
+        return k
+    # Tried on the fight kick through a 200 Hz 4th-order high-pass (a
+    # laptop speaker): plain 23.4 dB down; body 0.3 / 25 ms with a 0.3 click
+    # 18.7; body 0.5 / 30 ms with a 0.4 click 15.7 (kept), the full-range
+    # kick 0.3 LU louder; 0.6 / 40 ms 14.1 but boxy, a 150 Hz body 16.3.
+    n = int(0.12 * SR)
+    t = np.arange(n) / SR
+    k[:n] += 0.5 * amp * np.sin(2 * np.pi * 170 * t) * np.exp(-t / 0.03)
+    c = noise_hit(0.02, 2500, 6000, 0.4 * amp, r=0.005)
+    k[:len(c)] += c
+    return k
+
+
 def lead_track(notes, amp, bright, glide=0.028, vib=0.006, octave=0, chorus=0.0045, style=None):
     style = style or LEAD
     if style == 'tone':
@@ -386,6 +441,7 @@ def layer(kind, sp):
     fm = FIGHT_MIX
     GAIN[0] = 10 ** (fm['drums_db'] / 20) if lv >= 2 else 1.0
     sung = tune_steps(sp) if lv >= 2 and fm['plucks'] != 'same' and tk != 'c' else set()
+    bbuf = np.zeros((N, 2))  # the bass, for its small-speaker copy (bass_upper)
     for bar in range(24):
         b0 = bar * 4 * BEAT
         ch, sc = prog[bar]
@@ -422,20 +478,20 @@ def layer(kind, sp):
             pat = RIFF_CALM if lv == 0 else RIFF
             for st, ln, iv in pat:
                 a_ = [0.07, 0.075, 0.08, 0.085][lv]
-                add(buf, tone(midi(ROOT + ch + iv), ln * S16 + 0.05, a_, partials=10, bright=[0.25, 0.45, 0.6, 0.75][lv],
+                add(bbuf, tone(midi(ROOT + ch + iv), ln * S16 + 0.05, a_, partials=10, bright=[0.25, 0.45, 0.6, 0.75][lv],
                               a=0.003, r=ln * S16 * 0.6, sq=True), b0 + st * S16)
                 if lv >= 2:  # the plucks double the riff two octaves up
-                    add(buf, tone(midi(ROOT + 24 + ch + iv), 0.3, 0.06, partials=9, bright=bright, a=0.002, r=0.08),
+                    add(bbuf, tone(midi(ROOT + 24 + ch + iv), 0.3, 0.06, partials=9, bright=bright, a=0.002, r=0.08),
                         b0 + st * S16, 0.25)
         elif bass == 'groove' and lv >= 1:
             for st, ln, iv in GROOVE:
-                add(buf, tone(midi(ROOT + ch + iv), ln * S16 + 0.05, 0.075 if lv == 1 else 0.08, partials=10,
+                add(bbuf, tone(midi(ROOT + ch + iv), ln * S16 + 0.05, 0.075 if lv == 1 else 0.08, partials=10,
                               bright=[0, 0.4, 0.55, 0.75][lv], a=0.003, r=ln * S16 * 0.55, sq=True), b0 + st * S16)
         elif lv == 0:
-            add(buf, tone(midi(ROOT + ch), 4 * BEAT, 0.07, partials=6, bright=0.25, a=0.08, r=1.6, sq=True), b0)
+            add(bbuf, tone(midi(ROOT + ch), 4 * BEAT, 0.07, partials=6, bright=0.25, a=0.08, r=1.6, sq=True), b0)
         elif lv == 1:
             for e in range(8):
-                add(buf, tone(midi(ROOT + ch), 0.3, 0.075, partials=8, bright=0.4, a=0.004, r=0.12, sq=True), b0 + e * 2 * S16)
+                add(bbuf, tone(midi(ROOT + ch), 0.3, 0.075, partials=8, bright=0.4, a=0.004, r=0.12, sq=True), b0 + e * 2 * S16)
         else:
             for st in range(16):
                 if half and st % 2:
@@ -444,14 +500,14 @@ def layer(kind, sp):
                     continue  # the bass drops out for the last half bar before the next section
                 octv = (st % 2 == 1) if tk == 'b' else (st % 4 == 2)
                 m = ROOT + ch + (12 if octv else 0)
-                add(buf, tone(midi(m), 0.2, 0.075 if lv == 2 else 0.085, partials=10, bright=0.55 if lv == 2 else 0.75,
+                add(bbuf, tone(midi(m), 0.2, 0.075 if lv == 2 else 0.085, partials=10, bright=0.55 if lv == 2 else 0.75,
                               a=0.002, r=0.07, sq=True), b0 + st * S16)
         # build: heartbeat on 1 and 3, a riser into every fourth bar
         CUR[0] = 'drums'
         if lv == 1:
             for b in (0, 2):
-                add(buf, kick(0.2, 75, 48, 0.16), b0 + b * BEAT)
-                add(buf, kick(0.11, 75, 48, 0.13), b0 + b * BEAT + 0.22)
+                add(buf, punch(0.2, 75, 48, 0.16), b0 + b * BEAT)
+                add(buf, punch(0.11, 75, 48, 0.13), b0 + b * BEAT + 0.22)
             if bar % 4 == 3:
                 add(buf, swell(4 * BEAT, 0.07), b0, 0.0)
         # drums
@@ -464,12 +520,12 @@ def layer(kind, sp):
                 if (breath and b % 2) or (tk == 'b' and last and b >= 2):
                     pass  # half-time kick in a breather; no kick under take b's fill
                 else:
-                    add(buf, kick(0.3 if lv == 2 else 0.33, 120, 55, 0.18), b0 + b * BEAT)
+                    add(buf, punch(0.3 if lv == 2 else 0.33), b0 + b * BEAT)
                 if (b % 2 and not half) or (half and b == 2):
                     add(buf, noise_hit(0.25, 400, 8000, 0.36, r=0.09), b0 + b * BEAT, 0.05)
                     add(buf, tone(midi(52), 0.2, 0.08, partials=3, bright=0.3, a=0.001, r=0.05), b0 + b * BEAT)
             if tk == 'b' and not half:
-                add(buf, kick(0.2, 120, 55, 0.14), b0 + 14 * S16)  # a pickup kick into the next beat 1
+                add(buf, punch(0.2, r=0.14), b0 + 14 * S16)  # a pickup kick into the next beat 1
                 for st in (7, 15):
                     add(buf, noise_hit(0.12, 500, 7000, 0.08, r=0.05), b0 + st * S16, 0.05)  # ghost snares
                 if last:
@@ -507,6 +563,10 @@ def layer(kind, sp):
                 for r_ in range(8):
                     add(buf, noise_hit(0.12, 300, 6000, 0.08 + 0.03 * r_, r=0.04), b0 + 3 * BEAT + r_ * S16 / 2, 0.1)
                 add(buf, kick(0.28, 60, 32, 1.0, dur=2.5), b0 + 4 * BEAT - 0.01)
+    buf += bbuf
+    if SMALL and want('bass'):
+        CUR[0] = 'bass'
+        buf += bass_upper(bbuf)
     # a snare roll out of the half-time climb, back into the hook
     CUR[0] = 'drums'
     if sp['half'] and lv >= 2:
@@ -545,7 +605,8 @@ def layer(kind, sp):
         while t < DUR:
             add(buf, tone(midi(rng.integers(60, 80)), 0.2, 0.05, partials=2, bright=1.0, a=0.003, r=0.05), t, rng.uniform(-1, 1))
             t += rng.uniform(1.0, 4.0)
-    return circ_reverb(buf, wet=[0.35, 0.3, 0.22, 0.2][lv])
+    out = circ_reverb(buf, wet=[0.35, 0.3, 0.22, 0.2][lv])
+    return band(out, 35) if SMALL else out
 
 
 def render(name, out):
