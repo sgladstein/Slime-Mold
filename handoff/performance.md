@@ -135,11 +135,15 @@ to the file's owner (mostly Engine and tools).
   `reports/2026-12-02/repeat-1070-bisect*-cmd-out`, two runs a build):
   every build to e2ddcf88 repeats (killed 1102, mould 129424); the first
   that does not is 5a20ebf16 (#1122, the Herald's feeler), and with
-  `herald_feeler` returning None it repeats again. So the first rope lump
-  (`Lump::rope`, `rope_at`) a game puts on the GPU breaks repeats, and a
-  Siphon's tendril will too. Sent to the mini-boss behaviour thread
-  (owner) 12-03 00:30Z with a split test (the feeler as a plain disc at
-  the same aim); Engine runs the 1070 check on its candidates.
+  `herald_feeler` returning None it repeats again. The cause (the
+  mini-boss behaviour thread, 12-03 02:12Z, from Engine's per-frame
+  hashes) is not the rope but the Herald's surge in the same commit: its
+  capped lump grow (`lumpform`, bit 9) took members in GPU thread order,
+  each joiner an `atomicSub` of the room, so which walkers joined changed
+  run to run; the software GPU's fixed order hid it. Their fix takes the
+  nearest first in one workgroup (cf4ab81f5, branch
+  `claude/project-thread-36eo8c`). Any first-come atomic that decides
+  game state breaks repeats on the 1070 the same way.
 - Small, not built: `grid_now` (larder_world.rs) read the whole of `occ`
   back 102 times in a 60 s planet 11 bot game on the 1070 (about 1 ms
   each): asks at a square that is not a multiple of the summed one move it
