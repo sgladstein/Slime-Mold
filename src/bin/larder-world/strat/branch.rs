@@ -61,6 +61,11 @@ pub(crate) fn restore_memory(bytes: &[u8], hand: &str, dials: &[(String, String)
     Ok(())
 }
 
+/// Whether `k` is a commander posture's key (`force=`, `ahead=`).
+pub(crate) fn is_posture(k: &str) -> bool {
+    Posture::parse(k).is_some()
+}
+
 /// The commander's last observation row (`LARDER_OBS`), for a branch's
 /// `branch-obs` lines: at a branch's start the save's, at its end the
 /// alternative's (12-01, the drills as training rows, `research/drills/learn.py`).

@@ -50,6 +50,26 @@
 //!   score is the planet, not survival alone (his worry: it could teach
 //!   running away): slime killed and the slime's size beside soldiers lost.
 //!
+//! - `ahead=SECS[:EVERY[:ALTS]]` on a `league=` job (12-03, the bot
+//!   thread): the look-ahead bot, to tell a limit of the bot from a limit
+//!   of the planet (the RTS research's "oracle" hand,
+//!   https://claude.ai/artifact/5R1fTjgBy97opPzE8w5y5r). Every EVEN game
+//!   seconds (SECS if not given) from `AHEAD_FIRST` on, the game is saved
+//!   in memory and each alternative played SECS from it, as `branch=`
+//!   plays one (`run_once`); then the save is read back and the game goes
+//!   on with the best alternative's posture held EVERY seconds. The
+//!   alternatives (ALTS, joined by `/`; `AHEAD_ALTS` if not given) are
+//!   commander postures (`think::Posture`'s keys) and `-`, the plan's own
+//!   choice, so the look-ahead can always keep the plan. Best is `value`
+//!   at the branch's end (the squad's strength over the slime's), a won
+//!   branch over every other and a lost one under. The game played on is
+//!   a fresh run of the chosen posture from the save, never a branch's own
+//!   end, so on the 1070 (where a branch is a sample) the look-ahead does
+//!   not keep the luckiest of its draws. Each choice prints a
+//!   `league-ahead` line; the league line gets `ahead=` with each
+//!   alternative's picks. A game costs about 1 + alternatives x SECS /
+//!   EVERY times its own wall time.
+//!
 //! The save is refused by another build (`Game::from_save` checks the
 //! commit), so a branch runs on the binary that saved it. Other command
 //! line keys (`size=` and the like) must be given again as they were.
@@ -216,15 +236,22 @@ impl Rewind {
 /// The game `app` plays now as a league save's bytes: its second, the
 /// bytes, and the ms they took.
 fn moment(app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result<(f32, Vec<u8>, f64), String> {
+    let t0 = std::time::Instant::now();
+    let m = moment_of(app, r, spec, last_sec)?;
+    let bytes = bincode::serialize(&m).map_err(|e| format!("save: {e}"))?;
+    Ok((m.at, bytes, t0.elapsed().as_secs_f64() * 1e3))
+}
+
+/// The game `app` plays now as a league save.
+fn moment_of(app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result<Moment, String> {
     if spec.starts_with("util:") {
         return Err("save_at=: the utility bot's memory is not saved; use a strategy plan".into());
     }
-    let t0 = std::time::Instant::now();
     let tag = tag_of(r);
     let g = app.game.as_mut().ok_or("save: no game")?;
     let at = g.time();
     let game = g.save(&tag)?;
-    let m = Moment {
+    Ok(Moment {
         head: HEAD.into(),
         run: r.save_text(),
         spec: spec.into(),
@@ -236,9 +263,7 @@ fn moment(app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result<(f32, Vec
         last_sec,
         mem: strat::branch::save_memory()?,
         route: r.route.iter().map(|l| (l.k, l.heat)).collect(),
-    };
-    let bytes = bincode::serialize(&m).map_err(|e| format!("save: {e}"))?;
-    Ok((at, bytes, t0.elapsed().as_secs_f64() * 1e3))
+    })
 }
 
 /// The saved run, on the route the league gave it (`Moment::route`).
@@ -297,6 +322,135 @@ fn parse_alts(v: &str, horizon: f32) -> Result<Vec<Alt>, String> {
     Ok(out)
 }
 
+/// The look-ahead's first choice, in game seconds since the landing: the
+/// commander's memory must have its first think behind it (`REWIND_FIRST`)
+/// and the squad its first orders.
+const AHEAD_FIRST: f32 = 10.0;
+/// The look-ahead's alternatives when `ahead=` names none: the plan's own
+/// choice and the five postures a planet is played in (mop-up only
+/// sweeps a slime nearly gone, and the plan picks it then).
+const AHEAD_ALTS: [&str; 6] = ["-", "expand", "fortify", "harvest", "attack", "fallback"];
+/// Seconds of steady income (`value`) counted as food in hand.
+const AHEAD_INCOME_SECS: f32 = 60.0;
+
+thread_local! {
+    /// `ahead=`'s seconds a branch, seconds between choices and
+    /// alternatives (None: off).
+    static AHEAD: RefCell<Option<(f32, f32, Vec<String>)>> = const { RefCell::new(None) };
+}
+
+/// `ahead=SECS[:EVERY[:ALTS]]` (see the module's docs).
+pub(in super::super) fn set_ahead(v: &str) -> Result<(), String> {
+    let bad = || format!("ahead={v}: SECS[:EVERY[:ALT/ALT/...]], SECS and EVERY game seconds over 0, each ALT - or a posture");
+    let mut w = v.split(':');
+    let secs: f32 = w.next().and_then(|s| s.parse().ok()).filter(|&s: &f32| s > 0.0).ok_or_else(bad)?;
+    let every: f32 = match w.next() {
+        Some(s) => s.parse().ok().filter(|&e: &f32| e > 0.0).ok_or_else(bad)?,
+        None => secs,
+    };
+    let alts: Vec<String> = match w.next() {
+        Some(s) => s.split('/').map(str::trim).filter(|a| !a.is_empty()).map(String::from).collect(),
+        None => AHEAD_ALTS.iter().map(|a| a.to_string()).collect(),
+    };
+    if alts.len() < 2 || alts.iter().any(|a| a != "-" && !strat::branch::is_posture(a)) {
+        return Err(bad());
+    }
+    AHEAD.set(Some((secs, every, alts)));
+    Ok(())
+}
+
+/// A game's worth to the look-ahead: the log of the squad's strength over
+/// the slime's. The squad's is its soldiers (alive and in training) and
+/// its food as soldiers at today's price: the bank and `AHEAD_INCOME_SECS`
+/// of steady income (pumps, guards, the kill box; a hand drain stops with
+/// the posture that made it). A log ratio, so cutting the slime by a tenth
+/// is worth the same at any size, and a squad of 10 losing 2 counts as
+/// much as one of 40 losing 8.
+fn value(g: &Game<GpuWorld>) -> f32 {
+    use slime_mould::mould::larder_world::Got;
+    let inc = g.income_now(10);
+    let steady: f32 = [Got::Pump, Got::Guard, Got::KillBox, Got::Returned].iter().map(|&k| inc[k as usize]).sum();
+    let ours = g.army() as f32 + (g.bank.max(0.0) + AHEAD_INCOME_SECS * steady) / g.rules.soldier_cost.max(1.0);
+    (1.0 + ours).ln() - (1.0 + g.mould as f32).ln()
+}
+
+/// How the look-ahead ranks a branch: a won planet over any other, sooner
+/// better; a lost one under any other, later better; else `value`.
+fn rank(o: &Outcome) -> f32 {
+    match o.how {
+        "won" => 1e4 - o.secs,
+        "lost" => -1e4 + o.secs,
+        _ => o.value,
+    }
+}
+
+/// The look-ahead bot in a league game (`ahead=`, see the module's docs).
+pub(super) struct Ahead {
+    secs: f32,
+    every: f32,
+    alts: Vec<Alt>,
+    next: f32,
+    /// Each alternative's picks so far.
+    picks: Vec<u32>,
+}
+
+impl Ahead {
+    /// The look-ahead `ahead=` asked for, if any.
+    pub(super) fn new() -> Option<Ahead> {
+        let (secs, every, names) = AHEAD.with_borrow(|a| a.clone())?;
+        let alts: Vec<Alt> = names.iter().map(|n| Alt { name: n.clone(), dials: Vec::new(), force: (n != "-").then(|| (n.clone(), secs)), mv: None }).collect();
+        Some(Ahead { secs, every, picks: vec![0; alts.len()], alts, next: AHEAD_FIRST })
+    }
+
+    /// Each frame before the moves: at a choice, play every alternative
+    /// `secs` from this moment, read the moment back, and return the
+    /// driver that plays on from it with the best alternative's posture
+    /// held `every` seconds.
+    pub(super) fn frame(&mut self, app: &mut App, r: &Run, spec: &str, last_sec: u64) -> Result<Option<Driver>, String> {
+        let now = app.game.as_ref().ok_or("ahead: no game")?.time();
+        if now < self.next {
+            return Ok(None);
+        }
+        self.next = now + self.every;
+        let t0 = std::time::Instant::now();
+        let m = moment_of(app, r, spec, last_sec)?;
+        let start = value(app.game.as_ref().unwrap());
+        let mut got = Vec::new();
+        for alt in &self.alts {
+            let o = run_once(app, r, &m, alt, self.secs)?;
+            got.push((rank(&o), o));
+        }
+        // The first of equals, so a posture that played as the plan did
+        // (software Vulkan repeats a branch exactly) leaves the plan its own.
+        let best = (0..got.len()).fold(0, |b, i| if got[i].0 > got[b].0 { i } else { b });
+        let pick = &self.alts[best];
+        let held = Alt { name: pick.name.clone(), dials: Vec::new(), force: pick.force.as_ref().map(|(p, _)| (p.clone(), self.every)), mv: None };
+        let drv = load(app, r, &m, &held)?;
+        self.picks[best] += 1;
+        // Each alternative: its worth's change over the branch (`value`,
+        // won / lost for a decided planet), slime change and soldiers lost.
+        let each: Vec<String> = self
+            .alts
+            .iter()
+            .zip(&got)
+            .map(|(a, (_, o))| {
+                let v = match o.how {
+                    "won" | "lost" => o.how.to_string(),
+                    _ => format!("{:+.3}", o.value - start),
+                };
+                format!("{}:{v}:{:.0}:{:.0}", a.name, o.nums[0], o.nums[2])
+            })
+            .collect();
+        println!("league-ahead at={:.0} pick={} value={start:.3} alts={} wall={:.1}", m.at, pick.name, each.join("/"), t0.elapsed().as_secs_f32());
+        Ok(Some(drv))
+    }
+
+    /// Each alternative's picks, as `NAME:N` joined by `/`.
+    pub(super) fn picks(&self) -> String {
+        self.alts.iter().zip(&self.picks).map(|(a, n)| format!("{}:{n}", a.name)).collect::<Vec<_>>().join("/")
+    }
+}
+
 /// What one run of a branch did over its horizon.
 struct Outcome {
     /// Slime mass change, walkers killed, soldiers lost, buildings lost,
@@ -312,6 +466,8 @@ struct Outcome {
     /// The commander's observation rows at the start and the end, with
     /// `LARDER_OBS` (`strat::branch::last_obs`).
     obs: (Option<String>, Option<String>),
+    /// The game's worth at the end, as the look-ahead ranks it (`value`).
+    value: f32,
     /// The main squad's level-3 view at the start (`strat::view::row`).
     view: Option<String>,
     /// The main squad's soldiers at the start, their health then, and at
@@ -424,23 +580,10 @@ pub(in super::super) fn branch(base: Args, file: &str, alts: &str, reps: u32, ho
     Ok(())
 }
 
-/// One run of alternative `alt` from moment `m` on `app`'s planet, for
-/// `horizon` game seconds or to the planet's verdict.
-///
-/// The save is read onto the world `app` holds (`resume.rs`'s
-/// `read_planet`), the first run's landed as `play` lands it, each later
-/// run's the one before it played. Landing the planet afresh for each run
-/// spent 16-24 s of software Vulkan on step 5's head start alone. A world
-/// landed with no head start (`grow=0`) is *not* the same: the same
-/// alternative then played to another outcome (slime change -4,779 in
-/// 60 s against -4,316), so some state outside `World::save_state` follows
-/// the landing. A reused world gives a run the fresh one's numbers
-/// (11-30, step 5 seed 3 at 90 s, software Vulkan: a fresh landing, then
-/// `force=expand` and the plan again on the reused world, matched to the
-/// walker what each played on a fresh landing), and loads in
-/// about 0.2 s.
-fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Result<Outcome, String> {
-    let t0 = std::time::Instant::now();
+/// Reads moment `m` onto the world `app` holds (see `run_once`), with
+/// alternative `alt`'s dials, forced posture and forced move, and returns
+/// the driver that plays on from it.
+fn load(app: &mut App, r: &Run, m: &Moment, alt: &Alt) -> Result<Driver, String> {
     let old = app.game.take().ok_or("branch: no planet landed")?;
     let Game { world, .. } = old;
     app.game = Some(Game::from_save(&m.game, &m.tag, world)?);
@@ -465,6 +608,27 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
     strat::arm_groups(r);
     strat::branch::restore_memory(&m.mem, &drv.hand, &alt.dials, alt.force.as_ref().map(|(p, s)| (p.as_str(), m.at + s)))?;
     strat::branch::force_move(alt.mv);
+    Ok(drv)
+}
+
+/// One run of alternative `alt` from moment `m` on `app`'s planet, for
+/// `horizon` game seconds or to the planet's verdict.
+///
+/// The save is read onto the world `app` holds (`resume.rs`'s
+/// `read_planet`), the first run's landed as `play` lands it, each later
+/// run's the one before it played. Landing the planet afresh for each run
+/// spent 16-24 s of software Vulkan on step 5's head start alone. A world
+/// landed with no head start (`grow=0`) is *not* the same: the same
+/// alternative then played to another outcome (slime change -4,779 in
+/// 60 s against -4,316), so some state outside `World::save_state` follows
+/// the landing. A reused world gives a run the fresh one's numbers
+/// (11-30, step 5 seed 3 at 90 s, software Vulkan: a fresh landing, then
+/// `force=expand` and the plan again on the reused world, matched to the
+/// walker what each played on a fresh landing), and loads in
+/// about 0.2 s.
+fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Result<Outcome, String> {
+    let t0 = std::time::Instant::now();
+    let mut drv = load(app, r, m, alt)?;
     let load_ms = t0.elapsed().as_secs_f32() * 1e3;
     let obs_start = strat::branch::last_obs();
     let view = strat::view::row(app.game.as_ref().unwrap());
@@ -535,7 +699,7 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
             (sq.hurt[i], sq.reach[i]) = (Some(hurt), Some(reach));
         }
     }
-    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms, obs: (obs_start, strat::branch::last_obs()), view, squad: sq })
+    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms, obs: (obs_start, strat::branch::last_obs()), value: value(g), view, squad: sq })
 }
 
 #[cfg(test)]
@@ -564,6 +728,26 @@ mod tests {
         assert!(parse_alts("move=4:0", 60.0).is_err());
         assert!(parse_alts("move=1", 60.0).is_err());
         assert!(parse_alts("move=a:b", 60.0).is_err());
+    }
+
+    #[test]
+    fn the_look_ahead_reads_its_seconds_and_postures() {
+        let got = || AHEAD.with_borrow(|a| a.clone());
+        set_ahead("30").unwrap();
+        assert_eq!(got(), Some((30.0, 30.0, AHEAD_ALTS.iter().map(|a| a.to_string()).collect())));
+        set_ahead("20:10:-/attack/fallback").unwrap();
+        assert_eq!(got(), Some((20.0, 10.0, vec!["-".into(), "attack".into(), "fallback".into()])));
+        let a = Ahead::new().unwrap();
+        // `-` plays the plan's own choice; a posture is held the branch's seconds.
+        assert_eq!(a.alts.iter().map(|a| a.force.clone()).collect::<Vec<_>>(), [None, Some(("attack".into(), 20.0)), Some(("fallback".into(), 20.0))]);
+        assert_eq!(a.picks(), "-:0/attack:0/fallback:0");
+        // One alternative is no choice; a key that is no posture, or no
+        // seconds, fails.
+        for bad in ["30:30:attack", "30:30:-/charge", "0", "30:0", "x"] {
+            assert!(set_ahead(bad).is_err(), "{bad}");
+        }
+        AHEAD.set(None);
+        assert!(Ahead::new().is_none());
     }
 
     #[test]

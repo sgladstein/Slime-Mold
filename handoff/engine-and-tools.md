@@ -476,6 +476,21 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `research/drills/curve_tune.py ROWS ARMFILE [STEPS]` (per arm life and
   slime cut against main by cell, each level's main effect with resampled
   se, best combinations). Steps 7-8, seeds 1-3, all pips: 486 games.
+- **The look-ahead bot** (12-03, `ahead=SECS[:EVERY[:ALTS]]` on a league
+  job, `league/saves.rs`): to tell a limit of the bot's choices from a
+  limit of the planet. Every EVERY game seconds it saves the game in
+  memory, plays the plan's own choice and each commander posture SECS
+  from it (`run_once`, as `branch=`), reads the save back and goes on
+  with the best posture held EVERY seconds. Best is `value` at the
+  branch's end: ln(1 + soldiers + (bank + 60 s of pump/guard/kill-box
+  income) / soldier price) - ln(1 + slime), a won branch over all and a
+  lost one under. The game goes on from the save, never from a branch's
+  end, so on the 1070 it does not keep its luckiest draw. A
+  `league-ahead` line a choice; `ahead=NAME:N/...` on the league line.
+  About 7 times a game's wall time at `ahead=30`. Arm `ahead` in
+  `pc-curve.ps1`. If it wins steps 7-8 where main does not, better
+  choices can win them (then learn them: the choices are training rows);
+  if not, the limit is the planet's balance or the micro.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
