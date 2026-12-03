@@ -143,7 +143,8 @@ underground look: 0 today's churn and ember cracks, 1 a dome (`bury_heave`
 raises `BURY_RIDGE` x smoothstep over the lump's centre and radius, no
 colour), 2 a split ring (Voronoi cracks and pale crumbs, `BURY_SPLIT`, with
 a `BURY_RIM` lip at the lump's edge), 3 both. It stays 0 until Scott picks
-on the card (3 recommended). A tall heave from member cover pocked every
+on the card (3 recommended). He picked 3 (12-03 01:02Z), on by default
+since the next PR. A tall heave from member cover pocked every
 member as its own bump, so the options use the lump's centre and radius
 (`Lump::edge`). Flying members of a lump swell by `DROP_LIFT_SWELL` x lift.
 `main.rs` draws a mortar or siege shell on a lob (`shell_arc`: lift
