@@ -3,6 +3,20 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## Smell and Quiet start switches (2026-12-03, the thread "Find why planet 2 was so hard")
+
+Scott lost planet 2 (Yavor, Sprawler) ten times on 12-03 and said the slime
+"beelines right for my soldiers ... from the start". On his ask he got two
+Experiments rows, both gating only the hunt's trail (`hunt.rs`), so hunted
+waves too: `smell` (`set:smell_reach=30`: a squad lays the trail only while
+slime is within 30 dish cells of its middle, or was in the last 10 s) and
+`quiet_start` (`set:quiet_start=60`: no trail for 60 s after landing).
+`MOST_OFF` 5 -> 7 on his words. Replay of his 04:22Z try (blind commands):
+main wiped 130 s, quiet start 162 s, smell 93 s (noise; the Sprawler is
+within 30 cells of the squad nearly always, as the 11-28 knowledge gate
+found). The planet 2 review (food slime regrowth, card A-D) is in project
+memory `planet2-hard-review-2026-12-03`. Settle both rows at his next play.
+
 ## Every slime grows when left alone (2026-12-01, the thread "Make every slime grow when left alone")
 
 From the 12-01 every-type census (Sprawler died on 2 of 4 maps, Dozer

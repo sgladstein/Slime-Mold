@@ -819,6 +819,24 @@ pub struct Rules {
     /// (`gpu::Settings::hunt_pull`).
     pub hunt_reach: f32,
     pub hunt_lag: f32,
+    /// **Quiet start** (2026-12-03, the owner's "quiet start (60
+    /// seconds)" after a planet 2 where the slime came at his squad from
+    /// the landing): for this many game seconds after the landing the
+    /// squad lays no hunt trail (`hunt.rs`), so the slime has no map to
+    /// it and no hunted wave can gather; it still bites what it touches.
+    /// 0, off (the Experiments row `quiet_start` sets 60).
+    #[serde(default)]
+    pub quiet_start: f32,
+    /// **Smell** (2026-12-03, the owner's ask to try "the slime only finds
+    /// you if it smells you" in play): a squad lays the hunt trail only
+    /// while slime is within this many dish cells of its middle, and for
+    /// `SMELL_KEEP` seconds after; a squad the slime has not smelled is not
+    /// on its map. 0, off (every squad lays it; the Experiments row
+    /// `smell` sets 30, the prey charge's reach). The 11-28 knowledge gate
+    /// (`Reports/dead-ends.md`) gated the hunt, raids, waves and
+    /// mini-bosses; this gates the hunt (and so the hunted waves) only.
+    #[serde(default)]
+    pub smell_reach: f32,
     /// **Mini-bosses** (2026-11-16, the mini-boss thread; `bosses.rs`):
     /// slime at a crowded knot or a big part cut off from food clenches
     /// into a lump that hunts the nearest soldier. Off here (`boss_every`
@@ -1211,6 +1229,8 @@ impl Rules {
             "endless_upkeep" => &mut self.endless.march_upkeep,
             "hunt_reach" => &mut self.hunt_reach,
             "hunt_lag" => &mut self.hunt_lag,
+            "quiet_start" => &mut self.quiet_start,
+            "smell_reach" => &mut self.smell_reach,
             "star_tail" => &mut self.star.tail,
             "star_first" => &mut self.star.first,
             "star_last" => &mut self.star.last,
@@ -1605,6 +1625,8 @@ impl Default for Rules {
             lure_reach: 60.0,
             hunt_reach: 80.0,
             hunt_lag: 4.0,
+            quiet_start: 0.0,
+            smell_reach: 0.0,
             boss: super::BossRules::default(),
             fruit: super::FruitRules::default(),
             wave: super::WaveRules::default(),
