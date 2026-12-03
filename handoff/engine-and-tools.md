@@ -378,6 +378,22 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   (12-02, `Plan::fallkite`, `strat::between` kites at the larger of
   `kite` and it while the commander's posture is FallBack; the steer is
   let go when kiting ends). Curve arm `nofallkite`.
+  **kite2** (09296121, 189 moments of steps 5-8 Hard and Fair seeds
+  24-29 at 60-180 s, 20 s branches, REPS=2; builds from #1122 on no
+  longer repeat exactly on the 1070, so repeats are real samples):
+  soldiers lost by +20 s, plan 2.54, kite=0.5 2.19, 0.7 2.03, 0.9 1.91,
+  edge=1.0 2.34, edge=1.0,kite=0.9 1.89 (kite=0.9 better than the plan
+  in 93 moments, worse in 36); kills in 20 s 1,900, 1,857, 1,778, 1,672,
+  1,706, 1,531; seconds in reach barely move (13.1-13.7 of 20), so reach
+  is no guard against kiting off. A ridge per alternative on the view
+  (slime by ring, its change, health, bites, posture) picks no better
+  than the best fixed distance held out by game (36/46 on health alone;
+  56/54 with kills kept at weight 3). Level-3 choices learned per moment
+  have now failed three ways (cells on win chance, cells on health, kite
+  distance on health); the gain is in a fixed setting. Arms `kite5`
+  (kite=0.5, the cheapest in kills) and `press3`/`press10` (`Plan::press`,
+  the commander's attack threshold over the slime's growth, `think::EDGE`
+  1.5: attack less, harvest more) are the next capped curve.
   **moves7 and postures1 (12-02, Scott's labels):** the health label
   repeats (moves7, 8184b0e1, 149 moments: r 0.90 where the 1070's
   repeats differ, `research/drills/hurt_repeats.py DRILL [W] [C]`), but

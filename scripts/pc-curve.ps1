@@ -168,6 +168,14 @@ $ArmDials = @{
     "kite7"     = "kite=0.7"
     # The bot thread (12-02): the run plan's kiting while falling back off.
     "nofallkite" = "fallkite=0"
+    # The bot thread (12-02): attack less on the food slime (postures1:
+    # forced harvest beat the plan by 336 food a moment, attack matched it),
+    # and kiting at half a range all the time (kite2, 189 moments: 2.19
+    # soldiers lost in 20 s against the plan's 2.54, kills 1,857 against
+    # 1,900).
+    "press3"    = "press=3"
+    "press10"   = "press=10"
+    "kite5"     = "kite=0.5"
     # The springs lab (12-02): is the food-sized slime (#1052, K 1.5 in
     # #1055) why the bot got weaker between e871c8d3 and 8b88a6d6? The run
     # plan without the mover (as `main` from #1079 on), on the counted size

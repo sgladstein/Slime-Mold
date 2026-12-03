@@ -53,6 +53,8 @@ def read(path, w):
         if "-" in (h, r):
             continue
         per = float(kv["hp"]) / max(int(kv["n"]), 1)
+        if per <= 0:
+            continue  # no squad at the save (wiped): nothing to lose
         raw[(head.strip(), kv["at"])][alt][int(kv["rep"])] = (float(h) / per, float(r))
     return raw
 
