@@ -353,6 +353,23 @@ pub enum AlertKind {
     Cashed,
 }
 
+/// **A moment the music marks** (`SoundCmd::Cue`, 2026-12-03, the 12-02
+/// review's finding 8 and its stingers): `Landed` starts the loops again
+/// from bar 1; the others play a short phrase in the loops' lead voice on
+/// the bar's chord, on the next beat (`synth`'s `sting`), or, with no loops
+/// heard, the old alert (`AlertKind::Bell`, `Died`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cue {
+    /// A planet begins (the window makes a new `WorldListener`).
+    Landed,
+    /// The planet is won; `weight` is the share of it, 1 a whole win.
+    Won,
+    /// The squad is wiped or the slime overran the larder.
+    Lost,
+    /// The slime's core fell.
+    Core,
+}
+
 /// What the game thread tells the voice bank. **Textures carry absolute
 /// targets**, re-sent every drawn frame, so a dropped command costs one
 /// frame of staleness, never a stuck sound. `pan` is -1 (left of the dish)
@@ -409,6 +426,14 @@ pub enum SoundCmd {
     /// (the textures, grains and bursts). The music has its own level in
     /// `Score`.
     Mix { gun: f32, impact: f32, body: f32, fx: f32 },
+    /// A moment for the music (`Cue`).
+    Cue { kind: Cue, weight: f32 },
+    /// **The squad's heartbeat**, an absolute target re-sent every drawn
+    /// frame: `rate` beats a minute (0 = none) and each beat's `gain`. The
+    /// bank keeps its time: on the loops' 16th-note grid while they play
+    /// (2026-12-03; the 12-02 review heard a free 60-150 bpm beat snapped to
+    /// the next 8th limp in gaps of 1, 2, 1, 1, 2 8ths), free without them.
+    Pulse { rate: f32, gain: f32 },
 }
 
 /// **A planet's music and air** (`score::MOODS`): one per biome of the

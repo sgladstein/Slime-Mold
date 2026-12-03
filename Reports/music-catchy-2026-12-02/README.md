@@ -112,3 +112,22 @@ a two-layer blend 45% → 0%, mean heat 0.48 → 0.35; planet 2 (165 s)
 6/0/3/91% → 6/3/6/85%, blends 21% → 0%. The greedy bot fights all planet,
 so the fight layers still lead; a per-planet scale for the heat is left for
 later.
+
+**Round five** (12-03, "More now": the review's four open items). Game
+side (`score.rs`, `synth.rs`, `world.rs`): a new planet starts the loops at
+bar 1 (`Cue::Landed`; the menu's loop used to run on into the landing); up
+changes on 2-bar lines; the heartbeat moved into the bank (`SoundCmd::Pulse`)
+at 64/96/128 a minute, a beat every 6/4/3 16ths counted from the last (gaps
+all 4 at 96 in the test, never the old 1-2-1 limp), dub 0.22 s; stingers
+(`Cue::Won/Lost/Core`) in a square voice on the bar's chord (`LOOP_CHORDS`)
+from the next beat, the bells only with no loops heard; coin, cash and buy
+notes on the bar's chord. Loops (`catchy.py`, `SMALL`): a driven copy of the
+bass at 180-1500 Hz, a 170 Hz body and a click on the kick, nothing under
+35 Hz. Through a laptop-like 200 Hz 4th-order high-pass, the bass alone
+keeps -24.3 → -6.0 dB (calm), -21.5 → -6.2 (build), -9.9 → -5.0 (fight),
+-9.1 → -4.6 (big fight); the fight kick alone -23.4 → -15.7 dB. A first cut
+of the bass copy (2nd-order slope) added low end, not harmonics (calm share
+under 150 Hz 45 → 60%); 6th order fixed it (41%). Main-take LUFS before the
+game's calm scaling: calm -24.1 → -23.1, build -20.5 → -20.1, fight -19.2 →
+-18.6, peak -18.0 → -17.6, so against calm the fight layers sit 0.4-0.6 LU
+lower than before.

@@ -27,8 +27,10 @@ code:
   - FIGHT_KILLS
   - FULL_KILL
   - GunVoice
+  - HEART_DUB
   - Health
   - LAYER_HYST
+  - LOOP_CHORDS
   - LOUDNESS_LAW
   - Listener::hear
   - MOODS
@@ -38,6 +40,7 @@ code:
   - PIECE_MIN
   - PIECE_SHARE
   - PULSE_FLOOR
+  - PULSE_TEMPI
   - Pieces
   - RIPPLE_VOICED
   - SCORE_LEVEL
@@ -192,9 +195,19 @@ falls over `MUSIC_FALL` 10 s, so a short spike or a lull keeps its layer; a
 planet that is over drops the hold and falls over `MUSIC_SETTLE` 2.5 s, and
 menus hear no fight. Since 2026-12-02 one layer plays at a time, chosen with
 `LAYER_HYST` either side of each boundary and changed only on a bar line
-(`MUSIC_BARS` 24 a loop): up on the next bar, down on the next 4-bar phrase,
-fading over about a beat up (`LAYER_UP`) and a bar down (`LAYER_DOWN`). The
-squad's heartbeat waits for the loops' next 8th note. A folder may hold other
+(`MUSIC_BARS` 24 a loop): up on the next 2-bar line (every bar until
+2026-12-03), down on the next 4-bar phrase, fading over about a beat up
+(`LAYER_UP`) and a bar down (`LAYER_DOWN`). Each planet starts the loops
+from bar 1 (`Cue::Landed`, sent by a new `WorldListener`; `Score::restart`
+fades what plays out first). The squad's heartbeat (`SoundCmd::Pulse`) is
+played by the bank on the loops' 16th grid at 64, 96 or 128 a minute
+(`PULSE_TEMPI`: a beat every 6, 4 or 3 16ths, counted from the last, so
+the gaps are even), its second thump `HEART_DUB` 0.22 s after, with the
+build loop's own; with no loops it runs free. A won or lost planet and a
+fallen slime core play a short stinger (`Cue`) in a square voice like the
+lead, on the bar's chord (`LOOP_CHORDS`, Em Cm Dm Am) from the next beat,
+in place of the old bells; the coin ticks and the shop's buy click take
+the bar's chord too. With no loops heard the old bells play. A folder may hold other
 takes of its loops (`calm-b.ogg`, `fight-c.ogg`, ...; `MusicSet::alts`): at
 each 8-bar section line (`SECTION_BARS`) the score moves to another take with
 chance `TAKE_CHANGE`, crossfading over `TAKE_XF`, so a two-hour run does not
@@ -213,6 +226,10 @@ rolls. Since 2026-12-02 (his card: "Hook, square lead") the loops are
 chords, a short two-bar hook on a square-wave lead, the fight mix
 (`FIGHT_MIX`: drums down, the tune up and the plucks thinned under it), and
 a groove take and a breather take dealt in by the 8-bar sections.
+Since 2026-12-03 the bass carries on small speakers: a soft-clipped copy
+of it kept to 180-1500 Hz (its harmonics, heard as the same low note), a
+click and a 170 Hz body on the kick, and nothing under 35 Hz (`SMALL`,
+`bass_upper`, `punch` in `catchy.py`).
 
 ## Owner's word
 

@@ -2723,6 +2723,13 @@ impl App {
                     *level = 0.0;
                     true
                 }
+                // The heartbeat is a target: it stops, not freezes.
+                SoundCmd::Pulse { rate, .. } => {
+                    *rate = 0.0;
+                    true
+                }
+                // A landing behind a menu still starts the music at bar 1.
+                SoundCmd::Cue { kind: slime_mould::sound::Cue::Landed, .. } => true,
                 SoundCmd::Texture { .. } | SoundCmd::Master(_) | SoundCmd::Mix { .. } => true,
                 _ => false,
             });
