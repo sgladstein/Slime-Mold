@@ -166,6 +166,8 @@ $ArmDials = @{
     # the plan's 2.76); with kite=0.7 it lost 2.65 (19 moments better
     # than plain fallback, 2 worse), and the plan with it 2.34 (12 to 6).
     "kite7"     = "kite=0.7"
+    # The bot thread (12-02): the run plan's kiting while falling back off.
+    "nofallkite" = "fallkite=0"
     # The springs lab (12-02): is the food-sized slime (#1052, K 1.5 in
     # #1055) why the bot got weaker between e871c8d3 and 8b88a6d6? The run
     # plan without the mover (as `main` from #1079 on), on the counted size

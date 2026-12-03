@@ -417,6 +417,18 @@ pub(super) struct Plan {
     /// at the map's narrowest walk between the slime and home
     /// (`think::bunker`) instead of at home. 0: off.
     pub bunker: u32,
+    /// **Kite while falling back** (12-02): with `think`, while the
+    /// commander's posture is the fall back, `between` kites at this share
+    /// of the range (as `kite`, the larger of the two). The fall back walks
+    /// home and stands there, and `edge` only re-plans walks, so slime that
+    /// followed the squad home met it standing: a forced fall back from a
+    /// step 5 Hard save lost 8 of 9 soldiers in 20 s. Drill kite1 (27
+    /// moments of steps 5-8 Hard, 30 s): soldiers lost by +30 s, fallback
+    /// 3.88, with kiting at 0.7 2.65, better in 19 moments and worse in 2.
+    /// Kiting all the time (`kite=0.7`, curve ff5b77cc) kept the squad
+    /// longer (14 cells to 9) but cut less slime (20 to 9) and won no more
+    /// (5 to 5), so it is kept to the fall back. 0: off.
+    pub fallkite: f32,
     /// **The learned mover** (12-01, the choice hierarchy's level 3; Scott:
     /// learn the choices, not hand rules): every 10 s the main squad walks
     /// to the grid cell a model fitted on the move drill rates best, when it
@@ -543,6 +555,7 @@ impl Default for Plan {
             edge: 0.0,
             front: 0,
             bunker: 0,
+            fallkite: 0.0,
             mover: 0.0,
             choke: 0.0,
             jobs: 0,
@@ -577,7 +590,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 69] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "mover", "choke", "jobs", "stance", "spread", "clump"];
+    pub const DIALS: [&'static str; 70] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "mover", "choke", "jobs", "stance", "spread", "clump"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -638,6 +651,7 @@ impl Plan {
             "own" => self.own = Some(v.split('/').filter(|s| !s.is_empty()).map(String::from).collect()),
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
             "kite" => self.kite = num(v)?.clamp(0.0, 1.0),
+            "fallkite" => self.fallkite = num(v)?.clamp(0.0, 1.0),
             "split" => self.split = whole(v)?.min(12),
             "group" => self.group = whole(v)?.clamp(1, 40),
             "want" => self.want = v.split('/').filter(|s| !s.is_empty()).map(String::from).collect(),
@@ -1124,7 +1138,15 @@ pub(super) fn between(g: &mut Game<GpuWorld>, refire: bool, kite: f32, mop: u32,
             }
         }
     }
-    if kite > 0.0 {
+    // Falling back (`Plan::fallkite`): kite at the larger share.
+    let kite = MEM.with_borrow(|mm| if mm.plan.think > 0 && mm.mind.posture == think::Posture::FallBack { kite.max(mm.plan.fallkite) } else { kite });
+    if kite <= 0.0 {
+        // Kiting ended (the fall back over): let go of the steer.
+        if KITING.with_borrow(|k| *k) {
+            g.apply(Cmd::Steer(q as u8, (0.0, 0.0)));
+            KITING.with_borrow_mut(|k| *k = false);
+        }
+    } else {
         let r = kite * range;
         let (mut sx, mut sy, mut n) = (0.0f32, 0.0f32, 0u32);
         for (i, &c) in sense.grid.iter().enumerate().filter(|&(_, &c)| c > 0) {
@@ -1140,6 +1162,9 @@ pub(super) fn between(g: &mut Game<GpuWorld>, refire: bool, kite: f32, mop: u32,
             let (cx, cy) = (sx / n as f32, sy / n as f32);
             let d = dist((cx, cy), m).max(0.01);
             g.apply(Cmd::Steer(q as u8, ((m.0 - cx) / d, (m.1 - cy) / d)));
+            if !was && std::env::var_os("STRAT_DBG").is_some() {
+                eprintln!("KITE t {:.1} away from {n} walkers within {kite:.2} of range", g.time());
+            }
             KITING.with_borrow_mut(|k| *k = true);
         } else if was {
             g.apply(Cmd::Steer(q as u8, (0.0, 0.0)));
