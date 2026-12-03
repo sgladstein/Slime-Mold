@@ -566,6 +566,10 @@ pub struct View {
     /// The streaming body's veins (`set_veins`, 11-28), 0 off.
     veins: f32,
     flora: u32,
+    /// The planet's own light (`set_plants` turns it on with the map's
+    /// flora; view.wgsl's `planet_sun`, 2026-12-03). Off, the one white sun
+    /// of before, which the view's own tests draw with.
+    sky: bool,
     ripe_at: u32,
     lag: u32,
     lean: u32,
@@ -766,6 +770,7 @@ impl View {
             streak: 0.0,
             veins: 0.0,
             flora: 0,
+            sky: false,
             ripe_at: 0,
             lag: 0,
             lean: 0,
@@ -837,10 +842,11 @@ impl View {
     /// most its own size in cells, plus the margin (`MARGIN` each side).
     /// Cell heights hold three grids: the whole height, the mould's own
     /// (`film_th` in the shader) and the bare ground's colour (`ground_est`;
-    /// 11-14).
+    /// 11-14). Cell terrain holds two planes a whole cell: the terrain, then
+    /// its sky word (`sky_prep`, each planet's own light; 2026-12-03).
     fn cell_buffers(dev: &wgpu::Device, screen: (u32, u32)) -> (wgpu::Buffer, wgpu::Buffer, wgpu::Buffer) {
         let n = (screen.0 + 2 * MARGIN + 2) as u64 * (screen.1 + 2 * MARGIN + 2) as u64;
-        (storage(dev, "cell heights", n * 12), storage(dev, "cell materials", n * 16), storage(dev, "cell terrain", n * 4))
+        (storage(dev, "cell heights", n * 12), storage(dev, "cell materials", n * 16), storage(dev, "cell terrain", n * 8))
     }
 
     /// `prep`'s fine cells, at most as many as `cell_buffers`' cells: the
@@ -1178,9 +1184,10 @@ impl View {
     /// soil and the slime, fire's heat as glowing flame, the char as burnt
     /// ground. `None` hides them.
     /// `flora` is the map's (`map::Items::flora`): which forms its plants
-    /// take up close.
+    /// take up close, and the planet's own light (`sky`), which this turns on.
     pub fn set_plants(&mut self, news: Option<(&wgpu::Buffer, &wgpu::Buffer)>, at: u32, flora: u32) {
         self.flora = flora;
+        self.sky = true;
         match news {
             Some((n, s)) => {
                 if !self.news_on && self.dense_at == 0 {
@@ -1604,7 +1611,8 @@ impl View {
         // fades (view.wgsl's note on it).
         // `veins`: the streaming body's veins' strength (`set_veins`).
         // `prey_fresh`: the fine steps the squad's news stays fresh (`set_prey`).
-        for v in [zoom_full.to_bits(), self.veins.to_bits(), self.prey_fresh.to_bits(), 0] {
+        // `sky`: the planet's own light (`set_plants`).
+        for v in [zoom_full.to_bits(), self.veins.to_bits(), self.prey_fresh.to_bits(), self.sky as u32] {
             b.extend(v.to_le_bytes());
         }
         // `lump_tell`: each mini-boss's tell, 0-1 (`LumpBody::tell`).

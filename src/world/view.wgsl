@@ -89,8 +89,10 @@ struct V {
     // picture's pixels a cell (half at 50%), and a fade on it took the
     // ground's plates, cracks, grain and the plants' crowns away at zooms
     // where full detail shows them. Pixel sizes (a line's width, an edge's
-    // blend, a speck) stay on `zoom`. Three spare words.
-    look_zoom: f32, veins: f32, prey_fresh: f32, view_spare2: u32,
+    // blend, a speck) stay on `zoom`.
+    // `sky` 1: the planet's own light (`planet_sun`, `View::set_plants`,
+    // 2026-12-03); 0 the one white sun of before (the view's tests).
+    look_zoom: f32, veins: f32, prey_fresh: f32, sky: u32,
     // Each mini-boss's tell, 0-1 (`View::set_lumps`, `LumpBody::tell`,
     // 2026-12-02): the seconds before it commits to an attack.
     lump_tell: vec4<f32>,
@@ -3080,7 +3082,10 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     if (group_off) {
         if (gid.x >= P.rw || gid.y >= P.rh) { return; }
         if (gid.x % P.fine == 0u && gid.y % P.fine == 0u) {
-            tcell[(gid.y / P.fine) * (P.rw / P.fine) + gid.x / P.fine] = ter_prep(P.ox + i32(gid.x / P.fine), P.oy + i32(gid.y / P.fine));
+            let tq = (gid.y / P.fine) * (P.rw / P.fine) + gid.x / P.fine;
+            tcell[tq] = ter_prep(P.ox + i32(gid.x / P.fine), P.oy + i32(gid.y / P.fine));
+            // Off the map: rock under the dark, no sky of its own.
+            tcell[(P.rw / P.fine) * (P.rh / P.fine) + tq] = 0u;
         }
         return;
     }
@@ -3379,8 +3384,12 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     let heave = bury_heave(lump);
     // The hard terrain a whole cell (`tcell`), from the fine cell at the
     // cell's corner.
+    // And its sky word (`sky_prep`: the planet's light), in the second plane.
     if (gid.x % P.fine == 0u && gid.y % P.fine == 0u) {
-        tcell[(gid.y / P.fine) * (P.rw / P.fine) + gid.x / P.fine] = ter_prep(P.ox + i32(gid.x / P.fine), P.oy + i32(gid.y / P.fine));
+        let tq = (gid.y / P.fine) * (P.rw / P.fine) + gid.x / P.fine;
+        let tc = vec2<i32>(P.ox + i32(gid.x / P.fine), P.oy + i32(gid.y / P.fine));
+        tcell[tq] = ter_prep(tc.x, tc.y);
+        tcell[(P.rw / P.fine) * (P.rh / P.fine) + tq] = sky_prep(tc.x, tc.y);
     }
     // The colour's thickness counts the walkers on their own too (owner,
     // 11-14: lone walkers read dim): an explorer lays little trail, so by
@@ -4121,6 +4130,140 @@ fn bite_share(x: f32, y: f32) -> f32 {
     return s;
 }
 
+// Each planet its own light (planet review 2026-12-03, the owner's "make
+// it look better"; Reports/planet-review-2026-12-03/). Before, every
+// planet was lit by the same white sun from the same height, so the late
+// planets read as flat navy and maroon washes and the caves were lit like
+// a meadow. Now each biome (`P.flora`, the map's `Biome` index) has a sun
+// colour, a sky colour that fills the shadows, and a sun height that sets
+// how far rock's long shadow reaches; the caves have no sun at all and are
+// lit only by what gives light there (`cave_light`). The colours are
+// divided by their luma where they are used, so a planet's light changes
+// the hue and never the value order (rule 2: a first cut lifted the
+// barrens' ground above its rock).
+const LUMA: vec3<f32> = vec3<f32>(0.299, 0.587, 0.114);
+const FLORA_CAVES: u32 = 6u;
+fn planet_sun(fl: u32) -> vec3<f32> {
+    // Meadow a warm morning, the barrens a low orange sun, the fen a pale
+    // green haze, the valley a golden evening, the jungle a green light
+    // through the canopy, the highlands a cold high sun, the core world a
+    // magenta light (no sun in the caves).
+    if (fl == 0u) { return vec3<f32>(1.140, 1.028, 0.804); }
+    if (fl == 1u) { return vec3<f32>(1.308, 1.028, 0.692); }
+    if (fl == 2u) { return vec3<f32>(0.972, 1.070, 0.916); }
+    if (fl == 3u) { return vec3<f32>(1.280, 1.000, 0.720); }
+    if (fl == 4u) { return vec3<f32>(0.944, 1.140, 0.804); }
+    if (fl == 5u) { return vec3<f32>(1.000, 1.056, 1.168); }
+    if (fl == 7u) { return vec3<f32>(1.224, 0.860, 1.084); }
+    return vec3<f32>(1.0);
+}
+fn planet_sky(fl: u32) -> vec3<f32> {
+    if (fl == 0u) { return vec3<f32>(0.580, 0.748, 1.140); }
+    if (fl == 1u) { return vec3<f32>(0.790, 0.608, 0.930); }
+    if (fl == 2u) { return vec3<f32>(0.692, 0.888, 0.888); }
+    if (fl == 3u) { return vec3<f32>(0.468, 0.664, 1.210); }
+    if (fl == 4u) { return vec3<f32>(0.524, 0.860, 0.720); }
+    if (fl == 5u) { return vec3<f32>(0.580, 0.720, 1.252); }
+    if (fl == 7u) { return vec3<f32>(0.468, 0.440, 1.140); }
+    return vec3<f32>(1.0);
+}
+// How low the sun stands: the height a shadow's ray climbs a cell toward
+// it (lower, a longer shadow). The barrens' evening sun throws rock's
+// shadow about 15 cells, the jungle's high one about 6.
+fn planet_rise(fl: u32) -> f32 {
+    if (fl == 1u) { return 0.12; }
+    if (fl == 3u || fl == 7u) { return 0.16; }
+    if (fl == 2u || fl == 4u) { return 0.35; }
+    return 0.22;
+}
+// Rock's long shadow: the ray toward the sun, `SKY_STEPS` samples
+// `SKY_STEP` cells apart, darkens the ground by up to `SKY_SHADE` and
+// tints it toward the sky. The short crisp shadow at rock's foot
+// (`TER_CAST`) is kept; this one reaches as far as the sun is low.
+const SKY_STEPS: i32 = 16;
+const SKY_STEP: f32 = 0.85;
+const SKY_SHADE: f32 = 0.5;
+// The caves (`cave_light`): the dark between lights, a crystal's pool by
+// its charge (cyan, a few of its radii wide), and the warm glow of the
+// slime's trail near it; rock's top in the dark, and how much of the
+// light reaches it.
+const CAVE_AMB: vec3<f32> = vec3<f32>(0.20, 0.22, 0.30);
+const CAVE_GEM: vec3<f32> = vec3<f32>(0.30, 0.72, 0.85);
+const CAVE_TRAIL: vec3<f32> = vec3<f32>(0.90, 0.70, 0.40);
+const CAVE_ROCK: vec3<f32> = vec3<f32>(0.16, 0.17, 0.22);
+const CAVE_ROCK_LIT: f32 = 0.7;
+
+// A whole cell's sky word for `prep` (`tcell`'s second plane, `sky_idx`):
+// byte 0 rock's long shadow on it, byte 1 the crystals' light (caves; 0-2
+// as 0-255), byte 2 the slime trail's glow (caves), byte 3 the ground's
+// damp (the plants' moisture, 0-1). Worked out once a whole cell a frame:
+// the review's mock-up traced the rock 22 times a pixel.
+fn sky_prep(ix: i32, iy: i32) -> u32 {
+    if (P.sky == 0u) { return 0u; }
+    let cx = f32(ix) + 0.5;
+    let cy = f32(iy) + 0.5;
+    var sh = 0.0;
+    var gem = 0.0;
+    var tr = 0.0;
+    if (P.flora != FLORA_CAVES) {
+        let own = byte(ter_pack(ix, iy), 1u) * 4.0;
+        let ld = normalize(LIGHT.xy);
+        let rise = planet_rise(P.flora);
+        for (var i = 1; i <= SKY_STEPS; i++) {
+            let d = SKY_STEP * f32(i);
+            let th = byte(ter_pack(i32(floor(cx + ld.x * d)), i32(floor(cy + ld.y * d))), 1u) * 4.0;
+            sh = max(sh, clamp((th - own - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
+        }
+    } else {
+        for (var k = 0u; k < P.n_gems; k++) {
+            let g = gems[k];
+            let r = max(g.z, 1.0) * 4.5;
+            let dv = vec2<f32>(cx, cy) - g.xy;
+            if (abs(dv.x) > 2.0 * r || abs(dv.y) > 2.0 * r) { continue; }
+            let v = cell_share(k, cidx(i32(g.x), i32(g.y)));
+            let rv = max(g.z, 1.0) * (2.5 + 2.0 * v);
+            gem += v * exp(-dot(dv, dv) / (rv * rv));
+        }
+        for (var i = 0; i < 6; i++) {
+            let a = f32(i) * 1.0472;
+            tr += trail_lin(cx + 5.0 * cos(a), cy + 5.0 * sin(a));
+        }
+        tr = smoothstep(0.01, 0.25, tr / 6.0 + trail_lin(cx, cy));
+    }
+    let damp = clamp(plant_moist(ix, iy), 0.0, 1.0);
+    let q = vec4<f32>(sh, min(gem * 0.5, 1.0), tr, damp);
+    let b = vec4<u32>(q * 255.0 + 0.5);
+    return b.x | (b.y << 8u) | (b.z << 16u) | (b.w << 24u);
+}
+fn sky_idx(ix: i32, iy: i32) -> u32 {
+    return (P.rw / P.fine) * (P.rh / P.fine) + tidx(ix, iy);
+}
+// The sky word at a world point, bilinear over the whole cells' centres:
+// (long shadow, crystal light 0-2, trail glow, damp).
+fn sky_at(x: f32, y: f32) -> vec4<f32> {
+    let ux = x - 0.5; let uy = y - 0.5;
+    let ix = i32(floor(ux)); let iy = i32(floor(uy));
+    let fx = ux - floor(ux); let fy = uy - floor(uy);
+    let a = unpack4(tcell[sky_idx(ix, iy)]);
+    let b = unpack4(tcell[sky_idx(ix + 1, iy)]);
+    let c = unpack4(tcell[sky_idx(ix, iy + 1)]);
+    let d = unpack4(tcell[sky_idx(ix + 1, iy + 1)]);
+    let s = mix(mix(a, b, fx), mix(c, d, fx), fy);
+    return vec4<f32>(s.x, s.y * 2.0, s.z, s.w);
+}
+fn unpack4(v: u32) -> vec4<f32> {
+    return vec4<f32>(f32(v & 255u), f32((v >> 8u) & 255u), f32((v >> 16u) & 255u), f32(v >> 24u)) / 255.0;
+}
+// The caves' light at a point from its sky word, in units of full light.
+fn cave_light(s: vec4<f32>) -> vec3<f32> {
+    return CAVE_GEM * s.y + CAVE_TRAIL * s.z;
+}
+// Rock's top in the caves: dark, lit by the crystals and the slime near it.
+fn cave_rock(top: vec3<f32>, p: vec2<f32>) -> vec3<f32> {
+    if (P.sky == 0u || P.flora != FLORA_CAVES) { return top; }
+    return top * (CAVE_ROCK + CAVE_ROCK_LIT * cave_light(sky_at(p.x, p.y)));
+}
+
 fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     var m = mat_at(x, y);
     under_body = m.body;
@@ -4397,7 +4540,36 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     }
     // The crystal's cast shadow under the thin film's floor too: the floor
     // is for the film's own far flank, and a shadow is not.
-    var c = m.albedo * max(shade, thin_floor) * (1.0 - gem_shade) + vec3<f32>(255.0, 250.0, 236.0) * spec * (1.0 - gem_shade) + m.glow;
+    // The planet's own light (`planet_sun`): the sun's colour where the
+    // ground is lit, the sky's in its shade and rock's long shadow, the
+    // bare ground darker where the soil is damp. On the slime the light's
+    // hue is mostly taken out, so each slime keeps its own colour.
+    let sky_on = P.sky != 0u;
+    var sky = vec4<f32>(0.0);
+    if (sky_on) { sky = sky_at(x, y); }
+    if (sky_on && P.plant_at != 0u && P.flora != FLORA_CAVES) {
+        let damp = smoothstep(0.05, 0.75, sky.w);
+        m.albedo = mix(m.albedo, m.albedo * mix(vec3<f32>(1.12, 1.08, 1.0), vec3<f32>(0.80, 0.86, 0.84), damp), gv);
+    }
+    let ls = sky.x;
+    let lit_amt = max(shade, thin_floor) * (1.0 - SKY_SHADE * ls) * (1.0 - gem_shade);
+    var grade = vec3<f32>(1.0);
+    if (sky_on) {
+        let sun_n = planet_sun(P.flora) / dot(planet_sun(P.flora), LUMA);
+        let sky_n = planet_sky(P.flora) / dot(planet_sky(P.flora), LUMA);
+        grade = mix(sky_n * 0.85, sun_n, clamp(lit_amt / 1.1, 0.0, 1.0));
+        grade = mix(grade, vec3<f32>(dot(grade, LUMA)), 0.6 * goo);
+    }
+    let lit_c = m.albedo * lit_amt * grade + vec3<f32>(255.0, 250.0, 236.0) * spec * (1.0 - gem_shade) * (1.0 - 0.6 * ls);
+    var c = lit_c + m.glow;
+    if (sky_on && P.flora == FLORA_CAVES) {
+        // The caves have no sun: only what gives light lights them. The
+        // slime itself stays lit (it is what the player reads), the ground
+        // and the crystals' faces by the crystals' charge and the trail.
+        let self_lit = smoothstep(0.004, 0.08, th_here);
+        let cl = cave_light(sky);
+        c = mix(lit_c * (CAVE_AMB + cl), lit_c * (0.75 + 0.25 * cl), self_lit) + m.glow;
+    }
     // The fire's body, at this pixel (`flame_body` of the B-spline heat):
     // worked out in `prep` per fine cell it stair-stepped at the owner's
     // zoom 24 (11-14 20:21Z). The heat comes with the plants' own reads.
@@ -5236,7 +5408,7 @@ fn terrain_over(c0: vec3<f32>, x: f32, y: f32) -> vec3<f32> {
     if (cov <= 0.0) { return c; }
     // The top: flat, beveled down to the edge within TER_BEVEL, the bevel
     // a little steeper the taller the terrain.
-    return mix(c, terrain_top(ta), cov);
+    return mix(c, cave_rock(terrain_top(ta), ta.p), cov);
 }
 
 // An absorbed walker (the engine's `ABSORB_BIT`, 11-14; art director:
@@ -5945,7 +6117,7 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
             let n = atomicExchange(&specks[y * P.stride + x], 0u);
             if (ta.cov >= 1.0) {
                 speck_gem = 1.0;
-                c = door_over(terrain_top(ta), fx, fy, false);
+                c = door_over(cave_rock(terrain_top(ta), ta.p), fx, fy, false);
                 // The specks' light needs the body count only where a
                 // walker is.
                 under_body = 0.0;

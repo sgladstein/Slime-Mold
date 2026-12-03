@@ -47,6 +47,26 @@ the cloud: looks only, no GPU timing.
   planet in ground the engine already plays. Big rock areas (the canyon's
   walls) read as one flat grey.
 
+## Built: each planet its own light (2026-12-03, while the pick was open)
+
+The first half of the recommended pick, on by default (`view.wgsl`
+`planet_sun`, `planet_sky`, `planet_rise`, `sky_prep`, `cave_rock`; turned on
+by `View::set_plants`, so the view's tests keep the old white sun). Each
+biome's sun and sky colours are divided by their luma, so the value order
+holds; on the slime 60% of the light's hue is taken out. Rock's long shadow
+(16 terrain reads 0.85 cells apart toward the sun) and, in the caves, the
+crystals' light by charge and the trail's glow (28 trail reads) are worked
+out once a whole cell in `prep` into a second plane of `tcell` (the buffer
+doubled: about 33 MB more at 4K); `shaded` reads it bilinear, 4 reads a
+pixel. Left out from the mock-up: the slime's own long shadow (it needs
+heights `prep` is still writing, so a pass of its own), and a lamp round the
+squad in the caves. Before and after, the same game each side:
+`built/` (stills at zoom 6 and 12, `raw/film_light_stills.sh`,
+`raw/light_pairs.py`; clips at zoom 6 and 12, `raw/film_light_clips.sh`,
+`raw/light_clips.py`). A greedy squad is lost in the caves by 9 s, before the
+landing card goes, so the clips use the idle squad from 12 s. Its 1070 cost
+is not measured (software Vulkan here).
+
 ## Ideas
 
 Ranked on the page: (1) each planet its own light with lit caves, and the
