@@ -12,6 +12,7 @@ sources:
   - Reports/formations-on-the-move-2026-11-28/README.md
   - Reports/free-camera-2026-11-15/README.md
   - Reports/guards-2026-11-15/README.md
+  - Reports/manual-aim-2026-12-03/README.md
   - Reports/map-sharing-2026-11-16/README.md
   - Reports/narrow-squads-2026-11-15/README.md
   - Reports/pathfinding-2026-11-20/README.md
@@ -93,6 +94,18 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   still puts every bullet on the cursor: spreading it over the slime round
   the cursor won at a body's edge but lost among loose walkers, so it was not
   kept ([dead ends](../../Reports/dead-ends.md)).
+- **Aimed fire has the edge, and heats up** (owner's card, 2026-12-03
+  22:09Z, "Edge on trigger + focus heat"). The controlled squad's 2x rate
+  and 1.4x strike (`LeadRules`) are for held fire; on auto it keeps a
+  quarter of that edge (`LeadRules::auto`). A volley held within 8 dish
+  cells of one spot heats to full in 5 s (`Game::focus_turn`): its shots
+  bore through up to 2 more slime (`Game::focus_pierce`) and strike up to
+  half as wide again; at full heat the guns jam for 3 s and fire nothing,
+  auto-fire included (`Game::jammed`). The squad's number reads "hot N%"
+  or "jammed". Before, the edge applied on auto too, so aiming bought
+  nothing; in his 12-03 logs he aimed 16 s of about 1,100
+  ([report](../../Reports/manual-aim-2026-12-03/README.md)). The bots let go
+  at 80% heat (`Game::cool`).
 - **Shots spread in time** (2026-11-28, the owner: "All soldier in a squad
   shouldn't fire exactly in sync"). Each soldier fires on its own clock, a
   held volley too: every wait is the gun's gap give or take a quarter

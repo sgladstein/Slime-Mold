@@ -2115,6 +2115,22 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         "fire" => {
             app.hud_event(HudEvent::Command { id: FIRE })?;
         }
+        // `aim:DX,DY` (12-03, aimed fire's heat): the commanded squad holds
+        // fire at that many dish cells off its middle, as the left button
+        // does; `aim:off` lets go.
+        s if s.starts_with("aim:") => {
+            let g = app.game.as_mut().unwrap();
+            let Some(q) = g.active else { return Ok(()) };
+            let at = if &s[4..] == "off" {
+                None
+            } else {
+                let m = g.middle(q).ok_or("aim: no squad")?;
+                let (dx, dy) = s[4..].split_once(',').and_then(|(a, b)| Some((a.parse::<f32>().ok()?, b.parse::<f32>().ok()?))).ok_or(format!("card={s}: aim:DX,DY or aim:off"))?;
+                let sc = g.world.scale();
+                Some((m.0 + dx * sc, m.1 + dy * sc))
+            };
+            g.apply(Cmd::Fire(q as u8, at));
+        }
         // Building select and repair (2026-11-28): Ctrl + click on the
         // newest building with the squad still commanded; that building
         // hurt to half; Alt held; the card's Repair.
@@ -2204,7 +2220,7 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN, queueN or commandN)")),
+        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, aim:DX,DY, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN, queueN or commandN)")),
     }
     println!("  card: {step}");
     Ok(())

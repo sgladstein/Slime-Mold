@@ -1180,8 +1180,24 @@ impl App {
                     // so "auto" told the player it could be commanded. Its
                     // plate says what it is, in the rescue's cream (11-28).
                     let dug = g.rescue.as_ref().is_some_and(|r| r.live() && g.members(q).iter().any(|&k| r.pinned(k)));
-                    let colour = if dug { slime_mould::world::ui::RESCUE } else if lit { [255, 255, 255, 255] } else { [200, 210, 220, 170] };
-                    let label = format!("{}{}", n + 1, if dug { " dug in" } else if lit { " *" } else if g.leads(q) { "" } else { " auto" });
+                    // Aimed fire's heat (`LeadRules`, owner 12-03): how hot
+                    // the volley is, and the guns jammed at full, so the jam
+                    // is never a surprise. The heat itself shows in the
+                    // shots, which bore through more slime as it rises.
+                    let (heat, jam) = (g.squads[q].heat, g.jammed(q));
+                    let hot = if jam { " jammed".to_string() } else if heat >= 0.05 { format!(" hot {:.0}%", heat * 100.0) } else { String::new() };
+                    let colour = if dug {
+                        slime_mould::world::ui::RESCUE
+                    } else if jam {
+                        [255, 110, 90, 255]
+                    } else if heat >= 0.05 {
+                        [255, (255.0 - 120.0 * heat) as u8, (255.0 - 200.0 * heat) as u8, 255]
+                    } else if lit {
+                        [255, 255, 255, 255]
+                    } else {
+                        [200, 210, 220, 170]
+                    };
+                    let label = format!("{}{}{hot}", n + 1, if dug { " dug in" } else if lit { " *" } else if g.leads(q) { "" } else { " auto" });
                     // Above its topmost soldier, so the soldiers' sprites
                     // don't cover the number (the longer "N auto" label of
                     // 11-15 showed only its tail over a spread squad). Over

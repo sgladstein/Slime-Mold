@@ -2099,6 +2099,9 @@ fn spread_shots_keep_the_rate_of_fire() {
     let count = |spread: f32| {
         let mut g = squads(5);
         g.rules.shot_spread = spread;
+        // The rate alone: two minutes on one spot would jam the guns
+        // (`LeadRules::focus_secs`, 12-03).
+        g.rules.lead.focus_secs = 0.0;
         for _ in 0..4 {
             g.apply(Cmd::Buy);
         }
@@ -2114,6 +2117,36 @@ fn spread_shots_keep_the_rate_of_fire() {
     let (step, spread) = (count(0.0), count(0.25));
     assert!(step > 100, "lockstep fired {step}");
     assert!((spread as f32 - step as f32).abs() <= 0.04 * step as f32, "spread {spread} shots against lockstep {step}");
+}
+
+/// A volley held on one spot jams the guns at full heat (`LeadRules`,
+/// 12-03): in a real game, shots stop for the jam, auto-fire too, then
+/// start again.
+#[test]
+fn a_jammed_squad_fires_nothing() {
+    let mut g = squads(5);
+    for _ in 0..4 {
+        g.apply(Cmd::Buy);
+    }
+    let m = g.middle(0).unwrap();
+    g.apply(Cmd::Fire(0, Some((m.0 + 10.0 * g.s(), m.1))));
+    let frames = |secs: f32, g: &Game<BigDish>| (secs * g.rules.tps as f32 / g.rules.frame_ticks as f32) as u32;
+    let mut shots = 0;
+    for _ in 0..frames(4.0, &g) {
+        g.step();
+        shots += g.last_shots.iter().filter(|s| s.fired && s.by.is_some()).count();
+    }
+    assert!(shots > 0 && !g.jammed(0), "fires before full heat: {shots}");
+    while !g.jammed(0) {
+        g.step();
+    }
+    g.apply(Cmd::Fire(0, None));
+    let mut jammed = 0;
+    while g.jammed(0) {
+        g.step();
+        jammed += g.last_shots.iter().filter(|s| s.fired && s.by.is_some()).count();
+    }
+    assert_eq!(jammed, 0, "a jammed squad fires nothing");
 }
 
 /// `Cmd::SplitOff` takes the `n` soldiers nearest the point (owner
@@ -2975,12 +3008,83 @@ fn heavier_shots_past_the_cap_fire_faster() {
     // This small world's scale is 1, not the run's 2: set its strike where
     // the run's controlled squad stands, right at the cap.
     g.rules.strike = squad::R_MAX / (g.s() * g.rules.lead.strike);
+    // Its whole edge while it holds fire (`LeadRules`, 12-03); its heat
+    // stays cold, as no step runs.
+    g.squads[0].fire = Some((1.0, 1.0));
     let (gap, r) = (g.shot_gap(0), g.strike_of(0));
     assert!((r - squad::R_MAX).abs() < 1e-3 && (g.strike_over(0) - 1.0).abs() < 1e-3, "the controlled squad strikes at the cap: {r}");
     g.rules.strike *= 1.2;
     assert!((g.strike_of(0) - squad::R_MAX).abs() < 1e-3, "still capped");
     assert!((g.strike_over(0) - 1.44).abs() < 1e-3, "{}", g.strike_over(0));
     assert!((g.shot_gap(0) as f32) < gap as f32 / 1.3, "a level fires faster: {} against {gap}", g.shot_gap(0));
+}
+
+/// **The edge rides the trigger** (owner 12-03, `LeadRules`): the
+/// controlled squad fires twice as often while it holds fire, and keeps
+/// only a quarter of that edge on auto-fire; a squad not led has none.
+#[test]
+fn the_lead_edge_rides_the_trigger() {
+    let mut g = small(1);
+    g.active = Some(0);
+    let auto = g.shot_gap_f(0);
+    g.squads[0].fire = Some((1.0, 1.0));
+    let held = g.shot_gap_f(0);
+    let want = g.rules.lead.rate / (1.0 + (g.rules.lead.rate - 1.0) * g.rules.lead.auto);
+    assert!((auto / held - want).abs() < 0.02, "held fire is {want}x the rate of auto: {auto} {held}");
+    assert!((g.edge(0, 1.4) - 1.4).abs() < 1e-6);
+    g.squads[0].fire = None;
+    assert!((g.edge(0, 1.4) - 1.1).abs() < 1e-6, "a quarter of the edge on auto");
+    g.active = None;
+    assert_eq!(g.edge(0, 2.0), 1.0, "not led: no edge");
+}
+
+/// **Focus heat** (owner 12-03, `LeadRules`): a volley held on one spot
+/// heats over `focus_secs`, its shots boring through more slime as it
+/// does, then jams the guns for `focus_jam` s; moving the aim off its
+/// spot starts again from a cooling heat.
+#[test]
+fn a_held_volley_heats_bores_and_jams() {
+    let mut g = small(1);
+    g.active = Some(0);
+    let lr = g.rules.lead;
+    let dt = 0.1;
+    let spot = (10.0, 10.0);
+    g.squads[0].fire = Some(spot);
+    g.focus_turn(dt);
+    assert_eq!((g.squads[0].heat, g.squads[0].focus), (0.0, Some(spot)), "the first step marks the spot");
+    assert_eq!(g.focus_pierce(0), 0);
+    let mut pierced = vec![];
+    let mut secs = 0.0;
+    while !g.jammed(0) {
+        g.focus_turn(dt);
+        secs += dt;
+        pierced.push(g.focus_pierce(0));
+        assert!(secs < lr.focus_secs + 1.0, "never jammed");
+    }
+    assert!((secs - lr.focus_secs).abs() < 2.0 * dt, "full heat in {secs} s");
+    assert_eq!(pierced.iter().copied().max(), Some(lr.focus_pierce as u8), "bores its most just before the jam");
+    assert!(pierced.windows(2).all(|w| w[0] <= w[1]), "boring grows with the heat");
+    // Jammed: nothing fires, held or not, for `focus_jam` s.
+    let mut jam = 0.0;
+    while g.jammed(0) {
+        g.focus_turn(dt);
+        jam += dt;
+    }
+    assert!((jam - lr.focus_jam).abs() < 2.0 * dt, "jammed {jam} s");
+    assert_eq!(g.squads[0].heat, 0.0, "cold after the jam");
+    // Wandering off the spot builds nothing.
+    let far = lr.focus_r * g.s() * 2.0;
+    for i in 0..30 {
+        g.squads[0].fire = Some((spot.0 + if i % 2 == 0 { far } else { 0.0 }, spot.1));
+        g.focus_turn(dt);
+    }
+    assert_eq!(g.squads[0].heat, 0.0, "an aim that moves about stays cold");
+    // Let go: it cools, and auto-fire bores nothing.
+    g.squads[0].heat = 0.9;
+    g.squads[0].fire = None;
+    assert_eq!(g.focus_pierce(0), 0);
+    g.focus_turn(1.0);
+    assert!((g.squads[0].heat - (0.9 - 1.0 / lr.focus_cool)).abs() < 1e-4, "cools {}", g.squads[0].heat);
 }
 
 /// Open ground `d` dish cells from squad 0's middle.

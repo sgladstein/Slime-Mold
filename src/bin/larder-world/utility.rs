@@ -310,7 +310,7 @@ pub(super) fn util_hand(g: &mut Game<GpuWorld>, spec: &str) {
     let hp = members.iter().map(|&i| g.soldiers[i].hp).sum::<f32>() / n as f32 / g.rules.hp.max(1.0);
     let bitten = members.iter().filter(|&&i| g.soldiers[i].touching > 0).count();
     let target = sense.ranked(m, range).into_iter().find(|&(a, d)| d <= range && sense.clear(g, m, a)).map(|(a, _)| a);
-    g.apply(Cmd::Fire(q as u8, target));
+    g.apply(Cmd::Fire(q as u8, g.cool(q, target)));
     let last = MEM.with_borrow(|mm| mm.last);
     let walk = (4.0 * range).max(1.0);
     let mut acts: Vec<(f32, Act)> = Vec::new();
