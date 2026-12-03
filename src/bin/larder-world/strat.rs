@@ -438,6 +438,14 @@ pub(super) struct Plan {
     /// 400, and forcing attack matched it; curve arms `press3` and
     /// `press10` attack less. 0: `EDGE`.
     pub press: f32,
+    /// **The flee map** (12-03, the RTS research's second idea, Brogue's
+    /// safety map; `edge::flee`): while kiting (`kite`, `fallkite`) the
+    /// squad steers down the walking distance from slime times minus
+    /// this, relaxed once more as a walk, instead of straight away from
+    /// the slime's middle in reach, which walks a squad into rock, water
+    /// or a corner with the slime behind it. Brogue's factor is 1.2. 0:
+    /// straight away, as before.
+    pub flee: f32,
     /// **The learned mover** (12-01, the choice hierarchy's level 3; Scott:
     /// learn the choices, not hand rules): every 10 s the main squad walks
     /// to the grid cell a model fitted on the move drill rates best, when it
@@ -566,6 +574,7 @@ impl Default for Plan {
             bunker: 0,
             fallkite: 0.0,
             press: 0.0,
+            flee: 0.0,
             mover: 0.0,
             choke: 0.0,
             jobs: 0,
@@ -600,7 +609,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 71] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "mover", "choke", "jobs", "stance", "spread", "clump"];
+    pub const DIALS: [&'static str; 72] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "mover", "choke", "jobs", "stance", "spread", "clump"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -663,6 +672,7 @@ impl Plan {
             "kite" => self.kite = num(v)?.clamp(0.0, 1.0),
             "fallkite" => self.fallkite = num(v)?.clamp(0.0, 1.0),
             "press" => self.press = num(v)?.max(0.0),
+            "flee" => self.flee = num(v)?.clamp(0.0, 10.0),
             "split" => self.split = whole(v)?.min(12),
             "group" => self.group = whole(v)?.clamp(1, 40),
             "want" => self.want = v.split('/').filter(|s| !s.is_empty()).map(String::from).collect(),
@@ -1172,9 +1182,16 @@ pub(super) fn between(g: &mut Game<GpuWorld>, refire: bool, kite: f32, mop: u32,
         if n > 30 {
             let (cx, cy) = (sx / n as f32, sy / n as f32);
             let d = dist((cx, cy), m).max(0.01);
-            g.apply(Cmd::Steer(q as u8, ((m.0 - cx) / d, (m.1 - cy) / d)));
-            if !was && std::env::var_os("STRAT_DBG").is_some() {
-                eprintln!("KITE t {:.1} away from {n} walkers within {kite:.2} of range", g.time());
+            let away = ((m.0 - cx) / d, (m.1 - cy) / d);
+            // Down the flee map (`Plan::flee`), else straight away.
+            let k = MEM.with_borrow(|mm| mm.plan.flee);
+            let t0 = std::time::Instant::now();
+            let down = (k > 0.0).then(|| edge::flee(g, &sense, m, range, k)).flatten();
+            let us = t0.elapsed().as_micros();
+            g.apply(Cmd::Steer(q as u8, down.unwrap_or(away)));
+            if std::env::var_os("STRAT_DBG").is_some() && (!was || k > 0.0) {
+                let how = down.map_or(String::new(), |v| format!(", down the flee map {:.0} deg off straight away ({us} us)", (v.0 * away.0 + v.1 * away.1).clamp(-1.0, 1.0).acos().to_degrees()));
+                eprintln!("KITE t {:.1} away from {n} walkers within {kite:.2} of range{how}", g.time());
             }
             KITING.with_borrow_mut(|k| *k = true);
         } else if was {

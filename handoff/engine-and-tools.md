@@ -414,6 +414,33 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   a ridge on the start row does no better than always harvest. Note
   `learn_moves.py`'s sign test printed p 1.000 past 63 moments (numpy
   int64 2 ** n); fixed.
+- **Dial tuning and the flee map** (12-03, after the RTS research Scott
+  asked for, doc https://claude.ai/artifact/5R1fTjgBy97opPzE8w5y5r: the
+  bots that do best learn a few numbers inside a fixed structure). Capped
+  curve 52ebcf8a (34 cells): main, `press3`, `press10` and `kite5` each won
+  4 (won or decided), squads lasted alike, and attacking less or kiting at
+  half a range left more slime (press3 15 cells to 4, p 0.02; kite5 19 to
+  8, p 0.05), so the plan stays; no arm won a step 7 or 8 (Sporer, armies
+  of 10-30, every fallen soldier bitten). A Lanchester threshold (kite when
+  slime near over squad strength passes a fitted line) on kite2 did no
+  better than always kiting. Paired-branch tuning:
+  `research/drills/tune_alts.py [N] [SEED]` writes a balanced random design
+  of dial sets for moves.sh's MOVES; `research/drills/tune_read.py DRILL
+  [W] [FLOOR]` scores each set against the plan at the same save on
+  soldiers saved by +W s and kills, fits each dial level's main effect
+  (resampled se) and ranks combinations above a kill floor. tune1 (27 sets
+  of kite, fallkite, edge, standoff, spread, stance; 72 saves of steps 5-8
+  seeds 31-33 Hard and Fair, 30 s) runs on the PC from 12-03 01:57Z, rows
+  drill-tune1-<sha>.txt on curve-out. `flee=K` (`edge::flee`, Brogue's
+  safety map): while kiting, the squad steers down minus K times the
+  walking distance from slime, relaxed once more as a walk round the
+  slime, in a window of 3 ranges, instead of straight away from the
+  slime's middle (which walks into rock or a dead end); off by default
+  until a drill and a curve say. Smoke (5:21 Hard 120 s save, lavapipe,
+  one branch each, 30 s): the steer ran 3-155 degrees off straight away,
+  0.33 ms a call (median, 0.8 most; 5 a second while kiting only); fall
+  back lost 186 hp plain and 239 with flee=1.2, kite=0.7 187 and 216,
+  kills 3,830 and 4,474, 6,477 and 7,183: one moment, so a drill decides.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
