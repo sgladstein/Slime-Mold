@@ -1512,6 +1512,9 @@ impl App {
                 let dug = g.rescue.as_ref().is_some_and(|r| r.live() && g.members(q).iter().any(|&k| r.pinned(k)));
                 let state = if dug {
                     "dug in".to_string()
+                } else if g.jammed(q) {
+                    // Full heat (`LeadRules`, 12-03): its guns fire nothing.
+                    "jammed".to_string()
                 } else if sq.fire.is_some() {
                     "firing".to_string()
                 } else if sq.heal {
