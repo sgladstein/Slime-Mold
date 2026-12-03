@@ -133,7 +133,11 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// the experiments tab to test. One is turning the smell feature on and
 /// another is quiet start (60 seconds)"), after a planet 2 where the slime
 /// came at his squad from the landing: `smell` and `quiet_start`.
-pub const MOST_OFF: usize = 7;
+///
+/// Eight on the owner's ask of 2026-12-03 22:05Z ("I would like to test
+/// out all three of your options to compare", of which way a steered
+/// formation faces): `steer_face`, its default the recommended one.
+pub const MOST_OFF: usize = 8;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -243,6 +247,16 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-12-03",
         sees: "For the first 60 seconds after landing the slime does not hunt your squad: no slime heads for you from across the map and no hunted wave gathers, so you have time to build; slime you walk into still bites",
         why_off: "The owner's ask to test it in play (12-03 05:11Z), after a planet 2 where he had no time to build pumps or defences before the slime arrived",
+    },
+    Switch {
+        key: "steer_face",
+        label: "Steered formation faces",
+        choices: &[Choice { name: "aim", keys: &[] }, Choice { name: "fixed", keys: &[("set:steer_face", "0")] }, Choice { name: "walk", keys: &[("set:steer_face", "2")] }],
+        default: "aim",
+        lane: Lane::Squad,
+        since: "2026-12-03",
+        sees: "While you steer with WASD, a blob or a line wheels round to face where you aim (aim), keeps the facing a drag or a send gave it (fixed, as before), or faces the way you walk and turns back once you let go (walk)",
+        why_off: "The owner's ask to compare all three in play (12-03 22:05Z); aim, the recommendation, is the default till he picks",
     },
 ];
 

@@ -2072,6 +2072,32 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             }
         }
         "release" => app.move_send(),
+        // `aim@DEG` (2026-12-03, a steered formation's facing): the cursor
+        // put 60 cells from the commanded squad's middle at DEG degrees (0
+        // east, 90 south), as the window's mouse would; it stays there.
+        s if s.starts_with("aim@") => {
+            let deg = s[4..].parse::<f32>().map_err(|_| format!("aim step {s}: want aim@DEG"))?;
+            let g = app.game.as_ref().unwrap();
+            let Some(m) = g.active.and_then(|q| g.middle(q)) else { return Ok(()) };
+            let sc = g.world.scale();
+            let at = (m.0 + 60.0 * sc * deg.to_radians().cos(), m.1 + 60.0 * sc * deg.to_radians().sin());
+            if let Some(sq) = app.sq.as_mut() {
+                sq.want = Some(at);
+            }
+        }
+        // `keyc`: a tap of C, the next shape (`squadmode::SHAPE`);
+        // `cwheelN`: C held and the wheel rolled N notches (negative
+        // closes in), then let go.
+        "keyc" => {
+            let _ = app.squad_key(super::squadmode::SHAPE, true, false, false);
+            let _ = app.squad_key(super::squadmode::SHAPE, false, false, false);
+        }
+        s if s.starts_with("cwheel") => {
+            let n = s[6..].parse::<i32>().map_err(|_| format!("cwheel step {s}: want cwheelN"))?;
+            let _ = app.squad_key(super::squadmode::SHAPE, true, false, false);
+            let _ = app.shape_wheel(n);
+            let _ = app.squad_key(super::squadmode::SHAPE, false, false, false);
+        }
         // `wasd:KEYS` (2026-12-03, WASD in tight places): the steering keys
         // held from now on, any of w a s d (none: all let go), sent as the
         // window sends them (`App::send_steer`).

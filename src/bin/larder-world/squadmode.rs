@@ -54,7 +54,7 @@
 //! Every action is a `Cmd`, so a squad round replays like any other.
 
 use super::*;
-use slime_mould::mould::larder_world::{Formation, MapBuild, NO_LINK, SPREADS, SPREAD_NAMES, SQUADS_MAX};
+use slime_mould::mould::larder_world::{Formation, MapBuild, NO_LINK, SPREADS, SPREAD_NAMES, SQUADS_MAX, STEER_FACE_AIM};
 use slime_mould::world::ui::{SquadPanel, SquadRow};
 use slime_mould::world::ui::key_name;
 
@@ -94,6 +94,23 @@ pub(super) const FORMATION: KeyCode = KeyCode::KeyT;
 /// brackets, as a brush's size in paint programs and in `larder-edit`.
 pub(super) const TIGHTER: KeyCode = KeyCode::BracketLeft;
 pub(super) const LOOSER: KeyCode = KeyCode::BracketRight;
+/// Shape and spread by the steering hand (owner's card 2026-12-03 22:06Z,
+/// "Add keys, keep the drag": "Should shape and spread be on keys you can
+/// reach while steering?"). A tap of C is the next shape (blob, line, ring;
+/// Shift + C the one before); C held while the wheel rolls spreads the
+/// squad out (up) or closes it in (down), `SHAPE_NOTCH` a notch, as Y held
+/// with the wheel picks a split. C was the one letter by WASD the squad
+/// mode's main card left free; on the Formation page it is still Line.
+pub(super) const SHAPE: KeyCode = KeyCode::KeyC;
+/// The spread's change a wheel notch with `SHAPE` held, as a factor.
+pub(super) const SHAPE_NOTCH: f32 = 1.15;
+/// The widest spread the wheel sets (a drag has no cap, 11-28 21:59Z).
+pub(super) const SHAPE_WIDEST: f32 = 5.0;
+/// How far the cursor turns round the steered squad before its new facing
+/// is sent (`SquadInput::aim`): the cosine, about 5 degrees.
+const FACE_SEND: f32 = 0.996;
+/// The shapes a tap of `SHAPE` goes through, in turn.
+pub(super) const SHAPES: [Formation; 3] = [Formation::Blob, Formation::Line, Formation::Ring];
 /// One key to go through the squads in turn, Shift for back (owner,
 /// 2026-11-19 16:55Z: "there should be a single button to cycle through
 /// squads"). The key left of 1, by the squads' own number keys: Tab was
@@ -142,6 +159,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
         ("Ctrl + right click".into(), "On a crystal: drain it (fast, then it is gone)".into()),
         ("Right click a half-built building".into(), "Back to building it (nothing paid again)".into()),
         (k(FORMATION), "Formation page: blob, ring or line (on the card)".into()),
+        (k(SHAPE), format!("Tap: the next shape (blob, line, ring; Shift + {0}: back). Hold {0} and roll the wheel: spread out or close in", k(SHAPE))),
         (format!("{}, {}", k(TIGHTER), k(LOOSER)), "The squad stands tighter, or looser (five steps)".into()),
         (k(HEAL_KEY), "Heal: the squad stops and heals for food, fast by a crystal you hold (on the card)".into()),
         ("Esc".into(), format!("On a card page: back to the main card; else let go of the squad (every squad runs on its own and {wasd} pans); Esc again: the menu")),
@@ -200,6 +218,14 @@ pub(super) struct SquadInput {
     /// off 1 or 2 or a 1/4 of the squad"): the step in `split_sizes` the
     /// wheel has picked, the half when Y went down. Letting go splits.
     split_hold: Option<usize>,
+    /// C is held (`SHAPE`), and whether the wheel rolled while it was:
+    /// then letting go does not change the shape.
+    shape_held: bool,
+    shape_wheeled: bool,
+    /// The way to the cursor last sent as the commanded squad's facing
+    /// (`SquadInput::aim`), while it is steered with `Rules::steer_face`
+    /// on aim.
+    faced: Option<(f32, f32)>,
     /// The move button held (`MoveDrag`).
     pub(super) drag: Option<MoveDrag>,
     /// The walking map to the held move's point, being built
@@ -428,6 +454,26 @@ impl SquadInput {
             self.fire_at = Some(at);
             g.apply(Cmd::Fire(q as u8, Some(at)));
         }
+        // Steered with its formation facing where it aims
+        // (`Rules::steer_face`, 2026-12-03): the way to the cursor, sent
+        // once it has turned `FACE_SEND` from the last sent, so a still
+        // mouse sends nothing and a moving one a few a second at most.
+        let steered = g.squads[q].steer != (0.0, 0.0);
+        if g.rules.steer_face != STEER_FACE_AIM || !steered {
+            self.faced = None;
+            return;
+        }
+        let Some(m) = g.middle(q) else { return };
+        let d = (at.0 - m.0, at.1 - m.1);
+        let l = d.0.hypot(d.1);
+        if l < 2.0 * sc {
+            return;
+        }
+        let d = (d.0 / l, d.1 / l);
+        if self.faced.is_none_or(|f| f.0 * d.0 + f.1 * d.1 < FACE_SEND) {
+            self.faced = Some(d);
+            g.apply(Cmd::Face(q as u8, at));
+        }
     }
 }
 
@@ -569,7 +615,25 @@ impl App {
             }
             return false;
         }
-        let ours = matches!(code, SPLIT | MERGE | HEAL_KEY | CYCLE | TIGHTER | LOOSER) || digit(code).is_some();
+        let ours = matches!(code, SPLIT | MERGE | HEAL_KEY | CYCLE | TIGHTER | LOOSER | SHAPE) || digit(code).is_some();
+        // C: held for the wheel's spread, a tap for the next shape on
+        // letting go (`SHAPE`).
+        if code == SHAPE {
+            if repeat {
+                return true;
+            }
+            let sq = self.sq.as_mut().unwrap();
+            if pressed {
+                (sq.shape_held, sq.shape_wheeled) = (true, false);
+                return true;
+            }
+            let tap = sq.shape_held && !sq.shape_wheeled;
+            (sq.shape_held, sq.shape_wheeled) = (false, false);
+            if tap {
+                self.shape_next(if self.shift { -1 } else { 1 });
+            }
+            return true;
+        }
         // Letting go of a held Y splits off the size picked (`split_hold`).
         if code == SPLIT && !pressed {
             self.split_release();
@@ -973,6 +1037,35 @@ impl App {
         let i = sq.split_hold.unwrap_or(0) as i32;
         sq.split_hold = Some((i + notches.signum()).clamp(0, last) as usize);
         true
+    }
+
+    /// The wheel while C is held (`SHAPE`): the commanded squad and those
+    /// commanded with it stand further apart (up) or closer (down), from
+    /// the tightest to `SHAPE_WIDEST`. True if it took the wheel.
+    pub(super) fn shape_wheel(&mut self, notches: i32) -> bool {
+        if notches == 0 || !self.sq.as_ref().is_some_and(|sq| sq.shape_held) {
+            return false;
+        }
+        self.sq.as_mut().unwrap().shape_wheeled = true;
+        let (Some(q), Some(g)) = (self.active(), self.game.as_mut()) else { return true };
+        let now = g.spread_own(q as usize);
+        let to = (now * SHAPE_NOTCH.powi(notches)).clamp(SPREADS[0], SHAPE_WIDEST);
+        for r in g.linked(q as usize) {
+            g.apply(Cmd::Spread(r as u8, to));
+        }
+        let f = g.squads[q as usize].formation;
+        let wide = if to <= SPREADS[0] + 0.01 { "tight".to_string() } else { format!("spread {to:.1}") };
+        self.hud.alert(&format!("Formation: {}, {wide}", f.name()), None, theme::TEXT);
+        true
+    }
+
+    /// A tap of C (`SHAPE`): the next shape in `SHAPES` (`step` 1), or the
+    /// one before (-1), for the commanded squad and those with it, at the
+    /// spread it stands at.
+    pub(super) fn shape_next(&mut self, step: i32) {
+        let Some(f) = self.active().and_then(|q| self.game.as_ref().map(|g| g.squads[q as usize].formation)) else { return };
+        let i = SHAPES.iter().position(|&s| s == f).map_or(0, |i| (i as i32 + step).rem_euclid(SHAPES.len() as i32) as usize);
+        self.squad_formation(Some(SHAPES[i]), None);
     }
 
     /// Ctrl + wheel in the squad mode: the next or last squad. (It was the
@@ -1457,6 +1550,7 @@ impl App {
         self.move_send();
         if let Some(sq) = self.sq.as_mut() {
             sq.keys = [false; 4];
+            (sq.shape_held, sq.shape_wheeled) = (false, false);
 
             let was = sq.firing;
             sq.firing = false;

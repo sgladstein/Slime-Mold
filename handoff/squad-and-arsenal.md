@@ -48,6 +48,19 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-12-03 22:05Z-23Z (same thread, formation review): Scott asked to
+  try all three steered facings, so `Rules::steer_face` (Experiments row
+  "Steered formation faces", aim default, walk, fixed) and
+  `Game::steer_face_turn` in `squads.rs`; the window's `SquadInput::aim`
+  now sends `Cmd::Face` while steered (it never sent it before, so a
+  commanded squad's `face` only came from moves). His card "Add keys,
+  keep the drag": C taps the shape, C + wheel spreads (`squadmode::SHAPE`,
+  `App::shape_wheel`, `App::shape_next`). Test
+  `a_steered_line_faces_by_the_steer_face_rule`. Shape-vs-fight
+  measurement on the gun range (planet 3, 24 soldiers) was too easy (no
+  damage taken); redo on a harder planet before final suggestions, which
+  wait on his answers to the direction card.
+
 - 2026-12-03 (thread "Stop squad fighting WASD in tight spaces"): a column
   steered back the way it came turns about (`Game::column_about` in
   `funnel.rs`, called from `squad_turn` for steered squads): tail becomes
