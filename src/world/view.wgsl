@@ -2864,8 +2864,10 @@ const BURY_HEAVE: f32 = 0.6;
 const BURY_CHURN: f32 = 0.3;
 // Which buried look (Scott 12-02 23:24Z, "give me a couple options"): 0
 // the low swell, 1 a tall ridge (`BURY_RIDGE`), 2 split ground round its
-// edge (`BURY_SPLIT`), 3 both.
-const BURY_STYLE: u32 = 0u;
+// edge (`BURY_SPLIT`), 3 both. He picked 3 on the card (12-03 01:02Z);
+// 0 read as a recolour, 1 alone as a soft bump, 2 alone as a ring with
+// nothing inside it.
+const BURY_STYLE: u32 = 3u;
 // How much bigger a boss's flung member draws at the top of its arc.
 const DROP_LIFT_SWELL: f32 = 0.8;
 const BURY_RIDGE: f32 = 6.0;
