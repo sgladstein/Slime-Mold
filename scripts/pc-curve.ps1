@@ -176,6 +176,10 @@ $ArmDials = @{
     "press3"    = "press=3"
     "press10"   = "press=10"
     "kite5"     = "kite=0.5"
+    # The bot thread (12-03): spread by need (`spread=1`). tune1 (52
+    # moments of steps 5-8, 26 dial sets, 30 s; research/drills/tune_read.py)
+    # gave it +0.12 soldiers kept a moment (se 0.06) at no cost in kills.
+    "spread1"   = "spread=1"
     # The springs lab (12-02): is the food-sized slime (#1052, K 1.5 in
     # #1055) why the bot got weaker between e871c8d3 and 8b88a6d6? The run
     # plan without the mover (as `main` from #1079 on), on the counted size
@@ -200,6 +204,22 @@ $ArmKeys = @{
     "hunger"  = "spring_hunger=1"
     "hunger1" = "spring_hunger=1 spring_auto=1"
 }
+# Arms that add dials only from one step on: STEP, then the dials. The
+# plan's stages are one a planet (`league::stage`, the last for every
+# planet after), so the arm's plan repeats the stage each earlier step
+# plays and adds the dials to a stage of its own for STEP and later.
+$ArmFrom = @{
+    # The bot thread (12-03): kiting on steps 7 and later only. tune1 (52
+    # moments, 30 s): on steps 7-8 the plan lost 5.85 soldiers in 30 s, and
+    # kiting at 0.9 / 0.7 of range kept 2.14 / 1.49 of them (se 0.62 /
+    # 0.64) for 22% / 19% of the kills; on steps 5-6 it kept little (0.03
+    # / 0.11). The 12-02 curve's kite7 (kiting everywhere) kept the squad
+    # on steps 7-8 twice as long (median 347 s against 163) with the slime
+    # left about the same (7 cells lower, 9 higher), while on steps 5-6 it
+    # left more slime.
+    "late9"     = @(7, "kite=0.9")
+    "late7"     = @(7, "kite=0.7")
+}
 # Arms that play a whole plan of their own in place of the plan file's.
 $ArmPlans = @{
     "old"     = "bot,want=torch.standard|rush,aim=6,cards=0"
@@ -209,7 +229,7 @@ $ArmPlans = @{
 }
 # 11-29: a clone left on an older commit ran its own older arm list and
 # refused a new arm, though -Commit named a build that had it.
-foreach ($a in $Arms) { if (-not $ArmDials.ContainsKey($a) -and -not $ArmPlans.ContainsKey($a)) { throw "no arm '$a': one of $((@($ArmDials.Keys) + @($ArmPlans.Keys)) -join ', '). The arms are this copy of the script's, read before -Commit is checked out: run the script from a checkout that has the arm (git -C $Tree fetch origin; git -C $Tree checkout --detach $Commit)" } }
+foreach ($a in $Arms) { if (-not $ArmDials.ContainsKey($a) -and -not $ArmPlans.ContainsKey($a) -and -not $ArmFrom.ContainsKey($a)) { throw "no arm '$a': one of $((@($ArmDials.Keys) + @($ArmPlans.Keys) + @($ArmFrom.Keys)) -join ', '). The arms are this copy of the script's, read before -Commit is checked out: run the script from a checkout that has the arm (git -C $Tree fetch origin; git -C $Tree checkout --detach $Commit)" } }
 
 if (-not (Test-Path $Tree)) {
     if ($DryRun) { "dry: git clone https://github.com/sgladstein/Slime-Mold $Tree" } else { git clone https://github.com/sgladstein/Slime-Mold $Tree }
@@ -230,6 +250,12 @@ $plan = (Get-Content (Join-Path $(if ($DryRun) { $Play } else { $Tree }) "script
 
 function PlanOf([string]$arm) {
     if ($ArmPlans.ContainsKey($arm)) { return $ArmPlans[$arm] }
+    if ($ArmFrom.ContainsKey($arm)) {
+        $from, $d = $ArmFrom[$arm]
+        $parts = @($plan -split '\|')
+        $stages = @(for ($i = 1; $i -lt $from; $i++) { $parts[[Math]::Min($i, $parts.Count) - 1] })
+        return (@($stages) + @("$($parts[-1]),$d")) -join '|'
+    }
     $d = $ArmDials[$arm]
     if (-not $d) { return $plan }
     return (($plan -split '\|') | ForEach-Object { "$_,$d" }) -join '|'

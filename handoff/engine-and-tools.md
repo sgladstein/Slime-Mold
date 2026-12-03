@@ -441,6 +441,24 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   0.33 ms a call (median, 0.8 most; 5 a second while kiting only); fall
   back lost 186 hp plain and 239 with flee=1.2, kite=0.7 187 and 216,
   kills 3,830 and 4,474, 6,477 and 7,183: one moment, so a drill decides.
+  **tune1** (ad18290b, curve-out obs/ad18290b-tune1/, 52 saves x 26 sets,
+  30 s, REPS 1): main effects on soldiers kept by +30 s (se) and kills:
+  kite 0.5 / 0.7 / 0.9 +0.48 (0.19) / +0.67 (0.33) / +0.88 (0.34) for
+  -4% / -8% / -21% kills; `stance=0` -0.76 (0.43), so the plan's stance
+  holds; `spread=1` +0.12 (0.06) at +1% kills; edge, standoff and
+  fallkite within noise. By step it splits: on steps 5-6 (plan 2.08 lost)
+  kiting keeps 0.03-0.26, on steps 7-8 (plan 5.85 lost) 0.81 / 1.49 /
+  2.14 for -9% / -19% / -22% kills, which fits the 12-02 curve (kite7 on
+  steps 7-8: median squad life 347 s against 163, slime left alike; on
+  5-6 more slime left). Curve arms `spread1` and `late9`/`late7`
+  (`$ArmFrom` in pc-curve.ps1: kiting at 0.9 / 0.7 from step 7 on, the
+  plan's stages repeated per step) are next.
+  **flee1** (1d9db2ad, curve-out obs/1d9db2ad-flee1/, 61 saves x 9 sets x
+  2 repeats, 30 s): the flee map buys nothing measurable (with kite=0.7:
+  +0.11 se 0.20 at K 1.2, +0.24 se 0.40 at K 2; falling back -0.06 se
+  0.24; kills alike); off, dead-ends entry. Its kite=0.7 against the plan
+  on steps 7-8 kept only +0.12 (se 0.11, 27 moments), against tune1's
+  +1.49 (se 0.64, 21 moments): the curve decides.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

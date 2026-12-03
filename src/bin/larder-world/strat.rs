@@ -444,7 +444,11 @@ pub(super) struct Plan {
     /// this, relaxed once more as a walk, instead of straight away from
     /// the slime's middle in reach, which walks a squad into rock, water
     /// or a corner with the slime behind it. Brogue's factor is 1.2. 0:
-    /// straight away, as before.
+    /// straight away, as before. Drill flee1 (1d9db2ad, 61 saves of steps
+    /// 5-8, 30 s, 2 repeats): with kiting at 0.7 it kept +0.11 (se 0.20)
+    /// soldiers at 1.2 and +0.24 (se 0.40) at 2, falling back -0.06 (se
+    /// 0.24): nothing measurable on these maps, so it stays off
+    /// (`Reports/dead-ends.md`).
     pub flee: f32,
     /// **The learned mover** (12-01, the choice hierarchy's level 3; Scott:
     /// learn the choices, not hand rules): every 10 s the main squad walks
