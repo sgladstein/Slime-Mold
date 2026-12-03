@@ -1,0 +1,12 @@
+log map=fork seed=1 when=2026-12-03T04:02:30Z build=4522:ced0641:2026-12-03 mode=squads gun=pierce+range+rate+ammo/plain/needle/3/69/183/174/39/2/100 switches=none keys=none
+map crystal=0 at=98,48 r=7.0 cells=135 charge=34560
+map larder=28,48 size=160x96 scale=2
+cmd t=0.0 stance 0 free
+cmd t=0.0 stance 1 free
+cmd t=0.0 stance 2 free
+cmd t=0.0 active 0
+cmd t=0.0 arm 0 rifle 1 24 1 0.5 1 10 4 1
+cmd t=0.0 auto 0
+near t=1 q=0 n=3 at=28,48 hp=70 order=hold stance=free face=1.00,0.00 aim=106,38 aimby=auto dest=none steer=0.00,0.00 moveby=auto cell=48 g=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,0,0,0,0,0,0,396,382,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+t=1 mould=1164 mass=1164 soldiers=3 squads=1 bank=100000 income=0 pumped=0 shots=13 killed=179 pumps=0 turrets=0 walls=0 other=0 charge=34560 took=0.500 stuck=0 p50=16.6 p95=21.2 ceiling=0 cap=0 landed=0 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=0 starved=0 withered=0 ready=0 specks=0
+frames px=3840x2004 detail=50 zoom=14.5 at=89,60 fast=0 n=109 step=0.2/2.2 hear=0.0/0.6 prep=0.7/2.0 wait=14.8/30.7 record=0.1/0.2 present=0.4/0.7

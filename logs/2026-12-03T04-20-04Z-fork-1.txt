@@ -1,0 +1,20 @@
+log map=fork seed=1 when=2026-12-03T04:20:04Z build=4522:ced0641:2026-12-03 mode=squads gun=split+ammo/dart/needle/2/71/259/182/67/3/65 switches=none keys=none
+map crystal=0 at=98,48 r=7.0 cells=135 charge=34560
+map larder=28,48 size=160x96 scale=2
+cmd t=0.0 stance 0 free
+cmd t=0.0 stance 1 free
+cmd t=0.0 stance 2 free
+cmd t=0.0 active 0
+cmd t=0.0 arm 0 rifle 1 24 1 0.5 1 10 4 1
+cmd t=0.0 design 0 sentry/1.00/1.00/0.50/1/1.00/1/3/6/1/1.00
+cmd t=0.0 auto 0
+cmd t=0.7 steer 0 0 1
+cmd t=0.7 steer 0 -1 1
+near t=1 q=0 n=3 at=26,50 hp=66 order=move stance=free face=1.00,0.00 aim=22,66 aimby=auto dest=none steer=-0.71,0.71 moveby=manual cell=24 g=0,0,0,0,0,0,0,0,0,2,4,12,9,5,0,0,7,14,34,33,47,0,0,5,23,54,47,65,0,0,10,42,47,55,56,0,0,1,0,3,0,1,0,0,0,0,0,0,0
+t=1 mould=1137 mass=1137 soldiers=3 squads=1 bank=100000 income=0 pumped=0 shots=7 killed=94 pumps=0 turrets=0 walls=0 other=0 charge=34560 took=0.500 stuck=0 p50=16.4 p95=16.6 ceiling=0 cap=0 landed=0 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=0 starved=0 withered=0 ready=0 specks=0
+frames px=3840x2004 detail=50 zoom=14.5 at=129,55 fast=0 n=80 step=0.2/2.2 hear=0.0/0.5 prep=0.8/1.5 wait=14.2/18.8 record=0.1/0.1 present=0.3/0.5
+cmd t=1.1 steer 0 0 1
+cmd t=1.4 steer 0 0 0
+near t=2 q=0 n=3 at=25,57 hp=64 order=move stance=free face=1.00,0.00 aim=14,42 aimby=auto dest=none steer=0.00,0.00 moveby=auto cell=24 g=0,0,0,0,0,0,0,0,0,1,7,34,13,34,0,0,0,19,19,32,30,0,0,4,18,23,39,37,0,0,5,18,32,23,46,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+t=2 mould=1052 mass=1052 soldiers=3 squads=1 bank=100000 income=0 pumped=0 shots=14 killed=192 pumps=0 turrets=0 walls=0 other=0 charge=34560 took=0.500 stuck=0 p50=16.4 p95=16.6 ceiling=0 cap=0 landed=0 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=0 starved=0 withered=0 ready=0 specks=0
+frames px=3840x2004 detail=50 zoom=14.5 at=129,55 fast=0 n=60 step=0.2/1.9 hear=0.0/0.0 prep=0.8/1.5 wait=14.7/15.3 record=0.1/0.1 present=0.3/0.4

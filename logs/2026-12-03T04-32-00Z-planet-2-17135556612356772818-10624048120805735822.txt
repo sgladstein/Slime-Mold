@@ -1,0 +1,1 @@
+log map=planet:2:17135556612356772818 seed=10624048120805735822 when=2026-12-03T04:32:00Z build=4522:ced0641:2026-12-03 mode=squads mission=Planet_2_of_12,_Yavor tier=sprawler planet=2 run=1796270867 gun=split+ammo/dart/needle/2/71/259/182/67/3/65 turrets=none bought=walls1 devices=none switches=none keys=none

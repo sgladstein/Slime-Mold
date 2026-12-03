@@ -1,0 +1,1 @@
+log map=fork seed=1 when=2026-12-03T04:03:02Z build=4522:ced0641:2026-12-03 mode=squads gun=pierce+range+rate+ammo/plain/needle/3/69/183/174/39/2/100 switches=none keys=none
