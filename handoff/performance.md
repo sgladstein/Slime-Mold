@@ -131,9 +131,15 @@ to the file's owner (mostly Engine and tools).
 - On the 1070 main 092961212 no longer repeats a bot game run to run
   (league `11:1:60:fair` three runs: killed 1063/1122/1093), where
   385bc656 and the 8a876089 drills did; the software GPU still repeats.
-  Engine is bisecting 8a876089..092961212 (12-02 22:10Z); #1115's and
-  #1124's GPU changes have no float atomics or order-dependent writes
-  found on reading.
+  Engine's bisect on the 1070 (curve-out
+  `reports/2026-12-02/repeat-1070-bisect*-cmd-out`, two runs a build):
+  every build to e2ddcf88 repeats (killed 1102, mould 129424); the first
+  that does not is 5a20ebf16 (#1122, the Herald's feeler), and with
+  `herald_feeler` returning None it repeats again. So the first rope lump
+  (`Lump::rope`, `rope_at`) a game puts on the GPU breaks repeats, and a
+  Siphon's tendril will too. Sent to the mini-boss behaviour thread
+  (owner) 12-03 00:30Z with a split test (the feeler as a plain disc at
+  the same aim); Engine runs the 1070 check on its candidates.
 - Small, not built: `grid_now` (larder_world.rs) read the whole of `occ`
   back 102 times in a 60 s planet 11 bot game on the 1070 (about 1 ms
   each): asks at a square that is not a multiple of the summed one move it
