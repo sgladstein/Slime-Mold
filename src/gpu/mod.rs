@@ -1972,9 +1972,12 @@ pub const NHGAIN: usize = 75;
 pub const NHGAINR: usize = 76;
 /// `pcopy` with fire on: the fire's copy only (`fire` copies the plants).
 pub const PCOPYF: usize = 77;
+/// A capped grow (12-03, `Engine::grow_lump` with a room): one workgroup,
+/// the nearest first, the same on every GPU.
+pub const LUMPGROW: usize = 78;
 /// Every entry point, in pipeline order.
-pub const PASSES: [&str; 78] = [
-    "sense", "walk", "trail", "scent", "histogram", "top", "draw", "jump", "land", "convert", "life", "breed", "born", "eat", "pilesum", "flow", "walls", "build", "evict", "settle", "unclaim", "shots", "strike", "cut", "smell", "units", "harvest", "rows", "fate", "fly", "alight", "hit", "kill", "shout", "esum", "egain", "count", "smell1", "units1", "harvest1", "tend", "ownclear", "owncount", "ngather", "nspread", "nab", "nba", "nhear", "capclear", "capcount", "gas", "calm", "gaslay", "gasp", "fling", "ripen", "dclear", "dcount", "baitlay", "plant", "fire", "pcopy", "firekill", "ignite", "lumpclear", "lumpsum", "lumpform", "mindlay", "readkill", "setclear", "setcount", "condense", "condlead", "rouse", "ngesum", "nhgain", "nhgainr", "pcopyf",
+pub const PASSES: [&str; 79] = [
+    "sense", "walk", "trail", "scent", "histogram", "top", "draw", "jump", "land", "convert", "life", "breed", "born", "eat", "pilesum", "flow", "walls", "build", "evict", "settle", "unclaim", "shots", "strike", "cut", "smell", "units", "harvest", "rows", "fate", "fly", "alight", "hit", "kill", "shout", "esum", "egain", "count", "smell1", "units1", "harvest1", "tend", "ownclear", "owncount", "ngather", "nspread", "nab", "nba", "nhear", "capclear", "capcount", "gas", "calm", "gaslay", "gasp", "fling", "ripen", "dclear", "dcount", "baitlay", "plant", "fire", "pcopy", "firekill", "ignite", "lumpclear", "lumpsum", "lumpform", "mindlay", "readkill", "setclear", "setcount", "condense", "condlead", "rouse", "ngesum", "nhgain", "nhgainr", "pcopyf", "lumpgrow",
 ];
 
 impl Shared {
@@ -4517,13 +4520,17 @@ impl Engine {
     /// Lump `b` takes in the ordinary walkers within `at` in no lump, its
     /// members kept (the CPU's `grow_lump`): `lumpform` with bit 8 of the
     /// lump word set. With `room`, at most that many join (the origin's
-    /// gather, 11-24): bit 9 set, the room in the dense header's free word
-    /// 0, each joiner taking one of it.
+    /// gather, 11-24), the nearest first: `lumpgrow`, one workgroup, the
+    /// room in the dense header's free word 0. (To 12-03 `lumpform` took
+    /// the room with a shared count, so which joined followed the GPU's
+    /// thread order and games on the GTX 1070 never repeated.)
     pub fn grow_lump(&self, shared: &Shared, b: usize, at: (u32, u32), room: Option<u32>) {
         assert!(b < crate::mould::big::LUMPS, "lump {b}");
-        let capped = if room.is_some() { 1 << 9 } else { 0 };
-        self.queue.write_buffer(&self.news, self.dense_at, &u32_bytes(&[room.unwrap_or(0), (b as u32 + 1) | 1 << 8 | capped, at.0, at.1]));
-        self.run(shared, &[(LUMPFORM, self.n.div_ceil(256))]);
+        self.queue.write_buffer(&self.news, self.dense_at, &u32_bytes(&[room.unwrap_or(0), (b as u32 + 1) | 1 << 8, at.0, at.1]));
+        match room {
+            Some(_) => self.run(shared, &[(LUMPGROW, 1)]),
+            None => self.run(shared, &[(LUMPFORM, self.n.div_ceil(256))]),
+        }
     }
 
     /// **Condenses the edge facing the squad** (2026-11-20, engine.wgsl's
