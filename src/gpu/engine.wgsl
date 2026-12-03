@@ -1476,9 +1476,10 @@ fn lump_flinch(here: u32) -> vec3<f32> {
 // A rope lump's nearest point to (x, y) (`Lump::ring` under 0): on the
 // line from its aim to the cell in its `spin` word's bits.
 fn rope_at(l: Lump, x: f32, y: f32) -> vec2<f32> {
-    let e = bitcast<u32>(l.spin);
+    // Its far end as a whole number x + 4096 y (`big::rope_end`).
+    let e = u32(max(l.spin, 0.0) + 0.5);
     let ax = f32(l.aim & 0xFFFFu) + 0.5; let ay = f32(l.aim >> 16u) + 0.5;
-    let ex = f32(e & 0xFFFFu) + 0.5; let ey = f32(e >> 16u) + 0.5;
+    let ex = f32(e % 4096u) + 0.5; let ey = f32(e / 4096u) + 0.5;
     let vx = ex - ax; let vy = ey - ay;
     let t = clamp(((x - ax) * vx + (y - ay) * vy) / max(vx * vx + vy * vy, 1.0e-3), 0.0, 1.0);
     return vec2<f32>(ax + t * vx, ay + t * vy);

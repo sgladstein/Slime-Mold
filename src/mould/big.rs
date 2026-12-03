@@ -196,7 +196,7 @@ impl Lump {
     /// A rope lump (`ring` under 0): `half` fine cells to each side of
     /// the line from `aim` to the fine cell `to` (x | y << 16).
     pub fn rope(self, half: f32, to: u32) -> Lump {
-        Lump { ring: -half.max(0.5), spin: f32::from_bits(to), ..self }
+        Lump { ring: -half.max(0.5), spin: rope_end(to), ..self }
     }
 
     /// The leash as both engines test it: a member at squared distance d2
@@ -223,6 +223,18 @@ impl Lump {
         self.pull != 0.0 || self.leash > 0.0 || self.haste > 0.0 || self.armour > 1 || self.bite > 0 || self.ring > 0.0
     }
 }
+
+/// A rope's far end (`Lump::rope`, cell `to` as `raid_cell` packs it, x
+/// | y << 16) as the whole number x + `ROPE_ROW` x y in `spin`: exact to
+/// 2^24, and a normal float. Its first cut kept the bits as they were
+/// (`f32::from_bits`), a denormal for y under 128; since it, bot games
+/// stopped repeating on the owner's GTX 1070 (Engine's bisect, 12-02:
+/// the Herald's feeler, the first rope in that game), and a GPU may flush
+/// a denormal it moves as a float.
+pub fn rope_end(to: u32) -> f32 {
+    ((to & 0xFFFF) + ROPE_ROW * (to >> 16)) as f32
+}
+pub const ROPE_ROW: u32 = 4096;
 /// A breakaway lands within this many dish cells of its crystal's centre.
 pub const ROAM_LAND: f32 = 3.0;
 /// A breakaway (`BigParams::roam`, a speck)
