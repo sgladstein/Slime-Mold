@@ -146,6 +146,20 @@ const PARAMS_BYTES: usize = 464;
 /// (1.5), the cast shadow (up to 1.8 toward the light) and the bilinear
 /// blend (1) all fit in 4.
 const MARGIN: u32 = 4;
+
+/// `prep`'s window along one axis: the first cell and the cells, for a
+/// camera at `at` showing `shown` cells, with `MARGIN` round them, cut to
+/// the world `world` cells long and a margin a cell wider (12-03). Zoomed
+/// out on a 4K screen the screen shows far more cells than the world
+/// has; the reads outside the window take its nearest cell
+/// (`view.wgsl`'s `ridx`), which off the map is rock like any.
+fn world_cut(at: f32, shown: u32, world: usize) -> (i32, u32) {
+    let m = MARGIN as i32;
+    let o = at.floor() as i32 - m;
+    let end = o + (shown + 2 * MARGIN + 2) as i32;
+    let (o, end) = (o.max(-m - 1), end.min(world as i32 + m + 1));
+    (o, (end - o).max(1) as u32)
+}
 /// The bindings after the first twenty, in `bind`'s order: 20 the lights,
 /// then 21-24 the crystals' live charge, their heat (`drain`), the terrain
 /// cells (`tcell`) and the crystal cells listed, and 25-26 the engine's two
@@ -1379,7 +1393,11 @@ impl View {
     fn grid(screen: (u32, u32), rscreen: (u32, u32)) -> (u32, u32) {
         // At zoom 6, 2 fine cells a cell: the screen over 3, and the
         // margin twice over (`fine_half` adds it once), with a cell's slop.
-        let need = |s: u32| s.div_ceil(3) + 2 * MARGIN + 4;
+        // At zoom 1, one: the screen's own size, as at 100% (since 12-03,
+        // when the shaded view went to the screen's zoom: the small
+        // picture at 25% and zoom 1 shows 4 cells a pixel), with the slop
+        // of the small picture's rounding up.
+        let need = |s: u32| (s.div_ceil(3) + 2 * MARGIN + 4).max(s + 4);
         (rscreen.0.max(need(screen.0)), rscreen.1.max(need(screen.1)))
     }
 
@@ -1523,16 +1541,25 @@ impl View {
         for v in [mm.0, mm.1, mm.2, mm.3, self.shade as u32, self.n_walk, self.lives as u32, self.body_density.to_bits()] {
             b.extend(v.to_le_bytes());
         }
-        // The shown cells and a margin: what `prep` works out.
-        let (ox, oy) = (cam.x.floor() as i32 - MARGIN as i32, cam.y.floor() as i32 - MARGIN as i32);
-        let zoom = cam.zoom.max(1.0);
+        // The shaded view (with `prep`) runs from the screen's own zoom 1
+        // up, the far view's cell means below it (`near`). It went by the
+        // small picture's zoom to 12-03, so at World detail 50% zoom 1 was
+        // the far view, its slime flat level colour (owner, 12-03: "the
+        // slime turns all yellow").
+        let near = zoom_full >= 1.0;
+        // The shown cells and a margin: what `prep` works out, cut to the
+        // world and a margin (`world_cut`): off the map every pixel is
+        // rock's top fading to the dark, which reads the nearest cell.
+        let zoom = cam.zoom.max(f);
         // The fine cells a cell from the screen's own zoom, not the small
         // picture's (4K thread, 11-24): at 50% and zoom 8, `fine` of 4
         // gave 1, and the slime's body drew in square blobs where 100%
         // drew it smooth (`fine`'s note). Costs `prep` up to 4 times its
         // cells below 100%, as it costs at 100%.
         let k = Self::fine(zoom_full.max(1.0));
-        let (rw, rh) = (((screen.0 as f32 / zoom).ceil() as u32 + 2 * MARGIN + 2) * k, ((screen.1 as f32 / zoom).ceil() as u32 + 2 * MARGIN + 2) * k);
+        let (ox, rw) = world_cut(cam.x, (screen.0 as f32 / zoom).ceil() as u32, self.world.0);
+        let (oy, rh) = world_cut(cam.y, (screen.1 as f32 / zoom).ceil() as u32, self.world.1);
+        let (rw, rh) = (rw * k, rh * k);
         b.extend(ox.to_le_bytes());
         b.extend(oy.to_le_bytes());
         b.extend(rw.to_le_bytes());
@@ -1614,13 +1641,13 @@ impl View {
         let (gx, gy) = (screen.0.div_ceil(16), screen.1.div_ceil(16));
         let (fx, fy) = (self.screen.0.div_ceil(16), self.screen.1.div_ceil(16));
         let mut passes: Vec<(usize, (u32, u32))> = Vec::new();
-        if self.shade && cam.zoom >= 1.0 {
+        if self.shade && near {
             enc.clear_buffer(&self.fgrid, 0, None);
         }
-        if self.shade && self.n_walk > 0 && cam.zoom >= 1.0 {
+        if self.shade && self.n_walk > 0 && near {
             passes.push((3, (self.n_walk.div_ceil(256), 1)));
         }
-        if self.shade && cam.zoom >= 1.0 {
+        if self.shade && near {
             passes.push((4, (rw.div_ceil(16), rh.div_ceil(16))));
         }
         if live > 0 && self.n_list > 0 {
@@ -1768,6 +1795,18 @@ impl Upscale {
 mod tests {
     use super::*;
 
+    /// `prep`'s window is the shown cells and a margin, cut to the world
+    /// and a margin a cell wider (12-03), never empty.
+    #[test]
+    fn the_prep_window_is_cut_to_the_world() {
+        // Inside: as before the cut.
+        assert_eq!(world_cut(100.4, 50, 800), (96, 50 + 2 * MARGIN + 2));
+        // A 4K screen at zoom 1 on an 800-cell world, from 1000 cells left.
+        assert_eq!(world_cut(-1000.0, 3840, 800), (-5, 800 + 10));
+        // Off the world whole: one cell.
+        assert_eq!(world_cut(2000.0, 10, 800).1, 1);
+    }
+
     /// Below 100% `prep` takes its fine cells a cell from the screen's own
     /// zoom (4K thread, 11-24), so its grids must hold the fine cells a
     /// full-size screen shows at every zoom `fine` gives 2 from (6 up),
@@ -1778,7 +1817,9 @@ mod tests {
             for pct in [100, 85, 75, 67, 60, 50, 40, 25] {
                 let r = View::reduced(screen, pct);
                 let g = View::grid(screen, r);
-                for zoom in [6.0f32, 7.5, 12.0, 24.0] {
+                // From zoom 1 since 12-03: the shaded view runs from the
+                // screen's zoom 1 at every step.
+                for zoom in [1.0f32, 1.25, 2.0, 3.0, 4.0, 6.0, 7.5, 12.0, 24.0] {
                     let k = View::fine(zoom);
                     // As `record_with`: the small picture over its zoom.
                     let zs = zoom * pct as f32 / 100.0;
