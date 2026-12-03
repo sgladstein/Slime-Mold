@@ -48,6 +48,20 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-12-03 22:05Z-23Z (same thread, formation review): Scott asked to
+  try all three steered facings, so `Rules::steer_face` (Experiments row
+  "Steered formation faces", aim default, walk, fixed) and
+  `Game::steer_face_turn` in `squads.rs`; the window's `SquadInput::aim`
+  now sends `Cmd::Face` while steered (it never sent it before, so a
+  commanded squad's `face` only came from moves). His card "Add keys,
+  keep the drag": C taps the shape, C + wheel spreads (`squadmode::SHAPE`,
+  `App::shape_wheel`, `App::shape_next`). Test
+  `a_steered_line_faces_by_the_steer_face_rule`. Shape-vs-fight
+  measurement on the gun range (planet 3, 24 soldiers) was too easy (no
+  damage taken). Round two (planet 8, 12 standing, 14 paired seeds):
+  one-side charge, tight blob best, wide blob/ring and both lines lose
+  everyone or leave far more slime; landed inside the slime, all shapes
+  equal. Final suggestions wait on his answer to the direction card.
 - 2026-12-03 (thread "Make manual aiming worth using"): Scott picked
   "Edge on trigger + focus heat" from the review doc
   https://claude.ai/artifact/Qz32uRx1it5dVnui1PGeYo. `LeadRules` gained
