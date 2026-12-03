@@ -22,6 +22,7 @@
 use super::*;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
+use std::f32::consts::SQRT_2;
 
 /// Walkers a square holds to count as slime here (the aim's floor).
 const SLIME: u32 = 8;
@@ -191,6 +192,115 @@ fn ground(g: &Game<GpuWorld>, s: &Sense) -> std::rc::Rc<Vec<bool>> {
     })
 }
 
+/// The flee map's window round the squad, in ranges (`flee`).
+const FLEE_WINDOW: f32 = 3.0;
+
+/// **The flee map** (`Plan::flee`, 12-03, the RTS research's second idea,
+/// Brogue's safety map). Kiting steered straight away from the middle of
+/// the slime in reach (`between`), which walks a squad into rock, water or
+/// a corner with the slime behind it. Here, in a window of [`FLEE_WINDOW`]
+/// ranges round the squad: the walking distance on ground from the
+/// nearest slime square (8-way, a diagonal 1.41), times minus `k`, then
+/// relaxed once more as a walk (a square is worth at most its
+/// neighbour's plus the step to it), so low ground is not just far from
+/// slime now but leads somewhere with room to keep going: a dead end's
+/// far wall is only as low as the way out lets it be. Brogue's `k` is 1.2
+/// (above 1, a square past the slime can be lower than one behind the
+/// squad, so the squad slips round the slime's side where the way back is
+/// shut, without walking through it). Gives the unit step toward the
+/// lowest square next to the squad's, None when no slime is in the window
+/// or no neighbour is lower.
+pub(super) fn flee(g: &Game<GpuWorld>, s: &Sense, m: (f32, f32), range: f32, k: f32) -> Option<(f32, f32)> {
+    if s.grid.is_empty() || s.gw == 0 || k.is_nan() || k <= 0.0 {
+        return None;
+    }
+    let gw = s.gw as isize;
+    let gh = (s.grid.len() / s.gw) as isize;
+    let bin = s.bin as f32;
+    let (mx, my) = ((m.0 / bin).floor() as isize, (m.1 / bin).floor() as isize);
+    if mx < 0 || my < 0 || mx >= gw || my >= gh {
+        return None;
+    }
+    let r = (FLEE_WINDOW * range / bin).ceil().max(2.0) as isize;
+    let (x0, y0, x1, y1) = ((mx - r).max(0), (my - r).max(0), (mx + r).min(gw - 1), (my + r).min(gh - 1));
+    let (ww, wh) = ((x1 - x0 + 1) as usize, (y1 - y0 + 1) as usize);
+    let open = ground(g, s);
+    let whole = |l: usize| ((y0 + (l / ww) as isize) * gw + x0 + (l % ww) as isize) as usize;
+    let slime: Vec<bool> = (0..ww * wh).map(|l| s.grid[whole(l)] >= SLIME).collect();
+    let ground: Vec<bool> = (0..ww * wh).map(|l| open[whole(l)]).collect();
+    let here = ((my - y0) as usize) * ww + (mx - x0) as usize;
+    let best = flee_step(&slime, &ground, ww, wh, k, here)?;
+    let to = s.centre(whole(best));
+    let len = dist(to, m).max(0.01);
+    Some(((to.0 - m.0) / len, (to.1 - m.1) / len))
+}
+
+/// The square next to `here` lowest on the flee map of a `ww` x `wh`
+/// window (`flee`), if lower than `here`'s own.
+fn flee_step(slime: &[bool], ground: &[bool], ww: usize, wh: usize, k: f32, here: usize) -> Option<usize> {
+    let f = flee_map(slime, ground, ww, wh, k)?;
+    let (best, v) = steps(here, ww, wh).filter(|&(j, _)| f[j].is_finite()).map(|(j, _)| (j, f[j])).min_by(|a, b| a.1.total_cmp(&b.1))?;
+    (v < f[here] - 1e-3).then_some(best)
+}
+
+/// The eight squares round `l` in a `ww` x `wh` window, each with its
+/// step's length.
+fn steps(l: usize, ww: usize, wh: usize) -> impl Iterator<Item = (usize, f32)> {
+    let (x, y) = ((l % ww) as isize, (l / ww) as isize);
+    [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0), (-1, -1, SQRT_2), (1, -1, SQRT_2), (-1, 1, SQRT_2), (1, 1, SQRT_2)].into_iter().filter_map(move |(dx, dy, c)| {
+        let (nx, ny) = (x + dx, y + dy);
+        (nx >= 0 && ny >= 0 && (nx as usize) < ww && (ny as usize) < wh).then_some((ny as usize * ww + nx as usize, c))
+    })
+}
+
+/// The flee map itself (`flee`): None with no slime in the window.
+fn flee_map(slime: &[bool], ground: &[bool], ww: usize, wh: usize, k: f32) -> Option<Vec<f32>> {
+    // Keys for the heap: a value in sixty-fourths of a square, shifted
+    // above zero by `base`.
+    let key = |v: f32, base: f32| ((v + base) * 64.0).round().max(0.0) as u64;
+    // Walking distance from slime.
+    let n = ww * wh;
+    let mut d = vec![f32::INFINITY; n];
+    let mut heap = BinaryHeap::new();
+    for l in (0..n).filter(|&l| slime[l]) {
+        d[l] = 0.0;
+        heap.push(Reverse((0u64, l)));
+    }
+    if heap.is_empty() {
+        return None;
+    }
+    while let Some(Reverse((kv, l))) = heap.pop() {
+        if kv > key(d[l], 0.0) {
+            continue;
+        }
+        for (j, c) in steps(l, ww, wh) {
+            if ground[j] && d[l] + c < d[j] {
+                d[j] = d[l] + c;
+                heap.push(Reverse((key(d[j], 0.0), j)));
+            }
+        }
+    }
+    // Minus k times it (ground no slime reaches is the farthest seen, plus
+    // a square), relaxed as a walk round the slime, never through it: a
+    // slime square is shut, as rock is.
+    let far = d.iter().copied().filter(|x| x.is_finite()).fold(0.0f32, f32::max) + 1.0;
+    let base = k * far + 1.0;
+    let mut f: Vec<f32> = (0..n).map(|l| if ground[l] && !slime[l] { -k * d[l].min(far) } else { f32::INFINITY }).collect();
+    let mut heap: BinaryHeap<_> = (0..n).filter(|&l| f[l].is_finite()).map(|l| Reverse((key(f[l], base), l))).collect();
+    while let Some(Reverse((kv, l))) = heap.pop() {
+        if kv > key(f[l], base) {
+            continue;
+        }
+        for (j, c) in steps(l, ww, wh) {
+            if f[j].is_finite() && f[l] + c < f[j] {
+                f[j] = f[l] + c;
+                heap.push(Reverse((key(f[j], base), j)));
+            }
+        }
+    }
+    Some(f)
+}
+
 /// **The front** (`Plan::front`, 11-30, the owner's notes on the films:
 /// "They are not going to one area and killing off the slime and slowly
 /// moving forward ... they are not trying to capture more crystals"; and
@@ -285,4 +395,47 @@ fn around(i: usize, gw: usize, gh: usize) -> impl Iterator<Item = usize> {
         let (nx, ny) = (x + dx, y + dy);
         (nx >= 0 && ny >= 0 && (nx as usize) < gw && (ny as usize) < gh).then(|| ny as usize * gw + nx as usize)
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A squad in a corridor with slime behind it: straight on, the
+    /// corridor ends two squares later; a door beside the squad opens on a
+    /// wide room. Plain distance from slime goes on down the corridor (the
+    /// next square is 4 from slime, the door 3.4); the flee map takes the
+    /// door, because the room behind it leads farther.
+    #[test]
+    fn the_flee_map_leaves_a_dead_end_for_the_open_room() {
+        let (ww, wh) = (18, 6);
+        let at = |x: usize, y: usize| y * ww + x;
+        let mut ground = vec![false; ww * wh];
+        let mut slime = vec![false; ww * wh];
+        for x in 0..=6 {
+            ground[at(x, 5)] = true;
+        }
+        ground[at(4, 4)] = true;
+        for y in 0..=3 {
+            for x in 2..ww {
+                ground[at(x, y)] = true;
+            }
+        }
+        slime[at(0, 5)] = true;
+        slime[at(1, 5)] = true;
+        assert_eq!(flee_step(&slime, &ground, ww, wh, 1.2, at(4, 5)), Some(at(4, 4)));
+        // No slime in the window: no step.
+        assert_eq!(flee_step(&vec![false; ww * wh], &ground, ww, wh, 1.2, at(4, 5)), None);
+    }
+
+    /// On open ground with slime along one side, the squad steps straight
+    /// away from it.
+    #[test]
+    fn the_flee_map_on_open_ground_steps_away() {
+        let (ww, wh) = (10, 10);
+        let ground = vec![true; ww * wh];
+        let slime: Vec<bool> = (0..ww * wh).map(|l| l % ww == 0).collect();
+        let step = flee_step(&slime, &ground, ww, wh, 1.2, 5 * ww + 5).expect("a step");
+        assert_eq!(step % ww, 6);
+    }
 }
