@@ -2072,6 +2072,16 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             }
         }
         "release" => app.move_send(),
+        // `wasd:KEYS` (2026-12-03, WASD in tight places): the steering keys
+        // held from now on, any of w a s d (none: all let go), sent as the
+        // window sends them (`App::send_steer`).
+        s if s.starts_with("wasd:") => {
+            if let Some(sq) = app.sq.as_mut() {
+                let k = &s[5..];
+                sq.keys = [k.contains('w'), k.contains('a'), k.contains('s'), k.contains('d')];
+            }
+            app.send_steer();
+        }
         // `pair`: the commanded squad split in two at its middle, the halves
         // linked and commanded as one, each in the formation it had (a film
         // of several lines sharing one dragged front, review 2026-11-30).

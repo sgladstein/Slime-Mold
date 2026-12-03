@@ -48,6 +48,16 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-12-03 (thread "Stop squad fighting WASD in tight spaces"): a column
+  steered back the way it came turns about (`Game::column_about` in
+  `funnel.rs`, called from `squad_turn` for steered squads): tail becomes
+  head, the trail is walked backwards. Probes `probe_steer_tight` and
+  `probe_steer_crystal` (`narrow_tests.rs`, `steer_segments`,
+  `crystal_gap_map`); film step `wasd:KEYS` in `headless.rs`; test
+  `a_column_steered_back_turns_about`. Scott's 12-03 play logs: 835 WASD
+  key changes against 82 right-click sends and about 13 formation drags,
+  so steering is how he moves; a broader formation review is open in the
+  same thread.
 - 2026-11-30 22:35Z: wall selection outline is `draw::wall_outline` (capsule,
   door square) and `nearest_building` picks on the wall's line; both had
   kept Thicken's home-side band (11-16 to 11-28).

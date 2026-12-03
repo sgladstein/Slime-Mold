@@ -155,6 +155,8 @@ fn save_gap_maps() {
     for (name, m, _) in gaps() {
         m.save(&dir, name).unwrap();
     }
+    // The way between a home crystal and a wall (`probe_steer_crystal`).
+    crystal_gap_map(8.0, 10.0).save(&dir, "crystalgap8").unwrap();
 }
 
 /// Worst knot at the gap: the most other soldiers within one gap of any
@@ -368,4 +370,174 @@ fn time_funnel() {
         }
         println!("funnel={funnel} squad_turn mean {:.1} us over {n} steps ({on} funnelling)", t / n as f64 * 1e6);
     }
+}
+
+/// WASD in tight places (owner, 2026-12-03 19:59Z: "sometimes when moving
+/// the squad (using WASD) in a tight area, it feels like the movement is
+/// fighting against my controls"; 20:16Z: "mostly when going into the area
+/// with the slime primary/starting crystal with a wider formation and then
+/// moving between the wall and crystal"). Squad 0 of `n` at exact spread
+/// `x` is first sent to `start` (30 s, unrecorded), then steered by `keys`
+/// (game seconds from then, a direction; (0, 0) lets go) to `end`. For
+/// each key held: how soon the squad's middle walks at 0.4 of a soldier's
+/// speed the way pressed (`react`, None if never), its mean speed that
+/// way over a soldier's (`pace`), and the share of member-steps walking
+/// against the key, back along it faster than a quarter of a full step
+/// (`against`); and the share of steps in a column.
+pub(super) fn steer_segments(m: &map::Map, seed: u64, n: usize, x: f32, start: (f32, f32), keys: &[(f32, (f32, f32))], end: f32) -> (Vec<(Option<f32>, f32, f32)>, f32) {
+    let mut g = super::move_tests::move_game(m, seed, n);
+    let sc = g.s();
+    g.apply(Cmd::Spread(0, x));
+    g.apply(Cmd::SquadOrder(0, Order::Move(start.0 * sc, start.1 * sc)));
+    let dt = g.rules.frame_ticks as f32 / g.rules.tps as f32;
+    for _ in 0..(30.0 / dt) as usize {
+        g.step();
+    }
+    let mem = g.members(0);
+    let full = g.rules.speed * sc * dt;
+    let pos = |g: &Game<BigDish>| mem.iter().map(|&k| (g.soldiers[k].x, g.soldiers[k].y)).collect::<Vec<_>>();
+    let mid = |p: &[(f32, f32)]| {
+        let s = p.iter().fold((0.0, 0.0), |a, q| (a.0 + q.0, a.1 + q.1));
+        (s.0 / p.len() as f32, s.1 / p.len() as f32)
+    };
+    let mut prev = pos(&g);
+    let mut out = Vec::new();
+    let steps = (end / dt) as usize;
+    let mut col = 0;
+    // (key, react, pace sum, against, member-steps, steps)
+    let mut seg: Option<(usize, Option<f32>, f32, f32, f32, f32)> = None;
+    let mut ki = 0;
+    for i in 0..=steps {
+        let t = i as f32 * dt;
+        if ki < keys.len() && keys[ki].0 <= t + 1e-4 || i == steps {
+            if let Some((j, react, pace, against, cnt, ns)) = seg.take() {
+                if keys[j].1 != (0.0, 0.0) {
+                    out.push((react, pace / ns.max(1.0), against / cnt.max(1.0)));
+                }
+            }
+            if i == steps {
+                break;
+            }
+            g.apply(Cmd::Steer(0, keys[ki].1));
+            seg = Some((ki, None, 0.0, 0.0, 0.0, 0.0));
+            ki += 1;
+        }
+        g.step();
+        col += g.columns[0].on as usize;
+        let now = pos(&g);
+        if let Some((j, react, pace, against, cnt, ns)) = seg.as_mut() {
+            let d = keys[*j].1;
+            let l = d.0.hypot(d.1).max(1e-6);
+            let d = (d.0 / l, d.1 / l);
+            let (m0, m1) = (mid(&prev), mid(&now));
+            let v = ((m1.0 - m0.0) * d.0 + (m1.1 - m0.1) * d.1) / full;
+            if react.is_none() && v >= 0.4 {
+                *react = Some(t + dt - keys[*j].0);
+            }
+            *pace += v;
+            *ns += 1.0;
+            for (a, b) in prev.iter().zip(&now) {
+                *against += ((((b.0 - a.0) * d.0 + (b.1 - a.1) * d.1) / full) < -0.25) as u32 as f32;
+                *cnt += 1.0;
+            }
+        }
+        prev = now;
+    }
+    (out, col as f32 / steps as f32)
+}
+
+/// A map with rock north of dish y 96 and one crystal of radius `r` dish
+/// cells whose rim is `gap` dish cells south of the rock at dish x 140:
+/// the way between a nest's home crystal and its bowl's wall. The slime's
+/// nest is moved far off (dish 240, 150), so nothing fights.
+pub(super) fn crystal_gap_map(gap: f32, r: f32) -> map::Map {
+    let mut m = map::river(false, false);
+    let k = map::MAP_SCALE;
+    for y in 0..m.h {
+        for x in 0..m.w {
+            let dy = (y as f32 + 0.5) / k;
+            m.ground[y * m.w + x] = if dy < 96.0 { map::G_ROCK } else { 0 };
+        }
+    }
+    m.items.crystals = vec![
+        map::Crystal { x: 140.0 * k, y: (96.0 + gap + r) * k, r: r * k, charge: 512.0 },
+        map::Crystal { x: 240.0 * k, y: 150.0 * k, r: 8.0 * k, charge: 384.0 },
+    ];
+    m.items.moulds = vec![(240.0 * k, 150.0 * k)];
+    m
+}
+
+fn steer_probe_print(label: &str, maps: &[(String, map::Map, (f32, f32))], keys: &[(f32, (f32, f32))], end: f32) {
+    let env = |k: &str, d: &str| std::env::var(k).unwrap_or(d.into());
+    let list = |s: String| s.split(',').map(|x| x.parse::<f32>().unwrap()).collect::<Vec<_>>();
+    let ns = list(env("STEER_NS", "8,16,24"));
+    let spreads = list(env("STEER_SPREADS", "1,2.4"));
+    let seeds = list(env("STEER_SEEDS", "1,2"));
+    let mut tot = std::collections::BTreeMap::<String, (f32, f32, f32, f32, f32)>::new();
+    for (name, m, start) in maps {
+        for &n in &ns {
+            for &x in &spreads {
+                for &seed in &seeds {
+                    let (segs, col) = steer_segments(m, seed as u64, n as usize, x, *start, keys, end);
+                    let mut row = format!("{label} {name} n={n:>2} x={x} s={seed}:");
+                    for (j, (r, p, a)) in segs.iter().enumerate() {
+                        row += &format!(" [{j}] r={} p={p:.2} a={a:.2}", r.map_or(" -- ".into(), |r| format!("{r:.2}")));
+                        let e = tot.entry(format!("{name} x={x}")).or_default();
+                        e.0 += r.unwrap_or(2.0);
+                        e.1 += p;
+                        e.2 += a;
+                        e.3 += 1.0;
+                        e.4 += r.is_none() as u32 as f32;
+                    }
+                    println!("{row} col={col:.2}");
+                }
+            }
+        }
+    }
+    for (k, v) in tot {
+        println!("TOTAL {label} {k} react={:.2} pace={:.2} against={:.3} never={}", v.0 / v.3, v.1 / v.3, v.2 / v.3, v.4);
+    }
+}
+
+/// Corridors (`STEER_MAP` widths, 0 for open ground): steered east, west,
+/// east, north into its wall, north-east, east, let go.
+#[test]
+#[ignore]
+fn probe_steer_tight() {
+    let widths: Vec<f32> = std::env::var("STEER_MAP").unwrap_or("0,6,10".into()).split(',').map(|x| x.parse().unwrap()).collect();
+    let maps: Vec<_> = widths.iter().map(|&w| (format!("w={w:>2}"), if w == 0.0 { door_map(0.0, 0.0, 0.0) } else { door_map(w, 30.0, 114.0) }, if w == 0.0 { (100.0, 114.0) } else { (132.0, 114.0) })).collect();
+    const R: f32 = std::f32::consts::FRAC_1_SQRT_2;
+    let keys = [(0.0, (1.0, 0.0)), (3.0, (-1.0, 0.0)), (6.0, (1.0, 0.0)), (8.0, (0.0, -1.0)), (9.5, (R, -R)), (11.0, (1.0, 0.0)), (13.0, (0.0, 0.0))];
+    steer_probe_print("corridor", &maps, &keys, 16.0);
+}
+
+/// Between a crystal and a wall (`crystal_gap_map`, `STEER_GAPS` dish
+/// cells, default 8 and 14; radius 10): from the gap's west mouth steered
+/// east through it, west, east, south-east into the crystal, north-east
+/// into the wall, east, let go.
+#[test]
+#[ignore]
+fn probe_steer_crystal() {
+    let gaps: Vec<f32> = std::env::var("STEER_GAPS").unwrap_or("8,14".into()).split(',').map(|x| x.parse().unwrap()).collect();
+    let maps: Vec<_> = gaps.iter().map(|&g| (format!("gap={g:>2}"), crystal_gap_map(g, 10.0), (118.0, 96.0 + g / 2.0))).collect();
+    const R: f32 = std::f32::consts::FRAC_1_SQRT_2;
+    let keys = [(0.0, (1.0, 0.0)), (3.0, (-1.0, 0.0)), (5.0, (1.0, 0.0)), (7.0, (R, R)), (8.5, (R, -R)), (10.0, (1.0, 0.0)), (12.0, (0.0, 0.0))];
+    steer_probe_print("crystal", &maps, &keys, 15.0);
+}
+
+/// **Steered back between a crystal and a wall, a wide squad turns at
+/// once** (owner, 2026-12-03 20:16Z: "moving between the wall and
+/// crystal"). 24 soldiers at spread 2.4 in the 8-cell way between a home
+/// crystal and rock walk it as a column; steered back, the column turns
+/// about (`Game::column_about`). Before, the anchor walked back through
+/// its own column while the members ahead of it walked the other way: the
+/// squad went backwards (-0.2 of a soldier's speed), 40% of member steps
+/// against the key, and never walked the new way in 2 s. Now 0.33 s, 0.8.
+#[test]
+fn a_column_steered_back_turns_about() {
+    let keys = [(0.0, (1.0, 0.0)), (3.0, (-1.0, 0.0)), (5.0, (0.0, 0.0))];
+    let (segs, col) = steer_segments(&crystal_gap_map(8.0, 10.0), 1, 24, 2.4, (118.0, 100.0), &keys, 6.0);
+    assert!(col > 0.2, "walked the gap as a column: {col}");
+    let (react, pace, against) = segs[1];
+    assert!(react.is_some_and(|r| r < 0.6) && pace > 0.5 && against < 0.1, "{segs:?}");
 }

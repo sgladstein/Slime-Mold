@@ -2,7 +2,7 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
@@ -18,6 +18,7 @@ sources:
   - Reports/soldier-cap-2026-11-16/README.md
   - Reports/squad-mode-2026-11-14/README.md
   - Reports/squad-movement-2026-11-16/README.md
+  - Reports/wasd-tight-2026-12-03/README.md
 code:
   - Cmd::FormFace
   - Cmd::Spread
@@ -25,6 +26,7 @@ code:
   - Formation::Line
   - Formation::Ring
   - Game::clear_of_gap
+  - Game::column_about
   - Game::demolish
   - Game::drawn_between
   - Game::fight_turn
@@ -429,6 +431,16 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   measured the ground against its full spread and walked most of a
   planet as a column whose soldiers traded places every step; the
   counts are in the [report](../../Reports/formations-on-the-move-2026-11-28/README.md).
+  Since 2026-12-03 a column steered back the way it came (WASD, more
+  than about 105 degrees round) turns about where it stands, its tail its
+  new head (`Game::column_about`; owner 19:59Z: "it feels like the
+  movement is fighting against my controls", 20:16Z: between the slime's
+  home crystal and a wall with a wider formation). Before, the anchor
+  walked back through its own column while the soldiers ahead of it
+  walked the other way to stay behind it: 24 soldiers at spread 2.4 in
+  an 8-cell gap went backwards and never walked the new way within 2 s;
+  now they do in 0.3 s, as on open ground ([report](../../Reports/wasd-tight-2026-12-03/README.md); `probe_steer_crystal`,
+  `probe_steer_tight`, `a_column_steered_back_turns_about`).
 - **Building** is shared with the RTS round: ghosts soldiers raise from reach 6,
   Shift queues, an unfinished one can be called off for the whole price
   ([report](../../Reports/build-flow-2026-11-14/README.md)). Since
