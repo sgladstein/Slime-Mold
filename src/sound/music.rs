@@ -68,6 +68,13 @@ pub struct MusicSet {
     /// two-hour run does not hear one loop 120 times (the 12-02 review).
     /// A take is kept only when every layer has it, at the same length.
     pub alts: Vec<Vec<Track>>,
+    /// The tune alone, one a layer (`calm-lead.ogg`, ...; 2026-12-03), laid
+    /// over any take for an occasional section (`score::LEAD_CHANCE`): the
+    /// owner, after a playtest, liked the square lead "coming in
+    /// occasionally" but not "repeated over and over for most of the game".
+    /// Empty when the folder has none, or not one for every layer at the
+    /// main take's length.
+    pub lead: Vec<Track>,
     pub gain: f32,
 }
 
@@ -177,12 +184,31 @@ impl Music {
                 }
                 alts.push(alt);
             }
+            let mut lead = Vec::new();
+            for (k, layer) in LAYERS.iter().take(layers.len()).enumerate() {
+                let file = ["ogg", "wav"].iter().map(|e| sub.join(format!("{layer}-lead.{e}"))).find(|p| p.is_file());
+                let Some(file) = file else { break };
+                match decode(&file, sample_rate) {
+                    Ok(t) if t.len() == layers[k].len() => lead.push(t),
+                    Ok(_) => {
+                        say(format!("{} is not the length of its main take; skipped", file.display()));
+                        break;
+                    }
+                    Err(e) => {
+                        say(format!("{} not read: {e}", file.display()));
+                        break;
+                    }
+                }
+            }
+            if lead.len() != layers.len() {
+                lead.clear();
+            }
             let rms = rms(&layers[0]).max(1e-4);
             let gain = CALM_RMS / rms;
             let secs: Vec<String> = layers.iter().map(|t| format!("{:.0} s", t.len() as f32 / sample_rate as f32)).collect();
-            say(format!("{name}: {} layer(s), {}, {} take(s)", layers.len(), secs.join(", "), 1 + alts.len()));
+            say(format!("{name}: {} layer(s), {}, {} take(s){}", layers.len(), secs.join(", "), 1 + alts.len(), if lead.is_empty() { "" } else { ", a lead" }));
             let i = sets.len();
-            sets.push(MusicSet { name: name.clone(), layers, alts, gain });
+            sets.push(MusicSet { name: name.clone(), layers, alts, lead, gain });
             if name == "any" {
                 any = Some(i);
             } else if let Some(m) = Mood::ALL.iter().position(|m| m.name() == name) {
@@ -203,13 +229,20 @@ impl Music {
     /// A set from tracks already in memory (tests).
     pub fn of_tracks(layers: Vec<Track>) -> Music {
         let gain = CALM_RMS / rms(&layers[0]).max(1e-4);
-        Music { sets: vec![MusicSet { name: "any".into(), layers, alts: Vec::new(), gain }], by_mood: [Some(0); Mood::COUNT] }
+        Music { sets: vec![MusicSet { name: "any".into(), layers, alts: Vec::new(), lead: Vec::new(), gain }], by_mood: [Some(0); Mood::COUNT] }
     }
 
     /// `of_tracks` with other takes (tests).
     pub fn of_takes(layers: Vec<Track>, alts: Vec<Vec<Track>>) -> Music {
         let mut m = Music::of_tracks(layers);
         m.sets[0].alts = alts;
+        m
+    }
+
+    /// `of_tracks` with a lead track a layer (tests).
+    pub fn of_lead(layers: Vec<Track>, lead: Vec<Track>) -> Music {
+        let mut m = Music::of_tracks(layers);
+        m.sets[0].lead = lead;
         m
     }
 }
