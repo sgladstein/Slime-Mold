@@ -108,6 +108,9 @@ struct V {
     // How thinly each one's members may stand and still show its look,
     // 0-1 (`LumpBody::thin`: a boss's thrown or sent slime).
     lump_thin: vec4<f32>,
+    // How far each one has turned over in its roll, radians, wrapped to a
+    // turn (`LumpBody::roll`): a roller's tread bands (`lump_here`).
+    lump_roll: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -2172,7 +2175,7 @@ const CORE_FLORA_GLOW: vec3<f32> = vec3<f32>(36.0, 8.0, 44.0);
 // members a cell the sharp window holds about one member, so the ratio is
 // shot noise: about 30% of the body crossed the threshold by chance and
 // re-rolled every frame, and the body boiled. The wide count is steady.
-struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32, thin: f32, crack: f32, under: f32, edge: f32 };
+struct Lump { share: f32, look: u32, strength: f32, core: f32, rise: f32, cover: f32, fill: f32, dens: f32, pack: f32, tell: f32, bury: f32, front: f32, seam: f32, spot: f32, thin: f32, crack: f32, under: f32, edge: f32, tread: f32 };
 
 // The mini-bosses', the fruit's and the heart's colours, by the view's
 // kind (`LumpLook`: 1 ember, 2 violet, 3 ink, 4 bone, 5 fruit, 6 mortar,
@@ -2338,7 +2341,7 @@ const LUMP_SPECK: f32 = 0.75;
 // not on a line between their centres).
 fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     var l: Lump;
-    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0; l.thin = 0.0; l.crack = 0.0; l.under = 0.0; l.edge = 0.0;
+    l.share = 0.0; l.look = 0u; l.strength = 0.0; l.core = 0.0; l.rise = 0.0; l.cover = 0.0; l.fill = 0.0; l.dens = wide; l.pack = 0.0; l.tell = 0.0; l.bury = 0.0; l.front = 0.0; l.seam = 0.0; l.spot = 0.0; l.thin = 0.0; l.crack = 0.0; l.under = 0.0; l.edge = 0.0; l.tread = 0.0;
     if (P.n_lumps == 0u || wide <= 1e-3) { return l; }
     var best = 1e30;
     var bk = 0u;
@@ -2366,6 +2369,22 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     let off = vec2<f32>(x, y) - P.lumps[bk].xy;
     if (dot(dir, dir) > 0.25 && dot(off, off) > 1e-4) {
         l.front = smoothstep(0.4, 0.9, dot(normalize(off), dir)) * rem;
+    }
+    // **Rolling over** (`LumpBody::roll`, the mini-boss look thread,
+    // 2026-12-03; Scott: it "just crashes into the squad like a normal
+    // slime", nothing on it turning): bands across its body, square to the
+    // way it rolls, laid round it as on a ball seen from above, so they
+    // crowd at its front and back edges (asin) and sweep over its top by
+    // the ground it has covered. They move only as it moves (no clock).
+    if (dot(dir, dir) > 0.25) {
+        let rr = max(P.lump_radius[bk], 4.0);
+        let u = clamp(dot(off, dir) / rr, -0.995, 0.995);
+        let w = dot(off, vec2<f32>(-dir.y, dir.x)) / rr;
+        let lat = asin(u) - ROLL_SPIN * P.lump_roll[bk];
+        let band = smoothstep(TREAD_SHARP, 1.0, cos(TREAD_N * lat));
+        // Across its width it is a ball too: the bands fade off its sides.
+        let side = 1.0 - smoothstep(0.7, 1.05, length(vec2<f32>(u, w)));
+        l.tread = band * side * rem;
     }
     // By the body's wide Gaussian: by the sharp one the skin's edge
     // changed within a fine cell and drew as stairs at zoom 24.
@@ -2422,7 +2441,18 @@ fn lump_here(x: f32, y: f32, share: f32, wide: f32, flags: u32) -> Lump {
     if (l.look != 5u) { l.pack = LUMP_PACK * l.share * smoothstep(LUMP_PACK_N.x, LUMP_PACK_N.y, wide); }
     // Its skin, close in (`boss_skin`); not a thrown or sent lump's.
     if (P.look_zoom > SKIN_ZOOM.x && l.share > 0.0 && P.lump_thin[bk] < 0.5) {
-        boss_skin(&l, off, P.lump_radius[bk], smoothstep(SKIN_ZOOM.x, SKIN_ZOOM.y, P.look_zoom));
+        // Rolling, its hub rolls over with it: carried forward across its
+        // top by the turn and gone round its far side for half of each
+        // turn, as a mark on a ball does (a still hub on a rolling body
+        // read as the body sliding).
+        var srel = off;
+        var shown = 1.0;
+        if (dot(dir, dir) > 0.25) {
+            let ph = ROLL_SPIN * P.lump_roll[bk];
+            srel = off - dir * max(P.lump_radius[bk], 4.0) * sin(ph);
+            shown = smoothstep(-0.05, 0.35, cos(ph));
+        }
+        boss_skin(&l, srel, P.lump_radius[bk], shown * smoothstep(SKIN_ZOOM.x, SKIN_ZOOM.y, P.look_zoom));
     }
     // **Gone under** (Scott 12-02 21:39Z, the third try: "It should
     // disappear (and have some visible disturbance in the ground, but not
@@ -2747,6 +2777,12 @@ fn lump_mat(m0: Mat, l: Lump, th: f32) -> Mat {
     // At 1.0 over the front 60 degrees either side and a band out to a
     // cover of 1 it lit the whole front half pale, a headlight bigger than
     // the roll (37 s, zoom 12); now its front third's membrane.
+    // Its tread bands (`Lump::tread`): darker skin, a little matte, so the
+    // lit gloss between them shows the turn.
+    if (l.tread > 0.0) {
+        m.albedo = m.albedo * (1.0 - TREAD_DARK * l.tread * s);
+        m.glow += rim_lit * TREAD_GLOW * l.tread * s;
+    }
     if (l.front > 0.0) {
         let band = smoothstep(0.4, 0.55, l.cover) * (1.0 - smoothstep(0.62, 0.9, l.cover));
         m.glow += rim_lit * ROLL_RIM * l.front * band;
@@ -2839,6 +2875,18 @@ const TELL_LUM: f32 = 165.0;
 // A rushing body's front membrane light and gloss (`LumpBody::dir`).
 const ROLL_RIM: f32 = 0.8;
 const ROLL_GLOSS: f32 = 0.5;
+// A roller's tread bands while it rolls (`Lump::tread`): how many round
+// it (TREAD_N bands a turn: 4 puts about two on its top), how sharp they
+// are (the cosine they start at) and how much they darken its skin.
+const TREAD_N: f32 = 4.0;
+// How many times faster than a true ball of its radius it turns over: at
+// 1 a roller of radius 14 rolling 17 units a second turned once in 5 s,
+// under once a roll, and read as sliding. A whole number, since the turn
+// comes wrapped to one (`LumpBody::roll`).
+const ROLL_SPIN: f32 = 2.0;
+const TREAD_SHARP: f32 = 0.7;
+const TREAD_DARK: f32 = 0.3;
+const TREAD_GLOW: f32 = 0.5;
 // The zooms a skin fades in over (`boss_skin`, screen pixels a cell), how
 // dark its seams go, how bright its spots, and how much it raises.
 const SKIN_ZOOM: vec2<f32> = vec2<f32>(3.5, 5.5);

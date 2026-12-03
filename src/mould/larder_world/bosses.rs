@@ -321,8 +321,10 @@ pub struct BossRules {
     /// `roll_every` seconds, it winds up where it stands for `roll_wind`
     /// seconds (its arms turning, clenched: the tell), then rolls in a
     /// straight line through the spot its prey stood on and `roll_past`
-    /// dish cells on, at `roll_haste` x its pace, its arms sweeping, for
-    /// at most `roll_for` seconds. Step aside while it winds up. 0: off.
+    /// dish cells on, at `roll_haste` x its pace, clenched into a ball, for
+    /// at most `roll_for` seconds; once a soldier is in its arms' reach or
+    /// the roll is spent, its arms whip round (`BossPhase::Whip`). Step
+    /// aside while it winds up. 0: off.
     #[serde(default)]
     pub roll_every: f32,
     #[serde(default)]
@@ -706,6 +708,9 @@ pub enum BossPhase {
     /// A pinwheel rolling (`BossRules::roll_every`) for a point (fine
     /// cells) past where its prey stood, till the tick.
     Roll((f32, f32), u64),
+    /// A roller's arms bursting out once its roll hits or ends
+    /// (`ROLL_WHIP`), since the tick.
+    Whip(u64),
 }
 
 /// **What a mini-boss is** (`BossRules::kinds`), the view's kind number
@@ -992,6 +997,15 @@ const SHELL_CORE: f32 = 0.6;
 /// Ticks a pouncer stays in the air past its flight (`BossPhase::Leap`):
 /// the lump's sums lag a step, and its members land over a few.
 const LEAP_SETTLE: u64 = 8;
+/// **A roller's whip** (12-03): once its roll brings a soldier within
+/// its arms' reach (`WHIP_TOUCH` x its body's radius; at its edge, the
+/// planet-1 rig's roll stalled 20 units off under the squad's fire and
+/// never touched) or is spent, its arms burst out
+/// and turn round it for `ROLL_WHIP` seconds at `WHIP_SPIN` x its usual
+/// turn, on its own leash, before it hunts again.
+const ROLL_WHIP: f32 = 1.5;
+const WHIP_TOUCH: f32 = 2.0;
+const WHIP_SPIN: f32 = 1.5;
 /// Dish cells a burrower must have to go, past `BossRules::burrow_near`,
 /// to dive: not a dodge under the squad's guns.
 const BURROW_FROM: f32 = 20.0;
@@ -2102,7 +2116,15 @@ impl<W: World> Game<W> {
         // with the star leash (12-02 evening) a body of 577 on planet 1
         // rolled 10 a second the wrong way and tore (spread 1.5 to 2.8):
         // the arms' lean outweighs the roll's pull.
-        let rolling = |to: (f32, f32)| Lump { aim: cell(to), pull: r.pull * r.lunge_pull.max(1.0), leash, haste: r.haste_at(b.grade) * r.roll_haste.max(1.0), ..strong };
+        //
+        // 12-03 (the owner, 21:51 CST: "move like normal, then start to form
+        // some arms and then just crashes into the squad like a normal
+        // slime"): it rolls clenched, a tight ball (the look thread's
+        // tread bands turn on it), and once it hits a soldier or its roll
+        // is spent its arms burst out and whip round where it stands
+        // (`BossPhase::Whip`, `ROLL_WHIP`) before it hunts again.
+        let rolling = |to: (f32, f32)| Lump { aim: cell(to), pull: r.pull * r.lunge_pull.max(1.0), leash: clench, haste: r.haste_at(b.grade) * r.roll_haste.max(1.0), ..strong };
+        let whip = Lump { aim: cell(centre), pull: r.pull * r.lunge_pull.max(1.0), leash, spin: spin * WHIP_SPIN, ..strong };
         match b.phase {
             BossPhase::Wind(since) => {
                 // With its pull: the arms lean as hard as the lump pulls
@@ -2126,8 +2148,15 @@ impl<W: World> Game<W> {
                 self.bosses.rolls += 1;
                 Some(rolling(to))
             }
-            BossPhase::Roll(to, until) if now < until && (to.0 - centre.0).hypot(to.1 - centre.1) > body => Some(rolling(to)),
+            BossPhase::Roll(to, until) if now < until && (to.0 - centre.0).hypot(to.1 - centre.1) > body && !self.soldiers.iter().any(|s| s.alive && (s.x - centre.0).hypot(s.y - centre.1) < WHIP_TOUCH * body) => Some(rolling(to)),
+            // It hit (a soldier at its edge) or its roll is spent: the
+            // ball bursts into its arms (`ROLL_WHIP`).
             BossPhase::Roll(..) => {
+                b.phase = BossPhase::Whip(now);
+                Some(whip)
+            }
+            BossPhase::Whip(since) if ((now - since) as f32) < ROLL_WHIP * tps => Some(whip),
+            BossPhase::Whip(_) => {
                 b.phase = BossPhase::Hunt(None);
                 None
             }
@@ -3188,6 +3217,9 @@ impl<W: World> Game<W> {
             BossPhase::Leap(_, until) => (2, now.saturating_sub(b.pounced) as f32 / until.saturating_sub(b.pounced + LEAP_SETTLE).max(1) as f32),
             BossPhase::Wind(since) => (1, now.saturating_sub(since) as f32 / (r.roll_wind.max(1e-3) * tps)),
             BossPhase::Roll(_, until) => (2, now.saturating_sub(b.pounced) as f32 / until.saturating_sub(b.pounced).max(1) as f32),
+            // Held at the roll's end while its arms whip (as a pouncer's
+            // settle).
+            BossPhase::Whip(_) => (2, 1.0),
             // A mortar's last `MORTAR_TELL` seconds before a throw.
             BossPhase::Sit(_, last) if matches!(b.kind, BossKind::Mortar | BossKind::Siege) && last > 0 => {
                 let every = if b.kind == BossKind::Siege { r.siege_every } else { r.lob_every };
