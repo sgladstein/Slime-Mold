@@ -5601,15 +5601,8 @@ fn lumpform(@builtin(global_invocation_id) gid: vec3<u32>) {
     // march) took that slime off the map.
     let within = ordinary(k) && (wd & DENSE_BIT) == 0u && c != 0xFFFFFFFFu && u32(dx * dx + dy * dy) <= r2;
     if ((word & 256u) != 0u) {
+        // A capped grow (the room) is `lumpgrow`'s, not this pass's.
         if (within && (wd & LUMP_BITS) == 0u) {
-            // Bit 9: a capped grow (`Engine::grow_lump`'s room, the origin's
-            // gather, 11-24), each joiner taking one of the room in header
-            // word 0; once it is spent the rest stay out. The count only
-            // falls, and a walker that finds it at 0 restores it.
-            if ((word & 512u) != 0u) {
-                let left = atomicSub(&news[dense_base()], 1u);
-                if (left == 0u || left > 0x7FFFFFFFu) { atomicAdd(&news[dense_base()], 1u); return; }
-            }
             set_dense(k, (wd & ~(HURT_BITS | DENSE_BIT | ROAM_BIT | (63u << ROAM_SHIFT))) | mine);
         }
         return;
@@ -5618,6 +5611,90 @@ fn lumpform(@builtin(global_invocation_id) gid: vec3<u32>) {
         set_dense(k, (wd & ~(LUMP_BITS | HURT_BITS | DENSE_BIT | ROAM_BIT | (63u << ROAM_SHIFT))) | mine);
     } else if ((wd & LUMP_BITS) == mine) {
         set_dense(k, wd & ~(LUMP_BITS | HURT_BITS));
+    }
+}
+
+// **A capped grow** (`Engine::grow_lump` with a room: the origin's gather,
+// 11-24; a mini-boss's regather; the Herald's surge, 12-02): lump word 1's
+// lump takes in at most the room (header word 0) of the walkers `lumpform`'s
+// grow would take, the nearest the centre first, ties by slot. One
+// workgroup walks every slot twice: once to count the joiners by distance
+// (256 bins of the reach squared), once to take every bin inside the cut
+// and, in the cut's own bin, the first by slot, ranked by a scan.
+//
+// Why not `lumpform` with a shared count (as it was to 12-03): each joiner
+// took one of the room with an `atomicSub` and the rest stayed out, so
+// which walkers joined followed the order the GPU ran its threads in. The
+// software GPU runs them in one order; the GTX 1070 doesn't, so from the
+// Herald's capped surge (#1122) a bot game on his PC never played the
+// same twice (the 1070's hashed pair, 12-03: the runs parted at the
+// surge's first tick, same count, centres a cell or two apart).
+var<workgroup> grow_bins: array<atomic<u32>, 256>;
+var<workgroup> grow_scan: array<u32, 256>;
+var<workgroup> grow_cut: vec2<u32>;
+var<workgroup> grow_taken: u32;
+
+// Slot k's bin in a capped grow (0 nearest), or 256 if it doesn't join.
+fn grow_bin(k: u32) -> u32 {
+    if (k >= P.n) { return 256u; }
+    let wd = dense_word(k);
+    let c = atomicLoad(&news[dense_base() + 2u]);
+    let r2 = atomicLoad(&news[dense_base() + 3u]);
+    if (c == 0xFFFFFFFFu || (wd & (LUMP_BITS | DENSE_BIT)) != 0u || !ordinary(k)) { return 256u; }
+    let wk = walkers[k];
+    let dx = i32(floor(wk.x)) - i32(c & 0xFFFFu);
+    let dy = i32(floor(wk.y)) - i32(c >> 16u);
+    let d2 = u32(dx * dx + dy * dy);
+    if (d2 > r2) { return 256u; }
+    return min(255u, u32(f32(d2) / (f32(r2) + 1.0) * 256.0));
+}
+
+@compute @workgroup_size(256)
+fn lumpgrow(@builtin(local_invocation_index) t: u32) {
+    atomicStore(&grow_bins[t], 0u);
+    if (t == 0u) { grow_taken = 0u; }
+    workgroupBarrier();
+    for (var b = 0u; b < P.n; b += 256u) {
+        let g = grow_bin(b + t);
+        if (g < 256u) { atomicAdd(&grow_bins[g], 1u); }
+    }
+    workgroupBarrier();
+    if (t == 0u) {
+        let room = atomicLoad(&news[dense_base()]);
+        var sum = 0u;
+        var cut = vec2<u32>(256u, 0u);
+        for (var i = 0u; i < 256u; i++) {
+            let m = atomicLoad(&grow_bins[i]);
+            if (sum + m > room) { cut = vec2<u32>(i, room - sum); break; }
+            sum += m;
+        }
+        grow_cut = cut;
+    }
+    workgroupBarrier();
+    let cut = grow_cut;
+    let mine = (atomicLoad(&news[dense_base() + 1u]) & 7u) << LUMP_SHIFT;
+    for (var b = 0u; b < P.n; b += 256u) {
+        let k = b + t;
+        let g = grow_bin(k);
+        let at_cut = u32(g == cut.x);
+        grow_scan[t] = at_cut;
+        workgroupBarrier();
+        // An inclusive scan of the cut's own bin over this block's slots.
+        for (var s = 1u; s < 256u; s <<= 1u) {
+            var v = 0u;
+            if (t >= s) { v = grow_scan[t - s]; }
+            workgroupBarrier();
+            grow_scan[t] += v;
+            workgroupBarrier();
+        }
+        let rank = grow_taken + grow_scan[t] - at_cut;
+        if (g < cut.x || (at_cut == 1u && rank < cut.y)) {
+            let wd = dense_word(k);
+            set_dense(k, (wd & ~(HURT_BITS | DENSE_BIT | ROAM_BIT | (63u << ROAM_SHIFT))) | mine);
+        }
+        workgroupBarrier();
+        if (t == 255u) { grow_taken += grow_scan[255]; }
+        workgroupBarrier();
     }
 }
 

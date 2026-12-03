@@ -1027,6 +1027,23 @@ the doc's order" (card 00:28Z):
    boss_burrow=3` dives at 22 s, 8 s down, rises on the squad at 30 s.
    Look's #1129 hides a buried body (reads move 3).
 
+9. **Games repeat on the 1070 again** (12-03, from the performance
+   thread: since #1122 two runs of one bot game parted on his PC; the
+   software GPU always repeated). Split tests on the rope lump (aim,
+   pull, leash, plain disc) were a red herring; a per-frame hash probe
+   (`LARDER_HASH=1`, `GpuWorld::hash_state`: FNV of every main buffer and
+   the lumps, one line a frame) on two 1070 runs put the parting at the
+   first tick of the Herald's surge: a capped grow (`grow_lump_most`)
+   whose joiners each took one of the room with an `atomicSub`, so which
+   walkers joined followed the GPU's thread order. Now `lumpgrow`, one
+   workgroup: bins the joiners by distance, takes every bin inside the
+   cut and, in the cut bin, the first by slot (a workgroup scan). The
+   nearest join first, the same on every GPU. Test
+   `a_capped_grow_takes_exactly_its_room_nearest_first`. Also changes
+   which walkers the origin's gather and a boss's regather take (the
+   nearest, not any). The rope end is now a whole number
+   (`big::rope_end`, x + 4096 y) rather than packed bits in a float.
+
 `run=SEED:2` films are curve place below 2, where `for_curve` gives no
 mini-bosses and none of the new rules: stage one with `set=boss_*` keys.
 `LARDER_EVENTS=1` prints the play log's boss lines in a headless film.

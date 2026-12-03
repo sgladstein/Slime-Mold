@@ -4062,6 +4062,52 @@ mod tests {
         assert!(most as f32 <= 2.05 * g.rules.origin.size, "but not the body: {most}");
     }
 
+    /// **A capped grow takes the nearest** (`lumpgrow`, 12-03): with a
+    /// room, exactly that many join, the ones nearest the centre. Before,
+    /// each joiner took one of the room with a shared count, so which ones
+    /// joined was the GPU's thread order and games on the GTX 1070 never
+    /// repeated; the software GPU can't show that, so this pins the rule
+    /// that replaced it: the count, and members nearer than the rest of the
+    /// disc on average.
+    #[test]
+    fn a_capped_grow_takes_exactly_its_room_nearest_first() {
+        use crate::gpu::floats;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (3, 1, 4_000);
+        let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), Rules::default(), seed);
+        while g.time() < 5.0 {
+            g.step();
+        }
+        let home = g.world.crystals()[0].0;
+        let (b, room, reach) = (2, 120, 40.0);
+        g.world.grow_lump_most(b, (home, reach), room);
+        let e = &g.world.e;
+        let wk = floats(&read_back(&e.device, &e.queue, &e.walkers));
+        let en = floats(&read_back(&e.device, &e.queue, &e.energy));
+        let news = read_back(&e.device, &e.queue, &e.news);
+        let word = |k: usize| {
+            let at = e.dense_at as usize + 4 * (16 + k);
+            u32::from_le_bytes(news[at..at + 4].try_into().unwrap())
+        };
+        let (cx, cy) = (home.0 * e.dish.p.scale as f32, home.1 * e.dish.p.scale as f32);
+        let r = reach * e.dish.p.scale as f32;
+        let (mut ins, mut outs) = (Vec::new(), Vec::new());
+        for k in 0..e.n as usize {
+            let d = (wk[4 * k] - cx).hypot(wk[4 * k + 1] - cy);
+            if (word(k) >> 25) & 7 == b as u32 + 1 {
+                ins.push(d);
+            } else if en[k] >= 0.0 && d <= r {
+                outs.push(d);
+            }
+        }
+        let mean = |v: &[f32]| v.iter().sum::<f32>() / v.len().max(1) as f32;
+        eprintln!("capped grow: {} joined (room {room}), mean distance {:.1} vs {:.1} for the {} left in the disc", ins.len(), mean(&ins), mean(&outs), outs.len());
+        assert!(outs.len() > room as usize, "the disc holds more than the room: {}", outs.len());
+        assert_eq!(ins.len(), room as usize, "exactly the room joins");
+        assert!(ins.iter().all(|&d| d <= r + 1.5), "all within reach");
+        assert!(mean(&ins) < 0.6 * mean(&outs), "the nearest join: {:.1} vs {:.1}", mean(&ins), mean(&outs));
+    }
+
     /// **A hit's hole stays open while it is fresh** (`crater_shut`,
     /// 2026-11-21, the Look lane's A2). Engine rule with no CPU twin, so
     /// the test is what it does on the software GPU: two race worlds
