@@ -1,0 +1,10 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+larder-world: new field note: Spore cloud (Split and Gas, Germ or a Mind bullet), 29 pieces spread, +50 shop points at 232,240
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1 curve=7.95 walkers=8.93 depth=8 seed=29 planet_seed=8085262890982360265 tier=sporer pip=hard how=lost ended=squad won=0 stars=0 secs=35.1 stall=0 origin=- killed=1061 turret_killed=0 mortar_killed=0 mould=61646 start_mould=134202 peak_mould=139484 alive=0 peak_alive=7 min_alive=1 bought=3 bank=300 income=0 pumped=0 harvested=0 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=13 t_out=0 t_build=20 t_back=3 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=0/0/0/0/0/0 at150=- at300=- at600=- wall=3 marks=60:0/134202/4/300,90:18/78933/7/300 fell=60:0/0/0,90:0/0/0 fell_end=7 bitten_end=7 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=73 peak_heap=229 think=25/15/0/0/0/0:2 fight=5/3/11/17/0 t_bot=0.3 t_step=2.7 gpu_wait=1.6 read_wait=0.2 reads=325 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.88/hp/hp/hp/Germ/strike/strike/rate gun=germ+split+rate+range arms=0:carbine@0.88:Germ+Split+Rate+Range
+--- stderr ---
+head start: the slime grew 60 s alone in 3.3 s
+STRAT t 0 build mould 134202 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 136583 soldiers 5 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 20 home mould 139484 soldiers 7 hp 0.99 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 78933 soldiers 7 hp 0.93 bank 300 killed 18 turret 0 pumps 0 buildings 0
+--- rc=0
