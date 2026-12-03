@@ -3670,6 +3670,12 @@ fn ground_elev(x: f32, y: f32) -> f32 {
 // ground's (a share), how wide the turned-up rim is (cells: about three
 // pixels at zoom 6), and how strongly it takes the light.
 const HARDPAN_PLATE: f32 = 0.05;
+// The dried-mud plates' pixel fade (clay and hardpan, 12-03): their cracks
+// and shades go from none at a plate `x` pixels across in the drawn
+// picture to full at `y`. A crack is about a pixel wide, so a plate of 3
+// pixels was a mesh (zoom 2 at World detail 50%); at 100% every zoom from
+// 2 up keeps them, as before but for zoom 2's softer cracks.
+const MUD_PX: vec2<f32> = vec2<f32>(4.0, 7.0);
 const HARDPAN_RIM: f32 = 0.45;
 const HARDPAN_CURL: f32 = 0.18;
 // The salt pan's crust (`SALT_RGB`): the net's size and a ridge's half
@@ -3721,7 +3727,10 @@ fn plain_look(fl: u32, p: vec2<f32>) -> f32 {
                 if (d < d1) { d2 = d1; o2 = o1; d1 = d; o1 = o; c1 = c; } else if (d < d2) { d2 = d; o2 = o; }
             }
         }
-        let seam = 1.0 - smoothstep(0.8, 2.2, (d2 - d1) * 4.0 * P.zoom);
+        // Its seams and plate shades fade as the clay's do (`MUD_PX`):
+        // a plate 4 cells across is 4 pixels at zoom 2 and 50% detail.
+        let px = smoothstep(MUD_PX.x, MUD_PX.y, 4.0 * P.zoom);
+        let seam = (1.0 - smoothstep(0.8, 2.2, (d2 - d1) * 4.0 * P.zoom)) * px;
         // Curled plates (Look C 2026-11-20, planet 2's pass): each plate a
         // shade of its own, and its rim along a seam turned up, so the rim
         // that faces the light is lit and the far one shaded: the hardpan
@@ -3729,7 +3738,7 @@ fn plain_look(fl: u32, p: vec2<f32>) -> f32 {
         // flat brown. 2 (d2 - d1) is about the distance to the seam in
         // cells, and the rim faces from the plate's middle toward its
         // neighbour's.
-        let plate = HARDPAN_PLATE * (hash2(c1 * 5.3 + 2.1) - 0.5) * 2.0;
+        let plate = HARDPAN_PLATE * (hash2(c1 * 5.3 + 2.1) - 0.5) * 2.0 * px;
         let w = (d2 - d1) * 2.0;
         let rim = (1.0 - smoothstep(0.05, HARDPAN_RIM, w)) * (1.0 - seam) * smoothstep(3.0, 6.0, P.look_zoom);
         // The rim rises toward the seam, so it faces back toward the
@@ -3883,12 +3892,19 @@ fn soil_detail(x: f32, y: f32, bare: f32) -> vec4<f32> {
             }
         }
         let gap = (d2 - d1) * 3.0 * P.zoom;
-        let crack = (1.0 - smoothstep(0.6, 1.6, gap)) * smoothstep(3.0, 8.0, 3.0 * P.look_zoom);
+        // The plates fade by their size in the drawn picture's own pixels
+        // too (`MUD_PX`): the owner, 12-03, saw "a grid pattern in the
+        // ground" at zoom 2 on his 4K screen, where World detail 50% draws
+        // a plate 3 pixels across with a crack a pixel wide between: a
+        // mesh. The fade on `look_zoom` alone kept them, as the screen's
+        // zoom was 2.
+        let px = smoothstep(MUD_PX.x, MUD_PX.y, 3.0 * P.zoom);
+        let crack = (1.0 - smoothstep(0.6, 1.6, gap)) * smoothstep(3.0, 8.0, 3.0 * P.look_zoom) * px;
         // Each plate its own shade. (It was hashed on squares a seventh
         // of a plate across, a mottle of squares that read as pixels at
         // zoom 24; owner, 11-14 20:21Z.)
         let plate = 0.92 + 0.16 * hash2(c1 * 3.7 + 1.3);
-        mul *= mix(1.0, (1.0 - 0.6 * crack) * mix(1.0, plate, smoothstep(3.0, 8.0, P.look_zoom)), ws.y * bare);
+        mul *= mix(1.0, (1.0 - 0.6 * crack) * mix(1.0, plate, smoothstep(3.0, 8.0, P.look_zoom) * px), ws.y * bare);
     }
     // Barren: dry ash, its grains soft and about a cell across, in clumps
     // a few cells wide with bare ash between (art lead, 11-14: a hashed
@@ -5912,8 +5928,14 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
         let wy = P.cy + f32(y) / P.zoom;
         let fx = P.cx + (f32(x) + 0.5) / P.zoom;
         let fy = P.cy + (f32(y) + 0.5) / P.zoom;
-        if (P.shade == 1u && P.zoom >= 1.0) {
+        if (P.shade == 1u && P.look_zoom >= 1.0) {
             // Shaded from the fields, smooth between cells at any zoom.
+            // On the screen's own zoom, not the drawn picture's (owner,
+            // 12-03: "zooming out as far as possible, the slime turns all
+            // yellow"): at World detail 50% zoom 1 is half a pixel a cell,
+            // and the far view below took it, its slime the level's
+            // colour, flat and unlit. `prep` covers the cells shown there
+            // (`View::record_with`).
             // Where rock or a wall covers the pixel whole, its top is all
             // that shows: the ground under it is not shaded (performance
             // thread, 11-15: rock and the dark beyond the map's edge, which

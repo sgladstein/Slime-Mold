@@ -1,5 +1,21 @@
 # Look and interface: state and brief
 
+## Far-zoom fixes (2026-12-03)
+
+Scott 12-03: a grid in the ground one zoom step from the farthest, and the
+slime "all yellow" at the farthest, on his 4K screen (World detail 50% by
+default). Causes: the shaded view switched to the flat far view by the
+small picture's zoom (`P.zoom`, screen zoom x detail), so screen zoom 1 at
+50% was the far view (slime = level colour, unlit); and the clay cracks
+and hardpan seams faded on `look_zoom` only, so at zoom 2 / 50% a 3-pixel
+plate with a 1-pixel crack read as a mesh. Fix (branch
+`claude/project-thread-noa7kv`): the shaded view runs from screen zoom 1
+(`near` in `View::record_with`, `P.look_zoom >= 1` in `base`); `prep`'s
+window is cut to the world (`world_cut`), and its grids hold a full
+screen's cells at zoom 1 (as 100% always did); mud plates fade by their
+size in drawn pixels (`MUD_PX` 4-7). Open: the 1070 cost of zoom 1-2 at
+50% (now shaded, as 100% was; `prep` cut to the world).
+
 ## Mini-boss look thread (2026-12-02)
 
 Scott 12-02: the mini-bosses differ only by colour. A side thread
