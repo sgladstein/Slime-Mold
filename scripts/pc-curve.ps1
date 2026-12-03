@@ -181,6 +181,13 @@ $ArmDials = @{
     # moments of steps 5-8, 26 dial sets, 30 s; research/drills/tune_read.py)
     # gave it +0.12 soldiers kept a moment (se 0.06) at no cost in kills.
     "spread1"   = "spread=1"
+    # The bot thread (12-03): the look-ahead bot (`ahead=`, game keys in
+    # $ArmKeys): every 30 s it plays each commander posture and the plan's
+    # own choice 30 s from a save, then goes on with the best. Not a bot to
+    # ship (about 7 times a game's wall time): if it wins steps 7-8 where
+    # the plan does not, better choices can win them; if it loses too, the
+    # limit is the planet's balance or the bot's micro, not its choices.
+    "ahead"     = ""
     # The springs lab (12-02): is the food-sized slime (#1052, K 1.5 in
     # #1055) why the bot got weaker between e871c8d3 and 8b88a6d6? The run
     # plan without the mover (as `main` from #1079 on), on the counted size
@@ -219,6 +226,7 @@ $ArmKeys = @{
     "food1"   = "spring_auto=1"
     "hunger"  = "spring_hunger=1"
     "hunger1" = "spring_hunger=1 spring_auto=1"
+    "ahead"   = "ahead=30"
 }
 # Arms that add dials only from one step on: STEP, then the dials. The
 # plan's stages are one a planet (`league::stage`, the last for every

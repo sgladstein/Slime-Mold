@@ -3566,6 +3566,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "save_at" => league::saves::set_at(v)?,
             "saves" => league::saves::set_dir(v),
             "rewind" => league::saves::set_rewind(v)?,
+            "ahead" => league::saves::set_ahead(v)?,
             "branch" => branch = Some(v.to_string()),
             "alts" => alts = v.to_string(),
             "reps" => reps = v.parse()?,

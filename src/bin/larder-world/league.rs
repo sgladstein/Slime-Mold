@@ -560,6 +560,8 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let mut save_at = saves::wanted();
     // The rolling saves for disaster rewinds (`rewind=`, `saves.rs`).
     let mut rewind = saves::Rewind::new();
+    // The look-ahead bot (`ahead=`, `saves.rs`).
+    let mut ahead = saves::Ahead::new();
     // **A league game filmed** (11-28, the bot thread: the bare look= start
     // lands with none of a run's upgrades, so it shows nothing of the game
     // a league job plays): `LARDER_FILM=DIR` with `LARDER_FILM_AT=5,30,60`
@@ -664,6 +666,13 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         // A failed rewind save costs the drill one moment, not the game.
         if let Err(e) = rewind.frame(&mut app, r, spec, drv.last_sec) {
             eprintln!("league-rewind error {e}");
+        }
+        // At a look-ahead's choice the game is read back from its save
+        // with the chosen posture held, and a new driver plays on.
+        if let Some(a) = ahead.as_mut() {
+            if let Some(d) = a.frame(&mut app, r, spec, drv.last_sec)? {
+                drv = d;
+            }
         }
         let g = app.game.as_mut().unwrap();
         let sec = g.world.ticks() / g.rules.tps as u64;
@@ -855,6 +864,11 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     let line = format!("{line} t_bot={t_bot:.1} t_step={t_step:.1} gpu_wait={:.1} read_wait={:.1} reads={}", (g.world.wait_ms - wait0) / 1e3, (slime_mould::gpu::read_ms() - read0) / 1e3, slime_mould::gpu::reads() - reads0);
     let line = match decided {
         Some((share, hold)) => format!("{line} decided={share}:{hold}"),
+        None => line,
+    };
+    // The look-ahead's picks, each alternative's count (`ahead=`).
+    let line = match &ahead {
+        Some(a) => format!("{line} ahead={}", a.picks()),
         None => line,
     };
     // The commander's observations with this game's outcome (`LARDER_OBS`,
