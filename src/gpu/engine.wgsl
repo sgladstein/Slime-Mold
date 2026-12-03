@@ -1497,9 +1497,6 @@ fn lump_leash(b: u32, k: u32) -> vec3<f32> {
     // point. The look thread asked for one thin rope from body to pump; a
     // ring round the pump left the tendril a separate blob there.
     if (P.lumps[b].ring < 0.0) {
-        let q = rope_at(P.lumps[b], wk.x, wk.y);
-        let rx = wk.x - q.x; let ry = wk.y - q.y;
-        if (rx * rx + ry * ry > P.lumps[b].ring * P.lumps[b].ring) { return vec3<f32>(q.x, q.y, 1.0); }
         return vec3<f32>(-1.0, -1.0, 0.0);
     }
     // A ring (`Lump::ring`): out from the aim inside it, back past its band.
@@ -2079,6 +2076,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             let lc = lump_centre(lb - 1u);
             if (l.ring > 0.0 && lc.z > 0.0) { dx = wk.x - lc.x; dy = wk.y - lc.y; }
             // A rope's pulls to its line, so it stays thin along it.
+            if (l.ring < 0.0) { let q = rope_at(l, wk.x, wk.y); dx = q.x - wk.x; dy = q.y - wk.y; }
             let r = max(sqrt(dx * dx + dy * dy), 1.0e-3);
             // A turning lump's pull (`Lump::spin`): full between its arms,
             // turned outward along them (`PIN_STAR`), so the body packs
