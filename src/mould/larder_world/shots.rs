@@ -45,6 +45,8 @@ impl<W: World> Game<W> {
             // A needle flies on through its set's hits on top of the
             // Pierce cards' (`bullets::Shape::pierce`).
             let pierce = m.pierce.saturating_add(ammo.map_or(0, |a| a.set.shape().pierce));
+            // A hot volley bores on through more (`Game::focus_pierce`, 12-03).
+            let pierce = pierce.saturating_add(b.map_or(0, |k| self.focus_pierce(self.soldiers[k].squad as usize)));
             // The cast it carries (`Card::Trigger`), if its cast is a carrier.
             let (carry, expire) = if cast > 0 { (m.child[cast as usize - 1], m.expire[cast as usize - 1]) } else { (0, false) };
             // A seeking round flies on past its aim (`Rules::seek_reach`).

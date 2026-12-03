@@ -498,7 +498,7 @@ fn arena_hand(g: &mut Game<GpuWorld>, n: usize, since: f32, (focus, close): (boo
     ranked.sort_by(|a, b| b.2.total_cmp(&a.2));
     let near = ranked.iter().take(40).find(|&&(p, d, _)| d <= range && clear(g, m, p)).map(|r| r.0);
     if focus {
-        g.apply(Cmd::Fire(q as u8, near));
+        g.apply(Cmd::Fire(q as u8, g.cool(q, near)));
     }
     if hp < 0.5 && bitten > 0 {
         if let Some(a) = near {

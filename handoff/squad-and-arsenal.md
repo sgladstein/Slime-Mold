@@ -58,8 +58,21 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
   `App::shape_wheel`, `App::shape_next`). Test
   `a_steered_line_faces_by_the_steer_face_rule`. Shape-vs-fight
   measurement on the gun range (planet 3, 24 soldiers) was too easy (no
-  damage taken); redo on a harder planet before final suggestions, which
-  wait on his answers to the direction card.
+  damage taken). Round two (planet 8, 12 standing, 14 paired seeds):
+  one-side charge, tight blob best, wide blob/ring and both lines lose
+  everyone or leave far more slime; landed inside the slime, all shapes
+  equal. Final suggestions wait on his answer to the direction card.
+- 2026-12-03 (thread "Make manual aiming worth using"): Scott picked
+  "Edge on trigger + focus heat" from the review doc
+  https://claude.ai/artifact/Qz32uRx1it5dVnui1PGeYo. `LeadRules` gained
+  `auto` (0.25 of the edge on auto-fire) and the `focus_*` numbers;
+  `Squad::{heat, focus, jam}`, `Game::{edge, focus_turn, focus_pierce,
+  jammed}` in `squads.rs`; the jam check in `turn.rs`, the pierce in
+  `shots.rs`, the "hot N%"/"jammed" plate in the window's `draw.rs`. Keys
+  `lead_auto=1 focus_secs=0` give the old game. The bots never hold fire,
+  so their controlled squad lost most of its edge: watch the run bot's
+  numbers. Options 3-5 of the doc (aim-only weak spots, sweep fire, half
+  the squad aims) are not built.
 
 - 2026-12-03 (thread "Stop squad fighting WASD in tight spaces"): a column
   steered back the way it came turns about (`Game::column_about` in

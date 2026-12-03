@@ -1189,7 +1189,7 @@ pub(super) fn between(g: &mut Game<GpuWorld>, refire: bool, kite: f32, mop: u32,
         match p {
             Some(p) => fire_turn(g, &p, q, m, range, &sense, false, near),
             None => {
-                g.apply(Cmd::Fire(q as u8, near));
+                g.apply(Cmd::Fire(q as u8, g.cool(q, near)));
             }
         }
     }
@@ -1427,7 +1427,7 @@ const LOOSE_NEAR: u32 = 20;
 #[allow(clippy::too_many_arguments)]
 fn fire_turn(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f32, sense: &Sense, turn: bool, aim: Option<(f32, f32)>) {
     if p.stance == 0 && (p.spread == 0 || !turn) {
-        g.apply(Cmd::Fire(q as u8, aim));
+        g.apply(Cmd::Fire(q as u8, g.cool(q, aim)));
         return;
     }
     let members = g.members(q);
@@ -1462,7 +1462,7 @@ fn fire_turn(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f
         } else {
             (1, None, Stance::Free)
         };
-        g.apply(Cmd::Fire(q as u8, fire));
+        g.apply(Cmd::Fire(q as u8, g.cool(q, fire)));
         for &k in &members {
             if g.soldiers[k].stance != stance {
                 g.apply(Cmd::Stance(k, stance));
@@ -1475,7 +1475,7 @@ fn fire_turn(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f
             eprintln!("STANCE t {t:.0} job {} mode {mode} n {n} bitten {bitten} clump {clump:.1} near {near} aim {:.0}", f.job, aim.map_or(-1.0, |a| dist(a, m)));
         }
     } else {
-        g.apply(Cmd::Fire(q as u8, aim));
+        g.apply(Cmd::Fire(q as u8, g.cool(q, aim)));
     }
     if turn && p.spread > 0 && t - f.spread_at >= 3.0 {
         let hot = members.iter().filter(|&&k| g.soldiers[k].heat > HOT).count();

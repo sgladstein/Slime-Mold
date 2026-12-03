@@ -546,7 +546,7 @@ pub(super) fn squads_hand(g: &mut Game<GpuWorld>) {
             match sight(g, q).filter(|_| (arrived && t >= 8.0) || touched >= 12) {
                 Some((a, _)) => {
                     g.apply(Cmd::SquadOrder(q as u8, Order::Move(m.0, m.1)));
-                    g.apply(Cmd::Fire(q as u8, Some(a)));
+                    g.apply(Cmd::Fire(q as u8, g.cool(q, Some(a))));
                 }
                 None if g.squads[q].dest.is_none() => {
                     if let Some(c) = near(g.larder, true).or(Some(g.core)) {
@@ -558,7 +558,7 @@ pub(super) fn squads_hand(g: &mut Game<GpuWorld>) {
         }
         (Some(f), None, _) => {
             if let Some((a, _)) = sight(g, q) {
-                g.apply(Cmd::Fire(q as u8, Some(a)));
+                g.apply(Cmd::Fire(q as u8, g.cool(q, Some(a))));
             }
             if t - f >= 10.0 {
                 if let Some(c) = near(m, false) {
@@ -577,7 +577,7 @@ pub(super) fn squads_hand(g: &mut Game<GpuWorld>) {
         }
         (_, Some(_), Some(_)) => {
             if let Some((a, _)) = sight(g, q) {
-                g.apply(Cmd::Fire(q as u8, Some(a)));
+                g.apply(Cmd::Fire(q as u8, g.cool(q, Some(a))));
             }
         }
         _ => {}
@@ -1149,7 +1149,7 @@ pub(super) fn bot_hand(g: &mut Game<GpuWorld>) {
         v
     };
     let near = ranked(m).into_iter().find(|&(p, d, _)| d <= range && clear(g, m, p)).map(|(p, ..)| p).or_else(|| heaviest(m, range));
-    g.apply(Cmd::Fire(q as u8, near));
+    g.apply(Cmd::Fire(q as u8, g.cool(q, near)));
     let fresh = |g: &Game<GpuWorld>, o: Order| !members.iter().all(|&k| g.soldiers[k].order == o);
     if eaten {
         let away = near.unwrap_or(g.larder);

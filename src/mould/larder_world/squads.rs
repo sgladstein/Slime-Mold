@@ -443,19 +443,55 @@ impl Formation {
     }
 }
 
-/// The controlled squad's edge (`Rules::lead`).
+/// The heat past which the bots let go of fire (`Game::cool`).
+pub const BOT_HOT: f32 = 0.8;
+
+/// The controlled squad's edge (`Rules::lead`), and the focus heat of
+/// aimed fire.
+///
+/// **The edge rides the trigger** (owner 2026-12-03 22:09Z, his card
+/// "Edge on trigger + focus heat"). Until then the controlled squad had
+/// its whole edge on auto-fire too, so holding the button bought nothing
+/// and only blinded the squad to its flanks: in his 12-03 logs he aimed
+/// 16 s of about 1,100. Now the whole edge is for held fire and auto-fire
+/// keeps `auto` of it (a quarter: x1.25 the rate, x1.1 the strike).
+///
+/// **Focus heat.** Held on one spot (within `focus_r` dish cells of where
+/// it began), a volley heats up over `focus_secs`: its shots bore through
+/// up to `focus_pierce` more slime and strike up to `focus_strike` wider
+/// (past `squad::R_MAX` that comes back as faster shots). At full heat the
+/// guns jam for `focus_jam` s and the squad fires nothing, auto-fire
+/// included: the danger that goes with the punch (his balance rule,
+/// 11-18: a strong card must also be dangerous). Heat cools from full to
+/// cold in `focus_cool` s whenever the squad is not focused.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
 pub struct LeadRules {
     /// Shots as often as the others, times this (2: twice the rate).
     pub rate: f32,
     /// Strike radius times this (capped at `squad::R_MAX`).
     pub strike: f32,
+    /// The share of the edge the controlled squad keeps on auto-fire (0
+    /// none, 1 all of it, as before 12-03).
+    pub auto: f32,
+    /// Seconds of held fire on one spot from cold to full heat (0: no heat).
+    pub focus_secs: f32,
+    /// How far, dish cells, the aim may wander from where its heat began.
+    pub focus_r: f32,
+    /// Seconds from full heat to cold, unfocused.
+    pub focus_cool: f32,
+    /// Seconds the guns jam at full heat.
+    pub focus_jam: f32,
+    /// Slime a hot shot bores through past the first, at full heat.
+    pub focus_pierce: f32,
+    /// Extra strike at full heat (0.5: half as wide again).
+    pub focus_strike: f32,
 }
 
 impl Default for LeadRules {
     fn default() -> Self {
-        LeadRules { rate: 2.0, strike: 1.4 }
+        LeadRules { rate: 2.0, strike: 1.4, auto: 0.25, focus_secs: 5.0, focus_r: 8.0, focus_cool: 3.0, focus_jam: 3.0, focus_pierce: 2.0, focus_strike: 0.5 }
     }
 }
 
@@ -618,6 +654,15 @@ pub struct Squad {
     pub via: Option<(f32, f32)>,
     pub via_at: Option<u64>,
     pub via_to: Option<(f32, f32)>,
+    /// Focus heat of its aimed fire, 0 cold to 1 full (`LeadRules`).
+    #[serde(default)]
+    pub heat: f32,
+    /// Where its heat began building (None when it is not focused).
+    #[serde(default)]
+    pub focus: Option<(f32, f32)>,
+    /// Seconds its guns are still jammed from full heat.
+    #[serde(default)]
+    pub jam: f32,
 }
 
 /// Orders a squad holds queued.
@@ -681,6 +726,9 @@ impl Default for Squad {
             via: None,
             via_at: None,
             via_to: None,
+            heat: 0.0,
+            focus: None,
+            jam: 0.0,
         }
     }
 }
@@ -2222,7 +2270,7 @@ impl<W: World> Game<W> {
 
     /// `shot_gap` before it is made whole ticks: what `shot_done` dithers.
     pub(super) fn shot_gap_f(&self, q: usize) -> f32 {
-        let every = self.gun(q).every() / if self.leads(q) { self.rules.lead.rate.max(0.01) } else { 1.0 };
+        let every = self.gun(q).every() / self.edge(q, self.rules.lead.rate).max(0.01);
         // The rounds' `Rate` cards (11-14): x (1 + rate_card) a card.
         let every = every / (1.0 + self.rules.rate_card * self.mods(q).rate as f32).max(0.01);
         // Strike past the engines' cap fires faster instead (2026-11-20,
@@ -2238,8 +2286,82 @@ impl<W: World> Game<W> {
 
     /// Strike radius squad `q`'s shots would have with no cap, fine cells.
     fn strike_want(&self, q: usize) -> f32 {
-        let lead = if self.leads(q) { self.rules.lead.strike } else { 1.0 };
-        self.rules.strike * self.s() * lead
+        let lead = self.edge(q, self.rules.lead.strike);
+        let hot = if self.squads[q].fire.is_some() { 1.0 + self.rules.lead.focus_strike.max(0.0) * self.squads[q].heat } else { 1.0 };
+        self.rules.strike * self.s() * lead * hot
+    }
+
+    /// The lead's edge `full` (a rate or strike factor) as squad `q` has
+    /// it now: all of it while it holds fire, `LeadRules::auto` of it on
+    /// auto-fire, none unless it leads (owner 2026-12-03, `LeadRules`).
+    pub fn edge(&self, q: usize, full: f32) -> f32 {
+        if !self.leads(q) {
+            1.0
+        } else if self.squads[q].fire.is_some() {
+            full
+        } else {
+            1.0 + (full - 1.0) * self.rules.lead.auto.clamp(0.0, 1.0)
+        }
+    }
+
+    /// Slime squad `q`'s volley shots bore through past the first, from
+    /// its focus heat (`LeadRules::focus_pierce`): 0 cold, in whole steps
+    /// as it heats, all of it at full.
+    pub fn focus_pierce(&self, q: usize) -> u8 {
+        let sq = &self.squads[q];
+        let most = self.rules.lead.focus_pierce.max(0.0);
+        if sq.fire.is_none() || most <= 0.0 {
+            return 0;
+        }
+        ((sq.heat * (most + 1.0)).floor().min(most)) as u8
+    }
+
+    /// Where a bot that holds fire at `at` should hold it for squad `q`:
+    /// nowhere once its heat is past `BOT_HOT`, so it lets go and cools
+    /// before the jam (12-03: the run bot and the hands volley at the
+    /// heaviest slime every frame, and held on it they jammed every 8 s).
+    pub fn cool(&self, q: usize, at: Option<(f32, f32)>) -> Option<(f32, f32)> {
+        at.filter(|_| self.squads[q].heat < BOT_HOT)
+    }
+
+    /// Whether squad `q`'s guns are jammed from full heat: it fires
+    /// nothing, held or auto.
+    pub fn jammed(&self, q: usize) -> bool {
+        self.squads[q].jam > 0.0
+    }
+
+    /// Focus heat for every squad, a step of `dt` game seconds
+    /// (`LeadRules`): a volley held within `focus_r` of where its heat
+    /// began builds it; at full the guns jam; otherwise it cools, and an
+    /// aim moved off its spot starts a new one there.
+    pub(super) fn focus_turn(&mut self, dt: f32) {
+        let r = self.rules.lead;
+        let reach = r.focus_r.max(0.0) * self.s();
+        for sq in &mut self.squads {
+            if sq.jam > 0.0 {
+                sq.jam = (sq.jam - dt).max(0.0);
+                sq.heat = (sq.heat - dt / r.focus_cool.max(0.01)).max(0.0);
+                if sq.jam <= 0.0 {
+                    sq.heat = 0.0;
+                }
+                sq.focus = None;
+                continue;
+            }
+            let on_spot = match (sq.fire, sq.focus) {
+                (Some(p), Some(f)) => (p.0 - f.0).hypot(p.1 - f.1) <= reach,
+                _ => false,
+            };
+            if r.focus_secs > 0.0 && on_spot {
+                sq.heat = (sq.heat + dt / r.focus_secs).min(1.0);
+                if sq.heat >= 1.0 && r.focus_jam > 0.0 {
+                    sq.jam = r.focus_jam;
+                    sq.focus = None;
+                }
+            } else {
+                sq.heat = (sq.heat - dt / r.focus_cool.max(0.01)).max(0.0);
+                sq.focus = sq.fire;
+            }
+        }
     }
 
     /// How many times the capped strike's area squad `q`'s strike wants

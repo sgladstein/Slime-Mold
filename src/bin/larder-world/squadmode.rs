@@ -158,9 +158,9 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
         ("Shift + right click".into(), "Queue it: the squad goes there after what it is doing".into()),
         ("Ctrl + right click".into(), "On a crystal: drain it (fast, then it is gone)".into()),
         ("Right click a half-built building".into(), "Back to building it (nothing paid again)".into()),
-        (k(FORMATION), "Formation page: blob, ring or line (on the card)".into()),
-        (k(SHAPE), format!("Tap: the next shape (blob, line, ring; Shift + {0}: back). Hold {0} and roll the wheel: spread out or close in", k(SHAPE))),
-        (format!("{}, {}", k(TIGHTER), k(LOOSER)), "The squad stands tighter, or looser (five steps)".into()),
+        // One row for the three ways to the formation (12-03: a row for C
+        // on its own put the key list a page over at 200% on 720 lines).
+        (format!("{}, {}, {} {}", k(FORMATION), k(SHAPE), k(TIGHTER), k(LOOSER)), format!("{0}: the Formation page. {1}: the next shape (Shift: back); hold {1} and roll the wheel, or {2} {3}: spread out or close in", k(FORMATION), k(SHAPE), k(TIGHTER), k(LOOSER))),
         (k(HEAL_KEY), "Heal: the squad stops and heals for food, fast by a crystal you hold (on the card)".into()),
         ("Esc".into(), format!("On a card page: back to the main card; else let go of the squad (every squad runs on its own and {wasd} pans); Esc again: the menu")),
         ("Fighting".to_string(), String::new()),
