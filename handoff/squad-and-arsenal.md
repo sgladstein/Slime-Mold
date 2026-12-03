@@ -58,7 +58,13 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
   `lead_auto=1 focus_secs=0` give the old game. The bots never hold fire,
   so their controlled squad lost most of its edge: watch the run bot's
   numbers. Options 3-5 of the doc (aim-only weak spots, sweep fire, half
-  the squad aims) are not built.
+  the squad aims) are not built. #1153 merged 22:50Z. Review the same
+  evening (planet 1 run seed 1, 8 soldiers at 116,182, GPU film, one
+  seed): held into the clump from 30 s, 30-50 s kills were 1,325 with heat,
+  1,061 with heat off and 1,023 on auto; held without letting go the squad
+  jammed three times and was wiped at 53 s while jammed (heat off lost 2 by
+  60 s, auto none). Follow-up: the squad tile says "jammed", and the play
+  log's `near` line carries heat= and jam=.
 
 - 2026-12-03 (thread "Stop squad fighting WASD in tight spaces"): a column
   steered back the way it came turns about (`Game::column_about` in

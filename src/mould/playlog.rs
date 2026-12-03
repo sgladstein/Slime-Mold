@@ -399,7 +399,7 @@ impl Playlog {
     /// none. About 150-250 bytes a squad a second.
     ///
     /// ```text
-    /// near t=61 q=0 n=12 at=310,200 hp=64 order=move stance=defend face=0.71,-0.71 aim=330,180 aimby=auto dest=400,150 steer=0.00,0.00 moveby=auto cell=24 g=0,0,3,...
+    /// near t=61 q=0 n=12 at=310,200 hp=64 order=move stance=defend face=0.71,-0.71 aim=330,180 aimby=auto dest=400,150 steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,0,3,...
     /// ```
     pub fn near<W: World>(&mut self, g: &Game<W>) -> String {
         const GRID: usize = 7;
@@ -452,6 +452,11 @@ impl Playlog {
                 steer.0,
                 steer.1
             );
+            // Aimed fire's heat and jam (`LeadRules`, 12-03), to tune them
+            // from his games.
+            if let Some(sq) = sq {
+                s += &format!(" heat={:.2} jam={}", sq.heat, u8::from(sq.jam > 0.0));
+            }
             if let Some(grid) = &grid {
                 let half = (GRID as f32 - 1.0) / 2.0;
                 let r = 0.5 * cell;
@@ -908,7 +913,7 @@ mod tests {
         assert_eq!(near.iter().filter(|l| l.contains(" q=0 ")).count(), 10, "one a second: {near:?}");
         let g7 = near[9].split(" g=").nth(1).expect("the CPU world sums its grid");
         assert_eq!(g7.split(',').count(), 49, "{}", near[9]);
-        for w in [" stance=", " face=", " aim=", " aimby=", " dest=", " steer=", " moveby=", " cell="] {
+        for w in [" stance=", " face=", " aim=", " aimby=", " dest=", " steer=", " moveby=", " cell=", " heat=", " jam="] {
             assert!(near[9].contains(w), "{w} in {}", near[9]);
         }
         let slime = text.lines().find(|l| l.starts_with("slime t=10 ")).expect("the CPU world sums its grid");
