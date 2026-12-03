@@ -48,6 +48,16 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-12-03 (thread "Make squad healing easier to use"): Scott picked
+  "Huddle and hold". `HealRules::{huddle 30, hold true}` in `cover.rs`:
+  Heal by a crystal that could be held packs members round its rim
+  (`Game::{huddle_crystal, huddle_places, huddle_up, huddle_goal}`, the
+  `Game::huddle` places by soldier, walked to through `goal_raw`'s
+  `Order::Hold`); a healing squad on free fire is Defend in `stance_of`.
+  `huddle=0` / `hold=false` in rules give the old game. Answered: fast heal
+  needs any held crystal, not a pump. Shields (other thread) could let
+  bites the bubble stops not interrupt healing.
+
 - 2026-12-03 (thread "Make manual aiming worth using"): Scott picked
   "Edge on trigger + focus heat" from the review doc
   https://claude.ai/artifact/Qz32uRx1it5dVnui1PGeYo. `LeadRules` gained

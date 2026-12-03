@@ -143,7 +143,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
         ("Right click a half-built building".into(), "Back to building it (nothing paid again)".into()),
         (k(FORMATION), "Formation page: blob, ring or line (on the card)".into()),
         (format!("{}, {}", k(TIGHTER), k(LOOSER)), "The squad stands tighter, or looser (five steps)".into()),
-        (k(HEAL_KEY), "Heal: the squad stops and heals for food, fast by a crystal you hold (on the card)".into()),
+        (k(HEAL_KEY), "Heal: the squad heals for food, packing round a crystal near it to heal fast, and fires only at slime that comes close (on the card)".into()),
         ("Esc".into(), format!("On a card page: back to the main card; else let go of the squad (every squad runs on its own and {wasd} pans); Esc again: the menu")),
         ("Fighting".to_string(), String::new()),
         ("Hold left button".into(), "Every soldier in it fires at the cursor at once".into()),
@@ -1574,7 +1574,10 @@ impl App {
     pub(super) fn squad_heal(&mut self) {
         let (Some(q), Some(g)) = (self.active(), self.game.as_mut()) else { return };
         if g.apply(Cmd::Heal(q)) {
-            self.hud.alert("Healing: stand still, fastest by your crystals", None, theme::TEXT);
+            // Huddle and hold (owner 2026-12-03 card): near a crystal the
+            // squad packs round it; healing, free fire only defends.
+            let words = if g.huddling(q as usize) { "Healing: packing round the crystal, firing only at slime that comes close" } else { "Healing where it stands (slow away from a crystal), firing only at slime that comes close" };
+            self.hud.alert(words, None, theme::TEXT);
         }
     }
 
