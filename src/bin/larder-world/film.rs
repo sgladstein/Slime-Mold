@@ -673,7 +673,8 @@ fn film_food() {
 }
 
 /// **The gun range's A against B** (improvement B, the owner's pick
-/// 2026-12-02 01:30Z): a box (`FILM_BOX`, `charge,20` by default) run as a
+/// 2026-12-02 01:30Z): a box (`FILM_BOX`, a Charge at the far end by
+/// default; `charge,20` until 12-03) run as a
 /// Trial with the armory's plain rifle, pinned as A, then the card
 /// `FILM_CARD` (Pierce) fitted in the armory, which lays a fresh box, and
 /// a second Trial: `DIR/range-a.png` on A's result and `DIR/range-ab.png`
@@ -695,7 +696,7 @@ fn film_range_ab() {
         let (a, b) = v.split_once('x').unwrap();
         (a.parse().unwrap(), b.parse().unwrap())
     });
-    let spec = Spec::parse(&env("FILM_BOX").unwrap_or("charge,20".into())).unwrap();
+    let spec = Spec::parse(&env("FILM_BOX").unwrap_or("charge".into())).unwrap();
     let run = Run::range(3);
     let args = Args { squads: true, seed: spec.seed, scale: 2, walkers: 5000, range: Some(run.clone()), range_box: Some(spec), ..Default::default() };
     let mut app = offscreen(args, size, &device, &queue).unwrap();
@@ -732,9 +733,12 @@ fn film_range_ab() {
             app.settle();
             app.range_frame(step);
         }
+        // The plain rifle's hidden fights done, so the DPS shows (12-03).
+        app.rifle_finish();
         let rb = app.range_box.as_ref().unwrap();
         let t = &rb.tally;
-        println!("trial: {:.1} s, {} shots, {} hits, {} killed, {:.1} hp lost", t.secs, t.fired(), t.hits(), t.total(), t.hp_lost);
+        let rifle = app.rifle_rate(&rb.spec);
+        println!("trial: {:.1} s, {} shots, {} hits, {} killed, {:.1} hp lost, first shot {:?}, {:.2} kills a soldier-second, rifle {rifle:?}", t.secs, t.fired(), t.hits(), t.total(), t.hp_lost, t.first_shot, t.per_soldier());
         if let Some(sp) = rb.spread.as_ref() {
             println!("spread: {sp:?}");
         }

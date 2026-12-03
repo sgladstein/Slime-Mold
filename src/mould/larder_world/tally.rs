@@ -193,6 +193,9 @@ pub struct Second {
     pub mould: u32,
     /// Bullets fired in it.
     pub fired: u32,
+    /// Soldier-seconds alive in it: three soldiers standing the whole
+    /// second are 3.
+    pub alive: f32,
 }
 
 impl Second {
@@ -205,7 +208,7 @@ impl Second {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Last {
     killed: u32,
-    /// The kit's bangs (`Kit::killed`), outside `killed`.
+    /// The kit's bangs (`Kit::killed`; in `killed` too since 2026-12-02).
     kit_killed: usize,
     device_killed: usize,
     fire_killed: u32,
@@ -276,6 +279,12 @@ pub struct FightTally {
     pub flung: u64,
     /// Seconds from the start to the first kill.
     pub first_kill: Option<f32>,
+    /// Seconds from the start to the first bullet a soldier fired.
+    pub first_shot: Option<f32>,
+    /// Soldier-seconds alive from the first shot on: what a squad's kills
+    /// are shared over for a gun's damage a second (`per_soldier`), so a
+    /// walk up to the slime, a soldier bought or one lost don't count.
+    pub soldier_secs: f64,
     /// One row a whole second, oldest first.
     pub seconds: Vec<Second>,
     /// The second being filled.
@@ -311,6 +320,8 @@ impl FightTally {
             gassed: 0,
             flung: 0,
             first_kill: None,
+            first_shot: None,
+            soldier_secs: 0.0,
             seconds: Vec::new(),
             now: Second::default(),
             last: Last::of(g),
@@ -362,6 +373,43 @@ impl FightTally {
             0.0
         } else {
             self.total() as f32 / self.secs
+        }
+    }
+
+    /// Kills a soldier-second alive from the first shot on: one soldier's
+    /// share of the squad's kills a second while it fights (the shop's
+    /// fitted DPS is this against the plain rifle's, `dps::Cal`).
+    pub fn per_soldier(&self) -> f32 {
+        if self.soldier_secs <= 1e-6 {
+            0.0
+        } else {
+            (self.total() as f64 / self.soldier_secs) as f32
+        }
+    }
+
+    /// `per_soldier` over the first `n` whole seconds, from the second of
+    /// the first shot (a Trial's A at the second B has reached).
+    pub fn per_soldier_first(&self, n: usize) -> f32 {
+        let Some(first) = self.first_shot else { return 0.0 };
+        let rows = self.seconds.iter().take(n).skip(first as usize);
+        let (k, alive) = rows.fold((0.0, 0.0), |(k, al), s| (k + s.total() as f32, al + s.alive));
+        if alive <= 1e-6 {
+            0.0
+        } else {
+            k / alive
+        }
+    }
+
+    /// `per_soldier` over the last `n` whole seconds (all of them if
+    /// fewer).
+    pub fn per_soldier_last(&self, n: usize) -> f32 {
+        let k = self.seconds.len().min(n);
+        let rows = &self.seconds[self.seconds.len() - k..];
+        let alive: f32 = rows.iter().map(|s| s.alive).sum();
+        if alive <= 1e-6 {
+            0.0
+        } else {
+            rows.iter().map(|s| s.total() as f32).sum::<f32>() / alive
         }
     }
 
@@ -421,6 +469,7 @@ impl FightTally {
                 self.casts[c].fired += 1;
                 self.squads[sq][c].fired += 1;
                 self.now.fired += 1;
+                self.first_shot.get_or_insert(since);
             }
             let before = g.flown.get(q).map_or(0.0, |b| b.flown);
             let left = g.flown.get(q).map(|b| b.left);
@@ -520,6 +569,12 @@ impl FightTally {
         self.mould = g.mould;
         self.mould_sum += g.mould as f64;
         self.mould_n += 1;
+        // The soldiers alive over the step, from the first shot on.
+        let alive = g.soldiers.iter().filter(|s| s.alive).count() as f32 * (since - self.secs).max(0.0);
+        self.now.alive += alive;
+        if self.first_shot.is_some() {
+            self.soldier_secs += f64::from(alive);
+        }
         self.secs = since;
         // A whole second done: its row, with the slime near the squads.
         while since >= (self.seconds.len() + 1) as f32 {

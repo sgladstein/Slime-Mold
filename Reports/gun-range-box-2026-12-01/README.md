@@ -80,3 +80,44 @@ Improvement D: the setup's Toughness row. `film_range_ab`, Charge 20, 3
 soldiers, `planet4` (2.8 blows a walker): Rifle 739 killed and 105 health
 lost in 20 s (planet 1: 1,436 and 34); + Pierce 1,600 killed, 96 lost,
 not cleared in 20 s (planet 1: cleared in 12 s).
+
+## Bigger, the far end, DPS (2026-12-03)
+
+Scott, 04:07Z: "The gun range should be a little bit bigger. It doesn't
+show DPS, only kills. This all started with DPS. The slime should always
+start at the far end, we don't need an option ... I don't need an option
+for squad size as I can just add soldiers through the normal HUD button,
+although the reset shouldn't get rid of all of them." 04:34Z, of the
+armory's "Back to the range": "Just name it The Gun Range".
+
+- The box is 100 by 60 dish cells (was 80 by 48). Every layout starts at
+  the far end, 78 cells from the line. Before anything else was built, a
+  Lump put there with today's code drew no shot in a 20 s Trial (rifle,
+  0 shots, 0 killed): no gun reaches 78 cells. So the squad attack-moves
+  to the slime as the box begins and stands where its guns reach; the
+  rifle's first shot came 5.5 s in on a Lump, 3.9 s on a Charge.
+- The Distance and Squad rows are gone. A new box lands the most soldiers
+  the last one had; buying two and pressing F7 lands them all (test
+  `the_far_box_walks_up_reads_dps_and_keeps_bought_soldiers`).
+- **DPS a soldier** heads the panel. Measured as the shop's fitted DPS was
+  made: a soldier's kills a second alive from the first shot, against the
+  plain starting rifle's in the same box (fought hidden, 4 ms a frame),
+  times the shop's 10. The rifle against itself reads 10.0 on every seed
+  (the hidden fight is the same fight), so a number differs from 10 only
+  by the gear. Rejected: the area each landed hit covers (the bare
+  formula's unit: a ring that grazes the slime counts whole, the error the
+  fitted dials correct), and kills times a walker's blows (no tie to the
+  shop's 10).
+
+Films (`film_range_ab`, 1600x900, Rifle as A, + Pierce as B, 3 soldiers,
+planet 1 Drifter, meadow):
+
+| Box | Rifle kills a soldier-second | + Pierce | Pierce DPS | Shop's estimate (standing / walking in) |
+|---|---|---|---|---|
+| Lump, seed 1 | 20.05 | 25.07 | 12.5 | 22 / 38 |
+| Charge, seed 1 | 26.09 | 32.47 | 12.4 | 22 / 38 |
+| Lump x5, low / middle / high | 10 each seed | | 13 / 14 / 17 | |
+
+So on these boxes the shop reads Pierce at about 1.6 to 3 times what it
+does. `far-lump-pierce.jpg`: the Lump A/B result; `far-x5-pierce.jpg`:
+the x5 spread with its DPS row.
