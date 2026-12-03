@@ -84,8 +84,13 @@ const PULSE_TEMPI: [f32; 3] = [64.0, 96.0, 128.0];
 /// the loudest thing after the reverb. Now it starts with mould within
 /// a third of the range or 9 walkers on a soldier (`TOUCH_FULL`; at 0.45,
 /// half the range, with any touch full, planet 1 still beat 246 times
-/// in 150 s), and tempo and level run from there.
-const PULSE_FLOOR: f32 = 0.7;
+/// in 150 s), and tempo and level run from there. Since 2026-12-03 only
+/// the slime on a soldier counts, past a quarter of `TOUCH_FULL` (3
+/// walkers on one): the owner's 12-03 playtest, replayed, beat in 263 of
+/// 323 s on planet 1 and 92 of 130 s on planet 2, a pulse under the whole
+/// fight; touch alone past half (6 walkers) beat in 6 s of the 323, while
+/// 13 soldiers fell.
+const PULSE_FLOOR: f32 = 0.25;
 /// Kills a second that are a full fight to the score (log scale): planet 2,
 /// seed 1, squads bot peaked at 150 a second in its first big fight.
 const FIGHT_KILLS: f32 = 150.0;
@@ -115,6 +120,24 @@ const COIN_GAP: f32 = 0.15;
 /// The least level of a where-to-look sound off screen (the larder robbed,
 /// a crystal run dry), against 1 on screen.
 const ALERT_FLOOR: f32 = 0.7;
+/// **The base alarm** (2026-12-03, the owner after a playtest: "There
+/// should also be different sound for my base getting attacked that would
+/// actually be informative"). Until then a building under the slime made
+/// no sound until it fell, a gnawed wall a quiet slurp placed at the wall
+/// nearest the camera, and the bank eaten a feeding texture: all easy to
+/// lose under a fight elsewhere. Now a short synth alarm (`AlertKind::Base`)
+/// sounds from where it is happening (panned that way; at one level, on
+/// screen or off), and says how bad in its notes: one call for a building or wall under
+/// the slime, two for one under half health, lost or a wall breached,
+/// three for the slime eating the bank. It repeats while the attack goes
+/// on, `BASE_GAP` s after the first and twice as long each time after, up
+/// to `BASE_GAP_MOST` (the owner's planet 1, replayed: walls gnawed in 105
+/// of 323 s; every 6 s would have been an alarm clock), and at once when it
+/// gets worse (after `BASE_SOONEST`). A quiet spell of twice `BASE_GAP`
+/// starts it over.
+const BASE_GAP: f32 = 6.0;
+const BASE_GAP_MOST: f32 = 30.0;
+const BASE_SOONEST: f32 = 1.5;
 
 /// How heavy a shot that killed `killed` walkers sounds, 0 ..= 1, when
 /// `full` kills is a full vein (`full_kill`). Square root, so at the
@@ -238,6 +261,8 @@ pub struct WorldStats {
     /// cells heard worn through.
     pub gnaws: u32,
     pub walls_broken: u32,
+    /// Base alarms sounded (`AlertKind::Base`).
+    pub base_alarms: u32,
     pub cracks: u32,
     /// Wall bites a second at the gnaws: the most, and the sum (a mean
     /// over `gnaws`).
@@ -335,6 +360,16 @@ pub struct WorldListener {
     steal_rate: f32,
     harvested: f32,
     stolen: f32,
+    /// The base alarm (`BASE_GAP`): each building's health last frame, the
+    /// walls bitten and breached since the last alarm, its wait, and how
+    /// bad the last one was (1-3).
+    bhp: Vec<f32>,
+    wall_bit: bool,
+    wall_breach: bool,
+    base_wait: f32,
+    base_level: u8,
+    base_gap: f32,
+    base_quiet: f32,
     walls: u32,
     /// The walls' wear at the last hear (`World::wall_wear`), the wait to
     /// the next gnaw and the bites gathered toward it (`CHEW_GAP`).
@@ -424,6 +459,13 @@ impl WorldListener {
             steal_rate: 0.0,
             harvested: 0.0,
             stolen: 0.0,
+            bhp: Vec::new(),
+            wall_bit: false,
+            wall_breach: false,
+            base_wait: 0.0,
+            base_level: 0,
+            base_gap: BASE_GAP,
+            base_quiet: 0.0,
             walls: 0,
             wear: (0, 0),
             chew_wait: 0.0,
@@ -492,6 +534,8 @@ impl WorldListener {
         self.hurt_wait = vec![0.0; g.soldiers.len()];
         (self.kill_rate, self.steal_rate, self.kill_at) = (0.0, 0.0, g.larder);
         (self.harvested, self.stolen, self.walls) = (g.harvested, g.stolen, g.walls);
+        self.bhp = g.buildings.iter().map(|b| b.hp).collect();
+        (self.wall_bit, self.wall_breach, self.base_wait, self.base_level, self.base_gap, self.base_quiet) = (false, false, 0.0, 0, BASE_GAP, 0.0);
         (self.wear, self.chew_wait, self.chewed, self.crack_wait, self.cracked) = (g.world.wall_wear(), 0.0, 0.0, 0.0, 0);
         self.dry = g.world.crystals().iter().map(|c| c.1 <= 0.0).collect();
         (self.core_down, self.ended, self.beat) = (g.core_down.is_some(), g.end.is_some(), 0.0);
@@ -531,6 +575,8 @@ impl WorldListener {
         let (bites, broken) = g.world.wall_wear();
         let (was_bites, was_broken) = std::mem::replace(&mut self.wear, (bites, broken));
         self.chewed += bites.saturating_sub(was_bites) as f32;
+        self.wall_bit |= bites > was_bites;
+        self.wall_breach |= broken > was_broken;
         self.chew_wait -= dt;
         self.crack_wait -= dt;
         self.cracked += broken.saturating_sub(was_broken);
@@ -571,6 +617,52 @@ impl WorldListener {
             self.stats.gnaws += 1;
             (self.chewed, self.chew_wait) = (0.0, CHEW_GAP);
         }
+    }
+
+    /// **The base alarm** (`BASE_GAP`): what of the player's base the slime
+    /// is on this frame, and the alarm when it is due.
+    fn base<W: World>(&mut self, g: &Game<W>, ear: Ear, dt: f32, stolen: f32, out: &mut Vec<SoundCmd>) {
+        self.base_wait -= dt;
+        // The worst building hit this frame: lost or under half health
+        // first, then the most health lost.
+        let mut worst: Option<(u8, f32, (f32, f32))> = None;
+        for (i, b) in g.buildings.iter().enumerate() {
+            let was = self.bhp.get(i).copied().unwrap_or(b.hp);
+            let lost = was - b.hp;
+            if lost > 1e-4 && !matches!(b.kind, Kind::Wall { .. }) {
+                let level = if !b.alive || b.hp < 0.5 * b.max_hp { 2 } else { 1 };
+                let share = lost / b.max_hp.max(1e-3);
+                if worst.is_none_or(|w| (level, share) > (w.0, w.1)) {
+                    worst = Some((level, share, b.at));
+                }
+            }
+        }
+        self.bhp = g.buildings.iter().map(|b| b.hp).collect();
+        // Walls: the world counts bites, not where; the alarm sounds from
+        // the base (the larder) and the gnaw's own slurp still marks the wall.
+        let wall = if self.wall_breach { Some((2, 0.0, g.larder)) } else if self.wall_bit { Some((1, 0.0, g.larder)) } else { None };
+        let eaten = (stolen > 0.0).then_some((3, 0.0, g.larder));
+        let Some((level, _, at)) = [eaten, worst, wall].into_iter().flatten().max_by(|a, b| a.0.cmp(&b.0)) else {
+            // Quiet: the next attack is told at once.
+            self.base_quiet += dt;
+            if self.base_quiet >= 2.0 * BASE_GAP {
+                (self.base_level, self.base_gap) = (0, BASE_GAP);
+            }
+            return;
+        };
+        self.base_quiet = 0.0;
+        let worse = level > self.base_level;
+        let due = self.base_wait <= 0.0 || (worse && self.base_wait <= self.base_gap - BASE_SOONEST);
+        if !due {
+            return;
+        }
+        // The same attack going on: each repeat waits twice as long.
+        self.base_gap = if worse || self.base_level == 0 { BASE_GAP } else { (2.0 * self.base_gap).min(BASE_GAP_MOST) };
+        // At one level wherever it is (the pan says where): it is the base.
+        let (pan, _) = ear.place(at);
+        out.push(SoundCmd::Alert { kind: AlertKind::Base, weight: level as f32 / 3.0, pan });
+        self.stats.base_alarms += 1;
+        (self.base_wait, self.base_level, self.wall_bit, self.wall_breach) = (self.base_gap, level, false, false);
     }
 
     /// **Shop points coming in** (starfall's ore and the cores; Boss cores
@@ -779,8 +871,10 @@ impl WorldListener {
             // Walkers on the soldier count by how many (`TOUCH_FULL`), as
             // the bite does: until 2026-11-20 one walker touching was full
             // danger, and slime brushes a squad most of a fight.
-            let aim = s.aim.map_or(0.0, |a| (1.0 - (a.0 - s.x).hypot(a.1 - s.y) / reach.max(1.0)).clamp(0.0, 1.0));
-            let near = aim.max((s.touching as f32 / TOUCH_FULL).min(1.0));
+            // Since 2026-12-03 the slime on the soldier alone: with a target
+            // close in its reach too, the owner's planet 1 (replayed) beat in
+            // 263 of 323 s, the pulse a bed under the whole fight.
+            let near = (s.touching as f32 / TOUCH_FULL).min(1.0);
             danger = danger.max(near * ear.place((s.x, s.y)).1);
             let close = s.aim.map_or(0.0, |a| (1.0 - (a.0 - s.x).hypot(a.1 - s.y) / (0.5 * reach).max(1.0)).clamp(0.0, 1.0));
             music_danger = music_danger.max(close.max((s.touching as f32 / TOUCH_FULL).min(1.0)));
@@ -868,6 +962,7 @@ impl WorldListener {
         }
         self.walls = g.walls;
         self.chew(g, ear, dt, &mut out);
+        self.base(g, ear, dt, stolen, &mut out);
         for (i, (c, charge)) in g.world.crystals().into_iter().enumerate() {
             if i < self.dry.len() && !self.dry[i] && charge <= 0.0 {
                 let (pan, gain) = ear.place(c);

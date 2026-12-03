@@ -131,3 +131,29 @@ under 150 Hz 45 → 60%); 6th order fixed it (41%). Main-take LUFS before the
 game's calm scaling: calm -24.1 → -23.1, build -20.5 → -20.1, fight -19.2 →
 -18.6, peak -18.0 → -17.6, so against calm the fight layers sit 0.4-0.6 LU
 lower than before.
+
+**Round six: his 12-03 playtest** (04:37Z: "I like the square lead coming
+in occasionally, but it is too much repeated over and over for most of the
+game"; review the music of the playtest; "the transitions between the calm
+and fight could be better"; "different sound for my base getting attacked
+that would actually be informative"). His play logs (build ced0641, the
+round-five music) replayed headless with the new `LARDER_REPLAY_MUSIC`
+(the listener and bank as the window runs them, on the squad; the GPU
+replay drifts: planet 1 ended in a wipe at 5:23 where he won at 7:12, so
+the later minutes are approximate). Planet 1, 323 s: calm only the first
+25 s, build 110 s, fight 188 s, the big fight never; five build/fight
+changes; the tune in about two sections in three of build and fight; the
+heartbeat in 263 s (81%); walls gnawed in 105 s and six buildings lost
+with nothing but their crunch. Planet 2 (04:22Z try, 130 s): calm 15 s,
+build 45 s, fight 70 s, heartbeat in 92 s.
+
+Changes, the same replay after: the tune as its own track over the bed for
+an occasional section (`LEAD_CHANCE`; catchy.py `LEAD_STEM`): 80 of 323 s,
+four entries (81 s, the first climb into the fight, then 141, 201, 301);
+the heartbeat on slime touching a soldier only (`PULSE_FLOOR` 0.25): 23 s
+(0.5 gave 6 s while 13 soldiers fell); transitions: a riser into each climb,
+a crash and boom on the line, a down sweep and a 2 s fade going down; the
+base alarm (`AlertKind::Base`): 13 alarms in 323 s, backing off 6 → 30 s
+through a long siege. The bed's louder layers are raised 1.1 dB so they
+stand to calm (which lost its soft tune) as before. Files: 16 in
+assets/music/any (main, -b, -c, -lead per layer), 11.7 MB.

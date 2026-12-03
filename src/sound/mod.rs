@@ -351,6 +351,11 @@ pub enum AlertKind {
     /// arpeggio, to the octave at `weight` 1 (a core), stopping short below
     /// (ore). Higher and brighter than the planet's end `Bell`.
     Cashed,
+    /// Larder World: the slime on the player's base (2026-12-03,
+    /// `world::BASE_GAP`). `weight` is how bad, 1/3 a building or wall
+    /// under it, 2/3 one under half health, lost or breached, 1 the bank
+    /// being eaten: one, two or three falling calls in a pulse voice.
+    Base,
 }
 
 /// **A moment the music marks** (`SoundCmd::Cue`, 2026-12-03, the 12-02

@@ -78,7 +78,22 @@ pub const MUSIC_FALL: f32 = 10.0;
 pub const MUSIC_BARS: usize = 24;
 pub const LAYER_HYST: f32 = 0.04;
 pub const LAYER_UP: f32 = 0.35;
-pub const LAYER_DOWN: f32 = 1.0;
+pub const LAYER_DOWN: f32 = 2.0;
+/// **Transitions** (2026-12-03, the owner after a playtest: "the
+/// transitions between the calm and fight could be better"). Until then a
+/// climb was a 0.35 s crossfade on a 2-bar line and a fall a 1 s one: the
+/// drums simply appeared or vanished. Now a climb is announced: from the
+/// moment the fight asks for a louder layer, a noise riser sweeps up to the
+/// 2-bar line where it changes (`RISE_GAIN`, its RMS at the line), and the
+/// line lands with a crash and a low boom (`HIT_GAIN`, `BOOM_GAIN`). A fall
+/// sweeps a softer noise down over a bar (`FALL_GAIN`) while the layers
+/// fade over `LAYER_DOWN` 2 s (1 s until 2026-12-03), so the drums thin
+/// out instead of stopping. Levels against the loops' calm RMS 0.08
+/// (`music::CALM_RMS`); the fight layers sit about 5 dB over it.
+pub const RISE_GAIN: f32 = 0.05;
+pub const HIT_GAIN: f32 = 0.07;
+pub const BOOM_GAIN: f32 = 0.15;
+pub const FALL_GAIN: f32 = 0.03;
 /// A planet that is over lets its fight go at once, falling with this time
 /// constant (s) instead of holding `MUSIC_HOLD` and falling `MUSIC_FALL`:
 /// a won planet played fight music for about 37 s, into the shop.
@@ -92,6 +107,20 @@ pub const SECTION_BARS: usize = 8;
 pub const TAKE_XF: f32 = 0.02;
 /// The chance a section line moves to another take (else it stays).
 pub const TAKE_CHANGE: f32 = 0.65;
+/// **The lead, now and then** (2026-12-03, the owner after a playtest: "I
+/// like the square lead coming in occasionally, but it is too much repeated
+/// over and over for most of the game"). A folder's lead track
+/// (`MusicSet::lead`) plays over the bed for one 8-bar section at a time:
+/// after `LEAD_GAP` sections without it, each section line brings it with
+/// chance `LEAD_CHANCE`, or `LEAD_ENTRY` when the music has climbed into
+/// the fight layers since. About one section in six, one 20 s hook every
+/// two minutes or so, against two sections in three before (takes a and b
+/// carried the tune). It fades in over `LEAD_IN` s and out over `LEAD_OUT`.
+pub const LEAD_CHANCE: f32 = 0.2;
+pub const LEAD_ENTRY: f32 = 0.7;
+pub const LEAD_GAP: u32 = 2;
+pub const LEAD_IN: f32 = 0.01;
+pub const LEAD_OUT: f32 = 0.4;
 /// The loops' chords, one a bar, as semitones from E (all minor): Em Cm Dm
 /// Am, `TODAY_PROG` in assets/music/make/catchy.py, which every shipped
 /// version (today, hook, its takes) plays. Stingers and the coin ticks are
@@ -321,6 +350,24 @@ pub struct Score {
     settled: bool,
     /// Start the loops again from bar 1 once they have faded out (`restart`).
     restart: bool,
+    /// The lead (`LEAD_CHANCE`): playing this section; sections since it
+    /// last played; the music climbed into the fight layers since; its gain.
+    lead_on: bool,
+    lead_rest: u32,
+    rose: bool,
+    lead_g: f32,
+    /// Transitions (`RISE_GAIN`): samples left of the riser and its length,
+    /// its level, the crash's and boom's envelopes, the boom's phase, the
+    /// fall's samples left and length, and their filters.
+    riser: u32,
+    riser_len: u32,
+    riser_amp: f32,
+    hit: f32,
+    boom: f32,
+    boom_ph: f32,
+    fall: u32,
+    fall_len: u32,
+    fx_svf: [Svf; 3],
     /// The take playing (`MusicSet::track`), the one it replaced and the
     /// samples left of their crossfade.
     take: usize,
@@ -373,6 +420,19 @@ impl Score {
             last_bar: 0,
             settled: false,
             restart: false,
+            lead_on: false,
+            lead_rest: LEAD_GAP,
+            rose: false,
+            lead_g: 0.0,
+            riser: 0,
+            riser_len: 1,
+            riser_amp: 0.0,
+            hit: 0.0,
+            boom: 0.0,
+            boom_ph: 0.0,
+            fall: 0,
+            fall_len: 1,
+            fx_svf: [Svf::default(); 3],
             take: 0,
             take_prev: 0,
             take_xf: 0,
@@ -386,6 +446,13 @@ impl Score {
         self.music = music;
         self.cur = None;
         self.fade = 0.0;
+    }
+
+    /// The loops' state for a trace (`LARDER_REPLAY_MUSIC`): the layer,
+    /// the bar, the take and whether the lead plays.
+    pub fn music_line(&self) -> String {
+        let bar = self.music.as_ref().zip(self.cur).and_then(|(m, c)| m.sets[c].layers.first().map(|t| t.len())).map_or(0, |len| self.pos % len.max(1) * MUSIC_BARS / len.max(1));
+        format!("held={:.2} layer={} bar={bar} take={} lead={}", self.music_t, self.layer, self.take, self.lead_on as u8)
     }
 
     /// The loops' held tension and each layer's weight now.
@@ -608,6 +675,7 @@ impl Score {
                 self.take = 0;
                 self.take_xf = 0;
                 self.restart = false;
+                (self.lead_on, self.lead_rest, self.rose) = (false, LEAD_GAP, false);
                 // Nothing plays: the new start takes the layer the fight
                 // asks at once, not after a bar's fade.
                 if let (Some(m), Some(c)) = (self.music.as_ref(), self.cur) {
@@ -649,8 +717,29 @@ impl Score {
                 // Up on the next 2-bar line (the 12-02 review: a change on
                 // any bar cut the tune's 2-bar calls in half), down on the
                 // next 4-bar phrase.
+                // A climb due: a riser up to the 2-bar line it changes on.
+                let bar_len = (len / MUSIC_BARS).max(1);
+                if want > self.layer && self.riser == 0 && self.fade > 0.5 && !(crossed && bar.is_multiple_of(2)) {
+                    let two = 2 * bar_len;
+                    let left = two - self.pos % len % two;
+                    (self.riser, self.riser_len) = (left as u32, left as u32);
+                } else if want <= self.layer {
+                    self.riser = 0;
+                }
                 if crossed && ((want > self.layer && bar.is_multiple_of(2)) || (want < self.layer && bar.is_multiple_of(4))) {
+                    // Into the fight layers from below: the hook's cue.
+                    self.rose |= self.layer < 2 && want >= 2;
+                    if self.fade > 0.5 {
+                        if want > self.layer {
+                            (self.hit, self.boom, self.boom_ph, self.riser) = (1.0, 1.0, 0.0, 0);
+                        } else {
+                            (self.fall, self.fall_len) = (bar_len as u32, bar_len as u32);
+                        }
+                    }
                     self.layer = want;
+                }
+                if self.layer < 2 {
+                    self.rose = false;
                 }
                 let to = layer_centre(n, self.layer);
                 let tc = if to > self.shown_t { LAYER_UP } else { LAYER_DOWN };
@@ -710,6 +799,21 @@ impl Score {
             // sample of a new set, which starts on the main take).
             let len = set.layers.first().map_or(1, |t| t.len()).max(1);
             let section = (len / MUSIC_BARS * SECTION_BARS).max(1);
+            let line = self.pos > 0 && self.pos.is_multiple_of(section);
+            if line && !set.lead.is_empty() {
+                if self.lead_on {
+                    // This section is the first without it.
+                    (self.lead_on, self.lead_rest) = (false, 1);
+                } else {
+                    self.lead_rest = self.lead_rest.saturating_add(1);
+                    let chance = if self.rose { LEAD_ENTRY } else { LEAD_CHANCE };
+                    if self.lead_rest > LEAD_GAP && self.rng.unit() < chance {
+                        (self.lead_on, self.rose) = (true, false);
+                    }
+                }
+            }
+            let to = if self.lead_on { 1.0 } else { 0.0 };
+            self.lead_g += (to - self.lead_g) / ((if to > self.lead_g { LEAD_IN } else { LEAD_OUT }) * self.sr);
             if set.takes() > 1 && self.pos > 0 && self.pos.is_multiple_of(section) && self.rng.unit() < TAKE_CHANGE {
                 let other = 1 + (self.rng.unit() * (set.takes() - 1) as f32) as usize % (set.takes() - 1);
                 self.take_prev = self.take;
@@ -730,12 +834,50 @@ impl Score {
                         sl = sl * (1.0 - x) + p.l[i] as f32 * x;
                         sr = sr * (1.0 - x) + p.r[i] as f32 * x;
                     }
+                    if self.lead_g > 1e-4 {
+                        if let Some(t) = set.lead.get(k) {
+                            sl += t.l[i] as f32 * self.lead_g;
+                            sr += t.r[i] as f32 * self.lead_g;
+                        }
+                    }
                     ml += sl * w * g;
                     mr += sr * w * g;
                 }
             }
             self.take_xf = self.take_xf.saturating_sub(1);
             self.pos = self.pos.wrapping_add(1);
+        }
+        // Transitions (`RISE_GAIN`), with the loops' fade.
+        if self.riser > 0 || self.riser_amp > 1e-4 || self.hit > 1e-4 || self.boom > 1e-4 || self.fall > 0 {
+            let pi = std::f32::consts::PI;
+            let p = 1.0 - self.riser as f32 / self.riser_len.max(1) as f32;
+            let target = if self.riser > 0 { p * p } else { 0.0 };
+            self.riser_amp += (target - self.riser_amp) / (0.02 * sr);
+            self.riser = self.riser.saturating_sub(1);
+            let fc = 400.0 * 15f32.powf(p);
+            // The filter's gain on white noise grows as the root of its
+            // centre (0.13 at 400 Hz, q 2): divided out, so the level is
+            // the riser's envelope alone.
+            let rise = self.fx_svf[0].band(self.rng.bipolar(), 2.0 * (pi * fc / sr).sin(), 2.0) / (0.13 * (fc / 400.0).sqrt());
+            let crash = self.fx_svf[1].band(self.rng.bipolar(), 2.0 * (pi * 8000.0 / sr).sin(), 0.7) / 1.8;
+            let q = 1.0 - self.fall as f32 / self.fall_len.max(1) as f32;
+            let ff = 5000.0 * (400.0f32 / 5000.0).powf(q);
+            let fall_amp = if self.fall > 0 { (pi * q).sin() } else { 0.0 };
+            self.fall = self.fall.saturating_sub(1);
+            let fall = self.fx_svf[2].band(self.rng.bipolar(), 2.0 * (pi * ff / sr).sin(), 2.0) / (0.13 * (ff / 400.0).sqrt());
+            let boom_f = 38.0 + 22.0 * self.boom;
+            self.boom_ph = (self.boom_ph + std::f32::consts::TAU * boom_f / sr) % std::f32::consts::TAU;
+            let fx = (rise * self.riser_amp * RISE_GAIN + crash * self.hit * HIT_GAIN + self.boom_ph.sin() * self.boom * BOOM_GAIN + fall * fall_amp * FALL_GAIN) * self.fade;
+            self.hit *= 1.0 - 1.0 / (0.5 * sr);
+            self.boom *= 1.0 - 1.0 / (0.25 * sr);
+            if self.hit < 1e-4 {
+                self.hit = 0.0;
+            }
+            if self.boom < 1e-4 {
+                self.boom = 0.0;
+            }
+            ml += fx;
+            mr += fx;
         }
         l += ml;
         r += mr;
@@ -1010,6 +1152,104 @@ mod tests {
         s.set(Mood::Meadow, 0.0, 0.0, false);
         play(&mut s, 8.0);
         assert!(s.next_step(16).is_none());
+    }
+
+    /// The lead comes in for whole sections now and then (2026-12-03):
+    /// only on section lines, never two sections running, at least
+    /// `LEAD_GAP` sections apart, about one section in six over a long calm
+    /// stretch; and climbing into the fight makes it likely.
+    #[test]
+    fn the_lead_comes_in_now_and_then() {
+        use super::super::music::{Music, Track};
+        let flat = |v: i16| Track { l: vec![v; 115_200], r: vec![v; 115_200] };
+        let music = Arc::new(Music::of_lead(vec![flat(1000), flat(1000), flat(1000), flat(1000)], (0..4).map(|_| flat(500)).collect()));
+        let section = 115_200 / MUSIC_BARS * SECTION_BARS;
+        let mut s = Score::new(48_000, 9);
+        s.set_music(Some(music.clone()));
+        s.set(Mood::Meadow, 0.0, 1.0, false);
+        let (mut on, mut runs, mut gaps, mut since) = (0usize, 0usize, Vec::new(), 0usize);
+        let mut sections = 0;
+        let mut was = false;
+        for _ in 0..(400 * 48_000) {
+            s.sample();
+            if s.lead_on != was {
+                assert_eq!((s.pos - 1) % section, 0, "a lead change off the section line at {}", s.pos);
+            }
+            if s.pos > 1 && (s.pos - 1).is_multiple_of(section) {
+                sections += 1;
+                if s.lead_on {
+                    on += 1;
+                    if !was {
+                        runs += 1;
+                        gaps.push(since);
+                    }
+                    since = 0;
+                } else {
+                    since += 1;
+                }
+                assert!(!(was && s.lead_on), "two lead sections running");
+            }
+            was = s.lead_on;
+        }
+        assert_eq!(on, runs, "one section at a time");
+        assert!(gaps.iter().skip(1).all(|&g| g >= LEAD_GAP as usize), "{gaps:?}");
+        let share = on as f32 / sections as f32;
+        assert!((0.08..0.28).contains(&share), "the lead plays {on} of {sections} sections");
+        // Into the fight: an eligible section line after the climb mostly
+        // brings it (`LEAD_ENTRY`), against `LEAD_CHANCE` otherwise.
+        let (mut trials, mut hits) = (0, 0);
+        for seed in 0..40 {
+            let mut s = Score::new(48_000, seed);
+            s.set_music(Some(music.clone()));
+            s.set(Mood::Meadow, 0.0, 1.0, false);
+            play(&mut s, 1.0);
+            s.set(Mood::Meadow, 1.0, 1.0, false);
+            let mut prev = (false, 0, false);
+            for _ in 0..(4 * 48_000) {
+                s.sample();
+                if s.pos > 1 && (s.pos - 1).is_multiple_of(section) && prev.0 && prev.1 >= LEAD_GAP && !prev.2 {
+                    trials += 1;
+                    hits += s.lead_on as usize;
+                }
+                prev = (s.rose, s.lead_rest, s.lead_on);
+            }
+        }
+        assert!(trials >= 10 && hits * 2 > trials, "the fight brings the lead {hits} of {trials}");
+    }
+
+    /// A climb is announced by a riser and lands with a hit on the line it
+    /// changes on; a fall sweeps down (2026-12-03).
+    #[test]
+    fn climbs_rise_and_land_and_falls_sweep() {
+        use super::super::music::{Music, Track};
+        let loop_of = |amp: f32| {
+            let l: Vec<i16> = (0..115_200).map(|i| ((i as f32 * 0.03).sin() * amp) as i16).collect();
+            Track { r: l.clone(), l }
+        };
+        let music = Arc::new(Music::of_tracks(vec![loop_of(1000.0), loop_of(2000.0), loop_of(4000.0), loop_of(8000.0)]));
+        let mut s = Score::new(48_000, 3);
+        s.set_music(Some(music));
+        s.set(Mood::Meadow, 0.0, 1.0, false);
+        play(&mut s, 3.0);
+        s.set(Mood::Meadow, 1.0, 1.0, false);
+        let (mut rose, mut landed) = (false, false);
+        for _ in 0..(3 * 48_000) {
+            let was = s.layer;
+            rose |= s.riser > 0;
+            s.sample();
+            if s.layer > was {
+                landed |= s.hit > 0.99 && s.boom > 0.99;
+            }
+        }
+        assert!(rose && landed, "riser {rose}, hit {landed}");
+        s.set(Mood::Meadow, 0.0, 1.0, false);
+        s.settle(true);
+        let mut fell = false;
+        for _ in 0..(10 * 48_000) {
+            s.sample();
+            fell |= s.fall > 0;
+        }
+        assert!(fell && s.layer == 0, "a fall swept down to calm");
     }
 
     #[test]

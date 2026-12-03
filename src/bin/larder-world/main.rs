@@ -3929,6 +3929,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let (device, queue) = gpu().ok_or("no GPU adapter")?;
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
         let mut app = bench::offscreen(args, screen, &device, &queue)?;
+        let planet_mood = app.planet_mood;
         // `LARDER_FROM=SAVE` (2026-11-30, the play log review): an F9 save
         // (`play-saves/LOG-noteN.sav`) or a `planet.sav` read onto the
         // planet first, so the trace starts at that moment and the log's
@@ -3979,12 +3980,43 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
         // A save's moment: the commands before it are in it.
         let mut next = if from.is_some() { cmds.iter().take_while(|c| c.0 < g.world.ticks()).count() } else { 0 };
+        // `LARDER_REPLAY_MUSIC=PATH` (2026-12-03, reviewing the music of the
+        // owner's playtest): the round heard as the window hears it, on the
+        // squad (the log keeps no camera a step), with the game's music; a
+        // `music` line a game second (heat, layer, take, lead, heartbeats,
+        // stingers, walls gnawed, buildings lost) and the sound written to
+        // PATH unless it is empty.
+        let music_path = std::env::var("LARDER_REPLAY_MUSIC").ok();
+        let mut ears = music_path.as_ref().map(|_| {
+            let mut l = WorldListener::new(g);
+            l.mood = planet_mood;
+            l.music = 1.0;
+            let mut bank = VoiceBank::new(48_000, 1);
+            bank.set_music(slime_mould::sound::music::Music::load_game(48_000));
+            (l, bank, Vec::<f32>::new())
+        });
+        let step_secs = g.rules.frame_ticks as f32 / g.rules.tps as f32;
         while g.world.ticks() < end && g.end.is_none() {
             while next < cmds.len() && cmds[next].0 <= g.world.ticks() {
                 g.apply(cmds[next].1);
                 next += 1;
             }
             g.step();
+            if let Some((l, bank, tape)) = ears.as_mut() {
+                let alive: Vec<(f32, f32)> = g.soldiers.iter().filter(|s| s.alive).map(|s| (s.x, s.y)).collect();
+                let n = alive.len().max(1) as f32;
+                let centre = if alive.is_empty() { g.larder } else { (alive.iter().map(|p| p.0).sum::<f32>() / n, alive.iter().map(|p| p.1).sum::<f32>() / n) };
+                for c in l.hear(g, Ear { centre, half: (80.0, 50.0) }, step_secs, false) {
+                    bank.apply(c);
+                }
+                let at = tape.len();
+                tape.resize(at + (step_secs * 48_000.0).round() as usize * 2, 0.0);
+                bank.render(&mut tape[at..], 2);
+                if g.world.ticks() % tps == 0 {
+                    let s = &l.stats;
+                    println!("music t={} heat={:.2} {} beats={} stings={} gnaws={} lost={} fallen={} base={}", g.world.ticks() / tps, s.heat, bank.music_line(), bank.stats.heartbeats, bank.stats.stings, s.gnaws, s.lost, s.fallen, s.base_alarms);
+                }
+            }
             if g.world.ticks() % tps == 0 {
                 let (taken, _) = g.crystal_takes();
                 let cs = g.world.crystals();
@@ -4004,6 +4036,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                 }
             }
+        }
+        if let (Some(path), Some((_, bank, tape))) = (music_path.as_ref().filter(|p| !p.is_empty()), ears.as_ref()) {
+            slime_mould::wav::write(std::path::Path::new(path), tape, 2, bank.sample_rate()).map_err(|e| format!("{path}: {e}"))?;
+            println!("music: {:.0} s written to {path}", tape.len() as f32 / 96_000.0);
         }
         if std::env::var("LARDER_STUCK").is_ok() {
             for (k, b) in g.buildings.iter().enumerate() {

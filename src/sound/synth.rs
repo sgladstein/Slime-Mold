@@ -1003,6 +1003,11 @@ impl VoiceBank {
         }
     }
 
+    /// The loops' state for a trace (`Score::music_line`).
+    pub fn music_line(&self) -> String {
+        self.score.music_line()
+    }
+
     /// Recorded music loops for the score (`super::music::Music::load_game`;
     /// none: the code-made pad on every planet). Before the stream starts.
     pub fn set_music(&mut self, music: Option<std::sync::Arc<super::music::Music>>) {
@@ -1237,8 +1242,10 @@ impl VoiceBank {
         // partials, fast decays), so a run of ticks stays a run and not a
         // wash (`AlertKind::Coin`, `Cashed`).
         let coin = [(1.0, 1.0, 0.09), (2.4, 0.45, 0.05), (4.1, 0.3, 0.03), (6.3, 0.12, 0.02), (0.0, 0.0, 0.05)];
+        // A pulse: a square's odd partials, short (the base alarm).
+        let pulse = [(1.0, 1.0, 0.12), (3.0, 0.3, 0.08), (5.0, 0.17, 0.06), (7.0, 0.1, 0.05), (9.0, 0.06, 0.04)];
         // (frequency, delay seconds, gain, voice: 0 marimba, 1 bell, 2 coin)
-        let mut notes: [(f32, f32, f32, u8); 4] = [(0.0, 0.0, 0.0, 0); 4];
+        let mut notes: [(f32, f32, f32, u8); 6] = [(0.0, 0.0, 0.0, 0); 6];
         // C major pentatonic from C5, climbing with how much food is joined.
         const PENTA: [f32; 6] = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
         match kind {
@@ -1298,6 +1305,22 @@ impl VoiceBank {
                     notes[3] = (triad[3], 0.18, 0.11, 1);
                 }
             }
+            // The base alarm: a falling fifth (high-low), twice as fast as a
+            // siren and in a pulse voice (no bell, the owner, 12-02), one call
+            // for each third of `weight`, the last an octave up at the worst.
+            // With loops heard it is on the bar's chord, from its root over E5.
+            AlertKind::Base => {
+                let calls = ((w * 3.0).round() as usize).clamp(1, 3);
+                let root = 659.25 * 2f32.powf(chord.unwrap_or(0) as f32 / 12.0);
+                let up = |semi: f32| root * 2f32.powf(semi / 12.0);
+                for c in 0..calls {
+                    let lift = if c == 2 { 12.0 } else { 0.0 };
+                    notes[2 * c] = (up(7.0 + lift), 0.26 * c as f32, 0.11, 3);
+                    if 2 * c + 1 < notes.len() {
+                        notes[2 * c + 1] = (up(lift), 0.26 * c as f32 + 0.1, 0.1, 3);
+                    }
+                }
+            }
             AlertKind::Died => {
                 notes[0] = (196.0, 0.0, 0.25, 1);
                 notes[1] = (146.8, 0.5, 0.25, 1);
@@ -1308,6 +1331,7 @@ impl VoiceBank {
             let partials = match voice {
                 1 => bell,
                 2 => coin,
+                3 => pulse,
                 _ => marimba,
             };
             self.tone(f, delay, g, partials, pan);

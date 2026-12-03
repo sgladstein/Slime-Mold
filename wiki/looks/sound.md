@@ -16,6 +16,7 @@ sources:
 code:
   - ATTACK_FADE
   - BAL_GUN
+  - BASE_GAP
   - CALM_RMS
   - CHEW_GAP
   - CRACK_GAP
@@ -30,6 +31,7 @@ code:
   - HEART_DUB
   - Health
   - LAYER_HYST
+  - LEAD_CHANCE
   - LOOP_CHORDS
   - LOUDNESS_LAW
   - Listener::hear
@@ -43,6 +45,7 @@ code:
   - PULSE_TEMPI
   - Pieces
   - RIPPLE_VOICED
+  - RISE_GAIN
   - SCORE_LEVEL
   - SECTION_BARS
   - SETTLE
@@ -226,6 +229,23 @@ rolls. Since 2026-12-02 (his card: "Hook, square lead") the loops are
 chords, a short two-bar hook on a square-wave lead, the fight mix
 (`FIGHT_MIX`: drums down, the tune up and the plucks thinned under it), and
 a groove take and a breather take dealt in by the 8-bar sections.
+Since 2026-12-03 (after his playtest: "I like the square lead coming in
+occasionally, but it is too much repeated over and over") the tune is its
+own track (`<layer>-lead.ogg`, `MusicSet::lead`, `LEAD_STEM` in
+`catchy.py`) laid over the bed for one 8-bar section now and then
+(`LEAD_CHANCE` 0.2 a section line after `LEAD_GAP` 2 sections without,
+`LEAD_ENTRY` 0.7 once the music has climbed into the fight): about one
+section in six, against two in three before. A climb is announced by a
+noise riser up to the 2-bar line it changes on and lands with a crash and a
+boom; a fall sweeps down over a bar while the layers fade over
+`LAYER_DOWN` 2 s (`RISE_GAIN`). The heartbeat counts only slime on a
+soldier (`PULSE_FLOOR` 0.25 of `TOUCH_FULL`, 3 walkers): with a target close in reach
+too it beat in 263 of 323 s of his planet 1. The base alarm
+(`AlertKind::Base`, `BASE_GAP`): a falling fifth in a pulse voice from
+where the slime is on a building (the larder for walls and the bank), one
+to three calls by how bad, repeating at 6, 12, 24, 30 s while it goes on.
+`LARDER_REPLAY_MUSIC=PATH` replays a play log with the sound and prints a
+`music` line a second.
 Since 2026-12-03 the bass carries on small speakers: a soft-clipped copy
 of it kept to 180-1500 Hz (its harmonics, heard as the same low note), a
 click and a 170 Hz body on the kick, and nothing under 35 Hz (`SMALL`,

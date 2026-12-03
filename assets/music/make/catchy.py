@@ -148,6 +148,18 @@ PARTS_ONLY = set(filter(None, os.environ.get('PARTS', '').split(',')))
 # four bars, the bass drops out of its last bar). Written as
 # <layer>-b.ogg / <layer>-c.ogg beside the main loops.
 TAKE = [os.environ.get('TAKE', 'a')]
+# The lead as its own track (2026-12-03, the owner after a playtest: "I like
+# the square lead coming in occasionally, but it is too much repeated over
+# and over for most of the game"). With LEAD_STEM on (the default) every
+# take is the bed alone, and render() writes the tune alone, take a's
+# timing, as <layer>-lead: the game lays it over whatever take plays for an
+# occasional 8-bar section (src/sound/score.rs LEAD_CHANCE). The stem has
+# the tune in every bar, calm's soft voice included, so any section can be
+# a lead section. The plucks no longer thin under the tune (they cannot
+# know when it plays); the fight mix's tune boost stays. LEAD_STEM=0 bakes
+# the tune into takes a and b as before.
+LEAD_STEM = os.environ.get('LEAD_STEM', '1') != '0'
+LEAD_PASS = [False]  # rendering the lead stem
 PATTERN_B = [0, 4, 2, 5, 3, 6, 4, 1]
 
 FIGHT_MIX = dict(drums_db=-5.0, lead_db=3.0, build_lead_db=3.0, plucks='thin', counter_down=True)
@@ -440,7 +452,7 @@ def layer(kind, sp):
     tk = TAKE[0]
     fm = FIGHT_MIX
     GAIN[0] = 10 ** (fm['drums_db'] / 20) if lv >= 2 else 1.0
-    sung = tune_steps(sp) if lv >= 2 and fm['plucks'] != 'same' and tk != 'c' else set()
+    sung = tune_steps(sp) if lv >= 2 and fm['plucks'] != 'same' and tk != 'c' and not LEAD_STEM else set()
     bbuf = np.zeros((N, 2))  # the bass, for its small-speaker copy (bass_upper)
     for bar in range(24):
         b0 = bar * 4 * BEAT
@@ -575,8 +587,10 @@ def layer(kind, sp):
             add(buf, noise_hit(0.12, 400, 8000, 0.05 + 0.02 * r_, r=0.04), b0 + 2 * BEAT + r_ * S16 / 2, 0.05)
     # the tune
     CUR[0] = 'tune'
-    if lv == 0 and tk != 'c':
-        for t0, d, m, v in to_time(sp['calm_tune']):
+    if LEAD_STEM and not LEAD_PASS[0]:
+        pass  # the bed: the tune is its own track
+    elif lv == 0 and tk != 'c':
+        for t0, d, m, v in to_time(sp['tune'] if LEAD_PASS[0] else sp['calm_tune']):
             add(buf, tone(midi(m), d + 0.5, 0.055, partials=6, bright=0.2, a=0.05, r=d * 0.8, vib=0.004), t0, 0.1)
         for t0, d, m, v in to_time(sp['chant']):
             if (t0 / (16 * S16)) % 8 < 2:
@@ -585,7 +599,7 @@ def layer(kind, sp):
         soft = sp.get('soft_lead')
         amp = [0, 0.065, 0.078, 0.085][lv] * 10 ** ((fm['lead_db'] if lv >= 2 else fm['build_lead_db'] if lv == 1 else 0) / 20)
         br = [0, 0.35, 0.55, 0.6][lv] - (0.1 if soft else 0)
-        tune = sp['tune'] if lv >= 2 else [n for n in sp['tune'] if n[0] < 8 or n[0] >= 16]
+        tune = sp['tune'] if lv >= 2 or LEAD_PASS[0] else [n for n in sp['tune'] if n[0] < 8 or n[0] >= 16]
         lead = lead_track(to_time(tune), amp, br)
         if lv >= 2 and tune:
             lead += lead_track(to_time(tune), amp * 0.28, br, octave=12, chorus=0.003)
@@ -619,14 +633,31 @@ def render(name, out):
         TAKE[0] = t
         alt[t] = {k: layer(k, sp) for k in LAYERS}
     TAKE[0] = 'a'
+    lead = {}
+    if LEAD_STEM:
+        LEAD_PASS[0] = True
+        keep = set(PARTS_ONLY)
+        PARTS_ONLY.clear()
+        PARTS_ONLY.add('tune')
+        lead = {k: layer(k, sp) for k in LAYERS}
+        PARTS_ONLY.clear()
+        PARTS_ONLY.update(keep)
+        LEAD_PASS[0] = False
     g = 10 ** ((-20 - lufs(layers['calm'].astype(np.float32))) / 20)
     # one gain for every take, from the main calm layer (the game scales a
-    # folder by its main calm layer)
-    pk = max(np.abs(b).max() for lay in [layers, *alt.values()] for b in lay.values()) * g
+    # folder by its main calm layer); the cap counts each take with the
+    # lead over it, as the game may play it
+    over = [{k: b + lead.get(k, 0) for k, b in lay.items()} for lay in [layers, *alt.values()]]
+    pk = max(np.abs(b).max() for lay in over for b in lay.values()) * g
     if pk > 0.95:
         g *= 0.95 / pk
     trim = {'calm': 1.0, 'build': 1.0, 'fight': 0.89, 'peak': 0.8}
-    for t, lay in [('', layers), *[('-' + t, lay) for t, lay in alt.items()]]:
+    if LEAD_STEM:
+        # The game scales a folder by its calm layer, which lost its soft
+        # tune to the stem (-1.1 LU): the louder layers up as much, so the
+        # bed's drums and bass stand to calm as they did with the tune in.
+        trim = {k: v * (1.0 if k == 'calm' else 10 ** (1.1 / 20)) for k, v in trim.items()}
+    for t, lay in [('', layers), *[('-' + t, lay) for t, lay in alt.items()], *([('-lead', lead)] if lead else [])]:
         for k, b in lay.items():
             b = b * trim[k] * g
             writewav(f'{out}/{k}{t}.wav', b.astype(np.float32))
