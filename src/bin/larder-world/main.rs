@@ -1105,6 +1105,9 @@ struct App {
     /// take-off point the size of a pea (the mini-boss look thread, 12-02,
     /// run 1795038793:1 at 33 s).
     lump_ground: [Option<((f32, f32), f32)>; slime_mould::world::view::MAX_LUMPS],
+    /// Each lump's roll so far (`LumpBody::roll`): where it last stood and
+    /// the distance it has rolled since it appeared, in cells.
+    lump_roll: [Option<((f32, f32), f32)>; slime_mould::world::view::MAX_LUMPS],
     /// A mortar's shell in the air (`Bosses::shells`, kind bits 5: the
     /// Mortar and the Siege), by its lump: the tick it was first seen, where
     /// it left, its flight in ticks and its length. It is drawn on that
@@ -1458,6 +1461,7 @@ impl App {
             view: None,
             lump_at: [None; slime_mould::world::view::MAX_LUMPS],
             lump_ground: [None; slime_mould::world::view::MAX_LUMPS],
+            lump_roll: [None; slime_mould::world::view::MAX_LUMPS],
             shell_arc: [None; slime_mould::world::view::MAX_LUMPS],
             camera: Camera::new((512, 320), (1280, 800)),
             controls: Controls::new(0),
@@ -3040,7 +3044,24 @@ impl App {
                         slime_mould::mould::larder_world::BossPhase::Roll(to, _) if remain >= 1.0 && (to.0 - at.0).hypot(to.1 - at.1) > radius.max(4.0) => (to.0 - at.0, to.1 - at.1),
                         _ => (0.0, 0.0),
                     };
-                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius, bury, dir, thin: 0.0 };
+                    // How far it has turned over: the ground it covers
+                    // while it rolls, over its radius (a ball rolling
+                    // without slipping), so its tread bands move with it
+                    // and stop when it stops (no clock: a pattern moving on
+                    // its own read as painted).
+                    let rolled = match self.lump_roll.get_mut(b.lump) {
+                        Some(slot) => {
+                            let (last, mut d) = slot.unwrap_or((at, 0.0));
+                            if dir != (0.0, 0.0) {
+                                d += (at.0 - last.0).hypot(at.1 - last.1).min(radius.max(1.0));
+                            }
+                            *slot = Some((at, d));
+                            d
+                        }
+                        None => 0.0,
+                    };
+                    let roll = rolled / radius.max(4.0);
+                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain, fill: take / (take + LEECH_HALF), held, tell, lift, radius, bury, dir, thin: 0.0, roll };
                 }
             }
             // A mortar's shell, a siphon's tendril, a herald's surge (the
@@ -3090,7 +3111,7 @@ impl App {
                     }
                 }
                 if let Some(l) = lumps.get_mut(sh.lump) {
-                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain: left.clamp(0.0, 1.0), fill: 0.0, held: 1.0, tell: 0.0, lift, radius, bury: 0.0, dir: (0.0, 0.0), thin: 1.0 };
+                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain: left.clamp(0.0, 1.0), fill: 0.0, held: 1.0, tell: 0.0, lift, radius, bury: 0.0, dir: (0.0, 0.0), thin: 1.0, roll: 0.0 };
                 }
             }
             for (k, arc) in self.shell_arc.iter_mut().enumerate() {
@@ -3098,18 +3119,23 @@ impl App {
                     *arc = None;
                 }
             }
+            for (k, r) in self.lump_roll.iter_mut().enumerate() {
+                if !g.bosses.live.iter().any(|b| b.lump == k) {
+                    *r = None;
+                }
+            }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its
             // strength its ripeness, its members' density carrying it.
             if let Some((l, at, ripe)) = g.fruit_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0), thin: 0.0 };
+                    *b = LumpBody { at, look: LumpLook::Fruit, strength: ripe, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0), thin: 0.0, roll: 0.0 };
                 }
             }
             // The last-stand heart (`stand.rs`, 2026-11-20): its own look,
             // its strength what is left of it.
             if let Some((l, at, left)) = g.heart_looks() {
                 if let Some(b) = lumps.get_mut(l) {
-                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0), thin: 0.0 };
+                    *b = LumpBody { at, look: LumpLook::Heart, strength: left, remain: 1.0, fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0), thin: 0.0, roll: 0.0 };
                 }
             }
             v.set_lumps(&lumps);

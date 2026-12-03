@@ -153,6 +153,20 @@ over the flight `bosses::MORTAR_FLING` gives). Its start is the nearest
 live boss with the Mortar's look: the shell's own lump has no readout in
 flight, so the first try started at the target and drew no arc.
 
+Round five (12-03, branch `claude/project-thread-cjjggp-roll`, Scott
+03:51Z: the roller "crashes into the squad like a normal slime"). A roller
+in its roll turns over: `main.rs` `lump_roll` sums the ground it covers
+while `dir` is set (`LumpBody::roll`, the distance over its radius,
+wrapped to a turn in `set_lumps`; uniform `lump_roll`). In `lump_here`,
+`Lump::tread` bands square to the roll laid on a ball (asin of the
+offset along `dir`), lit in its core light (`TREAD_GLOW`) over darkened
+skin (`TREAD_DARK`); the skin's hub is moved forward by sin(turn) x
+radius and hidden for the half turn it is underneath. `ROLL_SPIN` 2 (a
+whole number: the turn arrives wrapped): at 1 a radius-14 roller turned
+once in 5 s and still read as sliding. Dark bands alone (0.6) did not
+show on its navy skin. Enemy's #1144 balls it while rolling and whips its
+arms after (move 2 held at 31; `dir` is only set in `BossPhase::Roll`).
+
 ## State (2026-11-28): one thread again
 
 From 11-28 the lane is **one thread** for the world look and the HUD (the
