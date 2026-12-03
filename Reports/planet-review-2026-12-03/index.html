@@ -1,0 +1,233 @@
+<title>Planet Variety Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a review the owner reads to pick a direction
+   IDEA a planet survey log: the game's own pictures, side by side, the finding over each
+   PICTURE the run's twelve steps as a strip of biome cells (Safe, Fair, Hard), over the twelve whole-map stills
+   COLOUR the game's own: dark slate ground, slime gold leads, crystal cyan supports, danger red only for the problem marks
+   TYPE Sora 700 display + Inter text
+   LAYOUT title and ask across the top, the biome strip full width under it, stills below; phone stacks */
+:root{color-scheme:dark;--bg:#0e1316;--panel:#151c20;--line:#26313a;--ink:#e8ecee;--soft:#a9b4ba;--gold:#f2a93b;--cyan:#46d3ea;--red:#ff5d5d}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(23px,2.6vw,30px);margin-bottom:12px;max-width:34ch}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:18px;color:var(--ink);max-width:68ch;margin-top:16px}
+.ask{margin-top:16px;padding:14px 16px;border-left:3px solid var(--gold);background:var(--panel);max-width:72ch}
+.soft{color:var(--soft)}
+.small{font-size:14px;color:var(--soft)}
+a{color:var(--cyan)}
+img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px}
+.strip{overflow-x:auto;margin-top:26px}
+.grid12{display:grid;grid-template-columns:64px repeat(12,minmax(54px,1fr));gap:3px;min-width:760px}
+.grid12 div{font-size:13px;padding:7px 4px;border-radius:3px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid12 .h{color:var(--soft);background:none;text-align:left;padding-left:0}
+.grid12 .s{color:var(--soft);background:none}
+.rep{outline:2px solid var(--red);outline-offset:-2px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+.cols3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pair figcaption{grid-column:1/-1}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:10px;background:#20303a;color:var(--cyan);margin-right:6px;white-space:nowrap}
+.tag.g{background:#3a2c12;color:var(--gold)}
+.ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px;margin-top:10px}
+.idea{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.idea p{font-size:15px;margin:6px 0 0}
+.idea .meta{font-size:13px;color:var(--soft);margin-top:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:500}
+.alt{background:#11181c}
+ul{margin:0 0 12px;padding-left:20px;max-width:72ch}
+li{margin-bottom:6px}
+code{font-size:14px;background:#1b252b;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+@media(max-width:760px){.cols,.cols3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<section class="band">
+<div class="wrap">
+<h1>Twelve planets, eight looks, one order</h1>
+<p class="lead">Every run walks the same biome order, four biomes come twice in a row, and a Hard pick is caves from step 6 to 11. From above, four seeds of a biome look alike, and every planet has the same layout. At play zoom the ground is flat, because no map carries height. The mock-ups below, all made in the game, show what each fix would look like.</p>
+<div class="ask"><b>What I need from you:</b> which direction to build first (the card in the thread). My pick: each planet its own light and lit caves, with biomes rolled per planet on the star map, since both are small and change every planet at once.</div>
+
+<div class="strip">
+<div class="grid12" id="order"></div>
+</div>
+<p class="small" style="margin-top:8px">The biome each step builds, from <code>run::map_depth</code>: the step's place on the eight-planet curve plus the pip's offset (Safe -1, Hard +2.5), rounded. Red outline: the same biome as the step before. Steps 1 and 12 have one planet. One fork in four offers only Safe or only Hard.</p>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<figure>
+<img src="run-strip.jpg" alt="Twelve whole-map stills of run seed 11, steps 1 to 12">
+<figcaption>Run seed 11, Fair at every step, 12 s after landing (idle squad). Steps 3 and 4, 5 and 6, 7 and 8, 10 and 11 are the same biome. Each step's slime has its own colour, but the ground, the ridges and the crystal sprinkle repeat.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap cols">
+<div>
+<h2>Four seeds of a biome look alike from above</h2>
+<p>The four dials (rock, water, soil, crystal pattern) change the details, not the picture. Barrens are diagonal pale bands every time; the valley is one river down the middle; highlands a maroon grid of ridges; caves a navy maze. The meadow varies most.</p>
+<p>And every planet shares one layout: the landing at one end, the slime's nests at the other in a rock bowl with a front door and a back road, small cyan crystals spread evenly between. Nothing on a planet makes it "the one with the crater".</p>
+<h3>What already works</h3>
+<ul>
+<li>Every planet is checked fair before play: everything reachable, every nest with a narrow door and a wide way round.</li>
+<li>The jungle's canopy and stream networks, the meadow's lakes, the barrens' salt pan, each biome's plants and soil hue.</li>
+<li>Each later planet shows the slime's trail in its own way (dust tracks, fen slick, river scum, wilt, gravel fill, cave phosphor, core glow).</li>
+<li>Planets grow from 0.6 to 6 times the area, smooth on the 1070.</li>
+</ul>
+</div>
+<figure>
+<img src="biome-seeds.jpg" alt="Seven biomes by four seeds, whole-map stills">
+<figcaption>Rows: meadow, barrens, fen, valley, jungle, highlands, caves. Columns: seeds 1 to 4 (<code>map=planet:D:S</code>, 1 s, the sandbox slime).</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>At play zoom the ground is flat, and the late planets are dim</h2>
+<p>The map's height byte is 0 on every planet. That was the 11-11 ruling: no drawn-only relief until the simulation uses height. So at zoom 6 the ground is one tone with fine texture, and the only depth is a rock bevel and a short shadow. Highlands, caves and the home world read as flat navy or maroon washes. The caves are lit from above like a meadow, and the home world reads as a purple meadow, not the slime's home.</p>
+<figure>
+<img src="near-strip.jpg" alt="Twelve zoom 6 views at the landing">
+<figcaption>The same run at the landing, zoom 6, 3 s in, steps 1 to 12 left to right, top to bottom (the landing card cropped off).</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Mock-up 1: each planet its own light</h2>
+<p>A view shader swap, no rule changed: each biome gets a sun colour, a sky tint in its shadows and a sun height, so the barrens and valley cast long evening shadows and the jungle short noon ones; bare ground is a little darker where the moisture field (already simulated for fire) is damp. Everything lit is still the simulation's: rock, crystals and the slime's real height cast the shadows.</p>
+<div class="cols">
+<figure class="pair"><img src="light-s2-before.jpg" alt="Barrens today"><img src="light-s2-after.jpg" alt="Barrens with its own light"><figcaption>Barrens (step 2): today, and a hot low sun.</figcaption></figure>
+<figure class="pair"><img src="light-s5-before.jpg" alt="Valley today"><img src="light-s5-after.jpg" alt="Valley with its own light"><figcaption>River valley (step 5): today, and a golden evening.</figcaption></figure>
+<figure class="pair"><img src="light-s9-before.jpg" alt="Highlands today"><img src="light-s9-after.jpg" alt="Highlands with its own light"><figcaption>Highlands (step 9): today, and a cold bright sky.</figcaption></figure>
+<figure class="pair"><img src="light-s12-before.jpg" alt="Home world today"><img src="light-s12-after.jpg" alt="Home world with its own light"><figcaption>Home world (step 12): today, and a red-violet sun.</figcaption></figure>
+</div>
+<p class="small" style="margin-top:12px">Run seed 11, 12 s, zoom 4, the same game each side (<code>LARDER_VIEW_WGSL</code>). The mock reads the rock 22 times a pixel for its long shadows; a real build would trace them once a cell in <code>prep</code>, and its frame cost would be measured on the 1070.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap cols">
+<div>
+<h2>Mock-up 2: caves lit by their own light</h2>
+<p>In the caves only what gives light lights the cave: each crystal a cyan pool as bright as its charge, the slime a warm glow where its trail lies, and fire and muzzle flashes as today. The rock is the dark mass between. A drained crystal goes dark, so taking crystals visibly darkens the cave. The slime stays fully lit, so it never hides.</p>
+<p class="soft">Open question for play: the squad has no lamp in the mock. A real build would light a small pool round each soldier.</p>
+</div>
+<div>
+<figure class="pair"><img src="caves-all-before.jpg" alt="Caves today, whole map"><img src="caves-all-after.jpg" alt="Caves lit by crystals and slime, whole map"><figcaption>Caves (step 10), whole map: today, and lit by its own light.</figcaption></figure>
+<figure class="pair" style="margin-top:12px"><img src="caves-near-before.jpg" alt="Caves today, zoom 4"><img src="caves-near-after.jpg" alt="Caves lit, zoom 4"><figcaption>The same at zoom 4.</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Mock-up 3: landmarks and map shapes</h2>
+<p>A post-pass on the generator (<code>PLANET_MOCK</code> on a branch, unchecked): ground the simulation already plays, laid out as a place you would remember. Built in about an hour each; a real one goes through the planet checks like any map.</p>
+<div class="cols3">
+<figure><img src="shape-crater.jpg" alt="A barrens planet with a meteor crater"><figcaption><b>Crater.</b> A broken rock rim with three gaps, a clay basin wet at its heart, a jackpot crystal in the middle, scorched ground round it. Starfall's story, on the map.</figcaption></figure>
+<figure><img src="shape-island.jpg" alt="A meadow planet as islands in a lagoon"><figcaption><b>Islands.</b> Land rises round the landing and the nests; shallow lagoons (walkable, slow the slime) between, deep sea round the edge.</figcaption></figure>
+<figure><img src="shape-canyon.jpg" alt="A valley planet as a winding canyon"><figcaption><b>Canyon.</b> One long winding way from the landing to the nest, rock walls broken into terraces, a stream in its bottom. Big rock areas need their own look (here they read as flat grey).</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Ideas, grouped by what they change</h2>
+<p>Each one is built from ground and rules the simulation plays, so the picture stays the data. Size: S a few days of one thread, M a week, L more.</p>
+
+<h3 style="margin-top:18px">Variety in the run</h3>
+<div class="ideas">
+<div class="idea"><span class="tag g">S</span><b>Roll the biome per planet on the star map</b><p>Each planet draws its biome from a pool for its stretch of the run (early: meadow, barrens, fen; middle: valley, jungle, highlands; late: highlands, caves; home world last), never the same twice in a row, shown on the fork. Size and slime strength stay on the curve. Ends the six-cave Hard run, and a second run walks a different order.</p><div class="meta">Bends your 11-14 "Set order" but keeps its reason (open early, mazes late). run.rs and levelgen.</div></div>
+<div class="idea"><span class="tag g">M</span><b>Variants inside each biome</b><p>Two or three named looks a biome: barrens as salt flats, red mesas or a dune sea; fen as peat bog, flooded forest or frozen marsh; valley as canyon, delta or terraces; caves as grotto, lava tubes or a crystal geode. Mostly today's dials at their extremes, plus a palette and plant forms.</p><div class="meta">levelgen, view.wgsl (Look).</div></div>
+<div class="idea"><span class="tag g">M</span><b>Landmarks</b><p>One or two a planet, each a place to plan round: a meteor crater with a jackpot (mocked), the husk of a dead giant slime the living one regrows fast on, a crashed lander with walls and a turret to repair (your 11-14 "remains of bases"), a sinkhole the slime pours into, a ring of standing stones, a geyser field that wets the ground on a clock, a great tree that burns.</p><div class="meta">levelgen, with the checks.</div></div>
+<div class="idea"><span class="tag g">S</span><b>Map shapes</b><p>Not every planet a rectangle: islands in lagoons, a winding canyon, a ring round a crater lake, two basins joined by one pass, a peninsula. Changes the whole-map picture most for the least work (mocked).</p><div class="meta">levelgen only.</div></div>
+</div>
+
+<h3 style="margin-top:22px">New kinds of planet, each a new rule</h3>
+<div class="ideas">
+<div class="idea"><span class="tag">L</span><b>Height that matters</b><p>An elevation field the simulation uses: water and rain pool low, the slime is slower uphill, soldiers on high ground see and shoot farther. Then the ground can be lit as hills and valleys, the biggest single look change there is, since every map is flat today.</p><div class="meta">Bends your 11-11 ruling ("skeptical how much ... this adds"). Engine and view.</div></div>
+<div class="idea"><span class="tag">M</span><b>Ice planet</b><p>Ice the slime's walkers slide on (a longer step, a slower turn) and soldiers skid on; fire and heat melt it to water. The cold snap's home.</p><div class="meta">engine.wgsl (Enemy), squads (Squad).</div></div>
+<div class="idea"><span class="tag">M</span><b>Storm planet</b><p>Rain that pools and dries (the Lab's forest floor, 11-18, already runs on the GPU), and lightning that lights dry plants. Fire becomes a weather.</p><div class="meta">GPU plant pass; Lab prototype exists.</div></div>
+<div class="idea"><span class="tag">L</span><b>Tidal or volcanic planet</b><p>Tides: low ground floods on a clock, fords close, the slime is cut into islands (needs height). Volcanic: vents and slow lava that burn slime and plants, ash that starves it, crystals charging near the heat.</p><div class="meta">New fields in the engine.</div></div>
+</div>
+
+<h3 style="margin-top:22px">Looks for every planet</h3>
+<div class="ideas">
+<div class="idea"><span class="tag g">S</span><b>Each planet its own light</b><p>Sun colour, sky tint in the shadows, sun height (mocked above), and damp or dry ground from the moisture field.</p><div class="meta">view.wgsl only (Look). Frame cost to measure.</div></div>
+<div class="idea"><span class="tag g">S</span><b>Caves lit by their own light</b><p>Crystals, slime, fire and the squad's lamps are the only light (mocked above).</p><div class="meta">view.wgsl only (Look).</div></div>
+<div class="idea"><span class="tag g">M</span><b>A home world made of slime</b><p>Its ground old dried crust, an old network of veins etched in it, husks of dead bodies, the purple flora fed by it, so the last planet reads as the slime's home. Planets nearer it show more of the same: residue lines, wilted plants, stained water. The run's story told in the ground.</p><div class="meta">A residue field in levelgen that the view draws and the slime can follow.</div></div>
+<div class="idea"><span class="tag g">S</span><b>Crystals and rock shaped by their planet</b><p>Geode clusters in the caves, shard spires in the highlands, flat pools in the fen, still the only cyan; big rock areas with strata, scree and cracks instead of one flat grey.</p><div class="meta">view.wgsl (Look).</div></div>
+</div>
+
+<h3 style="margin-top:22px">Outside the box</h3>
+<div class="ideas">
+<div class="idea"><span class="tag">M</span><b>Planets carved by the slime</b><p>At generation, run a small slime model on the blank planet for a long simulated time; its strongest tubes become the canyons and cave tunnels, or the old network the slime follows when it lands. The layout is literally the slime's.</p></div>
+<div class="idea"><span class="tag">M</span><b>Ruins of your last run</b><p>A planet you lost on comes back in a later run with your old walls, turrets and fallen squad as ruins to salvage: a roguelike graveyard on the map.</p></div>
+<div class="idea"><span class="tag">S</span><b>Habitats</b><p>Each slime has a home biome; the star map says "the Sporer in its fen, stronger" or "out of its habitat, weaker", so picking a planet is picking a matchup.</p></div>
+<div class="idea"><span class="tag">S</span><b>Moons between steps</b><p>Tiny planets with no nest (salvage, a trader, a rescue): breathers in a two-hour run, and more planets without more fights.</p></div>
+<div class="idea"><span class="tag">L</span><b>The slime's network between planets</b><p>Your kept direction 2: planets on thick tubes start bigger, and freeing one cuts its tubes.</p></div>
+<div class="idea"><span class="tag">M</span><b>Day and night</b><p>A day clock where at night only crystals, slime and fire light the ground (reusing the caves' light); the Sleeper and Dozer keep its hours. The Lab's night as a slime buff was turned down; this is light first, any rule asked separately.</p></div>
+</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>What I would build first, and in what order</h2>
+<div class="scroll"><table>
+<thead><tr><th>Order</th><th>What</th><th>Why then</th><th>Size</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Each planet its own light, lit caves, damp ground</td><td>Every planet looks different at play zoom, shader only, no balance</td><td>S</td></tr>
+<tr><td>1</td><td>Biome rolled per planet on the star map, no repeats</td><td>Every run a different order; ends the six-cave Hard run</td><td>S</td></tr>
+<tr><td>2</td><td>Map shapes and three landmarks (crater, ruined lander, slime husk)</td><td>Planets you remember; changes the whole-map picture</td><td>M</td></tr>
+<tr><td>3</td><td>The home world made of slime, and depth corruption</td><td>The climax reads as one; ties the run's story to the ground</td><td>M</td></tr>
+<tr><td>4</td><td>One new kind (storm or ice), then height if you want it</td><td>New rules are the biggest change and the most to tune</td><td>M to L</td></tr>
+</tbody></table></div>
+<p class="small" style="margin-top:10px">Nothing here changes planet tuning: sizes, slime strength, pay and clocks stay on today's curve. Files: levelgen has no owner lane; view.wgsl is Look's, run.rs Enemy's and Direction's, so those parts go as small pull requests to them.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>How this was made</h2>
+<p class="small">Main at 1f43325, software Vulkan in the cloud (no GPU timing). Run stills: <code>larder-world run=11:STEP mode=squads hand=idle at=3,12</code>. Biome stills: <code>map=planet:D:S hand=idle at=1</code>, seeds 1 to 4. Light and cave mock: <code>LARDER_VIEW_WGSL=mock.wgsl</code> with <code>centre=squad,4</code>, the same game each side. Shapes: <code>PLANET_MOCK=crater|island|canyon</code> on branch <code>claude/project-thread-eu230o</code>. The biome order is read from <code>run::map_depth</code>, <code>run::curve_depth</code> and <code>Pip::offset</code>.</p>
+</div>
+</section>
+
+<script>
+{
+const B={Meadow:'#4f7f35',Barrens:'#a07a46',Fen:'#5f6233',Valley:'#7d8a4a',Jungle:'#24603a',Highlands:'#6a6f80',Caves:'#36405e',Core:'#8a3a84'};
+const rows={
+Safe:[null,'Meadow','Barrens','Barrens','Fen','Fen','Valley','Valley','Jungle','Highlands','Highlands',null],
+Fair:['Meadow','Barrens','Fen','Fen','Valley','Valley','Jungle','Jungle','Highlands','Caves','Caves','Core'],
+Hard:[null,'Valley','Jungle','Highlands','Highlands','Caves','Caves','Caves','Caves','Caves','Caves',null]};
+let h='<div class="h">Step</div>'+Array.from({length:12},(_,i)=>`<div class="s">${i+1}</div>`).join('');
+for(const [k,r] of Object.entries(rows)){
+h+=`<div class="h">${k}</div>`;
+r.forEach((b,i)=>{
+if(!b){h+='<div class="s">—</div>';return;}
+const rep=i>0&&r[i-1]===b;
+h+=`<div class="${rep?'rep':''}" style="background:${B[b]};color:#fff" title="${b}">${b==='Highlands'?'Highl.':b}</div>`;
+});}
+document.getElementById('order').innerHTML=h;
+}
+</script>
