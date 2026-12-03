@@ -296,6 +296,15 @@ fn ease_lump_at(was: Option<(f32, f32)>, now: (f32, f32)) -> (f32, f32) {
 const EASE_SNAP: f32 = 2.5;
 /// How long thrown slime takes to lose its boss's colour, game seconds.
 const SHELL_FADE: f32 = 0.5;
+/// A mortar shell's pace, walker steps a fine step (`bosses::MORTAR_FLING`,
+/// private there), and the height of its lob as `LumpBody::radius` per
+/// unit of its length: `lump_cast` lifts a body 0.9 radius at the top, so
+/// 0.3 peaks at about a quarter of the throw.
+const SHELL_FLING: f32 = 1.5;
+const SHELL_ARC: f32 = 0.3;
+/// A shell's lob as first seen: (tick it was thrown, where from, flight in
+/// ticks, throw length).
+type ShellArc = (u64, (f32, f32), f32, f32);
 const EASE_RATE: f32 = 0.3;
 
 /// The tell's length before a body leaves its gather, game seconds (the
@@ -1096,6 +1105,15 @@ struct App {
     /// take-off point the size of a pea (the mini-boss look thread, 12-02,
     /// run 1795038793:1 at 33 s).
     lump_ground: [Option<((f32, f32), f32)>; slime_mould::world::view::MAX_LUMPS],
+    /// A mortar's shell in the air (`Bosses::shells`, kind bits 5: the
+    /// Mortar and the Siege), by its lump: the tick it was first seen, where
+    /// it left, its flight in ticks and its length. It is drawn on that
+    /// line by its time with a lift of sin(pi x progress), so it casts its
+    /// shadow off itself as the leap does (`lump_cast`): Scott 12-02
+    /// 23:24Z, the Siege's shell "doesn't look clearly like it's going over
+    /// the wall". The world's readout of a lump in flight lags at the start
+    /// (`lump_ground`), so not from that.
+    shell_arc: [Option<ShellArc>; slime_mould::world::view::MAX_LUMPS],
     camera: Camera,
     controls: Controls,
     /// The squad mode's input (`mode=squads`), None in the RTS round.
@@ -1440,6 +1458,7 @@ impl App {
             view: None,
             lump_at: [None; slime_mould::world::view::MAX_LUMPS],
             lump_ground: [None; slime_mould::world::view::MAX_LUMPS],
+            shell_arc: [None; slime_mould::world::view::MAX_LUMPS],
             camera: Camera::new((512, 320), (1280, 800)),
             controls: Controls::new(0),
             sq: None,
@@ -3031,13 +3050,45 @@ impl App {
                     (_, Some(l)) => l,
                     (k, None) => kind_look(k),
                 };
-                let at = now_at.get(sh.lump).copied().flatten().unwrap_or(sh.target);
+                let mut at = now_at.get(sh.lump).copied().flatten().unwrap_or(sh.target);
                 // Out over its last `SHELL_FADE`: dropped from `shells`
                 // at `until`, its colour popped back to the slime's in one
                 // frame (the review, 12-02).
                 let left = sh.until.saturating_sub(g.world.ticks()) as f32 / (SHELL_FADE * g.rules.tps as f32).max(1.0);
+                // A mortar's lob (`shell_arc`): its flight as the throw's
+                // (`bosses::MORTAR_FLING` x the walker's step a fine step).
+                let (mut lift, mut radius) = (0.0, 0.0);
+                if code & 7 == 5 {
+                    let now_t = g.world.ticks();
+                    // From the mortar that threw it (the live one of the
+                    // Mortar's look nearest its target): the shell's own
+                    // lump has no readout until it lands, so `at` is the
+                    // target itself and the first try drew no arc at all.
+                    let from = g.bosses.live.iter().filter(|b| b.kind.look() == slime_mould::mould::larder_world::BossKind::Mortar).map(|b| b.centre).min_by(|p, q| {
+                        let dp = (p.0 - sh.target.0).hypot(p.1 - sh.target.1);
+                        let dq = (q.0 - sh.target.0).hypot(q.1 - sh.target.1);
+                        dp.total_cmp(&dq)
+                    });
+                    let arc = *self.shell_arc[sh.lump].get_or_insert_with(|| {
+                        let from = from.unwrap_or(at);
+                        let d = (sh.target.0 - from.0).hypot(sh.target.1 - from.1);
+                        let steps = (d / (g.world.walker_step() * SHELL_FLING).max(1e-3)).round().max(1.0);
+                        (now_t, from, steps / g.world.fine_steps().max(1) as f32, d)
+                    });
+                    let k = now_t.saturating_sub(arc.0) as f32 / arc.2.max(1.0);
+                    if k < 1.0 {
+                        lift = (std::f32::consts::PI * k).sin();
+                        radius = arc.3 * SHELL_ARC;
+                        at = (arc.1 .0 + (sh.target.0 - arc.1 .0) * k, arc.1 .1 + (sh.target.1 - arc.1 .1) * k);
+                    }
+                }
                 if let Some(l) = lumps.get_mut(sh.lump) {
-                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain: left.clamp(0.0, 1.0), fill: 0.0, held: 1.0, tell: 0.0, lift: 0.0, radius: 0.0, bury: 0.0, dir: (0.0, 0.0), thin: 1.0 };
+                    *l = LumpBody { at, look, strength: ((code >> 4) & 15) as f32 / 15.0, remain: left.clamp(0.0, 1.0), fill: 0.0, held: 1.0, tell: 0.0, lift, radius, bury: 0.0, dir: (0.0, 0.0), thin: 1.0 };
+                }
+            }
+            for (k, arc) in self.shell_arc.iter_mut().enumerate() {
+                if !g.bosses.shells.iter().any(|sh| sh.lump == k) {
+                    *arc = None;
                 }
             }
             // The fruit (`fruit.rs`, 2026-11-20): its own look, its

@@ -135,6 +135,23 @@ The hole it still leaves in the slime and the shots it still stops are
 the game side: the behaviour thread was asked (buried members out of
 occupancy, shots pass, no trail or bite until it rises).
 
+Round four (12-03, branch `claude/project-thread-cjjggp-buryopts`, Scott
+23:24Z: options for underground; the pouncer should ball quickly, less
+small, and be full size again on landing; the Siege's shell "doesn't look
+clearly like it's going over the wall"). `view.wgsl` `BURY_STYLE` picks the
+underground look: 0 today's churn and ember cracks, 1 a dome (`bury_heave`
+raises `BURY_RIDGE` x smoothstep over the lump's centre and radius, no
+colour), 2 a split ring (Voronoi cracks and pale crumbs, `BURY_SPLIT`, with
+a `BURY_RIM` lip at the lump's edge), 3 both. It stays 0 until Scott picks
+on the card (3 recommended). A tall heave from member cover pocked every
+member as its own bump, so the options use the lump's centre and radius
+(`Lump::edge`). Flying members of a lump swell by `DROP_LIFT_SWELL` x lift.
+`main.rs` draws a mortar or siege shell on a lob (`shell_arc`: lift
+sin(pi k), radius `SHELL_ARC` x distance, position lerped from the thrower
+over the flight `bosses::MORTAR_FLING` gives). Its start is the nearest
+live boss with the Mortar's look: the shell's own lump has no readout in
+flight, so the first try started at the target and drew no arc.
+
 ## State (2026-11-28): one thread again
 
 From 11-28 the lane is **one thread** for the world look and the HUD (the
