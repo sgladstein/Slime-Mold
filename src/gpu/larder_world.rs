@@ -1064,6 +1064,7 @@ impl World for GpuWorld {
     fn frame_finish(&mut self) -> FrameOut {
         let mut r = self.take();
         self.keep(&mut r);
+        self.hash_state();
         r.out
     }
 
@@ -1817,6 +1818,30 @@ fn settle(device: &wgpu::Device, flag: &AtomicBool) {
     while !flag.load(Ordering::Acquire) && t0.elapsed().as_secs_f32() < 1.0 {
         let _ = device.poll(wgpu::PollType::Poll);
         std::thread::yield_now();
+    }
+}
+
+impl GpuWorld {
+    /// `LARDER_HASH=1` (12-03, the GTX 1070's repeat hunt): after every
+    /// frame, the tick and an FNV hash of each of the engine's main
+    /// buffers, printed, so two runs of one game can be diffed to the
+    /// first tick and buffer they part on. Reads every buffer back each
+    /// frame: a probe, never for play.
+    fn hash_state(&self) {
+        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        if !*ON.get_or_init(|| std::env::var("LARDER_HASH").is_ok()) {
+            return;
+        }
+        let e = &self.e;
+        let fnv = |b: &[u8]| b.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &x| (h ^ x as u64).wrapping_mul(0x100_0000_01b3));
+        let bufs: [(&str, &wgpu::Buffer); 11] = [("walkers", &e.walkers), ("spec", &e.spec), ("occ", &e.occ), ("energy", &e.energy), ("news", &e.news), ("trail0", &e.trail[0]), ("trail1", &e.trail[1]), ("scent0", &e.scent[0]), ("scent1", &e.scent[1]), ("crater", &e.crater), ("pile", &e.pile)];
+        let mut line = format!("HASH tick {} done {}", self.ticks(), e.done);
+        for (n, b) in bufs {
+            line += &format!(" {n} {:016x}", fnv(&crate::gpu::read_back(&e.device, &e.queue, b)));
+        }
+        let l = self.lumps();
+        line += &format!(" lumps {l:?}");
+        println!("{line}");
     }
 }
 
