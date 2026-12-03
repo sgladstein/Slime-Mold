@@ -429,6 +429,15 @@ pub(super) struct Plan {
     /// longer (14 cells to 9) but cut less slime (20 to 9) and won no more
     /// (5 to 5), so it is kept to the fall back. 0: off.
     pub fallkite: f32,
+    /// **Press** (12-02): with `think`, the commander attacks on its kill
+    /// rate only when the squad's kills a second beat the slime's growth
+    /// by this factor (`think::EDGE`, 1.5, when 0). On the food-sized
+    /// slime, which regrows what the squad kills, the posture drill
+    /// postures1 (93 moments, 60 s) found forcing harvest beat the plan
+    /// (which mostly attacked) by 336 food a moment counting soldiers at
+    /// 400, and forcing attack matched it; curve arms `press3` and
+    /// `press10` attack less. 0: `EDGE`.
+    pub press: f32,
     /// **The learned mover** (12-01, the choice hierarchy's level 3; Scott:
     /// learn the choices, not hand rules): every 10 s the main squad walks
     /// to the grid cell a model fitted on the move drill rates best, when it
@@ -556,6 +565,7 @@ impl Default for Plan {
             front: 0,
             bunker: 0,
             fallkite: 0.0,
+            press: 0.0,
             mover: 0.0,
             choke: 0.0,
             jobs: 0,
@@ -590,7 +600,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 70] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "mover", "choke", "jobs", "stance", "spread", "clump"];
+    pub const DIALS: [&'static str; 71] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "mover", "choke", "jobs", "stance", "spread", "clump"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -652,6 +662,7 @@ impl Plan {
             "aim" => self.aim = num(v)?.clamp(1.0, 20.0),
             "kite" => self.kite = num(v)?.clamp(0.0, 1.0),
             "fallkite" => self.fallkite = num(v)?.clamp(0.0, 1.0),
+            "press" => self.press = num(v)?.max(0.0),
             "split" => self.split = whole(v)?.min(12),
             "group" => self.group = whole(v)?.clamp(1, 40),
             "want" => self.want = v.split('/').filter(|s| !s.is_empty()).map(String::from).collect(),
