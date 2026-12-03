@@ -16,6 +16,7 @@ sources:
 code:
   - ATTACK_FADE
   - BAL_GUN
+  - BASE_GAP
   - CALM_RMS
   - CHEW_GAP
   - CRACK_GAP
@@ -27,7 +28,6 @@ code:
   - FIGHT_KILLS
   - FULL_KILL
   - GunVoice
-  - BASE_GAP
   - HEART_DUB
   - Health
   - LAYER_HYST
@@ -43,9 +43,9 @@ code:
   - PIECE_SHARE
   - PULSE_FLOOR
   - PULSE_TEMPI
-  - RISE_GAIN
   - Pieces
   - RIPPLE_VOICED
+  - RISE_GAIN
   - SCORE_LEVEL
   - SECTION_BARS
   - SETTLE
