@@ -1,0 +1,21 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+larder-world: new field note: Spore cloud (Split and Gas, Germ or a Mind bullet), 20 pieces spread, +50 shop points at 70,326
+league-save path=D:/slime-flee1-out/out/s8/saves/8-34-hard/league-8-34-hard-060s.sav at=60.0 bytes=229094816 save_ms=672
+league-save path=D:/slime-flee1-out/out/s8/saves/8-34-hard/league-8-34-hard-120s.sav at=120.0 bytes=267341649 save_ms=761
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 curve=7.95 walkers=11.33 depth=8 seed=34 planet_seed=7440058767058225406 tier=sporer pip=hard how=lost ended=squad won=0 stars=0 secs=128.8 stall=6 origin=67/67:1:0 killed=2406 turret_killed=0 mortar_killed=0 mould=98371 start_mould=171272 peak_mould=184206 alive=0 peak_alive=17 min_alive=4 bought=15 bank=130 income=4630 pumped=1643 harvested=4343 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=23 t_out=76 t_build=15 t_back=15 t_rush=0 t_regroup=0 t_burnt=14 t_cool=0 tools=0/0/0/0 drops=1/0/0/0/110/0 at150=- at300=- at600=- wall=40 marks=60:0/171272/4/300,90:516/128701/8/331,120:776/110823/12/320,150:1286/117833/16/67,180:2165/99434/10/130 fell=60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:9/9/0 fell_end=19 bitten_end=19 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:9:0:9 rest=- waves=1/1 heap=139 peak_heap=949 think=45/0/20/45/20/0:6 fight=0/97/24/8/0 t_bot=1.6 t_step=27.0 gpu_wait=12.0 read_wait=10.3 reads=2139 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.99/hp/hp/hp/Germ/fireproof/strike/rate gun=germ+split+rate+range arms=0:carbine@0.99:Germ+Split+Rate+Range
+--- stderr ---
+head start: the slime grew 60 s alone in 10.1 s
+STRAT t 0 build mould 171272 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 home mould 176556 soldiers 5 hp 0.98 bank 322 killed 28 turret 0 pumps 1 buildings 1
+STRAT t 20 build mould 183048 soldiers 7 hp 0.96 bank 322 killed 133 turret 0 pumps 1 buildings 1
+STRAT t 30 out mould 128701 soldiers 8 hp 0.92 bank 331 killed 516 turret 0 pumps 1 buildings 1
+STRAT t 40 out mould 118552 soldiers 9 hp 0.92 bank 79 killed 652 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 112434 soldiers 10 hp 0.92 bank 54 killed 736 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 110823 soldiers 12 hp 0.93 bank 320 killed 776 turret 0 pumps 1 buildings 1
+STRAT t 70 out mould 112994 soldiers 13 hp 0.90 bank 318 killed 835 turret 0 pumps 1 buildings 1
+STRAT t 80 out mould 114460 soldiers 14 hp 0.87 bank 279 killed 987 turret 0 pumps 1 buildings 1
+STRAT t 90 out mould 117833 soldiers 16 hp 0.81 bank 67 killed 1286 turret 0 pumps 1 buildings 1
+STRAT t 100 home mould 117872 soldiers 13 hp 0.66 bank 84 killed 1774 turret 0 pumps 1 buildings 1
+STRAT t 110 home mould 106936 soldiers 11 hp 0.70 bank 129 killed 1889 turret 0 pumps 0 buildings 0
+STRAT t 120 back mould 99434 soldiers 10 hp 0.52 bank 130 killed 2165 turret 0 pumps 0 buildings 0
+--- rc=0

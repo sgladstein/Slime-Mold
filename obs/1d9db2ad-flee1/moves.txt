@@ -1,0 +1,1 @@
+-;flee=1.2;flee=2;kite=0.7;kite=0.7,flee=1.2;kite=0.7,flee=2;force=fallback:30;force=fallback:30,flee=1.2;force=fallback:30,flee=2
