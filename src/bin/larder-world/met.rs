@@ -23,7 +23,7 @@ use super::hints;
 /// The stills' sheet (`assets/met-stills.png`, `Canvas::still`), a cell a
 /// key in this order: the slimes by planet, the threats, the mini-bosses.
 /// `assets/met-stills.py` films and cuts it in the same order.
-pub(super) const STILLS: [&str; 32] = [
+pub(super) const STILLS: [&str; 33] = [
     "slime-drifter",
     "slime-sprawler",
     "slime-trunk",
@@ -47,6 +47,7 @@ pub(super) const STILLS: [&str; 32] = [
     "boss-mortar",
     "boss-pinwheel",
     "boss-wrecker",
+    "boss-siege",
     // Field notes' combos (`field_notes::entries`), `Combo::ALL` order.
     "combo-fuse",
     "combo-firedamp",

@@ -95,6 +95,23 @@ pub const FAR_WALL: u32 = 16;
 /// Any ordinary walker joins (`BigDish::form_lump`; condensed only until
 /// the owner's 04:58Z answer).
 pub const LUMPS: usize = 4;
+/// Bit 16 of a lump's `armour` word (`Lump::armour`): its thrown members
+/// fly over walls (GPU only; the Siege's shells, 12-02 evening). Rock and
+/// water still stop them.
+pub const LUMP_LOFT: u32 = 1 << 16;
+/// Bit 17: its thrown members fly at its `aim` each step (GPU only; a
+/// Pouncer's leap, 12-02 evening, the owner: "ball up in the air"), so the
+/// body draws in round its landing point as it flies; thrown along one
+/// heading it kept its take-off outline the whole way.
+pub const LUMP_HOME: u32 = 1 << 17;
+/// Bit 18: its members are underground (GPU only; a Burrower whole
+/// underground, 12-02 evening, the owner: "If it was truly burrowed, it
+/// would travel under the other slime ... It should disappear ... You also
+/// cannot shoot it while it is underground"). Each member leaves its cell
+/// and travels with the body as a walker in flight, taking no room, missed
+/// by shots and blasts, biting and laying nothing; it lands where it is
+/// once the bit is gone. The lump's sums still count them.
+pub const LUMP_UNDER: u32 = 1 << 18;
 pub const LUMP_SHIFT: u32 = 25;
 pub const LUMP_BITS: u32 = 7 << LUMP_SHIFT;
 /// A member's hits taken (`Lump::armour`), 4 bits above its lump; cleared
