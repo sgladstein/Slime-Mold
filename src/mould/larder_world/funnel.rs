@@ -41,6 +41,12 @@ pub struct Column {
 const TRAIL_STEP: f32 = 0.5;
 /// Dish cells between probes across the way when measuring its width.
 const PROBE: f32 = 0.5;
+/// A column steered further round than this from the way it goes (the
+/// cosine: about 105 degrees) turns about (`Game::column_about`).
+const ABOUT: f32 = -0.25;
+/// Trail points back (`TRAIL_STEP` dish cells each) over which a column's
+/// way is measured for `ABOUT`.
+const ABOUT_LOOK: usize = 6;
 
 impl<W: World> Game<W> {
     /// Free ground across the way at `p` heading `dir` (a unit vector), to
@@ -252,6 +258,53 @@ impl<W: World> Game<W> {
         self.lay_trail(q, a, keep);
         self.columns[q].places = if self.columns[q].on { self.column_places(q, a, n) } else { Vec::new() };
         a
+    }
+
+    /// A column steered back the way it came turns about (owner 2026-12-03
+    /// 19:59Z: "when moving the squad (using WASD) in a tight area, it
+    /// feels like the movement is fighting against my controls"): its tail
+    /// becomes its head, the anchor jumps there, and its trail is the old
+    /// trail walked backwards, so each member just turns round where it
+    /// stands. The new anchor for squad `q` steered `dir` from `at`, or
+    /// None if it is not a column going the other way.
+    ///
+    /// Before, the column's places hung off its old trail behind the
+    /// anchor at its old head, so steered back the anchor had to walk back
+    /// through its own column while every member ahead of it the new way
+    /// walked the other way to stay behind it: in a corridor 6 cells wide a
+    /// squad of 24 took 1.5 to 2.2 s to start back (0.27 s in the open),
+    /// went back at 0.0 to 0.3 of its open pace, and a quarter to a third
+    /// of its members' steps went against the key (`probe_steer_tight`).
+    pub(super) fn column_about(&mut self, q: usize, at: (f32, f32), dir: (f32, f32)) -> Option<(f32, f32)> {
+        let c = &self.columns[q];
+        if !c.on || c.trail.len() < 2 {
+            return None;
+        }
+        let t = &c.trail;
+        let head = *t.last()?;
+        let back = t[t.len().saturating_sub(1 + ABOUT_LOOK)];
+        let going = unit2((head.0 - back.0, head.1 - back.1))?;
+        if going.0 * dir.0 + going.1 * dir.1 > ABOUT {
+            return None;
+        }
+        // Its member furthest the new way is the new head; the anchor
+        // goes to the trail point nearest it (on the way walked, so open).
+        let m = self.members(q);
+        let proj = |p: (f32, f32)| (p.0 - at.0) * dir.0 + (p.1 - at.1) * dir.1;
+        let front = m.iter().map(|&k| (self.soldiers[k].x, self.soldiers[k].y)).max_by(|a, b| proj(*a).total_cmp(&proj(*b)))?;
+        let near = (0..t.len()).min_by(|&i, &j| {
+            let d = |p: (f32, f32)| (p.0 - front.0).hypot(p.1 - front.1);
+            d(t[i]).total_cmp(&d(t[j])).then(j.cmp(&i))
+        })?;
+        let mut trail: Vec<(f32, f32)> = t[near..].to_vec();
+        trail.reverse();
+        let a = *trail.last()?;
+        let n = m.len();
+        self.columns[q].trail = trail;
+        self.columns[q].places = self.column_places(q, a, n);
+        // Matched again to the turned places this step (`rerank`).
+        self.ranked[q] = 0;
+        Some(a)
     }
 
     /// Squad `q` stops moving as one: no column, no trail.

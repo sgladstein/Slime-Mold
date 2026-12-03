@@ -1769,6 +1769,9 @@ impl<W: World> Game<W> {
             // An anchor off the ground (an old save, rock grown round it)
             // comes back to the nearest ground, or to the middle.
             let at = if self.ground(at.0, at.1) { at } else { self.nearest_standable(at, GOAL_SEARCH * sc).unwrap_or(mid) };
+            // Steered back the way it came in a column: the column turns
+            // about, its tail its head (`column_about`).
+            let at = if steering { self.column_about(q, at, sq.steer).unwrap_or(at) } else { at };
             // Waits for the squad once it is the lead ahead of its middle,
             // but never to come back toward it: a squad pressed against
             // rock and steered away goes (before the bug sweep, 2026-11-14,

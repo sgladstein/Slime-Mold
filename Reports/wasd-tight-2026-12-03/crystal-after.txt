@@ -1,0 +1,6 @@
+TOTAL crystal gap= 8 x=1 react=0.16 pace=0.73 against=0.012 never=0
+TOTAL crystal gap= 8 x=2.4 react=0.18 pace=0.73 against=0.020 never=0
+TOTAL crystal gap= 8 x=3 react=0.19 pace=0.71 against=0.022 never=0
+TOTAL crystal gap=14 x=1 react=0.17 pace=0.77 against=0.014 never=0
+TOTAL crystal gap=14 x=2.4 react=0.19 pace=0.73 against=0.019 never=0
+TOTAL crystal gap=14 x=3 react=0.18 pace=0.70 against=0.020 never=0
