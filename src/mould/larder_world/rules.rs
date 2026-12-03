@@ -579,6 +579,19 @@ pub struct Rules {
     /// of a planet 1 or 8 walk as a column.
     #[serde(default = "super::yes")]
     pub squeeze: bool,
+    /// Which way a steered squad's formation faces (owner 2026-12-03
+    /// 22:05Z, of three ways offered on a card: "I would like to test out
+    /// all three of your options to compare"; the Experiments row
+    /// `steer_face`). `STEER_FACE_AIM` (1, the default): where its guns
+    /// face (`Squad::face`, the cursor for the commanded squad), wheeling
+    /// round at `FACE_TURN` with a dead band of `FACE_DEAD`, so it does
+    /// not reshuffle as the mouse moves (it did before 2026-11-23, when a
+    /// line turned with the cursor at once). `STEER_FACE_WALK` (2): the
+    /// way it is steered, and back to the facing it had once let go.
+    /// `STEER_FACE_FIXED` (0): steering never turns it (owner 2026-11-28
+    /// 17:07Z), only a drag or a send.
+    #[serde(default = "super::steer_face_aim")]
+    pub steer_face: u8,
     /// Soldiers in the squad mode walk with a velocity (on; `steer`,
     /// squad movement rework 2026-11-16, owner: "It is still clunky
     /// overall"): they speed up and slow down, walk in step with their
@@ -1009,6 +1022,10 @@ impl Rules {
             self.squeeze = v > 0.0;
             return true;
         }
+        if name == "steer_face" {
+            self.steer_face = (v.max(0.0).round() as u8).min(super::STEER_FACE_WALK);
+            return true;
+        }
         // Fruiting (`FruitRules`, 2026-11-20): `fruit=1` on; `fruit_armour`
         // and `fruit_throw` whole numbers.
         match name {
@@ -1160,6 +1177,7 @@ impl Rules {
             "steer" => on(self.steer),
             "funnel" => on(self.funnel),
             "squeeze" => on(self.squeeze),
+            "steer_face" => self.steer_face as f32,
             "fruit" => on(self.fruit.on),
             "star" => on(self.star.on),
             "star_least" => self.star.least as f32,
@@ -1605,6 +1623,7 @@ impl Default for Rules {
             fireway: true,
             funnel: true,
             squeeze: true,
+            steer_face: super::STEER_FACE_AIM,
             steer: true,
             larder: true,
             guard: 120.0,

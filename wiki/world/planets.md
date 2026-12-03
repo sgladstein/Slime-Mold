@@ -2,7 +2,7 @@
 title: Planets (the roguelike run's levels)
 kind: design
 status: open
-updated: 2026-11-15
+updated: 2026-12-03
 sources:
   - Reports/larder-maps-2026-11-11.md
   - Reports/levelgen-2026-11-14/README.md
@@ -15,6 +15,7 @@ sources:
   - Reports/levelgen-review-2026-11-15/README.md
   - Reports/levelgen-rivers-2026-11-15/README.md
   - Reports/organic-start-2026-11-15/README.md
+  - Reports/planet-review-2026-12-03/README.md
 code:
   - Biome::ORDER
   - Biome::moisture
@@ -63,6 +64,7 @@ Each level of the roguelike run is a generated planet (`mould::levelgen`): `leve
 ## Open
 
 - Twists shown before landing; rare rescue planets (base ruins, stranded soldiers) with the run thread's rescue goal.
+- Variety and looks (review 2026-12-03): every run plays the same biome order, seeds of a biome look alike with one layout, and the ground is flat; mock-ups of each planet's own light, lit caves and map shapes, ideas ranked, the owner's pick asked ([report](../../Reports/planet-review-2026-12-03/README.md)).
 - The owner's play.
 
 ## Sources
@@ -70,4 +72,5 @@ Each level of the roguelike run is a generated planet (`mould::levelgen`): `leve
 - [Procedural planets](../../Reports/levelgen-2026-11-14/README.md).
 - [Three reviews of the procedural planets](../../Reports/levelgen-review-2026-11-15/README.md).
 - [Map fixes from the planet reviews](../../Reports/levelgen-mapfix-2026-11-15/README.md).
+- [Planet generation review: looks and variety](../../Reports/planet-review-2026-12-03/README.md) (2026-12-03).
 - [Larder maps](../../Reports/larder-maps-2026-11-11.md), *Which ground the mould feels* (what each ground does).
