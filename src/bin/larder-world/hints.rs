@@ -234,6 +234,7 @@ pub(super) fn words(key: &str) -> Option<&'static str> {
         "boss-leech" => "Mini-boss, a leech: it sits on a pump and takes its food until broken",
         "boss-mortar" => "Mini-boss, a mortar: it sits still and lobs slime at what is in reach",
         "boss-pinwheel" => "Mini-boss, a pinwheel: a hunter whose arms sweep through your squad",
+        "boss-siege" => "Mini-boss, a siege: it stays out of your guns and lobs slime over your walls at your buildings",
         "boss-wrecker" => "Mini-boss, a wrecker: it goes round your soldiers for a building and wraps it till it falls",
         _ => return None,
     })

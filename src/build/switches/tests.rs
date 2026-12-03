@@ -234,6 +234,7 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     ("set:boss_kind", FILM),
     ("set:boss_siphon_shy", MARGIN),
     ("set:boss_herald_shy", MARGIN),
+    ("set:boss_siege_shy", MARGIN),
     // The free recruit (`Rules::reserve`): a row until 2026-11-18. The
     // campaign's missions set it (`campaign::RESERVE`, the owner's
     // no-soft-lock pick of 11-12); squad mode has no larder to send one

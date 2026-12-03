@@ -1481,6 +1481,11 @@ impl World for GpuWorld {
     fn set_lump(&mut self, b: usize, l: crate::mould::big::Lump) {
         self.s.lumps[b] = l;
         self.e.dish.p.lumps[b] = l;
+        // A buried lump's members travel as walkers in flight (`fate`,
+        // `fly`), which run only with the life states on.
+        if l.armour & crate::mould::big::LUMP_UNDER != 0 {
+            self.e.cycles = true;
+        }
     }
 
     /// From the last frame's readout (`RO_LUMPS`), so no read-back.
@@ -5258,6 +5263,86 @@ mod tests {
         assert!(n > 100, "a lump formed: {n}");
         assert!(on > 0.7, "it holds its band: {on:.2}");
         assert!(far > 0.25 && far > plain + 0.1, "and stays on both halves: {far:.2} on the far one, {plain:.2} for a lump pulled to its aim");
+    }
+
+    /// A buried lump (`big::LUMP_UNDER`, the Burrower whole underground,
+    /// 12-02 evening): its members leave their cells and travel with it,
+    /// still counted in its sums, and land where they are once it rises.
+    #[test]
+    fn a_buried_lump_travels_under_and_lands() {
+        use crate::gpu::floats;
+        use crate::mould::big::{Lump, LUMP_BITS, LUMP_SHIFT, LUMP_UNDER};
+        use crate::mould::larder_world::{raid_cell, BossRules, World};
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 6_000);
+        let rules = Rules { boss: BossRules { every: 0.0, first: 0.0, ..BossRules::default() }, ..Rules::default() };
+        let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), rules, seed);
+        while g.time() < 2.0 {
+            g.step();
+        }
+        let (w, h) = g.world.size();
+        let e = &g.world.e;
+        let wk = floats(&read_back(&e.device, &e.queue, &e.walkers));
+        let en = floats(&read_back(&e.device, &e.queue, &e.energy));
+        let (bw, bh) = (w / 12 + 1, h / 12 + 1);
+        let mut bins = vec![0u32; bw * bh];
+        for q in 0..e.n as usize {
+            let (x, y) = (wk[4 * q], wk[4 * q + 1]);
+            if (!e.grows || en[q] >= 0.0) && x >= 0.0 && y >= 0.0 && (x as usize) < w && (y as usize) < h {
+                bins[(y as usize / 12) * bw + x as usize / 12] += 1;
+            }
+        }
+        let top = (0..bins.len()).max_by_key(|&b| bins[b]).unwrap();
+        let at = ((top % bw) as f32 * 12.0 + 6.0, (top / bw) as f32 * 12.0 + 6.0);
+        let aim = (if at.0 > w as f32 / 2.0 { at.0 - 30.0 } else { at.0 + 30.0 }, at.1);
+        let b = BossRules::default();
+        g.world.form_lump(0, Some((at, 10.0)));
+        g.step();
+        let members = |g: &Game<GpuWorld>| -> Vec<(f32, f32, u32)> {
+            let e = &g.world.e;
+            let wk = floats(&read_back(&e.device, &e.queue, &e.walkers));
+            let sp: Vec<u32> = read_back(&e.device, &e.queue, &e.spec).chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+            let news: Vec<u32> = read_back(&e.device, &e.queue, &e.news).chunks_exact(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])).collect();
+            let base = e.dense_at as usize / 4 + crate::gpu::DENSE_HEAD;
+            (0..e.n as usize).filter(|&q| (news[base + q] & LUMP_BITS) >> LUMP_SHIFT == 1).map(|q| (wk[4 * q], wk[4 * q + 1], (sp[q] >> 9) & 3)).collect()
+        };
+        let n0 = members(&g).len();
+        g.world.set_lump(0, Lump { aim: raid_cell(aim, (w, h)), pull: b.pull, leash: b.leash_at(b.clench, 0.5), haste: 1.0, armour: LUMP_UNDER, ..Lump::default() });
+        let t0 = g.time();
+        while g.time() < t0 + 3.0 {
+            g.step();
+        }
+        let m = members(&g);
+        let n = m.len().max(1) as f32;
+        let flying = m.iter().filter(|p| p.2 == 1).count() as f32 / n;
+        let cx = m.iter().map(|p| p.0).sum::<f32>() / n;
+        let cy = m.iter().map(|p| p.1).sum::<f32>() / n;
+        let near = m.iter().filter(|p| (p.0 - cx).hypot(p.1 - cy) < 2.5 * (n / std::f32::consts::PI).sqrt()).count() as f32 / n;
+        let read = g.world.lumps()[0];
+        eprintln!("buried: {n0} formed, {} members, {flying:.2} under, centre ({cx:.1}, {cy:.1}) from {at:?} to {aim:?}, {near:.2} within 2.5 packed radii; read {read:?}", m.len());
+        g.world.set_lump(0, Lump { aim: raid_cell(aim, (w, h)), pull: b.pull, leash: b.leash_at(b.clench, 0.5), ..Lump::default() });
+        let t1 = g.time();
+        while g.time() < t1 + 1.0 {
+            g.step();
+        }
+        let m1 = members(&g);
+        let first = m1.iter().filter(|p| p.2 == 0).count() as f32 / m1.len().max(1) as f32;
+        while g.time() < t1 + 2.0 {
+            g.step();
+        }
+        let m2 = members(&g);
+        let landed = m2.iter().filter(|p| p.2 == 0).count() as f32 / m2.len().max(1) as f32;
+        let n2 = m2.len().max(1) as f32;
+        let (x2, y2) = (m2.iter().map(|p| p.0).sum::<f32>() / n2, m2.iter().map(|p| p.1).sum::<f32>() / n2);
+        let spread = m2.iter().map(|p| (p.0 - x2).hypot(p.1 - y2)).sum::<f32>() / n2;
+        eprintln!("risen: {} members, {first:.2} on the ground after 1 s, {landed:.2} after 2 s, mean distance from centre {spread:.1} (packed {:.1})", m2.len(), 2.0 / 3.0 * (n2 / std::f32::consts::PI).sqrt());
+        assert!(n0 > 100, "a lump formed: {n0}");
+        assert!(m.len() as f32 > 0.9 * n0 as f32, "it keeps its members under: {} of {n0}", m.len());
+        assert!(flying > 0.9, "they are under: {flying:.2}");
+        assert!(read.is_some_and(|r| r.2 as f32 > 0.9 * n0 as f32), "its sums count them: {read:?}");
+        assert!((cx - at.0).abs() > 10.0 && (cx - aim.0).abs() < (at.0 - aim.0).abs(), "it travels toward its aim: {cx:.1}");
+        assert!(near > 0.8, "as one body: {near:.2}");
+        assert!(landed > 0.9, "and lands once risen: {landed:.2}");
     }
 
     #[test]
