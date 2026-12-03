@@ -1,0 +1,29 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+league-save path=D:/slime-tune1-out/out/s8/saves/8-31-fair/league-8-31-fair-060s.sav at=60.0 bytes=107158224 save_ms=256
+league-save path=D:/slime-tune1-out/out/s8/saves/8-31-fair/league-8-31-fair-120s.sav at=120.0 bytes=109537536 save_ms=312
+league-save path=D:/slime-tune1-out/out/s8/saves/8-31-fair/league-8-31-fair-180s.sav at=180.0 bytes=117327467 save_ms=283
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 curve=5.45 walkers=3.21 depth=8 seed=31 planet_seed=610052970559348964 tier=sporer pip=fair how=open ended=open won=0 stars=0 secs=200.1 stall=23 origin=1807/1807:1:0 killed=10351 turret_killed=0 mortar_killed=0 mould=25677 start_mould=78174 peak_mould=82256 alive=7 peak_alive=16 min_alive=4 bought=14 bank=330 income=4430 pumped=797 harvested=3531 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=28 t_out=56 t_build=11 t_back=106 t_rush=0 t_regroup=0 t_burnt=93 t_cool=0 tools=0/0/0/0 drops=1/1/0/0/3/0 at150=7453/26501/15 at300=- at600=- wall=38 marks=30:0/79220/4/300,60:525/24633/9/145,90:1963/26911/12/158,120:3503/26563/15/274,150:6150/25274/14/289,180:7712/26897/12/27,210:8914/25875/10/236 fell=30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:2/2/0,180:5/5/0,210:8/8/0 fell_end=11 bitten_end=11 burned_end=0 starfall_end=0 blasted_end=0 late=1 stand=0:0:2:0:11 rest=- waves=2/2 heap=75 peak_heap=317 think=60/0/0/125/20/0:6 fight=0/162/29/10/0 t_bot=0.8 t_step=34.0 gpu_wait=13.9 read_wait=13.7 reads=4226 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.02/fireproof/hp/strike/hp/rate/Germ/hp gun=germ+rate+range arms=0:carbine@1.02:Germ+Rate+Range
+--- stderr ---
+head start: the slime grew 25 s alone in 2.0 s
+STRAT t 0 build mould 78174 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 80671 soldiers 5 hp 1.00 bank 329 killed 2 turret 0 pumps 1 buildings 1
+STRAT t 20 out mould 76293 soldiers 7 hp 0.98 bank 151 killed 101 turret 0 pumps 1 buildings 1
+STRAT t 30 out mould 33899 soldiers 8 hp 0.94 bank 231 killed 370 turret 0 pumps 1 buildings 1
+STRAT t 40 out mould 24168 soldiers 10 hp 0.88 bank 27 killed 779 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 25135 soldiers 11 hp 0.82 bank 310 killed 1340 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 26329 soldiers 12 hp 0.75 bank 305 killed 1816 turret 0 pumps 1 buildings 1
+STRAT t 70 out mould 27247 soldiers 13 hp 0.72 bank 175 killed 2160 turret 0 pumps 1 buildings 1
+STRAT t 80 out mould 25658 soldiers 14 hp 0.68 bank 53 killed 2625 turret 0 pumps 0 buildings 0
+STRAT t 90 out mould 26100 soldiers 15 hp 0.64 bank 151 killed 3194 turret 0 pumps 0 buildings 0
+STRAT t 100 back mould 27116 soldiers 15 hp 0.58 bank 1 killed 3713 turret 0 pumps 0 buildings 0
+STRAT t 110 back mould 27401 soldiers 16 hp 0.54 bank 174 killed 4366 turret 0 pumps 0 buildings 0
+STRAT t 120 back mould 26579 soldiers 14 hp 0.41 bank 257 killed 5414 turret 0 pumps 0 buildings 0
+STRAT t 130 out mould 25042 soldiers 14 hp 0.33 bank 331 killed 6469 turret 0 pumps 0 buildings 0
+STRAT t 140 back mould 25635 soldiers 15 hp 0.34 bank 160 killed 6906 turret 0 pumps 0 buildings 0
+STRAT t 150 back mould 26501 soldiers 15 hp 0.31 bank 395 killed 7453 turret 0 pumps 0 buildings 0
+STRAT t 160 back mould 27332 soldiers 12 hp 0.41 bank 59 killed 7906 turret 0 pumps 0 buildings 0
+STRAT t 170 home mould 27481 soldiers 11 hp 0.40 bank 186 killed 8226 turret 0 pumps 0 buildings 0
+STRAT t 180 home mould 26964 soldiers 10 hp 0.37 bank 219 killed 8575 turret 0 pumps 0 buildings 0
+STRAT t 190 out mould 25800 soldiers 9 hp 0.32 bank 257 killed 9375 turret 0 pumps 0 buildings 0
+STRAT t 200 back mould 25677 soldiers 7 hp 0.28 bank 330 killed 10347 turret 0 pumps 0 buildings 0
+--- rc=0

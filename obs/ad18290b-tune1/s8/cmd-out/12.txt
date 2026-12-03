@@ -1,0 +1,29 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+league-save path=D:/slime-tune1-out/out/s8/saves/8-32-fair/league-8-32-fair-060s.sav at=60.0 bytes=112404943 save_ms=293
+league-save path=D:/slime-tune1-out/out/s8/saves/8-32-fair/league-8-32-fair-120s.sav at=120.0 bytes=112722992 save_ms=278
+league-save path=D:/slime-tune1-out/out/s8/saves/8-32-fair/league-8-32-fair-180s.sav at=180.0 bytes=115444712 save_ms=297
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 curve=5.45 walkers=4.30 depth=8 seed=32 planet_seed=1390012367648148010 tier=sporer pip=fair how=open ended=open won=0 stars=0 secs=200.1 stall=28 origin=- killed=11515 turret_killed=0 mortar_killed=0 mould=26198 start_mould=113525 peak_mould=119666 alive=13 peak_alive=13 min_alive=4 bought=16 bank=285 income=5261 pumped=421 harvested=3807 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=35 t_out=80 t_build=14 t_back=72 t_rush=0 t_regroup=0 t_burnt=61 t_cool=0 tools=0/0/0/0 drops=2/1/0/0/10/0 at150=8326/29138/9 at300=- at600=- wall=32 marks=30:1/115189/4/300,60:1435/28942/8/97,90:4039/29215/11/86,120:6473/28866/10/89,150:8054/32690/9/214,180:8476/27005/9/229,210:10089/25062/12/284 fell=30:0/0/0,60:0/0/0,90:0/0/0,120:4/4/0,150:6/6/0,180:7/7/0,210:7/7/0 fell_end=7 bitten_end=7 burned_end=0 starfall_end=0 blasted_end=0 late=1 stand=0:0:0:0:0 rest=- waves=2/2 heap=63 peak_heap=298 think=65/0/5/135/0/0:6 fight=12/143/36/10/0 t_bot=0.7 t_step=28.0 gpu_wait=11.3 read_wait=11.2 reads=4130 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.06/hp/strike/rate/hp/fireproof/Germ/hp gun=germ+rate+range arms=0:carbine@1.06:Germ+Rate+Range
+--- stderr ---
+head start: the slime grew 25 s alone in 2.2 s
+STRAT t 0 build mould 113525 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 117425 soldiers 5 hp 1.00 bank 330 killed 4 turret 0 pumps 1 buildings 1
+STRAT t 20 out mould 102628 soldiers 7 hp 0.96 bank 106 killed 208 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 36046 soldiers 8 hp 0.93 bank 379 killed 694 turret 0 pumps 1 buildings 1
+STRAT t 40 out mould 27886 soldiers 9 hp 0.87 bank 306 killed 2112 turret 0 pumps 0 buildings 0
+STRAT t 50 out mould 28101 soldiers 10 hp 0.85 bank 57 killed 3050 turret 0 pumps 0 buildings 0
+STRAT t 60 out mould 28746 soldiers 11 hp 0.85 bank 184 killed 3887 turret 0 pumps 0 buildings 0
+STRAT t 70 out mould 28682 soldiers 11 hp 0.58 bank 11 killed 4593 turret 0 pumps 0 buildings 0
+STRAT t 80 home mould 27369 soldiers 11 hp 0.52 bank 308 killed 5365 turret 0 pumps 0 buildings 0
+STRAT t 90 back mould 28323 soldiers 10 hp 0.49 bank 48 killed 6106 turret 0 pumps 0 buildings 0
+STRAT t 100 back mould 29486 soldiers 10 hp 0.47 bank 109 killed 6726 turret 0 pumps 0 buildings 0
+STRAT t 110 back mould 30673 soldiers 10 hp 0.39 bank 308 killed 7204 turret 0 pumps 0 buildings 0
+STRAT t 120 back mould 31902 soldiers 9 hp 0.37 bank 137 killed 7785 turret 0 pumps 0 buildings 0
+STRAT t 130 home mould 33485 soldiers 8 hp 0.53 bank 302 killed 8141 turret 0 pumps 0 buildings 0
+STRAT t 140 home mould 35201 soldiers 8 hp 0.63 bank 66 killed 8197 turret 0 pumps 0 buildings 0
+STRAT t 150 out mould 29138 soldiers 9 hp 0.79 bank 399 killed 8326 turret 0 pumps 0 buildings 0
+STRAT t 160 out mould 25261 soldiers 10 hp 0.76 bank 375 killed 8870 turret 0 pumps 0 buildings 0
+STRAT t 170 back mould 23683 soldiers 11 hp 0.74 bank 296 killed 9497 turret 0 pumps 0 buildings 0
+STRAT t 180 back mould 24486 soldiers 11 hp 0.69 bank 207 killed 9866 turret 0 pumps 0 buildings 0
+STRAT t 190 out mould 25460 soldiers 12 hp 0.67 bank 128 killed 10706 turret 0 pumps 0 buildings 0
+STRAT t 200 out mould 26198 soldiers 13 hp 0.67 bank 285 killed 11506 turret 0 pumps 0 buildings 0
+--- rc=0
