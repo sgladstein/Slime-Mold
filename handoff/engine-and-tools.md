@@ -453,6 +453,12 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   5-6 more slime left). Curve arms `spread1` and `late9`/`late7`
   (`$ArmFrom` in pc-curve.ps1: kiting at 0.9 / 0.7 from step 7 on, the
   plan's stages repeated per step) are next.
+  **flee1** (1d9db2ad, curve-out obs/1d9db2ad-flee1/, 61 saves x 9 sets x
+  2 repeats, 30 s): the flee map buys nothing measurable (with kite=0.7:
+  +0.11 se 0.20 at K 1.2, +0.24 se 0.40 at K 2; falling back -0.06 se
+  0.24; kills alike); off, dead-ends entry. Its kite=0.7 against the plan
+  on steps 7-8 kept only +0.12 (se 0.11, 27 moments), against tune1's
+  +1.49 (se 0.64, 21 moments): the curve decides.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
