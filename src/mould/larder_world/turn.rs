@@ -90,6 +90,8 @@ impl<W: World> Game<W> {
         // steered and sent squads move their anchors (`squads`).
         self.costed("fight_turn", Self::fight_turn);
         self.costed("squad_turn", |g| g.squad_turn(dt));
+        // Aimed fire's heat, and guns jammed by it (`LeadRules`, 12-03).
+        self.focus_turn(dt);
         // Buildings told to repair mend themselves (owner 2026-11-28 22:10Z).
         self.repair_turn(dt);
         self.harden_turn(dt);
@@ -190,7 +192,7 @@ impl<W: World> Game<W> {
             let volley = self.volley(k, t);
             let firing = self.squads[q].fire.is_some();
             let mut shot = false;
-            if !dozing && (volley.is_some() || (!firing && s.ready <= t)) && self.bank >= r.price {
+            if !dozing && !self.jammed(q) && (volley.is_some() || (!firing && s.ready <= t)) && self.bank >= r.price {
                 let aim = if firing { volley } else { self.target(k) };
                 if let Some(at) = aim {
                     let (dx, dy) = (at.0 - s.x, at.1 - s.y);

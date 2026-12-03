@@ -48,6 +48,18 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-12-03 (thread "Make manual aiming worth using"): Scott picked
+  "Edge on trigger + focus heat" from the review doc
+  https://claude.ai/artifact/Qz32uRx1it5dVnui1PGeYo. `LeadRules` gained
+  `auto` (0.25 of the edge on auto-fire) and the `focus_*` numbers;
+  `Squad::{heat, focus, jam}`, `Game::{edge, focus_turn, focus_pierce,
+  jammed}` in `squads.rs`; the jam check in `turn.rs`, the pierce in
+  `shots.rs`, the "hot N%"/"jammed" plate in the window's `draw.rs`. Keys
+  `lead_auto=1 focus_secs=0` give the old game. The bots never hold fire,
+  so their controlled squad lost most of its edge: watch the run bot's
+  numbers. Options 3-5 of the doc (aim-only weak spots, sweep fire, half
+  the squad aims) are not built.
+
 - 2026-12-03 (thread "Stop squad fighting WASD in tight spaces"): a column
   steered back the way it came turns about (`Game::column_about` in
   `funnel.rs`, called from `squad_turn` for steered squads): tail becomes
