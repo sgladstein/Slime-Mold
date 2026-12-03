@@ -2,7 +2,7 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-12-02
+updated: 2026-12-03
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
@@ -709,13 +709,13 @@ roll them again, deeper or shallower (from `RANGE_DEPTH`), and to empty the
 gun or the bag. The armory is the shop's frame with the range's tabs: Guns
 as a table whose stats are green or red against the carried gun, Bullets as
 a grid of shape by payload, and the modifiers' two shelves; the roll and
-empty tools sit on the bottom bar ([report](../../Reports/shop-b-2026-11-15/README.md)). Back to the range plays the sandbox's round armed from it
+empty tools sit on the bottom bar ([report](../../Reports/shop-b-2026-11-15/README.md)). The gun range (the armory's button; "Back to the range" until 2026-12-03, even on the way in) plays the sandbox's round armed from it
 (`range_args`), with no time limit and a 100,000 bank; H there opens the
 armory over the paused round and Back re-arms every squad
 ([report](../../Reports/gun-range-2026-11-15.md)).
 
 Since 2026-12-01 the round is a box, not a planet (his ask, 20:59Z: "just a
-box with slime to kill"): `range_box::map` lays a walled 80 by 48 dish-cell
+box with slime to kill"): `range_box::map` lays a walled (80 by 48 until 12-03) dish-cell
 floor with the squad on a line at the left and one of four slime layouts at
 `Spec::dist` (10, 20 or 35 cells): a lump on a crystal, a charge that sets
 off at the squad, a spread mesh and a cord; the slime is any of the run's
@@ -765,8 +765,33 @@ and the setup line names it with the blows a walker takes. Each pop
 carries who let it out (`Pop::by`: a squad, a turret, a device) and its
 cast slot, so bursts are credited to the squad and slot that fired them,
 turrets' stay the Turret cause, and a Device cause holds the kit's bangs
-(which `Game::killed` leaves out) and its cards' casts. Design
+(in `Game::killed` too since 2026-12-02) and its cards' casts. Design
 doc: [the gun range and the run's live meter](https://claude.ai/artifact/96jbSp2iX6Z4155JX7vn1b).
+
+Since 2026-12-03 (the owner, 04:07Z: "The gun range should be a little
+bit bigger. It doesn't show DPS, only kills. This all started with DPS.
+The slime should always start at the far end, we don't need an option
+... I don't need an option for squad size as I can just add soldiers
+through the normal HUD button, although the reset shouldn't get rid of
+all of them") the box is 100 by 60 cells, every layout starts at the far
+end (`range_box::FAR`, 78 cells from the line) and the squad attack-moves
+to it as the box begins (`Spec::walk`, `Order::Fight`: it stands where
+its guns reach), since a lump left there drew no shot in a 20 s Trial
+(no gun reaches 78 cells; the long gun reaches 40). The Distance and
+Squad rows are gone (Dummy sits on the Target row), and each new box
+(Reset, a Trial, new gear, a cleared box) lands the most soldiers the last
+one had, bought ones included (`RangeBox::army`). A DPS strip heads the
+panel: a soldier's kills a second alive from the first shot
+(`FightTally::per_soldier`) against the plain starting rifle's in the
+same box, fought hidden a few milliseconds a frame (`rangebox::Rifle` on
+`testfight::Fights`), times the shop's 10, with the shop's estimate
+standing and walking in beside it; the over-time chart and the x5 spread
+read DPS once each box's rifle is in. It is the quantity the shop's
+fitted dials were made of (`dps::Cal`), so the two can be compared: the
+rifle against itself reads 10.0, and Rifle + Pierce read 13 standing on
+a Lump against the shop's 22. The armory's way into the box reads "The
+gun range" (his 04:34Z: "Just name it The Gun Range"). The shop's hidden
+fight keeps its standing box, a Lump 20 cells out (`stand`).
 
 **The run's live meter** (2026-12-01, the same design, agreed 21:01Z):
 every planet of a run keeps a `FightTally` from its landing (the window's

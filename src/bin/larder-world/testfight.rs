@@ -24,7 +24,7 @@
 use super::rangebox::offscreen_box;
 use super::{wgpu, App};
 use slime_mould::mould::larder::End;
-use slime_mould::mould::range_box::{Preset, Spec, DISTS};
+use slime_mould::mould::range_box::{Preset, Spec};
 use slime_mould::mould::run::Run;
 use slime_mould::world::start::{TestFight, TestRow};
 use std::time::{Duration, Instant};
@@ -35,6 +35,11 @@ pub(super) const SECS: f32 = 20.0;
 pub(super) const TRIES: u64 = 2;
 /// Soldiers on the line (the range's default squad).
 pub(super) const SQUAD: u32 = 3;
+/// The standing Lump's distance from the line, dish cells: in the rifle's
+/// reach (24), where the squad stands and fires (`Spec::walk` off). The
+/// range's own boxes start their slime at the far end from 12-03; this
+/// fight keeps the box its numbers were measured in.
+const STAND_AT: f32 = 20.0;
 /// The boxes, standing then walking in.
 const PRESETS: [Preset; 2] = [Preset::Lump, Preset::Charge];
 /// Wall time a frame the shop gives the fights (at least one step).
@@ -58,6 +63,10 @@ pub(super) struct Try {
     pub cleared: bool,
     /// Kills a second over its best `PEAK` seconds.
     pub peak: f32,
+    /// Kills a soldier-second alive from the first shot
+    /// (`FightTally::per_soldier`): the gun range's DPS is a gun's against
+    /// the plain rifle's in the same box.
+    pub per_soldier: f32,
 }
 
 impl Try {
@@ -73,7 +82,7 @@ impl Try {
 pub(super) struct Fights {
     pub key: u64,
     run: Run,
-    specs: Vec<Spec>,
+    pub specs: Vec<Spec>,
     pub done: Vec<Try>,
     cur: Option<App>,
     pub failed: Option<String>,
@@ -94,7 +103,7 @@ pub(super) fn specs_for(r: &Run) -> Vec<Spec> {
     let curve = r.curve();
     PRESETS
         .iter()
-        .flat_map(|&preset| (1..=TRIES).map(move |seed| Spec { tier, preset, dist: DISTS[1], squad: SQUAD, curve, seed, ..Spec::default() }))
+        .flat_map(|&preset| (1..=TRIES).map(move |seed| Spec { tier, preset, dist: STAND_AT, squad: SQUAD, walk: false, curve, seed, ..Spec::default() }))
         .collect()
 }
 
@@ -107,6 +116,13 @@ impl Fights {
         run.range = true;
         run.field = false;
         Fights { key: key_of(r), specs: specs_for(r), run, done: Vec::new(), cur: None, failed: None }
+    }
+
+    /// Fights of `run` (as it is: a range run) in the boxes `specs`, under
+    /// `key`: the gun range's plain rifle measured in the player's box
+    /// (`rangebox::Rifle`).
+    pub(super) fn boxes(run: Run, specs: Vec<Spec>, key: u64) -> Fights {
+        Fights { key, specs, run, done: Vec::new(), cur: None, failed: None }
     }
 
     pub(super) fn finished(&self) -> bool {
@@ -157,7 +173,7 @@ impl Fights {
                 let k: Vec<f32> = t.seconds.iter().map(|x| x.total() as f32).collect();
                 let w = PEAK.min(k.len()).max(1);
                 let peak = k.windows(w).map(|x| x.iter().sum::<f32>() / w as f32).fold(0.0, f32::max);
-                self.done.push(Try { kills: t.total(), fired: t.fired(), held: t.held, hurt: t.hp_lost / hp, secs: since.clamp(0.5, SECS), cleared: matches!(g.end, Some(End::MouldWiped(_))), peak });
+                self.done.push(Try { kills: t.total(), fired: t.fired(), held: t.held, hurt: t.hp_lost / hp, secs: since.clamp(0.5, SECS), cleared: matches!(g.end, Some(End::MouldWiped(_))), peak, per_soldier: t.per_soldier() });
                 self.cur = None;
                 return true;
             }

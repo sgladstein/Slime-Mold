@@ -897,7 +897,8 @@ struct Args {
     range: Option<Run>,
     /// `box=WORDS` (the gun range overhaul, 2026-12-01): the range's box
     /// (`range_box::Spec::parse`: preset, slime, ground, distance, squad,
-    /// dummy). A range round with none plays the default box.
+    /// dummy, stand). A range round with none plays the default box, its
+    /// slime at the far end.
     range_box: Option<slime_mould::mould::range_box::Spec>,
 }
 
@@ -1365,6 +1366,9 @@ struct App {
     /// The shop's hidden test fights, the shown gun's and those kept
     /// (`testfight.rs`), newest first.
     test_fights: Vec<testfight::Fights>,
+    /// The gun range's plain rifle, fought hidden in the player's box:
+    /// the 10 its DPS is measured against (`rangebox::Rifle`, 12-03).
+    range_rifle: Vec<testfight::Fights>,
     /// The armory is up over a live range round (the start menu's shop
     /// page, the round paused under it), not the menu over its dish
     /// (`App::set_armory`).
@@ -1450,6 +1454,7 @@ impl App {
             armory: false,
             trial: None,
             test_fights: Vec::new(),
+            range_rifle: Vec::new(),
             armory_minimap: false,
             args,
             window: None,
@@ -1628,7 +1633,12 @@ impl App {
         let level = a.run.as_ref().map(Run::level);
         // The gun range's box (`range_box`, 2026-12-01): every range round
         // plays one, the default if none was set.
-        let boxed = a.range.as_ref().map(|_| a.range_box.unwrap_or_default());
+        // Its soldiers are the ones the player has (the owner, 12-03:
+        // "I can just add soldiers through the normal HUD button, although
+        // the reset shouldn't get rid of all of them"): the most the box
+        // on screen had, bought ones included, carried into the next.
+        let kept = self.range_box.as_ref().map(rangebox::RangeBox::army);
+        let boxed = a.range.as_ref().map(|_| a.range_box.unwrap_or_default()).map(|b| slime_mould::mould::range_box::Spec { squad: kept.unwrap_or(b.squad), ..b });
         let mission = match (&level, &a.mission) {
             (Some(l), _) => Some(l.mission.clone()),
             (None, Some(name)) => {
@@ -1914,6 +1924,23 @@ impl App {
         self.sq = a.squads.then(SquadInput::new);
         if a.squads {
             game.apply(Cmd::Active(0));
+        }
+        // The box's slime starts at the far end (the owner, 12-03), out of
+        // every gun's reach: the squad attack-moves to it, standing where
+        // its guns reach (`Spec::walk`; a 20 s Trial on a lump left at the
+        // far end fired no shot). The same for A and B, so a Trial still
+        // holds the player's orders.
+        if let Some(b) = boxed.filter(|b| b.walk) {
+            let s = game.world.scale();
+            let (x, y) = b.target();
+            let to = Order::Fight(x * s, y * s);
+            if a.squads {
+                game.apply(Cmd::SquadOrder(0, to));
+            } else {
+                for k in 0..game.soldiers.len() {
+                    game.apply(Cmd::Order(k, to));
+                }
+            }
         }
         self.planet_depth = depth;
         self.planet_mood = mood;

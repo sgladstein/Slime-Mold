@@ -1742,7 +1742,7 @@ fn an_unreadable_run_save_is_moved_aside() {
 /// **The gun range in the window** (owner, 11-15 02:55Z: "I need a test
 /// environment built where I can play with the guns and cards and
 /// bullets"): the start menu's Gun range opens its armory with nothing to
-/// pay; two cards taken free (one dragged in front) and Back to the range
+/// pay; two cards taken free (one dragged in front) and The gun range
 /// start the sandbox's round armed with them, with no time limit and a
 /// bank that does not run dry. H opens the armory over the paused round;
 /// a rack gun swapped in and Back arm the squad with it in the same round,

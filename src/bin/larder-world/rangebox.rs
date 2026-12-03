@@ -10,9 +10,26 @@
 //! right, about a third of the screen. It bends the HUD's 15% rule: the
 //! range is not a fight, and the numbers are why you are there.
 //!
-//! - **Setup** (folds away): the target preset, its distance, the slime,
-//!   the ground, the squad's size, the dummy and the toughness (as on
-//!   planet 1 to 8, improvement D). A change starts the box again.
+//! - **Setup** (folds away): the target preset, the dummy, the slime, the
+//!   ground and the toughness (as on planet 1 to 8, improvement D). A
+//!   change starts the box again. The slime starts at the far end and the
+//!   squad walks up to it (the owner, 12-03: "The slime should always
+//!   start at the far end, we don't need an option"); the squad is the
+//!   soldiers the player has, bought with the HUD's Buy soldier and kept
+//!   by every new box (12-03: "the reset shouldn't get rid of all of
+//!   them"). Until 12-03 a Distance row (10, 20, 35 cells) and a Squad
+//!   row (1, 3, 6) set both.
+//! - **DPS** (the owner, 12-03: "It doesn't show DPS, only kills. This all
+//!   started with DPS"): the shop's unit, measured. A soldier's kills a
+//!   second alive (from the first shot) against the plain starting rifle's
+//!   in the same box, which is the shop's 10 (`Rifle`, a hidden fight run
+//!   when the box changes); the shop's estimate for the gear beside it.
+//!   This is how the shop's fitted dials were made (`dps::Cal`: kills a
+//!   soldier-second against the plain rifle's on the same seed), so the
+//!   two numbers mean the same thing. Rejected: the area a landed hit
+//!   covers (the bare formula's unit, which counts a ring that grazed the
+//!   slime whole, the error the fitted dials fix); kills times the blows a
+//!   walker takes (no tie to the shop's 10).
 //! - **Trial** (F5): the box again from the same start, 20 s, then it
 //!   pauses on the result. **Pin** (F6) keeps the last result as A, drawn
 //!   grey behind every chart. **Reset** (F7) starts the box again with no
@@ -32,7 +49,8 @@
 
 use super::*;
 use slime_mould::mould::larder_world::tally::{self, Cause, FightTally, FlightEnd, CASTS, CAUSES, FLIGHT_BIN, FLIGHT_BINS, KILL_BINS};
-use slime_mould::mould::range_box::{Ground as BoxGround, Preset, Spec, DISTS, SQUADS};
+use super::testfight::Fights;
+use slime_mould::mould::range_box::{Ground as BoxGround, Preset, Spec};
 use slime_mould::world::canvas::{Align, Rect, Weight};
 
 /// A Trial's length, game seconds.
@@ -88,10 +106,8 @@ enum Hit {
     Panel,
     Setup,
     Preset(Preset),
-    Dist(f32),
     Slime(Tier),
     Ground(BoxGround),
-    Squad(u32),
     /// The slime's toughness, as on planet 1 to 8 (`Spec::curve`).
     Curve(u8),
     Dummy,
@@ -120,6 +136,10 @@ struct OneSeed {
     rate: f32,
     secs: f32,
     early: Option<Early>,
+    /// Its box's seed and kills a soldier-second (its DPS against the
+    /// plain rifle's on that seed).
+    seed: u64,
+    per_soldier: f32,
 }
 
 impl OneSeed {
@@ -165,6 +185,20 @@ impl Spread {
     fn cleared(&self) -> usize {
         self.0.iter().filter(|s| s.early == Some(Early::Cleared)).count()
     }
+
+    /// Each seed's DPS against the plain rifle on that seed (`rifle`:
+    /// seed to its kills a soldier-second); None until every seed's rifle
+    /// is measured.
+    fn dps(&self, rifle: &[(u64, Option<f32>)]) -> Option<Vec<f32>> {
+        self.0.iter().map(|o| rifle.iter().find(|r| r.0 == o.seed).and_then(|r| r.1).map(|rr| dps_of(o.per_soldier, rr))).collect()
+    }
+
+    /// Low, middle and high DPS.
+    fn dps_lmh(&self, rifle: &[(u64, Option<f32>)]) -> Option<[f32; 3]> {
+        let mut v = self.dps(rifle)?;
+        v.sort_by(f32::total_cmp);
+        Some([*v.first()?, v[v.len() / 2], *v.last()?])
+    }
 }
 
 /// A Trial x5 under way.
@@ -178,6 +212,8 @@ struct Series {
 #[derive(Clone)]
 pub(super) struct Pinned {
     tally: FightTally,
+    /// Its box: the plain rifle A's DPS is against.
+    spec: Spec,
     label: String,
     /// Its Trial x5's spread, when A was one.
     spread: Option<Spread>,
@@ -235,6 +271,9 @@ pub(super) struct RangeBox {
     /// The box on screen is a finished x5's last seed: its tiles and
     /// charts are that one box's, and the state line says so.
     last_seed: bool,
+    /// The most soldiers this box has had, bought ones and fallen ones
+    /// included: the next box lands this many (`army`).
+    army: u32,
 }
 
 impl RangeBox {
@@ -250,8 +289,9 @@ impl RangeBox {
                 trial: if o.trial == Trial::Asked { Trial::Running } else { Trial::Off },
                 pause_due: false,
                 setup_open: o.setup_open,
-                // The x5's next seed is the same box to look at.
-                fit_due: Spec { seed: spec.seed, ..o.spec } != spec || o.fit_due,
+                // The x5's next seed is the same box to look at, and so is
+                // one with more soldiers.
+                fit_due: !o.spec.same_box(&spec) || o.fit_due,
                 hits: Vec::new(),
                 panel: o.panel,
                 cursor: o.cursor,
@@ -265,6 +305,7 @@ impl RangeBox {
                 spread: o.spread,
                 next_due: false,
                 last_seed: false,
+                army: spec.squad,
             },
             None => RangeBox {
                 spec,
@@ -287,13 +328,31 @@ impl RangeBox {
                 spread: None,
                 next_due: false,
                 last_seed: false,
+                army: spec.squad,
             },
         }
+    }
+
+    /// The box the tally on screen counted: after a Trial x5, its last
+    /// seed's (`spec` has gone back to the seed before it).
+    fn shown_spec(&self) -> Spec {
+        if self.last_seed {
+            Spec { seed: SERIES[SERIES.len() - 1], ..self.spec }
+        } else {
+            self.spec
+        }
+    }
+
+    /// The soldiers the next box lands: the most this one has had (at
+    /// least one).
+    pub(super) fn army(&self) -> u32 {
+        self.army.max(1)
     }
 
     /// After every finished step: the tally takes it in, unless a Trial's
     /// result is up; a Trial ends at `TRIAL` seconds.
     pub(super) fn saw<W: World>(&mut self, g: &Game<W>) {
+        self.army = self.army.max(g.army() as u32);
         if self.trial == Trial::Done {
             self.tally.rebase(g);
             return;
@@ -318,7 +377,7 @@ impl RangeBox {
             // A seed of a Trial x5: the next one starts, no pause until
             // the fifth.
             if let Some(se) = self.series.as_mut() {
-                se.done.push(OneSeed { rate: self.tally.mean_rate(), secs: self.tally.secs, early: self.early });
+                se.done.push(OneSeed { rate: self.tally.mean_rate(), secs: self.tally.secs, early: self.early, seed: self.spec.seed, per_soldier: self.tally.per_soldier() });
                 if se.done.len() < SERIES.len() {
                     self.pause_due = false;
                     self.next_due = true;
@@ -363,8 +422,26 @@ impl RangeBox {
     /// The box's words for a pin's label.
     fn label(&self) -> String {
         let s = &self.spec;
-        format!("{} at {:.0}, {}, {}, {}", s.preset.name(), s.dist, title(s.tier.name()), s.ground.name().to_lowercase(), tough_words(s.curve))
+        format!("{}, {}, {}, {}, {}", setup_words(s), title(s.tier.name()), s.ground.name().to_lowercase(), tough_words(s.curve), soldiers(s.squad))
     }
+}
+
+/// The target, and a still dummy.
+fn setup_words(s: &Spec) -> String {
+    format!("{}{}", s.preset.name(), if s.dummy { " dummy" } else { "" })
+}
+
+/// A DPS as the shop prints one: whole from 10, a decimal below.
+fn dps_words(d: f32) -> String {
+    if d >= 9.95 {
+        format!("{d:.0}")
+    } else {
+        format!("{d:.1}")
+    }
+}
+
+fn soldiers(n: u32) -> String {
+    format!("{n} soldier{}", if n == 1 { "" } else { "s" })
 }
 
 /// The toughness in words (as on that planet), with the blows a walker
@@ -439,6 +516,10 @@ impl App {
     /// Once a frame: the status line ages, and a Trial just over pauses
     /// the round on its result.
     pub(super) fn range_frame(&mut self, dt: f32) {
+        // The plain rifle's hidden fight for the DPS, a few ms a frame.
+        if self.range_box.is_some() {
+            self.rifle_work(RIFLE_BUDGET);
+        }
         let Some(rb) = self.range_box.as_mut() else { return };
         rb.status_secs = (rb.status_secs - dt).max(0.0);
         if let Some(g) = self.game.as_mut() {
@@ -580,7 +661,7 @@ impl App {
         let Some(rb) = self.range_box.as_mut() else { return };
         let mut spec = rb.spec;
         // A new box: the spread was the old one's.
-        if matches!(hit, Hit::Preset(_) | Hit::Dist(_) | Hit::Slime(_) | Hit::Ground(_) | Hit::Squad(_) | Hit::Curve(_) | Hit::Dummy) {
+        if matches!(hit, Hit::Preset(_) | Hit::Slime(_) | Hit::Ground(_) | Hit::Curve(_) | Hit::Dummy) {
             rb.spread = None;
         }
         match hit {
@@ -590,10 +671,8 @@ impl App {
                 return;
             }
             Hit::Preset(p) => spec.preset = p,
-            Hit::Dist(d) => spec.dist = d,
             Hit::Slime(t) => spec.tier = t,
             Hit::Ground(g) => spec.ground = g,
-            Hit::Squad(n) => spec.squad = n,
             Hit::Curve(k) => spec.curve = f32::from(k),
             Hit::Dummy => spec.dummy = !spec.dummy,
             Hit::Fast => {
@@ -667,7 +746,7 @@ impl App {
         let early = if rb.trial == Trial::Done { rb.early } else { None };
         // A Trial x5's spread goes with it (kept until the gear changes).
         let spread = rb.spread.clone().filter(|_| rb.series.is_none());
-        rb.pin = Some(Pinned { tally: rb.tally.clone(), label, early, spread });
+        rb.pin = Some(Pinned { tally: rb.tally.clone(), spec: rb.shown_spec(), label, early, spread });
         rb.say(if rb.trial == Trial::Done { "Pinned as A" } else { "Pinned as A (a running count; a Trial compares like with like)" });
     }
 
@@ -727,6 +806,17 @@ impl App {
         let fast = self.fast;
         let paused = self.paused;
         let from_shop = self.armory_from_shop();
+        // The DPS's measures (12-03): the plain rifle's kills a
+        // soldier-second in this box, A's and each x5 seed's, and the
+        // shop's estimate for the gear.
+        let Some((spec_now, shown)) = self.range_box.as_ref().map(|rb| (rb.spec, rb.shown_spec())) else { return };
+        let rifle = self.rifle_rate(&shown);
+        let measuring = self.rifle_measuring(&shown);
+        let shop_est = self.shop_dps();
+        let pin_spec = self.range_box.as_ref().and_then(|rb| rb.pin.as_ref()).map(|p| p.spec);
+        let a_rifle = pin_spec.and_then(|p| self.rifle_rate(&p));
+        let mine_seeds: Vec<(u64, Option<f32>)> = SERIES.iter().map(|&seed| (seed, self.rifle_rate(&Spec { seed, ..spec_now }))).collect();
+        let a_seeds: Vec<(u64, Option<f32>)> = pin_spec.map_or(Vec::new(), |p| SERIES.iter().map(|&seed| (seed, self.rifle_rate(&Spec { seed, ..p }))).collect());
         let Some(g) = self.game.as_ref() else { return };
         let casts = g.rounds.casts_of(g, 0);
         let cards = g.rounds.cards_of(g, 0);
@@ -791,25 +881,24 @@ impl App {
         let s = rb.spec;
         let head = Rect::new(inner, yy, iw, 22.0 * u);
         if shows(yy, head.h) {
-            let line = format!("{} {} at {:.0} cells, {}, {}, {} soldier{}, {}{}", if rb.setup_open { "-" } else { "+" }, s.preset.name(), s.dist, title(s.tier.name()), s.ground.name().to_lowercase(), s.squad, if s.squad == 1 { "" } else { "s" }, tough_words(s.curve), if s.dummy { ", dummy" } else { "" });
+            let line = format!("{} {} at the far end, {}, {}, {}, {}", if rb.setup_open { "-" } else { "+" }, setup_words(&s), title(s.tier.name()), s.ground.name().to_lowercase(), soldiers(s.squad), tough_words(s.curve));
             c.text_fit(Weight::SemiBold, 12.5 * u, (inner, yy + 15.0 * u), Align::Left, &line, iw, if hover(head) { theme::TEXT } else { theme::ACCENT });
             rb.hits.push((head, Hit::Setup));
         }
         yy += 24.0 * u;
         let cursor = rb.cursor;
         if rb.setup_open {
-            let row: Vec<_> = Preset::ALL.iter().map(|&p| (p.name().to_string(), Hit::Preset(p), s.preset == p)).collect();
+            // The slime at the far end, the squad walking up to it: no
+            // distance to pick, and the soldiers are the HUD's to buy
+            // (the owner, 12-03). The still dummy sits with the targets.
+            let mut row: Vec<_> = Preset::ALL.iter().map(|&p| (p.name().to_string(), Hit::Preset(p), s.preset == p)).collect();
+            row.push(("Dummy".into(), Hit::Dummy, s.dummy));
             pills(c, &mut rb.hits, &mut yy, "Target", &row, cursor);
-            let row: Vec<_> = DISTS.iter().zip(["Near", "Middle", "Far"]).map(|(&d, n)| (format!("{n} {d:.0}"), Hit::Dist(d), (s.dist - d).abs() < 0.5)).collect();
-            pills(c, &mut rb.hits, &mut yy, "Distance", &row, cursor);
             let tiers: Vec<_> = Tier::ALL.iter().map(|&t| (title(t.name()), Hit::Slime(t), s.tier == t)).collect();
             pills(c, &mut rb.hits, &mut yy, "Slime", &tiers[..4], cursor);
             pills(c, &mut rb.hits, &mut yy, "", &tiers[4..], cursor);
             let row: Vec<_> = BoxGround::ALL.iter().map(|&gr| (gr.name().to_string(), Hit::Ground(gr), s.ground == gr)).collect();
             pills(c, &mut rb.hits, &mut yy, "Ground", &row, cursor);
-            let mut row: Vec<_> = SQUADS.iter().map(|&n| (format!("{n}"), Hit::Squad(n), s.squad == n)).collect();
-            row.push(("Dummy".into(), Hit::Dummy, s.dummy));
-            pills(c, &mut rb.hits, &mut yy, "Squad", &row, cursor);
             // The slime as tough as on planet 1 to 8 (improvement D, the
             // owner's pick 2026-12-02): its blows, hunt and bite by the
             // run's curve. A shop's box opens on the planet ahead's.
@@ -895,6 +984,57 @@ impl App {
             }
         }
         yy += 20.0 * u;
+        // The DPS (the owner, 12-03: "It doesn't show DPS, only kills"):
+        // a soldier's, in the shop's unit, measured against the plain
+        // rifle in this box (the shop's 10); the shop's estimate beside.
+        // Live, the last 5 seconds; in a Trial, from its first shot.
+        let n_mid = if rb.trial == Trial::Running { t.seconds.len() } else { 0 };
+        let mine_dps = rifle.filter(|_| t.first_shot.is_some()).map(|rr| dps_of(if rb.trial == Trial::Off { t.per_soldier_last(5) } else { t.per_soldier() }, rr));
+        let a_dps = a.zip(a_rifle).filter(|(a, _)| a.first_shot.is_some()).map(|(a, rr)| dps_of(if n_mid > 0 { a.per_soldier_first(n_mid) } else { a.per_soldier() }, rr));
+        let dh = 46.0 * u;
+        if shows(yy, dh) {
+            let r = Rect::new(inner, yy, iw, dh - 5.0 * u);
+            c.rrect(r, 6.0 * u, [255, 255, 255, 18]);
+            let lw = iw * 0.40;
+            let name = if rb.trial == Trial::Off { "DPS a soldier, last 5 s" } else { "DPS a soldier" };
+            c.text_fit(Weight::Medium, 10.0 * u, (r.x + 8.0 * u, r.y + 13.0 * u), Align::Left, name, lw - 10.0 * u, theme::MUTED);
+            let v = match mine_dps {
+                Some(d) => dps_words(d),
+                None if t.first_shot.is_none() => "-".into(),
+                None => "...".into(),
+            };
+            c.text(Weight::SemiBold, 21.0 * u, (r.x + 8.0 * u, r.y + 35.0 * u), Align::Left, &v, theme::TEXT);
+            let vw = c.atlas.measure(Weight::SemiBold, 21.0 * u, &v);
+            if let (Some(b), Some(a)) = (mine_dps, a_dps) {
+                let (words, better) = versus(f64::from(b), f64::from(a), Some(true));
+                let ink = match better {
+                    Some(true) => theme::GOOD,
+                    Some(false) => theme::BAD,
+                    None => theme::MUTED,
+                };
+                c.text_fit(Weight::SemiBold, 11.0 * u, (r.x + 14.0 * u + vw, r.y + 34.0 * u), Align::Left, &words, lw - vw - 20.0 * u, ink);
+            }
+            let rx = r.x + lw;
+            let rw = r.w - lw - 8.0 * u;
+            let est = shop_est.map_or("Shop's estimate: none".to_string(), |d| match d.close {
+                Some(cl) => format!("Shop's estimate {} standing, {} walking in", dps_words(d.stand), dps_words(cl)),
+                None => format!("Shop's estimate {}", dps_words(d.stand)),
+            });
+            c.text_fit(Weight::Medium, 10.5 * u, (rx, r.y + 15.0 * u), Align::Left, &est, rw, theme::MUTED);
+            let base = if rifle.is_none() && measuring {
+                "Measuring the plain rifle in this box".to_string()
+            } else if rifle.is_none() {
+                "The plain rifle never fired in this box".to_string()
+            } else {
+                format!("{} is the plain rifle in this box", dps_words(Rifle::dps()))
+            };
+            let line = match a_dps {
+                Some(d) => format!("A {}  \u{b7}  {base}", dps_words(d)),
+                None => base,
+            };
+            c.text_fit(Weight::Medium, 10.0 * u, (rx, r.y + 31.0 * u), Align::Left, &line, rw, theme::FAINT);
+        }
+        yy += dh;
         // Headline tiles.
         let rate = |t: &FightTally| if rb.trial == Trial::Off { t.rate(5) } else { t.mean_rate() };
         let hit_rate = |t: &FightTally| tally::hits_each(t.hits(), t.fired());
@@ -975,7 +1115,7 @@ impl App {
         let theirs = rb.pin.as_ref().and_then(|p| p.spread.as_ref());
         if mine.is_some() || theirs.is_some() || running.is_some() {
             let rh = 15.0 * u;
-            let all = 16.0 * u + 2.0 * rh + if theirs.is_some() { 2.0 * 11.0 * u } else { 0.0 } + 30.0 * u;
+            let all = 16.0 * u + 3.0 * rh + if theirs.is_some() { 3.0 * 11.0 * u } else { 0.0 } + 30.0 * u;
             if shows(yy, all) {
                 let cols = [0.0, 0.40, 0.60, 0.80];
                 let head = match (&running, mine) {
@@ -988,7 +1128,11 @@ impl App {
                     c.text(Weight::Medium, 10.0 * u, (inner + cols[k + 1] * iw, yy + 12.0 * u), Align::Left, w, theme::MUTED);
                 }
                 let mut ry = yy + 16.0 * u;
+                // DPS a soldier first (12-03), each seed against the plain
+                // rifle on that seed: "..." until those are measured.
+                let dps_row = |sp: Option<&Spread>, rifle: &[(u64, Option<f32>)]| sp.map(|sp| sp.dps_lmh(rifle).map_or_else(|| ["...".to_string(), "...".to_string(), "...".to_string()], |v| v.map(dps_words)));
                 let rows = [
+                    ("DPS a soldier", dps_row(mine, &mine_seeds), dps_row(theirs, &a_seeds)),
                     ("Kills a second", mine.and_then(Spread::rates).map(|v| v.map(|x| short(f64::from(x)))), theirs.and_then(Spread::rates).map(|v| v.map(|x| short(f64::from(x))))),
                     ("Time to clear", mine.and_then(Spread::clears), theirs.and_then(Spread::clears)),
                 ];
@@ -1004,15 +1148,26 @@ impl App {
                     }
                     ry += rh + if av.is_some() { 11.0 * u } else { 0.0 };
                 }
-                // Every seed's kills a second: this gear's dots above A's.
+                // Every seed's DPS (its kills a second until each seed's
+                // rifle is in): this gear's dots above A's.
                 let strip = Rect::new(inner + cols[1] * iw, ry + 3.0 * u, iw * (1.0 - cols[1]) - 4.0 * u, 18.0 * u);
-                let top = mine.iter().chain(theirs.iter()).flat_map(|sp| sp.0.iter().map(|s| s.rate)).fold(1.0f32, f32::max) * 1.1;
-                c.text_fit(Weight::Medium, 10.5 * u, (inner, strip.y + 12.0 * u), Align::Left, "Each seed, kills a second", iw * cols[1] - 4.0 * u, theme::MUTED);
+                let mine_d = mine.and_then(|sp| sp.dps(&mine_seeds));
+                let theirs_d = theirs.and_then(|sp| sp.dps(&a_seeds));
+                let by_dps = mine.is_none_or(|_| mine_d.is_some()) && theirs.is_none_or(|_| theirs_d.is_some());
+                let vals = |sp: Option<&Spread>, d: &Option<Vec<f32>>| -> Vec<f32> {
+                    match (sp, d) {
+                        (Some(_), Some(d)) if by_dps => d.clone(),
+                        (Some(sp), _) => sp.0.iter().map(|s| s.rate).collect(),
+                        (None, _) => Vec::new(),
+                    }
+                };
+                let (mv, tv) = (vals(mine, &mine_d), vals(theirs, &theirs_d));
+                let top = mv.iter().chain(tv.iter()).copied().fold(1.0f32, f32::max) * 1.1;
+                c.text_fit(Weight::Medium, 10.5 * u, (inner, strip.y + 12.0 * u), Align::Left, if by_dps { "Each seed, DPS" } else { "Each seed, kills a second" }, iw * cols[1] - 4.0 * u, theme::MUTED);
                 c.rrect(Rect::new(strip.x, strip.y + strip.h / 2.0 - 0.5 * u, strip.w, 1.0 * u), 0.5 * u, [255, 255, 255, 24]);
-                for (sp, dy, ink) in [(theirs, 0.75, PIN_INK), (mine, 0.25, theme::ACCENT)] {
-                    let Some(sp) = sp else { continue };
-                    for one in &sp.0 {
-                        let cx = strip.x + strip.w * (one.rate / top).clamp(0.0, 1.0);
+                for (vs, dy, ink) in [(&tv, 0.75, PIN_INK), (&mv, 0.25, theme::ACCENT)] {
+                    for &one in vs.iter() {
+                        let cx = strip.x + strip.w * (one / top).clamp(0.0, 1.0);
                         let r = 3.5 * u;
                         c.rrect(Rect::new(cx - r, strip.y + strip.h * dy - r, 2.0 * r, 2.0 * r), r, ink);
                     }
@@ -1057,13 +1212,29 @@ impl App {
         // they filled from the left under a "30 s ago ... now" axis). A
         // Trial's 20 seconds fill from 0 s.
         let lead = if rb.trial == Trial::Off { n - shown.len() } else { 0 };
+        // In DPS a soldier once the plain rifle is measured (12-03): each
+        // second's kills over its soldier-seconds alive, against the
+        // rifle's; until then, kills a second.
+        let as_dps = rifle.is_some();
+        let per_second = |s: &tally::Second, rr: Option<f32>| -> Option<f32> {
+            match rr {
+                Some(rr) if s.alive > 1e-3 => Some(dps_of(1.0 / s.alive, rr)),
+                Some(_) => Some(0.0),
+                None if as_dps => None,
+                None => Some(1.0),
+            }
+        };
         let mut cols: Vec<Vec<(f32, Rgba)>> = vec![Vec::new(); lead];
-        cols.extend(shown.iter().map(|s| col(s)));
+        cols.extend(shown.iter().map(|s| {
+            let k = per_second(s, rifle).unwrap_or(0.0);
+            col(s).into_iter().map(|(v, ink)| (v * k, ink)).collect()
+        }));
         cols.resize(n, Vec::new());
         let second_at = |k: usize| (from + k).checked_sub(lead);
-        let ghost: Vec<Option<f32>> = (0..n).map(|k| a.and_then(|a| second_at(k).and_then(|i| a.seconds.get(i))).map(|s| s.total() as f32)).collect();
-        let most = shown.iter().map(|s| s.total() as f32).chain(ghost.iter().flatten().copied()).fold(1.0, f32::max);
-        if let Some(r) = frame(c, &mut yy, "Kills a second", &format!("most {}", short(f64::from(most)))) {
+        let ghost: Vec<Option<f32>> = (0..n).map(|k| a.and_then(|a| second_at(k).and_then(|i| a.seconds.get(i))).and_then(|s| per_second(s, a_rifle).map(|f| s.total() as f32 * f))).collect();
+        let most = shown.iter().map(|s| s.total() as f32 * per_second(s, rifle).unwrap_or(0.0)).chain(ghost.iter().flatten().copied()).fold(if as_dps { 0.1 } else { 1.0 }, f32::max);
+        let (title1, most_words) = if as_dps { ("DPS a soldier, each second", dps_words(most)) } else { ("Kills a second", short(f64::from(most))) };
+        if let Some(r) = frame(c, &mut yy, title1, &format!("most {most_words}")) {
             bars(c, r, &cols, &ghost, most, u);
             let left = if rb.trial == Trial::Off { format!("{n} s ago") } else { "0 s".into() };
             c.text(Weight::Medium, 9.5 * u, (r.x, r.bottom() + 11.0 * u), Align::Left, &left, theme::FAINT);
@@ -1195,6 +1366,149 @@ impl App {
         let content = yy + rb.scroll - (y + 38.0 * u);
         rb.scroll = rb.scroll.min((content - (h - 46.0 * u)).max(0.0));
         let _ = CAUSES;
+    }
+}
+
+/// **The plain rifle in the player's box** (the owner, 12-03: "It doesn't
+/// show DPS, only kills. This all started with DPS"): the starting rifle
+/// with no card or upgrade (`Run::range`), fought hidden in the same box
+/// (its slime, ground, toughness, seed and soldiers) for a Trial's 20 s,
+/// stepped a few milliseconds a frame as the shop's test fight is. Its
+/// kills a soldier-second alive are the shop's 10 (`rifle_dps`); the
+/// gear's DPS is that times its own kills a soldier-second over the
+/// rifle's. Each box is fought once and kept (`RIFLE_KEEP`); a Trial x5
+/// fights each of its seeds.
+pub(super) struct Rifle;
+
+/// Wall time a frame the range gives the rifle's fight (the shop's
+/// `testfight::BUDGET`).
+const RIFLE_BUDGET: std::time::Duration = std::time::Duration::from_millis(4);
+/// Rifle fights kept: a box's, its x5 seeds, A's, a few before.
+const RIFLE_KEEP: usize = 16;
+
+impl Rifle {
+    /// A box's rifle fight, by everything that sets it.
+    fn key(spec: &Spec) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        spec.words().hash(&mut h);
+        h.finish()
+    }
+
+    /// The rifle's run: the range's starting armory.
+    fn run() -> Run {
+        Run::range(1)
+    }
+
+    /// The shop's number for the plain rifle on the default rules: 10 (the
+    /// rifle's plain strike, one shot a second, `dps` module).
+    fn dps() -> f32 {
+        static DPS: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
+        *DPS.get_or_init(|| {
+            let r = Rifle::run();
+            let mut rules = Rules::default();
+            r.rules(&mut rules);
+            let rr = RoundRules { budget: r.budget(), ..RoundRules::default() };
+            slime_mould::mould::dps::fitted(&r.armed(), &r.squad_cards(), &rules, &rr, 1, slime_mould::mould::dps::Fight::Stand)
+        })
+    }
+}
+
+/// A gear's DPS: `per_soldier` kills a soldier-second against the
+/// rifle's `rifle` in the same box, in the shop's unit.
+fn dps_of(per_soldier: f32, rifle: f32) -> f32 {
+    Rifle::dps() * per_soldier / rifle.max(1e-6)
+}
+
+impl App {
+    /// The boxes whose rifle the panel needs: the one on screen, its x5
+    /// seeds while one runs or its spread shows, and A's.
+    fn rifle_wanted(&self) -> Vec<Spec> {
+        let Some(rb) = self.range_box.as_ref() else { return Vec::new() };
+        let mut v = vec![rb.shown_spec()];
+        let seeds = |s: Spec| SERIES.iter().map(move |&seed| Spec { seed, ..s });
+        if rb.series.is_some() || rb.spread.is_some() {
+            v.extend(seeds(rb.spec));
+        }
+        if let Some(p) = rb.pin.as_ref() {
+            v.push(p.spec);
+            if let Some(sp) = p.spread.as_ref() {
+                v.extend(sp.0.iter().map(|o| Spec { seed: o.seed, ..p.spec }));
+            }
+        }
+        v
+    }
+
+    /// The plain rifle's kills a soldier-second in box `spec`, once its
+    /// hidden fight is done (None before, or if it never fired).
+    pub(super) fn rifle_rate(&self, spec: &Spec) -> Option<f32> {
+        let k = Rifle::key(spec);
+        let f = self.range_rifle.iter().find(|f| f.key == k)?;
+        f.done.first().map(|t| t.per_soldier).filter(|&r| r > 0.0)
+    }
+
+    /// Box `spec`'s rifle fight is under way: the seconds of it done.
+    fn rifle_measuring(&self, spec: &Spec) -> bool {
+        let k = Rifle::key(spec);
+        self.range_rifle.iter().any(|f| f.key == k && !f.finished())
+    }
+
+    /// Once a frame in the range: a rifle fight for every box the panel
+    /// needs, the first unfinished stepped for `budget`.
+    pub(super) fn rifle_work(&mut self, budget: std::time::Duration) {
+        let Some(gpu) = self.gpu.clone() else { return };
+        let wanted = self.rifle_wanted();
+        if wanted.is_empty() {
+            return;
+        }
+        let keys: Vec<u64> = wanted.iter().map(Rifle::key).collect();
+        for (spec, &k) in wanted.iter().zip(&keys) {
+            if !self.range_rifle.iter().any(|f| f.key == k) {
+                self.range_rifle.push(Fights::boxes(Rifle::run(), vec![*spec], k));
+            }
+        }
+        // The unwanted unfinished go; the oldest finished past the keep.
+        self.range_rifle.retain(|f| f.finished() || keys.contains(&f.key));
+        while self.range_rifle.len() > RIFLE_KEEP {
+            match self.range_rifle.iter().position(|f| !keys.contains(&f.key)) {
+                Some(i) => _ = self.range_rifle.remove(i),
+                None => break,
+            }
+        }
+        // The box on screen first, then the others in order.
+        for k in keys {
+            if let Some(f) = self.range_rifle.iter_mut().find(|f| f.key == k && !f.finished()) {
+                f.work(&gpu, budget);
+                if let Some(e) = f.failed.as_ref() {
+                    eprintln!("larder-world: the range's rifle fight: {e}");
+                }
+                return;
+            }
+        }
+    }
+
+    /// Every rifle fight the panel needs run to its end (films, tests).
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) fn rifle_finish(&mut self) {
+        for _ in 0..100 {
+            self.rifle_work(std::time::Duration::from_secs(3600));
+            let wanted = self.rifle_wanted();
+            if wanted.iter().all(|s| !self.rifle_measuring(s) && self.range_rifle.iter().any(|f| f.key == Rifle::key(s))) {
+                return;
+            }
+        }
+    }
+
+    /// The shop's estimate for the gear the box's squad carries (its
+    /// loadout 0, as armed), at the box's toughness as that planet:
+    /// standing and walking in.
+    fn shop_dps(&self) -> Option<slime_mould::mould::dps::Dps> {
+        let r = self.range.as_ref()?;
+        let rb = self.range_box.as_ref()?;
+        let mut rules = Rules::default();
+        r.rules(&mut rules);
+        let rr = RoundRules { budget: r.budget(), ..RoundRules::default() };
+        Some(slime_mould::mould::dps::fitted_pair(&r.armed(), &r.squad_cards(), &rules, &rr, rb.spec.curve.round().max(1.0) as u32))
     }
 }
 
@@ -1358,6 +1672,52 @@ mod tests {
         let g = app.game.as_ref().unwrap();
         assert_eq!(g.rules.drain, slime_mould::mould::run::bite_at(4.0).1, "planet 4's bite");
         assert!(slime_mould::mould::run::bite_at(4.0).1 != slime_mould::mould::run::bite_at(1.0).1, "and it differs from planet 1's");
+    }
+
+    /// The owner's 12-03 box: the slime at the far end, the squad walking
+    /// up to it and firing inside a Trial; the DPS against the plain rifle
+    /// measured hidden in the same box (the rifle against itself reads
+    /// about the shop's 10); soldiers bought with the HUD's Buy soldier
+    /// stay through Reset. Skips with no GPU (CI).
+    #[test]
+    fn the_far_box_walks_up_reads_dps_and_keeps_bought_soldiers() {
+        let Some((device, queue)) = super::super::bench::gpu() else { return };
+        let spec = Spec::default();
+        assert!(spec.walk && spec.dist >= slime_mould::mould::range_box::FAR, "the far end");
+        let mut app = offscreen_box(spec, &Run::range(3), &device, &queue).unwrap();
+        app.range_trial();
+        let step = app.game.as_ref().map(|g| g.rules.frame_ticks as f32 / g.rules.tps as f32).unwrap();
+        for _ in 0..(40.0 / step) as usize {
+            if app.paused {
+                break;
+            }
+            app.step(step);
+            app.settle();
+            app.range_frame(step);
+        }
+        app.rifle_finish();
+        let rb = app.range_box.as_ref().unwrap();
+        let t = &rb.tally;
+        let first = t.first_shot.expect("the squad fired");
+        let rifle = app.rifle_rate(&rb.spec).expect("the rifle measured");
+        let dps = dps_of(t.per_soldier(), rifle);
+        eprintln!("far box: first shot {first:.1} s, fired {}, killed {}, {:.2} kills a soldier-second, rifle {rifle:.2}, DPS {dps:.1} (rifle {})", t.fired(), t.total(), t.per_soldier(), Rifle::dps());
+        assert!(first >= 1.0, "it walked before it fired: {first}");
+        assert!(t.total() > 0, "and killed");
+        assert!((Rifle::dps() - 10.0).abs() < 0.01, "the shop's rifle is 10");
+        assert!((5.0..20.0).contains(&dps), "the rifle against itself reads near 10: {dps}");
+        // Two soldiers bought: Reset lands them all again.
+        app.paused = false;
+        app.range_click(Hit::Reset);
+        let n = app.game.as_ref().unwrap().army();
+        for _ in 0..2 {
+            assert!(app.game.as_mut().unwrap().apply(slime_mould::mould::larder_world::Cmd::BuyNow));
+        }
+        app.step_box(1);
+        assert_eq!(app.game.as_ref().unwrap().army(), n + 2);
+        app.range_click(Hit::Reset);
+        assert_eq!(app.game.as_ref().unwrap().alive(), n + 2, "Reset kept the bought soldiers");
+        assert_eq!(app.range_box.as_ref().unwrap().spec.squad as usize, n + 2);
     }
 
     /// Trial x5 (improvement A, 2026-12-02): five boxes on seeds 1 to 5 at
