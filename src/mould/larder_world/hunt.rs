@@ -39,7 +39,13 @@ pub(super) struct Hunt {
     way: Option<Way>,
     /// Whether the world holds a trail to clear once none is warm.
     set: bool,
+    /// The game second each squad was last smelled (`Rules::smell_reach`).
+    smelled: Vec<Option<u64>>,
 }
+
+/// Seconds a squad stays on the slime's map after it was last smelled
+/// (`Rules::smell_reach`); the 11-28 knowledge gate's 10.
+const SMELL_KEEP: u64 = 10;
 
 impl<W: World> Game<W> {
     /// Once a game second: the trail started a second ago is set, today's
@@ -64,8 +70,33 @@ impl<W: World> Game<W> {
         let now = self.world.ticks() / r.tps.max(1) as u64;
         let (w, h) = self.world.size();
         let cell = |x: f32, y: f32| (x.clamp(0.0, w as f32 - 1.0) as u32) | ((y.clamp(0.0, h as f32 - 1.0) as u32) << 16);
+        // Quiet start (`Rules::quiet_start`): no trail at all until then.
+        let since = (self.world.ticks().saturating_sub(self.landed)) as f32 / r.tps.max(1) as f32;
+        let quiet = since < r.quiet_start;
+        // Smell (`Rules::smell_reach`): only squads with slime near their
+        // middle now or in the last `SMELL_KEEP` seconds lay the trail.
+        let known: Vec<bool> = if r.smell_reach > 0.0 && !quiet {
+            let reach = r.smell_reach * sc;
+            for q in self.live_squads() {
+                let near = self.middle(q).is_some_and(|m| self.world.walkers_in(m, reach) > 0);
+                if self.hunt.smelled.len() <= q {
+                    self.hunt.smelled.resize(q + 1, None);
+                }
+                if near {
+                    self.hunt.smelled[q] = Some(now);
+                }
+            }
+            self.hunt.smelled.iter().map(|t| t.is_some_and(|t| now.saturating_sub(t) <= SMELL_KEEP)).collect()
+        } else {
+            Vec::new()
+        };
+        let smelt = |q: usize| r.smell_reach <= 0.0 || known.get(q).copied().unwrap_or(false);
         // A masked soldier (the toolkit's mask, smell 0) leaves no trail.
-        let here: Vec<u32> = self.soldiers.iter().filter(|s| s.alive && s.smell > 0.0).map(|s| cell(s.x, s.y)).collect();
+        let here: Vec<u32> = if quiet {
+            Vec::new()
+        } else {
+            self.soldiers.iter().filter(|s| s.alive && s.smell > 0.0 && smelt(s.squad as usize)).map(|s| cell(s.x, s.y)).collect()
+        };
         self.hunt.places.push_back((now, here));
         let lag = r.hunt_lag.max(0.0) * sc;
         let reach = r.hunt_reach.max(0.0) * sc;

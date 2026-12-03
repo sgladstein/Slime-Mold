@@ -128,7 +128,12 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// same day (19:49Z, "On by default, old limit a switch"): food sets the
 /// slime's size and the counted ceiling it replaced stays a switch
 /// (`counted_ceiling`).
-pub const MOST_OFF: usize = 5;
+///
+/// Seven on the owner's ask of 2026-12-03 05:11Z ("Give me two options on
+/// the experiments tab to test. One is turning the smell feature on and
+/// another is quiet start (60 seconds)"), after a planet 2 where the slime
+/// came at his squad from the landing: `smell` and `quiet_start`.
+pub const MOST_OFF: usize = 7;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -218,6 +223,26 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-12-01",
         sees: "The slime's size is capped by a count of the crystals it holds, as before 12-01, instead of by the food its crystals give: it banks food with no cap and refills a cut or a drain from that bank",
         why_off: "The owner's card of 12-01 19:49Z (\"On by default, old limit a switch\"): food sets the size by default, and the counted limit stays to compare in play",
+    },
+    Switch {
+        key: "smell",
+        label: "Slime hunts by smell",
+        choices: &[OFF, on(&[("set:smell_reach", "30")])],
+        default: "off",
+        lane: Lane::Enemy,
+        since: "2026-12-03",
+        sees: "The slime only follows a squad it has smelled: a squad with no slime within 30 dish cells of it for 10 seconds drops off its map, so slime across the planet no longer heads straight for you, and running away from it works",
+        why_off: "The owner's ask to test it in play (12-03 05:11Z), after a planet 2 where the slime beelined at his squad from the landing; the 11-28 knowledge gate it follows was neutral in 192 bot games",
+    },
+    Switch {
+        key: "quiet_start",
+        label: "Quiet start",
+        choices: &[OFF, on(&[("set:quiet_start", "60")])],
+        default: "off",
+        lane: Lane::Enemy,
+        since: "2026-12-03",
+        sees: "For the first 60 seconds after landing the slime does not hunt your squad: no slime heads for you from across the map and no hunted wave gathers, so you have time to build; slime you walk into still bites",
+        why_off: "The owner's ask to test it in play (12-03 05:11Z), after a planet 2 where he had no time to build pumps or defences before the slime arrived",
     },
 ];
 

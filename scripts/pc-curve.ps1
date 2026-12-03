@@ -81,6 +81,7 @@ param(
     [string]$Decided = "",
     [string]$Name = "",
     [string[]]$Skip = @(),
+    [string]$ArmFile = "",
     [string]$Commit = "origin/main",
     [string]$Play = "C:\Users\Scott\Code\Slime Mold",
     [string]$Tree = "C:\Users\Scott\Code\slime-curve",
@@ -195,6 +196,21 @@ $ArmDials = @{
     # that one's roof (at K 1.5 the line sat over a cut slime, so hunger
     # never bit: steps 5-8 on 738ad6b4c played as main).
     "hunger1"   = "mover=0"
+}
+# -ArmFile (the bot thread, 12-03): more dial arms from a file, one
+# `NAME DIALS` a line (`#` starts a comment), for a tuning round of many
+# dial sets (`research/drills/tune_alts.py --arms` writes one); without
+# -Arms the arms are main and every arm in the file.
+if ($ArmFile) {
+    $fileArms = @()
+    foreach ($l in Get-Content $ArmFile) {
+        $l = $l.Trim()
+        if (-not $l -or $l.StartsWith('#')) { continue }
+        $n, $d = $l -split '\s+', 2
+        $ArmDials[$n] = $d
+        $fileArms += $n
+    }
+    if (-not $PSBoundParameters.ContainsKey('Arms')) { $Arms = @("main") + $fileArms }
 }
 # Arms that also set game keys (`gpu::set`, as on the game's command line),
 # after league= and decided=.

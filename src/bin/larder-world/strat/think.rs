@@ -328,13 +328,14 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
         return (Posture::MopUp, "slime nearly gone");
     }
     // Bleeding: a fifth of the squad lost inside 20 s, or nothing left out.
-    let bleed = r.lost * 20.0 >= (0.2 * r.army).max(3.0);
+    let pl = &mm.plan;
+    let bleed = r.lost * 20.0 >= (pl.bleed * r.army).max(3.0);
     if bleed && cur != Posture::FallBack {
         return (Posture::FallBack, "losing soldiers fast");
     }
     if cur == Posture::FallBack {
         // Back out when rebuilt, or when there is no money to rebuild with.
-        let rebuilt = r.army >= (0.7 * mind.fell_from).max(6.0);
+        let rebuilt = r.army >= (pl.rebuilt * mind.fell_from).max(6.0);
         let broke = g.bank < g.rules.soldier_cost && r.income < 1.0;
         if held < DWELL || (!rebuilt && !broke) {
             return (Posture::FallBack, "rebuilding");
@@ -343,7 +344,9 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
     let strike = r.kps * r.army;
     // `Plan::press` (0: `EDGE`).
     let edge = if mm.plan.press > 0.0 { mm.plan.press } else { EDGE };
-    let wins = strike > edge * r.grow && r.army >= 6.0;
+    // `Plan::minarmy` (0: 6 here, 8 losing ground).
+    let least = |was: f32| if pl.minarmy > 0 { pl.minarmy as f32 } else { was };
+    let wins = strike > edge * r.grow && r.army >= least(6.0);
     if cur == Posture::Attack {
         // The danger net (`think=2`): the chance of a win fell a tenth or
         // more over the last 30 s of attacking, so stop. On the commander's
@@ -378,7 +381,7 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
     // Read over the last minute, whatever the postures in it (a change of
     // posture reset the clock until the second smoke, so it never fired).
     let minute_ago = mind.snaps.first().filter(|s| s.t <= t - 50.0).map(|s| s.mould);
-    if minute_ago.is_some_and(|m0| r.mould > 1.25 * m0) && r.army >= 8.0 {
+    if minute_ago.is_some_and(|m0| r.mould > pl.lose * m0) && r.army >= least(8.0) {
         return (Posture::Attack, "losing ground, go at its crystals");
     }
     // Pressing: more slime on a pump than the squad could clear (`per`'s
@@ -393,7 +396,7 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
     if r.sites > 0 && r.pumps < MOST_PUMPS && affordable {
         return (Posture::Expand, "safe crystals to pump");
     }
-    if r.pumps > 0 && r.income > 5.0 && r.home_mass < 60 && r.army < 12.0 {
+    if r.pumps > 0 && r.income > 5.0 && r.home_mass < 60 && r.army < pl.homearmy as f32 {
         // Pumps paying, nothing pressing: build the army at home.
         return (Posture::Expand, "pumps paying, building the army");
     }
@@ -419,7 +422,7 @@ fn dials(g: &Game<GpuWorld>, mm: &mut Memory, pk: Posture, r: &Read, sense: &Sen
             p.hold = (4 + r.home_mass / 40 + (r.grow / 10.0) as u32).min(20);
             // A big squad does not stand at home: it takes crystals and
             // pumps them (`more`), draining as it goes.
-            if r.army >= 12.0 {
+            if r.army >= mm.plan.homearmy as f32 {
                 p.go = 0;
                 p.more = 2;
             } else {
