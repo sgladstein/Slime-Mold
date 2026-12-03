@@ -80,3 +80,16 @@ this branch:
 - `after-siege.mp4`: fixed 185,130 zoom 5, 34 to 40 s; the shell is drawn
   on a lob from the thrower's centre (main.rs `shell_arc`), thrown about
   35.5, lands 37.5.
+
+Fifth round, after Scott's 03:51Z note (12-03; "wasn't there also a mortar
+mini-boss?"), on main ced06411e:
+
+- `after-mortar.mp4`: `boss_kind=5` on the planet-1 rig, camera on the
+  squad (centre=squad,5), 39 to 47.5 s, cropped 640x560 at 400,100; sits
+  at 224,118 from 39 s, throws at about 40.5 (members 577 to 509) and 44.
+- `after-roller-ball.mp4` (fixed 220,165 zoom 4, 29 to 38.5 s, cropped
+  640x560 at 340,20) and `after-roller-ball-z9.mp4` (following, zoom 9,
+  31.5 to 38 s): `boss_kind=6 boss_roll_every=6`, on main 16b4cab merged
+  with the behaviour thread's fdbf05b34 (#1144: ball while rolling, Whip
+  phase); this thread's view.wgsl tread bands and rolling hub
+  (`TREAD_*`, `ROLL_SPIN` 2) and main.rs `lump_roll`.
