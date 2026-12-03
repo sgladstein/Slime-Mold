@@ -1,0 +1,35 @@
+# Starts the merge queue (merge-queue.yml) when a PR gets the label `queue`.
+#
+# WHY a separate workflow (2026-12-03). The queue used to start on
+# pull_request_target [labeled]. From 2026-12-02 GitHub blocks that event by
+# default in every public repository unless a repository Actions policy allows
+# it (changelog 2026-11-02, "pull_request_target blocked by default December
+# 2"). Here every labelled PR's queue run ended in startup_failure from
+# 2026-12-02 22:56Z, and queued PRs waited for a hand dispatch.
+#
+# This runs on plain pull_request [labeled] and does one thing: it dispatches
+# the queue on main. The queue's logic still always comes from main (a
+# workflow_dispatch run reads main's file), so a PR still cannot change how
+# it is merged; this file is the PR's own copy, but all it can do is ask for
+# a queue run. A fork PR's token is read-only and cannot dispatch, which is
+# fine: every PR here comes from a branch of this repository.
+#
+# Turning it off: delete this file (the queue then waits for its cron).
+name: Queue kick
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  actions: write
+
+jobs:
+  kick:
+    if: github.event.label.name == 'queue'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}
+        run: gh workflow run merge-queue.yml -R "$R" --ref main -f max=5

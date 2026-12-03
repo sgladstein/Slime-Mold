@@ -30,29 +30,28 @@
 name: Merge queue
 
 on:
-  # pull_request_target, not pull_request, so the queue logic always comes
-  # from main and a PR cannot change how it is merged. Only people with triage
-  # access can add a label, and the PR's code only ever runs inside ci.yml's
-  # jobs with a read-only token.
-  pull_request_target:
-    types: [labeled]
+  # A label starts the queue through queue-kick.yml, which dispatches this
+  # workflow on main. It used to be pull_request_target [labeled] here, but
+  # GitHub blocks that event by default in public repositories from
+  # 2026-12-02 (every labelled run ended in startup_failure from 22:56Z).
+  # A dispatch always runs main's copy of this file, so a PR still cannot
+  # change how it is merged.
   workflow_dispatch:
     inputs:
       max:
         description: "PRs per batch"
         default: "5"
   # Backstop, in case a dispatch is lost. An empty queue costs ~10 s; the repo
-  # is public, so Actions minutes are free.
+  # is public, so Actions minutes are free. Off the quarter hours: GitHub
+  # drops scheduled runs under load, worst at :00/:15/:30/:45 (its docs), and
+  # "*/15" here fired about once a day from 2026-11-30 (last 12-02 11:12Z).
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"
 
 # One queue run at a time. A later trigger waits rather than cancelling the
 # run under test; it reads the queue afresh when it starts.
-# A label other than `queue` gets a group of its own: in the shared group its
-# no-op run would replace a pending queue run (GitHub keeps one pending run
-# per group).
 concurrency:
-  group: ${{ (github.event_name == 'pull_request_target' && github.event.label.name != 'queue') && format('mq-ignore-{0}', github.run_id) || 'merge-queue' }}
+  group: merge-queue
   cancel-in-progress: false
 
 permissions:
@@ -61,7 +60,6 @@ permissions:
 jobs:
   build:
     name: build candidate
-    if: github.event_name != 'pull_request_target' || github.event.label.name == 'queue'
     runs-on: ubuntu-latest
     permissions:
       contents: write

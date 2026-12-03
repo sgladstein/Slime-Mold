@@ -22,6 +22,14 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-03, merge queue starts again on its own.** GitHub blocks
+  `pull_request_target` by default in public repos from 12-02, so every
+  labelled queue run ended in startup_failure from 12-02 22:56Z. A label now
+  starts `queue-kick.yml` (plain `pull_request` [labeled]), which dispatches
+  `merge-queue.yml` on main; the queue keeps no `pull_request_target`
+  trigger. Its cron moved off the quarter hours (7,22,37,52), since GitHub
+  was dropping nearly every `*/15` run. If the kick ever fails, dispatch the
+  queue by hand: `gh api -X POST repos/sgladstein/Slime-Mold/actions/workflows/merge-queue.yml/dispatches -f ref=main`.
 - **12-02, kit kills in `Game::killed`** (gun range thread's find): `Kit::bang`
   (blasts, mines, cords) now adds its kills to `Game::killed`, as guns,
   casts and trail burns already did; the tally's Device cause no longer adds
