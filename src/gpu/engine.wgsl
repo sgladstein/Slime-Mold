@@ -1497,6 +1497,9 @@ fn lump_leash(b: u32, k: u32) -> vec3<f32> {
     // point. The look thread asked for one thin rope from body to pump; a
     // ring round the pump left the tendril a separate blob there.
     if (P.lumps[b].ring < 0.0) {
+        let q = rope_at(P.lumps[b], wk.x, wk.y);
+        let rx = wk.x - q.x; let ry = wk.y - q.y;
+        if (rx * rx + ry * ry > P.lumps[b].ring * P.lumps[b].ring) { return vec3<f32>(q.x, q.y, 1.0); }
         return vec3<f32>(-1.0, -1.0, 0.0);
     }
     // A ring (`Lump::ring`): out from the aim inside it, back past its band.
