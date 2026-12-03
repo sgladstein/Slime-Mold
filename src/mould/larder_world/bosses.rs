@@ -1934,8 +1934,7 @@ impl<W: World> Game<W> {
         let size = (w, h);
         let cell = move |q: (f32, f32)| crate::mould::larder_world::raid_cell(q, size);
         let strong = Lump { armour: r.armour_word(r.armour_at(b.grade), b.grade), bite: r.bite_at(b.grade), ..Lump::default() };
-        let _ = (back, (0.4 * body).max(2.0 * sc));
-        Some(Lump { aim: cell(tip), pull: r.pull, leash: r.leash_at(r.clench, b.grade), ..strong })
+        Some(Lump { aim: cell(back), pull: r.pull, leash: r.leash_at(r.clench, b.grade), ..strong }.rope((0.4 * body).max(2.0 * sc), cell(tip)))
     }
 
     /// **A herald's pulse** (`BossRules::herald_every`): due once its last
