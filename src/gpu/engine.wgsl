@@ -2079,7 +2079,6 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             let lc = lump_centre(lb - 1u);
             if (l.ring > 0.0 && lc.z > 0.0) { dx = wk.x - lc.x; dy = wk.y - lc.y; }
             // A rope's pulls to its line, so it stays thin along it.
-            if (l.ring < 0.0) { let q = rope_at(l, wk.x, wk.y); dx = q.x - wk.x; dy = q.y - wk.y; }
             let r = max(sqrt(dx * dx + dy * dy), 1.0e-3);
             // A turning lump's pull (`Lump::spin`): full between its arms,
             // turned outward along them (`PIN_STAR`), so the body packs
