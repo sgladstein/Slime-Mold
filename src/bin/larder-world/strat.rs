@@ -450,6 +450,26 @@ pub(super) struct Plan {
     /// 0.24): nothing measurable on these maps, so it stays off
     /// (`Reports/dead-ends.md`).
     pub flee: f32,
+    /// **The commander's thresholds** (12-03, after the RTS research: the
+    /// bots that do best tune a few numbers inside a fixed structure, and
+    /// the drills found no micro setting that changes a whole game, while
+    /// steps 7-8 lose with armies of 10-30). Each is a number `think::decide`
+    /// used as a constant, at the same value by default, so a curve can
+    /// tune them. `bleed`: the share of the army lost inside 20 s (at
+    /// least 3 soldiers) that sends it back.
+    pub bleed: f32,
+    /// The share of the army it fell back from at which a fall back ends.
+    pub rebuilt: f32,
+    /// The slime's growth over the last minute (as a factor) that sends a
+    /// squad at its crystals ("losing ground").
+    pub lose: f32,
+    /// The fewest soldiers the commander attacks with (0: 6 on its kill
+    /// rate, 8 when losing ground, as before).
+    pub minarmy: u32,
+    /// Below this army, with pumps paying and nothing pressing, the
+    /// commander builds the army at home (expand) before anything else,
+    /// and an expanding squad this big goes out to take crystals.
+    pub homearmy: u32,
     /// **The learned mover** (12-01, the choice hierarchy's level 3; Scott:
     /// learn the choices, not hand rules): every 10 s the main squad walks
     /// to the grid cell a model fitted on the move drill rates best, when it
@@ -579,6 +599,11 @@ impl Default for Plan {
             fallkite: 0.0,
             press: 0.0,
             flee: 0.0,
+            bleed: 0.2,
+            rebuilt: 0.7,
+            lose: 1.25,
+            minarmy: 0,
+            homearmy: 12,
             mover: 0.0,
             choke: 0.0,
             jobs: 0,
@@ -613,7 +638,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 72] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "mover", "choke", "jobs", "stance", "spread", "clump"];
+    pub const DIALS: [&'static str; 77] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -677,6 +702,11 @@ impl Plan {
             "fallkite" => self.fallkite = num(v)?.clamp(0.0, 1.0),
             "press" => self.press = num(v)?.max(0.0),
             "flee" => self.flee = num(v)?.clamp(0.0, 10.0),
+            "bleed" => self.bleed = num(v)?.clamp(0.01, 1.0),
+            "rebuilt" => self.rebuilt = num(v)?.clamp(0.0, 2.0),
+            "lose" => self.lose = num(v)?.max(1.0),
+            "minarmy" => self.minarmy = whole(v)?,
+            "homearmy" => self.homearmy = whole(v)?,
             "split" => self.split = whole(v)?.min(12),
             "group" => self.group = whole(v)?.clamp(1, 40),
             "want" => self.want = v.split('/').filter(|s| !s.is_empty()).map(String::from).collect(),
