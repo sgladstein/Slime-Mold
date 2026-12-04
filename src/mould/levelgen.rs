@@ -3413,6 +3413,8 @@ fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plan
     let g = Grove::of(p.biome);
     let mut r = Rng::new(p.seed, p.depth, STREAM_TREES << 8 | attempt as u64);
     let grove = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x7EE5 };
+    let bite = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0xB17E };
+    let glade = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x61AD };
     let wet = |i: usize| ground[i] & G_WET != 0 || ground[i] == G_DEEP;
     // Map cells to the nearest water, for the fen's willows (none without).
     let to_water = if g.shore > 0.0 && ground.iter().any(|&q| q & G_WET != 0) { chamfer(w, h, wet) } else { Vec::new() };
@@ -3430,19 +3432,28 @@ fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plan
         for sx in 0..w / site {
             // Every site draws the same number of times, so one site's
             // fate never moves another's.
-            let (ox, oy, roll, size, pick) = (r.below(28), r.below(28), r.f(), r.f(), r.below(total as usize) as u32);
-            // The trunk at a half map cell, kept 3 to 16.5 map cells into
-            // the site so a grove's crowns are not lined up on the grid.
-            let (tx, ty) = ((sx * site) as f32 + 3.0 + 0.5 * ox as f32, (sy * site) as f32 + 3.0 + 0.5 * oy as f32);
+            let (ox, oy, roll, size, pick) = (r.below(39), r.below(39), r.f(), r.f(), r.below(total as usize) as u32);
+            let big = r.f();
+            // The trunk at a half map cell anywhere in its site (kept 3 to
+            // 16.5 in before 12-04 pm: with one tree a site the grove read
+            // as a planted grid; the trunk gap below keeps them apart).
+            let (tx, ty) = ((sx * site) as f32 + 0.5 + 0.5 * ox as f32, (sy * site) as f32 + 0.5 + 0.5 * oy as f32);
             let n = grove.fbm(tx, ty, g.across);
-            let mut heart = smooth(n, cut, cut + 0.12);
+            // A grove's edge is ragged (a finer noise bites into it) and
+            // its heart has clearings; between groves, copses of a few
+            // trees rather than trees one by one.
+            let rag = 0.22 * (bite.fbm(tx, ty, 0.3 * g.across) - 0.5);
+            let mut heart = smooth(n + rag, cut, cut + 0.08);
+            let clear = smooth(glade.fbm(tx, ty, 0.22 * g.across), 0.6, 0.66);
+            heart *= 1.0 - clear;
+            let copse = smooth(bite.fbm(tx + 911.0, ty, 0.12 * g.across), 0.6, 0.7) * (1.0 - clear);
             if g.shore > 0.0 {
                 let d = if to_water.is_empty() { f32::MAX } else { to_water[ty as usize * w + tx as usize] as f32 / 3.0 };
                 heart *= 1.0 - smooth(d, 0.4 * g.shore, g.shore);
             }
             // A grove fills about three in four of its sites; elsewhere
             // only the lone trees.
-            let odds = g.lone + 0.75 * heart;
+            let odds = g.lone * (0.25 + 9.0 * copse) + 0.97 * heart;
             if roll >= odds {
                 continue;
             }
@@ -3476,7 +3487,14 @@ fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plan
             if out.iter().rev().take_while(|t: &&Tree| t.y > ty - 2.0 * TREE_SITE).any(|t| dist((t.x, t.y), at) < TRUNK_GAP) {
                 continue;
             }
-            let rad = (g.r.0 + (g.r.1 - g.r.0) * size * (0.55 + 0.45 * heart)).min(TREE_SITE);
+            // Sizes as a wood has them: most small, a few old giants in a
+            // grove's heart, the young at its edge and in the copses.
+            let deep = heart.max(0.6 * copse);
+            let mut rad = g.r.0 * (0.45 + 0.4 * deep) + (g.r.1 - g.r.0) * size * size * (0.5 + 0.7 * deep);
+            if big > 0.9 && deep > 0.5 {
+                rad = g.r.1 * (1.0 + 0.3 * (big - 0.9) * 10.0);
+            }
+            let rad = rad.min(TREE_SITE);
             if dist(at, landing) < 58.0 + rad
                 || items.crystals.iter().any(|c| dist((c.x, c.y), at) < c.r + 6.0 + rad)
                 || items.moulds.iter().any(|&m| dist(m, at) < 24.0)
@@ -3991,8 +4009,10 @@ mod tests {
     // Then every planet for its trees' lines in the item text (2026-12-04,
     // the trees thread, `plant_trees`): the ground and plants unmoved; and
     // again the same day for trees two and a half times bigger in sites of
-    // 20 map cells, trunks `TRUNK_GAP` apart.
-    const PINNED: [u64; 8] = [0x6e220d9342cc8bc1, 0x64c943c4b30b6047, 0x2a794cfc66b501a9, 0x20846b6fdd34dada, 0x2a7e3e37e20b00b9, 0x3806e124629a577f, 0xc70852adbcf22195, 0xb27ad347cb537fe5];
+    // 20 map cells, trunks `TRUNK_GAP` apart. Then every planet for trees
+    // in copses and groves with ragged edges and clearings, trunks anywhere
+    // in their site, sizes skewed small with a few giants (12-04 pm).
+    const PINNED: [u64; 8] = [0x57e5c1a15012d0d1, 0x95c2cdf8a7e2aec9, 0x2ff34cdea0d6687b, 0x37fa97cf4273c183, 0x12a6b9a4835b1269, 0x6677f75248bce26d, 0xec271d704fb51d23, 0x9f03e88c3e284634];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -4177,7 +4197,7 @@ mod tests {
     // The valley (4:2) re-pinned for rivers off the nests.
     // The cave (7:2), which rolled pools, re-pinned for gates off pools.
     // All re-pinned for their trees' lines (2026-12-04, `plant_trees`).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x9f78611d8b9b68d2), (2, 7, 0x41045f3cd517adb8), (3, 3, 0xec6fb5a6918b1a3c), (4, 2, 0x3fd9a2bd2f4d3515), (7, 2, 0xebc18dabaea97498), (8, 3, 0x18ceedad840ba178)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x4c23c2939c61588a), (2, 7, 0xd8baf9f25f58a75b), (3, 3, 0x40c38c92d7cbcf93), (4, 2, 0x0c553a36be934d7b), (7, 2, 0x8ccccb991640b5b3), (8, 3, 0x6e3a8c1d7a5f5156)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich
