@@ -1998,6 +1998,13 @@ impl<W: World> Game<W> {
             // A steered squad that took its walking map last step keeps to
             // it until the whole line to where it heads is open (`guide`).
             let whole = !steering || sq.map.is_some();
+            // Up a hill slower, as its members walk (`Game::climb`), so
+            // the squad slows as one. Not quicker down it: an anchor past
+            // `PACE` left its members too little speed in hand to keep
+            // their places (each is quicker downhill on its own), and a
+            // squad of 40 sent across planet 8's slopes was still shuffling
+            // 31 s after it arrived, against under 10 s on level ground.
+            let step = step * self.climb(at, (target.0 - at.0, target.1 - at.1)).min(1.0);
             let a = if step > 0.0 { self.guide(at, target, step, !steering, whole) } else { at };
             let map = self.guided;
             let a = if self.rules.steer {

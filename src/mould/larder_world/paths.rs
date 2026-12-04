@@ -1111,7 +1111,7 @@ impl<W: World> Game<W> {
         };
         let (dx, dy) = (g.0 - s.x, g.1 - s.y);
         let d = dx.hypot(dy).max(1e-6);
-        let step = (self.rules.speed * self.s() * dt * self.wade(k)).min(d);
+        let step = (self.rules.speed * self.s() * dt * self.wade(k) * self.climb((s.x, s.y), (dx, dy))).min(d);
         let (nx, ny) = (s.x + dx / d * step, s.y + dy / d * step);
         let ok = |x: f32, y: f32| if out.is_some() { true } else if caught { self.ground(x, y) } else { self.standable(x, y) };
         let to = if ok(nx, ny) {
@@ -1238,7 +1238,7 @@ impl<W: World> Game<W> {
         let s = self.soldiers[k];
         let Order::Fight(..) = s.order else { return false };
         let Some(aim) = s.aim else { return false };
-        s.dense >= self.rules.aim_min && (aim.0 - s.x).hypot(aim.1 - s.y) <= self.gun_range(s.squad as usize) * self.s() && self.clear_line((s.x, s.y), aim)
+        s.dense >= self.rules.aim_min && (aim.0 - s.x).hypot(aim.1 - s.y) <= self.soldier_reach(k) * self.s() && self.clear_line((s.x, s.y), aim)
     }
 
     /// The depot a carrier at `p` walks home to: the nearest of the larder

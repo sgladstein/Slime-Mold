@@ -12,6 +12,9 @@ code:
   - Map::height_fine
   - levelgen::relief
   - look::land_bits
+  - HillRules
+  - Game::climb
+  - Game::high_reach
 ---
 
 # Height (the planets' relief)
@@ -22,7 +25,7 @@ Every generated planet has a height field from the planet generator (`levelgen::
 
 The dish carries it as `BigDish::elev` (0 to 64 fine cells in a u16, from `Map::height_fine`), empty on a flat map. The ground look word carries it to the view (`look::land_bits`), where it sets the soil's tone, the light on slopes, rock tops leaning with the land, crystals standing on it and rock's long shadow over the land below.
 
-Nothing plays differently yet. By the owner's card (2026-12-04 07:00Z) height changes play: the Squad lane builds slower walking uphill and farther sight from high ground, the Enemy lane slime that runs downhill, both reading `BigDish::elev`.
+By the owner's card (2026-12-04 07:00Z) height changes play. The squad (`HillRules`, `hills.rs`, on by default): a soldier's top speed is divided by 1 + 2 x the rise a cell along where it walks (`Game::climb`; a common 0.3 hill walks up at 0.63 and down at 1.15, at most 1.2), the slope read 2 dish cells either side so terraces read as one hill, and the squad's anchor walks by the same rule uphill (not quicker downhill). A soldier's reach (its read of the slime, its shots, its defend reach) grows 20% a dish cell its ground stands above two rings of points 12 and 24 dish cells round it, at most 50% (`Game::high_reach`); low ground takes nothing off. The soldier panel's Range shows it. Path maps don't weigh slope yet. The Enemy lane builds slime that runs downhill.
 
 ## Owner's word
 
@@ -40,7 +43,7 @@ Nothing plays differently yet. By the owner's card (2026-12-04 07:00Z) height ch
 
 ## Open
 
-- The rules on it (Squad and Enemy lanes).
+- The slime's rule on it (Enemy lane). Whether walking maps should go round hills (Squad lane, if routes over hills read wrong in play).
 - Frame cost on the 1070 (Engine and tools).
 - Trees and boulders as map things, water flow and wakes: their own threads.
 

@@ -929,6 +929,9 @@ impl World for Later {
     fn landing(&self) -> Option<(f32, f32)> {
         World::landing(&self.d)
     }
+    fn elev(&self) -> &[u16] {
+        World::elev(&self.d)
+    }
     fn open(&self, x: f32, y: f32) -> bool {
         World::open(&self.d, x, y)
     }

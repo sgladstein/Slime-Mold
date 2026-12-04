@@ -3169,7 +3169,8 @@ impl<W: World> Game<W> {
         let q = s.squad as usize;
         let m = self.mods(q);
         let ammo = if m.casts > 0 { m.ammo[(s.next % m.casts) as usize] } else { Default::default() };
-        self.gun_range(q) * ammo.range()
+        // Stretched by high ground (`Game::soldier_reach`, Squad lane 2026-12-04).
+        self.soldier_reach(k) * ammo.range()
     }
 
     /// **What the view reads of each lump** (for the look thread,

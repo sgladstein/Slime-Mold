@@ -198,7 +198,8 @@ impl<W: World> Game<W> {
                     let (dx, dy) = (at.0 - s.x, at.1 - s.y);
                     let d = dx.hypot(dy).max(0.1);
                     // Held fire reaches further (`LeadRules::range`).
-                    let reach = self.gun_range(q) * sc * if volley.is_some() { self.volley_range(q) } else { 1.0 };
+                    // High ground stretches it (`Game::soldier_reach`, 2026-12-04).
+                    let reach = self.soldier_reach(k) * sc * if volley.is_some() { self.volley_range(q) } else { 1.0 };
                     // Your own dangers (`Rules::doze`,
                     // `RoundRules::blast_hurt`): fire on its own keeps them
                     // off the squad where the shot really stops
