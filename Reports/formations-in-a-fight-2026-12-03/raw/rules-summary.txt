@@ -1,0 +1,91 @@
+== frontgap  (mean alive / mean slime left / mean shots; n games)
+                    blob tight             blob wide            ring tight            line tight             line wide
+none        4.0    14  487 n6     1.0    74  389 n6     5.7     7  484 n6     5.8     5  484 n6                      -
+block       1.0   137  317 n6     0.0   188  316 n6     0.0   210  309 n6     1.2    44  437 n6                      -
+arc                          -                     -                     -                     -                     -
+guard                        -                     -                     -                     -                     -
+splash                       -                     -                     -                     -                     -
+bg                           -                     -                     -                     -                     -
+bgs                          -                     -                     -                     -                     -
+
+== frontplanet3  (mean alive / mean slime left / mean shots; n games)
+                    blob tight             blob wide            ring tight            line tight             line wide
+none        6.2    16  489 n6     0.0   144  373 n6     4.7    10  475 n6     3.0    20  457 n6     0.7   218  344 n6 
+block       1.5   160  329 n6     0.0   297  295 n6     0.0   235  329 n6     3.8    18  464 n6     0.5   306  304 n6 
+arc         5.3    30  474 n6     0.0   110  364 n6     0.0   595  133 n6     1.5    77  426 n6     0.0   383  290 n6 
+guard      10.8    10  520 n6     0.0   142  373 n6    10.5     2  524 n6     6.7     4  482 n6     0.7   210  345 n6 
+splash      0.0   228  396 n6     0.0   149  372 n6     0.0   299  381 n6     0.0   328  349 n6     0.7   230  343 n6 
+bg          2.8    38  354 n6     0.0   298  294 n6     1.0    29  372 n6     7.2     4  486 n6     0.3   308  303 n6 
+bgs         2.3   145  361 n6     0.0   298  294 n6     0.2   203  337 n6     4.8     6  476 n6     0.3   306  302 n6 
+
+== insideplanet2  (mean alive / mean slime left / mean shots; n games)
+                    blob tight             blob wide            ring tight            line tight             line wide
+none        7.0     0  233 n6     7.8     0  247 n6     6.0    22  230 n6     7.3     0  258 n6                      -
+block       5.8     0  212 n6     6.7     0  208 n6     2.8   251  180 n6     7.3     0  216 n6                      -
+arc         4.3    24  214 n6     5.7     0  212 n6     0.0   859   60 n6     6.3     0  244 n6                      -
+guard       7.5     0  243 n6     8.2     0  253 n6     9.8     0  272 n6     8.3     0  274 n6                      -
+splash      1.5   341  171 n6     0.5   562  164 n6     0.0   780  130 n6     0.0   590  168 n6                      -
+bg          7.2     0  219 n6     7.5     0  216 n6     8.7     0  229 n6     8.3     0  227 n6                      -
+bgs         6.0     0  211 n6     6.7     0  204 n6     6.3     0  210 n6     8.0     0  227 n6                      -
+
+== frontgap paired vs blob tight, slime left (fewer better): better-worse p
+  none    blob wide: 2-4 p0.69 | ring tight: 4-1 p0.38 | line tight: 2-3 p1.00 | line wide: 0-0 p1.00
+  block   blob wide: 2-4 p0.69 | ring tight: 3-3 p1.00 | line tight: 5-1 p0.22 | line wide: 0-0 p1.00
+  arc     blob wide: 0-0 p1.00 | ring tight: 0-0 p1.00 | line tight: 0-0 p1.00 | line wide: 0-0 p1.00
+  guard   blob wide: 0-0 p1.00 | ring tight: 0-0 p1.00 | line tight: 0-0 p1.00 | line wide: 0-0 p1.00
+  splash  blob wide: 0-0 p1.00 | ring tight: 0-0 p1.00 | line tight: 0-0 p1.00 | line wide: 0-0 p1.00
+  bg      blob wide: 0-0 p1.00 | ring tight: 0-0 p1.00 | line tight: 0-0 p1.00 | line wide: 0-0 p1.00
+  bgs     blob wide: 0-0 p1.00 | ring tight: 0-0 p1.00 | line tight: 0-0 p1.00 | line wide: 0-0 p1.00
+== frontplanet3 paired vs blob tight, slime left (fewer better): better-worse p
+  none    blob wide: 0-6 p0.03 | ring tight: 2-3 p1.00 | line tight: 1-5 p0.22 | line wide: 0-6 p0.03
+  block   blob wide: 1-5 p0.22 | ring tight: 1-5 p0.22 | line tight: 6-0 p0.03 | line wide: 0-6 p0.03
+  arc     blob wide: 0-6 p0.03 | ring tight: 0-6 p0.03 | line tight: 0-6 p0.03 | line wide: 0-6 p0.03
+  guard   blob wide: 0-6 p0.03 | ring tight: 3-1 p0.62 | line tight: 2-4 p0.69 | line wide: 0-6 p0.03
+  splash  blob wide: 5-1 p0.22 | ring tight: 3-3 p1.00 | line tight: 0-6 p0.03 | line wide: 4-2 p0.69
+  bg      blob wide: 0-6 p0.03 | ring tight: 3-3 p1.00 | line tight: 4-1 p0.38 | line wide: 0-6 p0.03
+  bgs     blob wide: 0-6 p0.03 | ring tight: 2-4 p0.69 | line tight: 6-0 p0.03 | line wide: 0-6 p0.03
+== insideplanet2 paired vs blob tight, slime left (fewer better): better-worse p
+  none    blob wide: 0-0 p1.00 | ring tight: 0-1 p1.00 | line tight: 0-0 p1.00 | line wide: 0-0 p1.00
+  block   blob wide: 0-0 p1.00 | ring tight: 0-3 p0.25 | line tight: 0-0 p1.00 | line wide: 0-0 p1.00
+  arc     blob wide: 1-0 p1.00 | ring tight: 0-6 p0.03 | line tight: 1-0 p1.00 | line wide: 0-0 p1.00
+  guard   blob wide: 0-0 p1.00 | ring tight: 0-0 p1.00 | line tight: 0-0 p1.00 | line wide: 0-0 p1.00
+  splash  blob wide: 1-4 p0.38 | ring tight: 0-6 p0.03 | line tight: 0-5 p0.06 | line wide: 0-0 p1.00
+  bg      blob wide: 0-0 p1.00 | ring tight: 0-0 p1.00 | line tight: 0-0 p1.00 | line wide: 0-0 p1.00
+  bgs     blob wide: 0-0 p1.00 | ring tight: 0-0 p1.00 | line tight: 0-0 p1.00 | line wide: 0-0 p1.00
+
+== frontgap paired vs blob tight, soldiers left (more better): better-worse p
+  none    blob wide: 1-5 p0.22 | ring tight: 4-2 p0.69 | line tight: 4-1 p0.38
+  block   blob wide: 0-2 p0.50 | ring tight: 0-2 p0.50 | line tight: 1-2 p1.00
+== frontplanet3 paired vs blob tight, soldiers left (more better): better-worse p
+  none    blob wide: 0-6 p0.03 | ring tight: 2-3 p1.00 | line tight: 2-4 p0.69 | line wide: 0-6 p0.03
+  block   blob wide: 0-4 p0.12 | ring tight: 0-4 p0.12 | line tight: 4-1 p0.38 | line wide: 1-3 p0.62
+  arc     blob wide: 0-6 p0.03 | ring tight: 0-6 p0.03 | line tight: 1-5 p0.22 | line wide: 0-6 p0.03
+  guard   blob wide: 0-6 p0.03 | ring tight: 2-2 p1.00 | line tight: 0-6 p0.03 | line wide: 0-6 p0.03
+  splash  blob wide: 0-0 p1.00 | ring tight: 0-0 p1.00 | line tight: 0-0 p1.00 | line wide: 4-0 p0.12
+  bg      blob wide: 0-5 p0.06 | ring tight: 0-4 p0.12 | line tight: 6-0 p0.03 | line wide: 1-5 p0.22
+  bgs     blob wide: 0-5 p0.06 | ring tight: 0-5 p0.06 | line tight: 5-1 p0.22 | line wide: 1-5 p0.22
+== insideplanet2 paired vs blob tight, soldiers left (more better): better-worse p
+  none    blob wide: 3-0 p0.25 | ring tight: 2-3 p1.00 | line tight: 1-0 p1.00
+  block   blob wide: 3-1 p0.62 | ring tight: 1-5 p0.22 | line tight: 4-0 p0.12
+  arc     blob wide: 3-0 p0.25 | ring tight: 0-4 p0.12 | line tight: 3-1 p0.62
+  guard   blob wide: 3-0 p0.25 | ring tight: 6-0 p0.03 | line tight: 5-0 p0.06
+  splash  blob wide: 0-1 p1.00 | ring tight: 0-1 p1.00 | line tight: 0-1 p1.00
+  bg      blob wide: 3-2 p1.00 | ring tight: 5-1 p0.22 | line tight: 4-0 p0.12
+  bgs     blob wide: 3-0 p0.25 | ring tight: 2-1 p1.00 | line tight: 5-0 p0.06
+
+== frontgap rule vs none, same shape: soldiers left better-worse, slime left better-worse
+  block   blob tight: 1-5, 0-6 | blob wide: 0-2, 0-6 | ring tight: 0-6, 0-6 | line tight: 0-6, 0-5
+== frontplanet3 rule vs none, same shape: soldiers left better-worse, slime left better-worse
+  block   blob tight: 0-5, 0-6 | blob wide: 0-0, 1-5 | ring tight: 0-5, 0-6 | line tight: 3-3, 4-2 | line wide: 1-2, 0-6
+  arc     blob tight: 1-3, 0-2 | blob wide: 0-0, 5-1 | ring tight: 0-5, 0-6 | line tight: 1-3, 1-5 | line wide: 0-3, 0-6
+  guard   blob tight: 6-0, 2-0 | blob wide: 0-0, 2-0 | ring tight: 6-0, 5-1 | line tight: 4-1, 5-1 | line wide: 0-0, 2-0
+  splash  blob tight: 0-6, 0-6 | blob wide: 0-0, 0-1 | ring tight: 0-5, 0-6 | line tight: 0-4, 0-6 | line wide: 1-1, 0-3
+  bg      blob tight: 0-5, 1-5 | blob wide: 0-0, 1-5 | ring tight: 0-5, 1-5 | line tight: 6-0, 5-1 | line wide: 1-3, 0-6
+  bgs     blob tight: 1-5, 0-6 | blob wide: 0-0, 1-5 | ring tight: 0-5, 0-6 | line tight: 3-3, 4-2 | line wide: 1-3, 0-6
+== insideplanet2 rule vs none, same shape: soldiers left better-worse, slime left better-worse
+  block   blob tight: 0-4, 0-0 | blob wide: 0-6, 0-0 | ring tight: 0-5, 0-3 | line tight: 1-1, 0-0
+  arc     blob tight: 0-4, 0-1 | blob wide: 0-5, 0-0 | ring tight: 0-5, 0-6 | line tight: 0-4, 0-0
+  guard   blob tight: 2-0, 0-0 | blob wide: 3-1, 0-0 | ring tight: 6-0, 1-0 | line tight: 5-0, 0-0
+  splash  blob tight: 0-5, 0-4 | blob wide: 0-6, 0-5 | ring tight: 0-5, 0-6 | line tight: 0-6, 0-5
+  bg      blob tight: 2-2, 0-0 | blob wide: 1-2, 0-0 | ring tight: 5-1, 1-0 | line tight: 5-0, 0-0
+  bgs     blob tight: 0-4, 0-0 | blob wide: 0-4, 0-0 | ring tight: 2-3, 1-0 | line tight: 3-0, 0-0

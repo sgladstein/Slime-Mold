@@ -1,0 +1,427 @@
+rule,scenario,shape,spread,seed,t_s,slime_left,soldiers_left,mean_health,shots,killed,ended
+arc,frontplanet3,blob,tight,1,60,106,4,18,501,1482,
+arc,frontplanet3,blob,tight,2,58,0,7,38,468,1483,mould wiped
+arc,frontplanet3,blob,tight,3,57,0,9,34,487,1495,mould wiped
+arc,frontplanet3,blob,tight,4,58,0,4,40,456,1478,mould wiped
+arc,frontplanet3,blob,tight,5,60,69,3,29,491,1520,
+arc,frontplanet3,blob,tight,6,60,2,5,30,443,1501,
+arc,frontplanet3,blob,wide,1,60,112,0,35,351,1370,
+arc,frontplanet3,blob,wide,2,60,164,0,39,362,1268,
+arc,frontplanet3,blob,wide,3,60,17,0,47,406,1469,
+arc,frontplanet3,blob,wide,4,60,93,0,58,371,1373,
+arc,frontplanet3,blob,wide,5,60,71,0,37,349,1402,
+arc,frontplanet3,blob,wide,6,60,202,0,36,348,1278,
+arc,frontplanet3,line,tight,1,60,200,0,27,379,1324,
+arc,frontplanet3,line,tight,2,60,18,0,29,417,1508,
+arc,frontplanet3,line,tight,3,60,34,0,34,458,1512,
+arc,frontplanet3,line,tight,4,60,75,0,28,437,1460,
+arc,frontplanet3,line,tight,5,60,130,0,32,384,1399,
+arc,frontplanet3,line,tight,6,60,3,9,15,478,1531,
+arc,frontplanet3,line,wide,1,60,356,0,56,286,1032,
+arc,frontplanet3,line,wide,2,60,338,0,53,290,1038,
+arc,frontplanet3,line,wide,3,60,386,0,53,289,1026,
+arc,frontplanet3,line,wide,4,60,422,0,53,279,938,
+arc,frontplanet3,line,wide,5,60,399,0,57,305,1030,
+arc,frontplanet3,line,wide,6,60,399,0,54,294,962,
+arc,frontplanet3,ring,tight,1,60,504,0,58,152,1026,
+arc,frontplanet3,ring,tight,2,60,628,0,54,121,873,
+arc,frontplanet3,ring,tight,3,60,666,0,55,129,841,
+arc,frontplanet3,ring,tight,4,60,574,0,49,132,930,
+arc,frontplanet3,ring,tight,5,60,582,0,51,132,930,
+arc,frontplanet3,ring,tight,6,60,617,0,49,131,910,
+arc,insideplanet2,blob,tight,1,60,145,0,8,160,1089,
+arc,insideplanet2,blob,tight,2,27,0,6,29,245,1199,mould wiped
+arc,insideplanet2,blob,tight,3,22,0,9,38,255,1184,mould wiped
+arc,insideplanet2,blob,tight,4,46,0,0,15,200,1174,mould wiped
+arc,insideplanet2,blob,tight,5,21,0,6,37,212,1200,mould wiped
+arc,insideplanet2,blob,tight,6,28,0,5,19,214,1197,mould wiped
+arc,insideplanet2,blob,wide,1,24,0,4,3,187,1197,mould wiped
+arc,insideplanet2,blob,wide,2,22,0,7,27,228,1200,mould wiped
+arc,insideplanet2,blob,wide,3,22,0,9,35,245,1185,mould wiped
+arc,insideplanet2,blob,wide,4,26,0,3,19,192,1199,mould wiped
+arc,insideplanet2,blob,wide,5,22,0,6,36,227,1200,mould wiped
+arc,insideplanet2,blob,wide,6,22,0,5,20,194,1200,mould wiped
+arc,insideplanet2,line,tight,1,27,0,5,16,222,1200,mould wiped
+arc,insideplanet2,line,tight,2,25,0,6,24,242,1199,mould wiped
+arc,insideplanet2,line,tight,3,25,0,8,32,280,1185,mould wiped
+arc,insideplanet2,line,tight,4,27,0,7,17,264,1200,mould wiped
+arc,insideplanet2,line,tight,5,23,0,6,33,226,1199,mould wiped
+arc,insideplanet2,line,tight,6,24,0,6,18,232,1200,mould wiped
+arc,insideplanet2,ring,tight,1,60,941,0,58,43,522,
+arc,insideplanet2,ring,tight,2,60,947,0,1,53,507,
+arc,insideplanet2,ring,tight,3,60,619,0,31,84,1017,
+arc,insideplanet2,ring,tight,4,60,912,0,36,49,567,
+arc,insideplanet2,ring,tight,5,60,830,0,26,69,743,
+arc,insideplanet2,ring,tight,6,60,904,0,0,60,598,
+bg,frontplanet3,blob,tight,1,60,95,4,28,382,1509,
+bg,frontplanet3,blob,tight,2,60,55,4,29,375,1505,
+bg,frontplanet3,blob,tight,3,60,2,3,29,352,1538,
+bg,frontplanet3,blob,tight,4,60,59,3,31,382,1504,
+bg,frontplanet3,blob,tight,5,60,11,0,22,310,1527,
+bg,frontplanet3,blob,tight,6,60,5,3,31,322,1527,
+bg,frontplanet3,blob,wide,1,60,253,0,57,296,1219,
+bg,frontplanet3,blob,wide,2,60,404,0,52,282,1043,
+bg,frontplanet3,blob,wide,3,60,350,0,1,292,1161,
+bg,frontplanet3,blob,wide,4,60,112,0,52,318,1374,
+bg,frontplanet3,blob,wide,5,60,331,0,49,290,1130,
+bg,frontplanet3,blob,wide,6,60,341,0,55,286,1144,
+bg,frontplanet3,line,tight,1,60,7,7,28,496,1543,
+bg,frontplanet3,line,tight,2,58,0,8,26,478,1533,mould wiped
+bg,frontplanet3,line,tight,3,60,2,6,30,477,1495,
+bg,frontplanet3,line,tight,4,60,3,6,16,461,1501,
+bg,frontplanet3,line,tight,5,60,1,7,24,481,1522,
+bg,frontplanet3,line,tight,6,60,11,9,30,520,1528,
+bg,frontplanet3,line,wide,1,60,335,0,60,295,1071,
+bg,frontplanet3,line,wide,2,60,223,0,65,317,1156,
+bg,frontplanet3,line,wide,3,60,349,0,53,285,1042,
+bg,frontplanet3,line,wide,4,60,389,0,63,282,992,
+bg,frontplanet3,line,wide,5,60,272,1,15,319,1132,
+bg,frontplanet3,line,wide,6,60,283,1,8,322,1114,
+bg,frontplanet3,ring,tight,1,60,8,2,6,373,1575,
+bg,frontplanet3,ring,tight,2,60,35,0,22,352,1542,
+bg,frontplanet3,ring,tight,3,60,69,0,25,371,1498,
+bg,frontplanet3,ring,tight,4,60,21,3,5,390,1573,
+bg,frontplanet3,ring,tight,5,60,17,0,24,363,1539,
+bg,frontplanet3,ring,tight,6,60,23,1,2,383,1570,
+bg,insideplanet2,blob,tight,1,24,0,8,28,239,1200,mould wiped
+bg,insideplanet2,blob,tight,2,22,0,7,35,216,1200,mould wiped
+bg,insideplanet2,blob,tight,3,23,0,9,41,243,1185,mould wiped
+bg,insideplanet2,blob,tight,4,22,0,8,27,223,1200,mould wiped
+bg,insideplanet2,blob,tight,5,24,0,6,37,206,1200,mould wiped
+bg,insideplanet2,blob,tight,6,21,0,5,37,185,1200,mould wiped
+bg,insideplanet2,blob,wide,1,23,0,7,33,226,1199,mould wiped
+bg,insideplanet2,blob,wide,2,20,0,9,39,216,1200,mould wiped
+bg,insideplanet2,blob,wide,3,21,0,9,42,225,1184,mould wiped
+bg,insideplanet2,blob,wide,4,21,0,7,37,225,1198,mould wiped
+bg,insideplanet2,blob,wide,5,22,0,7,35,214,1200,mould wiped
+bg,insideplanet2,blob,wide,6,21,0,6,36,188,1199,mould wiped
+bg,insideplanet2,line,tight,1,23,0,8,36,222,1200,mould wiped
+bg,insideplanet2,line,tight,2,19,0,9,48,212,1200,mould wiped
+bg,insideplanet2,line,tight,3,22,0,9,44,240,1184,mould wiped
+bg,insideplanet2,line,tight,4,23,0,9,41,255,1200,mould wiped
+bg,insideplanet2,line,tight,5,22,0,7,42,212,1200,mould wiped
+bg,insideplanet2,line,tight,6,22,0,8,38,219,1197,mould wiped
+bg,insideplanet2,ring,tight,1,23,0,9,27,249,1199,mould wiped
+bg,insideplanet2,ring,tight,2,18,0,10,40,214,1200,mould wiped
+bg,insideplanet2,ring,tight,3,19,0,10,51,240,1185,mould wiped
+bg,insideplanet2,ring,tight,4,21,0,7,29,214,1200,mould wiped
+bg,insideplanet2,ring,tight,5,23,0,8,32,238,1200,mould wiped
+bg,insideplanet2,ring,tight,6,21,0,8,36,217,1200,mould wiped
+bgs,frontplanet3,blob,tight,1,60,166,2,20,356,1412,
+bgs,frontplanet3,blob,tight,2,60,128,2,17,351,1426,
+bgs,frontplanet3,blob,tight,3,60,134,4,17,379,1460,
+bgs,frontplanet3,blob,tight,4,60,71,2,27,359,1469,
+bgs,frontplanet3,blob,tight,5,60,118,0,19,340,1457,
+bgs,frontplanet3,blob,tight,6,60,254,4,25,379,1358,
+bgs,frontplanet3,blob,wide,1,60,253,0,57,296,1219,
+bgs,frontplanet3,blob,wide,2,60,404,0,52,282,1043,
+bgs,frontplanet3,blob,wide,3,60,348,0,60,292,1161,
+bgs,frontplanet3,blob,wide,4,60,112,0,52,318,1374,
+bgs,frontplanet3,blob,wide,5,60,331,0,49,290,1130,
+bgs,frontplanet3,blob,wide,6,60,341,0,55,286,1144,
+bgs,frontplanet3,line,tight,1,60,1,7,18,480,1528,
+bgs,frontplanet3,line,tight,2,59,0,5,20,462,1530,mould wiped
+bgs,frontplanet3,line,tight,3,60,12,0,35,442,1469,
+bgs,frontplanet3,line,tight,4,60,2,8,15,494,1512,
+bgs,frontplanet3,line,tight,5,60,0,3,8,469,1530,mould wiped
+bgs,frontplanet3,line,tight,6,60,18,6,22,506,1538,
+bgs,frontplanet3,line,wide,1,60,336,0,60,294,1073,
+bgs,frontplanet3,line,wide,2,60,232,0,65,312,1113,
+bgs,frontplanet3,line,wide,3,60,349,0,53,285,1042,
+bgs,frontplanet3,line,wide,4,60,381,0,63,281,995,
+bgs,frontplanet3,line,wide,5,60,256,1,2,320,1146,
+bgs,frontplanet3,line,wide,6,60,283,1,8,322,1114,
+bgs,frontplanet3,ring,tight,1,60,126,0,9,324,1448,
+bgs,frontplanet3,ring,tight,2,60,325,0,15,324,1252,
+bgs,frontplanet3,ring,tight,3,60,171,1,4,361,1438,
+bgs,frontplanet3,ring,tight,4,60,153,0,11,322,1407,
+bgs,frontplanet3,ring,tight,5,60,192,0,18,348,1393,
+bgs,frontplanet3,ring,tight,6,60,251,0,14,341,1322,
+bgs,insideplanet2,blob,tight,1,24,0,5,20,215,1195,mould wiped
+bgs,insideplanet2,blob,tight,2,24,0,6,28,221,1199,mould wiped
+bgs,insideplanet2,blob,tight,3,22,0,9,30,244,1185,mould wiped
+bgs,insideplanet2,blob,tight,4,23,0,6,13,210,1200,mould wiped
+bgs,insideplanet2,blob,tight,5,24,0,5,25,186,1199,mould wiped
+bgs,insideplanet2,blob,tight,6,24,0,5,19,192,1200,mould wiped
+bgs,insideplanet2,blob,wide,1,23,0,6,16,206,1200,mould wiped
+bgs,insideplanet2,blob,wide,2,21,0,8,31,218,1198,mould wiped
+bgs,insideplanet2,blob,wide,3,20,0,9,33,218,1184,mould wiped
+bgs,insideplanet2,blob,wide,4,21,0,7,24,218,1200,mould wiped
+bgs,insideplanet2,blob,wide,5,22,0,5,22,185,1200,mould wiped
+bgs,insideplanet2,blob,wide,6,20,0,5,32,178,1200,mould wiped
+bgs,insideplanet2,line,tight,1,22,0,9,24,220,1199,mould wiped
+bgs,insideplanet2,line,tight,2,20,0,9,37,223,1200,mould wiped
+bgs,insideplanet2,line,tight,3,22,0,9,39,234,1185,mould wiped
+bgs,insideplanet2,line,tight,4,26,0,9,25,277,1200,mould wiped
+bgs,insideplanet2,line,tight,5,23,0,6,27,208,1200,mould wiped
+bgs,insideplanet2,line,tight,6,21,0,6,32,202,1197,mould wiped
+bgs,insideplanet2,ring,tight,1,23,0,5,13,215,1200,mould wiped
+bgs,insideplanet2,ring,tight,2,21,0,8,29,230,1198,mould wiped
+bgs,insideplanet2,ring,tight,3,19,0,10,36,230,1185,mould wiped
+bgs,insideplanet2,ring,tight,4,22,0,5,12,198,1197,mould wiped
+bgs,insideplanet2,ring,tight,5,22,0,5,16,200,1200,mould wiped
+bgs,insideplanet2,ring,tight,6,21,0,5,15,189,1200,mould wiped
+block,frontgap,blob,tight,1,60,94,0,34,302,1445,
+block,frontgap,blob,tight,2,60,102,0,34,290,1378,
+block,frontgap,blob,tight,3,60,135,3,25,352,1418,
+block,frontgap,blob,tight,4,60,209,3,12,362,1365,
+block,frontgap,blob,tight,5,60,101,0,38,318,1445,
+block,frontgap,blob,tight,6,60,183,0,41,280,1367,
+block,frontgap,blob,wide,1,60,227,0,31,292,1259,
+block,frontgap,blob,wide,2,60,130,0,10,309,1337,
+block,frontgap,blob,wide,3,60,281,0,17,315,1204,
+block,frontgap,blob,wide,4,60,125,0,32,342,1384,
+block,frontgap,blob,wide,5,60,245,0,17,310,1209,
+block,frontgap,blob,wide,6,60,123,0,44,325,1358,
+block,frontgap,line,tight,1,60,14,0,32,417,1512,
+block,frontgap,line,tight,2,60,119,0,23,379,1395,
+block,frontgap,line,tight,3,60,22,1,12,486,1517,
+block,frontgap,line,tight,4,60,43,0,38,458,1499,
+block,frontgap,line,tight,5,60,1,6,17,471,1546,
+block,frontgap,line,tight,6,60,62,0,28,413,1452,
+block,frontgap,ring,tight,1,60,252,0,11,300,1307,
+block,frontgap,ring,tight,2,60,258,0,16,303,1256,
+block,frontgap,ring,tight,3,60,91,0,14,336,1482,
+block,frontgap,ring,tight,4,60,206,0,17,330,1356,
+block,frontgap,ring,tight,5,60,60,0,28,322,1479,
+block,frontgap,ring,tight,6,60,394,0,39,265,1146,
+block,frontplanet3,blob,tight,1,60,185,1,15,365,1402,
+block,frontplanet3,blob,tight,2,60,145,3,18,337,1413,
+block,frontplanet3,blob,tight,3,60,144,0,33,304,1400,
+block,frontplanet3,blob,tight,4,60,185,2,7,347,1389,
+block,frontplanet3,blob,tight,5,60,175,3,30,359,1433,
+block,frontplanet3,blob,tight,6,60,128,0,27,262,1394,
+block,frontplanet3,blob,wide,1,60,253,0,57,296,1219,
+block,frontplanet3,blob,wide,2,60,404,0,52,282,1043,
+block,frontplanet3,blob,wide,3,60,342,0,28,296,1161,
+block,frontplanet3,blob,wide,4,60,112,0,52,318,1374,
+block,frontplanet3,blob,wide,5,60,331,0,49,290,1130,
+block,frontplanet3,blob,wide,6,60,341,0,55,286,1144,
+block,frontplanet3,line,tight,1,60,6,4,19,454,1537,
+block,frontplanet3,line,tight,2,60,1,7,15,485,1528,
+block,frontplanet3,line,tight,3,60,4,0,29,457,1507,
+block,frontplanet3,line,tight,4,60,10,9,23,517,1532,
+block,frontplanet3,line,tight,5,60,85,0,19,416,1426,
+block,frontplanet3,line,tight,6,60,2,3,13,452,1542,
+block,frontplanet3,line,wide,1,60,283,1,4,300,1129,
+block,frontplanet3,line,wide,2,60,259,0,64,318,1125,
+block,frontplanet3,line,wide,3,60,349,0,53,285,1042,
+block,frontplanet3,line,wide,4,60,389,0,63,282,992,
+block,frontplanet3,line,wide,5,60,272,1,15,319,1132,
+block,frontplanet3,line,wide,6,60,283,1,8,322,1114,
+block,frontplanet3,ring,tight,1,60,272,0,17,335,1305,
+block,frontplanet3,ring,tight,2,60,278,0,14,340,1291,
+block,frontplanet3,ring,tight,3,60,213,0,23,305,1327,
+block,frontplanet3,ring,tight,4,60,248,0,12,292,1292,
+block,frontplanet3,ring,tight,5,60,134,0,21,357,1441,
+block,frontplanet3,ring,tight,6,60,264,0,15,343,1323,
+block,insideplanet2,blob,tight,1,23,0,5,16,213,1200,mould wiped
+block,insideplanet2,blob,tight,2,28,0,5,16,229,1200,mould wiped
+block,insideplanet2,blob,tight,3,23,0,9,32,243,1185,mould wiped
+block,insideplanet2,blob,tight,4,24,0,6,13,218,1200,mould wiped
+block,insideplanet2,blob,tight,5,24,0,5,25,183,1200,mould wiped
+block,insideplanet2,blob,tight,6,24,0,5,32,189,1200,mould wiped
+block,insideplanet2,blob,wide,1,23,0,7,16,212,1199,mould wiped
+block,insideplanet2,blob,wide,2,22,0,7,34,223,1200,mould wiped
+block,insideplanet2,blob,wide,3,21,0,8,30,223,1184,mould wiped
+block,insideplanet2,blob,wide,4,22,0,8,24,224,1199,mould wiped
+block,insideplanet2,blob,wide,5,21,0,5,22,174,1200,mould wiped
+block,insideplanet2,blob,wide,6,22,0,5,30,194,1199,mould wiped
+block,insideplanet2,line,tight,1,23,0,7,24,215,1199,mould wiped
+block,insideplanet2,line,tight,2,20,0,8,37,215,1199,mould wiped
+block,insideplanet2,line,tight,3,21,0,9,38,225,1185,mould wiped
+block,insideplanet2,line,tight,4,24,0,9,21,263,1200,mould wiped
+block,insideplanet2,line,tight,5,22,0,6,24,186,1200,mould wiped
+block,insideplanet2,line,tight,6,23,0,5,27,195,1198,mould wiped
+block,insideplanet2,ring,tight,1,60,525,0,24,151,1056,
+block,insideplanet2,ring,tight,2,22,0,7,19,213,1200,mould wiped
+block,insideplanet2,ring,tight,3,22,0,8,29,245,1185,mould wiped
+block,insideplanet2,ring,tight,4,60,504,0,24,152,1065,
+block,insideplanet2,ring,tight,5,60,479,0,31,148,1080,
+block,insideplanet2,ring,tight,6,21,0,2,9,174,1198,mould wiped
+guard,frontplanet3,blob,tight,1,60,38,10,24,559,1560,
+guard,frontplanet3,blob,tight,2,58,0,12,39,487,1474,mould wiped
+guard,frontplanet3,blob,tight,3,58,0,12,40,500,1495,mould wiped
+guard,frontplanet3,blob,tight,4,59,0,9,27,514,1525,mould wiped
+guard,frontplanet3,blob,tight,5,60,22,10,29,569,1572,
+guard,frontplanet3,blob,tight,6,60,2,12,29,491,1520,
+guard,frontplanet3,blob,wide,1,60,229,0,35,366,1257,
+guard,frontplanet3,blob,wide,2,60,203,0,52,365,1276,
+guard,frontplanet3,blob,wide,3,60,19,0,49,437,1484,
+guard,frontplanet3,blob,wide,4,60,133,0,25,359,1364,
+guard,frontplanet3,blob,wide,5,60,108,0,42,352,1340,
+guard,frontplanet3,blob,wide,6,60,161,0,57,360,1304,
+guard,frontplanet3,line,tight,1,60,8,8,37,499,1547,
+guard,frontplanet3,line,tight,2,60,1,5,21,441,1506,
+guard,frontplanet3,line,tight,3,60,1,7,24,471,1501,
+guard,frontplanet3,line,tight,4,60,7,6,29,503,1533,
+guard,frontplanet3,line,tight,5,60,4,9,27,511,1533,
+guard,frontplanet3,line,tight,6,60,5,5,19,468,1489,
+guard,frontplanet3,line,wide,1,60,241,1,39,328,1173,
+guard,frontplanet3,line,wide,2,60,199,0,60,343,1145,
+guard,frontplanet3,line,wide,3,60,235,0,66,339,1136,
+guard,frontplanet3,line,wide,4,60,167,1,56,359,1206,
+guard,frontplanet3,line,wide,5,60,213,0,51,341,1175,
+guard,frontplanet3,line,wide,6,60,206,2,50,359,1194,
+guard,frontplanet3,ring,tight,1,60,3,10,26,542,1551,
+guard,frontplanet3,ring,tight,2,60,8,8,23,547,1576,
+guard,frontplanet3,ring,tight,3,60,0,12,28,567,1510,mould wiped
+guard,frontplanet3,ring,tight,4,59,0,11,35,482,1480,mould wiped
+guard,frontplanet3,ring,tight,5,60,1,11,26,529,1547,
+guard,frontplanet3,ring,tight,6,60,1,11,36,479,1486,
+guard,insideplanet2,blob,tight,1,23,0,8,34,254,1198,mould wiped
+guard,insideplanet2,blob,tight,2,20,0,8,43,235,1200,mould wiped
+guard,insideplanet2,blob,tight,3,21,0,9,46,247,1185,mould wiped
+guard,insideplanet2,blob,tight,4,23,0,8,33,259,1199,mould wiped
+guard,insideplanet2,blob,tight,5,22,0,6,44,228,1200,mould wiped
+guard,insideplanet2,blob,tight,6,23,0,6,42,234,1199,mould wiped
+guard,insideplanet2,blob,wide,1,23,0,9,34,269,1196,mould wiped
+guard,insideplanet2,blob,wide,2,21,0,9,37,258,1199,mould wiped
+guard,insideplanet2,blob,wide,3,20,0,9,53,243,1185,mould wiped
+guard,insideplanet2,blob,wide,4,23,0,8,36,260,1200,mould wiped
+guard,insideplanet2,blob,wide,5,21,0,8,45,251,1199,mould wiped
+guard,insideplanet2,blob,wide,6,21,0,6,47,237,1200,mould wiped
+guard,insideplanet2,line,tight,1,23,0,9,44,267,1200,mould wiped
+guard,insideplanet2,line,tight,2,23,0,9,44,279,1200,mould wiped
+guard,insideplanet2,line,tight,3,24,0,9,45,285,1185,mould wiped
+guard,insideplanet2,line,tight,4,24,0,9,40,278,1198,mould wiped
+guard,insideplanet2,line,tight,5,24,0,7,48,271,1199,mould wiped
+guard,insideplanet2,line,tight,6,24,0,7,43,261,1200,mould wiped
+guard,insideplanet2,ring,tight,1,20,0,9,41,255,1200,mould wiped
+guard,insideplanet2,ring,tight,2,21,0,10,41,280,1200,mould wiped
+guard,insideplanet2,ring,tight,3,19,0,12,44,283,1185,mould wiped
+guard,insideplanet2,ring,tight,4,21,0,10,35,279,1200,mould wiped
+guard,insideplanet2,ring,tight,5,22,0,9,39,293,1200,mould wiped
+guard,insideplanet2,ring,tight,6,20,0,9,31,244,1199,mould wiped
+none,frontgap,blob,tight,1,60,2,4,20,476,1548,
+none,frontgap,blob,tight,2,60,4,3,39,503,1530,
+none,frontgap,blob,tight,3,60,58,2,28,515,1523,
+none,frontgap,blob,tight,4,60,1,7,29,466,1472,
+none,frontgap,blob,tight,5,60,15,2,11,481,1555,
+none,frontgap,blob,tight,6,60,1,6,30,479,1495,
+none,frontgap,blob,wide,1,60,1,1,2,413,1476,
+none,frontgap,blob,wide,2,60,101,0,43,361,1369,
+none,frontgap,blob,wide,3,60,201,0,55,365,1289,
+none,frontgap,blob,wide,4,60,83,0,39,377,1411,
+none,frontgap,blob,wide,5,60,1,5,45,435,1466,
+none,frontgap,blob,wide,6,60,59,0,41,385,1446,
+none,frontgap,line,tight,1,60,6,7,18,483,1540,
+none,frontgap,line,tight,2,60,4,6,12,486,1514,
+none,frontgap,line,tight,3,60,2,3,12,473,1537,
+none,frontgap,line,tight,4,60,3,6,13,480,1533,
+none,frontgap,line,tight,5,60,1,7,20,489,1524,
+none,frontgap,line,tight,6,60,12,6,17,491,1496,
+none,frontgap,ring,tight,1,60,1,6,34,483,1497,
+none,frontgap,ring,tight,2,60,1,8,29,459,1473,
+none,frontgap,ring,tight,3,60,2,6,16,511,1559,
+none,frontgap,ring,tight,4,60,1,4,16,473,1543,
+none,frontgap,ring,tight,5,60,2,5,24,460,1511,
+none,frontgap,ring,tight,6,60,36,5,13,518,1544,
+none,frontplanet3,blob,tight,1,60,64,6,17,529,1537,
+none,frontplanet3,blob,tight,2,58,0,11,31,482,1475,mould wiped
+none,frontplanet3,blob,tight,3,58,0,10,32,501,1495,mould wiped
+none,frontplanet3,blob,tight,4,58,0,4,40,460,1479,mould wiped
+none,frontplanet3,blob,tight,5,60,30,3,24,523,1560,
+none,frontplanet3,blob,tight,6,60,2,3,44,438,1494,
+none,frontplanet3,blob,wide,1,60,229,0,35,366,1257,
+none,frontplanet3,blob,wide,2,60,203,0,52,365,1276,
+none,frontplanet3,blob,wide,3,60,19,0,49,437,1484,
+none,frontplanet3,blob,wide,4,60,134,0,24,359,1363,
+none,frontplanet3,blob,wide,5,60,108,0,42,352,1340,
+none,frontplanet3,blob,wide,6,60,170,0,56,357,1300,
+none,frontplanet3,line,tight,1,60,95,0,26,397,1443,
+none,frontplanet3,line,tight,2,60,2,6,20,495,1536,
+none,frontplanet3,line,tight,3,60,7,3,5,471,1514,
+none,frontplanet3,line,tight,4,60,9,0,26,435,1503,
+none,frontplanet3,line,tight,5,60,2,4,22,471,1538,
+none,frontplanet3,line,tight,6,60,6,5,20,474,1526,
+none,frontplanet3,line,wide,1,60,270,1,20,327,1146,
+none,frontplanet3,line,wide,2,60,199,0,60,343,1145,
+none,frontplanet3,line,wide,3,60,235,0,66,339,1136,
+none,frontplanet3,line,wide,4,60,167,1,56,359,1206,
+none,frontplanet3,line,wide,5,60,213,0,51,341,1175,
+none,frontplanet3,line,wide,6,60,223,2,36,356,1153,
+none,frontplanet3,ring,tight,1,60,1,4,14,479,1554,
+none,frontplanet3,ring,tight,2,60,51,0,26,487,1533,
+none,frontplanet3,ring,tight,3,60,1,8,29,493,1470,
+none,frontplanet3,ring,tight,4,60,1,4,34,445,1466,
+none,frontplanet3,ring,tight,5,60,2,6,11,492,1546,
+none,frontplanet3,ring,tight,6,60,2,6,31,456,1471,
+none,insideplanet2,blob,tight,1,23,0,7,25,243,1198,mould wiped
+none,insideplanet2,blob,tight,2,21,0,8,32,241,1199,mould wiped
+none,insideplanet2,blob,tight,3,21,0,9,38,247,1185,mould wiped
+none,insideplanet2,blob,tight,4,24,0,6,17,242,1200,mould wiped
+none,insideplanet2,blob,tight,5,21,0,6,37,215,1200,mould wiped
+none,insideplanet2,blob,tight,6,22,0,6,23,212,1200,mould wiped
+none,insideplanet2,blob,wide,1,24,0,8,27,268,1199,mould wiped
+none,insideplanet2,blob,wide,2,23,0,8,28,265,1199,mould wiped
+none,insideplanet2,blob,wide,3,20,0,9,43,246,1183,mould wiped
+none,insideplanet2,blob,wide,4,23,0,9,28,265,1199,mould wiped
+none,insideplanet2,blob,wide,5,20,0,7,32,223,1200,mould wiped
+none,insideplanet2,blob,wide,6,22,0,6,30,217,1200,mould wiped
+none,insideplanet2,line,tight,1,24,0,7,30,254,1200,mould wiped
+none,insideplanet2,line,tight,2,24,0,8,32,277,1200,mould wiped
+none,insideplanet2,line,tight,3,23,0,9,40,276,1185,mould wiped
+none,insideplanet2,line,tight,4,24,0,8,29,279,1200,mould wiped
+none,insideplanet2,line,tight,5,23,0,6,33,228,1198,mould wiped
+none,insideplanet2,line,tight,6,24,0,6,27,233,1200,mould wiped
+none,insideplanet2,ring,tight,1,23,0,7,29,254,1200,mould wiped
+none,insideplanet2,ring,tight,2,21,0,9,31,264,1200,mould wiped
+none,insideplanet2,ring,tight,3,18,0,11,40,256,1185,mould wiped
+none,insideplanet2,ring,tight,4,60,133,0,37,192,1150,
+none,insideplanet2,ring,tight,5,21,0,4,9,199,1200,mould wiped
+none,insideplanet2,ring,tight,6,23,0,5,20,214,1200,mould wiped
+splash,frontplanet3,blob,tight,1,60,325,0,17,431,1251,
+splash,frontplanet3,blob,tight,2,60,94,0,27,384,1383,
+splash,frontplanet3,blob,tight,3,60,117,0,30,400,1385,
+splash,frontplanet3,blob,tight,4,60,221,0,21,354,1269,
+splash,frontplanet3,blob,tight,5,60,313,0,16,432,1268,
+splash,frontplanet3,blob,tight,6,60,297,0,29,377,1244,
+splash,frontplanet3,blob,wide,1,60,229,0,35,366,1257,
+splash,frontplanet3,blob,wide,2,60,203,0,52,365,1276,
+splash,frontplanet3,blob,wide,3,60,19,0,49,437,1484,
+splash,frontplanet3,blob,wide,4,60,134,0,18,359,1363,
+splash,frontplanet3,blob,wide,5,60,108,0,42,352,1340,
+splash,frontplanet3,blob,wide,6,60,200,0,56,355,1264,
+splash,frontplanet3,line,tight,1,60,372,0,21,340,1174,
+splash,frontplanet3,line,tight,2,60,271,0,15,366,1267,
+splash,frontplanet3,line,tight,3,60,182,0,22,416,1359,
+splash,frontplanet3,line,tight,4,60,454,0,52,292,1045,
+splash,frontplanet3,line,tight,5,60,318,0,12,338,1216,
+splash,frontplanet3,line,tight,6,60,372,0,7,340,1172,
+splash,frontplanet3,line,wide,1,60,286,1,11,325,1138,
+splash,frontplanet3,line,wide,2,60,199,0,60,343,1145,
+splash,frontplanet3,line,wide,3,60,235,0,66,339,1136,
+splash,frontplanet3,line,wide,4,60,167,1,56,359,1206,
+splash,frontplanet3,line,wide,5,60,234,1,3,340,1172,
+splash,frontplanet3,line,wide,6,60,261,1,56,353,1137,
+splash,frontplanet3,ring,tight,1,60,308,0,40,367,1226,
+splash,frontplanet3,ring,tight,2,60,339,0,8,414,1229,
+splash,frontplanet3,ring,tight,3,60,245,0,1,372,1234,
+splash,frontplanet3,ring,tight,4,60,415,0,8,358,1112,
+splash,frontplanet3,ring,tight,5,60,278,0,9,401,1263,
+splash,frontplanet3,ring,tight,6,60,210,0,11,375,1281,
+splash,insideplanet2,blob,tight,1,60,423,0,23,153,1015,
+splash,insideplanet2,blob,tight,2,60,678,0,34,162,940,
+splash,insideplanet2,blob,tight,3,22,0,9,16,256,1185,mould wiped
+splash,insideplanet2,blob,tight,4,60,632,0,25,162,944,
+splash,insideplanet2,blob,tight,5,36,0,0,16,150,1191,mould wiped
+splash,insideplanet2,blob,tight,6,60,312,0,5,142,1048,
+splash,insideplanet2,blob,wide,1,60,603,0,22,177,1036,
+splash,insideplanet2,blob,wide,2,60,664,0,25,153,990,
+splash,insideplanet2,blob,wide,3,23,0,3,18,233,1185,mould wiped
+splash,insideplanet2,blob,wide,4,60,682,0,24,157,951,
+splash,insideplanet2,blob,wide,5,60,681,0,19,143,997,
+splash,insideplanet2,blob,wide,6,60,742,0,11,124,921,
+splash,insideplanet2,line,tight,1,60,749,0,24,160,872,
+splash,insideplanet2,line,tight,2,60,707,0,27,174,938,
+splash,insideplanet2,line,tight,3,33,0,0,3,221,1154,mould wiped
+splash,insideplanet2,line,tight,4,60,665,0,24,175,946,
+splash,insideplanet2,line,tight,5,60,717,0,24,136,923,
+splash,insideplanet2,line,tight,6,60,701,0,22,145,957,
+splash,insideplanet2,ring,tight,1,60,791,0,23,131,810,
+splash,insideplanet2,ring,tight,2,60,852,0,12,124,679,
+splash,insideplanet2,ring,tight,3,60,425,0,22,204,1102,
+splash,insideplanet2,ring,tight,4,60,874,0,8,115,619,
+splash,insideplanet2,ring,tight,5,60,854,0,13,100,684,
+splash,insideplanet2,ring,tight,6,60,885,0,3,103,629,

@@ -2,13 +2,14 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
   - Reports/build-flow-2026-11-14/README.md
   - Reports/building-select-2026-11-28/README.md
   - Reports/command-card-2026-11-15/README.md
+  - Reports/formations-in-a-fight-2026-12-03/README.md
   - Reports/formations-on-the-move-2026-11-28/README.md
   - Reports/free-camera-2026-11-15/README.md
   - Reports/guards-2026-11-15/README.md
@@ -287,6 +288,13 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   wheel spreads the squad out or closes it in, 15% a notch from tight to
   5x (`squadmode::SHAPE`, `App::shape_wheel`; film steps `keyc`,
   `cwheelN`, `aim@DEG`). On the Formation page C is still Line.
+  What a shape does in a fight (owner 23:23Z, "Start planning/exploring
+  those changes"): today nothing but the touch bite cares about shape, so
+  the tight blob wins every gun range fight. Line of fire plus shoulder
+  to shoulder, tried by key on a prototype kept off main, make the tight
+  line best from one side and the tight ring best surrounded; facing arc
+  and splash only hurt as built
+  ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts
@@ -512,6 +520,7 @@ Income and crystals: [economy](economy.md). Guns: [guns](guns.md).
 ## Open
 
 - A call-in delay for bought soldiers.
+- Formation fight rules: build line of fire and shoulder to shoulder on by default with the bite retuned? Card to the owner 2026-12-04 ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
 
 ## Sources
 

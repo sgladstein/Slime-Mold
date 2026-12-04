@@ -48,6 +48,16 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-12-03 23:23Z to 12-04 (same thread): Scott asked to explore rules
+  that make shapes matter in a fight. Prototype `formfight.rs` (`Rules::form`,
+  keys `form_block`, `form_arc`, `form_guard`, `form_splash`; hooks in
+  `turn.rs`; box word `gapN`) is NOT on main: it is
+  `Reports/formations-in-a-fight-2026-12-03/raw/formfight.patch` (applies to
+  8a7cf4089). Result: line of fire + shoulder to shoulder give line (one
+  side) and ring (surrounded) a job; facing arc needs arc-first targets on
+  the GPU; splash too blunt. Card to Scott open; if yes, build the two on
+  by default with re-aim on a blocked shot, guard 10%, the bite retuned,
+  and keep it compatible with the shield bubble (#1160).
 - 2026-12-03 (thread "Make squad healing easier to use"): Scott picked
   "Huddle and hold". `HealRules::{huddle 30, hold true}` in `cover.rs`:
   Heal by a crystal that could be held packs members round its rim
