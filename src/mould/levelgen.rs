@@ -441,8 +441,8 @@ fn blur(v: &mut [f32], w: usize, h: usize, r: usize) {
             let row = &mut v[y * w..(y + 1) * w];
             let at = |i: isize| row[i.clamp(0, w as isize - 1) as usize];
             let mut sum: f32 = (-(r as isize)..=r as isize).map(at).sum();
-            for x in 0..w {
-                tmp[x] = sum * k;
+            for (x, t) in tmp[..w].iter_mut().enumerate() {
+                *t = sum * k;
                 sum += at(x as isize + r as isize + 1) - at(x as isize - r as isize);
             }
             row.copy_from_slice(&tmp[..w]);
@@ -450,12 +450,12 @@ fn blur(v: &mut [f32], w: usize, h: usize, r: usize) {
         for x in 0..w {
             let at = |v: &[f32], i: isize| v[i.clamp(0, h as isize - 1) as usize * w + x];
             let mut sum: f32 = (-(r as isize)..=r as isize).map(|i| at(v, i)).sum();
-            for y in 0..h {
-                tmp[y] = sum * k;
+            for (y, t) in tmp[..h].iter_mut().enumerate() {
+                *t = sum * k;
                 sum += at(v, y as isize + r as isize + 1) - at(v, y as isize - r as isize);
             }
-            for y in 0..h {
-                v[y * w + x] = tmp[y];
+            for (y, t) in tmp[..h].iter().enumerate() {
+                v[y * w + x] = *t;
             }
         }
     }
