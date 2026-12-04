@@ -588,6 +588,9 @@ pub struct Squad {
     /// whole. Nothing heals otherwise (owner 2026-11-15 07:41Z: "Healing
     /// should be a specific action").
     pub heal: bool,
+    /// Its energy shield (`shields.rs`, `Cmd::Shield`, 12-03).
+    #[serde(default)]
+    pub shield: super::Shield,
     /// Told to guard this point (`Order::Guard` as a squad order, owner
     /// 2026-11-15 19:51Z): it goes there and its members shoot slime in
     /// the zone (`Game::guard_zone`) on top of their own defence, till it
@@ -659,6 +662,7 @@ const ONTO_STEPS: usize = 20;
 impl Default for Squad {
     fn default() -> Self {
         Squad {
+            shield: Default::default(),
             steer: (0.0, 0.0),
             dest: None,
             fight: false,
@@ -2371,7 +2375,7 @@ impl<W: World> Game<W> {
 
     pub(super) fn squad_cmd(&mut self, c: Cmd) -> bool {
         let q = match c {
-            Cmd::Steer(q, _) | Cmd::SquadOrder(q, _) | Cmd::SquadQueue(q, _) | Cmd::GroupOrder(q, ..) | Cmd::Fire(q, _) | Cmd::Face(q, _) | Cmd::Heal(q) if (q as usize) < SQUADS_MAX => q as usize,
+            Cmd::Steer(q, _) | Cmd::SquadOrder(q, _) | Cmd::SquadQueue(q, _) | Cmd::GroupOrder(q, ..) | Cmd::Fire(q, _) | Cmd::Face(q, _) | Cmd::Heal(q) | Cmd::Shield(q) if (q as usize) < SQUADS_MAX => q as usize,
             _ => return self.squad_one(c),
         };
         let group = self.linked(q);
@@ -2419,6 +2423,7 @@ impl<W: World> Game<W> {
                 Cmd::Fire(_, p) => Cmd::Fire(r8, p),
                 Cmd::Face(_, p) => Cmd::Face(r8, p),
                 Cmd::Heal(_) => Cmd::Heal(r8),
+                Cmd::Shield(_) => Cmd::Shield(r8),
                 _ => unreachable!(),
             };
             any |= self.squad_one(one);
@@ -2630,6 +2635,7 @@ impl<W: World> Game<W> {
                 }
                 true
             }
+            Cmd::Shield(q) if ok(q) => self.raise_shield(q as usize),
             Cmd::Heal(q) if ok(q) => {
                 // Stop where it stands and heal: no work, nothing
                 // queued.

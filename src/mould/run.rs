@@ -1299,7 +1299,7 @@ pub struct Item {
 /// (Lures, 150), which left planet 1 without it, so Direction made it free
 /// from the first planet (11-18 08:38Z). The window never locks it
 /// (`run_lock`), as it never locks the pump.
-pub const ITEMS: [Item; 21] = [
+pub const ITEMS: [Item; 22] = [
     Item { key: "hp", name: "Armour", group: Group::Squad, about: "Soldiers take a quarter more biting before they fall", max: 4, cost: 120, needs: None },
     Item { key: "strike", name: "Heavier shots", group: Group::Squad, about: "Shots a fifth wider; past the widest, they fire faster", max: 4, cost: 120, needs: None },
     Item { key: "rate", name: "Faster trigger", group: Group::Squad, about: "Soldiers fire 15% sooner", max: 4, cost: 120, needs: None },
@@ -1317,6 +1317,12 @@ pub const ITEMS: [Item; 21] = [
     // all, two to three planets' pay (`fireproof_share`; an immune squad
     // also walks straight through fire, `Game::fire_via`).
     Item { key: "fireproof", name: "Fireproof", group: Group::Squad, about: "Soldiers take half the harm from fire; at level 3, none", max: 3, cost: 100, needs: None },
+    // The energy shield (the owner, 2026-12-03 22:35Z: "It cost money in
+    // the store and you don't necessarily start with it. It has to be
+    // upgraded to become more and more useful"): Space raises a bubble
+    // round the squad the slime can't cross (`larder_world::shields`);
+    // each level holds it longer, takes more and cools faster.
+    Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space raises a bubble round your squad that the slime can't cross; each level holds longer and takes more", max: 4, cost: 150, needs: None },
     Item { key: "walls", name: "Walls", group: Group::Build, about: "Unlocks laying walls", max: 1, cost: 100, needs: None },
     Item { key: "turret", name: "Turrets", group: Group::Build, about: "Unlocks the turret: fires its loadout's gun and cards twice as fast as a soldier, over walls", max: 1, cost: 200, needs: None },
     // The tree's first body (the turrets thread, owner 2026-11-17 00:47Z):
@@ -2498,6 +2504,7 @@ impl Run {
         r.start_bank += 500.0 * l("bank");
         r.harvest *= 1.0 + 0.25 * l("harvest");
         r.fire_hurt *= fireproof_share(self.level_of("fireproof"));
+        r.shield.level = r.shield.level.max(self.level_of("shield"));
         let p = l("pump+");
         let b = &mut r.build;
         b.pump_share *= 1.0 + 0.25 * p;

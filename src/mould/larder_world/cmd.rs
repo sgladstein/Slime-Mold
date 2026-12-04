@@ -156,6 +156,9 @@ pub enum Cmd {
     Place(u8, (f32, f32)),
     /// Squad `q` stops and heals (`Squad::heal`).
     Heal(u8),
+    /// Squad `q` raises its energy shield (`shields.rs`, Space; owner
+    /// 2026-12-03). Replay word `shield`.
+    Shield(u8),
     /// A door between two points, fine cells (`Game::door`): a wall the
     /// soldiers walk through, snapped onto a standing wall it lies along.
     Door((f32, f32), (f32, f32)),
@@ -218,6 +221,7 @@ impl Cmd {
             }
             Cmd::Auto(m) => format!("auto {m}"),
             Cmd::Heal(q) => format!("heal {q}"),
+            Cmd::Shield(q) => format!("shield {q}"),
             Cmd::Arm(q, None) => format!("arm {q} none"),
             Cmd::Arm(q, Some(g)) => format!("arm {q} {}", g.to_words()),
             Cmd::Load(q, None) => format!("load {q} army"),
@@ -287,6 +291,7 @@ impl Cmd {
             }
             "auto" => return Some(Cmd::Auto(w.get(1)?.parse().ok()?)),
             "heal" => return Some(Cmd::Heal(w.get(1)?.parse().ok()?)),
+            "shield" => return Some(Cmd::Shield(w.get(1)?.parse().ok()?)),
             "arm" if w.get(2) == Some(&"none") => return Some(Cmd::Arm(w.get(1)?.parse().ok()?, None)),
             "place" => {
                 let f = |i: usize| w.get(i).and_then(|v| v.parse::<f32>().ok());
@@ -469,7 +474,7 @@ impl<W: World> Game<W> {
             },
             Cmd::Refit(b, slot) => self.refit(b as usize, slot as usize),
             Cmd::Repair(b, on) => self.set_repair(b as usize, on),
-            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::GroupOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::SplitHurt(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::QueueForm(..) | Cmd::Frontage(..) | Cmd::QueueFront(..) | Cmd::PartOrder(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) => self.squad_cmd(c),
+            Cmd::Steer(..) | Cmd::SquadOrder(..) | Cmd::GroupOrder(..) | Cmd::Fire(..) | Cmd::Face(..) | Cmd::Split(..) | Cmd::SplitOff(..) | Cmd::SplitHurt(..) | Cmd::Join(..) | Cmd::Merge(..) | Cmd::Active(..) | Cmd::Formation(..) | Cmd::Spread(..) | Cmd::FormFace(..) | Cmd::QueueForm(..) | Cmd::Frontage(..) | Cmd::QueueFront(..) | Cmd::PartOrder(..) | Cmd::SquadQueue(..) | Cmd::Link(..) | Cmd::Unlink(..) | Cmd::Band(..) | Cmd::Heal(..) | Cmd::Shield(..) => self.squad_cmd(c),
             Cmd::Device(q, t) => self.device(q as usize, t),
             Cmd::Auto(m) => {
                 self.autocast = m;

@@ -1,0 +1,101 @@
+<title>Energy shield looks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a look review shown to the owner
+   IDEA a monitor wall in a game studio: four feeds of the same fight, one per look
+   PICTURE the four zoom-12 clips, playing, as a 2x2 wall
+   COLOUR deep violet-black ground (the bubble's own night), pale ink, violet #9a6bff leads, rose accent
+   TYPE Space Grotesk 700 + Inter
+   LAYOUT title and the ask across the top, the clip wall beneath; zoom-6 row, then how it works */
+:root{color-scheme:dark;--bg:#0f0b18;--panel:#191326;--line:#2c2340;--ink:#ece6fb;--soft:#b5abcb;--vio:#9a6bff;--rose:#ff79c6}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,4.6vw,50px)/1.05 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.02em;margin:0 0 12px}
+h2{font:700 clamp(22px,2.6vw,30px)/1.1 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 12px}
+.lede{font-size:17px;color:var(--soft);max-width:62ch;margin:0}
+.lede b{color:var(--ink)}
+.top{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:end}}
+.ask{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.ask p{margin:0 0 8px}.ask p:last-child{margin:0}
+.ask .k{color:var(--vio);font-weight:600}
+.wall{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:24px}
+@media(max-width:600px){.wall{grid-template-columns:minmax(0,1fr)}}
+.feed{background:#000;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.feed video{display:block;width:100%;aspect-ratio:900/640;object-fit:cover;background:#000}
+.cap{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 14px;background:var(--panel)}
+.cap b{font:700 18px "Space Grotesk",system-ui,sans-serif}
+.cap span{color:var(--soft);font-size:14px}
+.row{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.row .cap b{font-size:15px}
+.cols{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:800px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ul{margin:0;padding-left:20px}li{margin:0 0 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{color:var(--soft);font-size:14px;margin-top:14px}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+</style>
+
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Energy shield, four looks in the game</h1>
+      <p class="lede">The real bubble, built into the game and filmed on planet 2 with the run bot. The same 7 seconds play in every clip: the squad is caught by thick slime, the shield rises, <b>the slime is pushed out and can't get back in</b>, the skin glows where it presses, then the time runs out and it fades.</p>
+    </div>
+    <div class="ask">
+      <p><span class="k">Your pick:</span> which look should be the shield's own? I'd go with <b>Lattice</b>: it reads as a shield at any zoom and shows the slime's pushing most clearly.</p>
+      <p>All four are in the game now: buy Energy shield in the shop, press <b>Space</b> to raise it, <b>Shift+Space</b> for the next look.</p>
+    </div>
+  </div>
+
+  <div class="wall" id="near">
+    <figure class="feed" style="margin:0"><video src="clips/look0-zoom12.mp4" autoplay muted loop playsinline></video><figcaption class="cap"><b>Lattice</b><span>hex mesh, a light wave over it</span></figcaption></figure>
+    <figure class="feed" style="margin:0"><video src="clips/look1-zoom12.mp4" autoplay muted loop playsinline></video><figcaption class="cap"><b>Film</b><span>soap-bubble colours drifting</span></figcaption></figure>
+    <figure class="feed" style="margin:0"><video src="clips/look2-zoom12.mp4" autoplay muted loop playsinline></video><figcaption class="cap"><b>Arc fence</b><span>a crackle of arcs and sparks</span></figcaption></figure>
+    <figure class="feed" style="margin:0"><video src="clips/look3-zoom12.mp4" autoplay muted loop playsinline></video><figcaption class="cap"><b>Motes</b><span>sparks streaming over the skin</span></figcaption></figure>
+  </div>
+  <p class="note">Zoom 12, real time (10 frames a second from the game's own frames, software renderer, so no frame rate here says anything about your GTX 1070). Planet 2, seed 1, greedy bot, shield level 1; game seconds 31.8 to 38.9.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>The same moment at zoom 6</h2>
+  <div class="row">
+    <figure class="feed" style="margin:0"><video src="clips/look0-zoom6.mp4" autoplay muted loop playsinline></video><figcaption class="cap"><b>Lattice</b></figcaption></figure>
+    <figure class="feed" style="margin:0"><video src="clips/look1-zoom6.mp4" autoplay muted loop playsinline></video><figcaption class="cap"><b>Film</b></figcaption></figure>
+    <figure class="feed" style="margin:0"><video src="clips/look2-zoom6.mp4" autoplay muted loop playsinline></video><figcaption class="cap"><b>Arc fence</b></figcaption></figure>
+    <figure class="feed" style="margin:0"><video src="clips/look3-zoom6.mp4" autoplay muted loop playsinline></video><figcaption class="cap"><b>Motes</b></figcaption></figure>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap cols">
+  <div>
+    <h2>What the bubble is</h2>
+    <ul>
+      <li><b>The simulation, not a drawing.</b> Each soldier adds a soft bump round itself; the bubble is where the bumps add up, holes filled, cut off at rock. It is shaped again every step, so it follows the squad round rock and through a change of formation.</li>
+      <li><b>One bubble for every spread you can pick</b>, Tight to Wide and drags up to more than twice Wide. Only a squad dragged out further than that pinches into a bubble round each soldier, so tight squads gain nothing over spread ones.</li>
+      <li><b>Slime can't step or fly in</b> (thrown slime, burrowers and mortar shells included). Slime already inside stays; slime on the outer edge is pushed out, so a rising or moving bubble plows. Your shots pass out through it.</li>
+      <li><b>Every blocked step is a press</b> on its charge, and lights the skin where it happened. Spent, it bursts and cools for longer; otherwise it fades when its time is up.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Numbers</h2>
+    <div class="scroll"><table>
+      <tr><th>Level</th><th>Holds</th><th>Takes</th><th>Recharge</th></tr>
+      <tr><td>1</td><td class="n">6 s</td><td class="n">6,000 presses</td><td class="n">30 s</td></tr>
+      <tr><td>2</td><td class="n">8 s</td><td class="n">9,600</td><td class="n">26 s</td></tr>
+      <tr><td>3</td><td class="n">10 s</td><td class="n">15,360</td><td class="n">22 s</td></tr>
+      <tr><td>4</td><td class="n">12 s</td><td class="n">24,576</td><td class="n">18 s</td></tr>
+    </table></div>
+    <p class="note">Bursting adds half to the recharge. 150 a level in the shop's Squad tab. In the filmed fight the slime pressed up to 84 times a step and spent 4,000 of the 6,000 in 6 s, so level 1 just held. First numbers, to retune in play.</p>
+    <p class="note">Cost: shaping the bubble took 0.29 ms a step on the CPU (0.49 ms at most) for a squad of 3 to 5; the GPU reads one word a walker a step, only while a shield is up.</p>
+  </div>
+</div></div>

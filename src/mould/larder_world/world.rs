@@ -81,6 +81,15 @@ pub trait World {
     fn frame_ready(&self) -> bool {
         true
     }
+    /// The squads' energy shields (`shields.rs`, 12-03): whether one is
+    /// up, the view's header words and the changed cell words (`rows`:
+    /// each a run from a cell on). A world without them keeps no shield
+    /// (the GPU engine's rule only: the owner's card, 11-17 19:21Z).
+    fn set_shield(&mut self, _live: bool, _head: &[u32], _rows: &[(usize, &[u32])]) {}
+    /// The walkers that pressed on each shield slot over the last frame.
+    fn shield_presses(&self) -> [u32; 16] {
+        [0; 16]
+    }
     /// A wall from `a` to `b`, dish cells, `width` dish cells thick.
     fn build_wall(&mut self, a: (f32, f32), b: (f32, f32), width: f32);
     /// `build_wall` with each new cell's health `hp` (the player's walls,

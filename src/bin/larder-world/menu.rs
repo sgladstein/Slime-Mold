@@ -1171,6 +1171,7 @@ fn item_icon(key: &str) -> Icon {
         "bank" => Icon::Crystal,
         "harvest" => Icon::Upgrade,
         "fireproof" => Icon::Shield,
+        "shield" => Icon::Shield,
         "walls" => Icon::Wall,
         "turret" => Icon::Turret,
         "turret+" => Icon::Upgrade,
@@ -1206,6 +1207,22 @@ fn item_bars(key: &str, level: u8) -> Vec<(String, f32, String)> {
             if level < 3 {
                 let (next, next_t) = bar(level + 1);
                 b.push((format!("At level {}", level + 1), next, next_t));
+            }
+            b
+        }
+        // The energy shield (12-03): how long it holds and how hard it is
+        // to break, against its top level.
+        "shield" => {
+            let at = |l: u8| slime_mould::mould::larder_world::ShieldRules { level: l, ..Default::default() };
+            let top = at(4);
+            let mut b = Vec::new();
+            for (name, l) in [("Now".to_string(), level), (format!("At level {}", level + 1), level + 1)] {
+                if l == 0 || l > 4 {
+                    continue;
+                }
+                let r = at(l);
+                b.push((format!("{name}: holds"), r.up_secs() / top.up_secs(), format!("{:.0} s", r.up_secs())));
+                b.push((format!("{name}: takes"), r.pool_full() / top.pool_full(), format!("{:.0}%", 100.0 * r.pool_full() / at(1).pool_full())));
             }
             b
         }

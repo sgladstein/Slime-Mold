@@ -553,6 +553,8 @@ pub struct View {
     /// `news` where each walker's Mind word starts (0 off), and the engine
     /// steps over which a status fades as it runs out.
     mind_at: u32,
+    /// The squads' energy shields' block in `news` (`set_shield`), 0 none.
+    shield_at: u32,
     mind_fade: u32,
     /// The Lure's steering field (`set_steer`, 2026-11-18): the word in
     /// `news` where its blocks start, 0 hidden.
@@ -758,6 +760,7 @@ impl View {
             plant_at: 0,
             crust_at: 0,
             mind_at: 0,
+            shield_at: 0,
             mind_fade: 1,
             setc_at: 0,
             steer_at: 0,
@@ -1169,6 +1172,7 @@ impl View {
             self.setc_at = 0;
             self.steer_at = 0;
         }
+        self.shield_at = 0;
     }
 
     /// Draws the plants (`mould::plants`, 11-14) from the engine's fields:
@@ -1226,6 +1230,23 @@ impl View {
                 (self.mind_at, self.mind_fade) = (at, fade.max(1));
             }
             _ => self.mind_at = 0,
+        }
+        self.rebind();
+    }
+
+    /// Draws the squads' energy shields (`larder_world::shields`, 12-03)
+    /// from the engine's `news` from word `at` (`gpu::Engine::shield_at` /
+    /// 4): a bubble a squad, its skin lit where slime presses on it, in
+    /// the look its header names. `None` hides them.
+    pub fn set_shield(&mut self, news: Option<(&wgpu::Buffer, &wgpu::Buffer)>, at: u32) {
+        match news {
+            Some((n, s)) if at > 0 => {
+                if !self.news_on && self.dense_at == 0 && self.plant_at == 0 && self.crust_at == 0 && self.mind_at == 0 {
+                    (self.news, self.state) = (n.clone(), s.clone());
+                }
+                self.shield_at = at;
+            }
+            _ => self.shield_at = 0,
         }
         self.rebind();
     }
@@ -1604,7 +1625,8 @@ impl View {
         // fades (view.wgsl's note on it).
         // `veins`: the streaming body's veins' strength (`set_veins`).
         // `prey_fresh`: the fine steps the squad's news stays fresh (`set_prey`).
-        for v in [zoom_full.to_bits(), self.veins.to_bits(), self.prey_fresh.to_bits(), 0] {
+        // `shield_at`: the shields' block in `news` (`set_shield`).
+        for v in [zoom_full.to_bits(), self.veins.to_bits(), self.prey_fresh.to_bits(), self.shield_at] {
             b.extend(v.to_le_bytes());
         }
         // `lump_tell`: each mini-boss's tell, 0-1 (`LumpBody::tell`).

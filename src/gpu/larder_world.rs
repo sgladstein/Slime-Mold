@@ -113,7 +113,9 @@ const RO_LUMPS: u64 = RO_PILES + (MAX_PILES * PILE_WORDS * 4) as u64;
 // pile; the play log's crystals line, 2026-11-30).
 const RO_REACHED: u64 = RO_LUMPS + 48;
 const RO_WSTAT: u64 = RO_REACHED + (MAX_PILES * 4) as u64;
-const RO_GRID: u64 = RO_WSTAT + WSTAT_BYTES as u64;
+// The walkers that pressed on each shield this frame (`Engine::shield_at`).
+const RO_SHIELD: u64 = RO_WSTAT + WSTAT_BYTES as u64;
+const RO_GRID: u64 = RO_SHIELD + (crate::gpu::SHIELD_SLOTS * 4) as u64;
 
 /// Game ticks between the mould grid's sums once a grid is asked for
 /// (`World::mould_grid`): a game second at the Rules' 15 steps. The tech
@@ -192,10 +194,14 @@ struct Read {
     struck: u32,
     /// Each lump's sums as the frame's last tick began (`Engine::lump_sums`).
     lumps: [(u32, u32, u32); crate::mould::big::LUMPS],
+    /// The walkers that pressed on each shield slot this frame.
+    shield: [u32; crate::gpu::SHIELD_SLOTS],
 }
 
 /// The engine as a Larder world.
 pub struct GpuWorld {
+    /// The walkers that pressed on each shield slot in the last frame read.
+    pub shield_press: [u32; crate::gpu::SHIELD_SLOTS],
     pub e: Engine,
     pub shared: Shared,
     pub s: Settings,
@@ -532,7 +538,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None };
+        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
         g.read_now();
         g
     }
@@ -549,7 +555,14 @@ impl GpuWorld {
         enc.copy_buffer_to_buffer(&e.news, e.dense_at + 16, b, RO_LUMPS, RO_REACHED - RO_LUMPS);
         enc.copy_buffer_to_buffer(&e.reached, 0, b, RO_REACHED, RO_WSTAT - RO_REACHED);
         let (gw, gh) = e.grid_size();
-        enc.copy_buffer_to_buffer(&e.wstat, 0, b, RO_WSTAT, (WSTAT_BYTES + 4 * gw * gh) as u64);
+        enc.copy_buffer_to_buffer(&e.wstat, 0, b, RO_WSTAT, WSTAT_BYTES as u64);
+        if gw * gh > 0 {
+            enc.copy_buffer_to_buffer(&e.wstat, WSTAT_BYTES as u64, b, RO_GRID, (4 * gw * gh) as u64);
+        }
+        // The shields' presses, then cleared for the next frame.
+        let sc = e.shield_at + (4 * crate::gpu::SHIELD_COUNTS) as u64;
+        enc.copy_buffer_to_buffer(&e.news, sc, b, RO_SHIELD, (4 * crate::gpu::SHIELD_SLOTS) as u64);
+        enc.clear_buffer(&e.news, sc, Some((4 * crate::gpu::SHIELD_SLOTS) as u64));
         if let (true, Some(sb)) = (self.setc.due.get(), self.setc.buf.as_ref()) {
             enc.copy_buffer_to_buffer(&e.news, e.crust_at + 4 * (e.cells + e.n) as u64, sb, 0, 4 * e.cells as u64);
         }
@@ -723,12 +736,14 @@ impl GpuWorld {
         let grid = (gw * gh > 0).then(|| words[at(RO_GRID)..at(RO_GRID) + gw * gh].to_vec());
         let ate = (0..self.e.npiles as usize).fold(0u32, |a, p| a.wrapping_add(piles[p * PILE_WORDS + 7]));
         let covered = (0..self.e.npiles as usize).map(|p| piles[p * PILE_WORDS + 8] as usize).collect();
-        Read { out, sums, ate, covered, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached }
+        let shield = std::array::from_fn(|i| words[at(RO_SHIELD) + i]);
+        Read { out, sums, ate, covered, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, shield }
     }
 
     /// Keeps a readout's world counts: the crystals, the living walkers,
     /// and the mirror's open ground once more wall cells have broken.
     fn keep(&mut self, r: &mut Read) {
+        self.shield_press = r.shield;
         let k = self.e.dish.p.scale as f32;
         self.crystals = self.e.dish.piles.iter().zip(&r.sums).map(|(&(x, y), &(sum, _))| ((x * k, y * k), sum)).collect();
         self.living = r.living as usize;
@@ -944,6 +959,14 @@ impl GpuWorld {
 }
 
 impl World for GpuWorld {
+    fn set_shield(&mut self, live: bool, head: &[u32], rows: &[(usize, &[u32])]) {
+        self.e.set_shield(live, head, rows);
+    }
+
+    fn shield_presses(&self) -> [u32; 16] {
+        self.shield_press
+    }
+
     fn save_state(&mut self) -> Result<Vec<u8>, String> {
         self.save_bytes()
     }

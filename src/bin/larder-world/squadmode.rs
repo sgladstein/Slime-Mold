@@ -160,7 +160,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
         ("Ctrl + 1-9".into(), "Link that squad with yours while they touch (again: unlink); a link is commanded as one".into()),
         ("Camera".to_string(), String::new()),
         ("Wheel, middle drag".into(), "Zoom, pan; Space brings the camera back".into()),
-        ("Space".into(), "The camera back to your squad; while it follows, to the newest alert's place (a raid, landing ore), and again back".into()),
+        ("Space".into(), "With the energy shield bought: raise its bubble. Without: the camera back to your squad; while it follows, to the newest alert's place (a raid, landing ore), and again back".into()),
         ("Click a building".into(), "With no squad commanded: select it (its health and state; cancel, demolish, upgrade, switch)".into()),
     ]
     .into_iter()
@@ -546,6 +546,13 @@ impl App {
                     if let Some(q) = last.or_else(|| g.live_squads().first().map(|&q| q as u8)) {
                         self.switch_to(q);
                     }
+                    return true;
+                }
+                // With the energy shield bought (12-03, the owner: "We can
+                // use space as the key for now"), Space raises the
+                // commanded squad's bubble (and its link's) instead; the
+                // camera comes back with WASD, the alerts by their click.
+                if pressed && !repeat && self.squad_shield() {
                     return true;
                 }
                 if pressed && !repeat {
@@ -1567,6 +1574,31 @@ impl App {
             free: g.active.is_none(),
             free_key: Some("Esc".into()),
         })
+    }
+
+    /// Space with the energy shield owned (`larder_world::shields`): the
+    /// squad you command (and its link) raises its bubble, or the HUD says
+    /// how long it must wait. False when no shield is owned.
+    pub(super) fn squad_shield(&mut self) -> bool {
+        let (Some(q), Some(g)) = (self.active(), self.game.as_mut()) else { return false };
+        let Some(wait) = g.shield_wait(q as usize) else { return false };
+        // Shift + Space tries the bubble's next look (the shields thread's
+        // four, 12-03, for the owner to pick in play): lattice, film, arc
+        // fence, motes. The view reads it from the shields' header.
+        if self.shift {
+            let l = (g.rules.shield.look + 1) % 4;
+            g.rules.shield.look = l;
+            let name = ["Lattice", "Film", "Arc fence", "Motes"][l as usize];
+            self.hud.alert(&format!("Shield look: {name} (Shift+Space for the next)"), None, theme::TEXT);
+            return true;
+        }
+        if g.apply(Cmd::Shield(q)) {
+            self.hud.alert("Shield up", None, theme::TEXT);
+        } else if wait > 0.0 {
+            let up = g.squads[q as usize].shield.is_up();
+            self.hud.alert(&if up { format!("Shield up: {wait:.0} s left") } else { format!("Shield recharging: {wait:.0} s") }, None, theme::TEXT);
+        }
+        true
     }
 
     /// The card's Heal: the squad you command (and its link, commanded as
