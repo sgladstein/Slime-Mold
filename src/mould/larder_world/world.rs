@@ -148,6 +148,11 @@ pub trait World {
     fn trees_bare(&self) -> Vec<bool> {
         Vec::new()
     }
+    /// Clear the trees a building stands over (`BigDish::clear_trees`;
+    /// fine cells, as `trees`): how many went. None where the world has no trees.
+    fn clear_trees(&mut self, _a: (f32, f32), _b: (f32, f32), _reach: f32) -> usize {
+        0
+    }
     /// Each crystal's centre (fine cells) and charge left.
     fn crystals(&self) -> Vec<((f32, f32), f32)>;
     /// Crystal `c`'s radius, fine cells.
@@ -633,6 +638,10 @@ impl World for BigDish {
 
     fn trees(&self) -> Vec<((f32, f32), f32)> {
         self.trunks()
+    }
+
+    fn clear_trees(&mut self, a: (f32, f32), b: (f32, f32), reach: f32) -> usize {
+        BigDish::clear_trees(self, a, b, reach).len()
     }
 
     /// The CPU never burns a tree (the GPU's `treeburn` alone), so this is
