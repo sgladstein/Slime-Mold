@@ -893,7 +893,9 @@ impl<W: World> Game<W> {
     fn sight_read(&self, k: usize) -> (f32, bool) {
         let s = self.soldiers[k];
         let sc = self.s();
-        let full = self.gun_range(s.squad as usize) * sc;
+        // High ground stretches it all (`Game::high_reach`, 2026-12-04).
+        let high = self.high_reach(k);
+        let full = self.gun_range(s.squad as usize) * high * sc;
         // On the core the read decides whether it is clear (`check_core`,
         // walkers within twice its radius), so it looks the whole way.
         let on_core = (s.x - self.core.0).hypot(s.y - self.core.1) <= 3.0 * self.rules.core_r * sc;
@@ -904,7 +906,7 @@ impl<W: World> Game<W> {
             let near = self.rules.near_first * sc;
             return if s.far == 0 && near > 0.0 && near < full { (near, true) } else { (full, false) };
         }
-        ((self.rules.defend * sc).min(full), false)
+        ((self.rules.defend * high * sc).min(full), false)
     }
 
     /// Takes back soldier `k`'s read of the slime this frame (the
@@ -943,7 +945,7 @@ impl<W: World> Game<W> {
             // burn order and died in 2 s (`Reports/larder-crater-2s-
             // 2026-11-14.md`). The owner, 11-13 16:15Z: a soldier "standing
             // still and gets rushed by walkers" must be able to kill them.
-            if (p.0 - s.x).hypot(p.1 - s.y) <= self.gun_range(s.squad as usize) * sc + 4.0 {
+            if (p.0 - s.x).hypot(p.1 - s.y) <= self.soldier_reach(k) * sc + 4.0 {
                 return Some(p);
             }
         }
@@ -984,7 +986,7 @@ impl<W: World> Game<W> {
                 // to shoot. The aim is a block's centre, so a walker just
                 // inside the radius can read up to about half a block past
                 // it (`DEFEND_SLACK`).
-                let mut ok = s.touching > 0 || near((s.x, s.y), self.rules.defend * sc + DEFEND_SLACK);
+                let mut ok = s.touching > 0 || near((s.x, s.y), self.rules.defend * self.high_reach(k) * sc + DEFEND_SLACK);
                 // Guarding (`Order::Guard`, or its squad's `Squad::guard`):
                 // slime on what it guards too.
                 if let Some((p, r)) = self.guard_zone(k) {

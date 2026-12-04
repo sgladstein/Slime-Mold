@@ -650,6 +650,12 @@ pub struct Rules {
     /// it cost energy, and requires units to be idle for bit, maybe only
     /// near a captured crystal"): `Game::heal`.
     pub heal: super::HealRules,
+    /// What the planet's height does to the squad (`hills.rs`, owner's
+    /// card 2026-12-04 07:00Z): slower uphill, farther reach from high
+    /// ground. Keys `hill_climb`, `hill_descend`, `hill_sight`, ...; 0
+    /// turns one off.
+    #[serde(default)]
+    pub hill: super::HillRules,
     /// The squads' energy shields (`shields.rs`, 12-03): the shop's level
     /// and the bubble's clocks.
     #[serde(default)]
@@ -1532,6 +1538,13 @@ impl Rules {
             "seek_catch" => &mut self.seek_catch,
             "seek_reach" => &mut self.seek_reach,
             "near_first" => &mut self.near_first,
+            "hill_climb" => &mut self.hill.climb,
+            "hill_descend" => &mut self.hill.descend,
+            "hill_descend_max" => &mut self.hill.descend_max,
+            "hill_base" => &mut self.hill.base,
+            "hill_sight" => &mut self.hill.sight,
+            "hill_sight_max" => &mut self.hill.sight_max,
+            "hill_sight_r" => &mut self.hill.sight_r,
             "shield_up" => &mut self.shield.up,
             "shield_pool" => &mut self.shield.pool,
             "shield_cool" => &mut self.shield.cool,
@@ -1714,6 +1727,7 @@ impl Default for Rules {
             guard_walkers: 8,
             hand: 0.2,
             heal: super::HealRules::default(),
+            hill: super::HillRules::default(),
             shield: super::ShieldRules::default(),
             spread: crate::mould::guns::RIFLE_SPREAD,
             crystal_solid: true,

@@ -158,6 +158,12 @@ pub trait World {
     fn landing(&self) -> Option<(f32, f32)> {
         None
     }
+    /// The land's height a fine cell (`BigDish::elev`: 0-65535 for 0 to
+    /// `look::ELEV_FULL` fine cells), row by row; empty on level ground
+    /// (designed maps, the range box), which `hills.rs` reads as flat.
+    fn elev(&self) -> &[u16] {
+        &[]
+    }
     /// Open ground a soldier can stand on (agar: not rock, wall or rim, and
     /// not deep water, `big::SOIL_DEEP`). Buildings go only here too.
     fn open(&self, x: f32, y: f32) -> bool;
@@ -639,6 +645,10 @@ impl World for BigDish {
     fn landing(&self) -> Option<(f32, f32)> {
         let s = self.p.scale as f32;
         self.landing.map(|(x, y)| (x * s, y * s))
+    }
+
+    fn elev(&self) -> &[u16] {
+        &self.elev
     }
 
     fn open(&self, x: f32, y: f32) -> bool {

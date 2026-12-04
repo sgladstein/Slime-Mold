@@ -2621,7 +2621,11 @@ impl App {
                     ("Carrying".into(), format!("{:.0} / {:.0}", s.carry, r.carry)),
                     ("Stance".into(), stance_name(s.stance).into()),
                     ("Gun".into(), g.gun(s.squad as usize).title()),
-                    ("Range".into(), format!("{:.0} cells", g.gun_range(s.squad as usize))),
+                    // Its own: high ground stretches it (`Game::high_reach`).
+                    ("Range".into(), match g.high_reach(k) {
+                        h if h > 1.005 => format!("{:.0} cells (high ground +{:.0}%)", g.soldier_reach(k), (h - 1.0) * 100.0),
+                        _ => format!("{:.0} cells", g.gun_range(s.squad as usize)),
+                    }),
                     ("A shot".into(), if r.price > 0.0 { format!("{:.0} food", r.price) } else { format!("free, one every {:.1} s", g.gun(s.squad as usize).every()) }),
                     ("Slime on it".into(), format!("{}", s.touching)),
                     ("Tools held".into(), format!("{} / {}", g.kit.held(k), g.kit.rules.carry_max)),

@@ -445,7 +445,9 @@ impl<W: World> Game<W> {
             if !s.alive || s.squad as usize != q || self.engaged(k) {
                 continue;
             }
-            v += s.vx.hypot(s.vy) / (full * self.wade(k)).max(1e-6);
+            // Over its top speed on the slope it walks (`Game::climb`): a
+            // squad going up a hill walks, it isn't jammed.
+            v += s.vx.hypot(s.vy) / (full * self.wade(k) * self.climb((s.x, s.y), (s.vx, s.vy))).max(1e-6);
             n += 1.0;
         }
         if n > 0.0 { v / n } else { 1.0 }
@@ -655,8 +657,10 @@ impl<W: World> Game<W> {
             let dodge = if trunks { self.dodge_trunks(k, (s.x, s.y), (wv.0 + brake[k].0, wv.1 + brake[k].1)) } else { (0.0, 0.0) };
             let target = (wv.0 + brake[k].0 + push[k].0 + dodge.0, wv.1 + brake[k].1 + push[k].1 + dodge.1);
             // Elbow room may move a soldier at half speed even in thick
-            // slime, so a knot there still opens (as `elbow_room`).
-            let top = full * wade.max(if len(push[k]) > 0.0 { 0.5 } else { 0.0 });
+            // slime, so a knot there still opens (as `elbow_room`). Up a
+            // hill slower, down it a little quicker, the way it means to
+            // go (`Game::climb`, owner's card 2026-12-04 07:00Z).
+            let top = full * wade.max(if len(push[k]) > 0.0 { 0.5 } else { 0.0 }) * self.climb((s.x, s.y), target);
             let target = cap(target, top);
             let dv = cap((target.0 - s.vx, target.1 - s.vy), full / RISE * dt);
             let mut v = cap((s.vx + dv.0, s.vy + dv.1), top);

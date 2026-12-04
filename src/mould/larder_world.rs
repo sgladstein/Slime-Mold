@@ -77,6 +77,7 @@ mod squads;
 mod funnel;
 mod steer;
 mod cover;
+mod hills;
 mod doors;
 mod bulwark;
 mod fireway;
@@ -107,6 +108,7 @@ pub use world::*;
 pub use shapes::shape_keys;
 pub use squads::{line_per, nearest_step, Formation, LeadRules, Squad, GROUP_LEAST, LAY_GAP, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE, STEER_FACE_AIM, STEER_FACE_FIXED, STEER_FACE_WALK};
 pub use cover::HealRules;
+pub use hills::HillRules;
 pub use shields::{Shield, ShieldRules};
 pub use gear::{DEVICE_DECK, DEVICE_DECKS};
 pub use doors::{DOOR_WIDTHS, WALL_LEVELS};
@@ -730,6 +732,12 @@ pub struct Game<W: World> {
     /// starts on arriving, after which `squad_turn` counts again.
     #[serde(skip)]
     pub(super) place_memo: Option<(Vec<u32>, Vec<u32>)>,
+    /// Each soldier's last `Game::high_reach` and what it was worked out
+    /// at (its place and the sight rules): a soldier's reach is asked
+    /// several times a frame, and each read is 24 of the land's (about
+    /// 0.35 us on the cloud's CPU).
+    #[serde(skip)]
+    pub(super) high_memo: std::cell::RefCell<Vec<([f32; 5], f32)>>,
     /// While on (`Game::stand_memo_start`), each cell's `standable` at its
     /// middle as `walk_line` first asked it this pass: 0 not yet, 1 no,
     /// 2 yes. Nothing in the passes it is on for changes the ground,
@@ -1035,6 +1043,7 @@ impl<W: World> Game<W> {
             ranks: Vec::new(),
             ranked: [0; SQUADS_MAX],
             place_memo: None,
+            high_memo: Default::default(),
             stand_memo: Vec::new(),
             stand_memo_on: false,
             shield_map: Default::default(),

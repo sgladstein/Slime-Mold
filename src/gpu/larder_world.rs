@@ -1389,6 +1389,10 @@ impl World for GpuWorld {
         self.e.dish.landing.map(|(x, y)| (x * s, y * s))
     }
 
+    fn elev(&self) -> &[u16] {
+        &self.e.dish.elev
+    }
+
     fn open(&self, x: f32, y: f32) -> bool {
         World::open(&self.e.dish, x, y)
     }
@@ -2065,6 +2069,9 @@ mod tests {
         }
         fn landing(&self) -> Option<(f32, f32)> {
             self.g.landing()
+        }
+        fn elev(&self) -> &[u16] {
+            self.g.elev()
         }
         fn open(&self, x: f32, y: f32) -> bool {
             self.g.open(x, y)
