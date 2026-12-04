@@ -1,0 +1,106 @@
+﻿run 11-10-pr-r1 : D:\slime-light-pr\target\release\larder-world.exe bench=20 run=11:10 mode=squads hand=idle screen=3840x2004 centre=squad,6 detail=50 passes=8 viewpasses=30 ; exit 0 ; wall 30.9 s
+--- stdout ---
+larder-world machine at the start: RAM 3.0 GB free of 8.0; GPU memory 2750 MB in use of 8192, 2% busy; on the GPU too: explorer.exe, python.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, StartMenuExperienceHost.exe, ShellExperienceHost.exe, claude.exe, CalculatorApp.exe, Video.UI.exe, msedgewebview2.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+  view: zoom 6 at 63,457
+larder-world bench: planet:7:1868877169893661275 seed 4382379093632187800, 1024 x 640 cells, 456097 slots, one walker a cell, scale 2 walkers 250476; hand idle, 20 game s at 60 frames a second, screen 3840x2004
+  GPU buffers: 1205.6 MB for 1024 x 640 cells (1840 bytes a cell), the biggest 124.4 MB
+  1200 frames, 300 game steps; 0.47 read-backs a step, 3.01 waits a step (9.23 ms a step waiting); steps finished once in 299, when the next was due 0
+  every frame (1200 of them), ms: frame p50 18.24 p95 20.03 max 191.07; step  p50 0.12 p95 0.65 max 172.31; prepare  p50 0.62 p95 0.75 max 1.78; record  p50 0.17 p95 0.22 max 1.42; GPU tail  p50 17.21 p95 18.51 max 20.92
+  frames with a step (300 of them), ms: frame p50 18.70 p95 20.86 max 22.35; step  p50 0.55 p95 0.81 max 1.72; prepare  p50 0.61 p95 0.72 max 1.51; record  p50 0.16 p95 0.20 max 0.35; GPU tail  p50 17.36 p95 19.09 max 20.92
+  after the first game second (1140 frames), ms: frame max 33.38; step max 15.08; prepare max 1.78
+  longest frames, at game time: 0.00 s: 191.07 (step 172.31, prepare 0.64, record 0.29, tail 17.83); 1.02 s: 33.38 (step 15.08, prepare 1.30, record 0.18, tail 16.82); 4.02 s: 28.13 (step 9.08, prepare 1.08, record 1.20, tail 16.78)
+  world detail (50%): 50% from 0.0 s
+  ground refresh: 38 starts and takes, ms: mean 0.41 max 0.73, of which the read-back at most 0.00; 10720 live cells
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  t 20 s: mould 167947, soldiers 1, buildings 0, harvested 0, shots 49, killed 124
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step             168.8    0.563    1.712    300
+    frame_start            144.5    0.482    1.644    300
+    finish_step             82.6    0.275   11.858    300
+    frame_finish            41.3    0.138    2.191    300
+    time_hunt               18.7    0.934    1.472     20
+    time_unit_paths         18.0    0.901    0.992     20
+    time_bosses             16.8    0.842    4.119     20
+    time_food_paths         12.8    0.642    4.722     20
+    solid                    9.1    0.030    0.071    300
+    squad_turn               7.0    0.023    0.038    300
+    time_heart               4.4    0.221    3.240     20
+    time_origin              4.1    0.207    2.850     20
+    trample                  3.0    0.010    0.287    300
+    gear_turn                1.6    0.005    0.021    300
+    time_ceiling             0.9    0.047    0.057     20
+    fight_turn               0.4    0.001    0.002    300
+    shields                  0.2    0.001    0.004    300
+    pump_maps                0.1    0.000    0.005    300
+    time_levels              0.1    0.003    0.004     20
+    guard_pay                0.0    0.002    0.004     20
+    time_starfall            0.0    0.001    0.007     20
+    cover_turn               0.0    0.001    0.001     20
+    count_stuck              0.0    0.001    0.002     20
+    time_lure_paths          0.0    0.001    0.004     20
+    check_broken             0.0    0.001    0.003     20
+    time_raids               0.0    0.001    0.004     20
+    time_fruit               0.0    0.001    0.003     20
+    time_waves               0.0    0.001    0.002     20
+    mark_bulwark             0.0    0.001    0.006     20
+    time_stand               0.0    0.000    0.004     20
+    time_fort                0.0    0.000    0.002     20
+    keep_panic_reach         0.0    0.000    0.001     20
+    time_endless             0.0    0.000    0.003     20
+    time_rescue              0.0    0.000    0.002     20
+    time_twist               0.0    0.000    0.000     20
+    time_cores               0.0    0.000    0.000     20
+    time_strikers            0.0    0.000    0.000     20
+    mass                     0.0    0.000    0.000     20
+  the engine's own submits (bursts, tools): 0.11 a step, 8 workgroups a step; the step's ticks: 42 passes, 65066 workgroups (2 engine ticks a step)
+  the engine's record: 0.225 ms a call, 900 calls
+  the engine's submit: 0.048 ms a call, 900 calls
+  blocking read-backs by caller (ms waited in all, count): 91.7 ms
+    src\gpu\larder_world.rs:591                       66.9     64
+    src\gpu\mod.rs:4690                               20.1      1
+    src\gpu\mod.rs:4669                                2.9      1
+    src\gpu\mod.rs:3638                                1.0      1
+    src\gpu\mod.rs:4670                                0.8      1
+  GPU a step, every pass timed alone (median of 8 steps): 3.241 ms in all
+    smell        1 a step    0.015 ms a step    0.015 ms a run    0.5%
+    sense        2 a step    0.754 ms a step    0.378 ms a run   23.3%
+    walk         2 a step    0.148 ms a step    0.074 ms a run    4.6%
+    walls        2 a step    0.034 ms a step    0.017 ms a run    1.0%
+    fate         2 a step    0.078 ms a step    0.039 ms a run    2.4%
+    fly          2 a step    0.048 ms a step    0.024 ms a run    1.5%
+    alight       2 a step    0.027 ms a step    0.013 ms a run    0.8%
+    eat          2 a step    0.010 ms a step    0.005 ms a run    0.3%
+    pilesum      4 a step    0.037 ms a step    0.009 ms a run    1.1%
+    flow         2 a step    0.006 ms a step    0.003 ms a run    0.2%
+    ngesum       2 a step    0.142 ms a step    0.071 ms a run    4.4%
+    nspread      2 a step    0.117 ms a step    0.058 ms a run    3.6%
+    nab          2 a step    0.118 ms a step    0.059 ms a run    3.7%
+    nhgainr      2 a step    0.256 ms a step    0.128 ms a run    7.9%
+    life         2 a step    0.135 ms a step    0.067 ms a run    4.2%
+    capclear     2 a step    0.004 ms a step    0.002 ms a run    0.1%
+    capcount     2 a step    0.038 ms a step    0.019 ms a run    1.2%
+    breed        2 a step    0.062 ms a step    0.031 ms a run    1.9%
+    born         2 a step    0.029 ms a step    0.014 ms a run    0.9%
+    trail        2 a step    0.544 ms a step    0.272 ms a run   16.8%
+    scent        2 a step    0.314 ms a step    0.157 ms a run    9.7%
+    plant        1 a step    0.122 ms a step    0.122 ms a run    3.8%
+    pcopy        1 a step    0.050 ms a step    0.050 ms a run    1.5%
+    units        1 a step    0.016 ms a step    0.016 ms a run    0.5%
+    harvest      1 a step    0.004 ms a step    0.004 ms a run    0.1%
+    draw         1 a step    0.138 ms a step    0.138 ms a run    4.3%
+    shots        1 a step    0.000 ms a step    0.010 ms a run    0.0%, on 1 of 8 steps
+    strike       1 a step    0.000 ms a step    0.031 ms a run    0.0%, on 1 of 8 steps
+    cut          1 a step    0.000 ms a step    0.005 ms a run    0.0%, on 1 of 8 steps
+    shout        1 a step    0.000 ms a step    0.007 ms a run    0.0%, on 1 of 8 steps
+  view, every pass timed alone (median of 30 frames): 14.703 ms in all
+    base      10.139 ms   69.0%  (30 frames)
+    marks      0.056 ms    0.4%  (30 frames)
+    compose    0.654 ms    4.4%  (30 frames)
+    specks     0.101 ms    0.7%  (30 frames)
+    prep       3.749 ms   25.5%  (30 frames)
+    drain      0.004 ms    0.0%  (30 frames)
+  machine at the end: RAM 2.8 GB free of 8.0; GPU memory 2897 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, python.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, StartMenuExperienceHost.exe, ShellExperienceHost.exe, claude.exe, CalculatorApp.exe, Video.UI.exe, msedgewebview2.exe
+--- stderr ---
+head start: the slime grew 60 s alone in 3.2 s
+--- rc=0 wall=30.9 s
