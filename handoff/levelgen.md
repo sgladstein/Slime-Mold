@@ -108,6 +108,16 @@ through `shaded` on NVIDIA). `View::set_plants`
   (`tree_one`, `land_at`). Open: the 1070 cost of the tree draw is not
   yet timed.
   [Report](../Reports/planet-trees-2026-12-04/README.md).
+- **Natural trees (12-04 pm, branch `claude/project-thread-wu17l2`)**:
+  the owner found them "too evenly distributed ... a uniform shiny
+  floating canopy on a stick". `plant_trees` now puts a trunk anywhere in
+  its site, bites a grove's edge with a finer noise (`bite`), opens
+  clearings (`glade`), gathers lone trees into copses, and skews sizes
+  small with one in ten a giant in a deep grove. `tree_one` draws look A
+  (matte, crown off its trunk, lower over a shadow at the foot); B and C
+  are diffs in the report. His pick between A, B and C is asked on a card
+  in that thread; if he picks B or C, apply its diff to `tree_one`.
+  [Report](../Reports/trees-natural-2026-12-04/README.md).
 - **Real height, 12-04** (his card at 07:00Z: height changes play, not
   looks only; [report and page](../Reports/planet-height-2026-12-04/README.md)).
   - `levelgen::relief(p, &map)` gives every generated planet a height field,

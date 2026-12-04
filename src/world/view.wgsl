@@ -695,13 +695,20 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     let l = normalize(LIGHT);
     let away = -normalize(l.xy);
     let v = f32(var_) / 16.0;
-    // The crown's middle stands this high (cells): a tree stands about
-    // twice its crown's width, so its shadow falls clear of the crown
-    // with the trunk's shadow joining them (a crown's shadow under itself
-    // read as a bush). A fir taller, an acacia lower, a cap a short stalk.
-    var hc = 2.0 * r;
-    if (form == 1u) { hc = 2.3 * r; }
-    if (form == 4u) { hc = 1.7 * r; }
+    // The crown sits off its trunk a little, each tree its own way (a
+    // crown centred on every trunk read as stamped; the owner 12-04 pm:
+    // "a uniform shiny floating canopy on a stick").
+    let lean = 0.35 * r * vec2<f32>(hash2(vec2<f32>(v * 3.0, 1.0)) - 0.5, hash2(vec2<f32>(v * 3.0, 2.0)) - 0.5);
+    // The crown's middle stands this high (cells). It stood twice the
+    // crown's width (12-04 am), so the shadow fell clear of the crown with
+    // the trunk's shadow as a line between: the owner read that as a
+    // canopy floating on a stick (12-04 pm, look A of the trees page). Now
+    // a little over its radius: the shadow touches the foot and the trunk's
+    // line hides under the crown's. A fir taller, an acacia lower, a cap a
+    // short stalk.
+    var hc = 1.15 * r;
+    if (form == 1u) { hc = 1.45 * r; }
+    if (form == 4u) { hc = 1.0 * r; }
     if (form == 6u) { hc = 1.0 * r; }
     let leaf = select(1.0 - smoothstep(0.0, 0.75, burn), 0.0, form == 5u);
     // Burnt out, a charred snag stands: the trunk a little over half its
@@ -726,8 +733,11 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     let s0 = hc * sl0;
     let gs = (land_at(tr.x + away.x * s0, tr.y + away.y * s0) - lt) / max(s0, 1e-3);
     let sl = sl0 * clamp(1.0 / max(1.0 + gs * sl0, 1e-3), 0.4, 2.2);
-    let sa = 0.92 * r * (1.0 + 0.25 * sl);
-    let cs = tr + away * min(hc * sl, 3.0 * f32(tree_site()) - sa - 0.3);
+    // Narrower than the crown's reach, and ragged at two scales below, as
+    // the leaf masses are (a smooth oval under a lumpy crown read as a
+    // separate thing).
+    let sa = 0.78 * r * (1.0 + 0.25 * sl);
+    let cs = tr + lean + away * min(hc * sl, 3.0 * f32(tree_site()) - sa - 0.3);
     let rel = p - cs;
     let al = dot(rel, away);
     let pe = rel.x * away.y - rel.y * away.x;
@@ -751,8 +761,8 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                 sh = TREE_SHADE * 1.1 * clamp((wdt - px) / (aa + 0.08 * r) + 0.5, 0.0, 1.0) * (0.4 + 0.6 * leaf) * dapple;
             }
         } else if (leaf > 0.0 && dot(rel, rel) < (sa + 0.6) * (sa + 0.6)) {
-            let e = length(vec2<f32>(al / sa, pe / (0.92 * r)));
-            let ragged = 0.14 * (vnoise(p * 1.6 + v * 40.0) - 0.5);
+            let e = length(vec2<f32>(al / sa, pe / (0.78 * r)));
+            let ragged = 0.34 * (vnoise(p * 0.9 / max(1.0, 0.1 * r) + v * 40.0) - 0.5) + 0.12 * (vnoise(p * 2.4 + v * 7.0) - 0.5);
             // Dappled: the sun through the gaps in the leaves.
             let dapple = 1.0 - 0.4 * smoothstep(0.58, 0.8, vnoise(p * 2.0 + v * 9.0)) * smoothstep(2.0, 6.0, P.zoom);
             sh = TREE_SHADE * smoothstep(1.0 + 0.06 + aa / r, 0.86 - 0.05 * sl, e + ragged) * (0.4 + 0.6 * leaf) * dapple;
@@ -779,7 +789,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
         (*o).ao = max((*o).ao, 0.5 * (1.0 - smoothstep(0.1 * r, 0.75 * r, dt)));
     }
     // What stands: the crown seen from straight above, as the world is.
-    let c = tr;
+    let c = tr + lean;
     let cols = tree_cols(form);
     var hit = false;
     var z = -1.0;
@@ -815,8 +825,10 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     if (k > 0u) {
                         let h1 = hash2(vec2<f32>(v * 13.0 + f32(k), 7.0));
                         let ang = 6.2831853 * (f32(k) + 0.35 * h1) / f32(n) + v * 6.0;
-                        cc = c + vec2<f32>(cos(ang), sin(ang)) * rr * spread * (0.85 + 0.3 * h1);
-                        cr = rr * sub * (0.85 + 0.3 * hash2(vec2<f32>(f32(k), v * 9.0)));
+                        // Leaf masses of uneven size and reach (they were
+                        // within 15% of each other: every crown a rosette).
+                        cc = c + vec2<f32>(cos(ang), sin(ang)) * rr * spread * (0.6 + 0.8 * h1);
+                        cr = rr * sub * (0.6 + 0.8 * hash2(vec2<f32>(f32(k), v * 9.0)));
                         cz = hc;
                     }
                     if (form == 1u) { cr = rr * 0.92; cz = hc - 0.3 * r; }
@@ -880,10 +892,15 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     // less sky.
                     let sky = smoothstep(hc - 0.35 * r, hc + 0.6 * r, z);
                     let k = clamp(0.1 + 1.0 * lit * (0.55 + 0.45 * sky), 0.0, 1.0);
-                    // Each tree its own tone; the sunlit leaf tips paler.
+                    // Each tree its own tone.
                     let tone = 0.88 + 0.24 * hash2(vec2<f32>(v * 5.0, 3.0));
-                    col = mix(cols[0], cols[1], k) * (0.7 + 0.3 * sky) * tone;
-                    col = mix(col, cols[1] * vec3<f32>(1.25, 1.2, 1.05), 0.6 * smoothstep(0.8, 0.97, lit) * sky);
+                    // Matte (12-04 pm): the folds darker, and no paler
+                    // highlight on the sunlit tips (it read as shiny; was
+                    // `mix(col, cols[1] * (1.25, 1.2, 1.05), 0.6 * smoothstep(0.8,
+                    // 0.97, lit) * sky)`). Each tree its own green, from
+                    // yellowish to bluish, by its trunk's place.
+                    col = mix(cols[0], cols[1], k) * (0.45 + 0.55 * sky) * tone;
+                    col *= mix(vec3<f32>(1.0), mix(vec3<f32>(1.14, 1.06, 0.78), vec3<f32>(0.84, 0.98, 1.14), hash2(vec2<f32>(v * 7.0 + tr.x, 5.0 + tr.y))), 0.7);
                     if (form == 2u) {
                         // A willow's fronds hang in streaks.
                         let ang = atan2(d.y, d.x);
@@ -5237,7 +5254,9 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
             m.albedo = m.albedo * (1.0 - tp.cover * gv) + tp.rgb * gv;
             m.gloss *= 1.0 - tp.cover * gv;
             m.glow += tp.glow * gv;
-            tree_sh = tp.sh * gv * (1.0 - 0.75 * tp.cover);
+            // A tall crown's shadow falls on its lower neighbours more (0.75 of
+            // it was taken off under a crown: a wood read flat).
+            tree_sh = tp.sh * gv * (1.0 - 0.45 * tp.cover);
         }
     }
     // The crust over the bare ground and its plants, under the slime.
