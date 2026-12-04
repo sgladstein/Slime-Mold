@@ -2316,12 +2316,16 @@ impl<W: World> Game<W> {
     }
 
     /// The lead's edge `full` (a rate or strike factor) as squad `q` has
-    /// it now: all of it while it holds fire, `LeadRules::auto` of it on
-    /// auto-fire, none unless it leads (owner 2026-12-03, `LeadRules`).
+    /// it now: all of it while it leads and holds fire, `LeadRules::auto`
+    /// of it otherwise (owner 2026-12-03, `LeadRules`).
+    ///
+    /// **Every squad on auto has the commanded squad's auto edge** (owner
+    /// 2026-12-04 08:05Z: "Un-selected squads should have the same
+    /// firepower as selected auto aim. That is just the baseline now").
+    /// Until then a squad not led fired with no edge at all (x1, x1), so
+    /// switching squads changed a squad's firepower; only aiming does now.
     pub fn edge(&self, q: usize, full: f32) -> f32 {
-        if !self.leads(q) {
-            1.0
-        } else if self.squads[q].fire.is_some() {
+        if self.leads(q) && self.squads[q].fire.is_some() {
             full
         } else {
             1.0 + (full - 1.0) * self.rules.lead.auto.clamp(0.0, 1.0)

@@ -2085,8 +2085,11 @@ fn a_volley_fires_every_member_at_the_point_within_a_quarter_gap_and_the_active_
     let plain = count(&mut g);
     g.apply(Cmd::Active(0));
     let lead = count(&mut g);
-    // Twice the rate, less the first wait on the old beat.
-    assert!(lead as f32 >= 1.6 * plain as f32, "controlled {lead} shots against {plain}");
+    // Held fire's edge over every other squad's auto edge (owner 12-04),
+    // less the first wait on the old beat.
+    let lr = g.rules.lead;
+    let want = lr.rate / (1.0 + (lr.rate - 1.0) * lr.auto);
+    assert!(lead as f32 >= 0.8 * want * plain as f32, "controlled {lead} shots against {plain}, want x{want}");
     // Let go of fire: no more volleys.
     g.apply(Cmd::Fire(0, None));
     assert!(g.squads[0].fire.is_none());
@@ -2965,6 +2968,9 @@ fn a_squad_sent_past_a_dead_end_goes_round_it() {
 #[test]
 fn a_rate_card_fires_twice_as_often() {
     let mut g = small(1);
+    // The plain rifle with no edge (`LeadRules::auto`: since 12-04 every
+    // squad on auto has the commanded squad's auto edge).
+    g.rules.lead.auto = 0.0;
     let plain = g.shot_gap(0);
     g.bullet_mods = BulletMods { rate: 1, ..BulletMods::default() };
     assert_eq!(g.shot_gap(0), (plain as f32 / 2.0).round().max(1.0) as u64);
@@ -2980,6 +2986,9 @@ fn a_rate_card_fires_twice_as_often() {
 #[test]
 fn faster_trigger_counts_on_a_short_gap() {
     let mut g = small(1);
+    // The plain rifle with no edge (`LeadRules::auto`: since 12-04 every
+    // squad on auto has the commanded squad's auto edge).
+    g.rules.lead.auto = 0.0;
     let tps = g.rules.tps as f32;
     let mean_gap = |g: &Game<BigDish>| {
         let n = 4000u64;
@@ -3021,8 +3030,8 @@ fn heavier_shots_past_the_cap_fire_faster() {
 
 /// **The edge rides the trigger** (owner 12-03, `LeadRules`): the
 /// controlled squad fires `LeadRules::rate` times as often while it holds
-/// fire, and keeps `LeadRules::auto` of that edge on auto-fire; a squad not
-/// led has none.
+/// fire, and keeps `LeadRules::auto` of that edge on auto-fire, as every
+/// other squad has (owner 12-04).
 #[test]
 fn the_lead_edge_rides_the_trigger() {
     let mut g = small(1);
@@ -3037,8 +3046,12 @@ fn the_lead_edge_rides_the_trigger() {
     let share = g.rules.lead.auto;
     assert!((g.edge(0, 1.4) - (1.0 + 0.4 * share)).abs() < 1e-6, "its share of the edge on auto");
     assert!(share > 0.0 && share < 1.0, "auto-fire keeps some of the edge, not all");
+    // A squad not led has the same auto edge, held fire or not (owner
+    // 12-04 08:05Z: the baseline).
     g.active = None;
-    assert_eq!(g.edge(0, 2.0), 1.0, "not led: no edge");
+    assert!((g.edge(0, 1.4) - (1.0 + 0.4 * share)).abs() < 1e-6, "not led: the auto edge");
+    g.squads[0].fire = Some((1.0, 1.0));
+    assert!((g.edge(0, 1.4) - (1.0 + 0.4 * share)).abs() < 1e-6, "not led, holding fire: still the auto edge");
 }
 
 /// **Held fire reaches further** (owner 12-04, `LeadRules::range`): the
@@ -3639,6 +3652,9 @@ fn stale_walking_maps_are_rebuilt_while_goals_keep_coming() {
 #[test]
 fn an_unarmed_squad_fires_the_standard_rifle_of_its_rules() {
     let mut g = squads(1);
+    // The plain rifle with no edge (`LeadRules::auto`: since 12-04 every
+    // squad on auto has the commanded squad's auto edge).
+    g.rules.lead.auto = 0.0;
     g.apply(Cmd::Active(u8::MAX));
     g.rules.range = 30.0;
     g.rules.shot_every = 0.5;
