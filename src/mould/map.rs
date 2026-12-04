@@ -67,6 +67,44 @@ pub struct Crystal {
     pub charge: f32,
 }
 
+/// A tree (2026-12-04, the planet looks' trees thread; the owner 06:55Z:
+/// the mock-up's trees "look like floating green clouds", so trees come
+/// from the planet generator and stand in the game): its trunk, map cells;
+/// its crown's radius, map cells (at most `TREE_SITE`); its form
+/// (`TreeForm`, by biome).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tree {
+    pub x: f32,
+    pub y: f32,
+    pub r: f32,
+    pub form: u8,
+}
+
+/// Trees stand one at most in each `TREE_SITE` x `TREE_SITE` block of map
+/// cells (their sites), so the view finds every tree that can touch a
+/// pixel in the sites round it and the engine burns each from its site's
+/// word with no two threads writing one cell. 8 at first (crowns 2.5 to 4
+/// fine cells, a soldier's size: a squad stood on a grove like on a
+/// hedge, trees 12-04); 20 since, so crowns are two to three soldiers
+/// across and a squad walks under them between the trunks.
+pub const TREE_SITE: f32 = 20.0;
+
+/// A tree's form, the `tree` line's fourth number: how it is drawn and
+/// how it burns. Broadleaf (meadow, valley), conifer (highlands, some of
+/// the valley), willow (fen), canopy giant (jungle), acacia (barrens),
+/// snag (a dead tree, barrens), cap (a giant fungus, caves), core (the
+/// core world's purple trees).
+pub mod tree_form {
+    pub const BROADLEAF: u8 = 0;
+    pub const CONIFER: u8 = 1;
+    pub const WILLOW: u8 = 2;
+    pub const GIANT: u8 = 3;
+    pub const ACACIA: u8 = 4;
+    pub const SNAG: u8 = 5;
+    pub const CAP: u8 = 6;
+    pub const CORE: u8 = 7;
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Wall {
     /// Ends and full width, map cells; health a cell.
@@ -94,6 +132,9 @@ pub struct Items {
     /// only: the plants' kinds and amounts are the simulation's either
     /// way. None draws flora 0.
     pub flora: Option<u8>,
+    /// The trees (`tree x y r form`), from the planet generator
+    /// (`levelgen::plant_trees`); none on the designed maps.
+    pub trees: Vec<Tree>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -149,6 +190,10 @@ impl Items {
                     want(1)?;
                     it.flora = Some(v[0].clamp(0.0, 255.0) as u8);
                 }
+                "tree" => {
+                    want(4)?;
+                    it.trees.push(Tree { x: v[0], y: v[1], r: v[2].clamp(0.0, TREE_SITE), form: v[3].clamp(0.0, 7.0) as u8 });
+                }
                 "wall" => {
                     want(6)?;
                     it.walls.push(Wall { a: (v[0], v[1]), b: (v[2], v[3]), thick: v[4], hp: v[5] });
@@ -179,6 +224,9 @@ impl Items {
         }
         if let Some(f) = self.flora {
             out += &format!("flora {f}\n");
+        }
+        for t in &self.trees {
+            out += &format!("tree {} {} {} {}\n", t.x, t.y, t.r, t.form);
         }
         out
     }
@@ -379,7 +427,7 @@ impl Map {
         };
         let k = MAP_SCALE;
         let crystals = (0..d.piles.len()).map(|p| Crystal { x: d.piles[p].0 * k, y: d.piles[p].1 * k, r: d.pile_rs[p] * k, charge: d.pile_fill[p] }).collect();
-        let items = Items { crystals, moulds: d.homes.iter().map(|&(x, y)| (x * k, y * k)).collect(), landing: d.landing.map(|(x, y)| (x * k, y * k)), walls: Vec::new(), moisture: d.moisture_of, flora: d.flora_of };
+        let items = Items { crystals, moulds: d.homes.iter().map(|&(x, y)| (x * k, y * k)).collect(), landing: d.landing.map(|(x, y)| (x * k, y * k)), walls: Vec::new(), moisture: d.moisture_of, flora: d.flora_of, trees: Vec::new() };
         Map { w, h, ground, plants, height, items }
     }
 }
@@ -421,6 +469,7 @@ pub fn river(ford: bool, bridge: bool) -> Map {
         walls: Vec::new(),
         moisture: None,
         flora: None,
+        trees: Vec::new(),
     };
     Map { w: MAP_W, h: MAP_H, ground, items, plants: Vec::new(), height: Vec::new() }
 }
@@ -454,7 +503,12 @@ mod tests {
         assert_eq!(it.walls, vec![Wall { a: (100.0, 100.0), b: (200.0, 120.0), thick: 8.0, hp: 400.0 }]);
         assert_eq!(Items::parse(&it.text()).unwrap(), it);
         assert!(Items::parse("crystal 1 2 3").unwrap_err().contains("takes 4"));
-        assert!(Items::parse("tree 1 2").unwrap_err().contains("unknown item"));
+        assert!(Items::parse("bush 1 2").unwrap_err().contains("unknown item"));
+        // A tree (the trees thread, 12-04): trunk, crown radius, form.
+        let t = Items::parse("tree 100.5 64 6.25 3").unwrap();
+        assert_eq!(t.trees, vec![Tree { x: 100.5, y: 64.0, r: 6.25, form: 3 }]);
+        assert_eq!(Items::parse(&t.text()).unwrap(), t);
+        assert!(Items::parse("tree 1 2").unwrap_err().contains("takes 4"));
         assert!(Items::parse("mould 1 x").is_err());
     }
 

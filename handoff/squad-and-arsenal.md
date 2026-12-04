@@ -48,6 +48,20 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-12-04 (thread "Make hills slow soldiers and extend sight"): Scott's
+  card 07:00Z, height changes play. `larder_world/hills.rs` (`HillRules`
+  as `Rules::hill`, keys `hill_climb`, `hill_descend`, `hill_sight`, ...;
+  0 turns one off): `Game::climb` divides top speed by 1 + 2 x rise
+  uphill, up to 1.2x downhill, in `steer_all`'s cap, `squad_speed`, the
+  anchor's step (uphill only: a quicker anchor downhill left planet 8's
+  40-soldier move shuffling 31 s) and the old `walk`; `Game::high_reach` stretches a
+  soldier's reach 20% a dish cell over two rings 12 and 24 cells round
+  it, at most 50% (`soldier_reach` in `sight_read`, `target`,
+  `begin_step`, `release`, `in_contact`, Enemy's `shot_reach`). Reads
+  `World::elev` (`BigDish::elev`, empty on flat maps: unchanged). Built
+  on #1171's branch. Not done: walking maps that go round hills; the
+  bots don't seek high ground. The trees thread adds trunk dodging to
+  `steer_all`'s last loop next to the climb cap.
 - 2026-12-03 23:23Z to 12-04 (same thread): Scott asked to explore rules
   that make shapes matter in a fight. Prototype `formfight.rs` (`Rules::form`,
   keys `form_block`, `form_arc`, `form_guard`, `form_splash`; hooks in

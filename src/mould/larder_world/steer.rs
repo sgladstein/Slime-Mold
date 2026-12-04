@@ -445,7 +445,9 @@ impl<W: World> Game<W> {
             if !s.alive || s.squad as usize != q || self.engaged(k) {
                 continue;
             }
-            v += s.vx.hypot(s.vy) / (full * self.wade(k)).max(1e-6);
+            // Over its top speed on the slope it walks (`Game::climb`): a
+            // squad going up a hill walks, it isn't jammed.
+            v += s.vx.hypot(s.vy) / (full * self.wade(k) * self.climb((s.x, s.y), (s.vx, s.vy))).max(1e-6);
             n += 1.0;
         }
         if n > 0.0 { v / n } else { 1.0 }
@@ -472,6 +474,8 @@ impl<W: World> Game<W> {
         // 6-cell door's 40 walked back 0.18 -> 0.71 cells on arriving).
         let reach = 1.25 * min;
         let stood = 0.1 * full;
+        self.trunks_ready();
+        let trunks = self.trunks_on();
         self.place_memo = self.place_counts();
         let mut want: Vec<Option<(f32, f32)>> = vec![Some((0.0, 0.0)); n];
         // Where each soldier of a squad standing in formation walks to:
@@ -648,10 +652,15 @@ impl<W: World> Game<W> {
             };
             let s = self.soldiers[k];
             let wade = self.wade(k);
-            let target = (wv.0 + brake[k].0 + push[k].0, wv.1 + brake[k].1 + push[k].1);
+            // Round the trunks ahead (`dodge_trunks`; the trees thread,
+            // 2026-12-04): its own wish and its queuing turned aside.
+            let dodge = if trunks { self.dodge_trunks(k, (s.x, s.y), (wv.0 + brake[k].0, wv.1 + brake[k].1)) } else { (0.0, 0.0) };
+            let target = (wv.0 + brake[k].0 + push[k].0 + dodge.0, wv.1 + brake[k].1 + push[k].1 + dodge.1);
             // Elbow room may move a soldier at half speed even in thick
-            // slime, so a knot there still opens (as `elbow_room`).
-            let top = full * wade.max(if len(push[k]) > 0.0 { 0.5 } else { 0.0 });
+            // slime, so a knot there still opens (as `elbow_room`). Up a
+            // hill slower, down it a little quicker, the way it means to
+            // go (`Game::climb`, owner's card 2026-12-04 07:00Z).
+            let top = full * wade.max(if len(push[k]) > 0.0 { 0.5 } else { 0.0 }) * self.climb((s.x, s.y), target);
             let target = cap(target, top);
             let dv = cap((target.0 - s.vx, target.1 - s.vy), full / RISE * dt);
             let mut v = cap((s.vx + dv.0, s.vy + dv.1), top);
@@ -690,6 +699,8 @@ impl<W: World> Game<W> {
                 v = (0.0, 0.0);
                 (s.x, s.y)
             };
+            // Not into a trunk: round its rim (`trunk_step`).
+            let (x, y) = if trunks && (x, y) != (s.x, s.y) { self.trunk_step((s.x, s.y), (x, y), &mut v) } else { (x, y) };
             let sk = &mut self.soldiers[k];
             (sk.x, sk.y, sk.vx, sk.vy) = (x, y, v.0, v.1);
         }

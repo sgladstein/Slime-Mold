@@ -617,6 +617,356 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
     return o;
 }
 
+// **Trees** (2026-12-04, the trees thread; the owner 06:55Z on the
+// mock-up drawn by this shader alone: "Your tree/plants look like floating
+// green clouds"). Trees are map things now: the planet generator stands
+// them (`levelgen::plant_trees`), the engine holds them a word a site in
+// plant block 9 (`big::tree_word`) and burns them (`treeburn`). Each is
+// drawn from its word: a crown of leaf clusters with height, lit by the
+// sun and dark in its folds and at its foot, over the dark ring it casts
+// on the ground at its foot and its shadow down the sun, which starts at
+// the trunk (the mock-up's shadow floated a crown's width off). Forms by
+// biome (`map::tree_form`); burning, the leaves go to char and embers and
+// the bare branches show, then a charred snag. Under the slime as the plants are.
+// Tried first (the mock-up, `planet-polish-mock-view.patch`): a soft
+// four-lobed disc a hash per block with a shadow offset off it, nothing in
+// the map or the game.
+struct TreePx {
+    // The crowns' cover, their colour (premultiplied), the shadow and
+    // the dark ring on the ground, the burning crowns' light.
+    cover: f32, rgb: vec3<f32>, sh: f32, ao: f32, glow: vec3<f32>,
+    // The seen surface's height (cells) and the seen tree's sort key.
+    top: f32, key: f32,
+}
+// How dark a crown's shadow is on the ground, and a trunk's.
+const TREE_SHADE: f32 = 0.5;
+const TREE_TRUNK_SHADE: f32 = 0.55;
+// The dark ring at a tree's foot.
+const TREE_AO: f32 = 0.45;
+fn tree_site() -> u32 { if (P.plant_at < 64u) { return 0u; } return news[P.plant_at - 64u + 32u]; }
+// The trunk's colour, a burnt tree's char and a living crown's colours
+// (shade, lit) by form.
+const TREE_BARK: vec3<f32> = vec3<f32>(50.0, 40.0, 32.0);
+const TREE_CHAR: vec3<f32> = vec3<f32>(22.0, 20.0, 19.0);
+fn tree_cols(form: u32) -> array<vec3<f32>, 2> {
+    if (form == 1u) { return array<vec3<f32>, 2>(vec3<f32>(12.0, 26.0, 22.0), vec3<f32>(50.0, 76.0, 58.0)); }
+    if (form == 2u) { return array<vec3<f32>, 2>(vec3<f32>(20.0, 30.0, 18.0), vec3<f32>(70.0, 86.0, 50.0)); }
+    if (form == 3u) { return array<vec3<f32>, 2>(vec3<f32>(8.0, 22.0, 14.0), vec3<f32>(36.0, 66.0, 38.0)); }
+    if (form == 4u) { return array<vec3<f32>, 2>(vec3<f32>(22.0, 26.0, 16.0), vec3<f32>(66.0, 76.0, 46.0)); }
+    if (form == 5u) { return array<vec3<f32>, 2>(vec3<f32>(30.0, 26.0, 22.0), vec3<f32>(88.0, 80.0, 70.0)); }
+    if (form == 6u) { return array<vec3<f32>, 2>(vec3<f32>(30.0, 24.0, 34.0), vec3<f32>(104.0, 88.0, 108.0)); }
+    if (form == 7u) { return array<vec3<f32>, 2>(vec3<f32>(24.0, 12.0, 24.0), vec3<f32>(70.0, 42.0, 66.0)); }
+    return array<vec3<f32>, 2>(vec3<f32>(14.0, 28.0, 16.0), vec3<f32>(62.0, 88.0, 46.0));
+}
+// The distance from `p` to the segment a-b, and how far along it (0-1).
+fn tree_seg(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> vec2<f32> {
+    let ab = b - a;
+    let t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+    return vec2<f32>(length(p - a - ab * t), t);
+}
+// A bare tree's branches round `c` (a dead snag's, or a burnt crown's):
+// the distance to the nearest and how far out along it (0 at the trunk).
+fn tree_branches(p: vec2<f32>, c: vec2<f32>, r: f32, v: f32) -> vec2<f32> {
+    var best = vec2<f32>(1e9, 0.0);
+    let n = 5u + u32(v * 3.0);
+    for (var k = 0u; k < n; k++) {
+        let a = 6.2831853 * (f32(k) + 0.3 * hash2(vec2<f32>(v * 31.0, f32(k)))) / f32(n);
+        let dir = vec2<f32>(cos(a), sin(a));
+        let len = r * (0.6 + 0.3 * hash2(vec2<f32>(f32(k), v * 17.0)));
+        let mid = c + dir * len * 0.5;
+        var s = tree_seg(p, c, c + dir * len);
+        s.y *= 0.8;
+        if (s.x < best.x) { best = s; }
+        // A fork at its middle each side.
+        for (var f = -1; f <= 1; f += 2) {
+            let fa = a + 0.55 * f32(f);
+            let fd = vec2<f32>(cos(fa), sin(fa));
+            var sf = tree_seg(p, mid, mid + fd * len * 0.45);
+            sf.y = 0.4 + 0.6 * sf.y;
+            if (sf.x < best.x) { best = sf; }
+        }
+    }
+    return best;
+}
+// One tree's share of this pixel: its trunk `tr` and radius `r` (cells),
+// how far it has burnt (0-1, 1 a stump), its form and variant.
+fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn: f32, form: u32, var_: u32, aa: f32) {
+    let l = normalize(LIGHT);
+    let away = -normalize(l.xy);
+    let v = f32(var_) / 16.0;
+    // The crown's middle stands this high (cells): a tree stands about
+    // twice its crown's width, so its shadow falls clear of the crown
+    // with the trunk's shadow joining them (a crown's shadow under itself
+    // read as a bush). A fir taller, an acacia lower, a cap a short stalk.
+    var hc = 2.0 * r;
+    if (form == 1u) { hc = 2.3 * r; }
+    if (form == 4u) { hc = 1.7 * r; }
+    if (form == 6u) { hc = 1.0 * r; }
+    let leaf = select(1.0 - smoothstep(0.0, 0.75, burn), 0.0, form == 5u);
+    // Burnt out, a charred snag stands: the trunk a little over half its
+    // height and the limbs' first half (a stump with rings read as a
+    // target mark at zoom 12).
+    let stump = burn >= 1.0;
+    let br = select(0.95 * r, 0.5 * r, stump);
+    if (stump) { hc *= 0.55; }
+    // The shadow: down the sun, longer as the planet's sun is lower; the
+    // crown's from its middle, the trunk's from its foot to there.
+    // (At most `tree_px`'s reach toward the sun, three sites, less the
+    // shadow's own length.)
+    let sl = clamp(0.24 / planet_rise(P.flora), 0.75, 1.5) * length(l.xy) / l.z;
+    let sa = 0.92 * r * (1.0 + 0.25 * sl);
+    let cs = tr + away * min(hc * sl, 3.0 * f32(tree_site()) - sa - 0.3);
+    let rel = p - cs;
+    let al = dot(rel, away);
+    let pe = rel.x * away.y - rel.y * away.x;
+    var sh = 0.0;
+    {
+        if (form == 1u && leaf > 0.0) {
+            // A fir's is its cone's: a wedge from where its lowest boughs
+            // stand to the point's shadow, tier edges jagged (a disc on a
+            // stick read as a lollipop).
+            let za = hc + 0.7 * r;
+            let k = min(sl, (3.0 * f32(tree_site()) - 0.3) / za);
+            let q = p - tr;
+            let ax = dot(q, away);
+            let px = abs(q.x * away.y - q.y * away.x);
+            let b0 = 0.4 * hc * k; let b1 = za * k;
+            let t = (ax - b0) / max(b1 - b0, 1e-3);
+            if (t > -0.1 && t < 1.0) {
+                let tier = 0.75 + 0.25 * fract(t * 4.0 + 0.2 * v);
+                let wdt = 0.92 * r * (1.0 - clamp(t, 0.0, 1.0)) * tier * smoothstep(-0.1, 0.12, t);
+                let dapple = 1.0 - 0.3 * smoothstep(0.6, 0.8, vnoise(p * 2.2 + v * 9.0)) * smoothstep(2.0, 6.0, P.zoom);
+                sh = TREE_SHADE * 1.1 * clamp((wdt - px) / (aa + 0.08 * r) + 0.5, 0.0, 1.0) * (0.4 + 0.6 * leaf) * dapple;
+            }
+        } else if (leaf > 0.0 && dot(rel, rel) < (sa + 0.6) * (sa + 0.6)) {
+            let e = length(vec2<f32>(al / sa, pe / (0.92 * r)));
+            let ragged = 0.14 * (vnoise(p * 1.6 + v * 40.0) - 0.5);
+            // Dappled: the sun through the gaps in the leaves.
+            let dapple = 1.0 - 0.4 * smoothstep(0.58, 0.8, vnoise(p * 2.0 + v * 9.0)) * smoothstep(2.0, 6.0, P.zoom);
+            sh = TREE_SHADE * smoothstep(1.0 + 0.06 + aa / r, 0.86 - 0.05 * sl, e + ragged) * (0.4 + 0.6 * leaf) * dapple;
+        }
+        // The trunk's (and a bare tree's limbs'); a fir's up to its boughs.
+        let td = tree_seg(p, tr, select(cs, tr + away * 0.45 * hc * sl, form == 1u && leaf > 0.0));
+        let tw = 0.07 * r + 0.08;
+        sh = max(sh, TREE_TRUNK_SHADE * clamp((tw - td.x) / (aa + 0.05) + 0.5, 0.0, 1.0));
+        if (leaf < 1.0 && form != 6u) {
+            let bd = tree_branches(p - away * hc * sl * 0.15, cs, br, v);
+            let bw = mix(0.06 * r, 0.02 * r, bd.y) + 0.03;
+            sh = max(sh, TREE_TRUNK_SHADE * 0.8 * (1.0 - leaf) * clamp((bw - bd.x) / (aa + 0.05) + 0.5, 0.0, 1.0));
+        }
+    }
+    // No sun in the caves: no cast shadow there, only the dark at its foot.
+    if (P.sky != 0u && P.flora == FLORA_CAVES) { sh = 0.0; }
+    (*o).sh = max((*o).sh, sh);
+    // The dark ring at its foot: the ground under a crown gets little sky.
+    let dt = length(p - tr);
+    if (!stump) {
+        (*o).ao = max((*o).ao, TREE_AO * (0.3 + 0.7 * leaf) * (1.0 - smoothstep(0.25 * r, 1.15 * r, dt)));
+    } else {
+        // A stump's ash.
+        (*o).ao = max((*o).ao, 0.5 * (1.0 - smoothstep(0.1 * r, 0.75 * r, dt)));
+    }
+    // What stands: the crown seen from straight above, as the world is.
+    let c = tr;
+    let cols = tree_cols(form);
+    var hit = false;
+    var z = -1.0;
+    var nrm = vec3<f32>(0.0, 0.0, 1.0);
+    var a = 0.0;
+    var col = vec3<f32>(0.0);
+    var glow = vec3<f32>(0.0);
+    {
+        let d = p - c;
+        let dd = length(d);
+        let reach = r * 1.2 + aa;
+        if (dd < reach) {
+            // The leaves: clusters round a middle one, each a dome; the
+            // highest over this pixel is what is seen.
+            if (leaf > 0.0) {
+                // Clusters (a middle one and a ring), each a dome; their
+                // heights joined smoothly (a soft max), so the crown is one
+                // body with lumps, not a bunch of balls with dark seams.
+                var n = 7u;
+                var spread = 0.5; var sub = 0.52; var flat = 0.75;
+                if (form == 3u) { n = 8u; spread = 0.5; sub = 0.52; }
+                if (form == 4u) { n = 5u; spread = 0.5; sub = 0.55; flat = 0.3; }
+                if (form == 2u) { n = 7u; spread = 0.46; sub = 0.56; }
+                if (form == 1u || form == 6u) { n = 0u; }
+                let rr = r * (0.7 + 0.3 * leaf);
+                var zmax = -1.0;
+                var wsum = 0.0;
+                var nsum = vec3<f32>(0.0);
+                var ba = 0.0;
+                let soft = 0.12 * r;
+                for (var k = 0u; k <= n; k++) {
+                    var cc = c; var cr = rr * 0.66; var cz = hc + 0.22 * r;
+                    if (k > 0u) {
+                        let h1 = hash2(vec2<f32>(v * 13.0 + f32(k), 7.0));
+                        let ang = 6.2831853 * (f32(k) + 0.35 * h1) / f32(n) + v * 6.0;
+                        cc = c + vec2<f32>(cos(ang), sin(ang)) * rr * spread * (0.85 + 0.3 * h1);
+                        cr = rr * sub * (0.85 + 0.3 * hash2(vec2<f32>(f32(k), v * 9.0)));
+                        cz = hc;
+                    }
+                    if (form == 1u) { cr = rr * 0.92; cz = hc - 0.3 * r; }
+                    if (form == 6u) { cr = rr; cz = hc; }
+                    let q = p - cc;
+                    let qd = length(q);
+                    var er = cr;
+                    if (form == 1u) {
+                        // A fir: a star of boughs.
+                        let ang = atan2(q.y, q.x);
+                        let tierr = fract(min(qd / cr, 1.0) * 3.4 + 0.2 * v);
+                        er = cr * (0.7 + 0.3 * pow(0.5 + 0.5 * sin((9.0 + floor(3.0 * v)) * ang + v * 20.0 + 1.3 * floor(min(qd / cr, 1.0) * 3.4)), 1.5)) * (0.9 + 0.1 * tierr);
+                    } else if (form != 6u) {
+                        // A cluster's edge in leaf clumps.
+                        er = cr * (0.88 + 0.24 * vnoise(p * 2.2 + v * 50.0 + f32(k) * 3.1));
+                    }
+                    let ka = clamp((er - qd) / aa + 0.5, 0.0, 1.0);
+                    if (ka <= 0.0) { continue; }
+                    let u = min(qd / er, 1.0);
+                    var zz: f32;
+                    var nn: vec3<f32>;
+                    if (form == 1u) {
+                        // A cone, its point at the top; each tier of boughs
+                        // tilts out, darker under the one above.
+                        let tier = fract(u * 3.4 + 0.2 * v);
+                        zz = cz + 1.0 * r * (1.0 - u) - 0.12 * r * tier;
+                        nn = normalize(vec3<f32>(q / max(qd, 1e-4) * (0.7 + 1.2 * smoothstep(0.35, 1.0, tier)), 1.0));
+                    } else {
+                        let dome = sqrt(max(1.0 - u * u, 0.0));
+                        zz = cz + flat * cr * dome;
+                        nn = normalize(vec3<f32>(q / max(cr, 1e-4) * flat, max(dome, 0.08)));
+                    }
+                    ba = max(ba, ka);
+                    if (zz > zmax) {
+                        let f = exp((zmax - zz) / soft);
+                        wsum = wsum * f + ka; nsum = nsum * f + nn * ka; zmax = zz;
+                    } else {
+                        let f = exp((zz - zmax) / soft) * ka;
+                        wsum += f; nsum += nn * f;
+                    }
+                }
+                // Burning, the leaves go in holes.
+                if (leaf < 1.0) {
+                    let hole = smoothstep(leaf - 0.1, leaf + 0.1, vnoise(p * 1.7 + v * 70.0) * 0.9 + 0.05);
+                    ba *= 1.0 - hole;
+                }
+                if (ba > 0.0) {
+                    hit = true; a = ba; z = zmax;
+                    nrm = normalize(nsum / max(wsum, 1e-4));
+                    // Leaves in clumps: the normal tipped by a fine noise's
+                    // slope (needles finer on a fir), lit tops paler.
+                    let lf = select(3.2, 5.5, form == 1u) / max(1.0, 0.4 + 0.12 * r);
+                    let e = 0.35;
+                    let q0 = p * lf + v * 23.0;
+                    let gx = vnoise(q0 + vec2<f32>(e, 0.0)) - vnoise(q0 - vec2<f32>(e, 0.0));
+                    let gy = vnoise(q0 + vec2<f32>(0.0, e)) - vnoise(q0 - vec2<f32>(0.0, e));
+                    let zfade = smoothstep(2.0, 6.0, P.zoom * r * 0.3);
+                    nrm = normalize(nrm + vec3<f32>(-gx, -gy, 0.0) * 1.1 * zfade);
+                    let lit = max(dot(nrm, l), 0.0);
+                    // The crown's lower rim and the gaps between clumps get
+                    // less sky.
+                    let sky = smoothstep(hc - 0.35 * r, hc + 0.6 * r, z);
+                    let k = clamp(0.1 + 1.0 * lit * (0.55 + 0.45 * sky), 0.0, 1.0);
+                    // Each tree its own tone; the sunlit leaf tips paler.
+                    let tone = 0.88 + 0.24 * hash2(vec2<f32>(v * 5.0, 3.0));
+                    col = mix(cols[0], cols[1], k) * (0.7 + 0.3 * sky) * tone;
+                    col = mix(col, cols[1] * vec3<f32>(1.25, 1.2, 1.05), 0.6 * smoothstep(0.8, 0.97, lit) * sky);
+                    if (form == 2u) {
+                        // A willow's fronds hang in streaks.
+                        let ang = atan2(d.y, d.x);
+                        col *= 0.82 + 0.3 * hash2(vec2<f32>(floor(ang * 11.0 + v * 4.0), v));
+                    }
+                    if (form == 6u) {
+                        // A cap's pale spots and its dark gills at the rim.
+                        let spot = smoothstep(0.62, 0.7, vnoise(p * 1.4 + v * 11.0));
+                        col = mix(col, cols[1] * 1.15, 0.5 * spot) * (0.55 + 0.45 * smoothstep(1.0, 0.85, length(d) / rr));
+                    }
+                    if (leaf < 1.0) {
+                        // Scorched, then embers.
+                        let sc = 1.0 - leaf;
+                        col = mix(col, TREE_CHAR * 1.4, smoothstep(0.0, 0.7, sc));
+                        if (burn > 0.0) {
+                            let ember = smoothstep(0.55, 0.85, vnoise(p * 2.2 + burn * 30.0));
+                            glow = flame_body(clamp(0.5 + 0.5 * ember, 0.0, 1.0)) * ember * (0.4 + 0.6 * sc) * 0.9;
+                        }
+                    }
+                }
+            }
+            // The limbs where no leaves cover them (a snag; a burning tree).
+            if (form != 6u && a < 1.0 && (leaf < 1.0)) {
+                let bd = tree_branches(p, c, br, v);
+                let bw = mix(0.07 * r, 0.025 * r, bd.y) + 0.03;
+                let ba = clamp((bw - bd.x) / aa + 0.5, 0.0, 1.0) * (1.0 - leaf * 0.7);
+                if (ba > 0.0) {
+                    let bz = hc * (0.6 + 0.4 * bd.y);
+                    let bark = select(cols[1], mix(TREE_BARK, TREE_CHAR, smoothstep(0.0, 0.5, burn)), form != 5u);
+                    let side = 0.75 + 0.25 * sign(dot(normalize(p - c + 1e-4), l.xy));
+                    col = mix(bark * side, col, a);
+                    if (!hit || bz > z) { z = bz; }
+                    a = max(a, ba);
+                    hit = true;
+                }
+            }
+            // A snag's trunk top (or a fir's, burnt), seen end on.
+            if (form == 5u || leaf <= 0.0) {
+                let tw = 0.1 * r + 0.06;
+                let ta = clamp((tw - length(p - c)) / aa + 0.5, 0.0, 1.0);
+                if (ta > 0.0) {
+                    col = mix(col, select(cols[1] * 0.8, TREE_CHAR, burn > 0.0), ta);
+                    a = max(a, ta); z = max(z, hc); hit = true;
+                }
+            }
+        }
+    }
+    if (!hit || a <= 0.0) { return; }
+    // The higher surface is seen.
+    let key = z;
+    if (key > (*o).key) {
+        (*o).rgb = col * a + (*o).rgb * (1.0 - a);
+        (*o).glow = glow * a + (*o).glow * (1.0 - a);
+        (*o).cover = a + (*o).cover * (1.0 - a);
+        (*o).top = z; (*o).key = key;
+    } else {
+        // Behind another crown: only where that one is thin.
+        let k2 = a * (1.0 - (*o).cover);
+        (*o).rgb += col * k2; (*o).glow += glow * k2;
+        (*o).cover += k2;
+    }
+}
+// The trees at world point (x, y), cells: the 5 x 5 tree sites round it,
+// two more toward the sun, whose trees' shadows reach here, each a word.
+fn tree_px(x: f32, y: f32) -> TreePx {
+    var o: TreePx;
+    o.cover = 0.0; o.rgb = vec3<f32>(0.0); o.sh = 0.0; o.ao = 0.0; o.glow = vec3<f32>(0.0); o.top = -1.0; o.key = -1e9;
+    let site = tree_site();
+    if (site == 0u) { return o; }
+    let sf = f32(site);
+    let sx = i32(floor(x / sf)); let sy = i32(floor(y / sf));
+    let nx = i32((P.ww + site - 1u) / site); let ny = i32((P.wh + site - 1u) / site);
+    if (sx < 0 || sy < 0 || sx >= nx || sy >= ny) { return o; }
+    if ((pblock(9u, u32(sy) * site * P.ww + u32(sx) * site) & 0x80000000u) == 0u) { return o; }
+    let ld = LIGHT.xy;
+    let bx = select(-1, -3, ld.x < 0.0); let by = select(-1, -3, ld.y < 0.0);
+    let aa = 1.0 / P.zoom;
+    let p = vec2<f32>(x, y);
+    for (var j = 0; j < 5; j++) {
+        for (var i = 0; i < 5; i++) {
+            let qx = sx + bx + i; let qy = sy + by + j;
+            if (qx < 0 || qy < 0 || qx >= nx || qy >= ny) { continue; }
+            let t = pblock(9u, u32(qy) * site * P.ww + u32(qx) * site);
+            let r8 = t & 0xFFu;
+            if (r8 == 0u) { continue; }
+            let r = f32(r8) / 255.0 * sf;
+            let tr = vec2<f32>(f32(qx) * sf + (f32((t >> 8u) & 15u) + 0.5) * sf / 16.0, f32(qy) * sf + (f32((t >> 12u) & 15u) + 0.5) * sf / 16.0);
+            // Too far to touch this pixel, or shade it.
+            if (length(p - tr) > 5.5 * r + 1.0) { continue; }
+            tree_one(&o, p, tr, r, f32((t >> 16u) & 255u) / 255.0, (t >> 24u) & 7u, (t >> 27u) & 15u, aa);
+        }
+    }
+    return o;
+}
+
 // Each biome's plants have their own forms up close (art lead 11-15,
 // planet review #3: only 4 of 8 biomes could be named at zoom 12; the
 // plants are the biome's signature). The kinds and amounts are the
@@ -4864,6 +5214,20 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         let ash = CHAR_RGB * (0.9 + 0.2 * vnoise(vec2<f32>(x, y) * 2.3));
         m.albedo = mix(m.albedo, ash * (0.8 + 0.4 * (pl.rgb / max(pl.cover, 0.01)).g / 60.0 * pv), ch * gv);
     }
+    // The trees over the plants, under the slime (`tree_px`): their dark
+    // ring and shadows on the ground, their crowns and a burning crown's
+    // light. The shadow joins the light's below, so it takes the sky.
+    var tree_sh = 0.0;
+    if (P.plant_at != 0u && gv > 0.001) {
+        let tp = tree_px(x, y);
+        if (tp.cover > 0.0 || tp.sh > 0.0 || tp.ao > 0.0) {
+            m.albedo *= 1.0 - tp.ao * (1.0 - tp.cover) * gv;
+            m.albedo = m.albedo * (1.0 - tp.cover * gv) + tp.rgb * gv;
+            m.gloss *= 1.0 - tp.cover * gv;
+            m.glow += tp.glow * gv;
+            tree_sh = tp.sh * gv * (1.0 - 0.75 * tp.cover);
+        }
+    }
     // The crust over the bare ground and its plants, under the slime.
     m.albedo = crust_over(m.albedo, x, y, m.vis * under);
     let h = max(hc0, gem_height(x, y));
@@ -5020,7 +5384,7 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
             m.albedo = mix(m.albedo, m.albedo * mix(vec3<f32>(1.12, 1.08, 1.0), vec3<f32>(0.80, 0.86, 0.84), damp), gv);
         }
     }
-    let lit_amt = max(shade, thin_floor) * (1.0 - SKY_SHADE * ls) * (1.0 - gem_shade);
+    let lit_amt = max(shade, thin_floor) * (1.0 - SKY_SHADE * ls) * (1.0 - gem_shade) * (1.0 - tree_sh);
     var grade = vec3<f32>(1.0);
     if (sky_on) {
         // The sun's and the sky's colours have luma 1, so the grade's
@@ -8349,6 +8713,20 @@ fn slime_on(b: u32, d: vec2<f32>, r: f32, x: u32, y: u32) -> f32 {
     return SLIME_ON_MAX * cover * inside;
 }
 
+// A soldier under a tree is under its crown (the trees thread, 2026-12-04;
+// the owner's card 08:09Z, solid trunks and a canopy that hides the squad):
+// the world's pixel, the crown's leaves (or a bare tree's limbs) and
+// whatever lies on them, is laid back over the figure at this share of the
+// crown's cover, so a squad walking a grove is seen through the leaves and
+// reads as under the trees, not standing on them (drawn over the crowns,
+// it walked on a hedge). Half, so every soldier is still counted at zoom 6.
+const CANOPY_OVER: f32 = 0.5;
+fn canopy_on(x: u32, y: u32) -> f32 {
+    if (P.plant_at == 0u) { return 0.0; }
+    let tp = tree_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
+    return CANOPY_OVER * tp.cover;
+}
+
 // Marks, then the overlay (premultiplied RGBA, screen-sized), over the
 // world; each pixel's mark claim is cleared for the next frame.
 @compute @workgroup_size(16, 16)
@@ -8381,7 +8759,7 @@ fn compose(@builtin(global_invocation_id) gid: vec3<u32>) {
             let f = soldier_at(b, d, half(b).x);
             let world = c;
             c = c * (1.0 - f.w) + f.xyz * f.w;
-            c = mix(c, world, slime_on(b, d, half(b).x, x, y) * f.w);
+            c = mix(c, world, max(slime_on(b, d, half(b).x, x, y), canopy_on(x, y)) * f.w);
         } else if (marks[b + 6u] == STAR && !in_minimap(x, y)) {
             let f = star_at(b, vec2<f32>(f32(x) + 0.5, f32(y) + 0.5) - anchor(b));
             c = c * (1.0 - f.a) + f.paint * f.a + f.add;

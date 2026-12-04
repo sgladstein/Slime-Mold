@@ -136,6 +136,18 @@ pub trait World {
     /// has a mould of their own; elsewhere nothing. The campaign's own-mould
     /// plans give it (`plans::sow`).
     fn set_task(&mut self, _k: usize, _t: crate::mould::own_mould::Task) {}
+    /// Each tree's trunk and crown radius, fine cells (`BigDish::trunks`;
+    /// the trees thread, 2026-12-04): fixed for the game, as a charred
+    /// snag's trunk still stands. None where the world has no trees.
+    fn trees(&self) -> Vec<((f32, f32), f32)> {
+        Vec::new()
+    }
+    /// Which of `trees` have lost their leaves (burning or burnt), in the
+    /// same order; empty when none has. A canopy hides only while leafy
+    /// (`Game::under_canopy`).
+    fn trees_bare(&self) -> Vec<bool> {
+        Vec::new()
+    }
     /// Each crystal's centre (fine cells) and charge left.
     fn crystals(&self) -> Vec<((f32, f32), f32)>;
     /// Crystal `c`'s radius, fine cells.
@@ -145,6 +157,12 @@ pub trait World {
     /// farthest from the mould's home (`far_crystal`).
     fn landing(&self) -> Option<(f32, f32)> {
         None
+    }
+    /// The land's height a fine cell (`BigDish::elev`: 0-65535 for 0 to
+    /// `look::ELEV_FULL` fine cells), row by row; empty on level ground
+    /// (designed maps, the range box), which `hills.rs` reads as flat.
+    fn elev(&self) -> &[u16] {
+        &[]
     }
     /// Open ground a soldier can stand on (agar: not rock, wall or rim, and
     /// not deep water, `big::SOIL_DEEP`). Buildings go only here too.
@@ -599,6 +617,22 @@ impl World for BigDish {
         c.iter().sum::<usize>() - c[LIFE_DEAD as usize]
     }
 
+    fn trees(&self) -> Vec<((f32, f32), f32)> {
+        self.trunks()
+    }
+
+    /// The CPU never burns a tree (the GPU's `treeburn` alone), so this is
+    /// the start's: none bare.
+    fn trees_bare(&self) -> Vec<bool> {
+        let cells = self.tree_cells();
+        let bare: Vec<bool> = cells.iter().map(|&i| (self.tree[i as usize] >> 16) & 0xFF != 0).collect();
+        if bare.iter().any(|&b| b) {
+            bare
+        } else {
+            Vec::new()
+        }
+    }
+
     fn crystals(&self) -> Vec<((f32, f32), f32)> {
         let s = self.p.scale as f32;
         self.piles.iter().enumerate().map(|(p, &(x, y))| ((x * s, y * s), self.pile_charge.get(p).copied().unwrap_or(0.0))).collect()
@@ -611,6 +645,10 @@ impl World for BigDish {
     fn landing(&self) -> Option<(f32, f32)> {
         let s = self.p.scale as f32;
         self.landing.map(|(x, y)| (x * s, y * s))
+    }
+
+    fn elev(&self) -> &[u16] {
+        &self.elev
     }
 
     fn open(&self, x: f32, y: f32) -> bool {

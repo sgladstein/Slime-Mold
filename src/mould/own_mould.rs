@@ -619,6 +619,10 @@ impl World for Garden {
         World::landing(&self.dish)
     }
 
+    fn elev(&self) -> &[u16] {
+        World::elev(&self.dish)
+    }
+
     fn open(&self, x: f32, y: f32) -> bool {
         World::open(&self.dish, x, y)
     }

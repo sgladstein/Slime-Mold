@@ -247,7 +247,7 @@ impl<W: World> Game<W> {
         let m = self.mods_by(o.by, o.turret);
         let b = self.rules.build;
         let (strike, range, over) = match q {
-            Some(q) => (self.strike_of(q), self.gun_range(q), false),
+            Some(q) => (self.strike_of(q), o.by.map_or(self.gun_range(q), |k| self.soldier_reach(k)), false),
             None => ((self.rules.strike * self.s()).min(squad::R_MAX), self.turret_reach(o.turret), b.turret_over),
         };
         let (mut dir, mut at) = (o.dir, o.at);

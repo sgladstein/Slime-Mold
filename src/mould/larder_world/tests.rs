@@ -929,6 +929,9 @@ impl World for Later {
     fn landing(&self) -> Option<(f32, f32)> {
         World::landing(&self.d)
     }
+    fn elev(&self) -> &[u16] {
+        World::elev(&self.d)
+    }
     fn open(&self, x: f32, y: f32) -> bool {
         World::open(&self.d, x, y)
     }
@@ -3806,6 +3809,7 @@ fn bar_map(w: usize, h: usize, bar: bool) -> crate::mould::map::Map {
         walls: Vec::new(),
         moisture: None,
         flora: None,
+        trees: Vec::new(),
     };
     crate::mould::map::Map { w, h, ground, plants: Vec::new(), height: Vec::new(), items }
 }
