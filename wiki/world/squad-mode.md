@@ -157,7 +157,10 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
 - **A bigger gain for aiming, shown on the gun** (owner, 2026-12-04 05:47Z:
   "there needs to be a bigger increase in power, range, it needs to
   look/feel better when I manually aim, the overheat indicator text is
-  horrible"). Held fire is x2.5 the rate (`LeadRules::rate`), its volley
+  horrible"). Held fire is x3 the rate (`LeadRules::rate`; x2.5 in #1165,
+  raised when auto-fire got most of its edge back: auto keeps 0.6 of it,
+  `LeadRules::auto`, x2.2 the rate and x1.24 the strike, owner 06:43Z:
+  "A but maybe a little weaker than before"), its volley
   flies x1.5 the gun's reach (`LeadRules::range`, `Game::volley_range`;
   stand-off and auto-fire keep the gun's), and it bores through one slime
   even cold (`LeadRules::pierce`), so the heat's steps run +1 to +3. The heat

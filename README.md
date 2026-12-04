@@ -102,6 +102,7 @@ code at build time.
 | `cargo run --release --example mouldsound` | hear a dish offline: plays a dish with a hand (idle, random, plan, tour) and writes what the window would play to a WAV, with the sound counters and the listener's cost |
 | `cargo run --release --example organprobe` | the organ: timing wobble, lamp bends, offline WAV and frames |
 | `scripts/crispfont.py` | regenerates `src/hud_crisp.rs` from JetBrains Mono; add a glyph here, never by hand |
+| `scripts/shader-stats/` | a shader's registers, spills and instruction counts with no GPU: WGSL to SPIR-V as wgpu writes it, compiled by RADV's null device (`RADV_FORCE_FAMILY=navi21 RADV_DEBUG=shaderstats`; usage in its `main.rs`). Static AMD counts, every branch once: compare a change against its base, time real costs on the 1070 |
 | `Reports/mould-scratch-2026-11-10/tune/run.sh`, `run5.sh`, `w5.py` | census runners (4-wide) and the paired sign-test summariser used for Keep It Alive and The Wild One |
 
 ## Checks
