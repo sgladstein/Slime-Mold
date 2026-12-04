@@ -2525,7 +2525,8 @@ impl App {
                         let ease = |u: f32| 1.0 - (1.0 - u) * (1.0 - u);
                         // Where it is at `u` of its life, its look's
                         // brightness and size now, and its colours.
-                        let (pos, _, size, glow, core): (Box<dyn Fn(f32) -> (f32, f32)>, f32, f32, [u8; 4], [u8; 4]) = match heal.mote {
+                        type Path = Box<dyn Fn(f32) -> (f32, f32)>;
+                        let (pos, _, size, glow, core): (Path, f32, f32, [u8; 4], [u8; 4]) = match heal.mote {
                             // 1 Fireflies: soft yellow-green glows that
                             // wander round the soldier as they climb slowly,
                             // blinking.
