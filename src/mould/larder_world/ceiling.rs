@@ -254,13 +254,18 @@ pub const SPRING_DRINKERS: f64 = 0.2;
 /// (engine.wgsl `far_gain`), and while it is 0 the specks pass the
 /// crystal by (`roam_pick`).
 ///
-/// Why a ramp and not a dimmer smell: a walker's drift down the far smell
-/// is linear in its weight (a lean of w x the distance its sensor saves,
-/// the same at any range), so a remnant that comes back in t0 seconds at
-/// full comes back in about quiet + sqrt(2 x ramp x t0) on the ramp; the
-/// crystal's own scent reaches out only with the log of its strength
-/// (3.3 fine cells a factor e), so dimming that moves its edge a few cells
-/// (`Reports/smell-return-2026-12-04/`).
+/// Why a ramp and not a dimmer smell: the far smell's lean (w x the
+/// distance a sensor saves, the same at any range) is a gate, not a speed.
+/// A walker turns to its highest sensor, so once the lean's gap between
+/// sensors beats the other fields' there it walks at full pace, and on
+/// open ground any w over 0 does: a weaker far smell everywhere would not
+/// slow a remnant, only a gain of exactly 0 holds its first walker, and
+/// the ramp meters how many follow (back in about quiet + ramp x w*/w +
+/// travel, 27-36 s; measured 35 s with the clock held through a clearing).
+/// The first write-up called the drift linear in w; the 12-04 review
+/// corrected it. The crystal's own scent reaches out only with the log of
+/// its strength (3.3 fine cells a factor e), so dimming that moves its
+/// edge a few cells (`Reports/smell-return-2026-12-04/`).
 pub fn far_gain(lost_for: f64, quiet: f32, ramp: f32) -> f32 {
     if lost_for < 0.0 {
         return 1.0;

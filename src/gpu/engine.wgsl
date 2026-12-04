@@ -1791,11 +1791,18 @@ fn food_dist(i: u32) -> u32 {
 // silent 20 s, then up to full over 40 s; `Rules::far_quiet`, `far_ramp`).
 // The gain of the crystal whose far smell reaches cell `i`'s block (its
 // source + 1 in the word's top byte, `World::set_far_field`; 0 a pump, a
-// soldier or none): 1 - its pile's `quiet`. A walker's drift down the far
-// smell is linear in its weight, so a remnant that came back to a cleared
-// crystal in 5 s comes back in about 20 + sqrt(2 x 40 x 5) = 40 s; dimming
-// the crystal's own scent instead moves its edge only with the log of its
-// strength (`Reports/smell-return-2026-12-04/`).
+// soldier or none): 1 - its pile's `quiet`. A walker turns to its highest
+// sensor (an argmax), so the far smell's lean is a gate, not a speed: once
+// its gap between sensors beats the other fields' there, the walker goes
+// at full pace, and on open ground any weight over 0 does. A remnant that
+// came back to a cleared crystal in 5 s comes back in about quiet +
+// ramp x w*/w + travel, 27-36 s (w* the weight that beats its local
+// contrast; measured 35 s with the clock held through the clearing, 30 s
+// after the let-go with it running). The gain must be exactly 0 to hold
+// the first walker; the ramp meters how many follow. Dimming the crystal's
+// own scent instead moves its edge only with the log of its strength
+// (`Reports/smell-return-2026-12-04/`, the 12-04 review and
+// `ideas-from-the-maths.md`).
 fn far_gain(i: u32) -> f32 {
     let s = food_word(i) >> 24u;
     if (s == 0u || s > min(P.npiles, 64u)) { return 1.0; }
