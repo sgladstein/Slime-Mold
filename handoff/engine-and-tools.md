@@ -491,6 +491,21 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `pc-curve.ps1`. If it wins steps 7-8 where main does not, better
   choices can win them (then learn them: the choices are training rows);
   if not, the limit is the planet's balance or the micro.
+- **Steps 7-8 are not a limit of the bot's choices** (12-04 results).
+  macro1 (a1a20cbc, `origin/curve-out` curve-a1a20cbc-macro1.txt, 486
+  games, steps 7-8, 18 cells): 1 win (t05, step 7), main 0; no dial level
+  2 se past the plan's on life or slime (`curve_tune.py`: best lose=1.1
+  +21 s (se 12), bleed=0.1 +18 (13)). ahead1 (1f433254,
+  curve-1f433254-ahead1.txt, game logs obs/1f433254-ahead1/games/): the
+  look-ahead won 0 of 18, main 0 of 18; it lived longer in 8 cells and
+  shorter in 6 (4 both to the cap), left less slime in 12 and more in 5
+  (sign p 0.14); 235 choices (fallback 56, fortify 41, plan 38, attack 35,
+  harvest 35, expand 30); its best posture beat the plan's own by 0.13 in
+  `value` a choice on average, and lost 0.98 soldiers in 30 s against the
+  plan's 1.61. At the last choice before most wipes every posture lost
+  the squad. e871c8d3's capped curve (12-01) won 10 of 12 on steps 7-8.
+  Put to Scott as a card 12-04 00:10Z: ease steps 7-8 (recommended),
+  a deeper look-ahead over moves and buys, or aim the bot at steps 5-6.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
