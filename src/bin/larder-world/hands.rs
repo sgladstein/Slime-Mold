@@ -113,6 +113,9 @@ pub(super) fn plan(g: &mut Game<GpuWorld>, hand: &str) {
     if let Some(spec) = hand.strip_prefix("steer@") {
         return steer_hand(g, spec);
     }
+    if let Some(spec) = hand.strip_prefix("go@") {
+        return go_hand(g, spec);
+    }
     if hand == "squads" {
         return squads_hand(g);
     }
@@ -1290,6 +1293,35 @@ fn steer_hand(g: &mut Game<GpuWorld>, spec: &str) {
     }
     let oct = (dy.atan2(dx) / std::f32::consts::FRAC_PI_4).round() * std::f32::consts::FRAC_PI_4;
     g.apply(Cmd::Steer(0, (oct.cos(), oct.sin())));
+}
+
+/// `go@X,Y[,N[,T]]` (the trees thread, 2026-12-04): `N` soldiers (15)
+/// bought at the start into squad 0, sent at game second T (2) on one
+/// plain move (a right click) to (X, Y), world units as `centre=`, on hold
+/// fire. The films of a squad walking through a grove.
+fn go_hand(g: &mut Game<GpuWorld>, spec: &str) {
+    let v: Vec<f32> = spec.split(',').filter_map(|x| x.parse().ok()).collect();
+    let (to, n, at) = match v[..] {
+        [x, y] => ((x, y), 15usize, 2.0),
+        [x, y, n] => ((x, y), n as usize, 2.0),
+        [x, y, n, t] => ((x, y), n as usize, t),
+        _ => return,
+    };
+    while g.time() < 1.0 && g.alive() < n && g.apply(Cmd::BuyNow) {}
+    if g.time() < 1.0 {
+        for k in 0..g.soldiers.len() {
+            if g.soldiers[k].alive && g.soldiers[k].squad != 0 {
+                g.apply(Cmd::Join(k, 0));
+            }
+            if g.soldiers[k].alive && g.soldiers[k].stance != Stance::HoldFire {
+                g.apply(Cmd::Stance(k, Stance::HoldFire));
+            }
+        }
+    }
+    // Hands play once a game second: the move goes once.
+    if g.time() >= at && g.time() < at + 1.0 {
+        g.apply(Cmd::SquadOrder(0, Order::Move(to.0, to.1)));
+    }
 }
 
 /// `rescue[@T]` (above).

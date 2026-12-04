@@ -58,6 +58,20 @@ const DRAW_WITHER: u32 = 404;
 /// condensing's draw (`DRAW_ROAM`, deleted 11-17), so the number stays
 /// and the GPU's `s_condense` stream is the same.
 const DRAW_ROAM: u32 = 405;
+/// A tree site's word (`BigDish::tree`, the GPU's plant block 9; the
+/// trees thread, 2026-12-04): bits 0-7 the crown's radius in 255ths of
+/// the site (0: no tree; a crown is at most a site, `map::TREE_SITE`, so
+/// it fits at every game scale: sixteenths of a fine cell, the first
+/// word, topped out at 16 fine cells once trees grew to a soldier's
+/// size and more), 8-11 and 12-15 the trunk's place in the site in
+/// sixteenths of it, 16-23 how far it has burnt (0 standing, 1-254
+/// burning, 255 a charred snag), 24-26 its form (`map::tree_form`), 27-30
+/// a variant for its shape, bit 31 a tree within three sites (the view's
+/// test).
+pub fn tree_word(r: u32, ox: u32, oy: u32, burn: u32, form: u32, var: u32) -> u32 {
+    (r & 0xFF) | (ox & 15) << 8 | (oy & 15) << 12 | (burn & 0xFF) << 16 | (form & 7) << 24 | (var & 15) << 27
+}
+
 /// Which walkers in a raid's reach raid (`BigParams::raid_share`), keyed
 /// on the raid's first step.
 pub const DRAW_RAID: u32 = 406;
@@ -1995,6 +2009,13 @@ pub struct BigDish {
     pub moisture_of: Option<(f32, f32)>,
     /// The map's flora (`Items::flora`), for the view's plant forms.
     pub flora_of: Option<u8>,
+    /// The map's trees (`Items::trees`, `place_trees`) as a word a tree
+    /// site at the site's first fine cell (`tree_word`), the rest 0; empty
+    /// with no trees. The GPU's plant block 9 holds and burns them; the
+    /// CPU only carries the start (no CPU twin: owner's card 11-17).
+    pub tree: Vec<u32>,
+    /// Fine cells a tree site each way (`map::TREE_SITE` at this scale).
+    pub tree_site: usize,
     /// Fire's kills the game has been told of (`World::burned`).
     pub fire_told: u64,
     /// Fine steps of gas left a walker (`gas`), else empty: while over 0 a
@@ -2292,6 +2313,8 @@ impl BigDish {
             burning: 0,
             fire_killed: 0,
             moist: Vec::new(),
+            tree: Vec::new(),
+            tree_site: 0,
             fire_steps: 0,
             moisture_of: None,
             flora_of: None,
@@ -2392,7 +2415,8 @@ impl BigDish {
         // ground's look reads it too (ground thread, 11-15).
         self.flora_of = map.and_then(|m| m.items.flora);
         let has_map = map.is_some_and(|m| !m.plants.is_empty());
-        if !has_map && self.p.plant_fill <= 0.0 {
+        let has_trees = map.is_some_and(|m| !m.items.trees.is_empty());
+        if !has_map && !has_trees && self.p.plant_fill <= 0.0 {
             return;
         }
         let (w, s) = (self.w, self.p.scale);
@@ -2422,6 +2446,95 @@ impl BigDish {
         self.moisture_of = map.and_then(|m| m.items.moisture);
         let (base, spread) = self.moisture_of.unwrap_or((0.15, 0.3));
         self.moist = pl::moisture(w, self.h, &water, &self.plant_kind, self.p.seed as u32, base, spread);
+        if let Some(m) = map {
+            self.place_trees(&m.items.trees);
+        }
+    }
+
+    /// The map's trees into `tree` (see `tree_word`): each at its site's
+    /// first fine cell, at this scale; a second tree in a site (a hand-made
+    /// map's) is dropped. Then bit 31 on every site with a tree within three
+    /// sites of it (the view's reach toward the sun), so the view looks for
+    /// trees only there.
+    pub fn place_trees(&mut self, trees: &[crate::mould::map::Tree]) {
+        use crate::mould::map::{MAP_SCALE, TREE_SITE};
+        if trees.is_empty() || self.plant.is_empty() {
+            return;
+        }
+        let s = self.p.scale as f32 / MAP_SCALE;
+        let site = ((TREE_SITE * s).round() as usize).max(1);
+        let (w, h) = (self.w, self.h);
+        let (sw, sh) = (w.div_ceil(site), h.div_ceil(site));
+        let mut word = vec![0u32; sw * sh];
+        for (k, t) in trees.iter().enumerate() {
+            let (x, y) = (t.x * s, t.y * s);
+            if x < 0.0 || y < 0.0 || x >= w as f32 || y >= h as f32 {
+                continue;
+            }
+            let (sx, sy) = (x as usize / site, y as usize / site);
+            let q = sy * sw + sx;
+            if word[q] != 0 {
+                continue;
+            }
+            // Where in the site, in sixteenths of it.
+            let unit = site as f32 / 16.0;
+            let ox = ((x - (sx * site) as f32) / unit).floor().clamp(0.0, 15.0) as u32;
+            let oy = ((y - (sy * site) as f32) / unit).floor().clamp(0.0, 15.0) as u32;
+            let r = (t.r / TREE_SITE * 255.0).round().clamp(1.0, 255.0) as u32;
+            // A variant from the tree's place (its shape's own draws).
+            let v = (((t.x * 7.0 + t.y * 13.0) as u32).wrapping_mul(2_654_435_761) ^ k as u32) >> 28;
+            word[q] = tree_word(r, ox, oy, 0, t.form as u32, v);
+        }
+        self.tree = vec![0u32; w * h];
+        for sy in 0..sh {
+            for sx in 0..sw {
+                let near = (sy.saturating_sub(3)..(sy + 4).min(sh)).any(|y| (sx.saturating_sub(3)..(sx + 4).min(sw)).any(|x| word[y * sw + x] & 0xFF != 0));
+                let i = sy * site * w + sx * site;
+                self.tree[i] = word[sy * sw + sx] | if near { 1 << 31 } else { 0 };
+            }
+        }
+        self.tree_site = site;
+    }
+
+    /// Each tree's trunk (fine cells) and crown radius (fine cells), in
+    /// site order (row by row), from `tree`: the squad's trunks and
+    /// canopies (`World::trees`). Empty with no trees.
+    pub fn trunks(&self) -> Vec<((f32, f32), f32)> {
+        let site = self.tree_site.max(1);
+        let sf = site as f32;
+        let mut out = Vec::new();
+        for sy in (0..self.h).step_by(site) {
+            for sx in (0..self.w).step_by(site) {
+                let t = self.tree.get(sy * self.w + sx).copied().unwrap_or(0);
+                if t & 0xFF == 0 {
+                    continue;
+                }
+                let at = (sx as f32 + (((t >> 8) & 15) as f32 + 0.5) * sf / 16.0, sy as f32 + (((t >> 12) & 15) as f32 + 0.5) * sf / 16.0);
+                out.push((at, (t & 0xFF) as f32 / 255.0 * sf));
+            }
+        }
+        out
+    }
+
+    /// The fine cell of each tree's site word (`tree`), in `trunks`'
+    /// order: what the GPU world reads back to learn which have burnt.
+    pub fn tree_cells(&self) -> Vec<u32> {
+        let site = self.tree_site.max(1);
+        let mut out = Vec::new();
+        for sy in (0..self.h).step_by(site) {
+            for sx in (0..self.w).step_by(site) {
+                let i = sy * self.w + sx;
+                if self.tree.get(i).is_some_and(|&t| t & 0xFF != 0) {
+                    out.push(i as u32);
+                }
+            }
+        }
+        out
+    }
+
+    /// The trees still standing (`tree`'s burn byte under 255).
+    pub fn trees_standing(&self) -> usize {
+        self.tree.iter().filter(|&&t| t & 0xFF != 0 && (t >> 16) & 0xFF < 255).count()
     }
 
     fn plant_rates(&self) -> crate::mould::plants::Rates {

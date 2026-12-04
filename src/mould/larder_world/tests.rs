@@ -3806,6 +3806,7 @@ fn bar_map(w: usize, h: usize, bar: bool) -> crate::mould::map::Map {
         walls: Vec::new(),
         moisture: None,
         flora: None,
+        trees: Vec::new(),
     };
     crate::mould::map::Map { w, h, ground, plants: Vec::new(), height: Vec::new(), items }
 }

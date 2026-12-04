@@ -91,6 +91,7 @@ mod wall_ways;
 mod fallen;
 mod ledger;
 mod wall_snap;
+mod trees;
 pub mod shields;
 pub mod combos;
 pub mod tally;
@@ -700,6 +701,10 @@ pub struct Game<W: World> {
     /// `solid` by block of the map, for `solid_at` (`set_solid`).
     #[serde(skip)]
     solid_grid: paths::SolidGrid,
+    /// The trees by block, for walking round trunks and the canopy's
+    /// cover (`trees::Trunks`), built the first step that asks.
+    #[serde(skip)]
+    trunks: trees::Trunks,
     /// Each crystal's charge at the start, for the shrinking solid disc.
     crystal_full: Vec<f32>,
     pub rng: Rng,
@@ -1019,6 +1024,7 @@ impl<W: World> Game<W> {
             paths: Paths::default(),
             solid: Vec::new(),
             solid_grid: paths::SolidGrid::default(),
+            trunks: trees::Trunks::default(),
             crystal_full: Vec::new(),
             rng: Rng::new(seed ^ 0x001a_2de2_501d),
             log: Vec::new(),
@@ -1337,3 +1343,5 @@ mod wall_side_tests;
 mod move_tests;
 #[cfg(test)]
 mod path_tests;
+#[cfg(test)]
+mod tree_tests;

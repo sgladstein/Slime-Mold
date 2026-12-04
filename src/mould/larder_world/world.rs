@@ -136,6 +136,18 @@ pub trait World {
     /// has a mould of their own; elsewhere nothing. The campaign's own-mould
     /// plans give it (`plans::sow`).
     fn set_task(&mut self, _k: usize, _t: crate::mould::own_mould::Task) {}
+    /// Each tree's trunk and crown radius, fine cells (`BigDish::trunks`;
+    /// the trees thread, 2026-12-04): fixed for the game, as a charred
+    /// snag's trunk still stands. None where the world has no trees.
+    fn trees(&self) -> Vec<((f32, f32), f32)> {
+        Vec::new()
+    }
+    /// Which of `trees` have lost their leaves (burning or burnt), in the
+    /// same order; empty when none has. A canopy hides only while leafy
+    /// (`Game::under_canopy`).
+    fn trees_bare(&self) -> Vec<bool> {
+        Vec::new()
+    }
     /// Each crystal's centre (fine cells) and charge left.
     fn crystals(&self) -> Vec<((f32, f32), f32)>;
     /// Crystal `c`'s radius, fine cells.
@@ -597,6 +609,22 @@ impl World for BigDish {
     fn living(&self) -> usize {
         let c = self.life_counts();
         c.iter().sum::<usize>() - c[LIFE_DEAD as usize]
+    }
+
+    fn trees(&self) -> Vec<((f32, f32), f32)> {
+        self.trunks()
+    }
+
+    /// The CPU never burns a tree (the GPU's `treeburn` alone), so this is
+    /// the start's: none bare.
+    fn trees_bare(&self) -> Vec<bool> {
+        let cells = self.tree_cells();
+        let bare: Vec<bool> = cells.iter().map(|&i| (self.tree[i as usize] >> 16) & 0xFF != 0).collect();
+        if bare.iter().any(|&b| b) {
+            bare
+        } else {
+            Vec::new()
+        }
     }
 
     fn crystals(&self) -> Vec<((f32, f32), f32)> {

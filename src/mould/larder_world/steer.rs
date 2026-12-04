@@ -472,6 +472,8 @@ impl<W: World> Game<W> {
         // 6-cell door's 40 walked back 0.18 -> 0.71 cells on arriving).
         let reach = 1.25 * min;
         let stood = 0.1 * full;
+        self.trunks_ready();
+        let trunks = self.trunks_on();
         self.place_memo = self.place_counts();
         let mut want: Vec<Option<(f32, f32)>> = vec![Some((0.0, 0.0)); n];
         // Where each soldier of a squad standing in formation walks to:
@@ -648,7 +650,10 @@ impl<W: World> Game<W> {
             };
             let s = self.soldiers[k];
             let wade = self.wade(k);
-            let target = (wv.0 + brake[k].0 + push[k].0, wv.1 + brake[k].1 + push[k].1);
+            // Round the trunks ahead (`dodge_trunks`; the trees thread,
+            // 2026-12-04): its own wish and its queuing turned aside.
+            let dodge = if trunks { self.dodge_trunks(k, (s.x, s.y), (wv.0 + brake[k].0, wv.1 + brake[k].1)) } else { (0.0, 0.0) };
+            let target = (wv.0 + brake[k].0 + push[k].0 + dodge.0, wv.1 + brake[k].1 + push[k].1 + dodge.1);
             // Elbow room may move a soldier at half speed even in thick
             // slime, so a knot there still opens (as `elbow_room`).
             let top = full * wade.max(if len(push[k]) > 0.0 { 0.5 } else { 0.0 });
@@ -690,6 +695,8 @@ impl<W: World> Game<W> {
                 v = (0.0, 0.0);
                 (s.x, s.y)
             };
+            // Not into a trunk: round its rim (`trunk_step`).
+            let (x, y) = if trunks && (x, y) != (s.x, s.y) { self.trunk_step((s.x, s.y), (x, y), &mut v) } else { (x, y) };
             let sk = &mut self.soldiers[k];
             (sk.x, sk.y, sk.vx, sk.vy) = (x, y, v.0, v.1);
         }
