@@ -533,7 +533,7 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
             let h2 = hash2(c + seed + 17.3);
             let h3 = hash2(c + seed + 41.9);
             let ctr = c + 0.15 + 0.7 * vec2<f32>(h1, h2);
-            var r = rr * (0.6 + 0.4 * h3);
+            var r = rr * select(0.6 + 0.4 * h3, 0.4 + 0.8 * h3 * h3, fm.shape == 5u);
             // A crown too far to touch this point, or to shade it, is
             // passed over before its clump's noise and moisture reads
             // (frame cost pass, 11-21: those were most of a clumped kind's
@@ -587,6 +587,10 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
                 let ang = atan2(rel.y, rel.x);
                 let w = pow(0.5 + 0.5 * sin((9.0 + floor(4.0 * h2)) * ang + 6.2831853 * h1), 3.0);
                 re = r * (1.0 - 0.5 * fm.lobe + 1.5 * fm.lobe * w);
+            } else if (fm.shape == 5u) {
+                // A bush's outline: lumpy, by a noise round its rim, not a
+                // star of even lobes (team A, 12-04).
+                re = r * (0.78 + 0.44 * vnoise(rel / max(r, 1e-4) * 1.6 + vec2<f32>(h1, h2) * 40.0));
             } else if (fm.lobe > 0.0) {
                 // sin(n theta + phi) without the angle: (cos theta, sin theta)
                 // to the n-th power as a complex number (`lobe_wave`); atan2 and
@@ -604,7 +608,18 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
             // The highest dome over this point is the crown seen.
             if (dome > top) {
                 top = dome;
-                let n = normalize(vec3<f32>(rel / max(r, 1e-4), max(dome, 0.05)));
+                var n = normalize(vec3<f32>(rel / max(r, 1e-4), max(dome, 0.05)));
+                if (fm.shape == 5u) {
+                    // A leafy bush (team A's ecosystem, 12-04: a wood's
+                    // mantle): its dome broken into leaf clumps by a fine
+                    // noise's slope, as a tree's crown is, so a thicket
+                    // reads as foliage and not as smooth beads.
+                    let lq = vec2<f32>(x, y) * 1.8 + seed;
+                    let e = 0.3;
+                    let gx = vnoise(lq + vec2<f32>(e, 0.0)) - vnoise(lq - vec2<f32>(e, 0.0));
+                    let gy = vnoise(lq + vec2<f32>(0.0, e)) - vnoise(lq - vec2<f32>(0.0, e));
+                    n = normalize(n + vec3<f32>(-gx, -gy, 0.0) * 1.8 * smoothstep(3.0, 8.0, P.zoom));
+                }
                 o.lit = (1.0 + fm.relief * (dot(n, l) - l.z)) * (1.0 - 0.35 * fm.relief * (1.0 - dome));
                 // A cap's dark eye (fungi, lichen rosettes).
                 if (fm.shape == 3u) { o.lit *= 0.55 + 0.45 * smoothstep(0.12, 0.42, u); }
@@ -650,6 +665,11 @@ const TREE_SHADE: f32 = 0.5;
 const TREE_TRUNK_SHADE: f32 = 0.55;
 // The dark ring at a tree's foot.
 const TREE_AO: f32 = 0.45;
+// Team A's ecosystem (12-04): how much a whole crown's own sunlit and
+// shaded sides weigh against each clump's light, and how far the leaves
+// the sun shines through warm (and the shaded side cools).
+const CROWN_FORM: f32 = 0.8;
+const CROWN_WARM: f32 = 0.7;
 // Whether `tree_px` is wanted for the ground (shadows, the dark at a
 // tree's foot) as well as the crowns: not under the slime, nor for a
 // soldier's canopy (`canopy_on`).
@@ -1053,7 +1073,20 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     // A cap smooth, not leafy.
                     let zfade = smoothstep(2.0, 6.0, P.zoom * r * 0.3) * select(1.0, 0.2, form == 6u || form == 12u);
                     nrm = normalize(nrm + vec3<f32>(-gx, -gy, 0.0) * 1.1 * zfade);
-                    let lit = max(dot(nrm, l), 0.0);
+                    var lit = max(dot(nrm, l), 0.0);
+                    // The crown as one body (team A's ecosystem, 12-04): from
+                    // the air a tree's whole crown has a sunlit side and a
+                    // side in its own shade, the clumps there under the
+                    // crown's top (seen in any aerial photo of a wood); each
+                    // clump lit alone, the crown read as an even spray of
+                    // green balls. A sphere's light over the whole crown
+                    // (flattened as the crown is), times the clump's own.
+                    let cq = (p - c) / max(rr, 1e-3);
+                    let cu = min(length(cq), 1.0);
+                    let cn = normalize(vec3<f32>(cq * 0.9, sqrt(max(1.0 - cu * cu, 0.04))));
+                    let cl = clamp(dot(cn, l), 0.0, 1.0);
+                    let whole = select(1.0, 0.0, form == 9u || form == 6u || form == 12u);
+                    lit *= mix(1.0, 0.3 + 0.95 * cl, CROWN_FORM * whole);
                     // The crown's lower rim and the gaps between clumps get
                     // less sky.
                     let sky = smoothstep(hc - 0.35 * r, hc + 0.6 * r, z);
@@ -1071,6 +1104,9 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     let ctone = 0.9 + 0.2 * hash2(vec2<f32>(f32(topk) * 1.7 + v * 13.0, 9.0));
                     let crev = select(0.0, 1.0 - smoothstep(0.0, 0.16 * r, zmax - z2), z2 > 0.0);
                     col = mix(cols[0], cols[1], k) * (0.5 + 0.5 * sky) * tone * ctone * (1.0 - 0.3 * crev);
+                    // Leaves the sun shines through glow warm yellow-green;
+                    // the shaded side takes the sky's cool (team A, 12-04).
+                    col *= mix(vec3<f32>(1.0), mix(vec3<f32>(0.9, 0.98, 1.1), vec3<f32>(1.08, 1.04, 0.86), smoothstep(0.25, 0.85, lit)), CROWN_WARM * whole);
                     // The green, from yellowish to bluish: mostly the
                     // grove's (a slow noise of the place: a wood's trees of
                     // a kind share a cast), a little the tree's own.
@@ -1206,7 +1242,14 @@ fn flora_form(fl: u32, k: u32) -> Form {
     // gather into patches, thickest along the water (the moisture field),
     // and each tuft's top turns a paler spring green.
     if (k == 0u) { f.s = 0.45; f.r0 = 0.8; f.lobe = 0.2; f.relief = 0.35; if (fl == 0u) { f.clump = 0.6; f.wet = 0.4; f.tip = vec3<f32>(72.0, 88.0, 50.0); } }
-    else if (k == 3u) { f.s = 1.1; f.r0 = 0.5; f.lobe = 0.25; f.relief = 0.6; }
+    else if (k == 3u) {
+        f.s = 1.1; f.r0 = 0.5; f.lobe = 0.25; f.relief = 0.6;
+        // Team A's ecosystem (12-04): on the green worlds the scrub is
+        // the bushes of a wood's mantle (`levelgen::ecology`), dark green
+        // domes that stand up off the grass with their shadow, gathered in
+        // thickets (they were dusty olive lumps, the barrens' look).
+        if (fl == 0u || fl == 2u || fl == 3u) { f.shape = 5u; f.s = 1.7; f.r0 = 0.8; f.lobe = 0.25; f.relief = 0.65; f.clump = 0.9; f.col = vec3<f32>(30.0, 46.0, 27.0); f.fall = 0.45; }
+    }
     else if (k == 2u) { f.s = 0.4; f.r0 = 0.6; f.stretch = 2.4; f.lobe = 0.15; f.relief = 0.4; }
     else { f.s = 1.7; f.r0 = 0.85; f.lobe = 0.12; f.relief = 0.9; }
     if (fl == 1u) {
