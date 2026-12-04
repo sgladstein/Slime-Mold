@@ -454,7 +454,7 @@ pub const BOT_HOT: f32 = 0.8;
 /// its whole edge on auto-fire too, so holding the button bought nothing
 /// and only blinded the squad to its flanks: in his 12-03 logs he aimed
 /// 16 s of about 1,100. Now the whole edge is for held fire and auto-fire
-/// keeps `auto` of it (a quarter: x1.25 the rate, x1.1 the strike).
+/// keeps `auto` of it (a quarter then: x1.25 the rate, x1.1 the strike).
 ///
 /// **Focus heat.** Held on one spot (within `focus_r` dish cells of where
 /// it began), a volley heats up over `focus_secs`: its shots bore through
@@ -471,6 +471,14 @@ pub const BOT_HOT: f32 = 0.8;
 /// only: the squad's stand-off and auto-fire's reach stay the gun's) and
 /// `pierce` (one slime bored through even cold, so the steps run +1 to +3
 /// with the heat). The jam is unchanged: the price of the punch.
+///
+/// **Auto-fire gets most of its edge back** (owner 2026-12-04 06:43Z,
+/// after "Find why the game got harder" traced his losses to auto-fire's
+/// quarter edge: "A but maybe a little weaker than before because the
+/// added aimed fire heat bonus"). `auto` 0.25 to 0.6, with held fire's
+/// rate raised to x3 so aiming still pays: auto-fire is x2.2 the rate and
+/// x1.24 the strike, about 86% of its old x2 and x1.4 by rate times area
+/// struck; held fire is x3 and x1.4, about 1.7 times auto-fire's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -503,7 +511,7 @@ pub struct LeadRules {
 
 impl Default for LeadRules {
     fn default() -> Self {
-        LeadRules { rate: 2.5, strike: 1.4, auto: 0.25, focus_secs: 5.0, focus_r: 8.0, focus_cool: 3.0, focus_jam: 3.0, focus_pierce: 2.0, focus_strike: 0.5, range: 1.5, pierce: 1.0 }
+        LeadRules { rate: 3.0, strike: 1.4, auto: 0.6, focus_secs: 5.0, focus_r: 8.0, focus_cool: 3.0, focus_jam: 3.0, focus_pierce: 2.0, focus_strike: 0.5, range: 1.5, pierce: 1.0 }
     }
 }
 
