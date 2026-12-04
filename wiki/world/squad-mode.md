@@ -14,6 +14,7 @@ sources:
   - Reports/free-camera-2026-11-15/README.md
   - Reports/guards-2026-11-15/README.md
   - Reports/heal-huddle-2026-12-03/README.md
+  - Reports/heal-looks-2026-12-04/README.md
   - Reports/manual-aim-2026-12-03/README.md
   - Reports/manual-aim-look-2026-12-04/README.md
   - Reports/map-sharing-2026-11-16/README.md
@@ -403,7 +404,13 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   "attacked", so it mended under the slime); nothing is mended within `REPAIR_CALM` (3 s)
   of the slime last hurting it (17:35Z: no repair while it is being
   attacked; a wall counts as hurt when its wear rose between two reads),
-  and its card says so. **Harden** (U) buys the level at once, and the
+  and its card says so. **The button can be pressed with slime at it**
+  (owner 2026-12-04 16:32Z: "I have to keep going back over and over to
+  hope that slime isn't close enough and I can click the button"; 17:31Z
+  "a repair button"): the order waits and starts by itself once the slime
+  has gone, and ends when whole; the Experiments row `repair_near`
+  (`BuildRules::repair_near`, `Game::repair_held`) lets it mend with slime
+  on it. **Harden** (U) buys the level at once, and the
   wall's cells gain its health over the wall's raise time
   (`Game::harden_secs`), waiting while slime is by it (owner 2026-11-30
   17:26Z); each level is its own material and stands taller, up to
@@ -478,6 +485,10 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   stands in reach (`Game::huddle_crystal`, `HealRules::huddle`); and while
   it heals, free fire only defends (`HealRules::hold`), so only soldiers
   the slime reaches fire and pause ([report](../../Reports/heal-huddle-2026-12-03/README.md)).
+  Healing shows (12-04): each healing soldier is lit by the health it gains,
+  motes for all healing and threads from the crystal while healing fast by
+  default (his pick), the other looks on Shift+L
+  (`HealRules::look`; [healing looks](../../Reports/heal-looks-2026-12-04/README.md)).
 - **How soldiers walk** (rework 2026-11-16, `Rules::steer`, on; owner
   05:17Z: "still clunky overall"). Each soldier has a velocity: in step
   with its squad's anchor, closing on its place, slowing into it; elbow
