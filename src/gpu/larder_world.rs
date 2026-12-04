@@ -3977,6 +3977,31 @@ mod tests {
         assert!(most > 0.0 && most <= bank * 1.0001, "no walker holds more than {bank} (two birth energies): {most}");
     }
 
+    /// **Food from planet 3** (`Rules::spring_from`, the Experiments row
+    /// `counted_ceiling`'s third choice, 2026-12-04): run planets before it
+    /// keep the counted ceiling, from it on food sets the size as on
+    /// every planet by default, and a game outside a run (planet 0) keeps
+    /// the default.
+    #[test]
+    fn food_from_planet_three_leaves_the_first_two_counted() {
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (3, 1, 2_000);
+        let spring = |planet: u32, from: f32| {
+            let mut s = race_settings(seed, scale, walkers);
+            crate::gpu::set(&mut s, "crystal_keep", "1").unwrap();
+            s.spring_auto = crate::gpu::SPRING_K;
+            let mut g = Game::new(GpuWorld::new(&device, &queue, s, scale), Rules { ceiling: 1.0, ceiling_roof: 1.0, ceiling_upkeep: 3.0, spring_from: from, planet, ..Rules::default() }, seed);
+            while g.time() < 2.0 {
+                g.step();
+            }
+            g.ceiling.spring
+        };
+        assert_eq!(spring(1, 3.0), 0.0, "planet 1 counted");
+        assert_eq!(spring(2, 3.0), 0.0, "planet 2 counted");
+        assert!(spring(3, 3.0) > 0.0, "planet 3 food");
+        assert!(spring(1, 0.0) > 0.0 && spring(0, 3.0) > 0.0, "the default, and outside a run");
+    }
+
     /// **Crystal hearts** (`origin.rs`; the origin of 2026-11-22 until the
     /// owner's 11-26 00:08Z ruling: a heart forms wherever the slime holds
     /// a crystal thick for two minutes, a mini-boss, not the win).

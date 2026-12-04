@@ -2,7 +2,7 @@
 title: Growth and starving on the big dish
 kind: mechanism
 status: open
-updated: 2026-12-01
+updated: 2026-12-04
 sources:
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/condense-2026-11-14/README.md
@@ -208,6 +208,15 @@ seeds at 10:00 over the counted size: K 1 median 0.93 (bigger on 8), K 1.5
 the food gives about a sixth more slime by 10:00, not twice, since most
 slimes are still growing then, held by the pace (`ceiling_pace`, 0.5% a
 second): K sets where a slime settles, the pace how soon it gets there.
+
+**Food from planet 3** (2026-12-04, an Experiments choice). After his 12-04
+playtest the owner asked for the slime size rules on the Experiments tab:
+the row `counted_ceiling` ("Slime size rule") has food (the default),
+counted (`spring_auto` 0 everywhere) and food from planet 3
+(`Rules::spring_from` 3: run planets 1 and 2 keep the counted ceiling, read
+against `Rules::planet`, which `Run::rules` sets). In the replay of his
+12-04 planet 1 loss the counted ceiling held the slime to 18.8k at 2:00
+against 21.9k with food.
 
 ## Owner's word
 
