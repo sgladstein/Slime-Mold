@@ -1,0 +1,32 @@
+﻿# perf-1070 trees-1170; every run: larder-world.exe bench=B <view args> mode=squads screen=3840x2004 detail=50 passes=8 viewpasses=30; 5 interleaved rounds, solo under holds; ms
+# builds: fa39d0a6f (D:\slime-t-fa39d0a6f), 2cafcafc0 (D:\slime-t-2cafcafc0)
+# view walk: shortest game lasted 20 s of bench=20 -> bench=20
+# view idle: shortest game lasted 20 s of bench=20 -> bench=20
+
+== pair t #1170 trees (2cafcafc0^1 -> 2cafcafc0): fa39d0a6f -> 2cafcafc0; view walk: bench=20 map=planet:5:1 hand=go@150,90,24 bank=20000 centre=100,110,6
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                   18.6 [18.58-18.61]            22.32 [22.31-22.33]     3.72
+view base                           11.774 [11.76-11.776]         15.393 [15.385-15.395]    3.619
+view prep                              4.018 [4.017-4.02]             4.019 [4.017-4.02]    0.001
+view total                          16.587 [16.58-16.594]          20.273 [20.27-20.276]    3.686
+frame-line prepare p50                   0.34 [0.34-0.34]               0.35 [0.34-0.35]     0.01
+frame-line GPU tail p50               17.66 [17.64-17.66]            21.34 [21.34-21.34]     3.68
+frames with a step                          300 [300-300]                  300 [300-300]        0
+cpu begin_step mean                    0.45 [0.449-0.457]            0.483 [0.481-0.494]    0.033
+pass treeburn              (not in the output)
+# moved more than 0.1 ms (median), others:
+# game state: pair t view walk: base alike over rounds True; head alike True; base = head False; base 'view: zoom 6 at 100,110 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24929, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 6 at 100,110 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24929, soldiers 9, buildings 0, harvested 0, shots 0, killed 0'
+
+== pair t #1170 trees (2cafcafc0^1 -> 2cafcafc0): fa39d0a6f -> 2cafcafc0; view idle: bench=20 map=planet:5:1 hand=idle centre=squad,6
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                    18.6 [18.6-18.61]            22.27 [22.26-22.27]     3.67
+view base                           11.77 [11.768-11.772]          15.39 [15.381-15.401]     3.62
+view prep                             4.021 [4.021-4.022]             4.019 [4.019-4.02]   -0.002
+view total                         16.592 [16.588-16.592]         20.254 [20.244-20.262]    3.662
+frame-line prepare p50                   0.34 [0.34-0.34]               0.34 [0.33-0.34]        0
+frame-line GPU tail p50               17.66 [17.66-17.66]            21.32 [21.32-21.33]     3.66
+frames with a step                          300 [300-300]                  300 [300-300]        0
+cpu begin_step mean                   0.457 [0.451-0.458]            0.458 [0.449-0.461]    0.001
+pass treeburn              (not in the output)
+# moved more than 0.1 ms (median), others:
+# game state: pair t view idle: base alike over rounds True; head alike True; base = head True; base 'view: zoom 6 at 50,132 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24929, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 6 at 50,132 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24929, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'
