@@ -1114,6 +1114,14 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                         let tier = fract(u * 3.4 + 0.2 * v);
                         zz = cz + 1.0 * r * (1.0 - u) - 0.12 * r * tier;
                         nn = normalize(vec3<f32>(q / max(qd, 1e-4) * (0.7 + 1.2 * smoothstep(0.35, 1.0, tier)), 1.0));
+                        // Team C (team A's review, 12-04: firs were left as
+                        // today's dark stars): each bough a ridge, so one
+                        // flank faces the sun and the other is in shade,
+                        // the same star as its outline (`er` above).
+                        let ang = atan2(q.y, q.x);
+                        let ph = (9.0 + floor(3.0 * v)) * ang + v * 20.0 + 1.3 * floor(u * 3.4);
+                        let tang = vec2<f32>(-q.y, q.x) / max(qd, 1e-4);
+                        nn = normalize(nn + vec3<f32>(tang * cos(ph) * 0.75 * smoothstep(0.1, 0.4, u), 0.0));
                     } else {
                         let dome = sqrt(max(1.0 - u * u, 0.0));
                         zz = cz + flat * cr * dome;
@@ -1155,26 +1163,37 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     // with a dark seam round it, a size by the tree (a
                     // fir's needles finer), shown once a cluster is some 4
                     // pixels across. A cap smooth.
-                    let lsz = select(0.07 * r + 0.35, 0.045 * r + 0.25, form == 1u || form == 11u);
-                    let zfade = smoothstep(3.0, 7.0, P.zoom * lsz) * select(1.0, 0.15, form == 6u || form == 12u) * select(1.0, 0.0, form == 9u);
+                    // Each tree its own leaf size (team A's review: one size
+                    // evenly packed read as bubble wrap).
+                    let lsz = select(0.07 * r + 0.35, 0.045 * r + 0.25, form == 1u || form == 11u) * (0.8 + 0.45 * hash2(vec2<f32>(v * 19.0, 4.0)));
+                    // Shown from some 5 pixels a cluster (from 3 they
+                    // speckled on the lit side at zoom 6).
+                    let zfade = smoothstep(5.0, 10.0, P.zoom * lsz) * select(1.0, 0.15, form == 6u || form == 12u) * select(1.0, 0.0, form == 9u);
                     var seam = 0.0;
                     var ltone = 0.5;
+                    // Two scales (team A's review): lumps of a branch's
+                    // leaves some three clusters across, the clusters on
+                    // them; each a dome, holes where none reaches, deeper
+                    // between the lumps.
+                    let bsz = 3.2 * lsz;
+                    let bfade = smoothstep(4.0, 9.0, P.zoom * bsz) * select(1.0, 0.0, form == 9u || form == 6u || form == 12u || form == 1u);
+                    if (bfade > 0.0) {
+                        let lb = leaf_cells(p / bsz, v * 71.0 + 3.0);
+                        let rb = 0.6 + 0.35 * lb.w;
+                        let ub = min(length(lb.xy) / rb, 1.0);
+                        let hb = sqrt(1.0 - ub * ub);
+                        nrm = normalize(nrm + vec3<f32>(lb.xy / rb, 0.0) * 0.6 * bfade);
+                        seam = (1.0 - smoothstep(0.0, 0.5, hb)) * 0.7 * bfade;
+                        ltone = lb.w;
+                    }
                     if (zfade > 0.0) {
-                        // Each cluster a dome of its own size; where no
-                        // cluster reaches, a hole into the crown's shade
-                        // (a gap, never a drawn seam line: a seam round
-                        // every cluster read as a turtle's shell). A
-                        // second, finer set for the leaves on them.
                         let lc = leaf_cells(p / lsz, v * 37.0 + f32(form));
                         let rc = 0.5 + 0.4 * lc.w;
                         let u1 = min(length(lc.xy) / rc, 1.0);
                         let h1 = sqrt(1.0 - u1 * u1);
-                        let lc2 = leaf_cells(p / (0.45 * lsz), v * 53.0 + 11.0);
-                        let u2 = min(length(lc2.xy) / (0.55 + 0.3 * lc2.w), 1.0);
-                        let nl = lc.xy / rc * 0.9 + lc2.xy / (0.55 + 0.3 * lc2.w) * 0.35;
-                        nrm = normalize(nrm + vec3<f32>(nl, 0.0) * 0.8 * zfade);
-                        seam = (1.0 - smoothstep(0.0, 0.45, h1)) * 0.8 * zfade + 0.15 * u2 * u2 * zfade;
-                        ltone = lc.w;
+                        nrm = normalize(nrm + vec3<f32>(lc.xy / rc, 0.0) * 0.55 * zfade);
+                        seam = max(seam, (1.0 - smoothstep(0.0, 0.45, h1)) * 0.45 * zfade);
+                        ltone = mix(ltone, lc.w, 0.4);
                         // The crown's edge in whole clusters: past the
                         // last, the ground (a clump's round rim read as a
                         // ball's).
@@ -1197,7 +1216,10 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     // the crown's own shade; no shadow of another tree
                     // lies on a crown (the owner 12-04 17:29Z).
                     var sun = 1.0;
-                    if (nc >= 2u && form != 1u) {
+                    // Only where a clump is some 15 pixels across or more:
+                    // below, it can't be told from the whole crown's shade.
+                    let sgate = smoothstep(10.0, 18.0, P.zoom * r * 0.3);
+                    if (nc >= 2u && form != 1u && sgate > 0.0) {
                         for (var k2 = 0u; k2 <= nc; k2++) {
                             if (k2 == topk) { continue; }
                             let cq = cls[k2];
@@ -1207,7 +1229,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                             let bq = dot(q3, d3);
                             if (bq >= 0.0) { continue; }
                             let m2 = dot(q3, q3) - bq * bq;
-                            sun *= 1.0 - 0.8 * (1.0 - smoothstep(0.45, 1.0, m2));
+                            sun *= 1.0 - 0.8 * sgate * (1.0 - smoothstep(0.45, 1.0, m2));
                         }
                     }
                     let lit = max(dot(nrm, l), 0.0) * sun;
@@ -1227,13 +1249,13 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     // so the shade is blue-green, never a darker copy of
                     // the lit green, and the sunlit leaves a touch yellow.
                     let shade = cols[0] * vec3<f32>(0.86, 1.0, 1.16);
-                    let litc = cols[1] * vec3<f32>(1.06, 1.03, 0.86);
+                    let litc = cols[1] * vec3<f32>(1.03, 1.02, 0.93) * 1.04;
                     col = mix(shade, litc, k) * (0.5 + 0.5 * sky) * tone * ctone * (0.92 + 0.16 * ltone) * (1.0 - 0.3 * crev) * (1.0 - 0.45 * seam);
                     // 5. Light through the leaves: the thin rims of the
                     // clusters on the side away from the sun glow a
                     // little yellow-green where the sun reaches them.
                     let back = max(dot(normalize(nrm.xy + vec2<f32>(1e-4)), away), 0.0) * (1.0 - nrm.z) * sun;
-                    col += cols[1] * vec3<f32>(0.32, 0.4, 0.06) * back * (1.0 - seam) * select(select(1.0, 0.2, form == 1u || form == 11u), 0.0, form == 6u || form == 12u);
+                    col += cols[1] * vec3<f32>(0.2, 0.24, 0.1) * back * (1.0 - seam) * select(select(1.0, 0.2, form == 1u || form == 11u), 0.0, form == 6u || form == 12u);
                     // The green, from yellowish to bluish: mostly the
                     // grove's (a slow noise of the place: a wood's trees of
                     // a kind share a cast), a little the tree's own.
@@ -1245,7 +1267,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     // twenty darker and redder (a copper-leaved one).
                     if (form == 0u || form == 2u || form == 3u || form == 8u || form == 10u) {
                         let odd = hash2(vec2<f32>(tr.x * 0.37 + 3.0, tr.y * 0.53 + v));
-                        if (odd < 0.085) { col *= vec3<f32>(1.22, 1.12, 0.72); }
+                        if (odd < 0.085) { col *= vec3<f32>(1.15, 1.1, 0.86); }
                         else if (odd > 0.95) { col *= vec3<f32>(1.05, 0.8, 0.82); }
                     }
                     if (form == 2u) {
