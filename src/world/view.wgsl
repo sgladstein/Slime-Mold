@@ -4370,6 +4370,9 @@ fn sky_tile(gid: vec3<u32>, wid: vec3<u32>, li: u32) -> vec2<u32> {
         }
         if (sky_on) { damp = clamp(plant_moist(ix, iy), 0.0, 1.0); }
         crowd[q] = pack4x8unorm(vec4<f32>(sh, min(gem * 0.5, 1.0), tr, damp));
+        // The water's depth in the upper half: a tile has at most 256 whole
+        // cells (16 x 16 at fine 1, 9 x 9 at fine 2; `sky_cells`), so this
+        // ends by word 511 of `crowd`'s 576 (Look review of #1162).
         crowd[256u + q] = bitcast<u32>(water_cell(ix, iy));
     }
     workgroupBarrier();
