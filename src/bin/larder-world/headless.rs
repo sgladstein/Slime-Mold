@@ -440,11 +440,14 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         })
         .collect();
     let mut drain_at: Option<f32> = std::env::var("LARDER_DRAIN").ok().and_then(|v| v.parse().ok());
-    // SCRATCH (smell deep dive 12-04): `LARDER_CLEAR=T:IDX:HOLD:ARM` clears crystal IDX
-    // (-1: the most covered one not the most covered overall... -1 most covered, -2 second)
-    // by bursts each frame for HOLD s from T, then prints its cover each second for 150 s.
+    // `LARDER_CLEAR=T:C:HOLD` (Enemy, 2026-12-04, the smell-return test,
+    // `Reports/smell-return-2026-12-04/`): from game second T, crystal C
+    // (-1 the most covered then, -2 the next) is cleared by a killing burst
+    // each frame for HOLD s, as a squad camped on it would; then its covered
+    // cells, the walkers near it and whether the slime holds it are printed
+    // each second (`clear t=`), and the film ends 150 s after.
     let clear_env: Vec<String> = std::env::var("LARDER_CLEAR").unwrap_or_default().split(':').map(|x| x.to_string()).collect();
-    let mut clear: Option<(f32, i32, f32, String)> = (clear_env.len() == 4).then(|| (clear_env[0].parse().unwrap(), clear_env[1].parse().unwrap(), clear_env[2].parse().unwrap(), clear_env[3].clone()));
+    let mut clear: Option<(f32, i32, f32)> = (clear_env.len() >= 3).then(|| (clear_env[0].parse().unwrap_or(0.0), clear_env[1].parse().unwrap_or(-1), clear_env[2].parse().unwrap_or(30.0)));
     let mut clear_last = -1i64;
     // `LARDER_FORCE=WHAT@T;..` (Look and interface, 2026-11-24, to film
     // the first-sight hints, `hints.rs`): at game second T, `stand` (the
@@ -690,7 +693,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                 }
                 forces.retain(|f| now < f.1);
             }
-            if let Some((ct, idx, hold, arm)) = clear.as_mut() {
+            if let Some((ct, idx, hold)) = clear.as_mut() {
                 let g = app.game.as_mut().unwrap();
                 let now = g.time();
                 if now >= *ct {
@@ -705,21 +708,22 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     let c = *idx as usize;
                     let (at, _) = cs[c];
                     let r = g.world.crystal_r(c) + 3.0 * g.world.scale();
+                    // A burst's place and reach are in dish cells. A squad
+                    // camped on it would guard it, which holds a lost
+                    // crystal's quiet at its start (`Ceiling::lost_for`).
                     if now < *ct + *hold {
-                        let o = g.world.burst(&slime_mould::mould::squad::Burst { at: (at.0 / g.world.scale(), at.1 / g.world.scale()), r: r / g.world.scale(), kill: true, ..Default::default() }, &Default::default()); if now.fract() < 0.05 { println!("clear burst {:?}", o); }
-                    }
-                    if !arm.contains("late") || now >= *ct + *hold {
-                        use std::sync::atomic::Ordering::Relaxed;
-                        if arm.contains("nofar") { slime_mould::mould::larder_world::ABL_SKIP_FAR.store(c as i32, Relaxed); }
-                        if arm.contains("fakeheld") { slime_mould::mould::larder_world::ABL_FAKE_HELD.store(c as i32, Relaxed); }
-                        if arm.contains("nospeck") { g.world.s.roam_share = 0.0; }
+                        if let Some(t) = g.ceiling.lost_for.get_mut(c).filter(|t| **t > 0.0) {
+                            *t = 0.0;
+                        }
+                        g.world.burst(&slime_mould::mould::squad::Burst { at: (at.0 / g.world.scale(), at.1 / g.world.scale()), r: r / g.world.scale(), kill: true, ..Default::default() }, &Default::default());
                     }
                     let sec = now.floor() as i64;
                     if sec != clear_last {
                         clear_last = sec;
                         let near = g.world.walkers_in(at, r + 20.0 * g.world.scale());
                         let held = g.ceiling.holding.get(c).copied().unwrap_or(false);
-                        println!("clear t={:.0} since={:.0} cover={} near={} held={} mould={} arm={}", now, now - *ct - *hold, cov[c], near, held as u8, g.mould, arm);
+                        let lost = g.ceiling.lost_for.get(c).copied().unwrap_or(-1.0);
+                        println!("clear t={:.0} since={:.0} cover={} near={} held={} lost={:.0} mould={}", now, now - *ct - *hold, cov[c], near, held as u8, lost, g.mould);
                         if now > *ct + *hold + 150.0 { std::process::exit(0); }
                     }
                 }

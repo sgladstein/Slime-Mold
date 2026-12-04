@@ -213,6 +213,12 @@ pub struct Ceiling {
     /// `CEILING_GUARD_HOLD`.
     #[serde(default)]
     pub guard_for: Vec<f64>,
+    /// The game seconds since the slime last let each crystal go and a
+    /// soldier last stood in gun range of it, or -1 where it never has (landed off it, or
+    /// holds it): a lost crystal's far smell comes back over
+    /// `Rules::far_quiet` + `far_ramp` (`far_gain`, 2026-12-04).
+    #[serde(default)]
+    pub lost_for: Vec<f64>,
     /// The charge the slime holds now.
     pub held: f64,
     /// The crystals it holds now.
@@ -241,6 +247,35 @@ pub struct Ceiling {
 /// (`crystal_eat=0.02` at `spring=8.4e-6` on planet 2) was about a fifth.
 pub const SPRING_DRINKERS: f64 = 0.2;
 
+/// **A lost crystal's far smell, 0 to 1** (2026-12-04, the owner's pick:
+/// `Rules::far_quiet` 20 s silent, then `far_ramp` 40 s up to full in a
+/// straight line), `lost_for` game seconds after the slime let it go and
+/// the squad left it (-1: never, or held again; full). The GPU leans each walker down the far
+/// smell x the gain of the crystal its patch of ground is nearest
+/// (engine.wgsl `far_gain`), and while it is 0 the specks pass the
+/// crystal by (`roam_pick`).
+///
+/// Why a ramp and not a dimmer smell: a walker's drift down the far smell
+/// is linear in its weight (a lean of w x the distance its sensor saves,
+/// the same at any range), so a remnant that comes back in t0 seconds at
+/// full comes back in about quiet + sqrt(2 x ramp x t0) on the ramp; the
+/// crystal's own scent reaches out only with the log of its strength
+/// (3.3 fine cells a factor e), so dimming that moves its edge a few cells
+/// (`Reports/smell-return-2026-12-04/`).
+pub fn far_gain(lost_for: f64, quiet: f32, ramp: f32) -> f32 {
+    if lost_for < 0.0 {
+        return 1.0;
+    }
+    let t = lost_for as f32 - quiet.max(0.0);
+    if t < 0.0 {
+        0.0
+    } else if ramp <= 0.0 {
+        1.0
+    } else {
+        (t / ramp).min(1.0)
+    }
+}
+
 impl<W: World> Game<W> {
     /// Once a game second, after `check_broken`: the slime's birth ceiling
     /// from the crystals it holds, and its upkeep over it
@@ -258,14 +293,16 @@ impl<W: World> Game<W> {
         // range of the rim, or a building of the squad's on it
         // (`CEILING_HELD_SLIME`).
         let sc = self.s();
-        let guarded: Vec<bool> = crystals
+        // A soldier in gun range of its rim (`manned`), or a building on it.
+        let manned: Vec<bool> = crystals
             .iter()
             .enumerate()
             .map(|(j, &(c, _))| {
                 let cr = self.world.crystal_r(j);
-                self.buildings.iter().any(|b| b.alive && b.crystal == Some(j)) || self.soldiers.iter().any(|s| s.alive && (s.x - c.0).hypot(s.y - c.1) <= cr + self.gun_range(s.squad as usize) * sc)
+                self.soldiers.iter().any(|s| s.alive && (s.x - c.0).hypot(s.y - c.1) <= cr + self.gun_range(s.squad as usize) * sc)
             })
             .collect();
+        let guarded: Vec<bool> = manned.iter().enumerate().map(|(j, &m)| m || self.buildings.iter().any(|b| b.alive && b.crystal == Some(j))).collect();
         let (slots, mould, living) = (self.world.slots(), self.mould, self.world.living());
         let first = self.ceiling.start == 0;
         let sealed: Vec<bool> = (0..covered.len()).map(|j| self.sealed(j)).collect();
@@ -279,6 +316,7 @@ impl<W: World> Game<W> {
         }
         c.cover.resize(covered.len(), 0.0);
         c.holding.resize(covered.len(), false);
+        c.lost_for.resize(covered.len(), -1.0);
         c.guarded.clone_from(&guarded);
         c.guard_for.resize(guarded.len(), 0.0);
         for (t, &g) in c.guard_for.iter_mut().zip(&guarded) {
@@ -315,7 +353,26 @@ impl<W: World> Game<W> {
             }
             // The endless mode's nests are its sources, held whether the
             // slime sits on them or is out on a wave (`Game::sealed`).
+            let was = *hold;
             *hold = n > 0.0 && (cov >= need || sealed[j]);
+            // A crystal let go starts its far smell's quiet (`far_gain`),
+            // and the quiet counts from when the squad's soldiers leave it
+            // (none in gun range of it): the owner clears a crystal and
+            // moves on (12-04 16:32Z), and a quiet that ran out while he
+            // stood there would bring the slime back as he left. Not a
+            // building: a pump would keep its crystal silent for the whole
+            // planet, and the slime's raids on pumps with it (the review
+            // of 12-04). One taken back is no longer lost.
+            if let Some(t) = c.lost_for.get_mut(j) {
+                let lost = *t >= 0.0 || (was && !first);
+                *t = if *hold || !lost {
+                    -1.0
+                } else if (was && !first) || manned.get(j).copied().unwrap_or(false) {
+                    0.0
+                } else {
+                    *t + 1.0
+                };
+            }
             if *hold {
                 let (now, full) = (charge.get(j).copied().unwrap_or(0.0), c.full.get(j).copied().unwrap_or(0.0));
                 held += now.min(full).max(0.0);
@@ -413,12 +470,11 @@ impl<W: World> Game<W> {
         // The scent and the specks read which crystals it holds (engine.wgsl
         // `pile_dim`, `roam_pick`): one it does not hold smells full and
         // draws specks (`World::set_held`, 12-01).
-        {
-            let mut h = c.holding.clone();
-            let f = super::ABL_FAKE_HELD.load(std::sync::atomic::Ordering::Relaxed);
-            if f >= 0 && (f as usize) < h.len() { h[f as usize] = true; }
-            self.world.set_held(&h);
-        }
+        self.world.set_held(&c.holding);
+        // A crystal it lost smells again slowly (`Rules::far_quiet`,
+        // `far_ramp`; engine.wgsl `far_gain`, `roam_pick`).
+        let gain: Vec<f32> = c.lost_for.iter().map(|&t| far_gain(t, r.far_quiet, r.far_ramp)).collect();
+        self.world.set_far_gain(&gain);
         // A broken slime starves on its own rule (`check_broken`), which
         // saves and gives back the upkeep it found.
         if self.broken.is_some() {
@@ -427,5 +483,28 @@ impl<W: World> Game<W> {
         let over = if c.spring > 0.0 { 0.0 } else { ((mould as f64 / ceil.max(1.0) - 1.0) / CEILING_OVER).clamp(0.0, 1.0) };
         c.factor = 1.0 + (r.ceiling_upkeep - 1.0).max(0.0) * over as f32;
         self.world.set_upkeep(c.upkeep * c.factor * march);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::far_gain;
+
+    /// **A lost crystal smells again slowly** (2026-12-04, the owner's
+    /// pick): silent for the quiet, then up in a straight line to full;
+    /// never lost, full; with no quiet and no ramp, full at once.
+    #[test]
+    fn a_lost_crystal_smells_again_slowly() {
+        let g = |t: f64| far_gain(t, 20.0, 40.0);
+        assert_eq!(g(-1.0), 1.0, "never lost");
+        assert_eq!(g(0.0), 0.0);
+        assert_eq!(g(19.0), 0.0, "silent through the quiet");
+        assert_eq!(g(20.0), 0.0);
+        assert_eq!(g(40.0), 0.5, "half way up the ramp");
+        assert_eq!(g(60.0), 1.0);
+        assert_eq!(g(600.0), 1.0);
+        assert_eq!(far_gain(0.0, 0.0, 0.0), 1.0, "off: full at once");
+        assert_eq!(far_gain(5.0, 10.0, 0.0), 0.0, "a quiet with no ramp");
+        assert_eq!(far_gain(10.0, 10.0, 0.0), 1.0);
     }
 }

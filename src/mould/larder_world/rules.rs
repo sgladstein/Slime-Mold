@@ -823,6 +823,30 @@ pub struct Rules {
     /// 3" sets 3.
     #[serde(default)]
     pub spring_from: f32,
+    /// **A lost crystal smells again slowly** (2026-12-04, the owner's
+    /// pick on the thread "Slime retakes cleared crystals"): the game
+    /// seconds after the slime lets a crystal go and the squad leaves it
+    /// (`Ceiling::lost_for`) that its far smell stays silent and the specks pass it by, then the
+    /// seconds its far smell takes to come back to full, in a straight
+    /// line (`ceiling::far_gain`; engine.wgsl `far_gain`). 0 and 0 keep
+    /// the rule before it: full at once.
+    ///
+    /// Why: the owner, 12-04 16:32Z, "I clear a crystal move on they are
+    /// immediately back. Adds a lot of clean up work to the end." Part two
+    /// (12-01) made a crystal the slime does not hold the far smell's
+    /// source the moment it is let go, so on his 16:05 planet 1 the
+    /// slime's remnant (4-10% of its peak, 7:58 to 10:25) took back 13
+    /// crystals, three within 10 s. With the far smell off one crystal,
+    /// a 5% remnant's first 30 cells came back in 18-53 s against 5 s
+    /// (`Reports/smell-return-2026-12-04/`). He picked 20 s silent and 40 s
+    /// to full ("Both of these are too strong. I just want the smell
+    /// decreased or it needs to ramp back up", 17:22Z): a drift time
+    /// linear in the far smell's weight puts the first walkers back at
+    /// about quiet + sqrt(2 x ramp x 5 s) = 40 s.
+    #[serde(default = "far_quiet_default")]
+    pub far_quiet: f32,
+    #[serde(default = "far_ramp_default")]
+    pub far_ramp: f32,
     /// The run planet this is, 1 the landing world (`Run::rules`); 0
     /// outside a run (free play, the gun range, the censuses).
     #[serde(default)]
@@ -977,6 +1001,19 @@ pub const CEILING_KEEP: f32 = 8.0;
 
 fn ceiling_keep_default() -> f32 {
     CEILING_KEEP
+}
+
+/// `Rules::far_quiet`'s default (the owner's pick, 2026-12-04 18:06Z).
+pub const FAR_QUIET: f32 = 20.0;
+/// `Rules::far_ramp`'s default (the same pick).
+pub const FAR_RAMP: f32 = 40.0;
+
+fn far_quiet_default() -> f32 {
+    FAR_QUIET
+}
+
+fn far_ramp_default() -> f32 {
+    FAR_RAMP
 }
 
 /// `Rules::trunk`'s default: a dish cell of room round a trunk.
@@ -1588,6 +1625,8 @@ impl Rules {
             "ceiling_share" => &mut self.ceiling_share,
             "ceiling_keep" => &mut self.ceiling_keep,
             "spring_from" => &mut self.spring_from,
+            "far_quiet" => &mut self.far_quiet,
+            "far_ramp" => &mut self.far_ramp,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -1744,6 +1783,8 @@ impl Default for Rules {
             ceiling_share: 0.0,
             ceiling_keep: ceiling_keep_default(),
             spring_from: 0.0,
+            far_quiet: far_quiet_default(),
+            far_ramp: far_ramp_default(),
             planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,

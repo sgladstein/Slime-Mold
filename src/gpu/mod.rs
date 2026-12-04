@@ -2162,6 +2162,10 @@ pub struct Engine {
     /// The walkers the condensed strikers held at the last `condense`
     /// (`World::mass` adds them back).
     pub striker_held: u32,
+    /// Each far smell block's source crystal + 1 (0 none or no crystal;
+    /// `World::set_far_field`, 2026-12-04), sent in the top byte of its
+    /// word (`write_food_field`; engine.wgsl `food_src`).
+    pub food_src: Vec<u8>,
     /// A fort mask is written and marks some block (`write_fort`,
     /// 2026-11-18): only then is the fort's flag sent (Params word 888),
     /// so with no fort a walker reads no word for it.
@@ -2551,6 +2555,7 @@ impl Engine {
             heart: None,
             strikers: None,
             striker_held: 0,
+            food_src: Vec::new(),
             forted: false,
             mind_until: mind_until(&d),
             clouded: false,
@@ -4510,12 +4515,32 @@ impl Engine {
     }
 
     /// Writes the mirror dish's far smell (`BigDish::food_field`, S2)
-    /// after the units' walking distance, one word a block as that.
+    /// after the units' walking distance, one word a block as that, with
+    /// its source crystal + 1 in the top byte (`food_src`, 2026-12-04;
+    /// engine.wgsl `food_dist` reads the low 24 bits).
     pub fn write_food_field(&self) {
         let b = crate::mould::big::RAID_BLOCK;
         let nb = self.dish.w.div_ceil(b) * self.dish.h.div_ceil(b);
         let at = self.dense_at + 4 * (DENSE_HEAD + self.n as usize + nb) as u64;
-        self.queue.write_buffer(&self.news, at, &u32_bytes(&block_words(&self.dish.food_field, self.dish.w, self.dish.h)));
+        let mut words = block_words(&self.dish.food_field, self.dish.w, self.dish.h);
+        if self.food_src.len() >= words.len() {
+            for (v, &s) in words.iter_mut().zip(&self.food_src) {
+                if *v != 0 {
+                    *v = (*v & 0x00FF_FFFF) | (s as u32) << 24;
+                }
+            }
+        }
+        self.queue.write_buffer(&self.news, at, &u32_bytes(&words));
+    }
+
+    /// Each crystal's far smell gain (`World::set_far_gain`, 2026-12-04):
+    /// word 11 of its pile (engine.wgsl `Pile::quiet`) is 1 - gain, so a
+    /// pile never written (0) smells in full.
+    pub fn set_far_gain(&self, gain: &[f32]) {
+        for (p, &g) in gain.iter().enumerate().take(self.npiles as usize) {
+            let q = (1.0 - g).clamp(0.0, 1.0);
+            self.queue.write_buffer(&self.piles, ((p * PILE_WORDS + 11) * 4) as u64, &q.to_le_bytes());
+        }
     }
 
     /// **Writes a lure's field** (engine.wgsl's `lure_dist`; 2026-11-18,

@@ -1,8 +1,9 @@
 #!/bin/bash
-# usage: arms.sh SCEN ; runs 5 arms two at a time
-S=/tmp/claude-0/-home-claude/60a55688-e6ee-57e3-8406-baa79e1be567/scratchpad
+# usage: arms.sh SCEN ; runs the ablation arms two at a time. Needs scratch commit 69dda886
+# (its LARDER_CLEAR took a fourth field, the arm; main's takes T:C:HOLD only).
+S=${S:-/tmp/smell-return}
 export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json
-cd /home/claude/Slime-Mold
+cd "$(git rev-parse --show-toplevel)"
 scen=$1
 run() {
   arm=$1

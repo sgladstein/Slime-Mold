@@ -3,6 +3,30 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## A lost crystal smells again slowly (2026-12-04, the thread "Slime retakes cleared crystals")
+
+Scott (16:32Z): the slime is back on a crystal as soon as he clears it, and
+the end drags. Cause: part two (#1040) made a lost crystal the far smell's
+source at once, and the far smell is what calls a remnant back (its drift
+is linear in the weight; the scent's reach is only logarithmic). His card
+(18:06Z): silent 20 s, then up to full over 40 s. Built on branch
+`claude/project-thread-tdy3p2`: `Ceiling::lost_for` (seconds since the
+slime let a crystal go, held at 0 while the squad guards it), `ceiling::
+far_gain`, `Rules::far_quiet` 20 / `far_ramp` 40 (0 and 0: as before).
+`far_sources` labels each source crystal + 1; `raids::far_field_for` reads
+each block's source off the finished field (big.rs stays frozen) and packs
+it in the top byte; `World::set_far_field` / `set_far_gain` (GPU only:
+`Engine::food_src`, pile word 11 `Pile::quiet`). engine.wgsl: the far lean
+x `far_gain(here)`; specks don't descend toward, land on or pick
+(`roam_pick`) a crystal at gain 0. The 3% break and the scent unchanged.
+Tests `the_far_smell_knows_each_blocks_crystal`,
+`a_lost_crystal_smells_again_slowly`,
+`a_lost_crystal_stays_quiet_until_the_squad_has_left_it_a_while`, GPU
+`a_crystal_in_its_quiet_draws_no_slime`. Clearing test
+(`LARDER_CLEAR=T:C:HOLD`, headless): `Reports/smell-return-2026-12-04/`.
+Next: his play; a sub-agent's maths review and behaviour brainstorm is in
+the thread.
+
 ## The slime runs downhill (2026-12-04, the thread "Make slime run downhill")
 
 Scott's card (07:00Z): real height changes play. Built on the height field

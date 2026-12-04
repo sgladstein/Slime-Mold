@@ -6001,6 +6001,67 @@ fn an_unguarded_crystal_stays_held_while_the_slime_spreads_thin_over_it() {
     assert!(!g.ceiling.holding[1], "a crystal it left is let go: {:?}", g.ceiling.cover);
 }
 
+/// **A lost crystal's far smell waits for the squad to leave**
+/// (`Ceiling::lost_for`, `ceiling::far_gain`, 2026-12-04, the owner's pick
+/// of 20 s silent and 40 s to full): a crystal the squad takes from the
+/// slime stays silent while a soldier guards it and 20 s after he leaves,
+/// is at half 40 s after, full at 60 s, and full again at once when the
+/// slime takes it back. A crystal it never lost is full throughout.
+#[test]
+fn a_lost_crystal_stays_quiet_until_the_squad_has_left_it_a_while() {
+    let d = race_world(3, 1, 1_000);
+    let n = World::crystals(&d).len();
+    assert!(n >= 2, "a race world with crystals: {n}");
+    let mut g = Game::new(Covers { d, cover: vec![500; n], held: Vec::new() }, Rules { ceiling: 1.0, ..Rules::default() }, 3);
+    g.soldiers.iter_mut().for_each(|s| s.alive = false);
+    g.mould = 20_000;
+    g.time_ceiling();
+    let gain = |g: &Game<Covers>, j: usize| ceiling::far_gain(g.ceiling.lost_for[j], g.rules.far_quiet, g.rules.far_ramp);
+    assert!(g.ceiling.lost_for.iter().all(|&t| t < 0.0), "nothing lost at the landing");
+    // A soldier stands guard on crystal 0 with the slime thin on it.
+    let (c, _) = World::crystals(&g.world.d)[0];
+    let r = World::crystal_r(&g.world.d, 0);
+    g.soldiers[0].alive = true;
+    (g.soldiers[0].x, g.soldiers[0].y) = (c.0 + r, c.1);
+    g.world.cover[0] = 30;
+    while g.ceiling.holding[0] {
+        g.time_ceiling();
+    }
+    assert_eq!(g.ceiling.lost_for[0], 0.0, "lost: its quiet starts");
+    for _ in 0..40 {
+        g.time_ceiling();
+    }
+    assert_eq!(gain(&g, 0), 0.0, "silent while he guards it: {}", g.ceiling.lost_for[0]);
+    g.soldiers[0].alive = false;
+    g.world.cover[0] = 0;
+    for _ in 0..20 {
+        g.time_ceiling();
+    }
+    assert_eq!(gain(&g, 0), 0.0, "and 20 s after he left");
+    for _ in 0..20 {
+        g.time_ceiling();
+    }
+    assert!((gain(&g, 0) - 0.5).abs() < 1e-6, "half at 40 s: {}", gain(&g, 0));
+    for _ in 0..20 {
+        g.time_ceiling();
+    }
+    assert_eq!(gain(&g, 0), 1.0, "full at 60 s");
+    assert_eq!(gain(&g, 1), 1.0, "one it never lost is full throughout");
+    // Lost again and taken back before the quiet ends: full at once.
+    g.soldiers[0].alive = true;
+    g.world.cover[0] = 30;
+    g.ceiling.holding[0] = true;
+    while g.ceiling.holding[0] {
+        g.time_ceiling();
+    }
+    g.soldiers[0].alive = false;
+    g.world.cover[0] = 500;
+    while !g.ceiling.holding[0] {
+        g.time_ceiling();
+    }
+    assert_eq!(gain(&g, 0), 1.0, "taken back: full");
+}
+
 /// **A big slime takes a free crystal its threads cross**
 /// (`CEILING_UNGUARDED_MOST`, 2026-12-01, the behaviour plan's part two):
 /// at 60,000 walkers the share of the slime it once needed was 300 cells
