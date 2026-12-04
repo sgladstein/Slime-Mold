@@ -38,6 +38,11 @@ pub const REPAIR_NEAR: f32 = 2.0;
 /// two passing by doesn't stop the work.
 pub const REPAIR_SLIME: u32 = 3;
 
+/// Game seconds between reads of a whole wall's wear while it is kept
+/// mended (`Game::repair_turn`): one read of its rows on the GPU, so a
+/// kept wall notices a raid's bites within this long, never every step.
+pub const KEEP_LOOK: f32 = 2.0;
+
 /// Seconds a building takes to repair itself from nothing to whole (a wall
 /// per `WALL_RAISE_LEN` of its length; `Game::repair_secs`). Owner
 /// 2026-11-28 22:10Z: repair was "WAY too fast" with soldiers stacking on
@@ -239,7 +244,8 @@ impl<W: World> Game<W> {
         (bd.touching == 0 && !self.held(b)).then(|| share * self.repair_secs(b))
     }
 
-    /// Building `b` was told to repair itself and is not whole yet.
+    /// Building `b` is kept mended (`Cmd::Repair`): it mends whenever it
+    /// is hurt and the slime has left it, until pressed off.
     pub fn repairing(&self, b: usize) -> bool {
         self.fixing.get(b).copied().unwrap_or(false)
     }
@@ -252,17 +258,20 @@ impl<W: World> Game<W> {
         if r > 0.0 { self.rules.build.repair * self.raise_secs(b) / r } else { 0.0 }
     }
 
-    /// **Tell building `b` to repair itself, or stop** (`Cmd::Repair`).
-    /// Only a standing hurt one starts (a wall's wear is read first).
+    /// **Tell building `b` to keep itself mended, or stop** (`Cmd::Repair`).
+    /// Any standing building but the beacon starts, hurt or whole, slime
+    /// at it or not (owner 2026-12-04 16:32Z: "I have to keep going back
+    /// over and over to hope that slime isn't close enough and I can
+    /// click the button"). Until then only a hurt one with no slime near
+    /// could be told, and the order ended once it was whole, so it had to
+    /// be given again after every raid. The work itself still waits while
+    /// slime is at it (`held`, `mend`) and is still paid as it goes.
     pub(super) fn set_repair(&mut self, b: usize, on: bool) -> bool {
-        if !self.buildings.get(b).is_some_and(|bd| bd.up()) {
+        if !self.buildings.get(b).is_some_and(|bd| bd.up() && bd.kind != Kind::Beacon) {
             return false;
         }
         if on {
             self.wall_check(b);
-            if !self.hurt(b) {
-                return false;
-            }
         }
         if self.fixing.len() <= b {
             self.fixing.resize(b + 1, false);
@@ -271,20 +280,34 @@ impl<W: World> Game<W> {
         true
     }
 
-    /// Every building told to repair mends `dt` of its pace (`mend`), and
-    /// stops once whole or gone.
+    /// Every building kept mended mends `dt` of its pace (`mend`) while
+    /// hurt, and stays told once whole, so it mends again after the next
+    /// raid (owner 2026-12-04); the order ends only when it is gone or
+    /// pressed off. A whole kept wall has its wear read again every
+    /// `KEEP_LOOK` s (its wear is in the world's cells, `wall_check`), not
+    /// every step.
     pub(super) fn repair_turn(&mut self, dt: f32) {
+        let now = self.world.ticks();
+        let look = (KEEP_LOOK * self.rules.tps as f32) as u64;
         for b in 0..self.fixing.len() {
             if !self.fixing[b] {
                 continue;
             }
-            if self.buildings[b].up() {
-                self.mend(b, dt);
-            }
-            if !self.buildings[b].up() || !self.hurt(b) {
+            if !self.buildings[b].up() {
                 self.fixing[b] = false;
                 if let Some(m) = self.mending.get_mut(b) {
                     *m = 0.0;
+                }
+                continue;
+            }
+            if self.hurt(b) {
+                self.mend(b, dt);
+            } else {
+                if let Some(m) = self.mending.get_mut(b) {
+                    *m = 0.0;
+                }
+                if matches!(self.buildings[b].kind, Kind::Wall { .. }) && now.saturating_sub(self.worn_at.get(b).copied().unwrap_or(0)) >= look {
+                    self.wall_check(b);
                 }
             }
         }
@@ -399,7 +422,7 @@ impl<W: World> Game<W> {
     /// evicts walkers there). Paid at its price's share as it lands.
     fn mend_wall_turn(&mut self, b: usize, dt: f32) {
         let (need, whole, placed) = self.wall_need(b);
-        if whole <= 0.0 || placed <= 0.0 || self.held(b) {
+        if whole <= 0.0 || placed <= 0.0 || need <= 0.0 || self.held(b) {
             return;
         }
         if self.mending.len() <= b {

@@ -471,7 +471,9 @@ pub struct Game<W: World> {
     pub mending: Vec<f32>,
     /// Buildings told to repair themselves (`Cmd::Repair`, owner
     /// 2026-11-28 22:10Z: "just being a building option and no soldier is
-    /// required"); by building, cleared once whole.
+    /// required"); by building. Kept on once whole, so it mends again
+    /// after the next raid (owner 2026-12-04); cleared when it is gone or
+    /// pressed off.
     #[serde(default)]
     pub fixing: Vec<bool>,
     /// Walls hardening (`Game::start_harden`, owner 2026-11-30 17:26Z:

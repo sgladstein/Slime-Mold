@@ -2594,8 +2594,21 @@ mod tests {
         assert!(took >= half - 0.2 && took <= half + REPAIR_CALM + 0.5, "half of {REPAIR_SECS} s, crowd or none: {took} s");
         assert!((g.repaired - owed).abs() < 0.05 * owed, "paid about its lost share: {} of {owed}", g.repaired);
         g.step();
-        assert!(!g.repairing(0), "then it stops");
-        assert!(!g.apply(Cmd::Repair(0, true)), "a whole one has nothing to repair");
+        // Kept mended (owner 2026-12-04): the order stays on once whole,
+        // costs nothing while whole, and mends the next bite by itself.
+        assert!(g.repairing(0), "kept mended once whole");
+        let paid = g.repaired;
+        for _ in 0..g.rules.tps {
+            g.step();
+        }
+        assert_eq!(g.repaired, paid, "nothing paid while whole");
+        g.buildings[0].hp = 0.9 * max;
+        for _ in 0..(g.rules.tps * 4) {
+            g.step();
+        }
+        assert_eq!(g.buildings[0].hp, max, "the next bite mends without a new order");
+        assert!(g.apply(Cmd::Repair(0, false)) && !g.repairing(0), "pressed off, it stops");
+        assert!(g.apply(Cmd::Repair(0, true)), "a whole one can be kept mended too");
         assert_eq!(Cmd::parse(&Cmd::Repair(3, true).to_line()), Some(Cmd::Repair(3, true)));
         assert_eq!(Cmd::parse(&Cmd::Repair(3, false).to_line()), Some(Cmd::Repair(3, false)));
         // Refit: no design, nothing to take.

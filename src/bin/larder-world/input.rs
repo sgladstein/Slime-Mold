@@ -332,11 +332,17 @@ impl App {
                 let price = g.repair_price(b);
                 if g.apply(Cmd::Repair(b as u32, on)) {
                     let g = self.game.as_ref().unwrap();
-                    if on {
+                    // Kept mended from now on (owner 2026-12-04): it may
+                    // be whole, or have slime at it and wait.
+                    if on && !g.hurt(b) {
+                        self.hud.alert(&format!("Keeping the {what} mended: it mends itself after each raid"), Some(bd.at), theme::GOOD);
+                    } else if on && g.held(b) {
+                        self.hud.alert(&format!("The {what} will mend once the slime leaves it, about {price:.0} food"), Some(bd.at), theme::GOOD);
+                    } else if on {
                         let health = health_line(g, b);
-                        self.hud.alert(&format!("Repairing the {what}: {health}, about {price:.0} food as it mends"), Some(bd.at), theme::GOOD);
+                        self.hud.alert(&format!("Repairing the {what}: {health}, about {price:.0} food as it mends; it stays on after"), Some(bd.at), theme::GOOD);
                     } else {
-                        self.hud.alert(&format!("Stopped repairing the {what}"), Some(bd.at), theme::TEXT);
+                        self.hud.alert(&format!("Stopped keeping the {what} mended"), Some(bd.at), theme::TEXT);
                     }
                 }
             }

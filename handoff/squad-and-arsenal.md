@@ -138,6 +138,18 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
   seams drew the next level). Doors: Scott rejected the round-8 per-level
   gates ("Total overhall"); round 9 on the hardened-wall page sketches
   three new directions (gatehouse, shutter, open gap with posts) to pick.
+- 2026-12-04 (thread "Make building repair less annoying", branch
+  `claude/project-thread-5qbswu`): Repair is now "keep mended". The card's
+  button works any time on any standing building but the beacon (it was
+  greyed while slime was near, so Scott had to come back and time the
+  click); the work still waits for the calm (`held`) and is paid as it
+  goes, and `Game::fixing` stays on once whole (`repair_turn`; a kept
+  whole wall re-reads its wear every `KEEP_LOOK` 2 s). Card to Scott with
+  options (queue only / keep mended / repair post / repair under fire),
+  keep mended recommended and built; doc
+  https://claude.ai/artifact/L5mSkqwwxbioRKjmQT2L1W. Not built: a
+  "keep all mended" key (Alt+R in the doc; R is taken by attack-move and
+  mines), the bot doesn't order repairs.
 - 2026-11-30 (thread "Stop repairing walls under slime"): repair and
   Harden wait while slime is on or within `REPAIR_NEAR` of a building
   (`Game::slime_near`/`held` in `raising.rs`); Harden runs over the wall's
