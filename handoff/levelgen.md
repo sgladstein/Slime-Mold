@@ -41,6 +41,25 @@ history with links to every report.
   - `examples/soldiercap` and `move_tests.rs` (`MOVE=planet8`) measure the
     map cache at 6x.
 
+## Planet review, 2026-12-03
+
+- The owner asked for planets that look better and differ more
+  ([report and page](../Reports/planet-review-2026-12-03/README.md), PR #1155).
+  Every run plays the same biome order, seeds of a biome look alike, and the
+  ground is flat. His pick of what to build first was asked on a card in the
+  review's thread; check it before starting the next part.
+- **Each planet its own light** (the recommended first pick, built while the
+  card was open): `view.wgsl`'s `planet_sun`, `planet_sky`, `planet_rise` by
+  the map's flora, rock's long shadow and the caves' light worked out by the
+  whole workgroup at `prep`'s start (`sky_tile`) into `mcell`'s fourth word,
+  read with the material (`mat_at`, `under_sky`) in `shaded`, rock tops in
+  the caves through `cave_rock`. The first build cost the 1070 0.8 to 1.2 ms
+  a frame at 4K; this layout (12-04) is the cut, timed by Engine. `View::set_plants`
+  turns it on (`sky`), so the view's own tests keep the old white sun.
+- **Next, if he picks it:** the biome rolled per star-map planet from banded
+  pools with no repeats (bends his 11-14 set order). The map-shape mock-up
+  (crater, islands, canyon) is a patch in the report's `raw/`.
+
 ## Waiting on the owner
 
 - **Fen moat or rock rims**: a blind A/B, with the key in

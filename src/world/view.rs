@@ -141,7 +141,7 @@ impl SlimeLook {
     }
 }
 
-const PARAMS_BYTES: usize = 464;
+const PARAMS_BYTES: usize = 480;
 /// Cells round the shown ones that the look's samples reach: the slope
 /// (1.5), the cast shadow (up to 1.8 toward the light) and the bilinear
 /// blend (1) all fit in 4.
@@ -570,6 +570,10 @@ pub struct View {
     /// The streaming body's veins (`set_veins`, 11-28), 0 off.
     veins: f32,
     flora: u32,
+    /// The planet's own light (`set_plants` turns it on with the map's
+    /// flora; view.wgsl's `planet_sun`, 2026-12-03). Off, the one white sun
+    /// of before, which the view's own tests draw with.
+    sky: bool,
     ripe_at: u32,
     lag: u32,
     lean: u32,
@@ -772,6 +776,7 @@ impl View {
             streak: 0.0,
             veins: 0.0,
             flora: 0,
+            sky: false,
             ripe_at: 0,
             lag: 0,
             lean: 0,
@@ -843,7 +848,8 @@ impl View {
     /// most its own size in cells, plus the margin (`MARGIN` each side).
     /// Cell heights hold three grids: the whole height, the mould's own
     /// (`film_th` in the shader) and the bare ground's colour (`ground_est`;
-    /// 11-14).
+    /// 11-14). Cell materials keep the planet's light in their fourth word
+    /// (`sky_tile`, 2026-12-04).
     fn cell_buffers(dev: &wgpu::Device, screen: (u32, u32)) -> (wgpu::Buffer, wgpu::Buffer, wgpu::Buffer) {
         let n = (screen.0 + 2 * MARGIN + 2) as u64 * (screen.1 + 2 * MARGIN + 2) as u64;
         (storage(dev, "cell heights", n * 12), storage(dev, "cell materials", n * 16), storage(dev, "cell terrain", n * 4))
@@ -1185,9 +1191,10 @@ impl View {
     /// soil and the slime, fire's heat as glowing flame, the char as burnt
     /// ground. `None` hides them.
     /// `flora` is the map's (`map::Items::flora`): which forms its plants
-    /// take up close.
+    /// take up close, and the planet's own light (`sky`), which this turns on.
     pub fn set_plants(&mut self, news: Option<(&wgpu::Buffer, &wgpu::Buffer)>, at: u32, flora: u32) {
         self.flora = flora;
+        self.sky = true;
         match news {
             Some((n, s)) => {
                 if !self.news_on && self.dense_at == 0 {
@@ -1647,6 +1654,10 @@ impl View {
         // `lump_thin`: how thin its members may stand (`LumpBody::thin`).
         // `lump_roll`: how far each one has turned over (`LumpBody::roll`).
         for v in self.lump_tell.into_iter().chain(self.lump_lift).chain(self.lump_radius).chain(self.lump_bury).chain(self.lump_dir_x).chain(self.lump_dir_y).chain(self.lump_thin).chain(self.lump_roll) {
+            b.extend(v.to_le_bytes());
+        }
+        // `sky`: the planet's own light (`set_plants`); three spare words.
+        for v in [self.sky as u32, 0, 0, 0] {
             b.extend(v.to_le_bytes());
         }
         debug_assert_eq!(b.len(), PARAMS_BYTES);

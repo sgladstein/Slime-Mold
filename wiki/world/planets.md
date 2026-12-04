@@ -2,7 +2,7 @@
 title: Planets (the roguelike run's levels)
 kind: design
 status: open
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - Reports/larder-maps-2026-11-11.md
   - Reports/levelgen-2026-11-14/README.md
@@ -64,7 +64,7 @@ Each level of the roguelike run is a generated planet (`mould::levelgen`): `leve
 ## Open
 
 - Twists shown before landing; rare rescue planets (base ruins, stranded soldiers) with the run thread's rescue goal.
-- Variety and looks (review 2026-12-03): every run plays the same biome order, seeds of a biome look alike with one layout, and the ground is flat; mock-ups of each planet's own light, lit caves and map shapes, ideas ranked, the owner's pick asked ([report](../../Reports/planet-review-2026-12-03/README.md)).
+- Variety and looks (review 2026-12-03): every run plays the same biome order, seeds of a biome look alike with one layout, and the ground is flat; mock-ups of each planet's own light, lit caves and map shapes, ideas ranked, the owner's pick asked ([report](../../Reports/planet-review-2026-12-03/README.md)). Built while it is open: each planet its own light and the caves lit by their crystals, trail and gunfire (`planet_sun`, `sky_tile`; [art direction](../looks/art-direction.md), *C*). Polish of what is there (12-04, the owner's ask): water deepening from the shore with a surface, rock as stone plates, groves of trees and lone boulders, mocked up and ranked (water first; [report](../../Reports/planet-review-2026-12-03/README.md), *Polish*).
 - The owner's play.
 
 ## Sources

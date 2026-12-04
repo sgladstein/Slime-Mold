@@ -47,6 +47,71 @@ the cloud: looks only, no GPU timing.
   planet in ground the engine already plays. Big rock areas (the canyon's
   walls) read as one flat grey.
 
+## Polish what is there (2026-12-04)
+
+The owner (12-04 01:46Z): "These are all good ideas and I want to keep
+them, but half my request was to improve the look of what we already have
+(water, River, rock) and small adds like trees, etc. explore in this
+direction too." Up close on all eight planets (`map=planet:D:1`, at=2):
+water is a flat dark fill with no surface or depth from the shore, and the
+valley river's deep middle draws as a hard-edged black block (the deep
+cells' square outline, blurred over one cell; also on main before the
+light); rock is a smooth grey slab with a few cracks; plants are an even
+carpet of dots, and nothing breaks up the ground.
+
+Mock-ups (`raw/planet-polish-mock-view.patch` on the light branch's
+`view.wgsl`, `raw/film_polish.sh`, pairs in `polish/`): water deepening
+from every shore (the share of water on rings 1.5, 3 and 5.5 cells round,
+and the deep cells' own wide blur) with the planet's sky in slow swells and
+wind ripples; rock as Voronoi plates about 4 cells across with a rough
+two-octave relief and cracks only in places, and pebbles in the 1.6 cells
+outside its edge; groves of trees (by biome) and lone boulders placed by a
+hash on open plain ground, each with a shadow down the planet's sun. Tried
+and changed on the way: plates 1.6 and 3 cells across read as cobblestone
+paving; trees scattered evenly read as confetti, so they come in groves;
+the sky's swell on deep water lifted the fen's pools out of their dark
+middle, so it fades with depth.
+
+Order recommended: water (fixes a flaw on every wet planet; depth worked
+out per fine cell in `prep`), rock (rock pixels only), then trees and
+boulders as map things from the planet generator (the slime flows over
+them, fire burns trees, later cover). Not mocked: flowers, reeds and lily
+pads, cacti and bones, fallen logs, glowing cave fungi, driftwood. A moving
+river current would bend "nothing drawn only", so it is left out. The
+owner's pick is asked on a card.
+
+## Built: each planet its own light (2026-12-03, while the pick was open)
+
+The first half of the recommended pick, on by default (`view.wgsl`
+`planet_sun`, `planet_sky`, `planet_rise`, `sky_tile`, `cave_rock`; turned on
+by `View::set_plants`, so the view's tests keep the old white sun). Each
+biome's sun and sky colours are divided by their luma, so the value order
+holds; on the slime the light's hue is taken out. Rock's long shadow
+(16 terrain reads 0.85 cells apart toward the sun) and, in the caves, the
+crystals' light by charge and the trail's glow (4 trail reads) are worked
+out a whole cell at a time by the whole workgroup at `prep`'s start
+(`sky_tile`: the rays split across threads, the crystals near the tile
+listed once), then bilinear into each fine cell's material word
+(`mcell`'s unused fourth), so `shaded` gets the light with the material's
+own four reads. The first build kept the words in a second plane of
+`tcell`, worked out by one thread in four deep in `prep` and read again in
+`shaded`: 0.8 to 1.2 ms a frame at 4K on the 1070 (12-04), half in each
+pass, and a cheaper ray changed nothing measurable, so the cost was where
+the work sat; the rewrite draws the same pictures (mean difference under
+0.07 of a level, `raw/film_light_check4.sh`). Left out from the mock-up: the slime's own long shadow (it needs
+heights `prep` is still writing, so a pass of its own), and a lamp round the
+squad in the caves. The look review of #1158 (12-04) tuned three things,
+re-filmed on the after side (`raw/film_light_after2.sh`): cave rock to 0.30
+(at 0.16 it vanished into the floor), the trail glow from seven taps to the
+one under the cell (a halo wider than the slime, near the trail the owner
+turned down on 11-29), and softer barrens and valley suns with the slime's
+hue fully kept (the orange sun pulled the hardpan toward the slime). Before and after, the same game each side:
+`built/` (stills at zoom 6 and 12, `raw/film_light_stills.sh`,
+`raw/light_pairs.py`; clips at zoom 6 and 12, `raw/film_light_clips.sh`,
+`raw/light_clips.py`). A greedy squad is lost in the caves by 9 s, before the
+landing card goes, so the clips use the idle squad from 12 s. The
+rewrite's 1070 cost is being timed by the Engine lane.
+
 ## Ideas
 
 Ranked on the page: (1) each planet its own light with lit caves, and the
