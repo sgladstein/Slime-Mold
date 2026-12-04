@@ -1,0 +1,158 @@
+﻿# perf-1070 planet light, PR #1158 v2: base 9773d99b9 (merge-base) vs PR 675b0d3d2; bench=20 mode=squads screen=3840x2004 centre=squad,6 detail=50 passes=8 viewpasses=30; 3 runs per build per planet, interleaved, solo under holds; medians of 3 (ms)
+
+== run=1:11 hand=idle
+frame-line frame p50         base     16.83 pr     17.99 diff      1.16
+frame-line step p50          base       0.5 pr      0.51 diff      0.01
+frame-line prepare p50       base      0.54 pr      0.54 diff         0
+frame-line record p50        base      0.14 pr      0.15 diff      0.01
+frame-line GPU tail p50      base     15.63 pr     16.78 diff      1.15
+view total                   base     13.85 pr    14.976 diff     1.126
+view base                    base     9.634 pr    10.139 diff     0.505
+view marks                   base     0.059 pr     0.059 diff         0
+view compose                 base     0.665 pr     0.671 diff     0.006
+view specks                  base     0.093 pr     0.093 diff         0
+view prep                    base     3.383 pr     4.008 diff     0.625
+view drain                   base     0.004 pr     0.005 diff     0.001
+step-passes total            base     3.174 pr     3.198 diff     0.024
+pass smell                   base      0.01 pr      0.01 diff         0
+pass sense                   base     0.799 pr     0.801 diff     0.002
+pass walk                    base     0.129 pr     0.129 diff         0
+pass walls                   base     0.034 pr     0.034 diff         0
+pass fate                    base     0.071 pr     0.071 diff         0
+pass fly                     base     0.047 pr     0.047 diff         0
+pass alight                  base     0.024 pr     0.023 diff    -0.001
+pass eat                     base     0.012 pr     0.012 diff         0
+pass pilesum                 base     0.042 pr     0.041 diff    -0.001
+pass flow                    base     0.006 pr     0.006 diff         0
+pass ngesum                  base     0.133 pr     0.135 diff     0.002
+pass nspread                 base     0.111 pr     0.111 diff         0
+pass nab                     base     0.112 pr     0.112 diff         0
+pass nhgainr                 base     0.259 pr     0.263 diff     0.004
+pass life                    base     0.123 pr     0.125 diff     0.002
+pass capclear                base     0.004 pr     0.004 diff         0
+pass capcount                base     0.035 pr     0.036 diff     0.001
+pass breed                   base     0.058 pr     0.059 diff     0.001
+pass born                    base     0.026 pr     0.026 diff         0
+pass trail                   base      0.51 pr     0.534 diff     0.024
+pass scent                   base     0.302 pr     0.299 diff    -0.003
+pass plant                   base     0.117 pr     0.116 diff    -0.001
+pass pcopy                   base     0.049 pr      0.05 diff     0.001
+pass units                   base     0.017 pr     0.017 diff         0
+pass harvest                 base     0.004 pr     0.004 diff         0
+pass draw                    base     0.137 pr     0.132 diff    -0.005
+pass shots                   base         0 pr         0 diff         0
+pass strike                  base         0 pr         0 diff         0
+pass cut                     base         0 pr         0 diff         0
+pass shout                   base         0 pr         0 diff         0
+frames with a step           base       300 pr       300 diff         0
+
+== run=1:12 hand=idle
+frame-line frame p50         base     19.88 pr     20.67 diff      0.79
+frame-line step p50          base      0.54 pr      0.54 diff         0
+frame-line prepare p50       base       0.5 pr      0.49 diff     -0.01
+frame-line record p50        base      0.15 pr      0.15 diff         0
+frame-line GPU tail p50      base     18.68 pr      19.5 diff      0.82
+view total                   base     16.09 pr    16.895 diff     0.805
+view base                    base    11.318 pr    11.912 diff     0.594
+view marks                   base     0.066 pr     0.066 diff         0
+view compose                 base     0.655 pr     0.664 diff     0.009
+view specks                  base     0.114 pr     0.114 diff         0
+view prep                    base     3.933 pr     4.136 diff     0.203
+view drain                   base     0.005 pr     0.005 diff         0
+step-passes total            base     5.451 pr     5.453 diff     0.002
+pass smell                   base     0.008 pr     0.008 diff         0
+pass sense                   base     1.368 pr     1.367 diff    -0.001
+pass walk                    base      0.23 pr     0.231 diff     0.001
+pass walls                   base     0.044 pr     0.044 diff         0
+pass fate                    base     0.241 pr     0.242 diff     0.001
+pass fly                     base     0.095 pr     0.095 diff         0
+pass alight                  base     0.051 pr     0.051 diff         0
+pass eat                     base     0.013 pr     0.013 diff         0
+pass pilesum                 base     0.043 pr     0.043 diff         0
+pass flow                    base     0.007 pr     0.007 diff         0
+pass ngesum                  base     0.229 pr     0.227 diff    -0.002
+pass nspread                 base     0.188 pr     0.188 diff         0
+pass nab                     base      0.19 pr      0.19 diff         0
+pass nhgainr                 base     0.394 pr     0.393 diff    -0.001
+pass life                    base     0.221 pr     0.219 diff    -0.002
+pass capclear                base     0.004 pr     0.004 diff         0
+pass capcount                base     0.068 pr     0.069 diff     0.001
+pass breed                   base     0.159 pr     0.158 diff    -0.001
+pass born                    base     0.055 pr     0.054 diff    -0.001
+pass trail                   base     0.842 pr     0.842 diff         0
+pass scent                   base     0.507 pr     0.509 diff     0.002
+pass plant                   base     0.207 pr     0.206 diff    -0.001
+pass pcopy                   base     0.074 pr     0.074 diff         0
+pass units                   base     0.011 pr     0.011 diff         0
+pass harvest                 base     0.004 pr     0.004 diff         0
+pass draw                    base     0.201 pr     0.204 diff     0.003
+frames with a step           base       300 pr       300 diff         0
+
+== run=11:10 hand=idle
+frame-line frame p50         base     17.33 pr     18.33 diff         1
+frame-line step p50          base      0.49 pr      0.49 diff         0
+frame-line prepare p50       base      0.56 pr      0.57 diff      0.01
+frame-line record p50        base      0.15 pr      0.15 diff         0
+frame-line GPU tail p50      base     16.16 pr     17.12 diff      0.96
+view total                   base     14.01 pr     14.95 diff      0.94
+view base                    base     9.694 pr    10.216 diff     0.522
+view marks                   base     0.056 pr     0.057 diff     0.001
+view compose                 base      0.65 pr     0.653 diff     0.003
+view specks                  base       0.1 pr     0.098 diff    -0.002
+view prep                    base     3.511 pr     3.925 diff     0.414
+view drain                   base     0.004 pr     0.004 diff         0
+step-passes total            base      3.22 pr     3.263 diff     0.043
+pass smell                   base     0.016 pr     0.016 diff         0
+pass sense                   base     0.754 pr     0.757 diff     0.003
+pass walk                    base     0.147 pr     0.147 diff         0
+pass walls                   base     0.034 pr     0.034 diff         0
+pass fate                    base     0.077 pr     0.076 diff    -0.001
+pass fly                     base     0.046 pr     0.048 diff     0.002
+pass alight                  base     0.026 pr     0.026 diff         0
+pass eat                     base     0.011 pr      0.01 diff    -0.001
+pass pilesum                 base     0.036 pr     0.037 diff     0.001
+pass flow                    base     0.006 pr     0.006 diff         0
+pass ngesum                  base     0.139 pr     0.141 diff     0.002
+pass nspread                 base     0.116 pr     0.117 diff     0.001
+pass nab                     base     0.118 pr     0.118 diff         0
+pass nhgainr                 base     0.257 pr     0.256 diff    -0.001
+pass life                    base     0.133 pr     0.133 diff         0
+pass capclear                base     0.004 pr     0.004 diff         0
+pass capcount                base     0.037 pr     0.037 diff         0
+pass breed                   base     0.062 pr     0.061 diff    -0.001
+pass born                    base     0.029 pr     0.028 diff    -0.001
+pass trail                   base     0.544 pr     0.572 diff     0.028
+pass scent                   base     0.308 pr     0.306 diff    -0.002
+pass plant                   base      0.12 pr     0.121 diff     0.001
+pass pcopy                   base     0.049 pr      0.05 diff     0.001
+pass units                   base     0.017 pr     0.017 diff         0
+pass harvest                 base     0.003 pr     0.004 diff     0.001
+pass draw                    base     0.136 pr     0.135 diff    -0.001
+pass shots                   base         0 pr         0 diff         0
+pass strike                  base         0 pr         0 diff         0
+pass cut                     base         0 pr         0 diff         0
+pass shout                   base         0 pr         0 diff         0
+frames with a step           base       300 pr       300 diff         0
+
+# game state per run (camera at the start, world detail, t line at the end of the timed window)
+1-11-base-r1 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-pr-r1 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-base-r2 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-pr-r2 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-base-r3 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-pr-r3 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+run=1:11: end t line same in all 6 runs: True; start camera same: True; world detail line same: True
+1-12-base-r1 | view: zoom 6 at 1208,541 | world detail (50%): 50% from 0.0 s | t 20 s: mould 298631, soldiers 4, buildings 0, harvested 0, shots 0, killed 0
+1-12-pr-r1 | view: zoom 6 at 1208,541 | world detail (50%): 50% from 0.0 s | t 20 s: mould 298631, soldiers 4, buildings 0, harvested 0, shots 0, killed 0
+1-12-base-r2 | view: zoom 6 at 1208,541 | world detail (50%): 50% from 0.0 s | t 20 s: mould 298631, soldiers 4, buildings 0, harvested 0, shots 0, killed 0
+1-12-pr-r2 | view: zoom 6 at 1208,541 | world detail (50%): 50% from 0.0 s | t 20 s: mould 298631, soldiers 4, buildings 0, harvested 0, shots 0, killed 0
+1-12-base-r3 | view: zoom 6 at 1208,541 | world detail (50%): 50% from 0.0 s | t 20 s: mould 298631, soldiers 4, buildings 0, harvested 0, shots 0, killed 0
+1-12-pr-r3 | view: zoom 6 at 1208,541 | world detail (50%): 50% from 0.0 s | t 20 s: mould 298631, soldiers 4, buildings 0, harvested 0, shots 0, killed 0
+run=1:12: end t line same in all 6 runs: True; start camera same: True; world detail line same: True
+11-10-base-r1 | view: zoom 6 at 63,457 | world detail (50%): 50% from 0.0 s | t 20 s: mould 167947, soldiers 1, buildings 0, harvested 0, shots 49, killed 124
+11-10-pr-r1 | view: zoom 6 at 63,457 | world detail (50%): 50% from 0.0 s | t 20 s: mould 167947, soldiers 1, buildings 0, harvested 0, shots 49, killed 124
+11-10-base-r2 | view: zoom 6 at 63,457 | world detail (50%): 50% from 0.0 s | t 20 s: mould 167947, soldiers 1, buildings 0, harvested 0, shots 49, killed 124
+11-10-pr-r2 | view: zoom 6 at 63,457 | world detail (50%): 50% from 0.0 s | t 20 s: mould 167947, soldiers 1, buildings 0, harvested 0, shots 49, killed 124
+11-10-base-r3 | view: zoom 6 at 63,457 | world detail (50%): 50% from 0.0 s | t 20 s: mould 167947, soldiers 1, buildings 0, harvested 0, shots 49, killed 124
+11-10-pr-r3 | view: zoom 6 at 63,457 | world detail (50%): 50% from 0.0 s | t 20 s: mould 167947, soldiers 1, buildings 0, harvested 0, shots 49, killed 124
+run=11:10: end t line same in all 6 runs: True; start camera same: True; world detail line same: True
