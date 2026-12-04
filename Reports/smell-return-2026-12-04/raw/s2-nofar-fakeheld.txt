@@ -1,0 +1,214 @@
+  cull t 102.00 s: from 17760 to 1275 walkers, 92.8% gone (asked 95%), from t 100.00 s; ceiling 44484
+clear pick crystal 0 cover 119 r 17.0 at 97,102
+clear burst BurstOut { killed: 279, gassed: 0, flung: 0 }
+clear t=112 since=-30 cover=119 near=604 held=1 mould=1339 arm=nofar-fakeheld
+clear burst BurstOut { killed: 6, gassed: 0, flung: 0 }
+clear t=113 since=-29 cover=0 near=367 held=1 mould=1332 arm=nofar-fakeheld
+clear burst BurstOut { killed: 2, gassed: 0, flung: 0 }
+clear t=114 since=-28 cover=0 near=241 held=1 mould=1234 arm=nofar-fakeheld
+clear burst BurstOut { killed: 3, gassed: 0, flung: 0 }
+clear t=115 since=-27 cover=0 near=191 held=1 mould=1211 arm=nofar-fakeheld
+clear burst BurstOut { killed: 2, gassed: 0, flung: 0 }
+clear t=116 since=-26 cover=0 near=160 held=1 mould=1218 arm=nofar-fakeheld
+clear burst BurstOut { killed: 1, gassed: 0, flung: 0 }
+clear t=117 since=-25 cover=0 near=133 held=1 mould=1225 arm=nofar-fakeheld
+clear burst BurstOut { killed: 6, gassed: 0, flung: 0 }
+clear t=118 since=-24 cover=0 near=48 held=1 mould=1240 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=119 since=-23 cover=0 near=20 held=1 mould=1248 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=120 since=-22 cover=0 near=19 held=1 mould=1257 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=121 since=-21 cover=0 near=19 held=1 mould=1264 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=122 since=-20 cover=0 near=19 held=1 mould=1272 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=123 since=-19 cover=0 near=19 held=1 mould=1280 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=124 since=-18 cover=0 near=18 held=1 mould=1287 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=125 since=-17 cover=0 near=18 held=1 mould=1300 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=126 since=-16 cover=0 near=18 held=1 mould=1309 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=127 since=-15 cover=0 near=18 held=0 mould=1317 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=128 since=-14 cover=0 near=16 held=0 mould=1321 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=129 since=-13 cover=0 near=17 held=0 mould=1329 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=130 since=-12 cover=0 near=26 held=0 mould=1337 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=131 since=-11 cover=0 near=29 held=0 mould=1345 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=132 since=-10 cover=0 near=29 held=0 mould=1354 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=133 since=-9 cover=0 near=32 held=0 mould=1363 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=134 since=-8 cover=0 near=31 held=0 mould=1372 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=135 since=-7 cover=0 near=31 held=0 mould=1380 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=136 since=-6 cover=0 near=34 held=0 mould=1390 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=137 since=-5 cover=0 near=34 held=0 mould=1397 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=138 since=-4 cover=0 near=33 held=0 mould=1407 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=139 since=-3 cover=0 near=30 held=0 mould=1417 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=140 since=-2 cover=0 near=30 held=0 mould=1426 arm=nofar-fakeheld
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=141 since=-1 cover=0 near=30 held=0 mould=1436 arm=nofar-fakeheld
+clear t=142 since=0 cover=0 near=29 held=0 mould=1446 arm=nofar-fakeheld
+clear t=143 since=1 cover=0 near=29 held=0 mould=1458 arm=nofar-fakeheld
+clear t=144 since=2 cover=0 near=28 held=0 mould=1468 arm=nofar-fakeheld
+clear t=145 since=3 cover=0 near=32 held=0 mould=1479 arm=nofar-fakeheld
+clear t=146 since=4 cover=0 near=31 held=0 mould=1488 arm=nofar-fakeheld
+clear t=147 since=5 cover=0 near=29 held=0 mould=1499 arm=nofar-fakeheld
+clear t=148 since=6 cover=0 near=32 held=0 mould=1509 arm=nofar-fakeheld
+clear t=149 since=7 cover=0 near=37 held=0 mould=1518 arm=nofar-fakeheld
+clear t=150 since=8 cover=0 near=37 held=0 mould=1526 arm=nofar-fakeheld
+clear t=151 since=9 cover=0 near=36 held=0 mould=1535 arm=nofar-fakeheld
+clear t=152 since=10 cover=0 near=34 held=0 mould=1544 arm=nofar-fakeheld
+clear t=153 since=11 cover=0 near=52 held=0 mould=1553 arm=nofar-fakeheld
+clear t=154 since=12 cover=4 near=52 held=0 mould=1562 arm=nofar-fakeheld
+clear t=155 since=13 cover=0 near=56 held=0 mould=1571 arm=nofar-fakeheld
+clear t=156 since=14 cover=0 near=52 held=0 mould=1580 arm=nofar-fakeheld
+clear t=157 since=15 cover=7 near=56 held=0 mould=1589 arm=nofar-fakeheld
+clear t=158 since=16 cover=7 near=63 held=0 mould=1598 arm=nofar-fakeheld
+clear t=159 since=17 cover=2 near=66 held=0 mould=1607 arm=nofar-fakeheld
+clear t=160 since=18 cover=13 near=69 held=0 mould=1617 arm=nofar-fakeheld
+clear t=161 since=19 cover=10 near=79 held=0 mould=1626 arm=nofar-fakeheld
+clear t=162 since=20 cover=1 near=81 held=0 mould=1636 arm=nofar-fakeheld
+clear t=163 since=21 cover=0 near=57 held=0 mould=1646 arm=nofar-fakeheld
+clear t=164 since=22 cover=3 near=27 held=0 mould=1655 arm=nofar-fakeheld
+clear t=165 since=23 cover=5 near=21 held=0 mould=1665 arm=nofar-fakeheld
+clear t=166 since=24 cover=1 near=19 held=0 mould=1673 arm=nofar-fakeheld
+clear t=167 since=25 cover=1 near=20 held=0 mould=1676 arm=nofar-fakeheld
+clear t=168 since=26 cover=1 near=22 held=0 mould=1687 arm=nofar-fakeheld
+clear t=169 since=27 cover=6 near=23 held=0 mould=1697 arm=nofar-fakeheld
+clear t=170 since=28 cover=5 near=25 held=0 mould=1707 arm=nofar-fakeheld
+clear t=171 since=29 cover=22 near=26 held=0 mould=1717 arm=nofar-fakeheld
+clear t=172 since=30 cover=1 near=27 held=0 mould=1728 arm=nofar-fakeheld
+clear t=173 since=31 cover=0 near=27 held=0 mould=1737 arm=nofar-fakeheld
+clear t=174 since=32 cover=3 near=27 held=0 mould=1747 arm=nofar-fakeheld
+clear t=175 since=33 cover=5 near=29 held=0 mould=1758 arm=nofar-fakeheld
+clear t=176 since=34 cover=6 near=29 held=0 mould=1768 arm=nofar-fakeheld
+clear t=177 since=35 cover=4 near=28 held=0 mould=1777 arm=nofar-fakeheld
+clear t=178 since=36 cover=6 near=28 held=0 mould=1787 arm=nofar-fakeheld
+clear t=179 since=37 cover=18 near=28 held=0 mould=1792 arm=nofar-fakeheld
+clear t=180 since=38 cover=0 near=28 held=0 mould=1803 arm=nofar-fakeheld
+clear t=181 since=39 cover=0 near=30 held=0 mould=1814 arm=nofar-fakeheld
+clear t=182 since=40 cover=5 near=34 held=0 mould=1824 arm=nofar-fakeheld
+clear t=183 since=41 cover=13 near=33 held=0 mould=1834 arm=nofar-fakeheld
+clear t=184 since=42 cover=6 near=40 held=0 mould=1841 arm=nofar-fakeheld
+clear t=185 since=43 cover=20 near=44 held=0 mould=1845 arm=nofar-fakeheld
+clear t=186 since=44 cover=2 near=48 held=0 mould=1849 arm=nofar-fakeheld
+clear t=187 since=45 cover=2 near=30 held=0 mould=1860 arm=nofar-fakeheld
+clear t=188 since=46 cover=3 near=18 held=0 mould=1865 arm=nofar-fakeheld
+clear t=189 since=47 cover=9 near=22 held=0 mould=1871 arm=nofar-fakeheld
+clear t=190 since=48 cover=2 near=23 held=0 mould=1869 arm=nofar-fakeheld
+clear t=191 since=49 cover=2 near=22 held=0 mould=1880 arm=nofar-fakeheld
+clear t=192 since=50 cover=4 near=32 held=0 mould=1887 arm=nofar-fakeheld
+clear t=193 since=51 cover=7 near=39 held=0 mould=1892 arm=nofar-fakeheld
+clear t=194 since=52 cover=19 near=54 held=0 mould=1889 arm=nofar-fakeheld
+clear t=195 since=53 cover=82 near=105 held=1 mould=1886 arm=nofar-fakeheld
+clear t=196 since=54 cover=96 near=213 held=1 mould=1897 arm=nofar-fakeheld
+clear t=197 since=55 cover=170 near=238 held=1 mould=1904 arm=nofar-fakeheld
+clear t=198 since=56 cover=216 near=267 held=1 mould=1910 arm=nofar-fakeheld
+clear t=199 since=57 cover=187 near=274 held=1 mould=1914 arm=nofar-fakeheld
+clear t=200 since=58 cover=67 near=336 held=1 mould=1925 arm=nofar-fakeheld
+clear t=201 since=59 cover=4 near=381 held=1 mould=1929 arm=nofar-fakeheld
+clear t=202 since=60 cover=10 near=421 held=1 mould=1940 arm=nofar-fakeheld
+clear t=203 since=61 cover=97 near=473 held=1 mould=1950 arm=nofar-fakeheld
+clear t=204 since=62 cover=112 near=507 held=1 mould=1961 arm=nofar-fakeheld
+clear t=205 since=63 cover=66 near=520 held=1 mould=1973 arm=nofar-fakeheld
+clear t=206 since=64 cover=62 near=521 held=1 mould=1984 arm=nofar-fakeheld
+clear t=207 since=65 cover=108 near=534 held=1 mould=1994 arm=nofar-fakeheld
+clear t=208 since=66 cover=106 near=524 held=1 mould=2003 arm=nofar-fakeheld
+clear t=209 since=67 cover=162 near=518 held=1 mould=2016 arm=nofar-fakeheld
+clear t=210 since=68 cover=201 near=521 held=1 mould=2029 arm=nofar-fakeheld
+clear t=211 since=69 cover=200 near=525 held=1 mould=2041 arm=nofar-fakeheld
+clear t=212 since=70 cover=150 near=530 held=1 mould=2053 arm=nofar-fakeheld
+clear t=213 since=71 cover=103 near=523 held=1 mould=2064 arm=nofar-fakeheld
+clear t=214 since=72 cover=79 near=506 held=1 mould=2076 arm=nofar-fakeheld
+clear t=215 since=73 cover=103 near=500 held=1 mould=2088 arm=nofar-fakeheld
+clear t=216 since=74 cover=125 near=506 held=1 mould=2100 arm=nofar-fakeheld
+clear t=217 since=75 cover=121 near=511 held=1 mould=2112 arm=nofar-fakeheld
+clear t=218 since=76 cover=86 near=517 held=1 mould=2122 arm=nofar-fakeheld
+clear t=219 since=77 cover=64 near=509 held=1 mould=2131 arm=nofar-fakeheld
+clear t=220 since=78 cover=52 near=492 held=1 mould=2142 arm=nofar-fakeheld
+clear t=221 since=79 cover=86 near=490 held=1 mould=2154 arm=nofar-fakeheld
+clear t=222 since=80 cover=116 near=495 held=1 mould=2166 arm=nofar-fakeheld
+clear t=223 since=81 cover=107 near=496 held=1 mould=2178 arm=nofar-fakeheld
+clear t=224 since=82 cover=67 near=500 held=1 mould=2186 arm=nofar-fakeheld
+clear t=225 since=83 cover=39 near=497 held=1 mould=2198 arm=nofar-fakeheld
+clear t=226 since=84 cover=36 near=483 held=1 mould=2208 arm=nofar-fakeheld
+clear t=227 since=85 cover=79 near=479 held=1 mould=2221 arm=nofar-fakeheld
+clear t=228 since=86 cover=108 near=485 held=1 mould=2234 arm=nofar-fakeheld
+clear t=229 since=87 cover=104 near=486 held=1 mould=2248 arm=nofar-fakeheld
+clear t=230 since=88 cover=83 near=511 held=1 mould=2260 arm=nofar-fakeheld
+clear t=231 since=89 cover=48 near=505 held=1 mould=2271 arm=nofar-fakeheld
+clear t=232 since=90 cover=38 near=491 held=1 mould=2279 arm=nofar-fakeheld
+clear t=233 since=91 cover=73 near=506 held=1 mould=2290 arm=nofar-fakeheld
+clear t=234 since=92 cover=116 near=525 held=1 mould=2291 arm=nofar-fakeheld
+clear t=235 since=93 cover=114 near=565 held=1 mould=2302 arm=nofar-fakeheld
+clear t=236 since=94 cover=85 near=579 held=1 mould=2316 arm=nofar-fakeheld
+clear t=237 since=95 cover=53 near=570 held=1 mould=2327 arm=nofar-fakeheld
+clear t=238 since=96 cover=48 near=570 held=1 mould=2340 arm=nofar-fakeheld
+clear t=239 since=97 cover=77 near=567 held=1 mould=2348 arm=nofar-fakeheld
+clear t=240 since=98 cover=111 near=577 held=1 mould=2363 arm=nofar-fakeheld
+clear t=241 since=99 cover=104 near=578 held=1 mould=2376 arm=nofar-fakeheld
+clear t=242 since=100 cover=70 near=579 held=1 mould=2388 arm=nofar-fakeheld
+clear t=243 since=101 cover=43 near=575 held=1 mould=2397 arm=nofar-fakeheld
+clear t=244 since=102 cover=34 near=559 held=1 mould=2410 arm=nofar-fakeheld
+clear t=245 since=103 cover=71 near=551 held=1 mould=2425 arm=nofar-fakeheld
+clear t=246 since=104 cover=99 near=557 held=1 mould=2439 arm=nofar-fakeheld
+clear t=247 since=105 cover=100 near=560 held=1 mould=2452 arm=nofar-fakeheld
+clear t=248 since=106 cover=64 near=562 held=1 mould=2466 arm=nofar-fakeheld
+clear t=249 since=107 cover=38 near=561 held=1 mould=2478 arm=nofar-fakeheld
+clear t=250 since=108 cover=29 near=539 held=1 mould=2492 arm=nofar-fakeheld
+clear t=251 since=109 cover=65 near=532 held=1 mould=2506 arm=nofar-fakeheld
+clear t=252 since=110 cover=95 near=545 held=1 mould=2521 arm=nofar-fakeheld
+clear t=253 since=111 cover=87 near=552 held=1 mould=2535 arm=nofar-fakeheld
+clear t=254 since=112 cover=56 near=554 held=1 mould=2545 arm=nofar-fakeheld
+clear t=255 since=113 cover=36 near=545 held=1 mould=2557 arm=nofar-fakeheld
+clear t=256 since=114 cover=31 near=531 held=1 mould=2571 arm=nofar-fakeheld
+clear t=257 since=115 cover=66 near=524 held=1 mould=2583 arm=nofar-fakeheld
+clear t=258 since=116 cover=102 near=542 held=1 mould=2596 arm=nofar-fakeheld
+clear t=259 since=117 cover=94 near=550 held=1 mould=2610 arm=nofar-fakeheld
+clear t=260 since=118 cover=57 near=553 held=1 mould=2620 arm=nofar-fakeheld
+clear t=261 since=119 cover=34 near=557 held=1 mould=2633 arm=nofar-fakeheld
+clear t=262 since=120 cover=40 near=550 held=1 mould=2643 arm=nofar-fakeheld
+clear t=263 since=121 cover=78 near=549 held=1 mould=2657 arm=nofar-fakeheld
+clear t=264 since=122 cover=111 near=558 held=1 mould=2672 arm=nofar-fakeheld
+clear t=265 since=123 cover=103 near=564 held=1 mould=2685 arm=nofar-fakeheld
+clear t=266 since=124 cover=71 near=569 held=1 mould=2700 arm=nofar-fakeheld
+clear t=267 since=125 cover=42 near=567 held=1 mould=2714 arm=nofar-fakeheld
+clear t=268 since=126 cover=35 near=545 held=1 mould=2729 arm=nofar-fakeheld
+clear t=269 since=127 cover=72 near=545 held=1 mould=2744 arm=nofar-fakeheld
+clear t=270 since=128 cover=105 near=541 held=1 mould=2759 arm=nofar-fakeheld
+clear t=271 since=129 cover=103 near=546 held=1 mould=2774 arm=nofar-fakeheld
+clear t=272 since=130 cover=63 near=551 held=1 mould=2786 arm=nofar-fakeheld
+clear t=273 since=131 cover=38 near=554 held=1 mould=2799 arm=nofar-fakeheld
+clear t=274 since=132 cover=33 near=551 held=1 mould=2814 arm=nofar-fakeheld
+clear t=275 since=133 cover=73 near=543 held=1 mould=2829 arm=nofar-fakeheld
+clear t=276 since=134 cover=114 near=553 held=1 mould=2836 arm=nofar-fakeheld
+clear t=277 since=135 cover=112 near=566 held=1 mould=2838 arm=nofar-fakeheld
+clear t=278 since=136 cover=81 near=609 held=1 mould=2842 arm=nofar-fakeheld
+clear t=279 since=137 cover=52 near=603 held=1 mould=2854 arm=nofar-fakeheld
+clear t=280 since=138 cover=49 near=593 held=1 mould=2870 arm=nofar-fakeheld
+clear t=281 since=139 cover=84 near=585 held=1 mould=2884 arm=nofar-fakeheld
+clear t=282 since=140 cover=117 near=593 held=1 mould=2899 arm=nofar-fakeheld
+clear t=283 since=141 cover=112 near=595 held=1 mould=2915 arm=nofar-fakeheld
+clear t=284 since=142 cover=81 near=599 held=1 mould=2931 arm=nofar-fakeheld
+clear t=285 since=143 cover=55 near=592 held=1 mould=2944 arm=nofar-fakeheld
+clear t=286 since=144 cover=44 near=580 held=1 mould=2957 arm=nofar-fakeheld
+clear t=287 since=145 cover=74 near=571 held=1 mould=2972 arm=nofar-fakeheld
+clear t=288 since=146 cover=101 near=581 held=1 mould=2988 arm=nofar-fakeheld
+clear t=289 since=147 cover=93 near=584 held=1 mould=3002 arm=nofar-fakeheld
+clear t=290 since=148 cover=65 near=588 held=1 mould=3019 arm=nofar-fakeheld
+clear t=291 since=149 cover=47 near=586 held=1 mould=3035 arm=nofar-fakeheld
+clear t=292 since=150 cover=31 near=567 held=1 mould=3051 arm=nofar-fakeheld
+clear t=293 since=151 cover=67 near=571 held=1 mould=3066 arm=nofar-fakeheld

@@ -1,0 +1,214 @@
+  cull t 102.00 s: from 17760 to 1275 walkers, 92.8% gone (asked 95%), from t 100.00 s; ceiling 44484
+clear pick crystal 0 cover 119 r 17.0 at 97,102
+clear burst BurstOut { killed: 279, gassed: 0, flung: 0 }
+clear t=112 since=-30 cover=119 near=604 held=1 mould=1339 arm=base
+clear burst BurstOut { killed: 6, gassed: 0, flung: 0 }
+clear t=113 since=-29 cover=0 near=367 held=1 mould=1332 arm=base
+clear burst BurstOut { killed: 2, gassed: 0, flung: 0 }
+clear t=114 since=-28 cover=0 near=241 held=1 mould=1234 arm=base
+clear burst BurstOut { killed: 3, gassed: 0, flung: 0 }
+clear t=115 since=-27 cover=0 near=191 held=1 mould=1211 arm=base
+clear burst BurstOut { killed: 2, gassed: 0, flung: 0 }
+clear t=116 since=-26 cover=0 near=160 held=1 mould=1218 arm=base
+clear burst BurstOut { killed: 1, gassed: 0, flung: 0 }
+clear t=117 since=-25 cover=0 near=133 held=1 mould=1226 arm=base
+clear burst BurstOut { killed: 7, gassed: 0, flung: 0 }
+clear t=118 since=-24 cover=0 near=44 held=1 mould=1233 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=119 since=-23 cover=0 near=20 held=1 mould=1241 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=120 since=-22 cover=0 near=20 held=1 mould=1249 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=121 since=-21 cover=0 near=19 held=1 mould=1257 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=122 since=-20 cover=0 near=19 held=1 mould=1265 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=123 since=-19 cover=0 near=19 held=1 mould=1275 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=124 since=-18 cover=0 near=19 held=1 mould=1283 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=125 since=-17 cover=0 near=20 held=1 mould=1291 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=126 since=-16 cover=0 near=23 held=1 mould=1297 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=127 since=-15 cover=0 near=23 held=0 mould=1306 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=128 since=-14 cover=0 near=23 held=0 mould=1311 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=129 since=-13 cover=0 near=23 held=0 mould=1312 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=130 since=-12 cover=0 near=23 held=0 mould=1322 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=131 since=-11 cover=0 near=23 held=0 mould=1330 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=132 since=-10 cover=0 near=29 held=0 mould=1338 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=133 since=-9 cover=0 near=29 held=0 mould=1346 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=134 since=-8 cover=0 near=31 held=0 mould=1356 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=135 since=-7 cover=0 near=32 held=0 mould=1364 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=136 since=-6 cover=0 near=33 held=0 mould=1373 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=137 since=-5 cover=0 near=33 held=0 mould=1381 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=138 since=-4 cover=0 near=37 held=0 mould=1390 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=139 since=-3 cover=0 near=35 held=0 mould=1398 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=140 since=-2 cover=0 near=34 held=0 mould=1406 arm=base
+clear burst BurstOut { killed: 0, gassed: 0, flung: 0 }
+clear t=141 since=-1 cover=0 near=34 held=0 mould=1414 arm=base
+clear t=142 since=0 cover=0 near=34 held=0 mould=1424 arm=base
+clear t=143 since=1 cover=0 near=36 held=0 mould=1433 arm=base
+clear t=144 since=2 cover=0 near=45 held=0 mould=1443 arm=base
+clear t=145 since=3 cover=7 near=65 held=0 mould=1452 arm=base
+clear t=146 since=4 cover=11 near=82 held=0 mould=1461 arm=base
+clear t=147 since=5 cover=59 near=85 held=1 mould=1470 arm=base
+clear t=148 since=6 cover=34 near=86 held=1 mould=1480 arm=base
+clear t=149 since=7 cover=5 near=87 held=1 mould=1489 arm=base
+clear t=150 since=8 cover=7 near=89 held=1 mould=1498 arm=base
+clear t=151 since=9 cover=32 near=92 held=1 mould=1507 arm=base
+clear t=152 since=10 cover=0 near=106 held=1 mould=1516 arm=base
+clear t=153 since=11 cover=0 near=100 held=1 mould=1525 arm=base
+clear t=154 since=12 cover=7 near=78 held=1 mould=1535 arm=base
+clear t=155 since=13 cover=26 near=70 held=1 mould=1544 arm=base
+clear t=156 since=14 cover=38 near=72 held=1 mould=1554 arm=base
+clear t=157 since=15 cover=12 near=75 held=1 mould=1569 arm=base
+clear t=158 since=16 cover=53 near=79 held=1 mould=1578 arm=base
+clear t=159 since=17 cover=1 near=80 held=1 mould=1584 arm=base
+clear t=160 since=18 cover=3 near=84 held=1 mould=1593 arm=base
+clear t=161 since=19 cover=20 near=86 held=1 mould=1601 arm=base
+clear t=162 since=20 cover=32 near=86 held=1 mould=1611 arm=base
+clear t=163 since=21 cover=29 near=86 held=1 mould=1623 arm=base
+clear t=164 since=22 cover=0 near=88 held=1 mould=1633 arm=base
+clear t=165 since=23 cover=0 near=80 held=1 mould=1643 arm=base
+clear t=166 since=24 cover=4 near=70 held=1 mould=1653 arm=base
+clear t=167 since=25 cover=20 near=67 held=1 mould=1663 arm=base
+clear t=168 since=26 cover=52 near=88 held=1 mould=1673 arm=base
+clear t=169 since=27 cover=17 near=95 held=1 mould=1677 arm=base
+clear t=170 since=28 cover=0 near=109 held=1 mould=1687 arm=base
+clear t=171 since=29 cover=56 near=111 held=1 mould=1696 arm=base
+clear t=172 since=30 cover=23 near=117 held=1 mould=1704 arm=base
+clear t=173 since=31 cover=5 near=111 held=1 mould=1714 arm=base
+clear t=174 since=32 cover=17 near=101 held=1 mould=1724 arm=base
+clear t=175 since=33 cover=25 near=104 held=1 mould=1734 arm=base
+clear t=176 since=34 cover=92 near=107 held=1 mould=1744 arm=base
+clear t=177 since=35 cover=0 near=119 held=1 mould=1754 arm=base
+clear t=178 since=36 cover=6 near=90 held=1 mould=1763 arm=base
+clear t=179 since=37 cover=27 near=80 held=1 mould=1769 arm=base
+clear t=180 since=38 cover=51 near=86 held=1 mould=1779 arm=base
+clear t=181 since=39 cover=17 near=88 held=1 mould=1790 arm=base
+clear t=182 since=40 cover=0 near=88 held=1 mould=1797 arm=base
+clear t=183 since=41 cover=42 near=92 held=1 mould=1806 arm=base
+clear t=184 since=42 cover=15 near=96 held=1 mould=1808 arm=base
+clear t=185 since=43 cover=4 near=95 held=1 mould=1809 arm=base
+clear t=186 since=44 cover=18 near=92 held=1 mould=1814 arm=base
+clear t=187 since=45 cover=28 near=112 held=1 mould=1824 arm=base
+clear t=188 since=46 cover=98 near=140 held=1 mould=1830 arm=base
+clear t=189 since=47 cover=1 near=172 held=1 mould=1838 arm=base
+clear t=190 since=48 cover=8 near=162 held=1 mould=1843 arm=base
+clear t=191 since=49 cover=59 near=182 held=1 mould=1851 arm=base
+clear t=192 since=50 cover=127 near=211 held=1 mould=1857 arm=base
+clear t=193 since=51 cover=132 near=240 held=1 mould=1860 arm=base
+clear t=194 since=52 cover=41 near=286 held=1 mould=1864 arm=base
+clear t=195 since=53 cover=5 near=338 held=1 mould=1880 arm=base
+clear t=196 since=54 cover=15 near=390 held=1 mould=1888 arm=base
+clear t=197 since=55 cover=98 near=429 held=1 mould=1898 arm=base
+clear t=198 since=56 cover=131 near=485 held=1 mould=1906 arm=base
+clear t=199 since=57 cover=99 near=555 held=1 mould=1904 arm=base
+clear t=200 since=58 cover=135 near=636 held=1 mould=1912 arm=base
+clear t=201 since=59 cover=192 near=673 held=1 mould=1923 arm=base
+clear t=202 since=60 cover=228 near=679 held=1 mould=1932 arm=base
+clear t=203 since=61 cover=304 near=686 held=1 mould=1943 arm=base
+clear t=204 since=62 cover=357 near=704 held=1 mould=1953 arm=base
+clear t=205 since=63 cover=340 near=713 held=1 mould=1965 arm=base
+clear t=206 since=64 cover=244 near=729 held=1 mould=1975 arm=base
+clear t=207 since=65 cover=196 near=724 held=1 mould=1984 arm=base
+clear t=208 since=66 cover=205 near=695 held=1 mould=1993 arm=base
+clear t=209 since=67 cover=221 near=682 held=1 mould=1999 arm=base
+clear t=210 since=68 cover=240 near=702 held=1 mould=2010 arm=base
+clear t=211 since=69 cover=238 near=707 held=1 mould=2022 arm=base
+clear t=212 since=70 cover=207 near=719 held=1 mould=2033 arm=base
+clear t=213 since=71 cover=173 near=715 held=1 mould=2041 arm=base
+clear t=214 since=72 cover=168 near=713 held=1 mould=2051 arm=base
+clear t=215 since=73 cover=182 near=717 held=1 mould=2063 arm=base
+clear t=216 since=74 cover=201 near=727 held=1 mould=2073 arm=base
+clear t=217 since=75 cover=197 near=732 held=1 mould=2082 arm=base
+clear t=218 since=76 cover=169 near=736 held=1 mould=2095 arm=base
+clear t=219 since=77 cover=145 near=738 held=1 mould=2104 arm=base
+clear t=220 since=78 cover=131 near=723 held=1 mould=2115 arm=base
+clear t=221 since=79 cover=147 near=720 held=1 mould=2127 arm=base
+clear t=222 since=80 cover=168 near=736 held=1 mould=2138 arm=base
+clear t=223 since=81 cover=164 near=744 held=1 mould=2150 arm=base
+clear t=224 since=82 cover=141 near=754 held=1 mould=2162 arm=base
+clear t=225 since=83 cover=119 near=769 held=1 mould=2172 arm=base
+clear t=226 since=84 cover=115 near=788 held=1 mould=2183 arm=base
+clear t=227 since=85 cover=132 near=788 held=1 mould=2195 arm=base
+clear t=228 since=86 cover=153 near=800 held=1 mould=2207 arm=base
+clear t=229 since=87 cover=148 near=801 held=1 mould=2219 arm=base
+clear t=230 since=88 cover=140 near=863 held=1 mould=2232 arm=base
+clear t=231 since=89 cover=122 near=867 held=1 mould=2237 arm=base
+clear t=232 since=90 cover=121 near=860 held=1 mould=2251 arm=base
+clear t=233 since=91 cover=141 near=862 held=1 mould=2262 arm=base
+clear t=234 since=92 cover=170 near=879 held=1 mould=2261 arm=base
+clear t=235 since=93 cover=169 near=889 held=1 mould=2268 arm=base
+clear t=236 since=94 cover=149 near=904 held=1 mould=2280 arm=base
+clear t=237 since=95 cover=129 near=898 held=1 mould=2293 arm=base
+clear t=238 since=96 cover=128 near=884 held=1 mould=2306 arm=base
+clear t=239 since=97 cover=143 near=884 held=1 mould=2319 arm=base
+clear t=240 since=98 cover=158 near=886 held=1 mould=2333 arm=base
+clear t=241 since=99 cover=159 near=889 held=1 mould=2346 arm=base
+clear t=242 since=100 cover=140 near=892 held=1 mould=2359 arm=base
+clear t=243 since=101 cover=118 near=887 held=1 mould=2372 arm=base
+clear t=244 since=102 cover=117 near=870 held=1 mould=2385 arm=base
+clear t=245 since=103 cover=132 near=857 held=1 mould=2397 arm=base
+clear t=246 since=104 cover=148 near=856 held=1 mould=2410 arm=base
+clear t=247 since=105 cover=146 near=858 held=1 mould=2424 arm=base
+clear t=248 since=106 cover=122 near=862 held=1 mould=2438 arm=base
+clear t=249 since=107 cover=109 near=854 held=1 mould=2452 arm=base
+clear t=250 since=108 cover=99 near=846 held=1 mould=2466 arm=base
+clear t=251 since=109 cover=117 near=836 held=1 mould=2480 arm=base
+clear t=252 since=110 cover=134 near=840 held=1 mould=2495 arm=base
+clear t=253 since=111 cover=136 near=844 held=1 mould=2509 arm=base
+clear t=254 since=112 cover=116 near=847 held=1 mould=2522 arm=base
+clear t=255 since=113 cover=89 near=836 held=1 mould=2536 arm=base
+clear t=256 since=114 cover=91 near=831 held=1 mould=2550 arm=base
+clear t=257 since=115 cover=108 near=817 held=1 mould=2564 arm=base
+clear t=258 since=116 cover=121 near=822 held=1 mould=2579 arm=base
+clear t=259 since=117 cover=127 near=825 held=1 mould=2593 arm=base
+clear t=260 since=118 cover=105 near=826 held=1 mould=2607 arm=base
+clear t=261 since=119 cover=84 near=819 held=1 mould=2621 arm=base
+clear t=262 since=120 cover=81 near=802 held=1 mould=2635 arm=base
+clear t=263 since=121 cover=102 near=798 held=1 mould=2650 arm=base
+clear t=264 since=122 cover=121 near=805 held=1 mould=2665 arm=base
+clear t=265 since=123 cover=122 near=810 held=1 mould=2680 arm=base
+clear t=266 since=124 cover=103 near=811 held=1 mould=2695 arm=base
+clear t=267 since=125 cover=79 near=799 held=1 mould=2710 arm=base
+clear t=268 since=126 cover=77 near=789 held=1 mould=2725 arm=base
+clear t=269 since=127 cover=93 near=782 held=1 mould=2740 arm=base
+clear t=270 since=128 cover=111 near=780 held=1 mould=2756 arm=base
+clear t=271 since=129 cover=112 near=783 held=1 mould=2771 arm=base
+clear t=272 since=130 cover=88 near=785 held=1 mould=2786 arm=base
+clear t=273 since=131 cover=73 near=776 held=1 mould=2801 arm=base
+clear t=274 since=132 cover=71 near=763 held=1 mould=2817 arm=base
+clear t=275 since=133 cover=91 near=759 held=1 mould=2833 arm=base
+clear t=276 since=134 cover=111 near=764 held=1 mould=2849 arm=base
+clear t=277 since=135 cover=117 near=766 held=1 mould=2864 arm=base
+clear t=278 since=136 cover=88 near=768 held=1 mould=2880 arm=base
+clear t=279 since=137 cover=66 near=760 held=1 mould=2897 arm=base
+clear t=280 since=138 cover=66 near=744 held=1 mould=2914 arm=base
+clear t=281 since=139 cover=90 near=734 held=1 mould=2930 arm=base
+clear t=282 since=140 cover=107 near=737 held=1 mould=2946 arm=base
+clear t=283 since=141 cover=111 near=737 held=1 mould=2962 arm=base
+clear t=284 since=142 cover=88 near=739 held=1 mould=2978 arm=base
+clear t=285 since=143 cover=67 near=728 held=1 mould=2994 arm=base
+clear t=286 since=144 cover=66 near=709 held=1 mould=3010 arm=base
+clear t=287 since=145 cover=95 near=698 held=1 mould=3028 arm=base
+clear t=288 since=146 cover=111 near=706 held=1 mould=3045 arm=base
+clear t=289 since=147 cover=115 near=707 held=1 mould=3062 arm=base
+clear t=290 since=148 cover=91 near=711 held=1 mould=3080 arm=base
+clear t=291 since=149 cover=65 near=701 held=1 mould=3097 arm=base
+clear t=292 since=150 cover=66 near=685 held=1 mould=3114 arm=base
+clear t=293 since=151 cover=87 near=677 held=1 mould=3131 arm=base

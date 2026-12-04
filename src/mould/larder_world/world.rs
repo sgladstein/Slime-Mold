@@ -257,6 +257,14 @@ pub trait World {
     /// Sets the far smell's field (`BigDish::food_field`): each block's
     /// walking distance to the nearest untouched crystal.
     fn set_food_field(&mut self, _field: Vec<u32>) {}
+    /// Sets the far smell's field with each block's source: the crystal
+    /// its distance runs to + 1, 0 for a source that is no crystal (a
+    /// pump, a soldier) or none (2026-12-04, `Game::time_food_paths`), so
+    /// the GPU leans each walker by that crystal's gain (`set_far_gain`).
+    /// A world without the gain sets the field alone.
+    fn set_far_field(&mut self, field: Vec<u32>, _src: Vec<u8>) {
+        self.set_food_field(field)
+    }
     /// **The lure's field** (`gpu::Settings::lure_pull`, 2026-11-18, the
     /// Enemy lane): whether the slime reads one, so the game builds it
     /// (`Game::time_lure_paths`). A rule of the GPU engine only (the
@@ -378,6 +386,12 @@ pub trait World {
     /// one it holds is faint (2026-12-01, the behaviour plan's part two). GPU only: a
     /// world without it keeps its `reached` latch.
     fn set_held(&mut self, _held: &[bool]) {}
+    /// Each crystal's far smell gain, 0 to 1 (`ceiling::far_gain`, each
+    /// second, 2026-12-04): one the slime lost lately leans no walker and
+    /// draws no specks while it is 0, then pulls more as it ramps up. GPU
+    /// only (no new CPU twin): a world without it smells every crystal in
+    /// full.
+    fn set_far_gain(&mut self, _gain: &[f32]) {}
     /// Empties crystal `c` at once, as a squad that drained it (a film's
     /// tool, headless `LARDER_DRAIN=T`, 11-21); a world without it does
     /// nothing.

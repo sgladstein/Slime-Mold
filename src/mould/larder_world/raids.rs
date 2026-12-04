@@ -504,6 +504,84 @@ impl Way {
     }
 }
 
+/// **The far smell's field with each block's source** (2026-12-04): the
+/// walking distance to the nearest of `cells` (`big::units_field_for`,
+/// the field as before), each block's distance in its low 24 bits and the
+/// `src` of the source it runs to in its top 8 (`far_unpack`); `u32::MAX`
+/// where none reaches. The source is read off the finished field, not a
+/// search of its own (`big.rs` is frozen until Milestone 2): a source
+/// starts from the open block nearest it within `big::UNITS_REACH`, which
+/// is the block nearest it at 0, and every other block takes the source
+/// of a neighbour the search could have come from (2 straight, 3 a
+/// diagonal with both sides open), nearest first. On a tie either source
+/// is right: both are as near.
+pub(super) fn far_field_for(agar: &[bool], w: usize, h: usize, cells: &[u32], src: &[u8]) -> Vec<u32> {
+    use crate::mould::big::{RAID_BLOCK, UNITS_REACH};
+    let field = crate::mould::big::units_field_for(agar, w, h, cells);
+    if field.is_empty() || w == 0 || h == 0 {
+        return field;
+    }
+    let (bw, bh) = (w.div_ceil(RAID_BLOCK), h.div_ceil(RAID_BLOCK));
+    let mut lab = vec![0u8; field.len()];
+    let r = UNITS_REACH as i64;
+    for (&u, &l) in cells.iter().zip(src) {
+        let (tx, ty) = ((((u & 0xFFFF) as usize).min(w - 1) / RAID_BLOCK) as i64, (((u >> 16) as usize).min(h - 1) / RAID_BLOCK) as i64);
+        let mut best: Option<(i64, usize)> = None;
+        for dy in -r..=r {
+            for dx in -r..=r {
+                let (x, y) = (tx + dx, ty + dy);
+                if x < 0 || y < 0 || x >= bw as i64 || y >= bh as i64 {
+                    continue;
+                }
+                let q = y as usize * bw + x as usize;
+                let d2 = dx * dx + dy * dy;
+                if field[q] == 0 && best.is_none_or(|b| d2 < b.0) {
+                    best = Some((d2, q));
+                }
+            }
+        }
+        if let Some((_, q)) = best {
+            if lab[q] == 0 {
+                lab[q] = l;
+            }
+        }
+    }
+    let mut order: Vec<u32> = (0..field.len() as u32).filter(|&q| field[q as usize] != 0 && field[q as usize] != u32::MAX).collect();
+    order.sort_unstable_by_key(|&q| field[q as usize]);
+    let open = |x: i64, y: i64| x >= 0 && y >= 0 && x < bw as i64 && y < bh as i64 && field[y as usize * bw + x as usize] != u32::MAX;
+    for &q in &order {
+        let q = q as usize;
+        let (x, y) = ((q % bw) as i64, (q / bw) as i64);
+        let d = field[q];
+        let mut got = 0u8;
+        for (dx, dy) in [(-1i64, 0i64), (1, 0), (0, -1), (0, 1), (-1, -1), (1, -1), (-1, 1), (1, 1)] {
+            let diag = dx != 0 && dy != 0;
+            if !open(x + dx, y + dy) || (diag && (!open(x + dx, y) || !open(x, y + dy))) {
+                continue;
+            }
+            let n = (y + dy) as usize * bw + (x + dx) as usize;
+            if field[n].saturating_add(if diag { 3 } else { 2 }) == d {
+                got = lab[n];
+                break;
+            }
+        }
+        lab[q] = got;
+    }
+    field.iter().zip(&lab).map(|(&d, &l)| if d == u32::MAX { d } else { (d & 0x00FF_FFFF) | (l as u32) << 24 }).collect()
+}
+
+/// The far smell's field and each block's source (`far_field_for`) out of
+/// one packed field. A field built before 2026-12-04 (a save's) reads
+/// every block's source as 0: full gain.
+pub(super) fn far_unpack(packed: Vec<u32>) -> (Vec<u32>, Vec<u8>) {
+    if packed.is_empty() {
+        return (packed, Vec::new());
+    }
+    let src = packed.iter().map(|&v| if v == u32::MAX { 0 } else { (v >> 24) as u8 }).collect();
+    let field = packed.into_iter().map(|v| if v == u32::MAX { v } else { v & 0x00FF_FFFF }).collect();
+    (field, src)
+}
+
 /// **The lure's walking distance, round on open ground** (2026-11-18, the
 /// Enemy lane). The raid's search (`big::units_field_for`) steps 2 a block
 /// and 3 a diagonal, so on open ground its distance is an octagon: the
@@ -750,10 +828,14 @@ impl<W: World> Game<W> {
             return;
         }
         if let Some(way) = self.raids.food_way.take() {
-            self.world.set_food_field(way.finish());
+            let (field, src) = far_unpack(way.finish());
+            self.world.set_far_field(field, src);
         }
-        let fresh = self.far_sources();
-        self.raids.food_way = Some(Way::start_units(self.slime_ground(), fresh));
+        let (cells, src) = self.far_sources().into_iter().unzip::<u32, u8, Vec<u32>, Vec<u8>>();
+        self.raids.food_way = Some(match self.slime_ground() {
+            Some((agar, w, h)) => Way::start_with(move || far_field_for(&agar, w, h, &cells, &src)),
+            None => Way::Ready(Vec::new()),
+        });
     }
 
     /// **The far smell leads to free crystals, then to the squad**
@@ -769,25 +851,37 @@ impl<W: World> Game<W> {
     /// and doing nothing is not acceptable"). Without the ceiling (a world
     /// that does not count crystals, or before its first second) the
     /// fresh crystals as before.
-    fn far_sources(&self) -> Vec<u32> {
+    ///
+    /// Each with its crystal + 1 (0 for a pump, a soldier or a world
+    /// without the ceiling), so the GPU leans a walker by the gain of the
+    /// crystal its ground runs to (`far_field_for`, `ceiling::far_gain`,
+    /// 2026-12-04). A crystal in its quiet stays a source, so the walkers
+    /// on its ground read no far smell rather than one to the next
+    /// crystal; but when every free crystal is in its quiet the squad's
+    /// pumps and soldiers are the sources, as when it holds them all, or
+    /// the whole slime would read none ("never idle", 11-30).
+    fn far_sources(&self) -> Vec<(u32, u8)> {
         let crystals = self.world.crystals();
         let c = &self.ceiling;
         if c.holding.len() != crystals.len() || c.full.len() != crystals.len() {
-            return self.world.fresh_crystals();
+            return self.world.fresh_crystals().into_iter().map(|x| (x, 0)).collect();
         }
         let size = self.world.size();
-        let free: Vec<u32> = crystals
+        let free: Vec<(u32, u8)> = crystals
             .iter()
             .zip(c.holding.iter().zip(&c.full))
             .take(crate::mould::big::PANIC_PILES)
-            .filter(|&(&(_, left), (&held, &full))| !held && (full <= 0.0 || left as f64 >= FAR_FREE_LEFT * full))
-            .map(|(&(at, _), _)| super::raid_cell(at, size))
+            .enumerate()
+            .filter(|&(_, (&(_, left), (&held, &full)))| !held && (full <= 0.0 || left as f64 >= FAR_FREE_LEFT * full))
+            .map(|(j, (&(at, _), _))| (super::raid_cell(at, size), j as u8 + 1))
             .collect();
-        if !free.is_empty() {
+        let (quiet, ramp) = (self.rules.far_quiet, self.rules.far_ramp);
+        let calls = |j: usize| c.lost_for.get(j).is_none_or(|&t| super::ceiling::far_gain(t, quiet, ramp) > 0.0);
+        if free.iter().any(|&(_, s)| calls(s as usize - 1)) {
             return free;
         }
-        let pumps = self.buildings.iter().filter(|b| b.up() && b.kind == Kind::Pump).map(|b| super::raid_cell(b.at, size));
-        let soldiers = self.soldiers.iter().filter(|s| s.alive).map(|s| super::raid_cell((s.x, s.y), size));
+        let pumps = self.buildings.iter().filter(|b| b.up() && b.kind == Kind::Pump).map(|b| (super::raid_cell(b.at, size), 0));
+        let soldiers = self.soldiers.iter().filter(|s| s.alive).map(|s| (super::raid_cell((s.x, s.y), size), 0));
         pumps.chain(soldiers).collect()
     }
 
@@ -1194,8 +1288,40 @@ pub fn down_way(field: &[u32], bw: usize, from: (f32, f32), look: f32) -> Option
 
 #[cfg(test)]
 mod tests {
-    use super::{down_way, round_walk, round_walk_from, RaidRules, Raids};
+    use super::{down_way, far_field_for, far_unpack, round_walk, round_walk_from, RaidRules, Raids};
     use crate::mould::big::{raid_field_for, units_field_for, RAID_BLOCK};
+
+    /// **The far smell's field knows each block's crystal** (2026-12-04,
+    /// `far_field_for`): on a map cut by a wall with a gap, with three
+    /// sources (two crystals and a soldier, source 0), the field is the
+    /// units' search's to the block, every block it reaches has the source
+    /// that is nearest it by that search on its own (or one as near), and
+    /// a field built before the sources were kept reads every source as 0.
+    #[test]
+    fn the_far_smell_knows_each_blocks_crystal() {
+        let (w, h) = (96, 48);
+        let agar: Vec<bool> = (0..w * h).map(|i| !((44..50).contains(&(i % w)) && i / w > 10) && !((20..26).contains(&(i / w)) && (60..80).contains(&(i % w)))).collect();
+        let at = |x: u32, y: u32| x | y << 16;
+        let cells = [at(10, 30), at(85, 40), at(70, 5)];
+        let src = [1u8, 2, 0];
+        let (field, lab) = far_unpack(far_field_for(&agar, w, h, &cells, &src));
+        assert_eq!(field, units_field_for(&agar, w, h, &cells), "the same field");
+        let each: Vec<Vec<u32>> = cells.iter().map(|&c| units_field_for(&agar, w, h, &[c])).collect();
+        let mut seen = [0usize; 3];
+        for q in 0..field.len() {
+            if field[q] == u32::MAX {
+                assert_eq!(lab[q], 0, "none reaches block {q}");
+                continue;
+            }
+            let k = src.iter().position(|&s| s == lab[q]).unwrap();
+            assert_eq!(each[k][q], field[q], "block {q}'s source {} is as near as the nearest", lab[q]);
+            seen[k] += 1;
+        }
+        assert!(seen.iter().all(|&n| n > 20), "every source has ground: {seen:?}");
+        let (old, none) = far_unpack(units_field_for(&agar, w, h, &cells));
+        assert_eq!(old, field);
+        assert!(none.iter().all(|&s| s == 0), "an old field: every source 0, full gain");
+    }
 
     /// **A march's way round a wall** (`down_way`, 2026-11-18): on a map
     /// 80 x 40 fine cells cut by a wall down x 40 to 47 with a gap at the

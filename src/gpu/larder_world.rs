@@ -1520,6 +1520,13 @@ impl World for GpuWorld {
         self.e.write_food_field();
     }
 
+    /// The far smell's field with each block's source crystal + 1
+    /// (2026-12-04, `Game::time_food_paths`).
+    fn set_far_field(&mut self, field: Vec<u32>, src: Vec<u8>) {
+        self.e.food_src = src;
+        self.set_food_field(field);
+    }
+
     fn lure_pull(&self) -> bool {
         self.s.lure_pull > 0.0
     }
@@ -1684,6 +1691,12 @@ impl World for GpuWorld {
     /// 0 unknown (the `reached` latch rules, as before 12-01). One word a
     /// crystal a second (14 on planet 2); a dish written over the
     /// engine's (`Engine::inject`) clears them until the next second.
+    /// Word 11 of each pile (`Pile::quiet`): 1 - its far smell gain
+    /// (`ceiling::far_gain`, 2026-12-04).
+    fn set_far_gain(&mut self, gain: &[f32]) {
+        self.e.set_far_gain(gain);
+    }
+
     fn set_held(&mut self, held: &[bool]) {
         for p in 0..self.e.npiles as usize {
             let w: u32 = held.get(p).map_or(0, |&h| if h { 2 } else { 1 });
@@ -2232,6 +2245,12 @@ mod tests {
         }
         fn set_held(&mut self, held: &[bool]) {
             self.g.set_held(held)
+        }
+        fn set_far_gain(&mut self, gain: &[f32]) {
+            self.g.set_far_gain(gain)
+        }
+        fn set_far_field(&mut self, field: Vec<u32>, src: Vec<u8>) {
+            self.g.set_far_field(field, src)
         }
         fn spring_auto(&self) -> f32 {
             self.g.spring_auto()
@@ -3104,6 +3123,79 @@ mod tests {
             let cpu = race_params(seed, scale, walkers);
             let gpu = BigParams { substeps: cpu.substeps, ..engine_params(&race_settings(seed, scale, walkers), scale) };
             assert_eq!(format!("{gpu:?}"), format!("{cpu:?}"), "seed {seed} scale {scale}");
+        }
+    }
+
+    /// **A crystal in its quiet draws no slime** (`ceiling::far_gain`,
+    /// `World::set_far_field`, 2026-12-04, the owner's pick of 20 s silent
+    /// and 40 s up). A rule of the GPU engine alone, so its test is what it
+    /// does on the software GPU. Two race worlds alike with the ceiling and
+    /// a strong far smell (4): one as it is, one told every second that
+    /// each crystal is in its quiet (gain 0).
+    ///
+    /// - The far smell's blocks carry their source crystal + 1 in the top
+    ///   byte, 0 distance at each free crystal's own.
+    /// - At 12 s the world as it is has more walkers round the crystals it
+    ///   did not hold at 2 s than the quiet one, or has taken more of them
+    ///   (the lean, and specks); the quiet changes the game.
+    /// - With the rule off (`far_quiet` and `far_ramp` 0) and nothing lost,
+    ///   the game is the same to the bit as with it on.
+    #[test]
+    fn a_crystal_in_its_quiet_draws_no_slime() {
+        use crate::gpu::{floats, DENSE_HEAD};
+        use crate::mould::big::RAID_BLOCK;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 3_000);
+        // The game at 12 s, and the crystals it did not hold at 2 s (both
+        // worlds alike till then: the far smell's first field is set at 2).
+        let play = |quiet: bool, rules: Rules| {
+            let s = Settings { far_smell: 4.0, ..race_settings(seed, scale, walkers) };
+            let mut g = Game::new(GpuWorld::new(&device, &queue, s, scale), Rules { ceiling: 1.0, ..rules }, seed);
+            let mut free = Vec::new();
+            while g.time() < 12.0 {
+                g.step();
+                if quiet {
+                    let n = g.world.crystals().len();
+                    g.world.set_far_gain(&vec![0.0; n]);
+                }
+                if free.is_empty() && g.time() >= 2.0 {
+                    free = (0..g.ceiling.holding.len()).filter(|&j| !g.ceiling.holding[j]).collect::<Vec<usize>>();
+                }
+            }
+            (g, free)
+        };
+        // The living walkers within 12 fine cells of the rims of `free`.
+        let near = |g: &Game<GpuWorld>, free: &[usize]| {
+            let e = &g.world.e;
+            let wk = floats(&read_back(&e.device, &e.queue, &e.walkers));
+            let en = floats(&read_back(&e.device, &e.queue, &e.energy));
+            let cs = g.world.crystals();
+            let at: Vec<((f32, f32), f32)> = free.iter().map(|&j| (cs[j].0, g.world.crystal_r(j) + 12.0)).collect();
+            (0..e.n as usize).filter(|&q| (!e.grows || en[q] >= 0.0) && at.iter().any(|&(c, r)| (wk[4 * q] - c.0).hypot(wk[4 * q + 1] - c.1) <= r)).count()
+        };
+        let (full, free) = play(false, Rules::default());
+        let (quiet, _) = play(true, Rules::default());
+        assert!(!free.is_empty(), "some crystals free at 2 s: {:?}", full.ceiling.holding);
+        let e = &full.world.e;
+        let nb = e.dish.w.div_ceil(RAID_BLOCK) * e.dish.h.div_ceil(RAID_BLOCK);
+        let from = e.dense_at as usize + 4 * (DENSE_HEAD + e.n as usize + nb);
+        let words: Vec<u32> = read_back(&e.device, &e.queue, &e.news)[from..from + 4 * nb].chunks_exact(4).map(|b| u32::from_le_bytes(b.try_into().unwrap())).collect();
+        let cs = full.world.crystals();
+        let sources: Vec<(u32, u32)> = words.iter().filter(|&&v| v & 0x00FF_FFFF == 1).map(|&v| (v >> 24, v)).collect();
+        assert!(!sources.is_empty(), "the far smell's sources are set");
+        assert!(sources.iter().all(|&(s, _)| s >= 1 && (s as usize) <= cs.len()), "each source block names a crystal: {sources:?}");
+        let labelled = words.iter().filter(|&&v| v != 0 && v >> 24 != 0).count();
+        let reached = words.iter().filter(|&&v| v != 0).count();
+        assert_eq!(labelled, reached, "every block the far smell reaches names its crystal");
+        let (a, b) = (near(&full, &free), near(&quiet, &free));
+        let held = |g: &Game<GpuWorld>| free.iter().filter(|&&j| g.ceiling.holding[j]).count();
+        eprintln!("quiet crystals: round the {} crystals free at 2 s, {a} walkers at 12 s as it is ({} taken), {b} with each in its quiet ({} taken)", free.len(), held(&full), held(&quiet));
+        assert!(a > b || held(&full) > held(&quiet), "the quiet draws fewer: {a} against {b}");
+        let read = |g: &Game<GpuWorld>| read_back(&g.world.e.device, &g.world.e.queue, &g.world.e.walkers);
+        assert!(read(&full) != read(&quiet), "the quiet changes the game");
+        let (off, _) = play(false, Rules { far_quiet: 0.0, far_ramp: 0.0, ..Rules::default() });
+        if full.ceiling.lost_for.iter().all(|&t| t < 0.0) {
+            assert!(read(&full) == read(&off), "nothing lost: the same game with the rule off");
         }
     }
 

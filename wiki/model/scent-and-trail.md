@@ -2,7 +2,7 @@
 title: Scent and trail fields
 kind: mechanism
 status: open
-updated: 2026-12-01
+updated: 2026-12-04
 sources:
   - Reports/lab-hunt-2026-11-26/README.md
   - Reports/lab-walker-sort-2026-11-24/README.md
@@ -10,6 +10,7 @@ sources:
   - Reports/scent-review-2026-11-28/README.md
   - Reports/slime-behaviour-plan-2026-11-30/README.md
   - Reports/smell-experiment-2026-11-28/README.md
+  - Reports/smell-return-2026-12-04/README.md
 code:
   - BigParams::clay_keep
   - BigParams::fed_scent
@@ -18,9 +19,12 @@ code:
   - BigParams::scent_offset
   - HUNT_PULL
   - LURE_PULL
+  - Rules::far_quiet
+  - Rules::far_ramp
   - Settings::prey_charge
   - Settings::prey_life
   - Settings::prey_news
+  - far_gain
 ---
 
 # Scent and trail fields
@@ -46,7 +50,7 @@ on planet 1). The trail and scent passes are 37% of the GPU step on planet
 *Results*). The hunt's map is a disc round the squad, and shortest paths
 bring the body in on one front ([hunt](../../Reports/lab-hunt-2026-11-26/README.md)).
 Since 11-30 calm walkers lean down the far smell to free crystals
-([plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)).
+([plan](../../Reports/slime-behaviour-plan-2026-11-30/README.md)), ramped (12-04).
 
 The Experiments switch `prey` (off by default) adds a trail the squad
 lays and the view draws, news of it through connected slime, and since
@@ -55,6 +59,21 @@ its pace and half the slime that heard rallies at 1.5x. The lean alone
 changed no game; with the charge the planet 2 bots fell sooner on 10 of
 10 pairs ([smell experiment](../../Reports/smell-experiment-2026-11-28/README.md),
 [prey charge](../../Reports/prey-charge-2026-11-29/README.md)). Its looks: [prey trail looks](../../Reports/prey-trail-looks-2026-11-29/README.md).
+
+## The far smell's ramp
+
+The far smell's drift is linear in its weight and the same at any range,
+while a crystal's own scent reaches out only with the log of its strength
+(3.3 fine cells a factor e), so the far smell is what calls a remnant back
+to a crystal the squad cleared; a big body refills one at its edge
+whatever the smell. Since 12-04 a crystal the slime loses is silent in the
+far smell for 20 s from the second it is let go, soldiers there or not,
+then comes back to full over 40 s (`Rules::far_quiet`, `far_ramp`, `far_gain`; the
+GPU reads each block's crystal from the field's top byte), and specks skip
+it while it is silent: with the clock held through a 30 s clearing, a 5%
+remnant's first 30 cells came back 35 s after it, against 5 s before, and
+40 s predicted
+([smell return](../../Reports/smell-return-2026-12-04/README.md)).
 
 ## Owner's word
 
@@ -72,6 +91,13 @@ changed no game; with the charge the planet 2 bots fell sooner on 10 of
 - 2026-11-29 07:14Z: "I didn't really feel like it made a huge difference
   when some slime smelled me. so if it doesn't signficantly impact the
   slime behavior then it is pointless." 07:45Z, card: "It charges you".
+- 2026-12-04 16:32Z: "The slime move to quickly between crystals now ...
+  when I clear a crystal move on they are immediately back." 17:22Z: "I
+  just want the smell decreased or it needs to ramp back up instead of
+  turning on right away." 18:06Z, card: "Quiet 20 s, then ramp over 40 s".
+  18:57Z: "I don't want the slime to not attack my soliders if they are
+  near a crystal". 19:06Z: "the 20 seconds starts right away, not after my
+  soldiers leave".
 
 ## Tried and rejected
 
