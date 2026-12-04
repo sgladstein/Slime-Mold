@@ -126,19 +126,29 @@ build let a pump hold the clock and left a slime whose only free crystal
 was quiet with no far smell at all).
 
 The same test on today's main (12-04, with #1181), ramp on against
-`set=far_quiet=0 set=far_ramp=0`. The clearing holds the lost crystal's
-clock at 0 as a camped squad would. One run each; the arms part before the
+`set=far_quiet=0 set=far_ramp=0`. One run each; the arms part before the
 clearing (any crystal the slime lost earlier ramps too), so crystal 1 and
-8 of s1 were each run in both arms (`raw/ramp.sh SCEN ARM CRYSTAL`; raw
-`raw/built-*.txt`).
+8 of s1 were each run in both arms (`raw/ramp.sh SCEN ARM CRYSTAL`). Two
+ramp arms: the first build, whose clearing held the lost crystal's clock
+at 0 as a camped squad then did (raw `raw/built-*.txt`), and the rule as
+built after his 19:06Z ruling, the clock running from the let-go while the
+burst still clears it (raw `raw/letgo-*-ramp.txt`; same commands on
+478a0a0b0). The slime let the crystal go 13-14 s into the 30 s clearing,
+so at its end the quiet had 6-7 s left. Seconds after the clearing ends:
 
-| Case | Today: 30 cells back | Ramp: 30 cells back | Today: retaken | Ramp: retaken | Mean cells 0-20 s, today / ramp |
+| Case | Today: 30 cells back | Ramp, clock held: 30 cells | Ramp, from let-go: 30 cells | Retaken: today / held / from let-go | Mean cells 0-20 s: today / held / from let-go |
 |---|---|---|---|---|---|
-| s2: 5% remnant (1,400-1,600 walkers), home crystal 0 | 5 s | 35 s | 5 s | 35 s | 16 / 3 |
-| s1: full slime, crystal 1 (the body beside it) | 5 s | 4 s | 8 s | 6 s | 88 / 132 |
-| s1: full slime, crystal 8 (the body's fringe) | 5 s | 85 s | 7 s | 145 s | 24 / 8 |
+| s2: 5% remnant (1,400-1,600 walkers), home crystal 0 | 5 s | 35 s | 16 s | 5 / 35 / 16 s | 16 / 3 / 10 |
+| s1: full slime, crystal 1 (the body beside it) | 5 s | 4 s | 4 s | 8 / 6 / 8 s | 88 / 132 / 126 |
+| s1: full slime, crystal 8 (the body's fringe) | 5 s | 85 s | 24 s | 7 / 145 / 145 s | 24 / 8 / 7 |
 
-- **The remnant came back at 35 s against the 40 s predicted**
+With the clock from the let-go the remnant's first 30 cells came 30 s
+after the let-go (16 s after the clearing), against 5 s today: the 20 s
+quiet plus the ramp's first seconds, as the law gives once the clock
+starts at the let-go. The longer he fights on a lost crystal, the sooner
+after he leaves the slime comes back.
+
+- **(First build, clock held.) The remnant came back at 35 s against the 40 s predicted**
   (Q + sqrt(2 T t0) with t0 = 5 s). Its first 10 cells came at 11 s: the
   scent and its own regrowth nearby, which the ramp leaves alone.
 - **A big body beside a crystal still refills it in 10 s** (100 cells at
