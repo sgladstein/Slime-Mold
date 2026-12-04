@@ -1352,6 +1352,9 @@ struct App {
     /// Experiments picked on the pause menu that wait for the next round
     /// (`experiments::pick_experiment`): switch key, choice.
     exp_next: Vec<(&'static str, &'static str)>,
+    /// What the round had for each engine setting or rule a live
+    /// Experiments pick changed (`App::pick_live`), for a pick back.
+    exp_base: Vec<(String, f32)>,
     /// The roguelike run under way, between its levels too (`args.run` is
     /// the level being played; this is the run itself, in the shop).
     run: Option<Run>,
@@ -1575,6 +1578,7 @@ impl App {
             parked: None,
             base: None,
             exp_next: Vec::new(),
+            exp_base: Vec::new(),
             result: Ok(()),
             tweaks: Default::default(),
             slime: None,
