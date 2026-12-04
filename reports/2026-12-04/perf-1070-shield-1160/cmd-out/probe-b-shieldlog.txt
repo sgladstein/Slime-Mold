@@ -1,0 +1,732 @@
+﻿run probe-b-shieldlog : D:\slime-shield-pr\target\release\larder-world.exe bench=20 run=1:11 mode=squads hand=idle screen=3840x2004 centre=squad,6 detail=50 passes=8 viewpasses=30 set=shield_lv=1 set=shield_at=0.1 set=shield_up=100000 set=shield_pool=1000000000 set=shield_cool=0 set=shield_look=0 ; env SHIELD_LOG=1 ; exit 0 ; wall 30.2 s
+--- stdout ---
+larder-world machine at the start: RAM 3.3 GB free of 8.0; GPU memory 1902 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, claude.exe, CalculatorApp.exe, Video.UI.exe, msedgewebview2.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+  view: zoom 6 at 47,471
+larder-world bench: planet:7:12688635671314596187 seed 17440975003687890827, 1024 x 640 cells, 416145 slots, one walker a cell, scale 2 walkers 237758 set:shield_lv=1 set:shield_at=0.1 set:shield_up=100000 set:shield_pool=1000000000 set:shield_cool=0 set:shield_look=0; hand idle, 20 game s at 60 frames a second, screen 3840x2004
+  GPU buffers: 1203.0 MB for 1024 x 640 cells (1836 bytes a cell), the biggest 124.4 MB
+  1200 frames, 300 game steps; 0.36 read-backs a step, 3.01 waits a step (8.54 ms a step waiting); steps finished once in 299, when the next was due 0
+  every frame (1200 of them), ms: frame p50 16.53 p95 21.21 max 178.41; step  p50 0.11 p95 4.71 max 160.95; prepare  p50 0.55 p95 0.64 max 1.34; record  p50 0.15 p95 0.20 max 0.32; GPU tail  p50 15.25 p95 16.19 max 17.50
+  frames with a step (300 of them), ms: frame p50 20.96 p95 23.00 max 173.66; step  p50 4.51 p95 4.96 max 157.59; prepare  p50 0.56 p95 0.61 max 1.09; record  p50 0.16 p95 0.18 max 0.28; GPU tail  p50 15.73 p95 17.08 max 17.50
+  after the first game second (1140 frames), ms: frame max 33.14; step max 16.58; prepare max 1.34
+  longest frames, at game time: 0.00 s: 178.41 (step 160.95, prepare 0.57, record 0.27, tail 16.61); 0.45 s: 173.66 (step 157.59, prepare 0.57, record 0.16, tail 15.34, stepped); 0.52 s: 161.70 (step 145.61, prepare 0.57, record 0.16, tail 15.35, stepped)
+  world detail (50%): 50% from 0.0 s
+  ground refresh: 38 starts and takes, ms: mean 0.39 max 0.65, of which the read-back at most 0.00; 16393 live cells
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  t 20 s: mould 152927, soldiers 4, buildings 0, harvested 0, shots 53, killed 34
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step            2181.2    7.271  157.574    300
+    shields               2018.0    6.727  157.049    300
+    frame_start            139.1    0.464    0.870    300
+    finish_step             77.3    0.258   11.275    300
+    frame_finish            33.7    0.112    2.071    300
+    time_hunt               18.4    0.922    1.403     20
+    time_unit_paths         17.8    0.890    1.021     20
+    time_bosses             15.9    0.793    3.775     20
+    solid                   10.1    0.034    0.046    300
+    time_food_paths          8.6    0.429    0.942     20
+    squad_turn               6.6    0.022    0.034    300
+    time_origin              4.6    0.231    2.777     20
+    time_heart               4.6    0.228    3.113     20
+    trample                  2.9    0.010    0.228    300
+    gear_turn                1.4    0.005    0.023    300
+    time_ceiling             1.2    0.062    0.072     20
+    fight_turn               0.3    0.001    0.003    300
+    pump_maps                0.1    0.000    0.004    300
+    time_levels              0.1    0.003    0.005     20
+    guard_pay                0.0    0.001    0.002     20
+    time_starfall            0.0    0.001    0.007     20
+    cover_turn               0.0    0.001    0.003     20
+    count_stuck              0.0    0.001    0.002     20
+    time_lure_paths          0.0    0.001    0.005     20
+    time_raids               0.0    0.001    0.004     20
+    time_fruit               0.0    0.001    0.004     20
+    mark_bulwark             0.0    0.001    0.006     20
+    time_fort                0.0    0.001    0.004     20
+    check_broken             0.0    0.000    0.002     20
+    time_stand               0.0    0.000    0.005     20
+    time_waves               0.0    0.000    0.001     20
+    keep_panic_reach         0.0    0.000    0.000     20
+    time_rescue              0.0    0.000    0.002     20
+    time_endless             0.0    0.000    0.002     20
+    time_strikers            0.0    0.000    0.000     20
+    time_cores               0.0    0.000    0.000     20
+    mass                     0.0    0.000    0.000     20
+    time_twist               0.0    0.000    0.000     20
+  the engine's own submits (bursts, tools): 0.13 a step, 9 workgroups a step; the step's ticks: 42 passes, 61774 workgroups (2 engine ticks a step)
+  the engine's record: 0.212 ms a call, 900 calls
+  the engine's submit: 0.039 ms a call, 900 calls
+  blocking read-backs by caller (ms waited in all, count): 84.3 ms
+    src\gpu\larder_world.rs:591                       64.1     64
+    src\gpu\mod.rs:4684                               16.3      1
+    src\gpu\mod.rs:4663                                2.4      1
+    src\gpu\mod.rs:3632                                0.8      1
+    src\gpu\mod.rs:4664                                0.7      1
+  GPU a step, every pass timed alone (median of 8 steps): 3.156 ms in all
+    smell        1 a step    0.007 ms a step    0.007 ms a run    0.2%
+    sense        2 a step    0.797 ms a step    0.397 ms a run   25.2%
+    walk         2 a step    0.139 ms a step    0.070 ms a run    4.4%
+    walls        2 a step    0.034 ms a step    0.017 ms a run    1.1%
+    fate         2 a step    0.071 ms a step    0.035 ms a run    2.2%
+    fly          2 a step    0.048 ms a step    0.023 ms a run    1.5%
+    alight       2 a step    0.024 ms a step    0.012 ms a run    0.8%
+    eat          2 a step    0.012 ms a step    0.006 ms a run    0.4%
+    pilesum      4 a step    0.041 ms a step    0.010 ms a run    1.3%
+    flow         2 a step    0.006 ms a step    0.003 ms a run    0.2%
+    ngesum       2 a step    0.132 ms a step    0.066 ms a run    4.2%
+    nspread      2 a step    0.110 ms a step    0.055 ms a run    3.5%
+    nab          2 a step    0.111 ms a step    0.056 ms a run    3.5%
+    nhgainr      2 a step    0.254 ms a step    0.127 ms a run    8.0%
+    life         2 a step    0.121 ms a step    0.060 ms a run    3.8%
+    capclear     2 a step    0.004 ms a step    0.002 ms a run    0.1%
+    capcount     2 a step    0.035 ms a step    0.017 ms a run    1.1%
+    breed        2 a step    0.057 ms a step    0.029 ms a run    1.8%
+    born         2 a step    0.026 ms a step    0.013 ms a run    0.8%
+    trail        2 a step    0.508 ms a step    0.254 ms a run   16.1%
+    scent        2 a step    0.302 ms a step    0.151 ms a run    9.6%
+    plant        1 a step    0.116 ms a step    0.116 ms a run    3.7%
+    pcopy        1 a step    0.049 ms a step    0.049 ms a run    1.6%
+    units        1 a step    0.018 ms a step    0.018 ms a run    0.6%
+    harvest      1 a step    0.004 ms a step    0.004 ms a run    0.1%
+    draw         1 a step    0.137 ms a step    0.137 ms a run    4.3%
+    shots        1 a step    0.000 ms a step    0.011 ms a run    0.0%, on 1 of 8 steps
+    strike       1 a step    0.000 ms a step    0.028 ms a run    0.0%, on 1 of 8 steps
+    cut          1 a step    0.000 ms a step    0.002 ms a run    0.0%, on 1 of 8 steps
+    shout        1 a step    0.000 ms a step    0.002 ms a run    0.0%, on 1 of 8 steps
+  view, every pass timed alone (median of 30 frames): 13.940 ms in all
+    base       9.789 ms   70.2%  (30 frames)
+    marks      0.058 ms    0.4%  (30 frames)
+    compose    0.658 ms    4.7%  (30 frames)
+    specks     0.095 ms    0.7%  (30 frames)
+    prep       3.337 ms   23.9%  (30 frames)
+    drain      0.004 ms    0.0%  (30 frames)
+  machine at the end: RAM 3.1 GB free of 8.0; GPU memory 2173 MB in use of 8192, 0% busy; on the GPU too: explorer.exe, Microsoft.Media.Player.exe, ProtonVPN.Client.exe, SystemSettings.exe, logioptionsplus_agent.exe, LockApp.exe, SearchApp.exe, TextInputHost.exe, ShellExperienceHost.exe, claude.exe, CalculatorApp.exe, Video.UI.exe, msedgewebview2.exe
+--- stderr ---
+head start: the slime grew 60 s alone in 2.9 s
+shield: squad 0 raised at tick 902 (level 1, pool 1000000000)
+shield: cells shaped in 0.264 ms
+shield: squad 0 t 0.20 pressed 0 pool 1000000000 up 99999.9
+shield: cells shaped in 0.213 ms
+shield: squad 0 t 0.27 pressed 0 pool 1000000000 up 99999.9
+shield: cells shaped in 0.244 ms
+shield: squad 0 t 0.33 pressed 0 pool 1000000000 up 99999.8
+shield: cells shaped in 0.260 ms
+shield: squad 0 t 0.40 pressed 0 pool 1000000000 up 99999.7
+shield: cells shaped in 0.293 ms
+shield: squad 0 t 0.47 pressed 0 pool 1000000000 up 99999.6
+shield: cells shaped in 0.316 ms
+shield: squad 0 t 0.53 pressed 0 pool 1000000000 up 99999.6
+shield: cells shaped in 0.326 ms
+shield: squad 0 t 0.60 pressed 0 pool 1000000000 up 99999.5
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 0.67 pressed 0 pool 1000000000 up 99999.4
+shield: cells shaped in 0.309 ms
+shield: squad 0 t 0.73 pressed 0 pool 1000000000 up 99999.4
+shield: cells shaped in 0.295 ms
+shield: squad 0 t 0.80 pressed 0 pool 1000000000 up 99999.3
+shield: cells shaped in 0.295 ms
+shield: squad 0 t 0.87 pressed 0 pool 1000000000 up 99999.2
+shield: cells shaped in 0.295 ms
+shield: squad 0 t 0.93 pressed 0 pool 1000000000 up 99999.2
+shield: cells shaped in 0.296 ms
+shield: squad 0 t 1.00 pressed 0 pool 1000000000 up 99999.1
+shield: cells shaped in 0.315 ms
+shield: squad 0 t 1.07 pressed 0 pool 1000000000 up 99999.0
+shield: cells shaped in 0.312 ms
+shield: squad 0 t 1.13 pressed 0 pool 1000000000 up 99998.9
+shield: cells shaped in 0.309 ms
+shield: squad 0 t 1.20 pressed 0 pool 1000000000 up 99998.9
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 1.27 pressed 0 pool 1000000000 up 99998.8
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 1.33 pressed 0 pool 1000000000 up 99998.7
+shield: cells shaped in 0.296 ms
+shield: squad 0 t 1.40 pressed 0 pool 1000000000 up 99998.7
+shield: cells shaped in 0.311 ms
+shield: squad 0 t 1.47 pressed 0 pool 1000000000 up 99998.6
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 1.53 pressed 0 pool 1000000000 up 99998.5
+shield: cells shaped in 0.326 ms
+shield: squad 0 t 1.60 pressed 0 pool 1000000000 up 99998.5
+shield: cells shaped in 0.306 ms
+shield: squad 0 t 1.67 pressed 0 pool 1000000000 up 99998.4
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 1.73 pressed 0 pool 1000000000 up 99998.3
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 1.80 pressed 0 pool 1000000000 up 99998.2
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 1.87 pressed 0 pool 1000000000 up 99998.2
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 1.93 pressed 0 pool 1000000000 up 99998.1
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 2.00 pressed 0 pool 1000000000 up 99998.0
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 2.07 pressed 0 pool 1000000000 up 99998.0
+shield: cells shaped in 0.342 ms
+shield: squad 0 t 2.13 pressed 0 pool 1000000000 up 99997.9
+shield: cells shaped in 0.316 ms
+shield: squad 0 t 2.20 pressed 0 pool 1000000000 up 99997.8
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 2.27 pressed 0 pool 1000000000 up 99997.8
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 2.33 pressed 0 pool 1000000000 up 99997.7
+shield: cells shaped in 0.323 ms
+shield: squad 0 t 2.40 pressed 0 pool 1000000000 up 99997.6
+shield: cells shaped in 0.309 ms
+shield: squad 0 t 2.47 pressed 0 pool 1000000000 up 99997.5
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 2.53 pressed 0 pool 1000000000 up 99997.5
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 2.60 pressed 0 pool 1000000000 up 99997.4
+shield: cells shaped in 0.324 ms
+shield: squad 0 t 2.67 pressed 0 pool 1000000000 up 99997.3
+shield: cells shaped in 0.308 ms
+shield: squad 0 t 2.73 pressed 0 pool 1000000000 up 99997.3
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 2.80 pressed 0 pool 1000000000 up 99997.2
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 2.87 pressed 0 pool 1000000000 up 99997.1
+shield: cells shaped in 0.338 ms
+shield: squad 0 t 2.93 pressed 0 pool 1000000000 up 99997.0
+shield: cells shaped in 0.322 ms
+shield: squad 0 t 3.00 pressed 0 pool 1000000000 up 99997.0
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 3.07 pressed 0 pool 1000000000 up 99996.9
+shield: cells shaped in 0.320 ms
+shield: squad 0 t 3.13 pressed 0 pool 1000000000 up 99996.8
+shield: cells shaped in 0.329 ms
+shield: squad 0 t 3.20 pressed 0 pool 1000000000 up 99996.8
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 3.27 pressed 0 pool 1000000000 up 99996.7
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 3.33 pressed 0 pool 1000000000 up 99996.6
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 3.40 pressed 0 pool 1000000000 up 99996.6
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 3.47 pressed 0 pool 1000000000 up 99996.5
+shield: cells shaped in 0.294 ms
+shield: squad 0 t 3.53 pressed 0 pool 1000000000 up 99996.4
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 3.60 pressed 0 pool 1000000000 up 99996.3
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 3.67 pressed 0 pool 1000000000 up 99996.3
+shield: cells shaped in 0.322 ms
+shield: squad 0 t 3.73 pressed 0 pool 1000000000 up 99996.2
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 3.80 pressed 0 pool 1000000000 up 99996.1
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 3.87 pressed 0 pool 1000000000 up 99996.1
+shield: cells shaped in 0.318 ms
+shield: squad 0 t 3.93 pressed 0 pool 1000000000 up 99996.0
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 4.00 pressed 0 pool 1000000000 up 99995.9
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 4.07 pressed 0 pool 1000000000 up 99995.9
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 4.13 pressed 0 pool 1000000000 up 99995.8
+shield: cells shaped in 0.345 ms
+shield: squad 0 t 4.20 pressed 0 pool 1000000000 up 99995.7
+shield: cells shaped in 0.319 ms
+shield: squad 0 t 4.27 pressed 0 pool 1000000000 up 99995.6
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 4.33 pressed 0 pool 1000000000 up 99995.6
+shield: cells shaped in 0.320 ms
+shield: squad 0 t 4.40 pressed 0 pool 1000000000 up 99995.5
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 4.47 pressed 0 pool 1000000000 up 99995.4
+shield: cells shaped in 0.296 ms
+shield: squad 0 t 4.53 pressed 0 pool 1000000000 up 99995.4
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 4.60 pressed 0 pool 1000000000 up 99995.3
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 4.67 pressed 0 pool 1000000000 up 99995.2
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 4.73 pressed 0 pool 1000000000 up 99995.1
+shield: cells shaped in 0.317 ms
+shield: squad 0 t 4.80 pressed 0 pool 1000000000 up 99995.1
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 4.87 pressed 0 pool 1000000000 up 99995.0
+shield: cells shaped in 0.314 ms
+shield: squad 0 t 4.93 pressed 0 pool 1000000000 up 99994.9
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 5.00 pressed 0 pool 1000000000 up 99994.9
+shield: cells shaped in 0.306 ms
+shield: squad 0 t 5.07 pressed 0 pool 1000000000 up 99994.8
+shield: cells shaped in 0.309 ms
+shield: squad 0 t 5.13 pressed 0 pool 1000000000 up 99994.7
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 5.20 pressed 0 pool 1000000000 up 99994.7
+shield: cells shaped in 0.296 ms
+shield: squad 0 t 5.27 pressed 0 pool 1000000000 up 99994.6
+shield: cells shaped in 0.318 ms
+shield: squad 0 t 5.33 pressed 0 pool 1000000000 up 99994.5
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 5.40 pressed 0 pool 1000000000 up 99994.4
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 5.47 pressed 0 pool 1000000000 up 99994.4
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 5.53 pressed 0 pool 1000000000 up 99994.3
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 5.60 pressed 0 pool 1000000000 up 99994.2
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 5.67 pressed 0 pool 1000000000 up 99994.2
+shield: cells shaped in 0.310 ms
+shield: squad 0 t 5.73 pressed 0 pool 1000000000 up 99994.1
+shield: cells shaped in 0.335 ms
+shield: squad 0 t 5.80 pressed 0 pool 1000000000 up 99994.0
+shield: cells shaped in 0.318 ms
+shield: squad 0 t 5.87 pressed 0 pool 1000000000 up 99994.0
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 5.93 pressed 0 pool 1000000000 up 99993.9
+shield: cells shaped in 0.311 ms
+shield: squad 0 t 6.00 pressed 0 pool 1000000000 up 99993.8
+shield: cells shaped in 0.314 ms
+shield: squad 0 t 6.07 pressed 0 pool 1000000000 up 99993.7
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 6.13 pressed 0 pool 1000000000 up 99993.7
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 6.20 pressed 0 pool 1000000000 up 99993.6
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 6.27 pressed 0 pool 1000000000 up 99993.5
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 6.33 pressed 0 pool 1000000000 up 99993.5
+shield: cells shaped in 0.308 ms
+shield: squad 0 t 6.40 pressed 0 pool 1000000000 up 99993.4
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 6.47 pressed 0 pool 1000000000 up 99993.3
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 6.53 pressed 0 pool 1000000000 up 99993.2
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 6.60 pressed 0 pool 1000000000 up 99993.2
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 6.67 pressed 0 pool 1000000000 up 99993.1
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 6.73 pressed 0 pool 1000000000 up 99993.0
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 6.80 pressed 0 pool 1000000000 up 99993.0
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 6.87 pressed 0 pool 1000000000 up 99992.9
+shield: cells shaped in 0.315 ms
+shield: squad 0 t 6.93 pressed 0 pool 1000000000 up 99992.8
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 7.00 pressed 0 pool 1000000000 up 99992.8
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 7.07 pressed 0 pool 1000000000 up 99992.7
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 7.13 pressed 0 pool 1000000000 up 99992.6
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 7.20 pressed 0 pool 1000000000 up 99992.5
+shield: cells shaped in 0.311 ms
+shield: squad 0 t 7.27 pressed 0 pool 1000000000 up 99992.5
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 7.33 pressed 0 pool 1000000000 up 99992.4
+shield: cells shaped in 0.295 ms
+shield: squad 0 t 7.40 pressed 0 pool 1000000000 up 99992.3
+shield: cells shaped in 0.306 ms
+shield: squad 0 t 7.47 pressed 0 pool 1000000000 up 99992.3
+shield: cells shaped in 0.308 ms
+shield: squad 0 t 7.53 pressed 0 pool 1000000000 up 99992.2
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 7.60 pressed 0 pool 1000000000 up 99992.1
+shield: cells shaped in 0.309 ms
+shield: squad 0 t 7.67 pressed 0 pool 1000000000 up 99992.1
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 7.73 pressed 0 pool 1000000000 up 99992.0
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 7.80 pressed 0 pool 1000000000 up 99991.9
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 7.87 pressed 0 pool 1000000000 up 99991.8
+shield: cells shaped in 0.345 ms
+shield: squad 0 t 7.93 pressed 0 pool 1000000000 up 99991.8
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 8.00 pressed 0 pool 1000000000 up 99991.7
+shield: cells shaped in 0.311 ms
+shield: squad 0 t 8.07 pressed 0 pool 1000000000 up 99991.6
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 8.13 pressed 0 pool 1000000000 up 99991.6
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 8.20 pressed 0 pool 1000000000 up 99991.5
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 8.27 pressed 0 pool 1000000000 up 99991.4
+shield: cells shaped in 0.295 ms
+shield: squad 0 t 8.33 pressed 0 pool 1000000000 up 99991.4
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 8.40 pressed 0 pool 1000000000 up 99991.3
+shield: cells shaped in 0.340 ms
+shield: squad 0 t 8.47 pressed 0 pool 1000000000 up 99991.2
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 8.53 pressed 0 pool 1000000000 up 99991.1
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 8.60 pressed 0 pool 1000000000 up 99991.1
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 8.67 pressed 3 pool 1000000000 up 99991.0
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 8.73 pressed 4 pool 1000000000 up 99990.9
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 8.80 pressed 4 pool 1000000000 up 99990.9
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 8.87 pressed 8 pool 1000000000 up 99990.8
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 8.93 pressed 8 pool 1000000000 up 99990.7
+shield: cells shaped in 0.349 ms
+shield: squad 0 t 9.00 pressed 7 pool 1000000000 up 99990.6
+shield: cells shaped in 0.311 ms
+shield: squad 0 t 9.07 pressed 9 pool 1000000000 up 99990.6
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 9.13 pressed 6 pool 1000000000 up 99990.5
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 9.20 pressed 6 pool 1000000000 up 99990.4
+shield: cells shaped in 0.296 ms
+shield: squad 0 t 9.27 pressed 6 pool 1000000000 up 99990.4
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 9.33 pressed 6 pool 1000000000 up 99990.3
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 9.40 pressed 6 pool 1000000000 up 99990.2
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 9.47 pressed 5 pool 1000000000 up 99990.2
+shield: cells shaped in 0.336 ms
+shield: squad 0 t 9.53 pressed 5 pool 1000000000 up 99990.1
+shield: cells shaped in 0.316 ms
+shield: squad 0 t 9.60 pressed 8 pool 1000000000 up 99990.0
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 9.67 pressed 7 pool 1000000000 up 99989.9
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 9.73 pressed 5 pool 1000000000 up 99989.9
+shield: cells shaped in 0.318 ms
+shield: squad 0 t 9.80 pressed 4 pool 1000000000 up 99989.8
+shield: cells shaped in 0.318 ms
+shield: squad 0 t 9.87 pressed 5 pool 1000000000 up 99989.7
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 9.93 pressed 6 pool 1000000000 up 99989.7
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 10.00 pressed 4 pool 1000000000 up 99989.6
+shield: cells shaped in 0.318 ms
+shield: squad 0 t 10.07 pressed 3 pool 1000000000 up 99989.5
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 10.13 pressed 4 pool 1000000000 up 99989.5
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 10.20 pressed 3 pool 1000000000 up 99989.4
+shield: cells shaped in 0.296 ms
+shield: squad 0 t 10.27 pressed 6 pool 1000000000 up 99989.3
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 10.33 pressed 8 pool 1000000000 up 99989.2
+shield: cells shaped in 0.308 ms
+shield: squad 0 t 10.40 pressed 7 pool 1000000000 up 99989.2
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 10.47 pressed 8 pool 1000000000 up 99989.1
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 10.53 pressed 9 pool 1000000000 up 99989.0
+shield: cells shaped in 0.315 ms
+shield: squad 0 t 10.60 pressed 7 pool 1000000000 up 99989.0
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 10.67 pressed 8 pool 1000000000 up 99988.9
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 10.73 pressed 9 pool 1000000000 up 99988.8
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 10.80 pressed 6 pool 1000000000 up 99988.8
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 10.87 pressed 11 pool 1000000000 up 99988.7
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 10.93 pressed 6 pool 1000000000 up 99988.6
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 11.00 pressed 8 pool 1000000000 up 99988.5
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 11.07 pressed 4 pool 1000000000 up 99988.5
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 11.13 pressed 7 pool 1000000000 up 99988.4
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 11.20 pressed 8 pool 1000000000 up 99988.3
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 11.27 pressed 9 pool 1000000000 up 99988.3
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 11.33 pressed 8 pool 1000000000 up 99988.2
+shield: cells shaped in 0.314 ms
+shield: squad 0 t 11.40 pressed 7 pool 1000000000 up 99988.1
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 11.47 pressed 12 pool 1000000000 up 99988.0
+shield: cells shaped in 0.325 ms
+shield: squad 0 t 11.53 pressed 11 pool 1000000000 up 99988.0
+shield: cells shaped in 0.334 ms
+shield: squad 0 t 11.60 pressed 6 pool 1000000000 up 99987.9
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 11.67 pressed 4 pool 1000000000 up 99987.8
+shield: cells shaped in 0.313 ms
+shield: squad 0 t 11.73 pressed 8 pool 1000000000 up 99987.8
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 11.80 pressed 7 pool 1000000000 up 99987.7
+shield: cells shaped in 0.310 ms
+shield: squad 0 t 11.87 pressed 7 pool 1000000000 up 99987.6
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 11.93 pressed 7 pool 1000000000 up 99987.6
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 12.00 pressed 6 pool 1000000000 up 99987.5
+shield: cells shaped in 0.333 ms
+shield: squad 0 t 12.07 pressed 5 pool 1000000000 up 99987.4
+shield: cells shaped in 0.329 ms
+shield: squad 0 t 12.13 pressed 4 pool 1000000000 up 99987.3
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 12.20 pressed 5 pool 1000000000 up 99987.3
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 12.27 pressed 5 pool 1000000000 up 99987.2
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 12.33 pressed 7 pool 1000000000 up 99987.1
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 12.40 pressed 7 pool 1000000000 up 99987.1
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 12.47 pressed 7 pool 1000000000 up 99987.0
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 12.53 pressed 9 pool 1000000000 up 99986.9
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 12.60 pressed 8 pool 1000000000 up 99986.9
+shield: cells shaped in 0.330 ms
+shield: squad 0 t 12.67 pressed 7 pool 1000000000 up 99986.8
+shield: cells shaped in 0.314 ms
+shield: squad 0 t 12.73 pressed 12 pool 1000000000 up 99986.7
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 12.80 pressed 9 pool 1000000000 up 99986.6
+shield: cells shaped in 0.308 ms
+shield: squad 0 t 12.87 pressed 9 pool 1000000000 up 99986.6
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 12.93 pressed 10 pool 1000000000 up 99986.5
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 13.00 pressed 10 pool 1000000000 up 99986.4
+shield: cells shaped in 0.306 ms
+shield: squad 0 t 13.07 pressed 10 pool 1000000000 up 99986.4
+shield: cells shaped in 0.295 ms
+shield: squad 0 t 13.13 pressed 6 pool 1000000000 up 99986.3
+shield: cells shaped in 0.319 ms
+shield: squad 0 t 13.20 pressed 7 pool 1000000000 up 99986.2
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 13.27 pressed 4 pool 1000000000 up 99986.1
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 13.33 pressed 7 pool 1000000000 up 99986.1
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 13.40 pressed 3 pool 1000000000 up 99986.0
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 13.47 pressed 2 pool 1000000000 up 99985.9
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 13.53 pressed 2 pool 1000000000 up 99985.9
+shield: cells shaped in 0.314 ms
+shield: squad 0 t 13.60 pressed 2 pool 1000000000 up 99985.8
+shield: cells shaped in 0.318 ms
+shield: squad 0 t 13.67 pressed 2 pool 1000000000 up 99985.7
+shield: cells shaped in 0.309 ms
+shield: squad 0 t 13.73 pressed 1 pool 1000000000 up 99985.7
+shield: cells shaped in 0.318 ms
+shield: squad 0 t 13.80 pressed 1 pool 1000000000 up 99985.6
+shield: cells shaped in 0.320 ms
+shield: squad 0 t 13.87 pressed 3 pool 1000000000 up 99985.5
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 13.93 pressed 3 pool 1000000000 up 99985.4
+shield: cells shaped in 0.311 ms
+shield: squad 0 t 14.00 pressed 4 pool 1000000000 up 99985.4
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 14.07 pressed 1 pool 1000000000 up 99985.3
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 14.13 pressed 2 pool 1000000000 up 99985.2
+shield: cells shaped in 0.341 ms
+shield: squad 0 t 14.20 pressed 5 pool 1000000000 up 99985.2
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 14.27 pressed 6 pool 1000000000 up 99985.1
+shield: cells shaped in 0.306 ms
+shield: squad 0 t 14.33 pressed 10 pool 1000000000 up 99985.0
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 14.40 pressed 11 pool 1000000000 up 99985.0
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 14.47 pressed 7 pool 1000000000 up 99984.9
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 14.53 pressed 6 pool 1000000000 up 99984.8
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 14.60 pressed 7 pool 1000000000 up 99984.7
+shield: cells shaped in 0.310 ms
+shield: squad 0 t 14.67 pressed 6 pool 1000000000 up 99984.7
+shield: cells shaped in 0.343 ms
+shield: squad 0 t 14.73 pressed 11 pool 1000000000 up 99984.6
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 14.80 pressed 8 pool 1000000000 up 99984.5
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 14.87 pressed 8 pool 1000000000 up 99984.5
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 14.93 pressed 10 pool 1000000000 up 99984.4
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 15.00 pressed 8 pool 1000000000 up 99984.3
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 15.07 pressed 13 pool 1000000000 up 99984.2
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 15.13 pressed 15 pool 1000000000 up 99984.2
+shield: cells shaped in 0.296 ms
+shield: squad 0 t 15.20 pressed 21 pool 1000000000 up 99984.1
+shield: cells shaped in 0.323 ms
+shield: squad 0 t 15.27 pressed 17 pool 1000000000 up 99984.0
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 15.33 pressed 31 pool 1000000000 up 99984.0
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 15.40 pressed 29 pool 1000000000 up 99983.9
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 15.47 pressed 28 pool 1000000000 up 99983.8
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 15.53 pressed 25 pool 1000000000 up 99983.8
+shield: cells shaped in 0.320 ms
+shield: squad 0 t 15.60 pressed 32 pool 1000000000 up 99983.7
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 15.67 pressed 32 pool 1000000000 up 99983.6
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 15.73 pressed 33 pool 999999936 up 99983.5
+shield: cells shaped in 0.317 ms
+shield: squad 0 t 15.80 pressed 34 pool 999999872 up 99983.5
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 15.87 pressed 29 pool 999999872 up 99983.4
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 15.93 pressed 35 pool 999999808 up 99983.3
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 16.00 pressed 33 pool 999999744 up 99983.3
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 16.07 pressed 36 pool 999999680 up 99983.2
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 16.13 pressed 35 pool 999999616 up 99983.1
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 16.20 pressed 34 pool 999999552 up 99983.1
+shield: cells shaped in 0.329 ms
+shield: squad 0 t 16.27 pressed 32 pool 999999488 up 99983.0
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 16.33 pressed 29 pool 999999488 up 99982.9
+shield: cells shaped in 0.314 ms
+shield: squad 0 t 16.40 pressed 32 pool 999999488 up 99982.8
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 16.47 pressed 36 pool 999999424 up 99982.8
+shield: cells shaped in 0.316 ms
+shield: squad 0 t 16.53 pressed 46 pool 999999360 up 99982.7
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 16.60 pressed 37 pool 999999296 up 99982.6
+shield: cells shaped in 0.298 ms
+shield: squad 0 t 16.67 pressed 39 pool 999999232 up 99982.6
+shield: cells shaped in 0.311 ms
+shield: squad 0 t 16.73 pressed 35 pool 999999168 up 99982.5
+shield: cells shaped in 0.343 ms
+shield: squad 0 t 16.80 pressed 32 pool 999999104 up 99982.4
+shield: cells shaped in 0.311 ms
+shield: squad 0 t 16.87 pressed 33 pool 999999040 up 99982.4
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 16.93 pressed 39 pool 999998976 up 99982.3
+shield: cells shaped in 0.306 ms
+shield: squad 0 t 17.00 pressed 29 pool 999998976 up 99982.2
+shield: cells shaped in 0.314 ms
+shield: squad 0 t 17.07 pressed 24 pool 999998976 up 99982.1
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 17.13 pressed 30 pool 999998976 up 99982.1
+shield: cells shaped in 0.308 ms
+shield: squad 0 t 17.20 pressed 32 pool 999998976 up 99982.0
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 17.27 pressed 30 pool 999998976 up 99981.9
+shield: cells shaped in 0.325 ms
+shield: squad 0 t 17.33 pressed 26 pool 999998976 up 99981.9
+shield: cells shaped in 0.315 ms
+shield: squad 0 t 17.40 pressed 25 pool 999998976 up 99981.8
+shield: cells shaped in 0.314 ms
+shield: squad 0 t 17.47 pressed 27 pool 999998976 up 99981.7
+shield: cells shaped in 0.324 ms
+shield: squad 0 t 17.53 pressed 24 pool 999998976 up 99981.6
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 17.60 pressed 34 pool 999998912 up 99981.6
+shield: cells shaped in 0.312 ms
+shield: squad 0 t 17.67 pressed 37 pool 999998848 up 99981.5
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 17.73 pressed 39 pool 999998784 up 99981.4
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 17.80 pressed 38 pool 999998720 up 99981.4
+shield: cells shaped in 0.332 ms
+shield: squad 0 t 17.87 pressed 33 pool 999998656 up 99981.3
+shield: cells shaped in 0.316 ms
+shield: squad 0 t 17.93 pressed 33 pool 999998592 up 99981.2
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 18.00 pressed 27 pool 999998592 up 99981.2
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 18.07 pressed 23 pool 999998592 up 99981.1
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 18.13 pressed 25 pool 999998592 up 99981.0
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 18.20 pressed 25 pool 999998592 up 99980.9
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 18.27 pressed 22 pool 999998592 up 99980.9
+shield: cells shaped in 0.357 ms
+shield: squad 0 t 18.33 pressed 21 pool 999998592 up 99980.8
+shield: cells shaped in 0.320 ms
+shield: squad 0 t 18.40 pressed 20 pool 999998592 up 99980.7
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 18.47 pressed 15 pool 999998592 up 99980.7
+shield: cells shaped in 0.308 ms
+shield: squad 0 t 18.53 pressed 8 pool 999998592 up 99980.6
+shield: cells shaped in 0.309 ms
+shield: squad 0 t 18.60 pressed 13 pool 999998592 up 99980.5
+shield: cells shaped in 0.308 ms
+shield: squad 0 t 18.67 pressed 10 pool 999998592 up 99980.5
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 18.73 pressed 11 pool 999998592 up 99980.4
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 18.80 pressed 22 pool 999998592 up 99980.3
+shield: cells shaped in 0.353 ms
+shield: squad 0 t 18.87 pressed 22 pool 999998592 up 99980.2
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 18.93 pressed 20 pool 999998592 up 99980.2
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 19.00 pressed 20 pool 999998592 up 99980.1
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 19.07 pressed 15 pool 999998592 up 99980.0
+shield: cells shaped in 0.312 ms
+shield: squad 0 t 19.13 pressed 17 pool 999998592 up 99980.0
+shield: cells shaped in 0.301 ms
+shield: squad 0 t 19.20 pressed 16 pool 999998592 up 99979.9
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 19.27 pressed 14 pool 999998592 up 99979.8
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 19.33 pressed 19 pool 999998592 up 99979.8
+shield: cells shaped in 0.322 ms
+shield: squad 0 t 19.40 pressed 9 pool 999998592 up 99979.7
+shield: cells shaped in 0.306 ms
+shield: squad 0 t 19.47 pressed 10 pool 999998592 up 99979.6
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 19.53 pressed 19 pool 999998592 up 99979.5
+shield: cells shaped in 0.309 ms
+shield: squad 0 t 19.60 pressed 15 pool 999998592 up 99979.5
+shield: cells shaped in 0.300 ms
+shield: squad 0 t 19.67 pressed 19 pool 999998592 up 99979.4
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 19.73 pressed 16 pool 999998592 up 99979.3
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 19.80 pressed 18 pool 999998592 up 99979.3
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 19.87 pressed 18 pool 999998592 up 99979.2
+shield: cells shaped in 0.331 ms
+shield: squad 0 t 19.93 pressed 19 pool 999998592 up 99979.1
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 20.00 pressed 14 pool 999998592 up 99979.0
+shield: cells shaped in 0.311 ms
+shield: squad 0 t 20.07 pressed 17 pool 999998592 up 99979.0
+shield: cells shaped in 0.307 ms
+shield: squad 0 t 20.13 pressed 19 pool 999998592 up 99978.9
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 20.20 pressed 13 pool 999998592 up 99978.8
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 20.27 pressed 12 pool 999998592 up 99978.8
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 20.33 pressed 21 pool 999998592 up 99978.7
+shield: cells shaped in 0.302 ms
+shield: squad 0 t 20.40 pressed 22 pool 999998592 up 99978.6
+shield: cells shaped in 0.304 ms
+shield: squad 0 t 20.47 pressed 24 pool 999998592 up 99978.6
+shield: cells shaped in 0.297 ms
+shield: squad 0 t 20.53 pressed 24 pool 999998592 up 99978.5
+shield: cells shaped in 0.303 ms
+shield: squad 0 t 20.60 pressed 23 pool 999998592 up 99978.4
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 20.67 pressed 20 pool 999998592 up 99978.3
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 20.73 pressed 18 pool 999998592 up 99978.3
+shield: cells shaped in 0.299 ms
+shield: squad 0 t 20.80 pressed 24 pool 999998592 up 99978.2
+shield: cells shaped in 0.312 ms
+shield: squad 0 t 20.87 pressed 28 pool 999998592 up 99978.1
+shield: cells shaped in 0.305 ms
+shield: squad 0 t 20.93 pressed 33 pool 999998528 up 99978.1
+shield: cells shaped in 0.300 ms
+--- rc=0 wall=30.2 s
