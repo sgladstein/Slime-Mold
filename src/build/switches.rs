@@ -220,13 +220,13 @@ pub const SWITCHES: &[Switch] = &[
     },
     Switch {
         key: "counted_ceiling",
-        label: "Counted size limit",
-        choices: &[Choice { name: "food", keys: &[] }, Choice { name: "counted", keys: &[("spring_auto", "0")] }],
+        label: "Slime size rule",
+        choices: &[Choice { name: "food", keys: &[] }, Choice { name: "counted", keys: &[("spring_auto", "0")] }, Choice { name: "food from planet 3", keys: &[("set:spring_from", "3")] }],
         default: "food",
         lane: Lane::Enemy,
         since: "2026-12-01",
-        sees: "The slime's size is capped by a count of the crystals it holds, as before 12-01, instead of by the food its crystals give: it banks food with no cap and refills a cut or a drain from that bank",
-        why_off: "The owner's card of 12-01 19:49Z (\"On by default, old limit a switch\"): food sets the size by default, and the counted limit stays to compare in play",
+        sees: "Counted: the slime's size is capped by a count of the crystals it holds, as before 12-01, instead of by the food its crystals give, so it no longer regrows what you kill from a bank of food. Food from planet 3: planets 1 and 2 play the counted cap and food sets the size from planet 3 on",
+        why_off: "The owner's card of 12-01 19:49Z (\"On by default, old limit a switch\"): food sets the size by default, and the counted limit stays to compare in play. Food from planet 3 on his ask of 12-04 (\"slime size rules go to experiment tab\"), after a playtest where planet 1 felt much harder",
     },
     Switch {
         key: "smell",

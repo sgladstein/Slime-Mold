@@ -2409,6 +2409,8 @@ impl Run {
         // What this planet's tier does to you (`does_to_you`); not in the
         // gun range, which plays no planet.
         if !self.range {
+            // Which run planet this is (`Rules::spring_from` reads it).
+            r.planet = self.depth;
             // Mini-bosses (2026-11-16, `larder_world/bosses.rs`): their
             // chance rises with the planet (owner, 04:58Z: "Chance increases
             // with progression into the run"); a tier's own rules after.

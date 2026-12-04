@@ -1149,6 +1149,8 @@ struct App {
     /// Each crystal cell's depth in its crystal (`look::crystal_depth`),
     /// worked out once a world: the crystals keep their cells, and the
     /// depth was most of each ground rebuild (3.9-6.1 ms on the cloud CPU).
+    /// On the water cells, the river's current instead (`look::add_flow`),
+    /// the same byte of the ground's code.
     depth: Vec<u8>,
     looks: Vec<Look>,
     blooks: Vec<BuildingLook>,
@@ -2007,6 +2009,7 @@ impl App {
         self.dry = vec![false; self.charge0.len()];
         self.drops_told = (0, 0);
         self.depth = look::crystal_depth(e.dish.w, e.dish.w * e.dish.h, &e.dish.pile_of);
+        look::add_flow(e.dish.w, &e.dish.wet, &e.dish.pile_of, &mut self.depth);
         let codes = ground_codes(&game, &self.depth, None, None);
         let ground = look::ground_buffer(device, queue, &codes);
         self.live = live_cells(&game, &self.live);
@@ -2981,8 +2984,13 @@ impl App {
             v.set_percent(pct);
         }
         self.refresh_ground();
+        let between = self.between();
         if let (Some(g), Some(v)) = (self.game.as_ref(), self.view.as_mut()) {
             v.set_time(g.time());
+            // The water's moving surface glides between the game's steps
+            // as the bullets do (`between`): at 15 steps a second it moved
+            // in visible jumps at 60 frames.
+            v.set_water_time(g.time() + between * g.rules.frame_ticks as f32 / g.rules.tps as f32);
             v.set_alarm_side((g.world.e.done % 2) as u32);
             // The lure's field as rings on the ground (Look and
             // interface's `set_steer`, 2026-11-18), while the engine holds

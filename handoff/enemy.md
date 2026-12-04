@@ -3,6 +3,23 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## Why the game got harder, and food from planet 3 (2026-12-04, the thread "Find why the game got harder")
+
+Scott's 12-04 playtest (build fd9d0ff) felt "way harder". Review: the main
+cause is the squad side, #1153's auto-fire edge (a quarter) and the 3 s jam.
+His planet 1 loss (Ixmum, run 1796361165) replayed from its play log on
+lavapipe: as played, wiped at 4:20. With `set=lead_auto=1 set=focus_secs=0`,
+all 14 lived to 5:47. lead_auto alone: 5:04. No jam alone: 5:21.
+`try=counted_ceiling`: 5:08. `size=0.84` (his earlier planet 1s' roll): 4:37.
+Quiet start made no difference, because the hunt is off on planet 1
+(`HUNT_PULL[0]`). He picked the boost back, "a little weaker"; the aim
+thread built it in #1166 (auto 0.6 of a held rate of 3). On his ask, the `counted_ceiling` row (label now "Slime size
+rule") gains "food from planet 3": `Rules::spring_from` 3, read with
+`Rules::planet` (set by `Run::rules`) in `time_ceiling`. The GPU test is
+`food_from_planet_three_leaves_the_first_two_counted`. The pause menu's
+Experiments page (`ui.rs`, Look's file) now pages instead of shrinking.
+Branch `claude/project-thread-6qqnw7`. Settle the row at his next play.
+
 ## Smell and Quiet start switches (2026-12-03, the thread "Find why planet 2 was so hard")
 
 Scott lost planet 2 (Yavor, Sprawler) ten times on 12-03 and said the slime

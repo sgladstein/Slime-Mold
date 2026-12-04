@@ -114,8 +114,10 @@ struct V {
     lump_roll: vec4<f32>,
     // `sky` 1: the planet's own light (`planet_sun`, `View::set_plants`,
     // 2026-12-03); 0 the one white sun of before (the view's tests).
-    // Three spare words.
-    sky: u32, sky_spare0: u32, sky_spare1: u32, sky_spare2: u32,
+    // `water_t`: the game's time in seconds (`View::set_time`), wrapped to
+    // an hour, for the water's moving surface (`water_surface`). Two
+    // spare words.
+    sky: u32, water_t: f32, sky_spare1: u32, sky_spare2: u32,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -4357,25 +4359,45 @@ fn soil_detail(x: f32, y: f32, bare: f32) -> vec4<f32> {
         // and 12; thresholded noise as angular chips and square blobs. The
         // swell lifting the deep as much as the shallows took the fen's
         // pools out of their dark middle.)
+        //
+        // It moves (12-04, Scott: "could water be moving? (in a river)"):
+        // the whole surface is carried along the river's current
+        // (`flow_at`) and a slow wind on every water (`water_surface`).
         let p = vec2<f32>(x, y);
         var sky = WATER_SKY;
         if (P.sky != 0u) { sky = planet_sky(P.flora); }
-        let swell = vnoise(vec2<f32>(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) / 7.0 + 9.0);
         let open = smoothstep(0.1, 0.6, depth);
-        water += sky * (2.0 + 7.0 * swell) * (0.35 + 0.65 * open) * (1.0 - 0.55 * depth);
         let zf = smoothstep(3.0, 7.0, P.look_zoom) * open;
+        let fl = flow_at(x, y);
+        let bank_on = WATER_FOAM > 0.0 && depth < 0.5 && P.look_zoom > 2.0;
+        let surf = water_surface(p, fl, zf > 0.0, bank_on);
+        water += sky * (2.0 + 7.0 * surf.x) * (0.35 + 0.65 * open) * (1.0 - 0.55 * depth);
         if (zf > 0.0) {
-            let u = (0.45 * p.x + 0.89 * p.y) * 3.4 + 6.9 * vnoise(p * 0.35 + 4.0);
-            let crest = pow(0.5 + 0.5 * sin(u), 5.0) * smoothstep(0.35, 0.75, vnoise(p * 0.55 + 21.0));
-            water += sky * WATER_RIPPLE * crest * zf * (1.0 - 0.35 * depth);
+            water += sky * WATER_RIPPLE * surf.y * zf * (1.0 - 0.35 * depth);
+            // The sun on the ripples' crests: the crests' tops only, a
+            // touch more on the current, so it glints as it runs.
+            var sun = vec3<f32>(1.0);
+            if (P.sky != 0u) { sun = planet_sun(P.flora); }
+            let glint = surf.w * (1.0 + 0.6 * min(length(fl) / FLOW_FULL, 1.0));
+            water += sun * WATER_GLINT * glint * zf;
+        }
+        // Foam by the bank, a broken pale line that rides the current
+        // (the eddies' froth caught at the edge): only in the cell or so
+        // nearest the bank, and more where the water runs.
+        var fleck = 0.0;
+        if (bank_on) {
+            let edge = 1.0 - smoothstep(0.05, 0.5, depth);
+            let runs = 0.35 + 0.65 * min(length(fl) / FLOW_FULL, 1.0);
+            fleck = smoothstep(0.45, 0.72, surf.z) * edge * runs * smoothstep(2.0, 4.0, P.look_zoom) * WATER_FOAM;
         }
         if (w.w >= 0.999) {
-            want = water;
+            want = mix(water, WATER_FOAM_RGB, fleck);
         } else {
             // The shallow margin: the bed (the land's colour, wet-dark)
             // through a little water, about a cell in.
             let shallow = mix(land * 0.7, select(vec3<f32>(30.0, 52.0, 56.0), FEN_SHALLOW, P.flora == 2u), 0.55);
             water = mix(water, shallow, exp(-max(d, 0.0) / 0.9) * 0.8);
+            water = mix(water, WATER_FOAM_RGB, fleck);
             // The bank: damp darker ground out to about a cell, and a light
             // waterline right at the edge.
             let out_d = max(-d, 0.0);
@@ -4776,6 +4798,77 @@ fn water_cell(ix: i32, iy: i32) -> f32 {
     }
     let shore = smoothstep(0.0, 1.0, dot(n, vec3<f32>(0.3, 0.35, 0.35)) / 8.0);
     return clamp(max(0.85 * shore * shore, deep / 16.0), 0.0, 1.0);
+}
+// **The river's current** (12-04, Scott: "could water be moving? (in a
+// river)"): the way and speed `look::river_flow` worked out once a map
+// from the water's shape, in a water cell's ground byte 2 (5 bits the way
+// in 32nds of a turn, 3 the speed in sevenths), in cells a second; 0 on
+// still water and off it. Drawn, not simulated: it bends the 11-09 "no
+// drawn-only effects" ruling at Scott's ask.
+const FLOW_FULL: f32 = 2.6;
+fn flow_cell(ix: i32, iy: i32) -> vec2<f32> {
+    let g = ground[cidx(clamp(ix, 0, i32(P.ww) - 1), clamp(iy, 0, i32(P.wh) - 1))];
+    if ((g & 15u) != WET) { return vec2<f32>(0.0); }
+    let b = (g >> 16u) & 255u;
+    let a = f32(b & 31u) * (6.2831853 / 32.0);
+    return vec2<f32>(cos(a), sin(a)) * (f32(b >> 5u) * (FLOW_FULL / 7.0));
+}
+// The current at a world point, bilinear over the cells' middles (the bank's
+// dry cells count as still, so it slows toward the bank).
+fn flow_at(x: f32, y: f32) -> vec2<f32> {
+    let ux = x - 0.5; let uy = y - 0.5;
+    let ix = i32(floor(ux)); let iy = i32(floor(uy));
+    let tx = ux - floor(ux); let ty = uy - floor(uy);
+    return mix(mix(flow_cell(ix, iy), flow_cell(ix + 1, iy), tx), mix(flow_cell(ix, iy + 1), flow_cell(ix + 1, iy + 1), tx), ty);
+}
+// The wind on still water, cells a second, and how long each of the
+// surface's two layers runs before it fades out and starts again (an hour
+// holds a whole number of them: `water_t` wraps there).
+// The sun's glint on the ripples' crests and the bank's foam (its
+// strength and colour), `soil_detail`'s water.
+const WATER_GLINT: f32 = 30.0;
+const WATER_FOAM: f32 = 0.7;
+const WATER_FOAM_RGB: vec3<f32> = vec3<f32>(78.0, 92.0, 94.0);
+const WATER_WIND: vec2<f32> = vec2<f32>(0.22, -0.12);
+const FLOW_CYCLE: f32 = 2.4;
+// The surface at a point, carried by current `v` (cells a second) and the
+// wind: the slow swell (0-1) and, with `ripples`, the wind ripples' crests
+// (0-1). The flow-map way of moving a picture along a current that bends:
+// two layers of the one pattern, each slid along the current for a cycle
+// from where it starts and faded in and out so that each starts again
+// unseen while the other is at full, half a cycle apart; the sum is
+// scaled back to one layer's contrast. (A pattern slid by the time alone
+// smears out where the current bends or slows at a bank.)
+fn water_layer(q: vec2<f32>, ripples: bool, bank: bool) -> vec4<f32> {
+    let swell = vnoise(vec2<f32>(0.8 * q.x - 0.6 * q.y, 0.6 * q.x + 0.8 * q.y) / 7.0 + 9.0);
+    var crest = 0.0;
+    var glint = 0.0;
+    if (ripples) {
+        let u = (0.45 * q.x + 0.89 * q.y) * 3.4 + 6.9 * vnoise(q * 0.35 + 4.0);
+        let band = pow(0.5 + 0.5 * sin(u), 5.0);
+        crest = band * smoothstep(0.35, 0.75, vnoise(q * 0.55 + 21.0));
+        // The sun catches a crest's top in short pieces, not along it.
+        glint = smoothstep(0.6, 0.98, band) * smoothstep(0.62, 0.85, vnoise(q * 1.9 + 5.0));
+    }
+    // The foam's flecks by the bank: a finer noise, two octaves.
+    var foam = 0.0;
+    if (bank) { foam = 0.65 * vnoise(q * 1.1 + 51.0) + 0.35 * vnoise(q * 2.3 + 77.0); }
+    return vec4<f32>(swell, crest, foam, glint);
+}
+// The surface: x the swell, y the ripples' crests, z the bank's foam noise
+// (with `bank`), w the sun's glints on the crests.
+fn water_surface(p: vec2<f32>, flow: vec2<f32>, ripples: bool, bank: bool) -> vec4<f32> {
+    let v = flow + WATER_WIND;
+    let ph = fract(P.water_t / FLOW_CYCLE);
+    let ph1 = fract(ph + 0.5);
+    let w0 = 1.0 - abs(2.0 * ph - 1.0);
+    let w1 = 1.0 - w0;
+    let a = water_layer(p - v * (ph * FLOW_CYCLE), ripples, bank);
+    let b = water_layer(p - v * (ph1 * FLOW_CYCLE) + vec2<f32>(23.7, 41.3), ripples, bank);
+    let n = inverseSqrt(w0 * w0 + w1 * w1);
+    let sw = clamp(vec4<f32>(0.5) + (w0 * (a - vec4<f32>(0.5)) + w1 * (b - vec4<f32>(0.5))) * n, vec4<f32>(0.0), vec4<f32>(1.0));
+    let peaks = min((w0 * vec2<f32>(a.y, a.w) + w1 * vec2<f32>(b.y, b.w)) * n, vec2<f32>(1.0));
+    return vec4<f32>(sw.x, peaks.x, sw.z, peaks.y);
 }
 // The water's depth at a world point (`water_cell`), bilinear over the
 // fine cells.

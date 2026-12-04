@@ -3020,8 +3020,9 @@ fn heavier_shots_past_the_cap_fire_faster() {
 }
 
 /// **The edge rides the trigger** (owner 12-03, `LeadRules`): the
-/// controlled squad fires twice as often while it holds fire, and keeps
-/// only a quarter of that edge on auto-fire; a squad not led has none.
+/// controlled squad fires `LeadRules::rate` times as often while it holds
+/// fire, and keeps `LeadRules::auto` of that edge on auto-fire; a squad not
+/// led has none.
 #[test]
 fn the_lead_edge_rides_the_trigger() {
     let mut g = small(1);
@@ -3033,7 +3034,9 @@ fn the_lead_edge_rides_the_trigger() {
     assert!((auto / held - want).abs() < 0.02, "held fire is {want}x the rate of auto: {auto} {held}");
     assert!((g.edge(0, 1.4) - 1.4).abs() < 1e-6);
     g.squads[0].fire = None;
-    assert!((g.edge(0, 1.4) - 1.1).abs() < 1e-6, "a quarter of the edge on auto");
+    let share = g.rules.lead.auto;
+    assert!((g.edge(0, 1.4) - (1.0 + 0.4 * share)).abs() < 1e-6, "its share of the edge on auto");
+    assert!(share > 0.0 && share < 1.0, "auto-fire keeps some of the edge, not all");
     g.active = None;
     assert_eq!(g.edge(0, 2.0), 1.0, "not led: no edge");
 }
