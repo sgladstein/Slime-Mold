@@ -1,0 +1,2 @@
+﻿# drift bisect on the 1070 (league=5:1:180:hard x3 at once, LARDER_HASH=1, default plan; 5:3:180:hard x3 too where 5:1 repeats with no lump); STOPPED: the control fd9d0ffa0 drifts
+fd9d0ffa0 : DRIFTS -- 5:1:180:hard DRIFTS: first differing HASH line 1501 (tick 1501); runs split {r1,r2} {r3}; differing there: walkers,spec,occ,energy,news,trail0,trail1; lumps at that tick r1 '[Some((747.5, 291.5, 630)), None, None, None]' vs r3 '[Some((747.5, 291.5, 630)), None, None, None]'; a lump live before it: True (runs 1958/1923/2012 lines)
