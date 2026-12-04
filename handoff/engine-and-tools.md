@@ -516,8 +516,9 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   and four origins fell at 567-592 s, just after `clock=480`'s storm.
   So `research/drills/storm1-arms.txt` (clock 300/360, army 40/60,
   storm 0.8) plays next on steps 5-6, after macro2 (macro1's sets there).
-- **Storm first** (12-04, `Plan::stormfirst`, `stormarmy`; off in the
-  run plan: on for an hour after storm2, off after storm3, below). macro2 (6aa53217, macro1's 26 sets on
+- **Storm first** (12-04, `Plan::stormfirst`, `stormarmy`; an off dial,
+  in `Reports/dead-ends.md`: on for an hour after storm2, off after
+  storm3, storm4 confirmed, below). macro2 (6aa53217, macro1's 26 sets on
   steps 5-6, 432 games): no dial level 2 se past the plan; all 73 wins on
   four Safe cells, and on Fair and Hard the origin stood at its most in
   every game. Why: the storm's triggers (`storm`, `army`, `clock`) only
@@ -549,6 +550,20 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   since #1142) or something reads the plan before the storm; storm4's
   `same` arm (`stormarmy=40`, the default) tells them apart. Until then a
   paired count on the 1070 is closer to two samples than to one pair.
+  storm4 (e881216e, curve-e881216e-storm4.txt, same cells, 900 s): main
+  won 14, `same` 13, f 14, f300 14. `same` (a dial at its default)
+  differed from main in 26 of 32 games, 6 changing the result, most
+  first parting at 60-210 s, some by 3 slime cells of 79,000. So a
+  32-cell curve on the 1070 moves by 1-3 wins on chance alone; f and f300
+  lived shorter than main in 18 and 15 cells (longer in 5 and 3, p 0.01)
+  against `same`'s 11/7, so storm-first went to dead-ends. Engine's
+  LARDER_HASH probe (main three times, `same` once, 5:1 Hard; curve-out
+  reports/2026-12-04/repeat-storm4/): main does not repeat itself (parts
+  at ticks 1621 and 1846, walker buffers first, a lump moving), so it is
+  a race on the 1070, back since fd9d0ffa; Engine is bisecting it. Main's stuck games: Hard
+  0 of 10 (half wiped by 230 s with no pump, half open at 900 s with
+  46-102 soldiers and the origin never touched), Fair 6 of 12; films of
+  6:3 Hard, 6:3 Fair and 5:6 Hard asked of Engine (obs/films-storm4/).
 - **Raid dodge** (12-04, `Plan::dodge`, an off dial until the raid
   drill reads). The films of storm4's stuck games (obs/films-storm4/,
   f6ef6f1f): step 6 Fair seed 3, a raid of 28,439 walkers (60% of the
