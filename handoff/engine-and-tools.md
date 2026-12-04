@@ -549,6 +549,24 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   since #1142) or something reads the plan before the storm; storm4's
   `same` arm (`stormarmy=40`, the default) tells them apart. Until then a
   paired count on the 1070 is closer to two samples than to one pair.
+- **Raid dodge** (12-04, `Plan::dodge`, an off dial until the raid
+  drill reads). The films of storm4's stuck games (obs/films-storm4/,
+  f6ef6f1f): step 6 Fair seed 3, a raid of 28,439 walkers (60% of the
+  slime) set out at 160 s for the squad of 29 with no building standing
+  (`RaidAim::Soldiers`), marched 344 then 256 cells off at ~9 cells a
+  second, and left 7 soldiers by 220 s; `brace` (off) sees a march only
+  within 4 ranges. `dodge=K`: a march of 1,000+ whose way (body to its
+  fixed `to`) passes within 2 ranges of the squad, body within K ranges,
+  sends the squad 3 ranges sideways off the way (`strat::dodge_to`), where
+  it stands and shoots, whatever the march's aim (one for a pump that
+  walks through the squad counts too). The league line
+  carries `dodged=` and branch lines carry `raids=` (aimed at soldiers,
+  sent in the branch or 30 s before) and `dodged=`. The raid drill:
+  `ALTS="-;dodge=7;dodge=4;brace=1000;force=fallback" REPS=2
+  research/drills/rewind.sh BIN OUT 60 5:1:fair ... 6:6:hard`; read
+  soldiers_lost, killed and d_mould on branches with `raids` > 0.
+  On Hard the films show the other loss: a squad of 4-15 buying soldiers
+  at 400 never reaches the 900 for a pump and dies by 2:00.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
