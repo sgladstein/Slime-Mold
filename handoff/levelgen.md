@@ -54,8 +54,24 @@ history with links to every report.
   whole workgroup at `prep`'s start (`sky_tile`) into `mcell`'s fourth word,
   read with the material (`mat_at`, `under_sky`) in `shaded`, rock tops in
   the caves through `cave_rock`. The first build cost the 1070 0.8 to 1.2 ms
-  a frame at 4K; this layout (12-04) is the cut, timed by Engine. `View::set_plants`
-  turns it on (`sky`), so the view's own tests keep the old white sun.
+  a frame at 4K; the workgroup layout +0.60 to 0.70 ms (base 0.43-0.46, prep
+  0.17-0.26); then `sky_pair` (two bytes a pixel, colours stored divided by
+  their luma), timed by Engine against its merge-base (#1158). `View::set_plants`
+  turns it on (`sky`, the uniform's last row since the shields took its
+  word), so the view's own tests keep the old white sun. Static stats with
+  no GPU: `scripts/shader-stats/`.
+- **Water from its shore** (the owner's 12-04 polish ask, his card's
+  recommended first): `water_cell` in `sky_tile` gives each whole cell a
+  depth from the share of water on three rings round it and of the deep
+  cells on the outer two, into `mcell.z` bits 16-23; `soil_detail`'s water
+  reads it bilinear (`water_depth_at`), bed at the bank to the deep colour,
+  the planet's sky in swells and wind ripples (static: a moving current
+  would bend "nothing drawn only"). `deep_depth` is gone; `deep_at` stays for
+  bridges. Before and after in the report's `built-water/`.
+- **Next polish, by his card:** rock as stone plates with relief and scree
+  (rock pixels only, `raw/planet-polish-mock-view.patch`), then trees and
+  boulders as map things from the planet generator (not a shader hash), so
+  the slime flows over them and fire burns trees.
 - **Next, if he picks it:** the biome rolled per star-map planet from banded
   pools with no repeats (bends his 11-14 set order). The map-shape mock-up
   (crater, islands, canyon) is a patch in the report's `raw/`.

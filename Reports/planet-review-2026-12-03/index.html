@@ -59,7 +59,7 @@ code{font-size:14px;background:#1b252b;padding:1px 5px;border-radius:4px;overflo
 <div class="wrap">
 <h1>Twelve planets, eight looks, one order</h1>
 <p class="lead">Every run walks the same biome order, four biomes come twice in a row, and a Hard pick is caves from step 6 to 11. From above, four seeds of a biome look alike, and every planet has the same layout. At play zoom the ground is flat, because no map carries height. The mock-ups below, all made in the game, show what each fix would look like.</p>
-<div class="ask"><b>New (12-04):</b> <a href="#polish">polish for what is already there</a>: water that deepens from the shore and has a surface, rock that reads as stone, and groves of trees and lone boulders, each mocked up in the game. The card in the thread asks which to build first; my pick is water.</div>
+<div class="ask"><b>New (12-04):</b> <a href="#polish">polish for what is already there</a>: water that deepens from the shore and has a surface, rock that reads as stone, and groves of trees and lone boulders, each mocked up in the game. The card in the thread asks which to build first; my pick is water, and <a href="#built-water">water is built</a> while you choose.</div>
 <div class="ask"><b>Still open:</b> which variety direction to build first (the earlier card). My pick: each planet its own light and lit caves, with biomes rolled per planet on the star map. <a href="#built">The light is built</a> while you choose, so you can see it in play.</div>
 
 <div class="strip">
@@ -98,6 +98,29 @@ code{font-size:14px;background:#1b252b;padding:1px 5px;border-radius:4px;overflo
 </div>
 </section>
 
+<section class="band" id="built-water">
+<div class="wrap">
+<h2>Built while you choose: water from its shore</h2>
+<p>My first pick from the polish card is built, so you can judge it in play; it lands on after the light, and you can tell me to take it back. Every pond, pool and stream deepens from its shore: the bed shows at the bank, the water darkens a cell or two out, and the middle of a wide pond goes to the deep colour. A river darkens over about five cells toward its deep run, so the hard black block in the river valley's river (the deep cells' square outline, there before the light too) is gone. The surface carries the planet's own sky in slow swells, more out in the open than at the bank and less over the deep, and from zoom 3 in, wind ripples whose crests catch it. Nothing on the water moves: a current would be drawn only, not the simulation.</p>
+<div class="cols3" style="margin-top:14px">
+<figure><video src="built-water/river-z6.mp4" controls muted loop playsinline preload="metadata" style="width:100%;border-radius:6px;border:1px solid var(--line)"></video><figcaption>River valley, zoom 6, 2 to 8 s, real time: the slime feeding beside the river.</figcaption></figure>
+<figure><video src="built-water/river-z12.mp4" controls muted loop playsinline preload="metadata" style="width:100%;border-radius:6px;border:1px solid var(--line)"></video><figcaption>River valley, zoom 12: the river's ripples, the black block gone.</figcaption></figure>
+<figure><video src="built-water/fen-z6.mp4" controls muted loop playsinline preload="metadata" style="width:100%;border-radius:6px;border:1px solid var(--line)"></video><figcaption>Fen, zoom 6: the bog pool keeps its dark middle.</figcaption></figure>
+</div>
+<div class="cols" style="margin-top:18px">
+<figure><img src="built-water/valley-river-z6.jpg" alt="River valley at zoom 6, before and after"><figcaption>River valley, zoom 6.</figcaption></figure>
+<figure><img src="built-water/valley-river-z12.jpg" alt="River valley at zoom 12, before and after"><figcaption>River valley, zoom 12: across the river the water went from 20 at the bank and 6 in a square block to 18 at the bank and 10 to 12 across the middle.</figcaption></figure>
+<figure><img src="built-water/meadow-stream-z6.jpg" alt="Meadow streams at zoom 6, before and after"><figcaption>Meadow streams, zoom 6: each stream deepens from both banks instead of one flat band.</figcaption></figure>
+<figure><img src="built-water/meadow-stream-z12.jpg" alt="Meadow stream at zoom 12, before and after"><figcaption>Meadow stream, zoom 12: from one flat band (20) to 20 at the bank and 11 to 14 in the middle.</figcaption></figure>
+<figure><img src="built-water/fen-pool-z6.jpg" alt="Fen pool at zoom 6, before and after"><figcaption>Fen pool, zoom 6.</figcaption></figure>
+<figure><img src="built-water/fen-pool-z12.jpg" alt="Fen pool at zoom 12, before and after"><figcaption>Fen pool, zoom 12: ripples on the bog water.</figcaption></figure>
+<figure><img src="built-water/jungle-pool-z6.jpg" alt="Jungle pools at zoom 6, before and after"><figcaption>Jungle pools, zoom 6.</figcaption></figure>
+<figure><img src="built-water/jungle-pool-z12.jpg" alt="Jungle pools at zoom 12, before and after"><figcaption>Jungle pools, zoom 12.</figcaption></figure>
+</div>
+<p class="small" style="margin-top:12px">Planet seed 1 at each depth, 2 s after landing, idle squad; the same game each side, with the light on both (before: the light's head; after: the water's shader through <code>LARDER_VIEW_WGSL</code>). Numbers are brightness (luma, 0-255) across the water; ground is 40 to 60, so water stays a clear step darker. How: each whole cell's depth is the share of water on rings 1.5, 3 and 5.5 cells round and of the deep cells on the outer two, worked out once a cell a frame by the workgroup at the start of <code>prep</code>, beside the light; a water pixel reads it with four more reads. Its 1070 cost is measured before it lands. Films: <code>raw/film_water_stills.sh</code>, <code>raw/film_water_clips.sh</code>.</p>
+</div>
+</section>
+
 <section class="band alt" id="built">
 <div class="wrap">
 <h2>Built while you choose: each planet its own light</h2>
@@ -123,7 +146,7 @@ code{font-size:14px;background:#1b252b;padding:1px 5px;border-radius:4px;overflo
 <figure><img src="built/s10-caves-z12.jpg" alt="Caves at zoom 12, before and after"><figcaption>Caves, zoom 12.</figcaption></figure>
 <figure><img src="built/s12-core-z12.jpg" alt="Core world at zoom 12, before and after"><figcaption>Core world, zoom 12.</figcaption></figure>
 </div>
-<p class="small" style="margin-top:12px">Run seed 11, Fair, 12 s after landing, idle squad; each picture is today's light on the left and the new one on the right, the same game (main's shader through <code>LARDER_VIEW_WGSL</code>). Software Vulkan in the cloud: looks only. Cost per frame: the first layout cost the 1070 0.8 to 1.2 ms at 4K, so it was rewritten (12-04): the whole workgroup works out each cell's shadow or cave light at the start of <code>prep</code>, and each pixel reads the light with its material, no extra reads. The rewrite's time is being measured.</p>
+<p class="small" style="margin-top:12px">Run seed 11, Fair, 12 s after landing, idle squad; each picture is today's light on the left and the new one on the right, the same game (main's shader through <code>LARDER_VIEW_WGSL</code>). Software Vulkan in the cloud: looks only. Cost per frame: the first layout cost the 1070 0.8 to 1.2 ms at 4K, so it was rewritten (12-04): the whole workgroup works out each cell's shadow or cave light at the start of <code>prep</code>, and each pixel reads the light with its material, no extra reads. That cost 0.60 to 0.70 ms; each pixel's share was then cut (only the two bytes a planet uses, the colours stored already divided), with the same pictures, and is being measured.</p>
 </div>
 </section>
 
