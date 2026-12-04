@@ -2216,7 +2216,7 @@ pub struct Engine {
     pub shield_live: bool,
     pub plants: bool,
     pub fire_on: bool,
-    /// The dish has trees (`BigDish::tree`; `treeburn` runs with fire).
+    /// The dish has trees (`BigDish::tree`; `treeburn` runs, fire or not).
     pub trees: bool,
     /// Setting runs (`set_scar` over 0 with the crust and the scar), so the
     /// set walkers are counted a cell each game tick (`set_passes`).
@@ -3470,9 +3470,11 @@ impl Engine {
         let mut v = vec![(PLANT, cells)];
         if self.fire_on {
             v.push((FIRE, cells));
-            if self.trees {
-                v.push((TREEBURN, cells));
-            }
+        }
+        // With fire or not: the slime eats trees too (the owner's card
+        // 12-04 21:25Z, `treeburn`), and with no fire their heat reads 0.
+        if self.trees {
+            v.push((TREEBURN, cells));
         }
         // With fire on, `fire` copies the plants and `pcopyf` the fire.
         v.push((if self.fire_on { PCOPYF } else { PCOPY }, cells));

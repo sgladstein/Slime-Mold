@@ -37,7 +37,35 @@ zoom 6 and 12):
   slime's depth at the trunk now (`film_th` 0.25 to 0.55), not how long
   it has lain.
 
-## Built while his pick is open
+## His pick: C (card, 21:25Z), built
+
+- `engine.wgsl`'s `treeburn` (the Enemy lane's file, this pass only): a
+  standing leafy tree with at least `TREE_EAT_N` 7 walkers
+  (`enemy_occ`) on the 5 x 5 cells round its trunk dies, a chance of
+  `TREE_EAT_P` 0.011 a plant step (15 a game second, so about 6 s held on
+  average), to a snag: its form becomes `SNAG`, its trunk and radius stay.
+  Memoryless, as the tree word has no bit spare for a count.
+- `treeburn` now runs whenever the dish has trees, not only once a fire has
+  been lit (`Engine::plant_passes`); with no fire the heat reads 0. The
+  bare trees' read (`keep_trees`) likewise.
+- `big::tree_bare`: a snag is bare (hides nobody), as a burning or burnt
+  tree; the planet's own snags in the barrens now hide nobody either.
+- `view.wgsl`'s `tree_one` browns and thins a crown by the slime's depth at
+  its trunk (`film_th`, `TREE_WILT_TH` 0.25-0.55, at most 0.55 of its
+  leaves, `TREE_WILT_RGB`) until the engine kills it; the slime moving off,
+  the leaves come back.
+- Calibration (lavapipe, jungle seed 1, idle): 8 walkers on the 3 x 3 cells
+  ate nothing by 120 s; 7 on 5 x 5 kills the trees inside the body by 60 s
+  and leaves the wood round it standing.
+- Test: `thick_slime_eats_a_tree_and_a_far_tree_stands` (flats, a tree on
+  the slime's start is a snag by 30 s with no fire, the far one leafy, one
+  tree bare).
+
+Frame cost: `treeburn` reads 25 cells a standing tree each plant step (a
+thread a cell, most return at once); the view reads `film_th` once a
+tree. Untimed on the 1070.
+
+## Built while his pick was open
 
 A's part, which all three share: `tree_one` works out the leaf clumps'
 shadow under the slime too (`tree_slime`; not the land's slope or the

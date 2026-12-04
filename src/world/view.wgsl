@@ -639,6 +639,12 @@ struct TreePx {
     // The seen surface's height (cells) and the seen tree's sort key.
     top: f32, key: f32,
 }
+// A wilting crown (slime thick on its trunk): the slime's depth at the
+// trunk (`film_th`) from which it starts and is full, how much of the
+// leaves it takes at full, and the leaves' brown.
+const TREE_WILT_TH: vec2<f32> = vec2<f32>(0.25, 0.55);
+const TREE_WILT_LEAF: f32 = 0.55;
+const TREE_WILT_RGB: vec3<f32> = vec3<f32>(78.0, 62.0, 30.0);
 // How dark a crown's shadow is on the ground, and a trunk's.
 const TREE_SHADE: f32 = 0.5;
 const TREE_TRUNK_SHADE: f32 = 0.55;
@@ -808,7 +814,14 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     if (form == 10u) { hc = 0.45 * r; }
     if (form == 11u) { hc = 1.7 * r; }
     if (form == 12u) { hc = 0.6 * r; }
-    let leaf = select(1.0 - smoothstep(0.0, 0.75, burn), 0.0, form == 5u);
+    // Wilting while the slime lies thick on its trunk (the owner's card
+    // 12-04 21:25Z, option C: thick slime eats trees). The slime's depth at
+    // the trunk browns the leaves and thins them; held there, the engine
+    // kills the tree to a snag (`engine.wgsl`'s `treeburn`, `TREE_EAT_N`
+    // walkers round the trunk). The slime moving off, the leaves come back.
+    var wilt = 0.0;
+    if (form != 5u && burn <= 0.0) { wilt = smoothstep(TREE_WILT_TH.x, TREE_WILT_TH.y, film_th(tr.x, tr.y)); }
+    let leaf = min(select(1.0 - smoothstep(0.0, 0.75, burn), 0.0, form == 5u), 1.0 - TREE_WILT_LEAF * wilt);
     // Burnt out, a charred snag stands: the trunk a little over half its
     // height and the limbs' first half (a stump with rings read as a
     // target mark at zoom 12).
@@ -1088,7 +1101,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     if (leaf < 1.0) {
                         // Scorched, then embers.
                         let sc = 1.0 - leaf;
-                        col = mix(col, TREE_CHAR * 1.4, smoothstep(0.0, 0.7, sc));
+                        col = mix(col, select(TREE_CHAR * 1.4, TREE_WILT_RGB, wilt > 0.0), smoothstep(0.0, 0.7, sc));
                         if (burn > 0.0) {
                             let ember = smoothstep(0.55, 0.85, vnoise(p * 2.2 + burn * 30.0));
                             glow = flame_body(clamp(0.5 + 0.5 * ember, 0.0, 1.0)) * ember * (0.4 + 0.6 * sc) * 0.9;

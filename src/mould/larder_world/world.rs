@@ -644,11 +644,11 @@ impl World for BigDish {
         BigDish::clear_trees(self, a, b, reach).len()
     }
 
-    /// The CPU never burns a tree (the GPU's `treeburn` alone), so this is
-    /// the start's: none bare.
+    /// The CPU never burns a tree nor lets the slime eat one (the GPU's
+    /// `treeburn` alone), so this is the start's: the planet's snags.
     fn trees_bare(&self) -> Vec<bool> {
         let cells = self.tree_cells();
-        let bare: Vec<bool> = cells.iter().map(|&i| (self.tree[i as usize] >> 16) & 0xFF != 0).collect();
+        let bare: Vec<bool> = cells.iter().map(|&i| crate::mould::big::tree_bare(self.tree[i as usize])).collect();
         if bare.iter().any(|&b| b) {
             bare
         } else {
