@@ -3561,6 +3561,17 @@ impl Engine {
         b[at..at + 4 * c].chunks_exact(4).map(|q| u32::from_le_bytes(q.try_into().unwrap())).collect()
     }
 
+    /// The `news` words (4-byte indexes) of the tree site words at dish
+    /// cells `cells` (plant block 9), for a gather of their burn bytes
+    /// (`GpuWorld`'s bare trees); empty without plants.
+    pub fn tree_words(&self, cells: &[u32]) -> Vec<u32> {
+        if !self.plants {
+            return Vec::new();
+        }
+        let base = (self.plant_at / 4) as u32 + (PLANT_HEAD + 9 * self.cells as usize) as u32;
+        cells.iter().map(|&i| base + i).collect()
+    }
+
     /// The drawing's passes: the soft curve's histogram and reference first.
     pub fn draw_passes(&self, soft: bool) -> Vec<(usize, u32)> {
         let cells = self.cells.div_ceil(256);
@@ -5166,6 +5177,18 @@ impl Gather {
         let out = self.take(device).expect("a waited gather is mapped");
         note_read(at, t0.elapsed().as_secs_f64() * 1e3);
         out
+    }
+
+    /// A started read, taken, waited for if it is not yet mapped (None if
+    /// none was started).
+    pub fn read_taken(&self, device: &wgpu::Device) -> Option<(Vec<u8>, Vec<u8>)> {
+        self.take(device).or_else(|| {
+            if !self.pending() {
+                return None;
+            }
+            device.poll(wgpu::PollType::wait_indefinitely()).expect("poll");
+            self.take(device)
+        })
     }
 
     /// Whether a read is started and not yet taken.

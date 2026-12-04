@@ -256,6 +256,20 @@ pub struct GpuWorld {
     walls: Option<(Vec<u32>, super::Gather)>,
     /// A wall went up since `walls` was made.
     walls_new: bool,
+    /// The trees' site words' gather (`Engine::tree_words`), started once
+    /// a game second by `keep` while trees burn and taken at the next
+    /// readout, as the walls': which trees are bare (`World::trees_bare`,
+    /// the canopy's scent cover; the trees thread, 2026-12-04). None until
+    /// the first read.
+    tree_read: Option<super::Gather>,
+    /// Which trees are bare as of the last read taken (`World::trees`'
+    /// order; empty: none), and a read taken and not yet put there (a
+    /// save takes one still out, so the loaded world puts it in at the
+    /// same readout).
+    tree_bare: Vec<bool>,
+    tree_got: Option<Vec<bool>>,
+    /// The game second of the last read started.
+    tree_sec: u64,
     /// A read of the wall cells' agar is owed: one was dropped unread (a
     /// wall went up while it ran), so the next `keep` starts another.
     walls_owed: bool,
@@ -538,7 +552,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
+        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
         g.read_now();
         g
     }
@@ -824,6 +838,7 @@ impl GpuWorld {
                 }
             }
         }
+        self.keep_trees();
         if r.broken != self.broken || self.walls_owed {
             // Rare (a cell turns to rubble once), so a read of its own, of
             // the wall cells' agar alone: only the walls pass opens agar on
@@ -850,6 +865,37 @@ impl GpuWorld {
             }
             self.walls_owed = false;
             self.broken = r.broken;
+        }
+    }
+
+    /// Which trees are bare, read back once a game second while fire is
+    /// on (`tree_read`): the last second's read is taken (it ran before
+    /// this readout's frame, so it is mapped; the wait is a fallback that
+    /// keeps the step the same on any GPU) and the next started. A word's
+    /// burn byte over 0 is a tree burning or burnt.
+    fn keep_trees(&mut self) {
+        if !self.e.trees || !self.e.fire_on {
+            return;
+        }
+        if let Some(g) = self.tree_read.as_ref().filter(|g| g.pending()) {
+            if let Some((words, _)) = g.read_taken(&self.e.device) {
+                self.tree_got = Some(words.chunks_exact(4).map(|b| (u32::from_le_bytes(b.try_into().unwrap()) >> 16) & 0xFF != 0).collect());
+            }
+        }
+        if let Some(b) = self.tree_got.take() {
+            self.tree_bare = if b.iter().any(|&x| x) { b } else { Vec::new() };
+        }
+        let sec = self.ticks() / GRID_EVERY;
+        if sec == self.tree_sec {
+            return;
+        }
+        self.tree_sec = sec;
+        if self.tree_read.is_none() {
+            let words = self.e.tree_words(&self.e.dish.tree_cells());
+            self.tree_read = super::Gather::new(&self.e.device, &self.e.queue, &words, None);
+        }
+        if let Some(g) = &self.tree_read {
+            g.start(&self.e.device, &self.e.queue, &self.e.news, &self.e.news);
         }
     }
 
@@ -1320,6 +1366,14 @@ impl World for GpuWorld {
             }
         }
         spent
+    }
+
+    fn trees(&self) -> Vec<((f32, f32), f32)> {
+        self.e.dish.trunks()
+    }
+
+    fn trees_bare(&self) -> Vec<bool> {
+        self.tree_bare.clone()
     }
 
     fn crystals(&self) -> Vec<((f32, f32), f32)> {
@@ -1987,6 +2041,12 @@ mod tests {
         }
         fn living(&self) -> usize {
             self.g.living()
+        }
+        fn trees(&self) -> Vec<((f32, f32), f32)> {
+            self.g.trees()
+        }
+        fn trees_bare(&self) -> Vec<bool> {
+            self.g.trees_bare()
         }
         fn mass(&self) -> usize {
             self.g.mass()

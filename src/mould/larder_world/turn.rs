@@ -117,6 +117,10 @@ impl<W: World> Game<W> {
             // and shots all see the spread squad.
             self.elbow_room(dt);
         }
+        // The canopy's cover (`under_canopy`): the trees and which are bare.
+        self.trunks_ready();
+        let canopy = r.canopy < 1.0 && !self.trunks_empty();
+        let bare = if canopy { self.world.trees_bare() } else { Vec::new() };
         for k in 0..self.soldiers.len() {
             if !self.soldiers[k].alive {
                 continue;
@@ -273,6 +277,9 @@ impl<W: World> Game<W> {
             }
             let pull = self.core_rule.pull;
             let pulls = pull > 0.0 && (s.x - self.core.0).hypot(s.y - self.core.1) <= 2.0 * r.core_r * sc;
+            // Under a leafy crown its scent is cover's (`Rules::canopy`;
+            // the trees thread, 2026-12-04: groves are ambush spots).
+            let hid = canopy && self.under_canopy((s.x, s.y), &bare);
             units.push(UnitIn {
                 x: s.x,
                 y: s.y,
@@ -281,12 +288,12 @@ impl<W: World> Game<W> {
                 take_r: at_crystal.map_or(4.0 * sc, |i| self.world.crystal_r(i).min(4.0 * sc)),
                 take,
                 smell_r: if pulls { r.build.lure_r.max(r.smell_r) * sc } else { r.smell_r * sc },
-                smell: self.world.food_deposit() * r.smell * s.smell * if pulls { pull.max(1.0) } else { 1.0 } * r.frame_ticks as f32,
+                smell: self.world.food_deposit() * r.smell * s.smell * if pulls { pull.max(1.0) } else { 1.0 } * if hid { r.canopy } else { 1.0 } * r.frame_ticks as f32,
                 over: false,
                 // The prey trail (the switch `prey`, the scent thread's
                 // experiment): every soldier the mask does not hide, as
-                // the hunt's places (`hunt.rs`).
-                prey: s.smell > 0.0,
+                // the hunt's places (`hunt.rs`); none under a canopy.
+                prey: s.smell > 0.0 && !hid,
             });
             who.push(Who::Soldier(k));
             from.push(at_crystal);

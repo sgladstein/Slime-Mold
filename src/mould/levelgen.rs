@@ -2835,14 +2835,14 @@ impl Grove {
     fn of(b: Biome) -> Grove {
         use super::map::tree_form::*;
         match b {
-            Biome::Meadow => Grove { forms: &[(BROADLEAF, 9), (CONIFER, 1)], r: (5.0, 8.0), groves: 0.16, lone: 0.012, across: 70.0, shore: 0.0 },
-            Biome::Barrens => Grove { forms: &[(ACACIA, 3), (SNAG, 2)], r: (4.0, 7.0), groves: 0.03, lone: 0.008, across: 50.0, shore: 0.0 },
-            Biome::Fen => Grove { forms: &[(WILLOW, 4), (BROADLEAF, 1)], r: (4.5, 7.5), groves: 0.2, lone: 0.01, across: 45.0, shore: 40.0 },
-            Biome::Valley => Grove { forms: &[(BROADLEAF, 3), (CONIFER, 2)], r: (5.0, 8.0), groves: 0.18, lone: 0.012, across: 70.0, shore: 0.0 },
-            Biome::Jungle => Grove { forms: &[(GIANT, 1)], r: (6.0, 8.0), groves: 0.32, lone: 0.02, across: 90.0, shore: 0.0 },
-            Biome::Highlands => Grove { forms: &[(CONIFER, 1)], r: (3.5, 5.5), groves: 0.12, lone: 0.01, across: 55.0, shore: 0.0 },
-            Biome::Caves => Grove { forms: &[(CAP, 1)], r: (3.5, 6.0), groves: 0.08, lone: 0.006, across: 40.0, shore: 0.0 },
-            Biome::Core => Grove { forms: &[(CORE, 1)], r: (4.5, 7.5), groves: 0.08, lone: 0.008, across: 60.0, shore: 0.0 },
+            Biome::Meadow => Grove { forms: &[(BROADLEAF, 9), (CONIFER, 1)], r: (12.0, 19.0), groves: 0.16, lone: 0.048, across: 140.0, shore: 0.0 },
+            Biome::Barrens => Grove { forms: &[(ACACIA, 3), (SNAG, 2)], r: (10.0, 16.0), groves: 0.03, lone: 0.032, across: 100.0, shore: 0.0 },
+            Biome::Fen => Grove { forms: &[(WILLOW, 4), (BROADLEAF, 1)], r: (11.0, 18.0), groves: 0.2, lone: 0.04, across: 90.0, shore: 50.0 },
+            Biome::Valley => Grove { forms: &[(BROADLEAF, 3), (CONIFER, 2)], r: (12.0, 19.0), groves: 0.18, lone: 0.048, across: 140.0, shore: 0.0 },
+            Biome::Jungle => Grove { forms: &[(GIANT, 1)], r: (15.0, 20.0), groves: 0.32, lone: 0.08, across: 180.0, shore: 0.0 },
+            Biome::Highlands => Grove { forms: &[(CONIFER, 1)], r: (9.0, 13.0), groves: 0.12, lone: 0.04, across: 110.0, shore: 0.0 },
+            Biome::Caves => Grove { forms: &[(CAP, 1)], r: (9.0, 15.0), groves: 0.08, lone: 0.024, across: 80.0, shore: 0.0 },
+            Biome::Core => Grove { forms: &[(CORE, 1)], r: (11.0, 18.0), groves: 0.08, lone: 0.032, across: 120.0, shore: 0.0 },
         }
     }
 }
@@ -2859,6 +2859,12 @@ impl Grove {
 /// trunk stands on dry open ground with a cell and a half of it round, off
 /// the landing, the crystals (and their clearings), the slime's starts and
 /// the soft-rock walls. Only `+ - * /` and the noise, like the rest.
+/// Map cells at least between two trunks (`plant_trees`): 7 fine cells
+/// at the game's scale, past a soldier's body (`Rules::touch` 1.5 dish
+/// cells, drawn 1.15 times that) and its trunk room (`Rules::trunk`), so
+/// one walks between any two.
+const TRUNK_GAP: f32 = 14.0;
+
 #[allow(clippy::too_many_arguments)]
 fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plants: &[u8], items: &Items, landing: (f32, f32)) -> Vec<super::map::Tree> {
     use super::map::{Tree, TREE_SITE};
@@ -2882,10 +2888,10 @@ fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plan
         for sx in 0..w / site {
             // Every site draws the same number of times, so one site's
             // fate never moves another's.
-            let (ox, oy, roll, size, pick) = (r.below(12), r.below(12), r.f(), r.f(), r.below(total as usize) as u32);
-            // The trunk at a half map cell, kept 1 to 7 map cells into the
-            // site so a grove's crowns are not lined up on the grid.
-            let (tx, ty) = ((sx * site) as f32 + 1.0 + 0.5 * ox as f32, (sy * site) as f32 + 1.0 + 0.5 * oy as f32);
+            let (ox, oy, roll, size, pick) = (r.below(28), r.below(28), r.f(), r.f(), r.below(total as usize) as u32);
+            // The trunk at a half map cell, kept 3 to 16.5 map cells into
+            // the site so a grove's crowns are not lined up on the grid.
+            let (tx, ty) = ((sx * site) as f32 + 3.0 + 0.5 * ox as f32, (sy * site) as f32 + 3.0 + 0.5 * oy as f32);
             let n = grove.fbm(tx, ty, g.across);
             let mut heart = smooth(n, cut, cut + 0.12);
             if g.shore > 0.0 {
@@ -2922,6 +2928,12 @@ fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plan
                 continue;
             }
             let at = (tx, ty);
+            // Trunks a soldier's width apart or more, so a squad threads a
+            // grove in file between them (`TRUNK_GAP`; the owner's ruling,
+            // 08:09Z: solid trunks, "make it look natural").
+            if out.iter().rev().take_while(|t: &&Tree| t.y > ty - 2.0 * TREE_SITE).any(|t| dist((t.x, t.y), at) < TRUNK_GAP) {
+                continue;
+            }
             let rad = (g.r.0 + (g.r.1 - g.r.0) * size * (0.55 + 0.45 * heart)).min(TREE_SITE);
             if dist(at, landing) < 58.0 + rad
                 || items.crystals.iter().any(|c| dist((c.x, c.y), at) < c.r + 6.0 + rad)
@@ -3435,14 +3447,17 @@ mod tests {
     // 11-15); the meadow keeps its start and its pin. Then the river
     // valley (planet 4) alone for rivers off the nests (11-15).
     // Then every planet for its trees' lines in the item text (2026-12-04,
-    // the trees thread, `plant_trees`): the ground and plants unmoved.
-    const PINNED: [u64; 8] = [0xec3af36e1e5383c6, 0x89fda3e57df52cb5, 0x90d3d6431646d0e1, 0x98031e50981a1f65, 0xe2127a828a93bb73, 0xb86cfd791ef994d4, 0x3ca58cc05dd57876, 0x8a4d9bc20cff9513];
+    // the trees thread, `plant_trees`): the ground and plants unmoved; and
+    // again the same day for trees two and a half times bigger in sites of
+    // 20 map cells, trunks `TRUNK_GAP` apart.
+    const PINNED: [u64; 8] = [0x6e220d9342cc8bc1, 0x64c943c4b30b6047, 0x2a794cfc66b501a9, 0x20846b6fdd34dada, 0x2a7e3e37e20b00b9, 0x3806e124629a577f, 0xc70852adbcf22195, 0xb27ad347cb537fe5];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
     /// none two in a `TREE_SITE` block, each trunk on ground that is not
     /// rock, water, a bridge or barren, its crown no wider than a site,
-    /// off the landing and the crystals; and the same seed stands the same
+    /// off the landing and the crystals, trunks `TRUNK_GAP` apart (a
+    /// soldier walks between any two); and the same seed stands the same
     /// trees.
     #[test]
     fn every_planet_stands_trees_one_a_site_on_dry_ground() {
@@ -3462,6 +3477,9 @@ mod tests {
                     let l = m.items.landing.unwrap();
                     assert!(dist((tr.x, tr.y), l) > 58.0, "off the landing: {tr:?}");
                     assert!(m.items.crystals.iter().all(|c| dist((c.x, c.y), (tr.x, tr.y)) > c.r + 6.0), "off the crystals: {tr:?}");
+                }
+                for (i, a) in t.iter().enumerate() {
+                    assert!(t[i + 1..].iter().all(|b| dist((a.x, a.y), (b.x, b.y)) >= TRUNK_GAP), "trunks {TRUNK_GAP} apart: {a:?}");
                 }
                 assert_eq!(level(seed, d).items.trees, *t, "the same trees again");
             }
@@ -3510,7 +3528,7 @@ mod tests {
     // The valley (4:2) re-pinned for rivers off the nests.
     // The cave (7:2), which rolled pools, re-pinned for gates off pools.
     // All re-pinned for their trees' lines (2026-12-04, `plant_trees`).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x91edfd49eb925a1b), (2, 7, 0x3ef0a60b27d67a70), (3, 3, 0x4beffc17cee080c9), (4, 2, 0x68c3e61464fa67a1), (7, 2, 0x848ccb489f2411d2), (8, 3, 0x37248de448cd982a)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x9f78611d8b9b68d2), (2, 7, 0x41045f3cd517adb8), (3, 3, 0xec6fb5a6918b1a3c), (4, 2, 0x3fd9a2bd2f4d3515), (7, 2, 0xebc18dabaea97498), (8, 3, 0x18ceedad840ba178)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich

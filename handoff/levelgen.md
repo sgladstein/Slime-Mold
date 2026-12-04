@@ -89,17 +89,24 @@ through `shaded` on NVIDIA). `View::set_plants`
   `claude/project-thread-gx8z9a`)**: `plant_trees` (its own function, its
   own draws `STREAM_TREES`, so nothing else on a planet moved) stands
   groves where a slow noise is high and a few lone trees, one at most a
-  `map::TREE_SITE` (8 map cells) block, by `Grove::of(biome)`; the map's
+  `map::TREE_SITE` (20 map cells; 8 at first made a crown a soldier's
+  size) block, trunks `TRUNK_GAP` 14 apart, by `Grove::of(biome)`; the map's
   `tree x y r form` lines (`map::Tree`, `map::tree_form`). The dish holds
   a word a site (`BigDish::tree`, `big::tree_word`; plant block 9 on the
   GPU, words 32-35 of the plant head), `treeburn` in `engine.wgsl` burns
   them (a burning tree holds its trunk's cell at `TREE_HEAT`), and
   `view.wgsl`'s `tree_px` draws them from the 5 x 5 sites round a pixel.
-  Every planet re-pinned for the tree lines. Open: whether trees should
-  block or cover soldiers (that changes play: a card to the owner, then
-  Squad and arsenal); the height field, when it lands, should lift each
-  tree's foot and shadow with the ground (`tree_one`'s shadow is on flat
-  ground today). [Report](../Reports/planet-trees-2026-12-04/README.md).
+  Every planet re-pinned for the tree lines. Trees and soldiers (his card
+  12-04 08:09Z, option A, same PR): `larder_world/trees.rs` (`Trunks`,
+  built once from `World::trees`; `dodge_trunks` and `trunk_step` in
+  `steer_all`, `under_canopy` in the turn's units), `Rules::trunk` 1 and
+  `Rules::canopy` 0.25; the GPU world reads which trees are bare once a
+  game second (`GpuWorld::keep_trees`, a `Gather` of the site words), and
+  `view.wgsl`'s `canopy_on` lays the crown over a soldier under it. Tests
+  in `tree_tests.rs`. Open: the height field, when it lands, should lift
+  each tree's foot and shadow with the ground (`tree_one`'s shadow is on
+  flat ground today); the 1070 cost of the tree draw is not yet timed.
+  [Report](../Reports/planet-trees-2026-12-04/README.md).
 - **Next, if he picks it:** the biome rolled per star-map planet from banded
   pools with no repeats (bends his 11-14 set order). The map-shape mock-up
   (crater, islands, canyon) is a patch in the report's `raw/`.

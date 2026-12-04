@@ -58,19 +58,22 @@ const DRAW_WITHER: u32 = 404;
 /// condensing's draw (`DRAW_ROAM`, deleted 11-17), so the number stays
 /// and the GPU's `s_condense` stream is the same.
 const DRAW_ROAM: u32 = 405;
-/// Which walkers in a raid's reach raid (`BigParams::raid_share`), keyed
-/// on the raid's first step.
 /// A tree site's word (`BigDish::tree`, the GPU's plant block 9; the
-/// trees thread, 2026-12-04): bits 0-7 the crown's radius in sixteenths
-/// of a fine cell (0: no tree), 8-11 and 12-15 the trunk's place in the
-/// site in sixteenths of it, 16-23 how far it has burnt (0 standing,
-/// 1-254 burning, 255 a stump), 24-26 its form (`map::tree_form`), 27-30
-/// a variant for its shape, bit 31 a tree within two sites (the view's
+/// trees thread, 2026-12-04): bits 0-7 the crown's radius in 255ths of
+/// the site (0: no tree; a crown is at most a site, `map::TREE_SITE`, so
+/// it fits at every game scale: sixteenths of a fine cell, the first
+/// word, topped out at 16 fine cells once trees grew to a soldier's
+/// size and more), 8-11 and 12-15 the trunk's place in the site in
+/// sixteenths of it, 16-23 how far it has burnt (0 standing, 1-254
+/// burning, 255 a charred snag), 24-26 its form (`map::tree_form`), 27-30
+/// a variant for its shape, bit 31 a tree within three sites (the view's
 /// test).
 pub fn tree_word(r: u32, ox: u32, oy: u32, burn: u32, form: u32, var: u32) -> u32 {
     (r & 0xFF) | (ox & 15) << 8 | (oy & 15) << 12 | (burn & 0xFF) << 16 | (form & 7) << 24 | (var & 15) << 27
 }
 
+/// Which walkers in a raid's reach raid (`BigParams::raid_share`), keyed
+/// on the raid's first step.
 pub const DRAW_RAID: u32 = 406;
 /// A raid's walking distance is kept on blocks of this many fine cells a
 /// side (`BigDish::raid_paths`).
@@ -2469,7 +2472,7 @@ impl BigDish {
             let unit = site as f32 / 16.0;
             let ox = ((x - (sx * site) as f32) / unit).floor().clamp(0.0, 15.0) as u32;
             let oy = ((y - (sy * site) as f32) / unit).floor().clamp(0.0, 15.0) as u32;
-            let r = (t.r * s * 16.0).round().clamp(1.0, 255.0) as u32;
+            let r = (t.r / TREE_SITE * 255.0).round().clamp(1.0, 255.0) as u32;
             // A variant from the tree's place (its shape's own draws).
             let v = (((t.x * 7.0 + t.y * 13.0) as u32).wrapping_mul(2_654_435_761) ^ k as u32) >> 28;
             word[q] = tree_word(r, ox, oy, 0, t.form as u32, v);
@@ -2483,6 +2486,42 @@ impl BigDish {
             }
         }
         self.tree_site = site;
+    }
+
+    /// Each tree's trunk (fine cells) and crown radius (fine cells), in
+    /// site order (row by row), from `tree`: the squad's trunks and
+    /// canopies (`World::trees`). Empty with no trees.
+    pub fn trunks(&self) -> Vec<((f32, f32), f32)> {
+        let site = self.tree_site.max(1);
+        let sf = site as f32;
+        let mut out = Vec::new();
+        for sy in (0..self.h).step_by(site) {
+            for sx in (0..self.w).step_by(site) {
+                let t = self.tree.get(sy * self.w + sx).copied().unwrap_or(0);
+                if t & 0xFF == 0 {
+                    continue;
+                }
+                let at = (sx as f32 + (((t >> 8) & 15) as f32 + 0.5) * sf / 16.0, sy as f32 + (((t >> 12) & 15) as f32 + 0.5) * sf / 16.0);
+                out.push((at, (t & 0xFF) as f32 / 255.0 * sf));
+            }
+        }
+        out
+    }
+
+    /// The fine cell of each tree's site word (`tree`), in `trunks`'
+    /// order: what the GPU world reads back to learn which have burnt.
+    pub fn tree_cells(&self) -> Vec<u32> {
+        let site = self.tree_site.max(1);
+        let mut out = Vec::new();
+        for sy in (0..self.h).step_by(site) {
+            for sx in (0..self.w).step_by(site) {
+                let i = sy * self.w + sx;
+                if self.tree.get(i).is_some_and(|&t| t & 0xFF != 0) {
+                    out.push(i as u32);
+                }
+            }
+        }
+        out
     }
 
     /// The trees still standing (`tree`'s burn byte under 255).

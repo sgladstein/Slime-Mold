@@ -1,7 +1,8 @@
 # The page's pictures and clips from film_stills.sh and film_clips.sh:
 # each still a before/after pair side by side (HUD cropped), JPEG; each
-# clip the pairs in game-time order as an mp4 (burn: a frame a second at
-# 4 frames a second, so six times speed; jungle: real time).
+# clip in game-time order as an mp4 (burn: the pairs, a frame a second at
+# 4 frames a second, so four times speed; the squad's walks: after only,
+# real time).
 import os, re, glob, subprocess, tempfile, sys
 from PIL import Image, ImageDraw
 S='/tmp/claude-0/trees/film'
@@ -30,11 +31,19 @@ def t_of(n):
     m=re.search(r'-(\d+)ms-near', n)
     if m: return int(m.group(1))
     return int(re.search(r'-(\d+)s-near', n).group(1))*1000
-for name in ('burn-z12','jungle-z12'):
+def clip(frames, out):
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate','4','-i',frames,'-c:v','libx264','-pix_fmt','yuv420p','-crf','27','-movflags','+faststart',out],check=True)
+    print(out, os.path.getsize(out))
+for name in ('burn-z12',):
     fr={v: sorted(glob.glob(f'{S}/clips/{v}-{name}/*-near.png'), key=t_of) for v in ('before','after')}
     tmp=tempfile.mkdtemp()
     for i,(a,b) in enumerate(zip(fr['before'],fr['after'])):
         pair(a,b).save(f'{tmp}/f{i:03d}.png')
-    out=f'{OUT}/{name}.mp4'
-    subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate','4','-i',f'{tmp}/f%03d.png','-c:v','libx264','-pix_fmt','yuv420p','-crf','27','-movflags','+faststart',out],check=True)
-    print(out, os.path.getsize(out), len(fr['before']), len(fr['after']))
+    clip(f'{tmp}/f%03d.png', f'{OUT}/{name}.mp4')
+# The squad's walk, after only (main has no trees to walk through).
+for name in ('walk-z12','walk-z6'):
+    fr=sorted(glob.glob(f'{S}/clips/after-{name}/*-near.png'), key=t_of)
+    tmp=tempfile.mkdtemp()
+    for i,f in enumerate(fr):
+        crop(f,960).save(f'{tmp}/f{i:03d}.png')
+    clip(f'{tmp}/f%03d.png', f'{OUT}/{name}.mp4')

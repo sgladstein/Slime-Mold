@@ -233,6 +233,24 @@ pub struct Rules {
     /// pushed off its slots. It spreads a squad's drain over more ground, so it is a
     /// census baseline break, not a balance call.
     pub elbow: f32,
+    /// **Solid trunks** (the trees thread, 2026-12-04; the owner's card,
+    /// 08:09Z: "I will give you a shot with A but I am concerned how
+    /// soldiers will walk through a grove with solid trucks. If you can
+    /// implement it and make it look natural, go for it"): no soldier's
+    /// centre comes nearer a tree's trunk than this many dish cells
+    /// (`Game::trunk_step`), and one walking at a trunk turns aside before
+    /// it (`Game::dodge_trunks`), so a squad threads a grove. 0 is off.
+    /// Trunks stand `levelgen::TRUNK_GAP` apart or more, so a soldier fits
+    /// between any two.
+    #[serde(default = "trunk_default")]
+    pub trunk: f32,
+    /// **A canopy hides the squad's scent** (the same card: "a squad under
+    /// a canopy is harder for the slime to smell: groves become ambush
+    /// spots"): a soldier under a leafy crown smells this share of its
+    /// own (`Game::under_canopy`) and lays no prey trail. A burning or
+    /// burnt tree hides nothing. 1 is off.
+    #[serde(default = "canopy_default")]
+    pub canopy: f32,
     /// Walk round a wall's corner, not across it (`downhill`, 2026-11-14,
     /// on): the step across was refused in `Game::walk`, so a soldier at a
     /// wall's end stood still for good (the owner's "stuck on the wall").
@@ -956,6 +974,14 @@ fn ceiling_keep_default() -> f32 {
 }
 
 /// `Rules::shot_spread`'s default: a quarter of the gap.
+fn trunk_default() -> f32 {
+    1.0
+}
+
+fn canopy_default() -> f32 {
+    0.25
+}
+
 fn shot_spread_default() -> f32 {
     0.25
 }
@@ -1533,6 +1559,8 @@ impl Rules {
             "lure_smell" => &mut self.build.lure_smell,
             "lure_r" => &mut self.build.lure_r,
             "smell" => &mut self.smell,
+            "trunk" => &mut self.trunk,
+            "canopy" => &mut self.canopy,
             "smell_r" => &mut self.smell_r,
             "hoard" => &mut self.hoard,
             "panic_margin" => &mut self.panic_margin,
@@ -1624,6 +1652,8 @@ impl Default for Rules {
             doze: 1.0,
             touch: 1.5,
             elbow: 1.6,
+            trunk: trunk_default(),
+            canopy: canopy_default(),
             corners: true,
             map_pops: super::paths::MAP_POPS,
             wade: 6.0,

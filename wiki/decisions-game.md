@@ -2,7 +2,7 @@
 title: The owner's decided choices about the games
 kind: method
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - CLAUDE.md
   - Reports/bug-check-2026-11-15/README.md
@@ -60,6 +60,7 @@ live only in [NOW.md](../NOW.md), *What waits on the owner* (since
 
 | When | Decision | Owner's words | Pages |
 |---|---|---|---|
+| 2026-12-04 08:09, card, thread "Add trees from world gen" | **Trees and soldiers: solid trunks, and a canopy that hides the squad's scent (option A of four).** Built: soldiers turn aside from a trunk ahead and slide round its rim, never held (`Rules::trunk`, 1 dish cell); a soldier under a leafy crown smells a quarter (`Rules::canopy` 0.25) and lays no prey trail, a burnt tree hides nobody; trees two to three soldiers across with trunks a soldier's width apart, so a squad walks under the crowns. Turned down: solid trunks alone, crowns that block shots, looks and fire only. | "How do trees and soldiers interact. That is going to be crucial" (08:01Z); "I will give you a shot with A but I am concerned how soldiers will walk through a grove with solid trucks. If you can implement it and make it look natural, go for it" | [Planets](world/planets.md) |
 | 2026-12-04 06:48, thread "Build squad energy shields" | **A moving bubble pushes the slime aside, and Film is the shield's look.** Slime may not cross the bubble's border once it is up: the slime its edge runs over is set down just outside it, whatever the crowd there (the band 2.5 cells deep). Slime inside when it was raised still stays. Film (soap-bubble colours) is the default of the four looks; Shift+Space still tries the others. | "A moving squad with a shield up needs to push slime out of the way. Slime shouldn't be able to cross the shield border once it is up. change shield to film" | [Squad mode](world/squad-mode.md) |
 | 2026-12-04 06:43, card, thread "Find why the game got harder" | **Auto-fire gets most of the controlled squad's edge back, a little under before, because aimed fire now has its heat bonus.** Built: `LeadRules::auto` 0.25 to 0.6 (x2.2 rate, x1.24 strike on auto, about 86% of the old x2 and x1.4 by rate times area), and held fire x3 the rate so it stays about 1.7 times auto. | "A but maybe a little weaker than before because the added aimed fire heat bonus" | [Squad mode](world/squad-mode.md) |
 | 2026-12-04 05:47, thread "Make manual aim feel powerful" | **Manual aim gets a bigger gain, a better look, and its heat as a bar in the gun panel, not text.** Built: held fire x2.5 rate (was x2), x1.5 range, pierce +1 even cold; a heat strip along the gun panel's foot (mock-up A of three, his card pick pending when built); hot rounds, glowing barrels and heavier hits (shot look 2 of three filmed). The jam stays. | "As for the changes in shooting, their needs to be a bigger increase in power, range, it needs to look/feel better when I manually aim, the overheat indicator text is horrible. it should probably be a bar in the hud in the gun area. I need to see a couple mock ups." | [Squad mode](world/squad-mode.md), [page](../Reports/manual-aim-look-2026-12-04/README.md) |

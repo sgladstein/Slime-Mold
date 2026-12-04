@@ -38,23 +38,25 @@ code{font-size:14px;color:var(--moss);overflow-wrap:anywhere}
     <p class="lead">The mock-up's trees were "floating green clouds": discs the shader drew by itself, their shadows a crown's width away. Now the planet generator plants them, the game carries and burns them, and each stands with its shadow cast from its trunk.</p>
     <div class="facts">
       <div class="fact"><b>8</b><span>biomes, each its own trees</span></div>
-      <div class="fact"><b>206</b><span>trees on planet 1, seed 1</span></div>
-      <div class="fact"><b>~5 s</b><span>for a tree to burn</span></div>
+      <div class="fact"><b>2-3</b><span>soldiers across a crown</span></div>
+      <div class="fact"><b>¼</b><span>of a soldier's scent under the leaves</span></div>
     </div>
   </div>
   <div><img src="d1-lone-z24-after.jpg" alt="A lone oak at zoom 24 with its shadow cast from the trunk"><div class="cap">A meadow oak at zoom 24: lit toward the sun, the trunk's shadow joins the crown to its cast shadow.</div></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
-  <div class="ask"><h2>Open: how trees and soldiers interact</h2>
-  <p>Today soldiers walk and shoot straight through trees. The only link is fire: a burning tree holds its trunk's cell hot and burns anyone beside it. The choices are on a card in the thread. The recommendation is solid trunks (groves funnel the squad) plus a canopy that hides the squad's scent from the slime (groves become ambush spots).</p></div>
+  <div class="ask"><h2>Trees and soldiers: your pick A, built</h2>
+  <p>Trunks are solid and the canopy hides the squad's scent. To make that look natural, trees first had to grow: at first a crown was a soldier's size, with trunks 2 to 4 cells apart, so a solid grove would have been a hedge and a squad stood on a grove like on a bush. Now a crown is two to three soldiers across and trunks stand a soldier's width apart or more. A soldier turns aside from a trunk ahead (a file splits round it) and slides round its rim, and a trunk never holds anyone. Under a crown a soldier is seen through the leaves, and the slime smells it at a quarter of its scent and finds no prey trail. A burnt tree hides nobody.</p>
+  <p class="cap">Measured on a grove of 154 trees: 16 and 40 soldiers crossed it at the same game second as open ground (about 12 s), stood still no more, and none came inside a trunk.</p></div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
   <h2>In motion</h2>
   <div class="figs two">
+    <div><video src="walk-z12.mp4" controls muted loop playsinline></video><div class="cap">A squad of 24 sent through the jungle's canopy on one move, zoom 12, real time. The soldiers under a crown show through its leaves.</div></div>
+    <div><video src="walk-z6.mp4" controls muted loop playsinline></video><div class="cap">The same walk at play zoom 6.</div></div>
     <div><video src="burn-z12.mp4" controls muted loop playsinline></video><div class="cap">Planet 1's grove lit by a Torch round, zoom 12, one frame a game second. The leaves go to char and embers, the limbs show, and charred snags stand with their shadows.</div></div>
-    <div><video src="jungle-z12.mp4" controls muted loop playsinline></video><div class="cap">The jungle's canopy by the slime's edge, zoom 12, real time. The slime flows over the trees as it does over the plants.</div></div>
   </div>
 </div></div>
 
@@ -67,15 +69,15 @@ code{font-size:14px;color:var(--moss);overflow-wrap:anywhere}
 <div class="band" style="padding-top:0"><div class="wrap">
   <h2>How it is built</h2>
   <ul>
-    <li><b>Placed by the generator.</b> <code>plant_trees</code> plants groves where a slow noise is high (biggest at a grove's heart) plus a few lone trees. Each sits on dry open ground, one at most per 8 map cells, clear of the landing, the crystals and the walls. It uses its own random draws, so nothing else on a planet moved. The map carries them as <code>tree x y r form</code> lines.</li>
+    <li><b>Placed by the generator.</b> <code>plant_trees</code> plants groves where a slow noise is high (biggest at a grove's heart) plus a few lone trees. Each sits on dry open ground, one at most per 20 map cells with trunks 14 apart or more, clear of the landing, the crystals and the walls. It uses its own random draws, so nothing else on a planet moved. The map carries them as <code>tree x y r form</code> lines.</li>
     <li><b>Burnt by the game.</b> The engine's own <code>treeburn</code> pass lights a tree when fire reaches its trunk. The tree burns for about 5 s, holds its trunk's cell hot while it burns, and leaves a charred snag. Tested on the software GPU: the three lit trees in a row burnt through and the far one stood.</li>
     <li><b>Drawn with height.</b> Each crown is leaf clusters joined into one body, lit toward the planet's sun and darker in its folds. A tree stands about twice its crown's width, so its shadow falls clear of the crown with the trunk's shadow between them. A fir's shadow is a cone's wedge. Shadows are dappled and take the planet's sky colour. The caves have no sun, so trees there cast no shadow.</li>
   </ul>
-  <p class="cap">Dropped along the way: a crown leaning up the screen (the trunk stayed hidden), a crown's shadow under itself (read as a bush), a fir's shadow as a disc on a stick (a lollipop), and a ringed stump (read as a target mark).</p>
+  <p class="cap">Dropped along the way: trees a soldier's size (a solid grove would be a hedge), a crown leaning up the screen (the trunk stayed hidden), a crown's shadow under itself (read as a bush), a fir's shadow as a disc on a stick (a lollipop), and a ringed stump (read as a target mark).</p>
 </div></div>
 <script>
 {
-const P=[["d1-meadow-z12","Meadow, zoom 12: oaks in a grove, a lone oak"],["d1-meadow-z6","Meadow at play zoom 6"],["d2-barrens-z12","Barrens: acacias and dead snags"],["d3-fen-z12","Fen: willows by the water"],["d4-valley-z12","River valley: oaks and firs"],["d4-valley-z6","River valley at zoom 6"],["d5-jungle-z12","Jungle: a canopy of giants"],["d5-jungle-z6","Jungle at zoom 6"],["d6-highlands-z12","Highlands: fir woods, cone shadows"],["d6-highlands-z24","Highlands firs at zoom 24"],["d7-caves-z12","Caves: giant mushroom caps, no sun"],["d8-core-z12","Core world: purple trees"]];
+const P=[["d1-meadow-z12","Meadow, zoom 12: oaks in a grove"],["d1-meadow-z6","Meadow at play zoom 6"],["d2-barrens-z12","Barrens: acacias and dead snags"],["d3-fen-z12","Fen: willows by the water"],["d4-valley-z12","River valley: oaks and firs"],["d4-valley-z6","River valley at zoom 6"],["d5-jungle-z12","Jungle: a canopy of giants"],["d5-jungle-z6","Jungle at zoom 6"],["d6-highlands-z12","Highlands: fir woods, cone shadows"],["d6-highlands-z24","Highlands firs at zoom 24"],["d7-caves-z12","Caves: giant mushroom caps, no sun"],["d8-core-z12","Core world: purple trees"]];
 document.getElementById('pairs').innerHTML=P.map(([f,c])=>`<div><img loading="lazy" src="${f}.jpg" alt="${c}"><div class="cap">${c}</div></div>`).join('');
 }
 </script>

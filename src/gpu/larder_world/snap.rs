@@ -161,10 +161,10 @@ snap_fields!(GpuWorld {
     // The wall cells are found again from the dish (`walls_new`, set
     // by the load). The wait counters are the window's timing, not the
     // game's. The grid's id is new with every load (`grid_id`).
-    skip: [e, shared, ro, setc, walls, walls_new, stamps, profile, later, snaps, waits, wait_ms, grid_id, shield_press],
+    skip: [e, shared, ro, setc, walls, walls_new, tree_read, stamps, profile, later, snaps, waits, wait_ms, grid_id, shield_press],
     values: [
         s, sub, crystals, living, ate, ate_mark, covered, cells, garden, sort, own, asleep, step_base, scarred, shrug, lumps, broken, want, grid, spread, struck,
-        fire_new, burn_dirty, bites_mark, bites, life_mark, life, specks, ready, reached, walls_owed,
+        fire_new, burn_dirty, bites_mark, bites, life_mark, life, specks, ready, reached, walls_owed, tree_bare, tree_got, tree_sec,
     ],
 });
 
@@ -194,6 +194,13 @@ impl GpuWorld {
         // its wall cells afresh: its mirror catches up a step after it.
         if self.walls.as_ref().is_some_and(|w| w.1.pending()) {
             self.walls_owed = true;
+        }
+        // A tree read still out is taken now (waited for), and the loaded
+        // world puts it in at the readout this one would (`keep_trees`).
+        if let Some(g) = self.tree_read.as_ref().filter(|g| g.pending()) {
+            if let Some((words, _)) = g.read_taken(&self.e.device) {
+                self.tree_got = Some(words.chunks_exact(4).map(|b| (u32::from_le_bytes(b.try_into().unwrap()) >> 16) & 0xFF != 0).collect());
+            }
         }
         let (device, queue) = (self.e.device.clone(), self.e.queue.clone());
         let mut sink = Sink::new(&device);

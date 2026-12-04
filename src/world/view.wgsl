@@ -950,9 +950,9 @@ fn tree_px(x: f32, y: f32) -> TreePx {
             let qx = sx + bx + i; let qy = sy + by + j;
             if (qx < 0 || qy < 0 || qx >= nx || qy >= ny) { continue; }
             let t = pblock(9u, u32(qy) * site * P.ww + u32(qx) * site);
-            let r16 = t & 0xFFu;
-            if (r16 == 0u) { continue; }
-            let r = f32(r16) / 16.0;
+            let r8 = t & 0xFFu;
+            if (r8 == 0u) { continue; }
+            let r = f32(r8) / 255.0 * sf;
             let tr = vec2<f32>(f32(qx) * sf + (f32((t >> 8u) & 15u) + 0.5) * sf / 16.0, f32(qy) * sf + (f32((t >> 12u) & 15u) + 0.5) * sf / 16.0);
             // Too far to touch this pixel, or shade it.
             if (length(p - tr) > 5.5 * r + 1.0) { continue; }
@@ -8547,6 +8547,20 @@ fn slime_on(b: u32, d: vec2<f32>, r: f32, x: u32, y: u32) -> f32 {
     return SLIME_ON_MAX * cover * inside;
 }
 
+// A soldier under a tree is under its crown (the trees thread, 2026-12-04;
+// the owner's card 08:09Z, solid trunks and a canopy that hides the squad):
+// the world's pixel, the crown's leaves (or a bare tree's limbs) and
+// whatever lies on them, is laid back over the figure at this share of the
+// crown's cover, so a squad walking a grove is seen through the leaves and
+// reads as under the trees, not standing on them (drawn over the crowns,
+// it walked on a hedge). Half, so every soldier is still counted at zoom 6.
+const CANOPY_OVER: f32 = 0.5;
+fn canopy_on(x: u32, y: u32) -> f32 {
+    if (P.plant_at == 0u) { return 0.0; }
+    let tp = tree_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
+    return CANOPY_OVER * tp.cover;
+}
+
 // Marks, then the overlay (premultiplied RGBA, screen-sized), over the
 // world; each pixel's mark claim is cleared for the next frame.
 @compute @workgroup_size(16, 16)
@@ -8579,7 +8593,7 @@ fn compose(@builtin(global_invocation_id) gid: vec3<u32>) {
             let f = soldier_at(b, d, half(b).x);
             let world = c;
             c = c * (1.0 - f.w) + f.xyz * f.w;
-            c = mix(c, world, slime_on(b, d, half(b).x, x, y) * f.w);
+            c = mix(c, world, max(slime_on(b, d, half(b).x, x, y), canopy_on(x, y)) * f.w);
         } else if (marks[b + 6u] == STAR && !in_minimap(x, y)) {
             let f = star_at(b, vec2<f32>(f32(x) + 0.5, f32(y) + 0.5) - anchor(b));
             c = c * (1.0 - f.a) + f.paint * f.a + f.add;

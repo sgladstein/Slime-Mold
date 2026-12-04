@@ -78,9 +78,12 @@ pub struct Tree {
 
 /// Trees stand one at most in each `TREE_SITE` x `TREE_SITE` block of map
 /// cells (their sites), so the view finds every tree that can touch a
-/// pixel in the 3 x 3 sites round it and the engine burns each from its
-/// site's word with no two threads writing one cell.
-pub const TREE_SITE: f32 = 8.0;
+/// pixel in the sites round it and the engine burns each from its site's
+/// word with no two threads writing one cell. 8 at first (crowns 2.5 to 4
+/// fine cells, a soldier's size: a squad stood on a grove like on a
+/// hedge, trees 12-04); 20 since, so crowns are two to three soldiers
+/// across and a squad walks under them between the trunks.
+pub const TREE_SITE: f32 = 20.0;
 
 /// A tree's form, the `tree` line's fourth number: how it is drawn and
 /// how it burns. Broadleaf (meadow, valley), conifer (highlands, some of
