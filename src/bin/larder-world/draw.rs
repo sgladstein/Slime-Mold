@@ -2331,20 +2331,31 @@ impl App {
         // example mock ups"): light on the health a soldier is really
         // gaining (`Look::mend`, from the steps' gains), as strong as its
         // rate against the fast rate by a held crystal, gone within a
-        // fraction of a second of it stopping (art direction rule 1). Three
-        // looks, Shift+L in play (`HealRules::look`):
+        // fraction of a second of it stopping (art direction rule 1). Looks,
+        // Shift+L in play (`HealRules::look`):
         // 0 Glow: the figure lit mint from within, a soft light round it.
-        // 1 Threads: the fast rate drawn as a thin cyan stream from the
+        // 1 Threads: the fast rate drawn as a thin cyan strand from the
         //   held crystal's rim to the soldier, beads of light running in
         //   along it at its rate; healing slowly, away, only a faint glow.
-        // 2 Motes: a small mint spark rising off the soldier for every
+        // 2 Motes: a small mint spark drifting up off the soldier for every
         //   `MOTE_HP` it gains (bends rule 1 a little: the rise is drawn).
+        // 3 Threads and motes (the owner's pick, 12-04 17:25Z: "motes for
+        //   crystal and non-crystal healing. Threads when crystal healing.
+        //   Both need to look better a little more organic"): the default.
+        // Organic (same message): a strand bows and sways on a slow wave
+        // and shimmers inward, each bead its own speed and size; a mote
+        // eases up on a sway, its size and tint its own, its tail along
+        // its path (first cut: straight rods and evenly spaced beads, and
+        // motes rising as vertical dashes).
         // Each also lights the health bar's leading edge (below).
         {
             let (heal, t) = (g.rules.heal, self.clock);
             let fast = heal.rate.max(1e-3);
-            let crystals = if heal.look == 1 { g.world.crystals() } else { Vec::new() };
+            let (threads, motes) = (matches!(heal.look, 1 | 3), matches!(heal.look, 2 | 3));
+            let crystals = if threads { g.world.crystals() } else { Vec::new() };
             let px = 1.0 / zoom.max(1e-3);
+            // A number in 0-1 from a seed (a bead's or a mote's own).
+            let hash = |n: u32| (n.wrapping_mul(2654435761) >> 8) as f32 / (1u32 << 24) as f32;
             for (k, s) in g.soldiers.iter().enumerate().filter(|(_, s)| s.alive) {
                 let Some(l) = self.looks.get(k) else { continue };
                 let share = (l.mend / fast).min(1.0);
@@ -2353,54 +2364,93 @@ impl App {
                     continue;
                 }
                 let at = drawn_at(s, l, body_r);
-                match heal.look {
-                    0 => {
-                        // The figure itself lit mint (`Marks::heal_since`,
-                        // above) and a soft light on the ground round it.
-                        self.lights.push(Light { at, reach: 2.6 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.55 * share });
+                if heal.look == 0 {
+                    // The figure itself lit mint (`Marks::heal_since`,
+                    // above) and a soft light on the ground round it.
+                    self.lights.push(Light { at, reach: 2.6 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.55 * share });
+                    continue;
+                }
+                // The held crystal it heals by, if any (as `Game::heal`).
+                let by = if threads && share > 0.25 {
+                    g.guarded.iter().copied().filter_map(|i| {
+                        let (c, _) = *crystals.get(i)?;
+                        let (d, cr) = ((at.0 - c.0).hypot(at.1 - c.1), g.world.crystal_r(i));
+                        (d <= cr + heal.near * sc && d > 1e-3).then_some((c, cr, d))
+                    }).min_by(|a, b| a.2.total_cmp(&b.2))
+                } else {
+                    None
+                };
+                if let Some((c, cr, d)) = by {
+                    let u = ((at.0 - c.0) / d, (at.1 - c.1) / d);
+                    let n = (-u.1, u.0);
+                    let rim = (c.0 + u.0 * cr * 0.9, c.1 + u.1 * cr * 0.9);
+                    let to = (at.0 - u.0 * 0.4 * body_r, at.1 - u.1 * 0.4 * body_r);
+                    let len = (to.0 - rim.0).hypot(to.1 - rim.1);
+                    // The strand's bow: a slow sway of its own, and a
+                    // quicker small one over it.
+                    let ph = hash(k as u32 * 7 + 1) * std::f32::consts::TAU;
+                    let bow = len * (0.22 * (t * 0.7 + ph).sin() + 0.06 * (t * 2.3 + 2.0 * ph).sin());
+                    let mid = ((rim.0 + to.0) / 2.0 + n.0 * bow, (rim.1 + to.1) / 2.0 + n.1 * bow);
+                    let along = |p: f32| {
+                        let (a, b, c2) = ((1.0 - p) * (1.0 - p), 2.0 * (1.0 - p) * p, p * p);
+                        (a * rim.0 + b * mid.0 + c2 * to.0, a * rim.1 + b * mid.1 + c2 * to.1)
+                    };
+                    // The strand in short pieces, fading at both ends and
+                    // shimmering in toward the soldier.
+                    const PIECES: usize = 9;
+                    for i in 0..PIECES {
+                        let (p0, p1) = (i as f32 / PIECES as f32, (i + 1) as f32 / PIECES as f32);
+                        let pm = (p0 + p1) / 2.0;
+                        let ends = (pm * 5.0).min((1.0 - pm) * 4.0).min(1.0);
+                        let shim = 0.55 + 0.45 * (pm * 9.0 - t * 5.0 + ph).sin();
+                        let a = ends * shim * share;
+                        self.marks.streak(along(p1), along(p0), 0.45 + 0.25 * (1.0 - pm), [70, 210, 255, (14.0 + 34.0 * a) as u8], [150, 235, 255, (50.0 * a) as u8]);
                     }
-                    1 => {
-                        // The held crystal it heals by, if any (as `Game::heal`).
-                        let by = g.guarded.iter().copied().filter_map(|i| {
-                            let (c, _) = *crystals.get(i)?;
-                            let (d, cr) = ((at.0 - c.0).hypot(at.1 - c.1), g.world.crystal_r(i));
-                            (d <= cr + heal.near * sc && d > 1e-3).then_some((c, cr, d))
-                        }).min_by(|a, b| a.2.total_cmp(&b.2));
-                        match by {
-                            Some((c, cr, d)) if share > 0.25 => {
-                                let u = ((at.0 - c.0) / d, (at.1 - c.1) / d);
-                                let rim = (c.0 + u.0 * cr * 0.9, c.1 + u.1 * cr * 0.9);
-                                let to = (at.0 - u.0 * 0.5 * body_r, at.1 - u.1 * 0.5 * body_r);
-                                self.marks.streak(to, rim, 0.5, [70, 210, 255, (18.0 + 30.0 * share) as u8], [140, 230, 255, (45.0 * share) as u8]);
-                                // Beads running in, faster as it heals faster.
-                                let run = 0.8 + 1.2 * share;
-                                for j in 0..3 {
-                                    let p = (t * run + k as f32 * 0.37 + j as f32 / 3.0).fract();
-                                    let fade = (p * 4.0).min((1.0 - p) * 6.0).min(1.0) * share;
-                                    let head = (rim.0 + (to.0 - rim.0) * p, rim.1 + (to.1 - rim.1) * p);
-                                    let tail = (head.0 - u.0 * 3.0 * px, head.1 - u.1 * 3.0 * px);
-                                    self.marks.streak(head, tail, (0.12 * body_r * zoom).clamp(0.8, 2.5), [80, 220, 255, (170.0 * fade) as u8], [190, 245, 255, (220.0 * fade) as u8]);
-                                }
-                                self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [120.0, 230.0, 255.0], strength: 0.3 * share });
-                            }
-                            _ => {
-                                self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.35 * share });
-                            }
-                        }
+                    // Beads running in, faster as it heals faster, each at
+                    // its own speed and size.
+                    let run = 0.5 + 0.9 * share;
+                    for j in 0..3u32 {
+                        let h = hash(k as u32 * 31 + j * 11 + 5);
+                        let p = (t * run * (0.75 + 0.5 * h) + h + j as f32 / 3.0).fract();
+                        let fade = (p * 4.0).min((1.0 - p) * 6.0).min(1.0) * share;
+                        let head = along(p);
+                        let back = along((p - 0.06).max(0.0));
+                        let size = (0.1 + 0.06 * hash(k as u32 * 13 + j)) * body_r * zoom;
+                        self.marks.streak(head, back, size.clamp(0.7, 2.6), [80, 220, 255, (160.0 * fade) as u8], [200, 248, 255, (220.0 * fade) as u8]);
                     }
-                    _ => {
-                        for (j, &m) in l.motes.iter().enumerate().filter(|(_, &m)| m < MOTE_LIFE) {
-                            let u = m / MOTE_LIFE;
-                            // Each mote its own place across the body, from
-                            // its number.
-                            let seed = l.mote_seed.wrapping_sub(j as u32).wrapping_mul(2654435761) ^ (k as u32).wrapping_mul(40503);
-                            let x = ((seed >> 8) % 1000) as f32 / 1000.0 - 0.5;
-                            let head = (at.0 + x * 1.2 * body_r, at.1 - body_r * (0.2 + 1.8 * u));
-                            let tail = (head.0, head.1 + (0.2 * body_r).max(2.0 * px));
-                            let a = (1.0 - u) * (u * 8.0).min(1.0);
-                            self.marks.streak(head, tail, (0.07 * body_r * zoom).clamp(0.7, 1.6), [80, 255, 140, (180.0 * a) as u8], [190, 255, 205, (220.0 * a) as u8]);
-                        }
-                        self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.3 * share });
+                    self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [120.0, 230.0, 255.0], strength: 0.3 * share });
+                } else {
+                    self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.3 * share });
+                }
+                if motes {
+                    for (j, &m) in l.motes.iter().enumerate().filter(|(_, &m)| m < MOTE_LIFE) {
+                        let u = m / MOTE_LIFE;
+                        // Each mote its own start on the body, sway, size
+                        // and tint, from its number.
+                        let seed = l.mote_seed.wrapping_sub(j as u32) ^ (k as u32).wrapping_mul(40503);
+                        let (h1, h2, h3, h4) = (hash(seed), hash(seed ^ 0x9e37), hash(seed ^ 0x7f4a), hash(seed ^ 0x3c6e));
+                        let x0 = (h1 - 0.5) * 1.2 * body_r;
+                        let y0 = (h2 - 0.5) * 0.6 * body_r;
+                        // It eases up (fast off the body, slowing as it
+                        // fades) on a sway of its own.
+                        let sway = |u: f32| 0.28 * body_r * (u * (4.0 + 3.0 * h3) + h4 * std::f32::consts::TAU).sin() * u.sqrt();
+                        let pos = |u: f32| {
+                            let r = 1.0 - (1.0 - u) * (1.0 - u);
+                            (at.0 + x0 + sway(u), at.1 + y0 - body_r * (0.1 + 1.9 * r))
+                        };
+                        let head = pos(u);
+                        let back = pos((u - 0.08).max(0.0));
+                        // A tail at least a pixel and a half, so it reads
+                        // as a spark, not a dot.
+                        let dx = (head.0 - back.0, head.1 - back.1);
+                        let dl = dx.0.hypot(dx.1).max(1e-4);
+                        let tl = dl.max(1.5 * px);
+                        let tail = (head.0 - dx.0 / dl * tl, head.1 - dx.1 / dl * tl);
+                        let a = (1.0 - u).powf(1.3) * (u * 8.0).min(1.0);
+                        let size = (0.05 + 0.05 * h3) * body_r * zoom;
+                        let g2 = (235.0 + 20.0 * h4) as u8;
+                        let r2 = (70.0 + 80.0 * h1) as u8;
+                        self.marks.streak(head, tail, size.clamp(0.6, 1.8), [r2, g2, 150, (170.0 * a) as u8], [210, 255, 220, (230.0 * a) as u8]);
                     }
                 }
             }

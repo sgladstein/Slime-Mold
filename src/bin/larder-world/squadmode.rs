@@ -672,9 +672,9 @@ impl App {
         // pick in play; `HealRules::look`): glow, threads, motes.
         if code == HEAL_KEY && self.shift {
             if let Some(g) = self.game.as_mut() {
-                let l = (g.rules.heal.look + 1) % 3;
+                let l = (g.rules.heal.look + 1) % 4;
                 g.rules.heal.look = l;
-                let name = ["Glow", "Threads", "Motes"][l as usize];
+                let name = ["Glow", "Threads", "Motes", "Threads and motes"][l as usize];
                 self.hud.alert(&format!("Healing look: {name} (Shift+L for the next)"), None, theme::TEXT);
             }
             return true;

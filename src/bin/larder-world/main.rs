@@ -996,7 +996,7 @@ struct Look {
 /// long a mote rises (`Look::motes`).
 const MEND_FADE: f32 = 0.3;
 const MOTE_HP: f32 = 5.0;
-const MOTE_LIFE: f32 = 0.9;
+const MOTE_LIFE: f32 = 1.1;
 
 /// What took a soldier's health (Direction 11-24, Look A: "make each kind
 /// of hurt readable on the soldier as it lands"), told apart from what the

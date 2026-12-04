@@ -38,15 +38,31 @@ dd{margin:0}
 .notes b{color:var(--ink)}
 kbd{font:600 13px Inter,sans-serif;background:#2a231c;border:1px solid var(--edge);border-radius:5px;padding:1px 6px;color:var(--ink)}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pick{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media(max-width:900px){.pick{display:flex}}
 </style>
 
 <div class="band"><div class="wrap">
   <h1>Three ways to show healing</h1>
   <p class="lead">Filmed in the game (planet 1, 32 soldiers at 40% health told to <b>Heal</b>, packing round the crystal). Each clip is 4 real seconds while health climbs from about 30 to 50 of 70. Every look is lit by the health each soldier is <b>really gaining</b>: it fades within a third of a second when healing stops, and it is fainter when healing slowly away from a crystal.</p>
-  <p class="lead">All three are already in the build: <b>Threads</b> is on by default and <kbd>Shift</kbd>+<kbd>L</kbd> switches between them in play. In every look the health bar shows while healing and its growing edge glows mint.</p>
+  <p class="lead">All looks are in the build: your pick (top) is on by default and <kbd>Shift</kbd>+<kbd>L</kbd> switches between them in play. In every look the health bar shows while healing and its growing edge glows mint.</p>
 </div></div>
 
-<div class="band" style="padding-top:0"><div class="wrap cols">
+<div class="band" style="padding-top:0"><div class="wrap">
+  <article class="card pick">
+    <video src="picked-zoom12.mp4" poster="picked-still.jpg" autoplay loop muted playsinline></video>
+    <div>
+    <div class="small"><video src="picked-zoom6.mp4" autoplay loop muted playsinline></video><span>Zoom 6</span></div>
+    <div class="body">
+      <div class="head"><h2>Your pick: threads and motes, more organic</h2><span class="tag rec">Now the default</span></div>
+      <p>Motes for all healing, threads only while healing fast by a held crystal. Each strand now bows and sways on a slow wave and shimmers inward, and each bead runs at its own speed and size. Each mote starts somewhere different on the body and eases up on its own sway, slowing as it fades, with its own size and tint. Away from a crystal you get the motes alone, about one every 3 seconds per soldier.</p>
+    </div>
+    </div>
+  </article>
+</div></div>
+
+<div class="band" style="padding-bottom:0"><div class="wrap"><h2>The first three</h2></div></div>
+<div class="band" style="padding-top:12px"><div class="wrap cols">
   <article class="card">
     <video src="threads-zoom12.mp4" poster="threads-still.jpg" autoplay loop muted playsinline></video>
     <div class="small"><video src="threads-zoom6.mp4" autoplay loop muted playsinline></video><span>Zoom 6</span></div>
