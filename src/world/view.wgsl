@@ -625,7 +625,8 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
 // drawn from its word: a crown of leaf clusters with height, lit by the
 // sun and dark in its folds and at its foot, over the dark ring it casts
 // on the ground at its foot and its shadow down the sun, which starts at
-// the trunk (the mock-up's shadow floated a crown's width off). Forms by
+// the trunk (the mock-up's shadow floated a crown's width off), on the
+// land's height where it falls (`land_at`). Forms by
 // biome (`map::tree_form`); burning, the leaves go to char and embers and
 // the bare branches show, then a charred snag. Under the slime as the plants are.
 // Tried first (the mock-up, `planet-polish-mock-view.patch`): a soft
@@ -713,7 +714,18 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     // crown's from its middle, the trunk's from its foot to there.
     // (At most `tree_px`'s reach toward the sun, three sites, less the
     // shadow's own length.)
-    let sl = clamp(0.24 / planet_rise(P.flora), 0.75, 1.5) * length(l.xy) / l.z;
+    // On the hills (the relief, 2026-12-04): the tree stands on the land
+    // at its trunk, and its shadow falls on the land down the sun, longer
+    // where the land falls away from the sun and shorter where it climbs.
+    // The land's slope along the shadow, from the trunk to where the
+    // shadow would lie on flat ground, sets where the sun's ray meets it
+    // (`s = hc sl / (1 + g sl)` for land rising `g` a cell), and the whole
+    // shadow, crown and trunk, stretches by that share.
+    let lt = land_at(tr.x, tr.y);
+    let sl0 = clamp(0.24 / planet_rise(P.flora), 0.75, 1.5) * length(l.xy) / l.z;
+    let s0 = hc * sl0;
+    let gs = (land_at(tr.x + away.x * s0, tr.y + away.y * s0) - lt) / max(s0, 1e-3);
+    let sl = sl0 * clamp(1.0 / max(1.0 + gs * sl0, 1e-3), 0.4, 2.2);
     let sa = 0.92 * r * (1.0 + 0.25 * sl);
     let cs = tr + away * min(hc * sl, 3.0 * f32(tree_site()) - sa - 0.3);
     let rel = p - cs;
@@ -920,8 +932,8 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
         }
     }
     if (!hit || a <= 0.0) { return; }
-    // The higher surface is seen.
-    let key = z;
+    // The higher surface is seen: a crown on the hill over one below it.
+    let key = z + lt;
     if (key > (*o).key) {
         (*o).rgb = col * a + (*o).rgb * (1.0 - a);
         (*o).glow = glow * a + (*o).glow * (1.0 - a);

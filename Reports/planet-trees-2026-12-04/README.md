@@ -96,6 +96,25 @@ you can implement it and make it look natural, go for it".
   and taken at the next, as the walls'; a save takes one still out).
   `a_soldier_under_a_canopy_smells_less_unless_it_burnt`.
 
+## On the hills
+
+Built 12-04 once the height field (#1171) was on main. Seen from straight
+above, a tree on a hill stands where it stood; what the hill changes is its
+shadow and which crown hides which. `tree_one` reads the land at the trunk
+and where the shadow would lie on flat ground, and from that slope stretches
+the whole shadow (crown, trunk and a bare tree's limbs) by `1 / (1 + g sl)`,
+held to 0.4-2.2 times: longer where the land falls away from the sun,
+shorter where it climbs. Two crowns that overlap sort by their tops plus the
+land under them, so the one up the hill covers the one below. Planet 6
+(highlands, seed 1) at zoom 12, main on the left and this change on the
+right: 13,448 of 1,024,000 pixels changed by more than 8 levels; on the
+jungle's dense canopy 18,668, on the flat meadow none in the near view.
+
+![Highlands at zoom 12, before and after](hills-shadow-pair.jpg)
+
+Cost: two bilinear land reads (eight ground words) per tree near a pixel;
+untimed on the 1070 with the rest of the tree draw.
+
 ## Tried and dropped
 
 - Sites of 8 map cells, crowns 2.5 to 4 fine cells: a soldier's size (see
@@ -111,8 +130,6 @@ you can implement it and make it look natural, go for it".
 
 ## Open
 
-- The height field (the planet thread) should lift each tree's foot and
-  shadow with the ground.
 - Frame cost on the 1070 (Engine and tools): only pixels within three sites
   of a tree pay; the jungle (a canopy over most of the map) is the dearest.
 
