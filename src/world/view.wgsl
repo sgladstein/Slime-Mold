@@ -644,6 +644,10 @@ const TREE_SHADE: f32 = 0.5;
 const TREE_TRUNK_SHADE: f32 = 0.55;
 // The dark ring at a tree's foot.
 const TREE_AO: f32 = 0.45;
+// Whether `tree_px` is wanted for the ground (shadows, the dark at a
+// tree's foot) as well as the crowns: not under the slime, nor for a
+// soldier's canopy (`canopy_on`).
+var<private> tree_ground: bool = true;
 fn tree_site() -> u32 { if (P.plant_at < 64u) { return 0u; } return news[P.plant_at - 64u + 32u]; }
 // The trunk's colour, a burnt tree's char and a living crown's colours
 // (shade, lit) by form.
@@ -750,6 +754,11 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     // (`s = hc sl / (1 + g sl)` for land rising `g` a cell), and the whole
     // shadow, crown and trunk, stretches by that share.
     let lt = land_at(tr.x, tr.y);
+    // The shadow and the dark at the foot only where the ground shows
+    // (`tree_ground`): under the slime and for a soldier's canopy only the
+    // crown is wanted (the 1070 at 4K, 12-04: the trees cost 4 ms of the
+    // view under a sheet of slime that hid all of it but the crowns).
+    if (tree_ground) {
     let sl0 = clamp(0.24 / planet_rise(P.flora), 0.75, 1.5) * length(l.xy) / l.z;
     let s0 = hc * sl0;
     let gs = (land_at(tr.x + away.x * s0, tr.y + away.y * s0) - lt) / max(s0, 1e-3);
@@ -822,6 +831,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
         // A stump's ash.
         (*o).ao = max((*o).ao, 0.5 * (1.0 - smoothstep(0.1 * r, 0.75 * r, dt)));
     }
+    }
     // What stands: the crown seen from straight above, as the world is.
     let c = tr + lean;
     let cols = tree_cols(form);
@@ -863,6 +873,9 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     if (form == 6u) { cr = rr; cz = hc; }
                     let q = p - cc;
                     let qd = length(q);
+                    // Past its widest edge: none of it here (and no noise
+                    // read for its edge).
+                    if (qd > cr * 1.12 + aa) { continue; }
                     var er = cr;
                     if (form == 1u) {
                         // A fir: a star of boughs.
@@ -1016,8 +1029,14 @@ fn tree_px(x: f32, y: f32) -> TreePx {
             if (r8 == 0u) { continue; }
             let r = f32(r8) / 255.0 * sf;
             let tr = vec2<f32>(f32(qx) * sf + (f32((t >> 8u) & 15u) + 0.5) * sf / 16.0, f32(qy) * sf + (f32((t >> 12u) & 15u) + 0.5) * sf / 16.0);
-            // Too far to touch this pixel, or shade it.
-            if (length(p - tr) > 5.5 * r + 1.0) { continue; }
+            // Too far to touch this pixel, or shade it: the crown reaches
+            // 1.33 r from the trunk (1.2 r and its lean), the shadow 2.13 r
+            // (lean, 0.85 r off, 1.15 r), a fir's 2.15 r. It was 5.5 r
+            // when shadows ran up to four radii (the 1070 at 4K, 12-04:
+            // trees 3.3 to 6 ms of the view; each tree let through reads
+            // the land twice). Only the crown under the slime.
+            let reach = select(1.4 * r, 2.2 * r, tree_ground) + 1.0;
+            if (length(p - tr) > reach) { continue; }
             tree_one(&o, p, tr, r, f32((t >> 16u) & 255u) / 255.0, (t >> 24u) & 7u, (t >> 27u) & 15u, aa);
         }
     }
@@ -5286,7 +5305,9 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     // Read under the slime too (until 12-04 pm only where ground showed,
     // `gv`), for the crowns laid over it at the end.
     if (P.plant_at != 0u) {
+        tree_ground = gv > 0.001;
         let tp = tree_px(x, y);
+        tree_ground = true;
         crown = vec4<f32>(tp.rgb, tp.cover);
         crown_glow = tp.glow;
         if (gv > 0.001 && (tp.cover > 0.0 || tp.sh > 0.0 || tp.ao > 0.0)) {
@@ -8856,7 +8877,9 @@ fn slime_on(b: u32, d: vec2<f32>, r: f32, x: u32, y: u32) -> f32 {
 const CANOPY_OVER: f32 = 0.5;
 fn canopy_on(x: u32, y: u32) -> f32 {
     if (P.plant_at == 0u) { return 0.0; }
+    tree_ground = false;
     let tp = tree_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
+    tree_ground = true;
     return CANOPY_OVER * tp.cover;
 }
 

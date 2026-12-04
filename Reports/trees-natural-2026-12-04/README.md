@@ -91,9 +91,25 @@ another suggestion"
   rebuilt). They go when it is placed, so calling a ghost off leaves the
   ground clear. Test `a_building_clears_the_trees_under_it`.
 
-Frame cost: the crown's leaf loop runs 14 clumps (was 7) and the shadow
-another 14 cheap circle tests; trees are now read under the slime too.
-Untimed on the 1070 (Engine and tools).
+Frame cost, the 1070 at 4K, World detail 50%, view base pass ms (Engine
+and tools ran `tree-cost.ps1`, curve-out 81ae99e9,
+`reports/2026-12-04/perf-1070-tree-cost-1185/`; two rounds each):
+
+| view | airy (f94d098) | no trees drawn | look A (main 61354a6) |
+|---|---|---|---|
+| jungle zoom 6 | 18.36 / 18.83 | 12.49 / 12.71 | 17.52 / 17.83 |
+| valley zoom 6 | 15.31 / 15.58 | 11.98 / 12.22 | 14.81 / 15.12 |
+| jungle zoom 12 | 14.40 / 14.70 | 10.12 / 10.34 | 13.65 / 13.81 |
+| jungle, slime at 30 s, zoom 12 | 14.11 / 14.31 | 10.30 / 10.31 | 13.38 / 13.39 |
+
+So the trees cost 3.3 to 6 ms of the view, airy 0.5 to 0.9 over A, and
+4 ms under a sheet of slime. Cut in the same PR, with the same picture
+(lavapipe stills identical but for main's own changes): a tree is skipped
+past 2.2 r from its trunk (1.4 r for a crown alone), not 5.5 r, now the
+shadow lies at most 0.85 r off; a clump past its widest edge reads no
+noise; under the slime and for a soldier's canopy only the crown is worked
+out (`tree_ground`), not the shadow, the dark at the foot or the land
+reads. Timing again on the 1070 asked of Engine and tools.
 
 Frame cost: look A adds no loop and one hash per tree to `tree_one`; C would
 double the leaf loop (14 masses, was 7). Untimed on the 1070.
