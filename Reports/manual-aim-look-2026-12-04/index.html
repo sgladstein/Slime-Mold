@@ -1,0 +1,191 @@
+<title>Manual aim mock-ups</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a pick sheet for the game's owner
+   IDEA the game's own HUD glass, the real panel with each gauge live in it
+   PICTURE the three gun panels running one heat cycle together, then real game clips
+   COLOUR the HUD's near-black glass, white ink, heat running gold to orange to red
+   TYPE Inter throughout, as the game
+   LAYOUT gauges stacked full width with a shared scrubber; clips in a 2x2 grid; numbers table */
+:root{color-scheme:dark;--bg:#0e1115;--panel:#171b21;--ink:#e8ecf1;--muted:#98a2ae;--edge:#2a313a;--gold:#ffd678;--orange:#ff8c32;--red:#ff4024;--accent:#5cb8ff}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
+h2{font-size:24px;letter-spacing:-.01em;margin:0 0 6px;font-weight:600}
+p{margin:0 0 12px;max-width:72ch}
+.lead{color:var(--muted);font-size:17px}
+.opt{background:var(--panel);border:1px solid var(--edge);border-radius:14px;padding:16px;margin-top:16px}
+.opt h3{margin:0 0 4px;font-size:18px;font-weight:600}
+.opt h3 b{display:inline-block;width:28px;height:28px;border-radius:7px;background:var(--orange);color:#111;text-align:center;line-height:28px;margin-right:8px;font-size:15px}
+.opt p{color:var(--muted);font-size:15px;margin:0 0 10px}
+canvas.hud{width:100%;height:auto;display:block;border-radius:10px;background:#0b0d10}
+.scrub{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);padding:10px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--edge)}
+.scrub button{font:600 15px Inter,sans-serif;background:#232a33;color:var(--ink);border:1px solid var(--edge);border-radius:8px;padding:8px 14px;min-height:40px;cursor:pointer}
+.scrub input{flex:1 1 220px;accent-color:var(--orange)}
+.scrub .now{font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px;min-width:16ch}
+.clips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.clip{background:var(--panel);border:1px solid var(--edge);border-radius:14px;overflow:hidden}
+.clip video{width:100%;display:block;background:#000;aspect-ratio:16/10}
+.clip div{padding:12px 14px}
+.clip h3{margin:0 0 4px;font-size:17px;font-weight:600}
+.clip p{color:var(--muted);font-size:14.5px;margin:0}
+.tbl{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--edge);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.up{color:var(--gold);font-weight:600}
+.note{color:var(--muted);font-size:14px}
+@media(max-width:700px){.clips{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<div class="band"><div class="wrap">
+<h1>Manual aim: pick a heat gauge</h1>
+<p class="lead">The "1 * HOT 79%" text over the squad goes. Below are three ways to show heat in the HUD's gun panel, drawn over a real HUD from the game and running one heat cycle together: aim for 5 seconds, jam for 3, cool. Further down are three shot looks filmed in the game itself, and the power and range numbers I am building.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<div class="scrub"><button id="play" type="button">Pause</button><input id="t" type="range" min="0" max="100" step="0.1" value="0" aria-label="Heat cycle time"><span class="now" id="now">cold</span></div>
+
+<div class="opt"><h3><b>A</b>Heat strip along the panel's foot</h3>
+<p>A slim bar under everything in the gun panel, with two notches where each extra pierce comes in. The words at its right say what heat buys now, then "Jammed 2.4 s" as the bar drains red. Quiet when you are not aiming.</p>
+<canvas class="hud" id="cA" width="940" height="200"></canvas></div>
+
+<div class="opt"><h3><b>B</b>Three-step gauge under the gun's name</h3>
+<p>While you aim, the "Plain shots" line becomes three blocks: pierce +1, pierce +2, then the red jam block. Reads as steps, matching what the gun really does (pierce goes up in whole steps). Smallest change to the panel.</p>
+<canvas class="hud" id="cB" width="940" height="200"></canvas></div>
+
+<div class="opt"><h3><b>C</b>Hot panel with a thermometer</h3>
+<p>A tall thermometer down the panel's left edge, and the panel's rim glows with the heat. When the guns jam, the panel dims under a red "Jammed" with a countdown ring. The loudest of the three: hard to miss, but it covers your cards for 3 seconds.</p>
+<canvas class="hud" id="cC" width="940" height="200"></canvas></div>
+<p class="note" style="margin-top:12px">The HUD behind each mock-up is a real 2x capture from planet 1 with no gun cards yet. With cards, A and C keep their places; B sits in the name column beside the cards.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<h2>Shot look while you aim</h2>
+<p class="lead">Filmed in the game at zoom 12, planet 1, eight soldiers holding fire on one spot from cold to the jam. Each look adds to the one before. Only the controlled squad's aimed shots change; auto-fire looks as it does today.</p>
+<div class="clips">
+<div class="clip"><video src="v0.mp4" autoplay muted loop playsinline></video><div><h3>Today</h3><p>Pale gold streaks, the same as auto-fire, and the heat only as text on the squad's plate.</p></div></div>
+<div class="clip"><video src="v1.mp4" autoplay muted loop playsinline></video><div><h3>1. Hot rounds</h3><p>Aimed bullets are a third thicker and half again as long, and their colour runs gold, orange, then a white-hot core in a red glow as the heat climbs. Pierce shows as the long lance it already was.</p></div></div>
+<div class="clip"><video src="v2.mp4" autoplay muted loop playsinline></video><div><h3>2. Hot rounds, hot barrels, heavy hits</h3><p>Adds: each barrel glows from dull red to white with the heat and throbs red while jammed; a bigger muzzle flash and a harder kick; the hit lights a wider, brighter spot that reddens with heat. My pick.</p></div></div>
+<div class="clip"><video src="v3.mp4" autoplay muted loop playsinline></video><div><h3>3. All of 2, and the focus ring</h3><p>Adds a ring on the ground showing how far the aim can wander and still keep its heat, with a second ring closing in on the spot as the heat rises.</p></div></div>
+</div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<h2>More power and range when you aim</h2>
+<p class="lead">You asked for a bigger gain. These are the numbers I'm building, all tuning I can change after you play. The jam stays as the price.</p>
+<div class="tbl"><table>
+<thead><tr><th>Aimed fire (controlled squad, button held)</th><th>Today</th><th>New</th></tr></thead>
+<tbody>
+<tr><td>Fire rate</td><td class="n">x2</td><td class="n up">x2.5</td></tr>
+<tr><td>Range</td><td class="n">x1 (24 cells)</td><td class="n up">x1.5 (36 cells)</td></tr>
+<tr><td>Pierce (extra slime each bullet bores through)</td><td class="n">+0 cold, +2 at full heat</td><td class="n up">+1 cold, +3 at full heat</td></tr>
+<tr><td>Strike</td><td class="n">x1.4, up to x2.1 hot</td><td class="n">same</td></tr>
+<tr><td>Heat: cold to jam, jam, cool</td><td class="n">5 s, 3 s, 3 s</td><td class="n">same</td></tr>
+<tr><td>Auto-fire's share of the edge</td><td class="n">a quarter</td><td class="n">same for now</td></tr>
+</tbody></table></div>
+<p class="note">The auto-fire quarter (down from the full edge on 12-03) may be part of why the last game felt harder. Another thread is looking at difficulty as a whole, and I've flagged it there rather than change it here.</p>
+</div></div>
+
+<script>
+{
+const img=new Image();img.src='hud.png';
+const ids=['cA','cB','cC'];
+const cv=ids.map(i=>document.getElementById(i));
+const ctx=cv.map(c=>c.getContext('2d'));
+const T=10;let t=0,playing=true,last=performance.now();
+const slider=document.getElementById('t'),now=document.getElementById('now'),btn=document.getElementById('play');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce){playing=false;t=4.6;btn.textContent='Play';}
+function state(t){
+  if(t<0.8)return{aim:false,heat:0,jam:0};
+  if(t<5.8)return{aim:true,heat:(t-0.8)/5,jam:0};
+  if(t<8.8){const j=8.8-t;return{aim:true,heat:j/3,jam:j};}
+  return{aim:false,heat:0,jam:0};
+}
+const G=[255,214,120],O=[255,140,50],R=[255,64,36];
+function heatRGB(h){const m=(a,b,u)=>a.map((v,i)=>Math.round(v+(b[i]-v)*u));return h<.5?m(G,O,h*2):m(O,R,h*2-1);}
+const css=(c,a=1)=>`rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);}
+function pierce(h){return Math.min(3,1+Math.floor(h*3));}
+const F='Inter, sans-serif';
+function bg(c){c.clearRect(0,0,940,200);if(img.complete)c.drawImage(img,0,0);}
+function A(c,s){
+  bg(c);
+  const x=34,y=162,w=569,h=10;
+  rr(c,x,y,w,h,5);c.fillStyle=s.aim||s.jam?'rgba(255,255,255,.09)':'rgba(255,255,255,.05)';c.fill();
+  if(s.jam>0){
+    c.save();rr(c,x,y,w*s.jam/3,h,5);c.clip();c.fillStyle=css(R);c.fillRect(x,y,w,h);
+    c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=4;for(let i=-20;i<w;i+=14){c.beginPath();c.moveTo(x+i,y+h);c.lineTo(x+i+10,y);c.stroke();}
+    c.restore();
+  }else if(s.heat>0){
+    const g=c.createLinearGradient(x,0,x+w,0);g.addColorStop(0,css(G));g.addColorStop(.5,css(O));g.addColorStop(1,css(R));
+    c.save();rr(c,x,y,Math.max(h,w*s.heat),h,5);c.clip();c.fillStyle=g;c.fillRect(x,y,w,h);c.restore();
+  }
+  c.fillStyle='rgba(0,0,0,.6)';for(const f of[1/3,2/3])c.fillRect(x+w*f-1.5,y,3,h);
+  c.font=`500 21px ${F}`;c.textBaseline='alphabetic';
+  c.fillStyle=s.jam>0?css(R):s.aim?'#c9d1da':'#6d7680';c.textAlign='left';c.fillText('Heat',x,y-10);
+  c.textAlign='right';
+  if(s.jam>0){c.font=`600 21px ${F}`;c.fillStyle=css(R);c.fillText(`Jammed ${s.jam.toFixed(1)} s`,x+w,y-10);}
+  else if(s.aim){c.font=`600 21px ${F}`;c.fillStyle=css(heatRGB(s.heat));c.fillText(`Aimed · pierce +${pierce(s.heat)}`,x+w,y-10);}
+  else{c.font=`500 21px ${F}`;c.fillStyle='#6d7680';c.fillText('Hold left button to aim',x+w,y-10);}
+}
+function B(c,s){
+  bg(c);
+  if(!(s.aim||s.jam))return;
+  c.fillStyle='rgb(18,21,26)';c.fillRect(336,104,190,30);
+  const x0=340,y=110,w=54,h=14,gap=6;
+  for(let i=0;i<3;i++){
+    const x=x0+i*(w+gap);
+    rr(c,x,y,w,h,4);c.fillStyle=i==2?'rgba(255,64,36,.18)':'rgba(255,255,255,.1)';c.fill();
+    let f=s.jam>0?1:Math.min(1,Math.max(0,s.heat*3-i));
+    if(f>0){c.save();rr(c,x,y,w*f,h,4);c.clip();
+      const col=s.jam>0?R:(i==0?G:i==1?O:R);
+      const a=s.jam>0?(.55+.45*Math.sin(performance.now()/90)**2):1;
+      c.fillStyle=css(col,a);c.fillRect(x,y,w,h);c.restore();}
+  }
+  c.font=`600 19px ${F}`;c.textAlign='left';
+  if(s.jam>0){c.fillStyle=css(R);c.fillText(`Jammed ${s.jam.toFixed(1)} s`,x0,y+38);}
+  else{const p=pierce(s.heat);c.fillStyle=css(heatRGB(s.heat));c.fillText(s.heat>=2/3?`Pierce +${p}, jam next`:`Pierce +${p}`,x0,y+38);}
+  c.fillStyle='rgb(18,21,26)';
+}
+function C(c,s){
+  bg(c);
+  const h=s.jam>0?s.jam/3:s.heat, col=s.jam>0?R:heatRGB(s.heat);
+  if(h>0.02){c.save();c.shadowColor=css(col,.9);c.shadowBlur=10+26*h;c.lineWidth=2+2*h;c.strokeStyle=css(col,.35+.6*h);rr(c,13,31,611,155,16);c.stroke();c.restore();}
+  const x=22,y=46,w=14,ht=126;
+  rr(c,x,y,w,ht,7);c.fillStyle='rgba(255,255,255,.08)';c.fill();
+  if(h>0){const g=c.createLinearGradient(0,y+ht,0,y);g.addColorStop(0,css(G));g.addColorStop(.5,css(O));g.addColorStop(1,css(R));
+    c.save();rr(c,x,y+ht*(1-h),w,ht*h,7);c.clip();c.fillStyle=s.jam>0?css(R):g;c.fillRect(x,y,w,ht);c.restore();}
+  c.beginPath();c.arc(x+w/2,y+ht+6,10,0,Math.PI*2);c.fillStyle=h>0?css(col):'rgba(255,255,255,.12)';c.fill();
+  if(s.jam>0){
+    c.fillStyle='rgba(16,19,24,.94)';rr(c,44,38,572,142,12);c.fill();
+    const cx=170,cy=109,r=34;
+    c.lineWidth=7;c.strokeStyle='rgba(255,64,36,.25)';c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.stroke();
+    c.strokeStyle=css(R);c.beginPath();c.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*s.jam/3);c.stroke();
+    c.font=`700 22px ${F}`;c.fillStyle=css(R);c.textAlign='center';c.fillText(s.jam.toFixed(1),cx,cy+8);
+    c.textAlign='left';c.font=`700 34px ${F}`;c.fillText('Jammed',230,104);
+    c.font=`500 19px ${F}`;c.fillStyle='#c9d1da';c.fillText('Guns too hot: nothing fires',230,134);
+  }
+}
+const draw=[A,B,C];
+function frame(ts){
+  const dt=(ts-last)/1000;last=ts;
+  if(playing){t=(t+dt)%T;slider.value=(t/T*100).toFixed(1);}
+  const s=state(t);
+  now.textContent=s.jam>0?`jammed, ${s.jam.toFixed(1)} s left`:s.aim?`aiming, heat ${Math.round(s.heat*100)}%`:'not aiming, cold';
+  ctx.forEach((c,i)=>draw[i](c,s));
+  requestAnimationFrame(frame);
+}
+slider.addEventListener('input',()=>{playing=false;btn.textContent='Play';t=slider.value/100*T;});
+btn.addEventListener('click',()=>{playing=!playing;btn.textContent=playing?'Pause':'Play';});
+img.onload=()=>requestAnimationFrame(frame);
+if(img.complete)requestAnimationFrame(frame);
+}
+</script>

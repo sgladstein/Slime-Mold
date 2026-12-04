@@ -1757,13 +1757,16 @@ pub(super) fn shot_marks(g: &Game<GpuWorld>, tracers: &mut Vec<Tracer>, looks: &
         // The drawn bullet glides along its leg at its own speed
         // (`App::between`), so its hit lights when it gets there.
         let delay = g.flown.get(j).filter(|_| pace > 0.0).map_or(0.0, |b| (to.0 - from.0).hypot(to.1 - from.1) / (pace * b.speed));
-        tracers.push(Tracer { from, to, hit: s.hit.is_some(), age: 0.0, r: s.r, delay });
+        let hot = s.by.and_then(|k| g.soldiers.get(k)).map(|k| k.squad as usize).filter(|&q| g.squads.get(q).is_some_and(|sq| sq.fire.is_some())).map_or(-1.0, |q| g.squads[q].heat);
+        tracers.push(Tracer { from, to, hit: s.hit.is_some(), age: 0.0, r: s.r, delay, hot });
         if !s.fired {
             continue;
         }
         if let Some(k) = s.by.filter(|&k| k < looks.len() && g.soldiers.get(k).is_some_and(|q| q.alive)) {
             looks[k].flash = FLASH;
-            looks[k].kick = KICK;
+            // An aimed shot kicks harder (owner 12-04: aiming should feel
+            // powerful): half again as long, so it starts 2.25 times as far.
+            looks[k].kick = if hot >= 0.0 { KICK * 1.5 } else { KICK };
             looks[k].cast = s.cast;
             looks[k].shots = looks[k].shots.wrapping_add(1);
             looks[k].facing = (s.to.1 - s.from.1).atan2(s.to.0 - s.from.0);

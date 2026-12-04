@@ -1180,24 +1180,19 @@ impl App {
                     // so "auto" told the player it could be commanded. Its
                     // plate says what it is, in the rescue's cream (11-28).
                     let dug = g.rescue.as_ref().is_some_and(|r| r.live() && g.members(q).iter().any(|&k| r.pinned(k)));
-                    // Aimed fire's heat (`LeadRules`, owner 12-03): how hot
-                    // the volley is, and the guns jammed at full, so the jam
-                    // is never a surprise. The heat itself shows in the
-                    // shots, which bore through more slime as it rises.
-                    let (heat, jam) = (g.squads[q].heat, g.jammed(q));
-                    let hot = if jam { " jammed".to_string() } else if heat >= 0.05 { format!(" hot {:.0}%", heat * 100.0) } else { String::new() };
+                    // Aimed fire's heat is not on the plate (owner 12-04:
+                    // "the overheat indicator text is horrible"): it is the
+                    // gun panel's heat strip (`ui::GunHeat`) and the glow of
+                    // the barrels and the shots. From 12-03 the plate read
+                    // "1 * hot 79%" and "jammed" in the heat's colour.
                     let colour = if dug {
                         slime_mould::world::ui::RESCUE
-                    } else if jam {
-                        [255, 110, 90, 255]
-                    } else if heat >= 0.05 {
-                        [255, (255.0 - 120.0 * heat) as u8, (255.0 - 200.0 * heat) as u8, 255]
                     } else if lit {
                         [255, 255, 255, 255]
                     } else {
                         [200, 210, 220, 170]
                     };
-                    let label = format!("{}{}{hot}", n + 1, if dug { " dug in" } else if lit { " *" } else if g.leads(q) { "" } else { " auto" });
+                    let label = format!("{}{}", n + 1, if dug { " dug in" } else if lit { " *" } else if g.leads(q) { "" } else { " auto" });
                     // Above its topmost soldier, so the soldiers' sprites
                     // don't cover the number (the longer "N auto" label of
                     // 11-15 showed only its tail over a spread squad). Over
@@ -1908,12 +1903,22 @@ impl App {
                 _ => true,
             };
             let cast = b.by.and_then(|k| g.soldiers.get(k)).and_then(|s| g.rounds.cast_of(g, s.squad as usize, b.cast)).filter(castable);
-            let look = card_look(cast.map(|c| c.payload));
+            // Aimed fire (`LeadRules`): its heat, when its squad holds fire.
+            // An aimed bullet is a third thicker and half again as long
+            // (its strike is 1.4 times auto-fire's), and its colour runs
+            // with the heat (`hot_look`; owner 12-04: "it needs to look/feel
+            // better when I manually aim").
+            let aimed = b.by.and_then(|k| g.soldiers.get(k)).map(|s| s.squad as usize).filter(|&q| g.squads[q].fire.is_some()).map(|q| g.squads[q].heat);
+            let look = match (aimed, cast) {
+                (Some(h), None) => hot_look(h),
+                _ => card_look(cast.map(|c| c.payload)),
+            };
             // Wide, and the bullet's damage (`Ammo::reach`), widen it.
             let wide = rounds::RoundRules::default().wide.powi(cast.map_or(0, |c| c.wide) as i32) * cast.map_or(1.0, |c| c.ammo.reach());
             let quiet = cast.is_some_and(|c| c.quiet);
             let core = (0.22 * sc * zoom).clamp(1.6, 5.0) * wide * if b.split > 0 { 1.3 } else { 1.0 } * if b.pierce > 0 { 0.8 } else { 1.0 };
-            let mut len = travel * b.speed * if b.pierce > 0 { 2.4 } else { 1.0 };
+            let core = if aimed.is_some() { core * 1.35 } else { core };
+            let mut len = travel * b.speed * if b.pierce > 0 { 2.4 } else { 1.0 } * if aimed.is_some() { 1.5 } else { 1.0 };
             // A soldier's bullet comes out of its barrel (gun look,
             // 2026-11-15): hidden inside the gun, its tail never further
             // back than the muzzle, and drawn the barrel's offset to the
@@ -2008,7 +2013,13 @@ impl App {
                 GunKind::Long => (1.5, 2),
                 GunKind::Scatter => (1.1, 3),
             };
-            let len = (len * body_r).max(10.0 / zoom);
+            // Aimed fire's flash: in the heat's colour, half again as long.
+            let held = g.squads.get(s.squad as usize).filter(|q| q.fire.is_some()).map(|q| q.heat);
+            let look = match (held, g.rounds.cast_of(g, s.squad as usize, l.cast)) {
+                (Some(h), None) => hot_look(h),
+                _ => look,
+            };
+            let len = (len * body_r * if held.is_some() { 1.5 } else { 1.0 }).max(10.0 / zoom);
             let seed = l.shots.wrapping_mul(7).wrapping_add(k as u32 * 37);
             self.marks.muzzle_flash(tip, len, l.facing, id, seed, l.flash / FLASH, flame(&look), MUZZLE_CORE);
         }
@@ -2168,6 +2179,15 @@ impl App {
                 let f = 1.0 - age / TRACER;
                 let hot = (f * 2.0 - 1.0).max(0.0);
                 let colour = [255.0, 214.0 + 41.0 * hot, 150.0 + 100.0 * hot];
+                // An aimed hit lands heavier (owner 12-04): a wider,
+                // brighter light, reddening with the volley's heat; it
+                // strikes 1.4 times as wide and fires 2.5 times as often.
+                if tr.hot >= 0.0 {
+                    let h = tr.hot;
+                    let colour = [255.0, (214.0 + 41.0 * hot) * (1.0 - 0.45 * h), (150.0 + 100.0 * hot) * (1.0 - 0.7 * h)];
+                    self.lights.push(Light { at: tr.to, reach: tr.r * 1.3, lift: 3.0, colour, strength: 1.3 * f * f * share });
+                    continue;
+                }
                 self.lights.push(Light { at: tr.to, reach: tr.r, lift: 3.0, colour, strength: 0.9 * f * f * share });
             }
         }
@@ -2273,6 +2293,31 @@ impl App {
             self.marks.doze_since(n, doze_tint(s.doze, g.rules.doze), g.dozing(k));
         }
         // The bars after every figure, so a neighbour never hides one.
+        // Aimed fire's heat on the guns themselves (owner 12-04, the
+        // mock-ups' look 2): each barrel of a squad that holds fire glows
+        // from dull red to white as its volley heats, and throbs a dull red
+        // while it is jammed. The heat is the game's (`Squad::heat`); it
+        // replaced "hot 79%" on the squad's plate.
+        {
+            let pulse = (g.time() * 9.0).sin() * 0.5 + 0.5;
+            for (k, s) in g.soldiers.iter().enumerate().filter(|(_, s)| s.alive) {
+                let q = s.squad as usize;
+                let Some(sq) = g.squads.get(q) else { continue };
+                let jam = g.jammed(q);
+                let h = if jam { 0.55 + 0.25 * pulse } else { sq.heat };
+                if h < 0.06 {
+                    continue;
+                }
+                let Some(l) = self.looks.get(k) else { continue };
+                let at = drawn_at(s, l, body_r);
+                let tip = muzzle(at, l.facing, body_r, mouth);
+                let back = muzzle(at, l.facing, body_r, (mouth.0 - 0.55, mouth.1));
+                let glow = if jam { [200, 40, 30, (200.0 * h) as u8] } else { [255, (150.0 - 90.0 * h) as u8, 40, (90.0 + 165.0 * h) as u8] };
+                let core = if jam { [255, 90, 60, 255] } else { [255, (200.0 + 55.0 * h) as u8, (120.0 + 135.0 * h * h) as u8, 255] };
+                self.marks.streak(tip, back, (0.09 * sc * zoom).clamp(1.0, 3.0) * (0.6 + 0.6 * h), glow, core);
+                self.lights.push(Light { at: tip, reach: 0.6 * MUZZLE_LIGHT * sc, lift: 2.0, colour: [255.0, 110.0 + 80.0 * h, 60.0], strength: 0.35 * h });
+            }
+        }
         for (k, s) in g.soldiers.iter().enumerate() {
             let hp = s.hp / g.rules.hp;
             let hit = self.looks.get(k).is_some_and(|l| l.hit > 0.0);
@@ -3513,6 +3558,19 @@ impl App {
             // Every squad's gun, so the strip keeps its width as the
             // commanded squad changes (the steady-HUD pass, 11-20).
             widest: (0..g.squads.len()).map(|q| g.gun(q).slots as usize).max().unwrap_or(0),
+            // Aimed fire's heat on the commanded squad's gun (owner 12-04).
+            heat: g.active.filter(|_| g.rules.lead.focus_secs > 0.0).map(|q| {
+                let sq = &g.squads[q];
+                let steps = g.rules.lead.focus_pierce.max(0.0).round() as usize;
+                GunHeat {
+                    heat: sq.heat,
+                    aiming: sq.fire.is_some(),
+                    jam: sq.jam,
+                    jam_secs: g.rules.lead.focus_jam,
+                    pierce: g.focus_pierce(q),
+                    steps: (1..=steps).map(|k| k as f32 / (steps + 1) as f32).collect(),
+                }
+            }),
         }
     }
 }
@@ -3995,6 +4053,20 @@ pub(super) fn hurt_colour(h: Hurt) -> [u8; 4] {
 pub(super) fn muzzle(at: (f32, f32), facing: f32, r: f32, mouth: (f32, f32)) -> (f32, f32) {
     let (c, s) = (facing.cos(), facing.sin());
     (at.0 + r * (mouth.0 * c - mouth.1 * s), at.1 + r * (mouth.0 * s + mouth.1 * c))
+}
+
+/// A held volley's plain bullet at heat `h` (`LeadRules`): a plain shot's
+/// gold cold, through orange, to a white-hot core in a red glow at full.
+pub(super) fn hot_look(h: f32) -> CardLook {
+    let h = h.clamp(0.0, 1.0);
+    let mix = |a: [f32; 3], b: [f32; 3], c: [f32; 3]| -> [f32; 3] {
+        let (u, x, y) = if h < 0.5 { (h * 2.0, a, b) } else { (h * 2.0 - 1.0, b, c) };
+        [x[0] + (y[0] - x[0]) * u, x[1] + (y[1] - x[1]) * u, x[2] + (y[2] - x[2]) * u]
+    };
+    let glow = mix([255.0, 214.0, 120.0], [255.0, 140.0, 50.0], [255.0, 64.0, 36.0]);
+    let core = mix([255.0, 250.0, 230.0], [255.0, 236.0, 190.0], [255.0, 255.0, 255.0]);
+    let light = mix([255.0, 220.0, 160.0], [255.0, 160.0, 80.0], [255.0, 110.0, 70.0]);
+    CardLook { glow: glow.map(|v| v as u8), core: [core[0] as u8, core[1] as u8, core[2] as u8, 255], light }
 }
 
 /// A payload's colours: the streak's glow and hot core, and its light.
