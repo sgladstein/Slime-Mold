@@ -17,7 +17,9 @@
 //! game's own `larder-world` can't run on the null device: wgpu's device
 //! creation submits work, and the null device has no queue (device lost).
 //! The bind group layout is read off the shader: set 0, a uniform buffer
-//! or a storage buffer per binding.
+//! or a storage buffer per binding. So buffers in group 0 only: a shader
+//! with `@group(1)` bindings gets the wrong layout, and a texture or
+//! sampler binding fails at pipeline creation (Engine's review, 12-04).
 use ash::vk;
 
 fn main() {
