@@ -74,11 +74,18 @@ pub struct HealRules {
     /// A healing squad on free fire only defends (`Game::stance_of`);
     /// false: it fires as its stance says, as before 2026-12-03.
     pub hold: bool,
+    /// How the window shows a soldier healing (owner 12-04, "Healing needs
+    /// an animation. Show me a few example mock ups"): 0 glow, 1 threads
+    /// from the crystal, 2 motes, 3 threads by a held crystal and motes
+    /// everywhere (the owner's pick, 12-04 17:25Z; the default); Shift+L
+    /// picks the next in play. A look
+    /// only: the game never reads it.
+    pub look: u8,
 }
 
 impl Default for HealRules {
     fn default() -> Self {
-        HealRules { rate: 10.0, away: 100.0 / 60.0, wait: 1.0, cost: 0.25, near: 10.0, huddle: 30.0, hold: true }
+        HealRules { rate: 10.0, away: 100.0 / 60.0, wait: 1.0, cost: 0.25, near: 10.0, huddle: 30.0, hold: true, look: 3 }
     }
 }
 

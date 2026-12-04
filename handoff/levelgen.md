@@ -108,6 +108,16 @@ through `shaded` on NVIDIA). `View::set_plants`
   (`tree_one`, `land_at`). Open: the 1070 cost of the tree draw is not
   yet timed.
   [Report](../Reports/planet-trees-2026-12-04/README.md).
+- **Natural trees (12-04 pm, branch `claude/project-thread-wu17l2`)**:
+  the owner found them "too evenly distributed ... a uniform shiny
+  floating canopy on a stick". `plant_trees` now puts a trunk anywhere in
+  its site, bites a grove's edge with a finer noise (`bite`), opens
+  clearings (`glade`), gathers lone trees into copses, and skews sizes
+  small with one in ten a giant in a deep grove. `tree_one` draws look A
+  (matte, crown off its trunk, lower over a shadow at the foot); B and C
+  are diffs in the report. His pick between A, B and C is asked on a card
+  in that thread; if he picks B or C, apply its diff to `tree_one`.
+  [Report](../Reports/trees-natural-2026-12-04/README.md).
 - **Real height, 12-04** (his card at 07:00Z: height changes play, not
   looks only; [report and page](../Reports/planet-height-2026-12-04/README.md)).
   - `levelgen::relief(p, &map)` gives every generated planet a height field,
@@ -136,6 +146,17 @@ through `shaded` on NVIDIA). `View::set_plants`
     high sun, so terraces), the land casting its own long shadow (dark
     stripes at zoom 3), chamfer distances (octagon facets), terraced rise to
     rock (bullseye rings).
+- **Rock formations (crags), 12-04 16:03Z ask** ([report](../Reports/planet-crags-2026-12-04/README.md)):
+  `levelgen::crags(p, &map)` (own stream `STREAM_CRAGS`, per-biome `Crag` dials:
+  tall, cliff share, ramp, round, dip, peaks, size, tiers) gives rock map cells
+  a rise over the land, `Map::crag` -> `BigDish::crag` -> a rock cell's look byte 1
+  (`look::RISE_STEP` 8 a fine cell; no crags = the old 3-cell `SLAB`). The view's
+  `tcell` height byte now holds up to `TER_TALL` 32 cells (was 4); `terrain()`
+  adds rock's rise spline and slope (`Ter::rv`, `rg`) for `terrain_top`'s light,
+  beds by height (`ROCK_BED`), the slope capped at `ROCK_SLOPE`. Pinned by
+  `crags_are_pinned`; shape by `rock_stands_at_many_heights_and_only_rock_has_a_rise`.
+  Next in the same thread: cliffs on open land (rock lines along big banks, with
+  ramps; the planet checks re-run).
 - **Next polish:** boulders as map things from the planet generator. Rock plates and scree as real cells
   are not built: the ridges' spine and the rise read as stone now; look
   again after his play.

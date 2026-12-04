@@ -1,0 +1,52 @@
+--- /tmp/claude-0/t2/wgsl/a.wgsl	2026-12-04 16:47:11.410772015 +0000
++++ /tmp/claude-0/t2/wgsl/b.wgsl	2026-12-04 16:47:11.414556194 +0000
+@@ -693,7 +693,7 @@
+ // how far it has burnt (0-1, 1 a stump), its form and variant.
+ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn: f32, form: u32, var_: u32, aa: f32) {
+     let l = normalize(LIGHT);
+-    let lean = 0.35 * r * vec2<f32>(hash2(vec2<f32>(f32(var_) / 16.0 * 3.0, 1.0)) - 0.5, hash2(vec2<f32>(f32(var_) / 16.0 * 3.0, 2.0)) - 0.5);
++    let lean = 0.3 * r * vec2<f32>(hash2(vec2<f32>(f32(var_) / 16.0 * 3.0, 1.0)) - 0.5, hash2(vec2<f32>(f32(var_) / 16.0 * 3.0, 2.0)) - 0.5);
+     let away = -normalize(l.xy);
+     let v = f32(var_) / 16.0;
+     // The crown's middle stands this high (cells): a tree stands about
+@@ -810,6 +810,7 @@
+                 var wsum = 0.0;
+                 var nsum = vec3<f32>(0.0);
+                 var ba = 0.0;
++                var sdm = 1e9;
+                 let soft = 0.12 * r;
+                 for (var k = 0u; k <= n; k++) {
+                     var cc = c; var cr = rr * 0.66; var cz = hc + 0.22 * r;
+@@ -834,6 +835,7 @@
+                         // A cluster's edge in leaf clumps.
+                         er = cr * (0.88 + 0.24 * vnoise(p * 2.2 + v * 50.0 + f32(k) * 3.1));
+                     }
++                    sdm = min(sdm, qd - er);
+                     let ka = clamp((er - qd) / aa + 0.5, 0.0, 1.0);
+                     if (ka <= 0.0) { continue; }
+                     let u = min(qd / er, 1.0);
+@@ -875,17 +877,20 @@
+                     let gx = vnoise(q0 + vec2<f32>(e, 0.0)) - vnoise(q0 - vec2<f32>(e, 0.0));
+                     let gy = vnoise(q0 + vec2<f32>(0.0, e)) - vnoise(q0 - vec2<f32>(0.0, e));
+                     let zfade = smoothstep(2.0, 6.0, P.zoom * r * 0.3);
+-                    nrm = normalize(nrm + vec3<f32>(-gx, -gy, 0.0) * 1.1 * zfade);
++                    nrm = normalize(nrm + vec3<f32>(-gx, -gy, 0.0) * 0.35 * zfade);
+                     let lit = max(dot(nrm, l), 0.0);
+                     // The crown's lower rim and the gaps between clumps get
+                     // less sky.
+                     let sky = smoothstep(hc - 0.35 * r, hc + 0.6 * r, z);
+-                    let k = clamp(0.1 + 1.0 * lit * (0.55 + 0.45 * sky), 0.0, 1.0);
++                    let k0 = clamp(0.1 + 1.0 * lit * (0.55 + 0.45 * sky), 0.0, 1.0);
++                    let kq = floor(k0 * 3.0);
++                    let k = (kq + smoothstep(0.42, 0.58, fract(k0 * 3.0))) / 3.0;
+                     // Each tree its own tone; the sunlit leaf tips paler.
+                     let tone = 0.88 + 0.24 * hash2(vec2<f32>(v * 5.0, 3.0));
+-                    col = mix(cols[0], cols[1], k) * (0.45 + 0.55 * sky) * tone;
++                    col = mix(cols[0], cols[1], k) * (0.6 + 0.40 * sky) * tone;
+                     col = mix(col, cols[1] * vec3<f32>(1.25, 1.2, 1.05), 0.0 * smoothstep(0.8, 0.97, lit) * sky);
+-                    col *= mix(vec3<f32>(1.0), mix(vec3<f32>(1.14, 1.06, 0.78), vec3<f32>(0.84, 0.98, 1.14), hash2(vec2<f32>(v * 7.0 + tr.x, 5.0 + tr.y))), 0.7);
++                    col *= mix(vec3<f32>(1.0), mix(vec3<f32>(1.14, 1.06, 0.78), vec3<f32>(0.84, 0.98, 1.14), hash2(vec2<f32>(v * 7.0 + tr.x, 5.0 + tr.y))), 0.6);
++                    col *= 1.0 - 0.7 * (1.0 - smoothstep(0.6 * aa, 2.2 * aa + 0.04 * r, -sdm));
+                     if (form == 2u) {
+                         // A willow's fronds hang in streaks.
+                         let ang = atan2(d.y, d.x);

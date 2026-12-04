@@ -138,6 +138,15 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
   seams drew the next level). Doors: Scott rejected the round-8 per-level
   gates ("Total overhall"); round 9 on the hardened-wall page sketches
   three new directions (gatehouse, shutter, open gap with posts) to pick.
+- 2026-12-04 (thread "Make building repair less annoying", PR #1179):
+  the card's Repair can be pressed with slime at the building (it was
+  greyed, so Scott had to come back and time the click); the work waits
+  for the calm (`Game::repair_held`) and starts by itself, and ends when
+  whole. Experiments row `repair_near` (`BuildRules::repair_near`) mends
+  with slime on it; Harden still waits. Scott's 17:31Z pick after the
+  options doc https://claude.ai/artifact/L5mSkqwwxbioRKjmQT2L1W; "keep
+  mended" (stays on after whole) was built and dropped. The bot doesn't
+  order repairs.
 - 2026-11-30 (thread "Stop repairing walls under slime"): repair and
   Harden wait while slime is on or within `REPAIR_NEAR` of a building
   (`Game::slime_near`/`held` in `raising.rs`); Harden runs over the wall's

@@ -332,7 +332,11 @@ impl App {
                 let price = g.repair_price(b);
                 if g.apply(Cmd::Repair(b as u32, on)) {
                     let g = self.game.as_ref().unwrap();
-                    if on {
+                    // Ordered with slime at it (owner 2026-12-04): it
+                    // waits and starts by itself.
+                    if on && g.repair_held(b) {
+                        self.hud.alert(&format!("The {what} will mend once the slime leaves it, about {price:.0} food"), Some(bd.at), theme::GOOD);
+                    } else if on {
                         let health = health_line(g, b);
                         self.hud.alert(&format!("Repairing the {what}: {health}, about {price:.0} food as it mends"), Some(bd.at), theme::GOOD);
                     } else {

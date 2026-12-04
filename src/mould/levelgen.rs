@@ -255,6 +255,7 @@ pub fn generate(p: &Planet) -> Map {
         let mut m = build(p, attempt);
         if check(p, &m).is_empty() {
             m.height = relief(p, &m);
+            m.crag = crags(p, &m);
             return m;
         }
     }
@@ -280,6 +281,7 @@ pub fn fallback(p: &Planet) -> Map {
         m = build_with(p, ATTEMPTS + k, Some(open));
     }
     m.height = relief(p, &m);
+    m.crag = crags(p, &m);
     m
 }
 
@@ -618,6 +620,186 @@ pub fn relief(p: &Planet, m: &Map) -> Vec<u16> {
 
 /// The relief's cells, map cells a side (`relief`).
 const COARSE: usize = 2;
+
+// Crags: rock's own height (the owner, 2026-12-04 16:03Z: "The rocks are
+// basically the same with some slight variation on top ... we should try
+// to make more realistic rock formations. These are all interesting shapes
+// in the horizonal plane (and generally good for base building and
+// strategy), but are mostly uniform height and sharp faces on all sides").
+// So the outlines stay as the recipe drew them and only the height inside
+// them is new: each formation peaks and dips along its length, a thin one
+// stands lower than a broad one, and its faces vary, sheer in places
+// (a cliff: most of the height at the edge) and sloping in others (the
+// rest of the climb over `ramp` map cells in). On the highlands and the
+// core world the rock is bedded and tilted across the planet, so a ridge
+// is a hogback, sheer on the side its beds face and a long slope down the
+// other; the barrens' buttes stand in flat tiers; the meadow's and fen's
+// rock is rounded tors. Rock still blocks soldiers and slime everywhere,
+// as before: this is the shape of what stands there, which the view draws
+// (`BigDish::crag`, a rock cell's byte 1) as faces, slopes and shadows.
+
+const STREAM_CRAGS: u64 = 6;
+
+/// A biome's rock formations, map cells (`crags`).
+#[derive(Clone, Copy, Debug)]
+struct Crag {
+    /// How tall a broad formation stands, at its peaks.
+    tall: f32,
+    /// The share of a face's height that rises sheer at the rock's edge,
+    /// and how far in the rest climbs (at least; a rounded formation
+    /// climbs to its middle, `round`).
+    cliff: f32,
+    ramp: f32,
+    round: f32,
+    /// How far the beds tilt one way across the planet: 0 every face
+    /// alike, 1 a hogback's (sheer facing one way, a slope down to the
+    /// rock's far edge the other).
+    dip: f32,
+    /// Peaks and saddles: the share of the height a slow noise takes away
+    /// along a formation, and the noise's size.
+    peaks: f32,
+    size: f32,
+    /// The climb in tiers with level tops between (a butte's ledges), 0
+    /// none.
+    tiers: f32,
+}
+
+impl Crag {
+    fn of(b: Biome) -> Crag {
+        let crag = |tall, cliff, ramp, round, dip, peaks, size, tiers| Crag { tall, cliff, ramp, round, dip, peaks, size, tiers };
+        match b {
+            Biome::Meadow => crag(12.0, 0.3, 6.0, 0.8, 0.0, 0.5, 70.0, 0.0),
+            Biome::Barrens => crag(22.0, 0.45, 8.0, 0.3, 0.0, 0.35, 120.0, 3.0),
+            Biome::Fen => crag(7.0, 0.25, 6.0, 0.9, 0.0, 0.5, 60.0, 0.0),
+            Biome::Valley => crag(18.0, 0.55, 6.0, 0.4, 0.5, 0.45, 100.0, 3.0),
+            Biome::Jungle => crag(14.0, 0.5, 5.0, 0.5, 0.3, 0.6, 60.0, 0.0),
+            Biome::Highlands => crag(30.0, 0.65, 6.0, 0.3, 0.85, 0.5, 140.0, 4.0),
+            Biome::Caves => crag(8.0, 0.6, 4.0, 0.3, 0.0, 0.3, 80.0, 0.0),
+            Biome::Core => crag(32.0, 0.65, 6.0, 0.3, 0.75, 0.6, 120.0, 4.0),
+        }
+    }
+}
+
+/// Each cell's greatest value of `v` within `r` cells along each axis (a
+/// square window, separable), `w` x `h`.
+fn spread_max(v: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
+    let mut a = vec![0f32; w * h];
+    for y in 0..h {
+        for x in 0..w {
+            let (x0, x1) = (x.saturating_sub(r), (x + r).min(w - 1));
+            a[y * w + x] = (x0..=x1).map(|i| v[y * w + i]).fold(f32::MIN, f32::max);
+        }
+    }
+    let mut b = vec![0f32; w * h];
+    for y in 0..h {
+        let (y0, y1) = (y.saturating_sub(r), (y + r).min(h - 1));
+        for x in 0..w {
+            b[y * w + x] = (y0..=y1).map(|j| a[j * w + x]).fold(f32::MIN, f32::max);
+        }
+    }
+    b
+}
+
+/// Rock's own rise over the land a map cell of `m` (`Map::crag`, in
+/// `Map::height`'s units), 0 off rock: see *Crags*.
+pub fn crags(p: &Planet, m: &Map) -> Vec<u16> {
+    let (w, h) = (m.w, m.h);
+    // On `relief`'s coarse cells (a fine cell at the game's scale 2).
+    let (cw, ch) = (w / COARSE, h / COARSE);
+    let k = COARSE as f32;
+    let rocky = |c: usize| {
+        let (x, y) = ((c % cw) * COARSE, (c / cw) * COARSE);
+        (0..COARSE * COARSE).any(|j| m.ground[(y + j / COARSE) * w + x + j % COARSE] & G_ROCK != 0)
+    };
+    let mut r = Rng::new(p.seed, p.depth, STREAM_CRAGS);
+    let c = Crag::of(p.biome);
+    let amp = r.range(0.8, 1.25);
+    // The beds' tilt: a direction across the planet (no trig: a point in
+    // the unit disc, made a unit).
+    let dip = loop {
+        let (x, y) = (r.range(-1.0, 1.0), r.range(-1.0, 1.0));
+        let l = len(x, y);
+        if l > 0.2 && l <= 1.0 {
+            break (x / l, y / l);
+        }
+    };
+    let n = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xC2A6_5000) ^ STREAM_CRAGS };
+    // How far in from its edge each rock cell is (coarse cells; 0 off
+    // rock), how far in the formation reaches near it (its half-width,
+    // so a thin wall stands lower than a broad massif), and which way is
+    // in (the smoothed distance's slope).
+    let into = distance(cw, ch, |i| !rocky(i));
+    let into: Vec<f32> = into.iter().map(|&d| if d == f32::MAX { 0.0 } else { d }).collect();
+    let reach = 8;
+    // Blurred: the square window's plateaus stepped a formation's height
+    // in straight creases across it.
+    let mut half = spread_max(&into, cw, ch, reach);
+    blur(&mut half, cw, ch, 3);
+    let mut soft = into.clone();
+    blur(&mut soft, cw, ch, 1);
+    let at = |x: usize, y: usize| soft[y.min(ch - 1) * cw + x.min(cw - 1)];
+    let mut out = vec![0f32; cw * ch];
+    for y in 0..ch {
+        for x in 0..cw {
+            let i = y * cw + x;
+            if into[i] <= 0.0 {
+                continue;
+            }
+            let (px, py) = (((x * COARSE) as f32) + k / 2.0, ((y * COARSE) as f32) + k / 2.0);
+            // In from the edge, map cells (the first rock cell half a cell
+            // in), smoothed: the exact distance's contours stair-stepped
+            // along a diagonal edge, and the ledges drew the stairs.
+            let d = (soft[i].min(into[i]) - 0.5).max(0.0) * k;
+            let thick = half[i] * k;
+            let (gx, gy) = (at(x + 1, y) - at(x.saturating_sub(1), y), at(x, y + 1) - at(x, y.saturating_sub(1)));
+            let gl = len(gx, gy);
+            // +1 on a face the beds look out of (sheer), -1 on their back.
+            let s = if gl > 1e-3 { (gx * dip.0 + gy * dip.1) / gl } else { 0.0 };
+            let peaks = (0.5 + (n.fbm(px, py, c.size) - 0.5) * 2.2).clamp(0.0, 1.0);
+            // Whole formations differ too: a slower noise sets each one's
+            // stature, half to one and a third.
+            let stature = 0.5 + 0.85 * n.at(px + 307.0, py + 211.0, 3.0 * c.size);
+            let tall = c.tall * amp * stature * (1.0 - c.peaks + c.peaks * peaks) * (thick / (0.4 * c.tall * amp)).clamp(0.3, 1.0);
+            // Faces vary along their length: here sheer, there broken.
+            let face = n.at(px + 113.0, py - 71.0, 36.0) - 0.5;
+            let back = c.dip * (-s).max(0.0);
+            let front = c.dip * s.max(0.0);
+            let cliff = (c.cliff + 0.6 * face + front * (1.0 - c.cliff) - back * c.cliff).clamp(0.05, 0.95);
+            let ramp = (c.ramp.max(c.round * thick) * (1.0 - 0.5 * front)).max(k);
+            // A tilted bed's back is one slope to the crest; elsewhere the
+            // climb eases in and levels off.
+            let ramp = ramp + (thick - ramp).max(0.0) * back;
+            let t = (d / ramp).clamp(0.0, 1.0);
+            let climb = ease(t) + (t - ease(t)) * back;
+            let mut v = cliff + (1.0 - cliff) * climb;
+            // The risers over half of each tier: over 0.3 they were
+            // steeper than a fine cell holds, and stair-stepped along a
+            // diagonal scarp at zoom 6.
+            if c.tiers > 0.0 {
+                let q = v * c.tiers;
+                let tier = q.floor();
+                v = (tier + ease((q - tier - 0.5) / 0.5)) / c.tiers;
+            }
+            // A broken top, faintly (at a fifth of the height in blocks 7
+            // cells across it read as crumpled foil at zoom 12; the beds'
+            // ledges, `tiers`, break the slopes instead).
+            let rough = 1.0 + 0.06 * (n.at(px - 41.0, py + 17.0, 12.0) - 0.5) * ease(2.0 * t);
+            out[i] = tall * v * rough;
+        }
+    }
+    // To the map's rock cells, each its coarse cell's.
+    let mut full = vec![0u16; w * h];
+    for y in 0..h {
+        for x in 0..w {
+            if m.ground[y * w + x] & G_ROCK == 0 {
+                continue;
+            }
+            let v = out[(y / COARSE).min(ch - 1) * cw + (x / COARSE).min(cw - 1)];
+            full[y * w + x] = ((v / HEIGHT_FULL).clamp(0.0, 1.0) * 65535.0 + 0.5).floor() as u16;
+        }
+    }
+    full
+}
 
 // ---------------------------------------------------------------------
 // Randomness: SplitMix64, keyed by seed, depth and a stream.
@@ -2875,7 +3057,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     let canopy = Field::new(w, h, |x, y| noise(7).fbm(x + 4111.0, y - 2377.0, 140.0));
     let plants = sow(&Sow::of(p.biome, &rc), w, h, &ground, &items, landing, &canopy, &fine);
     items.trees = plant_trees(p, attempt, w, h, &ground, &plants, &items, landing);
-    Map { w, h, ground, plants, height: Vec::new(), items }
+    Map { w, h, ground, plants, height: Vec::new(), crag: Vec::new(), items }
 }
 
 /// Fords where deep water cuts the squad off. For each crystal or nest the
@@ -2892,7 +3074,7 @@ fn cut_fords(w: usize, h: usize, ground: &mut [u8], items: &Items, landing: (f32
     let targets: Vec<((f32, f32), f32)> = items.crystals.iter().map(|c| ((c.x, c.y), c.r)).chain(items.moulds.iter().map(|&q| (q, 8.0))).collect();
     let mut skip = vec![false; targets.len()];
     for _ in 0..12 {
-        let m = Map { w, h, ground: ground.to_vec(), plants: Vec::new(), height: Vec::new(), items: items.clone() };
+        let m = Map { w, h, ground: ground.to_vec(), plants: Vec::new(), height: Vec::new(), crag: Vec::new(), items: items.clone() };
         let (bw, bh, open) = walkable(&m, (w, h), false);
         let d = walk_from(bw, bh, &open, landing);
         let Some(t) = (0..targets.len()).find(|&t| !skip[t] && reach(bw, bh, &d, targets[t].0, targets[t].1) == u32::MAX) else { return };
@@ -3231,6 +3413,8 @@ fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plan
     let g = Grove::of(p.biome);
     let mut r = Rng::new(p.seed, p.depth, STREAM_TREES << 8 | attempt as u64);
     let grove = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x7EE5 };
+    let bite = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0xB17E };
+    let glade = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x61AD };
     let wet = |i: usize| ground[i] & G_WET != 0 || ground[i] == G_DEEP;
     // Map cells to the nearest water, for the fen's willows (none without).
     let to_water = if g.shore > 0.0 && ground.iter().any(|&q| q & G_WET != 0) { chamfer(w, h, wet) } else { Vec::new() };
@@ -3248,19 +3432,28 @@ fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plan
         for sx in 0..w / site {
             // Every site draws the same number of times, so one site's
             // fate never moves another's.
-            let (ox, oy, roll, size, pick) = (r.below(28), r.below(28), r.f(), r.f(), r.below(total as usize) as u32);
-            // The trunk at a half map cell, kept 3 to 16.5 map cells into
-            // the site so a grove's crowns are not lined up on the grid.
-            let (tx, ty) = ((sx * site) as f32 + 3.0 + 0.5 * ox as f32, (sy * site) as f32 + 3.0 + 0.5 * oy as f32);
+            let (ox, oy, roll, size, pick) = (r.below(39), r.below(39), r.f(), r.f(), r.below(total as usize) as u32);
+            let big = r.f();
+            // The trunk at a half map cell anywhere in its site (kept 3 to
+            // 16.5 in before 12-04 pm: with one tree a site the grove read
+            // as a planted grid; the trunk gap below keeps them apart).
+            let (tx, ty) = ((sx * site) as f32 + 0.5 + 0.5 * ox as f32, (sy * site) as f32 + 0.5 + 0.5 * oy as f32);
             let n = grove.fbm(tx, ty, g.across);
-            let mut heart = smooth(n, cut, cut + 0.12);
+            // A grove's edge is ragged (a finer noise bites into it) and
+            // its heart has clearings; between groves, copses of a few
+            // trees rather than trees one by one.
+            let rag = 0.22 * (bite.fbm(tx, ty, 0.3 * g.across) - 0.5);
+            let mut heart = smooth(n + rag, cut, cut + 0.08);
+            let clear = smooth(glade.fbm(tx, ty, 0.22 * g.across), 0.6, 0.66);
+            heart *= 1.0 - clear;
+            let copse = smooth(bite.fbm(tx + 911.0, ty, 0.12 * g.across), 0.6, 0.7) * (1.0 - clear);
             if g.shore > 0.0 {
                 let d = if to_water.is_empty() { f32::MAX } else { to_water[ty as usize * w + tx as usize] as f32 / 3.0 };
                 heart *= 1.0 - smooth(d, 0.4 * g.shore, g.shore);
             }
             // A grove fills about three in four of its sites; elsewhere
             // only the lone trees.
-            let odds = g.lone + 0.75 * heart;
+            let odds = g.lone * (0.25 + 9.0 * copse) + 0.97 * heart;
             if roll >= odds {
                 continue;
             }
@@ -3294,7 +3487,14 @@ fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plan
             if out.iter().rev().take_while(|t: &&Tree| t.y > ty - 2.0 * TREE_SITE).any(|t| dist((t.x, t.y), at) < TRUNK_GAP) {
                 continue;
             }
-            let rad = (g.r.0 + (g.r.1 - g.r.0) * size * (0.55 + 0.45 * heart)).min(TREE_SITE);
+            // Sizes as a wood has them: most small, a few old giants in a
+            // grove's heart, the young at its edge and in the copses.
+            let deep = heart.max(0.6 * copse);
+            let mut rad = g.r.0 * (0.45 + 0.4 * deep) + (g.r.1 - g.r.0) * size * size * (0.5 + 0.7 * deep);
+            if big > 0.9 && deep > 0.5 {
+                rad = g.r.1 * (1.0 + 0.3 * (big - 0.9) * 10.0);
+            }
+            let rad = rad.min(TREE_SITE);
             if dist(at, landing) < 58.0 + rad
                 || items.crystals.iter().any(|c| dist((c.x, c.y), at) < c.r + 6.0 + rad)
                 || items.moulds.iter().any(|&m| dist(m, at) < 24.0)
@@ -3809,8 +4009,10 @@ mod tests {
     // Then every planet for its trees' lines in the item text (2026-12-04,
     // the trees thread, `plant_trees`): the ground and plants unmoved; and
     // again the same day for trees two and a half times bigger in sites of
-    // 20 map cells, trunks `TRUNK_GAP` apart.
-    const PINNED: [u64; 8] = [0x6e220d9342cc8bc1, 0x64c943c4b30b6047, 0x2a794cfc66b501a9, 0x20846b6fdd34dada, 0x2a7e3e37e20b00b9, 0x3806e124629a577f, 0xc70852adbcf22195, 0xb27ad347cb537fe5];
+    // 20 map cells, trunks `TRUNK_GAP` apart. Then every planet for trees
+    // in copses and groves with ragged edges and clearings, trunks anywhere
+    // in their site, sizes skewed small with a few giants (12-04 pm).
+    const PINNED: [u64; 8] = [0x57e5c1a15012d0d1, 0x95c2cdf8a7e2aec9, 0x2ff34cdea0d6687b, 0x37fa97cf4273c183, 0x12a6b9a4835b1269, 0x6677f75248bce26d, 0xec271d704fb51d23, 0x9f03e88c3e284634];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -3867,6 +4069,57 @@ mod tests {
         assert_eq!(got, PINNED_HEIGHT, "{got:#x?}");
     }
     const PINNED_HEIGHT: [u64; 8] = [0x87334b33a9ff1110, 0xdeebcce9f9d4e636, 0x078b434dc57c0662, 0xab7f735f7be84f42, 0x9c68bff75126d78e, 0xe8b1e290de73ccc7, 0x91af74b624f45824, 0xd601a8573eff4e74];
+
+    fn print_crag(m: &Map) -> u64 {
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        for v in &m.crag {
+            for b in v.to_le_bytes() {
+                h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
+            }
+        }
+        h
+    }
+
+    /// The crags pinned as the relief is (set 2026-12-04, the owner's
+    /// 16:03Z ask for real rock formations).
+    #[test]
+    fn crags_are_pinned() {
+        let got: Vec<u64> = (1..=8).map(|d| print_crag(&level(1, d))).collect();
+        assert_eq!(got, PINNED_CRAG, "{got:#x?}");
+    }
+    const PINNED_CRAG: [u64; 8] = [0x776ababc5a0457ab, 0x56fe62f3c825f088, 0x97fc4ab2ddbed0e9, 0x7ca25c449d0182cc, 0xa7b4d02c6a23a577, 0x642c7117ec578b19, 0x061ccdb5250aab4b, 0x437509d60c271ee2];
+
+    /// What the crags are for (2026-12-04 16:03Z, "mostly uniform height
+    /// and sharp faces on all sides"): on every planet rock has a rise
+    /// and nothing else does, formations differ in height (the tallest
+    /// rock well over the typical, but in the caves), and on the highlands and the core
+    /// world, broad rock stands taller than the old 3-cell slab.
+    #[test]
+    fn rock_stands_at_many_heights_and_only_rock_has_a_rise() {
+        for d in 1..=8 {
+            let m = level(1, d);
+            assert_eq!(m.crag.len(), m.w * m.h, "planet {d}");
+            let mut rise: Vec<f32> = Vec::new();
+            for (i, &g) in m.ground.iter().enumerate() {
+                let v = m.crag[i] as f32 / 65535.0 * HEIGHT_FULL;
+                if g & G_ROCK == 0 {
+                    assert_eq!(m.crag[i], 0, "planet {d}: a rise off rock at {i}");
+                } else {
+                    rise.push(v);
+                }
+            }
+            rise.sort_by(f32::total_cmp);
+            let q = |f: f32| rise[((rise.len() - 1) as f32 * f) as usize];
+            // (The caves' walls stand even, by design: a cave's rock is
+            // its walls, not formations.)
+            if planet(1, d).biome != Biome::Caves {
+                assert!(q(0.98) > 1.5 * q(0.5), "planet {d}: rock's rise p50 {:.1}, p98 {:.1} map cells", q(0.5), q(0.98));
+            }
+            if matches!(planet(1, d).biome, Biome::Highlands | Biome::Core) {
+                assert!(q(0.9) > 12.0, "planet {d}: highland rock's p90 rise {:.1} map cells", q(0.9));
+            }
+        }
+    }
 
     /// What the relief is for (2026-12-04): on every planet the land
     /// stands higher next to rock than in the open, water lies below the
@@ -3944,7 +4197,7 @@ mod tests {
     // The valley (4:2) re-pinned for rivers off the nests.
     // The cave (7:2), which rolled pools, re-pinned for gates off pools.
     // All re-pinned for their trees' lines (2026-12-04, `plant_trees`).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x9f78611d8b9b68d2), (2, 7, 0x41045f3cd517adb8), (3, 3, 0xec6fb5a6918b1a3c), (4, 2, 0x3fd9a2bd2f4d3515), (7, 2, 0xebc18dabaea97498), (8, 3, 0x18ceedad840ba178)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x4c23c2939c61588a), (2, 7, 0xd8baf9f25f58a75b), (3, 3, 0x40c38c92d7cbcf93), (4, 2, 0x0c553a36be934d7b), (7, 2, 0x8ccccb991640b5b3), (8, 3, 0x6e3a8c1d7a5f5156)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich
@@ -4182,7 +4435,7 @@ mod tests {
             }
             let crystals = (0..6).map(|k| Crystal { x: 400.0 + 12.0 * k as f32, y: 200.0, r: 6.0, charge: 100.0 }).collect();
             let items = Items { crystals, moulds: vec![(450.0, 100.0)], landing: Some((100.0, 160.0)), walls: Vec::new(), moisture: None, flora: None, trees: Vec::new() };
-            Map { w, h, ground, plants: Vec::new(), height: Vec::new(), items }
+            Map { w, h, ground, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), items }
         };
         let open = |m: &Map| {
             let (bw, bh, ok) = walkable(m, (w, h), false);
