@@ -1,0 +1,54 @@
+﻿# perf-1070 rocks-1180; every run: larder-world.exe bench=B <view args> mode=squads screen=3840x2004 detail=50 passes=8 viewpasses=30; 5 interleaved rounds, solo under holds; ms
+# builds: 52f63addb (D:\slime-t-52f63addb), 87f7402b1 (D:\slime-t-87f7402b1)
+# view p6-z3: shortest game lasted 20 s of bench=20 -> bench=20
+# view p6-z12: shortest game lasted 20 s of bench=20 -> bench=20
+# view p8-z3: shortest game lasted 20 s of bench=20 -> bench=20
+# view p8-z12: shortest game lasted 20 s of bench=20 -> bench=20
+
+== pair k #1180 rock formations (merged: 87f7402b1 vs its first parent 52f63addb): 52f63addb -> 87f7402b1; view p6-z3: bench=20 map=planet:6:1 hand=idle centre=squad,3
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                  15.34 [15.33-15.35]            15.54 [15.53-15.55]      0.2
+view base                           11.087 [11.085-11.09]         11.282 [11.276-11.282]    0.195
+view prep                             1.419 [1.419-1.421]            1.433 [1.432-1.433]    0.014
+view total                         13.309 [13.305-13.309]         13.514 [13.509-13.515]    0.205
+frame-line prepare p50                   0.34 [0.33-0.34]               0.33 [0.33-0.34]    -0.01
+frame-line GPU tail p50                 14.4 [14.39-14.4]              14.6 [14.59-14.6]      0.2
+frames with a step                          300 [300-300]                  300 [300-300]        0
+# moved more than 0.1 ms (median), others:
+# game state: pair k view p6-z3: base alike over rounds True; head alike True; base = head True; base 'view: zoom 3 at 58,322 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24983, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 3 at 58,322 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24983, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'
+
+== pair k #1180 rock formations (merged: 87f7402b1 vs its first parent 52f63addb): 52f63addb -> 87f7402b1; view p6-z12: bench=20 map=planet:6:1 hand=idle centre=squad,12
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                   14.49 [14.48-14.5]            14.59 [14.58-14.59]      0.1
+view base                           10.467 [10.462-10.47]         10.554 [10.552-10.558]    0.087
+view prep                             1.047 [1.046-1.047]            1.052 [1.051-1.052]    0.005
+view total                         12.481 [12.475-12.485]         12.573 [12.572-12.576]    0.092
+frame-line prepare p50                   0.34 [0.33-0.34]               0.34 [0.33-0.34]        0
+frame-line GPU tail p50               13.55 [13.55-13.56]            13.64 [13.64-13.65]     0.09
+frames with a step                          300 [300-300]                  300 [300-300]        0
+# moved more than 0.1 ms (median), others:
+# game state: pair k view p6-z12: base alike over rounds True; head alike True; base = head True; base 'view: zoom 12 at 58,322 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24983, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 12 at 58,322 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24983, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'
+
+== pair k #1180 rock formations (merged: 87f7402b1 vs its first parent 52f63addb): 52f63addb -> 87f7402b1; view p8-z3: bench=20 map=planet:8:1 hand=idle centre=squad,3
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                   23.7 [23.69-23.71]            23.88 [23.88-23.89]     0.18
+view base                          17.985 [17.978-17.987]         18.151 [18.147-18.163]    0.166
+view prep                             2.352 [2.351-2.352]            2.372 [2.371-2.373]     0.02
+view total                         21.133 [21.127-21.135]         21.317 [21.314-21.323]    0.184
+frame-line prepare p50                   0.34 [0.34-0.35]               0.35 [0.34-0.35]     0.01
+frame-line GPU tail p50                  22.7 [22.7-22.7]            22.87 [22.86-22.88]     0.17
+frames with a step                          300 [300-300]                  300 [300-300]        0
+# moved more than 0.1 ms (median), others:
+# game state: pair k view p8-z3: base alike over rounds True; head alike True; base = head True; base 'view: zoom 3 at 899,734 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24996, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 3 at 899,734 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24996, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'
+
+== pair k #1180 rock formations (merged: 87f7402b1 vs its first parent 52f63addb): 52f63addb -> 87f7402b1; view p8-z12: bench=20 map=planet:8:1 hand=idle centre=squad,12
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                  14.54 [14.54-14.66]            14.67 [14.67-14.67]     0.13
+view base                          10.122 [10.119-10.123]         10.235 [10.228-10.235]    0.113
+view prep                             0.927 [0.926-0.927]            0.937 [0.937-0.937]     0.01
+view total                         11.991 [11.989-11.995]         12.115 [12.113-12.117]    0.124
+frame-line prepare p50                   0.34 [0.34-0.38]               0.34 [0.34-0.35]        0
+frame-line GPU tail p50               13.57 [13.53-13.57]            13.68 [13.68-13.69]     0.11
+frames with a step                          300 [300-300]                  300 [300-300]        0
+# moved more than 0.1 ms (median), others:
+# game state: pair k view p8-z12: base alike over rounds True; head alike True; base = head True; base 'view: zoom 12 at 899,734 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24996, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 12 at 899,734 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24996, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'
