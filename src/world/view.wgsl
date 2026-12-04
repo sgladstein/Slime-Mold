@@ -8684,6 +8684,9 @@ fn soldier_at(b: u32, d: vec2<f32>, r: f32) -> vec4<f32> {
         let helmet = sprite(1u, p, r < 12.0).w;
         var body = mix(f.xyz, DOZE_TINT, tint * DOZE_MAX);
         if ((extra & DOZE_OUT) != 0u) { body = body * DOZE_DIM; }
+        // Healing (`Marks::heal_since`, the Glow look, 12-04): the same
+        // byte, lit mint from within by the health a second it gains.
+        if ((extra & HEAL_LIT) != 0u) { body = mix(f.xyz, HEAL_TINT, tint * HEAL_MAX) + HEAL_ADD * tint; }
         f = vec4<f32>(mix(body, f.xyz, helmet), f.w);
     }
     return f;
@@ -8695,6 +8698,12 @@ const DOZE_TINT: vec3<f32> = vec3<f32>(176.0, 156.0, 255.0);
 const DOZE_MAX: f32 = 0.6;
 const DOZE_DIM: f32 = 0.78;
 const DOZE_OUT: u32 = 1u << 26u;
+// A healing figure's mint (`Marks::heal_since`): how far its body goes
+// toward it and the light added over that, at the fast rate.
+const HEAL_LIT: u32 = 1u << 29u;
+const HEAL_TINT: vec3<f32> = vec3<f32>(150.0, 255.0, 190.0);
+const HEAL_MAX: f32 = 0.22;
+const HEAL_ADD: vec3<f32> = vec3<f32>(10.0, 34.0, 20.0);
 
 // **The slime on a soldier** (the owner, 2026-11-18 18:04Z: "When the
 // slime is attacking/damagin my soliders, I cannot really tell. It just

@@ -2279,6 +2279,9 @@ impl App {
             self.marks.soldier_bitten(at, r * grow, l.facing, team_colour(0), 0.0, s.alive, carry, l.take / TAKE, bite, l.bite);
             self.marks.dress_since(n, skin);
             self.marks.doze_since(n, doze_tint(s.doze, g.rules.doze), g.dozing(k));
+            if g.rules.heal.look == 0 {
+                self.marks.heal_since(n, l.mend / g.rules.heal.rate.max(1e-3));
+            }
         }
         // Every living soldier's head again, above every body, so a packed
         // squad shows each one (Look A3, a squad of 40 you can count: at
@@ -2294,6 +2297,9 @@ impl App {
             self.marks.soldier_head((at.0, at.1 - lift), r * grow, l.facing, team_colour(0), 0.0, carry, l.take / TAKE, l.flinch / FLINCH, l.bite);
             self.marks.dress_since(n, skin);
             self.marks.doze_since(n, doze_tint(s.doze, g.rules.doze), g.dozing(k));
+            if g.rules.heal.look == 0 {
+                self.marks.heal_since(n, l.mend / g.rules.heal.rate.max(1e-3));
+            }
         }
         // The bars after every figure, so a neighbour never hides one.
         // Aimed fire's heat on the guns themselves (owner 12-04, the
@@ -2321,14 +2327,107 @@ impl App {
                 self.lights.push(Light { at: tip, reach: 0.6 * MUZZLE_LIGHT * sc, lift: 2.0, colour: [255.0, 110.0 + 80.0 * h, 60.0], strength: 0.35 * h });
             }
         }
+        // Healing (owner 12-04, "Healing needs an animation. Show me a few
+        // example mock ups"): light on the health a soldier is really
+        // gaining (`Look::mend`, from the steps' gains), as strong as its
+        // rate against the fast rate by a held crystal, gone within a
+        // fraction of a second of it stopping (art direction rule 1). Three
+        // looks, Shift+L in play (`HealRules::look`):
+        // 0 Glow: the figure lit mint from within, a soft light round it.
+        // 1 Threads: the fast rate drawn as a thin cyan stream from the
+        //   held crystal's rim to the soldier, beads of light running in
+        //   along it at its rate; healing slowly, away, only a faint glow.
+        // 2 Motes: a small mint spark rising off the soldier for every
+        //   `MOTE_HP` it gains (bends rule 1 a little: the rise is drawn).
+        // Each also lights the health bar's leading edge (below).
+        {
+            let (heal, t) = (g.rules.heal, self.clock);
+            let fast = heal.rate.max(1e-3);
+            let crystals = if heal.look == 1 { g.world.crystals() } else { Vec::new() };
+            let px = 1.0 / zoom.max(1e-3);
+            for (k, s) in g.soldiers.iter().enumerate().filter(|(_, s)| s.alive) {
+                let Some(l) = self.looks.get(k) else { continue };
+                let share = (l.mend / fast).min(1.0);
+                let live = l.motes.iter().any(|&m| m < MOTE_LIFE);
+                if share < 0.02 && !live {
+                    continue;
+                }
+                let at = drawn_at(s, l, body_r);
+                match heal.look {
+                    0 => {
+                        // The figure itself lit mint (`Marks::heal_since`,
+                        // above) and a soft light on the ground round it.
+                        self.lights.push(Light { at, reach: 2.6 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.55 * share });
+                    }
+                    1 => {
+                        // The held crystal it heals by, if any (as `Game::heal`).
+                        let by = g.guarded.iter().copied().filter_map(|i| {
+                            let (c, _) = *crystals.get(i)?;
+                            let (d, cr) = ((at.0 - c.0).hypot(at.1 - c.1), g.world.crystal_r(i));
+                            (d <= cr + heal.near * sc && d > 1e-3).then_some((c, cr, d))
+                        }).min_by(|a, b| a.2.total_cmp(&b.2));
+                        match by {
+                            Some((c, cr, d)) if share > 0.25 => {
+                                let u = ((at.0 - c.0) / d, (at.1 - c.1) / d);
+                                let rim = (c.0 + u.0 * cr * 0.9, c.1 + u.1 * cr * 0.9);
+                                let to = (at.0 - u.0 * 0.5 * body_r, at.1 - u.1 * 0.5 * body_r);
+                                self.marks.streak(to, rim, 0.5, [70, 210, 255, (18.0 + 30.0 * share) as u8], [140, 230, 255, (45.0 * share) as u8]);
+                                // Beads running in, faster as it heals faster.
+                                let run = 0.8 + 1.2 * share;
+                                for j in 0..3 {
+                                    let p = (t * run + k as f32 * 0.37 + j as f32 / 3.0).fract();
+                                    let fade = (p * 4.0).min((1.0 - p) * 6.0).min(1.0) * share;
+                                    let head = (rim.0 + (to.0 - rim.0) * p, rim.1 + (to.1 - rim.1) * p);
+                                    let tail = (head.0 - u.0 * 3.0 * px, head.1 - u.1 * 3.0 * px);
+                                    self.marks.streak(head, tail, (0.12 * body_r * zoom).clamp(0.8, 2.5), [80, 220, 255, (170.0 * fade) as u8], [190, 245, 255, (220.0 * fade) as u8]);
+                                }
+                                self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [120.0, 230.0, 255.0], strength: 0.3 * share });
+                            }
+                            _ => {
+                                self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.35 * share });
+                            }
+                        }
+                    }
+                    _ => {
+                        for (j, &m) in l.motes.iter().enumerate().filter(|(_, &m)| m < MOTE_LIFE) {
+                            let u = m / MOTE_LIFE;
+                            // Each mote its own place across the body, from
+                            // its number.
+                            let seed = l.mote_seed.wrapping_sub(j as u32).wrapping_mul(2654435761) ^ (k as u32).wrapping_mul(40503);
+                            let x = ((seed >> 8) % 1000) as f32 / 1000.0 - 0.5;
+                            let head = (at.0 + x * 1.2 * body_r, at.1 - body_r * (0.2 + 1.8 * u));
+                            let tail = (head.0, head.1 + (0.2 * body_r).max(2.0 * px));
+                            let a = (1.0 - u) * (u * 8.0).min(1.0);
+                            self.marks.streak(head, tail, (0.07 * body_r * zoom).clamp(0.7, 1.6), [80, 255, 140, (180.0 * a) as u8], [190, 255, 205, (220.0 * a) as u8]);
+                        }
+                        self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.3 * share });
+                    }
+                }
+            }
+        }
         for (k, s) in g.soldiers.iter().enumerate() {
             let hp = s.hp / g.rules.hp;
             let hit = self.looks.get(k).is_some_and(|l| l.hit > 0.0);
-            if s.alive && (hp < BAR_HP || hit) {
-                // Health only when low or just hurt (art direction rule 6;
-                // `HURT_BAR`, `BAR_HP`).
+            let mend = self.looks.get(k).map_or(0.0, |l| (l.mend / g.rules.heal.rate.max(1e-3)).min(1.0));
+            if s.alive && (hp < BAR_HP || hit || mend > 0.02) {
+                // Health only when low, just hurt or healing (art direction
+                // rule 6; `HURT_BAR`, `BAR_HP`).
                 let below = (r * zoom * 0.9).max(2.0) + 5.0;
                 self.marks.health((s.x, s.y), below, hp);
+                // Healing (12-04): the fill's leading edge lit pale mint,
+                // as bright as the rate, three pixels wide.
+                if mend > 0.02 && hp < 0.95 {
+                    let a = mend.sqrt();
+                    let c = slime_mould::world::ui::health_colour(hp);
+                    let mix = |i: usize, w: u8| (w as f32 * a + c[i] as f32 * (1.0 - a)) as u8;
+                    let lit = [mix(0, 225), mix(1, 255), mix(2, 230), 255];
+                    let edge = -9.0 + 18.0 * hp;
+                    let left = (edge - 3.0).max(-9.0);
+                    if edge - left > 0.4 {
+                        let mid = (left + edge) / 2.0 / zoom.max(1e-3);
+                        self.marks.bar((s.x + mid, s.y), below, ((edge - left) / 2.0, 1.5), 1.0, lit, lit);
+                    }
+                }
                 // The health just lost, in the colour of what took it
                 // (Look A, 11-24: `Hurt`): exactly as long as the damage
                 // on the bar, fading over `CHIP`. Drawn whatever the health,

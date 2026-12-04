@@ -273,6 +273,9 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     ("set:shield_every", FILM),
     // The shield's cards (12-04): 0 until bought (the shop's
     // `shield_pulse` and `shield_push`).
+    // The healing look (12-04, `HealRules::look`): 1 Threads by default,
+    // the others a choice Shift+L makes in play.
+    ("set:heal_look", "the healing look, 1 Threads by default; Shift+L picks another in play"),
     ("set:shield_pulse", "0 until the player buys Shield pulse in the shop"),
     ("set:shield_push", "0 until the player buys Repulse in the shop"),
 ];
