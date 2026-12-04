@@ -33,10 +33,12 @@ pub(super) fn ground_codes(g: &Game<GpuWorld>, depth: &[u8], charge: Option<&[f3
     };
     let wall: Vec<bool> = (0..cells).map(|i| d.wall.get(i).copied().unwrap_or(false) && !broken(i)).collect();
     let agar: Vec<bool> = (0..cells).map(|i| d.agar[i] || broken(i)).collect();
-    let mut codes = look::ground(d.w, cells, &Fields { agar: &agar, rock: &d.rock, wet: &d.wet, wall: &wall, wall_share: &wall_share, crystal: &d.pile_of, charge_share: &charge_share, elev: &[], soil: &d.soil, depth });
+    let mut codes = look::ground(d.w, cells, &Fields { agar: &agar, rock: &d.rock, wet: &d.wet, wall: &wall, wall_share: &wall_share, crystal: &d.pile_of, charge_share: &charge_share, elev: &d.elev, soil: &d.soil, depth });
     for (i, c) in codes.iter_mut().enumerate() {
         if broken(i) {
-            *c = look::code(Ground::Rubble, 0.0);
+            // The land under it kept (bytes 2 and 3: `ground` coded the
+            // broken cell as ground).
+            *c = look::code(Ground::Rubble, 0.0) | (*c & 0xFFFF_0000);
         } else if wall[i] && g.doors.get(i).copied().unwrap_or(false) {
             // A door's cell: a wall's code, health and all, of its own kind,
             // with its wall's level and direction: the look draws it as its
@@ -181,8 +183,9 @@ pub(super) fn wall_dirs(g: &Game<GpuWorld>) -> Vec<u8> {
 pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], dirs: &[u8], i: usize, old: u32, charge: f32, health: Option<f32>) -> u32 {
     let d = &g.world.e.dish;
     let is_wall = d.wall.get(i).copied().unwrap_or(false);
+    let elev = d.elev.get(i).copied().unwrap_or(0);
     if is_wall && health.is_some_and(|h| h <= 0.0) {
-        return look::code(Ground::Rubble, 0.0) | (old & look::FAR);
+        return look::code(Ground::Rubble, 0.0) | look::land_bits(elev, false) | (old & look::FAR);
     }
     let base = if is_wall {
         let share = match health {
@@ -206,7 +209,7 @@ pub(super) fn live_code(g: &Game<GpuWorld>, depth: &[u8], dirs: &[u8], i: usize,
     };
     // A wall's or door's byte 2 is its Harden level and direction (`wall_byte`), a crystal's its depth.
     let b2 = if is_wall { wall_byte(g, dirs, i) } else { depth.get(i).copied().unwrap_or(0) as u32 };
-    base | b2 << 16 | ((d.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4 | (old & look::FAR)
+    base | b2 << 16 | look::land_bits(elev, true) | ((d.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4 | (old & look::FAR)
 }
 
 /// A round's end, not a mission's (the sandbox): what ended it in the
@@ -1030,7 +1033,7 @@ impl App {
                     // A cell that stopped being a wall (the CPU dish's
                     // rubble; the GPU's walls wear to rubble but stay
                     // walls) and holds no crystal: its code from the dish.
-                    let f = look::Fields { agar: &d.agar, rock: &d.rock, wet: &d.wet, wall: &d.wall, crystal: &d.pile_of, soil: &d.soil, ..Default::default() };
+                    let f = look::Fields { agar: &d.agar, rock: &d.rock, wet: &d.wet, wall: &d.wall, crystal: &d.pile_of, soil: &d.soil, elev: &d.elev, ..Default::default() };
                     for &i in changed.iter().filter(|&&i| !is_wall(i) && d.pile_of.get(i).copied().unwrap_or(0) == 0) {
                         self.codes[i] = look::cell(&f, i, self.depth.get(i).copied().unwrap_or(0));
                     }

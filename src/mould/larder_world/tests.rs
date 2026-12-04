@@ -3807,7 +3807,7 @@ fn bar_map(w: usize, h: usize, bar: bool) -> crate::mould::map::Map {
         moisture: None,
         flora: None,
     };
-    crate::mould::map::Map { w, h, ground, plants: Vec::new(), items }
+    crate::mould::map::Map { w, h, ground, plants: Vec::new(), height: Vec::new(), items }
 }
 
 /// Squad mode on `bar_map`, with walking maps built whole at once if

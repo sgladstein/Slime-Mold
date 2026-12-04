@@ -77,17 +77,46 @@ through `shaded` on NVIDIA). `View::set_plants`
   water's shape (second moments over a 113-cell box), once a map, in the
   ground's byte 2; `view.wgsl`'s `water_surface` slides the surface along
   it (two crossfaded layers), with crest glints and bank foam; `water_t`
-  in the uniform glides between steps. When real height lands, the way
+  in the uniform glides between steps. With real height (#1171) the way
   along a river can come from downhill (`river_flow`'s last pass). Wakes:
   a wave field in the view (`ripple` pass, `ripple_words` binding 29, two
   halves a world cell then 512 waders), pushed by soldiers on wet cells
   (`View::set_waders` from main.rs) and the slime's look thickness, drawn
   as slope light (`ripple_light`). Report
   `Reports/planet-water-flow-2026-12-04/`.
-- **Next polish, by his card:** rock as stone plates with relief and scree
-  (rock pixels only, `raw/planet-polish-mock-view.patch`), then trees and
-  boulders as map things from the planet generator (not a shader hash), so
-  the slime flows over them and fire burns trees.
+- **Real height, 12-04** (his card at 07:00Z: height changes play, not
+  looks only; [report and page](../Reports/planet-height-2026-12-04/README.md)).
+  - `levelgen::relief(p, &map)` gives every generated planet a height field,
+    `Map::height` (u16 a map cell, 65535 = `HEIGHT_FULL` 128 map cells; not
+    saved, so designed maps stay flat). The land rises toward rock, falls to
+    water, climbs in terraces on the vale and hills part, and tilts across the
+    landing-to-first-nest line so rivers fall one way; rock gets a spine along
+    its middle. A level pad 48 map cells round the landing. Each biome's
+    dials are a `Lie` (hills, their size, `Lay` Rolling, Ridged or Mesas,
+    lift to rock and its reach, the vale, the tilt, the terrace step).
+    Worked on a grid of 2x2 map cells and spread bilinear: 21 to 175 ms a
+    planet in the cloud, once at landing. Pinned by `relief_is_pinned`;
+    `the_land_rises_to_rock_water_lies_low_and_the_landing_is_level` checks
+    the shape on planets 1-8.
+  - The dish: `BigDish::elev` (u16 a fine cell, 65535 = `look::ELEV_FULL` 64
+    fine cells), from `Map::height_fine` in `map_terrain`; empty on a flat
+    map. **This is the field the Squad (slower uphill, farther sight from
+    high ground) and Enemy (slime runs downhill) rules read.**
+  - The look word: the elevation's high byte in byte 3, its low byte in byte
+    2 on agar, rock and rubble (`look::land_bits`); walls, crystals, doors
+    and water keep byte 2 for their own use. `view.wgsl`'s `land_of`,
+    `land_at` read it: the soil's tone, the light on slopes, rock tops
+    leaning with the land, crystals standing on it, rock's long shadow over
+    the land's difference.
+  - Tried and left out (dead ends): smooth hills (read as stains under a
+    high sun, so terraces), the land casting its own long shadow (dark
+    stripes at zoom 3), chamfer distances (octagon facets), terraced rise to
+    rock (bullseye rings).
+- **Next polish:** trees and boulders as map things from the planet
+  generator (the trees thread, `/mnt/project-files/lane-briefs/planet-trees.md`),
+  water flow and wakes (the water thread). Rock plates and scree as real cells
+  are not built: the ridges' spine and the rise read as stone now; look
+  again after his play.
 - **Next, if he picks it:** the biome rolled per star-map planet from banded
   pools with no repeats (bends his 11-14 set order). The map-shape mock-up
   (crater, islands, canyon) is a patch in the report's `raw/`.

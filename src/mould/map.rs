@@ -36,6 +36,10 @@ pub const MAP_H: usize = 640;
 pub const MAP_MAX: usize = 4096;
 /// Map cells a dish cell.
 pub const MAP_SCALE: f32 = 4.0;
+/// The map cells of height `Map::height`'s 65535 stands for: a world at
+/// scale 2 (the game's) takes it as `look::ELEV_FULL`'s 64 fine cells,
+/// so the step's value is the same there (`Map::height_fine`).
+pub const HEIGHT_FULL: f32 = 128.0;
 
 /// The G byte's bits (the ground word's bits 8-15).
 pub const G_WET: u8 = 0x01;
@@ -102,6 +106,13 @@ pub struct Map {
     /// The B byte a map cell, the start plants (`plants::pack`),
     /// or empty: a map with B all 0 has no plants.
     pub plants: Vec<u8>,
+    /// The land's height a map cell, 0-65535 for 0 to `HEIGHT_FULL` map
+    /// cells, from the level generator (`levelgen::relief`; the planet
+    /// review, 2026-12-04: the owner chose height that changes play, his
+    /// card at 07:00Z), or empty: flat. Not saved: the designed maps stay
+    /// flat, and their PNG's R (the height parked on 11-11) is still not
+    /// read.
+    pub height: Vec<u16>,
     pub items: Items,
 }
 
@@ -176,7 +187,7 @@ impl Items {
 impl Map {
     /// A blank map, plain ground and no items, `w` x `h` map cells.
     pub fn blank(w: usize, h: usize) -> Map {
-        Map { w, h, ground: vec![0; w * h], plants: Vec::new(), items: Items::default() }
+        Map { w, h, ground: vec![0; w * h], plants: Vec::new(), height: Vec::new(), items: Items::default() }
     }
 
     /// The dish this map makes, in dish cells (`BigParams::dish`).
@@ -200,7 +211,7 @@ impl Map {
         }
         let text = std::fs::read_to_string(&txt).map_err(|e| format!("{}: {e}", txt.display()))?;
         let items = Items::parse(&text).map_err(|e| format!("{}: {e}", txt.display()))?;
-        Ok(Map { w, h, ground, plants, items })
+        Ok(Map { w, h, ground, plants, height: Vec::new(), items })
     }
 
     /// Writes `<dir>/<name>.png` (R 0, B the plants, A 255) and `<dir>/<name>.txt`.
@@ -222,6 +233,28 @@ impl Map {
         let x = (((fx as f32 + 0.5) * k) as usize).min(self.w - 1);
         let y = (((fy as f32 + 0.5) * k) as usize).min(self.h - 1);
         self.ground[y * self.w + x]
+    }
+
+    /// The land's height under fine cell (`fx`, `fy`) of a world at
+    /// `scale`, in `look::ELEV_FULL`'s units (65535 for 64 fine cells): the
+    /// map's height bilinear at the fine cell's centre, in fine cells. 0
+    /// on a flat map.
+    pub fn height_fine(&self, scale: usize, fx: usize, fy: usize) -> u16 {
+        if self.height.len() != self.w * self.h {
+            return 0;
+        }
+        let k = MAP_SCALE / scale as f32;
+        let (x, y) = ((fx as f32 + 0.5) * k - 0.5, (fy as f32 + 0.5) * k - 0.5);
+        let (x0, y0) = (x.floor().max(0.0), y.floor().max(0.0));
+        let (tx, ty) = ((x - x0).clamp(0.0, 1.0), (y - y0).clamp(0.0, 1.0));
+        let (x0, y0) = ((x0 as usize).min(self.w - 1), (y0 as usize).min(self.h - 1));
+        let (x1, y1) = ((x0 + 1).min(self.w - 1), (y0 + 1).min(self.h - 1));
+        let at = |x: usize, y: usize| self.height[y * self.w + x] as f32;
+        let top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * tx;
+        let bot = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * tx;
+        // Map cells to fine cells (x scale / 4), and HEIGHT_FULL map cells
+        // to ELEV_FULL fine cells (x 2).
+        ((top + (bot - top) * ty) * scale as f32 / 2.0).round().min(65535.0) as u16
     }
 
     /// What the squad can't walk to from its landing (owner, 2026-11-14:
@@ -332,10 +365,22 @@ impl Map {
                 })
                 .collect()
         };
+        // The dish's elevation (fine cells, `height_fine`'s units) back to
+        // map cells.
+        let height = if d.elev.is_empty() {
+            Vec::new()
+        } else {
+            (0..w * h)
+                .map(|c| {
+                    let i = (c / w * s / 4) * d.w + c % w * s / 4;
+                    (d.elev[i] as f32 * 2.0 / s as f32).round().min(65535.0) as u16
+                })
+                .collect()
+        };
         let k = MAP_SCALE;
         let crystals = (0..d.piles.len()).map(|p| Crystal { x: d.piles[p].0 * k, y: d.piles[p].1 * k, r: d.pile_rs[p] * k, charge: d.pile_fill[p] }).collect();
         let items = Items { crystals, moulds: d.homes.iter().map(|&(x, y)| (x * k, y * k)).collect(), landing: d.landing.map(|(x, y)| (x * k, y * k)), walls: Vec::new(), moisture: d.moisture_of, flora: d.flora_of };
-        Map { w, h, ground, plants, items }
+        Map { w, h, ground, plants, height, items }
     }
 }
 
@@ -377,7 +422,7 @@ pub fn river(ford: bool, bridge: bool) -> Map {
         moisture: None,
         flora: None,
     };
-    Map { w: MAP_W, h: MAP_H, ground, items, plants: Vec::new() }
+    Map { w: MAP_W, h: MAP_H, ground, items, plants: Vec::new(), height: Vec::new() }
 }
 
 #[cfg(test)]

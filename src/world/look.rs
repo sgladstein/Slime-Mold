@@ -14,14 +14,22 @@
 //! the rim to 255 at the deepest cell (the shape, so a crystal stands as
 //! a cone its charge tall; `ground` works it out).
 //!
-//! Byte 3 is the land's elevation, 0-255, from the map (`Fields::elev`;
-//! 0 where a map has none): the view raises the ground, and everything on
-//! it, by it and colours bare ground from damp low loam to dry high soil,
-//! so the land reads as terrain lit like the mould. Added 2026-11-11 after
-//! the owner saw bare ground as "just black background" (19:29Z): before,
-//! bare agar took the engine's near-black frame colour, flat.
-//! Maps leave it 0 until the simulation uses height (no drawn-only
-//! relief; the Larder thread, 19:33Z); bare ground is then mid soil.
+//! Byte 3 is the land's elevation's high byte, from the map
+//! (`Fields::elev`, 16 bits for 0 to `ELEV_FULL` fine cells; 0 where a
+//! map has none), and byte 2 its low byte on every cell but a crystal's,
+//! a wall's or door's and water's, whose byte 2 is their own (`land_bits`;
+//! water's is the river's current, which lies level anyway): the
+//! view raises the ground, and everything on it, by it and colours bare
+//! ground from damp low loam to dry high soil, so the land reads as
+//! terrain lit like the mould. Added 2026-11-11 after the owner saw bare
+//! ground as "just black background" (19:29Z): before, bare agar took the
+//! engine's near-black frame colour, flat. Maps left it 0 until the
+//! simulation used height (no drawn-only relief; the Larder thread,
+//! 19:33Z). The level generator fills it since the planet review
+//! (2026-12-04; the owner's card at 07:00Z chose height that changes play,
+//! which the slime's and the squad's rules build on). 8 bits of a range
+//! wide enough for highlands left a gentle slope in steps a tenth of a
+//! cell tall, which the shading's normals show as bands.
 //!
 //! The game fills it from its own fields every frame something changes
 //! (the Larder world's `BigDish::{agar, rock, wet, wall, wall_health,
@@ -62,8 +70,9 @@ pub struct Fields<'a> {
     pub crystal: &'a [u16],
     /// Each crystal cell's share of its full charge (empty: crystals full).
     pub charge_share: &'a [f32],
-    /// The land's elevation a cell, 0-255 (empty: flat).
-    pub elev: &'a [u8],
+    /// The land's elevation a cell, 0-65535 for 0 to `ELEV_FULL` fine
+    /// cells (`BigDish::elev`; empty: flat).
+    pub elev: &'a [u16],
     /// The soil kind a cell (`BigDish::soil`: 1 sand, 2 clay, 3 barren; empty
     /// or 0 plain), in byte 0's high nibble: the view draws each kind as its
     /// own ground under the mould.
@@ -97,7 +106,20 @@ pub fn cell(f: &Fields, i: usize, depth: u8) -> u32 {
     } else {
         code(Ground::Agar, 0.0)
     };
-    c | (depth as u32) << 16 | (f.elev.get(i).copied().unwrap_or(0) as u32) << 24 | ((f.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4
+    let land = land_bits(f.elev.get(i).copied().unwrap_or(0), matches!(c & 15, 1 | 3 | 5 | 6));
+    c | (depth as u32) << 16 | land | ((f.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4
+}
+
+/// The fine cells of height `Fields::elev`'s 65535 stands for: the view's
+/// `ELEV_FULL` (`view.wgsl`). A highland ridge stands about 24 of them.
+pub const ELEV_FULL: f32 = 64.0;
+
+/// A cell's elevation `elev` in its code's bytes 3 (high) and 2 (low),
+/// the low byte left out where byte 2 is the cell's own (`own`: a
+/// crystal's depth, a wall's or door's Harden level and direction, the
+/// water's current).
+pub fn land_bits(elev: u16, own: bool) -> u32 {
+    ((elev >> 8) as u32) << 24 | if own { 0 } else { ((elev & 255) as u32) << 16 }
 }
 
 /// Byte 0's top bit: no hard terrain (rock, wall, rubble, or the world's
@@ -497,6 +519,24 @@ pub fn add_flow(w: usize, wet: &[bool], crystal: &[u16], depth: &mut [u8]) {
 
 #[cfg(test)]
 mod tests {
+
+    /// The land's 16 bits go in bytes 3 and 2 (2026-12-04), byte 2 left to
+    /// a crystal's depth, a wall's or door's level and water's current.
+    #[test]
+    fn elevation_keeps_byte_2_where_it_is_the_cells_own() {
+        let elev = [0x1234u16; 4];
+        let agar = [true; 4];
+        let wet = [false, true, false, false];
+        let crystal = [0u16, 0, 1, 0];
+        let wall = [false, false, false, true];
+        let depth = [0u8, 0x77, 0x55, 0];
+        let f = Fields { agar: &agar, wet: &wet, crystal: &crystal, wall: &wall, elev: &elev, ..Default::default() };
+        let c: Vec<u32> = (0..4).map(|i| cell(&f, i, depth[i])).collect();
+        assert_eq!(c[0] >> 16, 0x1234, "plain ground: both bytes");
+        assert_eq!(c[1] >> 16, 0x1277, "water: its own byte 2 (the current)");
+        assert_eq!(c[2] >> 16, 0x1255, "a crystal: its depth");
+        assert_eq!(c[3] >> 16, 0x1200, "a wall: byte 2 left for its level");
+    }
     use super::*;
 
     #[test]

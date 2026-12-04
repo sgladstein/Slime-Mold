@@ -1,0 +1,104 @@
+<title>Planets With Real Height</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a before-and-after the owner skims, then judges in play
+   IDEA the game's own pictures, today and with height, side by side; the clip first, the stills after
+   COLOUR the game's own: dark slate, slime gold leads, crystal cyan for links
+   TYPE Sora 700 display + Inter text
+   LAYOUT title and summary, the clips, every planet at zoom 2, close views, how it is built; phone stacks */
+:root{color-scheme:dark;--bg:#0e1316;--panel:#151c20;--line:#26313a;--ink:#e8ecee;--soft:#a9b4ba;--gold:#f2a93b;--cyan:#46d3ea}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:#11181c}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(23px,2.6vw,30px);margin-bottom:12px;max-width:34ch}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:18px;max-width:68ch;margin-top:16px}
+.ask{margin-top:16px;padding:14px 16px;border-left:3px solid var(--gold);background:var(--panel);max-width:72ch}
+.small{font-size:14px;color:var(--soft)}
+a{color:var(--cyan)}
+img,video{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+figure{margin:0 0 22px}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px;max-width:90ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+ul{margin:0 0 12px;padding-left:20px;max-width:72ch}
+li{margin-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:500}
+.scroll{overflow-x:auto}
+code{font-size:14px;background:#1b252b;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<section class="band">
+<div class="wrap">
+<h1>Planets with real height</h1>
+<p class="lead">Every planet now has a height field from the planet generator, not paint on the shader. The land climbs in terraces toward rock, a river valley sinks to its river, rock stands in ridges with a lit and a shaded spine, the barrens have mesas, and the caves stay nearly flat. Before is main; after is this build; the same game on each side.</p>
+<div class="ask"><b>What plays differently:</b> nothing yet. Height lands first as the land itself (<code>BigDish::elev</code>, one height per fine cell). Slower walking uphill, farther sight from high ground and slime that runs downhill are built on it next, by the squad and slime lanes, as you picked on the card.</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>In motion</h2>
+<div class="cols">
+<figure><video src="clips/valley-z6.mp4" controls muted loop playsinline preload="metadata"></video><figcaption>River valley (planet 4), zoom 6, 20 to 26 s, real time: the terraces step down to the river; the slime flows over them.</figcaption></figure>
+<figure><video src="clips/valley-z12.mp4" controls muted loop playsinline preload="metadata"></video><figcaption>River valley, zoom 12: each terrace's bank, lit on the sun's side and shaded on the other.</figcaption></figure>
+<figure><video src="clips/ridge-z12.mp4" controls muted loop playsinline preload="metadata"></video><figcaption>Highlands (planet 6), zoom 12: a rock ridge, its top leaning with the land and its spine lit on one side.</figcaption></figure>
+<figure><video src="clips/meadow-z6.mp4" controls muted loop playsinline preload="metadata"></video><figcaption>Meadow (planet 1), zoom 6, the bot playing: gentle rolling land by the streams.</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Every planet, zoom 2</h2>
+<p class="small">Seed 1, depths 1 to 8, from each map's middle, 2 s in. Each biome lies its own way.</p>
+<figure><img src="p1-z2.jpg" alt="Meadow at zoom 2, before and after" loading="lazy"><figcaption>1 Meadow: rolling land, rising toward its rock.</figcaption></figure>
+<figure><img src="p2-z2.jpg" alt="Barrens at zoom 2, before and after" loading="lazy"><figcaption>2 Barrens: the land in flat levels, mesas; at this zoom only their shaded edges show, as faint dark lines (closer below).</figcaption></figure>
+<figure><img src="p3-z2.jpg" alt="Fen at zoom 2, before and after" loading="lazy"><figcaption>3 Fen: low and nearly level round its pools.</figcaption></figure>
+<figure><img src="p4-z2.jpg" alt="River valley at zoom 2, before and after" loading="lazy"><figcaption>4 River valley: a wide valley sunk round the river, its sides in terraces.</figcaption></figure>
+<figure><img src="p5-z2.jpg" alt="Jungle at zoom 2, before and after" loading="lazy"><figcaption>5 Jungle: smaller hills, closer together. The thin terrace lines by the lakes still read as contour rings at this zoom; one to judge in play.</figcaption></figure>
+<figure><img src="p6-z2.jpg" alt="Highlands at zoom 2, before and after" loading="lazy"><figcaption>6 Highlands: ridged land, rock high on it.</figcaption></figure>
+<figure><img src="p7-z2.jpg" alt="Caves at zoom 2, before and after" loading="lazy"><figcaption>7 Caves: nearly flat, by design (a cave floor).</figcaption></figure>
+<figure><img src="p8-z2.jpg" alt="Core world at zoom 2, before and after" loading="lazy"><figcaption>8 Core world: ridged, the most relief.</figcaption></figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Close up</h2>
+<figure><img src="p4-river-z6.jpg" alt="River valley at zoom 6, before and after" loading="lazy"><figcaption>River valley, zoom 6: the land steps down to the river.</figcaption></figure>
+<figure><img src="p6-rock-z6.jpg" alt="Highlands rock at zoom 6, before and after" loading="lazy"><figcaption>Highlands rock, zoom 6: the land rises to the ridges, their tops lean with it, and the hollow between them lies in shade.</figcaption></figure>
+<figure><img src="p6-rock-z12.jpg" alt="Highlands rock at zoom 12, before and after" loading="lazy"><figcaption>Highlands rock, zoom 12.</figcaption></figure>
+<figure><img src="p1-stream-z6.jpg" alt="Meadow stream at zoom 6, before and after" loading="lazy"><figcaption>Meadow streams, zoom 6: the land falls to the water.</figcaption></figure>
+<figure><img src="p2-land-z6.jpg" alt="Barrens at zoom 6, before and after" loading="lazy"><figcaption>Barrens, zoom 6: a mesa's shaded edge, the land a level lower to its right.</figcaption></figure>
+<figure><img src="p5-z6.jpg" alt="Jungle at zoom 6, before and after" loading="lazy"><figcaption>Jungle, zoom 6.</figcaption></figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>How it is built</h2>
+<ul>
+<li><b>In the planet generator</b> (<code>levelgen::relief</code>): the land rises toward rock and falls to water by exact distance, climbs in terraces on its hills and valley sides, and leans across the line from the landing to the first nest so a river falls one way. Rock gets a spine along its middle. The landing is level. Each biome has its own dials (hills, their size, rolling, ridged or mesas, the rise to rock, the valley, the lean, the terrace step).</li>
+<li><b>In the game</b>: one height per fine cell (<code>BigDish::elev</code>), carried to the view in the ground's look word. The view sets the soil's tone, the light on slopes, rock tops leaning with the land, crystals standing on it and rock's long shadow over the land below.</li>
+<li><b>Cost</b>: 21 to 175 ms a planet in the cloud (meadow 23, valley 40, highlands 80, caves 141, core world 175), once at landing. Frame cost on the 1070 to come from the engine lane.</li>
+</ul>
+<h2 style="margin-top:28px">Tried and left out</h2>
+<ul>
+<li>Smooth hills: under the planets' high suns they read as stains on the soil, not land. Terraces give each step a lit and a shaded bank.</li>
+<li>The land casting its own long shadow: dark stripes everywhere the terraces stack at zoom 3.</li>
+<li>Terraces on the rise to rock: bullseye rings round every outcrop.</li>
+<li>A painted rock texture (your 12-04 note): rock's shape now comes from the generator.</li>
+</ul>
+<p class="small">Software Vulkan in the cloud, for looks only. Sources and scripts: <code>Reports/planet-height-2026-12-04/</code>.</p>
+</div>
+</section>
