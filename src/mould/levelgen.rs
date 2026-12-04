@@ -3495,7 +3495,10 @@ fn ecology(p: &Planet, attempt: u32, m: &mut Map) {
     if std::env::var("ECO_DEBUG").is_ok() {
         eprintln!("eco planet {} trees {} -> {}", p.depth, before, m.items.trees.len());
     }
-    if matches!(p.biome, Biome::Caves | Biome::Core) {
+    // The highlands' and barrens' plants keep their own look (a mantle of
+    // their small domes and the frayed tufts read as a speckle on the
+    // highlands' cracked ground, 12-04): their woods move, their plants not.
+    if matches!(p.biome, Biome::Caves | Biome::Core | Biome::Highlands | Biome::Barrens) {
         return;
     }
     // Each crown's share of a map cell (its leaves reach about 0.9 of its
@@ -3536,10 +3539,8 @@ fn ecology(p: &Planet, attempt: u32, m: &mut Map) {
     // How deep a mantle (map cells) and its fringe, by biome: the jungle's
     // edge is its own tangle already, the barrens' a few thorn bushes.
     let (belt, fringe, lush) = match p.biome {
-        Biome::Barrens => (5.0, 4.0, 0.3),
         Biome::Jungle => (6.0, 6.0, 0.6),
-        Biome::Highlands => (5.0, 5.0, 0.6),
-        _ => (10.0, 8.0, 1.0),
+        _ => (7.0, 8.0, 1.0),
     };
     for y in 0..h {
         for x in 0..w {
@@ -3567,14 +3568,27 @@ fn ecology(p: &Planet, attempt: u32, m: &mut Map) {
                 // and not a wood's floor).
                 d *= 0.8;
             } else if dc < belt * (0.5 + n) * (0.45 + wd).min(1.0) && wd > 0.05 {
-                // The mantle: bushes, densest against the crowns.
+                // The mantle: thickets of bushes, densest against the
+                // crowns, with tall grass between them (the bushes alone
+                // left bare soil between, read as cracked clay, 12-04).
                 let t = 1.0 - dc / (belt * (0.5 + n)).max(1.0);
-                k = SCRUB;
-                d = d.max(cap * lush * (0.45 + 0.5 * t) * ease((n - 0.3) / 0.15));
+                if rag.at(fx + 517.0, fy, 4.0) < 0.35 + 0.3 * t {
+                    k = SCRUB;
+                    d = d.max(cap * lush * (0.55 + 0.4 * t));
+                } else {
+                    k = MEADOW;
+                    d = d.max(cap * lush * 0.85);
+                }
             } else {
                 // The grass on the damp, and a fringe of tall grass past
                 // the mantle.
                 let edge = if wd > 0.08 { ease(1.0 - (dc - belt) / fringe) } else { 0.0 };
+                if k == SCRUB {
+                    // Scrub out on the dunes, away from the woods, gathers
+                    // into a few clumps (spread evenly it read as pepper
+                    // once the bushes were drawn as bushes; team C's review).
+                    d *= ease((n - 0.5) / 0.15);
+                }
                 let fray = 0.7 * ease(1.0 - to_grass[i] / FRAY) * ease((rag.at(fx, fy, 2.5) - 0.42) / 0.15);
                 if k == SCRUB && fray > 0.5 * d {
                     // Past a patch's edge on the dunes the grass's tufts

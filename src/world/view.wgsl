@@ -1248,7 +1248,7 @@ fn flora_form(fl: u32, k: u32) -> Form {
         // the bushes of a wood's mantle (`levelgen::ecology`), dark green
         // domes that stand up off the grass with their shadow, gathered in
         // thickets (they were dusty olive lumps, the barrens' look).
-        if (fl == 0u || fl == 2u || fl == 3u) { f.shape = 5u; f.s = 1.7; f.r0 = 0.8; f.lobe = 0.25; f.relief = 0.65; f.clump = 0.9; f.col = vec3<f32>(30.0, 46.0, 27.0); f.fall = 0.45; }
+        if (fl == 0u || fl == 2u || fl == 3u) { f.shape = 5u; f.s = 1.7; f.r0 = 0.8; f.lobe = 0.25; f.relief = 0.65; f.clump = 0.9; f.col = vec3<f32>(42.0, 60.0, 34.0); f.fall = 0.5; }
     }
     else if (k == 2u) { f.s = 0.4; f.r0 = 0.6; f.stretch = 2.4; f.lobe = 0.15; f.relief = 0.4; }
     else { f.s = 1.7; f.r0 = 0.85; f.lobe = 0.12; f.relief = 0.9; }
