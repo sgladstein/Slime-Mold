@@ -363,7 +363,11 @@ impl<W: World> Game<W> {
             // half today's size on five of eight types. Not in the endless
             // mode, whose slime grows by the waves it holds through this
             // ceiling (`Game::endless_home`).
-            let k = if r.endless.on { 0.0 } else { self.world.spring_auto() as f64 };
+            // Nor on a run planet before `Rules::spring_from` (the
+            // Experiments row's "food from planet 3", 12-04): those keep
+            // the counted ceiling.
+            let early = r.spring_from > 0.0 && r.planet > 0 && (r.planet as f32) < r.spring_from;
+            let k = if r.endless.on || early { 0.0 } else { self.world.spring_auto() as f64 };
             if k > 0.0 {
                 c.spring = k * c.density * c.upkeep as f64;
                 let rich = c.full.iter().zip(cells.iter()).filter(|(_, &n)| n > 0).map(|(&f, &n)| f.max(0.0) / n as f64).fold(0.0, f64::max);
