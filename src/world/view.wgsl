@@ -810,12 +810,41 @@ fn flame_spill(h: f32) -> vec3<f32> {
     return vec3<f32>(120.0, 44.0, 10.0) * (0.4 * smoothstep(0.04, 0.3, h));
 }
 
-// How tall the land's full elevation stands, in cells: about a fat tube's
-// height (4), so hills light and shade like the mould without hiding it.
-// Maps leave elevation 0 until the simulation uses it (the Larder thread
-// proposes it as the first new ground kind: slower uphill, wet hollows,
-// scent drifting down), so the height drawn is the height the mould feels.
-const ELEV: f32 = 5.0;
+// The land's height (`look::land_bits`): bytes 3 (high) and 2 (low) of a
+// cell's ground word, 0-65535 for 0 to `ELEV_FULL` fine cells
+// (`look::ELEV_FULL`), the low byte left out on a crystal's, wall's,
+// door's or water's cell (byte 2 is theirs). The level generator lays it since the
+// planet review (2026-12-04; the owner's card at 07:00Z chose height that
+// changes play: slower uphill, sight from high ground, slime that runs
+// downhill), so the height drawn is the height the rules read. A
+// highland ridge stands about 24 fine cells; designed maps stay flat (0).
+// Before, byte 3 alone stood for 0 to 5 cells (`ELEV`), and no map set
+// it: 8 bits over a highland's range left a gentle slope in steps a tenth
+// of a cell tall, which the normals would draw as bands.
+const ELEV_FULL: f32 = 64.0;
+fn land_of(g: u32) -> f32 {
+    let k = g & 15u;
+    let lo = select((g >> 16u) & 255u, 128u, k == WALL || k == CRYSTAL || k == DOOR || k == WET);
+    return f32(((g >> 24u) << 8u) | lo) * (ELEV_FULL / 65535.0);
+}
+// The plain soil's elevation share (`plain_soil`'s `e`) at land height `l`
+// (fine cells): flat land (0) the middle of the soil's range, as every
+// map was before height, and the soil drier and lighter up the hills to
+// 0.6 of the range's top half at 12 cells (so high ground stays in the
+// ground's value band, under rock's).
+fn land_e(l: f32) -> f32 { return clamp(l / 20.0, 0.0, 0.6); }
+// The land's height at a cell, clamped to the world (the edge's rock
+// stands on the land at the edge).
+fn land_c(ix: i32, iy: i32) -> f32 {
+    return land_of(ground[cidx(clamp(ix, 0, i32(P.ww) - 1), clamp(iy, 0, i32(P.wh) - 1))]);
+}
+// And bilinear at world point (x, y).
+fn land_at(x: f32, y: f32) -> f32 {
+    let fx = x - 0.5; let fy = y - 0.5;
+    let ix = i32(floor(fx)); let iy = i32(floor(fy));
+    let tx = fx - floor(fx); let ty = fy - floor(fy);
+    return mix(mix(land_c(ix, iy), land_c(ix + 1, iy), tx), mix(land_c(ix, iy + 1), land_c(ix + 1, iy + 1), tx), ty);
+}
 // Bare ground: damp low loam to dry high soil, by elevation. Dark, cool
 // and low in saturation since 2026-11-14 (art direction rules 2 and 3:
 // the ground is the darkest thing and slate, so the gold slime and the
@@ -1051,13 +1080,15 @@ fn cell_height(ix: i32, iy: i32, th: f32) -> vec2<f32> {
     // (see *Hard terrain*). Their cell heights used to stand here, and the
     // slope between a tall cell and the ground made a stepped bevel and a
     // dark band a cell wide round every rock and wall at high zoom.
-    if (ix < 0 || iy < 0 || ix >= i32(P.ww) || iy >= i32(P.wh)) { return vec2<f32>(0.0); }
+    // Off the world: the land at its edge (0 cut a cliff round a raised
+    // edge).
+    if (ix < 0 || iy < 0 || ix >= i32(P.ww) || iy >= i32(P.wh)) { return vec2<f32>(land_c(ix, iy), 0.0); }
     let i = cidx(ix, iy);
     let g = ground[i];
     let kind = g & 15u;
     let v = byte(g, 1u);
-    // The land (byte 3, the map's elevation) under everything on it.
-    let land = ELEV * byte(g, 3u);
+    // The land (the map's elevation) under everything on it.
+    let land = land_of(g);
     // Thick veins stand higher than before (4 th^0.65) so they read as
     // raised tubes with a lit and a shaded flank (2026-11-14, material).
     // Tried 5 th^0.75: the dense body's trail swings showed as mottling.
@@ -1294,7 +1325,8 @@ fn gem_height(x: f32, y: f32) -> f32 {
     let d = gem_in(k1 - 1u, x, y).x;
     if (d <= 0.0) { return 0.0; }
     let depth = min(d / (gems[k1 - 1u].z * 0.8660254), 1.0);
-    return (0.6 + 9.0 * depth) * gem_tall(gem_charge(k1 - 1u, x, y));
+    // On the land under it (the cells' heights stand on it too).
+    return land_at(x, y) + (0.6 + 9.0 * depth) * gem_tall(gem_charge(k1 - 1u, x, y));
 }
 
 // Each listed crystal cell's heat: how fast its charge is going, a share of
@@ -1470,7 +1502,7 @@ fn cell_mat_c(ix: i32, iy: i32, th: f32, cut: f32, dense: f32, c: vec3<f32>) -> 
     // over it; before 2026-11-11 19:29Z it was the engine's flat near-black.
     // Flat land (elevation 0, every map until the simulation uses height)
     // is the middle of the range.
-    var base = plain_soil(byte(g, 3u));
+    var base = plain_soil(land_e(land_of(g)));
     let sk = (g >> 4u) & 7u;
     if (sk == 1u) { base = SAND_RGB; } else if (sk == 2u) { base = CLAY_RGB; } else if (sk == 3u) { base = barren_rgb(); }
     if (kind == RUBBLE) { base = rubble_rgb(ix, iy); }
@@ -3624,7 +3656,7 @@ fn ground_cell(ix: i32, iy: i32) -> GroundB {
     let g = ground[i];
     let kind = g & 15u;
     let sk = (g >> 4u) & 7u;
-    o.elev = byte(g, 3u);
+    o.elev = land_e(land_of(g));
     var base = plain_soil(o.elev);
     if (sk == 1u) { base = SAND_RGB; } else if (sk == 2u) { base = CLAY_RGB; } else if (sk == 3u) { base = barren_rgb(); }
     if (kind == RUBBLE) { base = rubble_rgb(ix, iy); }
@@ -3658,18 +3690,10 @@ fn ground_est(x: f32, y: f32) -> vec3<f32> {
     let tx = f.x - floor(f.x); let ty = f.y - floor(f.y);
     return mix(mix(hg(ix, iy), hg(ix + 1, iy), tx), mix(hg(ix, iy + 1), hg(ix + 1, iy + 1), tx), ty);
 }
-// The land's elevation at (x, y), bilinear over the four cells round, for
-// the plain soil's colour.
+// The plain soil's elevation share at (x, y) (`land_e`), from the land
+// bilinear over the four cells round, for its colour.
 fn ground_elev(x: f32, y: f32) -> f32 {
-    let fx = x - 0.5; let fy = y - 0.5;
-    let ix = i32(floor(fx)); let iy = i32(floor(fy));
-    let tx = fx - floor(fx); let ty = fy - floor(fy);
-    var e = array<f32, 4>();
-    for (var q = 0; q < 4; q++) {
-        let i = cidx(clamp(ix + (q & 1), 0, i32(P.ww) - 1), clamp(iy + (q >> 1u), 0, i32(P.wh) - 1));
-        e[q] = byte(ground[i], 3u);
-    }
-    return mix(mix(e[0], e[1], tx), mix(e[2], e[3], tx), ty);
+    return land_e(land_at(x, y));
 }
 
 // What each soil does to the ground's albedo at (x, y), `bare` the share
@@ -4262,9 +4286,16 @@ fn sky_cells(wid: vec3<u32>) -> vec4<i32> {
 }
 // Rock's long shadow on a cell's centre `c` from samples `i0` up to (not
 // including) `i1` of its ray toward the sun, `SKY_STEP` cells apart.
+// Rock stands on the land (2026-12-04, the relief): its top is the land
+// under it and its own height, so rock on a terrace above the cell casts
+// farther. The land's own long shadow was tried and left out: each bank
+// away from the sun laid a band of shadow 5 to 13 cells wide below it,
+// which at zoom 3 read as dark stripes over the whole map; the banks'
+// own shading reads the terraces without it.
 fn sky_ray(c: vec2<f32>, i0: i32, i1: i32) -> f32 {
     let ld = normalize(LIGHT.xy);
     let rise = planet_rise(P.flora);
+    let l0 = land_c(i32(floor(c.x)), i32(floor(c.y)));
     var sh = 0.0;
     var i = i0;
     loop {
@@ -4276,9 +4307,12 @@ fn sky_ray(c: vec2<f32>, i0: i32, i1: i32) -> f32 {
         // within 4 cells, a square), the next three samples, at most 2.55
         // cells on, cannot meet any: skip them.
         let inside = qx >= 0 && qy >= 0 && qx < i32(P.ww) && qy < i32(P.wh);
-        if (inside && (ground[cidx(qx, qy)] & 128u) != 0u) { i += 4; continue; }
+        let g = ground[cidx(clamp(qx, 0, i32(P.ww) - 1), clamp(qy, 0, i32(P.wh) - 1))];
+        if (inside && (g & 128u) != 0u) { i += 4; continue; }
         let th = byte(ter_pack(qx, qy), 1u) * 4.0;
-        sh = max(sh, clamp((th - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
+        if (th > 0.0) {
+            sh = max(sh, clamp((th + land_of(g) - l0 - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
+        }
         i += 1;
     }
     return sh;
@@ -5128,7 +5162,8 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     // `else` and was drawn as open ground (2026-11-30, the owner: "Stone
     // on the planet now just looks like ground").
     var hard = 0u;
-    if (kind == ROCK) { h = 3.0; val = byte(g, 3u); }
+    // Rock's stone lighter up high (a ridge's crest over its foot).
+    if (kind == ROCK) { h = 3.0; val = clamp(land_of(g) / 28.0, 0.0, 1.0); }
     // A wall's Harden level (the ground's byte 2, which only a crystal
     // uses otherwise: `draw::wall_hard`, 0 placed to 1 at its last level)
     // stands it taller and goes into the kind's byte's top nibble for
@@ -5336,7 +5371,16 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     // rim along the lit edge catches the key light.
     // Soft rock takes no bevel (its tilt rounded it into a tube): its
     // relief is the grain below.
-    let n = normalize(vec3<f32>(-inward * k * (0.8 + 0.2 * t.h) * (1.0 - 0.85 * t.wall), 1.0));
+    // Rock's top follows the land under it (2026-12-04, the relief: a
+    // ridge peaks along its spine, `levelgen::relief`), so its flanks take
+    // the light as the land's do; the slope over two cells, so the cells'
+    // bilinear land shows no facets. Walls stand level.
+    var lg = vec2<f32>(0.0);
+    if (t.wall < 1.0) {
+        let p = ta.p;
+        lg = 0.5 * vec2<f32>(land_at(p.x + 1.0, p.y) - land_at(p.x - 1.0, p.y), land_at(p.x, p.y + 1.0) - land_at(p.x, p.y - 1.0)) * (1.0 - t.wall);
+    }
+    let n = normalize(vec3<f32>(-inward * k * (0.8 + 0.2 * t.h) * (1.0 - 0.85 * t.wall) - lg, 1.0));
     let shade = 1.0 + 1.25 * (dot(n, l) - l.z);
     let half_v = normalize(l + vec3<f32>(0.0, 0.0, 1.0));
     let spec = pow(max(dot(n, half_v), 0.0), 20.0) * 0.08;

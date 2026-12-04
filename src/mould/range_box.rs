@@ -347,7 +347,7 @@ pub fn map(spec: &Spec) -> Map {
             }
         }
     }
-    Map { w, h, ground, plants, items }
+    Map { w, h, ground, plants, height: Vec::new(), items }
 }
 
 #[cfg(test)]
