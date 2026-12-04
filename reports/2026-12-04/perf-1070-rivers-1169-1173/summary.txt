@@ -1,0 +1,91 @@
+﻿# perf-1070 rivers-1169-1173; every run: larder-world.exe bench=B <view args> mode=squads screen=3840x2004 detail=50 passes=8 viewpasses=30; 5 interleaved rounds, solo under holds; ms
+# builds: 4e6e137b9 (D:\slime-t-4e6e137b9), 318150048 (D:\slime-t-318150048), f521d9825 (D:\slime-t-f521d9825), c70e8c575 (D:\slime-t-c70e8c575)
+# view z6: shortest game lasted 20 s of bench=20 -> bench=20
+# view z12: shortest game lasted 20 s of bench=20 -> bench=20
+# view wade: shortest game lasted 20 s of bench=20 -> bench=20
+# view wade probe on a head 318150048 at bench=10: view-pass rows [base,marks,compose,specks,prep,drain]; 'wade' present: False; frames with a step 150
+# view wade probe on b head c70e8c575 at bench=10: view-pass rows [base,marks,compose,specks,prep,drain,ripple,wade]; 'wade' present: True; frames with a step 150
+
+== pair a #1169 moving rivers: 4e6e137b9 -> 318150048; view z6: bench=20 map=planet:4:1 hand=idle centre=340,190,6
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                  17.48 [17.48-17.49]            17.51 [17.51-17.52]     0.03
+view base                           11.031 [11.029-11.04]         11.059 [11.052-11.064]    0.028
+view prep                              3.708 [3.707-3.71]             3.708 [3.708-3.71]        0
+view total                         15.519 [15.511-15.526]         15.547 [15.538-15.551]    0.028
+frame-line prepare p50                   0.33 [0.33-0.33]               0.33 [0.33-0.33]        0
+frame-line GPU tail p50               16.58 [16.58-16.58]             16.61 [16.6-16.61]     0.03
+frames with a step                          300 [300-300]                  300 [300-300]        0
+view ripple                (not in the output)
+view wade                  (not in the output)
+# moved more than 0.1 ms (median), others:
+# game state: pair a view z6: base alike over rounds True; head alike True; base = head True; base 'view: zoom 6 at 340,190 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24822, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 6 at 340,190 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24822, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'
+
+== pair a #1169 moving rivers: 4e6e137b9 -> 318150048; view z12: bench=20 map=planet:4:1 hand=idle centre=340,190,12
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                     13 [12.99-13.01]            13.04 [13.04-13.05]     0.04
+view base                             9.228 [9.227-9.231]            9.272 [9.268-9.273]    0.044
+view prep                             1.107 [1.105-1.107]            1.106 [1.105-1.106]   -0.001
+view total                         11.032 [11.031-11.036]          11.072 [11.07-11.077]     0.04
+frame-line prepare p50                   0.33 [0.33-0.34]               0.34 [0.33-0.34]     0.01
+frame-line GPU tail p50                  12.1 [12.1-12.1]            12.15 [12.14-12.15]     0.05
+frames with a step                          300 [300-300]                  300 [300-300]        0
+view ripple                (not in the output)
+view wade                  (not in the output)
+# moved more than 0.1 ms (median), others:
+# game state: pair a view z12: base alike over rounds True; head alike True; base = head True; base 'view: zoom 12 at 340,190 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24822, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 12 at 340,190 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24822, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'
+
+== pair a #1169 moving rivers: 4e6e137b9 -> 318150048; view wade: bench=20 map=planet:4:1 hand=rush centre=squad,6
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                   17.58 [17.57-17.6]             17.62 [17.6-17.63]     0.04
+view base                          11.175 [11.162-11.189]         11.206 [11.195-11.214]    0.031
+view prep                             3.694 [3.693-3.696]            3.695 [3.694-3.696]    0.001
+view total                         15.645 [15.631-15.651]         15.674 [15.669-15.678]    0.029
+frame-line prepare p50                   0.35 [0.35-0.35]               0.35 [0.35-0.35]        0
+frame-line GPU tail p50               16.59 [16.59-16.59]            16.62 [16.62-16.63]     0.03
+frames with a step                          300 [300-300]                  300 [300-300]        0
+view ripple                (not in the output)
+view wade                  (not in the output)
+# moved more than 0.1 ms (median), others:
+# game state: pair a view wade: base alike over rounds True; head alike True; base = head True; base 'view: zoom 6 at 562,210 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24290, soldiers 4, buildings 0, harvested 0, shots 81, killed 588'; head 'view: zoom 6 at 562,210 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24290, soldiers 4, buildings 0, harvested 0, shots 81, killed 588'
+
+== pair b #1173 wakes + #1176 guard: f521d9825 -> c70e8c575; view z6: bench=20 map=planet:4:1 hand=idle centre=340,190,6
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                  17.52 [17.51-17.52]            17.55 [17.55-17.56]     0.03
+view base                          11.059 [11.052-11.063]         11.072 [11.071-11.075]    0.013
+view prep                              3.709 [3.708-3.71]            3.709 [3.708-3.711]        0
+view total                         15.547 [15.541-15.549]         15.574 [15.572-15.578]    0.027
+frame-line prepare p50                   0.33 [0.33-0.34]               0.34 [0.33-0.34]     0.01
+frame-line GPU tail p50               16.61 [16.61-16.61]            16.64 [16.63-16.64]     0.03
+frames with a step                          300 [300-300]                  300 [300-300]        0
+view ripple                                       - [---]            0.014 [0.014-0.014]        -
+view wade                  (not in the output)
+# moved more than 0.1 ms (median), others:
+# game state: pair b view z6: base alike over rounds True; head alike True; base = head True; base 'view: zoom 6 at 340,190 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24822, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 6 at 340,190 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24822, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'
+
+== pair b #1173 wakes + #1176 guard: f521d9825 -> c70e8c575; view z12: bench=20 map=planet:4:1 hand=idle centre=340,190,12
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                  13.05 [13.05-13.06]             13.1 [13.09-13.11]     0.05
+view base                             9.269 [9.265-9.274]             9.308 [9.305-9.31]    0.039
+view prep                             1.106 [1.106-1.108]            1.107 [1.106-1.108]    0.001
+view total                         11.073 [11.069-11.077]         11.118 [11.117-11.121]    0.045
+frame-line prepare p50                   0.33 [0.33-0.35]               0.34 [0.33-0.34]     0.01
+frame-line GPU tail p50               12.15 [12.15-12.15]            12.19 [12.19-12.19]     0.04
+frames with a step                          300 [300-300]                  300 [300-300]        0
+view ripple                                       - [---]            0.007 [0.007-0.008]        -
+view wade                  (not in the output)
+# moved more than 0.1 ms (median), others:
+# game state: pair b view z12: base alike over rounds True; head alike True; base = head True; base 'view: zoom 12 at 340,190 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24822, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 12 at 340,190 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24822, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'
+
+== pair b #1173 wakes + #1176 guard: f521d9825 -> c70e8c575; view wade: bench=20 map=planet:4:1 hand=rush centre=squad,6
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                  17.62 [17.61-17.63]            17.67 [17.66-17.68]     0.05
+view base                          11.208 [11.207-11.216]         11.221 [11.216-11.235]    0.013
+view prep                             3.695 [3.694-3.696]            3.696 [3.694-3.696]    0.001
+view total                         15.679 [15.676-15.683]          15.704 [15.693-15.71]    0.025
+frame-line prepare p50                   0.35 [0.34-0.35]               0.35 [0.35-0.35]        0
+frame-line GPU tail p50               16.62 [16.62-16.63]            16.65 [16.64-16.65]     0.03
+frames with a step                          300 [300-300]                  300 [300-300]        0
+view ripple                                       - [---]            0.014 [0.014-0.015]        -
+view wade                  (not in the output)
+# moved more than 0.1 ms (median), others:
+# game state: pair b view wade: base alike over rounds True; head alike True; base = head True; base 'view: zoom 6 at 562,210 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24290, soldiers 4, buildings 0, harvested 0, shots 81, killed 588'; head 'view: zoom 6 at 562,210 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24290, soldiers 4, buildings 0, harvested 0, shots 81, killed 588'
