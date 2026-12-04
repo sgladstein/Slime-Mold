@@ -122,6 +122,14 @@ impl Shield {
     }
 }
 
+/// A box of cells: x0, y0, x1, y1 (the ends past it).
+type CellBox = (usize, usize, usize, usize);
+/// The engine's plow band in quarter cells (`SH_PLOW` in engine.wgsl): the
+/// inside cells this near the skin push their slime out the way written.
+const PLOW: u32 = 10;
+/// A bubble's shape: what it was made from, its box and its words.
+type Shape = (u64, CellBox, Vec<u32>);
+
 /// The cells written to the engine (`Game::shield_map`): the whole world's
 /// words and each slot's box last step, so the next clears only those.
 #[derive(Clone, Debug, Default)]
@@ -129,6 +137,11 @@ pub struct ShieldMap {
     pub(super) cells: Vec<u32>,
     boxes: Vec<(usize, usize, usize, usize)>,
     pub(super) live: bool,
+    /// Each slot's last shape: what it was made from (the soldiers' places
+    /// in quarter cells, the radius, held), its box and its words, so a
+    /// squad standing still is not shaped again every step (the 1070
+    /// timing of #1160: 0.30 ms a step with a bubble up).
+    shapes: Vec<Option<Shape>>,
 }
 
 impl<W: World> Game<W> {
@@ -151,6 +164,12 @@ impl<W: World> Game<W> {
         true
     }
 
+    /// Whether any bubble is up or fading, so the view draws them (its
+    /// `set_shield_shown`: the pass costs the 1070 0.28 ms at 4K drawn).
+    pub fn shield_drawn(&self) -> bool {
+        self.shield_map.live || !self.shield_map.boxes.is_empty()
+    }
+
     /// Whether squad `q` can raise its bubble now, and the seconds it
     /// must wait if not (0 owned and ready; None not owned).
     pub fn shield_wait(&self, q: usize) -> Option<f32> {
@@ -166,9 +185,20 @@ impl<W: World> Game<W> {
         let presses = self.world.shield_presses();
         let now = self.world.ticks().saturating_sub(self.landed) as f32 / self.rules.tps as f32;
         let film = r.at > 0.0 && now >= r.at && (r.at_every <= 0.0 || ((now - r.at) / r.at_every).fract() * r.at_every < dt);
+        // Nothing owned, up or fading, and nobody raising one: nothing to do.
+        let busy = self.squads.iter().take(SLOTS - 1).any(|s| s.shield.is_up() || s.shield.fade > 0.0 || s.shield.cool > 0.0);
+        if r.level == 0 && r.at <= 0.0 && !busy && !self.shield_map.live && self.shield_map.boxes.is_empty() {
+            return;
+        }
+        let mut who: Vec<Vec<usize>> = vec![Vec::new(); self.squads.len().min(SLOTS - 1)];
+        for (k, s) in self.soldiers.iter().enumerate() {
+            if s.alive && (s.squad as usize) < who.len() {
+                who[s.squad as usize].push(k);
+            }
+        }
         for q in 0..self.squads.len().min(SLOTS - 1) {
-            let empty = self.members(q).is_empty();
-            let touched: u32 = self.members(q).iter().map(|&k| self.soldiers[k].touching).sum();
+            let empty = who[q].is_empty();
+            let touched: u32 = if r.auto > 0.0 { who[q].iter().map(|&k| self.soldiers[k].touching).sum() } else { 0 };
             let sh = &mut self.squads[q].shield;
             sh.cool = (sh.cool - dt).max(0.0);
             if sh.is_up() {
@@ -210,7 +240,7 @@ impl<W: World> Game<W> {
             }
         }
         let t0 = std::time::Instant::now();
-        self.shield_cells(now);
+        self.shield_cells(now, &who);
         if std::env::var_os("SHIELD_LOG").is_some() && self.shield_map.live {
             eprintln!("shield: cells shaped in {:.3} ms", t0.elapsed().as_secs_f64() * 1e3);
         }
@@ -218,7 +248,7 @@ impl<W: World> Game<W> {
 
     /// Shapes every bubble up or fading and writes the changed cells and
     /// the view's header to the world.
-    fn shield_cells(&mut self, now: f32) {
+    fn shield_cells(&mut self, now: f32, who: &[Vec<usize>]) {
         let r = self.rules.shield;
         let any = self.squads.iter().take(SLOTS - 1).any(|s| s.shield.is_up() || s.shield.fade > 0.0);
         let mut map = std::mem::take(&mut self.shield_map);
@@ -243,6 +273,8 @@ impl<W: World> Game<W> {
                 Some(a) => (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)),
             });
         };
+        let last = map.boxes.clone();
+        let mut changed = false;
         for &b in &map.boxes {
             for y in b.1..b.3 {
                 map.cells[y * w + b.0..y * w + b.2].fill(0);
@@ -255,12 +287,12 @@ impl<W: World> Game<W> {
         head[0] = now.to_bits();
         head[1] = u32::from(r.look);
         let mut live = false;
-        for q in 0..self.squads.len().min(SLOTS - 1) {
+        for (q, members) in who.iter().enumerate() {
             let sh = self.squads[q].shield;
             if !sh.is_up() && sh.fade <= 0.0 {
                 continue;
             }
-            let pts: Vec<(f32, f32)> = self.members(q).iter().map(|&k| (self.soldiers[k].x, self.soldiers[k].y)).collect();
+            let pts: Vec<(f32, f32)> = members.iter().map(|&k| (self.soldiers[k].x, self.soldiers[k].y)).collect();
             if pts.is_empty() {
                 continue;
             }
@@ -270,8 +302,39 @@ impl<W: World> Game<W> {
             let edge = (self.rules.touch + r.margin) * sc + 2.5;
             let gap = self.gap() * self.spread_own(q).min(r.wide) * sc;
             let rad = (edge / (1.0 - THRESHOLD.sqrt()).sqrt()).max(gap / 1.45) * swell;
-            let b = self.shield_box(slot, &pts, rad, sh.is_up(), &mut map.cells, (w, h));
-            if let Some(b) = b {
+            // Shaped again only when a soldier moved a quarter cell, the
+            // swell grew or it went down; else last step's words.
+            let mut key: u64 = 0xcbf2_9ce4_8422_2325 ^ rad.to_bits() as u64 ^ (sh.is_up() as u64) << 40;
+            for p in &pts {
+                for v in [(p.0 * 4.0).floor() as i64, (p.1 * 4.0).floor() as i64] {
+                    key = (key ^ v as u64).wrapping_mul(0x100_0000_01b3);
+                }
+            }
+            if map.shapes.len() < SLOTS {
+                map.shapes.resize(SLOTS, None);
+            }
+            let fresh = match &map.shapes[slot] {
+                Some((k, ..)) if *k == key => None,
+                _ => Some(self.shield_box(&pts, rad, sh.is_up(), (w, h)).map(|(b, words)| (key, b, words))),
+            };
+            if let Some(f) = fresh {
+                map.shapes[slot] = f;
+                changed = true;
+            }
+            if let Some((_, b, words)) = &map.shapes[slot] {
+                let b = *b;
+                let bw = b.2 - b.0;
+                for (i, &word) in words.iter().enumerate() {
+                    if word == 0 {
+                        continue;
+                    }
+                    let c = (b.1 + i / bw) * w + b.0 + i % bw;
+                    // Another bubble's inside already there is kept.
+                    if map.cells[c] & 15 != 0 && map.cells[c] & 48 != 0 {
+                        continue;
+                    }
+                    map.cells[c] = slot as u32 | word;
+                }
                 map.boxes.push(b);
                 grow(&mut dirty, b);
             }
@@ -282,9 +345,21 @@ impl<W: World> Game<W> {
             let pressed = (sh.pressed as f32 / (r.pool_full() * 0.02).max(1.0)).min(1.0);
             head[4 * slot..4 * slot + 4].copy_from_slice(&[charge.to_bits(), sh.age.to_bits(), state | ((pressed * 255.0) as u32) << 8, fade.to_bits()]);
         }
+        // The cells go up only when a shape changed. Each upload is a
+        // queue write of its own (about 2.5 us each in the cloud: a row per
+        // write cost 0.12 ms a step for a squad's 47 rows), so the dirty
+        // box goes as one run of whole rows unless that run passes 256 KB
+        // (two bubbles far apart on a wide planet).
         let rows: Vec<(usize, &[u32])> = match dirty {
-            Some(d) => (d.1..d.3).map(|y| (y * w + d.0, &map.cells[y * w + d.0..y * w + d.2])).collect(),
-            None => Vec::new(),
+            Some(d) if changed || map.boxes != last => {
+                let (a, b) = (d.1 * w + d.0, (d.3 - 1) * w + d.2);
+                if b - a <= 1 << 16 {
+                    vec![(a, &map.cells[a..b])]
+                } else {
+                    (d.1..d.3).map(|y| (y * w + d.0, &map.cells[y * w + d.0..y * w + d.2])).collect()
+                }
+            }
+            _ => Vec::new(),
         };
         self.world.set_shield(live, &head, &rows);
         map.live = live;
@@ -295,7 +370,7 @@ impl<W: World> Game<W> {
     /// the summed bumps of radius `rad` round `pts`, holes filled, rock cut
     /// out; the distance to its edge inside and out to `HALO`, and the way
     /// out. Its box, or None off the world.
-    fn shield_box(&self, slot: usize, pts: &[(f32, f32)], rad: f32, held: bool, cells: &mut [u32], (w, h): (usize, usize)) -> Option<(usize, usize, usize, usize)> {
+    fn shield_box(&self, pts: &[(f32, f32)], rad: f32, held: bool, (w, h): (usize, usize)) -> Option<(CellBox, Vec<u32>)> {
         let pad = rad + HALO as f32 / 4.0 + 2.0;
         let x0 = pts.iter().map(|p| p.0).fold(f32::MAX, f32::min) - pad;
         let y0 = pts.iter().map(|p| p.1).fold(f32::MAX, f32::min) - pad;
@@ -350,8 +425,7 @@ impl<W: World> Game<W> {
             if y + 1 < bh { go(i + bw); }
         }
         for i in 0..bw * bh {
-            let open = self.world.open((bx0 + i % bw) as f32 + 0.5, (by0 + i / bw) as f32 + 0.5);
-            inside[i] = (inside[i] || !seen[i]) && open;
+            inside[i] = (inside[i] || !seen[i]) && self.world.open((bx0 + i % bw) as f32 + 0.5, (by0 + i / bw) as f32 + 0.5);
         }
         // Chamfer distances in quarter cells: inside to the nearest cell
         // out, outside to the nearest cell in.
@@ -392,7 +466,9 @@ impl<W: World> Game<W> {
         // was filled or rock cuts it, the chamfer's.
         let fine = |x: usize, y: usize| -> Option<u32> {
             let i = y * bw + x;
-            if x == 0 || y == 0 || x + 1 >= bw || y + 1 >= bh {
+            // Deeper than the field's band (3 cells, with room for the
+            // chamfer's overshoot): the chamfer's, without the slope's cost.
+            if x == 0 || y == 0 || x + 1 >= bw || y + 1 >= bh || din[i].max(dout[i]) > 20 {
                 return None;
             }
             let g = ((f[i + 1] - f[i - 1]) * 0.5, (f[i + bw] - f[i - bw]) * 0.5);
@@ -412,29 +488,31 @@ impl<W: World> Game<W> {
             let i = y * bw + x;
             if inside[i] { din[i] as f32 } else { -(dout[i].min(4 * HALO) as f32) }
         };
+        let mut words = vec![0u32; bw * bh];
         for y in 0..bh {
             for x in 0..bw {
                 let i = y * bw + x;
-                let c = (by0 + y) * w + bx0 + x;
-                if cells[c] & 15 != 0 && cells[c] & 48 != 0 {
-                    continue;
-                }
                 let word = if inside[i] {
-                    let (xl, xr) = (x.saturating_sub(1), (x + 1).min(bw - 1));
-                    let (yu, yd) = (y.saturating_sub(1), (y + 1).min(bh - 1));
-                    let g = (sd(xr, y) - sd(xl, y), sd(x, yd) - sd(x, yu));
-                    let a = (-g.1).atan2(-g.0).rem_euclid(std::f32::consts::TAU);
-                    let ang = ((a / std::f32::consts::TAU * 256.0).round() as u32) & 255;
                     let d = fine(x, y).unwrap_or(din[i]).min(255);
-                    slot as u32 | if held { 16 } else { 32 } | d << 8 | ang << 16
+                    // The way out, read only by the engine's plow band.
+                    let ang = if d <= PLOW {
+                        let (xl, xr) = (x.saturating_sub(1), (x + 1).min(bw - 1));
+                        let (yu, yd) = (y.saturating_sub(1), (y + 1).min(bh - 1));
+                        let g = (sd(xr, y) - sd(xl, y), sd(x, yd) - sd(x, yu));
+                        let a = (-g.1).atan2(-g.0).rem_euclid(std::f32::consts::TAU);
+                        ((a / std::f32::consts::TAU * 256.0).round() as u32) & 255
+                    } else {
+                        0
+                    };
+                    (if held { 16 } else { 32 }) | d << 8 | ang << 16
                 } else if dout[i] <= HALO {
-                    slot as u32 | fine(x, y).unwrap_or(dout[i]).min(HALO) << 8
+                    fine(x, y).unwrap_or(dout[i]).clamp(1, HALO) << 8
                 } else {
                     continue;
                 };
-                cells[c] = word;
+                words[i] = word;
             }
         }
-        Some((bx0, by0, bx1, by1))
+        Some(((bx0, by0, bx1, by1), words))
     }
 }
