@@ -1,0 +1,371 @@
+diff --git a/src/mould/larder_world.rs b/src/mould/larder_world.rs
+index e9671e330..699ab0aef 100644
+--- a/src/mould/larder_world.rs
++++ b/src/mould/larder_world.rs
+@@ -82,6 +82,7 @@ mod bulwark;
+ mod fireway;
+ mod autocast;
+ mod trample;
++mod formfight;
+ mod gear;
+ mod rescue;
+ mod endless;
+@@ -105,6 +106,7 @@ pub use world::*;
+ pub use shapes::shape_keys;
+ pub use squads::{line_per, nearest_step, Formation, LeadRules, Squad, GROUP_LEAST, LAY_GAP, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE, STEER_FACE_AIM, STEER_FACE_FIXED, STEER_FACE_WALK};
+ pub use cover::HealRules;
++pub use formfight::FormRules;
+ pub use gear::{DEVICE_DECK, DEVICE_DECKS};
+ pub use doors::{DOOR_WIDTHS, WALL_LEVELS};
+ pub use raids::{LureMark, March, MarchEnd, MarchHow, Raid, RaidAim, RaidRules, Raids};
+diff --git a/src/mould/larder_world/formfight.rs b/src/mould/larder_world/formfight.rs
+new file mode 100644
+index 000000000..6d82c09cb
+--- /dev/null
++++ b/src/mould/larder_world/formfight.rs
+@@ -0,0 +1,181 @@
++//! **Formations in a fight** (2026-12-03, the owner's "Ok. Start
++//! planning/exploring those changes", 23:23Z, after the formation review
++//! found that no rule ties a fight to a squad's shape: guns fire through
++//! friends and all round, and the slime bites by touch, so a tight blob,
++//! least rim per soldier, always won; `Reports/formations-in-a-fight-
++//! 2026-12-03/`).
++//!
++//! Four rules from why real formations differ, each its own number and
++//! all off (0) by default while they are explored in the gun range box
++//! (`set=form_block=1` and the like):
++//!
++//! 1. **Line of fire** (`block`): a soldier holds its shot while another
++//!    soldier stands on the shot's line, closer than `block_w` dish cells
++//!    to it, between `block_near` from the shooter (the rank in front
++//!    kneels, so the next fires over it) and where it aims. A line fires
++//!    with every gun; a blob's inner rows wait for a gap.
++//! 2. **Facing arc** (`arc`): a soldier is slower to fire off its
++//!    formation's front: within 60 degrees of it at the gun's rate, at
++//!    `1 + arc / 3` times the gap side on and `1 + arc` straight behind. A
++//!    ring faces out all round; a line and a blob face their front
++//!    (`Squad::shape_face`).
++//! 3. **Shoulder to shoulder** (`guard`): each other soldier within
++//!    `guard_r` dish cells cuts the slime's bite on it by `guard`,
++//!    multiplied, to no less than `guard_least` of it. Huddled soldiers
++//!    hold, a lone one is eaten.
++//! 4. **Splash** (`splash`): a share of every bite lands as well on every
++//!    other soldier within `splash_r` dish cells, as a burst would. Spread
++//!    pays against it. A stand-in to measure: the slime's real burst
++//!    would be its own visible act (the Enemy lane's).
++
++use super::{Formation, Game, World};
++
++/// The formation fight rules (`Rules::form`). Every effect off at 0.
++#[derive(Clone, Copy, Debug, PartialEq)]
++#[derive(serde::Serialize, serde::Deserialize)]
++#[serde(default)]
++pub struct FormRules {
++    /// Line of fire on (above 0).
++    pub block: f32,
++    /// Friends this near the shooter (dish cells) never block it.
++    pub block_near: f32,
++    /// How near the shot's line a friend blocks it (dish cells).
++    pub block_w: f32,
++    /// The facing arc: the gap between shots straight behind is `1 +
++    /// arc` times the gun's.
++    pub arc: f32,
++    /// Each neighbour within `guard_r` cuts a bite by this share.
++    pub guard: f32,
++    pub guard_r: f32,
++    /// The least share of a bite left however many stand near.
++    pub guard_least: f32,
++    /// The share of each bite that also lands within `splash_r`.
++    pub splash: f32,
++    pub splash_r: f32,
++}
++
++impl Default for FormRules {
++    fn default() -> FormRules {
++        FormRules { block: 0.0, block_near: 3.0, block_w: 0.7, arc: 0.0, guard: 0.0, guard_r: 3.5, guard_least: 0.4, splash: 0.0, splash_r: 4.0 }
++    }
++}
++
++impl FormRules {
++    /// Its keys (`Rules::set`), `form_` and the field's name.
++    pub fn field(&mut self, name: &str) -> Option<&mut f32> {
++        Some(match name.strip_prefix("form_")? {
++            "block" => &mut self.block,
++            "block_near" => &mut self.block_near,
++            "block_w" => &mut self.block_w,
++            "arc" => &mut self.arc,
++            "guard" => &mut self.guard,
++            "guard_r" => &mut self.guard_r,
++            "guard_least" => &mut self.guard_least,
++            "splash" => &mut self.splash,
++            "splash_r" => &mut self.splash_r,
++            _ => return None,
++        })
++    }
++}
++
++impl<W: World> Game<W> {
++    /// Whether another living soldier stands on soldier `k`'s shot to
++    /// `at` (fine cells), so it holds the shot (`FormRules::block`).
++    pub(super) fn shot_blocked(&self, k: usize, at: (f32, f32)) -> bool {
++        let f = self.rules.form;
++        if f.block <= 0.0 {
++            return false;
++        }
++        let sc = self.s();
++        let s = &self.soldiers[k];
++        let (dx, dy) = (at.0 - s.x, at.1 - s.y);
++        let d = dx.hypot(dy);
++        if d <= f.block_near * sc {
++            return false;
++        }
++        let (ux, uy) = (dx / d, dy / d);
++        let (near, w) = (f.block_near * sc, f.block_w * sc);
++        self.soldiers.iter().enumerate().any(|(j, o)| {
++            if j == k || !o.alive {
++                return false;
++            }
++            let (vx, vy) = (o.x - s.x, o.y - s.y);
++            let along = vx * ux + vy * uy;
++            along > near && along < d && (vx * uy - vy * ux).abs() < w
++        })
++    }
++
++    /// The gap between soldier `k`'s shots, times this, for a shot along
++    /// `dir` (`FormRules::arc`): 1 within 60 degrees of its front.
++    pub(super) fn arc_slow(&self, k: usize, dir: (f32, f32)) -> f32 {
++        let arc = self.rules.form.arc;
++        if arc <= 0.0 || !self.rules.squads {
++            return 1.0;
++        }
++        let s = &self.soldiers[k];
++        let Some(sq) = self.squads.get(s.squad as usize) else { return 1.0 };
++        let front = if sq.formation == Formation::Ring {
++            // Out from the ring's middle.
++            match self.middle(s.squad as usize) {
++                Some(m) => (s.x - m.0, s.y - m.1),
++                None => return 1.0,
++            }
++        } else {
++            sq.shape_face()
++        };
++        let (fl, dl) = (front.0.hypot(front.1), dir.0.hypot(dir.1));
++        if fl <= 0.0 || dl <= 0.0 {
++            return 1.0;
++        }
++        let cos = (front.0 * dir.0 + front.1 * dir.1) / (fl * dl);
++        // Full rate inside 60 degrees (cos 0.5), 1 + arc straight behind.
++        1.0 + arc * ((0.5 - cos) / 1.5).max(0.0)
++    }
++
++    /// The share of a bite soldier `k` takes, its neighbours standing
++    /// with it (`FormRules::guard`).
++    pub(super) fn guard_share(&self, k: usize) -> f32 {
++        let f = self.rules.form;
++        if f.guard <= 0.0 {
++            return 1.0;
++        }
++        let r = f.guard_r * self.s();
++        let s = &self.soldiers[k];
++        let n = self.soldiers.iter().enumerate().filter(|&(j, o)| j != k && o.alive && (o.x - s.x).hypot(o.y - s.y) <= r).count();
++        (1.0 - f.guard).max(0.0).powi(n as i32).max(f.guard_least)
++    }
++
++    /// Each bite `(k, hp)` this frame also lands, times `splash`, on
++    /// every other living soldier within `splash_r` (`FormRules::splash`).
++    /// The soldiers it kills fall as the bitten do.
++    pub(super) fn splash_bites(&mut self, bites: &[(usize, f32)]) {
++        let f = self.rules.form;
++        if f.splash <= 0.0 || bites.is_empty() {
++            return;
++        }
++        let r = f.splash_r * self.s();
++        let hits: Vec<(usize, f32)> = (0..self.soldiers.len())
++            .filter(|&j| self.soldiers[j].alive)
++            .filter_map(|j| {
++                let o = &self.soldiers[j];
++                let hp: f32 = bites
++                    .iter()
++                    .filter(|&&(k, _)| k != j && (self.soldiers[k].x - o.x).hypot(self.soldiers[k].y - o.y) <= r)
++                    .map(|&(_, b)| b * f.splash)
++                    .sum();
++                (hp > 0.0).then_some((j, hp))
++            })
++            .collect();
++        for (j, hp) in hits {
++            let s = &mut self.soldiers[j];
++            self.bitten_hp += hp.min(s.hp.max(0.0));
++            s.hp -= hp;
++            if s.hp <= 0.0 {
++                self.fell_bitten += u32::from(s.alive);
++                s.alive = false;
++                s.hp = 0.0;
++                s.carry = 0.0;
++            }
++        }
++    }
++}
+diff --git a/src/mould/larder_world/rules.rs b/src/mould/larder_world/rules.rs
+index 062d408f6..ed3bc09c4 100644
+--- a/src/mould/larder_world/rules.rs
++++ b/src/mould/larder_world/rules.rs
+@@ -559,6 +559,10 @@ pub struct Rules {
+     /// "whoever you are actively controlling is stronger"; 04:18Z: faster
+     /// fire and harder hits, seen in the bullets and the holes).
+     pub lead: super::LeadRules,
++    /// Formations in a fight (`formfight.rs`, 2026-12-03): line of
++    /// fire, a facing arc, shoulder to shoulder and splash; all off.
++    #[serde(default)]
++    pub form: super::FormRules,
+     /// The squad mode (`squads`, owner 2026-11-14 04:49Z: "a separate
+     /// mode for right now. Not erase the other game"): formations by
+     /// squad, the controlled squad's edge and bought
+@@ -1210,6 +1214,9 @@ impl Rules {
+ 
+     /// The rules that are one number each, by name (`set` and `get`).
+     fn float_mut(&mut self, name: &str) -> Option<&mut f32> {
++        if name.starts_with("form_") {
++            return self.form.field(name);
++        }
+         Some(match name {
+             "raid_first" => &mut self.raid.first,
+             "raid_first_sd" => &mut self.raid.first_sd,
+@@ -1619,6 +1626,7 @@ impl Default for Rules {
+             spray_reach: 7.0,
+             spray_share: 1.0,
+             lead: super::LeadRules::default(),
++            form: super::FormRules::default(),
+             squads: false,
+             fireway: true,
+             funnel: true,
+diff --git a/src/mould/larder_world/turn.rs b/src/mould/larder_world/turn.rs
+index 7d47be0bd..703402935 100644
+--- a/src/mould/larder_world/turn.rs
++++ b/src/mould/larder_world/turn.rs
+@@ -202,7 +202,10 @@ impl<W: World> Game<W> {
+                     // `RoundRules::blast_hurt`): fire on its own keeps them
+                     // off the squad where the shot really stops
+                     // (`RoundRules::blast_margin`, in `Rounds::fire`).
+-                    if (volley.is_some() || d <= reach + 4.0) && !self.shot_wait(k, q, t) {
++                    // Line of fire (`FormRules::block`, off by default): a
++                    // friend on the shot's line holds it, before the shot's
++                    // clock is touched.
++                    if (volley.is_some() || d <= reach + 4.0) && !self.shot_blocked(k, at) && !self.shot_wait(k, q, t) {
+                         // The squad's gun (`Game::gun`): its spread, and its
+                         // bullets a shot, each turned on its own (the
+                         // scattergun's fan; the standard rifle fires one).
+@@ -264,6 +267,13 @@ impl<W: World> Game<W> {
+                         // A worker fires at its full rate: it fired at half
+                         // while lookouts stood guard (`cover`, gone 11-21).
+                         self.shot_done(k, q, t);
++                        // The facing arc (`FormRules::arc`, off by default):
++                        // slower off the formation's front.
++                        let slow = self.arc_slow(k, (dx, dy));
++                        if slow > 1.0 {
++                            let wait = self.soldiers[k].ready.saturating_sub(t) as f32;
++                            self.soldiers[k].ready = t + (wait * slow).round() as u64;
++                        }
+                         shot = true;
+                         self.pay(Paid::Shots, r.price);
+                         self.spent += r.price;
+@@ -419,6 +429,8 @@ impl<W: World> Game<W> {
+         let mut felt = Vec::new();
+         self.last_takes.clear();
+         let sated = self.sated();
++        // Each soldier's bite this frame, for the splash (`FormRules::splash`).
++        let mut bites = Vec::new();
+         for (((u, k), c), ask) in out.units.iter().zip(&who).zip(&from).zip(&f.units) {
+             if let Some(c) = *c {
+                 self.taken[c] += u.took;
+@@ -438,6 +450,8 @@ impl<W: World> Game<W> {
+                     // Its read of the slime, near first (`Game::read_aim`).
+                     self.read_aim(k, u.touching, u.target, u.dense);
+                     let worth = c.map_or(1.0, |c| self.drain_worth(c));
++                    // Shoulder to shoulder (`FormRules::guard`, off by default).
++                    let guard = if u.touching > 0 { self.guard_share(k) } else { 1.0 };
+                     let s = &mut self.soldiers[k];
+                     s.heat = u.heat;
+                     s.carry += u.took / r.charge * worth;
+@@ -497,7 +511,8 @@ impl<W: World> Game<W> {
+                         }
+                         // Whole walkers: each bites `drain` at any mass, so walking into a thick body is very deadly (owner 11-12 22:22Z, #174).
+                         // Not while the last-stand heart is sated (`StandRules::sated`).
+-                        let bite = if sated { 0.0 } else { r.drain * u.touching as f32 * dt };
++                        let bite = if sated { 0.0 } else { r.drain * u.touching as f32 * dt * guard };
++                        bites.push((k, bite));
+                         self.bitten_hp += bite.min(s.hp.max(0.0));
+                         s.hp -= bite;
+                         if s.hp <= 0.0 {
+@@ -517,6 +532,7 @@ impl<W: World> Game<W> {
+                 }
+             }
+         }
++        self.splash_bites(&bites);
+         for (k, i) in empty {
+             self.after_dry(k, Some(i));
+         }
+diff --git a/src/mould/range_box.rs b/src/mould/range_box.rs
+index 5cfabf38e..97cc062dc 100644
+--- a/src/mould/range_box.rs
++++ b/src/mould/range_box.rs
+@@ -169,11 +169,15 @@ pub struct Spec {
+     /// plays planet 1's; from a run's shop, the next planet's.
+     pub curve: f32,
+     pub seed: u64,
++    /// A rock wall across the box at the landing's line with a gap this
++    /// many dish cells wide in its middle (0: none). The formation review
++    /// (2026-12-03): a line whose ends rest on rock can't be wrapped round.
++    pub gap: f32,
+ }
+ 
+ impl Default for Spec {
+     fn default() -> Spec {
+-        Spec { tier: Tier::Drifter, preset: Preset::Lump, dist: FAR, ground: Ground::Meadow, squad: SQUAD, walk: true, dummy: false, curve: 1.0, seed: 1 }
++        Spec { tier: Tier::Drifter, preset: Preset::Lump, dist: FAR, ground: Ground::Meadow, squad: SQUAD, walk: true, dummy: false, curve: 1.0, seed: 1, gap: 0.0 }
+     }
+ }
+ 
+@@ -208,12 +212,14 @@ impl Spec {
+                 spec.squad = n.parse().map_err(|_| format!("box={s}: squadN, N soldiers"))?;
+             } else if let Some(n) = lw.strip_prefix("planet") {
+                 spec.curve = n.parse::<f32>().map_err(|_| format!("box={s}: planetN, 1 to 8"))?.clamp(1.0, 8.0);
++            } else if let Some(n) = lw.strip_prefix("gap") {
++                spec.gap = n.parse::<f32>().map_err(|_| format!("box={s}: gapN, a wall with an N-cell gap"))?.clamp(0.0, H);
+             } else if let Some(n) = lw.strip_prefix("seed") {
+                 spec.seed = n.parse().map_err(|_| format!("box={s}: seedN"))?;
+             } else if let Ok(d) = w.parse::<f32>() {
+                 spec.dist = d.clamp(4.0, FAR);
+             } else {
+-                return Err(format!("box={s}: {w} is no preset (lump, charge, mesh, cord), slime, ground (meadow, barren, wet), distance, squadN, dummy, stand, planetN or seedN"));
++                return Err(format!("box={s}: {w} is no preset (lump, charge, mesh, cord), slime, ground (meadow, barren, wet), distance, squadN, dummy, stand, planetN, gapN or seedN"));
+             }
+         }
+         Ok(spec)
+@@ -221,7 +227,7 @@ impl Spec {
+ 
+     /// The words `parse` reads back.
+     pub fn words(&self) -> String {
+-        format!("{},{},{},{:.0},squad{}{}{},planet{},seed{}", self.preset.name().to_ascii_lowercase(), self.tier.name(), self.ground.name().to_ascii_lowercase(), self.dist, self.squad, if self.dummy { ",dummy" } else { "" }, if self.walk { "" } else { ",stand" }, self.curve, self.seed)
++        format!("{},{},{},{:.0},squad{}{}{},planet{},seed{}", self.preset.name().to_ascii_lowercase(), self.tier.name(), self.ground.name().to_ascii_lowercase(), self.dist, self.squad, if self.dummy { ",dummy" } else { "" }, if self.walk { "" } else { ",stand" }, self.curve, self.seed) + &if self.gap > 0.0 { format!(",gap{:.0}", self.gap) } else { String::new() }
+     }
+ 
+     /// The squad's landing, dish cells.
+@@ -268,7 +274,8 @@ pub fn map(spec: &Spec) -> Map {
+     let ground: Vec<u8> = (0..w * h)
+         .map(|i| {
+             let (x, y) = ((i % w) as f32, (i / w) as f32);
+-            if x < wall || y < wall || x >= w as f32 - wall || y >= h as f32 - wall {
++            let cross = spec.gap > 0.0 && (x - spec.landing().0 * s).abs() < s && (y - h as f32 / 2.0).abs() > spec.gap * s / 2.0;
++            if cross || x < wall || y < wall || x >= w as f32 - wall || y >= h as f32 - wall {
+                 G_ROCK
+             } else {
+                 0
+@@ -380,7 +387,7 @@ mod tests {
+ 
+     #[test]
+     fn a_spec_reads_back_from_its_words() {
+-        let spec = Spec { tier: Tier::Sporer, preset: Preset::Cord, dist: 35.0, ground: Ground::Wet, squad: 6, walk: false, dummy: true, curve: 3.0, seed: 9 };
++        let spec = Spec { tier: Tier::Sporer, preset: Preset::Cord, dist: 35.0, ground: Ground::Wet, squad: 6, walk: false, dummy: true, curve: 3.0, seed: 9, gap: 0.0 };
+         assert_eq!(Spec::parse(&spec.words()), Ok(spec));
+         assert_eq!(Spec::parse(&Spec::default().words()), Ok(Spec::default()));
+         assert_eq!(Spec::parse("charge"), Ok(Spec { preset: Preset::Charge, ..Spec::default() }));
