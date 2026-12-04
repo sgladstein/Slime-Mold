@@ -263,11 +263,11 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     ("set:twist_angle", "the dropped wind twist's direction, read only with set=twist=2"),
     // The energy shield (12-03, `larder_world::shields`): its level is 0
     // until the player buys it (the shop's `shield`, `Run::upgrades`); its
-    // look 0 is Lattice, the others a choice Shift+Space makes in play; a
+    // look 1 is Film (the owner's pick), the others a choice Shift+Space makes in play; a
     // bubble raised on its own by touch or by the clock is the bots' and
     // films' stand-in for Space.
     ("set:shield_lv", "0 until the player buys the Energy shield in the shop"),
-    ("set:shield_look", "the shield's look, 0 Lattice; Shift+Space picks another in play"),
+    ("set:shield_look", "the shield's look, 1 Film by default; Shift+Space picks another in play"),
     ("set:shield_auto", FILM),
     ("set:shield_at", FILM),
     ("set:shield_every", FILM),

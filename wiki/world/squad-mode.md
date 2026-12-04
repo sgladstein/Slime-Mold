@@ -88,7 +88,7 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   owner's rulings that evening). Bought in the shop's Squad tab
   (Energy shield, 150 a level, four levels), Space raises a bubble round
   the commanded squad (and its link); Shift+Space tries its four looks
-  (Lattice, Film, Arc fence, Motes: [page](https://claude.ai/artifact/LPrxx3FgrJXHTxnoXvZqxd),
+  (Film the default, his pick 12-04; Lattice, Arc fence, Motes: [page](https://claude.ai/artifact/LPrxx3FgrJXHTxnoXvZqxd),
   `Reports/shield-looks-2026-12-03/`). The bubble is a field, not a ring:
   a soft bump `(1 - d²/R²)²` round each soldier, the bubble where they sum
   over 0.3, holes filled, cut at rock, shaped again every step. `R` grows
@@ -97,7 +97,11 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   one a soldier. The GPU engine holds the rule (no CPU twin): a walker may
   not step or fly into a bubble from outside; each blocked step is a press
   on its charge (6,000 at level 1, x1.6 a level) and lights the skin there;
-  its outer 2.5 cells push walkers out, so a rising or moving bubble plows.
+  a walker in its outer 2.5 cells is set down just past its skin whatever
+  the crowd there (12-04, the owner: slime may not cross its border once it
+  is up; before, the band only turned walkers out and a crowd kept them in,
+  so a moving bubble ran over slime: [count and clips](../../Reports/shield-push-2026-12-04/README.md)),
+  so a rising or moving bubble plows.
   Up 6 s (+2 a level) or till spent (it bursts, and cools half again
   longer), then 30 s to recharge (-4 a level). In the filmed planet 2 fight
   the slime pressed up to 84 times a step and spent 4,000 in 6 s. Cost: the
@@ -572,7 +576,6 @@ Income and crystals: [economy](economy.md). Guns: [guns](guns.md).
 
 ## Open
 
-- The shield's look (four built, Lattice the default till his pick).
 - A call-in delay for bought soldiers.
 - Formation fight rules: build line of fire and shoulder to shoulder on by default with the bite retuned? Card to the owner 2026-12-04 ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
 
