@@ -1,0 +1,16 @@
+# storm1 (the bot thread, 12-04): when the siege of the origin starts, on
+# steps 5-6 (scripts/pc-curve.ps1 -ArmFile; research/drills/curve_tune.py
+# ROWS FILE 5-6). Scott's 12-04 pick: the bot aims at winning steps 5-6.
+# In ahead2 (6aa53217, capped at 600 s, 64 games) the wins came when the
+# origin fell, and most games still open at 600 s had 34-87 soldiers
+# beside an origin at its most (5 4 fair: 87 soldiers, slime 0.20 of its
+# landing, origin 1,103 of 1,103), while four origins fell at 567-592 s,
+# just after the clock's storm (clock=480) began. So: storm sooner.
+# storm: the slime at this share of the landing and 40 soldiers;
+# army: this many soldiers, whatever the slime; clock: this second and 40.
+# base storm=0.5,army=0,clock=480
+c300 clock=300
+c360 clock=360
+a40 army=40
+a60 army=60
+s8 storm=0.8

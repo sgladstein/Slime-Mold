@@ -506,6 +506,16 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   the squad. e871c8d3's capped curve (12-01) won 10 of 12 on steps 7-8.
   Put to Scott as a card 12-04 00:10Z: ease steps 7-8 (recommended),
   a deeper look-ahead over moves and buys, or aim the bot at steps 5-6.
+- **Steps 5-6 next** (Scott's card 12-04 01:44Z: steps 7-8 stay the
+  wall for now; the bot aims at winning steps 5-6). ahead2 (6aa53217,
+  curve-6aa53217-ahead2.txt, logs obs/6aa53217-ahead2/games/, seeds 1-6,
+  32 paired cells): the look-ahead won 7, main 5 (3 against 1); wiped 7
+  against 14 (8 cells against 1, sign p 0.04); lived longer in 16 cells,
+  shorter in 7. Its wins, and main's, come when the origin falls; most
+  open games at 600 s hold 34-87 soldiers beside an origin at its most,
+  and four origins fell at 567-592 s, just after `clock=480`'s storm.
+  So `research/drills/storm1-arms.txt` (clock 300/360, army 40/60,
+  storm 0.8) plays next on steps 5-6, after macro2 (macro1's sets there).
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
