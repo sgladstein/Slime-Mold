@@ -67,12 +67,16 @@ table{border-collapse:collapse;width:100%;max-width:820px}td,th{text-align:left;
 <p class="note">Tried and dropped: a dark seam round every leaf cluster, which read as a turtle shell, and leaf clusters on palm fronds, which turned them to cauliflower.</p>
 </div></section>
 <section class="band"><div class="wrap">
+<h2>After team A's review</h2>
+<p class="note">Team A reviewed this page hard, and these changes are in the pictures above: leaves on two scales (branch lumps, then clusters, since one size read as bubble wrap), each tree with its own leaf size, clusters only from about 5 pixels (they speckled at zoom 6), the sun side warm in value and not lime, fir boughs each lit on one flank and shaded on the other, and clumps shading clumps only once a clump is 10 to 18 pixels across.</p>
+</div></section>
+<section class="band"><div class="wrap">
 <h2>Cost and limits</h2>
 <table class="stack"><tr><th>Item</th><th>Note</th></tr>
 <tr><td>Rules and placement</td><td>Unchanged: trunks, canopy cover, slime eating trees and where trees stand are all today's. The shader only reads the tree word.</td></tr>
-<tr><td>Per crown pixel</td><td>Up to two leaf-cluster lookups (9 hashes each) and one pass over the crown's clumps (up to 16 short tests). Per shadow pixel near a crown, one lookup. Per jungle-floor pixel at zoom 5 or more, one lookup.</td></tr>
+<tr><td>Per crown pixel</td><td>Up to two leaf-cluster lookups (9 hashes each), and from zoom 3-4 one pass over the crown's clumps (at most 16 short tests, once per pixel, after the clump loop). Per shadow pixel near a crown, one lookup. Per jungle-floor pixel at zoom 5 or more, one lookup.</td></tr>
 <tr><td>GTX 1070</td><td>Not timed yet. Estimated at a few tenths of a millisecond at 4K, below the 3.7 ms that #1170's trees cost. A 1070 timing comes next.</td></tr>
-<tr><td>Not covered here</td><td>Placement (team A and team B), and the highland firs and lichen rosettes, which only got the light.</td></tr>
+<tr><td>Not covered here</td><td>Placement (team A and team B), and the highland lichen rosettes.</td></tr>
 </table>
 <p class="note">Branch <code>claude/project-thread-lvh3es</code>. Nothing merges until Scott picks.</p>
 </div></section>
