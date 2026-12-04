@@ -1914,6 +1914,8 @@ pub(super) fn step_notes(g: &Game<GpuWorld>, blooks: &mut Vec<BuildingLook>, loo
     // Falling stars that landed this half second: their blast discs (fine
     // cells, `StarRules::kill_r`), which hurt the soldiers in them.
     let star_r = g.rules.star.kill_r * sc;
+    // A step's length, game seconds (a heal's rate, `Look::mend`).
+    let step = g.rules.frame_ticks as f32 / g.rules.tps.max(1) as f32;
     let stars: Vec<((f32, f32), f32)> = g.starfall.live.iter().filter(|d| d.down && d.kind == slime_mould::mould::larder_world::DropKind::Ore && d.lands <= now && d.lands + recent >= now).map(|d| (d.at, star_r)).collect();
     for (l, s) in looks.iter_mut().zip(&g.soldiers) {
         if s.alive && l.carry > 0.0 && s.carry < l.carry * 0.5 {
@@ -1958,6 +1960,20 @@ pub(super) fn step_notes(g: &Game<GpuWorld>, blooks: &mut Vec<BuildingLook>, loo
                 // mould in its sight), else from the mould's core.
                 let from = s.aim.unwrap_or(g.core);
                 l.bite = (from.1 - s.y).atan2(from.0 - s.x);
+            }
+        }
+        // Healing (`Look::mend`): the health gained this step, as a rate,
+        // and a mote for each `MOTE_HP` of it.
+        if s.alive && s.hp > l.hp + 1e-3 {
+            let gained = s.hp - l.hp;
+            l.mend = l.mend.max(gained / step);
+            l.mote_hp += gained;
+            while l.mote_hp >= MOTE_HP {
+                l.mote_hp -= MOTE_HP;
+                if let Some(m) = l.motes.iter_mut().find(|m| **m >= MOTE_LIFE) {
+                    *m = 0.0;
+                    l.mote_seed = l.mote_seed.wrapping_add(1);
+                }
             }
         }
         (l.hp, l.carry) = (s.hp, s.carry);

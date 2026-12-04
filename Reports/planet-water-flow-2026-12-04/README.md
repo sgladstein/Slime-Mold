@@ -47,8 +47,7 @@ https://claude.ai/artifact/XcgnoRWYCx5K7GLP4F4Jes (`page/`).
   where it runs). Kept the value order: deep water stays darkest.
 - **Drawn, not simulated**: the current bends the 11-09 "no drawn-only
   effects" ruling at Scott's ask.
-- Cost: lavapipe shows none it can time; the 1070's at 4K comes through
-  Engine and tools (base and prep), added here when measured.
+- Cost: see *The 1070's cost* below.
 
 Clips (lavapipe, same game each side, idle squad, 2-6 s at 1/15 s):
 `page/{before,after}-{river-z6,river-z12,fen-z6}.mp4`; scripts in `raw/`
@@ -88,5 +87,24 @@ halves of world cells, then 512 waders). Buffer: 8 bytes a world cell
 
 Clips (planet 4 seed 1, `hand=rush`, the squad followed, 9.5-13.5 s):
 `page/wake-z6.mp4`, `page/wake-z12.mp4`, and the same with the ripples'
-light at 0, `page/wakeoff-*.mp4`. Cost: the 1070 at 4K to follow
-(Engine and tools).
+light at 0, `page/wakeoff-*.mp4`.
+
+## The 1070's cost (Engine and tools, 12-04 17:31Z)
+
+4K, detail 50, 5 interleaved rounds, each merge against its own parent, the
+same game both sides; raw output in the curve-out repo, commit 6ace0f70,
+`reports/2026-12-04/perf-1070-rivers-1169-1173/`. Base pass min-max within
+about 0.03 ms.
+
+| Change | View | Frame | Base | Prep | Ripple |
+|---|---|---|---|---|---|
+| #1169 rivers | valley z6 (340,190) | +0.03 | +0.028 | 0 | |
+| #1169 rivers | valley z12 | +0.04 | +0.044 | 0 | |
+| #1169 rivers | wading (rush, squad,6) | +0.04 | +0.031 | 0 | |
+| #1173 + #1176 wakes | valley z6 | +0.03 | +0.013 | 0 | 0.014 |
+| #1173 + #1176 wakes | valley z12 | +0.05 | +0.039 | 0 | 0.007 |
+| #1173 + #1176 wakes | wading | +0.05 | +0.013 | 0 | 0.014 |
+
+The wade pass alone: 0.003 ms with soldiers in the water (a 10 s probe).
+Both together: under 0.1 ms a frame at 4K, nothing else moved by 0.1 ms.
+

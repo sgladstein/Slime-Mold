@@ -236,7 +236,7 @@ impl<W: World> Game<W> {
         } else {
             1.0 - bd.hp / bd.max_hp.max(1.0)
         };
-        (bd.touching == 0 && !self.held(b)).then(|| share * self.repair_secs(b))
+        (!self.repair_held(b)).then(|| share * self.repair_secs(b))
     }
 
     /// Building `b` was told to repair itself and is not whole yet.
@@ -253,7 +253,14 @@ impl<W: World> Game<W> {
     }
 
     /// **Tell building `b` to repair itself, or stop** (`Cmd::Repair`).
-    /// Only a standing hurt one starts (a wall's wear is read first).
+    /// Only a standing hurt one starts (a wall's wear is read first), but
+    /// slime at it no longer refuses the order (owner 2026-12-04 16:32Z:
+    /// "I have to keep going back over and over to hope that slime isn't
+    /// close enough and I can click the button"; 17:31Z: "a repair
+    /// button"): the work waits for the calm (`repair_held`) and starts by
+    /// itself, and ends once whole, as Command & Conquer's wrench does. A
+    /// "keep mended" order that stayed on after whole was built and
+    /// dropped the same day for this plain button.
     pub(super) fn set_repair(&mut self, b: usize, on: bool) -> bool {
         if !self.buildings.get(b).is_some_and(|bd| bd.up()) {
             return false;
@@ -269,6 +276,12 @@ impl<W: World> Game<W> {
         }
         self.fixing[b] = on;
         true
+    }
+
+    /// Building `b`'s repair waits: `held`, or slime touching it, unless the Experiments row
+    /// `repair_near` lets it go on with slime at it (2026-12-04).
+    pub fn repair_held(&self, b: usize) -> bool {
+        !self.rules.build.repair_near && (self.held(b) || self.buildings.get(b).is_some_and(|bd| bd.touching > 0))
     }
 
     /// Every building told to repair mends `dt` of its pace (`mend`), and
@@ -372,7 +385,7 @@ impl<W: World> Game<W> {
         if matches!(bd.kind, Kind::Wall { .. }) {
             return self.mend_wall_turn(b, dt);
         }
-        if bd.touching > 0 || self.held(b) {
+        if self.repair_held(b) {
             return;
         }
         let secs = self.repair_secs(b);
@@ -399,7 +412,7 @@ impl<W: World> Game<W> {
     /// evicts walkers there). Paid at its price's share as it lands.
     fn mend_wall_turn(&mut self, b: usize, dt: f32) {
         let (need, whole, placed) = self.wall_need(b);
-        if whole <= 0.0 || placed <= 0.0 || self.held(b) {
+        if whole <= 0.0 || placed <= 0.0 || need <= 0.0 || self.repair_held(b) {
             return;
         }
         if self.mending.len() <= b {
@@ -413,7 +426,7 @@ impl<W: World> Game<W> {
         // A fresh read first: worn since the last, the slime is at it, and
         // the work waits (owner 17:35Z).
         self.wall_check(b);
-        if self.held(b) {
+        if self.repair_held(b) {
             self.mending[b] = 0.0;
             return;
         }
