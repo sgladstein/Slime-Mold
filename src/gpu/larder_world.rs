@@ -2264,7 +2264,9 @@ mod tests {
     /// game of the same rules (11-24: with the sort on, the set walkers of
     /// `the_set_cells_come_with_the_step` came after 90 s, not 45).
     fn twin_settings(seed: u64, scale: usize, walkers: usize) -> Settings {
-        Settings { sort: None, ..race_settings(seed, scale, walkers) }
+        // The slime's way downhill (`downhill`, 12-04) is the GPU's alone
+        // (no CPU twin), and a generated planet has height.
+        Settings { sort: None, downhill: 0.0, downhill_pace: 0.0, ..race_settings(seed, scale, walkers) }
     }
 
     /// **The slots sorted by place** (`sort.rs`, 11-24): after the GPU's
