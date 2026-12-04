@@ -1,0 +1,93 @@
+﻿# perf-1070 planet light, PR #1158: base 9773d99b9 (merge-base) vs PR f496a5953; bench=20 mode=squads screen=3840x2004 centre=squad,6 passes=8 viewpasses=30; 3 runs per build per planet, interleaved, solo under holds; medians of 3 (ms)
+
+== run=1:11 hand=idle
+frame-line frame p50         base     16.83 pr     15.01 diff     -1.82
+frame-line step p50          base      0.52 pr      0.51 diff     -0.01
+frame-line prepare p50       base      0.55 pr      0.54 diff     -0.01
+frame-line record p50        base      0.15 pr      0.15 diff         0
+frame-line GPU tail p50      base     15.62 pr     13.79 diff     -1.83
+view total                   base    13.827 pr    11.878 diff    -1.949
+view base                    base     9.625 pr     7.091 diff    -2.534
+view marks                   base     0.059 pr     0.059 diff         0
+view compose                 base     0.664 pr     0.655 diff    -0.009
+view specks                  base     0.092 pr     0.092 diff         0
+view prep                    base      3.38 pr     3.978 diff     0.598
+view drain                   base     0.005 pr     0.005 diff         0
+step-passes total            base     3.172 pr     3.193 diff     0.021
+pass smell                   base      0.01 pr      0.01 diff         0
+pass sense                   base     0.797 pr     0.801 diff     0.004
+pass walk                    base     0.128 pr     0.128 diff         0
+pass walls                   base     0.034 pr     0.034 diff         0
+pass fate                    base     0.071 pr     0.071 diff         0
+pass fly                     base     0.047 pr     0.047 diff         0
+pass alight                  base     0.024 pr     0.024 diff         0
+pass eat                     base     0.012 pr     0.012 diff         0
+pass pilesum                 base     0.042 pr     0.042 diff         0
+pass flow                    base     0.006 pr     0.006 diff         0
+pass ngesum                  base     0.133 pr     0.135 diff     0.002
+pass nspread                 base     0.111 pr     0.111 diff         0
+pass nab                     base     0.113 pr     0.112 diff    -0.001
+pass nhgainr                 base     0.258 pr     0.261 diff     0.003
+pass life                    base     0.123 pr     0.125 diff     0.002
+pass capclear                base     0.004 pr     0.004 diff         0
+pass capcount                base     0.035 pr     0.036 diff     0.001
+pass breed                   base     0.059 pr     0.059 diff         0
+pass born                    base     0.026 pr     0.026 diff         0
+pass trail                   base     0.511 pr     0.535 diff     0.024
+pass scent                   base     0.302 pr     0.299 diff    -0.003
+pass plant                   base     0.117 pr     0.116 diff    -0.001
+pass pcopy                   base     0.049 pr      0.05 diff     0.001
+pass units                   base     0.017 pr     0.017 diff         0
+pass harvest                 base     0.004 pr     0.004 diff         0
+pass draw                    base     0.137 pr     0.132 diff    -0.005
+pass shots                   base         0 pr         0 diff         0
+pass strike                  base         0 pr         0 diff         0
+pass cut                     base         0 pr         0 diff         0
+pass shout                   base         0 pr         0 diff         0
+frames with a step           base       300 pr       300 diff         0
+
+== run=11:10 hand=idle
+frame-line frame p50         base     16.77 pr      15.3 diff     -1.47
+frame-line step p50          base      0.49 pr      0.49 diff         0
+frame-line prepare p50       base      0.56 pr      0.57 diff      0.01
+frame-line record p50        base      0.14 pr      0.15 diff      0.01
+frame-line GPU tail p50      base     15.23 pr     14.07 diff     -1.16
+view total                   base    11.103 pr    11.855 diff     0.752
+view base                    base     6.739 pr     7.102 diff     0.363
+view marks                   base     0.056 pr     0.056 diff         0
+view compose                 base     0.658 pr     0.654 diff    -0.004
+view specks                  base     0.096 pr     0.097 diff     0.001
+view prep                    base     3.549 pr     3.943 diff     0.394
+view drain                   base     0.004 pr     0.004 diff         0
+step-passes total            base     3.228 pr     3.254 diff     0.026
+pass smell                   base     0.016 pr     0.016 diff         0
+pass sense                   base     0.751 pr     0.753 diff     0.002
+pass walk                    base     0.148 pr     0.147 diff    -0.001
+pass walls                   base     0.033 pr     0.033 diff         0
+pass fate                    base     0.076 pr     0.076 diff         0
+pass fly                     base     0.047 pr     0.047 diff         0
+pass alight                  base     0.027 pr     0.027 diff         0
+pass eat                     base     0.011 pr      0.01 diff    -0.001
+pass pilesum                 base     0.037 pr     0.036 diff    -0.001
+pass flow                    base     0.006 pr     0.006 diff         0
+pass ngesum                  base     0.139 pr     0.141 diff     0.002
+pass nspread                 base     0.116 pr     0.116 diff         0
+pass nab                     base     0.118 pr     0.118 diff         0
+pass nhgainr                 base     0.256 pr     0.256 diff         0
+pass life                    base     0.134 pr     0.133 diff    -0.001
+pass capclear                base     0.004 pr     0.004 diff         0
+pass capcount                base     0.037 pr     0.038 diff     0.001
+pass breed                   base     0.062 pr     0.061 diff    -0.001
+pass born                    base     0.028 pr     0.029 diff     0.001
+pass trail                   base     0.544 pr     0.571 diff     0.027
+pass scent                   base     0.308 pr     0.305 diff    -0.003
+pass plant                   base     0.121 pr     0.121 diff         0
+pass pcopy                   base      0.05 pr      0.05 diff         0
+pass units                   base     0.017 pr     0.017 diff         0
+pass harvest                 base     0.004 pr     0.004 diff         0
+pass draw                    base     0.136 pr     0.134 diff    -0.002
+pass shots                   base         0 pr         0 diff         0
+pass strike                  base         0 pr         0 diff         0
+pass cut                     base         0 pr         0 diff         0
+pass shout                   base         0 pr         0 diff         0
+frames with a step           base       300 pr       300 diff         0
