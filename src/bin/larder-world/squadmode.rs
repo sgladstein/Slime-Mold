@@ -668,14 +668,21 @@ impl App {
             return true;
         }
         // Heal from wherever the card is (it sits on the Formation page).
-        // Shift+L tries the healing's next look (12-04, for the owner to
-        // pick in play; `HealRules::look`): glow, threads, motes.
-        if code == HEAL_KEY && self.shift {
+        // Shift+L tries the healing thread's next style, Ctrl+L the motes'
+        // (12-04, the owner's five of each to pick from in play;
+        // `HealRules::{thread, mote}`).
+        if code == HEAL_KEY && (self.shift || self.ctrl) {
+            let shift = self.shift;
             if let Some(g) = self.game.as_mut() {
-                let l = (g.rules.heal.look + 1) % 4;
-                g.rules.heal.look = l;
-                let name = ["Glow", "Threads", "Motes", "Threads and motes"][l as usize];
-                self.hud.alert(&format!("Healing look: {name} (Shift+L for the next)"), None, theme::TEXT);
+                let h = &mut g.rules.heal;
+                let text = if shift {
+                    h.thread = (h.thread + 1) % 5;
+                    format!("Healing thread: {} (Shift+L for the next)", ["Strand", "Vines", "Sap", "Arc", "Vein"][h.thread as usize])
+                } else {
+                    h.mote = (h.mote + 1) % 5;
+                    format!("Healing motes: {} (Ctrl+L for the next)", ["Sparks", "Fireflies", "Bubbles", "Seeds", "Spiral"][h.mote as usize])
+                };
+                self.hud.alert(&text, None, theme::TEXT);
             }
             return true;
         }

@@ -50,3 +50,21 @@ eases up (fast off the body, slowing as it fades) on its own sine sway, with
 its own size and tint and a tail along its path; `MOTE_LIFE` 1.1 s (was 0.9).
 Rejected: the first cut's straight rods, evenly spaced beads and vertical
 dashes. Clips: `picked-zoom12.mp4`, `picked-zoom6.mp4`, `picked-still.jpg`.
+
+## Five threads and five motes (12-04 18:01Z)
+
+"Keep working on it. Give me 5 options for the thread and 5 options for the
+motes". `HealRules::{thread, mote}` (`set=heal_thread=N`, `set=heal_mote=N`;
+Shift+L and Ctrl+L in play, replacing Shift+L's cycle of the looks, which
+stays on `set=heal_look=N`). Threads: 0 Strand (the pick above), 1 Vines
+(two strands twisting round each other, a glint on each), 2 Sap (no line,
+droplets drawn out of the crystal, slow and crowded at the rim, speeding and
+spacing out), 3 Arc (jagged, re-formed 12 times a second, a fainter fork),
+4 Vein (thick at the crystal, thin at the soldier, swellings squeezing along;
+32 pieces, as 16 read as a chain of beads). Motes: 0 Sparks, 1 Fireflies
+(wandering, blinking), 2 Bubbles (wobble up, swell, pop), 3 Seeds (drift out
+and up, tumbling), 4 Spiral (a helix round the soldier). `MOTE_HP` 3 (was 5)
+and six at once a soldier (was four): at 5 a squad healing fast showed about
+two sparks a soldier, too few to tell the styles apart. Clips `thread0-4.mp4`
+(look 1, no motes) and `mote0-4.mp4` (look 2, no threads), zoom 12, game
+seconds 10.5 to 14.4.

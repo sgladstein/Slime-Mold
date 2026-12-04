@@ -987,7 +987,7 @@ struct Look {
     /// none) and the motes it has given off, which place each one.
     mend: f32,
     mote_hp: f32,
-    motes: [f32; 4],
+    motes: [f32; 6],
     mote_seed: u32,
 }
 
@@ -995,7 +995,7 @@ struct Look {
 /// (seconds, the e-folding time), the health each mote stands for, and how
 /// long a mote rises (`Look::motes`).
 const MEND_FADE: f32 = 0.3;
-const MOTE_HP: f32 = 5.0;
+const MOTE_HP: f32 = 3.0;
 const MOTE_LIFE: f32 = 1.1;
 
 /// What took a soldier's health (Direction 11-24, Look A: "make each kind
@@ -1021,7 +1021,7 @@ const KNOCK: f32 = 0.3;
 
 impl Look {
     fn new(s: &slime_mould::mould::larder_world::Soldier) -> Look {
-        Look { facing: -std::f32::consts::FRAC_PI_2, turn_to: -std::f32::consts::FRAC_PI_2, flash: 0.0, take: 0.0, at: (s.x, s.y), alive: s.alive, hp: s.hp, carry: s.carry, hurt: 0.0, flinch: 0.0, bite: 0.0, hit: 0.0, kick: 0.0, cast: 0, shots: 0, fallen: if s.alive { 0.0 } else { POOL_GROW }, cause: Hurt::Bite, chip: 0.0, chip_left: 0.0, knock: 0.0, knock_dir: 0.0, mend: 0.0, mote_hp: 0.0, motes: [MOTE_LIFE; 4], mote_seed: 0 }
+        Look { facing: -std::f32::consts::FRAC_PI_2, turn_to: -std::f32::consts::FRAC_PI_2, flash: 0.0, take: 0.0, at: (s.x, s.y), alive: s.alive, hp: s.hp, carry: s.carry, hurt: 0.0, flinch: 0.0, bite: 0.0, hit: 0.0, kick: 0.0, cast: 0, shots: 0, fallen: if s.alive { 0.0 } else { POOL_GROW }, cause: Hurt::Bite, chip: 0.0, chip_left: 0.0, knock: 0.0, knock_dir: 0.0, mend: 0.0, mote_hp: 0.0, motes: [MOTE_LIFE; 6], mote_seed: 0 }
     }
 }
 

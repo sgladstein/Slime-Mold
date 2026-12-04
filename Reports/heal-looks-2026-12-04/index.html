@@ -38,16 +38,80 @@ dd{margin:0}
 .notes b{color:var(--ink)}
 kbd{font:600 13px Inter,sans-serif;background:#2a231c;border:1px solid var(--edge);border-radius:5px;padding:1px 6px;color:var(--ink)}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.five{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+.five video{display:block;width:100%;aspect-ratio:660/470;background:#000}
+.five .body p{font-size:15px}
+.num{font:700 15px Saira,Inter,sans-serif;color:var(--bg);background:var(--mint);border-radius:6px;padding:0 7px}
+.thr .num{background:var(--cyan)}
+section h2.sec{font-size:30px;margin:0 0 4px}
+section .lead{margin-bottom:14px}
 .pick{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
 @media(max-width:900px){.pick{display:flex}}
 </style>
 
 <div class="band"><div class="wrap">
-  <h1>Three ways to show healing</h1>
-  <p class="lead">Filmed in the game (planet 1, 32 soldiers at 40% health told to <b>Heal</b>, packing round the crystal). Each clip is 4 real seconds while health climbs from about 30 to 50 of 70. Every look is lit by the health each soldier is <b>really gaining</b>: it fades within a third of a second when healing stops, and it is fainter when healing slowly away from a crystal.</p>
-  <p class="lead">All looks are in the build: your pick (top) is on by default and <kbd>Shift</kbd>+<kbd>L</kbd> switches between them in play. In every look the health bar shows while healing and its growing edge glows mint.</p>
+  <h1>Healing: five threads, five motes</h1>
+  <p class="lead">Filmed in the game: planet 1, 32 soldiers at 40% health healing round a crystal, 4 real seconds at zoom 12. Threads are shown with no motes and motes with no threads, so each reads on its own; in play they go together (motes for all healing, a thread only while healing fast by a held crystal).</p>
+  <p class="lead">Try them in play: <kbd>Shift</kbd>+<kbd>L</kbd> for the next thread, <kbd>Ctrl</kbd>+<kbd>L</kbd> for the next motes. Motes now come one for every 3 health (was 5), so there are more of them.</p>
 </div></div>
 
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Threads</h2>
+  <p class="lead">From the held crystal's rim to each soldier healing fast, as bright and quick as the healing.</p>
+  <div class="five">
+  <article class="card thr">
+    <video src="thread0.mp4" poster="thread0.jpg" autoplay loop muted playsinline></video>
+    <div class="body"><div class="head"><span class="num">1</span><h2>Strand</h2></div><p>Today's default. One thread that bows and sways slowly, shimmering in toward the soldier, with three beads at their own speeds.</p></div>
+  </article>
+  <article class="card thr">
+    <video src="thread1.mp4" poster="thread1.jpg" autoplay loop muted playsinline></video>
+    <div class="body"><div class="head"><span class="num">2</span><h2>Vines</h2></div><p>Two thin green-cyan strands twisting round each other like a vine, with a glint creeping along each. Slow and calm.</p></div>
+  </article>
+  <article class="card thr">
+    <video src="thread2.mp4" poster="thread2.jpg" autoplay loop muted playsinline></video>
+    <div class="body"><div class="head"><span class="num">3</span><h2>Sap</h2></div><p>No line at all: a stream of droplets drawn out of the crystal, crowded and slow at the rim, speeding up and spacing out as they reach the soldier.</p></div>
+  </article>
+  <article class="card thr">
+    <video src="thread3.mp4" poster="thread3.jpg" autoplay loop muted playsinline></video>
+    <div class="body"><div class="head"><span class="num">4</span><h2>Arc</h2></div><p>Crackling energy, jagged and re-forming a dozen times a second, with a fainter fork beside it. The least organic, the most electric.</p></div>
+  </article>
+  <article class="card thr">
+    <video src="thread4.mp4" poster="thread4.jpg" autoplay loop muted playsinline></video>
+    <div class="body"><div class="head"><span class="num">5</span><h2>Vein</h2></div><p>A tube thick at the crystal and thin at the soldier, with swellings squeezing along it like food down the slime's own tubes.</p></div>
+  </article>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 class="sec">Motes</h2>
+  <p class="lead">One for every 3 health a soldier gains, by a crystal or anywhere else.</p>
+  <div class="five">
+  <article class="card ">
+    <video src="mote0.mp4" poster="mote0.jpg" autoplay loop muted playsinline></video>
+    <div class="body"><div class="head"><span class="num">1</span><h2>Sparks</h2></div><p>Today's default. Mint sparks ease up off the body on a gentle sway, each its own size and shade.</p></div>
+  </article>
+  <article class="card ">
+    <video src="mote1.mp4" poster="mote1.jpg" autoplay loop muted playsinline></video>
+    <div class="body"><div class="head"><span class="num">2</span><h2>Fireflies</h2></div><p>Soft yellow-green glows that wander round the soldier as they climb slowly, blinking.</p></div>
+  </article>
+  <article class="card ">
+    <video src="mote2.mp4" poster="mote2.jpg" autoplay loop muted playsinline></video>
+    <div class="body"><div class="head"><span class="num">3</span><h2>Bubbles</h2></div><p>Round motes that wobble up, swell as they rise and pop bright at the top.</p></div>
+  </article>
+  <article class="card ">
+    <video src="mote3.mp4" poster="mote3.jpg" autoplay loop muted playsinline></video>
+    <div class="body"><div class="head"><span class="num">4</span><h2>Seeds</h2></div><p>Pale seeds drifting out and up like windblown spores, tumbling as they go.</p></div>
+  </article>
+  <article class="card ">
+    <video src="mote4.mp4" poster="mote4.jpg" autoplay loop muted playsinline></video>
+    <div class="body"><div class="head"><span class="num">5</span><h2>Spiral</h2></div><p>Sparks climbing round the soldier in a helix, dimmer on the far side of each turn.</p></div>
+  </article>
+  </div>
+</div></section>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<details><summary style="cursor:pointer;color:var(--dim)">Earlier rounds: your first pick and the first three looks</summary>
+<div style="margin-top:14px">
 <div class="band" style="padding-top:0"><div class="wrap">
   <article class="card pick">
     <video src="picked-zoom12.mp4" poster="picked-still.jpg" autoplay loop muted playsinline></video>
@@ -95,4 +159,7 @@ kbd{font:600 13px Inter,sans-serif;background:#2a231c;border:1px solid var(--edg
 <div class="band" style="padding-top:0"><div class="wrap notes">
   <p><b>Mix and match.</b> The pieces combine: for example Threads for the fast heal by a crystal and Motes for the slow heal anywhere else, or Glow under either.</p>
   <p><b>Tuning is cheap.</b> Colour, brightness, thread width and spark rate are all one-number changes once you pick.</p>
+</div></div>
+
+</div></details>
 </div></div>

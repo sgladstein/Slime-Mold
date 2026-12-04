@@ -7,7 +7,8 @@ Thread "Add a healing animation", branch `claude/project-thread-nj7tjw`:
 three looks lit by each soldier's real health gain (`Look::mend`), Shift+L
 in play, `set=heal_look=N` (`HealRules::look`): 0 Glow (`Marks::heal_since`,
 `HEAL_*` in `view.wgsl`), 1 Threads, 2 Motes, 3 threads and motes (Scott's
-pick 17:25Z, default, made more organic); page and clips
+pick 17:25Z, default, made more organic); five styles each of thread
+and motes (`HealRules::{thread, mote}`, Shift+L / Ctrl+L, his 18:01Z ask); page and clips
 `Reports/heal-looks-2026-12-04/`. Next: whatever he says in play; the
 unpicked looks may go.
 

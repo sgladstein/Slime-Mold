@@ -2395,34 +2395,125 @@ impl App {
                         let (a, b, c2) = ((1.0 - p) * (1.0 - p), 2.0 * (1.0 - p) * p, p * p);
                         (a * rim.0 + b * mid.0 + c2 * to.0, a * rim.1 + b * mid.1 + c2 * to.1)
                     };
-                    // The strand in short pieces, fading at both ends and
-                    // shimmering in toward the soldier.
-                    const PIECES: usize = 9;
-                    for i in 0..PIECES {
-                        let (p0, p1) = (i as f32 / PIECES as f32, (i + 1) as f32 / PIECES as f32);
-                        let pm = (p0 + p1) / 2.0;
-                        let ends = (pm * 5.0).min((1.0 - pm) * 4.0).min(1.0);
-                        let shim = 0.55 + 0.45 * (pm * 9.0 - t * 5.0 + ph).sin();
-                        let a = ends * shim * share;
-                        self.marks.streak(along(p1), along(p0), 0.45 + 0.25 * (1.0 - pm), [70, 210, 255, (14.0 + 34.0 * a) as u8], [150, 235, 255, (50.0 * a) as u8]);
-                    }
-                    // Beads running in, faster as it heals faster, each at
-                    // its own speed and size.
-                    let run = 0.5 + 0.9 * share;
-                    for j in 0..3u32 {
-                        let h = hash(k as u32 * 31 + j * 11 + 5);
-                        let p = (t * run * (0.75 + 0.5 * h) + h + j as f32 / 3.0).fract();
-                        let fade = (p * 4.0).min((1.0 - p) * 6.0).min(1.0) * share;
-                        let head = along(p);
-                        let back = along((p - 0.06).max(0.0));
-                        let size = (0.1 + 0.06 * hash(k as u32 * 13 + j)) * body_r * zoom;
-                        self.marks.streak(head, back, size.clamp(0.7, 2.6), [80, 220, 255, (160.0 * fade) as u8], [200, 248, 255, (220.0 * fade) as u8]);
+                    let pi = std::f32::consts::PI;
+                    // Fading in off the rim and out at the soldier.
+                    let pm_ends = |p: f32| (p * 5.0).min((1.0 - p) * 4.0).clamp(0.0, 1.0);
+                    // A piece of thread from `p0` to `p1` along the curve,
+                    // moved sideways by `off` (fine cells, along `n`).
+                    let sideways = |p: f32, off: f32| {
+                        let q = along(p);
+                        (q.0 + n.0 * off, q.1 + n.1 * off)
+                    };
+                    match heal.thread {
+                        // 1 Vines: two thin strands twisting round each
+                        // other along the curve, slow, with one glint each
+                        // creeping in.
+                        1 => {
+                            const PIECES: usize = 14;
+                            for v in 0..2 {
+                                let side = if v == 0 { 1.0 } else { -1.0 };
+                                let off = |p: f32| side * 0.28 * body_r * (p * pi * 3.0 - t * 1.6 + ph).sin() * (p * pi).sin();
+                                for i in 0..PIECES {
+                                    let (p0, p1) = (i as f32 / PIECES as f32, (i + 1) as f32 / PIECES as f32);
+                                    let a = pm_ends((p0 + p1) / 2.0) * share;
+                                    self.marks.streak(sideways(p1, off(p1)), sideways(p0, off(p0)), 0.5, [90, 235, 200, (20.0 + 40.0 * a) as u8], [170, 250, 225, (60.0 * a) as u8]);
+                                }
+                                let p = (t * (0.3 + 0.5 * share) + hash(k as u32 * 5 + v) ).fract();
+                                let fade = pm_ends(p) * share;
+                                let q = sideways(p, off(p));
+                                let b = sideways((p - 0.04).max(0.0), off((p - 0.04).max(0.0)));
+                                self.marks.streak(q, b, (0.09 * body_r * zoom).clamp(0.7, 2.0), [120, 255, 210, (150.0 * fade) as u8], [215, 255, 235, (210.0 * fade) as u8]);
+                            }
+                        }
+                        // 2 Sap: no line, a stream of droplets drawn out of
+                        // the crystal, close together and slow at the rim,
+                        // speeding and spacing out toward the soldier.
+                        2 => {
+                            let run = 0.35 + 0.6 * share;
+                            for j in 0..9u32 {
+                                let h = hash(k as u32 * 17 + j * 3 + 1);
+                                let q = (t * run + j as f32 / 9.0 + 0.04 * h).fract();
+                                let p = q.powf(1.6);
+                                let fade = pm_ends(p) * share;
+                                let wob = 0.06 * body_r * (t * 3.0 + h * 6.0).sin();
+                                let head = sideways(p, wob);
+                                let back = sideways((p - 0.02 - 0.05 * p).max(0.0), wob);
+                                let size = (0.07 + 0.05 * h) * body_r * zoom * (0.7 + 0.5 * p);
+                                self.marks.streak(head, back, size.clamp(0.6, 2.4), [60, 200, 255, (150.0 * fade) as u8], [180, 240, 255, (210.0 * fade) as u8]);
+                            }
+                        }
+                        // 3 Arc: a crackling line of energy, jagged and
+                        // re-forming a dozen times a second, a fainter fork
+                        // beside it.
+                        3 => {
+                            const PIECES: usize = 10;
+                            let tick = (t * 12.0) as u32;
+                            for f in 0..2u32 {
+                                let jag = |i: usize| {
+                                    if i == 0 || i == PIECES {
+                                        return 0.0;
+                                    }
+                                    let p = i as f32 / PIECES as f32;
+                                    (hash(tick.wrapping_mul(97) ^ (k as u32 * 131 + i as u32 * 7 + f * 1013)) - 0.5) * 0.22 * len * (p * pi).sin()
+                                };
+                                let flick = 0.6 + 0.4 * hash(tick ^ (k as u32 * 59 + f));
+                                let a = share * flick * if f == 0 { 1.0 } else { 0.45 };
+                                for i in 0..PIECES {
+                                    let (p0, p1) = (i as f32 / PIECES as f32, (i + 1) as f32 / PIECES as f32);
+                                    self.marks.streak(sideways(p1, jag(i + 1)), sideways(p0, jag(i)), if f == 0 { 0.6 } else { 0.4 }, [110, 200, 255, (60.0 * a) as u8], [225, 245, 255, (200.0 * a) as u8]);
+                                }
+                            }
+                        }
+                        // 4 Vein: a tube thick at the crystal and thin at
+                        // the soldier, swellings squeezing along it like
+                        // food down the slime's own tubes.
+                        4 => {
+                            // Short pieces, so the comet taper of each
+                            // (`streak_at`) doesn't read as a chain of beads.
+                            const PIECES: usize = 32;
+                            let run = 0.4 + 0.7 * share;
+                            let pulses = [(t * run + ph).fract(), (t * run + ph + 0.5).fract()];
+                            for i in 0..PIECES {
+                                let (p0, p1) = (i as f32 / PIECES as f32, (i + 1) as f32 / PIECES as f32);
+                                let pm = (p0 + p1) / 2.0;
+                                let swell: f32 = pulses.iter().map(|&q| (-(pm - q) * (pm - q) / 0.004).exp()).sum();
+                                let w = (0.12 - 0.08 * pm) * body_r * zoom * (1.0 + 1.6 * swell);
+                                let a = pm_ends(pm).max(0.6) * share;
+                                self.marks.streak(along(p1), along(p0), w.clamp(0.5, 3.5), [60, 190, 230, (30.0 + 60.0 * a + 60.0 * swell * share) as u8], [140, 225, 245, (40.0 + 90.0 * swell) as u8 / 2 + (40.0 * a) as u8]);
+                            }
+                        }
+                        // 0 Strand: one thread bowing and swaying, in short
+                        // pieces fading at both ends and shimmering in
+                        // toward the soldier, beads running in along it.
+                        _ => {
+                            const PIECES: usize = 9;
+                            for i in 0..PIECES {
+                                let (p0, p1) = (i as f32 / PIECES as f32, (i + 1) as f32 / PIECES as f32);
+                                let pm = (p0 + p1) / 2.0;
+                                let shim = 0.55 + 0.45 * (pm * 9.0 - t * 5.0 + ph).sin();
+                                let a = pm_ends(pm) * shim * share;
+                                self.marks.streak(along(p1), along(p0), 0.45 + 0.25 * (1.0 - pm), [70, 210, 255, (14.0 + 34.0 * a) as u8], [150, 235, 255, (50.0 * a) as u8]);
+                            }
+                            // Beads running in, faster as it heals faster,
+                            // each at its own speed and size.
+                            let run = 0.5 + 0.9 * share;
+                            for j in 0..3u32 {
+                                let h = hash(k as u32 * 31 + j * 11 + 5);
+                                let p = (t * run * (0.75 + 0.5 * h) + h + j as f32 / 3.0).fract();
+                                let fade = (p * 4.0).min((1.0 - p) * 6.0).min(1.0) * share;
+                                let head = along(p);
+                                let back = along((p - 0.06).max(0.0));
+                                let size = (0.1 + 0.06 * hash(k as u32 * 13 + j)) * body_r * zoom;
+                                self.marks.streak(head, back, size.clamp(0.7, 2.6), [80, 220, 255, (160.0 * fade) as u8], [200, 248, 255, (220.0 * fade) as u8]);
+                            }
+                        }
                     }
                     self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [120.0, 230.0, 255.0], strength: 0.3 * share });
                 } else {
                     self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.3 * share });
                 }
                 if motes {
+                    let tau = std::f32::consts::TAU;
                     for (j, &m) in l.motes.iter().enumerate().filter(|(_, &m)| m < MOTE_LIFE) {
                         let u = m / MOTE_LIFE;
                         // Each mote its own start on the body, sway, size
@@ -2431,26 +2522,73 @@ impl App {
                         let (h1, h2, h3, h4) = (hash(seed), hash(seed ^ 0x9e37), hash(seed ^ 0x7f4a), hash(seed ^ 0x3c6e));
                         let x0 = (h1 - 0.5) * 1.2 * body_r;
                         let y0 = (h2 - 0.5) * 0.6 * body_r;
-                        // It eases up (fast off the body, slowing as it
-                        // fades) on a sway of its own.
-                        let sway = |u: f32| 0.28 * body_r * (u * (4.0 + 3.0 * h3) + h4 * std::f32::consts::TAU).sin() * u.sqrt();
-                        let pos = |u: f32| {
-                            let r = 1.0 - (1.0 - u) * (1.0 - u);
-                            (at.0 + x0 + sway(u), at.1 + y0 - body_r * (0.1 + 1.9 * r))
+                        let ease = |u: f32| 1.0 - (1.0 - u) * (1.0 - u);
+                        // Where it is at `u` of its life, its look's
+                        // brightness and size now, and its colours.
+                        let (pos, _, size, glow, core): (Box<dyn Fn(f32) -> (f32, f32)>, f32, f32, [u8; 4], [u8; 4]) = match heal.mote {
+                            // 1 Fireflies: soft yellow-green glows that
+                            // wander round the soldier as they climb slowly,
+                            // blinking.
+                            1 => {
+                                let pos = move |u: f32| {
+                                    (at.0 + x0 + 0.5 * body_r * (u * (5.0 + 3.0 * h3) + h4 * tau).sin(), at.1 + y0 - body_r * (0.2 + 0.9 * u) + 0.25 * body_r * (u * (7.0 + 2.0 * h4) + h3 * tau).cos())
+                                };
+                                let blink = 0.35 + 0.65 * (u * (14.0 + 6.0 * h2) + h1 * tau).sin().powi(2);
+                                let a = (1.0 - u) * (u * 6.0).min(1.0) * blink;
+                                (Box::new(pos), a, (0.08 + 0.04 * h3) * body_r * zoom, [190, 255, 110, (150.0 * a) as u8], [240, 255, 200, (230.0 * a) as u8])
+                            }
+                            // 2 Bubbles: round, wobbling up, swelling as they
+                            // rise and popping bright at the top.
+                            2 => {
+                                let pos = move |u: f32| (at.0 + x0 + 0.12 * body_r * (u * 18.0 + h4 * tau).sin(), at.1 + y0 - body_r * (0.1 + 1.7 * ease(u)));
+                                let pop = if u > 0.85 { 1.0 + 2.0 * (u - 0.85) / 0.15 } else { 1.0 };
+                                let a = if u > 0.85 { 1.0 - (u - 0.85) / 0.15 } else { (u * 6.0).min(1.0) * 0.8 };
+                                (Box::new(pos), a, (0.05 + 0.06 * u) * body_r * zoom * pop, [120, 240, 220, (150.0 * a) as u8], [220, 255, 245, (230.0 * a) as u8])
+                            }
+                            // 3 Seeds: drifting out and up like windblown
+                            // spores, tumbling as they go (the tail turns).
+                            3 => {
+                                let out = h1 - 0.5;
+                                let pos = move |u: f32| (at.0 + x0 + out * 1.6 * body_r * ease(u), at.1 + y0 - body_r * (0.1 + 1.5 * u));
+                                let a = (1.0 - u) * (u * 6.0).min(1.0);
+                                (Box::new(pos), a, (0.05 + 0.03 * h3) * body_r * zoom, [170, 255, 190, (170.0 * a) as u8], [235, 255, 240, (230.0 * a) as u8])
+                            }
+                            // 4 Spiral: climbing round the soldier in a
+                            // helix, the far side of the turn dimmer.
+                            4 => {
+                                let a0 = h1 * tau;
+                                let pos = move |u: f32| {
+                                    let ang = a0 + u * tau * 1.4;
+                                    (at.0 + ang.cos() * 0.85 * body_r, at.1 - body_r * (0.1 + 1.6 * u) + ang.sin() * 0.3 * body_r)
+                                };
+                                let near = 0.6 + 0.4 * (a0 + u * tau * 1.4).sin();
+                                let a = (1.0 - u) * (u * 6.0).min(1.0) * near;
+                                (Box::new(pos), a, (0.06 + 0.03 * h3) * body_r * zoom, [90, 255, 170, (170.0 * a) as u8], [210, 255, 225, (230.0 * a) as u8])
+                            }
+                            // 0 Sparks: easing up (fast off the body, slowing
+                            // as it fades) on a sway of its own.
+                            _ => {
+                                let pos = move |u: f32| (at.0 + x0 + 0.28 * body_r * (u * (4.0 + 3.0 * h3) + h4 * tau).sin() * u.sqrt(), at.1 + y0 - body_r * (0.1 + 1.9 * ease(u)));
+                                let a = (1.0 - u).powf(1.3) * (u * 8.0).min(1.0);
+                                let (g2, r2) = ((235.0 + 20.0 * h4) as u8, (70.0 + 80.0 * h1) as u8);
+                                (Box::new(pos), a, (0.05 + 0.05 * h3) * body_r * zoom, [r2, g2, 150, (170.0 * a) as u8], [210, 255, 220, (230.0 * a) as u8])
+                            }
                         };
                         let head = pos(u);
-                        let back = pos((u - 0.08).max(0.0));
-                        // A tail at least a pixel and a half, so it reads
-                        // as a spark, not a dot.
-                        let dx = (head.0 - back.0, head.1 - back.1);
-                        let dl = dx.0.hypot(dx.1).max(1e-4);
-                        let tl = dl.max(1.5 * px);
+                        // The tail: along its path, or for a seed turning
+                        // as it tumbles; at least a pixel and a half.
+                        let (dx, dl) = if heal.mote == 3 {
+                            let ang = h2 * tau + u * 9.0;
+                            ((ang.cos(), ang.sin()), 1.0)
+                        } else {
+                            let back = pos((u - 0.08).max(0.0));
+                            let d = (head.0 - back.0, head.1 - back.1);
+                            (d, d.0.hypot(d.1).max(1e-4))
+                        };
+                        let round = matches!(heal.mote, 1 | 2);
+                        let tl = if round { 1.0 * px } else if heal.mote == 3 { (0.22 * body_r).max(2.0 * px) } else { dl.max(1.5 * px) };
                         let tail = (head.0 - dx.0 / dl * tl, head.1 - dx.1 / dl * tl);
-                        let a = (1.0 - u).powf(1.3) * (u * 8.0).min(1.0);
-                        let size = (0.05 + 0.05 * h3) * body_r * zoom;
-                        let g2 = (235.0 + 20.0 * h4) as u8;
-                        let r2 = (70.0 + 80.0 * h1) as u8;
-                        self.marks.streak(head, tail, size.clamp(0.6, 1.8), [r2, g2, 150, (170.0 * a) as u8], [210, 255, 220, (230.0 * a) as u8]);
+                        self.marks.streak(head, tail, size.clamp(0.6, 3.0), glow, core);
                     }
                 }
             }

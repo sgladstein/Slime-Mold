@@ -81,11 +81,18 @@ pub struct HealRules {
     /// picks the next in play. A look
     /// only: the game never reads it.
     pub look: u8,
+    /// The thread's style and the motes' (owner 12-04 18:01Z: "Give me 5
+    /// options for the thread and 5 options for the motes"): threads 0
+    /// strand, 1 vines, 2 sap, 3 arc, 4 vein; motes 0 sparks, 1 fireflies,
+    /// 2 bubbles, 3 seeds, 4 spiral. Shift+L and Ctrl+L pick the next in
+    /// play. Looks only.
+    pub thread: u8,
+    pub mote: u8,
 }
 
 impl Default for HealRules {
     fn default() -> Self {
-        HealRules { rate: 10.0, away: 100.0 / 60.0, wait: 1.0, cost: 0.25, near: 10.0, huddle: 30.0, hold: true, look: 3 }
+        HealRules { rate: 10.0, away: 100.0 / 60.0, wait: 1.0, cost: 0.25, near: 10.0, huddle: 30.0, hold: true, look: 3, thread: 0, mote: 0 }
     }
 }
 
