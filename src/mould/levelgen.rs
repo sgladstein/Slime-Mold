@@ -4087,14 +4087,17 @@ impl Grove {
     fn of(b: Biome) -> Grove {
         use super::map::tree_form::*;
         match b {
-            Biome::Meadow => Grove { forms: &[(BROADLEAF, 9), (CONIFER, 1)], r: (12.0, 19.0), groves: 0.16, lone: 0.048, across: 140.0, shore: 0.0 },
-            Biome::Barrens => Grove { forms: &[(ACACIA, 3), (SNAG, 2)], r: (10.0, 16.0), groves: 0.03, lone: 0.032, across: 100.0, shore: 0.0 },
-            Biome::Fen => Grove { forms: &[(WILLOW, 4), (BROADLEAF, 1)], r: (11.0, 18.0), groves: 0.2, lone: 0.04, across: 90.0, shore: 50.0 },
-            Biome::Valley => Grove { forms: &[(BROADLEAF, 3), (CONIFER, 2)], r: (12.0, 19.0), groves: 0.18, lone: 0.048, across: 140.0, shore: 0.0 },
-            Biome::Jungle => Grove { forms: &[(GIANT, 1)], r: (15.0, 20.0), groves: 0.32, lone: 0.08, across: 180.0, shore: 0.0 },
-            Biome::Highlands => Grove { forms: &[(CONIFER, 1)], r: (9.0, 13.0), groves: 0.12, lone: 0.04, across: 110.0, shore: 0.0 },
-            Biome::Caves => Grove { forms: &[(CAP, 1)], r: (9.0, 15.0), groves: 0.08, lone: 0.024, across: 80.0, shore: 0.0 },
-            Biome::Core => Grove { forms: &[(CORE, 1)], r: (11.0, 18.0), groves: 0.08, lone: 0.032, across: 120.0, shore: 0.0 },
+            // Each biome mixes a few kinds (12-04 pm: "Add more tree variety
+            // that changes based on biome"); one kind or two had stood
+            // everywhere a biome's trees did.
+            Biome::Meadow => Grove { forms: &[(BROADLEAF, 6), (BIRCH, 3), (BUSH, 2), (CONIFER, 1)], r: (12.0, 19.0), groves: 0.16, lone: 0.048, across: 140.0, shore: 0.0 },
+            Biome::Barrens => Grove { forms: &[(ACACIA, 3), (SNAG, 2), (BUSH, 2), (PALM, 1)], r: (10.0, 16.0), groves: 0.03, lone: 0.032, across: 100.0, shore: 0.0 },
+            Biome::Fen => Grove { forms: &[(WILLOW, 4), (BUSH, 2), (BIRCH, 1), (BROADLEAF, 1)], r: (11.0, 18.0), groves: 0.2, lone: 0.04, across: 90.0, shore: 50.0 },
+            Biome::Valley => Grove { forms: &[(BROADLEAF, 3), (CONIFER, 2), (CYPRESS, 1), (BIRCH, 1), (BUSH, 1)], r: (12.0, 19.0), groves: 0.18, lone: 0.048, across: 140.0, shore: 0.0 },
+            Biome::Jungle => Grove { forms: &[(GIANT, 3), (PALM, 2), (BUSH, 1)], r: (15.0, 20.0), groves: 0.32, lone: 0.08, across: 180.0, shore: 0.0 },
+            Biome::Highlands => Grove { forms: &[(CONIFER, 4), (CYPRESS, 1), (BIRCH, 1), (BUSH, 1)], r: (9.0, 13.0), groves: 0.12, lone: 0.04, across: 110.0, shore: 0.0 },
+            Biome::Caves => Grove { forms: &[(CAP, 2), (CAPS, 2)], r: (9.0, 15.0), groves: 0.08, lone: 0.024, across: 80.0, shore: 0.0 },
+            Biome::Core => Grove { forms: &[(CORE, 3), (BUSH, 1)], r: (11.0, 18.0), groves: 0.08, lone: 0.032, across: 120.0, shore: 0.0 },
         }
     }
 }
@@ -4124,6 +4127,8 @@ fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plan
     let mut r = Rng::new(p.seed, p.depth, STREAM_TREES << 8 | attempt as u64);
     let grove = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x7EE5 };
     let bite = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0xB17E };
+    // Which kind stands where: kinds grow in patches, as a wood's do.
+    let kinds = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x5BEC };
     let glade = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x61AD };
     let wet = |i: usize| ground[i] & G_WET != 0 || ground[i] == G_DEEP;
     // Map cells to the nearest water, for the fen's willows (none without).
@@ -4212,15 +4217,30 @@ fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plan
             {
                 continue;
             }
-            let mut acc = 0;
-            let mut form = g.forms[0].0;
+            // The kind: a patch noise (about 0.5 +- 0.2) and the site's own
+            // draw, mixed, read against the kinds' weights, so a patch is
+            // mostly one kind with others among it.
+            let patch = ((kinds.fbm(tx, ty, 0.3 * g.across) - 0.3) / 0.4).clamp(0.0, 1.0);
+            let u = (0.6 * patch + 0.4 * (pick as f32 + 0.5) / total as f32) * total as f32;
+            let mut acc = 0.0;
+            let mut form = g.forms[g.forms.len() - 1].0;
             for &(f, k) in g.forms {
-                acc += k;
-                if pick < acc {
+                acc += k as f32;
+                if u < acc {
                     form = f;
                     break;
                 }
             }
+            // Bushes low and small, birches and cypresses slimmer.
+            use super::map::tree_form::{BIRCH, BUSH, CAPS, CYPRESS, PALM};
+            let rad = rad * match form {
+                BUSH => 0.45,
+                CYPRESS => 0.6,
+                BIRCH => 0.75,
+                CAPS => 0.85,
+                PALM => 0.9,
+                _ => 1.0,
+            };
             out.push(Tree { x: tx, y: ty, r: (rad * 4.0).floor() / 4.0, form });
         }
     }

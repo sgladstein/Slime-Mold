@@ -62,8 +62,10 @@ changed no game; with the charge the planet 2 bots fell sooner on 10 of
 
 ## The far smell's ramp
 
-The far smell's drift is linear in its weight and the same at any range,
-while a crystal's own scent reaches out only with the log of its strength
+The far smell's lean is the same at any range and is a gate, not a speed
+(a walker turns to its highest sensor, so once the lean beats the other
+fields there it walks at full pace), while a crystal's own scent reaches
+out only with the log of its strength
 (3.3 fine cells a factor e), so the far smell is what calls a remnant back
 to a crystal the squad cleared; a big body refills one at its edge
 whatever the smell. Since 12-04 a crystal the slime loses is silent in the

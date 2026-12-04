@@ -170,7 +170,8 @@ impl Tier {
                 ("alarm_weight", "3"),
                 ("sleep_rest", "600"),
                 // A dormant walker dies with chance 1e-4 a fine step (a mean
-                // of 10,000 steps, 42 s at the world's 2 substeps). A free
+                // of 10,000 steps, 333 s at 15 ticks of 2 substeps a second;
+                // an older comment said 42 s, the 12-04 maths review). A free
                 // crust never dies, so a world whose crystals ran dry froze
                 // (review 1, 2026-11-11); paying upkeep while asleep lost
                 // the bait counter in the world (`Reports/mould-tiers-2026-11-11.md`,
@@ -195,7 +196,9 @@ impl Tier {
             Tier::Swarmer => vec![("alarm_keep", "0.98"), ("alarm_weight", "3"), ("germ_resist", "15")],
             // The scar: keep 0.9999 a fine step, gain 0.01 of the alarm, so
             // 16 strikes 2 s apart leave a peak of about 250 that halves in
-            // about 40 s; read at +0.5 beside trail and scent
+            // about 231 s (ln 2 / 1e-4 = 6,931 fine steps at 30 a second;
+            // an older comment said 40 s, the 12-04 maths review); read at
+            // +0.5 beside trail and scent
             // (`Reports/mould-tiers-campaign-2026-11-12.md`, *Habituation*).
             // Germ resistance 15, as the Swarmer's.
             Tier::Grudge => vec![("alarm_keep", "0.98"), ("alarm_weight", "3"), ("scar_keep", "0.9999"), ("scar_gain", "0.01"), ("scar_weight", "0.5"), ("germ_resist", "15")],

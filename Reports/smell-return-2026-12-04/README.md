@@ -177,3 +177,18 @@ after he leaves the slime comes back.
   crystal gone, the sources fall back to the squad (`far_sources`), so the
   whole slime would turn on the soldiers standing on it. A source with a
   gain of 0 keeps its ground and leans nobody.
+
+## Behaviours from the maths (12-04 evening)
+
+Scott asked a sub-agent to review the maths and brainstorm slime behaviours
+"based on the math" (18:08Z), then ruled "I am not asking for any hardcoded
+behaviors" (19:02Z): a first list leaned on CPU clocks, whole-slime
+switches and chosen targets. The second review,
+[ideas-from-the-maths.md](ideas-from-the-maths.md) (read-only; numbers are
+predictions from the code's constants), derives each field's lifetime and
+reach, the argmax gate, and the tail as births against kills, then builds
+every idea from one kill-laid field, dread (+1 a kill, 20 s lifetime): a
+crystal's far-smell gain from the log of the dread on it (the same
+silent-then-ramp shape, set by the squad's fire), no births where dread is
+high, no eating there (the local break), and five more. The doc he reads:
+[Slime behaviours from the smell maths, take two](https://claude.ai/artifact/1D2KkuiBUDqcxK9YfhH2iC).

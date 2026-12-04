@@ -842,9 +842,11 @@ pub struct Rules {
     /// a 5% remnant's first 30 cells came back in 18-53 s against 5 s
     /// (`Reports/smell-return-2026-12-04/`). He picked 20 s silent and 40 s
     /// to full ("Both of these are too strong. I just want the smell
-    /// decreased or it needs to ramp back up", 17:22Z): a drift time
-    /// linear in the far smell's weight puts the first walkers back at
-    /// about quiet + sqrt(2 x ramp x 5 s) = 40 s.
+    /// decreased or it needs to ramp back up", 17:22Z): the far smell's
+    /// lean is a gate (a walker obeys once its gain beats its local
+    /// contrast), which puts the first walkers back at about quiet + ramp x
+    /// w*/w + travel, 27-36 s (measured 35 s with the clock held through a
+    /// clearing, `ceiling::far_gain`).
     #[serde(default = "far_quiet_default")]
     pub far_quiet: f32,
     #[serde(default = "far_ramp_default")]

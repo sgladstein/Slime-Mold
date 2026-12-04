@@ -557,6 +557,51 @@ pub struct Loadout {
     pub widest: usize,
     /// Aimed fire's heat (`GunHeat`), for the commanded squad's gun.
     pub heat: Option<GunHeat>,
+    /// The commanded squad's energy shield (`ShieldGauge`), once owned:
+    /// a second bar under the heat's.
+    pub shield: Option<ShieldGauge>,
+}
+
+/// The commanded squad's energy shield on the gun panel (owner 2026-12-04
+/// 20:39Z: "The shield should also have a recharge/health bar under the
+/// gun overcharge/overheating bar"): up, the bar is its charge left and
+/// drains as slime presses on it; down, it refills over the cooldown, and
+/// full and bright means Space raises it.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct ShieldGauge {
+    /// The bubble is up now.
+    pub up: bool,
+    /// Up: its charge left, 0 to 1 (`Shield::pool` of `full`).
+    pub charge: f32,
+    /// Down: seconds before it can be raised again, of `wait_full`.
+    pub wait: f32,
+    pub wait_full: f32,
+}
+
+impl ShieldGauge {
+    /// The bar's fill, 0 to 1: the charge while up, else how far the
+    /// recharge has come (1 ready).
+    pub fn fill(&self) -> f32 {
+        if self.up {
+            self.charge.clamp(0.0, 1.0)
+        } else if self.wait > 0.0 {
+            (1.0 - self.wait / self.wait_full.max(1e-3)).clamp(0.0, 1.0)
+        } else {
+            1.0
+        }
+    }
+
+    /// The bar's colour: the bubble's pale blue up, a dim one recharging,
+    /// a bright one ready.
+    pub fn colour(&self) -> Rgba {
+        if self.up {
+            [150, 215, 255, 255]
+        } else if self.wait > 0.0 {
+            [92, 128, 168, 255]
+        } else {
+            [170, 230, 255, 255]
+        }
+    }
 }
 
 /// Aimed fire's heat on the gun panel (owner 2026-12-04 05:47Z: "the
@@ -602,6 +647,29 @@ impl GunHeat {
             Some(if self.pierce > 0 { format!("Aimed, pierce +{}", self.pierce) } else { "Aimed".into() })
         } else {
             None
+        }
+    }
+}
+
+/// The gun strip's foot rows (`Hud::foot_bars`): each a word and a bar.
+const FOOT_ROW: f32 = 13.0;
+/// The words before the foot bars.
+const FOOT_HEAT: &str = "Gun heat";
+const FOOT_SHIELD: &str = "Shield";
+
+/// Aimed fire's heat (`GunHeat`) in `bar`: faint while the squad neither
+/// aims nor is hot, so it is learnt where it will show.
+fn heat_strip(h: &GunHeat, bar: Rect, live: bool, c: &mut Canvas, s: f32) {
+    let rad = bar.h / 2.0;
+    c.rrect(bar, rad, [255, 255, 255, if live { 26 } else { 12 }]);
+    let fill = if h.jam > 0.0 { h.jam / h.jam_secs.max(1e-3) } else { h.heat };
+    if fill > 0.0 {
+        c.rrect(Rect::new(bar.x, bar.y, (bar.w * fill.min(1.0)).max(bar.h), bar.h), rad, h.colour());
+    }
+    // A notch where each pierce step comes in (the heat buys whole steps).
+    if h.jam <= 0.0 {
+        for &f in &h.steps {
+            c.rrect(Rect::new(bar.x + bar.w * f - 0.75 * s, bar.y, 1.5 * s, bar.h), 0.0, [10, 12, 15, 200]);
         }
     }
 }
@@ -3401,7 +3469,8 @@ impl Hud {
         let info_w = LOADOUT_INFO * s;
         let swap = LOADOUT_SWAP * s;
         let w = loadout_w(l, fit, b);
-        let h = 2.0 * pad + cell + 5.0 * s;
+        // One more row at the foot for the shield's bar under the heat's.
+        let h = 2.0 * pad + cell + 5.0 * s + if l.shield.is_some() { FOOT_ROW * s } else { 0.0 };
         // Its own panel at the bar's far left (11-14 08:46Z), the strip
         // centred in it; else, as before, on the selection panel's top edge
         // at its right, or the command card's where the window is too
@@ -3503,9 +3572,7 @@ impl Hud {
         } else {
             tip = self.loadout_words(l, tx, y, r, info_w, tip, c, s);
         }
-        if let Some(h) = &l.heat {
-            self.heat_strip(h, r, pad, c, s);
-        }
+        self.foot_bars(l, r, pad, c, s);
         if let (Some((_, key)), true) = (l.cycle, fit.swap) {
             // As tall as a card, its key on a keycap over the word for
             // what it does (the polish review, 11-24, finding 6: a lone
@@ -3563,22 +3630,37 @@ impl Hud {
         tip
     }
 
-    /// Aimed fire's heat (`GunHeat`) as a strip along the foot of the gun
-    /// strip `r`, under its cards and name: faint while the squad neither
-    /// aims nor is hot, so it is learnt where it will show.
-    fn heat_strip(&mut self, h: &GunHeat, r: Rect, pad: f32, c: &mut Canvas, s: f32) {
-        let bar = Rect::new(r.x + pad, r.bottom() - 7.0 * s, r.w - 2.0 * pad, 4.0 * s);
-        let live = h.aiming || h.heat > 0.0 || h.jam > 0.0;
-        let rad = bar.h / 2.0;
-        c.rrect(bar, rad, [255, 255, 255, if live { 26 } else { 12 }]);
-        let fill = if h.jam > 0.0 { h.jam / h.jam_secs.max(1e-3) } else { h.heat };
-        if fill > 0.0 {
-            c.rrect(Rect::new(bar.x, bar.y, (bar.w * fill.min(1.0)).max(bar.h), bar.h), rad, h.colour());
+    /// The bars along the foot of the gun strip `r`, under its cards and
+    /// name, each after a word saying what it is (owner 12-04 20:39Z: the
+    /// heat bar "needs some (just a word or two) explanatory text near
+    /// it"): aimed fire's heat (`GunHeat`), then the shield's charge and
+    /// recharge (`ShieldGauge`) under it.
+    fn foot_bars(&mut self, l: &Loadout, r: Rect, pad: f32, c: &mut Canvas, s: f32) {
+        let px = 10.5 * s;
+        let label_w = [l.heat.as_ref().map(|_| FOOT_HEAT), l.shield.as_ref().map(|_| FOOT_SHIELD)]
+            .into_iter()
+            .flatten()
+            .map(|t| c.atlas.measure(Weight::SemiBold, px, t))
+            .fold(0.0, f32::max);
+        let x = r.x + pad + label_w + 6.0 * s;
+        let row = |k: f32| Rect::new(x, r.bottom() - 7.0 * s - k * FOOT_ROW * s, (r.right() - pad - x).max(8.0 * s), 4.0 * s);
+        let label = |c: &mut Canvas, bar: Rect, text: &str, live: bool| {
+            c.text(Weight::SemiBold, px, (r.x + pad, bar.y + bar.h / 2.0 + 3.5 * s), Align::Left, text, alpha(MUTED, if live { 0.95 } else { 0.6 }));
+        };
+        if let Some(h) = &l.heat {
+            let bar = row(if l.shield.is_some() { 1.0 } else { 0.0 });
+            let live = h.aiming || h.heat > 0.0 || h.jam > 0.0;
+            label(c, bar, FOOT_HEAT, live);
+            heat_strip(h, bar, live, c, s);
         }
-        // A notch where each pierce step comes in (the heat buys whole steps).
-        if h.jam <= 0.0 {
-            for &f in &h.steps {
-                c.rrect(Rect::new(bar.x + bar.w * f - 0.75 * s, bar.y, 1.5 * s, bar.h), 0.0, [10, 12, 15, 200]);
+        if let Some(g) = &l.shield {
+            let bar = row(0.0);
+            label(c, bar, FOOT_SHIELD, true);
+            let rad = bar.h / 2.0;
+            c.rrect(bar, rad, [255, 255, 255, 22]);
+            let fill = g.fill();
+            if fill > 0.0 {
+                c.rrect(Rect::new(bar.x, bar.y, (bar.w * fill).max(bar.h), bar.h), rad, g.colour());
             }
         }
     }
@@ -3598,6 +3680,9 @@ impl Hud {
         }
         if let Some(h) = &l.heat {
             lines.push(format!("Held fire heats: more pierce, then a {:.0} s jam", h.jam_secs));
+        }
+        if l.shield.is_some() {
+            lines.push("Shield bar: its charge while up, then its recharge".into());
         }
         if let Some((_, key)) = l.cycle {
             lines.push(match key_name(key) {
@@ -4759,6 +4844,7 @@ mod tests {
             gun: None,
             widest: 0,
             heat: None,
+            shield: None,
         }
     }
 
@@ -4781,6 +4867,30 @@ mod tests {
         r.m.loadout = Some(Loadout { heat: Some(hot), ..loadout() });
         r.draw();
         assert!(r.c.len() > plain, "the strip draws");
+    }
+
+    /// The shield's bar under the heat's (owner 12-04 20:39Z): its charge
+    /// while up, its recharge while down, full when Space would raise it;
+    /// the strip grows a row for it.
+    #[test]
+    fn the_gun_panel_shows_the_shield_under_the_heat() {
+        let up = ShieldGauge { up: true, charge: 0.25, wait: 0.0, wait_full: 30.0 };
+        assert_eq!(up.fill(), 0.25);
+        let cooling = ShieldGauge { up: false, charge: 0.0, wait: 10.0, wait_full: 40.0 };
+        assert!((cooling.fill() - 0.75).abs() < 1e-6);
+        let ready = ShieldGauge { wait: 0.0, ..cooling.clone() };
+        assert_eq!(ready.fill(), 1.0);
+        let hot = GunHeat { heat: 0.5, aiming: true, jam: 0.0, jam_secs: 3.0, pierce: 1, steps: vec![0.5] };
+        let mut r = Rig::new((1920, 1080));
+        r.m.loadout = Some(Loadout { heat: Some(hot.clone()), ..loadout() });
+        r.draw();
+        let plain = r.c.len();
+        let strip = |r: &Rig| r.hud.hits.iter().filter(|(_, h)| *h == Hit::Panel).map(|(b, _)| *b).collect::<Vec<_>>();
+        let before = strip(&r);
+        r.m.loadout = Some(Loadout { heat: Some(hot), shield: Some(up), ..loadout() });
+        r.draw();
+        assert!(r.c.len() > plain, "the shield's word and bar draw");
+        assert_eq!(strip(&r).len(), before.len(), "the same panels");
     }
 
     #[test]

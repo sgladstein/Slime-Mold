@@ -24,7 +24,7 @@ p{margin:0 0 12px;max-width:68ch}
 .bar button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 15px;min-height:44px;cursor:pointer}
 .bar button:hover{border-color:var(--soft)}
 .bar button[aria-pressed=true]{background:var(--leaf);color:#0e1a14;border-color:var(--leaf);font-weight:700}
-.bar.looks button[data-k=built][aria-pressed=false]{border-color:var(--pick)}
+.bar.looks button[data-k=poly][aria-pressed=false]{border-color:var(--pick)}
 .bar button:disabled{opacity:.35;cursor:default}
 .lab{font-size:14px;color:var(--soft);margin:0 0 6px}
 .view{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:1280/660}
@@ -54,17 +54,27 @@ a{color:var(--leaf)}
     <h1>Trees that stand in woods, not in rows</h1>
     <p>You said the trees were too evenly spread and read as a shiny canopy floating on a stick. Two causes in the code: one tree per 20-cell square, nudged a little (a planted grid), and a crown drawn high above the ground, so its shadow sat a crown's width off with the trunk's shadow as the stick, under a glossy highlight.</p>
   </div>
-  <div class="ask"><b>Built: C, airy</b>, your pick, with your notes on it: shadows short and in the crown's own clumpy shape, never on top of a tree; the slime goes under the crowns; a wall or building put over trees clears them. Pick <b>Built</b> below and flip against <b>Today</b>.</div>
+  <div class="ask"><b>Built: C, airy</b>, your pick, with your notes on it: shadows short and in the crown's own clumpy shape, never on top of a tree; the slime goes under the crowns; a wall or building put over trees clears them.<br><br><b>New (your 18:55Z note): polished, each biome its own trees.</b> Pick <b>7</b> below and flip against <b>6</b> or <b>Today</b>. Birches, bushes, cypresses, palms and spotted cap clumps join the old kinds, mixed by biome in patches; each grove shares a cast of green; clumps shade apart with darker creases.</div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
   <p class="lab">Planet</p>
   <div class="bar planets" id="planets"></div>
-  <p class="lab">Look (click to flip; keys 1 to 6)</p>
+  <p class="lab">Look (click to flip; keys 1 to 7)</p>
   <div class="bar looks" id="looks"></div>
   <div class="view"><img id="pic" alt=""></div>
   <div class="cap"><strong id="capt"></strong><span id="capn"></span></div>
   <p class="small">Real game stills, software renderer, 2 seconds into an idle game, generated planets (seed 1). Same camera each look. Today's planets were filmed on main before this change.</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Each biome's trees (look 7)</h2>
+  <div class="cols">
+    <div class="card"><h3>Meadow and fen</h3><p>Meadow: broadleaf woods with birches (pale, small, loose) and bushes at the edges, a rare fir. Fen: willows with bushes, a birch or a broadleaf.</p></div>
+    <div class="card"><h3>Valley and highlands</h3><p>Valley: the most mixed, broadleaf with firs, birches, a few tall dark cypresses and bushes. Highlands: mostly firs, with cypress, birch and bush.</p></div>
+    <div class="card"><h3>Barrens, jungle, caves, core</h3><p>Barrens: flat umbrella acacias, dead snags, scrub and the odd palm. Jungle: giants and palms over bushes. Caves: big toadstools and clumps of small ones, with faintly glowing spots. Core: its purple growth and dark bushes.</p></div>
+  </div>
+  <p class="small" style="margin-top:14px">A kind is picked by a slow noise of the place plus chance, so kinds come in patches (a stand of birches, a cluster of palms) rather than scattered one by one. Bushes are under half a tree's size, so a wood's edge steps down. Trunks, walking gaps, fire and the slime under the crowns are as before.</p>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
@@ -110,16 +120,16 @@ a{color:var(--leaf)}
 
 <script>
 {
-const P=[["valley-z6","Valley, zoom 6"],["meadow-z6","Meadow, zoom 6"],["fen-z6","Fen, zoom 6"],["high-z6","Highlands, zoom 6"],["jungle-z6","Jungle, zoom 6"],["valley-z12","Valley, zoom 12"],["jungle-z12","Jungle, zoom 12"],["barrens-z12","Barrens, zoom 12 (low sun)"],["slime-z12","Jungle with slime at 30 s, zoom 12"]];
-const L=[["today","Today"],["place","New placement, today's crowns"],["a","A matte"],["b","B painted"],["c","C airy (mock-up)"],["built","Built: C with your fixes"]];
-const ONLY=["barrens-z12","slime-z12"];
-const has=(pi,li)=>!ONLY.includes(P[pi][0])||["today","built"].includes(L[li][0]);
-let p=0,l=5;
+const P=[["valley-z6","Valley, zoom 6"],["meadow-z6","Meadow, zoom 6"],["fen-z6","Fen, zoom 6"],["high-z6","Highlands, zoom 6"],["jungle-z6","Jungle, zoom 6"],["valley-z12","Valley, zoom 12"],["jungle-z12","Jungle, zoom 12"],["barrens-z12","Barrens, zoom 12 (low sun)"],["slime-z12","Jungle with slime at 30 s, zoom 12"],["fen-z12","Fen, zoom 12"],["caves-z12","Caves, zoom 12"]];
+const L=[["today","Today"],["place","New placement, today's crowns"],["a","A matte"],["b","B painted"],["c","C airy (mock-up)"],["built","Built: C with your fixes"],["poly","Polished, each biome's kinds"]];
+const ONLY={"barrens-z12":["today","built","poly"],"slime-z12":["today","built","poly"],"fen-z12":["today","poly"],"caves-z12":["today","poly"]};
+const has=(pi,li)=>!ONLY[P[pi][0]]||ONLY[P[pi][0]].includes(L[li][0]);
+let p=0,l=6;
 const pb=document.getElementById("planets"),lb=document.getElementById("looks");
 pb.innerHTML=P.map((x,i)=>`<button data-i="${i}">${x[1]}</button>`).join("");
 lb.innerHTML=L.map((x,i)=>`<button data-k="${x[0]}" data-i="${i}">${i+1}. ${x[1]}</button>`).join("");
 const show=()=>{
-  if(!has(p,l))l=5;
+  if(!has(p,l))l=6;
   document.getElementById("pic").src=`${P[p][0]}-${L[l][0]}.jpg`;
   document.getElementById("pic").alt=`${P[p][1]}, ${L[l][1]}`;
   document.getElementById("capt").textContent=L[l][1];
@@ -129,7 +139,7 @@ const show=()=>{
 };
 pb.onclick=e=>{const b=e.target.closest("button");if(b){p=+b.dataset.i;show();}};
 lb.onclick=e=>{const b=e.target.closest("button");if(b){l=+b.dataset.i;show();}};
-addEventListener("keydown",e=>{const n=+e.key;if(n>=1&&n<=6&&has(p,n-1)){l=n-1;show();}});
+addEventListener("keydown",e=>{const n=+e.key;if(n>=1&&n<=7&&has(p,n-1)){l=n-1;show();}});
 P.forEach((x,i)=>L.forEach((y,j)=>{if(has(i,j)){const im=new Image();im.src=`${x[0]}-${y[0]}.jpg`;}}));
 show();
 }

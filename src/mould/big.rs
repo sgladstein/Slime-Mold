@@ -65,11 +65,12 @@ const DRAW_ROAM: u32 = 405;
 /// word, topped out at 16 fine cells once trees grew to a soldier's
 /// size and more), 8-11 and 12-15 the trunk's place in the site in
 /// sixteenths of it, 16-23 how far it has burnt (0 standing, 1-254
-/// burning, 255 a charred snag), 24-26 its form (`map::tree_form`), 27-30
-/// a variant for its shape, bit 31 a tree within three sites (the view's
-/// test).
+/// burning, 255 a charred snag), 24-27 its form (`map::tree_form`; three
+/// bits until 12-04 pm, when the biomes got more kinds), 28-30 a variant
+/// for its shape (the view adds a hash of the trunk's place), bit 31 a
+/// tree within three sites (the view's test).
 pub fn tree_word(r: u32, ox: u32, oy: u32, burn: u32, form: u32, var: u32) -> u32 {
-    (r & 0xFF) | (ox & 15) << 8 | (oy & 15) << 12 | (burn & 0xFF) << 16 | (form & 7) << 24 | (var & 15) << 27
+    (r & 0xFF) | (ox & 15) << 8 | (oy & 15) << 12 | (burn & 0xFF) << 16 | (form & 15) << 24 | (var & 7) << 28
 }
 
 /// Which walkers in a raid's reach raid (`BigParams::raid_share`), keyed
@@ -2488,7 +2489,7 @@ impl BigDish {
             let oy = ((y - (sy * site) as f32) / unit).floor().clamp(0.0, 15.0) as u32;
             let r = (t.r / TREE_SITE * 255.0).round().clamp(1.0, 255.0) as u32;
             // A variant from the tree's place (its shape's own draws).
-            let v = (((t.x * 7.0 + t.y * 13.0) as u32).wrapping_mul(2_654_435_761) ^ k as u32) >> 28;
+            let v = (((t.x * 7.0 + t.y * 13.0) as u32).wrapping_mul(2_654_435_761) ^ k as u32) >> 29;
             word[q] = tree_word(r, ox, oy, 0, t.form as u32, v);
         }
         self.tree = vec![0u32; w * h];

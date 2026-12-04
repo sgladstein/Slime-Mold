@@ -106,6 +106,18 @@ pub mod tree_form {
     pub const SNAG: u8 = 5;
     pub const CAP: u8 = 6;
     pub const CORE: u8 = 7;
+    // More kinds a biome mixes in (the owner 12-04 18:55Z: "Add more tree
+    // variety that changes based on biome").
+    /// Pale, small and airy (meadow, fen, highlands, valley).
+    pub const BIRCH: u8 = 8;
+    /// A star of fronds (jungle, an oasis in the barrens).
+    pub const PALM: u8 = 9;
+    /// Low and dense, the understory at a wood's edge.
+    pub const BUSH: u8 = 10;
+    /// Narrow, dark and tall (valley, highlands).
+    pub const CYPRESS: u8 = 11;
+    /// A clump of small caps (caves).
+    pub const CAPS: u8 = 12;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -208,7 +220,7 @@ impl Items {
                 }
                 "tree" => {
                     want(4)?;
-                    it.trees.push(Tree { x: v[0], y: v[1], r: v[2].clamp(0.0, TREE_SITE), form: v[3].clamp(0.0, 7.0) as u8 });
+                    it.trees.push(Tree { x: v[0], y: v[1], r: v[2].clamp(0.0, TREE_SITE), form: v[3].clamp(0.0, 15.0) as u8 });
                 }
                 "wall" => {
                     want(6)?;
