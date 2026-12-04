@@ -403,14 +403,13 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   "attacked", so it mended under the slime); nothing is mended within `REPAIR_CALM` (3 s)
   of the slime last hurting it (17:35Z: no repair while it is being
   attacked; a wall counts as hurt when its wear rose between two reads),
-  and its card says so. **Repair is an order to keep it mended** (owner
-  2026-12-04 16:32Z: "I have to keep going back over and over to hope that
-  slime isn't close enough and I can click the button"): the button can be
-  pressed any time, on a whole building or with slime at it, and the work
-  starts by itself once the calm comes; it stays on after the building is
-  whole, so it mends again after each raid, until pressed off
-  (`Game::fixing`; a kept whole wall re-reads its wear every `KEEP_LOOK`
-  2 s). **Harden** (U) buys the level at once, and the
+  and its card says so. **The button can be pressed with slime at it**
+  (owner 2026-12-04 16:32Z: "I have to keep going back over and over to
+  hope that slime isn't close enough and I can click the button"; 17:31Z
+  "a repair button"): the order waits and starts by itself once the slime
+  has gone, and ends when whole; the Experiments row `repair_near`
+  (`BuildRules::repair_near`, `Game::repair_held`) lets it mend with slime
+  on it. **Harden** (U) buys the level at once, and the
   wall's cells gain its health over the wall's raise time
   (`Game::harden_secs`), waiting while slime is by it (owner 2026-11-30
   17:26Z); each level is its own material and stands taller, up to

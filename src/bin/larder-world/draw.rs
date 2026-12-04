@@ -4317,9 +4317,9 @@ impl App {
                 Some(t) => format!("hardening, {}s to level {}", t.ceil() as u32, g.buildings[hw].level),
                 None => "slime at it: hardening waits".to_string(),
             }
-        } else if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) {
+        } else if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) && g.repair_held(bk) {
             "under attack: Repair now and it mends once left alone".to_string()
-        } else if g.hurt(bk) && g.slime_near(bk) && !g.repairing(bk) {
+        } else if g.hurt(bk) && g.slime_near(bk) && !g.repairing(bk) && g.repair_held(bk) {
             "slime at it: Repair now and it mends once the slime leaves".to_string()
         } else if g.hurt(bk) && g.repairing(bk) {
             match g.repair_left(bk) {
@@ -4330,8 +4330,6 @@ impl App {
                 // waits, then starts by itself.
                 None => "repair queued: mends once the slime leaves".to_string(),
             }
-        } else if g.repairing(bk) {
-            "kept mended: mends itself after each raid".to_string()
         } else {
             subtitle
         };
@@ -4476,35 +4474,46 @@ impl App {
         // it goes; pressed again it stops. Walls and doors too (17:07Z):
         // their cells' wear, then their rubble.
         //
-        // **Pressable any time, and it stays on** (owner 2026-12-04 16:32Z:
-        // "I have to keep going back over and over to hope that slime isn't
-        // close enough and I can click the button"). From 11-28 17:35Z to
-        // then the button was greyed while slime was at the building or had
-        // bitten it in the last `REPAIR_CALM` s, though the work underneath
-        // already waited for the calm, and the order ended once whole. Now
-        // it is an order to keep the building mended: the work still waits
-        // for the slime to leave and is still paid as it goes.
+        // **Pressable with slime at it** (owner 2026-12-04 16:32Z: "I have
+        // to keep going back over and over to hope that slime isn't close
+        // enough and I can click the button"; 17:31Z: "a repair button").
+        // From 11-28 17:35Z to then the button was greyed while slime was
+        // at the building or had bitten it in the last `REPAIR_CALM` s,
+        // though the work underneath already waited for the calm. Now the
+        // order is taken and the work starts by itself once the slime has
+        // gone (or at once with the Experiments row `repair_near`), and
+        // ends when whole, as Command & Conquer's wrench does.
         if bd.up() && bd.kind != Kind::Beacon {
             let price = g.repair_price(bk);
             let hurt = g.hurt(bk);
             let busy = g.repairing(bk);
-            let calm = g.calm_left(bk);
-            let near = g.slime_near(bk);
+            let waits = g.repair_held(bk);
+            let calm = g.calm_left(bk).filter(|_| waits);
+            let near = waits && g.slime_near(bk);
+            let anyway = g.rules.build.repair_near;
             cmds.push(Command {
                 cost: hurt.then(|| format!("{price:.0}")),
-                ready: true,
+                ready: hurt || busy,
                 on: busy,
                 why_not: Some(if let Some(t) = calm.filter(|_| hurt) {
                     format!("Under attack: it mends once the slime has left it alone for {:.0} s ({:.0} s now)", slime_mould::mould::larder_world::REPAIR_CALM, t.ceil())
                 } else if hurt && near {
                     "Slime is at it: it mends once the slime has gone".to_string()
-                } else { String::new() }),
-                about: format!(
-                    "Repair: keeps it mended. Whenever it is hurt it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food now; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). It waits while slime is on or beside it, and until it has been left alone {:.0} s, then starts by itself. It stays on after each raid. Press again to stop.",
-                    bd.max_hp,
-                    g.repair_secs(bk),
-                    slime_mould::mould::larder_world::REPAIR_CALM
-                ),
+                } else if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else { String::new() }),
+                about: if anyway {
+                    format!(
+                        "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it pauses when the bank is empty). Experiment on: it mends even with slime on it, racing the bites. It stops once whole; press again to stop sooner.",
+                        bd.max_hp,
+                        g.repair_secs(bk)
+                    )
+                } else {
+                    format!(
+                        "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). Press it any time: with slime on or beside it, or bitten in the last {:.0} s, it waits and starts by itself once the slime has gone. It stops once whole; press again to stop sooner.",
+                        bd.max_hp,
+                        g.repair_secs(bk),
+                        slime_mould::mould::larder_world::REPAIR_CALM
+                    )
+                },
                 ..Command::new(REPAIR, (0, 0), Icon::Repair, if busy { "Stop repair" } else { "Repair" }, KeyCode::KeyR)
             });
         }

@@ -1025,6 +1025,12 @@ impl Rules {
             self.build.turret_over = v > 0.0;
             return true;
         }
+        // `repair_near=1` (the Experiments row, 2026-12-04): repair goes
+        // on with slime at the building.
+        if name == "repair_near" {
+            self.build.repair_near = v > 0.0;
+            return true;
+        }
         // The shields' whole numbers (`ShieldRules`): `shield_lv=N` owns
         // it at level N without the shop, `shield_look=N` its look.
         match name {
@@ -1241,6 +1247,7 @@ impl Rules {
             "last_stand" => on(self.raid.last_stand),
             "raid_march" => on(self.raid.march),
             "turret_over" => on(self.build.turret_over),
+            "repair_near" => on(self.build.repair_near),
             "boss_least" => self.boss.least as f32,
             "boss_cut_least" => self.boss.cut_least as f32,
             "boss_most" => self.boss.most as f32,
