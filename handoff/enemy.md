@@ -11,7 +11,9 @@ source at once, and the far smell is what calls a remnant back (its drift
 is linear in the weight; the scent's reach is only logarithmic). His card
 (18:06Z): silent 20 s, then up to full over 40 s. Built on branch
 `claude/project-thread-tdy3p2`: `Ceiling::lost_for` (seconds since the
-slime let a crystal go, held at 0 while the squad guards it), `ceiling::
+slime let a crystal go, soldiers there or not: his 19:06Z "the 20 seconds
+starts right away, not after my soldiers leave"; the first build held it
+at 0 while a soldier was in gun range), `ceiling::
 far_gain`, `Rules::far_quiet` 20 / `far_ramp` 40 (0 and 0: as before).
 `far_sources` labels each source crystal + 1; `raids::far_field_for` reads
 each block's source off the finished field (big.rs stays frozen) and packs
@@ -21,11 +23,15 @@ x `far_gain(here)`; specks don't descend toward, land on or pick
 (`roam_pick`) a crystal at gain 0. The 3% break and the scent unchanged.
 Tests `the_far_smell_knows_each_blocks_crystal`,
 `a_lost_crystal_smells_again_slowly`,
-`a_lost_crystal_stays_quiet_until_the_squad_has_left_it_a_while`, GPU
+`a_lost_crystal_is_quiet_20_s_from_the_let_go_with_soldiers_there_or_not`, GPU
 `a_crystal_in_its_quiet_draws_no_slime`. Clearing test
 (`LARDER_CLEAR=T:C:HOLD`, headless): `Reports/smell-return-2026-12-04/`.
-Next: his play; a sub-agent's maths review and behaviour brainstorm is in
-the thread.
+The slime's hunt for soldiers (prey charge, hunt, surges down the units'
+way) never reads the far smell, so soldiers on a quiet crystal are charged
+as before (his 18:57Z). Next: his play; his 19:02Z ruling: new slime
+behaviours come from the simulation (fields, local walker rules), never a
+CPU clock, whole-slime switch or chosen target; a maths-first brainstorm
+is in the thread.
 
 ## The slime runs downhill (2026-12-04, the thread "Make slime run downhill")
 

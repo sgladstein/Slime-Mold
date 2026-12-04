@@ -67,11 +67,12 @@ while a crystal's own scent reaches out only with the log of its strength
 (3.3 fine cells a factor e), so the far smell is what calls a remnant back
 to a crystal the squad cleared; a big body refills one at its edge
 whatever the smell. Since 12-04 a crystal the slime loses is silent in the
-far smell while the squad guards it and 20 s after it leaves, then comes
-back to full over 40 s (`Rules::far_quiet`, `far_ramp`, `far_gain`; the
+far smell for 20 s from the second it is let go, soldiers there or not,
+then comes back to full over 40 s (`Rules::far_quiet`, `far_ramp`, `far_gain`; the
 GPU reads each block's crystal from the field's top byte), and specks skip
-it while it is silent: a 5% remnant's first 30 cells came back 35 s after
-the squad left, against 5 s before, and 40 s predicted
+it while it is silent: with the clock held through a 30 s clearing, a 5%
+remnant's first 30 cells came back 35 s after it, against 5 s before, and
+40 s predicted
 ([smell return](../../Reports/smell-return-2026-12-04/README.md)).
 
 ## Owner's word
@@ -94,6 +95,9 @@ the squad left, against 5 s before, and 40 s predicted
   when I clear a crystal move on they are immediately back." 17:22Z: "I
   just want the smell decreased or it needs to ramp back up instead of
   turning on right away." 18:06Z, card: "Quiet 20 s, then ramp over 40 s".
+  18:57Z: "I don't want the slime to not attack my soliders if they are
+  near a crystal". 19:06Z: "the 20 seconds starts right away, not after my
+  soldiers leave".
 
 ## Tried and rejected
 

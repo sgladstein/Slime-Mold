@@ -825,8 +825,10 @@ pub struct Rules {
     pub spring_from: f32,
     /// **A lost crystal smells again slowly** (2026-12-04, the owner's
     /// pick on the thread "Slime retakes cleared crystals"): the game
-    /// seconds after the slime lets a crystal go and the squad leaves it
-    /// (`Ceiling::lost_for`) that its far smell stays silent and the specks pass it by, then the
+    /// seconds after the slime lets a crystal go (`Ceiling::lost_for`;
+    /// from the let-go, soldiers there or not: the owner, 19:06Z, "the 20
+    /// seconds starts right away, not after my soldiers leave") that its
+    /// far smell stays silent and the specks pass it by, then the
     /// seconds its far smell takes to come back to full, in a straight
     /// line (`ceiling::far_gain`; engine.wgsl `far_gain`). 0 and 0 keep
     /// the rule before it: full at once.

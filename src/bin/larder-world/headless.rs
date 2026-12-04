@@ -708,13 +708,10 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     let c = *idx as usize;
                     let (at, _) = cs[c];
                     let r = g.world.crystal_r(c) + 3.0 * g.world.scale();
-                    // A burst's place and reach are in dish cells. A squad
-                    // camped on it would guard it, which holds a lost
-                    // crystal's quiet at its start (`Ceiling::lost_for`).
+                    // A burst's place and reach are in dish cells. The lost
+                    // crystal's quiet (`Ceiling::lost_for`) runs from the
+                    // let-go, as in play (12-04 19:06Z).
                     if now < *ct + *hold {
-                        if let Some(t) = g.ceiling.lost_for.get_mut(c).filter(|t| **t > 0.0) {
-                            *t = 0.0;
-                        }
                         g.world.burst(&slime_mould::mould::squad::Burst { at: (at.0 / g.world.scale(), at.1 / g.world.scale()), r: r / g.world.scale(), kill: true, ..Default::default() }, &Default::default());
                     }
                     let sec = now.floor() as i64;

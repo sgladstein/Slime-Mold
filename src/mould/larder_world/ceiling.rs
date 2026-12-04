@@ -213,9 +213,8 @@ pub struct Ceiling {
     /// `CEILING_GUARD_HOLD`.
     #[serde(default)]
     pub guard_for: Vec<f64>,
-    /// The game seconds since the slime last let each crystal go and a
-    /// soldier last stood in gun range of it, or -1 where it never has (landed off it, or
-    /// holds it): a lost crystal's far smell comes back over
+    /// The game seconds since the slime last let each crystal go, or -1
+    /// where it never has (landed off it, or holds it): a lost crystal's far smell comes back over
     /// `Rules::far_quiet` + `far_ramp` (`far_gain`, 2026-12-04).
     #[serde(default)]
     pub lost_for: Vec<f64>,
@@ -355,19 +354,20 @@ impl<W: World> Game<W> {
             // slime sits on them or is out on a wave (`Game::sealed`).
             let was = *hold;
             *hold = n > 0.0 && (cov >= need || sealed[j]);
-            // A crystal let go starts its far smell's quiet (`far_gain`),
-            // and the quiet counts from when the squad's soldiers leave it
-            // (none in gun range of it): the owner clears a crystal and
-            // moves on (12-04 16:32Z), and a quiet that ran out while he
-            // stood there would bring the slime back as he left. Not a
-            // building: a pump would keep its crystal silent for the whole
-            // planet, and the slime's raids on pumps with it (the review
-            // of 12-04). One taken back is no longer lost.
+            // A crystal let go starts its far smell's quiet (`far_gain`)
+            // at once, the second the slime lets it go, whoever stands
+            // there (the owner, 12-04 19:06Z: "the 20 seconds starts right
+            // away, not after my soldiers leave"). The first build held the
+            // clock at 0 while a soldier was in gun range of it, so a quiet
+            // could not run out while he stood there; he ruled that out.
+            // The slime's hunt for soldiers never read the far smell, so
+            // soldiers on a quiet crystal are charged as before (18:57Z).
+            // One taken back is no longer lost.
             if let Some(t) = c.lost_for.get_mut(j) {
                 let lost = *t >= 0.0 || (was && !first);
                 *t = if *hold || !lost {
                     -1.0
-                } else if (was && !first) || manned.get(j).copied().unwrap_or(false) {
+                } else if was && !first {
                     0.0
                 } else {
                     *t + 1.0

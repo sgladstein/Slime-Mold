@@ -108,11 +108,13 @@ running) from 55 s; it gave about 3 times the cover early on.
 
 Built as he picked (branch `claude/project-thread-tdy3p2`): the far smell
 of a crystal the slime lost is x `ceiling::far_gain`, 0 for
-`Rules::far_quiet` 20 s after it was let go and the squad left it (the
-clock is held at 0 while a soldier is in gun range of it, so a quiet does
-not run out while he stands there; a building does not hold it, or a pump
-would keep its crystal silent all planet), then up to 1 over `far_ramp`
-40 s. The field keeps
+`Rules::far_quiet` 20 s from the second it is let go, soldiers there or
+not, then up to 1 over `far_ramp` 40 s. (The first build held the clock at
+0 while a soldier was in gun range of the crystal, so a quiet could not run
+out while he stood there; he ruled that out, 19:06Z: "the 20 seconds starts
+right away, not after my soldiers leave". The slime's hunt for soldiers
+never reads the far smell, so soldiers on a quiet crystal are charged as
+before, his 18:57Z worry.) The field keeps
 each block's source crystal in its top byte (`raids::far_field_for`) and
 the GPU multiplies the lean by that crystal's gain (pile word 11,
 `Pile::quiet`); specks don't pick, descend toward or land on a crystal at
