@@ -330,6 +330,14 @@ pub struct BuildRules {
     /// that too.
     #[serde(default = "repair_default")]
     pub repair: f32,
+    /// **Repair carries on with slime at the building** (the Experiments
+    /// row `repair_near`, owner 2026-12-04 17:31Z: "add experiment for if
+    /// repair can happen in enemy proximity"): a repair ignores slime on
+    /// or by it and fresh bites (`Game::held`), as Command & Conquer's and
+    /// Riftbreaker's do, so the slime's bites race the mending. Off, the
+    /// rules of 11-28 17:35Z and 11-30 17:24Z hold. Harden still waits.
+    #[serde(default)]
+    pub repair_near: bool,
     pub turret_cost: f32,
     pub turret_hp: f32,
     pub turret_range: f32,
@@ -532,6 +540,7 @@ impl Default for BuildRules {
             gap: 2.5,
             raise: 8.0,
             repair: super::REPAIR_SECS,
+            repair_near: false,
             turret_cost: 350.0,
             turret_hp: 300.0,
             turret_range: 24.0,
@@ -2596,6 +2605,15 @@ mod tests {
         g.step();
         assert!(!g.repairing(0), "then it stops");
         assert!(!g.apply(Cmd::Repair(0, true)), "a whole one has nothing to repair");
+        // The Experiments row `repair_near` (2026-12-04): it mends with the
+        // slime still biting it.
+        g.buildings[0].hp = 0.5 * max;
+        g.hit_at = vec![g.world.ticks().max(1)];
+        g.rules.build.repair_near = true;
+        assert!(g.attacked(0) && !g.repair_held(0));
+        assert!(g.apply(Cmd::Repair(0, true)));
+        g.step();
+        assert!(g.buildings[0].hp > 0.5 * max, "mends under attack with the row on");
         assert_eq!(Cmd::parse(&Cmd::Repair(3, true).to_line()), Some(Cmd::Repair(3, true)));
         assert_eq!(Cmd::parse(&Cmd::Repair(3, false).to_line()), Some(Cmd::Repair(3, false)));
         // Refit: no design, nothing to take.

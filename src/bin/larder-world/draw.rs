@@ -4466,16 +4466,18 @@ impl App {
                 Some(t) => format!("hardening, {}s to level {}", t.ceil() as u32, g.buildings[hw].level),
                 None => "slime at it: hardening waits".to_string(),
             }
-        } else if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) {
-            "under attack: can't be repaired yet".to_string()
-        } else if g.hurt(bk) && g.slime_near(bk) && !g.repairing(bk) {
-            "slime at it: can't be repaired yet".to_string()
+        } else if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) && g.repair_held(bk) {
+            "under attack: Repair now and it mends once left alone".to_string()
+        } else if g.hurt(bk) && g.slime_near(bk) && !g.repairing(bk) && g.repair_held(bk) {
+            "slime at it: Repair now and it mends once the slime leaves".to_string()
         } else if g.hurt(bk) && g.repairing(bk) {
             match g.repair_left(bk) {
                 // Paid as it goes: an empty bank pauses it (2026-11-29).
                 Some(_) if g.bank < 1.0 => "repair waits for food".to_string(),
                 Some(t) => format!("repairing, {}s to whole", t.ceil() as u32),
-                None => "slime at it: repair waits".to_string(),
+                // Ordered with the slime at it (owner 2026-12-04): it
+                // waits, then starts by itself.
+                None => "repair queued: mends once the slime leaves".to_string(),
             }
         } else {
             subtitle
@@ -4620,31 +4622,47 @@ impl App {
         // it mends itself at `REPAIR_SECS` for its whole health, paying as
         // it goes; pressed again it stops. Walls and doors too (17:07Z):
         // their cells' wear, then their rubble.
-        if bd.up() {
+        //
+        // **Pressable with slime at it** (owner 2026-12-04 16:32Z: "I have
+        // to keep going back over and over to hope that slime isn't close
+        // enough and I can click the button"; 17:31Z: "a repair button").
+        // From 11-28 17:35Z to then the button was greyed while slime was
+        // at the building or had bitten it in the last `REPAIR_CALM` s,
+        // though the work underneath already waited for the calm. Now the
+        // order is taken and the work starts by itself once the slime has
+        // gone (or at once with the Experiments row `repair_near`), and
+        // ends when whole, as Command & Conquer's wrench does.
+        if bd.up() && bd.kind != Kind::Beacon {
             let price = g.repair_price(bk);
             let hurt = g.hurt(bk);
             let busy = g.repairing(bk);
-            // Not while the slime is at it (owner 17:35Z): it must be left
-            // alone `REPAIR_CALM` s first.
-            let calm = g.calm_left(bk);
-            // Nor with slime on or by it (owner 2026-11-30 17:24Z): a wall
-            // worn through was no longer "attacked" with slime on its rubble.
-            let near = g.slime_near(bk);
+            let waits = g.repair_held(bk);
+            let calm = g.calm_left(bk).filter(|_| waits);
+            let near = waits && g.slime_near(bk);
+            let anyway = g.rules.build.repair_near;
             cmds.push(Command {
                 cost: hurt.then(|| format!("{price:.0}")),
-                ready: hurt && (busy || (calm.is_none() && !near)),
+                ready: hurt || busy,
                 on: busy,
-                why_not: Some(if let Some(t) = calm.filter(|_| hurt && !busy) {
-                    format!("Under attack: repair once the slime has left it alone for {:.0} s ({:.0} s now)", slime_mould::mould::larder_world::REPAIR_CALM, t.ceil())
-                } else if hurt && !busy && near {
-                    "Slime is at it: repair once the slime has gone".to_string()
+                why_not: Some(if let Some(t) = calm.filter(|_| hurt) {
+                    format!("Under attack: it mends once the slime has left it alone for {:.0} s ({:.0} s now)", slime_mould::mould::larder_world::REPAIR_CALM, t.ceil())
+                } else if hurt && near {
+                    "Slime is at it: it mends once the slime has gone".to_string()
                 } else if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else { String::new() }),
-                about: format!(
-                    "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). It pauses while slime is on or beside it and waits until it has been left alone {:.0} s. Press again to stop.",
-                    bd.max_hp,
-                    g.repair_secs(bk),
-                    slime_mould::mould::larder_world::REPAIR_CALM
-                ),
+                about: if anyway {
+                    format!(
+                        "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it pauses when the bank is empty). Experiment on: it mends even with slime on it, racing the bites. It stops once whole; press again to stop sooner.",
+                        bd.max_hp,
+                        g.repair_secs(bk)
+                    )
+                } else {
+                    format!(
+                        "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). Press it any time: with slime on or beside it, or bitten in the last {:.0} s, it waits and starts by itself once the slime has gone. It stops once whole; press again to stop sooner.",
+                        bd.max_hp,
+                        g.repair_secs(bk),
+                        slime_mould::mould::larder_world::REPAIR_CALM
+                    )
+                },
                 ..Command::new(REPAIR, (0, 0), Icon::Repair, if busy { "Stop repair" } else { "Repair" }, KeyCode::KeyR)
             });
         }

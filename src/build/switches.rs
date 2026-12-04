@@ -137,7 +137,11 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// Eight on the owner's ask of 2026-12-03 22:05Z ("I would like to test
 /// out all three of your options to compare", of which way a steered
 /// formation faces): `steer_face`, its default the recommended one.
-pub const MOST_OFF: usize = 8;
+///
+/// Nine on the owner's ask of 2026-12-04 17:31Z ("Lets move to a repair
+/// button. add experiment for if repair can happen in enemy proximity"):
+/// `repair_near`.
+pub const MOST_OFF: usize = 9;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -257,6 +261,16 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-12-03",
         sees: "While you steer with WASD, a blob or a line wheels round to face where you aim (aim), keeps the facing a drag or a send gave it (fixed, as before), or faces the way you walk and turns back once you let go (walk)",
         why_off: "The owner's ask to compare all three in play (12-03 22:05Z); aim, the recommendation, is the default till he picks",
+    },
+    Switch {
+        key: "repair_near",
+        label: "Repair with slime near",
+        choices: &[OFF, on(&[("set:repair_near", "1")])],
+        default: "off",
+        lane: Lane::Squad,
+        since: "2026-12-04",
+        sees: "A building told to repair mends even with slime on it or biting it, so the mending races the bites (as in Command & Conquer); off, it waits until the slime has gone",
+        why_off: "The owner's ask to test it in play (12-04 17:31Z); off keeps his 11-28 and 11-30 rulings that nothing mends with slime at it",
     },
 ];
 
