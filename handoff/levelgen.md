@@ -72,6 +72,15 @@ through `shaded` on NVIDIA). `View::set_plants`
   would bend "nothing drawn only"). 1070, 4K: base +0.01 to +0.24 ms,
   prep +0.03 to +0.07 (#1162). `deep_depth` is gone; `deep_at` stays for
   bridges. Before and after in the report's `built-water/`.
+- **Moving rivers** (12-04, his "could water be moving?"; the water
+  thread): `look::river_flow` gives each water cell a current from the
+  water's shape (second moments over a 113-cell box), once a map, in the
+  ground's byte 2; `view.wgsl`'s `water_surface` slides the surface along
+  it (two crossfaded layers), with crest glints and bank foam; `water_t`
+  in the uniform glides between steps. With real height (#1171) the way
+  along a river can come from downhill (`river_flow`'s last pass). Wakes
+  (a ripple field in the view) next, same thread. Report
+  `Reports/planet-water-flow-2026-12-04/`.
 - **Real height, 12-04** (his card at 07:00Z: height changes play, not
   looks only; [report and page](../Reports/planet-height-2026-12-04/README.md)).
   - `levelgen::relief(p, &map)` gives every generated planet a height field,
@@ -82,7 +91,7 @@ through `shaded` on NVIDIA). `View::set_plants`
     its middle. A level pad 48 map cells round the landing. Each biome's
     dials are a `Lie` (hills, their size, `Lay` Rolling, Ridged or Mesas,
     lift to rock and its reach, the vale, the tilt, the terrace step).
-    Worked on a grid of 2x2 map cells and spread bilinear: 15 to 190 ms a
+    Worked on a grid of 2x2 map cells and spread bilinear: 21 to 175 ms a
     planet in the cloud, once at landing. Pinned by `relief_is_pinned`;
     `the_land_rises_to_rock_water_lies_low_and_the_landing_is_level` checks
     the shape on planets 1-8.
