@@ -5640,6 +5640,52 @@ mod tests {
         assert!(hold_on < 0.5 * hold_off, "the trodden ground spared the held squad: {hold_on} against {hold_off}");
     }
 
+    /// **Trees burn down** (2026-12-04, the trees thread): on a grassed
+    /// flat map with a row of trees, fire lit a cell off every other trunk
+    /// lights those trees (`treeburn`), each burns through (burn byte 255,
+    /// a charred snag) within 20 s; a tree far off across bare ground
+    /// stands.
+    #[test]
+    fn trees_burn_down_and_a_far_tree_stands() {
+        use crate::mould::map::{tree_form, Tree};
+        use crate::mould::plants::pack;
+        use std::path::Path;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (3, 1, 200);
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("Reports/larder-maps-2026-11-11/maps");
+        let mut m = Map::load(&dir, "flats").unwrap();
+        // Brush on the west half only, so the far tree stands on bare ground.
+        m.plants = (0..m.ground.len()).map(|i| if i % m.w < 480 { pack(0, 1.0) } else { 0 }).collect();
+        let row: Vec<Tree> = (0..6).map(|k| Tree { x: 120.0 + 48.0 * k as f32 + 4.0, y: 300.0 + 4.0, r: 6.0, form: tree_form::BROADLEAF }).collect();
+        m.items.trees = row.clone();
+        m.items.trees.push(Tree { x: 900.0 + 4.0, y: 300.0 + 4.0, r: 6.0, form: tree_form::CONIFER });
+        let w = GpuWorld::with_map(&device, &queue, race_settings(seed, scale, walkers), scale, &m);
+        assert_eq!(w.e.dish.tree.iter().filter(|&&t| t & 0xFF != 0).count(), 7, "every tree has a site");
+        let mut rules = Rules { squads: true, larder: false, seek: false, overrun: 0.0, start_bank: 0.0, ..Rules::default() };
+        rules.mass = Rules::mass_for(walkers, scale);
+        let mut g = Game::new(w, rules, seed);
+        let s = scale as f32 / 4.0;
+        // Fire lit a cell off the trunks of every other tree (fire's own
+        // spread over this map's grass is slow and patchy, so the test
+        // lights them where it means to).
+        let lit: Vec<(f32, f32, f32, f32)> = row.iter().step_by(2).map(|t| (t.x * s + 1.0, t.y * s, 1.5, 1.0)).collect();
+        g.world.e.ignite(&g.world.shared, &lit);
+        while g.time() < 20.0 {
+            g.step();
+        }
+        let words = g.world.e.trees_of();
+        let site = g.world.e.dish.tree_site;
+        let burn_at = |t: &Tree| {
+            let (x, y) = ((t.x * s) as usize / site * site, (t.y * s) as usize / site * site);
+            (words[y * g.world.e.dish.w + x] >> 16) & 0xFF
+        };
+        let burns: Vec<u32> = row.iter().map(burn_at).collect();
+        let far = burn_at(m.items.trees.last().unwrap());
+        eprintln!("trees' burn after 20 s: {burns:?}, the far one {far}");
+        assert!(burns.iter().step_by(2).all(|&b| b == 255), "the lit trees burnt to snags: {burns:?}");
+        assert_eq!(far, 0, "the tree across bare ground stands");
+    }
+
     /// **A Torch Grenade burns the squad that throws it at its own feet**
     /// (gun step E3; Direction 11-24 07:01Z, the owner's Noita rule: a
     /// very strong card is also dangerous): on grass, a held squad with

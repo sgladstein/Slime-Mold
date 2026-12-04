@@ -6138,6 +6138,52 @@ fn firekill(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (cycles()) { spec[k] = (spec[k] & 0xFFFF01FFu) | (L_DEAD << 9u); }
 }
 
+// **Trees** (2026-12-04, the trees thread's own pass; the owner 06:55Z:
+// trees from the planet generator, standing in the game). Block 9 holds a
+// word a tree site at the site's first cell (`big::tree_word`): the crown's
+// radius, the trunk's place in the site, how far it has burnt (0 standing,
+// 1-254 burning, 255 a stump), its form. After `fire`, a thread a cell; a
+// cell that holds a standing or burning tree reads the heat round its
+// trunk from block FA (last step's, which nothing writes in this pass, so
+// two trees a cell apart read the same heat on every GPU), lights at
+// `TREE_LIGHT` (plant word 35), and while it burns adds word 34 a step
+// and holds its trunk's cell at `TREE_HEAT` (word 33) in block FB: a grove
+// burns as a row of torches that light the plants round them, and leaves
+// stumps. Only the site's own thread writes its word and its trunk cell.
+const PB_TREE: u32 = 9u;
+@compute @workgroup_size(256)
+fn treeburn(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let i = gid.x;
+    if (i >= P.w * P.h) { return; }
+    let t = atomicLoad(&news[pblk(PB_TREE, i)]);
+    if ((t & 0xFFu) == 0u) { return; }
+    var burn = (t >> 16u) & 0xFFu;
+    if (burn >= 255u) { return; }
+    let site = max(pw(32u), 1u);
+    let x = min(i % P.w + (((t >> 8u) & 15u) * site + site / 2u) / 16u, P.w - 1u);
+    let y = min(i / P.w + (((t >> 12u) & 15u) * site + site / 2u) / 16u, P.h - 1u);
+    let at = y * P.w + x;
+    if (burn == 0u) {
+        var hot = 0.0;
+        for (var dy = -1; dy <= 1; dy++) {
+            for (var dx = -1; dx <= 1; dx++) {
+                let qx = i32(x) + dx; let qy = i32(y) + dy;
+                if (qx < 0 || qy < 0 || qx >= i32(P.w) || qy >= i32(P.h)) { continue; }
+                hot = max(hot, pget(PB_FA, u32(qy) * P.w + u32(qx)));
+            }
+        }
+        if (hot < pf(35u)) { return; }
+        burn = 1u;
+    } else {
+        burn = min(burn + pw(34u), 255u);
+    }
+    if (burn < 255u) {
+        pset(PB_FB, at, max(pget(PB_FB, at), pf(33u)));
+        pset(PB_FRESH, at, 1.0);
+    }
+    atomicStore(&news[pblk(PB_TREE, i)], (t & 0xFF00FFFFu) | (burn << 16u));
+}
+
 // Lights (`Engine::ignite`, the CPU's `BigDish::ignite`): the header's
 // word 49 lights (its low byte), each (x, y, r, share) in fine cells from
 // word 50; a cell lights when its offset from the light's floored centre

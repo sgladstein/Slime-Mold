@@ -16,11 +16,13 @@ sources:
   - Reports/levelgen-rivers-2026-11-15/README.md
   - Reports/organic-start-2026-11-15/README.md
   - Reports/planet-review-2026-12-03/README.md
+  - Reports/planet-trees-2026-12-04/README.md
 code:
   - Biome::ORDER
   - Biome::moisture
   - CORE_DEPTH
   - GROW_CAP
+  - Grove::of
   - Openness
   - Pattern
   - Recipe::of
@@ -37,6 +39,7 @@ code:
   - levelgen::planet
   - levelgen::size_at
   - levelgen::spec
+  - plant_trees
   - start_shape
 ---
 
@@ -64,7 +67,7 @@ Each level of the roguelike run is a generated planet (`mould::levelgen`): `leve
 ## Open
 
 - Twists shown before landing; rare rescue planets (base ruins, stranded soldiers) with the run thread's rescue goal.
-- Variety and looks (review 2026-12-03): every run plays the same biome order, seeds of a biome look alike with one layout, and the ground is flat; mock-ups of each planet's own light, lit caves and map shapes, ideas ranked, the owner's pick asked ([report](../../Reports/planet-review-2026-12-03/README.md)). Built while it is open: each planet its own light and the caves lit by their crystals, trail and gunfire (`planet_sun`, `sky_tile`; [art direction](../looks/art-direction.md), *C*). Polish of what is there (12-04, the owner's ask): water deepening from the shore with a surface, rock as stone plates, groves of trees and lone boulders, mocked up and ranked (water first; [report](../../Reports/planet-review-2026-12-03/README.md), *Polish*). Water built first: every pond and stream deepens from its shore and a river toward its deep run, with the planet's sky in swells and ripples on it (`water_cell`; [art direction](../looks/art-direction.md), the water rule).
+- Variety and looks (review 2026-12-03): every run plays the same biome order, seeds of a biome look alike with one layout, and the ground is flat; mock-ups of each planet's own light, lit caves and map shapes, ideas ranked, the owner's pick asked ([report](../../Reports/planet-review-2026-12-03/README.md)). Built while it is open: each planet its own light and the caves lit by their crystals, trail and gunfire (`planet_sun`, `sky_tile`; [art direction](../looks/art-direction.md), *C*). Polish of what is there (12-04, the owner's ask): water deepening from the shore with a surface, rock as stone plates, groves of trees and lone boulders, mocked up and ranked (water first; [report](../../Reports/planet-review-2026-12-03/README.md), *Polish*). Water built first: every pond and stream deepens from its shore and a river toward its deep run, with the planet's sky in swells and ripples on it (`water_cell`; [art direction](../looks/art-direction.md), the water rule). Trees next (12-04, after the owner found the mock-up's "look like floating green clouds"): the generator stands them in groves and a few lone ones, one a site of 8 map cells, by biome (`plant_trees`, `Grove::of`; the map's `tree x y r form` lines), the game carries and burns them, and they draw with height and a shadow from the trunk ([trees](../../Reports/planet-trees-2026-12-04/README.md)).
 - The owner's play.
 
 ## Sources

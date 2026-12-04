@@ -1,0 +1,81 @@
+<title>Planet Trees</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a before/after look review for the game's owner
+   IDEA a field guide plate: each biome's tree drawn as the game draws it, named
+   PICTURE the lone oak at zoom 24 with its trunk-to-shadow cast, large, then the burning clip
+   COLOUR deep forest ground #0f1a14, pale leaf ink, moss accent #9cc46b, ember #f08a3c for fire
+   TYPE Fraunces 600 display + Inter text
+   LAYOUT laptop: title left over the big still right; phone: title, still, then sections stacked */
+:root{color-scheme:dark;--bg:#0f1a14;--panel:#16241b;--ink:#e6eee2;--dim:#a9b8a5;--moss:#9cc46b;--ember:#f08a3c;--rule:#2a3b2f}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:600 clamp(32px,5vw,50px)/1.05 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0 0 14px}
+h2{font:600 clamp(22px,3vw,30px)/1.15 Fraunces,Georgia,serif;margin:0 0 10px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--dim);font-size:17px}
+.top{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}}
+img,video{display:block;width:100%;height:auto;border-radius:6px;background:#000}
+.cap{color:var(--dim);font-size:14px;margin-top:6px}
+.figs{display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.figs.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.facts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));margin:18px 0 0}
+.fact{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.fact b{display:block;font:600 26px/1.1 Fraunces,Georgia,serif;color:var(--moss)}
+.fact span{font-size:13px;color:var(--dim)}
+.ask{border-left:3px solid var(--ember);background:var(--panel);padding:14px 16px;border-radius:0 6px 6px 0}
+ul{margin:0 0 12px;padding-left:20px}li{margin-bottom:6px}
+code{font-size:14px;color:var(--moss);overflow-wrap:anywhere}
+</style>
+<div class="band"><div class="wrap top">
+  <div>
+    <h1>Trees that stand on the planet</h1>
+    <p class="lead">The mock-up's trees were "floating green clouds": discs the shader drew by itself, their shadows a crown's width away. Now the planet generator plants them, the game carries and burns them, and each stands with its shadow cast from its trunk.</p>
+    <div class="facts">
+      <div class="fact"><b>8</b><span>biomes, each its own trees</span></div>
+      <div class="fact"><b>206</b><span>trees on planet 1, seed 1</span></div>
+      <div class="fact"><b>~5 s</b><span>for a tree to burn</span></div>
+    </div>
+  </div>
+  <div><img src="d1-lone-z24-after.jpg" alt="A lone oak at zoom 24 with its shadow cast from the trunk"><div class="cap">A meadow oak at zoom 24: lit toward the sun, the trunk's shadow joins the crown to its cast shadow.</div></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <div class="ask"><h2>Open: how trees and soldiers interact</h2>
+  <p>Today soldiers walk and shoot straight through trees. The only link is fire: a burning tree holds its trunk's cell hot and burns anyone beside it. The choices are on a card in the thread. The recommendation is solid trunks (groves funnel the squad) plus a canopy that hides the squad's scent from the slime (groves become ambush spots).</p></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>In motion</h2>
+  <div class="figs two">
+    <div><video src="burn-z12.mp4" controls muted loop playsinline></video><div class="cap">Planet 1's grove lit by a Torch round, zoom 12, one frame a game second. The leaves go to char and embers, the limbs show, and charred snags stand with their shadows.</div></div>
+    <div><video src="jungle-z12.mp4" controls muted loop playsinline></video><div class="cap">The jungle's canopy by the slime's edge, zoom 12, real time. The slime flows over the trees as it does over the plants.</div></div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>Every biome, before and after</h2>
+  <p>Same game each side, seed 1, game second 2. Left is main's view, right is this branch.</p>
+  <div class="figs" id="pairs"></div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2>How it is built</h2>
+  <ul>
+    <li><b>Placed by the generator.</b> <code>plant_trees</code> plants groves where a slow noise is high (biggest at a grove's heart) plus a few lone trees. Each sits on dry open ground, one at most per 8 map cells, clear of the landing, the crystals and the walls. It uses its own random draws, so nothing else on a planet moved. The map carries them as <code>tree x y r form</code> lines.</li>
+    <li><b>Burnt by the game.</b> The engine's own <code>treeburn</code> pass lights a tree when fire reaches its trunk. The tree burns for about 5 s, holds its trunk's cell hot while it burns, and leaves a charred snag. Tested on the software GPU: the three lit trees in a row burnt through and the far one stood.</li>
+    <li><b>Drawn with height.</b> Each crown is leaf clusters joined into one body, lit toward the planet's sun and darker in its folds. A tree stands about twice its crown's width, so its shadow falls clear of the crown with the trunk's shadow between them. A fir's shadow is a cone's wedge. Shadows are dappled and take the planet's sky colour. The caves have no sun, so trees there cast no shadow.</li>
+  </ul>
+  <p class="cap">Dropped along the way: a crown leaning up the screen (the trunk stayed hidden), a crown's shadow under itself (read as a bush), a fir's shadow as a disc on a stick (a lollipop), and a ringed stump (read as a target mark).</p>
+</div></div>
+<script>
+{
+const P=[["d1-meadow-z12","Meadow, zoom 12: oaks in a grove, a lone oak"],["d1-meadow-z6","Meadow at play zoom 6"],["d2-barrens-z12","Barrens: acacias and dead snags"],["d3-fen-z12","Fen: willows by the water"],["d4-valley-z12","River valley: oaks and firs"],["d4-valley-z6","River valley at zoom 6"],["d5-jungle-z12","Jungle: a canopy of giants"],["d5-jungle-z6","Jungle at zoom 6"],["d6-highlands-z12","Highlands: fir woods, cone shadows"],["d6-highlands-z24","Highlands firs at zoom 24"],["d7-caves-z12","Caves: giant mushroom caps, no sun"],["d8-core-z12","Core world: purple trees"]];
+document.getElementById('pairs').innerHTML=P.map(([f,c])=>`<div><img loading="lazy" src="${f}.jpg" alt="${c}"><div class="cap">${c}</div></div>`).join('');
+}
+</script>

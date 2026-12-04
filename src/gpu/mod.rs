@@ -1985,9 +1985,12 @@ pub const PCOPYF: usize = 77;
 /// A capped grow (12-03, `Engine::grow_lump` with a room): one workgroup,
 /// the nearest first, the same on every GPU.
 pub const LUMPGROW: usize = 78;
+/// The trees burn (2026-12-04, the trees thread; engine.wgsl's
+/// `treeburn`): after `fire`, a thread a cell, a site's own cell only.
+pub const TREEBURN: usize = 79;
 /// Every entry point, in pipeline order.
-pub const PASSES: [&str; 79] = [
-    "sense", "walk", "trail", "scent", "histogram", "top", "draw", "jump", "land", "convert", "life", "breed", "born", "eat", "pilesum", "flow", "walls", "build", "evict", "settle", "unclaim", "shots", "strike", "cut", "smell", "units", "harvest", "rows", "fate", "fly", "alight", "hit", "kill", "shout", "esum", "egain", "count", "smell1", "units1", "harvest1", "tend", "ownclear", "owncount", "ngather", "nspread", "nab", "nba", "nhear", "capclear", "capcount", "gas", "calm", "gaslay", "gasp", "fling", "ripen", "dclear", "dcount", "baitlay", "plant", "fire", "pcopy", "firekill", "ignite", "lumpclear", "lumpsum", "lumpform", "mindlay", "readkill", "setclear", "setcount", "condense", "condlead", "rouse", "ngesum", "nhgain", "nhgainr", "pcopyf", "lumpgrow",
+pub const PASSES: [&str; 80] = [
+    "sense", "walk", "trail", "scent", "histogram", "top", "draw", "jump", "land", "convert", "life", "breed", "born", "eat", "pilesum", "flow", "walls", "build", "evict", "settle", "unclaim", "shots", "strike", "cut", "smell", "units", "harvest", "rows", "fate", "fly", "alight", "hit", "kill", "shout", "esum", "egain", "count", "smell1", "units1", "harvest1", "tend", "ownclear", "owncount", "ngather", "nspread", "nab", "nba", "nhear", "capclear", "capcount", "gas", "calm", "gaslay", "gasp", "fling", "ripen", "dclear", "dcount", "baitlay", "plant", "fire", "pcopy", "firekill", "ignite", "lumpclear", "lumpsum", "lumpform", "mindlay", "readkill", "setclear", "setcount", "condense", "condlead", "rouse", "ngesum", "nhgain", "nhgainr", "pcopyf", "lumpgrow", "treeburn",
 ];
 
 impl Shared {
@@ -2181,6 +2184,8 @@ pub struct Engine {
     pub shield_live: bool,
     pub plants: bool,
     pub fire_on: bool,
+    /// The dish has trees (`BigDish::tree`; `treeburn` runs with fire).
+    pub trees: bool,
     /// Setting runs (`set_scar` over 0 with the crust and the scar), so the
     /// set walkers are counted a cell each game tick (`set_passes`).
     pub setting: bool,
@@ -2538,6 +2543,7 @@ impl Engine {
             sorter: None,
             plants: !d.plant.is_empty(),
             fire_on: !d.fire.is_empty(),
+            trees: d.tree.iter().any(|&t| t & 0xFF != 0),
             setting: false,
             plant_every: d.p.plant_every.max(1) as u64,
             plant_sub: d.p.substeps.max(1) as u64,
@@ -2733,6 +2739,7 @@ impl Engine {
             self.queue.write_buffer(&self.news, self.crust_at + 4 * (self.cells + self.n) as u64, &u32_bytes(&d.set_cells));
         }
         self.fire_on = !d.fire.is_empty();
+        self.trees = d.tree.iter().any(|&t| t & 0xFF != 0);
         self.gas_until = gas_until(d);
         self.minds = !d.mind.is_empty();
         self.mind_until = mind_until(d);
@@ -3424,6 +3431,9 @@ impl Engine {
         let mut v = vec![(PLANT, cells)];
         if self.fire_on {
             v.push((FIRE, cells));
+            if self.trees {
+                v.push((TREEBURN, cells));
+            }
         }
         // With fire on, `fire` copies the plants and `pcopyf` the fire.
         v.push((if self.fire_on { PCOPYF } else { PCOPY }, cells));
@@ -3537,6 +3547,18 @@ impl Engine {
         let word = |blk: usize, i: usize| u32::from_le_bytes(b[at + 4 * (blk * c + i)..at + 4 * (blk * c + i) + 4].try_into().unwrap());
         let f = |blk: usize| (0..c).map(|i| f32::from_bits(word(blk, i))).collect::<Vec<f32>>();
         (f(2), (0..c).map(|i| word(1, i) as u8).collect(), f(4), f(6))
+    }
+
+    /// The trees' words now (plant block 9, `big::tree_word`), read back;
+    /// empty without plants.
+    pub fn trees_of(&self) -> Vec<u32> {
+        if !self.plants {
+            return Vec::new();
+        }
+        let b = read_back(&self.device, &self.queue, &self.news);
+        let c = self.cells as usize;
+        let at = self.plant_at as usize + 4 * (PLANT_HEAD + 9 * c);
+        b[at..at + 4 * c].chunks_exact(4).map(|q| u32::from_le_bytes(q.try_into().unwrap())).collect()
     }
 
     /// The drawing's passes: the soft curve's histogram and reference first.
@@ -4742,8 +4764,31 @@ pub fn plant_words(d: &BigDish) -> Vec<u32> {
     // Block 8: how fresh each cell's fire is (engine.wgsl's `PB_FRESH`,
     // for the view's advancing edge; the CPU keeps no copy).
     w.extend(std::iter::repeat_n(0u32, c));
+    // Block 9: the trees (`BigDish::tree`, `big::tree_word`), a word a
+    // site at its first cell, all 0 with none; words 32-35 their site in
+    // cells, a burning tree's heat, its burn a plant step (of 255) and the
+    // heat that lights it (the trees thread, 2026-12-04; engine.wgsl's
+    // `treeburn`, view.wgsl's `tree_at`).
+    if d.tree.len() == c {
+        w.extend(&d.tree);
+    } else {
+        w.extend(std::iter::repeat_n(0u32, c));
+    }
+    w[32] = d.tree_site as u32;
+    w[33] = TREE_HEAT.to_bits();
+    w[34] = (TREE_BURN * k).round().clamp(1.0, 254.0) as u32;
+    w[35] = TREE_LIGHT.to_bits();
     w
 }
+
+/// A burning tree holds its trunk's cell at this heat (fire's 0-1), so a
+/// grove burns as a line of torches and lights the plants round it.
+pub const TREE_HEAT: f32 = 0.9;
+/// How much of a tree burns a game tick, of 255 (a plant step is
+/// `plant_every` ticks): about 5 s at 60 ticks a second.
+pub const TREE_BURN: f32 = 0.85;
+/// The heat in the 3 x 3 cells round a trunk that lights its tree.
+pub const TREE_LIGHT: f32 = 0.3;
 
 pub fn news_words(d: &BigDish, cells: usize) -> Vec<u32> {
     let mut words: Vec<u32> = if d.news.len() == d.walkers.len() { d.news.iter().map(|&t| t as u32).collect() } else { vec![d.steps as u32 + 1; d.walkers.len()] };

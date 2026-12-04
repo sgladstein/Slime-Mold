@@ -76,6 +76,21 @@ through `shaded` on NVIDIA). `View::set_plants`
   (rock pixels only, `raw/planet-polish-mock-view.patch`), then trees and
   boulders as map things from the planet generator (not a shader hash), so
   the slime flows over them and fire burns trees.
+- **Trees, built (12-04, the trees thread, branch
+  `claude/project-thread-gx8z9a`)**: `plant_trees` (its own function, its
+  own draws `STREAM_TREES`, so nothing else on a planet moved) stands
+  groves where a slow noise is high and a few lone trees, one at most a
+  `map::TREE_SITE` (8 map cells) block, by `Grove::of(biome)`; the map's
+  `tree x y r form` lines (`map::Tree`, `map::tree_form`). The dish holds
+  a word a site (`BigDish::tree`, `big::tree_word`; plant block 9 on the
+  GPU, words 32-35 of the plant head), `treeburn` in `engine.wgsl` burns
+  them (a burning tree holds its trunk's cell at `TREE_HEAT`), and
+  `view.wgsl`'s `tree_px` draws them from the 5 x 5 sites round a pixel.
+  Every planet re-pinned for the tree lines. Open: whether trees should
+  block or cover soldiers (that changes play: a card to the owner, then
+  Squad and arsenal); the height field, when it lands, should lift each
+  tree's foot and shadow with the ground (`tree_one`'s shadow is on flat
+  ground today). [Report](../Reports/planet-trees-2026-12-04/README.md).
 - **Next, if he picks it:** the biome rolled per star-map planet from banded
   pools with no repeats (bends his 11-14 set order). The map-shape mock-up
   (crater, islands, canyon) is a patch in the report's `raw/`.

@@ -293,6 +293,9 @@ const STREAM_NOISE: u64 = 3;
 /// The planet's dials (`Recipe::of`): rolled once a planet, not an attempt,
 /// so a failed attempt redraws the layout, not the kind of planet.
 const STREAM_DIALS: u64 = 4;
+/// The trees' own draws and noise (`plant_trees`), so placing them moves
+/// nothing else on a planet.
+const STREAM_TREES: u64 = 5;
 
 #[derive(Clone)]
 pub struct Rng(u64);
@@ -2511,6 +2514,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     cut_fords(w, h, &mut ground, &items, landing);
     let canopy = Field::new(w, h, |x, y| noise(7).fbm(x + 4111.0, y - 2377.0, 140.0));
     let plants = sow(&Sow::of(p.biome, &rc), w, h, &ground, &items, landing, &canopy, &fine);
+    items.trees = plant_trees(p, attempt, w, h, &ground, &plants, &items, landing);
     Map { w, h, ground, plants, items }
 }
 
@@ -2807,6 +2811,136 @@ fn sow(sw: &Sow, w: usize, h: usize, ground: &[u8], items: &Items, landing: (f32
     for c in &items.crystals {
         let q = (c.x, c.y);
         clear(q, c.r + 2.0 + CLEAR_FADE, &|_, _, at| ramp(dist(at, q), c.r + 2.0, CLEAR_FADE));
+    }
+    out
+}
+
+/// Each biome's trees (`plant_trees`): their forms and odds (out of the
+/// form weights), the crown's radius range in map cells, the share of the
+/// planet's sites in groves (where the grove noise is high), the odds of
+/// a lone tree elsewhere, and whether they want plants under them.
+struct Grove {
+    forms: &'static [(u8, u32)],
+    r: (f32, f32),
+    groves: f32,
+    lone: f32,
+    /// How many map cells across a grove is, about (the noise's cell).
+    across: f32,
+    /// Only by the water (the fen's willows): grove odds fall off past
+    /// this many map cells from it.
+    shore: f32,
+}
+
+impl Grove {
+    fn of(b: Biome) -> Grove {
+        use super::map::tree_form::*;
+        match b {
+            Biome::Meadow => Grove { forms: &[(BROADLEAF, 9), (CONIFER, 1)], r: (5.0, 8.0), groves: 0.16, lone: 0.012, across: 70.0, shore: 0.0 },
+            Biome::Barrens => Grove { forms: &[(ACACIA, 3), (SNAG, 2)], r: (4.0, 7.0), groves: 0.03, lone: 0.008, across: 50.0, shore: 0.0 },
+            Biome::Fen => Grove { forms: &[(WILLOW, 4), (BROADLEAF, 1)], r: (4.5, 7.5), groves: 0.2, lone: 0.01, across: 45.0, shore: 40.0 },
+            Biome::Valley => Grove { forms: &[(BROADLEAF, 3), (CONIFER, 2)], r: (5.0, 8.0), groves: 0.18, lone: 0.012, across: 70.0, shore: 0.0 },
+            Biome::Jungle => Grove { forms: &[(GIANT, 1)], r: (6.0, 8.0), groves: 0.32, lone: 0.02, across: 90.0, shore: 0.0 },
+            Biome::Highlands => Grove { forms: &[(CONIFER, 1)], r: (3.5, 5.5), groves: 0.12, lone: 0.01, across: 55.0, shore: 0.0 },
+            Biome::Caves => Grove { forms: &[(CAP, 1)], r: (3.5, 6.0), groves: 0.08, lone: 0.006, across: 40.0, shore: 0.0 },
+            Biome::Core => Grove { forms: &[(CORE, 1)], r: (4.5, 7.5), groves: 0.08, lone: 0.008, across: 60.0, shore: 0.0 },
+        }
+    }
+}
+
+/// The trees a planet stands (2026-12-04, the trees thread: the owner's
+/// "small adds like trees", and on the mock-up drawn by the view alone,
+/// "your tree/plants look like floating green clouds"): real map things,
+/// placed here and carried by the game, which burns them.
+///
+/// In groves where a slow noise is high (their own noise, `STREAM_TREES`),
+/// biggest at a grove's heart and thinning to its edge, and a few lone
+/// trees elsewhere; one tree at most a `TREE_SITE` block, its trunk at a
+/// half map cell (so it lands on the same place at every game scale). A
+/// trunk stands on dry open ground with a cell and a half of it round, off
+/// the landing, the crystals (and their clearings), the slime's starts and
+/// the soft-rock walls. Only `+ - * /` and the noise, like the rest.
+#[allow(clippy::too_many_arguments)]
+fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plants: &[u8], items: &Items, landing: (f32, f32)) -> Vec<super::map::Tree> {
+    use super::map::{Tree, TREE_SITE};
+    let g = Grove::of(p.biome);
+    let mut r = Rng::new(p.seed, p.depth, STREAM_TREES << 8 | attempt as u64);
+    let grove = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x7EE5 };
+    let wet = |i: usize| ground[i] & G_WET != 0 || ground[i] == G_DEEP;
+    // Map cells to the nearest water, for the fen's willows (none without).
+    let to_water = if g.shore > 0.0 && ground.iter().any(|&q| q & G_WET != 0) { chamfer(w, h, wet) } else { Vec::new() };
+    let total: u32 = g.forms.iter().map(|f| f.1).sum();
+    let smooth = |v: f32, a: f32, b: f32| {
+        let t = ((v - a) / (b - a)).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
+    // The grove noise's threshold for `groves` of the sites: the noise is
+    // about 0.5 +- 0.2, so the share above `cut` is about `groves`.
+    let cut = 0.5 + 0.2 * (1.0 - 2.0 * g.groves).clamp(-1.0, 1.0) * 1.15;
+    let site = TREE_SITE as usize;
+    let mut out = Vec::new();
+    for sy in 0..h / site {
+        for sx in 0..w / site {
+            // Every site draws the same number of times, so one site's
+            // fate never moves another's.
+            let (ox, oy, roll, size, pick) = (r.below(12), r.below(12), r.f(), r.f(), r.below(total as usize) as u32);
+            // The trunk at a half map cell, kept 1 to 7 map cells into the
+            // site so a grove's crowns are not lined up on the grid.
+            let (tx, ty) = ((sx * site) as f32 + 1.0 + 0.5 * ox as f32, (sy * site) as f32 + 1.0 + 0.5 * oy as f32);
+            let n = grove.fbm(tx, ty, g.across);
+            let mut heart = smooth(n, cut, cut + 0.12);
+            if g.shore > 0.0 {
+                let d = if to_water.is_empty() { f32::MAX } else { to_water[ty as usize * w + tx as usize] as f32 / 3.0 };
+                heart *= 1.0 - smooth(d, 0.4 * g.shore, g.shore);
+            }
+            // A grove fills about three in four of its sites; elsewhere
+            // only the lone trees.
+            let odds = g.lone + 0.75 * heart;
+            if roll >= odds {
+                continue;
+            }
+            // Dry open ground round the trunk: no rock, water, bridge or
+            // barren soil within a cell and a half, and plants (or plain
+            // soil) under it.
+            let (cx, cy) = (tx as usize, ty as usize);
+            let mut ok = cx >= 2 && cy >= 2 && cx + 2 < w && cy + 2 < h;
+            if ok {
+                'round: for y in cy - 1..=cy + 1 {
+                    for x in cx - 1..=cx + 1 {
+                        let q = ground[y * w + x];
+                        if q & G_ROCK != 0 || wet(y * w + x) || q == G_BRIDGE || q >> 4 == 3 {
+                            ok = false;
+                            break 'round;
+                        }
+                    }
+                }
+            }
+            if !ok {
+                continue;
+            }
+            let lush = !plants.is_empty() && plants[cy * w + cx] != 0;
+            if !lush && !matches!(p.biome, Biome::Barrens | Biome::Highlands | Biome::Caves) {
+                continue;
+            }
+            let at = (tx, ty);
+            let rad = (g.r.0 + (g.r.1 - g.r.0) * size * (0.55 + 0.45 * heart)).min(TREE_SITE);
+            if dist(at, landing) < 58.0 + rad
+                || items.crystals.iter().any(|c| dist((c.x, c.y), at) < c.r + 6.0 + rad)
+                || items.moulds.iter().any(|&m| dist(m, at) < 24.0)
+                || items.walls.iter().any(|wl| seg_dist(at, wl.a, wl.b) < 0.5 * wl.thick + 2.0)
+            {
+                continue;
+            }
+            let mut acc = 0;
+            let mut form = g.forms[0].0;
+            for &(f, k) in g.forms {
+                acc += k;
+                if pick < acc {
+                    form = f;
+                    break;
+                }
+            }
+            out.push(Tree { x: tx, y: ty, r: (rad * 4.0).floor() / 4.0, form });
+        }
     }
     out
 }
@@ -3300,7 +3434,39 @@ mod tests {
     // Then planets 2-8 for each biome's opening crystals (`Opening`,
     // 11-15); the meadow keeps its start and its pin. Then the river
     // valley (planet 4) alone for rivers off the nests (11-15).
-    const PINNED: [u64; 8] = [0x710b41cc2b682699, 0x689ef2ee1bd03e2b, 0x88abf15af468b6c7, 0x3a3ec87750ebb333, 0x1c111e19292277c5, 0x6e94308f248ff649, 0x800af9fb4a2f4910, 0x6f215522f0271821];
+    // Then every planet for its trees' lines in the item text (2026-12-04,
+    // the trees thread, `plant_trees`): the ground and plants unmoved.
+    const PINNED: [u64; 8] = [0xec3af36e1e5383c6, 0x89fda3e57df52cb5, 0x90d3d6431646d0e1, 0x98031e50981a1f65, 0xe2127a828a93bb73, 0xb86cfd791ef994d4, 0x3ca58cc05dd57876, 0x8a4d9bc20cff9513];
+
+    /// **Every planet stands trees, one a site, on dry open ground** (the
+    /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
+    /// none two in a `TREE_SITE` block, each trunk on ground that is not
+    /// rock, water, a bridge or barren, its crown no wider than a site,
+    /// off the landing and the crystals; and the same seed stands the same
+    /// trees.
+    #[test]
+    fn every_planet_stands_trees_one_a_site_on_dry_ground() {
+        use crate::mould::map::TREE_SITE;
+        for d in 1..=8 {
+            for seed in 1..=3 {
+                let m = level(seed, d);
+                let t = &m.items.trees;
+                eprintln!("planet {d} seed {seed} ({}): {} trees", Biome::at(d).name(), t.len());
+                assert!(!t.is_empty(), "planet {d} seed {seed} has trees");
+                let mut sites = std::collections::HashSet::new();
+                for tr in t {
+                    assert!(sites.insert(((tr.x / TREE_SITE) as usize, (tr.y / TREE_SITE) as usize)), "one tree a site: {tr:?}");
+                    assert!(tr.r > 0.0 && tr.r <= TREE_SITE, "{tr:?}");
+                    let g = m.ground[tr.y as usize * m.w + tr.x as usize];
+                    assert!(g & (G_ROCK | G_WET) == 0 && g != G_BRIDGE && g >> 4 != 3, "dry open ground under {tr:?}: {g:#x}");
+                    let l = m.items.landing.unwrap();
+                    assert!(dist((tr.x, tr.y), l) > 58.0, "off the landing: {tr:?}");
+                    assert!(m.items.crystals.iter().all(|c| dist((c.x, c.y), (tr.x, tr.y)) > c.r + 6.0), "off the crystals: {tr:?}");
+                }
+                assert_eq!(level(seed, d).items.trees, *t, "the same trees again");
+            }
+        }
+    }
 
     /// The dunes' clay islands leave rock, deep water and bridges as they
     /// are (bug check, 2026-11-15: clay over deep water made it wadeable).
@@ -3343,7 +3509,8 @@ mod tests {
     // All but the meadow's (1:17) re-pinned for each biome's opening.
     // The valley (4:2) re-pinned for rivers off the nests.
     // The cave (7:2), which rolled pools, re-pinned for gates off pools.
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x3fcdee47fe91e8b2), (2, 7, 0x9cf43bc6b64daab9), (3, 3, 0x162f0835a692b0e6), (4, 2, 0x6ec7406552e2d2ff), (7, 2, 0x1bbca9c8f72e8eaa), (8, 3, 0xd8db02e2b122e92e)];
+    // All re-pinned for their trees' lines (2026-12-04, `plant_trees`).
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x91edfd49eb925a1b), (2, 7, 0x3ef0a60b27d67a70), (3, 3, 0x4beffc17cee080c9), (4, 2, 0x68c3e61464fa67a1), (7, 2, 0x848ccb489f2411d2), (8, 3, 0x37248de448cd982a)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich
@@ -3580,7 +3747,7 @@ mod tests {
                 }
             }
             let crystals = (0..6).map(|k| Crystal { x: 400.0 + 12.0 * k as f32, y: 200.0, r: 6.0, charge: 100.0 }).collect();
-            let items = Items { crystals, moulds: vec![(450.0, 100.0)], landing: Some((100.0, 160.0)), walls: Vec::new(), moisture: None, flora: None };
+            let items = Items { crystals, moulds: vec![(450.0, 100.0)], landing: Some((100.0, 160.0)), walls: Vec::new(), moisture: None, flora: None, trees: Vec::new() };
             Map { w, h, ground, plants: Vec::new(), items }
         };
         let open = |m: &Map| {
