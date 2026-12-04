@@ -279,6 +279,11 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     ("set:heal_look", "the healing look, 3 Threads and motes by default; Shift+L picks another in play"),
     ("set:shield_pulse", "0 until the player buys Shield pulse in the shop"),
     ("set:shield_push", "0 until the player buys Repulse in the shop"),
+    // Aimed fire's spot rule (`LeadRules::focus_r`): 0 since 2026-12-04,
+    // the owner's "doesn't go up consistently while shooting": the heat
+    // builds wherever the held fire aims, and 0 is that rule, not a
+    // feature left off.
+    ("set:focus_r", "0 means aimed fire heats wherever it aims (owner 12-04); above 0 is the old one-spot rule, kept for comparison"),
 ];
 
 /// **The test the plan asks for** (job 1: "A test fails on a switch that
