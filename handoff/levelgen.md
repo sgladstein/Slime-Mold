@@ -50,9 +50,11 @@ history with links to every report.
   review's thread; check it before starting the next part.
 - **Each planet its own light** (the recommended first pick, built while the
   card was open): `view.wgsl`'s `planet_sun`, `planet_sky`, `planet_rise` by
-  the map's flora, rock's long shadow and the caves' light worked out once a
-  whole cell in `prep` (`sky_prep`, `tcell`'s second plane), read in
-  `shaded`, rock tops in the caves through `cave_rock`. `View::set_plants`
+  the map's flora, rock's long shadow and the caves' light worked out by the
+  whole workgroup at `prep`'s start (`sky_tile`) into `mcell`'s fourth word,
+  read with the material (`mat_at`, `under_sky`) in `shaded`, rock tops in
+  the caves through `cave_rock`. The first build cost the 1070 0.8 to 1.2 ms
+  a frame at 4K; this layout (12-04) is the cut, timed by Engine. `View::set_plants`
   turns it on (`sky`), so the view's own tests keep the old white sun.
 - **Next, if he picks it:** the biome rolled per star-map planet from banded
   pools with no repeats (bends his 11-14 set order). The map-shape mock-up

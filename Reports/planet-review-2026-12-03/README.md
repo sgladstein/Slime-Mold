@@ -50,15 +50,22 @@ the cloud: looks only, no GPU timing.
 ## Built: each planet its own light (2026-12-03, while the pick was open)
 
 The first half of the recommended pick, on by default (`view.wgsl`
-`planet_sun`, `planet_sky`, `planet_rise`, `sky_prep`, `cave_rock`; turned on
+`planet_sun`, `planet_sky`, `planet_rise`, `sky_tile`, `cave_rock`; turned on
 by `View::set_plants`, so the view's tests keep the old white sun). Each
 biome's sun and sky colours are divided by their luma, so the value order
 holds; on the slime the light's hue is taken out. Rock's long shadow
 (16 terrain reads 0.85 cells apart toward the sun) and, in the caves, the
 crystals' light by charge and the trail's glow (4 trail reads) are worked
-out once a whole cell in `prep` into a second plane of `tcell` (the buffer
-doubled: about 33 MB more at 4K); `shaded` reads it bilinear, 4 reads a
-pixel. Left out from the mock-up: the slime's own long shadow (it needs
+out a whole cell at a time by the whole workgroup at `prep`'s start
+(`sky_tile`: the rays split across threads, the crystals near the tile
+listed once), then bilinear into each fine cell's material word
+(`mcell`'s unused fourth), so `shaded` gets the light with the material's
+own four reads. The first build kept the words in a second plane of
+`tcell`, worked out by one thread in four deep in `prep` and read again in
+`shaded`: 0.8 to 1.2 ms a frame at 4K on the 1070 (12-04), half in each
+pass, and a cheaper ray changed nothing measurable, so the cost was where
+the work sat; the rewrite draws the same pictures (mean difference under
+0.07 of a level, `raw/film_light_check4.sh`). Left out from the mock-up: the slime's own long shadow (it needs
 heights `prep` is still writing, so a pass of its own), and a lamp round the
 squad in the caves. The look review of #1158 (12-04) tuned three things,
 re-filmed on the after side (`raw/film_light_after2.sh`): cave rock to 0.30
@@ -69,8 +76,8 @@ hue fully kept (the orange sun pulled the hardpan toward the slime). Before and 
 `built/` (stills at zoom 6 and 12, `raw/film_light_stills.sh`,
 `raw/light_pairs.py`; clips at zoom 6 and 12, `raw/film_light_clips.sh`,
 `raw/light_clips.py`). A greedy squad is lost in the caves by 9 s, before the
-landing card goes, so the clips use the idle squad from 12 s. Its 1070 cost
-is not measured (software Vulkan here).
+landing card goes, so the clips use the idle squad from 12 s. The
+rewrite's 1070 cost is being timed by the Engine lane.
 
 ## Ideas
 
