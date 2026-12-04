@@ -308,8 +308,20 @@ impl Map {
     }
 
     /// Rock's own rise (`crag`) at fine cell (`fx`, `fy`), in
-    /// `height_fine`'s units; 0 off rock or with no crags.
+    /// `height_fine`'s units; 0 off rock or with no crags. A scarp's face
+    /// carries the full rise as its mark (`levelgen::crags`), and a fine
+    /// cell with a face in it keeps the mark whole: the mean with a
+    /// neighbour off the face read as a crag 16 fine cells tall, a bump of
+    /// rock along the face's edge.
     pub fn crag_fine(&self, scale: usize, fx: usize, fy: usize) -> u16 {
+        if self.crag.len() == self.w * self.h {
+            let k = MAP_SCALE / scale as f32;
+            let (x, y) = (((fx as f32 + 0.5) * k - 0.5).max(0.0) as usize, ((fy as f32 + 0.5) * k - 0.5).max(0.0) as usize);
+            let (x0, y0, x1, y1) = (x.min(self.w - 1), y.min(self.h - 1), (x + 1).min(self.w - 1), (y + 1).min(self.h - 1));
+            if [(x0, y0), (x1, y0), (x0, y1), (x1, y1)].iter().any(|&(x, y)| self.crag[y * self.w + x] == u16::MAX) {
+                return u16::MAX;
+            }
+        }
         self.fine(&self.crag, scale, fx, fy)
     }
 

@@ -1,6 +1,6 @@
 # Before and after stills from film_stills.sh side by side (HUD cropped),
 # as JPEGs into the report folder. Run from the folder holding st-before/
-# and st-after/ (/tmp/claude-0/pg/f when filmed).
+# and st-after/ (/tmp/claude-0/pg/t/f/fin when filmed).
 import glob, os, sys
 from PIL import Image, ImageDraw
 OUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))

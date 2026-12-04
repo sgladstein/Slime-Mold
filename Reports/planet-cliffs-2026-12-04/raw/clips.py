@@ -3,13 +3,13 @@
 # are 0.25 s apart, so real time), into clips/.
 import os, re, glob, subprocess, tempfile
 from PIL import Image, ImageDraw
-C = '/tmp/claude-0/pg/f/clips'
+C = '/tmp/claude-0/pg/t/f/clips'
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'clips')
 def t_of(n):
     m = re.search(r'-(\d+)ms-near', n)
     if m: return int(m.group(1))
     return int(re.search(r'-(\d+)s-near', n).group(1)) * 1000
-for name in ('barrens-z6', 'highlands-z6'):
+for name in ('core-z6', 'highlands-z6', 'core-z12'):
     fr = {v: sorted(glob.glob(f'{C}/{v}-{name}/*-near.png'), key=t_of) for v in ('before', 'after')}
     tmp = tempfile.mkdtemp()
     for i, (a, b) in enumerate(zip(fr['before'], fr['after'])):
