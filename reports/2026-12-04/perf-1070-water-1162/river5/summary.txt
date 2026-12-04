@@ -1,0 +1,15 @@
+﻿# perf-1070 river5-1162; every run: larder-world.exe bench=B <view args> mode=squads screen=3840x2004 detail=50 passes=8 viewpasses=30; 5 interleaved rounds, solo under holds; ms
+# builds: 43f78c134 (D:\slime-t-43f78c134), d611ad236 (D:\slime-t-d611ad236)
+# view z6: shortest game lasted 20 s of bench=20 -> bench=20
+
+== pair r #1162 water, river repeat: 43f78c134 -> d611ad236; view z6: bench=20 map=planet:4:1 hand=idle centre=340,190,6
+metric                              base median [min-max]          head median [min-max]     diff
+frame-line frame p50                  17.43 [17.42-17.44]            17.49 [17.48-17.49]     0.06
+view base                          11.013 [11.011-11.016]          11.03 [11.027-11.034]    0.017
+view prep                             3.668 [3.668-3.669]            3.709 [3.707-3.709]    0.041
+view total                          15.46 [15.459-15.462]          15.519 [15.515-15.52]    0.059
+frame-line prepare p50                   0.33 [0.33-0.33]               0.33 [0.33-0.34]        0
+frame-line GPU tail p50               16.52 [16.52-16.53]            16.58 [16.58-16.58]     0.06
+frames with a step                          300 [300-300]                  300 [300-300]        0
+# moved more than 0.1 ms (median), others:
+# game state: pair r view z6: base alike over rounds True; head alike True; base = head True; base 'view: zoom 6 at 340,190 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24822, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'; head 'view: zoom 6 at 340,190 | world detail (50%): 50% from 0.0 s | t 20 s: mould 24822, soldiers 4, buildings 0, harvested 0, shots 0, killed 0'
