@@ -7,10 +7,11 @@ given on 2026-11-17 is below it, unchanged.
 
 Scott (16:32Z): the slime is back on a crystal as soon as he clears it, and
 the end drags. Cause: part two (#1040) made a lost crystal the far smell's
-source at once, and the far smell is what calls a remnant back (its drift
-is linear in the weight; the scent's reach is only logarithmic). His card
-(18:06Z): silent 20 s, then up to full over 40 s. Built on branch
-`claude/project-thread-tdy3p2`: `Ceiling::lost_for` (seconds since the
+source at once, and the far smell is what calls a remnant back (its lean
+is a gate at any range, not a speed; the scent's reach is only
+logarithmic). His card
+(18:06Z): silent 20 s, then up to full over 40 s. Merged as #1187
+(12-04 19:40Z): `Ceiling::lost_for` (seconds since the
 slime let a crystal go, soldiers there or not: his 19:06Z "the 20 seconds
 starts right away, not after my soldiers leave"; the first build held it
 at 0 while a soldier was in gun range), `ceiling::
@@ -28,10 +29,14 @@ Tests `the_far_smell_knows_each_blocks_crystal`,
 (`LARDER_CLEAR=T:C:HOLD`, headless): `Reports/smell-return-2026-12-04/`.
 The slime's hunt for soldiers (prey charge, hunt, surges down the units'
 way) never reads the far smell, so soldiers on a quiet crystal are charged
-as before (his 18:57Z). Next: his play; his 19:02Z ruling: new slime
-behaviours come from the simulation (fields, local walker rules), never a
-CPU clock, whole-slime switch or chosen target; a maths-first brainstorm
-is in the thread.
+as before (his 18:57Z). His 19:02Z ruling: new slime behaviours come
+from the simulation (fields, local walker rules), never a CPU clock,
+whole-slime switch or chosen target; today's ramp clock, the 3% break and
+the birth pace cap are such CPU rules already. The maths-first review:
+`Reports/smell-return-2026-12-04/ideas-from-the-maths.md` (a kill-laid
+dread field: 1 the crystal's gain from its dread, replacing the clock; 2
+no births where dread is high; 3 no eating there). Next: his card on which
+to build first (recommended 1 + 2), in the thread.
 
 ## The slime runs downhill (2026-12-04, the thread "Make slime run downhill")
 
