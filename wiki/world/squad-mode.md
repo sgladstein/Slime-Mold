@@ -12,6 +12,7 @@ sources:
   - Reports/formations-on-the-move-2026-11-28/README.md
   - Reports/free-camera-2026-11-15/README.md
   - Reports/guards-2026-11-15/README.md
+  - Reports/heal-huddle-2026-12-03/README.md
   - Reports/manual-aim-2026-12-03/README.md
   - Reports/map-sharing-2026-11-16/README.md
   - Reports/narrow-squads-2026-11-15/README.md
@@ -34,6 +35,7 @@ code:
   - Game::ghost_places
   - Game::guard_zone
   - Game::heal
+  - Game::huddle_crystal
   - Game::mark_hot
   - Game::rank_squad
   - Game::rim_spots
@@ -419,6 +421,15 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   whole link). It stops, each member heals after 1 s still, paying food from the
   bank, and stops when all are whole or on any other order
   (`Game::heal`, `Cmd::Heal`). Nothing heals on its own.
+  Fast (a full heal in 10 s at 100 health) by any crystal the squad holds
+  (charge left, a soldier at its rim, 8 walkers or fewer on it; no pump
+  needed), within 10 cells of its rim; a minute anywhere else. **Huddle
+  and hold** (owner's card 2026-12-03 22:56Z): with such a crystal's rim
+  within 30 cells of the squad's middle, Heal sends each member to its own
+  place packed round the rim at the tightest gap, so a big squad all
+  stands in reach (`Game::huddle_crystal`, `HealRules::huddle`); and while
+  it heals, free fire only defends (`HealRules::hold`), so only soldiers
+  the slime reaches fire and pause ([report](../../Reports/heal-huddle-2026-12-03/README.md)).
 - **How soldiers walk** (rework 2026-11-16, `Rules::steer`, on; owner
   05:17Z: "still clunky overall"). Each soldier has a velocity: in step
   with its squad's anchor, closing on its place, slowing into it; elbow

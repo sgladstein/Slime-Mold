@@ -2182,6 +2182,18 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
                 }
             }
         }
+        // The squad's Heal, as the card's button or L (`squad_heal`), and
+        // `wounded`: every member of the commanded squad at 40% health, to
+        // film it (Huddle and hold, 2026-12-03).
+        "heal" => app.squad_heal(),
+        "wounded" => {
+            let g = app.game.as_mut().unwrap();
+            if let Some(q) = g.active {
+                for k in g.members(q) {
+                    g.soldiers[k].hp = 0.4 * g.rules.hp;
+                }
+            }
+        }
         "alt" => app.alt = true,
         "repair" => {
             app.hud_event(HudEvent::Command { id: REPAIR })?;
@@ -2246,7 +2258,7 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, alt, repair, fire, aim:DX,DY, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN, queueN or commandN)")),
+        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, heal, wounded, alt, repair, fire, aim:DX,DY, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN, queueN or commandN)")),
     }
     println!("  card: {step}");
     Ok(())
