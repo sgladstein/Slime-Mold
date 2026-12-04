@@ -1,0 +1,334 @@
+--- a/src/world/view.wgsl
++++ b/src/world/view.wgsl
+@@ -3996,16 +3996,16 @@
+         let d = wd;
+         var water = wet_rgb();
+         var depth = 0.0;
++        let p = vec2<f32>(x, y);
++        if (MOCK_WATER) {
++            water = mock_water(p, so.deep);
++        } else {
+         if (so.deep > 0.001) {
+             depth = clamp(so.deep, 0.0, 1.0) * (0.35 + 0.65 * deep_depth(x, y));
+             water = mix(wet_rgb(), deep_rgb(), smoothstep(0.0, 0.8, depth));
+         }
+-        // The surface: a slow swell in the darkness, so open water isn't
+-        // flat. (Tried and dropped: streaks of glitter across the key light
+-        // read as rain at zoom 6 and 12; thresholded noise as angular chips
+-        // and square blobs.)
+-        let p = vec2<f32>(x, y);
+         water *= 1.0 + 0.3 * (vnoise(p / 8.0 + 9.0) - 0.5) * (0.3 + 0.7 * depth);
++        }
+         if (w.w >= 0.999) {
+             want = water;
+         } else {
+@@ -4408,6 +4408,7 @@
+     // The soil's own material where the ground is bare (the mould's film,
+     // thickness by the inverse of the height curve, covers it).
+     let th_here = film_th(x, y);
++    mock_th = th_here;
+     // Under any slime the ground's own detail (clay cracks, ripples, the
+     // plants' crowns, char) goes fully under, gone by the thin film's
+     // middle (th 0.05), so only the slime's texture reads where it lies
+@@ -5241,8 +5242,15 @@
+     // rim along the lit edge catches the key light.
+     // Soft rock takes no bevel (its tilt rounded it into a tube): its
+     // relief is the grain below.
+-    let n = normalize(vec3<f32>(-inward * k * (0.8 + 0.2 * t.h) * (1.0 - 0.85 * t.wall), 1.0));
+-    let shade = 1.0 + 1.25 * (dot(n, l) - l.z);
++    var n = normalize(vec3<f32>(-inward * k * (0.8 + 0.2 * t.h) * (1.0 - 0.85 * t.wall), 1.0));
++    var crev = 0.0;
++    if (MOCK_ROCK && t.wall < 1.0) {
++        let fc = mock_facets(ta.p);
++        let inside = smoothstep(0.15, 0.7, d) * (1.0 - t.wall);
++        n = normalize(n + vec3<f32>(fc.xy * inside, 0.0));
++        crev = 0.7 * (1.0 - smoothstep(0.0, 0.04 + 0.7 / P.zoom, fc.z)) * inside;
++    }
++    let shade = (1.0 + 1.25 * (dot(n, l) - l.z)) * (1.0 - 0.55 * crev);
+     let half_v = normalize(l + vec3<f32>(0.0, 0.0, 1.0));
+     let spec = pow(max(dot(n, half_v), 0.0), 20.0) * 0.08;
+     let lit_edge = max(dot(-inward, normalize(l.xy)), 0.0) * (1.0 - smoothstep(0.0, 2.0, d * P.zoom));
+@@ -5531,6 +5539,7 @@
+             c *= 1.0 - TER_SHADE * reach * clamp(0.5 + 0.5 * qd * P.zoom, 0.0, 1.0);
+         }
+     }
++    if (MOCK_ROCK && cov < 1.0 && ta.t.wall < 0.5) { c = mock_scree(c, ta, x, y); }
+     if (cov <= 0.0) { return c; }
+     // The top: flat, beveled down to the edge within TER_BEVEL, the bevel
+     // a little steeper the taller the terrain.
+@@ -6255,6 +6264,7 @@
+                 if ((n & 1023u) != 0u) { let mu = mat_at(fx, fy); under_body = mu.body; under_lump = mu.lump; }
+             } else {
+                 c = shaded(fx, fy, 0.75 / f32(P.fine));
++                if (MOCK_PROPS) { c = mock_props(c, fx, fy); }
+                 c = terrain_over(c, fx, fy);
+                 if (ta.near) { c = door_over(c, fx, fy, true); }
+             }
+@@ -8001,5 +8011,267 @@
+             }
+         }
+     }
++    return c;
++}
++
++// ===================== MOCK-UP ONLY (planet looks, 12-04) =====================
++// Not for the game: looks drawn from the existing fields plus a hash, to show
++// the owner what better water, rock and small props could look like.
++const MOCK_WATER: bool = true;
++const MOCK_ROCK: bool = true;
++const MOCK_PROPS: bool = true;
++var<private> mock_th: f32;
++
++fn mock_wet(q: vec2<f32>) -> f32 {
++    let g = ground[cidx(i32(floor(q.x)), i32(floor(q.y)))];
++    return select(0.0, 1.0, (g & 15u) == WET);
++}
++// How far in from the shore: the share of water on rings 1.5, 3 and 5.5
++// cells round (0 at the bank, 1 well in), smoothed.
++const MRING: array<vec2<f32>, 8> = array<vec2<f32>, 8>(vec2<f32>(1.0, 0.0), vec2<f32>(0.707, 0.707), vec2<f32>(0.0, 1.0), vec2<f32>(-0.707, 0.707), vec2<f32>(-1.0, 0.0), vec2<f32>(-0.707, -0.707), vec2<f32>(0.0, -1.0), vec2<f32>(0.707, -0.707));
++fn mock_shore(p: vec2<f32>) -> f32 {
++    var a = 0.0; var b = 0.0; var c = 0.0;
++    for (var k = 0; k < 8; k++) {
++        let r = MRING[k];
++        let rr = vec2<f32>(r.x * 0.92 - r.y * 0.38, r.x * 0.38 + r.y * 0.92);
++        a += mock_wet(p + r * 1.5);
++        b += mock_wet(p + rr * 3.0);
++        c += mock_wet(p + r * 5.5);
++    }
++    return smoothstep(0.0, 1.0, (0.3 * a + 0.35 * b + 0.35 * c) / 8.0);
++}
++fn mock_water(p: vec2<f32>, deep_local: f32) -> vec3<f32> {
++    // Depth: from the shore everywhere (every pond and stream deepens to
++    // its middle), and the deep cells' own wide blur (no hard block).
++    let sd = mock_shore(p);
++    let dd = deep_depth(p.x, p.y);
++    let depth = clamp(max(0.85 * sd * sd, dd), 0.0, 1.0);
++    var bed = select(vec3<f32>(24.0, 46.0, 50.0), FEN_SHALLOW * 0.8, P.flora == 2u);
++    var w = mix(bed, wet_rgb(), smoothstep(0.0, 0.45, depth));
++    w = mix(w, deep_rgb(), smoothstep(0.35, 1.0, depth));
++    // The surface: the sky's colour in slow swells (stronger out in the
++    // open), and wind ripples whose crests catch it.
++    var sky = vec3<f32>(0.6, 0.75, 1.1);
++    if (P.sky != 0u) { sky = planet_sky(P.flora) / dot(planet_sky(P.flora), LUMA); }
++    let q = vec2<f32>(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y);
++    let swell = vnoise(q / 7.0 + 9.0);
++    let warp = 2.2 * vnoise(p * 0.35 + 4.0);
++    let u = (0.45 * p.x + 0.89 * p.y) * 3.4 + warp * 3.14159;
++    let crest = pow(0.5 + 0.5 * sin(u), 5.0) * smoothstep(0.35, 0.75, vnoise(p * 0.55 + 21.0));
++    let open = smoothstep(0.1, 0.6, depth);
++    let zf = smoothstep(3.0, 7.0, P.look_zoom);
++    w += sky * (2.0 + 7.0 * swell) * (0.35 + 0.65 * open) * (1.0 - 0.55 * depth);
++    w += sky * 20.0 * crest * open * zf * (1.0 - 0.35 * depth);
++    return w;
++}
++
++fn mock_h22(p: vec2<f32>) -> vec2<f32> { return vec2<f32>(hash2(p), hash2(p + vec2<f32>(17.31, 5.17))); }
++// Rock as boulders: Voronoi facets about 1.6 cells across, each its own
++// tilt; .z the distance to the nearest border (cells), for crevices.
++fn mock_facets(p: vec2<f32>) -> vec3<f32> {
++    let sc = 4.2;
++    let s = p / sc;
++    let i = floor(s);
++    let f = s - i;
++    var d1 = 9.0; var d2 = 9.0; var id = vec2<f32>(0.0);
++    var c1 = vec2<f32>(0.0); var c2 = vec2<f32>(0.0);
++    for (var b = -1; b <= 1; b++) {
++        for (var a = -1; a <= 1; a++) {
++            let o = vec2<f32>(f32(a), f32(b));
++            let r = o + 0.15 + 0.7 * mock_h22(i + o) - f;
++            let dd = dot(r, r);
++            if (dd < d1) { d2 = d1; c2 = c1; d1 = dd; c1 = r; id = i + o; } else if (dd < d2) { d2 = dd; c2 = r; }
++        }
++    }
++    // Distance to the bisector between the two nearest sites.
++    let e = dot(0.5 * (c1 + c2), normalize(c2 - c1)) * sc;
++    // A tilt per facet, and a dome inside it (its middle higher).
++    let t = (mock_h22(id + 3.7) - 0.5) * 0.6;
++    let dome = -c1 * 0.25;
++    // A rough surface over it (two octaves of noise as a height).
++    let q = vec2<f32>(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y);
++    let ep = 0.12;
++    let h0 = vnoise(q * 0.9 + 3.0) + 0.45 * vnoise(q * 2.3 + 8.0);
++    let hx = vnoise((q + vec2<f32>(ep, 0.0)) * 0.9 + 3.0) + 0.45 * vnoise((q + vec2<f32>(ep, 0.0)) * 2.3 + 8.0);
++    let hy = vnoise((q + vec2<f32>(0.0, ep)) * 0.9 + 3.0) + 0.45 * vnoise((q + vec2<f32>(0.0, ep)) * 2.3 + 8.0);
++    let rough = -vec2<f32>(hx - h0, hy - h0) / ep * 0.35;
++    // Only some borders open as cracks (a slow noise picks them).
++    let open = smoothstep(0.42, 0.62, vnoise(p * 0.35 + 77.0));
++    return vec3<f32>(t + dome + rough, select(9.0, abs(e), open > 0.5));
++}
++// Scree: pebbles on the ground in the cell or so outside rock's edge.
++fn mock_scree(c0: vec3<f32>, ta: TerAt, x: f32, y: f32) -> vec3<f32> {
++    if (ta.t.s <= 0.0) { return c0; }
++    let out_d = -ta.d;
++    if (out_d <= 0.0 || out_d > 1.6) { return c0; }
++    let under = 1.0 - smoothstep(0.004, 0.05, mock_th);
++    if (under <= 0.0) { return c0; }
++    let p = vec2<f32>(x, y);
++    let s = p / 0.42;
++    let i = floor(s);
++    let f = s - i;
++    var c = c0;
++    let l = normalize(LIGHT);
++    for (var b = -1; b <= 1; b++) {
++        for (var a = -1; a <= 1; a++) {
++            let o = vec2<f32>(f32(a), f32(b));
++            let hh = mock_h22(i + o + 51.0);
++            // Fewer the farther from the rock.
++            if (hh.x > 0.85 * (1.0 - out_d / 1.6)) { continue; }
++            let r = 0.18 + 0.22 * hh.y;
++            let cpos = o + 0.3 + 0.4 * mock_h22(i + o + 7.0);
++            let dv = (f - cpos) * 0.42;
++            // Its shadow, down the light.
++            let ds = dv + normalize(l.xy) * r * 0.5;
++            let sh = 1.0 - smoothstep(r * 0.4, r * 1.05, length(ds));
++            c *= 1.0 - 0.35 * sh * under;
++            let dn = length(dv) / r;
++            if (dn < 1.0) {
++                let hz = sqrt(1.0 - dn * dn);
++                let n = normalize(vec3<f32>(dv / r, hz * 1.2));
++                let lit = 0.45 + 0.85 * max(dot(n, l), 0.0);
++                let stone = vec3<f32>(58.0, 57.0, 55.0) * rock_tint() * (0.8 + 0.4 * hh.y) * lit;
++                let aa = 1.0 - smoothstep(1.0 - 1.5 / (r * P.zoom), 1.0, dn);
++                c = mix(c, stone, aa * under);
++            }
++        }
++    }
++    return c;
++}
++
++// Lone trees and boulders, a few a block, on open plain ground.
++const MOCK_BLOCK: f32 = 6.0;
++fn mock_tree_p(fl: u32) -> f32 {
++    if (fl == 0u) { return 0.45; }
++    if (fl == 3u) { return 0.5; }
++    if (fl == 4u) { return 0.6; }
++    if (fl == 2u) { return 0.25; }
++    if (fl == 5u) { return 0.25; }
++    if (fl == 7u) { return 0.35; }
++    return 0.0;
++}
++fn mock_rock_p(fl: u32) -> f32 {
++    if (fl == 1u) { return 0.55; }
++    if (fl == 5u) { return 0.45; }
++    if (fl == 6u) { return 0.3; }
++    if (fl == 3u) { return 0.2; }
++    if (fl == 7u) { return 0.2; }
++    return 0.12;
++}
++fn mock_tree_rgb(fl: u32, h: f32) -> vec3<f32> {
++    var c = vec3<f32>(46.0, 66.0, 34.0);
++    if (fl == 3u) { c = vec3<f32>(52.0, 68.0, 30.0); }
++    if (fl == 4u) { c = vec3<f32>(48.0, 72.0, 34.0); }
++    if (fl == 2u) { c = vec3<f32>(56.0, 62.0, 40.0); }
++    if (fl == 5u) { c = vec3<f32>(30.0, 50.0, 42.0); }
++    if (fl == 7u) { c = vec3<f32>(78.0, 40.0, 82.0); }
++    return c * (0.85 + 0.3 * h);
++}
++// A block's prop: (centre, radius, kind 1 tree / 2 boulder; 0 none).
++fn mock_prop(b: vec2<f32>) -> vec4<f32> {
++    let h = hash2(b + 3.1);
++    // Groves: trees where a slow noise is high, none between.
++    let grove = smoothstep(0.45, 0.75, vnoise(b * 0.33 + 13.0));
++    let pt = mock_tree_p(P.flora) * 1.6 * grove;
++    let pr = mock_rock_p(P.flora) * 0.35;
++    var kind = 0.0;
++    if (h < pt) { kind = 1.0; } else if (h < pt + pr) { kind = 2.0; }
++    if (kind == 0.0) { return vec4<f32>(0.0); }
++    let c = (b + 0.2 + 0.6 * mock_h22(b + 7.7)) * MOCK_BLOCK;
++    let ci = cidx(i32(floor(c.x)), i32(floor(c.y)));
++    let g = ground[ci];
++    if ((g & 128u) == 0u || (g & 15u) != AGAR || gem_cell[ci] != 0u) { return vec4<f32>(0.0); }
++    var r = 1.9 + 1.4 * hash2(b + 5.3);
++    if (P.flora == 4u) { r *= 1.3; }
++    if (kind == 2.0) { r = 0.9 + 0.9 * hash2(b + 5.3); }
++    return vec4<f32>(c, r, kind);
++}
++// A tree's crown cover and height (a disc and four lobes).
++fn mock_crown(p: vec2<f32>, t: vec4<f32>, seed: f32) -> vec2<f32> {
++    var best = 0.0;
++    var cov = 0.0;
++    let R = t.z;
++    for (var k = 0; k < 5; k++) {
++        var o = vec2<f32>(0.0);
++        var r = 0.72 * R;
++        if (k > 0) {
++            let a = seed * 6.2831 + f32(k) * 1.5708 + 0.4 * hash2(vec2<f32>(seed, f32(k)));
++            o = vec2<f32>(cos(a), sin(a)) * R * (0.42 + 0.1 * hash2(vec2<f32>(f32(k), seed)));
++            r = R * (0.5 + 0.12 * hash2(vec2<f32>(seed * 3.0, f32(k))));
++        }
++        let dn = length(p - t.xy - o) / r;
++        if (dn < 1.0) {
++            let hz = sqrt(1.0 - dn * dn) * r;
++            best = max(best, hz + (1.0 - f32(min(k, 1))) * 0.25 * R);
++        }
++        cov = max(cov, 1.0 - smoothstep(1.0 - 1.2 / (r * P.zoom), 1.0, dn));
++    }
++    return vec2<f32>(cov, best);
++}
++fn mock_props(c0: vec3<f32>, x: f32, y: f32) -> vec3<f32> {
++    let under = 1.0 - smoothstep(0.004, 0.06, mock_th);
++    if (under <= 0.0) { return c0; }
++    let p = vec2<f32>(x, y);
++    let l = normalize(LIGHT);
++    let ld = normalize(l.xy);
++    var rise = 0.22;
++    if (P.sky != 0u) { rise = planet_rise(P.flora); }
++    let slen = clamp(1.0 / rise, 3.0, 7.0);
++    var sun = vec3<f32>(1.0);
++    if (P.sky != 0u) { sun = planet_sun(P.flora) / dot(planet_sun(P.flora), LUMA); }
++    var c = c0;
++    // Shadows first: from props whose shadow can reach here (the blocks
++    // round the point back toward the light).
++    let bs = floor((p + ld * slen) / MOCK_BLOCK);
++    var shade = 0.0;
++    for (var j = -1; j <= 1; j++) {
++        for (var i = -1; i <= 1; i++) {
++            let t = mock_prop(bs + vec2<f32>(f32(i), f32(j)));
++            if (t.w == 0.0) { continue; }
++            if (t.w == 1.0) {
++                let q = p + ld * slen;
++                let sd = length(q - t.xy) / t.z;
++                shade = max(shade, (1.0 - smoothstep(0.55, 1.05, sd)) * 0.42);
++            } else {
++                let q = p + ld * t.z * 0.6;
++                shade = max(shade, (1.0 - smoothstep(t.z * 0.6, t.z * 1.05, length(q - t.xy))) * 0.45);
++            }
++        }
++    }
++    c *= 1.0 - shade * under;
++    // The props themselves.
++    let bp = floor(p / MOCK_BLOCK);
++    for (var j = -1; j <= 1; j++) {
++        for (var i = -1; i <= 1; i++) {
++            let t = mock_prop(bp + vec2<f32>(f32(i), f32(j)));
++            if (t.w == 0.0) { continue; }
++            let seed = hash2(t.xy);
++            if (t.w == 1.0) {
++                let cr = mock_crown(p, t, seed);
++                if (cr.x <= 0.0) { continue; }
++                // Its relief from the crown's height, a little leaf grain.
++                let e = 0.08;
++                let hx = mock_crown(p + vec2<f32>(e, 0.0), t, seed).y - cr.y;
++                let hy = mock_crown(p + vec2<f32>(0.0, e), t, seed).y - cr.y;
++                let n = normalize(vec3<f32>(-hx / e, -hy / e, 1.2));
++                let leaf = 0.82 + 0.36 * vnoise(p * 2.6 + seed * 40.0) * smoothstep(4.0, 9.0, P.look_zoom);
++                let lit = (0.35 + 0.9 * max(dot(n, l), 0.0)) * leaf * (0.75 + 0.25 * clamp(cr.y / t.z, 0.0, 1.0));
++                let col = mock_tree_rgb(P.flora, seed) * lit * sun;
++                c = mix(c, col, cr.x * under);
++            } else {
++                let dv = p - t.xy;
++                let wob = 1.0 + 0.18 * (vnoise(normalize(dv + 1e-4) * 1.7 + seed * 30.0) - 0.5);
++                let dn = length(dv) / (t.z * wob);
++                if (dn >= 1.0) { continue; }
++                let hz = sqrt(1.0 - dn * dn);
++                let n = normalize(vec3<f32>(dv / t.z, hz * 0.9));
++                let lit = 0.4 + 0.9 * max(dot(n, l), 0.0);
++                var stone = vec3<f32>(62.0, 61.0, 58.0) * rock_tint() * (0.85 + 0.3 * seed);
++                if (P.flora == 2u) { stone = mix(stone, ROCK_MOSS, 0.5 * smoothstep(0.3, 0.8, n.z)); }
++                let aa = 1.0 - smoothstep(1.0 - 1.5 / (t.z * P.zoom), 1.0, dn);
++                c = mix(c, stone * lit, aa * under);
++            }
++        }
++    }
+     return c;
+ }

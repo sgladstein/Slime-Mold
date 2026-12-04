@@ -47,6 +47,39 @@ the cloud: looks only, no GPU timing.
   planet in ground the engine already plays. Big rock areas (the canyon's
   walls) read as one flat grey.
 
+## Polish what is there (2026-12-04)
+
+The owner (12-04 01:46Z): "These are all good ideas and I want to keep
+them, but half my request was to improve the look of what we already have
+(water, River, rock) and small adds like trees, etc. explore in this
+direction too." Up close on all eight planets (`map=planet:D:1`, at=2):
+water is a flat dark fill with no surface or depth from the shore, and the
+valley river's deep middle draws as a hard-edged black block (the deep
+cells' square outline, blurred over one cell; also on main before the
+light); rock is a smooth grey slab with a few cracks; plants are an even
+carpet of dots, and nothing breaks up the ground.
+
+Mock-ups (`raw/planet-polish-mock-view.patch` on the light branch's
+`view.wgsl`, `raw/film_polish.sh`, pairs in `polish/`): water deepening
+from every shore (the share of water on rings 1.5, 3 and 5.5 cells round,
+and the deep cells' own wide blur) with the planet's sky in slow swells and
+wind ripples; rock as Voronoi plates about 4 cells across with a rough
+two-octave relief and cracks only in places, and pebbles in the 1.6 cells
+outside its edge; groves of trees (by biome) and lone boulders placed by a
+hash on open plain ground, each with a shadow down the planet's sun. Tried
+and changed on the way: plates 1.6 and 3 cells across read as cobblestone
+paving; trees scattered evenly read as confetti, so they come in groves;
+the sky's swell on deep water lifted the fen's pools out of their dark
+middle, so it fades with depth.
+
+Order recommended: water (fixes a flaw on every wet planet; depth worked
+out per fine cell in `prep`), rock (rock pixels only), then trees and
+boulders as map things from the planet generator (the slime flows over
+them, fire burns trees, later cover). Not mocked: flowers, reeds and lily
+pads, cacti and bones, fallen logs, glowing cave fungi, driftwood. A moving
+river current would bend "nothing drawn only", so it is left out. The
+owner's pick is asked on a card.
+
 ## Built: each planet its own light (2026-12-03, while the pick was open)
 
 The first half of the recommended pick, on by default (`view.wgsl`
