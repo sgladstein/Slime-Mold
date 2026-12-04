@@ -109,7 +109,20 @@ past 2.2 r from its trunk (1.4 r for a crown alone), not 5.5 r, now the
 shadow lies at most 0.85 r off; a clump past its widest edge reads no
 noise; under the slime and for a soldier's canopy only the crown is worked
 out (`tree_ground`), not the shadow, the dark at the foot or the land
-reads. Timing again on the 1070 asked of Engine and tools.
+reads. Timed again on the 1070 (Engine and tools, curve-out d57cfa7b,
+`reports/2026-12-04/perf-1070-tree-cost-1185-v2/`; solo, 4K, detail 50,
+mean of two rounds that agree within 0.4 ms; base pass, ms):
+
+| view | cut (621454a) | no trees drawn | airy before the cut (f94d098) | trees' cost, change |
+|---|---|---|---|---|
+| jungle zoom 6 | 17.17 | 12.59 | 18.76 | 4.6, down 1.6 |
+| valley zoom 6 | 14.75 | 12.16 | 15.50 | 2.6, down 0.75 |
+| jungle zoom 12 | 13.42 | 10.28 | 14.62 | 3.1, down 1.2 |
+| jungle, slime at 30 s, zoom 12 | 13.15 | 10.32 | 14.33 | 2.8, down 1.2 |
+
+So the cut takes about a quarter off the trees (jungle zoom 6 view total
+24.1 to 22.5 ms); they still cost 2.6 to 4.6 ms of the base pass at 4K.
+The biome kinds (below) are not in this timing.
 
 Frame cost: look A adds no loop and one hash per tree to `tree_one`; C would
 double the leaf loop (14 masses, was 7). Untimed on the 1070.
