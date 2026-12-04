@@ -1214,6 +1214,12 @@ fn land_at(x: f32, y: f32) -> f32 {
     let tx = fx - floor(fx); let ty = fy - floor(fy);
     return mix(mix(land_c(ix, iy), land_c(ix + 1, iy), tx), mix(land_c(ix, iy + 1), land_c(ix + 1, iy + 1), tx), ty);
 }
+// A rock cell's own rise over the land, fine cells: its byte 1, which rock
+// used for nothing, `look::RISE_STEP` a fine cell (`levelgen::crags`, the
+// owner 2026-12-04 16:03Z: rocks "mostly uniform height and sharp faces on
+// all sides"). A map with no crags gives every rock the old 3-cell slab.
+const RISE_STEP: f32 = 8.0;
+fn rise_of(g: u32) -> f32 { return select(0.0, byte(g, 1u) * 255.0 / RISE_STEP, (g & 15u) == ROCK); }
 // Bare ground: damp low loam to dry high soil, by elevation. Dark, cool
 // and low in saturation since 2026-11-14 (art direction rules 2 and 3:
 // the ground is the darkest thing and slate, so the gold slime and the
@@ -4705,7 +4711,7 @@ fn sky_ray(c: vec2<f32>, i0: i32, i1: i32) -> f32 {
         let inside = qx >= 0 && qy >= 0 && qx < i32(P.ww) && qy < i32(P.wh);
         let g = ground[cidx(clamp(qx, 0, i32(P.ww) - 1), clamp(qy, 0, i32(P.wh) - 1))];
         if (inside && (g & 128u) != 0u) { i += 4; continue; }
-        let th = byte(ter_pack(qx, qy), 1u) * 4.0;
+        let th = byte(ter_pack(qx, qy), 1u) * TER_TALL;
         if (th > 0.0) {
             sh = max(sh, clamp((th + land_of(g) - l0 - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
         }
@@ -5717,6 +5723,16 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
 // away from the light; the old cast shadow came from cell heights three
 // cells toward the light and read as a black band.
 const TER_ISO: f32 = 0.4;
+// The tallest terrain `tcell`'s height byte holds, cells: crags stand up
+// to about 30 (`levelgen::crags`); it was 4, rock a 3-cell slab.
+const TER_TALL: f32 = 32.0;
+// A rock top's steepest slope as the light sees it (height over cells):
+// a sheer face is a band a cell wide, lit or shaded, not black.
+const ROCK_SLOPE: f32 = 1.3;
+// The beds a slope or face of rock shows, fine cells of height apart, and
+// how much a bed's value swings (a face's strata).
+const ROCK_BED: f32 = 1.4;
+const ROCK_BED_AMP: f32 = 0.09;
 // How far in from the edge the top bevels (cells), and the shadow's reach
 // a cell of the terrain's height.
 const TER_BEVEL: f32 = 0.9;
@@ -5754,7 +5770,7 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     // on the planet now just looks like ground").
     var hard = 0u;
     // Rock's stone lighter up high (a ridge's crest over its foot).
-    if (kind == ROCK) { h = 3.0; val = clamp(land_of(g) / 28.0, 0.0, 1.0); }
+    if (kind == ROCK) { h = rise_of(g); val = clamp((land_of(g) + 0.4 * h) / 28.0, 0.0, 1.0); }
     // A wall's Harden level (the ground's byte 2, which only a crystal
     // uses otherwise: `draw::wall_hard`, 0 placed to 1 at its last level)
     // stands it taller and goes into the kind's byte's top nibble for
@@ -5765,7 +5781,7 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     // A door's cells are its wall's stone (`door_over` draws the door).
     else if (kind == WALL || kind == DOOR) { hard = (g >> 20u) & 15u; h = 0.6 + 2.6 * v + 0.2 * f32(hard) / 3.0; }
     else { return 0u; }
-    return 255u | (u32(min(h / 4.0, 1.0) * 255.0 + 0.5) << 8u) | ((kind | (hard << 4u)) << 16u) | (u32(val * 255.0 + 0.5) << 24u);
+    return 255u | (u32(min(h / TER_TALL, 1.0) * 255.0 + 0.5) << 8u) | ((kind | (hard << 4u)) << 16u) | (u32(val * 255.0 + 0.5) << 24u);
 }
 
 // The smoothed terrain cell for `prep`: its own kind, height and value, and
@@ -5838,7 +5854,7 @@ fn ter_cell(p: u32) -> vec4<f32> {
     let kind = (p >> 16u) & 15u;
     let hard = f32((p >> 20u) & 15u) / 3.0;
     let v = byte(p, 3u);
-    let h = byte(p, 1u) * 4.0;
+    let h = byte(p, 1u) * TER_TALL;
     // The value order (rule 2; the planet review 11-15, its luma table):
     // ground 20-45, rock 50-60, soft rock 60-72 at full health, then the
     // slime's thin film from 80, crystals from 110, thick slime from 140.
@@ -5875,13 +5891,15 @@ fn bcd(t: f32) -> vec4<f32> {
     return vec4<f32>(-s * s, 3.0 * t * t - 4.0 * t, -3.0 * t * t + 2.0 * t + 1.0, t * t) * 0.5;
 }
 
-struct Ter { s: f32, grad: vec2<f32>, h: f32, albedo: vec3<f32>, wall: f32, wal: vec3<f32>, hd: f32 };
+// `rv`, `rg`: rock's rise as a cubic B-spline over the cells (open
+// cells 0) and its slope per cell, for the crags' faces (`terrain_top`).
+struct Ter { s: f32, grad: vec2<f32>, h: f32, albedo: vec3<f32>, wall: f32, wal: vec3<f32>, hd: f32, rv: f32, rg: vec2<f32> };
 
 // The terrain field at world point (x, y): occupancy, its gradient (per
 // cell), and the solid cells' mean height and colour.
 fn terrain(x: f32, y: f32) -> Ter {
     var t: Ter;
-    t.s = 0.0; t.grad = vec2<f32>(0.0); t.h = 0.0; t.albedo = vec3<f32>(0.0); t.wall = 0.0; t.wal = vec3<f32>(0.0); t.hd = 0.0;
+    t.s = 0.0; t.grad = vec2<f32>(0.0); t.h = 0.0; t.albedo = vec3<f32>(0.0); t.wall = 0.0; t.wal = vec3<f32>(0.0); t.hd = 0.0; t.rv = 0.0; t.rg = vec2<f32>(0.0);
     var hw = 0.0;
     let ux = x - 0.5; let uy = y - 0.5;
     let ix = i32(floor(ux)); let iy = i32(floor(uy));
@@ -5898,7 +5916,11 @@ fn terrain(x: f32, y: f32) -> Ter {
                 t.grad += o * vec2<f32>(dx[i] * wy[j], wx[i] * dy[j]);
                 // Height and colour from the solid cells themselves.
                 let c = ter_cell(p);
-                if (c.w > 0.0) { t.h += w * c.w; t.albedo += w * c.xyz; hw += w; if (((p >> 16u) & 15u) == WALL || ((p >> 16u) & 15u) == DOOR) { t.wall += w; t.wal += w * c.xyz; t.hd += w * f32((p >> 20u) & 15u) / 3.0; } }
+                if (c.w > 0.0) {
+                    t.h += w * c.w; t.albedo += w * c.xyz; hw += w;
+                    if (((p >> 16u) & 15u) == WALL || ((p >> 16u) & 15u) == DOOR) { t.wall += w; t.wal += w * c.xyz; t.hd += w * f32((p >> 20u) & 15u) / 3.0; }
+                    else { t.rv += w * c.w; t.rg += c.w * vec2<f32>(dx[i] * wy[j], wx[i] * dy[j]); }
+                }
             }
         }
     }
@@ -5966,13 +5988,26 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     // ridge peaks along its spine, `levelgen::relief`), so its flanks take
     // the light as the land's do; the slope over two cells, so the cells'
     // bilinear land shows no facets. Walls stand level.
+    // Since the crags (2026-12-04 16:03Z) it is the rock's own top: the
+    // land under it and its rise, so a formation's peaks, saddles, slopes
+    // and faces take the light; a sheer face, where the top drops to the
+    // land outside within a cell or two (the rise's B-spline, `Ter::rg`), is a band at the edge, capped at
+    // `ROCK_SLOPE` so it reads lit or shaded, not black. The bevel stays
+    // for the slab-high edge and fades where the rock meets the ground
+    // low (a sloping foot), which had drawn an edge round every rock.
     var lg = vec2<f32>(0.0);
     if (t.wall < 1.0) {
         let p = ta.p;
-        lg = 0.5 * vec2<f32>(land_at(p.x + 1.0, p.y) - land_at(p.x - 1.0, p.y), land_at(p.x, p.y + 1.0) - land_at(p.x, p.y - 1.0)) * (1.0 - t.wall);
+        lg = (0.5 * vec2<f32>(land_at(p.x + 1.0, p.y) - land_at(p.x - 1.0, p.y), land_at(p.x, p.y + 1.0) - land_at(p.x, p.y - 1.0)) + t.rg) * (1.0 - t.wall);
+        let sl = length(lg);
+        if (sl > ROCK_SLOPE) { lg *= ROCK_SLOPE / sl; }
     }
-    let n = normalize(vec3<f32>(-inward * k * (0.8 + 0.2 * t.h) * (1.0 - 0.85 * t.wall) - lg, 1.0));
-    let shade = 1.0 + 1.25 * (dot(n, l) - l.z);
+    let rim = mix(smoothstep(0.0, 2.0, t.h), 1.0, t.wall);
+    let n = normalize(vec3<f32>(-inward * k * rim * (0.8 + 0.2 * min(t.h, 3.0)) * (1.0 - 0.85 * t.wall) - lg, 1.0));
+    var shade = 1.0 + 1.25 * (dot(n, l) - l.z);
+    // Rock's faces away from the sun keep the sky's light: at 2.2 a
+    // hogback's long back went near black at zoom 12.
+    shade = mix(shade, 0.35 + 0.65 * shade, 1.0 - t.wall);
     let half_v = normalize(l + vec3<f32>(0.0, 0.0, 1.0));
     let spec = pow(max(dot(n, half_v), 0.0), 20.0) * 0.08;
     let lit_edge = max(dot(-inward, normalize(l.xy)), 0.0) * (1.0 - smoothstep(0.0, 2.0, d * P.zoom));
@@ -6010,6 +6045,12 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
         let crackle = smoothstep(0.55, 0.75, vnoise(q2 * 0.18 + 41.0));
         let crack = crackle * (1.0 - smoothstep(0.0, ROCK_CRACK_W + 0.5 / P.zoom, abs(cn - 0.5)));
         var stone = (0.88 + 0.24 * mott) * (1.0 + 0.14 * grit) * (1.0 - ROCK_CRACK * crack * smoothstep(0.3, 1.2, d));
+        // Beds by height where the rock slopes (2026-12-04, the crags): a
+        // face or a slope shows its strata as bands along it, each a shade
+        // of its own; a level top keeps one bed, so it shows none.
+        let hz = (land_at(p.x, p.y) + t.rv) / ROCK_BED + 1.5 * vnoise(q1 / 9.0 + 71.0);
+        let bed = 0.5 + 0.5 * sin(6.2831853 * hz) + 0.6 * (hash2(vec2<f32>(floor(hz), 19.0)) - 0.5);
+        stone *= 1.0 + ROCK_BED_AMP * (bed - 0.5) * smoothstep(0.15, 0.7, length(lg)) * smoothstep(3.0, 6.0, P.look_zoom);
         if (P.flora == 1u) {
             // Sandstone (planet 2): beds about `STRATA` cells thick,
             // bent by a slow noise, each bed a shade of its own (a step at

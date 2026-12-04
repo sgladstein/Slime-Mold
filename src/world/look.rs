@@ -73,6 +73,10 @@ pub struct Fields<'a> {
     /// The land's elevation a cell, 0-65535 for 0 to `ELEV_FULL` fine
     /// cells (`BigDish::elev`; empty: flat).
     pub elev: &'a [u16],
+    /// Rock's own rise over the land a cell, in `elev`'s units
+    /// (`BigDish::crag`; empty: every rock the old slab, `SLAB`). It goes
+    /// in a rock cell's byte 1 (`rise_byte`), which rock used for nothing.
+    pub crag: &'a [u16],
     /// The soil kind a cell (`BigDish::soil`: 1 sand, 2 clay, 3 barren; empty
     /// or 0 plain), in byte 0's high nibble: the view draws each kind as its
     /// own ground under the mould.
@@ -100,7 +104,7 @@ pub fn cell(f: &Fields, i: usize, depth: u8) -> u32 {
     } else if f.crystal.get(i).copied().unwrap_or(0) > 0 {
         code(Ground::Crystal, f.charge_share.get(i).copied().unwrap_or(1.0))
     } else if at(f.rock, i) || (!f.agar.is_empty() && !at(f.agar, i)) {
-        code(Ground::Rock, 1.0)
+        Ground::Rock as u32 | rise_byte(f, i) << 8
     } else if at(f.wet, i) {
         code(Ground::Wet, 1.0)
     } else {
@@ -108,6 +112,17 @@ pub fn cell(f: &Fields, i: usize, depth: u8) -> u32 {
     };
     let land = land_bits(f.elev.get(i).copied().unwrap_or(0), matches!(c & 15, 1 | 3 | 5 | 6));
     c | (depth as u32) << 16 | land | ((f.soil.get(i).copied().unwrap_or(0) & 7) as u32) << 4
+}
+
+/// A rock cell's rise over the land (fine cells) as `view.wgsl` reads it
+/// from its byte 1: `RISE_STEP` a fine cell, so 255 is a crag about 32
+/// fine cells tall. With no crags (`Fields::crag` empty: the designed
+/// maps, the range box) every rock is the 3-cell slab it always was.
+pub const RISE_STEP: f32 = 8.0;
+pub const SLAB: f32 = 3.0;
+fn rise_byte(f: &Fields, i: usize) -> u32 {
+    let rise = if f.crag.is_empty() { SLAB } else { f.crag.get(i).copied().unwrap_or(0) as f32 / 65535.0 * ELEV_FULL };
+    (rise * RISE_STEP).round().clamp(0.0, 255.0) as u32
 }
 
 /// The fine cells of height `Fields::elev`'s 65535 stands for: the view's

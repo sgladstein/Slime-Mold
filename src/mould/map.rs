@@ -154,6 +154,12 @@ pub struct Map {
     /// flat, and their PNG's R (the height parked on 11-11) is still not
     /// read.
     pub height: Vec<u16>,
+    /// Rock's own rise over the land a map cell, in `height`'s units, 0
+    /// off rock (`levelgen::crags`; the owner, 2026-12-04 16:03Z: rocks
+    /// "are mostly uniform height and sharp faces on all sides", so each
+    /// formation gets peaks, saddles and faces sheer or sloping), or
+    /// empty: rock stands as the old 3-cell slab. Not saved, as `height`.
+    pub crag: Vec<u16>,
     pub items: Items,
 }
 
@@ -235,7 +241,7 @@ impl Items {
 impl Map {
     /// A blank map, plain ground and no items, `w` x `h` map cells.
     pub fn blank(w: usize, h: usize) -> Map {
-        Map { w, h, ground: vec![0; w * h], plants: Vec::new(), height: Vec::new(), items: Items::default() }
+        Map { w, h, ground: vec![0; w * h], plants: Vec::new(), height: Vec::new(), crag: Vec::new(), items: Items::default() }
     }
 
     /// The dish this map makes, in dish cells (`BigParams::dish`).
@@ -259,7 +265,7 @@ impl Map {
         }
         let text = std::fs::read_to_string(&txt).map_err(|e| format!("{}: {e}", txt.display()))?;
         let items = Items::parse(&text).map_err(|e| format!("{}: {e}", txt.display()))?;
-        Ok(Map { w, h, ground, plants, height: Vec::new(), items })
+        Ok(Map { w, h, ground, plants, height: Vec::new(), crag: Vec::new(), items })
     }
 
     /// Writes `<dir>/<name>.png` (R 0, B the plants, A 255) and `<dir>/<name>.txt`.
@@ -288,7 +294,20 @@ impl Map {
     /// map's height bilinear at the fine cell's centre, in fine cells. 0
     /// on a flat map.
     pub fn height_fine(&self, scale: usize, fx: usize, fy: usize) -> u16 {
-        if self.height.len() != self.w * self.h {
+        self.fine(&self.height, scale, fx, fy)
+    }
+
+    /// Rock's own rise (`crag`) at fine cell (`fx`, `fy`), in
+    /// `height_fine`'s units; 0 off rock or with no crags.
+    pub fn crag_fine(&self, scale: usize, fx: usize, fy: usize) -> u16 {
+        self.fine(&self.crag, scale, fx, fy)
+    }
+
+    /// A per-map-cell field in `height`'s units at fine cell (`fx`, `fy`):
+    /// bilinear at the fine cell's centre (at scale 2 the mean of its own
+    /// four map cells), in fine cells; 0 for an empty field.
+    fn fine(&self, field: &[u16], scale: usize, fx: usize, fy: usize) -> u16 {
+        if field.len() != self.w * self.h {
             return 0;
         }
         let k = MAP_SCALE / scale as f32;
@@ -297,7 +316,7 @@ impl Map {
         let (tx, ty) = ((x - x0).clamp(0.0, 1.0), (y - y0).clamp(0.0, 1.0));
         let (x0, y0) = ((x0 as usize).min(self.w - 1), (y0 as usize).min(self.h - 1));
         let (x1, y1) = ((x0 + 1).min(self.w - 1), (y0 + 1).min(self.h - 1));
-        let at = |x: usize, y: usize| self.height[y * self.w + x] as f32;
+        let at = |x: usize, y: usize| field[y * self.w + x] as f32;
         let top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * tx;
         let bot = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * tx;
         // Map cells to fine cells (x scale / 4), and HEIGHT_FULL map cells
@@ -425,10 +444,20 @@ impl Map {
                 })
                 .collect()
         };
+        let crag = if d.crag.is_empty() {
+            Vec::new()
+        } else {
+            (0..w * h)
+                .map(|c| {
+                    let i = (c / w * s / 4) * d.w + c % w * s / 4;
+                    (d.crag[i] as f32 * 2.0 / s as f32).round().min(65535.0) as u16
+                })
+                .collect()
+        };
         let k = MAP_SCALE;
         let crystals = (0..d.piles.len()).map(|p| Crystal { x: d.piles[p].0 * k, y: d.piles[p].1 * k, r: d.pile_rs[p] * k, charge: d.pile_fill[p] }).collect();
         let items = Items { crystals, moulds: d.homes.iter().map(|&(x, y)| (x * k, y * k)).collect(), landing: d.landing.map(|(x, y)| (x * k, y * k)), walls: Vec::new(), moisture: d.moisture_of, flora: d.flora_of, trees: Vec::new() };
-        Map { w, h, ground, plants, height, items }
+        Map { w, h, ground, plants, height, crag, items }
     }
 }
 
@@ -471,7 +500,7 @@ pub fn river(ford: bool, bridge: bool) -> Map {
         flora: None,
         trees: Vec::new(),
     };
-    Map { w: MAP_W, h: MAP_H, ground, items, plants: Vec::new(), height: Vec::new() }
+    Map { w: MAP_W, h: MAP_H, ground, items, plants: Vec::new(), height: Vec::new(), crag: Vec::new() }
 }
 
 #[cfg(test)]
