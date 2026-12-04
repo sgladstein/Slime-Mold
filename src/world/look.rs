@@ -309,6 +309,192 @@ pub fn crystal_depth(w: usize, cells: usize, crystal: &[u16]) -> Vec<u8> {
     out
 }
 
+/// The box's half-side, in cells, `river_flow` reads a water cell's
+/// shape over: wider than the widest river (levelgen's rivers are 44 to 56
+/// cells across), so along a river the box holds a long band of water and
+/// across a pond or a lake a round patch.
+const FLOW_REACH: i64 = 56;
+
+/// The way a river runs and how fast, a byte a water cell, for the view's
+/// moving surface (`view.wgsl`, `flow_at`; Scott, 12-04: "could water be
+/// moving? (in a river)"); 0 on still water and off it. The low 5 bits
+/// are the way, in 32nds of a turn, the top 3 the speed, 1 to 7 sevenths
+/// of the view's full current. It goes in the ground's byte 2, which only
+/// a crystal and a wall use (`ground`'s `depth`), so the view reads it with
+/// the cell's kind and needs no buffer of its own.
+///
+/// The current is drawn, not simulated (it bends the 11-09 "no drawn-only
+/// effects" ruling at Scott's own ask): it is worked out once a map from
+/// the water's shape. Over a box `FLOW_REACH` round each water cell, the
+/// water cells' second moments give the long axis and how long and thin
+/// the water there is: a river runs along it, a pond or a lake (round in
+/// the box) is still, and a narrow run (a stream, a river's neck) runs
+/// faster than a broad one. The axis has no way along it, so the ways are
+/// chosen by growing out from each body's strongest current, each cell
+/// taking the way nearer its neighbour's (a widest-first spanning tree,
+/// so where two growths meet, which is where they disagree, the water is
+/// slowest), and then every body turned to run the way most of the map's
+/// water runs. When real height lands, the way can come from downhill.
+pub fn river_flow(w: usize, wet: &[bool]) -> Vec<u8> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    let cells = wet.len();
+    if w == 0 || cells == 0 {
+        return vec![0; cells];
+    }
+    let h = cells / w;
+    // Summed-area tables of the water cells' 1, x, y, x², y², xy (exact in
+    // i64: a 2048 x 2048 map sums to under 2^45).
+    let (sw, sh) = (w + 1, h + 1);
+    let mut sat = vec![[0i64; 6]; sw * sh];
+    for y in 0..h {
+        let mut row = [0i64; 6];
+        for x in 0..w {
+            if wet[y * w + x] {
+                let (xi, yi) = (x as i64, y as i64);
+                for (r, v) in row.iter_mut().zip([1, xi, yi, xi * xi, yi * yi, xi * yi]) {
+                    *r += v;
+                }
+            }
+            let up = sat[y * sw + x + 1];
+            let s = &mut sat[(y + 1) * sw + x + 1];
+            for k in 0..6 {
+                s[k] = up[k] + row[k];
+            }
+        }
+    }
+    // Per water cell: its axis (a unit vector), its strength (0-1, how
+    // long and thin the water round it is) and its speed (0-1).
+    let mut axis = vec![(0.0f32, 0.0f32); cells];
+    let mut strength = vec![0.0f32; cells];
+    let mut speed = vec![0.0f32; cells];
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            if !wet[i] {
+                continue;
+            }
+            let x0 = (x as i64 - FLOW_REACH).max(0) as usize;
+            let x1 = (x as i64 + FLOW_REACH + 1).min(w as i64) as usize;
+            let y0 = (y as i64 - FLOW_REACH).max(0) as usize;
+            let y1 = (y as i64 + FLOW_REACH + 1).min(h as i64) as usize;
+            let mut m = [0f64; 6];
+            for (k, v) in m.iter_mut().enumerate() {
+                *v = (sat[y1 * sw + x1][k] - sat[y0 * sw + x1][k] - sat[y1 * sw + x0][k] + sat[y0 * sw + x0][k]) as f64;
+            }
+            let n = m[0].max(1.0);
+            let (mx, my) = (m[1] / n, m[2] / n);
+            let cxx = m[3] / n - mx * mx;
+            let cyy = m[4] / n - my * my;
+            let cxy = m[5] / n - mx * my;
+            let tr = cxx + cyy;
+            if tr <= 1e-6 {
+                continue;
+            }
+            let root = ((cxx - cyy) * (cxx - cyy) + 4.0 * cxy * cxy).sqrt();
+            let aniso = (root / tr) as f32;
+            let across = ((tr - root) * 0.5).max(0.0);
+            // The band's width across: a uniform band of width b has b²/12.
+            let width = (12.0 * across).sqrt() as f32;
+            let th = 0.5 * (2.0 * cxy).atan2(cxx - cyy);
+            axis[i] = (th.cos() as f32, th.sin() as f32);
+            let t = ((aniso - 0.35) / 0.35).clamp(0.0, 1.0);
+            strength[i] = t * t * (3.0 - 2.0 * t);
+            // Narrower runs faster: a 50-cell river at 0.8 of full, a
+            // 20-cell stream at full.
+            speed[i] = strength[i] * (40.0 / width.max(1.0)).clamp(0.5, 1.0);
+        }
+    }
+    // The ways: widest-first growth from each body's strongest cell.
+    let key = |s: f32| (s * 65535.0) as u32;
+    let mut order: Vec<usize> = (0..cells).filter(|&i| wet[i]).collect();
+    order.sort_by_key(|&i| Reverse(key(strength[i])));
+    let mut dir = vec![(0.0f32, 0.0f32); cells];
+    let mut done = vec![false; cells];
+    let mut body = vec![u32::MAX; cells];
+    let mut bodies: Vec<(f32, f32)> = Vec::new();
+    let mut heap: BinaryHeap<(u32, usize, usize)> = BinaryHeap::new();
+    for &seed in &order {
+        if done[seed] {
+            continue;
+        }
+        let b = bodies.len() as u32;
+        bodies.push((0.0, 0.0));
+        heap.push((key(strength[seed]), seed, seed));
+        while let Some((_, i, from)) = heap.pop() {
+            if done[i] {
+                continue;
+            }
+            done[i] = true;
+            body[i] = b;
+            let (ax, ay) = axis[i];
+            let (fx, fy) = if from == i { (ax, ay) } else { dir[from] };
+            dir[i] = if ax * fx + ay * fy < 0.0 { (-ax, -ay) } else { (ax, ay) };
+            let (x, y) = (i % w, i / w);
+            for (nx, ny) in [(x.wrapping_sub(1), y), (x + 1, y), (x, y.wrapping_sub(1)), (x, y + 1)] {
+                if nx < w && ny < h {
+                    let j = ny * w + nx;
+                    if wet[j] && !done[j] {
+                        heap.push((key(strength[j]), j, i));
+                    }
+                }
+            }
+        }
+    }
+    // Every body the way most of the map's water runs: the strength-weighted
+    // mean axis (doubled angles, so the axis' two ways agree), pointed down
+    // the screen, or right where it lies across.
+    let (mut c2, mut s2) = (0.0f64, 0.0f64);
+    for i in 0..cells {
+        if wet[i] {
+            let (ax, ay) = axis[i];
+            let wgt = strength[i] as f64;
+            c2 += wgt * (ax * ax - ay * ay) as f64;
+            s2 += wgt * (2.0 * ax * ay) as f64;
+        }
+    }
+    let th = 0.5 * s2.atan2(c2);
+    let (mut rx, mut ry) = (th.cos() as f32, th.sin() as f32);
+    if ry < -1e-3 || (ry.abs() <= 1e-3 && rx < 0.0) {
+        (rx, ry) = (-rx, -ry);
+    }
+    for i in 0..cells {
+        if body[i] != u32::MAX {
+            let s = strength[i];
+            let b = &mut bodies[body[i] as usize];
+            b.0 += dir[i].0 * s;
+            b.1 += dir[i].1 * s;
+        }
+    }
+    let mut out = vec![0u8; cells];
+    for i in 0..cells {
+        if body[i] == u32::MAX {
+            continue;
+        }
+        let b = bodies[body[i] as usize];
+        let flip = b.0 * rx + b.1 * ry < 0.0;
+        let (dx, dy) = if flip { (-dir[i].0, -dir[i].1) } else { dir[i] };
+        let level = (speed[i] * 7.0).round() as u8;
+        if level == 0 {
+            continue;
+        }
+        let way = ((dy.atan2(dx) / std::f32::consts::TAU * 32.0).round() as i32).rem_euclid(32) as u8;
+        out[i] = level.min(7) << 5 | way;
+    }
+    out
+}
+
+/// `river_flow` laid into the ground's byte 2 (`ground`'s `depth`) on the
+/// water cells, which no crystal holds.
+pub fn add_flow(w: usize, wet: &[bool], crystal: &[u16], depth: &mut [u8]) {
+    let flow = river_flow(w, wet);
+    for (i, d) in depth.iter_mut().enumerate() {
+        if flow.get(i).copied().unwrap_or(0) != 0 && crystal.get(i).copied().unwrap_or(0) == 0 {
+            *d = flow[i];
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -415,5 +601,33 @@ mod tests {
         let a = ground(w, 81, &Fields { crystal: &crystal, ..Default::default() });
         let b = ground(w, 81, &Fields { crystal: &crystal, depth: &depth, ..Default::default() });
         assert_eq!(a, b);
+    }
+
+    #[test]
+    fn a_river_runs_along_its_band_and_a_pond_is_still() {
+        // A band 30 cells across, top to bottom, and a round pond.
+        let (w, h) = (300usize, 300usize);
+        let mut wet = vec![false; w * h];
+        for y in 0..h {
+            for x in 40..70 {
+                wet[y * w + x] = true;
+            }
+        }
+        for y in 0..h {
+            for x in 0..w {
+                let (dx, dy) = (x as f32 - 200.0, y as f32 - 150.0);
+                if dx * dx + dy * dy < 40.0 * 40.0 {
+                    wet[y * w + x] = true;
+                }
+            }
+        }
+        let f = river_flow(w, &wet);
+        let mid = f[150 * w + 55];
+        assert!(mid >> 5 >= 5, "the river runs well: {mid:#x}");
+        // Down the screen: a quarter turn, 8 of 32.
+        assert_eq!(mid & 31, 8, "along the band, down the screen");
+        assert!((20..280).all(|y| f[y * w + 55] & 31 == 8), "one way all along");
+        assert_eq!(f[150 * w + 200], 0, "the pond's middle is still");
+        assert_eq!(f[10 * w + 10], 0, "dry ground has none");
     }
 }

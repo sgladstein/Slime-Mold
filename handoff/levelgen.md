@@ -72,6 +72,15 @@ through `shaded` on NVIDIA). `View::set_plants`
   would bend "nothing drawn only"). 1070, 4K: base +0.01 to +0.24 ms,
   prep +0.03 to +0.07 (#1162). `deep_depth` is gone; `deep_at` stays for
   bridges. Before and after in the report's `built-water/`.
+- **Moving rivers** (12-04, his "could water be moving?"; the water
+  thread): `look::river_flow` gives each water cell a current from the
+  water's shape (second moments over a 113-cell box), once a map, in the
+  ground's byte 2; `view.wgsl`'s `water_surface` slides the surface along
+  it (two crossfaded layers), with crest glints and bank foam; `water_t`
+  in the uniform glides between steps. When real height lands, the way
+  along a river can come from downhill (`river_flow`'s last pass). Wakes
+  (a ripple field in the view) next, same thread. Report
+  `Reports/planet-water-flow-2026-12-04/`.
 - **Next polish, by his card:** rock as stone plates with relief and scree
   (rock pixels only, `raw/planet-polish-mock-view.patch`), then trees and
   boulders as map things from the planet generator (not a shader hash), so
