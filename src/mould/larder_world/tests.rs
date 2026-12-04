@@ -6591,3 +6591,37 @@ fn the_shield_is_one_bubble_till_spread_far_past_wide_and_cools_after() {
     g.squads[0].shield.cool = 0.0;
     assert!(!g.apply(Cmd::Shield(0)), "not owned");
 }
+
+#[test]
+fn the_shields_cards_throw_the_slime_out_on_raising_and_kill_it_on_breaking() {
+    // The squad stood on the slime's landing, where it is thickest.
+    let on_slime = |push: u8, pulse: u8| {
+        let mut g = no_larder(4);
+        (g.rules.shield.level, g.rules.shield.push, g.rules.shield.pulse) = (1, push, pulse);
+        let ((w, h), sc) = (g.world.size(), g.s());
+        let spots = (0..h).step_by(3).flat_map(|y| (0..w).step_by(3).map(move |x| ((x as f32 + 0.5) * sc, (y as f32 + 0.5) * sc)));
+        let home = spots.max_by_key(|&p| g.world.walkers_in(p, 3.0 * sc)).unwrap();
+        for k in g.members(0) {
+            (g.soldiers[k].x, g.soldiers[k].y) = home;
+        }
+        g
+    };
+    // Repulse: raising throws, and kills nothing.
+    let mut g = on_slime(2, 0);
+    assert!(g.apply(Cmd::Shield(0)));
+    assert!(g.shield_thrown > 50, "Repulse threw {} walkers", g.shield_thrown);
+    assert_eq!(g.shield_killed, 0);
+    assert!(!g.apply(Cmd::Shield(0)), "no Pulse: Space on a raised bubble does nothing");
+    // Pulse: Space again breaks it, and the slime within dies.
+    let mut g = on_slime(0, 2);
+    assert!(g.apply(Cmd::Shield(0)));
+    assert_eq!(g.shield_thrown, 0, "no Repulse: raising throws nothing");
+    let killed = g.killed;
+    assert!(g.apply(Cmd::Shield(0)), "Pulse: Space breaks it");
+    g.shield_turn(0.25);
+    let sh = g.squads[0].shield;
+    assert!(!sh.is_up() && sh.broke);
+    assert!((sh.cool - g.rules.shield.cool_secs() * (1.0 + g.rules.shield.broke)).abs() < 0.3, "a break's longer cooldown");
+    assert!(g.shield_killed > 50, "the pulse killed {}", g.shield_killed);
+    assert!(g.killed >= killed + g.shield_killed, "counted as the squad's kills");
+}

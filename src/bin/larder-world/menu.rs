@@ -1172,6 +1172,8 @@ fn item_icon(key: &str) -> Icon {
         "harvest" => Icon::Upgrade,
         "fireproof" => Icon::Shield,
         "shield" => Icon::Shield,
+        "shield_pulse" => Icon::Blast,
+        "shield_push" => Icon::Heave,
         "walls" => Icon::Wall,
         "turret" => Icon::Turret,
         "turret+" => Icon::Upgrade,
@@ -1223,6 +1225,20 @@ fn item_bars(key: &str, level: u8) -> Vec<(String, f32, String)> {
                 let r = at(l);
                 b.push((format!("{name}: holds"), r.up_secs() / top.up_secs(), format!("{:.0} s", r.up_secs())));
                 b.push((format!("{name}: takes"), r.pool_full() / top.pool_full(), format!("{:.0}%", 100.0 * r.pool_full() / at(1).pool_full())));
+            }
+            b
+        }
+        // Its cards (12-04): how far each throws the slime past the skin.
+        "shield_pulse" | "shield_push" => {
+            let far = |l: u8| {
+                let r = slime_mould::mould::larder_world::ShieldRules { pulse: l, push: l, ..Default::default() };
+                if key == "shield_pulse" { r.pulse_cells().0 + r.pulse_cells().1 } else { r.push_cells() }
+            };
+            let mut b = Vec::new();
+            for (name, l) in [("Throws now".to_string(), level), (format!("At level {}", level + 1), level + 1)] {
+                if (1..=3).contains(&l) {
+                    b.push((name, far(l) / far(3), format!("{:.0} cells", far(l))));
+                }
             }
             b
         }

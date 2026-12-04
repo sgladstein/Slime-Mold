@@ -80,4 +80,9 @@
 # worse in 2). Kiting all the time (kite=0.7, capped curve ff5b77cc) kept
 # the squad longer (14 cells to 9) but cut less slime (20 to 9) and won no
 # more (5 to 5), so it kites only falling back. Curve arm `nofallkite`.
-bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7
+# Then (the shields thread, 2026-12-04; Scott 11-30: bot pieces go on when
+# they land): every shop buys the Energy shield last (shop=.../shield), and
+# the squad raises it when 3 walkers touch its soldiers (the `shield` dial,
+# on by default at 3). Not yet measured on the curve; it only spends points
+# left after the other five upgrades.
+bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7

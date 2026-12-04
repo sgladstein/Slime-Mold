@@ -741,6 +741,11 @@ pub struct Game<W: World> {
     pub shields_raised: u32,
     #[serde(default)]
     pub shields_broken: u32,
+    /// Walkers Pulse killed and Pulse and Repulse threw (`shields.rs`).
+    #[serde(default)]
+    pub shield_killed: u32,
+    #[serde(default)]
+    pub shield_thrown: u32,
     /// The walking map `Game::guide` went by last, if any (`Squad::map`).
     guided: Option<usize>,
     /// Walks and anchor steps that waited on a walking map being built,
@@ -1029,6 +1034,8 @@ impl<W: World> Game<W> {
             shield_map: Default::default(),
             shields_raised: 0,
             shields_broken: 0,
+            shield_killed: 0,
+            shield_thrown: 0,
             guided: None,
             map_waits: 0,
             columns: vec![funnel::Column::default(); SQUADS_MAX],

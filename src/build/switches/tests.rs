@@ -271,6 +271,10 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     ("set:shield_auto", FILM),
     ("set:shield_at", FILM),
     ("set:shield_every", FILM),
+    // The shield's cards (12-04): 0 until bought (the shop's
+    // `shield_pulse` and `shield_push`).
+    ("set:shield_pulse", "0 until the player buys Shield pulse in the shop"),
+    ("set:shield_push", "0 until the player buys Repulse in the shop"),
 ];
 
 /// **The test the plan asks for** (job 1: "A test fails on a switch that

@@ -524,6 +524,12 @@ pub(super) struct Plan {
     /// squares round the volley's mark (a square is 4 cells); below it
     /// the volley is let go, and taken again at 1.5 times it.
     pub clump: f32,
+    /// **The energy shield** (12-04, the shields thread; the owner's 11-30
+    /// "bot pieces go on when they land"): with the shield bought, Space
+    /// for the bot: the squad raises its bubble when this many walkers
+    /// touch its soldiers (the films' `shield_auto`, 3), and never breaks
+    /// it by hand. 0: never.
+    pub shield: f32,
 }
 
 /// The run's loadout the holding groups fire with `arm=1` (`Run::loadouts`:
@@ -610,6 +616,7 @@ impl Default for Plan {
             stance: 0,
             spread: 0,
             clump: 15.0,
+            shield: 3.0,
         }
     }
 }
@@ -638,7 +645,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 77] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump"];
+    pub const DIALS: [&'static str; 78] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -748,6 +755,7 @@ impl Plan {
             "stance" => self.stance = whole(v)?.min(1),
             "spread" => self.spread = whole(v)?.min(1),
             "clump" => self.clump = num(v)?.max(0.0),
+            "shield" => self.shield = num(v)?.max(0.0),
             // A label for the league's rows; the hand ignores it.
             "name" => {}
             _ => return Err(format!("strat: no dial {k} ({})", Plan::DIALS.join(", "))),
@@ -1958,6 +1966,14 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
     // The volley: the heaviest slime in range with a clear line.
     let near = aim_at(g, &sense, m, range, p.standoff);
     fire_turn(g, &p, q, m, range, &sense, true, near);
+    // The shield (`Plan::shield`): up when the slime closes in, owned and
+    // cool (`Cmd::Shield` does nothing else); never broken by hand.
+    if p.shield > 0.0 && !g.squads[q].shield.is_up() {
+        let touched: u32 = members.iter().map(|&k| g.soldiers[k].touching).sum();
+        if touched as f32 >= p.shield {
+            g.apply(Cmd::Shield(q as u8));
+        }
+    }
     let fresh_order = |g: &Game<GpuWorld>, o: Order| !members.iter().all(|&k| g.soldiers[k].order == o);
     let log = (t - t.round()).abs() < 0.02 && (t.round() as u64).is_multiple_of(10);
     let fin = |g: &Game<GpuWorld>, doing: usize| {

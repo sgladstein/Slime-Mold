@@ -178,7 +178,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
         ("Ctrl + 1-9".into(), "Link that squad with yours while they touch (again: unlink); a link is commanded as one".into()),
         ("Camera".to_string(), String::new()),
         ("Wheel, middle drag".into(), "Zoom, pan; Space brings the camera back".into()),
-        ("Space".into(), "With the energy shield bought: raise its bubble. Without: the camera back to your squad; while it follows, to the newest alert's place (a raid, landing ore), and again back".into()),
+        ("Space".into(), "Raise the energy shield's bubble; again, its Shield pulse. With no shield: the camera back to your squad; while it follows, to the newest alert (a raid, landing ore), and again back".into()),
         ("Click a building".into(), "With no squad commanded: select it (its health and state; cancel, demolish, upgrade, switch)".into()),
     ]
     .into_iter()
@@ -1689,8 +1689,9 @@ impl App {
             self.hud.alert(&format!("Shield look: {name} (Shift+Space for the next)"), None, theme::TEXT);
             return true;
         }
+        let was_up = g.squads[q as usize].shield.is_up();
         if g.apply(Cmd::Shield(q)) {
-            self.hud.alert("Shield up", None, theme::TEXT);
+            self.hud.alert(if was_up { "Shield pulse" } else { "Shield up" }, None, theme::TEXT);
         } else if wait > 0.0 {
             let up = g.squads[q as usize].shield.is_up();
             self.hud.alert(&if up { format!("Shield up: {wait:.0} s left") } else { format!("Shield recharging: {wait:.0} s") }, None, theme::TEXT);

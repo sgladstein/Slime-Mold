@@ -1299,7 +1299,7 @@ pub struct Item {
 /// (Lures, 150), which left planet 1 without it, so Direction made it free
 /// from the first planet (11-18 08:38Z). The window never locks it
 /// (`run_lock`), as it never locks the pump.
-pub const ITEMS: [Item; 22] = [
+pub const ITEMS: [Item; 24] = [
     Item { key: "hp", name: "Armour", group: Group::Squad, about: "Soldiers take a quarter more biting before they fall", max: 4, cost: 120, needs: None },
     Item { key: "strike", name: "Heavier shots", group: Group::Squad, about: "Shots a fifth wider; past the widest, they fire faster", max: 4, cost: 120, needs: None },
     Item { key: "rate", name: "Faster trigger", group: Group::Squad, about: "Soldiers fire 15% sooner", max: 4, cost: 120, needs: None },
@@ -1323,6 +1323,11 @@ pub const ITEMS: [Item; 22] = [
     // round the squad the slime can't cross (`larder_world::shields`);
     // each level holds it longer, takes more and cools faster.
     Item { key: "shield", name: "Energy shield", group: Group::Squad, about: "Space raises a bubble round your squad that the slime can't cross; each level holds longer and takes more", max: 4, cost: 150, needs: None },
+    // The shield's own cards (the owner, 12-03 22:35Z: "pulse on break,
+    // push on raise"; built 12-04): each needs the shield, and each
+    // throws the slime as the mortars and burrowers do (`Burst::fling`).
+    Item { key: "shield_pulse", name: "Shield pulse", group: Group::Squad, about: "When your bubble breaks (spent, or Space while it is up) it kills the slime pressing on it, a cell deep a level, and throws the slime past that 3 cells out a level", max: 3, cost: 150, needs: Some("shield") },
+    Item { key: "shield_push", name: "Repulse", group: Group::Squad, about: "Raising your bubble throws the slime inside and round it 3 cells out a level", max: 3, cost: 120, needs: Some("shield") },
     Item { key: "walls", name: "Walls", group: Group::Build, about: "Unlocks laying walls", max: 1, cost: 100, needs: None },
     Item { key: "turret", name: "Turrets", group: Group::Build, about: "Unlocks the turret: fires its loadout's gun and cards twice as fast as a soldier, over walls", max: 1, cost: 200, needs: None },
     // The tree's first body (the turrets thread, owner 2026-11-17 00:47Z):
@@ -2505,6 +2510,8 @@ impl Run {
         r.harvest *= 1.0 + 0.25 * l("harvest");
         r.fire_hurt *= fireproof_share(self.level_of("fireproof"));
         r.shield.level = r.shield.level.max(self.level_of("shield"));
+        r.shield.pulse = r.shield.pulse.max(self.level_of("shield_pulse"));
+        r.shield.push = r.shield.push.max(self.level_of("shield_push"));
         let p = l("pump+");
         let b = &mut r.build;
         b.pump_share *= 1.0 + 0.25 * p;
@@ -3520,7 +3527,11 @@ impl Run {
         // (`body_offers`, below).
         // The turret unlocks and Turret power went too (owner, 2026-11-27
         // 21:42Z): turrets are sold as designs (`turret_offers`, below).
-        for (i, it) in ITEMS.iter().enumerate().filter(|(_, it)| !self.range && self.selling() && BodyKind::of_key(it.key).is_none() && turret_of_key(it.key).is_none() && !GONE.contains(&it.key)) {
+        // The shield's cards (12-04) show once the shield is owned: the
+        // Squad tab with them locked took a second page at 200% on a
+        // 540-line screen (`the_menus_real_lists_fit_one_screen`).
+        let shown = |it: &Item| it.needs != Some("shield") || self.has("shield");
+        for (i, it) in ITEMS.iter().enumerate().filter(|(_, it)| !self.range && self.selling() && BodyKind::of_key(it.key).is_none() && turret_of_key(it.key).is_none() && !GONE.contains(&it.key) && shown(it)) {
             let l = self.owned[i];
             let price = self.price(i);
             let needs = it.needs.is_some_and(|k| !self.has(k));
