@@ -1,0 +1,76 @@
+<title>Moving rivers</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a before-and-after look review for the game's owner
+   IDEA a reel of paired takes, like a film editor's comparison sheet
+   PICTURE the clips themselves, before and after side by side, the river first
+   COLOUR deep river navy ground, pale ink, one water-light cyan accent
+   TYPE Hanken Grotesk 300 large + Hanken Grotesk
+   LAYOUT title and one-line finding across the top, then each pair full width, two columns; one column under 600px */
+:root{color-scheme:dark;--bg:#0a1a26;--panel:#10263a;--ink:#e8f1f6;--dim:#a9bccb;--acc:#8fd3ff;--rule:#24425a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 14px}
+h2{font-weight:600;font-size:22px;line-height:1.2;margin:0 0 6px}
+.lede{font-size:18px;max-width:68ch;color:var(--ink);margin:0}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}
+figure{margin:0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+video{display:block;width:100%;height:auto;background:#000}
+figcaption{padding:8px 12px;font-size:14px;color:var(--dim)}
+figcaption b{color:var(--acc);font-weight:600}
+.take{margin-top:40px}
+.take p{color:var(--dim);max-width:72ch;margin:0}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:24px;margin-top:8px}
+.notes h3{font-size:17px;margin:0 0 4px}
+.notes p{margin:0;color:var(--dim)}
+.small{font-size:14px;color:var(--dim);margin-top:28px}
+@media(max-width:600px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>Rivers now run downstream</h1>
+  <p class="lede">The river's surface is carried along its course, every frame: swells, wind ripples, short sun glints on the crests and a broken foam line at the bank. Ponds and pools stay still under a slow wind. Same game each side, idle squad, filmed on the software renderer.</p>
+
+  <section class="take">
+    <h2>River valley, zoom 6</h2>
+    <p>Planet 4's river by the slime. The surface slides down the screen, faster in the narrow runs.</p>
+    <div class="pair">
+      <figure><video src="before-river-z6.mp4" autoplay loop muted playsinline></video><figcaption>Before: main today</figcaption></figure>
+      <figure><video src="after-river-z6.mp4" autoplay loop muted playsinline></video><figcaption><b>After</b>: flowing, glints, bank foam</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="take">
+    <h2>River valley, zoom 12</h2>
+    <p>Close in, the glints come in short pieces along each crest rather than long streaks (long glitter streaks read as rain in an earlier try).</p>
+    <div class="pair">
+      <figure><video src="before-river-z12.mp4" autoplay loop muted playsinline></video><figcaption>Before</figcaption></figure>
+      <figure><video src="after-river-z12.mp4" autoplay loop muted playsinline></video><figcaption><b>After</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="take">
+    <h2>Fen pool, zoom 6</h2>
+    <p>A pool is round, so it gets no current: only the wind drifts it.</p>
+    <div class="pair">
+      <figure><video src="before-fen-z6.mp4" autoplay loop muted playsinline></video><figcaption>Before</figcaption></figure>
+      <figure><video src="after-fen-z6.mp4" autoplay loop muted playsinline></video><figcaption><b>After</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="take">
+    <h2>How it works</h2>
+    <div class="notes">
+      <div><h3>The current comes from the map</h3><p>When a planet loads, each water cell looks at the water in a box about 110 cells across. A long thin band is a river and runs along its length; a round patch is a pond and stays still. Narrow necks run faster. This takes a fraction of a second, once.</p></div>
+      <div><h3>The surface is drawn</h3><p>The current is drawn, not simulated, so it bends the "no drawn-only effects" rule at your ask. Two copies of the ripple pattern slide along the current and fade in turn, so the picture never stretches where the river bends.</p></div>
+      <div><h3>It glides between steps</h3><p>The game steps 15 times a second; the water uses the same in-between share as the bullets, so it moves smoothly at 60 frames. Paused, it stops.</p></div>
+      <div><h3>Next: wakes</h3><p>Soldiers and slime crossing water will push ripples out of the way they move, from a small ripple simulation. GPU cost on the 1070 to follow.</p></div>
+    </div>
+  </section>
+
+  <p class="small">Clips: lavapipe (software Vulkan), 1280 x 700 crop, 15 frames a game second, 4 s. Scripts in the report's raw folder.</p>
+</div></div>
