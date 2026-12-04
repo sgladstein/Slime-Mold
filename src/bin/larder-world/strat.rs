@@ -357,6 +357,22 @@ pub(super) struct Plan {
     /// p 0.03). `army=80` stays off: its 2 extra wins and 1 loss are
     /// mostly games that never held 80.
     pub clock: f32,
+    /// **Storm first** (12-04, the bot thread; Scott's pick that the bot
+    /// win steps 5-6): once `storming` holds, the commander attacks
+    /// (`think::decide`) and the hunt goes for the origin before the
+    /// slime's other crystals (`starve`), a stalled push (`push`) or more
+    /// pumps (`more`). Without it the storm's trigger only reached the
+    /// siege when no other work was left: an attacking squad starves the
+    /// slime's crystals first (`starve` 6), so on Fair and Hard steps 5-6
+    /// the origin stood untouched at its most in every macro2 game
+    /// (6aa53217, 27 arms, 432 games: all 73 wins on four Safe cells),
+    /// with 30-87 soldiers standing at 600 s. 0: off.
+    pub stormfirst: u32,
+    /// The squad the storm's slime and clock triggers need (`storm`,
+    /// `clock`; `STORM_ARMY` until 12-04). On Fair steps 5-6 the army sat
+    /// at 30-36 for minutes (storm1's 5 1 Fair: 34 at 600 s), under 40,
+    /// so no storm dial changed its game.
+    pub stormarmy: u32,
     /// **Push when stalled** (2026-11-28, the nightly's red Trunk): with
     /// no harvest and no new 1% low of the slime for `push` seconds, the
     /// squad clears the slime's crystal with the fewest walkers on it,
@@ -594,6 +610,8 @@ impl Default for Plan {
             storm: 0.5,
             army: 0,
             clock: 480.0,
+            stormfirst: 0,
+            stormarmy: STORM_ARMY as u32,
             push: 40.0,
             wallin: 0.0,
             think: 0,
@@ -645,7 +663,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 78] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield"];
+    pub const DIALS: [&'static str; 80] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -748,6 +766,8 @@ impl Plan {
             "storm" => self.storm = num(v)?.max(0.0),
             "army" => self.army = whole(v)? as usize,
             "clock" => self.clock = num(v)?.max(0.0),
+            "stormfirst" => self.stormfirst = whole(v)?,
+            "stormarmy" => self.stormarmy = whole(v)?,
             "push" => self.push = num(v)?.max(0.0),
             "wallin" => self.wallin = num(v)?.max(0.0),
             "choke" => self.choke = num(v)?.clamp(0.0, 0.9),
@@ -2167,7 +2187,8 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
     }
     // Out: a crystal to pump (`more`), else to drain (`take` 0), else hunt.
     let pumps_now = MEM.with_borrow(|mm| mm.pumps.len()) as u32;
-    if out && !mopping && p.more > 0 && pumps_now < p.pumps + p.more {
+    let first = !mopping && storm_first(g, &p, MEM.with_borrow(|mm| mm.start));
+    if out && !mopping && !first && p.more > 0 && pumps_now < p.pumps + p.more {
         let free: Vec<usize> = (1..cs.len())
             .filter(|&c| cs[c].1 > 0.0 && g.pump_on(c).is_none() && g.pump_flows(c))
             .filter(|&c| sense.mass_near(cs[c].0, g.world.crystal_r(c) + range) < 120 * n as u32)
@@ -2417,6 +2438,19 @@ fn hold(g: &mut Game<GpuWorld>, p: &Plan, q: usize) {
 /// the bot without the storm won at 7:19).
 const STORM_ARMY: usize = 40;
 
+/// Whether the siege storms the origin now: the slime down to `storm` of
+/// `start` (its size when the bot landed), the squad at `army`, or the
+/// clock past `clock`, the first and last with `stormarmy` soldiers.
+pub(super) fn storming(g: &Game<GpuWorld>, p: &Plan, start: f32) -> bool {
+    let need = p.stormarmy as usize;
+    (p.storm > 0.0 && g.alive() >= need && g.mould as f32 <= p.storm * start) || (p.army > 0 && g.alive() >= p.army) || (p.clock > 0.0 && g.time() >= p.clock && g.alive() >= need)
+}
+
+/// `Plan::stormfirst` and an origin to storm now.
+pub(super) fn storm_first(g: &Game<GpuWorld>, p: &Plan, start: f32) -> bool {
+    p.stormfirst > 0 && g.stand.live.is_some_and(|h| h.origin) && storming(g, p, start)
+}
+
 /// The siege's closest stand to the origin's middle (`hunt`).
 const SIEGE_MIN: f32 = 2.0;
 
@@ -2462,8 +2496,12 @@ fn hunt(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f32, s
         && (1..cs.len()).all(|c| cs[c].1 <= DRY || barren.contains(&c))
         && MEM.with_borrow(|mm| t - mm.harvest_at.1 > p.broke.max(10.0));
     let takeable = |c: usize| (sense.mass_near(cs[c].0, g.world.crystal_r(c) + range) as f32) < p.per * g.alive() as f32;
+    // Storm first (`Plan::stormfirst`): the siege below before the slime's
+    // other crystals and a stalled push.
+    let start = MEM.with_borrow(|mm| mm.start);
+    let first = !mopping && storm_first(g, p, start);
     // Starving (`starve`): the crystal with the most slime on it.
-    if p.starve > 0 && out && !mopping && g.alive() as u32 >= p.starve {
+    if p.starve > 0 && out && !mopping && !first && g.alive() as u32 >= p.starve {
         let fed: Vec<(usize, u32)> = (0..cs.len())
             .filter(|&c| cs[c].1 > DRY && g.pump_on(c).is_none() && !held.contains(&c))
             .map(|c| (c, sense.mass_near(cs[c].0, g.world.crystal_r(c) + range)))
@@ -2584,7 +2622,7 @@ fn hunt(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f32, s
     // origin of 2,200 and lost them all in 35 s (run seed 1 planet 2,
     // lavapipe), so it drains only at `per` a soldier, as `home_ok`.
     // Push when stalled (`push`).
-    if p.push > 0.0 && !mopping {
+    if p.push > 0.0 && !mopping && !first {
         let since = MEM.with_borrow(|mm| mm.harvest_at.1.max(mm.mould_low.1));
         // From the first minute on, as the league's `stall=`.
         let stalled = t > 60.0 && t - since.max(60.0) > p.push;
@@ -2612,9 +2650,7 @@ fn hunt(g: &mut Game<GpuWorld>, p: &Plan, q: usize, m: (f32, f32), range: f32, s
     }
     let origin = g.stand.live.filter(|h| h.origin);
     let rest_dry = (1..cs.len()).all(|c| cs[c].1 <= DRY || barren.contains(&c));
-    let storming = (p.storm > 0.0 && g.alive() >= STORM_ARMY && g.mould as f32 <= p.storm * MEM.with_borrow(|mm| mm.start))
-        || (p.army > 0 && g.alive() >= p.army)
-        || (p.clock > 0.0 && t >= p.clock && g.alive() >= STORM_ARMY);
+    let storming = storming(g, p, start);
     if let Some(h) = origin.filter(|_| p.siege > 0.0 && (rest_dry || storming) && !mopping) {
         // The heart's own crystal (since 11-26 a heart forms on any
         // crystal the slime holds thick, not only the home, #858): drained
