@@ -668,6 +668,17 @@ impl App {
             return true;
         }
         // Heal from wherever the card is (it sits on the Formation page).
+        // Shift+L tries the healing's next look (12-04, for the owner to
+        // pick in play; `HealRules::look`): glow, threads, motes.
+        if code == HEAL_KEY && self.shift {
+            if let Some(g) = self.game.as_mut() {
+                let l = (g.rules.heal.look + 1) % 4;
+                g.rules.heal.look = l;
+                let name = ["Glow", "Threads", "Motes", "Threads and motes"][l as usize];
+                self.hud.alert(&format!("Healing look: {name} (Shift+L for the next)"), None, theme::TEXT);
+            }
+            return true;
+        }
         if code == HEAL_KEY {
             self.squad_heal();
             return true;

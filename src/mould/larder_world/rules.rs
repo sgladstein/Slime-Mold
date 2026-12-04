@@ -1036,6 +1036,11 @@ impl Rules {
                 self.shield.look = v.clamp(0.0, 3.0) as u8;
                 return true;
             }
+            // The healing look (`HealRules::look`, 12-04).
+            "heal_look" => {
+                self.heal.look = v.clamp(0.0, 3.0) as u8;
+                return true;
+            }
             "shield_pulse" => {
                 self.shield.pulse = v.clamp(0.0, 9.0) as u8;
                 return true;

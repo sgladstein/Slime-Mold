@@ -1,5 +1,16 @@
 # Look and interface: state and brief
 
+## Healing looks (2026-12-04)
+
+Scott 12-04: "Healing needs an animation. Show me a few example mock ups".
+Thread "Add a healing animation", branch `claude/project-thread-nj7tjw`:
+three looks lit by each soldier's real health gain (`Look::mend`), Shift+L
+in play, `set=heal_look=N` (`HealRules::look`): 0 Glow (`Marks::heal_since`,
+`HEAL_*` in `view.wgsl`), 1 Threads, 2 Motes, 3 threads and motes (Scott's
+pick 17:25Z, default, made more organic); page and clips
+`Reports/heal-looks-2026-12-04/`. Next: whatever he says in play; the
+unpicked looks may go.
+
 ## Far-zoom fixes (2026-12-03)
 
 Scott 12-03: a grid in the ground one zoom step from the farthest, and the
