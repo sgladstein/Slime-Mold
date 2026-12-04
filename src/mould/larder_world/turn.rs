@@ -346,6 +346,8 @@ impl<W: World> Game<W> {
             let masked = |w: &Who| matches!(*w, Who::Soldier(k) if self.soldiers[k].smell <= 0.0) || matches!(*w, Who::Drop(_) | Who::Body(_));
             self.raids.unit_cells = units.iter().zip(&who).take(squad::UNITS_MAX).filter(|(_, w)| !masked(w)).map(|(u, _)| super::raid_cell((u.x, u.y), size)).collect();
         }
+        // The squads' shields, shaped from where the soldiers now stand.
+        self.costed("shields", |g| g.shield_turn(dt));
         let f = Frame { units, shots, slime: squad::slime_trail(6.0), crater, sink: r.sink, spray, spray_speed, spray_share: r.spray_share, catch };
         let out = self.costed("frame_start", |g| g.world.frame_start(&f, r.frame_ticks));
         self.flight = Some(Flight { t, f, by, fired, who, from, out });

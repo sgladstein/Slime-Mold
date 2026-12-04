@@ -632,6 +632,10 @@ pub struct Rules {
     /// it cost energy, and requires units to be idle for bit, maybe only
     /// near a captured crystal"): `Game::heal`.
     pub heal: super::HealRules,
+    /// The squads' energy shields (`shields.rs`, 12-03): the shop's level
+    /// and the bubble's clocks.
+    #[serde(default)]
+    pub shield: super::ShieldRules,
     /// Aim spread, dish cells at the target: each shot's line turns by a
     /// uniform angle that moves its aim up to this far to either side of
     /// the target. 0 aims dead on and draws no random number. The default
@@ -973,6 +977,19 @@ impl Rules {
         if name == "turret_over" {
             self.build.turret_over = v > 0.0;
             return true;
+        }
+        // The shields' whole numbers (`ShieldRules`): `shield_lv=N` owns
+        // it at level N without the shop, `shield_look=N` its look.
+        match name {
+            "shield_lv" => {
+                self.shield.level = v.clamp(0.0, 9.0) as u8;
+                return true;
+            }
+            "shield_look" => {
+                self.shield.look = v.clamp(0.0, 3.0) as u8;
+                return true;
+            }
+            _ => {}
         }
         // Mini-bosses' whole numbers (`BossRules`).
         match name {
@@ -1466,6 +1483,14 @@ impl Rules {
             "seek_catch" => &mut self.seek_catch,
             "seek_reach" => &mut self.seek_reach,
             "near_first" => &mut self.near_first,
+            "shield_up" => &mut self.shield.up,
+            "shield_pool" => &mut self.shield.pool,
+            "shield_cool" => &mut self.shield.cool,
+            "shield_margin" => &mut self.shield.margin,
+            "shield_wide" => &mut self.shield.wide,
+            "shield_auto" => &mut self.shield.auto,
+            "shield_at" => &mut self.shield.at,
+            "shield_every" => &mut self.shield.at_every,
             "lead_rate" => &mut self.lead.rate,
             "lead_strike" => &mut self.lead.strike,
             "lead_auto" => &mut self.lead.auto,
@@ -1630,6 +1655,7 @@ impl Default for Rules {
             guard_walkers: 8,
             hand: 0.2,
             heal: super::HealRules::default(),
+            shield: super::ShieldRules::default(),
             spread: crate::mould::guns::RIFLE_SPREAD,
             crystal_solid: true,
             mass: 1.0,

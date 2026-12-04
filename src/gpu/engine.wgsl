@@ -300,8 +300,10 @@ struct Params {
     // **Food springs** (12-01; on in the game since the owner's card of
     // 19:49Z, `Settings::spring`): each crystal gives `food_spring` x its
     // charge a fine step, shared by its drinkers, and a walker holds at
-    // most `spring_bank` birth energies; 0 off. Two spare words.
-    food_spring: f32, spring_bank: f32, fs_pad1: f32, fs_pad2: f32,
+    // most `spring_bank` birth energies; 0 off. Then the word in `news`
+    // where the squads' energy shields start (`Engine::shield_at` / 4, 0
+    // none; `shield_w`), and a spare word.
+    food_spring: f32, spring_bank: f32, shield_at: u32, fs_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -1097,6 +1099,46 @@ fn crater_shut(j: u32) -> bool {
 // one cell crosses at most two cells, so this costs a few reads, and only
 // on a dish with a wall built. No CPU twin (the owner's card, 11-17 19:21Z).
 fn solid() -> bool { return (P.deep_wall & 2u) != 0u && world(WALLS); }
+// **The squads' energy shields** (owner 2026-12-03 22:35Z: "one energy
+// bubble", raised by a key, "holds the slime off", his own shots pass; the
+// shields thread). The CPU shapes each raised bubble from its soldiers
+// (`larder_world/shields.rs`) and writes a word a cell into `news` from
+// `P.shield_at + SH_HEAD`: bits 0-3 the bubble's slot (1-15; 0 none), bit 4
+// inside it, bits 8-15 the distance to its edge in quarter cells, bits
+// 16-23 the way out (a turn in 256ths), bits 24-31 the walkers that pressed
+// on the cell this frame (counted here; the CPU's next write clears them,
+// and the view lights the skin by them, so a dent glows where slime pushes).
+// A walker may not step or fly into a bubble from outside it (or from
+// another bubble): it is blocked as at a wall, and the block is counted
+// against the bubble's charge (`P.shield_at + 64 + slot`). Slime inside when
+// it was raised stays and may walk out. A walker on its outer band is
+// pushed out (`SH_PLOW`), so a moving bubble plows the slime before it.
+// No CPU twin (the owner's card, 11-17 19:21Z).
+const SH_HEAD: u32 = 80u;
+const SH_IN: u32 = 16u;
+// The outer band that plows, quarter cells.
+const SH_PLOW: u32 = 10u;
+fn shield_w(c: u32) -> u32 {
+    if (P.shield_at == 0u || c == NONE) { return 0u; }
+    return atomicLoad(&news[P.shield_at + SH_HEAD + c]);
+}
+// Whether a walker at `here` may not enter `there`: inside a bubble it is
+// not already inside.
+fn shield_shut(there: u32, here: u32) -> bool {
+    if (P.shield_at == 0u) { return false; }
+    let a = shield_w(there);
+    if ((a & SH_IN) == 0u) { return false; }
+    let b = shield_w(here);
+    return (b & SH_IN) == 0u || (b & 15u) != (a & 15u);
+}
+// A walker that pressed on bubble cell `c` (`shield_shut`): the bubble's
+// charge count and the cell's own.
+fn shield_press(c: u32) {
+    let w = shield_w(c);
+    atomicAdd(&news[P.shield_at + 64u + (w & 15u)], 1u);
+    if ((w >> 24u) < 255u) { atomicAdd(&news[P.shield_at + SH_HEAD + c], 1u << 24u); }
+}
+
 fn wall_between(x0: f32, y0: f32, x1: f32, y1: f32) -> u32 {
     if (!solid()) { return NONE; }
     var cx = i32(floor(x0));
@@ -2297,6 +2339,12 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (P.stream_lanes > 2.5 && (sdir.x != 0.0 || sdir.y != 0.0)) {
         h = atan2(sdir.y, sdir.x) + (unit(keyed(P.s_turn, t, k ^ 0x5EA3u)) - 0.5) * ra;
     }
+    // A shield's outer band pushes its walker out (`SH_PLOW`), the way out
+    // the CPU wrote for the cell.
+    if (P.shield_at > 0u) {
+        let sw = shield_w(here);
+        if ((sw & SH_IN) != 0u && ((sw >> 8u) & 255u) <= SH_PLOW) { h = f32((sw >> 16u) & 255u) * (TAU / 256.0); }
+    }
     let nx = wk.x + cos(h) * st;
     let ny = wk.y + sin(h) * st;
     let there = cell(nx, ny);
@@ -2340,10 +2388,10 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (there != NONE) {
         if (there == here) {
             aim = there;
-        } else if (agar[there] != 0u && !(deep_shut(there) && !deep_shut(here)) && !(crater_shut(there) && !crater_shut(here)) && (move_crowd(k, sp) == 0u || atomicLoad(&occ[there]) < move_crowd(k, sp) + thread_room(lb == 0u && !scared, there, here) + stream_room(k, lb == 0u && !scared, here))) {
+        } else if (agar[there] != 0u && !shield_shut(there, here) && !(deep_shut(there) && !deep_shut(here)) && !(crater_shut(there) && !crater_shut(here)) && (move_crowd(k, sp) == 0u || atomicLoad(&occ[there]) < move_crowd(k, sp) + thread_room(lb == 0u && !scared, there, here) + stream_room(k, lb == 0u && !scared, here))) {
             aim = there;
             if (crowd_of(sp) > 0u) { atomicMin(&claim[there], keyed(P.s_claim, t, k)); }
-        } else if (P.stream > 0.0 && lb == 0u && !scared && agar[there] != 0u && crowd_of(sp) == 1u && atomicLoad(&occ[there]) == 1u && atomicLoad(&occ[here]) == 1u) {
+        } else if (P.stream > 0.0 && lb == 0u && !scared && agar[there] != 0u && !shield_shut(there, here) && crowd_of(sp) == 1u && atomicLoad(&occ[there]) == 1u && atomicLoad(&occ[here]) == 1u) {
             // The streaming body's swap (`stream`): a calm walker blocked
             // by one walker asks to trade cells with it, its ask the cell it
             // comes from; `walk` trades only where the two asked each other.
@@ -2419,6 +2467,11 @@ fn walk(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (world(WALLS)) {
             let tc = cell(intent[k].x, intent[k].y);
             if (tc != NONE && (ground[tc] & WALL) != 0u) { atomicAdd(&bites[tc], 1u); }
+        }
+        // A walker a shield blocks presses on it (`shield_press`).
+        if (P.shield_at > 0u) {
+            let tc = cell(intent[k].x, intent[k].y);
+            if (tc != here && shield_shut(tc, here)) { shield_press(tc); }
         }
         walkers[k] = vec4<f32>(wk.x, wk.y, bh, 0.0);
     }
@@ -4951,7 +5004,11 @@ fn fly(@builtin(global_invocation_id) gid: vec3<u32>) {
     let lft = lump_of(k);
     let lofted = flung && lft != 0u && (P.lumps[lft - 1u].armour & LUMP_LOFT) != 0u;
     let over = lofted || under;
-    let shut = j == NONE || (agar[j] == 0u && !under && !(lofted && (ground[j] & WALL) != 0u));
+    // A shield stops every flight, over walls or under the ground
+    // (`shield_shut`: the owner, 12-03, "it stops everything").
+    let sh = shield_shut(j, cell(wk.x, wk.y));
+    if (sh) { shield_press(j); }
+    let shut = j == NONE || sh || (agar[j] == 0u && !under && !(lofted && (ground[j] & WALL) != 0u));
     if (shut || (!over && wall_between(wk.x, wk.y, nx, ny) != NONE)) { at = vec4<f32>(wk.x, wk.y, unit(keyed(P.s_spore_h, t, k | 0x40000000u)) * TAU, fw); }
     // Buried, it is drawn as no droplet (its fourth word 0) and lays no
     // flight; its timer holds.

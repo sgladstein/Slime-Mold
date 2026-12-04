@@ -81,6 +81,28 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
 
 ## How it plays
 
+- **The energy shield** (2026-12-03, `larder_world/shields.rs`; the
+  owner's rulings that evening). Bought in the shop's Squad tab
+  (Energy shield, 150 a level, four levels), Space raises a bubble round
+  the commanded squad (and its link); Shift+Space tries its four looks
+  (Lattice, Film, Arc fence, Motes: [page](https://claude.ai/artifact/LPrxx3FgrJXHTxnoXvZqxd),
+  `Reports/shield-looks-2026-12-03/`). The bubble is a field, not a ring:
+  a soft bump `(1 - d²/R²)²` round each soldier, the bubble where they sum
+  over 0.3, holes filled, cut at rock, shaped again every step. `R` grows
+  with the squad's spread up to `ShieldRules::wide` 5.4 (over twice Wide),
+  so every pickable spread is one bubble; past it the bubble pinches into
+  one a soldier. The GPU engine holds the rule (no CPU twin): a walker may
+  not step or fly into a bubble from outside; each blocked step is a press
+  on its charge (6,000 at level 1, x1.6 a level) and lights the skin there;
+  its outer 2.5 cells push walkers out, so a rising or moving bubble plows.
+  Up 6 s (+2 a level) or till spent (it bursts, and cools half again
+  longer), then 30 s to recharge (-4 a level). In the filmed planet 2 fight
+  the slime pressed up to 84 times a step and spent 4,000 in 6 s. Cost: the
+  CPU shapes it in 0.29 ms a step for 3-5 soldiers; the GPU reads one word a
+  walker a step only while one is up. Bots and films: `set=shield_lv=N`,
+  `set=shield_auto=N` (raise when N walkers touch the squad),
+  `set=shield_at=T`, `set=shield_look=N`; `SHIELD_LOG=1` logs each step.
+
 - **Firing on its own** (2026-11-18). Not volleying, the commanded squad
   fires by its fire mode like every squad: *defend*, the default, shoots the
   thickest slime within 7.5 cells of each soldier, so among loose walkers the
@@ -516,9 +538,11 @@ Income and crystals: [economy](economy.md). Guns: [guns](guns.md).
 - 2026-11-16 05:17Z, of squad movement and pathfinding: "It is still clunky overall" (start over rather than patch).
 - 2026-11-18 17:01Z: "When I am surrounded by a bunch of individual walkers ... it isn't ideal to have all the soliders shooting at the same point anymore. So I typically stop manually shooting and let them shoot automatically, but the soliders seem to shoot much slower or not all of them are shooting" (fixed the same day: the commanded squad keeps its fire mode and defend reads what is near).
 - 2026-11-15 02:58Z: a way to deselect, move with WASD and see each squad run on its own (built as Esc and AUTO).
+- 2026-12-03 22:35Z, shields: "Let's go with one energy bubble for now ... You have to hit a button to activate it but not a HUD button ... It cost money in the store and you don't necessarily start with it"; 22:43Z: "nothing new can get in. We can use space as the key for now ... It has to look cool as hell".
 
 ## Open
 
+- The shield's look (four built, his pick), its cards (pulse on breaking, push on raising) and the run bot buying and raising it.
 - A call-in delay for bought soldiers.
 - Formation fight rules: build line of fire and shoulder to shoulder on by default with the bite retuned? Card to the owner 2026-12-04 ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
 

@@ -91,6 +91,7 @@ mod wall_ways;
 mod fallen;
 mod ledger;
 mod wall_snap;
+pub mod shields;
 pub mod combos;
 pub mod tally;
 pub use ledger::{Built, Got, Ledger, Paid, Row as LedgerRow, Spend};
@@ -105,6 +106,7 @@ pub use world::*;
 pub use shapes::shape_keys;
 pub use squads::{line_per, nearest_step, Formation, LeadRules, Squad, GROUP_LEAST, LAY_GAP, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE, STEER_FACE_AIM, STEER_FACE_FIXED, STEER_FACE_WALK};
 pub use cover::HealRules;
+pub use shields::{Shield, ShieldRules};
 pub use gear::{DEVICE_DECK, DEVICE_DECKS};
 pub use doors::{DOOR_WIDTHS, WALL_LEVELS};
 pub use raids::{LureMark, March, MarchEnd, MarchHow, Raid, RaidAim, RaidRules, Raids};
@@ -731,6 +733,14 @@ pub struct Game<W: World> {
     pub(super) stand_memo: Vec<std::cell::Cell<u8>>,
     #[serde(skip)]
     pub(super) stand_memo_on: bool,
+    /// The shields' cells as written to the world (`shields.rs`).
+    #[serde(skip)]
+    pub(super) shield_map: shields::ShieldMap,
+    /// Bubbles raised and broken on this planet (`shields.rs`).
+    #[serde(default)]
+    pub shields_raised: u32,
+    #[serde(default)]
+    pub shields_broken: u32,
     /// The walking map `Game::guide` went by last, if any (`Squad::map`).
     guided: Option<usize>,
     /// Walks and anchor steps that waited on a walking map being built,
@@ -1016,6 +1026,9 @@ impl<W: World> Game<W> {
             place_memo: None,
             stand_memo: Vec::new(),
             stand_memo_on: false,
+            shield_map: Default::default(),
+            shields_raised: 0,
+            shields_broken: 0,
             guided: None,
             map_waits: 0,
             columns: vec![funnel::Column::default(); SQUADS_MAX],
