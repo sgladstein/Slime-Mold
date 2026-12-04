@@ -1,0 +1,28 @@
+log map=planet:1:13185229336614888564 seed=17279613815743667769 when=2026-12-04T16:04:33Z build=4655:59de914:2026-12-04 mode=squads mission=Planet_1_of_12,_Ulskix tier=drifter planet=1 run=1796400273 gun=none turrets=none bought=walls1 devices=none switches=none keys=none
+map crystal=0 at=97,102 r=17.0 cells=743 charge=380416
+map crystal=1 at=294,53 r=12.0 cells=377 charge=72384
+map crystal=2 at=350,224 r=10.5 cells=295 charge=37760
+map crystal=3 at=349,54 r=8.0 cells=161 charge=15456
+map crystal=4 at=314,182 r=11.0 cells=313 charge=40064
+map crystal=5 at=282,148 r=10.5 cells=295 charge=37760
+map crystal=6 at=359,176 r=9.0 cells=205 charge=26240
+map crystal=7 at=322,142 r=7.5 cells=147 charge=18816
+map crystal=8 at=206,58 r=14.0 cells=521 charge=133376
+map crystal=9 at=374,128 r=9.0 cells=205 charge=19680
+map crystal=10 at=293,222 r=10.0 cells=257 charge=49344
+map larder=348,94 size=400x248 scale=2
+cmd t=0.0 active 0
+cmd t=0.0 arm 0 rifle 1 24 1 0.5 1 10 4 1
+cmd t=0.0 design 0 sentry/1.00/1.00/0.50/1/1.00/1/3/6/1/1.00
+cmd t=0.0 auto 0
+cmd t=0.0 fire 0 none
+cmd t=0.0 fire 0 none
+cmd t=0.0 fire 0 none
+cmd t=0.0 fire 0 none
+cmd t=0.4 fire 0 none
+near t=1 q=0 n=4 at=348,94 hp=70 order=hold stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+t=1 mould=14828 mass=14828 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=831296 took=0.500 stuck=0 p50=16.5 p95=25.7 ceiling=27142 cap=14904 landed=14828 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=0 starved=0 withered=0 ready=0 specks=60
+frames px=3840x2004 detail=50 zoom=6.1 at=200,141 fast=0 n=50 step=0.4/3.8 hear=0.0/0.7 prep=0.8/5.9 wait=14.2/40.7 record=0.1/0.1 present=0.4/0.6
+near t=2 q=0 n=4 at=348,94 hp=70 order=hold stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+t=2 mould=14842 mass=14842 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=831296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=27142 cap=14918 landed=14828 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=14 starved=0 withered=0 ready=0 specks=138
+frames px=3840x2004 detail=50 zoom=6.1 at=200,141 fast=0 n=60 step=0.6/14.6 hear=0.0/0.2 prep=0.6/0.7 wait=15.0/15.4 record=0.1/0.1 present=0.4/0.4
