@@ -6052,6 +6052,9 @@ fn a_big_slime_takes_an_unguarded_crystal_at_forty_cells_and_says_so() {
 #[test]
 fn a_pouncer_crouches_then_leaps_at_its_prey() {
     let mut g = small(2);
+    // The plain rifle's fire (`LeadRules::auto` 0), as written: since
+    // 12-04 every squad on auto has the commanded squad's auto edge.
+    g.rules.lead.auto = 0.0;
     g.rules.boss = BossRules { least: 1, gather: 1.0, life: 60.0, quorum: 0.0, kind: 1.0, stage: 400.0, crouch: 1.0, pounce_every: 8.0, ..BossRules::default() };
     let tps = g.rules.tps as usize;
     let w = &g.world;
@@ -6272,6 +6275,9 @@ fn a_herald_sends_the_slime_round_it_at_the_squad() {
 #[test]
 fn a_long_pounce_is_not_broken_in_the_air() {
     let mut g = small(3);
+    // The plain rifle's fire (`LeadRules::auto` 0), as written: since
+    // 12-04 every squad on auto has the commanded squad's auto edge.
+    g.rules.lead.auto = 0.0;
     g.rules.boss = BossRules { least: 1, gather: 1.0, life: 60.0, quorum: 0.2, kind: 1.0, stage: 400.0, crouch: 1.0, pounce_every: 8.0, ..BossRules::default() };
     let tps = g.rules.tps as usize;
     let w = &g.world;
