@@ -526,13 +526,25 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
     // Toward the light in the grid's own units (y squashed by `stretch`).
     let toward = normalize(vec2<f32>(l.x, l.y / fm.stretch));
     var top = -1.0;
+    // The seen crown's normal, how far inside its edge this point lies and
+    // its radius and middle (grid units), and the most shade any other
+    // crown casts here (team C, below).
+    var topn = vec3<f32>(0.0, 0.0, 1.0);
+    var topin = 0.0;
+    var topr = 1.0;
+    var topc = vec2<f32>(0.0);
+    var shv: array<f32, 9>;
+    var shc: array<vec2<f32>, 9>;
+    var nsh = 0u;
     for (var j = -1; j <= 1; j++) {
         for (var i = -1; i <= 1; i++) {
             let c = qi + vec2<f32>(f32(i), f32(j));
             let h1 = hash2(c + seed);
             let h2 = hash2(c + seed + 17.3);
             let h3 = hash2(c + seed + 41.9);
-            let ctr = c + 0.15 + 0.7 * vec2<f32>(h1, h2);
+            // Jittered over 0.8 of the cell (0.7 before; team C: the jungle
+            // floor's crowns stood in visible rows).
+            let ctr = c + 0.1 + 0.8 * vec2<f32>(h1, h2);
             var r = rr * (0.6 + 0.4 * h3);
             // A crown too far to touch this point, or to shade it, is
             // passed over before its clump's noise and moisture reads
@@ -576,7 +588,11 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
                 reach = r * 2.4;
             }
             if (fm.fall > 0.0) {
-                o.sh = max(o.sh, clamp((0.85 * r - length(srel)) / (aa + 0.3 * r) + 0.5, 0.0, 1.0));
+                let shj = clamp((0.85 * r - length(srel)) / (aa + 0.3 * r) + 0.5, 0.0, 1.0);
+                o.sh = max(o.sh, shj);
+                // Whose shade: another crown's falls on this one's flank
+                // (sorted out once the seen crown is known, below).
+                if (shj > 0.0 && nsh < 9u) { shv[nsh] = shj; shc[nsh] = ctr; nsh++; }
             }
             let dd = length(rel);
             if (dd > reach + aa) { continue; }
@@ -592,7 +608,11 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
                 // to the n-th power as a complex number (`lobe_wave`); atan2 and
                 // sin cost the 1070 0.03 ms at zoom 6 and 24 (performance
                 // thread, 11-15), and the pixels match to 1/255.
-                re = r * (1.0 + fm.lobe * lobe_wave(rel / max(dd, 1e-20), 5u + u32(floor(4.0 * h2)), 6.2831853 * h1));
+                // Two sets of lobes, of different counts and phase (team C:
+                // one set of five to eight even lobes on every crown read as
+                // a stamped star across the jungle floor).
+                let uu = rel / max(dd, 1e-20);
+                re = r * (1.0 + fm.lobe * (0.65 * lobe_wave(uu, 5u + u32(floor(4.0 * h2)), 6.2831853 * h1) + 0.45 * lobe_wave(uu, 5u + u32(floor(4.0 * h3)), 6.2831853 * h2 + 1.7)));
             }
             var a = clamp((re - dd) / aa + 0.5, 0.0, 1.0);
             if (fm.shape == 4u) { a = min(a, clamp((dd - 0.5 * re) / aa + 0.5, 0.0, 1.0)); }
@@ -611,7 +631,39 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
                 o.tone = h3;
                 o.dome = dome;
                 o.at = vec2<f32>(ctr.x * s, ctr.y * s * fm.stretch);
+                topn = n; topin = re - dd; topr = r; topc = ctr;
             }
+        }
+    }
+    // **Team C's leafy crowns** (2026-12-04): a canopy kind's crown up close
+    // (the jungle's floor, a fen's or a highland's thicket) as leaf clusters
+    // (`leaf_cells`), each a little dome lit by the sun, holes into the shade
+    // between them, its edge ragged by the clusters, and the shade its
+    // neighbours cast on its flank. Before, each crown was one smooth
+    // lobed dome, all alike: a stamped carpet of green stars.
+    if (fm.shape == 0u && fm.relief >= 0.5 && o.a > 0.0 && top >= 0.0) {
+        let lsz = 0.3 * topr;
+        let zf = smoothstep(2.5, 6.0, lsz * s * P.zoom);
+        if (zf > 0.0) {
+            let lc = leaf_cells(q / lsz, seed * 1.3 + o.tone * 17.0);
+            let rc = 0.5 + 0.4 * lc.w;
+            let u1 = min(length(lc.xy) / rc, 1.0);
+            let hcl = sqrt(1.0 - u1 * u1);
+            let n2 = normalize(topn + vec3<f32>(lc.xy / rc * 0.8, 0.0) * zf);
+            o.lit = (1.0 + 1.25 * fm.relief * (dot(n2, l) - l.z)) * (1.0 - 0.35 * fm.relief * (1.0 - o.dome));
+            o.lit *= 1.0 - 0.5 * zf * (1.0 - smoothstep(0.0, 0.45, hcl));
+            o.lit *= 0.94 + 0.12 * lc.w;
+            // The edge in clusters: past the last whole one, ground.
+            o.a *= 1.0 - zf * (1.0 - smoothstep(0.15 * lsz, 1.1 * lsz, topin)) * (1.0 - smoothstep(0.1, 0.55, hcl));
+        }
+        // The taller neighbours' shade on this crown's lower flank.
+        if (fm.fall > 0.0) {
+            var other = 0.0;
+            for (var k = 0u; k < nsh; k++) {
+                let dc = shc[k] - topc;
+                if (dot(dc, dc) > 1e-6) { other = max(other, shv[k]); }
+            }
+            o.lit *= 1.0 - 0.45 * other * (1.0 - 0.6 * o.dome);
         }
     }
     return o;
@@ -685,6 +737,29 @@ fn cap_spots(q: vec2<f32>, g: f32, v: f32) -> f32 {
         }
     }
     return m;
+}
+// **Leaf clusters** (team C's crowns, 2026-12-04): seen from above, a
+// real crown is a cauliflower of small leaf masses, each lit on its sun
+// side with a dark gap round it (aerial photos; the pre-rendered trees of
+// top-down games such as Factorio). A jittered cell grid, one cluster a
+// unit: the vector from the nearest cluster's middle (its dome's slope),
+// the gap to the second nearest (0 on a seam) and the cluster's own hash.
+// Before, a value noise's slope tipped the normal: a fine even grain that
+// read as felt or a shiny ball, not leaves.
+fn leaf_cells(p: vec2<f32>, seed: f32) -> vec4<f32> {
+    let i = floor(p);
+    var d1 = 9.0; var d2 = 9.0;
+    var v1 = vec2<f32>(0.0); var h1 = 0.0;
+    for (var jj = -1; jj <= 1; jj++) {
+        for (var ii = -1; ii <= 1; ii++) {
+            let c = i + vec2<f32>(f32(ii), f32(jj));
+            let h = hash2(c + seed);
+            let rp = p - (c + 0.1 + 0.8 * vec2<f32>(h, hash2(c + seed + 5.3)));
+            let dd = dot(rp, rp);
+            if (dd < d1) { d2 = d1; d1 = dd; v1 = rp; h1 = h; } else if (dd < d2) { d2 = dd; }
+        }
+    }
+    return vec4<f32>(v1, sqrt(d2) - sqrt(d1), h1);
 }
 fn tree_cols(form: u32) -> array<vec3<f32>, 2> {
     // The biomes' other kinds (12-04 pm). A birch pale and yellow-green, a
@@ -889,6 +964,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
             let rr = r * (0.7 + 0.3 * leaf);
             let soft = aa + 0.1 * r;
             var m = 0.0;
+            var sin_ = 0.0;
             if (form == 9u) {
                 for (var k = 0u; k < n; k++) {
                     m = max(m, clamp(tree_frond(q, tr + lean, rr, k, n, v).x / soft + 0.5, 0.0, 1.0));
@@ -898,6 +974,18 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     let cl = tree_clump(k, n, tr + lean, rr, lay.y, lay.z, v);
                     let cr = select(cl.z * 1.05, rr * 0.92, n == 0u);
                     m = max(m, clamp((cr - length(q - cl.xy)) / soft + 0.5, 0.0, 1.0));
+                    sin_ = max(sin_, cr - length(q - cl.xy));
+                }
+                // Team C: the shadow's edge broken by the same leaf
+                // clusters as the crown's (round shadow discs read as
+                // cut paper), and sun flecks through it near its edge.
+                let lsz = 0.07 * r + 0.35;
+                let zf = smoothstep(3.0, 7.0, P.zoom * lsz);
+                if (zf > 0.0 && m > 0.0) {
+                    let lc = leaf_cells(q / lsz, v * 37.0 + f32(form));
+                    let u1 = min(length(lc.xy) / (0.5 + 0.4 * lc.w), 1.0);
+                    let edge = 1.0 - smoothstep(0.1 * lsz, 1.6 * lsz, sin_);
+                    m *= 1.0 - zf * edge * (1.0 - smoothstep(0.0, 0.6, sqrt(1.0 - u1 * u1)));
                 }
             }
             sh = TREE_SHADE * m * (0.4 + 0.6 * leaf);
@@ -987,12 +1075,18 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     }
                 }
                 let nc = select(n, 0u, form == 9u);
+                // Every clump (middle, radius, base height), for the
+                // shade the higher ones cast on the rest (below).
+                var cls: array<vec4<f32>, 17>;
+                // How far inside the crown's edge this point lies (cells).
+                var inside = 0.0;
                 for (var k = 0u; k <= nc; k++) {
                     if (form == 9u) { break; }
                     let cl = tree_clump(k, n, c, rr, spread, sub, v);
                     var cc = cl.xy; var cr = cl.z; var cz = select(hc + 0.22 * r, hc, k > 0u);
                     if (form == 1u) { cr = rr * 0.92; cz = hc - 0.3 * r; }
                     if (form == 6u) { cr = rr; cz = hc; }
+                    cls[k] = vec4<f32>(cc, cr, cz);
                     let q = p - cc;
                     let qd = length(q);
                     // Past its widest edge: none of it here (and no noise
@@ -1010,6 +1104,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     }
                     let ka = clamp((er - qd) / aa + 0.5, 0.0, 1.0);
                     if (ka <= 0.0) { continue; }
+                    inside = max(inside, er - qd);
                     let u = min(qd / er, 1.0);
                     var zz: f32;
                     var nn: vec3<f32>;
@@ -1043,39 +1138,116 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                 if (ba > 0.0) {
                     hit = true; a = ba; z = zmax;
                     nrm = normalize(nsum / max(wsum, 1e-4));
-                    // Leaves in clumps: the normal tipped by a fine noise's
-                    // slope (needles finer on a fir), lit tops paler.
-                    let lf = select(3.2, 5.5, form == 1u) / max(1.0, 0.4 + 0.12 * r);
-                    let e = 0.35;
-                    let q0 = p * lf + v * 23.0;
-                    let gx = vnoise(q0 + vec2<f32>(e, 0.0)) - vnoise(q0 - vec2<f32>(e, 0.0));
-                    let gy = vnoise(q0 + vec2<f32>(0.0, e)) - vnoise(q0 - vec2<f32>(0.0, e));
-                    // A cap smooth, not leafy.
-                    let zfade = smoothstep(2.0, 6.0, P.zoom * r * 0.3) * select(1.0, 0.2, form == 6u || form == 12u);
-                    nrm = normalize(nrm + vec3<f32>(-gx, -gy, 0.0) * 1.1 * zfade);
-                    let lit = max(dot(nrm, l), 0.0);
+                    // Team C (2026-12-04, "most realistic trees"): lit as
+                    // an aerial photo lights a crown. Before, each clump
+                    // was its own evenly lit ball under a fine noise, so a
+                    // crown read as a bunch of broccoli balls.
+                    // 1. The whole crown is one body too: its own dome's
+                    // slope joins each clump's, so a crown has a sun side
+                    // and a shade side as a tree does, with its clumps as
+                    // lumps on it.
+                    let cw = rr * (0.45 + 0.65 * spread);
+                    let cu = min(length(p - c) / max(cw, 1e-3), 1.0);
+                    let nb = normalize(vec3<f32>((p - c) / max(cw, 1e-3) * 0.85, sqrt(max(1.0 - cu * cu, 0.0)) + 0.12));
+                    let whole = select(0.55, 0.2, form == 1u || form == 9u || form == 6u || form == 12u);
+                    nrm = normalize(nrm * (1.0 - whole) + nb * whole);
+                    // 2. Leaf clusters (`leaf_cells`): each a small dome
+                    // with a dark seam round it, a size by the tree (a
+                    // fir's needles finer), shown once a cluster is some 4
+                    // pixels across. A cap smooth.
+                    let lsz = select(0.07 * r + 0.35, 0.045 * r + 0.25, form == 1u || form == 11u);
+                    let zfade = smoothstep(3.0, 7.0, P.zoom * lsz) * select(1.0, 0.15, form == 6u || form == 12u) * select(1.0, 0.0, form == 9u);
+                    var seam = 0.0;
+                    var ltone = 0.5;
+                    if (zfade > 0.0) {
+                        // Each cluster a dome of its own size; where no
+                        // cluster reaches, a hole into the crown's shade
+                        // (a gap, never a drawn seam line: a seam round
+                        // every cluster read as a turtle's shell). A
+                        // second, finer set for the leaves on them.
+                        let lc = leaf_cells(p / lsz, v * 37.0 + f32(form));
+                        let rc = 0.5 + 0.4 * lc.w;
+                        let u1 = min(length(lc.xy) / rc, 1.0);
+                        let h1 = sqrt(1.0 - u1 * u1);
+                        let lc2 = leaf_cells(p / (0.45 * lsz), v * 53.0 + 11.0);
+                        let u2 = min(length(lc2.xy) / (0.55 + 0.3 * lc2.w), 1.0);
+                        let nl = lc.xy / rc * 0.9 + lc2.xy / (0.55 + 0.3 * lc2.w) * 0.35;
+                        nrm = normalize(nrm + vec3<f32>(nl, 0.0) * 0.8 * zfade);
+                        seam = (1.0 - smoothstep(0.0, 0.45, h1)) * 0.8 * zfade + 0.15 * u2 * u2 * zfade;
+                        ltone = lc.w;
+                        // The crown's edge in whole clusters: past the
+                        // last, the ground (a clump's round rim read as a
+                        // ball's).
+                        a *= 1.0 - zfade * (1.0 - smoothstep(0.15 * lsz, 1.1 * lsz, inside)) * (1.0 - smoothstep(0.1, 0.55, h1));
+                    }
+                    // Far off, the same clusters as a fine grain (as before).
+                    if (zfade < 1.0) {
+                        let lf = select(3.2, 5.5, form == 1u) / max(1.0, 0.4 + 0.12 * r);
+                        let e = 0.35;
+                        let q0 = p * lf + v * 23.0;
+                        let gx = vnoise(q0 + vec2<f32>(e, 0.0)) - vnoise(q0 - vec2<f32>(e, 0.0));
+                        let gy = vnoise(q0 + vec2<f32>(0.0, e)) - vnoise(q0 - vec2<f32>(0.0, e));
+                        let zf0 = smoothstep(2.0, 6.0, P.zoom * r * 0.3) * select(1.0, 0.2, form == 6u || form == 12u);
+                        nrm = normalize(nrm + vec3<f32>(-gx, -gy, 0.0) * 1.1 * zf0 * (1.0 - zfade));
+                    }
+                    // 3. The clumps nearer the sun shade the rest: a ray
+                    // from this point up the sun past each other clump
+                    // (its dome as an ellipsoid), softened at the edge.
+                    // The crown's far side and its lower clumps go into
+                    // the crown's own shade; no shadow of another tree
+                    // lies on a crown (the owner 12-04 17:29Z).
+                    var sun = 1.0;
+                    if (nc >= 2u && form != 1u) {
+                        for (var k2 = 0u; k2 <= nc; k2++) {
+                            if (k2 == topk) { continue; }
+                            let cq = cls[k2];
+                            let fz = max(flat, 0.3);
+                            let q3 = vec3<f32>((p - cq.xy) / cq.z, (z - cq.w) / (fz * cq.z));
+                            let d3 = normalize(vec3<f32>(l.xy, l.z / fz));
+                            let bq = dot(q3, d3);
+                            if (bq >= 0.0) { continue; }
+                            let m2 = dot(q3, q3) - bq * bq;
+                            sun *= 1.0 - 0.8 * (1.0 - smoothstep(0.45, 1.0, m2));
+                        }
+                    }
+                    let lit = max(dot(nrm, l), 0.0) * sun;
                     // The crown's lower rim and the gaps between clumps get
                     // less sky.
                     let sky = smoothstep(hc - 0.35 * r, hc + 0.6 * r, z);
-                    let k = clamp(0.1 + 1.0 * lit * (0.55 + 0.45 * sky), 0.0, 1.0);
-                    // Each tree its own tone.
-                    let tone = 0.88 + 0.24 * hash2(vec2<f32>(v * 5.0, 3.0));
-                    // Matte (12-04 pm): the folds darker, and no paler
-                    // highlight on the sunlit tips (it read as shiny; was
-                    // `mix(col, cols[1] * (1.25, 1.2, 1.05), 0.6 * smoothstep(0.8,
-                    // 0.97, lit) * sky)`). Each tree its own green, from
-                    // yellowish to bluish, by its trunk's place.
-                    // Each clump its own shade a little, and the crevice
-                    // where two clumps meet darker (polish, 12-04 pm: the
-                    // airy crown's clumps had run into one flat green).
+                    let k = clamp(0.06 + 1.05 * lit * (0.6 + 0.4 * sky), 0.0, 1.0);
+                    // Each tree its own tone: more spread in value than in
+                    // hue, as a wood seen from the air.
+                    let tone = 0.82 + 0.36 * hash2(vec2<f32>(v * 5.0, 3.0));
+                    // Matte (12-04 pm): no paler highlight on the sunlit
+                    // tips (it read as shiny). Each clump its own shade a
+                    // little, the crevice where two clumps meet darker.
                     let ctone = 0.9 + 0.2 * hash2(vec2<f32>(f32(topk) * 1.7 + v * 13.0, 9.0));
                     let crev = select(0.0, 1.0 - smoothstep(0.0, 0.16 * r, zmax - z2), z2 > 0.0);
-                    col = mix(cols[0], cols[1], k) * (0.5 + 0.5 * sky) * tone * ctone * (1.0 - 0.3 * crev);
+                    // 4. Two lights: the sun warm, the sky's fill cool,
+                    // so the shade is blue-green, never a darker copy of
+                    // the lit green, and the sunlit leaves a touch yellow.
+                    let shade = cols[0] * vec3<f32>(0.86, 1.0, 1.16);
+                    let litc = cols[1] * vec3<f32>(1.06, 1.03, 0.86);
+                    col = mix(shade, litc, k) * (0.5 + 0.5 * sky) * tone * ctone * (0.92 + 0.16 * ltone) * (1.0 - 0.3 * crev) * (1.0 - 0.45 * seam);
+                    // 5. Light through the leaves: the thin rims of the
+                    // clusters on the side away from the sun glow a
+                    // little yellow-green where the sun reaches them.
+                    let back = max(dot(normalize(nrm.xy + vec2<f32>(1e-4)), away), 0.0) * (1.0 - nrm.z) * sun;
+                    col += cols[1] * vec3<f32>(0.32, 0.4, 0.06) * back * (1.0 - seam) * select(select(1.0, 0.2, form == 1u || form == 11u), 0.0, form == 6u || form == 12u);
                     // The green, from yellowish to bluish: mostly the
                     // grove's (a slow noise of the place: a wood's trees of
                     // a kind share a cast), a little the tree's own.
                     let tint = clamp(0.65 * vnoise(tr * 0.022 + 7.0) + 0.35 * hash2(vec2<f32>(v * 7.0 + tr.x, 5.0 + tr.y)), 0.0, 1.0);
                     col *= mix(vec3<f32>(1.0), mix(vec3<f32>(1.14, 1.06, 0.78), vec3<f32>(0.84, 0.98, 1.14), tint), 0.7);
+                    // 6. A few trees of a broadleaf wood stand out, as in
+                    // any wood from the air: one in twelve paler and
+                    // yellower (a different kind, or older leaves), one in
+                    // twenty darker and redder (a copper-leaved one).
+                    if (form == 0u || form == 2u || form == 3u || form == 8u || form == 10u) {
+                        let odd = hash2(vec2<f32>(tr.x * 0.37 + 3.0, tr.y * 0.53 + v));
+                        if (odd < 0.085) { col *= vec3<f32>(1.22, 1.12, 0.72); }
+                        else if (odd > 0.95) { col *= vec3<f32>(1.05, 0.8, 0.82); }
+                    }
                     if (form == 2u) {
                         // A willow's fronds hang in streaks.
                         let ang = atan2(d.y, d.x);
@@ -1239,7 +1411,7 @@ fn flora_form(fl: u32, k: u32) -> Form {
         if (k == 0u) { f.shape = 1u; f.s = 0.6; f.r0 = 0.95; f.relief = 0.3; f.col = vec3<f32>(46.0, 68.0, 42.0); }
     } else if (fl == 4u) {
         // Jungle: a broadleaf canopy of big crowns over ferns.
-        if (k == 1u) { f.s = 2.3; f.r0 = 0.9; f.lobe = 0.18; f.relief = 1.0; f.col = vec3<f32>(18.0, 44.0, 26.0); }
+        if (k == 1u) { f.s = 2.3; f.r0 = 0.9; f.lobe = 0.18; f.relief = 1.0; f.col = vec3<f32>(22.0, 52.0, 30.0); f.fall = 0.3; }
         else if (k == 0u) { f.shape = 2u; f.s = 0.7; f.r0 = 0.7; f.lobe = 0.4; f.relief = 0.5; f.col = vec3<f32>(30.0, 58.0, 34.0); }
     } else if (fl == 5u) {
         // Highlands: lichen rosettes and cushion plants in patches; firs.
@@ -1295,7 +1467,16 @@ fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk: f3
     if (f > 0.0) {
         let cr = crowns(x, y, fm, dk, f32(k) * 101.0 + 7.0);
         sh = PLANT_SHADOW * cr.sh * f;
-        let tint = mix(vec3<f32>(1.06, 1.0, 0.9), vec3<f32>(0.92, 1.0, 1.08), cr.tone);
+        var tint = mix(vec3<f32>(1.06, 1.0, 0.9), vec3<f32>(0.92, 1.0, 1.08), cr.tone);
+        // A canopy kind (team C, 2026-12-04): each crown its own green, and
+        // the greens in patches of a kind as a forest seen from the air,
+        // yellow-green to blue-green and lighter to darker; one alike all
+        // over read as a printed pattern.
+        if (fm.shape == 0u && fm.relief >= 0.5) {
+            let pnz = vnoise(cr.at * 0.09 + f32(k) * 13.0);
+            let hue = clamp(0.55 * cr.tone + 0.45 * pnz, 0.0, 1.0);
+            tint = mix(vec3<f32>(1.2, 1.1, 0.74), vec3<f32>(0.84, 0.98, 1.12), hue) * (0.86 + 0.34 * fract(cr.tone * 7.13));
+        }
         a = mix(a, cr.a, f);
         var cc = col;
         if (fm.tip.x > 0.0) { cc = mix(col, fm.tip, smoothstep(0.8, 1.0, cr.dome)); }
