@@ -176,7 +176,7 @@ use slime_mould::sound;
 use slime_mould::world::icons::Icon;
 use slime_mould::world::look::{self, Fields, Ground};
 use slime_mould::world::marks::{team_colour, SLASH, STANDING, TURRET_DRY, TURRET_IDLE, TURRET_TRACKING, WALKING};
-use slime_mould::world::ui::{theme, Card, CardKind, Command, Ghost, GunCard, Info, Loadout, MenuItem, Model, Resource, Site, Target, Throw};
+use slime_mould::world::ui::{theme, Card, CardKind, Command, Ghost, GunCard, GunHeat, Info, Loadout, MenuItem, Model, Resource, Site, Target, Throw};
 use slime_mould::world::view::{LumpBody, LumpLook};
 use slime_mould::world::{Button, Camera, Canvas, CanvasPass, Controls, Hud, HudEvent, Marks, UiCommand, Unit, Light, View};
 use winit::application::ApplicationHandler;
@@ -928,6 +928,9 @@ struct Tracer {
     /// Seconds into the step's leg the drawn bullet reaches the hit, at
     /// its speed (`App::between`): its light waits for it.
     delay: f32,
+    /// Aimed fire's heat when it was fired (`LeadRules`), or below 0 for
+    /// a shot fired on auto: an aimed hit lands heavier (`aim_look`).
+    hot: f32,
 }
 
 /// What the window keeps of each soldier beside the game: the way it
