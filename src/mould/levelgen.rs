@@ -4742,10 +4742,11 @@ mod tests {
     // 20 map cells, trunks `TRUNK_GAP` apart. Then every planet for trees
     // in copses and groves with ragged edges and clearings, trunks anywhere
     // in their site, sizes skewed small with a few giants (12-04 pm).
-    // Then all but the fen and the caves for the scarps' faces
-    // (2026-12-04, `scarps`), and again for escarpments in the land's
-    // own height (the same day, the owner's 19:11Z note).
-    const PINNED: [u64; 8] = [0x1c379f93b6bfe831, 0x4f1cb03782982594, 0x2ff34cdea0d6687b, 0x7c3e5402382a7199, 0x1bbcf29846fce274, 0x1cf8a036ce2b6423, 0xec271d704fb51d23, 0xadf0d1f846ad880a];
+    // Then every planet for each biome's own trees (12-04, #1185). Then
+    // all but the fen and the caves for the scarps' faces (2026-12-04,
+    // `scarps`), and again for escarpments in the land's own height (the
+    // same day, the owner's 19:11Z note).
+    const PINNED: [u64; 8] = [0x3ae31dd0d57a40a2, 0x5db5303fa778519a, 0x60ed4b7c37326003, 0x5dc750f6846e9e02, 0xa26e1e7443f0f49e, 0x314dd0a476597efa, 0xfe5d0e49b1d8ab29, 0xeaa369b5e4d5316b];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -4996,10 +4997,11 @@ mod tests {
     // The valley (4:2) re-pinned for rivers off the nests.
     // The cave (7:2), which rolled pools, re-pinned for gates off pools.
     // All re-pinned for their trees' lines (2026-12-04, `plant_trees`).
-    // All but the fen's and the cave's re-pinned for the scarps' faces
-    // (2026-12-04, `scarps`), and again for escarpments in the land's own
-    // height (the same day).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0xf6088fca03f789be), (2, 7, 0x2ab2b7541c9b7538), (3, 3, 0x40c38c92d7cbcf93), (4, 2, 0x4e3521104cd14f2a), (7, 2, 0x8ccccb991640b5b3), (8, 3, 0xa2fbc5c0280ff865)];
+    // All re-pinned for each biome's own trees (12-04, #1185). All but the
+    // fen's and the cave's re-pinned for the scarps' faces (2026-12-04,
+    // `scarps`), and again for escarpments in the land's own height (the
+    // same day).
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x5d91cf9d354dad5e), (2, 7, 0x1dee63148f1a3800), (3, 3, 0x3e2e8c03a6565240), (4, 2, 0x11438a02ed761522), (7, 2, 0x6eed9add067fbdaf), (8, 3, 0xd52db2cab0c0e2a0)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich
