@@ -8,8 +8,14 @@ three looks lit by each soldier's real health gain (`Look::mend`), Shift+L
 in play, `set=heal_look=N` (`HealRules::look`): 0 Glow (`Marks::heal_since`,
 `HEAL_*` in `view.wgsl`), 1 Threads, 2 Motes, 3 threads and motes (Scott's
 pick 17:25Z, default, made more organic); page and clips
-`Reports/heal-looks-2026-12-04/`. Next: whatever he says in play; the
-unpicked looks may go.
+`Reports/heal-looks-2026-12-04/`.
+Redone 18:53Z (thread "Redo the healing animation", branch
+`claude/project-thread-4huugh`): he rejected the threads (tentacles) and
+motes (bugs), and #1186's ten styles (closed). New art on the same hooks:
+streams Draw (default), Beam, Flow (`HealRules::stream`, Shift+L) and
+sparkles Twinkle (default), Pluses, Confetti (`HealRules::spark`, Ctrl+L);
+page and clips `Reports/heal-looks-redo-2026-12-04/`. Next: his pick of
+each; then delete the unpicked styles and looks 0-2.
 
 ## Far-zoom fixes (2026-12-03)
 

@@ -1047,6 +1047,14 @@ impl Rules {
                 self.heal.look = v.clamp(0.0, 3.0) as u8;
                 return true;
             }
+            "heal_stream" => {
+                self.heal.stream = v.clamp(0.0, 2.0) as u8;
+                return true;
+            }
+            "heal_spark" => {
+                self.heal.spark = v.clamp(0.0, 2.0) as u8;
+                return true;
+            }
             "shield_pulse" => {
                 self.shield.pulse = v.clamp(0.0, 9.0) as u8;
                 return true;

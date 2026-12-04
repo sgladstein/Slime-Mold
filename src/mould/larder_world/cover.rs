@@ -81,11 +81,23 @@ pub struct HealRules {
     /// picks the next in play. A look
     /// only: the game never reads it.
     pub look: u8,
+    /// The styles for look 3 (owner 12-04 18:53Z, after rejecting the
+    /// threads and motes: "They need to look like energy streaming in, not
+    /// an alien tentacle attaching to their brains ... little colorful
+    /// sparkles/pixel effects, not bugs flying around them"). `stream`, the
+    /// energy from a held crystal: 0 Draw (specks lifting off the crystal
+    /// and homing in), 1 Beam (a soft straight beam, pulses running in),
+    /// 2 Flow (a river of light dust). `spark`, any healing: 0 Twinkle
+    /// (four-point glints flaring in place), 1 Pluses (pixel crosses
+    /// rising), 2 Confetti (pixel bursts in several colours). Shift+L and
+    /// Ctrl+L pick the next in play. Looks only.
+    pub stream: u8,
+    pub spark: u8,
 }
 
 impl Default for HealRules {
     fn default() -> Self {
-        HealRules { rate: 10.0, away: 100.0 / 60.0, wait: 1.0, cost: 0.25, near: 10.0, huddle: 30.0, hold: true, look: 3 }
+        HealRules { rate: 10.0, away: 100.0 / 60.0, wait: 1.0, cost: 0.25, near: 10.0, huddle: 30.0, hold: true, look: 3, stream: 0, spark: 0 }
     }
 }
 

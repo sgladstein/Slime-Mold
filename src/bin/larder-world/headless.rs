@@ -1926,9 +1926,10 @@ pub(super) fn step_notes(g: &Game<GpuWorld>, blooks: &mut Vec<BuildingLook>, loo
             l.mote_hp += gained;
             while l.mote_hp >= MOTE_HP {
                 l.mote_hp -= MOTE_HP;
-                if let Some(m) = l.motes.iter_mut().find(|m| **m >= MOTE_LIFE) {
-                    *m = 0.0;
+                if let Some(j) = l.motes.iter().position(|&m| m >= MOTE_LIFE) {
+                    l.motes[j] = 0.0;
                     l.mote_seed = l.mote_seed.wrapping_add(1);
+                    l.mote_ids[j] = l.mote_seed;
                 }
             }
         }
