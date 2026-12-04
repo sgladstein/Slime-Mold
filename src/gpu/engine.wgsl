@@ -6288,7 +6288,19 @@ fn firekill(@builtin(global_invocation_id) gid: vec3<u32>) {
 // and holds its trunk's cell at `TREE_HEAT` (word 33) in block FB: a grove
 // burns as a row of torches that light the plants round them, and leaves
 // stumps. Only the site's own thread writes its word and its trunk cell.
+//
+// **The slime eats trees** (the owner's card 12-04 21:25Z, option C, after
+// "Slime under the trees looks weird ... slime in high concentrations
+// should eat/destroy the trees"): a standing leafy tree with at least
+// `TREE_EAT_N` walkers on the 5 x 5 cells round its trunk dies, a chance of
+// `TREE_EAT_P` a plant step (15 a game second, so held there about 6 s
+// on average), to a bare snag: its form becomes `SNAG` and its trunk
+// stands. The view browns its leaves while the slime lies thick on it.
+// Memoryless, so no count is kept a tree (its word has no bit spare).
 const PB_TREE: u32 = 9u;
+const TREE_EAT_N: u32 = 7u;
+const TREE_EAT_P: f32 = 0.011;
+const TREE_SNAG: u32 = 5u;
 @compute @workgroup_size(256)
 fn treeburn(@builtin(global_invocation_id) gid: vec3<u32>) {
     let i = gid.x;
@@ -6301,6 +6313,20 @@ fn treeburn(@builtin(global_invocation_id) gid: vec3<u32>) {
     let x = min(i % P.w + (((t >> 8u) & 15u) * site + site / 2u) / 16u, P.w - 1u);
     let y = min(i / P.w + (((t >> 12u) & 15u) * site + site / 2u) / 16u, P.h - 1u);
     let at = y * P.w + x;
+    if (burn == 0u && ((t >> 24u) & 15u) != TREE_SNAG) {
+        var n = 0u;
+        for (var dy = -2; dy <= 2; dy++) {
+            for (var dx = -2; dx <= 2; dx++) {
+                let qx = i32(x) + dx; let qy = i32(y) + dy;
+                if (qx < 0 || qy < 0 || qx >= i32(P.w) || qy >= i32(P.h)) { continue; }
+                n += enemy_occ(u32(qy) * P.w + u32(qx));
+            }
+        }
+        if (n >= TREE_EAT_N && unit(keyed(P.s_starve, S.t, i ^ 0x7EE50000u)) < TREE_EAT_P) {
+            atomicStore(&news[pblk(PB_TREE, i)], (t & 0xF0FFFFFFu) | (TREE_SNAG << 24u));
+            return;
+        }
+    }
     if (burn == 0u) {
         var hot = 0.0;
         for (var dy = -1; dy <= 1; dy++) {

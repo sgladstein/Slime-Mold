@@ -24,7 +24,7 @@ p{margin:0 0 12px;max-width:68ch}
 .bar button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 15px;min-height:44px;cursor:pointer}
 .bar button:hover{border-color:var(--soft)}
 .bar button[aria-pressed=true]{background:var(--leaf);color:#0e1a14;border-color:var(--leaf);font-weight:700}
-.bar.looks button[data-k=c][aria-pressed=false]{border-color:var(--pick)}
+.bar.looks button[data-k=built][aria-pressed=false]{border-color:var(--pick)}
 .bar button:disabled{opacity:.35;cursor:default}
 .lab{font-size:14px;color:var(--soft);margin:0 0 6px}
 .view{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:1280/660}
@@ -54,17 +54,17 @@ a{color:var(--leaf)}
     <h1>Where the slime meets a wood</h1>
     <p>You said slime under the trees looks weird: bits of slime over a tree, and in a thick mass trees poking out of it. What the stills show today: a crown sits flat on the goo with no shadow and no contact, so it reads as a sticker, and a tenth of the slime shows through every crown, so thin goo tints the leaves.</p>
   </div>
-  <div class="ask"><b>My pick: C, thick slime eats trees.</b> Where the slime lies thick on a tree for a while, its leaves wilt and fall and it is left a bare snag; thin slime runs under the crowns, which shade it. Flip <b>C</b> against <b>Today</b> below.</div>
+  <div class="ask"><b>Built: C, your pick (21:25Z).</b> A tree with the slime's body round its trunk browns and thins while it lies there, and dies to a bare snag after about 6 s on average; thin slime runs under the crowns, which shade it. Pick <b>5</b> below and flip it against <b>1</b>, today.</div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
   <p class="lab">View</p>
   <div class="bar planets" id="planets"></div>
-  <p class="lab">Option (click to flip; keys 1 to 4)</p>
+  <p class="lab">Option (click to flip; keys 1 to 5)</p>
   <div class="bar looks" id="looks"></div>
   <div class="view"><img id="pic" alt=""></div>
   <div class="cap"><strong id="capt"></strong><span id="capn"></span></div>
-  <p class="small">Real game stills, software renderer, an idle game on the jungle planet (depth 5, seed 1), the same camera each option. The options are mock-ups in the view shader: B and C judge "thick" by the slime's depth at the trunk right now, where the built C would count how long it has lain there.</p>
+  <p class="small">Real game stills, software renderer, an idle game on the jungle planet (depth 5, seed 1), the same camera each option. A to C are mock-ups in the view shader, where "thick" was the slime's depth at the trunk right now. Built, the slime engine decides: at least 7 walkers on the 25 cells round a trunk, a 1.1% chance each plant step (15 a second), so a tree in the body dies in about 6 s and one at the body's edge may live; the view browns a tree's leaves by the slime's depth at its trunk until then.</p>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
@@ -72,7 +72,7 @@ a{color:var(--leaf)}
   <div class="cols">
     <div class="card"><h3>A, shade the slime</h3><p>Look only. The crowns stand over the slime and cast their shadow on it, the goo darker at the foot; none of it shows through a crown. Trees stand in the slime like trees in a flood. Every tree stays.</p></div>
     <div class="card"><h3>B, slime swallows trees</h3><p>Look only. A's shadows on thin slime; where the slime is thick the crown sinks into it and shows as a dim green shape through the goo. It comes back when the slime leaves.</p></div>
-    <div class="card rec"><h3>C, thick slime eats trees (my pick)</h3><p>A rule, not just a look. A's shadows on thin slime; slime that lies thick on a tree for some seconds wilts it, leaves browning and falling, until a bare snag stands. The snag keeps its trunk (squads still steer round it) but hides nobody. Woods the slime has held stay dead.</p></div>
+    <div class="card rec"><h3>C, thick slime eats trees (your pick, built)</h3><p>A rule, not just a look. A's shadows on thin slime; slime that lies thick on a tree for some seconds wilts it, leaves browning and falling, until a bare snag stands. The snag keeps its trunk (squads still steer round it) but hides nobody. Woods the slime has held stay dead.</p></div>
   </div>
   <div class="two" style="margin-top:28px">
     <div>
@@ -96,8 +96,8 @@ a{color:var(--leaf)}
 <script>
 {
 const P=[["z6-60","Zoom 6, 60 s"],["z12-60","Zoom 12, 60 s"],["z6-120","Zoom 6, 120 s"],["z12-120","Zoom 12, 120 s"]];
-const L=[["today","Today"],["a","A shade"],["b","B swallow"],["c","C eat (my pick)"]];
-let p=0,l=3;
+const L=[["today","Today"],["a","A shade"],["b","B swallow"],["c","C eat (mock-up)"],["built","Built: C in the game"]];
+let p=0,l=4;
 const pb=document.getElementById("planets"),lb=document.getElementById("looks");
 pb.innerHTML=P.map((x,i)=>`<button data-i="${i}">${x[1]}</button>`).join("");
 lb.innerHTML=L.map((x,i)=>`<button data-k="${x[0]}" data-i="${i}">${i+1}. ${x[1]}</button>`).join("");
@@ -111,7 +111,7 @@ const show=()=>{
 };
 pb.onclick=e=>{const b=e.target.closest("button");if(b){p=+b.dataset.i;show();}};
 lb.onclick=e=>{const b=e.target.closest("button");if(b){l=+b.dataset.i;show();}};
-addEventListener("keydown",e=>{const n=+e.key;if(n>=1&&n<=4){l=n-1;show();}});
+addEventListener("keydown",e=>{const n=+e.key;if(n>=1&&n<=5){l=n-1;show();}});
 P.forEach(x=>L.forEach(y=>{const im=new Image();im.src=`${x[0]}-${y[0]}.jpg`;}));
 show();
 }

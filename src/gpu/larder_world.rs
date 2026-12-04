@@ -874,12 +874,13 @@ impl GpuWorld {
     /// keeps the step the same on any GPU) and the next started. A word's
     /// burn byte over 0 is a tree burning or burnt.
     fn keep_trees(&mut self) {
-        if !self.e.trees || !self.e.fire_on {
+        // Fire or the slime (`treeburn`'s eating) can bare a tree.
+        if !self.e.trees {
             return;
         }
         if let Some(g) = self.tree_read.as_ref().filter(|g| g.pending()) {
             if let Some((words, _)) = g.read_taken(&self.e.device) {
-                self.tree_got = Some(words.chunks_exact(4).map(|b| (u32::from_le_bytes(b.try_into().unwrap()) >> 16) & 0xFF != 0).collect());
+                self.tree_got = Some(words.chunks_exact(4).map(|b| crate::mould::big::tree_bare(u32::from_le_bytes(b.try_into().unwrap()))).collect());
             }
         }
         if let Some(b) = self.tree_got.take() {
@@ -5949,6 +5950,48 @@ mod tests {
         eprintln!("trees' burn after 20 s: {burns:?}, the far one {far}");
         assert!(burns.iter().step_by(2).all(|&b| b == 255), "the lit trees burnt to snags: {burns:?}");
         assert_eq!(far, 0, "the tree across bare ground stands");
+    }
+
+    /// **Thick slime eats a tree** (the owner's card 12-04 21:25Z, option
+    /// C): on the flats, a tree on the slime's start dies to a bare snag
+    /// (`treeburn`, form `SNAG`, and bare for the canopy) within 30 s with
+    /// no fire anywhere; a tree far off across the map stands leafy.
+    #[test]
+    fn thick_slime_eats_a_tree_and_a_far_tree_stands() {
+        use crate::mould::map::{tree_form, Tree};
+        use crate::mould::plants::pack;
+        use std::path::Path;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (3, 1, 3000);
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("Reports/larder-maps-2026-11-11/maps");
+        let mut m = Map::load(&dir, "flats").unwrap();
+        m.plants = (0..m.ground.len()).map(|_| pack(0, 1.0)).collect();
+        // On the slime's start (`mould 760 320`), and far to the west.
+        let on = Tree { x: 760.0, y: 320.0, r: 6.0, form: tree_form::BROADLEAF };
+        let far = Tree { x: 120.0, y: 300.0, r: 6.0, form: tree_form::BROADLEAF };
+        m.items.trees = vec![on, far];
+        let w = GpuWorld::with_map(&device, &queue, race_settings(seed, scale, walkers), scale, &m);
+        let mut rules = Rules { squads: true, larder: false, seek: false, overrun: 0.0, start_bank: 0.0, ..Rules::default() };
+        rules.mass = Rules::mass_for(walkers, scale);
+        let mut g = Game::new(w, rules, seed);
+        let s = scale as f32 / 4.0;
+        while g.time() < 30.0 {
+            g.step();
+        }
+        let words = g.world.e.trees_of();
+        let site = g.world.e.dish.tree_site;
+        let word_at = |t: &Tree| {
+            let (x, y) = ((t.x * s) as usize / site * site, (t.y * s) as usize / site * site);
+            words[y * g.world.e.dish.w + x]
+        };
+        let (a, b) = (word_at(&on), word_at(&far));
+        eprintln!("after 30 s: the tree on the slime {a:#010x}, the far one {b:#010x}");
+        assert_eq!((a >> 24) & 15, tree_form::SNAG as u32, "the slime ate the tree on its start");
+        assert_eq!(a & 0xFF, b & 0xFF, "its trunk stands");
+        assert_eq!((b >> 24) & 15, tree_form::BROADLEAF as u32, "the far tree stands leafy");
+        assert_eq!((a >> 16) & 0xFF, 0, "no fire");
+        let bare = g.world.trees_bare();
+        assert!(bare.iter().filter(|&&x| x).count() == 1, "one tree bare for the canopy: {bare:?}");
     }
 
     /// **A Torch Grenade burns the squad that throws it at its own feet**

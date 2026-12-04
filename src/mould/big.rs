@@ -69,6 +69,13 @@ const DRAW_ROAM: u32 = 405;
 /// bits until 12-04 pm, when the biomes got more kinds), 28-30 a variant
 /// for its shape (the view adds a hash of the trunk's place), bit 31 a
 /// tree within three sites (the view's test).
+/// Whether a tree's word is a bare tree, whose crown hides nobody: burning
+/// or burnt, or a snag (a dead one from the planet, or one the slime ate:
+/// `engine.wgsl`'s `treeburn`, the owner's card 12-04 21:25Z).
+pub fn tree_bare(word: u32) -> bool {
+    (word >> 16) & 0xFF != 0 || (word >> 24) & 15 == crate::mould::map::tree_form::SNAG as u32
+}
+
 pub fn tree_word(r: u32, ox: u32, oy: u32, burn: u32, form: u32, var: u32) -> u32 {
     (r & 0xFF) | (ox & 15) << 8 | (oy & 15) << 12 | (burn & 0xFF) << 16 | (form & 15) << 24 | (var & 7) << 28
 }
