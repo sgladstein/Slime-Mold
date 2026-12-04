@@ -907,6 +907,12 @@ const FEN_WET_RGB: vec3<f32> = vec3<f32>(15.0, 25.0, 20.0);
 const FEN_DEEP_RGB: vec3<f32> = vec3<f32>(4.0, 9.0, 6.0);
 // The fen's shallow margin, the bed through peaty water (else (30,52,56)).
 const FEN_SHALLOW: vec3<f32> = vec3<f32>(36.0, 50.0, 38.0);
+// The bed through the water at the bank (planet review 12-04, `water_cell`),
+// the sky's colour on the water with the planet's light off, and how much
+// a ripple's crest takes of it.
+const WATER_BED: vec3<f32> = vec3<f32>(24.0, 46.0, 50.0);
+const WATER_SKY: vec3<f32> = vec3<f32>(0.6, 0.75, 1.1);
+const WATER_RIPPLE: f32 = 20.0;
 fn wet_rgb() -> vec3<f32> { return select(WET_RGB, FEN_WET_RGB, P.flora == 2u); }
 fn deep_rgb() -> vec3<f32> { return select(DEEP_RGB, FEN_DEEP_RGB, P.flora == 2u); }
 // Weathered grey-brown, its value between rock and soft rock: gold is
@@ -3090,10 +3096,10 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
         }
         return;
     }
-    // The planet's light on this fine cell (`sky_tile`), before the tile
-    // is loaded: it borrows the tile's memory, and little else is live yet.
-    var sky_w = 0u;
-    if (P.sky != 0u) { sky_w = sky_tile(gid, wid, li); }
+    // The planet's light and the water's depth on this fine cell
+    // (`sky_tile`), before the tile is loaded: it borrows the tile's
+    // memory, and little else is live yet.
+    let sky_w = sky_tile(gid, wid, li);
     for (var k = li; k < 576u; k += 256u) {
         let fx = bx + i32(k % 24u); let fy = by + i32(k / 24u);
         var v = 0u;
@@ -3429,7 +3435,8 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
         m1 = scar_mat(m1, scar_share(wx, wy), tm);
         m1 = fed_mat(m1, fed, fed_in);
         m1 = vein_mat(m1, flow, wide);
-        mcell[i] = vec4<u32>(mat_pack(m1).xyz, sky_w);
+        let mp1 = mat_pack(m1);
+        mcell[i] = vec4<u32>(mp1.xy, mp1.z | (sky_w.y << 16u), sky_w.x);
         return;
     }
     // The ground under it: the four cells round, bilinear (their kinds and
@@ -3465,7 +3472,8 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     hcell[i] = h.x + heave + set_rise(ss, wide) + lump.pack;
     hcell[P.rw * P.rh + i] = h.y;
     hcell[2u * P.rw * P.rh + i] = ground_pack(gcol);
-    mcell[i] = vec4<u32>(mat_pack(mt).xyz, sky_w);
+    let mpt = mat_pack(mt);
+    mcell[i] = vec4<u32>(mpt.xy, mpt.z | (sky_w.y << 16u), sky_w.x);
 }
 
 fn mat_at(x: f32, y: f32) -> Mat {
@@ -3604,21 +3612,6 @@ fn deep_at(ix: i32, iy: i32) -> f32 {
     return select(0.0, 1.0, (g & 15u) == WET && ((g >> 4u) & 7u) == SOIL_DEEP);
 }
 
-// How far into deep water (x, y) is, 0 at its edge to 1 about five cells
-// in: the share of deep cells on two rings round it (4 points at 2 cells,
-// 8 at 5). The river reads as deepening toward its middle, not one flat
-// band. Its cost on llvmpipe (River, 1280 x 800): three rings of 8 points
-// worked out with sin and cos about 7 ms a frame; these 12 constants less
-// (Reports/river-look-2026-11-14).
-const DEEP_RING: array<vec2<f32>, 12> = array<vec2<f32>, 12>(vec2<f32>(1.84, 0.78), vec2<f32>(-0.78, 1.84), vec2<f32>(-1.84, -0.78), vec2<f32>(0.78, -1.84), vec2<f32>(5.00, 0.00), vec2<f32>(3.54, 3.54), vec2<f32>(0.00, 5.00), vec2<f32>(-3.54, 3.54), vec2<f32>(-5.00, 0.00), vec2<f32>(-3.54, -3.54), vec2<f32>(-0.00, -5.00), vec2<f32>(3.54, -3.54));
-fn deep_depth(x: f32, y: f32) -> f32 {
-    var n = 0.0;
-    for (var k = 0; k < 12; k++) {
-        let q = vec2<f32>(x, y) + DEEP_RING[k];
-        n += deep_at(i32(floor(q.x)), i32(floor(q.y)));
-    }
-    return n / 12.0;
-}
 
 // The bare ground's colour at a cell as `cell_mat_c` makes it (soil by
 // kind and elevation; water), with no tint. (Plants and char are drawn at
@@ -3996,18 +3989,36 @@ fn soil_detail(x: f32, y: f32, bare: f32) -> vec4<f32> {
     // key light in streaks across its direction.
     if (w.w > 0.001) {
         let d = wd;
-        var water = wet_rgb();
-        var depth = 0.0;
-        if (so.deep > 0.001) {
-            depth = clamp(so.deep, 0.0, 1.0) * (0.35 + 0.65 * deep_depth(x, y));
-            water = mix(wet_rgb(), deep_rgb(), smoothstep(0.0, 0.8, depth));
-        }
-        // The surface: a slow swell in the darkness, so open water isn't
-        // flat. (Tried and dropped: streaks of glitter across the key light
-        // read as rain at zoom 6 and 12; thresholded noise as angular chips
-        // and square blobs.)
+        // How deep it reads (`water_cell`): the bed showing through near
+        // the bank (the fen's peat), the shallow water's colour a cell or
+        // two out, and the deep colour toward the middle of a wide pond or
+        // a river's deep run.
+        let depth = water_depth_at(x, y);
+        let bed = select(WATER_BED, FEN_SHALLOW * 0.8, P.flora == 2u);
+        var water = mix(bed, wet_rgb(), smoothstep(0.0, 0.45, depth));
+        water = mix(water, deep_rgb(), smoothstep(0.35, 1.0, depth));
+        // The surface (planet review 12-04): the sky's colour (the planet's
+        // own, `planet_sky`) in slow swells, out in the open more than at
+        // the bank and less over the deep, and wind ripples whose crests
+        // catch it, from zoom 3 to 7 (under that they alias). The ripples
+        // are bands across one wind, broken by a noise so they lie in
+        // patches, and bent by a slower one. (Tried and dropped before:
+        // streaks of glitter across the key light read as rain at zoom 6
+        // and 12; thresholded noise as angular chips and square blobs. The
+        // swell lifting the deep as much as the shallows took the fen's
+        // pools out of their dark middle.)
         let p = vec2<f32>(x, y);
-        water *= 1.0 + 0.3 * (vnoise(p / 8.0 + 9.0) - 0.5) * (0.3 + 0.7 * depth);
+        var sky = WATER_SKY;
+        if (P.sky != 0u) { sky = planet_sky(P.flora); }
+        let swell = vnoise(vec2<f32>(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) / 7.0 + 9.0);
+        let open = smoothstep(0.1, 0.6, depth);
+        water += sky * (2.0 + 7.0 * swell) * (0.35 + 0.65 * open) * (1.0 - 0.55 * depth);
+        let zf = smoothstep(3.0, 7.0, P.look_zoom) * open;
+        if (zf > 0.0) {
+            let u = (0.45 * p.x + 0.89 * p.y) * 3.4 + 6.9 * vnoise(p * 0.35 + 4.0);
+            let crest = pow(0.5 + 0.5 * sin(u), 5.0) * smoothstep(0.35, 0.75, vnoise(p * 0.55 + 21.0));
+            water += sky * WATER_RIPPLE * crest * zf * (1.0 - 0.35 * depth);
+        }
         if (w.w >= 0.999) {
             want = water;
         } else {
@@ -4275,13 +4286,16 @@ fn sky_ray(c: vec2<f32>, i0: i32, i1: i32) -> f32 {
 // How many crystals a tile's list holds (`crowd2`, four words each).
 const SKY_GEMS: u32 = 144u;
 var<workgroup> sky_gn: atomic<u32>;
-// This fine cell's sky word, worked out with the whole workgroup (every
-// thread calls it, in uniform control flow): the tile's whole cells' words
-// into `crowd` (rays split across threads, partials in `crowd2`; in the
-// caves the crystals near the tile listed in `crowd2` first), then this
-// cell's bilinear over the cells' centres. `crowd` and `crowd2` are free
-// again when it returns.
-fn sky_tile(gid: vec3<u32>, wid: vec3<u32>, li: u32) -> u32 {
+// This fine cell's sky word and water depth (a byte, `water_cell`),
+// worked out with the whole workgroup (every thread calls it, in uniform
+// control flow): the tile's whole cells' words into `crowd` (rays split
+// across threads, partials in `crowd2`; in the caves the crystals near the
+// tile listed in `crowd2` first) and their water depths after them, then
+// this cell's bilinear over the cells' centres. `crowd` and `crowd2` are
+// free again when it returns. The sky word is 0 with the planet's light
+// off (`P.sky`); the water's depth is worked out on every map.
+fn sky_tile(gid: vec3<u32>, wid: vec3<u32>, li: u32) -> vec2<u32> {
+    let sky_on = P.sky != 0u;
     let cr = sky_cells(wid);
     let tw = cr.z - cr.x + 1;
     let nc = u32(tw * (cr.w - cr.y + 1));
@@ -4295,7 +4309,9 @@ fn sky_tile(gid: vec3<u32>, wid: vec3<u32>, li: u32) -> u32 {
     let per = SKY_STEPS / i32(split);
     if (li == 0u) { atomicStore(&sky_gn, 0u); }
     workgroupBarrier();
-    if (caves) {
+    if (!sky_on) {
+        // The light off: no rays, no crystals' light.
+    } else if (caves) {
         // The crystals whose light can reach the tile (`sky_word`'s own
         // test, on the tile's box), with their charge.
         let blo = vec2<f32>(cr.xy) + 0.5;
@@ -4337,7 +4353,9 @@ fn sky_tile(gid: vec3<u32>, wid: vec3<u32>, li: u32) -> u32 {
         var sh = 0.0;
         var gem = 0.0;
         var tr = 0.0;
-        if (caves) {
+        var damp = 0.0;
+        if (!sky_on) {
+        } else if (caves) {
             for (var j = 0u; j < ng; j++) {
                 let g = vec4<f32>(bitcast<f32>(crowd2[4u * j]), bitcast<f32>(crowd2[4u * j + 1u]), bitcast<f32>(crowd2[4u * j + 2u]), bitcast<f32>(crowd2[4u * j + 3u]));
                 let r = max(g.z, 1.0) * 4.5;
@@ -4350,8 +4368,12 @@ fn sky_tile(gid: vec3<u32>, wid: vec3<u32>, li: u32) -> u32 {
         } else {
             for (var p = 0u; p < split; p++) { sh = max(sh, bitcast<f32>(crowd2[p * nc + q])); }
         }
-        let damp = clamp(plant_moist(ix, iy), 0.0, 1.0);
+        if (sky_on) { damp = clamp(plant_moist(ix, iy), 0.0, 1.0); }
         crowd[q] = pack4x8unorm(vec4<f32>(sh, min(gem * 0.5, 1.0), tr, damp));
+        // The water's depth in the upper half: a tile has at most 256 whole
+        // cells (16 x 16 at fine 1, 9 x 9 at fine 2; `sky_cells`), so this
+        // ends by word 511 of `crowd`'s 576 (Look review of #1162).
+        crowd[256u + q] = bitcast<u32>(water_cell(ix, iy));
     }
     workgroupBarrier();
     // This fine cell's word: bilinear over the whole cells' centres.
@@ -4366,9 +4388,56 @@ fn sky_tile(gid: vec3<u32>, wid: vec3<u32>, li: u32) -> u32 {
     let cc = unpack4x8unorm(crowd[u32(y1 + x0)]);
     let d = unpack4x8unorm(crowd[u32(y1 + x1)]);
     let w = pack4x8unorm(mix(mix(a, b, t.x), mix(cc, d, t.x), t.y));
+    let wa = bitcast<f32>(crowd[256u + u32(y0 + x0)]);
+    let wb = bitcast<f32>(crowd[256u + u32(y0 + x1)]);
+    let wc = bitcast<f32>(crowd[256u + u32(y1 + x0)]);
+    let wd = bitcast<f32>(crowd[256u + u32(y1 + x1)]);
+    let wdep = u32(clamp(mix(mix(wa, wb, t.x), mix(wc, wd, t.x), t.y), 0.0, 1.0) * 255.0 + 0.5);
     // `prep` loads its tile over these next.
     workgroupBarrier();
-    return w;
+    return vec2<u32>(w, wdep);
+}
+// How deep the water of a whole cell reads, 0 at its bank to 1 well out
+// (planet review 12-04, the owner: "improve the look of what we already
+// have (water, River, rock)"): the share of water on rings 1.5, 3 and 5.5
+// cells round, so every pond and stream deepens toward its middle, and of
+// the map's deep water on the outer two, so a river's deep cells darken it
+// over about five cells. Before, depth came from the deep cells alone,
+// blended over one cell: a river's deep middle drew as a hard-edged black
+// block in the deep cells' square outline, and ponds and streams were one
+// flat dark fill. 0 off the water. Worked out once a cell in `prep`
+// (`sky_tile`), into `mcell`'s third word.
+const WRING: array<vec2<f32>, 8> = array<vec2<f32>, 8>(vec2<f32>(1.0, 0.0), vec2<f32>(0.707, 0.707), vec2<f32>(0.0, 1.0), vec2<f32>(-0.707, 0.707), vec2<f32>(-1.0, 0.0), vec2<f32>(-0.707, -0.707), vec2<f32>(0.0, -1.0), vec2<f32>(0.707, -0.707));
+fn water_cell(ix: i32, iy: i32) -> f32 {
+    if ((ground[cidx(ix, iy)] & 15u) != WET) { return 0.0; }
+    let c = vec2<f32>(f32(ix), f32(iy)) + 0.5;
+    var n = vec3<f32>(0.0);
+    var deep = 0.0;
+    for (var k = 0; k < 8; k++) {
+        let r = WRING[k];
+        // The middle ring turned half a step, so the rings' spokes differ.
+        let rr = vec2<f32>(r.x * 0.92 - r.y * 0.38, r.x * 0.38 + r.y * 0.92);
+        let q1 = c + r * 1.5; let q2 = c + rr * 3.0; let q3 = c + r * 5.5;
+        let g1 = ground[cidx(i32(floor(q1.x)), i32(floor(q1.y)))];
+        let g2 = ground[cidx(i32(floor(q2.x)), i32(floor(q2.y)))];
+        let g3 = ground[cidx(i32(floor(q3.x)), i32(floor(q3.y)))];
+        n += vec3<f32>(select(0.0, 1.0, (g1 & 15u) == WET), select(0.0, 1.0, (g2 & 15u) == WET), select(0.0, 1.0, (g3 & 15u) == WET));
+        deep += select(0.0, 1.0, (g2 & 15u) == WET && ((g2 >> 4u) & 7u) == SOIL_DEEP) + select(0.0, 1.0, (g3 & 15u) == WET && ((g3 >> 4u) & 7u) == SOIL_DEEP);
+    }
+    let shore = smoothstep(0.0, 1.0, dot(n, vec3<f32>(0.3, 0.35, 0.35)) / 8.0);
+    return clamp(max(0.85 * shore * shore, deep / 16.0), 0.0, 1.0);
+}
+// The water's depth at a world point (`water_cell`), bilinear over the
+// fine cells.
+fn water_depth_at(x: f32, y: f32) -> f32 {
+    let f = fpos(x, y);
+    let ix = i32(floor(f.x)); let iy = i32(floor(f.y));
+    let tx = f.x - floor(f.x); let ty = f.y - floor(f.y);
+    let a = f32((mcell[ridx(ix, iy)].z >> 16u) & 255u);
+    let b = f32((mcell[ridx(ix + 1, iy)].z >> 16u) & 255u);
+    let c = f32((mcell[ridx(ix, iy + 1)].z >> 16u) & 255u);
+    let d = f32((mcell[ridx(ix + 1, iy + 1)].z >> 16u) & 255u);
+    return mix(mix(a, b, tx), mix(c, d, tx), ty) / 255.0;
 }
 // The two bytes of the sky word a pixel uses, bilinear over the four fine
 // cells round it, packed: rock's long shadow and the ground's damp under a
