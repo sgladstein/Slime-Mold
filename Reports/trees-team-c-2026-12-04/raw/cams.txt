@@ -1,0 +1,12 @@
+valley-z3 4 500 250 3
+valley-z6 4 547 257 6
+valley-z12 4 547 257 12
+valleyb-z6 4 184 213 6
+jungle-z3 5 180 260 3
+jungle-z6 5 137 230 6
+jungle-z12 5 137 230 12
+high-z6 6 357 240 6
+high-z12 6 357 240 12
+meadow-z6 1 268 146 6
+meadow-z12 1 268 146 12
+fen-z6 3 60 240 6
