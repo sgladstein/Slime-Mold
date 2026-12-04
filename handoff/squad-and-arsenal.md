@@ -48,6 +48,40 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
 
 ## State (kept current; newest first)
 
+- 2026-12-03 23:23Z to 12-04 (same thread): Scott asked to explore rules
+  that make shapes matter in a fight. Prototype `formfight.rs` (`Rules::form`,
+  keys `form_block`, `form_arc`, `form_guard`, `form_splash`; hooks in
+  `turn.rs`; box word `gapN`) is NOT on main: it is
+  `Reports/formations-in-a-fight-2026-12-03/raw/formfight.patch` (applies to
+  8a7cf4089). Result: line of fire + shoulder to shoulder give line (one
+  side) and ring (surrounded) a job; facing arc needs arc-first targets on
+  the GPU; splash too blunt. Card to Scott open; if yes, build the two on
+  by default with re-aim on a blocked shot, guard 10%, the bite retuned,
+  and keep it compatible with the shield bubble (#1160).
+- 2026-12-03 (thread "Make squad healing easier to use"): Scott picked
+  "Huddle and hold". `HealRules::{huddle 30, hold true}` in `cover.rs`:
+  Heal by a crystal that could be held packs members round its rim
+  (`Game::{huddle_crystal, huddle_places, huddle_up, huddle_goal}`, the
+  `Game::huddle` places by soldier, walked to through `goal_raw`'s
+  `Order::Hold`); a healing squad on free fire is Defend in `stance_of`.
+  `huddle=0` / `hold=false` in rules give the old game. Answered: fast heal
+  needs any held crystal, not a pump. Shields (other thread) could let
+  bites the bubble stops not interrupt healing.
+
+- 2026-12-03 22:05Z-23Z (same thread, formation review): Scott asked to
+  try all three steered facings, so `Rules::steer_face` (Experiments row
+  "Steered formation faces", aim default, walk, fixed) and
+  `Game::steer_face_turn` in `squads.rs`; the window's `SquadInput::aim`
+  now sends `Cmd::Face` while steered (it never sent it before, so a
+  commanded squad's `face` only came from moves). His card "Add keys,
+  keep the drag": C taps the shape, C + wheel spreads (`squadmode::SHAPE`,
+  `App::shape_wheel`, `App::shape_next`). Test
+  `a_steered_line_faces_by_the_steer_face_rule`. Shape-vs-fight
+  measurement on the gun range (planet 3, 24 soldiers) was too easy (no
+  damage taken). Round two (planet 8, 12 standing, 14 paired seeds):
+  one-side charge, tight blob best, wide blob/ring and both lines lose
+  everyone or leave far more slime; landed inside the slime, all shapes
+  equal. Final suggestions wait on his answer to the direction card.
 - 2026-12-03 (thread "Make manual aiming worth using"): Scott picked
   "Edge on trigger + focus heat" from the review doc
   https://claude.ai/artifact/Qz32uRx1it5dVnui1PGeYo. `LeadRules` gained
@@ -847,3 +881,4 @@ per turret. Window test for the panel added.
 
 - 2026-11-30: Esc deselects a selected building (squadmode.rs squad_key), also with no squad commanded; previously only while a squad was commanded.
 - 2026-12-01: shot gaps are dithered, not rounded, to whole ticks (`Game::dither_ticks`, `shot_gap_f`; turrets' `ready` too). Rounding at 15 ticks a second ate Faster trigger levels on gaps of 2 to 4 ticks (Scott's 12-01 playtest, "DPS same"). `dps::fire_rate` and `turret_rate` read the exact mean now (two Rate cards on the rifle: 2.0 a second, was 1.875). Branch `claude/project-thread-8e3vqm`.
+- 2026-12-04: the energy shield (`larder_world/shields.rs`, `Cmd::Shield`, shop item `shield`, Space in `squadmode.rs` with it owned, Shift+Space cycles its look). Built in the shields thread with small changes to engine.wgsl (Enemy: `shield_shut`, the plow and press count), view.wgsl (Look: `shield_px`) and gpu/mod.rs (the block in `news`, `Engine::shield_at`). Open: Scott's look pick, shield cards (pulse on break, push on raise), the run bot buying and raising it (`set=shield_auto=N` is a stand-in).

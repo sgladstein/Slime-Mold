@@ -2,16 +2,18 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-12-03
+updated: 2026-12-04
 sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
   - Reports/build-flow-2026-11-14/README.md
   - Reports/building-select-2026-11-28/README.md
   - Reports/command-card-2026-11-15/README.md
+  - Reports/formations-in-a-fight-2026-12-03/README.md
   - Reports/formations-on-the-move-2026-11-28/README.md
   - Reports/free-camera-2026-11-15/README.md
   - Reports/guards-2026-11-15/README.md
+  - Reports/heal-huddle-2026-12-03/README.md
   - Reports/manual-aim-2026-12-03/README.md
   - Reports/map-sharing-2026-11-16/README.md
   - Reports/narrow-squads-2026-11-15/README.md
@@ -34,10 +36,12 @@ code:
   - Game::ghost_places
   - Game::guard_zone
   - Game::heal
+  - Game::huddle_crystal
   - Game::mark_hot
   - Game::rank_squad
   - Game::rim_spots
   - Game::squeeze_turn
+  - Game::steer_face_turn
   - Game::steer_point
   - MAP_NEAR
   - Rules::fireway
@@ -47,6 +51,7 @@ code:
   - Rules::squads
   - Rules::squeeze
   - Rules::steer
+  - Rules::steer_face
   - SPREADS
   - squad::UNITS_MAX
 ---
@@ -75,6 +80,28 @@ frame p95 is 9.1 ms on planet 1 and 14.9 ms on planet 8
 is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells that has a straight walk from the map's goal, about a squad of 25's formation: at 4, 200 soldiers in 8 squads on a 6x planet overflowed the map cache and 47% of map lookups went unserved, at 12 19% ([report](../../Reports/map-sharing-2026-11-16/README.md)).
 
 ## How it plays
+
+- **The energy shield** (2026-12-03, `larder_world/shields.rs`; the
+  owner's rulings that evening). Bought in the shop's Squad tab
+  (Energy shield, 150 a level, four levels), Space raises a bubble round
+  the commanded squad (and its link); Shift+Space tries its four looks
+  (Lattice, Film, Arc fence, Motes: [page](https://claude.ai/artifact/LPrxx3FgrJXHTxnoXvZqxd),
+  `Reports/shield-looks-2026-12-03/`). The bubble is a field, not a ring:
+  a soft bump `(1 - d²/R²)²` round each soldier, the bubble where they sum
+  over 0.3, holes filled, cut at rock, shaped again every step. `R` grows
+  with the squad's spread up to `ShieldRules::wide` 5.4 (over twice Wide),
+  so every pickable spread is one bubble; past it the bubble pinches into
+  one a soldier. The GPU engine holds the rule (no CPU twin): a walker may
+  not step or fly into a bubble from outside; each blocked step is a press
+  on its charge (6,000 at level 1, x1.6 a level) and lights the skin there;
+  its outer 2.5 cells push walkers out, so a rising or moving bubble plows.
+  Up 6 s (+2 a level) or till spent (it bursts, and cools half again
+  longer), then 30 s to recharge (-4 a level). In the filmed planet 2 fight
+  the slime pressed up to 84 times a step and spent 4,000 in 6 s. Cost: the
+  CPU shapes it in 0.29 ms a step for 3-5 soldiers; the GPU reads one word a
+  walker a step only while one is up. Bots and films: `set=shield_lv=N`,
+  `set=shield_auto=N` (raise when N walkers touch the squad),
+  `set=shield_at=T`, `set=shield_look=N`; `SHIELD_LOG=1` logs each step.
 
 - **Firing on its own** (2026-11-18). Not volleying, the commanded squad
   fires by its fire mode like every squad: *defend*, the default, shoots the
@@ -269,6 +296,27 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   `FORM_NEAR`, `FORM_FAR`) and nine in ten of its places there are open
   ground; it leaves a column or a squeeze and walks the rest in its full
   shape (`Squad::deploy`), instead of turning once it stood.
+  Formation review (owner 2026-12-03 22:05Z, "I would like to test out
+  all three of your options to compare"): which way a line or a blob
+  faces while WASD steers it is the Experiments row Steered formation
+  faces (`Rules::steer_face`): *aim* (default) turns it to the cursor
+  (the window sends `Cmd::Face` once the cursor has moved about 5 degrees
+  round the squad, and a line wheels at most 240 degrees a second,
+  `Game::steer_face_turn`), *walk* faces the way it is steered and takes
+  its old facing back on letting go, *fixed* keeps the facing it had
+  (the old way). Before, a steered line kept the facing of its last send
+  however it was steered. Owner's card 22:06Z, "Add keys, keep the drag":
+  a tap of C goes blob, line, ring (Shift + C back), and C held with the
+  wheel spreads the squad out or closes it in, 15% a notch from tight to
+  5x (`squadmode::SHAPE`, `App::shape_wheel`; film steps `keyc`,
+  `cwheelN`, `aim@DEG`). On the Formation page C is still Line.
+  What a shape does in a fight (owner 23:23Z, "Start planning/exploring
+  those changes"): today nothing but the touch bite cares about shape, so
+  the tight blob wins every gun range fight. Line of fire plus shoulder
+  to shoulder, tried by key on a prototype kept off main, make the tight
+  line best from one side and the tight ring best surrounded; facing arc
+  and splash only hurt as built
+  ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts
@@ -381,6 +429,15 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   whole link). It stops, each member heals after 1 s still, paying food from the
   bank, and stops when all are whole or on any other order
   (`Game::heal`, `Cmd::Heal`). Nothing heals on its own.
+  Fast (a full heal in 10 s at 100 health) by any crystal the squad holds
+  (charge left, a soldier at its rim, 8 walkers or fewer on it; no pump
+  needed), within 10 cells of its rim; a minute anywhere else. **Huddle
+  and hold** (owner's card 2026-12-03 22:56Z): with such a crystal's rim
+  within 30 cells of the squad's middle, Heal sends each member to its own
+  place packed round the rim at the tightest gap, so a big squad all
+  stands in reach (`Game::huddle_crystal`, `HealRules::huddle`); and while
+  it heals, free fire only defends (`HealRules::hold`), so only soldiers
+  the slime reaches fire and pause ([report](../../Reports/heal-huddle-2026-12-03/README.md)).
 - **How soldiers walk** (rework 2026-11-16, `Rules::steer`, on; owner
   05:17Z: "still clunky overall"). Each soldier has a velocity: in step
   with its squad's anchor, closing on its place, slowing into it; elbow
@@ -481,10 +538,13 @@ Income and crystals: [economy](economy.md). Guns: [guns](guns.md).
 - 2026-11-16 05:17Z, of squad movement and pathfinding: "It is still clunky overall" (start over rather than patch).
 - 2026-11-18 17:01Z: "When I am surrounded by a bunch of individual walkers ... it isn't ideal to have all the soliders shooting at the same point anymore. So I typically stop manually shooting and let them shoot automatically, but the soliders seem to shoot much slower or not all of them are shooting" (fixed the same day: the commanded squad keeps its fire mode and defend reads what is near).
 - 2026-11-15 02:58Z: a way to deselect, move with WASD and see each squad run on its own (built as Esc and AUTO).
+- 2026-12-03 22:35Z, shields: "Let's go with one energy bubble for now ... You have to hit a button to activate it but not a HUD button ... It cost money in the store and you don't necessarily start with it"; 22:43Z: "nothing new can get in. We can use space as the key for now ... It has to look cool as hell".
 
 ## Open
 
+- The shield's look (four built, his pick), its cards (pulse on breaking, push on raising) and the run bot buying and raising it.
 - A call-in delay for bought soldiers.
+- Formation fight rules: build line of fire and shoulder to shoulder on by default with the bite retuned? Card to the owner 2026-12-04 ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
 
 ## Sources
 

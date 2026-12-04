@@ -845,7 +845,9 @@ impl<W: World> Game<W> {
         // sunflower by soldier index, `slot(k)`, before squads).
         let off = |p: (f32, f32)| self.place_at(k, p);
         match s.order {
-            Order::Hold => None,
+            // A healing squad's member walks to its place round the crystal
+            // (`Game::huddle_goal`); otherwise a holder stands.
+            Order::Hold => self.huddle_goal(k),
             // A guard stands round what it guards as a move does: a crystal
             // there moves it to the rim (`goal`).
             Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y) => Some(off((x, y))),

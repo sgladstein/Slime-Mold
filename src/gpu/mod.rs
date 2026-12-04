@@ -94,6 +94,16 @@ pub const SPRING_FED: f32 = 0.3;
 
 /// Bytes in `Params` (340 words).
 pub const PARAMS_BYTES: usize = 1360;
+/// The shields' block in `news` (`Engine::shield_at`): the view's header
+/// (four words a slot, slot 0 the whole frame's), then a count a slot.
+pub const SHIELD_SLOTS: usize = 16;
+pub const SHIELD_COUNTS: usize = 4 * SHIELD_SLOTS;
+pub const SHIELD_HEAD: usize = SHIELD_COUNTS + SHIELD_SLOTS;
+const _: () = assert!(SHIELD_SLOTS == crate::mould::larder_world::shields::SLOTS, "the engine's shield slots and the game's");
+/// The Params byte of the shields' word (`Engine::shield_word`), which
+/// `Engine::set_shield` writes on its own: the last row's third word.
+/// A row added after it moves it (`write_params` asserts the place).
+const SHIELD_WORD_AT: usize = PARAMS_BYTES - 8;
 /// Where the prey trail's two rows sit in `Params` (2026-11-28, the scent
 /// thread's experiment, the switch `prey`; Params grew from 1280 to 1328,
 /// after the hunt's row): its keep a fine step (0 off), its spread, its
@@ -2161,6 +2171,14 @@ pub struct Engine {
     /// The crust (`BigDish::crust`): its block of cells sits in `news` from
     /// `crust_at` (bytes), 0 when the dish has none.
     pub crust_at: u64,
+    /// The squads' energy shields (12-03, `larder_world/shields.rs`): their
+    /// block in `news` from `shield_at` (bytes, never 0): `SHIELD_HEAD`
+    /// words (the view's header, `SHIELD_SLOTS` words a slot, then each
+    /// slot's count of walkers that pressed on it this frame), then a word
+    /// a cell (`engine.wgsl`'s `shield_w`).
+    pub shield_at: u64,
+    /// Whether a shield is up: the shader reads the block only then.
+    pub shield_live: bool,
     pub plants: bool,
     pub fire_on: bool,
     /// Setting runs (`set_scar` over 0 with the crust and the scar), so the
@@ -2443,7 +2461,11 @@ impl Engine {
         // dish has one.
         // Each slot's set word (`BigDish::set`) right after it.
         let crust_words: Vec<u32> = d.crust.iter().map(|v| v.to_bits()).chain(d.set.iter().copied()).chain(d.set_cells.iter().copied()).collect();
-        let news = buf("news", &u32_bytes(&[news_words(&d, cells as usize), gas_words(&d), dense_words(&d, cells as usize), plant_words(&d), crust_words].concat()), storage);
+        let crust_len = crust_words.len();
+        // The squads' energy shields last (`shield_at`, 12-03): their
+        // header and counts, then a word a cell, all clear.
+        let shield_words = vec![0u32; SHIELD_HEAD + cells as usize];
+        let news = buf("news", &u32_bytes(&[news_words(&d, cells as usize), gas_words(&d), dense_words(&d, cells as usize), plant_words(&d), crust_words, shield_words].concat()), storage);
         let group = |even: bool| {
             let (a, b) = if even { (0, 1) } else { (1, 0) };
             let bufs: [&wgpu::Buffer; BINDINGS as usize] = [
@@ -2511,6 +2533,8 @@ impl Engine {
             pile_levels: Vec::new(),
             plant_at: 4 * (news_len + gas_len + dense_len) as u64,
             crust_at: if d.crust.is_empty() { 0 } else { 4 * (news_len + gas_len + dense_len + plant_len) as u64 },
+            shield_at: 4 * (news_len + gas_len + dense_len + plant_len + crust_len) as u64,
+            shield_live: false,
             sorter: None,
             plants: !d.plant.is_empty(),
             fire_on: !d.fire.is_empty(),
@@ -3068,7 +3092,10 @@ impl Engine {
         b.extend(f32_bytes(&[spring]));
         b.extend(u32_bytes(&[squad::r2(s.fort_sortie * self.dish.p.scale as f32)]));
         // Food springs (`spring`, `spring_bank`) and two spare words.
-        b.extend(f32_bytes(&[s.spring, s.spring_bank, 0.0, 0.0]));
+        b.extend(f32_bytes(&[s.spring, s.spring_bank]));
+        // Where the shields' block starts, words (`shield_at`), and a spare.
+        assert_eq!(b.len(), SHIELD_WORD_AT, "Params' shield word moved: set_shield writes it at SHIELD_WORD_AT");
+        b.extend(u32_bytes(&[self.shield_word(), 0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
@@ -4207,6 +4234,28 @@ impl Engine {
         self.crater_steps = f.crater as u32;
         self.scorched |= f.crater > 0;
         self.queue.write_buffer(&self.params, CRATER_AT as u64 + 8, &u32_bytes(&[(f.crater as f32).to_bits(), self.crater_flags()]));
+    }
+
+    /// The shields' header (`SHIELD_COUNTS` words, the view's) and cell
+    /// words `rows` from cell `at` on (`larder_world/shields.rs`).
+    pub fn set_shield(&mut self, live: bool, head: &[u32], rows: &[(usize, &[u32])]) {
+        if live != self.shield_live {
+            self.shield_live = live;
+            self.queue.write_buffer(&self.params, SHIELD_WORD_AT as u64, &u32_bytes(&[self.shield_word()]));
+        }
+        assert!(head.len() <= SHIELD_COUNTS);
+        self.queue.write_buffer(&self.news, self.shield_at, &u32_bytes(head));
+        let cells = self.shield_at + 4 * SHIELD_HEAD as u64;
+        for &(at, w) in rows {
+            assert!(at + w.len() <= self.cells as usize);
+            self.queue.write_buffer(&self.news, cells + 4 * at as u64, &u32_bytes(w));
+        }
+    }
+
+    /// The params' shield word: where the block starts while one is up,
+    /// else 0, so a game with none down reads nothing a step for them.
+    fn shield_word(&self) -> u32 {
+        if self.shield_live { (self.shield_at / 4) as u32 } else { 0 }
     }
 
     /// The last squad frame's results (`set_squad`), read back.

@@ -1,0 +1,518 @@
+//! **The squads' energy shields** (the owner, 2026-12-03, the shields
+//! thread: "one energy bubble" round the squad, raised by a key (Space for
+//! now), that "holds the slime off" and "stops everything trying to
+//! attack you"; his own shots pass; bought in the shop and upgraded, no
+//! catch but its price; slime already inside "stays there ... but
+//! obviously nothing new can get in"; 22:43Z: the size limit must not push
+//! tight squads, only "when you try and make your squad really large").
+//!
+//! The bubble is a field, not a drawn ring: every soldier of the squad
+//! adds a soft bump `(1 - d²/R²)²` round it and the bubble is where the
+//! sum is over `THRESHOLD`, holes filled, cut off at rock. `R` grows with
+//! the squad's spread up to `ShieldRules::wide` (far past the widest step,
+//! so every formation keeps one whole bubble); spread wider still, `R`
+//! stops growing and the bubble pinches into one bubble a soldier. It is
+//! shaped again every step from where the soldiers stand, so it follows
+//! the squad round rock and through a change of formation.
+//!
+//! The engine holds the rule (`engine.wgsl`'s `shield_shut`, GPU only: the
+//! owner's card, 11-17 19:21Z): a walker may not step or fly into a bubble
+//! from outside it; a blocked one presses on the bubble, and each press
+//! takes one from its charge (`Shield::pool`). A walker on its outer band
+//! is pushed out, so a raised or moving bubble plows slime before it.
+//! The bubble is up for a set time or till its charge is spent (it breaks),
+//! then cools down.
+//!
+//! What the CPU writes a cell (`engine.wgsl`'s note on `SH_HEAD`): the slot
+//! (squad + 1) in bits 0-3, bit 4 inside, bit 5 a dying bubble's inside
+//! (drawn, not held), bits 8-15 the distance to the edge in quarter cells
+//! (inside, or out to `HALO` outside), bits 16-23 the way out.
+
+use super::*;
+
+/// Where the summed bumps make a bubble.
+pub const THRESHOLD: f32 = 0.3;
+/// The quarter cells outside the edge the view's halo reads.
+pub const HALO: u32 = 32;
+/// The slots the engine's block has (slot 0 is the frame's own header).
+pub const SLOTS: usize = 16;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct ShieldRules {
+    /// The shop's level (`run::ITEMS` "shield"); 0 none.
+    pub level: u8,
+    /// Seconds a raised bubble stays up at level 1, and more a level.
+    pub up: f32,
+    pub up_per: f32,
+    /// Its charge at level 1, walkers pressing on it (one press a blocked
+    /// step), and times that a level.
+    pub pool: f32,
+    pub pool_per: f32,
+    /// Seconds before it can be raised again at level 1, and fewer a level.
+    pub cool: f32,
+    pub cool_per: f32,
+    /// The cooldown's share more after it broke.
+    pub broke: f32,
+    /// How far its edge stands past a soldier's touch, dish cells.
+    pub margin: f32,
+    /// The spread (against the tightest, `SPREADS`) it grows with up to;
+    /// wider, it pinches into a bubble a soldier.
+    pub wide: f32,
+    /// Seconds it takes to swell to full once raised, and to fade once down.
+    pub rise: f32,
+    pub fade: f32,
+    /// Its look (the view's: 0 lattice, 1 film, 2 arc fence, 3 motes).
+    pub look: u8,
+    /// Raise it on its own when the squad's soldiers are touched by this
+    /// many walkers (0 never; the bots' and films' use, `shield_auto=`).
+    pub auto: f32,
+    /// Raise every squad's at these game seconds (films, `shield_at=`;
+    /// 0 none), whatever it costs.
+    pub at: f32,
+    pub at_every: f32,
+}
+
+impl Default for ShieldRules {
+    fn default() -> Self {
+        ShieldRules { level: 0, up: 6.0, up_per: 2.0, pool: 6000.0, pool_per: 1.6, cool: 30.0, cool_per: 4.0, broke: 0.5, margin: 1.5, wide: 5.4, rise: 0.35, fade: 0.6, look: 0, auto: 0.0, at: 0.0, at_every: 0.0 }
+    }
+}
+
+impl ShieldRules {
+    fn lv(&self) -> f32 {
+        f32::from(self.level.max(1) - 1)
+    }
+    pub fn up_secs(&self) -> f32 {
+        self.up + self.up_per * self.lv()
+    }
+    pub fn pool_full(&self) -> f32 {
+        self.pool * self.pool_per.powf(self.lv())
+    }
+    pub fn cool_secs(&self) -> f32 {
+        (self.cool - self.cool_per * self.lv()).max(1.0)
+    }
+}
+
+/// A squad's bubble (`Squad::shield`).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Shield {
+    /// Seconds it stays up (0 down).
+    pub up: f32,
+    /// Seconds since it was raised.
+    pub age: f32,
+    /// Its charge left, and full.
+    pub pool: f32,
+    pub full: f32,
+    /// Seconds before it can be raised again.
+    pub cool: f32,
+    /// Seconds of its fading left once down, and whether it broke.
+    pub fade: f32,
+    pub broke: bool,
+    /// The walkers that pressed on it last frame.
+    pub pressed: u32,
+}
+
+impl Shield {
+    pub fn is_up(&self) -> bool {
+        self.up > 0.0
+    }
+}
+
+/// A box of cells: x0, y0, x1, y1 (the ends past it).
+type CellBox = (usize, usize, usize, usize);
+/// The engine's plow band in quarter cells (`SH_PLOW` in engine.wgsl): the
+/// inside cells this near the skin push their slime out the way written.
+const PLOW: u32 = 10;
+/// A bubble's shape: what it was made from, its box and its words.
+type Shape = (u64, CellBox, Vec<u32>);
+
+/// The cells written to the engine (`Game::shield_map`): the whole world's
+/// words and each slot's box last step, so the next clears only those.
+#[derive(Clone, Debug, Default)]
+pub struct ShieldMap {
+    pub(super) cells: Vec<u32>,
+    boxes: Vec<(usize, usize, usize, usize)>,
+    pub(super) live: bool,
+    /// Each slot's last shape: what it was made from (the soldiers' places
+    /// in quarter cells, the radius, held), its box and its words, so a
+    /// squad standing still is not shaped again every step (the 1070
+    /// timing of #1160: 0.30 ms a step with a bubble up).
+    shapes: Vec<Option<Shape>>,
+}
+
+impl<W: World> Game<W> {
+    /// Raise squad `q`'s bubble (`Cmd::Shield`): owned, down and cool.
+    pub fn raise_shield(&mut self, q: usize) -> bool {
+        let r = self.rules.shield;
+        if r.level == 0 || q >= self.squads.len() || q + 1 >= SLOTS || self.members(q).is_empty() {
+            return false;
+        }
+        let sh = &mut self.squads[q].shield;
+        if sh.is_up() || sh.cool > 0.0 {
+            return false;
+        }
+        let full = r.pool_full();
+        *sh = Shield { up: r.up_secs(), age: 0.0, pool: full, full, cool: 0.0, fade: 0.0, broke: false, pressed: 0 };
+        self.shields_raised += 1;
+        if std::env::var_os("SHIELD_LOG").is_some() {
+            eprintln!("shield: squad {q} raised at tick {} (level {}, pool {full:.0})", self.world.ticks(), r.level);
+        }
+        true
+    }
+
+    /// Whether any bubble is up or fading, so the view draws them (its
+    /// `set_shield_shown`: the pass costs the 1070 0.28 ms at 4K drawn).
+    pub fn shield_drawn(&self) -> bool {
+        self.shield_map.live || !self.shield_map.boxes.is_empty()
+    }
+
+    /// Whether squad `q` can raise its bubble now, and the seconds it
+    /// must wait if not (0 owned and ready; None not owned).
+    pub fn shield_wait(&self, q: usize) -> Option<f32> {
+        (self.rules.shield.level > 0).then(|| self.squads.get(q).map_or(0.0, |s| if s.shield.is_up() { s.shield.up } else { s.shield.cool.max(0.0) }))
+    }
+
+    /// Each step (`begin_step`, after the soldiers walk): the bubbles'
+    /// clocks and charge (the last frame's presses), the bots' raise, and
+    /// their cells shaped from where the soldiers stand, written to the
+    /// world.
+    pub(super) fn shield_turn(&mut self, dt: f32) {
+        let r = self.rules.shield;
+        let presses = self.world.shield_presses();
+        let now = self.world.ticks().saturating_sub(self.landed) as f32 / self.rules.tps as f32;
+        let film = r.at > 0.0 && now >= r.at && (r.at_every <= 0.0 || ((now - r.at) / r.at_every).fract() * r.at_every < dt);
+        // Nothing owned, up or fading, and nobody raising one: nothing to do.
+        let busy = self.squads.iter().take(SLOTS - 1).any(|s| s.shield.is_up() || s.shield.fade > 0.0 || s.shield.cool > 0.0);
+        if r.level == 0 && r.at <= 0.0 && !busy && !self.shield_map.live && self.shield_map.boxes.is_empty() {
+            return;
+        }
+        let mut who: Vec<Vec<usize>> = vec![Vec::new(); self.squads.len().min(SLOTS - 1)];
+        for (k, s) in self.soldiers.iter().enumerate() {
+            if s.alive && (s.squad as usize) < who.len() {
+                who[s.squad as usize].push(k);
+            }
+        }
+        for q in 0..self.squads.len().min(SLOTS - 1) {
+            let empty = who[q].is_empty();
+            let touched: u32 = if r.auto > 0.0 { who[q].iter().map(|&k| self.soldiers[k].touching).sum() } else { 0 };
+            let sh = &mut self.squads[q].shield;
+            sh.cool = (sh.cool - dt).max(0.0);
+            if sh.is_up() {
+                sh.pressed = presses[q + 1];
+                sh.pool -= presses[q + 1] as f32;
+                sh.age += dt;
+                sh.up -= dt;
+                if std::env::var_os("SHIELD_LOG").is_some() {
+                    eprintln!("shield: squad {q} t {now:.2} pressed {} pool {:.0} up {:.1}", presses[q + 1], sh.pool, sh.up);
+                }
+                if sh.pool <= 0.0 || empty {
+                    // Broken: it bursts, and cools longer.
+                    sh.up = 0.0;
+                    sh.broke = true;
+                    sh.fade = r.fade;
+                    sh.cool = r.cool_secs() * (1.0 + r.broke);
+                    self.shields_broken += 1;
+                } else if sh.up <= 0.0 {
+                    sh.up = 0.0;
+                    sh.fade = r.fade;
+                    sh.cool = r.cool_secs();
+                }
+            } else {
+                sh.fade = (sh.fade - dt).max(0.0);
+                sh.pressed = 0;
+            }
+            let wants = (r.auto > 0.0 && touched as f32 >= r.auto) || film;
+            if wants && !empty && !self.squads[q].shield.is_up() {
+                if film {
+                    // A film's raise skips the cooldown and the shop.
+                    self.squads[q].shield.cool = 0.0;
+                    let lv = self.rules.shield.level;
+                    self.rules.shield.level = lv.max(1);
+                    self.raise_shield(q);
+                    self.rules.shield.level = lv;
+                } else {
+                    self.raise_shield(q);
+                }
+            }
+        }
+        let t0 = std::time::Instant::now();
+        self.shield_cells(now, &who);
+        if std::env::var_os("SHIELD_LOG").is_some() && self.shield_map.live {
+            eprintln!("shield: cells shaped in {:.3} ms", t0.elapsed().as_secs_f64() * 1e3);
+        }
+    }
+
+    /// Shapes every bubble up or fading and writes the changed cells and
+    /// the view's header to the world.
+    fn shield_cells(&mut self, now: f32, who: &[Vec<usize>]) {
+        let r = self.rules.shield;
+        let any = self.squads.iter().take(SLOTS - 1).any(|s| s.shield.is_up() || s.shield.fade > 0.0);
+        let mut map = std::mem::take(&mut self.shield_map);
+        if !any && map.boxes.is_empty() {
+            if map.live {
+                map.live = false;
+                self.world.set_shield(false, &[], &[]);
+            }
+            self.shield_map = map;
+            return;
+        }
+        let (w, h) = self.world.size();
+        if map.cells.len() != w * h {
+            map.cells = vec![0; w * h];
+            map.boxes.clear();
+        }
+        // Clear last step's boxes; what is written runs over them and the new.
+        let mut dirty: Option<(usize, usize, usize, usize)> = None;
+        let grow = |d: &mut Option<(usize, usize, usize, usize)>, b: (usize, usize, usize, usize)| {
+            *d = Some(match *d {
+                None => b,
+                Some(a) => (a.0.min(b.0), a.1.min(b.1), a.2.max(b.2), a.3.max(b.3)),
+            });
+        };
+        let last = map.boxes.clone();
+        let mut changed = false;
+        for &b in &map.boxes {
+            for y in b.1..b.3 {
+                map.cells[y * w + b.0..y * w + b.2].fill(0);
+            }
+            grow(&mut dirty, b);
+        }
+        map.boxes.clear();
+        let sc = self.s();
+        let mut head = vec![0u32; 4 * SLOTS];
+        head[0] = now.to_bits();
+        head[1] = u32::from(r.look);
+        let mut live = false;
+        for (q, members) in who.iter().enumerate() {
+            let sh = self.squads[q].shield;
+            if !sh.is_up() && sh.fade <= 0.0 {
+                continue;
+            }
+            let pts: Vec<(f32, f32)> = members.iter().map(|&k| (self.soldiers[k].x, self.soldiers[k].y)).collect();
+            if pts.is_empty() {
+                continue;
+            }
+            let slot = q + 1;
+            // Its swell once raised; a fading one keeps its size.
+            let swell = if sh.is_up() { (0.3 + 0.7 * sh.age / r.rise.max(0.01)).min(1.0) } else { 1.0 };
+            let edge = (self.rules.touch + r.margin) * sc + 2.5;
+            let gap = self.gap() * self.spread_own(q).min(r.wide) * sc;
+            let rad = (edge / (1.0 - THRESHOLD.sqrt()).sqrt()).max(gap / 1.45) * swell;
+            // Shaped again only when a soldier moved a quarter cell, the
+            // swell grew or it went down; else last step's words.
+            let mut key: u64 = 0xcbf2_9ce4_8422_2325 ^ rad.to_bits() as u64 ^ (sh.is_up() as u64) << 40;
+            for p in &pts {
+                for v in [(p.0 * 4.0).floor() as i64, (p.1 * 4.0).floor() as i64] {
+                    key = (key ^ v as u64).wrapping_mul(0x100_0000_01b3);
+                }
+            }
+            if map.shapes.len() < SLOTS {
+                map.shapes.resize(SLOTS, None);
+            }
+            let fresh = match &map.shapes[slot] {
+                Some((k, ..)) if *k == key => None,
+                _ => Some(self.shield_box(&pts, rad, sh.is_up(), (w, h)).map(|(b, words)| (key, b, words))),
+            };
+            if let Some(f) = fresh {
+                map.shapes[slot] = f;
+                changed = true;
+            }
+            if let Some((_, b, words)) = &map.shapes[slot] {
+                let b = *b;
+                let bw = b.2 - b.0;
+                for (i, &word) in words.iter().enumerate() {
+                    if word == 0 {
+                        continue;
+                    }
+                    let c = (b.1 + i / bw) * w + b.0 + i % bw;
+                    // Another bubble's inside already there is kept.
+                    if map.cells[c] & 15 != 0 && map.cells[c] & 48 != 0 {
+                        continue;
+                    }
+                    map.cells[c] = slot as u32 | word;
+                }
+                map.boxes.push(b);
+                grow(&mut dirty, b);
+            }
+            live |= sh.is_up();
+            let charge = if sh.full > 0.0 { (sh.pool / sh.full).clamp(0.0, 1.0) } else { 0.0 };
+            let state = if sh.is_up() { 1 } else if sh.broke { 2 } else { 3 };
+            let fade = if sh.is_up() { 1.0 } else { sh.fade / r.fade.max(0.01) };
+            let pressed = (sh.pressed as f32 / (r.pool_full() * 0.02).max(1.0)).min(1.0);
+            head[4 * slot..4 * slot + 4].copy_from_slice(&[charge.to_bits(), sh.age.to_bits(), state | ((pressed * 255.0) as u32) << 8, fade.to_bits()]);
+        }
+        // The cells go up only when a shape changed. Each upload is a
+        // queue write of its own (about 2.5 us each in the cloud: a row per
+        // write cost 0.12 ms a step for a squad's 47 rows), so the dirty
+        // box goes as one run of whole rows unless that run passes 256 KB
+        // (two bubbles far apart on a wide planet).
+        let rows: Vec<(usize, &[u32])> = match dirty {
+            Some(d) if changed || map.boxes != last => {
+                let (a, b) = (d.1 * w + d.0, (d.3 - 1) * w + d.2);
+                if b - a <= 1 << 16 {
+                    vec![(a, &map.cells[a..b])]
+                } else {
+                    (d.1..d.3).map(|y| (y * w + d.0, &map.cells[y * w + d.0..y * w + d.2])).collect()
+                }
+            }
+            _ => Vec::new(),
+        };
+        self.world.set_shield(live, &head, &rows);
+        map.live = live;
+        self.shield_map = map;
+    }
+
+    /// One bubble's cells into `cells` (another's already there are kept):
+    /// the summed bumps of radius `rad` round `pts`, holes filled, rock cut
+    /// out; the distance to its edge inside and out to `HALO`, and the way
+    /// out. Its box, or None off the world.
+    fn shield_box(&self, pts: &[(f32, f32)], rad: f32, held: bool, (w, h): (usize, usize)) -> Option<(CellBox, Vec<u32>)> {
+        let pad = rad + HALO as f32 / 4.0 + 2.0;
+        let x0 = pts.iter().map(|p| p.0).fold(f32::MAX, f32::min) - pad;
+        let y0 = pts.iter().map(|p| p.1).fold(f32::MAX, f32::min) - pad;
+        let x1 = pts.iter().map(|p| p.0).fold(f32::MIN, f32::max) + pad;
+        let y1 = pts.iter().map(|p| p.1).fold(f32::MIN, f32::max) + pad;
+        let (bx0, by0) = (x0.max(0.0) as usize, y0.max(0.0) as usize);
+        let (bx1, by1) = ((x1.ceil().max(0.0) as usize).min(w), (y1.ceil().max(0.0) as usize).min(h));
+        if bx1 <= bx0 || by1 <= by0 {
+            return None;
+        }
+        let (bw, bh) = (bx1 - bx0, by1 - by0);
+        let mut f = vec![0f32; bw * bh];
+        let r2 = rad * rad;
+        let ri = rad.ceil() as i64;
+        for &(px, py) in pts {
+            let (cx, cy) = (px.floor() as i64, py.floor() as i64);
+            for y in (cy - ri).max(by0 as i64)..(cy + ri + 1).min(by1 as i64) {
+                let dy = y as f32 + 0.5 - py;
+                for x in (cx - ri).max(bx0 as i64)..(cx + ri + 1).min(bx1 as i64) {
+                    let dx = x as f32 + 0.5 - px;
+                    let d2 = dx * dx + dy * dy;
+                    if d2 < r2 {
+                        let t = 1.0 - d2 / r2;
+                        f[(y as usize - by0) * bw + (x as usize - bx0)] += t * t;
+                    }
+                }
+            }
+        }
+        let mut inside: Vec<bool> = f.iter().map(|&v| v >= THRESHOLD).collect();
+        // Holes filled: what the outside can't reach is inside.
+        let mut seen = vec![false; bw * bh];
+        let mut stack: Vec<usize> = Vec::new();
+        for y in 0..bh {
+            for x in 0..bw {
+                if (x == 0 || y == 0 || x + 1 == bw || y + 1 == bh) && !inside[y * bw + x] {
+                    seen[y * bw + x] = true;
+                    stack.push(y * bw + x);
+                }
+            }
+        }
+        while let Some(i) = stack.pop() {
+            let (x, y) = (i % bw, i / bw);
+            let mut go = |j: usize| {
+                if !seen[j] && !inside[j] {
+                    seen[j] = true;
+                    stack.push(j);
+                }
+            };
+            if x > 0 { go(i - 1); }
+            if x + 1 < bw { go(i + 1); }
+            if y > 0 { go(i - bw); }
+            if y + 1 < bh { go(i + bw); }
+        }
+        for i in 0..bw * bh {
+            inside[i] = (inside[i] || !seen[i]) && self.world.open((bx0 + i % bw) as f32 + 0.5, (by0 + i / bw) as f32 + 0.5);
+        }
+        // Chamfer distances in quarter cells: inside to the nearest cell
+        // out, outside to the nearest cell in.
+        const BIG: u32 = 1 << 20;
+        let mut din: Vec<u32> = inside.iter().map(|&i| if i { BIG } else { 0 }).collect();
+        let mut dout: Vec<u32> = inside.iter().map(|&i| if i { 0 } else { BIG }).collect();
+        for d in [&mut din, &mut dout] {
+            for y in 0..bh {
+                for x in 0..bw {
+                    let i = y * bw + x;
+                    let mut v = d[i];
+                    if x > 0 { v = v.min(d[i - 1] + 4); }
+                    if y > 0 {
+                        v = v.min(d[i - bw] + 4);
+                        if x > 0 { v = v.min(d[i - bw - 1] + 6); }
+                        if x + 1 < bw { v = v.min(d[i - bw + 1] + 6); }
+                    }
+                    d[i] = v;
+                }
+            }
+            for y in (0..bh).rev() {
+                for x in (0..bw).rev() {
+                    let i = y * bw + x;
+                    let mut v = d[i];
+                    if x + 1 < bw { v = v.min(d[i + 1] + 4); }
+                    if y + 1 < bh {
+                        v = v.min(d[i + bw] + 4);
+                        if x + 1 < bw { v = v.min(d[i + bw + 1] + 6); }
+                        if x > 0 { v = v.min(d[i + bw - 1] + 6); }
+                    }
+                    d[i] = v;
+                }
+            }
+        }
+        // Near the edge the distance comes from the field itself, (f - T)
+        // over its slope, so the skin is the field's smooth curve (the
+        // chamfer's alone drew it as an octagon); far in, or where a hole
+        // was filled or rock cuts it, the chamfer's.
+        let fine = |x: usize, y: usize| -> Option<u32> {
+            let i = y * bw + x;
+            // Deeper than the field's band (3 cells, with room for the
+            // chamfer's overshoot): the chamfer's, without the slope's cost.
+            if x == 0 || y == 0 || x + 1 >= bw || y + 1 >= bh || din[i].max(dout[i]) > 20 {
+                return None;
+            }
+            let g = ((f[i + 1] - f[i - 1]) * 0.5, (f[i + bw] - f[i - bw]) * 0.5);
+            let slope = g.0.hypot(g.1);
+            if slope < 1e-3 {
+                return None;
+            }
+            let d = (f[i] - THRESHOLD) / slope;
+            let held = f[i] >= THRESHOLD;
+            if held != inside[i] || d.abs() > 3.0 {
+                return None;
+            }
+            let q = if held { (d + 0.5) * 4.0 } else { (0.5 - d) * 4.0 };
+            Some(q.round().clamp(1.0, 255.0) as u32)
+        };
+        let sd = |x: usize, y: usize| -> f32 {
+            let i = y * bw + x;
+            if inside[i] { din[i] as f32 } else { -(dout[i].min(4 * HALO) as f32) }
+        };
+        let mut words = vec![0u32; bw * bh];
+        for y in 0..bh {
+            for x in 0..bw {
+                let i = y * bw + x;
+                let word = if inside[i] {
+                    let d = fine(x, y).unwrap_or(din[i]).min(255);
+                    // The way out, read only by the engine's plow band.
+                    let ang = if d <= PLOW {
+                        let (xl, xr) = (x.saturating_sub(1), (x + 1).min(bw - 1));
+                        let (yu, yd) = (y.saturating_sub(1), (y + 1).min(bh - 1));
+                        let g = (sd(xr, y) - sd(xl, y), sd(x, yd) - sd(x, yu));
+                        let a = (-g.1).atan2(-g.0).rem_euclid(std::f32::consts::TAU);
+                        ((a / std::f32::consts::TAU * 256.0).round() as u32) & 255
+                    } else {
+                        0
+                    };
+                    (if held { 16 } else { 32 }) | d << 8 | ang << 16
+                } else if dout[i] <= HALO {
+                    fine(x, y).unwrap_or(dout[i]).clamp(1, HALO) << 8
+                } else {
+                    continue;
+                };
+                words[i] = word;
+            }
+        }
+        Some(((bx0, by0, bx1, by1), words))
+    }
+}

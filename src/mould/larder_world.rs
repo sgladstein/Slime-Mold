@@ -91,6 +91,7 @@ mod wall_ways;
 mod fallen;
 mod ledger;
 mod wall_snap;
+pub mod shields;
 pub mod combos;
 pub mod tally;
 pub use ledger::{Built, Got, Ledger, Paid, Row as LedgerRow, Spend};
@@ -103,8 +104,9 @@ pub use raising::*;
 pub use rules::*;
 pub use world::*;
 pub use shapes::shape_keys;
-pub use squads::{line_per, nearest_step, Formation, LeadRules, Squad, GROUP_LEAST, LAY_GAP, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE};
+pub use squads::{line_per, nearest_step, Formation, LeadRules, Squad, GROUP_LEAST, LAY_GAP, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE, STEER_FACE_AIM, STEER_FACE_FIXED, STEER_FACE_WALK};
 pub use cover::HealRules;
+pub use shields::{Shield, ShieldRules};
 pub use gear::{DEVICE_DECK, DEVICE_DECKS};
 pub use doors::{DOOR_WIDTHS, WALL_LEVELS};
 pub use raids::{LureMark, March, MarchEnd, MarchHow, Raid, RaidAim, RaidRules, Raids};
@@ -186,6 +188,10 @@ fn whole_pace() -> f32 {
 }
 
 /// A switch on by default that a record from before it lacks.
+fn steer_face_aim() -> u8 {
+    STEER_FACE_AIM
+}
+
 fn yes() -> bool {
     true
 }
@@ -727,6 +733,14 @@ pub struct Game<W: World> {
     pub(super) stand_memo: Vec<std::cell::Cell<u8>>,
     #[serde(skip)]
     pub(super) stand_memo_on: bool,
+    /// The shields' cells as written to the world (`shields.rs`).
+    #[serde(skip)]
+    pub(super) shield_map: shields::ShieldMap,
+    /// Bubbles raised and broken on this planet (`shields.rs`).
+    #[serde(default)]
+    pub shields_raised: u32,
+    #[serde(default)]
+    pub shields_broken: u32,
     /// The walking map `Game::guide` went by last, if any (`Squad::map`).
     guided: Option<usize>,
     /// Walks and anchor steps that waited on a walking map being built,
@@ -739,6 +753,10 @@ pub struct Game<W: World> {
     /// its formation's own places.
     #[serde(default)]
     pub(super) rest_at: Vec<Vec<(f32, f32)>>,
+    /// Each soldier's place round a crystal while its squad heals
+    /// (`Game::huddle_up`), fine cells, by soldier.
+    #[serde(default)]
+    pub(super) huddle: Vec<Option<(f32, f32)>>,
     /// Crystals guarded at the last count (`Rules::larder` off), and what
     /// guarding has paid in all.
     pub guarded: Vec<usize>,
@@ -1008,10 +1026,14 @@ impl<W: World> Game<W> {
             place_memo: None,
             stand_memo: Vec::new(),
             stand_memo_on: false,
+            shield_map: Default::default(),
+            shields_raised: 0,
+            shields_broken: 0,
             guided: None,
             map_waits: 0,
             columns: vec![funnel::Column::default(); SQUADS_MAX],
             rest_at: vec![Vec::new(); SQUADS_MAX],
+            huddle: Vec::new(),
             guarded: Vec::new(),
             healed: 0.0,
             guard_paid: 0.0,

@@ -89,10 +89,9 @@ struct V {
     // picture's pixels a cell (half at 50%), and a fade on it took the
     // ground's plates, cracks, grain and the plants' crowns away at zooms
     // where full detail shows them. Pixel sizes (a line's width, an edge's
-    // blend, a speck) stay on `zoom`.
-    // `sky` 1: the planet's own light (`planet_sun`, `View::set_plants`,
-    // 2026-12-03); 0 the one white sun of before (the view's tests).
-    look_zoom: f32, veins: f32, prey_fresh: f32, sky: u32,
+    // blend, a speck) stay on `zoom`. Then where the squads' energy
+    // shields' block starts in `news` (`View::set_shield`, 12-03; 0 none).
+    look_zoom: f32, veins: f32, prey_fresh: f32, shield_at: u32,
     // Each mini-boss's tell, 0-1 (`View::set_lumps`, `LumpBody::tell`,
     // 2026-12-02): the seconds before it commits to an attack.
     lump_tell: vec4<f32>,
@@ -113,6 +112,10 @@ struct V {
     // How far each one has turned over in its roll, radians, wrapped to a
     // turn (`LumpBody::roll`): a roller's tread bands (`lump_here`).
     lump_roll: vec4<f32>,
+    // `sky` 1: the planet's own light (`planet_sun`, `View::set_plants`,
+    // 2026-12-03); 0 the one white sun of before (the view's tests).
+    // Three spare words.
+    sky: u32, sky_spare0: u32, sky_spare1: u32, sky_spare2: u32,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -5391,6 +5394,165 @@ fn hex_edge(p: vec2<f32>, r: f32) -> f32 {
     return (0.5 - max(dot(h, normalize(k)), h.x)) * r;
 }
 
+// ---- The squads' energy shields (`View::set_shield`, 12-03) -------------
+// The engine's block (`larder_world/shields.rs`, `engine.wgsl`'s `SH_HEAD`):
+// four header words a slot (slot 0: the game second and the look; slot s:
+// charge 0-1, seconds since raised, state | pressed << 8, fade 0-1), the
+// engine's counts, then a word a cell: slot, inside, a dying bubble's
+// inside, the distance to the edge in quarter cells, the way out, and the
+// walkers that pressed on the cell this frame. The picture is that data:
+// the skin is where the cells say the bubble ends, and it lights where the
+// slime pushes on it (the engine's count), never on a timer of its own.
+const SHV_HEAD: u32 = 80u;
+const SHV_VIOLET: vec3<f32> = vec3<f32>(150.0, 95.0, 255.0);
+const SHV_PALE: vec3<f32> = vec3<f32>(225.0, 205.0, 255.0);
+const SHV_ROSE: vec3<f32> = vec3<f32>(255.0, 120.0, 200.0);
+
+fn shv_word(ix: i32, iy: i32) -> u32 {
+    if (ix < 0 || iy < 0 || ix >= i32(P.ww) || iy >= i32(P.wh)) { return 0u; }
+    return news[P.shield_at + SHV_HEAD + u32(iy) * P.ww + u32(ix)];
+}
+
+// A cell's signed distance to its bubble's edge, cells (inside over 0).
+fn shv_sd(w: u32) -> f32 {
+    if ((w & 15u) == 0u) { return -8.5; }
+    let d = f32((w >> 8u) & 255u) * 0.25;
+    if ((w & 48u) != 0u) { return d - 0.5; }
+    return 0.5 - d;
+}
+
+struct Shv { slot: u32, sd: f32, press: f32 };
+
+// The bubble at (x, y): the slot, the distance (bilinear over the four
+// cells round) and the slime's press (the same).
+fn shv_at(x: f32, y: f32) -> Shv {
+    let gx = x - 0.5;
+    let gy = y - 0.5;
+    let ix = i32(floor(gx));
+    let iy = i32(floor(gy));
+    let f = vec2<f32>(gx - floor(gx), gy - floor(gy));
+    let w00 = shv_word(ix, iy);
+    let w10 = shv_word(ix + 1, iy);
+    let w01 = shv_word(ix, iy + 1);
+    let w11 = shv_word(ix + 1, iy + 1);
+    var o: Shv;
+    o.slot = max(max(w00 & 15u, w10 & 15u), max(w01 & 15u, w11 & 15u));
+    o.sd = mix(mix(shv_sd(w00), shv_sd(w10), f.x), mix(shv_sd(w01), shv_sd(w11), f.x), f.y);
+    let pr = vec4<f32>(f32(w00 >> 24u), f32(w10 >> 24u), f32(w01 >> 24u), f32(w11 >> 24u));
+    o.press = mix(mix(pr.x, pr.y, f.x), mix(pr.z, pr.w, f.x), f.y);
+    return o;
+}
+
+// The press's glow over the skin round (x, y): the pressed cells within a
+// cell and a half, so a dent glows as a patch, not a speck.
+fn shv_press(x: f32, y: f32) -> f32 {
+    var p = 0.0;
+    let ix = i32(floor(x));
+    let iy = i32(floor(y));
+    for (var j = -2; j <= 2; j++) {
+        for (var i = -2; i <= 2; i++) {
+            let w = shv_word(ix + i, iy + j);
+            let d = length(vec2<f32>(f32(ix + i) + 0.5 - x, f32(iy + j) + 0.5 - y));
+            p += f32(w >> 24u) * max(1.0 - d / 2.2, 0.0);
+        }
+    }
+    return 1.0 - exp(-p * 0.35);
+}
+
+// A bubble over colour `c` at world point (x, y), in its look.
+fn shield_px(c0: vec3<f32>, x: f32, y: f32) -> vec3<f32> {
+    let b = shv_at(x, y);
+    if (b.slot == 0u) { return c0; }
+    let t = bitcast<f32>(news[P.shield_at]);
+    let look = news[P.shield_at + 1u];
+    let hb = P.shield_at + 4u * b.slot;
+    let charge = bitcast<f32>(news[hb]);
+    let age = bitcast<f32>(news[hb + 1u]);
+    let state = news[hb + 2u] & 255u;
+    let fade = clamp(bitcast<f32>(news[hb + 3u]), 0.0, 1.0);
+    if (state == 0u) { return c0; }
+    var sd = b.sd;
+    // A broken bubble bursts outward as it fades; one that ran out of
+    // time shrinks into its soldiers.
+    if (state == 2u) { sd = sd - (1.0 - fade) * 3.0; }
+    if (state == 3u) { sd = sd + (1.0 - fade) * 2.0; }
+    let px = 1.0 / max(P.zoom, 0.5);
+    let press = shv_press(x, y) * select(0.0, 1.0, state == 1u);
+    // The slime's push dents the skin inward where it presses.
+    sd = sd + press * 0.7;
+    // A low charge stutters.
+    var on = fade;
+    if (charge < 0.3 && state == 1u) { on *= mix(0.45, 1.0, step(0.35, fract(t * 7.0 + hash2(vec2<f32>(floor(t * 7.0), f32(b.slot))) ))); }
+    // A broken bubble goes in shards.
+    if (state == 2u) { on *= step(1.0 - fade, vnoise(vec2<f32>(x, y) * 0.9) * 1.1); }
+    // The raise: a bright front running out from the soldiers.
+    let boot = select(0.0, exp(-pow((sd - (2.5 - age * 9.0)) / 0.8, 2.0)) * max(1.0 - age / 0.5, 0.0), state == 1u && age < 0.5);
+    let wr = max(0.45, 1.6 * px);
+    let rim = exp(-(sd * sd) / (wr * wr));
+    let inside = smoothstep(-px, px, sd);
+    let halo = exp(min(sd, 0.0) / 1.3) * (1.0 - inside);
+    let fres = exp(-max(sd, 0.0) / 2.2);
+    var add = vec3<f32>(0.0);
+    var tint = 0.0;
+    var tcol = SHV_VIOLET;
+    if (look == 1u) {
+        // Film: a soap skin, its thickness drifting, coloured by it.
+        let th = vnoise(vec2<f32>(x, y) * 0.12 + vec2<f32>(t * 0.15, -t * 0.11)) * 1.6 + max(sd, 0.0) * 0.12 + t * 0.05;
+        let iri = 0.5 + 0.5 * cos(6.2831 * (vec3<f32>(th) + vec3<f32>(0.0, 0.33, 0.67)));
+        let film = mix(SHV_VIOLET, iri * 255.0, 0.75);
+        tcol = film;
+        tint = inside * (0.06 + 0.32 * fres);
+        add = film * (rim * 0.85 + halo * 0.25);
+        // A highlight where the light would catch the curve.
+        let hl = exp(-pow((sd - 1.6) / 0.7, 2.0)) * smoothstep(0.55, 0.9, vnoise(vec2<f32>(x, y) * 0.05 + 3.0));
+        add += vec3<f32>(255.0) * hl * 0.35 * inside;
+    } else if (look == 2u) {
+        // Arc fence: the skin is a crackle of arcs, never still.
+        let n1 = vnoise(vec2<f32>(x, y) * 0.8 + vec2<f32>(t * 5.0, t * 3.1)) - 0.5;
+        let n2 = vnoise(vec2<f32>(x, y) * 1.7 - vec2<f32>(t * 7.3, t * 4.4)) - 0.5;
+        let a1 = exp(-pow((sd + n1 * 1.8) / max(0.16, px), 2.0));
+        let a2 = exp(-pow((sd - 0.4 + n2 * 2.4) / max(0.12, px), 2.0)) * 0.7;
+        let crack = clamp(a1 + a2, 0.0, 1.4);
+        tint = inside * (0.04 + 0.16 * fres);
+        add = mix(SHV_VIOLET, vec3<f32>(250.0, 245.0, 255.0), clamp(crack, 0.0, 1.0)) * (crack * 1.1 + halo * 0.35 + rim * 0.25);
+        // Sparks thrown off the fence.
+        let g = floor(vec2<f32>(x, y) * 1.2 + vec2<f32>(0.0, floor(t * 12.0)));
+        let sp = step(0.985, hash2(g)) * exp(-pow((sd + 0.8) / 1.0, 2.0));
+        add += vec3<f32>(255.0, 240.0, 255.0) * sp * 0.9;
+    } else if (look == 3u) {
+        // Motes: a swarm of sparks streaming over the skin.
+        let q = vec2<f32>(x, y) * 1.4 + vec2<f32>(t * 0.9, t * 0.55);
+        let g = floor(q);
+        let h = hash2(g);
+        let o = vec2<f32>(hash2(g + 17.0), hash2(g + 41.0)) * 0.6 + 0.2;
+        let d = length(q - g - o);
+        let tw = 0.55 + 0.45 * sin(t * 6.0 + h * 40.0);
+        let mote = step(0.6, h) * smoothstep(0.32, 0.0, d) * tw * exp(-pow((sd - 0.4) / 1.6, 2.0));
+        tcol = mix(SHV_VIOLET, SHV_ROSE, 0.35);
+        tint = inside * (0.05 + 0.2 * fres);
+        add = mix(SHV_ROSE, SHV_PALE, 0.5) * mote * 1.2 + tcol * (rim * 0.5 + halo * 0.3);
+    } else {
+        // Lattice: a hex mesh, bright at the skin, faint inside, a wave of
+        // light running over it.
+        let e = hex_edge(vec2<f32>(x, y), 1.7);
+        let line = 1.0 - smoothstep(0.04, 0.04 + 1.4 * px, e);
+        let wave = 0.5 + 0.5 * sin(t * 2.4 - (x + y) * 0.35);
+        let mesh = line * inside * (0.18 + 0.75 * fres) * (0.7 + 0.3 * wave);
+        tint = inside * (0.06 + 0.26 * fres);
+        add = mix(SHV_VIOLET, SHV_PALE, 0.45) * mesh + SHV_PALE * rim * 0.9 + SHV_VIOLET * halo * 0.35;
+        // The pressed hexes light whole.
+        add += SHV_PALE * press * line * 0.6;
+    }
+    // Every look: the press lights the skin, the boot runs out, and the
+    // charge left shows as the skin's strength.
+    add += mix(SHV_PALE, vec3<f32>(255.0), 0.5) * press * (rim * 1.4 + 0.25 * inside * fres);
+    add += SHV_PALE * boot * 1.3;
+    let k = 0.55 + 0.45 * charge;
+    var c = mix(c0, tcol, clamp(tint * k * on, 0.0, 0.6));
+    c = c + add * k * on;
+    return min(c, vec3<f32>(255.0));
+}
+
 // Level 5's light from inside, 0-1, by `F_LOOK`: the plates' seams, the
 // armour spine's edges, or the shield lattice's lines.
 fn future_glow(w: vec3<f32>) -> f32 {
@@ -6359,6 +6521,9 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
             // warm pale gold, so at 0.5 a bolting walker on a greyed piece
             // read brick (173, 76, 59), not red.
             c = mix(c, vec3<f32>(235.0, 52.0, 40.0), min(f32(n >> 20u) * (0.6 / 15.0), 0.85) * off_boss);
+            // The squads' energy shields over the slime and ground, under
+            // the soldiers (drawn after, `draw_marks`).
+            if (P.shield_at > 0u) { c = shield_px(c, fx, fy); }
             // Rock and walls only dim: the scent there is 0, and its lines
             // would trace their faces.
             if (P.scent_view != 0u) {

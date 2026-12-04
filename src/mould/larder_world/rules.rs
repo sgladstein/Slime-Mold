@@ -579,6 +579,19 @@ pub struct Rules {
     /// of a planet 1 or 8 walk as a column.
     #[serde(default = "super::yes")]
     pub squeeze: bool,
+    /// Which way a steered squad's formation faces (owner 2026-12-03
+    /// 22:05Z, of three ways offered on a card: "I would like to test out
+    /// all three of your options to compare"; the Experiments row
+    /// `steer_face`). `STEER_FACE_AIM` (1, the default): where its guns
+    /// face (`Squad::face`, the cursor for the commanded squad), wheeling
+    /// round at `FACE_TURN` with a dead band of `FACE_DEAD`, so it does
+    /// not reshuffle as the mouse moves (it did before 2026-11-23, when a
+    /// line turned with the cursor at once). `STEER_FACE_WALK` (2): the
+    /// way it is steered, and back to the facing it had once let go.
+    /// `STEER_FACE_FIXED` (0): steering never turns it (owner 2026-11-28
+    /// 17:07Z), only a drag or a send.
+    #[serde(default = "super::steer_face_aim")]
+    pub steer_face: u8,
     /// Soldiers in the squad mode walk with a velocity (on; `steer`,
     /// squad movement rework 2026-11-16, owner: "It is still clunky
     /// overall"): they speed up and slow down, walk in step with their
@@ -619,6 +632,10 @@ pub struct Rules {
     /// it cost energy, and requires units to be idle for bit, maybe only
     /// near a captured crystal"): `Game::heal`.
     pub heal: super::HealRules,
+    /// The squads' energy shields (`shields.rs`, 12-03): the shop's level
+    /// and the bubble's clocks.
+    #[serde(default)]
+    pub shield: super::ShieldRules,
     /// Aim spread, dish cells at the target: each shot's line turns by a
     /// uniform angle that moves its aim up to this far to either side of
     /// the target. 0 aims dead on and draws no random number. The default
@@ -961,6 +978,19 @@ impl Rules {
             self.build.turret_over = v > 0.0;
             return true;
         }
+        // The shields' whole numbers (`ShieldRules`): `shield_lv=N` owns
+        // it at level N without the shop, `shield_look=N` its look.
+        match name {
+            "shield_lv" => {
+                self.shield.level = v.clamp(0.0, 9.0) as u8;
+                return true;
+            }
+            "shield_look" => {
+                self.shield.look = v.clamp(0.0, 3.0) as u8;
+                return true;
+            }
+            _ => {}
+        }
         // Mini-bosses' whole numbers (`BossRules`).
         match name {
             "boss_least" => {
@@ -1007,6 +1037,10 @@ impl Rules {
         }
         if name == "squeeze" {
             self.squeeze = v > 0.0;
+            return true;
+        }
+        if name == "steer_face" {
+            self.steer_face = (v.max(0.0).round() as u8).min(super::STEER_FACE_WALK);
             return true;
         }
         // Fruiting (`FruitRules`, 2026-11-20): `fruit=1` on; `fruit_armour`
@@ -1160,6 +1194,7 @@ impl Rules {
             "steer" => on(self.steer),
             "funnel" => on(self.funnel),
             "squeeze" => on(self.squeeze),
+            "steer_face" => self.steer_face as f32,
             "fruit" => on(self.fruit.on),
             "star" => on(self.star.on),
             "star_least" => self.star.least as f32,
@@ -1448,6 +1483,14 @@ impl Rules {
             "seek_catch" => &mut self.seek_catch,
             "seek_reach" => &mut self.seek_reach,
             "near_first" => &mut self.near_first,
+            "shield_up" => &mut self.shield.up,
+            "shield_pool" => &mut self.shield.pool,
+            "shield_cool" => &mut self.shield.cool,
+            "shield_margin" => &mut self.shield.margin,
+            "shield_wide" => &mut self.shield.wide,
+            "shield_auto" => &mut self.shield.auto,
+            "shield_at" => &mut self.shield.at,
+            "shield_every" => &mut self.shield.at_every,
             "lead_rate" => &mut self.lead.rate,
             "lead_strike" => &mut self.lead.strike,
             "lead_auto" => &mut self.lead.auto,
@@ -1605,12 +1648,14 @@ impl Default for Rules {
             fireway: true,
             funnel: true,
             squeeze: true,
+            steer_face: super::STEER_FACE_AIM,
             steer: true,
             larder: true,
             guard: 120.0,
             guard_walkers: 8,
             hand: 0.2,
             heal: super::HealRules::default(),
+            shield: super::ShieldRules::default(),
             spread: crate::mould::guns::RIFLE_SPREAD,
             crystal_solid: true,
             mass: 1.0,

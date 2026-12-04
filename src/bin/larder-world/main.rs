@@ -3240,6 +3240,7 @@ impl App {
             v.minimap_box = self.hud.minimap_box;
             v.minimap_off = false;
             v.set_marks(&self.marks);
+            v.set_shield_shown(self.game.as_ref().is_some_and(|g| g.shield_drawn()));
             let cam = &self.camera;
             v.set_lights(&self.lights, (cam.x, cam.y, cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom));
             v.set_doors(&self.doors, (cam.x, cam.y, cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom));
@@ -3287,6 +3288,9 @@ fn wire_view(v: &mut View, game: &Game<GpuWorld>, ground: &wgpu::Buffer, body: s
     let mind_at = (e.gas_at / 4) as u32 + slime_mould::gpu::GAS_SLOTS as u32 + e.n;
     let fine_tps = game.rules.tps as f32 * game.world.fine_steps() as f32;
     v.set_minds(Some((&e.news, &e.state)), mind_at, (1.5 * fine_tps).round() as u32);
+    // The squads' energy shields (12-03, `larder_world::shields`): their
+    // block of the same buffer, drawn while one is up or fading.
+    v.set_shield(Some((&e.news, &e.state)), (e.shield_at / 4) as u32);
     // The slime's own look (Look B, 2026-11-19), by its tier, and a
     // walker's pace in dish cells over the look's streak.
     let pace = game.world.s.step / game.world.scale() * fine_tps;

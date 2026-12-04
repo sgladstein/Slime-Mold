@@ -52,3 +52,17 @@ The film (`wasd-tight.gif`, zoom 6, top before, bottom after; game seconds
 27 to 34, A pressed at 28): the same map in the game on the software GPU,
 24 soldiers at spread *wide*, film steps `wasd:d`, `wasd:a`, `wasd:d`,
 `wasd:` (new). `still-29s.png`: two seconds after pressing A.
+
+## Steered facings, compared (same day, 22:05Z ask)
+
+`face-modes.gif`: the three choices of the Experiments row Steered
+formation faces side by side, a line of 24 on the gun range (planet 1,
+no slime near), in the game on the software GPU. Film steps: `line`,
+`aim@90` (cursor south), `wasd:d` at 2 s, `wasd:s` and `aim@180` (cursor
+west) at 5 s, `wasd:` at 8 s. *aim* stands across the cursor's way
+(east-west while walking east with the cursor south, then north-south
+once the cursor goes west); *walk* stands across the way it walks and
+goes back to its first facing at 8 s; *fixed* keeps facing east (it
+meets the box's south wall at 7 s and stands its last rank along it).
+Rank changes while turning: at most 2 per soldier over the turn in the
+test `a_steered_line_faces_by_the_steer_face_rule`.

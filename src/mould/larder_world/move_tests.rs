@@ -987,3 +987,57 @@ fn a_blob_turns_with_a_drag_and_keeps_it() {
     }
     assert_eq!(g.squads[0].shape_face(), (-1.0, 0.0), "the drag's facing once there");
 }
+
+/// **A steered formation faces where it aims, the way it walks, or stays**
+/// (`Rules::steer_face`; owner 2026-12-03 22:05Z: "I would like to test out
+/// all three of your options to compare"). A line of 16 facing east,
+/// steered north for 2 s with its guns aimed west, then let go. Aim: it
+/// wheels round to face west, members keeping their files (before
+/// 2026-11-23 the cursor turned a line at once and it reshuffled: here
+/// at most a few re-matches, not one every 20 degrees). Walk: it faces
+/// north while steered and east again once let go. Fixed: east throughout.
+#[test]
+fn a_steered_line_faces_by_the_steer_face_rule() {
+    let open = door_map(0.0, 0.0, 0.0);
+    for mode in [STEER_FACE_AIM, STEER_FACE_WALK, STEER_FACE_FIXED] {
+        let mut g = move_game(&open, 1, 16);
+        g.rules.steer_face = mode;
+        // Commanded, so its guns face where it aims (`Cmd::Face`), not
+        // the way it walks.
+        g.apply(Cmd::Active(0));
+        g.apply(Cmd::Formation(0, Formation::Line, 0));
+        g.apply(Cmd::FormFace(0, 1.0, 0.0));
+        let dt = g.rules.frame_ticks as f32 / g.rules.tps as f32;
+        for _ in 0..(2.0 / dt) as usize {
+            g.step();
+        }
+        let m = g.middle(0).unwrap();
+        g.apply(Cmd::Face(0, (m.0 - 100.0, m.1)));
+        g.apply(Cmd::Steer(0, (0.0, -1.0)));
+        let mem = g.members(0);
+        let mut moved = 0;
+        let mut last: Vec<u16> = mem.iter().map(|&k| g.ranks[k]).collect();
+        for _ in 0..(2.0 / dt) as usize {
+            g.step();
+            let now: Vec<u16> = mem.iter().map(|&k| g.ranks[k]).collect();
+            moved += last.iter().zip(&now).filter(|(a, b)| a != b).count();
+            last = now;
+        }
+        let f = g.squads[0].form_face;
+        match mode {
+            STEER_FACE_AIM => {
+                assert!(f.0 < -0.95, "aim: faces west, {f:?}");
+                assert!(moved <= 2 * mem.len(), "aim: wheeled with few re-matches, {moved} rank changes");
+            }
+            STEER_FACE_WALK => assert!(f.1 < -0.95, "walk: faces north while steered, {f:?}"),
+            _ => assert!(f.0 > 0.99, "fixed: still east, {f:?}"),
+        }
+        g.apply(Cmd::Steer(0, (0.0, 0.0)));
+        g.step();
+        let f = g.squads[0].form_face;
+        match mode {
+            STEER_FACE_AIM => assert!(f.0 < -0.95, "aim: keeps the facing it wheeled to, {f:?}"),
+            _ => assert!(f.0 > 0.99, "walk and fixed: east once let go, {f:?}"),
+        }
+    }
+}

@@ -3427,6 +3427,62 @@ fn a_squad_told_to_heal_heals_for_food_and_nobody_heals_unasked() {
     assert!(!g.squads[0].heal, "another order ends the healing");
 }
 
+/// Huddle and hold (owner 2026-12-03 card): a big squad told to heal near
+/// a crystal walks in and packs round it, so every member stands in the
+/// fast rate's reach (`HealRules::near`) and heals; while it heals, free
+/// fire only defends; with `huddle` 0 it heals where it stands.
+#[test]
+fn a_big_squad_told_to_heal_packs_round_the_crystal() {
+    let run = |huddle: f32| {
+        let mut g = no_larder(10);
+        g.rules.heal.huddle = huddle;
+        g.bank = 1e6;
+        g.rules.max_squad = 40;
+        g.apply(Cmd::Active(0));
+        while g.members(0).len() < 32 && g.apply(Cmd::Buy) {}
+        off_the_crystal(&mut g);
+        for k in g.members(0) {
+            g.soldiers[k].stance = Stance::Free;
+        }
+        // Halfway to a wide spread, so it does not stand round the
+        // crystal already.
+        g.apply(Cmd::Spread(0, 1.9));
+        for _ in 0..4 * g.rules.tps / g.rules.frame_ticks {
+            g.step();
+        }
+        let m = g.members(0);
+        for &k in &m {
+            g.soldiers[k].hp = 0.5 * g.rules.hp;
+        }
+        let (i, c) = {
+            let i = g.huddle_crystal(0);
+            let mid = g.middle(0).unwrap();
+            let i = i.unwrap_or_else(|| (0..g.world.crystals().len()).min_by(|&a, &b| {
+                let d = |j: usize| (g.world.crystals()[j].0 .0 - mid.0).hypot(g.world.crystals()[j].0 .1 - mid.1);
+                d(a).total_cmp(&d(b))
+            }).unwrap());
+            (i, g.world.crystals()[i].0)
+        };
+        let reach = g.world.crystal_r(i) + g.rules.heal.near * g.s();
+        let by = |g: &Game<BigDish>| g.members(0).iter().filter(|&&k| (g.soldiers[k].x - c.0).hypot(g.soldiers[k].y - c.1) <= reach).count();
+        let before = by(&g);
+        assert!(g.apply(Cmd::Heal(0)));
+        assert!(g.members(0).iter().all(|&k| g.stance_of(k) == Stance::Defend), "a healing squad on free fire only defends");
+        for _ in 0..12 * g.rules.tps / g.rules.frame_ticks {
+            g.step();
+        }
+        let hp = g.members(0).iter().map(|&k| g.soldiers[k].hp).sum::<f32>() / m.len() as f32;
+        (m.len(), before, by(&g), hp / g.rules.hp, g.huddle_crystal(0).is_some())
+    };
+    let (n, before, after, hp, found) = run(HealRules::default().huddle);
+    let (_, before0, after0, hp0, _) = run(0.0);
+    eprintln!("huddle: {n} soldiers, {before} -> {after} by the crystal, mean health {hp:.2}; off: {before0} -> {after0}, {hp0:.2}");
+    assert!(found, "a crystal in reach to huddle round");
+    assert!(before < n, "the squad starts partly out of reach ({before} of {n})");
+    assert!(after == n, "packed round the crystal: {after} of {n} in reach");
+    assert!(hp > hp0 + 0.05, "the huddled squad heals faster: {hp:.2} vs {hp0:.2}");
+}
+
 /// Deep water (new ground kinds, 2026-11-14): no soldier stands in it, so
 /// one sent across the river walks round to the ford and never sets foot
 /// in the deep; shots fly over it; a bridge carries soldiers too.
@@ -6466,4 +6522,72 @@ fn a_siphon_backs_off_from_soldiers() {
     eprintln!("shy siphon: tendril {}, from the soldier {was:.1} -> {:.1}", b.tendril, near(&g));
     assert_eq!(b.tendril, 0, "it let its tendril go");
     assert!(near(&g) > was + 2.0, "it backed away: {was:.1} -> {:.1}", near(&g));
+}
+
+/// **The energy shield** (owner 2026-12-03, `shields.rs`): owned, Space
+/// raises one bubble round a squad at any of its own spreads; it holds
+/// for its time, then cools before it can be raised again; spread far past
+/// Wide it pinches into a bubble a soldier. (Its rule, that slime cannot
+/// enter, is the GPU engine's alone: the owner's card, 11-17 19:21Z.)
+#[test]
+fn the_shield_is_one_bubble_till_spread_far_past_wide_and_cools_after() {
+    // The bubbles' cells (4-connected inside cells) once raised, the squad's
+    // soldiers stood in a row at its spread's gap.
+    let bubbles = |spread: f32| {
+        let mut g = no_larder(if spread > 6.0 { 2 } else { 4 });
+        g.rules.shield.level = 1;
+        g.squads[0].spread_x = spread;
+        let m = g.members(0);
+        let step = g.gap() * spread * g.s();
+        let (x0, y0) = (g.soldiers[m[0]].x, g.soldiers[m[0]].y);
+        // The way along which the row stands on open ground.
+        let dir = [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)].into_iter().find(|d: &(f32, f32)| (0..m.len()).all(|i| g.world.open(x0 + d.0 * step * i as f32, y0 + d.1 * step * i as f32))).expect("a row of open ground");
+        for (i, &k) in m.iter().enumerate() {
+            (g.soldiers[k].x, g.soldiers[k].y) = (x0 + dir.0 * step * i as f32, y0 + dir.1 * step * i as f32);
+        }
+        assert!(g.apply(Cmd::Shield(0)), "owned, down and cool: it rises");
+        assert!(!g.apply(Cmd::Shield(0)), "already up");
+        // Swelled to full.
+        for _ in 0..4 {
+            g.shield_turn(0.25);
+        }
+        let (w, h) = g.world.size();
+        let c = &g.shield_map.cells;
+        let mut seen = vec![false; w * h];
+        let mut n = 0;
+        for i in 0..w * h {
+            if c[i] & 16 == 0 || seen[i] {
+                continue;
+            }
+            n += 1;
+            let mut st = vec![i];
+            seen[i] = true;
+            while let Some(j) = st.pop() {
+                for k in [j.wrapping_sub(1), j + 1, j.wrapping_sub(w), j + w] {
+                    if k < w * h && !seen[k] && c[k] & 16 != 0 {
+                        seen[k] = true;
+                        st.push(k);
+                    }
+                }
+            }
+        }
+        (n, g)
+    };
+    for x in [1.0, 1.9, 2.4] {
+        assert_eq!(bubbles(x).0, 1, "spread {x}: one bubble");
+    }
+    let (wide, _) = bubbles(14.0);
+    assert!(wide > 1, "spread 14: pinched into {wide} bubbles");
+    // Down after its time, then cooling: no raise till it is cool.
+    let (_, mut g) = bubbles(1.0);
+    let r = g.rules.shield;
+    for _ in 0..((r.up_secs() + 1.0) * g.rules.tps as f32 / g.rules.frame_ticks as f32) as usize {
+        g.step();
+    }
+    assert!(!g.squads[0].shield.is_up());
+    assert!(g.squads[0].shield.cool > 0.0);
+    assert!(!g.apply(Cmd::Shield(0)), "cooling");
+    g.rules.shield.level = 0;
+    g.squads[0].shield.cool = 0.0;
+    assert!(!g.apply(Cmd::Shield(0)), "not owned");
 }
