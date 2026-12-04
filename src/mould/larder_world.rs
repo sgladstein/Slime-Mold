@@ -54,6 +54,9 @@ mod raids;
 mod bosses;
 mod fruit;
 mod ceiling;
+/// SCRATCH (smell deep dive 12-04, not for main): ablations on one crystal.
+pub static ABL_SKIP_FAR: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
+pub static ABL_FAKE_HELD: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(-1);
 mod waves;
 mod heart;
 mod stand;

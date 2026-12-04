@@ -781,6 +781,7 @@ impl<W: World> Game<W> {
             .zip(c.holding.iter().zip(&c.full))
             .take(crate::mould::big::PANIC_PILES)
             .filter(|&(&(_, left), (&held, &full))| !held && (full <= 0.0 || left as f64 >= FAR_FREE_LEFT * full))
+            .enumerate().filter(|&(j, _)| j as i32 != super::ABL_SKIP_FAR.load(std::sync::atomic::Ordering::Relaxed)).map(|(_, x)| x)
             .map(|(&(at, _), _)| super::raid_cell(at, size))
             .collect();
         if !free.is_empty() {

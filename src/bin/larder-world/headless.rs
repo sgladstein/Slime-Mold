@@ -440,6 +440,12 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         })
         .collect();
     let mut drain_at: Option<f32> = std::env::var("LARDER_DRAIN").ok().and_then(|v| v.parse().ok());
+    // SCRATCH (smell deep dive 12-04): `LARDER_CLEAR=T:IDX:HOLD:ARM` clears crystal IDX
+    // (-1: the most covered one not the most covered overall... -1 most covered, -2 second)
+    // by bursts each frame for HOLD s from T, then prints its cover each second for 150 s.
+    let clear_env: Vec<String> = std::env::var("LARDER_CLEAR").unwrap_or_default().split(':').map(|x| x.to_string()).collect();
+    let mut clear: Option<(f32, i32, f32, String)> = (clear_env.len() == 4).then(|| (clear_env[0].parse().unwrap(), clear_env[1].parse().unwrap(), clear_env[2].parse().unwrap(), clear_env[3].clone()));
+    let mut clear_last = -1i64;
     // `LARDER_FORCE=WHAT@T;..` (Look and interface, 2026-11-24, to film
     // the first-sight hints, `hints.rs`): at game second T, `stand` (the
     // last-stand heart, `Game::force_stand`), `wave` (`force_wave`) or
@@ -683,6 +689,40 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     println!("  force {what} t {now:.1} s: {}", if ok { "done" } else { "refused" });
                 }
                 forces.retain(|f| now < f.1);
+            }
+            if let Some((ct, idx, hold, arm)) = clear.as_mut() {
+                let g = app.game.as_mut().unwrap();
+                let now = g.time();
+                if now >= *ct {
+                    let cs = g.world.crystals();
+                    let cov = g.world.crystal_covered_each();
+                    if *idx < 0 {
+                        let mut o: Vec<usize> = (0..cov.len().min(cs.len())).collect();
+                        o.sort_by_key(|&c| std::cmp::Reverse(cov[c]));
+                        *idx = o[((-*idx) as usize - 1).min(o.len() - 1)] as i32;
+                        println!("clear pick crystal {} cover {} r {:.1} at {:.0},{:.0}", *idx, cov[*idx as usize], g.world.crystal_r(*idx as usize), cs[*idx as usize].0 .0, cs[*idx as usize].0 .1);
+                    }
+                    let c = *idx as usize;
+                    let (at, _) = cs[c];
+                    let r = g.world.crystal_r(c) + 3.0 * g.world.scale();
+                    if now < *ct + *hold {
+                        let o = g.world.burst(&slime_mould::mould::squad::Burst { at: (at.0 / g.world.scale(), at.1 / g.world.scale()), r: r / g.world.scale(), kill: true, ..Default::default() }, &Default::default()); if now.fract() < 0.05 { println!("clear burst {:?}", o); }
+                    }
+                    if !arm.contains("late") || now >= *ct + *hold {
+                        use std::sync::atomic::Ordering::Relaxed;
+                        if arm.contains("nofar") { slime_mould::mould::larder_world::ABL_SKIP_FAR.store(c as i32, Relaxed); }
+                        if arm.contains("fakeheld") { slime_mould::mould::larder_world::ABL_FAKE_HELD.store(c as i32, Relaxed); }
+                        if arm.contains("nospeck") { g.world.s.roam_share = 0.0; }
+                    }
+                    let sec = now.floor() as i64;
+                    if sec != clear_last {
+                        clear_last = sec;
+                        let near = g.world.walkers_in(at, r + 20.0 * g.world.scale());
+                        let held = g.ceiling.holding.get(c).copied().unwrap_or(false);
+                        println!("clear t={:.0} since={:.0} cover={} near={} held={} mould={} arm={}", now, now - *ct - *hold, cov[c], near, held as u8, g.mould, arm);
+                        if now > *ct + *hold + 150.0 { std::process::exit(0); }
+                    }
+                }
             }
             if let Some(dt) = drain_at {
                 let g = app.game.as_mut().unwrap();

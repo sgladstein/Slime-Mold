@@ -413,7 +413,12 @@ impl<W: World> Game<W> {
         // The scent and the specks read which crystals it holds (engine.wgsl
         // `pile_dim`, `roam_pick`): one it does not hold smells full and
         // draws specks (`World::set_held`, 12-01).
-        self.world.set_held(&c.holding);
+        {
+            let mut h = c.holding.clone();
+            let f = super::ABL_FAKE_HELD.load(std::sync::atomic::Ordering::Relaxed);
+            if f >= 0 && (f as usize) < h.len() { h[f as usize] = true; }
+            self.world.set_held(&h);
+        }
         // A broken slime starves on its own rule (`check_broken`), which
         // saves and gives back the upkeep it found.
         if self.broken.is_some() {
