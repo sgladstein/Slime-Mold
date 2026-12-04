@@ -963,7 +963,7 @@ impl World for GpuWorld {
         self.e.set_shield(live, head, rows);
     }
 
-    fn shield_presses(&self) -> [u32; 16] {
+    fn shield_presses(&self) -> [u32; crate::gpu::SHIELD_SLOTS] {
         self.shield_press
     }
 

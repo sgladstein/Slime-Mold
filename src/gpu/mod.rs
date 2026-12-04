@@ -99,6 +99,11 @@ pub const PARAMS_BYTES: usize = 1360;
 pub const SHIELD_SLOTS: usize = 16;
 pub const SHIELD_COUNTS: usize = 4 * SHIELD_SLOTS;
 pub const SHIELD_HEAD: usize = SHIELD_COUNTS + SHIELD_SLOTS;
+const _: () = assert!(SHIELD_SLOTS == crate::mould::larder_world::shields::SLOTS, "the engine's shield slots and the game's");
+/// The Params byte of the shields' word (`Engine::shield_word`), which
+/// `Engine::set_shield` writes on its own: the last row's third word.
+/// A row added after it moves it (`write_params` asserts the place).
+const SHIELD_WORD_AT: usize = PARAMS_BYTES - 8;
 /// Where the prey trail's two rows sit in `Params` (2026-11-28, the scent
 /// thread's experiment, the switch `prey`; Params grew from 1280 to 1328,
 /// after the hunt's row): its keep a fine step (0 off), its spread, its
@@ -3089,6 +3094,7 @@ impl Engine {
         // Food springs (`spring`, `spring_bank`) and two spare words.
         b.extend(f32_bytes(&[s.spring, s.spring_bank]));
         // Where the shields' block starts, words (`shield_at`), and a spare.
+        assert_eq!(b.len(), SHIELD_WORD_AT, "Params' shield word moved: set_shield writes it at SHIELD_WORD_AT");
         b.extend(u32_bytes(&[self.shield_word(), 0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
@@ -4235,7 +4241,7 @@ impl Engine {
     pub fn set_shield(&mut self, live: bool, head: &[u32], rows: &[(usize, &[u32])]) {
         if live != self.shield_live {
             self.shield_live = live;
-            self.queue.write_buffer(&self.params, (PARAMS_BYTES - 8) as u64, &u32_bytes(&[self.shield_word()]));
+            self.queue.write_buffer(&self.params, SHIELD_WORD_AT as u64, &u32_bytes(&[self.shield_word()]));
         }
         assert!(head.len() <= SHIELD_COUNTS);
         self.queue.write_buffer(&self.news, self.shield_at, &u32_bytes(head));

@@ -87,8 +87,8 @@ pub trait World {
     /// (the GPU engine's rule only: the owner's card, 11-17 19:21Z).
     fn set_shield(&mut self, _live: bool, _head: &[u32], _rows: &[(usize, &[u32])]) {}
     /// The walkers that pressed on each shield slot over the last frame.
-    fn shield_presses(&self) -> [u32; 16] {
-        [0; 16]
+    fn shield_presses(&self) -> [u32; super::shields::SLOTS] {
+        [0; super::shields::SLOTS]
     }
     /// A wall from `a` to `b`, dish cells, `width` dish cells thick.
     fn build_wall(&mut self, a: (f32, f32), b: (f32, f32), width: f32);
