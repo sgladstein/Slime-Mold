@@ -2598,7 +2598,7 @@ impl StartMenu {
         let cards: Vec<(usize, Experiment)> = opts.iter().map(|&i| (i, self.options[i].as_experiment())).collect();
         let pad = 16.0 * s;
         let inner = w - 2.0 * pad;
-        let heights: Vec<f32> = cards.iter().map(|(_, e)| experiment_card_h(c, inner, e, s)).collect();
+        let heights: Vec<f32> = cards.iter().map(|(_, e)| experiment_card_h(c, inner, e, false, s)).collect();
         // The head: what an experiment is, the count against the limit,
         // and every switch back to the default game; then as many cards a
         // page as the tallest lets fit. (A foot under the cards for the

@@ -1453,6 +1453,37 @@ fn recruits_train_six_seconds_each_in_a_queue() {
     assert!(g.apply(Cmd::BuyNow) && g.alive() == n + 1);
 }
 
+/// **A queued recruit called off** (owner 2026-12-04: "Right click on
+/// queued solider build will cancel it and give you your money back"):
+/// the last one queued goes, its price comes back to the bank and off
+/// what was spent, the next price drops with it, and with none queued
+/// nothing happens. Its replay word reads back.
+#[test]
+fn a_queued_recruit_is_called_off_and_paid_back() {
+    let mut g = small(1);
+    g.rules.recruit_time = 6.0;
+    (g.rules.soldier_step, g.rules.soldier_from) = (4.0, 0.0);
+    g.reprice();
+    g.bank = 1e6;
+    assert!(!g.apply(Cmd::Unbuy), "none queued");
+    let (bank, spent) = (g.bank, g.spent);
+    let first = g.rules.soldier_cost;
+    assert!(g.apply(Cmd::Buy));
+    let second = g.rules.soldier_cost;
+    assert!(second > first, "the price climbs: {first} {second}");
+    assert!(g.apply(Cmd::Buy));
+    assert_eq!(g.training.len(), 2);
+    assert!(g.apply(Cmd::Unbuy));
+    assert_eq!(g.training.len(), 1);
+    assert!((g.bank - (bank - first)).abs() < 1e-3, "the second's {second} back: bank {}", g.bank);
+    assert!((g.spent - (spent + first)).abs() < 1e-3);
+    assert_eq!(g.rules.soldier_cost, second, "the price drops back");
+    assert!(g.apply(Cmd::Unbuy));
+    assert!(g.training.is_empty() && (g.bank - bank).abs() < 1e-3);
+    assert_eq!(g.rules.soldier_cost, first);
+    assert_eq!(Cmd::parse(&Cmd::Unbuy.to_line()), Some(Cmd::Unbuy));
+}
+
 /// **Each squad trains its own** (owner's ask, 2026-11-28 22:10Z: "It
 /// should be clear who is building the soldiers/what unit they get added,
 /// especially if you start a long queue and then split"): two squads with
@@ -3072,10 +3103,10 @@ fn held_fire_reaches_further() {
     assert_eq!(g.volley_range(0), 1.0, "not led: the gun's reach");
 }
 
-/// **Focus heat** (owner 12-03, `LeadRules`): a volley held on one spot
-/// heats over `focus_secs`, its shots boring through more slime as it
-/// does, then jams the guns for `focus_jam` s; moving the aim off its
-/// spot starts again from a cooling heat.
+/// **Focus heat** (owner 12-03, `LeadRules`): a held volley heats over
+/// `focus_secs`, its shots boring through more slime as it does, then
+/// jams the guns for `focus_jam` s. Since 12-04 it heats wherever it is
+/// aimed; with `focus_r` set, moving the aim off its spot cools it.
 #[test]
 fn a_held_volley_heats_bores_and_jams() {
     let mut g = small(1);
@@ -3085,7 +3116,7 @@ fn a_held_volley_heats_bores_and_jams() {
     let spot = (10.0, 10.0);
     g.squads[0].fire = Some(spot);
     g.focus_turn(dt);
-    assert_eq!((g.squads[0].heat, g.squads[0].focus), (0.0, Some(spot)), "the first step marks the spot");
+    assert!((g.squads[0].heat - dt / lr.focus_secs).abs() < 1e-5, "heats from the first step: {}", g.squads[0].heat);
     // Held fire bores its own `pierce` even cold (owner 12-04).
     let base = lr.pierce.round() as u8;
     assert_eq!(g.focus_pierce(0), base);
@@ -3108,13 +3139,21 @@ fn a_held_volley_heats_bores_and_jams() {
     }
     assert!((jam - lr.focus_jam).abs() < 2.0 * dt, "jammed {jam} s");
     assert_eq!(g.squads[0].heat, 0.0, "cold after the jam");
-    // Wandering off the spot builds nothing.
-    let far = lr.focus_r * g.s() * 2.0;
+    // An aim swept about heats as fast as a still one (owner 12-04: the
+    // bar must climb steadily while firing)...
+    let far = 40.0 * g.s();
+    for i in 0..10 {
+        g.squads[0].fire = Some((spot.0 + if i % 2 == 0 { far } else { 0.0 }, spot.1));
+        g.focus_turn(dt);
+    }
+    assert!((g.squads[0].heat - 10.0 * dt / lr.focus_secs).abs() < 1e-4, "a swept aim heats {}", g.squads[0].heat);
+    // ...unless the old spot rule is set (`focus_r` > 0): then it cools.
+    g.rules.lead.focus_r = 8.0;
     for i in 0..30 {
         g.squads[0].fire = Some((spot.0 + if i % 2 == 0 { far } else { 0.0 }, spot.1));
         g.focus_turn(dt);
     }
-    assert_eq!(g.squads[0].heat, 0.0, "an aim that moves about stays cold");
+    assert_eq!(g.squads[0].heat, 0.0, "with the spot rule, an aim that moves about stays cold");
     // Let go: it cools, and auto-fire bores nothing.
     g.squads[0].heat = 0.9;
     g.squads[0].fire = None;

@@ -23,12 +23,39 @@ fn now(keys: &[(String, String)], s: &Switch) -> &'static str {
     switches::state(keys).into_iter().find(|(o, _)| o.key == s.key).map_or(s.default, |(_, c)| c)
 }
 
-/// A pick of switch `s` takes effect at once in play: every key it sets
-/// is the window's own (`win:`, read each frame: shake and hit-stop). An
-/// engine setting or a rule is read when the round is built, so it waits
-/// for the next one (Restart).
+/// The switches a pick of which must wait for a new round: their keys are
+/// read only when the slime lands. The slime size rule sets the springs
+/// and the ceiling from the crystals at landing (`ceiling.rs`).
+const AT_LANDING: &[&str] = &["counted_ceiling"];
+
+/// **A pick of switch `s` takes effect at once in play** (owner
+/// 2026-12-04 17:31Z: "Why do experiments have to restart the match. Can
+/// they not be changed mid-match?"). Until then only the window's own keys
+/// (`win:`, shake and hit-stop) were live and every engine setting or rule
+/// waited for Restart, because the round reads them when it is built. But
+/// the engine writes its settings to the GPU every frame
+/// (`Engine::write_params`, with every buffer a switch uses made up front)
+/// and the rules are read every step, so a pick can go straight onto the
+/// running game (`App::pick_live`). Only a switch read at landing
+/// (`AT_LANDING`) still waits.
 pub(super) fn live(s: &Switch) -> bool {
-    s.choices.iter().flat_map(|c| c.keys.iter()).all(|(k, _)| k.starts_with(switches::WINDOW_KEY))
+    !AT_LANDING.contains(&s.key)
+}
+
+/// An engine setting a switch sets, as the running game has it (`None`:
+/// not one this file knows; `pick_live` then takes 0 as its value off).
+fn engine_get(s: &slime_mould::gpu::Settings, key: &str) -> Option<f32> {
+    Some(match key {
+        "crystal_regrow" => s.crystal_regrow,
+        "stream" => s.stream,
+        "stream_lanes" => s.stream_lanes,
+        "prey_life" => s.prey_life,
+        "prey_news" => s.prey_news,
+        "prey_charge" => s.prey_charge,
+        "prey_rally" => s.prey_rally,
+        "spring_auto" => s.spring_auto,
+        _ => return None,
+    })
 }
 
 /// What the Experiments cards say of `s`.
@@ -88,6 +115,8 @@ impl App {
         }
         self.exp_next.retain(|(k, _)| *k != s.key);
         if live(s) {
+            let was_default = now(&self.args.keys, s) == s.default;
+            self.pick_live(s, c, was_default);
             set_choice(&mut self.args.keys, s, c);
             // Back to the window's own defaults first: the off choice
             // sets no keys, so it would leave the last pick's standing.
@@ -106,8 +135,63 @@ impl App {
         Ok(())
     }
 
+    /// **A live pick onto the running game** (`live`): every engine
+    /// setting and rule any of the switch's choices sets goes back to what
+    /// the round had with the switch at its default, then the choice's
+    /// keys go on. What the round had is read the first time a switch is
+    /// picked in a round, while it is still at its default
+    /// (`was_default`), and kept in `exp_base` until the next round; a
+    /// round that began with it on takes the rules' defaults and 0 for an
+    /// engine setting (every engine key a switch sets is 0 off).
+    ///
+    /// A replay of the round does not see the pick (the play log's
+    /// `switches=` is the round's start); a round played with one is
+    /// replayed with its start's switches.
+    fn pick_live(&mut self, s: &Switch, c: &switches::Choice, was_default: bool) {
+        let Some(g) = self.game.as_mut() else { return };
+        let keys: Vec<&str> = s.choices.iter().flat_map(|o| o.keys.iter()).map(|(k, _)| *k).filter(|k| !k.starts_with(switches::WINDOW_KEY)).collect();
+        let plain = slime_mould::mould::larder_world::Rules::default();
+        for &k in &keys {
+            if self.exp_base.iter().any(|(b, _)| b == k) {
+                continue;
+            }
+            let v = match k.strip_prefix(switches::RULE_KEY) {
+                Some(name) if was_default => g.rules.get(name),
+                Some(name) => plain.get(name),
+                None if was_default => engine_get(&g.world.s, k),
+                None => None,
+            };
+            self.exp_base.push((k.to_string(), v.unwrap_or(0.0)));
+        }
+        let set = |g: &mut Game<GpuWorld>, k: &str, v: &str| match k.strip_prefix(switches::RULE_KEY) {
+            Some(name) => {
+                if let Ok(x) = v.parse::<f32>() {
+                    g.rules.set(name, x);
+                }
+            }
+            None => {
+                let _ = slime_mould::gpu::set(&mut g.world.s, k, v);
+            }
+        };
+        for (k, v) in self.exp_base.iter().filter(|(k, _)| keys.contains(&k.as_str())) {
+            set(g, k, &v.to_string());
+        }
+        for (k, v) in c.keys.iter().filter(|(k, _)| !k.starts_with(switches::WINDOW_KEY)) {
+            set(g, k, v);
+        }
+        // What the view draws only while a switch is on (`wire_view`): the
+        // veins of the streaming body and the prey trail.
+        if let Some(v) = self.view.as_mut() {
+            let e = &g.world.e;
+            v.set_veins(if g.world.s.stream > 0.0 && g.world.s.stream_lanes > 0.0 { 1.0 } else { 0.0 });
+            v.set_prey(g.world.s.prey_life > 0.0, Some((&e.state, e.prey_fresh_steps(&g.world.s))));
+        }
+    }
+
     /// The picks waiting for a new round, onto its keys (`start`).
     pub(super) fn take_experiments(&mut self) {
+        // A new round reads its own values (`pick_live`).
+        self.exp_base.clear();
         for (key, choice) in std::mem::take(&mut self.exp_next) {
             if let Some((s, c)) = switches::find(key).and_then(|s| s.choice(choice).map(|c| (s, c))) {
                 set_choice(&mut self.args.keys, s, c);
@@ -171,6 +255,7 @@ mod tests {
     use super::*;
     use slime_mould::build::switches::WINDOW_KEY;
     use slime_mould::world::start::StartEvent;
+    use crate::bench::{gpu, offscreen};
 
     #[test]
     fn the_switches_window_keys_are_read() {
@@ -311,36 +396,66 @@ mod tests {
         assert!(round_args(&film, false, &menu, &StartEvent::Sandbox).keys.contains(&("crystal_regrow".into(), "0.01".into())));
     }
 
-    /// **The pause menu's picks** (2026-11-19): crystals refill waits for
-    /// the next round, shown as waiting, then is on its keys after
-    /// `start`; the start menu kept under play takes the pick. (Shake and
-    /// hit-stop were the live pick, applied at once, until they went on in
-    /// the game on 11-20; the live path, `live`, has no row today.)
+    /// **The pause menu's picks** (2026-11-19; live since 2026-12-04, the
+    /// owner: "Can they not be changed mid-match?"): crystals refill goes
+    /// on the round's keys at once; the slime size rule, read at landing,
+    /// waits for the next round, shown as waiting, then is on its keys
+    /// after `start`; the start menu kept under play takes each pick.
     #[test]
     fn the_pause_menu_picks_apply_live_or_at_restart() {
         let base = Args { map: Some("fork".into()), seed: 1, scale: 2, walkers: 5000, squads: true, ..Default::default() };
         let mut app = App::new(base.clone());
         app.parked = Some(start_menu(&base));
         let row = |k: &str| SWITCHES.iter().position(|s| s.key == k).unwrap();
-        let on = |app: &App, k: &str| rows(&app.args.keys, &app.exp_next)[row(k)].choices.iter().position(|c| c == "on").unwrap();
-        let regrow = row("crystal_regrow");
+        let pick = |app: &App, k: &str, c: &str| rows(&app.args.keys, &app.exp_next)[row(k)].choices.iter().position(|n| n == c).unwrap();
         assert!(rows(&app.args.keys, &app.exp_next).iter().all(|e| e.at == e.default && e.next.is_none()));
-        assert!(!live(&SWITCHES[regrow]));
-        app.pick_experiment(regrow, on(&app, "crystal_regrow")).unwrap();
-        assert_eq!(switches::log_word(&app.args.keys), "none", "crystals refill waits for a restart");
-        let e = &rows(&app.args.keys, &app.exp_next)[regrow];
-        assert_eq!((e.at, e.next), (e.default, Some(on(&app, "crystal_regrow"))));
-        assert_eq!(app.parked.as_ref().and_then(|m| m.option("exp:crystal_regrow")).map(|o| o.value()), Some("on"));
-        // Picked back before the restart: nothing waits.
-        app.pick_experiment(regrow, 0).unwrap();
+        // Live: on the keys at once, nothing waits.
+        let regrow = row("crystal_regrow");
+        assert!(live(&SWITCHES[regrow]));
+        app.pick_experiment(regrow, pick(&app, "crystal_regrow", "on")).unwrap();
+        assert_eq!(switches::log_word(&app.args.keys), "crystal_regrow:on", "crystals refill applies at once");
         assert!(app.exp_next.is_empty());
-        app.pick_experiment(regrow, on(&app, "crystal_regrow")).unwrap();
+        assert_eq!(app.parked.as_ref().and_then(|m| m.option("exp:crystal_regrow")).map(|o| o.value()), Some("on"));
+        app.pick_experiment(regrow, pick(&app, "crystal_regrow", "off")).unwrap();
+        assert_eq!(switches::log_word(&app.args.keys), "none");
+        // Read at landing: waits.
+        let size = row("counted_ceiling");
+        assert!(!live(&SWITCHES[size]));
+        let counted = pick(&app, "counted_ceiling", "counted");
+        app.pick_experiment(size, counted).unwrap();
+        assert_eq!(switches::log_word(&app.args.keys), "none", "the size rule waits for a restart");
+        let e = &rows(&app.args.keys, &app.exp_next)[size];
+        assert_eq!((e.at, e.next), (e.default, Some(counted)));
+        // Picked back before the restart: nothing waits.
+        app.pick_experiment(size, e.default).unwrap();
+        assert!(app.exp_next.is_empty());
+        app.pick_experiment(size, counted).unwrap();
         app.take_experiments();
-        assert_eq!(switches::log_word(&app.args.keys), "crystal_regrow:on");
-        assert!(app.exp_next.is_empty() && rows(&app.args.keys, &app.exp_next)[regrow].next.is_none());
+        assert_eq!(switches::log_word(&app.args.keys), "counted_ceiling:counted");
+        assert!(app.exp_next.is_empty() && rows(&app.args.keys, &app.exp_next)[size].next.is_none());
         // The menu's own rounds play it too.
         let menu = app.parked.take().unwrap();
-        assert_eq!(switches::log_word(&round_args(&base, false, &menu, &StartEvent::Sandbox).keys), "crystal_regrow:on");
+        assert_eq!(switches::log_word(&round_args(&base, false, &menu, &StartEvent::Sandbox).keys), "counted_ceiling:counted");
+    }
+
+    /// **A live pick reaches the running game** (2026-12-04): smell and
+    /// crystals refill go onto its rules and engine settings mid-round,
+    /// and picked back, each returns to what the round had.
+    #[test]
+    fn a_live_pick_changes_the_running_round() {
+        let Some((device, queue)) = gpu() else { return };
+        let mut app = offscreen(Args { map: Some("fork".into()), seed: 1, scale: 2, walkers: 5000, squads: true, ..Default::default() }, (640, 400), &device, &queue).unwrap();
+        app.step(1.0 / 15.0);
+        let row = |k: &str| SWITCHES.iter().position(|s| s.key == k).unwrap();
+        let g = |app: &App| (app.game.as_ref().unwrap().rules.smell_reach, app.game.as_ref().unwrap().world.s.crystal_regrow);
+        let (smell0, regrow0) = g(&app);
+        app.pick_experiment(row("smell"), 1).unwrap();
+        app.pick_experiment(row("crystal_regrow"), 1).unwrap();
+        assert_eq!(g(&app), (30.0, 0.001), "on in the round at once");
+        app.step(1.0 / 15.0);
+        app.pick_experiment(row("smell"), 0).unwrap();
+        app.pick_experiment(row("crystal_regrow"), 0).unwrap();
+        assert_eq!(g(&app), (smell0, regrow0), "back to the round's own");
     }
 
     /// The play log's header names the build and the switches.

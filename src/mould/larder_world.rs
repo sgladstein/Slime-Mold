@@ -426,6 +426,8 @@ pub struct Recruit {
     pub squad: Option<u8>,
     /// Seconds of training left (only the first of a squad's runs down).
     pub left: f32,
+    /// What it cost, paid back if it is called off (`Game::unbuy`).
+    pub paid: f32,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]

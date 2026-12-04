@@ -372,6 +372,20 @@ impl<W: World> Game<W> {
         self.ledger.spends.push(Spend { tick, what: k, food: -food, at, building: Some(building as u32) });
     }
 
+    /// A soldier in training called off (`Game::unbuy`): its price back
+    /// into the bank, taken off what soldiers cost, as a negative spend.
+    pub(crate) fn refund_soldier(&mut self, food: f32) {
+        self.bank += food;
+        self.spent -= food;
+        if self.ledger.free {
+            return;
+        }
+        self.ledger.book_paid(Paid::Soldier, -food);
+        let tick = self.world.ticks();
+        let at = self.larder;
+        self.ledger.spends.push(Spend { tick, what: Paid::Soldier, food: -food, at, building: None });
+    }
+
     /// Once a game second, beside the curve's count (`check_broken`): close
     /// this second's row, book any bank change nothing booked, and note
     /// buildings that are gone.
