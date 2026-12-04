@@ -4147,11 +4147,14 @@ fn planet_sun(fl: u32) -> vec3<f32> {
     // Meadow a warm morning, the barrens a low orange sun, the fen a pale
     // green haze, the valley a golden evening, the jungle a green light
     // through the canopy, the highlands a cold high sun, the core world a
-    // magenta light (no sun in the caves).
+    // magenta light (no sun in the caves). The barrens' and the valley's
+    // suns are softer than the review's mock-up (1.31, 1.03, 0.69 and
+    // 1.28, 1.00, 0.72): the look review of #1158 found the orange sun
+    // pulled the barrens' hardpan toward the slime's own hue.
     if (fl == 0u) { return vec3<f32>(1.140, 1.028, 0.804); }
-    if (fl == 1u) { return vec3<f32>(1.308, 1.028, 0.692); }
+    if (fl == 1u) { return vec3<f32>(1.200, 1.020, 0.800); }
     if (fl == 2u) { return vec3<f32>(0.972, 1.070, 0.916); }
-    if (fl == 3u) { return vec3<f32>(1.280, 1.000, 0.720); }
+    if (fl == 3u) { return vec3<f32>(1.200, 1.000, 0.800); }
     if (fl == 4u) { return vec3<f32>(0.944, 1.140, 0.804); }
     if (fl == 5u) { return vec3<f32>(1.000, 1.056, 1.168); }
     if (fl == 7u) { return vec3<f32>(1.224, 0.860, 1.084); }
@@ -4185,12 +4188,18 @@ const SKY_STEP: f32 = 0.85;
 const SKY_SHADE: f32 = 0.5;
 // The caves (`cave_light`): the dark between lights, a crystal's pool by
 // its charge (cyan, a few of its radii wide), and the warm glow of the
-// slime's trail near it; rock's top in the dark, and how much of the
-// light reaches it.
+// slime's trail where it lies; rock's top in the dark, and how much of the
+// light reaches it. The look review of #1158 (12-04): rock's top at 0.16
+// all but vanished into the floor (now 0.30, so walls read above the dark
+// floor, as rock stands above ground in the value order); and the trail's
+// glow, gathered from six taps 5 cells round as well as its own, was a
+// warm halo wider than the slime, close to the trail the owner turned
+// down on 11-29 ("no trail was still best"), so it is the trail under the
+// cell alone, dimmer and only where the trail is strong.
 const CAVE_AMB: vec3<f32> = vec3<f32>(0.20, 0.22, 0.30);
 const CAVE_GEM: vec3<f32> = vec3<f32>(0.30, 0.72, 0.85);
-const CAVE_TRAIL: vec3<f32> = vec3<f32>(0.90, 0.70, 0.40);
-const CAVE_ROCK: vec3<f32> = vec3<f32>(0.16, 0.17, 0.22);
+const CAVE_TRAIL: vec3<f32> = vec3<f32>(0.55, 0.43, 0.25);
+const CAVE_ROCK: vec3<f32> = vec3<f32>(0.30, 0.32, 0.40);
 const CAVE_ROCK_LIT: f32 = 0.7;
 
 // A whole cell's sky word for `prep` (`tcell`'s second plane, `sky_idx`):
@@ -4224,11 +4233,7 @@ fn sky_prep(ix: i32, iy: i32) -> u32 {
             let rv = max(g.z, 1.0) * (2.5 + 2.0 * v);
             gem += v * exp(-dot(dv, dv) / (rv * rv));
         }
-        for (var i = 0; i < 6; i++) {
-            let a = f32(i) * 1.0472;
-            tr += trail_lin(cx + 5.0 * cos(a), cy + 5.0 * sin(a));
-        }
-        tr = smoothstep(0.01, 0.25, tr / 6.0 + trail_lin(cx, cy));
+        tr = smoothstep(0.05, 0.4, trail_lin(cx, cy));
     }
     let damp = clamp(plant_moist(ix, iy), 0.0, 1.0);
     let q = vec4<f32>(sh, min(gem * 0.5, 1.0), tr, damp);
@@ -4543,7 +4548,9 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     // The planet's own light (`planet_sun`): the sun's colour where the
     // ground is lit, the sky's in its shade and rock's long shadow, the
     // bare ground darker where the soil is damp. On the slime the light's
-    // hue is mostly taken out, so each slime keeps its own colour.
+    // hue is taken out (60% to the look review of #1158, which found the
+    // barrens' slime pulled toward its ground), so each slime keeps its
+    // own colour and only the light's strength falls on it.
     let sky_on = P.sky != 0u;
     var sky = vec4<f32>(0.0);
     if (sky_on) { sky = sky_at(x, y); }
@@ -4558,7 +4565,7 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         let sun_n = planet_sun(P.flora) / dot(planet_sun(P.flora), LUMA);
         let sky_n = planet_sky(P.flora) / dot(planet_sky(P.flora), LUMA);
         grade = mix(sky_n * 0.85, sun_n, clamp(lit_amt / 1.1, 0.0, 1.0));
-        grade = mix(grade, vec3<f32>(dot(grade, LUMA)), 0.6 * goo);
+        grade = mix(grade, vec3<f32>(dot(grade, LUMA)), goo);
     }
     let lit_c = m.albedo * lit_amt * grade + vec3<f32>(255.0, 250.0, 236.0) * spec * (1.0 - gem_shade) * (1.0 - 0.6 * ls);
     var c = lit_c + m.glow;
