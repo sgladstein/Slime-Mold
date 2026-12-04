@@ -615,6 +615,14 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## Tools, where to look
 
+- Repeat probes for the GTX 1070 (lavapipe always repeats): `LARDER_HASH=1`
+  prints a hash of each main buffer every frame (`HASH tick N ...`);
+  `LARDER_HASH_PASSES=FROM:TO` (12-04) runs the frames with ticks in
+  FROM..TO a pass at a time and prints `PASS tick N q I name ...` after
+  each, so two runs name the pass they part in. Same game as without it
+  (checked on lavapipe, 5:1:20:hard). 12-04: the drift is back (curve-out
+  2ef9a7181, ticks 1500-1850 on 5:1:hard while a lump is live, walker
+  buffers first); it was already there at fd9d0ffa0 (9f0cf449).
 - The bot's dials: `strat.rs` `Plan` (each dial's doc says its measurements);
   `STRAT_DBG=1` prints the hunt's choice every 10 s.
 - League jobs: `league=DEPTH:SEED[:SECS[:PIP]]`, `league=run:...` above;
