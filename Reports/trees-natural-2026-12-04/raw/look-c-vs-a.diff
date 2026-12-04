@@ -1,0 +1,54 @@
+--- /tmp/claude-0/t2/wgsl/a.wgsl	2026-12-04 16:47:11.410772015 +0000
++++ /tmp/claude-0/t2/wgsl/c.wgsl	2026-12-04 16:47:11.416536964 +0000
+@@ -693,7 +693,7 @@
+ // how far it has burnt (0-1, 1 a stump), its form and variant.
+ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn: f32, form: u32, var_: u32, aa: f32) {
+     let l = normalize(LIGHT);
+-    let lean = 0.35 * r * vec2<f32>(hash2(vec2<f32>(f32(var_) / 16.0 * 3.0, 1.0)) - 0.5, hash2(vec2<f32>(f32(var_) / 16.0 * 3.0, 2.0)) - 0.5);
++    let lean = 0.25 * r * vec2<f32>(hash2(vec2<f32>(f32(var_) / 16.0 * 3.0, 1.0)) - 0.5, hash2(vec2<f32>(f32(var_) / 16.0 * 3.0, 2.0)) - 0.5);
+     let away = -normalize(l.xy);
+     let v = f32(var_) / 16.0;
+     // The crown's middle stands this high (cells): a tree stands about
+@@ -799,11 +799,11 @@
+                 // Clusters (a middle one and a ring), each a dome; their
+                 // heights joined smoothly (a soft max), so the crown is one
+                 // body with lumps, not a bunch of balls with dark seams.
+-                var n = 7u;
+-                var spread = 0.5; var sub = 0.52; var flat = 0.75;
+-                if (form == 3u) { n = 8u; spread = 0.5; sub = 0.52; }
+-                if (form == 4u) { n = 5u; spread = 0.5; sub = 0.55; flat = 0.3; }
+-                if (form == 2u) { n = 7u; spread = 0.46; sub = 0.56; }
++                var n = 14u;
++                var spread = 0.78; var sub = 0.3; var flat = 0.75;
++                if (form == 3u) { n = 16u; spread = 0.8; sub = 0.28; }
++                if (form == 4u) { n = 9u; spread = 0.8; sub = 0.34; flat = 0.3; }
++                if (form == 2u) { n = 14u; spread = 0.7; sub = 0.32; }
+                 if (form == 1u || form == 6u) { n = 0u; }
+                 let rr = r * (0.7 + 0.3 * leaf);
+                 var zmax = -1.0;
+@@ -812,12 +812,12 @@
+                 var ba = 0.0;
+                 let soft = 0.12 * r;
+                 for (var k = 0u; k <= n; k++) {
+-                    var cc = c; var cr = rr * 0.66; var cz = hc + 0.22 * r;
++                    var cc = c; var cr = rr * 0.42; var cz = hc + 0.22 * r;
+                     if (k > 0u) {
+                         let h1 = hash2(vec2<f32>(v * 13.0 + f32(k), 7.0));
+-                        let ang = 6.2831853 * (f32(k) + 0.35 * h1) / f32(n) + v * 6.0;
+-                        cc = c + vec2<f32>(cos(ang), sin(ang)) * rr * spread * (0.6 + 0.8 * h1);
+-                        cr = rr * sub * (0.6 + 0.8 * hash2(vec2<f32>(f32(k), v * 9.0)));
++                        let ang = 2.39996 * f32(k) + 6.2831853 * 0.4 * h1 + v * 6.0;
++                        cc = c + vec2<f32>(cos(ang), sin(ang)) * rr * spread * sqrt((f32(k) - 0.5 + 0.6 * h1) / f32(n));
++                        cr = rr * sub * (0.7 + 0.6 * hash2(vec2<f32>(f32(k), v * 9.0)));
+                         cz = hc;
+                     }
+                     if (form == 1u) { cr = rr * 0.92; cz = hc - 0.3 * r; }
+@@ -883,7 +883,7 @@
+                     let k = clamp(0.1 + 1.0 * lit * (0.55 + 0.45 * sky), 0.0, 1.0);
+                     // Each tree its own tone; the sunlit leaf tips paler.
+                     let tone = 0.88 + 0.24 * hash2(vec2<f32>(v * 5.0, 3.0));
+-                    col = mix(cols[0], cols[1], k) * (0.45 + 0.55 * sky) * tone;
++                    col = mix(cols[0], cols[1], k) * (0.5 + 0.50 * sky) * tone;
+                     col = mix(col, cols[1] * vec3<f32>(1.25, 1.2, 1.05), 0.0 * smoothstep(0.8, 0.97, lit) * sky);
+                     col *= mix(vec3<f32>(1.0), mix(vec3<f32>(1.14, 1.06, 0.78), vec3<f32>(0.84, 0.98, 1.14), hash2(vec2<f32>(v * 7.0 + tr.x, 5.0 + tr.y))), 0.7);
+                     if (form == 2u) {
