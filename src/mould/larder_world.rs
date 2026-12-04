@@ -743,6 +743,10 @@ pub struct Game<W: World> {
     /// its formation's own places.
     #[serde(default)]
     pub(super) rest_at: Vec<Vec<(f32, f32)>>,
+    /// Each soldier's place round a crystal while its squad heals
+    /// (`Game::huddle_up`), fine cells, by soldier.
+    #[serde(default)]
+    pub(super) huddle: Vec<Option<(f32, f32)>>,
     /// Crystals guarded at the last count (`Rules::larder` off), and what
     /// guarding has paid in all.
     pub guarded: Vec<usize>,
@@ -1016,6 +1020,7 @@ impl<W: World> Game<W> {
             map_waits: 0,
             columns: vec![funnel::Column::default(); SQUADS_MAX],
             rest_at: vec![Vec::new(); SQUADS_MAX],
+            huddle: Vec::new(),
             guarded: Vec::new(),
             healed: 0.0,
             guard_paid: 0.0,

@@ -2742,9 +2742,13 @@ impl<W: World> Game<W> {
                 for k in m {
                     let s = &mut self.soldiers[k];
                     s.order = Order::Hold;
-                        s.queued = 0;
+                    s.queued = 0;
                     s.homing = false;
                 }
+                // Packed round a crystal in reach, if one can heal fast
+                // (`cover`, "Huddle and hold").
+                let c = self.huddle_crystal(q);
+                self.huddle_up(q, c);
                 true
             }
             Cmd::Fire(q, at) if ok(q) => {
