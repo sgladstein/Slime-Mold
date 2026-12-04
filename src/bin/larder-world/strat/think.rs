@@ -341,6 +341,11 @@ fn decide(g: &Game<GpuWorld>, mm: &Memory, r: &Read) -> (Posture, &'static str) 
             return (Posture::FallBack, "rebuilding");
         }
     }
+    // Storm first (`Plan::stormfirst`): out after the origin once the
+    // storm's trigger holds, whatever the other rules say.
+    if super::storm_first(g, pl, mm.start) {
+        return (Posture::Attack, "storm the origin");
+    }
     let strike = r.kps * r.army;
     // `Plan::press` (0: `EDGE`).
     let edge = if mm.plan.press > 0.0 { mm.plan.press } else { EDGE };

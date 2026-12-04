@@ -1,0 +1,16 @@
+# storm2 (the bot thread, 12-04): storm the origin first (`stormfirst`),
+# on steps 5-6 (scripts/pc-curve.ps1 -ArmFile; research/drills/curve_tune.py
+# ROWS FILE 5-6). macro2 (6aa53217, 432 games): every win on four Safe
+# cells; on Fair and Hard the origin stood at its most in every game.
+# storm1's first 78 games (fd9d0ffa): its dials changed nothing on Fair,
+# the same game to the second in every arm, since an attacking squad
+# starves the slime's crystals before the siege (`starve` 6) and the
+# Fair armies sat at 30-36, under the storm's 40. `stormfirst=1` puts the
+# siege first and the commander in attack once the storm's trigger
+# holds; `stormarmy` is the squad the slime and clock triggers need.
+# base stormfirst=0,stormarmy=40,clock=480,army=0
+f stormfirst=1
+f25 stormfirst=1,stormarmy=25
+f300 stormfirst=1,clock=300
+f25c300 stormfirst=1,stormarmy=25,clock=300
+fa30 stormfirst=1,army=30

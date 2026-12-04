@@ -516,6 +516,20 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   and four origins fell at 567-592 s, just after `clock=480`'s storm.
   So `research/drills/storm1-arms.txt` (clock 300/360, army 40/60,
   storm 0.8) plays next on steps 5-6, after macro2 (macro1's sets there).
+- **Storm first** (12-04, `Plan::stormfirst`, `stormarmy`; off by
+  default until storm2 reads). macro2 (6aa53217, macro1's 26 sets on
+  steps 5-6, 432 games): no dial level 2 se past the plan; all 73 wins on
+  four Safe cells, and on Fair and Hard the origin stood at its most in
+  every game. Why: the storm's triggers (`storm`, `army`, `clock`) only
+  reach the siege when the hunt has nothing else to do, and an attacking
+  squad starves the slime's crystals first (`starve` 6 in Attack's
+  dials), an expanding or harvesting one takes more pumps (`more`), and
+  the Fair armies sat at 30-36, under `STORM_ARMY` 40. storm1's first 78
+  games (fd9d0ffa) agree: on four Fair cells every arm played the same
+  game to the second (the 1070 now repeats exactly). `stormfirst=1`: once
+  `storming` holds, `think::decide` picks Attack ("storm the origin") and
+  the hunt skips starve, push and more for the siege. Arms:
+  `research/drills/storm2-arms.txt`.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
