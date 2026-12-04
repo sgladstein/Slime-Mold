@@ -1,0 +1,12 @@
+# storm4 (the bot thread, 12-04): the noise floor of a paired curve on the
+# 1070, and storm first with each clock, on steps 5-6 (seeds 1-6, every
+# pip, 900 s). In storm2 and storm3, 17 of 32 pairs first differed at
+# 60-210 s, before stormfirst can act. `same` sets a dial to its default,
+# so it plays the plan's own game: every cell where it differs from main
+# is chance (a GPU race, or the plan's text read somewhere). Deciding
+# measure for f and f300: planets won, paired, sign test, read against
+# how often `same` differs from main.
+# base stormfirst=0,stormarmy=40,clock=480
+same stormarmy=40
+f stormfirst=1
+f300 stormfirst=1,clock=300
