@@ -55,9 +55,38 @@ Clips (lavapipe, same game each side, idle squad, 2-6 s at 1/15 s):
 (`clip.sh NAME WGSL MAP X Y ZOOM START N`; before = main's `view.wgsl`
 through `LARDER_VIEW_WGSL`).
 
-## Next: wakes
+## Built: wakes
 
-The soldiers' prey trail is an Experiments switch, off by default, so wakes
-can't come from it. Plan: a small ripple field in the view (a wave equation
-on the water cells round the screen), pushed down under the slime's body
-and each soldier in water, so moving through water sends rings out behind.
+The soldiers' prey trail is an Experiments switch, off by default, so the
+wakes can't come from it. Instead the view keeps a wave field on the water
+(`view.wgsl`, *The ripples*): a height a world cell in two halves, stepped
+once a frame (leapfrog, the new step written over the step before's) over
+the shown cells and a 12-cell rim (`ripple`), with dry cells held at 0 so
+waves stop at the bank. What pushes it is the simulation's own: the
+slime's body presses the water down where the look's thickness lies, and
+each living soldier on a wet cell presses a disc of radius `WADER_R` 1.2
+(`View::set_waders`, `ripple_stamp`), bobbing 2.5 times a second at its own
+phase, so wading sends rings out and walking leaves them behind. Wave speed
+`RIPPLE_C` 9 cells a game second, lasting `RIPPLE_TAU` 1.1 s; a step per
+frame from the water's clock (none paused, none zoomed out past 2); drawn
+from zoom 3 as the field's slope under the key light (`ripple_light`: the
+sky on the lit side, a third as much dark on the far side, the sun's glint
+on the steepest lit faces).
+
+Tried and changed: `RIPPLE_SHADE` 34 showed nothing (slopes are about 0.1
+a cell); at 220 with the dark side at full the wake's far side read as a
+black hole, so the dark side is a third. Without the bob a squad left one
+broad trough, not rings. A bug on the way: the headless films draw the
+whole map and the near view each frame, and the far one reset the clock,
+so no step ever ran; the clock now holds while zoomed out.
+
+The dispatch's z count names the half a step writes, so one pass serves
+both halves with no second uniform. The ripples need the uniform's two
+spare words (`ripple`, `ripple_c2`) and binding 29 (`ripple_words`: two
+halves of world cells, then 512 waders). Buffer: 8 bytes a world cell
+(5 MB at 1x, about 31 MB at 6x).
+
+Clips (planet 4 seed 1, `hand=rush`, the squad followed, 9.5-13.5 s):
+`page/wake-z6.mp4`, `page/wake-z12.mp4`, and the same with the ripples'
+light at 0, `page/wakeoff-*.mp4`. Cost: the 1070 at 4K to follow
+(Engine and tools).
