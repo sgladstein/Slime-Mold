@@ -1985,6 +1985,11 @@ pub struct BigDish {
     /// (the owner's card, 07:00Z: slower uphill, sight from high ground,
     /// slime running downhill) read it from here.
     pub elev: Vec<u16>,
+    /// Rock's own rise over the land a fine cell (`Map::crag_fine`, in
+    /// `elev`'s units; 0 off rock), else empty: rock stands as the old
+    /// slab. Only the view draws it (`look::Fields::crag`); the rules on
+    /// height read `elev`, the land.
+    pub crag: Vec<u16>,
     /// Fine steps of scorch left a fine cell (`scorch_disc`), else empty.
     pub scorch: Vec<u16>,
     /// Plant density a fine cell (`BigParams::plant_grow`), else empty;
@@ -2303,6 +2308,7 @@ impl BigDish {
             wet: Vec::new(),
             soil: Vec::new(),
             elev: Vec::new(),
+            crag: Vec::new(),
             scorch: Vec::new(),
             plant: Vec::new(),
             plant_cap: Vec::new(),
@@ -2912,6 +2918,7 @@ impl BigDish {
         self.rock = vec![false; w * h];
         self.wet = vec![false; w * h];
         self.elev = if m.height.is_empty() { Vec::new() } else { (0..w * h).map(|i| m.height_fine(s, i % w, i / w)).collect() };
+        self.crag = if m.crag.is_empty() { Vec::new() } else { (0..w * h).map(|i| m.crag_fine(s, i % w, i / w)).collect() };
         for i in 0..w * h {
             let g = m.ground_fine(s, i % w, i / w);
             if g >> 4 != 0 {

@@ -1707,7 +1707,7 @@ impl App {
             }
         }
         let made = match level.map(|l| l.ground) {
-            Some(RunGround::Made(m)) => Some(m),
+            Some(RunGround::Made(m)) => Some(*m),
             Some(RunGround::Endless { seed }) => Some(slime_mould::mould::endless_map::map(seed)),
             _ => boxed.map(|b| slime_mould::mould::range_box::map(&b)),
         };
