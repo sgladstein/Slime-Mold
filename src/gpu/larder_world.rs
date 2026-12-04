@@ -1376,6 +1376,22 @@ impl World for GpuWorld {
         self.tree_bare.clone()
     }
 
+    /// The mirror's words cleared, then the engine's; the bare trees'
+    /// gather is rebuilt from the trees left (its order is theirs).
+    fn clear_trees(&mut self, a: (f32, f32), b: (f32, f32), reach: f32) -> usize {
+        let cells = self.e.dish.clear_trees(a, b, reach);
+        if cells.is_empty() {
+            return 0;
+        }
+        let words: Vec<u32> = cells.iter().map(|&i| self.e.dish.tree[i as usize]).collect();
+        self.e.put_tree_words(&cells, &words);
+        self.tree_read = None;
+        self.tree_got = None;
+        self.tree_bare = Vec::new();
+        self.tree_sec = u64::MAX;
+        cells.len()
+    }
+
     fn crystals(&self) -> Vec<((f32, f32), f32)> {
         self.crystals.clone()
     }
@@ -2051,6 +2067,9 @@ mod tests {
         }
         fn trees_bare(&self) -> Vec<bool> {
             self.g.trees_bare()
+        }
+        fn clear_trees(&mut self, a: (f32, f32), b: (f32, f32), reach: f32) -> usize {
+            self.g.clear_trees(a, b, reach)
         }
         fn mass(&self) -> usize {
             self.g.mass()

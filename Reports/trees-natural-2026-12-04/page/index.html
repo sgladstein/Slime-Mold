@@ -24,7 +24,8 @@ p{margin:0 0 12px;max-width:68ch}
 .bar button{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 15px;min-height:44px;cursor:pointer}
 .bar button:hover{border-color:var(--soft)}
 .bar button[aria-pressed=true]{background:var(--leaf);color:#0e1a14;border-color:var(--leaf);font-weight:700}
-.bar.looks button[data-k=a][aria-pressed=false]{border-color:var(--pick)}
+.bar.looks button[data-k=built][aria-pressed=false]{border-color:var(--pick)}
+.bar button:disabled{opacity:.35;cursor:default}
 .lab{font-size:14px;color:var(--soft);margin:0 0 6px}
 .view{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:1280/660}
 .view img{width:100%;height:100%;object-fit:cover;display:block}
@@ -53,13 +54,13 @@ a{color:var(--leaf)}
     <h1>Trees that stand in woods, not in rows</h1>
     <p>You said the trees were too evenly spread and read as a shiny canopy floating on a stick. Two causes in the code: one tree per 20-cell square, nudged a little (a planted grid), and a crown drawn high above the ground, so its shadow sat a crown's width off with the trunk's shadow as the stick, under a glossy highlight.</p>
   </div>
-  <div class="ask"><b>Your pick:</b> the new placement goes in either way. Pick a crown look, A, B or C. I recommend <b>A, matte woodland</b>: it reads most like a real wood at both zooms and costs no more to draw than today's.</div>
+  <div class="ask"><b>Built: C, airy</b>, your pick, with your notes on it: shadows short and in the crown's own clumpy shape, never on top of a tree; the slime goes under the crowns; a wall or building put over trees clears them. Pick <b>Built</b> below and flip against <b>Today</b>.</div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
   <p class="lab">Planet</p>
   <div class="bar planets" id="planets"></div>
-  <p class="lab">Look (click to flip; keys 1 to 5)</p>
+  <p class="lab">Look (click to flip; keys 1 to 6)</p>
   <div class="bar looks" id="looks"></div>
   <div class="view"><img id="pic" alt=""></div>
   <div class="cap"><strong id="capt"></strong><span id="capn"></span></div>
@@ -67,11 +68,11 @@ a{color:var(--leaf)}
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
-  <h2>The three crown looks</h2>
+  <h2>The three crown looks I showed</h2>
   <div class="cols">
-    <div class="card rec"><h3>A, matte woodland (recommended)</h3><p>Crowns of uneven leaf masses set off-centre on the trunk, dark gaps between them, no shine, each tree its own shade of green from yellowish to bluish. The shadow hugs the foot and breaks up at its edge.</p></div>
+    <div class="card"><h3>A, matte woodland</h3><p>Crowns of uneven leaf masses set off-centre on the trunk, dark gaps between them, no shine, each tree its own shade of green from yellowish to bluish. The shadow hugs the foot and breaks up at its edge.</p></div>
     <div class="card"><h3>B, painted</h3><p>A's crowns lit in three flat bands with a thin dark edge, like a hand-painted strategy map. Reads crisply at zoom 6, looks more drawn than grown up close.</p></div>
-    <div class="card"><h3>C, airy leaf clumps</h3><p>Each crown is a spray of small clumps with ground and shadow showing between them. The most delicate, but lone trees look thin and the jungle loses its solid roof.</p></div>
+    <div class="card rec"><h3>C, airy leaf clumps (your pick, built)</h3><p>Each crown is a spray of small clumps with ground showing between them. Built with its shadow cast from the same clumps, at most 0.85 of a crown's radius off it (a low sun on a slope had thrown them up to four radii), only on the ground, and crowns drawn over the slime.</p></div>
   </div>
 </div></div>
 
@@ -109,24 +110,27 @@ a{color:var(--leaf)}
 
 <script>
 {
-const P=[["valley-z6","Valley, zoom 6"],["meadow-z6","Meadow, zoom 6"],["fen-z6","Fen, zoom 6"],["high-z6","Highlands, zoom 6"],["jungle-z6","Jungle, zoom 6"],["valley-z12","Valley, zoom 12"],["jungle-z12","Jungle, zoom 12"]];
-const L=[["today","Today"],["place","New placement, today's crowns"],["a","A matte"],["b","B painted"],["c","C airy"]];
-let p=0,l=3;
+const P=[["valley-z6","Valley, zoom 6"],["meadow-z6","Meadow, zoom 6"],["fen-z6","Fen, zoom 6"],["high-z6","Highlands, zoom 6"],["jungle-z6","Jungle, zoom 6"],["valley-z12","Valley, zoom 12"],["jungle-z12","Jungle, zoom 12"],["barrens-z12","Barrens, zoom 12 (low sun)"],["slime-z12","Jungle with slime at 30 s, zoom 12"]];
+const L=[["today","Today"],["place","New placement, today's crowns"],["a","A matte"],["b","B painted"],["c","C airy (mock-up)"],["built","Built: C with your fixes"]];
+const ONLY=["barrens-z12","slime-z12"];
+const has=(pi,li)=>!ONLY.includes(P[pi][0])||["today","built"].includes(L[li][0]);
+let p=0,l=5;
 const pb=document.getElementById("planets"),lb=document.getElementById("looks");
 pb.innerHTML=P.map((x,i)=>`<button data-i="${i}">${x[1]}</button>`).join("");
 lb.innerHTML=L.map((x,i)=>`<button data-k="${x[0]}" data-i="${i}">${i+1}. ${x[1]}</button>`).join("");
 const show=()=>{
+  if(!has(p,l))l=5;
   document.getElementById("pic").src=`${P[p][0]}-${L[l][0]}.jpg`;
   document.getElementById("pic").alt=`${P[p][1]}, ${L[l][1]}`;
   document.getElementById("capt").textContent=L[l][1];
   document.getElementById("capn").textContent=P[p][1];
   pb.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i==p));
-  lb.querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i==l));
+  lb.querySelectorAll("button").forEach((b,i)=>{b.setAttribute("aria-pressed",i==l);b.disabled=!has(p,i);});
 };
 pb.onclick=e=>{const b=e.target.closest("button");if(b){p=+b.dataset.i;show();}};
 lb.onclick=e=>{const b=e.target.closest("button");if(b){l=+b.dataset.i;show();}};
-addEventListener("keydown",e=>{const n=+e.key;if(n>=1&&n<=5){l=n-1;show();}});
-for(const x of P)for(const y of L){const im=new Image();im.src=`${x[0]}-${y[0]}.jpg`;}
+addEventListener("keydown",e=>{const n=+e.key;if(n>=1&&n<=6&&has(p,n-1)){l=n-1;show();}});
+P.forEach((x,i)=>L.forEach((y,j)=>{if(has(i,j)){const im=new Image();im.src=`${x[0]}-${y[0]}.jpg`;}}));
 show();
 }
 </script>

@@ -3608,6 +3608,19 @@ impl Engine {
         cells.iter().map(|&i| base + i).collect()
     }
 
+    /// Write tree site words `words` at dish cells `cells` (plant block 9):
+    /// trees cleared by a building (`BigDish::clear_trees`). No-op without
+    /// plants.
+    pub fn put_tree_words(&self, cells: &[u32], words: &[u32]) {
+        if !self.plants {
+            return;
+        }
+        for (&i, &w) in cells.iter().zip(words) {
+            let at = self.plant_at + 4 * (PLANT_HEAD as u64 + 9 * self.cells as u64 + i as u64);
+            self.queue.write_buffer(&self.news, at, &w.to_le_bytes());
+        }
+    }
+
     /// The drawing's passes: the soft curve's histogram and reference first.
     pub fn draw_passes(&self, soft: bool) -> Vec<(usize, u32)> {
         let cells = self.cells.div_ceil(256);

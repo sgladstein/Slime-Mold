@@ -1063,6 +1063,11 @@ impl<W: World> Game<W> {
         // A ghost starts at a tenth of its health and gains the rest as it
         // rises (`raise`), so a half-built building is weaker.
         let home = if let Kind::Wall { to } = kind { self.wall_home(at, to) } else { (0.0, 0.0) };
+        // The ground cleared under it: the trees whose trunks it stands on
+        // go (the owner 12-04 17:29Z: "building through trees should
+        // remove them"), so a wall never runs through a trunk or a turret
+        // sits in a crown.
+        self.clear_trees_under(kind, at);
         self.buildings.push(Building { kind, at, hp: GHOST_HP * hp, max_hp: hp, built: 0.0, alive: true, on: true, working: false, crystal, ready: 0, touching: 0, aim: None, dense: 0, drew: 0.0, level: 1, home, door: false, next: 0, deck: None, loadout: None, gun: None, slot: None });
         if b.raise <= 0.0 {
             let k = self.buildings.len() - 1;

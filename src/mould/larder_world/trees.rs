@@ -35,7 +35,7 @@ use super::{Game, World};
 pub(crate) struct Trunks {
     built: bool,
     /// Each tree's trunk and crown radius, fine cells (`World::trees`).
-    at: Vec<((f32, f32), f32)>,
+    pub(super) at: Vec<((f32, f32), f32)>,
     bw: usize,
     bh: usize,
     /// Each block's first index into `list`, and one past its last: the
@@ -111,6 +111,22 @@ impl<W: World> Game<W> {
         let (w, h) = self.world.size();
         let room = self.rules.trunk * self.s();
         self.trunks = Trunks::build(self.world.trees(), w, h, (LOOK + 1.0) * room);
+    }
+
+    /// Clear the trees under a building of `kind` at `at` (game units): a
+    /// wall's band of its width, any other its footprint
+    /// (`BuildRules::touch`), fine cells. The trunks are looked up again after.
+    pub(super) fn clear_trees_under(&mut self, kind: super::buildings::Kind, at: (f32, f32)) {
+        // Trees are in fine cells, the game's own units; a wall's width
+        // and a footprint in dish cells (`s` fine cells each).
+        let s = self.s();
+        let (to, reach) = match kind {
+            super::buildings::Kind::Wall { to } => (to, 0.5 * self.rules.wall_width * s),
+            _ => (at, self.rules.build.touch * s),
+        };
+        if self.world.clear_trees(at, to, reach) > 0 {
+            self.trunks = Trunks::default();
+        }
     }
 
     /// Whether soldiers walk round trunks here: trunks on and a tree.
