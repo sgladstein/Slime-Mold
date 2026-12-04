@@ -2538,6 +2538,40 @@ impl BigDish {
         out
     }
 
+    /// Clear the trees whose trunk stands within `reach` fine cells, plus
+    /// half its crown, of the segment a-b (a building put over them; the
+    /// owner 12-04 17:29Z: "building through trees should remove them"):
+    /// their site words lose all but the near bit (`tree_px` reads a
+    /// site's near bit for its neighbours' crowns). The cleared sites'
+    /// cells, for the GPU's copy.
+    pub fn clear_trees(&mut self, a: (f32, f32), b: (f32, f32), reach: f32) -> Vec<u32> {
+        let site = self.tree_site.max(1);
+        let sf = site as f32;
+        let mut out = Vec::new();
+        if self.tree.is_empty() {
+            return out;
+        }
+        let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+        let len2 = (dx * dx + dy * dy).max(1e-6);
+        for sy in (0..self.h).step_by(site) {
+            for sx in (0..self.w).step_by(site) {
+                let i = sy * self.w + sx;
+                let t = self.tree[i];
+                if t & 0xFF == 0 {
+                    continue;
+                }
+                let at = (sx as f32 + (((t >> 8) & 15) as f32 + 0.5) * sf / 16.0, sy as f32 + (((t >> 12) & 15) as f32 + 0.5) * sf / 16.0);
+                let k = (((at.0 - a.0) * dx + (at.1 - a.1) * dy) / len2).clamp(0.0, 1.0);
+                let d = (at.0 - a.0 - dx * k).hypot(at.1 - a.1 - dy * k);
+                if d < reach + 0.5 * (t & 0xFF) as f32 / 255.0 * sf {
+                    self.tree[i] = t & 0x8000_0000;
+                    out.push(i as u32);
+                }
+            }
+        }
+        out
+    }
+
     /// The trees still standing (`tree`'s burn byte under 255).
     pub fn trees_standing(&self) -> usize {
         self.tree.iter().filter(|&&t| t & 0xFF != 0 && (t >> 16) & 0xFF < 255).count()
