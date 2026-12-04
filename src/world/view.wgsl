@@ -4202,7 +4202,7 @@ const CAVE_TRAIL: vec3<f32> = vec3<f32>(0.55, 0.43, 0.25);
 const CAVE_ROCK: vec3<f32> = vec3<f32>(0.30, 0.32, 0.40);
 const CAVE_ROCK_LIT: f32 = 0.7;
 
-// A whole cell's sky word for `prep` (`tcell`'s second plane, `sky_idx`):
+// A whole cell's sky word for `prep` (`tcell`'s second plane, `sky_at`):
 // byte 0 rock's long shadow on it, byte 1 the crystals' light (caves; 0-2
 // as 0-255), byte 2 the slime trail's glow (caves), byte 3 the ground's
 // damp (the plants' moisture, 0-1). Worked out once a whole cell a frame:
@@ -4214,16 +4214,30 @@ fn sky_prep(ix: i32, iy: i32) -> u32 {
     var sh = 0.0;
     var gem = 0.0;
     var tr = 0.0;
-    if (P.flora != FLORA_CAVES) {
-        let own = byte(ter_pack(ix, iy), 1u) * 4.0;
+    // Hard terrain's own cell is drawn as its top and never shaded: its
+    // ray found nothing above it anyway (its own height 3, the rock's 3).
+    let own = byte(ter_pack(ix, iy), 1u) * 4.0;
+    if (P.flora != FLORA_CAVES && own == 0.0) {
         let ld = normalize(LIGHT.xy);
         let rise = planet_rise(P.flora);
-        for (var i = 1; i <= SKY_STEPS; i++) {
+        // Where a sample is marked far from hard terrain (`look::FAR`: none
+        // within 4 cells, a square), the next three samples, at most 2.55
+        // cells on, cannot meet any: skip them. Most of a planet is open,
+        // so a ray takes about 4 reads, not 16 (the 1070's first numbers,
+        // 12-04: prep +0.43 ms at 4K with every sample read).
+        var i = 1;
+        loop {
+            if (i > SKY_STEPS) { break; }
             let d = SKY_STEP * f32(i);
-            let th = byte(ter_pack(i32(floor(cx + ld.x * d)), i32(floor(cy + ld.y * d))), 1u) * 4.0;
-            sh = max(sh, clamp((th - own - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
+            let qx = i32(floor(cx + ld.x * d));
+            let qy = i32(floor(cy + ld.y * d));
+            let inside = qx >= 0 && qy >= 0 && qx < i32(P.ww) && qy < i32(P.wh);
+            if (inside && (ground[cidx(qx, qy)] & 128u) != 0u) { i += 4; continue; }
+            let th = byte(ter_pack(qx, qy), 1u) * 4.0;
+            sh = max(sh, clamp((th - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
+            i += 1;
         }
-    } else {
+    } else if (P.flora == FLORA_CAVES) {
         for (var k = 0u; k < P.n_gems; k++) {
             let g = gems[k];
             let r = max(g.z, 1.0) * 4.5;
@@ -4240,24 +4254,26 @@ fn sky_prep(ix: i32, iy: i32) -> u32 {
     let b = vec4<u32>(q * 255.0 + 0.5);
     return b.x | (b.y << 8u) | (b.z << 16u) | (b.w << 24u);
 }
-fn sky_idx(ix: i32, iy: i32) -> u32 {
-    return (P.rw / P.fine) * (P.rh / P.fine) + tidx(ix, iy);
-}
 // The sky word at a world point, bilinear over the whole cells' centres:
 // (long shadow, crystal light 0-2, trail glow, damp).
+// The rectangle's sizes are worked out once here, not in `tidx` for each
+// of the four reads (sixteen integer divisions a pixel; base +0.39 ms at
+// 4K on the 1070, 12-04, before this).
 fn sky_at(x: f32, y: f32) -> vec4<f32> {
-    let ux = x - 0.5; let uy = y - 0.5;
+    let w = i32(P.rw / P.fine);
+    let h = i32(P.rh / P.fine);
+    let plane = u32(w * h);
+    let ux = x - 0.5 - f32(P.ox); let uy = y - 0.5 - f32(P.oy);
     let ix = i32(floor(ux)); let iy = i32(floor(uy));
     let fx = ux - floor(ux); let fy = uy - floor(uy);
-    let a = unpack4(tcell[sky_idx(ix, iy)]);
-    let b = unpack4(tcell[sky_idx(ix + 1, iy)]);
-    let c = unpack4(tcell[sky_idx(ix, iy + 1)]);
-    let d = unpack4(tcell[sky_idx(ix + 1, iy + 1)]);
+    let x0 = u32(clamp(ix, 0, w - 1)); let x1 = u32(clamp(ix + 1, 0, w - 1));
+    let r0 = plane + u32(clamp(iy, 0, h - 1) * w); let r1 = plane + u32(clamp(iy + 1, 0, h - 1) * w);
+    let a = unpack4x8unorm(tcell[r0 + x0]);
+    let b = unpack4x8unorm(tcell[r0 + x1]);
+    let c = unpack4x8unorm(tcell[r1 + x0]);
+    let d = unpack4x8unorm(tcell[r1 + x1]);
     let s = mix(mix(a, b, fx), mix(c, d, fx), fy);
     return vec4<f32>(s.x, s.y * 2.0, s.z, s.w);
-}
-fn unpack4(v: u32) -> vec4<f32> {
-    return vec4<f32>(f32(v & 255u), f32((v >> 8u) & 255u), f32((v >> 16u) & 255u), f32(v >> 24u)) / 255.0;
 }
 // The caves' light at a point from its sky word, in units of full light.
 fn cave_light(s: vec4<f32>) -> vec3<f32> {
