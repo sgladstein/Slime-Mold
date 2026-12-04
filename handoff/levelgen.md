@@ -155,8 +155,23 @@ through `shaded` on NVIDIA). `View::set_plants`
   adds rock's rise spline and slope (`Ter::rv`, `rg`) for `terrain_top`'s light,
   beds by height (`ROCK_BED`), the slope capped at `ROCK_SLOPE`. Pinned by
   `crags_are_pinned`; shape by `rock_stands_at_many_heights_and_only_rock_has_a_rise`.
-  Next in the same thread: cliffs on open land (rock lines along big banks, with
-  ramps; the planet checks re-run).
+  Merged in #1180.
+- **Cliffs on open land (scarps), same ask** ([report](../Reports/planet-cliffs-2026-12-04/README.md)):
+  `levelgen::scarps` (own stream `STREAM_SCARPS`, per-biome `Scarp` dials: drop,
+  levels, cover, size, sheer, run, band; none on the fen and caves) runs in
+  `build_with` before `check`: plateaus from a slow noise (1 or 2 levels), each
+  edge sheer (a face of `G_ROCK`, flagged `SCARP_FACE` in `Map::scarp`) or a ramp
+  (`RAMP_SLOPE`), sheerness read at each cell's foot on the edge. Kept off roads,
+  doors, breaches, hedges, water and crystals (`keep_off`); the landing, bowls
+  and crystals stand level (`level` discs, nearest wins). A repair pass on the
+  4-cell grid opens a ramp wherever faces close off ground the landing walked
+  to before (it walks like `walkable`: any rock shuts a cell, narrowed by one,
+  the rim shut). `relief` adds the step at map cells and leaves faces out of
+  its rock; `crags` gives faces a lip rising to the rim. Test
+  `plateaus_stand_behind_sheer_faces_and_cut_nothing_off`; the planets re-pinned.
+  Next: real rock formations (the owner's 18:05Z note: today's rock "just looks
+  like you took the current rock and added depth"; ridgelines, spurs, broken
+  crests), mock-ups first.
 - **Next polish:** boulders as map things from the planet generator. Rock plates and scree as real cells
   are not built: the ridges' spine and the rise read as stone now; look
   again after his play.

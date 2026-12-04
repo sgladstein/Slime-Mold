@@ -40,6 +40,9 @@ pub const MAP_SCALE: f32 = 4.0;
 /// scale 2 (the game's) takes it as `look::ELEV_FULL`'s 64 fine cells,
 /// so the step's value is the same there (`Map::height_fine`).
 pub const HEIGHT_FULL: f32 = 128.0;
+/// `Map::scarp`'s mark on a scarp's face; the word's other 15 bits are
+/// the step (up to half of `HEIGHT_FULL`).
+pub const SCARP_FACE: u16 = 0x8000;
 
 /// The G byte's bits (the ground word's bits 8-15).
 pub const G_WET: u8 = 0x01;
@@ -160,6 +163,13 @@ pub struct Map {
     /// formation gets peaks, saddles and faces sheer or sloping), or
     /// empty: rock stands as the old 3-cell slab. Not saved, as `height`.
     pub crag: Vec<u16>,
+    /// The scarps' step in the land a map cell, in `height`'s units, with
+    /// `SCARP_FACE` set on the rock of a sheer face (`levelgen::scarps`;
+    /// the owner, 2026-12-04 16:03Z: "are there any cliffs/sharp drops
+    /// (where I assume the soliders cannot pass"), or empty: none. The
+    /// relief stands on it and the crags leave its faces alone; not saved,
+    /// as `height`.
+    pub scarp: Vec<u16>,
     pub items: Items,
 }
 
@@ -241,7 +251,7 @@ impl Items {
 impl Map {
     /// A blank map, plain ground and no items, `w` x `h` map cells.
     pub fn blank(w: usize, h: usize) -> Map {
-        Map { w, h, ground: vec![0; w * h], plants: Vec::new(), height: Vec::new(), crag: Vec::new(), items: Items::default() }
+        Map { w, h, ground: vec![0; w * h], plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), items: Items::default() }
     }
 
     /// The dish this map makes, in dish cells (`BigParams::dish`).
@@ -265,7 +275,7 @@ impl Map {
         }
         let text = std::fs::read_to_string(&txt).map_err(|e| format!("{}: {e}", txt.display()))?;
         let items = Items::parse(&text).map_err(|e| format!("{}: {e}", txt.display()))?;
-        Ok(Map { w, h, ground, plants, height: Vec::new(), crag: Vec::new(), items })
+        Ok(Map { w, h, ground, plants, height: Vec::new(), crag: Vec::new(), scarp: Vec::new(), items })
     }
 
     /// Writes `<dir>/<name>.png` (R 0, B the plants, A 255) and `<dir>/<name>.txt`.
@@ -457,7 +467,7 @@ impl Map {
         let k = MAP_SCALE;
         let crystals = (0..d.piles.len()).map(|p| Crystal { x: d.piles[p].0 * k, y: d.piles[p].1 * k, r: d.pile_rs[p] * k, charge: d.pile_fill[p] }).collect();
         let items = Items { crystals, moulds: d.homes.iter().map(|&(x, y)| (x * k, y * k)).collect(), landing: d.landing.map(|(x, y)| (x * k, y * k)), walls: Vec::new(), moisture: d.moisture_of, flora: d.flora_of, trees: Vec::new() };
-        Map { w, h, ground, plants, height, crag, items }
+        Map { w, h, ground, plants, height, crag, scarp: Vec::new(), items }
     }
 }
 
@@ -500,7 +510,7 @@ pub fn river(ford: bool, bridge: bool) -> Map {
         flora: None,
         trees: Vec::new(),
     };
-    Map { w: MAP_W, h: MAP_H, ground, items, plants: Vec::new(), height: Vec::new(), crag: Vec::new() }
+    Map { w: MAP_W, h: MAP_H, ground, items, plants: Vec::new(), height: Vec::new(), crag: Vec::new(), scarp: Vec::new() }
 }
 
 #[cfg(test)]
