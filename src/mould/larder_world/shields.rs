@@ -63,7 +63,9 @@ pub struct ShieldRules {
     /// Seconds it takes to swell to full once raised, and to fade once down.
     pub rise: f32,
     pub fade: f32,
-    /// Its look (the view's: 0 lattice, 1 film, 2 arc fence, 3 motes).
+    /// Its look (the view's: 0 lattice, 1 film, 2 arc fence, 3 motes);
+    /// Film by default (the owner's pick, 12-04 06:48Z: "change shield to
+    /// film"; Lattice until then).
     pub look: u8,
     /// Raise it on its own when the squad's soldiers are touched by this
     /// many walkers (0 never; the bots' and films' use, `shield_auto=`).
@@ -94,7 +96,7 @@ pub struct ShieldRules {
 
 impl Default for ShieldRules {
     fn default() -> Self {
-        ShieldRules { level: 0, up: 6.0, up_per: 2.0, pool: 6000.0, pool_per: 1.6, cool: 30.0, cool_per: 4.0, broke: 0.5, margin: 1.5, wide: 5.4, rise: 0.35, fade: 0.6, look: 0, auto: 0.0, at: 0.0, at_every: 0.0, pulse: 0, pulse_kill: 1.0, pulse_far: 3.0, push: 0, push_far: 3.0, fling: 2.0 }
+        ShieldRules { level: 0, up: 6.0, up_per: 2.0, pool: 6000.0, pool_per: 1.6, cool: 30.0, cool_per: 4.0, broke: 0.5, margin: 1.5, wide: 5.4, rise: 0.35, fade: 0.6, look: 1, auto: 0.0, at: 0.0, at_every: 0.0, pulse: 0, pulse_kill: 1.0, pulse_far: 3.0, push: 0, push_far: 3.0, fling: 2.0 }
     }
 }
 
@@ -453,6 +455,17 @@ impl<W: World> Game<W> {
             _ => Vec::new(),
         };
         self.world.set_shield(live, &head, &rows);
+        // `SHIELD_COUNT=1` (checking, 12-04): the walkers standing inside a
+        // held bubble each step, from the mould grid (a read back a step).
+        if live && std::env::var_os("SHIELD_COUNT").is_some() {
+            if let Some(g) = self.world.mould_grid(1) {
+                let held = |c: usize| map.cells[c] & 16 != 0;
+                let deep = |c: usize| held(c) && (map.cells[c] >> 8) & 255 > PLOW;
+                let n: u32 = (0..g.len().min(map.cells.len())).filter(|&c| held(c)).map(|c| g[c]).sum();
+                let d: u32 = (0..g.len().min(map.cells.len())).filter(|&c| deep(c)).map(|c| g[c]).sum();
+                eprintln!("shield: t {now:.2} inside {n} (past the band {d})");
+            }
+        }
         map.live = live;
         self.shield_map = map;
     }
