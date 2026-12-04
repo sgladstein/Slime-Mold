@@ -3,6 +3,23 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## The slime runs downhill (2026-12-04, the thread "Make slime run downhill")
+
+Scott's card (07:00Z): real height changes play. Built on the height field
+of #1171 (`BigDish::elev`), branch `claude/project-thread-n2uwna`: the
+engine's ground word carries the height in bits 16-31
+(`GROUND_ELEV_SHIFT`); `engine.wgsl` `downhill_at` gives the way down over
+2 fine cells either side (rock, walls and the dish's edge read level). A
+calm walker outside a mini-boss leans down it, x `downhill` (1) x the fall
+over its sensor's reach; every walker steps x 1 + `downhill_pace` (1.5) x
+the fall along its heading, 0.5 to 1.6 times, never past 1.5 cells. Both
+on (`gpu::DOWNHILL`, `DOWNHILL_PACE`), sent as 0 on a flat dish. Test
+`the_slime_runs_downhill`. Idle squad, on against off: the river valley
+(planet:4:1) 1.4 fine cells lower at 3:00 and 6% bigger; run 1796057740
+steps 2 and 6 lower by 0.9 and 0.7, sizes within 3%. Report
+`Reports/slime-downhill-2026-12-04/` (probe `raw/hill-probe.patch`,
+`LARDER_HILL=1`). Next, from his play: the two weights.
+
 ## Why the game got harder, and food from planet 3 (2026-12-04, the thread "Find why the game got harder")
 
 Scott's 12-04 playtest (build fd9d0ff) felt "way harder". Review: the main

@@ -92,8 +92,8 @@ pub const SPRING_FLOW: f32 = 0.12;
 /// planet 2 runs, 11-30; the Lab's census played 0.3 on every Sprawler).
 pub const SPRING_FED: f32 = 0.3;
 
-/// Bytes in `Params` (340 words).
-pub const PARAMS_BYTES: usize = 1360;
+/// Bytes in `Params` (344 words; 340 until the downhill row, 12-04).
+pub const PARAMS_BYTES: usize = 1376;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -101,9 +101,15 @@ pub const SHIELD_COUNTS: usize = 4 * SHIELD_SLOTS;
 pub const SHIELD_HEAD: usize = SHIELD_COUNTS + SHIELD_SLOTS;
 const _: () = assert!(SHIELD_SLOTS == crate::mould::larder_world::shields::SLOTS, "the engine's shield slots and the game's");
 /// The Params byte of the shields' word (`Engine::shield_word`), which
-/// `Engine::set_shield` writes on its own: the last row's third word.
-/// A row added after it moves it (`write_params` asserts the place).
-const SHIELD_WORD_AT: usize = PARAMS_BYTES - 8;
+/// `Engine::set_shield` writes on its own: the food springs' row's third
+/// word (`write_params` asserts the place).
+const SHIELD_WORD_AT: usize = 1352;
+/// **The slime runs downhill** (2026-12-04, the owner's card at 07:00Z:
+/// real height changes play): a calm walker's lean down the land
+/// (`Settings::downhill`) and every walker's pace by the slope along its
+/// heading (`Settings::downhill_pace`), engine.wgsl's `downhill_at`.
+pub const DOWNHILL: f32 = 1.0;
+pub const DOWNHILL_PACE: f32 = 1.5;
 /// Where the prey trail's two rows sit in `Params` (2026-11-28, the scent
 /// thread's experiment, the switch `prey`; Params grew from 1280 to 1328,
 /// after the hunt's row): its keep a fine step (0 off), its spread, its
@@ -265,6 +271,10 @@ pub const GROUND_SCENT_WALL: u32 = 0x400;
 pub const GROUND_ROCK: u32 = 0x800;
 pub const GROUND_SOIL: u32 = 0xF000;
 pub const GROUND_SOIL_SHIFT: u32 = 12;
+/// The ground word's bits 16-31: the land's height (`BigDish::elev`,
+/// 0-65535 for `look::ELEV_FULL` fine cells; 2026-12-04), which the slime
+/// runs down (engine.wgsl's `elev_at`).
+pub const GROUND_ELEV_SHIFT: u32 = 16;
 /// Rounds of `evict` a wall runs between checks, and at most: walkers that
 /// lost a free cell to another try the next nearest, until none finds one.
 /// (Four rounds in all left 24 of 178 covered walkers inside on the twin
@@ -746,6 +756,18 @@ pub struct Settings {
     /// the CPU dish's slime still crawls through and the twin test turns
     /// it off). Params word 929, the ground row's second.
     pub deep_wall: bool,
+    /// **The slime runs downhill** (`downhill=W`, `downhill_pace=P`,
+    /// 2026-12-04, the owner's card at 07:00Z, "Change play too": slower
+    /// uphill and farther sight for the squad, slime that runs downhill).
+    /// A calm walker leans down the land, x W x the fall over its sensor's
+    /// reach (fine cells, as the far smell's lean counts cells nearer), and
+    /// every walker's step is x 1 + P x the fall per cell along its
+    /// heading, from half to 1.6 times (engine.wgsl's `downhill_at`). On
+    /// by default (`DOWNHILL`, `DOWNHILL_PACE`); nothing on a flat map
+    /// (`BigDish::elev` empty: designed maps, the range box). GPU only (the
+    /// owner's card, 11-17 19:21Z: no CPU twin).
+    pub downhill: f32,
+    pub downhill_pace: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1170,6 +1192,8 @@ impl Settings {
             level_bite: 0.0,
             boss_flinch: 0.0,
             deep_wall: true,
+            downhill: DOWNHILL,
+            downhill_pace: DOWNHILL_PACE,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1555,6 +1579,10 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         // Deep water as a wall to the slime (`deep_wall=0` off; on by
         // default, 2026-11-20).
         "deep_wall" => s.deep_wall = int()? != 0,
+        // The slime runs downhill (2026-12-04; `Settings::downhill`): the
+        // calm lean down the land and the pace by the slope (0 off).
+        "downhill" => s.downhill = f()?.max(0.0),
+        "downhill_pace" => s.downhill_pace = f()?.max(0.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
         "solid_walls" => s.solid_walls = int()? != 0,
@@ -3103,6 +3131,12 @@ impl Engine {
         // Where the shields' block starts, words (`shield_at`), and a spare.
         assert_eq!(b.len(), SHIELD_WORD_AT, "Params' shield word moved: set_shield writes it at SHIELD_WORD_AT");
         b.extend(u32_bytes(&[self.shield_word(), 0]));
+        // The slime runs downhill (`downhill`, `downhill_pace`), only on a
+        // dish with height, and two spare words.
+        let hilly = !self.dish.elev.is_empty();
+        let hill = |v: f32| if hilly { v } else { 0.0 };
+        b.extend(f32_bytes(&[hill(s.downhill), hill(s.downhill_pace)]));
+        b.extend(u32_bytes(&[0, 0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
@@ -4886,6 +4920,11 @@ pub fn world_data(d: &BigDish) -> WorldData {
                 if on(&d.scent_wall, i) {
                     g |= GROUND_SCENT_WALL;
                 }
+            }
+            // The land's height (`BigDish::elev`, 12-04) in the high half,
+            // for the slime's way downhill (`GROUND_ELEV_SHIFT`).
+            if d.elev.len() == cells {
+                g |= (d.elev[i] as u32) << GROUND_ELEV_SHIFT;
             }
             g
         })

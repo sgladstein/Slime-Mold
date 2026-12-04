@@ -304,6 +304,11 @@ struct Params {
     // where the squads' energy shields start (`Engine::shield_at` / 4, 0
     // none; `shield_w`), and a spare word.
     food_spring: f32, spring_bank: f32, shield_at: u32, fs_pad2: f32,
+    // **The slime runs downhill** (2026-12-04, the owner's card at 07:00Z
+    // on the planets' real height; `downhill`): a calm walker's lean down
+    // the land (0 off, and 0 on a flat map), a walker's pace by the slope
+    // along its heading, and two spare words.
+    downhill: f32, downhill_pace: f32, dh_pad0: u32, dh_pad1: u32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -1048,6 +1053,42 @@ const SOIL_DEEP: u32 = 4u;
 fn soil(i: u32) -> u32 {
     if (!world(SOIL)) { return 0u; }
     return (ground[i] >> 12u) & 15u;
+}
+// **The land's height** (2026-12-04, the planets' real height, PR #1171;
+// the ground word's bits 16-31, `BigDish::elev`): 65535 for `ELEV_FULL`
+// fine cells, 0 everywhere on a flat or designed map (mod.rs
+// `world_data`).
+const ELEV_FULL: f32 = 64.0;
+fn elev_at(i: u32) -> f32 { return f32(ground[i] >> 16u) * (ELEV_FULL / 65535.0); }
+// The fine cells either side `downhill_at` reads the height over: two
+// smooth the generator's terraces (a bank a cell or two wide) into one
+// slope, as a walker's few-cell sensors would feel it.
+const DOWN_REACH: f32 = 2.0;
+// A walker's pace by the slope (`downhill_pace`): never under half its
+// step uphill nor over 1.6 times it down (and never over 1.5 cells, the
+// crust's cap, so a step skips no thin rock).
+const DOWN_SLOW: f32 = 0.5;
+const DOWN_FAST: f32 = 1.6;
+// **The way down** where a walker stands (`downhill`, 2026-12-04, the
+// owner's card at 07:00Z: real height changes play, the slime runs
+// downhill): the land's fall per fine cell along x and y, from its height
+// `DOWN_REACH` cells either side. A side off the dish, in rock or behind a
+// wall reads as the walker's own cell, so a cliff the walker cannot enter
+// neither pushes nor pulls it (rock's spine stands above the land round
+// it); deep water lies low and is open, so the slime runs down to a
+// river's bank and stops there (`deep_shut`).
+fn downhill_at(x: f32, y: f32, here: u32) -> vec2<f32> {
+    let e0 = elev_at(here);
+    let xp = elev_or(cell(x + DOWN_REACH, y), e0);
+    let xm = elev_or(cell(x - DOWN_REACH, y), e0);
+    let yp = elev_or(cell(x, y + DOWN_REACH), e0);
+    let ym = elev_or(cell(x, y - DOWN_REACH), e0);
+    return vec2<f32>(xm - xp, ym - yp) / (2.0 * DOWN_REACH);
+}
+// Cell `j`'s height, or `e0` off the dish and where no walker goes.
+fn elev_or(j: u32, e0: f32) -> f32 {
+    if (j == NONE || agar[j] == 0u) { return e0; }
+    return elev_at(j);
 }
 // **Deep water is a wall to the slime** (`deep_wall`, 2026-11-20, the
 // owner: "Deep water shouldn't be traversable by player or slime"; until
@@ -2063,6 +2104,10 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         beat = heart_beat(wk.x, wk.y, t);
         st *= 1.0 + HEART_HASTE * max(beat.z, 0.0);
     }
+    // The way down the land here (`downhill_at`), for the lean and the
+    // pace below; none on a flat map (both weights 0).
+    var down = vec2<f32>(0.0, 0.0);
+    if (P.downhill > 0.0 || P.downhill_pace > 0.0) { down = downhill_at(wk.x, wk.y, here); }
     var f: f32; var fl: f32; var fr: f32;
     var out = false;
     var sdir = vec2<f32>(0.0, 0.0);
@@ -2302,6 +2347,18 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             if (fl > -1.0e5) { fl += w * (cos(h - sa) * sgrad.x + sin(h - sa) * sgrad.y); }
             if (fr > -1.0e5) { fr += w * (cos(h + sa) * sgrad.x + sin(h + sa) * sgrad.y); }
         }
+        // **The slime runs downhill** (`downhill`, 2026-12-04, the owner's
+        // card at 07:00Z): a calm walker leans down the land, x `downhill`
+        // x the fall a sensor's reach ahead (fine cells, as the far smell's
+        // and the lure's leans count cells nearer), so the body pours into
+        // valleys and pools on a river's banks, and climbs a hill only up
+        // a strong trail or scent. A mini-boss's member follows its body.
+        if (lb == 0u && P.downhill > 0.0 && (down.x != 0.0 || down.y != 0.0)) {
+            let w = P.downhill * so;
+            if (f > -1.0e5) { f += w * (cos(h) * down.x + sin(h) * down.y); }
+            if (fl > -1.0e5) { fl += w * (cos(h - sa) * down.x + sin(h - sa) * down.y); }
+            if (fr > -1.0e5) { fr += w * (cos(h + sa) * down.x + sin(h + sa) * down.y); }
+        }
         // **The wave** (2026-11-20; `wave_dist`): a calm walker inside the
         // wave's field leans down it, x `wave`, as the lure's. Calm only,
         // as the lure: a walker already charging keeps its charge.
@@ -2358,6 +2415,15 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     // was lost in the blocked walkers' random new headings.
     if (P.stream_lanes > 2.5 && (sdir.x != 0.0 || sdir.y != 0.0)) {
         h = atan2(sdir.y, sdir.x) + (unit(keyed(P.s_turn, t, k ^ 0x5EA3u)) - 0.5) * ra;
+    }
+    // **Downhill is quick, uphill slow** (`downhill_pace`, 2026-12-04):
+    // every walker's step, calm or charging, x 1 + `downhill_pace` x the
+    // land's fall per cell along its heading, between `DOWN_SLOW` and
+    // `DOWN_FAST`, so a raid pours down a slope and toils up one, and a
+    // squad on a hill sees the slime come slowly.
+    if (P.downhill_pace > 0.0 && (down.x != 0.0 || down.y != 0.0)) {
+        let fall = cos(h) * down.x + sin(h) * down.y;
+        st = min(st * clamp(1.0 + P.downhill_pace * fall, DOWN_SLOW, DOWN_FAST), max(st, 1.5));
     }
     // A shield's outer band pushes its walker out (`SH_PLOW`), the way out
     // the CPU wrote for the cell: it is put down just past the skin, there
