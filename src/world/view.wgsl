@@ -3479,9 +3479,7 @@ fn mat_at(x: f32, y: f32) -> Mat {
     let c = mat_of(pc); let d = mat_of(pd);
     // The planet's light here (`sky_tile`), from the same four reads.
     under_sky = 0u;
-    if (P.sky != 0u) {
-        under_sky = pack4x8unorm(mix(mix(unpack4x8unorm(pa.w), unpack4x8unorm(pb.w), tx), mix(unpack4x8unorm(pc.w), unpack4x8unorm(pd.w), tx), ty));
-    }
+    if (P.sky != 0u) { under_sky = sky_pair(pa.w, pb.w, pc.w, pd.w, tx, ty); }
     var m: Mat;
     m.albedo = mix(mix(a.albedo, b.albedo, tx), mix(c.albedo, d.albedo, tx), ty);
     m.glow = mix(mix(a.glow, b.glow, tx), mix(c.glow, d.glow, tx), ty);
@@ -3497,8 +3495,9 @@ fn mat_at(x: f32, y: f32) -> Mat {
 
 // The wide walker count under the last `shaded` point, for the specks' light.
 var<private> under_body: f32;
-// The planet's light (`sky_tile`'s word) at the last `mat_at` point, for
-// `shaded` and `terrain_over`: packed, one register through `shaded`.
+// The planet's light (`sky_pair` of `sky_tile`'s words) at the last
+// `mat_at` point, for `shaded` and `terrain_over`: packed, one register
+// through `shaded`.
 var<private> under_sky: u32;
 // A mini-boss's share of the material there (`shaded`'s `m.lump`), for the
 // Sprawler's dashes (`DASH_OFF_BOSS`).
@@ -4149,9 +4148,10 @@ fn bite_share(x: f32, y: f32) -> f32 {
 // colour, a sky colour that fills the shadows, and a sun height that sets
 // how far rock's long shadow reaches; the caves have no sun at all and are
 // lit only by what gives light there (`cave_light`). The colours are
-// divided by their luma where they are used, so a planet's light changes
-// the hue and never the value order (rule 2: a first cut lifted the
-// barrens' ground above its rock).
+// divided by their luma (written so here), so a planet's light changes the
+// hue and never the value order (rule 2: a first cut lifted the barrens'
+// ground above its rock). They were divided where they were used, per
+// pixel; written divided here, `shaded` does none of that work (12-04).
 const LUMA: vec3<f32> = vec3<f32>(0.299, 0.587, 0.114);
 const FLORA_CAVES: u32 = 6u;
 fn planet_sun(fl: u32) -> vec3<f32> {
@@ -4161,24 +4161,32 @@ fn planet_sun(fl: u32) -> vec3<f32> {
     // magenta light (no sun in the caves). The barrens' and the valley's
     // suns are softer than the review's mock-up (1.31, 1.03, 0.69 and
     // 1.28, 1.00, 0.72): the look review of #1158 found the orange sun
-    // pulled the barrens' hardpan toward the slime's own hue.
-    if (fl == 0u) { return vec3<f32>(1.140, 1.028, 0.804); }
-    if (fl == 1u) { return vec3<f32>(1.200, 1.020, 0.800); }
-    if (fl == 2u) { return vec3<f32>(0.972, 1.070, 0.916); }
-    if (fl == 3u) { return vec3<f32>(1.200, 1.000, 0.800); }
-    if (fl == 4u) { return vec3<f32>(0.944, 1.140, 0.804); }
-    if (fl == 5u) { return vec3<f32>(1.000, 1.056, 1.168); }
-    if (fl == 7u) { return vec3<f32>(1.224, 0.860, 1.084); }
+    // pulled the barrens' hardpan toward the slime's own hue. Before their
+    // luma: meadow (1.140, 1.028, 0.804), barrens (1.200, 1.020, 0.800),
+    // fen (0.972, 1.070, 0.916), valley (1.200, 1.000, 0.800), jungle
+    // (0.944, 1.140, 0.804), highlands (1.000, 1.056, 1.168), core world
+    // (1.224, 0.860, 1.084).
+    if (fl == 0u) { return vec3<f32>(1.100, 0.992, 0.776); }
+    if (fl == 1u) { return vec3<f32>(1.144, 0.973, 0.763); }
+    if (fl == 2u) { return vec3<f32>(0.950, 1.046, 0.895); }
+    if (fl == 3u) { return vec3<f32>(1.157, 0.964, 0.771); }
+    if (fl == 4u) { return vec3<f32>(0.905, 1.093, 0.771); }
+    if (fl == 5u) { return vec3<f32>(0.951, 1.004, 1.110); }
+    if (fl == 7u) { return vec3<f32>(1.231, 0.865, 1.090); }
     return vec3<f32>(1.0);
 }
 fn planet_sky(fl: u32) -> vec3<f32> {
-    if (fl == 0u) { return vec3<f32>(0.580, 0.748, 1.140); }
-    if (fl == 1u) { return vec3<f32>(0.790, 0.608, 0.930); }
-    if (fl == 2u) { return vec3<f32>(0.692, 0.888, 0.888); }
-    if (fl == 3u) { return vec3<f32>(0.468, 0.664, 1.210); }
-    if (fl == 4u) { return vec3<f32>(0.524, 0.860, 0.720); }
-    if (fl == 5u) { return vec3<f32>(0.580, 0.720, 1.252); }
-    if (fl == 7u) { return vec3<f32>(0.468, 0.440, 1.140); }
+    // Before their luma: meadow (0.580, 0.748, 1.140), barrens (0.790,
+    // 0.608, 0.930), fen (0.692, 0.888, 0.888), valley (0.468, 0.664,
+    // 1.210), jungle (0.524, 0.860, 0.720), highlands (0.580, 0.720,
+    // 1.252), core world (0.468, 0.440, 1.140).
+    if (fl == 0u) { return vec3<f32>(0.781, 1.007, 1.535); }
+    if (fl == 1u) { return vec3<f32>(1.130, 0.870, 1.330); }
+    if (fl == 2u) { return vec3<f32>(0.834, 1.071, 1.071); }
+    if (fl == 3u) { return vec3<f32>(0.701, 0.995, 1.812); }
+    if (fl == 4u) { return vec3<f32>(0.705, 1.157, 0.968); }
+    if (fl == 5u) { return vec3<f32>(0.785, 0.975, 1.695); }
+    if (fl == 7u) { return vec3<f32>(0.886, 0.833, 2.158); }
     return vec3<f32>(1.0);
 }
 // How low the sun stands: the height a shadow's ray climbs a cell toward
@@ -4362,32 +4370,40 @@ fn sky_tile(gid: vec3<u32>, wid: vec3<u32>, li: u32) -> u32 {
     workgroupBarrier();
     return w;
 }
-// The sky word `under_sky` as (long shadow, crystal light 0-2, trail glow,
-// damp).
-fn sky_of(w: u32) -> vec4<f32> {
-    let s = unpack4x8unorm(w);
-    return vec4<f32>(s.x, s.y * 2.0, s.z, s.w);
+// The two bytes of the sky word a pixel uses, bilinear over the four fine
+// cells round it, packed: rock's long shadow and the ground's damp under a
+// sun, the crystals' light and the trail's glow in the caves (which have
+// no sun and no damp drawn). The first cut blended all four bytes, packed
+// them and unpacked them again in `shaded`: with the light's colours
+// divided by their luma per pixel, the light cost the 1070's `base` pass
+// 0.43 to 0.46 ms at 4K on every planet (Engine, 12-04).
+fn sky_pair(pa: u32, pb: u32, pc: u32, pd: u32, tx: f32, ty: f32) -> u32 {
+    let caves = P.flora == FLORA_CAVES;
+    let s0 = select(0u, 8u, caves);
+    let s1 = select(24u, 16u, caves);
+    let a = vec2<f32>(f32(extractBits(pa, s0, 8u)), f32(extractBits(pa, s1, 8u)));
+    let b = vec2<f32>(f32(extractBits(pb, s0, 8u)), f32(extractBits(pb, s1, 8u)));
+    let c = vec2<f32>(f32(extractBits(pc, s0, 8u)), f32(extractBits(pc, s1, 8u)));
+    let d = vec2<f32>(f32(extractBits(pd, s0, 8u)), f32(extractBits(pd, s1, 8u)));
+    return pack2x16unorm(mix(mix(a, b, tx), mix(c, d, tx), ty) * (1.0 / 255.0));
 }
-// The sky word at a world point, bilinear over the fine cells (`mat_at`
-// does the same with the material's own reads).
+// `sky_pair`'s word at a world point (`mat_at` makes it with the
+// material's own reads).
 fn sky_at(x: f32, y: f32) -> u32 {
     let f = fpos(x, y);
     let ix = i32(floor(f.x)); let iy = i32(floor(f.y));
-    let tx = f.x - floor(f.x); let ty = f.y - floor(f.y);
-    let a = unpack4x8unorm(mcell[ridx(ix, iy)].w);
-    let b = unpack4x8unorm(mcell[ridx(ix + 1, iy)].w);
-    let c = unpack4x8unorm(mcell[ridx(ix, iy + 1)].w);
-    let d = unpack4x8unorm(mcell[ridx(ix + 1, iy + 1)].w);
-    return pack4x8unorm(mix(mix(a, b, tx), mix(c, d, tx), ty));
+    return sky_pair(mcell[ridx(ix, iy)].w, mcell[ridx(ix + 1, iy)].w, mcell[ridx(ix, iy + 1)].w, mcell[ridx(ix + 1, iy + 1)].w, f.x - floor(f.x), f.y - floor(f.y));
 }
-// The caves' light at a point from its sky word, in units of full light.
-fn cave_light(s: vec4<f32>) -> vec3<f32> {
-    return CAVE_GEM * s.y + CAVE_TRAIL * s.z;
+// The caves' light from `sky_pair`'s word there, in units of full light
+// (the crystals' byte holds 0-2 as 0-255).
+fn cave_light(w: u32) -> vec3<f32> {
+    let s = unpack2x16unorm(w);
+    return CAVE_GEM * (2.0 * s.x) + CAVE_TRAIL * s.y;
 }
 // Rock's top in the caves: dark, lit by the crystals and the slime near it
-// (`w` the sky word there).
+// (`w` `sky_pair`'s word there).
 fn cave_rock(top: vec3<f32>, w: u32) -> vec3<f32> {
-    return top * (CAVE_ROCK + CAVE_ROCK_LIT * cave_light(sky_of(w)));
+    return top * (CAVE_ROCK + CAVE_ROCK_LIT * cave_light(w));
 }
 fn caves_lit() -> bool { return P.sky != 0u && P.flora == FLORA_CAVES; }
 
@@ -4673,30 +4689,37 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     // hue is taken out (60% to the look review of #1158, which found the
     // barrens' slime pulled toward its ground), so each slime keeps its
     // own colour and only the light's strength falls on it.
+    // Under a sun `under_sky` holds rock's long shadow and the damp; in
+    // the caves the crystals' and the trail's light (`sky_pair`).
     let sky_on = P.sky != 0u;
-    var sky = vec4<f32>(0.0);
-    if (sky_on) { sky = sky_of(under_sky); }
-    if (sky_on && P.plant_at != 0u && P.flora != FLORA_CAVES) {
-        let damp = smoothstep(0.05, 0.75, sky.w);
-        m.albedo = mix(m.albedo, m.albedo * mix(vec3<f32>(1.12, 1.08, 1.0), vec3<f32>(0.80, 0.86, 0.84), damp), gv);
+    let caves = sky_on && P.flora == FLORA_CAVES;
+    var ls = 0.0;
+    if (sky_on && !caves) {
+        let sp = unpack2x16unorm(under_sky);
+        ls = sp.x;
+        if (P.plant_at != 0u) {
+            let damp = smoothstep(0.05, 0.75, sp.y);
+            m.albedo = mix(m.albedo, m.albedo * mix(vec3<f32>(1.12, 1.08, 1.0), vec3<f32>(0.80, 0.86, 0.84), damp), gv);
+        }
     }
-    let ls = sky.x;
     let lit_amt = max(shade, thin_floor) * (1.0 - SKY_SHADE * ls) * (1.0 - gem_shade);
     var grade = vec3<f32>(1.0);
     if (sky_on) {
-        let sun_n = planet_sun(P.flora) / dot(planet_sun(P.flora), LUMA);
-        let sky_n = planet_sky(P.flora) / dot(planet_sky(P.flora), LUMA);
-        grade = mix(sky_n * 0.85, sun_n, clamp(lit_amt / 1.1, 0.0, 1.0));
-        grade = mix(grade, vec3<f32>(dot(grade, LUMA)), goo);
+        // The sun's and the sky's colours have luma 1, so the grade's
+        // luma is the mix of 0.85 and 1: the hue goes from the slime
+        // without a dot product.
+        let t = clamp(lit_amt / 1.1, 0.0, 1.0);
+        grade = mix(planet_sky(P.flora) * 0.85, planet_sun(P.flora), t);
+        grade = mix(grade, vec3<f32>(0.85 + 0.15 * t), goo);
     }
     let lit_c = m.albedo * lit_amt * grade + vec3<f32>(255.0, 250.0, 236.0) * spec * (1.0 - gem_shade) * (1.0 - 0.6 * ls);
     var c = lit_c + m.glow;
-    if (sky_on && P.flora == FLORA_CAVES) {
+    if (caves) {
         // The caves have no sun: only what gives light lights them. The
         // slime itself stays lit (it is what the player reads), the ground
         // and the crystals' faces by the crystals' charge and the trail.
         let self_lit = smoothstep(0.004, 0.08, th_here);
-        let cl = cave_light(sky);
+        let cl = cave_light(under_sky);
         c = mix(lit_c * (CAVE_AMB + cl), lit_c * (0.75 + 0.25 * cl), self_lit) + m.glow;
     }
     // The fire's body, at this pixel (`flame_body` of the B-spline heat):
