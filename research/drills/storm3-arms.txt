@@ -1,9 +1,10 @@
 # storm3 (the bot thread, 12-04): the run plan with storm first
 # (stormfirst=1,clock=300, from storm2's f300 arm) against it without, on
-# steps 5-6 with seeds 4-6 held out and a 900 s cap, since several Fair
+# storm2's cells (steps 5-6, seeds 1-6) with a 900 s cap, since several Fair
 # origins in storm2 fell after 500 s and the 600 s cap hid those games'
 # ends (scripts/pc-curve.ps1 -ArmFile; research/drills/curve_tune.py
 # ROWS FILE 5-6). Deciding measure: planets won, paired cells, sign test;
-# then the slime left on Fair.
+# then the slime left on Fair. Result (ebad46ab, curve-ebad46ab-storm3.txt):
+# won 14 to nostorm's 17, wiped 11 to 7; storm-first off again.
 # base stormfirst=1,clock=300
 nostorm stormfirst=0,clock=480

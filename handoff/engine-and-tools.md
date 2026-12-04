@@ -516,8 +516,8 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   and four origins fell at 567-592 s, just after `clock=480`'s storm.
   So `research/drills/storm1-arms.txt` (clock 300/360, army 40/60,
   storm 0.8) plays next on steps 5-6, after macro2 (macro1's sets there).
-- **Storm first** (12-04, `Plan::stormfirst`, `stormarmy`; on in the
-  run plan as `stormfirst=1,clock=300` since storm2, below). macro2 (6aa53217, macro1's 26 sets on
+- **Storm first** (12-04, `Plan::stormfirst`, `stormarmy`; off in the
+  run plan: on for an hour after storm2, off after storm3, below). macro2 (6aa53217, macro1's 26 sets on
   steps 5-6, 432 games): no dial level 2 se past the plan; all 73 wins on
   four Safe cells, and on Fair and Hard the origin stood at its most in
   every game. Why: the storm's triggers (`storm`, `army`, `clock`) only
@@ -530,16 +530,25 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   `storming` holds, `think::decide` picks Attack ("storm the origin") and
   the hunt skips starve, push and more for the siege. Arms:
   `research/drills/storm2-arms.txt`.
-  storm2 (a139263e, curve-a139263e-storm2.txt, steps 5-6, seeds 1-3, 32
-  cells): every storm-first arm won 13-14 to main's 12 and cut the slime
-  more (+0.10 to +0.15 of its landing); on Fair the slime left at 600 s
-  was 0.19-0.23 against 0.52 (less in 7-8 cells, more in 0-1); Hard
-  (every squad dies before a storm) and Safe unchanged. No dial past
-  stormfirst stood 2 se clear (clock=300 +15 s life, stormarmy=25 -20 s).
-  f300 (`stormfirst=1,clock=300`, won 14, Fair 5 to 3) went into the run
-  plan. Several Fair origins fell after 500 s, so the cap hides wins:
-  storm3 (`research/drills/storm3-arms.txt`, `nostorm` against the new
-  plan, seeds 1-6, `-Secs 900`) checks it with held-out seeds.
+  storm2 (a139263e, curve-a139263e-storm2.txt, steps 5-6, seeds 1-6, 32
+  cells, 600 s): every storm-first arm won 13-14 to main's 12 and cut the
+  slime more (+0.10 to +0.15 of its landing); on Fair the slime left was
+  0.19-0.23 against 0.52; Hard (every squad dies before a storm) and Safe
+  unchanged. f300 (`stormfirst=1,clock=300`) went into the run plan
+  (#1191). storm3 (ebad46ab, curve-ebad46ab-storm3.txt, the same cells at
+  900 s, `nostorm` the old plan): won 14 to nostorm's 17 (0 cells won by
+  storm-first alone, 3 by nostorm alone), wiped 11 to 7, nostorm lived
+  longer in 16 cells and shorter in 8. Given 900 s, the old plan's 8:00
+  storm breaks the same Fair origins, so storm2's gain was the earlier
+  clock seen through a 600 s cap. Off again.
+  **The paired games part early.** In storm2 and storm3, 17 of 32 pairs
+  first differ at 60-210 s with 8-23 soldiers, when stormfirst cannot act
+  (it needs 40 alive, or 5:00 with 40); the same pairs part at the same
+  mark in both runs. storm1 (fd9d0ffa) played whole Fair games alike to
+  the second. So either the 1070 no longer repeats a game (a race back
+  since #1142) or something reads the plan before the storm; storm4's
+  `same` arm (`stormarmy=40`, the default) tells them apart. Until then a
+  paired count on the 1070 is closer to two samples than to one pair.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
