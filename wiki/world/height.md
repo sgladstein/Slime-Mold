@@ -8,13 +8,13 @@ sources:
   - Reports/planet-review-2026-12-03/README.md
 code:
   - BigDish::elev
+  - Game::climb
+  - Game::high_reach
+  - HillRules
   - Map::height
   - Map::height_fine
   - levelgen::relief
   - look::land_bits
-  - HillRules
-  - Game::climb
-  - Game::high_reach
 ---
 
 # Height (the planets' relief)
