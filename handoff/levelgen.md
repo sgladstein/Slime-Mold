@@ -118,7 +118,12 @@ through `shaded` on NVIDIA). `View::set_plants`
   shadow is the same clumps at most 0.85 r off and never on a crown,
   crowns are laid over the slime (`SLIME_UNDER_CROWN`), and a building
   placed over trees clears them (`Game::clear_trees_under`,
-  `World::clear_trees`, `Engine::put_tree_words`).
+  `World::clear_trees`, `Engine::put_tree_words`). Then (his 18:55Z
+  note) each biome its kinds: forms 8-12 (birch, palm, bush, cypress,
+  caps), the form 4 bits of the tree word and the variant 3, picked in
+  patches by `Grove::of`'s `kinds` and a slow noise; crown polish in
+  `tree_one` (clump shades, creases, a grove's green, `tree_frond`,
+  `cap_spots`). Open: the 1070 cost of the kinds is untimed.
   [Report](../Reports/trees-natural-2026-12-04/README.md).
 - **Real height, 12-04** (his card at 07:00Z: height changes play, not
   looks only; [report and page](../Reports/planet-height-2026-12-04/README.md)).
