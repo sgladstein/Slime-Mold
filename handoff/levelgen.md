@@ -56,7 +56,10 @@ history with links to every report.
   the caves through `cave_rock`. The first build cost the 1070 0.8 to 1.2 ms
   a frame at 4K; the workgroup layout +0.60 to 0.70 ms (base 0.43-0.46, prep
   0.17-0.26); then `sky_pair` (two bytes a pixel, colours stored divided by
-  their luma), timed by Engine against its merge-base (#1158). `View::set_plants`
+  their luma), merged in #1158: +0.55 ms a frame on 1:11 as merged (base
++0.41, prep +0.18), the same as before the cut, so where base's 0.4 ms
+goes is still open (not ALU count, by RADV's stats; maybe registers held
+through `shaded` on NVIDIA). `View::set_plants`
   turns it on (`sky`, the uniform's last row since the shields took its
   word), so the view's own tests keep the old white sun. Static stats with
   no GPU: `scripts/shader-stats/`.
@@ -66,7 +69,8 @@ history with links to every report.
   cells on the outer two, into `mcell.z` bits 16-23; `soil_detail`'s water
   reads it bilinear (`water_depth_at`), bed at the bank to the deep colour,
   the planet's sky in swells and wind ripples (static: a moving current
-  would bend "nothing drawn only"). `deep_depth` is gone; `deep_at` stays for
+  would bend "nothing drawn only"). 1070, 4K: base +0.01 to +0.24 ms,
+  prep +0.03 to +0.07 (#1162). `deep_depth` is gone; `deep_at` stays for
   bridges. Before and after in the report's `built-water/`.
 - **Next polish, by his card:** rock as stone plates with relief and scree
   (rock pixels only, `raw/planet-polish-mock-view.patch`), then trees and

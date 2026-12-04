@@ -100,8 +100,12 @@ a flat 20 to 20 at the bank and 11-14 in the middle; ground stays 40-60.
 gone. Before and after, the same game each side, in `built-water/` (stills
 at zoom 6 and 12, `raw/film_water_stills.sh`, `raw/water_pairs.py`; clips
 of the river at zoom 6 and 12 and the fen at 6, `raw/film_water_clips.sh`,
-`raw/water_clips.py`). Its 1070 cost is measured by Engine before it is
-queued.
+`raw/water_clips.py`). On the 1070 at 4K (Engine, 12-04, detail 50, idle
+squad, medians of 3, identical games; d611ad2 against 43f78c1): base +0.01
+to +0.24 ms, prep +0.03 to +0.07 ms on 1:11, 1:12, the cave 11:10 and the
+valley 4:1 (base itself varies 1.2 to 1.8 ms within a build, so the
+largest is near the noise; the valley's river may not have been on
+screen).
 
 ## Built: each planet its own light (2026-12-03, while the pick was open)
 
@@ -136,7 +140,12 @@ landing card goes, so the clips use the idle squad from 12 s. The
 rewrite cost the 1070 +0.60 to 0.70 ms at 4K (base 0.43-0.46, prep
 0.17-0.26); `sky_pair` then cut each pixel's share (two bytes, colours
 stored divided by their luma; same pictures, mean difference under 0.13 of
-a level on all 8 planets), timed by Engine against its merge-base.
+a level on all 8 planets). As merged (43f78c1 against c489bd4) the light
+cost +0.55 ms a frame on 1:11 (base +0.41, prep +0.18; the other two
+planets' rounds too noisy to use), the same as before the cut: on the
+1070 the cut changed nothing measurable, though RADV's static count fell
+(base VALU +265 to +195 over main, 128 VGPRs throughout). Where base's
+0.4 ms goes is still open.
 
 ## Ideas
 
