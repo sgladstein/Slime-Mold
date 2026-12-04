@@ -32,7 +32,7 @@ figcaption b{color:var(--acc);font-weight:600}
 </style>
 
 <div class="band"><div class="wrap">
-  <h1>Rivers now run downstream</h1>
+  <h1>Rivers run, wakes spread</h1>
   <p class="lede">The river's surface is carried along its course, every frame: swells, wind ripples, short sun glints on the crests and a broken foam line at the bank. Ponds and pools stay still under a slow wind. Same game each side, idle squad, filmed on the software renderer.</p>
 
   <section class="take">
@@ -63,12 +63,30 @@ figcaption b{color:var(--acc);font-weight:600}
   </section>
 
   <section class="take">
+    <h2>Wakes: a squad wading the river, zoom 6</h2>
+    <p>Soldiers in water press it down where they stand and their legs bob it, so they send rings out and leave them behind as they walk. The slime's body pushes the water the same way. The rings come from a small wave simulation on the water, not a painted effect.</p>
+    <div class="pair">
+      <figure><video src="wakeoff-z6.mp4" autoplay loop muted playsinline></video><figcaption>Ripples not drawn</figcaption></figure>
+      <figure><video src="wake-z6.mp4" autoplay loop muted playsinline></video><figcaption><b>Wakes</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="take">
+    <h2>Wakes, zoom 12</h2>
+    <p>The rings run out to the banks and fade in about a second.</p>
+    <div class="pair">
+      <figure><video src="wakeoff-z12.mp4" autoplay loop muted playsinline></video><figcaption>Ripples not drawn</figcaption></figure>
+      <figure><video src="wake-z12.mp4" autoplay loop muted playsinline></video><figcaption><b>Wakes</b></figcaption></figure>
+    </div>
+  </section>
+
+  <section class="take">
     <h2>How it works</h2>
     <div class="notes">
       <div><h3>The current comes from the map</h3><p>When a planet loads, each water cell looks at the water in a box about 110 cells across. A long thin band is a river and runs along its length; a round patch is a pond and stays still. Narrow necks run faster. This takes a fraction of a second, once.</p></div>
       <div><h3>The surface is drawn</h3><p>The current is drawn, not simulated, so it bends the "no drawn-only effects" rule at your ask. Two copies of the ripple pattern slide along the current and fade in turn, so the picture never stretches where the river bends.</p></div>
       <div><h3>It glides between steps</h3><p>The game steps 15 times a second; the water uses the same in-between share as the bullets, so it moves smoothly at 60 frames. Paused, it stops.</p></div>
-      <div><h3>Next: wakes</h3><p>Soldiers and slime crossing water will push ripples out of the way they move, from a small ripple simulation. GPU cost on the 1070 to follow.</p></div>
+      <div><h3>Wakes are simulated</h3><p>A wave field on the water's cells, stepped every frame around the screen. The soldiers and the slime push it, and the banks stop it. It is drawn as light on the slopes of the waves. GPU cost on the 1070 to follow.</p></div>
     </div>
   </section>
 
