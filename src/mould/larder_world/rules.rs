@@ -1511,6 +1511,8 @@ impl Rules {
             "focus_jam" => &mut self.lead.focus_jam,
             "focus_pierce" => &mut self.lead.focus_pierce,
             "focus_strike" => &mut self.lead.focus_strike,
+            "lead_range" => &mut self.lead.range,
+            "lead_pierce" => &mut self.lead.pierce,
             "shot_spread" => &mut self.shot_spread,
             "strike" => &mut self.strike,
             "pump_smell" => &mut self.build.pump_smell,

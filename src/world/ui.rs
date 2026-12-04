@@ -555,6 +555,55 @@ pub struct Loadout {
     /// keeps one width as the commanded squad changes; 0 for this gun's
     /// own (`slots`). The room past this gun's slots goes to its name.
     pub widest: usize,
+    /// Aimed fire's heat (`GunHeat`), for the commanded squad's gun.
+    pub heat: Option<GunHeat>,
+}
+
+/// Aimed fire's heat on the gun panel (owner 2026-12-04 05:47Z: "the
+/// overheat indicator text is horrible. it should probably be a bar in the
+/// hud in the gun area"; his pick of three mock-ups): a strip along the
+/// panel's foot, notched where each pierce step comes in, filling in the
+/// heat's colour; jammed, it drains red over the jam. The words go in the
+/// gun's state line ("Pierce +2", "Jammed 2.4 s"). Until then the heat
+/// was text on the squad's plate ("1 * hot 79%").
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct GunHeat {
+    /// 0 cold to 1 full (`Squad::heat`).
+    pub heat: f32,
+    /// The squad holds fire now.
+    pub aiming: bool,
+    /// Seconds left of a jam (0: the guns fire), of `jam_secs`.
+    pub jam: f32,
+    pub jam_secs: f32,
+    /// Slime its aimed shots bore through now, past the first.
+    pub pierce: u8,
+    /// Where along the strip, 0 to 1, each pierce step comes in.
+    pub steps: Vec<f32>,
+}
+
+impl GunHeat {
+    /// The heat's colour: gold cold, orange, then red at full (the shots'
+    /// own, `hot_look` in the window), and red when jammed.
+    pub fn colour(&self) -> Rgba {
+        if self.jam > 0.0 {
+            return [255, 72, 44, 255];
+        }
+        let h = self.heat.clamp(0.0, 1.0);
+        let (u, a, b) = if h < 0.5 { (h * 2.0, [255.0, 214.0, 120.0], [255.0, 140.0, 50.0]) } else { (h * 2.0 - 1.0, [255.0, 140.0, 50.0], [255.0, 64.0, 36.0]) };
+        let m = |i: usize| (a[i] + (b[i] - a[i]) * u) as u8;
+        [m(0), m(1), m(2), 255]
+    }
+
+    /// What the gun's state line says, if the heat has anything to say.
+    pub fn words(&self) -> Option<String> {
+        if self.jam > 0.0 {
+            Some(format!("Jammed {:.1} s", self.jam))
+        } else if self.aiming {
+            Some(if self.pierce > 0 { format!("Aimed, pierce +{}", self.pierce) } else { "Aimed".into() })
+        } else {
+            None
+        }
+    }
 }
 
 /// One squad on the squad panel (`SquadPanel::rows`).
@@ -3367,6 +3416,9 @@ impl Hud {
         } else {
             tip = self.loadout_words(l, tx, y, r, info_w, tip, c, s);
         }
+        if let Some(h) = &l.heat {
+            self.heat_strip(h, r, pad, c, s);
+        }
         if let (Some((_, key)), true) = (l.cycle, fit.swap) {
             // As tall as a card, its key on a keycap over the word for
             // what it does (the polish review, 11-24, finding 6: a lone
@@ -3408,6 +3460,13 @@ impl Hud {
             None if l.cards.is_empty() => (l.name.as_str(), "Plain shots", MUTED),
             None => (l.name.as_str(), "A card a shot", GOOD),
         };
+        // Aimed fire's heat says what it buys, or how long the jam lasts,
+        // in place of the loadout's name (`GunHeat::words`).
+        let hot = l.heat.as_ref().and_then(|h| h.words().map(|w| (w, h.colour())));
+        let (state, col) = match &hot {
+            Some((w, k)) => (w.as_str(), *k),
+            None => (state, col),
+        };
         c.text_fit(Weight::SemiBold, 15.0 * s, (tx + gx, y + 18.0 * s), Align::Left, head, info_w - gx, TEXT);
         c.text_fit(Weight::Medium, 13.0 * s, (tx, y + 38.0 * s), Align::Left, state, info_w, col);
         let words = Rect::new(tx - 4.0 * s, r.y, info_w + 4.0 * s, r.h);
@@ -3415,6 +3474,26 @@ impl Hud {
             tip = Some((usize::MAX, words));
         }
         tip
+    }
+
+    /// Aimed fire's heat (`GunHeat`) as a strip along the foot of the gun
+    /// strip `r`, under its cards and name: faint while the squad neither
+    /// aims nor is hot, so it is learnt where it will show.
+    fn heat_strip(&mut self, h: &GunHeat, r: Rect, pad: f32, c: &mut Canvas, s: f32) {
+        let bar = Rect::new(r.x + pad, r.bottom() - 7.0 * s, r.w - 2.0 * pad, 4.0 * s);
+        let live = h.aiming || h.heat > 0.0 || h.jam > 0.0;
+        let rad = bar.h / 2.0;
+        c.rrect(bar, rad, [255, 255, 255, if live { 26 } else { 12 }]);
+        let fill = if h.jam > 0.0 { h.jam / h.jam_secs.max(1e-3) } else { h.heat };
+        if fill > 0.0 {
+            c.rrect(Rect::new(bar.x, bar.y, (bar.w * fill.min(1.0)).max(bar.h), bar.h), rad, h.colour());
+        }
+        // A notch where each pierce step comes in (the heat buys whole steps).
+        if h.jam <= 0.0 {
+            for &f in &h.steps {
+                c.rrect(Rect::new(bar.x + bar.w * f - 0.75 * s, bar.y, 1.5 * s, bar.h), 0.0, [10, 12, 15, 200]);
+            }
+        }
     }
 
     /// The loadout's own tooltip (over its name, or Swap): whose gun, its
@@ -3429,6 +3508,9 @@ impl Hud {
         }
         if !l.cards.is_empty() {
             lines.push("Each shot fires the next card in turn".into());
+        }
+        if let Some(h) = &l.heat {
+            lines.push(format!("Held fire heats: more pierce, then a {:.0} s jam", h.jam_secs));
         }
         if let Some((_, key)) = l.cycle {
             lines.push(match key_name(key) {
@@ -4548,7 +4630,29 @@ mod tests {
             cycle: Some((NOW + 10, KeyCode::KeyH)),
             gun: None,
             widest: 0,
+            heat: None,
         }
+    }
+
+    /// Aimed fire's heat on the gun panel (owner 12-04): a strip drawn at
+    /// the panel's foot, and the gun's state line says what the heat buys,
+    /// then how long the jam lasts.
+    #[test]
+    fn the_gun_panel_shows_aimed_fire_heat() {
+        let hot = GunHeat { heat: 0.5, aiming: true, jam: 0.0, jam_secs: 3.0, pierce: 2, steps: vec![1.0 / 3.0, 2.0 / 3.0] };
+        assert_eq!(hot.words().as_deref(), Some("Aimed, pierce +2"));
+        let jammed = GunHeat { jam: 1.6, ..hot.clone() };
+        assert_eq!(jammed.words().as_deref(), Some("Jammed 1.6 s"));
+        assert_eq!(jammed.colour(), [255, 72, 44, 255]);
+        let cold = GunHeat { heat: 0.0, aiming: false, ..hot.clone() };
+        assert_eq!(cold.words(), None, "the loadout's name while it neither aims nor jams");
+        let mut r = Rig::new((1920, 1080));
+        r.m.loadout = Some(loadout());
+        r.draw();
+        let plain = r.c.len();
+        r.m.loadout = Some(Loadout { heat: Some(hot), ..loadout() });
+        r.draw();
+        assert!(r.c.len() > plain, "the strip draws");
     }
 
     #[test]

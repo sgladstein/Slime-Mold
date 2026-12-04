@@ -464,6 +464,13 @@ pub const BOT_HOT: f32 = 0.8;
 /// included: the danger that goes with the punch (his balance rule,
 /// 11-18: a strong card must also be dangerous). Heat cools from full to
 /// cold in `focus_cool` s whenever the squad is not focused.
+///
+/// **A bigger gain** (owner 2026-12-04 05:47Z, after a playtest: "there
+/// needs to be a bigger increase in power, range"): held fire went from
+/// x2 to x2.5 the rate, gained `range` (x1.5 the gun's reach, its volley
+/// only: the squad's stand-off and auto-fire's reach stay the gun's) and
+/// `pierce` (one slime bored through even cold, so the steps run +1 to +3
+/// with the heat). The jam is unchanged: the price of the punch.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -487,11 +494,16 @@ pub struct LeadRules {
     pub focus_pierce: f32,
     /// Extra strike at full heat (0.5: half as wide again).
     pub focus_strike: f32,
+    /// Held fire's reach, times the gun's (its volley only).
+    pub range: f32,
+    /// Slime held fire bores through past the first even cold, under the
+    /// heat's (`focus_pierce`).
+    pub pierce: f32,
 }
 
 impl Default for LeadRules {
     fn default() -> Self {
-        LeadRules { rate: 2.0, strike: 1.4, auto: 0.25, focus_secs: 5.0, focus_r: 8.0, focus_cool: 3.0, focus_jam: 3.0, focus_pierce: 2.0, focus_strike: 0.5 }
+        LeadRules { rate: 2.5, strike: 1.4, auto: 0.25, focus_secs: 5.0, focus_r: 8.0, focus_cool: 3.0, focus_jam: 3.0, focus_pierce: 2.0, focus_strike: 0.5, range: 1.5, pierce: 1.0 }
     }
 }
 
@@ -2308,16 +2320,29 @@ impl<W: World> Game<W> {
         }
     }
 
-    /// Slime squad `q`'s volley shots bore through past the first, from
-    /// its focus heat (`LeadRules::focus_pierce`): 0 cold, in whole steps
-    /// as it heats, all of it at full.
+    /// Slime squad `q`'s volley shots bore through past the first: held
+    /// fire's own (`LeadRules::pierce`, while it leads), and its focus
+    /// heat's (`LeadRules::focus_pierce`): 0 cold, in whole steps as it
+    /// heats, all of it at full.
     pub fn focus_pierce(&self, q: usize) -> u8 {
         let sq = &self.squads[q];
-        let most = self.rules.lead.focus_pierce.max(0.0);
-        if sq.fire.is_none() || most <= 0.0 {
+        if sq.fire.is_none() {
             return 0;
         }
-        ((sq.heat * (most + 1.0)).floor().min(most)) as u8
+        let base = if self.leads(q) { self.rules.lead.pierce.max(0.0).round() } else { 0.0 };
+        let most = self.rules.lead.focus_pierce.max(0.0);
+        let hot = if most > 0.0 { (sq.heat * (most + 1.0)).floor().min(most) } else { 0.0 };
+        (base + hot) as u8
+    }
+
+    /// How far squad `q`'s volley flies, times its gun's reach: held
+    /// fire's `LeadRules::range` while it leads, else 1.
+    pub fn volley_range(&self, q: usize) -> f32 {
+        if self.squads[q].fire.is_some() && self.leads(q) {
+            self.rules.lead.range.max(0.1)
+        } else {
+            1.0
+        }
     }
 
     /// Where a bot that holds fire at `at` should hold it for squad `q`:

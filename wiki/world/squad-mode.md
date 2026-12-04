@@ -15,6 +15,7 @@ sources:
   - Reports/guards-2026-11-15/README.md
   - Reports/heal-huddle-2026-12-03/README.md
   - Reports/manual-aim-2026-12-03/README.md
+  - Reports/manual-aim-look-2026-12-04/README.md
   - Reports/map-sharing-2026-11-16/README.md
   - Reports/narrow-squads-2026-11-15/README.md
   - Reports/pathfinding-2026-11-20/README.md
@@ -43,6 +44,8 @@ code:
   - Game::squeeze_turn
   - Game::steer_face_turn
   - Game::steer_point
+  - Game::volley_range
+  - GunHeat
   - MAP_NEAR
   - Rules::fireway
   - Rules::funnel
@@ -143,11 +146,23 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   cells of one spot heats to full in 5 s (`Game::focus_turn`): its shots
   bore through up to 2 more slime (`Game::focus_pierce`) and strike up to
   half as wide again; at full heat the guns jam for 3 s and fire nothing,
-  auto-fire included (`Game::jammed`). The squad's number reads "hot N%"
-  or "jammed". Before, the edge applied on auto too, so aiming bought
-  nothing; in his 12-03 logs he aimed 16 s of about 1,100
-  ([report](../../Reports/manual-aim-2026-12-03/README.md)). The bots let go
-  at 80% heat (`Game::cool`).
+  auto-fire included (`Game::jammed`). Before, the edge applied on auto
+  too, so aiming bought nothing; in his 12-03 logs he aimed 16 s of about
+  1,100 ([report](../../Reports/manual-aim-2026-12-03/README.md)). The bots
+  let go at 80% heat (`Game::cool`).
+- **A bigger gain for aiming, shown on the gun** (owner, 2026-12-04 05:47Z:
+  "there needs to be a bigger increase in power, range, it needs to
+  look/feel better when I manually aim, the overheat indicator text is
+  horrible"). Held fire is x2.5 the rate (`LeadRules::rate`), its volley
+  flies x1.5 the gun's reach (`LeadRules::range`, `Game::volley_range`;
+  stand-off and auto-fire keep the gun's), and it bores through one slime
+  even cold (`LeadRules::pierce`), so the heat's steps run +1 to +3. The heat
+  is a strip along the foot of the HUD's gun panel (`ui::GunHeat`), notched
+  at each pierce step, its words in the gun's state line ("Aimed, pierce
+  +2", "Jammed 1.6 s"); the squad's plate no longer reads "hot N%". Aimed
+  bullets are thicker and longer and run gold to orange to a white-hot core
+  in red with the heat, barrels glow with it, and the flash, kick and hit
+  light are bigger ([page](../../Reports/manual-aim-look-2026-12-04/README.md)).
 - **Shots spread in time** (2026-11-28, the owner: "All soldier in a squad
   shouldn't fire exactly in sync"). Each soldier fires on its own clock, a
   held volley too: every wait is the gun's gap give or take a quarter

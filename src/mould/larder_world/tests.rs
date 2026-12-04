@@ -3038,6 +3038,21 @@ fn the_lead_edge_rides_the_trigger() {
     assert_eq!(g.edge(0, 2.0), 1.0, "not led: no edge");
 }
 
+/// **Held fire reaches further** (owner 12-04, `LeadRules::range`): the
+/// led squad's volley flies `range` times the gun's reach; auto-fire, and
+/// a volley of a squad not led, the gun's own.
+#[test]
+fn held_fire_reaches_further() {
+    let mut g = small(1);
+    g.active = Some(0);
+    assert_eq!(g.volley_range(0), 1.0, "auto-fire: the gun's reach");
+    g.squads[0].fire = Some((1.0, 1.0));
+    assert!((g.volley_range(0) - g.rules.lead.range).abs() < 1e-6);
+    assert!(g.rules.lead.range > 1.0);
+    g.active = None;
+    assert_eq!(g.volley_range(0), 1.0, "not led: the gun's reach");
+}
+
 /// **Focus heat** (owner 12-03, `LeadRules`): a volley held on one spot
 /// heats over `focus_secs`, its shots boring through more slime as it
 /// does, then jams the guns for `focus_jam` s; moving the aim off its
@@ -3052,7 +3067,9 @@ fn a_held_volley_heats_bores_and_jams() {
     g.squads[0].fire = Some(spot);
     g.focus_turn(dt);
     assert_eq!((g.squads[0].heat, g.squads[0].focus), (0.0, Some(spot)), "the first step marks the spot");
-    assert_eq!(g.focus_pierce(0), 0);
+    // Held fire bores its own `pierce` even cold (owner 12-04).
+    let base = lr.pierce.round() as u8;
+    assert_eq!(g.focus_pierce(0), base);
     let mut pierced = vec![];
     let mut secs = 0.0;
     while !g.jammed(0) {
@@ -3062,7 +3079,7 @@ fn a_held_volley_heats_bores_and_jams() {
         assert!(secs < lr.focus_secs + 1.0, "never jammed");
     }
     assert!((secs - lr.focus_secs).abs() < 2.0 * dt, "full heat in {secs} s");
-    assert_eq!(pierced.iter().copied().max(), Some(lr.focus_pierce as u8), "bores its most just before the jam");
+    assert_eq!(pierced.iter().copied().max(), Some(base + lr.focus_pierce as u8), "bores its most just before the jam");
     assert!(pierced.windows(2).all(|w| w[0] <= w[1]), "boring grows with the heat");
     // Jammed: nothing fires, held or not, for `focus_jam` s.
     let mut jam = 0.0;
