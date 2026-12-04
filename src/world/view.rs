@@ -607,6 +607,8 @@ pub struct View {
     live: std::cell::Cell<u32>,
     /// Game seconds (`set_time`) now and at the last `record`.
     game_t: f32,
+    /// The water's clock (`set_water_time`).
+    water_t: f32,
     last_t: std::cell::Cell<f32>,
     /// Living walkers a cell for the look's body (0: the calibration's).
     body_density: f32,
@@ -795,6 +797,7 @@ impl View {
             gem_words: Vec::new(),
             live: std::cell::Cell::new(0),
             game_t: 0.0,
+            water_t: 0.0,
             last_t: std::cell::Cell::new(0.0),
             body_density: 0.0,
             atlas,
@@ -1167,6 +1170,15 @@ impl View {
     /// reads the same).
     pub fn set_time(&mut self, t: f32) {
         self.game_t = t;
+        self.water_t = t;
+    }
+
+    /// The water's own clock, after `set_time`: the game's time with the
+    /// share of a step the frame is past the last one, so the river's
+    /// surface (`view.wgsl`, `water_surface`) moves every frame, not 15
+    /// times a game second.
+    pub fn set_water_time(&mut self, t: f32) {
+        self.water_t = t;
     }
 
     fn clear_news(&mut self) {
@@ -1656,8 +1668,11 @@ impl View {
         for v in self.lump_tell.into_iter().chain(self.lump_lift).chain(self.lump_radius).chain(self.lump_bury).chain(self.lump_dir_x).chain(self.lump_dir_y).chain(self.lump_thin).chain(self.lump_roll) {
             b.extend(v.to_le_bytes());
         }
-        // `sky`: the planet's own light (`set_plants`); three spare words.
-        for v in [self.sky as u32, 0, 0, 0] {
+        // `sky`: the planet's own light (`set_plants`); `water_t`: the
+        // game's time for the water's moving surface, wrapped to an hour
+        // (f32's steps at 2 hours are a millisecond; the surface's cycles
+        // all divide an hour, so the wrap does not show); two spare words.
+        for v in [self.sky as u32, self.water_t.rem_euclid(3600.0).to_bits(), 0, 0] {
             b.extend(v.to_le_bytes());
         }
         debug_assert_eq!(b.len(), PARAMS_BYTES);

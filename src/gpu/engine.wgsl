@@ -1172,6 +1172,26 @@ fn shield_shut(there: u32, here: u32) -> bool {
     let b = shield_w(here);
     return (b & SH_IN) == 0u || (b & 15u) != (a & 15u);
 }
+// The intent flag (`intent.w`) of a walker a bubble's band puts outside its
+// skin (`move`): `walk` lets it land there past any crowd.
+const SH_OUT: f32 = 4.0;
+// Where a walker at (x, y) in a bubble's band lands pushed out along `h`,
+// `d` cells from the skin: the first of three places a cell apart from just
+// past the skin that is open ground outside every bubble, with no built wall
+// or deep water crossed into; z 0 none (it is only turned out).
+fn shield_out(x: f32, y: f32, h: f32, d: f32, here: u32) -> vec3<f32> {
+    let u = vec2<f32>(cos(h), sin(h));
+    for (var i = 0u; i < 3u; i++) {
+        let r = d + 0.6 + f32(i);
+        let p = vec2<f32>(x, y) + u * r;
+        let c = cell(p.x, p.y);
+        if (c == NONE || agar[c] == 0u || (shield_w(c) & SH_IN) != 0u) { continue; }
+        if (deep_shut(c) && !deep_shut(here)) { continue; }
+        if (wall_between(x, y, p.x, p.y) != NONE) { continue; }
+        return vec3<f32>(p, 1.0);
+    }
+    return vec3<f32>(0.0);
+}
 // A walker that pressed on bubble cell `c` (`shield_shut`): the bubble's
 // charge count and the cell's own.
 fn shield_press(c: u32) {
@@ -2406,10 +2426,25 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         st = min(st * clamp(1.0 + P.downhill_pace * fall, DOWN_SLOW, DOWN_FAST), max(st, 1.5));
     }
     // A shield's outer band pushes its walker out (`SH_PLOW`), the way out
-    // the CPU wrote for the cell.
+    // the CPU wrote for the cell: it is put down just past the skin, there
+    // whatever the crowd (`SH_OUT`). Until 12-04 the band only turned the
+    // walker's heading out, and a walker steps a fraction of a cell into a
+    // crowd that often blocks it, so a moving squad's bubble ran over the
+    // slime before it and left it inside (the owner, 12-04 06:48Z: "A
+    // moving squad with a shield up needs to push slime out of the way.
+    // Slime shouldn't be able to cross the shield border once it is up").
     if (P.shield_at > 0u) {
         let sw = shield_w(here);
-        if ((sw & SH_IN) != 0u && ((sw >> 8u) & 255u) <= SH_PLOW) { h = f32((sw >> 16u) & 255u) * (TAU / 256.0); }
+        let sd = (sw >> 8u) & 255u;
+        if ((sw & SH_IN) != 0u && sd <= SH_PLOW) {
+            h = f32((sw >> 16u) & 255u) * (TAU / 256.0);
+            let out_to = shield_out(wk.x, wk.y, h, f32(sd) * 0.25, here);
+            if (out_to.z > 0.0) {
+                intent[k] = vec4<f32>(out_to.x, out_to.y, h, SH_OUT);
+                icell[k] = cell(out_to.x, out_to.y);
+                return;
+            }
+        }
     }
     let nx = wk.x + cos(h) * st;
     let ny = wk.y + sin(h) * st;
@@ -2505,7 +2540,7 @@ fn walk(@builtin(global_invocation_id) gid: vec3<u32>) {
             // cell holds two.
             wins = aim != here && atomicLoad(&claim[aim]) == here && atomicLoad(&claim[here]) == aim;
         } else {
-            wins = aim == here || crowd_of(species_of(k)) == 0u || atomicLoad(&claim[aim]) == keyed(P.s_claim, t, k);
+            wins = aim == here || crowd_of(species_of(k)) == 0u || atomicLoad(&claim[aim]) == keyed(P.s_claim, t, k) || (u32(intent[k].w) & 4u) != 0u;
         }
     }
     var at = here;

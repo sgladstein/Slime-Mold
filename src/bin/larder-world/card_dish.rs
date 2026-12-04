@@ -145,7 +145,8 @@ impl CardDish {
         let saved = game.save(TAG)?;
         let e = &game.world.e;
         let size = (e.dish.w, e.dish.h);
-        let depth = look::crystal_depth(e.dish.w, e.dish.w * e.dish.h, &e.dish.pile_of);
+        let mut depth = look::crystal_depth(e.dish.w, e.dish.w * e.dish.h, &e.dish.pile_of);
+        look::add_flow(e.dish.w, &e.dish.wet, &e.dish.pile_of, &mut depth);
         let codes = super::draw::ground_codes(&game, &depth, None, None);
         let ground = look::ground_buffer(device, queue, &codes);
         let mut view = View::new(device, queue, &e.frame, size, (LIVE_W, LIVE_H));
