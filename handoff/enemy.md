@@ -3,6 +3,19 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## Thick slime kills trees (2026-12-04, from the trees thread, PR #1194)
+
+Not this lane's build, but it runs in this lane's shader. PR #1194 (queued
+12-04, from the trees thread: "Slime eats trees, trees shade the slime")
+makes thick
+slime kill trees: a leafy tree with 7 or more walkers on the 25 cells round
+its trunk turns to a snag at 1.1% a plant step, about 6 s held. The
+`treeburn` pass in `engine.wgsl` now runs whenever the planet has trees,
+not only with fire. A snag counts as bare ground, so it hides no scent: a
+soldier under a snag is smelled in full (the crown's cover, `Rules::canopy`
+0.25, ends with the tree). Check that
+PR's numbers before changing `treeburn`, the scent or the canopy.
+
 ## A lost crystal smells again slowly (2026-12-04, the thread "Slime retakes cleared crystals")
 
 Scott (16:32Z): the slime is back on a crystal as soon as he clears it, and
