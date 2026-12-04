@@ -21,7 +21,7 @@ p6-rock-z12 6 90 285 12
 p1-stream-z6 1 187 92 6
 p2-land-z6 2 120 120 6
 p5-z6 5 341 124 6'
-for side in before after; do
+for side in ${SIDES:-before after}; do
   OUT=$S/st-$side; mkdir -p $OUT
   BIN=./target/release/larder-world; [ $side = before ] && BIN=$BEFORE
   echo "$P" | xargs -P 6 -L1 sh -c "$BIN"' look='$OUT'/$0 map=planet:$1:1 mode=squads hand=idle at=2 centre=$2,$3,$4 > '$OUT'/$0.log 2>&1'
