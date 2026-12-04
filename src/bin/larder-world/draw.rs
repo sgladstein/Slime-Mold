@@ -3850,6 +3850,18 @@ impl App {
                     steps: (1..=steps).map(|k| k as f32 / (steps + 1) as f32).collect(),
                 }
             }),
+            // The shield's charge and recharge under it, once owned (owner
+            // 12-04 20:39Z).
+            shield: g.active.filter(|_| g.rules.shield.level > 0).and_then(|q| g.squads.get(q)).map(|sq| {
+                let sh = &sq.shield;
+                let r = &g.rules.shield;
+                ShieldGauge {
+                    up: sh.is_up(),
+                    charge: if sh.full > 0.0 { sh.pool / sh.full } else { 0.0 },
+                    wait: sh.cool,
+                    wait_full: r.cool_secs() * if sh.broke { 1.0 + r.broke } else { 1.0 },
+                }
+            }),
         }
     }
 }

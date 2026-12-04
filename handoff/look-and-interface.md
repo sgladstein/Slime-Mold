@@ -1245,3 +1245,5 @@ after; GTX 1070 timings go in one batch before the milestone check.
 (rock fell to `else { return 0u; }`). Fixed on branch
 `claude/project-thread-d13vh0`; `Reports/stone-looks-like-ground-2026-11-30/`.
 Keep that chain unbroken when adding per-kind packing.
+
+**12-04, the gun panel's foot bars** (owner 20:39Z, thread "Add shield bar and heat label"): `Hud::foot_bars` draws each bar after a word (`FOOT_HEAT` "Gun heat", `FOOT_SHIELD` "Shield"); the heat strip is the free `heat_strip`. `Loadout::shield` (`ShieldGauge`: up and charge, or the cooldown's wait of its full) adds a row (`FOOT_ROW`) under the heat, filled by `draw.rs` from `Squad::shield` once a shield level is owned.
