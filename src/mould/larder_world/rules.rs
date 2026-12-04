@@ -989,6 +989,14 @@ impl Rules {
                 self.shield.look = v.clamp(0.0, 3.0) as u8;
                 return true;
             }
+            "shield_pulse" => {
+                self.shield.pulse = v.clamp(0.0, 9.0) as u8;
+                return true;
+            }
+            "shield_push" => {
+                self.shield.push = v.clamp(0.0, 9.0) as u8;
+                return true;
+            }
             _ => {}
         }
         // Mini-bosses' whole numbers (`BossRules`).
@@ -1491,6 +1499,9 @@ impl Rules {
             "shield_auto" => &mut self.shield.auto,
             "shield_at" => &mut self.shield.at,
             "shield_every" => &mut self.shield.at_every,
+            "shield_pulse_far" => &mut self.shield.pulse_far,
+            "shield_push_far" => &mut self.shield.push_far,
+            "shield_fling" => &mut self.shield.fling,
             "lead_rate" => &mut self.lead.rate,
             "lead_strike" => &mut self.lead.strike,
             "lead_auto" => &mut self.lead.auto,

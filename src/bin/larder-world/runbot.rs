@@ -37,8 +37,10 @@ use super::*;
 /// them in 17 capped games and shorter in 6; arm `learn`); the commander and
 /// keep distance
 /// (`think`, `edge`), and kiting while it falls back (`fallkite`), as
-/// `scripts/run-bot-plan.txt` says.
-pub(super) const PLAN: &str = "bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7";
+/// `scripts/run-bot-plan.txt` says. 12-04: the shop buys the Energy
+/// shield last and the squad raises it when 3 walkers touch it
+/// (`Plan::shield`).
+pub(super) const PLAN: &str = "bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7";
 
 /// The shop's items the bot buys, in this order, one level of each per
 /// pass while points last: what makes the squad kill faster and live

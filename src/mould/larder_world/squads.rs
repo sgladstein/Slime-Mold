@@ -2734,7 +2734,8 @@ impl<W: World> Game<W> {
                 }
                 true
             }
-            Cmd::Shield(q) if ok(q) => self.raise_shield(q as usize),
+            // Space: raise the bubble, or with Pulse break it by hand.
+            Cmd::Shield(q) if ok(q) => self.raise_shield(q as usize) || self.break_shield(q as usize),
             Cmd::Heal(q) if ok(q) => {
                 // Stop where it stands and heal: no work, nothing
                 // queued.

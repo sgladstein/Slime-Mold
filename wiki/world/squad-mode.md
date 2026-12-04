@@ -98,10 +98,25 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   Up 6 s (+2 a level) or till spent (it bursts, and cools half again
   longer), then 30 s to recharge (-4 a level). In the filmed planet 2 fight
   the slime pressed up to 84 times a step and spent 4,000 in 6 s. Cost: the
-  CPU shapes it in 0.29 ms a step for 3-5 soldiers; the GPU reads one word a
-  walker a step only while one is up. Bots and films: `set=shield_lv=N`,
+  CPU shapes it in 0.15 ms a step for 3-5 soldiers in the cloud (0.03 ms on
+  the 1070's PC, #1160's re-time); the GPU reads one word a walker a step
+  only while one is up, and the view draws it only while one is up or
+  fading. Bots and films: `set=shield_lv=N`,
   `set=shield_auto=N` (raise when N walkers touch the squad),
   `set=shield_at=T`, `set=shield_look=N`; `SHIELD_LOG=1` logs each step.
+  **Its cards** (2026-12-04, the owner's "pulse on break, push on raise"),
+  two Squad items that need the shield (listed once it is owned), three levels each, each a real
+  throw (`Burst::fling`, as a mortar's or a burrower's): **Shield pulse**
+  (150): when the bubble breaks, spent or by Space while it is up, the
+  slime inside and pressing on it dies, a dish cell past the skin a level,
+  and the slime past that is thrown out 3 cells a level (planet 2's film:
+  128 killed, 277 thrown at level 2). **Repulse** (120): raising it throws
+  the slime inside and round it out 3 cells a level past the skin, killing
+  none (476 thrown in the film, and the slime it threw pressed on the
+  bubble no more). Keys `set=shield_pulse=N`, `set=shield_push=N`. The run
+  bot buys the shield after its other five upgrades and raises it when 3
+  walkers touch its squad (the strategy bot's `shield` dial, on at 3).
+  Clips: [the shield's cards](../../Reports/shield-cards-2026-12-04/README.md).
 
 - **Firing on its own** (2026-11-18). Not volleying, the commanded squad
   fires by its fire mode like every squad: *defend*, the default, shoots the
@@ -542,7 +557,7 @@ Income and crystals: [economy](economy.md). Guns: [guns](guns.md).
 
 ## Open
 
-- The shield's look (four built, his pick), its cards (pulse on breaking, push on raising) and the run bot buying and raising it.
+- The shield's look (four built, Lattice the default till his pick).
 - A call-in delay for bought soldiers.
 - Formation fight rules: build line of fire and shoulder to shoulder on by default with the bite retuned? Card to the owner 2026-12-04 ([report](../../Reports/formations-in-a-fight-2026-12-03/README.md)).
 

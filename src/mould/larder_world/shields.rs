@@ -72,11 +72,29 @@ pub struct ShieldRules {
     /// 0 none), whatever it costs.
     pub at: f32,
     pub at_every: f32,
+    /// **Pulse** (the shop's `shield_pulse`, 12-04; the owner's 12-03
+    /// "a pulse on break"): its level, 0 none. When the bubble breaks
+    /// (its charge spent, or broken by hand with Space), the slime inside
+    /// it and pressing on it dies, out to `pulse_kill` dish cells a level
+    /// past its skin, and the slime past that is thrown out `pulse_far`
+    /// dish cells a level more.
+    pub pulse: u8,
+    pub pulse_kill: f32,
+    pub pulse_far: f32,
+    /// **Repulse** (the shop's `shield_push`, 12-04; "a push on raise"):
+    /// its level, 0 none. Raising the bubble throws the slime inside it
+    /// and round it straight out, `push_far` dish cells a level past the
+    /// skin, killing none.
+    pub push: u8,
+    pub push_far: f32,
+    /// How fast a thrown walker flies, x its step (`BurstRules::
+    /// fling_speed`; a mortar's is 1.5).
+    pub fling: f32,
 }
 
 impl Default for ShieldRules {
     fn default() -> Self {
-        ShieldRules { level: 0, up: 6.0, up_per: 2.0, pool: 6000.0, pool_per: 1.6, cool: 30.0, cool_per: 4.0, broke: 0.5, margin: 1.5, wide: 5.4, rise: 0.35, fade: 0.6, look: 0, auto: 0.0, at: 0.0, at_every: 0.0 }
+        ShieldRules { level: 0, up: 6.0, up_per: 2.0, pool: 6000.0, pool_per: 1.6, cool: 30.0, cool_per: 4.0, broke: 0.5, margin: 1.5, wide: 5.4, rise: 0.35, fade: 0.6, look: 0, auto: 0.0, at: 0.0, at_every: 0.0, pulse: 0, pulse_kill: 1.0, pulse_far: 3.0, push: 0, push_far: 3.0, fling: 2.0 }
     }
 }
 
@@ -92,6 +110,16 @@ impl ShieldRules {
     }
     pub fn cool_secs(&self) -> f32 {
         (self.cool - self.cool_per * self.lv()).max(1.0)
+    }
+    /// Dish cells past the skin Pulse kills to, and throws past that (0
+    /// not owned).
+    pub fn pulse_cells(&self) -> (f32, f32) {
+        let l = f32::from(self.pulse);
+        (self.pulse_kill * l, self.pulse_far * l)
+    }
+    /// Dish cells Repulse throws past the skin (0 not owned).
+    pub fn push_cells(&self) -> f32 {
+        self.push_far * f32::from(self.push)
     }
 }
 
@@ -158,10 +186,70 @@ impl<W: World> Game<W> {
         let full = r.pool_full();
         *sh = Shield { up: r.up_secs(), age: 0.0, pool: full, full, cool: 0.0, fade: 0.0, broke: false, pressed: 0 };
         self.shields_raised += 1;
+        if r.push > 0 {
+            self.shield_throw(q, None, r.push_cells());
+        }
         if std::env::var_os("SHIELD_LOG").is_some() {
             eprintln!("shield: squad {q} raised at tick {} (level {}, pool {full:.0})", self.world.ticks(), r.level);
         }
         true
+    }
+
+    /// Space on a raised bubble with Pulse owned: it breaks now, and
+    /// pulses as it would spent (the next `shield_turn`), with the longer
+    /// cooldown of a break. False with no Pulse or no bubble up.
+    pub fn break_shield(&mut self, q: usize) -> bool {
+        if self.rules.shield.pulse == 0 || q >= self.squads.len() || !self.squads[q].shield.is_up() {
+            return false;
+        }
+        self.squads[q].shield.pool = 0.0;
+        true
+    }
+
+    /// The bubble's radius for squad `q` swollen full: each soldier's bump
+    /// (`shield_box`), wide enough that one soldier's edge stands its
+    /// touch and `margin` out, or wider with the squad's spread.
+    fn shield_rad(&self, q: usize) -> f32 {
+        let r = self.rules.shield;
+        let sc = self.s();
+        let edge = (self.rules.touch + r.margin) * sc + 2.5;
+        let gap = self.gap() * self.spread_own(q).min(r.wide) * sc;
+        (edge / (1.0 - THRESHOLD.sqrt()).sqrt()).max(gap / 1.45)
+    }
+
+    /// **Pulse and Repulse** (12-04): squad `q`'s bubble throws the slime
+    /// within its skin and `far` dish cells past it straight out from the
+    /// squad's middle (`squad::Burst::fling`); with `kill`, the slime
+    /// within that many dish cells past the skin dies first and the throw
+    /// starts there. The skin is taken as a circle round the middle out to
+    /// the farthest soldier's edge, so a long formation's pulse reaches
+    /// past its sides. Its kills count as the squad's.
+    ///
+    /// Pulse first killed only within the skin (12-04 film, planet 2):
+    /// the bubble had kept the slime out, so a break killed 28 to 39
+    /// walkers, the slime pressing on it lived and was only thrown.
+    fn shield_throw(&mut self, q: usize, kill: Option<f32>, far: f32) {
+        let members = self.members(q);
+        if members.is_empty() || far <= 0.0 {
+            return;
+        }
+        let n = members.len() as f32;
+        let c = members.iter().fold((0.0, 0.0), |a, &k| (a.0 + self.soldiers[k].x / n, a.1 + self.soldiers[k].y / n));
+        let most = members.iter().map(|&k| (self.soldiers[k].x - c.0).hypot(self.soldiers[k].y - c.1)).fold(0.0, f32::max);
+        let skin = most + self.shield_rad(q) * (1.0 - THRESHOLD.sqrt()).sqrt();
+        let sc = self.world.scale();
+        let r = self.rules.shield;
+        let per = (self.world.walker_step() * r.fling).max(1e-3);
+        let steps = (far * sc / per).round().clamp(1.0, u16::MAX as f32) as u16;
+        let inner = kill.map_or(0.0, |k| skin / sc + k);
+        let b = squad::Burst { at: (c.0 / sc, c.1 / sc), r: inner, kill: kill.is_some(), fling: inner.max(skin / sc) + far, fling_steps: steps, ..squad::Burst::default() };
+        let out = self.world.burst(&b, &squad::BurstRules { fling_speed: r.fling, ..squad::BurstRules::default() });
+        self.killed += out.killed;
+        self.shield_killed += out.killed;
+        self.shield_thrown += out.flung;
+        if std::env::var_os("SHIELD_LOG").is_some() {
+            eprintln!("shield: squad {q} {} killed {} threw {} (skin {skin:.1}, {far:.1} cells past)", if kill.is_some() { "pulse" } else { "repulse" }, out.killed, out.flung);
+        }
     }
 
     /// Whether any bubble is up or fading, so the view draws them (its
@@ -199,6 +287,7 @@ impl<W: World> Game<W> {
         for q in 0..self.squads.len().min(SLOTS - 1) {
             let empty = who[q].is_empty();
             let touched: u32 = if r.auto > 0.0 { who[q].iter().map(|&k| self.soldiers[k].touching).sum() } else { 0 };
+            let mut pulse = false;
             let sh = &mut self.squads[q].shield;
             sh.cool = (sh.cool - dt).max(0.0);
             if sh.is_up() {
@@ -216,6 +305,7 @@ impl<W: World> Game<W> {
                     sh.fade = r.fade;
                     sh.cool = r.cool_secs() * (1.0 + r.broke);
                     self.shields_broken += 1;
+                    pulse = r.pulse > 0 && !empty;
                 } else if sh.up <= 0.0 {
                     sh.up = 0.0;
                     sh.fade = r.fade;
@@ -224,6 +314,10 @@ impl<W: World> Game<W> {
             } else {
                 sh.fade = (sh.fade - dt).max(0.0);
                 sh.pressed = 0;
+            }
+            if pulse {
+                let (kill, far) = r.pulse_cells();
+                self.shield_throw(q, Some(kill), far);
             }
             let wants = (r.auto > 0.0 && touched as f32 >= r.auto) || film;
             if wants && !empty && !self.squads[q].shield.is_up() {
@@ -282,7 +376,6 @@ impl<W: World> Game<W> {
             grow(&mut dirty, b);
         }
         map.boxes.clear();
-        let sc = self.s();
         let mut head = vec![0u32; 4 * SLOTS];
         head[0] = now.to_bits();
         head[1] = u32::from(r.look);
@@ -299,9 +392,7 @@ impl<W: World> Game<W> {
             let slot = q + 1;
             // Its swell once raised; a fading one keeps its size.
             let swell = if sh.is_up() { (0.3 + 0.7 * sh.age / r.rise.max(0.01)).min(1.0) } else { 1.0 };
-            let edge = (self.rules.touch + r.margin) * sc + 2.5;
-            let gap = self.gap() * self.spread_own(q).min(r.wide) * sc;
-            let rad = (edge / (1.0 - THRESHOLD.sqrt()).sqrt()).max(gap / 1.45) * swell;
+            let rad = self.shield_rad(q) * swell;
             // Shaped again only when a soldier moved a quarter cell, the
             // swell grew or it went down; else last step's words.
             let mut key: u64 = 0xcbf2_9ce4_8422_2325 ^ rad.to_bits() as u64 ^ (sh.is_up() as u64) << 40;
