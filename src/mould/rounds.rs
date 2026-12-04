@@ -3804,6 +3804,8 @@ mod tests {
         let r = RoundRules::default();
         let round: Vec<Card> = Set::ALL.into_iter().map(plain).collect();
         let mut g = attacking(2);
+        // The plain rifle's strike (`LeadRules::auto` 0), as written.
+        g.rules.lead.auto = 0.0;
         g.apply(Cmd::Load(0, Some(Deck::new(&round))));
         // This test runs its own `Rounds` to look between a step and its
         // casts, so the game's own (`Game::gear`, 11-20) stays off.
@@ -3988,6 +3990,9 @@ mod tests {
         let mut out = Vec::new();
         for round in ["trigger+plain+blast", "plain+blast"] {
             let mut g = attacking(2);
+            // At the plain rifle's rate, as written (before 12-04 every
+            // squad not led fired with no edge; `LeadRules::auto`).
+            g.rules.lead.auto = 0.0;
             g.apply(Cmd::Load(0, Some(Deck::new(&parse(round).unwrap()))));
             // This test runs its own `Rounds` to look between a step and its
             // casts, so the game's own (`Game::gear`, 11-20) stays off.

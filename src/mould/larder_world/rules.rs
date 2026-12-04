@@ -973,15 +973,17 @@ fn ceiling_keep_default() -> f32 {
     CEILING_KEEP
 }
 
-/// `Rules::shot_spread`'s default: a quarter of the gap.
+/// `Rules::trunk`'s default: a dish cell of room round a trunk.
 fn trunk_default() -> f32 {
     1.0
 }
 
+/// `Rules::canopy`'s default: a quarter of the scent under a crown.
 fn canopy_default() -> f32 {
     0.25
 }
 
+/// `Rules::shot_spread`'s default: a quarter of the gap.
 fn shot_spread_default() -> f32 {
     0.25
 }

@@ -160,7 +160,10 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   horrible"). Held fire is x3 the rate (`LeadRules::rate`; x2.5 in #1165,
   raised when auto-fire got most of its edge back: auto keeps 0.6 of it,
   `LeadRules::auto`, x2.2 the rate and x1.24 the strike, owner 06:43Z:
-  "A but maybe a little weaker than before"), its volley
+  "A but maybe a little weaker than before"; since 08:05Z every squad on
+  auto has that edge, not only the commanded one: "Un-selected squads
+  should have the same firepower as selected auto aim. That is just the
+  baseline now", `Game::edge`), its volley
   flies x1.5 the gun's reach (`LeadRules::range`, `Game::volley_range`;
   stand-off and auto-fire keep the gun's), and it bores through one slime
   even cold (`LeadRules::pierce`), so the heat's steps run +1 to +3. The heat

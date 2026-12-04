@@ -3550,7 +3550,9 @@ impl Engine {
     }
 
     /// The trees' words now (plant block 9, `big::tree_word`), read back;
-    /// empty without plants.
+    /// empty without plants. Tests and tools only: it reads the whole
+    /// `news` buffer back (the game's bare trees come from
+    /// `GpuWorld::keep_trees`' gather).
     pub fn trees_of(&self) -> Vec<u32> {
         if !self.plants {
             return Vec::new();
