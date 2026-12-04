@@ -1,0 +1,289 @@
+head start: the slime grew 40 s alone in 1.9 s
+DBG t 0 m (808,234) pick Some(21) work Some(21) left [] barren [] held [] broke false siege false strong false home_ok false home_mass 11695 order Some(Hold) carry 0.0 homing 0 dry 0 origin None
+DBG   c0 at (120,191) val 515200 mass 11695 walkers 11769 pump None d 689
+DBG   c1 at (353,380) val 600960 mass 9929 walkers 9976 pump None d 478
+DBG   c2 at (745,182) val 219264 mass 173 walkers 167 pump None d 82
+DBG   c3 at (637,390) val 2044800 mass 4121 walkers 4121 pump None d 232
+DBG   c4 at (500,30) val 17280 mass 47 walkers 46 pump None d 369
+DBG   c5 at (738,452) val 20608 mass 155 walkers 155 pump None d 228
+DBG   c6 at (823,470) val 19680 mass 0 walkers 0 pump None d 237
+DBG   c7 at (208,426) val 24448 mass 7780 walkers 7735 pump None d 630
+DBG   c8 at (827,172) val 14112 mass 109 walkers 109 pump None d 65
+DBG   c9 at (734,408) val 20608 mass 274 walkers 270 pump None d 188
+DBG   c10 at (206,380) val 14112 mass 8497 walkers 8694 pump None d 620
+DBG   c11 at (143,468) val 18816 mass 1102 walkers 1147 pump None d 705
+DBG   c12 at (183,322) val 24448 mass 9677 walkers 9687 pump None d 631
+DBG   c13 at (811,398) val 15456 mass 0 walkers 0 pump None d 164
+DBG   c14 at (828,121) val 22944 mass 102 walkers 102 pump None d 115
+DBG   c15 at (828,514) val 26240 mass 0 walkers 0 pump None d 280
+DBG   c16 at (318,166) val 20608 mass 4693 walkers 4739 pump None d 494
+DBG   c17 at (254,41) val 20608 mass 5350 walkers 5352 pump None d 587
+DBG   c18 at (196,472) val 24448 mass 3839 walkers 3816 pump None d 656
+DBG   c19 at (544,150) val 18816 mass 71 walkers 86 pump None d 277
+DBG   c20 at (297,35) val 14112 mass 2605 walkers 2606 pump None d 549
+DBG   c21 at (825,43) val 30592 mass 0 walkers 0 pump None d 192
+DBG   c22 at (716,364) val 32896 mass 595 walkers 596 pump None d 158
+DBG   c23 at (514,120) val 24448 mass 37 walkers 35 pump None d 315
+DBG   c24 at (578,63) val 17280 mass 44 walkers 44 pump None d 287
+DBG   c25 at (761,512) val 20608 mass 0 walkers 0 pump None d 282
+STRAT t 0 out mould 167971 soldiers 4 hp 1.00 bank 0 killed 0 turret 0 pumps 0 buildings 0
+DBG t 10 m (824,60) pick Some(2) work Some(21) left [] barren [] held [] broke false siege false strong false home_ok false home_mass 11858 order Some(Clear(825.0, 43.0)) carry 0.0 homing 0 dry 0 origin None
+DBG   c0 at (120,191) val 515200 mass 11858 walkers 11918 pump None d 717
+DBG   c1 at (353,380) val 600960 mass 9930 walkers 9988 pump None d 570
+DBG   c2 at (745,182) val 219264 mass 0 walkers 0 pump None d 146
+DBG   c3 at (637,390) val 2044800 mass 6792 walkers 6772 pump None d 380
+DBG   c4 at (500,30) val 17280 mass 13 walkers 13 pump None d 326
+DBG   c5 at (738,452) val 20608 mass 802 walkers 774 pump None d 401
+DBG   c6 at (823,470) val 19680 mass 363 walkers 387 pump None d 411
+DBG   c7 at (208,426) val 24448 mass 6938 walkers 6871 pump None d 718
+DBG   c8 at (827,172) val 14112 mass 175 walkers 176 pump None d 112
+DBG   c9 at (734,408) val 20608 mass 1782 walkers 1760 pump None d 360
+DBG   c10 at (206,380) val 14112 mass 8342 walkers 8528 pump None d 697
+DBG   c11 at (143,468) val 18816 mass 1699 walkers 1738 pump None d 795
+DBG   c12 at (183,322) val 24448 mass 9922 walkers 9917 pump None d 693
+DBG   c13 at (811,398) val 15456 mass 244 walkers 234 pump None d 339
+DBG   c14 at (828,121) val 22944 mass 139 walkers 140 pump None d 62
+DBG   c15 at (828,514) val 26240 mass 395 walkers 394 pump None d 454
+DBG   c16 at (318,166) val 20608 mass 5336 walkers 5384 pump None d 517
+DBG   c17 at (254,41) val 20608 mass 5088 walkers 5096 pump None d 571
+DBG   c18 at (196,472) val 24448 mass 4511 walkers 4410 pump None d 751
+DBG   c19 at (544,150) val 18816 mass 446 walkers 432 pump None d 294
+DBG   c20 at (297,35) val 14112 mass 2321 walkers 2322 pump None d 528
+DBG   c21 at (825,43) val 30509 mass 0 walkers 0 pump None d 17
+DBG   c22 at (716,364) val 32896 mass 1972 walkers 1951 pump None d 323
+DBG   c23 at (514,120) val 24448 mass 329 walkers 329 pump None d 316
+DBG   c24 at (578,63) val 17280 mass 164 walkers 167 pump None d 247
+DBG   c25 at (761,512) val 20608 mass 31 walkers 36 pump None d 457
+STRAT t 10 out mould 171618 soldiers 5 hp 0.93 bank 4 killed 313 turret 0 pumps 0 buildings 0
+DBG t 20 m (822,43) pick Some(21) work Some(21) left [] barren [] held [] broke false siege false strong false home_ok false home_mass 11841 order Some(Clear(825.0, 43.0)) carry 0.0 homing 0 dry 0 origin None
+DBG   c0 at (120,191) val 515200 mass 11841 walkers 11906 pump None d 717
+DBG   c1 at (353,380) val 600960 mass 9895 walkers 9883 pump None d 577
+DBG   c2 at (745,182) val 219264 mass 90 walkers 89 pump None d 159
+DBG   c3 at (637,390) val 2044800 mass 8222 walkers 8230 pump None d 393
+DBG   c4 at (500,30) val 17280 mass 29 walkers 32 pump None d 322
+DBG   c5 at (738,452) val 20608 mass 1195 walkers 1195 pump None d 417
+DBG   c6 at (823,470) val 19680 mass 1776 walkers 1798 pump None d 427
+DBG   c7 at (208,426) val 24448 mass 8104 walkers 8056 pump None d 724
+DBG   c8 at (827,172) val 14112 mass 2 walkers 3 pump None d 129
+DBG   c9 at (734,408) val 20608 mass 2424 walkers 2427 pump None d 375
+DBG   c10 at (206,380) val 14112 mass 8746 walkers 8934 pump None d 702
+DBG   c11 at (143,468) val 18816 mass 2244 walkers 2285 pump None d 801
+DBG   c12 at (183,322) val 24448 mass 9840 walkers 9845 pump None d 697
+DBG   c13 at (811,398) val 15456 mass 372 walkers 376 pump None d 355
+DBG   c14 at (828,121) val 22944 mass 21 walkers 21 pump None d 78
+DBG   c15 at (828,514) val 26240 mass 1778 walkers 1743 pump None d 471
+DBG   c16 at (318,166) val 20608 mass 5625 walkers 5635 pump None d 518
+DBG   c17 at (254,41) val 20608 mass 4625 walkers 4617 pump None d 568
+DBG   c18 at (196,472) val 24448 mass 4794 walkers 4733 pump None d 758
+DBG   c19 at (544,150) val 18816 mass 1774 walkers 1770 pump None d 297
+DBG   c20 at (297,35) val 14112 mass 2618 walkers 2589 pump None d 525
+DBG   c21 at (825,43) val 23307 mass 20 walkers 19 pump None d 3
+DBG   c22 at (716,364) val 32896 mass 2941 walkers 2923 pump None d 337
+DBG   c23 at (514,120) val 24448 mass 1083 walkers 1100 pump None d 317
+DBG   c24 at (578,63) val 17280 mass 421 walkers 409 pump None d 245
+DBG   c25 at (761,512) val 20608 mass 532 walkers 533 pump None d 473
+STRAT t 20 out mould 175586 soldiers 7 hp 0.88 bank 353 killed 618 turret 0 pumps 0 buildings 0
+film D:\slime-perf-out\films-storm4\3-5-6-hard/league-5-11300137240871513112-030s-all.png
+film D:\slime-perf-out\films-storm4\3-5-6-hard/league-5-11300137240871513112-030s-near.png
+DBG t 30 m (825,43) pick Some(21) work Some(21) left [] barren [] held [] broke false siege false strong false home_ok false home_mass 11872 order Some(Clear(825.0, 43.0)) carry 0.0 homing 0 dry 0 origin None
+DBG   c0 at (120,191) val 515200 mass 11872 walkers 11955 pump None d 720
+DBG   c1 at (353,380) val 600960 mass 9856 walkers 9851 pump None d 580
+DBG   c2 at (745,182) val 219264 mass 242 walkers 241 pump None d 161
+DBG   c3 at (637,390) val 2044800 mass 8890 walkers 8875 pump None d 395
+DBG   c4 at (500,30) val 17280 mass 25 walkers 24 pump None d 325
+DBG   c5 at (738,452) val 20608 mass 1713 walkers 1691 pump None d 418
+DBG   c6 at (823,470) val 19680 mass 2054 walkers 2108 pump None d 428
+DBG   c7 at (208,426) val 24448 mass 8248 walkers 8180 pump None d 727
+DBG   c8 at (827,172) val 14112 mass 0 walkers 0 pump None d 129
+DBG   c9 at (734,408) val 20608 mass 2901 walkers 2904 pump None d 376
+DBG   c10 at (206,380) val 14112 mass 8800 walkers 8985 pump None d 705
+DBG   c11 at (143,468) val 18816 mass 2437 walkers 2485 pump None d 804
+DBG   c12 at (183,322) val 24448 mass 9866 walkers 9863 pump None d 700
+DBG   c13 at (811,398) val 15456 mass 395 walkers 397 pump None d 355
+DBG   c14 at (828,121) val 22944 mass 1 walkers 1 pump None d 78
+DBG   c15 at (828,514) val 26240 mass 2202 walkers 2152 pump None d 471
+DBG   c16 at (318,166) val 20608 mass 5820 walkers 5862 pump None d 521
+DBG   c17 at (254,41) val 20608 mass 4799 walkers 4796 pump None d 571
+DBG   c18 at (196,472) val 24448 mass 4810 walkers 4759 pump None d 761
+DBG   c19 at (544,150) val 18816 mass 2079 walkers 2057 pump None d 300
+DBG   c20 at (297,35) val 14112 mass 2762 walkers 2760 pump None d 528
+DBG   c21 at (825,43) val 13844 mass 1 walkers 1 pump None d 0
+DBG   c22 at (716,364) val 32896 mass 3429 walkers 3417 pump None d 338
+DBG   c23 at (514,120) val 24448 mass 1439 walkers 1465 pump None d 320
+DBG   c24 at (578,63) val 17280 mass 633 walkers 625 pump None d 248
+DBG   c25 at (761,512) val 20608 mass 967 walkers 949 pump None d 473
+STRAT t 30 out mould 178113 soldiers 8 hp 0.90 bank 9 killed 668 turret 0 pumps 0 buildings 0
+DBG t 40 m (823,41) pick Some(21) work Some(21) left [] barren [] held [] broke false siege false strong false home_ok false home_mass 11894 order Some(Clear(825.0, 43.0)) carry 0.0 homing 0 dry 0 origin None
+DBG   c0 at (120,191) val 515200 mass 11894 walkers 11966 pump None d 719
+DBG   c1 at (353,380) val 600960 mass 9877 walkers 9863 pump None d 579
+DBG   c2 at (745,182) val 219264 mass 503 walkers 498 pump None d 162
+DBG   c3 at (637,390) val 2044800 mass 9678 walkers 9630 pump None d 396
+DBG   c4 at (500,30) val 17280 mass 35 walkers 37 pump None d 323
+DBG   c5 at (738,452) val 20608 mass 2018 walkers 1999 pump None d 419
+DBG   c6 at (823,470) val 19680 mass 2567 walkers 2616 pump None d 430
+DBG   c7 at (208,426) val 24448 mass 8254 walkers 8195 pump None d 726
+DBG   c8 at (827,172) val 14112 mass 6 walkers 7 pump None d 131
+DBG   c9 at (734,408) val 20608 mass 3449 walkers 3462 pump None d 377
+DBG   c10 at (206,380) val 14112 mass 8767 walkers 8961 pump None d 704
+DBG   c11 at (143,468) val 18816 mass 2754 walkers 2771 pump None d 803
+DBG   c12 at (183,322) val 24448 mass 10002 walkers 10005 pump None d 699
+DBG   c13 at (811,398) val 15456 mass 568 walkers 568 pump None d 357
+DBG   c14 at (828,121) val 22944 mass 118 walkers 127 pump None d 80
+DBG   c15 at (828,514) val 26240 mass 2726 walkers 2671 pump None d 473
+DBG   c16 at (318,166) val 20608 mass 5870 walkers 5911 pump None d 520
+DBG   c17 at (254,41) val 20608 mass 4813 walkers 4812 pump None d 569
+DBG   c18 at (196,472) val 24448 mass 4950 walkers 4888 pump None d 761
+DBG   c19 at (544,150) val 18816 mass 2359 walkers 2336 pump None d 299
+DBG   c20 at (297,35) val 14112 mass 2855 walkers 2855 pump None d 526
+DBG   c21 at (825,43) val 2701 mass 9 walkers 8 pump None d 3
+DBG   c22 at (716,364) val 32896 mass 3940 walkers 3924 pump None d 340
+DBG   c23 at (514,120) val 24448 mass 1719 walkers 1754 pump None d 319
+DBG   c24 at (578,63) val 17280 mass 867 walkers 849 pump None d 246
+DBG   c25 at (761,512) val 20608 mass 1147 walkers 1147 pump None d 475
+STRAT t 40 out mould 180769 soldiers 10 hp 0.92 bank 145 killed 677 turret 0 pumps 0 buildings 0
+DBG t 50 m (826,152) pick None work Some(8) left [] barren [] held [] broke false siege false strong false home_ok false home_mass 11896 order Some(Clear(827.0, 172.0)) carry 0.0 homing 0 dry 0 origin None
+DBG   c0 at (120,191) val 515200 mass 11896 walkers 11969 pump None d 707
+DBG   c1 at (353,380) val 600960 mass 9854 walkers 9842 pump None d 525
+DBG   c2 at (745,182) val 219264 mass 1124 walkers 1125 pump None d 87
+DBG   c3 at (637,390) val 2044800 mass 10507 walkers 10460 pump None d 304
+DBG   c4 at (500,30) val 17280 mass 57 walkers 61 pump None d 348
+DBG   c5 at (738,452) val 20608 mass 2242 walkers 2208 pump None d 312
+DBG   c6 at (823,470) val 19680 mass 3248 walkers 3311 pump None d 318
+DBG   c7 at (208,426) val 24448 mass 8410 walkers 8361 pump None d 676
+DBG   c8 at (827,172) val 14112 mass 84 walkers 99 pump None d 20
+DBG   c9 at (734,408) val 20608 mass 3984 walkers 3972 pump None d 271
+DBG   c10 at (206,380) val 14112 mass 8791 walkers 8981 pump None d 661
+DBG   c11 at (143,468) val 18816 mass 2955 walkers 2943 pump None d 753
+DBG   c12 at (183,322) val 24448 mass 10007 walkers 10006 pump None d 665
+DBG   c13 at (811,398) val 15456 mass 1263 walkers 1299 pump None d 246
+DBG   c14 at (828,121) val 22944 mass 86 walkers 82 pump None d 31
+DBG   c15 at (828,514) val 26240 mass 2835 walkers 2746 pump None d 362
+DBG   c16 at (318,166) val 20608 mass 5593 walkers 5622 pump None d 508
+DBG   c17 at (254,41) val 20608 mass 4809 walkers 4790 pump None d 583
+DBG   c18 at (196,472) val 24448 mass 5259 walkers 5226 pump None d 706
+DBG   c19 at (544,150) val 18816 mass 2376 walkers 2432 pump None d 282
+DBG   c20 at (297,35) val 14112 mass 3034 walkers 3042 pump None d 542
+DBG   c21 at (825,43) val 32 mass 2 walkers 2 pump None d 109
+DBG   c22 at (716,364) val 32896 mass 4553 walkers 4546 pump None d 238
+DBG   c23 at (514,120) val 24448 mass 2100 walkers 2127 pump None d 313
+DBG   c24 at (578,63) val 17280 mass 1092 walkers 1085 pump None d 264
+DBG   c25 at (761,512) val 20608 mass 1547 walkers 1558 pump None d 366
+STRAT t 50 out mould 109467 soldiers 12 hp 0.86 bank 271 killed 991 turret 0 pumps 0 buildings 0
+film D:\slime-perf-out\films-storm4\3-5-6-hard/league-5-11300137240871513112-060s-all.png
+film D:\slime-perf-out\films-storm4\3-5-6-hard/league-5-11300137240871513112-060s-near.png
+DBG t 60 m (825,170) pick Some(14) work Some(8) left [] barren [] held [] broke false siege false strong false home_ok false home_mass 11849 order Some(Clear(827.0, 172.0)) carry 0.0 homing 0 dry 0 origin None
+DBG   c0 at (120,191) val 515200 mass 11849 walkers 11917 pump None d 706
+DBG   c1 at (353,380) val 600960 mass 9847 walkers 9834 pump None d 517
+DBG   c2 at (745,182) val 219264 mass 747 walkers 746 pump None d 81
+DBG   c3 at (637,390) val 2044800 mass 11038 walkers 11006 pump None d 290
+DBG   c4 at (500,30) val 17280 mass 81 walkers 81 pump None d 354
+DBG   c5 at (738,452) val 20608 mass 2631 walkers 2620 pump None d 295
+DBG   c6 at (823,470) val 19680 mass 3022 walkers 3105 pump None d 301
+DBG   c7 at (208,426) val 24448 mass 8440 walkers 8409 pump None d 669
+DBG   c8 at (827,172) val 7067 mass 98 walkers 83 pump None d 3
+DBG   c9 at (734,408) val 20608 mass 4479 walkers 4465 pump None d 255
+DBG   c10 at (206,380) val 14112 mass 8673 walkers 8881 pump None d 655
+DBG   c11 at (143,468) val 18816 mass 3052 walkers 3037 pump None d 745
+DBG   c12 at (183,322) val 24448 mass 9685 walkers 9684 pump None d 660
+DBG   c13 at (811,398) val 15456 mass 995 walkers 975 pump None d 228
+DBG   c14 at (828,121) val 22944 mass 10 walkers 10 pump None d 49
+DBG   c15 at (828,514) val 26240 mass 3194 walkers 3068 pump None d 344
+DBG   c16 at (318,166) val 20608 mass 5456 walkers 5503 pump None d 507
+DBG   c17 at (254,41) val 20608 mass 4872 walkers 4853 pump None d 586
+DBG   c18 at (196,472) val 24448 mass 5202 walkers 5217 pump None d 698
+DBG   c19 at (544,150) val 18816 mass 2504 walkers 2540 pump None d 282
+DBG   c20 at (297,35) val 14112 mass 3150 walkers 3155 pump None d 545
+DBG   c21 at (825,43) val 32 mass 0 walkers 0 pump None d 127
+DBG   c22 at (716,364) val 32896 mass 5009 walkers 4986 pump None d 222
+DBG   c23 at (514,120) val 24448 mass 2291 walkers 2309 pump None d 315
+DBG   c24 at (578,63) val 17280 mass 1236 walkers 1235 pump None d 270
+DBG   c25 at (761,512) val 20608 mass 1838 walkers 1858 pump None d 348
+STRAT t 60 out mould 89850 soldiers 13 hp 0.83 bank 93 killed 2190 turret 0 pumps 0 buildings 0
+DBG t 70 m (828,138) pick None work Some(14) left [] barren [] held [] broke false siege false strong false home_ok false home_mass 11840 order Some(Clear(828.5, 121.0)) carry 0.0 homing 0 dry 0 origin None
+DBG   c0 at (120,191) val 515200 mass 11840 walkers 11902 pump None d 710
+DBG   c1 at (353,380) val 600960 mass 9840 walkers 9829 pump None d 532
+DBG   c2 at (745,182) val 219264 mass 181 walkers 181 pump None d 94
+DBG   c3 at (637,390) val 2044800 mass 11456 walkers 11426 pump None d 316
+DBG   c4 at (500,30) val 17280 mass 135 walkers 139 pump None d 345
+DBG   c5 at (738,452) val 20608 mass 3082 walkers 3063 pump None d 326
+DBG   c6 at (823,470) val 19680 mass 3345 walkers 3416 pump None d 332
+DBG   c7 at (208,426) val 24448 mass 8269 walkers 8236 pump None d 684
+DBG   c8 at (827,172) val 484 mass 154 walkers 145 pump None d 34
+DBG   c9 at (734,408) val 20608 mass 4952 walkers 4939 pump None d 285
+DBG   c10 at (206,380) val 14112 mass 8438 walkers 8676 pump None d 667
+DBG   c11 at (143,468) val 18816 mass 3175 walkers 3156 pump None d 760
+DBG   c12 at (183,322) val 24448 mass 9659 walkers 9683 pump None d 670
+DBG   c13 at (811,398) val 15456 mass 988 walkers 971 pump None d 260
+DBG   c14 at (828,121) val 22924 mass 36 walkers 35 pump None d 17
+DBG   c15 at (828,514) val 26240 mass 3519 walkers 3380 pump None d 376
+DBG   c16 at (318,166) val 20608 mass 5364 walkers 5441 pump None d 510
+DBG   c17 at (254,41) val 20608 mass 4870 walkers 4832 pump None d 582
+DBG   c18 at (196,472) val 24448 mass 5390 walkers 5380 pump None d 714
+DBG   c19 at (544,150) val 18816 mass 2661 walkers 2696 pump None d 283
+DBG   c20 at (297,35) val 14112 mass 3206 walkers 3217 pump None d 541
+DBG   c21 at (825,43) val 32 mass 0 walkers 0 pump None d 95
+DBG   c22 at (716,364) val 32896 mass 5389 walkers 5353 pump None d 251
+DBG   c23 at (514,120) val 24448 mass 2432 walkers 2446 pump None d 314
+DBG   c24 at (578,63) val 17280 mass 1416 walkers 1403 pump None d 261
+DBG   c25 at (761,512) val 20608 mass 2038 walkers 2077 pump None d 380
+STRAT t 70 out mould 86881 soldiers 14 hp 0.83 bank 269 killed 2900 turret 0 pumps 0 buildings 0
+DBG t 80 m (830,118) pick Some(2) work Some(14) left [] barren [] held [] broke false siege false strong false home_ok false home_mass 11780 order Some(Clear(828.5, 121.0)) carry 0.0 homing 0 dry 0 origin None
+DBG   c0 at (120,191) val 515200 mass 11780 walkers 11842 pump None d 714
+DBG   c1 at (353,380) val 600960 mass 9815 walkers 9806 pump None d 544
+DBG   c2 at (745,182) val 219264 mass 1 walkers 1 pump None d 107
+DBG   c3 at (637,390) val 2044800 mass 11809 walkers 11779 pump None d 334
+DBG   c4 at (500,30) val 17280 mass 242 walkers 243 pump None d 342
+DBG   c5 at (738,452) val 20608 mass 3379 walkers 3359 pump None d 346
+DBG   c6 at (823,470) val 19680 mass 3688 walkers 3764 pump None d 352
+DBG   c7 at (208,426) val 24448 mass 8182 walkers 8151 pump None d 695
+DBG   c8 at (827,172) val 484 mass 80 walkers 80 pump None d 54
+DBG   c9 at (734,408) val 20608 mass 5339 walkers 5319 pump None d 305
+DBG   c10 at (206,380) val 14112 mass 8180 walkers 8430 pump None d 677
+DBG   c11 at (143,468) val 18816 mass 3310 walkers 3287 pump None d 771
+DBG   c12 at (183,322) val 24448 mass 9336 walkers 9352 pump None d 679
+DBG   c13 at (811,398) val 15456 mass 1216 walkers 1180 pump None d 280
+DBG   c14 at (828,121) val 10011 mass 49 walkers 49 pump None d 3
+DBG   c15 at (828,514) val 26240 mass 3773 walkers 3637 pump None d 396
+DBG   c16 at (318,166) val 20608 mass 5231 walkers 5329 pump None d 514
+DBG   c17 at (254,41) val 20608 mass 4833 walkers 4782 pump None d 581
+DBG   c18 at (196,472) val 24448 mass 5506 walkers 5502 pump None d 726
+DBG   c19 at (544,150) val 18816 mass 2885 walkers 2918 pump None d 288
+DBG   c20 at (297,35) val 14112 mass 3298 walkers 3308 pump None d 540
+DBG   c21 at (825,43) val 32 mass 0 walkers 0 pump None d 75
+DBG   c22 at (716,364) val 32896 mass 5689 walkers 5654 pump None d 270
+DBG   c23 at (514,120) val 24448 mass 2708 walkers 2717 pump None d 316
+DBG   c24 at (578,63) val 17280 mass 1531 walkers 1523 pump None d 259
+DBG   c25 at (761,512) val 20608 mass 2293 walkers 2337 pump None d 400
+STRAT t 80 out mould 86231 soldiers 15 hp 0.68 bank 248 killed 3422 turret 0 pumps 0 buildings 0
+film D:\slime-perf-out\films-storm4\3-5-6-hard/league-5-11300137240871513112-090s-all.png
+film D:\slime-perf-out\films-storm4\3-5-6-hard/league-5-11300137240871513112-090s-near.png
+DBG t 90 m (830,123) pick Some(2) work Some(14) left [] barren [] held [] broke false siege false strong false home_ok false home_mass 11173 order Some(Hold) carry 0.0 homing 0 dry 0 origin None
+DBG   c0 at (120,191) val 515200 mass 11173 walkers 11234 pump None d 713
+DBG   c1 at (353,380) val 600960 mass 9597 walkers 9583 pump None d 542
+DBG   c2 at (745,182) val 219264 mass 0 walkers 0 pump None d 104
+DBG   c3 at (637,390) val 2044800 mass 12148 walkers 12110 pump None d 330
+DBG   c4 at (500,30) val 17280 mass 208 walkers 205 pump None d 342
+DBG   c5 at (738,452) val 20608 mass 4721 walkers 4746 pump None d 342
+DBG   c6 at (823,470) val 19680 mass 4671 walkers 4753 pump None d 348
+DBG   c7 at (208,426) val 24448 mass 7513 walkers 7501 pump None d 692
+DBG   c8 at (827,172) val 484 mass 3 walkers 3 pump None d 50
+DBG   c9 at (734,408) val 20608 mass 5792 walkers 5755 pump None d 301
+DBG   c10 at (206,380) val 14112 mass 7711 walkers 7864 pump None d 675
+DBG   c11 at (143,468) val 18816 mass 3104 walkers 3140 pump None d 769
+DBG   c12 at (183,322) val 24448 mass 7670 walkers 7649 pump None d 677
+DBG   c13 at (811,398) val 15456 mass 2625 walkers 2556 pump None d 276
+DBG   c14 at (828,121) val 1418 mass 1 walkers 1 pump None d 2
+DBG   c15 at (828,514) val 26240 mass 3799 walkers 3662 pump None d 391
+DBG   c16 at (318,166) val 20608 mass 5014 walkers 5088 pump None d 513
+DBG   c17 at (254,41) val 20608 mass 4530 walkers 4466 pump None d 581
+DBG   c18 at (196,472) val 24448 mass 4710 walkers 4663 pump None d 723
+DBG   c19 at (544,150) val 18816 mass 3335 walkers 3328 pump None d 286
+DBG   c20 at (297,35) val 14112 mass 3684 walkers 3676 pump None d 540
+DBG   c21 at (825,43) val 32 mass 0 walkers 0 pump None d 80
+DBG   c22 at (716,364) val 32896 mass 5801 walkers 5757 pump None d 266
+DBG   c23 at (514,120) val 24448 mass 3302 walkers 3287 pump None d 315
+DBG   c24 at (578,63) val 17280 mass 1956 walkers 1947 pump None d 259
+DBG   c25 at (761,512) val 20608 mass 3377 walkers 3419 pump None d 395
+STRAT t 90 out mould 88911 soldiers 11 hp 0.48 bank 358 killed 3637 turret 0 pumps 0 buildings 0
+STRAT t 100 back mould 91691 soldiers 13 hp 0.49 bank 270 killed 3733 turret 0 pumps 0 buildings 0
+STRAT t 110 back mould 94320 soldiers 5 hp 0.27 bank 374 killed 4503 turret 0 pumps 0 buildings 0
