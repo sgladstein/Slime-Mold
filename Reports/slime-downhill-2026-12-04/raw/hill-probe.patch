@@ -1,0 +1,31 @@
+diff --git a/src/bin/larder-world/headless.rs b/src/bin/larder-world/headless.rs
+index f0b94e5b8..208a429d9 100644
+--- a/src/bin/larder-world/headless.rs
++++ b/src/bin/larder-world/headless.rs
+@@ -1079,6 +1079,26 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
+                 // their walkers that moved a cell or more, and how much the
+                 // moves in a block run one way (|sum| over the sum of
+                 // lengths, weighted by the moves; 0 milling, 1 one stream).
++                // The slime on the land's height (`LARDER_HILL=1`, a probe
++                // for the downhill rule, 12-04; not committed): the living
++                // walkers' mean height (fine cells), and the open ground's.
++                if std::env::var_os("LARDER_HILL").is_some() && !g.world.e.dish.elev.is_empty() {
++                    let wk = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.walkers));
++                    let en = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.energy));
++                    let d = &g.world.e.dish;
++                    let (w, h) = (d.w, d.h);
++                    let el = |i: usize| d.elev[i] as f64 * 64.0 / 65535.0;
++                    let (mut n, mut sum) = (0usize, 0.0f64);
++                    for q in 0..g.world.e.n as usize {
++                        if g.world.e.grows && en[q] < 0.0 { continue; }
++                        let (x, y) = ((wk[4 * q].max(0.0) as usize).min(w - 1), (wk[4 * q + 1].max(0.0) as usize).min(h - 1));
++                        n += 1;
++                        sum += el(y * w + x);
++                    }
++                    let open: Vec<usize> = (0..w * h).filter(|&i| d.agar[i]).collect();
++                    let gm = open.iter().map(|&i| el(i)).sum::<f64>() / open.len().max(1) as f64;
++                    println!("  hill t {:.0} s: {} walkers, mean height {:.2}, ground {:.2}", g.time(), n, sum / n.max(1) as f64, gm);
++                }
+                 if std::env::var_os("LARDER_FLOW").is_some() {
+                     let wk = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.walkers));
+                     let en = slime_mould::gpu::floats(&read_back(&device, &queue, &g.world.e.energy));

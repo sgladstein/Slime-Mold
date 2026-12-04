@@ -6,10 +6,13 @@ updated: 2026-12-04
 sources:
   - Reports/planet-height-2026-12-04/README.md
   - Reports/planet-review-2026-12-03/README.md
+  - Reports/slime-downhill-2026-12-04/README.md
 code:
   - BigDish::elev
+  - GROUND_ELEV_SHIFT
   - Map::height
   - Map::height_fine
+  - downhill_at
   - levelgen::relief
   - look::land_bits
 ---
@@ -22,7 +25,7 @@ Every generated planet has a height field from the planet generator (`levelgen::
 
 The dish carries it as `BigDish::elev` (0 to 64 fine cells in a u16, from `Map::height_fine`), empty on a flat map. The ground look word carries it to the view (`look::land_bits`), where it sets the soil's tone, the light on slopes, rock tops leaning with the land, crystals standing on it and rock's long shadow over the land below.
 
-Nothing plays differently yet. By the owner's card (2026-12-04 07:00Z) height changes play: the Squad lane builds slower walking uphill and farther sight from high ground, the Enemy lane slime that runs downhill, both reading `BigDish::elev`.
+By the owner's card (2026-12-04 07:00Z) height changes play. **The slime runs downhill** (Enemy lane, 2026-12-04): the engine carries the height in the ground word's high half (`GROUND_ELEV_SHIFT`), and every walker reads the way down where it stands (`downhill_at`, the fall over 2 fine cells either side; rock and walls read as level). A calm walker leans down the land, x `Settings::downhill` (1) x the fall over its sensor's reach, so the body pours out of its rock bowls into valleys and pools on river banks; every walker, raids and charges too, steps x 1 + `downhill_pace` (1.5) x the fall along its heading, from half pace uphill to 1.6 times down. On by default, nothing on a flat map. The Squad lane builds slower walking uphill and farther sight from high ground on the same field.
 
 ## Owner's word
 
@@ -40,11 +43,13 @@ Nothing plays differently yet. By the owner's card (2026-12-04 07:00Z) height ch
 
 ## Open
 
-- The rules on it (Squad and Enemy lanes).
+- The squad's rules on it (Squad lane): slower uphill, farther sight from high ground.
+- The downhill weights (`downhill`, `downhill_pace`) are first guesses from looks; retune from play.
 - Frame cost on the 1070 (Engine and tools).
 - Trees and boulders as map things, water flow and wakes: their own threads.
 
 ## Sources
 
+- [The slime runs downhill](../../Reports/slime-downhill-2026-12-04/README.md) (2026-12-04).
 - [Real height on the planets](../../Reports/planet-height-2026-12-04/README.md) (2026-12-04).
 - [Planet generation review: looks and variety](../../Reports/planet-review-2026-12-03/README.md) (2026-12-03).

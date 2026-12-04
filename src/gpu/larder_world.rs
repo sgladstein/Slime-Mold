@@ -3507,6 +3507,66 @@ mod tests {
         assert!(without >= start, "without the wall the slime stays and spreads in the water: {without} against {start}");
     }
 
+    /// **The slime runs downhill** (`Settings::downhill`, `downhill_pace`,
+    /// 2026-12-04, the owner's card at 07:00Z: real height changes play). A
+    /// rule of the GPU engine alone (the owner's card, 11-17 19:21Z: no CPU
+    /// twin), so its test is what it does on the software GPU. The river
+    /// map's east bank tilted into a ramp falling east a quarter of a cell a
+    /// cell, the slime's start on it; the lean alone, the pace alone, both
+    /// (the game's) and neither, alike for 10 game seconds:
+    ///
+    /// - Each of the three moves the slime's middle east and its mean
+    ///   height down against neither, both the most.
+    /// - A flat map (no height) runs the same to the bit with it on or off.
+    #[test]
+    fn the_slime_runs_downhill() {
+        use crate::gpu::floats;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 4_000);
+        let mut m = crate::mould::map::river(true, false);
+        m.items.moulds = vec![(780.0, 320.0)];
+        let flat = m.clone();
+        let full = crate::mould::map::HEIGHT_FULL;
+        m.height = (0..m.w * m.h).map(|i| ((1024 - i % m.w) as f32 * 0.25 / full * 65535.0).min(65535.0) as u16).collect();
+        let play = |m: &Map, lean: f32, pace: f32| {
+            let s = Settings { downhill: lean, downhill_pace: pace, ..race_settings(seed, scale, walkers) };
+            let mut g = Game::new(GpuWorld::with_map(&device, &queue, s, scale, m), Rules::default(), seed);
+            while g.time() < 10.0 {
+                g.step();
+            }
+            g
+        };
+        // The living walkers' mean x and height (fine cells).
+        let mid = |g: &Game<GpuWorld>| {
+            let e = &g.world.e;
+            let wk = floats(&read_back(&e.device, &e.queue, &e.walkers));
+            let en = floats(&read_back(&e.device, &e.queue, &e.energy));
+            let d = &e.dish;
+            let (mut n, mut x, mut el) = (0.0f64, 0.0f64, 0.0f64);
+            for q in (0..e.n as usize).filter(|&q| !e.grows || en[q] >= 0.0) {
+                let i = (wk[4 * q + 1] as usize).min(d.h - 1) * d.w + (wk[4 * q] as usize).min(d.w - 1);
+                n += 1.0;
+                x += wk[4 * q] as f64;
+                el += d.elev[i] as f64 * crate::world::look::ELEV_FULL as f64 / 65535.0;
+            }
+            (x / n, el / n, n as usize)
+        };
+        let (dl, dp) = (crate::gpu::DOWNHILL, crate::gpu::DOWNHILL_PACE);
+        let arms = [("neither", 0.0, 0.0), ("lean", dl, 0.0), ("pace", 0.0, dp), ("both", dl, dp)];
+        let got: Vec<(f64, f64, usize)> = arms.iter().map(|&(_, l, p)| mid(&play(&m, l, p))).collect();
+        for (a, r) in arms.iter().zip(&got) {
+            eprintln!("downhill, {}: middle x {:.1}, mean height {:.2} fine cells, {} walkers", a.0, r.0, r.1, r.2);
+        }
+        for k in 1..4 {
+            assert!(got[k].0 > got[0].0 + 0.5 && got[k].1 < got[0].1, "{} moves the slime downhill: {:?} against {:?}", arms[k].0, got[k], got[0]);
+        }
+        assert!(got[3].0 > got[1].0 && got[3].0 > got[2].0, "both the most: {got:?}");
+        let on = play(&flat, dl, dp);
+        let off = play(&flat, 0.0, 0.0);
+        let read = |g: &Game<GpuWorld>| read_back(&g.world.e.device, &g.world.e.queue, &g.world.e.walkers);
+        assert!(read(&on) == read(&off), "a flat map runs the same with it on or off");
+    }
+
     /// **The tether** (`Settings::tether`, 2026-11-18, the Enemy lane, from
     /// the Lab's one-body prototype; the owner's play notes that day: slime
     /// that leaves the blob as "individual walkers ... is problematic"). A

@@ -1,0 +1,112 @@
+<title>Slime Runs Downhill</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a before-and-after for the owner, judged in motion
+   IDEA a field report from the planet: the land, the slime on it, the count beside it
+   PICTURE the river valley side by side, flat rules against downhill, filmed in the game
+   COLOUR planet soil dark ground, warm parchment ink, slime amber accent, river slate support
+   TYPE Hanken Grotesk 700 display + Hanken Grotesk text
+   LAYOUT title and finding across the top, the whole-map clip full width beneath; close clips in two columns; numbers table; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#15120e);--panel:light-dark(#ece4d4,#201b15);--ink:light-dark(#22190f,#efe6d6);--mute:light-dark(#5e5243,#b3a690);--amber:light-dark(#b86e00,#f2a516);--slate:light-dark(#2f4a5c,#8fb0c4);--rule:light-dark(#d4c8b2,#3a3128)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 10px}
+.lede{font-size:18px;max-width:68ch;margin:0}
+.lede b{color:var(--amber)}
+.top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:end}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px}
+.fig{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:10px 12px}
+.fig .n{font-size:30px;font-weight:700;line-height:1.1;color:var(--amber);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fig .l{font-size:14px;color:var(--mute)}
+video{width:100%;display:block;border-radius:6px;background:#000}
+.cap{font-size:14px;color:var(--mute);margin:8px 0 0}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--mute)}
+ul{padding-left:20px;margin:8px 0}
+li{margin:4px 0}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.alt{background:var(--panel)}
+@media(max-width:820px){.top,.two,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<section class="band">
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>The slime runs downhill</h1>
+        <p class="lede">On a planet with height the slime now <b>leans down the land</b> and <b>moves quicker going down, half pace climbing a steep bank</b>. It pours out of its rock bowls into the valleys and pools on the river's banks; slime charging up a hill comes slowly. Flat maps play exactly as before.</p>
+      </div>
+      <div class="figs">
+        <div class="fig"><div class="n">1.4 cells</div><div class="l">lower on average, river valley at 3:00</div></div>
+        <div class="fig"><div class="n">0.5 to 1.6x</div><div class="l">pace, up a steep bank to down it</div></div>
+        <div class="fig"><div class="n">within 3%</div><div class="l">slime size left alone, run steps 2 and 6</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <video src="clips/downhill-map.mp4" poster="map-080s.jpg" autoplay muted loop playsinline controls></video>
+    <p class="cap">River valley (planet:4:1), idle squad, game 40 to 80 s, the same game both sides. Left, the flat rules: the bodies sit round in their rock bowls joined by thin dotted roads. Right, downhill: the lower body spills out of its bowl and runs north down the valley to the far crystals as a broad river, and the west body pours down off its ledge.</p>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="wrap">
+    <h2>Close up, zoom 6 and 12</h2>
+    <div class="two">
+      <div>
+        <video src="clips/downhill-z6.mp4" autoplay muted loop playsinline controls></video>
+        <p class="cap">Zoom 6 at the lower bowl's crystal. Downhill, the body's edge leaves the bowl as a wide stream instead of a fringe of specks.</p>
+      </div>
+      <div>
+        <video src="clips/downhill-z12.mp4" autoplay muted loop playsinline controls></video>
+        <p class="cap">Zoom 12. The body settles into the land's low side and its surface reads smoother, a pool rather than a heap.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap cols">
+    <div>
+      <h2>How it works</h2>
+      <ul>
+        <li>The engine carries the land's height from the planet generator in each cell's ground word. Each walker reads which way is down from the height two cells to each side. Rock and walls read as level, so a cliff neither pushes nor pulls.</li>
+        <li><b>Lean</b> (<code>downhill</code> 1): a calm walker's sensors add the fall ahead to what they smell, so the body drifts down unless a strong trail or scent holds it. Mini-boss members follow their body.</li>
+        <li><b>Pace</b> (<code>downhill_pace</code> 1.5): every walker, raids and charges too, steps longer going down and shorter going up, from half pace to 1.6 times, never more than a cell and a half.</li>
+        <li>Deep water lies low but is a wall to the slime, so it runs down to a river and stops on the bank.</li>
+        <li>On by default. Off for a test: <code>downhill=0 downhill_pace=0</code>.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Counts, on against off</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Game</th><th class="num">t</th><th class="num">Height on</th><th class="num">Height off</th><th class="num">Walkers on / off</th></tr></thead>
+        <tbody>
+          <tr><td>River valley</td><td class="num">90 s</td><td class="num">14.6</td><td class="num">16.2</td><td class="num">26,915 / 25,776</td></tr>
+          <tr><td></td><td class="num">180 s</td><td class="num">13.0</td><td class="num">14.5</td><td class="num">34,317 / 32,337</td></tr>
+          <tr><td>Run step 2</td><td class="num">120 s</td><td class="num">8.5</td><td class="num">9.7</td><td class="num">14,838 / 15,366</td></tr>
+          <tr><td></td><td class="num">240 s</td><td class="num">8.4</td><td class="num">9.3</td><td class="num">21,591 / 21,839</td></tr>
+          <tr><td>Run step 6</td><td class="num">120 s</td><td class="num">14.1</td><td class="num">14.7</td><td class="num">51,321 / 51,927</td></tr>
+          <tr><td></td><td class="num">240 s</td><td class="num">13.5</td><td class="num">14.2</td><td class="num">72,093 / 74,586</td></tr>
+        </tbody>
+      </table></div>
+      <p class="cap">Mean height under the living walkers in fine cells, idle squad, the same game each side (run seed 1796057740). Every slime still grows when left alone. Software GPU in the cloud: no frame timing here.</p>
+    </div>
+  </div>
+</section>
