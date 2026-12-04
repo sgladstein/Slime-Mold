@@ -1,0 +1,96 @@
+﻿# perf-1070 energy shield, PR #1160: v2: base 6aa532172 (merge-base) vs PR 2d270a587 (a) no shield, (b0) bubble up all bench (set=shield_lv=1 set=shield_at=0.1 set=shield_up=100000 set=shield_pool=1000000000 set=shield_cool=0 plus set=shield_look=0, lattice); bench=20 run=1:11 mode=squads hand=idle screen=3840x2004 centre=squad,6 detail=50 passes=8 viewpasses=30, bench=20; 3 interleaved rounds, solo under holds; medians of 3 (ms); diffs against base
+metric                              base         a        b0    a-base   b0-base
+frame-line frame p50               16.63     16.88     17.13      0.25       0.5
+frame-line step p50                 0.51      0.54      0.54      0.03      0.03
+frame-line prepare p50              0.55      0.56      0.54      0.01     -0.01
+frame-line record p50               0.15      0.15      0.15         0         0
+frame-line GPU tail p50             15.4     15.61     15.89      0.21      0.49
+view total                        13.771    13.851    14.121      0.08      0.35
+view base                          9.588     9.667     9.913     0.079     0.325
+view marks                         0.059     0.058     0.059    -0.001         0
+view compose                       0.664     0.659     0.659    -0.005    -0.005
+view specks                        0.093     0.093     0.095         0     0.002
+view prep                          3.366      3.37     3.381     0.004     0.015
+view drain                         0.005     0.004     0.004    -0.001    -0.001
+step-passes total                  3.158     3.167     3.179     0.009     0.021
+pass smell                          0.01      0.01     0.007         0    -0.003
+pass sense                         0.791     0.802     0.805     0.011     0.014
+pass walk                          0.129     0.129      0.14         0     0.011
+pass walls                         0.034     0.034     0.034         0         0
+pass fate                          0.071     0.071     0.071         0         0
+pass fly                           0.047     0.049     0.048     0.002     0.001
+pass alight                        0.024     0.024     0.024         0         0
+pass eat                           0.012     0.012     0.012         0         0
+pass pilesum                       0.042     0.042     0.042         0         0
+pass flow                          0.006     0.006     0.006         0         0
+pass ngesum                        0.133     0.132     0.133    -0.001         0
+pass nspread                       0.111     0.111     0.111         0         0
+pass nab                           0.112     0.112     0.112         0         0
+pass nhgainr                       0.257     0.258     0.255     0.001    -0.002
+pass life                          0.123     0.122     0.123    -0.001         0
+pass capclear                      0.004     0.004     0.004         0         0
+pass capcount                      0.035     0.035     0.035         0         0
+pass breed                         0.058     0.058     0.058         0         0
+pass born                          0.026     0.026     0.026         0         0
+pass trail                         0.509     0.509      0.51         0     0.001
+pass scent                         0.302     0.302     0.302         0         0
+pass plant                         0.117     0.117     0.117         0         0
+pass pcopy                         0.049     0.049     0.049         0         0
+pass units                         0.016     0.017     0.018     0.001     0.002
+pass harvest                       0.004     0.003     0.003    -0.001    -0.001
+pass draw                          0.137     0.137     0.137         0         0
+pass shots                             0         0         0         0         0
+pass strike                            0         0         0         0         0
+pass cut                               0         0         0         0         0
+pass shout                             0         0         0         0         0
+cpu begin_step mean                 0.52     0.549     0.545     0.029     0.025
+cpu frame_start mean               0.439     0.456     0.433     0.017    -0.006
+cpu finish_step mean               0.256     0.262     0.262     0.006     0.006
+cpu frame_finish mean              0.109     0.114     0.111     0.005     0.002
+cpu time_hunt mean                 0.922      0.94     0.939     0.018     0.017
+cpu time_unit_paths mean           0.893     0.899       0.9     0.006     0.007
+cpu time_bosses mean                0.79     0.806     0.807     0.016     0.017
+cpu solid mean                     0.035     0.037     0.034     0.002    -0.001
+cpu time_food_paths mean           0.429     0.434     0.434     0.005     0.005
+cpu squad_turn mean                0.022     0.024     0.022     0.002         0
+cpu time_origin mean               0.235     0.229     0.235    -0.006         0
+cpu time_heart mean                0.216      0.23     0.229     0.014     0.013
+cpu trample mean                   0.009      0.01     0.009     0.001         0
+cpu gear_turn mean                 0.004     0.005     0.005     0.001     0.001
+cpu time_ceiling mean              0.062     0.066     0.067     0.004     0.005
+cpu fight_turn mean                0.001     0.001     0.001         0         0
+cpu pump_maps mean                     0         0         0         0         0
+cpu time_levels mean               0.003     0.003     0.003         0         0
+cpu time_starfall mean             0.002     0.001     0.001    -0.001    -0.001
+cpu guard_pay mean                 0.001     0.002     0.002     0.001     0.001
+cpu cover_turn mean                0.001     0.001     0.001         0         0
+cpu mark_bulwark mean              0.001     0.001     0.001         0         0
+cpu time_lure_paths mean           0.001     0.001     0.001         0         0
+cpu time_fruit mean                0.001     0.001     0.001         0         0
+cpu time_raids mean                0.001     0.001     0.001         0         0
+cpu count_stuck mean               0.001     0.001     0.001         0         0
+cpu time_cores mean                    0         0         0         0         0
+cpu time_rescue mean                   0         0         0         0         0
+cpu check_broken mean              0.001     0.001     0.001         0         0
+cpu time_waves mean                0.001         0         0    -0.001    -0.001
+cpu time_endless mean                  0         0         0         0         0
+cpu time_fort mean                     0         0         0         0         0
+cpu time_stand mean                    0         0         0         0         0
+cpu keep_panic_reach mean              0         0         0         0         0
+cpu time_strikers mean                 0         0         0         0         0
+cpu time_twist mean                    0         0         0         0         0
+cpu mass mean                          0         0         0         0         0
+frames with a step                   300       300       300         0         0
+cpu shields mean                       -         0      0.03         -         -
+
+# game state per run (camera at the start | world detail | t line at the end)
+1-11-base-r1 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-a-r1 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-b0-r1 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152927, soldiers 4, buildings 0, harvested 0, shots 53, killed 34
+1-11-base-r2 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-a-r2 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-b0-r2 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152927, soldiers 4, buildings 0, harvested 0, shots 53, killed 34
+1-11-base-r3 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-a-r3 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47
+1-11-b0-r3 | view: zoom 6 at 47,471 | world detail (50%): 50% from 0.0 s | t 20 s: mould 152927, soldiers 4, buildings 0, harvested 0, shots 53, killed 34
+base and a end alike in all 6 runs: True ('t 20 s: mould 152832, soldiers 3, buildings 0, harvested 0, shots 57, killed 47'); b0 alike in its 3 runs: True ('t 20 s: mould 152927, soldiers 4, buildings 0, harvested 0, shots 53, killed 34'); start camera same in all 9: True; world detail same in all 9: True ('world detail (50%): 50% from 0.0 s')
