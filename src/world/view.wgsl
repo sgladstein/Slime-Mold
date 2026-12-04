@@ -653,13 +653,48 @@ fn tree_site() -> u32 { if (P.plant_at < 64u) { return 0u; } return news[P.plant
 // (shade, lit) by form.
 const TREE_BARK: vec3<f32> = vec3<f32>(50.0, 40.0, 32.0);
 const TREE_CHAR: vec3<f32> = vec3<f32>(22.0, 20.0, 19.0);
+// A cap's spots glow a little, a pale mauve (12-04 pm: in the caves'
+// dark the caps went near black; a glow keeps them read without the
+// crystals' cyan or the slime's gold).
+const CAP_GLOW = vec3<f32>(26.0, 16.0, 30.0);
+// A cap's spots: round dots scattered a cell `g` apart (a noise's blobs
+// read as camouflage, 12-04 pm).
+fn cap_spots(q: vec2<f32>, g: f32, v: f32) -> f32 {
+    let u = q / max(g, 1e-3) + v * 17.0;
+    let cell = floor(u);
+    var m = 0.0;
+    for (var j = -1; j <= 1; j++) {
+        for (var i = -1; i <= 1; i++) {
+            let cc = cell + vec2<f32>(f32(i), f32(j));
+            let h = hash2(cc);
+            if (h < 0.45) { continue; }
+            let o = vec2<f32>(hash2(cc + 3.1), hash2(cc + 7.7));
+            let rd = 0.2 + 0.16 * fract(h * 7.3);
+            m = max(m, smoothstep(rd, rd * 0.6, length(u - cc - o)));
+        }
+    }
+    return m;
+}
 fn tree_cols(form: u32) -> array<vec3<f32>, 2> {
+    // The biomes' other kinds (12-04 pm). A birch pale and yellow-green, a
+    // palm bright, a bush dark and dense, a cypress near black-green;
+    // the caves' caps and the core's growth keep their mauve and purple
+    // (never the crystals' cyan, the slime's gold or the fire's orange).
+    if (form == 8u) { return array<vec3<f32>, 2>(vec3<f32>(24.0, 34.0, 18.0), vec3<f32>(86.0, 104.0, 60.0)); }
+    if (form == 9u) { return array<vec3<f32>, 2>(vec3<f32>(16.0, 32.0, 16.0), vec3<f32>(70.0, 104.0, 52.0)); }
+    if (form == 10u) {
+        if (P.flora == 7u) { return array<vec3<f32>, 2>(vec3<f32>(20.0, 10.0, 22.0), vec3<f32>(62.0, 36.0, 60.0)); }
+        if (P.flora == 1u) { return array<vec3<f32>, 2>(vec3<f32>(24.0, 24.0, 14.0), vec3<f32>(72.0, 72.0, 42.0)); }
+        return array<vec3<f32>, 2>(vec3<f32>(10.0, 22.0, 12.0), vec3<f32>(44.0, 70.0, 38.0));
+    }
+    if (form == 11u) { return array<vec3<f32>, 2>(vec3<f32>(8.0, 18.0, 14.0), vec3<f32>(34.0, 58.0, 42.0)); }
+    if (form == 12u) { return array<vec3<f32>, 2>(vec3<f32>(44.0, 28.0, 38.0), vec3<f32>(136.0, 100.0, 114.0)); }
     if (form == 1u) { return array<vec3<f32>, 2>(vec3<f32>(12.0, 26.0, 22.0), vec3<f32>(50.0, 76.0, 58.0)); }
     if (form == 2u) { return array<vec3<f32>, 2>(vec3<f32>(20.0, 30.0, 18.0), vec3<f32>(70.0, 86.0, 50.0)); }
     if (form == 3u) { return array<vec3<f32>, 2>(vec3<f32>(8.0, 22.0, 14.0), vec3<f32>(36.0, 66.0, 38.0)); }
-    if (form == 4u) { return array<vec3<f32>, 2>(vec3<f32>(22.0, 26.0, 16.0), vec3<f32>(66.0, 76.0, 46.0)); }
+    if (form == 4u) { return array<vec3<f32>, 2>(vec3<f32>(26.0, 28.0, 14.0), vec3<f32>(84.0, 88.0, 44.0)); }
     if (form == 5u) { return array<vec3<f32>, 2>(vec3<f32>(30.0, 26.0, 22.0), vec3<f32>(88.0, 80.0, 70.0)); }
-    if (form == 6u) { return array<vec3<f32>, 2>(vec3<f32>(30.0, 24.0, 34.0), vec3<f32>(104.0, 88.0, 108.0)); }
+    if (form == 6u) { return array<vec3<f32>, 2>(vec3<f32>(38.0, 30.0, 42.0), vec3<f32>(124.0, 104.0, 128.0)); }
     if (form == 7u) { return array<vec3<f32>, 2>(vec3<f32>(24.0, 12.0, 24.0), vec3<f32>(70.0, 42.0, 66.0)); }
     return array<vec3<f32>, 2>(vec3<f32>(14.0, 28.0, 16.0), vec3<f32>(62.0, 88.0, 46.0));
 }
@@ -676,9 +711,33 @@ fn tree_clump(k: u32, n: u32, c: vec2<f32>, rr: f32, spread: f32, sub: f32, v: f
     let cc = c + vec2<f32>(cos(ang), sin(ang)) * rr * spread * sqrt((f32(k) - 0.5 + 0.6 * h1) / f32(n));
     return vec3<f32>(cc, rr * sub * (0.7 + 0.6 * hash2(vec2<f32>(f32(k), v * 9.0))));
 }
+// A palm's frond `k` of `n` (12-04 pm, the jungle's and an oasis's
+// palm): a leaf from the crown's middle out to its rim, widest at its
+// middle and toothed along both edges by its leaflets. How far `p` lies
+// inside it (its edge's distance less the point's, cells), how far along
+// (0-1), and the frond's way out.
+fn tree_frond(p: vec2<f32>, c: vec2<f32>, rr: f32, k: u32, n: u32, v: f32) -> vec4<f32> {
+    let h = hash2(vec2<f32>(v * 11.0 + f32(k), 3.0));
+    let ang = 6.2831853 * (f32(k) + 0.3 * h) / f32(n) + v * 6.0;
+    let dir = vec2<f32>(cos(ang), sin(ang));
+    let s = tree_seg(p, c, c + dir * rr * (0.85 + 0.25 * h));
+    let teeth = 0.65 + 0.35 * abs(sin(s.y * 22.0 + v * 9.0));
+    let w = rr * 0.17 * pow(sin(3.1415927 * clamp(s.y, 0.0, 1.0)), 0.6) * teeth + 0.02 * rr;
+    return vec4<f32>(w - s.x, s.y, dir);
+}
 // A leafy crown's clump layout by form: count, spread, clump size.
 fn tree_layout(form: u32) -> vec3<f32> {
-    if (form == 4u) { return vec3<f32>(9.0, 0.8, 0.34); }
+    // An acacia: an umbrella, wide and flat, of many small clumps (nine
+    // big ones read as a broadleaf in the barrens, 12-04 pm).
+    if (form == 4u) { return vec3<f32>(14.0, 0.98, 0.25); }
+    // Birch: small, many and loose. Bush: tight and round. Cypress: a few
+    // big masses close in, a narrow crown. Caps: four on stalks. Palm:
+    // its fronds (`tree_frond`), as many as its clumps.
+    if (form == 8u) { return vec3<f32>(11.0, 0.84, 0.27); }
+    if (form == 9u) { return vec3<f32>(8.0, 0.0, 0.0); }
+    if (form == 10u) { return vec3<f32>(11.0, 0.7, 0.36); }
+    if (form == 11u) { return vec3<f32>(6.0, 0.34, 0.5); }
+    if (form == 12u) { return vec3<f32>(4.0, 0.62, 0.44); }
     if (form == 2u) { return vec3<f32>(14.0, 0.7, 0.32); }
     if (form == 3u) { return vec3<f32>(16.0, 0.8, 0.28); }
     if (form == 1u || form == 6u) { return vec3<f32>(0.0, 0.0, 1.0); }
@@ -719,7 +778,9 @@ fn tree_branches(p: vec2<f32>, c: vec2<f32>, r: f32, v: f32) -> vec2<f32> {
 fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn: f32, form: u32, var_: u32, aa: f32) {
     let l = normalize(LIGHT);
     let away = -normalize(l.xy);
-    let v = f32(var_) / 16.0;
+    // The word's variant (eighths since the kinds took a bit, 12-04 pm)
+    // and a hash of the trunk's place: no two trees alike.
+    let v = fract(f32(var_) / 8.0 + 0.5 * hash2(floor(tr * 2.0) * 0.173));
     // The crown sits off its trunk a little, each tree its own way (a
     // crown centred on every trunk read as stamped; the owner 12-04 pm:
     // "a uniform shiny floating canopy on a stick").
@@ -735,6 +796,13 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     if (form == 1u) { hc = 1.45 * r; }
     if (form == 4u) { hc = 1.0 * r; }
     if (form == 6u) { hc = 1.0 * r; }
+    // The biomes' other kinds (12-04 pm): a bush low, a cypress tall, a
+    // palm's fronds on a bare stem, a clump of caps on short stalks.
+    if (form == 8u) { hc = 1.1 * r; }
+    if (form == 9u) { hc = 1.3 * r; }
+    if (form == 10u) { hc = 0.45 * r; }
+    if (form == 11u) { hc = 1.7 * r; }
+    if (form == 12u) { hc = 0.6 * r; }
     let leaf = select(1.0 - smoothstep(0.0, 0.75, burn), 0.0, form == 5u);
     // Burnt out, a charred snag stands: the trunk a little over half its
     // height and the limbs' first half (a stump with rings read as a
@@ -777,7 +845,9 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
             // stand to the point's shadow, tier edges jagged (a disc on a
             // stick read as a lollipop).
             let za = hc + 0.7 * r;
-            let k = min(min(sl, 1.0), (3.0 * f32(tree_site()) - 0.3) / za);
+            // At most 0.6 of its height long (it ran its whole height at a
+            // slant, still the owner's "extreme angle", 12-04 pm).
+            let k = min(min(sl, 0.6), (3.0 * f32(tree_site()) - 0.3) / za);
             let q = p - tr;
             let ax = dot(q, away);
             let px = abs(q.x * away.y - q.y * away.x);
@@ -800,10 +870,16 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
             let rr = r * (0.7 + 0.3 * leaf);
             let soft = aa + 0.1 * r;
             var m = 0.0;
-            for (var k = 0u; k <= n; k++) {
-                let cl = tree_clump(k, n, tr + lean, rr, lay.y, lay.z, v);
-                let cr = select(cl.z * 1.05, rr * 0.92, n == 0u);
-                m = max(m, clamp((cr - length(q - cl.xy)) / soft + 0.5, 0.0, 1.0));
+            if (form == 9u) {
+                for (var k = 0u; k < n; k++) {
+                    m = max(m, clamp(tree_frond(q, tr + lean, rr, k, n, v).x / soft + 0.5, 0.0, 1.0));
+                }
+            } else {
+                for (var k = 0u; k <= n; k++) {
+                    let cl = tree_clump(k, n, tr + lean, rr, lay.y, lay.z, v);
+                    let cr = select(cl.z * 1.05, rr * 0.92, n == 0u);
+                    m = max(m, clamp((cr - length(q - cl.xy)) / soft + 0.5, 0.0, 1.0));
+                }
             }
             sh = TREE_SHADE * m * (0.4 + 0.6 * leaf);
         }
@@ -859,14 +935,40 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                 let lay = tree_layout(form);
                 let n = u32(lay.x);
                 let spread = lay.y; let sub = lay.z;
-                let flat = select(0.75, 0.3, form == 4u);
+                var flat = select(0.75, 0.3, form == 4u);
+                if (form == 10u) { flat = 0.5; }
+                if (form == 12u) { flat = 0.9; }
                 let rr = r * (0.7 + 0.3 * leaf);
                 var zmax = -1.0;
                 var wsum = 0.0;
                 var nsum = vec3<f32>(0.0);
                 var ba = 0.0;
+                // The second highest surface (the crevices between clumps),
+                // the highest clump and how far out on it.
+                var z2 = -1.0;
+                var topk = 0u;
+                var topu = 0.0;
                 let soft = 0.12 * r;
-                for (var k = 0u; k <= n; k++) {
+                if (form == 9u) {
+                    // A palm: its fronds, highest at the middle and
+                    // drooping to their tips, each tilted out along its
+                    // length and across to its edges.
+                    for (var k = 0u; k < n; k++) {
+                        let fr = tree_frond(p, c, rr, k, n, v);
+                        let ka = clamp(fr.x / aa + 0.5, 0.0, 1.0);
+                        if (ka <= 0.0) { continue; }
+                        let t = fr.y;
+                        let dir = fr.zw;
+                        let side = sign(dot(p - c, vec2<f32>(-dir.y, dir.x)));
+                        let zz = hc + 0.3 * r * (1.0 - t * t) + 0.02 * r * f32(k % 3u);
+                        let nn = normalize(vec3<f32>(dir * (0.2 + 1.1 * t) + vec2<f32>(-dir.y, dir.x) * side * 0.55, 1.0));
+                        ba = max(ba, ka);
+                        if (zz > zmax) { z2 = zmax; zmax = zz; wsum = ka; nsum = nn * ka; topk = k; topu = t; } else { z2 = max(z2, zz); }
+                    }
+                }
+                let nc = select(n, 0u, form == 9u);
+                for (var k = 0u; k <= nc; k++) {
+                    if (form == 9u) { break; }
                     let cl = tree_clump(k, n, c, rr, spread, sub, v);
                     var cc = cl.xy; var cr = cl.z; var cz = select(hc + 0.22 * r, hc, k > 0u);
                     if (form == 1u) { cr = rr * 0.92; cz = hc - 0.3 * r; }
@@ -882,7 +984,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                         let ang = atan2(q.y, q.x);
                         let tierr = fract(min(qd / cr, 1.0) * 3.4 + 0.2 * v);
                         er = cr * (0.7 + 0.3 * pow(0.5 + 0.5 * sin((9.0 + floor(3.0 * v)) * ang + v * 20.0 + 1.3 * floor(min(qd / cr, 1.0) * 3.4)), 1.5)) * (0.9 + 0.1 * tierr);
-                    } else if (form != 6u) {
+                    } else if (form != 6u && form != 12u) {
                         // A cluster's edge in leaf clumps.
                         er = cr * (0.88 + 0.24 * vnoise(p * 2.2 + v * 50.0 + f32(k) * 3.1));
                     }
@@ -905,10 +1007,12 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     ba = max(ba, ka);
                     if (zz > zmax) {
                         let f = exp((zmax - zz) / soft);
-                        wsum = wsum * f + ka; nsum = nsum * f + nn * ka; zmax = zz;
+                        wsum = wsum * f + ka; nsum = nsum * f + nn * ka; z2 = zmax; zmax = zz;
+                        topk = k; topu = u;
                     } else {
                         let f = exp((zz - zmax) / soft) * ka;
                         wsum += f; nsum += nn * f;
+                        z2 = max(z2, zz);
                     }
                 }
                 // Burning, the leaves go in holes.
@@ -926,7 +1030,8 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     let q0 = p * lf + v * 23.0;
                     let gx = vnoise(q0 + vec2<f32>(e, 0.0)) - vnoise(q0 - vec2<f32>(e, 0.0));
                     let gy = vnoise(q0 + vec2<f32>(0.0, e)) - vnoise(q0 - vec2<f32>(0.0, e));
-                    let zfade = smoothstep(2.0, 6.0, P.zoom * r * 0.3);
+                    // A cap smooth, not leafy.
+                    let zfade = smoothstep(2.0, 6.0, P.zoom * r * 0.3) * select(1.0, 0.2, form == 6u || form == 12u);
                     nrm = normalize(nrm + vec3<f32>(-gx, -gy, 0.0) * 1.1 * zfade);
                     let lit = max(dot(nrm, l), 0.0);
                     // The crown's lower rim and the gaps between clumps get
@@ -940,8 +1045,17 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     // `mix(col, cols[1] * (1.25, 1.2, 1.05), 0.6 * smoothstep(0.8,
                     // 0.97, lit) * sky)`). Each tree its own green, from
                     // yellowish to bluish, by its trunk's place.
-                    col = mix(cols[0], cols[1], k) * (0.5 + 0.5 * sky) * tone;
-                    col *= mix(vec3<f32>(1.0), mix(vec3<f32>(1.14, 1.06, 0.78), vec3<f32>(0.84, 0.98, 1.14), hash2(vec2<f32>(v * 7.0 + tr.x, 5.0 + tr.y))), 0.7);
+                    // Each clump its own shade a little, and the crevice
+                    // where two clumps meet darker (polish, 12-04 pm: the
+                    // airy crown's clumps had run into one flat green).
+                    let ctone = 0.9 + 0.2 * hash2(vec2<f32>(f32(topk) * 1.7 + v * 13.0, 9.0));
+                    let crev = select(0.0, 1.0 - smoothstep(0.0, 0.16 * r, zmax - z2), z2 > 0.0);
+                    col = mix(cols[0], cols[1], k) * (0.5 + 0.5 * sky) * tone * ctone * (1.0 - 0.3 * crev);
+                    // The green, from yellowish to bluish: mostly the
+                    // grove's (a slow noise of the place: a wood's trees of
+                    // a kind share a cast), a little the tree's own.
+                    let tint = clamp(0.65 * vnoise(tr * 0.022 + 7.0) + 0.35 * hash2(vec2<f32>(v * 7.0 + tr.x, 5.0 + tr.y)), 0.0, 1.0);
+                    col *= mix(vec3<f32>(1.0), mix(vec3<f32>(1.14, 1.06, 0.78), vec3<f32>(0.84, 0.98, 1.14), tint), 0.7);
                     if (form == 2u) {
                         // A willow's fronds hang in streaks.
                         let ang = atan2(d.y, d.x);
@@ -949,8 +1063,20 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     }
                     if (form == 6u) {
                         // A cap's pale spots and its dark gills at the rim.
-                        let spot = smoothstep(0.62, 0.7, vnoise(p * 1.4 + v * 11.0));
-                        col = mix(col, cols[1] * 1.15, 0.5 * spot) * (0.55 + 0.45 * smoothstep(1.0, 0.85, length(d) / rr));
+                        let spot = cap_spots(p - c, rr * 0.32, v);
+                        col = mix(col, cols[1] * 1.35, 0.6 * spot) * (0.55 + 0.45 * smoothstep(1.0, 0.85, length(d) / rr));
+                        glow = CAP_GLOW * spot;
+                    }
+                    if (form == 12u) {
+                        // A clump of caps: each its spots and its dark rim,
+                        // one paler or darker than the next.
+                        let spot = cap_spots(p - c, rr * 0.2, v + f32(topk) * 0.37);
+                        col = mix(col, cols[1] * 1.35, 0.6 * spot) * (0.5 + 0.5 * smoothstep(1.0, 0.8, topu));
+                        glow = CAP_GLOW * spot;
+                    }
+                    if (form == 9u) {
+                        // A palm's midribs, paler, and its middle darker.
+                        col *= 0.75 + 0.25 * smoothstep(0.0, 0.25, topu);
                     }
                     if (leaf < 1.0) {
                         // Scorched, then embers.
@@ -1037,7 +1163,7 @@ fn tree_px(x: f32, y: f32) -> TreePx {
             // the land twice). Only the crown under the slime.
             let reach = select(1.4 * r, 2.2 * r, tree_ground) + 1.0;
             if (length(p - tr) > reach) { continue; }
-            tree_one(&o, p, tr, r, f32((t >> 16u) & 255u) / 255.0, (t >> 24u) & 7u, (t >> 27u) & 15u, aa);
+            tree_one(&o, p, tr, r, f32((t >> 16u) & 255u) / 255.0, (t >> 24u) & 15u, (t >> 28u) & 7u, aa);
         }
     }
     return o;

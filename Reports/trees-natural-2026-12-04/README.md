@@ -114,6 +114,41 @@ reads. Timing again on the 1070 asked of Engine and tools.
 Frame cost: look A adds no loop and one hash per tree to `tree_one`; C would
 double the leaf loop (14 masses, was 7). Untimed on the 1070.
 
+## Polish and each biome's kinds (his note 12-04 18:55Z)
+
+"This looks good and is passable, but do one more round of
+refinement/polish to make them look better and more natural. 2) Add more
+tree variety that changes based on biome." Look 7 on the page.
+
+- Five new kinds (`map::tree_form` 8-12): birch (pale, small, 11 loose
+  clumps), palm (8 toothed fronds, `tree_frond`, drooping from a bare
+  stem), bush (0.45 of a tree, low and dense), cypress (narrow, tall, near
+  black-green) and a clump of caps (the caves). The form now takes 4 bits
+  of the tree word (24-27) and the variant 3 (28-30); `treeburn` reads
+  neither.
+- Each biome its mix (`Grove::of`'s `kinds`, weights): meadow broadleaf 6,
+  birch 3, bush 2, fir 1; barrens acacia 3, snag 2, bush 2, palm 1; fen
+  willow 4, bush 2, birch 1, broadleaf 1; valley broadleaf 3, fir 2,
+  cypress 1, birch 1, bush 1; jungle giant 3, palm 2, bush 1; highlands fir
+  4, cypress 1, birch 1, bush 1; caves cap 2, caps 2; core growth 3, bush 1.
+  A kind is picked 0.6 by a slow noise of the place and 0.4 by chance, so
+  kinds stand in patches. Sizes by kind (bush 0.45, cypress 0.6, birch
+  0.75, caps 0.85, palm 0.9 of the drawn radius).
+- Polish on every crown: each clump its own shade, the crease where two
+  clumps meet darker, a grove sharing a cast of green (a slow noise, 0.65,
+  the tree's own 0.35); an acacia a flat umbrella of 14 small clumps (9 big
+  ones read as a broadleaf); a cap's spots round dots that glow a little
+  pale mauve (`CAP_GLOW`; the caves' caps had gone near black, and a
+  noise's blobs read as camouflage), the caps smooth rather than leafy; a
+  fir's shadow at most 0.6 of its height long.
+- Planet fingerprints (`PINNED`, `MORE_PINNED`) re-pinned: the kinds draw
+  from the tree stream only.
+
+Frame cost: per tree no new loop but the palm's (8 fronds, in place of a
+broadleaf's 14 clumps) and the caps' spots (9 hashes, caves only); a
+birch, bush or cypress has fewer clumps than the broadleaf it replaces, an
+acacia 14 for 9. Not timed on the 1070.
+
 ## Rejected or open
 
 - A tree per smaller site (10 cells, for true clumps closer than 20) needs
