@@ -125,6 +125,12 @@ through `shaded` on NVIDIA). `View::set_plants`
   `tree_one` (clump shades, creases, a grove's green, `tree_frond`,
   `cap_spots`). Open: the 1070 cost of the kinds is untimed.
   [Report](../Reports/trees-natural-2026-12-04/README.md).
+  Slime and trees (his 20:39Z note, "Slime under the trees looks weird"):
+  crowns shade the slime (`tree_slime`, `SLIME_TREE_SHADE`) and cover it
+  whole (`SLIME_UNDER_CROWN` 1). Waiting on his card: A shade only, B
+  thick slime swallows crowns (look), C thick slime eats trees to snags
+  (a rule in `engine.wgsl`'s tree pass; recommended).
+  [Page and report](../Reports/slime-trees-2026-12-04/README.md).
 - **Real height, 12-04** (his card at 07:00Z: height changes play, not
   looks only; [report and page](../Reports/planet-height-2026-12-04/README.md)).
   - `levelgen::relief(p, &map)` gives every generated planet a height field,

@@ -648,6 +648,11 @@ const TREE_AO: f32 = 0.45;
 // tree's foot) as well as the crowns: not under the slime, nor for a
 // soldier's canopy (`canopy_on`).
 var<private> tree_ground: bool = true;
+// Whether the crown's own shadow is wanted on the slime (the owner 12-04
+// 20:39Z: "Slime under the trees looks weird"; a crown lay flat on the
+// goo with no shadow, a sticker): only the leaf clumps' shadow, without
+// the land's slope or the dark at the foot, to keep the cost down.
+var<private> tree_slime: bool = false;
 fn tree_site() -> u32 { if (P.plant_at < 64u) { return 0u; } return news[P.plant_at - 64u + 32u]; }
 // The trunk's colour, a burnt tree's char and a living crown's colours
 // (shade, lit) by form.
@@ -826,10 +831,11 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     // (`tree_ground`): under the slime and for a soldier's canopy only the
     // crown is wanted (the 1070 at 4K, 12-04: the trees cost 4 ms of the
     // view under a sheet of slime that hid all of it but the crowns).
-    if (tree_ground) {
+    if (tree_ground || tree_slime) {
     let sl0 = clamp(0.24 / planet_rise(P.flora), 0.75, 1.5) * length(l.xy) / l.z;
     let s0 = hc * sl0;
-    let gs = (land_at(tr.x + away.x * s0, tr.y + away.y * s0) - lt) / max(s0, 1e-3);
+    var gs = 0.0;
+    if (tree_ground) { gs = (land_at(tr.x + away.x * s0, tr.y + away.y * s0) - lt) / max(s0, 1e-3); }
     let sl = sl0 * clamp(1.0 / max(1.0 + gs * sl0, 1e-3), 0.4, 2.2);
     // How far the crown's shadow lies off the crown: at most 0.85 of its
     // radius (the owner 12-04 17:29Z: the shadows "seem to often be at an
@@ -901,7 +907,8 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     (*o).sh = max((*o).sh, sh);
     // The dark ring at its foot: the ground under a crown gets little sky.
     let dt = length(p - tr);
-    if (!stump) {
+    if (!tree_ground) {
+    } else if (!stump) {
         (*o).ao = max((*o).ao, TREE_AO * (0.3 + 0.7 * leaf) * (1.0 - smoothstep(0.25 * r, 1.15 * r, dt)));
     } else {
         // A stump's ash.
@@ -1161,7 +1168,7 @@ fn tree_px(x: f32, y: f32) -> TreePx {
             // when shadows ran up to four radii (the 1070 at 4K, 12-04:
             // trees 3.3 to 6 ms of the view; each tree let through reads
             // the land twice). Only the crown under the slime.
-            let reach = select(1.4 * r, 2.2 * r, tree_ground) + 1.0;
+            let reach = select(1.4 * r, 2.2 * r, tree_ground || tree_slime) + 1.0;
             if (length(p - tr) > reach) { continue; }
             tree_one(&o, p, tr, r, f32((t >> 16u) & 255u) / 255.0, (t >> 24u) & 15u, (t >> 28u) & 7u, aa);
         }
@@ -5428,12 +5435,16 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     var tree_sh = 0.0;
     var crown = vec4<f32>(0.0);
     var crown_glow = vec3<f32>(0.0);
+    var crown_sh = 0.0;
     // Read under the slime too (until 12-04 pm only where ground showed,
     // `gv`), for the crowns laid over it at the end.
     if (P.plant_at != 0u) {
         tree_ground = gv > 0.001;
+        tree_slime = gv < 0.999;
         let tp = tree_px(x, y);
         tree_ground = true;
+        tree_slime = false;
+        crown_sh = tp.sh;
         crown = vec4<f32>(tp.rgb, tp.cover);
         crown_glow = tp.glow;
         if (gv > 0.001 && (tp.cover > 0.0 || tp.sh > 0.0 || tp.ao > 0.0)) {
@@ -5909,6 +5920,9 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     // crown is already in the albedo above; this lays it over what hides
     // the ground.
     let hid = 1.0 - gv;
+    // The crowns' shadow on the slime (12-04 20:39Z): a tree stands in
+    // the goo as in a flood, not laid on it.
+    c *= 1.0 - SLIME_TREE_SHADE * crown_sh * hid * (1.0 - crown.w);
     if (crown.w > 0.0 && hid > 0.0) {
         var gr = vec3<f32>(1.0);
         if (sky_on) { gr = mix(planet_sky(P.flora) * 0.85, planet_sun(P.flora), 0.91); }
@@ -5918,9 +5932,14 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     }
     return c;
 }
-// How much of a crown covers the slime under it (the rest is the goo
-// through the leaves, so a squad can still read where it is).
-const SLIME_UNDER_CROWN: f32 = 0.9;
+// How much of a crown covers the slime under it. It was 0.9, the rest
+// the goo through the leaves, so a squad could read where it is; the
+// owner (12-04 20:39Z) saw it as "little bits of slime go over the
+// tree". The goo still shows between the clumps.
+const SLIME_UNDER_CROWN: f32 = 1.0;
+// How dark a crown's shadow lies on the slime (the ground's light takes
+// `TREE_SHADE` through the sky; the slime's is laid on after).
+const SLIME_TREE_SHADE: f32 = 1.1;
 
 // ---- Hard terrain: rock, walls, rubble ----
 //
