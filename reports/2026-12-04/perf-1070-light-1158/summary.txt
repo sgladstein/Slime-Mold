@@ -1,0 +1,65 @@
+﻿# perf-1070 planet light, PR #1158: base 9773d99b9 (merge-base) vs PR f496a5953; bench=30 mode=squads screen=3840x2004 centre=squad,6 passes=8 viewpasses=30; 3 runs per build per planet, interleaved, solo under holds; medians of 3 (ms)
+
+== run=1:11 hand=idle
+frame-line frame p50         base     16.85 pr     15.04 diff     -1.81
+frame-line step p50          base      0.59 pr       0.6 diff      0.01
+frame-line prepare p50       base      0.59 pr      0.59 diff         0
+frame-line record p50        base      0.17 pr      0.18 diff      0.01
+frame-line GPU tail p50      base      15.6 pr     13.78 diff     -1.82
+view total                   base         0 pr         0 diff         0
+frames with a step           base       369 pr       369 diff         0
+
+== run=1:12 hand=idle
+frame-line frame p50         base     17.01 pr     17.86 diff      0.85
+frame-line step p50          base      0.64 pr      0.56 diff     -0.08
+frame-line prepare p50       base      0.51 pr      0.48 diff     -0.03
+frame-line record p50        base      0.18 pr      0.15 diff     -0.03
+frame-line GPU tail p50      base     15.81 pr     16.66 diff      0.85
+view total                   base    12.939 pr    13.752 diff     0.813
+view base                    base     8.085 pr      8.47 diff     0.385
+view marks                   base     0.066 pr     0.066 diff         0
+view compose                 base     0.663 pr     0.659 diff    -0.004
+view specks                  base     0.114 pr     0.115 diff     0.001
+view prep                    base     4.007 pr     4.439 diff     0.432
+view drain                   base     0.005 pr     0.005 diff         0
+step-passes total            base     5.095 pr     5.097 diff     0.002
+pass smell                   base     0.008 pr     0.008 diff         0
+pass lumpclear               base     0.005 pr     0.005 diff         0
+pass lumpsum                 base     0.133 pr     0.132 diff    -0.001
+pass sense                   base      1.22 pr     1.225 diff     0.005
+pass walk                    base     0.144 pr     0.143 diff    -0.001
+pass walls                   base     0.042 pr     0.042 diff         0
+pass fate                    base      0.29 pr     0.291 diff     0.001
+pass fly                     base     0.095 pr     0.095 diff         0
+pass alight                  base     0.051 pr     0.051 diff         0
+pass eat                     base     0.013 pr     0.013 diff         0
+pass pilesum                 base     0.042 pr     0.042 diff         0
+pass flow                    base     0.007 pr     0.007 diff         0
+pass ngesum                  base      0.14 pr     0.139 diff    -0.001
+pass nspread                 base      0.14 pr      0.14 diff         0
+pass nab                     base     0.142 pr     0.142 diff         0
+pass nhgainr                 base     0.266 pr     0.264 diff    -0.002
+pass life                    base     0.149 pr     0.148 diff    -0.001
+pass capclear                base     0.004 pr     0.004 diff         0
+pass capcount                base     0.066 pr     0.066 diff         0
+pass breed                   base     0.156 pr     0.155 diff    -0.001
+pass born                    base     0.054 pr     0.054 diff         0
+pass trail                   base     0.841 pr     0.842 diff     0.001
+pass scent                   base     0.507 pr     0.509 diff     0.002
+pass plant                   base     0.207 pr     0.206 diff    -0.001
+pass pcopy                   base     0.074 pr     0.074 diff         0
+pass dclear                  base     0.018 pr     0.019 diff     0.001
+pass dcount                  base     0.067 pr     0.067 diff         0
+pass units                   base     0.011 pr     0.011 diff         0
+pass harvest                 base     0.004 pr     0.004 diff         0
+pass draw                    base     0.197 pr       0.2 diff     0.003
+frames with a step           base       450 pr       450 diff         0
+
+== run=11:10 hand=idle
+frame-line frame p50         base     14.77 pr     15.27 diff       0.5
+frame-line step p50          base      0.49 pr       0.5 diff      0.01
+frame-line prepare p50       base      0.56 pr      0.57 diff      0.01
+frame-line record p50        base      0.14 pr      0.15 diff      0.01
+frame-line GPU tail p50      base     13.52 pr     14.06 diff      0.54
+view total                   base         0 pr         0 diff         0
+frames with a step           base       332 pr       332 diff         0
