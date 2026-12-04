@@ -790,6 +790,19 @@ pub struct Rules {
     /// crystals, upkeep never raised.
     #[serde(default = "ceiling_keep_default")]
     pub ceiling_keep: f32,
+    /// **The run planet food first sets the slime's size on** (2026-12-04,
+    /// the owner's "slime size rules go to experiment tab", after his
+    /// playtest where planet 1's slime regrew what he killed): before it,
+    /// a run planet keeps the counted ceiling, as `spring_auto` 0 does
+    /// everywhere (`Game::time_ceiling`). 0, food on every planet (the
+    /// default). The Experiments row `counted_ceiling`'s "food from planet
+    /// 3" sets 3.
+    #[serde(default)]
+    pub spring_from: f32,
+    /// The run planet this is, 1 the landing world (`Run::rules`); 0
+    /// outside a run (free play, the gun range, the censuses).
+    #[serde(default)]
+    pub planet: u32,
     /// **The slime surges when it has eaten** (2026-11-15, the slime-enemy
     /// thread with the game designer, after #343's fixed clock): food (in
     /// the bank's units, `charge` a food) the slime eats from its crystals
@@ -1529,6 +1542,7 @@ impl Rules {
             "ceiling_pace" => &mut self.ceiling_pace,
             "ceiling_share" => &mut self.ceiling_share,
             "ceiling_keep" => &mut self.ceiling_keep,
+            "spring_from" => &mut self.spring_from,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -1681,6 +1695,8 @@ impl Default for Rules {
             ceiling_pace: ceiling_pace_default(),
             ceiling_share: 0.0,
             ceiling_keep: ceiling_keep_default(),
+            spring_from: 0.0,
+            planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,
             surge_food: SURGE_FOOD,

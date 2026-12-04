@@ -1196,6 +1196,8 @@ enum Hit {
     /// The pause menu's Experiments button, and a choice on its page.
     ExpPage,
     Exp(usize, usize),
+    /// The Experiments page's Next (true) and Previous.
+    ExpSheet(bool),
     Back,
     /// The loadout panel's swap button.
     Cycle,
@@ -1297,6 +1299,10 @@ pub struct Hud {
     /// The controls page was opened straight from play (F1 or ?), so Esc,
     /// Back or F1 again closes it rather than going to the main menu page.
     help_direct: bool,
+    /// The pause menu's Experiments page shown, and how many it has
+    /// (`experiments_draw`).
+    exp_sheet: usize,
+    exp_sheets: usize,
     alerts: Vec<Alert>,
     /// The commands as last drawn (hotkeys and targeting read them).
     commands: Vec<Command>,
@@ -1439,7 +1445,7 @@ impl Default for Hud {
 
 impl Hud {
     pub fn new() -> Self {
-        Hud { shift: false, scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_has: (false, false), end_carry: false, end_tab: 0, food_open: false, split_open: false, split_hover: None, split_x0: 0.0, split_down: None, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
+        Hud { shift: false, scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, exp_sheet: 0, exp_sheets: 1, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_has: (false, false), end_carry: false, end_tab: 0, food_open: false, split_open: false, split_hover: None, split_x0: 0.0, split_down: None, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
     }
 
     /// One frame's time (ms), the interval between frames in the window
@@ -1699,8 +1705,12 @@ impl Hud {
                         out.push(HudEvent::Menu(MenuItem::Resume));
                     }
                     Some(Hit::Back) => self.menu = Some(MenuPage::Main),
-                    Some(Hit::ExpPage) => self.menu = Some(MenuPage::Experiments),
+                    Some(Hit::ExpPage) => {
+                        self.menu = Some(MenuPage::Experiments);
+                        self.exp_sheet = 0;
+                    }
                     Some(Hit::Exp(row, choice)) => out.push(HudEvent::Experiment { row, choice }),
+                    Some(Hit::ExpSheet(next)) => self.turn_exp_sheet(next),
                     Some(Hit::EndTab(t)) => self.end_tab = t,
                     Some(Hit::EcoPage) => {
                         self.menu = Some(MenuPage::Economy);
@@ -1861,6 +1871,11 @@ impl Hud {
         // viewer).
         if code == KeyCode::F4 && self.menu.is_none() {
             self.food_open = !self.food_open;
+            return (true, out);
+        }
+        // Left and Right turn the Experiments page's pages.
+        if self.menu == Some(MenuPage::Experiments) && matches!(code, KeyCode::ArrowLeft | KeyCode::ArrowRight) {
+            self.turn_exp_sheet(code == KeyCode::ArrowRight);
             return (true, out);
         }
         if code == KeyCode::Escape {
@@ -3958,30 +3973,64 @@ impl Hud {
     /// **The pause menu's Experiments page** (2026-11-19): every declared
     /// switch as the start menu's card, its choices clickable, the count
     /// against the plan's limit over them, and Restart when a pick waits
-    /// for one. A card too tall for the screen (at 200% on 1080 lines
-    /// with three switches) draws the page smaller to fit, as the key card
-    /// does.
+    /// for one. **Paged** (2026-12-04, the owner: "the experiments tab
+    /// should move to multiple pages because there are too many and they
+    /// have gotten too small to read"): as many cards a page as fit at the
+    /// UI's size, Previous and Next by the title (and Left/Right), as the
+    /// start menu's tab does. Until then the whole page shrank to fit every
+    /// card, and with eight switches on 1080 lines it drew at about half
+    /// size. Only a single card too tall for the screen (at 200% on 1080
+    /// lines) still draws the page smaller, as the key card does.
     fn experiments_draw(&mut self, m: &Model, c: &mut Canvas, s: f32) {
         let (sw, sh) = (c.screen.0 as f32, c.screen.1 as f32);
         let waiting: Vec<&Experiment> = m.experiments.iter().filter(|e| e.next.is_some_and(|k| k != e.at)).collect();
         let mut s = s;
-        let (w, cards, h) = loop {
+        // The head and foot round the cards, and the room left for them.
+        let frame = |s: f32| (96.0 + 58.0 + 24.0) * s;
+        let (w, cards, room) = loop {
             let w = (sw - 48.0 * s).min(820.0 * s);
             let cards: Vec<f32> = m.experiments.iter().map(|e| experiment_card_h(c, w - 48.0 * s, e, s)).collect();
-            let h = (96.0 + 58.0 + 24.0) * s + cards.iter().map(|ch| ch + 10.0 * s).sum::<f32>();
-            if h <= sh - 24.0 * s || s < 0.4 {
-                break (w, cards, h);
+            let room = sh - 24.0 * s - frame(s);
+            let tallest = cards.iter().map(|ch| ch + 10.0 * s).fold(0.0, f32::max);
+            if tallest <= room || s < 0.4 {
+                break (w, cards, room);
             }
             s *= 0.92;
         };
+        // The pages: cards in the list's order, as many as fit each.
+        let mut pages: Vec<std::ops::Range<usize>> = Vec::new();
+        let (mut from, mut used) = (0, 0.0);
+        for (i, ch) in cards.iter().enumerate() {
+            if i > from && used + ch + 10.0 * s > room {
+                pages.push(from..i);
+                (from, used) = (i, 0.0);
+            }
+            used += ch + 10.0 * s;
+        }
+        pages.push(from..cards.len());
+        self.exp_sheets = pages.len();
+        self.exp_sheet = self.exp_sheet.min(pages.len() - 1);
+        let shown = pages[self.exp_sheet].clone();
+        // One height for every page, so the buttons stay put as it turns.
+        let body = pages.iter().map(|p| cards[p.clone()].iter().map(|ch| ch + 10.0 * s).sum::<f32>()).fold(0.0, f32::max);
+        let h = frame(s) + body;
         let r = self.modal(w, h, c, s);
         let px = r.x + 24.0 * s;
         c.text(Weight::SemiBold, 22.0 * s, (px, r.y + 42.0 * s), Align::Left, "Experiments", TEXT);
+        if pages.len() > 1 {
+            let (bw, bh) = (104.0 * s, 32.0 * s);
+            let next = Rect::new(r.right() - 24.0 * s - bw, r.y + 18.0 * s, bw, bh);
+            let prev = Rect::new(next.x - 8.0 * s - bw, next.y, bw, bh);
+            let words = format!("Page {} of {}", self.exp_sheet + 1, pages.len());
+            c.text(Weight::SemiBold, 14.0 * s, (prev.x - 12.0 * s, next.y + bh / 2.0 + 5.0 * s), Align::Right, &words, MUTED);
+            self.wide_button(prev, "Previous", Hit::ExpSheet(false), false, c, s);
+            self.wide_button(next, "Next", Hit::ExpSheet(true), false, c, s);
+        }
         c.text_fit(Weight::Medium, 14.0 * s, (px, r.y + 66.0 * s), Align::Left, "Built, but not the default game yet. Each is settled once you have played it", w - 48.0 * s, MUTED);
         let on = m.experiments.iter().filter(|e| e.at != e.default).count();
         experiment_meter(c, (px, r.y + 88.0 * s), m.experiments.len(), on, m.most_off, s);
         let mut y = r.y + 104.0 * s;
-        for (row, (e, ch)) in m.experiments.iter().zip(&cards).enumerate() {
+        for (row, (e, ch)) in m.experiments.iter().zip(&cards).enumerate().filter(|(row, _)| shown.contains(row)) {
             let card = Rect::new(px, y, w - 48.0 * s, *ch);
             for (b, k) in experiment_card(c, card, e, self.hover, false, true, s) {
                 self.hits.push((b, Hit::Exp(row, k)));
@@ -4213,6 +4262,13 @@ impl Hud {
     /// films).
     pub fn show_experiments(&mut self) {
         self.menu = Some(MenuPage::Experiments);
+        self.exp_sheet = 0;
+    }
+
+    /// The Experiments page's next page (`next`) or the one before.
+    fn turn_exp_sheet(&mut self, next: bool) {
+        let last = self.exp_sheets.max(1) - 1;
+        self.exp_sheet = if next { (self.exp_sheet + 1).min(last) } else { self.exp_sheet.saturating_sub(1) };
     }
 
     /// Seconds since the HUD was made (for UI animations).
@@ -5448,6 +5504,55 @@ mod tests {
         for x in &r.c.runs {
             assert!(x.x >= 0.0 && x.x + x.w <= 1920.0 && x.base <= 1080.0 && x.base >= 0.0, "{:?} off the screen at 200%", x.text);
         }
+    }
+
+    /// **The Experiments page pages its cards** (2026-12-04, the owner:
+    /// "too many and they have gotten too small to read"): eight switches
+    /// on 1080 lines draw at the UI's own size over pages, Next and Right
+    /// turn them, each card shows on one page only, and every word stays
+    /// on the screen.
+    #[test]
+    fn the_experiments_page_pages_rather_than_shrinks() {
+        let mut r = Rig::new((1920, 1080));
+        let base = two_experiments();
+        r.m.experiments = (0..8).map(|i| Experiment { key: format!("e{i}"), label: format!("Switch {i}"), ..base[i % 2].clone() }).collect();
+        r.m.most_off = 8;
+        r.hud.show_experiments();
+        r.draw();
+        let title = |r: &Rig| r.c.runs.iter().find(|x| x.text == "Experiments").map(|x| x.px).expect("the title");
+        let full = title(&r);
+        assert!(r.hud.exp_sheets > 1, "eight cards on one page");
+        let rows = |r: &Rig| {
+            let mut v: Vec<usize> = r.hud.hits.iter().filter_map(|(_, h)| if let Hit::Exp(row, _) = h { Some(*row) } else { None }).collect();
+            v.dedup();
+            v
+        };
+        let mut seen = Vec::new();
+        for page in 0..r.hud.exp_sheets {
+            assert_eq!(r.hud.exp_sheet, page);
+            assert_eq!(title(&r), full, "page {page} drawn at another size");
+            assert!(r.c.runs.iter().any(|x| x.text == format!("Page {} of {}", page + 1, r.hud.exp_sheets)));
+            for x in &r.c.runs {
+                assert!(x.x >= 0.0 && x.x + x.w <= 1920.0 && x.base <= 1080.0, "{:?} off the screen", x.text);
+            }
+            seen.extend(rows(&r));
+            if page % 2 == 0 {
+                let b = r.hud.hits.iter().find(|(_, h)| *h == Hit::ExpSheet(true)).map(|(b, _)| *b).expect("Next");
+                r.at((b.x + b.w / 2.0, b.y + b.h / 2.0));
+                r.click(Button::Left, true);
+                r.click(Button::Left, false);
+            } else {
+                r.key(KeyCode::ArrowRight);
+            }
+            r.draw();
+        }
+        assert_eq!(seen, (0..8).collect::<Vec<_>>(), "each card once, in order");
+        // Left goes back; Previous on the first page stays there.
+        r.key(KeyCode::ArrowLeft);
+        assert_eq!(r.hud.exp_sheet, r.hud.exp_sheets - 2);
+        r.hud.show_experiments();
+        r.key(KeyCode::ArrowLeft);
+        assert_eq!(r.hud.exp_sheet, 0);
     }
 
     /// A run's end screen carries on (to the shop) in place of Play again.
