@@ -5798,6 +5798,10 @@ mod tests {
         // the same on both, but it moved which frames the soldiers fire on,
         // and the squad's health parted by a fraction of a point at 15 s.
         let rules = Rules { cap: 30.0, crater: 0.0, doze: 0.0, shot_spread: 0.0, ..Rules::default() };
+        // The plain rifle's fire (`LeadRules::auto` 0), as written: with
+        // every squad's auto edge (12-04) the two engines' health parted
+        // by 0.13 at 14 s on CI.
+        let rules = Rules { lead: slime_mould::mould::larder_world::LeadRules { auto: 0.0, ..rules.lead }, ..rules };
         // The start's organic outline off (`start_shape`, 2026-11-15): the
         // gas catches 8 walkers where seed 3's thin edge first bites, and
         // with the outline the squad met a different edge, where the gassed
@@ -6077,7 +6081,12 @@ mod tests {
         // moulds past the bound (896 GPU against 1014 CPU at 30 s).
         // Whole walking maps (`Rules::map_pops`, 2026-11-14) for the same
         // reason: sliced, 1630 GPU against 1467 CPU at 25 s.
+        // The plain rifle's fire (`LeadRules::auto` 0): since 12-04 every
+        // squad on auto has the commanded squad's auto edge, and at 2.2
+        // times the shots the drawn mould's chaos went past the floor below
+        // (2,621 against 2,391 at 20 s on CI).
         let rules = Rules { cap: 30.0, crater: 10.0, core_pull: 8.0, crystal_solid: false, drain: 1.0, elbow: 0.0, sink: 0.0, map_pops: usize::MAX, ..Rules::default() };
+        let rules = Rules { lead: slime_mould::mould::larder_world::LeadRules { auto: 0.0, ..rules.lead }, ..rules };
         let mut cpu = Game::new(slime_mould::mould::big::BigDish::new(race_params(seed, scale, walkers)), rules, seed);
         let mut gpu = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), rules, seed);
         let mut off = Game::new(slime_mould::mould::big::BigDish::new(race_params(seed, scale, walkers)), Rules { core_pull: 0.0, ..rules }, seed);

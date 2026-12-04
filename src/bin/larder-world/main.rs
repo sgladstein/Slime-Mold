@@ -2991,6 +2991,16 @@ impl App {
             // as the bullets do (`between`): at 15 steps a second it moved
             // in visible jumps at 60 frames.
             v.set_water_time(g.time() + between * g.rules.frame_ticks as f32 / g.rules.tps as f32);
+            // The soldiers in water press it down where they stand, so the
+            // ones walking through it leave wakes (`View::set_waders`).
+            let d = &g.world.e.dish;
+            let waders: Vec<(f32, f32, f32)> = g
+                .soldiers
+                .iter()
+                .filter(|s| s.alive && s.x >= 0.0 && s.y >= 0.0 && d.wet.get(s.y as usize * d.w + s.x as usize).copied().unwrap_or(false))
+                .map(|s| (s.x, s.y, WADER_R))
+                .collect();
+            v.set_waders(&waders);
             v.set_alarm_side((g.world.e.done % 2) as u32);
             // The lure's field as rings on the ground (Look and
             // interface's `set_steer`, 2026-11-18), while the engine holds
@@ -3386,6 +3396,9 @@ struct Bench {
     /// view's passes timed alone (`View::record_each`), as a table a pass.
     viewpasses: u32,
 }
+
+/// A soldier's reach in the water's ripples, world cells (`View::set_waders`).
+const WADER_R: f32 = 1.2;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Shake and hit-stop are on in the game (the owner's card, 2026-11-20
