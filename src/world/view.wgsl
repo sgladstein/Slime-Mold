@@ -115,9 +115,11 @@ struct V {
     // `sky` 1: the planet's own light (`planet_sun`, `View::set_plants`,
     // 2026-12-03); 0 the one white sun of before (the view's tests).
     // `water_t`: the game's time in seconds (`View::set_time`), wrapped to
-    // an hour, for the water's moving surface (`water_surface`). Two
-    // spare words.
-    sky: u32, water_t: f32, sky_spare1: u32, sky_spare2: u32,
+    // an hour, for the water's moving surface (`water_surface`).
+    // `ripple`: the soldiers in water (bits 0-15), the ripples' newest
+    // half (bit 16) and whether they are on (bit 17); `ripple_c2` this
+    // frame's step's (wave speed x step)², 0 for no step (`ripple`).
+    sky: u32, water_t: f32, ripple: u32, ripple_c2: f32,
 };
 
 @group(0) @binding(0) var<uniform> P: V;
@@ -201,6 +203,9 @@ struct V {
 // a cell, f32 bits; `look_spare1` is 1 when it is bound. Read only by the
 // Grudge's look.
 @group(0) @binding(28) var<storage, read> scar_words: array<u32>;
+// The water's ripples (`View::set_waders`, 12-04): two halves of a wave
+// height a world cell, then the soldiers in water (x, y, radius, _).
+@group(0) @binding(29) var<storage, read_write> ripple_words: array<f32>;
 
 fn unpack(c: u32) -> vec3<f32> {
     return vec3<f32>(f32(c & 255u), f32((c >> 8u) & 255u), f32((c >> 16u) & 255u));
@@ -4381,6 +4386,13 @@ fn soil_detail(x: f32, y: f32, bare: f32) -> vec4<f32> {
             let glint = surf.w * (1.0 + 0.6 * min(length(fl) / FLOW_FULL, 1.0));
             water += sun * WATER_GLINT * glint * zf;
         }
+        // The ripples: soldiers and the slime moving through the water.
+        let rp = ripple_at(x, y);
+        if (rp.x != 0.0 || rp.y != 0.0) {
+            var sun_r = vec3<f32>(1.0);
+            if (P.sky != 0u) { sun_r = planet_sun(P.flora); }
+            water = max(water + ripple_light(rp, sky, sun_r) * smoothstep(1.5, 3.0, P.look_zoom), vec3<f32>(0.0));
+        }
         // Foam by the bank, a broken pale line that rides the current
         // (the eddies' froth caught at the edge): only in the cell or so
         // nearest the bank, and more where the water runs.
@@ -4799,6 +4811,116 @@ fn water_cell(ix: i32, iy: i32) -> f32 {
     let shore = smoothstep(0.0, 1.0, dot(n, vec3<f32>(0.3, 0.35, 0.35)) / 8.0);
     return clamp(max(0.85 * shore * shore, deep / 16.0), 0.0, 1.0);
 }
+// **The ripples** (12-04, Scott: "when the solider move through it should
+// disturb water and rivers"): a wave field on the water, a height a world
+// cell, stepped once a frame over the shown cells and a rim (`ripple`,
+// leapfrog: each step writes the new height over the step before's, in
+// the other half), with the dry cells held at 0 so the waves stop at the
+// bank. What pushes it is the simulation's own: the slime's body presses
+// the water down where it lies (the look's thickness), and each soldier in
+// the water where it stands (`ripple_stamp`), so walking or the slime's
+// edge advancing through water sends rings out from the way it moves, and
+// standing still leaves the water calm. It is drawn as the slope of the
+// field under the light (`ripple_light`).
+// How long the ripples last (seconds to a 1/e), how deep the slime and a
+// soldier press the water, and how firmly (a share a step).
+const RIPPLE_TAU: f32 = 1.1;
+const RIPPLE_SLIME: f32 = 0.6;
+const RIPPLE_SLIME_GRIP: f32 = 0.35;
+const RIPPLE_WADE: f32 = 1.0;
+const RIPPLE_WADE_GRIP: f32 = 0.5;
+const RIPPLE_BOB: f32 = 2.5;
+const RIPPLE_BOB_DEPTH: f32 = 0.45;
+const RIPPLE_RIM: i32 = 12;
+fn ripple_cells() -> u32 { return P.ww * P.wh; }
+// The height of cell (ix, iy) in half `h` (0 off the map).
+fn ripple_h(h: u32, ix: i32, iy: i32) -> f32 {
+    if (ix < 0 || iy < 0 || ix >= i32(P.ww) || iy >= i32(P.wh)) { return 0.0; }
+    return ripple_words[h * ripple_cells() + u32(iy) * P.ww + u32(ix)];
+}
+// A step: the dispatch's z count names the half written (1 the first, 2
+// the second), so the one pass serves both without a second uniform.
+@compute @workgroup_size(16, 16)
+fn ripple(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nw: vec3<u32>) {
+    if (wid.z + 1u != nw.z) { return; }
+    let dst = nw.z - 1u;
+    let src = 1u - dst;
+    let ix = P.ox - RIPPLE_RIM + i32(gid.x);
+    let iy = P.oy - RIPPLE_RIM + i32(gid.y);
+    if (ix < 0 || iy < 0 || ix >= i32(P.ww) || iy >= i32(P.wh)) { return; }
+    let i = u32(iy) * P.ww + u32(ix);
+    let n = ripple_cells();
+    if ((ground[i] & 15u) != WET) { ripple_words[dst * n + i] = 0.0; return; }
+    let h = ripple_words[src * n + i];
+    let hp = ripple_words[dst * n + i];
+    let lap = ripple_h(src, ix - 1, iy) + ripple_h(src, ix + 1, iy) + ripple_h(src, ix, iy - 1) + ripple_h(src, ix, iy + 1) - 4.0 * h;
+    let dt = sqrt(P.ripple_c2) / 9.0;
+    let keep = exp(-dt / RIPPLE_TAU);
+    var hn = h + (h - hp) * keep + P.ripple_c2 * lap;
+    // The slime's body presses it down where it lies.
+    let th = byte(look[i], 0u);
+    hn = mix(hn, -RIPPLE_SLIME * th, RIPPLE_SLIME_GRIP * th);
+    ripple_words[dst * n + i] = clamp(hn, -3.0, 3.0);
+}
+// Each soldier in water presses it down over a disc of its radius (25
+// threads a soldier, 5 x 5 cells round it), after the step, into the half
+// the step wrote.
+@compute @workgroup_size(64)
+fn ripple_stamp(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(workgroup_id) wid: vec3<u32>, @builtin(num_workgroups) nw: vec3<u32>) {
+    if (wid.z + 1u != nw.z) { return; }
+    let dst = nw.z - 1u;
+    let k = gid.x / 25u;
+    if (k >= (P.ripple & 0xffffu)) { return; }
+    let o = i32(gid.x % 25u);
+    let n = ripple_cells();
+    let b = 2u * n + 4u * k;
+    let at = vec2<f32>(ripple_words[b], ripple_words[b + 1u]);
+    let r = ripple_words[b + 2u];
+    let ix = i32(floor(at.x)) + o % 5 - 2;
+    let iy = i32(floor(at.y)) + o / 5 - 2;
+    if (ix < 0 || iy < 0 || ix >= i32(P.ww) || iy >= i32(P.wh)) { return; }
+    let i = u32(iy) * P.ww + u32(ix);
+    if ((ground[i] & 15u) != WET) { return; }
+    let d = length(vec2<f32>(f32(ix), f32(iy)) + 0.5 - at);
+    let f = 1.0 - smoothstep(r * 0.4, r + 0.6, d);
+    if (f <= 0.0) { return; }
+    // Legs in the water bob it about `RIPPLE_BOB` times a second, each
+    // soldier at its own phase, so one standing or walking sends out rings.
+    let bob = 1.0 + RIPPLE_BOB_DEPTH * sin(6.2831853 * (RIPPLE_BOB * P.water_t + 0.37 * f32(k)));
+    ripple_words[dst * n + i] = mix(ripple_words[dst * n + i], -RIPPLE_WADE * bob, RIPPLE_WADE_GRIP * f);
+}
+// The ripples' slope at a world point (x, y) and height (z): each cell's
+// slope by central differences, bilinear over the four cells' middles
+// round it, so the light runs smooth across cells. Zero with the ripples
+// off; four reads where the water is calm.
+fn ripple_at(x: f32, y: f32) -> vec3<f32> {
+    if (((P.ripple >> 17u) & 1u) == 0u) { return vec3<f32>(0.0); }
+    let h = (P.ripple >> 16u) & 1u;
+    let ux = x - 0.5; let uy = y - 0.5;
+    let ix = i32(floor(ux)); let iy = i32(floor(uy));
+    let tx = ux - floor(ux); let ty = uy - floor(uy);
+    let a = ripple_h(h, ix, iy); let b = ripple_h(h, ix + 1, iy);
+    let c = ripple_h(h, ix, iy + 1); let d = ripple_h(h, ix + 1, iy + 1);
+    let near = vec4<f32>(ripple_h(h, ix - 1, iy), ripple_h(h, ix + 2, iy), ripple_h(h, ix - 1, iy + 1), ripple_h(h, ix + 2, iy + 1));
+    let far = vec4<f32>(ripple_h(h, ix, iy - 1), ripple_h(h, ix + 1, iy - 1), ripple_h(h, ix, iy + 2), ripple_h(h, ix + 1, iy + 2));
+    if (abs(a) + abs(b) + abs(c) + abs(d) + abs(near.x) + abs(near.y) + abs(far.x) + abs(far.z) < 0.004) { return vec3<f32>(0.0); }
+    let ga = 0.5 * vec2<f32>(b - near.x, c - far.x);
+    let gb = 0.5 * vec2<f32>(near.y - a, d - far.y);
+    let gc = 0.5 * vec2<f32>(d - near.z, far.z - a);
+    let gd = 0.5 * vec2<f32>(near.w - c, far.w - b);
+    let g = mix(mix(ga, gb, tx), mix(gc, gd, tx), ty);
+    return vec3<f32>(g, mix(mix(a, b, tx), mix(c, d, tx), ty));
+}
+// The ripples' light on the water: the slope toward the key light lit by
+// the sky, the slope away darker, and the sun on the steepest lit faces.
+const RIPPLE_SHADE: f32 = 220.0;
+const RIPPLE_GLINT: f32 = 55.0;
+fn ripple_light(r: vec3<f32>, sky: vec3<f32>, sun: vec3<f32>) -> vec3<f32> {
+    let s = dot(-r.xy, normalize(LIGHT.xy));
+    let lit = clamp(s, -0.2, 0.2);
+    return sky * RIPPLE_SHADE * select(lit, 0.35 * lit, lit < 0.0) + sun * RIPPLE_GLINT * smoothstep(0.05, 0.18, s);
+}
+
 // **The river's current** (12-04, Scott: "could water be moving? (in a
 // river)"): the way and speed `look::river_flow` worked out once a map
 // from the water's shape, in a water cell's ground byte 2 (5 bits the way

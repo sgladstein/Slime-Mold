@@ -78,8 +78,11 @@ through `shaded` on NVIDIA). `View::set_plants`
   ground's byte 2; `view.wgsl`'s `water_surface` slides the surface along
   it (two crossfaded layers), with crest glints and bank foam; `water_t`
   in the uniform glides between steps. When real height lands, the way
-  along a river can come from downhill (`river_flow`'s last pass). Wakes
-  (a ripple field in the view) next, same thread. Report
+  along a river can come from downhill (`river_flow`'s last pass). Wakes:
+  a wave field in the view (`ripple` pass, `ripple_words` binding 29, two
+  halves a world cell then 512 waders), pushed by soldiers on wet cells
+  (`View::set_waders` from main.rs) and the slime's look thickness, drawn
+  as slope light (`ripple_light`). Report
   `Reports/planet-water-flow-2026-12-04/`.
 - **Next polish, by his card:** rock as stone plates with relief and scree
   (rock pixels only, `raw/planet-polish-mock-view.patch`), then trees and
