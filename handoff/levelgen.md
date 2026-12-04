@@ -102,8 +102,11 @@ through `shaded` on NVIDIA). `View::set_plants`
   `Rules::canopy` 0.25; the GPU world reads which trees are bare once a
   game second (`GpuWorld::keep_trees`, a `Gather` of the site words), and
   `view.wgsl`'s `canopy_on` lays the crown over a soldier under it. Tests
-  in `tree_tests.rs`. Open: lift each tree's foot and shadow with the
-  height field (`tree_one`'s shadow is on flat ground today); the 1070 cost of the tree draw is not yet timed.
+  in `tree_tests.rs`. Since the relief (12-04, same thread): a tree's shadow
+  falls on the land, longer down a slope away from the sun and shorter up
+  one, and a crown higher up the hill draws over one below it
+  (`tree_one`, `land_at`). Open: the 1070 cost of the tree draw is not
+  yet timed.
   [Report](../Reports/planet-trees-2026-12-04/README.md).
 - **Real height, 12-04** (his card at 07:00Z: height changes play, not
   looks only; [report and page](../Reports/planet-height-2026-12-04/README.md)).
