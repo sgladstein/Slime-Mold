@@ -58,6 +58,16 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
   the GPU; splash too blunt. Card to Scott open; if yes, build the two on
   by default with re-aim on a blocked shot, guard 10%, the bite retuned,
   and keep it compatible with the shield bubble (#1160).
+- 2026-12-03 (thread "Make squad healing easier to use"): Scott picked
+  "Huddle and hold". `HealRules::{huddle 30, hold true}` in `cover.rs`:
+  Heal by a crystal that could be held packs members round its rim
+  (`Game::{huddle_crystal, huddle_places, huddle_up, huddle_goal}`, the
+  `Game::huddle` places by soldier, walked to through `goal_raw`'s
+  `Order::Hold`); a healing squad on free fire is Defend in `stance_of`.
+  `huddle=0` / `hold=false` in rules give the old game. Answered: fast heal
+  needs any held crystal, not a pump. Shields (other thread) could let
+  bites the bubble stops not interrupt healing.
+
 - 2026-12-03 22:05Z-23Z (same thread, formation review): Scott asked to
   try all three steered facings, so `Rules::steer_face` (Experiments row
   "Steered formation faces", aim default, walk, fixed) and

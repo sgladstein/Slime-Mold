@@ -3427,6 +3427,62 @@ fn a_squad_told_to_heal_heals_for_food_and_nobody_heals_unasked() {
     assert!(!g.squads[0].heal, "another order ends the healing");
 }
 
+/// Huddle and hold (owner 2026-12-03 card): a big squad told to heal near
+/// a crystal walks in and packs round it, so every member stands in the
+/// fast rate's reach (`HealRules::near`) and heals; while it heals, free
+/// fire only defends; with `huddle` 0 it heals where it stands.
+#[test]
+fn a_big_squad_told_to_heal_packs_round_the_crystal() {
+    let run = |huddle: f32| {
+        let mut g = no_larder(10);
+        g.rules.heal.huddle = huddle;
+        g.bank = 1e6;
+        g.rules.max_squad = 40;
+        g.apply(Cmd::Active(0));
+        while g.members(0).len() < 32 && g.apply(Cmd::Buy) {}
+        off_the_crystal(&mut g);
+        for k in g.members(0) {
+            g.soldiers[k].stance = Stance::Free;
+        }
+        // Halfway to a wide spread, so it does not stand round the
+        // crystal already.
+        g.apply(Cmd::Spread(0, 1.9));
+        for _ in 0..4 * g.rules.tps / g.rules.frame_ticks {
+            g.step();
+        }
+        let m = g.members(0);
+        for &k in &m {
+            g.soldiers[k].hp = 0.5 * g.rules.hp;
+        }
+        let (i, c) = {
+            let i = g.huddle_crystal(0);
+            let mid = g.middle(0).unwrap();
+            let i = i.unwrap_or_else(|| (0..g.world.crystals().len()).min_by(|&a, &b| {
+                let d = |j: usize| (g.world.crystals()[j].0 .0 - mid.0).hypot(g.world.crystals()[j].0 .1 - mid.1);
+                d(a).total_cmp(&d(b))
+            }).unwrap());
+            (i, g.world.crystals()[i].0)
+        };
+        let reach = g.world.crystal_r(i) + g.rules.heal.near * g.s();
+        let by = |g: &Game<BigDish>| g.members(0).iter().filter(|&&k| (g.soldiers[k].x - c.0).hypot(g.soldiers[k].y - c.1) <= reach).count();
+        let before = by(&g);
+        assert!(g.apply(Cmd::Heal(0)));
+        assert!(g.members(0).iter().all(|&k| g.stance_of(k) == Stance::Defend), "a healing squad on free fire only defends");
+        for _ in 0..12 * g.rules.tps / g.rules.frame_ticks {
+            g.step();
+        }
+        let hp = g.members(0).iter().map(|&k| g.soldiers[k].hp).sum::<f32>() / m.len() as f32;
+        (m.len(), before, by(&g), hp / g.rules.hp, g.huddle_crystal(0).is_some())
+    };
+    let (n, before, after, hp, found) = run(HealRules::default().huddle);
+    let (_, before0, after0, hp0, _) = run(0.0);
+    eprintln!("huddle: {n} soldiers, {before} -> {after} by the crystal, mean health {hp:.2}; off: {before0} -> {after0}, {hp0:.2}");
+    assert!(found, "a crystal in reach to huddle round");
+    assert!(before < n, "the squad starts partly out of reach ({before} of {n})");
+    assert!(after == n, "packed round the crystal: {after} of {n} in reach");
+    assert!(hp > hp0 + 0.05, "the huddled squad heals faster: {hp:.2} vs {hp0:.2}");
+}
+
 /// Deep water (new ground kinds, 2026-11-14): no soldier stands in it, so
 /// one sent across the river walks round to the ford and never sets foot
 /// in the deep; shots fly over it; a bridge carries soldiers too.

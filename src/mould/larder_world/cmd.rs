@@ -850,6 +850,11 @@ impl<W: World> Game<W> {
             Stance::HoldFire
         } else if matches!(s.order, Order::Attack | Order::Fight(..)) {
             Stance::Free
+        } else if s.stance == Stance::Free && self.rules.heal.hold && self.rules.squads && self.squads.get(s.squad as usize).is_some_and(|q| q.heal) {
+            // Healing holds fire but for slime on the squad (owner
+            // 2026-12-03 card, "Huddle and hold"; `cover`): on free fire
+            // every shot at slime 24 cells off held its heal back.
+            Stance::Defend
         } else {
             s.stance
         }
