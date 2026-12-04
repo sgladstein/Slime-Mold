@@ -456,8 +456,9 @@ pub const BOT_HOT: f32 = 0.8;
 /// 16 s of about 1,100. Now the whole edge is for held fire and auto-fire
 /// keeps `auto` of it (a quarter then: x1.25 the rate, x1.1 the strike).
 ///
-/// **Focus heat.** Held on one spot (within `focus_r` dish cells of where
-/// it began), a volley heats up over `focus_secs`: its shots bore through
+/// **Focus heat.** Held (anywhere since 2026-12-04; before, on one spot
+/// within `focus_r` dish cells of where it began), a volley heats up over
+/// `focus_secs`: its shots bore through
 /// up to `focus_pierce` more slime and strike up to `focus_strike` wider
 /// (past `squad::R_MAX` that comes back as faster shots). At full heat the
 /// guns jam for `focus_jam` s and the squad fires nothing, auto-fire
@@ -492,7 +493,9 @@ pub struct LeadRules {
     pub auto: f32,
     /// Seconds of held fire on one spot from cold to full heat (0: no heat).
     pub focus_secs: f32,
-    /// How far, dish cells, the aim may wander from where its heat began.
+    /// How far, dish cells, the aim may wander from where its heat began;
+    /// 0 (the default since 2026-12-04): anywhere, the heat is the
+    /// trigger's alone.
     pub focus_r: f32,
     /// Seconds from full heat to cold, unfocused.
     pub focus_cool: f32,
@@ -511,7 +514,7 @@ pub struct LeadRules {
 
 impl Default for LeadRules {
     fn default() -> Self {
-        LeadRules { rate: 3.0, strike: 1.4, auto: 0.6, focus_secs: 5.0, focus_r: 8.0, focus_cool: 3.0, focus_jam: 3.0, focus_pierce: 2.0, focus_strike: 0.5, range: 1.5, pierce: 1.0 }
+        LeadRules { rate: 3.0, strike: 1.4, auto: 0.6, focus_secs: 5.0, focus_r: 0.0, focus_cool: 3.0, focus_jam: 3.0, focus_pierce: 2.0, focus_strike: 0.5, range: 1.5, pierce: 1.0 }
     }
 }
 
@@ -2395,7 +2398,16 @@ impl<W: World> Game<W> {
                 sq.focus = None;
                 continue;
             }
+            // `focus_r` 0: the heat builds whenever fire is held, wherever
+            // it is aimed (owner 2026-12-04: "The overheat bar, doesn't go
+            // up consistently while shooting"). Until then it built only
+            // with the aim within 8 cells of where it began; his 16:05Z
+            // log (planet 1) swept the aim 10 to 40 cells a second while
+            // tracking slime, so the bar climbed, sagged and restarted
+            // with no rule he could see. A reach above 0 brings the spot
+            // rule back (`set=focus_r=8`).
             let on_spot = match (sq.fire, sq.focus) {
+                (Some(_), _) if r.focus_r <= 0.0 => true,
                 (Some(p), Some(f)) => (p.0 - f.0).hypot(p.1 - f.1) <= reach,
                 _ => false,
             };

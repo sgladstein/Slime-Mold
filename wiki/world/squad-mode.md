@@ -146,8 +146,10 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
 - **Aimed fire has the edge, and heats up** (owner's card, 2026-12-03
   22:09Z, "Edge on trigger + focus heat"). The controlled squad's 2x rate
   and 1.4x strike (`LeadRules`) are for held fire; on auto it keeps a
-  quarter of that edge (`LeadRules::auto`). A volley held within 8 dish
-  cells of one spot heats to full in 5 s (`Game::focus_turn`): its shots
+  quarter of that edge (`LeadRules::auto`). A held volley heats to full in
+  5 s (`Game::focus_turn`; until 2026-12-04 only within 8 dish cells of
+  one spot, `LeadRules::focus_r`, now 0: anywhere, since the owner found
+  the bar did not "go up consistently while shooting"): its shots
   bore through up to 2 more slime (`Game::focus_pierce`) and strike up to
   half as wide again; at full heat the guns jam for 3 s and fire nothing,
   auto-fire included (`Game::jammed`). Before, the edge applied on auto

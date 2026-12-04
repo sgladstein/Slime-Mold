@@ -2784,7 +2784,7 @@ impl App {
                     let by = who.map_or(String::new(), |q| format!(" Squad {} trains it;", q + 1));
                     about += &format!(" Paid now.{by} each soldier takes {train:.0} s, one after another in a squad. Every squad trains its own at once (its tile shows +N and a blue bar), each a little slower the more squads train. A split leaves the queue with the squad that keeps its number; combining joins the queues.");
                     if queued > 0 {
-                        about += &format!(" In training here: {queued}, the next joins in {:.0} s.", g.train_eta(who).ceil());
+                        about += &format!(" In training here: {queued}, the next joins in {:.0} s. Right click to call the last one off, its food paid back.", g.train_eta(who).ceil());
                     }
                 }
                 Command {

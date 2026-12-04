@@ -166,6 +166,10 @@ pub enum Cmd {
     /// training (`Game::buy_now`): staged scenes and films only. Last, so
     /// the variants before it keep their numbers in old saves.
     BuyNow,
+    /// Call off the last soldier queued in training for the squad that
+    /// `Cmd::Buy` would train in (`Game::unbuy`), refunded in full: a right
+    /// click on the Buy button (owner 2026-12-04). Replay word `unbuy`.
+    Unbuy,
 }
 
 impl Cmd {
@@ -175,6 +179,7 @@ impl Cmd {
             Cmd::Stance(k, s) => super::super::larder::Cmd::Stance(k, s).to_line(),
             Cmd::Buy => "buy".into(),
             Cmd::BuyNow => "buy now".into(),
+            Cmd::Unbuy => "unbuy".into(),
             Cmd::Wall(a, b) => format!("wall {} {} {} {}", a.0, a.1, b.0, b.1),
             Cmd::Build(Kind::Wall { to }, a) => format!("build wall {} {} {} {}", a.0, a.1, to.0, to.1),
             Cmd::Build(k, a) => format!("build {} {} {}", k.name(), a.0, a.1),
@@ -245,6 +250,7 @@ impl Cmd {
             "wall" => return Some(Cmd::Wall((f(1)?, f(2)?), (f(3)?, f(4)?))),
             "door" => return Some(Cmd::Door((f(1)?, f(2)?), (f(3)?, f(4)?))),
             "toggle" => return Some(Cmd::Toggle(w.get(1)?.parse().ok()?)),
+            "unbuy" => return Some(Cmd::Unbuy),
             "unbuild" => return Some(Cmd::Unbuild(w.get(1)?.parse().ok()?)),
             "upgrade" => return Some(Cmd::Upgrade(w.get(1)?.parse().ok()?)),
             "demolish" => return Some(Cmd::Demolish(w.get(1)?.parse().ok()?)),
@@ -431,6 +437,7 @@ impl<W: World> Game<W> {
             }
             Cmd::Buy => self.buy(),
             Cmd::BuyNow => self.buy_now(),
+            Cmd::Unbuy => self.unbuy(),
             Cmd::Wall(a, b) => self.wall(a, b),
             Cmd::Door(a, b) => self.door(a, b),
             Cmd::Build(kind, at) => self.build(kind, at),
@@ -495,11 +502,28 @@ impl<W: World> Game<W> {
         }
         if self.rules.recruit_time > 0.0 {
             let squad = self.trainer();
-            self.training.push(super::Recruit { squad, left: self.rules.recruit_time });
+            self.training.push(super::Recruit { squad, left: self.rules.recruit_time, paid: self.rules.soldier_cost });
         } else {
             self.enlist(None);
         }
         // The next one's price, with this one counted (`Rules::soldier_step`).
+        self.reprice();
+        true
+    }
+
+    /// Call off the last soldier queued for the squad a soldier bought now
+    /// would train in (`Game::trainer`), the one furthest from joining, and
+    /// pay back what it cost (owner 2026-12-04: "Right click on queued
+    /// soldier build will cancel it and give you your money back"). With
+    /// one left, that is the one in training: its time so far is lost.
+    /// False with none queued there.
+    pub fn unbuy(&mut self) -> bool {
+        let who = self.trainer();
+        let Some(k) = self.training.iter().rposition(|r| r.squad == who) else { return false };
+        let r = self.training.remove(k);
+        // A recruit pushed with no price (a test's): today's is near enough.
+        let back = if r.paid > 0.0 { r.paid } else { self.rules.soldier_cost };
+        self.refund_soldier(back);
         self.reprice();
         true
     }

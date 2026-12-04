@@ -1034,113 +1034,171 @@ impl Experiment {
 }
 
 /// The card's widths and sizes, UI units.
-const EXP_PAD: f32 = 18.0;
+///
+/// **Compact since 2026-12-04** (owner: "the experiment page has made the
+/// text too large now with too many pages we can probably fit 5 or
+/// [more] experiments per page, if [we] make each tile more space
+/// efficient"). The card was about 190 tall on 1080 lines (an 18.5 name,
+/// a line of its own for who and when, 15-point sentences under a 112
+/// wide caption column), so the pause page held three or four. Now the
+/// name, its state, who and when share the first line with the choices,
+/// and the two sentences run 13.5-point under a narrow caption: about 120
+/// tall, six or more a page.
+const EXP_PAD: f32 = 14.0;
 /// The column the "You will see" and "Off because" captions sit in.
-const EXP_CAPTION: f32 = 112.0;
-const EXP_LEAD: f32 = 21.0;
+const EXP_CAPTION: f32 = 86.0;
+const EXP_LEAD: f32 = 17.5;
+/// The sentences' size.
+const EXP_PX: f32 = 13.5;
+/// The first sentence's top, below the card's.
+const EXP_BODY: f32 = 50.0;
+/// The who-and-when line's own, where it does not fit beside the name.
+const EXP_META: f32 = 18.0;
 
 /// The text column's width in a card `w` wide.
 fn exp_text_w(w: f32, s: f32) -> f32 {
     (w - (2.0 * EXP_PAD + 6.0 + EXP_CAPTION) * s).max(60.0 * s)
 }
 
-/// **A switch's card's height**, `w` wide: its name and state, a line of
-/// who and when, and the two sentences, each wrapped whole (a cut
-/// sentence is the thing the owner was missing).
-pub fn experiment_card_h(c: &Canvas, w: f32, e: &Experiment, s: f32) -> f32 {
-    let tw = exp_text_w(w, s);
-    let n = |t: &str| if t.is_empty() { 0.0 } else { c.wrap(Weight::Medium, 15.0 * s, tw, t).len() as f32 };
-    // The first sentence's baseline 86 down, 6 between the two, 18
-    // under the last.
-    89.0 * s + (n(&e.info.sees).max(1.0) + n(&e.info.why_off).max(1.0)) * EXP_LEAD * s
-}
-
-/// **Draws a switch's card** in `r` (`experiment_card_h` tall) and gives
-/// back each of its choices' buttons, by choice. Left to right and top to
-/// bottom: a stripe down its left edge, amber while the switch is off the
-/// default game, grey at the default; its name and a state chip (ON in
-/// amber, OFF in grey, ON AT RESTART outlined while a pick waits); its
-/// choices as one segmented button at the right, the picked one lit
-/// (amber off the default, pale at it); who owns it, the day it landed
-/// and when a pick applies, muted; then what you will see and why it is
-/// off, whole, under small captions. `in_play`: the pause menu's card,
-/// whose last word says when a pick here applies; the start menu's says
-/// when it would in play.
-#[allow(clippy::too_many_arguments)]
-pub fn experiment_card(c: &mut Canvas, r: Rect, e: &Experiment, hover: Option<(f32, f32)>, focused: bool, in_play: bool, s: f32) -> Vec<(Rect, usize)> {
-    let on = e.at != e.default;
-    let picked = e.picked();
-    let lit = picked != e.default;
-    let hot = hover.is_some_and(|p| r.contains(p));
-    c.panel(r, 12.0 * s, [255, 255, 255, if hot || focused { 16 } else { 9 }], [255, 255, 255, if hot || focused { 10 } else { 5 }], 1.0, if lit { alpha(WARN, 0.42) } else { EDGE });
-    if focused {
-        c.outline(r.inset(-2.0 * s), 14.0 * s, 1.5 * s, ACCENT);
-    }
-    c.rrect(Rect::new(r.x + 7.0 * s, r.y + 12.0 * s, 4.0 * s, r.h - 24.0 * s), 2.0 * s, if lit { WARN } else { [255, 255, 255, 34] });
-    let x = r.x + (EXP_PAD + 6.0) * s;
-    let right = r.right() - EXP_PAD * s;
-    // The choices, as one segmented button at the right of the first
-    // line: "custom" (a film's own number) only while it is what plays.
-    let shown: Vec<usize> = (0..e.choices.len()).filter(|&k| e.choices[k] != "custom" || k == e.at).collect();
-    let seg_h = 30.0 * s;
-    let seg_w: Vec<f32> = shown.iter().map(|&k| (c.atlas.measure(Weight::SemiBold, 14.5 * s, &e.choices[k]) + 30.0 * s).max(58.0 * s)).collect();
-    let total: f32 = seg_w.iter().sum();
-    let sy = r.y + 12.0 * s;
-    let mut sx = right - total;
-    let group = Rect::new(sx, sy, total, seg_h);
-    c.panel(group, 8.0 * s, BUTTON_TOP, BUTTON_BOTTOM, 1.0, [255, 255, 255, 30]);
-    let mut out = Vec::new();
-    for (j, &k) in shown.iter().enumerate() {
-        let b = Rect::new(sx, sy, seg_w[j], seg_h);
-        let hot = hover.is_some_and(|p| b.contains(p));
-        if k == picked {
-            let fill = if k == e.default { [210, 218, 226, 255] } else { WARN };
-            c.rrect(b.inset(2.0 * s), 6.5 * s, fill);
-            c.text(Weight::SemiBold, 14.5 * s, (b.x + b.w / 2.0, sy + 20.0 * s), Align::Centre, &e.choices[k], [16, 19, 24, 255]);
-        } else {
-            if hot {
-                c.rrect(b.inset(2.0 * s), 6.5 * s, [255, 255, 255, 22]);
-            }
-            c.text(Weight::SemiBold, 14.5 * s, (b.x + b.w / 2.0, sy + 20.0 * s), Align::Centre, &e.choices[k], if hot { TEXT } else { MUTED });
-        }
-        out.push((b, k));
-        sx += seg_w[j];
-    }
-    // The name, and its state beside it.
-    let base = r.y + 33.0 * s;
-    let lw = c.text_fit(Weight::SemiBold, 18.5 * s, (x, base), Align::Left, &e.label, (group.x - x - 170.0 * s).max(80.0 * s), TEXT);
-    let (word, ink, filled) = match (on, e.next.filter(|&k| k != e.at)) {
-        (_, Some(k)) if k != e.default => ("ON AT RESTART".to_string(), WARN, false),
-        (_, Some(_)) => ("OFF AT RESTART".to_string(), MUTED, false),
-        (true, None) if e.choices[e.at] == "on" => ("ON".to_string(), WARN, true),
-        (true, None) => (e.choices[e.at].to_uppercase(), WARN, true),
-        (false, None) => ("OFF".to_string(), MUTED, true),
-    };
-    let cw = c.atlas.measure(Weight::SemiBold, 12.0 * s, &word) + 18.0 * s;
-    let chip = Rect::new(x + lw + 12.0 * s, base - 15.0 * s, cw, 20.0 * s);
-    if filled {
-        c.rrect(chip, chip.h / 2.0, if on { alpha(WARN, 0.2) } else { [255, 255, 255, 20] });
-    } else {
-        c.outline(chip, chip.h / 2.0, 1.2 * s, alpha(ink, 0.8));
-    }
-    c.text(Weight::SemiBold, 12.0 * s, (chip.x + chip.w / 2.0, base - 0.5 * s), Align::Centre, &word, ink);
-    // Who, when, and when a pick applies.
+/// The card's who-and-when line (`experiment_card`).
+fn exp_meta(e: &Experiment, in_play: bool) -> String {
     let when = match (e.info.live, in_play) {
         (true, true) => "a pick here applies at once",
         (false, true) => "a pick here applies when you restart",
         (true, false) => "in play, Esc changes it at once",
         (false, false) => "in play, Esc changes it for the next round",
     };
-    let meta = format!("{}  ·  landed {}  ·  {when}", e.info.lane, e.info.since);
-    c.text_fit(Weight::Medium, 13.5 * s, (x, r.y + 57.0 * s), Align::Left, &meta, right - x, MUTED);
+    format!("{}  ·  landed {}  ·  {when}", e.info.lane, e.info.since)
+}
+
+/// The card's first line, `w` wide: the choices' widths, the name's room,
+/// and whether the who-and-when line fits whole beside the name's state
+/// (else it takes a line of its own under them).
+struct ExpTop {
+    seg_w: Vec<f32>,
+    shown: Vec<usize>,
+    label_max: f32,
+    meta_inline: bool,
+}
+
+fn exp_top(c: &Canvas, w: f32, e: &Experiment, in_play: bool, s: f32) -> ExpTop {
+    let inner = w - (2.0 * EXP_PAD + 4.0) * s;
+    let shown: Vec<usize> = (0..e.choices.len()).filter(|&k| e.choices[k] != "custom" || k == e.at).collect();
+    let seg_w: Vec<f32> = shown.iter().map(|&k| (c.atlas.measure(Weight::SemiBold, 13.0 * s, &e.choices[k]) + 24.0 * s).max(50.0 * s)).collect();
+    let total: f32 = seg_w.iter().sum();
+    let label_max = (inner - total - 150.0 * s).max(80.0 * s);
+    let lw = c.atlas.measure(Weight::SemiBold, 16.0 * s, &e.label).min(label_max);
+    let chip = c.atlas.measure(Weight::SemiBold, 11.0 * s, &exp_state(e).0) + 14.0 * s;
+    let room = inner - total - lw - chip - 34.0 * s;
+    let meta_inline = c.atlas.measure(Weight::Medium, 12.0 * s, &exp_meta(e, in_play)) <= room;
+    ExpTop { seg_w, shown, label_max, meta_inline }
+}
+
+/// The card's state chip: its word, ink, and whether it is filled.
+fn exp_state(e: &Experiment) -> (String, Rgba, bool) {
+    let on = e.at != e.default;
+    match (on, e.next.filter(|&k| k != e.at)) {
+        (_, Some(k)) if k != e.default => ("ON AT RESTART".to_string(), WARN, false),
+        (_, Some(_)) => ("OFF AT RESTART".to_string(), MUTED, false),
+        (true, None) if e.choices[e.at] == "on" => ("ON".to_string(), WARN, true),
+        (true, None) => (e.choices[e.at].to_uppercase(), WARN, true),
+        (false, None) => ("OFF".to_string(), MUTED, true),
+    }
+}
+
+/// **A switch's card's height**, `w` wide: its name, state, who and when
+/// on one line with its choices, and the two sentences, each wrapped whole
+/// (a cut sentence is the thing the owner was missing).
+pub fn experiment_card_h(c: &Canvas, w: f32, e: &Experiment, in_play: bool, s: f32) -> f32 {
+    let tw = exp_text_w(w, s);
+    let meta = if exp_top(c, w, e, in_play, s).meta_inline { 0.0 } else { EXP_META };
+    let n = |t: &str| if t.is_empty() { 0.0 } else { c.wrap(Weight::Medium, EXP_PX * s, tw, t).len() as f32 };
+    // The first sentence's baseline `EXP_BODY` down, 4 between the two,
+    // about 13 under the last line's baseline.
+    (EXP_BODY + meta) * s + (n(&e.info.sees).max(1.0) + n(&e.info.why_off).max(1.0)) * EXP_LEAD * s
+}
+
+/// **Draws a switch's card** in `r` (`experiment_card_h` tall) and gives
+/// back each of its choices' buttons, by choice. Left to right and top to
+/// bottom: a stripe down its left edge, amber while the switch is off the
+/// default game, grey at the default; its name, a state chip (ON in
+/// amber, OFF in grey, ON AT RESTART outlined while a pick waits), and
+/// who owns it, the day it landed and when a pick applies, muted; its
+/// choices as one segmented button at the right of that line, the picked
+/// one lit (amber off the default, pale at it); then what you will see
+/// and why it is off, whole, under small captions. `in_play`: the pause
+/// menu's card, whose last word says when a pick here applies; the start
+/// menu's says when it would in play.
+#[allow(clippy::too_many_arguments)]
+pub fn experiment_card(c: &mut Canvas, r: Rect, e: &Experiment, hover: Option<(f32, f32)>, focused: bool, in_play: bool, s: f32) -> Vec<(Rect, usize)> {
+    let on = e.at != e.default;
+    let picked = e.picked();
+    let lit = picked != e.default;
+    let hot = hover.is_some_and(|p| r.contains(p));
+    c.panel(r, 10.0 * s, [255, 255, 255, if hot || focused { 16 } else { 9 }], [255, 255, 255, if hot || focused { 10 } else { 5 }], 1.0, if lit { alpha(WARN, 0.42) } else { EDGE });
+    if focused {
+        c.outline(r.inset(-2.0 * s), 12.0 * s, 1.5 * s, ACCENT);
+    }
+    c.rrect(Rect::new(r.x + 6.0 * s, r.y + 10.0 * s, 3.5 * s, r.h - 20.0 * s), 2.0 * s, if lit { WARN } else { [255, 255, 255, 34] });
+    let x = r.x + (EXP_PAD + 4.0) * s;
+    let right = r.right() - EXP_PAD * s;
+    let top = exp_top(c, r.w, e, in_play, s);
+    // The choices, as one segmented button at the right of the first
+    // line: "custom" (a film's own number) only while it is what plays.
+    let seg_h = 26.0 * s;
+    let fpx = 13.0 * s;
+    let total: f32 = top.seg_w.iter().sum();
+    let sy = r.y + 9.0 * s;
+    let mut sx = right - total;
+    let group = Rect::new(sx, sy, total, seg_h);
+    c.panel(group, 7.0 * s, BUTTON_TOP, BUTTON_BOTTOM, 1.0, [255, 255, 255, 30]);
+    let mut out = Vec::new();
+    for (j, &k) in top.shown.iter().enumerate() {
+        let b = Rect::new(sx, sy, top.seg_w[j], seg_h);
+        let hot = hover.is_some_and(|p| b.contains(p));
+        let base = sy + 17.5 * s;
+        if k == picked {
+            let fill = if k == e.default { [210, 218, 226, 255] } else { WARN };
+            c.rrect(b.inset(2.0 * s), 5.5 * s, fill);
+            c.text(Weight::SemiBold, fpx, (b.x + b.w / 2.0, base), Align::Centre, &e.choices[k], [16, 19, 24, 255]);
+        } else {
+            if hot {
+                c.rrect(b.inset(2.0 * s), 5.5 * s, [255, 255, 255, 22]);
+            }
+            c.text(Weight::SemiBold, fpx, (b.x + b.w / 2.0, base), Align::Centre, &e.choices[k], if hot { TEXT } else { MUTED });
+        }
+        out.push((b, k));
+        sx += top.seg_w[j];
+    }
+    // The name, its state beside it, then who and when: on the same line
+    // where it fits whole, else on its own under them.
+    let base = r.y + 27.0 * s;
+    let lw = c.text_fit(Weight::SemiBold, 16.0 * s, (x, base), Align::Left, &e.label, top.label_max, TEXT);
+    let (word, ink, filled) = exp_state(e);
+    let cw = c.atlas.measure(Weight::SemiBold, 11.0 * s, &word) + 14.0 * s;
+    let chip = Rect::new(x + lw + 10.0 * s, base - 13.5 * s, cw, 18.0 * s);
+    if filled {
+        c.rrect(chip, chip.h / 2.0, if on { alpha(WARN, 0.2) } else { [255, 255, 255, 20] });
+    } else {
+        c.outline(chip, chip.h / 2.0, 1.2 * s, alpha(ink, 0.8));
+    }
+    c.text(Weight::SemiBold, 11.0 * s, (chip.x + chip.w / 2.0, base - 0.5 * s), Align::Centre, &word, ink);
+    let meta = exp_meta(e, in_play);
+    let mut body = r.y + EXP_BODY * s;
+    if top.meta_inline {
+        c.text(Weight::Medium, 12.0 * s, (chip.right() + 12.0 * s, base - 0.5 * s), Align::Left, &meta, MUTED);
+    } else {
+        c.text_fit(Weight::Medium, 12.0 * s, (x, base + 19.0 * s), Align::Left, &meta, right - x, MUTED);
+        body += EXP_META * s;
+    }
     // The two sentences, whole, under their captions.
     let tw = exp_text_w(r.w, s);
     let tx = x + EXP_CAPTION * s;
-    let mut y = r.y + 86.0 * s;
+    let mut y = body;
     for (caption, text, ink) in [("YOU WILL SEE", &e.info.sees, TEXT), ("OFF BECAUSE", &e.info.why_off, [196, 204, 214, 255])] {
-        c.text(Weight::SemiBold, 11.5 * s, (x, y - 1.0 * s), Align::Left, caption, FAINT);
-        let n = c.paragraph(Weight::Medium, 15.0 * s, (tx, y), tw, EXP_LEAD * s, text, ink).max(1);
-        y += n as f32 * EXP_LEAD * s + 6.0 * s;
+        c.text(Weight::SemiBold, 10.0 * s, (x, y - 1.0 * s), Align::Left, caption, FAINT);
+        let n = c.paragraph(Weight::Medium, EXP_PX * s, (tx, y), tw, EXP_LEAD * s, text, ink).max(1);
+        y += n as f32 * EXP_LEAD * s + 4.0 * s;
     }
     out
 }
@@ -1194,6 +1252,9 @@ pub enum MenuItem {
 pub enum HudEvent {
     /// An instant command.
     Command { id: u32 },
+    /// A command's button right-clicked: its second use, where it has one
+    /// (Buy a soldier's: call off the last one queued, owner 2026-12-04).
+    CommandRight { id: u32 },
     /// A targeted command, placed at a world point.
     Point { id: u32, at: (f32, f32) },
     /// A line command, dragged between two world points.
@@ -1840,6 +1901,17 @@ impl Hud {
             }
             return (false, out);
         };
+        // A right click on a button: its second use, if the game gives it
+        // one (`HudEvent::CommandRight`), on the press as a left click's
+        // targeting is called off on one.
+        if b == Button::Right {
+            if let (true, Hit::Command(i)) = (pressed, h) {
+                if let Some(c) = self.commands.get(i) {
+                    out.push(HudEvent::CommandRight { id: c.id });
+                }
+            }
+            return (true, out);
+        }
         if b != Button::Left {
             return (true, out);
         }
@@ -4070,8 +4142,8 @@ impl Hud {
         // The head and foot round the cards, and the room left for them.
         let frame = |s: f32| (96.0 + 58.0 + 24.0) * s;
         let (w, cards, room) = loop {
-            let w = (sw - 48.0 * s).min(820.0 * s);
-            let cards: Vec<f32> = m.experiments.iter().map(|e| experiment_card_h(c, w - 48.0 * s, e, s)).collect();
+            let w = (sw - 48.0 * s).min(1040.0 * s);
+            let cards: Vec<f32> = m.experiments.iter().map(|e| experiment_card_h(c, w - 48.0 * s, e, true, s)).collect();
             let room = sh - 24.0 * s - frame(s);
             let tallest = cards.iter().map(|ch| ch + 10.0 * s).fold(0.0, f32::max);
             if tallest <= room || s < 0.4 {
@@ -5328,6 +5400,16 @@ mod tests {
         assert_eq!(r.click(Button::Left, false), (true, vec![HudEvent::Command { id: NOW }]));
     }
 
+    /// A right click on a button gives its second use (owner 12-04: Buy
+    /// a soldier's calls the last one queued off), on the press.
+    #[test]
+    fn a_button_right_clicked_gives_its_second_use() {
+        let mut r = Rig::new((1920, 1080));
+        r.at(r.centre(NOW));
+        assert_eq!(r.click(Button::Right, true), (true, vec![HudEvent::CommandRight { id: NOW }]));
+        assert_eq!(r.click(Button::Right, false), (true, vec![]));
+    }
+
     #[test]
     fn a_wall_released_over_a_panel_is_still_laid() {
         let mut r = Rig::new((1920, 1080));
@@ -5619,13 +5701,16 @@ mod tests {
     fn the_experiments_page_pages_rather_than_shrinks() {
         let mut r = Rig::new((1920, 1080));
         let base = two_experiments();
-        r.m.experiments = (0..8).map(|i| Experiment { key: format!("e{i}"), label: format!("Switch {i}"), ..base[i % 2].clone() }).collect();
-        r.m.most_off = 8;
+        r.m.experiments = (0..16).map(|i| Experiment { key: format!("e{i}"), label: format!("Switch {i}"), ..base[i % 2].clone() }).collect();
+        r.m.most_off = 16;
         r.hud.show_experiments();
         r.draw();
         let title = |r: &Rig| r.c.runs.iter().find(|x| x.text == "Experiments").map(|x| x.px).expect("the title");
         let full = title(&r);
-        assert!(r.hud.exp_sheets > 1, "eight cards on one page");
+        assert!(r.hud.exp_sheets > 1, "sixteen cards on one page");
+        // At least five a page (owner 12-04: "we can probably fit 5 or
+        // [more] experiments per page").
+        assert!(r.hud.exp_sheets <= 3, "{} pages of sixteen", r.hud.exp_sheets);
         let rows = |r: &Rig| {
             let mut v: Vec<usize> = r.hud.hits.iter().filter_map(|(_, h)| if let Hit::Exp(row, _) = h { Some(*row) } else { None }).collect();
             v.dedup();
@@ -5650,7 +5735,7 @@ mod tests {
             }
             r.draw();
         }
-        assert_eq!(seen, (0..8).collect::<Vec<_>>(), "each card once, in order");
+        assert_eq!(seen, (0..16).collect::<Vec<_>>(), "each card once, in order");
         // Left goes back; Previous on the first page stays there.
         r.key(KeyCode::ArrowLeft);
         assert_eq!(r.hud.exp_sheet, r.hud.exp_sheets - 2);
