@@ -440,6 +440,15 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
         })
         .collect();
     let mut drain_at: Option<f32> = std::env::var("LARDER_DRAIN").ok().and_then(|v| v.parse().ok());
+    // `LARDER_CLEAR=T:C:HOLD` (Enemy, 2026-12-04, the smell-return test,
+    // `Reports/smell-return-2026-12-04/`): from game second T, crystal C
+    // (-1 the most covered then, -2 the next) is cleared by a killing burst
+    // each frame for HOLD s, as a squad camped on it would; then its covered
+    // cells, the walkers near it and whether the slime holds it are printed
+    // each second (`clear t=`), and the film ends 150 s after.
+    let clear_env: Vec<String> = std::env::var("LARDER_CLEAR").unwrap_or_default().split(':').map(|x| x.to_string()).collect();
+    let mut clear: Option<(f32, i32, f32)> = (clear_env.len() >= 3).then(|| (clear_env[0].parse().unwrap_or(0.0), clear_env[1].parse().unwrap_or(-1), clear_env[2].parse().unwrap_or(30.0)));
+    let mut clear_last = -1i64;
     // `LARDER_FORCE=WHAT@T;..` (Look and interface, 2026-11-24, to film
     // the first-sight hints, `hints.rs`): at game second T, `stand` (the
     // last-stand heart, `Game::force_stand`), `wave` (`force_wave`) or
@@ -683,6 +692,38 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                     println!("  force {what} t {now:.1} s: {}", if ok { "done" } else { "refused" });
                 }
                 forces.retain(|f| now < f.1);
+            }
+            if let Some((ct, idx, hold)) = clear.as_mut() {
+                let g = app.game.as_mut().unwrap();
+                let now = g.time();
+                if now >= *ct {
+                    let cs = g.world.crystals();
+                    let cov = g.world.crystal_covered_each();
+                    if *idx < 0 {
+                        let mut o: Vec<usize> = (0..cov.len().min(cs.len())).collect();
+                        o.sort_by_key(|&c| std::cmp::Reverse(cov[c]));
+                        *idx = o[((-*idx) as usize - 1).min(o.len() - 1)] as i32;
+                        println!("clear pick crystal {} cover {} r {:.1} at {:.0},{:.0}", *idx, cov[*idx as usize], g.world.crystal_r(*idx as usize), cs[*idx as usize].0 .0, cs[*idx as usize].0 .1);
+                    }
+                    let c = *idx as usize;
+                    let (at, _) = cs[c];
+                    let r = g.world.crystal_r(c) + 3.0 * g.world.scale();
+                    // A burst's place and reach are in dish cells. The lost
+                    // crystal's quiet (`Ceiling::lost_for`) runs from the
+                    // let-go, as in play (12-04 19:06Z).
+                    if now < *ct + *hold {
+                        g.world.burst(&slime_mould::mould::squad::Burst { at: (at.0 / g.world.scale(), at.1 / g.world.scale()), r: r / g.world.scale(), kill: true, ..Default::default() }, &Default::default());
+                    }
+                    let sec = now.floor() as i64;
+                    if sec != clear_last {
+                        clear_last = sec;
+                        let near = g.world.walkers_in(at, r + 20.0 * g.world.scale());
+                        let held = g.ceiling.holding.get(c).copied().unwrap_or(false);
+                        let lost = g.ceiling.lost_for.get(c).copied().unwrap_or(-1.0);
+                        println!("clear t={:.0} since={:.0} cover={} near={} held={} lost={:.0} mould={}", now, now - *ct - *hold, cov[c], near, held as u8, lost, g.mould);
+                        if now > *ct + *hold + 150.0 { std::process::exit(0); }
+                    }
+                }
             }
             if let Some(dt) = drain_at {
                 let g = app.game.as_mut().unwrap();
@@ -1870,6 +1911,8 @@ pub(super) fn step_notes(g: &Game<GpuWorld>, blooks: &mut Vec<BuildingLook>, loo
     // Falling stars that landed this half second: their blast discs (fine
     // cells, `StarRules::kill_r`), which hurt the soldiers in them.
     let star_r = g.rules.star.kill_r * sc;
+    // A step's length, game seconds (a heal's rate, `Look::mend`).
+    let step = g.rules.frame_ticks as f32 / g.rules.tps.max(1) as f32;
     let stars: Vec<((f32, f32), f32)> = g.starfall.live.iter().filter(|d| d.down && d.kind == slime_mould::mould::larder_world::DropKind::Ore && d.lands <= now && d.lands + recent >= now).map(|d| (d.at, star_r)).collect();
     for (l, s) in looks.iter_mut().zip(&g.soldiers) {
         if s.alive && l.carry > 0.0 && s.carry < l.carry * 0.5 {
@@ -1914,6 +1957,21 @@ pub(super) fn step_notes(g: &Game<GpuWorld>, blooks: &mut Vec<BuildingLook>, loo
                 // mould in its sight), else from the mould's core.
                 let from = s.aim.unwrap_or(g.core);
                 l.bite = (from.1 - s.y).atan2(from.0 - s.x);
+            }
+        }
+        // Healing (`Look::mend`): the health gained this step, as a rate,
+        // and a mote for each `MOTE_HP` of it.
+        if s.alive && s.hp > l.hp + 1e-3 {
+            let gained = s.hp - l.hp;
+            l.mend = l.mend.max(gained / step);
+            l.mote_hp += gained;
+            while l.mote_hp >= MOTE_HP {
+                l.mote_hp -= MOTE_HP;
+                if let Some(j) = l.motes.iter().position(|&m| m >= MOTE_LIFE) {
+                    l.motes[j] = 0.0;
+                    l.mote_seed = l.mote_seed.wrapping_add(1);
+                    l.mote_ids[j] = l.mote_seed;
+                }
             }
         }
         (l.hp, l.carry) = (s.hp, s.carry);

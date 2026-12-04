@@ -322,7 +322,9 @@ struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // pile's bite to 0). `covered`: its cells with
 // charge and a walker on them at the last `pilesum` (the slime's birth
 // ceiling, `CEIL`; Rust's `PILE_WORDS`).
-struct Pile { start: u32, count: u32, cells: u32, centre: u32, sum: f32, left: f32, full: f32, _b: f32, covered: u32, _c: u32, _d: u32, _e: u32 };
+// Word 11, `quiet`: 1 - the crystal's far smell gain (`far_gain`, the
+// CPU's `ceiling::far_gain`, 2026-12-04); 0, never written, is full.
+struct Pile { start: u32, count: u32, cells: u32, centre: u32, sum: f32, left: f32, full: f32, _b: f32, covered: u32, _c: u32, _d: u32, quiet: f32 };
 // Whether the slime holds pile `p`, as the CPU's ceiling counts it
 // (`World::set_held`, word 10, `_d`: 2 held, 1 not, 0 unknown; 12-01, the
 // behaviour plan's part two). Unknown falls back to the `reached` latch,
@@ -1771,14 +1773,33 @@ fn units_dist(i: u32) -> u32 {
     return v - 1u;
 }
 // The far smell's walking distance at cell `i` (`BigDish::food_field`,
-// S2): after the units' blocks in the same region, the same words.
-fn food_dist(i: u32) -> u32 {
+// S2): after the units' blocks in the same region, the same words, the
+// distance + 1 in the low 24 bits; the top byte is the block's source
+// (`food_src`, 2026-12-04).
+fn food_word(i: u32) -> u32 {
     let bw = (P.w + RAID_BLOCK - 1u) / RAID_BLOCK;
     let nb = bw * ((P.h + RAID_BLOCK - 1u) / RAID_BLOCK);
     let q = ((i / P.w) / RAID_BLOCK) * bw + (i % P.w) / RAID_BLOCK;
-    let v = atomicLoad(&news[dense_base() + DENSE_HEAD + P.n + nb + q]);
+    return atomicLoad(&news[dense_base() + DENSE_HEAD + P.n + nb + q]);
+}
+fn food_dist(i: u32) -> u32 {
+    let v = food_word(i) & 0x00FFFFFFu;
     if (v == 0u) { return 0xFFFFFFFFu; }
     return v - 1u;
+}
+// **A lost crystal smells again slowly** (2026-12-04, the owner's pick:
+// silent 20 s, then up to full over 40 s; `Rules::far_quiet`, `far_ramp`).
+// The gain of the crystal whose far smell reaches cell `i`'s block (its
+// source + 1 in the word's top byte, `World::set_far_field`; 0 a pump, a
+// soldier or none): 1 - its pile's `quiet`. A walker's drift down the far
+// smell is linear in its weight, so a remnant that came back to a cleared
+// crystal in 5 s comes back in about 20 + sqrt(2 x 40 x 5) = 40 s; dimming
+// the crystal's own scent instead moves its edge only with the log of its
+// strength (`Reports/smell-return-2026-12-04/`).
+fn far_gain(i: u32) -> f32 {
+    let s = food_word(i) >> 24u;
+    if (s == 0u || s > min(P.npiles, 64u)) { return 1.0; }
+    return clamp(1.0 - piles[s - 1u].quiet, 0.0, 1.0);
 }
 // **The lure's field** (2026-11-18, the Enemy lane, from the lab's
 // steering prototype, Reports/lab-steering-2026-11-17): the walking
@@ -2144,8 +2165,10 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
         f = units_at_sensor(wk.x, wk.y, h, so);
         fl = units_at_sensor(wk.x, wk.y, h - sa, so);
         fr = units_at_sensor(wk.x, wk.y, h + sa, so);
-    } else if (scared && P.far > 0.0 && lb == 0u && roaming(k) && mk != MIND_STILL && food_dist(here) != 0xFFFFFFFFu) {
-        // A speck down the far smell (S2; the CPU's `by_food`).
+    } else if (scared && P.far > 0.0 && lb == 0u && roaming(k) && mk != MIND_STILL && food_dist(here) != 0xFFFFFFFFu && far_gain(here) > 0.0) {
+        // A speck down the far smell (S2; the CPU's `by_food`). Not where
+        // it leads to a crystal in its quiet (`far_gain` 0, 12-04): there
+        // it heads straight for its own crystal (`roam_pick` skips one).
         f = food_at_sensor(wk.x, wk.y, h, so);
         fl = food_at_sensor(wk.x, wk.y, h - sa, so);
         fr = food_at_sensor(wk.x, wk.y, h + sa, so);
@@ -2246,8 +2269,11 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
             // and its twin keep the hunger gate (the owner's card 11-17:
             // no new CPU twin).
             let calm = world(CEIL);
-            if ((g >= FAR_HUNGER || calm) && dh != 0xFFFFFFFFu) {
-                let w = P.far * select(g, max(g, FAR_CALM), calm);
+            // x the gain of the crystal it leads to (`far_gain`, 12-04):
+            // none from one the slime lost under 20 s ago.
+            let fg = select(1.0, far_gain(here), dh != 0xFFFFFFFFu);
+            if ((g >= FAR_HUNGER || calm) && dh != 0xFFFFFFFFu && fg > 0.0) {
+                let w = P.far * select(g, max(g, FAR_CALM), calm) * fg;
                 if (f > -1.0e5) { f += w * far_near(wk.x, wk.y, h, so, dh); }
                 if (fl > -1.0e5) { fl += w * far_near(wk.x, wk.y, h - sa, so, dh); }
                 if (fr > -1.0e5) { fr += w * far_near(wk.x, wk.y, h + sa, so, dh); }
@@ -5607,13 +5633,15 @@ fn ripe_at(i: u32) -> bool {
 // Since 12-01, not one the slime holds (`_d` 2, the CPU's ceiling): under
 // `crystal_keep` every crystal stays fresh, so specks aimed at the nearest,
 // usually one under the body, and 85% of trips ran out (the behaviour
-// plan's counters). With every crystal held no speck leaves.
+// plan's counters). With every crystal held no speck leaves. Since 12-04
+// not one the slime lost in the last `Rules::far_quiet` seconds either
+// (`quiet` 1, `far_gain`).
 fn roam_pick(cx: i32, cy: i32) -> u32 {
     let far = i32(P.roam_far);
     var best = -1;
     var bj = 64u;
     for (var p = 0u; p < min(P.npiles, 64u); p++) {
-        if (piles[p].left < ROAM_FRESH || piles[p]._d == 2u) { continue; }
+        if (piles[p].left < ROAM_FRESH || piles[p]._d == 2u || piles[p].quiet >= 1.0) { continue; }
         let c = piles[p].centre;
         let px = i32(c & 0xFFFFu); let py = i32(c >> 16u);
         let d2 = (px - cx) * (px - cx) + (py - cy) * (py - cy);
@@ -5647,8 +5675,10 @@ fn ripen_k(k: u32, wk: vec4<f32>) {
         let land = i32(P.roam_land);
         // Down the far smell (S2) it lands at the first untouched crystal
         // it reaches, whichever (the CPU's `fresh`).
-        let fd = food_dist(cell(wk.x, wk.y));
-        let fresh = P.far > 0.0 && fd != 0xFFFFFFFFu && i32(min(fd, 0x7FFFFFFFu)) <= land;
+        // Not at one in its quiet (`far_gain`, 12-04).
+        let fc = cell(wk.x, wk.y);
+        let fd = food_dist(fc);
+        let fresh = P.far > 0.0 && fd != 0xFFFFFFFFu && i32(min(fd, 0x7FFFFFFFu)) <= land && far_gain(fc) > 0.0;
         let done = dx * dx + dy * dy <= land * land || fresh || piles[j].left <= PANIC_LEFT || trip >= SPECK_TRIP;
         set_dense(k, select((wd & ~RIPE_BITS) | trip, wd & GRADE_BITS, done));
         return;

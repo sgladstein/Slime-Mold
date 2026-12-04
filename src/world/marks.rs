@@ -405,6 +405,21 @@ impl Marks {
         }
     }
 
+    /// The soldier marks pushed since `from` lit mint while they heal
+    /// (12-04, the Glow healing look): `tint` 0-1, the health a second
+    /// against the fast rate. It shares the doze's byte (bit 29 of `extra`
+    /// says which), and a soldier dozing keeps the doze's lavender.
+    pub fn heal_since(&mut self, from: usize, tint: f32) {
+        let byte = (tint.clamp(0.0, 1.0) * 255.0).round() as u8;
+        if byte == 0 {
+            return;
+        }
+        for m in self.list.iter_mut().skip(from).filter(|m| m.shape == Shape::Soldier && m.colour2[3] == 0) {
+            m.colour2[3] = byte;
+            m.extra |= 1 << 29;
+        }
+    }
+
     /// A fallen soldier at `at`, `r` world cells across the radius, lying
     /// as it fell from facing `facing` radians (it fell back, so its head
     /// lies behind it), over a pool of blood spread `pool` 0-1 of the way

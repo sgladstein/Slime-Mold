@@ -47,8 +47,8 @@ foot, and vary size, tint and turn per tree. Sources:
   tree a site, trunks `TRUNK_GAP` 14 apart (a soldier walks between any
   two), off the landing, crystals, starts and walls. Every planet's pin
   moved (the tree lines only; the ground and plants are unmoved).
-- **Look A, matte woodland (`view.wgsl` `tree_one`; the recommended one,
-  built while the owner picks).** The crown at 1.15 of its radius high (a
+- **Look A, matte woodland (`view.wgsl` `tree_one`; recommended, built
+  first while the owner picked, then replaced by C below).** The crown at 1.15 of its radius high (a
   fir 1.45, an acacia 1.0) instead of 2 to 2.3, so its shadow touches the
   foot and the trunk's line hides; the crown off its trunk by up to a
   sixth of its width; leaf masses of uneven size and reach; the folds
@@ -56,10 +56,44 @@ foot, and vary size, tint and turn per tree. Sources:
   green from yellowish to bluish; the shadow narrower and ragged at two
   scales; a crown's shadow falls on lower crowns more (cover takes 0.45 of
   it off, was 0.75).
-- **Looks B and C (mock-ups only)**: `raw/look-b-vs-a.diff`,
+- **Looks B and C (mock-ups)**: `raw/look-b-vs-a.diff`,
   `raw/look-c-vs-a.diff`; B quantises the light into three bands with a
   thin dark edge, C draws a crown as fourteen small clumps with ground
   between.
+
+## His pick and notes (12-04 17:29Z), built
+
+"airy and work on the shadows, they seem to often be at an extreme angle
+and placed on top of the tree. Make sure slime looks like it is going under
+the tree. building through trees should remove them unless you have
+another suggestion"
+
+- **C, airy**: A's matte colour and lean kept; the crown a spray of 14
+  clumps (9 for an acacia, 16 for a jungle giant) on a golden-angle spiral
+  (`tree_clump`, `tree_layout`).
+- **Shadows**: they had been thrown by the sun's slope and the land's,
+  `hc * sl` off the crown, up to about four radii on a low-sun planet down
+  a slope, so they lay across the next crowns. Now at most 0.85 of the
+  crown's radius off it, in the crown's own clumps (the same
+  `tree_clump`s moved down the sun, soft-edged), never on a crown (the
+  ground's shadow is taken off fully under one, was 0.75 off), and the
+  trunk's line drawn only for a bare or burning tree or a fir.
+- **Slime under the trees**: the trees are read under the slime too (they
+  were skipped where no ground showed), and at the end of `shaded` a crown
+  is laid over whatever hides the ground, 0.9 of it
+  (`SLIME_UNDER_CROWN`), lit as on open ground, so the goo shows only
+  between the clumps.
+- **Building clears trees**: placing any building clears the trees whose
+  trunk stands within its footprint (`BuildRules::touch`), or a wall's
+  half width, plus half the crown (`Game::clear_trees_under`,
+  `World::clear_trees`, `BigDish::clear_trees`; on the GPU the site words
+  are written back, `Engine::put_tree_words`, and the bare-tree gather is
+  rebuilt). They go when it is placed, so calling a ghost off leaves the
+  ground clear. Test `a_building_clears_the_trees_under_it`.
+
+Frame cost: the crown's leaf loop runs 14 clumps (was 7) and the shadow
+another 14 cheap circle tests; trees are now read under the slime too.
+Untimed on the 1070 (Engine and tools).
 
 Frame cost: look A adds no loop and one hash per tree to `tree_one`; C would
 double the leaf loop (14 masses, was 7). Untimed on the 1070.
@@ -70,5 +104,5 @@ double the leaf loop (14 masses, was 7). Untimed on the 1070.
   `tree_px` to scan about 9 x 9 sites, not 5 x 5: three times the tree
   draw's cost. Not tried; the copse noise and full jitter give clumps
   within today's sites.
-- The owner's pick between A, B and C is asked on a card; A is in the pull
-  request until he answers.
+- A tree could fall (a stump) rather than vanish when built over; the
+  owner asked for removal, so it vanishes.

@@ -141,7 +141,9 @@ snap_fields!(Engine {
     pairs: [trail, scent, germ, species],
     // The crystals' levels are in `piles`; the game sets them again.
     // Whether frames draw is the process's (`gpu::set_no_draw`).
-    skip: [device, queue, groups, sorter, pile_levels, draws],
+    // The far smell's sources are in `news` already; the game sets them
+    // again within 2 s (`World::set_far_field`).
+    skip: [device, queue, groups, sorter, pile_levels, draws, food_src],
     values: [
         grows, energy_flows, gas_at, gas_until, gas_immune, mind_rest, clouds, minds, mind_until, lured, hunted, waved, wave_w, heart, strikers, striker_held,
         forted, clouded, cloud_until, cloud_top, cloud_at, withers, reach, specks, lumps_on, plant_no_clear, dense_at, plant_at, crust_at, shield_at, shield_live, plants,

@@ -980,7 +980,31 @@ struct Look {
     /// the way it was thrown (radians, away from the blast's middle).
     knock: f32,
     knock_dir: f32,
+    /// Healing (owner 12-04, "Healing needs an animation"): the health a
+    /// second it is gaining now (the steps' gains, fading over `MEND_FADE`
+    /// once they stop), the health gained since its last mote
+    /// (`MOTE_HP`), each mote's age (seconds; `MOTE_LIFE` or more is
+    /// none), the motes it has given off, and each mote's own number
+    /// (fixed at its birth, so its place, colour and shape stay its own
+    /// while newer ones come; the first cut read every mote's from the
+    /// running count, so each new mote moved the others).
+    mend: f32,
+    mote_hp: f32,
+    motes: [f32; MOTES],
+    mote_seed: u32,
+    mote_ids: [u32; MOTES],
 }
+
+/// How fast a soldier's healing light fades once its health stops rising
+/// (seconds, the e-folding time), the health each mote stands for, and how
+/// long a mote rises (`Look::motes`).
+const MEND_FADE: f32 = 0.3;
+/// Sparkles (12-04 redo): one a 2 health, up to eight alive, each gone in
+/// under a second, so a fast heal by a crystal (10 a second) twinkles five
+/// times a second and a slow one away (1.7) once a second or so.
+const MOTE_HP: f32 = 2.0;
+const MOTE_LIFE: f32 = 0.9;
+const MOTES: usize = 8;
 
 /// What took a soldier's health (Direction 11-24, Look A: "make each kind
 /// of hurt readable on the soldier as it lands"), told apart from what the
@@ -1005,7 +1029,7 @@ const KNOCK: f32 = 0.3;
 
 impl Look {
     fn new(s: &slime_mould::mould::larder_world::Soldier) -> Look {
-        Look { facing: -std::f32::consts::FRAC_PI_2, turn_to: -std::f32::consts::FRAC_PI_2, flash: 0.0, take: 0.0, at: (s.x, s.y), alive: s.alive, hp: s.hp, carry: s.carry, hurt: 0.0, flinch: 0.0, bite: 0.0, hit: 0.0, kick: 0.0, cast: 0, shots: 0, fallen: if s.alive { 0.0 } else { POOL_GROW }, cause: Hurt::Bite, chip: 0.0, chip_left: 0.0, knock: 0.0, knock_dir: 0.0 }
+        Look { facing: -std::f32::consts::FRAC_PI_2, turn_to: -std::f32::consts::FRAC_PI_2, flash: 0.0, take: 0.0, at: (s.x, s.y), alive: s.alive, hp: s.hp, carry: s.carry, hurt: 0.0, flinch: 0.0, bite: 0.0, hit: 0.0, kick: 0.0, cast: 0, shots: 0, fallen: if s.alive { 0.0 } else { POOL_GROW }, cause: Hurt::Bite, chip: 0.0, chip_left: 0.0, knock: 0.0, knock_dir: 0.0, mend: 0.0, mote_hp: 0.0, motes: [MOTE_LIFE; MOTES], mote_seed: 0, mote_ids: [0; MOTES] }
     }
 }
 
@@ -1352,6 +1376,9 @@ struct App {
     /// Experiments picked on the pause menu that wait for the next round
     /// (`experiments::pick_experiment`): switch key, choice.
     exp_next: Vec<(&'static str, &'static str)>,
+    /// What the round had for each engine setting or rule a live
+    /// Experiments pick changed (`App::pick_live`), for a pick back.
+    exp_base: Vec<(String, f32)>,
     /// The roguelike run under way, between its levels too (`args.run` is
     /// the level being played; this is the run itself, in the shop).
     run: Option<Run>,
@@ -1575,6 +1602,7 @@ impl App {
             parked: None,
             base: None,
             exp_next: Vec::new(),
+            exp_base: Vec::new(),
             result: Ok(()),
             tweaks: Default::default(),
             slime: None,
@@ -2318,6 +2346,10 @@ impl App {
             l.hit = (l.hit - dt).max(0.0);
             l.chip_left = (l.chip_left - dt).max(0.0);
             l.knock = (l.knock - dt).max(0.0);
+            l.mend *= (-dt / MEND_FADE).exp();
+            for m in &mut l.motes {
+                *m = (*m + dt).min(MOTE_LIFE);
+            }
         }
         for b in &mut self.blooks {
             b.call = (b.call - dt).max(0.0);

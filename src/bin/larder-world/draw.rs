@@ -2279,6 +2279,9 @@ impl App {
             self.marks.soldier_bitten(at, r * grow, l.facing, team_colour(0), 0.0, s.alive, carry, l.take / TAKE, bite, l.bite);
             self.marks.dress_since(n, skin);
             self.marks.doze_since(n, doze_tint(s.doze, g.rules.doze), g.dozing(k));
+            if g.rules.heal.look == 0 {
+                self.marks.heal_since(n, l.mend / g.rules.heal.rate.max(1e-3));
+            }
         }
         // Every living soldier's head again, above every body, so a packed
         // squad shows each one (Look A3, a squad of 40 you can count: at
@@ -2294,6 +2297,9 @@ impl App {
             self.marks.soldier_head((at.0, at.1 - lift), r * grow, l.facing, team_colour(0), 0.0, carry, l.take / TAKE, l.flinch / FLINCH, l.bite);
             self.marks.dress_since(n, skin);
             self.marks.doze_since(n, doze_tint(s.doze, g.rules.doze), g.dozing(k));
+            if g.rules.heal.look == 0 {
+                self.marks.heal_since(n, l.mend / g.rules.heal.rate.max(1e-3));
+            }
         }
         // The bars after every figure, so a neighbour never hides one.
         // Aimed fire's heat on the guns themselves (owner 12-04, the
@@ -2321,14 +2327,280 @@ impl App {
                 self.lights.push(Light { at: tip, reach: 0.6 * MUZZLE_LIGHT * sc, lift: 2.0, colour: [255.0, 110.0 + 80.0 * h, 60.0], strength: 0.35 * h });
             }
         }
+        // Healing (owner 12-04, "Healing needs an animation. Show me a few
+        // example mock ups"): light on the health a soldier is really
+        // gaining (`Look::mend`, from the steps' gains), as strong as its
+        // rate against the fast rate by a held crystal, gone within a
+        // fraction of a second of it stopping (art direction rule 1). Looks,
+        // Shift+L in play (`HealRules::look`):
+        // 0 Glow: the figure lit mint from within, a soft light round it.
+        // 1 Threads: the fast rate drawn as a thin cyan strand from the
+        //   held crystal's rim to the soldier, beads of light running in
+        //   along it at its rate; healing slowly, away, only a faint glow.
+        // 2 Motes: a small mint spark drifting up off the soldier for every
+        //   `MOTE_HP` it gains (bends rule 1 a little: the rise is drawn).
+        // 3 Threads and motes (the owner's pick, 12-04 17:25Z: "motes for
+        //   crystal and non-crystal healing. Threads when crystal healing.
+        //   Both need to look better a little more organic"): the default.
+        // Redone 12-04 18:53Z ("energy streaming in, not an alien tentacle
+        // attaching to their brains"; motes "not bugs flying around them"):
+        // the strand became a stream of light in pieces with nothing
+        // joining crystal and soldier (`HealRules::stream`, Shift+L), and
+        // the motes sparkles that flare where they are born
+        // (`HealRules::spark`, Ctrl+L). Tried and dropped (PR #1186, all
+        // rejected): threads Strand, Vines, Sap, Arc, Vein; motes Sparks,
+        // Fireflies, Bubbles, Seeds, Spiral, each a swaying line or a drifting
+        // tailed dot.
+        // Each also lights the health bar's leading edge (below).
+        {
+            let (heal, t) = (g.rules.heal, self.clock);
+            let fast = heal.rate.max(1e-3);
+            let (threads, motes) = (matches!(heal.look, 1 | 3), matches!(heal.look, 2 | 3));
+            let crystals = if threads { g.world.crystals() } else { Vec::new() };
+            let px = 1.0 / zoom.max(1e-3);
+            // A number in 0-1 from a seed (a bead's or a mote's own).
+            let hash = |n: u32| (n.wrapping_mul(2654435761) >> 8) as f32 / (1u32 << 24) as f32;
+            for (k, s) in g.soldiers.iter().enumerate().filter(|(_, s)| s.alive) {
+                let Some(l) = self.looks.get(k) else { continue };
+                let share = (l.mend / fast).min(1.0);
+                let live = l.motes.iter().any(|&m| m < MOTE_LIFE);
+                if share < 0.02 && !live {
+                    continue;
+                }
+                let at = drawn_at(s, l, body_r);
+                if heal.look == 0 {
+                    // The figure itself lit mint (`Marks::heal_since`,
+                    // above) and a soft light on the ground round it.
+                    self.lights.push(Light { at, reach: 2.6 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.55 * share });
+                    continue;
+                }
+                // The held crystal it heals by, if any (as `Game::heal`).
+                let by = if threads && share > 0.25 {
+                    g.guarded.iter().copied().filter_map(|i| {
+                        let (c, _) = *crystals.get(i)?;
+                        let (d, cr) = ((at.0 - c.0).hypot(at.1 - c.1), g.world.crystal_r(i));
+                        (d <= cr + heal.near * sc && d > 1e-3).then_some((c, cr, d))
+                    }).min_by(|a, b| a.2.total_cmp(&b.2))
+                } else {
+                    None
+                };
+                if let Some((c, cr, d)) = by {
+                    // Energy streaming in from the crystal (owner 12-04
+                    // 18:53Z: "energy streaming in, not an alien tentacle
+                    // attaching to their brains"). Nothing joins the two
+                    // as one body: light leaves the crystal's near face and
+                    // is gone into the soldier's middle, the stream only
+                    // the many pieces of it in flight (the first cut's
+                    // swaying strand to the head read as a tentacle).
+                    let u = ((at.0 - c.0) / d, (at.1 - c.1) / d);
+                    let n = (-u.1, u.0);
+                    let rim = (c.0 + u.0 * cr * 0.85, c.1 + u.1 * cr * 0.85);
+                    let len = (at.0 - rim.0).hypot(at.1 - rim.1).max(1e-3);
+                    let lerp = |a: (f32, f32), b: (f32, f32), p: f32| (a.0 + (b.0 - a.0) * p, a.1 + (b.1 - a.1) * p);
+                    let ki = k as u32;
+                    match heal.stream {
+                        // Draw: specks lift off the crystal's face and home
+                        // in on curving paths, quickening as they near, like
+                        // pickups drawn to a player; each trip its own start
+                        // and bend.
+                        0 => {
+                            const SPECKS: u32 = 8;
+                            let speed = 0.7 + 0.9 * share;
+                            for j in 0..SPECKS {
+                                let h = hash(ki * 31 + j * 11 + 5);
+                                let cyc = t * speed * (0.8 + 0.4 * h) + h + j as f32 / SPECKS as f32;
+                                let (p, trip) = (cyc.fract(), cyc.floor() as i32 as u32);
+                                let s1 = ki.wrapping_mul(977) ^ j.wrapping_mul(7919) ^ trip.wrapping_mul(104_729);
+                                let (r1, r2, r3) = (hash(s1), hash(s1 ^ 0x5bd1), hash(s1 ^ 0x2c9f));
+                                let ang = u.1.atan2(u.0) + (r1 - 0.5) * 2.2;
+                                let start = (c.0 + ang.cos() * cr * 0.75, c.1 + ang.sin() * cr * 0.75);
+                                let bend = (r2 - 0.5) * 0.8 * len;
+                                let mid = lerp(start, at, 0.45);
+                                let mid = (mid.0 + n.0 * bend, mid.1 + n.1 * bend);
+                                let along = |q: f32| {
+                                    let e = q * q;
+                                    let (a, b, c2) = ((1.0 - e) * (1.0 - e), 2.0 * (1.0 - e) * e, e * e);
+                                    (a * start.0 + b * mid.0 + c2 * at.0, a * start.1 + b * mid.1 + c2 * at.1)
+                                };
+                                let fade = (p * 6.0).min((1.0 - p) * 9.0).min(1.0) * (0.4 + 0.6 * share);
+                                if fade <= 0.01 {
+                                    continue;
+                                }
+                                // A short comet, at most five pixels, so the
+                                // quick last stretch reads as a speck, not
+                                // a needle (the first cut's tail ran a share
+                                // of the path and streaked).
+                                let head = along(p);
+                                let back = along((p - 0.05).max(0.0));
+                                let (dx, dy) = (head.0 - back.0, head.1 - back.1);
+                                let dl = dx.hypot(dy).max(1e-5);
+                                let tl = dl.clamp(1.5 * px, 5.0 * px);
+                                let tail = (head.0 - dx / dl * tl, head.1 - dy / dl * tl);
+                                let white = p * p * p;
+                                let size = 1.4 + 0.9 * r3;
+                                let mix = |a: f32, b: f32| (a + (b - a) * white) as u8;
+                                self.marks.streak(head, tail, size, [mix(70.0, 160.0), mix(200.0, 240.0), 255, (150.0 * fade) as u8], [mix(170.0, 255.0), 245, 255, (240.0 * fade) as u8]);
+                            }
+                        }
+                        // Beam: a soft straight beam, widest and brightest at
+                        // the crystal, thinning to nothing at the soldier,
+                        // bright pulses running in along it (a medic's or a
+                        // shield battery's beam, held straight).
+                        1 => {
+                            const PIECES: usize = 8;
+                            let wide = (0.32 * body_r * zoom).clamp(1.5, 7.0);
+                            for i in 0..PIECES {
+                                let (p0, p1) = (i as f32 / PIECES as f32, (i + 1) as f32 / PIECES as f32);
+                                let pm = (p0 + p1) / 2.0;
+                                let ends = (pm * 8.0).min((1.0 - pm) * 3.0).min(1.0);
+                                let shim = 0.75 + 0.25 * (pm * 10.0 - t * 7.0).sin();
+                                let a = ends * shim * share;
+                                self.marks.streak(lerp(rim, at, p0), lerp(rim, at, p1), wide * (1.0 - 0.6 * pm), [60, 190, 255, (70.0 * a) as u8], [150, 230, 255, (110.0 * a) as u8]);
+                            }
+                            for j in 0..3u32 {
+                                let p = (t * (0.9 + 1.3 * share) + j as f32 / 3.0).fract();
+                                let fade = (p * 6.0).min((1.0 - p) * 5.0).min(1.0) * share;
+                                let head = lerp(rim, at, p);
+                                let tail = lerp(rim, at, (p - 0.16).max(0.0));
+                                self.marks.streak(head, tail, (wide * (0.4 - 0.2 * p)).max(1.0), [110, 220, 255, (130.0 * fade) as u8], [225, 250, 255, (200.0 * fade) as u8]);
+                            }
+                        }
+                        // Flow: a river of light dust from the crystal's
+                        // face, wide there and drawn together into the
+                        // soldier, each grain twinkling as it runs.
+                        _ => {
+                            const GRAINS: u32 = 18;
+                            let speed = (0.6 + 0.8 * share) * (4.0 * body_r / len).clamp(0.6, 1.6);
+                            for j in 0..GRAINS {
+                                let h = hash(ki * 53 + j * 17 + 3);
+                                let h2 = hash(ki * 53 + j * 17 + 4);
+                                let p = (t * speed * (0.75 + 0.5 * h) + h2).fract();
+                                let width = cr * 0.7 * (1.0 - p) + 0.15 * body_r * p;
+                                let lane = (hash(ki * 53 + j * 17 + 9) - 0.5) * 2.0 * width + 0.05 * body_r * (t * 5.0 + h * 40.0).sin();
+                                let on = lerp(rim, at, p);
+                                let head = (on.0 + n.0 * lane, on.1 + n.1 * lane);
+                                let tl = 2.0 * px;
+                                let tail = (head.0 - u.0 * tl, head.1 - u.1 * tl);
+                                let tw = 0.5 + 0.5 * (t * 13.0 + h * 40.0).sin();
+                                let fade = (p * 5.0).min((1.0 - p) * 8.0).min(1.0) * (0.35 + 0.65 * tw) * (0.4 + 0.6 * share);
+                                let tint = hash(ki * 53 + j * 17 + 11);
+                                self.marks.streak(head, tail, 1.0 + 0.7 * tw, [(40.0 + 110.0 * tint) as u8, 210, 255, (190.0 * fade) as u8], [200, 245, 255, (250.0 * fade) as u8]);
+                            }
+                        }
+                    }
+                    self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [120.0, 230.0, 255.0], strength: 0.35 * share });
+                } else {
+                    self.lights.push(Light { at, reach: 1.8 * body_r, lift: 2.0, colour: [140.0, 255.0, 190.0], strength: 0.3 * share });
+                }
+                if motes {
+                    // Sparkles (owner 12-04 18:53Z: "little colorful
+                    // sparkles/pixel effects, not bugs flying around
+                    // them"): each `MOTE_HP` gained, one sparkle that
+                    // flares where it is born and is gone in well under a
+                    // second; none wanders round the soldier (the first
+                    // cut's motes rose on a sway, tails behind, and read as
+                    // insects).
+                    const PAL: [[u8; 3]; 5] = [[120, 255, 170], [255, 222, 110], [110, 210, 255], [255, 140, 210], [200, 165, 255]];
+                    let snap = |v: f32| (v * zoom).round() / zoom.max(1e-3);
+                    for (j, &m) in l.motes.iter().enumerate().filter(|(_, &m)| m < MOTE_LIFE) {
+                        let seed = l.mote_ids[j] ^ (k as u32).wrapping_mul(40503);
+                        let (h1, h2, h3, h4) = (hash(seed), hash(seed ^ 0x9e37), hash(seed ^ 0x7f4a), hash(seed ^ 0x3c6e));
+                        let col = PAL[(h4 * 5.0) as usize % 5];
+                        let born = (at.0 + (h1 - 0.5) * 1.8 * body_r, at.1 + (h2 - 0.55) * 1.9 * body_r);
+                        match heal.spark {
+                            // Twinkle: a four-point glint flares and shrinks
+                            // in place, taller than wide.
+                            0 => {
+                                const LIFE: f32 = 0.5;
+                                if m >= LIFE {
+                                    continue;
+                                }
+                                let v = m / LIFE;
+                                let flare = (std::f32::consts::PI * v).sin().powf(1.5);
+                                let c0 = (born.0, born.1 - 0.12 * body_r * v);
+                                let arm = (0.22 + 0.18 * h3) * body_r * flare;
+                                let glow = [col[0], col[1], col[2], (210.0 * flare) as u8];
+                                let core = [255, 255, 255, (255.0 * flare) as u8];
+                                let w = 0.6 + 0.6 * flare;
+                                for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.35), (0.0, -1.35)] {
+                                    self.marks.streak(c0, (c0.0 + dx * arm, c0.1 + dy * arm), w, glow, core);
+                                }
+                            }
+                            // Pluses: a pixel cross with a dark rim pops up
+                            // and rises a little, blinking out at the end.
+                            1 => {
+                                const LIFE: f32 = 0.85;
+                                if m >= LIFE {
+                                    continue;
+                                }
+                                let v = m / LIFE;
+                                if v > 0.7 && ((m * 22.0) as u32) % 2 == 1 {
+                                    continue;
+                                }
+                                let rise = 1.0 - (1.0 - v) * (1.0 - v);
+                                let c0 = (snap(born.0), snap(born.1 - 0.9 * body_r * rise));
+                                let a = (zoom * body_r / 7.0).round().clamp(1.0, 4.0);
+                                let (long, thin) = ((a + 0.5) / zoom, 0.5 / zoom);
+                                let pop = (v * 10.0).min(1.0);
+                                let rim_c = [col[0] / 3, col[1] / 3, col[2] / 3, (200.0 * pop) as u8];
+                                let o = 1.0 / zoom;
+                                self.marks.rect(c0, (long + o, thin + o), rim_c, false);
+                                self.marks.rect(c0, (thin + o, long + o), rim_c, false);
+                                let fill = [col[0], col[1], col[2], (255.0 * pop) as u8];
+                                self.marks.rect(c0, (long, thin), fill, false);
+                                self.marks.rect(c0, (thin, long), fill, false);
+                            }
+                            // Confetti: a pop of four single pixels, each its
+                            // own colour, thrown out, slowing and falling a
+                            // little, blinking out.
+                            _ => {
+                                const LIFE: f32 = 0.7;
+                                if m >= LIFE {
+                                    continue;
+                                }
+                                let v = m / LIFE;
+                                let out = 1.0 - (1.0 - v) * (1.0 - v);
+                                let half = (0.5 * (zoom * body_r / 8.0).round().max(1.0)) / zoom;
+                                for i in 0..4u32 {
+                                    if v > 0.6 && ((m * 24.0) as u32 + i) % 2 == 1 {
+                                        continue;
+                                    }
+                                    let hi = hash(seed ^ (i + 1).wrapping_mul(0x45d9));
+                                    let ang = h3 * std::f32::consts::TAU + i as f32 * std::f32::consts::FRAC_PI_2 + (hi - 0.5) * 0.9;
+                                    let reach = (0.45 + 0.35 * hi) * body_r;
+                                    let p = (snap(born.0 + ang.cos() * reach * out), snap(born.1 + ang.sin() * reach * out + 0.35 * body_r * v * v));
+                                    let c = PAL[((h4 * 5.0) as usize + i as usize) % 5];
+                                    self.marks.rect(p, (half, half), [c[0], c[1], c[2], 255], false);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         for (k, s) in g.soldiers.iter().enumerate() {
             let hp = s.hp / g.rules.hp;
             let hit = self.looks.get(k).is_some_and(|l| l.hit > 0.0);
-            if s.alive && (hp < BAR_HP || hit) {
-                // Health only when low or just hurt (art direction rule 6;
-                // `HURT_BAR`, `BAR_HP`).
+            let mend = self.looks.get(k).map_or(0.0, |l| (l.mend / g.rules.heal.rate.max(1e-3)).min(1.0));
+            if s.alive && (hp < BAR_HP || hit || mend > 0.02) {
+                // Health only when low, just hurt or healing (art direction
+                // rule 6; `HURT_BAR`, `BAR_HP`).
                 let below = (r * zoom * 0.9).max(2.0) + 5.0;
                 self.marks.health((s.x, s.y), below, hp);
+                // Healing (12-04): the fill's leading edge lit pale mint,
+                // as bright as the rate, three pixels wide.
+                if mend > 0.02 && hp < 0.95 {
+                    let a = mend.sqrt();
+                    let c = slime_mould::world::ui::health_colour(hp);
+                    let mix = |i: usize, w: u8| (w as f32 * a + c[i] as f32 * (1.0 - a)) as u8;
+                    let lit = [mix(0, 225), mix(1, 255), mix(2, 230), 255];
+                    let edge = -9.0 + 18.0 * hp;
+                    let left = (edge - 3.0).max(-9.0);
+                    if edge - left > 0.4 {
+                        let mid = (left + edge) / 2.0 / zoom.max(1e-3);
+                        self.marks.bar((s.x + mid, s.y), below, ((edge - left) / 2.0, 1.5), 1.0, lit, lit);
+                    }
+                }
                 // The health just lost, in the colour of what took it
                 // (Look A, 11-24: `Hurt`): exactly as long as the damage
                 // on the bar, fading over `CHIP`. Drawn whatever the health,
@@ -2784,7 +3056,7 @@ impl App {
                     let by = who.map_or(String::new(), |q| format!(" Squad {} trains it;", q + 1));
                     about += &format!(" Paid now.{by} each soldier takes {train:.0} s, one after another in a squad. Every squad trains its own at once (its tile shows +N and a blue bar), each a little slower the more squads train. A split leaves the queue with the squad that keeps its number; combining joins the queues.");
                     if queued > 0 {
-                        about += &format!(" In training here: {queued}, the next joins in {:.0} s.", g.train_eta(who).ceil());
+                        about += &format!(" In training here: {queued}, the next joins in {:.0} s. Right click to call the last one off, its food paid back.", g.train_eta(who).ceil());
                     }
                 }
                 Command {
@@ -4317,16 +4589,18 @@ impl App {
                 Some(t) => format!("hardening, {}s to level {}", t.ceil() as u32, g.buildings[hw].level),
                 None => "slime at it: hardening waits".to_string(),
             }
-        } else if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) {
-            "under attack: can't be repaired yet".to_string()
-        } else if g.hurt(bk) && g.slime_near(bk) && !g.repairing(bk) {
-            "slime at it: can't be repaired yet".to_string()
+        } else if g.hurt(bk) && g.attacked(bk) && !g.repairing(bk) && g.repair_held(bk) {
+            "under attack: Repair now and it mends once left alone".to_string()
+        } else if g.hurt(bk) && g.slime_near(bk) && !g.repairing(bk) && g.repair_held(bk) {
+            "slime at it: Repair now and it mends once the slime leaves".to_string()
         } else if g.hurt(bk) && g.repairing(bk) {
             match g.repair_left(bk) {
                 // Paid as it goes: an empty bank pauses it (2026-11-29).
                 Some(_) if g.bank < 1.0 => "repair waits for food".to_string(),
                 Some(t) => format!("repairing, {}s to whole", t.ceil() as u32),
-                None => "slime at it: repair waits".to_string(),
+                // Ordered with the slime at it (owner 2026-12-04): it
+                // waits, then starts by itself.
+                None => "repair queued: mends once the slime leaves".to_string(),
             }
         } else {
             subtitle
@@ -4471,31 +4745,47 @@ impl App {
         // it mends itself at `REPAIR_SECS` for its whole health, paying as
         // it goes; pressed again it stops. Walls and doors too (17:07Z):
         // their cells' wear, then their rubble.
-        if bd.up() {
+        //
+        // **Pressable with slime at it** (owner 2026-12-04 16:32Z: "I have
+        // to keep going back over and over to hope that slime isn't close
+        // enough and I can click the button"; 17:31Z: "a repair button").
+        // From 11-28 17:35Z to then the button was greyed while slime was
+        // at the building or had bitten it in the last `REPAIR_CALM` s,
+        // though the work underneath already waited for the calm. Now the
+        // order is taken and the work starts by itself once the slime has
+        // gone (or at once with the Experiments row `repair_near`), and
+        // ends when whole, as Command & Conquer's wrench does.
+        if bd.up() && bd.kind != Kind::Beacon {
             let price = g.repair_price(bk);
             let hurt = g.hurt(bk);
             let busy = g.repairing(bk);
-            // Not while the slime is at it (owner 17:35Z): it must be left
-            // alone `REPAIR_CALM` s first.
-            let calm = g.calm_left(bk);
-            // Nor with slime on or by it (owner 2026-11-30 17:24Z): a wall
-            // worn through was no longer "attacked" with slime on its rubble.
-            let near = g.slime_near(bk);
+            let waits = g.repair_held(bk);
+            let calm = g.calm_left(bk).filter(|_| waits);
+            let near = waits && g.slime_near(bk);
+            let anyway = g.rules.build.repair_near;
             cmds.push(Command {
                 cost: hurt.then(|| format!("{price:.0}")),
-                ready: hurt && (busy || (calm.is_none() && !near)),
+                ready: hurt || busy,
                 on: busy,
-                why_not: Some(if let Some(t) = calm.filter(|_| hurt && !busy) {
-                    format!("Under attack: repair once the slime has left it alone for {:.0} s ({:.0} s now)", slime_mould::mould::larder_world::REPAIR_CALM, t.ceil())
-                } else if hurt && !busy && near {
-                    "Slime is at it: repair once the slime has gone".to_string()
+                why_not: Some(if let Some(t) = calm.filter(|_| hurt) {
+                    format!("Under attack: it mends once the slime has left it alone for {:.0} s ({:.0} s now)", slime_mould::mould::larder_world::REPAIR_CALM, t.ceil())
+                } else if hurt && near {
+                    "Slime is at it: it mends once the slime has gone".to_string()
                 } else if !hurt { if matches!(bd.kind, Kind::Wall { .. }) { "Not worn".to_string() } else { "Not hurt".to_string() } } else { String::new() }),
-                about: format!(
-                    "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). It pauses while slime is on or beside it and waits until it has been left alone {:.0} s. Press again to stop.",
-                    bd.max_hp,
-                    g.repair_secs(bk),
-                    slime_mould::mould::larder_world::REPAIR_CALM
-                ),
+                about: if anyway {
+                    format!(
+                        "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it pauses when the bank is empty). Experiment on: it mends even with slime on it, racing the bites. It stops once whole; press again to stop sooner.",
+                        bd.max_hp,
+                        g.repair_secs(bk)
+                    )
+                } else {
+                    format!(
+                        "Repair: it mends itself back to {:.0} health, no soldier needed, {:.0} s from nothing to whole, paying as it goes (about {price:.0} food in all; it starts with any food in the bank, pauses when the bank is empty and carries on as food comes in). Press it any time: with slime on or beside it, or bitten in the last {:.0} s, it waits and starts by itself once the slime has gone. It stops once whole; press again to stop sooner.",
+                        bd.max_hp,
+                        g.repair_secs(bk),
+                        slime_mould::mould::larder_world::REPAIR_CALM
+                    )
+                },
                 ..Command::new(REPAIR, (0, 0), Icon::Repair, if busy { "Stop repair" } else { "Repair" }, KeyCode::KeyR)
             });
         }

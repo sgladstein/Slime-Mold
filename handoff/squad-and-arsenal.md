@@ -138,6 +138,15 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
   seams drew the next level). Doors: Scott rejected the round-8 per-level
   gates ("Total overhall"); round 9 on the hardened-wall page sketches
   three new directions (gatehouse, shutter, open gap with posts) to pick.
+- 2026-12-04 (thread "Make building repair less annoying", PR #1179):
+  the card's Repair can be pressed with slime at the building (it was
+  greyed, so Scott had to come back and time the click); the work waits
+  for the calm (`Game::repair_held`) and starts by itself, and ends when
+  whole. Experiments row `repair_near` (`BuildRules::repair_near`) mends
+  with slime on it; Harden still waits. Scott's 17:31Z pick after the
+  options doc https://claude.ai/artifact/L5mSkqwwxbioRKjmQT2L1W; "keep
+  mended" (stays on after whole) was built and dropped. The bot doesn't
+  order repairs.
 - 2026-11-30 (thread "Stop repairing walls under slime"): repair and
   Harden wait while slime is on or within `REPAIR_NEAR` of a building
   (`Game::slime_near`/`held` in `raising.rs`); Harden runs over the wall's
@@ -901,3 +910,5 @@ per turret. Window test for the panel added.
 - 2026-12-04 (thread "Make manual aim feel powerful", branch `claude/project-thread-5jd8cu`): Scott's playtest asked for a bigger gain, better look and a heat bar for aimed fire. `LeadRules` rate 2.5 (was 2), new `range` 1.5 (`Game::volley_range`, the volley only, in `turn.rs`) and `pierce` 1 (base under `focus_pierce`); keys `lead_range`, `lead_pierce`. HUD: `ui::GunHeat` on `Loadout` (strip at the gun panel's foot, words in the state line), filled in the window's `draw.rs` `loadout`; the plate's "hot N%" is gone. Look: `hot_look`, thicker/longer aimed bullets, barrel glow, bigger flash/kick/hit light (`Tracer::hot`). Mock-ups page https://claude.ai/artifact/QzbibvK9qeFG1Qd8X7LSwW; his gauge card (A/B/C) was open when A was built: if he picks B or C, rework `Hud::heat_strip`. The auto-fire quarter edge may be part of his "game feels harder"; another thread owns difficulty.
 - 2026-12-04 06:43Z follow-up (same thread): Scott's pick in "Find why the game got harder": auto-fire's edge back, a little weaker. `LeadRules::auto` 0.6, `rate` 3 (auto x2.2 rate, x1.24 strike; held x3, x1.4). Not measured on the bot curve.
 - 2026-12-04 08:05Z (same thread): Scott: un-selected squads get the commanded squad's auto edge (`Game::edge`: full only for a led squad holding fire, else `LeadRules::auto`). Tests that measure the plain rifle set `lead.auto = 0`. Unled squads went from x1 to x2.2 rate: the run bot's and every split squad's firepower rose; not measured on the curve.
+- 2026-12-04 (thread "Fix build cancel, heat bar, experiments page", branch `claude/project-thread-bjpbz8`): `Cmd::Unbuy` (replay word `unbuy`, `Game::unbuy`, `Game::refund_soldier` in ledger.rs; `Recruit::paid`) calls off the last recruit queued for `Game::trainer`, refunded; the HUD sends `HudEvent::CommandRight` on a right press over any command button (input.rs handles BUY only). Focus heat: `LeadRules::focus_r` 0 (new meaning: heat builds wherever the held fire aims; `set=focus_r=8` brings the spot rule back). Scott's 16:05Z log showed the aim sweeping 10-40 cells a second, so the bar sagged and restarted. The bots' heat (`Game::cool`) now rises the same way; not measured on the curve. Also compacted `ui::experiment_card` (Look's file, both Experiments pages).
+- 2026-12-04 17:31Z (same thread): Experiments picks apply mid-match (`experiments.rs` `live`, `App::pick_live`, `App::exp_base`): rules through `Rules::set`, engine keys through `gpu::set` on `world.s` (written to the GPU every frame); the view's veins and prey trail are re-set. Only `counted_ceiling` (read at landing, `AT_LANDING`) waits for Restart. A mid-round pick is not in the replay log (its `switches=` is the round's start).

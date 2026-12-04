@@ -113,10 +113,12 @@ through `shaded` on NVIDIA). `View::set_plants`
   floating canopy on a stick". `plant_trees` now puts a trunk anywhere in
   its site, bites a grove's edge with a finer noise (`bite`), opens
   clearings (`glade`), gathers lone trees into copses, and skews sizes
-  small with one in ten a giant in a deep grove. `tree_one` draws look A
-  (matte, crown off its trunk, lower over a shadow at the foot); B and C
-  are diffs in the report. His pick between A, B and C is asked on a card
-  in that thread; if he picks B or C, apply its diff to `tree_one`.
+  small with one in ten a giant in a deep grove. He picked C, airy
+  (17:29Z): `tree_one` draws clumps from `tree_clump`/`tree_layout`, the
+  shadow is the same clumps at most 0.85 r off and never on a crown,
+  crowns are laid over the slime (`SLIME_UNDER_CROWN`), and a building
+  placed over trees clears them (`Game::clear_trees_under`,
+  `World::clear_trees`, `Engine::put_tree_words`).
   [Report](../Reports/trees-natural-2026-12-04/README.md).
 - **Real height, 12-04** (his card at 07:00Z: height changes play, not
   looks only; [report and page](../Reports/planet-height-2026-12-04/README.md)).

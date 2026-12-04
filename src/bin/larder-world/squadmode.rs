@@ -668,6 +668,24 @@ impl App {
             return true;
         }
         // Heal from wherever the card is (it sits on the Formation page).
+        // Shift+L tries the crystal's next healing stream, Ctrl+L the
+        // sparkles' (12-04, for the owner to pick in play;
+        // `HealRules::{stream, spark}`).
+        if code == HEAL_KEY && (self.shift || self.ctrl) {
+            let shift = self.shift;
+            if let Some(g) = self.game.as_mut() {
+                let h = &mut g.rules.heal;
+                let text = if shift {
+                    h.stream = (h.stream + 1) % 3;
+                    format!("Healing stream: {} (Shift+L for the next)", ["Draw", "Beam", "Flow"][h.stream as usize])
+                } else {
+                    h.spark = (h.spark + 1) % 3;
+                    format!("Healing sparkles: {} (Ctrl+L for the next)", ["Twinkle", "Pluses", "Confetti"][h.spark as usize])
+                };
+                self.hud.alert(&text, None, theme::TEXT);
+            }
+            return true;
+        }
         if code == HEAL_KEY {
             self.squad_heal();
             return true;

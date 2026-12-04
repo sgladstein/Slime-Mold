@@ -332,7 +332,11 @@ impl App {
                 let price = g.repair_price(b);
                 if g.apply(Cmd::Repair(b as u32, on)) {
                     let g = self.game.as_ref().unwrap();
-                    if on {
+                    // Ordered with slime at it (owner 2026-12-04): it
+                    // waits and starts by itself.
+                    if on && g.repair_held(b) {
+                        self.hud.alert(&format!("The {what} will mend once the slime leaves it, about {price:.0} food"), Some(bd.at), theme::GOOD);
+                    } else if on {
                         let health = health_line(g, b);
                         self.hud.alert(&format!("Repairing the {what}: {health}, about {price:.0} food as it mends"), Some(bd.at), theme::GOOD);
                     } else {
@@ -560,6 +564,20 @@ impl App {
                     }
                     _ => {}
                 },
+                // Right click on Buy a soldier: the last one queued is
+                // called off and paid back (owner 2026-12-04).
+                HudEvent::CommandRight { id: BUY } => {
+                    if let Some(g) = self.game.as_mut() {
+                        let back = g.training.iter().rev().find(|r| r.squad == g.trainer()).map(|r| r.paid);
+                        if g.apply(Cmd::Unbuy) {
+                            let what = format!("Soldier called off: {:.0} food back", back.unwrap_or(0.0));
+                            self.hud.alert(&what, None, theme::GOOD);
+                        } else {
+                            self.hud.alert("No soldier in training to call off", None, theme::WARN);
+                        }
+                    }
+                }
+                HudEvent::CommandRight { .. } => {}
                 // In the squad mode the card's orders go to the controlled
                 // squad as one (`Cmd::SquadOrder`), as its right click does;
                 // given soldier by soldier, a squad on the move took them

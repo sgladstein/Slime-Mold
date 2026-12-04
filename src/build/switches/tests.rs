@@ -273,8 +273,19 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     ("set:shield_every", FILM),
     // The shield's cards (12-04): 0 until bought (the shop's
     // `shield_pulse` and `shield_push`).
+    // The healing look (12-04, `HealRules::look`): 3 Threads and motes (the
+    // owner's pick) by default,
+    // the others a choice Shift+L makes in play.
+    ("set:heal_stream", "the crystal's healing stream style, 0 Draw by default; Shift+L picks another in play"),
+    ("set:heal_spark", "the healing sparkles' style, 0 Twinkle by default; Ctrl+L picks another in play"),
+    ("set:heal_look", "the healing look, 3 Threads and motes by default; Shift+L picks another in play"),
     ("set:shield_pulse", "0 until the player buys Shield pulse in the shop"),
     ("set:shield_push", "0 until the player buys Repulse in the shop"),
+    // Aimed fire's spot rule (`LeadRules::focus_r`): 0 since 2026-12-04,
+    // the owner's "doesn't go up consistently while shooting": the heat
+    // builds wherever the held fire aims, and 0 is that rule, not a
+    // feature left off.
+    ("set:focus_r", "0 means aimed fire heats wherever it aims (owner 12-04); above 0 is the old one-spot rule, kept for comparison"),
 ];
 
 /// **The test the plan asks for** (job 1: "A test fails on a switch that

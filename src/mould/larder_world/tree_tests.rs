@@ -137,3 +137,31 @@ fn a_soldier_under_a_canopy_smells_less_unless_it_burnt() {
     let (under, _, open, _, _) = units(false, 1.0);
     assert!((under - open).abs() <= 1e-4 * open, "the rule off: {under} against {open}");
 }
+
+/// **A building clears the trees it stands on** (the owner 12-04 17:29Z:
+/// "building through trees should remove them"): a wall along the grove's
+/// first row takes that row's trees and leaves the next row (16 map cells
+/// off) standing; a turret on a tree takes that tree alone; the soldiers'
+/// trunks follow.
+#[test]
+fn a_building_clears_the_trees_under_it() {
+    use super::buildings::Kind;
+    let mut g = grove_game(true, 1, 1.0, 3);
+    let sc = g.s();
+    let at = |x: f32, y: f32| (x * sc / map::MAP_SCALE, y * sc / map::MAP_SCALE);
+    let trees = g.world.trees();
+    let on = |t: &((f32, f32), f32), y: f32| (t.0 .1 - at(0.0, y).1).abs() < 1.0;
+    let row = trees.iter().filter(|t| on(t, 200.0)).count();
+    assert!(row > 5, "{row} trees on the first row");
+    g.clear_trees_under(Kind::Wall { to: at(630.0, 200.0) }, at(370.0, 200.0));
+    let after = g.world.trees();
+    assert_eq!(after.len(), trees.len() - row, "the wall's row went, no other");
+    assert!(after.iter().all(|t| !on(t, 200.0)));
+    let one = *after.iter().find(|t| on(t, 216.0)).unwrap();
+    g.clear_trees_under(Kind::Turret, one.0);
+    let left = g.world.trees();
+    assert_eq!(left.len(), trees.len() - row - 1, "the turret's tree alone");
+    assert!(!left.contains(&one));
+    g.trunks_ready();
+    assert_eq!(g.trunks.at.len(), left.len(), "the soldiers' trunks follow");
+}
