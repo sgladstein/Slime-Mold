@@ -136,6 +136,17 @@ through `shaded` on NVIDIA). `View::set_plants`
     high sun, so terraces), the land casting its own long shadow (dark
     stripes at zoom 3), chamfer distances (octagon facets), terraced rise to
     rock (bullseye rings).
+- **Rock formations (crags), 12-04 16:03Z ask** ([report](../Reports/planet-crags-2026-12-04/README.md)):
+  `levelgen::crags(p, &map)` (own stream `STREAM_CRAGS`, per-biome `Crag` dials:
+  tall, cliff share, ramp, round, dip, peaks, size, tiers) gives rock map cells
+  a rise over the land, `Map::crag` -> `BigDish::crag` -> a rock cell's look byte 1
+  (`look::RISE_STEP` 8 a fine cell; no crags = the old 3-cell `SLAB`). The view's
+  `tcell` height byte now holds up to `TER_TALL` 32 cells (was 4); `terrain()`
+  adds rock's rise spline and slope (`Ter::rv`, `rg`) for `terrain_top`'s light,
+  beds by height (`ROCK_BED`), the slope capped at `ROCK_SLOPE`. Pinned by
+  `crags_are_pinned`; shape by `rock_stands_at_many_heights_and_only_rock_has_a_rise`.
+  Next in the same thread: cliffs on open land (rock lines along big banks, with
+  ramps; the planet checks re-run).
 - **Next polish:** boulders as map things from the planet generator. Rock plates and scree as real cells
   are not built: the ridges' spine and the rise read as stone now; look
   again after his play.

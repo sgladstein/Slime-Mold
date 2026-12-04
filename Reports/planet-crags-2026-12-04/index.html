@@ -1,0 +1,90 @@
+<title>Rock Formations</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1316;--panel:#151c20;--line:#26313a;--ink:#e8ecee;--soft:#a9b4ba;--gold:#f2a93b;--cyan:#46d3ea}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:#11181c}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(23px,2.6vw,30px);margin-bottom:12px;max-width:34ch}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:18px;max-width:68ch;margin-top:16px}
+.ask{margin-top:16px;padding:14px 16px;border-left:3px solid var(--gold);background:var(--panel);max-width:72ch}
+.small{font-size:14px;color:var(--soft)}
+a{color:var(--cyan)}
+img,video{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+figure{margin:0 0 22px}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px;max-width:90ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+ul{margin:0 0 12px;padding-left:20px;max-width:72ch}
+li{margin-bottom:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:500}
+.scroll{overflow-x:auto}
+code{font-size:14px;background:#1b252b;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<section class="band">
+<div class="wrap">
+<h1>Rock formations</h1>
+<p class="lead">Every rock was one slab 3 cells tall with a thin bevel all round; the land's height only tilted its top. Now the planet generator gives each formation its own height, with the same outlines as before. A formation peaks and dips along its length, a thin wall stands lower than a broad massif, and its faces run from sheer to long slopes. Before is main; after is this build; the same game on each side.</p>
+<div class="ask"><b>Your note (16:03Z):</b> "The current rocks are shapes but we should try to make more realistic rock formations ... mostly uniform height and sharp faces on all sides." This is the rock half. Cliffs on open land that soldiers and slime can't climb, with ramps, come next. Rock still blocks soldiers and slime everywhere, as before.</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>In motion</h2>
+<div class="cols">
+<figure><video src="clips/highlands-z6.mp4" controls muted loop playsinline preload="metadata"></video><figcaption>Highlands (planet 6), zoom 6, 20 to 26 s, the bot playing. The ridges are hogbacks: the rock's beds tilt one way across the planet, so each ridge is a sheer scarp with ledges on one side and one long lit slope to its crest on the other.</figcaption></figure>
+<figure><video src="clips/core-z6.mp4" controls muted loop playsinline preload="metadata"></video><figcaption>Core world (planet 8), zoom 6: the tallest rock. Lit tops, shaded faces, and a saddle where two blocks meet.</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Each biome's rock</h2>
+<p class="small">Seed 1, depths 1 to 8, 2 s in. The old slab stood 6 map cells over the land everywhere. Now a tenth of the rock stands over 25 map cells on the highlands, the barrens and the core world (the core world's tallest 43), over 15 in the valley, 10 to 12 in the meadow, the jungle and the caves, and only 4 in the fen.</p>
+<figure><img src="p6-rock-z12.jpg" alt="Highlands ridge at zoom 12, before and after" loading="lazy"><figcaption>6 Highlands, zoom 12: a hogback. The sheer scarp shows its ledges and beds in bands; the long back is lit. Before, the same outline was a slab with a bevel.</figcaption></figure>
+<figure><img src="p6-rock-z6.jpg" alt="Highlands rock at zoom 6, before and after" loading="lazy"><figcaption>6 Highlands, zoom 6.</figcaption></figure>
+<figure><img src="p6-z3.jpg" alt="Highlands at zoom 3, before and after" loading="lazy"><figcaption>6 Highlands, zoom 3: every ridge faces the same way.</figcaption></figure>
+<figure><img src="p8-z12.jpg" alt="Core world at zoom 12, before and after" loading="lazy"><figcaption>8 Core world, zoom 12: a massif's top rises and falls; its faces climb in steps.</figcaption></figure>
+<figure><img src="p8-z6.jpg" alt="Core world at zoom 6, before and after" loading="lazy"><figcaption>8 Core world, zoom 6.</figcaption></figure>
+<figure><img src="p8-z3.jpg" alt="Core world at zoom 3, before and after" loading="lazy"><figcaption>8 Core world, zoom 3: taller rock throws longer shadows.</figcaption></figure>
+<figure><img src="p2-z6.jpg" alt="Barrens at zoom 6, before and after" loading="lazy"><figcaption>2 Barrens, zoom 6: buttes in three flat tiers. Under the slime's glow the change is slight: a darker sheer foot and a lit top.</figcaption></figure>
+<figure><img src="p4-z6.jpg" alt="River valley at zoom 6, before and after" loading="lazy"><figcaption>4 River valley, zoom 6: crags with ledges.</figcaption></figure>
+<figure><img src="p5-z6.jpg" alt="Jungle at zoom 6, before and after" loading="lazy"><figcaption>5 Jungle, zoom 6: lower crags.</figcaption></figure>
+<figure><img src="p1-z3.jpg" alt="Meadow at zoom 3, before and after" loading="lazy"><figcaption>1 Meadow, zoom 3: rounded tors, low. The change is small here by design.</figcaption></figure>
+<figure><img src="p3-z3.jpg" alt="Fen at zoom 3, before and after" loading="lazy"><figcaption>3 Fen, zoom 3: the lowest rock, rounded, lower than the old slab.</figcaption></figure>
+<figure><img src="p7-z6.jpg" alt="Caves at zoom 6, before and after" loading="lazy"><figcaption>7 Caves, zoom 6: even walls, a little taller than the old slab.</figcaption></figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>How it is built</h2>
+<ul>
+<li><b>In the planet generator</b> (<code>levelgen::crags</code>, its own random stream, so nothing else on a planet moves): for each rock cell, how far in from the formation's edge it is and how broad the formation is there; slow noise for peaks and saddles along it and for each formation's own stature; a share of the height sheer at the edge and the rest climbing inward; the beds' tilt (one direction a planet) for hogbacks; ledges on the barrens, the valley, the highlands and the core world. Each biome has its own dials.</li>
+<li><b>In the game</b>: one rise per fine cell (<code>BigDish::crag</code>), carried to the view in the rock's look word. The view lights the rock's top from a smooth spline of the rise, shows the beds as bands where it slopes, and casts longer shadows from taller rock. Designed maps and the gun range have no crag data and keep the old 3-cell slab.</li>
+<li><b>Play</b>: unchanged. The outlines are the same, and rock blocks everything as before.</li>
+<li><b>Cost</b>: once at landing in the generator; each frame, nothing new is read (the rise rides in a word the view already reads), a few multiply-adds per solid cell and a sine and a hash per rock pixel. Timing on the 1070 is asked of the engine lane.</li>
+</ul>
+<h2 style="margin-top:28px">Tried and left out</h2>
+<ul>
+<li>A rough, blocky top at a fifth of the height: read as crumpled foil at zoom 12. Kept faint.</li>
+<li>Steeper lighting with no fill: a hogback's long back went near black.</li>
+<li>Steep ledge risers: they stair-stepped along diagonal scarps at zoom 6.</li>
+<li>The slope read straight from the cells: faceted along cell lines at zoom 12.</li>
+</ul>
+<p class="small">Software Vulkan in the cloud, for looks only. Sources and scripts: <code>Reports/planet-crags-2026-12-04/</code>.</p>
+</div>
+</section>

@@ -57,8 +57,9 @@ pub enum Ground {
     /// A generated planet: `levelgen::level(seed, depth)`, built when the
     /// window starts the level (about 55 ms), not when the shop shows it.
     Planet { seed: u64, depth: u32 },
-    /// A map already made.
-    Made(Map),
+    /// A map already made (boxed since the map grew its crags, 2026-12-04:
+    /// clippy's variant-size lint).
+    Made(Box<Map>),
     /// The endless mode's map (`endless_map::map(seed)`), built when the
     /// window starts it, as a planet's.
     Endless { seed: u64 },
@@ -70,7 +71,7 @@ impl Ground {
         match self {
             Ground::Named(n) => Map::load(dir, n),
             Ground::Planet { seed, depth } => Ok(levelgen::level(*seed, *depth)),
-            Ground::Made(m) => Ok(m.clone()),
+            Ground::Made(m) => Ok((**m).clone()),
             Ground::Endless { seed } => Ok(crate::mould::endless_map::map(*seed)),
         }
     }

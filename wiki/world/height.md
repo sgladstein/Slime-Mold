@@ -4,19 +4,24 @@ kind: mechanism
 status: open
 updated: 2026-12-04
 sources:
+  - Reports/planet-crags-2026-12-04/README.md
   - Reports/planet-height-2026-12-04/README.md
   - Reports/planet-review-2026-12-03/README.md
   - Reports/slime-downhill-2026-12-04/README.md
 code:
+  - BigDish::crag
   - BigDish::elev
   - GROUND_ELEV_SHIFT
   - Game::climb
   - Game::high_reach
   - HillRules
+  - Map::crag
   - Map::height
   - Map::height_fine
   - downhill_at
+  - levelgen::crags
   - levelgen::relief
+  - look::RISE_STEP
   - look::land_bits
 ---
 
@@ -24,16 +29,22 @@ code:
 
 ## Now
 
-Every generated planet has a height field from the planet generator (`levelgen::relief`), stored on the map (`Map::height`, 0 to 128 map cells in a u16; not saved, so designed maps stay flat). The land rises toward rock, falls to water, climbs in terraces on its hills and valley sides, and leans across the line from the landing to the first nest so a river falls one way; rock gets a spine along its middle. A level pad round the landing. Each biome sets its own lie: gentle rolling meadow and fen, flat-topped mesas on the barrens, a wide sunk valley round the river, ridged highlands and core world, caves nearly level.
+Every generated planet has a height field from the planet generator (`levelgen::relief`, `Map::height`; not saved, so designed maps stay flat): the land rises toward rock, falls to water, climbs in terraces, and each biome lies its own way. The dish carries it as `BigDish::elev` and the view lights it (`look::land_bits`).
 
-The dish carries it as `BigDish::elev` (0 to 64 fine cells in a u16, from `Map::height_fine`), empty on a flat map. The ground look word carries it to the view (`look::land_bits`), where it sets the soil's tone, the light on slopes, rock tops leaning with the land, crystals standing on it and rock's long shadow over the land below.
+Rock has its own height over the land (`levelgen::crags`, `Map::crag`, `BigDish::crag`; 2026-12-04, the owner's 16:03Z ask): same outlines, and rock still blocks soldiers and slime, but each formation peaks and dips, thin rock stands lower than broad, and its faces run from sheer to sloping. Tors in the meadow and fen, tiered buttes on the barrens, hogbacks on the highlands and the core world, crags in the jungle and valley, even walls in the caves ([report](../../Reports/planet-crags-2026-12-04/README.md)).
 
-By the owner's card (2026-12-04 07:00Z) height changes play. The squad (`HillRules`, `hills.rs`, on by default): a soldier's top speed is divided by 1 + 2 x the rise a cell along where it walks (`Game::climb`; a common 0.3 hill walks up at 0.63 and down at 1.15, at most 1.2), the slope read 2 dish cells either side so terraces read as one hill, and the squad's anchor walks by the same rule uphill (not quicker downhill). A soldier's reach (its read of the slime, its shots, its defend reach) grows 20% a dish cell its ground stands above two rings of points 12 and 24 dish cells round it, at most 50% (`Game::high_reach`); low ground takes nothing off. The soldier panel's Range shows it. Path maps don't weigh slope yet.
+Height changes play (owner's card, 2026-12-04 07:00Z): soldiers walk slower uphill and reach farther from high ground (`HillRules`, `Game::climb`, `Game::high_reach`), and the slime runs downhill (`downhill_at`). Path maps don't weigh slope yet. No cliffs on open land yet: the steepest bank climbs about a cell a cell.
 
-**The slime runs downhill** (`downhill_at`, on): calm walkers lean down the land (`downhill` 1) and every walker steps 0.5 to 1.6 times by the fall ahead (`downhill_pace` 1.5) ([report](../../Reports/slime-downhill-2026-12-04/README.md)).
+## How it works
+
+- **The land** (`levelgen::relief`): `Map::height`, 0 to 128 map cells in a u16; `BigDish::elev`, 0 to 64 fine cells, from `Map::height_fine`. It leans across the line from the landing to the first nest so a river falls one way; a level pad round the landing; gentle meadow and fen, mesas on the barrens, a wide sunk valley round the river, ridged highlands and core world, caves nearly level. The view sets the soil's tone, the light on slopes, crystals standing on it and rock's long shadow ([report](../../Reports/planet-height-2026-12-04/README.md)).
+- **The rock** (`levelgen::crags`): a rise per rock cell in `Map::height`'s units, from the distance in from the formation's edge, its half-width, slow noise for peaks and stature, a sheer share and a ramp per biome (`Crag::of`), the beds' tilt one way a planet (hogbacks: sheer with ledges one side, a long slope the other) and ledges. The view reads it from a rock cell's look byte 1 (`look::RISE_STEP` a fine cell), lights the top from a smooth spline, bands the beds where it slopes, and casts longer shadows from taller rock. Maps with no crags keep the old 3-cell slab.
+- **The squad** (`HillRules`, `hills.rs`): top speed divided by 1 + 2 x the rise a cell along the walk (a common 0.3 hill: 0.63 up, 1.15 down, at most 1.2), the slope read 2 dish cells either side; the anchor walks by the same rule uphill, not quicker down. Reach (sight, shots, defend) grows 20% a dish cell the soldier stands above two rings 12 and 24 dish cells round it, at most 50%; the soldier panel's Range shows it.
+- **The slime** (`downhill_at`): calm walkers lean down the land (`downhill` 1) and every walker steps 0.5 to 1.6 times by the fall ahead (`downhill_pace` 1.5) ([report](../../Reports/slime-downhill-2026-12-04/README.md)).
 
 ## Owner's word
 
+- 2026-12-04 16:03Z: "With the height are there any cliffs/sharp drops (where I assume the soliders cannot pass. Everything looks like gently rolling hills. The rocks are basically the same with some slight variation on top ... we should try to make more realistic rock formations. These are all interesting shapes in the horizonal plane (and generally good for base building and strategy), but are mostly uniform height and sharp faces on all sides."
 - 2026-12-04 07:00Z, card "Should real height change play, or only how planets look for now?": "Change play too" (slower uphill, farther sight from high ground, slime runs downhill).
 - 2026-12-04 06:59Z: "you also discussed adding real height to the planets, if we are doing this that should all be a part of it" (the planet review thread).
 - 2026-12-04 06:55Z: "For the rock you didn't modify the world gen at all, you just painted a texture on top (that looks worse)" (on the polish mock-ups; so rock's shape comes from the generator, not the shader).
@@ -52,6 +63,7 @@ By the owner's card (2026-12-04 07:00Z) height changes play. The squad (`HillRul
 - Whether walking maps should go round hills (Squad lane, if routes over hills read wrong in play).
 - Frame cost on the 1070 (Engine and tools).
 - Trees and boulders as map things, water flow and wakes: their own threads.
+- Cliffs on open land that soldiers and slime can't climb, with ramps (the owner's 16:03Z ask; next in the thread "Add cliffs and real rock formations"); scree at a face's foot.
 
 ## Sources
 
