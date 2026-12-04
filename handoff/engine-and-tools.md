@@ -556,12 +556,32 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   first parting at 60-210 s, some by 3 slime cells of 79,000. So a
   32-cell curve on the 1070 moves by 1-3 wins on chance alone; f and f300
   lived shorter than main in 18 and 15 cells (longer in 5 and 3, p 0.01)
-  against `same`'s 11/7, so storm-first went to dead-ends. Engine runs
-  the LARDER_HASH probe (main three times, `same` once, 5:1 Hard) to
-  tell a race from the plan's text being read. Main's stuck games: Hard
+  against `same`'s 11/7, so storm-first went to dead-ends. Engine's
+  LARDER_HASH probe (main three times, `same` once, 5:1 Hard; curve-out
+  reports/2026-12-04/repeat-storm4/): main does not repeat itself (parts
+  at ticks 1621 and 1846, walker buffers first, a lump moving), so it is
+  a race on the 1070, back since fd9d0ffa; Engine is bisecting it. Main's stuck games: Hard
   0 of 10 (half wiped by 230 s with no pump, half open at 900 s with
   46-102 soldiers and the origin never touched), Fair 6 of 12; films of
   6:3 Hard, 6:3 Fair and 5:6 Hard asked of Engine (obs/films-storm4/).
+- **Raid dodge** (12-04, `Plan::dodge`, an off dial until the raid
+  drill reads). The films of storm4's stuck games (obs/films-storm4/,
+  f6ef6f1f): step 6 Fair seed 3, a raid of 28,439 walkers (60% of the
+  slime) set out at 160 s for the squad of 29 with no building standing
+  (`RaidAim::Soldiers`), marched 344 then 256 cells off at ~9 cells a
+  second, and left 7 soldiers by 220 s; `brace` (off) sees a march only
+  within 4 ranges. `dodge=K`: a march of 1,000+ whose way (body to its
+  fixed `to`) passes within 2 ranges of the squad, body within K ranges,
+  sends the squad 3 ranges sideways off the way (`strat::dodge_to`), where
+  it stands and shoots, whatever the march's aim (one for a pump that
+  walks through the squad counts too). The league line
+  carries `dodged=` and branch lines carry `raids=` (aimed at soldiers,
+  sent in the branch or 30 s before) and `dodged=`. The raid drill:
+  `ALTS="-;dodge=7;dodge=4;brace=1000;force=fallback" REPS=2
+  research/drills/rewind.sh BIN OUT 60 5:1:fair ... 6:6:hard`; read
+  soldiers_lost, killed and d_mould on branches with `raids` > 0.
+  On Hard the films show the other loss: a squad of 4-15 buying soldiers
+  at 400 never reaches the 900 for a pump and dies by 2:00.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
