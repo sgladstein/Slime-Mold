@@ -80,6 +80,33 @@ pads, cacti and bones, fallen logs, glowing cave fungi, driftwood. A moving
 river current would bend "nothing drawn only", so it is left out. The
 owner's pick is asked on a card.
 
+## Built: water from its shore (2026-12-04, while the polish pick is open)
+
+The first of the recommended polish, on by default (`view.wgsl`
+`water_cell`, `water_depth_at`; the depth byte in `mcell.z` bits 16-23).
+Each whole cell's depth is the share of water on rings 1.5, 3 (turned
+22.5 degrees) and 5.5 cells round, smoothed and squared, or the share of
+deep cells on the outer two over 16, whichever is more; worked out once a
+cell by the workgroup in `sky_tile` (which now always runs, the light's
+rays and crystals only when the light is on), bilinear into each fine cell.
+A water pixel blends the bed (the fen's peat) to the shallow colour by
+depth 0.45 and on to the deep colour from 0.35, then adds the planet's sky
+(`planet_sky`, or `WATER_SKY` with the light off) in slow swells and, from
+zoom 3 to 7, wind ripples (`WATER_RIPPLE`), both less over the deep.
+Across the valley's river at zoom 12 the luma went from 20 at the bank and
+6 in a square block to 18 and 10-12 across the middle; a meadow stream from
+a flat 20 to 20 at the bank and 11-14 in the middle; ground stays 40-60.
+`deep_depth` (the one-cell blend of the deep cells that drew the block) is
+gone. Before and after, the same game each side, in `built-water/` (stills
+at zoom 6 and 12, `raw/film_water_stills.sh`, `raw/water_pairs.py`; clips
+of the river at zoom 6 and 12 and the fen at 6, `raw/film_water_clips.sh`,
+`raw/water_clips.py`). On the 1070 at 4K (Engine, 12-04, detail 50, idle
+squad, medians of 3, identical games; d611ad2 against 43f78c1): base +0.01
+to +0.24 ms, prep +0.03 to +0.07 ms on 1:11, 1:12, the cave 11:10 and the
+valley 4:1 (base itself varies 1.2 to 1.8 ms within a build, so the
+largest is near the noise; the valley's river may not have been on
+screen).
+
 ## Built: each planet its own light (2026-12-03, while the pick was open)
 
 The first half of the recommended pick, on by default (`view.wgsl`
@@ -110,7 +137,15 @@ hue fully kept (the orange sun pulled the hardpan toward the slime). Before and 
 `raw/light_pairs.py`; clips at zoom 6 and 12, `raw/film_light_clips.sh`,
 `raw/light_clips.py`). A greedy squad is lost in the caves by 9 s, before the
 landing card goes, so the clips use the idle squad from 12 s. The
-rewrite's 1070 cost is being timed by the Engine lane.
+rewrite cost the 1070 +0.60 to 0.70 ms at 4K (base 0.43-0.46, prep
+0.17-0.26); `sky_pair` then cut each pixel's share (two bytes, colours
+stored divided by their luma; same pictures, mean difference under 0.13 of
+a level on all 8 planets). As merged (43f78c1 against c489bd4) the light
+cost +0.55 ms a frame on 1:11 (base +0.41, prep +0.18; the other two
+planets' rounds too noisy to use), the same as before the cut: on the
+1070 the cut changed nothing measurable, though RADV's static count fell
+(base VALU +265 to +195 over main, 128 VGPRs throughout). Where base's
+0.4 ms goes is still open.
 
 ## Ideas
 
