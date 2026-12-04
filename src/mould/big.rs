@@ -1978,6 +1978,13 @@ pub struct BigDish {
     pub wet: Vec<bool>,
     /// Soil kind a fine cell (`BigParams::sand_keep`), else empty.
     pub soil: Vec<u8>,
+    /// The land's height a fine cell from a map that has one
+    /// (`Map::height_fine`: 0-65535 for 0 to `look::ELEV_FULL`, 64 fine
+    /// cells), else empty (flat). The planet review's (2026-12-04): the
+    /// view draws it, and the slime's and the squad's rules on height
+    /// (the owner's card, 07:00Z: slower uphill, sight from high ground,
+    /// slime running downhill) read it from here.
+    pub elev: Vec<u16>,
     /// Fine steps of scorch left a fine cell (`scorch_disc`), else empty.
     pub scorch: Vec<u16>,
     /// Plant density a fine cell (`BigParams::plant_grow`), else empty;
@@ -2295,6 +2302,7 @@ impl BigDish {
             rock: Vec::new(),
             wet: Vec::new(),
             soil: Vec::new(),
+            elev: Vec::new(),
             scorch: Vec::new(),
             plant: Vec::new(),
             plant_cap: Vec::new(),
@@ -2903,6 +2911,7 @@ impl BigDish {
         let (w, h, s) = (self.w, self.h, self.p.scale);
         self.rock = vec![false; w * h];
         self.wet = vec![false; w * h];
+        self.elev = if m.height.is_empty() { Vec::new() } else { (0..w * h).map(|i| m.height_fine(s, i % w, i / w)).collect() };
         for i in 0..w * h {
             let g = m.ground_fine(s, i % w, i / w);
             if g >> 4 != 0 {

@@ -2997,7 +2997,7 @@ impl App {
             let waders: Vec<(f32, f32, f32)> = g
                 .soldiers
                 .iter()
-                .filter(|s| s.alive && s.x >= 0.0 && s.y >= 0.0 && d.wet.get(s.y as usize * d.w + s.x as usize).copied().unwrap_or(false))
+                .filter(|s| s.alive && s.x >= 0.0 && s.y >= 0.0 && s.x < d.w as f32 && s.y < d.h as f32 && d.wet.get(s.y as usize * d.w + s.x as usize).copied().unwrap_or(false))
                 .map(|s| (s.x, s.y, WADER_R))
                 .collect();
             v.set_waders(&waders);

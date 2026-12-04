@@ -26,7 +26,7 @@
 //! contested ones between, small ones scattered. A built planet is checked
 //! (`check`) and rebuilt from the next attempt's stream if it fails.
 
-use super::map::{standable, Crystal, Items, Map, Wall, G_BRIDGE, G_DEEP, G_ROCK, G_WET, MAP_H, MAP_W};
+use super::map::{standable, Crystal, Items, Map, Wall, G_BRIDGE, G_DEEP, G_ROCK, G_WET, HEIGHT_FULL, MAP_H, MAP_W};
 
 /// Soil kinds in the G byte's high nibble (`big::SOIL_*` << 4).
 pub const G_SAND: u8 = 0x10;
@@ -252,8 +252,9 @@ pub fn spec_planet(s: &str, seed: u64) -> Option<Result<Planet, String>> {
 /// Builds `p`, checking each attempt; the first that passes is the planet.
 pub fn generate(p: &Planet) -> Map {
     for attempt in 0..ATTEMPTS {
-        let m = build(p, attempt);
+        let mut m = build(p, attempt);
         if check(p, &m).is_empty() {
+            m.height = relief(p, &m);
             return m;
         }
     }
@@ -278,11 +279,345 @@ pub fn fallback(p: &Planet) -> Map {
         }
         m = build_with(p, ATTEMPTS + k, Some(open));
     }
+    m.height = relief(p, &m);
     m
 }
 
 /// Tries of the open plan before the fallback keeps one that fails.
 const FALLBACKS: u32 = 4;
+
+// ---------------------------------------------------------------------
+// Relief: the land's height (the planet review, 2026-12-04). The owner,
+// 06:59Z: "you also discussed adding real height to the planets, if we are
+// doing this that should all be a part of it", and at 07:00Z his card
+// chose height that changes play (slower uphill, farther sight from high
+// ground, slime that runs downhill), which the squad's and the slime's
+// rules build on (`BigDish::elev`). On 11-11 he had parked height ("How
+// much does height actually influence our slime mold behaviors?"): this
+// is that question answered with rules, not a look.
+//
+// Worked out from the finished map, once, after `check` passes (an
+// attempt that fails is not worth it), so the height follows what the
+// recipe built: the land rises toward rock (a ridge is a range's crest, a
+// nest's rim a bowl's), every pond, lake and river lies in a valley or a
+// basin, and the rivers drop one way along their length, so water has a
+// downhill. Between them the biome's hills: rolling ground, the highlands'
+// sharp crests, the barrens' mesas. The landing is a level pad.
+
+const STREAM_RELIEF: u64 = 5;
+
+/// How a biome's hills are shaped.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Lay {
+    /// Rounded hills and hollows.
+    Rolling,
+    /// Sharp crests between rounded valleys (ridged noise).
+    Ridged,
+    /// Flat tops in steps with steep sides between (`levels` of them).
+    Mesas(f32),
+}
+
+/// A biome's relief, map cells (`HEIGHT_FULL` is 128).
+#[derive(Clone, Copy, Debug)]
+struct Lie {
+    /// The hills' height and size (their noise's lattice).
+    hill: f32,
+    size: f32,
+    lay: Lay,
+    /// How high the ground stands next to rock, and how far out it falls
+    /// back to the hills.
+    lift: f32,
+    reach: f32,
+    /// How far water lies below the ground away from it, and over how
+    /// many map cells the valley side climbs.
+    vale: f32,
+    wide: f32,
+    /// The drop along the rivers, across the whole map.
+    tilt: f32,
+    /// Terraces: the land in benches `step` map cells tall, each rising
+    /// over `BANK` of its height's worth of ground (0: smooth).
+    step: f32,
+}
+
+/// A terrace's bank: the share of each step's ground that climbs it, the
+/// rest level. Smooth hills under a top-down sun read as stains, not
+/// shape (first cut, 12-04): the light's change over a gentle slope tens
+/// of cells wide was a smudge the ground's own texture hid. Benches put
+/// the same climb into banks 0.4 as wide, each with a lit and a shaded
+/// side, so the land reads as contours of ground at any zoom, and the
+/// level ground between is where the squad holds and the slime pools. At
+/// 0.25 the banks on the gentle planets were thin and steep, and their
+/// shaded sides drew as black contour lines.
+const BANK: f32 = 0.4;
+
+impl Lie {
+    fn of(b: Biome) -> Lie {
+        let lie = |hill, size, lay, lift, reach, vale, wide, tilt, step| Lie { hill, size, lay, lift, reach, vale, wide, tilt, step };
+        match b {
+            Biome::Meadow => lie(10.0, 320.0, Lay::Rolling, 12.0, 80.0, 6.0, 80.0, 6.0, 8.0),
+            Biome::Barrens => lie(18.0, 300.0, Lay::Mesas(3.0), 8.0, 50.0, 6.0, 60.0, 4.0, 0.0),
+            Biome::Fen => lie(4.0, 320.0, Lay::Rolling, 6.0, 50.0, 5.0, 90.0, 3.0, 4.0),
+            Biome::Valley => lie(10.0, 320.0, Lay::Rolling, 18.0, 110.0, 24.0, 240.0, 10.0, 10.0),
+            Biome::Jungle => lie(12.0, 240.0, Lay::Rolling, 12.0, 70.0, 10.0, 80.0, 6.0, 8.0),
+            Biome::Highlands => lie(16.0, 360.0, Lay::Ridged, 20.0, 140.0, 8.0, 70.0, 6.0, 10.0),
+            Biome::Caves => lie(5.0, 200.0, Lay::Rolling, 4.0, 30.0, 3.0, 30.0, 2.0, 0.0),
+            Biome::Core => lie(12.0, 340.0, Lay::Ridged, 16.0, 130.0, 12.0, 110.0, 8.0, 10.0),
+        }
+    }
+}
+
+/// Each cell's distance to the nearest cell `to` holds, map cells: the
+/// exact Euclidean distance (Felzenszwalb and Huttenlocher's lower
+/// envelope of parabolas, a pass down the columns and one along the rows),
+/// f64 inside for the "none yet" values. The relief's first cut used
+/// `chamfer`'s 3-4 distance, whose isolines are octagons: the land rising
+/// to rock lit as flat wedges with creases between, and streaks fanned out
+/// round every bowl. `f32::MAX` where the map has no such cell.
+fn distance(w: usize, h: usize, to: impl Fn(usize) -> bool) -> Vec<f32> {
+    const NONE: f64 = 1e30;
+    let mut g: Vec<f64> = (0..w * h).map(|i| if to(i) { 0.0 } else { NONE }).collect();
+    let n = w.max(h);
+    let (mut f, mut d, mut v, mut z) = (vec![0f64; n], vec![0f64; n], vec![0usize; n], vec![0f64; n + 1]);
+    // The squared distance along a line of `len` values (`f` in, `d` out).
+    let mut line = |f: &[f64], d: &mut [f64], len: usize| {
+        let cut = |q: usize, p: usize| ((f[q] + (q * q) as f64) - (f[p] + (p * p) as f64)) / (2.0 * (q as f64 - p as f64));
+        let mut k = 0usize;
+        v[0] = 0;
+        z[0] = f64::MIN;
+        z[1] = f64::MAX;
+        for q in 1..len {
+            let mut s = cut(q, v[k]);
+            while s <= z[k] {
+                k -= 1;
+                s = cut(q, v[k]);
+            }
+            k += 1;
+            v[k] = q;
+            z[k] = s;
+            z[k + 1] = f64::MAX;
+        }
+        k = 0;
+        for (q, dq) in d.iter_mut().enumerate().take(len) {
+            while z[k + 1] < q as f64 {
+                k += 1;
+            }
+            let p = v[k];
+            *dq = (q as f64 - p as f64) * (q as f64 - p as f64) + f[p];
+        }
+    };
+    for x in 0..w {
+        for y in 0..h {
+            f[y] = g[y * w + x];
+        }
+        line(&f, &mut d, h);
+        for y in 0..h {
+            g[y * w + x] = d[y];
+        }
+    }
+    for y in 0..h {
+        f[..w].copy_from_slice(&g[y * w..(y + 1) * w]);
+        line(&f, &mut d, w);
+        g[y * w..(y + 1) * w].copy_from_slice(&d[..w]);
+    }
+    g.iter().map(|&q| if q >= NONE / 2.0 { f32::MAX } else { q.sqrt() as f32 }).collect()
+}
+
+/// A box blur of `r` cells each way, three times over (close to a
+/// Gaussian of sigma about r), edges held: running sums, so it costs the
+/// cells, not the radius. Values at `f32::MAX` (no such cell on the map)
+/// are left alone if the whole map is.
+fn blur(v: &mut [f32], w: usize, h: usize, r: usize) {
+    if v.iter().all(|&x| x == f32::MAX) || r == 0 {
+        return;
+    }
+    // Far stays far but finite, so the sums hold.
+    for x in v.iter_mut() {
+        *x = x.min(1e6);
+    }
+    let mut tmp = vec![0f32; w.max(h)];
+    let k = 1.0 / (2 * r + 1) as f32;
+    for _ in 0..3 {
+        for y in 0..h {
+            let row = &mut v[y * w..(y + 1) * w];
+            let at = |i: isize| row[i.clamp(0, w as isize - 1) as usize];
+            let mut sum: f32 = (-(r as isize)..=r as isize).map(at).sum();
+            for (x, t) in tmp[..w].iter_mut().enumerate() {
+                *t = sum * k;
+                sum += at(x as isize + r as isize + 1) - at(x as isize - r as isize);
+            }
+            row.copy_from_slice(&tmp[..w]);
+        }
+        for x in 0..w {
+            let at = |v: &[f32], i: isize| v[i.clamp(0, h as isize - 1) as usize * w + x];
+            let mut sum: f32 = (-(r as isize)..=r as isize).map(|i| at(v, i)).sum();
+            for (y, t) in tmp[..h].iter_mut().enumerate() {
+                *t = sum * k;
+                sum += at(v, y as isize + r as isize + 1) - at(v, y as isize - r as isize);
+            }
+            for (y, t) in tmp[..h].iter().enumerate() {
+                v[y * w + x] = *t;
+            }
+        }
+    }
+}
+
+/// Smoothstep on 0-1 (clamped): only `*` and `+`.
+fn ease(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// The land's height a map cell of `m` (`Map::height`): see *Relief*.
+pub fn relief(p: &Planet, m: &Map) -> Vec<u16> {
+    let (w, h) = (m.w, m.h);
+    // Worked out on cells `COARSE` map cells a side (a fine cell at the
+    // game's scale 2), then bilinear to the map's: the land is smooth over
+    // that (a bank is 15 to 40 map cells wide), and at every map cell the
+    // core world's relief took 430 ms, half its build.
+    let (cw, ch) = (w / COARSE, h / COARSE);
+    let k = COARSE as f32;
+    let centre = |c: usize| c * COARSE + COARSE / 2;
+    let any = |c: usize, f: &dyn Fn(u8) -> bool| {
+        let (x, y) = ((c % cw) * COARSE, (c / cw) * COARSE);
+        (0..COARSE * COARSE).any(|j| f(m.ground[(y + j / COARSE) * w + x + j % COARSE]))
+    };
+    let mut r = Rng::new(p.seed, p.depth, STREAM_RELIEF);
+    let base = Lie::of(p.biome);
+    // Each planet its own roughness inside its biome's.
+    let amp = r.range(0.75, 1.3);
+    let lie = Lie { hill: base.hill * amp, lift: base.lift * amp, size: base.size * r.range(0.8, 1.25), ..base };
+    let n = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0x4E1E_F000) ^ STREAM_RELIEF };
+    // Four octaves, each turned off the last (by the 3-4-5 triangle's
+    // angle and its double, so no trig): value noise's lattice lines,
+    // where each octave's slope dips, all ran along the map's axes and lit
+    // as a faint plaid. Each octave weighs well under half the last: at
+    // halves (`Noise::fbm`) the small octaves made as much slope as the
+    // big one, and the hills were rough and steep all over.
+    let hills = Field::new(cw, ch, |x, y| {
+        let (x, y) = (x * k, y * k);
+        let turn = |x: f32, y: f32, c: f32, s: f32| (c * x - s * y, s * x + c * y);
+        let (a, b) = turn(x, y, 0.8, 0.6);
+        let (c, d) = turn(x, y, 0.28, 0.96);
+        let (e, f) = turn(x, y, -0.6, 0.8);
+        (n.at(x, y, lie.size) * 8.0 + n.at(a + 31.7, b - 12.3, lie.size / 2.0) * 3.0 + n.at(c - 7.1, d + 55.9, lie.size / 4.0) + n.at(e + 91.3, f + 3.7, lie.size / 8.0) * 0.4) / 12.4
+    });
+    let wet = |g: u8| g & G_WET != 0;
+    let rocky = |g: u8| g & G_ROCK != 0;
+    let water = distance(cw, ch, |c| any(c, &wet));
+    // Smoothed, so the land's slope has no crease where two rocks' or
+    // two waters' reaches meet; the water's own cells and banks read the
+    // sharp one (`held`).
+    let mut rock = distance(cw, ch, |c| any(c, &rocky));
+    blur(&mut rock, cw, ch, 3);
+    let mut vale_d = water.clone();
+    blur(&mut vale_d, cw, ch, 3);
+    // Rock's own spine: how far inside the rock a cell is, so a ridge
+    // peaks along its middle and its top has a lit and a shaded flank
+    // (`view.wgsl`'s `terrain_top`), not one flat slab at one height.
+    let mut spine = distance(cw, ch, |c| any(c, &|g| !rocky(g)));
+    blur(&mut spine, cw, ch, 2);
+    // The rivers run across the route (`Water::Rivers`), so they drop
+    // along the line square to it: from the landing to the first nest.
+    let to = match (m.items.landing, m.items.moulds.first()) {
+        (Some(a), Some(b)) if dist(a, *b) > 1.0 => unit(b.0 - a.0, b.1 - a.1),
+        _ => (1.0, 0.0),
+    };
+    let side = if r.chance(0.5) { 1.0 } else { -1.0 };
+    let across = (-to.1 * side, to.0 * side);
+    let span = (w as f32 * across.0).abs() + (h as f32 * across.1).abs();
+    let (mx, my) = (w as f32 / 2.0, h as f32 / 2.0);
+    let at = |x: usize, y: usize| -> f32 {
+        let i = y * cw + x;
+        let kn = hills.smooth(x, y);
+        // fbm piles up round 0.5: stretched to most of 0-1.
+        let kn = (0.5 + (kn - 0.5) * 2.0).clamp(0.0, 1.0);
+        let kn = match lie.lay {
+            Lay::Rolling => ease(kn),
+            // The crest rounded over a few cells (a soft |x|): a sharp one
+            // lit as a crisp outline, a hill drawn round, not a ridge.
+            Lay::Ridged => {
+                let u = 2.0 * kn - 1.0;
+                let c = (1.1 - (u * u + 0.01).sqrt()).clamp(0.0, 1.0);
+                c * c
+            }
+            Lay::Mesas(levels) => {
+                let t = kn * levels;
+                let step = t.floor();
+                (step + ease((t - step - 0.72) / 0.28)) / levels
+            }
+        };
+        let (dr, dw) = (rock[i] * k, water[i] * k);
+        let lift = {
+            let t = (1.0 - dr / lie.reach).max(0.0);
+            t * t
+        };
+        // Water's own cells and the first few off it stay at the water's
+        // level, so a pond is level and rock beside a river stands as a
+        // bank, not as raised water (over 20 cells: at 8, rock by a river
+        // rose from it as a cliff, a slope of 2 to 5).
+        let held = ease(dw / 20.0);
+        let vale = ease(vale_d[i] * k / lie.wide);
+        let (px, py) = (centre(x) as f32, centre(y) as f32);
+        let tilt = lie.tilt * (0.5 + ((px - mx) * across.0 + (py - my) * across.1) / span);
+        let up = vale * (lie.vale + lie.hill * kn);
+        // In benches over the water's level (the tilt), so the water and
+        // its first bank keep the drop along the rivers. The rise to rock
+        // is left smooth, over the benches: benched too, every outcrop
+        // stood in rings of banks, a bullseye of contour lines at zoom 2.
+        let up = if lie.step > 0.0 {
+            let t = up / lie.step;
+            let bench = t.floor();
+            lie.step * (bench + ease((t - bench - (1.0 - BANK)) / BANK))
+        } else {
+            up
+        };
+        // Half a lift's height over 24 map cells in made a ridge's shaded
+        // flank near black at zoom 12.
+        let crest = if spine[i] > 0.0 && m.ground[centre(y) * w + centre(x)] & G_ROCK != 0 { 0.3 * lie.lift * ease(spine[i] * k / 40.0) } else { 0.0 };
+        tilt + up + held * lie.lift * lift + crest
+    };
+    let mut out: Vec<f32> = Vec::with_capacity(cw * ch);
+    for y in 0..ch {
+        for x in 0..cw {
+            out.push(at(x, y));
+        }
+    }
+    // The landing: a level pad, easing into the land round it.
+    if let Some(l) = m.items.landing {
+        let (lx, ly) = (((l.0 / k).max(0.0) as usize).min(cw - 1), ((l.1 / k).max(0.0) as usize).min(ch - 1));
+        let mid = out[ly * cw + lx];
+        let pad = 48.0;
+        let reach = (pad / k) as usize + 1;
+        for y in ly.saturating_sub(reach)..(ly + reach).min(ch) {
+            for x in lx.saturating_sub(reach)..(lx + reach).min(cw) {
+                let d = dist((centre(x) as f32, centre(y) as f32), l);
+                let t = ease(1.6 - 1.6 * d / pad);
+                let i = y * cw + x;
+                out[i] += (mid - out[i]) * t;
+            }
+        }
+    }
+    // To the map's cells, bilinear between the coarse cells' centres.
+    let mut full = Vec::with_capacity(w * h);
+    for y in 0..h {
+        let v = ((y as f32 + 0.5) / k - 0.5).clamp(0.0, (ch - 1) as f32);
+        let (y0, ty) = (v.floor() as usize, v - v.floor());
+        let y1 = (y0 + 1).min(ch - 1);
+        for x in 0..w {
+            let u = ((x as f32 + 0.5) / k - 0.5).clamp(0.0, (cw - 1) as f32);
+            let (x0, tx) = (u.floor() as usize, u - u.floor());
+            let x1 = (x0 + 1).min(cw - 1);
+            let top = out[y0 * cw + x0] + (out[y0 * cw + x1] - out[y0 * cw + x0]) * tx;
+            let bot = out[y1 * cw + x0] + (out[y1 * cw + x1] - out[y1 * cw + x0]) * tx;
+            let v = top + (bot - top) * ty;
+            full.push(((v / HEIGHT_FULL).clamp(0.0, 1.0) * 65535.0 + 0.5).floor() as u16);
+        }
+    }
+    full
+}
+
+/// The relief's cells, map cells a side (`relief`).
+const COARSE: usize = 2;
 
 // ---------------------------------------------------------------------
 // Randomness: SplitMix64, keyed by seed, depth and a stream.
@@ -404,6 +739,31 @@ impl Field {
             }
         }
         (lo, hi)
+    }
+
+    /// A cubic B-spline over the 4 x 4 samples round (x, y): smooth to its
+    /// second derivative, where `at`'s bilinear has a crease every `STEP`
+    /// cells (the relief's height, whose slope the view lights).
+    fn smooth(&self, x: usize, y: usize) -> f32 {
+        let gh = self.v.len() / self.gw;
+        let (gx, gy) = (x / STEP, y / STEP);
+        let (tx, ty) = ((x % STEP) as f32 / STEP as f32, (y % STEP) as f32 / STEP as f32);
+        let b = |t: f32| {
+            let s = 1.0 - t;
+            [s * s * s / 6.0, (3.0 * t * t * t - 6.0 * t * t + 4.0) / 6.0, (-3.0 * t * t * t + 3.0 * t * t + 3.0 * t + 1.0) / 6.0, t * t * t / 6.0]
+        };
+        let (wx, wy) = (b(tx), b(ty));
+        let mut v = 0.0;
+        for (j, wj) in wy.iter().enumerate() {
+            let yy = (gy + j).saturating_sub(1).min(gh - 1);
+            let mut row = 0.0;
+            for (i, wi) in wx.iter().enumerate() {
+                let xx = (gx + i).saturating_sub(1).min(self.gw - 1);
+                row += wi * self.v[yy * self.gw + xx];
+            }
+            v += wj * row;
+        }
+        v
     }
 
     fn at(&self, x: usize, y: usize) -> f32 {
@@ -2515,7 +2875,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     let canopy = Field::new(w, h, |x, y| noise(7).fbm(x + 4111.0, y - 2377.0, 140.0));
     let plants = sow(&Sow::of(p.biome, &rc), w, h, &ground, &items, landing, &canopy, &fine);
     items.trees = plant_trees(p, attempt, w, h, &ground, &plants, &items, landing);
-    Map { w, h, ground, plants, items }
+    Map { w, h, ground, plants, height: Vec::new(), items }
 }
 
 /// Fords where deep water cuts the squad off. For each crystal or nest the
@@ -2532,7 +2892,7 @@ fn cut_fords(w: usize, h: usize, ground: &mut [u8], items: &Items, landing: (f32
     let targets: Vec<((f32, f32), f32)> = items.crystals.iter().map(|c| ((c.x, c.y), c.r)).chain(items.moulds.iter().map(|&q| (q, 8.0))).collect();
     let mut skip = vec![false; targets.len()];
     for _ in 0..12 {
-        let m = Map { w, h, ground: ground.to_vec(), plants: Vec::new(), items: items.clone() };
+        let m = Map { w, h, ground: ground.to_vec(), plants: Vec::new(), height: Vec::new(), items: items.clone() };
         let (bw, bh, open) = walkable(&m, (w, h), false);
         let d = walk_from(bw, bh, &open, landing);
         let Some(t) = (0..targets.len()).find(|&t| !skip[t] && reach(bw, bh, &d, targets[t].0, targets[t].1) == u32::MAX) else { return };
@@ -3486,6 +3846,62 @@ mod tests {
         }
     }
 
+    /// FNV-1a over a planet's relief (`Map::height`).
+    fn print_height(m: &Map) -> u64 {
+        let mut h = 0xcbf2_9ce4_8422_2325u64;
+        for v in &m.height {
+            for b in v.to_le_bytes() {
+                h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
+            }
+        }
+        h
+    }
+
+    /// The relief pinned as the planets are (`planets_are_pinned`): the
+    /// squad's and the slime's rules on height read it, so it must be the
+    /// same on Linux and on the owner's Windows PC. Set 2026-12-04 (the
+    /// planet review's relief).
+    #[test]
+    fn relief_is_pinned() {
+        let got: Vec<u64> = (1..=8).map(|d| print_height(&level(1, d))).collect();
+        assert_eq!(got, PINNED_HEIGHT, "{got:#x?}");
+    }
+    const PINNED_HEIGHT: [u64; 8] = [0x87334b33a9ff1110, 0xdeebcce9f9d4e636, 0x078b434dc57c0662, 0xab7f735f7be84f42, 0x9c68bff75126d78e, 0xe8b1e290de73ccc7, 0x91af74b624f45824, 0xd601a8573eff4e74];
+
+    /// What the relief is for (2026-12-04): on every planet the land
+    /// stands higher next to rock than in the open, water lies below the
+    /// open land, and the landing is a level pad.
+    #[test]
+    fn the_land_rises_to_rock_water_lies_low_and_the_landing_is_level() {
+        for d in 1..=8 {
+            let m = level(1, d);
+            assert_eq!(m.height.len(), m.w * m.h, "planet {d}");
+            let hf = |i: usize| m.height[i] as f32 / 65535.0 * HEIGHT_FULL;
+            let mean = |f: &dyn Fn(u8) -> bool| {
+                let (sum, n) = (0..m.ground.len()).filter(|&i| f(m.ground[i])).fold((0.0f64, 0usize), |(s, n), i| (s + hf(i) as f64, n + 1));
+                (sum / n.max(1) as f64, n)
+            };
+            let (rock, _) = mean(&|g| g & G_ROCK != 0);
+            let (open, _) = mean(&|g| g & (G_ROCK | G_WET) == 0);
+            let (water, nw) = mean(&|g| g & G_WET != 0);
+            assert!(rock > open + 1.0, "planet {d}: rock {rock:.1} over open ground {open:.1}");
+            if nw > 0 {
+                assert!(water < open, "planet {d}: water {water:.1} under open ground {open:.1}");
+            }
+            let l = m.items.landing.expect("a landing");
+            let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+            for y in (l.1 as usize).saturating_sub(16)..(l.1 as usize + 16).min(m.h) {
+                for x in (l.0 as usize).saturating_sub(16)..(l.0 as usize + 16).min(m.w) {
+                    if dist((x as f32 + 0.5, y as f32 + 0.5), l) <= 16.0 {
+                        let v = hf(y * m.w + x);
+                        (lo, hi) = (lo.min(v), hi.max(v));
+                    }
+                }
+            }
+            assert!(hi - lo < 0.5, "planet {d}: the landing pad runs {lo:.2} to {hi:.2} map cells");
+        }
+    }
+
     /// The dunes' clay islands leave rock, deep water and bridges as they
     /// are (bug check, 2026-11-15: clay over deep water made it wadeable).
     #[test]
@@ -3766,7 +4182,7 @@ mod tests {
             }
             let crystals = (0..6).map(|k| Crystal { x: 400.0 + 12.0 * k as f32, y: 200.0, r: 6.0, charge: 100.0 }).collect();
             let items = Items { crystals, moulds: vec![(450.0, 100.0)], landing: Some((100.0, 160.0)), walls: Vec::new(), moisture: None, flora: None, trees: Vec::new() };
-            Map { w, h, ground, plants: Vec::new(), items }
+            Map { w, h, ground, plants: Vec::new(), height: Vec::new(), items }
         };
         let open = |m: &Map| {
             let (bw, bh, ok) = walkable(m, (w, h), false);

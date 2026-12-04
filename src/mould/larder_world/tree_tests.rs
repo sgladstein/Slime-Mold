@@ -34,7 +34,7 @@ fn grove_map(grove: bool) -> map::Map {
         flora: None,
         trees,
     };
-    map::Map { w, h, ground: vec![0u8; w * h], plants: Vec::new(), items }
+    map::Map { w, h, ground: vec![0u8; w * h], plants: Vec::new(), height: Vec::new(), items }
 }
 
 /// `grove_map`'s world at the window's scale (2), squad mode, `n`
