@@ -127,6 +127,28 @@ pub const SPREADS: [f32; 5] = [1.0, 1.3, 1.6, 1.9, 2.4];
 /// again (`rerank`).
 const TURNED: f32 = 0.94;
 
+/// `Rules::steer_face`: steering never turns the formation (owner
+/// 2026-11-28 17:07Z, the rule till 2026-12-03).
+pub const STEER_FACE_FIXED: u8 = 0;
+/// `Rules::steer_face`, the default: a steered formation faces where its
+/// guns face (`Squad::face`; the cursor, for the commanded squad).
+pub const STEER_FACE_AIM: u8 = 1;
+/// `Rules::steer_face`: a steered formation faces the way it is steered,
+/// and is given back the facing it had once let go.
+pub const STEER_FACE_WALK: u8 = 2;
+/// How fast a steered formation wheels round to its new facing
+/// (`Game::steer_face_turn`), degrees a game second.
+const FACE_TURN: f32 = 240.0;
+/// It starts to wheel only once its facing is further off than this
+/// (the cosine, about 10 degrees), so a mouse moving a hair does not keep
+/// it turning.
+const FACE_DEAD: f32 = 0.985;
+/// Turned further than this at once (the cosine, 120 degrees), it does not
+/// wheel: it takes the new facing and its members are matched to it again
+/// (`rerank`), so a line's back rank becomes its front instead of the
+/// whole line swinging round.
+const FACE_FLIP: f32 = -0.5;
+
 /// Cells from its point within which a squad takes a drag's facing on the
 /// way in (`squad_turn`): half its formation's width, so a line's ends
 /// have about as far to swing as it has left to walk, but at least
@@ -513,6 +535,11 @@ pub struct Squad {
     /// across the facing, so it walked into rock and knotted on its anchor.
     #[serde(default)]
     pub end_face: Option<(f32, f32)>,
+    /// The way its places were turned when steering began, while
+    /// `Rules::steer_face` is `STEER_FACE_WALK`: given back once it is let
+    /// go (`Game::steer_face_turn`). None otherwise.
+    #[serde(default)]
+    pub steer_was: Option<(f32, f32)>,
     /// A line's frontage: how many abreast, and the most soldiers it was
     /// set for (0, 0: `line_per` of the count). Set when the line is picked
     /// or sent, kept as soldiers die so the rear ranks step up and the last
@@ -674,6 +701,7 @@ impl Default for Squad {
             blob_face: (1.0, 0.0),
             deploy: false,
             end_face: None,
+            steer_was: None,
             frontage: (0, 0),
             squeeze: 0.0,
             fire: None,
@@ -1511,6 +1539,70 @@ impl<W: World> Game<W> {
         self.ranked[q] as usize != n || sq.rank_shape != (sq.formation, sq.spread, self.columns[q].on) || turned
     }
 
+    /// **Which way a steered formation faces** (`Rules::steer_face`; owner
+    /// 2026-12-03 22:05Z: "I would like to test out all three of your
+    /// options to compare"). Steered, a blob, a line or a column turns its
+    /// places toward where its guns face (aim) or the way it is steered
+    /// (walk), wheeling round at `FACE_TURN` once it is `FACE_DEAD` off,
+    /// its members keeping their places in it (`rank_face` turns with it,
+    /// so `rerank` does not match them again as it wheels); further round
+    /// than `FACE_FLIP` it takes the facing at once and is matched again.
+    /// Walk gives the facing it had back once it is let go. Fixed (the
+    /// rule from 2026-11-28 17:07Z) does nothing: only a drag or a send
+    /// turns it. A ring never turns.
+    ///
+    /// The cursor once turned a line at once (till 2026-11-23), and the
+    /// squad reshuffled as the mouse moved: matched again every 20 degrees,
+    /// members traded places across the line. Wheeling keeps each in its
+    /// file.
+    pub(super) fn steer_face_turn(&mut self, q: usize, dt: f32) {
+        let mode = self.rules.steer_face;
+        let sq = self.squads[q];
+        let steering = sq.steer != (0.0, 0.0);
+        if !steering {
+            // Let go, walk mode: the facing it had before.
+            if let Some(f) = sq.steer_was {
+                self.squads[q].steer_was = None;
+                if mode == STEER_FACE_WALK && sq.formation.turns() {
+                    self.squads[q].form_face = f;
+                    self.squads[q].blob_face = f;
+                }
+            }
+            return;
+        }
+        if !sq.formation.turns() || mode == STEER_FACE_FIXED {
+            return;
+        }
+        let want = if mode == STEER_FACE_WALK { unit(sq.steer) } else { unit(sq.face) };
+        let Some(want) = want else { return };
+        let now = sq.shape_face();
+        if mode == STEER_FACE_WALK && sq.steer_was.is_none() {
+            self.squads[q].steer_was = Some(now);
+        }
+        let dot = now.0 * want.0 + now.1 * want.1;
+        // A blob's rows look alike every 60 degrees, so it takes the new
+        // facing and is matched to it again (`rerank`, nearest first: each
+        // member moves less than a gap) rather than wheeling, which walks
+        // its outer members round its rim.
+        let to = if dot < FACE_FLIP || (sq.formation == Formation::Blob && dot < FACE_DEAD) {
+            want
+        } else if dot < FACE_DEAD {
+            let cross = now.0 * want.1 - now.1 * want.0;
+            let off = cross.atan2(dot);
+            let turn = off.signum() * off.abs().min(FACE_TURN.to_radians() * dt);
+            let (c, s) = (turn.cos(), turn.sin());
+            let rot = |v: (f32, f32)| (v.0 * c - v.1 * s, v.0 * s + v.1 * c);
+            // Its members keep their places as it wheels.
+            let r = self.squads[q].rank_face;
+            self.squads[q].rank_face = rot(r);
+            rot(now)
+        } else {
+            return;
+        };
+        self.squads[q].form_face = to;
+        self.squads[q].blob_face = to;
+    }
+
     /// Where squad `q` stops when it is let go (WASD released, or another
     /// squad taken): round its anchor, where its formation already stands
     /// (`steer`), so nobody turns round. Round its middle, as before, the
@@ -1759,6 +1851,7 @@ impl<W: World> Game<W> {
             let Some(mid) = self.middle(q) else { continue };
             let steering = sq.steer != (0.0, 0.0);
             if !steering && sq.dest.is_none() {
+                self.steer_face_turn(q, dt);
                 self.squads[q].anchor = None;
                 self.squads[q].vel = (0.0, 0.0);
                 self.squads[q].map = None;
@@ -1824,6 +1917,10 @@ impl<W: World> Game<W> {
             // Steered back the way it came in a column: the column turns
             // about, its tail its head (`column_about`).
             let at = if steering { self.column_about(q, at, sq.steer).unwrap_or(at) } else { at };
+            // Steered, its places turn where it aims or walks
+            // (`Rules::steer_face`).
+            self.steer_face_turn(q, dt);
+            let sq = self.squads[q];
             // Waits for the squad once it is the lead ahead of its middle,
             // but never to come back toward it: a squad pressed against
             // rock and steered away goes (before the bug sweep, 2026-11-14,
@@ -2465,6 +2562,8 @@ impl<W: World> Game<W> {
         // size now (`Squad::frontage`).
         self.squads[q].end_face = None;
         self.squads[q].deploy = false;
+        // Sent, it faces the way it goes: no steered facing to give back.
+        self.squads[q].steer_was = None;
         self.set_frontage(q, true);
         if let (Order::Move(x, y) | Order::Fight(x, y) | Order::Guard(x, y), Some(m)) = (o, self.middle(q)) {
             if (x - m.0).hypot(y - m.1) > 2.0 * self.s() {

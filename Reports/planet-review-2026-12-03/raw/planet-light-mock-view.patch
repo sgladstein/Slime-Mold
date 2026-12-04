@@ -1,0 +1,166 @@
+--- src/world/view.wgsl	2026-12-03 22:17:06.560663240 +0000
++++ /tmp/claude-0/pg/mock/mock.wgsl	2026-12-03 22:54:46.786224099 +0000
+@@ -4121,6 +4121,81 @@
+     return s;
+ }
+ 
++
++// ==== MOCK-UP (planet review 2026-12-03): per-planet sun, long rock
++// shadows, damp/dry ground from the moisture field, caves lit by their
++// own light. Not for main.
++fn mk_sun(fl: u32) -> vec3<f32> {
++    if (fl == 0u) { return vec3<f32>(1.140, 1.028, 0.804); }
++    if (fl == 1u) { return vec3<f32>(1.308, 1.028, 0.692); }
++    if (fl == 2u) { return vec3<f32>(0.972, 1.070, 0.916); }
++    if (fl == 3u) { return vec3<f32>(1.280, 1.000, 0.720); }
++    if (fl == 4u) { return vec3<f32>(0.944, 1.140, 0.804); }
++    if (fl == 5u) { return vec3<f32>(1.000, 1.056, 1.168); }
++    if (fl == 6u) { return vec3<f32>(1.000, 1.000, 1.000); }
++    return vec3<f32>(1.224, 0.860, 1.084);
++}
++fn mk_sky(fl: u32) -> vec3<f32> {
++    if (fl == 0u) { return vec3<f32>(0.580, 0.748, 1.140); }
++    if (fl == 1u) { return vec3<f32>(0.790, 0.608, 0.930); }
++    if (fl == 2u) { return vec3<f32>(0.692, 0.888, 0.888); }
++    if (fl == 3u) { return vec3<f32>(0.468, 0.664, 1.210); }
++    if (fl == 4u) { return vec3<f32>(0.524, 0.860, 0.720); }
++    if (fl == 5u) { return vec3<f32>(0.580, 0.720, 1.252); }
++    if (fl == 6u) { return vec3<f32>(1.000, 1.000, 1.000); }
++    return vec3<f32>(0.468, 0.440, 1.140);
++}
++// How low the sun stands: the height a shadow ray gains a cell (lower is a
++// longer shadow).
++fn mk_rise(fl: u32) -> f32 {
++    if (fl == 1u) { return 0.12; }
++    if (fl == 3u) { return 0.16; }
++    if (fl == 7u) { return 0.16; }
++    if (fl == 2u || fl == 4u) { return 0.35; }
++    return 0.22;
++}
++fn mk_moist(x: f32, y: f32) -> f32 {
++    let fx = x - 0.5; let fy = y - 0.5;
++    let ix = i32(floor(fx)); let iy = i32(floor(fy));
++    let tx = fx - floor(fx); let ty = fy - floor(fy);
++    let a = mix(plant_moist(ix, iy), plant_moist(ix + 1, iy), tx);
++    let b = mix(plant_moist(ix, iy + 1), plant_moist(ix + 1, iy + 1), tx);
++    return mix(a, b, ty);
++}
++// A long shadow: does anything along the ray toward the light stand above
++// it (rock, walls, thick slime, crystals)? Soft by how far above.
++fn mk_long_shadow(x: f32, y: f32, h: f32) -> f32 {
++    let ld = normalize(LIGHT.xy);
++    let rise = mk_rise(P.flora);
++    var s = 0.0;
++    for (var i = 1; i <= 18; i++) {
++        let d = 0.8 * f32(i);
++        let th = cells_height_lin(x + ld.x * d, y + ld.y * d);
++        s = max(s, clamp((th - h - d * rise - 0.2) * 0.6, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
++    }
++    return s;
++}
++// The cave's light at (x, y): each crystal by its charge (a soft pool a few
++// radii wide), and the slime's own glow where its trail lies near.
++fn mk_cave_light(x: f32, y: f32) -> vec3<f32> {
++    var l = vec3<f32>(0.0);
++    for (var k = 0u; k < P.n_gems; k++) {
++        let g = gems[k];
++        let d = length(vec2<f32>(x, y) - g.xy);
++        let v = cell_share(k, cidx(i32(g.x), i32(g.y)));
++        let r = max(g.z, 1.0) * (2.5 + 2.0 * v);
++        l += vec3<f32>(0.35, 0.85, 1.0) * v * 0.85 * exp(-d * d / (r * r));
++    }
++    var tr = 0.0;
++    for (var i = 0; i < 6; i++) {
++        let a = f32(i) * 1.0472;
++        tr += trail_lin(x + 5.0 * cos(a), y + 5.0 * sin(a));
++    }
++    tr = tr / 6.0 + trail_lin(x, y);
++    l += vec3<f32>(1.0, 0.78, 0.45) * 0.9 * smoothstep(0.01, 0.25, tr);
++    return l;
++}
++
+ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
+     var m = mat_at(x, y);
+     under_body = m.body;
+@@ -4397,7 +4472,30 @@
+     }
+     // The crystal's cast shadow under the thin film's floor too: the floor
+     // is for the film's own far flank, and a shadow is not.
+-    var c = m.albedo * max(shade, thin_floor) * (1.0 - gem_shade) + vec3<f32>(255.0, 250.0, 236.0) * spec * (1.0 - gem_shade) + m.glow;
++    // MOCK: damp and dry ground from the moisture field, on bare land.
++    let mo = mk_moist(x, y);
++    let bare = gv * (1.0 - smoothstep(0.004, 0.05, th_here));
++    if (P.flora != 6u) {
++        let damp = smoothstep(0.05, 0.75, mo);
++        m.albedo = mix(m.albedo, m.albedo * mix(vec3<f32>(1.12, 1.08, 1.0), vec3<f32>(0.80, 0.86, 0.84), damp), bare);
++    }
++    // MOCK: the planet's sun and sky, and long shadows from tall things.
++    let ls = select(mk_long_shadow(x, y, h), 0.0, P.flora == 6u);
++    let lit_amt = clamp(max(shade, thin_floor), 0.0, 1.4) * (1.0 - 0.4 * ls) * (1.0 - gem_shade);
++    let sunk = clamp(lit_amt / 1.1, 0.0, 1.0);
++    let lw = vec3<f32>(0.299, 0.587, 0.114);
++    let sun_n = mk_sun(P.flora) / dot(mk_sun(P.flora), lw);
++    let sky_n = mk_sky(P.flora) / dot(mk_sky(P.flora), lw);
++    let grade = mix(sky_n * 0.85, sun_n, sunk);
++    let mk_base = m.albedo * lit_amt * grade + vec3<f32>(255.0, 250.0, 236.0) * spec * (1.0 - gem_shade) * (1.0 - 0.6 * ls);
++    var c = mk_base + m.glow;
++    if (P.flora == 6u) {
++        // Caves: only what gives light lights the cave.
++        let slime_self = smoothstep(0.004, 0.08, th_here);
++        let cl = mk_cave_light(x, y);
++        let amb = vec3<f32>(0.20, 0.22, 0.30);
++        c = mix(mk_base * (amb + cl), mk_base * (0.75 + 0.25 * cl), slime_self) + m.glow;
++    }
+     // The fire's body, at this pixel (`flame_body` of the B-spline heat):
+     // worked out in `prep` per fine cell it stair-stepped at the owner's
+     // zoom 24 (11-14 20:21Z). The heat comes with the plants' own reads.
+@@ -5213,11 +5311,25 @@
+ // `shaded`, the terrain's fields cost the 1070 0.15-0.18 ms at zoom 6 and
+ // 24 on the fork (registers; 2011eb65, Reports/view-cost-2026-11-15).
+ fn terrain_over(c0: vec3<f32>, x: f32, y: f32) -> vec3<f32> {
++    // MOCK: a long shadow by the planet's sun height, on every pixel.
++    var c = c0;
++    if (P.flora != 6u) {
++        let ldm = normalize(LIGHT.xy);
++        var ss = 0.0;
++        let rise = mk_rise(P.flora);
++        for (var i = 1; i <= 22; i++) {
++            let d = 0.6 * f32(i);
++            let qq = terrain(x + ldm.x * d, y + ldm.y * d);
++            ss = max(ss, smoothstep(TER_ISO - 0.2, TER_ISO + 0.2, qq.s) * clamp((qq.h - d * rise) / 1.2, 0.0, 1.0));
++        }
++        let lw = vec3<f32>(0.299, 0.587, 0.114);
++        let sky_n = mk_sky(P.flora) / dot(mk_sky(P.flora), lw);
++        c *= mix(vec3<f32>(1.0), sky_n * 0.5, ss);
++    }
+     let ta = terrain_at(x, y);
+-    if (!ta.near) { return c0; }
++    if (!ta.near) { return c; }
+     let l = normalize(LIGHT);
+     let cov = ta.cov;
+-    var c = c0;
+     if (cov < 1.0) {
+         // The shadow on the ground: the terrain a short way toward the
+         // light, as far as its height casts; soft over about a cell.
+@@ -5236,7 +5348,9 @@
+     if (cov <= 0.0) { return c; }
+     // The top: flat, beveled down to the edge within TER_BEVEL, the bevel
+     // a little steeper the taller the terrain.
+-    return mix(c, terrain_top(ta), cov);
++    var top = terrain_top(ta);
++    if (P.flora == 6u) { top *= vec3<f32>(0.16, 0.17, 0.22) + 0.7 * mk_cave_light(x, y); }
++    return mix(c, top, cov);
+ }
+ 
+ // An absorbed walker (the engine's `ABSORB_BIT`, 11-14; art director:
+@@ -5945,7 +6059,9 @@
+             let n = atomicExchange(&specks[y * P.stride + x], 0u);
+             if (ta.cov >= 1.0) {
+                 speck_gem = 1.0;
+-                c = door_over(terrain_top(ta), fx, fy, false);
++                var mtop = terrain_top(ta);
++                if (P.flora == 6u) { mtop *= vec3<f32>(0.16, 0.17, 0.22) + 0.7 * mk_cave_light(fx, fy); }
++                c = door_over(mtop, fx, fy, false);
+                 // The specks' light needs the body count only where a
+                 // walker is.
+                 under_body = 0.0;

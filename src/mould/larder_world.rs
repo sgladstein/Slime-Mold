@@ -104,7 +104,7 @@ pub use raising::*;
 pub use rules::*;
 pub use world::*;
 pub use shapes::shape_keys;
-pub use squads::{line_per, nearest_step, Formation, LeadRules, Squad, GROUP_LEAST, LAY_GAP, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE};
+pub use squads::{line_per, nearest_step, Formation, LeadRules, Squad, GROUP_LEAST, LAY_GAP, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE, STEER_FACE_AIM, STEER_FACE_FIXED, STEER_FACE_WALK};
 pub use cover::HealRules;
 pub use shields::{Shield, ShieldRules};
 pub use gear::{DEVICE_DECK, DEVICE_DECKS};
@@ -188,6 +188,10 @@ fn whole_pace() -> f32 {
 }
 
 /// A switch on by default that a record from before it lacks.
+fn steer_face_aim() -> u8 {
+    STEER_FACE_AIM
+}
+
 fn yes() -> bool {
     true
 }

@@ -38,6 +38,7 @@ code:
   - Game::rank_squad
   - Game::rim_spots
   - Game::squeeze_turn
+  - Game::steer_face_turn
   - Game::steer_point
   - MAP_NEAR
   - Rules::fireway
@@ -47,6 +48,7 @@ code:
   - Rules::squads
   - Rules::squeeze
   - Rules::steer
+  - Rules::steer_face
   - SPREADS
   - squad::UNITS_MAX
 ---
@@ -291,6 +293,20 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   `FORM_NEAR`, `FORM_FAR`) and nine in ten of its places there are open
   ground; it leaves a column or a squeeze and walks the rest in its full
   shape (`Squad::deploy`), instead of turning once it stood.
+  Formation review (owner 2026-12-03 22:05Z, "I would like to test out
+  all three of your options to compare"): which way a line or a blob
+  faces while WASD steers it is the Experiments row Steered formation
+  faces (`Rules::steer_face`): *aim* (default) turns it to the cursor
+  (the window sends `Cmd::Face` once the cursor has moved about 5 degrees
+  round the squad, and a line wheels at most 240 degrees a second,
+  `Game::steer_face_turn`), *walk* faces the way it is steered and takes
+  its old facing back on letting go, *fixed* keeps the facing it had
+  (the old way). Before, a steered line kept the facing of its last send
+  however it was steered. Owner's card 22:06Z, "Add keys, keep the drag":
+  a tap of C goes blob, line, ring (Shift + C back), and C held with the
+  wheel spreads the squad out or closes it in, 15% a notch from tight to
+  5x (`squadmode::SHAPE`, `App::shape_wheel`; film steps `keyc`,
+  `cwheelN`, `aim@DEG`). On the Formation page C is still Line.
 - **No lookouts** (owner 2026-11-21 05:04Z: "remove the feature that some
   soldiers guard while harvesting"). From 2026-11-14 to 11-21 a squad
   draining or building with slime near posted a share of itself as lookouts
