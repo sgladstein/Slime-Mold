@@ -315,6 +315,15 @@ impl Map {
         self.ground[y * self.w + x]
     }
 
+    /// Whether fine cell (`fx`, `fy`) of a world at `scale` is a scarp's
+    /// face: the map cell at its centre, as `ground_fine` reads its rock.
+    pub fn face_fine(&self, scale: usize, fx: usize, fy: usize) -> bool {
+        let k = MAP_SCALE / scale as f32;
+        let x = (((fx as f32 + 0.5) * k) as usize).min(self.w - 1);
+        let y = (((fy as f32 + 0.5) * k) as usize).min(self.h - 1);
+        self.scarp.get(y * self.w + x).is_some_and(|&v| v & SCARP_FACE != 0)
+    }
+
     /// The land's height under fine cell (`fx`, `fy`) of a world at
     /// `scale`, in `look::ELEV_FULL`'s units (65535 for 64 fine cells): the
     /// map's height bilinear at the fine cell's centre, in fine cells. 0

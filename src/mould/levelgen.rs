@@ -44,6 +44,8 @@ const DEEP: u8 = G_DEEP;
 /// How near a river's water may run to a nest, in map cells from the nest:
 /// outside its bowl (up to 192 out) with room for the road round it.
 pub const RIVER_OFF: f32 = 220.0;
+/// How far past its water a river cuts through rock, map cells (12-05).
+const RIVER_GORGE: f32 = 4.0;
 
 /// How near a river's fords and bridge may sit to a nest, where the river
 /// has room (map cells from the nest).
@@ -1329,12 +1331,12 @@ const STREAM_SCARPS: u64 = 7;
 /// low and wet all over, and a cave's rock is its walls already.
 fn beds_of(b: Biome) -> &'static [(f32, f32)] {
     match b {
-        Biome::Meadow => &[(0.55, 8.0)],
-        Biome::Barrens => &[(0.4, 16.0), (0.75, 16.0)],
-        Biome::Valley => &[(0.55, 12.0)],
-        Biome::Jungle => &[(0.5, 10.0)],
-        Biome::Highlands => &[(0.35, 16.0), (0.7, 16.0)],
-        Biome::Core => &[(0.35, 18.0), (0.7, 18.0)],
+        Biome::Meadow => &[(0.55, 10.0)],
+        Biome::Barrens => &[(0.5, 20.0)],
+        Biome::Valley => &[(0.55, 14.0)],
+        Biome::Jungle => &[(0.5, 12.0)],
+        Biome::Highlands => &[(0.5, 22.0)],
+        Biome::Core => &[(0.5, 22.0)],
         Biome::Fen | Biome::Caves => &[],
     }
 }
@@ -1353,7 +1355,7 @@ const SCARP_SHEER: f32 = 1.4;
 /// About the share of the land where the bed is hard, and that noise's
 /// size.
 const SCARP_HARD: f32 = 0.6;
-const SCARP_HARD_SIZE: f32 = 260.0;
+const SCARP_HARD_SIZE: f32 = 400.0;
 /// How far a rim juts and bends back, in the land's height at a slope of
 /// 1 (so cells across), and that noise's size.
 const SCARP_RIM: f32 = 14.0;
@@ -1361,6 +1363,13 @@ const SCARP_RIM_SIZE: f32 = 26.0;
 /// How deep the streams cut the bed, a share of their flow's `0.38` power
 /// (fine cells gathered).
 const SCARP_CUT: f32 = 0.4;
+/// The shortest face that stands, map cells across its ends (the
+/// diagonal of its box), and how close out from a longer face another may
+/// stand, and the share of it that may lie that close
+/// (`scarps`, 12-05).
+const SCARP_MIN_LEN: f32 = 72.0;
+const SCARP_GAP: f32 = 48.0;
+const SCARP_NEAR: f32 = 0.3;
 /// A ramp's steepest, where one is opened (by a road, water, or where
 /// faces would cut ground off).
 const RAMP_SLOPE: f32 = 0.4;
@@ -1489,6 +1498,9 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
     let mut valley: Vec<f32> = gathered.iter().map(|&a| ease(((1.0 + a).ln() - 3001f32.ln()) / (20001f32.ln() - 3001f32.ln()))).collect();
     blur(&mut valley, gw, gh, 1);
     let rim: Vec<f32> = slope.iter().map(|&s| s.clamp(0.05, 0.6) * SCARP_RIM).collect();
+    // The land smoothed over a few grid cells, which `gentle`'s step rides.
+    let mut smooth = zg.clone();
+    blur(&mut smooth, gw, gh, 2);
     // The step's spread over the land's height: the bed hard or soft,
     // and wider down a big valley.
     let soft: Vec<f32> = (0..cells)
@@ -1583,7 +1595,22 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
             }
         }
     }
-    let step_at = |ramp: &[f32], dl: &[Vec<f32>], hold: &[Vec<f32>], x: usize, y: usize| -> f32 {
+    // The bed's step over the land smoothed (`smooth`), spread so it climbs
+    // no steeper than `RAMP_SLOPE` over its own slope: where a face is let
+    // go (`thin`), the step is this one. A ramp (`ramp`) opened over a face
+    // left slivers of it: its step rides the land itself, which steps at
+    // every terrace bank (`relief`) and every stream's cut, and the blend
+    // of the cut in and out across the ramp's edge was as steep as a face
+    // where a big stream ran (a cut of 30 map cells eased out over 20).
+    let gentle = |x: usize, y: usize, b: usize| {
+        let at = |x: usize, y: usize| sample(x, y)(&smooth);
+        let u = at(x, y) - sample(x, y)(&bed[b]);
+        let (xa, xb, ya, yb) = (x.saturating_sub(2), (x + 2).min(w - 1), y.saturating_sub(2), (y + 2).min(h - 1));
+        let (gx, gy) = ((at(xb, y) - at(xa, y)) / (xb - xa).max(1) as f32, (at(x, yb) - at(x, ya)) / (yb - ya).max(1) as f32);
+        let d = (1.5 * beds[b].1 * (1.3 * len(gx, gy) + 0.05) / RAMP_SLOPE).max(SCARP_SOFT);
+        ease(u / d + 0.5)
+    };
+    let step_at = |ramp: &[f32], dl: &[Vec<f32>], hold: &[Vec<f32>], soft: &[f32], x: usize, y: usize| -> f32 {
         let (fx, fy) = (x as f32, y as f32);
         // Where a ramp is open, a disc eases back over three times as far:
         // over `PAD_EASE` a crystal's level pad by a ramp stepped the land
@@ -1614,20 +1641,25 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
         (0..beds.len())
             .map(|b| {
                 let s = bare(ramp, dl, x, y, b);
+                let o = sample(x, y)(soft);
+                let s = if o > 0.0 { s + (gentle(x, y, b) - s) * o } else { s };
                 let s = if top > 0.0 { s + (to[b] / sum - s) * top } else { s };
                 beds[b].1 * s
             })
             .sum()
     };
     let mut step = vec![0f32; w * h];
-    let lay_step = |step: &mut [f32], ramp: &[f32], dl: &[Vec<f32>], hold: &[Vec<f32>], x0: usize, x1: usize, y0: usize, y1: usize| {
+    let lay_step = |step: &mut [f32], ramp: &[f32], dl: &[Vec<f32>], hold: &[Vec<f32>], soft: &[f32], x0: usize, x1: usize, y0: usize, y1: usize| {
         for y in y0..y1 {
             for x in x0..x1 {
-                step[y * w + x] = step_at(ramp, dl, hold, x, y);
+                step[y * w + x] = step_at(ramp, dl, hold, soft, x, y);
             }
         }
     };
-    lay_step(&mut step, &ramp, &dl, &hold, 0, w, 0, h);
+    // Where faces are let go (`thin`): 1 lays `gentle`'s step, a grid
+    // cell.
+    let mut soften = vec![0f32; cells];
+    lay_step(&mut step, &ramp, &dl, &hold, &soften, 0, w, 0, h);
     // The faces: open ground where the land with its step climbs steeper
     // than `SCARP_SHEER` and the step itself most of that, its specks
     // and single-cell threads taken off (an erosion, then a dilation of
@@ -1660,6 +1692,120 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
         }
     };
     lay_face(&mut face, &step, 0, w, 0, h);
+
+    // **Fewer, longer, apart** (the owner, 12-05 06:19Z: "The cliffs have
+    // made things worse. There are too many, spots with tiny cliff faces,
+    // or cliff faces too close together that is not fun and doesn't look
+    // good."). The first cut's faces, seeds 1-4: up to 376 a planet, 70-90%
+    // of them under 40 map cells across, nearly all within 40 of another
+    // (two beds stacked their steps; every bend of the rim and every pad's
+    // edge left a sliver). So a face shorter than `SCARP_MIN_LEN` across,
+    // or one with more than `SCARP_NEAR` of it straight out from a longer
+    // face within `SCARP_GAP` (two steps stacked, a gully's two sides), is
+    // let go: the step there is `gentle`'s, a slope, easing back to the
+    // bed's own over 40 map cells, and never within 8 of a face that
+    // stands. Longest first, so of two stacked faces the longer stands. A
+    // piece of a long face past a ramp lies along it, not out from it, and
+    // stands too. It only lowers faces, so it never shuts ground off.
+    let thin = |soft: &mut [f32], step: &mut [f32], face: &mut [bool], ramp: &[f32], dl: &[Vec<f32>], last: bool| -> usize {
+        let mut part = vec![u32::MAX; w * h];
+        let mut parts: Vec<Vec<usize>> = Vec::new();
+        for s in 0..w * h {
+            if !face[s] || part[s] != u32::MAX {
+                continue;
+            }
+            let id = parts.len() as u32;
+            part[s] = id;
+            let mut cells = vec![s];
+            let mut j = 0;
+            while j < cells.len() {
+                let (x, y) = (cells[j] % w, cells[j] / w);
+                j += 1;
+                for ny in y.saturating_sub(1)..(y + 2).min(h) {
+                    for nx in x.saturating_sub(1)..(x + 2).min(w) {
+                        let n = ny * w + nx;
+                        if face[n] && part[n] == u32::MAX {
+                            part[n] = id;
+                            cells.push(n);
+                        }
+                    }
+                }
+            }
+            parts.push(cells);
+        }
+        let bounds = |p: &[usize]| p.iter().fold((w, 0, h, 0), |(x0, x1, y0, y1), &i| (x0.min(i % w), x1.max(i % w), y0.min(i / w), y1.max(i / w)));
+        let on_grid = |i: usize| (i / w / g) * gw + (i % w) / g;
+        let mut order: Vec<usize> = (0..parts.len()).collect();
+        order.sort_by(|&a, &b| parts[b].len().cmp(&parts[a].len()).then(a.cmp(&b)));
+        // The grid cells straight out from a standing face, either side.
+        let mut band = vec![false; cells];
+        let (mut gone, mut kept) = (vec![false; cells], vec![false; cells]);
+        let mut boxes: Vec<(usize, usize, usize, usize)> = Vec::new();
+        for &j in &order {
+            let p = &parts[j];
+            let (x0, x1, y0, y1) = bounds(p);
+            let across = len((x1 - x0) as f32, (y1 - y0) as f32);
+            let near = p.iter().filter(|&&i| band[on_grid(i)]).count();
+            if across < SCARP_MIN_LEN || near as f32 > SCARP_NEAR * p.len() as f32 {
+                for &i in p {
+                    gone[on_grid(i)] = true;
+                    if last {
+                        face[i] = false;
+                    }
+                }
+                boxes.push((x0, x1, y0, y1));
+                continue;
+            }
+            for &i in p.iter() {
+                kept[on_grid(i)] = true;
+            }
+            for &i in p.iter().step_by(2) {
+                let (x, y) = (i % w, i / w);
+                let (xa, xb, ya, yb) = (x.saturating_sub(1), (x + 1).min(w - 1), y.saturating_sub(1), (y + 1).min(h - 1));
+                let (gx, gy) = (step[y * w + xb] - step[y * w + xa], step[yb * w + x] - step[ya * w + x]);
+                let l = len(gx, gy);
+                if l <= 0.0 {
+                    continue;
+                }
+                for sgn in [-1.0f32, 1.0] {
+                    let mut t = 2.0;
+                    while t <= SCARP_GAP {
+                        let (px, py) = (x as f32 + 0.5 + sgn * gx / l * t, y as f32 + 0.5 + sgn * gy / l * t);
+                        if px >= 0.0 && py >= 0.0 && px < w as f32 && py < h as f32 {
+                            band[(py as usize / g) * gw + px as usize / g] = true;
+                        }
+                        t += 2.0;
+                    }
+                }
+            }
+        }
+        if boxes.is_empty() || last {
+            return boxes.len();
+        }
+        let (dg, dk) = (distance(gw, gh, |c| gone[c]), distance(gw, gh, |c| kept[c]));
+        for c in 0..cells {
+            let o = (1.0 - ease((dg[c] * k - 12.0) / 40.0)) * ease((dk[c] * k - 8.0) / 24.0);
+            soft[c] = soft[c].max(o);
+        }
+        // Laid again over each, out past the ease (the whole map once
+        // where the boxes would cover more).
+        let m = 56 + 2 * g;
+        let grown: Vec<(usize, usize, usize, usize)> = boxes.iter().map(|&(x0, x1, y0, y1)| (x0.saturating_sub(m), (x1 + m + 1).min(w), y0.saturating_sub(m), (y1 + m + 1).min(h))).collect();
+        let area: usize = grown.iter().map(|&(x0, x1, y0, y1)| (x1 - x0) * (y1 - y0)).sum();
+        let grown = if area * 2 > w * h { vec![(0, w, 0, h)] } else { grown };
+        for &(x0, x1, y0, y1) in &grown {
+            lay_step(step, ramp, dl, &hold, soft, x0, x1, y0, y1);
+        }
+        for &(x0, x1, y0, y1) in &grown {
+            lay_face(face, step, x0, x1, y0, y1);
+        }
+        boxes.len()
+    };
+    for _ in 0..4 {
+        if thin(&mut soften, &mut step, &mut face, &ramp, &dl, false) == 0 {
+            break;
+        }
+    }
 
     // Nothing cut off: ground the squad could walk to from the landing
     // before the faces, it still can. Where faces close a plateau (or the
@@ -1793,7 +1939,7 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
         for &at in &ats {
             let (x0, x1) = (((at.0 - 64.0 - k).max(0.0) as usize).min(w), ((at.0 + 64.0 + k) as usize).min(w));
             let (y0, y1) = (((at.1 - 64.0 - k).max(0.0) as usize).min(h), ((at.1 + 64.0 + k) as usize).min(h));
-            lay_step(&mut step, &ramp, &dl, &hold, x0, x1, y0, y1);
+            lay_step(&mut step, &ramp, &dl, &hold, &soften, x0, x1, y0, y1);
             lay_face(&mut face, &step, x0.saturating_sub(1), (x1 + 1).min(w), y0.saturating_sub(1), (y1 + 1).min(h));
         }
     }
@@ -1883,8 +2029,15 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
             for &at in &ats {
                 let (x0, x1) = (((at.0 - 64.0 - k).max(0.0) as usize).min(w), ((at.0 + 64.0 + k) as usize).min(w));
                 let (y0, y1) = (((at.1 - 64.0 - k).max(0.0) as usize).min(h), ((at.1 + 64.0 + k) as usize).min(h));
-                lay_step(&mut step, &ramp, &dl, &hold, x0, x1, y0, y1);
+                lay_step(&mut step, &ramp, &dl, &hold, &soften, x0, x1, y0, y1);
                 lay_face(&mut face, &step, x0.saturating_sub(1), (x1 + 1).min(w), y0.saturating_sub(1), (y1 + 1).min(h));
+            }
+        }
+        // The ramps opened above leave pieces of the faces they cut: thinned
+        // again (it only opens ground, so nothing is cut off by it).
+        for _ in 0..2 {
+            if thin(&mut soften, &mut step, &mut face, &ramp, &dl, false) == 0 {
+                break;
             }
         }
         // Still cut off after the ramps: the faces along its old way go.
@@ -1931,6 +2084,11 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
             }
         }
     }
+    // What is left that `thin` could not lay as a slope (by a level
+    // disc, whose hold stays, or by a face that stands) and the pieces the
+    // last pass above left: the faces go, the step stays, steep ground a
+    // squad climbs.
+    thin(&mut soften, &mut step, &mut face, &ramp, &dl, true);
     let mut out = vec![0u16; w * h];
     for (i, o) in out.iter_mut().enumerate() {
         let mut v = ((step[i] / HEIGHT_FULL * 65535.0 + 0.5).floor() as u16).min(SCARP_FACE - 1);
@@ -3544,6 +3702,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
             }
             // Water: 0 none, 1 shallow, 2 deep.
             let mut water = 0u8;
+            let mut gorge = false;
             match rc.water {
                 Water::Dry => {}
                 Water::Pools => {
@@ -3569,6 +3728,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
                     let (sa, u) = (along(at) + warp_x.at(x, y) * 1.6, across(at));
                     for rv in &rivers {
                         let off = (sa - rv.s).abs() - rv.half * (0.9 + 0.2 * rough.at(x, y));
+                        gorge |= off < RIVER_GORGE;
                         // The bridge's deck is straight and runs 6 cells past
                         // the widest the banks reach. At first it was the
                         // river's own ragged outline (looks review,
@@ -3609,7 +3769,13 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
                     soil = 0;
                 }
             }
-            if ground[i] & G_ROCK == 0 {
+            // A river cuts its way through rock, out to `RIVER_GORGE` past
+            // its water: the ridges and fronts are laid first, and a river
+            // stopped at their rock and went on past it, a wall of rock
+            // across the water (the owner's play, 12-05 06:42Z: "there is
+            // a rock wall over a river that doesn't make sense"). Not in
+            // the caves, whose rock is everywhere.
+            if ground[i] & G_ROCK == 0 || (gorge && !caves && dn >= 100.0 && dl >= 170.0) {
                 ground[i] = match water {
                     0 => soil,
                     1 => G_WET,
@@ -5407,7 +5573,7 @@ mod tests {
     // all but the fen and the caves for the scarps' faces (2026-12-04,
     // `scarps`), and again for escarpments in the land's own height (the
     // same day, the owner's 19:11Z note).
-    const PINNED: [u64; 8] = [0xc16c5f5979e94492, 0xccf7aaaf349295f6, 0x1c9fde389d735874, 0xab34d5148202ed4a, 0x6e791432b9c011, 0x124cb456856ce55e, 0x3c164d4d8ae4ab08, 0x640fb895d3d4bdb2];
+    const PINNED: [u64; 8] = [0x6e047e3aebffeedd, 0x3a2fff5d3bf87833, 0x1c9fde389d735874, 0x8c346209a35f8b2c, 0x923605a064913726, 0x9b1cd58c839806bf, 0x3c164d4d8ae4ab08, 0xf7208a7347e9d26f];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -5465,7 +5631,7 @@ mod tests {
         let got: Vec<u64> = (1..=8).map(|d| print_height(&level(1, d))).collect();
         assert_eq!(got, PINNED_HEIGHT, "{got:#x?}");
     }
-    const PINNED_HEIGHT: [u64; 8] = [0xfd34cd2c319f0e05, 0x976e7f3bf6b3589, 0x8f1d0e7be64cafd1, 0x68d0618089ee4a26, 0x6e7b82002684a7c7, 0x52b259960cffd72d, 0x93d8e90aeb996fec, 0x193dfe3dc132d845];
+    const PINNED_HEIGHT: [u64; 8] = [0x50f506646c819ce3, 0x5ab111917e33d0f1, 0x8f1d0e7be64cafd1, 0x586c88d0fa53c30e, 0xac2d88c17bfd1f22, 0xad57087c3c087744, 0x93d8e90aeb996fec, 0x5d0efd6cc3cbfd1d];
 
     fn print_crag(m: &Map) -> u64 {
         let mut h = 0xcbf2_9ce4_8422_2325u64;
@@ -5483,8 +5649,12 @@ mod tests {
     /// plateaus behind sheer faces, each face is rock with the land a step
     /// higher behind it than before it, and the planet still passes every
     /// check (every crystal and nest reached, the nests' ways in kept).
+    /// Since the owner's 12-05 06:19Z note ("too many, spots with tiny
+    /// cliff faces, or cliff faces too close together"), a planet may have
+    /// none, and every face stands `SCARP_MIN_LEN` across or more.
     #[test]
     fn plateaus_stand_behind_sheer_faces_and_cut_nothing_off() {
+        let mut with = 0;
         for d in 1..=8 {
             let p = planet(1, d);
             let m = level(1, d);
@@ -5497,7 +5667,33 @@ mod tests {
             assert_eq!(m.scarp.len(), m.w * m.h, "planet {d}");
             let face = |i: usize| m.scarp[i] & SCARP_FACE != 0;
             let faces: Vec<usize> = (0..m.scarp.len()).filter(|&i| face(i)).collect();
-            assert!(!faces.is_empty(), "planet {d}: no faces");
+            if faces.is_empty() {
+                continue;
+            }
+            with += 1;
+            // Each face (its cells touching, corners too) long.
+            let mut seen = vec![false; m.w * m.h];
+            for &s0 in &faces {
+                if seen[s0] {
+                    continue;
+                }
+                seen[s0] = true;
+                let (mut stack, mut b) = (vec![s0], (m.w, 0, m.h, 0));
+                while let Some(c) = stack.pop() {
+                    let (x, y) = (c % m.w, c / m.w);
+                    b = (b.0.min(x), b.1.max(x), b.2.min(y), b.3.max(y));
+                    for ny in y.saturating_sub(1)..(y + 2).min(m.h) {
+                        for nx in x.saturating_sub(1)..(x + 2).min(m.w) {
+                            if face(ny * m.w + nx) && !seen[ny * m.w + nx] {
+                                seen[ny * m.w + nx] = true;
+                                stack.push(ny * m.w + nx);
+                            }
+                        }
+                    }
+                }
+                let across = len((b.1 - b.0) as f32, (b.3 - b.2) as f32);
+                assert!(across >= SCARP_MIN_LEN, "planet {d}: a face {across} across at {:?}", (b.0, b.2));
+            }
             assert!(faces.iter().all(|&i| m.ground[i] & G_ROCK != 0), "planet {d}: a face that isn't rock");
             // Across each face, the land either side of it (8 cells out
             // along the row and the column) differs by most of a step.
@@ -5515,6 +5711,7 @@ mod tests {
             assert!(tall * 10 > faces.len() * 7, "planet {d}: {tall} of {} face cells stand at a step", faces.len());
             assert!(check(&p, &m).is_empty(), "planet {d}: {:?}", check(&p, &m));
         }
+        assert!(with >= 4, "faces on {with} planets");
     }
 
     /// Which attempt each of the 32 planets passes `check` on, and its share
@@ -5551,7 +5748,7 @@ mod tests {
         assert_eq!(got, PINNED_CRAG, "{got:#x?}");
     }
 
-    const PINNED_CRAG: [u64; 8] = [0xc26f10f4a3a73ad7, 0x5737ee38d7130a17, 0x8afb9796be2ac2d4, 0xeb51e905c9ae60da, 0xa04e556792242969, 0xad1bd3e8bbe03ba7, 0xfaf61afff058edd4, 0x5044ae361b6bc2e9];
+    const PINNED_CRAG: [u64; 8] = [0xa87f51f11237dc2d, 0x936f291a6d3a8dd, 0x8afb9796be2ac2d4, 0x323278ea4a34a82, 0x542abd39e75dbb81, 0x4ac405215f27eac1, 0xfaf61afff058edd4, 0x7df6b0d3434e0027];
 
     /// What the crags are for (2026-12-04 16:03Z, "mostly uniform height
     /// and sharp faces on all sides"): on every planet rock has a rise
@@ -5665,7 +5862,7 @@ mod tests {
     // fen's and the cave's re-pinned for the scarps' faces (2026-12-04,
     // `scarps`), and again for escarpments in the land's own height (the
     // same day).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0xbd564f6724e8d2ff), (2, 7, 0xfbcfd008be52c123), (3, 3, 0x2ad159d8fddbd968), (4, 2, 0x5108668b3ff82dc7), (7, 2, 0xb15d4a1bbd6c5f54), (8, 3, 0x6f79a85161991dc0)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0xe9f013c2d8f05ab1), (2, 7, 0x6a45156187a615e3), (3, 3, 0x2ad159d8fddbd968), (4, 2, 0x6137bb93a2aba3ae), (7, 2, 0xb15d4a1bbd6c5f54), (8, 3, 0x8bcf1b9bfeb1e5ca)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich

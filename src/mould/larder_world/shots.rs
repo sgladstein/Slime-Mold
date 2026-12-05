@@ -3,6 +3,36 @@
 
 use super::*;
 
+/// The world's cell under fine point `p`, if on it.
+fn cell_under<W: World>(world: &W, p: (f32, f32)) -> Option<usize> {
+    let (w, h) = world.size();
+    (p.0 >= 0.0 && p.1 >= 0.0 && (p.0 as usize) < w && (p.1 as usize) < h).then(|| p.1 as usize * w + p.0 as usize)
+}
+
+/// A line of fire's height at `p` (the land's, `World::elev`), where it
+/// starts; 0 on a level map.
+pub(super) fn fire_top<W: World>(world: &W, p: (f32, f32)) -> u16 {
+    cell_under(world, p).and_then(|i| world.elev().get(i).copied()).unwrap_or(0)
+}
+
+/// Whether a line of fire at height `top` goes on at `p`, and its height
+/// after: over open ground and water (`World::clear`), and down a scarp's
+/// face (`squad::falls`; the owner, 12-05 06:14Z: "Also you cannot shot
+/// down a cliff that doesn't play right"). Not over rock, a wall or the
+/// rim, nor up a face.
+pub(super) fn fire_step<W: World>(world: &W, p: (f32, f32), top: u16) -> Option<u16> {
+    if world.clear(p.0, p.1) {
+        return Some(fire_top(world, p));
+    }
+    squad::falls(world.faces(), world.elev(), cell_under(world, p)?, top)
+}
+
+/// Whether `p` is on a scarp's face: a bullet there is over it mid-flight,
+/// not against rock.
+pub(super) fn on_face<W: World>(world: &W, p: (f32, f32)) -> bool {
+    cell_under(world, p).is_some_and(|i| world.faces().get(i).copied().unwrap_or(false))
+}
+
 impl<W: World> Game<W> {
     /// Whether a step has begun and not finished.
     pub fn in_flight(&self) -> bool {
@@ -60,11 +90,17 @@ impl<W: World> Game<W> {
             let len = (leg * b.speed).min(b.left);
             let mut to = (b.at.0 + b.dir.0 * len, b.at.1 + b.dir.1 * len);
             let n = len.ceil() as u32;
+            // Its height, for a scarp's face it goes down (`fire_step`):
+            // where it is, which over a face mid-flight is the face's.
+            let mut top = fire_top(&self.world, b.at);
             for j in 1..=n {
                 let t = (j as f32).min(len);
                 let p = (b.at.0 + b.dir.0 * t, b.at.1 + b.dir.1 * t);
                 // A turret's bullet flies on over a wall (`Bullet::over`).
-                if !self.world.clear(p.0, p.1) && !(b.over && wall_at(&self.world, p)) {
+                let on = if b.over && !self.world.clear(p.0, p.1) && wall_at(&self.world, p) { Some(top) } else { fire_step(&self.world, p, top) };
+                if let Some(e) = on {
+                    top = e;
+                } else {
                     to = p;
                     // Nothing left past the wall: the leg ends on it and
                     // the bullet with it (`landed`).
@@ -207,14 +243,14 @@ impl<W: World> Game<W> {
             b.flown += len;
             let on = b.left > 1e-3;
             if !on && b.by.is_some() {
-                if self.world.clear(l.to.0, l.to.1) {
+                if self.world.clear(l.to.0, l.to.1) || on_face(&self.world, l.to) {
                     self.missed_range += 1;
                 } else {
                     self.missed_wall += 1;
                 }
             }
             if !on && b.carry > 0 && b.expire {
-                out_casts.push(Release { at: l.to, dir: b.dir, by: b.by, turret: b.turret, cast: b.carry, wall: !self.world.clear(l.to.0, l.to.1) });
+                out_casts.push(Release { at: l.to, dir: b.dir, by: b.by, turret: b.turret, cast: b.carry, wall: !self.world.clear(l.to.0, l.to.1) && !on_face(&self.world, l.to) });
             }
             on
         });

@@ -4243,13 +4243,19 @@ fn shots(@builtin(global_invocation_id) gid: vec3<u32>) {
     }
     var hit = NONE;
     var m = 0u;
+    // Its height from its first cell, for a scarp's face it goes down
+    // (`falls`, `squad::face_ways`).
+    var top = 0u;
+    if (count > 0u) { top = ground[SQ.path[s.start]] >> 16u; }
     for (; m < count; m++) {
         let i = SQ.path[s.start + m];
         if (agar[i] == 0u) {
             // A turret's shell flies on over a wall (`squad::shots`).
             if (over && over_wall(i)) { continue; }
+            if (falls(i, top)) { top = ground[i] >> 16u; continue; }
             break;
         }
+        top = ground[i] >> 16u;
         if (stops(i) || (walks && enemy_occ(i) > 0u)) { hit = i; break; }
     }
     // A line that misses: a seeking shot with a catch looks beside it, up
@@ -4526,17 +4532,35 @@ fn smell(@builtin(local_invocation_index) li: u32) {
 // wall with thicker slime behind it fired at nothing in front.
 // With `over` (a turret, `OVER`) it looks over built walls (`over_wall`;
 // `squad::sees_over`).
+// And it looks down a scarp's face (`falls`, `squad::sees_from`).
 fn sees(cx: i32, cy: i32, tx: i32, ty: i32, over: bool) -> bool {
     let dx = tx - cx;
     let dy = ty - cy;
     let n = max(max(abs(dx), abs(dy)), 1);
+    var top = ground[u32(cy) * P.w + u32(cx)] >> 16u;
     for (var k = 1; k <= n; k++) {
         let x = cx + dx * k / n;
         let y = cy + dy * k / n;
         let i = u32(y) * P.w + u32(x);
-        if (agar[i] == 0u && !(over && over_wall(i))) { return false; }
+        if (agar[i] != 0u) { top = ground[i] >> 16u; continue; }
+        if (over && over_wall(i)) { continue; }
+        if (falls(i, top)) { top = ground[i] >> 16u; continue; }
+        return false;
     }
     return true;
+}
+
+// **Down a scarp's face** (`squad::falls`; the owner, 12-05 06:14Z: "Also
+// you cannot shot down a cliff that doesn't play right"): rock cell i is a
+// face a line at height `top` passes, standing no more than `FACE_EYE`
+// over it. On rock the ground word's high half holds the face's height,
+// or `NO_FACE` where the rock is not a face (mod.rs `world_data`); the
+// slime never reads the land's height on rock (`elev_or`).
+const FACE_EYE: u32 = 1024u;
+const NO_FACE: u32 = 0xFFFFu;
+fn falls(i: u32, top: u32) -> bool {
+    let e = ground[i] >> 16u;
+    return (ground[i] & ROCK) != 0u && e != NO_FACE && e <= top + FACE_EYE;
 }
 
 // A built wall standing (`squad::over_wall`): the `walls` pass clears

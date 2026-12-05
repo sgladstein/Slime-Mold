@@ -1040,6 +1040,8 @@ impl<W: World> Game<W> {
         let (dx, dy) = (b.0 - a.0, b.1 - a.1);
         let n = (dx.hypot(dy) * 2.0).ceil().max(1.0) as usize;
         let mut last = None;
+        // Down a scarp's face too (`shots::fire_step`, 12-05).
+        let mut top = super::shots::fire_top(&self.world, a);
         for k in 0..=n {
             let t = k as f32 / n as f32;
             let (x, y) = (a.0 + dx * t, a.1 + dy * t);
@@ -1049,8 +1051,9 @@ impl<W: World> Game<W> {
             let i = (y as usize * w + x as usize) as u32;
             if last != Some(i) {
                 last = Some(i);
-                if !self.world.clear((i as usize % w) as f32 + 0.5, (i as usize / w) as f32 + 0.5) {
-                    return false;
+                match super::shots::fire_step(&self.world, ((i as usize % w) as f32 + 0.5, (i as usize / w) as f32 + 0.5), top) {
+                    Some(e) => top = e,
+                    None => return false,
                 }
             }
         }

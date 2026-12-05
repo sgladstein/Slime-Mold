@@ -138,6 +138,52 @@ pub fn over_wall(wall: &[bool], agar: &[bool], i: usize) -> bool {
     !agar[i] && wall.get(i).copied().unwrap_or(false)
 }
 
+/// How far up from the cell before it a scarp's face cell may stand and a
+/// line still pass it (`falls`), `BigDish::elev`'s units: a fine cell, a
+/// soldier's eye over the lip. A face climbs about four fine cells a fine
+/// cell, so from its foot the first rise stops a line.
+pub const FACE_EYE: u16 = 1024;
+
+/// **Shots down a cliff** (the owner, 12-05 06:14Z: "Also you cannot shot
+/// down a cliff that doesn't play right"). A scarp's face
+/// (`BigDish::face`) is rock to walkers, soldiers and slime, and to a
+/// shot or a look along a line everywhere but going down it: a face cell
+/// passes when it stands no more than `FACE_EYE` over the line's height
+/// so far (`top`, the land's at the last cell, `BigDish::elev`), and the
+/// line's height is then the face's there. So from the top a line falls
+/// down the face to the ground below; from its foot, or across rock, it
+/// stops. Returns the new height, None where the line stops. The GPU's
+/// twin is engine.wgsl's `falls`.
+pub fn falls(face: &[bool], elev: &[u16], i: usize, top: u16) -> Option<u16> {
+    (face.get(i).copied().unwrap_or(false) && elev.get(i).is_some_and(|&e| e <= top.saturating_add(FACE_EYE))).then(|| elev[i])
+}
+
+/// The face cells a shot along `cells` falls over (`falls`), from its
+/// first cell (a bullet over a face mid-flight starts on one) to the
+/// first cell that stops it; a built wall in `wall` it flies over
+/// (`over_wall`) as if not there. Empty on a map with no faces.
+pub fn face_ways(cells: &[u32], agar: &[bool], wall: &[bool], face: &[bool], elev: &[u16]) -> Vec<u32> {
+    let mut ways = Vec::new();
+    if face.is_empty() || elev.len() != agar.len() || cells.is_empty() {
+        return ways;
+    }
+    let mut top = elev[cells[0] as usize];
+    for &c in cells {
+        let i = c as usize;
+        if agar[i] {
+            top = elev[i];
+        } else if over_wall(wall, agar, i) {
+            continue;
+        } else if let Some(e) = falls(face, elev, i, top) {
+            top = e;
+            ways.push(c);
+        } else {
+            break;
+        }
+    }
+    ways
+}
+
 #[derive(Clone, Debug, PartialEq)]
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct Frame {
@@ -765,8 +811,11 @@ pub fn shots_seeking(d: &mut BigDish, shots: &[ShotIn], catch: &[u16], slime: f3
             let c = catch.get(q).copied().unwrap_or(0);
             // A seeker stops at live walkers too (`trace`).
             let walker = |i: usize| d.occupancy()[i] > 0;
-            // A turret's shell flies on over a wall (`ShotIn::over`).
-            let over = |i: usize| s.over && over_wall(&d.wall, &d.agar, i);
+            // A turret's shell flies on over a wall (`ShotIn::over`), and
+            // any shot down a scarp's face (`face_ways`).
+            let wall: &[bool] = if s.over { &d.wall } else { &[] };
+            let ways = face_ways(cells, &d.agar, wall, &d.face, &d.elev);
+            let over = |i: usize| (s.over && over_wall(&d.wall, &d.agar, i)) || ways.contains(&(i as u32));
             trace(w, h, cells, (c & CATCH) as u32, c & SEEKS != 0, sink_r2(sink, r2(s.r.min(R_MAX))), &d.agar, over, stops, walker)
         })
         .collect();
@@ -898,6 +947,31 @@ pub fn sees(w: usize, agar: &[bool], from: (i64, i64), to: (i64, i64)) -> bool {
     sees_over(w, agar, &[], from, to)
 }
 
+/// `sees_over` that looks down a scarp's face too (`falls`): `face` and
+/// `elev` empty, it is `sees_over`.
+pub fn sees_from(w: usize, agar: &[bool], wall: &[bool], face: &[bool], elev: &[u16], from: (i64, i64), to: (i64, i64)) -> bool {
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+    let n = dx.abs().max(dy.abs()).max(1);
+    let hilly = !face.is_empty() && elev.len() == agar.len();
+    let mut top = if hilly { elev[from.1 as usize * w + from.0 as usize] } else { 0 };
+    (1..=n).all(|k| {
+        let i = ((from.1 + dy * k / n) as usize) * w + (from.0 + dx * k / n) as usize;
+        if agar[i] {
+            if hilly {
+                top = elev[i];
+            }
+            true
+        } else if over_wall(wall, agar, i) {
+            true
+        } else if let Some(e) = falls(face, elev, i, top) {
+            top = e;
+            true
+        } else {
+            false
+        }
+    })
+}
+
 /// `sees` that looks over the built walls in `wall` (`over_wall`): an
 /// empty `wall` is `sees`.
 pub fn sees_over(w: usize, agar: &[bool], wall: &[bool], from: (i64, i64), to: (i64, i64)) -> bool {
@@ -957,7 +1031,7 @@ pub fn read(d: &BigDish, units: &[UnitIn]) -> Vec<(u32, Option<usize>, u32)> {
                             n += occ[y * w + x] as u32;
                         }
                     }
-                    if n > best.0 && sees_over(w, &d.agar, if u.over { &d.wall } else { &[] }, (cx, cy), block_cell(w, h, bx, by)) {
+                    if n > best.0 && sees_from(w, &d.agar, if u.over { &d.wall } else { &[] }, &d.face, &d.elev, (cx, cy), block_cell(w, h, bx, by)) {
                         best = (n, Some((by * nbw + bx) as usize));
                     }
                 }

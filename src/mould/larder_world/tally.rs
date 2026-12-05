@@ -481,7 +481,7 @@ impl FightTally {
                     if left.is_some_and(|l| l - len > 1e-3) {
                         continue;
                     }
-                    let end = if g.world.clear(sh.to.0, sh.to.1) { FlightEnd::Range } else { FlightEnd::Blocked };
+                    let end = if g.world.clear(sh.to.0, sh.to.1) || super::shots::on_face(&g.world, sh.to) { FlightEnd::Range } else { FlightEnd::Blocked };
                     (end, before + len)
                 }
             };

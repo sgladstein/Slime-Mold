@@ -1421,6 +1421,10 @@ impl World for GpuWorld {
         &self.e.dish.elev
     }
 
+    fn faces(&self) -> &[bool] {
+        &self.e.dish.face
+    }
+
     fn open(&self, x: f32, y: f32) -> bool {
         World::open(&self.e.dish, x, y)
     }
@@ -2130,6 +2134,9 @@ mod tests {
         }
         fn elev(&self) -> &[u16] {
             self.g.elev()
+        }
+        fn faces(&self) -> &[bool] {
+            self.g.faces()
         }
         fn open(&self, x: f32, y: f32) -> bool {
             self.g.open(x, y)
