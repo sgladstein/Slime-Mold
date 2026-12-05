@@ -634,6 +634,15 @@ pub struct Rules {
     /// Game seconds a guarded crystal takes to pay what draining it whole
     /// would, and it goes on paying: past that, guarding is worth more.
     pub guard: f32,
+    /// Whether a guarded crystal pays `guard` into the bank (`guard_pay`).
+    /// Off since 2026-12-05 (owner 06:46Z, on the Food panel's "Other":
+    /// "I didn't even know that about the guarding and there is no
+    /// indicator, I wasn't even trying. We should get rid of that for
+    /// now"): standing by a crystal still holds it (the fast heal, the
+    /// slime's ceiling) but pays nothing. The Experiments row `guard_pay`
+    /// turns it back on.
+    #[serde(default)]
+    pub guard_pays: bool,
     /// Walkers on a crystal (whole) that stop its guard paying: shape C
     /// lays a thin film nearly everywhere, so with 0 no crystal paid on
     /// the Fork.
@@ -1068,6 +1077,12 @@ impl Rules {
         }
         // `repair_near=1` (the Experiments row, 2026-12-04): repair goes
         // on with slime at the building.
+        // `guard_pay=1` (the Experiments row, 2026-12-05): a guarded
+        // crystal pays into the bank again.
+        if name == "guard_pay" {
+            self.guard_pays = v > 0.0;
+            return true;
+        }
         if name == "repair_near" {
             self.build.repair_near = v > 0.0;
             return true;
@@ -1289,6 +1304,7 @@ impl Rules {
             "raid_march" => on(self.raid.march),
             "turret_over" => on(self.build.turret_over),
             "repair_near" => on(self.build.repair_near),
+            "guard_pay" => on(self.guard_pays),
             "boss_least" => self.boss.least as f32,
             "boss_cut_least" => self.boss.cut_least as f32,
             "boss_most" => self.boss.most as f32,
@@ -1774,6 +1790,7 @@ impl Default for Rules {
             steer: true,
             larder: true,
             guard: 120.0,
+            guard_pays: false,
             guard_walkers: 8,
             hand: 0.2,
             heal: super::HealRules::default(),

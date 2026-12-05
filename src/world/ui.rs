@@ -63,7 +63,7 @@ use theme::*;
 
 mod economy;
 mod shots;
-pub use economy::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, FoodPanel, ECO_DRAIN, ECO_PUMP, ECO_REST};
+pub use economy::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, FoodPanel, ECO_DRAIN, ECO_KILL, ECO_LEECH, ECO_PUMP, ECO_REST, FOOD_SOURCES};
 pub use shots::{shot_ink, EndShots, ShotsRow, ShotsSquad, CAUSE_INKS, CAUSE_NAMES};
 
 /// The command card's buttons and its padding, UI units (pixels at 1080
@@ -6024,8 +6024,8 @@ mod tests {
     fn the_food_panel_opens_from_the_pill() {
         let panel = FoodPanel {
             bank: 1240.0,
-            now: [18.0, 5.0, 0.0],
-            strip: (0..120).map(|t| [(t % 30) as f32, 5.0, 0.0]).collect(),
+            now: [18.0, 5.0, 11.0, 3.0, 0.0],
+            strip: (0..120).map(|t| [(t % 30) as f32, 5.0, 11.0, 3.0, 0.0]).collect(),
             strip_bank: (0..120).map(|t| 800.0 + t as f32 * 4.0).collect(),
             t: 300.0,
             spends: (0..8).map(|k| EcoSpend { t: 290.0 - k as f32 * 15.0, colour: eco_colour("soldier"), food: 400.0, what: "3 soldiers".into(), bank: 1200.0 }).collect(),

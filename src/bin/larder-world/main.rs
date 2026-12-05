@@ -1271,8 +1271,6 @@ struct App {
     robbed_at: Option<f32>,
     stolen: f32,
     broke: bool,
-    /// Bank samples (game second, bank) for the food rate.
-    bank_log: std::collections::VecDeque<(f32, f32)>,
     /// Seconds left of the larder's flare (`BANKED`), set by a carrier
     /// banking there (`step_notes`).
     banked: f32,
@@ -1554,7 +1552,6 @@ impl App {
             robbed_at: None,
             stolen: 0.0,
             broke: false,
-            bank_log: Default::default(),
             banked: 0.0,
             frame_ms: Vec::new(),
             steps: 0,
@@ -2067,7 +2064,6 @@ impl App {
         self.origin_told = (0, false, 0);
         self.broken_told = false;
         self.raids_told = 0;
-        self.bank_log.clear();
         self.banked = 0.0;
         let voice = self.listener.as_ref().is_none_or(|l| l.voice);
         self.listener = Some(WorldListener::new(&game));
@@ -2698,10 +2694,6 @@ impl App {
             self.hud.alert("Out of food: soldiers cannot fire", None, theme::BAD);
         }
         self.broke = broke;
-        self.bank_log.push_back((t, g.income()));
-        while self.bank_log.front().is_some_and(|&(t0, _)| t - t0 > 10.0) {
-            self.bank_log.pop_front();
-        }
         if let Some(end) = g.end {
             println!("larder-world: {} on {} seed {}: {}; score {:+.3}", end.band(), self.name, self.args.seed, summary(g), g.score().unwrap_or(0.0));
             // A gun range box cleared is no round to replay.
