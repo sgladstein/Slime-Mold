@@ -361,7 +361,14 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
     // gather into stands with open ground between (an even scatter of
     // lone trees before).
     let stands = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xEC03_0000) };
-    let pull = if p.biome == Biome::Highlands { 1.6 } else { 1.0 };
+    // The jungle is one forest, so its trees spread through it, with
+    // stands only a little marked (at 1.0, whole views of its brush had
+    // no tree, team A's review, 12-05).
+    let pull = match p.biome {
+        Biome::Highlands => 1.6,
+        Biome::Jungle => 0.0,
+        _ => 1.0,
+    };
     let best: Vec<f32> = best
         .iter()
         .zip(&damp)
@@ -555,7 +562,7 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
             let f = good[s];
             // A dead tree stands among the living: a lone snag out in the
             // open read as a grey spider (team C's review), so it falls.
-            if t.kind == SNAG_AT && near(&at, s, 8, 0.0) < 2.0 {
+            if t.kind == SNAG_AT && near(&at, s, 8, 0.0) < 3.0 {
                 continue;
             }
             let (form, pioneer) = if t.kind == SNAG_AT { (SNAG, false) } else { (kinds[t.kind].form, kinds[t.kind].pioneer) };
@@ -572,6 +579,12 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
             // An emergent stands over the canopy round it.
             if form == GIANT && t.age > 0.5 * LIFE {
                 rad *= 1.25;
+            }
+            // A jungle tree is never a sapling-sized crown in its brush: a
+            // stand of small crowns read as more brush, and a view of the
+            // jungle as one with no tree (team A's review, 12-05).
+            if p.biome == Biome::Jungle && form != BUSH {
+                rad = rad.max(0.8 * g.r.0 * jit);
             }
             let rad = rad
                 * match form {
