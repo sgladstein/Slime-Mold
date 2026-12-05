@@ -105,3 +105,5 @@ A view draws at most one crown a site, so the most a view can cost is unchanged.
 
 Division of work: team B does the tree list, team A the ground plants (its understory wins in the joint build on its branch), and team C the drawn ground layer.
 
+Later on 12-05, from the reviews: jungle trees have a radius floor of 0.8 times the grove's smallest radius, and the jungle stands pull is 0.35. Before this, team A found a zoom-12 view with no tree at all. Seed 1 now has 433 trees (199 giants, 206 palms). A snag now needs 3 or more weighted living neighbours.
+
