@@ -145,7 +145,13 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// Ten on the owner's word of 2026-12-05 06:46Z, of guarding paying food
 /// ("We should get rid of that for now"): `guard_pay`, off, kept as a row
 /// so it can be played again.
-pub const MOST_OFF: usize = 10;
+///
+/// Fourteen on the owner's ask of 2026-12-05 15:47Z, of the day's rock and
+/// cliff changes ("Add all these changes you made today as experiments
+/// With controls to tests different combinations"): `rock_shape`,
+/// `cliffs`, `rock_water` and `shoot_down`, each on by default, with the
+/// 12-04 game a choice.
+pub const MOST_OFF: usize = 14;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -285,6 +291,50 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-12-05",
         sees: "Soldiers standing by a crystal with little slime on it earn food each second, shown as Guarding in the Food panel",
         why_off: "The owner, 12-05 06:46Z: he did not know guarding paid, nothing on screen showed it, so it is off for now",
+    },
+    // The 12-05 rock and cliff changes (the owner, 15:47Z: "Add all these
+    // changes you made today as experiments With controls to tests
+    // different combinations"). Window keys: the window builds the planet
+    // (`levelgen::Gen`), so a pick takes effect on the next planet.
+    Switch {
+        key: "rock_shape",
+        label: "Rock shapes",
+        choices: &[Choice { name: "ranges", keys: &[] }, Choice { name: "bands", keys: &[("win:rock_bands", "1")] }],
+        default: "ranges",
+        lane: Lane::Look,
+        since: "2026-12-05",
+        sees: "Bands: rock outlines as on 12-04, each ridge a band of even width with straight parallel edges cut square at the passes, nest rims as rings and pillars as round discs, on the old hogback climb; ranges (the game) stands each formation as a small mountain range with peaks, spurs and gullies",
+        why_off: "The owner's ask (12-05 15:47Z) to play the day's changes in any combination; ranges, what PR #1202 landed, is the default",
+    },
+    Switch {
+        key: "cliffs",
+        label: "Cliffs",
+        choices: &[Choice { name: "few", keys: &[] }, Choice { name: "many", keys: &[("win:cliffs", "1")] }, Choice { name: "none", keys: &[("win:cliffs", "2")] }],
+        default: "few",
+        lane: Lane::Look,
+        since: "2026-12-05",
+        sees: "Many: the cliffs as on 12-04, two beds of them on the barrens, highlands and core world and every short or crowded face standing (up to 300 or more a planet); none: no cliffs at all, the land rising in slopes; few (the game) keeps only long faces well apart",
+        why_off: "The owner's ask (12-05 15:47Z) to play the day's changes in any combination; few, his one attempt at fewer and bigger cliffs (06:19Z), is the default",
+    },
+    Switch {
+        key: "rock_water",
+        label: "Rock in water",
+        choices: &[Choice { name: "kept out", keys: &[] }, Choice { name: "allowed", keys: &[("win:wet_rock", "1")] }],
+        default: "kept out",
+        lane: Lane::Look,
+        since: "2026-12-05",
+        sees: "Allowed: rock stands in rivers and lakes as on 12-04, a ridge or a rim across a river like a wall over the water; kept out (the game): rivers cut through rock and lakes clear it",
+        why_off: "The owner's ask (12-05 15:47Z) to play the day's changes in any combination; kept out, the fix for his rock wall over a river (06:42Z), is the default",
+    },
+    Switch {
+        key: "shoot_down",
+        label: "Shoot down cliffs",
+        choices: &[Choice { name: "on", keys: &[] }, Choice { name: "off", keys: &[("win:solid_faces", "1")] }],
+        default: "on",
+        lane: Lane::Squad,
+        since: "2026-12-05",
+        sees: "Off: a cliff's face stops shots and sight both ways, as on 12-04, so soldiers on top cannot fire down at slime below; on (the game): they shoot and see down it, and from below the face still stops them",
+        why_off: "The owner's ask (12-05 15:47Z) to play the day's changes in any combination; on, the fix for his \"you cannot shot down a cliff\" (06:14Z), is the default",
     },
 ];
 

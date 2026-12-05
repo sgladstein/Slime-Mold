@@ -150,6 +150,67 @@ pub struct Planet {
     /// Map cells (`size_at`): 60% of the designed maps' area on planet 1,
     /// six times it on the core world.
     pub size: (usize, usize),
+    /// Which of the 12-05 rock and cliff changes it is built with (the
+    /// Experiments tab's rows); `Gen::default()` is the game's.
+    pub gen: Gen,
+}
+
+/// **The 12-05 rock and cliff changes, each a choice** (the owner,
+/// 2026-12-05 15:47Z: "Add all these changes you made today as
+/// experiments With controls to tests different combinations"). The
+/// default is the game since PR #1202; each field turned on builds that
+/// part as it was on 12-04 (the maps PR #1188 made), and the rest as
+/// today, so any mix can be played. The window sets it from the
+/// Experiments tab's rows `rock_shape`, `cliffs` and `rock_water`
+/// (`build::switches`, window keys read when a planet is built); all
+/// three on build the 12-04 planets cell for cell
+/// (`the_12_04_choices_build_the_12_04_planets`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Gen {
+    /// Rock as the 12-04 bands: each ridge every cell within its width of
+    /// its border, fronts and mesas likewise, rims as rings and pillars as
+    /// discs, each standing on the old climb (`Shape::Hogback`). Off:
+    /// mountain ranges (`ranges`).
+    pub bands: bool,
+    pub cliffs: Cliffs,
+    /// Rock stands in water as on 12-04: no gorge cut by a river, rock in
+    /// a lake, rims, spurs and pillars over water. Off: water clears rock
+    /// (`RIVER_GORGE`) and the rock laid after it keeps off it.
+    pub wet_rock: bool,
+}
+
+/// How many cliffs a planet's beds raise (`scarps`, `Gen::cliffs`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Cliffs {
+    /// Fewer, longer and apart (12-05): one hard bed a biome, and a face
+    /// short or crowded let go as a slope (`thin`).
+    #[default]
+    Few,
+    /// As on 12-04: two beds on the barrens, highlands and core world,
+    /// every face standing.
+    Many,
+    /// No beds: no cliffs at all.
+    None,
+}
+
+impl Gen {
+    /// From the window keys' values (`rock_bands`, `cliffs`, `wet_rock`):
+    /// 1 on; `cliffs` 1 many, 2 none.
+    pub fn set(&mut self, name: &str, v: f32) -> bool {
+        match name {
+            "rock_bands" => self.bands = v > 0.5,
+            "wet_rock" => self.wet_rock = v > 0.5,
+            "cliffs" => {
+                self.cliffs = match v.round() as i32 {
+                    1 => Cliffs::Many,
+                    2 => Cliffs::None,
+                    _ => Cliffs::Few,
+                }
+            }
+            _ => return false,
+        }
+        true
+    }
 }
 
 /// Each planet's map area as a share of the designed maps' (1024 x 640):
@@ -195,7 +256,7 @@ pub fn planet(seed: u64, depth: u32) -> Planet {
     let mut r = Rng::new(seed, depth, STREAM_PLANET);
     let biome = Biome::at(depth);
     let name = planet_name(&mut r);
-    Planet { seed, depth, name, biome, size: size_at(depth) }
+    Planet { seed, depth, name, biome, size: size_at(depth), gen: Gen::default() }
 }
 
 /// The map of the planet at `depth` of the run with `seed`.
@@ -203,12 +264,23 @@ pub fn level(seed: u64, depth: u32) -> Map {
     generate(&planet(seed, depth))
 }
 
+/// `level` built with the choices `gen` (the Experiments tab's).
+pub fn level_with(seed: u64, depth: u32, gen: Gen) -> Map {
+    generate(&Planet { gen, ..planet(seed, depth) })
+}
+
 /// A `map=` value naming a planet: `planet` (depth 1), `planet:DEPTH`,
 /// `planet:DEPTH:SEED` or `planet:DEPTH:SEED:AREA`, the seed otherwise
 /// `seed` (the window's `seed=`) and the area (a share of today's map, to
 /// `AREA_MAX`) otherwise the depth's. `None` when `s` names no planet.
 pub fn spec(s: &str, seed: u64) -> Option<Result<(Planet, Map), String>> {
+    spec_with(s, seed, Gen::default())
+}
+
+/// `spec` with the choices `gen` (the Experiments tab's).
+pub fn spec_with(s: &str, seed: u64, gen: Gen) -> Option<Result<(Planet, Map), String>> {
     Some(spec_planet(s, seed)?.map(|p| {
+        let p = Planet { gen, ..p };
         let m = generate(&p);
         (p, m)
     }))
@@ -710,9 +782,10 @@ impl Crag {
     /// A ridge's height comes from `ranges`, so on every biome but the
     /// caves only `tall`, `peaks` and `size` still shape the rock (and
     /// `tall` the roof of a rock cell no range drew); `cliff`, `ramp`,
-    /// `round`, `dip` and `tiers` are the caves' hogbacks'.
-    fn of(b: Biome) -> Crag {
-        let crag = |shape, tall, cliff, ramp, round, dip, peaks, size, tiers| Crag { shape, tall, cliff, ramp, round, dip, peaks, size, tiers };
+    /// `round`, `dip` and `tiers` are the caves' hogbacks'. With the 12-04
+    /// bands (`Gen::bands`) every biome's rock is a hogback, as it was.
+    fn of(b: Biome, gen: Gen) -> Crag {
+        let crag = |shape, tall, cliff, ramp, round, dip, peaks, size, tiers| Crag { shape: if gen.bands { Hogback } else { shape }, tall, cliff, ramp, round, dip, peaks, size, tiers };
         use Shape::*;
         match b {
             Biome::Meadow => crag(Ridge, 12.0, 0.3, 6.0, 0.8, 0.0, 0.5, 70.0, 0.0),
@@ -1135,7 +1208,7 @@ pub fn crags(p: &Planet, m: &Map) -> Vec<u16> {
         })
     };
     let mut r = Rng::new(p.seed, p.depth, STREAM_CRAGS);
-    let c = Crag::of(p.biome);
+    let c = Crag::of(p.biome, p.gen);
     let amp = r.range(0.8, 1.25);
     // The beds' tilt: a direction across the planet (no trig: a point in
     // the unit disc, made a unit).
@@ -1336,16 +1409,24 @@ const STREAM_SCARPS: u64 = 7;
 
 /// A biome's hard beds: the share of the open land's height range (its
 /// 3rd to 97th centile) each lies at, and its step, map cells. The fen is
-/// low and wet all over, and a cave's rock is its walls already.
-fn beds_of(b: Biome) -> &'static [(f32, f32)] {
-    match b {
-        Biome::Meadow => &[(0.55, 10.0)],
-        Biome::Barrens => &[(0.5, 20.0)],
-        Biome::Valley => &[(0.55, 14.0)],
-        Biome::Jungle => &[(0.5, 12.0)],
-        Biome::Highlands => &[(0.5, 22.0)],
-        Biome::Core => &[(0.5, 22.0)],
-        Biome::Fen | Biome::Caves => &[],
+/// low and wet all over, and a cave's rock is its walls already. One a
+/// biome since 12-05 (two stacked two lines of faces); `Cliffs::Many`
+/// keeps the 12-04 beds, `Cliffs::None` has none.
+fn beds_of(b: Biome, cliffs: Cliffs) -> &'static [(f32, f32)] {
+    match (cliffs, b) {
+        (_, Biome::Fen | Biome::Caves) | (Cliffs::None, _) => &[],
+        (Cliffs::Few, Biome::Meadow) => &[(0.55, 10.0)],
+        (Cliffs::Few, Biome::Barrens) => &[(0.5, 20.0)],
+        (Cliffs::Few, Biome::Valley) => &[(0.55, 14.0)],
+        (Cliffs::Few, Biome::Jungle) => &[(0.5, 12.0)],
+        (Cliffs::Few, Biome::Highlands) => &[(0.5, 22.0)],
+        (Cliffs::Few, Biome::Core) => &[(0.5, 22.0)],
+        (Cliffs::Many, Biome::Meadow) => &[(0.55, 8.0)],
+        (Cliffs::Many, Biome::Barrens) => &[(0.4, 16.0), (0.75, 16.0)],
+        (Cliffs::Many, Biome::Valley) => &[(0.55, 12.0)],
+        (Cliffs::Many, Biome::Jungle) => &[(0.5, 10.0)],
+        (Cliffs::Many, Biome::Highlands) => &[(0.35, 16.0), (0.7, 16.0)],
+        (Cliffs::Many, Biome::Core) => &[(0.35, 18.0), (0.7, 18.0)],
     }
 }
 
@@ -1364,6 +1445,8 @@ const SCARP_SHEER: f32 = 1.4;
 /// size.
 const SCARP_HARD: f32 = 0.6;
 const SCARP_HARD_SIZE: f32 = 400.0;
+/// `SCARP_HARD_SIZE` before 12-05 (`Cliffs::Many`).
+const SCARP_HARD_SIZE_12_04: f32 = 260.0;
 /// How far a rim juts and bends back, in the land's height at a slope of
 /// 1 (so cells across), and that noise's size.
 const SCARP_RIM: f32 = 14.0;
@@ -1397,7 +1480,7 @@ const SCARP_GRID: usize = 4;
 /// the crystals and hedges, which shut the squad's way as rock does.
 #[allow(clippy::too_many_arguments)]
 fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &mut [u8], keep_off: &[bool], level: &[((f32, f32), f32)], items: &Items) -> Vec<u16> {
-    let beds = beds_of(p.biome);
+    let beds = beds_of(p.biome, p.gen.cliffs);
     if beds.is_empty() {
         return Vec::new();
     }
@@ -1511,10 +1594,11 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
     blur(&mut smooth, gw, gh, 2);
     // The step's spread over the land's height: the bed hard or soft,
     // and wider down a big valley.
+    let hard_size = if p.gen.cliffs == Cliffs::Many { SCARP_HARD_SIZE_12_04 } else { SCARP_HARD_SIZE };
     let soft: Vec<f32> = (0..cells)
         .map(|c| {
             let (x, y) = centre(c);
-            let hard = ease((n.fbm(x - 377.0, y + 1291.0, SCARP_HARD_SIZE) - (1.0 - SCARP_HARD)) / 0.12);
+            let hard = ease((n.fbm(x - 377.0, y + 1291.0, hard_size) - (1.0 - SCARP_HARD)) / 0.12);
             SCARP_SOFT * (1.0 + 6.0 * valley[c]) * (1.0 + 2.0 * (1.0 - hard))
         })
         .collect();
@@ -1809,7 +1893,9 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
         }
         boxes.len()
     };
-    for _ in 0..4 {
+    // Not with the 12-04 cliffs (`Cliffs::Many`): every face stands.
+    let thins = p.gen.cliffs == Cliffs::Few;
+    for _ in 0..if thins { 4 } else { 0 } {
         if thin(&mut soften, &mut step, &mut face, &ramp, &dl, false) == 0 {
             break;
         }
@@ -2043,7 +2129,7 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
         }
         // The ramps opened above leave pieces of the faces they cut: thinned
         // again (it only opens ground, so nothing is cut off by it).
-        for _ in 0..2 {
+        for _ in 0..if thins { 2 } else { 0 } {
             if thin(&mut soften, &mut step, &mut face, &ramp, &dl, false) == 0 {
                 break;
             }
@@ -2096,7 +2182,9 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
     // disc, whose hold stays, or by a face that stands) and the pieces the
     // last pass above left: the faces go, the step stays, steep ground a
     // squad climbs.
-    thin(&mut soften, &mut step, &mut face, &ramp, &dl, true);
+    if thins {
+        thin(&mut soften, &mut step, &mut face, &ramp, &dl, true);
+    }
     let mut out = vec![0u16; w * h];
     for (i, o) in out.iter_mut().enumerate() {
         let mut v = ((step[i] / HEIGHT_FULL * 65535.0 + 0.5).floor() as u16).min(SCARP_FACE - 1);
@@ -3350,6 +3438,43 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
                 }
                 continue;
             }
+            // The 12-04 bands (`Gen::bands`): rock is every cell within a
+            // ridge's width of its border, a band with parallel edges cut
+            // square at each pass, and fronts and mesas likewise.
+            if p.gen.bands {
+                let half = rc.ridge * (1.0 - rc.ridge_vary / 2.0 + rc.ridge_vary * rough.at(x, y));
+                let mut rock = false;
+                if border[i] < half {
+                    let k = edge_of[region[i] as usize * ns + second[i] as usize];
+                    if k != usize::MAX {
+                        let e = &edges[k];
+                        let (t, nrm) = frames[k];
+                        let in_slot = |(c, rad): ((f32, f32), f32)| {
+                            let (dx, dy) = (at.0 - c.0, at.1 - c.1);
+                            (dx * t.0 + dy * t.1).abs() < rad && (dx * nrm.0 + dy * nrm.1).abs() < widest
+                        };
+                        rock = match e.kind {
+                            Border::Open => false,
+                            Border::Ridge => true,
+                            Border::Pass | Border::Gate => e.pass.is_none_or(|p| !in_slot(p)),
+                        };
+                    }
+                }
+                if !rock && !fronts.is_empty() {
+                    let (s, u) = (along(at) + warp_x.at(x, y), across(at));
+                    let wide = 0.85 + 0.3 * rough.at(x, y);
+                    rock = fronts.iter().any(|f| (s - f.s).abs() < f.half * wide && !f.passes.iter().any(|&(pu, rad)| (u - pu).abs() < rad))
+                        && !nests.iter().chain([&landing]).any(|&q| dist(q, at) < 110.0)
+                        && !arena[region[i] as usize];
+                }
+                if !rock && border[i] > 30.0 && blobs.at(x, y) > rc.outcrop && !arena[region[i] as usize] {
+                    rock = !sites.iter().any(|&s| dist(s, at) < 120.0);
+                }
+                if rock {
+                    ground[i] = G_ROCK;
+                }
+                continue;
+            }
             let (mut shut, mut open, mut slot, mut way) = (false, false, false, false);
             let k = edge_of[region[i] as usize * ns + second[i] as usize];
             if k != usize::MAX {
@@ -3417,7 +3542,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
             form[i] = f;
         }
     }
-    if !caves {
+    if !caves && !p.gen.bands {
         // No spur reaches into the ground round a nest (its bowl and the
         // road round it) or the landing.
         let homes: Vec<((f32, f32), f32)> = nests.iter().map(|&q| (q, 170.0)).chain([(landing, 130.0)]).collect();
@@ -3444,13 +3569,13 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
         for (k, e) in edges.iter().enumerate() {
             let (Some((c, rad)), Border::Pass | Border::Gate | Border::Open) = (e.pass, e.kind) else { continue };
             let (t, nrm) = frames[k];
-            let m = rad.max(disc) * 1.3 + 6.0;
+            let m = if p.gen.bands { rad.max(disc) + 6.0 } else { rad.max(disc) * 1.3 + 6.0 };
             for y in ((c.1 - m).max(0.0) as usize)..((c.1 + m).max(0.0) as usize).min(h) {
                 for x in ((c.0 - m).max(0.0) as usize)..((c.0 + m).max(0.0) as usize).min(w) {
                     let (dx, dy) = (x as f32 + 0.5 - c.0, y as f32 + 0.5 - c.1);
                     // Ragged, never smaller: a range's rock cut by a true
                     // circle or a square slot showed the cut (12-05).
-                    let j = 1.0 + 0.3 * fine.at(x, y);
+                    let j = if p.gen.bands { 1.0 } else { 1.0 + 0.3 * fine.at(x, y) };
                     let (rj, dj) = (rad * j, disc * j);
                     if ((dx * t.0 + dy * t.1).abs() < rj && (dx * nrm.0 + dy * nrm.1).abs() < widest + 4.0) || dx * dx + dy * dy < dj * dj {
                         ground[y * w + x] = 0;
@@ -3780,7 +3905,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
             // wall of rock across a river or a lake (the owner's play, 12-05
             // 06:42Z: "there is a rock wall over a river that doesn't make
             // sense"). Not in the caves, whose rock is everywhere.
-            if ground[i] & G_ROCK == 0 || ((gorge || water > 0) && !caves && dn >= 100.0 && dl >= 170.0) {
+            if ground[i] & G_ROCK == 0 || ((gorge || water > 0) && !caves && !p.gen.wet_rock && dn >= 100.0 && dl >= 170.0) {
                 ground[i] = match water {
                     0 => soil,
                     1 => G_WET,
@@ -3954,7 +4079,10 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     // In a bowl's door: ahead of the nest and within the door's half-width
     // of its line, the sides ragged by a noise 9 cells across, never
     // narrower.
-    let jag = |b: &Bowl, v: (f32, f32), x: usize, y: usize| dot(v, b.front) > 0.0 && cross(v, b.front) < b.door * 1.5 && cross(v, b.front) < b.door * (1.0 + 0.5 * nb.fbm(x as f32 + 311.0, y as f32 - 157.0, 9.0));
+    // Cut square, as on 12-04, with the bands (`Gen::bands`).
+    let jag = |b: &Bowl, v: (f32, f32), x: usize, y: usize| {
+        dot(v, b.front) > 0.0 && if p.gen.bands { cross(v, b.front) < b.door } else { cross(v, b.front) < b.door * 1.5 && cross(v, b.front) < b.door * (1.0 + 0.5 * nb.fbm(x as f32 + 311.0, y as f32 - 157.0, 9.0)) }
+    };
     for pass in 0..2 {
         for b in &bowls {
             let m = b.inner * 1.3 + b.thick * 2.0 + 60.0;
@@ -3972,7 +4100,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
                         // Never on water: a rim laid over a river or a lake
                         // stood in it as a wall (12-05 06:42Z); the water
                         // runs through the gap.
-                        if rho >= inner && rho < lip && !door && !breach && ground[i] != DEEP {
+                        if rho >= inner && rho < lip && !door && !breach && (p.gen.wet_rock || ground[i] != DEEP) {
                             ground[i] = G_ROCK;
                         }
                     } else if rho < inner || ((door || breach) && rho > inner * 0.5 && rho < lip + 40.0) {
@@ -3989,7 +4117,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     // reach out from it and stop short of the bowl, the roads, the door and
     // the breach. Rims are drawn over the roads (a road can't cut another
     // nest's rim), so a rim's own cells stay rim where a road crosses them.
-    if !caves && !bowls.is_empty() {
+    if !caves && !bowls.is_empty() && !p.gen.bands {
         let mut rim = vec![0u8; n];
         for (pts, hw) in &lanes {
             along_line(w, h, pts, *hw, |i, _, _| rim[i] = F_SLOT | F_CLEAR);
@@ -4045,8 +4173,8 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
             // the 12-05 stills spurs ran out into a jungle lake).
             for j in 0..cw * ch {
                 let i = at(j);
-                let ring = form[j] & F_RIDGE != 0 && ground[i] != DEEP;
-                let spur = rock[j] > 0.0 && ground[i] & G_WET == 0;
+                let ring = form[j] & F_RIDGE != 0 && (p.gen.wet_rock || ground[i] != DEEP);
+                let spur = rock[j] > 0.0 && (p.gen.wet_rock || ground[i] & G_WET == 0);
                 if form[j] & F_SLOT == 0 && (ring || spur) {
                     ground[i] = G_ROCK;
                     let roof = if form[j] & F_RIDGE != 0 { 0.6 * deep[j] * (0.6 + 0.8 * fine.at(i % w, i / w)) } else { 0.0 };
@@ -4355,7 +4483,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     // lanes, the crystals, the landing and the nests. As ragged discs stood
     // on a roof they were coins in rows from far out (the PR's review,
     // 12-05); cut to the range's own outline, small stars.
-    let mut tor = vec![0u8; if caves || pillars.is_empty() { 0 } else { n }];
+    let mut tor = vec![0u8; if caves || pillars.is_empty() || p.gen.bands { 0 } else { n }];
     // Off the caves, each pillar a knot of two to four lobes, one big and
     // the rest smaller round it: one disc each, they were round coins.
     let lobes: Vec<((f32, f32), f32)> = if tor.is_empty() {
@@ -4377,7 +4505,12 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
             for x in ((c.0 - m).max(0.0) as usize)..((c.0 + m) as usize).min(w) {
                 if dist((x as f32 + 0.5, y as f32 + 0.5), c) < rad * (0.75 + 0.5 * fine.at(x, y)) {
                     if tor.is_empty() {
-                        ground[y * w + x] = G_ROCK;
+                        // A disc off the caves keeps out of water, as the
+                        // ranges' do, unless rock stands in water as on
+                        // 12-04 (`Gen::wet_rock`).
+                        if p.gen.wet_rock || caves || ground[y * w + x] & G_WET == 0 {
+                            ground[y * w + x] = G_ROCK;
+                        }
                     } else {
                         tor[y * w + x] = F_MESA;
                     }
@@ -4394,7 +4527,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
         let deep = distance(w, h, |i| tor[i] & F_MESA == 0);
         for i in 0..n {
             let disc = tor[i] & F_MESA != 0;
-            if (disc || rock[i] > 0.0) && tor[i] & F_SLOT == 0 && ground[i] & G_WET == 0 {
+            if (disc || rock[i] > 0.0) && tor[i] & F_SLOT == 0 && (p.gen.wet_rock || ground[i] & G_WET == 0) {
                 ground[i] = G_ROCK;
                 let roof = if disc { 0.6 * deep[i] * (0.6 + 0.8 * fine.at(i % w, i / w)) } else { 0.0 };
                 lift[i] = (rock[i].max(roof).max(0.5) * LIFT_UNIT).min(65000.0) as u16;
@@ -5533,7 +5666,7 @@ mod tests {
         for d in 1..=8 {
             let p = planet(1, d);
             let m = level(1, d);
-            let beds = beds_of(p.biome);
+            let beds = beds_of(p.biome, p.gen.cliffs);
             if beds.is_empty() {
                 assert!(m.scarp.is_empty(), "planet {d}: scarps on a {:?}", p.biome);
                 continue;
@@ -5624,6 +5757,63 @@ mod tests {
     }
 
     const PINNED_CRAG: [u64; 8] = [0x75e5b4ef44566a34, 0x936f291a6d3a8dd, 0x66747d16cfdb9f18, 0x323278ea4a34a82, 0x64839b40ed6cdad5, 0x4ac405215f27eac1, 0xfaf61afff058edd4, 0x7df6b0d3434e0027];
+
+    /// **The 12-04 choices build the 12-04 planets** (the owner's 12-05
+    /// 15:47Z ask, the day's changes as Experiments rows, `Gen`): with the
+    /// bands, the many cliffs and rock in water, every planet of seed 1 is
+    /// the one main built before PR #1202, cell for cell: its ground,
+    /// plants and items, the land's height and the rock's rise (main's pins
+    /// then, after the trees contest's stack).
+    #[test]
+    fn the_12_04_choices_build_the_12_04_planets() {
+        let old = Gen { bands: true, cliffs: Cliffs::Many, wet_rock: true };
+        let maps: Vec<Map> = (1..=8).map(|d| level_with(1, d, old)).collect();
+        let got: Vec<[u64; 3]> = maps.iter().map(|m| [print(m), print_height(m), print_crag(m)]).collect();
+        let want: Vec<[u64; 3]> = (0..8).map(|k| [PINNED_12_04[k], PINNED_HEIGHT_12_04[k], PINNED_CRAG_12_04[k]]).collect();
+        assert_eq!(got, want, "{got:#x?}");
+    }
+    const PINNED_12_04: [u64; 8] = [0x45d5be2c44f4ad13, 0x857216506284d3bd, 0x9a1ae4c8751e4609, 0xb73bafdc3e86b48e, 0x73ba06bd33aeb1d6, 0xf36773bd96f1b647, 0xa81df30d2d229752, 0xd751eb3115fe5412];
+    const PINNED_HEIGHT_12_04: [u64; 8] = [0x1cbaa0677257b23d, 0x2af93da0e4284974, 0x78b434dc57c0662, 0x4467da39bbecd768, 0xa9b6dd37e06f40e6, 0xd656fc48e8546a7e, 0x91af74b624f45824, 0x3c7b6a8d144a7bc0];
+    const PINNED_CRAG_12_04: [u64; 8] = [0x88b3f82fc6322e45, 0x40931fb29c5ff624, 0x97fc4ab2ddbed0e9, 0x985d3c8348f0ac88, 0x5cbe38e5554380f3, 0x1b9af23fd5be1aa9, 0x61ccdb5250aab4b, 0xe457ec9dd70b25b0];
+
+    /// **Every mix of the choices builds a planet that passes** (`Gen`):
+    /// rock shapes by cliffs by rock in water, on each open biome (seed 2),
+    /// every crystal and nest reached and the nests' ways in kept
+    /// (`check`), and with no cliffs no face at all.
+    #[test]
+    fn every_mix_of_the_choices_builds_a_planet_that_passes() {
+        let mut mixes = Vec::new();
+        for bands in [false, true] {
+            for cliffs in [Cliffs::Few, Cliffs::Many, Cliffs::None] {
+                for wet_rock in [false, true] {
+                    mixes.push(Gen { bands, cliffs, wet_rock });
+                }
+            }
+        }
+        let worst: Vec<String> = std::thread::scope(|sc| {
+            let runs: Vec<_> = mixes
+                .iter()
+                .map(|&gen| {
+                    sc.spawn(move || {
+                        let mut bad = Vec::new();
+                        for d in [1, 2, 4, 5, 6] {
+                            let p = Planet { gen, ..planet(2, d) };
+                            let m = generate(&p);
+                            for e in check(&p, &m) {
+                                bad.push(format!("{gen:?} planet {d}: {e}"));
+                            }
+                            if gen.cliffs == Cliffs::None && m.scarp.iter().any(|&v| v & SCARP_FACE != 0) {
+                                bad.push(format!("{gen:?} planet {d}: a face with no cliffs"));
+                            }
+                        }
+                        bad
+                    })
+                })
+                .collect();
+            runs.into_iter().flat_map(|r| r.join().expect("a mix's builds")).collect()
+        });
+        assert!(worst.is_empty(), "{worst:#?}");
+    }
 
     /// What the crags are for (2026-12-04 16:03Z, "mostly uniform height
     /// and sharp faces on all sides"): on every planet rock has a rise

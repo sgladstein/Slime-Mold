@@ -251,6 +251,18 @@ through `shaded` on NVIDIA). `View::set_plants`
   it shoved for 8 s against the member on the point; `steer.rs`
   `want_round` now sends a member held off the point down a map to its own
   place (Squad lane's file, told). Open: his keep-or-drop answer.
+- **The day's changes as Experiments rows, 12-05** (his 15:47Z "Add all
+  these changes you made today as experiments With controls to tests
+  different combinations"): `levelgen::Gen` on `Planet` (`bands`,
+  `cliffs`: `Cliffs::Few`/`Many`/`None`, `wet_rock`), set by the window keys
+  `rock_bands`, `cliffs`, `wet_rock` (`Args::gen`, `spec_with`), and
+  `solid_faces` (`Map::solid_faces` after the build). Rows `rock_shape`,
+  `cliffs`, `rock_water`, `shoot_down` in `build/switches.rs`, all
+  `AT_LANDING`; `MOST_OFF` 14. Each old piece is the 12-04 code kept behind
+  its flag (the band loop, `beds_of`'s old beds, `SCARP_HARD_SIZE_12_04`,
+  no `thin`, the old door and pass cuts, discs), so all at 12-04 builds
+  main's pre-#1202 maps exactly (test pins). Not wired: the endless map and
+  the shop's small planet glance build with the defaults.
 - **Next polish:** boulders as map things from the planet generator. Rock plates and scree as real cells
   are not built: the ridges' spine and the rise read as stone now; look
   again after his play.
