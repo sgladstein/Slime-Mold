@@ -219,7 +219,7 @@ pub struct Ceiling {
     #[serde(default)]
     pub lost_for: Vec<f64>,
     /// Each crystal's far smell gain as last set (`World::set_far_gain`):
-    /// from the dead on it with dread on (`dread_gain`, 12-05), else from
+    /// from the dead on and round it with dread on (`dread_gain`, 12-05), else from
     /// the clock (`far_gain`).
     #[serde(default)]
     pub gain: Vec<f32>,
@@ -251,10 +251,11 @@ pub struct Ceiling {
 /// (`crystal_eat=0.02` at `spring=8.4e-6` on planet 2) was about a fifth.
 pub const SPRING_DRINKERS: f64 = 0.2;
 
-/// **A crystal's far smell from the dead on it** (`Rules::dread_life`,
+/// **A crystal's far smell from the dead on and round it** (`Rules::dread_life`,
 /// 2026-12-05; the owner, 06:10Z: the slime "still just seem to go right
-/// back to crystal that I just killed them off"): 0 while the dread on its
-/// cells (the squad's kills there, fading; engine.wgsl `dread_step`) is
+/// back to crystal that I just killed them off"): 0 while the dread on and
+/// round it (the squad's kills within twice its radius, fading; engine.wgsl
+/// `dread_step`, `pilesum`) is
 /// `onset` or more, 1 at `full` or less, and between in a straight line in
 /// the log of it. The dread fades as e^-t/life, so its log falls in a
 /// straight line: the crystal is silent life x ln(dread / onset) after the
@@ -502,7 +503,7 @@ impl<W: World> Game<W> {
         // `pile_dim`, `roam_pick`): one it does not hold smells full and
         // draws specks (`World::set_held`, 12-01).
         self.world.set_held(&c.holding);
-        // A crystal it lost smells again as the dead the squad left on it
+        // A crystal it lost smells again as the dead the squad left round it
         // fade (`Rules::dread_life`, `dread_gain`, 12-05), on a world that
         // keeps dread (the GPU's); else by the clock (`Rules::far_quiet`,
         // `far_ramp`). Engine.wgsl `far_gain`, `roam_pick`. A crystal the

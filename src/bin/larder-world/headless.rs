@@ -730,7 +730,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                         let near = g.world.walkers_in(at, r + 20.0 * g.world.scale());
                         let held = g.ceiling.holding.get(c).copied().unwrap_or(false);
                         let lost = g.ceiling.lost_for.get(c).copied().unwrap_or(-1.0);
-                        // The dead on it, fading, and its far smell's
+                        // The dead on and round it, fading, and its far smell's
                         // gain (`Rules::dread_life`, `Ceiling::gain`; 12-05).
                         let dread = g.world.crystal_dread_each().get(c).copied().unwrap_or(-1.0);
                         let gain = g.ceiling.gain.get(c).copied().unwrap_or(-1.0);

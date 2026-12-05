@@ -1066,8 +1066,12 @@ pub const DREAD_LIFE: f32 = 20.0;
 /// the midgame front (about 0.36, an estimate). 1.5 at first, which the
 /// 12-05 clearing never reached: its first wipe laid 0.9 a cell.
 pub const DREAD_SALT: f32 = 0.6;
-/// `Rules::dread_onset`'s default: the dead on a crystal under which its
-/// far smell starts back.
+/// `Rules::dread_onset`'s default: the dead on and round a crystal under which its
+/// far smell starts back. The maths doc's N1 (10 kills a second for a 30 s
+/// clearing, 155 dead, silent 20 s after it); measured 12-05 on the
+/// `LARDER_CLEAR` remnant clearing: 236 dead at its end, the far smell back
+/// 42 s after and the remnant's body at 55 s, against 7 s and 32 s on the
+/// 12-04 clock (`Reports/smell-return-2026-12-04/`, *Dread built*).
 pub const DREAD_ONSET: f32 = 57.0;
 /// `Rules::dread_full`'s default: the dead under which it is full again,
 /// so the ramp takes `DREAD_LIFE` x ln(57 / 7.7) = 40 s.

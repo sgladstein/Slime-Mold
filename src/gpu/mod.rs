@@ -3164,7 +3164,12 @@ impl Engine {
         let hilly = !self.dish.elev.is_empty();
         let hill = |v: f32| if hilly { v } else { 0.0 };
         b.extend(f32_bytes(&[hill(s.downhill), hill(s.downhill_pace)]));
-        let dread_keep = if s.dread > 0.0 { (-1.0 / (s.dread * fine_steps)).exp() } else { 0.0 };
+        // Counted in engine ticks a game second: a game tick is
+        // `plant_sub` of them (`GpuWorld::of`), which the dish's own
+        // `substeps` (`fine_steps` above) is not on a run planet (12-05:
+        // dread faded in 10 s there, not 20).
+        let engine_tps = PREY_TPS * self.plant_sub.max(1) as f32;
+        let dread_keep = if s.dread > 0.0 { (-1.0 / (s.dread * engine_tps)).exp() } else { 0.0 };
         b.extend(f32_bytes(&[dread_keep, if dread_keep > 0.0 { s.dread_salt } else { 0.0 }]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;

@@ -875,7 +875,7 @@ impl<W: World> Game<W> {
             .filter(|&(_, (&(_, left), (&held, &full)))| !held && (full <= 0.0 || left as f64 >= FAR_FREE_LEFT * full))
             .map(|(j, (&(at, _), _))| (super::raid_cell(at, size), j as u8 + 1))
             .collect();
-        // The gains the ceiling set last (`Ceiling::gain`: from the dead on
+        // The gains the ceiling set last (`Ceiling::gain`: from the dead round
         // each crystal with dread on, else the clock).
         let calls = |j: usize| c.gain.get(j).is_none_or(|&g| g > 0.0);
         if free.iter().any(|&(_, s)| calls(s as usize - 1)) {

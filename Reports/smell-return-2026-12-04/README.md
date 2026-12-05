@@ -192,3 +192,73 @@ crystal's far-smell gain from the log of the dread on it (the same
 silent-then-ramp shape, set by the squad's fire), no births where dread is
 high, no eating there (the local break), and five more. The doc he reads:
 [Slime behaviours from the smell maths, take two](https://claude.ai/artifact/1D2KkuiBUDqcxK9YfhH2iC).
+
+## Dread built (12-05)
+
+Scott, 12-05 06:10Z, on the clock: "The slime still just seem to go right
+back to crystal that I just killed them off." His 06:04Z planet 1 game
+(build 4783): the home crystal let go at 1:25, silent to 1:45, retaken at
+1:55 with the far smell at a quarter, by about 2,000 slime idling 70 to 140
+cells east, after about 7,000 kills there from 1:00 to 1:30. The clock did
+what it was built to do; the 20 s was his walk to the next crystal, and by
+the gate law any gain over 0 sends a walker in at full pace. His card,
+06:34Z: "Dread now (silence + salted ground)", ideas 1 and 2 of
+[ideas-from-the-maths.md](ideas-from-the-maths.md).
+
+**Built.** Each walker the squad kills (shot, burst, fire, shatter or
+detonate) lays a ninth on each cell of its 3 x 3, and the field keeps
+e^-1/(20 s x engine ticks a second) a tick (engine.wgsl `dread_kill`,
+`dread_step`). `pilesum` sums it within twice each crystal's radius
+(`Pile::dread`); a lost crystal's far-smell gain is
+ln(57 / dead) / ln(57 / 7.7), clamped to 0..1 (`ceiling::dread_gain`):
+silent while 57 or more, full at 7.7 or fewer, so silent 20 ln(dead/57) s
+after the killing stops, then up over 40 s. No child is born on a cell
+over 0.6 (`salted`). `Rules::dread_life` 0 brings back the 12-04 clock.
+
+**Two corrections on the way, both measured.**
+
+- Summed over the crystal's own cells, the dead fell from 306 after the
+  first wipe to 62 at the let-go while the bursts killed hundreds round the
+  rim (s1 crystal 1): a camped squad kills the slime coming in, not on the
+  crystal. The sum now takes in a ring as wide as the crystal.
+- The keep was first counted in the dish's substeps; a run planet runs two
+  engine ticks a game tick, so the field faded with a 1/e time of 10.0 s
+  (four 5 s windows in each of three runs). Counted in engine ticks
+  (`Engine::plant_sub`) it is 19.6 to 20.5 s.
+
+The salt line went from 1.5 to the maths doc's 0.6: the s1 wipe laid
+about 0.9 a cell, and 1.5 was never reached.
+
+**Clearing test** (`LARDER_CLEAR`, one seed each, paired, today's main
+with dread against the same build with `dread_life=0`; seconds after the
+clearing ends; [raw](raw/dread-12-05/)):
+
+| Case | Dead at the end (ring) | Far smell back (gain > 0) | 30 cells back | 100 cells back | Mean cover 20-60 s |
+|---|---|---|---|---|---|
+| s2, a 5% remnant, home crystal | 236 | 42 s (clock 7 s) | 9 s (clock 18 s) | 55 s (clock 32 s) | 25 (clock 61) |
+| s1 crystal 1, beside the body | 1,067 | held again first | 5 s (clock 5 s) | 28 s (clock 16 s) | 193 (clock 304) |
+| s1 crystal 8, at the fringe | 373 | 38 s (clock 8 s) | 115 s (clock 49 s) | never in 150 s (clock 151 s) | 5 (clock 11) |
+
+- The deciding measure named on 12-04 (30 cells back) is split: later on
+  the fringe crystal (115 against 49 s), the same beside the body, sooner
+  in the remnant (9 against 18 s). The remnant's 30 cells are the 40 to 60
+  walkers left round the rim, which walk in on the crystal's own scent
+  whatever the far smell (cover there flickers 0 to 40); its body comes
+  back with the far smell, at 55 s against 32 s.
+- Beside the body, refilling by births at its edge is slowed by the salt:
+  the ring's dead (about 0.7 a cell on average at the end, more near the
+  rim) is over 0.6 for a few seconds, and the mean cover over the next 40 s is about two thirds.
+- His 06:04Z game, predicted (not replayed): 7,000 dead in 30 s, a few
+  thousand in the ring at 1:30, silent about 20 ln(3,000/57) = 80 s, to
+  about 2:50, full about 3:30. On the clock it was silent to 1:45.
+- Three paired cases, one seed: no sign test. A census of planets with the
+  run bot is the next measure if the owner asks for one.
+
+**Frame cost** (not timed, no GPU here): the trail pass reads and writes
+two more words a cell an engine tick (an exchange of the kills, a store of
+the field); each kill adds 9 atomic adds; each parent ready to divide
+reads one word; `pilesum` reads (4r + 1)^2 words a crystal, r its radius in
+fine cells, twice a tick. Two more W x H blocks of u32 (8 bytes a cell).
+
+**Not drawn yet.** The stain is a field the screen could show (his rule
+that the picture is the data); the Look lane's call.
