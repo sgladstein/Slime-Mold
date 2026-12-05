@@ -831,7 +831,10 @@ fn understory(p: &Planet, m: &mut Map, land: &Land) {
                     k = MEADOW;
                     d = fray;
                 } else if k == MEADOW {
-                    let base = if m.plants[i] == 0 { (cap * lush * ease((damp - 0.55) / 0.3) * ease((n - 0.35) / 0.2)).max(fray) } else { d * (0.8 + 0.5 * damp) };
+                    // The jungle's open ground never bare mud (team C's review, 12-05:
+                    // a wide bare clearing read as burnt): low herbs in patches.
+                    let floor = if p.biome == Biome::Jungle { cap * 0.5 * ease((n - 0.3) / 0.25) } else { 0.0 };
+                    let base = if m.plants[i] == 0 { (cap * lush * ease((damp - 0.55) / 0.3) * ease((n - 0.35) / 0.2)).max(fray).max(floor) } else { d * (0.8 + 0.5 * damp) };
                     d = base.max(cap * lush * 0.8 * edge * ease((n - 0.25) / 0.2)).min(1.0);
                 }
             }
