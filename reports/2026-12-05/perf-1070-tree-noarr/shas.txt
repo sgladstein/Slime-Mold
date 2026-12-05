@@ -1,0 +1,1 @@
+﻿5a64a1945 Trees: no per-pixel array of the crown's clumps; the self-shade loop makes each again (view.wgsl tree pass) (parent bc1f04b62)

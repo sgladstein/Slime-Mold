@@ -1,0 +1,288 @@
+== r1-valley-z6-A
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1172 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 28.997 ms in all
+    base      23.420 ms   80.8%  (120 frames)
+    marks      0.091 ms    0.3%  (120 frames)
+    compose    0.772 ms    2.7%  (120 frames)
+    specks     0.057 ms    0.2%  (120 frames)
+    prep       4.637 ms   16.0%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-valley-z6-B
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1172 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 29.151 ms in all
+    base      23.577 ms   80.9%  (120 frames)
+    marks      0.091 ms    0.3%  (120 frames)
+    compose    0.772 ms    2.6%  (120 frames)
+    specks     0.057 ms    0.2%  (120 frames)
+    prep       4.635 ms   15.9%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-valley-z6-C
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1172 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 22.227 ms in all
+    base      16.725 ms   75.2%  (120 frames)
+    marks      0.091 ms    0.4%  (120 frames)
+    compose    0.714 ms    3.2%  (120 frames)
+    specks     0.056 ms    0.3%  (120 frames)
+    prep       4.625 ms   20.8%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-valley-z6-D
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 28.050 ms in all
+    base      22.487 ms   80.2%  (120 frames)
+    marks      0.091 ms    0.3%  (120 frames)
+    compose    0.772 ms    2.8%  (120 frames)
+    specks     0.057 ms    0.2%  (120 frames)
+    prep       4.626 ms   16.5%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-valley-z12-A
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 20.864 ms in all
+    base      18.469 ms   88.5%  (120 frames)
+    marks      0.315 ms    1.5%  (120 frames)
+    compose    0.800 ms    3.8%  (120 frames)
+    specks     0.040 ms    0.2%  (120 frames)
+    prep       1.231 ms    5.9%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-valley-z12-B
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 21.272 ms in all
+    base      18.865 ms   88.7%  (120 frames)
+    marks      0.317 ms    1.5%  (120 frames)
+    compose    0.801 ms    3.8%  (120 frames)
+    specks     0.040 ms    0.2%  (120 frames)
+    prep       1.240 ms    5.8%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-valley-z12-C
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 16.647 ms in all
+    base      14.306 ms   85.9%  (120 frames)
+    marks      0.318 ms    1.9%  (120 frames)
+    compose    0.730 ms    4.4%  (120 frames)
+    specks     0.040 ms    0.2%  (120 frames)
+    prep       1.241 ms    7.5%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-valley-z12-D
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 20.380 ms in all
+    base      17.970 ms   88.2%  (120 frames)
+    marks      0.318 ms    1.6%  (120 frames)
+    compose    0.801 ms    3.9%  (120 frames)
+    specks     0.040 ms    0.2%  (120 frames)
+    prep       1.241 ms    6.1%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-fen-z6-A
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 20.974 ms in all
+    base      16.705 ms   79.6%  (120 frames)
+    marks      0.091 ms    0.4%  (120 frames)
+    compose    0.764 ms    3.6%  (120 frames)
+    specks     0.053 ms    0.3%  (120 frames)
+    prep       3.340 ms   15.9%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-fen-z6-B
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 20.984 ms in all
+    base      16.726 ms   79.7%  (120 frames)
+    marks      0.092 ms    0.4%  (120 frames)
+    compose    0.764 ms    3.6%  (120 frames)
+    specks     0.053 ms    0.3%  (120 frames)
+    prep       3.331 ms   15.9%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-fen-z6-C
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 16.861 ms in all
+    base      12.657 ms   75.1%  (120 frames)
+    marks      0.091 ms    0.5%  (120 frames)
+    compose    0.711 ms    4.2%  (120 frames)
+    specks     0.053 ms    0.3%  (120 frames)
+    prep       3.332 ms   19.8%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-fen-z6-D
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 20.376 ms in all
+    base      16.118 ms   79.1%  (120 frames)
+    marks      0.091 ms    0.4%  (120 frames)
+    compose    0.764 ms    3.7%  (120 frames)
+    specks     0.053 ms    0.3%  (120 frames)
+    prep       3.333 ms   16.4%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r1-jungle-z6-A
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 26.277 ms in all
+    base      20.541 ms   78.2%  (120 frames)
+    marks      0.004 ms    0.0%  (120 frames)
+    compose    0.760 ms    2.9%  (120 frames)
+    specks     0.057 ms    0.2%  (120 frames)
+    prep       4.890 ms   18.6%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+== r1-jungle-z6-B
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1171 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 26.738 ms in all
+    base      20.948 ms   78.3%  (120 frames)
+    marks      0.004 ms    0.0%  (120 frames)
+    compose    0.762 ms    2.8%  (120 frames)
+    specks     0.058 ms    0.2%  (120 frames)
+    prep       4.938 ms   18.5%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+== r1-jungle-z6-C
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 21.075 ms in all
+    base      15.333 ms   72.8%  (120 frames)
+    marks      0.004 ms    0.0%  (120 frames)
+    compose    0.708 ms    3.4%  (120 frames)
+    specks     0.058 ms    0.3%  (120 frames)
+    prep       4.948 ms   23.5%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+== r1-jungle-z6-D
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 25.809 ms in all
+    base      20.010 ms   77.5%  (120 frames)
+    marks      0.004 ms    0.0%  (120 frames)
+    compose    0.762 ms    3.0%  (120 frames)
+    specks     0.057 ms    0.2%  (120 frames)
+    prep       4.949 ms   19.2%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+== r2-valley-z6-A
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 29.468 ms in all
+    base      23.813 ms   80.8%  (120 frames)
+    marks      0.093 ms    0.3%  (120 frames)
+    compose    0.775 ms    2.6%  (120 frames)
+    specks     0.057 ms    0.2%  (120 frames)
+    prep       4.711 ms   16.0%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-valley-z6-B
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 29.613 ms in all
+    base      23.959 ms   80.9%  (120 frames)
+    marks      0.093 ms    0.3%  (120 frames)
+    compose    0.775 ms    2.6%  (120 frames)
+    specks     0.057 ms    0.2%  (120 frames)
+    prep       4.710 ms   15.9%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-valley-z6-C
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 22.631 ms in all
+    base      17.039 ms   75.3%  (120 frames)
+    marks      0.093 ms    0.4%  (120 frames)
+    compose    0.715 ms    3.2%  (120 frames)
+    specks     0.057 ms    0.3%  (120 frames)
+    prep       4.710 ms   20.8%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-valley-z6-D
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 28.574 ms in all
+    base      22.919 ms   80.2%  (120 frames)
+    marks      0.093 ms    0.3%  (120 frames)
+    compose    0.774 ms    2.7%  (120 frames)
+    specks     0.057 ms    0.2%  (120 frames)
+    prep       4.710 ms   16.5%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-valley-z12-A
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 21.304 ms in all
+    base      18.871 ms   88.6%  (120 frames)
+    marks      0.322 ms    1.5%  (120 frames)
+    compose    0.804 ms    3.8%  (120 frames)
+    specks     0.041 ms    0.2%  (120 frames)
+    prep       1.257 ms    5.9%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-valley-z12-B
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 21.539 ms in all
+    base      19.106 ms   88.7%  (120 frames)
+    marks      0.321 ms    1.5%  (120 frames)
+    compose    0.804 ms    3.7%  (120 frames)
+    specks     0.040 ms    0.2%  (120 frames)
+    prep       1.257 ms    5.8%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-valley-z12-C
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 16.847 ms in all
+    base      14.486 ms   86.0%  (120 frames)
+    marks      0.322 ms    1.9%  (120 frames)
+    compose    0.732 ms    4.3%  (120 frames)
+    specks     0.040 ms    0.2%  (120 frames)
+    prep       1.256 ms    7.5%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-valley-z12-D
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 20.633 ms in all
+    base      18.201 ms   88.2%  (120 frames)
+    marks      0.322 ms    1.6%  (120 frames)
+    compose    0.804 ms    3.9%  (120 frames)
+    specks     0.041 ms    0.2%  (120 frames)
+    prep       1.257 ms    6.1%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-fen-z6-A
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 21.222 ms in all
+    base      16.910 ms   79.7%  (120 frames)
+    marks      0.093 ms    0.4%  (120 frames)
+    compose    0.766 ms    3.6%  (120 frames)
+    specks     0.053 ms    0.3%  (120 frames)
+    prep       3.381 ms   15.9%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-fen-z6-B
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1170 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 21.300 ms in all
+    base      16.989 ms   79.8%  (120 frames)
+    marks      0.093 ms    0.4%  (120 frames)
+    compose    0.766 ms    3.6%  (120 frames)
+    specks     0.053 ms    0.2%  (120 frames)
+    prep       3.381 ms   15.9%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-fen-z6-C
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1169 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 17.102 ms in all
+    base      12.845 ms   75.1%  (120 frames)
+    marks      0.092 ms    0.5%  (120 frames)
+    compose    0.712 ms    4.2%  (120 frames)
+    specks     0.053 ms    0.3%  (120 frames)
+    prep       3.381 ms   19.8%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-fen-z6-D
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1169 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 20.662 ms in all
+    base      16.351 ms   79.1%  (120 frames)
+    marks      0.093 ms    0.4%  (120 frames)
+    compose    0.766 ms    3.7%  (120 frames)
+    specks     0.053 ms    0.3%  (120 frames)
+    prep       3.382 ms   16.4%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+== r2-jungle-z6-A
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1169 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 26.656 ms in all
+    base      20.846 ms   78.2%  (120 frames)
+    marks      0.004 ms    0.0%  (120 frames)
+    compose    0.763 ms    2.9%  (120 frames)
+    specks     0.058 ms    0.2%  (120 frames)
+    prep       4.962 ms   18.6%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+== r2-jungle-z6-B
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1169 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 26.835 ms in all
+    base      21.025 ms   78.3%  (120 frames)
+    marks      0.004 ms    0.0%  (120 frames)
+    compose    0.762 ms    2.8%  (120 frames)
+    specks     0.058 ms    0.2%  (120 frames)
+    prep       4.962 ms   18.5%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+== r2-jungle-z6-C
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1169 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 21.134 ms in all
+    base      15.380 ms   72.8%  (120 frames)
+    marks      0.004 ms    0.0%  (120 frames)
+    compose    0.708 ms    3.3%  (120 frames)
+    specks     0.058 ms    0.3%  (120 frames)
+    prep       4.961 ms   23.5%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+== r2-jungle-z6-D
+larder-world machine at the start: RAM 3.2 GB free of 8.0; GPU memory 1169 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, StartMenuExperienceHost.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+  view, every pass timed alone (median of 120 frames): 25.883 ms in all
+    base      20.074 ms   77.6%  (120 frames)
+    marks      0.004 ms    0.0%  (120 frames)
+    compose    0.763 ms    2.9%  (120 frames)
+    specks     0.058 ms    0.2%  (120 frames)
+    prep       4.963 ms   19.2%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
