@@ -1,5 +1,19 @@
 # Look and interface: state and brief
 
+## Shop: several cards on trial, Buy all (2026-12-05)
+
+Scott 12-05 06:25Z: trying several cards "auto buys the earlier one";
+wants Buy all. Cause: a shelf card dragged onto the gun was bought
+(`buy_into`), and picking a second card ended the first one's trial.
+Thread "Fix shop trials and add Buy all", branch
+`claude/project-thread-8844e3`: `Trial` holds several offers; a drop on the
+gun tries the card there (run shop only, the range's free shelf still
+fits it); the pane has Buy and Put back for a card on trial and Buy all
+over them when two or more are on (`StartEvent::BuyAll`/`PutBack`,
+`Shop::trial`, `Run::try_at`/`keep_trials`); shelf cards on trial are
+edged and tagged TRYING. Headless `menu=shop-mid@Cards@A@B@C` tries
+several. Test `several_cards_ride_on_trial_and_only_buy_spends`.
+
 ## Healing looks (2026-12-04)
 
 Scott 12-04: "Healing needs an animation. Show me a few example mock ups".
@@ -1255,3 +1269,4 @@ after; GTX 1070 timings go in one batch before the milestone check.
 Keep that chain unbroken when adding per-kind packing.
 
 **12-04, the gun panel's foot bars** (owner 20:39Z, thread "Add shield bar and heat label"): `Hud::foot_bars` draws each bar after a word (`FOOT_HEAT` "Gun heat", `FOOT_SHIELD` "Shield"); the heat strip is the free `heat_strip`. `Loadout::shield` (`ShieldGauge`: up and charge, or the cooldown's wait of its full) adds a row (`FOOT_ROW`) under the heat, filled by `draw.rs` from `Squad::shield` once a shield level is owned.
+12-05: the foot bars are `FOOT_BAR` 9 thick (4 before; owner 06:44Z, "at least 2x"), rows `FOOT_ROW` 14 apart, words at 11.5; the strip grows to fit them.
