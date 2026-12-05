@@ -1706,6 +1706,9 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     // Level 3's view keeps the last seconds' slime round the squad.
     let sense = Sense::of(g);
     MEM.with_borrow_mut(|mm| view::remember(g, mm, &sense));
+    if std::env::var_os("STRAT_DBG").is_some() {
+        fight_line(g, &sense);
+    }
     // The learned mover (`Plan::mover`): a cell to walk to, when it rates
     // one over the plan's own.
     let mover = MEM.with_borrow(|m| m.plan.mover);
@@ -1713,6 +1716,52 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     // A drill's or the mover's forced move (`branch::move_turn`), over all
     // of the above.
     branch::move_turn(g);
+}
+
+thread_local! {
+    /// The game second `fight_line` last printed.
+    static FIGHT_SEC: std::cell::Cell<i64> = const { std::cell::Cell::new(-1) };
+}
+
+/// With `STRAT_DBG`, once a game second while slime is within 1.5 ranges
+/// of the main squad: what is round it, to tell why a squad dies
+/// (12-05, the bot thread: step 6 Fair seed 2 lost 13 soldiers at hp 0.95
+/// in 63-67 s, and the 10 s lines could not say whether a surge, a fall
+/// of ore, a mini-boss or a raid did it). `FIGHT t alive hp | slime within
+/// 0.5/1/1.5 ranges | surges (meter) | ore: distance in ranges, down, and
+/// walkers on it | boss: kind, distance, members | march: distance,
+/// members`.
+fn fight_line(g: &Game<GpuWorld>, sense: &Sense) {
+    let t = g.time();
+    let sec = t.floor() as i64;
+    if FIGHT_SEC.get() == sec {
+        return;
+    }
+    let Some(q) = g.active.filter(|&q| g.squads.get(q).is_some()) else { return };
+    let Some(m) = g.middle(q) else { return };
+    let range = (g.gun_range(q) * g.world.scale()).max(1.0);
+    let near = [0.5, 1.0, 1.5].map(|k| sense.mass_near(m, k * range));
+    if near[2] == 0 {
+        return;
+    }
+    FIGHT_SEC.set(sec);
+    let members = g.members(q);
+    let hp = members.iter().map(|&k| g.soldiers[k].hp.max(0.0)).sum::<f32>() / members.len().max(1) as f32 / g.rules.hp.max(1.0);
+    let ore: Vec<String> = g.starfall.live.iter().filter(|d| dist(d.at, m) < 4.0 * range).map(|d| format!("{:.1}{}{}", dist(d.at, m) / range, if d.down { "d" } else { "f" }, sense.mass_near(d.at, 0.3 * range))).collect();
+    let boss: Vec<String> = g.bosses.live.iter().filter(|b| dist(b.centre, m) < 4.0 * range).map(|b| format!("{:?}:{:.1}:{}", b.kind, dist(b.centre, m) / range, b.members)).collect();
+    let march: Vec<String> = g.raids.marching.iter().filter(|r| dist(r.centre, m) < 6.0 * range).map(|r| format!("{:.1}:{}", dist(r.centre, m) / range, r.members)).collect();
+    eprintln!(
+        "FIGHT t {t:.1} alive {} hp {hp:.2} | slime {}/{}/{} | surges {} ({:.0}) | ore {} | boss {} | march {}",
+        members.len(),
+        near[0],
+        near[1],
+        near[2],
+        g.surges,
+        g.surge_meter,
+        if ore.is_empty() { "-".to_string() } else { ore.join(",") },
+        if boss.is_empty() { "-".to_string() } else { boss.join(",") },
+        if march.is_empty() { "-".to_string() } else { march.join(",") }
+    );
 }
 
 /// The plan's turn (`strat_hand`).

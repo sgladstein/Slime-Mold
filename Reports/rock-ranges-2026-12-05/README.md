@@ -2,6 +2,10 @@
 
 The thread "Add cliffs and real rock formations". Pages, newest first:
 
+- [Fewer, Bigger Cliffs](https://claude.ai/artifact/HGwjC5y4MMBZW9vASUdx3E) (source and
+  notes `cliffs/`, [README](cliffs/README.md)): the one attempt at the
+  cliffs on the owner's 12-05 06:19Z note, with rock out of the water and
+  shots down a cliff.
 - [Rock Ranges Reviewed](https://claude.ai/artifact/T8yjibdm2kFZ3fVAsQayob) (source `review/`): the version
   after the owner's adversarial review, on seed 2 (every planet but the
   caves) and seed 5 at spots picked by rule.

@@ -1,0 +1,158 @@
+<title>Fewer, Bigger Cliffs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, one fix attempt shown to the owner, honest about what is and isn't better
+   IDEA a surveyor's before-and-after: whole planets with every cliff in red, then the ground itself
+   PICTURE the core world's whole map, today beside new, cliffs red
+   COLOUR the game's own dark ground (fixed, as the thread's other pages), red for cliffs, gold for the ask, rose for what still reads wrong
+   TYPE Sora display + Inter text (as the earlier rock pages in this thread)
+   LAYOUT title and lead, the whole-map pair full width, the three fixes and the ask; then counts, maps, zoom 3, zoom 6, water, shooting */
+:root{color-scheme:dark;--bg:#0e1316;--panel:#151c20;--line:#26313a;--ink:#e8ecee;--soft:#a9b4ba;--gold:#f2a93b;--cyan:#46d3ea;--rose:#e0857a;--red:#e04848}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:#11181c}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:24ch}
+h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:12px;max-width:48ch}
+p{margin:0 0 12px;max-width:74ch}
+a{color:var(--cyan)}
+.lead{font-size:18px;max-width:76ch;margin-top:16px}
+.hero{margin-top:22px}
+.ask{margin-top:18px;padding:14px 16px;border-left:3px solid var(--gold);background:var(--panel);max-width:82ch}
+.warn{margin-top:8px;padding:14px 16px;border-left:3px solid var(--rose);background:var(--panel);max-width:88ch}
+.small{font-size:14px;color:var(--soft)}
+.red{color:var(--red);font-weight:600}
+img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line);background:#000}
+figure{margin:0 0 26px}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px;max-width:96ch}
+.fixes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+.fix{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.fix b{display:block;font-family:Sora,Inter,sans-serif;font-size:16px;margin-bottom:4px}
+.fix span{font-size:15px;color:var(--soft)}
+ul{margin:0 0 12px;padding-left:20px;max-width:84ch}
+li{margin-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;margin:8px 0 14px;font-size:15px;width:100%;max-width:900px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:500}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+th.n{text-align:right}
+td.new{color:var(--ink);font-weight:600}
+tr.grp th{color:var(--ink);font-weight:600;border-bottom:none;padding-bottom:0}
+@media(max-width:900px){.fixes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+
+<section class="band">
+<div class="wrap">
+<h1>Cliffs, one attempt: far fewer, longer, and apart</h1>
+<p class="lead">You said the cliffs made things worse: too many, tiny faces, faces too close together. You also couldn't shoot down a cliff, and you met a rock wall across a river. All three are fixed on the same branch as the ranges. Below are typical planets you haven't seen, seeds 6 and 7, at spots picked by a rule before looking.</p>
+<figure class="hero"><img src="map-s6p8.jpg" alt="The core world, seed 6, whole map: today has hundreds of small red cliff faces, new has a few dozen long ones"><figcaption>8 Core world, seed 6, the whole planet. <span class="red">Red</span> is every cliff face, drawn thick so the smallest show; grey is rock, the orange dots nests. Today: 333 faces, 222 of them under 40 cells across. New: 44, none under 72, each a long line along the land's one step.</figcaption></figure>
+<div class="fixes">
+<div class="fix"><b>Fewer, longer, apart</b><span>One band of hard rock a planet instead of two. A cliff stands only where the step is steep and runs 72 cells or more; one standing just in front of another goes. Everything else becomes a gentle slope, not a ramp cut through a cliff.</span></div>
+<div class="fix"><b>Out of rivers and lakes</b><span>A river cuts its own gap through any ridge it meets, and a lake clears the rock in it. Nest rims stop at deep water, and their spurs at any water.</span></div>
+<div class="fix"><b>Shoot down a cliff</b><span>From the top, bullets and sight go down over the face to slime below. From the foot the face still blocks both. Tested on the CPU and on the GPU path the game runs.</span></div>
+</div>
+<div class="ask"><b>The question:</b> keep these cliffs, or drop cliffs altogether? The river fix and shooting down a cliff stay either way. My recommendation is to keep them: what you named is gone by count on every planet here, and the cliffs that are left are on the highlands and the core world, where height matters most.</div>
+<div class="warn"><b>What isn't better:</b> each cliff still reads from above as a thin band of stone with a shadow, the same look as before. There are just far fewer of them. On the core world a third of the cliffs still have another within 48 cells, side by side along the step rather than one in front of the other.</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Cliffs a planet, today and new</h2>
+<p>Each cliff face counted as one joined piece. Seeds 6 and 7 were used in no tuning. The fen and the caves have no cliffs either way.</p>
+<div class="scroll"><table>
+<tr><th rowspan="2">Planet</th><th class="n" colspan="3">Today</th><th class="n" colspan="3">New</th></tr>
+<tr><th class="n">cliffs</th><th class="n">under 40 across</th><th class="n">another within 48</th><th class="n">cliffs</th><th class="n">under 40 across</th><th class="n">another within 48</th></tr>
+<tr class="grp"><th colspan="7">Seed 6</th></tr>
+<tr><td>1 Meadow</td><td class="n">2</td><td class="n">2</td><td class="n">2</td><td class="n new">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>2 Barrens</td><td class="n">16</td><td class="n">11</td><td class="n">11</td><td class="n new">2</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>4 River valley</td><td class="n">16</td><td class="n">12</td><td class="n">15</td><td class="n new">1</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>5 Jungle</td><td class="n">26</td><td class="n">26</td><td class="n">22</td><td class="n new">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>6 Highlands</td><td class="n">70</td><td class="n">52</td><td class="n">60</td><td class="n new">3</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>8 Core world</td><td class="n">333</td><td class="n">222</td><td class="n">314</td><td class="n new">44</td><td class="n">0</td><td class="n">16</td></tr>
+<tr class="grp"><th colspan="7">Seed 7</th></tr>
+<tr><td>1 Meadow</td><td class="n">6</td><td class="n">6</td><td class="n">6</td><td class="n new">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>2 Barrens</td><td class="n">16</td><td class="n">9</td><td class="n">11</td><td class="n new">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>4 River valley</td><td class="n">15</td><td class="n">14</td><td class="n">14</td><td class="n new">0</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>5 Jungle</td><td class="n">57</td><td class="n">54</td><td class="n">53</td><td class="n new">3</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>6 Highlands</td><td class="n">133</td><td class="n">98</td><td class="n">125</td><td class="n new">9</td><td class="n">0</td><td class="n">2</td></tr>
+<tr><td>8 Core world</td><td class="n">222</td><td class="n">169</td><td class="n">203</td><td class="n new">9</td><td class="n">0</td><td class="n">2</td></tr>
+</table></div>
+<p class="small">Seeds 1 to 4 the same way: today up to 376 cliffs a planet, 70 to 90% under 40 cells; new, none to three on the meadow, barrens, valley and jungle, 1 to 12 on the highlands, 10 to 38 on the core world, none short.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Whole planets</h2>
+<p>The new side also has this branch's ranges in place of today's straight bands, so the grey rock differs too. Where the two builds take a different attempt at a planet, nests and crystals sit differently.</p>
+<figure><img src="map-s7p8.jpg" alt="Core world, seed 7, whole map" loading="lazy"><figcaption>8 Core world, seed 7. Today 222 cliffs, new 9.</figcaption></figure>
+<figure><img src="map-s6p6.jpg" alt="Highlands, seed 6, whole map" loading="lazy"><figcaption>6 Highlands, seed 6. Today 70, new 3.</figcaption></figure>
+<figure><img src="map-s7p6.jpg" alt="Highlands, seed 7, whole map" loading="lazy"><figcaption>6 Highlands, seed 7. Today 133, new 9.</figcaption></figure>
+<figure><img src="map-s6p4.jpg" alt="River valley, seed 6, whole map" loading="lazy"><figcaption>4 River valley, seed 6. Today 16, new 1.</figcaption></figure>
+<figure><img src="map-s6p2.jpg" alt="Barrens, seed 6, whole map" loading="lazy"><figcaption>2 Barrens, seed 6. Today 16, new 2.</figcaption></figure>
+<figure><img src="map-s6p5.jpg" alt="Jungle, seed 6, whole map, lakes in blue" loading="lazy"><figcaption>5 Jungle, seed 6, lakes in blue. Today 26 cliffs and bands of rock running through the lakes; new, no cliffs, and the rock out of the lakes, except where a nest's rim crosses shallow water near the nest (right).</figcaption></figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>At zoom 3, the map's centre</h2>
+<p class="small">Today on the left, new on the right, 2 s after landing, squads idle.</p>
+<figure><img src="s6p8-z3.jpg" alt="Core world seed 6 at zoom 3" loading="lazy"><figcaption>8 Core world, seed 6. Today's short slivers and crowded strips are gone; the long thin curved bands at the top of the new side are cliffs.</figcaption></figure>
+<figure><img src="s7p6-z3.jpg" alt="Highlands seed 7 at zoom 3" loading="lazy"><figcaption>6 Highlands, seed 7.</figcaption></figure>
+<figure><img src="s6p6-z3.jpg" alt="Highlands seed 6 at zoom 3" loading="lazy"><figcaption>6 Highlands, seed 6 (the new build takes its second attempt here, so the map differs).</figcaption></figure>
+<figure><img src="s6p4-z3.jpg" alt="River valley seed 6 at zoom 3" loading="lazy"><figcaption>4 River valley, seed 6.</figcaption></figure>
+<figure><img src="s6p2-z3.jpg" alt="Barrens seed 6 at zoom 3" loading="lazy"><figcaption>2 Barrens, seed 6.</figcaption></figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>At zoom 6, the cliff nearest the map's centre</h2>
+<p class="small">The spot is the new map's cliff face nearest the centre; today's side is the same spot.</p>
+<figure><img src="s6p4-cliff-z6.jpg" alt="River valley seed 6, a cliff at zoom 6" loading="lazy"><figcaption>4 River valley, seed 6. Today: two slabs and a thin sliver. New: one long cliff, the high ground to its left and its shadow on the low side.</figcaption></figure>
+<figure><img src="s6p8-cliff-z6.jpg" alt="Core world seed 6, a cliff at zoom 6" loading="lazy"><figcaption>8 Core world, seed 6. Today: a short broken pair. New: one longer face. It still reads as a thin band of stone.</figcaption></figure>
+<figure><img src="s7p6-cliff-z6.jpg" alt="Highlands seed 7, a cliff at zoom 6" loading="lazy"><figcaption>6 Highlands, seed 7. The new cliff is the faint thin line running down and left from the centre; at this zoom it barely shows.</figcaption></figure>
+<figure><img src="s6p6-cliff-z6.jpg" alt="Highlands seed 6, a cliff at zoom 6" loading="lazy"><figcaption>6 Highlands, seed 6. The new cliff is the thin curve at the centre.</figcaption></figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Rock out of the water, zoom 6</h2>
+<p class="small">The spot is today's rock nearest the map's centre with water on both sides of it.</p>
+<figure><img src="s1p5-water-z6.jpg" alt="Jungle seed 1, a lake at zoom 6" loading="lazy"><figcaption>5 Jungle, seed 1. Today a spike of rock stands in the lake; new, the lake is clear.</figcaption></figure>
+<figure><img src="s7p8-water-z6.jpg" alt="Core world seed 7, water at zoom 6" loading="lazy"><figcaption>8 Core world, seed 7. Today a spur of rock stands at the water's edge, partly in it; new, it is gone.</figcaption></figure>
+<figure><img src="s6p5-water-z6.jpg" alt="Jungle seed 6, a nest rim in water at zoom 6" loading="lazy"><figcaption>5 Jungle, seed 6. Today a nest's rim hooks out into the lake; new, it keeps to the shore, and its spurs stop at the water.</figcaption></figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Shooting down a cliff</h2>
+<p>A bullet's or a look's line starts at the height of the ground it leaves from. It passes over a cliff face no higher than that, and from then on flies at the face's height; a face above it stops it. So a soldier on the high side shoots and sees the slime below, and from the foot the face blocks, as rock does today. The bullets the GPU flies follow the same rule, from the cliff's height carried in the ground data.</p>
+<p class="small">Checked by two tests: on the CPU, sight, the walk planner's line and a bullet's flight, down and up a cliff; on the GPU (software Vulkan in the cloud), a bullet down a cliff reaches slime written below it and a bullet up the cliff stops at the face. Not filmed in play yet.</p>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Still to know</h2>
+<div class="warn">
+<ul>
+<li><b>Each cliff still looks like a thin band.</b> From straight above, a cliff is its face, a strip of stone with the high ground's shadow. Fewer of them doesn't change that look.</li>
+<li><b>Some planets now have none.</b> 5 of the 12 planets above have no cliffs at all, mostly the meadow, barrens and valley. Cliffs live on the highlands and the core world.</li>
+<li><b>Nest rims in shallow lakes.</b> A rim must stay whole to keep its nest's front door, so where a lake comes up to a nest the rim can still cross shallow water. Rivers never reach a rim (they keep 220 cells from nests).</li>
+<li><b>Planets that build first try:</b> 27 of 32 (seeds 1 to 4), as before this fix; today's main 28. All 28 planet tests pass.</li>
+</ul>
+</div>
+<p class="small" style="margin-top:14px">Software Vulkan in the cloud, for looks only. Earlier page in this thread: <a href="https://claude.ai/artifact/T8yjibdm2kFZ3fVAsQayob">Rock Ranges Reviewed</a>.</p>
+</div>
+</section>

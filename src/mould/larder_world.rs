@@ -107,7 +107,7 @@ pub use rules::*;
 pub use world::*;
 pub use shapes::shape_keys;
 pub use squads::{line_per, nearest_step, Formation, LeadRules, Squad, GROUP_LEAST, LAY_GAP, LINE_MOST, NO_LINK, SPREADS, SPREAD_MOST, SPREAD_NAMES, SQUADS_MAX, SQUAD_QUEUE, STEER_FACE_AIM, STEER_FACE_FIXED, STEER_FACE_WALK};
-pub use cover::HealRules;
+pub use cover::{HealRules, HEAL_BEAT};
 pub use hills::HillRules;
 pub use shields::{Shield, ShieldRules};
 pub use gear::{DEVICE_DECK, DEVICE_DECKS};

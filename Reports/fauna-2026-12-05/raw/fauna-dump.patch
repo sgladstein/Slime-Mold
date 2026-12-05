@@ -1,0 +1,35 @@
+diff --git a/src/bin/larder-world/headless.rs b/src/bin/larder-world/headless.rs
+index 003daa0e..6684aaf5 100644
+--- a/src/bin/larder-world/headless.rs
++++ b/src/bin/larder-world/headless.rs
+@@ -1622,6 +1622,30 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
+             let path = if t.fract() == 0.0 { format!("{dir}/{}-{hand}-{:03}s-{tag}.png", file_part(&app.name), t as u32) } else { format!("{dir}/{}-{hand}-{:05}ms-{tag}.png", file_part(&app.name), (t * 1000.0) as u32) };
+             view.picture().save(&path).map_err(|e| format!("{path}: {e}"))?;
+             println!("{path}");
++            // Fauna mock-up sidecar (exploration only, 12-05): the camera,
++            // soldiers and walkers a cell, so an offline fauna sim can be
++            // laid on the film in world cells.
++            if tag == "near" && std::env::var("FAUNA_DUMP").is_ok() {
++                let g = app.game.as_ref().unwrap();
++                let d = &g.world.e.dish;
++                if !std::path::Path::new(&format!("{dir}/world.bin")).exists() {
++                    let mut b: Vec<u8> = Vec::new();
++                    for v in [d.w as u32, d.h as u32, d.tree_site as u32] { b.extend(v.to_le_bytes()); }
++                    for i in 0..d.w * d.h {
++                        b.push(d.wet[i] as u8 | (d.rock[i] as u8) << 1 | (d.agar[i] as u8) << 2);
++                    }
++                    for i in 0..d.w * d.h { b.extend(d.elev.get(i).copied().unwrap_or(0).to_le_bytes()); }
++                    for i in 0..d.w * d.h { b.extend(d.tree.get(i).copied().unwrap_or(0).to_le_bytes()); }
++                    for i in 0..d.w * d.h { b.extend(d.plant.get(i).copied().unwrap_or(0.0).to_le_bytes()); }
++                    std::fs::write(format!("{dir}/world.bin"), b).map_err(|e| e.to_string())?;
++                }
++                let lk = read_back(&device, &queue, &g.world.e.look);
++                let walk: Vec<u8> = lk.chunks_exact(4).map(|c| c[1]).collect();
++                std::fs::write(format!("{path}.walk"), walk).map_err(|e| e.to_string())?;
++                let sold: Vec<String> = g.soldiers.iter().filter(|s| s.alive).map(|s| format!("[{:.2},{:.2}]", s.x, s.y)).collect();
++                let c = &app.camera;
++                std::fs::write(format!("{path}.json"), format!("{{\"t\":{t},\"x\":{},\"y\":{},\"zoom\":{},\"sw\":{},\"sh\":{},\"ww\":{},\"wh\":{},\"soldiers\":[{}]}}", c.x, c.y, c.zoom, c.screen.0, c.screen.1, c.world.0, c.world.1, sold.join(","))).map_err(|e| e.to_string())?;
++            }
+         }
+         if app.args.crust_look.is_some() && !crust.is_empty() {
+             // The crust a cell, as the world map (a pixel a cell): black to

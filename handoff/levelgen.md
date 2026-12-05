@@ -95,6 +95,9 @@ through `shaded` on NVIDIA). `View::set_plants`
   GPU, words 32-35 of the plant head), `treeburn` in `engine.wgsl` burns
   them (a burning tree holds its trunk's cell at `TREE_HEAT`), and
   `view.wgsl`'s `tree_px` draws them from the 5 x 5 sites round a pixel.
+  A tree the slime eats becomes form `STUMP` (13; never planted by the
+  generator), drawn by `tree_stump` (12-05, the owner found the eaten
+  snag looked bad); `big::tree_bare` counts it bare.
   Every planet re-pinned for the tree lines. Trees and soldiers (his card
   12-04 08:09Z, option A, same PR): `larder_world/trees.rs` (`Trunks`,
   built once from `World::trees`; `dodge_trunks` and `trunk_step` in
@@ -222,12 +225,55 @@ through `shaded` on NVIDIA). `View::set_plants`
   world takes 4.3 s to build in the cloud against 2.2 s. Open: the chutes
   and talus on steep rock in `view.wgsl` are untimed on the 1070; some
   ranges read spiky at zoom 3; fen ranges thin.
+- **Cliffs, one attempt, 12-05** (his 06:19Z "too many, spots with tiny
+  cliff faces, or cliff faces too close together ... One attempt to fix it
+  or we drop it", 06:14Z "you cannot shoot down a cliff", 06:42Z "a rock
+  wall over a river"; [page](../Reports/rock-ranges-2026-12-05/cliffs/README.md),
+  same branch and PR #1202): one hard bed a biome (`beds_of`), and in
+  `scarps` a `thin` pass lets a face go when it spans under `SCARP_MIN_LEN`
+  (72) across or over `SCARP_NEAR` (0.3) of it lies within `SCARP_GAP` (48)
+  straight out from a kept face; a let-go face is softened in the step
+  itself (`soften`: `step_at` eases the step toward `gentle`, the bed's step
+  over the land blurred, climbing no steeper than `RAMP_SLOPE`), and a last
+  pass clears any face cell left. Ramps laid over short faces never
+  converged (dead end). Water: rivers clear rock within `RIVER_GORGE` (4) of
+  the water and lakes clear rock (outside the caves, 100 off nests, 170 off
+  the landing); a nest's rim ring skips deep water (all water cost 2
+  first-try planets), its spurs and the pillars all water. Shots and sight:
+  `squad::falls` lets a line pass a face cell no higher than the line's top
+  plus `FACE_EYE` (a fine cell), so from the high side a bullet or a look
+  goes down over the face and from the low side it stops; `Map::face_fine`
+  -> `BigDish::face` -> `World::faces`; the GPU's ground word carries the
+  face's height on rock (`GROUND_NO_FACE` for other rock) and the shots
+  kernel's `falls` does the same. Test `a_soldier_shoots_down_a_cliff_not_up_it`
+  (hills.rs). Open: his keep-or-drop answer.
 - **Next polish:** boulders as map things from the planet generator. Rock plates and scree as real cells
   are not built: the ridges' spine and the rise read as stone now; look
   again after his play.
 - **Next, if he picks it:** the biome rolled per star-map planet from banded
   pools with no repeats (bends his 11-14 set order). The map-shape mock-up
   (crater, islands, canyon) is a patch in the report's `raw/`.
+
+## Trees contest stack (merged 12-05)
+
+The owner's three-team trees contest (12-04 23:05Z) landed as one stack on
+his pick (12-05 04:00Z, "Merge the ecosystem work so I can play test"):
+
+- Team B, `levelgen/ecology.rs` `grow` / `succeed`: woods placed after the
+  height by damp and a short succession on the tree sites (replaces
+  `plant_trees`); `finish()` runs it in `generate` and the fallback.
+- Team A, `ecology.rs` `understory`: scrub thickets and tall grass round
+  each wood, grass by damp, reed beds up to 20 (valley, meadow) or 34 (fen)
+  map cells from water, scrub clumps on dry rises, low herbs on bare jungle
+  ground. `view.wgsl`: leafy bushes (shape 5), grass coloured by
+  `plant_moist` (GRASS_*), a few turning crowns (TREE_TURN, olive and rust).
+- Team C, `view.wgsl` only: crown light in `tree_one`, wildflowers
+  (`flowers_at`), forest floor (`wood_floor`), cattails.
+- Reports: `Reports/trees-team-{a,b,c}-2026-12-04/`. 1070 (12-05, team A's
+  README): trees +7 ms a frame on the valley at zoom 6, 4K; first cut is
+  a tighter cull in `tree_px` (untimed); Engine and tools time it pinned.
+- Reeds off wet ground wither to the sim's dry share 0.3 (`plants.rs`), so
+  the outer reed beds thin over minutes; that is the sim's, left alone.
 
 ## Waiting on the owner
 

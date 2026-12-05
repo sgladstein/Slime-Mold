@@ -564,8 +564,8 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   0 of 10 (half wiped by 230 s with no pump, half open at 900 s with
   46-102 soldiers and the origin never touched), Fair 6 of 12; films of
   6:3 Hard, 6:3 Fair and 5:6 Hard asked of Engine (obs/films-storm4/).
-- **Raid dodge** (12-04, `Plan::dodge`, an off dial until the raid
-  drill reads). The films of storm4's stuck games (obs/films-storm4/,
+- **Raid dodge** (12-04, `Plan::dodge`, an off dial, in
+  `Reports/dead-ends.md` after raid1, below). The films of storm4's stuck games (obs/films-storm4/,
   f6ef6f1f): step 6 Fair seed 3, a raid of 28,439 walkers (60% of the
   slime) set out at 160 s for the squad of 29 with no building standing
   (`RaidAim::Soldiers`), marched 344 then 256 cells off at ~9 cells a
@@ -582,6 +582,20 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   soldiers_lost, killed and d_mould on branches with `raids` > 0.
   On Hard the films show the other loss: a squad of 4-15 buying soldiers
   at 400 never reaches the 900 for a pump and dies by 2:00.
+  raid1 (Engine, 86442042, curve-out obs/86442042-raid1/, 23 full-clock
+  games with `rewind=60`, 13 disaster saves, 60 s, REPS 2): 3 saves had
+  a raid at the soldiers; soldiers lost summed, `-` 96, dodge=7 114
+  (worse at 4 saves, better at none), dodge=4 96, brace=1000 100,
+  force=fallback 128 (better at 3: 5:4 Hard 152 s 0 against 22, 5:6 Fair
+  362 s 1 against 8; worse at 6, 6:2 Hard 1247 s 72 against 31). Most
+  alts matched `-` to the soldier in 60 s. **The league games with the
+  whole clock** (no cap): Fair won 9 of 12 (in 471-2037 s), lost 5:6
+  (squad, 1151 s), 6:2 (squad, 67 s) and 6:3 (held, 2520 s); Hard won 2
+  of 11 (5:5 and 6:2, by holding, 3780 and 4860 s), 6 wiped by 230 s.
+  So the 600-900 s capped curves count about half the Fair wins. 6:2
+  Fair loses the same way every run: 13 soldiers at hp 0.95 at 60 s all
+  bitten by 67 s (`bitten_end=13`); film asked of Engine
+  (obs/films-62fair/).
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

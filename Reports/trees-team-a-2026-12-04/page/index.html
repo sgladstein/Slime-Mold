@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team A: one forest from the land</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field survey plate, calm and exact.
+   IDEA: a naturalist's survey sheet: each plate a place, flipped between today and team A.
+   PICTURE: the game's own frames, large, one click flips them.
+   COLOUR and TYPE: deep moss ground, pale leaf text, one leaf-green accent; Literata titles, Inter body.
+   LAYOUT: title band, the thesis, then plates in a single column, notes and cost at the end. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f0,#111a14);--ink:light-dark(#18231b,#e3ead9);--mute:light-dark(#566457,#9fb09c);--acc:light-dark(#2f6d1e,#9fd36b);--card:light-dark(#ffffff,#18241b);--line:light-dark(#d6ddcf,#2a3a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.08;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:24px;margin-top:8px}
+p{max-width:70ch}.mute{color:var(--mute)}
+.lead{font-size:18px}
+ul{max-width:72ch;padding-left:1.2em}li{margin:6px 0}
+.plate{margin:28px 0 40px}
+.frame{position:relative;border-radius:10px;overflow:hidden;background:#000;cursor:pointer;aspect-ratio:1280/670}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .25s}
+.frame img{opacity:0}.frame img.on{opacity:1}
+.tag{position:absolute;left:12px;top:12px;background:rgba(10,16,12,.78);color:#e3ead9;padding:6px 12px;border-radius:6px;font-size:14px;font-weight:600}
+.tag.hi{background:#2f6d1e;color:#fff}
+.row{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:10px 0 4px}
+.row h2{margin:0}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.see{color:var(--mute);font-size:15px;margin:4px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h3{margin:0 0 6px;font-size:17px}
+table{border-collapse:collapse;width:100%;max-width:640px}td,th{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+@media(prefers-reduced-motion:reduce){.frame img{transition:none}}
+</style></head><body>
+<div class="band">
+<h1>Team A: one forest, grown from the land</h1>
+<p class="lead">Woods, bushes and grass were placed on three noises that knew nothing of each other or of the land. Team A grows them from one thing: <b>where the water is</b>. Woods lean to rivers and hollows, every wood gets a mantle of bushes at its edge, grass follows the damp and frays out at its edges, and each crown is lit as one body with a sunlit side and a shaded side.</p>
+<div class="card" style="margin:8px 0 18px"><h3>New: the three teams' stack (12-05)</h3><p>After the cross-reviews, all three teams agreed one build is best: <b>team B's placement</b> (sites ranked by damp, then a short succession, which gives the gallery wood along a river that our lean couldn't), <b>team A's understory and leafy bushes</b>, and <b>team C's crown light</b>. It's built on this branch. Each frame now steps through <b>Today → Team A → A+B+C stack</b>.</p></div>
+<p class="mute">Every frame is the game's own view (headless, software GPU), planet seed 1, game second 2, same camera both sides. <b>Click a frame, or press Next, to step through today, team A and the stack.</b> Branch <code>claude/project-thread-hy26hm</code>, not for merge until Scott picks.</p>
+</div>
+<div class="band" id="round2" style="padding-top:0">
+<div class="card" style="margin:0 0 18px;border-color:var(--acc)"><h3>Round 2 (12-05): changes you can see in a still</h3><p>Scott found round 1 too subtle ("all I can really tell is a slight change in lighting"). Round 2 is the three teams' stack again, <b>today on the left, the stack on the right</b>, same camera and second:</p>
+<ul>
+<li><b>Grass by the land</b> (team A): deep green by the water and in hollows, pale straw on dry rises, read from the plants' own moisture (kept paler than the slime's amber after team C's review). The valley shows it most. The fen keeps its green moss.</li>
+<li><b>Turning trees</b> (team A): a few broadleaf and birch crowns yellow-olive or rust where the ground is dry, in patches. Gold and copper read too close to slime and fire.</li>
+<li><b>Reed beds and scrub</b> (team A, world gen): reeds reach up to 20 map cells (valley, meadow) or 34 (fen) from the water, ragged; scrub clumps on the driest rises.</li>
+<li><b>Wildflowers, forest floor, cattails</b> (team C): flower drifts in the grass, litter, moss and ferns under crowded crowns, cattail tips on meadow, valley and jungle shores.</li>
+<li><b>Fuller woods</b> (team B): woods placed by damp and succession, about twice as many trees on the meadow, fen, valley, barrens and highlands, a mantle of bushes leaning into each wood, and jungle giants back in every stand.</li>
+</ul></div>
+<div class="plate"><h2>River valley (planet 4), zoom 6</h2><img src="img/r2-valley-z6.jpg" alt="River valley (planet 4), zoom 6: today left, stack right" loading="lazy" style="width:100%;border-radius:10px;display:block"><p class="see"><b>Left today, right the stack.</b> Green by the river, straw grass on the dry ground, fuller woods with a few trees turning.</p></div>
+<div class="plate"><h2>River valley (planet 4), zoom 12</h2><img src="img/r2-valley-z12.jpg" alt="River valley (planet 4), zoom 12: today left, stack right" loading="lazy" style="width:100%;border-radius:10px;display:block"><p class="see"><b>Left today, right the stack.</b> Play zoom. Straw grass, an olive and rust crown or two, a green swale on the right.</p></div>
+<div class="plate"><h2>Fen (planet 3), zoom 6</h2><img src="img/r2-fen-z6.jpg" alt="Fen (planet 3), zoom 6: today left, stack right" loading="lazy" style="width:100%;border-radius:10px;display:block"><p class="see"><b>Left today, right the stack.</b> A gallery wood along the shore, flower specks in the moss, reed beds on the bank.</p></div>
+<div class="plate"><h2>Fen (planet 3), zoom 12</h2><img src="img/r2-fen-z12.jpg" alt="Fen (planet 3), zoom 12: today left, stack right" loading="lazy" style="width:100%;border-radius:10px;display:block"><p class="see"><b>Left today, right the stack.</b> The shore close up.</p></div>
+<div class="plate"><h2>Meadow (planet 1), zoom 6</h2><img src="img/r2-meadow-z6.jpg" alt="Meadow (planet 1), zoom 6: today left, stack right" loading="lazy" style="width:100%;border-radius:10px;display:block"><p class="see"><b>Left today, right the stack.</b> Mostly sand here, so the grass is thin. Flower drifts top right, more copses by the water.</p></div>
+<div class="plate"><h2>Meadow (planet 1), zoom 12</h2><img src="img/r2-meadow-z12.jpg" alt="Meadow (planet 1), zoom 12: today left, stack right" loading="lazy" style="width:100%;border-radius:10px;display:block"><p class="see"><b>Left today, right the stack.</b> Close up.</p></div>
+<div class="plate"><h2>Jungle (planet 5), zoom 6</h2><img src="img/r2-jungle-z6.jpg" alt="Jungle (planet 5), zoom 6: today left, stack right" loading="lazy" style="width:100%;border-radius:10px;display:block"><p class="see"><b>Left today, right the stack.</b> Clearings with a green floor between stands.</p></div>
+<div class="plate"><h2>Jungle (planet 5), zoom 12</h2><img src="img/r2-jungle-z12.jpg" alt="Jungle (planet 5), zoom 12: today left, stack right" loading="lazy" style="width:100%;border-radius:10px;display:block"><p class="see"><b>Left today, right the stack.</b> Trees now spread through the whole forest (team B), with a palm and a snag in the clearing. The floor's herbs grow in patches with litter between them. The dense small crowns at the right are the jungle's brush plants, as today.</p></div>
+<div class="plate"><h2>Highlands (planet 6), zoom 6</h2><img src="img/r2-high-z6.jpg" alt="Highlands (planet 6), zoom 6: today left, stack right" loading="lazy" style="width:100%;border-radius:10px;display:block"><p class="see"><b>Left today, right the stack.</b> Firs in the hollows and along the gravel beds.</p></div>
+<div class="plate"><h2>Highlands (planet 6), zoom 12</h2><img src="img/r2-high-z12.jpg" alt="Highlands (planet 6), zoom 12: today left, stack right" loading="lazy" style="width:100%;border-radius:10px;display:block"><p class="see"><b>Left today, right the stack.</b> Close up.</p></div>
+<h2 style="margin-top:36px">Round 1 (12-04): today, team A and the first stack</h2>
+</div>
+<div class="band" id="plates" style="padding-top:0"></div>
+<div class="band">
+<h2>What changed, and where it comes from</h2>
+<div class="grid">
+<div class="card"><h3>Woods follow the water (world gen)</h3><p>A new <code>levelgen::ecology</code> pass runs once the land's height exists. It works out how damp each place is, from how near water is, whether it sits in a hollow, and how steep it is. The grove noise and the lone-tree odds lean toward the damp, centred on the planet's median, so trees move rather than vanish. Seed 1 tree counts, before → after: 59→63, 51→42, 82→117, 186→181, 425→374, 309→413 (planets 1 to 6).</p></div>
+<div class="card"><h3>A mantle of bushes at every wood's edge (world gen)</h3><p>Real woods end in a belt of shrubs where light comes in from the side, not in a lawn. Around the crowns the plants field now holds thickets of scrub bushes with tall grass between them, about 7 map cells deep, ragged by noise and thickest against the crowns, with a fringe of tall grass past it. Out on the dunes, away from any wood, scrub gathers into a few clumps instead of an even sprinkle. These are game plants: they burn (scrub burns best, so a wood's edge is its fuse), regrow and spread.</p></div>
+<div class="card"><h3>Grass on the damp, frayed edges (world gen)</h3><p>Grass thickens toward water and hollows and thins on dry ridges. Bare ground by water greens. A grass patch's edge frays into scattered tufts over about 9 map cells instead of ending in a line.</p></div>
+<div class="card"><h3>Crowns lit as one body (view)</h3><p>From the air a whole crown has a sunlit side and a side in its own shade. Each clump used to be lit alone, so the crown read as an even spray of green balls. Now a sphere's light over the whole crown multiplies each clump's light (<code>CROWN_FORM</code> 0.8), and sunlit leaves warm while shaded ones take the sky's cool (<code>CROWN_WARM</code> 0.7). Palms and caps are left alone.</p></div>
+<div class="card"><h3>Bushes that read as foliage (view)</h3><p>On the meadow, fen and valley worlds, scrub is drawn as lumpy, leafy bushes of uneven size gathered into thickets, each with its shadow, close to the grass in value so the shadow carries the dark. It used to be dusty olive beads, which was the barrens' look. The barrens, highlands, caves and core keep their own plants, and only their woods move.</p></div>
+</div>
+</div>
+<div class="band">
+<h2>Cost</h2>
+<table><tr><th>Where</th><th>What it adds</th></tr>
+<tr><td>Planet build</td><td>one pass on the planet that passed: two distance fields at map size, one coarse damp field, trees placed again</td></tr>
+<tr><td>Tree crowns (every frame)</td><td>one normalize, one sqrt and one dot per crown pixel, no new reads</td></tr>
+<tr><td>Bushes (every frame)</td><td>four value-noise reads per bush pixel, green worlds only</td></tr></table>
+<p class="mute">Not timed on the 1070 yet. The software GPU here can't give timings. A 1070 batch goes through Engine and tools if Scott picks this.</p>
+</div>
+<div class="band">
+<h2>Honest notes</h2>
+<ul>
+<li>At whole-map scale the move toward water is gentle. Riverbanks in gorges stay open because steep banks count as dry. Close up, the mantle and the crown light carry the change.</li>
+<li>The frayed grass edge is subtle. Where a patch meets sand it is a soil edge, and the game caps sand's grass at about a third.</li>
+<li>Thinning the grass hard under crowns (to 0.4) showed cracked clay between the clumps, a dry pan rather than a wood's floor, so it only thins a little (to 0.8). A true leaf-litter floor would need its own ground kind.</li>
+<li>Team C's review, acted on: bushes sprinkled across the dunes read as pepper (now clumped), a mantle of bushes alone left a cracked bare ring (now grass between the bushes), and the bushes were near black (now lifted). Still open from their review: highland firs in hollows stand as an even orchard of one size.</li>
+<li>Team C took rendering only and built a fuller crown light (clumps shading clumps, two scales of leaf lumps, lit fir boughs). Both teams agree theirs should win where the two overlap: team A's crown light gives way, and the world-gen half stacks under it.</li>
+<li>Planet pins aren't re-pinned yet, because trees and plants moved. That gets done before any merge.</li>
+</ul>
+</div>
+<script>
+{
+const shots=[
+['meadow-z3','Meadow (planet 1), zoom 3','The whole meadow at a glance: copses by the water, shrub clumps on the dunes.'],
+['meadow-z6','Meadow (planet 1), zoom 6','Dune scrub now reads as clumps of bushes, and woods have a bushy edge.'],
+['valley-z3','River valley (planet 4), zoom 3','The valley from high up.'],
+['valley-z6','River valley (planet 4), zoom 6','Look right of the big crystal: the wood now has a mantle of bushes and lit crowns.'],
+['valley-z12','River valley (planet 4), zoom 12','Close up: bushes have lumpy leafy outlines and shadows, and crowns have a sunlit side and a shaded side.'],
+['jungle-z6','Jungle (planet 5), zoom 6','Giants lit as one body. The jungle keeps its own tangle at the edges.'],
+['jungle-z12','Jungle (planet 5), zoom 12','Close up of the canopy.'],
+['fen-z6','Fen (planet 3), zoom 6','More willows by the water (82 → 117 trees on this planet).'],
+['fen-z12','Fen (planet 3), zoom 12','The lake shore.'],
+['high-z6','Highlands (planet 6), zoom 6','Firs gather in the hollows and along the gravel beds (309 → 413).'],
+['high-z12','Highlands (planet 6), zoom 12','Firs and bushes close up.']];
+const el=document.getElementById('plates');
+const names={t:'Today',a:'Team A',s:'A+B+C stack'},order=['t','a','s'];
+el.innerHTML=shots.map(([k,t,s])=>`<div class="plate"><div class="row"><h2>${t}</h2><button data-k="${k}">Next</button></div><div class="frame" id="f-${k}" data-v="t">${order.map(v=>`<img class="${v==='t'?'on':''}" data-v="${v}" alt="${t}, ${names[v]}" src="img/${k}-${v}.jpg" loading="lazy">`).join('')}<span class="tag">Today</span></div><p class="see">${s}</p></div>`).join('');
+const flip=k=>{const f=document.getElementById('f-'+k);const v=order[(order.indexOf(f.dataset.v)+1)%3];f.dataset.v=v;for(const im of f.querySelectorAll('img'))im.classList.toggle('on',im.dataset.v===v);const tg=f.querySelector('.tag');tg.textContent=names[v];tg.classList.toggle('hi',v!=='t')};
+el.addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)return flip(b.dataset.k);const f=e.target.closest('.frame');if(f)flip(f.id.slice(2))});
+}
+</script>
+</body></html>
