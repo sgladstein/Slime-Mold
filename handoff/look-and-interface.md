@@ -1280,4 +1280,4 @@ after; GTX 1070 timings go in one batch before the milestone check.
 Keep that chain unbroken when adding per-kind packing.
 
 **12-04, the gun panel's foot bars** (owner 20:39Z, thread "Add shield bar and heat label"): `Hud::foot_bars` draws each bar after a word (`FOOT_HEAT` "Gun heat", `FOOT_SHIELD` "Shield"); the heat strip is the free `heat_strip`. `Loadout::shield` (`ShieldGauge`: up and charge, or the cooldown's wait of its full) adds a row (`FOOT_ROW`) under the heat, filled by `draw.rs` from `Squad::shield` once a shield level is owned.
-12-05: the foot bars are `FOOT_BAR` 9 thick (4 before; owner 06:44Z, "at least 2x"), rows `FOOT_ROW` 14 apart, words at 11.5; the strip grows to fit them.
+12-05: the foot bars are `FOOT_BAR` 14 thick (4, then 9 at 06:44Z "at least 2x", 14 at 08:43Z "Yes thicker"), rows `FOOT_ROW` 18 apart, words at 12.5; the strip grows to fit, 96 of the panel's 105 with both.
