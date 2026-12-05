@@ -307,8 +307,11 @@ struct Params {
     // **The slime runs downhill** (2026-12-04, the owner's card at 07:00Z
     // on the planets' real height; `downhill`): a calm walker's lean down
     // the land (0 off, and 0 on a flat map), a walker's pace by the slope
-    // along its heading, and two spare words.
-    downhill: f32, downhill_pace: f32, dh_pad0: u32, dh_pad1: u32,
+    // along its heading. Then **dread** (2026-12-05, the thread "Slime
+    // retakes cleared crystals"; `dread_step`): the keep a fine step of
+    // what the squad's kills leave on the ground (0 off), and the dread
+    // over which no child is born on a cell (`salted`, 0 off).
+    downhill: f32, downhill_pace: f32, dread_keep: f32, dread_salt: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -324,7 +327,10 @@ struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // ceiling, `CEIL`; Rust's `PILE_WORDS`).
 // Word 11, `quiet`: 1 - the crystal's far smell gain (`far_gain`, the
 // CPU's `ceiling::far_gain`, 2026-12-04); 0, never written, is full.
-struct Pile { start: u32, count: u32, cells: u32, centre: u32, sum: f32, left: f32, full: f32, _b: f32, covered: u32, _c: u32, _d: u32, quiet: f32 };
+// Word 12, `dread`: the dread on and round it (within twice its radius)
+// at the last `pilesum` (the dead the squad left there, fading;
+// 2026-12-05), then three spare.
+struct Pile { start: u32, count: u32, cells: u32, centre: u32, sum: f32, left: f32, full: f32, _b: f32, covered: u32, _c: u32, _d: u32, quiet: f32, dread: f32, _e: u32, _f: u32, _g: u32 };
 // Whether the slime holds pile `p`, as the CPU's ceiling counts it
 // (`World::set_held`, word 10, `_d`: 2 held, 1 not, 0 unknown; 12-01, the
 // behaviour plan's part two). Unknown falls back to the `reached` latch,
@@ -851,6 +857,53 @@ fn scar_step(i: u32, a: f32) {
         atomicStore(&crater[P.w * P.h + i], bitcast<u32>(scar_at(i) * P.scar_keep + P.scar_gain * a));
     }
 }
+// **Dread** (2026-12-05, the thread "Slime retakes cleared crystals"; the
+// owner, 12-04 19:02Z: "I am not asking for any hardcoded behaviors", and
+// 12-05 06:10Z, the slime "still just seem to go right back"). What the
+// squad's kills leave on the ground: each walker the squad kills (a shot's
+// strike, a burst, fire, a shatter or detonate) adds 1 to the cells round
+// it, a ninth to each of its 3 x 3 (`dread_kill`, a count in ninths in the
+// damage memory's fourth block), and each fine step a cell's dread (the
+// third block) keeps `dread_keep` of itself and takes in that count
+// (`dread_step`): a field with its own time, about 20 s, made only by
+// kills. Starving and withering lay none. Two things read it: `pilesum`
+// sums it on and round each crystal (`Pile::dread`), and the CPU's ceiling sets the
+// crystal's far smell from that (`ceiling::dread_gain`: silent while the
+// dead on it are many, then rising as they fade, so the squad's fire, not
+// a clock, sets how long a cleared crystal stays quiet); and no child is
+// born on a cell whose dread is over `dread_salt` (`salted`, in `breed`):
+// where the squad keeps killing, the slime cannot regrow, only walk back
+// in. The maths: `Reports/smell-return-2026-12-04/ideas-from-the-maths.md`
+// (ideas 1 and 2). No CPU twin (the owner's card, 11-17 19:21Z).
+const DREAD_FIELD: u32 = 2u;
+const DREAD_DEP: u32 = 3u;
+fn dread_at(i: u32) -> f32 { return bitcast<f32>(atomicLoad(&crater[DREAD_FIELD * P.w * P.h + i])); }
+// A kill by the squad on cell `c`: a ninth of a dead to each cell of its
+// 3 x 3 on the dish (integer adds, so the sum does not hang on the order
+// the GPU's threads come in).
+fn dread_kill(c: u32) {
+    if (P.dread_keep <= 0.0 || c == NONE) { return; }
+    let x = i32(c % P.w); let y = i32(c / P.w);
+    let base = DREAD_DEP * P.w * P.h;
+    for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+            let xx = x + dx; let yy = y + dy;
+            if (xx < 0 || yy < 0 || xx >= i32(P.w) || yy >= i32(P.h)) { continue; }
+            atomicAdd(&crater[base + u32(yy) * P.w + u32(xx)], 1u);
+        }
+    }
+}
+// A cell's dread a fine step on (the trail pass, a thread a cell): kept x
+// `dread_keep` and the step's kills taken in; under 1e-4, 0.
+fn dread_step(i: u32) {
+    if (P.dread_keep <= 0.0) { return; }
+    let c = P.w * P.h;
+    let n = atomicExchange(&crater[DREAD_DEP * c + i], 0u);
+    let d = dread_at(i) * P.dread_keep + f32(n) / 9.0;
+    atomicStore(&crater[DREAD_FIELD * c + i], bitcast<u32>(select(d, 0.0, d < 1e-4)));
+}
+// No child is born where the squad keeps killing (`dread_salt`).
+fn salted(j: u32) -> bool { return P.dread_salt > 0.0 && P.dread_keep > 0.0 && dread_at(j) > P.dread_salt; }
 const ESCALE: f32 = 65536.0;
 
 const NONE: u32 = 0xFFFFFFFFu;
@@ -3008,7 +3061,8 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
     // The parent's species' crowd limit (`crowd_for`).
     let cr = crowd_for(k, species_of(k));
     // No child lands on barren ground (WM3) or in deep water.
-    if (j == NONE || agar[j] == 0u || (cr > 0u && atomicLoad(&occ[j]) >= cr) || soil(j) == SOIL_BARREN || soil(j) == SOIL_DEEP || charred(j) || crater_shut(j)) { return; }
+    // Nor where the squad keeps killing (`salted`, 2026-12-05).
+    if (j == NONE || agar[j] == 0u || (cr > 0u && atomicLoad(&occ[j]) >= cr) || soil(j) == SOIL_BARREN || soil(j) == SOIL_DEEP || charred(j) || crater_shut(j) || salted(j)) { return; }
     // A dreamt bud only on ground the sleepers lie on: one on the crystals'
     // scent woke at once, and its waking's alarm woke the body round it
     // (the Lab's first try: waves of 100,000 waking with no shot fired).
@@ -3383,6 +3437,9 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     let x = x0 + li % TRAIL_TILE; let y = y0 + li / TRAIL_TILE;
     if (x >= P.w || y >= P.h) { return; }
     let i = y * P.w + x;
+    // Dread fades and takes in the step's kills (a cell's own, so before
+    // any of the returns below).
+    dread_step(i);
     // A pile is reached once tube lies on it: the CPU marks it at the end
     // of a tick from that tick's trail, which is this tick's `trail_in`, so
     // the scent pass below lays this tick's food as the CPU's next tick does.
@@ -3920,6 +3977,7 @@ var<workgroup> psum: array<f32, 256>;
 var<workgroup> pcnt: array<u32, 256>;
 var<workgroup> pate: array<f32, 256>;
 var<workgroup> pcov: array<u32, 256>;
+var<workgroup> pdread: array<f32, 256>;
 
 @compute @workgroup_size(256)
 fn pilesum(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_index) li: u32) {
@@ -3930,7 +3988,9 @@ fn pilesum(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_inde
     var c = 0u;
     var a = 0.0;
     var v = 0u;
+    var dr = 0.0;
     let keep = world(KEEP);
+    let dreads = P.dread_keep > 0.0;
     for (var q = li; q < count; q += 256u) {
         let i = pcell[start + q];
         if ((ground[i] & PILE_BITS) == p + 1u) {
@@ -3946,10 +4006,35 @@ fn pilesum(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_inde
             }
         }
     }
+    // The dead on and round it (`dread_at`): every cell within twice the
+    // radius of its first cells (its listed run, which the squad's
+    // draining does not shrink) of its centre. A squad camped on a crystal
+    // kills the slime coming in at its rim, not on it: in the 12-05
+    // clearing test, summed over its own cells alone, the dead fell from
+    // 306 after the first wipe to 62 at the let-go while the bursts killed
+    // hundreds round the rim, so the crystal called the slime back within
+    // seconds of the let-go.
+    if (dreads) {
+        let cc = piles[p].centre;
+        let cx = i32(cc & 0xFFFFu);
+        let cy = i32(cc >> 16u);
+        let rr = 2.0 * sqrt(f32(count) / 3.14159265);
+        let R = i32(ceil(rr));
+        let side = u32(2 * R + 1);
+        for (var q = li; q < side * side; q += 256u) {
+            let x = cx - R + i32(q % side);
+            let y = cy - R + i32(q / side);
+            let dx = f32(x - cx);
+            let dy = f32(y - cy);
+            if (x < 0 || y < 0 || x >= i32(P.w) || y >= i32(P.h) || dx * dx + dy * dy > rr * rr) { continue; }
+            dr += dread_at(u32(y) * P.w + u32(x));
+        }
+    }
     psum[li] = s;
     pcnt[li] = c;
     pate[li] = a;
     pcov[li] = v;
+    pdread[li] = dr;
     workgroupBarrier();
     for (var k = 128u; k > 0u; k >>= 1u) {
         if (li < k) {
@@ -3957,6 +4042,7 @@ fn pilesum(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_inde
             pcnt[li] += pcnt[li + k];
             pate[li] += pate[li + k];
             pcov[li] += pcov[li + k];
+            pdread[li] += pdread[li + k];
         }
         workgroupBarrier();
     }
@@ -3969,6 +4055,8 @@ fn pilesum(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_inde
         piles[p].sum = psum[0];
         piles[p].cells = pcnt[0];
         piles[p].covered = pcov[0];
+        // The dead on and round it, fading (0 with dread off).
+        piles[p].dread = pdread[0];
         var left = 1.0;
         if (full > 0.0) { left = max(psum[0] / full, 0.0); }
         piles[p].left = left;
@@ -4322,6 +4410,7 @@ fn strike(@builtin(global_invocation_id) gid: vec3<u32>) {
             atomicSub(&occ[c], 1u);
             atomicStore(&claim[c], NONE);
             atomicAdd(&kills[q], 1u);
+            dread_kill(c);
             // **The spray** (`squad::Frame::spray`, gun look 2026-11-15):
             // it flies out of the hit as a droplet, straight out from the
             // hit cell's middle, mirrored back across the shot's line when
@@ -5289,6 +5378,7 @@ fn kill(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (armoured(k)) { return; }
     atomicAdd(&wstat[3], 1u);
     atomicSub(&occ[cell(wk.x, wk.y)], 1u);
+    dread_kill(cell(wk.x, wk.y));
     spec[k] = (w & 0xFFFF01FFu) | (L_DEAD << 9u);
     if (P.upkeep > 0.0) { energy[k] = -1.0; }
 }
@@ -6272,6 +6362,7 @@ fn firekill(@builtin(global_invocation_id) gid: vec3<u32>) {
     atomicAdd(&wstat[3], 1u);
     atomicSub(&occ[c], 1u);
     atomicStore(&claim[c], NONE);
+    dread_kill(c);
     energy[k] = -1.0;
     if (cycles()) { spec[k] = (spec[k] & 0xFFFF01FFu) | (L_DEAD << 9u); }
 }
@@ -6497,6 +6588,7 @@ fn readkill(@builtin(global_invocation_id) gid: vec3<u32>) {
     // As `strike` and `firekill`: a dead walker's cell holds no claim
     // (slime-enemy thread's review of #408, 11-17).
     atomicStore(&claim[i], NONE);
+    dread_kill(i);
     let c = P.w * P.h;
     trail_in[i] = 0.0;
     for (var s = 0u; s < P.nsp; s++) { sp_in[s * c + i] = 0.0; }

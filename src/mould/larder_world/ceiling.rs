@@ -218,6 +218,11 @@ pub struct Ceiling {
     /// `Rules::far_quiet` + `far_ramp` (`far_gain`, 2026-12-04).
     #[serde(default)]
     pub lost_for: Vec<f64>,
+    /// Each crystal's far smell gain as last set (`World::set_far_gain`):
+    /// from the dead on it with dread on (`dread_gain`, 12-05), else from
+    /// the clock (`far_gain`).
+    #[serde(default)]
+    pub gain: Vec<f32>,
     /// The charge the slime holds now.
     pub held: f64,
     /// The crystals it holds now.
@@ -246,11 +251,32 @@ pub struct Ceiling {
 /// (`crystal_eat=0.02` at `spring=8.4e-6` on planet 2) was about a fifth.
 pub const SPRING_DRINKERS: f64 = 0.2;
 
+/// **A crystal's far smell from the dead on it** (`Rules::dread_life`,
+/// 2026-12-05; the owner, 06:10Z: the slime "still just seem to go right
+/// back to crystal that I just killed them off"): 0 while the dread on its
+/// cells (the squad's kills there, fading; engine.wgsl `dread_step`) is
+/// `onset` or more, 1 at `full` or less, and between in a straight line in
+/// the log of it. The dread fades as e^-t/life, so its log falls in a
+/// straight line: the crystal is silent life x ln(dread / onset) after the
+/// killing stops, then rises to full over life x ln(onset / full). The
+/// squad's fire sets the quiet, where `far_gain` was a clock: every
+/// doubling of the dead adds life x ln 2 (14 s at 20 s).
+pub fn dread_gain(dead: f32, onset: f32, full: f32) -> f32 {
+    if dead <= full.max(0.0) || onset <= full {
+        return 1.0;
+    }
+    if dead >= onset {
+        return 0.0;
+    }
+    ((onset / dead).ln() / (onset / full.max(1e-6)).ln()).clamp(0.0, 1.0)
+}
+
 /// **A lost crystal's far smell, 0 to 1** (2026-12-04, the owner's pick:
 /// `Rules::far_quiet` 20 s silent, then `far_ramp` 40 s up to full in a
-/// straight line), `lost_for` game seconds after the slime let it go and
-/// the squad left it (-1: never, or held again; full). The GPU leans each walker down the far
-/// smell x the gain of the crystal its patch of ground is nearest
+/// straight line), `lost_for` game seconds after the slime let it go (the
+/// clock starts at the let-go, the owner 12-04 19:06Z; -1: never, or held
+/// again; full). Used when dread is off (`Rules::dread_life` 0) or on a
+/// world that keeps none. The GPU leans each walker down the far smell x the gain of the crystal its patch of ground is nearest
 /// (engine.wgsl `far_gain`), and while it is 0 the specks pass the
 /// crystal by (`roam_pick`).
 ///
@@ -476,10 +502,18 @@ impl<W: World> Game<W> {
         // `pile_dim`, `roam_pick`): one it does not hold smells full and
         // draws specks (`World::set_held`, 12-01).
         self.world.set_held(&c.holding);
-        // A crystal it lost smells again slowly (`Rules::far_quiet`,
-        // `far_ramp`; engine.wgsl `far_gain`, `roam_pick`).
-        let gain: Vec<f32> = c.lost_for.iter().map(|&t| far_gain(t, r.far_quiet, r.far_ramp)).collect();
-        self.world.set_far_gain(&gain);
+        // A crystal it lost smells again as the dead the squad left on it
+        // fade (`Rules::dread_life`, `dread_gain`, 12-05), on a world that
+        // keeps dread (the GPU's); else by the clock (`Rules::far_quiet`,
+        // `far_ramp`). Engine.wgsl `far_gain`, `roam_pick`. A crystal the
+        // slime holds calls nobody either way.
+        self.world.set_dread(r.dread_life, r.dread_salt);
+        let dread = self.world.crystal_dread_each();
+        let by_dread = r.dread_life > 0.0 && dread.len() == c.lost_for.len();
+        c.gain = (0..c.lost_for.len())
+            .map(|j| if !by_dread { far_gain(c.lost_for[j], r.far_quiet, r.far_ramp) } else if c.holding.get(j).copied().unwrap_or(false) { 1.0 } else { dread_gain(dread[j], r.dread_onset, r.dread_full) })
+            .collect();
+        self.world.set_far_gain(&c.gain);
         // A broken slime starves on its own rule (`check_broken`), which
         // saves and gives back the upkeep it found.
         if self.broken.is_some() {
@@ -493,7 +527,36 @@ impl<W: World> Game<W> {
 
 #[cfg(test)]
 mod tests {
-    use super::far_gain;
+    use super::{dread_gain, far_gain};
+
+    /// **The dead on a crystal set its quiet** (2026-12-05): silent while
+    /// the dread is at the onset or over, full at `full` or under, and
+    /// between in a straight line in its log; since dread fades as
+    /// e^-t/life, the quiet is life x ln(dead / onset) and each doubling of
+    /// the dead adds life x ln 2.
+    #[test]
+    fn the_dead_on_a_crystal_set_its_quiet() {
+        let (onset, full) = (57.0, 7.7);
+        let g = |d: f32| dread_gain(d, onset, full);
+        assert_eq!(g(0.0), 1.0, "no dead");
+        assert_eq!(g(full), 1.0);
+        assert_eq!(g(onset), 0.0, "silent at the onset");
+        assert_eq!(g(7000.0), 0.0);
+        let mid = (onset * full).sqrt();
+        assert!((g(mid) - 0.5).abs() < 1e-4, "half way up in the log: {}", g(mid));
+        // A dread that fades e^-t/life from N reaches the onset at life
+        // ln(N / onset) and full 40 s later at the defaults.
+        let life = 20.0f32;
+        let at = |n: f32, t: f32| g(n * (-t / life).exp());
+        let n = 2000.0f32;
+        let q = life * (n / onset).ln();
+        assert_eq!(at(n, q - 0.5), 0.0, "still silent just before {q} s");
+        assert!(at(n, q + 0.5) > 0.0, "calls just after");
+        let ramp = life * (onset / full).ln();
+        assert!((ramp - 40.0).abs() < 0.1, "ramp {ramp} s");
+        assert!(at(n, q + ramp + 0.5) >= 1.0);
+        assert_eq!(dread_gain(100.0, 5.0, 7.7), 1.0, "onset under full: off");
+    }
 
     /// **A lost crystal smells again slowly** (2026-12-04, the owner's
     /// pick): silent for the quiet, then up in a straight line to full;

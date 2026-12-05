@@ -851,6 +851,42 @@ pub struct Rules {
     pub far_quiet: f32,
     #[serde(default = "far_ramp_default")]
     pub far_ramp: f32,
+    /// **Dread** (2026-12-05, the thread "Slime retakes cleared crystals";
+    /// engine.wgsl's `dread_kill`, `dread_step`, `salted`): each walker the
+    /// squad kills leaves a dead on the ground round it that fades over
+    /// `dread_life` seconds (its 1/e time; 0 off, and the clock above
+    /// rules instead). A crystal the slime does not hold calls it with
+    /// `dread_gain` of its far smell: silent while the dead on and round
+    /// it (within twice its radius, where a camped squad kills the slime
+    /// coming in) number `dread_onset` or more, full at `dread_full` or fewer, and
+    /// between in a straight line in the log of the dead. The dead fade
+    /// as e^-t/life, so the log falls in a straight line: a crystal is
+    /// silent life x ln(dead / onset) seconds after the killing stops,
+    /// then comes back to full over life x ln(onset / full) = 40 s. The
+    /// squad's fire sets the quiet, no clock: about 14 s more each time
+    /// the dead double, none after a light touch, and silent while the
+    /// squad keeps killing there. No child is born on a cell whose dread
+    /// is over `dread_salt` (0 off): where the squad keeps killing, the
+    /// slime cannot regrow, only walk back in.
+    ///
+    /// Why: the owner, 12-05 06:10Z, on the clock of 12-04: "The slime
+    /// still just seem to go right back to crystal that I just killed
+    /// them off." His 06:04Z planet 1: the home crystal let go at 1:25,
+    /// silent to 1:45, retaken at 1:55 with the far smell at a quarter: a
+    /// walker turns to its highest sensor, so any far smell over 0 sends
+    /// one in the open at full pace, and 20 s was his walk to the next
+    /// crystal. And 12-04 19:02Z: "I am not asking for any hardcoded
+    /// behaviors": the field is the simulation's, laid by kills
+    /// (`Reports/smell-return-2026-12-04/ideas-from-the-maths.md`, ideas 1
+    /// and 2).
+    #[serde(default = "dread_life_default")]
+    pub dread_life: f32,
+    #[serde(default = "dread_salt_default")]
+    pub dread_salt: f32,
+    #[serde(default = "dread_onset_default")]
+    pub dread_onset: f32,
+    #[serde(default = "dread_full_default")]
+    pub dread_full: f32,
     /// The run planet this is, 1 the landing world (`Run::rules`); 0
     /// outside a run (free play, the gun range, the censuses).
     #[serde(default)]
@@ -1018,6 +1054,39 @@ fn far_quiet_default() -> f32 {
 
 fn far_ramp_default() -> f32 {
     FAR_RAMP
+}
+
+/// `Rules::dread_life`'s default, seconds (2026-12-05).
+pub const DREAD_LIFE: f32 = 20.0;
+/// `Rules::dread_salt`'s default: the ground's dead, fading, about 0.6 a
+/// cell (a kill lays a ninth on each cell of its 3 x 3, so 5 or 6 recent
+/// kills round a cell). The maths doc's R_b: births stop where the squad
+/// kills one walker a cell every 33 s or more (steady dread = kills a
+/// second x 20 s), as on the endgame's last crystals (0.8 to 1.5), not on
+/// the midgame front (about 0.36, an estimate). 1.5 at first, which the
+/// 12-05 clearing never reached: its first wipe laid 0.9 a cell.
+pub const DREAD_SALT: f32 = 0.6;
+/// `Rules::dread_onset`'s default: the dead on a crystal under which its
+/// far smell starts back.
+pub const DREAD_ONSET: f32 = 57.0;
+/// `Rules::dread_full`'s default: the dead under which it is full again,
+/// so the ramp takes `DREAD_LIFE` x ln(57 / 7.7) = 40 s.
+pub const DREAD_FULL: f32 = 7.7;
+
+fn dread_life_default() -> f32 {
+    DREAD_LIFE
+}
+
+fn dread_salt_default() -> f32 {
+    DREAD_SALT
+}
+
+fn dread_onset_default() -> f32 {
+    DREAD_ONSET
+}
+
+fn dread_full_default() -> f32 {
+    DREAD_FULL
 }
 
 /// `Rules::trunk`'s default: a dish cell of room round a trunk.
@@ -1638,6 +1707,10 @@ impl Rules {
             "spring_from" => &mut self.spring_from,
             "far_quiet" => &mut self.far_quiet,
             "far_ramp" => &mut self.far_ramp,
+            "dread_life" => &mut self.dread_life,
+            "dread_salt" => &mut self.dread_salt,
+            "dread_onset" => &mut self.dread_onset,
+            "dread_full" => &mut self.dread_full,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -1796,6 +1869,10 @@ impl Default for Rules {
             spring_from: 0.0,
             far_quiet: far_quiet_default(),
             far_ramp: far_ramp_default(),
+            dread_life: dread_life_default(),
+            dread_salt: dread_salt_default(),
+            dread_onset: dread_onset_default(),
+            dread_full: dread_full_default(),
             planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,
