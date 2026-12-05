@@ -49,6 +49,25 @@ shadow can't reach the pixel (crown 1.4 r, shadow within 1.35 r of the line
 test let through the whole 2.2 r circle. Same picture on lavapipe (the only
 differing pixels were the HUD's banner). Untimed.
 
+Engine and tools' pinned runs (12-05, 4K, detail 50, two rounds, rows on
+the league's curve-out branch under `reports/2026-12-05/perf-1070-tree-*`),
+base pass ms, valley z6 (no trees 15.9-16.2):
+
+| Build | valley z6 | what it showed |
+|---|---|---|
+| main + #1210 (cull) | 23.6-24.0 | trees 8.1 ms |
+| 5a64a194, no clump array | 23.4-23.8 | 0.15-0.32 ms saved |
+| half the clumps (probe) | 22.5-22.9 | clumps are a quarter of it |
+| find only (probe) | 16.7-17.0 | the walk ~1 ms; `tree_one` the rest |
+| `tree_one` compiled in, never run (probe) | 18.2-18.3 | 2.1 ms just from its registers in `base` |
+| f7a8f8a8, single-cell reads, early-outs | 24.0-24.3 | nothing (+0.1) |
+| e52e5885, gather then draw | 23.2-23.4 | 0.8 ms (z12 and jungle 0.4) |
+| 799065a2, trees a pass of their own | 16.9-17.0 + trees 3.0 | **19.8-20.0**: trees 3.9 ms |
+
+Jungle z6: 20.4-20.5 to 14.8-14.9 + 3.0 = 17.8-17.9 (no trees 14.3-14.5).
+View total valley z6 28.7 to 25.4 ms, jungle 26.2 to 23.4. Every step the
+same picture on lavapipe (at most a few pixels).
+
 ## Brush fire look (12-05)
 
 The owner, 12-05 06:26Z: "burning undergrowth or small plants is very
