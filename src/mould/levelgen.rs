@@ -3749,8 +3749,13 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     for wl in &items.walls {
         along_line(w, h, &[wl.a, wl.b], wl.thick / 2.0 + 16.0, |i, _, _| keep_off[i] = true);
     }
+    // Round a crystal, the ground a squad stands on to hold it: no face
+    // within its rim and 40 cells (it was 12, and on the core world, seed
+    // 1, a face 11 dish cells from a crystal crossed the places of a squad
+    // of 40 sent there, and one soldier pressed into it for 30 s:
+    // `a_squad_crosses_planet_8_and_settles`).
     for c in &items.crystals {
-        let rad = c.r + 12.0;
+        let rad = c.r + 40.0;
         along_line(w, h, &[(c.x, c.y), (c.x + 0.01, c.y)], rad, |i, _, _| keep_off[i] = true);
     }
     let mut level: Vec<((f32, f32), f32)> = vec![(landing, 140.0)];
@@ -4746,7 +4751,7 @@ mod tests {
     // all but the fen and the caves for the scarps' faces (2026-12-04,
     // `scarps`), and again for escarpments in the land's own height (the
     // same day, the owner's 19:11Z note).
-    const PINNED: [u64; 8] = [0x3ae31dd0d57a40a2, 0x5db5303fa778519a, 0x60ed4b7c37326003, 0x5dc750f6846e9e02, 0xa26e1e7443f0f49e, 0x314dd0a476597efa, 0xfe5d0e49b1d8ab29, 0xeaa369b5e4d5316b];
+    const PINNED: [u64; 8] = [0x9b0f89c3642cb269, 0x6eb0b4c2fd7e0f64, 0x60ed4b7c37326003, 0xc06c503bfa6db0cd, 0x106b02b3cff34b36, 0x656c15507d483ca3, 0xfe5d0e49b1d8ab29, 0x82d75c0358bbb5ea];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -4803,7 +4808,7 @@ mod tests {
         let got: Vec<u64> = (1..=8).map(|d| print_height(&level(1, d))).collect();
         assert_eq!(got, PINNED_HEIGHT, "{got:#x?}");
     }
-    const PINNED_HEIGHT: [u64; 8] = [0x56b23f3df2695fa3, 0x5ba55b47673d0221, 0x78b434dc57c0662, 0xcc3d87973fda4d81, 0xcec21141590486f4, 0x5db2e927538eb3f6, 0x91af74b624f45824, 0x959ce3c785264e74];
+    const PINNED_HEIGHT: [u64; 8] = [0x1cbaa0677257b23d, 0x2af93da0e4284974, 0x78b434dc57c0662, 0x4467da39bbecd768, 0xa9b6dd37e06f40e6, 0xd656fc48e8546a7e, 0x91af74b624f45824, 0x3c7b6a8d144a7bc0];
 
     fn print_crag(m: &Map) -> u64 {
         let mut h = 0xcbf2_9ce4_8422_2325u64;
@@ -4857,7 +4862,7 @@ mod tests {
 
     /// Which attempt each of the 32 planets passes `check` on, and its share
     /// of open land in cliff faces (`ONLY=seed:depth` for one). 2026-12-04:
-    /// the same attempts as with no escarpments at all, faces 0 to 2.7%.
+    /// the same attempts as with no escarpments at all, faces 0 to 2.8%.
     #[test]
     #[ignore]
     fn which_attempt() {
@@ -4887,7 +4892,7 @@ mod tests {
         assert_eq!(got, PINNED_CRAG, "{got:#x?}");
     }
 
-    const PINNED_CRAG: [u64; 8] = [0x5a7e0f93306e7513, 0x9702f77806bd206c, 0x97fc4ab2ddbed0e9, 0xb8aae8faabebcada, 0xd8209cfa2861553b, 0xe66242058424353, 0x61ccdb5250aab4b, 0xb998b5b749cf7922];
+    const PINNED_CRAG: [u64; 8] = [0x88b3f82fc6322e45, 0x40931fb29c5ff624, 0x97fc4ab2ddbed0e9, 0x985d3c8348f0ac88, 0x5cbe38e5554380f3, 0x1b9af23fd5be1aa9, 0x61ccdb5250aab4b, 0xe457ec9dd70b25b0];
 
     /// What the crags are for (2026-12-04 16:03Z, "mostly uniform height
     /// and sharp faces on all sides"): on every planet rock has a rise
@@ -5001,7 +5006,7 @@ mod tests {
     // fen's and the cave's re-pinned for the scarps' faces (2026-12-04,
     // `scarps`), and again for escarpments in the land's own height (the
     // same day).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x5d91cf9d354dad5e), (2, 7, 0x1dee63148f1a3800), (3, 3, 0x3e2e8c03a6565240), (4, 2, 0x11438a02ed761522), (7, 2, 0x6eed9add067fbdaf), (8, 3, 0xd52db2cab0c0e2a0)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0xa502cb9e264c4318), (2, 7, 0xb05ab7d77e6b2f6d), (3, 3, 0x3e2e8c03a6565240), (4, 2, 0x5640f0cbd3aefe2e), (7, 2, 0x6eed9add067fbdaf), (8, 3, 0x921f923886282ed)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich

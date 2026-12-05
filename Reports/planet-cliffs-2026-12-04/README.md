@@ -41,8 +41,11 @@ Page: [Cliffs On Open Land](https://claude.ai/artifact/M2PaatRQFidGmZgudvHR6q)
   36), and wherever the repair opens one. The beds lie in the land without
   its rise to rock (`relief_with(.., false)`); with that rise every rock
   was ringed by a cliff.
-- **What stays clear**: no face across a road, door, breach, hedge, water
-  or crystal (`keep_off`); the landing, the nests' bowls and the crystals
+- **What stays clear**: no face across a road, door, breach, hedge or
+  water, nor within 40 cells of a crystal's rim, the ground a squad holds
+  it from (`keep_off`; at 12 a face crossed the places of a squad of 40
+  on the core world and a soldier pressed into it for 30 s,
+  `a_squad_crosses_planet_8_and_settles`); the landing, the nests' bowls and the crystals
   stand level (`level` discs, holds blended by weight, each eased back over
   `PAD_EASE`, wider in a ramp: a disc's fade had made two beds' drop as
   steep as a face). The landing's hold weighs most, so its pad stays level
@@ -77,13 +80,13 @@ Seed 1, the beds and the share of open land in faces:
 | Planet | beds (share of range, drop in map cells) | faces |
 |---|---|---|
 | 1 Meadow | 0.55, 8 | 0.1% |
-| 2 Barrens | 0.4 and 0.75, 16 each | 1.8% |
+| 2 Barrens | 0.4 and 0.75, 16 each | 1.6% |
 | 3 Fen | none | 0 |
 | 4 Valley | 0.55, 12 | 0.3% |
 | 5 Jungle | 0.5, 10 | 0.1% |
-| 6 Highlands | 0.35 and 0.7, 16 each | 2.7% |
+| 6 Highlands | 0.35 and 0.7, 16 each | 2.8% |
 | 7 Caves | none | 0 |
-| 8 Core world | 0.35 and 0.7, 18 each | 2.0% |
+| 8 Core world | 0.35 and 0.7, 18 each | 2.1% |
 
 Cost: generating the 32 planets' attempts took 54.6 s against 26.8 s with
 no escarpments (one thread), about 0.27 s a build attempt on average, most
