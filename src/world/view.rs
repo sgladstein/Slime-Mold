@@ -166,7 +166,7 @@ fn world_cut(at: f32, shown: u32, world: usize) -> (i32, u32) {
 /// germ fields, whose second block is the alarm (`set_alarm`), 27 each
 /// walker's life word (`set_life`) and 28 the engine's damage memory, whose
 /// second block is the scar (`set_scar`).
-const BINDINGS_AFTER: [u32; 10] = [LIGHTS_BINDING, 21, 22, 23, 24, 25, 26, 27, 28, 29];
+const BINDINGS_AFTER: [u32; 11] = [LIGHTS_BINDING, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
 
 /// The most soldiers in water a frame (`View::set_waders`).
 pub const MAX_WADERS: usize = 512;
@@ -451,7 +451,7 @@ pub fn minimap_world(rect: (u32, u32, u32, u32), world: (usize, usize), at: (f32
 }
 
 /// The view's pipelines from one shader source (`View::reshade_later`).
-pub struct Shaded([wgpu::ComputePipeline; 8]);
+pub struct Shaded([wgpu::ComputePipeline; 9]);
 
 /// The six pipelines from `source`, on the bindings `bgl` (error scopes
 /// are the thread's own, so this runs on any thread).
@@ -466,7 +466,7 @@ fn compile(device: &wgpu::Device, bgl: &wgpu::BindGroupLayout, source: &str) -> 
     // after another a look change took 3.1 s to show in the viewer). Each
     // thread keeps its own error scope.
     let made: Vec<Result<wgpu::ComputePipeline, String>> = std::thread::scope(|sc| {
-        let jobs: Vec<_> = ["base", "draw_marks", "compose", "draw_specks", "prep", "drain", "ripple", "ripple_stamp"]
+        let jobs: Vec<_> = ["base", "draw_marks", "compose", "draw_specks", "prep", "drain", "ripple", "ripple_stamp", "trees"]
             .into_iter()
             .map(|entry_point| {
                 let (module, layout) = (&module, &layout);
@@ -489,14 +489,14 @@ fn compile(device: &wgpu::Device, bgl: &wgpu::BindGroupLayout, source: &str) -> 
         jobs.into_iter().map(|j| j.join().unwrap_or_else(|_| Err("a view pipeline's compile panicked".into()))).collect()
     });
     let pipes: Vec<wgpu::ComputePipeline> = made.into_iter().collect::<Result<_, _>>()?;
-    let pipes: [wgpu::ComputePipeline; 8] = pipes.try_into().map_err(|_| "eight view pipelines".to_string())?;
+    let pipes: [wgpu::ComputePipeline; 9] = pipes.try_into().map_err(|_| "nine view pipelines".to_string())?;
     Ok(Shaded(pipes))
 }
 
 pub struct View {
     device: wgpu::Device,
     queue: wgpu::Queue,
-    pipes: [wgpu::ComputePipeline; 8],
+    pipes: [wgpu::ComputePipeline; 9],
     bgl: wgpu::BindGroupLayout,
     params: wgpu::Buffer,
     world_frame: wgpu::Buffer,
@@ -515,6 +515,13 @@ pub struct View {
     /// heat a pixel, by `atomicMax`; since 11-18 the heat in four bits and
     /// how squarely the bead faces the light in the other four).
     specks: wgpu::Buffer,
+    /// The trees at each pixel of the drawn picture (`trees`, 12-05): five
+    /// words a pixel, the crowns' cover and shadow, the dark ring and the
+    /// floor, then the crowns' colour and light (half floats), which
+    /// `base` reads. A pass of their own so `base` doesn't carry the trees'
+    /// registers: the 1070 at 4K, 12-05, paid 2.1 ms on the valley with
+    /// the tree code in `base` and never run.
+    tcache: wgpu::Buffer,
     /// Each walker's energy, when the world grows (`set_alive`): a slot
     /// below 0 is empty or dead and draws no speck.
     alive: wgpu::Buffer,
@@ -731,13 +738,13 @@ impl View {
         };
         let ro = wgpu::BufferBindingType::Storage { read_only: true };
         let rw = wgpu::BufferBindingType::Storage { read_only: false };
-        let entries = [entry(0, wgpu::BufferBindingType::Uniform), entry(1, ro), entry(2, ro), entry(3, ro), entry(4, rw), entry(5, ro), entry(6, rw), entry(7, ro), entry(8, ro), entry(9, ro), entry(10, rw), entry(11, ro), entry(12, rw), entry(13, rw), entry(14, ro), entry(15, ro), entry(16, ro), entry(17, rw), entry(18, ro), entry(19, ro), entry(LIGHTS_BINDING, ro), entry(21, ro), entry(22, rw), entry(23, rw), entry(24, ro), entry(25, ro), entry(26, ro), entry(27, ro), entry(28, ro), entry(29, rw)];
+        let entries = [entry(0, wgpu::BufferBindingType::Uniform), entry(1, ro), entry(2, ro), entry(3, ro), entry(4, rw), entry(5, ro), entry(6, rw), entry(7, ro), entry(8, ro), entry(9, ro), entry(10, rw), entry(11, ro), entry(12, rw), entry(13, rw), entry(14, ro), entry(15, ro), entry(16, ro), entry(17, rw), entry(18, ro), entry(19, ro), entry(LIGHTS_BINDING, ro), entry(21, ro), entry(22, rw), entry(23, rw), entry(24, ro), entry(25, ro), entry(26, ro), entry(27, ro), entry(28, ro), entry(29, rw), entry(30, rw)];
         let bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("view"), entries: &entries });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("view"), bind_group_layouts: &[Some(&bgl)], immediate_size: 0 });
         let pipe = |entry_point: &str| {
             device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some(entry_point), layout: Some(&layout), module: &module, entry_point: Some(entry_point), compilation_options: Default::default(), cache: None })
         };
-        let pipes = [pipe("base"), pipe("draw_marks"), pipe("compose"), pipe("draw_specks"), pipe("prep"), pipe("drain"), pipe("ripple"), pipe("ripple_stamp")];
+        let pipes = [pipe("base"), pipe("draw_marks"), pipe("compose"), pipe("draw_specks"), pipe("prep"), pipe("drain"), pipe("ripple"), pipe("ripple_stamp"), pipe("trees")];
         let params = device.create_buffer(&wgpu::BufferDescriptor { label: Some("view params"), size: PARAMS_BYTES as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let marks = storage(device, "marks", (MAX_MARKS * MARK_WORDS * 4) as u64);
         let vis = storage(device, "visibility", 16);
@@ -745,6 +752,7 @@ impl View {
         let up = Upscale::new(device);
         let (look, ground, walkers) = (storage(device, "look", 16), storage(device, "ground", 16), storage(device, "walkers", 16));
         let specks = storage(device, "specks", stride as u64 * screen.1 as u64 * 12);
+        let tcache = storage(device, "tree cache", stride as u64 * screen.1 as u64 * 20);
         let atlas = Self::atlas(device, queue);
         let (hcell, mcell, tcell) = Self::cell_buffers(device, screen);
         let alive = storage(device, "alive", 16);
@@ -757,9 +765,9 @@ impl View {
         let (gems, gem_cell) = (storage(device, "crystals", 16), storage(device, "crystal cells", 16));
         let (charge, heat, gem_list) = (storage(device, "charge", 16), storage(device, "crystal heat", 16), storage(device, "crystal list", 16));
         let germ = [storage(device, "germ 0", 16), storage(device, "germ 1", 16)];
-        let group = Self::bind(device, &bgl, [&params, world_frame, &overlay, &marks, &out, &vis, &top, &look, &ground, &walkers, &specks, &atlas, &hcell, &mcell, &alive, &news, &state, &fgrid, &gems, &gem_cell, &lights, &charge, &heat, &tcell, &gem_list, &germ[0], &germ[1], &life, &scar, &ripple]);
+        let group = Self::bind(device, &bgl, [&params, world_frame, &overlay, &marks, &out, &vis, &top, &look, &ground, &walkers, &specks, &atlas, &hcell, &mcell, &alive, &news, &state, &fgrid, &gems, &gem_cell, &lights, &charge, &heat, &tcell, &gem_list, &germ[0], &germ[1], &life, &scar, &ripple, &tcache]);
         let params_full = device.create_buffer(&wgpu::BufferDescriptor { label: Some("view params, marks at full"), size: PARAMS_BYTES as u64, usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
-        let group_full = Self::bind(device, &bgl, [&params_full, world_frame, &overlay, &marks, &out, &vis, &top, &look, &ground, &walkers, &specks, &atlas, &hcell, &mcell, &alive, &news, &state, &fgrid, &gems, &gem_cell, &lights, &charge, &heat, &tcell, &gem_list, &germ[0], &germ[1], &life, &scar, &ripple]);
+        let group_full = Self::bind(device, &bgl, [&params_full, world_frame, &overlay, &marks, &out, &vis, &top, &look, &ground, &walkers, &specks, &atlas, &hcell, &mcell, &alive, &news, &state, &fgrid, &gems, &gem_cell, &lights, &charge, &heat, &tcell, &gem_list, &germ[0], &germ[1], &life, &scar, &ripple, &tcache]);
         View {
             device: device.clone(),
             queue: queue.clone(),
@@ -774,6 +782,7 @@ impl View {
             ground,
             walkers,
             specks,
+            tcache,
             alive,
             lights,
             n_lights: 0,
@@ -923,7 +932,7 @@ impl View {
     }
 
     /// The bind group: `bufs` in binding order, 0-19 then `BINDINGS_AFTER`.
-    fn bind(dev: &wgpu::Device, bgl: &wgpu::BindGroupLayout, bufs: [&wgpu::Buffer; 30]) -> wgpu::BindGroup {
+    fn bind(dev: &wgpu::Device, bgl: &wgpu::BindGroupLayout, bufs: [&wgpu::Buffer; 31]) -> wgpu::BindGroup {
         let binding = |i: usize| if i < 20 { i as u32 } else { BINDINGS_AFTER[i - 20] };
         let entries: Vec<wgpu::BindGroupEntry> = bufs.iter().enumerate().map(|(i, b)| wgpu::BindGroupEntry { binding: binding(i), resource: b.as_entire_binding() }).collect();
         dev.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("view"), layout: bgl, entries: &entries })
@@ -931,8 +940,8 @@ impl View {
 
     fn rebind(&mut self) {
         let target = self.low.as_ref().unwrap_or(&self.out);
-        self.group = Self::bind(&self.device, &self.bgl, [&self.params, &self.world_frame, &self.overlay, &self.marks, target, &self.vis, &self.top, &self.look, &self.ground, &self.walkers, &self.specks, &self.atlas, &self.hcell, &self.mcell, &self.alive, &self.news, &self.state, &self.fgrid, &self.gems, &self.gem_cell, &self.lights, &self.charge, &self.heat, &self.tcell, &self.gem_list, &self.germ[0], &self.germ[1], &self.life, &self.scar, &self.ripple]);
-        self.group_full = Self::bind(&self.device, &self.bgl, [&self.params_full, &self.world_frame, &self.overlay, &self.marks, &self.out, &self.vis, &self.top, &self.look, &self.ground, &self.walkers, &self.specks, &self.atlas, &self.hcell, &self.mcell, &self.alive, &self.news, &self.state, &self.fgrid, &self.gems, &self.gem_cell, &self.lights, &self.charge, &self.heat, &self.tcell, &self.gem_list, &self.germ[0], &self.germ[1], &self.life, &self.scar, &self.ripple]);
+        self.group = Self::bind(&self.device, &self.bgl, [&self.params, &self.world_frame, &self.overlay, &self.marks, target, &self.vis, &self.top, &self.look, &self.ground, &self.walkers, &self.specks, &self.atlas, &self.hcell, &self.mcell, &self.alive, &self.news, &self.state, &self.fgrid, &self.gems, &self.gem_cell, &self.lights, &self.charge, &self.heat, &self.tcell, &self.gem_list, &self.germ[0], &self.germ[1], &self.life, &self.scar, &self.ripple, &self.tcache]);
+        self.group_full = Self::bind(&self.device, &self.bgl, [&self.params_full, &self.world_frame, &self.overlay, &self.marks, &self.out, &self.vis, &self.top, &self.look, &self.ground, &self.walkers, &self.specks, &self.atlas, &self.hcell, &self.mcell, &self.alive, &self.news, &self.state, &self.fgrid, &self.gems, &self.gem_cell, &self.lights, &self.charge, &self.heat, &self.tcell, &self.gem_list, &self.germ[0], &self.germ[1], &self.life, &self.scar, &self.ripple, &self.tcache]);
     }
 
     /// A new world frame (a restart made a new engine).
@@ -1471,6 +1480,7 @@ impl View {
         (self.stride, self.out, self.low, self.overlay, self.top, self.screen) = (stride, out, low, overlay, top, screen);
         (self.rscreen, self.rstride) = (rscreen, rstride);
         self.specks = storage(&self.device, "specks", rstride as u64 * rscreen.1 as u64 * 12);
+        self.tcache = storage(&self.device, "tree cache", rstride as u64 * rscreen.1 as u64 * 20);
         (self.hcell, self.mcell, self.tcell) = Self::cell_buffers(&self.device, grid);
         self.fgrid = Self::fine_buffer(&self.device, grid, self.veins > 0.0);
         self.has_overlay = false;
@@ -1620,7 +1630,7 @@ impl View {
     }
 
     /// The names of the view's passes, as `record_each` stamps them.
-    pub const PASS_NAMES: [&'static str; 8] = ["base", "marks", "compose", "specks", "prep", "drain", "ripple", "wade"];
+    pub const PASS_NAMES: [&'static str; 9] = ["base", "marks", "compose", "specks", "prep", "drain", "ripple", "wade", "trees"];
 
     /// As `record`, with each pass stamped alone in `qs` (begin at 2 q, end
     /// at 2 q + 1, q the pass's place in this frame); returns each pass's
@@ -1803,6 +1813,8 @@ impl View {
                 passes.push((7, ((self.n_waders * 25).div_ceil(64), 1, z)));
             }
         }
+        // The trees first, into `tcache`, for `base` (12-05).
+        passes.push((8, (gx, gy, 1)));
         passes.push((0, (gx, gy, 1)));
         // The world's passes end here; at a render scale the upscale
         // follows, then the marks at the screen's own pixels.
