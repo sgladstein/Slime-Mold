@@ -1,5 +1,16 @@
 # Look and interface: state and brief
 
+## Food panel sources and rate (2026-12-05)
+
+Scott 12-05 asked what the Food panel's "Other" was and why the top bar
+said +13/s over the panel's +11/s. Other was guarding (+ kill box, leeches
+paid back); the bar read `Game::income` over 10 s of window time and the
+panel the ledger over 3 s counting the open second, which reads guarding's
+once-a-second pay low. Fixed (branch `claude/project-thread-u18uz0`): both
+read `Game::income_rate(3)` (closed seconds only), the panel names each
+source (`FOOD_SOURCES`), and on his word guarding pays nothing
+(`Rules::guard_pays`, Experiments row `guard_pay`). Next: his notes in play.
+
 ## Shop: several cards on trial, Buy all (2026-12-05)
 
 Scott 12-05 06:25Z: trying several cards "auto buys the earlier one";

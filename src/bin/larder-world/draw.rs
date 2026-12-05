@@ -5,7 +5,7 @@
 use super::*;
 use slime_mould::mould::larder_world::{Got, Paid, HEAL_BEAT};
 use slime_mould::mould::larder_world::tally::{self, FightTally};
-use slime_mould::world::ui::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, EndShots, Ending, FoodPanel, ShotsRow, ShotsSquad, SquadFact, ECO_DRAIN, ECO_PUMP, ECO_REST};
+use slime_mould::world::ui::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, EndShots, Ending, FoodPanel, ShotsRow, ShotsSquad, SquadFact, ECO_DRAIN, ECO_KILL, ECO_LEECH, ECO_PUMP, ECO_REST};
 
 /// The look's ground field from the game's world: rock, wet and agar from
 /// the engine's CPU mirror; crystals from its own cells (`pile_of`, so
@@ -406,6 +406,8 @@ pub(super) fn end_economy(g: &Game<GpuWorld>) -> EndEconomy {
         let colour = match k {
             Got::Pump => ECO_PUMP,
             Got::Drain => ECO_DRAIN,
+            Got::KillBox => ECO_KILL,
+            Got::Returned => ECO_LEECH,
             _ => ECO_REST,
         };
         ins.push(EcoRow { name: k.name().into(), colour, count: None, food, lost: 0.0 });
@@ -530,18 +532,22 @@ fn eco_spends(g: &Game<GpuWorld>, bank: &[f32]) -> Vec<EcoSpend> {
 }
 
 /// The Food panel's numbers (2026-11-30): what came in over the last 3
-/// seconds by source, the last two minutes, the last spends, what the bank
-/// buys now and how soon the next soldier is, and the sum that makes the
-/// bank.
+/// seconds by source (the top bar's rate, split: 2026-12-05), the last two
+/// minutes, the last spends, what the bank buys now and how soon the next
+/// soldier is, and the sum that makes the bank.
+/// The seconds the top bar's food rate and the Food panel read over.
+/// Three, the owner's pick of 2026-12-05 06:46Z ("They should both be
+/// last 3 seconds").
+const FOOD_RATE_SECS: usize = 3;
+
 pub(super) fn food_panel(g: &Game<GpuWorld>) -> FoodPanel {
     let l = &g.ledger;
-    let by = |v: [f32; Got::N]| {
-        let rest = v.iter().sum::<f32>() - v[Got::Pump as usize] - v[Got::Drain as usize] - v[Got::Granted as usize];
-        [v[Got::Pump as usize], v[Got::Drain as usize], rest.max(0.0)]
-    };
-    let now = by(g.income_now(3));
+    // In `FOOD_SOURCES` order; food given from outside the rules (scenes,
+    // films) is left out here and in the top bar alike.
+    let by = |v: [f32; Got::N]| [Got::Pump, Got::Drain, Got::Guard, Got::KillBox, Got::Returned].map(|k| v[k as usize].max(0.0));
+    let now = by(g.income_now(FOOD_RATE_SECS));
     let from = l.rows.len().saturating_sub(120);
-    let strip: Vec<[f32; 3]> = l.rows[from..].iter().map(|r| by(r.got)).collect();
+    let strip: Vec<[f32; 5]> = l.rows[from..].iter().map(|r| by(r.got)).collect();
     let strip_bank: Vec<f32> = l.rows[from..].iter().map(|r| r.bank).collect();
     let bank: Vec<f32> = l.rows.iter().map(|r| r.bank).collect();
     let mut spends = eco_spends(g, &bank);
@@ -2508,10 +2514,13 @@ impl App {
         let clock = |t: f32| format!("{}:{:02}", t as u32 / 60, t as u32 % 60);
         // Income only (owner, 2026-11-15: the flow "should always be
         // positive"; build costs "should just come out of the bank"): the
-        // rate food came in over the last 10 s (`Game::income`). It was
-        // the bank's net change, so a placed building showed as "-50/s"
-        // for the next 10 s, and stayed there after it stood.
-        let rate = self.bank_log.front().filter(|f| t - f.0 >= 2.0).map(|&(t0, i0)| ((g.income() - i0) / (t - t0)).max(0.0));
+        // rate food came in over the last 3 game seconds, read from the
+        // ledger like the Food panel's head so the two always agree
+        // (2026-12-05: the top bar read `Game::income` over 10 s of the
+        // window's clock and the panel the ledger over 3 s, so his
+        // screenshot showed +13/s over +11/s). It was once the bank's net
+        // change, so a placed building showed as "-50/s" for 10 s.
+        let rate = (g.ledger.rows.len() >= 2).then(|| g.income_rate(FOOD_RATE_SECS));
         let lost = g.soldiers.iter().filter(|s| !s.alive).count();
         let took = g.take_share();
         let mut m = Model {
@@ -2519,7 +2528,7 @@ impl App {
                 Resource {
                     icon: Icon::Crystal,
                     colour: theme::ENERGY,
-                    label: "Food: the bank, and what comes in a second (pumps, draining and guarding crystals). Soldiers, walls and buildings cost it once, straight from the bank".to_string(),
+                    label: "Food: the bank, and what comes in a second over the last 3 seconds (pumps, draining, the kill box). Click it for where it comes from. Soldiers, walls and buildings cost it once, straight from the bank".to_string(),
                     value: format!("{:.0}", g.bank),
                     rate: rate.map(|v| format!("+{v:.0}/s")),
                 },

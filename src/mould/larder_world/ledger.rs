@@ -423,21 +423,33 @@ impl<W: World> Game<W> {
         tick.saturating_sub(self.landed) as f32 / self.rules.tps as f32
     }
 
-    /// Food that came in over the last `secs` whole seconds and this one so
-    /// far, by kind, a second: the window's "coming in now".
+    /// Food that came in over the last `secs` whole seconds, by kind, a
+    /// second: the window's "coming in now" (the top bar's rate and the
+    /// Food panel's, which read the same numbers so they agree).
+    ///
+    /// Closed seconds only. Until 2026-12-05 the open second counted as a
+    /// share of one, but guarding pays once a second, so for most of each
+    /// second the span grew while the food did not: three seconds of
+    /// guarding at 13/s read as 11/s with half a second open (the owner's
+    /// screenshot, 12-05: top bar +13/s, panel +11/s).
     pub fn income_now(&self, secs: usize) -> [f32; Got::N] {
         let l = &self.ledger;
-        let mut out = l.open.got;
+        let mut out = [0.0; Got::N];
         let n = secs.min(l.rows.len());
         for r in &l.rows[l.rows.len() - n..] {
             for (o, g) in out.iter_mut().zip(r.got) {
                 *o += g;
             }
         }
-        // The open second counts as a share of one.
-        let part = self.world.ticks().saturating_sub(self.landed) % u64::from(self.rules.tps.max(1));
-        let span = n as f32 + part as f32 / self.rules.tps.max(1) as f32;
-        out.map(|v| if span > 0.0 { v / span } else { 0.0 })
+        out.map(|v| if n > 0 { v / n as f32 } else { 0.0 })
+    }
+
+    /// Food a second earned in play over the last `secs` seconds: every
+    /// source but food given from outside the rules (`Got::Granted`). The
+    /// top bar's "+13/s" and the Food panel's head.
+    pub fn income_rate(&self, secs: usize) -> f32 {
+        let now = self.income_now(secs);
+        now.iter().sum::<f32>() - now[Got::Granted as usize]
     }
 }
 
