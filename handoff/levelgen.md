@@ -246,7 +246,11 @@ through `shaded` on NVIDIA). `View::set_plants`
   -> `BigDish::face` -> `World::faces`; the GPU's ground word carries the
   face's height on rock (`GROUND_NO_FACE` for other rock) and the shots
   kernel's `falls` does the same. Test `a_soldier_shoots_down_a_cliff_not_up_it`
-  (hills.rs). Open: his keep-or-drop answer.
+  (hills.rs). The new core world map put `a_squad_crosses_planet_8_and_settles`'
+  squad by a small crystal, where a standing member whose place was round
+  it shoved for 8 s against the member on the point; `steer.rs`
+  `want_round` now sends a member held off the point down a map to its own
+  place (Squad lane's file, told). Open: his keep-or-drop answer.
 - **Next polish:** boulders as map things from the planet generator. Rock plates and scree as real cells
   are not built: the ridges' spine and the rise read as stone now; look
   again after his play.
