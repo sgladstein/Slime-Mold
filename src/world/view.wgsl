@@ -784,6 +784,104 @@ fn tree_branches(p: vec2<f32>, c: vec2<f32>, r: f32, v: f32) -> vec2<f32> {
     }
     return best;
 }
+// A tree the slime ate (`engine.wgsl`'s `treeburn`, form 13, 12-05): a
+// low broken stump, the trunk snapped a little over a trunk's width up,
+// its top torn in splinters, a few roots flared at its foot, the wood
+// stained by the goo that took it. The owner (12-05 01:53Z) on the bare
+// snag it left until then (the barrens' dead tree, bare limbs a crown
+// wide): "looks pretty bad ... either improve that or once the tree gets
+// eaten it should just be fully gone or maybe left as a stump". A stump
+// keeps the wood's place readable (where the slime has fed) and its
+// trunk still stands for the soldiers' steering, as it does in the game.
+// No rings on its top: a stump with rings read as a target mark at zoom
+// 12 (the burnt tree's, 12-04).
+const STUMP_WOOD: vec3<f32> = vec3<f32>(168.0, 118.0, 66.0);
+const STUMP_STAIN: vec3<f32> = vec3<f32>(124.0, 88.0, 38.0);
+fn tree_stump(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, v: f32, aa: f32) {
+    let l = normalize(LIGHT);
+    let away = -normalize(l.xy);
+    // Its radius a little over the trunk's (`tree_one`'s 0.1 r + 0.06),
+    // flared at the foot; its height about its own width.
+    let sr = 0.11 * r + 0.12;
+    let hs = 2.2 * sr;
+    let q = p - tr;
+    let dt = length(q);
+    if (dt > 0.5 * r + 3.0 * hs + aa) { return; }
+    let ang = atan2(q.y, q.x);
+    if (tree_ground || tree_slime) {
+        // Its shadow: the stump's width down the sun, as long as it is
+        // tall over the ground's slope, flat ground only (it is short).
+        let sl = clamp(0.24 / planet_rise(P.flora), 0.75, 1.5) * length(l.xy) / l.z;
+        let sd = tree_seg(p, tr, tr + away * hs * min(sl, 2.0));
+        var sh = TREE_TRUNK_SHADE * clamp((sr * (1.0 - 0.3 * sd.y) - sd.x) / (aa + 0.05) + 0.5, 0.0, 1.0);
+        if (P.sky != 0u && P.flora == FLORA_CAVES) { sh = 0.0; }
+        (*o).sh = max((*o).sh, sh);
+        if (tree_ground) {
+            (*o).ao = max((*o).ao, TREE_AO * 0.6 * (1.0 - smoothstep(0.6 * sr, 3.0 * sr, dt)));
+        }
+    }
+    var a = 0.0;
+    var z = -1.0;
+    var col = vec3<f32>(0.0);
+    let side = 0.7 + 0.3 * dot(normalize(q + 1e-4), l.xy / max(length(l.xy), 1e-4));
+    // The roots: four to six, from under the stump out along the ground,
+    // broad at the stump and soon gone under the goo or the soil (thin
+    // pointed ones read as a caltrop at zoom 24), each a little bent.
+    let nr = 4u + u32(v * 2.99);
+    for (var k = 0u; k < nr; k++) {
+        let ra = 6.2831853 * (f32(k) + 0.4 * hash2(vec2<f32>(v * 41.0, f32(k)))) / f32(nr);
+        let dir = vec2<f32>(cos(ra), sin(ra));
+        let len = sr * (1.35 + 0.6 * hash2(vec2<f32>(f32(k) * 3.3, v * 19.0)));
+        let bend = vec2<f32>(-dir.y, dir.x) * sr * 0.5 * (hash2(vec2<f32>(f32(k), v * 7.0)) - 0.5);
+        let s = tree_seg(p, tr, tr + dir * len + bend);
+        let w = sr * 0.5 * (1.0 - s.y * s.y);
+        let ka = clamp((w - s.x) / aa + 0.5, 0.0, 1.0) * (1.0 - smoothstep(0.55, 1.0, s.y));
+        if (ka > 0.0) {
+            let rz = 0.3 * hs * (1.0 - s.y);
+            if (rz > z) { z = rz; }
+            if (ka > a) { col = TREE_BARK * 1.5 * side * (0.8 + 0.2 * (1.0 - s.y)); }
+            a = max(a, ka);
+        }
+    }
+    // The stump: its bark rim, and its top broken in splinters, paler wood
+    // at the break, lit on the side toward the sun. The edge torn (a
+    // noise of the angle), not a sawn circle; the break's grain a noise
+    // of the place, not of the angle (spokes from the middle read as a
+    // wheel at zoom 24).
+    let tear = 0.85 + 0.3 * vnoise(vec2<f32>(ang * 2.2 + v * 37.0, v * 11.0));
+    let er = sr * tear;
+    let ka = clamp((er - dt) / aa + 0.5, 0.0, 1.0);
+    if (ka > 0.0) {
+        let u = dt / max(er, 1e-4);
+        let gp = q / sr * 2.4 + v * 9.0;
+        let spl = vnoise(gp);
+        let tilt = dot(q / sr, vec2<f32>(cos(v * 6.28), sin(v * 6.28)));
+        let zt = hs * (0.85 + 0.25 * spl + 0.15 * tilt);
+        let bark_rim = smoothstep(0.68, 0.86, u);
+        // The break lit as a rough face, and toward the sun a little.
+        let gx = vnoise(gp + vec2<f32>(0.3, 0.0)) - spl;
+        let gy = vnoise(gp + vec2<f32>(0.0, 0.3)) - spl;
+        let lit = clamp(0.85 + 1.6 * dot(vec2<f32>(-gx, -gy), l.xy) - 0.12 * tilt, 0.55, 1.15);
+        let wood = mix(STUMP_WOOD, STUMP_STAIN, 0.3 + 0.4 * vnoise(p * 3.1 + v * 21.0)) * lit;
+        var top = wood * (1.0 - 0.3 * smoothstep(0.6, 0.8, spl));
+        top = mix(top, TREE_BARK * 1.2 * side, bark_rim);
+        col = select(top, mix(col, top, ka), a > 0.0);
+        z = max(z, zt);
+        a = max(a, ka);
+    }
+    if (a <= 0.0) { return; }
+    let key = z + land_at(tr.x, tr.y);
+    if (key > (*o).key) {
+        (*o).rgb = col * a + (*o).rgb * (1.0 - a);
+        (*o).glow = (*o).glow * (1.0 - a);
+        (*o).cover = a + (*o).cover * (1.0 - a);
+        (*o).top = z; (*o).key = key;
+    } else {
+        let k2 = a * (1.0 - (*o).cover);
+        (*o).rgb += col * k2;
+        (*o).cover += k2;
+    }
+}
 // One tree's share of this pixel: its trunk `tr` and radius `r` (cells),
 // how far it has burnt (0-1, 1 a stump), its form and variant.
 fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn: f32, form: u32, var_: u32, aa: f32) {
@@ -792,6 +890,8 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     // The word's variant (eighths since the kinds took a bit, 12-04 pm)
     // and a hash of the trunk's place: no two trees alike.
     let v = fract(f32(var_) / 8.0 + 0.5 * hash2(floor(tr * 2.0) * 0.173));
+    // What the slime left of a tree it ate: a stump (`tree_stump`).
+    if (form == 13u) { tree_stump(o, p, tr, r, v, aa); return; }
     // The crown sits off its trunk a little, each tree its own way (a
     // crown centred on every trunk read as stamped; the owner 12-04 pm:
     // "a uniform shiny floating canopy on a stick").

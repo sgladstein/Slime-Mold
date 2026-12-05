@@ -118,6 +118,12 @@ pub mod tree_form {
     pub const CYPRESS: u8 = 11;
     /// A clump of small caps (caves).
     pub const CAPS: u8 = 12;
+    /// What the slime leaves of a tree it ate (`engine.wgsl`'s `treeburn`):
+    /// a low broken stump. Never planted by the generator. Until 12-05 an
+    /// eaten tree became a `SNAG`, the barrens' dead tree with its bare
+    /// limbs; the owner (12-05 01:53Z): "the bare or dead tree ... looks
+    /// pretty bad ... fully gone or maybe left as a stump".
+    pub const STUMP: u8 = 13;
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
