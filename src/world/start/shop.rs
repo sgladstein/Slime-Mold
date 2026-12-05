@@ -696,6 +696,22 @@ impl StartMenu {
         }
     }
 
+    /// Nothing picked any more (the window, after a buy or a Put back of
+    /// a card on trial: the shelf's numbers move under the pick).
+    pub fn unpick(&mut self) {
+        self.picked = false;
+    }
+
+    /// Shop row `i` picked, as a click on it does, if it is on the tab
+    /// showing, the gun or the bag; false if not.
+    pub fn pick_shop_row(&mut self, i: usize) -> bool {
+        let found = self.rows().contains(&Hit::Buy(i));
+        if found {
+            self.pick_row(Hit::Buy(i));
+        }
+        found
+    }
+
     /// The keyboard (or a click) picks `h`: the pane tells it.
     pub(super) fn pick_row(&mut self, h: Hit) {
         if let Some(k) = self.rows().iter().position(|&r| r == h) {
@@ -1774,13 +1790,19 @@ impl StartMenu {
                     y += glance(c, gl, Rect::new(r.x + p + (iw - mw) / 2.0, y + 6.0 * s, mw, mh), s) + 6.0 * s;
                 }
             }
-            let how = if shop.range { "Pick a gun, a bullet or a card to see it here. Drag a card onto a slot of the gun; the squad fires them left to right." } else { "Pick something on the counter or in the gun to see it here and buy it. Drag a card onto a slot of the gun to buy it and put it there." };
+            let how = if shop.range { "Pick a gun, a bullet or a card to see it here. Drag a card onto a slot of the gun; the squad fires them left to right." } else { "Pick something on the counter or in the gun to see it here and buy it. A card picked is tried on in the gun, free, beside any others you try; drag one onto a slot to try it there. Buy one, or Buy all." };
             para(c, Weight::Medium, 13.5 * s, (r.x + p, y + 8.0 * s), iw, 19.0 * s, how, MUTED, limit);
             return;
         };
         let (label, live) = Self::button_of(row);
         let btn = Rect::new(r.x + p, r.bottom() - p - 44.0 * s, iw, 44.0 * s);
-        let limit = btn.y - 12.0 * s;
+        // Cards on trial (12-05, several at once): a shelf card's own Buy
+        // shares its row with Put back, and with two or more on, Buy all
+        // sits over it.
+        let shelf_trial = row.trying && row.area == ShopArea::Cards && !row.on && row.group != BAG;
+        let all = shop.trial.as_ref().filter(|t| t.count >= 2 && row.trying);
+        let all_btn = all.map(|_| Rect::new(btn.x, btn.y - 52.0 * s, iw, 44.0 * s));
+        let limit = all_btn.unwrap_or(btn).y - 12.0 * s;
         // Its icon and name.
         let ic = 28.0 * s;
         c.icon(row.icon, (r.x + p, y), ic, if owned(row) { GOOD } else { row.tint });
@@ -1898,10 +1920,25 @@ impl StartMenu {
         if peek.is_some() {
             c.panel(btn, 10.0 * s, [22, 26, 32, 200], [16, 19, 24, 200], 1.0, [255, 255, 255, 14]);
             let say = if live { "Click it to pick it, then buy or place" } else { "" };
-            let say = if row.area == ShopArea::Cards && !row.price.is_empty() { "Click to pick  ·  drag into the gun to buy" } else { say };
+            let say = if row.area == ShopArea::Cards && !row.price.is_empty() { "Click to try it on  ·  drag it into the gun to try it there" } else { say };
             c.text_fit(Weight::Medium, 14.0 * s, (btn.x + btn.w / 2.0, btn.y + btn.h / 2.0 + 5.0 * s), Align::Centre, if say.is_empty() { &label } else { say }, btn.w - 24.0 * s, MUTED);
             return;
         }
+        if let (Some(t), Some(b)) = (all, all_btn) {
+            let label = if t.price.is_empty() { format!("Take all {}", t.count) } else { format!("Buy all {}  ·  {} points", t.count, t.price) };
+            self.item(b, &label, "", Hit::BuyAll, t.ready, false, c, s);
+            if !t.ready {
+                c.outline(b, 10.0 * s, 1.5 * s, with_alpha(BAD, 0.8));
+            }
+        }
+        let btn = if shelf_trial {
+            let gap = 8.0 * s;
+            let back = Rect::new(btn.x + btn.w * 0.62 + gap / 2.0, btn.y, btn.w * 0.38 - gap / 2.0, btn.h);
+            self.item(back, "Put back", "", Hit::PutBack(i), false, false, c, s);
+            Rect::new(btn.x, btn.y, btn.w * 0.62 - gap / 2.0, btn.h)
+        } else {
+            btn
+        };
         // The button: the game says if it can't be done (the notice).
         if live {
             let primary = row.ready || row.price.is_empty();
@@ -2043,6 +2080,13 @@ impl StartMenu {
         // the bottom bar's button).
         if row.state == "held" {
             c.text(Weight::SemiBold, 11.5 * s, (r.right() - pad, r.y + 46.0 * s), Align::Right, "HELD", with_alpha(ACCENT, 0.95));
+        }
+        // On trial (12-05, several at once): edged and tagged at its foot,
+        // as its copy in the gun or the bag is, so the shelf shows which
+        // cards Buy all would take.
+        if row.trying {
+            c.outline(r, 10.0 * s, 1.5 * s, with_alpha(ACCENT, 0.9));
+            c.text(Weight::SemiBold, 11.5 * s, (r.right() - pad, r.bottom() - 10.0 * s), Align::Right, "TRYING", with_alpha(ACCENT, 0.95));
         }
         // The badge top left, and after it, small and second to the
         // bars, what it does to the gun's estimated damage a second.

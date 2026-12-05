@@ -5928,6 +5928,42 @@ fn cond_word(q: u32) -> u32 {
     return dense_base() + DENSE_HEAD + P.n + P.w * P.h + 2u * nb + q;
 }
 
+// Whether walker k is in the band facing the squad: an ordinary, calm,
+// unheld walker within reach of a soldier by walking, where the units'
+// walking distance is kept (bit 31 of `cond_r2`), else as the crow flies.
+// By walking, slime across deep water or behind rock from the squad (the
+// first films, planet 3: 2,000 of them pressed on a bank for a minute with
+// the squad shooting across) never condenses: it could not charge. Its
+// cell, or NONE.
+fn cond_band(k: u32) -> u32 {
+    let wd = dense_word(k);
+    if ((wd & DENSE_BIT) != 0u || lump_of(k) != 0u || (wd & ROAM_BIT) != 0u || is_set(k) || mind_of(k, S.t) == MIND_STILL) { return NONE; }
+    let wk = walkers[k];
+    let here = cell(wk.x, wk.y);
+    if (here == NONE) { return NONE; }
+    let r2 = f32(P.cond_r2 & 0xFFFFFFu);
+    if ((P.cond_r2 & 0x80000000u) != 0u) {
+        let ud = units_dist(here);
+        if (ud != 0xFFFFFFFFu && f32(ud) * f32(ud) <= r2) { return here; }
+        return NONE;
+    }
+    for (var u = 0u; u < P.nunits; u++) {
+        let dx = f32(SQ.units[u].x) + 0.5 - wk.x;
+        let dy = f32(SQ.units[u].y) + 0.5 - wk.y;
+        if (dx * dx + dy * dy <= r2) { return here; }
+    }
+    return NONE;
+}
+
+// Walker k's try this pass (`cond_share`, keyed on the tick and its slot):
+// its cell, or NONE. The roll first, so the band's reach is looked up only
+// for the few that roll (`condpick` asks of every slot).
+fn cond_try(k: u32) -> u32 {
+    if (k >= P.n || P.cond <= 0.0 || !ordinary(k)) { return NONE; }
+    if (unit(keyed(P.s_condense, S.t, k ^ 0x2C1B3C6Du)) >= P.cond_share) { return NONE; }
+    return cond_band(k);
+}
+
 @compute @workgroup_size(256)
 fn condense(@builtin(global_invocation_id) gid: vec3<u32>) {
     let k = gid.x;
@@ -5938,43 +5974,55 @@ fn condense(@builtin(global_invocation_id) gid: vec3<u32>) {
         atomicAdd(&wstat[9], wd >> HURT_SHIFT);
         return;
     }
-    if (lump_of(k) != 0u || (wd & ROAM_BIT) != 0u || is_set(k) || mind_of(k, S.t) == MIND_STILL) { return; }
-    let wk = walkers[k];
-    let here = cell(wk.x, wk.y);
-    if (here == NONE) { return; }
-    // Within reach of a soldier by walking, where the units' walking
-    // distance is kept (bit 31 of `cond_r2`), else as the crow flies. By
-    // walking, slime across deep water or behind rock from the squad (the
-    // first films, planet 3: 2,000 of them pressed on a bank for a minute
-    // with the squad shooting across) never condenses: it could not charge.
-    let r2 = f32(P.cond_r2 & 0xFFFFFFu);
-    var near = false;
-    if ((P.cond_r2 & 0x80000000u) != 0u) {
-        let ud = units_dist(here);
-        near = ud != 0xFFFFFFFFu && f32(ud) * f32(ud) <= r2;
-    } else {
-        for (var u = 0u; u < P.nunits; u++) {
-            let dx = f32(SQ.units[u].x) + 0.5 - wk.x;
-            let dy = f32(SQ.units[u].y) + 0.5 - wk.y;
-            if (dx * dx + dy * dy <= r2) { near = true; break; }
-        }
-    }
-    if (!near) { return; }
     // The band's walkers, counted for the game's rate cap
     // (`StrikerRules::rate`): it sets the next pass's share from them.
-    atomicAdd(&wstat[11], 1u);
-    if (unit(keyed(P.s_condense, S.t, k ^ 0x2C1B3C6Du)) >= P.cond_share) { return; }
+    if (cond_band(k) != NONE) { atomicAdd(&wstat[11], 1u); }
+}
+
+// **Who leads and who is taken in** (12-05, the Engine lane's repeat hunt):
+// one workgroup walks the slots in order, 256 at a time; each thread asks
+// its slot's try (`cond_try`), and thread 0 hands them out in slot order:
+// the first try in a block leads, the next `cond_most()` are taken in (dead
+// where they stand, as `strike` kills, not counted), the rest stay.
+//
+// Why not in `condense` (as it was to 12-05): each try took its place in
+// its block with an `atomicAdd`, so which walker led and which died
+// followed the order the GPU ran its threads in. The software GPU runs them
+// in one order; the GTX 1070 doesn't, so every bot game there parted from
+// itself within a game second of the strikers coming on (the pass-by-pass
+// hashes, 12-05: spec, occ, energy and news parted between two frames,
+// walkers equal, at ticks 2235 and 2250, once a game second). The same as
+// `lumpgrow` (12-03).
+var<workgroup> cond_tries: array<u32, 256>;
+
+@compute @workgroup_size(256)
+fn condpick(@builtin(local_invocation_index) t: u32) {
+    if (P.cond <= 0.0) { return; }
     let bw = (P.w + RAID_BLOCK - 1u) / RAID_BLOCK;
-    let q = ((here / P.w) / RAID_BLOCK) * bw + (here % P.w) / RAID_BLOCK;
-    let c = atomicAdd(&news[cond_word(q)], 1u << 24u) >> 24u;
-    if (c == 0u) {
-        atomicOr(&news[cond_word(q)], k & 0xFFFFFFu);
-    } else if (c <= cond_most()) {
-        // Taken in: dead where it stands, as `strike` kills, not counted.
-        atomicAdd(&wstat[10], 1u);
-        atomicSub(&occ[here], 1u);
-        spec[k] = (spec[k] & 0xFFFF01FFu) | (L_DEAD << 9u);
-        if (P.upkeep > 0.0) { energy[k] = -1.0; }
+    let most = cond_most();
+    for (var b = 0u; b < P.n; b += 256u) {
+        cond_tries[t] = cond_try(b + t);
+        workgroupBarrier();
+        if (t == 0u) {
+            for (var i = 0u; i < 256u; i++) {
+                let here = cond_tries[i];
+                if (here == NONE) { continue; }
+                let k = b + i;
+                let q = ((here / P.w) / RAID_BLOCK) * bw + (here % P.w) / RAID_BLOCK;
+                let v = atomicLoad(&news[cond_word(q)]);
+                let c = v >> 24u;
+                if (c == 0u) {
+                    atomicStore(&news[cond_word(q)], (1u << 24u) | (k & 0xFFFFFFu));
+                } else if (c <= most) {
+                    atomicStore(&news[cond_word(q)], v + (1u << 24u));
+                    atomicAdd(&wstat[10], 1u);
+                    atomicSub(&occ[here], 1u);
+                    spec[k] = (spec[k] & 0xFFFF01FFu) | (L_DEAD << 9u);
+                    if (P.upkeep > 0.0) { energy[k] = -1.0; }
+                }
+            }
+        }
+        workgroupBarrier();
     }
 }
 
