@@ -1,0 +1,60 @@
+head start: the slime grew 11 s alone in 0.3 s
+THINK t 0 expand (holding) pwin - mould 59497 grow 0.0/s net_out - kill 0.0/s kps 3.00 army 4 lost 0.00/s pumps 0/6 sites pressed 0 home 0 income 0.0/s bank 2000
+JOBS t 0 main Expand sq 0 n 4 at (50,132) | jobs - | guard - 
+DBG t 0 place Pump(2) cost 500 bank 2000 alive 4
+DBG t 0 ghost 0 Pump built 0.00 raising (0, 0) d 64.1 range 44.3 mass 0 order Some(Hold)
+STRAT t 0 build mould 59497 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+THINK t 5 expand (holding) pwin - mould 59131 grow 11.8/s net_out - kill 85.0/s kps 3.00 army 7 lost 0.00/s pumps 1/8 sites pressed 140 home 166 income 24.3/s bank 422
+JOBS t 5 main Expand sq 0 n 4 at (85,78) | jobs Pump(2)@(85,78)=2312 | guard - 
+THINK t 10 expand (holding) pwin - mould 59538 grow 61.3/s net_out - kill 57.2/s kps 11.74 army 8 lost 0.00/s pumps 1/8 sites pressed 70 home 152 income 33.8/s bank 238
+JOBS t 10 main Expand sq 0 n 5 at (85,78) | jobs Pump(2)@(85,78)=2426 | guard - 
+STRAT t 10 home mould 59538 soldiers 5 hp 0.93 bank 238 killed 572 turret 0 pumps 1 buildings 1
+THINK t 15 expand (holding) pwin - mould 59847 grow 72.1/s net_out - kill 48.8/s kps 10.94 army 9 lost 0.00/s pumps 1/6 sites pressed 125 home 175 income 37.0/s bank 55
+JOBS t 15 main Expand sq 0 n 6 at (85,78) | jobs Pump(2)@(85,78)=2600 | guard - 
+THINK t 20 expand (safe crystals to pump) pwin - mould 60014 grow 75.0/s net_out - kill 49.2/s kps 10.25 army 9 lost 0.00/s pumps 1/6 sites pressed 202 home 217 income 38.6/s bank 272
+JOBS t 20 main Expand sq 0 n 7 at (85,78) | jobs Pump(2)@(85,78)=2776 | guard - 
+STRAT t 20 home mould 60014 soldiers 7 hp 0.94 bank 272 killed 983 turret 0 pumps 1 buildings 1
+THINK t 25 expand (safe crystals to pump) pwin - mould 60160 grow 75.7/s net_out - kill 49.2/s kps 9.62 army 10 lost 0.00/s pumps 1/6 sites pressed 387 home 420 income 39.5/s bank 89
+JOBS t 25 main Expand sq 0 n 8 at (85,78) | jobs Pump(2)@(85,78)=2987 | guard - 
+THINK t 30 expand (safe crystals to pump) pwin - mould 60131 grow 76.9/s net_out - kill 55.8/s kps 9.41 army 10 lost 0.00/s pumps 1/5 sites pressed 372 home 494 income 40.2/s bank 305
+JOBS t 30 main Expand sq 0 n 8 at (85,78) | jobs Pump(2)@(85,78)=2994 | guard - 
+STRAT t 30 home mould 60131 soldiers 8 hp 0.95 bank 305 killed 1674 turret 0 pumps 1 buildings 1
+THINK t 35 expand (safe crystals to pump) pwin - mould 60250 grow 91.9/s net_out - kill 54.6/s kps 8.91 army 11 lost 0.00/s pumps 1/5 sites pressed 432 home 572 income 43.4/s bank 122
+JOBS t 35 main Expand sq 0 n 9 at (85,78) | jobs Pump(2)@(85,78)=3098 | guard - 
+THINK t 40 expand (safe crystals to pump) pwin - mould 60310 grow 91.3/s net_out - kill 65.6/s kps 8.87 army 11 lost 0.00/s pumps 1/5 sites pressed 370 home 558 income 43.4/s bank 339
+JOBS t 40 main Expand sq 0 n 10 at (85,78) | jobs Pump(2)@(85,78)=3128 | guard - 
+STRAT t 40 home mould 60310 soldiers 10 hp 0.95 bank 339 killed 2539 turret 0 pumps 1 buildings 1
+THINK t 45 expand (safe crystals to pump) pwin - mould 60102 grow 90.6/s net_out - kill 82.1/s kps 9.32 army 12 lost 0.00/s pumps 1/5 sites pressed 323 home 389 income 43.4/s bank 156
+JOBS t 45 main Expand sq 0 n 11 at (75,93) | jobs Pump(2)@(85,78)=3114 | guard - 
+FRONT t 45 pump pick Some(9) of [4, 5, 6, 7, 8, 9]
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-050s-all.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-050s-near.png
+THINK t 50 expand (safe crystals to pump) pwin - mould 59733 grow 89.2/s net_out - kill 98.5/s kps 10.11 army 12 lost 0.00/s pumps 1/6 sites pressed 59 home 158 income 46.5/s bank 468
+JOBS t 50 main Expand sq 0 n 12 at (51,69) | jobs Pump(2)@(85,78)=2926 | guard - 
+FRONT t 50 pump pick Some(9) of [4, 5, 6, 7, 8, 9]
+STRAT t 50 out mould 59733 soldiers 12 hp 0.95 bank 68 killed 3939 turret 0 pumps 1 buildings 1
+THINK t 55 attack (kill rate beats growth) pwin - mould 59719 grow 91.4/s net_out - kill 106.1/s kps 10.75 army 13 lost 0.00/s pumps 1/4 sites pressed 166 home 242 income 53.0/s bank 477
+JOBS t 55 main Attack sq 0 n 12 at (50,70) | jobs Pump(2)@(85,78)=3038 | guard - 
+FRONT t 55 starve pick Some(9) of [4, 5, 6, 7, 8, 9]
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-056s-all.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-056s-near.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-060s-all.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-060s-near.png
+THINK t 60 attack (attack gaining) pwin - mould 59894 grow 92.9/s net_out - kill 100.8/s kps 10.80 army 15 lost 0.00/s pumps 1/3 sites pressed 427 home 481 income 60.4/s bank 118
+JOBS t 60 main Attack sq 0 n 13 at (50,70) | jobs Pump(2)@(85,78)=3161 | guard - 
+FRONT t 60 starve pick Some(9) of [4, 5, 6, 7, 8, 9]
+STRAT t 60 out mould 59894 soldiers 13 hp 0.95 bank 118 killed 4697 turret 0 pumps 1 buildings 1
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-062s-all.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-062s-near.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-063s-all.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-063s-near.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-064s-all.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-064s-near.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-065s-all.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-065s-near.png
+THINK t 65 fallback (losing soldiers fast) pwin - mould 60334 grow 100.8/s net_out - kill 98.0/s kps 10.90 army 6 lost 0.30/s pumps 1/3 sites pressed 860 home 1085 income 62.9/s bank 409
+BUNKER t 65 cut 31 cells at (170,238), stand (214,246) 3.9 ranges from home, ground true slime 383 of 1000, ok true
+JOBS t 65 main FallBack sq 0 n 5 at (85,78) | jobs Pump(2)@(85,78)=3621 | guard - 
+KITE t 65.1 away from 542 walkers within 0.70 of range
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-066s-all.png
+film D:\slime-perf-out\films-62fair-plan/league-6-6814367594662893832-066s-near.png
