@@ -40,15 +40,15 @@ table{border-collapse:collapse;width:100%;max-width:820px}td,th{text-align:left;
 </style></head><body>
 <section class="band top"><div class="wrap">
 <h1>Team C: a ground layer you can see, and crowns lit like an aerial photo</h1>
-<p class="lead">Round 2, after Scott's note that the first rounds of A and C were too subtle: team C added the plants under and between the trees, on team B's placement. Wildflower drifts in the grass, a different set on each planet. A forest floor of fallen leaves, moss and ferns where the crowns crowd. Reeds along the riverbanks. Round 1's crown lighting is further down.</p>
+<p class="lead">Round 2, after Scott's note that the first rounds of A and C were too subtle: the three teams now build on one branch, and the top of this page shows it next to today. Team C's part is the plants under and between the trees. Wildflower drifts in the grass, a different set on each planet. A forest floor of fallen leaves, moss and ferns where the crowns crowd. Reeds along the riverbanks. Round 1's crown lighting is further down.</p>
 </div></section>
 <section class="band"><div class="wrap">
-<h2>Round 2: today next to B's woods with C's ground layer</h2>
+<h2>Round 2: today next to all three teams together</h2>
 <div class="cams" id="cams2"></div>
-<div class="pair"><figure><img id="r2b" alt="Today on main"><figcaption>Today (main)</figcaption></figure><figure><img id="r2a" alt="Team B's placement with team C's ground layer"><figcaption>B's placement + C's ground layer and crown light</figcaption></figure></div>
+<div class="pair"><figure><img id="r2b" alt="Today on main"><figcaption>Today (main)</figcaption></figure><figure><img id="r2a" alt="Team B's placement with team C's ground layer"><figcaption>A + B + C: B's woods, A's grass and reed beds, C's ground layer and crown light</figcaption></figure></div>
 <p class="look" id="look2"></p>
 <div class="pair" id="det" style="margin-top:12px"><figure><img id="dxb" alt="Today, close up"><figcaption>Today, a part of the frame at 2x</figcaption></figure><figure><img id="dxa" alt="New, close up"><figcaption>New, the same part at 2x</figcaption></figure></div>
-<p class="note">Frames from the game itself on software Vulkan: the same seed, second 2, idle squad, same camera on both sides. The trees moved because they are team B's placement; the flowers, floor and reeds are team C's. Team A's grass colours and shrubs are not in these frames yet: all three are being stacked on one branch.</p>
+<p class="note">Frames from the game itself on software Vulkan: the same seed, second 2, idle squad, same camera on both sides. These are the joint branch all three teams build on (7f8b8151 with team C's 0c00cd3b): where trees stand and the shrub mantles are team B's; grass coloured wet to dry, turning trees, wide reed beds and dry scrub are team A's; the flowers, forest floor, shore reeds and crown light are team C's.</p>
 </div></section>
 <section class="band"><div class="wrap">
 <h2>What is in the ground layer</h2>
@@ -119,16 +119,16 @@ let down=false;cmp.addEventListener('pointerdown',e=>{down=true;mv(e)});addEvent
 pick(0);
 }</script>
 <script>{
-const C=[['bvalley-z6','Valley wood, zoom 6',"White and yellow flowers in the grass by the crystal (left), reeds on both banks, B's fuller woods."],
-['bvalley-z12','Valley riverbank, zoom 12','Reeds with cattail tips along the shore; a few flower clumps in the grass.'],
-['bvalley2-z6','Valley, zoom 6',"B's woods along the valley, with yellow buttercup drifts by the big crystal. B's placement also moves where the grass grows, so some green patches on the left are now bare."],
-['bmeadow-z6','Meadow, zoom 6','Clover pink and daisy drifts in the grass on the right; reeds along the river.'],
-['bmeadow-z12','Meadow, zoom 12','Ferns at the edge of a copse, reeds on the bank.'],
+const C=[['bvalley-z6','Valley, zoom 6',"Fuller woods (B), khaki dry grass and deep green damp grass (A), flowers in the grass and reeds on the banks (C)."],
+['bvalley-z12','Valley riverbank, zoom 12','Reeds with cattail tips along the shore; scrub clumps on the dry rise.'],
+['bvalley2-z6','Valley, zoom 6','Woods along the valley with a few turning trees; dry grass round the crystals.'],
+['bmeadow-z6','Meadow, zoom 6','Woods on the meadow planet, which had a handful of trees today; reed beds along the river; flower drifts on the right.'],
+['bmeadow-z12','Meadow, zoom 12','A wood edge with ferns, reeds on the bank.'],
 ['bfen-z6','Fen, zoom 6','Cotton grass drifts (white) and marsh marigold (yellow) across the open fen.'],
 ['bfen-z12','Fen, zoom 12','Cotton grass tufts beside the wood; ferns at its edge.'],
-['jungle-z6','Jungle, zoom 6','The canopy closes over the floor here, so the ground layer shows only in gaps.'],
-['jungle-z12','Jungle, zoom 12',"Orchids and litter show only in clearings; the change here is mostly round 1's light."]];
-const D={'bvalley-z6':1,'bmeadow-z6':1,'bfen-z6':1,'bvalley-z12':1,'bfen-z12':1,'bmeadow-z12':1};
+['jungle2-z6','Jungle, zoom 6','Stands of canopy with open floor between them.'],
+['jungle2-z12','Jungle, zoom 12','Low herbs in patches with bare litter between, orchids in the open.']];
+const D={'bvalley-z6':1,'bmeadow-z6':1,'bfen-z6':1,'bvalley-z12':1,'bfen-z12':1,'bmeadow-z12':1,'jungle2-z12':1};
 const el=document.getElementById('cams2'),b=document.getElementById('r2b'),a=document.getElementById('r2a'),lk=document.getElementById('look2'),det=document.getElementById('det'),xb=document.getElementById('dxb'),xa=document.getElementById('dxa');
 el.innerHTML=C.map((c,i)=>`<button type="button" data-i="${i}" aria-pressed="${i==0}">${c[1]}</button>`).join('');
 function pick(i){const c=C[i];b.src='r2-'+c[0]+'-before.jpg';a.src='r2-'+c[0]+'-after.jpg';lk.textContent=c[2];

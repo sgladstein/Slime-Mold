@@ -8,3 +8,5 @@ bfen-z6 3 224 281 6
 bfen-z12 3 224 281 12
 jungle-z6 5 137 230 6
 jungle-z12 5 137 230 12
+jungle2-z12 5 630 220 12
+jungle2-z6 5 630 220 6
