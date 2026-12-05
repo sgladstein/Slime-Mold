@@ -546,102 +546,160 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
     out
 }
 
-/// The plants round the wood (see the module's notes).
+/// The plants round the wood (see the module's notes). Team A's
+/// understory on team B's woods (the three teams' stack, 12-05):
+///
+/// - **under the crowns** the grass thins a little (to 0.4 the bare soil
+///   showed between the clumps as cracked clay, a dry pan, not a wood's
+///   floor);
+/// - **a mantle at a wood's edge**: thickets of bushes (the scrub kind,
+///   drawn leafy on the green worlds, `view.wgsl` shape 5) with tall grass
+///   between them, about `MANTLE` map cells deep and ragged (a ring of
+///   brush alone read as beads round every tree, and bushes alone left
+///   bare soil between them);
+/// - **past it a fringe of tall grass**;
+/// - **grass by the damp**: thicker in the hollows and by water, thinner
+///   on the crests; bare damp ground greens;
+/// - **scrub out on the dunes** gathers into a few clumps (spread evenly
+///   it read as pepper once drawn as bushes, team C's review);
+/// - **a grass patch's edge frays** into tufts over `FRAY` map cells.
+///
+/// The barrens keep team B's grass in each tree's shade; the highlands,
+/// caves and core keep their own plants (a mantle of the highlands' small
+/// domes read as speckle on its cracked ground).
 fn understory(p: &Planet, m: &mut Map, land: &Land) {
     if m.plants.is_empty() {
         return;
     }
     let (w, h) = (m.w, m.h);
-    // Each map cell's shade (under a crown, 0-1) and edge (the light
-    // under a wood's rim, 0-1), from the crowns.
-    let mut shade = vec![0.0f32; w * h];
-    let mut edge = vec![0.0f32; w * h];
+    let ease = |t: f32| {
+        let t = t.clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
+    if p.biome == Biome::Barrens {
+        // Grass in each tree's shade, on the hardpan too (an island of the
+        // savanna's): where nothing else grows (team B).
+        let n = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xEC02_0000) };
+        for t in &m.items.trees {
+            if t.form == SNAG {
+                continue;
+            }
+            let reach = 1.15 * t.r;
+            let (x0, x1) = ((t.x - reach).max(0.0) as usize, ((t.x + reach) as usize + 1).min(w));
+            let (y0, y1) = ((t.y - reach).max(0.0) as usize, ((t.y + reach) as usize + 1).min(h));
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    let i = y * w + x;
+                    let g = m.ground[i];
+                    if g & (G_ROCK | G_WET) != 0 || g == G_BRIDGE || g & 0xF0 == G_BARREN {
+                        continue;
+                    }
+                    let sh = ((1.15 - dist((x as f32 + 0.5, y as f32 + 0.5), (t.x, t.y)) / t.r) / 0.4).clamp(0.0, 1.0);
+                    let (_, d) = unpack(m.plants[i]);
+                    let dd = (0.25 + 0.55 * sh) * (0.6 + 0.6 * n.fbm(x as f32, y as f32, 14.0));
+                    if sh > 0.2 && dd > d {
+                        m.plants[i] = pack(MEADOW, dd.min(1.0));
+                    }
+                }
+            }
+        }
+        return;
+    }
+    if matches!(p.biome, Biome::Caves | Biome::Core | Biome::Highlands) {
+        return;
+    }
+    // Each crown's leaves (about 0.9 of its radius off its trunk).
+    let mut crown = vec![0u8; w * h];
     for t in &m.items.trees {
         if t.form == SNAG {
             continue;
         }
-        let reach = 2.0 * t.r;
-        let (x0, x1) = ((t.x - reach).max(0.0) as usize, ((t.x + reach) as usize + 1).min(w));
-        let (y0, y1) = ((t.y - reach).max(0.0) as usize, ((t.y + reach) as usize + 1).min(h));
+        let rr = 0.9 * t.r;
+        let (x0, y0) = ((t.x - rr).max(0.0) as usize, (t.y - rr).max(0.0) as usize);
+        let (x1, y1) = (((t.x + rr) as usize + 1).min(w), ((t.y + rr) as usize + 1).min(h));
         for y in y0..y1 {
             for x in x0..x1 {
-                let d = dist((x as f32 + 0.5, y as f32 + 0.5), (t.x, t.y)) / t.r;
-                let i = y * w + x;
-                let s = ((1.15 - d) / 0.4).clamp(0.0, 1.0);
-                shade[i] = shade[i].max(s);
-                // Hard against the crown's drawn edge (a crown draws at
-                // 0.7 to 1 of its radius): a belt a cell or two from the
-                // crown, out at 1.35 to 2 radii, read as a ring of beads
-                // round every tree, on its own.
-                let e = 1.0 - ((d - 1.0) / 0.45).abs();
-                edge[i] = edge[i].max(e.clamp(0.0, 1.0));
+                if dist((x as f32 + 0.5, y as f32 + 0.5), (t.x, t.y)) < rr {
+                    crown[y * w + x] = 1;
+                }
             }
         }
     }
-    let n = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xEC02_0000) };
-    let barrens = p.biome == Biome::Barrens;
-    let caves = p.biome == Biome::Caves;
+    // Map cells to the nearest crown, and how much of a wood a place is
+    // (the crowns' share some 30 map cells round: a lone tree about 0.1, a
+    // wood's edge 0.3 to 0.5, its heart near 1).
+    let to_crown = distance(w, h, |i| crown[i] != 0);
+    let (cw, ch) = (w / BLOCK, h / BLOCK);
+    let mut wood: Vec<f32> = (0..cw * ch)
+        .map(|c| {
+            let (x, y) = ((c % cw) * BLOCK, (c / cw) * BLOCK);
+            (0..BLOCK * BLOCK).filter(|&j| crown[(y + j / BLOCK) * w + x + j % BLOCK] != 0).count() as f32 / (BLOCK * BLOCK) as f32
+        })
+        .collect();
+    blur(&mut wood, cw, ch, TREE_SITE as usize / BLOCK);
+    let woodat = |x: usize, y: usize| wood[(y / BLOCK).min(ch - 1) * cw + (x / BLOCK).min(cw - 1)];
+    // Map cells to the nearest grass, for the frayed edge.
+    let to_grass = distance(w, h, |i| {
+        let (k, d) = unpack(m.plants[i]);
+        m.plants[i] != 0 && k == MEADOW && d > 0.3
+    });
+    let rag = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xEC0A_0000) };
+    let (belt, fringe, lush) = if p.biome == Biome::Jungle { (6.0, 6.0, 0.6) } else { (MANTLE, 8.0, 1.0) };
+    let landing = m.items.landing.unwrap_or((w as f32 / 2.0, h as f32 / 2.0));
     for y in 0..h {
         for x in 0..w {
             let i = y * w + x;
-            let b = m.plants[i];
             let g = m.ground[i];
-            if g & (G_ROCK | G_WET) != 0 || g == G_BRIDGE {
+            let soil = g >> 4;
+            if g & (G_ROCK | G_WET) != 0 || g == G_BRIDGE || g & 0xF0 == G_BARREN {
                 continue;
             }
-            let (kind, d) = unpack(b);
-            if b != 0 && kind == crate::mould::plants::REEDS {
+            let (kind, mut d) = unpack(m.plants[i]);
+            if m.plants[i] != 0 && (kind == crate::mould::plants::REEDS || kind == JUNGLE) {
                 continue;
             }
-            let k = land.block(x as f32, y as f32);
-            let wet = land.wet[k];
-            let (fx, fy) = (x as f32, y as f32);
-            let patch = n.fbm(fx, fy, 14.0);
-            let sh = shade[i];
-            let ed = edge[i] * (1.0 - sh);
-            if barrens {
-                // Grass in each tree's shade, on the hardpan too (an
-                // island of the savanna's): where nothing else grows.
-                if sh > 0.2 && g & 0xF0 != G_BARREN {
-                    let dd = (0.25 + 0.55 * sh) * (0.6 + 0.6 * patch);
-                    if dd > d {
-                        m.plants[i] = pack(MEADOW, dd.min(1.0));
-                    }
-                }
+            let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
+            if dist((fx, fy), landing) < 30.0 || m.items.crystals.iter().any(|c| dist((c.x, c.y), (fx, fy)) < c.r + 8.0) {
                 continue;
             }
-            if b == 0 && !(ed > 0.3 && g & 0xF0 != G_BARREN && !caves) {
-                continue;
-            }
-            // The meadow by its moisture: lush in the hollows and by the
-            // water, thin on the crests; scrub on the driest ground.
-            let mut kind = kind;
-            let mut d = if b == 0 { 0.0 } else { d };
-            if kind == MEADOW && b != 0 {
-                d *= 0.75 + 0.5 * wet;
-                if wet < 0.22 && patch > 0.5 {
-                    kind = SCRUB;
-                    d = d.max(0.35);
+            let damp = land.wet[land.block(fx, fy)];
+            let wd = woodat(x, y);
+            let dc = to_crown[i];
+            // The ground's own share of growth: sand thin.
+            let cap = if soil == 1 { 0.45 } else { 1.0 };
+            let n = rag.fbm(fx, fy, 9.0);
+            let mut k = if m.plants[i] == 0 { MEADOW } else { kind };
+            if crown[i] != 0 {
+                d *= 0.8;
+            } else if dc < belt * (0.5 + n) * (0.45 + wd).min(1.0) && wd > 0.05 {
+                let t = 1.0 - dc / (belt * (0.5 + n)).max(1.0);
+                if rag.at(fx + 517.0, fy, 4.0) < 0.35 + 0.3 * t {
+                    k = SCRUB;
+                    d = d.max(cap * lush * (0.55 + 0.4 * t));
+                } else {
+                    k = MEADOW;
+                    d = d.max(cap * lush * 0.85);
+                }
+            } else {
+                let edge = if wd > 0.08 { ease(1.0 - (dc - belt) / fringe) } else { 0.0 };
+                if k == SCRUB {
+                    d *= ease((n - 0.5) / 0.15);
+                }
+                let fray = 0.7 * ease(1.0 - to_grass[i] / FRAY) * ease((rag.at(fx, fy, 2.5) - 0.42) / 0.15);
+                if k == SCRUB && fray > 0.5 * d {
+                    k = MEADOW;
+                    d = fray;
+                } else if k == MEADOW {
+                    let base = if m.plants[i] == 0 { (cap * lush * ease((damp - 0.55) / 0.3) * ease((n - 0.35) / 0.2)).max(fray) } else { d * (0.8 + 0.5 * damp) };
+                    d = base.max(cap * lush * 0.8 * edge * ease((n - 0.25) / 0.2)).min(1.0);
                 }
             }
-            // Deep shade: the grass thin, ferns (brush) in the damp.
-            if sh > 0.0 && kind != JUNGLE {
-                d *= 1.0 - 0.6 * sh;
-                if wet > 0.4 && patch > 0.55 && sh > 0.5 && !caves {
-                    kind = JUNGLE;
-                    d = d.max(0.3 + 0.3 * sh);
-                }
-            }
-            // The wood's rim: a belt of brush where the light gets in, in
-            // patches (a ring of it read as drawn).
-            if ed > 0.3 && !caves {
-                let bush = ed * (0.3 + 1.4 * (patch - 0.25).max(0.0)) * (0.5 + 0.8 * wet);
-                if bush > 0.5 {
-                    kind = JUNGLE;
-                    d = d.max((0.35 + 0.5 * bush).min(0.9));
-                }
-            }
-            m.plants[i] = if d < 0.02 { 0 } else { pack(kind, d.min(1.0)) };
+            m.plants[i] = if d < 0.02 { 0 } else { pack(k, d.min(1.0)) };
         }
     }
 }
+
+/// Map cells deep a wood's mantle of bushes (`understory`).
+const MANTLE: f32 = 7.0;
+/// Map cells past a grass patch's edge its tufts fray out (`understory`).
+const FRAY: f32 = 9.0;
