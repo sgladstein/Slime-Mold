@@ -48,3 +48,13 @@ shadow can't reach the pixel (crown 1.4 r, shadow within 1.35 r of the line
 0.85 r down the sun) and sums only its forest floor there, where the old
 test let through the whole 2.2 r circle. Same picture on lavapipe (the only
 differing pixels were the HUD's banner). Untimed.
+
+## Brush fire look (12-05)
+
+The owner, 12-05 06:26Z: "burning undergrowth or small plants is very
+fake" (the grass blades only turned orange). `view.wgsl` now draws a
+ragged flame front leaned by `FIRE_WIND`, burnt stalks with glowing tips,
+ember cracks and sparks in the hot char, and grey ash streaks on the burnt
+ground. Stills, today above and new below, river valley (planet 4), two
+bombs at 2 s, 20 s and 40 s in, zoom 6 and 12: `fire/`. Filmed on lavapipe
+with `LARDER_VIEW_WGSL`; the sim's heat, fresh and char fields are unchanged.

@@ -1206,9 +1206,6 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     }
                 }
                 let nc = select(n, 0u, form == 9u);
-                // Every clump (middle, radius, base height), for the
-                // shade the higher ones cast on the rest (below).
-                var cls: array<vec4<f32>, 17>;
                 // How far inside the crown's edge this point lies (cells).
                 var inside = 0.0;
                 for (var k = 0u; k <= nc; k++) {
@@ -1217,7 +1214,6 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     var cc = cl.xy; var cr = cl.z; var cz = select(hc + 0.22 * r, hc, k > 0u);
                     if (form == 1u) { cr = rr * 0.92; cz = hc - 0.3 * r; }
                     if (form == 6u) { cr = rr; cz = hc; }
-                    cls[k] = vec4<f32>(cc, cr, cz);
                     let q = p - cc;
                     let qd = length(q);
                     // Past its widest edge: none of it here (and no noise
@@ -1362,7 +1358,12 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     if (nc >= 2u && form != 1u && sgate > 0.0) {
                         for (var k2 = 0u; k2 <= nc; k2++) {
                             if (k2 == topk) { continue; }
-                            let cq = cls[k2];
+                            // Each clump again (middle, radius, base height)
+                            // as the loop above makes it. They were kept in an
+                            // array of 17 for every crown pixel, shaded or not,
+                            // which a GPU keeps in slow local memory (12-05).
+                            let cl2 = tree_clump(k2, n, c, rr, spread, sub, v);
+                            let cq = select(vec4<f32>(cl2.xy, cl2.z, select(hc + 0.22 * r, hc, k2 > 0u)), vec4<f32>(cl2.xy, rr, hc), form == 6u);
                             let fz = max(flat, 0.3);
                             let q3 = vec3<f32>((p - cq.xy) / cq.z, (z - cq.w) / (fz * cq.z));
                             let d3 = normalize(vec3<f32>(l.xy, l.z / fz));
@@ -1892,13 +1893,17 @@ fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk_in:
         // 240), and the core fades as the fire ages (`PB_FRESH`).
         if (hot && cr.a > 0.0) {
             let hf = heat_lin(cr.at.x, cr.at.y);
-            let h = (hf.x + 0.3 * hf.y * step(0.01, hf.x)) * (0.8 + 0.25 * cr.dome);
-            // sqrt: freshness falls x 0.85 a fire step, so a crown's core
-            // stays white for about the half second it takes to catch
-            // its neighbours (linear, the front's luma p99 was 186).
-            let core = sqrt(clamp(hf.y, 0.0, 1.0)) * step(0.01, hf.x) * (0.5 + 0.5 * cr.dome);
-            fa = cr.a * f * max(flame_cover(hf.x), core);
-            fl = mix(flame_body(h), FLAME_CORE, core) * fa;
+            // Burning, the stalks and leaves blacken (the owner 12-05
+            // 06:26Z: "burning undergrowth or small plants is very fake";
+            // each crown had been drawn whole in flame colour, so a burn
+            // read as orange grass). The flames are the sheet over them in
+            // `shaded`; here only the tips glow while the fire is fresh.
+            let burnt = smoothstep(0.04, 0.3, hf.x);
+            col = mix(col, FIRE_STALK * (0.7 + 0.5 * cr.dome), burnt);
+            let fresh = sqrt(clamp(hf.y, 0.0, 1.0)) * step(0.01, hf.x);
+            let tip = smoothstep(0.65, 1.0, cr.dome) * smoothstep(0.08, 0.35, hf.x);
+            fa = cr.a * f * tip * (0.25 + 0.75 * fresh);
+            fl = mix(flame_body(0.45 + 0.4 * hf.x), FLAME_CORE, 0.6 * fresh) * fa;
         }
     }
     // This kind's shadows fall on the ground and the lower kinds under it.
@@ -1939,6 +1944,12 @@ fn plant_layer(x: f32, y: f32, d: vec4<f32>, hot: bool) -> PlantLayer {
 // 0.85, and the bulk read near white in grey (20:10Z review).
 // The white-hot core of a freshly caught fire (luma about 240).
 const FLAME_CORE: vec3<f32> = vec3<f32>(255.0, 242.0, 205.0);
+// A burning plant's blackened stalks; the pale ash a burnt stand leaves in
+// streaks on the char; the way the flames lean (the water's wind, so the
+// planet has one).
+const FIRE_STALK: vec3<f32> = vec3<f32>(28.0, 22.0, 18.0);
+const BURN_ASH_RGB: vec3<f32> = vec3<f32>(118.0, 114.0, 106.0);
+const FIRE_WIND: vec2<f32> = vec2<f32>(0.22, -0.12);
 fn flame_body(h: f32) -> vec3<f32> {
     let t = clamp(h, 0.0, 1.0);
     let ember = vec3<f32>(60.0, 12.0, 3.0);
@@ -6054,7 +6065,11 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         m.gloss *= 1.0 - pv;
         // Over the plants too: what is left of a burnt stand is stubble.
         let ch = smoothstep(0.06, 0.3, pp.char) * (0.85 + 0.15 * smoothstep(0.3, 0.8, pp.char));
-        let ash = CHAR_RGB * (0.9 + 0.2 * vnoise(vec2<f32>(x, y) * 2.3));
+        // Black char with pale ash in streaks where the stalks lay and
+        // burnt down (12-05: a flat dark smudge before).
+        let aq = vec2<f32>(x * 0.94 + y * 0.34, y * 0.94 - x * 0.34);
+        let streak = smoothstep(0.62, 0.8, vnoise(aq * vec2<f32>(3.4, 0.8) + 11.0)) * smoothstep(0.35, 0.7, vnoise(vec2<f32>(x, y) * 0.45 + 5.0));
+        let ash = mix(CHAR_RGB * (0.85 + 0.3 * vnoise(vec2<f32>(x, y) * 2.3)), BURN_ASH_RGB * (0.8 + 0.3 * vnoise(aq * 6.0)), 0.75 * streak);
         m.albedo = mix(m.albedo, ash * (0.8 + 0.4 * (pl.rgb / max(pl.cover, 0.01)).g / 60.0 * pv), ch * gv);
     }
     // The trees over the plants, under the slime (`tree_px`): their dark
@@ -6282,22 +6297,43 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         // smooth heat alone read as a soft orange blob). Zoomed out (a crown
         // or grain under about 3 pixels) the smooth heat's flame stands in.
         let hf = pp.heat;
-        let ez = smoothstep(2.5, 5.0, 0.6 * P.look_zoom);
         var fl = pl.fl;
         var fc = pl.fc;
         let rest = 1.0 - pl.fw;
-        if (hf > 0.002 && rest > 0.0) {
-            let sc = flame_cover(hf) * rest * (1.0 - ez);
-            fl += mix(flame_body(hf), FLAME_CORE, 0.8 * clamp(pp.fresh, 0.0, 1.0)) * sc * (1.0 - fc);
-            fc += sc * (1.0 - fc);
-            if (ez > 0.0) {
-                var ef: Form;
-                ef.s = 0.6; ef.r0 = 0.35; ef.stretch = 1.0; ef.lobe = 0.0; ef.relief = 0.5; ef.shape = 0u; ef.clump = 0.0; ef.col = vec3<f32>(0.0); ef.wet = 0.0; ef.tip = vec3<f32>(0.0);
-                let em = crowns(x, y, ef, hf, 913.0);
-                let ea = em.a * ez * rest * smoothstep(0.02, 0.1, hf);
-                fl += flame_body(min(hf * (0.9 + 0.4 * em.dome) + 0.3 * pp.fresh, 1.0)) * ea * (1.0 - fc);
-                fc += ea * (1.0 - fc);
-            }
+        if (hf > 0.002) {
+            // Flames (12-05, the owner: "burning undergrowth or small
+            // plants is very fake"): a sheet of ragged tongues over the
+            // blackened stalks, leaning down the wind, tallest and brightest
+            // at the fresh front (`PB_FRESH`) and gone soon behind it, as a
+            // grass fire burns through in a band. Behind, the char smoulders
+            // in glowing cracks and a few sparks, and the cracks go dark as
+            // the heat dies. Before, every burning crown was drawn in flame
+            // colour (orange grass) and the char held round ember grains.
+            let fr = sqrt(clamp(pp.fresh, 0.0, 1.0));
+            let wd = normalize(FIRE_WIND);
+            let pq = vec2<f32>(x * wd.x + y * wd.y, y * wd.x - x * wd.y);
+            let n1 = vnoise(vec2<f32>(pq.x * 0.6, pq.y * 2.6) + 17.0);
+            let n2 = vnoise(vec2<f32>(pq.x * 2.4, pq.y * 4.6) + 41.0);
+            let rag = 0.6 * n1 + 0.4 * n2 - 0.5;
+            let fh = hf * (0.3 + 0.7 * fr);
+            // How far inside a tongue: its rim red, its body orange, its
+            // root yellow.
+            let fd = fh + 0.26 * rag - 0.11;
+            let fm = smoothstep(0.0, 0.04, fd);
+            let tone = clamp(0.32 + 2.6 * fd + 0.25 * fr, 0.0, 1.0);
+            let fcol = mix(flame_body(tone), FLAME_CORE, smoothstep(0.5, 0.95, fr * (0.55 + 0.7 * n2)));
+            fl += fcol * fm * (1.0 - fc);
+            fc += fm * (1.0 - fc);
+            // Smouldering char: its cracks glow, red and fading with the heat.
+            let lc = leaf_cells(vec2<f32>(x, y) * 1.3, 7.0);
+            let crack = (1.0 - smoothstep(0.0, 0.12, lc.z)) * smoothstep(0.02, 0.3, hf) * (1.0 - fm) * rest;
+            fl += flame_body(0.25 + 0.5 * hf) * crack * (0.6 + 0.6 * lc.w);
+            // Sparks: a few bright grains where it is still hot.
+            let sg = vec2<f32>(x, y) * 2.2;
+            let sh2 = hash2(floor(sg) + 3.7);
+            let sp = step(0.955, sh2) * (1.0 - smoothstep(0.06, 0.16, length(fract(sg) - 0.5))) * smoothstep(0.05, 0.35, hf) * (1.0 - fm);
+            fl += flame_body(0.75 + 0.25 * fr) * sp;
+            fc += sp * (1.0 - fc);
         }
         c = c * (1.0 - 0.6 * fc) + fl + flame_spill(hf) * (1.0 - fc);
     }
