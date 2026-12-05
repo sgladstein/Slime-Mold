@@ -1,10 +1,16 @@
 # Rock outlines as mountain ranges (2026-12-05)
 
-The thread "Add cliffs and real rock formations". Page: [Rock Outlines As
-Ranges](https://claude.ai/artifact/FHEPjHPJfqeReUKNDSBWDV) (source
-`index.html` here, stills `r-*.jpg`, clips `clips/`). The earlier page of
-three shapes on today's outlines, [Rock Formations Three
-Ways](https://claude.ai/artifact/MkAUNUYYUqAPDC2ahPuQRz), is in `shapes/`.
+The thread "Add cliffs and real rock formations". Pages, newest first:
+
+- [Rock Ranges Reviewed](https://claude.ai/artifact/T8yjibdm2kFZ3fVAsQayob) (source `review/`): the version
+  after the owner's adversarial review, on seed 2 (every planet but the
+  caves) and seed 5 at spots picked by rule.
+- [Rock Outlines As Ranges](https://claude.ai/artifact/FHEPjHPJfqeReUKNDSBWDV)
+  (source `index.html` here, stills `r-*.jpg`, clips `clips/`): the first
+  version, seed 1 at hand-picked spots; superseded.
+- [Rock Formations Three
+  Ways](https://claude.ai/artifact/MkAUNUYYUqAPDC2ahPuQRz) (`shapes/`):
+  three shapes on today's outlines.
 
 ## The ask
 
@@ -41,20 +47,74 @@ and where it never goes (`F_SLOT`). Then:
 
 The height is carried to `crags` in `Map::crag` (`LIFT_UNIT`), and every
 biome's rock but the caves' is now a ridge on it (`Shape::Ridge`): stature
-times 0.12 + 0.88 (height / 16)^0.8, capped at 1.4, then the gullies. So
-the crests run along each spine and spur. Benches and tors went.
+times 0.12 + 0.88 (height / 16)^0.75, the height eased toward 1.4 times 16,
+then the gullies, on the ranges' rock only. So the crests run along each
+spine and spur. Benches and tors went.
+
+After the review (below), two more calls of `ranges` with their own salt:
+
+5. **Rims** (`RANGES_RIMS`, ridge 20, foot noise 0.5): each nest's ring is
+   the band; the ring stays whole (so the bowl keeps its door and breach),
+   its height at least a roof 0.6 of the way in, bent by a slow noise; the
+   spurs run out from it, kept off the bowl, the roads (`F_CLEAR`: spurs
+   ease off, the crest doesn't), the door and the breach.
+6. **Pillars** (`RANGES_PILLARS`, ridge 11, foot 0.35): each pillar a knot
+   of two to four lobes, kept whole, with a peak and short spurs, off the
+   lanes, crystals, nests and landing.
+7. `tidy` on every call: rock specks under 60 cells go, pockets of ground
+   under 1500 cells the rock walls round are filled. The shut-border
+   thread is 3 to 5 cells either side by a slow noise. A pass's slot and
+   disc and a nest's door are cut with ragged sides, never smaller.
 
 ## Numbers
 
-- `which_attempt` (seeds 1-4, planets 1-8): 29 of 32 build on the first
-  attempt (s3 p1, s4 p5, s4 p6 take the 2nd, 2nd and 3rd), against 28 on
-  the cliffs' build. The first cut, with spurs into pass mouths and nests,
-  sent 6 of 32 to later attempts ("no way round 16 wide").
-- `move_tests` (22, including `a_squad_crosses_planet_8_and_settles`) pass.
-- Generation: one more exact distance pass and the spurs, paid on landing.
+On the final code (after the review):
+
+- `which_attempt` (seeds 1-4, planets 1-8): 27 of 32 build on the first
+  attempt, against 28 on main (s1 p6, s3 p1, s3 p8, s4 p5, s4 p6 take a
+  later one). The first cut, with spurs into pass mouths and nests, sent 5
+  of 32 to later attempts. Every planet still passes `check`.
+- Shut borders (the review's probe: flood the two areas a border divides,
+  attempt 0, seeds 1-4): 391 borders crossable within their two areas,
+  against 396 on main (20 newly, 25 no longer). Before the review's fixes
+  74 more could be crossed than on main.
+- Rock on the ground (seeds 1-5, every planet but the caves): 5.11 M cells
+  against 4.77 M (+7%); highlands -7%, core world +20%.
+- `move_tests` pass, the ignored ones too; the levelgen tests pass (the
+  four pins re-pinned).
+- Generation (`generate`, retries included, seeds 1-4, one thread in the
+  cloud): the core world 4.3 s a planet against 2.2 s on main, the
+  highlands 2.5 s against 1.1 s, the meadow 0.28 s against 0.16 s. Paid
+  once when a planet is made. Cut from 5.4 s by running each rim on its own
+  window and skipping cells no noise can lift to rock; the rest is the
+  ranges (0.4 s a core world), the pillars (0.8 s where there are any) and
+  the ridges' gullies in `crags` (0.35 s).
 - Frame cost: no change on the CPU; the chutes and talus on steep rock in
   `view.wgsl` (8 `face_noise` reads a steep rock pixel, the 5x5 scree search
   now also on rock) are not timed on the 1070.
+
+## The review (owner, 12-05 02:00Z: "Run an independent adversarial review of your work")
+
+Two independent reviewers, one on the code, one on the look. Found, and
+what was done:
+
+- 74 shut borders crossable that main kept shut: the thread came from the
+  crest (dashed where the band ran at a slant) and tapered near open
+  ground. Now from each border's own line (`core`), whole to its ends.
+  Routing roads over the old bands as rock was tried and dropped: it
+  closed 1 border and made a highlands nest's direct way 4 wide.
+- Platform maths (`sin`, `cos`, `atan2`, `powf` against the file's rule):
+  replaced by `turn` (series on a quarter turn) and `root4`.
+- Grooves ruled across the rims' flat tops (the roof's flat top, drained):
+  rims are ranges now, gullies only on ranges' rock, and the height eases
+  toward its cap instead of cutting off flat.
+- Only about half the rock was ranges (rims and pillars kept the old
+  shapes; meadow 16% ranges, highlands 85%): rims and pillars as ranges.
+- Holes, specks and long even tubes up (holes 45k to 91k cells): `tidy`
+  and the thread's width by noise.
+- The page showed seed 1's best spots: the new page uses seeds 2 and 5 at
+  spots picked by rule.
+- The what's-new line said every formation; it now says outside the caves.
 
 ## Tried and dropped (Python mock-ups on the same bands, then in the game)
 

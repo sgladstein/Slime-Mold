@@ -202,18 +202,26 @@ through `shaded` on NVIDIA). `View::set_plants`
 - **Rock outlines as ranges, 12-05** (his 18:05Z "Kinda like a mountain
   range" and 23:01Z "still the super straight parallel edges ... still
   wallshaped"; [report](../Reports/rock-ranges-2026-12-05/README.md),
-  branch `claude/project-thread-eu230o`): `build_with` flags where rock may
-  stand (`F_RIDGE`, `F_FRONT` at `RANGE_FRONT` 0.8 of a front's width,
-  `F_MESA`), taper (`F_OPEN`) or never go (`F_SLOT`), and
-  `levelgen::ranges` (own stream `STREAM_RANGES`) draws the height: a
-  spine on each band's crest, peaks 1.6 to 3.2 ridges apart, 2 to 6 bent
-  forking spurs a peak, eased off open ground, nests (170) and the landing
-  (130). Rock is where it is above 0; the height rides in `Map::crag`
-  (`LIFT_UNIT`) to `crags`, where every biome but the caves is
-  `Shape::Ridge` on it (benches and tors deleted, his R1 pick). 29 of 32
-  planets build first try (`which_attempt`), move tests pass. Open: the
-  chutes and talus on steep rock in `view.wgsl` are untimed on the 1070;
-  spur tips can read thin at zoom 12.
+  branch `claude/project-thread-eu230o`, draft PR #1202 until his OK on
+  the review page): `build_with` flags where rock may stand (`F_RIDGE`,
+  `F_FRONT` at `RANGE_FRONT` 0.8 of a front's width, `F_MESA`), taper
+  (`F_OPEN`), keep spurs off (`F_CLEAR`) or never go (`F_SLOT`), and
+  `levelgen::ranges` (own stream `STREAM_RANGES`, a salt a call) draws the
+  height: a spine on each band's crest, peaks 1.6 to 3.2 ridges apart, 2
+  to 6 bent forking spurs a peak, eased off open ground, nests (170) and
+  the landing (130), a thread 3-5 cells along each shut border's line,
+  `tidy` (specks out, small walled pockets filled). Called again for each
+  nest's rim on its own window (`RANGES_RIMS`, the ring kept whole) and
+  for the pillars (`RANGES_PILLARS`, knots of lobes). The height rides in
+  `Map::crag` (`LIFT_UNIT`) to `crags`, where every biome but the caves is
+  `Shape::Ridge` on it (gullies on ranges' rock only). After his
+  adversarial review (12-05 02:00Z): leaks fixed (391 crossable borders
+  against main's 396 on the probe), pure maths only (`turn`, `root4`),
+  rims and pillars ranged, ragged door and pass cuts. 27 of 32 planets
+  build first try (28 on main), every check and move test passes; a core
+  world takes 4.3 s to build in the cloud against 2.2 s. Open: the chutes
+  and talus on steep rock in `view.wgsl` are untimed on the 1070; some
+  ranges read spiky at zoom 3; fen ranges thin.
 - **Next polish:** boulders as map things from the planet generator. Rock plates and scree as real cells
   are not built: the ridges' spine and the rise read as stone now; look
   again after his play.

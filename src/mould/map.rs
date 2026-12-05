@@ -174,6 +174,10 @@ pub struct Map {
     /// "are mostly uniform height and sharp faces on all sides", so each
     /// formation gets peaks, saddles and faces sheer or sloping), or
     /// empty: rock stands as the old 3-cell slab. Not saved, as `height`.
+    /// Between `levelgen::build` and `levelgen::crags` it holds the rock
+    /// formations' own height from `levelgen::ranges` instead (`LIFT_UNIT`
+    /// a map cell), which `crags` reads and replaces: only `generate` and
+    /// `fallback` hand out a map, and they run `crags`.
     pub crag: Vec<u16>,
     /// The scarps' step in the land a map cell, in `height`'s units, with
     /// `SCARP_FACE` set on the rock of a sheer face (`levelgen::scarps`;
