@@ -2829,6 +2829,49 @@ fn the_menus_real_lists_fit_one_screen() {
 /// **A building clicked with no squad commanded** (owner 2026-11-15
 /// 19:51Z, option b): its panel and card; the card's Demolish pulls it
 /// down for half its price, and a pump's Upgrade raises its level.
+/// **Repair mode from the top bar** (owner 2026-12-05 06:29Z: "I thought
+/// we were making it a hud button?"): the wrench (or I) turns it on, a
+/// left click on a hurt building sets it repairing and a second stops it,
+/// the squad does not fire, and a right click ends the mode.
+#[test]
+fn the_top_bar_wrench_repairs_what_you_click() {
+    let Some((device, queue)) = gpu() else { return };
+    let mut app = offscreen(squad_args(true), (1280, 720), &device, &queue).unwrap();
+    app.squad_frame(1.0 / 60.0);
+    let g = app.game.as_mut().unwrap();
+    g.bank = 1e6;
+    g.rules.build.raise = 0.0;
+    let sc = g.world.scale();
+    let m = g.active.and_then(|q| g.middle(q)).unwrap();
+    let at = (6..40).filter_map(|d| g.nearest_standable((m.0 + d as f32 * sc, m.1), 4.0 * sc)).find(|&p| g.build_blocked(Kind::Turret, p).is_none()).unwrap();
+    assert!(g.apply(Cmd::Build(Kind::Turret, at)));
+    let b = g.buildings.len() - 1;
+    g.buildings[b].hp = 0.5 * g.buildings[b].max_hp;
+    let mdl = app.model(None, None);
+    assert_eq!(mdl.repair.as_ref().map(|r| r.0), Some(false), "the wrench is on the top bar");
+    app.hud_event(HudEvent::RepairMode).unwrap();
+    assert!(app.repair_mode);
+    assert_eq!(app.model(None, None).repair.map(|r| r.0), Some(true), "lit while on");
+    let spot = app.game.as_ref().unwrap().buildings[b].at;
+    app.controls.cursor = Some(app.camera.to_screen(spot));
+    assert_eq!(app.cursor_look(), super::cursor::Look::Repair);
+    assert!(app.squad_button(Button::Left, true));
+    app.squad_button(Button::Left, false);
+    let q = app.game.as_ref().unwrap().active.unwrap();
+    assert!(app.game.as_ref().unwrap().repairing(b), "a click repairs it");
+    assert!(!app.sq.as_ref().unwrap().firing(), "and does not fire");
+    assert!(app.repair_mode, "the mode stays on for the next building");
+    assert!(app.squad_button(Button::Left, true));
+    assert!(!app.game.as_ref().unwrap().repairing(b), "a second click stops it");
+    assert!(app.squad_button(Button::Right, true));
+    assert!(!app.repair_mode, "a right click ends the mode");
+    assert_eq!(app.game.as_ref().unwrap().active, Some(q), "still commanded");
+    assert!(app.squad_key(super::squadmode::REPAIR_KEY, true, false, false));
+    assert!(app.repair_mode, "I turns it on");
+    assert!(app.squad_key(KeyCode::Escape, true, false, true));
+    assert!(!app.repair_mode, "Esc ends it");
+}
+
 #[test]
 fn a_building_selected_shows_its_card_and_acts() {
     let Some((device, queue)) = gpu() else { return };

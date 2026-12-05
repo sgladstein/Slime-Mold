@@ -13,7 +13,8 @@ Endless wave. Page: [Wildlife on the Planets](https://claude.ai/artifact/F6YWUWc
 ## Answer
 
 **After round 2** (below): Scott's favourite is the shell grazers; fish and
-birds were fixed after his notes and two adversarial reviews. If he asks for
+birds were fixed after his notes, and four adversarial reviews in turn, each
+on the last one's fixes, plus a short fifth to confirm. If he asks for
 a build, grazers and birds go first, with the slime only frightening grazers
 at first (eating them is a balance change for Enemy and his call), fish
 third. The round 1 answer follows.
@@ -79,18 +80,37 @@ higher it flies. Colours are dark brown-grey (pale wings read as moths).
 Ground flocks face where they hop, turn smoothly (a third of a second for an
 about-face), peck in bouts, keep 1.6 cells apart and keep off crystals. Slime
 a few cells off flushes a bird on the ground (more than 12 walkers within 5
-cells), not only a mass of it within 14. When calm, two to five birds of a
-roost now and then fly to another crown 20 to 60 cells off in view, so short
-flights and landings show before anything frightens them. A flying bird
-spans about one and a half body lengths (half a soldier's width).
+cells), not only a mass of it within 14. When calm, two to four birds of a
+roost now and then fly to another crown 15 to 70 cells off, so short flights
+and landings show before anything frightens them. That crown is in the middle
+of the view (`CALM_BOX`, staging), 45 cells from every soldier and off the
+squad's next five seconds of path, and a flock picks the crown landed in
+least, so landings spread. Ground flocks start 22 cells from the squad and 18
+from each other; birds land and hop 1.6 cells apart (a body is about 1.3
+cells long). A flying bird spans about one and a half body lengths (half a
+soldier's width). The Endless film sets the first calm flight earlier
+(`CALM_FIRST=4,8`; its one roost in view is frightened at 12.8 s).
 
 **Grazers.** Unchanged in look and grazing. They now start on open grass
 at least 4 cells from a crown, 10 from a crystal, out of the HUD's bands and
-40 cells from the squad's start, each clear of slime; crystals are obstacles;
-a grazer under a crown is hidden, fading over the crown's edge. Fleeing, a
-herd picks a line twice a second away from the fright and clear of the line
-of fire (squad to the slime it shoots), water, rock, crystals and slime; the
-frame's tracers and soldiers are drawn back over them. The A films' herd is set at 345,140 by hand
+40 cells from the squad's start, each clear of slime; crystals are obstacles.
+Under a crown the frame's own leaves are drawn back over them, from a mask
+traced from the leaf colours (`raw/leafmask.py`), so the edge of the leaves
+covers a grazer as it walks in; no fade. Fleeing, each grazer picks its own
+line twice a second: away from the squad, not toward the slime, clear of
+water, rock and crystals, of every line from a soldier to each piece of slime
+in its reach and to the nearest drop of slime (auto-aim shoots the nearest
+walker), of the bolts in the air (`raw/tracers.py` finds them in the frame)
+and of the 25 cells ahead of each bolt's head. Each runs at its own pace (12
+to 15 cells a second), a few degrees off the herd's heading, and starts 0.08
+to 0.48 s after the alarm, so the herd scatters rather than moving as a block.
+They fear slime within 12 cells, bolt from it within 6, and never step onto
+a walker. A running shell still brushes a drawn droplet for 0.1 to 0.2 s a
+few times: the walker dump is sparse and jitters while the drawn droplet is
+wider, and three ways of keeping off the drawn droplet were tried and dropped
+(refusing the step froze running grazers; turning round it, or a push away
+from it, steered the herd nearer the bolts). The frame's bolts, soldiers and
+leaves are drawn back over them. The A films' herd is set at 352,144 by hand
 (`HERD_AT`) so it is in the squad's path.
 
 **Shadows** now fall down and to the right, as the game's light
@@ -136,6 +156,38 @@ re-measured with its own scripts (the flock now lifts within half a second of
 the blobs). Its one standing point is a judgement call: fish at zoom 6 are
 hard to see in a still, which is what he asked for after round 1.
 
+A third review (same brief, the second's scripts) passed the fish's heading
+and the bird flushes and found: the herd within 2 px of a tracer; grazers
+popping at a crown's edge (a fade over a 0.92 r circle); calm landings off the
+page in R and all at one crown in A; a fish facing downstream for over a
+second as it dropped back; a dark ring where the frame was pasted back over
+an animal; ground flocks slow to flush and stacked. Fixes: lanes from each
+soldier to each slime piece in reach plus the bolts seen in the frame
+(`raw/tracers.py`); leaves traced from the frame's colours (`raw/leafmask.py`)
+and drawn back over animals; a calm-landing box (`CALM_BOX`) and least-used
+crowns; a turn before dropping back; the paste mask fixed; flush on slime
+within 3.7 cells, 1.6-cell spacing.
+
+A fourth review confirmed the fish and the paste fixed and found what the
+fixes broke: the herd ran over a droplet being shot; it fled as a rigid
+block (all at the 14 c/s cap, headings within 6 degrees); A's ground flock
+was placed inside a soldier's reach and flew at frame 0; the sky before the
+fight was busy (up to 16 birds) because calm flights aimed at crowns on the
+squad's path; the crown circle erased a fish 1 cell outside the leaves.
+Fixes: a lane to the nearest slime cell of any size (auto-aim) and 25 cells
+ahead of each bolt's head; per-grazer pace, heading offset and start delay;
+ground flocks 22 cells from soldiers and 18 from each other; calm targets 45
+cells from soldiers and off the squad's next 5 s of path; the leaf mask for
+fish too.
+
+A fifth, short review checked the final films against the fourth's list
+(`/tmp`-only scripts; its report is summarised here). Fish ready; birds ready
+(0 stacked pairs, no hovering, at most 3 birds up before the fight against 16;
+6 of 9 of A's calm landings at one crown near the bottom edge). Grazers: the
+block is gone, but a rule added late to keep shells off droplets as drawn
+froze running grazers for up to 0.5 s; it was dropped (see Grazers above),
+and the films were rendered again without it.
+
 ## How the mock-ups were made
 
 - **Films.** `larder-world` on software Vulkan with a sidecar hook
@@ -158,8 +210,14 @@ hard to see in a still, which is what he asked for after round 1.
   through, so each clip shows a reaction (in a game they would be spread by
   the ecology and most would never be disturbed).
 - **What is fake.** The drawing is Python, not `view.wgsl`; the slime does
-  not react to the animals; fish make no wakes; animals under a crown are
-  hidden by a disc test, not the crown's real shape.
+  not react to the animals; fish make no wakes. Round 1 hid animals under a
+  crown by a disc test; round 2 draws the frame's own leaves, bolts and
+  soldiers back over them (`raw/leafmask.py`, `raw/tracers.py`), which a real
+  build gets for free by drawing animals before the crowns.
+- **Round 2 renders.** `raw/render.sh CLIP NAME KINDS [SEED]` with seed 3;
+  A films `HERD_AT=352,144`; R `CALM_BOX=0.40,0.25,0.96,0.80 CALM_FIRST=4,8`.
+  `REC=file.pkl` records every animal each frame (the reviews' input);
+  `DRY=1` steps without drawing.
 - **Clips.** Each page clip is an 832 by 520 cut of the 1280 by 800 frame at
   full size (x264 crf 23, the Endless clip crf 27), so an animal shows as big
   as it would in play at that zoom.

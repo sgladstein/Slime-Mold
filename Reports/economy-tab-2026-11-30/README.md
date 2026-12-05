@@ -22,3 +22,4 @@ Step 3 (same day, `film_food`, the same game at 2:30):
 
 - `food-panel-1080.jpg`: the Food panel open under the food pill.
 - `pause-economy-1080.jpg`: the pause menu's Economy page.
+- `food-panel-2026-12-05.jpg`: the Food panel after 12-05 (sources named, the top bar's rate and the panel's the same 3 s; planet 1 run seed 1, 40 s, pumps running).

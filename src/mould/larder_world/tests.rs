@@ -2380,13 +2380,18 @@ fn with_no_larder_a_drained_crystal_banks_at_once_and_a_guarded_one_pays_without
         }
     }
     assert!(g.harvested > 0.0 && g.bank > bank0, "draining banked {} (bank {bank0} -> {})", g.harvested, g.bank);
-    // Guard: the same crystal held, nobody harvesting, pays each second and
-    // keeps its charge.
+    // Guard: the same crystal held, nobody harvesting. Off by default
+    // (2026-12-05, the owner: "get rid of that for now"), it is held but
+    // pays nothing.
     let mut g = no_larder(7);
     g.apply(Cmd::SquadOrder(0, Order::Move(c.0, c.1)));
     for _ in 0..20 * g.rules.tps / g.rules.frame_ticks {
         g.step();
     }
+    assert!(g.guarded == vec![i] && g.guard_paid == 0.0, "held {:?}, paid {}", g.guarded, g.guard_paid);
+    // With the Experiments row `guard_pay` it pays each second and keeps
+    // its charge.
+    assert!(g.rules.set("guard_pay", 1.0));
     let charge = g.world.crystals()[i].1;
     // Each second it is guarded (no walker on it) it pays a `guard`-th of
     // its charge.

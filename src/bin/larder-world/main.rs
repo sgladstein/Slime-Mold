@@ -1231,6 +1231,13 @@ struct App {
     /// owner 2026-11-15 19:51Z, option b): the panel shows its state and
     /// the card its actions (`App::building_card`).
     building_sel: Option<usize>,
+    /// **Repair mode** (owner 2026-12-05 06:29Z: "I thought we were
+    /// making it a hud button? Isn't that what the games it modeled
+    /// did?"): the top bar's wrench or I, as Command & Conquer's. While on,
+    /// a left click on a hurt building sets it repairing (again stops it),
+    /// every building shows its health bar, and a right click or Esc ends
+    /// it (`App::repair_click`). The building card's Repair stays.
+    repair_mode: bool,
     /// Alerts already given: crystals dry, the core taken, the larder
     /// robbed (game second), out of food.
     dry: Vec<bool>,
@@ -1271,8 +1278,6 @@ struct App {
     robbed_at: Option<f32>,
     stolen: f32,
     broke: bool,
-    /// Bank samples (game second, bank) for the food rate.
-    bank_log: std::collections::VecDeque<(f32, f32)>,
     /// Seconds left of the larder's flare (`BANKED`), set by a carrier
     /// banking there (`step_notes`).
     banked: f32,
@@ -1532,6 +1537,7 @@ impl App {
             wall_read: 0,
             larder_sel: false,
             building_sel: None,
+            repair_mode: false,
             dry: Vec::new(),
             core_told: false,
             origin_told: (0, false, 0),
@@ -1554,7 +1560,6 @@ impl App {
             robbed_at: None,
             stolen: 0.0,
             broke: false,
-            bank_log: Default::default(),
             banked: 0.0,
             frame_ms: Vec::new(),
             steps: 0,
@@ -2061,13 +2066,13 @@ impl App {
         self.controls.selected.clear();
         self.controls.burn_lines = false;
         self.building_sel = None;
+        self.repair_mode = false;
         self.controls.groups = Default::default();
         self.hud.cancel_targeting();
         (self.owed, self.core_told, self.robbed_at, self.stolen, self.broke, self.saved) = (0.0, false, None, 0.0, false, false);
         self.origin_told = (0, false, 0);
         self.broken_told = false;
         self.raids_told = 0;
-        self.bank_log.clear();
         self.banked = 0.0;
         let voice = self.listener.as_ref().is_none_or(|l| l.voice);
         self.listener = Some(WorldListener::new(&game));
@@ -2698,10 +2703,6 @@ impl App {
             self.hud.alert("Out of food: soldiers cannot fire", None, theme::BAD);
         }
         self.broke = broke;
-        self.bank_log.push_back((t, g.income()));
-        while self.bank_log.front().is_some_and(|&(t0, _)| t - t0 > 10.0) {
-            self.bank_log.pop_front();
-        }
         if let Some(end) = g.end {
             println!("larder-world: {} on {} seed {}: {}; score {:+.3}", end.band(), self.name, self.args.seed, summary(g), g.score().unwrap_or(0.0));
             // A gun range box cleared is no round to replay.

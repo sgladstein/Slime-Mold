@@ -50,7 +50,7 @@ work; a thread working on one directly may change it.
 - [The mould tiers](world/mould-tiers.md): the difficulty ladder; Drifter, Sprawler, Trunk (the campaign), Sporer, Sleeper, Swarmer, and Grudge, which remembers where it was shot.
 - [The world camera and UI](world/world-camera.md): pan, zoom, minimap, GPU marks and Larder's controls and the game UI (scale 75-300%, one steady bottom bar) over a world bigger than the screen; view 0.3-0.4 ms, UI 0.1 ms on the 1070.
 - [Squad mode](world/squad-mode.md): steer one squad, the rest run AUTO; split, join, link, guards, queues, narrow gaps; soldiers walk with a velocity of their own (11-16); default; heal is an order.
-- [The squad economy](world/economy.md): one bank, pumps are the main income, hand draining a fifth, guarding pays, no upkeep.
+- [The squad economy](world/economy.md): one bank, pumps are the main income, hand draining a fifth, guarding pays nothing since 12-05 (a switch), no upkeep.
 - [Guns, bullets and gun cards](world/guns.md): the squad owns a rolled gun with a budget and slots; rolled bullets, stacking cards, no recharge; the gun range.
 - [Gun cards by planet](world/gun-cards.md): one row a card, the run planet it best answers and what you see; the gaps and the merge candidates.
 - [The squad toolkit](world/squad-toolkit.md): six tools from the mould's model (blast and crater, mine, det cord, germ, sleep gas, smell); with tools carried, the best plan changes by tier.

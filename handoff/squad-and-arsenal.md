@@ -138,6 +138,13 @@ Start from `handoff/gun-cards.md` and `handoff/turrets.md` as history.
   seams drew the next level). Doors: Scott rejected the round-8 per-level
   gates ("Total overhall"); round 9 on the hardened-wall page sketches
   three new directions (gatehouse, shutter, open gap with posts) to pick.
+- 2026-12-05 (same thread): repair mode on the top bar (Scott: "I thought
+  we were making it a hud button?"): `Model::repair`, `Hit::RepairButton`,
+  `HudEvent::RepairMode` (ui.rs, Look's file, small change), `App::repair_mode`,
+  `set_repair_mode`/`repair_click` (squadmode.rs, which takes left/right
+  clicks in the mode), `REPAIR_KEY` I, cursor `Look::Repair`. The look:
+  `draw::repair_marks` (mint closing ring / wall band + wrench; amber still
+  while `repair_held`). Film steps `card=wrench`, `card=bitten`.
 - 2026-12-04 (thread "Make building repair less annoying", PR #1179):
   the card's Repair can be pressed with slime at the building (it was
   greyed, so Scott had to come back and time the click); the work waits

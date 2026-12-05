@@ -1,5 +1,16 @@
 # Look and interface: state and brief
 
+## Food panel sources and rate (2026-12-05)
+
+Scott 12-05 asked what the Food panel's "Other" was and why the top bar
+said +13/s over the panel's +11/s. Other was guarding (+ kill box, leeches
+paid back); the bar read `Game::income` over 10 s of window time and the
+panel the ledger over 3 s counting the open second, which reads guarding's
+once-a-second pay low. Fixed (branch `claude/project-thread-u18uz0`): both
+read `Game::income_rate(3)` (closed seconds only), the panel names each
+source (`FOOD_SOURCES`), and on his word guarding pays nothing
+(`Rules::guard_pays`, Experiments row `guard_pay`). Next: his notes in play.
+
 ## Shop: several cards on trial, Buy all (2026-12-05)
 
 Scott 12-05 06:25Z: trying several cards "auto buys the earlier one";
@@ -1269,4 +1280,4 @@ after; GTX 1070 timings go in one batch before the milestone check.
 Keep that chain unbroken when adding per-kind packing.
 
 **12-04, the gun panel's foot bars** (owner 20:39Z, thread "Add shield bar and heat label"): `Hud::foot_bars` draws each bar after a word (`FOOT_HEAT` "Gun heat", `FOOT_SHIELD` "Shield"); the heat strip is the free `heat_strip`. `Loadout::shield` (`ShieldGauge`: up and charge, or the cooldown's wait of its full) adds a row (`FOOT_ROW`) under the heat, filled by `draw.rs` from `Squad::shield` once a shield level is owned.
-12-05: the foot bars are `FOOT_BAR` 9 thick (4 before; owner 06:44Z, "at least 2x"), rows `FOOT_ROW` 14 apart, words at 11.5; the strip grows to fit them.
+12-05: the foot bars are `FOOT_BAR` 14 thick (4, then 9 at 06:44Z "at least 2x", 14 at 08:43Z "Yes thicker"), rows `FOOT_ROW` 18 apart, words at 12.5; the strip grows to fit, 96 of the panel's 105 with both.
