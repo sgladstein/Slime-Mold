@@ -3891,7 +3891,10 @@ mod tests {
     // 20 map cells, trunks `TRUNK_GAP` apart. Then every planet for trees
     // in copses and groves with ragged edges and clearings, trunks anywhere
     // in their site, sizes skewed small with a few giants (12-04 pm).
-    const PINNED: [u64; 8] = [0x762e612773349142, 0xc09e0722e2a708f0, 0x60ed4b7c37326003, 0x251f2a6ee886ca34, 0xbc66b01c6923a5f9, 0xf03993311897683a, 0xfe5d0e49b1d8ab29, 0xfecfcb206783bf0e];
+    // Then every planet for the trees contest's stack (12-05): woods grown
+    // by succession on the land (team B's `ecology::grow`) and team A's
+    // understory round them; the ground, height and rock unmoved.
+    const PINNED: [u64; 8] = [0x2fa315412d5c380c, 0x4343012f45e50699, 0x3f2663a28794602b, 0x0bf99164ac708df3, 0x3fcebcd3e1d44491, 0x47ef0b400b0966bd, 0x6ce89f7ba14ca5ac, 0xdd1032e208bbc26d];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -4076,7 +4079,7 @@ mod tests {
     // The valley (4:2) re-pinned for rivers off the nests.
     // The cave (7:2), which rolled pools, re-pinned for gates off pools.
     // All re-pinned for their trees' lines (2026-12-04, `plant_trees`).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x96438338fcb48262), (2, 7, 0xadc50aa7ff08aa7f), (3, 3, 0x3e2e8c03a6565240), (4, 2, 0x1943090bded6c417), (7, 2, 0x6eed9add067fbdaf), (8, 3, 0x4d586dafda86ac66)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x745560495f7cef09), (2, 7, 0x319a6d8e82845268), (3, 3, 0xa88f6605243379b3), (4, 2, 0x7ba994dc22b70b95), (7, 2, 0x91d6ab17f66cdac9), (8, 3, 0x16da92e831b1a594)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich
@@ -4394,7 +4397,13 @@ mod tests {
                 let k = k.unwrap_or_else(|| panic!("seed {seed} depth {depth} ({}): {:?}", p.biome.name(), check(&p, &build(&p, 0))));
                 attempts += k + 1;
                 let m = generate(&p);
-                assert_eq!(print(&m), print(&build(&p, k)));
+                // The passing attempt, as `generate` finishes it (the
+                // ecology's woods and plants come after the height).
+                let mut b = build(&p, k);
+                b.height = relief(&p, &b);
+                b.crag = crags(&p, &b);
+                ecology::grow(&p, &mut b);
+                assert_eq!(print(&m), print(&b));
                 let s = stats(&p, &m);
                 // A jackpot or oases planet has few crystals by design, and
                 // planet 1 is 60% of today's area: `check`'s six at least.
