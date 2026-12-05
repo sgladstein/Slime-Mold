@@ -392,6 +392,15 @@ pub trait World {
     /// only (no new CPU twin): a world without it smells every crystal in
     /// full.
     fn set_far_gain(&mut self, _gain: &[f32]) {}
+    /// **Dread** (2026-12-05; GPU only): what the squad's kills leave on
+    /// the ground fades over `life` seconds (0 off), and no child is born
+    /// where it is over `salt` (0 off). `Settings::dread`, `dread_salt`.
+    fn set_dread(&mut self, _life: f32, _salt: f32) {}
+    /// The dread on each crystal's cells, the dead the squad left there
+    /// and fading (`Pile::dread`); empty where the world has none.
+    fn crystal_dread_each(&self) -> Vec<f32> {
+        Vec::new()
+    }
     /// Empties crystal `c` at once, as a squad that drained it (a film's
     /// tool, headless `LARDER_DRAIN=T`, 11-21); a world without it does
     /// nothing.

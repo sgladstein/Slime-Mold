@@ -257,8 +257,9 @@ pub const WORLD_KEEP: u32 = 128;
 /// The slime's births stop at `Settings::ceiling` (the shader's `CEIL`).
 pub const WORLD_CEIL: u32 = 256;
 /// Words a pile takes in the `piles` buffer (engine.wgsl's `Pile`: eight
-/// until 11-21, then `covered` and three spare for the birth ceiling).
-pub const PILE_WORDS: usize = 12;
+/// until 11-21, then `covered` and three spare for the birth ceiling;
+/// twelve until 12-05, then `dread` and three spare).
+pub const PILE_WORDS: usize = 16;
 /// A cell's `ground` bits (engine.wgsl): its crystal's pile (index + 1) in
 /// the low byte, then wet, wall, a wall that lets scent through, rock, and
 /// the soil kind in bits 12-15 (the map's G byte is bits 8-15, so its high
@@ -768,6 +769,17 @@ pub struct Settings {
     /// owner's card, 11-17 19:21Z: no CPU twin).
     pub downhill: f32,
     pub downhill_pace: f32,
+    /// **Dread** (`dread=S`, `dread_salt=D`, 2026-12-05, the thread "Slime
+    /// retakes cleared crystals"; engine.wgsl's `dread_kill`, `dread_step`,
+    /// `salted`): each walker the squad kills leaves a dead on the ground
+    /// round it that fades over S seconds (its time, 1/e; 0 off, as here),
+    /// and no child is born on a cell whose dread is over D (0 off). Each
+    /// crystal's sum comes back in its pile's word 12 (`Pile::dread`). Off
+    /// on the engine and on in the game: the larder world's ceiling sets it
+    /// from `Rules::dread_life` and `dread_salt` (`World::set_dread`). GPU
+    /// only (the owner's card, 11-17 19:21Z: no CPU twin).
+    pub dread: f32,
+    pub dread_salt: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1194,6 +1206,8 @@ impl Settings {
             deep_wall: true,
             downhill: DOWNHILL,
             downhill_pace: DOWNHILL_PACE,
+            dread: 0.0,
+            dread_salt: 0.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1583,6 +1597,8 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         // calm lean down the land and the pace by the slope (0 off).
         "downhill" => s.downhill = f()?.max(0.0),
         "downhill_pace" => s.downhill_pace = f()?.max(0.0),
+        "dread" => s.dread = f()?.max(0.0),
+        "dread_salt" => s.dread_salt = f()?.max(0.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
         "solid_walls" => s.solid_walls = int()? != 0,
@@ -2490,7 +2506,8 @@ impl Engine {
         let hits = zeros("hits", MAX_HITS * 16);
         let look = zeros("look", cells as usize * 4);
         let body = zeros("body", 2 * cells as usize * 4);
-        let crater = zeros("crater", 2 * cells as usize * 4);
+        // The crater, the scar, dread and the step's kills for it.
+        let crater = zeros("crater", 4 * cells as usize * 4);
         // Food's news, then the sleep gas's words (no binding of their
         // own: the device's 48 storage buffers a stage are all bound).
         let news_len = news_words(&d, cells as usize).len();
@@ -2713,6 +2730,8 @@ impl Engine {
         // starts from the CPU's (2026-11-17: the Grudge on the GPU).
         let scar = if d.scar.is_empty() { vec![0.0; self.cells as usize] } else { d.scar.clone() };
         self.queue.write_buffer(&self.crater, self.cells as u64 * 4, &f32_bytes(&scar));
+        // A new dish has no dead on it (dread and its kills, 12-05).
+        self.queue.write_buffer(&self.crater, 2 * self.cells as u64 * 4, &u32_bytes(&vec![0; 2 * self.cells as usize]));
         // The life states come with the spec words below; a dish that has
         // them switches them on here.
         self.cycles |= !d.life.is_empty();
@@ -3140,11 +3159,18 @@ impl Engine {
         assert_eq!(b.len(), SHIELD_WORD_AT, "Params' shield word moved: set_shield writes it at SHIELD_WORD_AT");
         b.extend(u32_bytes(&[self.shield_word(), 0]));
         // The slime runs downhill (`downhill`, `downhill_pace`), only on a
-        // dish with height, and two spare words.
+        // dish with height; then dread's keep a fine step (`dread`, its time
+        // in seconds; 0 off) and its salt.
         let hilly = !self.dish.elev.is_empty();
         let hill = |v: f32| if hilly { v } else { 0.0 };
         b.extend(f32_bytes(&[hill(s.downhill), hill(s.downhill_pace)]));
-        b.extend(u32_bytes(&[0, 0]));
+        // Counted in engine ticks a game second: a game tick is
+        // `plant_sub` of them (`GpuWorld::of`), which the dish's own
+        // `substeps` (`fine_steps` above) is not on a run planet (12-05:
+        // dread faded in 10 s there, not 20).
+        let engine_tps = PREY_TPS * self.plant_sub.max(1) as f32;
+        let dread_keep = if s.dread > 0.0 { (-1.0 / (s.dread * engine_tps)).exp() } else { 0.0 };
+        b.extend(f32_bytes(&[dread_keep, if dread_keep > 0.0 { s.dread_salt } else { 0.0 }]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
@@ -4212,6 +4238,13 @@ impl Engine {
     pub fn scar_of(&self) -> Vec<f32> {
         let g = floats(&read_back(&self.device, &self.queue, &self.crater));
         g[self.cells as usize..2 * self.cells as usize].to_vec()
+    }
+
+    /// The dread a cell (the damage memory's third block, 12-05: the dead
+    /// the squad left there, fading), read back.
+    pub fn dread_of(&self) -> Vec<f32> {
+        let g = floats(&read_back(&self.device, &self.queue, &self.crater));
+        g[2 * self.cells as usize..3 * self.cells as usize].to_vec()
     }
 
     /// The crust a cell, read back (the CPU's `BigDish::crust`; empty
