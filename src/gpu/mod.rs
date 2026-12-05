@@ -2019,9 +2019,12 @@ pub const LUMPGROW: usize = 78;
 /// The trees burn (2026-12-04, the trees thread; engine.wgsl's
 /// `treeburn`): after `fire`, a thread a cell, a site's own cell only.
 pub const TREEBURN: usize = 79;
+/// Who leads and who is taken in, in slot order (12-05, `condense`): one
+/// workgroup, the same on every GPU.
+pub const CONDPICK: usize = 80;
 /// Every entry point, in pipeline order.
-pub const PASSES: [&str; 80] = [
-    "sense", "walk", "trail", "scent", "histogram", "top", "draw", "jump", "land", "convert", "life", "breed", "born", "eat", "pilesum", "flow", "walls", "build", "evict", "settle", "unclaim", "shots", "strike", "cut", "smell", "units", "harvest", "rows", "fate", "fly", "alight", "hit", "kill", "shout", "esum", "egain", "count", "smell1", "units1", "harvest1", "tend", "ownclear", "owncount", "ngather", "nspread", "nab", "nba", "nhear", "capclear", "capcount", "gas", "calm", "gaslay", "gasp", "fling", "ripen", "dclear", "dcount", "baitlay", "plant", "fire", "pcopy", "firekill", "ignite", "lumpclear", "lumpsum", "lumpform", "mindlay", "readkill", "setclear", "setcount", "condense", "condlead", "rouse", "ngesum", "nhgain", "nhgainr", "pcopyf", "lumpgrow", "treeburn",
+pub const PASSES: [&str; 81] = [
+    "sense", "walk", "trail", "scent", "histogram", "top", "draw", "jump", "land", "convert", "life", "breed", "born", "eat", "pilesum", "flow", "walls", "build", "evict", "settle", "unclaim", "shots", "strike", "cut", "smell", "units", "harvest", "rows", "fate", "fly", "alight", "hit", "kill", "shout", "esum", "egain", "count", "smell1", "units1", "harvest1", "tend", "ownclear", "owncount", "ngather", "nspread", "nab", "nba", "nhear", "capclear", "capcount", "gas", "calm", "gaslay", "gasp", "fling", "ripen", "dclear", "dcount", "baitlay", "plant", "fire", "pcopy", "firekill", "ignite", "lumpclear", "lumpsum", "lumpform", "mindlay", "readkill", "setclear", "setcount", "condense", "condlead", "rouse", "ngesum", "nhgain", "nhgainr", "pcopyf", "lumpgrow", "treeburn", "condpick",
 ];
 
 impl Shared {
@@ -4718,8 +4721,10 @@ impl Engine {
     /// `condense` and `condlead`; `Game::time_strikers`), at once between
     /// steps: each ordinary walker within `reach` fine cells of a soldier
     /// (walking, where the units' walking distance is kept) tries with
-    /// chance `share`, and in each block the first takes in up
-    /// to three of the rest. Needs `strikers` on (and the params written
+    /// chance `share`, and in each block the first by slot takes in up
+    /// to three of the rest, the next by slot (`condpick`, one workgroup:
+    /// to 12-05 the first to its block's count, so which followed the
+    /// GPU's thread order and bot games on the GTX 1070 never repeated). Needs `strikers` on (and the params written
     /// with it). Returns the condensed walkers living before it ran, what
     /// they held, the walkers it took in, and the walkers in the band
     /// (within reach and able to try, for the game's rate cap). GPU only (the owner's 11-17
@@ -4743,7 +4748,7 @@ impl Engine {
         let r2 = ((reach.max(0.0) * reach.max(0.0)) as u32).min(0xFF_FFFF) | most.clamp(1, 15) << 24 | walk;
         self.queue.write_buffer(&self.params, LUMP_AT as u64, &u32_bytes(&[1, haste.to_bits(), r2, share.clamp(0.0, 1.0).to_bits()]));
         self.queue.write_buffer(&self.wstat, 32, &[0u8; 16]);
-        self.run(shared, &[(CONDENSE, self.n.div_ceil(256)), (CONDLEAD, (nb as u32).div_ceil(256))]);
+        self.run(shared, &[(CONDENSE, self.n.div_ceil(256)), (CONDPICK, 1), (CONDLEAD, (nb as u32).div_ceil(256))]);
         let w = read_back_range(&self.device, &self.queue, &self.wstat, 32, 16);
         let v: Vec<u32> = w.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
         // What they hold now: what they held, and what this pass took in.

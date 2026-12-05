@@ -274,6 +274,13 @@ his pick (12-05 04:00Z, "Merge the ecosystem work so I can play test"):
   a tighter cull in `tree_px` (untimed); Engine and tools time it pinned.
 - Reeds off wet ground wither to the sim's dry share 0.3 (`plants.rs`), so
   the outer reed beds thin over minutes; that is the sim's, left alone.
+- Brush fire look (12-05, owner: "burning undergrowth or small plants is
+  very fake"), `view.wgsl` only: burning plants char to dark stalks with
+  glowing tips (`plant_kind_layer`), the fire block in `shaded` draws a
+  ragged flame front leaned by FIRE_WIND, ember cracks in the hot char and
+  sparks; burnt ground gets grey ash streaks (BURN_ASH_RGB). Same sim, same
+  heat, fresh and char fields. Stills in
+  `Reports/trees-team-a-2026-12-04/fire/`.
 
 ## Waiting on the owner
 

@@ -480,6 +480,20 @@ pub const BOT_HOT: f32 = 0.8;
 /// rate raised to x3 so aiming still pays: auto-fire is x2.2 the rate and
 /// x1.24 the strike, about 86% of its old x2 and x1.4 by rate times area
 /// struck; held fire is x3 and x1.4, about 1.7 times auto-fire's.
+///
+/// **A tad less heat** (owner 2026-12-05 06:14Z: "The aimed fire is too
+/// strong. It should be brought down a tad"). The heat's strike was its
+/// biggest lever, hidden by the cap: held fire already strikes at
+/// `squad::R_MAX` (5 x 1.4 = 7 at the run's scale), so `focus_strike`
+/// 0.5 came back whole as rate, (1.5)^2 = x2.25 at full heat: x6.75 the
+/// gun's rate, about 3.9 times auto-fire by rate times area struck, and
+/// 2.75 times on average over the 5 s climb. `focus_strike` 0.5 to 0.3:
+/// x1.69 at full heat, held fire about 2.3 times auto-fire on average
+/// (cold 1.74, full 2.9), the climb's firepower about 16% lower. Auto-fire,
+/// held fire's rate, strike, range and pierce, the heat's pierce steps and
+/// the jam are unchanged. Rejected: a lower `rate` (it moves auto-fire too,
+/// through `auto`'s share), and the pierce steps (the visible, notched part
+/// of the heat).
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(default)]
@@ -503,7 +517,8 @@ pub struct LeadRules {
     pub focus_jam: f32,
     /// Slime a hot shot bores through past the first, at full heat.
     pub focus_pierce: f32,
-    /// Extra strike at full heat (0.5: half as wide again).
+    /// Extra strike at full heat (0.3: 30% wider; past `squad::R_MAX`, as
+    /// for the lead's own strike, it comes back as rate).
     pub focus_strike: f32,
     /// Held fire's reach, times the gun's (its volley only).
     pub range: f32,
@@ -514,7 +529,7 @@ pub struct LeadRules {
 
 impl Default for LeadRules {
     fn default() -> Self {
-        LeadRules { rate: 3.0, strike: 1.4, auto: 0.6, focus_secs: 5.0, focus_r: 0.0, focus_cool: 3.0, focus_jam: 3.0, focus_pierce: 2.0, focus_strike: 0.5, range: 1.5, pierce: 1.0 }
+        LeadRules { rate: 3.0, strike: 1.4, auto: 0.6, focus_secs: 5.0, focus_r: 0.0, focus_cool: 3.0, focus_jam: 3.0, focus_pierce: 2.0, focus_strike: 0.3, range: 1.5, pierce: 1.0 }
     }
 }
 

@@ -887,6 +887,18 @@ the box holds 1,200 to 1,600 walkers, a strong gun runs out of slime, and
 scored against the arena its ratios to the rifle were further off than
 the fitted formula's ([raw](../../Reports/shop-dps-2026-12-01/README.md)).
 
+**Trying cards on** (2026-11-28; several at once since 2026-12-05): a
+card picked on the shelf goes into a copy of the run, in the gun or the
+bag, free, and the shop shows the gun with it. The owner, 12-05 06:25Z:
+"When trying to test out multiple items, it auto buys the earlier one or
+something. When you are testing out multiple there should be a buy all
+button." The buy he met was a shelf card dropped on the gun, which bought
+it. Now a second card picked joins the first, a drop tries the card in
+that slot, and only the pane's Buy (one card), Buy all (every card on
+trial, all or none) or Enter spends points; Put back takes one off, and
+leaving the tab ends the trial with the cards out and the player's own
+moves kept (`Trial` in the window's `menu.rs`, `Run::keep_trials`).
+
 ## Fireproof
 
 Since 2026-11-22 (the owner, 07:40Z: "you should be able to upgrade fire

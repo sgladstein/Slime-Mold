@@ -206,6 +206,9 @@ struct V {
 // The water's ripples (`View::set_waders`, 12-04): two halves of a wave
 // height a world cell, then the soldiers in water (x, y, radius, _).
 @group(0) @binding(29) var<storage, read_write> ripple_words: array<f32>;
+// The trees at each drawn pixel, five words a pixel (`trees` writes them,
+// `base` reads them; `tree_cached`).
+@group(0) @binding(30) var<storage, read_write> tcache: array<u32>;
 
 fn unpack(c: u32) -> vec3<f32> {
     return vec3<f32>(f32(c & 255u), f32((c >> 8u) & 255u), f32((c >> 16u) & 255u));
@@ -973,7 +976,7 @@ fn tree_stump(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, v: 
         a = max(a, ka);
     }
     if (a <= 0.0) { return; }
-    let key = z + land_at(tr.x, tr.y);
+    let key = z + land_c(i32(floor(tr.x)), i32(floor(tr.y)));
     if (key > (*o).key) {
         (*o).rgb = col * a + (*o).rgb * (1.0 - a);
         (*o).glow = (*o).glow * (1.0 - a);
@@ -1023,7 +1026,10 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     // kills the tree to a snag (`engine.wgsl`'s `treeburn`, `TREE_EAT_N`
     // walkers round the trunk). The slime moving off, the leaves come back.
     var wilt = 0.0;
-    if (form != 5u && burn <= 0.0) { wilt = smoothstep(TREE_WILT_TH.x, TREE_WILT_TH.y, film_th(tr.x, tr.y)); }
+    // The slime's depth at the trunk from its nearest fine cell: one read,
+    // not four, for every tree near every pixel (the 1070, 12-05: about
+    // 5 ms of the valley's trees were each call's own work, not its clumps).
+    if (form != 5u && burn <= 0.0) { wilt = smoothstep(TREE_WILT_TH.x, TREE_WILT_TH.y, film_th1(tr.x, tr.y)); }
     let leaf = min(select(1.0 - smoothstep(0.0, 0.75, burn), 0.0, form == 5u), 1.0 - TREE_WILT_LEAF * wilt);
     // Burnt out, a charred snag stands: the trunk a little over half its
     // height and the limbs' first half (a stump with rings read as a
@@ -1042,7 +1048,17 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     // shadow would lie on flat ground, sets where the sun's ray meets it
     // (`s = hc sl / (1 + g sl)` for land rising `g` a cell), and the whole
     // shadow, crown and trunk, stretches by that share.
-    let lt = land_at(tr.x, tr.y);
+    // One cell each (12-05, as the wilt above): the land is smooth over a
+    // cell, and a crown's height and its shadow's slope over some ten
+    // cells don't need the bilinear's four reads.
+    let lt = land_c(i32(floor(tr.x)), i32(floor(tr.y)));
+    // Off this tree's shadow (a leafy crown's shadow lies within 1.15 r of
+    // the line from the crown 0.85 r down the sun, as `tree_px` culls; no
+    // trunk or limbs show under full leaves; a fir's wedge and a snag
+    // always go the full way): no land read for it and no shadow work.
+    let sq = p - tr - lean;
+    let sa = clamp(dot(sq, away) / (0.85 * r), 0.0, 1.0);
+    let no_sh = form != 1u && form != 5u && leaf >= 1.0 && length(sq - away * (0.85 * r * sa)) > 1.15 * r + aa + 0.05;
     // The shadow and the dark at the foot only where the ground shows
     // (`tree_ground`): under the slime and for a soldier's canopy only the
     // crown is wanted (the 1070 at 4K, 12-04: the trees cost 4 ms of the
@@ -1051,7 +1067,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     let sl0 = clamp(0.24 / planet_rise(P.flora), 0.75, 1.5) * length(l.xy) / l.z;
     let s0 = hc * sl0;
     var gs = 0.0;
-    if (tree_ground) { gs = (land_at(tr.x + away.x * s0, tr.y + away.y * s0) - lt) / max(s0, 1e-3); }
+    if (tree_ground && !no_sh) { gs = (land_c(i32(floor(tr.x + away.x * s0)), i32(floor(tr.y + away.y * s0))) - lt) / max(s0, 1e-3); }
     let sl = sl0 * clamp(1.0 / max(1.0 + gs * sl0, 1e-3), 0.4, 2.2);
     // How far the crown's shadow lies off the crown: at most 0.85 of its
     // radius (the owner 12-04 17:29Z: the shadows "seem to often be at an
@@ -1061,7 +1077,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     let off = away * min(hc * sl, 0.85 * r);
     let cs = tr + lean + off;
     var sh = 0.0;
-    {
+    if (!no_sh) {
         if (form == 1u && leaf > 0.0) {
             // A fir's is its cone's: a wedge from where its lowest boughs
             // stand to the point's shadow, tier edges jagged (a disc on a
@@ -1206,9 +1222,6 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     }
                 }
                 let nc = select(n, 0u, form == 9u);
-                // Every clump (middle, radius, base height), for the
-                // shade the higher ones cast on the rest (below).
-                var cls: array<vec4<f32>, 17>;
                 // How far inside the crown's edge this point lies (cells).
                 var inside = 0.0;
                 for (var k = 0u; k <= nc; k++) {
@@ -1217,7 +1230,6 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     var cc = cl.xy; var cr = cl.z; var cz = select(hc + 0.22 * r, hc, k > 0u);
                     if (form == 1u) { cr = rr * 0.92; cz = hc - 0.3 * r; }
                     if (form == 6u) { cr = rr; cz = hc; }
-                    cls[k] = vec4<f32>(cc, cr, cz);
                     let q = p - cc;
                     let qd = length(q);
                     // Past its widest edge: none of it here (and no noise
@@ -1274,6 +1286,11 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     let hole = smoothstep(leaf - 0.1, leaf + 0.1, vnoise(p * 1.7 + v * 70.0) * 0.9 + 0.05);
                     ba *= 1.0 - hole;
                 }
+                // Under a crown already drawn whole and higher (a closed
+                // wood's overlaps): this one adds at most half a percent,
+                // so none of its lighting is worked out (12-05, the 1070).
+                // Its shadow, dark and floor are summed above.
+                if (ba > 0.0 && leaf >= 1.0 && form != 5u && (*o).cover >= 0.995 && zmax + lt <= (*o).key) { return; }
                 if (ba > 0.0) {
                     hit = true; a = ba; z = zmax;
                     nrm = normalize(nsum / max(wsum, 1e-4));
@@ -1362,7 +1379,12 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     if (nc >= 2u && form != 1u && sgate > 0.0) {
                         for (var k2 = 0u; k2 <= nc; k2++) {
                             if (k2 == topk) { continue; }
-                            let cq = cls[k2];
+                            // Each clump again (middle, radius, base height)
+                            // as the loop above makes it. They were kept in an
+                            // array of 17 for every crown pixel, shaded or not,
+                            // which a GPU keeps in slow local memory (12-05).
+                            let cl2 = tree_clump(k2, n, c, rr, spread, sub, v);
+                            let cq = select(vec4<f32>(cl2.xy, cl2.z, select(hc + 0.22 * r, hc, k2 > 0u)), vec4<f32>(cl2.xy, rr, hc), form == 6u);
                             let fz = max(flat, 0.3);
                             let q3 = vec3<f32>((p - cq.xy) / cq.z, (z - cq.w) / (fz * cq.z));
                             let d3 = normalize(vec3<f32>(l.xy, l.z / fz));
@@ -1505,6 +1527,49 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
         (*o).cover += k2;
     }
 }
+// The trees at each pixel `base` shades, in a pass of their own (12-05,
+// the 1070 at 4K: with `tree_one` compiled into `base` and never run, the
+// valley at zoom 6 took 2.1 ms more than with no trees, the registers it
+// holds slowing every pixel). Under the slime too: `base` weights the
+// ground's part by how much ground shows, as it did when it asked
+// `tree_px` for only the crowns there.
+@compute @workgroup_size(16, 16)
+fn trees(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let x = gid.x;
+    let y = gid.y;
+    if (x >= P.sw || y >= P.sh) { return; }
+    let b = (y * P.stride + x) * 5u;
+    if (in_minimap(x, y) || P.plant_at == 0u || P.shade != 1u || P.look_zoom < 1.0) { tcache[b] = 0u; tcache[b + 1u] = 0u; return; }
+    tree_ground = true;
+    tree_slime = true;
+    let tp = tree_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
+    tcache[b] = pack2x16float(vec2<f32>(tp.cover, tp.sh));
+    tcache[b + 1u] = pack2x16float(vec2<f32>(tp.ao, tp.fl));
+    if (tp.cover > 0.0) {
+        tcache[b + 2u] = pack2x16float(tp.rgb.xy);
+        tcache[b + 3u] = pack2x16float(vec2<f32>(tp.rgb.z, tp.glow.x));
+        tcache[b + 4u] = pack2x16float(tp.glow.yz);
+    }
+}
+// The pixel `base` is shading, for `tree_cached` (none outside `base`).
+var<private> tree_i: u32 = 0xFFFFFFFFu;
+fn tree_cached() -> TreePx {
+    var o: TreePx;
+    o.cover = 0.0; o.rgb = vec3<f32>(0.0); o.sh = 0.0; o.ao = 0.0; o.glow = vec3<f32>(0.0); o.top = -1.0; o.key = -1e9; o.fl = 0.0;
+    if (tree_i == 0xFFFFFFFFu) { return o; }
+    let b = tree_i * 5u;
+    let w0 = unpack2x16float(tcache[b]);
+    let w1 = unpack2x16float(tcache[b + 1u]);
+    o.cover = w0.x; o.sh = w0.y; o.ao = w1.x; o.fl = w1.y;
+    if (o.cover > 0.0) {
+        let w2 = unpack2x16float(tcache[b + 2u]);
+        let w3 = unpack2x16float(tcache[b + 3u]);
+        let w4 = unpack2x16float(tcache[b + 4u]);
+        o.rgb = vec3<f32>(w2, w3.x);
+        o.glow = vec3<f32>(w3.y, w4);
+    }
+    return o;
+}
 // The trees at world point (x, y), cells: the 5 x 5 tree sites round it,
 // two more toward the sun, whose trees' shadows reach here, each a word.
 fn tree_px(x: f32, y: f32) -> TreePx {
@@ -1522,6 +1587,16 @@ fn tree_px(x: f32, y: f32) -> TreePx {
     let away = -normalize(normalize(LIGHT).xy);
     let aa = 1.0 / P.zoom;
     let p = vec2<f32>(x, y);
+    // The trees that reach this pixel, gathered first and drawn after
+    // (12-05, the 1070: running `tree_one` inside the 5 x 5 walk cost the
+    // valley 6 ms at 4K though early-outs in it and half the clumps saved
+    // next to nothing; a warp's pixels met their trees at different steps
+    // of the walk, each on a site boundary its own, and ran the whole tree
+    // once for each step any of them drew at. Drawn from a list, every
+    // pixel's k-th tree runs together.) A word and its site, in walk
+    // order, so the crowns stack as before.
+    var cand: array<vec2<u32>, TREE_CANDS>;
+    var nc = 0u;
     for (var j = 0; j < 5; j++) {
         for (var i = 0; i < 5; i++) {
             let qx = sx + bx + i; let qy = sy + by + j;
@@ -1559,11 +1634,22 @@ fn tree_px(x: f32, y: f32) -> TreePx {
                     continue;
                 }
             }
-            tree_one(&o, p, tr, r, burn, form, (t >> 28u) & 7u, aa);
+            if (nc < TREE_CANDS) { cand[nc] = vec2<u32>(t, u32(qy) * u32(nx) + u32(qx)); nc++; }
         }
+    }
+    for (var k = 0u; k < nc; k++) {
+        let t = cand[k].x;
+        let qx = i32(cand[k].y % u32(nx)); let qy = i32(cand[k].y / u32(nx));
+        let r = f32(t & 0xFFu) / 255.0 * sf;
+        let tr = vec2<f32>(f32(qx) * sf + (f32((t >> 8u) & 15u) + 0.5) * sf / 16.0, f32(qy) * sf + (f32((t >> 12u) & 15u) + 0.5) * sf / 16.0);
+        tree_one(&o, p, tr, r, f32((t >> 16u) & 255u) / 255.0, (t >> 24u) & 15u, (t >> 28u) & 7u, aa);
     }
     return o;
 }
+// At most this many trees drawn at one pixel (a crown or its shadow
+// reaching it; lavapipe frames of the valley, fen and jungle at zoom 6
+// and 12 are the same to the pixel with a cap of 6, 12 or 25, 12-05).
+const TREE_CANDS: u32 = 8u;
 
 // Each biome's plants have their own forms up close (art lead 11-15,
 // planet review #3: only 4 of 8 biomes could be named at zoom 12; the
@@ -1892,13 +1978,17 @@ fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk_in:
         // 240), and the core fades as the fire ages (`PB_FRESH`).
         if (hot && cr.a > 0.0) {
             let hf = heat_lin(cr.at.x, cr.at.y);
-            let h = (hf.x + 0.3 * hf.y * step(0.01, hf.x)) * (0.8 + 0.25 * cr.dome);
-            // sqrt: freshness falls x 0.85 a fire step, so a crown's core
-            // stays white for about the half second it takes to catch
-            // its neighbours (linear, the front's luma p99 was 186).
-            let core = sqrt(clamp(hf.y, 0.0, 1.0)) * step(0.01, hf.x) * (0.5 + 0.5 * cr.dome);
-            fa = cr.a * f * max(flame_cover(hf.x), core);
-            fl = mix(flame_body(h), FLAME_CORE, core) * fa;
+            // Burning, the stalks and leaves blacken (the owner 12-05
+            // 06:26Z: "burning undergrowth or small plants is very fake";
+            // each crown had been drawn whole in flame colour, so a burn
+            // read as orange grass). The flames are the sheet over them in
+            // `shaded`; here only the tips glow while the fire is fresh.
+            let burnt = smoothstep(0.04, 0.3, hf.x);
+            col = mix(col, FIRE_STALK * (0.7 + 0.5 * cr.dome), burnt);
+            let fresh = sqrt(clamp(hf.y, 0.0, 1.0)) * step(0.01, hf.x);
+            let tip = smoothstep(0.65, 1.0, cr.dome) * smoothstep(0.08, 0.35, hf.x);
+            fa = cr.a * f * tip * (0.25 + 0.75 * fresh);
+            fl = mix(flame_body(0.45 + 0.4 * hf.x), FLAME_CORE, 0.6 * fresh) * fa;
         }
     }
     // This kind's shadows fall on the ground and the lower kinds under it.
@@ -1939,6 +2029,12 @@ fn plant_layer(x: f32, y: f32, d: vec4<f32>, hot: bool) -> PlantLayer {
 // 0.85, and the bulk read near white in grey (20:10Z review).
 // The white-hot core of a freshly caught fire (luma about 240).
 const FLAME_CORE: vec3<f32> = vec3<f32>(255.0, 242.0, 205.0);
+// A burning plant's blackened stalks; the pale ash a burnt stand leaves in
+// streaks on the char; the way the flames lean (the water's wind, so the
+// planet has one).
+const FIRE_STALK: vec3<f32> = vec3<f32>(28.0, 22.0, 18.0);
+const BURN_ASH_RGB: vec3<f32> = vec3<f32>(118.0, 114.0, 106.0);
+const FIRE_WIND: vec2<f32> = vec2<f32>(0.22, -0.12);
 fn flame_body(h: f32) -> vec3<f32> {
     let t = clamp(h, 0.0, 1.0);
     let ember = vec3<f32>(60.0, 12.0, 3.0);
@@ -2331,6 +2427,11 @@ fn lump_on(x: f32, y: f32) -> f32 {
 }
 fn film_th(x: f32, y: f32) -> f32 {
     return -log(1.0 - clamp(film_h(x, y) * 0.2, 0.0, 0.999) * (1.0 - exp(-2.6))) / 2.6;
+}
+// The same from the nearest fine cell (one read; a tree's wilt, 12-05).
+fn film_th1(x: f32, y: f32) -> f32 {
+    let f = fpos(x, y) + 0.5;
+    return -log(1.0 - clamp(hm(i32(floor(f.x)), i32(floor(f.y))) * 0.2, 0.0, 0.999) * (1.0 - exp(-2.6))) / 2.6;
 }
 
 // Crystals drawn at screen resolution (2026-11-14, the owner's playtest,
@@ -6058,7 +6159,11 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         m.gloss *= 1.0 - pv;
         // Over the plants too: what is left of a burnt stand is stubble.
         let ch = smoothstep(0.06, 0.3, pp.char) * (0.85 + 0.15 * smoothstep(0.3, 0.8, pp.char));
-        let ash = CHAR_RGB * (0.9 + 0.2 * vnoise(vec2<f32>(x, y) * 2.3));
+        // Black char with pale ash in streaks where the stalks lay and
+        // burnt down (12-05: a flat dark smudge before).
+        let aq = vec2<f32>(x * 0.94 + y * 0.34, y * 0.94 - x * 0.34);
+        let streak = smoothstep(0.62, 0.8, vnoise(aq * vec2<f32>(3.4, 0.8) + 11.0)) * smoothstep(0.35, 0.7, vnoise(vec2<f32>(x, y) * 0.45 + 5.0));
+        let ash = mix(CHAR_RGB * (0.85 + 0.3 * vnoise(vec2<f32>(x, y) * 2.3)), BURN_ASH_RGB * (0.8 + 0.3 * vnoise(aq * 6.0)), 0.75 * streak);
         m.albedo = mix(m.albedo, ash * (0.8 + 0.4 * (pl.rgb / max(pl.cover, 0.01)).g / 60.0 * pv), ch * gv);
     }
     // The trees over the plants, under the slime (`tree_px`): their dark
@@ -6071,11 +6176,8 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     // Read under the slime too (until 12-04 pm only where ground showed,
     // `gv`), for the crowns laid over it at the end.
     if (P.plant_at != 0u) {
-        tree_ground = gv > 0.001;
-        tree_slime = gv < 0.999;
-        let tp = tree_px(x, y);
-        tree_ground = true;
-        tree_slime = false;
+        // Worked out by the `trees` pass before this one (12-05).
+        let tp = tree_cached();
         crown_sh = tp.sh;
         crown = vec4<f32>(tp.rgb, tp.cover);
         crown_glow = tp.glow;
@@ -6286,22 +6388,43 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         // smooth heat alone read as a soft orange blob). Zoomed out (a crown
         // or grain under about 3 pixels) the smooth heat's flame stands in.
         let hf = pp.heat;
-        let ez = smoothstep(2.5, 5.0, 0.6 * P.look_zoom);
         var fl = pl.fl;
         var fc = pl.fc;
         let rest = 1.0 - pl.fw;
-        if (hf > 0.002 && rest > 0.0) {
-            let sc = flame_cover(hf) * rest * (1.0 - ez);
-            fl += mix(flame_body(hf), FLAME_CORE, 0.8 * clamp(pp.fresh, 0.0, 1.0)) * sc * (1.0 - fc);
-            fc += sc * (1.0 - fc);
-            if (ez > 0.0) {
-                var ef: Form;
-                ef.s = 0.6; ef.r0 = 0.35; ef.stretch = 1.0; ef.lobe = 0.0; ef.relief = 0.5; ef.shape = 0u; ef.clump = 0.0; ef.col = vec3<f32>(0.0); ef.wet = 0.0; ef.tip = vec3<f32>(0.0);
-                let em = crowns(x, y, ef, hf, 913.0);
-                let ea = em.a * ez * rest * smoothstep(0.02, 0.1, hf);
-                fl += flame_body(min(hf * (0.9 + 0.4 * em.dome) + 0.3 * pp.fresh, 1.0)) * ea * (1.0 - fc);
-                fc += ea * (1.0 - fc);
-            }
+        if (hf > 0.002) {
+            // Flames (12-05, the owner: "burning undergrowth or small
+            // plants is very fake"): a sheet of ragged tongues over the
+            // blackened stalks, leaning down the wind, tallest and brightest
+            // at the fresh front (`PB_FRESH`) and gone soon behind it, as a
+            // grass fire burns through in a band. Behind, the char smoulders
+            // in glowing cracks and a few sparks, and the cracks go dark as
+            // the heat dies. Before, every burning crown was drawn in flame
+            // colour (orange grass) and the char held round ember grains.
+            let fr = sqrt(clamp(pp.fresh, 0.0, 1.0));
+            let wd = normalize(FIRE_WIND);
+            let pq = vec2<f32>(x * wd.x + y * wd.y, y * wd.x - x * wd.y);
+            let n1 = vnoise(vec2<f32>(pq.x * 0.6, pq.y * 2.6) + 17.0);
+            let n2 = vnoise(vec2<f32>(pq.x * 2.4, pq.y * 4.6) + 41.0);
+            let rag = 0.6 * n1 + 0.4 * n2 - 0.5;
+            let fh = hf * (0.3 + 0.7 * fr);
+            // How far inside a tongue: its rim red, its body orange, its
+            // root yellow.
+            let fd = fh + 0.26 * rag - 0.11;
+            let fm = smoothstep(0.0, 0.04, fd);
+            let tone = clamp(0.32 + 2.6 * fd + 0.25 * fr, 0.0, 1.0);
+            let fcol = mix(flame_body(tone), FLAME_CORE, smoothstep(0.5, 0.95, fr * (0.55 + 0.7 * n2)));
+            fl += fcol * fm * (1.0 - fc);
+            fc += fm * (1.0 - fc);
+            // Smouldering char: its cracks glow, red and fading with the heat.
+            let lc = leaf_cells(vec2<f32>(x, y) * 1.3, 7.0);
+            let crack = (1.0 - smoothstep(0.0, 0.12, lc.z)) * smoothstep(0.02, 0.3, hf) * (1.0 - fm) * rest;
+            fl += flame_body(0.25 + 0.5 * hf) * crack * (0.6 + 0.6 * lc.w);
+            // Sparks: a few bright grains where it is still hot.
+            let sg = vec2<f32>(x, y) * 2.2;
+            let sh2 = hash2(floor(sg) + 3.7);
+            let sp = step(0.955, sh2) * (1.0 - smoothstep(0.06, 0.16, length(fract(sg) - 0.5))) * smoothstep(0.05, 0.35, hf) * (1.0 - fm);
+            fl += flame_body(0.75 + 0.25 * fr) * sp;
+            fc += sp * (1.0 - fc);
         }
         c = c * (1.0 - 0.6 * fc) + fl + flame_spill(hf) * (1.0 - fc);
     }
@@ -8175,6 +8298,7 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
                 under_lump = 0.0;
                 if ((n & 1023u) != 0u) { let mu = mat_at(fx, fy); under_body = mu.body; under_lump = mu.lump; }
             } else {
+                tree_i = y * P.stride + x;
                 c = shaded(fx, fy, 0.75 / f32(P.fine));
                 c = terrain_over(c, fx, fy);
                 if (ta.near) { c = door_over(c, fx, fy, true); }
