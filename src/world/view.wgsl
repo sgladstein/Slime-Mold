@@ -973,7 +973,7 @@ fn tree_stump(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, v: 
         a = max(a, ka);
     }
     if (a <= 0.0) { return; }
-    let key = z + land_at(tr.x, tr.y);
+    let key = z + land_c(i32(floor(tr.x)), i32(floor(tr.y)));
     if (key > (*o).key) {
         (*o).rgb = col * a + (*o).rgb * (1.0 - a);
         (*o).glow = (*o).glow * (1.0 - a);
@@ -1023,7 +1023,10 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     // kills the tree to a snag (`engine.wgsl`'s `treeburn`, `TREE_EAT_N`
     // walkers round the trunk). The slime moving off, the leaves come back.
     var wilt = 0.0;
-    if (form != 5u && burn <= 0.0) { wilt = smoothstep(TREE_WILT_TH.x, TREE_WILT_TH.y, film_th(tr.x, tr.y)); }
+    // The slime's depth at the trunk from its nearest fine cell: one read,
+    // not four, for every tree near every pixel (the 1070, 12-05: about
+    // 5 ms of the valley's trees were each call's own work, not its clumps).
+    if (form != 5u && burn <= 0.0) { wilt = smoothstep(TREE_WILT_TH.x, TREE_WILT_TH.y, film_th1(tr.x, tr.y)); }
     let leaf = min(select(1.0 - smoothstep(0.0, 0.75, burn), 0.0, form == 5u), 1.0 - TREE_WILT_LEAF * wilt);
     // Burnt out, a charred snag stands: the trunk a little over half its
     // height and the limbs' first half (a stump with rings read as a
@@ -1042,7 +1045,17 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     // shadow would lie on flat ground, sets where the sun's ray meets it
     // (`s = hc sl / (1 + g sl)` for land rising `g` a cell), and the whole
     // shadow, crown and trunk, stretches by that share.
-    let lt = land_at(tr.x, tr.y);
+    // One cell each (12-05, as the wilt above): the land is smooth over a
+    // cell, and a crown's height and its shadow's slope over some ten
+    // cells don't need the bilinear's four reads.
+    let lt = land_c(i32(floor(tr.x)), i32(floor(tr.y)));
+    // Off this tree's shadow (a leafy crown's shadow lies within 1.15 r of
+    // the line from the crown 0.85 r down the sun, as `tree_px` culls; no
+    // trunk or limbs show under full leaves; a fir's wedge and a snag
+    // always go the full way): no land read for it and no shadow work.
+    let sq = p - tr - lean;
+    let sa = clamp(dot(sq, away) / (0.85 * r), 0.0, 1.0);
+    let no_sh = form != 1u && form != 5u && leaf >= 1.0 && length(sq - away * (0.85 * r * sa)) > 1.15 * r + aa + 0.05;
     // The shadow and the dark at the foot only where the ground shows
     // (`tree_ground`): under the slime and for a soldier's canopy only the
     // crown is wanted (the 1070 at 4K, 12-04: the trees cost 4 ms of the
@@ -1051,7 +1064,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     let sl0 = clamp(0.24 / planet_rise(P.flora), 0.75, 1.5) * length(l.xy) / l.z;
     let s0 = hc * sl0;
     var gs = 0.0;
-    if (tree_ground) { gs = (land_at(tr.x + away.x * s0, tr.y + away.y * s0) - lt) / max(s0, 1e-3); }
+    if (tree_ground && !no_sh) { gs = (land_c(i32(floor(tr.x + away.x * s0)), i32(floor(tr.y + away.y * s0))) - lt) / max(s0, 1e-3); }
     let sl = sl0 * clamp(1.0 / max(1.0 + gs * sl0, 1e-3), 0.4, 2.2);
     // How far the crown's shadow lies off the crown: at most 0.85 of its
     // radius (the owner 12-04 17:29Z: the shadows "seem to often be at an
@@ -1061,7 +1074,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     let off = away * min(hc * sl, 0.85 * r);
     let cs = tr + lean + off;
     var sh = 0.0;
-    {
+    if (!no_sh) {
         if (form == 1u && leaf > 0.0) {
             // A fir's is its cone's: a wedge from where its lowest boughs
             // stand to the point's shadow, tier edges jagged (a disc on a
@@ -1270,6 +1283,11 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     let hole = smoothstep(leaf - 0.1, leaf + 0.1, vnoise(p * 1.7 + v * 70.0) * 0.9 + 0.05);
                     ba *= 1.0 - hole;
                 }
+                // Under a crown already drawn whole and higher (a closed
+                // wood's overlaps): this one adds at most half a percent,
+                // so none of its lighting is worked out (12-05, the 1070).
+                // Its shadow, dark and floor are summed above.
+                if (ba > 0.0 && leaf >= 1.0 && form != 5u && (*o).cover >= 0.995 && zmax + lt <= (*o).key) { return; }
                 if (ba > 0.0) {
                     hit = true; a = ba; z = zmax;
                     nrm = normalize(nsum / max(wsum, 1e-4));
@@ -2342,6 +2360,11 @@ fn lump_on(x: f32, y: f32) -> f32 {
 }
 fn film_th(x: f32, y: f32) -> f32 {
     return -log(1.0 - clamp(film_h(x, y) * 0.2, 0.0, 0.999) * (1.0 - exp(-2.6))) / 2.6;
+}
+// The same from the nearest fine cell (one read; a tree's wilt, 12-05).
+fn film_th1(x: f32, y: f32) -> f32 {
+    let f = fpos(x, y) + 0.5;
+    return -log(1.0 - clamp(hm(i32(floor(f.x)), i32(floor(f.y))) * 0.2, 0.0, 0.999) * (1.0 - exp(-2.6))) / 2.6;
 }
 
 // Crystals drawn at screen resolution (2026-11-14, the owner's playtest,
