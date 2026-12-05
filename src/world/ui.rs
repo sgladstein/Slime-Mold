@@ -653,9 +653,10 @@ impl GunHeat {
 
 /// The gun strip's foot rows (`Hud::foot_bars`): each a word and a bar,
 /// `FOOT_BAR` thick (4 to 12-05; owner 06:44Z: "needs to be thicker at
-/// least 2x so i can track it out of the corner of my eye").
-const FOOT_ROW: f32 = 14.0;
-const FOOT_BAR: f32 = 9.0;
+/// least 2x so i can track it out of the corner of my eye"; 9 that
+/// morning, then 14 at 08:43Z, "Yes thicker", into the panel's spare room).
+const FOOT_ROW: f32 = 18.0;
+const FOOT_BAR: f32 = 14.0;
 /// The words before the foot bars.
 const FOOT_HEAT: &str = "Gun heat";
 const FOOT_SHIELD: &str = "Shield";
@@ -3474,7 +3475,7 @@ impl Hud {
         let w = loadout_w(l, fit, b);
         // One more row at the foot for the shield's bar under the heat's.
         let rows = l.heat.is_some() as u8 + l.shield.is_some() as u8;
-        let h = 2.0 * pad + cell + if rows == 0 { 5.0 * s } else { (11.0 + FOOT_ROW * (rows - 1) as f32) * s };
+        let h = 2.0 * pad + cell + if rows == 0 { 5.0 * s } else { (FOOT_BAR + 2.0 + FOOT_ROW * (rows - 1) as f32) * s };
         // Its own panel at the bar's far left (11-14 08:46Z), the strip
         // centred in it; else, as before, on the selection panel's top edge
         // at its right, or the command card's where the window is too
@@ -3640,7 +3641,7 @@ impl Hud {
     /// it"): aimed fire's heat (`GunHeat`), then the shield's charge and
     /// recharge (`ShieldGauge`) under it.
     fn foot_bars(&mut self, l: &Loadout, r: Rect, pad: f32, c: &mut Canvas, s: f32) {
-        let px = 11.5 * s;
+        let px = 12.5 * s;
         let label_w = [l.heat.as_ref().map(|_| FOOT_HEAT), l.shield.as_ref().map(|_| FOOT_SHIELD)]
             .into_iter()
             .flatten()
@@ -3649,7 +3650,7 @@ impl Hud {
         let x = r.x + pad + label_w + 6.0 * s;
         let row = |k: f32| Rect::new(x, r.bottom() - (6.0 + FOOT_BAR) * s - k * FOOT_ROW * s, (r.right() - pad - x).max(8.0 * s), FOOT_BAR * s);
         let label = |c: &mut Canvas, bar: Rect, text: &str, live: bool| {
-            c.text(Weight::SemiBold, px, (r.x + pad, bar.y + bar.h / 2.0 + 4.0 * s), Align::Left, text, alpha(MUTED, if live { 0.95 } else { 0.6 }));
+            c.text(Weight::SemiBold, px, (r.x + pad, bar.y + bar.h / 2.0 + 4.5 * s), Align::Left, text, alpha(MUTED, if live { 0.95 } else { 0.6 }));
         };
         if let Some(h) = &l.heat {
             let bar = row(if l.shield.is_some() { 1.0 } else { 0.0 });
