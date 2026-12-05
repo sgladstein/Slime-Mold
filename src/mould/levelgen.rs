@@ -249,6 +249,8 @@ pub fn spec_planet(s: &str, seed: u64) -> Option<Result<Planet, String>> {
     Some(read())
 }
 
+mod ecology;
+
 /// Builds `p`, checking each attempt; the first that passes is the planet.
 pub fn generate(p: &Planet) -> Map {
     for attempt in 0..ATTEMPTS {
@@ -256,7 +258,7 @@ pub fn generate(p: &Planet) -> Map {
         if check(p, &m).is_empty() {
             m.height = relief(p, &m);
             m.crag = crags(p, &m);
-            ecology(p, attempt, &mut m);
+            ecology::grow(p, &mut m);
             return m;
         }
     }
@@ -283,7 +285,7 @@ pub fn fallback(p: &Planet) -> Map {
     }
     m.height = relief(p, &m);
     m.crag = crags(p, &m);
-    ecology(p, ATTEMPTS, &mut m);
+    ecology::grow(p, &mut m);
     m
 }
 
@@ -812,9 +814,6 @@ const STREAM_NOISE: u64 = 3;
 /// The planet's dials (`Recipe::of`): rolled once a planet, not an attempt,
 /// so a failed attempt redraws the layout, not the kind of planet.
 const STREAM_DIALS: u64 = 4;
-/// The trees' own draws and noise (`plant_trees`), so placing them moves
-/// nothing else on a planet.
-const STREAM_TREES: u64 = 5;
 
 #[derive(Clone)]
 pub struct Rng(u64);
@@ -3058,7 +3057,6 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     cut_fords(w, h, &mut ground, &items, landing);
     let canopy = Field::new(w, h, |x, y| noise(7).fbm(x + 4111.0, y - 2377.0, 140.0));
     let plants = sow(&Sow::of(p.biome, &rc), w, h, &ground, &items, landing, &canopy, &fine);
-    items.trees = plant_trees(p, attempt, w, h, &ground, &plants, &items, landing, None);
     Map { w, h, ground, plants, height: Vec::new(), crag: Vec::new(), items }
 }
 
@@ -3359,270 +3357,11 @@ fn sow(sw: &Sow, w: usize, h: usize, ground: &[u8], items: &Items, landing: (f32
     out
 }
 
-/// **The land's damp** (team A's ecosystem, 2026-12-04; the owner 23:05Z
-/// asked three teams for "the most realistic-looking trees and plants",
-/// judged as one "really good looking ecosystem on the planets"). Woods,
-/// shrubs and grass had stood on three unrelated noises: the trees on the
-/// grove noise, the plants on the canopy noise, neither on the land, so a
-/// wood stood on a dry ridge as often as in a valley and grass ended in a
-/// hard line on bare dunes beside a river. A real landscape's plants read
-/// the water first: lush along rivers and in hollows, thin on ridges and
-/// steep banks. `damp` (0 dry to 1 wet) is that, from the water's
-/// distance, the land's hollows (height under its surroundings) and its
-/// slope, on cells `ECO` map cells a side.
-pub struct Land {
-    cw: usize,
-    ch: usize,
-    damp: Vec<f32>,
-    /// The damp's median over the land, so leaning the woods to the damp
-    /// moves them, not thins them.
-    mid: f32,
-}
-
-/// Map cells past a grass patch's edge its tufts fray out (`ecology`).
-const FRAY: f32 = 9.0;
-
-/// Map cells a damp cell (as `relief`'s `COARSE`, coarser: the damp is
-/// smooth over tens of cells).
-const ECO: usize = 4;
-
-impl Land {
-    fn of(m: &Map) -> Land {
-        let (w, h) = (m.w, m.h);
-        let (cw, ch) = (w / ECO, h / ECO);
-        let k = ECO as f32;
-        let wet = |c: usize| {
-            let (x, y) = ((c % cw) * ECO, (c / cw) * ECO);
-            (0..ECO * ECO).any(|j| m.ground[(y + j / ECO) * w + x + j % ECO] & G_WET != 0)
-        };
-        let water = distance(cw, ch, wet);
-        let hgt: Vec<f32> = (0..cw * ch)
-            .map(|c| {
-                if m.height.is_empty() {
-                    return 0.0;
-                }
-                let (x, y) = ((c % cw) * ECO + ECO / 2, (c / cw) * ECO + ECO / 2);
-                m.height[y * w + x] as f32 / 65535.0 * HEIGHT_FULL
-            })
-            .collect();
-        // The land round about, some 60 map cells each way: a cell under it
-        // is a hollow, over it a rise.
-        let mut around = hgt.clone();
-        blur(&mut around, cw, ch, 8);
-        let mut damp = vec![0.0; cw * ch];
-        for y in 0..ch {
-            for x in 0..cw {
-                let c = y * cw + x;
-                // Near water: half at 40 map cells, a tenth at 120.
-                let d = if water[c] == f32::MAX { 1e6 } else { water[c] * k / 40.0 };
-                let near = 1.0 / (1.0 + d * d);
-                let low = ease(0.5 - (hgt[c] - around[c]) / 6.0);
-                let (x0, x1) = (x.saturating_sub(1), (x + 1).min(cw - 1));
-                let (y0, y1) = (y.saturating_sub(1), (y + 1).min(ch - 1));
-                let gx = (hgt[y * cw + x1] - hgt[y * cw + x0]) / (k * (x1 - x0).max(1) as f32);
-                let gy = (hgt[y1 * cw + x] - hgt[y0 * cw + x]) / (k * (y1 - y0).max(1) as f32);
-                let steep = ease((gx * gx + gy * gy - 0.01) / 0.06);
-                damp[c] = (0.6 * near + 0.5 * low - 0.35 * steep).clamp(0.0, 1.0);
-            }
-        }
-        let mut sorted: Vec<f32> = damp.clone();
-        sorted.sort_by(|a, b| a.total_cmp(b));
-        let mid = sorted[sorted.len() / 2];
-        if std::env::var("ECO_DEBUG").is_ok() {
-            let q = |f: f32| sorted[((sorted.len() - 1) as f32 * f) as usize];
-            eprintln!("eco damp q10 {:.2} q50 {:.2} q90 {:.2}", q(0.1), q(0.5), q(0.9));
-        }
-        Land { cw, ch, damp, mid }
-    }
-
-    /// The damp at map point (x, y), bilinear.
-    fn damp(&self, x: f32, y: f32) -> f32 {
-        let k = ECO as f32;
-        let fx = (x / k - 0.5).clamp(0.0, (self.cw - 1) as f32);
-        let fy = (y / k - 0.5).clamp(0.0, (self.ch - 1) as f32);
-        let (x0, y0) = (fx as usize, fy as usize);
-        let (x1, y1) = ((x0 + 1).min(self.cw - 1), (y0 + 1).min(self.ch - 1));
-        let (tx, ty) = (fx - x0 as f32, fy - y0 as f32);
-        let at = |x: usize, y: usize| self.damp[y * self.cw + x];
-        let a = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * tx;
-        let b = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * tx;
-        a + (b - a) * ty
-    }
-
-    /// How far a biome's woods lean toward the damp, in the grove noise
-    /// (about 0.5 +- 0.2): the barrens' trees stand by water or not at
-    /// all; the caves' caps and the core's growth go their own way.
-    fn lean(b: Biome) -> f32 {
-        match b {
-            Biome::Barrens => 0.45,
-            Biome::Caves | Biome::Core => 0.0,
-            Biome::Jungle => 0.15,
-            _ => 0.35,
-        }
-    }
-}
-
-/// **The ecosystem pass** (team A, 2026-12-04): after the land's height,
-/// the woods are stood again on the land's damp (`Land`, `plant_trees`),
-/// and the plants under and round them follow them as a real wood's do:
-///
-/// - **Under the crowns** the grass is shaded: it
-///   thins a little (the crowns' shade and the dark at their foot do the
-///   rest);
-/// - **at a wood's edge a mantle of shrubs** (the scrub kind, bushes), a
-///   few map cells deep and ragged, thickest where a wood is deep: the
-///   belt every wood has where the light comes in from the side (the
-///   ecotone), so a wood no longer ends in a lawn;
-/// - **past it a fringe of tall grass**;
-/// - **the grass follows the damp**: thick along water and in hollows,
-///   thin on ridges and steep banks, and bare ground by water greens.
-///
-/// The plants are the game's (they burn, regrow and spread); the mantle
-/// is the kind that burns best, so a wood's edge is its fuse. Planets are
-/// built by attempt as before; this runs once, on the one that passed
-/// (none of its changes touch what `check` reads: trees and plants).
-fn ecology(p: &Planet, attempt: u32, m: &mut Map) {
-    use crate::mould::plants::{pack, unpack, JUNGLE, MEADOW, REEDS, SCRUB};
-    use super::map::TREE_SITE;
-    let (w, h) = (m.w, m.h);
-    if m.plants.is_empty() {
-        return;
-    }
-    let land = Land::of(m);
-    let landing = m.items.landing.unwrap_or((w as f32 / 2.0, h as f32 / 2.0));
-    let before = m.items.trees.len();
-    m.items.trees = plant_trees(p, attempt, w, h, &m.ground, &m.plants, &m.items, landing, Some(&land));
-    if std::env::var("ECO_DEBUG").is_ok() {
-        eprintln!("eco planet {} trees {} -> {}", p.depth, before, m.items.trees.len());
-    }
-    // The highlands' and barrens' plants keep their own look (a mantle of
-    // their small domes and the frayed tufts read as a speckle on the
-    // highlands' cracked ground, 12-04): their woods move, their plants not.
-    if matches!(p.biome, Biome::Caves | Biome::Core | Biome::Highlands | Biome::Barrens) {
-        return;
-    }
-    // Each crown's share of a map cell (its leaves reach about 0.9 of its
-    // radius off its trunk, `view.wgsl`'s airy crown).
-    let mut crown = vec![0u8; w * h];
-    for t in &m.items.trees {
-        let rr = 0.9 * t.r;
-        let (x0, y0) = ((t.x - rr).max(0.0) as usize, (t.y - rr).max(0.0) as usize);
-        let (x1, y1) = (((t.x + rr) as usize + 1).min(w), ((t.y + rr) as usize + 1).min(h));
-        for y in y0..y1 {
-            for x in x0..x1 {
-                if dist((x as f32 + 0.5, y as f32 + 0.5), (t.x, t.y)) < rr {
-                    crown[y * w + x] = 1;
-                }
-            }
-        }
-    }
-    // Map cells to the nearest crown, and how much of a wood a place is
-    // (the crowns' share some 30 map cells round: a lone tree about 0.1,
-    // a wood's edge 0.3 to 0.5, its heart near 1).
-    let to_crown = distance(w, h, |i| crown[i] != 0);
-    let (cw, ch) = (w / ECO, h / ECO);
-    let mut wood: Vec<f32> = (0..cw * ch)
-        .map(|c| {
-            let (x, y) = ((c % cw) * ECO, (c / cw) * ECO);
-            (0..ECO * ECO).filter(|&j| crown[(y + j / ECO) * w + x + j % ECO] != 0).count() as f32 / (ECO * ECO) as f32
-        })
-        .collect();
-    blur(&mut wood, cw, ch, (TREE_SITE as usize) / ECO);
-    let woodat = |x: usize, y: usize| wood[(y / ECO).min(ch - 1) * cw + (x / ECO).min(cw - 1)];
-    let rag = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | 0xEC0) ^ (p.depth as u64) << 40) };
-    // Map cells to the nearest grass: a patch's edge frays into tufts on
-    // the bare ground past it (it ended in a line, a lawn's edge on dunes).
-    let to_grass = distance(w, h, |i| {
-        let (k, d) = unpack(m.plants[i]);
-        m.plants[i] != 0 && k == MEADOW && d > 0.3
-    });
-    // How deep a mantle (map cells) and its fringe, by biome: the jungle's
-    // edge is its own tangle already, the barrens' a few thorn bushes.
-    let (belt, fringe, lush) = match p.biome {
-        Biome::Jungle => (6.0, 6.0, 0.6),
-        _ => (7.0, 8.0, 1.0),
-    };
-    for y in 0..h {
-        for x in 0..w {
-            let i = y * w + x;
-            let g = m.ground[i];
-            let soil = g >> 4;
-            if g & G_ROCK != 0 || g & G_WET != 0 || g == G_BRIDGE || soil == 3 {
-                continue;
-            }
-            let (kind, mut d) = unpack(m.plants[i]);
-            if m.plants[i] != 0 && (kind == REEDS || kind == JUNGLE) {
-                continue;
-            }
-            let (fx, fy) = (x as f32 + 0.5, y as f32 + 0.5);
-            let damp = land.damp(fx, fy);
-            let wd = woodat(x, y);
-            let dc = to_crown[i];
-            // The ground's own share of growth: sand thin.
-            let cap = if soil == 1 { 0.45 } else { 1.0 };
-            let n = rag.fbm(fx, fy, 9.0);
-            let mut k = if m.plants[i] == 0 { MEADOW } else { kind };
-            if crown[i] != 0 {
-                // Under the crowns: shade-thinned grass (to 0.4 the bare
-                // soil showed as cracked clay between the clumps, a dry pan
-                // and not a wood's floor).
-                d *= 0.8;
-            } else if dc < belt * (0.5 + n) * (0.45 + wd).min(1.0) && wd > 0.05 {
-                // The mantle: thickets of bushes, densest against the
-                // crowns, with tall grass between them (the bushes alone
-                // left bare soil between, read as cracked clay, 12-04).
-                let t = 1.0 - dc / (belt * (0.5 + n)).max(1.0);
-                if rag.at(fx + 517.0, fy, 4.0) < 0.35 + 0.3 * t {
-                    k = SCRUB;
-                    d = d.max(cap * lush * (0.55 + 0.4 * t));
-                } else {
-                    k = MEADOW;
-                    d = d.max(cap * lush * 0.85);
-                }
-            } else {
-                // The grass on the damp, and a fringe of tall grass past
-                // the mantle.
-                let edge = if wd > 0.08 { ease(1.0 - (dc - belt) / fringe) } else { 0.0 };
-                if k == SCRUB {
-                    // Scrub out on the dunes, away from the woods, gathers
-                    // into a few clumps (spread evenly it read as pepper
-                    // once the bushes were drawn as bushes; team C's review).
-                    d *= ease((n - 0.5) / 0.15);
-                }
-                let fray = 0.7 * ease(1.0 - to_grass[i] / FRAY) * ease((rag.at(fx, fy, 2.5) - 0.42) / 0.15);
-                if k == SCRUB && fray > 0.5 * d {
-                    // Past a patch's edge on the dunes the grass's tufts
-                    // fray out among the scrub.
-                    k = MEADOW;
-                    d = fray;
-                } else if k == MEADOW {
-                    let base = if m.plants[i] == 0 { (cap * lush * ease((damp - 0.55) / 0.3) * ease((n - 0.35) / 0.2)).max(fray) } else { d * (0.8 + 0.5 * damp) };
-                    d = base.max(cap * lush * 0.8 * edge * ease((n - 0.25) / 0.2)).min(1.0);
-                }
-            }
-            let near_crystal = m.items.crystals.iter().any(|c| dist((c.x, c.y), (fx, fy)) < c.r + 2.0 + 6.0);
-            if near_crystal || dist((fx, fy), landing) < 30.0 {
-                continue;
-            }
-            m.plants[i] = pack(k, d);
-        }
-    }
-}
-
-/// Each biome's trees (`plant_trees`): their forms and odds (out of the
-/// form weights), the crown's radius range in map cells, the share of the
-/// planet's sites in groves (where the grove noise is high), the odds of
-/// a lone tree elsewhere, and whether they want plants under them.
+/// Each biome's trees (`ecology::grow`): their kinds and odds (out of the
+/// form weights) and the crown's radius range in map cells.
 struct Grove {
     forms: &'static [(u8, u32)],
     r: (f32, f32),
-    groves: f32,
-    lone: f32,
-    /// How many map cells across a grove is, about (the noise's cell).
-    across: f32,
-    /// Only by the water (the fen's willows): grove odds fall off past
-    /// this many map cells from it.
-    shore: f32,
 }
 
 impl Grove {
@@ -3632,170 +3371,30 @@ impl Grove {
             // Each biome mixes a few kinds (12-04 pm: "Add more tree variety
             // that changes based on biome"); one kind or two had stood
             // everywhere a biome's trees did.
-            Biome::Meadow => Grove { forms: &[(BROADLEAF, 6), (BIRCH, 3), (BUSH, 2), (CONIFER, 1)], r: (12.0, 19.0), groves: 0.16, lone: 0.048, across: 140.0, shore: 0.0 },
-            Biome::Barrens => Grove { forms: &[(ACACIA, 3), (SNAG, 2), (BUSH, 2), (PALM, 1)], r: (10.0, 16.0), groves: 0.03, lone: 0.032, across: 100.0, shore: 0.0 },
-            Biome::Fen => Grove { forms: &[(WILLOW, 4), (BUSH, 2), (BIRCH, 1), (BROADLEAF, 1)], r: (11.0, 18.0), groves: 0.2, lone: 0.04, across: 90.0, shore: 50.0 },
-            Biome::Valley => Grove { forms: &[(BROADLEAF, 3), (CONIFER, 2), (CYPRESS, 1), (BIRCH, 1), (BUSH, 1)], r: (12.0, 19.0), groves: 0.18, lone: 0.048, across: 140.0, shore: 0.0 },
-            Biome::Jungle => Grove { forms: &[(GIANT, 3), (PALM, 2), (BUSH, 1)], r: (15.0, 20.0), groves: 0.32, lone: 0.08, across: 180.0, shore: 0.0 },
-            Biome::Highlands => Grove { forms: &[(CONIFER, 4), (CYPRESS, 1), (BIRCH, 1), (BUSH, 1)], r: (9.0, 13.0), groves: 0.12, lone: 0.04, across: 110.0, shore: 0.0 },
-            Biome::Caves => Grove { forms: &[(CAP, 2), (CAPS, 2)], r: (9.0, 15.0), groves: 0.08, lone: 0.024, across: 80.0, shore: 0.0 },
-            Biome::Core => Grove { forms: &[(CORE, 3), (BUSH, 1)], r: (11.0, 18.0), groves: 0.08, lone: 0.032, across: 120.0, shore: 0.0 },
+            Biome::Meadow => Grove { forms: &[(BROADLEAF, 6), (BIRCH, 3), (BUSH, 2), (CONIFER, 1)], r: (12.0, 19.0) },
+            Biome::Barrens => Grove { forms: &[(ACACIA, 3), (SNAG, 2), (BUSH, 2), (PALM, 1)], r: (10.0, 16.0) },
+            Biome::Fen => Grove { forms: &[(WILLOW, 4), (BUSH, 2), (BIRCH, 1), (BROADLEAF, 1)], r: (11.0, 18.0) },
+            Biome::Valley => Grove { forms: &[(BROADLEAF, 3), (CONIFER, 2), (CYPRESS, 1), (BIRCH, 1), (BUSH, 1)], r: (12.0, 19.0) },
+            Biome::Jungle => Grove { forms: &[(GIANT, 3), (PALM, 2), (BUSH, 1)], r: (15.0, 20.0) },
+            Biome::Highlands => Grove { forms: &[(CONIFER, 4), (CYPRESS, 1), (BIRCH, 1), (BUSH, 1)], r: (9.0, 13.0) },
+            Biome::Caves => Grove { forms: &[(CAP, 2), (CAPS, 2)], r: (9.0, 15.0) },
+            Biome::Core => Grove { forms: &[(CORE, 3), (BUSH, 1)], r: (11.0, 18.0) },
         }
     }
 }
 
-/// The trees a planet stands (2026-12-04, the trees thread: the owner's
-/// "small adds like trees", and on the mock-up drawn by the view alone,
-/// "your tree/plants look like floating green clouds"): real map things,
-/// placed here and carried by the game, which burns them.
-///
-/// In groves where a slow noise is high (their own noise, `STREAM_TREES`),
-/// biggest at a grove's heart and thinning to its edge, and a few lone
-/// trees elsewhere; one tree at most a `TREE_SITE` block, its trunk at a
-/// half map cell (so it lands on the same place at every game scale). A
-/// trunk stands on dry open ground with a cell and a half of it round, off
-/// the landing, the crystals (and their clearings), the slime's starts and
-/// the soft-rock walls. Only `+ - * /` and the noise, like the rest.
-/// Map cells at least between two trunks (`plant_trees`): 7 fine cells
+/// Map cells at least between two trunks (`ecology::grow`): 7 fine cells
 /// at the game's scale, past a soldier's body (`Rules::touch` 1.5 dish
 /// cells, drawn 1.15 times that) and its trunk room (`Rules::trunk`), so
 /// one walks between any two.
+///
+/// Where the trees stand is grown by `ecology` once the land's height is
+/// known (trees team B, 2026-12-04). Before, `plant_trees` stood them
+/// here in the build, in groves where a slow noise was high (a finer one
+/// biting their edges ragged, another opening glades, a third gathering
+/// copses), on a map whose land had no say: the woods ignored the rivers
+/// and the hills.
 const TRUNK_GAP: f32 = 14.0;
-
-#[allow(clippy::too_many_arguments)]
-fn plant_trees(p: &Planet, attempt: u32, w: usize, h: usize, ground: &[u8], plants: &[u8], items: &Items, landing: (f32, f32), land: Option<&Land>) -> Vec<super::map::Tree> {
-    use super::map::{Tree, TREE_SITE};
-    let g = Grove::of(p.biome);
-    let mut r = Rng::new(p.seed, p.depth, STREAM_TREES << 8 | attempt as u64);
-    let grove = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x7EE5 };
-    let bite = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0xB17E };
-    // Which kind stands where: kinds grow in patches, as a wood's do.
-    let kinds = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x5BEC };
-    let glade = Noise { key: mix(p.seed ^ mix(STREAM_TREES << 8 | attempt as u64) ^ (p.depth as u64) << 40) ^ 0x61AD };
-    let wet = |i: usize| ground[i] & G_WET != 0 || ground[i] == G_DEEP;
-    // Map cells to the nearest water, for the fen's willows (none without).
-    let to_water = if g.shore > 0.0 && ground.iter().any(|&q| q & G_WET != 0) { chamfer(w, h, wet) } else { Vec::new() };
-    let total: u32 = g.forms.iter().map(|f| f.1).sum();
-    let smooth = |v: f32, a: f32, b: f32| {
-        let t = ((v - a) / (b - a)).clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
-    };
-    // The grove noise's threshold for `groves` of the sites: the noise is
-    // about 0.5 +- 0.2, so the share above `cut` is about `groves`.
-    let cut = 0.5 + 0.2 * (1.0 - 2.0 * g.groves).clamp(-1.0, 1.0) * 1.15;
-    let site = TREE_SITE as usize;
-    let mut out = Vec::new();
-    for sy in 0..h / site {
-        for sx in 0..w / site {
-            // Every site draws the same number of times, so one site's
-            // fate never moves another's.
-            let (ox, oy, roll, size, pick) = (r.below(39), r.below(39), r.f(), r.f(), r.below(total as usize) as u32);
-            let big = r.f();
-            // The trunk at a half map cell anywhere in its site (kept 3 to
-            // 16.5 in before 12-04 pm: with one tree a site the grove read
-            // as a planted grid; the trunk gap below keeps them apart).
-            let (tx, ty) = ((sx * site) as f32 + 0.5 + 0.5 * ox as f32, (sy * site) as f32 + 0.5 + 0.5 * oy as f32);
-            let n = grove.fbm(tx, ty, g.across);
-            // A grove's edge is ragged (a finer noise bites into it) and
-            // its heart has clearings; between groves, copses of a few
-            // trees rather than trees one by one.
-            let rag = 0.22 * (bite.fbm(tx, ty, 0.3 * g.across) - 0.5);
-            // Woods follow the water and the hollows (`ecology`, team A's
-            // ecosystem, 12-04): the land's damp leans the grove noise, so
-            // a wood runs down a valley and along a river, and a dry ridge
-            // or a steep bank stands open.
-            let damp = land.map_or(0.45, |l| l.damp(tx, ty));
-            let lean = land.map_or(0.0, |l| Land::lean(p.biome) * (damp - l.mid));
-            let mut heart = smooth(n + rag + lean, cut, cut + 0.08);
-            let clear = smooth(glade.fbm(tx, ty, 0.22 * g.across), 0.6, 0.66);
-            heart *= 1.0 - clear;
-            let copse = smooth(bite.fbm(tx + 911.0, ty, 0.12 * g.across), 0.6, 0.7) * (1.0 - clear);
-            if g.shore > 0.0 {
-                let d = if to_water.is_empty() { f32::MAX } else { to_water[ty as usize * w + tx as usize] as f32 / 3.0 };
-                heart *= 1.0 - smooth(d, 0.4 * g.shore, g.shore);
-            }
-            // A grove fills about three in four of its sites; elsewhere
-            // only the lone trees.
-            let odds = g.lone * (0.25 + 9.0 * copse) * land.map_or(1.0, |l| (0.4 + 1.2 * (damp - l.mid) / l.mid.max(0.1)).clamp(0.2, 2.5)) + 0.97 * heart;
-            if roll >= odds {
-                continue;
-            }
-            // Dry open ground round the trunk: no rock, water, bridge or
-            // barren soil within a cell and a half, and plants (or plain
-            // soil) under it.
-            let (cx, cy) = (tx as usize, ty as usize);
-            let mut ok = cx >= 2 && cy >= 2 && cx + 2 < w && cy + 2 < h;
-            if ok {
-                'round: for y in cy - 1..=cy + 1 {
-                    for x in cx - 1..=cx + 1 {
-                        let q = ground[y * w + x];
-                        if q & G_ROCK != 0 || wet(y * w + x) || q == G_BRIDGE || q >> 4 == 3 {
-                            ok = false;
-                            break 'round;
-                        }
-                    }
-                }
-            }
-            if !ok {
-                continue;
-            }
-            // (With the land's damp, wet ground greens in `ecology`, so a
-            // tree stands there with or without plants yet.)
-            let lush = !plants.is_empty() && plants[cy * w + cx] != 0 || damp > 0.55;
-            if !lush && !matches!(p.biome, Biome::Barrens | Biome::Highlands | Biome::Caves) {
-                continue;
-            }
-            let at = (tx, ty);
-            // Trunks a soldier's width apart or more, so a squad threads a
-            // grove in file between them (`TRUNK_GAP`; the owner's ruling,
-            // 08:09Z: solid trunks, "make it look natural").
-            if out.iter().rev().take_while(|t: &&Tree| t.y > ty - 2.0 * TREE_SITE).any(|t| dist((t.x, t.y), at) < TRUNK_GAP) {
-                continue;
-            }
-            // Sizes as a wood has them: most small, a few old giants in a
-            // grove's heart, the young at its edge and in the copses.
-            let deep = heart.max(0.6 * copse);
-            let mut rad = g.r.0 * (0.45 + 0.4 * deep) + (g.r.1 - g.r.0) * size * size * (0.5 + 0.7 * deep);
-            if big > 0.9 && deep > 0.5 {
-                rad = g.r.1 * (1.0 + 0.3 * (big - 0.9) * 10.0);
-            }
-            let rad = rad.min(TREE_SITE);
-            if dist(at, landing) < 58.0 + rad
-                || items.crystals.iter().any(|c| dist((c.x, c.y), at) < c.r + 6.0 + rad)
-                || items.moulds.iter().any(|&m| dist(m, at) < 24.0)
-                || items.walls.iter().any(|wl| seg_dist(at, wl.a, wl.b) < 0.5 * wl.thick + 2.0)
-            {
-                continue;
-            }
-            // The kind: a patch noise (about 0.5 +- 0.2) and the site's own
-            // draw, mixed, read against the kinds' weights, so a patch is
-            // mostly one kind with others among it.
-            let patch = ((kinds.fbm(tx, ty, 0.3 * g.across) - 0.3) / 0.4).clamp(0.0, 1.0);
-            let u = (0.6 * patch + 0.4 * (pick as f32 + 0.5) / total as f32) * total as f32;
-            let mut acc = 0.0;
-            let mut form = g.forms[g.forms.len() - 1].0;
-            for &(f, k) in g.forms {
-                acc += k as f32;
-                if u < acc {
-                    form = f;
-                    break;
-                }
-            }
-            // Bushes low and small, birches and cypresses slimmer.
-            use super::map::tree_form::{BIRCH, BUSH, CAPS, CYPRESS, PALM};
-            let rad = rad * match form {
-                BUSH => 0.45,
-                CYPRESS => 0.6,
-                BIRCH => 0.75,
-                CAPS => 0.85,
-                PALM => 0.9,
-                _ => 1.0,
-            };
-            out.push(Tree { x: tx, y: ty, r: (rad * 4.0).floor() / 4.0, form });
-        }
-    }
-    out
-}
 
 // ---------------------------------------------------------------------
 // The checks.

@@ -1,0 +1,647 @@
+//! **The ecology** (2026-12-04, trees team B; the owner, 23:05Z: "make the
+//! most realistic-looking trees and plants in the world ... a really good
+//! looking ecosystem on the planets").
+//!
+//! Before this, where a tree stood came from a noise alone (`plant_trees`:
+//! groves where a slow noise was high, a finer one biting their edges), on
+//! a map whose land had no say in it, and the ground plants under and
+//! round a wood were the same meadow as anywhere. A real wood is where it
+//! is because of the land: trees crowd the rivers and the damp hollows,
+//! thin out up the dry crests and the sunny slopes and stop on the steep
+//! ones; a wood's edge is young (pioneers, shrubs) and its heart old; dead
+//! trees stand where the ground is poor; brush grows where the light
+//! reaches under the edge, and little grows in the deep shade.
+//!
+//! So the trees and the plants are grown here, once the land's height is
+//! known (`relief`), in three steps:
+//!
+//! 1. **The site** (`Land`): for every 4-cell block of the map its
+//!    moisture (near water, in a hollow, on the slope turned from the sun;
+//!    dry on crests, sunny slopes, high ground), its height in the planet's
+//!    range and its steepness.
+//! 2. **Succession** (`succeed`): on the trees' sites (one tree at most a
+//!    `TREE_SITE` block, as the GPU holds them), a few founders, then
+//!    `GENERATIONS` rounds in which trees age, die (more on a poor site,
+//!    the short-lived pioneers sooner), seed the empty sites round them
+//!    (the pioneers farther and into the open, the late kinds slowly and
+//!    into the shade of a closed wood), and now and then a storm opens a
+//!    gap that the young fill again. Each kind has its niche (moisture,
+//!    height), so the willows find the banks and the firs the high ground
+//!    by themselves; a tree that dies on dry ground may stand on as a snag.
+//!    Its size follows its age and how good its site is.
+//! 3. **The understory** (`understory`): the map's plants (the game's
+//!    living field, `mould::plants`) reworked round the wood: a belt of
+//!    brush at its edge where the light gets in, the grass thin in the
+//!    deep shade with ferns in the damp, the meadow lush in the hollows
+//!    and thin on the crests, scrub on the driest ground, and in the
+//!    barrens grass in the shade of each tree.
+//!
+//! All of it is world gen: the view draws what is here, at no frame cost.
+
+use super::super::map::{tree_form::*, Map, Tree, G_BRIDGE, G_ROCK, G_WET, HEIGHT_FULL, TREE_SITE};
+use super::{blur, dist, distance, mix, seg_dist, Biome, Grove, Noise, Planet, Rng, G_BARREN, TRUNK_GAP};
+use crate::mould::plants::{pack, unpack, JUNGLE, MEADOW, SCRUB};
+
+/// The ecology's own draws, apart from the build's (`STREAM_TREES` is the
+/// old placement's).
+const STREAM_ECOLOGY: u64 = 9;
+/// Map cells a block of the land's fields (`Land`).
+const BLOCK: usize = 4;
+/// Rounds of succession: enough for a pioneer to live and die twice and a
+/// late kind to take a wood's heart.
+const GENERATIONS: u32 = 14;
+
+/// The land as a tree sees it, a `BLOCK`-cell block at a time.
+struct Land {
+    bw: usize,
+    bh: usize,
+    /// 0 bone dry to 1 sodden.
+    wet: Vec<f32>,
+    /// 0 the lowest land to 1 the highest.
+    high: Vec<f32>,
+    /// The land's rise a map cell (0 flat).
+    steep: Vec<f32>,
+    /// Map cells to open water.
+    water: Vec<f32>,
+    /// The share of the block that is dry open ground a trunk can stand on.
+    open: Vec<f32>,
+}
+
+impl Land {
+    fn read(p: &Planet, m: &Map) -> Land {
+        let (w, h) = (m.w, m.h);
+        let (bw, bh) = (w.div_ceil(BLOCK), h.div_ceil(BLOCK));
+        let cells = |b: usize| {
+            let (x0, y0) = ((b % bw) * BLOCK, (b / bw) * BLOCK);
+            (y0..(y0 + BLOCK).min(h)).flat_map(move |y| (x0..(x0 + BLOCK).min(w)).map(move |x| y * w + x))
+        };
+        let is_wet = |g: u8| g & G_WET != 0;
+        let water: Vec<f32> = distance(bw, bh, |b| cells(b).any(|i| is_wet(m.ground[i]))).into_iter().map(|d| if d == f32::MAX { 1e4 } else { d * BLOCK as f32 }).collect();
+        let open: Vec<f32> = (0..bw * bh)
+            .map(|b| {
+                let (mut n, mut ok) = (0.0, 0.0);
+                for i in cells(b) {
+                    n += 1.0;
+                    let g = m.ground[i];
+                    if g & (G_ROCK | G_WET) == 0 && g != G_BRIDGE && g & 0xF0 != G_BARREN {
+                        ok += 1.0;
+                    }
+                }
+                ok / n
+            })
+            .collect();
+        // The height in map cells, the block's middle (none: flat).
+        let mut ht: Vec<f32> = (0..bw * bh)
+            .map(|b| {
+                if m.height.is_empty() {
+                    return 0.0;
+                }
+                let (x, y) = (((b % bw) * BLOCK + BLOCK / 2).min(w - 1), ((b / bw) * BLOCK + BLOCK / 2).min(h - 1));
+                m.height[y * w + x] as f32 / 65535.0 * HEIGHT_FULL
+            })
+            .collect();
+        blur(&mut ht, bw, bh, 1);
+        // A hollow or a crest: the land against its neighbourhood (about
+        // 40 map cells round).
+        let mut round = ht.clone();
+        blur(&mut round, bw, bh, 6);
+        // The planet's land from low to high (rock left out: it stands
+        // tall and no tree grows on it).
+        let land: Vec<f32> = ht.iter().zip(&open).filter(|(_, &o)| o > 0.5).map(|(&v, _)| v).collect();
+        let (lo, hi) = if land.is_empty() { (0.0, 1.0) } else { (land.iter().cloned().fold(f32::MAX, f32::min), land.iter().cloned().fold(f32::MIN, f32::max)) };
+        let span = (hi - lo).max(1.0);
+        // The sun, as the view's (`LIGHT`'s x and y): a slope that rises
+        // toward it is turned from it and shaded.
+        let sun = (-0.42 / 0.716, -0.58 / 0.716);
+        // The biome's own damp (the engine's moisture line, `Biome::moisture`)
+        // and a little more for the rain-fed kinds: a jungle stands wet.
+        let base = p.biome.moisture().0
+            + match p.biome {
+                Biome::Jungle => 0.25,
+                Biome::Fen | Biome::Caves => 0.1,
+                Biome::Meadow | Biome::Valley => 0.05,
+                _ => 0.0,
+            };
+        let n = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xEC01_0000) };
+        let mut wet = vec![0.0; bw * bh];
+        let mut high = vec![0.0; bw * bh];
+        let mut steep = vec![0.0; bw * bh];
+        for by in 0..bh {
+            for bx in 0..bw {
+                let b = by * bw + bx;
+                let at = |x: isize, y: isize| ht[(y.clamp(0, bh as isize - 1) as usize) * bw + x.clamp(0, bw as isize - 1) as usize];
+                let (x, y) = (bx as isize, by as isize);
+                let gx = (at(x + 1, y) - at(x - 1, y)) / (2.0 * BLOCK as f32);
+                let gy = (at(x, y + 1) - at(x, y - 1)) / (2.0 * BLOCK as f32);
+                let rise = (gx * gx + gy * gy).sqrt();
+                steep[b] = rise;
+                high[b] = ((ht[b] - lo) / span).clamp(0.0, 1.0);
+                let shade = ((gx * sun.0 + gy * sun.1) * 4.0).clamp(-1.0, 1.0);
+                let hollow = ((round[b] - ht[b]) / 3.0).clamp(-1.0, 1.0);
+                let near = fall(water[b] / 28.0);
+                let soil = n.fbm((bx * BLOCK) as f32, (by * BLOCK) as f32, 90.0) - 0.5;
+                wet[b] = (0.1 + base + 0.6 * near + 0.22 * hollow + 0.1 * shade - 0.18 * high[b] - 0.6 * (rise - 0.15).max(0.0) + 0.5 * soil).clamp(0.0, 1.0);
+            }
+        }
+        Land { bw, bh, wet, high, steep, water, open }
+    }
+
+    fn block(&self, x: f32, y: f32) -> usize {
+        let bx = ((x.max(0.0) as usize) / BLOCK).min(self.bw - 1);
+        let by = ((y.max(0.0) as usize) / BLOCK).min(self.bh - 1);
+        by * self.bw + bx
+    }
+}
+
+/// A kind of tree's place in the wood.
+#[derive(Clone, Copy)]
+struct Niche {
+    form: u8,
+    /// Its share of the biome's founders (`Grove::forms`' weight).
+    weight: f32,
+    /// The moisture it likes best and how far off it still grows.
+    wet: f32,
+    spread: f32,
+    /// Its pull to high (+) or low (-) ground.
+    high: f32,
+    /// A pioneer: quick to seed into the open and far, short-lived, and
+    /// poor in a closed wood's shade. The rest are late kinds.
+    pioneer: bool,
+}
+
+fn niche(form: u8, weight: f32) -> Niche {
+    let n = |wet, spread, high, pioneer| Niche { form, weight, wet, spread, high, pioneer };
+    match form {
+        BROADLEAF => n(0.55, 0.35, -0.3, false),
+        CONIFER => n(0.3, 0.3, 0.9, false),
+        WILLOW => n(1.0, 0.16, -0.5, false),
+        GIANT => n(0.75, 0.3, -0.2, false),
+        ACACIA => n(0.25, 0.25, 0.0, false),
+        BIRCH => n(0.55, 0.38, 0.2, true),
+        PALM => n(0.85, 0.22, -0.4, true),
+        BUSH => n(0.45, 0.35, 0.0, true),
+        CYPRESS => n(0.4, 0.2, 0.3, false),
+        CAP => n(0.7, 0.35, -0.3, false),
+        CAPS => n(0.6, 0.4, 0.0, true),
+        CORE => n(0.5, 0.4, 0.0, false),
+        // Snags are not sown; a tree that dies on dry ground leaves one.
+        _ => n(0.3, 0.3, 0.0, true),
+    }
+}
+
+/// How each biome's wood grows: its founders' odds a site, how readily a
+/// tree seeds a neighbour, the odds a dead tree stands on as a snag, and
+/// how many storm gaps open.
+struct Vigour {
+    /// The share of the planet's sites good enough for a tree at all (the
+    /// best of them by fit, so the land picks where): the rest stays open,
+    /// grass holding the drier ground. Set so a planet stands 1.0 to 1.4
+    /// times the trees the noise placement stood (seed 1: 59, 51, 82, 186,
+    /// 425, 309, 227, 463 then), the jungle's least (its view already costs
+    /// most, `tree_px`).
+    share: f32,
+    found: f32,
+    seed: f32,
+    snag: f32,
+    storms: u32,
+}
+
+fn vigour(b: Biome) -> Vigour {
+    let v = |share, found, seed, snag, storms| Vigour { share, found, seed, snag, storms };
+    match b {
+        Biome::Meadow => v(0.105, 0.6, 1.00, 0.06, 3),
+        Biome::Barrens => v(0.077, 0.6, 0.25, 0.5, 0),
+        Biome::Fen => v(0.0875, 0.6, 1.00, 0.12, 2),
+        Biome::Valley => v(0.138, 0.6, 1.00, 0.06, 3),
+        Biome::Jungle => v(0.183, 0.6, 1.25, 0.04, 5),
+        Biome::Highlands => v(0.11, 0.6, 0.75, 0.15, 2),
+        Biome::Caves => v(0.055, 0.6, 0.75, 0.0, 0),
+        Biome::Core => v(0.07, 0.6, 1.00, 0.08, 2),
+    }
+}
+
+/// A site's tree while the wood grows.
+#[derive(Clone, Copy)]
+struct Grown {
+    /// Index into the niches; `SNAG_AT` a standing dead tree.
+    kind: usize,
+    age: f32,
+}
+const SNAG_AT: usize = usize::MAX;
+/// Map cells kept clear of trees round a bridge.
+const APRON: f32 = 30.0;
+/// Rounds a tree lives, about.
+const LIFE: f32 = 12.0;
+
+/// About e^-x for x >= 0, from `+ * /` alone (`exp` is the platform's, and
+/// a planet must come out the same on Windows and Linux).
+fn fall(x: f32) -> f32 {
+    1.0 / (1.0 + x + 0.5 * x * x)
+}
+
+/// How well kind `k` does on block `b` of the land (0-1).
+fn suits(land: &Land, b: usize, k: &Niche) -> f32 {
+    let d = (land.wet[b] - k.wet) / k.spread;
+    let fit = fall(d * d);
+    let alt = (1.0 + 0.6 * k.high * (land.high[b] - 0.5)).clamp(0.0, 1.0);
+    // Steep ground holds no soil for roots.
+    let steep = (1.0 - (land.steep[b] - 0.35).max(0.0) * 2.5).clamp(0.0, 1.0);
+    (fit * alt * steep).max(0.0)
+}
+
+/// The planet's trees by succession (see the module's notes), then the
+/// plants reworked round them. Replaces `m.items.trees` and `m.plants`.
+pub fn grow(p: &Planet, m: &mut Map) {
+    let land = Land::read(p, m);
+    m.items.trees = succeed(p, m, &land);
+    understory(p, m, &land);
+}
+
+fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
+    let (w, h) = (m.w, m.h);
+    let site = TREE_SITE as usize;
+    let (sw, sh) = (w / site, h / site);
+    let g = Grove::of(p.biome);
+    let vg = vigour(p.biome);
+    let total: f32 = g.forms.iter().map(|f| f.1 as f32).sum();
+    let mut kinds: Vec<Niche> = g.forms.iter().filter(|f| f.0 != SNAG).map(|&(f, k)| niche(f, k as f32 / total)).collect();
+    // Every temperate biome's banks have their willows (a river with bare
+    // banks through a wood read as drawn: the land's wettest ground is a
+    // tree's best).
+    if matches!(p.biome, Biome::Meadow | Biome::Valley | Biome::Highlands) && !kinds.iter().any(|k| k.form == WILLOW) {
+        kinds.push(niche(WILLOW, 0.08));
+    }
+    let mut r = Rng::new(p.seed, p.depth, STREAM_ECOLOGY);
+    let landing = m.items.landing.unwrap_or((-1e4, -1e4));
+    // Map cells to the nearest bridge (none: empty): a crossing keeps an
+    // apron clear (team A's review, 12-05: a gallery wood the river's
+    // whole length put trunks on every bank, the crossings too).
+    let bridge: Vec<f32> = if m.ground.contains(&G_BRIDGE) {
+        let (bw, bh) = (land.bw, land.bh);
+        distance(bw, bh, |b| {
+            let (x0, y0) = ((b % bw) * BLOCK, (b / bw) * BLOCK);
+            (y0..(y0 + BLOCK).min(h)).any(|y| (x0..(x0 + BLOCK).min(w)).any(|x| m.ground[y * w + x] == G_BRIDGE))
+        })
+        .into_iter()
+        .map(|d| d * BLOCK as f32)
+        .collect()
+    } else {
+        Vec::new()
+    };
+    // Where no tree may stand at all: the landing, the crystals and their
+    // clearings, the slime's starts, the soft-rock walls (as before).
+    let barred = |at: (f32, f32), rad: f32| {
+        dist(at, landing) < 58.0 + rad
+            || m.items.crystals.iter().any(|c| dist((c.x, c.y), at) < c.r + 6.0 + rad)
+            || m.items.moulds.iter().any(|&q| dist(q, at) < 24.0)
+            || m.items.walls.iter().any(|wl| seg_dist(at, wl.a, wl.b) < 0.5 * wl.thick + 2.0)
+            || bridge.get(land.block(at.0, at.1)).is_some_and(|&d| d < APRON + rad)
+    };
+    let mid = |sx: usize, sy: usize| ((sx * site) as f32 + 0.5 * TREE_SITE, (sy * site) as f32 + 0.5 * TREE_SITE);
+    // How each kind does on each site: the mean over its blocks.
+    let per = site / BLOCK;
+    let fit: Vec<Vec<f32>> = (0..sw * sh)
+        .map(|s| {
+            let (sx, sy) = (s % sw, s / sw);
+            if barred(mid(sx, sy), 0.0) {
+                return vec![0.0; kinds.len()];
+            }
+            kinds
+                .iter()
+                .map(|k| {
+                    // Over its open ground only (a bank's site is half
+                    // water, and the bank is a willow's best ground).
+                    let (mut a, mut n) = (0.0, 0.0);
+                    for j in 0..per * per {
+                        let (x, y) = ((sx * site + (j % per) * BLOCK) as f32, (sy * site + (j / per) * BLOCK) as f32);
+                        let b = land.block(x, y);
+                        if land.open[b] > 0.5 {
+                            a += suits(land, b, k);
+                            n += 1.0;
+                        }
+                    }
+                    if n < 0.2 * (per * per) as f32 {
+                        0.0
+                    } else {
+                        a / n
+                    }
+                })
+                .collect()
+        })
+        .collect();
+    // A site's worth to any tree: its best kind's fit. The `share` best
+    // sites can hold a tree, from 0.4 (just good enough) to 1.
+    let best: Vec<f32> = fit.iter().map(|f| f.iter().cloned().fold(0.0, f32::max)).collect();
+    // Ranked by that and by how damp it is: a wood follows the water,
+    // the grass holds the dry ground (every site is near some kind's best
+    // somewhere, so the fit alone ranked the land flat).
+    let damp: Vec<f32> = (0..sw * sh)
+        .map(|s| {
+            let (sx, sy) = (s % sw, s / sw);
+            let (mut a, mut n) = (0.0, 0.0);
+            for j in 0..per * per {
+                let b = land.block((sx * site + (j % per) * BLOCK) as f32, (sy * site + (j / per) * BLOCK) as f32);
+                if land.open[b] > 0.5 {
+                    a += land.wet[b];
+                    n += 1.0;
+                }
+            }
+            if n > 0.0 { a / n } else { 0.0 }
+        })
+        .collect();
+    let best: Vec<f32> = best.iter().zip(&damp).map(|(&f, &d)| f * (1.0 + d)).collect();
+    let mut order: Vec<f32> = best.iter().cloned().filter(|&f| f > 0.0).collect();
+    order.sort_by(|a, b| b.total_cmp(a));
+    let need = order.get(((vg.share * (sw * sh) as f32) as usize).min(order.len().max(1) - 1)).cloned().unwrap_or(1.0);
+    let top = order.first().cloned().unwrap_or(1.0).max(need + 1e-3);
+    let good: Vec<f32> = best.iter().map(|&a| if a < need || a <= 0.0 { 0.0 } else { 0.4 + 0.6 * ((a - need) / (top - need)).min(1.0) }).collect();
+
+    // Succession: which sites hold a tree, and how old. Founders first,
+    // where the land is good.
+    let mut at: Vec<Option<Grown>> = (0..sw * sh).map(|s| if r.f() < vg.found * good[s] { Some(Grown { kind: 0, age: r.range(0.0, 0.6 * LIFE) }) } else { None }).collect();
+    // Seed's reach: the sites round, by ring.
+    const RING: [(i32, i32, f32); 12] = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 0.7), (-1, 1, 0.7), (1, -1, 0.7), (-1, -1, 0.7), (2, 0, 0.3), (-2, 0, 0.3), (0, 2, 0.3), (0, -2, 0.3)];
+    let near = |at: &[Option<Grown>], s: usize, ring: usize, ripe: f32| -> f32 {
+        let (sx, sy) = ((s % sw) as i32, (s / sw) as i32);
+        let mut v = 0.0;
+        for &(dx, dy, kw) in &RING[..ring] {
+            let (x, y) = (sx + dx, sy + dy);
+            if x >= 0 && y >= 0 && (x as usize) < sw && (y as usize) < sh && at[y as usize * sw + x as usize].is_some_and(|t| t.kind != SNAG_AT && t.age >= ripe) {
+                v += kw;
+            }
+        }
+        v
+    };
+    let storm_at: Vec<u32> = (0..vg.storms).map(|_| GENERATIONS / 2 + r.below(GENERATIONS as usize / 2 - 1) as u32).collect();
+    for gen in 0..GENERATIONS {
+        let was = at.clone();
+        for s in 0..sw * sh {
+            let f = good[s];
+            match was[s] {
+                Some(t) if t.kind == SNAG_AT => {
+                    // A snag stands a few rounds, then falls.
+                    if r.f() < 0.3 {
+                        at[s] = None;
+                    }
+                }
+                Some(t) => {
+                    let old = { let a = (t.age / LIFE).min(1.0); a * a * a };
+                    let die = 0.02 + 0.25 * (1.0 - f) * (1.0 - f) + 0.45 * old;
+                    let (roll, snag) = (r.f(), r.f());
+                    at[s] = if roll < die {
+                        // On dry or poor ground a dead tree stands on.
+                        if snag < vg.snag * (1.0 + 2.0 * (1.0 - f)) && t.age > 2.0 {
+                            Some(Grown { kind: SNAG_AT, age: t.age })
+                        } else {
+                            None
+                        }
+                    } else {
+                        Some(Grown { kind: 0, age: t.age + 1.0 })
+                    };
+                }
+                None => {
+                    if f <= 0.0 {
+                        continue;
+                    }
+                    // Seed from the grown trees round, and a little from
+                    // anywhere (the wind, birds).
+                    let pull = near(&was, s, RING.len(), 2.0) + 0.15;
+                    if r.f() < 1.0 - fall(vg.seed * pull * f) {
+                        at[s] = Some(Grown { kind: 0, age: 0.0 });
+                    }
+                }
+            }
+        }
+        // A storm: a gap a few sites across blown down in the wood, which
+        // the young fill (so a wood has its glades and its young stands).
+        for &t in &storm_at {
+            if t != gen {
+                continue;
+            }
+            let (cx, cy, rad) = (r.below(sw) as i32, r.below(sh) as i32, r.range(1.0, 2.6));
+            for y in (cy - 3).max(0)..(cy + 4).min(sh as i32) {
+                for x in (cx - 3).max(0)..(cx + 4).min(sw as i32) {
+                    let d = (((x - cx) * (x - cx) + (y - cy) * (y - cy)) as f32).sqrt();
+                    if d <= rad {
+                        at[y as usize * sw + x as usize] = None;
+                    }
+                }
+            }
+        }
+    }
+    // Which kind each tree is: the kind the site suits best, by its
+    // stage (pioneers young and in the open, a bush at a wood's rim, the
+    // late kinds old and in a closed wood), and mostly the kind of the
+    // trees beside it (a wood grows in stands of a kind).
+    let mut score = vec![0.0f32; kinds.len()];
+    for s in 0..sw * sh {
+        let Some(t) = at[s] else { continue };
+        if t.kind == SNAG_AT {
+            continue;
+        }
+        let crowd = near(&at, s, 8, 0.0) / 5.2;
+        let young = t.age < 4.0;
+        let (sx, sy) = ((s % sw) as i32, (s / sw) as i32);
+        for (ki, k) in kinds.iter().enumerate() {
+            let rel = fit[s][ki] / fit[s].iter().cloned().fold(1e-6, f32::max);
+            let stage = if k.form == BUSH {
+                0.3 + 2.4 * crowd * (1.0 - crowd) + if young { 0.4 } else { 0.0 }
+            } else if k.pioneer {
+                0.4 + 1.2 * (1.0 - crowd) + if young { 0.6 } else { 0.0 }
+            } else {
+                0.4 + crowd + if t.age > 6.0 { 0.6 } else { 0.0 }
+            };
+            score[ki] = k.weight * rel * rel * stage;
+        }
+        // The neighbours already named (left and above).
+        for (dx, dy) in [(-1, 0), (-1, -1), (0, -1), (1, -1), (-2, 0), (0, -2)] {
+            let (x, y) = (sx + dx, sy + dy);
+            if x < 0 || y < 0 || x as usize >= sw {
+                continue;
+            }
+            if let Some(n) = at[y as usize * sw + x as usize] {
+                if n.kind != SNAG_AT && n.kind < kinds.len() && fit[s][n.kind] > 0.0 {
+                    score[n.kind] *= 1.7;
+                }
+            }
+        }
+        let sum: f32 = score.iter().sum();
+        let pick = r.f() * sum;
+        let mut acc = 0.0;
+        let mut kind = 0;
+        for (ki, &v) in score.iter().enumerate() {
+            acc += v;
+            if pick < acc {
+                kind = ki;
+                break;
+            }
+        }
+        at[s] = Some(Grown { kind, age: t.age });
+    }
+
+    // The wood as it stands: each tree a trunk in its site, on dry open
+    // ground, `TRUNK_GAP` from the last (one walks between any two).
+    let wet = |i: usize| m.ground[i] & G_WET != 0;
+    let mut out: Vec<Tree> = Vec::new();
+    for sy in 0..sh {
+        for sx in 0..sw {
+            let s = sy * sw + sx;
+            let Some(t) = at[s] else { continue };
+            let f = good[s];
+            let (form, pioneer) = if t.kind == SNAG_AT { (SNAG, false) } else { (kinds[t.kind].form, kinds[t.kind].pioneer) };
+            // Size by age and how good the site is: a late kind's old tree
+            // on rich ground is the wood's giant, a pioneer stays small.
+            let grown = 1.0 - fall((t.age + 1.0) / (0.35 * LIFE));
+            let jit = r.range(0.85, 1.15);
+            let mut rad = (g.r.0 * 0.5 + (g.r.1 - g.r.0 * 0.5) * grown * (0.55 + 0.45 * f)) * jit;
+            if !pioneer && t.age > 0.7 * LIFE && f > 0.6 {
+                rad *= 1.15;
+            }
+            let rad = rad
+                * match form {
+                    BUSH => 0.45,
+                    CYPRESS => 0.6,
+                    BIRCH => 0.75,
+                    CAPS => 0.85,
+                    PALM => 0.9,
+                    SNAG => 0.75,
+                    _ => 1.0,
+                };
+            let rad = rad.min(TREE_SITE);
+            // Up to eight tries for its trunk; a willow or a palm takes the
+            // one nearest the water (they lean out over the bank).
+            let mut pick: Option<((f32, f32), f32)> = None;
+            for _ in 0..8 {
+                let (ox, oy) = (r.below(39), r.below(39));
+                let (tx, ty) = ((sx * site) as f32 + 0.5 + 0.5 * ox as f32, (sy * site) as f32 + 0.5 + 0.5 * oy as f32);
+                let (cx, cy) = (tx as usize, ty as usize);
+                if cx < 2 || cy < 2 || cx + 2 >= w || cy + 2 >= h {
+                    continue;
+                }
+                let dry = (cy - 1..=cy + 1).all(|y| {
+                    (cx - 1..=cx + 1).all(|x| {
+                        let q = m.ground[y * w + x];
+                        q & G_ROCK == 0 && !wet(y * w + x) && q != G_BRIDGE && q & 0xF0 != G_BARREN
+                    })
+                });
+                if !dry || barred((tx, ty), rad) {
+                    continue;
+                }
+                if out.iter().rev().take_while(|o| o.y > ty - 2.0 * TREE_SITE).any(|o| dist((o.x, o.y), (tx, ty)) < TRUNK_GAP) {
+                    continue;
+                }
+                let score = if matches!(form, WILLOW | PALM) { land.water[land.block(tx, ty)] } else { 0.0 };
+                if pick.is_none_or(|b| score < b.1) {
+                    pick = Some(((tx, ty), score));
+                }
+                if !matches!(form, WILLOW | PALM) {
+                    break;
+                }
+            }
+            if let Some(((tx, ty), _)) = pick {
+                out.push(Tree { x: tx, y: ty, r: (rad * 4.0).floor() / 4.0, form });
+            }
+        }
+    }
+    out
+}
+
+/// The plants round the wood (see the module's notes).
+fn understory(p: &Planet, m: &mut Map, land: &Land) {
+    if m.plants.is_empty() {
+        return;
+    }
+    let (w, h) = (m.w, m.h);
+    // Each map cell's shade (under a crown, 0-1) and edge (the light
+    // under a wood's rim, 0-1), from the crowns.
+    let mut shade = vec![0.0f32; w * h];
+    let mut edge = vec![0.0f32; w * h];
+    for t in &m.items.trees {
+        if t.form == SNAG {
+            continue;
+        }
+        let reach = 2.0 * t.r;
+        let (x0, x1) = ((t.x - reach).max(0.0) as usize, ((t.x + reach) as usize + 1).min(w));
+        let (y0, y1) = ((t.y - reach).max(0.0) as usize, ((t.y + reach) as usize + 1).min(h));
+        for y in y0..y1 {
+            for x in x0..x1 {
+                let d = dist((x as f32 + 0.5, y as f32 + 0.5), (t.x, t.y)) / t.r;
+                let i = y * w + x;
+                let s = ((1.15 - d) / 0.4).clamp(0.0, 1.0);
+                shade[i] = shade[i].max(s);
+                // Hard against the crown's drawn edge (a crown draws at
+                // 0.7 to 1 of its radius): a belt a cell or two from the
+                // crown, out at 1.35 to 2 radii, read as a ring of beads
+                // round every tree, on its own.
+                let e = 1.0 - ((d - 1.0) / 0.45).abs();
+                edge[i] = edge[i].max(e.clamp(0.0, 1.0));
+            }
+        }
+    }
+    let n = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xEC02_0000) };
+    let barrens = p.biome == Biome::Barrens;
+    let caves = p.biome == Biome::Caves;
+    for y in 0..h {
+        for x in 0..w {
+            let i = y * w + x;
+            let b = m.plants[i];
+            let g = m.ground[i];
+            if g & (G_ROCK | G_WET) != 0 || g == G_BRIDGE {
+                continue;
+            }
+            let (kind, d) = unpack(b);
+            if b != 0 && kind == crate::mould::plants::REEDS {
+                continue;
+            }
+            let k = land.block(x as f32, y as f32);
+            let wet = land.wet[k];
+            let (fx, fy) = (x as f32, y as f32);
+            let patch = n.fbm(fx, fy, 14.0);
+            let sh = shade[i];
+            let ed = edge[i] * (1.0 - sh);
+            if barrens {
+                // Grass in each tree's shade, on the hardpan too (an
+                // island of the savanna's): where nothing else grows.
+                if sh > 0.2 && g & 0xF0 != G_BARREN {
+                    let dd = (0.25 + 0.55 * sh) * (0.6 + 0.6 * patch);
+                    if dd > d {
+                        m.plants[i] = pack(MEADOW, dd.min(1.0));
+                    }
+                }
+                continue;
+            }
+            if b == 0 && !(ed > 0.3 && g & 0xF0 != G_BARREN && !caves) {
+                continue;
+            }
+            // The meadow by its moisture: lush in the hollows and by the
+            // water, thin on the crests; scrub on the driest ground.
+            let mut kind = kind;
+            let mut d = if b == 0 { 0.0 } else { d };
+            if kind == MEADOW && b != 0 {
+                d *= 0.75 + 0.5 * wet;
+                if wet < 0.22 && patch > 0.5 {
+                    kind = SCRUB;
+                    d = d.max(0.35);
+                }
+            }
+            // Deep shade: the grass thin, ferns (brush) in the damp.
+            if sh > 0.0 && kind != JUNGLE {
+                d *= 1.0 - 0.6 * sh;
+                if wet > 0.4 && patch > 0.55 && sh > 0.5 && !caves {
+                    kind = JUNGLE;
+                    d = d.max(0.3 + 0.3 * sh);
+                }
+            }
+            // The wood's rim: a belt of brush where the light gets in, in
+            // patches (a ring of it read as drawn).
+            if ed > 0.3 && !caves {
+                let bush = ed * (0.3 + 1.4 * (patch - 0.25).max(0.0)) * (0.5 + 0.8 * wet);
+                if bush > 0.5 {
+                    kind = JUNGLE;
+                    d = d.max((0.35 + 0.5 * bush).min(0.9));
+                }
+            }
+            m.plants[i] = if d < 0.02 { 0 } else { pack(kind, d.min(1.0)) };
+        }
+    }
+}
