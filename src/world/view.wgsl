@@ -1585,7 +1585,14 @@ fn flowers_at(x: f32, y: f32, grass: f32, open: f32) -> vec4<f32> {
     let want = drift * smoothstep(0.1, 0.45, grass) * open * select(1.0, 0.35, P.flora == 1u);
     if (want <= 0.01) { return vec4<f32>(0.0); }
     let kind = u32(clamp(floor(vnoise(p * 0.021 + 91.0) * 5.0 - 0.5), 0.0, 3.0));
-    let col = flower_rgb(P.flora, kind);
+    var col = flower_rgb(P.flora, kind);
+    // On dry grass (straw, from team A's grass by moisture) white and
+    // yellow heads vanish, so dry meadow and valley grow poppy red and
+    // cornflower blue instead, as dry field edges do.
+    if ((P.flora == 0u || P.flora == 3u) && kind <= 1u) {
+        let dry = 1.0 - smoothstep(0.3, 0.5, plant_moist(i32(x), i32(y)));
+        col = mix(col, select(vec3<f32>(170.0, 58.0, 46.0), vec3<f32>(84.0, 104.0, 176.0), kind == 1u), dry);
+    }
     // Clumps of heads on a jittered grid 0.9 cells apart, each 0.22-0.38
     // cells across and never under about 0.7 of a pixel, so a drift reads
     // as specks of colour at zoom 6 (a wash of its mean colour read as
