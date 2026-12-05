@@ -206,6 +206,9 @@ struct V {
 // The water's ripples (`View::set_waders`, 12-04): two halves of a wave
 // height a world cell, then the soldiers in water (x, y, radius, _).
 @group(0) @binding(29) var<storage, read_write> ripple_words: array<f32>;
+// The trees at each drawn pixel, five words a pixel (`trees` writes them,
+// `base` reads them; `tree_cached`).
+@group(0) @binding(30) var<storage, read_write> tcache: array<u32>;
 
 fn unpack(c: u32) -> vec3<f32> {
     return vec3<f32>(f32(c & 255u), f32((c >> 8u) & 255u), f32((c >> 16u) & 255u));
@@ -1523,6 +1526,49 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
         (*o).rgb += col * k2; (*o).glow += glow * k2;
         (*o).cover += k2;
     }
+}
+// The trees at each pixel `base` shades, in a pass of their own (12-05,
+// the 1070 at 4K: with `tree_one` compiled into `base` and never run, the
+// valley at zoom 6 took 2.1 ms more than with no trees, the registers it
+// holds slowing every pixel). Under the slime too: `base` weights the
+// ground's part by how much ground shows, as it did when it asked
+// `tree_px` for only the crowns there.
+@compute @workgroup_size(16, 16)
+fn trees(@builtin(global_invocation_id) gid: vec3<u32>) {
+    let x = gid.x;
+    let y = gid.y;
+    if (x >= P.sw || y >= P.sh) { return; }
+    let b = (y * P.stride + x) * 5u;
+    if (in_minimap(x, y) || P.plant_at == 0u || P.shade != 1u || P.look_zoom < 1.0) { tcache[b] = 0u; tcache[b + 1u] = 0u; return; }
+    tree_ground = true;
+    tree_slime = true;
+    let tp = tree_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
+    tcache[b] = pack2x16float(vec2<f32>(tp.cover, tp.sh));
+    tcache[b + 1u] = pack2x16float(vec2<f32>(tp.ao, tp.fl));
+    if (tp.cover > 0.0) {
+        tcache[b + 2u] = pack2x16float(tp.rgb.xy);
+        tcache[b + 3u] = pack2x16float(vec2<f32>(tp.rgb.z, tp.glow.x));
+        tcache[b + 4u] = pack2x16float(tp.glow.yz);
+    }
+}
+// The pixel `base` is shading, for `tree_cached` (none outside `base`).
+var<private> tree_i: u32 = 0xFFFFFFFFu;
+fn tree_cached() -> TreePx {
+    var o: TreePx;
+    o.cover = 0.0; o.rgb = vec3<f32>(0.0); o.sh = 0.0; o.ao = 0.0; o.glow = vec3<f32>(0.0); o.top = -1.0; o.key = -1e9; o.fl = 0.0;
+    if (tree_i == 0xFFFFFFFFu) { return o; }
+    let b = tree_i * 5u;
+    let w0 = unpack2x16float(tcache[b]);
+    let w1 = unpack2x16float(tcache[b + 1u]);
+    o.cover = w0.x; o.sh = w0.y; o.ao = w1.x; o.fl = w1.y;
+    if (o.cover > 0.0) {
+        let w2 = unpack2x16float(tcache[b + 2u]);
+        let w3 = unpack2x16float(tcache[b + 3u]);
+        let w4 = unpack2x16float(tcache[b + 4u]);
+        o.rgb = vec3<f32>(w2, w3.x);
+        o.glow = vec3<f32>(w3.y, w4);
+    }
+    return o;
 }
 // The trees at world point (x, y), cells: the 5 x 5 tree sites round it,
 // two more toward the sun, whose trees' shadows reach here, each a word.
@@ -6126,11 +6172,8 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     // Read under the slime too (until 12-04 pm only where ground showed,
     // `gv`), for the crowns laid over it at the end.
     if (P.plant_at != 0u) {
-        tree_ground = gv > 0.001;
-        tree_slime = gv < 0.999;
-        let tp = tree_px(x, y);
-        tree_ground = true;
-        tree_slime = false;
+        // Worked out by the `trees` pass before this one (12-05).
+        let tp = tree_cached();
         crown_sh = tp.sh;
         crown = vec4<f32>(tp.rgb, tp.cover);
         crown_glow = tp.glow;
@@ -8228,6 +8271,7 @@ fn base(@builtin(global_invocation_id) gid: vec3<u32>) {
                 under_lump = 0.0;
                 if ((n & 1023u) != 0u) { let mu = mat_at(fx, fy); under_body = mu.body; under_lump = mu.lump; }
             } else {
+                tree_i = y * P.stride + x;
                 c = shaded(fx, fy, 0.75 / f32(P.fine));
                 c = terrain_over(c, fx, fy);
                 if (ta.near) { c = door_over(c, fx, fy, true); }
