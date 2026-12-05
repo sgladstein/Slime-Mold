@@ -526,14 +526,26 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
     // Toward the light in the grid's own units (y squashed by `stretch`).
     let toward = normalize(vec2<f32>(l.x, l.y / fm.stretch));
     var top = -1.0;
+    // The seen crown's normal, how far inside its edge this point lies and
+    // its radius and middle (grid units), and the most shade any other
+    // crown casts here (team C, below).
+    var topn = vec3<f32>(0.0, 0.0, 1.0);
+    var topin = 0.0;
+    var topr = 1.0;
+    var topc = vec2<f32>(0.0);
+    var shv: array<f32, 9>;
+    var shc: array<vec2<f32>, 9>;
+    var nsh = 0u;
     for (var j = -1; j <= 1; j++) {
         for (var i = -1; i <= 1; i++) {
             let c = qi + vec2<f32>(f32(i), f32(j));
             let h1 = hash2(c + seed);
             let h2 = hash2(c + seed + 17.3);
             let h3 = hash2(c + seed + 41.9);
-            let ctr = c + 0.15 + 0.7 * vec2<f32>(h1, h2);
-            var r = rr * (0.6 + 0.4 * h3);
+            // Jittered over 0.8 of the cell (0.7 before; team C: the jungle
+            // floor's crowns stood in visible rows).
+            let ctr = c + 0.1 + 0.8 * vec2<f32>(h1, h2);
+            var r = rr * select(0.6 + 0.4 * h3, 0.4 + 0.8 * h3 * h3, fm.shape == 5u);
             // A crown too far to touch this point, or to shade it, is
             // passed over before its clump's noise and moisture reads
             // (frame cost pass, 11-21: those were most of a clumped kind's
@@ -576,7 +588,11 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
                 reach = r * 2.4;
             }
             if (fm.fall > 0.0) {
-                o.sh = max(o.sh, clamp((0.85 * r - length(srel)) / (aa + 0.3 * r) + 0.5, 0.0, 1.0));
+                let shj = clamp((0.85 * r - length(srel)) / (aa + 0.3 * r) + 0.5, 0.0, 1.0);
+                o.sh = max(o.sh, shj);
+                // Whose shade: another crown's falls on this one's flank
+                // (sorted out once the seen crown is known, below).
+                if (shj > 0.0 && nsh < 9u) { shv[nsh] = shj; shc[nsh] = ctr; nsh++; }
             }
             let dd = length(rel);
             if (dd > reach + aa) { continue; }
@@ -587,12 +603,20 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
                 let ang = atan2(rel.y, rel.x);
                 let w = pow(0.5 + 0.5 * sin((9.0 + floor(4.0 * h2)) * ang + 6.2831853 * h1), 3.0);
                 re = r * (1.0 - 0.5 * fm.lobe + 1.5 * fm.lobe * w);
+            } else if (fm.shape == 5u) {
+                // A bush's outline: lumpy, by a noise round its rim, not a
+                // star of even lobes (team A, 12-04).
+                re = r * (0.78 + 0.44 * vnoise(rel / max(r, 1e-4) * 1.6 + vec2<f32>(h1, h2) * 40.0));
             } else if (fm.lobe > 0.0) {
                 // sin(n theta + phi) without the angle: (cos theta, sin theta)
                 // to the n-th power as a complex number (`lobe_wave`); atan2 and
                 // sin cost the 1070 0.03 ms at zoom 6 and 24 (performance
                 // thread, 11-15), and the pixels match to 1/255.
-                re = r * (1.0 + fm.lobe * lobe_wave(rel / max(dd, 1e-20), 5u + u32(floor(4.0 * h2)), 6.2831853 * h1));
+                // Two sets of lobes, of different counts and phase (team C:
+                // one set of five to eight even lobes on every crown read as
+                // a stamped star across the jungle floor).
+                let uu = rel / max(dd, 1e-20);
+                re = r * (1.0 + fm.lobe * (0.65 * lobe_wave(uu, 5u + u32(floor(4.0 * h2)), 6.2831853 * h1) + 0.45 * lobe_wave(uu, 5u + u32(floor(4.0 * h3)), 6.2831853 * h2 + 1.7)));
             }
             var a = clamp((re - dd) / aa + 0.5, 0.0, 1.0);
             if (fm.shape == 4u) { a = min(a, clamp((dd - 0.5 * re) / aa + 0.5, 0.0, 1.0)); }
@@ -604,14 +628,57 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
             // The highest dome over this point is the crown seen.
             if (dome > top) {
                 top = dome;
-                let n = normalize(vec3<f32>(rel / max(r, 1e-4), max(dome, 0.05)));
+                var n = normalize(vec3<f32>(rel / max(r, 1e-4), max(dome, 0.05)));
+                if (fm.shape == 5u) {
+                    // A leafy bush (team A's ecosystem, 12-04: a wood's
+                    // mantle): its dome broken into leaf clumps by a fine
+                    // noise's slope, as a tree's crown is, so a thicket
+                    // reads as foliage and not as smooth beads.
+                    let lq = vec2<f32>(x, y) * 1.8 + seed;
+                    let e = 0.3;
+                    let gx = vnoise(lq + vec2<f32>(e, 0.0)) - vnoise(lq - vec2<f32>(e, 0.0));
+                    let gy = vnoise(lq + vec2<f32>(0.0, e)) - vnoise(lq - vec2<f32>(0.0, e));
+                    n = normalize(n + vec3<f32>(-gx, -gy, 0.0) * 1.8 * smoothstep(3.0, 8.0, P.zoom));
+                }
                 o.lit = (1.0 + fm.relief * (dot(n, l) - l.z)) * (1.0 - 0.35 * fm.relief * (1.0 - dome));
                 // A cap's dark eye (fungi, lichen rosettes).
                 if (fm.shape == 3u) { o.lit *= 0.55 + 0.45 * smoothstep(0.12, 0.42, u); }
                 o.tone = h3;
                 o.dome = dome;
                 o.at = vec2<f32>(ctr.x * s, ctr.y * s * fm.stretch);
+                topn = n; topin = re - dd; topr = r; topc = ctr;
             }
+        }
+    }
+    // **Team C's leafy crowns** (2026-12-04): a canopy kind's crown up close
+    // (the jungle's floor, a fen's or a highland's thicket) as leaf clusters
+    // (`leaf_cells`), each a little dome lit by the sun, holes into the shade
+    // between them, its edge ragged by the clusters, and the shade its
+    // neighbours cast on its flank. Before, each crown was one smooth
+    // lobed dome, all alike: a stamped carpet of green stars.
+    if (fm.shape == 0u && fm.relief >= 0.5 && o.a > 0.0 && top >= 0.0) {
+        let lsz = 0.3 * topr;
+        let zf = smoothstep(4.0, 8.0, lsz * s * P.zoom);
+        if (zf > 0.0) {
+            let lc = leaf_cells(q / lsz, seed * 1.3 + o.tone * 17.0);
+            let rc = 0.5 + 0.4 * lc.w;
+            let u1 = min(length(lc.xy) / rc, 1.0);
+            let hcl = sqrt(1.0 - u1 * u1);
+            let n2 = normalize(topn + vec3<f32>(lc.xy / rc * 0.8, 0.0) * zf);
+            o.lit = (1.0 + 1.25 * fm.relief * (dot(n2, l) - l.z)) * (1.0 - 0.35 * fm.relief * (1.0 - o.dome));
+            o.lit *= 1.0 - 0.5 * zf * (1.0 - smoothstep(0.0, 0.45, hcl));
+            o.lit *= 0.94 + 0.12 * lc.w;
+            // The edge in clusters: past the last whole one, ground.
+            o.a *= 1.0 - zf * (1.0 - smoothstep(0.15 * lsz, 1.1 * lsz, topin)) * (1.0 - smoothstep(0.1, 0.55, hcl));
+        }
+        // The taller neighbours' shade on this crown's lower flank.
+        if (fm.fall > 0.0) {
+            var other = 0.0;
+            for (var k = 0u; k < nsh; k++) {
+                let dc = shc[k] - topc;
+                if (dot(dc, dc) > 1e-6) { other = max(other, shv[k]); }
+            }
+            o.lit *= 1.0 - 0.45 * other * (1.0 - 0.6 * o.dome);
         }
     }
     return o;
@@ -638,6 +705,9 @@ struct TreePx {
     cover: f32, rgb: vec3<f32>, sh: f32, ao: f32, glow: vec3<f32>,
     // The seen surface's height (cells) and the seen tree's sort key.
     top: f32, key: f32,
+    // How deep in a wood's floor this point lies (team C, 12-05: the
+    // ground under and round the crowns, 0 open to 1 at a trunk).
+    fl: f32,
 }
 // A wilting crown (slime thick on its trunk): the slime's depth at the
 // trunk (`film_th`) from which it starts and is full, how much of the
@@ -650,6 +720,13 @@ const TREE_SHADE: f32 = 0.5;
 const TREE_TRUNK_SHADE: f32 = 0.55;
 // The dark ring at a tree's foot.
 const TREE_AO: f32 = 0.45;
+// Trees turning (team A, 12-05): how far a turning crown goes, and its
+// yellow-olive and rust (times its own green's value). Gold and copper
+// were tried first: team C's review found them too close to the slime's
+// amber and to fire, where a player must find slime at a glance.
+const TREE_TURN: f32 = 0.65;
+const TREE_GOLD: vec3<f32> = vec3<f32>(1.08, 1.0, 0.46);
+const TREE_COPPER: vec3<f32> = vec3<f32>(1.0, 0.68, 0.44);
 // Whether `tree_px` is wanted for the ground (shadows, the dark at a
 // tree's foot) as well as the crowns: not under the slime, nor for a
 // soldier's canopy (`canopy_on`).
@@ -659,6 +736,9 @@ var<private> tree_ground: bool = true;
 // goo with no shadow, a sticker): only the leaf clumps' shadow, without
 // the land's slope or the dark at the foot, to keep the cost down.
 var<private> tree_slime: bool = false;
+// How far inside its edge the crown being laid lies, in its leaf
+// clusters (team C, crown shyness below).
+var<private> tree_rim: f32 = 9.0;
 fn tree_site() -> u32 { if (P.plant_at < 64u) { return 0u; } return news[P.plant_at - 64u + 32u]; }
 // The trunk's colour, a burnt tree's char and a living crown's colours
 // (shade, lit) by form.
@@ -685,6 +765,29 @@ fn cap_spots(q: vec2<f32>, g: f32, v: f32) -> f32 {
         }
     }
     return m;
+}
+// **Leaf clusters** (team C's crowns, 2026-12-04): seen from above, a
+// real crown is a cauliflower of small leaf masses, each lit on its sun
+// side with a dark gap round it (aerial photos; the pre-rendered trees of
+// top-down games such as Factorio). A jittered cell grid, one cluster a
+// unit: the vector from the nearest cluster's middle (its dome's slope),
+// the gap to the second nearest (0 on a seam) and the cluster's own hash.
+// Before, a value noise's slope tipped the normal: a fine even grain that
+// read as felt or a shiny ball, not leaves.
+fn leaf_cells(p: vec2<f32>, seed: f32) -> vec4<f32> {
+    let i = floor(p);
+    var d1 = 9.0; var d2 = 9.0;
+    var v1 = vec2<f32>(0.0); var h1 = 0.0;
+    for (var jj = -1; jj <= 1; jj++) {
+        for (var ii = -1; ii <= 1; ii++) {
+            let c = i + vec2<f32>(f32(ii), f32(jj));
+            let h = hash2(c + seed);
+            let rp = p - (c + 0.1 + 0.8 * vec2<f32>(h, hash2(c + seed + 5.3)));
+            let dd = dot(rp, rp);
+            if (dd < d1) { d2 = d1; d1 = dd; v1 = rp; h1 = h; } else if (dd < d2) { d2 = dd; }
+        }
+    }
+    return vec4<f32>(v1, sqrt(d2) - sqrt(d1), h1);
 }
 fn tree_cols(form: u32) -> array<vec3<f32>, 2> {
     // The biomes' other kinds (12-04 pm). A birch pale and yellow-green, a
@@ -989,6 +1092,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
             let rr = r * (0.7 + 0.3 * leaf);
             let soft = aa + 0.1 * r;
             var m = 0.0;
+            var sin_ = 0.0;
             if (form == 9u) {
                 for (var k = 0u; k < n; k++) {
                     m = max(m, clamp(tree_frond(q, tr + lean, rr, k, n, v).x / soft + 0.5, 0.0, 1.0));
@@ -998,6 +1102,18 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     let cl = tree_clump(k, n, tr + lean, rr, lay.y, lay.z, v);
                     let cr = select(cl.z * 1.05, rr * 0.92, n == 0u);
                     m = max(m, clamp((cr - length(q - cl.xy)) / soft + 0.5, 0.0, 1.0));
+                    sin_ = max(sin_, cr - length(q - cl.xy));
+                }
+                // Team C: the shadow's edge broken by the same leaf
+                // clusters as the crown's (round shadow discs read as
+                // cut paper), and sun flecks through it near its edge.
+                let lsz = 0.07 * r + 0.35;
+                let zf = smoothstep(3.0, 7.0, P.zoom * lsz);
+                if (zf > 0.0 && m > 0.0) {
+                    let lc = leaf_cells(q / lsz, v * 37.0 + f32(form));
+                    let u1 = min(length(lc.xy) / (0.5 + 0.4 * lc.w), 1.0);
+                    let edge = 1.0 - smoothstep(0.1 * lsz, 1.6 * lsz, sin_);
+                    m *= 1.0 - zf * edge * (1.0 - smoothstep(0.0, 0.6, sqrt(1.0 - u1 * u1)));
                 }
             }
             sh = TREE_SHADE * m * (0.4 + 0.6 * leaf);
@@ -1023,6 +1139,9 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     if (!tree_ground) {
     } else if (!stump) {
         (*o).ao = max((*o).ao, TREE_AO * (0.3 + 0.7 * leaf) * (1.0 - smoothstep(0.25 * r, 1.15 * r, dt)));
+        // Its floor reaches past its crown (fallen leaves, the shade).
+        // Summed, so a wood's floor is deep and a lone tree's slight.
+        if (form != 5u && form != 6u && form != 12u) { (*o).fl += leaf * (1.0 - smoothstep(0.4 * r, 1.9 * r, dt)); }
     } else {
         // A stump's ash.
         (*o).ao = max((*o).ao, 0.5 * (1.0 - smoothstep(0.1 * r, 0.75 * r, dt)));
@@ -1081,18 +1200,24 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                         let dir = fr.zw;
                         let side = sign(dot(p - c, vec2<f32>(-dir.y, dir.x)));
                         let zz = hc + 0.3 * r * (1.0 - t * t) + 0.02 * r * f32(k % 3u);
-                        let nn = normalize(vec3<f32>(dir * (0.2 + 1.1 * t) + vec2<f32>(-dir.y, dir.x) * side * 0.55, 1.0));
+                        let nn = normalize(vec3<f32>(dir * (0.2 + 1.1 * t) + vec2<f32>(-dir.y, dir.x) * side * 0.95, 1.0));
                         ba = max(ba, ka);
                         if (zz > zmax) { z2 = zmax; zmax = zz; wsum = ka; nsum = nn * ka; topk = k; topu = t; } else { z2 = max(z2, zz); }
                     }
                 }
                 let nc = select(n, 0u, form == 9u);
+                // Every clump (middle, radius, base height), for the
+                // shade the higher ones cast on the rest (below).
+                var cls: array<vec4<f32>, 17>;
+                // How far inside the crown's edge this point lies (cells).
+                var inside = 0.0;
                 for (var k = 0u; k <= nc; k++) {
                     if (form == 9u) { break; }
                     let cl = tree_clump(k, n, c, rr, spread, sub, v);
                     var cc = cl.xy; var cr = cl.z; var cz = select(hc + 0.22 * r, hc, k > 0u);
                     if (form == 1u) { cr = rr * 0.92; cz = hc - 0.3 * r; }
                     if (form == 6u) { cr = rr; cz = hc; }
+                    cls[k] = vec4<f32>(cc, cr, cz);
                     let q = p - cc;
                     let qd = length(q);
                     // Past its widest edge: none of it here (and no noise
@@ -1110,6 +1235,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     }
                     let ka = clamp((er - qd) / aa + 0.5, 0.0, 1.0);
                     if (ka <= 0.0) { continue; }
+                    inside = max(inside, er - qd);
                     let u = min(qd / er, 1.0);
                     var zz: f32;
                     var nn: vec3<f32>;
@@ -1119,6 +1245,14 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                         let tier = fract(u * 3.4 + 0.2 * v);
                         zz = cz + 1.0 * r * (1.0 - u) - 0.12 * r * tier;
                         nn = normalize(vec3<f32>(q / max(qd, 1e-4) * (0.7 + 1.2 * smoothstep(0.35, 1.0, tier)), 1.0));
+                        // Team C (team A's review, 12-04: firs were left as
+                        // today's dark stars): each bough a ridge, so one
+                        // flank faces the sun and the other is in shade,
+                        // the same star as its outline (`er` above).
+                        let ang = atan2(q.y, q.x);
+                        let ph = (9.0 + floor(3.0 * v)) * ang + v * 20.0 + 1.3 * floor(u * 3.4);
+                        let tang = vec2<f32>(-q.y, q.x) / max(qd, 1e-4);
+                        nn = normalize(nn + vec3<f32>(tang * cos(ph) * 0.75 * smoothstep(0.1, 0.4, u), 0.0));
                     } else {
                         let dome = sqrt(max(1.0 - u * u, 0.0));
                         zz = cz + flat * cr * dome;
@@ -1143,39 +1277,150 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                 if (ba > 0.0) {
                     hit = true; a = ba; z = zmax;
                     nrm = normalize(nsum / max(wsum, 1e-4));
-                    // Leaves in clumps: the normal tipped by a fine noise's
-                    // slope (needles finer on a fir), lit tops paler.
-                    let lf = select(3.2, 5.5, form == 1u) / max(1.0, 0.4 + 0.12 * r);
-                    let e = 0.35;
-                    let q0 = p * lf + v * 23.0;
-                    let gx = vnoise(q0 + vec2<f32>(e, 0.0)) - vnoise(q0 - vec2<f32>(e, 0.0));
-                    let gy = vnoise(q0 + vec2<f32>(0.0, e)) - vnoise(q0 - vec2<f32>(0.0, e));
-                    // A cap smooth, not leafy.
-                    let zfade = smoothstep(2.0, 6.0, P.zoom * r * 0.3) * select(1.0, 0.2, form == 6u || form == 12u);
-                    nrm = normalize(nrm + vec3<f32>(-gx, -gy, 0.0) * 1.1 * zfade);
-                    let lit = max(dot(nrm, l), 0.0);
+                    // Team C (2026-12-04, "most realistic trees"): lit as
+                    // an aerial photo lights a crown. Before, each clump
+                    // was its own evenly lit ball under a fine noise, so a
+                    // crown read as a bunch of broccoli balls.
+                    // 1. The whole crown is one body too: its own dome's
+                    // slope joins each clump's, so a crown has a sun side
+                    // and a shade side as a tree does, with its clumps as
+                    // lumps on it.
+                    let cw = rr * (0.45 + 0.65 * spread);
+                    let cu = min(length(p - c) / max(cw, 1e-3), 1.0);
+                    let nb = normalize(vec3<f32>((p - c) / max(cw, 1e-3) * 0.85, sqrt(max(1.0 - cu * cu, 0.0)) + 0.12));
+                    let whole = select(0.55, 0.2, form == 1u || form == 9u || form == 6u || form == 12u);
+                    nrm = normalize(nrm * (1.0 - whole) + nb * whole);
+                    // 2. Leaf clusters (`leaf_cells`): each a small dome
+                    // with a dark seam round it, a size by the tree (a
+                    // fir's needles finer), shown once a cluster is some 4
+                    // pixels across. A cap smooth.
+                    // Each tree its own leaf size (team A's review: one size
+                    // evenly packed read as bubble wrap).
+                    // Capped at 1.1 cells (team B's review: a giant's clusters, 1.75
+                    // cells, read as hammered metal).
+                    let lsz = min(select(0.07 * r + 0.35, 0.045 * r + 0.25, form == 1u || form == 11u), 1.1) * (0.8 + 0.45 * hash2(vec2<f32>(v * 19.0, 4.0)));
+                    // Shown from some 5 pixels a cluster (from 3 they
+                    // speckled on the lit side at zoom 6).
+                    let zfade = smoothstep(5.0, 10.0, P.zoom * lsz) * select(1.0, 0.15, form == 6u || form == 12u) * select(1.0, 0.0, form == 9u);
+                    var seam = 0.0;
+                    var ltone = 0.5;
+                    // Two scales (team A's review): lumps of a branch's
+                    // leaves some three clusters across, the clusters on
+                    // them; each a dome, holes where none reaches, deeper
+                    // between the lumps.
+                    let bsz = 3.2 * lsz;
+                    let bfade = smoothstep(4.0, 9.0, P.zoom * bsz) * select(1.0, 0.0, form == 9u || form == 6u || form == 12u || form == 1u);
+                    if (bfade > 0.0) {
+                        let lb = leaf_cells(p / bsz, v * 71.0 + 3.0);
+                        let rb = 0.6 + 0.35 * lb.w;
+                        let ub = min(length(lb.xy) / rb, 1.0);
+                        let hb = sqrt(1.0 - ub * ub);
+                        nrm = normalize(nrm + vec3<f32>(lb.xy / rb, 0.0) * 0.6 * bfade * smoothstep(1.0, 0.6, ub));
+                        seam = (1.0 - smoothstep(0.0, 0.5, hb)) * 0.7 * bfade;
+                        ltone = lb.w;
+                    }
+                    tree_rim = select(inside / max(lsz, 1e-3), 9.0, form == 9u);
+                    if (zfade > 0.0) {
+                        let lc = leaf_cells(p / lsz, v * 37.0 + f32(form));
+                        let rc = 0.5 + 0.4 * lc.w;
+                        let u1 = min(length(lc.xy) / rc, 1.0);
+                        let h1 = sqrt(1.0 - u1 * u1);
+                        // Its slope eased to nothing at its rim (team B: the
+                        // cells' slope jumping at each seam read as facets),
+                        // with a fine grain of leaves on it.
+                        let soft1 = smoothstep(1.0, 0.55, u1);
+                        let gq = p / (0.3 * lsz) + v * 41.0;
+                        let fg = vec2<f32>(vnoise(gq + vec2<f32>(0.3, 0.0)) - vnoise(gq - vec2<f32>(0.3, 0.0)), vnoise(gq + vec2<f32>(0.0, 0.3)) - vnoise(gq - vec2<f32>(0.0, 0.3)));
+                        nrm = normalize(nrm + vec3<f32>(lc.xy / rc * 0.6 * soft1 - fg * 0.85, 0.0) * zfade);
+                        seam = max(seam, (1.0 - smoothstep(0.0, 0.45, h1)) * 0.45 * zfade);
+                        ltone = mix(ltone, lc.w, 0.4);
+                        // The crown's edge in whole clusters: past the
+                        // last, the ground (a clump's round rim read as a
+                        // ball's).
+                        a *= 1.0 - zfade * (1.0 - smoothstep(0.15 * lsz, 1.1 * lsz, inside)) * (1.0 - smoothstep(0.1, 0.55, h1));
+                    }
+                    // Far off, the same clusters as a fine grain (as before).
+                    if (zfade < 1.0) {
+                        let lf = select(3.2, 5.5, form == 1u) / max(1.0, 0.4 + 0.12 * r);
+                        let e = 0.35;
+                        let q0 = p * lf + v * 23.0;
+                        let gx = vnoise(q0 + vec2<f32>(e, 0.0)) - vnoise(q0 - vec2<f32>(e, 0.0));
+                        let gy = vnoise(q0 + vec2<f32>(0.0, e)) - vnoise(q0 - vec2<f32>(0.0, e));
+                        let zf0 = smoothstep(2.0, 6.0, P.zoom * r * 0.3) * select(1.0, 0.2, form == 6u || form == 12u);
+                        nrm = normalize(nrm + vec3<f32>(-gx, -gy, 0.0) * 1.1 * zf0 * (1.0 - zfade));
+                    }
+                    // 3. The clumps nearer the sun shade the rest: a ray
+                    // from this point up the sun past each other clump
+                    // (its dome as an ellipsoid), softened at the edge.
+                    // The crown's far side and its lower clumps go into
+                    // the crown's own shade; no shadow of another tree
+                    // lies on a crown (the owner 12-04 17:29Z).
+                    var sun = 1.0;
+                    // Only where a clump is some 15 pixels across or more:
+                    // below, it can't be told from the whole crown's shade.
+                    let sgate = smoothstep(10.0, 18.0, P.zoom * r * 0.3);
+                    if (nc >= 2u && form != 1u && sgate > 0.0) {
+                        for (var k2 = 0u; k2 <= nc; k2++) {
+                            if (k2 == topk) { continue; }
+                            let cq = cls[k2];
+                            let fz = max(flat, 0.3);
+                            let q3 = vec3<f32>((p - cq.xy) / cq.z, (z - cq.w) / (fz * cq.z));
+                            let d3 = normalize(vec3<f32>(l.xy, l.z / fz));
+                            let bq = dot(q3, d3);
+                            if (bq >= 0.0) { continue; }
+                            let m2 = dot(q3, q3) - bq * bq;
+                            sun *= 1.0 - 0.8 * sgate * (1.0 - smoothstep(0.45, 1.0, m2));
+                        }
+                    }
+                    let lit = max(dot(nrm, l), 0.0) * sun;
                     // The crown's lower rim and the gaps between clumps get
                     // less sky.
                     let sky = smoothstep(hc - 0.35 * r, hc + 0.6 * r, z);
-                    let k = clamp(0.1 + 1.0 * lit * (0.55 + 0.45 * sky), 0.0, 1.0);
-                    // Each tree its own tone.
-                    let tone = 0.88 + 0.24 * hash2(vec2<f32>(v * 5.0, 3.0));
-                    // Matte (12-04 pm): the folds darker, and no paler
-                    // highlight on the sunlit tips (it read as shiny; was
-                    // `mix(col, cols[1] * (1.25, 1.2, 1.05), 0.6 * smoothstep(0.8,
-                    // 0.97, lit) * sky)`). Each tree its own green, from
-                    // yellowish to bluish, by its trunk's place.
-                    // Each clump its own shade a little, and the crevice
-                    // where two clumps meet darker (polish, 12-04 pm: the
-                    // airy crown's clumps had run into one flat green).
+                    let k = clamp(0.06 + 1.05 * lit * (0.6 + 0.4 * sky), 0.0, 1.0);
+                    // Each tree its own tone: more spread in value than in
+                    // hue, as a wood seen from the air.
+                    let tone = 0.82 + 0.36 * hash2(vec2<f32>(v * 5.0, 3.0));
+                    // Matte (12-04 pm): no paler highlight on the sunlit
+                    // tips (it read as shiny). Each clump its own shade a
+                    // little, the crevice where two clumps meet darker.
                     let ctone = 0.9 + 0.2 * hash2(vec2<f32>(f32(topk) * 1.7 + v * 13.0, 9.0));
                     let crev = select(0.0, 1.0 - smoothstep(0.0, 0.16 * r, zmax - z2), z2 > 0.0);
-                    col = mix(cols[0], cols[1], k) * (0.5 + 0.5 * sky) * tone * ctone * (1.0 - 0.3 * crev);
+                    // 4. Two lights: the sun warm, the sky's fill cool,
+                    // so the shade is blue-green, never a darker copy of
+                    // the lit green, and the sunlit leaves a touch yellow.
+                    let shade = cols[0] * vec3<f32>(0.86, 1.0, 1.16);
+                    let litc = cols[1] * vec3<f32>(1.0, 1.01, 0.97) * 1.04;
+                    col = mix(shade, litc, k) * (0.5 + 0.5 * sky) * tone * ctone * (0.92 + 0.16 * ltone) * (1.0 - 0.3 * crev) * (1.0 - 0.45 * seam);
+                    // 5. Light through the leaves: the thin rims of the
+                    // clusters on the side away from the sun glow a
+                    // little yellow-green where the sun reaches them.
+                    let back = max(dot(normalize(nrm.xy + vec2<f32>(1e-4)), away), 0.0) * (1.0 - nrm.z) * sun * select(1.0, 0.0, form == 9u);
+                    col += cols[1] * vec3<f32>(0.2, 0.24, 0.1) * back * (1.0 - seam) * select(select(1.0, 0.2, form == 1u || form == 11u), 0.0, form == 6u || form == 12u);
                     // The green, from yellowish to bluish: mostly the
                     // grove's (a slow noise of the place: a wood's trees of
                     // a kind share a cast), a little the tree's own.
                     let tint = clamp(0.65 * vnoise(tr * 0.022 + 7.0) + 0.35 * hash2(vec2<f32>(v * 7.0 + tr.x, 5.0 + tr.y)), 0.0, 1.0);
                     col *= mix(vec3<f32>(1.0), mix(vec3<f32>(1.14, 1.06, 0.78), vec3<f32>(0.84, 0.98, 1.14), tint), 0.7);
+                    // Trees turning (team A, 12-05): broadleaf, birch and
+                    // willow on dry ground (the plants' moisture at the
+                    // trunk) turn gold or copper in patches of a grove,
+                    // a few on damp ground too, so a wood is not one green.
+                    if (form == 0u || form == 8u || form == 2u) {
+                        let tmo = clamp(plant_moist(i32(floor(tr.x)), i32(floor(tr.y))), 0.0, 1.0);
+                        let pt = vnoise(tr * 0.03 + 91.0);
+                        let turn = smoothstep(0.84, 0.97, pt + 0.15 * (1.0 - smoothstep(0.15, 0.5, tmo)) + 0.15 * hash2(vec2<f32>(v * 3.7, tr.y)));
+                        let gold = select(TREE_COPPER, TREE_GOLD, hash2(vec2<f32>(tr.x, v * 5.3)) < select(0.75, 0.95, form == 8u));
+                        col = mix(col, (col.g + 0.5 * col.r) * gold, TREE_TURN * turn);
+                    }
+                    // 6. A few trees of a broadleaf wood stand out, as in
+                    // any wood from the air: one in twelve paler and
+                    // yellower (a different kind, or older leaves), one in
+                    // twenty darker and redder (a copper-leaved one).
+                    if (form == 0u || form == 2u || form == 3u || form == 8u || form == 10u) {
+                        let odd = hash2(vec2<f32>(tr.x * 0.37 + 3.0, tr.y * 0.53 + v));
+                        if (odd < 0.085) { col *= vec3<f32>(1.15, 1.1, 0.86); }
+                        else if (odd > 0.95) { col *= vec3<f32>(1.05, 0.8, 0.82); }
+                    }
                     if (form == 2u) {
                         // A willow's fronds hang in streaks.
                         let ang = atan2(d.y, d.x);
@@ -1197,6 +1442,11 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     if (form == 9u) {
                         // A palm's midribs, paler, and its middle darker.
                         col *= 0.75 + 0.25 * smoothstep(0.0, 0.25, topu);
+                        // Team B's review: palms read pasted on, flat and
+                        // bright. Leaflets in stripes across each frond, and
+                        // the frond's shade side darker.
+                        let fr = tree_frond(p, c, r * (0.7 + 0.3 * leaf), topk, u32(tree_layout(form).x), v);
+                        col *= 0.78 + 0.22 * abs(sin(fr.y * 44.0 + v * 9.0));
                     }
                     if (leaf < 1.0) {
                         // Scorched, then embers.
@@ -1238,6 +1488,11 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     if (!hit || a <= 0.0) { return; }
     // The higher surface is seen: a crown on the hill over one below it.
     let key = z + lt;
+    // Crown shyness (team B's review): where a crown's rim lies over
+    // another's, a dark gap between them, as a closed wood shows from the
+    // air (the two melted into one green sheet).
+    if ((*o).cover > 0.2 && key > (*o).key) { col *= 1.0 - 0.5 * (1.0 - smoothstep(0.2, 1.5, tree_rim)); }
+    tree_rim = 9.0;
     if (key > (*o).key) {
         (*o).rgb = col * a + (*o).rgb * (1.0 - a);
         (*o).glow = glow * a + (*o).glow * (1.0 - a);
@@ -1254,7 +1509,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
 // two more toward the sun, whose trees' shadows reach here, each a word.
 fn tree_px(x: f32, y: f32) -> TreePx {
     var o: TreePx;
-    o.cover = 0.0; o.rgb = vec3<f32>(0.0); o.sh = 0.0; o.ao = 0.0; o.glow = vec3<f32>(0.0); o.top = -1.0; o.key = -1e9;
+    o.cover = 0.0; o.rgb = vec3<f32>(0.0); o.sh = 0.0; o.ao = 0.0; o.glow = vec3<f32>(0.0); o.top = -1.0; o.key = -1e9; o.fl = 0.0;
     let site = tree_site();
     if (site == 0u) { return o; }
     let sf = f32(site);
@@ -1306,9 +1561,21 @@ fn flora_form(fl: u32, k: u32) -> Form {
     // gather into patches, thickest along the water (the moisture field),
     // and each tuft's top turns a paler spring green.
     if (k == 0u) { f.s = 0.45; f.r0 = 0.8; f.lobe = 0.2; f.relief = 0.35; if (fl == 0u) { f.clump = 0.6; f.wet = 0.4; f.tip = vec3<f32>(72.0, 88.0, 50.0); } }
-    else if (k == 3u) { f.s = 1.1; f.r0 = 0.5; f.lobe = 0.25; f.relief = 0.6; }
+    else if (k == 3u) {
+        f.s = 1.1; f.r0 = 0.5; f.lobe = 0.25; f.relief = 0.6;
+        // Team A's ecosystem (12-04): on the green worlds the scrub is
+        // the bushes of a wood's mantle (`levelgen::ecology`), dark green
+        // domes that stand up off the grass with their shadow, gathered in
+        // thickets (they were dusty olive lumps, the barrens' look).
+        if (fl == 0u || fl == 2u || fl == 3u) { f.shape = 5u; f.s = 2.1; f.r0 = 0.85; f.lobe = 0.25; f.relief = 0.65; f.clump = 0.9; f.col = vec3<f32>(42.0, 60.0, 34.0); f.fall = 0.5; }
+    }
     else if (k == 2u) { f.s = 0.4; f.r0 = 0.6; f.stretch = 2.4; f.lobe = 0.15; f.relief = 0.4; }
     else { f.s = 1.7; f.r0 = 0.85; f.lobe = 0.12; f.relief = 0.9; }
+    // Reeds on the meadow, valley and jungle (team C, 12-05): standing
+    // blades in tussocks along the water with brown cattail heads, each
+    // with its shadow (they were the default green ovals stretched up the
+    // screen, which read as rain or dots on the shore).
+    if (k == 2u && (fl == 0u || fl == 3u || fl == 4u)) { f.shape = 1u; f.s = 0.55; f.r0 = 0.9; f.stretch = 1.0; f.relief = 0.45; f.clump = 0.55; f.col = vec3<f32>(44.0, 62.0, 36.0); f.tip = select(vec3<f32>(96.0, 66.0, 40.0), vec3<f32>(70.0, 96.0, 44.0), fl == 4u); f.fall = 0.6; }
     if (fl == 1u) {
         // Barrens: dry grass blades; thorn bushes in patches; oasis palms.
         // Look C 2026-11-20 (planet 2's pass, as planet 1's meadow): the
@@ -1339,7 +1606,7 @@ fn flora_form(fl: u32, k: u32) -> Form {
         if (k == 0u) { f.shape = 1u; f.s = 0.6; f.r0 = 0.95; f.relief = 0.3; f.col = vec3<f32>(46.0, 68.0, 42.0); }
     } else if (fl == 4u) {
         // Jungle: a broadleaf canopy of big crowns over ferns.
-        if (k == 1u) { f.s = 2.3; f.r0 = 0.9; f.lobe = 0.18; f.relief = 1.0; f.col = vec3<f32>(18.0, 44.0, 26.0); }
+        if (k == 1u) { f.s = 2.3; f.r0 = 0.9; f.lobe = 0.18; f.relief = 1.0; f.col = vec3<f32>(22.0, 52.0, 30.0); f.fall = 0.3; }
         else if (k == 0u) { f.shape = 2u; f.s = 0.7; f.r0 = 0.7; f.lobe = 0.4; f.relief = 0.5; f.col = vec3<f32>(30.0, 58.0, 34.0); }
     } else if (fl == 5u) {
         // Highlands: lichen rosettes and cushion plants in patches; firs.
@@ -1370,6 +1637,149 @@ fn flora_form(fl: u32, k: u32) -> Form {
     return f;
 }
 
+// **The ground layer** (team C, 2026-12-05; Scott 01:52Z on the trees
+// contest: "I asked to build a whole ecosystem and all I can really tell
+// is a slight change in lighting"). What grows on the ground, drawn from
+// what the game already holds: the grass's density (`plant_px`), the
+// moisture (`plant_moist`) and the trees' words (`tree_px`'s floor).
+// Wildflowers bloom in drifts of one kind in the open grass, kinds by
+// biome; under and round a wood the grass gives way to its floor, fallen
+// leaves with moss in the deep shade and ferns at its edge, where light
+// comes in from the side.
+// A wildflower kind's petals by biome and drift (`k` 0-3): never the
+// crystals' cyan, the slime's gold or the fire's orange-red.
+fn flower_rgb(fl: u32, k: u32) -> vec3<f32> {
+    if (fl == 4u) {
+        // Jungle: magenta and white orchids, pale pink.
+        if (k == 0u) { return vec3<f32>(176.0, 70.0, 140.0); }
+        if (k == 1u) { return vec3<f32>(214.0, 208.0, 196.0); }
+        return vec3<f32>(196.0, 128.0, 168.0);
+    }
+    if (fl == 5u) {
+        // Highlands: heather and white.
+        if (k == 0u || k == 2u) { return vec3<f32>(142.0, 88.0, 138.0); }
+        return vec3<f32>(206.0, 202.0, 196.0);
+    }
+    if (fl == 2u) {
+        // Fen: cotton grass white, marsh marigold pale yellow, lilac.
+        if (k == 0u || k == 3u) { return vec3<f32>(200.0, 198.0, 184.0); }
+        if (k == 1u) { return vec3<f32>(200.0, 186.0, 92.0); }
+        return vec3<f32>(150.0, 126.0, 180.0);
+    }
+    if (fl == 1u) {
+        // Barrens: few, pale yellow and white.
+        if (k == 0u) { return vec3<f32>(196.0, 176.0, 96.0); }
+        return vec3<f32>(206.0, 200.0, 182.0);
+    }
+    // Meadow and valley: daisies, buttercups, cornflower lilac, clover pink.
+    if (k == 0u) { return vec3<f32>(220.0, 216.0, 200.0); }
+    if (k == 1u) { return vec3<f32>(206.0, 182.0, 70.0); }
+    if (k == 2u) { return vec3<f32>(144.0, 120.0, 190.0); }
+    return vec3<f32>(196.0, 116.0, 156.0);
+}
+// The flowers at (x, y): their colour and cover. `grass` is the meadow
+// kind's density there, `open` how far from any wood's floor.
+fn flowers_at(x: f32, y: f32, grass: f32, open: f32) -> vec4<f32> {
+    if (P.flora == 6u || P.flora == 7u || grass < 0.05) { return vec4<f32>(0.0); }
+    let p = vec2<f32>(x, y);
+    // Drifts: a slow noise, each drift of one kind (a second, slower one).
+    let drift = smoothstep(0.52, 0.66, vnoise(p * 0.055 + 31.0) + 0.15 * (plant_moist(i32(x), i32(y)) - 0.5));
+    let want = drift * smoothstep(0.1, 0.45, grass) * open * select(1.0, 0.35, P.flora == 1u);
+    if (want <= 0.01) { return vec4<f32>(0.0); }
+    let kind = u32(clamp(floor(vnoise(p * 0.021 + 91.0) * 5.0 - 0.5), 0.0, 3.0));
+    var col = flower_rgb(P.flora, kind);
+    // On dry grass (straw, from team A's grass by moisture) white and
+    // yellow heads vanish, so dry meadow and valley grow poppy red and
+    // cornflower blue instead, as dry field edges do.
+    if ((P.flora == 0u || P.flora == 3u) && kind <= 1u) {
+        let dry = 1.0 - smoothstep(0.3, 0.5, plant_moist(i32(x), i32(y)));
+        col = mix(col, select(vec3<f32>(170.0, 58.0, 46.0), vec3<f32>(84.0, 104.0, 176.0), kind == 1u), dry);
+    }
+    // Clumps of heads on a jittered grid 0.9 cells apart, each 0.22-0.38
+    // cells across and never under about 0.7 of a pixel, so a drift reads
+    // as specks of colour at zoom 6 (a wash of its mean colour read as
+    // paint); up close each clump shows its heads.
+    let gs = 0.9;
+    let g = p / gs;
+    let ci = floor(g);
+    let near = smoothstep(8.0, 14.0, P.zoom);
+    var a = 0.0;
+    var c = col;
+    for (var j = 0; j <= 1; j++) {
+        for (var i = 0; i <= 1; i++) {
+            let cc = ci + vec2<f32>(f32(i), f32(j)) - select(vec2<f32>(0.0), vec2<f32>(1.0), fract(g) < vec2<f32>(0.5));
+            let h = hash2(cc + 5.7);
+            if (h > want * 0.7) { continue; }
+            let ctr = (cc + 0.15 + 0.7 * vec2<f32>(hash2(cc + 1.3), hash2(cc + 8.1))) * gs;
+            let rr = max(0.11 + 0.08 * hash2(cc + 3.3), 0.35 / P.zoom);
+            // A clump is three heads of its own sizes round its centre, not
+            // one round dot (even discs on dark ground read as fireflies).
+            var k = 0.0;
+            for (var m = 0; m < 3; m++) {
+                let hm = hash2(cc + f32(m) * 2.9 + 0.4);
+                let an = hm * 6.283 + f32(m) * 2.1;
+                let off = vec2<f32>(cos(an), sin(an)) * rr * 0.55 * f32(min(m, 1) + m) * 0.5;
+                let hr = max(rr * (0.75 - 0.18 * f32(m)) * (0.7 + 0.5 * hm), 0.3 / P.zoom);
+                k = max(k, clamp((hr - length(p - ctr - off)) * P.zoom + 0.5, 0.0, 1.0));
+            }
+            // Up close, the clump's heads: a fine grid of dots in it.
+            if (near > 0.0 && k > 0.0) {
+                let q = (p - ctr) / 0.09;
+                let hd = length(fract(q + 0.5 * hash2(cc)) - 0.5);
+                k *= mix(1.0, clamp((0.42 - hd) * 0.09 * P.zoom * 2.0 + 0.5, 0.0, 1.0), near);
+            }
+            // The plant's own leaves round its heads, and its shadow down
+            // the sun (bare heads read as fireflies over the grass).
+            let lv = clamp((1.7 * rr - length(p - ctr + normalize(LIGHT.xy) * 0.25 * rr)) * P.zoom + 0.5, 0.0, 1.0) * near;
+            if (k > a) {
+                a = k;
+                let side = dot(p - ctr, normalize(LIGHT.xy)) / rr;
+                c = col * (0.58 + 0.36 * hash2(cc + 9.9)) * (1.0 + 0.15 * side);
+            } else if (lv > a) {
+                a = lv * 0.9;
+                c = vec3<f32>(40.0, 60.0, 30.0) * (0.8 + 0.2 * step(0.0, dot(p - ctr, normalize(LIGHT.xy))));
+            }
+        }
+    }
+    // Far off, a faint share of the drift's colour as well.
+    a = max(a, 0.1 * want * (1.0 - smoothstep(4.0, 8.0, P.zoom)));
+    return vec4<f32>(c, a);
+}
+// A wood's floor at (x, y), `fl` deep (`TreePx::fl`): fallen leaves, moss
+// in patches where it is deepest, and ferns toward its edge. Its colour
+// and cover.
+fn wood_floor(x: f32, y: f32, fl: f32) -> vec4<f32> {
+    if (fl <= 0.02 || P.flora == 6u || P.flora == 7u) { return vec4<f32>(0.0); }
+    let p = vec2<f32>(x, y);
+    // `fl` is the trees' summed reach: one tree's alone stays under its
+    // crown (a ring of leaves round every lone tree read as a dirt
+    // donut); where crowns crowd, a floor, its edge ragged.
+    let deep = smoothstep(0.75, 1.7, fl + 0.5 * (vnoise(p * 0.3 + 13.0) - 0.5));
+    // Leaves: brown, a fleck a fifth of a cell, each its own tone.
+    var litter = select(vec3<f32>(66.0, 52.0, 34.0), vec3<f32>(58.0, 46.0, 40.0), P.flora == 5u);
+    if (P.flora == 4u) { litter = vec3<f32>(52.0, 44.0, 30.0); }
+    let fz = smoothstep(4.0, 8.0, 0.2 * P.zoom);
+    let fleck = hash2(floor(p * 5.0));
+    litter *= 1.0 - 0.25 * fz + 0.5 * fz * fleck;
+    // Moss where the floor is deepest and damp, in patches.
+    let moss = smoothstep(0.5, 0.9, deep) * smoothstep(0.4, 0.62, vnoise(p * 0.35 + 5.0));
+    litter = mix(litter, vec3<f32>(46.0, 64.0, 30.0) * (0.85 + 0.3 * fleck * fz), moss);
+    var col = litter;
+    var a = deep * 0.9;
+    // Ferns: rosettes of fronds at the floor's edge (the side light), in
+    // clumps.
+    let fd = smoothstep(0.05, 0.3, deep) * (1.0 - smoothstep(0.55, 0.9, deep)) * smoothstep(0.35, 0.55, vnoise(p * 0.18 + 71.0));
+    if (fd > 0.02) {
+        var ff: Form;
+        ff.s = 1.1; ff.r0 = 0.62; ff.stretch = 1.0; ff.lobe = 0.55; ff.relief = 0.7; ff.shape = 2u; ff.clump = 0.0;
+        ff.col = vec3<f32>(0.0); ff.wet = 0.0; ff.tip = vec3<f32>(0.0); ff.fall = 0.4;
+        let cr = crowns(x, y, ff, fd * 1.6, 433.0);
+        let fern = select(vec3<f32>(52.0, 84.0, 40.0), vec3<f32>(40.0, 74.0, 46.0), P.flora == 4u) * cr.lit * (0.85 + 0.3 * cr.tone);
+        col = mix(col * (1.0 - 0.4 * cr.sh), fern, cr.a);
+        a = max(a, cr.a);
+    }
+    return vec4<f32>(col, a);
+}
 // The plant layer at (x, y): each kind's crowns, lower kinds first
 // (meadow, scrub, reeds, jungle by `plant_h`), so a canopy stands over
 // the grass. `rgb` is premultiplied by `cover`. Where a kind's crowns
@@ -1383,9 +1793,49 @@ fn flora_form(fl: u32, k: u32) -> Form {
 // How dark a plant's shadow is on what lies under it (`Form::fall`).
 const PLANT_SHADOW: f32 = 0.45;
 struct PlantLayer { rgb: vec3<f32>, cover: f32, fl: vec3<f32>, fc: f32, fw: f32, dark: f32 }
-fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk: f32, hot: bool) {
+// Grass by the land (`plant_kind_layer`): the moisture (0-1) under which
+// the meadow is straw-dry, over which green, and over which lush; their
+// colours, and their tips'.
+const GRASS_DRY_AT: f32 = 0.14;
+const GRASS_WET_AT: f32 = 0.42;
+const GRASS_LUSH_AT: f32 = 0.7;
+const GRASS_DRY: vec3<f32> = vec3<f32>(94.0, 90.0, 62.0);
+const SCRUB_DRY: vec3<f32> = vec3<f32>(70.0, 72.0, 52.0);
+const GRASS_DRY_TIP: vec3<f32> = vec3<f32>(146.0, 138.0, 100.0);
+const GRASS_LUSH: vec3<f32> = vec3<f32>(30.0, 70.0, 30.0);
+const GRASS_LUSH_TIP: vec3<f32> = vec3<f32>(72.0, 118.0, 46.0);
+fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk_in: f32, hot: bool) {
+    var dk = dk_in;
+    // The jungle's low herbs (team C, 2026-12-05): an even density drew an
+    // even field of bright green rosettes between the stands (team A's
+    // review). Herbs grow in patches with bare litter between, so the
+    // density is gathered into patches by a slow noise (mean about kept).
+    if (P.flora == 4u && k == 0u) {
+        dk *= 1.7 * smoothstep(0.38, 0.62, vnoise(vec2<f32>(x, y) * 0.11 + 57.0));
+    }
     if (dk <= 0.003) { return; }
-    let fm = flora_form(P.flora, k);
+    var fm = flora_form(P.flora, k);
+    // Grass by the land (team A, 12-05; the owner 01:52Z on the contest:
+    // "I asked to build a whole ecosystem and all I can really tell is a
+    // slight change in lighting"): the meadow is lush deep green where the
+    // ground is damp (by water, in the hollows: the plants' own moisture
+    // field) and dries to pale straw on the dry rises, as any grassland
+    // does in summer, so a planet reads wet and dry at a glance.
+    if (k == 0u && (P.flora == 0u || P.flora == 2u || P.flora == 3u || P.flora == 4u)) {
+        let mo = clamp(plant_moist(i32(floor(x)), i32(floor(y))), 0.0, 1.0);
+        let nz = vnoise(vec2<f32>(x, y) * 0.07 + 31.0);
+        let dry = smoothstep(GRASS_WET_AT, GRASS_DRY_AT, mo + 0.25 * (nz - 0.5)) * select(select(select(1.0, 0.65, P.flora == 0u), 0.5, P.flora == 4u), 0.0, P.flora == 2u);
+        let lush = 1.0 - smoothstep(GRASS_LUSH_AT, GRASS_WET_AT, mo);
+        fm.col = mix(mix(fm.col, GRASS_LUSH, 0.6 * lush), GRASS_DRY, dry);
+        let tip = select(fm.col * 1.5, fm.tip, fm.tip.x > 0.0);
+        fm.tip = mix(mix(tip, GRASS_LUSH_TIP, 0.6 * lush), GRASS_DRY_TIP, dry);
+    }
+    // Bushes on the dry rises grey-olive, as dry-country scrub is (team
+    // C's review, 12-05: deep green beads on the bare rises read as pepper).
+    if (k == 3u && (P.flora == 0u || P.flora == 3u || P.flora == 4u)) {
+        let mo = clamp(plant_moist(i32(floor(x)), i32(floor(y))), 0.0, 1.0);
+        fm.col = mix(fm.col, SCRUB_DRY, 0.8 * smoothstep(GRASS_WET_AT, GRASS_DRY_AT, mo));
+    }
     let f = smoothstep(1.6, 3.2, fm.s * P.look_zoom);
     var a = plant_cover(dk);
     var col = fm.col;
@@ -1395,7 +1845,16 @@ fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk: f3
     if (f > 0.0) {
         let cr = crowns(x, y, fm, dk, f32(k) * 101.0 + 7.0);
         sh = PLANT_SHADOW * cr.sh * f;
-        let tint = mix(vec3<f32>(1.06, 1.0, 0.9), vec3<f32>(0.92, 1.0, 1.08), cr.tone);
+        var tint = mix(vec3<f32>(1.06, 1.0, 0.9), vec3<f32>(0.92, 1.0, 1.08), cr.tone);
+        // A canopy kind (team C, 2026-12-04): each crown its own green, and
+        // the greens in patches of a kind as a forest seen from the air,
+        // yellow-green to blue-green and lighter to darker; one alike all
+        // over read as a printed pattern.
+        if (fm.shape == 0u && fm.relief >= 0.5) {
+            let pnz = vnoise(cr.at * 0.035 + f32(k) * 13.0);
+            let hue = clamp(0.55 * cr.tone + 0.45 * pnz, 0.0, 1.0);
+            tint = mix(vec3<f32>(1.2, 1.1, 0.74), vec3<f32>(0.84, 0.98, 1.12), hue) * (0.86 + 0.34 * fract(cr.tone * 7.13));
+        }
         a = mix(a, cr.a, f);
         var cc = col;
         if (fm.tip.x > 0.0) { cc = mix(col, fm.tip, smoothstep(0.8, 1.0, cr.dome)); }
@@ -5533,6 +5992,8 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
     pl.fl = vec3<f32>(0.0); pl.fc = 0.0; pl.fw = 0.0; pl.dark = 1.0;
     // How much of the bare ground (and so of its plants) shows here.
     let gv = m.vis * under;
+    // The water's share here (read with the plants; the flowers too).
+    var ws = vec2<f32>(0.0);
     if (P.plant_at != 0u) {
         // Char: near-black grey with a crisp edge (a narrow rise of the
         // per-pixel char, a few pixels at zoom 24), a little ash grain.
@@ -5552,7 +6013,6 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         // pass's dearest part, 1.04 of its 3.42 ms on planet 3
         // (`Reports/view-cost-2026-11-21`).
         var dp = pp.d;
-        var ws = vec2<f32>(0.0);
         let hot = pp.heat > 0.002;
         if (gv > 0.001 || hot) {
             if (dot(dp, vec4<f32>(1.0)) > 0.003) {
@@ -5594,6 +6054,14 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         crown_sh = tp.sh;
         crown = vec4<f32>(tp.rgb, tp.cover);
         crown_glow = tp.glow;
+        // The ground layer (team C, 12-05): a wood's floor where the
+        // trees stand, wildflowers in the open grass; under the slime none.
+        if (gv > 0.001 && pl.fc < 0.5) {
+            let wf = wood_floor(x, y, tp.fl);
+            if (wf.w > 0.0) { m.albedo = mix(m.albedo, wf.rgb, wf.w * gv); }
+            let fw = flowers_at(x, y, pp.d.x * (1.0 - smoothstep(0.25, 0.6, ws.y)), 1.0 - smoothstep(0.3, 0.9, tp.fl));
+            if (fw.w > 0.0) { m.albedo = mix(m.albedo, fw.rgb, fw.w * gv); }
+        }
         if (gv > 0.001 && (tp.cover > 0.0 || tp.sh > 0.0 || tp.ao > 0.0)) {
             m.albedo *= 1.0 - tp.ao * (1.0 - tp.cover) * gv;
             m.albedo = m.albedo * (1.0 - tp.cover * gv) + tp.rgb * gv;

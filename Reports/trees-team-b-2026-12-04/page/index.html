@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team B: woods grown from the land</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a forester's survey, calm and exact, the finding first.
+   IDEA: a stand map in a field notebook: the same ground surveyed three times.
+   PICTURE: the game's own frames, large, flipped between today, team B, and team B with team C's light.
+   COLOUR and TYPE: bark-dark ground, pale lichen text, one fresh-leaf accent; Newsreader titles, Inter text.
+   LAYOUT: finding band, the big flipper, how the wood grows (map + three steps), counts, cost, notes. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ea,#14130f);--ink:light-dark(#1d1c16,#e8e6da);--mut:light-dark(#5d5a4c,#a9a693);--acc:light-dark(#3d7a1c,#a6d66a);--card:light-dark(#fbfaf5,#1d1c17);--line:light-dark(#d8d5c6,#33312a);--band:#22241a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--band);color:#ecead9}
+h1,h2{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.06;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:17px;margin:0 0 6px}
+p{max-width:70ch}.lead{font-size:18px;color:#d3d1bf;max-width:72ch}.mut{color:var(--mut)}
+.top .mut{color:#b2b09c}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.chips button,.seg button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:24px;padding:3px;gap:3px;background:var(--card);margin-bottom:12px;flex-wrap:wrap}
+.seg button{border:0;border-radius:20px}
+.seg button[aria-pressed=true]{background:var(--acc);color:light-dark(#fff,#14130f)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.frame{position:relative;width:100%;aspect-ratio:1280/670;border-radius:8px;overflow:hidden;background:#000;cursor:pointer}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s}
+.frame img.on{opacity:1}
+.tag{position:absolute;left:10px;top:10px;background:rgba(12,12,8,.8);color:#f0eedf;padding:5px 11px;border-radius:5px;font-size:14px;font-weight:600}
+.cap{color:var(--mut);margin:8px 0 0;max-width:80ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card p{margin:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:18px;margin-top:12px}
+.two figure{margin:0}.two img{width:100%;border-radius:8px;display:block}
+figcaption{color:var(--mut);font-size:15px;margin-top:6px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:10px 0 0;padding:0;list-style:none}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;max-width:760px}td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
+.scroll{overflow-x:auto}
+ul{max-width:76ch;padding-left:1.2em}li{margin:6px 0}
+@media(prefers-reduced-motion:reduce){.frame img{transition:none}}
+</style></head><body>
+<section class="band top"><div class="wrap">
+<h1>Team B: the woods grow where the land lets them</h1>
+<p class="lead">Today a tree stands wherever a noise says so, blind to the rivers and the hills. Team B grows each planet's woods instead: from the water, the hollows and the heights, through a short succession of birth, ageing, death and storms. Trees crowd the river banks and damp hollows and leave the dry ground to grass. Willows take the banks, firs the high ground, pioneers the edges and old trees the heart, and snags stand on poor ground. The plants under and around a wood follow it.</p>
+<p class="mut">Every frame is the game's own view (software GPU, planet seed 1, game second 2, the same camera each way). Click the picture to step through the three. "Team B + C's light" is our placement drawn with team C's crown shader, because the two stack. Branch <code>claude/project-thread-vi9yc5</code>, a draft until Scott picks.</p>
+</div></section>
+<section class="band"><div class="wrap">
+<h2>Round 2: today next to the new woods, at play zoom</h2>
+<p>Scott liked the placement, but found the contest too subtle for "a whole ecosystem". So the temperate planets now get about twice the woods, and a layer of shrubs rims each wood. Left is today. Right is team B's woods drawn with team C's newest ground layer and light.</p>
+<p class="mut">Trees by planet, seed 1: today 59, 51, 82, 186, 425, 309, 227, 463. Round 2: 233, 98, 335, 659, 414, 932, 241, 515, of which 109, 32, 155, 309, 45, 419, 0 and 93 are bushes. A view draws at most one crown a site, so a full wood costs what a jungle stand does today. Team A's ground plants (reed beds, scrub, thickets) are added on their joint build.</p>
+<h3 style="margin-top:22px">River valley, zoom 6</h3>
+<div class="two"><figure><img src="valley-z6-t.jpg" alt="River valley, zoom 6, today" loading="lazy"><figcaption>Today</figcaption></figure><figure><img src="valley-z6-bc.jpg" alt="River valley, zoom 6, team B round 2 with team C's ground layer" loading="lazy"><figcaption>Woods about three times as full along the river and in the damp hollows, with a mantle of shrubs hugging their edges. The dry slope stays open.</figcaption></figure></div>
+<h3 style="margin-top:22px">Meadow, zoom 6</h3>
+<div class="two"><figure><img src="meadow-z6-t.jpg" alt="Meadow, zoom 6, today" loading="lazy"><figcaption>Today</figcaption></figure><figure><img src="meadow-z6-bc.jpg" alt="Meadow, zoom 6, team B round 2 with team C's ground layer" loading="lazy"><figcaption>Stream-side woods where today there were a few lone trees.</figcaption></figure></div>
+<h3 style="margin-top:22px">Fen, zoom 6</h3>
+<div class="two"><figure><img src="fen-z6-t.jpg" alt="Fen, zoom 6, today" loading="lazy"><figcaption>Today</figcaption></figure><figure><img src="fen-z6-bc.jpg" alt="Fen, zoom 6, team B round 2 with team C's ground layer" loading="lazy"><figcaption>Willow carr along the lake shore, with shrubs at its edge.</figcaption></figure></div>
+<h3 style="margin-top:22px">Highlands, zoom 6</h3>
+<div class="two"><figure><img src="high-z6-t.jpg" alt="Highlands, zoom 6, today" loading="lazy"><figcaption>Today</figcaption></figure><figure><img src="high-z6-bc.jpg" alt="Highlands, zoom 6, team B round 2 with team C's ground layer" loading="lazy"><figcaption>Fir stands along the gravel beds, with shrubs round them and a few snags.</figcaption></figure></div>
+<h3 style="margin-top:22px">Jungle, zoom 6</h3>
+<div class="two"><figure><img src="jungle-z6-t.jpg" alt="Jungle, zoom 6, today" loading="lazy"><figcaption>Today</figcaption></figure><figure><img src="jungle-z6-bc.jpg" alt="Jungle, zoom 6, team B round 2 with team C's ground layer" loading="lazy"><figcaption>The jungle keeps its count. Palms grow below, and the giants rise over them, a few in every stand and more in clusters, with crowns of mixed sizes.</figcaption></figure></div>
+<h3 style="margin-top:22px">Barrens, zoom 3</h3>
+<div class="two"><figure><img src="barrens-z3-t.jpg" alt="Barrens, zoom 3, today" loading="lazy"><figcaption>Today</figcaption></figure><figure><img src="barrens-z3-bc.jpg" alt="Barrens, zoom 3, team B round 2 with team C's ground layer" loading="lazy"><figcaption>Acacia savanna along the damp ground, with grass in each tree's shade.</figcaption></figure></div>
+</div></section>
+<section class="band"><div class="wrap">
+<div class="chips" id="cams"></div>
+<div class="seg" id="seg"><button data-v="t">Today</button><button data-v="b">Team B</button><button data-v="bc">Team B + C's ground and light</button></div>
+<div class="frame" id="fr"><img id="i-t" alt=""><img id="i-b" alt=""><img id="i-bc" alt=""><span class="tag" id="tg"></span></div>
+<p class="cap" id="cap"></p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>How a planet's wood grows</h2>
+<p>All of it is world gen, worked out once when the planet is built, after the land's height. It's a new <code>levelgen::ecology</code> pass that replaces the old noise placement. The view draws what it's given, so it costs nothing a frame.</p>
+<div class="grid">
+<div class="card"><h3>1. Read the land</h3><p>Every 4-cell block gets a moisture: wetter near water (over about 28 cells), in a hollow, and on a slope turned from the sun; drier on a crest, on high ground and on steep ground. The biome sets the base, so a jungle stands wet and the barrens dry. Each block also gets its height in the planet's range and its steepness.</p></div>
+<div class="card"><h3>2. Grow the wood</h3><p>The best sites for a tree, ranked by fit and damp, can hold one. Founders start there, then 14 rounds follow. Trees age and die (sooner on poor ground), seed the empty sites around them, and a few storms blow gaps that young trees refill. A tree that dies on dry ground can stand on as a snag.</p></div>
+<div class="card"><h3>3. Name each tree</h3><p>Each kind has a niche: willows at the water's edge, firs high and dry, broadleaf in the damp middle, cypress on dry slopes. Pioneers (birch, bush) take young trees in the open, and the late kinds take old trees inside a closed wood. A tree mostly takes its neighbours' kind, so kinds grow in stands. Size follows age and how good the site is, so old trees on rich ground are the giants.</p></div>
+<div class="card"><h3>4. The understory</h3><p>The game's living plant field is reworked around the woods: a patchy belt of brush hard against a wood's rim where light gets in, thinner grass and some ferns in deep shade, the meadow lusher in the hollows and thinner on the crests, scrub on the driest ground, and in the barrens a patch of grass in each tree's shade. These are game plants, so they grow, spread and burn as before.</p></div>
+</div>
+<div class="two">
+<figure><img src="valley-kinds-today.jpg" alt="Map of the river valley planet with today's trees"><figcaption>River valley, the whole map, today: trees scattered by noise.</figcaption></figure>
+<figure><img src="valley-kinds.jpg" alt="Map of the river valley planet with team B's trees"><figcaption>Team B: a gallery wood along the river, groves in the damp ground, open grass on the dry.</figcaption></figure>
+</div>
+<ul class="key">
+<li><i style="background:#148c14"></i>broadleaf</li><li><i style="background:#64aa3c"></i>willow</li><li><i style="background:#0a503c"></i>fir</li><li><i style="background:#00321e"></i>cypress</li><li><i style="background:#c8e678"></i>birch</li><li><i style="background:#283c14"></i>bush</li><li><i style="background:#c8c8c8"></i>snag</li>
+<li>Ground: green meadow, dark green brush, tan scrub, brown bare, blue water, grey rock</li></ul>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Round 1: tree counts close to today's (round 2 is above)</h2>
+<p>A tree's cost to draw is per crown in view (team "trees natural" measured 2.6 to 4.6 ms of a 4K frame on the 1070), so every biome keeps about today's number. A tree count from 1.0 to 1.2 times today's buys woods where there were dots. The jungle, which already costs the most, stays the lowest.</p>
+<div class="scroll"><table>
+<tr><th>Planet (seed 1)</th><th>Today</th><th>Team B</th><th>Kinds, team B</th></tr>
+<tr><td>1 meadow</td><td>59</td><td>61</td><td>broadleaf 18, birch 24, willow 14, snag 2, bush 2, fir 1</td></tr>
+<tr><td>2 barrens</td><td>51</td><td>54</td><td>acacia 41, bush 7, snag 6</td></tr>
+<tr><td>3 fen</td><td>82</td><td>98</td><td>willow 86, snag 6, broadleaf 3, birch 2, bush 1</td></tr>
+<tr><td>4 river valley</td><td>186</td><td>222</td><td>broadleaf 103, birch 38, fir 26, bush 20, cypress 17, willow 15, snag 3</td></tr>
+<tr><td>5 jungle</td><td>425</td><td>414</td><td>palm 264, giant 97 (in clusters), bush 51, snag 2</td></tr>
+<tr><td>6 highlands</td><td>309</td><td>339</td><td>fir 229, bush 35, cypress 29, birch 28, snag 18</td></tr>
+<tr><td>7 caves</td><td>227</td><td>242</td><td>caps 146, cap 96</td></tr>
+<tr><td>8 core</td><td>463</td><td>513</td><td>core 406, bush 93, snag 14</td></tr>
+</table></div>
+<p class="mut">Seeds 2 and 3 land within 10% of these. Planet build: one more pass after the height, 23 ms on planet 1 to about 250 ms on planet 8, once, about a fifth of the planet's build (the old placement it replaces is gone). Rules untouched: one tree a site, trunks 14 cells apart (a soldier walks between any two), no tree on the landing, crystals, slime starts or walls, crowns still hide scent and the slime still eats them.</p>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Honest notes</h2>
+<ul>
+<li>The brush belt is drawn by the game's existing brush plant, which on the green worlds is small dark crowns. Next to a crown it reads as a scatter of beads at zoom 12. Thicker, merged thickets or a leafier brush look (team A's bush look) would fix it.</li>
+<li>The fen's trees are now almost all willows ringing its lakes, with the bog between them open. That's true to a fen, but it's fewer trees in the middle than today.</li>
+<li>With the woods packed into the damp ground, more of a planet is open, and its woods are denser. A squad still walks between any two trunks, but a wood is now a place to go round or through, and it hides scent over a bigger patch. That changes play a little, which is the point of woods.</li>
+<li>Second round (after the other teams' reviews): only + − × ÷ and square root in the new code, so a seed makes the same planet on every machine; trees kept clear of bridges; counts within 1.2 times today's; wood edges vary in width with a slow stands noise; jungle giants in clusters; a dead tree with no living neighbours falls.</li>
+<li>Planet pins move (the trees and the starting plants). The ground, the rock, the water and the height don't move.</li>
+<li>Team C's crown light stacks on this placement unchanged (third button). All three teams agreed on one joint build: this placement, team C's crown light and team A's understory and bush look, on team A's branch.</li>
+</ul>
+</div></section>
+<script>
+{
+const cams=[
+['valley-z3','River valley, zoom 3','A gallery wood follows the whole river, groves sit in the damp ground by the crystals, and the dry rise on the right stays open grass with a copse.'],
+['valley-z6','River valley, zoom 6','Willows and broadleaf overhang both banks, where today the banks were bare. The wood is wide on one bank and a few trees on the other, with outliers out on the grass (after team C asked for a wood that breathes, not a hedge).'],
+['valley-z12','River valley, zoom 12','Close up, crowns touch over the water, with brush at the wood’s rim and a snag at its edge.'],
+['jungle-z3','Jungle, zoom 3','The old giants close into stands with palms at their edges, not a sprinkle.'],
+['jungle-z6','Jungle, zoom 6','Palms make the lower canopy, and the giants rise over it in clusters (after team C\u2019s review: one at every old site read as a second carpet).'],
+['jungle-z12','Jungle, zoom 12','The canopy close up.'],
+['fen-z3','Fen, zoom 3','Willow carr rings the lakes, with the open bog between.'],
+['fen-z6','Fen, zoom 6','The lake shore is lined with willows, where today it had one tree.'],
+['fen-z12','Fen, zoom 12','Willows at the water’s edge.'],
+['meadow-z3','Meadow, zoom 3','Trees along the streams and around the ponds; the dunes stay open.'],
+['meadow-z6','Meadow, zoom 6','Fewer trees out on the dry dunes, more where the water is.'],
+['meadow-z12','Meadow, zoom 12','A meadow wood’s edge close up.'],
+['high-z3','Highlands, zoom 3','Firs climb the high ground by the rock, with birch and bush below and snags on the poor ground.'],
+['high-z6','Highlands, zoom 6','Firs along the gravel beds, thinning to lone trees on the cracked flats; snags stand only near living trees.'],
+['barrens-z3','Barrens, zoom 3','Acacias stand alone with a patch of grass in each one’s shade, and snags where the ground is poorest.']];
+const names={t:'Today',b:'Team B',bc:'Team B + C’s light'};
+const order=['t','b','bc'];
+let cur=0,view='b';
+const el=document.getElementById('cams'),seg=document.getElementById('seg'),tg=document.getElementById('tg'),cap=document.getElementById('cap'),fr=document.getElementById('fr');
+el.innerHTML=cams.map((c,i)=>`<button type="button" data-i="${i}">${c[1]}</button>`).join('');
+function show(){
+  const c=cams[cur];
+  for(const v of order){const im=document.getElementById('i-'+v);im.src=c[0]+'-'+v+'.jpg';im.alt=c[1]+', '+names[v];im.classList.toggle('on',v===view)}
+  tg.textContent=names[view];cap.textContent=c[2];
+  for(const b of el.children)b.setAttribute('aria-pressed',+b.dataset.i===cur);
+  for(const b of seg.children)b.setAttribute('aria-pressed',b.dataset.v===view);
+}
+el.addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;show()}});
+seg.addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=b.dataset.v;show()}});
+fr.addEventListener('click',()=>{view=order[(order.indexOf(view)+1)%3];show()});
+show();
+}
+</script>
+</body></html>
