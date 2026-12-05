@@ -1,0 +1,9 @@
+﻿view | exe | round | base | trees | base+trees | view total   (ms)
+valley-z6 | lw-gather | r1 | 23.144 | - | 23.144 | 28.666
+valley-z6 | lw-gather | r2 | 23.337 | - | 23.337 | 28.898
+valley-z6 | lw-pass | r1 | 16.853 | 2.981 | 19.834 | 25.38
+valley-z6 | lw-pass | r2 | 16.95 | 3 | 19.95 | 25.528
+jungle-z6 | lw-gather | r1 | 20.48 | - | 20.48 | 26.174
+jungle-z6 | lw-gather | r2 | 20.429 | - | 20.429 | 26.117
+jungle-z6 | lw-pass | r1 | 14.872 | 2.998 | 17.87 | 23.442
+jungle-z6 | lw-pass | r2 | 14.842 | 2.991 | 17.833 | 23.393
