@@ -594,8 +594,18 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   of 11 (5:5 and 6:2, by holding, 3780 and 4860 s), 6 wiped by 230 s.
   So the 600-900 s capped curves count about half the Fair wins. 6:2
   Fair loses the same way every run: 13 soldiers at hp 0.95 at 60 s all
-  bitten by 67 s (`bitten_end=13`); film asked of Engine
-  (obs/films-62fair/).
+  bitten by 67 s (`bitten_end=13`). Its film (obs/films-62fair-plan/,
+  86442042) shows a fall of ore landing 1.4 ranges off at 62 s while a
+  Wrecker mini-boss (413) closes on the pump the squad stands by; at
+  d612ce9d (other merges) the same game no longer wipes, so it was
+  dropped. `FIGHT` lines (#1208, STRAT_DBG, once a second with slime
+  within 1.5 ranges: alive, hp, slime within 0.5/1/1.5 ranges, surges,
+  ore, bosses, marches near) are there for the next one.
+  **The 1070 repeats again** after #1209 (Engine: the strikers'
+  `condense` pass picked walkers by thread order). Next: base1, main
+  against `ahead` (look-ahead, ahead=30) on steps 5-6 Fair and Hard,
+  seeds 1-6, `-Secs 1800`, exact pairs; then distil what the look-ahead
+  picks where it wins into the commander.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
