@@ -155,7 +155,7 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   one spot, `LeadRules::focus_r`, now 0: anywhere, since the owner found
   the bar did not "go up consistently while shooting"): its shots
   bore through up to 2 more slime (`Game::focus_pierce`) and strike up to
-  half as wide again; at full heat the guns jam for 3 s and fire nothing,
+  half as wide again (30% since 2026-12-05); at full heat the guns jam for 3 s and fire nothing,
   auto-fire included (`Game::jammed`). Before, the edge applied on auto
   too, so aiming bought nothing; in his 12-03 logs he aimed 16 s of about
   1,100 ([report](../../Reports/manual-aim-2026-12-03/README.md)). The bots
@@ -179,6 +179,13 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   bullets are thicker and longer and run gold to orange to a white-hot core
   in red with the heat, barrels glow with it, and the flash, kick and hit
   light are bigger ([page](../../Reports/manual-aim-look-2026-12-04/README.md)).
+- **A tad less heat** (owner, 2026-12-05 06:14Z: "The aimed fire is too
+  strong. It should be brought down a tad"). The heat's extra strike
+  (`LeadRules::focus_strike`) went from half as wide again to 30% wider.
+  Held fire already strikes at the engines' cap, so that strike came back
+  as rate: x2.25 at full heat before, x1.69 now. Held fire is about 2.3
+  times auto-fire over a 5 s climb (was 2.75), 2.9 at full (was 3.9);
+  auto-fire, range, pierce and the jam are unchanged.
 - **Shots spread in time** (2026-11-28, the owner: "All soldier in a squad
   shouldn't fire exactly in sync"). Each soldier fires on its own clock, a
   held volley too: every wait is the gun's gap give or take a quarter

@@ -691,57 +691,102 @@ pub(super) fn shop_of(r: &Run) -> Shop {
         // Filled in each frame by the hidden test fight (`testfight.rs`).
         test: None,
         test_was: None,
+        trial: None,
     }
 }
 
-/// A card on the shelf tried on while it is picked (the owner, 2026-11-28
-/// 08:37Z: "if you click a bullet, it shows up in my gun if there is room
-/// or bag and then you can add it to the gun as if you own it to see how
-/// it changes the DPS"): `run` is a copy of the run with it in
-/// (`Run::try_on`), which the shop shows and its own cards' moves change.
-/// It is never saved or landed: buying it makes the copy the run
-/// (`Run::keep_trial`), anything else takes the card back out of the
+/// The cards on the shelf tried on (the owner, 2026-11-28 08:37Z: "if you
+/// click a bullet, it shows up in my gun if there is room or bag and then
+/// you can add it to the gun as if you own it to see how it changes the
+/// DPS"): `run` is a copy of the run with them in (`Run::try_on`), which
+/// the shop shows and its own cards' moves change. It is never saved or
+/// landed: a buy makes the copy, the other tried cards taken out, the
+/// run (`Run::keep_trial`); anything else takes them all back out of the
 /// copy, keeping those moves (`Run::untry`), and makes that the run.
+///
+/// Several at once since 12-05 (the owner, 06:25Z: "When trying to test
+/// out multiple items, it auto buys the earlier one or something. When
+/// you are testing out multiple there should be a buy all button"): a
+/// second card picked joins the first instead of replacing it, a shelf
+/// card dragged onto the gun is tried there instead of bought (that drop
+/// was the buy he met), and the pane buys one, puts one back, or buys
+/// them all.
 pub(super) struct Trial {
-    /// The offer it is.
-    k: usize,
-    card: rounds::Card,
+    /// The offers on trial, in the order tried: each offer's number and
+    /// its card.
+    on: Vec<(usize, rounds::Card)>,
     pub(super) run: Run,
-    /// The player's own cards it was dropped over (`Run::swap_in`), each
-    /// with its slot: put back when the trial ends, so trying a card on
-    /// a full gun leaves the gun as it was.
-    out: Vec<(rounds::Card, usize)>,
+    /// The player's own cards a tried card was dropped over
+    /// (`Run::swap_in`), each with its slot and the tried card that took
+    /// it: put back when that card's trial ends, so trying a card on a
+    /// full gun leaves the gun as it was.
+    out: Vec<(rounds::Card, usize, rounds::Card)>,
 }
 
 impl Trial {
-    /// The run with the card on (the hidden test fight's, `testfight.rs`).
+    /// The run with the cards on (the hidden test fight's, `testfight.rs`).
     pub(super) fn run(&self) -> &Run {
         &self.run
     }
+
+    /// Offer `k` is on trial.
+    fn has(&self, k: usize) -> bool {
+        self.on.iter().any(|o| o.0 == k)
+    }
+
+    /// The offers on trial, by number.
+    #[cfg(test)]
+    pub(super) fn offers(&self) -> Vec<usize> {
+        self.on.iter().map(|o| o.0).collect()
+    }
 }
 
-/// The shop page for run `r`, with the card tried on if there is one:
-/// the slots show the gun with it; the shelf's chips and the pane still
-/// measure against the gun as it is (`Shop::was`), and the tried card's
-/// own chip says what it does where it sits now.
+/// `copy` with the tried cards `on` taken back out and the cards they had
+/// been dropped over (`out`) back in their slots, every other move kept;
+/// `real` is the run the trial started from (`Run::untry` reckons by it).
+fn untried(copy: &Run, real: &Run, on: &[(usize, rounds::Card)], out: &[(rounds::Card, usize, rounds::Card)]) -> Run {
+    let mut r = copy.clone();
+    for &(_, c) in on.iter().rev() {
+        r.untry(c, real.in_gun(c));
+    }
+    for &(c, slot, by) in out.iter().rev() {
+        if !on.iter().any(|o| o.1 == by) {
+            continue;
+        }
+        if let Some(i) = r.cards.iter().rposition(|o| o.0 == c && !o.1) {
+            r.pick(Pick::Move(i, slot));
+        }
+    }
+    r
+}
+
+/// The shop page for run `r`, with the cards tried on if there are any:
+/// the slots show the gun with them; the shelf's chips and the pane still
+/// measure against the gun as it is (`Shop::was`), the tried cards' own
+/// chips say what the gun does with them all, and `Shop::trial` sums
+/// them for the pane's Buy all.
 pub(super) fn shop_with(r: &Run, trial: Option<&Trial>) -> Shop {
     let Some(t) = trial else { return shop_of(r) };
     let real = shop_of(r);
     let mut shop = shop_of(&t.run);
     let picks: Vec<Pick> = t.run.shop().iter().map(|x| x.pick).collect();
-    // The copy has one card more, so its rows after the cards sit one
-    // later than the run's.
+    // The copy has a card more for each tried, so its rows after the
+    // cards sit that many later than the run's.
+    let m = t.on.len();
     let first = picks.iter().position(|p| matches!(p, Pick::Card(_)));
     let n = picks.iter().filter(|p| matches!(p, Pick::Card(_))).count();
-    let mine = t.run.trial_at(t.card, r.in_gun(t.card));
+    let mine: Vec<usize> = t.on.iter().filter_map(|&(_, c)| t.run.trial_at(c, r.in_gun(c))).collect();
     let (dps, stats) = (shop.dps, shop.stats.clone());
     for (i, row) in shop.rows.iter_mut().enumerate() {
         match picks.get(i) {
-            Some(&Pick::Card(ci)) => row.trying = Some(ci) == mine,
-            Some(&Pick::Offer(k)) if k == t.k => (row.dps, row.no_room, row.stats) = (dps, false, stats.clone()),
+            Some(&Pick::Card(ci)) => row.trying = mine.contains(&ci),
+            Some(&Pick::Offer(k)) if t.has(k) => {
+                (row.dps, row.no_room, row.stats) = (dps, false, stats.clone());
+                row.trying = true;
+            }
             _ => {
                 let j = match first {
-                    Some(f) if i >= f + n => i - 1,
+                    Some(f) if i >= f + n => i - m,
                     _ => i,
                 };
                 if let Some(o) = real.rows.get(j) {
@@ -751,6 +796,9 @@ pub(super) fn shop_with(r: &Run, trial: Option<&Trial>) -> Shop {
         }
     }
     shop.was = Some((real.dps, real.stats));
+    let free = r.range || r.sale == Some(run::Sale::Pick);
+    let sum: u32 = if free { 0 } else { t.on.iter().map(|&(_, c)| run::card_price(c)).sum() };
+    shop.trial = Some(slime_mould::world::start::TrialBuy { count: m, price: if free { String::new() } else { sum.to_string() }, ready: free || sum <= r.points });
     shop
 }
 
@@ -1767,8 +1815,18 @@ impl App {
                 }
                 self.show_shop();
             }
-            // A bullet card dragged (or Q/E) to another slot of the gun;
-            // one for sale is bought on the way.
+            // A bullet card dragged (or Q/E) to another slot of the gun.
+            // One for sale is tried on there in a run's shop (12-05: a
+            // drop bought it until the owner met it as "it auto buys the
+            // earlier one"); the range's free shelf fits it.
+            StartEvent::Move(i, slot) if self.shop_run().is_some_and(|r| !r.range && matches!(r.shop().get(i).map(|x| x.pick), Some(Pick::Offer(_)))) => {
+                if let Some(Pick::Offer(k)) = self.shop_run().and_then(|r| r.shop().get(i).map(|x| x.pick)) {
+                    self.add_trial(k, Some(slot));
+                }
+                self.show_shop();
+            }
+            // Buy all and Put back with nothing on trial: nothing to do.
+            StartEvent::BuyAll | StartEvent::PutBack(_) => self.show_shop(),
             StartEvent::Move(i, slot) => {
                 if let Some(r) = self.shop_run() {
                     if let Some(row) = r.shop().get(i) {
@@ -1904,59 +1962,165 @@ impl App {
         self.trial.as_ref().map(|t| &t.run)
     }
 
-    /// The card tried on follows the shop's pick (`Trial`): a card on the
-    /// shelf picked is tried on, one of the gun's or the bag's keeps the
-    /// trial (it is being moved), anything else ends it. Called after
-    /// every input to the menu, and by the pictures after their pick.
+    /// The cards tried on follow the shop's pick (`Trial`): a card on the
+    /// shelf picked joins the trial, one of the gun's or the bag's keeps
+    /// it (it is being moved), anything else ends it. Called after every
+    /// input to the menu, and by the pictures after their pick.
     pub(super) fn sync_trial(&mut self) {
         let i = self.menu.as_ref().and_then(|m| m.picked_row());
         let pick = i.and_then(|i| self.shown_run().and_then(|r| r.shop().get(i).map(|row| row.pick)));
-        let want = match pick {
-            Some(Pick::Offer(k)) => Some(k),
+        match pick {
             Some(Pick::Card(_)) if self.trial.is_some() => return,
-            _ => None,
-        };
-        if want == self.trial.as_ref().map(|t| t.k) {
-            return;
-        }
-        self.end_trial();
-        if let Some(k) = want {
-            let made = self.shop_run().and_then(|r| Some((r.try_on(k)?, *r.offers.get(k)?)));
-            self.trial = made.map(|(run, card)| Trial { k, card, run, out: Vec::new() });
+            Some(Pick::Offer(k)) if self.trial.as_ref().is_some_and(|t| t.has(k)) => return,
+            Some(Pick::Offer(k)) => {
+                if !self.add_trial(k, None) {
+                    return;
+                }
+            }
+            _ if self.trial.is_none() => return,
+            _ => self.end_trial(),
         }
         // The shop page drawn again as it stands (not `show_shop`, which
         // may turn to the star map), and the run saved: ending a trial
         // keeps the player's own moves.
+        self.redraw_shop();
+        self.save_run();
+    }
+
+    /// The shop page drawn again over the run or the range as it stands,
+    /// the trial on it.
+    fn redraw_shop(&mut self) {
         let ranging = self.ranging();
         let r = if ranging { self.range.as_ref() } else { self.run.as_ref() };
         if let (Some(m), Some(r)) = (self.menu.as_mut().filter(|m| m.page == Page::Shop && m.shop.is_some()), r) {
             m.shop = Some(shop_with(r, self.trial.as_ref()));
         }
-        self.save_run();
     }
 
-    /// The card tried on taken back out, every other move made meanwhile
+    /// Offer `k` on trial beside any already on, put in the gun (into
+    /// `slot` when it was dropped there, else where a buy puts it) or the
+    /// bag; one already on and dropped on a slot moves there. False when
+    /// there is no such offer.
+    fn add_trial(&mut self, k: usize, slot: Option<usize>) -> bool {
+        let Some(real) = self.shop_run().map(|r| r.clone()) else { return false };
+        let mut t = self.trial.take().unwrap_or_else(|| Trial { on: Vec::new(), run: real.clone(), out: Vec::new() });
+        let Some(&c) = t.run.offers.get(k) else {
+            self.trial = (!t.on.is_empty()).then_some(t);
+            return false;
+        };
+        if t.has(k) {
+            if let (Some(slot), Some(i)) = (slot, t.run.trial_at(c, real.in_gun(c))) {
+                t.run.pick(Pick::Move(i, slot));
+            }
+        } else {
+            let made = match slot {
+                Some(s) => t.run.try_at(k, s),
+                None => t.run.try_on(k),
+            };
+            if let Some(run) = made {
+                t.run = run;
+                t.on.push((k, c));
+            }
+        }
+        let on = !t.on.is_empty();
+        self.trial = on.then_some(t);
+        on
+    }
+
+    /// The cards tried on taken back out, every other move made meanwhile
     /// kept, and that the run.
     fn end_trial(&mut self) {
-        let Some(mut t) = self.trial.take() else { return };
+        let Some(t) = self.trial.take() else { return };
         if let Some(r) = self.shop_run() {
-            t.run.untry(t.card, r.in_gun(t.card));
-            for &(c, slot) in t.out.iter().rev() {
-                if let Some(i) = t.run.cards.iter().rposition(|o| o.0 == c && !o.1) {
-                    t.run.pick(Pick::Move(i, slot));
-                }
-            }
-            *r = t.run;
+            *r = untried(&t.run, r, &t.on, &t.out);
         }
     }
 
-    /// A menu event while a card is tried on: a buy of it keeps it where
-    /// it sits, a move or a click of the gun's or the bag's cards is made
-    /// on the copy, and anything else ends the trial first (a shop pick
-    /// made then on the run, as the copy's row named it; the rest passed
-    /// on). None when it was dealt with here.
+    /// Offer `k` off the trial (the pane's Put back), the others staying
+    /// on; the last one off ends it.
+    fn put_back(&mut self, k: usize) {
+        let Some(mut t) = self.trial.take() else { return };
+        let Some(real) = self.shop_run().map(|r| r.clone()) else { return };
+        if let Some(p) = t.on.iter().position(|o| o.0 == k) {
+            let one = t.on.remove(p);
+            t.run = untried(&t.run, &real, &[one], &t.out);
+            let left = t.on.iter().any(|o| o.1 == one.1);
+            t.out.retain(|o| o.2 != one.1 || left);
+        }
+        if t.on.is_empty() {
+            if let Some(r) = self.shop_run() {
+                *r = t.run;
+            }
+        } else {
+            self.trial = Some(t);
+        }
+    }
+
+    /// The tried offers `ks` bought where they sit (the pane's Buy, or
+    /// Buy all for every one on): all or none. The rest stay on trial,
+    /// tried on again over the run with those bought. False (nothing
+    /// changed) when the points do not reach.
+    fn buy_tried(&mut self, ks: &[usize]) -> bool {
+        let Some(t) = self.trial.take() else { return false };
+        let Some(real) = self.shop_run().map(|r| r.clone()) else {
+            self.trial = Some(t);
+            return false;
+        };
+        let rest: Vec<(usize, rounds::Card)> = t.on.iter().copied().filter(|o| !ks.contains(&o.0)).collect();
+        let bought: Vec<usize> = t.on.iter().map(|o| o.0).filter(|k| ks.contains(k)).collect();
+        let mut kept = untried(&t.run, &real, &rest, &t.out);
+        if bought.is_empty() || !kept.keep_trials(&bought) {
+            self.trial = Some(t);
+            return false;
+        }
+        // Those bought left the shelf (not the range's, which never sells
+        // out), so each offer after them is a number sooner.
+        let gone = |k: usize| if kept.range { 0 } else { bought.iter().filter(|&&b| b < k).count() };
+        let mut next = Trial { on: Vec::new(), run: kept.clone(), out: Vec::new() };
+        for &(k, c) in &rest {
+            let k = k - gone(k);
+            if let Some(run) = next.run.try_on(k).filter(|_| next.run.offers.get(k) == Some(&c)) {
+                next.run = run;
+                next.on.push((k, c));
+            }
+        }
+        if let Some(r) = self.shop_run() {
+            *r = kept;
+        }
+        self.trial = (!next.on.is_empty()).then_some(next);
+        true
+    }
+
+    /// A menu event while cards are tried on: a buy of one keeps it where
+    /// it sits (Buy all keeps them all), Put back takes one off, a move or
+    /// a click of the gun's or the bag's cards is made on the copy, a
+    /// shelf card dropped on the gun joins the trial there, and anything
+    /// else ends the trial first (a shop pick made then on the run, as
+    /// the copy's row named it; the rest passed on). None when it was
+    /// dealt with here.
     fn trial_event(&mut self, ev: StartEvent) -> Option<StartEvent> {
         let Some(mut t) = self.trial.take() else { return Some(ev) };
+        let mut note = None;
+        match ev {
+            StartEvent::BuyAll => {
+                let ks: Vec<usize> = t.on.iter().map(|o| o.0).collect();
+                self.trial = Some(t);
+                let done = self.buy_tried(&ks);
+                if !done {
+                    note = Some("Not enough points for them all".to_string());
+                }
+                return self.trial_done(note, done);
+            }
+            StartEvent::PutBack(i) => {
+                let k = t.run.shop().get(i).and_then(|r| if let Pick::Offer(k) = r.pick { Some(k) } else { None });
+                self.trial = Some(t);
+                if let Some(k) = k {
+                    self.put_back(k);
+                }
+                return self.trial_done(None, k.is_some());
+            }
+            _ => {}
+        }
         let row = match ev {
             StartEvent::Buy(i) | StartEvent::Move(i, _) => t.run.shop().get(i).map(|r| (r.pick, r.name.clone(), r.ready)),
             _ => None,
@@ -1966,16 +2130,13 @@ impl App {
             self.end_trial();
             return Some(ev);
         };
-        let mut note = None;
+        let mut refocus = false;
         match (ev, pick) {
-            (StartEvent::Buy(_), Pick::Offer(k)) if k == t.k => {
-                if t.run.keep_trial(k) {
-                    if let Some(r) = self.shop_run() {
-                        *r = t.run;
-                    }
-                } else {
+            (StartEvent::Buy(_), Pick::Offer(k)) if t.has(k) => {
+                self.trial = Some(t);
+                refocus = self.buy_tried(&[k]);
+                if !refocus {
                     note = Some(format!("{name}: not enough points"));
-                    self.trial = Some(t);
                 }
             }
             (StartEvent::Buy(_), Pick::Card(_)) => {
@@ -1985,19 +2146,27 @@ impl App {
                 self.trial = Some(t);
             }
             (StartEvent::Move(_, slot), Pick::Card(ci)) => {
-                // The tried card from the bag over a card in the gun
+                // A tried card from the bag over a card in the gun
                 // (`Run::swap_in`): that card is noted, to go back.
-                let real = self.shop_run().map_or(0, |r| r.in_gun(t.card));
-                let tried = t.run.trial_at(t.card, real) == Some(ci) && t.run.cards.get(ci).is_some_and(|o| !o.1);
+                let real = self.shop_run().map(|r| r.clone());
+                let by = real.and_then(|real| t.on.iter().map(|o| o.1).find(|&c| t.run.trial_at(c, real.in_gun(c)) == Some(ci)));
+                let from_bag = t.run.cards.get(ci).is_some_and(|o| !o.1);
                 let before = t.run.gun();
                 if !t.run.pick(Pick::Move(ci, slot)) {
                     note = Some(format!("{name}: over the gun's budget or slots"));
-                } else if tried && t.run.gun().len() == before.len() {
+                } else if let Some(by) = by.filter(|_| from_bag && t.run.gun().len() == before.len()) {
                     if let Some(&c) = before.get(slot) {
-                        t.out.push((c, slot));
+                        t.out.push((c, slot, by));
                     }
                 }
                 self.trial = Some(t);
+            }
+            // A shelf card dropped on the gun in a run's shop is tried
+            // there, never bought (12-05); the range's shelf is free and
+            // fits it as before.
+            (StartEvent::Move(_, slot), Pick::Offer(k)) if !t.run.range => {
+                self.trial = Some(t);
+                self.add_trial(k, Some(slot));
             }
             (ev, pick) => {
                 self.trial = Some(t);
@@ -2013,10 +2182,30 @@ impl App {
                 }
             }
         }
+        self.trial_done(note, refocus)
+    }
+
+    /// After a trial's event: its notice, the shop drawn again. After a
+    /// buy or a Put back (`refocus`) the pick goes to the last card still
+    /// on trial, or to nothing when none is: the shelf's numbers moved
+    /// under it, and left there it would try another card on, or, picking
+    /// nothing, end the trial of those left.
+    fn trial_done(&mut self, note: Option<String>, refocus: bool) -> Option<StartEvent> {
         if let (Some(n), Some(m)) = (note, self.menu.as_mut()) {
             m.notice = Some(n);
         }
         self.show_shop();
+        if refocus {
+            let row = self.trial.as_ref().and_then(|t| {
+                let k = t.on.last()?.0;
+                t.run.shop().iter().position(|r| r.pick == Pick::Offer(k))
+            });
+            if let Some(m) = self.menu.as_mut() {
+                if !row.is_some_and(|i| m.pick_shop_row(i)) {
+                    m.unpick();
+                }
+            }
+        }
         None
     }
 

@@ -12,6 +12,12 @@ Endless wave. Page: [Wildlife on the Planets](https://claude.ai/artifact/F6YWUWc
 
 ## Answer
 
+**After round 2** (below): Scott's favourite is the shell grazers; fish and
+birds were fixed after his notes and two adversarial reviews. If he asks for
+a build, grazers and birds go first, with the slime only frightening grazers
+at first (eating them is a balance change for Enemy and his call), fish
+third. The round 1 answer follows.
+
 **Worth doing, birds first, and only birds until he has seen them in play.**
 Of the three, the roosting flocks read at zoom 6 with no explanation (a
 grove goes up as the squad or a wave comes near, the flock wheels and
@@ -25,6 +31,110 @@ change for the Enemy lane. Insects and deer-like grazers were tried and are
 not good enough (below). All three at once is too busy: birds the gunfire
 lifts cross the fight as pale specks round the squad, so a build keeps roosts
 near a fight small and sends flocks away from the guns.
+
+## Round 2: after his notes (12-05 04:00Z)
+
+Scott, 04:00Z: "Shell grazers are my favorite so far. The fish need work;
+they look like they are swimming upstairs but are facing downstream; they
+are too visible; needs to be better. The birds also needs to behave more
+respectfully. Review, make your fixes and once you are satisfied with them
+all, run an adversarial review agent". "Respectfully" was read as
+"realistically". Page: the same link, with a round 2 section first and the
+round 1 films kept as a toggle.
+
+**Fish.** The cause of the backwards fish was the mock-up's own guess at the
+current (across the shore-distance gradient, signed by height), which ran
+against the game's current on 92% of the valley film's moving water; the
+fish drifted with it and pointed along it. `raw/flow.py` now ports
+`look::river_flow` (second moments over a 56-cell box for the axis,
+widest-first growth for the way, each water body turned to the map's
+majority; it reproduces the function's unit test), and the ripples in the
+films slide 108 degrees where the port says 112.5. A fish points the way it
+swims through the water, its speed over the bed less the current, so one
+holding still in the current faces upstream and one slipping back drifts tail
+first, as real fish do. Counted once a second over both films, 273 of 280
+fish not darting face upstream; the other 7 are dropping back down the bank,
+which a fish does by turning and swimming down faster than the water. Too visible: a fish is now drawn in the
+water's own colour under it, darker (x0.55) and a touch greener, with a
+shadow on the bed a cell down the light; they keep to the near shallows (1.3
+to 3 cells from the bank) and fade out by 6, and are masked to open water, so
+nothing is drawn over a bank or a stone. The body is slim with a forked tail,
+its colour taken from the water round it (blurred, so passing surface streaks
+do not make it blink). At zoom 12 they read; at zoom 6 they are 12 to 17 px
+long and a few shades darker than the water, seen mostly when they dart.
+
+**Birds.** Round 1 tethered a flushed flock to where it rose and wheeled it
+there, so flocks circled back over the fight, and any flock passing a roost
+flushed it. Now a roost flushes on its own fear (dense slime near it,
+soldiers, or a rifle volley within 45 cells), the alarm reaches only its own
+flock, and the flock leaves on the nearest line away from the fright whose
+first 40 cells keep 15 cells from every soldier, flies on fast and fairly
+straight (34 to 40 cells a second; soldiers walk about 20; banking at most
+3.2 radians a second), and drops into a quiet crown 50 to 200 cells away,
+ahead of it, with no soldier within 45 and little slime, or leaves the
+view. A landing is given up if soldiers come near the crown. Flight is
+bounding, as small birds fly: 3 to 5 wingbeats at 5 to 7 a second, then the
+wings folded for 0.3 to 0.6 s. What is on the ground frightens a bird less the
+higher it flies. Colours are dark brown-grey (pale wings read as moths).
+Ground flocks face where they hop, turn smoothly (a third of a second for an
+about-face), peck in bouts, keep 1.6 cells apart and keep off crystals. Slime
+a few cells off flushes a bird on the ground (more than 12 walkers within 5
+cells), not only a mass of it within 14. When calm, two to five birds of a
+roost now and then fly to another crown 20 to 60 cells off in view, so short
+flights and landings show before anything frightens them. A flying bird
+spans about one and a half body lengths (half a soldier's width).
+
+**Grazers.** Unchanged in look and grazing. They now start on open grass
+at least 4 cells from a crown, 10 from a crystal, out of the HUD's bands and
+40 cells from the squad's start, each clear of slime; crystals are obstacles;
+a grazer under a crown is hidden, fading over the crown's edge. Fleeing, a
+herd picks a line twice a second away from the fright and clear of the line
+of fire (squad to the slime it shoots), water, rock, crystals and slime; the
+frame's tracers and soldiers are drawn back over them. The A films' herd is set at 345,140 by hand
+(`HERD_AT`) so it is in the squad's path.
+
+**Shadows** now fall down and to the right, as the game's light
+(`LIGHT` in `view.wgsl`) casts the trees' shadows in the same frames. Rounds 1
+and 2a had them 69 degrees off.
+
+### The adversarial review
+
+A separate agent was given the films, the frames, the dumps and `fauna.py`,
+told the bar (Scott's notes and "a poor implementation will be worse than no
+implementation") and asked to find what is wrong, measuring rather than
+eyeballing. On the first round 2 version it found, and each was checked
+before fixing:
+
+- Fish: invisible at zoom 6 and paler than this river; frozen (1 to 5 px of
+  motion in 10 s); a dart ran into the mid-river boulder and the fish slid
+  back tail first; slow pivots after a dart; 97% of visible fish-frames faced
+  upstream (the fix worked).
+- Birds: perched birds drawn on top of crowns after a hop (a bug); flocks
+  flew through the fight (gunfire fear had no direction); flying birds were
+  frightened by the slime below them; moth-like (pale, 1.4 wingbeats a
+  second, little gliding); shadows the wrong way; ground flocks spun (the
+  head followed a timer) and overlapped.
+- Grazers: the look and gait hold up (4.5% of moving frames sideways, no foot
+  sliding), but one herd started under crowns as faint ghosts and one walked
+  over a crystal.
+- Staging: the animals are placed from the film's future (where the squad
+  walks and the slime arrives). This was disclosed and stays: in a game they
+  would be spread by the ecology.
+- Cost notes for a real build: a crown mask, not a scan of every tree per
+  bird; the slime count from a summed table read back once a game second.
+
+All of it is fixed above. A second review ran on the fixed films with the
+same brief. It confirmed 10 of the 13 fixed by measurement and passed the
+grazers, and failed fish and birds on: birds pecking on for 2.2 s with slime
+landing among them; no landing ever on screen and nothing flying before a
+fright; pigeon-sized, slowish birds; one-frame about-faces on the ground; a
+ground flock at a crystal's edge; fish blinking as surface streaks passed (one
+pixel's colour); a 1.2 to 1.5 s pivot after a downstream dart; a leaf-shaped
+body; the flank flash never firing; the herd running down the fire lane and
+drawn over tracers; grazers popping under crowns. All were fixed and
+re-measured with its own scripts (the flock now lifts within half a second of
+the blobs). Its one standing point is a judgement call: fish at zoom 6 are
+hard to see in a still, which is what he asked for after round 1.
 
 ## How the mock-ups were made
 
@@ -94,13 +204,18 @@ it lands.
 
 ## How it would be built (if he says yes)
 
-1. Birds: roosts from the ecology's tall crowns and clearings (levelgen, the
-   flora stack), a `larder_world` fauna step (fear from dense slime,
-   soldiers, shots; flocking; landing), marks with a lift shadow like the
-   pouncer's, a species and colour by biome. No `engine.wgsl` change.
-2. Fish: shoals on `look::river_flow`, darting into the wake field.
-3. Grazers, only after a play of birds and a word from Enemy: the herd as
-   bodies with a smell (`fallen.rs`'s path), never a new slime rule.
+Round 2 order (his favourite first):
+
+1. Grazers and birds: herds on the ecology's open grass and roosts in its
+   tall crowns (levelgen, the flora stack), a `larder_world` fauna step
+   (fear from slime, soldiers, shots; herding, flocking, landing), marks
+   with a shadow, a species and colour by biome. The slime only frightens
+   grazers. No `engine.wgsl` change. A crown grid and a summed table of the
+   slime count, not the mock-up's per-animal scans.
+2. The slime eats grazers, only after he has played them and Enemy agrees:
+   the herd as bodies with a smell (`fallen.rs`'s path), never a new slime
+   rule.
+3. Fish: shoals on `look::river_flow`, darting into the wake field.
 
 By biome (fits team B's placement): meadow finch flocks and grazers, fen
 waders standing in the shallows, valley fish, jungle large canopy flocks,
@@ -125,6 +240,10 @@ own purple fliers.
 
 ## Files
 
-- `page/`: the page (`index.html`), its clips and stills.
-- `raw/fauna.py`, `raw/world.py`: the mock-up sim; `raw/render.sh`,
-  `raw/film.sh`: the commands; `raw/fauna-dump.patch`: the sidecar hook.
+- `page/`: the page (`index.html`), its clips and stills. Round 2 clips are
+  `page/clips/r2-*.mp4` (the A clips with `HERD_AT=345,140` for the herd);
+  round 1's keep their names.
+- `raw/fauna.py`, `raw/world.py`: the mock-up sim (round 2); `raw/flow.py`:
+  the port of `look::river_flow`; `raw/trail.py`: draws animal paths over
+  frames; `raw/render.sh`, `raw/film.sh`: the commands;
+  `raw/fauna-dump.patch`: the sidecar hook.
