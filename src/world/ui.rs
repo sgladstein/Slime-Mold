@@ -843,6 +843,12 @@ pub struct Model {
     /// A click on the twist's pill means something (`HudEvent::TwistPill`):
     /// the endless mode's "Next wave" between waves (2026-12-01).
     pub twist_click: bool,
+    /// **The top bar's Repair button** (owner 2026-12-05 06:29Z: "I
+    /// thought we were making it a hud button? Isn't that what the games
+    /// it modeled did?"): Command & Conquer's wrench beside the menu
+    /// button. Some while the game has one: whether repair mode is on, and
+    /// its tip. A click sends `HudEvent::RepairMode`.
+    pub repair: Option<(bool, String)>,
     /// The slime's size as a bar in the top bar's middle (`SlimeGauge`),
     /// drawn in the goal's place: in a run the goal is to wipe the slime
     /// out, so the bar going to nothing is the goal, and `objective` is
@@ -1363,6 +1369,8 @@ pub enum HudEvent {
     SquadFree,
     /// The twist's pill clicked (`Model::twist_click`).
     TwistPill,
+    /// The top bar's Repair button (`Model::repair`): repair mode on or off.
+    RepairMode,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1373,6 +1381,7 @@ enum Hit {
     Group(usize),
     Idle,
     MenuButton,
+    RepairButton,
     Menu(MenuItem),
     Help,
     /// The pause menu's Experiments button, and a choice on its page.
@@ -2015,6 +2024,7 @@ impl Hud {
             }
             Hit::FoodPill => self.food_open = !self.food_open,
             Hit::TwistPill => out.push(HudEvent::TwistPill),
+            Hit::RepairButton => out.push(HudEvent::RepairMode),
             _ => {}
         }
         (true, out)
@@ -2456,7 +2466,27 @@ impl Hud {
         let cw = steady_w(c, Weight::SemiBold, px, &m.clock);
         let chip = m.speed.as_ref().map(|t| c.atlas.measure(Weight::SemiBold, small, &t.to_uppercase()) + 16.0 * s).unwrap_or(0.0);
         let w = 14.0 * s + 18.0 * s + 6.0 * s + cw + if chip > 0.0 { 10.0 * s + chip } else { 0.0 } + 14.0 * s;
-        let pill = Rect::new(menu.x - 8.0 * s - w, y, w, h);
+        // The Repair button between the clock and the menu (owner
+        // 2026-12-05: a HUD wrench, as Command & Conquer's), lit in the
+        // guard green while repair mode is on.
+        let mut edge = menu.x;
+        if let Some((on, tip)) = &m.repair {
+            let r = Rect::new(menu.x - 8.0 * s - h, y, h, h);
+            let hot = self.hover.is_some_and(|p| r.contains(p));
+            c.shadow(r, h / 2.0, 16.0 * s, 4.0 * s, SHADOW);
+            let (t, b) = if hot { (BUTTON_HOVER_TOP, BUTTON_HOVER_BOTTOM) } else { (PANEL_TOP, PANEL_BOTTOM) };
+            c.panel(r, h / 2.0, t, b, 1.0, EDGE);
+            if *on {
+                c.rrect(r, h / 2.0, alpha(GOOD, 0.28));
+            }
+            c.icon(Icon::Repair, (r.x + (h - 18.0 * s) / 2.0, y + (h - 18.0 * s) / 2.0), 18.0 * s, if *on { GOOD } else { TEXT });
+            self.hits.push((r, Hit::RepairButton));
+            if hot {
+                self.tip_small(tip, (r.x, y + h + 6.0 * s), c, s);
+            }
+            edge = r.x;
+        }
+        let pill = Rect::new(edge - 8.0 * s - w, y, w, h);
         self.glass(pill, h / 2.0, c, s);
         let mut x = pill.x + 14.0 * s;
         c.icon(Icon::Clock, (x, y + (h - 18.0 * s) / 2.0), 18.0 * s, MUTED);
