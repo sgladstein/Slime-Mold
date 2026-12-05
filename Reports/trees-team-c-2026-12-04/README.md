@@ -29,7 +29,7 @@ liked B's placement. Team C's share of the plainly visible ecosystem, commit
 forest floor where crowns crowd (`wood_floor`, from `TreePx::fl`), reeds with
 cattails on meadow, valley and jungle shores. Later, dry-ground flower colours (dcb42c5e) and jungle herbs in patches
 (0c00cd3b, team A's review). The page's top section (`page/r2-*.jpg`) is
-today vs the joint A+B+C branch (7f8b8151 plus 0c00cd3b) side by side,
+today vs the joint A+B+C branch (de6ff033) side by side,
 with 2x crops, filmed with `raw/film.sh` and the cameras in `raw/cams2.txt`.
 
 Rejected: a pastel wash of each drift's mean colour (read as paint); round
