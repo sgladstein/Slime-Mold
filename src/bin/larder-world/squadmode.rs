@@ -124,6 +124,10 @@ pub(super) const CYCLE: KeyCode = KeyCode::Backquote;
 /// every card key is that page's there. (The card's Lookouts, I, went
 /// 2026-11-21 with the lookouts.)
 pub(super) const HEAL_KEY: KeyCode = KeyCode::KeyL;
+/// Repair mode, as the top bar's wrench (owner 2026-12-05 06:29Z): I, the
+/// letter the lookouts left (11-21); on the build page it is still the
+/// outpost's, as every card key is that page's there.
+pub(super) const REPAIR_KEY: KeyCode = KeyCode::KeyI;
 
 /// The card's letter in the squad mode, or None to leave the command off
 /// the card: WASD steer, so what the RTS card has there moves (Attack-move
@@ -162,6 +166,7 @@ pub(super) fn squad_help() -> Vec<(String, String)> {
         // on its own put the key list a page over at 200% on 720 lines).
         (format!("{}, {}, {} {}", k(FORMATION), k(SHAPE), k(TIGHTER), k(LOOSER)), format!("{0}: the Formation page. {1}: the next shape (Shift: back); hold {1} and roll the wheel, or {2} {3}: spread out or close in", k(FORMATION), k(SHAPE), k(TIGHTER), k(LOOSER))),
         (k(HEAL_KEY), "Heal for food: packs round a near crystal, fires only at close slime (on the card)".into()),
+        (k(REPAIR_KEY), "Repair mode (the wrench by the menu button): click hurt buildings to repair them; right click or Esc ends it".into()),
         ("Esc".into(), format!("On a card page: back to the main card; else let go of the squad (every squad runs on its own and {wasd} pans); Esc again: the menu")),
         ("Fighting".to_string(), String::new()),
         ("Hold left button".into(), "Every soldier in it fires at the cursor at once".into()),
@@ -541,6 +546,11 @@ impl App {
         if first {
             let wasd = [KeyCode::KeyW, KeyCode::KeyA, KeyCode::KeyS, KeyCode::KeyD];
             if code == KeyCode::Escape {
+                // Repair mode ends first (owner 2026-12-05), as placing does.
+                if pressed && !repeat && self.repair_mode && self.hud.targeting().is_none() && !self.hud.menu_open() {
+                    self.set_repair_mode(false);
+                    return true;
+                }
                 // Split's row of sizes on the squad panel goes first.
                 if pressed && !repeat && self.hud.split_open() {
                     self.hud.close_split();
@@ -622,7 +632,7 @@ impl App {
             }
             return false;
         }
-        let ours = matches!(code, SPLIT | MERGE | HEAL_KEY | CYCLE | TIGHTER | LOOSER | SHAPE) || digit(code).is_some();
+        let ours = matches!(code, SPLIT | MERGE | HEAL_KEY | REPAIR_KEY | CYCLE | TIGHTER | LOOSER | SHAPE) || digit(code).is_some();
         // C: held for the wheel's spread, a tap for the next shape on
         // letting go (`SHAPE`).
         if code == SHAPE {
@@ -670,6 +680,10 @@ impl App {
         // Heal from wherever the card is (it sits on the Formation page).
         if code == HEAL_KEY {
             self.squad_heal();
+            return true;
+        }
+        if code == REPAIR_KEY {
+            self.set_repair_mode(!self.repair_mode);
             return true;
         }
         let Some(q) = self.active() else {
@@ -794,9 +808,98 @@ impl App {
     }
 
     /// A mouse button in the squad mode; true if it was the squad's.
+    /// **Repair mode on or off** (owner 2026-12-05 06:29Z: "I thought we
+    /// were making it a hud button? Isn't that what the games it modeled
+    /// did?"): the top bar's wrench or `REPAIR_KEY`, as Command & Conquer's
+    /// repair button. A building picked for its card lets go, so the card
+    /// does not hide the bars.
+    pub(super) fn set_repair_mode(&mut self, on: bool) {
+        if self.repair_mode == on {
+            return;
+        }
+        self.repair_mode = on;
+        if on {
+            self.hud.cancel_targeting();
+            self.building_sel = None;
+            // A squad firing when the mode began stops: the left button is
+            // repair's now.
+            if let (Some(q), Some(sq)) = (self.active(), self.sq.as_mut()) {
+                if sq.firing {
+                    sq.firing = false;
+                    sq.fire_at = None;
+                    if let Some(g) = self.game.as_mut() {
+                        g.apply(Cmd::Fire(q, None));
+                    }
+                }
+            }
+            self.hud.alert("Repair mode: click hurt buildings to repair them; right click or Esc to stop", None, theme::GOOD);
+        }
+    }
+
+    /// A left click in repair mode: the building under the cursor starts
+    /// repairing, or stops if it was (C&C's wrench toggles too). It waits
+    /// for the slime to leave as the card's Repair does (`repair_held`).
+    /// A wall's wear is read first, as a click on it does.
+    pub(super) fn repair_click(&mut self) {
+        let Some(at) = self.cursor_world() else { return };
+        let Some(g) = self.game.as_mut() else { return };
+        let Some(b) = g.building_at(at) else { return };
+        if !g.buildings[b].up() {
+            self.hud.alert("Still being built: right click it to send a squad", Some(g.buildings[b].at), theme::WARN);
+            return;
+        }
+        g.wall_check(b);
+        let what = match g.buildings[b].kind {
+            Kind::Wall { .. } if g.buildings[b].door => "door",
+            Kind::Wall { .. } => "wall",
+            k => k.name(),
+        };
+        let spot = g.buildings[b].at;
+        if g.repairing(b) {
+            if g.apply(Cmd::Repair(b as u32, false)) {
+                self.hud.alert(&format!("Stopped repairing the {what}"), Some(spot), theme::TEXT);
+            }
+            return;
+        }
+        if !g.hurt(b) {
+            let whole = if matches!(g.buildings[b].kind, Kind::Wall { .. }) { "not worn" } else { "not hurt" };
+            self.hud.alert(&format!("The {what} is {whole}"), Some(spot), theme::MUTED);
+            return;
+        }
+        let price = g.repair_price(b);
+        if g.apply(Cmd::Repair(b as u32, true)) {
+            let g = self.game.as_ref().unwrap();
+            if g.repair_held(b) {
+                self.hud.alert(&format!("The {what} will mend once the slime leaves it, about {price:.0} food"), Some(spot), theme::GOOD);
+            } else {
+                self.hud.alert(&format!("Repairing the {what}: about {price:.0} food as it mends"), Some(spot), theme::GOOD);
+            }
+        }
+    }
+
     pub(super) fn squad_button(&mut self, b: Button, down: bool) -> bool {
         if self.sq.is_none() || self.game.is_none() {
             return false;
+        }
+        // Repair mode (owner 2026-12-05) takes the left and right buttons
+        // on the world: a left click repairs, a right click ends it. The
+        // minimap still moves the camera.
+        if self.repair_mode && self.cursor_minimap().is_none() {
+            match b {
+                Button::Left => {
+                    if down {
+                        self.repair_click();
+                    }
+                    return true;
+                }
+                Button::Right => {
+                    if down {
+                        self.set_repair_mode(false);
+                    }
+                    return true;
+                }
+                _ => {}
+            }
         }
         match b {
             // Shift + left drag is the box that splits (the controls take

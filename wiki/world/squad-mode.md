@@ -415,7 +415,13 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   "a repair button"): the order waits and starts by itself once the slime
   has gone, and ends when whole; the Experiments row `repair_near`
   (`BuildRules::repair_near`, `Game::repair_held`) lets it mend with slime
-  on it. **Harden** (U) buys the level at once, and the
+  on it. **Repair mode** (owner 2026-12-05): the top bar's wrench, or I,
+  as Command & Conquer's repair button: the cursor turns to a wrench, every
+  building shows its bar, a click on a hurt building repairs it and again
+  stops it, a right click or Esc ends the mode. A repair shows: mint (the
+  heal's colour) ring closing in, or a band along a wall, and a wrench over
+  it; amber and still while it waits
+  ([stills](../../Reports/repair-mode-2026-12-05/README.md)). **Harden** (U) buys the level at once, and the
   wall's cells gain its health over the wall's raise time
   (`Game::harden_secs`), waiting while slime is by it (owner 2026-11-30
   17:26Z); each level is its own material and stands taller, up to

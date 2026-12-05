@@ -1367,6 +1367,12 @@ impl App {
                     }
                 }
             };
+            // Repairing, or waiting to (owner 2026-12-05 06:47Z: "There
+            // should be a visible effect when a building/wall is actively
+            // repairing").
+            if b.up() && g.repairing(k) {
+                repair_marks(&mut self.marks, g, k, (g.rules.build.touch * sc).max(11.0 / zoom) * zoom, g.rules.wall_width * sc * zoom);
+            }
             if let Kind::Wall { to } = b.kind {
                 // A wall is ground once whole; until then a faint dashed
                 // line where it will stand, with its bar at the middle.
@@ -1463,7 +1469,7 @@ impl App {
             // Health once it stands (a ghost's lower hp is its progress,
             // shown by the bar below and the sprite's seam).
             if b.up() {
-                building_health(&mut self.marks, b, half * zoom, below, self.alt);
+                building_health(&mut self.marks, b, half * zoom, below, self.alt || self.repair_mode);
             }
             if !b.up() {
                 progress(&mut self.marks, b.at, below + 4.0);
@@ -2112,7 +2118,7 @@ impl App {
         for (k, half) in turrets {
             turret_mark(&mut self.marks, &mut self.lights, &self.blooks, g, k, half);
             let b = &g.buildings[k];
-            building_health(&mut self.marks, b, half * zoom, (half * zoom).max(2.0) + 5.0, self.alt);
+            building_health(&mut self.marks, b, half * zoom, (half * zoom).max(2.0) + 5.0, self.alt || self.repair_mode);
         }
         // A burst lights the world for its first tenth of a second (Noita's
         // explosion light lasts 0.08 s at 8 radii), brighter the more it
@@ -2563,6 +2569,11 @@ impl App {
                 format!("{} / {}", clock(t), clock(r.cap))
             },
             speed: if self.paused { Some("Paused".into()) } else if self.fast { Some("x4".into()) } else { None },
+            // The top bar's wrench (owner 2026-12-05), in the squad game.
+            repair: self.sq.is_some().then(|| {
+                let key = slime_mould::world::ui::key_name(super::squadmode::REPAIR_KEY).unwrap_or_default();
+                (self.repair_mode, if self.repair_mode { format!("Repair mode: click hurt buildings to repair them; right click, Esc or {key} to stop") } else { format!("Repair ({key}): then click hurt buildings to repair them") })
+            }),
             // The switches this round plays off their default (the play
             // log's `switches=` says the same).
             // The slime viewer's saved tweaks count as not the default game.
@@ -4861,6 +4872,71 @@ pub(super) fn set_readout(on: bool) {
     if let Err(e) = slime_mould::world::settings::set("frames", if on { "on" } else { "off" }) {
         eprintln!("larder-world: the frame readout was not saved ({e})");
     }
+}
+
+/// One mend's sweep: a ring closing in on a repairing building, or a band
+/// running along a repairing wall, this long, seconds.
+const MEND_RUN: f32 = 1.1;
+/// The repair wrench (5x7, bit 4 the left column): an open jaw on a handle.
+const WRENCH: [u8; 7] = [0b10001, 0b11011, 0b01110, 0b00100, 0b00100, 0b00100, 0b00110];
+
+/// **What a repair looks like** (owner 2026-12-05 06:47Z: "There should be
+/// a visible effect when a building/wall is actively repairing"; the
+/// coordinator's note: a different one while it waits, clean and
+/// readable, no particles). Mending: the healing mint (`HEAL_MINT`, the
+/// squad's heal), a ring closing in on the building every `MEND_RUN` s, or
+/// on a wall a band running end to end along it, and a mint wrench over
+/// it. Waiting for the slime to leave (`Game::repair_held`) or for food:
+/// the wrench and a still ring or line in amber, nothing moving, so it
+/// reads at a glance as paused. `half_px` is the building's half size on
+/// screen, `wall_px` a wall's width.
+fn repair_marks(marks: &mut Marks, g: &Game<GpuWorld>, b: usize, half_px: f32, wall_px: f32) {
+    let bd = g.buildings[b];
+    let waits = g.repair_held(b) || g.bank < 1.0;
+    let mint = [HEAL_MINT[0] as u8, HEAL_MINT[1] as u8, HEAL_MINT[2] as u8, 255];
+    let amber = [242, 192, 84, 255];
+    let phase = (g.time() / MEND_RUN).fract();
+    let with = |c: [u8; 4], a: f32| [c[0], c[1], c[2], (a.clamp(0.0, 1.0) * 255.0) as u8];
+    let (mid, lift) = match bd.kind {
+        Kind::Wall { to } => {
+            let mid = ((bd.at.0 + to.0) / 2.0, (bd.at.1 + to.1) / 2.0);
+            let at = |t: f32| (bd.at.0 + (to.0 - bd.at.0) * t, bd.at.1 + (to.1 - bd.at.1) * t);
+            let wide = (0.3 * wall_px).clamp(2.0, 10.0) as u32;
+            if waits {
+                // Still amber dashes down its middle: paused, not moving.
+                for i in 0..10 {
+                    let t = i as f32 / 10.0;
+                    marks.stroke(at(t + 0.03), at(t + 0.07), (wide / 2).max(2), with(amber, 0.6));
+                }
+            } else {
+                // A band a fifth of the wall long running from end to end,
+                // brightest at its head.
+                let head = phase * 1.2;
+                let tail = (head - 0.2).max(0.0);
+                if tail < 1.0 {
+                    marks.stroke(at(tail), at(head.min(1.0)), wide, with(mint, 0.5));
+                    marks.stroke(at((head - 0.05).clamp(0.0, 1.0)), at(head.min(1.0)), wide, with(mint, 0.95));
+                }
+            }
+            (mid, 10.0)
+        }
+        _ => {
+            if waits {
+                marks.ring_thin(bd.at, half_px * 1.35, 1.5, with(amber, 0.6));
+            } else {
+                // Closing in and brightening as it lands: work going in.
+                let r = half_px * (1.9 - 0.7 * phase);
+                marks.ring_thin(bd.at, r, 2.0, with(mint, 0.2 + 0.7 * phase));
+                marks.ring_thin(bd.at, half_px * 1.2, 1.0, with(mint, 0.35));
+            }
+            (bd.at, half_px * 1.6 + 8.0)
+        }
+    };
+    let scale = 3.0;
+    let off = (-2.5 * scale, -lift - 7.0 * scale);
+    // A dark copy a pixel down and right first, so it reads on bright slime.
+    marks.icon(mid, (off.0 + 1.5, off.1 + 1.5), WRENCH, scale, [10, 12, 16, 200]);
+    marks.icon(mid, off, WRENCH, scale, if waits { amber } else { mint });
 }
 
 /// Healing's heartbeat, after the beat: the crest runs out over this long,

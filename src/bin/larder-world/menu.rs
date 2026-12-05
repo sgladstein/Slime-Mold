@@ -309,6 +309,7 @@ pub(super) fn bind_rows() -> Vec<(KeyCode, String)> {
         (K::KeyX, "Fire: defend or free fire"),
         (K::KeyZ, "Hold fire"),
         (HEAL_KEY, "Heal"),
+        (super::squadmode::REPAIR_KEY, "Repair mode"),
         (K::KeyB, "Buy a soldier (tools page: blast)"),
         (K::KeyV, "Wall"),
         (K::KeyC, "Det cord (tools page)"),

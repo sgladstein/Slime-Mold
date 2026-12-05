@@ -424,6 +424,8 @@ impl App {
                 }
                 HudEvent::Deselect(k) => self.controls.selected.retain(|&q| q != k),
                 HudEvent::TwistPill => self.call_wave(),
+                // The top bar's wrench (owner 2026-12-05).
+                HudEvent::RepairMode => self.set_repair_mode(!self.repair_mode),
                 ev @ (HudEvent::Squad(_) | HudEvent::SquadInto(_) | HudEvent::SquadLink(_) | HudEvent::SquadSplit | HudEvent::SquadSplitOff(_) | HudEvent::SquadSplitHurt(_) | HudEvent::SquadCombine | HudEvent::SquadFree) => self.squad_panel_event(ev),
                 HudEvent::Group(g) => self.controls.selected = self.living(&self.controls.groups[g].clone()),
                 HudEvent::Idle => {

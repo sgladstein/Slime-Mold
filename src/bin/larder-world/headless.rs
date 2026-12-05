@@ -2248,6 +2248,27 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
         "repair" => {
             app.hud_event(HudEvent::Command { id: REPAIR })?;
         }
+        // The newest building just bitten (its repair waits `REPAIR_CALM`
+        // s), to film a repair waiting (2026-12-05).
+        "bitten" => {
+            let g = app.game.as_mut().unwrap();
+            if let Some(b) = (0..g.buildings.len()).rev().find(|&b| g.buildings[b].alive) {
+                if g.hit_at.len() <= b {
+                    g.hit_at.resize(b + 1, 0);
+                }
+                g.hit_at[b] = g.world.ticks().max(1);
+            }
+        }
+        // Repair mode from the top bar's wrench (2026-12-05), and the
+        // newest building repaired as a click on it in the mode does.
+        "wrench" => {
+            app.hud_event(HudEvent::RepairMode)?;
+            let spot = app.game.as_ref().and_then(|g| (0..g.buildings.len()).rev().find(|&b| g.buildings[b].alive)).map(|b| app.game.as_ref().unwrap().buildings[b].at);
+            if let Some(spot) = spot {
+                app.controls.cursor = Some(app.camera.to_screen(spot));
+                app.repair_click();
+            }
+        }
         // The Tools page, and a blast from the squad's device slot 8 cells
         // ahead of it (2026-11-21), so the frame shows the slot cooling.
         "throw" => {
@@ -2308,7 +2329,7 @@ fn card_step(app: &mut App, step: &str) -> Result<(), String> {
             };
             app.hud_event(HudEvent::Command { id })?;
         }
-        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, heal, wounded, alt, repair, fire, aim:DX,DY, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN, queueN or commandN)")),
+        _ => return Err(format!("card=: no step {step} (main, build, tools, form, free, pause, pick, ctrlpick, hurt, heal, wounded, alt, repair, wrench, bitten, fire, aim:DX,DY, hold, band, throw, upgrade, demolish, switch, cancel, a formation's name, a spread step's, buyN, queueN or commandN)")),
     }
     println!("  card: {step}");
     Ok(())

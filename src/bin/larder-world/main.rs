@@ -1231,6 +1231,13 @@ struct App {
     /// owner 2026-11-15 19:51Z, option b): the panel shows its state and
     /// the card its actions (`App::building_card`).
     building_sel: Option<usize>,
+    /// **Repair mode** (owner 2026-12-05 06:29Z: "I thought we were
+    /// making it a hud button? Isn't that what the games it modeled
+    /// did?"): the top bar's wrench or I, as Command & Conquer's. While on,
+    /// a left click on a hurt building sets it repairing (again stops it),
+    /// every building shows its health bar, and a right click or Esc ends
+    /// it (`App::repair_click`). The building card's Repair stays.
+    repair_mode: bool,
     /// Alerts already given: crystals dry, the core taken, the larder
     /// robbed (game second), out of food.
     dry: Vec<bool>,
@@ -1532,6 +1539,7 @@ impl App {
             wall_read: 0,
             larder_sel: false,
             building_sel: None,
+            repair_mode: false,
             dry: Vec::new(),
             core_told: false,
             origin_told: (0, false, 0),
@@ -2061,6 +2069,7 @@ impl App {
         self.controls.selected.clear();
         self.controls.burn_lines = false;
         self.building_sel = None;
+        self.repair_mode = false;
         self.controls.groups = Default::default();
         self.hud.cancel_targeting();
         (self.owed, self.core_told, self.robbed_at, self.stolen, self.broke, self.saved) = (0.0, false, None, 0.0, false, false);
