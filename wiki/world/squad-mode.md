@@ -2,7 +2,7 @@
 title: Squad mode
 kind: design
 status: open
-updated: 2026-12-04
+updated: 2026-12-05
 sources:
   - Reports/auto-fire-2026-11-18/README.md
   - Reports/bug-sweep-2026-11-14.md
@@ -13,6 +13,8 @@ sources:
   - Reports/formations-on-the-move-2026-11-28/README.md
   - Reports/free-camera-2026-11-15/README.md
   - Reports/guards-2026-11-15/README.md
+  - Reports/heal-directions-2026-12-04/README.md
+  - Reports/heal-heartbeat-2026-12-05/README.md
   - Reports/heal-huddle-2026-12-03/README.md
   - Reports/heal-looks-2026-12-04/README.md
   - Reports/heal-looks-redo-2026-12-04/README.md
@@ -488,13 +490,14 @@ is still to come. A walking map serves any goal within `MAP_NEAR` 12 dish cells 
   stands in reach (`Game::huddle_crystal`, `HealRules::huddle`); and while
   it heals, free fire only defends (`HealRules::hold`), so only soldiers
   the slime reaches fire and pause ([report](../../Reports/heal-huddle-2026-12-03/README.md)).
-  Healing shows (12-04): each healing soldier is lit by the health it gains,
-  sparkles for all healing and energy streaming in from the crystal while
-  healing fast by default (his pick, art redone 18:53Z: "energy streaming
-  in, not an alien tentacle ... sparkles/pixel effects, not bugs"); stream
-  style on Shift+L, sparkle style on Ctrl+L
-  (`HealRules::{look, stream, spark}`; [healing looks](../../Reports/heal-looks-2026-12-04/README.md),
-  [redone](../../Reports/heal-looks-redo-2026-12-04/README.md)).
+  Healing shows (12-05, his pick of five directions): a held crystal
+  someone heals by beats once a game second (`HEAL_BEAT`), a ripple of
+  light running out over the ground through the squad (`Light::ring`), each
+  healing soldier in a pool of light as bright as its healing, swelling as
+  the ripple passes; a soft swell sounds on each beat (`GrainKind::Mend`);
+  every earlier look is gone ([heartbeat](../../Reports/heal-heartbeat-2026-12-05/README.md);
+  before: [looks](../../Reports/heal-looks-2026-12-04/README.md),
+  [directions](../../Reports/heal-directions-2026-12-04/README.md)).
 - **How soldiers walk** (rework 2026-11-16, `Rules::steer`, on; owner
   05:17Z: "still clunky overall"). Each soldier has a velocity: in step
   with its squad's anchor, closing on its place, slowing into it; elbow
