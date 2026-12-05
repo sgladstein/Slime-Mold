@@ -349,7 +349,24 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
             if n > 0.0 { a / n } else { 0.0 }
         })
         .collect();
-    let best: Vec<f32> = best.iter().zip(&damp).map(|(&f, &d)| f * (1.0 + d)).collect();
+    // And by stands: a slow noise over the sites, so a wood's edge
+    // breathes (wide here, pinched there, an outlier beyond it) instead of
+    // running at one width along a contour of the damp (team C's review:
+    // the river wood read as a planted hedge), and the highland firs
+    // gather into stands with open ground between (an even scatter of
+    // lone trees before).
+    let stands = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xEC03_0000) };
+    let pull = if p.biome == Biome::Highlands { 1.6 } else { 1.0 };
+    let best: Vec<f32> = best
+        .iter()
+        .zip(&damp)
+        .enumerate()
+        .map(|(s, (&f, &d))| {
+            let (x, y) = mid(s % sw, s / sw);
+            let st = stands.fbm(x, y, 75.0);
+            f * (1.0 + d) * (1.0 + pull * (st - 0.5)).max(0.1)
+        })
+        .collect();
     let mut order: Vec<f32> = best.iter().cloned().filter(|&f| f > 0.0).collect();
     order.sort_by(|a, b| b.total_cmp(a));
     let need = order.get(((vg.share * (sw * sh) as f32) as usize).min(order.len().max(1) - 1)).cloned().unwrap_or(1.0);
@@ -358,7 +375,7 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
 
     // Succession: which sites hold a tree, and how old. Founders first,
     // where the land is good.
-    let mut at: Vec<Option<Grown>> = (0..sw * sh).map(|s| if r.f() < vg.found * good[s] { Some(Grown { kind: 0, age: r.range(0.0, 0.6 * LIFE) }) } else { None }).collect();
+    let mut at: Vec<Option<Grown>> = (0..sw * sh).map(|s| if r.f() < vg.found * good[s] { Some(Grown { kind: 0, age: r.range(0.0, 0.6 * LIFE) * (0.3 + 0.7 * good[s]) }) } else { None }).collect();
     // Seed's reach: the sites round, by ring.
     const RING: [(i32, i32, f32); 12] = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 0.7), (-1, 1, 0.7), (1, -1, 0.7), (-1, -1, 0.7), (2, 0, 0.3), (-2, 0, 0.3), (0, 2, 0.3), (0, -2, 0.3)];
     let near = |at: &[Option<Grown>], s: usize, ring: usize, ripe: f32| -> f32 {
@@ -434,6 +451,7 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
     // late kinds old and in a closed wood), and mostly the kind of the
     // trees beside it (a wood grows in stands of a kind).
     let mut score = vec![0.0f32; kinds.len()];
+    let emerge = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xEC04_0000) };
     for s in 0..sw * sh {
         let Some(t) = at[s] else { continue };
         if t.kind == SNAG_AT {
@@ -452,6 +470,15 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
                 0.4 + crowd + if t.age > 6.0 { 0.6 } else { 0.0 }
             };
             score[ki] = k.weight * rel * rel * stage;
+            if k.form == GIANT {
+                // Emergents in clusters, a few patches of them over the
+                // jungle's lower canopy (one at every old site read as a
+                // second carpet, team C's review).
+                let (x, y) = mid(sx as usize, sy as usize);
+                let e = emerge.fbm(x, y, 60.0);
+                let c = ((e - 0.42) * 2.5).clamp(0.0, 1.0);
+                score[ki] *= 4.0 * c * c + 0.03;
+            }
         }
         // The neighbours already named (left and above).
         for (dx, dy) in [(-1, 0), (-1, -1), (0, -1), (1, -1), (-2, 0), (0, -2)] {
@@ -488,6 +515,11 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
             let s = sy * sw + sx;
             let Some(t) = at[s] else { continue };
             let f = good[s];
+            // A dead tree stands among the living: a lone snag out in the
+            // open read as a grey spider (team C's review), so it falls.
+            if t.kind == SNAG_AT && near(&at, s, 8, 0.0) < 2.0 {
+                continue;
+            }
             let (form, pioneer) = if t.kind == SNAG_AT { (SNAG, false) } else { (kinds[t.kind].form, kinds[t.kind].pioneer) };
             // Size by age and how good the site is: a late kind's old tree
             // on rich ground is the wood's giant, a pioneer stays small.

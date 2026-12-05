@@ -256,13 +256,19 @@ pub fn generate(p: &Planet) -> Map {
     for attempt in 0..ATTEMPTS {
         let mut m = build(p, attempt);
         if check(p, &m).is_empty() {
-            m.height = relief(p, &m);
-            m.crag = crags(p, &m);
-            ecology::grow(p, &mut m);
+            finish(p, &mut m);
             return m;
         }
     }
     fallback(p)
+}
+
+/// What a planet gets once its plan passes: the land's height, its rock
+/// heights, then the woods grown on that land (`ecology`).
+fn finish(p: &Planet, m: &mut Map) {
+    m.height = relief(p, m);
+    m.crag = crags(p, m);
+    ecology::grow(p, m);
 }
 
 /// The planet when every attempt fails a check (none has, over 1,600
@@ -283,9 +289,7 @@ pub fn fallback(p: &Planet) -> Map {
         }
         m = build_with(p, ATTEMPTS + k, Some(open));
     }
-    m.height = relief(p, &m);
-    m.crag = crags(p, &m);
-    ecology::grow(p, &mut m);
+    finish(p, &mut m);
     m
 }
 
@@ -3894,7 +3898,7 @@ mod tests {
     // Then every planet for the trees contest's stack (12-05): woods grown
     // by succession on the land (team B's `ecology::grow`) and team A's
     // understory round them; the ground, height and rock unmoved.
-    const PINNED: [u64; 8] = [0x2fa315412d5c380c, 0x4343012f45e50699, 0x3f2663a28794602b, 0x0bf99164ac708df3, 0x3fcebcd3e1d44491, 0x47ef0b400b0966bd, 0x6ce89f7ba14ca5ac, 0xdd1032e208bbc26d];
+    const PINNED: [u64; 8] = [0x1d14f309c529f988, 0xcc5441f992dc4e1d, 0x6ae8aeedcf62aa13, 0x82261b17b414e09f, 0xec6afd70ebfaf5ea, 0x7678bdd112dc60fd, 0x51e4d5be60cadc31, 0xe3d10d56d153e3f7];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -4079,7 +4083,7 @@ mod tests {
     // The valley (4:2) re-pinned for rivers off the nests.
     // The cave (7:2), which rolled pools, re-pinned for gates off pools.
     // All re-pinned for their trees' lines (2026-12-04, `plant_trees`).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x745560495f7cef09), (2, 7, 0x319a6d8e82845268), (3, 3, 0xa88f6605243379b3), (4, 2, 0x7ba994dc22b70b95), (7, 2, 0x91d6ab17f66cdac9), (8, 3, 0x16da92e831b1a594)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x00fb7146336ee99c), (2, 7, 0x926ee5ebedafe5b4), (3, 3, 0xae07cbdd10e6597e), (4, 2, 0xe8436d9984239e6f), (7, 2, 0x5cd935800d4ea741), (8, 3, 0x07d4f51071ab0c18)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich
@@ -4397,12 +4401,8 @@ mod tests {
                 let k = k.unwrap_or_else(|| panic!("seed {seed} depth {depth} ({}): {:?}", p.biome.name(), check(&p, &build(&p, 0))));
                 attempts += k + 1;
                 let m = generate(&p);
-                // The passing attempt, as `generate` finishes it (the
-                // ecology's woods and plants come after the height).
                 let mut b = build(&p, k);
-                b.height = relief(&p, &b);
-                b.crag = crags(&p, &b);
-                ecology::grow(&p, &mut b);
+                finish(&p, &mut b);
                 assert_eq!(print(&m), print(&b));
                 let s = stats(&p, &m);
                 // A jackpot or oases planet has few crystals by design, and
