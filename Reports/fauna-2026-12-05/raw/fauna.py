@@ -15,6 +15,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from scipy import ndimage
 sys.path.insert(0, os.path.dirname(__file__))
 from world import load_world
+from tracers import tracer_cores
+from leafmask import leaf_mask
 
 # Brown-grey small birds; no pale edge (pale wings read as moths, review 12-05)
 BIRD_WING = (72, 61, 49, 255)
@@ -27,6 +29,14 @@ SS = 3  # supersampling for the animals' layer
 # view.wgsl (-0.42, -0.58, 0.70), so down and to the right, as the trees'
 # own shadows in the frames fall. Round 1 and 2a had them down-left, 69
 # degrees off (the adversarial review, 12-05).
+# where the page's crop of the film is, as fractions of the view, less a
+# margin: calm flights land and ground flocks feed inside it (staging, like
+# HERD_AT)
+CALM_BOX = tuple(float(v) for v in os.environ.get('CALM_BOX', '0.33,0.30,0.88,0.84').split(','))
+# first calm flight of each roost: CALM_FIRST[0] + CALM_FIRST[1] * random
+# seconds (staging, like CALM_BOX: the Endless film's one roost in view is
+# frightened at 12.8 s, so its calm flight is set earlier there)
+CALM_FIRST = tuple(float(v) for v in os.environ.get('CALM_FIRST', '5,22').split(','))
 SUN = np.array([0.42, 0.58])
 SUN = SUN / np.linalg.norm(SUN)
 
@@ -84,6 +94,25 @@ class Fields:
         self.crown = crown
         self.d_crown = ndimage.distance_transform_edt(~crown)
         self.d_incrown = ndimage.distance_transform_edt(crown)
+        # How far inside the visible leaves, in cells (negative outside):
+        # the third review laid the r*1.05 mask on a frame and found it about
+        # a cell wider than the leaves the game draws, so a grazer faded out
+        # while still in the open. 0.92 r is where the drawn lobes end.
+        depth = np.full((h, w), -50.0, np.float32)
+        for t in self.trees:
+            if t['burn'] >= 200:
+                continue
+            rv = t['r'] * 0.92
+            x0, x1 = int(max(0, t['x'] - rv - 3)), int(min(w, t['x'] + rv + 4))
+            y0, y1 = int(max(0, t['y'] - rv - 3)), int(min(h, t['y'] + rv + 4))
+            dd = rv - np.hypot(xx[y0:y1, x0:x1] + .5 - t['x'], yy[y0:y1, x0:x1] + .5 - t['y'])
+            depth[y0:y1, x0:x1] = np.maximum(depth[y0:y1, x0:x1], dd)
+        self.crown_depth = depth
+        # gunfire seen on the frame (tracer cores), decaying: map cells, and
+        # the distance to it (set_fire)
+        self.fire = np.zeros((h, w), np.float32)
+        self.fire_d = np.full((h, w), 1e3, np.float32)
+        self.dense_idx = None
         self.crys = np.zeros((h, w), bool)
         self.d_crys = np.full((h, w), 1e3, np.float32)
         self.walk = None
@@ -107,6 +136,111 @@ class Fields:
         self.walk = walk.astype(np.float32)
         # Walker density felt over a few cells.
         self.walk_s = ndimage.uniform_filter(self.walk, 9)
+        self.dense_idx = None  # nearest dense slime, made when asked
+        self.clusters = None  # slime pieces, made when asked
+        self.raw_idx = None  # nearest slime cell of any size, made when asked
+        self.slime_d = ndimage.distance_transform_edt(self.walk_s < 0.3).astype(np.float32)
+        # to the nearest slime cell however small the piece (the fourth
+        # check: the herd ran over droplets shot off the slime, which the
+        # 9x9 mean above does not see)
+        self.slime_raw_d = ndimage.distance_transform_edt(self.walk <= 0).astype(np.float32)
+
+    def nearest_dense(self, x, y):
+        # the dense slime cell nearest (x, y) and how far: what a soldier
+        # standing there shoots at
+        if self.dense_idx is None:
+            dense = self.walk_s > 0.6  # the dump's walk is 0/1 a cell: most of a 9x9 box
+            if not dense.any():
+                self.dense_idx = False
+            else:
+                d, ind = ndimage.distance_transform_edt(~dense, return_indices=True)
+                self.dense_idx = (d, ind)
+        if self.dense_idx is False:
+            return None
+        d, ind = self.dense_idx
+        h, w = d.shape
+        xi = int(min(max(x, 0), w - 1)); yi = int(min(max(y, 0), h - 1))
+        return float(d[yi, xi]), (float(ind[1][yi, xi]) + .5, float(ind[0][yi, xi]) + .5)
+
+    def nearest_raw(self, x, y):
+        # the nearest slime cell however small the piece: auto-aim fires at
+        # the nearest walker, a droplet too
+        if self.raw_idx is None:
+            if not (self.walk > 0).any():
+                self.raw_idx = False
+            else:
+                self.raw_idx = ndimage.distance_transform_edt(self.walk <= 0, return_distances=False, return_indices=True)
+        if self.raw_idx is False:
+            return None
+        h, w = self.walk.shape
+        xi = int(min(max(x, 0), w - 1)); yi = int(min(max(y, 0), h - 1))
+        tx, ty = float(self.raw_idx[1][yi, xi]) + .5, float(self.raw_idx[0][yi, xi]) + .5
+        return math.hypot(tx - x, ty - y), (tx, ty)
+
+    def slime_pieces(self):
+        # the slime's pieces (a few cells and up), each as a sample of its
+        # cells: a squad shoots at every piece in reach, not only the nearest
+        if self.clusters is None:
+            lab, n = ndimage.label(self.walk_s > 0.3)
+            self.clusters = []
+            if n:
+                sizes = ndimage.sum(np.ones_like(lab), lab, np.arange(1, n + 1))
+                ys, xs = np.nonzero(lab)
+                ls = lab[ys, xs]
+                for i in range(1, n + 1):
+                    if sizes[i - 1] < 6:
+                        continue
+                    sel = np.nonzero(ls == i)[0]
+                    if len(sel) > 300:
+                        sel = sel[::len(sel) // 300 + 1]
+                    self.clusters.append(np.stack([xs[sel] + .5, ys[sel] + .5], 1))
+        return self.clusters
+
+    def set_fire(self, core, cam, dt, soldiers=()):
+        # The frame's tracer cores (bright pixels), as map cells, fading over
+        # about half a second: grazers keep off where bolts are flying, not
+        # off a guessed line (the third review: the squad-to-slime-centroid
+        # lane ran 37 degrees off the bolts, and the herd stood in them)
+        self.fire *= math.exp(-dt / 0.5)
+        ys, xs = np.nonzero(core)
+        h, w = self.fire.shape
+        if len(xs):
+            cx = (cam['x'] + (xs + .5) / cam['zoom']).astype(int)
+            cy = (cam['y'] + (ys + .5) / cam['zoom']).astype(int)
+            ok = (cx >= 0) & (cx < w) & (cy >= 0) & (cy < h)
+            self.fire[cy[ok], cx[ok]] = 1.0
+            # and the path ahead of each bolt, 25 cells on from its head
+            # (the end away from the squad): the fourth check's film had a
+            # bolt aimed at a droplet south of the herd fly through it
+            lab, n = ndimage.label(core)
+            for i, o in enumerate(ndimage.find_objects(lab)):
+                yy, xx = np.nonzero(lab[o] == i + 1)
+                if len(xx) < 4:
+                    continue
+                px_ = cam['x'] + (xx + o[1].start + .5) / cam['zoom']
+                py_ = cam['y'] + (yy + o[0].start + .5) / cam['zoom']
+                mx, my = px_.mean(), py_.mean()
+                cov = np.cov(np.stack([px_ - mx, py_ - my]))
+                ev, evec = np.linalg.eigh(cov)
+                ax_, ay_ = evec[0, 1], evec[1, 1]
+                u = (px_ - mx) * ax_ + (py_ - my) * ay_
+                e1 = (mx + ax_ * u.min(), my + ay_ * u.min()); e2 = (mx + ax_ * u.max(), my + ay_ * u.max())
+                if soldiers:
+                    d1 = min(math.hypot(e1[0] - qx, e1[1] - qy) for qx, qy in soldiers)
+                    d2 = min(math.hypot(e2[0] - qx, e2[1] - qy) for qx, qy in soldiers)
+                    head, tail = (e2, e1) if d2 > d1 else (e1, e2)
+                else:
+                    continue
+                dx_, dy_ = head[0] - tail[0], head[1] - tail[1]
+                dn = math.hypot(dx_, dy_) + 1e-6
+                for k in range(0, 26):
+                    qx_, qy_ = int(head[0] + dx_ / dn * k), int(head[1] + dy_ / dn * k)
+                    if 0 <= qx_ < w and 0 <= qy_ < h:
+                        self.fire[qy_, qx_] = max(self.fire[qy_, qx_], 0.8)
+        if (self.fire > 0.2).any():
+            self.fire_d = ndimage.distance_transform_edt(self.fire <= 0.2).astype(np.float32)
+        else:
+            self.fire_d = np.full(self.fire.shape, 1e3, np.float32)
 
     def at(self, a, x, y):
         h, w = a.shape
@@ -192,6 +326,8 @@ class Birds:
             start = F.focus.get('start', []) if getattr(F, 'focus', None) else []
             if any(math.hypot(t['x'] - qx, t['y'] - qy) < 24 for (qx, qy) in start) or s.threat(t['x'], t['y'], [], False)[0] > 0.4:
                 continue
+            if F.at(getattr(F, 'slime_early_d', F.slime_raw_d), t['x'], t['y']) < 7 or (getattr(F, 'early_bad', None) is not None and F.at(F.early_bad, t['x'], t['y'])):
+                continue  # slime there in the first 2 s (fourth check: it flushed a roost 0.6 s in)
             used.append(t)
             n = rng.integers(6, 12)
             for _ in range(n):
@@ -202,27 +338,69 @@ class Birds:
         s.roost_trees = [t for t in F.trees if t['r'] > 3.5 and t['burn'] == 0]
         # a flock or two foraging on open ground (grass, away from slime)
         sub = F.plant_s[int(max(0, y0)):int(y1), int(max(0, x0)):int(x1)]
-        ok = (sub > 0.25) & (F.d_out[int(max(0, y0)):int(y1), int(max(0, x0)):int(x1)] > 3) & (F.d_rock[int(max(0, y0)):int(y1), int(max(0, x0)):int(x1)] > 3)
+        grass = sub > 0.25
+        ok = (F.d_out[int(max(0, y0)):int(y1), int(max(0, x0)):int(x1)] > 3) & (F.d_rock[int(max(0, y0)):int(y1), int(max(0, x0)):int(x1)] > 3)
         sl = F.walk_s[int(max(0, y0)):int(y1), int(max(0, x0)):int(x1)]
         ok &= ndimage.distance_transform_edt(sl < 0.05) > 22
         ok &= F.d_crys[int(max(0, y0)):int(y1), int(max(0, x0)):int(x1)] > 8  # not at a crystal's edge (review 2)
+        # well away from where the squad starts (the fourth check: a flock
+        # 16 cells from a soldier went up at the first frame)
+        Y0_, X0_ = int(max(0, y0)), int(max(0, x0))
+        yy_, xx_ = np.mgrid[Y0_:int(y1), X0_:int(x1)]
+        for (qx, qy) in (F.focus.get('start', []) if getattr(F, 'focus', None) else []):
+            ok &= (xx_ - qx) ** 2 + (yy_ - qy) ** 2 > 32 ** 2
+        # and, where there is room, off the squad's path and on ground light
+        # enough to see a dark bird against (one on dark soil had 4 luma of
+        # contrast); relaxed in steps where there is not
+        path = np.full(ok.shape, 1e9, np.float32)
+        for (qx, qy) in (F.focus.get('squad', []) if getattr(F, 'focus', None) else []):
+            path = np.minimum(path, (xx_ - qx) ** 2 + (yy_ - qy) ** 2)
+        lum = F.ground_luma[Y0_:int(y1), X0_:int(x1)] if getattr(F, 'ground_luma', None) is not None else np.full(ok.shape, 99.0)
+        bx0, by0, bx1, by1 = CALM_BOX
+        box = np.zeros(ok.shape, bool)
+        box[int((y1 - y0) * by0):int((y1 - y0) * by1), int((x1 - x0) * bx0):int((x1 - x0) * bx1)] = True
+        for gr, pr, lm in ((1, 22, 58), (1, 22, 52), (0, 22, 55), (0, 16, 52), (1, 0, 0), (0, 0, 0)):
+            cand_ = ok & box & (path > pr * pr) & (lum > lm) & (grass if gr else True)
+            if cand_.sum() > 50:
+                ok = cand_
+                break
+        else:
+            ok &= grass
         ok[int((y1 - y0) * 0.82):, :] = False  # not under the bar
+        # in the middle of the view where there is room (third check: A's
+        # ground flocks sat above the page's crop)
         ys, xs = np.nonzero(ok)
+        gcent = []
         for k in range(ground if len(xs) else 0):
-            i = rng.integers(len(xs))
-            cx, cy = xs[i] + max(0, x0), ys[i] + max(0, y0)
+            for _ in range(30):  # a flock's own patch, 18 cells from another's (fourth check: two flocks on one spot)
+                i = rng.integers(len(xs))
+                cx, cy = xs[i] + max(0, x0), ys[i] + max(0, y0)
+                if all(math.hypot(cx - u, cy - v) > 18 for u, v in gcent):
+                    break
+            else:
+                continue
             if any(occl_trees(F, cx + dx, cy + dy) for dx, dy in ((0, 0), (4, 0), (-4, 0), (0, 4), (0, -4))):
                 continue
+            gcent.append((cx, cy))
             fake = dict(x=cx, y=cy, r=5.0)
+            placed = []
             for _ in range(rng.integers(8, 14)):
-                a = rng.random() * 6.28; r = rng.random() * 5
-                bd = Bird(cx + r * math.cos(a), cy + r * math.sin(a), fake, rng)
+                for _ in range(20):  # spaced, never two on one spot
+                    a = rng.random() * 6.28; r = rng.random() * 5
+                    bx_, by_ = cx + r * math.cos(a), cy + r * math.sin(a)
+                    if all(math.hypot(bx_ - u, by_ - v) > 1.6 for u, v in placed):
+                        break
+                placed.append((bx_, by_))
+                bd = Bird(bx_, by_, fake, rng)
                 bd.flock = 100 + k; bd.kind = 'ground'
                 s.birds.append(bd)
         s.view = view
-        s.calm_t = {fl: 3 + 12 * rng.random() for fl in set(b.flock for b in s.birds) if fl < 100}
+        # now and then, not all the time (fourth check: birds in the air on
+        # the page in 82% of the frames before the fight)
+        s.calm_t = {fl: CALM_FIRST[0] + CALM_FIRST[1] * rng.random() for fl in set(b.flock for b in s.birds) if fl < 100}
+        s.used = {}  # crowns landed in, so flocks spread over them
 
-    def threat(s, x, y, soldiers, shots, alt=0.0):
+    def threat(s, x, y, soldiers, shots, alt=0.0, ground=False):
         # what is on the ground matters less the higher a bird flies
         low = (1 - alt) ** 2
         f = 0.0; sx = sy = 0.0
@@ -233,9 +411,15 @@ class Birds:
         # slime a few cells off, however little of it: the second review
         # watched a flock peck on for 2 s with blobs landing among it, as
         # the rule above counts only a mass in a 29-cell box
-        n2, (c2x, c2y) = s.F.slime_near(x, y, 5)
-        if n2 > 12:
-            w = min(n2 / 12.0, 3.0) * low
+        # (third check: blobs within two cells still took 0.9 s to flush a
+        # flock; now 9x9 cells and half the count)
+        # A bird up in a crown minds a thin scatter of walkers below less
+        # than one feeding on the ground (fourth check: a roost in thin slime
+        # went up 0.6 s into the film)
+        k2 = 6.0 if ground else 12.0
+        n2, (c2x, c2y) = s.F.slime_near(x, y, 4)
+        if n2 > k2:
+            w = min(n2 / k2, 3.0) * low
             f += w; sx += (x - c2x) * w; sy += (y - c2y) * w
         for (qx, qy) in soldiers:
             d = math.hypot(qx - x, qy - y)
@@ -274,7 +458,7 @@ class Birds:
         for b in B:
             if b.state == 'gone':
                 continue
-            f, away = s.threat(b.x, b.y, soldiers, shots, b.alt if b.state in ('fly', 'land') else 0.0)
+            f, away = s.threat(b.x, b.y, soldiers, shots, b.alt if b.state in ('fly', 'land') else 0.0, b.kind == 'ground' and b.state in ('perch', 'hop'))
             b.fear = max(b.fear * math.exp(-dt / 2.5), f)
             b.away = away
         # take-off: own fear, or the call of its flock's first bird up
@@ -286,7 +470,7 @@ class Birds:
                     s.take_off(b, t, soldiers)
                     for o in B:
                         if o is not b and o.flock == b.flock and o.state in ('perch', 'hop') and getattr(o, 'go_at', None) is None and math.hypot(o.x - b.x, o.y - b.y) < 16:
-                            o.go_at = t + 0.06 + rng.random() * 0.4
+                            o.go_at = t + 0.04 + rng.random() * 0.21  # a flock lifts within a quarter second
                             o.fdir = b.fdir
         # Calm flights (review 2: nothing flew until a fright, and no landing
         # was ever on screen). Birds do not sit in one tree for long: now and
@@ -297,7 +481,7 @@ class Birds:
             s.calm_t[fl] -= dt
             if s.calm_t[fl] > 0:
                 continue
-            s.calm_t[fl] = 10 + 15 * rng.random()
+            s.calm_t[fl] = 20 + 15 * rng.random()
             mem = [b for b in B if b.flock == fl and b.state in ('perch', 'hop') and b.fear < 0.3 and getattr(b, 'go_calm', None) is None]
             if len(mem) < 3:
                 continue
@@ -308,17 +492,33 @@ class Birds:
                 # in the middle of the view, so the film shows the landing
                 # (staged like the rest of the placement)
                 W_, H_ = x1 - x0, y1 - y0
-                if not (20 < d < 60 and x0 + 0.3 * W_ < t0['x'] < x1 - 0.08 * W_ and y0 + 0.3 * H_ < t0['y'] < y1 - 0.15 * H_):
+                # (third check: R's landings were just off the page's crop,
+                # A's all went to one crown at the bottom; the box is the
+                # page's crop less a margin, CALM_BOX)
+                bx0, by0, bx1, by1 = CALM_BOX
+                if not (15 < d < 70 and x0 + bx0 * W_ < t0['x'] < x0 + bx1 * W_ and y0 + by0 * H_ < t0['y'] < y0 + by1 * H_):
                     continue
+                # clear of the squad now and of where it will walk (the
+                # fourth check: calm flights turned into fright flights when
+                # the squad came within 35 cells of the crown)
                 if any(math.hypot(qx - t0['x'], qy - t0['y']) < 45 for (qx, qy) in soldiers):
                     continue
-                if s.F.slime_near(t0['x'], t0['y'], 22)[0] > 25:
+                kn = (t - 3.0) * 15  # the film frame now (15 a game second)
+                if any(kn <= kq <= kn + 75 and math.hypot(qx - t0['x'], qy - t0['y']) < 30 for (kq, qx, qy) in (s.F.focus.get('squad_k', []) if getattr(s.F, 'focus', None) else [])):
+                    continue
+                # no slime under the crown (the dump's walk is 0/1 a cell,
+                # so 25 cells in a 45-cell box ruled out every crown in
+                # these films)
+                if s.F.slime_near(t0['x'], t0['y'], 10)[0] > 10:
                     continue
                 cands.append(t0)
             if not cands:
                 continue
-            t0 = cands[rng.integers(len(cands))]
-            k = int(rng.integers(2, min(5, len(mem)) + 1))
+            # a crown not landed in yet before one that has (fourth check:
+            # 9 of 10 calm landings in A went to one crown)
+            t0 = min(cands, key=lambda c: s.used.get(id(c), 0) + rng.random())
+            s.used[id(t0)] = s.used.get(id(t0), 0) + 1
+            k = int(rng.integers(2, min(4, len(mem)) + 1))
             for j, i in enumerate(rng.choice(len(mem), k, replace=False)):
                 mem[i].go_calm = (t + 0.25 * j + 0.3 * rng.random(), t0)
         for b in B:
@@ -358,10 +558,12 @@ class Birds:
                             if all(math.hypot(o.x - tx, o.y - ty) > 1.6 and (o.state != 'hop' or math.hypot(o.tx - tx, o.ty - ty) > 1.6) for o in B if o is not b and o.flock == b.flock and o.state in ('perch', 'hop')) \
                                     and s.F.at(s.F.d_crys, tx, ty) > 3:
                                 break
+                        else:
+                            tx, ty = b.x, b.y  # no free spot: it stays (fourth check: birds stacked)
                         b.tx, b.ty = tx, ty
                         b.state = 'hop'
                         b.hop = (1.0 + rng.random() * 3.5) if b.kind == 'ground' else (3 + rng.random() * 9)
-                        if b.kind == 'ground':
+                        if b.kind == 'ground' and math.hypot(tx - b.x, ty - b.y) > 0.1:
                             b.gh = math.atan2(ty - b.y, tx - b.x)
                 if b.state == 'hop':
                     dx, dy = b.tx - b.x, b.ty - b.y
@@ -382,8 +584,12 @@ class Birds:
 
     def calm_flight(s, b, t0, t):
         rng = s.rng
-        a = rng.random() * 6.28; r = rng.random() * t0['r'] * 0.75
-        b.tx, b.ty = t0['x'] + r * math.cos(a), t0['y'] + r * math.sin(a)
+        others = [(o.tx, o.ty) if o.state == 'land' else (o.x, o.y) for o in s.birds if o is not b and o.roost is t0 and o.state in ('land', 'perch', 'hop')]
+        for _ in range(12):  # its own twig
+            a = rng.random() * 6.28; r = rng.random() * t0['r'] * 0.75
+            b.tx, b.ty = t0['x'] + r * math.cos(a), t0['y'] + r * math.sin(a)
+            if all(math.hypot(b.tx - u, b.ty - v) > 1.6 for u, v in others):
+                break
         h = math.atan2(b.ty - b.y, b.tx - b.x)
         b.vx, b.vy = 8 * math.cos(h), 8 * math.sin(h)
         b.state = 'land'; b.roost = t0; b.kind = 'tree'
@@ -486,15 +692,22 @@ class Birds:
                     n_s, _ = s.F.slime_near(t0['x'], t0['y'], 22)
                     if n_s > 25:
                         continue
-                    sc = n_s + d * 0.4 + rng.random() * 10
+                    sc = n_s + d * 0.4 + rng.random() * 10 + 25 * s.used.get(id(t0), 0)
                     if sc < bs:
                         best, bs = t0, sc
                 if best is not None:
+                    s.used[id(best)] = s.used.get(id(best), 0) + 1
+                    taken = []
                     for o in B:
                         if o.flock == b.flock and o.state == 'fly' and math.hypot(o.x - b.x, o.y - b.y) < 20:
                             o.state = 'land'; o.roost = best
-                            a = rng.random() * 6.28; r = rng.random() * best['r'] * 0.75
-                            o.tx, o.ty = best['x'] + r * math.cos(a), best['y'] + r * math.sin(a)
+                            for _ in range(12):  # each to its own twig
+                                a = rng.random() * 6.28; r = rng.random() * best['r'] * 0.75
+                                tx_, ty_ = best['x'] + r * math.cos(a), best['y'] + r * math.sin(a)
+                                if all(math.hypot(tx_ - u, ty_ - v) > 1.6 for u, v in taken):
+                                    break
+                            taken.append((tx_, ty_))
+                            o.tx, o.ty = tx_, ty_
         else:
             # landing: slow down along the way in and drop into the leaves
             dx, dy = b.tx - b.x, b.ty - b.y
@@ -773,6 +986,7 @@ class Shoals:
                 continue
             cx_, cy_ = F.at(F.cur[0], f.x, f.y), F.at(F.cur[1], f.x, f.y)
             if f.dart > 0:
+                f.drop = 0.0
                 f.dart -= dt
                 want = (f.dx * 15, f.dy * 15)
                 k = 9.0
@@ -808,6 +1022,7 @@ class Shoals:
                             # back tail first is what read as backwards)
                             u = 4 + 2 * rng.random()
                             f.rise = 1.6
+                            f.drop = 1.4  # turn round first, then swim down
                             nx_, ny_ = f.sx - ux_ * u, f.sy - uy_ * u
                         elif r_ < 0.35:
                             # a rise up into the current (a take at drift)
@@ -820,10 +1035,27 @@ class Shoals:
                             nx_, ny_ = f.sx + math.cos(a) * u, f.sy + math.sin(a) * u
                         if s.swim(nx_, ny_, 1.2) and F.at(F.d_in, nx_, ny_) < 3.6:
                             f.sx, f.sy = nx_, ny_
+                        else:
+                            f.drop = 0.0  # no room downstream: it stays
                     f.sx -= ux_ * 0.25 * dt; f.sy -= uy_ * 0.25 * dt  # it slips back slowly
                     if f.rise > 0:
                         f.rise -= dt
                         top = 5.0
+                    if getattr(f, 'drop', 0.0) > 0:
+                        # third check: the drop back slid tail first for a
+                        # quarter second before the body came round. Now it
+                        # holds over the bed while it turns downstream, then
+                        # swims down faster than the water, head first
+                        f.drop -= dt
+                        off = abs((math.atan2(-uy_, -ux_) - f.h + math.pi) % (2 * math.pi) - math.pi)
+                        if off > 0.6:
+                            wx, wy = 0.0, 0.0
+                        else:
+                            top = 5.0
+                            if math.hypot(ex, ey) < 1.0:
+                                f.drop = 0.0
+                        if f.drop <= 0:
+                            f.after = 0.4
                 # its lie stays in the near shallows, where the bed shows
                 sd = F.at(F.d_in, f.sx, f.sy)
                 if sd < 1.3 or sd > 3.0:
@@ -843,7 +1075,7 @@ class Shoals:
                 if wm > top:
                     wx, wy = wx / wm * top, wy / wm * top
                 want = (wx, wy)
-                k = 3.0
+                k = 6.0 if getattr(f, 'drop', 0.0) > 0 else 3.0
             f.vx += (want[0] - f.vx) * min(1, k * dt); f.vy += (want[1] - f.vy) * min(1, k * dt)
             nx_, ny_ = f.x + f.vx * dt, f.y + f.vy * dt
             if s.swim(nx_, ny_, 0.9):
@@ -871,7 +1103,13 @@ class Shoals:
             # upstream; darting downstream faster than the water, downstream.
             ux, uy = f.vx - cx_, f.vy - cy_
             um = math.hypot(ux, uy)
-            if um > 0.4:
+            if getattr(f, 'drop', 0.0) > 0 and f.dart <= 0 and math.hypot(cx_, cy_) > 0.1:
+                # dropping back: head downstream (the turn comes first)
+                want_h = math.atan2(cy_, cx_)
+                dh = (want_h - f.h + math.pi) % (2 * math.pi) - math.pi
+                turn = max(-12.0 * dt, min(12.0 * dt, dh))
+                f.h += turn
+            elif um > 0.4:
                 want_h = math.atan2(uy, ux)
                 dh = (want_h - f.h + math.pi) % (2 * math.pi) - math.pi
                 # quick when far off (a fish turns round in a fraction of a
@@ -982,10 +1220,15 @@ class Herds:
             centres.append(c)
             for _ in range(rng.integers(5, 9)):
                 g = Grazer()
-                for _ in range(30):
-                    g.x = c[0] + rng.normal() * 5; g.y = c[1] + rng.normal() * 5
-                    if s.open(g.x, g.y, 1.0) and F.slime_near(g.x, g.y, 14)[0] <= 6:
+                g.herd = k
+                ok_ = False
+                for _ in range(40):
+                    g.x = c[0] + rng.normal() * 4; g.y = c[1] + rng.normal() * 4
+                    if s.open(g.x, g.y, 1.0) and F.slime_near(g.x, g.y, 14)[0] <= 6 and math.hypot(g.x - c[0], g.y - c[1]) < 9:
+                        ok_ = True
                         break
+                if not ok_:
+                    continue  # no dry grass near: one fewer (a herd put by the river kept grazers standing in it)
                 g.h = rng.random() * 6.28
                 g.vx = g.vy = 0.0
                 g.fear = 0.0
@@ -996,6 +1239,13 @@ class Herds:
                 g.held = 0.0
                 g.wtx, g.wty = 0.0, 0.0
                 g.wt = 0.0
+                # its own pace and its own line: the fourth check saw six
+                # grazers run at 13.92 cells a second, 0.02 apart, headings
+                # within 6 degrees, as one rigid block
+                g.run = 12.0 + 3.0 * rng.random()
+                g.veer = (rng.random() - 0.5) * 0.5
+                g.react = 0.0
+                g.go = None
                 s.g.append(g)
 
     def open(s, x, y, pad):
@@ -1007,26 +1257,127 @@ class Herds:
         F = s.F
         # the line of fire: from the squad to the slime it shoots at
         s.squad_c = (sum(q[0] for q in soldiers) / len(soldiers), sum(q[1] for q in soldiers) / len(soldiers)) if soldiers else None
-        s.lane = None
-        if shots and s.squad_c is not None:
-            n_, c_ = F.slime_near(s.squad_c[0], s.squad_c[1], 45)
-            if n_ > 50:
-                s.lane = (s.squad_c[0], s.squad_c[1], c_[0], c_[1])
+        # Third check: one lane from the squad's centre to the slime's ran
+        # 37 degrees off the bolts and the herd stood in them. Now each
+        # soldier's own line to the dense slime nearest it (what it shoots
+        # at), run on 10 cells past, and the bolts seen on the frame
+        # (Fields.fire).
+        # Fourth check: soldiers shoot at every piece of slime in reach, not
+        # just the nearest; a herd took the side away from the main line
+        # and ran into bolts aimed at a blob beside it. Now a lane from
+        # each soldier to the nearest cell of each piece within 50 cells.
+        s.lanes = []
+        if shots:
+            pieces = F.slime_pieces()
+            for (qx, qy) in soldiers:
+                tg = []
+                for P_ in pieces:
+                    dd = np.hypot(P_[:, 0] - qx, P_[:, 1] - qy)
+                    i_ = int(np.argmin(dd))
+                    tg.append((float(dd[i_]), tuple(P_[i_])))
+                nr = F.nearest_raw(qx, qy)
+                if nr is not None:
+                    tg.append(nr)
+                for L_, (tx_, ty_) in tg:
+                    if L_ > 50 or L_ < 1:
+                        continue
+                    k_ = (L_ + 10) / L_
+                    s.lanes.append((qx, qy, qx + (tx_ - qx) * k_, qy + (ty_ - qy) * k_))
+        s.lane = s.lanes[0] if s.lanes else None
+        # the fire's mean line, and which side of it each herd is on: a
+        # herd breaks to its own side, not half each way
+        s.fire_dir = None
+        if s.lanes:
+            fx_ = sum(l[2] - l[0] for l in s.lanes); fy_ = sum(l[3] - l[1] for l in s.lanes)
+            fn = math.hypot(fx_, fy_)
+            if fn > 1e-6:
+                s.fire_dir = (fx_ / fn, fy_ / fn)
+        s.side = {}
+        if s.fire_dir is not None and s.squad_c is not None:
+            for hk in set(getattr(g, 'herd', 0) for g in s.g):
+                mem = [g for g in s.g if getattr(g, 'herd', 0) == hk and g.hp > 0]
+                if not mem:
+                    continue
+                mx = sum(g.x for g in mem) / len(mem) - s.squad_c[0]; my = sum(g.y for g in mem) / len(mem) - s.squad_c[1]
+                cr = s.fire_dir[0] * my - s.fire_dir[1] * mx
+                old = getattr(s, 'side_was', {}).get(hk)
+                s.side[hk] = old if old is not None and abs(cr) < 6 else (1 if cr >= 0 else -1)
+        s.side_was = dict(s.side)
         for g in s.g:
             if g.hp <= 0:
                 continue
             fear = 0.0; tx = ty = 0.0
+            # soldiers: a grazer lifts its head at 45 cells and runs inside
+            # about 30 (34 let the squad reach the meadow before it moved)
             for (qx, qy) in soldiers:
                 d = math.hypot(qx - g.x, qy - g.y)
-                if d < 34:
-                    w = (34 - d) / 34 * 2.2
+                if d < 45:
+                    w = (45 - d) / 45 * 2.2
                     fear += w; tx += (g.x - qx) / max(d, .5) * w; ty += (g.y - qy) / max(d, .5) * w
+            # slime: a slow thing; within a dozen cells the herd grazes its
+            # way off from it, only slime within six makes it run (a herd
+            # bolting from a slime front ten cells off left the page before
+            # the squad came)
             n, (sx, sy) = F.slime_near(g.x, g.y, 12)
             if n > 6:
-                w = min(n / 40, 2.5)
+                w = min(n / 80, 0.5)
                 fear += w; tx += (g.x - sx) * w * .2; ty += (g.y - sy) * w * .2
-            if shots and any(math.hypot(qx - g.x, qy - g.y) < 45 for (qx, qy) in soldiers):
+                g.shy = (g.x - sx, g.y - sy)
+            else:
+                g.shy = None
+            n6, (s6x, s6y) = F.slime_near(g.x, g.y, 6)
+            if n6 > 4:
+                w = min(n6 / 10, 2.5)
+                fear += w; tx += (g.x - s6x) * w * .3; ty += (g.y - s6y) * w * .3
+            # any piece of slime, a droplet too, within three cells
+            dr = F.at(F.slime_raw_d, g.x, g.y)
+            if dr < 3.0:
+                gx_ = F.at(F.slime_raw_d, g.x + 1, g.y) - F.at(F.slime_raw_d, g.x - 1, g.y)
+                gy_ = F.at(F.slime_raw_d, g.x, g.y + 1) - F.at(F.slime_raw_d, g.x, g.y - 1)
+                w = (3.0 - dr) * 0.8
+                fear += w; tx += gx_ * w * 2; ty += gy_ * w * 2
+            if shots and s.squad_c is not None and any(math.hypot(qx - g.x, qy - g.y) < 45 for (qx, qy) in soldiers):
+                # gunfire: away from the squad (third check: it had no
+                # direction, so a herd with slime behind it went toward
+                # the squad first)
                 fear += 0.8
+                dx_, dy_ = g.x - s.squad_c[0], g.y - s.squad_c[1]
+                dn = math.hypot(dx_, dy_) + 1e-6
+                tx += dx_ / dn * 1.2; ty += dy_ / dn * 1.2
+            # in or by the line of fire: out sideways, to the herd's side
+            near_lane, nl = 1e9, None
+            for l in s.lanes:
+                dl = seg_dist(g.x, g.y, *l)
+                if dl < near_lane:
+                    near_lane, nl = dl, l
+            fd = F.at(F.fire_d, g.x, g.y)
+            if fd < 8:
+                # sidestep the bolt seen and its path ahead
+                gx_ = F.at(F.fire_d, g.x + 1, g.y) - F.at(F.fire_d, g.x - 1, g.y)
+                gy_ = F.at(F.fire_d, g.x, g.y + 1) - F.at(F.fire_d, g.x, g.y - 1)
+                gn_ = math.hypot(gx_, gy_)
+                if gn_ > 1e-6:
+                    tx += gx_ / gn_ * (8 - fd); ty += gy_ / gn_ * (8 - fd)
+                if g.fear < 2.0:
+                    g.ft = 0.0  # choose a line again now
+            if near_lane < 14 or fd < 8:
+                fear += 1.4
+                if nl is not None and near_lane < 14:
+                    # out of the nearest lane, square to it; on the line
+                    # itself, to the herd's side
+                    ax_, ay_, bx_, by_ = nl
+                    vx_, vy_ = bx_ - ax_, by_ - ay_
+                    L2 = vx_ * vx_ + vy_ * vy_ + 1e-9
+                    u = max(0.0, min(1.0, ((g.x - ax_) * vx_ + (g.y - ay_) * vy_) / L2))
+                    ox, oy = g.x - (ax_ + u * vx_), g.y - (ay_ + u * vy_)
+                    on = math.hypot(ox, oy)
+                    if on < 1.5 and s.fire_dir is not None:
+                        sd = s.side.get(getattr(g, 'herd', 0), 1)
+                        ox, oy, on = -s.fire_dir[1] * sd, s.fire_dir[0] * sd, 1.0
+                    tx += ox / on * 4.0; ty += oy / on * 4.0
+                elif s.fire_dir is not None:
+                    sd = s.side.get(getattr(g, 'herd', 0), 1)
+                    tx += -s.fire_dir[1] * sd * 4.0; ty += s.fire_dir[0] * sd * 4.0
             g.fear = max(g.fear * math.exp(-dt / 3.0), fear)
             g.tx, g.ty = tx, ty
         for g in s.g:
@@ -1041,7 +1392,13 @@ class Herds:
             if g.hp <= 0:
                 continue
             ax = ay = 0.0
-            alarmed = g.fear > 0.7
+            # each takes its own moment to bolt (a tenth to half a second)
+            if g.fear > 0.7:
+                if getattr(g, 'go', None) is None:
+                    g.go = t + 0.08 + 0.4 * s.rng.random()
+            elif g.fear < 0.5:
+                g.go = None
+            alarmed = g.fear > 0.7 and g.go is not None and t >= g.go
             # herd spacing and pull
             cx = cy = 0.0; k = 0; sepx = sepy = 0.0; vx = vy = 0.0
             for o in s.g:
@@ -1054,10 +1411,10 @@ class Herds:
                     if d < 5.5:
                         sepx -= dx / max(d, .2) * (5.5 - d); sepy -= dy / max(d, .2) * (5.5 - d)
             if k:
-                ax += (cx / k - g.x) * (0.25 if not alarmed else 0.6)
-                ay += (cy / k - g.y) * (0.25 if not alarmed else 0.6)
+                ax += (cx / k - g.x) * (0.25 if not alarmed else 0.35)
+                ay += (cy / k - g.y) * (0.25 if not alarmed else 0.35)
                 if alarmed:
-                    ax += (vx / k - g.vx) * 1.5; ay += (vy / k - g.vy) * 1.5
+                    ax += (vx / k - g.vx) * 0.6; ay += (vy / k - g.vy) * 0.6
             ax += sepx * 10; ay += sepy * 10
             if alarmed:
                 # a line out, chosen twice a second: away from the fright,
@@ -1075,20 +1432,32 @@ class Herds:
                     for k2 in range(16):
                         a = a0 + k2 * math.pi / 8
                         ca, sa = math.cos(a), math.sin(a)
-                        sc = math.cos(a - a0)
-                        for r in (5, 10, 15):
+                        sc = math.cos(a - a0) + 0.25 * s.rng.random()  # each weighs it a little its own way
+                        for r in (2.5, 5, 10, 15):
                             qx, qy = g.x + ca * r, g.y + sa * r
                             if F.at(F.wet, qx, qy) or F.at(F.rock, qx, qy) or F.at(F.d_crys, qx, qy) < 3:
-                                sc -= 1.5
+                                sc -= 3.0 if r < 3 else 1.5  # not straight into the river
                             if F.at(F.walk_s, qx, qy) > 0.5:
                                 sc -= 1.0
-                            if s.lane is not None and seg_dist(qx, qy, *s.lane) < 8:
-                                sc -= 1.2
+                            elif F.at(F.slime_d, qx, qy) < 8 or F.at(F.slime_raw_d, qx, qy) < 3:
+                                # not toward the slime either: caught between
+                                # it and the squad, a herd breaks sideways
+                                # (it fled straight from the squad, toward
+                                # the slime, into where the squad then fired)
+                                sc -= 1.5
+                            if any(seg_dist(qx, qy, *l) < 7 for l in s.lanes):
+                                sc -= 3.0
+                            if F.at(F.fire_d, qx, qy) < 5:
+                                sc -= 3.0
                         if sc > bs:
                             best, bs = a, sc
                     g.fh = best
-                ax += math.cos(g.fh) * 40; ay += math.sin(g.fh) * 40
-                top = 14
+                # its own line: a slow veer about the chosen one
+                g.veer += (s.rng.random() - 0.5) * 0.6 * dt - g.veer * 0.3 * dt
+                h_ = g.fh + g.veer
+                ax += math.cos(h_) * 40; ay += math.sin(h_) * 40
+                # its own pace, surging with its stride
+                top = g.run * (1 + 0.08 * math.sin(g.gait * 2.0))
             else:
                 # graze: amble to a better patch now and then
                 g.wt -= dt
@@ -1098,6 +1467,9 @@ class Herds:
                         a = s.rng.random() * 6.28; r = 2 + s.rng.random() * 7
                         x, y = g.x + r * math.cos(a), g.y + r * math.sin(a)
                         v = F.at(F.plant_s, x, y) + s.rng.random() * 0.2
+                        sh = getattr(g, 'shy', None)
+                        if sh is not None:  # grazing its way off the slime
+                            v += 0.15 * ((x - g.x) * sh[0] + (y - g.y) * sh[1]) / (r * (math.hypot(*sh) + 1e-6))
                         if v > bv and s.open(x, y, 1.0):  # grass in the open, off crystals
                             best, bv = (x, y), v
                     g.wtx, g.wty = best
@@ -1126,8 +1498,26 @@ class Herds:
             if sp > top:
                 g.vx, g.vy = g.vx / sp * top, g.vy / sp * top
             nx_, ny_ = g.x + g.vx * dt, g.y + g.vy * dt
-            if not F.at(F.wet, nx_, ny_) and not F.at(F.rock, nx_, ny_) and F.at(F.d_crys, nx_, ny_) > 1.5:
+            # Not onto slime as the walker dump has it. Tried 12-05 and
+            # dropped, keeping a shell off a droplet as the frame draws it
+            # (the dump is sparse and jitters, the drawn droplet is wider):
+            # refusing such steps froze running grazers for up to half a
+            # second (fifth check); turning round instead let a bolt within
+            # 0.9 cells and shells over droplets rose 16 -> 20 grazer-frames;
+            # a push away from drawn slime or the dump's within 2.2 cells
+            # steered the herd into bolts. Without it a running shell brushes
+            # a droplet for 0.1-0.2 s a few times in the valley films.
+            here_slime = F.at(F.slime_raw_d, g.x, g.y) < 1.0
+            free = lambda x, y: (not F.at(F.wet, x, y) and not F.at(F.rock, x, y) and F.at(F.d_crys, x, y) > 1.5
+                                 and (here_slime or F.at(F.slime_raw_d, x, y) >= 1.0))  # not onto slime
+            if free(nx_, ny_):
                 g.x, g.y = nx_, ny_
+            elif free(nx_, g.y):  # slide along the bank (a grazer stood
+                g.x = nx_; g.vy *= 0.3  # pushing at the river for 2 s)
+            elif free(g.x, ny_):
+                g.y = ny_; g.vx *= 0.3
+            else:
+                g.vx *= 0.3; g.vy *= 0.3
             sp = math.hypot(g.vx, g.vy)
             if sp > 0.4:
                 want = math.atan2(g.vy, g.vx)
@@ -1151,11 +1541,14 @@ class Herds:
                 continue
             # under a crown: hidden, fading over the crown's edge (review 1:
             # round 2a drew a 0.3 ghost; review 2: whole-body pops)
+            # Third check: the whole body faded as its centre crossed the
+            # mask (35-73% in a frame, back to full on the way out). Now it
+            # is drawn whole and main() lays the frame's own leaves back
+            # over it pixel by pixel (crown_cover), so the crown's edge
+            # covers it as it walks in.
             hide = 1.0
-            if occl(g.x, g.y):
-                hide = 1.0 - self_in(s.F, g.x, g.y) / 1.5
-                if hide <= 0.02:
-                    continue
+            if s.F.at(s.F.crown_depth, g.x, g.y) > 3.5 * g.size + 1.0:
+                continue  # wholly under the leaves
             life = max(0.0, min(1.0, g.hp))
             sz = 3.0 * g.size * z * (0.7 + 0.3 * life)
             sp = math.hypot(g.vx, g.vy)
@@ -1241,16 +1634,39 @@ def main():
     view = (cam0['x'], cam0['y'], cam0['x'] + cam0['sw'] / cam0['zoom'], cam0['y'] + cam0['sh'] / cam0['zoom'])
     F.set_walk(np.fromfile(pngs[0] + '.walk', np.uint8).reshape(W['h'], W['w']))
     F.set_crystals(pngs[0], cam0)
+    # the ground's brightness under each map cell on the first frame (a dark
+    # bird on dark soil cannot be seen: ground flocks go where it is lighter)
+    a0 = np.asarray(Image.open(pngs[0]).convert('L').filter(ImageFilter.GaussianBlur(6))).astype(np.float32)
+    gy0, gx0 = np.mgrid[0:W['h'], 0:W['w']]
+    sx0 = ((gx0 + .5 - cam0['x']) * cam0['zoom']).astype(int); sy0 = ((gy0 + .5 - cam0['y']) * cam0['zoom']).astype(int)
+    inv = (sx0 >= 0) & (sx0 < cam0['sw']) & (sy0 >= 0) & (sy0 < cam0['sh'])
+    F.ground_luma = np.zeros((W['h'], W['w']), np.float32)
+    F.ground_luma[inv] = a0[sy0[inv], sx0[inv]]
     # Where things happen in this clip (to place animals where the film
     # shows them reacting): the squad's path, where it wades, and where
     # dense slime arrives part way through.
-    F.focus = {'squad': [], 'wade': [], 'slime': [], 'mid': [], 'start': []}
+    F.focus = {'squad': [], 'wade': [], 'slime': [], 'mid': [], 'start': [], 'squad_k': []}
     first = None
+    se = None
+    bad = None
+    for k in (0, 15, 30, 45):
+        if k < len(pngs):
+            raw = np.fromfile(pngs[k] + '.walk', np.uint8).reshape(W['h'], W['w']).astype(np.float32)
+            wk = ndimage.uniform_filter(raw, 9)
+            d_ = ndimage.distance_transform_edt(wk <= 0.3).astype(np.float32)  # to slime pieces, not droplets
+            se = d_ if se is None else np.minimum(se, d_)
+            # what would flush a roost there (Birds.threat's slime terms)
+            b_ = (ndimage.uniform_filter(raw, 29) * 29 * 29 > 90) | (wk * 81 > 6)
+            b_ = ndimage.binary_dilation(b_, iterations=3)
+            bad = b_ if bad is None else (bad | b_)
+    F.slime_early_d = se
+    F.early_bad = bad  # slime would flush a roost there in the first 3 s
     n = len(pngs)
     for k in range(0, n, 15):
         j = json.load(open(pngs[k] + '.json'))
         for (x, y) in j['soldiers']:
             F.focus['squad'].append((x, y))
+            F.focus['squad_k'].append((k, x, y))
             if 0.2 * n < k < 0.6 * n:
                 F.focus['mid'].append((x, y))
             if k == 0:
@@ -1289,12 +1705,56 @@ def main():
             mask_cache[key] = Image.fromarray((np.clip((v - 0.85) / 0.3, 0, 1) * 255).astype(np.uint8))
         return mask_cache[key]
 
+    region_cache = {}
+
+    def crown_cover(cam, a):
+        # the frame's own leaves (leafmask.leaf_mask: leaf-coloured pixels
+        # near a crown), as a screen mask: pasting the frame back through it
+        # puts the crown over whatever walks or swims under. The fourth
+        # check found round 2's circle at 0.92 r a cell outside lobed
+        # crowns (a fish beside one erased over open water) and short of
+        # them elsewhere.
+        key = (round(cam['x'], 3), round(cam['y'], 3), cam['zoom'])
+        if key not in region_cache:
+            ys, xs = np.mgrid[0:cam['sh'], 0:cam['sw']].astype(np.float32)
+            wx = cam['x'] + (xs + .5) / cam['zoom'] - .5
+            wy = cam['y'] + (ys + .5) / cam['zoom'] - .5
+            v = ndimage.map_coordinates(F.crown_depth, [wy, wx], order=1, mode='nearest')
+            region_cache[key] = v > -2.0
+        return (leaf_mask(a, region_cache[key]) * 255).astype(np.uint8)
+
+    def soldier_cover(cam, sold):
+        # soldiers stand over animals: a disc the size of a soldier round
+        # each (the fourth check: a fish drawn over a wading soldier's rifle)
+        m = Image.new('L', (cam['sw'], cam['sh']), 0)
+        d = ImageDraw.Draw(m)
+        r = 2.3 * cam['zoom']
+        for (x, y) in sold:
+            px, py = (x - cam['x']) * cam['zoom'], (y - cam['y']) * cam['zoom']
+            d.ellipse([px - r, py - r, px + r, py + r], fill=255)
+        return np.asarray(m)
+
     log = open(clip + '/log').read() if os.path.exists(clip + '/log') else ''
     shots = [int(m) for m in re.findall(r"\n  t +[0-9]+ s: mould.*?shots ([0-9]+)", log)]
     if os.environ.get("LIMIT"):
         shots = shots[int(os.environ.get("SKIP", "0")):]
     prev_sold = None
     fi = 0
+    rec = [] if os.environ.get('REC') else None
+
+    def snap(fi, firing, sl, cam):
+        # per-step state for the reviewer's scripts (review4/py/gstat.py etc.)
+        d = {'fi': fi, 't': t, 'fire': firing, 'sold': list(sl), 'cam': (cam['x'], cam['y'], cam['zoom'])}
+        for sm in sims:
+            if isinstance(sm, Birds):
+                d['birds'] = [dict(x=b.x, y=b.y, vx=b.vx, vy=b.vy, alt=b.alt, st=b.state, fear=b.fear, flock=b.flock, kind=b.kind, glide=b.glide, phase=b.phase, gh=b.gh, ghd=getattr(b, 'ghd', b.gh), occ=occl(b.x, b.y), size=b.size, turn_t=b.turn_t, calm=getattr(b, 'go_calm', None) is not None) for b in sm.birds]
+            if isinstance(sm, Shoals):
+                d['fish'] = [dict(x=f.x, y=f.y, vx=f.vx, vy=f.vy, h=f.h, dart=f.dart, fear=f.fear, hp=f.hp, shoal=f.shoal, flash=f.flash, cx=float(F.at(F.cur[0], f.x, f.y)), cy=float(F.at(F.cur[1], f.x, f.y)), din=float(F.at(F.d_in, f.x, f.y)), len=f.len, rise=f.rise, after=f.after, sx=f.sx, sy=f.sy, drop=getattr(f, 'drop', 0.0)) for f in sm.fish]
+            if isinstance(sm, Herds):
+                d['graz'] = [dict(x=g.x, y=g.y, vx=g.vx, vy=g.vy, h=g.h, fear=g.fear, hp=g.hp, held=g.held, alarm=getattr(g, 'alarm', 0), occ=False, size=g.size, fh=getattr(g, 'fh', None), inc=0.0, depth=float(F.at(F.crown_depth, g.x, g.y)), herd=getattr(g, 'herd', 0)) for g in sm.g]
+                d['lane'] = sm.lane
+                d['lanes'] = list(sm.lanes)
+        rec.append(d)
     warm = 3.0  # seconds of settling before the first frame
     t = 0.0
     dt = 1 / 30
@@ -1311,12 +1771,24 @@ def main():
         nxt = json.load(open(pngs[k + 1] + '.json'))['soldiers'] if k + 1 < len(pngs) else cam['soldiers']
         # gunfire: the squad standing near slime fires (the log's shots count rises)
         firing = shots[k] > shots[max(0, k - 4)] if k < len(shots) else False
+        base = Image.open(png).convert('RGB')
+        bn = np.asarray(base).astype(np.int16)
+        lum = 0.3 * bn[..., 0] + 0.59 * bn[..., 1] + 0.11 * bn[..., 2]
+        top_m = (lum > 190) & (bn[..., 0] > 180) & (bn[..., 2] > 140) & (bn[..., 0] - bn[..., 2] < 80)
+        for (x0, y0, x1, y1) in HUD:
+            top_m[y0:y1, x0:x1] = False
+        trc = tracer_cores(bn, HUD)
+        F.set_fire(trc, cam, 2 * dt, [tuple(q) for q in cam['soldiers']])
         if os.environ.get('DRY'):
             for sub in range(2):
-                sl = sold
+                a_ = sub / 2
+                sl = [(lerp(p[0], q[0], a_), lerp(p[1], q[1], a_)) for p, q in zip(sold, nxt)] if len(nxt) == len(sold) else sold
                 for sm in sims:
                     sm.step(dt, sl, firing, t)
                 t += dt
+                if rec is not None:
+                    snap(fi, firing, sl, cam)
+                fi += 1
             if k % 15 == 0:
                 msg = [f't={cam["t"]:.1f} fire={int(firing)}']
                 for sm in sims:
@@ -1340,20 +1812,24 @@ def main():
                         msg.append(f'holding fish facing upstream {up}/{n_up}, over-bed speed {np.mean(gsp) if gsp else 0:.2f} c/s')
                 print(' | '.join(msg))
             continue
-        base = Image.open(png).convert('RGB')
         base_np = np.asarray(base.filter(ImageFilter.GaussianBlur(4)))  # the water round a fish, not one pixel (review 2: blinking)
         for sm in sims:
             sm.base = base_np
-        bn = np.asarray(base).astype(np.int16)
-        lum = 0.3 * bn[..., 0] + 0.59 * bn[..., 1] + 0.11 * bn[..., 2]
-        top_m = (lum > 190) & (bn[..., 0] > 180) & (bn[..., 2] > 140) & (bn[..., 0] - bn[..., 2] < 80)
-        top_mask = Image.fromarray((ndimage.binary_dilation(top_m, iterations=1) * 255).astype(np.uint8))
+        # what lies over fish and grazers, put back from the frame: the
+        # tracers with their orange glow (third check: only the white cores
+        # came back, and fish darkened bolts over the river), soldiers'
+        # tops, and the crowns' leaves
+        glow = (bn[..., 0] > 170) & (bn[..., 0] - bn[..., 2] > 60) & (bn[..., 1] > 90) & ndimage.binary_dilation(trc, iterations=6)
+        over = np.maximum(np.maximum((ndimage.binary_dilation(top_m | glow, iterations=1) * 255).astype(np.uint8), crown_cover(cam, bn)), soldier_cover(cam, sold))
+        top_mask = Image.fromarray(over)
         for sub in range(2):
             a = sub / 2
             sl = [(lerp(p[0], q[0], a), lerp(p[1], q[1], a)) for p, q in zip(sold, nxt)] if len(nxt) == len(sold) else sold
             for sm in sims:
                 sm.step(dt, sl, firing, t)
             t += dt
+            if rec is not None:
+                snap(fi, firing, sl, cam)
             img = base.copy().convert('RGBA')
             # fish first, under everything, masked to open water
             fsims = [sm for sm in sims if isinstance(sm, Shoals)]
@@ -1371,6 +1847,7 @@ def main():
                     a = ImageChops.multiply(L_.getchannel('A'), m)
                     L_.putalpha(a)
                     img = Image.alpha_composite(img, L_)
+                img.paste(base.convert('RGBA'), (0, 0), top_mask)
             # grazers on the ground, then the frame's tracers and soldiers'
             # bright tops back over them (review 2: grazers drawn over
             # tracers), then the birds over everything
@@ -1392,6 +1869,9 @@ def main():
                 img.paste(base.crop((x0, y0, x1, y1)), (x0, y0))
             img.convert('RGB').save(f'{out}/f{fi:05d}.png')
             fi += 1
+    if rec is not None:
+        import pickle
+        pickle.dump({'rec': rec, 'meta': {'cam': cam0, 'clip': clip}}, open(os.environ['REC'], 'wb'))
     print(out, fi, 'frames')
 
 
