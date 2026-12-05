@@ -1,0 +1,5 @@
+﻿# pass probe at 8066e4bb2 (claude/project-thread-8iu6no, main plus LARDER_HASH_PASSES), league=5:1:180:hard x3 at once, default plan, LARDER_HASH=1, on the 1070; window 1450:1900: all PASS lines match; HASH lines identical
+## window 1450:1900 : PASS lines per run 26988/26988/26988, HASH lines per run 1994/1994/1994
+r1 vs r2 : PASS lines identical over 26988 lines; HASH lines identical over 1994 lines
+r1 vs r3 : PASS lines identical over 26988 lines; HASH lines identical over 1994 lines
+r2 vs r3 : PASS lines identical over 26988 lines; HASH lines identical over 1994 lines
