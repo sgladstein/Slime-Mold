@@ -416,6 +416,9 @@ impl Ahead {
         let t0 = std::time::Instant::now();
         let m = moment_of(app, r, spec, last_sec)?;
         let start = value(app.game.as_ref().unwrap());
+        // What the commander saw at this moment (`LARDER_OBS`), taken before
+        // any branch plays, for `league-ahead-obs` below.
+        let seen = strat::branch::last_obs();
         let mut got = Vec::new();
         for alt in &self.alts {
             let o = run_once(app, r, &m, alt, self.secs)?;
@@ -443,6 +446,15 @@ impl Ahead {
             })
             .collect();
         println!("league-ahead at={:.0} pick={} value={start:.3} alts={} wall={:.1}", m.at, pick.name, each.join("/"), t0.elapsed().as_secs_f32());
+        // 12-05, the bot thread: to teach the commander the look-ahead's
+        // picks, each choice with what the commander saw then (its
+        // last observation row, `think::obs_header`'s columns: `rule` is
+        // the plan's own pick, `posture` the one played, which the last
+        // choice may have forced) beside the line above's alternatives.
+        // Only with `LARDER_OBS`, so a plain `ahead=` log is as it was.
+        if let Some(row) = seen {
+            println!("league-ahead-obs at={:.0} pick={} row={row}", m.at, pick.name);
+        }
         Ok(Some(drv))
     }
 
