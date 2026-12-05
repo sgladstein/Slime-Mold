@@ -171,8 +171,32 @@ through `shaded` on NVIDIA). `View::set_plants`
   adds rock's rise spline and slope (`Ter::rv`, `rg`) for `terrain_top`'s light,
   beds by height (`ROCK_BED`), the slope capped at `ROCK_SLOPE`. Pinned by
   `crags_are_pinned`; shape by `rock_stands_at_many_heights_and_only_rock_has_a_rise`.
-  Next in the same thread: cliffs on open land (rock lines along big banks, with
-  ramps; the planet checks re-run).
+  Merged in #1180.
+- **Cliffs on open land (scarps), same ask, rebuilt after his 19:11Z note** ([report](../Reports/planet-cliffs-2026-12-04/README.md)):
+  the first cut (plateaus from a slow noise) stood faces on level land, "a
+  blade in the air". Now `levelgen::scarps` (own stream `STREAM_SCARPS`) builds
+  escarpments in the land's own height: hard beds per biome (`beds_of`: share
+  of the open land's 3-97% height range, drop in map cells; none on the fen
+  and caves) add a step as the land passes up through them, eased over
+  `SCARP_SOFT` of height (wider in valleys from D8 flow on a 4-cell grid, and
+  where the bed is soft), rims crenellated. Faces (`G_ROCK`, `SCARP_FACE`) are
+  the step's sheer core (`SCARP_SHEER` 1.4); a `ramp` field (near roads,
+  water, hedges, rock, and wherever repair opens one) eases the step to
+  `RAMP_SLOPE`. The beds lie in `relief_with(.., false)` (the land without
+  its rise to rock; with it every rock had a cliff moat). `cut_fords` runs
+  first. Repair: grid flood, then the squad's exact walk (`walkable`,
+  `walk_from`), a ramp where a target is cut off or its way is over a third
+  longer; failsafe clears faces along the old way. All 32 planets (seeds
+  1-4) pass `check` on the same attempt as with no scarps
+  (`which_attempt`, ignored test). Faces are marked in `Map::crag` at
+  `HEIGHT_FULL` (rise byte 255 = `look::is_face`; `crag_fine` keeps it
+  whole). View (Scott's card pick A, 20:29Z): `ter_cell` rock-grey stone,
+  `terrain_top` slope light capped at `FACE_SLOPE`, chutes smeared down
+  the fall line (`face_noise`), lit lip, darker toward the foot, shade kept
+  over 0.42; `ground_cell` scree at the foot; `sky_ray` casts from the rim;
+  `land_e` tints high ground. Mock-ups B and C in
+  `Reports/cliffs-from-above-2026-12-04/`. Next: real rock formations in
+  the same language (his 18:05Z note), mock-ups first.
 - **Next polish:** boulders as map things from the planet generator. Rock plates and scree as real cells
   are not built: the ridges' spine and the rise read as stone now; look
   again after his play.
