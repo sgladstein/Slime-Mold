@@ -1306,7 +1306,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     if (form == 0u || form == 8u || form == 2u) {
                         let tmo = clamp(plant_moist(i32(floor(tr.x)), i32(floor(tr.y))), 0.0, 1.0);
                         let pt = vnoise(tr * 0.03 + 91.0);
-                        let turn = smoothstep(0.78, 0.92, pt + 0.25 * (1.0 - smoothstep(0.15, 0.5, tmo)) + 0.2 * hash2(vec2<f32>(v * 3.7, tr.y)));
+                        let turn = smoothstep(0.84, 0.97, pt + 0.15 * (1.0 - smoothstep(0.15, 0.5, tmo)) + 0.15 * hash2(vec2<f32>(v * 3.7, tr.y)));
                         let gold = select(TREE_COPPER, TREE_GOLD, hash2(vec2<f32>(tr.x, v * 5.3)) < select(0.75, 0.95, form == 8u));
                         col = mix(col, (col.g + 0.5 * col.r) * gold, TREE_TURN * turn);
                     }
