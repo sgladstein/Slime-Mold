@@ -1519,6 +1519,7 @@ fn tree_px(x: f32, y: f32) -> TreePx {
     if ((pblock(9u, u32(sy) * site * P.ww + u32(sx) * site) & 0x80000000u) == 0u) { return o; }
     let ld = LIGHT.xy;
     let bx = select(-1, -3, ld.x < 0.0); let by = select(-1, -3, ld.y < 0.0);
+    let away = -normalize(normalize(LIGHT).xy);
     let aa = 1.0 / P.zoom;
     let p = vec2<f32>(x, y);
     for (var j = 0; j < 5; j++) {
@@ -1537,8 +1538,28 @@ fn tree_px(x: f32, y: f32) -> TreePx {
             // trees 3.3 to 6 ms of the view; each tree let through reads
             // the land twice). Only the crown under the slime.
             let reach = select(1.4 * r, 2.2 * r, tree_ground || tree_slime) + 1.0;
-            if (length(p - tr) > reach) { continue; }
-            tree_one(&o, p, tr, r, f32((t >> 16u) & 255u) / 255.0, (t >> 24u) & 15u, (t >> 28u) & 7u, aa);
+            let dd = length(p - tr);
+            if (dd > reach) { continue; }
+            let form = (t >> 24u) & 15u;
+            let burn = f32((t >> 16u) & 255u) / 255.0;
+            // Past its crown and off its shadow's side (12-05, the
+            // ecosystem's twice as many trees cost the 1070 up to 7 ms a
+            // frame at 4K): the shadow lies within 1.35 r of the line from
+            // the trunk 0.85 r down the sun (its 1.15 r, the lean, the
+            // fir's wedge), so on the sun's side the 2.2 r circle let
+            // through trees that only add their forest floor here, each a
+            // full `tree_one` with two land reads. Only the floor is summed
+            // for those, as `tree_one` sums it (less the wilt under slime).
+            if (dd > 1.4 * r + 1.0) {
+                let ta = clamp(dot(p - tr, away) / (0.85 * r), 0.0, 1.0);
+                if (length(p - tr - away * (0.85 * r * ta)) > 1.35 * r + 1.0) {
+                    if (tree_ground && form != 5u && form != 6u && form != 12u && form != 13u) {
+                        o.fl += (1.0 - smoothstep(0.0, 0.75, burn)) * (1.0 - smoothstep(0.4 * r, 1.9 * r, dd));
+                    }
+                    continue;
+                }
+            }
+            tree_one(&o, p, tr, r, burn, form, (t >> 28u) & 7u, aa);
         }
     }
     return o;

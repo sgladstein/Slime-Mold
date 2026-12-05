@@ -222,8 +222,9 @@ his pick (12-05 04:00Z, "Merge the ecosystem work so I can play test"):
   `plant_moist` (GRASS_*), a few turning crowns (TREE_TURN, olive and rust).
 - Team C, `view.wgsl` only: crown light in `tree_one`, wildflowers
   (`flowers_at`), forest floor (`wood_floor`), cattails.
-- Reports: `Reports/trees-team-{a,b,c}-2026-12-04/`. Not timed on the 1070
-  yet: ask Engine and tools for the batch.
+- Reports: `Reports/trees-team-{a,b,c}-2026-12-04/`. 1070 (12-05, team A's
+  README): trees +7 ms a frame on the valley at zoom 6, 4K; first cut is
+  a tighter cull in `tree_px` (untimed); Engine and tools time it pinned.
 - Reeds off wet ground wither to the sim's dry share 0.3 (`plants.rs`), so
   the outer reed beds thin over minutes; that is the sim's, left alone.
 
