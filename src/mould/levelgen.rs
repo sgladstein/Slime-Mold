@@ -3898,7 +3898,7 @@ mod tests {
     // Then every planet for the trees contest's stack (12-05): woods grown
     // by succession on the land (team B's `ecology::grow`) and team A's
     // understory round them; the ground, height and rock unmoved.
-    const PINNED: [u64; 8] = [0x230159897fb71726, 0xb7ee15617c40d291, 0xbfb8481f188798bb, 0xa8e5cc17457db837, 0xc6e0737db78926f8, 0x2f5b26bdb6195e0f, 0xa81df30d2d229752, 0xd2bf602ae12f5c95];
+    const PINNED: [u64; 8] = [0x67202cea5ba04cad, 0xa870b039e17a440a, 0x9a1ae4c8751e4609, 0x2e21a56d0232e5d6, 0xc1c0531bfb2b558d, 0x13b71f89b75d9686, 0xa81df30d2d229752, 0x43c7066d7a2f87ff];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -4083,7 +4083,7 @@ mod tests {
     // The valley (4:2) re-pinned for rivers off the nests.
     // The cave (7:2), which rolled pools, re-pinned for gates off pools.
     // All re-pinned for their trees' lines (2026-12-04, `plant_trees`).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x5ce9cbfbb31fd762), (2, 7, 0xe04e4b7562d15f33), (3, 3, 0x800557ec2daf237b), (4, 2, 0x2cf7a4820c325455), (7, 2, 0x9063d8e353e12551), (8, 3, 0x22c91ea8db2aa38d)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x04e71d239508c4c8), (2, 7, 0x41f8cff59d64084a), (3, 3, 0xa7d2d646a09df9e9), (4, 2, 0xd88362ab0a12f7e5), (7, 2, 0x9063d8e353e12551), (8, 3, 0x6e67abc348685ffa)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich
