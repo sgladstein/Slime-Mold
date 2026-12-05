@@ -1,0 +1,15 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+head start: the slime grew 40 s alone in 1.8 s
+STRAT t 0 build mould 167971 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 171781 soldiers 5 hp 0.93 bank 318 killed 208 turret 0 pumps 1 buildings 1
+STRAT t 20 home mould 175737 soldiers 7 hp 0.89 bank 34 killed 730 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 178154 soldiers 8 hp 0.91 bank 172 killed 894 turret 0 pumps 1 buildings 1
+STRAT t 40 home mould 180687 soldiers 8 hp 0.91 bank 310 killed 907 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 109051 soldiers 8 hp 0.91 bank 34 killed 1056 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 89929 soldiers 9 hp 0.91 bank 199 killed 1087 turret 0 pumps 1 buildings 1
+STRAT t 70 out mould 88704 soldiers 9 hp 0.86 bank 297 killed 1135 turret 0 pumps 1 buildings 1
+STRAT t 80 out mould 88609 soldiers 9 hp 0.85 bank 395 killed 1555 turret 0 pumps 1 buildings 1
+STRAT t 90 home mould 91148 soldiers 10 hp 0.70 bank 93 killed 2287 turret 0 pumps 1 buildings 1
+STRAT t 100 home mould 93979 soldiers 10 hp 0.67 bank 211 killed 2747 turret 0 pumps 1 buildings 1
+league-rewind path=D:/slime-perf-out/raid1/all/5-6-hard/league-5-6-hard-047s-rewind.sav at=47.0 fell_at=106.5 alive=6 most=10
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 curve=6.05 walkers=6.74 depth=5 seed=6 planet_seed=11300137240871513112 tier=swarmer pip=hard how=lost ended=squad won=0 stars=0 secs=108.7 stall=0 origin=- killed=3001 turret_killed=0 mortar_killed=0 mould=96153 start_mould=167971 peak_mould=181414 alive=0 peak_alive=10 min_alive=1 bought=6 bank=301 income=1201 pumped=951 harvested=955 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=47 t_out=44 t_build=12 t_back=6 t_rush=0 t_regroup=0 t_burnt=3 t_cool=0 tools=0/0/0/0 drops=0/0/0/0/0/0 at150=- at300=- at600=- wall=11 marks=60:730/175737/7/34,90:1056/109051/8/34,120:1555/88609/9/395 fell=60:0/0/0,90:0/0/0,120:0/0/0 fell_end=10 bitten_end=10 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=1/1 heap=1012 peak_heap=1408 think=65/0/0/45/0/0:2 fight=4/50/47/8/0 t_bot=0.4 t_step=7.0 gpu_wait=5.0 read_wait=0.2 reads=1046 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.97/hp/hp gun=split+rate+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.97:Split+Rate+torch.needle

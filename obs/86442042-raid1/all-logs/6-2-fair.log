@@ -1,0 +1,11 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+head start: the slime grew 11 s alone in 0.3 s
+STRAT t 0 build mould 59497 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 home mould 59538 soldiers 5 hp 0.93 bank 238 killed 572 turret 0 pumps 1 buildings 1
+STRAT t 20 home mould 60014 soldiers 7 hp 0.94 bank 272 killed 983 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 60131 soldiers 8 hp 0.95 bank 305 killed 1674 turret 0 pumps 1 buildings 1
+STRAT t 40 home mould 60310 soldiers 10 hp 0.95 bank 339 killed 2539 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 59733 soldiers 12 hp 0.95 bank 68 killed 3939 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 59894 soldiers 13 hp 0.95 bank 118 killed 4697 turret 0 pumps 1 buildings 1
+league-rewind path=D:/slime-perf-out/raid1/all/6-2-fair/league-6-2-fair-002s-rewind.sav at=2.0 fell_at=64.8 alive=7 most=13
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 curve=4.18 walkers=2.54 depth=6 seed=2 planet_seed=6814367594662893832 tier=swarmer pip=fair how=lost ended=squad won=0 stars=0 secs=66.7 stall=0 origin=- killed=5167 turret_killed=0 mortar_killed=0 mould=60446 start_mould=59497 peak_mould=60446 alive=0 peak_alive=13 min_alive=2 bought=12 bank=38 income=3338 pumped=1084 harvested=2192 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=40 t_out=18 t_build=5 t_back=4 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=1/0/0/0/4/0 at150=- at300=- at600=- wall=4 marks=30:936/59923/7/228,60:3864/59720/12/385 fell=30:0/0/0,60:0/0/0 fell_end=14 bitten_end=13 burned_end=1 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=383 peak_heap=509 think=60/0/0/10/0/0:2 fight=2/21/41/3/0 t_bot=0.1 t_step=2.5 gpu_wait=1.6 read_wait=0.0 reads=706 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.90/hp/hp/hp gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.90:Split+Rate+Range+torch.needle

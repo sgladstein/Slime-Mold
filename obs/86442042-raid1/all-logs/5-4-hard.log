@@ -1,0 +1,27 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+head start: the slime grew 40 s alone in 1.6 s
+STRAT t 0 build mould 135759 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 home mould 139065 soldiers 5 hp 1.00 bank 133 killed 284 turret 0 pumps 1 buildings 1
+STRAT t 20 home mould 141030 soldiers 7 hp 0.97 bank 42 killed 2155 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 142724 soldiers 8 hp 0.97 bank 140 killed 2718 turret 0 pumps 1 buildings 1
+STRAT t 40 home mould 143705 soldiers 10 hp 0.98 bank 237 killed 3594 turret 0 pumps 1 buildings 1
+STRAT t 50 out mould 108566 soldiers 11 hp 0.98 bank 209 killed 5399 turret 0 pumps 1 buildings 1
+STRAT t 60 out mould 93989 soldiers 13 hp 0.98 bank 224 killed 7444 turret 0 pumps 1 buildings 1
+STRAT t 70 out mould 91675 soldiers 14 hp 0.98 bank 251 killed 8919 turret 0 pumps 1 buildings 1
+STRAT t 80 out mould 91786 soldiers 16 hp 0.99 bank 199 killed 9493 turret 0 pumps 1 buildings 1
+STRAT t 90 out mould 93660 soldiers 17 hp 0.99 bank 365 killed 10689 turret 0 pumps 1 buildings 1
+STRAT t 100 build mould 96602 soldiers 19 hp 0.99 bank 48 killed 11718 turret 0 pumps 1 buildings 2
+STRAT t 110 build mould 98940 soldiers 20 hp 0.99 bank 98 killed 12374 turret 6 pumps 1 buildings 3
+STRAT t 120 out mould 98506 soldiers 20 hp 0.99 bank 129 killed 14651 turret 54 pumps 1 buildings 4
+STRAT t 130 home mould 98836 soldiers 20 hp 0.99 bank 242 killed 16714 turret 167 pumps 1 buildings 5
+STRAT t 140 home mould 100871 soldiers 20 hp 0.96 bank 340 killed 18019 turret 329 pumps 1 buildings 5
+STRAT t 150 home mould 102735 soldiers 22 hp 0.96 bank 37 killed 20275 turret 549 pumps 1 buildings 5
+STRAT t 160 home mould 104436 soldiers 23 hp 0.96 bank 134 killed 22349 turret 800 pumps 1 buildings 5
+STRAT t 170 home mould 105394 soldiers 24 hp 0.94 bank 231 killed 24493 turret 1027 pumps 1 buildings 5
+STRAT t 180 out mould 104588 soldiers 25 hp 0.94 bank 235 killed 28042 turret 1104 pumps 1 buildings 5
+STRAT t 190 out mould 103708 soldiers 26 hp 0.94 bank 20 killed 33619 turret 1255 pumps 1 buildings 5
+STRAT t 200 home mould 105194 soldiers 27 hp 0.94 bank 204 killed 35630 turret 1475 pumps 1 buildings 5
+STRAT t 210 back mould 104303 soldiers 17 hp 0.31 bank 114 killed 41328 turret 1576 pumps 1 buildings 5
+league-rewind path=D:/slime-perf-out/raid1/all/5-4-hard/league-5-4-hard-152s-rewind.sav at=152.0 fell_at=210.1 alive=16 most=27
+STRAT t 220 back mould 106407 soldiers 1 hp 0.07 bank 237 killed 42910 turret 1701 pumps 0 buildings 4
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 curve=6.05 walkers=5.78 depth=5 seed=4 planet_seed=2111277744640577908 tier=swarmer pip=hard how=lost ended=squad won=0 stars=0 secs=229.7 stall=12 origin=1932/1932:1:0 killed=43409 turret_killed=1930 mortar_killed=0 mould=109331 start_mould=135759 peak_mould=144078 alive=0 peak_alive=27 min_alive=1 bought=24 bank=237 income=9667 pumped=3894 harvested=6506 lost_buildings=1 pumps=0 turrets=2 walls=2 lures=0 bodies=0/0/0/0 t_home=109 t_out=86 t_build=25 t_back=10 t_rush=0 t_regroup=0 t_burnt=2 t_cool=0 tools=0/0/0/0 drops=1/2/0/0/95/0 at150=20275/102735/22 at300=- at600=- wall=25 marks=60:2155/141030/7/42,90:5399/108566/11/209,120:9493/91786/16/199,150:12374/98940/20/98,180:18019/100871/20/340,210:24493/105394/24/231,240:35630/105194/27/204 fell=60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0 fell_end=28 bitten_end=28 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:27 rest=- waves=2/2 heap=1045 peak_heap=1431 think=55/90/20/50/15/0:7 fight=14/99/101/16/0 t_bot=0.8 t_step=16.4 gpu_wait=10.7 read_wait=0.4 reads=3068 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.14/hp/strike/fireproof gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@1.14:Split+Rate+Range+torch.needle

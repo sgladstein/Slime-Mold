@@ -1,0 +1,18 @@
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+head start: the slime grew 60 s alone in 2.3 s
+STRAT t 0 build mould 98743 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 10 build mould 99539 soldiers 5 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+STRAT t 20 build mould 101465 soldiers 7 hp 0.92 bank 300 killed 561 turret 0 pumps 1 buildings 1
+STRAT t 30 home mould 77599 soldiers 7 hp 0.74 bank 312 killed 984 turret 0 pumps 0 buildings 0
+STRAT t 40 out mould 71195 soldiers 7 hp 0.74 bank 334 killed 1014 turret 0 pumps 0 buildings 0
+STRAT t 50 out mould 71141 soldiers 8 hp 0.77 bank 359 killed 1182 turret 0 pumps 0 buildings 0
+STRAT t 60 out mould 72039 soldiers 9 hp 0.80 bank 57 killed 1343 turret 0 pumps 0 buildings 0
+STRAT t 70 out mould 73042 soldiers 10 hp 0.82 bank 226 killed 1530 turret 0 pumps 0 buildings 0
+STRAT t 80 out mould 74222 soldiers 11 hp 0.82 bank 66 killed 1646 turret 0 pumps 0 buildings 0
+STRAT t 90 back mould 77036 soldiers 12 hp 0.61 bank 66 killed 1902 turret 0 pumps 0 buildings 0
+STRAT t 100 back mould 80119 soldiers 12 hp 0.44 bank 66 killed 2292 turret 0 pumps 0 buildings 0
+STRAT t 110 back mould 82786 soldiers 12 hp 0.33 bank 66 killed 2623 turret 0 pumps 0 buildings 0
+STRAT t 120 back mould 85524 soldiers 12 hp 0.24 bank 66 killed 3020 turret 0 pumps 0 buildings 0
+STRAT t 130 back mould 88326 soldiers 11 hp 0.16 bank 66 killed 3414 turret 0 pumps 0 buildings 0
+league-rewind path=D:/slime-perf-out/raid1/all/6-6-hard/league-6-6-hard-077s-rewind.sav at=77.0 fell_at=131.3 alive=7 most=12
+league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 curve=6.68 walkers=6.95 depth=6 seed=6 planet_seed=13776761875965671779 tier=swarmer pip=hard how=lost ended=squad won=0 stars=0 secs=134.5 stall=44 origin=288/288:1:0 killed=3497 turret_killed=0 mortar_killed=0 mould=89565 start_mould=98743 peak_mould=101858 alive=0 peak_alive=12 min_alive=1 bought=8 bank=66 income=1766 pumped=0 harvested=1732 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=19 t_out=43 t_build=21 t_back=52 t_rush=0 t_regroup=0 t_burnt=51 t_cool=0 tools=0/0/0/0 drops=0/0/0/0/0/0 at150=- at300=- at600=- wall=15 marks=60:0/98743/4/300,90:984/77599/7/312,120:1343/72039/9/57,150:1902/77036/12/66,180:3020/85524/12/66 fell=60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0 fell_end=12 bitten_end=12 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:1:0:11 rest=- waves=1/1 heap=1253 peak_heap=1716 think=25/20/55/35/0/0:3 fight=0/99/20/16/0 t_bot=0.7 t_step=8.7 gpu_wait=5.7 read_wait=0.2 reads=1640 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.97/hp/hp/hp gun=split+rate+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.97:Split+Rate+torch.needle
