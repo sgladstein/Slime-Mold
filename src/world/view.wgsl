@@ -1541,6 +1541,16 @@ fn tree_px(x: f32, y: f32) -> TreePx {
     let away = -normalize(normalize(LIGHT).xy);
     let aa = 1.0 / P.zoom;
     let p = vec2<f32>(x, y);
+    // The trees that reach this pixel, gathered first and drawn after
+    // (12-05, the 1070: running `tree_one` inside the 5 x 5 walk cost the
+    // valley 6 ms at 4K though early-outs in it and half the clumps saved
+    // next to nothing; a warp's pixels met their trees at different steps
+    // of the walk, each on a site boundary its own, and ran the whole tree
+    // once for each step any of them drew at. Drawn from a list, every
+    // pixel's k-th tree runs together.) A word and its site, in walk
+    // order, so the crowns stack as before.
+    var cand: array<vec2<u32>, TREE_CANDS>;
+    var nc = 0u;
     for (var j = 0; j < 5; j++) {
         for (var i = 0; i < 5; i++) {
             let qx = sx + bx + i; let qy = sy + by + j;
@@ -1578,11 +1588,22 @@ fn tree_px(x: f32, y: f32) -> TreePx {
                     continue;
                 }
             }
-            tree_one(&o, p, tr, r, burn, form, (t >> 28u) & 7u, aa);
+            if (nc < TREE_CANDS) { cand[nc] = vec2<u32>(t, u32(qy) * u32(nx) + u32(qx)); nc++; }
         }
+    }
+    for (var k = 0u; k < nc; k++) {
+        let t = cand[k].x;
+        let qx = i32(cand[k].y % u32(nx)); let qy = i32(cand[k].y / u32(nx));
+        let r = f32(t & 0xFFu) / 255.0 * sf;
+        let tr = vec2<f32>(f32(qx) * sf + (f32((t >> 8u) & 15u) + 0.5) * sf / 16.0, f32(qy) * sf + (f32((t >> 12u) & 15u) + 0.5) * sf / 16.0);
+        tree_one(&o, p, tr, r, f32((t >> 16u) & 255u) / 255.0, (t >> 24u) & 15u, (t >> 28u) & 7u, aa);
     }
     return o;
 }
+// At most this many trees drawn at one pixel (a crown or its shadow
+// reaching it; lavapipe frames of the valley, fen and jungle at zoom 6
+// and 12 are the same to the pixel with a cap of 6, 12 or 25, 12-05).
+const TREE_CANDS: u32 = 8u;
 
 // Each biome's plants have their own forms up close (art lead 11-15,
 // planet review #3: only 4 of 8 biomes could be named at zoom 12; the
