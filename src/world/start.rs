@@ -411,6 +411,20 @@ pub struct Shop {
     pub test: Option<TestFight>,
     /// The same for the gun as it is really, while a card is tried on.
     pub test_was: Option<TestFight>,
+    /// The cards on trial (12-05: several at once), for the pane's Buy
+    /// all; None when none is.
+    pub trial: Option<TrialBuy>,
+}
+
+/// The cards tried on in the shop, summed for the pane's Buy all.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TrialBuy {
+    /// How many are on trial.
+    pub count: usize,
+    /// Their prices together, as shown; empty where they are free.
+    pub price: String,
+    /// The points reach it.
+    pub ready: bool,
 }
 
 /// A gun's hidden test fight (`Shop::test`): a row a box.
@@ -929,6 +943,11 @@ pub enum StartEvent {
     /// `slot`, 0 the first it fires (the owner, 20:32Z: "I don't see how
     /// to move cards around").
     Move(usize, usize),
+    /// Every card on trial in the shop bought at once (the pane's Buy
+    /// all, 12-05).
+    BuyAll,
+    /// Shop row `i`, a card on trial, taken off it (the pane's Put back).
+    PutBack(usize),
     /// Land on the next planet.
     NextLevel,
     /// Give the run up.
@@ -992,6 +1011,10 @@ enum Hit {
     /// Shop row `i` bought or done at once (the pane's button, the gun
     /// range's tools).
     Do(usize),
+    /// The pane's Buy all: every card on trial bought (12-05).
+    BuyAll,
+    /// The pane's Put back for shop row `i`, a card on trial.
+    PutBack(usize),
     /// The shop's tab `k`.
     ShopTab(usize),
     /// The bag's cards a page back or on (a bag fuller than its row).
@@ -1470,6 +1493,8 @@ impl StartMenu {
                 self.notice = None;
                 return Some(StartEvent::Buy(i));
             }
+            Hit::BuyAll => return Some(StartEvent::BuyAll),
+            Hit::PutBack(i) => return Some(StartEvent::PutBack(i)),
             Hit::ShopTab(k) => self.open_shop_tab(k),
             Hit::BagFlip(by) => self.bag_sheet = (self.bag_sheet as isize + by).max(0) as usize,
             Hit::Slot(_) => {}
@@ -3648,7 +3673,7 @@ mod tests {
         for k in 0..n {
             add(if k < n / 2 { BAG } else { "Cards" }, ShopArea::Cards, k);
         }
-        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), stats: profile(0.5), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None }
+        Shop { heading: "Planet 2 next".into(), lines: vec!["1 planet freed".into()], purse: "200 points".into(), rows, slots: 4, budget: (6, 10), range: false, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: Some(Dps { stand: 14.0, close: Some(9.0) }), stats: profile(0.5), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
     }
 
     /// `shop` with `n` loadouts on its row of cards (2026-11-27), the
@@ -3740,7 +3765,7 @@ mod tests {
             rows.push(r);
         }
         let lines = vec!["Everything is free. Put cards in the gun: the squad fires them left to right, over and over.".into(), "Guns and bullets are rolled as on planet 3; the buttons along the bottom roll them again, deeper or shallower".into()];
-        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, stats: Vec::new(), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None }
+        Shop { heading: "The gun range".into(), lines, purse: "Free".into(), rows, slots: 6, budget: (4, 10), range: true, from_shop: false, to_range: false, turrets: false, bench: String::new(), field: false, glance: None, pane: None, dps: None, stats: Vec::new(), run: None, slime: None, beat: None, twist: None, shots: Vec::new(), plain_shot: None, loadouts: Vec::new(), new_loadout: None, was: None, test: None, test_was: None, trial: None }
     }
 
     /// Shop B (owner's pick, 11-15 19:37Z): a click picks a row and the

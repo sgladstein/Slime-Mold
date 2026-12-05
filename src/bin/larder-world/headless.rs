@@ -73,6 +73,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     // `menu=PAGE`: the start menu's page drawn over the round, as the
     // window shows it (the menu's pictures).
     let mut shop_run = None;
+    let mut more_picks: Vec<String> = Vec::new();
     let mut landing_run = None;
     if let Some((p, flag)) = menu_page {
         // `menu=shop-mid@TAB@NAME`: the shop on its tab TAB with the row
@@ -302,6 +303,9 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
                 return Err(format!("menu=...@{name}: no such row on the tab"));
             }
         }
+        // More names (`@TAB@A@B`): each picked after, so several cards
+        // ride on trial together (12-05).
+        more_picks = extra.map(String::from).collect();
         app.menu = Some(m);
     }
     if shop_run.is_some() {
@@ -310,6 +314,12 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     // A card on the shelf picked is tried on, as a click on it does.
     if app.menu.as_ref().is_some_and(|m| m.page == slime_mould::world::start::Page::Shop) {
         app.sync_trial();
+        for name in &more_picks {
+            if !app.menu.as_mut().is_some_and(|m| m.pick_named(name)) {
+                return Err(format!("menu=...@{name}: no such row on the tab"));
+            }
+            app.sync_trial();
+        }
         // `LARDER_TESTFIGHT=1`: the shop's hidden test fight run to its
         // end first (`testfight.rs`, 12-01; about 25 s on the software GPU).
         if std::env::var("LARDER_TESTFIGHT").is_ok_and(|v| v != "0") {

@@ -3101,7 +3101,7 @@ fn a_card_picked_on_the_shelf_is_tried_on_and_only_bought_kept() {
     let shop = app.menu.as_ref().unwrap().shop.as_ref().unwrap();
     let owned = |shop: &slime_mould::world::start::Shop| shop.rows.iter().filter(|r| r.area == slime_mould::world::start::ShopArea::Cards && r.price.is_empty()).count();
     assert_eq!(owned(shop), 3, "it shows in the gun or the bag");
-    assert_eq!(shop.rows.iter().filter(|r| r.trying).count(), 1);
+    assert_eq!(shop.rows.iter().filter(|r| r.trying).count(), 2, "on the shelf and its copy");
     assert!(shop.was.is_some());
     // Wide moved out of the gun, on the copy: the run still has it in.
     let wide = app.trial_run().unwrap().shop().iter().position(|r| r.pick == Pick::Card(0)).unwrap();
@@ -3126,6 +3126,86 @@ fn a_card_picked_on_the_shelf_is_tried_on_and_only_bought_kept() {
     assert_eq!(r.points, before.points - card_price(c));
     assert_eq!(r.offers.len(), before.offers.len() - 1);
     assert_eq!(r.cards.iter().filter(|o| o.0 == c).count(), before.cards.iter().filter(|o| o.0 == c).count() + 1);
+}
+
+/// **Several cards on trial at once** (the owner, 2026-12-05 06:25Z:
+/// "When trying to test out multiple items, it auto buys the earlier one
+/// or something. When you are testing out multiple there should be a buy
+/// all button"). A shelf card dropped on the gun is tried there, never
+/// bought (that drop was the buy he met); a second card picked joins the
+/// first; Put back takes one off; Buy buys one and keeps the rest on
+/// trial; Buy all buys every one, or none when the points don't reach.
+#[test]
+fn several_cards_ride_on_trial_and_only_buy_spends() {
+    use slime_mould::mould::run::{card_price, Pick};
+    use slime_mould::world::start::StartEvent;
+    let mut app = App::new(run_base());
+    app.menu = Some(start_menu(&run_base()));
+    let mut r = Run::new(9);
+    r.points = 10_000;
+    r.cards = vec![(rounds::Card::Rate, true)];
+    r.offers = vec![rounds::Card::Pierce, rounds::Card::Wide, rounds::Card::Blast];
+    app.run = Some(r);
+    app.show_shop();
+    let before = app.run.clone().unwrap();
+    let row = |app: &App, k: usize| app.trial_run().map_or(app.run.as_ref().unwrap(), |t| t).shop().iter().position(|r| r.pick == Pick::Offer(k)).unwrap();
+    let pick = |app: &mut App, k: usize| {
+        let name = app.run.as_ref().unwrap().shop().into_iter().find(|r| r.pick == Pick::Offer(k)).unwrap().name;
+        let m = app.menu.as_mut().unwrap();
+        assert!(m.open_shop_tab_named(&name) && m.pick_named(&name), "{name}");
+        app.sync_trial();
+    };
+    // Dragged from the shelf onto slot 0: tried there, nothing paid.
+    let at = row(&app, 0);
+    app.menu_event(StartEvent::Move(at, 0)).unwrap();
+    assert_eq!(app.run.as_ref(), Some(&before), "a drop is a try, not a buy");
+    assert_eq!(app.trial.as_ref().unwrap().offers(), [0]);
+    assert_eq!(app.trial_run().unwrap().gun()[0], rounds::Card::Pierce);
+    // Two more picked: all three on, the run untouched.
+    pick(&mut app, 1);
+    pick(&mut app, 2);
+    assert_eq!(app.trial.as_ref().unwrap().offers(), [0, 1, 2]);
+    assert_eq!(app.run.as_ref(), Some(&before), "trying never spends");
+    let shop = app.menu.as_ref().unwrap().shop.clone().unwrap();
+    let t = shop.trial.as_ref().unwrap();
+    let sum: u32 = before.offers.iter().map(|&c| card_price(c)).sum();
+    assert_eq!((t.count, t.price.clone(), t.ready), (3, sum.to_string(), true));
+    assert_eq!(shop.rows.iter().filter(|r| r.trying).count(), 6, "three on the shelf, three copies");
+    // Wide put back: off the trial, still on the shelf, nothing paid.
+    let at = row(&app, 1);
+    app.menu_event(StartEvent::PutBack(at)).unwrap();
+    app.sync_trial();
+    assert_eq!(app.trial.as_ref().unwrap().offers(), [0, 2]);
+    assert!(!app.trial_run().unwrap().cards.iter().any(|o| o.0 == rounds::Card::Wide));
+    assert_eq!(app.run.as_ref(), Some(&before));
+    // Pierce bought alone: paid, off the shelf, Blast still on trial (its
+    // offer number one sooner).
+    let at = row(&app, 0);
+    app.menu_event(StartEvent::Buy(at)).unwrap();
+    app.sync_trial();
+    let r = app.run.as_ref().unwrap().clone();
+    assert_eq!(r.points, before.points - card_price(rounds::Card::Pierce));
+    assert_eq!(r.offers, [rounds::Card::Wide, rounds::Card::Blast]);
+    assert_eq!(r.cards.iter().filter(|o| o.0 == rounds::Card::Pierce).count(), 1);
+    assert!(!r.cards.iter().any(|o| o.0 == rounds::Card::Blast), "Blast is only tried");
+    assert_eq!(app.trial.as_ref().unwrap().offers(), [1]);
+    // Wide tried again, then Buy all with too few points: nothing bought.
+    pick(&mut app, 0);
+    assert_eq!(app.trial.as_ref().unwrap().offers(), [1, 0]);
+    app.run.as_mut().unwrap().points = card_price(rounds::Card::Wide);
+    app.trial.as_mut().unwrap().run.points = card_price(rounds::Card::Wide);
+    app.menu_event(StartEvent::BuyAll).unwrap();
+    assert_eq!(app.run.as_ref().unwrap().offers.len(), 2, "all or none");
+    assert!(app.menu.as_ref().unwrap().notice.is_some());
+    // With the points, Buy all takes both and ends the trial.
+    app.run.as_mut().unwrap().points = 10_000;
+    app.trial.as_mut().unwrap().run.points = 10_000;
+    app.menu_event(StartEvent::BuyAll).unwrap();
+    app.sync_trial();
+    let r = app.run.as_ref().unwrap();
+    assert!(r.offers.is_empty() && app.trial.is_none());
+    assert_eq!(r.points, 10_000 - card_price(rounds::Card::Wide) - card_price(rounds::Card::Blast));
+    assert_eq!(r.cards.len(), 4);
 }
 
 /// **A card tried on over a full gun** (2026-11-28): it waits in the bag,
