@@ -256,13 +256,19 @@ pub fn generate(p: &Planet) -> Map {
     for attempt in 0..ATTEMPTS {
         let mut m = build(p, attempt);
         if check(p, &m).is_empty() {
-            m.height = relief(p, &m);
-            m.crag = crags(p, &m);
-            ecology::grow(p, &mut m);
+            finish(p, &mut m);
             return m;
         }
     }
     fallback(p)
+}
+
+/// What a planet gets once its plan passes: the land's height, its rock
+/// heights, then the woods grown on that land (`ecology`).
+fn finish(p: &Planet, m: &mut Map) {
+    m.height = relief(p, m);
+    m.crag = crags(p, m);
+    ecology::grow(p, m);
 }
 
 /// The planet when every attempt fails a check (none has, over 1,600
@@ -283,9 +289,7 @@ pub fn fallback(p: &Planet) -> Map {
         }
         m = build_with(p, ATTEMPTS + k, Some(open));
     }
-    m.height = relief(p, &m);
-    m.crag = crags(p, &m);
-    ecology::grow(p, &mut m);
+    finish(p, &mut m);
     m
 }
 
@@ -4394,7 +4398,9 @@ mod tests {
                 let k = k.unwrap_or_else(|| panic!("seed {seed} depth {depth} ({}): {:?}", p.biome.name(), check(&p, &build(&p, 0))));
                 attempts += k + 1;
                 let m = generate(&p);
-                assert_eq!(print(&m), print(&build(&p, k)));
+                let mut b = build(&p, k);
+                finish(&p, &mut b);
+                assert_eq!(print(&m), print(&b));
                 let s = stats(&p, &m);
                 // A jackpot or oases planet has few crystals by design, and
                 // planet 1 is 60% of today's area: `check`'s six at least.
