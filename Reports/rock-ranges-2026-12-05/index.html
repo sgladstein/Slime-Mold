@@ -1,0 +1,112 @@
+<title>Rock Outlines As Ranges</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a look review for the owner
+   IDEA a contact sheet: the same rock today and redrawn, side by side
+   PICTURE the game's own stills and clips, full width, today left and new right
+   COLOUR the game's own dark ground, gold for the ask, cyan links
+   TYPE Sora display + Inter text (as the earlier rock and cliffs pages in this thread)
+   LAYOUT title and ask across the top, the widest still under it, then one band per zoom, clips, play notes */
+:root{color-scheme:dark;--bg:#0e1316;--panel:#151c20;--line:#26313a;--ink:#e8ecee;--soft:#a9b4ba;--gold:#f2a93b;--cyan:#46d3ea}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:#11181c}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:22ch}
+h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:12px;max-width:44ch}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--cyan)}
+.lead{font-size:18px;max-width:72ch;margin-top:16px}
+.ask{margin-top:16px;padding:14px 16px;border-left:3px solid var(--gold);background:var(--panel);max-width:78ch}
+.small{font-size:14px;color:var(--soft)}
+img,video{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line);background:#000}
+figure{margin:0 0 26px}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px;max-width:92ch}
+.hero{margin-top:24px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.two figure{margin-bottom:8px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.step b{display:block;font-family:Sora,Inter,sans-serif;font-size:17px;margin-bottom:4px}
+ul{margin:0 0 12px;padding-left:20px;max-width:76ch}
+li{margin-bottom:6px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.how{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="band">
+<div class="wrap">
+<h1>Rock that reads as mountain ranges, not walls</h1>
+<p class="lead">Your note at 23:01Z: "the biggest issue is still the super straight parallel edges ... They are still wallshaped." This time the outline itself changes, in the planet generator. Each formation is drawn as a small mountain range: a crest along the old ridge line, peaks along it at uneven steps, and from each peak two to six bent spurs that fork and taper to points, with bays of open ground between them. The heights come from the same map, so the crests run along each spine and spur.</p>
+<div class="ask"><b>The question:</b> is this the right direction? It's a mock-up built into the generator and filmed in the game, with the R1 ridges look you picked. If it is, I'll build it in for every planet, run the movement and planet checks, and open the pull request. If something still reads wrong, tell me what and I'll rework it first.</div>
+<figure class="hero"><img src="r-h6-z3.jpg" alt="Highlands at zoom 3: today's straight rock bands on the left, the new ranges with spurs on the right"><figcaption>6 Highlands, zoom 3, seed 1, 2 s in. Today on the left, the new outlines on the right. Every still and clip on this page is the same pair.</figcaption></figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>From far out, ranges instead of bands</h2>
+<figure><img src="r-c8-z3.jpg" alt="Core world at zoom 3, today and new" loading="lazy"><figcaption>8 Core world, zoom 3. Today's long straight-sided bands become chains of peaks with spurs on both sides. The passes stay where they were.</figcaption></figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>At play zoom, spurs and bays</h2>
+<figure><img src="r-h6-z6.jpg" alt="Highlands at zoom 6, today and new" loading="lazy"><figcaption>6 Highlands, zoom 6. The slabs become formations with a crest, a lit side and a shaded side, and gullies down the flanks.</figcaption></figure>
+<figure><img src="r-c8-z6.jpg" alt="Core world at zoom 6, today and new" loading="lazy"><figcaption>8 Core world, zoom 6. Crystals sit in different places on the right, because the generator places them round the rock.</figcaption></figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Close up, crests follow the spurs</h2>
+<figure><img src="r-h6-z12.jpg" alt="Highlands at zoom 12, today and new" loading="lazy"><figcaption>6 Highlands, zoom 12: one peak, its spurs running down from it.</figcaption></figure>
+<figure><img src="r-c8-z12.jpg" alt="Core world at zoom 12, today and new" loading="lazy"><figcaption>8 Core world, zoom 12: inside a big massif, ridges and the valleys between them.</figcaption></figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>In motion</h2>
+<p class="small">Six seconds each, 20 to 26 s in, the camera on the squad as the greedy bot plays, today on the left and new on the right. The camera follows the squad, so the rock sits at the edges; the stills above show it whole.</p>
+<figure><video src="clips/c8-z6.mp4" autoplay muted loop playsinline controls></video><figcaption>8 Core world, zoom 6: the squad walks past a range's spurs.</figcaption></figure>
+<figure><video src="clips/c8-z12.mp4" autoplay muted loop playsinline controls></video><figcaption>8 Core world, zoom 12: spur tips beside the squad's path.</figcaption></figure>
+<figure><video src="clips/h6-z6.mp4" autoplay muted loop playsinline controls></video><figcaption>6 Highlands, zoom 6: a fight by a formation's foot.</figcaption></figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>How it's drawn</h2>
+<div class="how">
+<div class="step"><b>1. The crest</b>Along the middle of each of today's ridges, rising to massifs and dipping to saddles by a slow noise, so a range has high and low stretches.</div>
+<div class="step"><b>2. The peaks</b>Along the crest at uneven steps, 1.6 to 3.2 ridge widths apart, each with its own height. Evenly spaced peaks read as beads on a string, so they aren't.</div>
+<div class="step"><b>3. The spurs</b>Two to six from each peak, bent along their length, some forking, narrowing to a point. The foot is broken up by noise. The heights are this same map, so every spur is a ridge of its own.</div>
+</div>
+<p class="small" style="margin-top:14px">Tried first and dropped: a ragged edge on today's band, eroded flanks and ridged noise all still read as a wall with a rough edge; spurs at even spacing read as a comb; peaks with round bodies read as beads.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>What stays the same for play</h2>
+<ul>
+<li><b>The ways through stay open.</b> Passes, the ground round each nest and the landing are kept clear: spurs ease off before they reach them.</li>
+<li><b>Every planet still passes the generator's checks</b>: a way 16 wide round each nest and every crystal reachable. Over seeds 1 to 4 (32 planets), <span class="num">29</span> build on the first try, against <span class="num">28</span> today.</li>
+<li><b>Rock still blocks</b> soldiers and slime as before. What's new is the bays between spurs, places to shelter or get cornered.</li>
+<li><b>Cliffs on open land don't change.</b> They merged this evening (#1188).</li>
+</ul>
+<h2 style="margin-top:26px">After your OK</h2>
+<ul>
+<li>These outlines and the ridges look on every planet's rock, caves aside.</li>
+<li>The squad movement tests and every planet's checks, then the pull request with clips at zoom 6 and 12.</li>
+</ul>
+<p class="small">Software Vulkan in the cloud, for looks only. Earlier pages: <a href="https://claude.ai/artifact/MkAUNUYYUqAPDC2ahPuQRz">Rock Formations Three Ways</a>, <a href="https://claude.ai/artifact/M2PaatRQFidGmZgudvHR6q">Cliffs On Open Land</a>.</p>
+</div>
+</section>

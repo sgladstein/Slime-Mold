@@ -4259,9 +4259,13 @@ fn ground_cell(ix: i32, iy: i32) -> GroundB {
         for (var j = -2; j <= 2; j++) {
             for (var k = -2; k <= 2; k++) {
                 let q = ground[cidx(clamp(cx + k, 0, i32(P.ww) - 1), clamp(cy + j, 0, i32(P.wh) - 1))];
-                if (!is_face(q)) { continue; }
                 let dd = length(vec2<f32>(f32(j), f32(k)));
-                foot = max(foot, smoothstep(0.3, 1.5, land_of(q) - l0) * (1.0 - smoothstep(0.8, 2.9, dd)));
+                if (is_face(q)) {
+                    foot = max(foot, smoothstep(0.3, 1.5, land_of(q) - l0) * (1.0 - smoothstep(0.8, 2.9, dd)));
+                } else if ((q & 15u) == ROCK) {
+                    // Talus round a formation: as tall rock sheds more.
+                    foot = max(foot, smoothstep(1.5, 8.0, rise_of(q) + land_of(q) - l0) * (1.0 - smoothstep(0.8, 2.9, dd)));
+                }
             }
         }
         let grit = hash2(vec2<f32>(f32(cx), f32(cy)) + 3.0);
@@ -6290,12 +6294,14 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     // for the slab-high edge and fades where the rock meets the ground
     // low (a sloping foot), which had drawn an edge round every rock.
     var lg = vec2<f32>(0.0);
+    var lraw = vec2<f32>(0.0);
     if (t.wall < 1.0) {
         let p = ta.p;
         lg = (0.5 * vec2<f32>(land_at(p.x + 1.0, p.y) - land_at(p.x - 1.0, p.y), land_at(p.x, p.y + 1.0) - land_at(p.x, p.y - 1.0)) + t.rg) * (1.0 - t.wall);
         // A cliff's face as steep as the land through it, so it is lit or
         // in shade by the way it faces (at `ROCK_SLOPE` a face toward the
         // sun and one away read alike).
+        lraw = lg;
         let cap = mix(ROCK_SLOPE, FACE_SLOPE, t.face);
         let sl = length(lg);
         if (sl > cap) { lg *= cap / sl; }
@@ -6340,6 +6346,27 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
         down = clamp((lu - land_at(p.x, p.y)) / max(lu - lo, 0.5), 0.0, 1.0);
         down = max(down, t.face * smoothstep(0.2, 0.7, dot(inward, dn)) * (1.0 - smoothstep(0.0, max(2.0, 0.15 * P.zoom), d * P.zoom)));
     }
+    // A formation's steep slopes in the cliffs' language: chutes and
+    // buttresses down their fall line.
+    var rch = 0.5;
+    let lrl = length(lraw);
+    let st = smoothstep(0.5, 1.2, lrl) * (1.0 - t.face) * (1.0 - t.wall);
+    if (st > 0.0) {
+        let p = ta.p;
+        let dn = lraw / lrl;
+        let tg = vec2<f32>(-dn.y, dn.x);
+        var c0 = 0.0;
+        var c1 = 0.0;
+        for (var j = 0; j < 4; j++) {
+            let o = (p + dn * (0.7 * f32(j) - 1.05)) * 0.8;
+            c0 += face_noise(o);
+            c1 += face_noise(o + tg * 0.2);
+        }
+        c0 = clamp(0.5 + 1.6 * (c0 / 4.0 - 0.5), 0.0, 1.0);
+        c1 = clamp(0.5 + 1.6 * (c1 / 4.0 - 0.5), 0.0, 1.0);
+        rch = mix(0.5, c0, st);
+        lg += tg * (c1 - c0) / 0.15 * 0.6 * st;
+    }
     let rim = mix(smoothstep(0.0, 2.0, t.h), 1.0, t.wall);
     let n = normalize(vec3<f32>(-inward * k * rim * (0.8 + 0.2 * min(t.h, 3.0)) * (1.0 - 0.85 * t.wall) - lg, 1.0));
     var shade = 1.0 + 1.25 * (dot(n, l) - l.z);
@@ -6356,7 +6383,7 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     // The hedge's grain: clumps a cell and a half across, finer leaves
     // in them, darker where the cells are worn (their health is already
     // the albedo's value), and a dark fringe where the lumpy edge ends.
-    var alb = t.albedo * mix(1.0, (0.45 + 1.1 * chute) * (1.12 - 0.6 * down * down), t.face);
+    var alb = t.albedo * mix(1.0, (0.45 + 1.1 * chute) * (1.12 - 0.6 * down * down), t.face) * (0.78 + 0.44 * rch);
     if (t.wall > 0.0) {
         let p = ta.p;
         // (On turned grids: on the cells' axes value noise reads as

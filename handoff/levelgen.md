@@ -195,8 +195,25 @@ through `shaded` on NVIDIA). `View::set_plants`
   the fall line (`face_noise`), lit lip, darker toward the foot, shade kept
   over 0.42; `ground_cell` scree at the foot; `sky_ray` casts from the rim;
   `land_e` tints high ground. Mock-ups B and C in
-  `Reports/cliffs-from-above-2026-12-04/`. Next: real rock formations in
-  the same language (his 18:05Z note), mock-ups first.
+  `Reports/cliffs-from-above-2026-12-04/`. Merged in #1188 (12-05), with
+  faces kept 40 cells off a crystal's rim (`keep_off`; at 12 one stood in a
+  squad's places on the core world and broke
+  `a_squad_crosses_planet_8_and_settles`).
+- **Rock outlines as ranges, 12-05** (his 18:05Z "Kinda like a mountain
+  range" and 23:01Z "still the super straight parallel edges ... still
+  wallshaped"; [report](../Reports/rock-ranges-2026-12-05/README.md),
+  branch `claude/project-thread-eu230o`): `build_with` flags where rock may
+  stand (`F_RIDGE`, `F_FRONT` at `RANGE_FRONT` 0.8 of a front's width,
+  `F_MESA`), taper (`F_OPEN`) or never go (`F_SLOT`), and
+  `levelgen::ranges` (own stream `STREAM_RANGES`) draws the height: a
+  spine on each band's crest, peaks 1.6 to 3.2 ridges apart, 2 to 6 bent
+  forking spurs a peak, eased off open ground, nests (170) and the landing
+  (130). Rock is where it is above 0; the height rides in `Map::crag`
+  (`LIFT_UNIT`) to `crags`, where every biome but the caves is
+  `Shape::Ridge` on it (benches and tors deleted, his R1 pick). 29 of 32
+  planets build first try (`which_attempt`), move tests pass. Open: the
+  chutes and talus on steep rock in `view.wgsl` are untimed on the 1070;
+  spur tips can read thin at zoom 12.
 - **Next polish:** boulders as map things from the planet generator. Rock plates and scree as real cells
   are not built: the ridges' spine and the rise read as stone now; look
   again after his play.
