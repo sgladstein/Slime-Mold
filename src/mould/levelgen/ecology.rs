@@ -482,7 +482,7 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
                 let (x, y) = mid(sx as usize, sy as usize);
                 let e = emerge.fbm(x, y, 60.0);
                 let c = ((e - 0.42) * 2.5).clamp(0.0, 1.0);
-                score[ki] *= 4.0 * c * c + 0.03;
+                score[ki] *= 4.0 * c * c + 0.2;
             }
         }
         // The neighbours already named (left and above).
@@ -562,10 +562,16 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
             // Size by age and how good the site is: a late kind's old tree
             // on rich ground is the wood's giant, a pioneer stays small.
             let grown = 1.0 - fall((t.age + 1.0) / (0.35 * LIFE));
-            let jit = r.range(0.85, 1.15);
+            // A wide spread inside a stand (0.85-1.15 read as a carpet of
+            // even crowns in rows in the jungle, team A's review).
+            let jit = r.range(0.75, 1.25);
             let mut rad = (g.r.0 * 0.5 + (g.r.1 - g.r.0 * 0.5) * grown * (0.55 + 0.45 * f)) * jit;
             if !pioneer && t.age > 0.7 * LIFE && f > 0.6 {
                 rad *= 1.15;
+            }
+            // An emergent stands over the canopy round it.
+            if form == GIANT && t.age > 0.5 * LIFE {
+                rad *= 1.25;
             }
             let rad = rad
                 * match form {
