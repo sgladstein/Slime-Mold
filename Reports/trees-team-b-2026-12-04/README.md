@@ -91,3 +91,17 @@ picture of each planet's trees by kind):
 
 Raw: `raw/film.sh` (cameras, three looks), `raw/ecoprobe.rs` (the probe,
 copied out of `examples/`).
+
+## Round 2 (2026-12-05, after the owner's verdict)
+
+The owner, 01:52Z, wrote: "I like b's work on tree placement a lot ... I asked to build a whole ecosystem and all I can really tell is a slight change in lighting". Round 2 changed three things:
+- The temperate biomes get about twice the woods: shares of meadow 0.21, barrens 0.12, fen 0.17, valley 0.24, highlands 0.18.
+- A shrub mantle: BUSH trees go in the empty sites beside a wood (weighted neighbours >= 1.4, odds 0.6, barrens 0.3). Each leans to the wood's middle.
+- From team A's review, jungle emergents are back (giant x0.2 outside the clusters, old giants x1.25) and crowns jitter 0.75-1.25.
+
+Trees, seed 1, planets 1-8: today 59, 51, 82, 186, 425, 309, 227, 463. Round 2: 233, 98, 335, 659, 414, 932, 241, 515. Of those, 109, 32, 155, 309, 45, 419, 0 and 93 are bushes.
+
+A view draws at most one crown a site, so the most a view can cost is unchanged. The average cost rises with the crowns on screen; that is for the 1070 to measure if the owner picks this.
+
+Division of work: team B does the tree list, team A the ground plants (its understory wins in the joint build on its branch), and team C the drawn ground layer.
+
