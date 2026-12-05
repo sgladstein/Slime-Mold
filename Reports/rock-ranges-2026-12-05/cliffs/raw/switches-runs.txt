@@ -1,0 +1,5 @@
+today
+bands try=rock_shape:bands
+many try=cliffs:many
+none try=cliffs:none
+old try=rock_shape:bands try=cliffs:many try=rock_water:allowed try=shoot_down:off

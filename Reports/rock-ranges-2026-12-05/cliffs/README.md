@@ -92,3 +92,15 @@ today's map the rock nearest the centre with water both sides),
 `raw/pairs.py` (today left, new right), `raw/ov.py` (whole planets from
 `raw/zz_mapdump.rs`: rock grey, water blue, cliff faces red, drawn 5 cells
 thick so a 2-cell face shows). Software Vulkan, for looks only.
+
+## Experiments rows (15:47Z)
+
+His later ask: "Add all these changes you made today as experiments With
+controls to tests different combinations". Rows `rock_shape`, `cliffs`,
+`rock_water`, `shoot_down` (`levelgen::Gen`, `Map::solid_faces`). Still
+`switches.jpg`: planet 6 seed 6, the whole map at 2 s, today, each row's
+12-04 choice alone, cliffs none, all four at 12-04, and main before #1202 on
+the same seed (the last two the same map; commands in
+`raw/switches-runs.txt`, each `look=... map=planet:6:6 mode=squads hand=idle
+at=2` plus the `try=` keys). A planet whose build changes takes another
+attempt, so its layout can move (bands here).
