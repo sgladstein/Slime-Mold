@@ -227,6 +227,12 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     // The food spring (12-01): the game sets it at landing from
     // `spring_auto` (`ceiling.rs`); `spring=` by hand is for a film.
     ("spring", CAST),
+    // Dread (12-05, his card "Dread now"): on by default, as
+    // `Rules::dread_life` 20 and `dread_salt` 0.6, which the game writes
+    // into these engine keys each second (`time_ceiling`,
+    // `World::set_dread`); `dread=` by hand is for a test.
+    ("dread", "set each game second from Rules::dread_life (on, 20 s), not by a key"),
+    ("dread_salt", "set each game second from Rules::dread_salt (on, 0.6), not by a key"),
     // The crater's cut for the look A/B of a shot's hole (11-15).
     ("scorch_keep", FILM),
     // `set=boss_kind=N` forces a mini-boss's kind for its film; 0 draws
