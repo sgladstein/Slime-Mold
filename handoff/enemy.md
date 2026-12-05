@@ -3,6 +3,17 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## The Sprawler stays on its crystals (2026-12-05, thread "Stop the Sprawler starving off its crystals")
+
+Scott (06:21Z): the Sprawler spends most of its time off its crystals and
+starves. Cause: `thread_shuttle` with the springs' fed line `SPRING_FED`
+0.3 sent every walker drinking on a crystal outward, so the landing body
+left its crystal in 10-20 s. Fix in `sense` (engine.wgsl): a fed walker
+shuttles only when `packed(here)`. Report
+`Reports/sprawler-shuttle-2026-12-05/` (replays, slime alone on two maps,
+the smell leash in dead-ends). Card sent with "shuttle off" as the other
+pick; switch to `thread_shuttle` 0 in `SPRAWLER_KEYS` if he picks it.
+
 ## Thick slime kills trees (2026-12-04, from the trees thread, PR #1194)
 
 Not this lane's build, but it runs in this lane's shader. PR #1194 (queued
