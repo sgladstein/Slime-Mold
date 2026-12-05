@@ -4795,6 +4795,12 @@ const STEER_LINE: f32 = 0.42;
 // as an orange light 3.5 cells wide on the slime round the soldier and an
 // orange flush on its bitten side, the slime's own colours.
 const BITE_LIFT: f32 = 1.0e9;
+// A ring light (`Light::ring`): its lift is this plus its half width; the
+// height its light stands over the circle, in cells; the share of it that
+// glows of itself.
+const RING_LIFT: f32 = 1.0e6;
+const RING_HEIGHT: f32 = 1.2;
+const RING_GLOW: f32 = 0.4;
 const BITE_SLIME: vec3<f32> = vec3<f32>(178.0, 18.0, 44.0);
 const BITE_SLIME_GLOW: vec3<f32> = vec3<f32>(70.0, 0.0, 14.0);
 fn bite_share(x: f32, y: f32) -> f32 {
@@ -5714,6 +5720,30 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         let a = lights[2u * j];
         let lc = lights[2u * j + 1u];
         if (a.w >= BITE_LIFT) { continue; }
+        // A ring light (`Light::ring`, healing's heartbeat, 12-05): a band
+        // of light on the ground, `w` either side of the circle, lit as
+        // from a light `RING_HEIGHT` over the circle's nearest point, so
+        // the ground's own relief catches it as the ripple runs over it.
+        // A little of it glows of itself, so it reads on dark ground too.
+        if (a.w >= RING_LIFT) {
+            let w = a.w - RING_LIFT;
+            let rad = a.z - w;
+            let dv = vec2<f32>(x - a.x, y - a.y);
+            let dd = dot(dv, dv);
+            if (dd >= a.z * a.z || (rad > w && dd <= (rad - w) * (rad - w))) { continue; }
+            let d = sqrt(dd);
+            let u = abs(d - rad) / w;
+            if (u >= 1.0) { continue; }
+            let f = 1.0 - u * u;
+            let ratt = f * f * lc.w;
+            let on = vec2<f32>(a.x, a.y) + dv / max(d, 1e-3) * rad;
+            let rld = normalize(vec3<f32>(on.x - x, on.y - y, RING_HEIGHT - h));
+            let rdiff = max(dot(n, rld), 0.0);
+            let rhv = normalize(rld + vec3<f32>(0.0, 0.0, 1.0));
+            let rsp = pow(max(dot(n, rhv), 0.0), 24.0) * (0.15 + m.gloss);
+            c += (m.albedo * (lc.xyz / 255.0) * rdiff * 1.6 + lc.xyz * rsp * 0.9 + lc.xyz * RING_GLOW) * ratt;
+            continue;
+        }
         let to = vec3<f32>(a.x - x, a.y - y, abs(a.w) - h);
         let d2 = dot(to.xy, to.xy);
         let rr = a.z * a.z;

@@ -385,6 +385,8 @@ pub struct Light {
 
 /// A bite zone's `lift` (`Light::bite`): above any real light's.
 pub const BITE_LIFT: f32 = 1.0e9;
+/// A ring light's `lift` (`Light::ring`) is this plus its half width.
+pub const RING_LIFT: f32 = 1.0e6;
 
 impl Light {
     /// The slime biting a soldier (the owner, 2026-11-18 18:08Z: a bite
@@ -398,6 +400,18 @@ impl Light {
 
     pub fn is_bite(&self) -> bool {
         self.lift >= BITE_LIFT
+    }
+
+    /// A ring of light on the ground (healing's heartbeat, 12-05): the band
+    /// `half` world cells either side of the circle `radius` round `at`,
+    /// brightest on the circle, lighting the ground's own relief as a light
+    /// standing over the nearest point of the circle would (`view.wgsl`,
+    /// `RING_LIFT`). One light for a whole ripple, where a ring of point
+    /// lights would take the frame's `MAX_LIGHTS`. Its `reach` is the
+    /// ring's outer edge, so `pick_lights` keeps it while any of it shows.
+    pub fn ring(at: (f32, f32), radius: f32, half: f32, colour: [f32; 3], strength: f32) -> Light {
+        let half = half.max(0.05);
+        Light { at, reach: radius + half, lift: RING_LIFT + half, colour, strength }
     }
 }
 

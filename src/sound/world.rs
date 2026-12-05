@@ -30,7 +30,7 @@
 //! does not sound like the one in front of you.
 
 use crate::mould::kit::{Bang, Puff};
-use crate::mould::larder_world::{BossEnd, Game, Kind, Shot, World};
+use crate::mould::larder_world::{BossEnd, Game, Kind, Shot, World, HEAL_BEAT};
 use crate::mould::rounds::{Card, Pop};
 
 use super::pieces::{blobs, Pieces};
@@ -359,6 +359,12 @@ pub struct WorldListener {
     kill_at: (f32, f32),
     steal_rate: f32,
     harvested: f32,
+    /// Healing's heartbeat (12-05): the game's health healed at the last
+    /// hear, its smoothed rate (health a second) and the last beat sounded
+    /// (`HEAL_BEAT`s of game time).
+    healed: f32,
+    heal_rate: f32,
+    heal_beat: i64,
     stolen: f32,
     /// The base alarm (`BASE_GAP`): each building's health last frame, the
     /// walls bitten and breached since the last alarm, its wait, and how
@@ -458,6 +464,9 @@ impl WorldListener {
             kill_at: g.larder,
             steal_rate: 0.0,
             harvested: 0.0,
+            healed: 0.0,
+            heal_rate: 0.0,
+            heal_beat: -1,
             stolen: 0.0,
             bhp: Vec::new(),
             wall_bit: false,
@@ -534,6 +543,7 @@ impl WorldListener {
         self.hurt_wait = vec![0.0; g.soldiers.len()];
         (self.kill_rate, self.steal_rate, self.kill_at) = (0.0, 0.0, g.larder);
         (self.harvested, self.stolen, self.walls) = (g.harvested, g.stolen, g.walls);
+        (self.healed, self.heal_rate) = (g.healed, 0.0);
         self.bhp = g.buildings.iter().map(|b| b.hp).collect();
         (self.wall_bit, self.wall_breach, self.base_wait, self.base_level, self.base_gap, self.base_quiet) = (false, false, 0.0, 0, BASE_GAP, 0.0);
         (self.wear, self.chew_wait, self.chewed, self.crack_wait, self.cracked) = (g.world.wall_wear(), 0.0, 0.0, 0.0, 0);
@@ -749,6 +759,30 @@ impl WorldListener {
         }
         let dt = if dt.is_finite() { dt.max(1e-3) } else { 1e-3 };
         let k = 1.0 - (-dt / RATE_SMOOTH).exp();
+
+        // --- healing's heartbeat -----------------------------------------
+        // On each beat of the window's ripple of light (`HEAL_BEAT`, game
+        // time, so the two keep time) while the squads are healing, a warm
+        // swell (`GrainKind::Mend`), louder as more health comes back: full
+        // at eight soldiers healing at a crystal's rate. From the middle of
+        // the healing soldiers.
+        let gained = (g.healed - self.healed).max(0.0);
+        self.healed = g.healed;
+        self.heal_rate += (gained / dt - self.heal_rate) * k;
+        let beat = (g.time() / HEAL_BEAT).floor() as i64;
+        if beat != self.heal_beat {
+            self.heal_beat = beat;
+            if self.heal_rate > 0.5 && !hushed {
+                let w = (self.heal_rate / (8.0 * g.rules.heal.rate.max(1e-3))).clamp(0.0, 1.0);
+                let healing: Vec<(f32, f32)> = g.soldiers.iter().filter(|s| s.alive && s.hp < g.rules.hp && g.squads.get(s.squad as usize).is_some_and(|q| q.heal)).map(|s| (s.x, s.y)).collect();
+                if !healing.is_empty() {
+                    let n = healing.len() as f32;
+                    let at = (healing.iter().map(|p| p.0).sum::<f32>() / n, healing.iter().map(|p| p.1).sum::<f32>() / n);
+                    let (pan, gain) = ear.place(at);
+                    out.push(SoundCmd::Grain { kind: GrainKind::Mend, pan, gain: (0.12 + 0.28 * w.sqrt()) * gain.max(ALERT_FLOOR), delay: 0.0 });
+                }
+            }
+        }
 
         // --- shots -----------------------------------------------------
         let shots = std::mem::take(&mut self.pending);

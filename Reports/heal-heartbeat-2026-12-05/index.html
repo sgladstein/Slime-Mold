@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Healing Heartbeat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a look review for the game's owner, judged in motion and by ear
+   IDEA the game's own frames with its own sound, one look
+   PICTURE the zoom 12 clip large with sound, zoom 6 beside it
+   COLOUR the game's dark earth ground, warm ink, crystal cyan
+   TYPE Saira (display) + Inter (text)
+   LAYOUT title and what changed, the two clips side by side, notes below; stacked on a phone */
+:root{color-scheme:dark;--bg:#120f0c;--panel:#1c1813;--edge:#3a3027;--ink:#efe8dd;--dim:#b9ad9c;--cyan:#6fd8ff}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,46px)/1.05 Saira,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.lead{color:var(--dim);max-width:78ch;margin:0 0 8px}.lead b{color:var(--ink)}
+.clips{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}
+figure{margin:0;background:var(--panel);border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+video{display:block;width:100%;aspect-ratio:1;background:#000}
+figcaption{padding:10px 14px;color:var(--dim);font-size:14px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 28px;color:var(--dim)}
+.notes p{margin:0}.notes b{color:var(--ink)}
+@media(max-width:700px){.clips{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<div class="band"><div class="wrap">
+  <h1>Healing: a heartbeat of light from the crystal</h1>
+  <p class="lead">Nothing is drawn now. Every part is <b>light on the ground</b>, lighting the grass and dirt the way a lamp would, which is what you said the first version wasn't. Once a second the crystal you hold <b>flares</b>, and a <b>ripple of light</b> runs out across the ground through the squad, with two fainter ripples behind it. Each healing soldier stands in a <b>pool of light</b> that swells as the ripple passes under it. Away from a crystal there is no ripple, just the pools swelling on the beat, in mint.</p>
+  <p class="lead">The <b>sound</b>: on each beat, a soft warm swell (around 200 Hz, nothing bright or sharp), louder the more health is coming back. Turn the sound on in the big clip.</p>
+</div></div>
+<div class="band" style="padding-top:0"><div class="wrap clips">
+  <figure><video src="heartbeat-zoom12.mp4" poster="heartbeat-still.jpg" controls loop playsinline></video><figcaption>Zoom 12, with sound. 32 soldiers at 40% health healing round a held crystal, 4 real seconds.</figcaption></figure>
+  <figure><video src="heartbeat-zoom6.mp4" autoplay muted loop playsinline></video><figcaption>Zoom 6, same heal.</figcaption></figure>
+</div></div>
+<div class="band" style="padding-top:0"><div class="wrap notes">
+  <p><b>Driven by the game.</b> The pools are only as bright as each soldier's actual healing, and everything stops within a third of a second once healing stops. The beat runs on game time, so the picture and the sound stay in step and both stop when the game is paused.</p>
+  <p><b>Removed.</b> Every other healing look: threads, motes, streams, sparkles, Pulse, Gather and Numbers, along with the Shift+L and Ctrl+L switching.</p>
+  <p><b>Easy to tune.</b> How often it beats (1 second), how fast the ripple runs, how bright the pools are, and the sound's pitch and level are all one number each.</p>
+</div></div>
+</body></html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Healing Directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE a look review for the game's owner, judged in motion
+   IDEA a mood board that plays: each direction its references and the game's own clip of it
+   PICTURE five looping clips from the real game at zoom 12, zoom 6 under each
+   COLOUR the game's dark earth ground, warm ink, crystal cyan and heal mint as accents
+   TYPE Saira (display) + Inter (text)
+   LAYOUT the lesson up top, then five cards in a grid, one column on a phone */
+:root{color-scheme:dark;--bg:#120f0c;--panel:#1c1813;--edge:#3a3027;--ink:#efe8dd;--dim:#b9ad9c;--cyan:#6fd8ff;--mint:#8ff5b8}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1280px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,46px)/1.05 Saira,Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font:700 24px/1.1 Saira,Inter,sans-serif;margin:0 0 6px}
+.lead{color:var(--dim);max-width:80ch;margin:0 0 8px}
+.lead b{color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card video{display:block;width:100%;aspect-ratio:1;background:#000}
+.small{display:grid;grid-template-columns:40% 1fr;gap:12px;padding:12px 14px 0;align-items:start}
+.small video{border-radius:6px;border:1px solid var(--edge)}
+.small span{font-size:14px;color:var(--dim)}
+.body{padding:10px 16px 18px}
+.card p{margin:0 0 8px}
+.ref{font-size:14px;color:var(--dim);border-top:1px solid var(--edge);padding-top:8px;margin-top:8px}
+.ref b{color:var(--ink)}
+.n{font:700 15px Saira,sans-serif;color:var(--mint);margin-right:6px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 28px;color:var(--dim)}
+.notes p{margin:0}.notes b{color:var(--ink)}
+a{color:var(--cyan)}
+</style></head><body>
+<div class="band"><div class="wrap">
+  <h1>Healing, starting over: five directions from other games</h1>
+  <p class="lead">What other games do differently from what we tried: <b>none of them sends a particle stream from every unit at once.</b> A top-down squad of 30 turns any per-soldier stream or swarm into noise, and the eye then reads lines as tentacles and dots as bugs. The games that read well show healing as <b>a beat</b> (a flash on the unit), <b>a shape on the ground</b> (a ring or a circle under it), or <b>a number</b>. League of Legends' VFX style guide says the same thing: keep effects short, pop early then fade, and don't stack many shapes on top of each other.</p>
+  <p class="lead">So none of these five has a line from the crystal or anything flying around a soldier. Each is filmed in the game on the same heal as before (planet 1, 32 soldiers at 40% health healing round a crystal you hold), 4 real seconds. Cyan means healing by a crystal; away from one the same thing shows in mint. The clips are on a branch, not in your game yet. Pick one, mix two, or tell me none and I'll keep looking.</p>
+</div></div>
+<div class="band" style="padding-top:0"><div class="wrap cols">
+  <div class="card"><video src="dir1-zoom12.mp4" poster="dir1-still.jpg" autoplay muted loop playsinline></video>
+    <div class="small"><video src="dir1-zoom6.mp4" autoplay muted loop playsinline></video><span>Zoom 6</span></div>
+    <div class="body"><h2><span class="n">1</span>Pulse</h2>
+      <p>On each tick of healing (every 4 health) the soldier flashes bright and a thin ring pops off its feet across the ground and fades. It's a hit flash, but the friendly kind.</p>
+      <p class="ref"><b>From:</b> the flash on a healed unit in Dead Cells, Hades and Overwatch; the rings in StarCraft and Warcraft III when a unit is healed or buffed.</p></div></div>
+  <div class="card"><video src="dir2-zoom12.mp4" poster="dir2-still.jpg" autoplay muted loop playsinline></video>
+    <div class="small"><video src="dir2-zoom6.mp4" autoplay muted loop playsinline></video><span>Zoom 6</span></div>
+    <div class="body"><h2><span class="n">2</span>Gather</h2>
+      <p>The reverse of Pulse: a ring of light closes in on the soldier, speeding up, and the soldier flashes as it arrives. Energy is drawn <i>in</i> without any lines.</p>
+      <p class="ref"><b>From:</b> Hollow Knight's Focus (soul pulled into the knight, then a flash); pickups pulled into the player in Diablo and Vampire Survivors.</p></div></div>
+  <div class="card"><video src="dir3-zoom12.mp4" poster="dir3-still.jpg" autoplay muted loop playsinline></video>
+    <div class="small"><video src="dir3-zoom6.mp4" autoplay muted loop playsinline></video><span>Zoom 6</span></div>
+    <div class="body"><h2><span class="n">3</span>Heartbeat</h2>
+      <p>The crystal itself beats: it brightens and a ripple of light runs out across the ground through the squad, about once a second. Each soldier lights up as the ripple passes under it. One effect for the whole squad, and it comes from the crystal. Away from a crystal, a small beat at each soldier's feet.</p>
+      <p class="ref"><b>From:</b> the heal pulse in League of Legends; Lúcio's healing aura in Overwatch; fountains and healing wards in Warcraft III and Dota.</p></div></div>
+  <div class="card"><video src="dir4-zoom12.mp4" poster="dir4-still.jpg" autoplay muted loop playsinline></video>
+    <div class="small"><video src="dir4-zoom6.mp4" autoplay muted loop playsinline></video><span>Zoom 6</span></div>
+    <div class="body"><h2><span class="n">4</span>Healing ground</h2>
+      <p>A glowing circle and a pool of light on the ground under each healing soldier. It breathes slowly and is as bright as the healing is fast. Nothing moves over the soldier.</p>
+      <p class="ref"><b>From:</b> the healing circles under units in World of Warcraft, Diablo and many RTS games, where a buff shows as a ring under the feet the way a selection does.</p></div></div>
+  <div class="card"><video src="dir5-zoom12.mp4" poster="dir5-still.jpg" autoplay muted loop playsinline></video>
+    <div class="small"><video src="dir5-zoom6.mp4" autoplay muted loop playsinline></video><span>Zoom 6</span></div>
+    <div class="body"><h2><span class="n">5</span>Numbers</h2>
+      <p>The health each soldier actually gained, as "+7" in the game's pixel font, rising a little and fading, once every 0.7 seconds.</p>
+      <p class="ref"><b>From:</b> nearly every RPG; Stardew Valley, Risk of Rain 2, Vampire Survivors, Into the Breach's repair.</p></div></div>
+</div></div>
+<div class="band" style="padding-top:0"><div class="wrap notes">
+  <p><b>Same in all five.</b> It's driven by the health each soldier is really gaining, so it shows only while healing and is stronger when healing faster. The health bar still shows while healing, with its growing edge lit.</p>
+  <p><b>They combine.</b> Any of these can be paired: for example Heartbeat by a crystal and Pulse away from one, or Healing ground plus Numbers.</p>
+  <p><b>Sources.</b> <a href="https://nexus.leagueoflegends.com/en-us/2017/10/dev-leagues-vfx-style-guide/">League of Legends VFX style guide</a>; <a href="https://www.vfxapprentice.com/blog/10-league-of-legends-vfx-design-tips">10 tips from it</a>; <a href="https://www.vfxapprentice.com/blog/area-of-effect-aoe-in-games">area effects in games</a>.</p>
+</div></div>
+</body></html>
