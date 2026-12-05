@@ -1,0 +1,13 @@
+﻿# repeat check for the race fix (#1209) at 2c3886a02, 3 runs at once, default plan, LARDER_HASH=1, on the 1070; 6:2:240:hard REPEATS (HASH lines identical over the whole game); 5:1:240:fair REPEATS (HASH lines identical over the whole game); 
+## league=6:2:240:hard (wall 535 s; a lump ever live in r1: True): REPEATS (HASH lines identical over the whole game)
+league end lines: r1 how=lost ended=squad secs=174.0 alive=0 killed=350 origin=1804/1804:1:0 | r2 how=lost ended=squad secs=174.0 alive=0 killed=350 origin=1804/1804:1:0 | r3 how=lost ended=squad secs=174.0 alive=0 killed=350 origin=1804/1804:1:0
+HASH lines per run 3510/3510/3510
+r1 vs r2 HASH: identical over 3510 lines
+r1 vs r3 HASH: identical over 3510 lines
+r2 vs r3 HASH: identical over 3510 lines
+## league=5:1:240:fair (wall 111 s; a lump ever live in r1: True): REPEATS (HASH lines identical over the whole game)
+league end lines: r1 how=lost ended=squad secs=120.8 alive=0 killed=14019 origin=22/22:1:0 | r2 how=lost ended=squad secs=120.8 alive=0 killed=14019 origin=22/22:1:0 | r3 how=lost ended=squad secs=120.8 alive=0 killed=14019 origin=22/22:1:0
+HASH lines per run 1977/1977/1977
+r1 vs r2 HASH: identical over 1977 lines
+r1 vs r3 HASH: identical over 1977 lines
+r2 vs r3 HASH: identical over 1977 lines
