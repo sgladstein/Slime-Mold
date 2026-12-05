@@ -807,8 +807,9 @@ fn understory(p: &Planet, m: &mut Map, land: &Land) {
                 if k == SCRUB {
                     d *= ease((n - 0.5) / 0.15);
                 }
-                // Scrub on the driest rises, in clumps (12-05).
-                if k == MEADOW && m.plants[i] != 0 && damp < 0.2 && rag.at(fx + 77.0, fy, 6.0) > 0.62 {
+                // Scrub on the driest rises, in a few big clumps (12-05; clumps
+                // on a 6-cell noise read as loose beads, team C's review).
+                if k == MEADOW && m.plants[i] != 0 && damp < 0.2 && rag.at(fx + 77.0, fy, 11.0) > 0.66 {
                     k = SCRUB;
                     d = d.max(cap * 0.75);
                 }

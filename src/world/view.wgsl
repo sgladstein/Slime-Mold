@@ -721,10 +721,12 @@ const TREE_TRUNK_SHADE: f32 = 0.55;
 // The dark ring at a tree's foot.
 const TREE_AO: f32 = 0.45;
 // Trees turning (team A, 12-05): how far a turning crown goes, and its
-// gold and copper (times its own green's value).
+// yellow-olive and rust (times its own green's value). Gold and copper
+// were tried first: team C's review found them too close to the slime's
+// amber and to fire, where a player must find slime at a glance.
 const TREE_TURN: f32 = 0.65;
-const TREE_GOLD: vec3<f32> = vec3<f32>(1.25, 0.98, 0.34);
-const TREE_COPPER: vec3<f32> = vec3<f32>(1.3, 0.66, 0.3);
+const TREE_GOLD: vec3<f32> = vec3<f32>(1.08, 1.0, 0.46);
+const TREE_COPPER: vec3<f32> = vec3<f32>(1.0, 0.68, 0.44);
 // Whether `tree_px` is wanted for the ground (shadows, the dark at a
 // tree's foot) as well as the crowns: not under the slime, nor for a
 // soldier's canopy (`canopy_on`).
@@ -1697,8 +1699,9 @@ struct PlantLayer { rgb: vec3<f32>, cover: f32, fl: vec3<f32>, fc: f32, fw: f32,
 const GRASS_DRY_AT: f32 = 0.14;
 const GRASS_WET_AT: f32 = 0.42;
 const GRASS_LUSH_AT: f32 = 0.7;
-const GRASS_DRY: vec3<f32> = vec3<f32>(104.0, 92.0, 50.0);
-const GRASS_DRY_TIP: vec3<f32> = vec3<f32>(168.0, 146.0, 84.0);
+const GRASS_DRY: vec3<f32> = vec3<f32>(94.0, 90.0, 62.0);
+const SCRUB_DRY: vec3<f32> = vec3<f32>(70.0, 72.0, 52.0);
+const GRASS_DRY_TIP: vec3<f32> = vec3<f32>(146.0, 138.0, 100.0);
 const GRASS_LUSH: vec3<f32> = vec3<f32>(30.0, 70.0, 30.0);
 const GRASS_LUSH_TIP: vec3<f32> = vec3<f32>(72.0, 118.0, 46.0);
 fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk: f32, hot: bool) {
@@ -1718,6 +1721,12 @@ fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk: f3
         fm.col = mix(mix(fm.col, GRASS_LUSH, 0.6 * lush), GRASS_DRY, dry);
         let tip = select(fm.col * 1.5, fm.tip, fm.tip.x > 0.0);
         fm.tip = mix(mix(tip, GRASS_LUSH_TIP, 0.6 * lush), GRASS_DRY_TIP, dry);
+    }
+    // Bushes on the dry rises grey-olive, as dry-country scrub is (team
+    // C's review, 12-05: deep green beads on the bare rises read as pepper).
+    if (k == 3u && (P.flora == 0u || P.flora == 3u || P.flora == 4u)) {
+        let mo = clamp(plant_moist(i32(floor(x)), i32(floor(y))), 0.0, 1.0);
+        fm.col = mix(fm.col, SCRUB_DRY, 0.8 * smoothstep(GRASS_WET_AT, GRASS_DRY_AT, mo));
     }
     let f = smoothstep(1.6, 3.2, fm.s * P.look_zoom);
     var a = plant_cover(dk);
