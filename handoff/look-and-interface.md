@@ -1,5 +1,19 @@
 # Look and interface: state and brief
 
+## Shop: several cards on trial, Buy all (2026-12-05)
+
+Scott 12-05 06:25Z: trying several cards "auto buys the earlier one";
+wants Buy all. Cause: a shelf card dragged onto the gun was bought
+(`buy_into`), and picking a second card ended the first one's trial.
+Thread "Fix shop trials and add Buy all", branch
+`claude/project-thread-8844e3`: `Trial` holds several offers; a drop on the
+gun tries the card there (run shop only, the range's free shelf still
+fits it); the pane has Buy and Put back for a card on trial and Buy all
+over them when two or more are on (`StartEvent::BuyAll`/`PutBack`,
+`Shop::trial`, `Run::try_at`/`keep_trials`); shelf cards on trial are
+edged and tagged TRYING. Headless `menu=shop-mid@Cards@A@B@C` tries
+several. Test `several_cards_ride_on_trial_and_only_buy_spends`.
+
 ## Healing looks (2026-12-04)
 
 Scott 12-04: "Healing needs an animation. Show me a few example mock ups".
