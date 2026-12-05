@@ -74,19 +74,19 @@ ul{max-width:76ch;padding-left:1.2em}li{margin:6px 0}
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap">
 <h2>Tree counts stay close to today's</h2>
-<p>A tree's cost to draw is per crown in view (team "trees natural" measured 2.6 to 4.6 ms of a 4K frame on the 1070), so every biome keeps about today's number. A tree count from 1.0 to 1.4 times today's buys woods where there were dots. The jungle, which already costs the most, stays the lowest.</p>
+<p>A tree's cost to draw is per crown in view (team "trees natural" measured 2.6 to 4.6 ms of a 4K frame on the 1070), so every biome keeps about today's number. A tree count from 1.0 to 1.2 times today's buys woods where there were dots. The jungle, which already costs the most, stays the lowest.</p>
 <div class="scroll"><table>
 <tr><th>Planet (seed 1)</th><th>Today</th><th>Team B</th><th>Kinds, team B</th></tr>
-<tr><td>1 meadow</td><td>59</td><td>74</td><td>broadleaf 18, willow 23, birch 23, bush 7, snag 3</td></tr>
-<tr><td>2 barrens</td><td>51</td><td>53</td><td>acacia 28, snag 15, bush 10</td></tr>
-<tr><td>3 fen</td><td>82</td><td>93</td><td>willow 81, snag 9, birch 3</td></tr>
-<tr><td>4 river valley</td><td>186</td><td>216</td><td>broadleaf 123, birch 36, bush 18, willow 13, fir 10, snag 10, cypress 6</td></tr>
-<tr><td>5 jungle</td><td>425</td><td>455</td><td>giant 329, palm 101, bush 13, snag 12</td></tr>
-<tr><td>6 highlands</td><td>309</td><td>430</td><td>fir 253, birch 52, bush 49, cypress 43, snag 33</td></tr>
-<tr><td>7 caves</td><td>227</td><td>305</td><td>cap 162, caps 143</td></tr>
-<tr><td>8 core</td><td>463</td><td>608</td><td>core 510, bush 75, snag 23</td></tr>
+<tr><td>1 meadow</td><td>59</td><td>61</td><td>broadleaf 18, birch 24, willow 14, snag 2, bush 2, fir 1</td></tr>
+<tr><td>2 barrens</td><td>51</td><td>54</td><td>acacia 41, bush 7, snag 6</td></tr>
+<tr><td>3 fen</td><td>82</td><td>98</td><td>willow 86, snag 6, broadleaf 3, birch 2, bush 1</td></tr>
+<tr><td>4 river valley</td><td>186</td><td>222</td><td>broadleaf 103, birch 38, fir 26, bush 20, cypress 17, willow 15, snag 3</td></tr>
+<tr><td>5 jungle</td><td>425</td><td>414</td><td>palm 264, giant 97 (in clusters), bush 51, snag 2</td></tr>
+<tr><td>6 highlands</td><td>309</td><td>339</td><td>fir 229, bush 35, cypress 29, birch 28, snag 18</td></tr>
+<tr><td>7 caves</td><td>227</td><td>242</td><td>caps 146, cap 96</td></tr>
+<tr><td>8 core</td><td>463</td><td>513</td><td>core 406, bush 93, snag 14</td></tr>
 </table></div>
-<p class="mut">Seeds 2 and 3 land within 10% of these. Planet build: one more pass after the height, 23 ms on planet 1 to 235 ms on planet 8, once, about a fifth of the planet's build (the old placement it replaces is gone). Rules untouched: one tree a site, trunks 14 cells apart (a soldier walks between any two), no tree on the landing, crystals, slime starts or walls, crowns still hide scent and the slime still eats them.</p>
+<p class="mut">Seeds 2 and 3 land within 10% of these. Planet build: one more pass after the height, 23 ms on planet 1 to about 250 ms on planet 8, once, about a fifth of the planet's build (the old placement it replaces is gone). Rules untouched: one tree a site, trunks 14 cells apart (a soldier walks between any two), no tree on the landing, crystals, slime starts or walls, crowns still hide scent and the slime still eats them.</p>
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap">
 <h2>Honest notes</h2>
@@ -94,18 +94,19 @@ ul{max-width:76ch;padding-left:1.2em}li{margin:6px 0}
 <li>The brush belt is drawn by the game's existing brush plant, which on the green worlds is small dark crowns. Next to a crown it reads as a scatter of beads at zoom 12. Thicker, merged thickets or a leafier brush look (team A's bush look) would fix it.</li>
 <li>The fen's trees are now almost all willows ringing its lakes, with the bog between them open. That's true to a fen, but it's fewer trees in the middle than today.</li>
 <li>With the woods packed into the damp ground, more of a planet is open, and its woods are denser. A squad still walks between any two trunks, but a wood is now a place to go round or through, and it hides scent over a bigger patch. That changes play a little, which is the point of woods.</li>
+<li>Second round (after the other teams' reviews): only + − × ÷ and square root in the new code, so a seed makes the same planet on every machine; trees kept clear of bridges; counts within 1.2 times today's; wood edges vary in width with a slow stands noise; jungle giants in clusters; a dead tree with no living neighbours falls.</li>
 <li>Planet pins move (the trees and the starting plants). The ground, the rock, the water and the height don't move.</li>
-<li>Team C's crown light stacks on this placement unchanged (third button). Team A also grows woods from moisture. Theirs leans the old grove noise toward the damp, and ours replaces the noise with succession, so the two overlap and one should be picked.</li>
+<li>Team C's crown light stacks on this placement unchanged (third button). All three teams agreed on one joint build: this placement, team C's crown light and team A's understory and bush look, on team A's branch.</li>
 </ul>
 </div></section>
 <script>
 {
 const cams=[
 ['valley-z3','River valley, zoom 3','A gallery wood follows the whole river, groves sit in the damp ground by the crystals, and the dry rise on the right stays open grass with a copse.'],
-['valley-z6','River valley, zoom 6','Willows and broadleaf overhang both banks, where today the banks were bare.'],
+['valley-z6','River valley, zoom 6','Willows and broadleaf overhang both banks, where today the banks were bare. The wood is wide on one bank and a few trees on the other, with outliers out on the grass (after team C asked for a wood that breathes, not a hedge).'],
 ['valley-z12','River valley, zoom 12','Close up, crowns touch over the water, with brush at the wood’s rim and a snag at its edge.'],
 ['jungle-z3','Jungle, zoom 3','The old giants close into stands with palms at their edges, not a sprinkle.'],
-['jungle-z6','Jungle, zoom 6','The giants stand in closed stands over the brush canopy, where today they were spread evenly through it.'],
+['jungle-z6','Jungle, zoom 6','Palms make the lower canopy, and the giants rise over it in clusters (after team C\u2019s review: one at every old site read as a second carpet).'],
 ['jungle-z12','Jungle, zoom 12','The canopy close up.'],
 ['fen-z3','Fen, zoom 3','Willow carr rings the lakes, with the open bog between.'],
 ['fen-z6','Fen, zoom 6','The lake shore is lined with willows, where today it had one tree.'],
@@ -114,7 +115,7 @@ const cams=[
 ['meadow-z6','Meadow, zoom 6','Fewer trees out on the dry dunes, more where the water is.'],
 ['meadow-z12','Meadow, zoom 12','A meadow wood’s edge close up.'],
 ['high-z3','Highlands, zoom 3','Firs climb the high ground by the rock, with birch and bush below and snags on the poor ground.'],
-['high-z6','Highlands, zoom 6','A fir stand with its pioneers at the edge.'],
+['high-z6','Highlands, zoom 6','Firs along the gravel beds, thinning to lone trees on the cracked flats; snags stand only near living trees.'],
 ['barrens-z3','Barrens, zoom 3','Acacias stand alone with a patch of grass in each one’s shade, and snags where the ground is poorest.']];
 const names={t:'Today',b:'Team B',bc:'Team B + C’s light'};
 const order=['t','b','bc'];

@@ -209,12 +209,17 @@ struct Vigour {
 fn vigour(b: Biome) -> Vigour {
     let v = |share, found, seed, snag, storms| Vigour { share, found, seed, snag, storms };
     match b {
-        Biome::Meadow => v(0.105, 0.6, 1.00, 0.06, 3),
-        Biome::Barrens => v(0.077, 0.6, 0.25, 0.5, 0),
-        Biome::Fen => v(0.0875, 0.6, 1.00, 0.12, 2),
-        Biome::Valley => v(0.138, 0.6, 1.00, 0.06, 3),
+        // Round two (owner 12-05 01:52Z: "I asked to build a whole
+        // ecosystem"): the temperate biomes about twice the woods they
+        // had (a planet-1 meadow of 60 trees read as dots). A view's cost
+        // is per crown on screen, at most one a site, so a full wood costs
+        // what a jungle stand already does.
+        Biome::Meadow => v(0.21, 0.6, 1.00, 0.06, 3),
+        Biome::Barrens => v(0.12, 0.6, 0.25, 0.5, 0),
+        Biome::Fen => v(0.17, 0.6, 1.00, 0.12, 2),
+        Biome::Valley => v(0.24, 0.6, 1.00, 0.06, 3),
         Biome::Jungle => v(0.183, 0.6, 1.25, 0.04, 5),
-        Biome::Highlands => v(0.11, 0.6, 0.75, 0.15, 2),
+        Biome::Highlands => v(0.18, 0.6, 0.75, 0.15, 2),
         Biome::Caves => v(0.055, 0.6, 0.75, 0.0, 0),
         Biome::Core => v(0.07, 0.6, 1.00, 0.08, 2),
     }
@@ -506,6 +511,39 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
         at[s] = Some(Grown { kind, age: t.age });
     }
 
+    // The shrub layer: a mantle of bushes round each wood, in the empty
+    // sites at its edge, and thickets on damp ground by the water, so the
+    // land steps from grass to shrubs to canopy (one tree a site, so a
+    // bush takes a site of its own). Not in the jungle (its palms and
+    // brush are its edge), the caves or the core.
+    if !matches!(p.biome, Biome::Jungle | Biome::Caves | Biome::Core) {
+        let bush = match kinds.iter().position(|k| k.form == BUSH) {
+            Some(b) => b,
+            None => {
+                kinds.push(niche(BUSH, 0.0));
+                kinds.len() - 1
+            }
+        };
+        let was = at.clone();
+        let odds = if p.biome == Biome::Barrens { 0.3 } else { 0.6 };
+        for s in 0..sw * sh {
+            if was[s].is_some() || best[s] <= 0.0 || barred(mid(s % sw, s / sw), 0.0) {
+                continue;
+            }
+            let edge = near(&was, s, 8, 0.0);
+            let p_bush = if edge >= 1.4 {
+                odds
+            } else if damp[s] > 0.55 && edge >= 0.7 {
+                0.5 * odds
+            } else {
+                0.0
+            };
+            if r.f() < p_bush {
+                at[s] = Some(Grown { kind: bush, age: r.range(1.0, 6.0) });
+            }
+        }
+    }
+
     // The wood as it stands: each tree a trunk in its site, on dry open
     // ground, `TRUNK_GAP` from the last (one walks between any two).
     let wet = |i: usize| m.ground[i] & G_WET != 0;
@@ -531,7 +569,7 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
             }
             let rad = rad
                 * match form {
-                    BUSH => 0.45,
+                    BUSH => 0.55,
                     CYPRESS => 0.6,
                     BIRCH => 0.75,
                     CAPS => 0.85,
@@ -540,6 +578,26 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
                     _ => 1.0,
                 };
             let rad = rad.min(TREE_SITE);
+            // The middle of the living trees round (for a bush's lean).
+            let toward = if form == BUSH {
+                let (mut cx, mut cy, mut n) = (0.0, 0.0, 0.0);
+                for &(dx, dy) in &[(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)] {
+                    let (x, y) = (sx as i32 + dx, sy as i32 + dy);
+                    if x >= 0 && y >= 0 && (x as usize) < sw && (y as usize) < sh {
+                        if let Some(o) = at[y as usize * sw + x as usize] {
+                            if o.kind != SNAG_AT && kinds[o.kind].form != BUSH {
+                                let c = mid(x as usize, y as usize);
+                                cx += c.0;
+                                cy += c.1;
+                                n += 1.0;
+                            }
+                        }
+                    }
+                }
+                (n > 0.0).then(|| (cx / n, cy / n))
+            } else {
+                None
+            };
             // Up to eight tries for its trunk; a willow or a palm takes the
             // one nearest the water (they lean out over the bank).
             let mut pick: Option<((f32, f32), f32)> = None;
@@ -562,11 +620,17 @@ fn succeed(p: &Planet, m: &Map, land: &Land) -> Vec<Tree> {
                 if out.iter().rev().take_while(|o| o.y > ty - 2.0 * TREE_SITE).any(|o| dist((o.x, o.y), (tx, ty)) < TRUNK_GAP) {
                     continue;
                 }
-                let score = if matches!(form, WILLOW | PALM) { land.water[land.block(tx, ty)] } else { 0.0 };
+                let score = match form {
+                    WILLOW | PALM => land.water[land.block(tx, ty)],
+                    // A bush leans in to the wood it rims (one anywhere in
+                    // its site read as a sprinkle of dots on the open).
+                    BUSH => toward.map_or(0.0, |c| dist(c, (tx, ty))),
+                    _ => 0.0,
+                };
                 if pick.is_none_or(|b| score < b.1) {
                     pick = Some(((tx, ty), score));
                 }
-                if !matches!(form, WILLOW | PALM) {
+                if !matches!(form, WILLOW | PALM | BUSH) {
                     break;
                 }
             }

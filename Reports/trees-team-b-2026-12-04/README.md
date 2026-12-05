@@ -62,7 +62,9 @@ Run once a planet, after `relief` and `crags`, in `generate` and
 ## Numbers
 
 Trees, seed 1, planets 1-8: today 59, 51, 82, 186, 425, 309, 227, 463;
-team B 74, 53, 93, 216, 455, 430, 305, 608 (seeds 2 and 3 within 10%).
+team B 61, 54, 98, 222, 414, 339, 242, 513 (seeds 2 and 3 within 10%;
+after team A's review capped shares near 1.2x and team C's review added
+stands, clustered giants and felled lone snags).
 The ecology pass: 23 ms (planet 1) to 235 ms (planet 8) once a planet,
 llvmpipe machine, release build. The view is untouched, so its cost moves
 only with the crowns in view.
