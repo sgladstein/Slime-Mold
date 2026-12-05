@@ -20,3 +20,17 @@ Rejected: a dark seam round every cluster (turtle shell); clusters on palm
 fronds (cauliflower).
 
 Cost: not yet timed on the 1070; estimate a few tenths of a ms at 4K.
+
+## Round 2 (12-05): the ground layer
+
+Scott 12-05 01:52Z found the first rounds of A and C too subtle in stills and
+liked B's placement. Team C's share of the plainly visible ecosystem, commit
+23e96200 (view.wgsl only): wildflower drifts by planet (`flowers_at`), a
+forest floor where crowns crowd (`wood_floor`, from `TreePx::fl`), reeds with
+cattails on meadow, valley and jungle shores. Filmed on team B's binary with
+`raw/film.sh` and the cameras in `raw/cams2.txt`; the page's top section
+(`page/r2-*.jpg`) is today vs B + C side by side, with 2x crops.
+
+Rejected: a pastel wash of each drift's mean colour (read as paint); round
+bright flower discs (fireflies on dark fen ground); a litter ring round each
+lone tree (dirt donuts).

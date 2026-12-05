@@ -1,0 +1,10 @@
+bvalley-z3 4 440 150 3
+bvalley-z6 4 414 117 6
+bvalley-z12 4 414 117 12
+bvalley2-z6 4 473 169 6
+bmeadow-z6 1 175 116 6
+bmeadow-z12 1 175 116 12
+bfen-z6 3 224 281 6
+bfen-z12 3 224 281 12
+jungle-z6 5 137 230 6
+jungle-z12 5 137 230 12
