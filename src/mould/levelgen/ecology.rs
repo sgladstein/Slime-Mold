@@ -676,6 +676,15 @@ fn understory(p: &Planet, m: &mut Map, land: &Land) {
         m.plants[i] != 0 && k == MEADOW && d > 0.3
     });
     let rag = Noise { key: mix(p.seed ^ (p.depth as u64) << 40 ^ 0xEC0A_0000) };
+    // Map cells to open water, for the reed beds (12-05).
+    let to_water = distance(w, h, |i| m.ground[i] & G_WET != 0);
+    // How far reed beds reach up from the water (map cells, at most), by
+    // biome: the fen's margins wide, the jungle's none.
+    let reach = match p.biome {
+        Biome::Fen => 34.0,
+        Biome::Valley | Biome::Meadow => 20.0,
+        _ => 0.0,
+    };
     let (belt, fringe, lush) = if p.biome == Biome::Jungle { (6.0, 6.0, 0.6) } else { (MANTLE, 8.0, 1.0) };
     let landing = m.items.landing.unwrap_or((w as f32 / 2.0, h as f32 / 2.0));
     for y in 0..h {
@@ -701,6 +710,17 @@ fn understory(p: &Planet, m: &mut Map, land: &Land) {
             let cap = if soil == 1 { 0.45 } else { 1.0 };
             let n = rag.fbm(fx, fy, 9.0);
             let mut k = if m.plants[i] == 0 { MEADOW } else { kind };
+            // Reed beds (team A, 12-05; the owner 01:52Z found the first
+            // round too subtle): wide beds and bays in the damp ground by
+            // the water, reaching farther up a wet hollow and in ragged
+            // tongues, thickest at the water, where the sow's fringe was
+            // a few cells wide.
+            let rr = reach * (0.25 + 0.95 * rag.at(fx - 211.0, fy, 18.0)) * (0.3 + damp);
+            if crown[i] == 0 && to_water[i] < rr {
+                let t = 1.0 - to_water[i] / rr.max(1.0);
+                m.plants[i] = pack(crate::mould::plants::REEDS, (0.45 + 0.5 * t) * ease((rag.at(fx, fy, 3.0) - 0.2) / 0.2));
+                continue;
+            }
             if crown[i] != 0 {
                 d *= 0.8;
             } else if dc < belt * (0.5 + n) * (0.45 + wd).min(1.0) && wd > 0.05 {
@@ -716,6 +736,11 @@ fn understory(p: &Planet, m: &mut Map, land: &Land) {
                 let edge = if wd > 0.08 { ease(1.0 - (dc - belt) / fringe) } else { 0.0 };
                 if k == SCRUB {
                     d *= ease((n - 0.5) / 0.15);
+                }
+                // Scrub on the driest rises, in clumps (12-05).
+                if k == MEADOW && m.plants[i] != 0 && damp < 0.2 && rag.at(fx + 77.0, fy, 6.0) > 0.62 {
+                    k = SCRUB;
+                    d = d.max(cap * 0.75);
                 }
                 let fray = 0.7 * ease(1.0 - to_grass[i] / FRAY) * ease((rag.at(fx, fy, 2.5) - 0.42) / 0.15);
                 if k == SCRUB && fray > 0.5 * d {

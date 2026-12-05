@@ -717,6 +717,11 @@ const TREE_SHADE: f32 = 0.5;
 const TREE_TRUNK_SHADE: f32 = 0.55;
 // The dark ring at a tree's foot.
 const TREE_AO: f32 = 0.45;
+// Trees turning (team A, 12-05): how far a turning crown goes, and its
+// gold and copper (times its own green's value).
+const TREE_TURN: f32 = 0.65;
+const TREE_GOLD: vec3<f32> = vec3<f32>(1.25, 0.98, 0.34);
+const TREE_COPPER: vec3<f32> = vec3<f32>(1.3, 0.66, 0.3);
 // Whether `tree_px` is wanted for the ground (shadows, the dark at a
 // tree's foot) as well as the crowns: not under the slime, nor for a
 // soldier's canopy (`canopy_on`).
@@ -1288,6 +1293,17 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     // a kind share a cast), a little the tree's own.
                     let tint = clamp(0.65 * vnoise(tr * 0.022 + 7.0) + 0.35 * hash2(vec2<f32>(v * 7.0 + tr.x, 5.0 + tr.y)), 0.0, 1.0);
                     col *= mix(vec3<f32>(1.0), mix(vec3<f32>(1.14, 1.06, 0.78), vec3<f32>(0.84, 0.98, 1.14), tint), 0.7);
+                    // Trees turning (team A, 12-05): broadleaf, birch and
+                    // willow on dry ground (the plants' moisture at the
+                    // trunk) turn gold or copper in patches of a grove,
+                    // a few on damp ground too, so a wood is not one green.
+                    if (form == 0u || form == 8u || form == 2u) {
+                        let tmo = clamp(plant_moist(i32(floor(tr.x)), i32(floor(tr.y))), 0.0, 1.0);
+                        let pt = vnoise(tr * 0.03 + 91.0);
+                        let turn = smoothstep(0.78, 0.92, pt + 0.25 * (1.0 - smoothstep(0.15, 0.5, tmo)) + 0.2 * hash2(vec2<f32>(v * 3.7, tr.y)));
+                        let gold = select(TREE_COPPER, TREE_GOLD, hash2(vec2<f32>(tr.x, v * 5.3)) < select(0.75, 0.95, form == 8u));
+                        col = mix(col, (col.g + 0.5 * col.r) * gold, TREE_TURN * turn);
+                    }
                     // 6. A few trees of a broadleaf wood stand out, as in
                     // any wood from the air: one in twelve paler and
                     // yellower (a different kind, or older leaves), one in
@@ -1443,7 +1459,7 @@ fn flora_form(fl: u32, k: u32) -> Form {
         // the bushes of a wood's mantle (`levelgen::ecology`), dark green
         // domes that stand up off the grass with their shadow, gathered in
         // thickets (they were dusty olive lumps, the barrens' look).
-        if (fl == 0u || fl == 2u || fl == 3u) { f.shape = 5u; f.s = 1.7; f.r0 = 0.8; f.lobe = 0.25; f.relief = 0.65; f.clump = 0.9; f.col = vec3<f32>(42.0, 60.0, 34.0); f.fall = 0.5; }
+        if (fl == 0u || fl == 2u || fl == 3u) { f.shape = 5u; f.s = 2.1; f.r0 = 0.85; f.lobe = 0.25; f.relief = 0.65; f.clump = 0.9; f.col = vec3<f32>(42.0, 60.0, 34.0); f.fall = 0.5; }
     }
     else if (k == 2u) { f.s = 0.4; f.r0 = 0.6; f.stretch = 2.4; f.lobe = 0.15; f.relief = 0.4; }
     else { f.s = 1.7; f.r0 = 0.85; f.lobe = 0.12; f.relief = 0.9; }
@@ -1521,9 +1537,34 @@ fn flora_form(fl: u32, k: u32) -> Form {
 // How dark a plant's shadow is on what lies under it (`Form::fall`).
 const PLANT_SHADOW: f32 = 0.45;
 struct PlantLayer { rgb: vec3<f32>, cover: f32, fl: vec3<f32>, fc: f32, fw: f32, dark: f32 }
+// Grass by the land (`plant_kind_layer`): the moisture (0-1) under which
+// the meadow is straw-dry, over which green, and over which lush; their
+// colours, and their tips'.
+const GRASS_DRY_AT: f32 = 0.14;
+const GRASS_WET_AT: f32 = 0.42;
+const GRASS_LUSH_AT: f32 = 0.7;
+const GRASS_DRY: vec3<f32> = vec3<f32>(104.0, 92.0, 50.0);
+const GRASS_DRY_TIP: vec3<f32> = vec3<f32>(168.0, 146.0, 84.0);
+const GRASS_LUSH: vec3<f32> = vec3<f32>(30.0, 70.0, 30.0);
+const GRASS_LUSH_TIP: vec3<f32> = vec3<f32>(72.0, 118.0, 46.0);
 fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk: f32, hot: bool) {
     if (dk <= 0.003) { return; }
-    let fm = flora_form(P.flora, k);
+    var fm = flora_form(P.flora, k);
+    // Grass by the land (team A, 12-05; the owner 01:52Z on the contest:
+    // "I asked to build a whole ecosystem and all I can really tell is a
+    // slight change in lighting"): the meadow is lush deep green where the
+    // ground is damp (by water, in the hollows: the plants' own moisture
+    // field) and dries to straw and gold on the dry rises, as any grassland
+    // does in summer, so a planet reads wet and dry at a glance.
+    if (k == 0u && (P.flora == 0u || P.flora == 2u || P.flora == 3u || P.flora == 4u)) {
+        let mo = clamp(plant_moist(i32(floor(x)), i32(floor(y))), 0.0, 1.0);
+        let nz = vnoise(vec2<f32>(x, y) * 0.07 + 31.0);
+        let dry = smoothstep(GRASS_WET_AT, GRASS_DRY_AT, mo + 0.25 * (nz - 0.5)) * select(select(select(1.0, 0.65, P.flora == 0u), 0.5, P.flora == 4u), 0.0, P.flora == 2u);
+        let lush = 1.0 - smoothstep(GRASS_LUSH_AT, GRASS_WET_AT, mo);
+        fm.col = mix(mix(fm.col, GRASS_LUSH, 0.6 * lush), GRASS_DRY, dry);
+        let tip = select(fm.col * 1.5, fm.tip, fm.tip.x > 0.0);
+        fm.tip = mix(mix(tip, GRASS_LUSH_TIP, 0.6 * lush), GRASS_DRY_TIP, dry);
+    }
     let f = smoothstep(1.6, 3.2, fm.s * P.look_zoom);
     var a = plant_cover(dk);
     var col = fm.col;
