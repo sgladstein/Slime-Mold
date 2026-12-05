@@ -169,6 +169,11 @@ pub trait World {
     fn elev(&self) -> &[u16] {
         &[]
     }
+    /// A scarp's face a fine cell (`BigDish::face`), row by row; empty with
+    /// none. A line of fire goes down one (`squad::falls`).
+    fn faces(&self) -> &[bool] {
+        &[]
+    }
     /// Open ground a soldier can stand on (agar: not rock, wall or rim, and
     /// not deep water, `big::SOIL_DEEP`). Buildings go only here too.
     fn open(&self, x: f32, y: f32) -> bool;
@@ -681,6 +686,10 @@ impl World for BigDish {
 
     fn elev(&self) -> &[u16] {
         &self.elev
+    }
+
+    fn faces(&self) -> &[bool] {
+        &self.face
     }
 
     fn open(&self, x: f32, y: f32) -> bool {

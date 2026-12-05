@@ -255,6 +255,48 @@ mod tests {
         assert_eq!(g.high_reach(k), 1.0);
     }
 
+    /// A cliff right across the map at map y 540-544 (a scarp's face: rock
+    /// with `SCARP_FACE`), the land 30 map cells high north of it, the
+    /// landing's side, and 8 south.
+    fn cliff() -> map::Map {
+        let mut m = land(Some(&|_x: f32, y: f32| if y < 540.0 { 30.0 } else if y > 544.0 { 8.0 } else { 30.0 - 22.0 * (y - 540.0) / 4.0 }));
+        m.scarp = vec![0; m.w * m.h];
+        for y in 540..=544 {
+            for x in 0..m.w {
+                m.ground[y * m.w + x] = map::G_ROCK;
+                m.scarp[y * m.w + x] = map::SCARP_FACE | 1;
+            }
+        }
+        m
+    }
+
+    #[test]
+    fn a_soldier_shoots_down_a_cliff_not_up_it() {
+        // The owner, 12-05 06:14Z: "Also you cannot shot down a cliff that
+        // doesn't play right".
+        let mut g = move_game(&cliff(), 3, 4);
+        let sc = g.s();
+        let at = |x: f32, y: f32| (x / map::MAP_SCALE * sc, y / map::MAP_SCALE * sc);
+        let (top, foot) = (at(300.0, 525.0), at(300.0, 590.0));
+        assert!(!g.world.faces().is_empty(), "the face is marked");
+        assert!(!g.world.clear(at(300.0, 542.0).0, at(300.0, 542.0).1), "the face is rock to a shot as to a walker");
+        assert!(g.clear_line(top, foot), "from the top a line goes down the face");
+        assert!(!g.clear_line(foot, top), "from the foot the face stops it");
+        // Across the face at a slant too, and the bullets as the lines.
+        assert!(g.clear_line(top, at(380.0, 600.0)));
+        let shot = |from: (f32, f32), to: (f32, f32)| ShotIn { from, to, r: 1.0, over: false };
+        let (legs, _) = g.fly(vec![shot(top, foot), shot(foot, top)], &[(None, 0, None), (None, 0, None)], &[], 50.0);
+        assert!((legs[0].to.1 - foot.1).abs() < 1e-3, "down: flies to its end {:?}", legs[0]);
+        assert!(legs[1].to.1 > at(0.0, 540.0).1 && legs[1].to.1 < at(0.0, 546.0).1, "up: ends on the face {:?}", legs[1]);
+        // A squad's sight in the frame: down the face, not up it.
+        let (w, _) = g.world.size();
+        let d = &g.world;
+        let cell = |p: (f32, f32)| (p.0 as i64, p.1 as i64);
+        let agar: Vec<bool> = (0..g.world.size().0 * g.world.size().1).map(|i| d.clear((i % w) as f32 + 0.5, (i / w) as f32 + 0.5)).collect();
+        assert!(crate::mould::squad::sees_from(w, &agar, &[], d.faces(), d.elev(), cell(top), cell(foot)));
+        assert!(!crate::mould::squad::sees_from(w, &agar, &[], d.faces(), d.elev(), cell(foot), cell(top)));
+    }
+
     #[test]
     fn level_ground_changes_nothing() {
         let g = move_game(&land(None), 3, 4);

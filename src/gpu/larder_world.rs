@@ -1428,6 +1428,10 @@ impl World for GpuWorld {
         &self.e.dish.elev
     }
 
+    fn faces(&self) -> &[bool] {
+        &self.e.dish.face
+    }
+
     fn open(&self, x: f32, y: f32) -> bool {
         World::open(&self.e.dish, x, y)
     }
@@ -2151,6 +2155,9 @@ mod tests {
         }
         fn elev(&self) -> &[u16] {
             self.g.elev()
+        }
+        fn faces(&self) -> &[bool] {
+            self.g.faces()
         }
         fn open(&self, x: f32, y: f32) -> bool {
             self.g.open(x, y)
@@ -5395,6 +5402,57 @@ mod tests {
             killed += out.shots[0].killed;
         }
         assert!(killed >= 1, "{} shots at a set walker killed none", armour + 1);
+    }
+
+    /// **A shot goes down a cliff, not up it, on the GPU** (the owner,
+    /// 2026-12-05 06:14Z: "you cannot shot down a cliff that doesn't play
+    /// right"). The river map made open land with a face across it at map
+    /// y 540-544, 30 map cells high to the north and 8 to the south, as
+    /// `hills.rs`'s `cliff`; the slime's trail written on a patch each side
+    /// of it. From the top a shot down to the patch below hits it; from the
+    /// foot a shot up to the patch above stops at the face (the shots
+    /// kernel's `falls` on the ground word's face height).
+    #[test]
+    fn a_shot_goes_down_a_cliff_not_up_it_on_the_gpu() {
+        use crate::mould::map;
+        use crate::mould::squad::{slime_trail, ShotIn};
+        let Some((device, queue)) = test_gpu() else { return };
+        let mut m = map::river(false, false);
+        m.ground.iter_mut().for_each(|g| *g = 0);
+        let rise = |y: f32| if y < 540.0 { 30.0 } else if y > 544.0 { 8.0 } else { 30.0 - 22.0 * (y - 540.0) / 4.0 };
+        m.height = (0..m.w * m.h).map(|i| (rise((i / m.w) as f32) / map::HEIGHT_FULL * 65535.0) as u16).collect();
+        m.scarp = vec![0; m.w * m.h];
+        for y in 540..=544 {
+            for x in 0..m.w {
+                m.ground[y * m.w + x] = map::G_ROCK;
+                m.scarp[y * m.w + x] = map::SCARP_FACE | 1;
+            }
+        }
+        let (seed, scale) = (1, 1);
+        let mut g = GpuWorld::with_map(&device, &queue, race_settings(seed, scale, 2_000), scale, &m);
+        let w = g.e.dish.w;
+        assert!(g.e.dish.face.iter().any(|&f| f), "the face is marked");
+        let at = |y: f32| (75.0, y / map::MAP_SCALE);
+        let (top, foot, above, below) = (at(525.0), at(590.0), at(500.0), at(620.0));
+        let mut trail = vec![0.0f32; w * g.e.dish.h];
+        for p in [above, below] {
+            for dy in -2i64..=2 {
+                for dx in -2i64..=2 {
+                    trail[(p.1 as i64 + dy) as usize * w + (p.0 as i64 + dx) as usize] = 100.0;
+                }
+            }
+        }
+        let bytes = crate::gpu::f32_bytes(&trail);
+        for side in &g.e.trail {
+            g.e.queue.write_buffer(side, 0, &bytes);
+        }
+        let slime = slime_trail(6.0);
+        let shot = |from: (f32, f32), to: (f32, f32)| Frame { shots: vec![ShotIn { from, to, r: 0.0, over: false }], slime, ..Frame::default() };
+        let down = g.frame(&shot(top, below), 0).shots[0].hit;
+        let up = g.frame(&shot(foot, above), 0).shots[0].hit;
+        eprintln!("cliff on the GPU: down {down:?}, up {up:?}");
+        assert!(down.is_some_and(|h| (h.1 - below.1).abs() < 3.5), "down the face the shot reaches the slime below: {down:?}");
+        assert!(up.is_none(), "up the face the shot stops at it: {up:?}");
     }
 
     /// **The slime toughens by planet** (`blows`, 2026-11-26, the owner's

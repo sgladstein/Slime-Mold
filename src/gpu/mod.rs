@@ -276,6 +276,9 @@ pub const GROUND_SOIL_SHIFT: u32 = 12;
 /// 0-65535 for `look::ELEV_FULL` fine cells; 2026-12-04), which the slime
 /// runs down (engine.wgsl's `elev_at`).
 pub const GROUND_ELEV_SHIFT: u32 = 16;
+/// The high half on rock that is not a scarp's face (engine.wgsl's
+/// `NO_FACE`, `falls`): no line of fire goes over it.
+pub const GROUND_NO_FACE: u32 = 0xFFFF;
 /// Rounds of `evict` a wall runs between checks, and at most: walkers that
 /// lost a free cell to another try the next nearest, until none finds one.
 /// (Four rounds in all left 24 of 178 covered walkers inside on the twin
@@ -5020,8 +5023,14 @@ pub fn world_data(d: &BigDish) -> WorldData {
                 }
             }
             // The land's height (`BigDish::elev`, 12-04) in the high half,
-            // for the slime's way downhill (`GROUND_ELEV_SHIFT`).
-            if d.elev.len() == cells {
+            // for the slime's way downhill (`GROUND_ELEV_SHIFT`). On rock,
+            // which the slime never reads it on, a scarp's face keeps its
+            // own for a line of fire down it (`squad::falls`, 12-05) and
+            // other rock holds `GROUND_NO_FACE`, which none goes over.
+            if on(&d.rock, i) {
+                let e = if on(&d.face, i) && d.elev.len() == cells { (d.elev[i] as u32).min(GROUND_NO_FACE - 1) } else { GROUND_NO_FACE };
+                g |= e << GROUND_ELEV_SHIFT;
+            } else if d.elev.len() == cells {
                 g |= (d.elev[i] as u32) << GROUND_ELEV_SHIFT;
             }
             g
