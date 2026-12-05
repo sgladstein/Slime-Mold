@@ -5978,8 +5978,8 @@ mod tests {
     }
 
     /// **Thick slime eats a tree** (the owner's card 12-04 21:25Z, option
-    /// C): on the flats, a tree on the slime's start dies to a bare snag
-    /// (`treeburn`, form `SNAG`, and bare for the canopy) within 30 s with
+    /// C): on the flats, a tree on the slime's start dies to a stump
+    /// (`treeburn`, form `STUMP` since 12-05, and bare for the canopy) within 30 s with
     /// no fire anywhere; a tree far off across the map stands leafy.
     #[test]
     fn thick_slime_eats_a_tree_and_a_far_tree_stands() {
@@ -6011,7 +6011,7 @@ mod tests {
         };
         let (a, b) = (word_at(&on), word_at(&far));
         eprintln!("after 30 s: the tree on the slime {a:#010x}, the far one {b:#010x}");
-        assert_eq!((a >> 24) & 15, tree_form::SNAG as u32, "the slime ate the tree on its start");
+        assert_eq!((a >> 24) & 15, tree_form::STUMP as u32, "the slime ate the tree on its start, to a stump");
         assert_eq!(a & 0xFF, b & 0xFF, "its trunk stands");
         assert_eq!((b >> 24) & 15, tree_form::BROADLEAF as u32, "the far tree stands leafy");
         assert_eq!((a >> 16) & 0xFF, 0, "no fire");

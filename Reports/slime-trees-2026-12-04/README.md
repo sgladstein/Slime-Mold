@@ -74,3 +74,33 @@ dark at the foot), and `shaded` lays it on the slime at
 part of #1185's cut under a sheet of slime (that cut was 1.2 ms on the
 jungle at zoom 12 with slime, all of the shadow, the foot and the land
 reads); this brings back only the clumps' shadow. Untimed on the 1070.
+
+## Stumps, not snags (12-05)
+
+The owner, 12-05 01:53Z: "when the slime eats the trees right now the
+bare or dead tree or whatever is left looks pretty bad so either improve
+that or once the tree gets eaten it should just be fully gone or maybe
+left as a stump."
+
+Chosen: a stump. Fully gone would hide where the slime has fed and make a
+trunk the soldiers still steer round invisible; a stump keeps both
+readable and is a small mark in the goo, not a crown-wide spider of limbs.
+
+- `treeburn` kills an eaten tree to form `STUMP` (13, `map::tree_form`)
+  instead of `SNAG`; the barrens' own snags are untouched. A stump is
+  bare for the canopy (`big::tree_bare`) and is never eaten again.
+- `view.wgsl`'s `tree_stump`: a broken trunk a little wider than the
+  trunk, about its own width tall, its top torn and splintered in pale
+  goo-stained wood (`STUMP_WOOD`, `STUMP_STAIN`) with a bark rim, four to
+  six broad roots fading out at the foot, a short shadow down the sun.
+  No rings on its top (they read as a target, 12-04).
+- First pass rejected at zoom 24: thin pointed roots read as a caltrop,
+  and grain by angle as a wheel (now `stumps/after-zoom24.jpg`, close to
+  the final colours).
+
+Stills (lavapipe, `map=planet:5:1 hand=idle at=80`, `centre=520,150,6`
+and `centre=540,145,12`): `stumps/before-zoom6.jpg`,
+`stumps/after-zoom6.jpg`, `stumps/before-zoom12.jpg`,
+`stumps/after-zoom12.jpg`. Test: `thick_slime_eats_a_tree_and_a_far_tree_stands`
+now asserts `STUMP` (passes on lavapipe). Frame cost: a stump draws
+fewer segments than the snag it replaces (4-6 roots against 15-24 limbs).

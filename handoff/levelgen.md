@@ -95,6 +95,9 @@ through `shaded` on NVIDIA). `View::set_plants`
   GPU, words 32-35 of the plant head), `treeburn` in `engine.wgsl` burns
   them (a burning tree holds its trunk's cell at `TREE_HEAT`), and
   `view.wgsl`'s `tree_px` draws them from the 5 x 5 sites round a pixel.
+  A tree the slime eats becomes form `STUMP` (13; never planted by the
+  generator), drawn by `tree_stump` (12-05, the owner found the eaten
+  snag looked bad); `big::tree_bare` counts it bare.
   Every planet re-pinned for the tree lines. Trees and soldiers (his card
   12-04 08:09Z, option A, same PR): `larder_world/trees.rs` (`Trunks`,
   built once from `World::trees`; `dodge_trunks` and `trunk_step` in
