@@ -1,0 +1,73 @@
+<title>Rock Formations Three Ways</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a look review for the owner
+   IDEA a contact sheet: the same rock four ways, today first
+   PICTURE the 2x2 game stills, full width
+   COLOUR the game's own dark ground, gold for the ask
+   TYPE Sora display + Inter text (as the cliffs pages in this thread)
+   LAYOUT title and ask across the top, three option cards, then one full-width sheet per spot */
+:root{color-scheme:dark;--bg:#0e1316;--panel:#151c20;--line:#26313a;--ink:#e8ecee;--soft:#a9b4ba;--gold:#f2a93b;--cyan:#46d3ea}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:#11181c}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:20ch}
+h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:12px;max-width:40ch}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--cyan)}
+.lead{font-size:18px;max-width:70ch;margin-top:16px}
+.ask{margin-top:16px;padding:14px 16px;border-left:3px solid var(--gold);background:var(--panel);max-width:76ch}
+.small{font-size:14px;color:var(--soft)}
+img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+figure{margin:0 0 26px}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px;max-width:90ch}
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}
+.way{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.way b{display:block;font-family:Sora,Inter,sans-serif;font-size:17px;margin-bottom:4px}
+ul{margin:0 0 12px;padding-left:20px;max-width:72ch}
+li{margin-bottom:6px}
+@media(max-width:760px){.ways{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="band">
+<div class="wrap">
+<h1>Rock formations three ways</h1>
+<p class="lead">Your note at 18:05Z: today's rock "just looks like you took the current rock and added depth ... can you make it look like actual rock formations. Kinda like a mountain range." Here are three ways to shape the rock in the planet generator, each drawn in the cliffs' language: chutes down the steep slopes and talus at the foot. The outlines stay the same, so play doesn't change; only the shape inside them does.</p>
+<div class="ask"><b>The question:</b> which shape should the rock take? These are rough first passes, stills in the game's own view, to pick a direction before polishing. I recommend mixing by biome: ridges on the highlands and core world, benches on the barrens and the valley, tors on the meadow, fen and jungle. That way each planet's rock reads differently.</div>
+<div class="ways">
+<div class="way"><b>R1: ridges and gullies</b>A mountain range in small: each formation rises to a crest along its spine, and water cuts gullies down its flanks, leaving spurs between them. It reads best at zoom 3 and 6 as a ridge with a lit side and a shaded side.</div>
+<div class="way"><b>R2: benches and cliff bands</b>Mesas and buttes: flat-topped tiers stepping up from the edge, each riser a band of cliff with chutes down it. It's the clearest at every zoom and the closest to the cliffs on open land.</div>
+<div class="way"><b>R3: tors and blocks</b>Jointed rock weathered into rounded blocks of different heights, piled higher toward the middle. It reads as rough, broken rock, but up close it can look bubbly.</div>
+</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>The same rock four ways</h2>
+<p class="small">Each sheet: today top left, R1 top right, R2 bottom left, R3 bottom right. Seed 1, 2 s in.</p>
+<figure><img src="r-c8-z6.jpg" alt="Core world rock at zoom 6, four ways" loading="lazy"><figcaption>8 Core world, zoom 6: one big branching formation. In R1 the arms are ridges with a crest, in R2 mesas with stepped edges, and in R3 piles of blocks.</figcaption></figure>
+<figure><img src="r-c8-z12.jpg" alt="Core world rock at zoom 12, four ways" loading="lazy"><figcaption>8 Core world, zoom 12: R1's crest and gullies, R2's cliff bands, R3's blocks.</figcaption></figure>
+<figure><img src="r-c8-z3.jpg" alt="Core world at zoom 3, four ways" loading="lazy"><figcaption>8 Core world, zoom 3: at this zoom R1 reads most like a range.</figcaption></figure>
+<figure><img src="r-h6-z6.jpg" alt="Highlands rock at zoom 6, four ways" loading="lazy"><figcaption>6 Highlands, zoom 6: today's hogbacks against ridges, benches and blocks.</figcaption></figure>
+<figure><img src="r-h6-z12.jpg" alt="Highlands rock at zoom 12, four ways" loading="lazy"><figcaption>6 Highlands, zoom 12.</figcaption></figure>
+<figure><img src="r-b2-z3.jpg" alt="Barrens at zoom 3, four ways" loading="lazy"><figcaption>2 Barrens, zoom 3: the buttes by the slime. At this zoom the difference is small.</figcaption></figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>What comes after the pick</h2>
+<ul>
+<li><b>Polish the chosen shape</b>: sharper crests and deeper gullies for R1, cleaner risers for R2, fewer and bigger blocks for R3, and the talus round each formation's foot.</li>
+<li><b>Light</b>: the steep slopes get the cliffs' light, so a face away from the sun is in shade but not black.</li>
+<li><b>Then</b> films at zoom 6 and 12 in motion, and the pull request. Formations keep their outlines, so where soldiers and slime can go doesn't change.</li>
+</ul>
+<p class="small">Software Vulkan in the cloud, for looks only. The cliffs pull request is queued on its own: <a href="https://claude.ai/artifact/M2PaatRQFidGmZgudvHR6q">Cliffs On Open Land</a>.</p>
+</div>
+</section>

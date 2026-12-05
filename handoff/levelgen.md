@@ -198,8 +198,59 @@ through `shaded` on NVIDIA). `View::set_plants`
   the fall line (`face_noise`), lit lip, darker toward the foot, shade kept
   over 0.42; `ground_cell` scree at the foot; `sky_ray` casts from the rim;
   `land_e` tints high ground. Mock-ups B and C in
-  `Reports/cliffs-from-above-2026-12-04/`. Next: real rock formations in
-  the same language (his 18:05Z note), mock-ups first.
+  `Reports/cliffs-from-above-2026-12-04/`. Merged in #1188 (12-05), with
+  faces kept 40 cells off a crystal's rim (`keep_off`; at 12 one stood in a
+  squad's places on the core world and broke
+  `a_squad_crosses_planet_8_and_settles`).
+- **Rock outlines as ranges, 12-05** (his 18:05Z "Kinda like a mountain
+  range" and 23:01Z "still the super straight parallel edges ... still
+  wallshaped"; [report](../Reports/rock-ranges-2026-12-05/README.md),
+  branch `claude/project-thread-eu230o`, draft PR #1202 until his OK on
+  the review page): `build_with` flags where rock may stand (`F_RIDGE`,
+  `F_FRONT` at `RANGE_FRONT` 0.8 of a front's width, `F_MESA`), taper
+  (`F_OPEN`), keep spurs off (`F_CLEAR`) or never go (`F_SLOT`), and
+  `levelgen::ranges` (own stream `STREAM_RANGES`, a salt a call) draws the
+  height: a spine on each band's crest, peaks 1.6 to 3.2 ridges apart, 2
+  to 6 bent forking spurs a peak, eased off open ground, nests (170) and
+  the landing (130), a thread 3-5 cells along each shut border's line,
+  `tidy` (specks out, small walled pockets filled). Called again for each
+  nest's rim on its own window (`RANGES_RIMS`, the ring kept whole) and
+  for the pillars (`RANGES_PILLARS`, knots of lobes). The height rides in
+  `Map::crag` (`LIFT_UNIT`) to `crags`, where every biome but the caves is
+  `Shape::Ridge` on it (gullies on ranges' rock only). After his
+  adversarial review (12-05 02:00Z): leaks fixed (391 crossable borders
+  against main's 396 on the probe), pure maths only (`turn`, `root4`),
+  rims and pillars ranged, ragged door and pass cuts. 27 of 32 planets
+  build first try (28 on main), every check and move test passes; a core
+  world takes 4.3 s to build in the cloud against 2.2 s. Open: the chutes
+  and talus on steep rock in `view.wgsl` are untimed on the 1070; some
+  ranges read spiky at zoom 3; fen ranges thin.
+- **Cliffs, one attempt, 12-05** (his 06:19Z "too many, spots with tiny
+  cliff faces, or cliff faces too close together ... One attempt to fix it
+  or we drop it", 06:14Z "you cannot shoot down a cliff", 06:42Z "a rock
+  wall over a river"; [page](../Reports/rock-ranges-2026-12-05/cliffs/README.md),
+  same branch and PR #1202): one hard bed a biome (`beds_of`), and in
+  `scarps` a `thin` pass lets a face go when it spans under `SCARP_MIN_LEN`
+  (72) across or over `SCARP_NEAR` (0.3) of it lies within `SCARP_GAP` (48)
+  straight out from a kept face; a let-go face is softened in the step
+  itself (`soften`: `step_at` eases the step toward `gentle`, the bed's step
+  over the land blurred, climbing no steeper than `RAMP_SLOPE`), and a last
+  pass clears any face cell left. Ramps laid over short faces never
+  converged (dead end). Water: rivers clear rock within `RIVER_GORGE` (4) of
+  the water and lakes clear rock (outside the caves, 100 off nests, 170 off
+  the landing); a nest's rim ring skips deep water (all water cost 2
+  first-try planets), its spurs and the pillars all water. Shots and sight:
+  `squad::falls` lets a line pass a face cell no higher than the line's top
+  plus `FACE_EYE` (a fine cell), so from the high side a bullet or a look
+  goes down over the face and from the low side it stops; `Map::face_fine`
+  -> `BigDish::face` -> `World::faces`; the GPU's ground word carries the
+  face's height on rock (`GROUND_NO_FACE` for other rock) and the shots
+  kernel's `falls` does the same. Test `a_soldier_shoots_down_a_cliff_not_up_it`
+  (hills.rs). The new core world map put `a_squad_crosses_planet_8_and_settles`'
+  squad by a small crystal, where a standing member whose place was round
+  it shoved for 8 s against the member on the point; `steer.rs`
+  `want_round` now sends a member held off the point down a map to its own
+  place (Squad lane's file, told). Open: his keep-or-drop answer.
 - **Next polish:** boulders as map things from the planet generator. Rock plates and scree as real cells
   are not built: the ridges' spine and the rise read as stone now; look
   again after his play.

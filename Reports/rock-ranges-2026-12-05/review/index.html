@@ -1,0 +1,156 @@
+<title>Rock Ranges Reviewed</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a look review for the owner after his adversarial review
+   IDEA a contact sheet of typical planets, today left and new right, picked by rule
+   PICTURE the game's own stills and clips, full width
+   COLOUR the game's own dark ground, gold for the ask, cyan links, a muted red for what still reads wrong
+   TYPE Sora display + Inter text (as the earlier rock pages in this thread)
+   LAYOUT title, what changed, the ask; then one band per zoom; clips; numbers; what still reads wrong */
+:root{color-scheme:dark;--bg:#0e1316;--panel:#151c20;--line:#26313a;--ink:#e8ecee;--soft:#a9b4ba;--gold:#f2a93b;--cyan:#46d3ea;--rose:#e0857a}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.alt{background:#11181c}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);max-width:22ch}
+h2{font-size:clamp(22px,2.4vw,28px);margin-bottom:12px;max-width:44ch}
+p{margin:0 0 12px;max-width:72ch}
+a{color:var(--cyan)}
+.lead{font-size:18px;max-width:72ch;margin-top:16px}
+.ask{margin-top:18px;padding:14px 16px;border-left:3px solid var(--gold);background:var(--panel);max-width:78ch}
+.warn{margin-top:8px;padding:14px 16px;border-left:3px solid var(--rose);background:var(--panel);max-width:86ch}
+.small{font-size:14px;color:var(--soft)}
+img,video{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line);background:#000}
+figure{margin:0 0 26px}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px;max-width:92ch}
+.fixes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.fix{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.fix b{display:block;font-family:Sora,Inter,sans-serif;font-size:16px;margin-bottom:4px}
+.fix span{font-size:15px;color:var(--soft)}
+ul{margin:0 0 12px;padding-left:20px;max-width:80ch}
+li{margin-bottom:6px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+table{border-collapse:collapse;margin:8px 0 14px;font-size:15px;width:100%;max-width:760px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:500}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+@media(max-width:760px){.fixes{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section class="band">
+<div class="wrap">
+<h1>Rock as mountain ranges, after the review</h1>
+<p class="lead">You asked for an independent adversarial review of the first version. It found real problems: about half the rock (the nests' rims and the pillars) was still the old shapes, the rims had grooves ruled across them, some borders that should be shut could be crossed, and the first page showed the best spots of one seed. This page is the fixed version, filmed on typical planets at spots picked by a rule, not by eye.</p>
+<div class="fixes">
+<div class="fix"><b>Rims are ranges too</b><span>Each nest's rim is now a ring with a crest along it and spurs running out where the roads leave room. The ring stays whole, so a nest still has its front door and its breach.</span></div>
+<div class="fix"><b>No grooves</b><span>The parallel grooves across rim tops came from water running on flat rock. The rims now have a real crest, and gullies cut only the ranges.</span></div>
+<div class="fix"><b>Pillars are knots of rock</b><span>Pillar fields were round coins. Each pillar is now two to four lobes with a peak and short spurs.</span></div>
+<div class="fix"><b>Shut borders stay shut</b><span>A thin line of rock along each shut border now runs unbroken to its ends. Over 32 planets the new rock leaves no more borders open than today's: the review's probe finds 391 borders a soldier can cross within the two areas, against 396.</span></div>
+<div class="fix"><b>Cleaner rock</b><span>Rock specks under 60 cells are gone, pockets of ground walled in by rock are filled, the thinnest stretches vary in width, and door and pass cuts have ragged sides instead of straight ones.</span></div>
+<div class="fix"><b>Same planet on every PC</b><span>The new code used maths that can give different answers on Windows and Linux. It now uses only maths that can't, so a seed is the same planet on your PC as in the tests.</span></div>
+</div>
+<div class="ask"><b>The question:</b> is this the right direction now? It's built and passes the planet checks. If yes, I'll finish the pull request and it lands. If something still reads wrong, tell me what and I'll rework it first.</div>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>How these were picked</h2>
+<p>Seed 2 on every planet but the caves (their rock doesn't change), and seed 5 on three more. The spots follow a rule: the map's centre at zoom 3; the first nest at zoom 6; that nest's front door, and the rock nearest the map's centre, at zoom 12. Today on the left, new on the right, 2 s into the planet. The first page used seed 1's best spots, so this one avoids seed 1.</p>
+<p class="small">Where today's build and the new one take a different attempt at a planet, the nests and crystals can sit in different places, so a pair can differ by more than its rock.</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Every planet, seed 2, zoom 3</h2>
+<figure><img src="s2p1-z3.jpg" alt="Meadow, seed 2, zoom 3, today and new" loading="lazy"><figcaption>1 Meadow. Almost all the rock here is the nest's rim, and it changes least: a crest along the ring, a few knobs.</figcaption></figure>
+<figure><img src="s2p2-z3.jpg" alt="Barrens, seed 2, zoom 3, today and new" loading="lazy"><figcaption>2 Barrens. The outcrops become knobbly formations, and the rim gets spurs.</figcaption></figure>
+<figure><img src="s2p3-z3.jpg" alt="Fen, seed 2, zoom 3, today and new" loading="lazy"><figcaption>3 Fen. The two straight bands become chains with knobs and side spurs. On the fen they come out thin.</figcaption></figure>
+<figure><img src="s2p4-z3.jpg" alt="River valley, seed 2, zoom 3, today and new" loading="lazy"><figcaption>4 River valley. The slabs beside the river become formations with spurs; the rims round both nests have crests.</figcaption></figure>
+<figure><img src="s2p5-z3.jpg" alt="Jungle, seed 2, zoom 3, today and new" loading="lazy"><figcaption>5 Jungle. A nest's rim: a ring with a crest and spurs, its door and breach where they were.</figcaption></figure>
+<figure><img src="s2p6-z3.jpg" alt="Highlands, seed 2, zoom 3, today and new" loading="lazy"><figcaption>6 Highlands. The long straight bands become ranges with spurs and bays.</figcaption></figure>
+<figure><img src="s2p8-z3.jpg" alt="Core world, seed 2, zoom 3, today and new" loading="lazy"><figcaption>8 Core world. The slabs become ranges. Some of them read as spiky crosses from this far out (right edge).</figcaption></figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>A second seed, zoom 3</h2>
+<figure><img src="s5p4-z3.jpg" alt="River valley, seed 5, zoom 3" loading="lazy"><figcaption>4 River valley, seed 5. The two builds took different attempts here, so the nests sit differently. On the right, a range with a crest and many short spurs.</figcaption></figure>
+<figure><img src="s5p6-z3.jpg" alt="Highlands, seed 5, zoom 3" loading="lazy"><figcaption>6 Highlands, seed 5.</figcaption></figure>
+<figure><img src="s5p8-z3.jpg" alt="Core world, seed 5, zoom 3" loading="lazy"><figcaption>8 Core world, seed 5. Formations with crests and branching spurs where today has slabs.</figcaption></figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Nest rims, zoom 6</h2>
+<figure><img src="s2n1-z6.jpg" alt="Meadow nest rim, zoom 6" loading="lazy"><figcaption>1 Meadow, the nest. The rim keeps its shape and gets a crest and a knob.</figcaption></figure>
+<figure><img src="s2n4-z6.jpg" alt="River valley nest rim, zoom 6" loading="lazy"><figcaption>4 River valley, the first nest. The ring with a crest along it, its outer edge broken by short spurs.</figcaption></figure>
+<figure><img src="s2n6-z6.jpg" alt="Highlands nest rim, zoom 6" loading="lazy"><figcaption>6 Highlands, the first nest.</figcaption></figure>
+<figure><img src="s2n8-z6.jpg" alt="Core world nest rim, zoom 6" loading="lazy"><figcaption>8 Core world, the first nest. No grooves across the top. The fine lines down the steep sides are the rock shader's chutes.</figcaption></figure>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>Pillars, zoom 6</h2>
+<figure><img src="s3p8-z6.jpg" alt="Core world pillar field, seed 3, zoom 6" loading="lazy"><figcaption>8 Core world, seed 3 (seed 2's core world has no pillar field), the map's centre. Round coins become knots of rock. The two builds took different attempts here, so the rivers and crystals differ too.</figcaption></figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Close up, zoom 12</h2>
+<figure><img src="s2d6-z12.jpg" alt="Highlands front door through the rim, zoom 12" loading="lazy"><figcaption>6 Highlands, the first nest's front door through its rim. The door's sides are ragged now, not two straight slab ends, and never narrower than the door.</figcaption></figure>
+<figure><img src="s2r6-z12.jpg" alt="Highlands, rock nearest the map centre, zoom 12" loading="lazy"><figcaption>6 Highlands, the rock nearest the map's centre: a rim's crest, and a spur running down from it.</figcaption></figure>
+<figure><img src="s5r4-z12.jpg" alt="River valley seed 5, rock nearest the map centre, zoom 12" loading="lazy"><figcaption>4 River valley, seed 5, the rock nearest the map's centre.</figcaption></figure>
+<p class="small">The rule's other door shot, the barrens' (seed 2), was all slime at 2 s, so it's left out.</p>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>In motion</h2>
+<p class="small">Six seconds each, 20 to 26 s in, as the greedy bot plays, today on the left and new on the right.</p>
+<figure><video src="clips/s2p6-z6.mp4" autoplay muted loop playsinline controls></video><figcaption>6 Highlands, zoom 6, the camera on the squad: ranges at the edges as it walks.</figcaption></figure>
+<figure><video src="clips/s2n4-z6.mp4" autoplay muted loop playsinline controls></video><figcaption>4 River valley, zoom 6, a held camera on the first nest: the slime inside its rim.</figcaption></figure>
+<figure><video src="clips/s2r6-z12.mp4" autoplay muted loop playsinline controls></video><figcaption>6 Highlands, zoom 12, a held camera: slime moving past a rim and its spur.</figcaption></figure>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Numbers</h2>
+<div class="scroll"><table>
+<tr><th>Measure</th><th>Today</th><th>New</th></tr>
+<tr><td>Planets built on the first try (seeds 1 to 4, planets 1 to 8)</td><td class="n">28 of 32</td><td class="n">27 of 32</td></tr>
+<tr><td>Borders a soldier can cross within the two areas it divides (the review's probe, same 32 planets)</td><td class="n">396</td><td class="n">391</td></tr>
+<tr><td>Ground under rock (seeds 1 to 5, every planet but the caves)</td><td class="n">4.77 M cells</td><td class="n">5.11 M (+7%)</td></tr>
+<tr><td>Time to build a core world planet in the cloud, retries included (seeds 1 to 4)</td><td class="n">2.2 s</td><td class="n">4.3 s</td></tr><tr><td>The same for the highlands</td><td class="n">1.1 s</td><td class="n">2.5 s</td></tr>
+</table></div>
+<p>Every planet still passes the generator's checks (a front door 6 to 10 wide and a way round at least 16 wide for each nest, every crystal reachable), and the squad movement tests pass. Rock per planet moves by up to a fifth: 7% less on the highlands, 20% more on the core world. The frame cost on the CPU is unchanged; the chutes and scree on steep rock in the rock shader haven't been timed on the 1070.</p>
+</div>
+</section>
+
+<section class="band alt">
+<div class="wrap">
+<h2>What still reads wrong</h2>
+<div class="warn">
+<ul>
+<li><b>Spiky from far out.</b> Some ranges read as crosses or thorns at zoom 3 (core world seed 2, the river valley's rim). Fewer, longer spurs would calm that.</li>
+<li><b>Thin on the fen.</b> The fen's ranges come out as thin knobbly chains.</li>
+<li><b>Fine chutes on steep rims.</b> The rock shader draws chutes down steep sides; on the steeper rims they read as fine combing at zoom 6.</li>
+<li><b>Slower to build a planet.</b> About twice today's time: 4.3 s against 2.2 s for the core world in the cloud, paid once when the planet is made. A desktop is quicker, and I can cut it further if it shows when you land.</li>
+<li><b>Caves unchanged.</b> Cave walls keep today's shape.</li>
+</ul>
+</div>
+<p class="small" style="margin-top:14px">Software Vulkan in the cloud, for looks only. Earlier pages: <a href="https://claude.ai/artifact/FHEPjHPJfqeReUKNDSBWDV">Rock Outlines As Ranges</a> (the first version, before the review), <a href="https://claude.ai/artifact/MkAUNUYYUqAPDC2ahPuQRz">Rock Formations Three Ways</a>.</p>
+</div>
+</section>

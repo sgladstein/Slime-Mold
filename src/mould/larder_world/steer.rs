@@ -356,6 +356,25 @@ impl<W: World> Game<W> {
         // between it and its place for good (planet 1 seed 1, a line of 24
         // at spread 2.4: 4 of 24 16 to 37 cells off 40 s on).
         if (!free || !moving) && self.walk_line(p, a) && self.standable(slot.0, slot.1) && self.walk_line(a, slot) {
+            // Standing and already at the point's elbow room, where the
+            // member on the point holds it off: down a map to its own place
+            // instead. Toward the point alone, a member whose place was
+            // round a small crystal from it shoved against that member for
+            // 8 s (planet 8 seed 1 once the cliffs moved its crystals, 12-05,
+            // `a_squad_crosses_planet_8_and_settles`).
+            if !moving && d < 2.0 * self.rules.elbow * self.rules.touch * sc {
+                let (w, h) = self.world.size();
+                match self.map_for(cell(w, h, slot), slot, 0.0) {
+                    Some(key) => {
+                        if let Some(t) = self.ahead_on_map(key, p).filter(|t| len((t.0 - p.0, t.1 - p.1)) > 1e-3) {
+                            let e = (t.0 - p.0, t.1 - p.1);
+                            let l = len(e).max(1e-6);
+                            return (e.0 / l * max, e.1 / l * max);
+                        }
+                    }
+                    None => self.map_waits += 1,
+                }
+            }
             return cap((vel.0 + CATCH * to_a.0, vel.1 + CATCH * to_a.1), max);
         }
         // Its place is in rock or out of the anchor's sight: keep its

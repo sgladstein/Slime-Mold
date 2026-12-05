@@ -180,6 +180,10 @@ pub struct Map {
     /// "are mostly uniform height and sharp faces on all sides", so each
     /// formation gets peaks, saddles and faces sheer or sloping), or
     /// empty: rock stands as the old 3-cell slab. Not saved, as `height`.
+    /// Between `levelgen::build` and `levelgen::crags` it holds the rock
+    /// formations' own height from `levelgen::ranges` instead (`LIFT_UNIT`
+    /// a map cell), which `crags` reads and replaces: only `generate` and
+    /// `fallback` hand out a map, and they run `crags`.
     pub crag: Vec<u16>,
     /// The scarps' step in the land a map cell, in `height`'s units, with
     /// `SCARP_FACE` set on the rock of a sheer face (`levelgen::scarps`;
@@ -315,6 +319,15 @@ impl Map {
         let x = (((fx as f32 + 0.5) * k) as usize).min(self.w - 1);
         let y = (((fy as f32 + 0.5) * k) as usize).min(self.h - 1);
         self.ground[y * self.w + x]
+    }
+
+    /// Whether fine cell (`fx`, `fy`) of a world at `scale` is a scarp's
+    /// face: the map cell at its centre, as `ground_fine` reads its rock.
+    pub fn face_fine(&self, scale: usize, fx: usize, fy: usize) -> bool {
+        let k = MAP_SCALE / scale as f32;
+        let x = (((fx as f32 + 0.5) * k) as usize).min(self.w - 1);
+        let y = (((fy as f32 + 0.5) * k) as usize).min(self.h - 1);
+        self.scarp.get(y * self.w + x).is_some_and(|&v| v & SCARP_FACE != 0)
     }
 
     /// The land's height under fine cell (`fx`, `fy`) of a world at

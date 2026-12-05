@@ -44,6 +44,8 @@ const DEEP: u8 = G_DEEP;
 /// How near a river's water may run to a nest, in map cells from the nest:
 /// outside its bowl (up to 192 out) with room for the road round it.
 pub const RIVER_OFF: f32 = 220.0;
+/// How far past its water a river cuts through rock, map cells (12-05).
+const RIVER_GORGE: f32 = 4.0;
 
 /// How near a river's fords and bridge may sit to a nest, where the river
 /// has room (map cells from the nest).
@@ -663,9 +665,26 @@ const COARSE: usize = 2;
 
 const STREAM_CRAGS: u64 = 6;
 
+/// How a biome's formations are shaped (the owner's 18:05Z note: "make
+/// it look like actual rock formations. Kinda like a mountain range").
+/// Mock-ups of three shapes went to him (ridges, benches and buttes, tors
+/// of rounded blocks; page "Rock Formations Three Ways"), and at 23:01Z he
+/// picked the ridges ("ridges and some today are the best"), so benches
+/// and tors went (`Reports/dead-ends.md`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Shape {
+    /// The 12-04 crags as they were: a climb from the edge by `cliff`,
+    /// `ramp`, `dip` and `tiers` (the caves' walls keep it).
+    Hogback,
+    /// A crest along each spine and spur of the range (`ranges`), gullies
+    /// cut down its flanks by the water gathered on it.
+    Ridge,
+}
+
 /// A biome's rock formations, map cells (`crags`).
 #[derive(Clone, Copy, Debug)]
 struct Crag {
+    shape: Shape,
     /// How tall a broad formation stands, at its peaks.
     tall: f32,
     /// The share of a face's height that rises sheer at the rock's edge,
@@ -688,17 +707,22 @@ struct Crag {
 }
 
 impl Crag {
+    /// A ridge's height comes from `ranges`, so on every biome but the
+    /// caves only `tall`, `peaks` and `size` still shape the rock (and
+    /// `tall` the roof of a rock cell no range drew); `cliff`, `ramp`,
+    /// `round`, `dip` and `tiers` are the caves' hogbacks'.
     fn of(b: Biome) -> Crag {
-        let crag = |tall, cliff, ramp, round, dip, peaks, size, tiers| Crag { tall, cliff, ramp, round, dip, peaks, size, tiers };
+        let crag = |shape, tall, cliff, ramp, round, dip, peaks, size, tiers| Crag { shape, tall, cliff, ramp, round, dip, peaks, size, tiers };
+        use Shape::*;
         match b {
-            Biome::Meadow => crag(12.0, 0.3, 6.0, 0.8, 0.0, 0.5, 70.0, 0.0),
-            Biome::Barrens => crag(22.0, 0.45, 8.0, 0.3, 0.0, 0.35, 120.0, 3.0),
-            Biome::Fen => crag(7.0, 0.25, 6.0, 0.9, 0.0, 0.5, 60.0, 0.0),
-            Biome::Valley => crag(18.0, 0.55, 6.0, 0.4, 0.5, 0.45, 100.0, 3.0),
-            Biome::Jungle => crag(14.0, 0.5, 5.0, 0.5, 0.3, 0.6, 60.0, 0.0),
-            Biome::Highlands => crag(30.0, 0.65, 6.0, 0.3, 0.85, 0.5, 140.0, 4.0),
-            Biome::Caves => crag(8.0, 0.6, 4.0, 0.3, 0.0, 0.3, 80.0, 0.0),
-            Biome::Core => crag(32.0, 0.65, 6.0, 0.3, 0.75, 0.6, 120.0, 4.0),
+            Biome::Meadow => crag(Ridge, 12.0, 0.3, 6.0, 0.8, 0.0, 0.5, 70.0, 0.0),
+            Biome::Barrens => crag(Ridge, 22.0, 0.45, 8.0, 0.3, 0.0, 0.35, 120.0, 3.0),
+            Biome::Fen => crag(Ridge, 7.0, 0.25, 6.0, 0.9, 0.0, 0.5, 60.0, 0.0),
+            Biome::Valley => crag(Ridge, 18.0, 0.55, 6.0, 0.4, 0.5, 0.45, 100.0, 3.0),
+            Biome::Jungle => crag(Ridge, 14.0, 0.5, 5.0, 0.5, 0.3, 0.6, 60.0, 0.0),
+            Biome::Highlands => crag(Ridge, 30.0, 0.65, 6.0, 0.3, 0.85, 0.5, 140.0, 4.0),
+            Biome::Caves => crag(Hogback, 8.0, 0.6, 4.0, 0.3, 0.0, 0.3, 80.0, 0.0),
+            Biome::Core => crag(Ridge, 32.0, 0.65, 6.0, 0.3, 0.75, 0.6, 120.0, 4.0),
         }
     }
 }
@@ -727,8 +751,374 @@ fn spread_max(v: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
     b
 }
 
+/// The cells draining through each cell of `z` (1 each), on the 8
+/// neighbours, over the cells where `on` holds; every other cell is an
+/// outlet. Pits are filled first (a priority flood from the outlets).
+fn drain_area(w: usize, h: usize, z: &[f32], on: impl Fn(usize) -> bool) -> Vec<f32> {
+    use std::cmp::Reverse;
+    use std::collections::BinaryHeap;
+    let cells = w * h;
+    let mut fill = z.to_vec();
+    let mut seen = vec![false; cells];
+    let mut heap = BinaryHeap::new();
+    for c in 0..cells {
+        if !on(c) {
+            seen[c] = true;
+            heap.push(Reverse((((fill[c] + 1e4) as f64 * 1e3) as u64, c)));
+        }
+    }
+    let near = |c: usize| {
+        let (x, y) = ((c % w) as isize, (c / w) as isize);
+        [(-1isize, -1isize), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)]
+            .into_iter()
+            .filter(move |&(dx, dy)| x + dx >= 0 && y + dy >= 0 && x + dx < w as isize && y + dy < h as isize)
+            .map(move |(dx, dy)| ((y + dy) as usize * w + (x + dx) as usize, if dx != 0 && dy != 0 { 1.414 } else { 1.0 }))
+    };
+    let mut order = Vec::with_capacity(cells);
+    while let Some(Reverse((_, c))) = heap.pop() {
+        order.push(c);
+        for (j, _) in near(c) {
+            if !seen[j] {
+                seen[j] = true;
+                fill[j] = fill[j].max(fill[c] + 1e-3);
+                heap.push(Reverse((((fill[j] + 1e4) as f64 * 1e3) as u64, j)));
+            }
+        }
+    }
+    let mut a: Vec<f32> = (0..cells).map(|c| if on(c) { 1.0 } else { 0.0 }).collect();
+    for &c in order.iter().rev() {
+        if !on(c) {
+            continue;
+        }
+        let mut best = (0.0f32, c);
+        for (j, d) in near(c) {
+            let s = (fill[c] - fill[j]) / d;
+            if s > best.0 {
+                best = (s, j);
+            }
+        }
+        if best.1 != c {
+            a[best.1] += a[c];
+        }
+    }
+    a
+}
+
+/// Where `build_with` may stand rock (`ranges`' `form`, a map cell each).
+const F_RIDGE: u8 = 1;
+const F_FRONT: u8 = 2;
+const F_MESA: u8 = 4;
+/// Kept open: an open border's or a pass's band; a formation tapers to
+/// nothing as it nears one.
+const F_OPEN: u8 = 8;
+/// A pass's slot: never rock.
+const F_SLOT: u8 = 16;
+/// Kept clear of spurs only (a road beside a rim or a pillar): the spurs
+/// ease off it, the crest doesn't.
+const F_CLEAR: u8 = 32;
+/// A front's band as a share of its half-width (`Front::half`, 1.6 to 1.9
+/// ridges): the rest grows back as spurs. At the full width every massif
+/// on a front was a disc 50 cells across, stacked like beads.
+const RANGE_FRONT: f32 = 0.8;
+/// `ranges`' height in `Map::crag` before `crags`: a map cell is this many.
+const LIFT_UNIT: f32 = 1000.0;
+const STREAM_RANGES: u64 = 8;
+/// `ranges`' salt for the nests' rims, and for the pillars.
+const RANGES_RIMS: u64 = 0x5249_4D53;
+const RANGES_PILLARS: u64 = 0x5049_4C4C;
+
+/// Rock formations as mountain ranges (the owner, 2026-12-04 18:05Z: "can
+/// you make it look like actual rock formations. Kinda like a mountain
+/// range"; 23:01Z, of the crags' shapes on today's outlines: "the biggest
+/// issue is still the super straight parallel edges ... They are still
+/// wallshaped"). Until then a ridge was every cell within a ridge's width
+/// of its border, a band with parallel edges, cut square at each pass.
+///
+/// Now each formation is a height map whose foot is the outline. Along the
+/// crest of each band in `form` (its medial axis: the cells farthest in),
+/// a spine stands as high as a slow noise says, from a saddle a quarter of
+/// the band's half-width high to a massif seven tenths; peaks sit on the
+/// crest at uneven steps (1.6 to 3.2 ridges), each a cone of spurs: two to
+/// six, fanned out across the crest, bending as they go, a spur's height
+/// falling to nothing at its tip (its width as the 0.75 power of what is
+/// left: at the square root tips were blunt stubs), some forking once. A formation's height is
+/// the highest of its spine and spurs, eased down to nothing near ground
+/// kept open (`F_OPEN`), so a ridge tapers into each pass and to a point
+/// where it meets an open border; noise at 30 and 10 cells breaks the foot
+/// up. A thread of rock 3 cells either side of each shut border's and kept
+/// front's own line (`core`, its distance from it) stays whole to the
+/// border's ends, so no shut border is breached.
+/// The height is returned, and `crags` stands each formation on it (carried
+/// in `Map::crag`, `LIFT_UNIT`), so the crests run along each spine and spur
+/// and the outline is its foot: one terrain, not a texture on a band.
+///
+/// Tried first (mock-ups in Python on the same bands, 2026-12-04): the band
+/// with a ragged edge, eroded flanks (flow on a tent of the band) and
+/// ridged noise round the crest all still read as a band, a wall with a
+/// rough edge; spurs evenly along the crest read as thorns or a comb;
+/// peaks with a round body at each read as beads on a string.
+///
+/// `salt` keeps a second call's peaks and noise its own (0 for the
+/// borders', `RANGES_RIMS` and `RANGES_PILLARS` after), and `foot` scales
+/// the noise on the foot to the formation (1 on the borders' ranges).
+#[allow(clippy::too_many_arguments)]
+fn ranges(p: &Planet, attempt: u32, salt: u64, w: usize, h: usize, ridge: f32, foot: f32, form: &[u8], core: &[f32], homes: &[((f32, f32), f32)]) -> Vec<f32> {
+    let n = w * h;
+    let mut r = Rng::new(p.seed ^ mix(attempt as u64 + 1) ^ salt, p.depth, STREAM_RANGES);
+    let noise = |k: u64| Noise { key: mix(p.seed ^ mix(k << 8 | attempt as u64) ^ (p.depth as u64) << 40 ^ 0x2A6E_5000 ^ salt) ^ STREAM_RANGES };
+    let (nm, nc, nf) = (noise(1), noise(2), noise(3));
+    let band = |i: usize| form[i] & (F_RIDGE | F_FRONT | F_MESA) != 0;
+    if !(0..n).any(band) {
+        return vec![-1.0; n];
+    }
+    // How far in each band cell is; how far each cell is from ground kept
+    // open.
+    let deep = distance(w, h, |i| !band(i));
+    let open = if (0..n).any(|i| form[i] & F_OPEN != 0) { distance(w, h, |i| form[i] & F_OPEN != 0) } else { vec![f32::MAX; n] };
+    let clear = if (0..n).any(|i| form[i] & F_CLEAR != 0) { distance(w, h, |i| form[i] & (F_OPEN | F_CLEAR) != 0) } else { open.clone() };
+    // The crest: band cells at least as deep as their eight neighbours.
+    let crest: Vec<bool> = (0..n)
+        .map(|i| {
+            if !band(i) || deep[i] <= 0.3 * ridge {
+                return false;
+            }
+            let (x, y) = (i % w, i / w);
+            (y.saturating_sub(1)..(y + 2).min(h)).all(|yy| (x.saturating_sub(1)..(x + 2).min(w)).all(|xx| deep[yy * w + xx] <= deep[i]))
+        })
+        .collect();
+    let off = distance(w, h, |i| crest[i]);
+    // Each cell's band half-width: the deepest cell near it, on a grid of
+    // 4 cells, capped (a front's band, or a big mesa, would grow massifs
+    // half a map across).
+    let (gw, gh) = (w.div_ceil(4), h.div_ceil(4));
+    let mut coarse = vec![0f32; gw * gh];
+    for (i, &d) in deep.iter().enumerate() {
+        let c = (i / w / 4) * gw + (i % w) / 4;
+        coarse[c] = coarse[c].max(d);
+    }
+    let mut coarse = spread_max(&coarse, gw, gh, (1.2 * ridge / 4.0).ceil() as usize);
+    // Blurred and read between the grid's cells: as the grid's own value
+    // the crest's height stood in squares 4 cells across, and the square
+    // window's plateaus stepped it, terraces in squares at zoom 12 once the
+    // rock's height came from this map.
+    blur(&mut coarse, gw, gh, 2);
+    let half = |x: usize, y: usize| {
+        let (fx, fy) = (((x as f32 + 0.5) / 4.0 - 0.5).max(0.0), ((y as f32 + 0.5) / 4.0 - 0.5).max(0.0));
+        let (x0, y0) = ((fx as usize).min(gw - 1), (fy as usize).min(gh - 1));
+        let (x1, y1) = ((x0 + 1).min(gw - 1), (y0 + 1).min(gh - 1));
+        let (tx, ty) = (fx - x0 as f32, fy - y0 as f32);
+        let at = |cx: usize, cy: usize| coarse[cy * gw + cx];
+        let (a, b) = (at(x0, y0) + (at(x1, y0) - at(x0, y0)) * tx, at(x0, y1) + (at(x1, y1) - at(x0, y1)) * tx);
+        (a + (b - a) * ty).min(1.2 * ridge)
+    };
+    let mass = |x: usize, y: usize| ((nm.fbm(x as f32, y as f32, 200.0) - 0.5) * 3.6).clamp(-1.0, 1.0);
+    // The spine, eased to nothing near ground kept open.
+    let mut z = vec![-1e3f32; n];
+    for (i, zi) in z.iter_mut().enumerate() {
+        if off[i] >= 4.0 * ridge {
+            continue;
+        }
+        let (x, y) = (i % w, i / w);
+        let spine = half(x, y) * (0.45 * (1.0 + 0.6 * mass(x, y))).max(0.25);
+        *zi = spine.min(0.6 * open[i]) - off[i];
+    }
+    // Peaks on the crest, at uneven steps, in a shuffled order.
+    let mut tops: Vec<usize> = (0..n).filter(|&i| crest[i]).collect();
+    for i in (1..tops.len()).rev() {
+        tops.swap(i, r.below(i + 1));
+    }
+    let cell = 3.2 * ridge;
+    let (bw, bh) = ((w as f32 / cell).ceil() as usize + 1, (h as f32 / cell).ceil() as usize + 1);
+    let bucket = |q: (f32, f32)| ((q.1 / cell) as usize).min(bh - 1) * bw + ((q.0 / cell) as usize).min(bw - 1);
+    let mut near: Vec<Vec<usize>> = vec![Vec::new(); bw * bh];
+    for &i in &tops {
+        near[bucket(((i % w) as f32 + 0.5, (i / w) as f32 + 0.5))].push(i);
+    }
+    let mut peaks: Vec<((f32, f32), f32)> = Vec::new();
+    let mut taken: Vec<Vec<usize>> = vec![Vec::new(); bw * bh];
+    for &i in &tops {
+        let q = ((i % w) as f32 + 0.5, (i / w) as f32 + 0.5);
+        let step = ridge * r.range(1.6, 3.2);
+        let b = bucket(q);
+        let (bx, by) = ((b % bw) as isize, (b / bw) as isize);
+        let clear = (-1..=1).all(|dy| {
+            (-1..=1).all(|dx| {
+                let (x, y) = (bx + dx, by + dy);
+                x < 0 || y < 0 || x >= bw as isize || y >= bh as isize || taken[y as usize * bw + x as usize].iter().all(|&k| dist(peaks[k].0, q) >= 0.5 * (step + peaks[k].1))
+            })
+        });
+        if clear {
+            taken[b].push(peaks.len());
+            peaks.push((q, step));
+        }
+    }
+    // Each peak's spurs.
+    let mut spur = vec![-1e3f32; n];
+    let mut lay = |pts: &[(f32, f32)], hws: &[f32]| {
+        for (a, b) in pts.windows(2).zip(hws.windows(2)) {
+            let (p0, p1, h0, h1) = (a[0], a[1], b[0], b[1]);
+            let m = h0.max(h1) + 2.0;
+            let (x0, x1) = ((p0.0.min(p1.0) - m).max(0.0) as usize, ((p0.0.max(p1.0) + m + 1.0).max(0.0) as usize).min(w));
+            let (y0, y1) = ((p0.1.min(p1.1) - m).max(0.0) as usize, ((p0.1.max(p1.1) + m + 1.0).max(0.0) as usize).min(h));
+            let (dx, dy) = (p1.0 - p0.0, p1.1 - p0.1);
+            let l2 = dx * dx + dy * dy + 1e-6;
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    let (px, py) = (x as f32 + 0.5 - p0.0, y as f32 + 0.5 - p0.1);
+                    let t = ((px * dx + py * dy) / l2).clamp(0.0, 1.0);
+                    let v = h0 + (h1 - h0) * t - len(px - t * dx, py - t * dy);
+                    let s = &mut spur[y * w + x];
+                    *s = s.max(v);
+                }
+            }
+        }
+    };
+    // A bent line of `SEGS` pieces from `from` heading `dir` (a unit),
+    // its half-width falling as the 0.75 power of what is left to nothing
+    // at the tip (`root4`: no `powf`, the file's rule).
+    const SEGS: usize = 5;
+    // Its points, half-widths and heading at the tip.
+    type Shot = (Vec<(f32, f32)>, Vec<f32>, (f32, f32));
+    let mut shoot = |r: &mut Rng, from: (f32, f32), mut dir: (f32, f32), length: f32, root: f32| -> Shot {
+        let mut pts = vec![from];
+        for _ in 0..SEGS {
+            dir = turn(dir, (r.f() + r.f() - 1.0) * 0.5);
+            let q = *pts.last().unwrap();
+            pts.push((q.0 + dir.0 * length / SEGS as f32, q.1 + dir.1 * length / SEGS as f32));
+        }
+        let hws: Vec<f32> = (0..=SEGS).map(|j| root4(1.0 - j as f32 / SEGS as f32)).map(|q| root * q * q * q).collect();
+        lay(&pts, &hws);
+        (pts, hws, dir)
+    };
+    for &(q, _) in &peaks {
+        let (x, y) = ((q.0 as usize).min(w - 1), (q.1 as usize).min(h - 1));
+        // The crest's direction here: the long axis of the crest cells
+        // within 1.2 ridges.
+        let b = bucket(q);
+        let (bx, by) = ((b % bw) as isize, (b / bw) as isize);
+        let (mut sxx, mut sxy, mut syy, mut cnt) = (0f32, 0f32, 0f32, 0usize);
+        for dy in -1..=1isize {
+            for dx in -1..=1isize {
+                let (cx, cy) = (bx + dx, by + dy);
+                if cx < 0 || cy < 0 || cx >= bw as isize || cy >= bh as isize {
+                    continue;
+                }
+                for &k in &near[cy as usize * bw + cx as usize] {
+                    let (ex, ey) = ((k % w) as f32 + 0.5 - q.0, (k / w) as f32 + 0.5 - q.1);
+                    if ex * ex + ey * ey < (1.2 * ridge) * (1.2 * ridge) {
+                        (sxx, sxy, syy, cnt) = (sxx + ex * ex, sxy + ex * ey, syy + ey * ey, cnt + 1);
+                    }
+                }
+            }
+        }
+        // The long axis at twice its angle is (sxx - syy, 2 sxy); halved
+        // with a unit sum, not `atan2` (the file's rule). A peak with
+        // hardly any crest round it (a pillar's, a knot's) faces any way.
+        let along = if cnt < 4 {
+            turn((1.0, 0.0), r.range(0.0, std::f32::consts::PI))
+        } else {
+            let (c2, s2) = unit(sxx - syy, 2.0 * sxy);
+            if c2 > -1.0 + 1e-6 { unit(1.0 + c2, s2) } else { (0.0, 1.0) }
+        };
+        let across = (-along.1, along.0);
+        let tall = (0.95 * (1.0 + 0.45 * mass(x, y)) * r.range(0.7, 1.3)).clamp(0.4, 1.8);
+        let rad = half(x, y) * tall;
+        let spurs = 2 + r.below(5);
+        for j in 0..spurs {
+            let side = if j % 2 == 0 { across } else { (-across.0, -across.1) };
+            let dir = turn(side, (r.f() + r.f() - 1.0) * 1.9);
+            let length = rad + ridge * r.range(0.5, 1.8) * tall;
+            let (pts, hws, end) = shoot(&mut r, q, dir, length, rad * 0.8);
+            if r.chance(0.4) {
+                let k = 2 + r.below(2);
+                let bend = if r.chance(0.5) { 1.0 } else { -1.0 } * r.range(0.6, 1.15);
+                let fork = length * r.range(0.3, 0.6);
+                shoot(&mut r, pts[k], turn(end, bend), fork, hws[k] * 0.8);
+            }
+        }
+    }
+    // Spurs eased off ground kept open; the foot broken up; the thread
+    // along each shut border's and kept front's own line (`core`).
+    let mut out: Vec<f32> = (0..n)
+        .map(|i| {
+            if form[i] & F_SLOT != 0 {
+                return -1.0;
+            }
+            let (x, y) = ((i % w) as f32, (i / w) as f32);
+            // Far below the foot, and off any thread, no noise can lift a
+            // cell to rock: skipped (most of a map; the noise and the
+            // homes, every crystal for the pillars, were most of the cost).
+            if z[i].max(spur[i]) < -11.0 * foot && core[i] > 6.0 {
+                return -1.0;
+            }
+            let home = if spur[i] > z[i] { homes.iter().map(|&(q, rad)| dist(q, (x + 0.5, y + 0.5)) - rad).fold(f32::MAX, f32::min) } else { f32::MAX };
+            let mut v = z[i].max(spur[i].min(0.6 * clear[i].min(home) - 1.0));
+            v += foot * (6.0 * (nc.fbm(x, y, 30.0) - 0.5) * 2.0 + 4.5 * (nf.fbm(x, y, 10.0) - 0.5) * 2.0);
+            // From the line itself, and whole to its end (only a pass's
+            // slot opens it): from the crest (the band's deepest cells,
+            // points more than a line where the band runs at a slant or
+            // changes width) the thread broke into dashes, and eased off
+            // open ground it stopped short of each corner where a shut
+            // border meets an open one, a gap round the corner; 74 shut
+            // borders of seeds 1-4 could be crossed that today's walls shut
+            // (the PR's review, 12-05). Three to five cells either side by
+            // a slow noise: at an even three, where the band was eroded
+            // to it, a tube of even width ran on for a ridge or more.
+            v.max(3.0 + 2.0 * nm.at(x + 97.0, y - 31.0, 40.0) - core[i])
+        })
+        .collect();
+    tidy(&mut out, w, h, |i| form[i] & (F_OPEN | F_SLOT) != 0 || homes.iter().any(|&(q, rad)| dist(q, ((i % w) as f32 + 0.5, (i / w) as f32 + 0.5)) < rad));
+    out
+}
+
+/// Rock specks under `SPECK` cells off a height field (`v > 0` is rock),
+/// and pockets of ground under `POCKET` cells it walls round filled (a
+/// little over 0), unless they touch the map's edge or a cell `open`
+/// says is kept open. The noise on a range's foot left both: specks and
+/// pinholes doubled with the first ranges, and pockets of ground no one
+/// could reach (the PR's review, 12-05).
+fn tidy(v: &mut [f32], w: usize, h: usize, open: impl Fn(usize) -> bool) {
+    const SPECK: usize = 60;
+    const POCKET: usize = 1500;
+    let n = w * h;
+    let mut seen = vec![false; n];
+    let mut part = Vec::new();
+    for s in 0..n {
+        if seen[s] {
+            continue;
+        }
+        let rock = v[s] > 0.0;
+        seen[s] = true;
+        part.clear();
+        part.push(s);
+        let (mut j, mut edge, mut kept) = (0, false, false);
+        while j < part.len() {
+            let i = part[j];
+            j += 1;
+            let (x, y) = (i % w, i / w);
+            edge |= x == 0 || y == 0 || x == w - 1 || y == h - 1;
+            if !rock && !kept && !edge {
+                kept = open(i);
+            }
+            for (nx, ny) in [(x.wrapping_sub(1), y), (x + 1, y), (x, y.wrapping_sub(1)), (x, y + 1)] {
+                if nx < w && ny < h && !seen[ny * w + nx] && (v[ny * w + nx] > 0.0) == rock {
+                    seen[ny * w + nx] = true;
+                    part.push(ny * w + nx);
+                }
+            }
+        }
+        if rock && part.len() < SPECK {
+            part.iter().for_each(|&i| v[i] = -1.0);
+        } else if !rock && !edge && !kept && part.len() < POCKET {
+            part.iter().for_each(|&i| v[i] = 0.5);
+        }
+    }
+}
+
 /// Rock's own rise over the land a map cell of `m` (`Map::crag`, in
-/// `Map::height`'s units), 0 off rock: see *Crags*.
+/// `Map::height`'s units), 0 off rock: see *Crags*. `m` is fresh from
+/// `build`, its `crag` still `ranges`' height (`LIFT_UNIT`); on a map whose
+/// `crag` is already a rise the ridges would come out wrong.
 pub fn crags(p: &Planet, m: &Map) -> Vec<u16> {
     let (w, h) = (m.w, m.h);
     // On `relief`'s coarse cells (a fine cell at the game's scale 2).
@@ -771,7 +1161,24 @@ pub fn crags(p: &Planet, m: &Map) -> Vec<u16> {
     let mut soft = into.clone();
     blur(&mut soft, cw, ch, 1);
     let at = |x: usize, y: usize| soft[y.min(ch - 1) * cw + x.min(cw - 1)];
+    // The range's own height (`ranges`, carried in `Map::crag` from
+    // `build_with`), on the coarse cells, a little smoothed; empty in the
+    // caves.
+    let lift: Option<Vec<f32>> = (m.crag.len() == w * h).then(|| {
+        let mut v: Vec<f32> = (0..cw * ch)
+            .map(|c| {
+                let (x, y) = ((c % cw) * COARSE, (c / cw) * COARSE);
+                (0..COARSE * COARSE).map(|j| m.crag[(y + j / COARSE) * w + x + j % COARSE] as f32 / LIFT_UNIT).sum::<f32>() / (COARSE * COARSE) as f32
+            })
+            .collect();
+        blur(&mut v, cw, ch, 1);
+        v
+    });
     let mut out = vec![0f32; cw * ch];
+    let mut stat_at = vec![0f32; cw * ch];
+    let mut tall_at = vec![0f32; cw * ch];
+    let mut d_at = vec![0f32; cw * ch];
+    let mut thick_at = vec![0f32; cw * ch];
     for y in 0..ch {
         for x in 0..cw {
             let i = y * cw + x;
@@ -792,7 +1199,8 @@ pub fn crags(p: &Planet, m: &Map) -> Vec<u16> {
             // Whole formations differ too: a slower noise sets each one's
             // stature, half to one and a third.
             let stature = 0.5 + 0.85 * n.at(px + 307.0, py + 211.0, 3.0 * c.size);
-            let tall = c.tall * amp * stature * (1.0 - c.peaks + c.peaks * peaks) * (thick / (0.4 * c.tall * amp)).clamp(0.3, 1.0);
+            stat_at[i] = c.tall * amp * stature * (1.0 - c.peaks + c.peaks * peaks);
+            let tall = stat_at[i] * (thick / (0.4 * c.tall * amp)).clamp(0.3, 1.0);
             // Faces vary along their length: here sheer, there broken.
             let face = n.at(px + 113.0, py - 71.0, 36.0) - 0.5;
             let back = c.dip * (-s).max(0.0);
@@ -818,6 +1226,56 @@ pub fn crags(p: &Planet, m: &Map) -> Vec<u16> {
             // ledges, `tiers`, break the slopes instead).
             let rough = 1.0 + 0.06 * (n.at(px - 41.0, py + 17.0, 12.0) - 0.5) * ease(2.0 * t);
             out[i] = tall * v * rough;
+            tall_at[i] = tall;
+            d_at[i] = d;
+            thick_at[i] = thick.max(k);
+        }
+    }
+    // The shape (`Shape`; the owner's 18:05Z note): the climb above is the
+    // hogback's, the caves' walls'. A ridge stands on the range's own
+    // height (`ranges`) where it has one, and elsewhere (a rock cell no
+    // range drew) rises as a roof to the spine of the same stature, peaks
+    // and half-width.
+    if c.shape == Shape::Ridge {
+        for i in 0..cw * ch {
+            if into[i] <= 0.0 {
+                continue;
+            }
+            let (px, py) = (((i % cw * COARSE) as f32) + k / 2.0, ((i / cw * COARSE) as f32) + k / 2.0);
+            let (tall, d, thick) = (tall_at[i], d_at[i], thick_at[i]);
+            let u = (d / thick).clamp(0.0, 1.0);
+            out[i] = match &lift {
+                // Its crests along each spine and spur, the peaks where the
+                // spurs meet, a little sheer at the foot: 16 cells of the
+                // range's height (a broad peak's) stand the formation's
+                // stature, by the 0.75 power (from roots: no `powf`), a
+                // massif's height easing toward 1.4 times that. (Cut off at
+                // 1.4, a massif's top stood flat, and the gullies drained
+                // it in parallel grooves.)
+                Some(l) if l[i] > 0.0 => {
+                    let t = l[i] / 16.0;
+                    let q = root4(t / (1.0 + t * t / (1.4 * 1.4)).sqrt());
+                    stat_at[i] * (0.12 + 0.88 * q * q * q)
+                }
+                // A roof to the spine (`u` to the 0.625 power, from roots).
+                _ => tall * (0.15 + 0.85 * u.sqrt() * root4(u).sqrt()) * (1.0 + 0.2 * (n.fbm(px + 51.0, py - 77.0, 10.0) - 0.5) * ease(3.0 * u)),
+            };
+        }
+        // Gullies: water gathered down the rock (pits filled, the ground
+        // round it the outlet) cuts each cell by the root of its flow,
+        // three times over, widened a cell; spurs stand between. Only on a
+        // range's rock: on a roof's flat top the water ran in parallel
+        // lines, grooves ruled across a rim (the PR's review, 12-05).
+        let ranged = |i: usize| into[i] > 0.0 && lift.as_ref().is_some_and(|l| l[i] > 0.0);
+        for _ in 0..3 {
+            let a = drain_area(cw, ch, &out, |i| into[i] > 0.0);
+            let mut cut: Vec<f32> = (0..cw * ch).map(|i| if ranged(i) { (((a[i] - 1.0) / 5.0).max(0.0)).sqrt().min(1.0) } else { 0.0 }).collect();
+            blur(&mut cut, cw, ch, 1);
+            for i in 0..cw * ch {
+                if into[i] > 0.0 {
+                    out[i] *= 1.0 - 0.35 * cut[i].min(1.0);
+                }
+            }
         }
     }
     // To the map's rock cells, each its coarse cell's.
@@ -881,12 +1339,12 @@ const STREAM_SCARPS: u64 = 7;
 /// low and wet all over, and a cave's rock is its walls already.
 fn beds_of(b: Biome) -> &'static [(f32, f32)] {
     match b {
-        Biome::Meadow => &[(0.55, 8.0)],
-        Biome::Barrens => &[(0.4, 16.0), (0.75, 16.0)],
-        Biome::Valley => &[(0.55, 12.0)],
-        Biome::Jungle => &[(0.5, 10.0)],
-        Biome::Highlands => &[(0.35, 16.0), (0.7, 16.0)],
-        Biome::Core => &[(0.35, 18.0), (0.7, 18.0)],
+        Biome::Meadow => &[(0.55, 10.0)],
+        Biome::Barrens => &[(0.5, 20.0)],
+        Biome::Valley => &[(0.55, 14.0)],
+        Biome::Jungle => &[(0.5, 12.0)],
+        Biome::Highlands => &[(0.5, 22.0)],
+        Biome::Core => &[(0.5, 22.0)],
         Biome::Fen | Biome::Caves => &[],
     }
 }
@@ -905,7 +1363,7 @@ const SCARP_SHEER: f32 = 1.4;
 /// About the share of the land where the bed is hard, and that noise's
 /// size.
 const SCARP_HARD: f32 = 0.6;
-const SCARP_HARD_SIZE: f32 = 260.0;
+const SCARP_HARD_SIZE: f32 = 400.0;
 /// How far a rim juts and bends back, in the land's height at a slope of
 /// 1 (so cells across), and that noise's size.
 const SCARP_RIM: f32 = 14.0;
@@ -913,6 +1371,13 @@ const SCARP_RIM_SIZE: f32 = 26.0;
 /// How deep the streams cut the bed, a share of their flow's `0.38` power
 /// (fine cells gathered).
 const SCARP_CUT: f32 = 0.4;
+/// The shortest face that stands, map cells across its ends (the
+/// diagonal of its box), and how close out from a longer face another may
+/// stand, and the share of it that may lie that close
+/// (`scarps`, 12-05).
+const SCARP_MIN_LEN: f32 = 72.0;
+const SCARP_GAP: f32 = 48.0;
+const SCARP_NEAR: f32 = 0.3;
 /// A ramp's steepest, where one is opened (by a road, water, or where
 /// faces would cut ground off).
 const RAMP_SLOPE: f32 = 0.4;
@@ -1041,6 +1506,9 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
     let mut valley: Vec<f32> = gathered.iter().map(|&a| ease(((1.0 + a).ln() - 3001f32.ln()) / (20001f32.ln() - 3001f32.ln()))).collect();
     blur(&mut valley, gw, gh, 1);
     let rim: Vec<f32> = slope.iter().map(|&s| s.clamp(0.05, 0.6) * SCARP_RIM).collect();
+    // The land smoothed over a few grid cells, which `gentle`'s step rides.
+    let mut smooth = zg.clone();
+    blur(&mut smooth, gw, gh, 2);
     // The step's spread over the land's height: the bed hard or soft,
     // and wider down a big valley.
     let soft: Vec<f32> = (0..cells)
@@ -1135,7 +1603,22 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
             }
         }
     }
-    let step_at = |ramp: &[f32], dl: &[Vec<f32>], hold: &[Vec<f32>], x: usize, y: usize| -> f32 {
+    // The bed's step over the land smoothed (`smooth`), spread so it climbs
+    // no steeper than `RAMP_SLOPE` over its own slope: where a face is let
+    // go (`thin`), the step is this one. A ramp (`ramp`) opened over a face
+    // left slivers of it: its step rides the land itself, which steps at
+    // every terrace bank (`relief`) and every stream's cut, and the blend
+    // of the cut in and out across the ramp's edge was as steep as a face
+    // where a big stream ran (a cut of 30 map cells eased out over 20).
+    let gentle = |x: usize, y: usize, b: usize| {
+        let at = |x: usize, y: usize| sample(x, y)(&smooth);
+        let u = at(x, y) - sample(x, y)(&bed[b]);
+        let (xa, xb, ya, yb) = (x.saturating_sub(2), (x + 2).min(w - 1), y.saturating_sub(2), (y + 2).min(h - 1));
+        let (gx, gy) = ((at(xb, y) - at(xa, y)) / (xb - xa).max(1) as f32, (at(x, yb) - at(x, ya)) / (yb - ya).max(1) as f32);
+        let d = (1.5 * beds[b].1 * (1.3 * len(gx, gy) + 0.05) / RAMP_SLOPE).max(SCARP_SOFT);
+        ease(u / d + 0.5)
+    };
+    let step_at = |ramp: &[f32], dl: &[Vec<f32>], hold: &[Vec<f32>], soft: &[f32], x: usize, y: usize| -> f32 {
         let (fx, fy) = (x as f32, y as f32);
         // Where a ramp is open, a disc eases back over three times as far:
         // over `PAD_EASE` a crystal's level pad by a ramp stepped the land
@@ -1166,20 +1649,25 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
         (0..beds.len())
             .map(|b| {
                 let s = bare(ramp, dl, x, y, b);
+                let o = sample(x, y)(soft);
+                let s = if o > 0.0 { s + (gentle(x, y, b) - s) * o } else { s };
                 let s = if top > 0.0 { s + (to[b] / sum - s) * top } else { s };
                 beds[b].1 * s
             })
             .sum()
     };
     let mut step = vec![0f32; w * h];
-    let lay_step = |step: &mut [f32], ramp: &[f32], dl: &[Vec<f32>], hold: &[Vec<f32>], x0: usize, x1: usize, y0: usize, y1: usize| {
+    let lay_step = |step: &mut [f32], ramp: &[f32], dl: &[Vec<f32>], hold: &[Vec<f32>], soft: &[f32], x0: usize, x1: usize, y0: usize, y1: usize| {
         for y in y0..y1 {
             for x in x0..x1 {
-                step[y * w + x] = step_at(ramp, dl, hold, x, y);
+                step[y * w + x] = step_at(ramp, dl, hold, soft, x, y);
             }
         }
     };
-    lay_step(&mut step, &ramp, &dl, &hold, 0, w, 0, h);
+    // Where faces are let go (`thin`): 1 lays `gentle`'s step, a grid
+    // cell.
+    let mut soften = vec![0f32; cells];
+    lay_step(&mut step, &ramp, &dl, &hold, &soften, 0, w, 0, h);
     // The faces: open ground where the land with its step climbs steeper
     // than `SCARP_SHEER` and the step itself most of that, its specks
     // and single-cell threads taken off (an erosion, then a dilation of
@@ -1212,6 +1700,120 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
         }
     };
     lay_face(&mut face, &step, 0, w, 0, h);
+
+    // **Fewer, longer, apart** (the owner, 12-05 06:19Z: "The cliffs have
+    // made things worse. There are too many, spots with tiny cliff faces,
+    // or cliff faces too close together that is not fun and doesn't look
+    // good."). The first cut's faces, seeds 1-4: up to 376 a planet, 70-90%
+    // of them under 40 map cells across, nearly all within 40 of another
+    // (two beds stacked their steps; every bend of the rim and every pad's
+    // edge left a sliver). So a face shorter than `SCARP_MIN_LEN` across,
+    // or one with more than `SCARP_NEAR` of it straight out from a longer
+    // face within `SCARP_GAP` (two steps stacked, a gully's two sides), is
+    // let go: the step there is `gentle`'s, a slope, easing back to the
+    // bed's own over 40 map cells, and never within 8 of a face that
+    // stands. Longest first, so of two stacked faces the longer stands. A
+    // piece of a long face past a ramp lies along it, not out from it, and
+    // stands too. It only lowers faces, so it never shuts ground off.
+    let thin = |soft: &mut [f32], step: &mut [f32], face: &mut [bool], ramp: &[f32], dl: &[Vec<f32>], last: bool| -> usize {
+        let mut part = vec![u32::MAX; w * h];
+        let mut parts: Vec<Vec<usize>> = Vec::new();
+        for s in 0..w * h {
+            if !face[s] || part[s] != u32::MAX {
+                continue;
+            }
+            let id = parts.len() as u32;
+            part[s] = id;
+            let mut cells = vec![s];
+            let mut j = 0;
+            while j < cells.len() {
+                let (x, y) = (cells[j] % w, cells[j] / w);
+                j += 1;
+                for ny in y.saturating_sub(1)..(y + 2).min(h) {
+                    for nx in x.saturating_sub(1)..(x + 2).min(w) {
+                        let n = ny * w + nx;
+                        if face[n] && part[n] == u32::MAX {
+                            part[n] = id;
+                            cells.push(n);
+                        }
+                    }
+                }
+            }
+            parts.push(cells);
+        }
+        let bounds = |p: &[usize]| p.iter().fold((w, 0, h, 0), |(x0, x1, y0, y1), &i| (x0.min(i % w), x1.max(i % w), y0.min(i / w), y1.max(i / w)));
+        let on_grid = |i: usize| (i / w / g) * gw + (i % w) / g;
+        let mut order: Vec<usize> = (0..parts.len()).collect();
+        order.sort_by(|&a, &b| parts[b].len().cmp(&parts[a].len()).then(a.cmp(&b)));
+        // The grid cells straight out from a standing face, either side.
+        let mut band = vec![false; cells];
+        let (mut gone, mut kept) = (vec![false; cells], vec![false; cells]);
+        let mut boxes: Vec<(usize, usize, usize, usize)> = Vec::new();
+        for &j in &order {
+            let p = &parts[j];
+            let (x0, x1, y0, y1) = bounds(p);
+            let across = len((x1 - x0) as f32, (y1 - y0) as f32);
+            let near = p.iter().filter(|&&i| band[on_grid(i)]).count();
+            if across < SCARP_MIN_LEN || near as f32 > SCARP_NEAR * p.len() as f32 {
+                for &i in p {
+                    gone[on_grid(i)] = true;
+                    if last {
+                        face[i] = false;
+                    }
+                }
+                boxes.push((x0, x1, y0, y1));
+                continue;
+            }
+            for &i in p.iter() {
+                kept[on_grid(i)] = true;
+            }
+            for &i in p.iter().step_by(2) {
+                let (x, y) = (i % w, i / w);
+                let (xa, xb, ya, yb) = (x.saturating_sub(1), (x + 1).min(w - 1), y.saturating_sub(1), (y + 1).min(h - 1));
+                let (gx, gy) = (step[y * w + xb] - step[y * w + xa], step[yb * w + x] - step[ya * w + x]);
+                let l = len(gx, gy);
+                if l <= 0.0 {
+                    continue;
+                }
+                for sgn in [-1.0f32, 1.0] {
+                    let mut t = 2.0;
+                    while t <= SCARP_GAP {
+                        let (px, py) = (x as f32 + 0.5 + sgn * gx / l * t, y as f32 + 0.5 + sgn * gy / l * t);
+                        if px >= 0.0 && py >= 0.0 && px < w as f32 && py < h as f32 {
+                            band[(py as usize / g) * gw + px as usize / g] = true;
+                        }
+                        t += 2.0;
+                    }
+                }
+            }
+        }
+        if boxes.is_empty() || last {
+            return boxes.len();
+        }
+        let (dg, dk) = (distance(gw, gh, |c| gone[c]), distance(gw, gh, |c| kept[c]));
+        for c in 0..cells {
+            let o = (1.0 - ease((dg[c] * k - 12.0) / 40.0)) * ease((dk[c] * k - 8.0) / 24.0);
+            soft[c] = soft[c].max(o);
+        }
+        // Laid again over each, out past the ease (the whole map once
+        // where the boxes would cover more).
+        let m = 56 + 2 * g;
+        let grown: Vec<(usize, usize, usize, usize)> = boxes.iter().map(|&(x0, x1, y0, y1)| (x0.saturating_sub(m), (x1 + m + 1).min(w), y0.saturating_sub(m), (y1 + m + 1).min(h))).collect();
+        let area: usize = grown.iter().map(|&(x0, x1, y0, y1)| (x1 - x0) * (y1 - y0)).sum();
+        let grown = if area * 2 > w * h { vec![(0, w, 0, h)] } else { grown };
+        for &(x0, x1, y0, y1) in &grown {
+            lay_step(step, ramp, dl, &hold, soft, x0, x1, y0, y1);
+        }
+        for &(x0, x1, y0, y1) in &grown {
+            lay_face(face, step, x0, x1, y0, y1);
+        }
+        boxes.len()
+    };
+    for _ in 0..4 {
+        if thin(&mut soften, &mut step, &mut face, &ramp, &dl, false) == 0 {
+            break;
+        }
+    }
 
     // Nothing cut off: ground the squad could walk to from the landing
     // before the faces, it still can. Where faces close a plateau (or the
@@ -1345,7 +1947,7 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
         for &at in &ats {
             let (x0, x1) = (((at.0 - 64.0 - k).max(0.0) as usize).min(w), ((at.0 + 64.0 + k) as usize).min(w));
             let (y0, y1) = (((at.1 - 64.0 - k).max(0.0) as usize).min(h), ((at.1 + 64.0 + k) as usize).min(h));
-            lay_step(&mut step, &ramp, &dl, &hold, x0, x1, y0, y1);
+            lay_step(&mut step, &ramp, &dl, &hold, &soften, x0, x1, y0, y1);
             lay_face(&mut face, &step, x0.saturating_sub(1), (x1 + 1).min(w), y0.saturating_sub(1), (y1 + 1).min(h));
         }
     }
@@ -1435,8 +2037,15 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
             for &at in &ats {
                 let (x0, x1) = (((at.0 - 64.0 - k).max(0.0) as usize).min(w), ((at.0 + 64.0 + k) as usize).min(w));
                 let (y0, y1) = (((at.1 - 64.0 - k).max(0.0) as usize).min(h), ((at.1 + 64.0 + k) as usize).min(h));
-                lay_step(&mut step, &ramp, &dl, &hold, x0, x1, y0, y1);
+                lay_step(&mut step, &ramp, &dl, &hold, &soften, x0, x1, y0, y1);
                 lay_face(&mut face, &step, x0.saturating_sub(1), (x1 + 1).min(w), y0.saturating_sub(1), (y1 + 1).min(h));
+            }
+        }
+        // The ramps opened above leave pieces of the faces they cut: thinned
+        // again (it only opens ground, so nothing is cut off by it).
+        for _ in 0..2 {
+            if thin(&mut soften, &mut step, &mut face, &ramp, &dl, false) == 0 {
+                break;
             }
         }
         // Still cut off after the ramps: the faces along its old way go.
@@ -1483,6 +2092,11 @@ fn scarps(p: &Planet, attempt: u32, w: usize, h: usize, land: &[u16], ground: &m
             }
         }
     }
+    // What is left that `thin` could not lay as a slope (by a level
+    // disc, whose hold stays, or by a face that stands) and the pieces the
+    // last pass above left: the faces go, the step stays, steep ground a
+    // squad climbs.
+    thin(&mut soften, &mut step, &mut face, &ramp, &dl, true);
     let mut out = vec![0u16; w * h];
     for (i, o) in out.iter_mut().enumerate() {
         let mut v = ((step[i] / HEIGHT_FULL * 65535.0 + 0.5).floor() as u16).min(SCARP_FACE - 1);
@@ -1958,6 +2572,29 @@ pub fn build(p: &Planet, attempt: u32) -> Map {
 fn unit(dx: f32, dy: f32) -> (f32, f32) {
     let l = len(dx, dy).max(1e-6);
     (dx / l, dy / l)
+}
+
+/// `v` turned by `a` radians (any angle), with the sine and cosine from
+/// their series on a quarter turn: `+ - * floor` only, the file's rule (no
+/// platform `sin` or `cos`), good to a few millionths.
+fn turn(v: (f32, f32), a: f32) -> (f32, f32) {
+    use std::f32::consts::{FRAC_PI_2, PI, TAU};
+    let mut x = a - TAU * (a / TAU + 0.5).floor();
+    let mut c_sign = 1.0;
+    if x > FRAC_PI_2 {
+        (x, c_sign) = (PI - x, -1.0);
+    } else if x < -FRAC_PI_2 {
+        (x, c_sign) = (-PI - x, -1.0);
+    }
+    let x2 = x * x;
+    let s = x * (1.0 - x2 / 6.0 * (1.0 - x2 / 20.0 * (1.0 - x2 / 42.0 * (1.0 - x2 / 72.0))));
+    let c = c_sign * (1.0 - x2 / 2.0 * (1.0 - x2 / 12.0 * (1.0 - x2 / 30.0 * (1.0 - x2 / 56.0 * (1.0 - x2 / 90.0)))));
+    (v.0 * c - v.1 * s, v.0 * s + v.1 * c)
+}
+
+/// The fourth root of `x` (0 or more), from `sqrt` alone (no `powf`).
+fn root4(x: f32) -> f32 {
+    x.max(0.0).sqrt().sqrt()
 }
 
 /// `v` turned by the angle whose tangent is `k` (a square root, no `cos`).
@@ -2693,6 +3330,16 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
             }
         }
     }
+    // Where rock may stand (see `ranges`): each shut border's band of the
+    // recipe's ridge width either side, each front's band (all but its
+    // passes and the ground round the nests and the landing), and the
+    // mesas; and the ground kept open, the open borders' and the passes'
+    // own bands, from which a formation tapers.
+    let mut form = vec![0u8; if caves { 0 } else { n }];
+    // How far each cell is from the line a shut border or a kept front
+    // runs along (`ranges`' thread), f32::MAX off them.
+    let mut core = vec![f32::MAX; if caves { 0 } else { n }];
+    let mut lift: Vec<u16> = Vec::new();
     for y in 0..h {
         for x in 0..w {
             let i = y * w + x;
@@ -2703,38 +3350,87 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
                 }
                 continue;
             }
-            let half = rc.ridge * (1.0 - rc.ridge_vary / 2.0 + rc.ridge_vary * rough.at(x, y));
-            let mut rock = false;
-            if border[i] < half {
-                let k = edge_of[region[i] as usize * ns + second[i] as usize];
-                if k != usize::MAX {
-                    let e = &edges[k];
-                    let (t, nrm) = frames[k];
-                    let in_slot = |(c, rad): ((f32, f32), f32)| {
-                        let (dx, dy) = (at.0 - c.0, at.1 - c.1);
-                        (dx * t.0 + dy * t.1).abs() < rad && (dx * nrm.0 + dy * nrm.1).abs() < widest
-                    };
-                    rock = match e.kind {
-                        Border::Open => false,
-                        Border::Ridge => true,
-                        Border::Pass | Border::Gate => e.pass.is_none_or(|p| !in_slot(p)),
-                    };
+            let (mut shut, mut open, mut slot, mut way) = (false, false, false, false);
+            let k = edge_of[region[i] as usize * ns + second[i] as usize];
+            if k != usize::MAX {
+                let e = &edges[k];
+                let (t, nrm) = frames[k];
+                let in_slot = |(c, rad): ((f32, f32), f32)| {
+                    let (dx, dy) = (at.0 - c.0, at.1 - c.1);
+                    (dx * t.0 + dy * t.1).abs() < rad && (dx * nrm.0 + dy * nrm.1).abs() < widest
+                };
+                // The way to a pass from either side, three ridges out:
+                // kept open, so no spur crosses a pass's mouth.
+                way = e.pass.is_some_and(|(c, rad)| {
+                    let (dx, dy) = (at.0 - c.0, at.1 - c.1);
+                    (dx * t.0 + dy * t.1).abs() < rad && (dx * nrm.0 + dy * nrm.1).abs() < widest + 3.0 * rc.ridge
+                });
+                match e.kind {
+                    Border::Open => open = true,
+                    Border::Ridge => shut = true,
+                    Border::Pass | Border::Gate => {
+                        if e.pass.is_none_or(|p| !in_slot(p)) {
+                            shut = true;
+                        } else {
+                            (open, slot) = (true, true);
+                        }
+                    }
                 }
             }
-            if !rock && !fronts.is_empty() {
+            let ridge = shut && border[i] < rc.ridge;
+            let (mut front, mut front_gap) = (false, false);
+            if !fronts.is_empty() {
                 let (s, u) = (along(at) + warp_x.at(x, y), across(at));
-                let wide = 0.85 + 0.3 * rough.at(x, y);
-                rock = fronts.iter().any(|f| (s - f.s).abs() < f.half * wide && !f.passes.iter().any(|&(pu, rad)| (u - pu).abs() < rad))
-                    && !nests.iter().chain([&landing]).any(|&q| dist(q, at) < 110.0)
-                    && !arena[region[i] as usize];
+                for f in &fronts {
+                    if (s - f.s).abs() < f.half * RANGE_FRONT {
+                        let kept = !f.passes.iter().any(|&(pu, rad)| (u - pu).abs() < rad)
+                            && !nests.iter().chain([&landing]).any(|&q| dist(q, at) < 110.0)
+                            && !arena[region[i] as usize];
+                        front |= kept;
+                        front_gap |= !kept;
+                        if kept {
+                            core[i] = core[i].min((s - f.s).abs());
+                        }
+                    }
+                }
             }
-            if !rock && border[i] > 30.0 && blobs.at(x, y) > rc.outcrop && !arena[region[i] as usize] {
-                rock = !sites.iter().any(|&s| dist(s, at) < 120.0);
+            let mesa = !ridge && !front && border[i] > 30.0 && blobs.at(x, y) > rc.outcrop && !arena[region[i] as usize] && !sites.iter().any(|&s| dist(s, at) < 120.0);
+            let mut f = 0u8;
+            if ridge {
+                f |= F_RIDGE;
+                core[i] = core[i].min(border[i]);
             }
-            if rock {
-                ground[i] = G_ROCK;
+            if front {
+                f |= F_FRONT;
+            }
+            if mesa {
+                f |= F_MESA;
+            }
+            // A front crossing an open border stays whole; a ridge meeting
+            // a front's pass tapers.
+            if (open && border[i] < rc.ridge * 1.3 && !front) || (front_gap && !front && !ridge) || (way && !ridge && !front) {
+                f |= F_OPEN;
+            }
+            if slot {
+                f |= F_SLOT;
+            }
+            form[i] = f;
+        }
+    }
+    if !caves {
+        // No spur reaches into the ground round a nest (its bowl and the
+        // road round it) or the landing.
+        let homes: Vec<((f32, f32), f32)> = nests.iter().map(|&q| (q, 170.0)).chain([(landing, 130.0)]).collect();
+        let rock = ranges(p, attempt, 0, w, h, rc.ridge, 1.0, &form, &core, &homes);
+        for (g, &v) in ground.iter_mut().zip(&rock) {
+            if v > 0.0 {
+                *g = G_ROCK;
             }
         }
+        // The range's own height, for `crags` (carried in `Map::crag`
+        // until `crags` replaces it with the rise): the crests run along
+        // each spine and spur, as the outline does.
+        lift = rock.iter().map(|&v| (v.max(0.0) * LIFT_UNIT).min(65000.0) as u16).collect();
     }
     // Each pass's slot clear of every ridge's rock, not only its own
     // border's, and a disc round it as wide as the widest ridge: near a
@@ -2748,11 +3444,15 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
         for (k, e) in edges.iter().enumerate() {
             let (Some((c, rad)), Border::Pass | Border::Gate | Border::Open) = (e.pass, e.kind) else { continue };
             let (t, nrm) = frames[k];
-            let m = rad.max(disc) + 6.0;
+            let m = rad.max(disc) * 1.3 + 6.0;
             for y in ((c.1 - m).max(0.0) as usize)..((c.1 + m).max(0.0) as usize).min(h) {
                 for x in ((c.0 - m).max(0.0) as usize)..((c.0 + m).max(0.0) as usize).min(w) {
                     let (dx, dy) = (x as f32 + 0.5 - c.0, y as f32 + 0.5 - c.1);
-                    if ((dx * t.0 + dy * t.1).abs() < rad && (dx * nrm.0 + dy * nrm.1).abs() < widest + 4.0) || dx * dx + dy * dy < disc * disc {
+                    // Ragged, never smaller: a range's rock cut by a true
+                    // circle or a square slot showed the cut (12-05).
+                    let j = 1.0 + 0.3 * fine.at(x, y);
+                    let (rj, dj) = (rad * j, disc * j);
+                    if ((dx * t.0 + dy * t.1).abs() < rj && (dx * nrm.0 + dy * nrm.1).abs() < widest + 4.0) || dx * dx + dy * dy < dj * dj {
                         ground[y * w + x] = 0;
                     }
                 }
@@ -3007,6 +3707,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
             }
             // Water: 0 none, 1 shallow, 2 deep.
             let mut water = 0u8;
+            let mut gorge = false;
             match rc.water {
                 Water::Dry => {}
                 Water::Pools => {
@@ -3032,6 +3733,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
                     let (sa, u) = (along(at) + warp_x.at(x, y) * 1.6, across(at));
                     for rv in &rivers {
                         let off = (sa - rv.s).abs() - rv.half * (0.9 + 0.2 * rough.at(x, y));
+                        gorge |= off < RIVER_GORGE;
                         // The bridge's deck is straight and runs 6 cells past
                         // the widest the banks reach. At first it was the
                         // river's own ragged outline (looks review,
@@ -3072,7 +3774,13 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
                     soil = 0;
                 }
             }
-            if ground[i] & G_ROCK == 0 {
+            // Water cuts its way through rock, a river out to
+            // `RIVER_GORGE` past its water: the ridges and fronts are laid
+            // first, and water stopped at their rock and went on past it, a
+            // wall of rock across a river or a lake (the owner's play, 12-05
+            // 06:42Z: "there is a rock wall over a river that doesn't make
+            // sense"). Not in the caves, whose rock is everywhere.
+            if ground[i] & G_ROCK == 0 || ((gorge || water > 0) && !caves && dn >= 100.0 && dl >= 170.0) {
                 ground[i] = match water {
                     0 => soil,
                     1 => G_WET,
@@ -3243,6 +3951,10 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
         let inner = b.inner * (1.0 + 0.6 * (rough.at(x, y) - 0.5));
         (inner, inner + b.thick * (0.3 + 1.4 * fine.at(x, y)))
     };
+    // In a bowl's door: ahead of the nest and within the door's half-width
+    // of its line, the sides ragged by a noise 9 cells across, never
+    // narrower.
+    let jag = |b: &Bowl, v: (f32, f32), x: usize, y: usize| dot(v, b.front) > 0.0 && cross(v, b.front) < b.door * 1.5 && cross(v, b.front) < b.door * (1.0 + 0.5 * nb.fbm(x as f32 + 311.0, y as f32 - 157.0, 9.0));
     for pass in 0..2 {
         for b in &bowls {
             let m = b.inner * 1.3 + b.thick * 2.0 + 60.0;
@@ -3251,16 +3963,94 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
                     let v = (x as f32 + 0.5 - b.q.0, y as f32 + 0.5 - b.q.1);
                     let rho = len(v.0, v.1);
                     let (inner, lip) = rim_at(b, x, y);
-                    let door = dot(v, b.front) > 0.0 && cross(v, b.front) < b.door;
+                    // The door's sides ragged, never narrower than the door
+                    // (cut square, a slab's straight end each side, 12-05).
+                    let door = jag(b, v, x, y);
                     let breach = dot(v, b.back) > 0.0 && cross(v, b.back) < b.breach * (0.9 + 0.2 * fine.at(x, y));
                     let i = y * w + x;
                     if pass == 0 {
-                        if rho >= inner && rho < lip && !door && !breach {
+                        // Never on water: a rim laid over a river or a lake
+                        // stood in it as a wall (12-05 06:42Z); the water
+                        // runs through the gap.
+                        if rho >= inner && rho < lip && !door && !breach && ground[i] != DEEP {
                             ground[i] = G_ROCK;
                         }
                     } else if rho < inner || ((door || breach) && rho > inner * 0.5 && rho < lip + 40.0) {
                         clear_cell(&mut ground, i);
                     }
+                }
+            }
+        }
+    }
+    // Each rim a range too (the PR's review, 12-05: a lobed ring stood on
+    // a roof, the rims were most of the rock on the open planets, still
+    // wall-shaped, and their flat tops drained in parallel grooves). Its
+    // crest runs round the ring's middle, with peaks and spurs; the spurs
+    // reach out from it and stop short of the bowl, the roads, the door and
+    // the breach. Rims are drawn over the roads (a road can't cut another
+    // nest's rim), so a rim's own cells stay rim where a road crosses them.
+    if !caves && !bowls.is_empty() {
+        let mut rim = vec![0u8; n];
+        for (pts, hw) in &lanes {
+            along_line(w, h, pts, *hw, |i, _, _| rim[i] = F_SLOT | F_CLEAR);
+        }
+        for b in &bowls {
+            let m = b.inner * 1.3 + b.thick * 2.0 + 60.0;
+            for y in ((b.q.1 - m).max(0.0) as usize)..((b.q.1 + m).max(0.0) as usize).min(h) {
+                for x in ((b.q.0 - m).max(0.0) as usize)..((b.q.0 + m).max(0.0) as usize).min(w) {
+                    let v = (x as f32 + 0.5 - b.q.0, y as f32 + 0.5 - b.q.1);
+                    let rho = len(v.0, v.1);
+                    let (inner, lip) = rim_at(b, x, y);
+                    let door = jag(b, v, x, y);
+                    let breach = dot(v, b.back) > 0.0 && cross(v, b.back) < b.breach * (0.9 + 0.2 * fine.at(x, y));
+                    let i = y * w + x;
+                    if (door || breach) && rho > inner * 0.5 && rho < b.reach + 60.0 {
+                        rim[i] = F_SLOT | F_OPEN;
+                    } else if rho < inner {
+                        rim[i] = F_SLOT;
+                    } else if rho < lip {
+                        rim[i] = F_RIDGE;
+                    }
+                }
+            }
+        }
+        // Each rim on its own window (the rim, its spurs' reach and a
+        // margin): on the whole map, three nests' rims cost the core world
+        // a second more to build.
+        for (k, b) in bowls.iter().enumerate() {
+            let m = b.inner * 1.3 + b.thick * 2.0 + 160.0;
+            let (x0, y0) = ((b.q.0 - m).max(0.0) as usize, (b.q.1 - m).max(0.0) as usize);
+            let (x1, y1) = (((b.q.0 + m).max(0.0) as usize).min(w), ((b.q.1 + m).max(0.0) as usize).min(h));
+            if x1 <= x0 + 8 || y1 <= y0 + 8 {
+                continue;
+            }
+            let (cw, ch) = (x1 - x0, y1 - y0);
+            let at = |j: usize| (y0 + j / cw) * w + x0 + j % cw;
+            let form: Vec<u8> = (0..cw * ch).map(|j| rim[at(j)]).collect();
+            let off = (x0 as f32, y0 as f32);
+            let homes: Vec<((f32, f32), f32)> = bowls.iter().map(|o| ((o.q.0 - off.0, o.q.1 - off.1), o.inner)).chain([((landing.0 - off.0, landing.1 - off.1), 130.0)]).collect();
+            let rock = ranges(p, attempt, RANGES_RIMS ^ k as u64, cw, ch, 20.0, 0.5, &form, &vec![f32::MAX; cw * ch], &homes);
+            let deep = distance(cw, ch, |j| form[j] & F_RIDGE == 0);
+            // The ring itself stays whole (its cells were the rim before),
+            // so the bowl keeps its two ways in; the range stands on it and
+            // its spurs reach out from it. (Cut to the range's own outline,
+            // the crest only, a rim was a thin ragged fence, its spurs short
+            // between the bowl and the road.) Its height is at least a roof
+            // over the ring, 0.6 of the way in, bent by a slow noise: stood
+            // on the range's alone, most of a ring was a low flat ledge, and
+            // on an even roof the gullies ran parallel, a combed ring.
+            // The ring may cross shallow water (it must stay whole to keep
+            // the bowl's door; skipping all water cost two planets their
+            // first try, 12-05), never deep; a spur stops at any water (in
+            // the 12-05 stills spurs ran out into a jungle lake).
+            for j in 0..cw * ch {
+                let i = at(j);
+                let ring = form[j] & F_RIDGE != 0 && ground[i] != DEEP;
+                let spur = rock[j] > 0.0 && ground[i] & G_WET == 0;
+                if form[j] & F_SLOT == 0 && (ring || spur) {
+                    ground[i] = G_ROCK;
+                    let roof = if form[j] & F_RIDGE != 0 { 0.6 * deep[j] * (0.6 + 0.8 * fine.at(i % w, i / w)) } else { 0.0 };
+                    lift[i] = lift[i].max((rock[j].max(roof).max(0.5) * LIFT_UNIT).min(65000.0) as u16);
                 }
             }
         }
@@ -3560,13 +4350,54 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
         }
         pillars.push((c, r.range(7.0, 15.0)));
     }
-    for &(c, rad) in &pillars {
+    // Each a small range of its own off the open planets' (`ranges`): its
+    // disc with a peak and two to six short spurs off it, kept off the
+    // lanes, the crystals, the landing and the nests. As ragged discs stood
+    // on a roof they were coins in rows from far out (the PR's review,
+    // 12-05); cut to the range's own outline, small stars.
+    let mut tor = vec![0u8; if caves || pillars.is_empty() { 0 } else { n }];
+    // Off the caves, each pillar a knot of two to four lobes, one big and
+    // the rest smaller round it: one disc each, they were round coins.
+    let lobes: Vec<((f32, f32), f32)> = if tor.is_empty() {
+        pillars.clone()
+    } else {
+        let mut v = Vec::new();
+        for &(c, rad) in &pillars {
+            v.push((c, rad));
+            for _ in 0..1 + r.below(3) {
+                let off = turn((rad * r.range(0.55, 0.95), 0.0), r.range(0.0, std::f32::consts::TAU));
+                v.push(((c.0 + off.0, c.1 + off.1), rad * r.range(0.4, 0.7)));
+            }
+        }
+        v
+    };
+    for &(c, rad) in &lobes {
         let m = rad * 1.3;
         for y in ((c.1 - m).max(0.0) as usize)..((c.1 + m) as usize).min(h) {
             for x in ((c.0 - m).max(0.0) as usize)..((c.0 + m) as usize).min(w) {
                 if dist((x as f32 + 0.5, y as f32 + 0.5), c) < rad * (0.75 + 0.5 * fine.at(x, y)) {
-                    ground[y * w + x] = G_ROCK;
+                    if tor.is_empty() {
+                        ground[y * w + x] = G_ROCK;
+                    } else {
+                        tor[y * w + x] = F_MESA;
+                    }
                 }
+            }
+        }
+    }
+    if !tor.is_empty() {
+        for (pts, hw) in &lanes {
+            along_line(w, h, pts, *hw, |i, _, _| tor[i] = F_SLOT | F_CLEAR);
+        }
+        let homes: Vec<((f32, f32), f32)> = items.crystals.iter().map(|k| ((k.x, k.y), k.r + 16.0)).chain(nests.iter().map(|&q| (q, 110.0))).chain([(landing, 140.0)]).collect();
+        let rock = ranges(p, attempt, RANGES_PILLARS, w, h, 11.0, 0.35, &tor, &vec![f32::MAX; n], &homes);
+        let deep = distance(w, h, |i| tor[i] & F_MESA == 0);
+        for i in 0..n {
+            let disc = tor[i] & F_MESA != 0;
+            if (disc || rock[i] > 0.0) && tor[i] & F_SLOT == 0 && ground[i] & G_WET == 0 {
+                ground[i] = G_ROCK;
+                let roof = if disc { 0.6 * deep[i] * (0.6 + 0.8 * fine.at(i % w, i / w)) } else { 0.0 };
+                lift[i] = (rock[i].max(roof).max(0.5) * LIFT_UNIT).min(65000.0) as u16;
             }
         }
     }
@@ -3776,7 +4607,7 @@ fn build_with(p: &Planet, attempt: u32, recipe: Option<Recipe>) -> Map {
     let scarp = scarps(p, attempt, w, h, &land, &mut ground, &keep_off, &level, &items);
     let canopy = Field::new(w, h, |x, y| noise(7).fbm(x + 4111.0, y - 2377.0, 140.0));
     let plants = sow(&Sow::of(p.biome, &rc), w, h, &ground, &items, landing, &canopy, &fine);
-    Map { w, h, ground, plants, height: Vec::new(), crag: Vec::new(), scarp, items }
+    Map { w, h, ground, plants, height: Vec::new(), crag: lift, scarp, items }
 }
 
 /// Fords where deep water cuts the squad off. For each crystal or nest the
@@ -4617,7 +5448,7 @@ mod tests {
     // Then every planet for the trees contest's stack (12-05): woods grown
     // by succession on the land (team B's `ecology::grow`) and team A's
     // understory round them; the ground, height and rock unmoved.
-    const PINNED: [u64; 8] = [0x45d5be2c44f4ad13, 0x857216506284d3bd, 0x9a1ae4c8751e4609, 0xb73bafdc3e86b48e, 0x73ba06bd33aeb1d6, 0xf36773bd96f1b647, 0xa81df30d2d229752, 0xd751eb3115fe5412];
+    const PINNED: [u64; 8] = [0x858947a180d78c0, 0x5ed4a2d8594ba3c5, 0x16e451323a7a24a1, 0x83d8ae932ef67088, 0x57b8d268651ea165, 0x33fddf17dfcf81a9, 0x3efc8c1b9f85ea05, 0x90b3f260586703b4];
 
     /// **Every planet stands trees, one a site, on dry open ground** (the
     /// trees thread, 2026-12-04): planets 1-8, seeds 1-3, each has trees,
@@ -4668,13 +5499,14 @@ mod tests {
     /// squad's and the slime's rules on height read it, so it must be the
     /// same on Linux and on the owner's Windows PC. Set 2026-12-04 (the
     /// planet review's relief); re-pinned the same day for the scarps'
-    /// steps (all but the fen and the caves).
+    /// steps (all but the fen and the caves), and 12-05 for the ranges'
+    /// outlines (the relief reads where rock stands).
     #[test]
     fn relief_is_pinned() {
         let got: Vec<u64> = (1..=8).map(|d| print_height(&level(1, d))).collect();
         assert_eq!(got, PINNED_HEIGHT, "{got:#x?}");
     }
-    const PINNED_HEIGHT: [u64; 8] = [0x1cbaa0677257b23d, 0x2af93da0e4284974, 0x78b434dc57c0662, 0x4467da39bbecd768, 0xa9b6dd37e06f40e6, 0xd656fc48e8546a7e, 0x91af74b624f45824, 0x3c7b6a8d144a7bc0];
+    const PINNED_HEIGHT: [u64; 8] = [0xec2f7df7bb8cca62, 0x5ab111917e33d0f1, 0x88479dea37d7caad, 0x586c88d0fa53c30e, 0x610ae9a222a1a49d, 0xad57087c3c087744, 0x93d8e90aeb996fec, 0x5d0efd6cc3cbfd1d];
 
     fn print_crag(m: &Map) -> u64 {
         let mut h = 0xcbf2_9ce4_8422_2325u64;
@@ -4692,8 +5524,12 @@ mod tests {
     /// plateaus behind sheer faces, each face is rock with the land a step
     /// higher behind it than before it, and the planet still passes every
     /// check (every crystal and nest reached, the nests' ways in kept).
+    /// Since the owner's 12-05 06:19Z note ("too many, spots with tiny
+    /// cliff faces, or cliff faces too close together"), a planet may have
+    /// none, and every face stands `SCARP_MIN_LEN` across or more.
     #[test]
     fn plateaus_stand_behind_sheer_faces_and_cut_nothing_off() {
+        let mut with = 0;
         for d in 1..=8 {
             let p = planet(1, d);
             let m = level(1, d);
@@ -4706,7 +5542,33 @@ mod tests {
             assert_eq!(m.scarp.len(), m.w * m.h, "planet {d}");
             let face = |i: usize| m.scarp[i] & SCARP_FACE != 0;
             let faces: Vec<usize> = (0..m.scarp.len()).filter(|&i| face(i)).collect();
-            assert!(!faces.is_empty(), "planet {d}: no faces");
+            if faces.is_empty() {
+                continue;
+            }
+            with += 1;
+            // Each face (its cells touching, corners too) long.
+            let mut seen = vec![false; m.w * m.h];
+            for &s0 in &faces {
+                if seen[s0] {
+                    continue;
+                }
+                seen[s0] = true;
+                let (mut stack, mut b) = (vec![s0], (m.w, 0, m.h, 0));
+                while let Some(c) = stack.pop() {
+                    let (x, y) = (c % m.w, c / m.w);
+                    b = (b.0.min(x), b.1.max(x), b.2.min(y), b.3.max(y));
+                    for ny in y.saturating_sub(1)..(y + 2).min(m.h) {
+                        for nx in x.saturating_sub(1)..(x + 2).min(m.w) {
+                            if face(ny * m.w + nx) && !seen[ny * m.w + nx] {
+                                seen[ny * m.w + nx] = true;
+                                stack.push(ny * m.w + nx);
+                            }
+                        }
+                    }
+                }
+                let across = len((b.1 - b.0) as f32, (b.3 - b.2) as f32);
+                assert!(across >= SCARP_MIN_LEN, "planet {d}: a face {across} across at {:?}", (b.0, b.2));
+            }
             assert!(faces.iter().all(|&i| m.ground[i] & G_ROCK != 0), "planet {d}: a face that isn't rock");
             // Across each face, the land either side of it (8 cells out
             // along the row and the column) differs by most of a step.
@@ -4724,6 +5586,7 @@ mod tests {
             assert!(tall * 10 > faces.len() * 7, "planet {d}: {tall} of {} face cells stand at a step", faces.len());
             assert!(check(&p, &m).is_empty(), "planet {d}: {:?}", check(&p, &m));
         }
+        assert!(with >= 4, "faces on {with} planets");
     }
 
     /// Which attempt each of the 32 planets passes `check` on, and its share
@@ -4751,14 +5614,16 @@ mod tests {
 
     /// The crags pinned as the relief is (set 2026-12-04, the owner's
     /// 16:03Z ask for real rock formations; re-pinned the same day for the
-    /// escarpments, whose faces carry a mark of their own in the crags).
+    /// escarpments, whose faces carry a mark of their own in the crags; and
+    /// again for each biome's shape, `Shape`; 12-05 for the ranges, the
+    /// rims and pillars as ranges and the review's fixes).
     #[test]
     fn crags_are_pinned() {
         let got: Vec<u64> = (1..=8).map(|d| print_crag(&level(1, d))).collect();
         assert_eq!(got, PINNED_CRAG, "{got:#x?}");
     }
 
-    const PINNED_CRAG: [u64; 8] = [0x88b3f82fc6322e45, 0x40931fb29c5ff624, 0x97fc4ab2ddbed0e9, 0x985d3c8348f0ac88, 0x5cbe38e5554380f3, 0x1b9af23fd5be1aa9, 0x61ccdb5250aab4b, 0xe457ec9dd70b25b0];
+    const PINNED_CRAG: [u64; 8] = [0x75e5b4ef44566a34, 0x936f291a6d3a8dd, 0x66747d16cfdb9f18, 0x323278ea4a34a82, 0x64839b40ed6cdad5, 0x4ac405215f27eac1, 0xfaf61afff058edd4, 0x7df6b0d3434e0027];
 
     /// What the crags are for (2026-12-04 16:03Z, "mostly uniform height
     /// and sharp faces on all sides"): on every planet rock has a rise
@@ -4873,7 +5738,7 @@ mod tests {
     // `scarps`), and again for escarpments in the land's own height (the
     // same day).
     // All re-pinned for the trees contest's stack (12-05).
-    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0x33c60937d262c155), (2, 7, 0xb0fcc15ff485b662), (3, 3, 0xa7d2d646a09df9e9), (4, 2, 0xd91f5da827ae76d9), (7, 2, 0x9063d8e353e12551), (8, 3, 0x967da60c86f6ce61)];
+    const MORE_PINNED: [(u32, u64, u64); 6] = [(1, 17, 0xd0ef6131dc36bfe2), (2, 7, 0xbb2ab0bcf014be38), (3, 3, 0x679e45aa8eb8825f), (4, 2, 0x2160e3bd75abd78c), (7, 2, 0x3258b82bb68c0f0c), (8, 3, 0xfd978822ea0f5c55)];
 
     /// Each biome opens its own way (`Opening`): three small crystals close
     /// by in the jungle, a rich one a climb away in the highlands, a rich
