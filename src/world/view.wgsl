@@ -643,7 +643,7 @@ fn crowns(x: f32, y: f32, fm: Form, dk: f32, seed: f32) -> Crown {
     // lobed dome, all alike: a stamped carpet of green stars.
     if (fm.shape == 0u && fm.relief >= 0.5 && o.a > 0.0 && top >= 0.0) {
         let lsz = 0.3 * topr;
-        let zf = smoothstep(2.5, 6.0, lsz * s * P.zoom);
+        let zf = smoothstep(4.0, 8.0, lsz * s * P.zoom);
         if (zf > 0.0) {
             let lc = leaf_cells(q / lsz, seed * 1.3 + o.tone * 17.0);
             let rc = 0.5 + 0.4 * lc.w;
@@ -711,6 +711,9 @@ var<private> tree_ground: bool = true;
 // goo with no shadow, a sticker): only the leaf clumps' shadow, without
 // the land's slope or the dark at the foot, to keep the cost down.
 var<private> tree_slime: bool = false;
+// How far inside its edge the crown being laid lies, in its leaf
+// clusters (team C, crown shyness below).
+var<private> tree_rim: f32 = 9.0;
 fn tree_site() -> u32 { if (P.plant_at < 64u) { return 0u; } return news[P.plant_at - 64u + 32u]; }
 // The trunk's colour, a burnt tree's char and a living crown's colours
 // (shade, lit) by form.
@@ -1069,7 +1072,7 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                         let dir = fr.zw;
                         let side = sign(dot(p - c, vec2<f32>(-dir.y, dir.x)));
                         let zz = hc + 0.3 * r * (1.0 - t * t) + 0.02 * r * f32(k % 3u);
-                        let nn = normalize(vec3<f32>(dir * (0.2 + 1.1 * t) + vec2<f32>(-dir.y, dir.x) * side * 0.55, 1.0));
+                        let nn = normalize(vec3<f32>(dir * (0.2 + 1.1 * t) + vec2<f32>(-dir.y, dir.x) * side * 0.95, 1.0));
                         ba = max(ba, ka);
                         if (zz > zmax) { z2 = zmax; zmax = zz; wsum = ka; nsum = nn * ka; topk = k; topu = t; } else { z2 = max(z2, zz); }
                     }
@@ -1165,7 +1168,9 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     // pixels across. A cap smooth.
                     // Each tree its own leaf size (team A's review: one size
                     // evenly packed read as bubble wrap).
-                    let lsz = select(0.07 * r + 0.35, 0.045 * r + 0.25, form == 1u || form == 11u) * (0.8 + 0.45 * hash2(vec2<f32>(v * 19.0, 4.0)));
+                    // Capped at 1.1 cells (team B's review: a giant's clusters, 1.75
+                    // cells, read as hammered metal).
+                    let lsz = min(select(0.07 * r + 0.35, 0.045 * r + 0.25, form == 1u || form == 11u), 1.1) * (0.8 + 0.45 * hash2(vec2<f32>(v * 19.0, 4.0)));
                     // Shown from some 5 pixels a cluster (from 3 they
                     // speckled on the lit side at zoom 6).
                     let zfade = smoothstep(5.0, 10.0, P.zoom * lsz) * select(1.0, 0.15, form == 6u || form == 12u) * select(1.0, 0.0, form == 9u);
@@ -1182,16 +1187,23 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                         let rb = 0.6 + 0.35 * lb.w;
                         let ub = min(length(lb.xy) / rb, 1.0);
                         let hb = sqrt(1.0 - ub * ub);
-                        nrm = normalize(nrm + vec3<f32>(lb.xy / rb, 0.0) * 0.6 * bfade);
+                        nrm = normalize(nrm + vec3<f32>(lb.xy / rb, 0.0) * 0.6 * bfade * smoothstep(1.0, 0.6, ub));
                         seam = (1.0 - smoothstep(0.0, 0.5, hb)) * 0.7 * bfade;
                         ltone = lb.w;
                     }
+                    tree_rim = select(inside / max(lsz, 1e-3), 9.0, form == 9u);
                     if (zfade > 0.0) {
                         let lc = leaf_cells(p / lsz, v * 37.0 + f32(form));
                         let rc = 0.5 + 0.4 * lc.w;
                         let u1 = min(length(lc.xy) / rc, 1.0);
                         let h1 = sqrt(1.0 - u1 * u1);
-                        nrm = normalize(nrm + vec3<f32>(lc.xy / rc, 0.0) * 0.55 * zfade);
+                        // Its slope eased to nothing at its rim (team B: the
+                        // cells' slope jumping at each seam read as facets),
+                        // with a fine grain of leaves on it.
+                        let soft1 = smoothstep(1.0, 0.55, u1);
+                        let gq = p / (0.3 * lsz) + v * 41.0;
+                        let fg = vec2<f32>(vnoise(gq + vec2<f32>(0.3, 0.0)) - vnoise(gq - vec2<f32>(0.3, 0.0)), vnoise(gq + vec2<f32>(0.0, 0.3)) - vnoise(gq - vec2<f32>(0.0, 0.3)));
+                        nrm = normalize(nrm + vec3<f32>(lc.xy / rc * 0.6 * soft1 - fg * 0.85, 0.0) * zfade);
                         seam = max(seam, (1.0 - smoothstep(0.0, 0.45, h1)) * 0.45 * zfade);
                         ltone = mix(ltone, lc.w, 0.4);
                         // The crown's edge in whole clusters: past the
@@ -1249,12 +1261,12 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     // so the shade is blue-green, never a darker copy of
                     // the lit green, and the sunlit leaves a touch yellow.
                     let shade = cols[0] * vec3<f32>(0.86, 1.0, 1.16);
-                    let litc = cols[1] * vec3<f32>(1.03, 1.02, 0.93) * 1.04;
+                    let litc = cols[1] * vec3<f32>(1.0, 1.01, 0.97) * 1.04;
                     col = mix(shade, litc, k) * (0.5 + 0.5 * sky) * tone * ctone * (0.92 + 0.16 * ltone) * (1.0 - 0.3 * crev) * (1.0 - 0.45 * seam);
                     // 5. Light through the leaves: the thin rims of the
                     // clusters on the side away from the sun glow a
                     // little yellow-green where the sun reaches them.
-                    let back = max(dot(normalize(nrm.xy + vec2<f32>(1e-4)), away), 0.0) * (1.0 - nrm.z) * sun;
+                    let back = max(dot(normalize(nrm.xy + vec2<f32>(1e-4)), away), 0.0) * (1.0 - nrm.z) * sun * select(1.0, 0.0, form == 9u);
                     col += cols[1] * vec3<f32>(0.2, 0.24, 0.1) * back * (1.0 - seam) * select(select(1.0, 0.2, form == 1u || form == 11u), 0.0, form == 6u || form == 12u);
                     // The green, from yellowish to bluish: mostly the
                     // grove's (a slow noise of the place: a wood's trees of
@@ -1291,6 +1303,11 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     if (form == 9u) {
                         // A palm's midribs, paler, and its middle darker.
                         col *= 0.75 + 0.25 * smoothstep(0.0, 0.25, topu);
+                        // Team B's review: palms read pasted on, flat and
+                        // bright. Leaflets in stripes across each frond, and
+                        // the frond's shade side darker.
+                        let fr = tree_frond(p, c, r * (0.7 + 0.3 * leaf), topk, u32(tree_layout(form).x), v);
+                        col *= 0.78 + 0.22 * abs(sin(fr.y * 44.0 + v * 9.0));
                     }
                     if (leaf < 1.0) {
                         // Scorched, then embers.
@@ -1332,6 +1349,11 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     if (!hit || a <= 0.0) { return; }
     // The higher surface is seen: a crown on the hill over one below it.
     let key = z + lt;
+    // Crown shyness (team B's review): where a crown's rim lies over
+    // another's, a dark gap between them, as a closed wood shows from the
+    // air (the two melted into one green sheet).
+    if ((*o).cover > 0.2 && key > (*o).key) { col *= 1.0 - 0.5 * (1.0 - smoothstep(0.2, 1.5, tree_rim)); }
+    tree_rim = 9.0;
     if (key > (*o).key) {
         (*o).rgb = col * a + (*o).rgb * (1.0 - a);
         (*o).glow = glow * a + (*o).glow * (1.0 - a);
@@ -1495,7 +1517,7 @@ fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk: f3
         // yellow-green to blue-green and lighter to darker; one alike all
         // over read as a printed pattern.
         if (fm.shape == 0u && fm.relief >= 0.5) {
-            let pnz = vnoise(cr.at * 0.09 + f32(k) * 13.0);
+            let pnz = vnoise(cr.at * 0.035 + f32(k) * 13.0);
             let hue = clamp(0.55 * cr.tone + 0.45 * pnz, 0.0, 1.0);
             tint = mix(vec3<f32>(1.2, 1.1, 0.74), vec3<f32>(0.84, 0.98, 1.12), hue) * (0.86 + 0.34 * fract(cr.tone * 7.13));
         }
