@@ -516,8 +516,9 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   and four origins fell at 567-592 s, just after `clock=480`'s storm.
   So `research/drills/storm1-arms.txt` (clock 300/360, army 40/60,
   storm 0.8) plays next on steps 5-6, after macro2 (macro1's sets there).
-- **Storm first** (12-04, `Plan::stormfirst`, `stormarmy`; off in the
-  run plan: on for an hour after storm2, off after storm3, below). macro2 (6aa53217, macro1's 26 sets on
+- **Storm first** (12-04, `Plan::stormfirst`, `stormarmy`; an off dial,
+  in `Reports/dead-ends.md`: on for an hour after storm2, off after
+  storm3, storm4 confirmed, below). macro2 (6aa53217, macro1's 26 sets on
   steps 5-6, 432 games): no dial level 2 se past the plan; all 73 wins on
   four Safe cells, and on Fair and Hard the origin stood at its most in
   every game. Why: the storm's triggers (`storm`, `army`, `clock`) only
@@ -549,6 +550,52 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   since #1142) or something reads the plan before the storm; storm4's
   `same` arm (`stormarmy=40`, the default) tells them apart. Until then a
   paired count on the 1070 is closer to two samples than to one pair.
+  storm4 (e881216e, curve-e881216e-storm4.txt, same cells, 900 s): main
+  won 14, `same` 13, f 14, f300 14. `same` (a dial at its default)
+  differed from main in 26 of 32 games, 6 changing the result, most
+  first parting at 60-210 s, some by 3 slime cells of 79,000. So a
+  32-cell curve on the 1070 moves by 1-3 wins on chance alone; f and f300
+  lived shorter than main in 18 and 15 cells (longer in 5 and 3, p 0.01)
+  against `same`'s 11/7, so storm-first went to dead-ends. Engine's
+  LARDER_HASH probe (main three times, `same` once, 5:1 Hard; curve-out
+  reports/2026-12-04/repeat-storm4/): main does not repeat itself (parts
+  at ticks 1621 and 1846, walker buffers first, a lump moving), so it is
+  a race on the 1070, back since fd9d0ffa; Engine is bisecting it. Main's stuck games: Hard
+  0 of 10 (half wiped by 230 s with no pump, half open at 900 s with
+  46-102 soldiers and the origin never touched), Fair 6 of 12; films of
+  6:3 Hard, 6:3 Fair and 5:6 Hard asked of Engine (obs/films-storm4/).
+- **Raid dodge** (12-04, `Plan::dodge`, an off dial, in
+  `Reports/dead-ends.md` after raid1, below). The films of storm4's stuck games (obs/films-storm4/,
+  f6ef6f1f): step 6 Fair seed 3, a raid of 28,439 walkers (60% of the
+  slime) set out at 160 s for the squad of 29 with no building standing
+  (`RaidAim::Soldiers`), marched 344 then 256 cells off at ~9 cells a
+  second, and left 7 soldiers by 220 s; `brace` (off) sees a march only
+  within 4 ranges. `dodge=K`: a march of 1,000+ whose way (body to its
+  fixed `to`) passes within 2 ranges of the squad, body within K ranges,
+  sends the squad 3 ranges sideways off the way (`strat::dodge_to`), where
+  it stands and shoots, whatever the march's aim (one for a pump that
+  walks through the squad counts too). The league line
+  carries `dodged=` and branch lines carry `raids=` (aimed at soldiers,
+  sent in the branch or 30 s before) and `dodged=`. The raid drill:
+  `ALTS="-;dodge=7;dodge=4;brace=1000;force=fallback" REPS=2
+  research/drills/rewind.sh BIN OUT 60 5:1:fair ... 6:6:hard`; read
+  soldiers_lost, killed and d_mould on branches with `raids` > 0.
+  On Hard the films show the other loss: a squad of 4-15 buying soldiers
+  at 400 never reaches the 900 for a pump and dies by 2:00.
+  raid1 (Engine, 86442042, curve-out obs/86442042-raid1/, 23 full-clock
+  games with `rewind=60`, 13 disaster saves, 60 s, REPS 2): 3 saves had
+  a raid at the soldiers; soldiers lost summed, `-` 96, dodge=7 114
+  (worse at 4 saves, better at none), dodge=4 96, brace=1000 100,
+  force=fallback 128 (better at 3: 5:4 Hard 152 s 0 against 22, 5:6 Fair
+  362 s 1 against 8; worse at 6, 6:2 Hard 1247 s 72 against 31). Most
+  alts matched `-` to the soldier in 60 s. **The league games with the
+  whole clock** (no cap): Fair won 9 of 12 (in 471-2037 s), lost 5:6
+  (squad, 1151 s), 6:2 (squad, 67 s) and 6:3 (held, 2520 s); Hard won 2
+  of 11 (5:5 and 6:2, by holding, 3780 and 4860 s), 6 wiped by 230 s.
+  So the 600-900 s capped curves count about half the Fair wins. 6:2
+  Fair loses the same way every run: 13 soldiers at hp 0.95 at 60 s all
+  bitten by 67 s (`bitten_end=13`); film asked of Engine
+  (obs/films-62fair/).
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
@@ -615,6 +662,14 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## Tools, where to look
 
+- Repeat probes for the GTX 1070 (lavapipe always repeats): `LARDER_HASH=1`
+  prints a hash of each main buffer every frame (`HASH tick N ...`);
+  `LARDER_HASH_PASSES=FROM:TO` (12-04) runs the frames with ticks in
+  FROM..TO a pass at a time and prints `PASS tick N q I name ...` after
+  each, so two runs name the pass they part in. Same game as without it
+  (checked on lavapipe, 5:1:20:hard). 12-04: the drift is back (curve-out
+  2ef9a7181, ticks 1500-1850 on 5:1:hard while a lump is live, walker
+  buffers first); it was already there at fd9d0ffa0 (9f0cf449).
 - The bot's dials: `strat.rs` `Plan` (each dial's doc says its measurements);
   `STRAT_DBG=1` prints the hunt's choice every 10 s.
 - League jobs: `league=DEPTH:SEED[:SECS[:PIP]]`, `league=run:...` above;

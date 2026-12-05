@@ -1959,20 +1959,9 @@ pub(super) fn step_notes(g: &Game<GpuWorld>, blooks: &mut Vec<BuildingLook>, loo
                 l.bite = (from.1 - s.y).atan2(from.0 - s.x);
             }
         }
-        // Healing (`Look::mend`): the health gained this step, as a rate,
-        // and a mote for each `MOTE_HP` of it.
+        // Healing (`Look::mend`): the health gained this step, as a rate.
         if s.alive && s.hp > l.hp + 1e-3 {
-            let gained = s.hp - l.hp;
-            l.mend = l.mend.max(gained / step);
-            l.mote_hp += gained;
-            while l.mote_hp >= MOTE_HP {
-                l.mote_hp -= MOTE_HP;
-                if let Some(j) = l.motes.iter().position(|&m| m >= MOTE_LIFE) {
-                    l.motes[j] = 0.0;
-                    l.mote_seed = l.mote_seed.wrapping_add(1);
-                    l.mote_ids[j] = l.mote_seed;
-                }
-            }
+            l.mend = l.mend.max((s.hp - l.hp) / step);
         }
         (l.hp, l.carry) = (s.hp, s.carry);
     }

@@ -1068,6 +1068,17 @@ impl World for GpuWorld {
             self.e.queue.submit([enc.finish()]);
         }
         self.e.write_params(&self.s, Hand::default(), n);
+        // `LARDER_HASH_PASSES=FROM:TO` (2026-12-04): the frames whose
+        // ticks fall in FROM..TO run a pass at a time, the buffers hashed
+        // after each (`hash_line`), so two runs of one game name the pass
+        // they part in, not only the tick (`LARDER_HASH`).
+        if n > 0 && probe_window().is_some_and(|(a, b)| t1 > a && t0 < b) {
+            self.e.record_probed(&self.shared, n, self.s.curve == Curve::Soft, |e, q, name| println!("PASS tick {t0} q {q} {name} {}", hash_line(e)));
+            let mut enc = self.e.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("larder world readout") });
+            self.record_readout(&mut enc);
+            self.submit(enc);
+            return None;
+        }
         if n > 0 && self.profile.is_some() {
             let t = self.e.record_timed(&self.shared, n, self.s.curve == Curve::Soft);
             self.profile.as_mut().unwrap().push(t);
@@ -1943,17 +1954,31 @@ impl GpuWorld {
         if !*ON.get_or_init(|| std::env::var("LARDER_HASH").is_ok()) {
             return;
         }
-        let e = &self.e;
-        let fnv = |b: &[u8]| b.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &x| (h ^ x as u64).wrapping_mul(0x100_0000_01b3));
-        let bufs: [(&str, &wgpu::Buffer); 11] = [("walkers", &e.walkers), ("spec", &e.spec), ("occ", &e.occ), ("energy", &e.energy), ("news", &e.news), ("trail0", &e.trail[0]), ("trail1", &e.trail[1]), ("scent0", &e.scent[0]), ("scent1", &e.scent[1]), ("crater", &e.crater), ("pile", &e.pile)];
-        let mut line = format!("HASH tick {} done {}", self.ticks(), e.done);
-        for (n, b) in bufs {
-            line += &format!(" {n} {:016x}", fnv(&crate::gpu::read_back(&e.device, &e.queue, b)));
-        }
         let l = self.lumps();
-        line += &format!(" lumps {l:?}");
-        println!("{line}");
+        println!("HASH tick {} done {} {} lumps {l:?}", self.ticks(), self.e.done, hash_line(&self.e));
     }
+}
+
+/// An FNV hash of each of the engine's main buffers, named, for the
+/// repeat probes (`LARDER_HASH`, `LARDER_HASH_PASSES`).
+fn hash_line(e: &crate::gpu::Engine) -> String {
+    let fnv = |b: &[u8]| b.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, &x| (h ^ x as u64).wrapping_mul(0x100_0000_01b3));
+    let bufs: [(&str, &wgpu::Buffer); 13] = [("walkers", &e.walkers), ("spec", &e.spec), ("occ", &e.occ), ("energy", &e.energy), ("news", &e.news), ("body", &e.body), ("piles", &e.piles), ("trail0", &e.trail[0]), ("trail1", &e.trail[1]), ("scent0", &e.scent[0]), ("scent1", &e.scent[1]), ("crater", &e.crater), ("pile", &e.pile)];
+    let mut line = String::new();
+    for (n, b) in bufs {
+        line += &format!(" {n} {:016x}", fnv(&crate::gpu::read_back(&e.device, &e.queue, b)));
+    }
+    line.trim_start().to_string()
+}
+
+/// `LARDER_HASH_PASSES=FROM:TO`, ticks: where the pass-by-pass probe runs.
+fn probe_window() -> Option<(u64, u64)> {
+    static W: std::sync::OnceLock<Option<(u64, u64)>> = std::sync::OnceLock::new();
+    *W.get_or_init(|| {
+        let v = std::env::var("LARDER_HASH_PASSES").ok()?;
+        let (a, b) = v.split_once(':')?;
+        Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
+    })
 }
 
 #[cfg(test)]
@@ -5953,8 +5978,8 @@ mod tests {
     }
 
     /// **Thick slime eats a tree** (the owner's card 12-04 21:25Z, option
-    /// C): on the flats, a tree on the slime's start dies to a bare snag
-    /// (`treeburn`, form `SNAG`, and bare for the canopy) within 30 s with
+    /// C): on the flats, a tree on the slime's start dies to a stump
+    /// (`treeburn`, form `STUMP` since 12-05, and bare for the canopy) within 30 s with
     /// no fire anywhere; a tree far off across the map stands leafy.
     #[test]
     fn thick_slime_eats_a_tree_and_a_far_tree_stands() {
@@ -5986,7 +6011,7 @@ mod tests {
         };
         let (a, b) = (word_at(&on), word_at(&far));
         eprintln!("after 30 s: the tree on the slime {a:#010x}, the far one {b:#010x}");
-        assert_eq!((a >> 24) & 15, tree_form::SNAG as u32, "the slime ate the tree on its start");
+        assert_eq!((a >> 24) & 15, tree_form::STUMP as u32, "the slime ate the tree on its start, to a stump");
         assert_eq!(a & 0xFF, b & 0xFF, "its trunk stands");
         assert_eq!((b >> 24) & 15, tree_form::BROADLEAF as u32, "the far tree stands leafy");
         assert_eq!((a >> 16) & 0xFF, 0, "no fire");

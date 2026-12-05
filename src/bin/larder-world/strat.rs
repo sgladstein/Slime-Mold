@@ -312,6 +312,19 @@ pub(super) struct Plan {
     /// a rerun of the same game lost 34 (lavapipe games vary run to run),
     /// so one pair says nothing.
     pub brace: u32,
+    /// **Dodge a raid** (12-04, the bot thread; a film of step 6 Fair: a
+    /// raid of 60% of the slime, 28,439 walkers, set out for the squad from
+    /// 7 ranges off and took 22 of its 29 soldiers in 30 s; `brace` sees a
+    /// march only within 4 ranges, and a march walks about 9 cells a
+    /// second, faster than the squad). A march of at least `DODGE_MEMBERS`
+    /// whose way to its target (`March::to`, fixed when it set out) passes
+    /// within 2 ranges of the squad, and whose body is within this many
+    /// ranges, sends the squad sideways off that way: to 3 ranges from it on
+    /// the side the squad is on (the other if that is not open ground or
+    /// holds over twice the slime), where it stands and shoots. A march
+    /// that meets the squad on its way pours onto it; one that reaches an
+    /// empty target melts into the slime there. 0: off.
+    pub dodge: f32,
     /// **Storm the origin** (11-24, Direction and Enemy: the planet 7
     /// stalls). The origin's siege waited until every crystal but the home
     /// was dry or barren, and planet 7 has 30 crystals the squad cannot
@@ -607,6 +620,7 @@ impl Default for Plan {
             broke: 20.0,
             siege: 3.0,
             brace: 0,
+            dodge: 0.0,
             storm: 0.5,
             army: 0,
             clock: 480.0,
@@ -663,7 +677,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 80] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy"];
+    pub const DIALS: [&'static str; 81] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -763,6 +777,7 @@ impl Plan {
             "broke" => self.broke = num(v)?.max(0.0),
             "siege" => self.siege = num(v)?.max(0.0),
             "brace" => self.brace = whole(v)?,
+            "dodge" => self.dodge = num(v)?.max(0.0),
             "storm" => self.storm = num(v)?.max(0.0),
             "army" => self.army = whole(v)? as usize,
             "clock" => self.clock = num(v)?.max(0.0),
@@ -871,6 +886,9 @@ struct Memory {
     pub cooled: u32,
     /// Turns the squad spent braced for a raid (`Plan::brace`).
     pub braced: u32,
+    /// Turns the squad spent dodging a raid (`Plan::dodge`).
+    #[serde(default)]
+    pub dodged: u32,
     /// The harvest at its last rise, and when (`Plan::broke`).
     harvest_at: (f32, f32),
     /// The siege's closing in (`hunt`): the origin's fewest members, when
@@ -1000,6 +1018,11 @@ pub(super) fn building_rows() -> Option<(String, Vec<String>)> {
         let rows = MEM.with_borrow_mut(|m| std::mem::take(&mut m.mind.built));
         (think::bld_header(), rows.into_iter().map(|(r, s, w, t)| format!("{r},{s},{w},{t}")).collect())
     })
+}
+
+/// Turns the squad spent dodging a raid (`Plan::dodge`).
+pub(super) fn dodged() -> u32 {
+    MEM.with_borrow(|m| m.dodged)
 }
 
 /// Turns the squad stepped back from fire (`Plan::fire`).
@@ -2035,6 +2058,17 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
             eprintln!("RAID t {t:.0} last sent tick {} held {} share {:.2} to {:.0} aim {:?}", r.tick, r.held, r.share, dist(r.to, m), r.aim);
         }
     }
+    if p.dodge > 0.0 {
+        if let Some(to) = dodge_to(g, &sense, p.dodge, m, range) {
+            let o = if dist(to, m) > 0.5 * range { Order::Move(to.0, to.1) } else { Order::Fight(m.0, m.1) };
+            let same = members.iter().all(|&k| std::mem::discriminant(&g.soldiers[k].order) == std::mem::discriminant(&o));
+            if !same || matches!(o, Order::Move(..)) && fresh_order(g, o) {
+                g.apply(Cmd::SquadOrder(q as u8, o));
+            }
+            MEM.with_borrow_mut(|mm| mm.dodged += 1);
+            return fin(g, 3);
+        }
+    }
     if p.brace > 0 {
         let threat = g
             .raids
@@ -2441,6 +2475,48 @@ const STORM_ARMY: usize = 40;
 /// Whether the siege storms the origin now: the slime down to `storm` of
 /// `start` (its size when the bot landed), the squad at `army`, or the
 /// clock past `clock`, the first and last with `stormarmy` soldiers.
+/// A march smaller than this is shot, not dodged (`Plan::dodge`).
+const DODGE_MEMBERS: u32 = 1000;
+
+/// Where the squad at `m` steps to dodge the nearest march coming its way
+/// (`Plan::dodge`, `k` ranges), or None when no march is: 3 ranges off the
+/// march's way from its body to its target, on the squad's side unless
+/// that is not open ground or holds over twice the other side's slime.
+fn dodge_to(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: f32) -> Option<(f32, f32)> {
+    let r = g
+        .raids
+        .marching
+        .iter()
+        .filter(|r| r.first > 0 && r.members >= DODGE_MEMBERS && dist(r.centre, m) < k * range && seg_dist(m, r.centre, r.to) < 2.0 * range)
+        .min_by(|a, b| dist(a.centre, m).total_cmp(&dist(b.centre, m)))?;
+    let (c, t) = (r.centre, r.to);
+    let len = dist(c, t).max(1.0);
+    let d = ((t.0 - c.0) / len, (t.1 - c.1) / len);
+    // The squad's foot on the way, and its side of it.
+    let along = ((m.0 - c.0) * d.0 + (m.1 - c.1) * d.1).clamp(0.0, len);
+    let foot = (c.0 + d.0 * along, c.1 + d.1 * along);
+    let off = (m.0 - foot.0, m.1 - foot.1);
+    let side = if off.0.hypot(off.1) > 0.1 * range { (off.0 / off.0.hypot(off.1), off.1 / off.0.hypot(off.1)) } else { (-d.1, d.0) };
+    let spot = |s: f32| (foot.0 + side.0 * s * 3.0 * range, foot.1 + side.1 * s * 3.0 * range);
+    let open = |p: (f32, f32)| g.ground(p.0, p.1);
+    let (a, b) = (spot(1.0), spot(-1.0));
+    let (ma, mb) = (sense.mass_near(a, range), sense.mass_near(b, range));
+    match (open(a), open(b)) {
+        (true, true) if ma > 2 * mb + 100 => Some(b),
+        (true, _) => Some(a),
+        (false, true) => Some(b),
+        (false, false) => None,
+    }
+}
+
+/// The distance from `p` to the segment `a`-`b`.
+fn seg_dist(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    let l2 = dx * dx + dy * dy;
+    let u = if l2 > 0.0 { (((p.0 - a.0) * dx + (p.1 - a.1) * dy) / l2).clamp(0.0, 1.0) } else { 0.0 };
+    dist(p, (a.0 + u * dx, a.1 + u * dy))
+}
+
 pub(super) fn storming(g: &Game<GpuWorld>, p: &Plan, start: f32) -> bool {
     let need = p.stormarmy as usize;
     (p.storm > 0.0 && g.alive() >= need && g.mould as f32 <= p.storm * start) || (p.army > 0 && g.alive() >= p.army) || (p.clock > 0.0 && g.time() >= p.clock && g.alive() >= need)

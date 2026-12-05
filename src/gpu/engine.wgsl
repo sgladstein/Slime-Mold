@@ -6294,13 +6294,17 @@ fn firekill(@builtin(global_invocation_id) gid: vec3<u32>) {
 // should eat/destroy the trees"): a standing leafy tree with at least
 // `TREE_EAT_N` walkers on the 5 x 5 cells round its trunk dies, a chance of
 // `TREE_EAT_P` a plant step (15 a game second, so held there about 6 s
-// on average), to a bare snag: its form becomes `SNAG` and its trunk
-// stands. The view browns its leaves while the slime lies thick on it.
-// Memoryless, so no count is kept a tree (its word has no bit spare).
+// on average), to a stump: its form becomes `STUMP` (13) and its trunk's
+// place stays (soldiers still step round it). The view browns its leaves
+// while the slime lies thick on it. Memoryless, so no count is kept a
+// tree (its word has no bit spare). Until 12-05 it died to a `SNAG`, the
+// barrens' dead tree with bare limbs; the owner (12-05 01:53Z) found that
+// looked bad and asked for gone or a stump.
 const PB_TREE: u32 = 9u;
 const TREE_EAT_N: u32 = 7u;
 const TREE_EAT_P: f32 = 0.011;
 const TREE_SNAG: u32 = 5u;
+const TREE_STUMP: u32 = 13u;
 @compute @workgroup_size(256)
 fn treeburn(@builtin(global_invocation_id) gid: vec3<u32>) {
     let i = gid.x;
@@ -6313,7 +6317,8 @@ fn treeburn(@builtin(global_invocation_id) gid: vec3<u32>) {
     let x = min(i % P.w + (((t >> 8u) & 15u) * site + site / 2u) / 16u, P.w - 1u);
     let y = min(i / P.w + (((t >> 12u) & 15u) * site + site / 2u) / 16u, P.h - 1u);
     let at = y * P.w + x;
-    if (burn == 0u && ((t >> 24u) & 15u) != TREE_SNAG) {
+    let form = (t >> 24u) & 15u;
+    if (burn == 0u && form != TREE_SNAG && form != TREE_STUMP) {
         var n = 0u;
         for (var dy = -2; dy <= 2; dy++) {
             for (var dx = -2; dx <= 2; dx++) {
@@ -6323,7 +6328,7 @@ fn treeburn(@builtin(global_invocation_id) gid: vec3<u32>) {
             }
         }
         if (n >= TREE_EAT_N && unit(keyed(P.s_starve, S.t, i ^ 0x7EE50000u)) < TREE_EAT_P) {
-            atomicStore(&news[pblk(PB_TREE, i)], (t & 0xF0FFFFFFu) | (TREE_SNAG << 24u));
+            atomicStore(&news[pblk(PB_TREE, i)], (t & 0xF0FFFFFFu) | (TREE_STUMP << 24u));
             return;
         }
     }

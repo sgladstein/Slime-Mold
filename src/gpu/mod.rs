@@ -3270,6 +3270,26 @@ impl Engine {
         }
     }
 
+    /// The frame `record` records, each pass submitted on its own and
+    /// `after` called once it has run (`LARDER_HASH_PASSES`, 2026-12-04:
+    /// the GTX 1070's repeat hunt, to name the pass two runs part in). The
+    /// same passes in the same order as `record`; for probing only.
+    pub fn record_probed(&mut self, shared: &Shared, ticks: u32, soft: bool, mut after: impl FnMut(&Self, usize, &'static str)) {
+        let (passes, _) = self.frame_passes(ticks, soft, true, true);
+        let pipes = if self.outside { &shared.pipes } else { &shared.plain };
+        for (q, &(p, groups, side)) in passes.iter().enumerate() {
+            let mut enc = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("probe") });
+            {
+                let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: None, timestamp_writes: None });
+                pass.set_pipeline(&pipes[p]);
+                pass.set_bind_group(0, &self.groups[side], &[]);
+                pass.dispatch_workgroups(groups, 1, 1);
+            }
+            self.queue.submit([enc.finish()]);
+            after(self, q, PASSES[p]);
+        }
+    }
+
     /// The frame `record` records, with every pass timed on its own,
     /// submitted and waited for (so for measuring only, 2026-11-12): GPU ms
     /// a pass, by name, in order. The frame runs: the dish moves on.

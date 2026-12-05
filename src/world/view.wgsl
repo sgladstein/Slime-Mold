@@ -887,6 +887,104 @@ fn tree_branches(p: vec2<f32>, c: vec2<f32>, r: f32, v: f32) -> vec2<f32> {
     }
     return best;
 }
+// A tree the slime ate (`engine.wgsl`'s `treeburn`, form 13, 12-05): a
+// low broken stump, the trunk snapped a little over a trunk's width up,
+// its top torn in splinters, a few roots flared at its foot, the wood
+// stained by the goo that took it. The owner (12-05 01:53Z) on the bare
+// snag it left until then (the barrens' dead tree, bare limbs a crown
+// wide): "looks pretty bad ... either improve that or once the tree gets
+// eaten it should just be fully gone or maybe left as a stump". A stump
+// keeps the wood's place readable (where the slime has fed) and its
+// trunk still stands for the soldiers' steering, as it does in the game.
+// No rings on its top: a stump with rings read as a target mark at zoom
+// 12 (the burnt tree's, 12-04).
+const STUMP_WOOD: vec3<f32> = vec3<f32>(168.0, 118.0, 66.0);
+const STUMP_STAIN: vec3<f32> = vec3<f32>(124.0, 88.0, 38.0);
+fn tree_stump(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, v: f32, aa: f32) {
+    let l = normalize(LIGHT);
+    let away = -normalize(l.xy);
+    // Its radius a little over the trunk's (`tree_one`'s 0.1 r + 0.06),
+    // flared at the foot; its height about its own width.
+    let sr = 0.11 * r + 0.12;
+    let hs = 2.2 * sr;
+    let q = p - tr;
+    let dt = length(q);
+    if (dt > 0.5 * r + 3.0 * hs + aa) { return; }
+    let ang = atan2(q.y, q.x);
+    if (tree_ground || tree_slime) {
+        // Its shadow: the stump's width down the sun, as long as it is
+        // tall over the ground's slope, flat ground only (it is short).
+        let sl = clamp(0.24 / planet_rise(P.flora), 0.75, 1.5) * length(l.xy) / l.z;
+        let sd = tree_seg(p, tr, tr + away * hs * min(sl, 2.0));
+        var sh = TREE_TRUNK_SHADE * clamp((sr * (1.0 - 0.3 * sd.y) - sd.x) / (aa + 0.05) + 0.5, 0.0, 1.0);
+        if (P.sky != 0u && P.flora == FLORA_CAVES) { sh = 0.0; }
+        (*o).sh = max((*o).sh, sh);
+        if (tree_ground) {
+            (*o).ao = max((*o).ao, TREE_AO * 0.6 * (1.0 - smoothstep(0.6 * sr, 3.0 * sr, dt)));
+        }
+    }
+    var a = 0.0;
+    var z = -1.0;
+    var col = vec3<f32>(0.0);
+    let side = 0.7 + 0.3 * dot(normalize(q + 1e-4), l.xy / max(length(l.xy), 1e-4));
+    // The roots: four to six, from under the stump out along the ground,
+    // broad at the stump and soon gone under the goo or the soil (thin
+    // pointed ones read as a caltrop at zoom 24), each a little bent.
+    let nr = 4u + u32(v * 2.99);
+    for (var k = 0u; k < nr; k++) {
+        let ra = 6.2831853 * (f32(k) + 0.4 * hash2(vec2<f32>(v * 41.0, f32(k)))) / f32(nr);
+        let dir = vec2<f32>(cos(ra), sin(ra));
+        let len = sr * (1.35 + 0.6 * hash2(vec2<f32>(f32(k) * 3.3, v * 19.0)));
+        let bend = vec2<f32>(-dir.y, dir.x) * sr * 0.5 * (hash2(vec2<f32>(f32(k), v * 7.0)) - 0.5);
+        let s = tree_seg(p, tr, tr + dir * len + bend);
+        let w = sr * 0.5 * (1.0 - s.y * s.y);
+        let ka = clamp((w - s.x) / aa + 0.5, 0.0, 1.0) * (1.0 - smoothstep(0.55, 1.0, s.y));
+        if (ka > 0.0) {
+            let rz = 0.3 * hs * (1.0 - s.y);
+            if (rz > z) { z = rz; }
+            if (ka > a) { col = TREE_BARK * 1.5 * side * (0.8 + 0.2 * (1.0 - s.y)); }
+            a = max(a, ka);
+        }
+    }
+    // The stump: its bark rim, and its top broken in splinters, paler wood
+    // at the break, lit on the side toward the sun. The edge torn (a
+    // noise of the angle), not a sawn circle; the break's grain a noise
+    // of the place, not of the angle (spokes from the middle read as a
+    // wheel at zoom 24).
+    let tear = 0.85 + 0.3 * vnoise(vec2<f32>(ang * 2.2 + v * 37.0, v * 11.0));
+    let er = sr * tear;
+    let ka = clamp((er - dt) / aa + 0.5, 0.0, 1.0);
+    if (ka > 0.0) {
+        let u = dt / max(er, 1e-4);
+        let gp = q / sr * 2.4 + v * 9.0;
+        let spl = vnoise(gp);
+        let tilt = dot(q / sr, vec2<f32>(cos(v * 6.28), sin(v * 6.28)));
+        let zt = hs * (0.85 + 0.25 * spl + 0.15 * tilt);
+        let bark_rim = smoothstep(0.68, 0.86, u);
+        // The break lit as a rough face, and toward the sun a little.
+        let gx = vnoise(gp + vec2<f32>(0.3, 0.0)) - spl;
+        let gy = vnoise(gp + vec2<f32>(0.0, 0.3)) - spl;
+        let lit = clamp(0.85 + 1.6 * dot(vec2<f32>(-gx, -gy), l.xy) - 0.12 * tilt, 0.55, 1.15);
+        let wood = mix(STUMP_WOOD, STUMP_STAIN, 0.3 + 0.4 * vnoise(p * 3.1 + v * 21.0)) * lit;
+        var top = wood * (1.0 - 0.3 * smoothstep(0.6, 0.8, spl));
+        top = mix(top, TREE_BARK * 1.2 * side, bark_rim);
+        col = select(top, mix(col, top, ka), a > 0.0);
+        z = max(z, zt);
+        a = max(a, ka);
+    }
+    if (a <= 0.0) { return; }
+    let key = z + land_at(tr.x, tr.y);
+    if (key > (*o).key) {
+        (*o).rgb = col * a + (*o).rgb * (1.0 - a);
+        (*o).glow = (*o).glow * (1.0 - a);
+        (*o).cover = a + (*o).cover * (1.0 - a);
+        (*o).top = z; (*o).key = key;
+    } else {
+        let k2 = a * (1.0 - (*o).cover);
+        (*o).rgb += col * k2;
+        (*o).cover += k2;
+    }
+}
 // One tree's share of this pixel: its trunk `tr` and radius `r` (cells),
 // how far it has burnt (0-1, 1 a stump), its form and variant.
 fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn: f32, form: u32, var_: u32, aa: f32) {
@@ -895,6 +993,8 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
     // The word's variant (eighths since the kinds took a bit, 12-04 pm)
     // and a hash of the trunk's place: no two trees alike.
     let v = fract(f32(var_) / 8.0 + 0.5 * hash2(floor(tr * 2.0) * 0.173));
+    // What the slime left of a tree it ate: a stump (`tree_stump`).
+    if (form == 13u) { tree_stump(o, p, tr, r, v, aa); return; }
     // The crown sits off its trunk a little, each tree its own way (a
     // crown centred on every trunk read as stamped; the owner 12-04 pm:
     // "a uniform shiny floating canopy on a stick").
@@ -1868,9 +1968,10 @@ fn land_of(g: u32) -> f32 {
 // The plain soil's elevation share (`plain_soil`'s `e`) at land height `l`
 // (fine cells): flat land (0) the middle of the soil's range, as every
 // map was before height, and the soil drier and lighter up the hills to
-// 0.6 of the range's top half at 12 cells (so high ground stays in the
-// ground's value band, under rock's).
-fn land_e(l: f32) -> f32 { return clamp(l / 20.0, 0.0, 0.6); }
+// 0.6 of the range's top half at 17 cells (so high ground stays in the
+// ground's value band, under rock's). At 12 cells every plateau over the
+// scarps' steps was as light as the next (2026-12-04).
+fn land_e(l: f32) -> f32 { return clamp(l / 28.0, 0.0, 0.6); }
 // The land's height at a cell, clamped to the world (the edge's rock
 // stands on the land at the edge).
 fn land_c(ix: i32, iy: i32) -> f32 {
@@ -1888,7 +1989,10 @@ fn land_at(x: f32, y: f32) -> f32 {
 // owner 2026-12-04 16:03Z: rocks "mostly uniform height and sharp faces on
 // all sides"). A map with no crags gives every rock the old 3-cell slab.
 const RISE_STEP: f32 = 8.0;
-fn rise_of(g: u32) -> f32 { return select(0.0, byte(g, 1u) * 255.0 / RISE_STEP, (g & 15u) == ROCK); }
+fn rise_of(g: u32) -> f32 { return select(0.0, byte(g, 1u) * 255.0 / RISE_STEP, (g & 15u) == ROCK && !is_face(g)); }
+// A cliff's face: rock whose rise byte is 255 (no crag stands that tall),
+// the land stepping up through it from the foot to the rim.
+fn is_face(g: u32) -> bool { return (g & 15u) == ROCK && ((g >> 8u) & 255u) == 255u; }
 // Bare ground: damp low loam to dry high soil, by elevation. Dark, cool
 // and low in saturation since 2026-11-14 (art direction rules 2 and 3:
 // the ground is the darkest thing and slate, so the gold slime and the
@@ -4705,6 +4809,23 @@ fn ground_cell(ix: i32, iy: i32) -> GroundB {
     if (sk == 1u) { base = SAND_RGB; } else if (sk == 2u) { base = CLAY_RGB; } else if (sk == 3u) { base = barren_rgb(); }
     if (kind == RUBBLE) { base = rubble_rgb(ix, iy); }
     if (kind == WET) { base = wet_rgb(); }
+    // Scree at a cliff's foot: the open ground within two cells below a
+    // face, strewn with its fallen stone (lighter, grainy), so the low
+    // side of a drop reads as the low side at any zoom.
+    if ((g & 128u) == 0u && kind != WET && kind != CRYSTAL && kind != ROCK) {
+        let l0 = land_of(g);
+        var foot = 0.0;
+        for (var j = -2; j <= 2; j++) {
+            for (var k = -2; k <= 2; k++) {
+                let q = ground[cidx(clamp(cx + k, 0, i32(P.ww) - 1), clamp(cy + j, 0, i32(P.wh) - 1))];
+                if (!is_face(q)) { continue; }
+                let dd = length(vec2<f32>(f32(j), f32(k)));
+                foot = max(foot, smoothstep(0.3, 1.5, land_of(q) - l0) * (1.0 - smoothstep(0.8, 2.9, dd)));
+            }
+        }
+        let grit = hash2(vec2<f32>(f32(cx), f32(cy)) + 3.0);
+        base = mix(base, vec3<f32>(84.0, 80.0, 72.0) * rock_tint() * (0.7 + 0.6 * grit), 0.55 * foot);
+    }
     o.col = base;
     return o;
 }
@@ -5233,6 +5354,12 @@ const STEER_LINE: f32 = 0.42;
 // as an orange light 3.5 cells wide on the slime round the soldier and an
 // orange flush on its bitten side, the slime's own colours.
 const BITE_LIFT: f32 = 1.0e9;
+// A ring light (`Light::ring`): its lift is this plus its half width; the
+// height its light stands over the circle, in cells; the share of it that
+// glows of itself.
+const RING_LIFT: f32 = 1.0e6;
+const RING_HEIGHT: f32 = 1.2;
+const RING_GLOW: f32 = 0.4;
 const BITE_SLIME: vec3<f32> = vec3<f32>(178.0, 18.0, 44.0);
 const BITE_SLIME_GLOW: vec3<f32> = vec3<f32>(70.0, 0.0, 14.0);
 fn bite_share(x: f32, y: f32) -> f32 {
@@ -5381,7 +5508,14 @@ fn sky_ray(c: vec2<f32>, i0: i32, i1: i32) -> f32 {
         let g = ground[cidx(clamp(qx, 0, i32(P.ww) - 1), clamp(qy, 0, i32(P.wh) - 1))];
         if (inside && (g & 128u) != 0u) { i += 4; continue; }
         let th = byte(ter_pack(qx, qy), 1u) * TER_TALL;
-        if (th > 0.0) {
+        if (is_face(g)) {
+            // A cliff's face casts from its rim: the land a cell on toward
+            // the sun, where the face faces away from it (from its own
+            // land, partway up the step, the cells' rays caught the face
+            // at different heights and the shadow fell in streaks).
+            let up = max(land_of(g), land_c(qx + i32(round(ld.x)), qy + i32(round(ld.y))));
+            sh = max(sh, clamp((up - l0 - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
+        } else if (th > 0.0) {
             sh = max(sh, clamp((th + land_of(g) - l0 - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
         }
         i += 1;
@@ -6154,6 +6288,30 @@ fn shaded(x: f32, y: f32, e: f32) -> vec3<f32> {
         let a = lights[2u * j];
         let lc = lights[2u * j + 1u];
         if (a.w >= BITE_LIFT) { continue; }
+        // A ring light (`Light::ring`, healing's heartbeat, 12-05): a band
+        // of light on the ground, `w` either side of the circle, lit as
+        // from a light `RING_HEIGHT` over the circle's nearest point, so
+        // the ground's own relief catches it as the ripple runs over it.
+        // A little of it glows of itself, so it reads on dark ground too.
+        if (a.w >= RING_LIFT) {
+            let w = a.w - RING_LIFT;
+            let rad = a.z - w;
+            let dv = vec2<f32>(x - a.x, y - a.y);
+            let dd = dot(dv, dv);
+            if (dd >= a.z * a.z || (rad > w && dd <= (rad - w) * (rad - w))) { continue; }
+            let d = sqrt(dd);
+            let u = abs(d - rad) / w;
+            if (u >= 1.0) { continue; }
+            let f = 1.0 - u * u;
+            let ratt = f * f * lc.w;
+            let on = vec2<f32>(a.x, a.y) + dv / max(d, 1e-3) * rad;
+            let rld = normalize(vec3<f32>(on.x - x, on.y - y, RING_HEIGHT - h));
+            let rdiff = max(dot(n, rld), 0.0);
+            let rhv = normalize(rld + vec3<f32>(0.0, 0.0, 1.0));
+            let rsp = pow(max(dot(n, rhv), 0.0), 24.0) * (0.15 + m.gloss);
+            c += (m.albedo * (lc.xyz / 255.0) * rdiff * 1.6 + lc.xyz * rsp * 0.9 + lc.xyz * RING_GLOW) * ratt;
+            continue;
+        }
         let to = vec3<f32>(a.x - x, a.y - y, abs(a.w) - h);
         let d2 = dot(to.xy, to.xy);
         let rr = a.z * a.z;
@@ -6447,6 +6605,8 @@ const TER_TALL: f32 = 32.0;
 // A rock top's steepest slope as the light sees it (height over cells):
 // a sheer face is a band a cell wide, lit or shaded, not black.
 const ROCK_SLOPE: f32 = 1.3;
+// A cliff's face's slope at most, for its light (`terrain_top`).
+const FACE_SLOPE: f32 = 3.0;
 // The beds a slope or face of rock shows, fine cells of height apart, and
 // how much a bed's value swings (a face's strata).
 const ROCK_BED: f32 = 1.4;
@@ -6488,7 +6648,8 @@ fn ter_pack(ix: i32, iy: i32) -> u32 {
     // on the planet now just looks like ground").
     var hard = 0u;
     // Rock's stone lighter up high (a ridge's crest over its foot).
-    if (kind == ROCK) { h = rise_of(g); val = clamp((land_of(g) + 0.4 * h) / 28.0, 0.0, 1.0); }
+    if (is_face(g)) { h = 0.3; val = clamp(land_of(g) / 28.0, 0.0, 1.0); hard = 15u; }
+    else if (kind == ROCK) { h = rise_of(g); val = clamp((land_of(g) + 0.4 * h) / 28.0, 0.0, 1.0); }
     // A wall's Harden level (the ground's byte 2, which only a crystal
     // uses otherwise: `draw::wall_hard`, 0 placed to 1 at its last level)
     // stands it taller and goes into the kind's byte's top nibble for
@@ -6578,6 +6739,10 @@ fn ter_cell(p: u32) -> vec4<f32> {
     // slime's thin film from 80, crystals from 110, thick slime from 140.
     // Rock was 98 and soft rock 107-123 in grey, above the thin film on
     // all 14 planet-seeds and above the crystals on 12.
+    // A cliff's face: mostly the rock formations' stone, a little of the
+    // land's soil in it. (Soil-dark at 0.3 stone, a shaded face read as
+    // asphalt, Scott's pick A on 12-04 being "a strip of rock".)
+    if (kind == ROCK && ((p >> 20u) & 15u) == 15u) { return vec4<f32>(mix(plain_soil(0.2) * 0.8, vec3<f32>(64.0, 62.0, 58.0) * rock_tint(), 0.75), h); }
     if (kind == ROCK) { return vec4<f32>(mix(vec3<f32>(50.0, 52.0, 56.0), vec3<f32>(66.0, 65.0, 62.0), v) * rock_tint(), h); }
     // Health is the wall's brightness as well as its height: a warm grey
     // just above rock at full health, darkening as it is worn. (Before:
@@ -6611,13 +6776,13 @@ fn bcd(t: f32) -> vec4<f32> {
 
 // `rv`, `rg`: rock's rise as a cubic B-spline over the cells (open
 // cells 0) and its slope per cell, for the crags' faces (`terrain_top`).
-struct Ter { s: f32, grad: vec2<f32>, h: f32, albedo: vec3<f32>, wall: f32, wal: vec3<f32>, hd: f32, rv: f32, rg: vec2<f32> };
+struct Ter { s: f32, grad: vec2<f32>, h: f32, albedo: vec3<f32>, wall: f32, wal: vec3<f32>, hd: f32, rv: f32, rg: vec2<f32>, face: f32 };
 
 // The terrain field at world point (x, y): occupancy, its gradient (per
 // cell), and the solid cells' mean height and colour.
 fn terrain(x: f32, y: f32) -> Ter {
     var t: Ter;
-    t.s = 0.0; t.grad = vec2<f32>(0.0); t.h = 0.0; t.albedo = vec3<f32>(0.0); t.wall = 0.0; t.wal = vec3<f32>(0.0); t.hd = 0.0; t.rv = 0.0; t.rg = vec2<f32>(0.0);
+    t.s = 0.0; t.grad = vec2<f32>(0.0); t.h = 0.0; t.albedo = vec3<f32>(0.0); t.wall = 0.0; t.wal = vec3<f32>(0.0); t.hd = 0.0; t.rv = 0.0; t.rg = vec2<f32>(0.0); t.face = 0.0;
     var hw = 0.0;
     let ux = x - 0.5; let uy = y - 0.5;
     let ix = i32(floor(ux)); let iy = i32(floor(uy));
@@ -6637,6 +6802,7 @@ fn terrain(x: f32, y: f32) -> Ter {
                 if (c.w > 0.0) {
                     t.h += w * c.w; t.albedo += w * c.xyz; hw += w;
                     if (((p >> 16u) & 15u) == WALL || ((p >> 16u) & 15u) == DOOR) { t.wall += w; t.wal += w * c.xyz; t.hd += w * f32((p >> 20u) & 15u) / 3.0; }
+                    else if (((p >> 20u) & 15u) == 15u) { t.face += w; }
                     else { t.rv += w * c.w; t.rg += c.w * vec2<f32>(dx[i] * wy[j], wx[i] * dy[j]); }
                 }
             }
@@ -6649,7 +6815,7 @@ fn terrain(x: f32, y: f32) -> Ter {
         let rk = t.albedo - t.wal;
         let wl = t.wall;
         if (wl > 0.0) { t.hd /= wl; }
-        t.h /= hw; t.wall = wl / hw;
+        t.h /= hw; t.wall = wl / hw; t.face /= hw;
         if (wl > 0.0 && hw - wl > 0.0) {
             let js = smoothstep(0.5 - 1.5 / P.zoom, 0.5 + 1.5 / P.zoom, t.wall);
             t.albedo = mix(rk / (hw - wl), t.wal / wl, js);
@@ -6686,6 +6852,14 @@ fn terrain_at(x: f32, y: f32) -> TerAt {
     return o;
 }
 
+// A cliff face's stone: value noise on two turned grids (on the cells'
+// own grid it shows their squares), `terrain_top` smears it down the face.
+fn face_noise(p: vec2<f32>) -> f32 {
+    let q1 = vec2<f32>(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y);
+    let q2 = vec2<f32>(0.28 * p.x + 0.96 * p.y, -0.96 * p.x + 0.28 * p.y);
+    return vnoise(q1 * 1.1 + 5.0) * 0.65 + vnoise(q2 * 2.6 + 9.0) * 0.35;
+}
+
 // The terrain's top at a covered point: flat, beveled down to the edge.
 fn terrain_top(ta: TerAt) -> vec3<f32> {
     let t = ta.t;
@@ -6695,7 +6869,7 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     let inward = t.grad / gl;
     // At most 5 pixels wide, so at zoom 12-24 the shaded side is a crisp
     // band, not a cell of blur (the planet review 11-15).
-    let k = 1.0 - smoothstep(0.0, min(TER_BEVEL, 5.0 / P.zoom), d);
+    let k = (1.0 - smoothstep(0.0, min(TER_BEVEL, 5.0 / P.zoom), d)) * (1.0 - t.face);
     // Raised: the bevel tilts enough that the side toward the light is lit
     // and the far side shaded (11-14, art lead: rock read as a flat
     // cutout at barren's value; the tilt was 0.35 + 0.15 h), and a thin
@@ -6717,8 +6891,52 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     if (t.wall < 1.0) {
         let p = ta.p;
         lg = (0.5 * vec2<f32>(land_at(p.x + 1.0, p.y) - land_at(p.x - 1.0, p.y), land_at(p.x, p.y + 1.0) - land_at(p.x, p.y - 1.0)) + t.rg) * (1.0 - t.wall);
+        // A cliff's face as steep as the land through it, so it is lit or
+        // in shade by the way it faces (at `ROCK_SLOPE` a face toward the
+        // sun and one away read alike).
+        let cap = mix(ROCK_SLOPE, FACE_SLOPE, t.face);
         let sl = length(lg);
-        if (sl > ROCK_SLOPE) { lg *= ROCK_SLOPE / sl; }
+        if (sl > cap) { lg *= cap / sl; }
+    }
+    // A cliff's face: chutes and buttresses down its fall line (the land's
+    // slope), each buttress lit on one side and shaded on the other, the
+    // chutes dark; a crisp lit lip along its rim.
+    var chute = 0.5;
+    var lip = 0.0;
+    var down = 0.0;
+    if (t.face > 0.0) {
+        let p = ta.p;
+        let fl = vec2<f32>(land_at(p.x + 1.0, p.y) - land_at(p.x - 1.0, p.y), land_at(p.x, p.y + 1.0) - land_at(p.x, p.y - 1.0));
+        let dn = fl / max(length(fl), 1e-4);
+        let tg = vec2<f32>(-dn.y, dn.x);
+        // Noise smeared down the fall line (five samples 0.6 of a cell
+        // apart along it), so each ridge runs down the face. The first cut
+        // read the noise in the slope's own frame (`dot(p, tg)`): the
+        // frame turns as the face bends, and far from the map's corner a
+        // small turn swept the noise by many cells, so its ridges drew
+        // arcs across the face like contour lines.
+        var c0 = 0.0;
+        var c1 = 0.0;
+        for (var j = 0; j < 5; j++) {
+            let o = p + dn * (0.6 * f32(j) - 1.2);
+            c0 += face_noise(o);
+            c1 += face_noise(o + tg * 0.15);
+        }
+        c0 = clamp(0.5 + 1.7 * (c0 / 5.0 - 0.5), 0.0, 1.0);
+        c1 = clamp(0.5 + 1.7 * (c1 / 5.0 - 0.5), 0.0, 1.0);
+        chute = c0;
+        lg += tg * (c1 - c0) / 0.15 * 0.9 * t.face;
+        // The rim: the face's edge on its high side.
+        lip = t.face * smoothstep(0.2, 0.7, -dot(inward, dn)) * (1.0 - smoothstep(0.0, max(2.5, 0.2 * P.zoom), d * P.zoom));
+        // How far down the face (0 at its rim, 1 at its foot), from the
+        // land four cells up and down its fall line: the stone darkens
+        // toward its foot, where less of the sky reaches, with a dark seam
+        // where it meets the ground, so the face reads as a drop and which
+        // side is high (the first films: an even ribbon, either way up).
+        let lu = land_at(p.x + dn.x * 4.0, p.y + dn.y * 4.0);
+        let lo = land_at(p.x - dn.x * 4.0, p.y - dn.y * 4.0);
+        down = clamp((lu - land_at(p.x, p.y)) / max(lu - lo, 0.5), 0.0, 1.0);
+        down = max(down, t.face * smoothstep(0.2, 0.7, dot(inward, dn)) * (1.0 - smoothstep(0.0, max(2.0, 0.15 * P.zoom), d * P.zoom)));
     }
     let rim = mix(smoothstep(0.0, 2.0, t.h), 1.0, t.wall);
     let n = normalize(vec3<f32>(-inward * k * rim * (0.8 + 0.2 * min(t.h, 3.0)) * (1.0 - 0.85 * t.wall) - lg, 1.0));
@@ -6726,13 +6944,17 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     // Rock's faces away from the sun keep the sky's light: at 2.2 a
     // hogback's long back went near black at zoom 12.
     shade = mix(shade, 0.35 + 0.65 * shade, 1.0 - t.wall);
+    // A cliff's face in shade keeps more of the sky: from straight above
+    // a face away from the sun is steep enough to go black, and a black
+    // band with a lit rim read as a trench, not rock (the first films).
+    shade = mix(shade, 0.42 + 0.6 * max(shade, 0.0), t.face);
     let half_v = normalize(l + vec3<f32>(0.0, 0.0, 1.0));
     let spec = pow(max(dot(n, half_v), 0.0), 20.0) * 0.08;
-    let lit_edge = max(dot(-inward, normalize(l.xy)), 0.0) * (1.0 - smoothstep(0.0, 2.0, d * P.zoom));
+    let lit_edge = max(dot(-inward, normalize(l.xy)), 0.0) * (1.0 - smoothstep(0.0, 2.0, d * P.zoom)) * (1.0 - t.face);
     // The hedge's grain: clumps a cell and a half across, finer leaves
     // in them, darker where the cells are worn (their health is already
     // the albedo's value), and a dark fringe where the lumpy edge ends.
-    var alb = t.albedo;
+    var alb = t.albedo * mix(1.0, (0.45 + 1.1 * chute) * (1.12 - 0.6 * down * down), t.face);
     if (t.wall > 0.0) {
         let p = ta.p;
         // (On turned grids: on the cells' axes value noise reads as
@@ -6768,7 +6990,9 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
         // of its own; a level top keeps one bed, so it shows none.
         let hz = (land_at(p.x, p.y) + t.rv) / ROCK_BED + 1.5 * vnoise(q1 / 9.0 + 71.0);
         let bed = 0.5 + 0.5 * sin(6.2831853 * hz) + 0.6 * (hash2(vec2<f32>(floor(hz), 19.0)) - 0.5);
-        stone *= 1.0 + ROCK_BED_AMP * (bed - 0.5) * smoothstep(0.15, 0.7, length(lg)) * smoothstep(3.0, 6.0, P.look_zoom);
+        // (Not on a cliff's face: its beds ran along it, a grain that read
+        // as a trench; its chutes run down it instead.)
+        stone *= 1.0 + ROCK_BED_AMP * (1.0 - t.face) * (bed - 0.5) * smoothstep(0.15, 0.7, length(lg)) * smoothstep(3.0, 6.0, P.look_zoom);
         if (P.flora == 1u) {
             // Sandstone (planet 2): beds about `STRATA` cells thick,
             // bent by a slow noise, each bed a shade of its own (a step at
@@ -6796,7 +7020,7 @@ fn terrain_top(ta: TerAt) -> vec3<f32> {
     // inside (a cool white, not the crystals' cyan or the slime's amber).
     let alloy = t.wall * smoothstep(3.0, 4.0, t.hd);
     let seam = alloy * future_glow(wall_uv(ta.p, inward, d)) * smoothstep(0.15, 0.35, d);
-    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + select(vec3<f32>(120.0, 170.0, 190.0) * 0.55, vec3<f32>(110.0, 175.0, 255.0) * 0.8, F_LOOK == 2u) * seam;
+    return alb * max(shade, 0.15) + vec3<f32>(255.0, 248.0, 230.0) * spec * (1.0 - t.wall + 2.5 * alloy) + vec3<f32>(60.0, 58.0, 52.0) * lit_edge * (1.0 - 0.7 * t.wall) + vec3<f32>(96.0, 90.0, 78.0) * lip + select(vec3<f32>(120.0, 170.0, 190.0) * 0.55, vec3<f32>(110.0, 175.0, 255.0) * 0.8, F_LOOK == 2u) * seam;
 }
 
 // A wall's own frame at point `p` (owner 2026-11-30 18:36Z: the patterns
@@ -7170,7 +7394,8 @@ fn terrain_over(c0: vec3<f32>, x: f32, y: f32) -> vec3<f32> {
         let ld = normalize(l.xy);
         let q = terrain(x + ld.x * TER_CAST, y + ld.y * TER_CAST);
         if (q.s > 0.0) {
-            let reach = clamp(q.h * TER_SHADOW, 0.0, 1.0);
+            var reach = clamp(q.h * TER_SHADOW, 0.0, 1.0);
+            if (q.face > 0.5) { reach = clamp((land_at(x + ld.x * TER_CAST, y + ld.y * TER_CAST) - land_at(x, y)) * TER_SHADOW * 0.6, 0.0, 1.0); }
             // Its edge is the offset terrain's own edge, antialiased over
             // two pixels (the planet review 11-15: the shaded side was a
             // soft band 20-25 px wide at zoom 24; it faded over the field's

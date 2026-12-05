@@ -1,0 +1,141 @@
+--- /tmp/claude-0/pg/view-base.wgsl	2026-12-04 20:04:07.978842711 +0000
++++ view-d.wgsl	2026-12-04 19:49:21.143921668 +0000
+@@ -1265,6 +1265,9 @@
+ // all sides"). A map with no crags gives every rock the old 3-cell slab.
+ const RISE_STEP: f32 = 8.0;
+ fn rise_of(g: u32) -> f32 { return select(0.0, byte(g, 1u) * 255.0 / RISE_STEP, (g & 15u) == ROCK); }
++// A cliff: rock with no rise of its own, the land steep through it; drawn
++// by the ground as that steep land, bare stone.
++fn is_face(g: u32) -> bool { return (g & 15u) == ROCK && ((g >> 8u) & 255u) == 0u; }
+ // Bare ground: damp low loam to dry high soil, by elevation. Dark, cool
+ // and low in saturation since 2026-11-14 (art direction rules 2 and 3:
+ // the ground is the darkest thing and slate, so the gold slime and the
+@@ -1886,6 +1889,12 @@
+     let kind = g & 15u;
+     let v = byte(g, 1u);
+     let lk = look[i];
++    // A cliff: bare stone, no slime on it (the engine draws rock's own
++    // colour there, which would read as the mould's tint).
++    if (is_face(g)) {
++        m.albedo = ground_cell(ix, iy).col; m.glow = vec3<f32>(0.0); m.gloss = 0.05; m.body = 0.0; m.gem = 0.0; m.vis = 1.0;
++        return m;
++    }
+     // The mould: the engine's colour carries the hue (species, germ); the
+     // look carries it at full strength wherever there is mould, by the
+     // thickness, so a thin film reads as slime, not as dim ground.
+@@ -4081,6 +4090,22 @@
+     if (sk == 1u) { base = SAND_RGB; } else if (sk == 2u) { base = CLAY_RGB; } else if (sk == 3u) { base = barren_rgb(); }
+     if (kind == RUBBLE) { base = rubble_rgb(ix, iy); }
+     if (kind == WET) { base = wet_rgb(); }
++    // A cliff's stone, by the planet's rock; scree at its foot.
++    if (is_face(g)) { base = mix(base, vec3<f32>(64.0, 62.0, 58.0) * rock_tint(), 0.7); }
++    else if (kind != WET && kind != CRYSTAL && kind != ROCK) {
++        let l0 = land_of(g);
++        var foot = 0.0;
++        for (var j = -2; j <= 2; j++) {
++            for (var k = -2; k <= 2; k++) {
++                let q = ground[cidx(clamp(cx + k, 0, i32(P.ww) - 1), clamp(cy + j, 0, i32(P.wh) - 1))];
++                if (!is_face(q)) { continue; }
++                let dd = length(vec2<f32>(f32(j), f32(k)));
++                foot = max(foot, smoothstep(0.3, 1.5, land_of(q) - l0) * (1.0 - smoothstep(0.8, 2.9, dd)));
++            }
++        }
++        let grit = hash2(vec2<f32>(f32(cx), f32(cy)) + 3.0);
++        base = mix(base, vec3<f32>(80.0, 76.0, 70.0) * rock_tint() * (0.75 + 0.5 * grit), 0.6 * foot);
++    }
+     o.col = base;
+     return o;
+ }
+@@ -4757,7 +4782,7 @@
+         let g = ground[cidx(clamp(qx, 0, i32(P.ww) - 1), clamp(qy, 0, i32(P.wh) - 1))];
+         if (inside && (g & 128u) != 0u) { i += 4; continue; }
+         let th = byte(ter_pack(qx, qy), 1u) * TER_TALL;
+-        if (th > 0.0) {
++        if (th > 0.0 || is_face(g)) {
+             sh = max(sh, clamp((th + land_of(g) - l0 - d * rise) / 1.2, 0.0, 1.0) * (1.0 - 0.025 * f32(i)));
+         }
+         i += 1;
+@@ -5321,8 +5346,22 @@
+     // flank stays at about 0.4 of the light and a vein still has a lit and
+     // a shaded side.
+     var g = vec2<f32>(dx, dy) / e;
++    // A cliff (the land itself steep): a steeper light, and chutes and
++    // buttresses down its fall line.
++    let lgr = vec2<f32>(land_at(x + 0.5, y) - land_at(x - 0.5, y), land_at(x, y + 0.5) - land_at(x, y - 0.5));
++    let lsl = length(lgr);
++    let steep = smoothstep(0.5, 1.2, lsl);
++    if (steep > 0.0) {
++        let dn = lgr / max(lsl, 1e-4);
++        let tg = vec2<f32>(-dn.y, dn.x);
++        let s0 = dot(vec2<f32>(x, y), tg); let q0 = dot(vec2<f32>(x, y), dn);
++        let c0 = vnoise(vec2<f32>(s0 * 1.1, q0 * 0.15 + 5.0)) * 0.65 + vnoise(vec2<f32>(s0 * 2.6, q0 * 0.3 + 9.0)) * 0.35;
++        let c1 = vnoise(vec2<f32>((s0 + 0.15) * 1.1, q0 * 0.15 + 5.0)) * 0.65 + vnoise(vec2<f32>((s0 + 0.15) * 2.6, q0 * 0.3 + 9.0)) * 0.35;
++        g += tg * (c1 - c0) / 0.15 * 0.8 * steep;
++    }
+     let gl = length(g);
+-    if (gl > 0.7) { g *= 0.7 / gl; }
++    let gcap = mix(0.7, 1.6, steep);
++    if (gl > gcap) { g *= gcap / gl; }
+     let n = normalize(vec3<f32>(-g.x, -g.y, 1.0));
+     // A crystal stands as a pyramid on its footprint (height from its
+     // depth inside it), so a hexagonal crystal has six flat faces. An
+@@ -5841,6 +5880,7 @@
+     // on the planet now just looks like ground").
+     var hard = 0u;
+     // Rock's stone lighter up high (a ridge's crest over its foot).
++    if (is_face(g)) { return 0u; }
+     if (kind == ROCK) { h = rise_of(g); val = clamp((land_of(g) + 0.4 * h) / 28.0, 0.0, 1.0); }
+     // A wall's Harden level (the ground's byte 2, which only a crystal
+     // uses otherwise: `draw::wall_hard`, 0 placed to 1 at its last level)
+@@ -6511,6 +6551,43 @@
+ // It works the terrain out again rather than taking `base`'s: held across
+ // `shaded`, the terrain's fields cost the 1070 0.15-0.18 ms at zoom 6 and
+ // 24 on the fork (registers; 2011eb65, Reports/view-cost-2026-11-15).
++// A cliff that drops toward the bottom of the screen shows its wall, as
++// top-down strategy games draw one (the view is straight down, where a
++// sheer face is a line): below the rim, the wall `WALL_K` cells tall a
++// cell of drop, its stone in upright streaks, lit along its lip, dark at
++// its foot. Only where the rim is a cliff's face, so hills draw as before.
++const WALL_K: f32 = 0.55;
++fn cliff_wall(c0: vec3<f32>, x: f32, y: f32) -> vec3<f32> {
++    if ((ground[cidx(i32(floor(x)), i32(floor(y)))] & 128u) != 0u) { return c0; }
++    let l0 = land_at(x, y);
++    var best = -1.0;
++    var v = 0.0;
++    var drop = 0.0;
++    for (var k = 1; k <= 14; k++) {
++        let t = 0.5 * f32(k);
++        let yy = y - t;
++        let g = ground[cidx(i32(floor(x)), clamp(i32(floor(yy)), 0, i32(P.wh) - 1))];
++        if (!is_face(g)) { continue; }
++        // The rim above: the land a cell further up past the face.
++        let lr = land_at(x, yy - 1.0);
++        let dr = lr - l0;
++        if (dr < 1.5) { continue; }
++        let tall = dr * WALL_K;
++        if (t <= tall) { best = t; v = t / tall; drop = dr; }
++    }
++    if (best < 0.0) { return c0; }
++    let col = vnoise(vec2<f32>(x * 1.7, 3.0)) * 0.6 + vnoise(vec2<f32>(x * 4.1, 8.0 + y * 0.1)) * 0.4;
++    let beds = 0.5 + 0.5 * sin(6.2832 * (v * drop / 1.6));
++    var w = vec3<f32>(70.0, 67.0, 62.0) * rock_tint() * (0.72 + 0.5 * col) * (0.93 + 0.14 * beds);
++    // Lit near its lip, falling into shade at its foot.
++    w *= 1.05 - 0.55 * v;
++    w += vec3<f32>(60.0, 56.0, 48.0) * (1.0 - smoothstep(0.0, 0.1, v));
++    // The foot: a soft dark seam where it meets the ground below.
++    w *= 1.0 - 0.35 * smoothstep(0.82, 1.0, v);
++    let aa = clamp((1.0 - v) * drop * WALL_K * P.zoom * 0.5, 0.0, 1.0);
++    return mix(c0, w, aa);
++}
++
+ fn terrain_over(c0: vec3<f32>, x: f32, y: f32) -> vec3<f32> {
+     let ta = terrain_at(x, y);
+     if (!ta.near) { return c0; }
+@@ -7256,6 +7333,7 @@
+                 if ((n & 1023u) != 0u) { let mu = mat_at(fx, fy); under_body = mu.body; under_lump = mu.lump; }
+             } else {
+                 c = shaded(fx, fy, 0.75 / f32(P.fine));
++                c = cliff_wall(c, fx, fy);
+                 c = terrain_over(c, fx, fy);
+                 if (ta.near) { c = door_over(c, fx, fy, true); }
+             }

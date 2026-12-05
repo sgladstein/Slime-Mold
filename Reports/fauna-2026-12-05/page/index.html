@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wildlife on the Planets</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600;7..72,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field guide written for a game designer: plain verdicts, honest about what failed.
+   IDEA: a naturalist's field-guide plate, one plate a species, each with its film and its marks.
+   PICTURE: the game's own films with the animals on them, today and with fauna on a toggle.
+   COLOUR and TYPE: the game's dark slate ground, moss for yes, amber for maybe, clay for no; Literata titles, Inter text.
+   LAYOUT: verdict and the hero film first, then a plate per candidate, then cost, plan and sources. */
+:root{color-scheme:light dark;--bg:light-dark(#eef0ec,#121518);--panel:light-dark(#ffffff,#1b1f23);--ink:light-dark(#1b1f22,#e6e8e3);--mute:light-dark(#5b625f,#9aa39e);--line:light-dark(#d5d9d3,#2b3136);--yes:light-dark(#3f7a3a,#8cc47e);--maybe:light-dark(#9a6a12,#e2b45a);--no:light-dark(#a2452f,#e08a6f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(30px,4.2vw,48px)}
+h2{font-size:clamp(24px,2.6vw,32px);margin-top:.2em}
+h3{font-size:20px}
+p{max-width:70ch;margin:.5em 0}
+.lede{font-size:17px;color:var(--mute)}
+.quote{border-left:3px solid var(--line);padding-left:12px;color:var(--mute);max-width:70ch}
+.verdicts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0 6px}
+.v{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.v b{display:block;font-size:17px}
+.v span{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-weight:600;font-size:13px;padding:2px 8px;border-radius:99px;margin-bottom:6px;white-space:nowrap}
+.yes{color:var(--yes);border:1px solid var(--yes)}.maybe{color:var(--maybe);border:1px solid var(--maybe)}.no{color:var(--no);border:1px solid var(--no)}
+.film{background:#0b0d0f;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.film.solo{max-width:834px}
+.film video{display:block;width:100%;height:auto;aspect-ratio:1280/800;background:#000}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;background:var(--panel);border-top:1px solid var(--line)}
+.bar button{font:inherit;font-size:14px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar button:focus-visible{outline:2px solid var(--maybe);outline-offset:2px}
+.bar small{color:var(--mute);margin-left:auto}
+.plate{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:14px}
+@media(max-width:860px){.plate{grid-template-columns:minmax(0,1fr)}}
+dl{margin:0;display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 12px;font-size:15px}
+dt{color:var(--mute)}dd{margin:0}
+.watch{font-size:14px;color:var(--mute);margin-top:10px}
+.sec{border-top:1px solid var(--line)}
+.stills{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:8px 12px;font-size:14px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+.scroll{overflow-x:auto}
+ol li,ul li{margin:.35em 0;max-width:75ch}
+a{color:inherit}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){video{animation:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Wildlife on the planets: birds are worth it, the rest can wait</h1>
+<p class="lede">Three kinds of animal, mocked up in motion on real game films of the flora contest's joint stack (team B's placement with A's understory and C's crowns) and an Endless wave. Every animal reacts only to what the game already has: the slime's walkers, the soldiers, gunfire, water, plants and trees.</p>
+<p class="quote">"I don't know if it's worth it given the difficulty in making it actually look good and a poor implementation will be worse than no implementation, but let's consider adding fauna in addition to our Flora." (Scott, 12-05 01:58Z)</p>
+<div class="verdicts">
+<div class="v"><span class="tag yes">Build first</span><b>Roosting birds</b><span>Read at zoom 6 in flight. A grove lifts when the slime or the squad comes near. No slime rule changes.</span></div>
+<div class="v"><span class="tag maybe">Cheap second</span><b>River fish</b><span>Read only at zoom 12 and in the shallows. Little risk, little payoff.</span></div>
+<div class="v"><span class="tag no">Not yet</span><b>Shell grazers</b><span>Read too well: at zoom 6 they look like bugs. Their real tie, the slime eating them, is a balance change.</span></div>
+<div class="v"><span class="tag no">Dropped</span><b>Insects, deer</b><span>A speck-sized animal reads as a lone slime walker. Deer from above read as seeds.</span></div>
+</div>
+</div></header>
+
+<section class="band sec"><div class="wrap">
+<h2>Birds show the wave before the slime reaches you</h2>
+<p>Endless, wave 1, zoom 6, nobody playing. The wave comes in from the lower right at about 0:07. Birds in its path go up ahead of the dense front, and more lift as it reaches their crowns; each flock lifts as one, wheels, and settles in a quieter crown. Since 12-04, crowns hide slime under them whole, so a grove going up is news the screen does not otherwise show.</p>
+<div class="film solo" data-pair="R"><video muted loop playsinline autoplay preload="metadata" src="clips/R-birds.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/R-birds.mp4">With birds</button><button aria-pressed="false" data-src="clips/R-today.mp4">Today</button><small>22 s, game time 56 to 78 s</small></div></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>The three candidates</h2>
+<p>Valley planet 4, seed 1. The squad walks to the river, crosses at about 0:11 and fights the slime's tendril. The same film is under each candidate, so the toggle shows exactly what the animals add. Every clip is cut from the game's 1280 by 800 frame at full size, so an animal shows as big as it would in play at that zoom.</p>
+
+<div class="plate" id="birds">
+<div class="film"><video muted loop playsinline autoplay preload="metadata" src="clips/A-birds.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/A-birds.mp4">Birds</button><button aria-pressed="false" data-src="clips/A-today.mp4">Today</button><small>zoom 6, 20 s</small></div></div>
+<div><h3>Roosting birds <span class="tag yes">yes</span></h3>
+<dl>
+<dt>What</dt><dd>7 to 13 to a crown in groves, a flock or two pecking in clearings. Hidden in the leaves until they lift.</dd>
+<dt>Fear</dt><dd>Dense slime within 14 cells, soldiers within 18, gunfire within 40. It spreads bird to bird, so a roost goes up as one.</dd>
+<dt>Flight</dt><dd>Flock (separation, alignment, cohesion), flap while climbing and glide when cruising, circle where they rose, then land in the quietest crown 15 to 60 cells off.</dd>
+<dt>Size</dt><dd>16 px wingspan at zoom 6 (a soldier is about 30). The shadow lags further down the light the higher a bird flies.</dd>
+<dt>Play</dt><dd>Shows dense slime under crowns and at the screen's edge. The slime never reads the birds, so his ruling (slime behaviour from the simulation only) is untouched.</dd>
+<dt>Risk</dt><dd>Busy over a fight if flocks are large. They leave a fight on their own fear, which keeps the fight clear.</dd>
+</dl>
+<p class="watch">Watch: at 0:02 the slime's edge by the crystal and the squad's walk each lift a grove; gunfire from 0:12 lifts the birds by the bank again.</p>
+</div></div>
+
+<div class="plate" id="fish">
+<div class="film"><video muted loop playsinline autoplay preload="metadata" src="clips/B-fish.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/B-fish.mp4">Fish, zoom 12</button><button aria-pressed="false" data-src="clips/B-today.mp4">Today, zoom 12</button><button aria-pressed="false" data-src="clips/A-fish.mp4">Fish, zoom 6</button><small>13 to 20 s</small></div></div>
+<div><h3>River fish <span class="tag maybe">second</span></h3>
+<dl>
+<dt>What</dt><dd>4 to 8 to a shoal in the shallows, holding against the river's current.</dd>
+<dt>Fear</dt><dd>Soldiers wading within 15 cells, slime in the water within 7. They dart; the flank flashes on a hard turn, so the light shows a turn that happened.</dd>
+<dt>Size</dt><dd>13 to 19 px at zoom 6, 26 to 38 at zoom 12. Dark backs with a shadow on the bed where the bed shows.</dd>
+<dt>Play</dt><dd>None needed. The slime could eat a fish it covers (a local walker rule). In the game they would also push the wake field (MAX_WADERS 512), which the mock-up does not draw.</dd>
+<dt>Risk</dt><dd>Low. In deep water and at zoom 6 they are nearly invisible, which is honest but means little payoff.</dd>
+</dl>
+<p class="watch">Watch at zoom 12: the shoal by the ford scatters as the squad wades in at about 0:09.</p>
+</div></div>
+
+<div class="plate" id="grazers">
+<div class="film"><video muted loop playsinline autoplay preload="metadata" src="clips/A-grazers.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/A-grazers.mp4">Grazers</button><button aria-pressed="false" data-src="clips/A-today.mp4">Today</button><small>zoom 6, 20 s</small></div></div>
+<div><h3>Shell grazers <span class="tag no">not yet</span></h3>
+<dl>
+<dt>What</dt><dd>5 to 8 to a herd on the grass: a domed, plated shell lit from the top left, six legs splayed in a tripod gait, feelers up when alert.</dd>
+<dt>Fear</dt><dd>Soldiers within 34 cells, slime within 12, gunfire. Alarm spreads through the herd, and the shell's pale fringe flares, a real state.</dd>
+<dt>Size</dt><dd>About 19 px shell at zoom 6, legs past it.</dd>
+<dt>Play</dt><dd>The slime would eat them the way it eats the fallen (fallen.rs: a body with a smell, no new engine rule). Herds become food the slime is drawn to, and the squad can drive a herd. That is a real verb, and a balance change for Enemy.</dd>
+<dt>Risk</dt><dd>At zoom 6 they read as bugs, which is close to reading as an enemy. They also add the most motion to the screen.</dd>
+</dl>
+<p class="watch">Watch: the herd west of the river grazes, then stampedes south when the squad opens fire at about 0:12.</p>
+</div></div>
+
+<h3 style="margin-top:28px">All three at once</h3>
+<p>The busiest a planet would get. It is too much: at 0:12 the birds the gunfire lifts cross the fight and add pale specks round the squad. A build should keep roosts near a fight small and have flocks leave away from the guns, and would not ship grazers with them.</p>
+<div class="film solo"><video muted loop playsinline autoplay preload="metadata" src="clips/A-all.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/A-all.mp4">All three</button><button aria-pressed="false" data-src="clips/A-today.mp4">Today</button><small>zoom 6, 20 s</small></div></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>What did not look good enough</h2>
+<p>A poor version is worse than none, so these were dropped or redrawn before the films above.</p>
+<div class="stills">
+<figure><img src="stills/first-grazers.jpg" alt="Deer-like grazers from above, reading as seeds" loading="lazy"><figcaption>Deer-like grazers (body, neck, head, legs tucked under) read as seeds at 13 to 19 px. Splayed legs fixed it.</figcaption></figure>
+<figure><img src="stills/first-perched.jpg" alt="Pale dots on a crown" loading="lazy"><figcaption>Birds perched as pale dots on a crown read as flowers or noise. They now hide in the leaves until they lift.</figcaption></figure>
+<figure><img src="stills/first-darts.jpg" alt="Pale thin-winged birds like paper darts" loading="lazy"><figcaption>Pale birds with thin wings read as paper darts. Broad wings with dark tips, a curved trailing edge and a fanned tail read as birds.</figcaption></figure>
+<figure><img src="stills/first-fish.jpg" alt="Pale slivers in a tight block" loading="lazy"><figcaption>Fish as pale slivers in a tight block looked ghostly and regular. Dark backs, spacing and the flank flash read as fish.</figcaption></figure>
+</div>
+<p>Insects were not mocked up. A lone slime walker is drawn as a bright point of light (art direction, rule 5), so any speck-sized animal would read as slime.</p>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>Cost on the GTX 1070, and how it would be built</h2>
+<p><b>Estimate, not timed:</b> nothing was built. A soldier costs 0.005 to 0.01 ms a CPU step on planet 1, mostly its walking maps, which animals do not need. At 200 soldiers each per-unit GPU pass costs 0.07 to 0.16 ms a step. A few hundred animals stepped on the CPU near the camera (slower far off), reading a coarse slime count read back once a game second and drawn as marks (4,096 allowed), should stay well under 0.5 ms a frame at 4K. It gets timed on the 1070 before it lands.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Step</th><th>What</th><th>Files and lanes</th></tr></thead>
+<tbody>
+<tr><td>1. Birds</td><td>Roosts from the ecology's tall crowns and clearings; a fauna step (fear, flocking, landing); marks with a lift shadow like the pouncer's; a species and colour by biome</td><td>levelgen (flora stack), a new larder_world fauna file, marks.rs (Look). No engine.wgsl change</td></tr>
+<tr><td>2. Fish</td><td>Shoals on look::river_flow; darts push the wake field</td><td>the same fauna step, view's ripple input</td></tr>
+<tr><td>3. Grazers</td><td>Only after he has played the birds and Enemy agrees: herds as bodies with a smell, fallen.rs's path, never a new slime rule</td><td>fauna step, fallen.rs (Enemy)</td></tr>
+</tbody></table></div>
+<p>By biome, to fit team B's placement: meadow finch flocks and grazers; fen waders standing in the shallows; valley fish; jungle large canopy flocks; highland raptors circling with long shadows; caves none; the core world its own purple fliers.</p>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>How other games do it</h2>
+<ul>
+<li>AoE2 is the benchmark players cite: birds crossing the map, fish jumping at fishing spots. AoE4's forum calls its world well made but lifeless, with static animals and bird sound with no birds (<a href="https://forums.ageofempires.com/t/wildlife-nature-and-set-dressing-in-aoe4/181439">forum</a>).</li>
+<li>Factorio 2.0 added bird sound over forests, no birds (<a href="https://forums.factorio.com/viewtopic.php?p=684972">forum</a>).</li>
+<li>Rain World: creatures pursue their own needs in a simulated food chain, shaped by the world rather than scripts (<a href="https://gamedeveloper.com/design/crafting-the-complex-chaotic-ecosystem-of-i-rain-world-i-">Game Developer</a>).</li>
+<li>The Riftbreaker: idle, provoked and attack states, and packs that move away from the player (<a href="https://www.moddb.com/games/the-riftbreaker/news/behaviors-of-galatean-creatures-and-how-we-animate-things">ModDB</a>).</li>
+<li>Birds' alarm as information is real ecology: other species eavesdrop on it (<a href="https://openresearch-repository.anu.edu.au/items/e1644c6b-77fd-44da-a80b-67c566c10b7e">ANU</a>).</li>
+</ul>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>How the mock-ups were made, and what is fake</h2>
+<p>The game ran headless on software Vulkan with a sidecar that writes the camera, soldiers and walkers a cell at each picture, plus the water, rock, height, plants and trees once. An offline sim steps every animal at 30 a second on those data and draws it on the frame with shadows down the frame's own light. Animals were placed where the film's squad walks or the wave arrives, so each clip shows a reaction; in a game the ecology would spread them, and most would never be disturbed.</p>
+<p>Fake: the drawing is Python, not the game's shader; the slime does not react to the animals; fish make no wakes; crowns hide animals by a disc test. Source and commands: <code>Reports/fauna-2026-12-05/raw/</code>.</p>
+</div></section>
+
+<script>
+{
+  for (const film of document.querySelectorAll('.film')) {
+    const v = film.querySelector('video');
+    for (const b of film.querySelectorAll('.bar button')) {
+      b.addEventListener('click', () => {
+        const t = v.currentTime;
+        v.src = b.dataset.src;
+        v.addEventListener('loadedmetadata', () => { try { v.currentTime = Math.min(t, v.duration - 0.1); } catch (e) {} v.play().catch(() => {}); }, { once: true });
+        for (const o of film.querySelectorAll('.bar button')) o.setAttribute('aria-pressed', o === b ? 'true' : 'false');
+      });
+    }
+  }
+}
+</script>
+</body>
+</html>

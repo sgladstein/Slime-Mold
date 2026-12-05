@@ -261,10 +261,13 @@ pub enum GrainKind {
     Clank,
     /// The menus and the HUD answering a click: a small soft tick.
     Tick,
+    /// Larder World: healing's heartbeat by a held crystal (12-05), a warm
+    /// soft swell with a breath of air, on each beat of the ripple of light.
+    Mend,
 }
 
 impl GrainKind {
-    pub const ALL: [GrainKind; 26] = [
+    pub const ALL: [GrainKind; 27] = [
         GrainKind::Squelch,
         GrainKind::Slurp,
         GrainKind::Crackle,
@@ -291,6 +294,7 @@ impl GrainKind {
         GrainKind::Swell,
         GrainKind::Clank,
         GrainKind::Tick,
+        GrainKind::Mend,
     ];
 }
 

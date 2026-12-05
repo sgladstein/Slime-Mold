@@ -14,8 +14,16 @@ Redone 18:53Z (thread "Redo the healing animation", branch
 motes (bugs), and #1186's ten styles (closed). New art on the same hooks:
 streams Draw (default), Beam, Flow (`HealRules::stream`, Shift+L) and
 sparkles Twinkle (default), Pluses, Confetti (`HealRules::spark`, Ctrl+L);
-page and clips `Reports/heal-looks-redo-2026-12-04/`. Next: his pick of
-each; then delete the unpicked styles and looks 0-2.
+page and clips `Reports/heal-looks-redo-2026-12-04/` (merged #1189).
+22:56Z "All still bad ... start over": five new directions (Pulse, Gather,
+Heartbeat, Healing ground, Numbers; `HealRules::fx`) on branch
+`claude/project-thread-4huugh`, page `Reports/heal-directions-2026-12-04/`.
+12-05 01:18Z he picked Heartbeat and Healing ground ("looks like just a
+circle, then rippling light"; "Drop the rest"): rebuilt as light only
+(`Light::ring` in `view.rs`/`view.wgsl`, `heal_light` in `draw.rs`,
+`HEAL_BEAT` 1 s) with a swell on each beat (`GrainKind::Mend`); every other
+look and its switches removed. Page `Reports/heal-heartbeat-2026-12-05/`.
+Next: his notes in play (beat rate, brightness, sound level).
 
 ## Far-zoom fixes (2026-12-03)
 

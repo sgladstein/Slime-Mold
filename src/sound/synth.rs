@@ -380,6 +380,28 @@ fn recipe(kind: GrainKind, rng: &mut Xs) -> Spec {
         },
         // A click on a menu or the HUD: a small soft tick, dry.
         GrainKind::Tick => Spec { len: 0.025, attack: 0.0003, noise: 0.25, noise_tau: 0.0015, band: rng.range(3200.0, 3800.0), q: 1.5, sine: 0.2, sine_tau: 0.004, freq: rng.range(1400.0, 1600.0), verb: 0.05, ..base },
+        // Healing's heartbeat (12-05, the owner's heartbeat look): a warm
+        // low-mid tone that swells in over 60 ms and rises a little as it
+        // rings out, over a breath of soft air, with room on it. Nothing
+        // bright or sharp: his 11-28 notes on the old banking chime were
+        // "thin and harsh ... ding ding ding", so this sits under 1 kHz
+        // with its air low-passed.
+        GrainKind::Mend => Spec {
+            len: 1.1,
+            attack: 0.06,
+            noise: 0.07,
+            noise_tau: 0.35,
+            band: 1400.0,
+            q: 0.8,
+            band_end: 1.3,
+            sine: 0.75,
+            sine_tau: 0.42,
+            freq: rng.range(196.0, 202.0),
+            freq_end: 1.08,
+            verb: 0.55,
+            lp_hz: 3000.0,
+            ..base
+        },
         // A walker killed (`TextureKind::Kill`, 2026-11-20): a tiny wet
         // pop, a sine blip whose pitch jumps up as it bursts (a bubble's
         // way) with a breath of noise. Replaced the starving crackle in a

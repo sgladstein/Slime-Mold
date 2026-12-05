@@ -77,6 +77,7 @@
 use super::*;
 use std::cell::RefCell;
 use slime_mould::mould::campaign::Tracker;
+use slime_mould::mould::larder_world::RaidAim;
 
 /// A league save's first field.
 const HEAD: &str = "plasmodia league save 1";
@@ -474,7 +475,16 @@ struct Outcome {
     /// +10, +20 and +30 s the health they had lost so far and the seconds
     /// they had slime in reach to fire at, averaged over them (`Squad`).
     squad: Squad,
+    /// Raids aimed at the soldiers over the branch (sent in it or up to
+    /// `RAID_BEFORE` before it), and the turns the squad spent dodging one
+    /// (`Plan::dodge`): the raid drill's tags.
+    raids: u32,
+    dodged: u32,
 }
+
+/// A raid sent this long before a branch (game seconds) may still be
+/// marching when it starts.
+const RAID_BEFORE: f32 = 30.0;
 
 /// What a move did to the squad that made it (12-02, Scott: "for learning
 /// to move/kite, shouldn't the only metric that matters is minimizing
@@ -522,7 +532,7 @@ pub(in super::super) fn branch(base: Args, file: &str, alts: &str, reps: u32, ho
             let marks = o.marks.map(|x| x.map_or("-".to_string(), |v| v.to_string()));
             let nums: Vec<String> = NUMS.iter().zip(o.nums).map(|(k, v)| format!("{k}={v:.0}")).collect();
             println!(
-                "branch alt={} rep={rep} at={:.0} horizon={horizon:.0} how={} secs={:.1} {} mould30={} mould60={} mould120={} load_ms={:.0} wall={:.1}",
+                "branch alt={} rep={rep} at={:.0} horizon={horizon:.0} how={} secs={:.1} {} mould30={} mould60={} mould120={} raids={} dodged={} load_ms={:.0} wall={:.1}",
                 alt.name,
                 m.at,
                 o.how,
@@ -531,6 +541,8 @@ pub(in super::super) fn branch(base: Args, file: &str, alts: &str, reps: u32, ho
                 marks[0],
                 marks[1],
                 marks[2],
+                o.raids,
+                o.dodged,
                 o.load_ms,
                 o.wall
             );
@@ -644,6 +656,8 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
     let mut last: Vec<f32> = crew.iter().map(|&k| hp_of(g, k)).collect();
     let mut sq = Squad { n: crew.len(), hp: last.iter().sum(), ..Default::default() };
     let (mut hurt, mut reach, mut t_prev) = (0.0f32, 0.0f32, g.time());
+    let raid_from = g.world.ticks().saturating_sub((RAID_BEFORE * g.rules.tps as f32) as u64);
+    let dodged0 = strat::dodged();
     loop {
         app.follow_mission();
         let verdict = app.mission.as_ref().and_then(|t| t.verdict);
@@ -699,7 +713,9 @@ fn run_once(app: &mut App, r: &Run, m: &Moment, alt: &Alt, horizon: f32) -> Resu
             (sq.hurt[i], sq.reach[i]) = (Some(hurt), Some(reach));
         }
     }
-    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms, obs: (obs_start, strat::branch::last_obs()), value: value(g), view, squad: sq })
+    let raids = g.raids.sent.iter().filter(|r| r.tick >= raid_from && matches!(r.aim, RaidAim::Soldiers(_))).count() as u32;
+    let dodged = strat::dodged().saturating_sub(dodged0);
+    Ok(Outcome { nums, marks, how, secs: g.time() - m.at, wall: t1.elapsed().as_secs_f32(), load_ms, obs: (obs_start, strat::branch::last_obs()), value: value(g), view, squad: sq, raids, dodged })
 }
 
 #[cfg(test)]
