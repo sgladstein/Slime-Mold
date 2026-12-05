@@ -3006,6 +3006,51 @@ impl Run {
         Some(t)
     }
 
+    /// Offer `k` tried on as `try_on` does, then moved to gun slot `slot`
+    /// (a shelf card dragged onto the gun in a run's shop, 12-05: it used
+    /// to be bought on the drop, and the owner, trying several cards in a
+    /// row, found one he had only been trying bought, "it auto buys the
+    /// earlier one"). Stays in the bag when the gun has no room there.
+    pub fn try_at(&self, k: usize, slot: usize) -> Option<Run> {
+        let &c = self.offers.get(k)?;
+        let mut t = self.clone();
+        let room = t.fits(c);
+        t.cards.push((c, false));
+        let last = t.cards.len() - 1;
+        let i = if room { t.put_in(last) } else { last };
+        t.move_to(i, slot);
+        Some(t)
+    }
+
+    /// Every tried-on offer in `ks` bought where it sits now, as
+    /// `keep_trial` does for one (the shop's Buy all, 12-05): all of them
+    /// or none, so false (nothing changed) when the points do not reach
+    /// the sum. The endless mode's free pick takes one card only.
+    pub fn keep_trials(&mut self, ks: &[usize]) -> bool {
+        let mut ks: Vec<usize> = ks.to_vec();
+        ks.sort_unstable();
+        ks.dedup();
+        if ks.is_empty() || ks.iter().any(|&k| k >= self.offers.len()) {
+            return false;
+        }
+        if self.sale == Some(Sale::Pick) && ks.len() > 1 {
+            return false;
+        }
+        if !self.range && self.sale != Some(Sale::Pick) {
+            let sum: u32 = ks.iter().map(|&k| card_price(self.offers[k])).sum();
+            if sum > self.points || !self.selling() {
+                return false;
+            }
+        }
+        // From the last, so each offer's number still names it.
+        for &k in ks.iter().rev() {
+            if !self.keep_trial(k) {
+                return false;
+            }
+        }
+        true
+    }
+
     /// The tried-on offer `k` bought where it sits now: paid for and off
     /// the shelf, as `buy` does. False (nothing changed) when the points
     /// do not reach.

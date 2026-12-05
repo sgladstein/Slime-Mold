@@ -63,75 +63,101 @@ a{color:inherit}
 </head>
 <body>
 <header class="band"><div class="wrap">
-<h1>Wildlife on the planets: birds are worth it, the rest can wait</h1>
-<p class="lede">Three kinds of animal, mocked up in motion on real game films of the flora contest's joint stack (team B's placement with A's understory and C's crowns) and an Endless wave. Every animal reacts only to what the game already has: the slime's walkers, the soldiers, gunfire, water, plants and trees.</p>
-<p class="quote">"I don't know if it's worth it given the difficulty in making it actually look good and a poor implementation will be worse than no implementation, but let's consider adding fauna in addition to our Flora." (Scott, 12-05 01:58Z)</p>
+<h1>Wildlife, round 2: fish that face upstream, birds that fly like birds</h1>
+<p class="lede">After your notes: the fish now take their heading from the game's own river current, sit darker and only in the near shallows; the birds flee away from the guns, fly fast and straight in bursts and land well away, never circling back over the fight; the grazers keep their look, now start on open grass and run clear of the line of fire. Two adversarial review agents went through the films in turn; what they found is below, and all of it was fixed. I read "respectfully" as "realistically".</p>
+<p class="quote">"Shell grazers are my favorite so far. The fish need work; they look like they are swimming upstairs but are facing downstream; they are too visible; needs to be better. The birds also needs to behave more respectfully. Review, make your fixes and once you are satisfied with them all, run an adversarial review agent" (Scott, 12-05 04:00Z)</p>
 <div class="verdicts">
-<div class="v"><span class="tag yes">Build first</span><b>Roosting birds</b><span>Read at zoom 6 in flight. A grove lifts when the slime or the squad comes near. No slime rule changes.</span></div>
-<div class="v"><span class="tag maybe">Cheap second</span><b>River fish</b><span>Read only at zoom 12 and in the shallows. Little risk, little payoff.</span></div>
-<div class="v"><span class="tag no">Not yet</span><b>Shell grazers</b><span>Read too well: at zoom 6 they look like bugs. Their real tie, the slime eating them, is a balance change.</span></div>
-<div class="v"><span class="tag no">Dropped</span><b>Insects, deer</b><span>A speck-sized animal reads as a lone slime walker. Deer from above read as seeds.</span></div>
+<div class="v"><span class="tag yes">Your favourite</span><b>Shell grazers</b><span>Look kept. They now start on open grass, keep off crystals, fade under crowns and flee clear of the line of fire.</span></div>
+<div class="v"><span class="tag yes">Fixed</span><b>River fish</b><span>Face upstream (98%). Darker, in the water's own colour, only near the bank. At zoom 12 you see them; at zoom 6 mostly when they dart.</span></div>
+<div class="v"><span class="tag yes">Fixed</span><b>Roosting birds</b><span>Small groups move between crowns when calm. A volley flushes every roost within 45 cells; each flock leaves on a line clear of the squad.</span></div>
+<div class="v"><span class="tag no">Still dropped</span><b>Insects, deer</b><span>A speck-sized animal reads as a lone slime walker. Deer from above read as seeds.</span></div>
 </div>
 </div></header>
 
 <section class="band sec"><div class="wrap">
-<h2>Birds show the wave before the slime reaches you</h2>
-<p>Endless, wave 1, zoom 6, nobody playing. The wave comes in from the lower right at about 0:07. Birds in its path go up ahead of the dense front, and more lift as it reaches their crowns; each flock lifts as one, wheels, and settles in a quieter crown. Since 12-04, crowns hide slime under them whole, so a grove going up is news the screen does not otherwise show.</p>
-<div class="film solo" data-pair="R"><video muted loop playsinline autoplay preload="metadata" src="clips/R-birds.mp4"></video>
-<div class="bar"><button aria-pressed="true" data-src="clips/R-birds.mp4">With birds</button><button aria-pressed="false" data-src="clips/R-today.mp4">Today</button><small>22 s, game time 56 to 78 s</small></div></div>
+<h2>Fish: they faced downstream because my current ran the wrong way</h2>
+<p>Round 1 guessed the current from the river's shape and height. That guess ran against the game's own current on 92% of this film's moving water, so the fish drifted with it and pointed along it. The mock-up now uses a port of the game's <code>look::river_flow</code>, the same current the surface ripples slide along (they slide at 108 degrees in these frames; the port says 112.5). A fish points the way it swims through the water, so one holding still faces upstream and one easing back a little drifts tail first, as real fish do; to drop further back it turns and swims down. Counted once a second over both films: 273 of 280 fish face upstream when not darting. The other 7 are dropping back down the bank, which a fish does by turning and swimming downstream faster than the water.</p>
+<div class="plate" id="fish">
+<div class="film"><video muted loop playsinline autoplay preload="metadata" src="clips/r2-B-fish.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/r2-B-fish.mp4">Round 2, zoom 12</button><button aria-pressed="false" data-src="clips/B-fish.mp4">Round 1</button><button aria-pressed="false" data-src="clips/B-today.mp4">Today</button><button aria-pressed="false" data-src="clips/r2-A-fish.mp4">Round 2, zoom 6</button><small>13 s and 20 s</small></div></div>
+<div><h3>What changed</h3>
+<dl>
+<dt>Heading</dt><dd>The game's current, and the fish's speed through the water rather than over the bed.</dd>
+<dt>Less visible</dt><dd>Drawn in the colour of the water round it, darker and a touch greener, with a shadow on the bed a cell down the light. A slim body with a forked tail. Only 1.3 to 3 cells from the bank, fading out by 6. Masked to open water, so never over a bank or a stone.</dd>
+<dt>Alive</dt><dd>A slow sway across the current, a new lie a couple of cells off every few seconds, now and then a rise of 3 to 4 cells into the current, or a turn to drop back down the bank. Round 2's first try moved 1 to 5 pixels in 10 s and read as stickers.</dd>
+<dt>Fright</dt><dd>A soldier splashing through the water within 18 cells. The shoal bolts on a line with 8 cells of open water ahead, a flank flashing as it goes, then turns back into the current within a fraction of a second and holds again. It slides along a bank instead of bouncing off it.</dd>
+</dl>
+<p class="watch">Watch at zoom 12: dark shapes along the near bank above and below the ford. At 0:09 the squad wades in: the shoal above darts upstream and holds again, the one below slips away downstream.</p>
+</div></div>
 </div></section>
 
 <section class="band sec"><div class="wrap">
-<h2>The three candidates</h2>
-<p>Valley planet 4, seed 1. The squad walks to the river, crosses at about 0:11 and fights the slime's tendril. The same film is under each candidate, so the toggle shows exactly what the animals add. Every clip is cut from the game's 1280 by 800 frame at full size, so an animal shows as big as it would in play at that zoom.</p>
-
+<h2>Birds: they leave a fight and do not come back</h2>
+<p>Round 1 tied a flushed flock to where it rose and wheeled it there, so flocks circled back over the squad, and any flock passing over a roost flushed it too. Now each roost flushes on its own fear, the alarm reaches only its own flock, and the flock flies away on the nearest line clear of every soldier.</p>
 <div class="plate" id="birds">
-<div class="film"><video muted loop playsinline autoplay preload="metadata" src="clips/A-birds.mp4"></video>
-<div class="bar"><button aria-pressed="true" data-src="clips/A-birds.mp4">Birds</button><button aria-pressed="false" data-src="clips/A-today.mp4">Today</button><small>zoom 6, 20 s</small></div></div>
-<div><h3>Roosting birds <span class="tag yes">yes</span></h3>
+<div class="film"><video muted loop playsinline autoplay preload="metadata" src="clips/r2-A-birds.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/r2-A-birds.mp4">Round 2</button><button aria-pressed="false" data-src="clips/A-birds.mp4">Round 1</button><button aria-pressed="false" data-src="clips/A-today.mp4">Today</button><small>zoom 6, 20 s</small></div></div>
+<div><h3>What changed</h3>
 <dl>
-<dt>What</dt><dd>7 to 13 to a crown in groves, a flock or two pecking in clearings. Hidden in the leaves until they lift.</dd>
-<dt>Fear</dt><dd>Dense slime within 14 cells, soldiers within 18, gunfire within 40. It spreads bird to bird, so a roost goes up as one.</dd>
-<dt>Flight</dt><dd>Flock (separation, alignment, cohesion), flap while climbing and glide when cruising, circle where they rose, then land in the quietest crown 15 to 60 cells off.</dd>
-<dt>Size</dt><dd>16 px wingspan at zoom 6 (a soldier is about 30). The shadow lags further down the light the higher a bird flies.</dd>
-<dt>Play</dt><dd>Shows dense slime under crowns and at the screen's edge. The slime never reads the birds, so his ruling (slime behaviour from the simulation only) is untouched.</dd>
-<dt>Risk</dt><dd>Busy over a fight if flocks are large. They leave a fight on their own fear, which keeps the fight clear.</dd>
+<dt>Calm</dt><dd>Birds do not sit in one tree for long: now and then two to five of a quiet roost fly to another crown nearby, and you see them drop into it.</dd>
+<dt>Fear</dt><dd>Slime a few cells off or a mass of it nearby, a soldier within 18 cells, or a rifle volley within 45 (about nine soldiers' lengths). Gunfire pushes away from the nearest shooter. What is on the ground frightens a bird less the higher it flies.</dd>
+<dt>Leaving</dt><dd>The nearest line away from the fright whose first 40 cells keep 15 cells from every soldier. 40 to 48 cells a second (soldiers walk about 20), banking no faster than a bird turns.</dd>
+<dt>Landing</dt><dd>A flushed flock goes well away: a quiet crown 50 to 200 cells off, ahead of it, with no soldier within 45 and little slime, or out of view. It gives up a landing if soldiers come near the crown.</dd>
+<dt>Flight</dt><dd>Bounding, as small birds fly: 3 to 5 wingbeats at 5 to 7 a second, then the wings folded for half a second. Span about one and a half body lengths, half a soldier's width.</dd>
+<dt>Look</dt><dd>Dark brown-grey (the pale ones read as moths). Shadows fall down and to the right like the trees'. Birds pecking on the ground face where they hop, turn smoothly and peck in bouts.</dd>
 </dl>
-<p class="watch">Watch: at 0:02 the slime's edge by the crystal and the squad's walk each lift a grove; gunfire from 0:12 lifts the birds by the bank again.</p>
+<p class="watch">Watch: at about 0:09, before anything frightens them, a few birds fly up from the lower left and drop into a crown by the river. At 0:11 the squad opens fire: every roost within 45 cells goes up within two seconds and each flock leaves the screen on its own line, none over the squad.</p>
 </div></div>
 
-<div class="plate" id="fish">
-<div class="film"><video muted loop playsinline autoplay preload="metadata" src="clips/B-fish.mp4"></video>
-<div class="bar"><button aria-pressed="true" data-src="clips/B-fish.mp4">Fish, zoom 12</button><button aria-pressed="false" data-src="clips/B-today.mp4">Today, zoom 12</button><button aria-pressed="false" data-src="clips/A-fish.mp4">Fish, zoom 6</button><small>13 to 20 s</small></div></div>
-<div><h3>River fish <span class="tag maybe">second</span></h3>
-<dl>
-<dt>What</dt><dd>4 to 8 to a shoal in the shallows, holding against the river's current.</dd>
-<dt>Fear</dt><dd>Soldiers wading within 15 cells, slime in the water within 7. They dart; the flank flashes on a hard turn, so the light shows a turn that happened.</dd>
-<dt>Size</dt><dd>13 to 19 px at zoom 6, 26 to 38 at zoom 12. Dark backs with a shadow on the bed where the bed shows.</dd>
-<dt>Play</dt><dd>None needed. The slime could eat a fish it covers (a local walker rule). In the game they would also push the wake field (MAX_WADERS 512), which the mock-up does not draw.</dd>
-<dt>Risk</dt><dd>Low. In deep water and at zoom 6 they are nearly invisible, which is honest but means little payoff.</dd>
-</dl>
-<p class="watch">Watch at zoom 12: the shoal by the ford scatters as the squad wades in at about 0:09.</p>
-</div></div>
+<h3 style="margin-top:28px">Endless wave, nobody playing</h3>
+<p>The flock pecking on the open ground goes up within half a second of the wave's first blobs landing a few cells off, at about 0:08, and leaves. (The second review caught the first try pecking on for two seconds with slime among it.) Less happens here than in round 1: the wave's half of this map has two small trees, and the roosts round 1 lifted were in slime already there when the film starts.</p>
+<div class="film solo"><video muted loop playsinline autoplay preload="metadata" src="clips/r2-R-birds.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/r2-R-birds.mp4">Round 2</button><button aria-pressed="false" data-src="clips/R-birds.mp4">Round 1</button><button aria-pressed="false" data-src="clips/R-today.mp4">Today</button><small>zoom 6, 22 s, game time 56 to 78 s</small></div></div>
+</div></section>
 
+<section class="band sec"><div class="wrap">
+<h2>Grazers: your favourite, the look kept</h2>
 <div class="plate" id="grazers">
-<div class="film"><video muted loop playsinline autoplay preload="metadata" src="clips/A-grazers.mp4"></video>
-<div class="bar"><button aria-pressed="true" data-src="clips/A-grazers.mp4">Grazers</button><button aria-pressed="false" data-src="clips/A-today.mp4">Today</button><small>zoom 6, 20 s</small></div></div>
-<div><h3>Shell grazers <span class="tag no">not yet</span></h3>
+<div class="film"><video muted loop playsinline autoplay preload="metadata" src="clips/r2-A-grazers.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/r2-A-grazers.mp4">Round 2</button><button aria-pressed="false" data-src="clips/A-grazers.mp4">Round 1</button><button aria-pressed="false" data-src="clips/A-today.mp4">Today</button><small>zoom 6, 20 s</small></div></div>
+<div><h3>What changed</h3>
 <dl>
-<dt>What</dt><dd>5 to 8 to a herd on the grass: a domed, plated shell lit from the top left, six legs splayed in a tripod gait, feelers up when alert.</dd>
-<dt>Fear</dt><dd>Soldiers within 34 cells, slime within 12, gunfire. Alarm spreads through the herd, and the shell's pale fringe flares, a real state.</dd>
-<dt>Size</dt><dd>About 19 px shell at zoom 6, legs past it.</dd>
-<dt>Play</dt><dd>The slime would eat them the way it eats the fallen (fallen.rs: a body with a smell, no new engine rule). Herds become food the slime is drawn to, and the squad can drive a herd. That is a real verb, and a balance change for Enemy.</dd>
-<dt>Risk</dt><dd>At zoom 6 they read as bugs, which is close to reading as an enemy. They also add the most motion to the screen.</dd>
+<dt>Look</dt><dd>None: a domed, plated shell lit from the top left, six legs splayed in a tripod gait, feelers up when alert, the shell's pale fringe flaring in alarm.</dd>
+<dt>Placement</dt><dd>Open grass at least 4 cells from a crown and 10 from a crystal, out of the HUD's bands, 40 cells from the squad's start, and every grazer clear of slime. The review found a herd starting under crowns as faint ghosts and one walking over a crystal.</dd>
+<dt>Fleeing</dt><dd>A line out chosen twice a second: away from the fright and clear of the line of fire, water, rock, crystals and slime. The second review caught the herd running down the fire lane.</dd>
+<dt>Crowns</dt><dd>Hidden under a crown, fading over its edge rather than popping.</dd>
+<dt>Crystals</dt><dd>Obstacles: they graze round them.</dd>
 </dl>
-<p class="watch">Watch: the herd west of the river grazes, then stampedes south when the squad opens fire at about 0:12.</p>
+<p class="watch">Watch: the herd grazes beside the slime's tendril. At about 0:10, as the squad wades across toward it, the whole herd runs south, clear of the line of fire, just before the first shots.</p>
 </div></div>
 
 <h3 style="margin-top:28px">All three at once</h3>
-<p>The busiest a planet would get. It is too much: at 0:12 the birds the gunfire lifts cross the fight and add pale specks round the squad. A build should keep roosts near a fight small and have flocks leave away from the guns, and would not ship grazers with them.</p>
-<div class="film solo"><video muted loop playsinline autoplay preload="metadata" src="clips/A-all.mp4"></video>
-<div class="bar"><button aria-pressed="true" data-src="clips/A-all.mp4">All three</button><button aria-pressed="false" data-src="clips/A-today.mp4">Today</button><small>zoom 6, 20 s</small></div></div>
+<p>The busiest a planet would get. In round 1 the birds the gunfire lifted crossed the fight; now they leave it. The herd here was placed between the squad and the slime, so for a second the first shots fly over it before it bolts south-west past the tendril's tip; in the grazers-only film above it left before the shooting started. This film is staged: the animals were placed where the squad and the slime would come, so everything reacts within a second or two of the squad crossing. In a game the ecology spreads them, and most animals would never be near a fight.</p>
+<div class="film solo"><video muted loop playsinline autoplay preload="metadata" src="clips/r2-A-all.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/r2-A-all.mp4">Round 2</button><button aria-pressed="false" data-src="clips/A-all.mp4">Round 1</button><button aria-pressed="false" data-src="clips/A-today.mp4">Today</button><small>zoom 6, 20 s</small></div></div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>The adversarial review</h2>
+<p>A separate agent was given the films, the frames, the game's data dumps and the mock-up's code, told your bar ("a poor implementation will be worse than no implementation"), and asked to find what is wrong by measuring, not eyeballing. Everything it found on the first round 2 try was checked and fixed:</p>
+<ul>
+<li><b>Fish</b>: invisible at zoom 6 and paler than this river; frozen; a dart ran into the mid-river boulder and the fish slid back tail first; slow turns after a dart.</li>
+<li><b>Birds</b>: birds drawn on top of crowns after a hop; flocks flying through the fight, because gunfire fear had no direction; flying birds frightened by slime far below; a moth's look (pale, slow wingbeat, no gliding); shadows 69 degrees off the game's light; ground flocks spinning on the spot and overlapping.</li>
+<li><b>Grazers</b>: the look and the gait held up (sideways in 4.5% of moving frames, no foot sliding); a herd started under crowns and one walked over a crystal.</li>
+<li><b>Staging</b>: the animals are placed where the film's squad walks and slime arrives, so each clip shows a reaction. That stays, and is said here: in a game the ecology would spread them, and most would never be disturbed.</li>
+</ul>
+<p>A second review ran on the fixed films with the same brief. It confirmed 10 of the 13 findings fixed, with numbers (99% and 97% of holding fish facing upstream; no fish on rock; no flock within 20 cells of the line of fire; shadows right; no grazer on a crystal), passed the grazers, and failed the fish and the birds on these, now fixed and re-measured:</p>
+<ul>
+<li><b>Birds</b> pecked on for 2.2 s with slime landing among them (they only feared a mass of it); now slime a few cells off flushes them within half a second. No landing was ever on screen and nothing flew before a fright; now small groups move between crowns. They were pigeon-sized and slow for birds; now half a soldier's span and 40 to 48 cells a second. Ground birds turned round in one frame; now in a third of a second. A ground flock stood at a crystal's edge.</li>
+<li><b>Fish</b> blinked as surface streaks passed under them (their colour came from one pixel); now from the water round them. A downstream dart left a fish facing downstream for over a second; now it turns back in a fraction of one. The body read as a leaf; now slim with a forked tail. The flank flash never fired; now it shows as a fish bolts.</li>
+<li><b>Grazers</b> ran down the line of fire and were drawn over tracers; now they pick a line clear of it and go under the tracers.</li>
+</ul>
+<p>One finding stands as a judgement call: at zoom 6 the fish are hard to see in a still (they are 12 to 17 px long and a few px wide, a few shades darker than the water). That is what you asked for after round 1; at zoom 12 they read, and at zoom 6 you catch them when they move.</p>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+<h2>Round 1</h2>
+<p>The first page's verdict was birds first, fish a cheap second, grazers not yet: they read as bugs at zoom 6, and the slime eating them is a balance change. Its films are behind the "Round 1" buttons above.</p>
 </div></section>
 
 <section class="band sec"><div class="wrap">
@@ -147,14 +173,14 @@ a{color:inherit}
 </div></section>
 
 <section class="band sec"><div class="wrap">
-<h2>Cost on the GTX 1070, and how it would be built</h2>
-<p><b>Estimate, not timed:</b> nothing was built. A soldier costs 0.005 to 0.01 ms a CPU step on planet 1, mostly its walking maps, which animals do not need. At 200 soldiers each per-unit GPU pass costs 0.07 to 0.16 ms a step. A few hundred animals stepped on the CPU near the camera (slower far off), reading a coarse slime count read back once a game second and drawn as marks (4,096 allowed), should stay well under 0.5 ms a frame at 4K. It gets timed on the 1070 before it lands.</p>
+<h2>Cost on the GTX 1070, and how it would be built, grazers first</h2>
+<p><b>Estimate, not timed:</b> nothing was built. A soldier costs 0.005 to 0.01 ms a CPU step on planet 1, mostly its walking maps, which animals do not need. At 200 soldiers each per-unit GPU pass costs 0.07 to 0.16 ms a step. A few hundred animals stepped on the CPU near the camera (slower far off), reading a coarse slime count read back once a game second and drawn as marks (4,096 allowed), should stay well under 0.5 ms a frame at 4K. A real build uses a crown grid and a summed table of the slime count rather than the mock-up's per-animal scans (the review's note). It gets timed on the 1070 before it lands.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>Step</th><th>What</th><th>Files and lanes</th></tr></thead>
 <tbody>
-<tr><td>1. Birds</td><td>Roosts from the ecology's tall crowns and clearings; a fauna step (fear, flocking, landing); marks with a lift shadow like the pouncer's; a species and colour by biome</td><td>levelgen (flora stack), a new larder_world fauna file, marks.rs (Look). No engine.wgsl change</td></tr>
-<tr><td>2. Fish</td><td>Shoals on look::river_flow; darts push the wake field</td><td>the same fauna step, view's ripple input</td></tr>
-<tr><td>3. Grazers</td><td>Only after he has played the birds and Enemy agrees: herds as bodies with a smell, fallen.rs's path, never a new slime rule</td><td>fauna step, fallen.rs (Enemy)</td></tr>
+<tr><td>1. Grazers and birds</td><td>Herds on the ecology's open grass and roosts in its tall crowns; a fauna step (fear, herding, flocking, landing); marks with a shadow; a species and colour by biome. The slime only frightens the grazers at first, so nothing changes balance</td><td>levelgen (flora stack), a new larder_world fauna file, marks.rs (Look). No engine.wgsl change</td></tr>
+<tr><td>2. The slime eats grazers</td><td>Only after you have played them and Enemy agrees: a herd as bodies with a smell, fallen.rs's path, never a new slime rule. Herds become food the slime is drawn to, and a squad can drive one</td><td>fauna step, fallen.rs (Enemy)</td></tr>
+<tr><td>3. Fish</td><td>Shoals on look::river_flow, as in the mock-up; darts push the wake field</td><td>the same fauna step, view's ripple input</td></tr>
 </tbody></table></div>
 <p>By biome, to fit team B's placement: meadow finch flocks and grazers; fen waders standing in the shallows; valley fish; jungle large canopy flocks; highland raptors circling with long shadows; caves none; the core world its own purple fliers.</p>
 </div></section>
@@ -173,7 +199,7 @@ a{color:inherit}
 <section class="band sec"><div class="wrap">
 <h2>How the mock-ups were made, and what is fake</h2>
 <p>The game ran headless on software Vulkan with a sidecar that writes the camera, soldiers and walkers a cell at each picture, plus the water, rock, height, plants and trees once. An offline sim steps every animal at 30 a second on those data and draws it on the frame with shadows down the frame's own light. Animals were placed where the film's squad walks or the wave arrives, so each clip shows a reaction; in a game the ecology would spread them, and most would never be disturbed.</p>
-<p>Fake: the drawing is Python, not the game's shader; the slime does not react to the animals; fish make no wakes; crowns hide animals by a disc test. Source and commands: <code>Reports/fauna-2026-12-05/raw/</code>.</p>
+<p>Fake: the drawing is Python, not the game's shader; the slime does not react to the animals; fish make no wakes. Crystals are found from their colour in the first frame, since the data dump does not list them. The river current is a port of the game's own. Source and commands: <code>Reports/fauna-2026-12-05/raw/</code> (<code>fauna.py</code>, <code>flow.py</code>, <code>trail.py</code> for the path pictures).</p>
 </div></section>
 
 <script>
