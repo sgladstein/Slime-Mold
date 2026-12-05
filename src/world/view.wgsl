@@ -1653,7 +1653,15 @@ fn wood_floor(x: f32, y: f32, fl: f32) -> vec4<f32> {
 // How dark a plant's shadow is on what lies under it (`Form::fall`).
 const PLANT_SHADOW: f32 = 0.45;
 struct PlantLayer { rgb: vec3<f32>, cover: f32, fl: vec3<f32>, fc: f32, fw: f32, dark: f32 }
-fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk: f32, hot: bool) {
+fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk_in: f32, hot: bool) {
+    var dk = dk_in;
+    // The jungle's low herbs (team C, 2026-12-05): an even density drew an
+    // even field of bright green rosettes between the stands (team A's
+    // review). Herbs grow in patches with bare litter between, so the
+    // density is gathered into patches by a slow noise (mean about kept).
+    if (P.flora == 4u && k == 0u) {
+        dk *= 1.7 * smoothstep(0.38, 0.62, vnoise(vec2<f32>(x, y) * 0.11 + 57.0));
+    }
     if (dk <= 0.003) { return; }
     let fm = flora_form(P.flora, k);
     let f = smoothstep(1.6, 3.2, fm.s * P.look_zoom);
