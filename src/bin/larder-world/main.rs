@@ -861,6 +861,17 @@ struct Args {
     /// lands (D6), K times the normal hold; 1 in the game since
     /// 2026-11-20, 0 none.
     hitstop: f32,
+    /// Which of the 12-05 rock and cliff changes a generated planet is
+    /// built with (`levelgen::Gen`, the game's by default): the
+    /// Experiments rows `rock_shape`, `cliffs` and `rock_water`, as the
+    /// window keys `rock_bands`, `cliffs` and `wet_rock`
+    /// (`experiments::set_window_key`).
+    gen: slime_mould::mould::levelgen::Gen,
+    /// A scarp's face stops shots and sight both ways, as before 12-05:
+    /// the faces' marks come off the map before the world is built
+    /// (`Map::solid_faces`). The Experiments row `shoot_down`, window key
+    /// `solid_faces`.
+    solid_faces: bool,
     /// `real=1`: a headless frame sequence steps the window's way, a
     /// frame's real seconds at a time from the first frame on, so a
     /// hit-stop shows as held frames (the frames' times are real time, not
@@ -1632,7 +1643,13 @@ impl App {
         // A switch's window keys (`win:NAME`, the Experiments tab's picks
         // and `try=`) over the command line's own, each round: the round's
         // args are built afresh from the command line (`round_args`), so a
-        // pick turned back leaves nothing behind.
+        // pick turned back leaves nothing behind. A pick on the pause menu
+        // that waits for this round (`take_experiments`) is not: the keys
+        // only switches set go back to the window's own first.
+        let plain = Args::default();
+        for name in experiments::WINDOW_KEYS {
+            experiments::reset_window_key(&mut self.args, &plain, name);
+        }
         for (k, v) in self.args.keys.clone() {
             if let Some(name) = k.strip_prefix(WINDOW_KEY) {
                 experiments::set_window_key(&mut self.args, name, &v)?;
@@ -1728,6 +1745,12 @@ impl App {
             Some(RunGround::Endless { seed }) => Some(slime_mould::mould::endless_map::map(seed)),
             _ => boxed.map(|b| slime_mould::mould::range_box::map(&b)),
         };
+        let made = made.map(|mut m| {
+            if a.solid_faces {
+                m.solid_faces();
+            }
+            m
+        });
         // Engine keys last, over the race world's and the mission's tier
         // (`set:` keys are the game's rules, set below).
         for (k, v) in a.keys.iter().filter(|(k, _)| !k.starts_with(RULE_KEY) && !k.starts_with(WINDOW_KEY)) {
@@ -1779,7 +1802,9 @@ impl App {
                 };
                 // `planet`, `planet:DEPTH` or `planet:DEPTH:SEED`: a
                 // generated planet (`mould::levelgen`), from `seed=`.
-                let mut m = match slime_mould::mould::levelgen::spec(&name, a.seed) {
+                // Built with the Experiments tab's rock and cliff choices
+                // (`Args::gen`).
+                let mut m = match slime_mould::mould::levelgen::spec_with(&name, a.seed, a.gen) {
                     Some(made) => {
                         let (p, m) = made?;
                         depth = p.depth;
@@ -1788,6 +1813,9 @@ impl App {
                     }
                     None => Map::load(&dir, &name)?,
                 };
+                if a.solid_faces {
+                    m.solid_faces();
+                }
                 // A run's walkers go on the planet's open cells
                 // (`run::open_scale`), not its whole area.
                 let mut s = s;

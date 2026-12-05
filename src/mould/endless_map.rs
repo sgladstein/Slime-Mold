@@ -149,7 +149,7 @@ pub fn map(seed: u64) -> Map {
 
 /// The endless planet's card: a meadow at the mode's area.
 pub fn planet(seed: u64) -> Planet {
-    Planet { seed, depth: 1, name: "Holdfast".to_string(), biome: Biome::Meadow, size: levelgen::size_of(AREA) }
+    Planet { seed, depth: 1, name: "Holdfast".to_string(), biome: Biome::Meadow, size: levelgen::size_of(AREA), gen: levelgen::Gen::default() }
 }
 
 #[cfg(test)]

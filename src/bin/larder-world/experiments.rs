@@ -26,7 +26,9 @@ fn now(keys: &[(String, String)], s: &Switch) -> &'static str {
 /// The switches a pick of which must wait for a new round: their keys are
 /// read only when the slime lands. The slime size rule sets the springs
 /// and the ceiling from the crystals at landing (`ceiling.rs`).
-const AT_LANDING: &[&str] = &["counted_ceiling"];
+/// The rock and cliff rows (12-05) build the planet, so they wait for the
+/// next one (Restart, the next planet).
+const AT_LANDING: &[&str] = &["counted_ceiling", "rock_shape", "cliffs", "rock_water", "shoot_down"];
 
 /// **A pick of switch `s` takes effect at once in play** (owner
 /// 2026-12-04 17:31Z: "Why do experiments have to restart the match. Can
@@ -219,21 +221,29 @@ pub(super) fn apply(a: &mut Args, base: &Args, menu: &StartMenu) {
 }
 
 /// The window keys a switch may set (`the_switches_window_keys_are_read`
-/// holds the list to these), as the command line's own keys of the same
-/// names. None today: `setlook`, the set slime's look, was one to
+/// holds the list to these). `setlook`, the set slime's look, was one to
 /// 2026-11-18 (amber is what the game draws), and `shake` and `hitstop`,
 /// the camera's shake and the freeze on a hit, to 2026-11-20, when they
 /// went on in the game (the owner's card: "Turn them on"); they are
 /// films' tools now (`shake=0 hitstop=0`), and `set_window_key` still
-/// reads them for a row that wants them back.
-pub(super) const WINDOW_KEYS: [&str; 0] = [];
+/// reads them for a row that wants them back. Since 2026-12-05 the rock
+/// and cliff rows' (the owner, 15:47Z: "Add all these changes you made
+/// today as experiments"): the window builds the planet, so they are its
+/// keys (`Args::gen`, `Args::solid_faces`); no command line key of their
+/// own, `try=` sets them. `App::start` puts them back to the window's own
+/// before each round's keys.
+pub(super) const WINDOW_KEYS: [&str; 4] = ["rock_bands", "cliffs", "wet_rock", "solid_faces"];
 
 /// Window key `name` back to its value in `plain` (the window's own
 /// default, `Args::default()`).
-fn reset_window_key(a: &mut Args, plain: &Args, name: &str) {
+pub(super) fn reset_window_key(a: &mut Args, plain: &Args, name: &str) {
     match name {
         "shake" => a.shake = plain.shake,
         "hitstop" => a.hitstop = plain.hitstop,
+        "rock_bands" => a.gen.bands = plain.gen.bands,
+        "cliffs" => a.gen.cliffs = plain.gen.cliffs,
+        "wet_rock" => a.gen.wet_rock = plain.gen.wet_rock,
+        "solid_faces" => a.solid_faces = plain.solid_faces,
         _ => {}
     }
 }
@@ -245,6 +255,10 @@ pub(super) fn set_window_key(a: &mut Args, name: &str, v: &str) -> Result<(), St
     match name {
         "shake" => a.shake = v.parse().map_err(|e| bad(&e))?,
         "hitstop" => a.hitstop = v.parse().map_err(|e| bad(&e))?,
+        "rock_bands" | "cliffs" | "wet_rock" => {
+            a.gen.set(name, v.parse().map_err(|e| bad(&e))?);
+        }
+        "solid_faces" => a.solid_faces = v.parse::<f32>().map_err(|e| bad(&e))? > 0.5,
         _ => return Err(format!("{}{name}: the window reads no such key (it reads {})", switches::WINDOW_KEY, WINDOW_KEYS.join(", "))),
     }
     Ok(())

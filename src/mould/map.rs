@@ -321,6 +321,18 @@ impl Map {
         self.ground[y * self.w + x]
     }
 
+    /// The scarps' faces as plain rock to shots and sight, as before
+    /// 2026-12-05: their `SCARP_FACE` marks come off, so `face_fine` (the
+    /// world's `BigDish::face`, the line of fire down a cliff,
+    /// `squad::falls`) finds none. The faces still stand and look the
+    /// same: `crags` marked them in `crag` already. The Experiments row
+    /// `shoot_down`'s "off" (the window's `Args::solid_faces`).
+    pub fn solid_faces(&mut self) {
+        for v in &mut self.scarp {
+            *v &= !SCARP_FACE;
+        }
+    }
+
     /// Whether fine cell (`fx`, `fy`) of a world at `scale` is a scarp's
     /// face: the map cell at its centre, as `ground_fine` reads its rock.
     pub fn face_fine(&self, scale: usize, fx: usize, fy: usize) -> bool {
