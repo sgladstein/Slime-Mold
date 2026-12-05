@@ -1704,14 +1704,22 @@ const SCRUB_DRY: vec3<f32> = vec3<f32>(70.0, 72.0, 52.0);
 const GRASS_DRY_TIP: vec3<f32> = vec3<f32>(146.0, 138.0, 100.0);
 const GRASS_LUSH: vec3<f32> = vec3<f32>(30.0, 70.0, 30.0);
 const GRASS_LUSH_TIP: vec3<f32> = vec3<f32>(72.0, 118.0, 46.0);
-fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk: f32, hot: bool) {
+fn plant_kind_layer(o: ptr<function, PlantLayer>, x: f32, y: f32, k: u32, dk_in: f32, hot: bool) {
+    var dk = dk_in;
+    // The jungle's low herbs (team C, 2026-12-05): an even density drew an
+    // even field of bright green rosettes between the stands (team A's
+    // review). Herbs grow in patches with bare litter between, so the
+    // density is gathered into patches by a slow noise (mean about kept).
+    if (P.flora == 4u && k == 0u) {
+        dk *= 1.7 * smoothstep(0.38, 0.62, vnoise(vec2<f32>(x, y) * 0.11 + 57.0));
+    }
     if (dk <= 0.003) { return; }
     var fm = flora_form(P.flora, k);
     // Grass by the land (team A, 12-05; the owner 01:52Z on the contest:
     // "I asked to build a whole ecosystem and all I can really tell is a
     // slight change in lighting"): the meadow is lush deep green where the
     // ground is damp (by water, in the hollows: the plants' own moisture
-    // field) and dries to straw and gold on the dry rises, as any grassland
+    // field) and dries to pale straw on the dry rises, as any grassland
     // does in summer, so a planet reads wet and dry at a glance.
     if (k == 0u && (P.flora == 0u || P.flora == 2u || P.flora == 3u || P.flora == 4u)) {
         let mo = clamp(plant_moist(i32(floor(x)), i32(floor(y))), 0.0, 1.0);
