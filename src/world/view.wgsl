@@ -1206,9 +1206,6 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     }
                 }
                 let nc = select(n, 0u, form == 9u);
-                // Every clump (middle, radius, base height), for the
-                // shade the higher ones cast on the rest (below).
-                var cls: array<vec4<f32>, 17>;
                 // How far inside the crown's edge this point lies (cells).
                 var inside = 0.0;
                 for (var k = 0u; k <= nc; k++) {
@@ -1217,7 +1214,6 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     var cc = cl.xy; var cr = cl.z; var cz = select(hc + 0.22 * r, hc, k > 0u);
                     if (form == 1u) { cr = rr * 0.92; cz = hc - 0.3 * r; }
                     if (form == 6u) { cr = rr; cz = hc; }
-                    cls[k] = vec4<f32>(cc, cr, cz);
                     let q = p - cc;
                     let qd = length(q);
                     // Past its widest edge: none of it here (and no noise
@@ -1362,7 +1358,12 @@ fn tree_one(o: ptr<function, TreePx>, p: vec2<f32>, tr: vec2<f32>, r: f32, burn:
                     if (nc >= 2u && form != 1u && sgate > 0.0) {
                         for (var k2 = 0u; k2 <= nc; k2++) {
                             if (k2 == topk) { continue; }
-                            let cq = cls[k2];
+                            // Each clump again (middle, radius, base height)
+                            // as the loop above makes it. They were kept in an
+                            // array of 17 for every crown pixel, shaded or not,
+                            // which a GPU keeps in slow local memory (12-05).
+                            let cl2 = tree_clump(k2, n, c, rr, spread, sub, v);
+                            let cq = select(vec4<f32>(cl2.xy, cl2.z, select(hc + 0.22 * r, hc, k2 > 0u)), vec4<f32>(cl2.xy, rr, hc), form == 6u);
                             let fz = max(flat, 0.3);
                             let q3 = vec3<f32>((p - cq.xy) / cq.z, (z - cq.w) / (fz * cq.z));
                             let d3 = normalize(vec3<f32>(l.xy, l.z / fz));
