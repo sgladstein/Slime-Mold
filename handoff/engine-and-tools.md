@@ -670,6 +670,11 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   (checked on lavapipe, 5:1:20:hard). 12-04: the drift is back (curve-out
   2ef9a7181, ticks 1500-1850 on 5:1:hard while a lump is live, walker
   buffers first); it was already there at fd9d0ffa0 (9f0cf449).
+  Found 12-05 (curve-out 55cb36b4): `condense` (strikers, once a game
+  second, between frames) picked its block leader and takers by atomicAdd
+  order. Fix: `condpick`, one workgroup, slot order (Enemy's file; PR
+  from this lane, told to Enemy). Next race of this kind: grep the shader
+  for an atomicAdd whose returned count decides who does what.
 - The bot's dials: `strat.rs` `Plan` (each dial's doc says its measurements);
   `STRAT_DBG=1` prints the hunt's choice every 10 s.
 - League jobs: `league=DEPTH:SEED[:SECS[:PIP]]`, `league=run:...` above;
