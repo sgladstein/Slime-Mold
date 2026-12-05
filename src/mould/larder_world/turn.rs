@@ -714,9 +714,14 @@ impl<W: World> Game<W> {
             if !self.soldiers.iter().any(by) || self.world.walkers_in(c, cr + sc) > r.guard_walkers {
                 continue;
             }
-            let pay = charge / r.charge / r.guard;
-            self.earn(Got::Guard, pay);
-            self.guard_paid += pay;
+            // Held either way (the fast heal reads `guarded`); it pays only
+            // with `Rules::guard_pays` (off since 2026-12-05: the owner had
+            // no sign it paid and did not play for it).
+            if r.guard_pays {
+                let pay = charge / r.charge / r.guard;
+                self.earn(Got::Guard, pay);
+                self.guard_paid += pay;
+            }
             self.guarded.push(i);
         }
     }

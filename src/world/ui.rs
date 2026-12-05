@@ -63,7 +63,7 @@ use theme::*;
 
 mod economy;
 mod shots;
-pub use economy::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, FoodPanel, ECO_DRAIN, ECO_PUMP, ECO_REST};
+pub use economy::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, FoodPanel, ECO_DRAIN, ECO_KILL, ECO_LEECH, ECO_PUMP, ECO_REST, FOOD_SOURCES};
 pub use shots::{shot_ink, EndShots, ShotsRow, ShotsSquad, CAUSE_INKS, CAUSE_NAMES};
 
 /// The command card's buttons and its padding, UI units (pixels at 1080
@@ -653,9 +653,10 @@ impl GunHeat {
 
 /// The gun strip's foot rows (`Hud::foot_bars`): each a word and a bar,
 /// `FOOT_BAR` thick (4 to 12-05; owner 06:44Z: "needs to be thicker at
-/// least 2x so i can track it out of the corner of my eye").
-const FOOT_ROW: f32 = 14.0;
-const FOOT_BAR: f32 = 9.0;
+/// least 2x so i can track it out of the corner of my eye"; 9 that
+/// morning, then 14 at 08:43Z, "Yes thicker", into the panel's spare room).
+const FOOT_ROW: f32 = 18.0;
+const FOOT_BAR: f32 = 14.0;
 /// The words before the foot bars.
 const FOOT_HEAT: &str = "Gun heat";
 const FOOT_SHIELD: &str = "Shield";
@@ -842,6 +843,12 @@ pub struct Model {
     /// A click on the twist's pill means something (`HudEvent::TwistPill`):
     /// the endless mode's "Next wave" between waves (2026-12-01).
     pub twist_click: bool,
+    /// **The top bar's Repair button** (owner 2026-12-05 06:29Z: "I
+    /// thought we were making it a hud button? Isn't that what the games
+    /// it modeled did?"): Command & Conquer's wrench beside the menu
+    /// button. Some while the game has one: whether repair mode is on, and
+    /// its tip. A click sends `HudEvent::RepairMode`.
+    pub repair: Option<(bool, String)>,
     /// The slime's size as a bar in the top bar's middle (`SlimeGauge`),
     /// drawn in the goal's place: in a run the goal is to wipe the slime
     /// out, so the bar going to nothing is the goal, and `objective` is
@@ -1362,6 +1369,8 @@ pub enum HudEvent {
     SquadFree,
     /// The twist's pill clicked (`Model::twist_click`).
     TwistPill,
+    /// The top bar's Repair button (`Model::repair`): repair mode on or off.
+    RepairMode,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -1372,6 +1381,7 @@ enum Hit {
     Group(usize),
     Idle,
     MenuButton,
+    RepairButton,
     Menu(MenuItem),
     Help,
     /// The pause menu's Experiments button, and a choice on its page.
@@ -2014,6 +2024,7 @@ impl Hud {
             }
             Hit::FoodPill => self.food_open = !self.food_open,
             Hit::TwistPill => out.push(HudEvent::TwistPill),
+            Hit::RepairButton => out.push(HudEvent::RepairMode),
             _ => {}
         }
         (true, out)
@@ -2455,7 +2466,27 @@ impl Hud {
         let cw = steady_w(c, Weight::SemiBold, px, &m.clock);
         let chip = m.speed.as_ref().map(|t| c.atlas.measure(Weight::SemiBold, small, &t.to_uppercase()) + 16.0 * s).unwrap_or(0.0);
         let w = 14.0 * s + 18.0 * s + 6.0 * s + cw + if chip > 0.0 { 10.0 * s + chip } else { 0.0 } + 14.0 * s;
-        let pill = Rect::new(menu.x - 8.0 * s - w, y, w, h);
+        // The Repair button between the clock and the menu (owner
+        // 2026-12-05: a HUD wrench, as Command & Conquer's), lit in the
+        // guard green while repair mode is on.
+        let mut edge = menu.x;
+        if let Some((on, tip)) = &m.repair {
+            let r = Rect::new(menu.x - 8.0 * s - h, y, h, h);
+            let hot = self.hover.is_some_and(|p| r.contains(p));
+            c.shadow(r, h / 2.0, 16.0 * s, 4.0 * s, SHADOW);
+            let (t, b) = if hot { (BUTTON_HOVER_TOP, BUTTON_HOVER_BOTTOM) } else { (PANEL_TOP, PANEL_BOTTOM) };
+            c.panel(r, h / 2.0, t, b, 1.0, EDGE);
+            if *on {
+                c.rrect(r, h / 2.0, alpha(GOOD, 0.28));
+            }
+            c.icon(Icon::Repair, (r.x + (h - 18.0 * s) / 2.0, y + (h - 18.0 * s) / 2.0), 18.0 * s, if *on { GOOD } else { TEXT });
+            self.hits.push((r, Hit::RepairButton));
+            if hot {
+                self.tip_small(tip, (r.x, y + h + 6.0 * s), c, s);
+            }
+            edge = r.x;
+        }
+        let pill = Rect::new(edge - 8.0 * s - w, y, w, h);
         self.glass(pill, h / 2.0, c, s);
         let mut x = pill.x + 14.0 * s;
         c.icon(Icon::Clock, (x, y + (h - 18.0 * s) / 2.0), 18.0 * s, MUTED);
@@ -3474,7 +3505,7 @@ impl Hud {
         let w = loadout_w(l, fit, b);
         // One more row at the foot for the shield's bar under the heat's.
         let rows = l.heat.is_some() as u8 + l.shield.is_some() as u8;
-        let h = 2.0 * pad + cell + if rows == 0 { 5.0 * s } else { (11.0 + FOOT_ROW * (rows - 1) as f32) * s };
+        let h = 2.0 * pad + cell + if rows == 0 { 5.0 * s } else { (FOOT_BAR + 2.0 + FOOT_ROW * (rows - 1) as f32) * s };
         // Its own panel at the bar's far left (11-14 08:46Z), the strip
         // centred in it; else, as before, on the selection panel's top edge
         // at its right, or the command card's where the window is too
@@ -3640,7 +3671,7 @@ impl Hud {
     /// it"): aimed fire's heat (`GunHeat`), then the shield's charge and
     /// recharge (`ShieldGauge`) under it.
     fn foot_bars(&mut self, l: &Loadout, r: Rect, pad: f32, c: &mut Canvas, s: f32) {
-        let px = 11.5 * s;
+        let px = 12.5 * s;
         let label_w = [l.heat.as_ref().map(|_| FOOT_HEAT), l.shield.as_ref().map(|_| FOOT_SHIELD)]
             .into_iter()
             .flatten()
@@ -3649,7 +3680,7 @@ impl Hud {
         let x = r.x + pad + label_w + 6.0 * s;
         let row = |k: f32| Rect::new(x, r.bottom() - (6.0 + FOOT_BAR) * s - k * FOOT_ROW * s, (r.right() - pad - x).max(8.0 * s), FOOT_BAR * s);
         let label = |c: &mut Canvas, bar: Rect, text: &str, live: bool| {
-            c.text(Weight::SemiBold, px, (r.x + pad, bar.y + bar.h / 2.0 + 4.0 * s), Align::Left, text, alpha(MUTED, if live { 0.95 } else { 0.6 }));
+            c.text(Weight::SemiBold, px, (r.x + pad, bar.y + bar.h / 2.0 + 4.5 * s), Align::Left, text, alpha(MUTED, if live { 0.95 } else { 0.6 }));
         };
         if let Some(h) = &l.heat {
             let bar = row(if l.shield.is_some() { 1.0 } else { 0.0 });
@@ -6028,8 +6059,8 @@ mod tests {
     fn the_food_panel_opens_from_the_pill() {
         let panel = FoodPanel {
             bank: 1240.0,
-            now: [18.0, 5.0, 0.0],
-            strip: (0..120).map(|t| [(t % 30) as f32, 5.0, 0.0]).collect(),
+            now: [18.0, 5.0, 11.0, 3.0, 0.0],
+            strip: (0..120).map(|t| [(t % 30) as f32, 5.0, 11.0, 3.0, 0.0]).collect(),
             strip_bank: (0..120).map(|t| 800.0 + t as f32 * 4.0).collect(),
             t: 300.0,
             spends: (0..8).map(|k| EcoSpend { t: 290.0 - k as f32 * 15.0, colour: eco_colour("soldier"), food: 400.0, what: "3 soldiers".into(), bank: 1200.0 }).collect(),

@@ -2,7 +2,7 @@
 title: Scent and trail fields
 kind: mechanism
 status: open
-updated: 2026-12-04
+updated: 2026-12-05
 sources:
   - Reports/lab-hunt-2026-11-26/README.md
   - Reports/lab-walker-sort-2026-11-24/README.md
@@ -19,11 +19,14 @@ code:
   - BigParams::scent_offset
   - HUNT_PULL
   - LURE_PULL
+  - Rules::dread_life
+  - Rules::dread_salt
   - Rules::far_quiet
   - Rules::far_ramp
   - Settings::prey_charge
   - Settings::prey_life
   - Settings::prey_news
+  - dread_gain
   - far_gain
 ---
 
@@ -60,7 +63,7 @@ changed no game; with the charge the planet 2 bots fell sooner on 10 of
 10 pairs ([smell experiment](../../Reports/smell-experiment-2026-11-28/README.md),
 [prey charge](../../Reports/prey-charge-2026-11-29/README.md)). Its looks: [prey trail looks](../../Reports/prey-trail-looks-2026-11-29/README.md).
 
-## The far smell's ramp
+## The far smell after a clearing: dread
 
 The far smell's lean is the same at any range and is a gate, not a speed
 (a walker turns to its highest sensor, so once the lean beats the other
@@ -68,14 +71,29 @@ fields there it walks at full pace), while a crystal's own scent reaches
 out only with the log of its strength
 (3.3 fine cells a factor e), so the far smell is what calls a remnant back
 to a crystal the squad cleared; a big body refills one at its edge
-whatever the smell. Since 12-04 a crystal the slime loses is silent in the
-far smell for 20 s from the second it is let go, soldiers there or not,
-then comes back to full over 40 s (`Rules::far_quiet`, `far_ramp`, `far_gain`; the
-GPU reads each block's crystal from the field's top byte), and specks skip
-it while it is silent: with the clock held through a 30 s clearing, a 5%
-remnant's first 30 cells came back 35 s after it, against 5 s before, and
-40 s predicted
+whatever the smell
 ([smell return](../../Reports/smell-return-2026-12-04/README.md)).
+
+12-04 to 12-05 a clock ran it: a lost crystal silent 20 s from the let-go,
+then up to full over 40 s (`Rules::far_quiet`, `far_ramp`, `far_gain`, kept
+for `dread_life` 0). His 06:04Z game on 12-05 showed why that was not
+enough: the 20 s was his walk to the next crystal, and any gain over 0
+sends a walker in at full pace, so 2,000 slime idling nearby took the
+crystal back 10 s into the ramp.
+
+Since 12-05 the squad's kills set it (**dread**, his card 06:34Z): each
+walker the squad kills lays a ninth on each cell of its 3 x 3, and the
+field fades as e^-t/20 s (engine.wgsl `dread_kill`, `dread_step`).
+`pilesum` sums it within twice each crystal's radius (a camped squad
+kills the slime coming in at the rim, not on it), and a lost crystal's
+far-smell gain is 0 while that sum is `dread_onset` or more, 1 at
+`dread_full`, a straight line in its log between (`ceiling::dread_gain`):
+silent 20 ln(dead / onset) s after the killing stops, then up over 40 s.
+Each doubling of the dead adds 14 s; a light touch buys nothing; a squad
+that keeps killing there keeps it silent. No child is born on a cell whose
+dread is over `dread_salt` 0.6 (`salted`, in `breed`): the slime under the
+guns cannot regrow in place, only walk back in.
+[Clearing-test numbers](../../Reports/smell-return-2026-12-04/README.md#dread-built-12-05).
 
 ## Owner's word
 
@@ -100,6 +118,9 @@ remnant's first 30 cells came back 35 s after it, against 5 s before, and
   18:57Z: "I don't want the slime to not attack my soliders if they are
   near a crystal". 19:06Z: "the 20 seconds starts right away, not after my
   soldiers leave".
+- 2026-12-05 06:10Z: "The slime still just seem to go right back to
+  crystal that I just killed them off." 06:34Z, card: "Dread now (silence
+  + salted ground)".
 
 ## Tried and rejected
 

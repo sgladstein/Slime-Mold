@@ -606,6 +606,20 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   against `ahead` (look-ahead, ahead=30) on steps 5-6 Fair and Hard,
   seeds 1-6, `-Secs 1800`, exact pairs; then distil what the look-ahead
   picks where it wins into the commander.
+  **The teaching kit** (12-05): with `LARDER_OBS` an `ahead=` game
+  prints `league-ahead-obs at= pick= row=` after each `league-ahead`
+  line (the commander's last obs row then; `rule` is the plan's pick).
+  `research/drills/ahead_read.py GAMES_DIR` reads the `.out` files:
+  per game the pick's summed gain over the plan's `-` branch, per
+  posture and by game time and planet, and with obs rows a ridge
+  chooser per posture held out by game (learn.py's features) against
+  the plan as is and the best fixed posture. On ahead1 (steps 7-8,
+  1f433254, 235 choices, no obs) the pick left the plan at 197; every
+  posture's mean over all choices was at or under the plan's (-0.08 to
+  0.00), so any gain is in choosing by the moment, and those branches
+  were single draws on the racing 1070 (a winner's curse inflates the
+  pick's own gain). Lavapipe check: 5:1 Fair, ahead=10:10:-/attack,
+  three choices, 73 columns as the header.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

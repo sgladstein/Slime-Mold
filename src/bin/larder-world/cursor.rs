@@ -80,10 +80,12 @@ pub(super) enum Look {
     Boxing,
     /// The camera being dragged with the middle button.
     Pan,
+    /// Repair mode (owner 2026-12-05): a click mends a hurt building.
+    Repair,
 }
 
 impl Look {
-    pub(super) const ALL: [Look; 17] = [Look::Arrow, Look::Button, Look::Select, Look::Aim, Look::Fire, Look::Attack, Look::Order, Look::Guard, Look::Drain, Look::Rally, Look::Build, Look::Pump, Look::Wall, Look::Door, Look::Device, Look::Boxing, Look::Pan];
+    pub(super) const ALL: [Look; 18] = [Look::Arrow, Look::Button, Look::Select, Look::Aim, Look::Fire, Look::Attack, Look::Order, Look::Guard, Look::Drain, Look::Rally, Look::Build, Look::Pump, Look::Wall, Look::Door, Look::Device, Look::Boxing, Look::Pan, Look::Repair];
 
     #[cfg(test)]
     pub(super) fn name(self) -> &'static str {
@@ -105,6 +107,7 @@ impl Look {
             Look::Device => "Device",
             Look::Boxing => "Box select",
             Look::Pan => "Pan",
+            Look::Repair => "Repair",
         }
     }
 }
@@ -176,6 +179,10 @@ impl App {
         }
         if minimap {
             return Look::Arrow;
+        }
+        // Repair mode: the wrench, over the world (owner 2026-12-05).
+        if self.repair_mode {
+            return Look::Repair;
         }
         let world = self.camera.world_at(p);
         if let Some(sq) = &self.sq {
@@ -393,6 +400,17 @@ fn design(look: Look) -> (Vec<Option<Part>>, (f32, f32)) {
             (v, mid)
         }
         Look::Order => (vec![line(disc(mid, 6.0), 1.8, CREAM), fill(disc(mid, 1.6), CREAM)], mid),
+        // A wrench in the guard green (C&C's repair cursor), its open jaw
+        // at the hot spot, the handle down and to the right.
+        Look::Repair => {
+            let at = (10.5, 10.5);
+            let mut v = vec![line(seg((14.0, 14.0), (27.0, 27.0)), 3.4, GREEN)];
+            v.push(line(arc(at, 4.8, 255.0, 555.0), 2.6, GREEN));
+            v.push(fill(disc(at, 1.0), CREAM));
+            // The handle's lit edge (the key light is top left).
+            v.push(detail(seg((15.6, 14.6), (26.0, 25.0)), 0.9, [255, 255, 255], 0.35));
+            (v, at)
+        }
         Look::Guard => {
             let at = (8.0, 8.0);
             let mut v = pip(at);

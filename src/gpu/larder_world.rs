@@ -169,6 +169,8 @@ struct Read {
     ate: u32,
     /// Crystal cells with charge and a walker on them, pile by pile.
     covered: Vec<usize>,
+    /// The dread on each pile's cells (`Pile::dread`, 12-05).
+    dread: Vec<f32>,
     broken: u32,
     /// The bites walls took, the engine's running count (`wstat[0]`).
     bites: u32,
@@ -218,6 +220,9 @@ pub struct GpuWorld {
     /// Crystal cells with charge and a walker on them at the last readout,
     /// pile by pile (the slime's birth ceiling, `World::crystal_covered`).
     covered: Vec<usize>,
+    /// Each pile's dread at the last readout, the dead the squad left on
+    /// it (`World::crystal_dread_each`; empty with dread off, 12-05).
+    dread: Vec<f32>,
     /// Each pile's cells at the last readout (`World::crystal_cells_each`).
     cells: Vec<usize>,
     /// The gardeners' state (`GpuWorld::garden`), None in the plain game.
@@ -552,7 +557,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
+        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
         g.read_now();
         g
     }
@@ -750,8 +755,9 @@ impl GpuWorld {
         let grid = (gw * gh > 0).then(|| words[at(RO_GRID)..at(RO_GRID) + gw * gh].to_vec());
         let ate = (0..self.e.npiles as usize).fold(0u32, |a, p| a.wrapping_add(piles[p * PILE_WORDS + 7]));
         let covered = (0..self.e.npiles as usize).map(|p| piles[p * PILE_WORDS + 8] as usize).collect();
+        let dread = if self.s.dread > 0.0 { (0..self.e.npiles as usize).map(|p| f32::from_bits(piles[p * PILE_WORDS + 12])).collect() } else { Vec::new() };
         let shield = std::array::from_fn(|i| words[at(RO_SHIELD) + i]);
-        Read { out, sums, ate, covered, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, shield }
+        Read { out, sums, ate, covered, dread, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, shield }
     }
 
     /// Keeps a readout's world counts: the crystals, the living walkers,
@@ -762,6 +768,7 @@ impl GpuWorld {
         self.crystals = self.e.dish.piles.iter().zip(&r.sums).map(|(&(x, y), &(sum, _))| ((x * k, y * k), sum)).collect();
         self.living = r.living as usize;
         self.covered = std::mem::take(&mut r.covered);
+        self.dread = std::mem::take(&mut r.dread);
         self.cells = r.sums.iter().map(|s| s.1 as usize).collect();
         // The slime's eating with `crystal_keep` (the piles' last words): a
         // world that flows sums twice a tick (`pilesum` before and after
@@ -1713,6 +1720,20 @@ impl World for GpuWorld {
         self.e.set_far_gain(gain);
     }
 
+    /// Written to the GPU with the next step's params (`Settings::dread`,
+    /// `dread_salt`, 12-05).
+    fn set_dread(&mut self, life: f32, salt: f32) {
+        self.s.dread = life.max(0.0);
+        self.s.dread_salt = salt.max(0.0);
+        if self.s.dread <= 0.0 {
+            self.dread.clear();
+        }
+    }
+
+    fn crystal_dread_each(&self) -> Vec<f32> {
+        self.dread.clone()
+    }
+
     fn set_held(&mut self, held: &[bool]) {
         for p in 0..self.e.npiles as usize {
             let w: u32 = held.get(p).map_or(0, |&h| if h { 2 } else { 1 });
@@ -2281,6 +2302,12 @@ mod tests {
         }
         fn set_far_gain(&mut self, gain: &[f32]) {
             self.g.set_far_gain(gain)
+        }
+        fn set_dread(&mut self, life: f32, salt: f32) {
+            self.g.set_dread(life, salt)
+        }
+        fn crystal_dread_each(&self) -> Vec<f32> {
+            self.g.crystal_dread_each()
         }
         fn set_far_field(&mut self, field: Vec<u32>, src: Vec<u8>) {
             self.g.set_far_field(field, src)
@@ -3230,6 +3257,143 @@ mod tests {
         if full.ceiling.lost_for.iter().all(|&t| t < 0.0) {
             assert!(read(&full) == read(&off), "nothing lost: the same game with the rule off");
         }
+    }
+
+    /// **The squad's kills leave dread, which fades** (`Rules::dread_life`,
+    /// 2026-12-05; engine.wgsl `dread_kill`, `dread_step`, `pilesum`). A
+    /// rule of the GPU engine alone
+    /// (the owner's card, 11-17 19:21Z). On a race world at 2 s, kill bursts
+    /// on the home crystal every half second for 3 s:
+    ///
+    /// - the dread on the ground adds up to the dead, each faded by its age
+    ///   (each kill a ninth to each cell of its 3 x 3);
+    /// - the home crystal's pile sum reads some of it back
+    ///   (`crystal_dread_each`), the crystals far from it none;
+    /// - 10 s later the ground holds e^-10/20 of it;
+    /// - dread off: no dread anywhere, and the pile sums read back none.
+    #[test]
+    fn the_squads_kills_leave_dread_that_fades() {
+        use crate::mould::kit::KitRules;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 4_000);
+        let life = 20.0f32;
+        let play = |life: f32, salt: f32| {
+            let rules = Rules { ceiling: 1.0, dread_life: life, dread_salt: salt, ..Rules::default() };
+            let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), rules, seed);
+            while g.time() < 2.0 {
+                g.step();
+            }
+            let home = g.world.crystals()[0].0;
+            let sc = g.world.scale();
+            let at = (home.0 / sc, home.1 / sc);
+            let fine = 30.0 * g.world.fine_steps() as f32;
+            let k = crate::mould::rounds::burst_rules(&KitRules::default(), fine);
+            // Each burst's kills with the game time it fell at.
+            let mut kills: Vec<(f32, u32)> = Vec::new();
+            for b in 0..6 {
+                let off = [(0.0, 0.0), (3.0, 0.0), (0.0, 3.0), (-3.0, 0.0), (0.0, -3.0), (2.0, 2.0)][b];
+                let out = g.world.burst(&squad::Burst { at: (at.0 + off.0, at.1 + off.1), r: 5.0, kill: true, ..Default::default() }, &k);
+                kills.push((g.time(), out.killed));
+                let t = g.time();
+                while g.time() < t + 0.5 {
+                    g.step();
+                }
+            }
+            (g, kills)
+        };
+        let (mut on, kills) = play(life, 1.5);
+        let ground = |g: &Game<GpuWorld>| g.world.e.dread_of();
+        let d = ground(&on);
+        let sum: f32 = d.iter().sum();
+        let faded: f32 = kills.iter().map(|&(t, k)| k as f32 * (-(on.time() - t) / life).exp()).sum();
+        eprintln!("dread on the ground at {:.1} s: {sum:.0} from {kills:?} ({faded:.0} faded by age), the pile sums {:?}", on.time(), on.world.crystal_dread_each());
+        assert!(kills.iter().map(|k| k.1).sum::<u32>() > 100, "the bursts killed: {kills:?}");
+        assert!((sum - faded).abs() <= 0.05 * faded, "the dread is the dead faded by their age: {sum} against {faded}");
+        let piles = on.world.crystal_dread_each();
+        assert_eq!(piles.len(), on.world.crystals().len(), "a dread a crystal");
+        assert!(piles[0] > 1.0, "the home crystal reads its dread back: {piles:?}");
+        let cs = on.world.crystals();
+        for (j, c) in cs.iter().enumerate().skip(1) {
+            if (c.0 .0 - cs[0].0 .0).hypot(c.0 .1 - cs[0].0 .1) > 30.0 * on.world.scale() {
+                assert_eq!(piles[j], 0.0, "crystal {j}, far from the kills, has none: {piles:?}");
+            }
+        }
+        // Fading: 10 s on, the ground holds e^-10/life of it.
+        let s0: f32 = ground(&on).iter().sum();
+        let t0 = on.time();
+        while on.time() < t0 + 10.0 {
+            on.step();
+        }
+        let s1: f32 = ground(&on).iter().sum();
+        let want = (-(on.time() - t0) / life).exp();
+        eprintln!("dread {s0:.1} then {s1:.1} after {:.1} s: {:.3} kept, e^-t/life {want:.3}", on.time() - t0, s1 / s0);
+        assert!((s1 / s0 - want).abs() < 0.03, "dread fades e^-t/life: {} against {want}", s1 / s0);
+        let (none, _) = play(0.0, 1.5);
+        assert!(ground(&none).iter().all(|&v| v == 0.0), "dread off: none on the ground");
+        assert!(none.world.crystal_dread_each().is_empty(), "dread off: no pile sums");
+    }
+
+    /// **No slime is born on salted ground** (`Rules::dread_salt`,
+    /// 2026-12-05; engine.wgsl `salted` in `breed`). Two race worlds alike
+    /// with dread on and not fading; at 2 s both get dread 10 on every
+    /// cell within 12 dish cells of a crystal (where the race world breeds:
+    /// at the home crystal it is too crowded to). Over the next 2 s, with
+    /// salt at 1.5 no walker is born within 8 cells of one (one born at a
+    /// disc's rim cannot walk 4 cells in a step), with salt off many are. The salted slime still lives there: it
+    /// walks in (the first test counted bodies on the salted cells and saw
+    /// as many either way), it only cannot breed there.
+    #[test]
+    fn no_slime_is_born_on_salted_ground() {
+        use crate::gpu::floats;
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 4_000);
+        let play = |salt: f32| {
+            let rules = Rules { ceiling: 1.0, dread_life: 1e4, dread_salt: salt, ..Rules::default() };
+            let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), rules, seed);
+            while g.time() < 2.0 {
+                g.step();
+            }
+            let e = &g.world.e;
+            let (w, h) = (e.dish.w, e.dish.h);
+            let sc = g.world.scale();
+            let at: Vec<(f32, f32)> = g.world.crystals().iter().map(|c| (c.0 .0 / sc, c.0 .1 / sc)).collect();
+            let near = |i: usize, r: f32| at.iter().any(|a| ((i % w) as f32 + 0.5 - a.0).hypot((i / w) as f32 + 0.5 - a.1) <= r);
+            let field: Vec<f32> = (0..w * h).map(|i| if near(i, 12.0) { 10.0 } else { 0.0 }).collect();
+            e.queue.write_buffer(&e.crater, 2 * e.cells as u64 * 4, &crate::gpu::f32_bytes(&field));
+            let alive = |g: &Game<GpuWorld>| {
+                let e = &g.world.e;
+                (floats(&read_back(&e.device, &e.queue, &e.walkers)), floats(&read_back(&e.device, &e.queue, &e.energy)))
+            };
+            let (mut inside, mut born) = (0, 0);
+            let t = g.time();
+            while g.time() < t + 2.0 {
+                let (_, before) = alive(&g);
+                let t0 = g.time();
+                g.step();
+                // The slots are sorted by place once a game second
+                // (`sort.rs`), so a slot's life before and after that step
+                // is not one walker's.
+                if g.time().floor() != t0.floor() {
+                    continue;
+                }
+                let (wk, after) = alive(&g);
+                for q in (0..g.world.e.n as usize).filter(|&q| before[q] < 0.0 && after[q] >= 0.0) {
+                    born += 1;
+                    if near(wk[4 * q + 1] as usize * w + wk[4 * q] as usize, 8.0) {
+                        inside += 1;
+                    }
+                }
+            }
+            let left: f32 = g.world.e.dread_of().iter().sum();
+            assert!(left >= 0.99 * field.iter().sum::<f32>(), "the dread held: {left}");
+            (inside, born)
+        };
+        let (on, on_all) = play(1.5);
+        let (off, off_all) = play(0.0);
+        eprintln!("born within 8 cells of a crystal in 2 s: {on} of {on_all} with salt, {off} of {off_all} without");
+        assert!(off >= 20, "the crystals breed with salt off: {off}");
+        assert_eq!(on, 0, "none born on salted ground");
+        assert!(on_all > 0, "the slime still breeds off it");
     }
 
     /// **A lure draws the calm slime down its field** (`Settings::

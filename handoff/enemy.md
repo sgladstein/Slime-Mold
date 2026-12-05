@@ -3,6 +3,17 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## The Sprawler stays on its crystals (2026-12-05, thread "Stop the Sprawler starving off its crystals")
+
+Scott (06:21Z): the Sprawler spends most of its time off its crystals and
+starves. Cause: `thread_shuttle` with the springs' fed line `SPRING_FED`
+0.3 sent every walker drinking on a crystal outward, so the landing body
+left its crystal in 10-20 s. Fix in `sense` (engine.wgsl): a fed walker
+shuttles only when `packed(here)`. Report
+`Reports/sprawler-shuttle-2026-12-05/` (replays, slime alone on two maps,
+the smell leash in dead-ends). Card sent with "shuttle off" as the other
+pick; switch to `thread_shuttle` 0 in `SPRAWLER_KEYS` if he picks it.
+
 ## Thick slime kills trees (2026-12-04, from the trees thread, PR #1194)
 
 Not this lane's build, but it runs in this lane's shader. PR #1194 (queued
@@ -16,7 +27,7 @@ soldier under a snag is smelled in full (the crown's cover, `Rules::canopy`
 0.25, ends with the tree). Check that
 PR's numbers before changing `treeburn`, the scent or the canopy.
 
-## A lost crystal smells again slowly (2026-12-04, the thread "Slime retakes cleared crystals")
+## A lost crystal smells again slowly, then dread (2026-12-04/05, the thread "Slime retakes cleared crystals")
 
 Scott (16:32Z): the slime is back on a crystal as soon as he clears it, and
 the end drags. Cause: part two (#1040) made a lost crystal the far smell's
@@ -48,8 +59,37 @@ whole-slime switch or chosen target; today's ramp clock, the 3% break and
 the birth pace cap are such CPU rules already. The maths-first review:
 `Reports/smell-return-2026-12-04/ideas-from-the-maths.md` (a kill-laid
 dread field: 1 the crystal's gain from its dread, replacing the clock; 2
-no births where dread is high; 3 no eating there). Next: his card on which
-to build first (recommended 1 + 2), in the thread.
+no births where dread is high; 3 no eating there).
+
+**Dread built (12-05, his card 06:34Z "Dread now (silence + salted
+ground)", after his 06:04Z game: the home crystal retaken 10 s into the
+ramp by 2,000 slime idling 70-140 cells away).** engine.wgsl: `dread_kill`
+(strike, kill, firekill, readkill: a ninth on each cell of the kill's
+3 x 3, u32 ninths in the crater buffer's fourth block), `dread_step` (top
+of the trail pass: keep a fine step, deposit taken in; third block),
+`salted` in `breed` (no child over `dread_salt`), `pilesum` sums it within
+twice each crystal's radius of its centre (pile word 12; the crystal's own
+cells alone missed the rim kills of a camped squad and the crystal called
+again at the let-go). mod.rs: Params' two spare downhill words are
+`dread_keep`/`dread_salt`, keep counted in engine ticks (`plant_sub`, not
+the dish's `substeps`: on a run planet that halved the fade to 10 s),
+`PILE_WORDS` 16, the crater buffer 4 blocks. CPU: `Rules::dread_life` 20 s
+(0: the 12-04 clock again), `dread_salt` 0.6, `dread_onset`/`dread_full`
+(`ceiling::dread_gain`, gain = ln(onset/dead)/ln(onset/full), so the ramp
+is life x ln(onset/full) = 40 s); `Ceiling::gain` holds each crystal's
+gain, which `far_sources` reads for its all-quiet fallback. Set each second
+in `time_ceiling` (`World::set_dread`, GPU only; nothing without the
+ceiling). Tests `the_dead_on_a_crystal_set_its_quiet`, GPU
+`the_squads_kills_leave_dread_that_fades`,
+`no_slime_is_born_on_salted_ground` (slots are re-sorted once a game
+second: compare slot lives only within a second). `LARDER_CLEAR`'s
+`clear t=` line prints `dread=` and `gain=`. Numbers:
+`Reports/smell-return-2026-12-04/README.md`, *Dread built*. Not drawn
+yet: the stain is a field the Look lane could show (his rule that the
+picture is the data). Suspect, unchecked: `fine_steps` in `write_params`
+(15 x the dish's substeps) also times the prey trail and the Trunk's
+`set_spring`; if those mean game seconds they run twice as fast on a run
+planet.
 
 ## The slime runs downhill (2026-12-04, the thread "Make slime run downhill")
 

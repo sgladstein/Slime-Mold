@@ -30,6 +30,18 @@ pub const ECO_PUMP: Rgba = ENERGY;
 pub const ECO_DRAIN: Rgba = [58, 143, 208, 255];
 /// Guarding, the kill box and the rest in: a pale cyan.
 pub const ECO_REST: Rgba = [198, 241, 255, 255];
+/// The kill box's food (level 2 turrets' kills): a soft green, so it
+/// reads apart from guarding's pale cyan in the Food panel (2026-12-05).
+pub const ECO_KILL: Rgba = [124, 214, 168, 255];
+/// A broken leech paying back what it took: a lilac.
+pub const ECO_LEECH: Rgba = [196, 168, 255, 255];
+
+/// The Food panel's sources, in its bar's order (2026-12-05: they were
+/// Pumps, Draining and "Other", and the owner asked what Other was; it
+/// was guarding, the kill box and leeches paying back, now each named;
+/// guarding pays only with the Experiments row `guard_pay`).
+/// Pumps and Draining always show; the rest only while they pay.
+pub const FOOD_SOURCES: [(&str, Rgba); 5] = [("Pumps", ECO_PUMP), ("Draining", ECO_DRAIN), ("Guarding", ECO_REST), ("Kill box", ECO_KILL), ("Leeches paid back", ECO_LEECH)];
 
 /// A spend's or a source's colour by the ledger's key (`Got::key`,
 /// `Paid::key`): the window names the kind, this picks its colour.
@@ -37,7 +49,9 @@ pub fn eco_colour(key: &str) -> Rgba {
     match key {
         "pump_in" => ECO_PUMP,
         "drain" => ECO_DRAIN,
-        "guard" | "killbox" | "returned" | "granted" => ECO_REST,
+        "guard" | "granted" => ECO_REST,
+        "killbox" => ECO_KILL,
+        "returned" => ECO_LEECH,
         "soldier" => [237, 227, 200, 255],
         "pump" => [169, 180, 106, 255],
         "turret" => [214, 190, 132, 255],
@@ -603,11 +617,13 @@ impl IntoWith for (String, Rgba) {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FoodPanel {
     pub bank: f32,
-    /// Food a second over the last few seconds: pumps, draining, the rest.
-    pub now: [f32; 3],
+    /// Food a second over the last three seconds by source, in
+    /// `FOOD_SOURCES` order: pumps, draining, guarding, the kill box,
+    /// leeches paid back. Their sum is the top bar's rate.
+    pub now: [f32; 5],
     /// The last two minutes, a second each: food in by source, and the
     /// bank.
-    pub strip: Vec<[f32; 3]>,
+    pub strip: Vec<[f32; 5]>,
     pub strip_bank: Vec<f32>,
     /// Game seconds now (the spends' `t` are game seconds too).
     pub t: f32,
@@ -626,14 +642,32 @@ const STRIP_H: f32 = 64.0;
 const SPENDS_SHOWN: usize = 6;
 
 impl Hud {
-    // The three sources index three arrays together (now, names, colours).
-    #[allow(clippy::needless_range_loop)]
     pub(super) fn food_panel(&mut self, f: &FoodPanel, c: &mut Canvas, s: f32) {
         let pad = 14.0 * s;
         let w = FOOD_W * s;
         let inner = w - 2.0 * pad;
         let spends = f.spends.len().min(SPENDS_SHOWN);
-        let h = pad + 26.0 * s + 34.0 * s + 18.0 * s + STRIP_H * s + 22.0 * s + 20.0 * s + (spends.max(1)) as f32 * 20.0 * s + 10.0 * s + 20.0 * s + 18.0 * s + pad;
+        // The sources' words under the bar, laid out first so a fourth or
+        // fifth source that pays (the kill box, a leech) wraps to a second
+        // line instead of running off the panel.
+        let legend_px = 12.5 * s;
+        let mut words: Vec<(f32, f32, usize, String)> = Vec::new();
+        let (mut lx, mut line) = (0.0f32, 0.0f32);
+        for (k, &(name, _)) in FOOD_SOURCES.iter().enumerate() {
+            if k >= 2 && f.now[k] < 0.05 {
+                continue;
+            }
+            let text = format!("{name} {}/s", grouped(f.now[k]));
+            let wide = 13.0 * s + c.atlas.measure(Weight::Medium, legend_px, &text);
+            if lx > 0.0 && lx + wide > inner {
+                lx = 0.0;
+                line += 1.0;
+            }
+            words.push((lx, line, k, text));
+            lx += wide + 14.0 * s;
+        }
+        let more = line * 18.0 * s;
+        let h = pad + 26.0 * s + 34.0 * s + more + 18.0 * s + STRIP_H * s + 22.0 * s + 20.0 * s + (spends.max(1)) as f32 * 20.0 * s + 10.0 * s + 20.0 * s + 18.0 * s + pad;
         let r = Rect::new(8.0 * s, self.top + 8.0 * s, w, h);
         c.shadow(r, 12.0 * s, 16.0 * s, 4.0 * s, SHADOW);
         c.panel(r, 12.0 * s, PANEL_TOP, PANEL_BOTTOM, 1.0, EDGE);
@@ -646,29 +680,24 @@ impl Hud {
         c.text(Weight::SemiBold, 15.0 * s, (x + inner, y + 16.0 * s), Align::Right, &format!("+{}/s", grouped(total)), if total > 0.0 { GOOD } else { MUTED });
         y += 26.0 * s;
         // Coming in now, a bar split by source, the words under it.
-        let names = ["Pumps", "Draining", "Other"];
-        let cols = [ECO_PUMP, ECO_DRAIN, ECO_REST];
         let bar = Rect::new(x, y, inner, 8.0 * s);
         c.rrect(bar, 4.0 * s, TRACK);
         if total > 0.0 {
             let mut bx = bar.x;
-            for k in 0..3 {
+            for (k, &(_, col)) in FOOD_SOURCES.iter().enumerate() {
                 let bw = bar.w * f.now[k] / total;
                 if bw >= 1.0 {
-                    c.rrect(Rect::new(bx, bar.y, bw, bar.h), if bw > 8.0 * s { 4.0 * s } else { 0.0 }, cols[k]);
+                    c.rrect(Rect::new(bx, bar.y, bw, bar.h), if bw > 8.0 * s { 4.0 * s } else { 0.0 }, col);
                 }
                 bx += bw;
             }
         }
-        let mut lx = x;
-        for k in 0..3 {
-            if f.now[k] < 0.05 && k == 2 {
-                continue;
-            }
-            c.rrect(Rect::new(lx, y + 17.0 * s, 8.0 * s, 8.0 * s), 2.0 * s, cols[k]);
-            lx += 13.0 * s;
-            lx += c.text(Weight::Medium, 12.5 * s, (lx, y + 25.0 * s), Align::Left, &format!("{} {}/s", names[k], grouped(f.now[k])), MUTED) + 14.0 * s;
+        for (wx, wl, k, text) in &words {
+            let (lx, ly) = (x + wx, y + wl * 18.0 * s);
+            c.rrect(Rect::new(lx, ly + 17.0 * s, 8.0 * s, 8.0 * s), 2.0 * s, FOOD_SOURCES[*k].1);
+            c.text(Weight::Medium, legend_px, (lx + 13.0 * s, ly + 25.0 * s), Align::Left, text, MUTED);
         }
+        y += more;
         y += 34.0 * s;
         // The last two minutes: food in a second by source, the bank's
         // line over it on its own scale.
@@ -682,10 +711,10 @@ impl Hud {
         let x0 = plot.right() - n as f32 * cw;
         for (i, v) in f.strip.iter().enumerate() {
             let mut base = plot.bottom();
-            for k in 0..3 {
+            for (k, &(_, col)) in FOOD_SOURCES.iter().enumerate() {
                 let hh = v[k] / top * (plot.h - 4.0 * s);
                 if hh > 0.2 {
-                    c.rrect(Rect::new(x0 + i as f32 * cw, base - hh, cw.max(1.0), hh), 0.0, cols[k]);
+                    c.rrect(Rect::new(x0 + i as f32 * cw, base - hh, cw.max(1.0), hh), 0.0, col);
                 }
                 base -= hh;
             }

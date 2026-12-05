@@ -141,7 +141,11 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// Nine on the owner's ask of 2026-12-04 17:31Z ("Lets move to a repair
 /// button. add experiment for if repair can happen in enemy proximity"):
 /// `repair_near`.
-pub const MOST_OFF: usize = 9;
+///
+/// Ten on the owner's word of 2026-12-05 06:46Z, of guarding paying food
+/// ("We should get rid of that for now"): `guard_pay`, off, kept as a row
+/// so it can be played again.
+pub const MOST_OFF: usize = 10;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -271,6 +275,16 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-12-04",
         sees: "A building told to repair mends even with slime on it or biting it, so the mending races the bites (as in Command & Conquer); off, it waits until the slime has gone",
         why_off: "The owner's ask to test it in play (12-04 17:31Z); off keeps his 11-28 and 11-30 rulings that nothing mends with slime at it",
+    },
+    Switch {
+        key: "guard_pay",
+        label: "Guarding pays food",
+        choices: &[OFF, on(&[("set:guard_pay", "1")])],
+        default: "off",
+        lane: Lane::Direction,
+        since: "2026-12-05",
+        sees: "Soldiers standing by a crystal with little slime on it earn food each second, shown as Guarding in the Food panel",
+        why_off: "The owner, 12-05 06:46Z: he did not know guarding paid, nothing on screen showed it, so it is off for now",
     },
 ];
 

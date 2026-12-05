@@ -5,7 +5,7 @@
 use super::*;
 use slime_mould::mould::larder_world::{Got, Paid, HEAL_BEAT};
 use slime_mould::mould::larder_world::tally::{self, FightTally};
-use slime_mould::world::ui::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, EndShots, Ending, FoodPanel, ShotsRow, ShotsSquad, SquadFact, ECO_DRAIN, ECO_PUMP, ECO_REST};
+use slime_mould::world::ui::{eco_colour, EcoPump, EcoRow, EcoSpend, EndEconomy, EndShots, Ending, FoodPanel, ShotsRow, ShotsSquad, SquadFact, ECO_DRAIN, ECO_KILL, ECO_LEECH, ECO_PUMP, ECO_REST};
 
 /// The look's ground field from the game's world: rock, wet and agar from
 /// the engine's CPU mirror; crystals from its own cells (`pile_of`, so
@@ -406,6 +406,8 @@ pub(super) fn end_economy(g: &Game<GpuWorld>) -> EndEconomy {
         let colour = match k {
             Got::Pump => ECO_PUMP,
             Got::Drain => ECO_DRAIN,
+            Got::KillBox => ECO_KILL,
+            Got::Returned => ECO_LEECH,
             _ => ECO_REST,
         };
         ins.push(EcoRow { name: k.name().into(), colour, count: None, food, lost: 0.0 });
@@ -530,18 +532,22 @@ fn eco_spends(g: &Game<GpuWorld>, bank: &[f32]) -> Vec<EcoSpend> {
 }
 
 /// The Food panel's numbers (2026-11-30): what came in over the last 3
-/// seconds by source, the last two minutes, the last spends, what the bank
-/// buys now and how soon the next soldier is, and the sum that makes the
-/// bank.
+/// seconds by source (the top bar's rate, split: 2026-12-05), the last two
+/// minutes, the last spends, what the bank buys now and how soon the next
+/// soldier is, and the sum that makes the bank.
+/// The seconds the top bar's food rate and the Food panel read over.
+/// Three, the owner's pick of 2026-12-05 06:46Z ("They should both be
+/// last 3 seconds").
+const FOOD_RATE_SECS: usize = 3;
+
 pub(super) fn food_panel(g: &Game<GpuWorld>) -> FoodPanel {
     let l = &g.ledger;
-    let by = |v: [f32; Got::N]| {
-        let rest = v.iter().sum::<f32>() - v[Got::Pump as usize] - v[Got::Drain as usize] - v[Got::Granted as usize];
-        [v[Got::Pump as usize], v[Got::Drain as usize], rest.max(0.0)]
-    };
-    let now = by(g.income_now(3));
+    // In `FOOD_SOURCES` order; food given from outside the rules (scenes,
+    // films) is left out here and in the top bar alike.
+    let by = |v: [f32; Got::N]| [Got::Pump, Got::Drain, Got::Guard, Got::KillBox, Got::Returned].map(|k| v[k as usize].max(0.0));
+    let now = by(g.income_now(FOOD_RATE_SECS));
     let from = l.rows.len().saturating_sub(120);
-    let strip: Vec<[f32; 3]> = l.rows[from..].iter().map(|r| by(r.got)).collect();
+    let strip: Vec<[f32; 5]> = l.rows[from..].iter().map(|r| by(r.got)).collect();
     let strip_bank: Vec<f32> = l.rows[from..].iter().map(|r| r.bank).collect();
     let bank: Vec<f32> = l.rows.iter().map(|r| r.bank).collect();
     let mut spends = eco_spends(g, &bank);
@@ -1367,6 +1373,12 @@ impl App {
                     }
                 }
             };
+            // Repairing, or waiting to (owner 2026-12-05 06:47Z: "There
+            // should be a visible effect when a building/wall is actively
+            // repairing").
+            if b.up() && g.repairing(k) {
+                repair_marks(&mut self.marks, g, k, (g.rules.build.touch * sc).max(11.0 / zoom) * zoom, g.rules.wall_width * sc * zoom);
+            }
             if let Kind::Wall { to } = b.kind {
                 // A wall is ground once whole; until then a faint dashed
                 // line where it will stand, with its bar at the middle.
@@ -1463,7 +1475,7 @@ impl App {
             // Health once it stands (a ghost's lower hp is its progress,
             // shown by the bar below and the sprite's seam).
             if b.up() {
-                building_health(&mut self.marks, b, half * zoom, below, self.alt);
+                building_health(&mut self.marks, b, half * zoom, below, self.alt || self.repair_mode);
             }
             if !b.up() {
                 progress(&mut self.marks, b.at, below + 4.0);
@@ -2112,7 +2124,7 @@ impl App {
         for (k, half) in turrets {
             turret_mark(&mut self.marks, &mut self.lights, &self.blooks, g, k, half);
             let b = &g.buildings[k];
-            building_health(&mut self.marks, b, half * zoom, (half * zoom).max(2.0) + 5.0, self.alt);
+            building_health(&mut self.marks, b, half * zoom, (half * zoom).max(2.0) + 5.0, self.alt || self.repair_mode);
         }
         // A burst lights the world for its first tenth of a second (Noita's
         // explosion light lasts 0.08 s at 8 radii), brighter the more it
@@ -2508,10 +2520,13 @@ impl App {
         let clock = |t: f32| format!("{}:{:02}", t as u32 / 60, t as u32 % 60);
         // Income only (owner, 2026-11-15: the flow "should always be
         // positive"; build costs "should just come out of the bank"): the
-        // rate food came in over the last 10 s (`Game::income`). It was
-        // the bank's net change, so a placed building showed as "-50/s"
-        // for the next 10 s, and stayed there after it stood.
-        let rate = self.bank_log.front().filter(|f| t - f.0 >= 2.0).map(|&(t0, i0)| ((g.income() - i0) / (t - t0)).max(0.0));
+        // rate food came in over the last 3 game seconds, read from the
+        // ledger like the Food panel's head so the two always agree
+        // (2026-12-05: the top bar read `Game::income` over 10 s of the
+        // window's clock and the panel the ledger over 3 s, so his
+        // screenshot showed +13/s over +11/s). It was once the bank's net
+        // change, so a placed building showed as "-50/s" for 10 s.
+        let rate = (g.ledger.rows.len() >= 2).then(|| g.income_rate(FOOD_RATE_SECS));
         let lost = g.soldiers.iter().filter(|s| !s.alive).count();
         let took = g.take_share();
         let mut m = Model {
@@ -2519,7 +2534,7 @@ impl App {
                 Resource {
                     icon: Icon::Crystal,
                     colour: theme::ENERGY,
-                    label: "Food: the bank, and what comes in a second (pumps, draining and guarding crystals). Soldiers, walls and buildings cost it once, straight from the bank".to_string(),
+                    label: "Food: the bank, and what comes in a second over the last 3 seconds (pumps, draining, the kill box). Click it for where it comes from. Soldiers, walls and buildings cost it once, straight from the bank".to_string(),
                     value: format!("{:.0}", g.bank),
                     rate: rate.map(|v| format!("+{v:.0}/s")),
                 },
@@ -2563,6 +2578,11 @@ impl App {
                 format!("{} / {}", clock(t), clock(r.cap))
             },
             speed: if self.paused { Some("Paused".into()) } else if self.fast { Some("x4".into()) } else { None },
+            // The top bar's wrench (owner 2026-12-05), in the squad game.
+            repair: self.sq.is_some().then(|| {
+                let key = slime_mould::world::ui::key_name(super::squadmode::REPAIR_KEY).unwrap_or_default();
+                (self.repair_mode, if self.repair_mode { format!("Repair mode: click hurt buildings to repair them; right click, Esc or {key} to stop") } else { format!("Repair ({key}): then click hurt buildings to repair them") })
+            }),
             // The switches this round plays off their default (the play
             // log's `switches=` says the same).
             // The slime viewer's saved tweaks count as not the default game.
@@ -4861,6 +4881,71 @@ pub(super) fn set_readout(on: bool) {
     if let Err(e) = slime_mould::world::settings::set("frames", if on { "on" } else { "off" }) {
         eprintln!("larder-world: the frame readout was not saved ({e})");
     }
+}
+
+/// One mend's sweep: a ring closing in on a repairing building, or a band
+/// running along a repairing wall, this long, seconds.
+const MEND_RUN: f32 = 1.1;
+/// The repair wrench (5x7, bit 4 the left column): an open jaw on a handle.
+const WRENCH: [u8; 7] = [0b10001, 0b11011, 0b01110, 0b00100, 0b00100, 0b00100, 0b00110];
+
+/// **What a repair looks like** (owner 2026-12-05 06:47Z: "There should be
+/// a visible effect when a building/wall is actively repairing"; the
+/// coordinator's note: a different one while it waits, clean and
+/// readable, no particles). Mending: the healing mint (`HEAL_MINT`, the
+/// squad's heal), a ring closing in on the building every `MEND_RUN` s, or
+/// on a wall a band running end to end along it, and a mint wrench over
+/// it. Waiting for the slime to leave (`Game::repair_held`) or for food:
+/// the wrench and a still ring or line in amber, nothing moving, so it
+/// reads at a glance as paused. `half_px` is the building's half size on
+/// screen, `wall_px` a wall's width.
+fn repair_marks(marks: &mut Marks, g: &Game<GpuWorld>, b: usize, half_px: f32, wall_px: f32) {
+    let bd = g.buildings[b];
+    let waits = g.repair_held(b) || g.bank < 1.0;
+    let mint = [HEAL_MINT[0] as u8, HEAL_MINT[1] as u8, HEAL_MINT[2] as u8, 255];
+    let amber = [242, 192, 84, 255];
+    let phase = (g.time() / MEND_RUN).fract();
+    let with = |c: [u8; 4], a: f32| [c[0], c[1], c[2], (a.clamp(0.0, 1.0) * 255.0) as u8];
+    let (mid, lift) = match bd.kind {
+        Kind::Wall { to } => {
+            let mid = ((bd.at.0 + to.0) / 2.0, (bd.at.1 + to.1) / 2.0);
+            let at = |t: f32| (bd.at.0 + (to.0 - bd.at.0) * t, bd.at.1 + (to.1 - bd.at.1) * t);
+            let wide = (0.3 * wall_px).clamp(2.0, 10.0) as u32;
+            if waits {
+                // Still amber dashes down its middle: paused, not moving.
+                for i in 0..10 {
+                    let t = i as f32 / 10.0;
+                    marks.stroke(at(t + 0.03), at(t + 0.07), (wide / 2).max(2), with(amber, 0.6));
+                }
+            } else {
+                // A band a fifth of the wall long running from end to end,
+                // brightest at its head.
+                let head = phase * 1.2;
+                let tail = (head - 0.2).max(0.0);
+                if tail < 1.0 {
+                    marks.stroke(at(tail), at(head.min(1.0)), wide, with(mint, 0.5));
+                    marks.stroke(at((head - 0.05).clamp(0.0, 1.0)), at(head.min(1.0)), wide, with(mint, 0.95));
+                }
+            }
+            (mid, 10.0)
+        }
+        _ => {
+            if waits {
+                marks.ring_thin(bd.at, half_px * 1.35, 1.5, with(amber, 0.6));
+            } else {
+                // Closing in and brightening as it lands: work going in.
+                let r = half_px * (1.9 - 0.7 * phase);
+                marks.ring_thin(bd.at, r, 2.0, with(mint, 0.2 + 0.7 * phase));
+                marks.ring_thin(bd.at, half_px * 1.2, 1.0, with(mint, 0.35));
+            }
+            (bd.at, half_px * 1.6 + 8.0)
+        }
+    };
+    let scale = 3.0;
+    let off = (-2.5 * scale, -lift - 7.0 * scale);
+    // A dark copy a pixel down and right first, so it reads on bright slime.
+    marks.icon(mid, (off.0 + 1.5, off.1 + 1.5), WRENCH, scale, [10, 12, 16, 200]);
+    marks.icon(mid, off, WRENCH, scale, if waits { amber } else { mint });
 }
 
 /// Healing's heartbeat, after the beat: the crest runs out over this long,

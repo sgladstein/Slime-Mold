@@ -31,9 +31,12 @@ crystal pays far more, and two upgrades (400 then 800 food) each draw 1.5x.
 A pump never drains its crystal (owner, 2026-11-15 17:14Z: "Pumped crystals
 last forever"): it pays for as long as the crystal holds more than 1% of its
 charge (`Game::pump_flows`), so only the slime eating the crystal stops it.
-Draining by hand is a fifth of the old rate (`Rules::hand`); guarding a crystal
-pays its charge left over 120 s. The food readout shows income only, never
-negative (`Game::income`). All numbers are first numbers, to be tuned in play.
+Draining by hand is a fifth of the old rate (`Rules::hand`). Guarding a
+crystal paid its charge left over 120 s until 2026-12-05, when the owner had
+it taken out ("I didn't even know that about the guarding and there is no
+indicator"): standing by a crystal still holds it (the fast heal) but pays
+nothing; the Experiments row `guard_pay` (`Rules::guard_pays`) turns the pay
+back on. The food readout shows income only, never negative. All numbers are first numbers, to be tuned in play.
 Detail: [report](../../Reports/pump-economy-2026-11-15/README.md).
 
 The food ledger and its readouts: [below](#the-ledger-and-its-readouts).
@@ -64,13 +67,18 @@ counts all food in and opens it. Stills: [report](../../Reports/economy-tab-2026
 
 **The Food panel and the pause page** (2026-11-30, `FoodPanel`,
 `draw::food_panel`): a click on the food pill or F4 opens a panel under it
-(Esc closes it): food a second over the last 3 s by source, the last two
+(Esc closes it): food a second over the last 3 closed game seconds by
+source (Pumps, Draining, and Guarding, Kill box or Leeches paid back while
+they pay; until 12-05 the last three were one "Other"), the same number as
+the top bar's rate (`Game::income_rate`; until 12-05 the bar read 10 s and
+the panel counted the open second too, so they differed), the last two
 minutes with the bank's line, the last six spends, what the bank buys, and
 "start + in − out = bank". The pause menu's Economy page draws the end
 card's tab for the planet so far.
 
 ## Owner's word
 
+- 2026-12-05 06:36Z, on "Other" and the top bar's +13/s over the panel's +11/s: "what does other mean in the economy? Also why do the two green numbers not match"; 06:46Z: "I didn't even know that about the guarding and there is no indicator, I wasn't even trying. We should get rid of that for now. They should both be last 3 seconds".
 - 2026-11-29 22:53Z: "I want to build both an in-game and then end of planet economy info box table. It should show food intake. How much was from pumping? How much was from harvesting. How much was spent exactly when it was spent on graphs of metrics over time through the match and more." (He picked "Build all three steps" of the plan, 2026-11-30 00:18Z.)
 
 - 2026-11-15 03:07Z: "I'm thinking we might need to move primarily to the pumps instead of harvesting crystals. It's honestly just so easy the beginning of every map."
