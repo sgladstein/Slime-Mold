@@ -1,0 +1,67 @@
+== r2-valley-z12-eco-notrees
+larder-world machine at the start: RAM 3.0 GB free of 8.0; GPU memory 835 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+  view: zoom 12 at 530,140
+larder-world bench: planet:4:1 seed 1, 608 x 376 cells, 75000 slots, one walker a cell, scale 2 walkers 25000 upkeep=0.0002 capacity=75000 energy_flow=0.05 wither=0.01 panic=2 surge=1800 flinch=0.9 germ_resist=10; hand farm, 3 game s at 60 frames a second, screen 3840x2160
+  GPU buffers: 1149.5 MB for 608 x 376 cells (5028 bytes a cell), the biggest 134.1 MB
+  180 frames, 45 game steps; 0.13 read-backs a step, 0.04 waits a step (0.15 ms a step waiting); steps finished once in 44, when the next was due 0
+  every frame (180 of them), ms: frame p50 17.24 p95 19.14 max 34.37; step  p50 0.06 p95 0.69 max 3.58; prepare  p50 0.36 p95 0.46 max 1.13; record  p50 0.16 p95 0.23 max 2.03; GPU tail  p50 16.64 p95 18.10 max 33.41
+  frames with a step (45 of them), ms: frame p50 17.59 p95 20.67 max 22.23; step  p50 0.44 p95 3.18 max 3.58; prepare  p50 0.36 p95 0.46 max 0.96; record  p50 0.16 p95 0.24 max 0.36; GPU tail  p50 16.61 p95 18.08 max 19.22
+  after the first game second (120 frames), ms: frame max 20.36; step max 3.15; prepare max 1.13
+  longest frames, at game time: 0.00 s: 34.37 (step 0.07, prepare 0.38, record 0.50, tail 33.41); 0.18 s: 22.23 (step 3.58, prepare 0.40, record 0.17, tail 18.08, stepped); 0.12 s: 22.14 (step 3.50, prepare 0.38, record 0.17, tail 18.10, stepped)
+  world detail (50%): 50% from 0.0 s
+  ground refresh: 4 starts and takes, ms: mean 0.19 max 0.33, of which the read-back at most 0.00; 5854 live cells
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  t 3 s: mould 25000, soldiers 6, buildings 0, harvested 0, shots 0, killed 0
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step              35.4    0.787    3.563     45
+    frame_start             20.9    0.464    3.112     45
+    pump_maps               11.7    0.260    2.972     45
+    frame_finish             3.2    0.072    0.769     45
+    solid                    0.7    0.015    0.019     45
+    finish_step              0.5    0.012    0.072     45
+    squad_turn               0.5    0.010    0.026     45
+    gear_turn                0.2    0.004    0.021     45
+    fight_turn               0.1    0.001    0.003     45
+    shields                  0.0    0.001    0.005     45
+    trample                  0.0    0.000    0.002     45
+    time_bosses              0.0    0.003    0.007      3
+    time_raids               0.0    0.002    0.006      3
+    time_origin              0.0    0.002    0.005      3
+    time_endless             0.0    0.001    0.003      3
+    time_rescue              0.0    0.001    0.003      3
+    mark_bulwark             0.0    0.001    0.003      3
+    count_stuck              0.0    0.001    0.002      3
+    time_levels              0.0    0.001    0.002      3
+    time_fruit               0.0    0.001    0.002      3
+    time_heart               0.0    0.001    0.002      3
+    time_lure_paths          0.0    0.001    0.002      3
+    guard_pay                0.0    0.001    0.002      3
+    time_ceiling             0.0    0.001    0.002      3
+    time_fort                0.0    0.001    0.002      3
+    time_starfall            0.0    0.001    0.002      3
+    time_stand               0.0    0.001    0.002      3
+    time_twist               0.0    0.001    0.002      3
+    time_unit_paths          0.0    0.001    0.002      3
+    time_food_paths          0.0    0.001    0.002      3
+    time_cores               0.0    0.001    0.002      3
+    time_hunt                0.0    0.001    0.002      3
+    keep_panic_reach         0.0    0.001    0.001      3
+    check_broken             0.0    0.000    0.001      3
+    time_waves               0.0    0.000    0.001      3
+    cover_turn               0.0    0.000    0.000      3
+    time_strikers            0.0    0.000    0.000      3
+    mass                     0.0    0.000    0.000      3
+  the engine's own submits (bursts, tools): 0.00 a step, 0 workgroups a step; the step's ticks: 32 passes, 13244 workgroups (2 engine ticks a step)
+  blocking read-backs by caller (ms waited in all, count): 0.9 ms
+    src\gpu\larder_world.rs:605                        0.5      1
+    src\gpu\mod.rs:3747                                0.3      1
+  view, every pass timed alone (median of 120 frames): 15.520 ms in all
+    base      13.165 ms   84.8%  (120 frames)
+    marks      0.321 ms    2.1%  (120 frames)
+    compose    0.727 ms    4.7%  (120 frames)
+    specks     0.040 ms    0.3%  (120 frames)
+    prep       1.257 ms    8.1%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+    ripple     0.007 ms    0.0%  (120 frames)
+  machine at the end: RAM 2.8 GB free of 8.0; GPU memory 1045 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, claude.exe, Video.UI.exe, Microsoft.Media.Player.exe
