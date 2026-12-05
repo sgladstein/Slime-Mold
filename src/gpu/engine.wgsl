@@ -2112,7 +2112,19 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
     // smell's sources, `Game::far_sources`) a fed walker reads the scent
     // as any walker does; the threads still run between held crystals.
     let free_near = P.far > 0.0 && world(CEIL) && food_dist(here) <= u32(SHUTTLE_FREE * so);
-    if (P.thread_shuttle > 0.0 && growth() && !free_near && energy[k] >= f32((P.thread_lanes >> 10u) & 15u) / 10.0 * P.birth_at) { sw = -P.thread_shuttle; }
+    // **Only a packed walker shuttles out** (2026-12-05, the owner: "the
+    // sprawler seems to spend most of its time off its crystals and seems
+    // to starve itsself"): under springs the fed line is `SPRING_FED` 0.3,
+    // which every walker drinking on a crystal is over, so at landing the
+    // whole body read the scent backwards and left its crystal in 10-20 s
+    // (his planet 2: 451 covered cells at 0:10, 8 at 1:00) and, sized by
+    // food, starved. Now only a walker with every cell round it full
+    // (`packed`) walks out: the overflow of a full crystal still lays the
+    // spokes; the rest eat. Alone on his map, 5:00: 20,287 walkers against
+    // 11,240, mean crystal cover 311 cells against 136. Tried and dropped:
+    // a smell leash (shuttle only where the scent is at least 3), which left
+    // the crystal as fast (Reports/sprawler-shuttle-2026-12-05).
+    if (P.thread_shuttle > 0.0 && growth() && !free_near && energy[k] >= f32((P.thread_lanes >> 10u) & 15u) / 10.0 * P.birth_at && packed(here)) { sw = -P.thread_shuttle; }
     // A cut-off walker panics: its sensors read only the way to its
     // target, and its step is `panic` times as long (the CPU's order:
     // after the sick walker's changes).

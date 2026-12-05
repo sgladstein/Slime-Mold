@@ -2,7 +2,7 @@
 title: Growth and starving on the big dish
 kind: mechanism
 status: open
-updated: 2026-12-04
+updated: 2026-12-05
 sources:
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/condense-2026-11-14/README.md
@@ -22,6 +22,7 @@ sources:
   - Reports/slime-enemy-review-2026-11-12.md
   - Reports/slime-regrowth-2026-11-21/README.md
   - Reports/specks-2026-11-16/README.md
+  - Reports/sprawler-shuttle-2026-12-05/README.md
   - Reports/thicken-2026-11-15/README.md
 code:
   - BigDish::alive
@@ -184,7 +185,9 @@ allowed or a little more, on every slime type, with no number per type; `crystal
 its flow (`SPRING_DRINKERS`); a walker holds at most `spring_bank` (2) birth
 energies; the body shares faster (`energy_flow` at least 0.12,
 `SPRING_FLOW`) and the Sprawler's shuttle counts a walker fed at 0.3
-(`SPRING_FED`). The ceiling is still worked out each second, for the log,
+(`SPRING_FED`). At 0.3 every walker drinking on a crystal was fed, and the Sprawler
+walked off its crystals and starved; since 12-05 only a packed walker
+shuttles ([Sprawler shuttle](../../Reports/sprawler-shuttle-2026-12-05/README.md)). The ceiling is still worked out each second, for the log,
 the crystals held (part two's scent and specks) and the endless mode, but
 caps no births and raises no upkeep.
 
