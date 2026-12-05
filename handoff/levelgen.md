@@ -207,6 +207,26 @@ through `shaded` on NVIDIA). `View::set_plants`
   pools with no repeats (bends his 11-14 set order). The map-shape mock-up
   (crater, islands, canyon) is a patch in the report's `raw/`.
 
+## Trees contest stack (merged 12-05)
+
+The owner's three-team trees contest (12-04 23:05Z) landed as one stack on
+his pick (12-05 04:00Z, "Merge the ecosystem work so I can play test"):
+
+- Team B, `levelgen/ecology.rs` `grow` / `succeed`: woods placed after the
+  height by damp and a short succession on the tree sites (replaces
+  `plant_trees`); `finish()` runs it in `generate` and the fallback.
+- Team A, `ecology.rs` `understory`: scrub thickets and tall grass round
+  each wood, grass by damp, reed beds up to 20 (valley, meadow) or 34 (fen)
+  map cells from water, scrub clumps on dry rises, low herbs on bare jungle
+  ground. `view.wgsl`: leafy bushes (shape 5), grass coloured by
+  `plant_moist` (GRASS_*), a few turning crowns (TREE_TURN, olive and rust).
+- Team C, `view.wgsl` only: crown light in `tree_one`, wildflowers
+  (`flowers_at`), forest floor (`wood_floor`), cattails.
+- Reports: `Reports/trees-team-{a,b,c}-2026-12-04/`. Not timed on the 1070
+  yet: ask Engine and tools for the batch.
+- Reeds off wet ground wither to the sim's dry share 0.3 (`plants.rs`), so
+  the outer reed beds thin over minutes; that is the sim's, left alone.
+
 ## Waiting on the owner
 
 - **Fen moat or rock rims**: a blind A/B, with the key in
