@@ -1,0 +1,7 @@
+logged game      m60=1.19 m120=0.94 m180=0.99 m240=1.03 kills=1.79 regrow=1.02 deaths=1.00 tread=0.50 upto=240
+p1_nostick       m60=1.19 m120=0.94 m180=0.96 m240=0.99 kills=1.83 regrow=0.99 deaths=8.00 tread=0.35 upto=240
+p1_main          m60=1.11 m120=0.69 m180=0.49 m240=0.36 kills=1.35 regrow=0.53 deaths=1.00 tread=0.06 upto=240
+p1_counted       m60=1.07 m120=0.78 m180=0.73 m240=0.75 kills=1.66 regrow=0.85 deaths=0 tread=0.25 upto=240
+p1_stickcounted  m60=1.04 m120=0.65 m180=0.42 m240=0.32 kills=1.22 regrow=0.44 deaths=3.00 tread=0.00 upto=240
+p1_slow          m60=1.20 m120=0.96 m180=0.93 m240=0.93 kills=1.60 regrow=0.96 deaths=0 tread=0.30 upto=240
+p1_nodread       m60=1.19 m120=0.94 m180=0.97 m240=1.05 kills=1.80 regrow=1.03 deaths=4.00 tread=0.52 upto=240
