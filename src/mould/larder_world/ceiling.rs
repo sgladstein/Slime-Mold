@@ -499,6 +499,10 @@ impl<W: World> Game<W> {
             c.cap = c.cap.min(living as u32);
         }
         self.world.set_ceiling(c.cap.max(1));
+        // **Kills stick** (`Rules::kills_stick`, 12-06): the room the cap
+        // gives now is all the second's births, so a walker killed in it
+        // frees none.
+        self.world.set_birth_allowance((r.kills_stick > 0.0).then(|| c.cap.max(1).saturating_sub(living as u32)));
         // The scent and the specks read which crystals it holds (engine.wgsl
         // `pile_dim`, `roam_pick`): one it does not hold smells full and
         // draws specks (`World::set_held`, 12-01).

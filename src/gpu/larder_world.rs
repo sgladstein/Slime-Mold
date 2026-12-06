@@ -1674,6 +1674,13 @@ impl World for GpuWorld {
         self.s.ceiling = n;
     }
 
+    /// On the engine's own running total of births as last read
+    /// (`Settings::born_cap`): births a readout behind count against the
+    /// new allowance, so it errs low by at most a frame's births.
+    fn set_birth_allowance(&mut self, n: Option<u32>) {
+        self.s.born_cap = n.map_or(0, |n| self.life_mark[0].wrapping_add(n).max(1));
+    }
+
     fn spring_auto(&self) -> f32 {
         self.s.spring_auto
     }
@@ -2296,6 +2303,9 @@ mod tests {
         }
         fn set_ceiling(&mut self, n: u32) {
             self.g.set_ceiling(n)
+        }
+        fn set_birth_allowance(&mut self, n: Option<u32>) {
+            self.g.set_birth_allowance(n)
         }
         fn set_held(&mut self, held: &[bool]) {
             self.g.set_held(held)
@@ -3394,6 +3404,47 @@ mod tests {
         assert!(off >= 20, "the crystals breed with salt off: {off}");
         assert_eq!(on, 0, "none born on salted ground");
         assert!(on_all > 0, "the slime still breeds off it");
+    }
+
+    /// **Kills stick** (`Rules::kills_stick`, `Settings::born_cap`,
+    /// 2026-12-06, the owner's 12-06 planet 1 game: the slime he killed on
+    /// one crystal was born again on the others the same second). Two race
+    /// worlds alike under the ceiling's pace, a twentieth of the slime
+    /// culled at random each second for three seconds: with kills stick
+    /// its births are at most the pace's room each second (half a percent
+    /// of its walkers and one, with a step's overshoot), whatever dies, so
+    /// it ends the cull smaller by about what was culled; without, the
+    /// room each death makes is filled, and it bears many times that.
+    #[test]
+    fn a_kill_frees_no_birth_elsewhere() {
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 4_000);
+        let play = |stick: f32| {
+            let rules = Rules { ceiling: 1.0, kills_stick: stick, ..Rules::default() };
+            let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), rules, seed);
+            while g.time() < 3.0 {
+                g.step();
+            }
+            let life = |g: &Game<GpuWorld>| g.world.slime_life().expect("the GPU world counts births");
+            let (b0, d0, m0) = (life(&g).born, life(&g).starved, g.mould);
+            let ticks = g.rules.tps as f32 * g.world.fine_steps() as f32;
+            g.world.s.cull = 1.0 - 0.95f32.powf(1.0 / ticks);
+            let t = g.time();
+            while g.time() < t + 3.0 {
+                g.step();
+            }
+            g.world.s.cull = 0.0;
+            (life(&g).born - b0, life(&g).starved - d0, m0, g.mould)
+        };
+        let (born, died, from, to) = play(1.0);
+        let (born_off, died_off, from_off, to_off) = play(0.0);
+        eprintln!("3 s culling a twentieth a second: kills stick {born} born, {died} culled, {from} to {to}; off {born_off} born, {died_off} culled, {from_off} to {to_off}");
+        assert!(died >= 300 && died_off >= 300, "the cull took a twentieth a second: {died}, {died_off}");
+        let room = 3.0 * (from as f32 * Rules::default().ceiling_pace + 1.0);
+        assert!((born as f32) <= 2.0 * room + 20.0, "kills stick: {born} born in 3 s, the pace's room {room:.0}");
+        assert!(born_off as f32 >= 0.5 * died_off as f32, "off, the room each death made is filled: {born_off} born for {died_off} culled");
+        assert!(born_off >= 4 * born.max(1), "kills stick bears far fewer: {born} against {born_off}");
+        assert!((to as f32) < from as f32 - 0.7 * died as f32, "the cull stuck: {from} to {to}, {died} culled");
     }
 
     /// **A lure draws the calm slime down its field** (`Settings::

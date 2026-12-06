@@ -896,6 +896,28 @@ pub struct Rules {
     pub dread_onset: f32,
     #[serde(default = "dread_full_default")]
     pub dread_full: f32,
+    /// **Kills stick** (2026-12-06, the thread "Slime retakes cleared
+    /// crystals"; 1 on, 0 off): in a game second the slime bears at most
+    /// the room its birth cap gave as the second began (`ceiling_pace`
+    /// over its living walkers, or the ceiling), however many the squad
+    /// kills in it (`World::set_birth_allowance`, the engine's
+    /// `born_cap`). With it off the cap counts only the living, so each
+    /// walker killed in the second made room again and a fed parent
+    /// anywhere on the map budded into it.
+    ///
+    /// Why: the owner, 12-06 06:12Z, after giving up on planet 1 at
+    /// 17:09: "even after I kill all the slime off one crystal they are
+    /// immediately back ... by the time i finish the next to original all
+    /// have slime again". His log: from 6:26 to the end the slime bore
+    /// 52,300 while he killed 55,300, and in seconds he killed 50 or more
+    /// it bore 66% of them again that second (34-43% in his 12-03 and
+    /// 12-04 morning games, 59% on 12-04 evening), on the crystals he was
+    /// not at. This is the owner's 11-29 card "Both: cuts stick, max to
+    /// 3x" as its words have it, "grows at most half a percent of its
+    /// walkers a second": the pace was built as a cap on the living, which
+    /// keeps a single cut but not a squad that kills every second.
+    #[serde(default = "kills_stick_default")]
+    pub kills_stick: f32,
     /// The run planet this is, 1 the landing world (`Run::rules`); 0
     /// outside a run (free play, the gun range, the censuses).
     #[serde(default)]
@@ -1100,6 +1122,10 @@ fn dread_onset_default() -> f32 {
 
 fn dread_full_default() -> f32 {
     DREAD_FULL
+}
+
+fn kills_stick_default() -> f32 {
+    1.0
 }
 
 /// `Rules::trunk`'s default: a dish cell of room round a trunk.
@@ -1731,6 +1757,7 @@ impl Rules {
             "dread_salt" => &mut self.dread_salt,
             "dread_onset" => &mut self.dread_onset,
             "dread_full" => &mut self.dread_full,
+            "kills_stick" => &mut self.kills_stick,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -1894,6 +1921,7 @@ impl Default for Rules {
             dread_salt: dread_salt_default(),
             dread_onset: dread_onset_default(),
             dread_full: dread_full_default(),
+            kills_stick: kills_stick_default(),
             planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,

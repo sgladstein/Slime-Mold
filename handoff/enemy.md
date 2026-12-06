@@ -3,6 +3,23 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## Kills stick (2026-12-06, the thread "Slime retakes cleared crystals")
+
+Scott (06:12Z) gave up on planet 1 at 17:09: he clears one crystal and the
+others have filled again. Cause: the pace cap (`ceiling_pace`, 11-29) is on
+the living count, set once a second, so kills inside the second reopen room
+and `breed` hands it to ready parents anywhere: from 6:26 on, 52,300 born
+against 55,300 killed. Fix: `Rules::kills_stick` 1 (default) makes
+`time_ceiling` call `World::set_birth_allowance(cap - living)`; the GPU
+world sets `Settings::born_cap` = its born total (`wstat[16]`, as last read)
+plus that, written into the springs row's spare word; `breed` stops at it.
+`set=kills_stick=0` gives the old births (no row: the list is at
+`MOST_OFF`; Engine's "Old slime" row may take it). Test
+`a_kill_frees_no_birth_elsewhere`. Report `Reports/kills-stick-2026-12-06/`.
+Dread held in his game (crystal 0 empty 200 s after clearing, 6 for 100 s);
+raids on his pumps retook both. If planet 1 turns too easy, the knob is the
+pace (how fast it regrows when left alone), not the stick.
+
 ## The Sprawler stays on its crystals (2026-12-05, thread "Stop the Sprawler starving off its crystals")
 
 Scott (06:21Z): the Sprawler spends most of its time off its crystals and
