@@ -243,8 +243,12 @@ running total of births; `set=kills_stick=0` for the old births). Left alone the
 slime still grows at the pace; a kill frees no birth. On a replay of his
 game (same commands, software GPU) the slime stood at 6,000 at 3:30
 against 14,500, for 19,900 killed against 26,400; the replay of today's
-births drifts from his game after 3:30, when its squad fell to 3
-([kills stick](../../Reports/kills-stick-2026-12-06/README.md)).
+births drifts from his game after 3:30, when its squad fell to 3. Cut to a
+tenth at 2:30 on his map with the greedy squad hunting it, today's slime
+grew from 1,982 to 3,454 by 7:30; with kills stick it was 25 at 5:00 and
+the planet won at 6:54. A pace of 1% with kills stick was as big as
+today's through 3:30 on the replay and halved slowly in the tail (1,761 to
+831 by 7:30) ([kills stick](../../Reports/kills-stick-2026-12-06/README.md)).
 
 ## Owner's word
 

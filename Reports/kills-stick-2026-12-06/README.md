@@ -108,9 +108,27 @@ the first 3:30: the room a second (1% of 15,000, 150) covers most of a
 midgame fight's kills. Once it is small the room is small too (13 a second
 at 1,300), which is where today's slime refilled 80-100 a second.
 
-## Tail test
+## Tail test: the end of a planet
 
-TODO
+`raw/tail.sh` on his map (rock bands, as he played it): the greedy bot's
+squad plays, and at 2:30 nine walkers in ten are culled at random
+(`LARDER_CULL=150:0.9`), which leaves a thin slime on every crystal as his
+last ten minutes had; then the squad hunts it (27 soldiers at the cut, 51 by
+7:30). One seed each arm (`raw/tail-*.txt`).
+
+| | Today's births | Kills stick | Kills stick, pace 1% |
+|---|---|---|---|
+| Left after the cut (2:40) | 1,982 | 1,441 | 1,761 |
+| 4:00 | 2,947 | 901 | 1,911 |
+| 5:00 | 3,380 | 25 | 1,136 |
+| 6:00 | 3,873 | 13 | 1,603 |
+| 7:30 | 3,454 | won at 6:54 | 831 |
+| Killed after the cut | 10,375 | 1,640 | 4,986 |
+
+Today's slime grew back from a tenth while the squad killed ten thousand of
+it; with kills stick it was down to a remnant of 25 in 2:20 and the planet
+won 4:24 after the cut. At a pace of 1% it shrank, slowly: half in 5 min
+against a squad of 30-51.
 
 ## Files
 
