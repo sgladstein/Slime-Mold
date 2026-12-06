@@ -34,7 +34,7 @@ use super::canvas::{Align, Canvas, Rect, Rgba, Weight};
 use super::controls::Button;
 use super::icons::Icon;
 use super::ui::theme::*;
-use super::ui::{experiment_card, experiment_card_h, experiment_meter, ExpInfo, Experiment};
+use super::ui::{experiment_card, experiment_card_h, experiment_meter, ExpInfo, Experiment, EXP_PER_PAGE, EXP_SHRINK};
 
 mod shop;
 mod stars;
@@ -2618,24 +2618,37 @@ impl StartMenu {
     /// list that outgrows the screen is paged, never scrolled.
     fn experiments_page(&mut self, c: &mut Canvas, x: f32, top: f32, s: f32, focus: Option<Hit>, opts: &[usize]) -> f32 {
         let sw = c.screen.0 as f32;
-        let w = (sw - 2.0 * x).min(1000.0 * s);
         let room = self.room(c, top, s);
         let cards: Vec<(usize, Experiment)> = opts.iter().map(|&i| (i, self.options[i].as_experiment())).collect();
-        let pad = 16.0 * s;
-        let inner = w - 2.0 * pad;
-        let heights: Vec<f32> = cards.iter().map(|(_, e)| experiment_card_h(c, inner, e, false, s)).collect();
+        let words = format!("{} of {} allowed  ·  {} on in this game", cards.len(), self.most_off, cards.iter().filter(|(_, e)| e.at != e.default).count());
+        let say = "At most three at once across the game. Each is settled once you have played it: on for everyone, one slime's trait, or deleted. A pick here lasts until the game closes";
         // The head: what an experiment is, the count against the limit,
         // and every switch back to the default game; then as many cards a
-        // page as the tallest lets fit. (A foot under the cards for the
-        // reset left room for one card a page at 200% on 1080 lines.)
-        let gap = 10.0 * s;
-        let words = format!("{} of {} allowed  ·  {} on in this game", cards.len(), self.most_off, cards.iter().filter(|(_, e)| e.at != e.default).count());
-        let mw = 26.0 * self.most_off.max(cards.len()) as f32 * s + 8.0 * s + c.atlas.measure(Weight::SemiBold, 14.0 * s, &words);
-        let say = "At most three at once across the game. Each is settled once you have played it: on for everyone, one slime's trait, or deleted. A pick here lasts until the game closes";
-        let sub = Self::count(c, Weight::Medium, 14.0 * s, w - 2.0 * pad - 8.0 * s, say);
-        let head = 50.0 * s + sub * 20.0 * s + 8.0 * s;
-        let tallest = heights.iter().cloned().fold(0.0, f32::max) + gap;
-        let per = ((room - head - 2.0 * pad + gap) / tallest).floor().max(1.0) as usize;
+        // page as fit every page, at least `EXP_PER_PAGE` (the owner,
+        // 12-06: "you can fit 5 experiment cards per page"; till then the
+        // tallest card set the count, three or four with the rock rows),
+        // the page a step smaller if need be, down to `EXP_SHRINK` of the
+        // UI size. (A foot under the cards for the reset left room for one
+        // card a page at 200% on 1080 lines.)
+        let s0 = s;
+        let mut s = s;
+        let (w, pad, inner, gap, heights, mw, head, per) = loop {
+            let w = (sw - 2.0 * x).min(1000.0 * s);
+            let pad = 16.0 * s;
+            let inner = w - 2.0 * pad;
+            let heights: Vec<f32> = cards.iter().map(|(_, e)| experiment_card_h(c, inner, e, false, s)).collect();
+            let gap = 10.0 * s;
+            let mw = 26.0 * self.most_off.max(cards.len()) as f32 * s + 8.0 * s + c.atlas.measure(Weight::SemiBold, 14.0 * s, &words);
+            let sub = Self::count(c, Weight::Medium, 14.0 * s, w - 2.0 * pad - 8.0 * s, say);
+            let head = 50.0 * s + sub * 20.0 * s + 8.0 * s;
+            // The most a page that fits every chunk of that many.
+            let body = room - head - 2.0 * pad + gap;
+            let per = (1..=heights.len().max(1)).rev().find(|&k| heights.chunks(k).all(|p| p.iter().map(|h| h + gap).sum::<f32>() <= body)).unwrap_or(1);
+            if per >= EXP_PER_PAGE.min(heights.len()) || s * 0.92 < s0 * EXP_SHRINK {
+                break (w, pad, inner, gap, heights, mw, head, per);
+            }
+            s *= 0.92;
+        };
         if let Some(k) = focus.and_then(|h| if let Hit::Reset(i) = h { opts.iter().position(|&o| o == i) } else { None }) {
             self.sheet = k / per;
         }

@@ -863,8 +863,8 @@ struct Args {
     hitstop: f32,
     /// Which of the 12-05 rock and cliff changes a generated planet is
     /// built with (`levelgen::Gen`, the game's by default): the
-    /// Experiments rows `rock_shape`, `cliffs` and `rock_water`, as the
-    /// window keys `rock_bands`, `cliffs` and `wet_rock`
+    /// Experiments rows `rock_shape`, `cliffs`, `rock_water` and `old_rock`, as the
+    /// window keys `rock_bands`, `cliffs`, `wet_rock` and `slab_rock`
     /// (`experiments::set_window_key`).
     gen: slime_mould::mould::levelgen::Gen,
     /// A scarp's face stops shots and sight both ways, as before 12-05:

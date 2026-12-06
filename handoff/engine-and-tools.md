@@ -22,6 +22,14 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-06, Old rock row and five cards a page** (Scott 05:56Z): `old_rock`
+  (window key `slab_rock`, `levelgen::Gen::slab`) builds rock with no crag
+  (the 3-cell slab) and no rise of the land to it, and its key forces the
+  12-04 bands, no cliffs and rock in water in either order. Both Experiments
+  pages hold at least `ui::EXP_PER_PAGE` (5) cards, stepping the page down to
+  `EXP_SHRINK` (0.8) of the UI size if need be (start.rs and ui.rs, Look's
+  files). No old slime row: the fast-spread thread found no older pace; it
+  sends the keys if Scott picks a pace.
 - **12-03, merge queue starts again on its own.** GitHub blocks
   `pull_request_target` by default in public repos from 12-02, so every
   labelled queue run ended in startup_failure from 12-02 22:56Z. A label now

@@ -28,7 +28,7 @@ fn now(keys: &[(String, String)], s: &Switch) -> &'static str {
 /// and the ceiling from the crystals at landing (`ceiling.rs`).
 /// The rock and cliff rows (12-05) build the planet, so they wait for the
 /// next one (Restart, the next planet).
-const AT_LANDING: &[&str] = &["counted_ceiling", "rock_shape", "cliffs", "rock_water", "shoot_down"];
+const AT_LANDING: &[&str] = &["counted_ceiling", "rock_shape", "cliffs", "rock_water", "shoot_down", "old_rock"];
 
 /// **A pick of switch `s` takes effect at once in play** (owner
 /// 2026-12-04 17:31Z: "Why do experiments have to restart the match. Can
@@ -232,7 +232,7 @@ pub(super) fn apply(a: &mut Args, base: &Args, menu: &StartMenu) {
 /// keys (`Args::gen`, `Args::solid_faces`); no command line key of their
 /// own, `try=` sets them. `App::start` puts them back to the window's own
 /// before each round's keys.
-pub(super) const WINDOW_KEYS: [&str; 4] = ["rock_bands", "cliffs", "wet_rock", "solid_faces"];
+pub(super) const WINDOW_KEYS: [&str; 5] = ["rock_bands", "cliffs", "wet_rock", "slab_rock", "solid_faces"];
 
 /// Window key `name` back to its value in `plain` (the window's own
 /// default, `Args::default()`).
@@ -243,6 +243,7 @@ pub(super) fn reset_window_key(a: &mut Args, plain: &Args, name: &str) {
         "rock_bands" => a.gen.bands = plain.gen.bands,
         "cliffs" => a.gen.cliffs = plain.gen.cliffs,
         "wet_rock" => a.gen.wet_rock = plain.gen.wet_rock,
+        "slab_rock" => a.gen.slab = plain.gen.slab,
         "solid_faces" => a.solid_faces = plain.solid_faces,
         _ => {}
     }
@@ -255,7 +256,7 @@ pub(super) fn set_window_key(a: &mut Args, name: &str, v: &str) -> Result<(), St
     match name {
         "shake" => a.shake = v.parse().map_err(|e| bad(&e))?,
         "hitstop" => a.hitstop = v.parse().map_err(|e| bad(&e))?,
-        "rock_bands" | "cliffs" | "wet_rock" => {
+        "rock_bands" | "cliffs" | "wet_rock" | "slab_rock" => {
             a.gen.set(name, v.parse().map_err(|e| bad(&e))?);
         }
         "solid_faces" => a.solid_faces = v.parse::<f32>().map_err(|e| bad(&e))? > 0.5,
