@@ -1,0 +1,422 @@
+log map=planet:1:7569999464114325384 seed=11889414549443404549 when=2026-12-06T05:49:23Z build=4847:5bb39d4:2026-12-05 mode=squads mission=Planet_1_of_12,_Sodis tier=drifter planet=1 run=1796536038 gun=none turrets=none bought=walls1 devices=none switches=counted_ceiling:counted,steer_face:fixed,rock_shape:bands keys=set:steer_face=0,win:rock_bands=1,spring_auto=0
+map crystal=0 at=325,173 r=17.0 cells=743 charge=475520
+map crystal=1 at=76,151 r=13.5 cells=469 charge=120064
+map crystal=2 at=212,208 r=17.0 cells=743 charge=285312
+map crystal=3 at=192,85 r=15.0 cells=571 charge=219264
+map crystal=4 at=28,47 r=12.0 cells=377 charge=36192
+map crystal=5 at=140,84 r=10.5 cells=295 charge=56640
+map crystal=6 at=370,24 r=9.5 cells=239 charge=22944
+map crystal=7 at=26,206 r=11.0 cells=313 charge=30048
+map crystal=8 at=141,177 r=9.5 cells=239 charge=22944
+map crystal=9 at=110,214 r=10.5 cells=295 charge=28320
+map crystal=10 at=150,26 r=11.0 cells=313 charge=30048
+map larder=48,101 size=400x248 scale=2
+cmd t=0.0 active 0
+cmd t=0.0 arm 0 rifle 1 24 1 0.5 1 10 4 1
+cmd t=0.0 design 0 sentry/1.00/1.00/0.50/1/1.00/1/3/6/1/1.00
+cmd t=0.0 auto 0
+near t=1 q=0 n=4 at=48,101 hp=70 order=hold stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+t=1 mould=15581 mass=15581 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.3 p95=31.4 ceiling=22328 cap=15660 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=0 starved=0 withered=0 ready=0 specks=78
+frames px=3840x2004 detail=50 zoom=6.1 at=200,141 fast=0 n=1737 step=0.0/3.0 hear=0.0/2.3 prep=6.0/20.8 wait=10.1/49.3 record=0.0/0.1 present=0.4/0.7
+cmd t=1.1 steer 0 1 0
+cmd t=1.5 steer 0 1 -1
+cmd t=1.9 steer 0 1 0
+near t=2 q=0 n=4 at=60,96 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=1.00,0.00 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+t=2 mould=15581 mass=15581 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.7 ceiling=22328 cap=15660 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=0 starved=0 withered=0 ready=0 specks=98
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=61 step=0.6/17.4 hear=0.0/0.2 prep=0.7/1.1 wait=14.4/28.4 record=0.0/0.1 present=0.5/4.9
+cmd t=2.3 steer 0 1 1
+near t=3 q=0 n=4 at=73,104 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=0.71,0.71 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,0,0,0,0,0,0,0,0,0,0,1,2,0,0,0,0,0,2,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+t=3 mould=15581 mass=15581 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.7 ceiling=35725 cap=15660 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=0 starved=0 withered=0 ready=0 specks=197
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.2 hear=0.0/0.2 prep=0.7/0.9 wait=14.9/15.5 record=0.0/0.1 present=0.4/0.5
+near t=4 q=0 n=4 at=83,115 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=0.71,0.71 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,0,0,0,8,1,0,0,0,0,0,3,6,0,0,0,2,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0
+t=4 mould=15592 mass=15592 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=35725 cap=15671 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=11 starved=0 withered=0 ready=166 specks=280
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.1 hear=0.1/2.2 prep=0.7/0.8 wait=15.1/15.5 record=0.1/0.1 present=0.4/0.5
+cmd t=4.7 steer 0 0 1
+cmd t=4.7 steer 0 -1 1
+near t=5 q=0 n=4 at=89,126 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=-0.71,0.71 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,0,0,0,4,0,0,0,0,1,0,1,4,0,0,1,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,1,0
+t=5 mould=15594 mass=15594 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=0 killed=0 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=35725 cap=15673 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=2 starved=0 withered=0 ready=464 specks=327
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=5.3 steer 0 0 1
+cmd t=5.3 steer 0 1 1
+cmd t=5.6 steer 0 1 0
+near t=6 q=0 n=4 at=92,131 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=1.00,0.00 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,0,0,0,2,0,0,0,0,0,0,0,6,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,1,0,0,0,0,0,3
+t=6 mould=15591 mass=15591 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=3 killed=3 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=35725 cap=15670 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=0 starved=0 withered=0 ready=567 specks=403
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/2.0 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=6.0 steer 0 1 -1
+cmd t=6.1 steer 0 0 -1
+near t=7 q=0 n=4 at=94,115 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=0.00,-1.00 moveby=manual cell=24 heat=0.00 jam=0 g=6,1,0,0,0,1,2,0,0,0,0,0,3,10,0,0,0,0,0,0,23,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1,0,0,0,0,0,0,2,0,0,0,0,4,14
+t=7 mould=15584 mass=15584 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=3 killed=3 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=15663 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=1 starved=0 withered=8 ready=640 specks=503
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.5
+near t=8 q=0 n=4 at=93,100 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=0.00,-1.00 moveby=manual cell=24 heat=0.00 jam=0 g=11,0,0,0,0,0,0,3,0,0,0,0,2,0,0,0,0,0,0,19,51,0,0,0,0,0,2,14,0,0,0,1,0,0,0,0,0,0,1,0,0,0,2,0,0,0,0,5,2
+t=8 mould=15580 mass=15580 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=3 killed=3 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=15659 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=0 starved=0 withered=4 ready=702 specks=582
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.1 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=8.9 steer 0 0 0
+near t=9 q=0 n=4 at=94,86 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=92,87 steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=2,0,0,0,0,0,0,9,0,0,0,0,14,1,3,0,0,0,2,23,15,1,0,0,0,0,22,74,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0
+t=9 mould=15585 mass=15585 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=3 killed=3 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=15664 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=8 starved=0 withered=3 ready=738 specks=620
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.6
+cmd t=9.1 steer 0 0 1
+cmd t=9.3 steer 0 -1 1
+squad t=10 q=0 n=4 at=87,95 hp=70 order=move
+slime t=10 unit=14 w=29 h=18 total=15556 .............13............../.1......343...6643...12.4784./.33......431..153212..224672./..21.....33....33.......144../..2.....1442....3...2532143../..1....23445541.2.577875433../........2.245663357888524443./.............144447873.67741./.....1..........124.6888887../.....2.........223.588888871./................313788888884./................123788888887./......12..11...1...7888888854/....3..145221.1...278888888.2/.1.12223432...3772.688888882./....14554.1....8873.78888881./....1343.......25764277788673/..................221.1..2662
+near t=10 q=0 n=4 at=87,95 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=-0.71,0.71 moveby=manual cell=24 heat=0.00 jam=0 g=0,2,0,0,1,23,3,0,6,0,0,0,11,4,0,2,0,0,3,23,34,0,0,0,0,2,0,11,0,0,0,1,0,0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,1
+crystals t=10 475520/0/739/hr 120064/0/0/gr 285312/0/166/hr 219264/0/74/hr 36192/0/3/r 56640/0/5/gr 22944/0/117/hr 30048/0/1/r 22944/0/0/r 28320/0/9/r 30048/0/2/r
+t=10 mould=15558 mass=15558 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=4 killed=5 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=15637 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=7 starved=0 withered=34 ready=860 specks=673
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.2 hear=0.0/0.2 prep=0.7/0.8 wait=14.9/15.4 record=0.1/0.1 present=0.4/0.5
+sound prio=proaudio calls=186456 late=1 gap=10.1 render=1.0 soft=0 dropped=0 reopened=1 out=-0 master=0.250 voices=6 recovers=0
+cmd t=10.3 steer 0 -1 0
+cmd t=10.3 steer 0 0 0
+near t=11 q=0 n=4 at=83,100 hp=70 order=move stance=defend face=1.00,0.00 aim=78,87 aimby=auto dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,0,0,6,13,39,10,0,6,7,0,0,14,9,0,0,5,1,2,3,42,0,0,0,1,1,0,2,0,0,0,0,0,0,0,0,1,3,2,0,0,0,0,0,2,2,0,1,11
+t=11 mould=15565 mass=15565 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=10 killed=10 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=15644 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=15 starved=0 withered=3 ready=985 specks=770
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.5 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=11.5 steer 0 -1 0
+cmd t=11.6 steer 0 0 0
+near t=12 q=0 n=4 at=82,100 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,0,8,3,5,13,12,0,13,1,0,0,7,8,0,0,1,0,0,2,21,0,0,0,0,0,0,5,1,2,0,1,0,0,0,0,4,2,0,0,0,0,0,0,0,1,0,0,7
+t=12 mould=15602 mass=15602 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=16 killed=14 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.7 ceiling=46743 cap=15682 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=47 starved=0 withered=4 ready=996 specks=840
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.2 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.4 record=0.1/0.1 present=0.4/0.6
+near t=13 q=0 n=4 at=82,100 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,9,11,4,0,1,3,4,1,0,0,0,3,17,2,0,0,0,0,7,29,1,0,0,0,0,0,9,0,0,0,0,0,0,1,3,3,1,2,0,0,2,4,1,0,1,0,1,25
+t=13 mould=15620 mass=15620 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=16 killed=14 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.7 ceiling=46743 cap=15700 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=24 starved=0 withered=6 ready=1078 specks=934
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.4 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=13.1 steer 0 -1 0
+cmd t=13.5 steer 0 0 0
+near t=14 q=0 n=4 at=77,100 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=6,18,5,0,0,0,0,2,11,0,0,0,0,11,0,1,0,0,0,0,82,1,0,0,0,0,0,13,0,1,0,0,0,0,0,1,4,2,2,4,0,0,5,7,0,0,0,14,4
+t=14 mould=15640 mass=15640 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=16 killed=14 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=15720 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=25 starved=0 withered=5 ready=1097 specks=1088
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=14.9/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=14.3 steer 0 -1 0
+cmd t=14.5 steer 0 -1 1
+cmd t=14.7 steer 0 0 1
+cmd t=14.9 steer 0 0 0
+near t=15 q=0 n=4 at=73,106 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=72,106 steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=1,39,0,0,0,0,19,0,2,0,0,0,5,61,3,2,0,0,0,4,37,1,1,0,0,0,0,0,1,0,1,0,1,0,0,0,4,3,1,1,0,0,0,8,1,0,1,14,7
+t=15 mould=15669 mass=15669 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=16 killed=14 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=15749 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=30 starved=0 withered=1 ready=1229 specks=1149
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.4 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.4 record=0.1/0.1 present=0.4/0.5
+near t=16 q=0 n=4 at=73,107 hp=70 order=move stance=defend face=1.00,0.00 aim=86,94 aimby=auto dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,23,3,0,0,7,48,0,7,6,0,0,7,53,1,0,1,2,3,2,33,0,0,0,0,0,0,0,0,0,0,10,0,0,0,0,0,2,5,0,0,0,0,0,6,6,1,12,5
+t=16 mould=15684 mass=15684 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=16 killed=14 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=15764 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=21 starved=0 withered=6 ready=1366 specks=1187
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.1 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.4 record=0.1/0.1 present=0.4/0.5
+near t=17 q=0 n=4 at=73,107 hp=70 order=move stance=defend face=1.00,0.00 aim=82,94 aimby=auto dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,0,10,0,6,17,30,0,1,34,2,0,8,37,0,0,6,2,1,1,37,0,0,0,0,0,0,0,0,0,4,4,0,0,0,0,1,9,8,0,0,0,0,0,6,10,2,3,14
+t=17 mould=15710 mass=15710 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=24 killed=20 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=15790 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=36 starved=0 withered=4 ready=1453 specks=1196
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.4 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=17.3 steer 0 -1 0
+near t=18 q=0 n=4 at=65,107 hp=70 order=move stance=defend face=1.00,0.00 aim=none aimby=none dest=none steer=-1.00,0.00 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,18,4,3,2,32,0,0,35,0,0,0,16,0,0,3,0,1,0,8,0,2,1,0,0,0,0,0,3,3,0,0,0,0,0,2,8,8,1,0,0,0,7,1,0,2,1,10
+t=18 mould=15744 mass=15744 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=26 killed=26 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.7 ceiling=46743 cap=15824 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=44 starved=0 withered=8 ready=1479 specks=1233
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=18.3 fire 0 78.07469 141.7402
+cmd t=18.5 fire 0 71.31023 144.215
+cmd t=18.6 fire 0 65.3707 146.68982
+cmd t=18.7 fire 0 60.421097 149.16461
+cmd t=18.7 fire 0 55.471497 151.47443
+cmd t=18.8 fire 0 49.366974 154.11423
+cmd t=18.9 fire 0 40.78766 157.74393
+cmd t=18.9 fire 0 36.66298 159.3938
+near t=19 q=0 n=4 at=51,107 hp=70 order=move stance=defend face=-0.28,0.96 aim=37,159 aimby=manual dest=none steer=-1.00,0.00 moveby=manual cell=24 heat=0.13 jam=0 g=0,1,66,13,3,2,6,0,0,10,0,0,0,3,0,2,1,0,0,0,0,0,0,5,1,1,0,0,0,0,0,2,1,0,0,0,0,3,2,0,1,0,0,5,7,0,0,1,3
+t=19 mould=15779 mass=15779 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=36 killed=33 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=15859 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=45 starved=0 withered=6 ready=1588 specks=1317
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=14.9/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=19.0 fire 0 34.84813 160.21872
+cmd t=19.1 fire 0 27.09375 162.52853
+cmd t=19.5 fire 0 29.733536 162.52853
+cmd t=19.6 fire 0 31.383408 169.293
+cmd t=19.7 fire 0 33.03328 179.19223
+cmd t=19.7 fire 0 34.353165 195.52591
+cmd t=19.8 fire 0 37.487915 214.00446
+cmd t=19.9 fire 0 37.98288 226.0485
+cmd t=19.9 fire 0 37.98288 228.52328
+squad t=20 q=0 n=4 at=36,107 hp=70 order=move
+slime t=20 unit=14 w=29 h=18 total=15797 .............11..12..122....1/.5122...2.....56543433445775./.6421....22....67.......5884./.53.......33...471......243../.31.......543..262..14......./13........67661363268853...../.1........56665454588741422../.2..........2211114773.576.../.2..............121.6888886../111..11............48888887../22..11.........1...688888884./23................1888888886./22.......333.......8888888844/13111...465434..2..78888888.2/164....24654456773.58888888../.751...34443455785..68888881./.3.....112343...4.11177788663/......................1..1653
+near t=20 q=0 n=4 at=36,107 hp=70 order=move stance=defend face=0.01,1.00 aim=38,229 aimby=manual dest=none steer=-1.00,0.00 moveby=manual cell=24 heat=0.33 jam=0 g=0,0,43,31,4,0,0,0,0,10,2,0,0,0,0,0,4,0,0,0,0,0,0,3,0,0,0,0,0,0,1,0,0,1,0,0,0,11,0,1,0,0,0,0,5,0,1,0,0
+crystals t=20 475520/0/743/hr 120064/0/2/gr 285312/0/248/hr 219264/0/123/hr 36192/0/26/gr 56640/0/11/r 22944/0/188/hr 30048/0/56/hr 22944/0/7/r 28320/0/16/r 30048/0/5/r
+t=20 mould=15803 mass=15803 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=50 killed=42 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=15884 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=36 starved=0 withered=2 ready=1727 specks=1353
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.2 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.5
+sound prio=proaudio calls=187456 late=1 gap=10.1 render=0.9 soft=0 dropped=0 reopened=1 out=-0 master=0.250 voices=18 recovers=0
+cmd t=20.0 fire 0 33.36325 230.99811
+cmd t=20.1 fire 0 16.039627 231.49307
+cmd t=20.1 fire 0 0.8608322 228.02835
+cmd t=20.4 fire 0 10.760048 229.18326
+cmd t=20.5 fire 0 24.123978 233.96786
+cmd t=20.5 fire 0 31.713379 236.60767
+cmd t=20.6 fire 0 35.013123 238.09256
+cmd t=20.7 fire 0 38.31285 238.91748
+cmd t=20.7 fire 0 41.777573 239.41245
+cmd t=20.8 fire 0 44.747345 232.64798
+cmd t=20.9 fire 0 37.98288 145.03995
+cmd t=20.9 fire 0 22.474121 71.62078
+near t=21 q=0 n=4 at=22,107 hp=70 order=move stance=defend face=-0.01,-1.00 aim=22,72 aimby=manual dest=none steer=-1.00,0.00 moveby=manual cell=24 heat=0.53 jam=0 g=0,0,0,89,3,0,0,0,0,0,14,0,0,0,0,0,0,11,0,0,0,0,0,0,1,1,0,0,0,0,0,6,0,0,0,0,0,0,0,0,1,3,0,0,0,1,0,1,1
+t=21 mould=15847 mass=15847 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=66 killed=49 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=15928 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=58 starved=0 withered=4 ready=1748 specks=1346
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.5 hear=0.0/0.2 prep=0.7/0.8 wait=14.9/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=21.0 fire 0 none
+cmd t=21.3 fire 0 26.598785 2.821251
+cmd t=21.5 fire 0 26.268814 6.450962
+cmd t=21.5 steer 0 -1 1
+cmd t=21.5 fire 0 26.268814 11.23558
+cmd t=21.6 steer 0 0 1
+cmd t=21.6 fire 0 26.763779 22.289703
+cmd t=21.7 fire 0 27.258728 24.269543
+cmd t=21.9 steer 0 0 0
+near t=22 q=0 n=4 at=13,113 hp=70 order=move stance=defend face=0.17,-0.98 aim=27,24 aimby=manual dest=13,113 steer=0.00,0.00 moveby=auto cell=24 heat=0.59 jam=0 g=0,0,0,0,20,3,0,0,0,0,0,3,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,6,4,0,0,0,0,0,0,0,0,0,0,0,0,4,10,2
+t=22 mould=15853 mass=15853 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=80 killed=151 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=15934 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=34 starved=0 withered=3 ready=1868 specks=1330
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.1 hear=0.0/0.2 prep=0.7/1.4 wait=14.7/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=22.0 fire 0 24.618942 24.269543
+cmd t=22.2 fire 0 26.433792 25.754425
+cmd t=22.3 fire 0 34.023193 32.84886
+cmd t=22.3 fire 0 42.93248 38.953377
+cmd t=22.4 fire 0 50.686874 45.05789
+cmd t=22.5 fire 0 53.986603 47.86267
+cmd t=22.6 fire 0 54.976532 49.67752
+cmd t=22.7 steer 0 0 1
+cmd t=22.7 fire 0 57.286346 54.13217
+cmd t=22.7 fire 0 60.91606 70.795845
+cmd t=22.8 fire 0 63.390854 90.09931
+cmd t=22.9 fire 0 64.710754 107.25794
+cmd t=22.9 fire 0 63.72084 119.96194
+near t=23 q=0 n=4 at=14,117 hp=70 order=move stance=defend face=1.00,0.08 aim=64,120 aimby=manual dest=none steer=0.00,1.00 moveby=manual cell=24 heat=0.79 jam=0 g=0,0,0,0,4,19,0,0,0,0,0,1,4,0,0,0,0,0,3,0,0,0,0,0,0,4,1,0,0,0,0,0,2,9,1,0,0,0,0,0,11,5,0,0,0,0,2,17,3
+t=23 mould=15830 mass=15830 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=98 killed=151 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=15911 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=59 starved=0 withered=2 ready=1899 specks=1257
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.3 hear=0.0/0.2 prep=0.7/0.9 wait=14.9/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=23.0 fire 0 58.27626 134.81076
+cmd t=23.1 fire 0 49.86194 151.96939
+cmd t=23.1 fire 0 40.622665 171.76782
+cmd t=23.2 fire 0 29.238571 192.72116
+cmd t=23.3 fire 0 20.164291 216.97421
+cmd t=23.3 steer 0 -1 1
+cmd t=23.3 fire 0 19.009384 225.05856
+cmd t=23.5 fire 0 none
+near t=24 q=0 n=4 at=8,130 hp=70 order=move stance=defend face=0.05,1.00 aim=none aimby=none dest=none steer=-0.71,0.71 moveby=manual cell=24 heat=0.71 jam=0 g=0,0,0,0,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,1,0,15,0,0,0,0,2,3,1,0,0,0,0,101,21,14
+t=24 mould=15850 mass=15850 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=109 killed=191 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=15931 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=62 starved=0 withered=4 ready=1947 specks=1317
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.1 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=24.5 fire 0 37.487915 213.34451
+cmd t=24.5 fire 0 39.79773 217.13919
+cmd t=24.6 fire 0 44.417374 222.91376
+cmd t=24.7 fire 0 48.047073 227.36838
+cmd t=24.8 fire 0 49.366974 228.85327
+near t=25 q=0 n=4 at=8,137 hp=70 order=move stance=defend face=0.41,0.91 aim=49,229 aimby=manual dest=none steer=-0.71,0.71 moveby=manual cell=24 heat=0.66 jam=0 g=0,0,0,2,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,2,4,1,0,0,0,0,7,1,0,0,0,0,0,153,20,11
+t=25 mould=15903 mass=15903 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=120 killed=204 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=15984 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=69 starved=0 withered=1 ready=1987 specks=1273
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=14.9/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=25.2 fire 0 44.417374 228.52328
+cmd t=25.3 fire 0 41.11763 226.70844
+cmd t=25.3 fire 0 37.157944 223.73868
+cmd t=25.4 fire 0 33.36325 220.9339
+cmd t=25.5 fire 0 29.073593 218.12912
+cmd t=25.5 fire 0 24.783936 215.15936
+cmd t=25.6 fire 0 22.96907 214.33444
+cmd t=25.7 fire 0 27.588715 215.8193
+cmd t=25.8 fire 0 40.457687 221.42886
+cmd t=25.9 fire 0 52.00676 226.21347
+cmd t=25.9 fire 0 55.306503 228.02835
+near t=26 q=0 n=4 at=8,143 hp=70 order=move stance=defend face=0.48,0.88 aim=55,228 aimby=manual dest=none steer=-0.71,0.71 moveby=manual cell=24 heat=0.86 jam=0 g=0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,5,0,0,0,2,0,3,0,0,0,0,3,94,31,11
+t=26 mould=15935 mass=15935 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=136 killed=256 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16016 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=59 starved=0 withered=2 ready=2012 specks=1242
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.1 hear=0.0/0.2 prep=0.7/0.8 wait=14.9/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=26.1 fire 0 44.58235 230.66812
+cmd t=26.2 fire 0 35.343094 230.33817
+cmd t=26.4 fire 0 47.38713 236.1127
+cmd t=26.5 fire 0 72.300156 243.70209
+cmd t=26.5 steer 0 0 1
+cmd t=26.5 fire 0 84.1792 244.857
+cmd t=26.6 fire 0 109.58719 238.7525
+cmd t=26.7 fire 0 122.78613 229.51321
+cmd t=26.7 fire 0 126.250854 224.06866
+cmd t=26.8 fire 0 128.39569 217.79916
+cmd t=26.9 fire 0 128.89066 215.48935
+cmd t=26.9 fire 0 none
+near t=27 q=0 n=4 at=8,152 hp=70 order=move stance=defend face=0.88,0.48 aim=none aimby=none dest=none steer=0.00,1.00 moveby=manual cell=24 heat=0.91 jam=1 g=0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,8,0,0,0,0,0,0,0,0,0,0,0,0,0,4,0,0,0,0,15,28,18
+t=27 mould=15901 mass=15901 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=148 killed=338 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=15982 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=76 starved=0 withered=3 ready=2048 specks=1172
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.4 hear=0.0/0.2 prep=0.7/0.9 wait=14.7/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=27.8 steer 0 0 0
+near t=28 q=0 n=4 at=8,166 hp=70 order=move stance=defend face=0.88,0.48 aim=none aimby=none dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.58 jam=1 g=0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,0,0,1,3,6,1,0,0,0,0,0,1,5,0,0,0,0,4,0,6,0,0,0,0,0,21,63,0,0,0,0,1,10,20
+t=28 mould=15925 mass=15925 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=148 killed=338 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.7 ceiling=46743 cap=16006 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=27 starved=0 withered=1 ready=2246 specks=1191
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.2 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=28.9 steer 0 0 1
+near t=29 q=0 n=4 at=9,166 hp=70 order=move stance=defend face=0.88,0.48 aim=18,154 aimby=auto dest=none steer=0.00,1.00 moveby=manual cell=24 heat=0.24 jam=1 g=0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,8,10,2,0,0,0,0,2,5,2,0,0,0,0,0,2,4,0,0,0,0,8,33,86,0,0,0,0,0,14,24
+t=29 mould=15971 mass=15971 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=148 killed=338 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.7 ceiling=46743 cap=16052 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=48 starved=0 withered=2 ready=2373 specks=1223
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.4 hear=0.0/0.2 prep=0.7/1.4 wait=15.0/15.4 record=0.0/0.1 present=0.4/0.5
+cmd t=29.1 steer 0 0 0
+cmd t=29.5 steer 0 0 1
+squad t=30 q=0 n=4 at=10,175 hp=70 order=move
+slime t=30 unit=14 w=29 h=18 total=16024 .....211...................../...14444451...154...33.13785./..232....56....7832333336884./..66.....445...4853343..5642./..23.....253...265444533221../...1......5765356555785222.../..........166787635787113..../............1344...35..464.../.1...........1.1....5788885../.33.2.......12.111..8888887../.332311.....1.1..2.688888882./.222311.......1...3888888885./..........345.....18888888844/.32111..366555441..78888888.1/.4332.14763.45687..488888881./.45456665...44687...6888888../..345442....12122.11167788662/......................1...652
+near t=30 q=0 n=4 at=10,175 hp=70 order=move stance=defend face=0.88,0.48 aim=none aimby=none dest=none steer=0.00,1.00 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,0,0,0,0,0,0,0,0,1,2,2,0,0,0,0,3,10,13,2,0,0,0,0,1,0,1,0,0,0,10,10,0,0,0,0,0,1,32,58,78,0,0,0,0,0,2,0
+crystals t=30 475520/0/743/hr 120064/0/6/r 285312/0/367/hr 219264/0/163/hr 36192/0/17/r 56640/0/10/r 22944/0/215/hr 30048/0/30/hgr 22944/0/9/r 28320/0/52/hr 30048/0/10/r
+t=30 mould=16026 mass=16026 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=150 killed=340 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=16108 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=57 starved=0 withered=2 ready=2522 specks=1234
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.2 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.3 record=0.1/0.1 present=0.4/0.5
+sound prio=proaudio calls=188456 late=1 gap=10.0 render=0.9 soft=0 dropped=0 reopened=1 out=-0 master=0.250 voices=10 recovers=0
+cmd t=30.3 steer 0 0 0
+near t=31 q=0 n=4 at=10,184 hp=70 order=move stance=defend face=0.88,0.48 aim=none aimby=none dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,0,0,3,0,0,0,0,0,0,2,4,1,2,0,0,0,0,4,5,4,0,0,0,0,7,0,0,0,0,0,19,32,7,9,0,0,0,6,19,12,11,0,0,0,0,0,0,0
+t=31 mould=16075 mass=16075 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=155 killed=359 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=16157 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=67 starved=0 withered=4 ready=2593 specks=1171
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.5 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=31.5 steer 0 0 -1
+cmd t=31.8 steer 0 1 -1
+near t=32 q=0 n=4 at=13,178 hp=70 order=move stance=defend face=0.88,0.48 aim=26,166 aimby=auto dest=none steer=0.71,-0.71 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,0,5,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,9,9,0,0,0,0,3,1,0,0,0,0,6,15,1,2,0,0,0,27,33,4,3,0,0,0,0,0,0,0
+t=32 mould=16130 mass=16130 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=159 killed=367 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=16212 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=70 starved=0 withered=4 ready=2697 specks=1175
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=14.8/15.4 record=0.1/0.1 present=0.4/0.5
+near t=33 q=0 n=4 at=25,166 hp=70 order=move stance=defend face=0.88,0.48 aim=none aimby=none dest=none steer=0.71,-0.71 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,0,7,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,3,3,0,0,0,0,2,3,4,0,0,0,2,12,3,0,0,0,0,46,32,6,35,0,0,0,0,1,2,0
+t=33 mould=16192 mass=16192 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=162 killed=371 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=16274 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=74 starved=0 withered=5 ready=2724 specks=1135
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=33.1 steer 0 0 -1
+cmd t=33.1 steer 0 -1 -1
+cmd t=33.5 steer 0 0 -1
+near t=34 q=0 n=4 at=22,154 hp=70 order=move stance=defend face=0.88,0.48 aim=none aimby=none dest=none steer=0.00,-1.00 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,0,0,3,0,0,0,0,0,0,2,0,0,0,0,0,0,2,6,0,0,0,0,0,0,38,1,0,0,0,3,12,19,2,0,0,0,1,34,46,36,0,0,0,0,2,17,29
+t=34 mould=16251 mass=16251 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=162 killed=371 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=16334 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=62 starved=0 withered=2 ready=2905 specks=1082
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.1 hear=0.1/2.2 prep=0.7/0.8 wait=14.9/15.4 record=0.1/0.1 present=0.4/0.5
+near t=35 q=0 n=4 at=21,138 hp=70 order=move stance=defend face=0.88,0.48 aim=none aimby=none dest=none steer=0.00,-1.00 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,0,0,26,5,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,10,4,0,0,0,0,0,30,44,2,0,0,0,1,17,24,6,0,0,0,0,28,43,26
+t=35 mould=16301 mass=16301 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=162 killed=371 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=16384 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=52 starved=0 withered=2 ready=3040 specks=1078
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.4 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=35.1 steer 0 1 -1
+cmd t=35.9 fire 0 87.31395 133.65585
+near t=36 q=0 n=4 at=32,127 hp=70 order=move stance=defend face=0.99,0.11 aim=87,134 aimby=manual dest=none steer=0.71,-0.71 moveby=manual cell=24 heat=0.01 jam=0 g=0,0,0,87,12,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,18,37,2,0,0,0,0,30,23,6,0,0,0,0,38,11,9,1
+t=36 mould=16348 mass=16348 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=169 killed=378 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16431 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=54 starved=0 withered=0 ready=3113 specks=1115
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.1 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=36.0 fire 0 87.31395 136.13065
+cmd t=36.1 fire 0 91.93359 148.50467
+cmd t=36.1 fire 0 96.38823 165.49832
+cmd t=36.2 fire 0 96.883194 171.60281
+cmd t=36.3 fire 0 96.883194 175.39752
+cmd t=36.3 fire 0 95.068344 180.18213
+cmd t=36.4 fire 0 92.75853 183.48187
+cmd t=36.5 fire 0 88.30388 187.44156
+cmd t=36.5 fire 0 81.869385 193.2161
+cmd t=36.6 fire 0 73.785034 197.67075
+cmd t=36.7 fire 0 60.58609 202.62036
+cmd t=36.7 fire 0 46.397217 205.09515
+cmd t=36.8 fire 0 24.783936 207.07501
+cmd t=36.9 fire 0 3.5006256 207.07501
+cmd t=36.9 fire 0 1.5207825 207.07501
+near t=37 q=0 n=4 at=43,116 hp=70 order=move stance=defend face=-0.41,0.91 aim=2,207 aimby=manual dest=none steer=0.71,-0.71 moveby=manual cell=24 heat=0.21 jam=0 g=0,0,33,120,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,19,6,1,1,0,0,0,25,30,3,1,0,0,0,56,2,4,2,15
+t=37 mould=16384 mass=16384 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=182 killed=438 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16467 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=68 starved=0 withered=4 ready=3235 specks=1194
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=14.9/15.2 record=0.1/0.1 present=0.4/0.5
+cmd t=37.4 fire 0 0.36587524 220.27396
+cmd t=37.5 fire 0 15.379684 238.5875
+cmd t=37.5 fire 0 19.504349 243.37213
+cmd t=37.9 fire 0 96.55322 239.7424
+near t=38 q=0 n=4 at=53,106 hp=70 order=move stance=defend face=0.31,0.95 aim=97,240 aimby=manual dest=none steer=0.71,-0.71 moveby=manual cell=24 heat=0.41 jam=0 g=0,0,167,9,0,3,1,0,0,21,7,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,18,1,0,0,0,0,1,3,6,0,0,0,0,0,3,0,0,0,17
+t=38 mould=16416 mass=16416 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=196 killed=526 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16500 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=150 starved=0 withered=5 ready=3164 specks=1163
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.2 hear=0.0/0.2 prep=0.7/1.3 wait=14.9/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=38.0 fire 0 109.75217 219.94397
+cmd t=38.1 fire 0 110.24713 210.86969
+cmd t=38.1 fire 0 110.24713 203.11533
+cmd t=38.3 fire 0 109.91716 200.31055
+cmd t=38.4 fire 0 104.3076 193.71106
+cmd t=38.5 fire 0 101.00787 190.24634
+cmd t=38.5 fire 0 95.23332 186.12167
+cmd t=38.6 fire 0 78.89963 180.34714
+cmd t=38.7 fire 0 53.986603 175.5625
+cmd t=38.7 fire 0 44.25238 173.25269
+cmd t=38.8 fire 0 40.622665 171.9328
+cmd t=38.9 fire 0 35.673065 167.47815
+cmd t=38.9 fire 0 30.558472 161.70361
+near t=39 q=0 n=4 at=64,95 hp=70 order=move stance=defend face=-0.44,0.90 aim=31,162 aimby=manual dest=none steer=0.71,-0.71 moveby=manual cell=24 heat=0.61 jam=0 g=0,46,9,0,0,0,5,0,50,16,0,0,0,14,0,5,12,0,0,0,29,0,1,12,0,0,0,2,0,0,24,0,0,0,0,0,0,2,0,0,0,0,0,0,0,1,0,0,0
+t=39 mould=16473 mass=16473 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=213 killed=534 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16557 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=73 starved=0 withered=1 ready=3268 specks=1164
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=14.9/15.2 record=0.1/0.1 present=0.4/0.5
+cmd t=39.0 fire 0 28.083664 157.9089
+cmd t=39.3 steer 0 1 0
+cmd t=39.4 steer 0 1 1
+cmd t=39.5 fire 0 none
+cmd t=39.9 fire 0 43.92241 96.36881
+squad t=40 q=0 n=4 at=75,100 hp=70 order=move
+slime t=40 unit=14 w=29 h=18 total=16498 .............12............../.511....454...1674..1...4885./.7642....441...78631332.6885./.4442....453...587.1.12.565../..131...14651...65...13444.../..231.....6877545434674442.../..22......367887656675.343.../..35.........24531.....4641../...3.2.........3..1.4788884../...............1.1.18888887../....1..........1323688888883./....131........3324888888885./...12421.......1..38888888833/..343343578544465.178888888../..555434587445887..588888881./..544444331..2675...68888881./....4431...........1.67788652/......................1...552
+near t=40 q=0 n=4 at=75,100 hp=70 order=move stance=defend face=-1.00,-0.08 aim=44,96 aimby=manual dest=none steer=0.71,0.71 moveby=manual cell=24 heat=0.56 jam=0 g=0,119,19,1,0,30,43,0,35,21,0,0,11,61,0,0,13,0,0,4,133,0,3,18,0,0,0,12,0,0,5,2,0,0,0,0,0,0,3,0,0,0,0,0,2,18,3,0,5
+crystals t=40 475520/0/743/hr 120064/0/7/gr 285312/0/487/hr 219264/0/319/hr 36192/0/55/hr 56640/0/9/r 22944/0/224/hr 30048/0/39/hr 22944/0/11/r 28320/0/19/hr 30048/0/10/r
+t=40 mould=16508 mass=16508 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=227 killed=575 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=16592 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=68 starved=0 withered=2 ready=3365 specks=1172
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.2 hear=0.0/0.2 prep=0.7/0.8 wait=14.8/15.3 record=0.1/0.1 present=0.4/0.6
+sound prio=proaudio calls=189456 late=1 gap=10.1 render=0.9 soft=0 dropped=0 reopened=1 out=-0 master=0.250 voices=15 recovers=0
+cmd t=40.1 fire 0 44.417374 94.38897
+cmd t=40.2 fire 0 45.077316 89.93432
+cmd t=40.3 fire 0 45.077316 83.33485
+cmd t=40.3 fire 0 44.58235 76.735374
+cmd t=40.4 fire 0 44.58235 73.43563
+cmd t=40.5 fire 0 44.58235 66.50619
+cmd t=40.5 fire 0 43.92241 55.122093
+cmd t=40.6 fire 0 43.92241 44.562927
+cmd t=40.7 fire 0 44.25238 36.313587
+cmd t=40.7 fire 0 44.747345 34.00377
+cmd t=40.8 fire 0 45.73726 31.528969
+cmd t=40.9 fire 0 48.047073 27.734268
+cmd t=40.9 fire 0 50.52188 25.754425
+near t=41 q=0 n=4 at=86,111 hp=70 order=move stance=defend face=-0.38,-0.93 aim=51,26 aimby=manual dest=none steer=0.71,0.71 moveby=manual cell=24 heat=0.76 jam=0 g=4,96,29,4,2,33,15,0,0,8,1,0,19,74,0,0,0,0,0,0,169,0,0,1,0,0,0,0,0,0,24,3,0,0,0,0,3,33,3,0,0,0,0,0,17,16,2,103,63
+t=41 mould=16531 mass=16531 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=242 killed=634 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16615 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=43 starved=0 withered=2 ready=3501 specks=1116
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.5 hear=0.0/0.2 prep=0.7/0.8 wait=14.9/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=41.0 fire 0 56.626404 22.289703
+cmd t=41.1 fire 0 61.576004 21.794743
+cmd t=41.2 fire 0 63.555847 24.269543
+cmd t=41.3 steer 0 1 0
+cmd t=41.3 fire 0 67.68051 30.044086
+cmd t=41.3 fire 0 76.25984 38.78839
+cmd t=41.4 fire 0 95.398315 57.266922
+cmd t=41.5 fire 0 110.412125 69.31096
+cmd t=41.5 steer 0 1 -1
+cmd t=41.5 fire 0 123.94104 77.23033
+cmd t=41.6 fire 0 166.34268 83.33485
+cmd t=41.7 fire 0 182.67636 84.819725
+cmd t=41.8 fire 0 190.92572 85.31469
+cmd t=41.9 fire 0 195.54535 85.80965
+near t=42 q=0 n=4 at=97,108 hp=70 order=move stance=defend face=0.97,-0.23 aim=196,86 aimby=manual dest=none steer=0.71,-0.71 moveby=manual cell=24 heat=0.96 jam=0 g=32,22,7,8,8,52,0,22,0,0,0,1,47,14,2,0,0,0,0,58,308,3,4,3,0,0,0,0,9,3,15,0,0,0,0,5,26,9,0,0,0,1,15,5,8,0,8,87,28
+t=42 mould=16517 mass=16517 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=260 killed=690 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16601 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=95 starved=0 withered=2 ready=3550 specks=1148
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.2 hear=0.0/0.2 prep=0.7/0.8 wait=14.8/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=42.0 fire 0 199.83502 88.284454
+cmd t=42.1 fire 0 202.63977 92.079155
+cmd t=42.1 fire 0 205.77454 98.348656
+cmd t=42.2 fire 0 208.41434 104.12319
+cmd t=42.3 fire 0 209.8992 107.917885
+cmd t=42.3 fire 0 210.88913 110.227715
+cmd t=42.4 fire 0 none
+near t=43 q=0 n=4 at=108,97 hp=70 order=move stance=defend face=1.00,0.06 aim=none aimby=none dest=none steer=0.71,-0.71 moveby=manual cell=24 heat=0.73 jam=1 g=50,28,21,10,11,4,0,9,0,0,0,14,70,0,0,0,0,0,2,167,164,4,0,0,0,1,0,115,0,4,14,0,0,1,0,10,11,8,0,0,0,0,5,2,1,0,2,9,3
+t=43 mould=16490 mass=16490 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=264 killed=820 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16574 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=67 starved=0 withered=1 ready=3681 specks=1165
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.3 hear=0.0/0.2 prep=0.7/0.9 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=43.5 steer 0 1 0
+cmd t=43.7 steer 0 1 1
+near t=44 q=0 n=4 at=120,95 hp=70 order=move stance=defend face=1.00,0.06 aim=129,87 aimby=auto dest=none steer=0.71,0.71 moveby=manual cell=24 heat=0.40 jam=1 g=9,17,1,2,2,0,0,1,0,0,0,29,9,0,0,0,0,0,59,140,44,0,0,1,2,21,97,287,0,0,5,0,1,0,0,1,9,15,0,0,0,0,1,1,3,0,0,0,0
+t=44 mould=16543 mass=16543 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=264 killed=820 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=16627 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=90 starved=0 withered=0 ready=3722 specks=1130
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.2 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=44.8 fire 0 113.2169 24.764503
+cmd t=44.9 fire 0 130.21054 37.468494
+cmd t=44.9 fire 0 142.0896 48.027657
+near t=45 q=0 n=4 at=129,105 hp=69 order=move stance=defend face=0.23,-0.97 aim=142,48 aimby=manual dest=none steer=0.71,0.71 moveby=manual cell=24 heat=0.07 jam=1 g=1,5,8,16,35,0,12,0,0,0,13,127,18,0,0,0,22,54,144,283,268,0,2,18,7,1,8,64,2,14,4,0,0,0,0,3,4,0,2,0,0,0,0,0,1,56,85,11,4
+t=45 mould=16616 mass=16616 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=264 killed=820 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16701 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=76 starved=0 withered=3 ready=3825 specks=1176
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.4 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=45.0 fire 0 145.38934 50.172485
+cmd t=45.1 fire 0 149.34903 52.647285
+cmd t=45.1 fire 0 152.15381 53.967186
+cmd t=45.3 fire 0 156.1135 56.936943
+cmd t=45.3 fire 0 158.91827 58.7518
+cmd t=45.4 fire 0 162.71295 63.04146
+cmd t=45.5 fire 0 167.1676 66.50619
+cmd t=45.5 fire 0 172.61218 71.2908
+cmd t=45.6 fire 0 180.20157 77.89028
+cmd t=45.7 fire 0 185.9761 82.50991
+cmd t=45.7 fire 0 192.2456 87.78949
+cmd t=45.8 fire 0 197.69019 91.25422
+near t=46 q=0 n=4 at=139,115 hp=68 order=move stance=defend face=0.94,-0.34 aim=198,91 aimby=manual dest=none steer=0.71,0.71 moveby=manual cell=24 heat=0.15 jam=0 g=0,2,8,53,15,0,90,1,10,21,32,31,47,2,1,18,37,1,24,307,208,4,9,1,0,0,0,5,34,2,0,0,0,0,4,16,2,0,0,0,0,3,28,17,25,248,77,13,137
+t=46 mould=16605 mass=16605 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=276 killed=1115 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16690 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=85 starved=0 withered=2 ready=3850 specks=1177
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.1 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=46.0 fire 0 199.01007 92.079155
+cmd t=46.1 fire 0 203.46472 96.03883
+cmd t=46.4 fire 0 none
+near t=47 q=0 n=4 at=149,126 hp=68 order=move stance=defend face=0.95,-0.30 aim=none aimby=none dest=none steer=0.71,0.71 moveby=manual cell=24 heat=0.03 jam=0 g=19,10,9,32,5,1,194,8,10,25,12,30,36,65,5,4,9,7,2,3,90,3,0,0,0,0,9,3,21,0,0,0,0,0,3,20,0,0,6,11,4,7,12,13,123,269,43,213,369
+t=47 mould=16157 mass=16157 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=280 killed=1622 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16239 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=234 starved=0 withered=0 ready=3353 specks=1189
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.4/1.4 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.5
+near t=48 q=0 n=4 at=160,136 hp=68 order=move stance=defend face=0.95,-0.30 aim=none aimby=none dest=none steer=0.71,0.71 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,11,7,3,0,118,0,0,9,18,14,30,104,0,0,2,4,7,1,0,0,0,0,0,1,1,1,2,0,0,0,0,0,0,2,0,67,45,24,56,2,5,15,69,4,38,251,87
+t=48 mould=16167 mass=16167 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=280 killed=1622 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.6 ceiling=46743 cap=16249 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=38 starved=0 withered=2 ready=3499 specks=1098
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.1 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=48.9 steer 0 1 0
+near t=49 q=0 n=4 at=171,146 hp=68 order=move stance=defend face=0.95,-0.30 aim=158,162 aimby=auto dest=none steer=1.00,0.00 moveby=manual cell=24 heat=0.00 jam=0 g=0,0,28,59,67,69,79,0,0,42,44,29,29,4,0,0,7,1,1,0,2,1,0,0,0,1,0,0,2,0,12,14,0,1,1,1,114,312,78,172,330,0,6,37,10,23,131,240,0
+t=49 mould=16215 mass=16215 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=283 killed=1623 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16298 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=50 starved=0 withered=1 ready=3585 specks=1139
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=15.1/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=49.1 steer 0 1 -1
+cmd t=49.7 steer 0 1 0
+squad t=50 q=0 n=4 at=184,139 hp=68 order=move
+slime t=50 unit=14 w=29 h=18 total=16258 2..1..........2....11...123../.533431.221..1467523.2336886./1675...23.32..1787......7887./2565......54...687.....25774./131......25521.276.........../.4........67652563121......../.2........66544541222......../.4.......2331..........13..../13.........1......1.3788872../2411..22..11.....1..7888887../15443453..1........68888888../251213431.22......3888888884./242.1...12332...1.18888888824/.51.....378643675..78888888../.75311..5776568872.488888881./.6631.13554333785...6888888../.2....1...1....2...1.67788651/......................1...553
+near t=50 q=0 n=4 at=184,139 hp=68 order=move stance=defend face=0.95,-0.30 aim=none aimby=none dest=none steer=1.00,0.00 moveby=manual cell=24 heat=0.00 jam=0 g=0,6,80,40,1,171,5,0,7,115,45,19,26,3,0,0,2,0,0,0,1,5,0,2,0,0,0,0,5,2,3,0,0,0,2,4,195,146,23,163,62,0,26,134,45,33,340,141,0
+crystals t=50 475520/0/743/hr 120064/0/17/r 285312/0/617/hr 219264/0/197/hgr 36192/0/45/hr 56640/0/11/r 22944/0/234/hr 30048/0/82/hr 22944/0/14/gr 28320/0/14/r 30048/0/10/r
+t=50 mould=16258 mass=16258 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=285 killed=1625 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16341 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=49 starved=0 withered=4 ready=3727 specks=1128
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=60 step=0.3/1.1 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.3 record=0.1/0.1 present=0.4/0.5
+sound prio=proaudio calls=190456 late=1 gap=10.0 render=1.0 soft=0 dropped=0 reopened=1 out=-0 master=0.250 voices=9 recovers=0
+cmd t=50.5 steer 0 1 1
+cmd t=51.0 steer 0 1 0
+near t=51 q=0 n=4 at=196,145 hp=68 order=move stance=defend face=0.95,-0.30 aim=none aimby=none dest=none steer=1.00,0.00 moveby=manual cell=24 heat=0.00 jam=0 g=13,133,91,10,29,53,2,3,11,29,4,4,15,3,0,0,3,0,1,2,0,0,1,0,0,1,3,56,5,9,2,0,0,3,227,136,313,39,150,276,15,114,55,20,2,117,223,0,0
+t=51 mould=16308 mass=16308 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=285 killed=1625 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.7 ceiling=46743 cap=16391 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=51 starved=0 withered=1 ready=3871 specks=1106
+frames px=3840x2004 detail=40 zoom=6.1 at=200,141 fast=0 n=59 step=0.4/2.5 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.4 record=0.1/0.1 present=0.4/0.5
+cmd t=51.5 steer 0 0 0
+near t=52 q=0 n=4 at=202,146 hp=68 order=move stance=defend face=0.95,-0.30 aim=214,154 aimby=auto dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=33,119,49,4,49,24,5,0,6,28,15,11,33,2,0,0,1,2,1,1,0,0,0,2,0,11,4,229,0,6,0,4,2,3,414,273,201,28,316,268,2,234,30,1,4,226,125,0,6
+t=52 mould=16365 mass=16365 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=289 killed=1628 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16448 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=60 starved=0 withered=3 ready=3973 specks=1082
+frames px=3840x2004 detail=40 zoom=16.0 at=202,152 fast=0 n=61 step=0.3/1.0 hear=0.0/0.2 prep=0.7/0.8 wait=14.8/15.3 record=0.1/0.1 present=0.4/0.5
+cmd t=52.1 steer 0 -1 0
+near t=53 q=0 n=4 at=188,145 hp=68 order=move stance=defend face=0.95,-0.30 aim=187,153 aimby=auto dest=none steer=-1.00,0.00 moveby=manual cell=24 heat=0.00 jam=0 g=1,46,81,10,2,84,6,0,0,14,30,30,20,1,0,0,0,3,11,0,0,0,0,0,0,2,5,4,0,1,2,6,14,0,75,32,313,60,76,333,56,12,30,8,0,46,294,35,0
+t=53 mould=16399 mass=16399 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=297 killed=1644 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.6 p95=16.7 ceiling=46743 cap=16482 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=50 starved=0 withered=2 ready=3972 specks=1084
+frames px=3840x2004 detail=40 zoom=8.0 at=200,159 fast=0 n=60 step=0.3/1.3 hear=0.0/0.2 prep=0.7/0.8 wait=15.0/15.5 record=0.1/0.1 present=0.4/0.5
+cmd t=53.1 steer 0 0 0
+near t=54 q=0 n=4 at=186,145 hp=68 order=move stance=defend face=0.95,-0.30 aim=192,156 aimby=auto dest=none steer=0.00,0.00 moveby=auto cell=24 heat=0.00 jam=0 g=0,20,76,21,3,77,0,0,0,17,68,29,7,1,0,0,0,4,1,0,0,0,0,0,0,5,1,0,0,0,6,8,3,0,75,30,290,65,106,342,48,12,26,13,1,63,294,34,0
+t=54 mould=16438 mass=16438 soldiers=4 squads=1 bank=2000 income=0 pumped=0 shots=306 killed=1658 pumps=0 turrets=0 walls=0 other=0 charge=1327296 took=0.500 stuck=0 p50=16.5 p95=16.6 ceiling=46743 cap=16522 landed=15581 heart=- by_fire=0 by_turret=0 by_mortar=0 by_hunter=0 lost=0 born=56 starved=0 withered=0 ready=3980 specks=1060
+frames px=3840x2004 detail=40 zoom=8.0 at=200,158 fast=0 n=60 step=0.3/1.2 hear=0.0/0.2 prep=0.7/0.9 wait=14.8/15.4 record=0.1/0.1 present=0.4/0.5
