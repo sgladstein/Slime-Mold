@@ -1122,6 +1122,20 @@ impl Experiment {
 /// name, its state, who and when share the first line with the choices,
 /// and the two sentences run 13.5-point under a narrow caption: about 120
 /// tall, six or more a page.
+/// Experiment cards a page, on the pause menu's Experiments page and the
+/// start menu's (the owner, 2026-12-06 05:56Z: "you can fit 5 experiment
+/// cards per page"). Before, each page took as many as fit at the UI
+/// size, which the long rock rows of 12-05 cut to three or four; now a
+/// page that would hold fewer than five steps its size down (to
+/// `EXP_SHRINK` of the UI size at most) until five fit. More fit, more
+/// show.
+pub const EXP_PER_PAGE: usize = 5;
+
+/// The smallest share of the UI size an Experiments page steps down to
+/// for `EXP_PER_PAGE` cards. Not lower: on 12-04 the owner found the
+/// cards "too small to read" when the page shrank to fit them all.
+pub const EXP_SHRINK: f32 = 0.8;
+
 const EXP_PAD: f32 = 14.0;
 /// The column the "You will see" and "Off because" captions sit in.
 const EXP_CAPTION: f32 = 86.0;
@@ -4249,8 +4263,10 @@ impl Hud {
     /// against the plan's limit over them, and Restart when a pick waits
     /// for one. **Paged** (2026-12-04, the owner: "the experiments tab
     /// should move to multiple pages because there are too many and they
-    /// have gotten too small to read"): as many cards a page as fit at the
-    /// UI's size, Previous and Next by the title (and Left/Right), as the
+    /// have gotten too small to read"): as many cards a page as fit, at
+    /// least `EXP_PER_PAGE` (2026-12-06, the page at most a step smaller to
+    /// fit them), Previous and Next
+    /// by the title (and Left/Right), as the
     /// start menu's tab does. Until then the whole page shrank to fit every
     /// card, and with eight switches on 1080 lines it drew at about half
     /// size. Only a single card too tall for the screen (at 200% on 1080
@@ -4259,29 +4275,36 @@ impl Hud {
         let (sw, sh) = (c.screen.0 as f32, c.screen.1 as f32);
         let waiting: Vec<&Experiment> = m.experiments.iter().filter(|e| e.next.is_some_and(|k| k != e.at)).collect();
         let mut s = s;
+        let s0 = s;
         // The head and foot round the cards, and the room left for them.
         let frame = |s: f32| (96.0 + 58.0 + 24.0) * s;
-        let (w, cards, room) = loop {
+        // Pages: cards in the list's order, as many as fit each. While a
+        // page (but the last) holds fewer than `EXP_PER_PAGE`, the size
+        // steps down, to `EXP_SHRINK` of the UI size at most, so the cards
+        // never get too small to read again; a single card too tall for
+        // the screen still shrinks it further.
+        let (w, cards, pages) = loop {
             let w = (sw - 48.0 * s).min(1040.0 * s);
             let cards: Vec<f32> = m.experiments.iter().map(|e| experiment_card_h(c, w - 48.0 * s, e, true, s)).collect();
             let room = sh - 24.0 * s - frame(s);
+            let mut pages: Vec<std::ops::Range<usize>> = Vec::new();
+            let (mut from, mut used) = (0, 0.0);
+            for (i, ch) in cards.iter().enumerate() {
+                if i > from && used + ch + 10.0 * s > room {
+                    pages.push(from..i);
+                    (from, used) = (i, 0.0);
+                }
+                used += ch + 10.0 * s;
+            }
+            pages.push(from..cards.len());
             let tallest = cards.iter().map(|ch| ch + 10.0 * s).fold(0.0, f32::max);
-            if tallest <= room || s < 0.4 {
-                break (w, cards, room);
+            let short = pages[..pages.len() - 1].iter().any(|p| p.len() < EXP_PER_PAGE);
+            let fits = tallest <= room && (!short || s * 0.92 < s0 * EXP_SHRINK);
+            if fits || s < 0.4 {
+                break (w, cards, pages);
             }
             s *= 0.92;
         };
-        // The pages: cards in the list's order, as many as fit each.
-        let mut pages: Vec<std::ops::Range<usize>> = Vec::new();
-        let (mut from, mut used) = (0, 0.0);
-        for (i, ch) in cards.iter().enumerate() {
-            if i > from && used + ch + 10.0 * s > room {
-                pages.push(from..i);
-                (from, used) = (i, 0.0);
-            }
-            used += ch + 10.0 * s;
-        }
-        pages.push(from..cards.len());
         self.exp_sheets = pages.len();
         self.exp_sheet = self.exp_sheet.min(pages.len() - 1);
         let shown = pages[self.exp_sheet].clone();
@@ -5869,6 +5892,9 @@ mod tests {
             for x in &r.c.runs {
                 assert!(x.x >= 0.0 && x.x + x.w <= 1920.0 && x.base <= 1080.0, "{:?} off the screen", x.text);
             }
+            // At least five a page but the last (owner 12-06: "you can fit
+            // 5 experiment cards per page").
+            assert!(page + 1 == r.hud.exp_sheets || rows(&r).len() >= EXP_PER_PAGE, "page {page}: {} cards", rows(&r).len());
             seen.extend(rows(&r));
             if page % 2 == 0 {
                 let b = r.hud.hits.iter().find(|(_, h)| *h == Hit::ExpSheet(true)).map(|(b, _)| *b).expect("Next");

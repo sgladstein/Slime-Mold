@@ -151,7 +151,11 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// With controls to tests different combinations"): `rock_shape`,
 /// `cliffs`, `rock_water` and `shoot_down`, each on by default, with the
 /// 12-04 game a choice.
-pub const MOST_OFF: usize = 14;
+///
+/// Fifteen on the owner's ask of 2026-12-06 05:56Z ("We need an
+/// experiment to go back to the old slime and another to the old rock"):
+/// `old_rock`, the rock before the 12-04 height work.
+pub const MOST_OFF: usize = 15;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -335,6 +339,19 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-12-05",
         sees: "Off: a cliff's face stops shots and sight both ways, as on 12-04, so soldiers on top cannot fire down at slime below; on (the game): they shoot and see down it, and from below the face still stops them",
         why_off: "The owner's ask (12-05 15:47Z) to play the day's changes in any combination; on, the fix for his \"you cannot shot down a cliff\" (06:14Z), is the default",
+    },
+    // The owner, 12-06 05:56Z: "an experiment to go back ... to the old
+    // rock". One row for the whole pre-height rock, beside the 12-05 rows
+    // that each turn one part back to 12-04.
+    Switch {
+        key: "old_rock",
+        label: "Old rock",
+        choices: &[OFF, on(&[("win:slab_rock", "1")])],
+        default: "off",
+        lane: Lane::Look,
+        since: "2026-12-06",
+        sees: "On: rock as before the 12-04 height work (PRs #1171 and #1180), flat slabs of one low height in the old straight outlines, no cliffs, rock allowed in water, and the land no longer climbing toward it; the land's own hills, valleys and rivers stay. While it is on, the Rock shapes, Cliffs and Rock in water rows wait",
+        why_off: "The owner's ask (12-06 05:56Z) to play the old rock again; off is today's rock, ranges with real height",
     },
 ];
 

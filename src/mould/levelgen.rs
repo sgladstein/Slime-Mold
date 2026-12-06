@@ -177,6 +177,16 @@ pub struct Gen {
     /// a lake, rims, spurs and pillars over water. Off: water clears rock
     /// (`RIVER_GORGE`) and the rock laid after it keeps off it.
     pub wet_rock: bool,
+    /// Rock as before 12-04 (the owner, 2026-12-06 05:56Z: "an experiment
+    /// to go back ... to the old rock"): no height of its own, every rock
+    /// the old 3-cell slab (an empty `Map::crag`, as `look` and
+    /// `BigDish` read a map with none), and the land does not climb
+    /// toward it (`relief_with`'s rock rise off). The land's own hills,
+    /// valleys and rivers stay. Its key `slab_rock` (the Experiments row
+    /// `old_rock`) also sets the 12-04 bands, no cliffs and rock in water
+    /// (`set`), so the rock is what the planets had before the height
+    /// work (PRs #1171, #1180).
+    pub slab: bool,
 }
 
 /// How many cliffs a planet's beds raise (`scarps`, `Gen::cliffs`).
@@ -194,10 +204,17 @@ pub enum Cliffs {
 }
 
 impl Gen {
-    /// From the window keys' values (`rock_bands`, `cliffs`, `wet_rock`):
+    /// From the window keys' values (`rock_bands`, `cliffs`, `wet_rock`,
+    /// `slab_rock`):
     /// 1 on; `cliffs` 1 many, 2 none.
     pub fn set(&mut self, name: &str, v: f32) -> bool {
+        // The old rock is the whole pre-height rock (`slab`): the 12-04
+        // bands as slabs, no cliffs, rock in water, whichever order the
+        // keys come in, so the other rock rows' keys wait while it is on.
+        // One key, so no row's choice covers another's
+        // (`the_keys_say_which_switches_are_on`).
         match name {
+            "rock_bands" | "wet_rock" | "cliffs" if self.slab => {}
             "rock_bands" => self.bands = v > 0.5,
             "wet_rock" => self.wet_rock = v > 0.5,
             "cliffs" => {
@@ -205,6 +222,12 @@ impl Gen {
                     1 => Cliffs::Many,
                     2 => Cliffs::None,
                     _ => Cliffs::Few,
+                }
+            }
+            "slab_rock" => {
+                self.slab = v > 0.5;
+                if self.slab {
+                    (self.bands, self.wet_rock, self.cliffs) = (true, true, Cliffs::None);
                 }
             }
             _ => return false,
@@ -340,8 +363,13 @@ pub fn generate(p: &Planet) -> Map {
 /// What a planet gets once its plan passes: the land's height, its rock
 /// heights, then the woods grown on that land (`ecology`).
 fn finish(p: &Planet, m: &mut Map) {
-    m.height = relief(p, m);
-    m.crag = crags(p, m);
+    if p.gen.slab {
+        m.height = relief_with(p, m, false);
+        m.crag = Vec::new();
+    } else {
+        m.height = relief(p, m);
+        m.crag = crags(p, m);
+    }
     ecology::grow(p, m);
 }
 
@@ -5766,7 +5794,7 @@ mod tests {
     /// then, after the trees contest's stack).
     #[test]
     fn the_12_04_choices_build_the_12_04_planets() {
-        let old = Gen { bands: true, cliffs: Cliffs::Many, wet_rock: true };
+        let old = Gen { bands: true, cliffs: Cliffs::Many, wet_rock: true, slab: false };
         let maps: Vec<Map> = (1..=8).map(|d| level_with(1, d, old)).collect();
         let got: Vec<[u64; 3]> = maps.iter().map(|m| [print(m), print_height(m), print_crag(m)]).collect();
         let want: Vec<[u64; 3]> = (0..8).map(|k| [PINNED_12_04[k], PINNED_HEIGHT_12_04[k], PINNED_CRAG_12_04[k]]).collect();
@@ -5780,16 +5808,34 @@ mod tests {
     /// rock shapes by cliffs by rock in water, on each open biome (seed 2),
     /// every crystal and nest reached and the nests' ways in kept
     /// (`check`), and with no cliffs no face at all.
+    /// The old rock's key wins over the other rock keys in either order
+    /// (the window sets the rows' keys in the order they were picked).
+    #[test]
+    fn the_old_rock_key_wins_in_either_order() {
+        let old = Gen { bands: true, cliffs: Cliffs::None, wet_rock: true, slab: true };
+        let mut a = Gen::default();
+        a.set("cliffs", 1.0);
+        a.set("slab_rock", 1.0);
+        let mut b = Gen::default();
+        b.set("slab_rock", 1.0);
+        b.set("cliffs", 1.0);
+        b.set("rock_bands", 0.0);
+        assert_eq!((a, b), (old, old));
+    }
+
     #[test]
     fn every_mix_of_the_choices_builds_a_planet_that_passes() {
         let mut mixes = Vec::new();
         for bands in [false, true] {
             for cliffs in [Cliffs::Few, Cliffs::Many, Cliffs::None] {
                 for wet_rock in [false, true] {
-                    mixes.push(Gen { bands, cliffs, wet_rock });
+                    mixes.push(Gen { bands, cliffs, wet_rock, slab: false });
                 }
             }
         }
+        // The old rock row's (`old_rock`): the 12-04 bands as slabs, no
+        // cliffs, rock in water.
+        mixes.push(Gen { bands: true, cliffs: Cliffs::None, wet_rock: true, slab: true });
         let worst: Vec<String> = std::thread::scope(|sc| {
             let runs: Vec<_> = mixes
                 .iter()
