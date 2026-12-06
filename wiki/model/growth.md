@@ -2,7 +2,7 @@
 title: Growth and starving on the big dish
 kind: mechanism
 status: open
-updated: 2026-12-05
+updated: 2026-12-06
 sources:
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/condense-2026-11-14/README.md
@@ -10,6 +10,7 @@ sources:
   - Reports/food-flow-exploration-2026-11-30/README.md
   - Reports/food-tubes-2026-11-11.md
   - Reports/growth-2026-11-11.md
+  - Reports/kills-stick-2026-12-06/README.md
   - Reports/lab-body-2026-11-18/README.md
   - Reports/larder-world-roadmap-2026-11-11.md
   - Reports/mould-shape-2026-11-11.md
@@ -220,6 +221,30 @@ counted (`spring_auto` 0 everywhere) and food from planet 3
 against `Rules::planet`, which `Run::rules` sets). In the replay of his
 12-04 planet 1 loss the counted ceiling held the slime to 18.8k at 2:00
 against 21.9k with food.
+
+## Kills stick (2026-12-06)
+
+The pace (`Rules::ceiling_pace`, the owner's 11-29 "cuts stick") was built
+as a cap on the living walkers, set once a game second. A walker the squad
+killed inside the second made room under it again, and the engine's
+`breed` gave that room to every ready parent on the map, so a fed walker on
+another crystal budded into it in the same second. A single cut stuck; a
+squad that killed every second fought a slime that bore again most of what
+it lost, on the crystals the squad was not at. In the owner's 12-06 planet
+1 game (given up at 17:09: "by the time i finish the next to original all
+have slime again") the slime bore 52,300 from 6:26 to the end while he
+killed 55,300, and in seconds with 50 or more kills it bore 66% of them
+again that second (34-43% in his 12-03 and 12-04 morning games, 59% on 12-04
+evening: a thinner slime has more parents with a free cell beside them).
+
+Since 12-06 the births of a game second are at most the room the cap gave
+as the second began (`Rules::kills_stick` 1, the engine's `born_cap` on its
+running total of births; `set=kills_stick=0` for the old births). Left alone the
+slime still grows at the pace; a kill frees no birth. On a replay of his
+game (same commands, software GPU) the slime stood at 6,000 at 3:30
+against 14,500, for 19,900 killed against 26,400; the replay of today's
+births drifts from his game after 3:30, when its squad fell to 3
+([kills stick](../../Reports/kills-stick-2026-12-06/README.md)).
 
 ## Owner's word
 

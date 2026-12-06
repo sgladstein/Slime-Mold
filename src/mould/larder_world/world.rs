@@ -368,6 +368,11 @@ pub trait World {
     /// No walker is born while the slime holds `n` or more (0 none); a
     /// world without it ignores it.
     fn set_ceiling(&mut self, _n: u32) {}
+    /// Kills stick (2026-12-06, `Rules::kills_stick`): at most `n` more
+    /// walkers born until it is set again, a game second on, whatever dies
+    /// meanwhile (`None` off: births stop only at the ceiling). A world
+    /// without it ignores it.
+    fn set_birth_allowance(&mut self, _n: Option<u32>) {}
     /// Self-adjusting food springs (12-01, `Settings::spring_auto`): the
     /// factor K (0 off, the counted ceiling), and setting the spring and the
     /// least `crystal_eat` the game works out at landing; a world without

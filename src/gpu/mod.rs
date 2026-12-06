@@ -747,6 +747,19 @@ pub struct Settings {
     /// 0's birth cap (the shader's `CEIL`), counted as a garden counts its
     /// sides. Not a key: no CPU twin.
     pub ceiling: u32,
+    /// **Kills stick** (2026-12-06, the thread "Slime retakes cleared
+    /// crystals", on the owner's 12-06 06:12Z planet 1 game: "even after I
+    /// kill all the slime off one crystal they are immediately back"):
+    /// the running total of births (`wstat[16]`) at which the slime's
+    /// births stop until the game sets it again, once a game second
+    /// (`Game::time_ceiling` through `World::set_birth_allowance`); 0 off.
+    /// The ceiling alone counts the living, so each walker the squad
+    /// killed made room that a fed parent anywhere on the map filled in
+    /// the same second: in his game 66% of the slime killed in a second
+    /// of heavy killing was born again that second, and from 6:26 to the
+    /// end 52,300 were born against 55,300 killed. Not a key: the game's
+    /// `Rules::kills_stick` turns it off.
+    pub born_cap: u32,
     /// **Deep water is a wall to the slime** (`deep_wall=0` turns it off;
     /// on, as here, 2026-11-20, the owner: "Deep water shouldn't be
     /// traversable by player or slime"). A walker on dry or shallow ground
@@ -1190,6 +1203,7 @@ impl Settings {
             tether: 0,
             crystal_keep: false,
             ceiling: 0,
+            born_cap: 0,
             crater_shut: 0.0,
             thread_lanes: 0,
             thread_trail: 1.0,
@@ -3158,9 +3172,11 @@ impl Engine {
         b.extend(u32_bytes(&[squad::r2(s.fort_sortie * self.dish.p.scale as f32)]));
         // Food springs (`spring`, `spring_bank`) and two spare words.
         b.extend(f32_bytes(&[s.spring, s.spring_bank]));
-        // Where the shields' block starts, words (`shield_at`), and a spare.
+        // Where the shields' block starts, words (`shield_at`), then the
+        // births' stop (`born_cap`, kills stick, 12-06; with the ceiling
+        // only, as its cap).
         assert_eq!(b.len(), SHIELD_WORD_AT, "Params' shield word moved: set_shield writes it at SHIELD_WORD_AT");
-        b.extend(u32_bytes(&[self.shield_word(), 0]));
+        b.extend(u32_bytes(&[self.shield_word(), if self.ceiling_on { s.born_cap } else { 0 }]));
         // The slime runs downhill (`downhill`, `downhill_pace`), only on a
         // dish with height; then dread's keep a fine step (`dread`, its time
         // in seconds; 0 off) and its salt.

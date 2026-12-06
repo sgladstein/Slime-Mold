@@ -302,8 +302,10 @@ struct Params {
     // charge a fine step, shared by its drinkers, and a walker holds at
     // most `spring_bank` birth energies; 0 off. Then the word in `news`
     // where the squads' energy shields start (`Engine::shield_at` / 4, 0
-    // none; `shield_w`), and a spare word.
-    food_spring: f32, spring_bank: f32, shield_at: u32, fs_pad2: f32,
+    // none; `shield_w`), and the running total of births (`wstat[16]`) at
+    // which the slime's births stop until the game moves it on, once a
+    // game second (`born_cap`, kills stick, 2026-12-06; 0 off; `breed`).
+    food_spring: f32, spring_bank: f32, shield_at: u32, born_cap: u32,
     // **The slime runs downhill** (2026-12-04, the owner's card at 07:00Z
     // on the planets' real height; `downhill`): a calm walker's lean down
     // the land (0 off, and 0 on a flat map), a walker's pace by the slope
@@ -3050,9 +3052,17 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
         let sp = species_of(k);
         let held = select(atomicLoad(&wstat[6]), atomicLoad(&wstat[7]), sp == OWN_SP);
         if (held >= P.sets[sp].cap) { return; }
-    } else if (world(CEIL) && atomicLoad(&wstat[6]) >= P.sets[0].cap) {
+    } else if (world(CEIL) && (atomicLoad(&wstat[6]) >= P.sets[0].cap || (P.born_cap > 0u && atomicLoad(&wstat[16]) >= P.born_cap))) {
         // The slime's birth ceiling (`Game::time_ceiling`, 11-21): the
         // walkers its covered crystal holds, counted as a garden's side.
+        // **Kills stick** (`born_cap`, 2026-12-06): and no more births in
+        // a game second than the room the ceiling gave as it began. The
+        // cap counts the living, so a walker killed in the second made
+        // room again, and a fed parent anywhere budded into it: in the
+        // owner's 12-06 planet 1 game the slime he killed on one crystal
+        // was born again on the others the same second (66% of it in
+        // seconds of heavy killing), and every area he cleared had
+        // filled again by the time he cleared the next.
         return;
     } else if (world(CEIL) && !dream) {
         // **No more births in a step than its room** (11-29, the owner's
@@ -3064,7 +3074,8 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
         // second after a 78% cut at a pace of 0.5%. A chance on every
         // ready parent instead (the first try) starved the slime from its
         // landing: shared energy sits over `birth_at` only for moments.
-        let room = f32(P.sets[0].cap - atomicLoad(&wstat[6]));
+        var room = f32(P.sets[0].cap - atomicLoad(&wstat[6]));
+        if (P.born_cap > 0u) { room = min(room, f32(P.born_cap - atomicLoad(&wstat[16]))); }
         let ready = f32(atomicLoad(&wstat[15]));
         if (ready > room && unit(keyed(P.s_birth ^ 0xB0D0B0Du, t, k)) * ready >= room) { return; }
     }
