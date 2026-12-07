@@ -1,0 +1,12 @@
+logged game      m60=1.19 m120=0.94 m180=0.99 m240=1.03 kills=1.79 regrow=1.02 deaths=1.00 tread=0.50 upto=240
+p1_main          m60=1.11 m120=0.69 m180=0.49 m240=0.36 kills=1.35 regrow=0.53 deaths=1.00 tread=0.06 upto=240
+f_bank1          m60=1.21 m120=0.94 m180=0.96 m240=1.01 kills=1.84 regrow=1.01 deaths=9.00 tread=0.38 upto=225
+p1_N             m60=1.15 m120=0.84 m180=0.76 m240=0.97 kills=1.57 regrow=0.98 deaths=3.00 tread=0.45 upto=240
+p1_NC            m60=1.19 m120=0.90 m180=0.88 m240=0.98 kills=1.65 regrow=0.99 deaths=2.00 tread=0.37 upto=240
+p1_C             m60=1.01 m120=0.61 m180=0.26 m240=0.10 kills=1.14 regrow=0.21 deaths=6.00 tread=0.00 upto=240
+p1_Ccyc          m60=1.02 m120=0.61 m180=0.28 m240=0.13 kills=1.17 regrow=0.26 deaths=0 tread=0.00 upto=240
+p1_Cquo          m60=1.19 m120=0.82 m180=0.67 m240=0.85 kills=1.83 regrow=0.92 deaths=0 tread=0.30 upto=240
+p1_C70           m60=1.01 m120=0.61 m180=0.26 m240=0.14 kills=1.14 regrow=0.25 deaths=1.00 tread=0.00 upto=240
+p1_c20           m60=1.07 m120=0.64 m180=0.46 m240=0.49 kills=1.33 regrow=0.62 deaths=0 tread=0.00 upto=240
+p1_c35           m60=1.04 m120=0.64 m180=0.40 m240=0.38 kills=1.22 regrow=0.49 deaths=0 tread=0.00 upto=240
+p1_c50           m60=1.02 m120=0.63 m180=0.33 m240=0.26 kills=1.22 regrow=0.39 deaths=0 tread=0.00 upto=240

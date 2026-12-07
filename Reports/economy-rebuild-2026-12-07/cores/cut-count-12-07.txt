@@ -1,0 +1,77 @@
+run                 t  walkers  no food cryst  neck2 cut     % largest 500+  neck4 cut     % largest 500+
+p1-idle            60    18070      482    11          0   0.0       0    0          0   0.0       0    0
+  pinholes open                                       49   0.3      33    0          0   0.0       0    0
+p1-idle           120    18070      482    11          0   0.0       0    0          0   0.0       0    0
+  pinholes open                                       49   0.3      33    0          0   0.0       0    0
+p1-idle           180    18070      482    11          0   0.0       0    0          0   0.0       0    0
+  pinholes open                                       49   0.3      33    0          0   0.0       0    0
+p1-idle           300    18070      482    11          0   0.0       0    0          0   0.0       0    0
+  pinholes open                                       49   0.3      33    0          0   0.0       0    0
+p1-squadwork       60    18146      405    11          0   0.0       0    0          0   0.0       0    0
+  pinholes open                                        0   0.0       0    0          0   0.0       0    0
+p1-squadwork      120    18146      405    11          0   0.0       0    0          0   0.0       0    0
+  pinholes open                                        0   0.0       0    0          0   0.0       0    0
+p1-squadwork      180    18146      405    11          0   0.0       0    0          0   0.0       0    0
+  pinholes open                                        0   0.0       0    0          0   0.0       0    0
+p1-squadwork      300    18146      405    11          0   0.0       0    0          0   0.0       0    0
+  pinholes open                                        0   0.0       0    0          0   0.0       0    0
+p2-idle            60     8729     2247    14          0   0.0       0    0          0   0.0       0    0
+  pinholes open                                        0   0.0       0    0          0   0.0       0    0
+p2-idle          ended at 66 s: squad wiped
+p2-squadwork       60     8478     1961    14        172   2.0     129    0          0   0.0       0    0
+  pinholes open                                      129   1.5     129    0          0   0.0       0    0
+p2-squadwork     ended at 115 s: squad wiped
+p3-idle            60    43316     4580    17        199   0.5      51    0        343   0.8     276    0
+  pinholes open                                     1003   2.3     141    0       1084   2.5     368    0
+p3-idle          ended at 115 s: squad wiped
+p3-squadwork     ended at 37 s: squad wiped
+p4-idle            60    36469     1003    14       2260   6.2    1835    1       2202   6.0    1828    1
+  pinholes open                                     1015   2.8     578    1       2291   6.3     594    2
+p4-idle           120    36469     1003    14       2260   6.2    1835    1       2202   6.0    1828    1
+  pinholes open                                     1015   2.8     578    1       2291   6.3     594    2
+p4-idle          ended at 179 s: squad wiped
+p4-squadwork       60    36355     3103    14        104   0.3      78    0        569   1.6     436    0
+  pinholes open                                     1157   3.2     398    0       1641   4.5     519    1
+p4-squadwork      120    36355     3103    14        104   0.3      78    0        569   1.6     436    0
+  pinholes open                                     1157   3.2     398    0       1641   4.5     519    1
+p4-squadwork     ended at 143 s: squad wiped
+p5-idle            60    51120     1470    22        398   0.8     108    0       3203   6.3    2548    1
+  pinholes open                                     6988  13.7    2150    3       7888  15.4    2403    3
+p5-idle           120    51120     1470    22        398   0.8     108    0       3203   6.3    2548    1
+  pinholes open                                     6988  13.7    2150    3       7888  15.4    2403    3
+p5-idle          ended at 138 s: squad wiped
+p5-squadwork     ended at 44 s: squad wiped
+p6-idle            60    59576     1707    22       3459   5.8    3202    1       5056   8.5    3269    2
+  pinholes open                                     3680   6.2    3206    1       5171   8.7    3027    2
+p6-idle           120    59576     1707    22       3459   5.8    3202    1       5056   8.5    3269    2
+  pinholes open                                     3680   6.2    3206    1       5171   8.7    3027    2
+p6-idle           180    59576     1707    22       3459   5.8    3202    1       5056   8.5    3269    2
+  pinholes open                                     3680   6.2    3206    1       5171   8.7    3027    2
+p6-idle          ended at 186 s: squad wiped
+p6-squadwork       60    57451     1692    22       4997   8.7    2474    2       5151   9.0    2554    2
+  pinholes open                                     4550   7.9    2434    2       4405   7.7    2478    2
+p6-squadwork     ended at 84 s: squad wiped
+p7-idle            60   129582     1228    32        954   0.7     394    0       2779   2.1     439    0
+  pinholes open                                     4306   3.3     394    0       4458   3.4     438    0
+p7-idle           120   129582     1228    32        919   0.7     394    0       2407   1.9     439    0
+  pinholes open                                     4306   3.3     394    0       4458   3.4     438    0
+p7-idle           180   129582     1228    32        919   0.7     394    0       2407   1.9     439    0
+  pinholes open                                     4306   3.3     394    0       4458   3.4     438    0
+p7-idle          ended at 230 s: squad wiped
+p7-squadwork     ended at 35 s: squad wiped
+p8-idle            60   108706     2688    32        624   0.6     177    0       5835   5.4    4709    2
+  pinholes open                                     6293   5.8    4701    1       7190   6.6    3703    2
+p8-idle           120   108706     2688    32        519   0.5     177    0       5792   5.3    4709    1
+  pinholes open                                     6293   5.8    4701    1       7190   6.6    3703    2
+p8-idle           180   108706     2688    32        441   0.4     177    0       5812   5.3    4709    1
+  pinholes open                                     6293   5.8    4701    1       7190   6.6    3703    2
+p8-idle          ended at 212 s: squad wiped
+p8-squadwork     ended at 26 s: squad wiped
+
+27 counts
+necks 2: a part of 500+ in 6 of 27; cuttable share median 0.5%, largest 8.7%; largest part 3202 walkers
+necks 4: a part of 500+ in 11 of 27; cuttable share median 1.9%, largest 9.0%; largest part 4709 walkers
+necks 2: largest part 2%+ of the slime in 6 of 27, 5%+ in 5; largest 5.4%
+necks 4: largest part 2%+ of the slime in 11 of 27, 5%+ in 5; largest 5.5%
+  idle: necks 4 part of 500+ in 10 of 19; share median 5.3%
+  squadwork: necks 4 part of 500+ in 1 of 8; share median 0.0%

@@ -7,6 +7,7 @@ sources:
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/condense-2026-11-14/README.md
   - Reports/economy-rebuild-2026-12-07/README.md
+  - Reports/economy-rebuild-2026-12-07/cores-test.md
   - Reports/fed-mould-2026-11-13/README.md
   - Reports/food-flow-exploration-2026-11-30/README.md
   - Reports/food-tubes-2026-11-11.md
@@ -307,7 +308,13 @@ today's through 3:30 on the replay and halved slowly in the tail (1,761 to
   All three delete the counted size caps and tie births to walkers drinking on
   crystals; the review would build births only on crystals paid from a crystal
   stock shared with pumps, after a two-day test of three birth cores on his
-  replay. Supply-line cuts meet the cutprobe and Cut card dead ends. Nothing built.
+  replay. Supply-line cuts meet the cutprobe and Cut card dead ends. The
+  test (12-07, [cores-test](../../Reports/economy-rebuild-2026-12-07/cores-test.md)):
+  births on crystals already happen at carry 1, and a crystal stock leaves
+  regrowth at 99%. A cell cycle is the one rule that makes kills stick from
+  the body (35 s matches kills stick on his replay), but every slime then
+  grows more slowly alone and planet 2's Sprawler dies out after a cull. Kills
+  stick stays; nothing built.
 - Food as the size limit: Scott picked the paired check of springs on
   every slime type (card, 12-01 02:54Z), run on his PC from the
   [census kit](../../Reports/food-flow-exploration-2026-11-30/census/README.md).

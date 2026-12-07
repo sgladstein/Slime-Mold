@@ -2,7 +2,7 @@
 title: The owner's decided choices about the games
 kind: method
 status: current
-updated: 2026-12-06
+updated: 2026-12-07
 sources:
   - CLAUDE.md
   - Reports/bug-check-2026-11-15/README.md
@@ -10,6 +10,8 @@ sources:
   - Reports/card-text-2026-11-15.md
   - Reports/command-card-2026-11-15/README.md
   - Reports/continuation-plan-2026-11-17.md
+  - Reports/economy-rebuild-2026-12-07/cores-test.md
+  - Reports/economy-rebuild-2026-12-07/review.md
   - Reports/fed-mould-2026-11-13/README.md
   - Reports/free-camera-2026-11-15/README.md
   - Reports/gun-look-2026-11-15/README.md
@@ -60,6 +62,7 @@ live only in [NOW.md](../NOW.md), *What waits on the owner* (since
 
 | When | Decision | Owner's words | Pages |
 |---|---|---|---|
+| 2026-12-07 03:41-04:20, thread "Find what makes slime fights fun" (card, then words) | **Test the three birth cores first; then his answers to the rebuild review's five choices.** Breed only on crystals (already true at carry 1, the test found); a pumped crystal gives the slime nothing; cut-off slime keeps withering (cuts are rare); waves and lunges both, as dials by slime type or fight stage; about two weeks of Enemy work stage by stage. The test kept kills stick: a cell cycle makes kills stick from the body but kills off planet 2's Sprawler after a cull. | Card pick: "Test the three cores first"; "1) agreed. 2) my instinct, says none but also does it even matter? ... 3) don't care. Cutting isn't a common thing ... 4) both. Different slimes can behave different ... 5) yes, for now" | [review](../Reports/economy-rebuild-2026-12-07/review.md), [test](../Reports/economy-rebuild-2026-12-07/cores-test.md) |
 | 2026-12-06 05:56, thread "Engine and tools" | **An Experiments row for the old rock, and five experiment cards a page.** Built: `old_rock` (window key `slab_rock`, `levelgen::Gen::slab`): rock as before the 12-04 height work, flat slabs in the 12-04 outlines, no cliffs, rock in water, the land not climbing to it, on the next planet. Both Experiments pages hold at least five cards, the page at most a step (0.8) smaller to fit them. His ask for an old slime row has none: the first-touch times were the same on 11-24, 12-01 and today, and a pace choice went to him. His ask bends the off-switch cap: `MOST_OFF` 15 | "wE need an experiment to go back to the old slime and another to the old rock. also you can fit 5 experiment cards per page" | [Height](world/height.md) |
 | 2026-12-05 15:47, thread "Add cliffs and real rock formations" | **The day's rock and cliff changes are Experiments rows, today's game the default and the 12-04 game a choice.** Built: `rock_shape` (ranges, bands), `cliffs` (few, many, none), `rock_water` (kept out, allowed) and `shoot_down` (on, off), window keys the window builds the planet with (`levelgen::Gen`, `Map::solid_faces`), each taking effect on the next planet; with all four at the 12-04 choice a planet is main's before PR #1202 cell for cell. His ask bends the off-switch cap: `MOST_OFF` 14 | "Add all these changes you made today as experiments With controls to tests different combinations" | [Height](world/height.md) |
 | 2026-12-05 06:36-06:46, thread "Explain food panel Other and mismatch" | **Guarding a crystal pays no food for now, and the top bar's food rate and the Food panel's read the same last 3 seconds.** "Other" in the panel was guarding (plus the kill box and leeches paying back), which he never knew paid. Built: `Rules::guard_pays` off, the Experiments row `guard_pay` to turn it back on; the panel names each source; both rates from `Game::income_rate(3)`. | "I didn't even know that about the guarding and there is no indicator, I wasn't even trying. We should get rid of that for now. They should both be last 3 seconds" | [economy](world/economy.md) |
