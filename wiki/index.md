@@ -67,7 +67,7 @@ work; a thread working on one directly may change it.
 ## Method and owner
 
 - [The census](method/census.md): scripted hands over paired seeds, sign tests, controls, seed counts.
-- [Fight metrics](method/fun-metrics.md): is a planet fun, from the play log: five questions (close, effect, read, breathe, choose), the script, his eras, replays of his inputs.
+- [Fight metrics](method/fun-metrics.md): is a planet fun, from the play log: five questions (close, effect, read, breathe, choose), the script, his eras, replays of his inputs; whether a bot or his logs can measure difficulty (12-07).
 - [Decisions](decisions.md): the owner's standing rulings, quoted with times.
 - [Game decisions](decisions-game.md): the owner's decided choices about each game, quoted with times.
 

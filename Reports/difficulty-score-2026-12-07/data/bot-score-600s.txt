@@ -1,0 +1,7 @@
+ff87786 hard     mean D= 69.1  bite=0.43 grow=0.95  n= 3  1:1=52 1:2=95 2:2=60
+0509374 easy     mean D= 50.9  bite=0.07 grow=0.95  n= 3  1:1=50 1:2=50 2:2=53
+7d77925 easy     mean D= 50.2  bite=0.05 grow=0.95  n= 3  1:1=51 1:2=52 2:2=47
+a54867a easy     mean D= 67.3  bite=0.35 grow=1.00  n= 3  1:1=50 1:2=52 2:2=100w
+his maps     games hard/easy 0/0 AUC -; builds 0/0 AUC -  (bite alone -, grow alone -)
+shared maps  games hard/easy 3/9 AUC 0.81; builds 1/3 AUC 1.00  (bite alone 0.81, grow alone 0.48)
+all          games hard/easy 3/9 AUC 0.81; builds 1/3 AUC 1.00  (bite alone 0.81, grow alone 0.48)
