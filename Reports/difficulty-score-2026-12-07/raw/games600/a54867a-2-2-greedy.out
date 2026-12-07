@@ -1,0 +1,61 @@
+  t 1 s: mould 13782, soldiers 9, bank 0, harvested 0, rendered 0, shots 0, killed 0, took 50%, crystals left 1.000
+  t 10 s: mould 13651, soldiers 9, bank 0, harvested 0, rendered 0, shots 53, killed 129, took 50%, crystals left 1.000
+  t 20 s: mould 13381, soldiers 10, bank 94, harvested 494, rendered 0, shots 143, killed 308, took 100%, crystals left 0.963
+  t 30 s: mould 13282, soldiers 11, bank 318, harvested 1118, rendered 0, shots 272, killed 371, took 100%, crystals left 0.915
+  t 40 s: mould 13303, soldiers 13, bank 244, harvested 1844, rendered 0, shots 431, killed 427, took 100%, crystals left 0.860
+  t 50 s: mould 13326, soldiers 15, bank 284, harvested 2684, rendered 0, shots 577, killed 488, took 100%, crystals left 0.796
+  t 60 s: mould 13606, soldiers 17, bank 456, harvested 3655, rendered 0, shots 807, killed 618, took 100%, crystals left 0.722
+  t 70 s: mould 14061, soldiers 20, bank 390, harvested 4789, rendered 0, shots 987, killed 719, took 100%, crystals left 0.635
+  t 80 s: mould 14296, soldiers 23, bank 104, harvested 5703, rendered 0, shots 1156, killed 774, took 100%, crystals left 0.565
+  t 90 s: mould 14475, soldiers 23, bank 214, harvested 5814, rendered 0, shots 1335, killed 1167, took 100%, crystals left 0.557
+  t 100 s: mould 14388, soldiers 24, bank 218, harvested 6217, rendered 0, shots 1535, killed 1710, took 100%, crystals left 0.526
+  t 110 s: mould 12639, soldiers 24, bank 237, harvested 6236, rendered 0, shots 1714, killed 4210, took 100%, crystals left 0.524
+  t 120 s: mould 10799, soldiers 25, bank 301, harvested 6700, rendered 0, shots 1939, killed 6592, took 100%, crystals left 0.489
+  t 130 s: mould 10319, soldiers 25, bank 388, harvested 6787, rendered 0, shots 2171, killed 7453, took 100%, crystals left 0.483
+  t 140 s: mould 10114, soldiers 26, bank 384, harvested 7183, rendered 0, shots 2352, killed 7967, took 100%, crystals left 0.452
+  t 150 s: mould 10198, soldiers 27, bank 394, harvested 7593, rendered 0, shots 2540, killed 8310, took 100%, crystals left 0.421
+  t 160 s: mould 10219, soldiers 28, bank 324, harvested 7923, rendered 0, shots 2791, killed 8700, took 100%, crystals left 0.396
+  t 170 s: mould 10020, soldiers 29, bank 35, harvested 8033, rendered 0, shots 2998, killed 9151, took 100%, crystals left 0.387
+  t 180 s: mould 10208, soldiers 29, bank 410, harvested 8409, rendered 0, shots 3223, killed 9443, took 100%, crystals left 0.359
+  t 190 s: mould 10614, soldiers 30, bank 217, harvested 8616, rendered 0, shots 3489, killed 9562, took 100%, crystals left 0.343
+  t 200 s: mould 10422, soldiers 31, bank 31, harvested 8830, rendered 0, shots 3722, killed 10003, took 100%, crystals left 0.326
+  t 210 s: mould 10575, soldiers 31, bank 31, harvested 8830, rendered 0, shots 4026, killed 10373, took 100%, crystals left 0.326
+  t 220 s: mould 10356, soldiers 31, bank 31, harvested 8830, rendered 0, shots 4247, killed 11121, took 100%, crystals left 0.326
+  t 230 s: mould 10469, soldiers 31, bank 31, harvested 8830, rendered 0, shots 4582, killed 11358, took 100%, crystals left 0.326
+  t 240 s: mould 10543, soldiers 31, bank 31, harvested 8830, rendered 0, shots 4797, killed 11774, took 100%, crystals left 0.326
+  t 250 s: mould 10327, soldiers 31, bank 31, harvested 8830, rendered 0, shots 5029, killed 12395, took 100%, crystals left 0.326
+  t 260 s: mould 10519, soldiers 31, bank 31, harvested 8830, rendered 0, shots 5136, killed 12600, took 100%, crystals left 0.326
+  t 270 s: mould 10719, soldiers 31, bank 31, harvested 8830, rendered 0, shots 5401, killed 13175, took 100%, crystals left 0.326
+  t 280 s: mould 10730, soldiers 31, bank 31, harvested 8830, rendered 0, shots 5609, killed 13732, took 100%, crystals left 0.326
+  t 290 s: mould 10353, soldiers 31, bank 31, harvested 8830, rendered 0, shots 5668, killed 14580, took 100%, crystals left 0.326
+  t 300 s: mould 10839, soldiers 31, bank 31, harvested 8830, rendered 0, shots 5668, killed 14580, took 100%, crystals left 0.326
+  t 310 s: mould 10635, soldiers 31, bank 31, harvested 8830, rendered 0, shots 5889, killed 15233, took 100%, crystals left 0.326
+  t 320 s: mould 10534, soldiers 31, bank 31, harvested 8830, rendered 0, shots 6128, killed 15655, took 100%, crystals left 0.326
+  t 330 s: mould 10421, soldiers 31, bank 31, harvested 8830, rendered 0, shots 6319, killed 16141, took 100%, crystals left 0.326
+  t 340 s: mould 10687, soldiers 31, bank 31, harvested 8830, rendered 0, shots 6471, killed 16521, took 100%, crystals left 0.326
+  t 350 s: mould 10728, soldiers 31, bank 31, harvested 8830, rendered 0, shots 6701, killed 16681, took 100%, crystals left 0.326
+  t 360 s: mould 10935, soldiers 31, bank 31, harvested 8830, rendered 0, shots 6829, killed 16937, took 100%, crystals left 0.326
+  t 370 s: mould 10829, soldiers 30, bank 31, harvested 8830, rendered 0, shots 7035, killed 17500, took 100%, crystals left 0.326
+  t 380 s: mould 11447, soldiers 30, bank 31, harvested 8830, rendered 0, shots 7153, killed 17563, took 100%, crystals left 0.326
+  t 390 s: mould 11645, soldiers 30, bank 31, harvested 8830, rendered 0, shots 7260, killed 17718, took 100%, crystals left 0.326
+  t 400 s: mould 10917, soldiers 30, bank 31, harvested 8830, rendered 0, shots 7475, killed 19032, took 100%, crystals left 0.326
+  t 410 s: mould 10759, soldiers 30, bank 31, harvested 8830, rendered 0, shots 7528, killed 19369, took 100%, crystals left 0.326
+  t 420 s: mould 11086, soldiers 30, bank 31, harvested 8830, rendered 0, shots 7654, killed 19526, took 100%, crystals left 0.326
+  t 430 s: mould 10837, soldiers 28, bank 31, harvested 8830, rendered 0, shots 7957, killed 20257, took 100%, crystals left 0.326
+  t 440 s: mould 11055, soldiers 28, bank 31, harvested 8830, rendered 0, shots 7979, killed 20272, took 100%, crystals left 0.326
+  t 450 s: mould 11195, soldiers 19, bank 31, harvested 8830, rendered 0, shots 8290, killed 21019, took 100%, crystals left 0.326
+  t 460 s: mould 11686, soldiers 19, bank 31, harvested 8830, rendered 0, shots 8436, killed 21281, took 100%, crystals left 0.326
+  t 470 s: mould 11796, soldiers 14, bank 31, harvested 8830, rendered 0, shots 8571, killed 21496, took 100%, crystals left 0.326
+  t 480 s: mould 11528, soldiers 7, bank 31, harvested 8830, rendered 0, shots 8721, killed 22372, took 100%, crystals left 0.326
+  t 490 s: mould 11965, soldiers 7, bank 31, harvested 8830, rendered 0, shots 8755, killed 22534, took 100%, crystals left 0.326
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped
+  t 497 s: mould 13412, soldiers 0, bank 31, harvested 8830, rendered 0, shots 8814, killed 22643, took 100%, crystals left 0.326, ended: squad wiped

@@ -1,0 +1,38 @@
+rounds 120; labelled hard 20, easy 24, easy? 16, grind 3
+
+number            AUC all       90% CI  n hard/easy  AUC P1-2       n   (AUC>0.5: higher when hard)
+size60               0.77  [0.64,0.89]        16/23      0.75    15/8
+size120              0.79  [0.64,0.92]        12/22      0.77    12/8
+size180              0.78  [0.60,0.93]        11/22      0.81    11/8
+lost60               0.56  [0.50,0.62]        16/23      0.57    15/8
+lost120              0.54  [0.50,0.62]        12/22      0.54    12/8
+lost180              0.62  [0.48,0.77]        11/22      0.58    11/8
+kills120             0.67  [0.48,0.83]        12/22      0.56    12/8
+regrow120            0.79  [0.62,0.95]        10/16      0.79    10/7
+regrow180            0.72  [0.54,0.88]         9/20      0.76     9/8
+mould60              0.77  [0.64,0.89]        16/23      0.74    15/8
+regrow_share         0.92  [0.83,0.98]        16/23      0.93    15/8
+treadmill            0.86  [0.74,0.96]        14/23      0.92    13/8
+deaths_pm            0.77  [0.64,0.90]        16/23      0.73    15/8
+kill_mult            0.50  [0.33,0.68]        16/23      0.52    15/8
+peak_ratio           0.87  [0.77,0.96]        16/23      0.90    15/8
+kills_pm_landed      0.60  [0.45,0.76]        16/23      0.49    15/8
+macro_pm             0.33  [0.17,0.50]        16/23      0.44    15/8
+longest_lull         0.33  [0.17,0.49]        16/23      0.33    15/8
+hot_share            0.71  [0.55,0.87]        16/23      0.67    15/8
+tail40                  -            -          0/0         -     0/0
+first_fight          0.41  [0.25,0.57]        16/23      0.50    15/8
+early                0.68  [0.58,0.78]        20/24      0.63    19/9
+won                  0.15  [0.07,0.24]        20/24      0.11    19/9
+
+Per sitting (rounds of 60 s or more): medians; early and won counts
+easy   2026-11-18T22 n= 2 planets=34 regrow=0.43 peak=1.05 tread=0.14 size120=0.90 dpm=0.00 early=0 won=0
+hard   2026-11-20T23 n= 6 planets=12 regrow=1.01 peak=2.00 tread=0.44 size120=1.21 dpm=2.02 early=0 won=0
+easy   2026-11-22T03 n= 5 planets=1234 regrow=0.46 peak=1.01 tread=0.16 size120=0.61 dpm=0.11 early=1 won=3
+easy   2026-11-22T07 n= 8 planets=12345678 regrow=0.26 peak=1.01 tread=0.00 size120=0.73 dpm=0.08 early=0 won=8
+easy   2026-11-22T20 n= 5 planets=12345 regrow=0.47 peak=1.14 tread=0.04 size120=0.84 dpm=0.23 early=0 won=4
+easy?  2026-11-25T23 n=16 planets=12345678 regrow=0.20 peak=1.05 tread=0.00 size120=0.70 dpm=0.00 early=0 won=16
+easy   2026-11-28T03 n= 4 planets=1234 regrow=0.35 peak=1.25 tread=0.05 size120=1.30 dpm=0.89 early=0 won=4
+hard   2026-12-03T04 n= 6 planets=2 regrow=1.57 peak=1.53 tread=1.00 size120=1.50 dpm=2.38 early=4 won=0
+hard   2026-12-04T05 n= 8 planets=123 regrow=0.92 peak=1.41 tread=0.07 size120=1.28 dpm=0.85 early=4 won=2
+grind  2026-12-06T05 n= 3 planets=1 regrow=0.87 peak=1.21 tread=0.53 size120=0.94 dpm=0.35 early=2 won=0

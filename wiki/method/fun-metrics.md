@@ -4,6 +4,7 @@ kind: method
 status: open
 updated: 2026-12-07
 sources:
+  - Reports/difficulty-score-2026-12-07/README.md
   - Reports/fun-metrics-2026-12-06/README.md
   - Reports/kills-stick-2026-12-06/README.md
 code:
@@ -39,9 +40,21 @@ logs with the script, and replay a log's commands under the new rule
 (`research/fun/replay_arms.sh`, faithful about 4 minutes, same map only) before
 asking him.
 
+## Difficulty
+
+No number yet grades it as he feels it. A greedy bot
+squad over 4 minutes (`research/difficulty/bot_games.sh`, `score.py`) is wiped on every
+map of the 12-04 build he called "way harder" and never on a build he called easy, but puts
+11-21 ("holy ... harder") only about 8 points above 11-22 ("so much easier") on the same
+maps; in his own logs the regrowth share separates his calls mostly through how the round
+ended. Use the bot as a check for a build that breaks the squad; the missing piece is a
+1-5 rating per planet ([report](../../Reports/difficulty-score-2026-12-07/README.md),
+*In short* and *What a usable difficulty number needs*).
+
 ## Owner's word
 
 - 2026-12-06 21:44Z: "we have clearly made some changes that have made the game less fun which I did not predict. Could we research, analyze a framework or something to understand what sort of dynamics make a fun challenge vs boring/frustrating. Then use that to develop metrics and adjust/analyze our slime dynamics."
+- 2026-12-07 02:04Z: "Do we have a good way to measure difficulty?"; on the plan to check the metrics against his calls, "Test it out"; 03:36Z: "run an adversary review questioning if you are properly measuring difficulty".
 - 2026-12-07 02:03Z (on a cleaner kills stick): "I do worry if we don't do it now, this will just get lost and never be done. If it's a better idea, why not do it now".
 - 2026-12-04 19:02Z: "I am not asking for any hardcoded behaviors" (slime behaviour from the simulation only; every lever in the report keeps to it).
 
@@ -61,9 +74,12 @@ asking him.
 - The ranked experiments in the report (slow front, a dread-born fade, a starving
   remnant); none built.
 - Bands are a first guess from his eras; headless does not write the play log yet,
-  so bot games cannot be read by the script.
+  so bot games cannot be read by the script (the difficulty report reads headless
+  `look=` count lines instead).
+- A 1-5 rating on the end card (`rate` in the log) to give difficulty labels.
 
 ## Sources
 
 - [report](../../Reports/fun-metrics-2026-12-06/README.md), every section.
 - [kills stick](../../Reports/kills-stick-2026-12-06/README.md).
+- [difficulty score](../../Reports/difficulty-score-2026-12-07/README.md), every section.
