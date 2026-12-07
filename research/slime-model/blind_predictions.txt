@@ -1,0 +1,8 @@
+# Blind predictions, written 2026-12-07 19:28Z, before the runs. Model sim.py, params P_all (fit on the 20 arms), mode B (kills and crystals from the stick run, alpha 0.7).
+# arm: slime/landing at 1:00 2:00 3:00 4:00 | regrowth by minute 1-2 2-3 3-4
+stick1pct: 1.29 1.30 1.46 1.63 | 1.01 1.23 1.28
+c6b1: 0.86 0.41 0.23 0.13 | 0.00 0.23 0.25
+p16: 1.16 0.95 0.91 0.88 | 0.67 0.91 0.93
+tight05b1: 0.86 0.48 0.37 0.35 | 0.17 0.64 0.88
+dread20: 1.14 0.91 0.74 0.76 | 0.64 0.64 1.04
+food075: 0.96 0.77 0.74 0.79 | 0.65 0.94 1.12
