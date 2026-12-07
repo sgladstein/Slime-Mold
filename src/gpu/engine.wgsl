@@ -314,6 +314,14 @@ struct Params {
     // what the squad's kills leave on the ground (0 off), and the dread
     // over which no child is born on a cell (`salted`, 0 off).
     downhill: f32, downhill_pace: f32, dread_keep: f32, dread_salt: f32,
+    // **The rebuild test** (2026-12-07, Reports/economy-rebuild-2026-12-07,
+    // lab only, every word 0 off): births only on or touching a crystal
+    // cell (`nursery`, arm N); a parent divides only `bud_cycle` engine steps
+    // after its last division and with `quorum` others in the 5 x 5 round
+    // it (arm C); each crystal holds a stock refilled at `stock` a step
+    // that its drinkers draw down, and they drink in proportion to it
+    // (arm NC's chemostat, Plan 3's crystal; `pilesum`, `eat`).
+    nursery: f32, bud_cycle: u32, quorum: u32, stock: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -3026,6 +3034,37 @@ fn birth_spot(k: u32, t: u32) -> vec2<f32> {
 // `breed`: a parent with `birth_at` energy or more whose child slot is
 // empty aims at a free agar cell beside it (claimed, lowest key wins, with
 // the crowd limit) and keeps it in `icell`; `born` lands the winners.
+// The rebuild test's bars on a ready parent (2026-12-07, lab only): arm N
+// buds only on or touching a crystal cell; arm C only a `bud_cycle` after its
+// last division (its countdown in `age`'s top half spent) and with
+// `quorum` others in the 5 x 5 round it.
+fn rebuild_bars(k: u32) -> bool {
+    let wk = walkers[k];
+    if (P.nursery > 0.0) {
+        var near = false;
+        for (var dy = -1; dy <= 1; dy++) {
+            for (var dx = -1; dx <= 1; dx++) {
+                let j = cell(wk.x + f32(dx), wk.y + f32(dy));
+                if (j != NONE && (ground[j] & PILE_BITS) != 0u) { near = true; }
+            }
+        }
+        if (!near) { return true; }
+    }
+    if (P.bud_cycle > 0u && explore() == 0u && (age[k] >> 16u) > 0u) { return true; }
+    if (P.quorum > 0u) {
+        var n = 0u;
+        for (var dy = -2; dy <= 2; dy++) {
+            for (var dx = -2; dx <= 2; dx++) {
+                let j = cell(wk.x + f32(dx), wk.y + f32(dy));
+                if (j != NONE) { n += atomicLoad(&occ[j]); }
+            }
+        }
+        // Itself is in its own cell's count.
+        if (n < P.quorum + 1u) { return true; }
+    }
+    return false;
+}
+
 @compute @workgroup_size(256)
 fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
     let k = gid.x;
@@ -3040,7 +3079,16 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
     let dream = P.dream > 0.0 && lives(k) && state(k) == L_DORMANT && b < P.n && !lives(b) && unit(keyed(P.s_birth, t, k ^ 0x3C3C3C3Cu)) < P.dream;
     // A ring's set walker still buds with the spring on (`springs`): the
     // ring is the slime's barracks, not dead weight.
+    // The rebuild test's cell cycle (arm C): the engine steps left before
+    // this walker may divide again, in `age`'s top 16 bits, counting down
+    // (0 ripe, so the landing body divides as today; `born` sets both to
+    // the cycle). Unused with explorers, whose age is the whole word.
+    if (P.bud_cycle > 0u && explore() == 0u) {
+        let a = age[k];
+        if ((a >> 16u) > 0u) { age[k] = a - 0x10000u; }
+    }
     if (!dream && (!ordinary(k) || (is_set(k) && !(springs() && (set_word(k) & SET_RING) != 0u)) || energy[k] < P.birth_at || b >= P.n || lives(b))) { return; }
+    if (!dream && rebuild_bars(k)) { return; }
     // A garden's birth caps (`species_cap`): a parent divides only while
     // its side held fewer than its cap as the pass began (`capcount`), as
     // the CPU's `held`; the enemy in word 6, the player's mould in 7.
@@ -3121,6 +3169,12 @@ fn born(@builtin(global_invocation_id) gid: vec3<u32>) {
     let at = birth_spot(k, t);
     walkers[b] = vec4<f32>(at, unit(keyed(P.s_birth, t, k | 0x80000000u)) * TAU, 0.0);
     if (explore() > 0u) { age[b] = 0u; }
+    // Both restart the cell cycle (arm C).
+    if (P.bud_cycle > 0u && explore() == 0u) {
+        let ripe = min(P.bud_cycle, 65535u) << 16u;
+        age[k] = ripe | (age[k] & 0xFFFFu);
+        age[b] = ripe | (age[b] & 0xFFFFu);
+    }
     if (P.sick_steps > 0u) { sick[b] = 0u; }
     // A child is not gassed (the CPU zeroes the slot's `gassed`), nor has
     // a Mind status (its `mind`).
@@ -3980,6 +4034,16 @@ fn eat(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (P.food_spring > 0.0 && world(KEEP) && !garden()) {
             let p = (ground[i] & PILE_BITS) - 1u;
             t = min(P.eat, P.food_spring * max(piles[p].sum, 0.0) / max(f32(piles[p].covered), 1.0));
+            // Arm NC's chemostat (`stock`): each drinker takes a sip in
+            // proportion to the stock R (1 - the depletion in `_e`, which
+            // `pilesum` keeps), so a crystal's flow grows with its cover:
+            // at rest R = 1 / (1 + 4 f) with f its covered share, the flow
+            // 5 f / (1 + 4 f) of today's (Plan 3's b m / (rho + b m)), all
+            // of it at full cover, five eighths at a quarter.
+            if (P.stock > 0.0) {
+                let r = 1.0 - bitcast<f32>(piles[p]._e);
+                t = min(P.eat, 1.25 * 4.0 * P.food_spring * max(piles[p].sum, 0.0) * r / max(f32(piles[p].cells), 1.0));
+            }
         }
         // With `KEEP` (2026-11-21, the owner: crystals never run out from
         // eating, only the squad empties one) the cell keeps its charge:
@@ -4080,6 +4144,15 @@ fn pilesum(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_inde
         piles[p].covered = pcov[0];
         // The dead on and round it, fading (0 with dread off).
         piles[p].dread = pdread[0];
+        // Arm NC's crystal stock (`stock`, lab only): its depletion D in
+        // `_e`, drawn by its covered share f four times the refill at full
+        // stock, refilled as it empties: dD = rho (4 (1 - D) f - D).
+        if (P.stock > 0.0) {
+            let f = f32(pcov[0]) / f32(max(pcnt[0], 1u));
+            var d = bitcast<f32>(piles[p]._e);
+            d = clamp(d + P.stock * (4.0 * (1.0 - d) * f - d), 0.0, 1.0);
+            piles[p]._e = bitcast<u32>(d);
+        }
         var left = 1.0;
         if (full > 0.0) { left = max(psum[0] / full, 0.0); }
         piles[p].left = left;

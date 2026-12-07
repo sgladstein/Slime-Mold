@@ -1,0 +1,52 @@
+# The rebuild test's cull and left-alone games (2026-12-07, lab branch only;
+# Reports/economy-rebuild-2026-12-07): `ARM RUN:PLANET [KEYS]`, one game a
+# line, each 10 game minutes with a still squad that nothing bites, the
+# slime culled by half at 5:00 (`.github/workflows/cores.yml`).
+main 1796057740:1
+main 1796057741:1
+main 1796057742:1
+main 1796057743:1
+main 1796057740:2
+main 1796057741:2
+main 1796057742:2
+main 1796057743:2
+food1 1796057740:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1
+food1 1796057741:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1
+food1 1796057742:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1
+food1 1796057743:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1
+food1 1796057740:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1
+food1 1796057741:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1
+food1 1796057742:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1
+food1 1796057743:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1
+C 1796057740:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140 quorum=6
+C 1796057741:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140 quorum=6
+C 1796057742:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140 quorum=6
+C 1796057743:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140 quorum=6
+C 1796057740:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140 quorum=6
+C 1796057741:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140 quorum=6
+C 1796057742:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140 quorum=6
+C 1796057743:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140 quorum=6
+NC 1796057740:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 nursery=1 stock=40
+NC 1796057741:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 nursery=1 stock=40
+NC 1796057742:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 nursery=1 stock=40
+NC 1796057743:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 nursery=1 stock=40
+NC 1796057740:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 nursery=1 stock=40
+NC 1796057741:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 nursery=1 stock=40
+NC 1796057742:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 nursery=1 stock=40
+NC 1796057743:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 nursery=1 stock=40
+C70 1796057740:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=70 quorum=6
+C70 1796057741:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=70 quorum=6
+C70 1796057742:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=70 quorum=6
+C70 1796057743:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=70 quorum=6
+C70 1796057740:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=70 quorum=6
+C70 1796057741:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=70 quorum=6
+C70 1796057742:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=70 quorum=6
+C70 1796057743:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=70 quorum=6
+Ccyc 1796057740:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140
+Ccyc 1796057741:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140
+Ccyc 1796057742:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140
+Ccyc 1796057743:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140
+Ccyc 1796057740:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140
+Ccyc 1796057741:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140
+Ccyc 1796057742:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140
+Ccyc 1796057743:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 bud_cycle=140
