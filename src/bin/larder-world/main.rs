@@ -4135,7 +4135,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         line += &format!(" {i}:{}:{}:{on}:{ring}:{:.0}", cov.get(i).copied().unwrap_or(0), cells.get(i).copied().unwrap_or(0), dread.get(i).copied().unwrap_or(0.0));
                     }
                     println!("{line}");
-                    if (g.world.ticks() / tps) % 20 == 0 {
+                    if (g.world.ticks() / tps).is_multiple_of(20) {
                         let e = &g.world.e;
                         let wk = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.walkers));
                         let en = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.energy));
@@ -4148,7 +4148,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                             let (px, py) = (wk[4 * q], wk[4 * q + 1]);
                             let inr = rs.iter().any(|&((cx, cy), rr)| (px - cx).powi(2) + (py - cy).powi(2) <= rr * rr);
                             let s = &mut a[if inr { 0 } else { 1 }];
-                            s[0] += 1.0; s[1] += x as f64; if x >= 1.0 { s[2] += 1.0; } if x < 0.05 { s[3] += 1.0; }
+                            s[0] += 1.0;
+                            s[1] += x as f64;
+                            if x >= 1.0 {
+                                s[2] += 1.0;
+                            }
+                            if x < 0.05 {
+                                s[3] += 1.0;
+                            }
                         }
                         let f = |s: &[f64; 4]| format!("n={} mean={:.2} ready={:.2} empty={:.2}", s[0], s[1] / s[0].max(1.0), s[2] / s[0].max(1.0), s[3] / s[0].max(1.0));
                         println!("energy t={} reach {} | off {}", g.world.ticks() / tps, f(&a[0]), f(&a[1]));
