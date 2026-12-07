@@ -1,0 +1,68 @@
+# Catchment diagnostic round (2026-12-07, lab branch only): `ARM RUN:PLANET [KEYS]`, 10 game
+# minutes, still squad, half culled at 5:00 (.github/workflows/cores.yml). stick = today (carry 2);
+# stickb1 = today at carry 1; c10b1 = catchment k 10 at carry 1, caps off; both = catchment k 8
+# at carry 1 plus a 35 s cell cycle. Three seeds on planets 2 and 3.
+stick 1796057740:1
+stick 1796057741:1
+stick 1796057740:2
+stick 1796057741:2
+stick 1796057742:2
+stick 1796057740:3
+stick 1796057741:3
+stick 1796057742:3
+stick 1796057740:4
+stick 1796057741:4
+stick 1796057740:5
+stick 1796057741:5
+stick 1796057740:6
+stick 1796057741:6
+stick 1796057740:7
+stick 1796057741:7
+stickb1 1796057740:1 spring_bank=1
+stickb1 1796057741:1 spring_bank=1
+stickb1 1796057740:2 spring_bank=1
+stickb1 1796057741:2 spring_bank=1
+stickb1 1796057742:2 spring_bank=1
+stickb1 1796057740:3 spring_bank=1
+stickb1 1796057741:3 spring_bank=1
+stickb1 1796057742:3 spring_bank=1
+stickb1 1796057740:4 spring_bank=1
+stickb1 1796057741:4 spring_bank=1
+stickb1 1796057740:5 spring_bank=1
+stickb1 1796057741:5 spring_bank=1
+stickb1 1796057740:6 spring_bank=1
+stickb1 1796057741:6 spring_bank=1
+stickb1 1796057740:7 spring_bank=1
+stickb1 1796057741:7 spring_bank=1
+c10b1 1796057740:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057741:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057740:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057741:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057742:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057740:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057741:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057742:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057740:4 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057741:4 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057740:5 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057741:5 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057740:6 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057741:6 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057740:7 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c10b1 1796057741:7 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+both 1796057740:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057741:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057740:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057741:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057742:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057740:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057741:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057742:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057740:4 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057741:4 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057740:5 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057741:5 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057740:6 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057741:6 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057740:7 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+both 1796057741:7 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
