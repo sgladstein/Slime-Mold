@@ -918,6 +918,12 @@ pub struct Rules {
     /// keeps a single cut but not a squad that kills every second.
     #[serde(default = "kills_stick_default")]
     pub kills_stick: f32,
+    /// The share of a crystal's cells that can drink its whole flow with
+    /// springs on (`ceiling::SPRING_DRINKERS`, 0.2, the default). The
+    /// rebuild test's arm N (2026-12-07, lab only) raises it so a
+    /// crystal needs most of its cells to give its flow.
+    #[serde(default = "spring_drinkers_default")]
+    pub spring_drinkers: f32,
     /// The run planet this is, 1 the landing world (`Run::rules`); 0
     /// outside a run (free play, the gun range, the censuses).
     #[serde(default)]
@@ -1126,6 +1132,10 @@ fn dread_full_default() -> f32 {
 
 fn kills_stick_default() -> f32 {
     1.0
+}
+
+fn spring_drinkers_default() -> f32 {
+    super::ceiling::SPRING_DRINKERS as f32
 }
 
 /// `Rules::trunk`'s default: a dish cell of room round a trunk.
@@ -1758,6 +1768,7 @@ impl Rules {
             "dread_onset" => &mut self.dread_onset,
             "dread_full" => &mut self.dread_full,
             "kills_stick" => &mut self.kills_stick,
+            "spring_drinkers" => &mut self.spring_drinkers,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -1922,6 +1933,7 @@ impl Default for Rules {
             dread_onset: dread_onset_default(),
             dread_full: dread_full_default(),
             kills_stick: kills_stick_default(),
+            spring_drinkers: spring_drinkers_default(),
             planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,

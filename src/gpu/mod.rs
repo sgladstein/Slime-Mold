@@ -93,7 +93,7 @@ pub const SPRING_FLOW: f32 = 0.12;
 pub const SPRING_FED: f32 = 0.3;
 
 /// Bytes in `Params` (344 words; 340 until the downhill row, 12-04).
-pub const PARAMS_BYTES: usize = 1376;
+pub const PARAMS_BYTES: usize = 1408;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -796,6 +796,28 @@ pub struct Settings {
     /// only (the owner's card, 11-17 19:21Z: no CPU twin).
     pub dread: f32,
     pub dread_salt: f32,
+    /// **The rebuild test** (2026-12-07, `Reports/economy-rebuild-2026-12-07`,
+    /// lab only, all 0 off, as here): `nursery=1` buds only on or touching
+    /// a crystal cell (arm N); `bud_cycle=S` lets a walker divide only S
+    /// seconds after its last division and `quorum=Q` only with Q others
+    /// in the 5 x 5 round it (arm C); `stock=S` gives each crystal a stock
+    /// that its drinkers draw down and that refills in S seconds (1/e),
+    /// each drinker's sip in proportion to it (arm NC). engine.wgsl's
+    /// `rebuild_bars`, `eat`, `pilesum`. GPU only.
+    pub nursery: f32,
+    pub bud_cycle: f32,
+    pub quorum: u32,
+    pub stock: f32,
+    /// **Catchment crystals** (2026-12-07, lab only, 0 off): a crystal pays
+    /// its flow to the walkers within `catch_reach` (2) x its radius, each
+    /// digesting at most `catch_k` x the upkeep a step, in place of the
+    /// drink on its cells (engine.wgsl's `life`, `pilesum`). GPU only.
+    pub catch_k: f32,
+    pub catch_reach: f32,
+    /// 1: the body in reach sets the crystal's flow, drunk on its cells.
+    pub catch_pay: u32,
+    /// D > 0: a crystal's flow x D / (D + its dread) (lab only).
+    pub catch_dread: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1225,6 +1247,14 @@ impl Settings {
             downhill_pace: DOWNHILL_PACE,
             dread: 0.0,
             dread_salt: 0.0,
+            nursery: 0.0,
+            bud_cycle: 0.0,
+            quorum: 0,
+            stock: 0.0,
+            catch_k: 0.0,
+            catch_reach: 2.0,
+            catch_pay: 0,
+            catch_dread: 0.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1616,6 +1646,15 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "downhill_pace" => s.downhill_pace = f()?.max(0.0),
         "dread" => s.dread = f()?.max(0.0),
         "dread_salt" => s.dread_salt = f()?.max(0.0),
+        // The rebuild test's three birth cores (2026-12-07; lab only).
+        "nursery" => s.nursery = f()?.max(0.0),
+        "bud_cycle" => s.bud_cycle = f()?.max(0.0),
+        "quorum" => s.quorum = int()?,
+        "stock" => s.stock = f()?.max(0.0),
+        "catch_k" => s.catch_k = f()?.max(0.0),
+        "catch_reach" => s.catch_reach = f()?.max(0.0),
+        "catch_pay" => s.catch_pay = int()?,
+        "catch_dread" => s.catch_dread = f()?.max(0.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
         "solid_walls" => s.solid_walls = int()? != 0,
@@ -3190,6 +3229,19 @@ impl Engine {
         let engine_tps = PREY_TPS * self.plant_sub.max(1) as f32;
         let dread_keep = if s.dread > 0.0 { (-1.0 / (s.dread * engine_tps)).exp() } else { 0.0 };
         b.extend(f32_bytes(&[dread_keep, if dread_keep > 0.0 { s.dread_salt } else { 0.0 }]));
+        // The rebuild test (lab only): the nursery, the cell cycle in
+        // engine ticks, the quorum, and the stock's refill a `pilesum`
+        // (twice a tick in a world that flows).
+        let cycle_steps = if s.bud_cycle > 0.0 { ((s.bud_cycle * engine_tps).round() as u32).clamp(1, 65535) } else { 0 };
+        let sums = if s.crystal_flow > 0.0 || s.crystal_regrow > 0.0 { 2.0 } else { 1.0 };
+        let rho = if s.stock > 0.0 { 1.0 / (s.stock * engine_tps * sums) } else { 0.0 };
+        b.extend(f32_bytes(&[s.nursery]));
+        b.extend(u32_bytes(&[cycle_steps, s.quorum]));
+        b.extend(f32_bytes(&[rho]));
+        // Catchment crystals (lab only).
+        b.extend(f32_bytes(&[s.catch_k, s.catch_reach]));
+        b.extend(u32_bytes(&[s.catch_pay]));
+        b.extend(f32_bytes(&[s.catch_dread]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

@@ -4096,6 +4096,148 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     s += &format!(" {i}:{:.0}:{:.0}", c.1, taken.get(i).copied().unwrap_or(0.0));
                 }
                 println!("{s}");
+                // Lab (12-07 catchment check, not for merge): per crystal,
+                // covered cells, its cells, walkers within r and within 2r
+                // of its centre, and its dread.
+                if std::env::var("LARDER_CATCH").is_ok() {
+                    let d = &g.world.e.dish;
+                    let w = d.w;
+                    let h = d.h;
+                    let occ = slime_mould::gpu::read_back(&g.world.e.device, &g.world.e.queue, &g.world.e.occ);
+                    let occ: Vec<u32> = occ.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+                    let cov = g.world.crystal_covered_each();
+                    let cells = g.world.crystal_cells_each();
+                    let dread = g.world.crystal_dread_each();
+                    if g.world.ticks() / tps == 1 {
+                        let st = &g.world.s;
+                        println!("catch-params spring={:e} eat={} upkeep={:e} birth_energy={} bank={} tps={} fine={}", st.spring, st.crystal_eat, st.upkeep, st.birth_energy, st.spring_bank, tps, g.world.e.dish.p.scale);
+                    }
+                    if let Some(l) = g.world.slime_life() {
+                        println!("life t={} mould={} born={} starved={} withered={} ready={} slots={}", g.world.ticks() / tps, g.mould, l.born, l.starved, l.withered, l.ready, g.world.e.n);
+                    }
+                    let mut line = format!("catch t={}", g.world.ticks() / tps);
+                    for (i, c) in cs.iter().enumerate() {
+                        let (cx, cy) = c.0;
+                        let r = g.world.crystal_r(i);
+                        let rr = 2.0 * r;
+                        let (mut on, mut ring) = (0u32, 0u32);
+                        let x0 = ((cx - rr).floor().max(0.0)) as usize;
+                        let x1 = ((cx + rr).ceil() as usize).min(w - 1);
+                        let y0 = ((cy - rr).floor().max(0.0)) as usize;
+                        let y1 = ((cy + rr).ceil() as usize).min(h - 1);
+                        for y in y0..=y1 {
+                            for x in x0..=x1 {
+                                let dx = x as f32 + 0.5 - cx;
+                                let dy = y as f32 + 0.5 - cy;
+                                let q = dx * dx + dy * dy;
+                                let n = occ[y * w + x];
+                                if q <= r * r { on += n; }
+                                if q <= rr * rr { ring += n; }
+                            }
+                        }
+                        line += &format!(" {i}:{}:{}:{on}:{ring}:{:.0}", cov.get(i).copied().unwrap_or(0), cells.get(i).copied().unwrap_or(0), dread.get(i).copied().unwrap_or(0.0));
+                    }
+                    println!("{line}");
+                    if (g.world.ticks() / tps).is_multiple_of(20) {
+                        let e = &g.world.e;
+                        let wk = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.walkers));
+                        let en = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.energy));
+                        let rs: Vec<((f32, f32), f32)> = cs.iter().enumerate().map(|(i, c)| (c.0, 2.0 * g.world.crystal_r(i))).collect();
+                        // in reach / off: count, energy sum, >= 1, < 0.05
+                        let mut a = [[0f64; 4]; 2];
+                        for q in 0..e.n as usize {
+                            let x = en[q];
+                            if x < 0.0 { continue; }
+                            let (px, py) = (wk[4 * q], wk[4 * q + 1]);
+                            let inr = rs.iter().any(|&((cx, cy), rr)| (px - cx).powi(2) + (py - cy).powi(2) <= rr * rr);
+                            let s = &mut a[if inr { 0 } else { 1 }];
+                            s[0] += 1.0;
+                            s[1] += x as f64;
+                            if x >= 1.0 {
+                                s[2] += 1.0;
+                            }
+                            if x < 0.05 {
+                                s[3] += 1.0;
+                            }
+                        }
+                        let f = |s: &[f64; 4]| format!("n={} mean={:.2} ready={:.2} empty={:.2}", s[0], s[1] / s[0].max(1.0), s[2] / s[0].max(1.0), s[3] / s[0].max(1.0));
+                        println!("energy t={} reach {} | off {}", g.world.ticks() / tps, f(&a[0]), f(&a[1]));
+                    }
+                    // Lab (12-07 model check, not for merge): every second the
+                    // slime split into the body within reach of a held crystal
+                    // (2 x sqrt(cells / pi) of a covered one) and the rest: walkers,
+                    // energy, ready, ready walkers' free neighbour cells / 8, and
+                    // since the last second births, deaths and moves by part.
+                    {
+                        thread_local! { static PREV: std::cell::RefCell<Vec<i8>> = const { std::cell::RefCell::new(Vec::new()) }; }
+                        let e = &g.world.e;
+                        let wk = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.walkers));
+                        let en = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.energy));
+                        let ag = slime_mould::gpu::read_back(&e.device, &e.queue, &e.agar);
+                        let ag: Vec<u32> = ag.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
+                        let bat = g.world.s.birth_energy;
+                        let held: Vec<((f32, f32), f32)> = cs
+                            .iter()
+                            .enumerate()
+                            .filter(|(i, _)| cov.get(*i).copied().unwrap_or(0) > 0)
+                            .map(|(i, c)| (c.0, 2.0 * (cells.get(i).copied().unwrap_or(1).max(1) as f32 / std::f32::consts::PI).sqrt()))
+                            .collect();
+                        let n = e.n as usize;
+                        let mut cur = vec![-1i8; n];
+                        let mut a = [[0f64; 4]; 2];
+                        for q in 0..n {
+                            let x = en[q];
+                            if x < 0.0 {
+                                continue;
+                            }
+                            let (px, py) = (wk[4 * q], wk[4 * q + 1]);
+                            let c = if held.iter().any(|&((cx, cy), rr)| (px - cx).powi(2) + (py - cy).powi(2) <= rr * rr) { 0 } else { 1 };
+                            cur[q] = c as i8;
+                            let s = &mut a[c];
+                            s[0] += 1.0;
+                            s[1] += x as f64;
+                            if x >= bat {
+                                s[2] += 1.0;
+                                let (ix, iy) = (px.floor() as i64, py.floor() as i64);
+                                let mut free = 0;
+                                for (dx, dy) in [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)] {
+                                    let (x2, y2) = (ix + dx, iy + dy);
+                                    if x2 < 0 || y2 < 0 || x2 >= w as i64 || y2 >= h as i64 {
+                                        continue;
+                                    }
+                                    let j = y2 as usize * w + x2 as usize;
+                                    if occ[j] == 0 && ag[j] != 0 {
+                                        free += 1;
+                                    }
+                                }
+                                s[3] += free as f64 / 8.0;
+                            }
+                        }
+                        let mut m = [0u32; 6];
+                        PREV.with(|p| {
+                            let mut p = p.borrow_mut();
+                            if p.len() == n {
+                                for q in 0..n {
+                                    match (p[q], cur[q]) {
+                                        (-1, 0) => m[0] += 1,
+                                        (-1, 1) => m[1] += 1,
+                                        (0, -1) => m[2] += 1,
+                                        (1, -1) => m[3] += 1,
+                                        (0, 1) => m[4] += 1,
+                                        (1, 0) => m[5] += 1,
+                                        _ => {}
+                                    }
+                                }
+                            }
+                            *p = cur;
+                        });
+                        println!(
+                            "comp t={} nr={} no={} er={:.1} eo={:.1} rr={} ro={} fr={:.1} fo={:.1} br={} bo={} dr={} do={} mro={} mor={}",
+                            g.world.ticks() / tps,
+                            a[0][0], a[1][0], a[0][1], a[1][1], a[0][2], a[1][2], a[0][3], a[1][3], m[0], m[1], m[2], m[3], m[4], m[5]
+                        );
+                    }
+                }
                 // `LARDER_STUCK=N` (2026-11-23): every living walker, each
                 // 10 s once the slime is down to N or fewer, then the walls.
                 let sec = g.world.ticks() / tps;
