@@ -1,0 +1,6 @@
+stick1pct set=ceiling_pace=0.01
+c6b1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=6 catch_pay=1
+p16 set=kills_stick=0 set=ceiling_pace=0 catch_k=16 catch_pay=1
+tight05b1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 spring_auto=0.5
+dread20 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_dread=20
+food075 set=kills_stick=0 set=ceiling_pace=0 spring_auto=0.75

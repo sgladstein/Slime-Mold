@@ -1,0 +1,21 @@
+stick
+stick_b1 spring_bank=1
+food_b1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1
+c8b1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1
+c10b1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
+c12b1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=12 catch_pay=1
+both set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+dread100 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_dread=100
+tight03 set=kills_stick=0 set=ceiling_pace=0 spring_auto=0.3
+tight05 set=kills_stick=0 set=ceiling_pace=0 spring_auto=0.5
+food set=kills_stick=0 set=ceiling_pace=0
+k3 set=kills_stick=0 set=ceiling_pace=0 catch_k=3
+k4 set=kills_stick=0 set=ceiling_pace=0 catch_k=4
+k4K set=kills_stick=0 set=ceiling_pace=0 catch_k=4 spring_auto=0.75
+k6 set=kills_stick=0 set=ceiling_pace=0 catch_k=6
+p4 set=kills_stick=0 set=ceiling_pace=0 catch_k=4 catch_pay=1
+p6 set=kills_stick=0 set=ceiling_pace=0 catch_k=6 catch_pay=1
+p8 set=kills_stick=0 set=ceiling_pace=0 catch_k=8 catch_pay=1
+p12 set=kills_stick=0 set=ceiling_pace=0 catch_k=12 catch_pay=1
+p8s catch_k=8 catch_pay=1
+p12s catch_k=12 catch_pay=1

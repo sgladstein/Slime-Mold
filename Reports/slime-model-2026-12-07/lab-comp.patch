@@ -1,0 +1,735 @@
+diff --git a/.github/workflows/cores.yml b/.github/workflows/cores.yml
+new file mode 100644
+index 0000000..8f85f5f
+--- /dev/null
++++ b/.github/workflows/cores.yml
+@@ -0,0 +1,58 @@
++# The rebuild test's cull and left-alone games (2026-12-07, the thread "Find
++# what makes slime fights fun"; Reports/economy-rebuild-2026-12-07). LAB
++# BRANCH ONLY, never merged: it runs on a draft pull request's branch, as
++# arms.yml does. Each line of scripts/cores-queue.txt is one game, `ARM
++# RUN:PLANET [KEYS]`: 10 game minutes, a still squad that holds fire and
++# that nothing bites (`hand=still set=drain=0`, the 12-01 grows-alone rig),
++# half the slime culled at random at 5:00 (`LARDER_CULL=300:0.5`). The
++# game's per-second line (`LARDER_SECS=1`, every fifth second kept) and the
++# cull's line go to the log with the game's tag; a cloud session reads job
++# logs, not artifacts.
++name: Cores
++
++on:
++  pull_request:
++    paths: ["scripts/cores-queue.txt", ".github/workflows/cores.yml"]
++
++concurrency:
++  group: cores-${{ github.ref }}
++  cancel-in-progress: true
++
++permissions:
++  contents: read
++
++jobs:
++  play:
++    name: shard ${{ matrix.shard }}
++    runs-on: ubuntu-latest
++    timeout-minutes: 180
++    strategy:
++      fail-fast: false
++      matrix:
++        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
++    steps:
++      - uses: actions/checkout@v4
++      - uses: dtolnay/rust-toolchain@1.98
++      - uses: Swatinem/rust-cache@v2
++        with:
++          key: run-bot
++      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
++      - run: cargo build --release --locked --bin larder-world
++      - name: games
++        env:
++          WGPU_BACKEND: vulkan
++          SHARD: ${{ matrix.shard }}
++          LARDER_SECS: "1"
++          LARDER_CULL: "300:0.5"
++        run: |
++          grep -v '^#' scripts/cores-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 16 == s' > games.txt
++          while read -r arm run extra; do
++            tag="$arm-${run/:/-p}"
++            t0=$(date +%s)
++            # $extra unquoted on purpose: one game argument a word.
++            ./target/release/larder-world look=out/$tag run=$run mode=squads hand=still set=drain=0 set=wipe_ends=0 at=600 $extra > game.txt 2>&1 < /dev/null
++            code=$?
++            awk -v tag="$tag" '/^secs t=/ { split($2, a, "="); if (a[2] % 5 == 0) print "CORES " tag " " $0 } /cull t/ { print "CORES " tag " " $0 }' game.txt
++            echo "CORES $tag exit $code secs $(( $(date +%s) - t0 ))"
++            if [ $code -ne 0 ]; then tail -20 game.txt; fi
++          done < games.txt
+diff --git a/scripts/cores-queue.txt b/scripts/cores-queue.txt
+new file mode 100644
+index 0000000..5e027f4
+--- /dev/null
++++ b/scripts/cores-queue.txt
+@@ -0,0 +1,68 @@
++# Catchment diagnostic round (2026-12-07, lab branch only): `ARM RUN:PLANET [KEYS]`, 10 game
++# minutes, still squad, half culled at 5:00 (.github/workflows/cores.yml). stick = today (carry 2);
++# stickb1 = today at carry 1; c10b1 = catchment k 10 at carry 1, caps off; both = catchment k 8
++# at carry 1 plus a 35 s cell cycle. Three seeds on planets 2 and 3.
++stick 1796057740:1
++stick 1796057741:1
++stick 1796057740:2
++stick 1796057741:2
++stick 1796057742:2
++stick 1796057740:3
++stick 1796057741:3
++stick 1796057742:3
++stick 1796057740:4
++stick 1796057741:4
++stick 1796057740:5
++stick 1796057741:5
++stick 1796057740:6
++stick 1796057741:6
++stick 1796057740:7
++stick 1796057741:7
++stickb1 1796057740:1 spring_bank=1
++stickb1 1796057741:1 spring_bank=1
++stickb1 1796057740:2 spring_bank=1
++stickb1 1796057741:2 spring_bank=1
++stickb1 1796057742:2 spring_bank=1
++stickb1 1796057740:3 spring_bank=1
++stickb1 1796057741:3 spring_bank=1
++stickb1 1796057742:3 spring_bank=1
++stickb1 1796057740:4 spring_bank=1
++stickb1 1796057741:4 spring_bank=1
++stickb1 1796057740:5 spring_bank=1
++stickb1 1796057741:5 spring_bank=1
++stickb1 1796057740:6 spring_bank=1
++stickb1 1796057741:6 spring_bank=1
++stickb1 1796057740:7 spring_bank=1
++stickb1 1796057741:7 spring_bank=1
++c10b1 1796057740:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057741:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057740:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057741:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057742:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057740:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057741:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057742:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057740:4 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057741:4 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057740:5 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057741:5 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057740:6 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057741:6 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057740:7 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++c10b1 1796057741:7 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=10 catch_pay=1
++both 1796057740:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057741:1 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057740:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057741:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057742:2 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057740:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057741:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057742:3 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057740:4 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057741:4 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057740:5 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057741:5 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057740:6 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057741:6 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057740:7 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
++both 1796057741:7 set=kills_stick=0 set=ceiling_pace=0 spring_bank=1 catch_k=8 catch_pay=1 bud_cycle=35
+diff --git a/src/bin/larder-world/headless.rs b/src/bin/larder-world/headless.rs
+index 5437aa3..03cfb47 100644
+--- a/src/bin/larder-world/headless.rs
++++ b/src/bin/larder-world/headless.rs
+@@ -410,6 +410,10 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
+     let mut squad_set: Option<Vec<usize>> = None;
+     let mut boomed: Vec<usize> = Vec::new();
+     let cull_env = std::env::var("LARDER_CULL").unwrap_or_default();
++    // `LARDER_SECS=1` (2026-12-07, the rebuild test, lab only): the slime,
++    // its landing and the crystals it holds once a game second, with no
++    // picture (`at=` films two a time).
++    let secs_line = std::env::var("LARDER_SECS").is_ok_and(|v| v == "1");
+     let cull_auto = cull_env.starts_with("max:");
+     let mut culls: Vec<(f32, f32)> = match cull_env.strip_prefix("max:") {
+         Some(list) => list.split(',').filter_map(|f| f.parse::<f32>().ok()).map(|f| (0.0, f.clamp(0.0, 0.99))).collect(),
+@@ -558,6 +562,10 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
+             let sec = g.world.ticks() / g.rules.tps as u64;
+             if sec != last_sec {
+                 last_sec = sec;
++                if secs_line {
++                    let (born, ready) = g.world.slime_life().map_or((0, 0), |l| (l.born, l.ready));
++                    println!("secs t={sec} mould={} holds={} of={} landed={} killed={} born={born} ready={ready}", g.mould, g.ceiling.holds, g.world.crystals().len(), g.ceiling.start, g.killed);
++                }
+                 match ai.as_mut() {
+                     Some(h) => {
+                         h.play(g);
+diff --git a/src/bin/larder-world/main.rs b/src/bin/larder-world/main.rs
+index b96d4d8..92781d4 100644
+--- a/src/bin/larder-world/main.rs
++++ b/src/bin/larder-world/main.rs
+@@ -4096,6 +4096,148 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
+                     s += &format!(" {i}:{:.0}:{:.0}", c.1, taken.get(i).copied().unwrap_or(0.0));
+                 }
+                 println!("{s}");
++                // Lab (12-07 catchment check, not for merge): per crystal,
++                // covered cells, its cells, walkers within r and within 2r
++                // of its centre, and its dread.
++                if std::env::var("LARDER_CATCH").is_ok() {
++                    let d = &g.world.e.dish;
++                    let w = d.w;
++                    let h = d.h;
++                    let occ = slime_mould::gpu::read_back(&g.world.e.device, &g.world.e.queue, &g.world.e.occ);
++                    let occ: Vec<u32> = occ.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
++                    let cov = g.world.crystal_covered_each();
++                    let cells = g.world.crystal_cells_each();
++                    let dread = g.world.crystal_dread_each();
++                    if g.world.ticks() / tps == 1 {
++                        let st = &g.world.s;
++                        println!("catch-params spring={:e} eat={} upkeep={:e} birth_energy={} bank={} tps={} fine={}", st.spring, st.crystal_eat, st.upkeep, st.birth_energy, st.spring_bank, tps, g.world.e.dish.p.scale);
++                    }
++                    if let Some(l) = g.world.slime_life() {
++                        println!("life t={} mould={} born={} starved={} withered={} ready={} slots={}", g.world.ticks() / tps, g.mould, l.born, l.starved, l.withered, l.ready, g.world.e.n);
++                    }
++                    let mut line = format!("catch t={}", g.world.ticks() / tps);
++                    for (i, c) in cs.iter().enumerate() {
++                        let (cx, cy) = c.0;
++                        let r = g.world.crystal_r(i);
++                        let rr = 2.0 * r;
++                        let (mut on, mut ring) = (0u32, 0u32);
++                        let x0 = ((cx - rr).floor().max(0.0)) as usize;
++                        let x1 = ((cx + rr).ceil() as usize).min(w - 1);
++                        let y0 = ((cy - rr).floor().max(0.0)) as usize;
++                        let y1 = ((cy + rr).ceil() as usize).min(h - 1);
++                        for y in y0..=y1 {
++                            for x in x0..=x1 {
++                                let dx = x as f32 + 0.5 - cx;
++                                let dy = y as f32 + 0.5 - cy;
++                                let q = dx * dx + dy * dy;
++                                let n = occ[y * w + x];
++                                if q <= r * r { on += n; }
++                                if q <= rr * rr { ring += n; }
++                            }
++                        }
++                        line += &format!(" {i}:{}:{}:{on}:{ring}:{:.0}", cov.get(i).copied().unwrap_or(0), cells.get(i).copied().unwrap_or(0), dread.get(i).copied().unwrap_or(0.0));
++                    }
++                    println!("{line}");
++                    if (g.world.ticks() / tps).is_multiple_of(20) {
++                        let e = &g.world.e;
++                        let wk = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.walkers));
++                        let en = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.energy));
++                        let rs: Vec<((f32, f32), f32)> = cs.iter().enumerate().map(|(i, c)| (c.0, 2.0 * g.world.crystal_r(i))).collect();
++                        // in reach / off: count, energy sum, >= 1, < 0.05
++                        let mut a = [[0f64; 4]; 2];
++                        for q in 0..e.n as usize {
++                            let x = en[q];
++                            if x < 0.0 { continue; }
++                            let (px, py) = (wk[4 * q], wk[4 * q + 1]);
++                            let inr = rs.iter().any(|&((cx, cy), rr)| (px - cx).powi(2) + (py - cy).powi(2) <= rr * rr);
++                            let s = &mut a[if inr { 0 } else { 1 }];
++                            s[0] += 1.0;
++                            s[1] += x as f64;
++                            if x >= 1.0 {
++                                s[2] += 1.0;
++                            }
++                            if x < 0.05 {
++                                s[3] += 1.0;
++                            }
++                        }
++                        let f = |s: &[f64; 4]| format!("n={} mean={:.2} ready={:.2} empty={:.2}", s[0], s[1] / s[0].max(1.0), s[2] / s[0].max(1.0), s[3] / s[0].max(1.0));
++                        println!("energy t={} reach {} | off {}", g.world.ticks() / tps, f(&a[0]), f(&a[1]));
++                    }
++                    // Lab (12-07 model check, not for merge): every second the
++                    // slime split into the body within reach of a held crystal
++                    // (2 x sqrt(cells / pi) of a covered one) and the rest: walkers,
++                    // energy, ready, ready walkers' free neighbour cells / 8, and
++                    // since the last second births, deaths and moves by part.
++                    {
++                        thread_local! { static PREV: std::cell::RefCell<Vec<i8>> = const { std::cell::RefCell::new(Vec::new()) }; }
++                        let e = &g.world.e;
++                        let wk = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.walkers));
++                        let en = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.energy));
++                        let ag = slime_mould::gpu::read_back(&e.device, &e.queue, &e.agar);
++                        let ag: Vec<u32> = ag.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect();
++                        let bat = g.world.s.birth_energy;
++                        let held: Vec<((f32, f32), f32)> = cs
++                            .iter()
++                            .enumerate()
++                            .filter(|(i, _)| cov.get(*i).copied().unwrap_or(0) > 0)
++                            .map(|(i, c)| (c.0, 2.0 * (cells.get(i).copied().unwrap_or(1).max(1) as f32 / std::f32::consts::PI).sqrt()))
++                            .collect();
++                        let n = e.n as usize;
++                        let mut cur = vec![-1i8; n];
++                        let mut a = [[0f64; 4]; 2];
++                        for q in 0..n {
++                            let x = en[q];
++                            if x < 0.0 {
++                                continue;
++                            }
++                            let (px, py) = (wk[4 * q], wk[4 * q + 1]);
++                            let c = if held.iter().any(|&((cx, cy), rr)| (px - cx).powi(2) + (py - cy).powi(2) <= rr * rr) { 0 } else { 1 };
++                            cur[q] = c as i8;
++                            let s = &mut a[c];
++                            s[0] += 1.0;
++                            s[1] += x as f64;
++                            if x >= bat {
++                                s[2] += 1.0;
++                                let (ix, iy) = (px.floor() as i64, py.floor() as i64);
++                                let mut free = 0;
++                                for (dx, dy) in [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)] {
++                                    let (x2, y2) = (ix + dx, iy + dy);
++                                    if x2 < 0 || y2 < 0 || x2 >= w as i64 || y2 >= h as i64 {
++                                        continue;
++                                    }
++                                    let j = y2 as usize * w + x2 as usize;
++                                    if occ[j] == 0 && ag[j] != 0 {
++                                        free += 1;
++                                    }
++                                }
++                                s[3] += free as f64 / 8.0;
++                            }
++                        }
++                        let mut m = [0u32; 6];
++                        PREV.with(|p| {
++                            let mut p = p.borrow_mut();
++                            if p.len() == n {
++                                for q in 0..n {
++                                    match (p[q], cur[q]) {
++                                        (-1, 0) => m[0] += 1,
++                                        (-1, 1) => m[1] += 1,
++                                        (0, -1) => m[2] += 1,
++                                        (1, -1) => m[3] += 1,
++                                        (0, 1) => m[4] += 1,
++                                        (1, 0) => m[5] += 1,
++                                        _ => {}
++                                    }
++                                }
++                            }
++                            *p = cur;
++                        });
++                        println!(
++                            "comp t={} nr={} no={} er={:.1} eo={:.1} rr={} ro={} fr={:.1} fo={:.1} br={} bo={} dr={} do={} mro={} mor={}",
++                            g.world.ticks() / tps,
++                            a[0][0], a[1][0], a[0][1], a[1][1], a[0][2], a[1][2], a[0][3], a[1][3], m[0], m[1], m[2], m[3], m[4], m[5]
++                        );
++                    }
++                }
+                 // `LARDER_STUCK=N` (2026-11-23): every living walker, each
+                 // 10 s once the slime is down to N or fewer, then the walls.
+                 let sec = g.world.ticks() / tps;
+diff --git a/src/gpu/engine.wgsl b/src/gpu/engine.wgsl
+index ee1e41a..bf7c707 100644
+--- a/src/gpu/engine.wgsl
++++ b/src/gpu/engine.wgsl
+@@ -314,6 +314,25 @@ struct Params {
+     // what the squad's kills leave on the ground (0 off), and the dread
+     // over which no child is born on a cell (`salted`, 0 off).
+     downhill: f32, downhill_pace: f32, dread_keep: f32, dread_salt: f32,
++    // **The rebuild test** (2026-12-07, Reports/economy-rebuild-2026-12-07,
++    // lab only, every word 0 off): births only on or touching a crystal
++    // cell (`nursery`, arm N); a parent divides only `bud_cycle` engine steps
++    // after its last division and with `quorum` others in the 5 x 5 round
++    // it (arm C); each crystal holds a stock refilled at `stock` a step
++    // that its drinkers draw down, and they drink in proportion to it
++    // (arm NC's chemostat, Plan 3's crystal; `pilesum`, `eat`).
++    nursery: f32, bud_cycle: u32, quorum: u32, stock: f32,
++    // **Catchment crystals** (2026-12-07, the thread "Find what makes slime
++    // fights fun", lab only, 0 off): a crystal pays its flow to the walkers
++    // within `catch_reach` x its radius of its centre, shared among them
++    // (`pilesum` counts them into `_f`), each digesting at most `catch_k` x
++    // the upkeep a step (`life`), in place of the drink on its cells.
++    // With `catch_pay` 1 the body in reach sets the crystal's flow,
++    // min(flow, `catch_k` x upkeep x walkers in reach), drunk on its cells
++    // as today (`eat`), not digested where the walkers stand.
++    // `catch_dread` D (lab only, 0 off): a crystal's flow x D / (D + its
++    // dread), so it pays less where the squad keeps killing round it.
++    catch_k: f32, catch_reach: f32, catch_pay: u32, catch_dread: f32,
+ };
+ struct State { t: u32, top: f32, _a: u32, _b: u32 };
+ // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
+@@ -1474,7 +1493,7 @@ fn explores(k: u32) -> bool {
+         let u = unit(keyed(P.s_size, 0u, k | 0x80000000u));
+         n *= 1.0 + P.espread * (2.0 * u - 1.0);
+     }
+-    return f32(age[k]) < n;
++    return f32(age[k] & 0xFFFFu) < n;
+ }
+ 
+ // v^e as the CPU's `powf` gives it at v = 0 (0, or 1 when e is 0); WGSL's
+@@ -2713,7 +2732,7 @@ fn walk(@builtin(global_invocation_id) gid: vec3<u32>) {
+         if (n > 0u) { sick[k] = n - 1u; }
+     }
+     // Ages count up after the deposit, before any jump, in the CPU's u16.
+-    if (explore() > 0u) { age[k] = min(age[k] + 1u, 65535u); }
++    if (explore() > 0u) { age[k] = (age[k] & 0xFFFF0000u) | min((age[k] & 0xFFFFu) + 1u, 65535u); }
+ }
+ 
+ // **The Sprawler's threads, lanes** (2026-11-24, the Lab's prototype built
+@@ -2797,6 +2816,28 @@ fn life(@builtin(global_invocation_id) gid: vec3<u32>) {
+     if (P.sick_steps > 0u && sick[k] > P.immune) { up *= P.sick_up; }
+     // A still walker spills its crystal share (`MIND_STILL`).
+     var sh = share[i];
++    // Catchment crystals (`catch_k`, lab only): the nearest crystal whose
++    // reach the walker is in pays it its flow over the walkers in reach,
++    // at most `catch_k` x the upkeep; off its reach it digests nothing.
++    if (P.catch_k > 0.0 && P.catch_pay == 0u && P.food_spring > 0.0 && world(KEEP)) {
++        sh = 0.0;
++        let wx = f32(i % P.w) + 0.5;
++        let wy = f32(i / P.w) + 0.5;
++        var best = 1e30;
++        for (var p = 0u; p < min(P.npiles, 64u); p++) {
++            let cnt = piles[p].count;
++            if (cnt == 0u) { continue; }
++            let cc = piles[p].centre;
++            let dx = wx - f32(cc & 0xFFFFu);
++            let dy = wy - f32(cc >> 16u);
++            let d2 = dx * dx + dy * dy;
++            let rr = P.catch_reach * sqrt(f32(cnt) / 3.14159265);
++            if (d2 <= rr * rr && d2 < best) {
++                best = d2;
++                sh = min(P.catch_k * P.upkeep, P.food_spring * max(piles[p].sum, 0.0) / max(f32(piles[p]._f), 1.0));
++            }
++        }
++    }
+     if (mind_of(k, S.t) == MIND_STILL) { sh = 0.0; }
+     let e = (energy[k] + g + sh) - up;
+     if (e > 0.0) {
+@@ -3026,6 +3067,37 @@ fn birth_spot(k: u32, t: u32) -> vec2<f32> {
+ // `breed`: a parent with `birth_at` energy or more whose child slot is
+ // empty aims at a free agar cell beside it (claimed, lowest key wins, with
+ // the crowd limit) and keeps it in `icell`; `born` lands the winners.
++// The rebuild test's bars on a ready parent (2026-12-07, lab only): arm N
++// buds only on or touching a crystal cell; arm C only a `bud_cycle` after its
++// last division (its countdown in `age`'s top half spent) and with
++// `quorum` others in the 5 x 5 round it.
++fn rebuild_bars(k: u32) -> bool {
++    let wk = walkers[k];
++    if (P.nursery > 0.0) {
++        var near = false;
++        for (var dy = -1; dy <= 1; dy++) {
++            for (var dx = -1; dx <= 1; dx++) {
++                let j = cell(wk.x + f32(dx), wk.y + f32(dy));
++                if (j != NONE && (ground[j] & PILE_BITS) != 0u) { near = true; }
++            }
++        }
++        if (!near) { return true; }
++    }
++    if (P.bud_cycle > 0u && (age[k] >> 16u) > 0u) { return true; }
++    if (P.quorum > 0u) {
++        var n = 0u;
++        for (var dy = -2; dy <= 2; dy++) {
++            for (var dx = -2; dx <= 2; dx++) {
++                let j = cell(wk.x + f32(dx), wk.y + f32(dy));
++                if (j != NONE) { n += atomicLoad(&occ[j]); }
++            }
++        }
++        // Itself is in its own cell's count.
++        if (n < P.quorum + 1u) { return true; }
++    }
++    return false;
++}
++
+ @compute @workgroup_size(256)
+ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
+     let k = gid.x;
+@@ -3040,7 +3112,17 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
+     let dream = P.dream > 0.0 && lives(k) && state(k) == L_DORMANT && b < P.n && !lives(b) && unit(keyed(P.s_birth, t, k ^ 0x3C3C3C3Cu)) < P.dream;
+     // A ring's set walker still buds with the spring on (`springs`): the
+     // ring is the slime's barracks, not dead weight.
++    // The rebuild test's cell cycle (arm C): the engine steps left before
++    // this walker may divide again, in `age`'s top 16 bits, counting down
++    // (0 ripe, so the landing body divides as today; `born` sets both to
++    // the cycle). The explorers' age keeps the low 16 bits (12-07: the
++    // first cut skipped explorer slimes, so the Sprawler ran without it).
++    if (P.bud_cycle > 0u) {
++        let a = age[k];
++        if ((a >> 16u) > 0u) { age[k] = a - 0x10000u; }
++    }
+     if (!dream && (!ordinary(k) || (is_set(k) && !(springs() && (set_word(k) & SET_RING) != 0u)) || energy[k] < P.birth_at || b >= P.n || lives(b))) { return; }
++    if (!dream && rebuild_bars(k)) { return; }
+     // A garden's birth caps (`species_cap`): a parent divides only while
+     // its side held fewer than its cap as the pass began (`capcount`), as
+     // the CPU's `held`; the enemy in word 6, the player's mould in 7.
+@@ -3121,6 +3203,12 @@ fn born(@builtin(global_invocation_id) gid: vec3<u32>) {
+     let at = birth_spot(k, t);
+     walkers[b] = vec4<f32>(at, unit(keyed(P.s_birth, t, k | 0x80000000u)) * TAU, 0.0);
+     if (explore() > 0u) { age[b] = 0u; }
++    // Both restart the cell cycle (arm C).
++    if (P.bud_cycle > 0u) {
++        let ripe = min(P.bud_cycle, 65535u) << 16u;
++        age[k] = ripe | (age[k] & 0xFFFFu);
++        age[b] = ripe | (age[b] & 0xFFFFu);
++    }
+     if (P.sick_steps > 0u) { sick[b] = 0u; }
+     // A child is not gassed (the CPU zeroes the slot's `gassed`), nor has
+     // a Mind status (its `mind`).
+@@ -3295,7 +3383,7 @@ fn jump(@builtin(global_invocation_id) gid: vec3<u32>) {
+         }
+         walkers[k] = vec4<f32>(j.xyz, 0.0);
+         // A walker that jumps starts its life again (the CPU's respawn).
+-        if (explore() > 0u) { age[k] = 0u; }
++        if (explore() > 0u) { age[k] = age[k] & 0xFFFF0000u; }
+         return;
+     }
+     // A cell claimed by a step this tick now holds its winner, so it is
+@@ -3316,7 +3404,7 @@ fn land(@builtin(global_invocation_id) gid: vec3<u32>) {
+     atomicSub(&occ[cell(wk.x, wk.y)], 1u);
+     atomicAdd(&occ[to], 1u);
+     walkers[k] = vec4<f32>(jump_of(k, S.t).xyz, 0.0);
+-    if (explore() > 0u) { age[k] = 0u; }
++    if (explore() > 0u) { age[k] = age[k] & 0xFFFF0000u; }
+ }
+ 
+ // The cell's walkers that share a capped deposit: every species and class
+@@ -3980,6 +4068,25 @@ fn eat(@builtin(global_invocation_id) gid: vec3<u32>) {
+         if (P.food_spring > 0.0 && world(KEEP) && !garden()) {
+             let p = (ground[i] & PILE_BITS) - 1u;
+             t = min(P.eat, P.food_spring * max(piles[p].sum, 0.0) / max(f32(piles[p].covered), 1.0));
++            // Catchment pay (`catch_pay`, lab only): the flow is at most
++            // `catch_k` x the upkeep of the walkers in its reach.
++            if (P.catch_k > 0.0 && P.catch_pay != 0u) {
++                let flow = min(P.food_spring * max(piles[p].sum, 0.0), P.catch_k * P.upkeep * f32(piles[p]._f));
++                t = min(P.eat, flow / max(f32(piles[p].covered), 1.0));
++            }
++            if (P.catch_dread > 0.0) {
++                t *= P.catch_dread / (P.catch_dread + max(piles[p].dread, 0.0));
++            }
++            // Arm NC's chemostat (`stock`): each drinker takes a sip in
++            // proportion to the stock R (1 - the depletion in `_e`, which
++            // `pilesum` keeps), so a crystal's flow grows with its cover:
++            // at rest R = 1 / (1 + 4 f) with f its covered share, the flow
++            // 5 f / (1 + 4 f) of today's (Plan 3's b m / (rho + b m)), all
++            // of it at full cover, five eighths at a quarter.
++            if (P.stock > 0.0) {
++                let r = 1.0 - bitcast<f32>(piles[p]._e);
++                t = min(P.eat, 1.25 * 4.0 * P.food_spring * max(piles[p].sum, 0.0) * r / max(f32(piles[p].cells), 1.0));
++            }
+         }
+         // With `KEEP` (2026-11-21, the owner: crystals never run out from
+         // eating, only the squad empties one) the cell keeps its charge:
+@@ -4001,6 +4108,7 @@ var<workgroup> pcnt: array<u32, 256>;
+ var<workgroup> pate: array<f32, 256>;
+ var<workgroup> pcov: array<u32, 256>;
+ var<workgroup> pdread: array<f32, 256>;
++var<workgroup> pbody: array<u32, 256>;
+ 
+ @compute @workgroup_size(256)
+ fn pilesum(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_index) li: u32) {
+@@ -4053,6 +4161,26 @@ fn pilesum(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_inde
+             dr += dread_at(u32(y) * P.w + u32(x));
+         }
+     }
++    // Catchment crystals (`catch_k`, lab only): the walkers within
++    // `catch_reach` x its radius of its centre, into `_f` for `life`.
++    var bw = 0u;
++    if (P.catch_k > 0.0) {
++        let cc = piles[p].centre;
++        let cx = i32(cc & 0xFFFFu);
++        let cy = i32(cc >> 16u);
++        let rr = P.catch_reach * sqrt(f32(count) / 3.14159265);
++        let R = i32(ceil(rr));
++        let side = u32(2 * R + 1);
++        for (var q = li; q < side * side; q += 256u) {
++            let x = cx - R + i32(q % side);
++            let y = cy - R + i32(q / side);
++            let dx = f32(x - cx);
++            let dy = f32(y - cy);
++            if (x < 0 || y < 0 || x >= i32(P.w) || y >= i32(P.h) || dx * dx + dy * dy > rr * rr) { continue; }
++            bw += atomicLoad(&occ[u32(y) * P.w + u32(x)]);
++        }
++    }
++    pbody[li] = bw;
+     psum[li] = s;
+     pcnt[li] = c;
+     pate[li] = a;
+@@ -4066,6 +4194,7 @@ fn pilesum(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_inde
+             pate[li] += pate[li + k];
+             pcov[li] += pcov[li + k];
+             pdread[li] += pdread[li + k];
++            pbody[li] += pbody[li + k];
+         }
+         workgroupBarrier();
+     }
+@@ -4080,6 +4209,16 @@ fn pilesum(@builtin(workgroup_id) wid: vec3<u32>, @builtin(local_invocation_inde
+         piles[p].covered = pcov[0];
+         // The dead on and round it, fading (0 with dread off).
+         piles[p].dread = pdread[0];
++        if (P.catch_k > 0.0) { piles[p]._f = pbody[0]; }
++        // Arm NC's crystal stock (`stock`, lab only): its depletion D in
++        // `_e`, drawn by its covered share f four times the refill at full
++        // stock, refilled as it empties: dD = rho (4 (1 - D) f - D).
++        if (P.stock > 0.0) {
++            let f = f32(pcov[0]) / f32(max(pcnt[0], 1u));
++            var d = bitcast<f32>(piles[p]._e);
++            d = clamp(d + P.stock * (4.0 * (1.0 - d) * f - d), 0.0, 1.0);
++            piles[p]._e = bitcast<u32>(d);
++        }
+         var left = 1.0;
+         if (full > 0.0) { left = max(psum[0] / full, 0.0); }
+         piles[p].left = left;
+@@ -5000,7 +5139,7 @@ fn tally(k: u32) {
+         let n = sick[k];
+         if (n > 0u) { sick[k] = n - 1u; }
+     }
+-    if (explore() > 0u) { age[k] = min(age[k] + 1u, 65535u); }
++    if (explore() > 0u) { age[k] = (age[k] & 0xFFFF0000u) | min((age[k] & 0xFFFFu) + 1u, 65535u); }
+ }
+ 
+ // What a walker that became an ordinary one after the move (it woke or
+@@ -5697,7 +5836,7 @@ fn spawn_one(k: u32) {
+     }
+     energy[k] = P.birth_at * 0.5;
+     walkers[k] = vec4<f32>(x, y, unit(keyed(P.s_birth ^ 0x5EED0003u, t, k)) * TAU, 0.0);
+-    if (explore() > 0u) { age[k] = 0u; }
++    if (explore() > 0u) { age[k] = age[k] & 0xFFFF0000u; }
+     if (P.sick_steps > 0u) { sick[k] = 0u; }
+     atomicStore(&news[gas_base() + GAS_SLOTS + k], 0u);
+     atomicStore(&news[mind_at() + k], 0u);
+diff --git a/src/gpu/mod.rs b/src/gpu/mod.rs
+index 5d4db95..4d97103 100644
+--- a/src/gpu/mod.rs
++++ b/src/gpu/mod.rs
+@@ -93,7 +93,7 @@ pub const SPRING_FLOW: f32 = 0.12;
+ pub const SPRING_FED: f32 = 0.3;
+ 
+ /// Bytes in `Params` (344 words; 340 until the downhill row, 12-04).
+-pub const PARAMS_BYTES: usize = 1376;
++pub const PARAMS_BYTES: usize = 1408;
+ /// The shields' block in `news` (`Engine::shield_at`): the view's header
+ /// (four words a slot, slot 0 the whole frame's), then a count a slot.
+ pub const SHIELD_SLOTS: usize = 16;
+@@ -796,6 +796,28 @@ pub struct Settings {
+     /// only (the owner's card, 11-17 19:21Z: no CPU twin).
+     pub dread: f32,
+     pub dread_salt: f32,
++    /// **The rebuild test** (2026-12-07, `Reports/economy-rebuild-2026-12-07`,
++    /// lab only, all 0 off, as here): `nursery=1` buds only on or touching
++    /// a crystal cell (arm N); `bud_cycle=S` lets a walker divide only S
++    /// seconds after its last division and `quorum=Q` only with Q others
++    /// in the 5 x 5 round it (arm C); `stock=S` gives each crystal a stock
++    /// that its drinkers draw down and that refills in S seconds (1/e),
++    /// each drinker's sip in proportion to it (arm NC). engine.wgsl's
++    /// `rebuild_bars`, `eat`, `pilesum`. GPU only.
++    pub nursery: f32,
++    pub bud_cycle: f32,
++    pub quorum: u32,
++    pub stock: f32,
++    /// **Catchment crystals** (2026-12-07, lab only, 0 off): a crystal pays
++    /// its flow to the walkers within `catch_reach` (2) x its radius, each
++    /// digesting at most `catch_k` x the upkeep a step, in place of the
++    /// drink on its cells (engine.wgsl's `life`, `pilesum`). GPU only.
++    pub catch_k: f32,
++    pub catch_reach: f32,
++    /// 1: the body in reach sets the crystal's flow, drunk on its cells.
++    pub catch_pay: u32,
++    /// D > 0: a crystal's flow x D / (D + its dread) (lab only).
++    pub catch_dread: f32,
+     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
+     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
+     /// get through my walls even when they have no burrowed a full hole
+@@ -1225,6 +1247,14 @@ impl Settings {
+             downhill_pace: DOWNHILL_PACE,
+             dread: 0.0,
+             dread_salt: 0.0,
++            nursery: 0.0,
++            bud_cycle: 0.0,
++            quorum: 0,
++            stock: 0.0,
++            catch_k: 0.0,
++            catch_reach: 2.0,
++            catch_pay: 0,
++            catch_dread: 0.0,
+             solid_walls: true,
+             no_eat: false,
+             flinch: t.flinch,
+@@ -1616,6 +1646,15 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
+         "downhill_pace" => s.downhill_pace = f()?.max(0.0),
+         "dread" => s.dread = f()?.max(0.0),
+         "dread_salt" => s.dread_salt = f()?.max(0.0),
++        // The rebuild test's three birth cores (2026-12-07; lab only).
++        "nursery" => s.nursery = f()?.max(0.0),
++        "bud_cycle" => s.bud_cycle = f()?.max(0.0),
++        "quorum" => s.quorum = int()?,
++        "stock" => s.stock = f()?.max(0.0),
++        "catch_k" => s.catch_k = f()?.max(0.0),
++        "catch_reach" => s.catch_reach = f()?.max(0.0),
++        "catch_pay" => s.catch_pay = int()?,
++        "catch_dread" => s.catch_dread = f()?.max(0.0),
+         // A step, birth or flight never crosses a built wall cell
+         // (`solid_walls=0` off; on by default, 2026-11-21).
+         "solid_walls" => s.solid_walls = int()? != 0,
+@@ -3190,6 +3229,19 @@ impl Engine {
+         let engine_tps = PREY_TPS * self.plant_sub.max(1) as f32;
+         let dread_keep = if s.dread > 0.0 { (-1.0 / (s.dread * engine_tps)).exp() } else { 0.0 };
+         b.extend(f32_bytes(&[dread_keep, if dread_keep > 0.0 { s.dread_salt } else { 0.0 }]));
++        // The rebuild test (lab only): the nursery, the cell cycle in
++        // engine ticks, the quorum, and the stock's refill a `pilesum`
++        // (twice a tick in a world that flows).
++        let cycle_steps = if s.bud_cycle > 0.0 { ((s.bud_cycle * engine_tps).round() as u32).clamp(1, 65535) } else { 0 };
++        let sums = if s.crystal_flow > 0.0 || s.crystal_regrow > 0.0 { 2.0 } else { 1.0 };
++        let rho = if s.stock > 0.0 { 1.0 / (s.stock * engine_tps * sums) } else { 0.0 };
++        b.extend(f32_bytes(&[s.nursery]));
++        b.extend(u32_bytes(&[cycle_steps, s.quorum]));
++        b.extend(f32_bytes(&[rho]));
++        // Catchment crystals (lab only).
++        b.extend(f32_bytes(&[s.catch_k, s.catch_reach]));
++        b.extend(u32_bytes(&[s.catch_pay]));
++        b.extend(f32_bytes(&[s.catch_dread]));
+         self.setting = crusts && scars && s.set_scar > 0.0;
+         self.energy_flows = self.grows && s.energy_flow > 0.0;
+         // Switching withering on starts every walker as if it heard of food
+diff --git a/src/mould/larder_world/ceiling.rs b/src/mould/larder_world/ceiling.rs
+index 2685ce2..35b6f4a 100644
+--- a/src/mould/larder_world/ceiling.rs
++++ b/src/mould/larder_world/ceiling.rs
+@@ -460,7 +460,7 @@ impl<W: World> Game<W> {
+             if k > 0.0 {
+                 c.spring = k * c.density * c.upkeep as f64;
+                 let rich = c.full.iter().zip(cells.iter()).filter(|(_, &n)| n > 0).map(|(&f, &n)| f.max(0.0) / n as f64).fold(0.0, f64::max);
+-                let eat = c.spring * rich / SPRING_DRINKERS;
++                let eat = c.spring * rich / (r.spring_drinkers as f64).clamp(0.01, 1.0);
+                 self.world.set_spring(c.spring as f32, eat as f32);
+             }
+         }
+diff --git a/src/mould/larder_world/rules.rs b/src/mould/larder_world/rules.rs
+index 68085a9..59a1487 100644
+--- a/src/mould/larder_world/rules.rs
++++ b/src/mould/larder_world/rules.rs
+@@ -918,6 +918,12 @@ pub struct Rules {
+     /// keeps a single cut but not a squad that kills every second.
+     #[serde(default = "kills_stick_default")]
+     pub kills_stick: f32,
++    /// The share of a crystal's cells that can drink its whole flow with
++    /// springs on (`ceiling::SPRING_DRINKERS`, 0.2, the default). The
++    /// rebuild test's arm N (2026-12-07, lab only) raises it so a
++    /// crystal needs most of its cells to give its flow.
++    #[serde(default = "spring_drinkers_default")]
++    pub spring_drinkers: f32,
+     /// The run planet this is, 1 the landing world (`Run::rules`); 0
+     /// outside a run (free play, the gun range, the censuses).
+     #[serde(default)]
+@@ -1128,6 +1134,10 @@ fn kills_stick_default() -> f32 {
+     1.0
+ }
+ 
++fn spring_drinkers_default() -> f32 {
++    super::ceiling::SPRING_DRINKERS as f32
++}
++
+ /// `Rules::trunk`'s default: a dish cell of room round a trunk.
+ fn trunk_default() -> f32 {
+     1.0
+@@ -1758,6 +1768,7 @@ impl Rules {
+             "dread_onset" => &mut self.dread_onset,
+             "dread_full" => &mut self.dread_full,
+             "kills_stick" => &mut self.kills_stick,
++            "spring_drinkers" => &mut self.spring_drinkers,
+             "late_margin" => &mut self.late_margin,
+             "late_haste" => &mut self.late_haste,
+             "surge_food" => &mut self.surge_food,
+@@ -1922,6 +1933,7 @@ impl Default for Rules {
+             dread_onset: dread_onset_default(),
+             dread_full: dread_full_default(),
+             kills_stick: kills_stick_default(),
++            spring_drinkers: spring_drinkers_default(),
+             planet: 0,
+             late_margin: 25.0,
+             late_haste: 3.0,

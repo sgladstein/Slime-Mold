@@ -24,6 +24,7 @@ sources:
   - Reports/slime-behaviour-plan-2026-11-30/README.md
   - Reports/slime-ceiling-2026-11-21/README.md
   - Reports/slime-enemy-review-2026-11-12.md
+  - Reports/slime-model-2026-12-07/README.md
   - Reports/slime-regrowth-2026-11-21/README.md
   - Reports/specks-2026-11-16/README.md
   - Reports/sprawler-shuttle-2026-12-05/README.md
@@ -322,6 +323,15 @@ today's through 3:30 on the replay and halved slowly in the tail (1,761 to
   radii of it, carry 1, a flow cut by dread and a tight food budget each
   brake a young slime as hard as a hurt one, so none beats kills stick; a
   kill-aware birth gate from the body (the alarm field) is untried.
+- An average model of births and food, measured on his replay and tested
+  blind (12-07, [slime-model](../../Reports/slime-model-2026-12-07/README.md)):
+  births need an empty cell beside a ready walker, so kills make room and a
+  slime with food to spare regrows what is killed one for one; a third to
+  four fifths of crystal food is lost at the carry cap. On six rules never
+  run before it predicted regrowth a minute within 0.20 on average and pass
+  or fail on the 60% line on 14 of 18 minutes: good for ranking ideas, not
+  for a result near the line. Predictions are logged before their runs in
+  `research/slime-model/predictions.md`.
 - Food as the size limit: Scott picked the paired check of springs on
   every slime type (card, 12-01 02:54Z), run on his PC from the
   [census kit](../../Reports/food-flow-exploration-2026-11-30/census/README.md).
