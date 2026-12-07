@@ -4112,6 +4112,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let st = &g.world.s;
                         println!("catch-params spring={:e} eat={} upkeep={:e} birth_energy={} bank={} tps={} fine={}", st.spring, st.crystal_eat, st.upkeep, st.birth_energy, st.spring_bank, tps, g.world.e.dish.p.scale);
                     }
+                    if let Some(l) = g.world.slime_life() {
+                        println!("life t={} mould={} born={} starved={} withered={} ready={} slots={}", g.world.ticks() / tps, g.mould, l.born, l.starved, l.withered, l.ready, g.world.e.n);
+                    }
                     let mut line = format!("catch t={}", g.world.ticks() / tps);
                     for (i, c) in cs.iter().enumerate() {
                         let (cx, cy) = c.0;

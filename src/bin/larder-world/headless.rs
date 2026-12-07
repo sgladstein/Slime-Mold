@@ -563,7 +563,8 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             if sec != last_sec {
                 last_sec = sec;
                 if secs_line {
-                    println!("secs t={sec} mould={} holds={} of={} landed={} killed={}", g.mould, g.ceiling.holds, g.world.crystals().len(), g.ceiling.start, g.killed);
+                    let (born, ready) = g.world.slime_life().map_or((0, 0), |l| (l.born, l.ready));
+                    println!("secs t={sec} mould={} holds={} of={} landed={} killed={} born={born} ready={ready}", g.mould, g.ceiling.holds, g.world.crystals().len(), g.ceiling.start, g.killed);
                 }
                 match ai.as_mut() {
                     Some(h) => {

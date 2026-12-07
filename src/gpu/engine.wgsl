@@ -330,7 +330,9 @@ struct Params {
     // With `catch_pay` 1 the body in reach sets the crystal's flow,
     // min(flow, `catch_k` x upkeep x walkers in reach), drunk on its cells
     // as today (`eat`), not digested where the walkers stand.
-    catch_k: f32, catch_reach: f32, catch_pay: u32, _cb: u32,
+    // `catch_dread` D (lab only, 0 off): a crystal's flow x D / (D + its
+    // dread), so it pays less where the squad keeps killing round it.
+    catch_k: f32, catch_reach: f32, catch_pay: u32, catch_dread: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -4071,6 +4073,9 @@ fn eat(@builtin(global_invocation_id) gid: vec3<u32>) {
             if (P.catch_k > 0.0 && P.catch_pay != 0u) {
                 let flow = min(P.food_spring * max(piles[p].sum, 0.0), P.catch_k * P.upkeep * f32(piles[p]._f));
                 t = min(P.eat, flow / max(f32(piles[p].covered), 1.0));
+            }
+            if (P.catch_dread > 0.0) {
+                t *= P.catch_dread / (P.catch_dread + max(piles[p].dread, 0.0));
             }
             // Arm NC's chemostat (`stock`): each drinker takes a sip in
             // proportion to the stock R (1 - the depletion in `_e`, which

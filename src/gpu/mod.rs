@@ -816,6 +816,8 @@ pub struct Settings {
     pub catch_reach: f32,
     /// 1: the body in reach sets the crystal's flow, drunk on its cells.
     pub catch_pay: u32,
+    /// D > 0: a crystal's flow x D / (D + its dread) (lab only).
+    pub catch_dread: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1252,6 +1254,7 @@ impl Settings {
             catch_k: 0.0,
             catch_reach: 2.0,
             catch_pay: 0,
+            catch_dread: 0.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1651,6 +1654,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "catch_k" => s.catch_k = f()?.max(0.0),
         "catch_reach" => s.catch_reach = f()?.max(0.0),
         "catch_pay" => s.catch_pay = int()?,
+        "catch_dread" => s.catch_dread = f()?.max(0.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
         "solid_walls" => s.solid_walls = int()? != 0,
@@ -3236,7 +3240,8 @@ impl Engine {
         b.extend(f32_bytes(&[rho]));
         // Catchment crystals (lab only).
         b.extend(f32_bytes(&[s.catch_k, s.catch_reach]));
-        b.extend(u32_bytes(&[s.catch_pay, 0]));
+        b.extend(u32_bytes(&[s.catch_pay]));
+        b.extend(f32_bytes(&[s.catch_dread]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

@@ -25,11 +25,11 @@ jobs:
   play:
     name: shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.98
@@ -45,7 +45,7 @@ jobs:
           LARDER_SECS: "1"
           LARDER_CULL: "300:0.5"
         run: |
-          grep -v '^#' scripts/cores-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 14 == s' > games.txt
+          grep -v '^#' scripts/cores-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 16 == s' > games.txt
           while read -r arm run extra; do
             tag="$arm-${run/:/-p}"
             t0=$(date +%s)
