@@ -76,7 +76,7 @@ ended. Use the bot as a check for a build that breaks the squad; the missing pie
 - Bands are a first guess from his eras; headless does not write the play log yet,
   so bot games cannot be read by the script (the difficulty report reads headless
   `look=` count lines instead).
-- A 1-5 rating on the end card (`rate` in the log) to give difficulty labels.
+- Fit the greedy bot score to his 1-5 ratings (the end card's `rate` line, built 12-07) once 20-30 planets are rated.
 
 ## Sources
 

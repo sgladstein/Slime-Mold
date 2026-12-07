@@ -5,7 +5,8 @@
 One row per planet round of 30 s or more (research/fun's metrics plus fixed-window numbers
 a bot can also compute: the slime at T over its landing size, soldiers lost by T over
 soldiers fielded, kills by T over landing, the share of those kills grown back). Labels come
-from labels.py. For each number: the AUC of hard against easy (0.5 = no separation, 1 = every
+from his 1-5 rating on the end card where the round has one (1-2 easy, 3 right, 4-5 hard),
+else from labels.py. For each number: the AUC of hard against easy (0.5 = no separation, 1 = every
 hard round above every easy one), over all planets and over planets 1-2, where both labels
 have rounds; and the per-sitting medians. Rounds under 60 s count only in `early`.
 """
@@ -16,6 +17,17 @@ sys.path.insert(0, HERE)
 from parse import parse, num
 from metrics import metrics, extra
 from labels import label_of, WINDOWS
+
+
+def rating(path):
+    """The round's 1-5 rating from the end card (`rate t=T n=N` lines, 2026-12-07; the last
+    pick counts), or None."""
+    n = None
+    for line in open(path, errors='replace'):
+        if line.startswith('rate '):
+            d = dict(w.split('=', 1) for w in line.split()[1:] if '=' in w)
+            n = int(d['n']) if d.get('n', '').isdigit() else n
+    return n
 
 
 def window(R, landed, T):
@@ -43,7 +55,9 @@ def rows(paths):
         if not m or m['dur'] < 30:
             continue
         extra(R, m)
-        m['label'] = label_of(m['date'], m['step'])
+        m['rate'] = rating(p)
+        # His own 1-5 rating on the end card wins over the sittings' words.
+        m['label'] = {1: 'easy', 2: 'easy', 3: 'right', 4: 'hard', 5: 'hard'}.get(m['rate']) or label_of(m['date'], m['step'])
         m['early'] = 1 if m['outcome'] != 'won' and m['dur'] < 120 else 0
         for T in (60, 120, 180):
             w = window(R, m['landed'], T)

@@ -426,6 +426,14 @@ impl App {
                 HudEvent::TwistPill => self.call_wave(),
                 // The top bar's wrench (owner 2026-12-05).
                 HudEvent::RepairMode => self.set_repair_mode(!self.repair_mode),
+                // The end card's difficulty rating (owner 2026-12-07
+                // 19:05Z), a `rate` line in the play log at the round's end
+                // second; a second pick is another line, the last one
+                // counts (`research/difficulty`).
+                HudEvent::Rate(n) => {
+                    let t = self.game.as_ref().map_or(0.0, |g| g.time());
+                    Self::log_write(&self.log_path, &format!("rate t={t:.0} n={n}\n"));
+                }
                 ev @ (HudEvent::Squad(_) | HudEvent::SquadInto(_) | HudEvent::SquadLink(_) | HudEvent::SquadSplit | HudEvent::SquadSplitOff(_) | HudEvent::SquadSplitHurt(_) | HudEvent::SquadCombine | HudEvent::SquadFree) => self.squad_panel_event(ev),
                 HudEvent::Group(g) => self.controls.selected = self.living(&self.controls.groups[g].clone()),
                 HudEvent::Idle => {

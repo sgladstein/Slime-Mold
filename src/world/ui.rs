@@ -1058,6 +1058,14 @@ pub struct Ending {
     /// shot, kills by cause and a second (the gun range overhaul,
     /// 2026-12-01); none for a card with no tally behind it.
     pub shots: Option<Box<EndShots>>,
+    /// The card asks how hard the round felt, 1 to 5 (the owner,
+    /// 2026-12-07 19:05Z: "add the rating key"): a row of five under the
+    /// lines, keys 1-5 or a click, each pick a `rate` line in the play
+    /// log (`HudEvent::Rate`). The difficulty report found no number
+    /// that grades difficulty as he feels it without his own labels
+    /// (`Reports/difficulty-score-2026-12-07`). Off for a card with no
+    /// game behind it (the tests' and films' plain cards).
+    pub rate: bool,
 }
 
 impl Ending {
@@ -1385,11 +1393,16 @@ pub enum HudEvent {
     TwistPill,
     /// The top bar's Repair button (`Model::repair`): repair mode on or off.
     RepairMode,
+    /// The end card's difficulty rating picked, 1 (too easy) to 5 (too
+    /// hard): the window writes it to the play log (`Ending::rate`).
+    Rate(u8),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Hit {
     Panel,
+    /// One of the end card's five rating boxes (`Ending::rate`).
+    Rate(u8),
     Command(usize),
     Card(usize),
     Group(usize),
@@ -1528,6 +1541,11 @@ pub struct Hud {
     /// Its first button carries a run on (`Model::carry_on`), as last
     /// drawn: Enter presses it (`key`).
     end_carry: bool,
+    /// The end card asks for a rating (`Ending::rate`).
+    end_rates: bool,
+    /// The rating picked on this end card (`Ending::rate`), until the
+    /// card goes.
+    rated: Option<u8>,
     /// The end card's tab: 0 the Summary, 1 the Economy, 2 the Shots.
     end_tab: u8,
     /// The end card has an Economy tab, a Shots tab (`end_tabs`).
@@ -1650,7 +1668,7 @@ impl Default for Hud {
 
 impl Hud {
     pub fn new() -> Self {
-        Hud { shift: false, scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, exp_sheet: 0, exp_sheets: 1, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_has: (false, false), end_carry: false, end_tab: 0, food_open: false, split_open: false, split_hover: None, split_x0: 0.0, split_down: None, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
+        Hud { shift: false, scale: 1.0, hits: Vec::new(), hover: None, pressed: None, targeting: None, menu: None, help_direct: false, exp_sheet: 0, exp_sheets: 1, alerts: Vec::new(), commands: Vec::new(), bottom: 0.0, minimap_box: None, minimap: None, top: 0.0, below: 0.0, world: (1.0, 1.0), end: false, end_has: (false, false), end_carry: false, end_rates: false, rated: None, end_tab: 0, food_open: false, split_open: false, split_hover: None, split_x0: 0.0, split_down: None, took: [false; 3], ghost_ok: true, ghost_note: None, cycle: None, started: Instant::now(), frames: std::collections::VecDeque::new(), frames_ms: 0.0, card: HoverCard::new(), held: [false; 3], #[cfg(test)] row: (Vec::new(), false, GunFit::BARE) }
     }
 
     /// One frame's time (ms), the interval between frames in the window
@@ -1917,6 +1935,10 @@ impl Hud {
                     Some(Hit::Exp(row, choice)) => out.push(HudEvent::Experiment { row, choice }),
                     Some(Hit::ExpSheet(next)) => self.turn_exp_sheet(next),
                     Some(Hit::EndTab(t)) => self.end_tab = t,
+                    Some(Hit::Rate(n)) => {
+                        self.rated = Some(n);
+                        out.push(HudEvent::Rate(n));
+                    }
                     Some(Hit::EcoPage) => {
                         self.menu = Some(MenuPage::Economy);
                         self.help_direct = false;
@@ -2057,6 +2079,12 @@ impl Hud {
         if self.end {
             if matches!(code, KeyCode::Enter | KeyCode::NumpadEnter) {
                 out.push(HudEvent::Menu(if self.end_carry { MenuItem::Continue } else { MenuItem::Restart }));
+            }
+            // 1-5 rate how hard the round felt (`Ending::rate`); again
+            // changes it, and the log keeps each pick.
+            if let Some(n) = rate_key(code).filter(|_| self.end_rates) {
+                self.rated = Some(n);
+                out.push(HudEvent::Rate(n));
             }
             return (true, out);
         }
@@ -2306,8 +2334,10 @@ impl Hud {
         self.end = m.end.is_some();
         self.end_has = m.end.as_ref().map_or((false, false), |e| (e.economy.is_some(), e.shots.is_some()));
         self.end_carry = m.carry_on.is_some();
+        self.end_rates = m.end.as_ref().is_some_and(|e| e.rate);
         if m.end.is_none() {
             self.end_tab = 0;
+            self.rated = None;
         }
         if let Some(e) = &m.end {
             match (&e.economy, &e.shots) {
@@ -4390,6 +4420,7 @@ impl Hud {
                 + 14.0 * s
                 + tiles_h
                 + e.lines.len() as f32 * 21.0 * s
+                + if e.rate { RATE_H * s } else { 0.0 }
                 + 12.0 * s
                 + buttons * 52.0 * s
                 + 18.0 * s;
@@ -4477,6 +4508,10 @@ impl Hud {
             y += 21.0 * s;
             c.text_fit(Weight::Medium, 14.0 * s, (r.x + w / 2.0, y - 4.0 * s), Align::Centre, l, inner, MUTED);
         }
+        if e.rate {
+            self.rate_row(Rect::new(r.x + pad, y + 10.0 * s, inner, RATE_H * s - 10.0 * s), c, s);
+            y += RATE_H * s;
+        }
         y += 12.0 * s;
         match carry_on {
             Some(label) => self.wide_button(Rect::new(r.x + pad, y, inner, bh), label, Hit::Menu(MenuItem::Continue), true, c, s),
@@ -4492,6 +4527,32 @@ impl Hud {
             y += bh + 10.0 * s;
         }
         self.wide_button(Rect::new(r.x + pad, y, inner, bh), "Quit", Hit::Menu(MenuItem::Quit), false, c, s);
+    }
+
+    /// The end card's rating row (`Ending::rate`): "How hard was it?"
+    /// over five boxes, 1 too easy to 5 too hard, the picked one filled
+    /// in the accent, each a click (`Hit::Rate`) or its number key.
+    fn rate_row(&mut self, r: Rect, c: &mut Canvas, s: f32) {
+        let ask = match self.rated {
+            Some(n) => format!("How hard was it? {n} of 5, logged ({})", RATE_WORDS[n as usize - 1]),
+            None => "How hard was it? Press 1-5".to_string(),
+        };
+        c.text_fit(Weight::Medium, 14.0 * s, (r.x + r.w / 2.0, r.y + 12.0 * s), Align::Centre, &ask, r.w, MUTED);
+        let (bw, gap) = (34.0 * s, 8.0 * s);
+        let x0 = r.x + r.w / 2.0 - (5.0 * bw + 4.0 * gap) / 2.0;
+        let by = r.y + 22.0 * s;
+        for k in 1..=5u8 {
+            let b = Rect::new(x0 + (k - 1) as f32 * (bw + gap), by, bw, bw);
+            let on = self.rated == Some(k);
+            let hot = self.hover.is_some_and(|p| b.contains(p));
+            let fill = if on { ACCENT } else { [255, 255, 255, if hot { 22 } else { 10 }] };
+            c.panel(b, 8.0 * s, fill, [255, 255, 255, 6], 1.0, if on || hot { ACCENT } else { EDGE });
+            c.text(Weight::SemiBold, 17.0 * s, (b.x + bw / 2.0, b.y + bw / 2.0 + 6.0 * s), Align::Centre, &k.to_string(), if on { [16, 20, 26, 255] } else { TEXT });
+            self.hits.push((b, Hit::Rate(k)));
+        }
+        let ends = by + bw / 2.0 + 5.0 * s;
+        c.text(Weight::Medium, 12.5 * s, (x0 - 10.0 * s, ends), Align::Right, "too easy", MUTED);
+        c.text(Weight::Medium, 12.5 * s, (x0 + 5.0 * bw + 4.0 * gap + 10.0 * s, ends), Align::Left, "too hard", MUTED);
     }
 
     /// Where a command's button was last drawn.
@@ -4572,6 +4633,23 @@ impl Hud {
     pub fn age(&self) -> f32 {
         self.started.elapsed().as_secs_f32()
     }
+}
+
+/// The end card's rating row's height, UI units (`Hud::rate_row`).
+const RATE_H: f32 = 70.0;
+/// What each rating means, 1 to 5, on the card once picked.
+const RATE_WORDS: [&str; 5] = ["too easy", "a bit easy", "about right", "a bit hard", "too hard"];
+
+/// A rating's number key, top row or keypad (`Ending::rate`).
+fn rate_key(code: KeyCode) -> Option<u8> {
+    Some(match code {
+        KeyCode::Digit1 | KeyCode::Numpad1 => 1,
+        KeyCode::Digit2 | KeyCode::Numpad2 => 2,
+        KeyCode::Digit3 | KeyCode::Numpad3 => 3,
+        KeyCode::Digit4 | KeyCode::Numpad4 => 4,
+        KeyCode::Digit5 | KeyCode::Numpad5 => 5,
+        _ => return None,
+    })
 }
 
 /// The end screen's graph's height, UI units.
@@ -5943,7 +6021,7 @@ mod tests {
     fn the_end_screen_shows_the_planets_numbers_and_fits() {
         let says = "It walls the crystals it holds in amber, and sets where you shoot it. The walls take three hits and stop your soldiers. Fire burns them: bring a Torch";
         let tiles: Vec<(String, String)> = [("9:41", "played"), ("12,604", "slime killed"), ("1,520", "shots, 8.3 kills each"), ("0", "soldiers standing, 9 lost"), ("5,700", "food harvested"), ("42.3k of 43.4k", "slime left, of its peak")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
-        let end = Ending { place: "Planet 3 of 8 · Drevix · The Trunk".into(), title: "The squad is lost".into(), won: Some(false), stars: Some(0), says: says.into(), tiles, lines: vec!["Your last soldier fell at 9:41 (best 40% of the goal)".into(), "The run ends on planet 3".into()], curve: (0..581u32).map(|t| (20_000 + (t * 37 % 9_000), 30 - t / 20)).collect(), ..Ending::default() };
+        let end = Ending { place: "Planet 3 of 8 · Drevix · The Trunk".into(), title: "The squad is lost".into(), won: Some(false), stars: Some(0), says: says.into(), tiles, lines: vec!["Your last soldier fell at 9:41 (best 40% of the goal)".into(), "The run ends on planet 3".into()], curve: (0..581u32).map(|t| (20_000 + (t * 37 % 9_000), 30 - t / 20)).collect(), rate: true, ..Ending::default() };
         for screen in [(1280, 800), (1920, 1080), (2560, 1440)] {
             for user in crate::world::settings::STEPS {
                 let mut r = Rig::new(screen);
@@ -5965,6 +6043,34 @@ mod tests {
     /// The end card's Economy tab (2026-11-30): the food tile and the tab
     /// open it, it fits with its buttons at every UI size, draws its
     /// tables, and Summary goes back.
+    #[test]
+    fn the_end_card_rates_how_hard_it_was() {
+        // The difficulty rating (owner 2026-12-07 19:05Z): keys 1-5 and a
+        // click on a box each send `Rate`, the card says the pick, a card
+        // with no game asks nothing, and a new card starts unpicked.
+        let end = Ending { title: "Planet won".into(), won: Some(true), lines: vec!["Won at 6:12".into()], rate: true, ..Ending::default() };
+        let mut r = Rig::new((1920, 1080));
+        r.m.end = Some(end.clone());
+        r.draw();
+        assert!(r.c.runs.iter().any(|x| x.text.contains("Press 1-5")), "no rating row");
+        let (took, ev) = r.key(KeyCode::Digit4);
+        assert!(took && ev == vec![HudEvent::Rate(4)], "key 4: {ev:?}");
+        r.draw();
+        assert!(r.c.runs.iter().any(|x| x.text.contains("4 of 5")), "the pick is not shown");
+        let two = r.hud.hits.iter().find(|(_, h)| *h == Hit::Rate(2)).map(|(b, _)| *b).unwrap();
+        r.hud.moved(Some((two.x + two.w / 2.0, two.y + two.h / 2.0)));
+        let mut ev = r.click(Button::Left, true).1;
+        ev.extend(r.click(Button::Left, false).1);
+        assert_eq!(ev, vec![HudEvent::Rate(2)], "click on 2");
+        assert_eq!(r.key(KeyCode::Numpad5).1, vec![HudEvent::Rate(5)]);
+        r.m.end = None;
+        r.draw();
+        r.m.end = Some(Ending { rate: false, ..end });
+        r.draw();
+        assert!(!r.c.runs.iter().any(|x| x.text.contains("How hard")), "a card with no game asks");
+        assert!(r.key(KeyCode::Digit3).1.is_empty(), "a card with no game takes a rating");
+    }
+
     #[test]
     fn the_end_card_opens_its_economy_tab() {
         let row = |n: &str, f: f32, k: &str| EcoRow { name: n.into(), colour: eco_colour(k), count: None, food: f, lost: 0.0 };
