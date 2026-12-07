@@ -1,0 +1,58 @@
+# The rebuild test's cull and left-alone games (2026-12-07, the thread "Find
+# what makes slime fights fun"; Reports/economy-rebuild-2026-12-07). LAB
+# BRANCH ONLY, never merged: it runs on a draft pull request's branch, as
+# arms.yml does. Each line of scripts/cores-queue.txt is one game, `ARM
+# RUN:PLANET [KEYS]`: 10 game minutes, a still squad that holds fire and
+# that nothing bites (`hand=still set=drain=0`, the 12-01 grows-alone rig),
+# half the slime culled at random at 5:00 (`LARDER_CULL=300:0.5`). The
+# game's per-second line (`LARDER_SECS=1`, every fifth second kept) and the
+# cull's line go to the log with the game's tag; a cloud session reads job
+# logs, not artifacts.
+name: Cores
+
+on:
+  pull_request:
+    paths: ["scripts/cores-queue.txt", ".github/workflows/cores.yml"]
+
+concurrency:
+  group: cores-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.98
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: run-bot
+      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - run: cargo build --release --locked --bin larder-world
+      - name: games
+        env:
+          WGPU_BACKEND: vulkan
+          SHARD: ${{ matrix.shard }}
+          LARDER_SECS: "1"
+          LARDER_CULL: "300:0.5"
+        run: |
+          grep -v '^#' scripts/cores-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 14 == s' > games.txt
+          while read -r arm run extra; do
+            tag="$arm-${run/:/-p}"
+            t0=$(date +%s)
+            # $extra unquoted on purpose: one game argument a word.
+            ./target/release/larder-world look=out/$tag run=$run mode=squads hand=still set=drain=0 set=wipe_ends=0 at=600 $extra > game.txt 2>&1 < /dev/null
+            code=$?
+            awk -v tag="$tag" '/^secs t=/ { split($2, a, "="); if (a[2] % 5 == 0) print "CORES " tag " " $0 } /cull t/ { print "CORES " tag " " $0 }' game.txt
+            echo "CORES $tag exit $code secs $(( $(date +%s) - t0 ))"
+            if [ $code -ne 0 ]; then tail -20 game.txt; fi
+          done < games.txt

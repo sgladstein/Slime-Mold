@@ -410,6 +410,10 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
     let mut squad_set: Option<Vec<usize>> = None;
     let mut boomed: Vec<usize> = Vec::new();
     let cull_env = std::env::var("LARDER_CULL").unwrap_or_default();
+    // `LARDER_SECS=1` (2026-12-07, the rebuild test, lab only): the slime,
+    // its landing and the crystals it holds once a game second, with no
+    // picture (`at=` films two a time).
+    let secs_line = std::env::var("LARDER_SECS").is_ok_and(|v| v == "1");
     let cull_auto = cull_env.starts_with("max:");
     let mut culls: Vec<(f32, f32)> = match cull_env.strip_prefix("max:") {
         Some(list) => list.split(',').filter_map(|f| f.parse::<f32>().ok()).map(|f| (0.0, f.clamp(0.0, 0.99))).collect(),
@@ -558,6 +562,9 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             let sec = g.world.ticks() / g.rules.tps as u64;
             if sec != last_sec {
                 last_sec = sec;
+                if secs_line {
+                    println!("secs t={sec} mould={} holds={} of={} landed={} killed={}", g.mould, g.ceiling.holds, g.world.crystals().len(), g.ceiling.start, g.killed);
+                }
                 match ai.as_mut() {
                     Some(h) => {
                         h.play(g);

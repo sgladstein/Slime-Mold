@@ -460,7 +460,7 @@ impl<W: World> Game<W> {
             if k > 0.0 {
                 c.spring = k * c.density * c.upkeep as f64;
                 let rich = c.full.iter().zip(cells.iter()).filter(|(_, &n)| n > 0).map(|(&f, &n)| f.max(0.0) / n as f64).fold(0.0, f64::max);
-                let eat = c.spring * rich / SPRING_DRINKERS;
+                let eat = c.spring * rich / (r.spring_drinkers as f64).clamp(0.01, 1.0);
                 self.world.set_spring(c.spring as f32, eat as f32);
             }
         }
