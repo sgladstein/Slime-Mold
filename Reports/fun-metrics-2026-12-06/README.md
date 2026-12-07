@@ -114,6 +114,34 @@ Soldier losses in replays are not reliable (his build's replay lost 8 where he l
 Planet 2 (2026-12-05T06-12-03Z) could not be replayed: #1202 changed rock shapes, so
 his inputs walk into new walls.
 
+### Births paid from food alone (12-07, not kept)
+
+Scott (12-07 02:03Z) asked whether a cleaner kills stick, with births limited by food
+instead of a cap, should be built now. Births already cost food in the engine (a parent
+needs `birth_at` 1 energy and pays `birth_cost` 0.2); the only extra limit is the pace
+cap (`ceiling_pace` 0.5% over the living, a second). So the test removes the cap and
+leaves food as the only limit, same replay and build as above.
+
+| Arm | Keys | Slime at 3:00 / landing | At 4:00 | Regrowth | Treadmill |
+|---|---|---|---|---|---|
+| His build's rules | `set=kills_stick=0` | 0.96 | 0.99 | 99% | 35% |
+| Kills stick (main) | | 0.49 | 0.36 | 53% | 6% |
+| Food only, carry 2 (today) | `set=kills_stick=0 set=ceiling_pace=0` | 1.48 | 1.78 | 130% | 70% |
+| Food only, carry 1.25 | `... spring_bank=1.25` | 1.23 | 1.50 | 124% | 61% |
+| Food only, carry 1 | `... spring_bank=1` | 0.96 | 1.01 (3:45) | 101% | 38% |
+| Food only, carry 1, faster sharing | `... spring_bank=1 energy_flow=0.3` | 2.05 | squad wiped at 97 s | | |
+
+Food alone regrows as fast as his build or faster. A held crystal's income
+(`food_spring` x its charge, split over the cells on it) does not depend on how many
+walkers the squad killed, so survivors get bigger shares and rebuild at a steady rate,
+and the carry (`spring_bank`) lets the fed body breed at once after a cut. Kills stick
+works because its limit shrinks as the living slime shrinks. *Re-test when:* the
+slime's income depends on its own body: for example food that must travel through
+tubes from a crystal to the front (cut a tube and what is past the cut starves), or a
+small drink per walker, so a crystal's income needs walkers on it. That is a new
+slime behaviour (his 12-04 ruling: from the simulation, fields read locally), not a
+tweak, and needs his pick before it is built.
+
 ## Ranked experiments (none built; 3 and 4 need his OK)
 
 1. **Read his next planets on kills stick** (already on). Planet 1 targets: regrowth
@@ -130,6 +158,9 @@ his inputs walk into new walls.
    first). Target: tail under 90 s.
 5. **Not now: a local cap on walkers biting one squad** (Doom's tokens). Death bursts
    were not higher in E5.
+6. **Parked, his pick: income from the slime's own body** (food that travels through
+   its tubes, so a cut starves what is past it). The only food-based way found to make
+   kills stick without a cap; see *Births paid from food alone*.
 - **Don't** go back to counted size: little on top of kills stick, and it reverses
   his 12-01 pick.
 
