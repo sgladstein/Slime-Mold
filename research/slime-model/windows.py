@@ -2,10 +2,10 @@
 import data, feat, statistics as st
 from rules import R as RULES
 U = feat.UP * 30
-def windows(rnds=(1, 2), w=10):
+def windows(names=None, w=10):
     out = []
-    for rnd in rnds:
-        for k, a in data.arms(rnd).items():
+    for rnd in (1,):
+        for k, a in data.arms(names or data.ROUND1 + data.ROUND2).items():
             T = a['T']; F = feat.feats(a, RULES[k]); n = 46744
             for t0 in range(1, 240 - w + 1, w):
                 t1 = t0 + w

@@ -10,15 +10,10 @@ FAM = {'stick': 'pace', 'stick_b1': 'pace', 'p8s': 'pace', 'p12s': 'pace',
        'tight03': 'tight', 'tight05': 'tight',
        'p4': 'pay', 'p6': 'pay', 'p8': 'pay', 'p12': 'pay', 'c8b1': 'pay', 'c10b1': 'pay', 'c12b1': 'pay',
        'k3': 'digest', 'k4': 'digest', 'k4K': 'digest', 'k6': 'digest', 'both': 'cycle'}
-def load_all(src='old'):
-    A = {}
-    if src == 'old':
-        for rnd in (1, 2):
-            for k, a in data.arms(rnd).items():
-                a['rule'] = RULES[k]; A[k] = a
-    else:
-        for k, a in data.arms(3).items():
-            a['rule'] = RULES[k]; A[k] = a
+def load_all(names=None):
+    A = data.arms(names or data.ROUND1 + data.ROUND2)
+    for k, a in A.items():
+        a['rule'] = RULES[k]
     return A
 def err(P, A, names, mode='A', ref=None):
     p = dict(zip(KEYS, P)); r = []

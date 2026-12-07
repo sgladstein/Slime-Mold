@@ -26,4 +26,17 @@ same replay.
 | dread20 | caps off, carry 1, `catch_dread=20` | 1.14 0.91 0.74 0.76 | 0.64 0.64 1.04 |
 | food075 | caps off, carry 2, `spring_auto=0.75` | 0.96 0.77 0.74 0.79 | 0.65 0.94 1.12 |
 
-Result: (to be scored when the runs finish)
+Result (scored 19:35Z, `score_blind.py`): regrowth by minute, actual
+
+| Arm | Actual 1-2 2-3 3-4 | Error |
+|---|---|---|
+| stick1pct | 0.57 1.17 1.40 | +0.44 +0.06 -0.12 |
+| c6b1 | 0.04 0.13 0.36 | -0.04 +0.10 -0.11 |
+| p16 | 0.73 1.27 1.72 | -0.06 -0.36 -0.79 |
+| tight05b1 | 0.22 0.59 0.92 | -0.05 +0.05 -0.04 |
+| dread20 | 0.30 0.97 1.48 | +0.34 -0.33 -0.44 |
+| food075 | 0.56 1.11 1.15 | +0.09 -0.17 -0.03 |
+
+Mean error 0.20 (the rule of thumb "caps off 100%, pace cap its pace" 0.43);
+11 of 18 within 0.15; pass or fail on the 60% line right on 14 of 18 (rule of
+thumb 10). Scored: **useful for ranking, not for a result near the line.**

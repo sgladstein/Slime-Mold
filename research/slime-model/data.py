@@ -1,10 +1,11 @@
-"""Per-second tables from the catchment replay prints (round1/round2 txt in the report's raw/)."""
-import collections, glob, os
-RAW = '/home/claude/Slime-Mold/Reports/economy-rebuild-2026-12-07/catchment/raw'
+"""Per-second tables from the replay prints (Reports/slime-model-2026-12-07/raw/*.out.gz)."""
+import collections, glob, gzip, os
+RAW = os.environ.get('SLIME_RAW', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'Reports', 'slime-model-2026-12-07', 'raw'))
 SPRING = 1.4086684e-5
 def load(path):
     T = collections.defaultdict(dict); crys = {}; params = {}
-    for line in open(path):
+    op = gzip.open if path.endswith('.gz') else open
+    for line in op(path, 'rt'):
         p = line.split()
         if not p: continue
         if p[0] == 'catch-params':
@@ -35,13 +36,14 @@ def load(path):
                 return {k: float(v) for k, v in (w.split('=') for w in seg.split() if '=' in w)}
             d['e_reach'] = parse(s[0].split('reach')[1]); d['e_off'] = parse(s[1].split('off')[1])
     return dict(T=dict(T), crys=crys, params=params)
-FULL = {1: '/home/claude/work/catch/rep', 2: '/home/claude/work/catch/rep2', 3: '/home/claude/work/model/rep3'}
-def arms(rnd, full=True):
+# The 20 catchment arms (round 1: carry 2 catchment and digest; round 2: carry 1, tight food,
+# dread) and the 6 blind arms, all re-run with the comp print: same runs walker for walker.
+ROUND1 = ['food', 'k3', 'k4', 'k4K', 'k6', 'p4', 'p6', 'p8', 'p12', 'p8s', 'p12s']
+ROUND2 = ['stick', 'stick_b1', 'food_b1', 'c8b1', 'c10b1', 'c12b1', 'both', 'dread100', 'tight03', 'tight05']
+BLIND = ['stick1pct', 'c6b1', 'p16', 'tight05b1', 'dread20', 'food075']
+def arms(names):
     out = {}
-    if full:
-        for f in sorted(glob.glob(f'{FULL[rnd]}/*.out')):
-            out[os.path.basename(f)[:-4]] = load(f)
-    else:
-        for f in sorted(glob.glob(f'{RAW}/round{rnd}-*.txt')):
-            out[os.path.basename(f)[7:-4]] = load(f)
+    for k in names:
+        f = os.path.join(RAW, k + '.out.gz')
+        if os.path.exists(f): out[k] = load(f)
     return out

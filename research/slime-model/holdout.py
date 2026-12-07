@@ -1,5 +1,5 @@
 import fit, numpy as np, sys, json
-A = fit.load_all(sys.argv[1] if len(sys.argv) > 1 else 'old')
+A = fit.load_all()
 fams = sorted(set(fit.FAM.values()))
 res = {}
 for fam in fams:
@@ -19,4 +19,4 @@ for fam in fams:
         row['N3'] = (round(T[180]['N'] / land, 2), round(out.get(180, 0) / land, 2)) if 180 in T else None
         res[k] = row
         print(f"{fam:6} {k:9}", row, flush=True)
-json.dump(res, open(f'holdout_{sys.argv[1] if len(sys.argv) > 1 else "old"}.json', 'w'))
+json.dump(res, open('holdout.json', 'w'))
