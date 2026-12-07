@@ -41,7 +41,10 @@ Mean error 0.20 (the rule of thumb "caps off 100%, pace cap its pace" 0.43);
 11 of 18 within 0.15; pass or fail on the 60% line right on 14 of 18 (rule of
 thumb 10). Scored: **useful for ranking, not for a result near the line.**
 
-## 2026-12-07 21:08Z: births that need food (less crystal food, kills stick kept)
+## 2026-12-07 20:57Z: births that need food (less crystal food, kills stick kept)
+
+(Commit ea210b5, 20:57:15Z, pushed before the runs began; the header first said
+21:08Z, a slip.)
 
 Scott 20:17Z: "is there a way to make it so that births need food and not
 room?"; 20:54Z "test it out." Arms: `spring_auto` (K, crystal food a second;
@@ -76,3 +79,39 @@ more than the tighter one alone):
 Also predicted: births follow food in fs05 and fs03 (births use under half the
 kills-stick allowance on the replay; under 10% of crystal food wasted at the
 carry cap, against a third to four fifths today).
+
+Result, replay (scored 21:03Z, `food_check.py` on the runs; kills stick
+re-ran walker for walker as before):
+
+| Arm | Actual size 1:00-4:00 | Actual regrowth by minute | 4 min (pred) | Births / allowance | Walkers ready to bud |
+|---|---|---|---|---|---|
+| stick | 1.11 0.69 0.49 0.36 | 0.28 0.44 0.50 | 53% (60%) | 86% | 48% |
+| fs075 | 1.10 0.75 0.56 0.39 | 0.36 0.50 0.45 | 55% (49%) | 82% | 35% |
+| fs05 | 1.03 0.66 0.42 0.35 | 0.24 0.40 0.61 | 45% (34%) | 67% | 13% |
+| fs03 | 0.95 0.60 0.28 0.17 | 0.00 0.09 0.36 | 16% (18%) | 30% | 1% |
+
+Regrowth by minute on the three new arms: mean error 0.10, 7 of 9 within
+0.15, pass or fail on the 60% line right on 8 of 9. Size: the model ran low
+by 0.1-0.2 in minutes 1-2 on every arm (its energy start, the known weak
+part). Predicted births follow food: right for fs03 (30% of the allowance,
+1% ready), half right for fs05 (67%, 13% ready: food binds most seconds, the
+pace cap still some). The waste estimate is not usable here: fs03, with no
+walker full, still shows 26-38%, so the energy budget's floor is about a
+third (the earlier "a third to four fifths wasted" read is too high by about
+that much).
+
+Result, left alone (scored 22:30Z, `food_alone.py`, 15 of 16 maps; the 16th,
+1796057741 planet 7, had not finished):
+
+| Arm | 5:00 median (pred) | 10:00 median (pred) | Back to 90% (pred) | Below landing at 10:00 (pred) |
+|---|---|---|---|---|
+| stick | 1.59x (1.72) | 1.59x (1.60) | 210 s, never on 4 (190 s, 4) | 1 (1) |
+| fs075 | 1.48x (1.60) | 1.34x (1.45) | 220 s, never on 6 (210 s, 5) | 5 (2) |
+| fs05 | 1.28x (1.35) | 0.98x (1.15) | 260 s, never on 5 (280 s, 8) | 8 (5) |
+| fs03 | 0.81x (0.85) | 0.67x (0.65) | 230 s, never on 5 (never on 14) | 11 (13) |
+
+Scored: growth medians within 0.17, every arm below today on 15 of 15 maps at
+both times as predicted. Wrong on the cull: a culled slime on scarce food came
+back (10 of 15 at K 0.3), because the same crystals then feed half the
+walkers; that is the memoryless argument, and I should have applied it.
+Verdict: not built; report `Reports/food-births-2026-12-07/README.md`.

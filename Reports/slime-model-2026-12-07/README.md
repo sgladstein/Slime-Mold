@@ -42,6 +42,9 @@ repeat the earlier ones walker for walker.
   cap: the walkers on a crystal are full and boxed in (energy budget per
   arm, income at 1.0 to 1.2 walkers a covered cell): kills stick 64-70%,
   carry 1 76-80%, food only 56-63%, catchment 42-55%, tight food 6-39%.
+  (Correction, 12-07 evening: with no walker full, K 0.3 with kills stick
+  still reads 26-38%, so this budget's floor is about a third and these
+  shares are high by about that; [food births](../food-births-2026-12-07/README.md).)
 - **Walkers don't stay put.** A walker within reach of a crystal leaves it
   within 4 to 5 s on average, on every arm, so the body mixes; a
   two-part model (fed and unfed) was dropped.

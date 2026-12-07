@@ -1,4 +1,4 @@
-"""Predict replay arms before they run (2026-12-07 ~21:05Z, Scott 20:54Z "test it out":
+"""Predict replay arms before they run (2026-12-07 20:57Z, Scott 20:54Z "test it out":
 births that need food = less crystal food (spring_auto) with kills stick kept on).
 Mode B as the blind test: kills and crystals held from the kills-stick run, kills
 scaled by (N / N_ref)^0.7; parameters P_all.npy (fit on the 20 catchment arms)."""

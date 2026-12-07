@@ -33,3 +33,9 @@ R.update({
  'dread20':   dict(pace=False, bank=1, k=0, scale=1.0, dread=20, cycle=0),
  'food075':   dict(pace=False, bank=2, k=0, scale=0.5, dread=0, cycle=0),
 })
+# births that need food (12-07 evening): kills stick on, less crystal food (spring_auto)
+R.update({
+ 'fs075': dict(pace=True, bank=2, k=0, scale=0.5, dread=0, cycle=0),
+ 'fs05':  dict(pace=True, bank=2, k=0, scale=1/3, dread=0, cycle=0),
+ 'fs03':  dict(pace=True, bank=2, k=0, scale=0.2, dread=0, cycle=0),
+})

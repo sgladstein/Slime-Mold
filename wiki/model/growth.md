@@ -10,6 +10,7 @@ sources:
   - Reports/economy-rebuild-2026-12-07/catchment.md
   - Reports/economy-rebuild-2026-12-07/cores-test.md
   - Reports/fed-mould-2026-11-13/README.md
+  - Reports/food-births-2026-12-07/README.md
   - Reports/food-flow-exploration-2026-11-30/README.md
   - Reports/food-tubes-2026-11-11.md
   - Reports/growth-2026-11-11.md
@@ -326,12 +327,18 @@ today's through 3:30 on the replay and halved slowly in the tail (1,761 to
 - An average model of births and food, measured on his replay and tested
   blind (12-07, [slime-model](../../Reports/slime-model-2026-12-07/README.md)):
   births need an empty cell beside a ready walker, so kills make room and a
-  slime with food to spare regrows what is killed one for one; a third to
-  four fifths of crystal food is lost at the carry cap. On six rules never
+  slime with food to spare regrows what is killed one for one; much of the
+  crystal food is lost at the carry cap (the first read, a third to four
+  fifths, is high by about a third: [food births](../../Reports/food-births-2026-12-07/README.md)). On six rules never
   run before it predicted regrowth a minute within 0.20 on average and pass
   or fail on the 60% line on 14 of 18 minutes: good for ranking ideas, not
   for a result near the line. Predictions are logged before their runs in
   `research/slime-model/predictions.md`.
+- Births that need food, with kills stick kept (12-07,
+  [food births](../../Reports/food-births-2026-12-07/README.md)): at a third
+  of today's crystal food food sets most births and his replay regrew 45%
+  (today 53%), but a slime left alone ended below its landing on 8 of 15
+  maps (today 1) and a culled one still regrew nearly as fast. Not built.
 - Food as the size limit: Scott picked the paired check of springs on
   every slime type (card, 12-01 02:54Z), run on his PC from the
   [census kit](../../Reports/food-flow-exploration-2026-11-30/census/README.md).
