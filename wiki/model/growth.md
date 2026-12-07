@@ -2,10 +2,11 @@
 title: Growth and starving on the big dish
 kind: mechanism
 status: open
-updated: 2026-12-06
+updated: 2026-12-07
 sources:
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/condense-2026-11-14/README.md
+  - Reports/economy-rebuild-2026-12-07/README.md
   - Reports/fed-mould-2026-11-13/README.md
   - Reports/food-flow-exploration-2026-11-30/README.md
   - Reports/food-tubes-2026-11-11.md
@@ -301,6 +302,12 @@ today's through 3:30 on the replay and halved slowly in the tail (1,761 to
 
 ## Open
 
+- A rebuild from the ground up (12-07, Scott's ask): three independent plans
+  and a blind review ([report](../../Reports/economy-rebuild-2026-12-07/README.md)).
+  All three delete the counted size caps and tie births to walkers drinking on
+  crystals; the review would build births only on crystals paid from a crystal
+  stock shared with pumps, after a two-day test of three birth cores on his
+  replay. Supply-line cuts meet the cutprobe and Cut card dead ends. Nothing built.
 - Food as the size limit: Scott picked the paired check of springs on
   every slime type (card, 12-01 02:54Z), run on his PC from the
   [census kit](../../Reports/food-flow-exploration-2026-11-30/census/README.md).
