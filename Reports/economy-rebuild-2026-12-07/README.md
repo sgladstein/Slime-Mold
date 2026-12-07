@@ -46,3 +46,15 @@ re-derive:
 
 Scott's choice of next step was asked on a card (12-07 03:3xZ): test the
 three cores first (recommended), build the hybrid now, or read and choose.
+He picked the test at 03:41Z and answered the five choices at 04:20Z.
+
+## The three-core test (12-07)
+
+[cores-test.md](cores-test.md). Only a cell cycle makes kills stick from
+the slime's own body. Births on crystals already happen at carry 1, and a
+crystal stock leaves regrowth where it was. A 35 s cycle matches kills stick
+on his 12-06 replay (49% regrowth against 53%), but every cycle length grew
+the slime more slowly alone (8 of 8 maps), and planet 2's Sprawler died out
+after a 50% cull on 2 to 4 of 4 maps. Kills stick stays. The lab keys are
+kept as [cores/lab.patch](cores/lab.patch). The Cut card count re-run: in
+squad play one cut strands a median 0% (idle 5.3%, largest part 5.5%).
