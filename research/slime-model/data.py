@@ -41,6 +41,7 @@ def load(path):
 ROUND1 = ['food', 'k3', 'k4', 'k4K', 'k6', 'p4', 'p6', 'p8', 'p12', 'p8s', 'p12s']
 ROUND2 = ['stick', 'stick_b1', 'food_b1', 'c8b1', 'c10b1', 'c12b1', 'both', 'dread100', 'tight03', 'tight05']
 BLIND = ['stick1pct', 'c6b1', 'p16', 'tight05b1', 'dread20', 'food075']
+FOOD = ['fs075', 'fs05', 'fs03']  # births that need food, kills stick on (12-07 evening)
 def arms(names):
     out = {}
     for k in names:

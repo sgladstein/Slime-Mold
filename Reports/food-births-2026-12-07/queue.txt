@@ -1,0 +1,67 @@
+# Births that need food (2026-12-07, lab branch only; Scott 20:54Z 'test it out'): `ARM RUN:PLANET [KEYS]`,
+# 10 game minutes, still squad, half culled at 5:00 (.github/workflows/cores.yml). Kills stick on in every arm;
+# crystal food spring_auto 1.5 (today), 0.75, 0.5, 0.3. Predictions: research/slime-model/predictions.md (21:08Z).
+stick 1796057740:1
+stick 1796057741:1
+stick 1796057740:2
+stick 1796057741:2
+stick 1796057742:2
+stick 1796057740:3
+stick 1796057741:3
+stick 1796057742:3
+stick 1796057740:4
+stick 1796057741:4
+stick 1796057740:5
+stick 1796057741:5
+stick 1796057740:6
+stick 1796057741:6
+stick 1796057740:7
+stick 1796057741:7
+fs075 1796057740:1 spring_auto=0.75
+fs075 1796057741:1 spring_auto=0.75
+fs075 1796057740:2 spring_auto=0.75
+fs075 1796057741:2 spring_auto=0.75
+fs075 1796057742:2 spring_auto=0.75
+fs075 1796057740:3 spring_auto=0.75
+fs075 1796057741:3 spring_auto=0.75
+fs075 1796057742:3 spring_auto=0.75
+fs075 1796057740:4 spring_auto=0.75
+fs075 1796057741:4 spring_auto=0.75
+fs075 1796057740:5 spring_auto=0.75
+fs075 1796057741:5 spring_auto=0.75
+fs075 1796057740:6 spring_auto=0.75
+fs075 1796057741:6 spring_auto=0.75
+fs075 1796057740:7 spring_auto=0.75
+fs075 1796057741:7 spring_auto=0.75
+fs05 1796057740:1 spring_auto=0.5
+fs05 1796057741:1 spring_auto=0.5
+fs05 1796057740:2 spring_auto=0.5
+fs05 1796057741:2 spring_auto=0.5
+fs05 1796057742:2 spring_auto=0.5
+fs05 1796057740:3 spring_auto=0.5
+fs05 1796057741:3 spring_auto=0.5
+fs05 1796057742:3 spring_auto=0.5
+fs05 1796057740:4 spring_auto=0.5
+fs05 1796057741:4 spring_auto=0.5
+fs05 1796057740:5 spring_auto=0.5
+fs05 1796057741:5 spring_auto=0.5
+fs05 1796057740:6 spring_auto=0.5
+fs05 1796057741:6 spring_auto=0.5
+fs05 1796057740:7 spring_auto=0.5
+fs05 1796057741:7 spring_auto=0.5
+fs03 1796057740:1 spring_auto=0.3
+fs03 1796057741:1 spring_auto=0.3
+fs03 1796057740:2 spring_auto=0.3
+fs03 1796057741:2 spring_auto=0.3
+fs03 1796057742:2 spring_auto=0.3
+fs03 1796057740:3 spring_auto=0.3
+fs03 1796057741:3 spring_auto=0.3
+fs03 1796057742:3 spring_auto=0.3
+fs03 1796057740:4 spring_auto=0.3
+fs03 1796057741:4 spring_auto=0.3
+fs03 1796057740:5 spring_auto=0.3
+fs03 1796057741:5 spring_auto=0.3
+fs03 1796057740:6 spring_auto=0.3
+fs03 1796057741:6 spring_auto=0.3
+fs03 1796057740:7 spring_auto=0.3
+fs03 1796057741:7 spring_auto=0.3
