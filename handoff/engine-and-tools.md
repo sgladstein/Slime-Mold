@@ -22,6 +22,15 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-07, difficulty rating on the end card** (Scott 19:05Z "add the rating
+  key", after `Reports/difficulty-score-2026-12-07`): keys 1-5 or a click on
+  the end card's row (`ui::Ending::rate`, `Hud::rate_row`, `HudEvent::Rate`)
+  write `rate t=T n=N` to the play log (input.rs; the last pick counts).
+  `research/difficulty/label_check.py` takes a rating over the sittings'
+  words as the label (1-2 easy, 3 right, 4-5 hard). On by default, no switch.
+  Next: once 20-30 planets are rated, fit the greedy bot score (`score.py`)
+  to the ratings. Film: `FILM_RATE=N` in `film_ends`. ui.rs is Look's file:
+  a small change, told through the PR title.
 - **12-06, Old rock row and five cards a page** (Scott 05:56Z): `old_rock`
   (window key `slab_rock`, `levelgen::Gen::slab`) builds rock with no crag
   (the 3-cell slab) and no rise of the land to it, and its key forces the

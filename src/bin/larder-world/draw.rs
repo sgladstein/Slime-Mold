@@ -228,7 +228,7 @@ pub(super) fn end_screen(end: End, g: &Game<GpuWorld>, t: f32, place: String) ->
         lines.push(format!("You took {:.0}% of the charge gone from the crystals", s * 100.0));
     }
     lines.push(format!("Score {:+.2} (a win is over 1, a loss under -1)", g.score().unwrap_or(0.0)));
-    Ending { place, title: title.into(), won, stars: None, says: String::new(), tiles: end_tiles(g, at), lines, curve: g.curve.clone(), economy: Some(Box::new(end_economy(g))), eco_tile: Some(ECO_TILE), shots: None }
+    Ending { place, title: title.into(), won, stars: None, says: String::new(), tiles: end_tiles(g, at), lines, curve: g.curve.clone(), economy: Some(Box::new(end_economy(g))), eco_tile: Some(ECO_TILE), shots: None, rate: true }
 }
 
 /// A mission's end: the cause in the title (stars when won), one sentence
@@ -256,7 +256,7 @@ pub(super) fn mission_screen(tr: &Tracker, g: &Game<GpuWorld>) -> Ending {
         .to_string()
     };
     let lines = if v.stars > 0 { vec![star_line(tr, g, v)] } else { Vec::new() };
-    Ending { place: tr.mission.name.clone(), title, won: Some(v.stars > 0), stars: Some(v.stars), says: lead(g, v), tiles: end_tiles(g, v.at), lines, curve: g.curve.clone(), economy: Some(Box::new(end_economy(g))), eco_tile: Some(ECO_TILE), shots: None }
+    Ending { place: tr.mission.name.clone(), title, won: Some(v.stars > 0), stars: Some(v.stars), says: lead(g, v), tiles: end_tiles(g, v.at), lines, curve: g.curve.clone(), economy: Some(Box::new(end_economy(g))), eco_tile: Some(ECO_TILE), shots: None, rate: true }
 }
 
 /// A fact's first letter in capitals, as the HUD's other labels (the

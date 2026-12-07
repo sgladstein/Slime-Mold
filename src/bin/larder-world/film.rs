@@ -248,6 +248,21 @@ fn film_ends() {
         view.picture().save(&path).unwrap();
         let m = app.model(None, None);
         println!("{path}: {:?}", m.end.as_ref().map(|e| (&e.title, &e.tiles, &e.lines)));
+        // `FILM_RATE=N` (2026-12-07): the difficulty rating picked with
+        // its key, `DIR/end-<case>-rated.png`.
+        if let Some(n) = env("FILM_RATE") {
+            let key = [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3, KeyCode::Digit4, KeyCode::Digit5][n.parse::<usize>().unwrap().clamp(1, 5) - 1];
+            let (_, ev) = app.hud.key(key, true, false, &mut app.camera);
+            println!("rate key {n}: {ev:?}");
+            app.prepare();
+            let (view, cp) = (app.view.as_ref().unwrap(), app.canvas_pass.as_mut().unwrap());
+            let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("film") });
+            view.record(&mut enc, &app.camera, None);
+            cp.record(&mut enc, &view.out, view.stride);
+            queue.submit([enc.finish()]);
+            let path = format!("{dir}/end-{case}-rated.png");
+            view.picture().save(&path).unwrap();
+        }
         // The Economy tab (2026-11-30), as a click on its tab opens it;
         // `FILM_HOVER=X,Y` (pixels) reads a chart there.
         app.hud.show_end_tab(1);

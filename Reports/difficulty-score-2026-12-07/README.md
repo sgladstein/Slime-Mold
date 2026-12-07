@@ -167,3 +167,11 @@ agrees.
   `bot_games.sh` (build and play), `bot_read.py` and `score.py` (the bot side).
 - `data/`: `label-check.txt`, `rounds.csv`, `bot-score.txt`, `bot-score-600s.txt`, `bot-games.csv`.
 - `raw/`: the job lists and each game's per-10 s lines (`raw/games/`, `raw/games600/`).
+
+## Built after: the rating key (2026-12-07 19:05Z)
+
+Scott: "add the rating key". The end card asks "How hard was it?" over five boxes, 1 too
+easy to 5 too hard; a number key or a click picks one and writes `rate t=T n=N` to the play
+log (the last pick counts). `label_check.py` takes a rating over the sittings' words as
+the label. Still: [end-card-rating.png](end-card-rating.png) (planet 1 at 0:20 ended by the
+film, 4 picked).
