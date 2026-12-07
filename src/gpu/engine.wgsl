@@ -1482,7 +1482,7 @@ fn explores(k: u32) -> bool {
         let u = unit(keyed(P.s_size, 0u, k | 0x80000000u));
         n *= 1.0 + P.espread * (2.0 * u - 1.0);
     }
-    return f32(age[k]) < n;
+    return f32(age[k] & 0xFFFFu) < n;
 }
 
 // v^e as the CPU's `powf` gives it at v = 0 (0, or 1 when e is 0); WGSL's
@@ -2721,7 +2721,7 @@ fn walk(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (n > 0u) { sick[k] = n - 1u; }
     }
     // Ages count up after the deposit, before any jump, in the CPU's u16.
-    if (explore() > 0u) { age[k] = min(age[k] + 1u, 65535u); }
+    if (explore() > 0u) { age[k] = (age[k] & 0xFFFF0000u) | min((age[k] & 0xFFFFu) + 1u, 65535u); }
 }
 
 // **The Sprawler's threads, lanes** (2026-11-24, the Lab's prototype built
@@ -3050,7 +3050,7 @@ fn rebuild_bars(k: u32) -> bool {
         }
         if (!near) { return true; }
     }
-    if (P.bud_cycle > 0u && explore() == 0u && (age[k] >> 16u) > 0u) { return true; }
+    if (P.bud_cycle > 0u && (age[k] >> 16u) > 0u) { return true; }
     if (P.quorum > 0u) {
         var n = 0u;
         for (var dy = -2; dy <= 2; dy++) {
@@ -3082,8 +3082,9 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
     // The rebuild test's cell cycle (arm C): the engine steps left before
     // this walker may divide again, in `age`'s top 16 bits, counting down
     // (0 ripe, so the landing body divides as today; `born` sets both to
-    // the cycle). Unused with explorers, whose age is the whole word.
-    if (P.bud_cycle > 0u && explore() == 0u) {
+    // the cycle). The explorers' age keeps the low 16 bits (12-07: the
+    // first cut skipped explorer slimes, so the Sprawler ran without it).
+    if (P.bud_cycle > 0u) {
         let a = age[k];
         if ((a >> 16u) > 0u) { age[k] = a - 0x10000u; }
     }
@@ -3170,7 +3171,7 @@ fn born(@builtin(global_invocation_id) gid: vec3<u32>) {
     walkers[b] = vec4<f32>(at, unit(keyed(P.s_birth, t, k | 0x80000000u)) * TAU, 0.0);
     if (explore() > 0u) { age[b] = 0u; }
     // Both restart the cell cycle (arm C).
-    if (P.bud_cycle > 0u && explore() == 0u) {
+    if (P.bud_cycle > 0u) {
         let ripe = min(P.bud_cycle, 65535u) << 16u;
         age[k] = ripe | (age[k] & 0xFFFFu);
         age[b] = ripe | (age[b] & 0xFFFFu);
@@ -3349,7 +3350,7 @@ fn jump(@builtin(global_invocation_id) gid: vec3<u32>) {
         }
         walkers[k] = vec4<f32>(j.xyz, 0.0);
         // A walker that jumps starts its life again (the CPU's respawn).
-        if (explore() > 0u) { age[k] = 0u; }
+        if (explore() > 0u) { age[k] = age[k] & 0xFFFF0000u; }
         return;
     }
     // A cell claimed by a step this tick now holds its winner, so it is
@@ -3370,7 +3371,7 @@ fn land(@builtin(global_invocation_id) gid: vec3<u32>) {
     atomicSub(&occ[cell(wk.x, wk.y)], 1u);
     atomicAdd(&occ[to], 1u);
     walkers[k] = vec4<f32>(jump_of(k, S.t).xyz, 0.0);
-    if (explore() > 0u) { age[k] = 0u; }
+    if (explore() > 0u) { age[k] = age[k] & 0xFFFF0000u; }
 }
 
 // The cell's walkers that share a capped deposit: every species and class
@@ -5073,7 +5074,7 @@ fn tally(k: u32) {
         let n = sick[k];
         if (n > 0u) { sick[k] = n - 1u; }
     }
-    if (explore() > 0u) { age[k] = min(age[k] + 1u, 65535u); }
+    if (explore() > 0u) { age[k] = (age[k] & 0xFFFF0000u) | min((age[k] & 0xFFFFu) + 1u, 65535u); }
 }
 
 // What a walker that became an ordinary one after the move (it woke or
@@ -5770,7 +5771,7 @@ fn spawn_one(k: u32) {
     }
     energy[k] = P.birth_at * 0.5;
     walkers[k] = vec4<f32>(x, y, unit(keyed(P.s_birth ^ 0x5EED0003u, t, k)) * TAU, 0.0);
-    if (explore() > 0u) { age[k] = 0u; }
+    if (explore() > 0u) { age[k] = age[k] & 0xFFFF0000u; }
     if (P.sick_steps > 0u) { sick[k] = 0u; }
     atomicStore(&news[gas_base() + GAS_SLOTS + k], 0u);
     atomicStore(&news[mind_at() + k], 0u);
