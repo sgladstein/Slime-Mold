@@ -7,6 +7,7 @@ sources:
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/condense-2026-11-14/README.md
   - Reports/economy-rebuild-2026-12-07/README.md
+  - Reports/economy-rebuild-2026-12-07/catchment.md
   - Reports/economy-rebuild-2026-12-07/cores-test.md
   - Reports/fed-mould-2026-11-13/README.md
   - Reports/food-flow-exploration-2026-11-30/README.md
@@ -314,7 +315,13 @@ today's through 3:30 on the replay and halved slowly in the tail (1,761 to
   regrowth at 99%. A cell cycle is the one rule that makes kills stick from
   the body (35 s matches kills stick on his replay), but every slime then
   grows more slowly alone and planet 2's Sprawler dies out after a cull. Kills
-  stick stays; nothing built.
+  stick stays; nothing built. Crystal income itself (12-07,
+  [catchment](../../Reports/economy-rebuild-2026-12-07/catchment.md)): today's
+  crystals pay 4-17x the upkeep of the slime on them, and births are limited
+  by room to bud, not food. A crystal that pays by the walkers within 2
+  radii of it, carry 1, a flow cut by dread and a tight food budget each
+  brake a young slime as hard as a hurt one, so none beats kills stick; a
+  kill-aware birth gate from the body (the alarm field) is untried.
 - Food as the size limit: Scott picked the paired check of springs on
   every slime type (card, 12-01 02:54Z), run on his PC from the
   [census kit](../../Reports/food-flow-exploration-2026-11-30/census/README.md).
