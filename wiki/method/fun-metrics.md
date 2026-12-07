@@ -2,7 +2,7 @@
 title: Fight metrics (is a planet fun, from the play log)
 kind: method
 status: open
-updated: 2026-12-06
+updated: 2026-12-07
 sources:
   - Reports/fun-metrics-2026-12-06/README.md
   - Reports/kills-stick-2026-12-06/README.md
@@ -42,6 +42,7 @@ asking him.
 ## Owner's word
 
 - 2026-12-06 21:44Z: "we have clearly made some changes that have made the game less fun which I did not predict. Could we research, analyze a framework or something to understand what sort of dynamics make a fun challenge vs boring/frustrating. Then use that to develop metrics and adjust/analyze our slime dynamics."
+- 2026-12-07 02:03Z (on a cleaner kills stick): "I do worry if we don't do it now, this will just get lost and never be done. If it's a better idea, why not do it now".
 - 2026-12-04 19:02Z: "I am not asking for any hardcoded behaviors" (slime behaviour from the simulation only; every lever in the report keeps to it).
 
 ## Tried and rejected
@@ -49,6 +50,11 @@ asking him.
 - Keeping the slime off soldiers to give breathers: the flee from gunfire and the
   Wary tier made the squad's fire a free win (11-12, [`dead-ends.md`](../../Reports/dead-ends.md));
   the report's dread-quiet experiment is aimed at their re-test condition.
+- Births limited by food alone in place of kills stick (12-07, his ask): on his 12-06
+  planet 1 replay the slime at 3:00 was 1.48 of its landing with today's carry against
+  0.49 with kills stick, since a held crystal feeds the same however many walkers die
+  ([report](../../Reports/fun-metrics-2026-12-06/README.md), *Births paid from food
+  alone*). Parked for his pick: income from the slime's own body (food through its tubes).
 
 ## Open
 

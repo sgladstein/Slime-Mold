@@ -5,3 +5,7 @@ p1_counted       m60=1.07 m120=0.78 m180=0.73 m240=0.75 kills=1.66 regrow=0.85 d
 p1_stickcounted  m60=1.04 m120=0.65 m180=0.42 m240=0.32 kills=1.22 regrow=0.44 deaths=3.00 tread=0.00 upto=240
 p1_slow          m60=1.20 m120=0.96 m180=0.93 m240=0.93 kills=1.60 regrow=0.96 deaths=0 tread=0.30 upto=240
 p1_nodread       m60=1.19 m120=0.94 m180=0.97 m240=1.05 kills=1.80 regrow=1.03 deaths=4.00 tread=0.52 upto=240
+f_bank2          m60=1.40 m120=1.27 m180=1.48 m240=1.78 kills=2.62 regrow=1.30 deaths=6.00 tread=0.70 upto=240
+f_bank125        m60=1.31 m120=1.17 m180=1.23 m240=1.50 kills=2.13 regrow=1.24 deaths=3.00 tread=0.61 upto=240
+f_bank1          m60=1.21 m120=0.94 m180=0.96 m240=1.01 kills=1.84 regrow=1.01 deaths=9.00 tread=0.38 upto=225
+f_bank1_flow     m60=2.14 m120=2.05 m180=2.05 m240=2.05 kills=1.15 regrow=1.91 deaths=8.00 tread=0.43 upto=97
