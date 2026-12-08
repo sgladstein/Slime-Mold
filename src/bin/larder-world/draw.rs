@@ -2407,7 +2407,23 @@ impl App {
         }
         let units = self.units();
         self.controls.prune(&units);
-        self.controls.marks(&units, &self.camera, r, &mut self.marks);
+        // No selection outline round a squad told to heal (owner 12-08
+        // 20:42Z: "the white formation circle always shows up when
+        // healing. Stop that."): packed round its crystal (`Game::huddle`),
+        // the outline of the whole squad ran as one big white circle round
+        // the huddle and over the heartbeat's light. It is still selected
+        // (its card, its orders); the outline is back once it stops
+        // healing.
+        let shown: Vec<_> = units
+            .into_iter()
+            .map(|mut u| {
+                if g.soldiers.get(u.id).is_some_and(|s| g.squads.get(s.squad as usize).is_some_and(|q| q.heal)) {
+                    u.alive = false;
+                }
+                u
+            })
+            .collect();
+        self.controls.marks(&shown, &self.camera, r, &mut self.marks);
         // Over the selection rings too, so a ring's line never runs
         // through the number (polish review 11-23, finding 5).
         for (at, off, text, scale, colour) in plates {
