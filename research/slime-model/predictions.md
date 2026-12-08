@@ -152,3 +152,19 @@ living (`set=kills_stick=0`). stick = today.
 
 The claim under test: a body that is being shot does not regrow, and a young
 one nobody shoots grows at least as fast as today.
+
+Result, replay (scored 21:12Z; `food_check.py`, alarm print):
+
+| Arm | Actual size 1:00-4:00 | Actual regrowth by minute | 4 min (pred) | Over the gate 2:00-4:00 (pred) |
+|---|---|---|---|---|
+| al60 | 1.32 0.68 0.81 1.40 | 0.20 1.23 17.4 | 126% (25%) | 53% (over 90%) |
+| al120 | 1.31 0.70 0.46 1.19 | 0.19 0.56 9.96 | 112% (20%) | 87% (over 90%) |
+| al60p | 1.14 0.64 0.44 0.58 | 0.11 0.60 4.88 | 66% (22%) | 45% (over 90%) |
+
+All three wrong, and all fail. Two causes, both missed: the alarm leaks (on
+cells it fell from about 24 to 3 in 15 s after a burst of kills, as walkers
+move off cells and an empty cell's alarm fades in under 2 s; a burst that
+kills everything near the hit leaves the alarm out of the survivors' reach),
+and with no pace cap any release refills the body at once (minute 3-4,
+few kills, al60 grew from 0.81 to 1.40x landing). A gate delays regrowth; it
+does not brake it.
