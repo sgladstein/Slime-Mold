@@ -94,7 +94,7 @@ pub const SPRING_FED: f32 = 0.3;
 
 /// Bytes in `Params` (348 words; 344 until the budding allowance's row,
 /// 12-08; 340 until the downhill row, 12-04).
-pub const PARAMS_BYTES: usize = 1392;
+pub const PARAMS_BYTES: usize = 1424;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -811,6 +811,16 @@ pub struct Settings {
     /// owner's card, 11-17 19:21Z: no CPU twin).
     pub allowance: f32,
     pub allowance_life: f32,
+    /// **Muster** (2026-12-08, lab only): `muster=TAU` (0 off) its time
+    /// constant in seconds; `muster_spread` the share of the way to its 3 x
+    /// 3 mean a step; `muster_q` the share over which a walker marches,
+    /// `muster_haste` its pace (0: the field only), `muster_low` the
+    /// energy it needs to keep marching.
+    pub muster: f32,
+    pub muster_spread: f32,
+    pub muster_q: f32,
+    pub muster_haste: f32,
+    pub muster_low: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1242,6 +1252,11 @@ impl Settings {
             dread_salt: 0.0,
             allowance: 0.0,
             allowance_life: 5.0,
+            muster: 0.0,
+            muster_spread: 0.1,
+            muster_q: 0.7,
+            muster_haste: 0.0,
+            muster_low: 0.3,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1636,6 +1651,11 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         // The budding allowance (2026-12-08; `Settings::allowance`).
         "allowance" => s.allowance = f()?.max(0.0),
         "allowance_life" => s.allowance_life = f()?.max(0.01),
+        "muster" => s.muster = f()?.max(0.0),
+        "muster_spread" => s.muster_spread = f()?.clamp(0.0, 1.0),
+        "muster_q" => s.muster_q = f()?.max(0.0),
+        "muster_haste" => s.muster_haste = f()?.max(0.0),
+        "muster_low" => s.muster_low = f()?.max(0.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
         "solid_walls" => s.solid_walls = int()? != 0,
@@ -2508,11 +2528,11 @@ impl Engine {
         // `bdep`'s third and fourth halves spores' and sleepers' deposits.
         // `gdep`'s fourth (12-08) counts the births that spend the budding
         // allowance a step (`Settings::allowance`).
-        let gdep = zeros("gdep", 4 * cells as usize * 4);
+        let gdep = zeros("gdep", 5 * cells as usize * 4);
         // The third block (11-14) is the gas cloud, the fourth (11-28, the
         // scent thread's experiment) the prey trail (`Settings::prey_life`),
         // the fifth the prey news, the sixth (12-08) the budding allowance.
-        let germ = [zeros("germ0", 6 * cells as usize * 4), zeros("germ1", 6 * cells as usize * 4)];
+        let germ = [zeros("germ0", 7 * cells as usize * 4), zeros("germ1", 7 * cells as usize * 4)];
         let edep = zeros("edep", 2 * blocks * cells as usize * 4);
         let bdep = zeros("bdep", 4 * blocks * cells as usize * 4);
         let species = [zeros("species0", nsp as usize * cells as usize * 4), zeros("species1", nsp as usize * cells as usize * 4)];
@@ -3219,6 +3239,15 @@ impl Engine {
         let bud = if self.ceiling_on { s.allowance / engine_tps } else { 0.0 };
         let bud_keep = (-1.0 / (s.allowance_life.max(0.01) * engine_tps)).exp();
         b.extend(f32_bytes(&[bud, bud_keep, 0.0, 0.0]));
+        // Muster (lab): a mark's lay a fine step, so the field reads as the
+        // share of marked cells round it, and its keep.
+        let (mlay, mkeep) = if self.ceiling_on && s.muster > 0.0 {
+            let keep = (-1.0 / (s.muster * engine_tps)).exp();
+            (1.0 - keep, keep)
+        } else {
+            (0.0, 0.0)
+        };
+        b.extend(f32_bytes(&[mlay, mkeep, s.muster_spread, s.muster_q, s.muster_haste, s.muster_low, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
@@ -4343,6 +4372,12 @@ impl Engine {
     pub fn allowance_of(&self) -> Vec<f32> {
         let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
         g[5 * self.cells as usize..6 * self.cells as usize].to_vec()
+    }
+
+    /// Muster (lab; the germ fields' seventh block).
+    pub fn muster_of(&self) -> Vec<f32> {
+        let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
+        g[6 * self.cells as usize..7 * self.cells as usize].to_vec()
     }
 
     pub fn alarm_of(&self) -> Vec<f32> {

@@ -252,3 +252,25 @@ alone the whole body earns and nothing caps the total. Verdict rule
 (22:07Z): pm5x4 passes. Built as the default (`Rules::bud_allowance` 0.02,
 life 5 s). The ported build (atomic spend) re-ran his replay at 61% (lab
 56%), sizes 1.05 0.62 0.41 0.46, and two left-alone maps as the lab did.
+
+## 2026-12-08 23:34Z: attacks stage 1-2 pilot, waves from muster
+
+Scott 22:02Z "If it doesn't work move onto attaks"; the plan is the attacks
+doc (https://claude.ai/artifact/4tGq1Uojskb2bvR5oN3FTt). Lab keys: `muster=TAU`
+(the field: cells holding a fed walker, or a marching one, as a share of the
+cells round them; spread 0.1 a step, keep for TAU s), `muster_q` (the share
+over which a walker marches), `muster_haste` (its pace, as the raids' 2),
+`muster_low` (0.3, the energy it needs to keep marching). Seen before these
+were written: one smoke run, planet 1 seed 1796057740, still squad, field
+only: walkers on cells over 0.7 from about 45 s (738), 2,800 by 2:00, 5,400
+by 3:20; most 0.97 by 2:10.
+
+Pilot, planet 1 seed 1796057740, greedy hand, 300 s: control (today's raids,
+field only) against muster 30 s, q 0.9, haste 2, raids off
+(`set=raid_every=0`). A wave = a run of seconds with 300 or more walkers
+marching.
+
+| Arm | First raid or wave | Waves or raids by 5:00 | Most marching | Soldiers lost by 5:00 |
+|---|---|---|---|---|
+| control | 3:20 (the clock's draw, as the smoke run) | 2 | - | 1 |
+| muster q 0.9 | 1:20 | 4 | 2,000 | 3 |

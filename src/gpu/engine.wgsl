@@ -321,6 +321,16 @@ struct Params {
     // a parent buds only where it is over 0 (`breed`), and each birth
     // takes 1 from its cell (`born`, counted in `gdep`'s fourth block).
     bud_rate: f32, bud_keep: f32, bud_pad0: f32, bud_pad1: f32,
+    // **Muster** (2026-12-08, lab only; the thread "Find what makes slime
+    // fights fun", the attacks doc): a cell holding a walker that is fed
+    // but cannot bud (or a marching one) lays `muster_lay` a step into the
+    // germ fields' seventh block, which moves `muster_spread` of the way to
+    // its 3 x 3 mean and keeps `muster_keep` a step, so it reads as the
+    // share of cells round it holding such a walker. With `muster_haste`
+    // over 0 a walker where it is over `muster_q` with energy over
+    // `muster_low` marches for the nearest unit at that pace.
+    muster_lay: f32, muster_keep: f32, muster_spread: f32, muster_q: f32,
+    muster_haste: f32, muster_low: f32, muster_pad0: f32, muster_pad1: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -1542,6 +1552,25 @@ fn panic_to(k: u32, here: u32) -> vec3<f32> {
     if (roaming(k)) {
         let c = piles[(dense_word(k) >> ROAM_SHIFT) & 63u].centre;
         return vec3<f32>(f32(c & 0xFFFFu) + 0.5, f32(c >> 16u) + 0.5, 1.0);
+    }
+    // Muster (lab): a marching walker runs for the nearest unit, down the
+    // units' walking distance.
+    if (marching(k, here)) {
+        let cx = i32(here % P.w);
+        let cy = i32(here / P.w);
+        var best = -1;
+        var bx = 0;
+        var by = 0;
+        for (var u = 0u; u < P.nunits; u++) {
+            let dx = i32(SQ.units[u].x) - cx;
+            let dy = i32(SQ.units[u].y) - cy;
+            let d2 = dx * dx + dy * dy;
+            if (best < 0 || d2 < best) { best = d2; bx = i32(SQ.units[u].x); by = i32(SQ.units[u].y); }
+        }
+        if (best >= 0) {
+            goal_unit = true;
+            return vec3<f32>(f32(bx) + 0.5, f32(by) + 0.5, P.muster_haste);
+        }
     }
     // A raider runs for the raid's target and does not panic.
     let raid = raid_to(k, here);
@@ -3447,6 +3476,7 @@ var<workgroup> trail_v: array<f32, 1296>;
 var<workgroup> trail_g: array<f32, 324>;
 var<workgroup> trail_a: array<f32, 324>;
 var<workgroup> trail_b: array<f32, 324>;
+var<workgroup> trail_m: array<f32, 324>;
 @compute @workgroup_size(256)
 fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
     let c = P.w * P.h;
@@ -3459,6 +3489,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     let germs = P.sick_steps > 0u;
     let al = alarms();
     let buds = P.bud_rate > 0.0;
+    let mus = P.muster_lay > 0.0;
     let capped = P.cap > 0u;
     // The tile's values, off the dish and off the agar left unset: only a
     // cell inside the rim sums, and only its neighbours on the agar.
@@ -3480,6 +3511,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                 if (germs) { trail_g[k] = germ_in[j] + P.sick_dep * f32(atomicLoad(&gdep[j])); }
                 if (al) { trail_a[k] = germ_in[c + j] + P.relay * f32(atomicLoad(&gdep[c + j])); }
                 if (buds) { trail_b[k] = germ_in[5u * c + j] - f32(atomicLoad(&gdep[3u * c + j])); }
+                if (mus) { trail_m[k] = germ_in[6u * c + j]; }
             }
         }
         trail_on[k] = on;
@@ -3605,6 +3637,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         // A shot or the wipe leaves the allowance as it is (it spends and
         // fades again once the cell is back).
         if (buds) { germ_out[5u * c + i] = germ_in[5u * c + i] - f32(atomicLoad(&gdep[3u * c + i])); }
+        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i]; }
         for (var s = 0u; s < nsp(); s++) { sp_out[s * c + i] = 0.0; }
         if ((P.scorched & 1u) != 0u) {
             let left = crater_at(i);
@@ -3613,7 +3646,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         crust_step(i, 0.0);
         return;
     }
-    var gsum = 0.0; var asum = 0.0; var bsum = 0.0; var n = 0.0;
+    var gsum = 0.0; var asum = 0.0; var bsum = 0.0; var msum = 0.0; var n = 0.0;
     if (nsp() == 0u) {
         var sum = 0.0;
         for (var dy = 0u; dy < 3u; dy++) {
@@ -3624,6 +3657,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                     if (germs) { gsum += trail_g[k]; }
                     if (al) { asum += trail_a[k]; }
                     if (buds) { bsum += trail_b[k]; }
+                    if (mus) { msum += trail_m[k]; }
                     n += 1.0;
                 }
             }
@@ -3646,6 +3680,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                     if (germs) { gsum += trail_g[k]; }
                     if (al) { asum += trail_a[k]; }
                     if (buds) { bsum += trail_b[k]; }
+                    if (mus) { msum += trail_m[k]; }
                     n += 1.0;
                 }
             }
@@ -3675,6 +3710,14 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         var nb = bsum / n;
         if (nb > 0.0) { nb *= P.bud_keep; }
         germ_out[5u * c + i] = nb + f32(atomicLoad(&occ[i])) * P.bud_rate;
+    }
+    // Muster (lab): part of the way to the 3 x 3 mean, faded, then the
+    // cell's mark.
+    if (mus) {
+        let own = trail_m[(y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u];
+        var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
+        if (atomicLoad(&gdep[4u * c + i]) > 0u) { nm += P.muster_lay; }
+        germ_out[6u * c + i] = nm;
     }
     if (al) {
         let na = asum / n * P.alarm_keep;
@@ -3751,6 +3794,7 @@ fn scent(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     if (cycles()) { atomicStore(&gdep[P.w * P.h + i], 0u); atomicStore(&gdep[2u * P.w * P.h + i], 0u); }
     // The births that spent the budding allowance, taken off in `trail`.
     if (P.bud_rate > 0.0) { atomicStore(&gdep[3u * P.w * P.h + i], 0u); }
+    if (P.muster_lay > 0.0) { atomicStore(&gdep[4u * P.w * P.h + i], 0u); }
     // Cleared whenever the walk pass counts (`grazes`), not only with
     // `graze_w`: with growth on and grazing's weight 0 the counts piled up
     // tick on tick, so every walker that had ever stood on a cell ate its
@@ -5581,6 +5625,19 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
     // The slime's parents ready to bud under its birth ceiling (word 15,
     // 11-29; `breed`'s share of them).
     if (sp == 0u && !garden() && world(CEIL) && state(k) == L_WALKER && !is_set(k) && energy[k] >= P.birth_at) { atomicAdd(&wstat[15], 1u); }
+    // Muster (lab): a fed walker (it did not bud, or it would be under the
+    // line) or a marching one marks its cell.
+    if (P.muster_lay > 0.0 && sp == 0u && state(k) == L_WALKER) {
+        let wk = walkers[k];
+        let c = cell(wk.x, wk.y);
+        if (c != NONE && (energy[k] >= P.birth_at || marching(k, c))) { atomicAdd(&gdep[4u * P.w * P.h + c], 1u); }
+    }
+}
+
+// Muster (lab): marching where the muster is over `muster_q` with energy
+// over `muster_low`.
+fn marching(k: u32, here: u32) -> bool {
+    return P.muster_haste > 0.0 && germ_in[6u * P.w * P.h + here] > P.muster_q && energy[k] > P.muster_low;
 }
 
 @compute @workgroup_size(256)

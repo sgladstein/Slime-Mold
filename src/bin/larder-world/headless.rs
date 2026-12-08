@@ -558,6 +558,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             let sec = g.world.ticks() / g.rules.tps as u64;
             if sec != last_sec {
                 last_sec = sec;
+                if std::env::var("LARDER_SECS").is_ok_and(|v| v == "1") {
+                    let (born, ready) = g.world.slime_life().map_or((0, 0), |l| (l.born, l.ready));
+                    println!("secs t={sec} mould={} holds={} of={} landed={} killed={} born={born} ready={ready}", g.mould, g.ceiling.holds, g.world.crystals().len(), g.ceiling.start, g.killed);
+                }
+                super::muster_line(g, g.rules.tps as u64);
                 match ai.as_mut() {
                     Some(h) => {
                         h.play(g);

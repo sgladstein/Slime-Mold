@@ -4096,6 +4096,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     s += &format!(" {i}:{:.0}:{:.0}", c.1, taken.get(i).copied().unwrap_or(0.0));
                 }
                 println!("{s}");
+                muster_line(g, tps);
                 // `LARDER_STUCK=N` (2026-11-23): every living walker, each
                 // 10 s once the slime is down to N or fewer, then the walls.
                 let sec = g.world.ticks() / tps;
@@ -4295,5 +4296,41 @@ impl StarHint {
         };
         let gap = d.r + g.rules.star.reach * g.world.scale();
         self.show = Some((text.into(), d.at, gap, a));
+    }
+}
+
+/// Lab (12-08 muster, not for merge): the walkers on cells whose muster is
+/// over 0.5, 0.6 and 0.7, its most, and the slime's ready walkers and births.
+pub(crate) fn muster_line(g: &slime_mould::mould::larder_world::Game<slime_mould::gpu::larder_world::GpuWorld>, tps: u64) {
+    if g.world.s.muster > 0.0 {
+        let e = &g.world.e;
+        let (w, h) = (e.dish.w, e.dish.h);
+        let mu = e.muster_of();
+        let wk = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.walkers));
+        let en = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.energy));
+        let (mut n, mut o) = (0u32, [0u32; 4]);
+        for q in 0..e.n as usize {
+            if en[q] < 0.0 {
+                continue;
+            }
+            let (ix, iy) = (wk[4 * q].floor() as i64, wk[4 * q + 1].floor() as i64);
+            if ix < 0 || iy < 0 || ix >= w as i64 || iy >= h as i64 {
+                continue;
+            }
+            let v = mu[iy as usize * w + ix as usize];
+            n += 1;
+            for (j, th) in [0.5f32, 0.6, 0.7].iter().enumerate() {
+                if v > *th {
+                    o[j] += 1;
+                }
+            }
+            if g.world.s.muster_haste > 0.0 && v > g.world.s.muster_q && en[q] > g.world.s.muster_low {
+                o[3] += 1;
+            }
+        }
+        let most = mu.iter().cloned().fold(0.0f32, f32::max);
+        let cells7 = mu.iter().filter(|&&v| v > 0.7).count();
+        let l = g.world.slime_life().unwrap_or_default();
+        println!("muster t={} n={n} o5={} o6={} o7={} cells7={cells7} march={} most={most:.2} ready={} born={} killed={}", g.world.ticks() / tps, o[0], o[1], o[2], o[3], l.ready, l.born, g.killed);
     }
 }
