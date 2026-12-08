@@ -490,7 +490,12 @@ impl<W: World> Game<W> {
         // With food springs food sets the size: the ceiling only logs, and
         // births are held by the pace and the slots alone.
         let roof = if c.spring > 0.0 { if slots > 0 { slots as u32 } else { u32::MAX } } else { c.now };
-        c.cap = if r.ceiling_pace > 0.0 { roof.min((living as f64 * (1.0 + r.ceiling_pace as f64) + 1.0).ceil() as u32) } else { roof };
+        // **The budding allowance** (`Rules::bud_allowance`, 12-08): with
+        // food setting the size, births are paid by the walkers alive where
+        // they stand (the engine's own field), in place of the pace and
+        // kills stick, which counted the whole slime at once.
+        let budding = c.spring > 0.0 && r.bud_allowance > 0.0;
+        c.cap = if r.ceiling_pace > 0.0 && !budding { roof.min((living as f64 * (1.0 + r.ceiling_pace as f64) + 1.0).ceil() as u32) } else { roof };
         // An endless wave past its spawning breeds no more until it is
         // beaten (`Game::endless_fighting`, the owner's 12-01 18:14Z
         // ruling: a break only once all the slime is dead): its nests' own
@@ -502,7 +507,8 @@ impl<W: World> Game<W> {
         // **Kills stick** (`Rules::kills_stick`, 12-06): the room the cap
         // gives now is all the second's births, so a walker killed in it
         // frees none.
-        self.world.set_birth_allowance((r.kills_stick > 0.0).then(|| c.cap.max(1).saturating_sub(living as u32)));
+        self.world.set_birth_allowance((r.kills_stick > 0.0 && !budding).then(|| c.cap.max(1).saturating_sub(living as u32)));
+        self.world.set_allowance(if budding { r.bud_allowance } else { 0.0 }, r.bud_allowance_life);
         // The scent and the specks read which crystals it holds (engine.wgsl
         // `pile_dim`, `roam_pick`): one it does not hold smells full and
         // draws specks (`World::set_held`, 12-01).

@@ -1681,6 +1681,13 @@ impl World for GpuWorld {
         self.s.born_cap = n.map_or(0, |n| self.life_mark[0].wrapping_add(n).max(1));
     }
 
+    /// Written to the GPU with the next step's params
+    /// (`Settings::allowance`, `allowance_life`, 12-08).
+    fn set_allowance(&mut self, rate: f32, life: f32) {
+        self.s.allowance = rate.max(0.0);
+        self.s.allowance_life = life.max(0.01);
+    }
+
     fn spring_auto(&self) -> f32 {
         self.s.spring_auto
     }
@@ -2306,6 +2313,9 @@ mod tests {
         }
         fn set_birth_allowance(&mut self, n: Option<u32>) {
             self.g.set_birth_allowance(n)
+        }
+        fn set_allowance(&mut self, rate: f32, life: f32) {
+            self.g.set_allowance(rate, life)
         }
         fn set_held(&mut self, held: &[bool]) {
             self.g.set_held(held)
@@ -3420,7 +3430,9 @@ mod tests {
         let Some((device, queue)) = test_gpu() else { return };
         let (seed, scale, walkers) = (5, 1, 4_000);
         let play = |stick: f32| {
-            let rules = Rules { ceiling: 1.0, kills_stick: stick, ..Rules::default() };
+            // The pace and kills stick, not the budding allowance that
+            // replaced them while food sets the size (12-08).
+            let rules = Rules { ceiling: 1.0, kills_stick: stick, bud_allowance: 0.0, ..Rules::default() };
             let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), rules, seed);
             while g.time() < 3.0 {
                 g.step();
@@ -3445,6 +3457,51 @@ mod tests {
         assert!(born_off as f32 >= 0.5 * died_off as f32, "off, the room each death made is filled: {born_off} born for {died_off} culled");
         assert!(born_off >= 4 * born.max(1), "kills stick bears far fewer: {born} against {born_off}");
         assert!((to as f32) < from as f32 - 0.7 * died as f32, "the cull stuck: {from} to {to}, {died} culled");
+    }
+
+    /// **The budding allowance** (`Rules::bud_allowance`,
+    /// `Settings::allowance`, 2026-12-08, the thread "Find what makes slime
+    /// fights fun"). Two race worlds alike with food setting the size, a
+    /// twentieth of the slime culled at random each second for three
+    /// seconds: with the allowance (and no pace, no kills stick) a walker
+    /// buds only from what the walkers round it earned, so the cull
+    /// sticks; with neither, every death makes room a fed parent fills.
+    /// The field is there and spent: some cells over 0, and none over what
+    /// five seconds of a full cell's walkers earn.
+    #[test]
+    fn a_kill_takes_its_share_of_births() {
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 4_000);
+        let play = |allow: f32| {
+            let rules = Rules { ceiling: 1.0, kills_stick: 0.0, ceiling_pace: 0.0, bud_allowance: allow, ..Rules::default() };
+            let mut g = Game::new(GpuWorld::new(&device, &queue, race_settings(seed, scale, walkers), scale), rules, seed);
+            while g.time() < 3.0 {
+                g.step();
+            }
+            let life = |g: &Game<GpuWorld>| g.world.slime_life().expect("the GPU world counts births");
+            let (b0, d0, m0) = (life(&g).born, life(&g).starved, g.mould);
+            let ticks = g.rules.tps as f32 * g.world.fine_steps() as f32;
+            g.world.s.cull = 1.0 - 0.95f32.powf(1.0 / ticks);
+            let t = g.time();
+            while g.time() < t + 3.0 {
+                g.step();
+            }
+            g.world.s.cull = 0.0;
+            let field = g.world.e.allowance_of();
+            (life(&g).born - b0, life(&g).starved - d0, m0, g.mould, field)
+        };
+        let (born, died, from, to, field) = play(Rules::default().bud_allowance);
+        let (born_off, died_off, from_off, to_off, off_field) = play(0.0);
+        let over = field.iter().filter(|&&v| v > 0.0).count();
+        let most = field.iter().cloned().fold(0.0f32, f32::max);
+        eprintln!("3 s culling a twentieth a second: allowance {born} born, {died} culled, {from} to {to}, {over} cells over 0, most {most:.2}; off {born_off} born, {died_off} culled, {from_off} to {to_off}");
+        assert!(died >= 300 && died_off >= 300, "the cull took a twentieth a second: {died}, {died_off}");
+        assert!(off_field.iter().all(|&v| v == 0.0), "off, the engine keeps no allowance");
+        assert!(over > 0, "the walkers earn an allowance");
+        assert!(most < 50.0, "the allowance fades: {most}");
+        assert!(born_off as f32 >= 0.5 * died_off as f32, "off, the room each death made is filled: {born_off} born for {died_off} culled");
+        assert!(born_off >= 2 * born.max(1), "the allowance bears far fewer: {born} against {born_off}");
+        assert!((to as f32) < from as f32 - 0.5 * died as f32, "the cull stuck: {from} to {to}, {died} culled");
     }
 
     /// **A lure draws the calm slime down its field** (`Settings::

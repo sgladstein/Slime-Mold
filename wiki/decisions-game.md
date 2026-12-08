@@ -2,9 +2,10 @@
 title: The owner's decided choices about the games
 kind: method
 status: current
-updated: 2026-12-07
+updated: 2026-12-08
 sources:
   - CLAUDE.md
+  - Reports/budding-allowance-2026-12-08/README.md
   - Reports/bug-check-2026-11-15/README.md
   - Reports/build-flow-2026-11-14/README.md
   - Reports/card-text-2026-11-15.md
@@ -62,6 +63,7 @@ live only in [NOW.md](../NOW.md), *What waits on the owner* (since
 
 | When | Decision | Owner's words | Pages |
 |---|---|---|---|
+| 2026-12-07 20:17 to 2026-12-08 22:02, thread "Find what makes slime fights fun" (words, then a card on what next) | **Births that need the slime's own walkers, not just room: test a birth gate from the body, then finish it or move on to attacks.** Built: the budding allowance (each walker earns 2% of a birth a second where it stands, fading in 5 s; a birth spends 1 where it buds) on by default in place of the pace cap and kills stick, which stay a choice in Experiments ("Slime size rule: kills stick"). The alarm gate tried first failed. | "So is there a way to make it so that birthday need food and not room?"; "test it out."; "finish this. If it doesn't work move onto attaks" | [budding allowance](../Reports/budding-allowance-2026-12-08/README.md), [food births](../Reports/food-births-2026-12-07/README.md) |
 | 2026-12-07 03:41-04:20, thread "Find what makes slime fights fun" (card, then words) | **Test the three birth cores first; then his answers to the rebuild review's five choices.** Breed only on crystals (already true at carry 1, the test found); a pumped crystal gives the slime nothing; cut-off slime keeps withering (cuts are rare); waves and lunges both, as dials by slime type or fight stage; about two weeks of Enemy work stage by stage. The test kept kills stick: a cell cycle makes kills stick from the body but kills off planet 2's Sprawler after a cull. | Card pick: "Test the three cores first"; "1) agreed. 2) my instinct, says none but also does it even matter? ... 3) don't care. Cutting isn't a common thing ... 4) both. Different slimes can behave different ... 5) yes, for now" | [review](../Reports/economy-rebuild-2026-12-07/review.md), [test](../Reports/economy-rebuild-2026-12-07/cores-test.md) |
 | 2026-12-06 05:56, thread "Engine and tools" | **An Experiments row for the old rock, and five experiment cards a page.** Built: `old_rock` (window key `slab_rock`, `levelgen::Gen::slab`): rock as before the 12-04 height work, flat slabs in the 12-04 outlines, no cliffs, rock in water, the land not climbing to it, on the next planet. Both Experiments pages hold at least five cards, the page at most a step (0.8) smaller to fit them. His ask for an old slime row has none: the first-touch times were the same on 11-24, 12-01 and today, and a pace choice went to him. His ask bends the off-switch cap: `MOST_OFF` 15 | "wE need an experiment to go back to the old slime and another to the old rock. also you can fit 5 experiment cards per page" | [Height](world/height.md) |
 | 2026-12-05 15:47, thread "Add cliffs and real rock formations" | **The day's rock and cliff changes are Experiments rows, today's game the default and the 12-04 game a choice.** Built: `rock_shape` (ranges, bands), `cliffs` (few, many, none), `rock_water` (kept out, allowed) and `shoot_down` (on, off), window keys the window builds the planet with (`levelgen::Gen`, `Map::solid_faces`), each taking effect on the next planet; with all four at the 12-04 choice a planet is main's before PR #1202 cell for cell. His ask bends the off-switch cap: `MOST_OFF` 14 | "Add all these changes you made today as experiments With controls to tests different combinations" | [Height](world/height.md) |

@@ -92,8 +92,9 @@ pub const SPRING_FLOW: f32 = 0.12;
 /// planet 2 runs, 11-30; the Lab's census played 0.3 on every Sprawler).
 pub const SPRING_FED: f32 = 0.3;
 
-/// Bytes in `Params` (344 words; 340 until the downhill row, 12-04).
-pub const PARAMS_BYTES: usize = 1376;
+/// Bytes in `Params` (348 words; 344 until the budding allowance's row,
+/// 12-08; 340 until the downhill row, 12-04).
+pub const PARAMS_BYTES: usize = 1392;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -796,6 +797,20 @@ pub struct Settings {
     /// only (the owner's card, 11-17 19:21Z: no CPU twin).
     pub dread: f32,
     pub dread_salt: f32,
+    /// **The budding allowance** (`allowance=R`, `allowance_life=L`,
+    /// 2026-12-08, the thread "Find what makes slime fights fun"; the
+    /// shader's `bud_rate`): each walker earns R births a second into its
+    /// cell's allowance (the germ fields' sixth block), which spreads as
+    /// the trail does and fades in L seconds (1/e) while over 0; a parent
+    /// buds only where it is over 0, and each birth spends 1 there. So the
+    /// slime's births follow the walkers alive where they are: a kill takes
+    /// its walker's share with it and frees no birth anywhere else. Off on
+    /// the engine (0, as here) and on in the game: the larder world's
+    /// ceiling sets it each second from `Rules::bud_allowance` and
+    /// `bud_allowance_life` (`World::set_allowance`). GPU only (the
+    /// owner's card, 11-17 19:21Z: no CPU twin).
+    pub allowance: f32,
+    pub allowance_life: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1225,6 +1240,8 @@ impl Settings {
             downhill_pace: DOWNHILL_PACE,
             dread: 0.0,
             dread_salt: 0.0,
+            allowance: 0.0,
+            allowance_life: 5.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1616,6 +1633,9 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "downhill_pace" => s.downhill_pace = f()?.max(0.0),
         "dread" => s.dread = f()?.max(0.0),
         "dread_salt" => s.dread_salt = f()?.max(0.0),
+        // The budding allowance (2026-12-08; `Settings::allowance`).
+        "allowance" => s.allowance = f()?.max(0.0),
+        "allowance_life" => s.allowance_life = f()?.max(0.01),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
         "solid_walls" => s.solid_walls = int()? != 0,
@@ -2486,10 +2506,13 @@ impl Engine {
         // switch it on): the germ fields' second block is the alarm,
         // `gdep`'s second and third the relays and the dormant a cell, and
         // `bdep`'s third and fourth halves spores' and sleepers' deposits.
-        let gdep = zeros("gdep", 3 * cells as usize * 4);
+        // `gdep`'s fourth (12-08) counts the births that spend the budding
+        // allowance a step (`Settings::allowance`).
+        let gdep = zeros("gdep", 4 * cells as usize * 4);
         // The third block (11-14) is the gas cloud, the fourth (11-28, the
-        // scent thread's experiment) the prey trail (`Settings::prey_life`).
-        let germ = [zeros("germ0", 5 * cells as usize * 4), zeros("germ1", 5 * cells as usize * 4)];
+        // scent thread's experiment) the prey trail (`Settings::prey_life`),
+        // the fifth the prey news, the sixth (12-08) the budding allowance.
+        let germ = [zeros("germ0", 6 * cells as usize * 4), zeros("germ1", 6 * cells as usize * 4)];
         let edep = zeros("edep", 2 * blocks * cells as usize * 4);
         let bdep = zeros("bdep", 4 * blocks * cells as usize * 4);
         let species = [zeros("species0", nsp as usize * cells as usize * 4), zeros("species1", nsp as usize * cells as usize * 4)];
@@ -3190,6 +3213,12 @@ impl Engine {
         let engine_tps = PREY_TPS * self.plant_sub.max(1) as f32;
         let dread_keep = if s.dread > 0.0 { (-1.0 / (s.dread * engine_tps)).exp() } else { 0.0 };
         b.extend(f32_bytes(&[dread_keep, if dread_keep > 0.0 { s.dread_salt } else { 0.0 }]));
+        // The budding allowance (`allowance`, 12-08): a walker's share a
+        // fine step and the field's keep, with the ceiling only (the larder
+        // world's slime).
+        let bud = if self.ceiling_on { s.allowance / engine_tps } else { 0.0 };
+        let bud_keep = (-1.0 / (s.allowance_life.max(0.01) * engine_tps)).exp();
+        b.extend(f32_bytes(&[bud, bud_keep, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
@@ -4307,6 +4336,13 @@ impl Engine {
     /// The food scent now (the CPU's `scent`), read back.
     pub fn scent_of(&self) -> Vec<f32> {
         floats(&read_back(&self.device, &self.queue, &self.scent[(self.done % 2) as usize]))
+    }
+
+    /// The budding allowance a cell (`Settings::allowance`; the germ
+    /// fields' sixth block), as the last step left it.
+    pub fn allowance_of(&self) -> Vec<f32> {
+        let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
+        g[5 * self.cells as usize..6 * self.cells as usize].to_vec()
     }
 
     pub fn alarm_of(&self) -> Vec<f32> {

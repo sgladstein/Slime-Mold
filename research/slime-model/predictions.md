@@ -115,3 +115,140 @@ both times as predicted. Wrong on the cull: a culled slime on scarce food came
 back (10 of 15 at K 0.3), because the same crystals then feed half the
 walkers; that is the memoryless argument, and I should have applied it.
 Verdict: not built; report `Reports/food-births-2026-12-07/README.md`.
+
+## 2026-12-08 20:57Z: alarm-gated budding
+
+Scott's card (12-08 20:41Z "next steps?"; the alarm test started while the
+card waits). Lab keys (engine.wgsl `trail`, `rebuild_bars`, `life`): with
+the alarm field on (`alarm_keep=0.98`), a hit lays 50 alarm (today's
+`SHOT_ALARM`), the cull lays `cull_alarm=50`; on cells with walkers the
+alarm keeps the most of its 3 x 3 round (capped at 50) and falls tenfold in
+`alarm_hold` seconds, so it runs through the connected body; no walker buds
+where it is over `bud_alarm=5`, so a connected body does not bud for
+`alarm_hold` seconds after the last kill. Not the model (it has no space):
+reasoning from the smoke run (whole body over the gate from about 1:40 of
+his replay on) and the batches of 12-07.
+
+Arms: al60 = gate 60 s, kills stick and pace cap off (no counter at all);
+al120 = gate 120 s, same; al60p = gate 60 s with the old pace cap on the
+living (`set=kills_stick=0`). stick = today.
+
+**Replay** (his 12-06 planet 1):
+
+| Arm | Size / landing 1:00 2:00 3:00 4:00 | Regrowth by minute 1-2 2-3 3-4 | 4 min | Walkers over the gate, 2:00-4:00 |
+|---|---|---|---|---|
+| al60 | 1.20 0.70 0.35 0.20 | 0.50 0.15 0.15 | 25% | over 90% |
+| al120 | 1.20 0.68 0.32 0.18 | 0.45 0.10 0.10 | 20% | over 90% |
+| al60p | 1.11 0.60 0.32 0.18 | 0.35 0.15 0.15 | 22% | over 90% |
+
+**Left alone** (16 maps an arm, half culled at 5:00, the cull laying alarm):
+
+| Arm | 5:00 median | 10:00 median | Back to 90% after the cull | Below landing at 10:00 |
+|---|---|---|---|---|
+| stick | 1.60x | 1.60x | 210 s | 1 |
+| al60 | 2.30x | 2.20x | 120 s | 1 |
+| al120 | 2.30x | 2.00x | 180 s | 1 |
+| al60p | 1.60x | 1.45x | 270 s | 2 |
+
+The claim under test: a body that is being shot does not regrow, and a young
+one nobody shoots grows at least as fast as today.
+
+Result, replay (scored 21:12Z; `food_check.py`, alarm print):
+
+| Arm | Actual size 1:00-4:00 | Actual regrowth by minute | 4 min (pred) | Over the gate 2:00-4:00 (pred) |
+|---|---|---|---|---|
+| al60 | 1.32 0.68 0.81 1.40 | 0.20 1.23 17.4 | 126% (25%) | 53% (over 90%) |
+| al120 | 1.31 0.70 0.46 1.19 | 0.19 0.56 9.96 | 112% (20%) | 87% (over 90%) |
+| al60p | 1.14 0.64 0.44 0.58 | 0.11 0.60 4.88 | 66% (22%) | 45% (over 90%) |
+
+All three wrong, and all fail. Two causes, both missed: the alarm leaks (on
+cells it fell from about 24 to 3 in 15 s after a burst of kills, as walkers
+move off cells and an empty cell's alarm fades in under 2 s; a burst that
+kills everything near the hit leaves the alarm out of the survivors' reach),
+and with no pace cap any release refills the body at once (minute 3-4,
+few kills, al60 grew from 0.81 to 1.40x landing). A gate delays regrowth; it
+does not brake it.
+
+## 2026-12-08 21:09Z: the budding allowance (round two)
+
+Lab keys (engine.wgsl `trail`, `rebuild_bars`, `born`; the germ fields'
+sixth block): every walker earns `permit` births a second into its cell's
+allowance, which spreads as the trail does and fades in `permit_life`
+seconds while over 0; a parent buds only where the allowance is over 0 and
+the birth spends 1 there. Kills stick and the pace cap off: no counter. It
+is kills stick's 0.5% a second made local: a kill takes its walker's share
+away and frees no birth. Reasoning, not the model: the allowance reaches
+room only from about 10 cells (5 s) or 20 cells (20 s) round it, so births
+use less of it than kills stick's 86%, and a 20 s life banks about 0.1 of a
+birth a walker that kills can spend.
+
+Arms: pm5 = 0.5% a second, life 5 s; pm20 = 0.5%, life 20 s; pm5x2 = 1%,
+life 5 s.
+
+| Arm | Replay 4 min regrowth | Size / landing at 3:00 | Births / 0.5% allowance | Alone 5:00 median | Back to 90% after cull | Below landing at 10:00 |
+|---|---|---|---|---|---|---|
+| pm5 | 37% | 0.42 | 60% | 1.40x | 250 s | 2 |
+| pm20 | 50% | 0.48 | 80% | 1.55x | 220 s | 1 |
+| pm5x2 | 75% | 0.60 | 140% | 2.00x | 150 s | 1 |
+
+(A 30 s debug run of pm5 was looked at after these predictions and before
+the scored runs: births did not spend the allowance, a bug, fixed: life,
+breed and born run before `trail` in a tick and must use `germ_in`. The
+same bug voided the cull's alarm in the al* left-alone batch.)
+
+Result, replay (scored 21:27Z):
+
+| Arm | Actual size 1:00-4:00 | Regrowth by minute | 4 min (pred) | Size at 3:00 (pred) | Births / 0.5% allowance (pred) |
+|---|---|---|---|---|---|
+| pm5 | 0.95 0.62 0.24 0.08 | -0.01 0.12 0.19 | 11% (37%) | 0.24 (0.42) | 24% (60%) |
+| pm20 | 0.95 0.62 0.21 0.06 | 0.01 0.20 0.16 | 15% (50%) | 0.21 (0.48) | 29% (80%) |
+| pm5x2 | 0.98 0.61 0.33 0.25 | 0.07 0.37 0.66 | 35% (75%) | 0.33 (0.60) | 56% (140%) |
+
+Order right, size wrong: the allowance is far more local than I reckoned
+(in the first 30 s of pm5 births spent 14% of it); interior walkers' shares
+fade before they reach room. All three pass the replay lines; the question
+is growth alone.
+
+## 2026-12-08 21:28Z: the allowance, round 2b (left alone, and two more rates)
+
+Arms: pm5x2 (1%, life 5 s), pm5x4 (2%, life 5 s), pm20x2 (1%, life 20 s);
+stick = today. Reasoning from the replay above (births a fifth to a half of
+what the rate would give).
+
+| Arm | Replay 4 min regrowth | Size at 3:00 | Alone 5:00 median | 10:00 median | Back to 90% after cull | Below landing at 10:00 |
+|---|---|---|---|---|---|---|
+| stick | 53% (run) | 0.49 (run) | 1.59x | 1.59x | 210 s, never on 4 | 1 |
+| pm5x2 | 35% (run) | 0.33 (run) | 1.20x | 1.05x | 300 s, never on 8 | 6 |
+| pm5x4 | 60% | 0.45 | 1.50x | 1.40x | 250 s, never on 5 | 3 |
+| pm20x2 | 40% | 0.35 | 1.30x | 1.15x | 280 s, never on 7 | 5 |
+
+Result, round 2b replay (scored 21:35Z): pm5x4 sizes 1.05 0.62 0.36 0.38,
+regrowth by minute 0.15 0.46 1.06, 4 min 56% (pred 60%), size at 3:00 0.36
+(pred 0.45), births 99% of the 0.5% allowance; pm20x2 0.97 0.61 0.32 0.24,
+0.07 0.41 0.65, 37% (pred 40%), 0.32 (pred 0.35), 62%. Close this time,
+with the replay of round two to reason from.
+
+Verdict rule, written 22:07Z before the left-alone batch is read (Scott
+22:02Z: "finish this. If it doesn't work move onto attaks"): the allowance
+works if one rate passes his replay (regrowth 60% or less, size at 3:00 0.6
+or less) and, left alone, is not below kills stick at 10:00 on more maps than
+above it (sign test not significant against it), with no more maps below
+landing at 10:00 than kills stick plus one.
+
+Result, round 2b left alone (scored 23:14Z; 15 of 16 maps, planet 7 seed
+1796057740 still running; `food_alone.py`):
+
+| Arm | 5:00 median (pred) | 10:00 median (pred) | Back to 90% (pred) | Below landing at 10:00 (pred) |
+|---|---|---|---|---|
+| stick | 1.85x (1.59x) | 1.64x (1.59x) | 210 s, never on 4 (210 s, 4) | 1 (1) |
+| pm5x2 | 1.68x (1.20x) | 1.47x (1.05x) | 240 s, never on 4 (300 s, 8) | 4 (6) |
+| pm5x4 | 1.92x (1.50x) | 2.15x (1.40x) | 155 s, never on 2 (250 s, 5) | 1 (3) |
+| pm20x2 | 1.75x (1.30x) | 1.39x (1.15x) | 205 s, never on 5 (280 s, 7) | 2 (5) |
+
+Wrong in direction for every allowance arm: predicted to grow slower than
+kills stick alone, pm5x4 grew faster (above it at 10:00 on 13 of 15, p
+0.007). From the replay I took births as a fixed fraction of the rate; left
+alone the whole body earns and nothing caps the total. Verdict rule
+(22:07Z): pm5x4 passes. Built as the default (`Rules::bud_allowance` 0.02,
+life 5 s). The ported build (atomic spend) re-ran his replay at 61% (lab
+56%), sizes 1.05 0.62 0.41 0.46, and two left-alone maps as the lab did.

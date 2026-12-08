@@ -918,6 +918,33 @@ pub struct Rules {
     /// keeps a single cut but not a squad that kills every second.
     #[serde(default = "kills_stick_default")]
     pub kills_stick: f32,
+    /// **The budding allowance** (2026-12-08, the thread "Find what makes
+    /// slime fights fun"; 0 off): with food setting the size (the springs
+    /// on), each walker earns this many births a second where it stands,
+    /// which spread a little and fade in `bud_allowance_life` seconds
+    /// unless spent, and a parent buds only where some is left
+    /// (`World::set_allowance`, the engine's `Settings::allowance`). It
+    /// replaces the ceiling's pace (`ceiling_pace`) and kills stick there:
+    /// both are left as they are for the counted ceiling and the endless
+    /// mode, and `set=bud_allowance=0` brings them back.
+    ///
+    /// Why: kills stick held his 12-06 planet 1 kills (regrowth 53% in the
+    /// replay of his game) but as one count for the whole slime, half a
+    /// percent of it a second, so a slime left alone grew no faster than
+    /// that. Births paid by the walkers alive where they stand hold kills
+    /// as well (56% at 0.02 in the same replay) and let a whole body bud
+    /// faster when left alone: 2.04x its landing at 10:00 against 1.61x,
+    /// ahead on 12 of 14 maps (`Reports/budding-allowance-2026-12-08/`).
+    /// The owner, 12-07 20:17Z: "is there a way to make it so that births
+    /// need food and not room?", and 12-08 22:02Z "finish this".
+    /// Turned down: births limited by food alone (any carry or spring K:
+    /// a hurt slime regrows as fast as a young one grows), and an alarm
+    /// relayed through the body that stops budding (it only delayed the
+    /// refill, 112-126% regrowth).
+    #[serde(default = "bud_allowance_default")]
+    pub bud_allowance: f32,
+    #[serde(default = "bud_allowance_life_default")]
+    pub bud_allowance_life: f32,
     /// The run planet this is, 1 the landing world (`Run::rules`); 0
     /// outside a run (free play, the gun range, the censuses).
     #[serde(default)]
@@ -1126,6 +1153,18 @@ fn dread_full_default() -> f32 {
 
 fn kills_stick_default() -> f32 {
     1.0
+}
+
+/// `Rules::bud_allowance`'s default: 2% of a birth a walker a second.
+pub const BUD_ALLOWANCE: f32 = 0.02;
+
+fn bud_allowance_default() -> f32 {
+    BUD_ALLOWANCE
+}
+
+/// `Rules::bud_allowance_life`'s default: the allowance fades in 5 s.
+fn bud_allowance_life_default() -> f32 {
+    5.0
 }
 
 /// `Rules::trunk`'s default: a dish cell of room round a trunk.
@@ -1758,6 +1797,8 @@ impl Rules {
             "dread_onset" => &mut self.dread_onset,
             "dread_full" => &mut self.dread_full,
             "kills_stick" => &mut self.kills_stick,
+            "bud_allowance" => &mut self.bud_allowance,
+            "bud_allowance_life" => &mut self.bud_allowance_life,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -1922,6 +1963,8 @@ impl Default for Rules {
             dread_onset: dread_onset_default(),
             dread_full: dread_full_default(),
             kills_stick: kills_stick_default(),
+            bud_allowance: bud_allowance_default(),
+            bud_allowance_life: bud_allowance_life_default(),
             planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,

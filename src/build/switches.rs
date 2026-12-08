@@ -239,12 +239,17 @@ pub const SWITCHES: &[Switch] = &[
     Switch {
         key: "counted_ceiling",
         label: "Slime size rule",
-        choices: &[Choice { name: "food", keys: &[] }, Choice { name: "counted", keys: &[("spring_auto", "0")] }, Choice { name: "food from planet 3", keys: &[("set:spring_from", "3")] }],
+        choices: &[
+            Choice { name: "food", keys: &[] },
+            Choice { name: "counted", keys: &[("spring_auto", "0")] },
+            Choice { name: "food from planet 3", keys: &[("set:spring_from", "3")] },
+            Choice { name: "kills stick", keys: &[("set:bud_allowance", "0")] },
+        ],
         default: "food",
         lane: Lane::Enemy,
         since: "2026-12-01",
-        sees: "Counted: the slime's size is capped by a count of the crystals it holds, as before 12-01, instead of by the food its crystals give, so it no longer regrows what you kill from a bank of food. Food from planet 3: planets 1 and 2 play the counted cap and food sets the size from planet 3 on",
-        why_off: "The owner's card of 12-01 19:49Z (\"On by default, old limit a switch\"): food sets the size by default, and the counted limit stays to compare in play. Food from planet 3 on his ask of 12-04 (\"slime size rules go to experiment tab\"), after a playtest where planet 1 felt much harder",
+        sees: "Counted: the slime's size is capped by a count of the crystals it holds, as before 12-01, instead of by the food its crystals give, so it no longer regrows what you kill from a bank of food. Food from planet 3: planets 1 and 2 play the counted cap and food sets the size from planet 3 on. Kills stick: births held to half a percent of the whole slime a second (12-06 to 12-08) instead of paid by the walkers alive where they stand, so a slime left alone grows slower",
+        why_off: "The owner's card of 12-01 19:49Z (\"On by default, old limit a switch\"): food sets the size by default, and the counted limit stays to compare in play. Food from planet 3 on his ask of 12-04 (\"slime size rules go to experiment tab\"), after a playtest where planet 1 felt much harder. Kills stick is the birth rule his 12-06 to 12-08 games played, kept to compare with the budding allowance that replaced it (12-08, \"finish this\")",
     },
     Switch {
         key: "smell",
