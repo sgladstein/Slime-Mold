@@ -221,3 +221,9 @@ what the rate would give).
 | pm5x2 | 35% (run) | 0.33 (run) | 1.20x | 1.05x | 300 s, never on 8 | 6 |
 | pm5x4 | 60% | 0.45 | 1.50x | 1.40x | 250 s, never on 5 | 3 |
 | pm20x2 | 40% | 0.35 | 1.30x | 1.15x | 280 s, never on 7 | 5 |
+
+Result, round 2b replay (scored 21:35Z): pm5x4 sizes 1.05 0.62 0.36 0.38,
+regrowth by minute 0.15 0.46 1.06, 4 min 56% (pred 60%), size at 3:00 0.36
+(pred 0.45), births 99% of the 0.5% allowance; pm20x2 0.97 0.61 0.32 0.24,
+0.07 0.41 0.65, 37% (pred 40%), 0.32 (pred 0.35), 62%. Close this time,
+with the replay of round two to reason from.
