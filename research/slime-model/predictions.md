@@ -227,3 +227,10 @@ regrowth by minute 0.15 0.46 1.06, 4 min 56% (pred 60%), size at 3:00 0.36
 (pred 0.45), births 99% of the 0.5% allowance; pm20x2 0.97 0.61 0.32 0.24,
 0.07 0.41 0.65, 37% (pred 40%), 0.32 (pred 0.35), 62%. Close this time,
 with the replay of round two to reason from.
+
+Verdict rule, written 22:07Z before the left-alone batch is read (Scott
+22:02Z: "finish this. If it doesn't work move onto attaks"): the allowance
+works if one rate passes his replay (regrowth 60% or less, size at 3:00 0.6
+or less) and, left alone, is not below kills stick at 10:00 on more maps than
+above it (sign test not significant against it), with no more maps below
+landing at 10:00 than kills stick plus one.
