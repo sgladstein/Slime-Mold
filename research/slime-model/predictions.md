@@ -292,3 +292,19 @@ bud. Same map and hand, 300 s, raids off.
 | Arm | First wave | Waves by 5:00 | Most marching | Gap between waves | Soldiers at 5:00 |
 |---|---|---|---|---|---|
 | fire q 0.9 | 1:30 | 4 | 1,500 | 60-90 s | 41 |
+
+Result, pilot 2 (scored 23:50Z): no wave. Cells crossed 0.9 one at a
+time, each firing its own few walkers: marching 3 at 1:19, 50-240 from 2:00 to
+5:00 (pred: waves of 1,500 every 60-90 s). Soldiers not lost. Wrong: without
+coupling the cells don't fire together.
+
+## 2026-12-08 23:50Z: pilot 3, the call (a patch fires together)
+
+Change: a firing cell sends a call (the germ fields' eighth block) that runs a
+cell a step through cells whose muster is over `muster_q2` (0.6), kept 0.97 a
+hop; a fed walker on such a cell that hears it fires too. Same map, hand,
+300 s, raids off; q 0.9.
+
+| Arm | First wave | Waves (300+ marching) by 5:00 | Most marching | Gap | Soldiers at 5:00 |
+|---|---|---|---|---|---|
+| call q 0.9 / 0.6 | 1:25 | 3 | 1,500 | 60-100 s | 41 |

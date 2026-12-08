@@ -331,6 +331,11 @@ struct Params {
     // `muster_low` marches for the nearest unit at that pace.
     muster_lay: f32, muster_keep: f32, muster_spread: f32, muster_q: f32,
     muster_haste: f32, muster_low: f32, muster_burn: f32, muster_steps: f32,
+    // The call (lab): where a walker fires, the germ fields' eighth block
+    // is 1; it runs a cell a step through cells whose muster is over
+    // `muster_q2`, kept `call_keep` a hop, and a fed walker on a cell over
+    // `muster_q2` that hears it (over 0.3) fires too, so a patch goes at once.
+    muster_q2: f32, call_keep: f32, call_pad0: f32, call_pad1: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -3642,7 +3647,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         // A shot or the wipe leaves the allowance as it is (it spends and
         // fades again once the cell is back).
         if (buds) { germ_out[5u * c + i] = germ_in[5u * c + i] - f32(atomicLoad(&gdep[3u * c + i])); }
-        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i]; }
+        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i]; germ_out[7u * c + i] = 0.0; }
         for (var s = 0u; s < nsp(); s++) { sp_out[s * c + i] = 0.0; }
         if ((P.scorched & 1u) != 0u) {
             let left = crater_at(i);
@@ -3723,9 +3728,19 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
         let mk = atomicLoad(&gdep[4u * c + i]);
         if (mk > 0u) { nm += P.muster_lay; }
-        // Fired here this step: the muster is spent.
-        if (mk >= 0x10000u) { nm = 0.0; }
+        // Fired here this step: the muster is spent, and the call goes out.
+        var call = 0.0;
+        if (mk >= 0x10000u) {
+            nm = 0.0;
+            call = 1.0;
+        } else if (P.muster_q2 > 0.0 && own > P.muster_q2 && x > 0u && y > 0u && x + 1u < P.w && y + 1u < P.h) {
+            for (var q = 0u; q < 8u; q++) {
+                let d = NEIGH8[q];
+                call = max(call, germ_in[7u * c + u32(i32(y) + d.y) * P.w + u32(i32(x) + d.x)] * P.call_keep);
+            }
+        }
         germ_out[6u * c + i] = nm;
+        germ_out[7u * c + i] = call;
     }
     if (al) {
         let na = asum / n * P.alarm_keep;
@@ -5648,7 +5663,9 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
                 if (energy[k] < P.muster_low) { atomicStore(&news[mi], 0u); }
             } else if (energy[k] >= P.birth_at) {
                 var mark = 1u;
-                if (P.muster_haste > 0.0 && germ_in[6u * P.w * P.h + c] > P.muster_q && mind_of(k, S.t) == 0u) {
+                let mv = germ_in[6u * P.w * P.h + c];
+                let called = P.muster_q2 > 0.0 && mv > P.muster_q2 && germ_in[7u * P.w * P.h + c] > 0.3;
+                if (P.muster_haste > 0.0 && (mv > P.muster_q || called) && mind_of(k, S.t) == 0u) {
                     atomicStore(&news[mi], (MIND_MARCH << 29u) | ((S.t + u32(P.muster_steps)) & MIND_T));
                     mark = 0x10001u;
                 }
