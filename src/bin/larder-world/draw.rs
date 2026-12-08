@@ -1141,9 +1141,32 @@ impl App {
 
     pub(super) fn marks(&mut self) {
         self.marks.clear();
+        let between = self.between();
         let Some(g) = &self.game else { return };
         let sc = g.world.scale();
         let zoom = self.camera.zoom;
+        // The wildlife (Scott's card 12-08: grazers, birds and fish): fish
+        // and the animals on the ground first, under everything the
+        // squad is and does; the birds in the air after the soldiers.
+        let t_wild = g.time() + between * g.rules.frame_ticks as f32 / g.rules.tps as f32;
+        super::wildlife::frame(&mut self.wildlife, g, &self.depth, t_wild);
+        // Only those on screen (each animal's body and shadow within it).
+        let cam = &self.camera;
+        let seen = |a: &slime_mould::world::fauna::Drawn| {
+            let m = 1.2 * a.size + a.shadow + 2.0;
+            let (x1, y1) = (cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom);
+            a.at.0 > cam.x - m && a.at.0 < x1 + m && a.at.1 > cam.y - m && a.at.1 < y1 + m
+        };
+        if let Some(w) = &self.wildlife {
+            use slime_mould::world::marks::AnimalPart;
+            for a in w.ground.iter().filter(|a| seen(a)) {
+                self.marks.animal(a, AnimalPart::Whole, w.fade);
+            }
+            // The birds' shadows on the ground, under the squad.
+            for a in w.air.iter().filter(|a| seen(a)) {
+                self.marks.animal(a, AnimalPart::Shadow, w.fade);
+            }
+        }
         // The squad's look and its barrels' mouths, by the run's Armour.
         let skin = armour_skin(self.run.as_ref().map_or(0, |r| r.level_of("hp")));
         let mouth = MUZZLE[skin as usize];
@@ -2316,6 +2339,16 @@ impl App {
             self.marks.doze_since(n, doze_tint(s.doze, g.rules.doze), g.dozing(k));
             if let Some(&tint) = heal_tint.get(k).filter(|&&v| v > 0.01) {
                 self.marks.heal_since(n, tint);
+            }
+        }
+        if let Some(w) = &self.wildlife {
+            let cam = &self.camera;
+            let (x1, y1) = (cam.x + cam.screen.0 / cam.zoom, cam.y + cam.screen.1 / cam.zoom);
+            for a in &w.air {
+                let m = 1.2 * a.size + 2.0;
+                if a.at.0 > cam.x - m && a.at.0 < x1 + m && a.at.1 > cam.y - m && a.at.1 < y1 + m {
+                    self.marks.animal(a, slime_mould::world::marks::AnimalPart::Body, w.fade);
+                }
             }
         }
         // The bars after every figure, so a neighbour never hides one.

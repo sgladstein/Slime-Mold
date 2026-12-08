@@ -8439,6 +8439,7 @@ const SOLDIER: u32 = 7u;
 const BUILDING: u32 = 8u;
 const STREAK: u32 = 9u;
 const FLASH: u32 = 10u;
+const ANIMAL: u32 = 12u;
 
 // ---- The soldier ----
 //
@@ -9145,6 +9146,29 @@ fn draw_marks(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_in
             if (under(q.x, q.y, k)) { continue; }
             let g = flash_at(b, q + vec2<f32>(0.5));
             if (g.x > 0.004 || g.y > 0.0) { claim(i32(q.x), i32(q.y), k, false); }
+        }
+        return;
+    }
+    if (shape == ANIMAL) {
+        // The body's reach and its shadow's, down the light: the box
+        // round both, or round the one part the mark draws.
+        let hh = half(b);
+        let rr = 1.15 * hh.x + 3.0;
+        let off = -normalize(LIGHT.xy) * hh.y;
+        var a0 = s;
+        var a1 = s + off;
+        if ((extra & AN_SHADOW_ONLY) != 0u) { a0 = a1; }
+        if ((extra & AN_BODY_ONLY) != 0u) { a1 = a0; }
+        let lo = max(floor(min(a0, a1) - vec2<f32>(rr)), vec2<f32>(0.0));
+        let hi = min(ceil(max(a0, a1) + vec2<f32>(rr)), vec2<f32>(f32(P.sw) - 1.0, f32(P.sh) - 1.0));
+        if (hi.x < lo.x || hi.y < lo.y) { return; }
+        let w = u32(hi.x - lo.x) + 1u;
+        let total = w * (u32(hi.y - lo.y) + 1u);
+        for (var j = t0; j < total; j += 64u * SPLIT) {
+            let q = lo + vec2<f32>(f32(j % w), f32(j / w));
+            if (under(q.x, q.y, k)) { continue; }
+            let f = animal_at(b, q + vec2<f32>(0.5) - s, vec3<f32>(0.0), u32(q.x), u32(q.y));
+            if (f.a > 0.004 || f.shade > 0.004) { claim(i32(q.x), i32(q.y), k, false); }
         }
         return;
     }
@@ -9906,6 +9930,261 @@ fn canopy_on(x: u32, y: u32) -> f32 {
     return CANOPY_OVER * tp.cover;
 }
 
+// **Wildlife** (Scott 2026-12-05 01:58Z: "let's consider adding fauna in
+// addition to our Flora"; his card 12-08 20:42Z, all three at once): shell
+// grazers, small birds and river fish, `world::fauna`'s animals, drawn as
+// the mock-up drew them (`Reports/fauna-2026-12-05/`, `raw/fauna.py`,
+// five adversarial reviews): the same shapes, colours and shadows, laid on
+// the lit world pixel. `Marks::animal`: `extra` the kind, `colour` four
+// shares, `fill` the heading, `hw` the size, `hh` the shadow's reach.
+const AN_GRAZER: u32 = 0u;
+const AN_BIRD: u32 = 1u;
+const AN_FORAGER: u32 = 2u;
+const AN_FISH: u32 = 3u;
+const BIRD_WING: vec3<f32> = vec3<f32>(72.0, 61.0, 49.0);
+const BIRD_TIP: vec3<f32> = vec3<f32>(30.0, 26.0, 22.0);
+const BIRD_EDGE: vec3<f32> = vec3<f32>(88.0, 76.0, 62.0);
+const BIRD_BACK: vec3<f32> = vec3<f32>(48.0, 40.0, 32.0);
+const BIRD_HEAD: vec3<f32> = vec3<f32>(40.0, 34.0, 28.0);
+const SHELL: vec3<f32> = vec3<f32>(100.0, 90.0, 66.0);
+const SHELL_LIT: vec3<f32> = vec3<f32>(170.0, 160.0, 128.0);
+const SHELL_ALARM: vec3<f32> = vec3<f32>(226.0, 214.0, 190.0);
+const GRAZER_LEG: vec3<f32> = vec3<f32>(44.0, 38.0, 32.0);
+const GRAZER_HEAD: vec3<f32> = vec3<f32>(62.0, 54.0, 44.0);
+const GRAZER_FEELER: vec3<f32> = vec3<f32>(70.0, 60.0, 50.0);
+// An animal at a pixel: its paint (premultiplied) and cover, and how much
+// its shadow darkens the ground under it.
+struct Beast { paint: vec3<f32>, a: f32, shade: f32 }
+// Distance to an ellipse's edge (negative inside), radii `r`: the usual
+// close estimate.
+fn an_ell(q: vec2<f32>, r: vec2<f32>) -> f32 {
+    let k0 = length(q / r);
+    let k1 = length(q / (r * r));
+    if (k1 < 1e-6) { return -min(r.x, r.y); }
+    return k0 * (k0 - 1.0) / k1;
+}
+fn an_seg(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
+    let ab = b - a;
+    let t = clamp(dot(p - a, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+    return distance(p, a + ab * t);
+}
+// Paint `col` over what is under it, covering `cov` of the pixel.
+fn an_over(b: Beast, col: vec3<f32>, cov: f32) -> Beast {
+    var o = b;
+    o.paint = col * cov + b.paint * (1.0 - cov);
+    o.a = cov + b.a * (1.0 - cov);
+    return o;
+}
+// A one-pixel antialiased edge, and a soft one for shadows (the mock-up
+// blurred them about a pixel).
+fn an_cov(sd: f32) -> f32 { return clamp(0.5 - sd, 0.0, 1.0); }
+fn an_soft(sd: f32) -> f32 { return 1.0 - smoothstep(-1.4, 1.4, sd); }
+// Distance to a shape symmetric about its heading, given as the first
+// `n` corners of its upper half (`pts`, from the nose round to the
+// axis): inside negative. The closing edge along the axis is inside the
+// whole shape, so it is no edge.
+fn an_half(q: vec2<f32>, pts: ptr<function, array<vec2<f32>, 11>>, n: u32) -> f32 {
+    let p = vec2<f32>(q.x, max(abs(q.y), 1e-4));
+    var d = 1e9;
+    var inside = false;
+    for (var i = 0u; i < n; i++) {
+        let a = (*pts)[i];
+        let b = (*pts)[(i + 1u) % n];
+        if (i + 1u < n) { d = min(d, an_seg(p, a, b)); }
+        if ((a.y > p.y) != (b.y > p.y)) {
+            let x = a.x + (p.y - a.y) / (b.y - a.y) * (b.x - a.x);
+            if (p.x < x) { inside = !inside; }
+        }
+    }
+    return select(d, -d, inside);
+}
+// The bird's outline from above: a short body, two broad wings with a
+// curved trailing edge and a fanned tail; the span breathes with the
+// wingbeat and folds to under half between bursts (`fauna.py`'s
+// `bird_shape`).
+fn an_bird_pts(size: f32, flap: f32, fold: f32) -> array<vec2<f32>, 11> {
+    let span = 0.8 * size * (1.0 + 0.3 * flap) * mix(1.0, 0.4, fold);
+    let s = 0.22 - 0.18 * flap;
+    return array<vec2<f32>, 11>(
+        vec2<f32>(0.5 * size, 0.0), vec2<f32>(0.3 * size, 0.1 * size), vec2<f32>(0.18 * size, 0.16 * size),
+        vec2<f32>((0.1 - 0.3 * s) * size, 0.6 * span), vec2<f32>((-0.08 - s) * size, span),
+        vec2<f32>((-0.28 - 0.7 * s) * size, 0.72 * span), vec2<f32>((-0.3 - 0.3 * s) * size, 0.38 * span),
+        vec2<f32>(-0.2 * size, 0.14 * size), vec2<f32>(-0.55 * size, 0.14 * size), vec2<f32>(-0.62 * size, 0.06 * size),
+        vec2<f32>(-0.62 * size, 0.0));
+}
+// The fish: slim, widest a third back, a narrow wrist and a forked tail,
+// `len` long.
+fn an_fish_pts(len: f32) -> array<vec2<f32>, 11> {
+    return array<vec2<f32>, 11>(
+        vec2<f32>(0.5, 0.0) * len, vec2<f32>(0.42, 0.055) * len, vec2<f32>(0.26, 0.09) * len,
+        vec2<f32>(0.05, 0.085) * len, vec2<f32>(-0.18, 0.055) * len, vec2<f32>(-0.36, 0.022) * len,
+        vec2<f32>(-0.42, 0.018) * len, vec2<f32>(-0.62, 0.12) * len, vec2<f32>(-0.53, 0.0) * len,
+        vec2<f32>(0.0), vec2<f32>(0.0));
+}
+fn an_local(d: vec2<f32>, hd: vec2<f32>) -> vec2<f32> {
+    return vec2<f32>(dot(d, hd), d.x * -hd.y + d.y * hd.x);
+}
+// Mark `b` at `d` pixels from its anchor; `world` the lit world under it
+// (a fish is the water's own colour, darker), (`x`, `y`) the pixel.
+// An animal's mark, all of it or its shadow or body alone (`extra` bits
+// 8-9, `Marks::animal`: a bird in the air is drawn as its shadow under the
+// squad and its body over everything), faded by `extra`'s bits 16-23.
+const AN_SHADOW_ONLY: u32 = 256u;
+const AN_BODY_ONLY: u32 = 512u;
+fn animal_at(b: u32, d: vec2<f32>, world: vec3<f32>, x: u32, y: u32) -> Beast {
+    let extra = marks[b + 11u];
+    var o = animal_whole(b, d, world, x, y);
+    let fade = f32((extra >> 16u) & 255u) / 255.0;
+    if ((extra & AN_SHADOW_ONLY) != 0u) { o.a = 0.0; o.paint = vec3<f32>(0.0); }
+    if ((extra & AN_BODY_ONLY) != 0u) { o.shade = 0.0; }
+    o.a *= fade; o.paint *= fade; o.shade *= fade;
+    return o;
+}
+
+// How much of the slime's film lies over a pixel, as `slime_on` reads it
+// for a soldier: an animal caught at the slime's edge is under it.
+fn an_slime(x: u32, y: u32) -> f32 {
+    let fx = P.cx + (f32(x) + 0.5) / P.zoom;
+    let fy = P.cy + (f32(y) + 0.5) / P.zoom;
+    return smoothstep(SLIME_ON_TH.x, SLIME_ON_TH.y, film_th(fx, fy)) * bite_share(fx, fy);
+}
+
+fn animal_whole(b: u32, d: vec2<f32>, world: vec3<f32>, x: u32, y: u32) -> Beast {
+    var o: Beast;
+    o.paint = vec3<f32>(0.0); o.a = 0.0; o.shade = 0.0;
+    let kind = marks[b + 11u] & 15u;
+    let h = half(b);
+    let sz = h.x;
+    let ang = bitcast<f32>(marks[b + 9u]);
+    let hd = vec2<f32>(cos(ang), sin(ang));
+    let sp = unpack(marks[b + 7u]) / 255.0;
+    let p3 = f32(marks[b + 7u] >> 24u) / 255.0;
+    // Shadows fall away from the game's light, down and to the right.
+    let sun = -normalize(LIGHT.xy);
+    let off = sun * h.y;
+    let q = an_local(d, hd);
+    let qs = an_local(d - off, hd);
+    if (kind == AN_GRAZER) {
+        // A shell grazer: a domed, plated back lit from the top left, six
+        // legs splayed out from under it in a tripod gait, a small head.
+        let L = sz; let wd = 0.78 * sz;
+        let moving = sp.x; let head = sp.y; let alarm = sp.z; let ph0 = p3 * 6.2831853;
+        o.shade = 120.0 / 255.0 * an_soft(an_ell(qs, vec2<f32>(0.62 * L, 0.62 * wd)));
+        let wl = max(0.6, 0.075 * sz);
+        var leg = 1e9;
+        for (var i = 0; i < 3; i++) {
+            var fb = 0.32; var base = 0.55;
+            if (i == 1) { fb = 0.0; base = 0.62; } else if (i == 2) { fb = -0.3; base = 0.55; }
+            for (var s = 0; s < 2; s++) {
+                let side = select(-1.0, 1.0, s == 1);
+                let odd = ((i + s) % 2) == 1;
+                let ph = ph0 + select(3.14159265, 0.0, odd);
+                let swing = sin(ph) * 0.22 * L * moving;
+                let lift = max(0.0, cos(ph)) * moving;
+                let root = vec2<f32>(fb * L, side * wd * 0.35);
+                let reach = (base + 0.18 - 0.08 * lift) * wd;
+                let knee = root + vec2<f32>(swing * 0.6 + fb * L * 0.25, side * reach * 0.75);
+                let foot = knee + vec2<f32>(swing * 0.5 + fb * L * 0.35, side * reach * 0.35);
+                leg = min(leg, min(an_seg(q, root, knee), an_seg(q, knee, foot)));
+            }
+        }
+        o = an_over(o, GRAZER_LEG, an_cov(leg - 0.5 * wl));
+        let hp = vec2<f32>(0.56 * L, 0.0);
+        let hr = 0.2 * sz;
+        o = an_over(o, GRAZER_HEAD, an_cov(an_ell(q - hp, vec2<f32>(hr * 1.1, hr * 0.95))));
+        if (head > 0.4) {
+            let fw = max(0.5, 0.05 * sz);
+            let f0 = hp + vec2<f32>(hr * 0.8, 0.0);
+            let fe = min(an_seg(q, f0, hp + vec2<f32>(hr * 2.0, hr)), an_seg(q, f0, hp + vec2<f32>(hr * 2.0, -hr)));
+            o = an_over(o, GRAZER_FEELER, an_cov(fe - 0.5 * fw) * min(1.0, head));
+        }
+        o = an_over(o, SHELL * 0.55, an_cov(an_ell(q, vec2<f32>(0.5 * L, 0.5 * wd))));
+        let inner = an_ell(q, vec2<f32>(0.45 * L, 0.45 * wd));
+        o = an_over(o, SHELL, an_cov(inner));
+        // The lit dome toward the light (screen top left).
+        let lo = an_local(vec2<f32>(-0.12 * L, -0.12 * L), hd);
+        o = an_over(o, mix(SHELL, SHELL_LIT, 0.35), an_cov(an_ell(q - lo, vec2<f32>(0.22 * L, 0.2 * wd))));
+        let pw = max(0.5, 0.05 * sz);
+        var pl = 1e9;
+        for (var k = 0; k < 2; k++) {
+            let u = select(-0.15, 0.12, k == 1);
+            pl = min(pl, an_seg(q, vec2<f32>(u * L, 0.42 * wd), vec2<f32>((u + 0.05) * L, -0.42 * wd)));
+        }
+        o = an_over(o, SHELL * 0.55, an_cov(pl - 0.5 * pw) * an_cov(inner));
+        // Alarm: the shell's pale fringe flares (a real state, the fear).
+        if (alarm > 0.05) {
+            o = an_over(o, mix(SHELL, SHELL_ALARM, alarm), an_cov(an_ell(q - vec2<f32>(-0.4 * L, 0.0), vec2<f32>(0.12 * L, 0.34 * wd))));
+        }
+        return o;
+    }
+    if (kind == AN_BIRD) {
+        let flap = sp.x * 2.0 - 1.0;
+        let fold = sp.y;
+        var pts = an_bird_pts(sz, flap, fold);
+        o.shade = sp.z * an_soft(an_half(qs, &pts, 11u));
+        o = an_over(o, BIRD_WING, an_cov(an_half(q, &pts, 11u)));
+        // dark primaries at the tips, the leading edge lit
+        let tip = pts[4]; let a1 = pts[3]; let b1 = pts[5];
+        var tq = array<vec2<f32>, 11>((tip * 3.0 + a1) / 4.0, tip, (tip * 2.0 + b1) / 3.0, (tip + a1 + b1) / 3.0,
+            vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0), vec2<f32>(0.0));
+        let qa = vec2<f32>(q.x, abs(q.y));
+        // the quad is off the axis: a closed polygon of four, all edges
+        var td = 1e9;
+        var tin = false;
+        for (var i = 0u; i < 4u; i++) {
+            let a = tq[i]; let c = tq[(i + 1u) % 4u];
+            td = min(td, an_seg(qa, a, c));
+            if ((a.y > qa.y) != (c.y > qa.y)) {
+                let xx = a.x + (qa.y - a.y) / (c.y - a.y) * (c.x - a.x);
+                if (qa.x < xx) { tin = !tin; }
+            }
+        }
+        o = an_over(o, BIRD_TIP, an_cov(select(td, -td, tin)));
+        let ew = max(0.4, 0.1 * sz);
+        o = an_over(o, BIRD_EDGE, an_cov(min(an_seg(qa, pts[2], pts[3]), an_seg(qa, pts[3], pts[4])) - 0.5 * ew));
+        o = an_over(o, BIRD_BACK, an_cov(an_ell(q, vec2<f32>(0.5 * sz, 0.17 * sz))));
+        o = an_over(o, BIRD_HEAD, an_cov(distance(q, vec2<f32>(0.48 * sz, 0.0)) - 0.13 * sz));
+        return o;
+    }
+    if (kind == AN_FORAGER) {
+        // On open ground: a small body, the head dipping in bouts of pecks.
+        let peck = (sp.x * 0.25 - 0.1) * sz;
+        o.shade = 110.0 / 255.0 * an_soft(an_ell(qs, vec2<f32>(0.45 * sz, 0.24 * sz)));
+        o = an_over(o, BIRD_BACK, an_cov(an_ell(q, vec2<f32>(0.45 * sz, 0.24 * sz))));
+        o = an_over(o, BIRD_HEAD, an_cov(distance(q, vec2<f32>(0.42 * sz + peck, 0.0)) - 0.14 * sz));
+        return o;
+    }
+    // A fish: seen mostly by its shadow on the bed and by moving; its back
+    // the water's own colour, darker and a touch greener, flashing silver
+    // on a hard turn; only over open water, faded with depth.
+    let wag = (sp.x - 0.5) * 0.3 * sz;
+    let flash = sp.y;
+    let clear = sp.z;
+    let wx = P.cx + (f32(x) + 0.5) / P.zoom;
+    let wy = P.cy + (f32(y) + 0.5) / P.zoom;
+    let water = smoothstep(0.75, 1.0, water_share(wx, wy).x);
+    if (water <= 0.0) { return o; }
+    var pts = an_fish_pts(sz);
+    let bend = vec2<f32>(0.0, wag * 2.2);
+    let qb = q - bend * max(0.0, -q.x / sz);
+    let qsb = qs - bend * max(0.0, -qs.x / sz);
+    o.shade = 150.0 / 255.0 * clear * water * an_soft(an_half(qsb, &pts, 9u));
+    let back = mix(world * 0.42 + vec3<f32>(0.0, 4.0, 0.0), vec3<f32>(150.0, 160.0, 150.0), flash);
+    o = an_over(o, back, an_cov(an_half(qb, &pts, 9u)) * 0.92 * clear * water);
+    return o;
+}
+// The leaves over an animal on the ground or in the water: the world's
+// pixel laid back over it by the crowns' cover (the mock-up laid the
+// frame's own leaves over it; a grazer walking into a grove goes under
+// the crown's edge).
+fn leaves_on(x: u32, y: u32) -> f32 {
+    if (P.plant_at == 0u) { return 0.0; }
+    tree_ground = false;
+    let tp = tree_px(P.cx + (f32(x) + 0.5) / P.zoom, P.cy + (f32(y) + 0.5) / P.zoom);
+    tree_ground = true;
+    return tp.cover;
+}
+
 // Marks, then the overlay (premultiplied RGBA, screen-sized), over the
 // world; each pixel's mark claim is cleared for the next frame.
 @compute @workgroup_size(16, 16)
@@ -9942,6 +10221,15 @@ fn compose(@builtin(global_invocation_id) gid: vec3<u32>) {
         } else if (marks[b + 6u] == STAR && !in_minimap(x, y)) {
             let f = star_at(b, vec2<f32>(f32(x) + 0.5, f32(y) + 0.5) - anchor(b));
             c = c * (1.0 - f.a) + f.paint * f.a + f.add;
+        } else if (marks[b + 6u] == ANIMAL && !in_minimap(x, y)) {
+            let d = vec2<f32>(f32(x) + 0.5, f32(y) + 0.5) - anchor(b);
+            let world = c;
+            let f = animal_at(b, d, world, x, y);
+            c = c * (1.0 - f.shade);
+            c = c * (1.0 - f.a) + f.paint;
+            // Birds in the air are over the crowns; the rest under them,
+            // and under the slime's film where it reaches them.
+            if ((marks[b + 11u] & 15u) != AN_BIRD) { c = mix(c, world, max(leaves_on(x, y), an_slime(x, y))); }
         } else if (marks[b + 6u] == BUILDING && !in_minimap(x, y)) {
             let d = vec2<f32>(f32(x) + 0.5, f32(y) + 0.5) - anchor(b);
             let f = building_at(b, d, half(b).x);

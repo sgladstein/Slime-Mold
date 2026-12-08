@@ -10,6 +10,55 @@ of the flora contest's joint stack (branch `claude/project-thread-hy26hm` at
 a0ed565e: team B's placement, team A's understory, team C's crowns), and an
 Endless wave. Page: [Wildlife on the Planets](https://claude.ai/artifact/F6YWUWcbLZ2FcGucdtjckd); source in `page/`.
 
+## In the game (2026-12-08)
+
+Scott's card, 12-08 20:42Z: "All three at once": grazers, birds and fish
+built into the game together, on by default; the slime only frightens them
+(eating them stays his and Enemy's call). Branch
+`claude/project-thread-n651e0`.
+
+- `src/world/fauna.rs`: the round 2 mock-up (`raw/fauna.py`) ported rule
+  for rule, the reviewed numbers kept. Herds sized by each planet's open
+  grass (one per 6,000 cells, at most 16), ground flocks by grass (one per
+  9,000), roosts by its big crowns (one per five, at most 32). No animals
+  in the caves or the core. Seeded from the map, so a map gets the same
+  animals each time. Eight tests.
+- `src/bin/larder-world/wildlife.rs`: fed each drawn frame from what the
+  game shows (soldiers, shots, bullets, burnt trees, walls), stepped by game
+  time. The slime comes from the animals' own copy of the engine's walkers
+  a cell, taken twice a game second and read when the GPU gets to it (never
+  waited for, never through `World::mould_grid`, so nothing the rules read
+  changes). Nothing in the game reads the animals.
+- Drawn as `Shape::Animal` marks (`marks.rs`, `view.wgsl` `animal_at`): ground
+  animals under the squad, the leaves and the slime's film laid back over
+  them; a flying bird is two marks, its shadow under the squad and its body
+  over everything. Only animals on screen are drawn.
+- Counts at landing, seed 1 (grazers / birds / fish): planet 1 28/141/37,
+  2 (barrens) 5/66/0, 3 84/278/16, 4 52/286/19, 5 (jungle) 103/406/65,
+  6 (highlands) 23/291/0, caves and core none; Endless seed 1 45/214/50.
+- Cost (cloud CPU, not timed on the 1070): 0.2-0.4 ms a frame mean, at
+  most 3 ms on a frame that reads the slime; making a planet's animals
+  14-56 ms once. `LARDER_WILDLIFE=0` turns them off for the 1070's A/B;
+  `LARDER_WILDLIFE_LOG=1` prints counts and cost, `LARDER_WILDLIFE_DUMP=FILE`
+  each frame's animals.
+- An adversarial review of the build (agent, with films and dumps) found,
+  and the build fixed:
+  - the animals blind to the slime in ordinary play (the world holds a
+    slime grid only at the square some rule last asked for, often none), so
+    herds grazed on it and roosts sat in its trees;
+  - flying birds' shadows cutting bird-shaped holes in soldiers and
+    buildings (one mark claims each pixel);
+  - every animal on the map pushed as a mark each frame;
+  - a flushed ground flock never feeding on the ground again (the mock-up
+    ran 20 s);
+  - calm flights crossing the squad;
+  - foragers and landing birds popping at a crown's edge.
+- Clips, on the page's first section: `page/clips/game-z6.mp4` (zoom 6,
+  game seconds 4-15), `game-z6-off.mp4` (the same with `LARDER_WILDLIFE=0`),
+  `game-z12.mp4` (zoom 12 on the lower herd and flock, 3-11 s),
+  `game-fish.mp4` (zoom 12 by the reeds, 5-10 s); planet 4 seed 1,
+  `hand=hold@410,125,20,350,115`.
+
 ## Answer
 
 **After round 2** (below): Scott's favourite is the shell grazers; fish and
