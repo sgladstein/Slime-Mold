@@ -168,3 +168,25 @@ kills everything near the hit leaves the alarm out of the survivors' reach),
 and with no pace cap any release refills the body at once (minute 3-4,
 few kills, al60 grew from 0.81 to 1.40x landing). A gate delays regrowth; it
 does not brake it.
+
+## 2026-12-08 21:09Z: the budding allowance (round two)
+
+Lab keys (engine.wgsl `trail`, `rebuild_bars`, `born`; the germ fields'
+sixth block): every walker earns `permit` births a second into its cell's
+allowance, which spreads as the trail does and fades in `permit_life`
+seconds while over 0; a parent buds only where the allowance is over 0 and
+the birth spends 1 there. Kills stick and the pace cap off: no counter. It
+is kills stick's 0.5% a second made local: a kill takes its walker's share
+away and frees no birth. Reasoning, not the model: the allowance reaches
+room only from about 10 cells (5 s) or 20 cells (20 s) round it, so births
+use less of it than kills stick's 86%, and a 20 s life banks about 0.1 of a
+birth a walker that kills can spend.
+
+Arms: pm5 = 0.5% a second, life 5 s; pm20 = 0.5%, life 20 s; pm5x2 = 1%,
+life 5 s.
+
+| Arm | Replay 4 min regrowth | Size / landing at 3:00 | Births / 0.5% allowance | Alone 5:00 median | Back to 90% after cull | Below landing at 10:00 |
+|---|---|---|---|---|---|---|
+| pm5 | 37% | 0.42 | 60% | 1.40x | 250 s | 2 |
+| pm20 | 50% | 0.48 | 80% | 1.55x | 220 s | 1 |
+| pm5x2 | 75% | 0.60 | 140% | 2.00x | 150 s | 1 |
