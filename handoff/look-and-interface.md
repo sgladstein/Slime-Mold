@@ -49,6 +49,10 @@ circle, then rippling light"; "Drop the rest"): rebuilt as light only
 `HEAL_BEAT` 1 s) with a swell on each beat (`GrainKind::Mend`); every other
 look and its switches removed. Page `Reports/heal-heartbeat-2026-12-05/`.
 Next: his notes in play (beat rate, brightness, sound level).
+12-08 20:42Z "the white formation circle always shows up when healing.
+Stop that.": the selection outline (`Controls::marks`) skips soldiers of a
+squad with `heal` set (`draw.rs`), so the huddle round the crystal shows
+only the heartbeat light; the squad stays selected.
 
 ## Far-zoom fixes (2026-12-03)
 
