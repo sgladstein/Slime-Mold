@@ -308,3 +308,19 @@ hop; a fed walker on such a cell that hears it fires too. Same map, hand,
 | Arm | First wave | Waves (300+ marching) by 5:00 | Most marching | Gap | Soldiers at 5:00 |
 |---|---|---|---|---|---|
 | call q 0.9 / 0.6 | 1:25 | 3 | 1,500 | 60-100 s | 41 |
+
+Result, pilot 3 (scored 23:57Z): waves. Starts 1:19, 3:00, 4:39
+(pred 1:25, gaps 60-100 s: 101 and 99 s), 2,158, 3,379 and 3,857 marching
+(pred 1,500), each the full 30 s; 43 soldiers at 5:00 (pred 41). But the
+frames show the marchers (the fed walkers inside the big crystal's body)
+did not leave it: the unfed rim, at the crowd limit, held them in. No
+marcher died in a wave.
+
+## 2026-12-08 23:57Z: pilot 4, marchers pass through the body
+
+Change: a marcher steps into cells holding up to `LUMP_CROWD` (3) more, as a
+raid's lump does. Same settings.
+
+| Arm | First wave | Waves by 5:00 | Most marching | Marchers killed in a wave | Soldiers at 5:00 |
+|---|---|---|---|---|---|
+| pass-through | 1:20 | 3 | 2,500 | half | 38 |

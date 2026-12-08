@@ -967,7 +967,8 @@ fn crowd_for(k: u32, sp: u32) -> u32 { return crowd_of(sp); }
 const LUMP_CROWD: u32 = 3u;
 fn move_crowd(k: u32, sp: u32) -> u32 {
     let c = crowd_for(k, sp);
-    if (c > 0u && lump_of(k) != 0u) { return c + LUMP_CROWD; }
+    // A marching walker (lab, muster) passes through the body as a lump's.
+    if (c > 0u && (lump_of(k) != 0u || marching(k))) { return c + LUMP_CROWD; }
     return c;
 }
 fn deposit_of(sp: u32) -> f32 { if (per()) { return P.sets[sp].deposit; } return P.deposit; }
