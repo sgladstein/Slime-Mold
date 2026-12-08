@@ -821,6 +821,10 @@ pub struct Settings {
     pub muster_q: f32,
     pub muster_haste: f32,
     pub muster_low: f32,
+    /// Energy a marching walker burns a second, and the most seconds it
+    /// marches.
+    pub muster_burn: f32,
+    pub muster_secs: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1257,6 +1261,8 @@ impl Settings {
             muster_q: 0.7,
             muster_haste: 0.0,
             muster_low: 0.3,
+            muster_burn: 0.05,
+            muster_secs: 30.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1656,6 +1662,8 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "muster_q" => s.muster_q = f()?.max(0.0),
         "muster_haste" => s.muster_haste = f()?.max(0.0),
         "muster_low" => s.muster_low = f()?.max(0.0),
+        "muster_burn" => s.muster_burn = f()?.max(0.0),
+        "muster_secs" => s.muster_secs = f()?.max(0.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
         "solid_walls" => s.solid_walls = int()? != 0,
@@ -3147,7 +3155,7 @@ impl Engine {
         // The Sprawler's threads (`Settings::thread_lanes`): lanes N, the
         // trail ratio R x 10, the shuttle's fed share F x 10 and its weight.
         let lanes = s.thread_lanes.min(15) | ((s.thread_trail * 10.0).round() as u32).min(63) << 4 | ((s.thread_fed * 10.0).round() as u32).min(15) << 10;
-        b.extend(u32_bytes(&[self.minds_on() as u32, s.spin_curl.to_bits(), lanes, s.thread_shuttle.to_bits()]));
+        b.extend(u32_bytes(&[(self.minds_on() || s.muster_haste > 0.0) as u32, s.spin_curl.to_bits(), lanes, s.thread_shuttle.to_bits()]));
         assert_eq!(b.len(), SCAR_AT, "Params rows before the scar row moved");
         // The CPU makes the scar only with the alarm field (`BigDish::new`).
         let scars = s.alarm_keep > 0.0 && s.scar_keep > 0.0;
@@ -3247,7 +3255,7 @@ impl Engine {
         } else {
             (0.0, 0.0)
         };
-        b.extend(f32_bytes(&[mlay, mkeep, s.muster_spread, s.muster_q, s.muster_haste, s.muster_low, 0.0, 0.0]));
+        b.extend(f32_bytes(&[mlay, mkeep, s.muster_spread, s.muster_q, s.muster_haste, s.muster_low, s.muster_burn / engine_tps, s.muster_secs * engine_tps]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

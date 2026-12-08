@@ -274,3 +274,21 @@ marching.
 |---|---|---|---|---|
 | control | 3:20 (the clock's draw, as the smoke run) | 2 | - | 1 |
 | muster q 0.9 | 1:20 | 4 | 2,000 | 3 |
+
+Result, pilot (scored 23:43Z): control raids at 3:21 and 4:33 (13%,
+15%), soldiers 43 at 5:00. Muster q 0.9: marching from 1:26 (pred 1:20) but
+never stopped: one run to 5:00, most 3,385 marching (pred 4 waves, 2,000);
+soldiers 43 at 5:00 as control (pred 3 lost). The marchers kept their cells
+over 0.9 (fed walkers lay muster as they go, a body packed round them), so
+the field made a steady push, not waves. Wrong on the shape.
+
+## 2026-12-08 23:43Z: pilot 2, a patch fires at once and spends its muster
+
+Change: a fed walker on a cell over q fires (its Mind word set to march for
+`muster_secs` 30), the cell's muster is spent to 0 that step, marchers lay
+none, burn `muster_burn` 0.05 energy a second and stop under 0.3, and do not
+bud. Same map and hand, 300 s, raids off.
+
+| Arm | First wave | Waves by 5:00 | Most marching | Gap between waves | Soldiers at 5:00 |
+|---|---|---|---|---|---|
+| fire q 0.9 | 1:30 | 4 | 1,500 | 60-90 s | 41 |

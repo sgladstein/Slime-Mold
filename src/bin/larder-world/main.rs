@@ -4308,6 +4308,8 @@ pub(crate) fn muster_line(g: &slime_mould::mould::larder_world::Game<slime_mould
         let mu = e.muster_of();
         let wk = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.walkers));
         let en = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.energy));
+        let minds = if g.world.s.muster_haste > 0.0 { e.mind_words() } else { Vec::new() };
+        let now = e.done as u32;
         let (mut n, mut o) = (0u32, [0u32; 4]);
         for q in 0..e.n as usize {
             if en[q] < 0.0 {
@@ -4324,7 +4326,7 @@ pub(crate) fn muster_line(g: &slime_mould::mould::larder_world::Game<slime_mould
                     o[j] += 1;
                 }
             }
-            if g.world.s.muster_haste > 0.0 && v > g.world.s.muster_q && en[q] > g.world.s.muster_low {
+            if g.world.s.muster_haste > 0.0 && minds.get(q).is_some_and(|&m| m >> 29 == 6 && (now & 0x1FFF_FFFF) < (m & 0x1FFF_FFFF)) {
                 o[3] += 1;
             }
         }

@@ -330,7 +330,7 @@ struct Params {
     // over 0 a walker where it is over `muster_q` with energy over
     // `muster_low` marches for the nearest unit at that pace.
     muster_lay: f32, muster_keep: f32, muster_spread: f32, muster_q: f32,
-    muster_haste: f32, muster_low: f32, muster_pad0: f32, muster_pad1: f32,
+    muster_haste: f32, muster_low: f32, muster_burn: f32, muster_steps: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -730,6 +730,9 @@ const MIND_DEAF: u32 = 4u;
 // Still (`big::MIND_STILL`, B2): no panic, surge, raid or breakaway, and
 // no crystal (its share spilled).
 const MIND_STILL: u32 = 5u;
+// Marching (lab, muster): fired where the muster passed `muster_q`; runs
+// for the nearest unit until its fuel or its time runs out.
+const MIND_MARCH: u32 = 6u;
 const MIND_T: u32 = 0x1FFFFFFFu;
 fn mind_at() -> u32 { return gas_base() + GAS_SLOTS + P.n; }
 // `sense` reads walker k's Mind word once (`held_mk`, as `held_k`): it and
@@ -1555,7 +1558,7 @@ fn panic_to(k: u32, here: u32) -> vec3<f32> {
     }
     // Muster (lab): a marching walker runs for the nearest unit, down the
     // units' walking distance.
-    if (marching(k, here)) {
+    if (marching(k)) {
         let cx = i32(here % P.w);
         let cy = i32(here / P.w);
         var best = -1;
@@ -3084,6 +3087,8 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
     // more, so a kill takes its share of births with it and frees none
     // elsewhere, where the ceiling's pace with kills stick (`born_cap`) was
     // one count for the whole slime. Read here, before this tick's `trail`.
+    // A marching walker (lab, muster) does not bud on its way.
+    if (!dream && marching(k)) { return; }
     if (!dream && P.bud_rate > 0.0) {
         let pc = cell(walkers[k].x, walkers[k].y);
         if (pc == NONE || germ_in[5u * P.w * P.h + pc] <= 0.0) { return; }
@@ -3716,7 +3721,10 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     if (mus) {
         let own = trail_m[(y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u];
         var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
-        if (atomicLoad(&gdep[4u * c + i]) > 0u) { nm += P.muster_lay; }
+        let mk = atomicLoad(&gdep[4u * c + i]);
+        if (mk > 0u) { nm += P.muster_lay; }
+        // Fired here this step: the muster is spent.
+        if (mk >= 0x10000u) { nm = 0.0; }
         germ_out[6u * c + i] = nm;
     }
     if (al) {
@@ -5626,18 +5634,35 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
     // 11-29; `breed`'s share of them).
     if (sp == 0u && !garden() && world(CEIL) && state(k) == L_WALKER && !is_set(k) && energy[k] >= P.birth_at) { atomicAdd(&wstat[15], 1u); }
     // Muster (lab): a fed walker (it did not bud, or it would be under the
-    // line) or a marching one marks its cell.
+    // line) marks its cell; where the muster is over `muster_q` it fires
+    // (marching for `muster_steps`, its cell's muster spent, `trail`); a
+    // marching walker burns `muster_burn` a step and stops under
+    // `muster_low`.
     if (P.muster_lay > 0.0 && sp == 0u && state(k) == L_WALKER) {
         let wk = walkers[k];
         let c = cell(wk.x, wk.y);
-        if (c != NONE && (energy[k] >= P.birth_at || marching(k, c))) { atomicAdd(&gdep[4u * P.w * P.h + c], 1u); }
+        if (c != NONE) {
+            let mi = mind_at() + k;
+            if (marching(k)) {
+                energy[k] = energy[k] - P.muster_burn;
+                if (energy[k] < P.muster_low) { atomicStore(&news[mi], 0u); }
+            } else if (energy[k] >= P.birth_at) {
+                var mark = 1u;
+                if (P.muster_haste > 0.0 && germ_in[6u * P.w * P.h + c] > P.muster_q && mind_of(k, S.t) == 0u) {
+                    atomicStore(&news[mi], (MIND_MARCH << 29u) | ((S.t + u32(P.muster_steps)) & MIND_T));
+                    mark = 0x10001u;
+                }
+                atomicAdd(&gdep[4u * P.w * P.h + c], mark);
+            }
+        }
     }
 }
 
-// Muster (lab): marching where the muster is over `muster_q` with energy
-// over `muster_low`.
-fn marching(k: u32, here: u32) -> bool {
-    return P.muster_haste > 0.0 && germ_in[6u * P.w * P.h + here] > P.muster_q && energy[k] > P.muster_low;
+// Muster (lab): marching (its Mind word, read fresh: `capcount` writes it).
+fn marching(k: u32) -> bool {
+    if (P.muster_haste <= 0.0) { return false; }
+    let w = atomicLoad(&news[mind_at() + k]);
+    return (w >> 29u) == MIND_MARCH && (S.t & MIND_T) < (w & MIND_T);
 }
 
 @compute @workgroup_size(256)
