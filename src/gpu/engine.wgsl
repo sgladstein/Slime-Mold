@@ -314,6 +314,13 @@ struct Params {
     // what the squad's kills leave on the ground (0 off), and the dread
     // over which no child is born on a cell (`salted`, 0 off).
     downhill: f32, downhill_pace: f32, dread_keep: f32, dread_salt: f32,
+    // **The budding allowance** (2026-12-08, the thread "Find what makes
+    // slime fights fun"; `Settings::allowance`, 0 off): every walker adds `bud_rate`
+    // a step to its cell's allowance (the germ fields' sixth block), which
+    // spreads as the trail does and keeps `bud_keep` a step while over 0;
+    // a parent buds only where it is over 0 (`breed`), and each birth
+    // takes 1 from its cell (`born`, counted in `gdep`'s fourth block).
+    bud_rate: f32, bud_keep: f32, bud_pad0: f32, bud_pad1: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -374,7 +381,8 @@ struct WallBuild { ax: f32, ay: f32, bx: f32, by: f32, r: f32, hp: f32, x0: u32,
 // Contagion (the CPU's `BigDish::sick` and `germ`): each walker's counter
 // (0 healthy, over `immune` sick, 1..=`immune` immune), sick walkers' trail
 // a cell (`sdep`, as `dep` counts the rest), sick walkers a cell for the
-// germ (`gdep`), and the germ field.
+// germ (`gdep`), and the germ field. `gdep`'s fourth block counts the
+// births a step on each cell that spend its budding allowance (`born`).
 @group(0) @binding(19) var<storage, read_write> sick: array<u32>;
 @group(0) @binding(20) var<storage, read_write> sdep: array<atomic<u32>>;
 @group(0) @binding(21) var<storage, read_write> gdep: array<atomic<u32>>;
@@ -3041,6 +3049,16 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
     // A ring's set walker still buds with the spring on (`springs`): the
     // ring is the slime's barracks, not dead weight.
     if (!dream && (!ordinary(k) || (is_set(k) && !(springs() && (set_word(k) & SET_RING) != 0u)) || energy[k] < P.birth_at || b >= P.n || lives(b))) { return; }
+    // **The budding allowance** (`bud_rate`, 2026-12-08): a parent buds
+    // only where its cell's is over 0. Each walker earns its share into the
+    // field, which fades unless spent; a walker the squad kills earns no
+    // more, so a kill takes its share of births with it and frees none
+    // elsewhere, where the ceiling's pace with kills stick (`born_cap`) was
+    // one count for the whole slime. Read here, before this tick's `trail`.
+    if (!dream && P.bud_rate > 0.0) {
+        let pc = cell(walkers[k].x, walkers[k].y);
+        if (pc == NONE || germ_in[5u * P.w * P.h + pc] <= 0.0) { return; }
+    }
     // A garden's birth caps (`species_cap`): a parent divides only while
     // its side held fewer than its cap as the pass began (`capcount`), as
     // the CPU's `held`; the enemy in word 6, the player's mould in 7.
@@ -3116,6 +3134,13 @@ fn born(@builtin(global_invocation_id) gid: vec3<u32>) {
         energy[b] = half;
     }
     atomicAdd(&occ[j], 1u);
+    // The budding allowance (`bud_rate`): the birth spends 1 of its
+    // parent's cell's, counted so that two births on a cell in a step both
+    // count (`trail` takes the count off before the spread).
+    if (P.bud_rate > 0.0) {
+        let pc = cell(walkers[k].x, walkers[k].y);
+        if (pc != NONE) { atomicAdd(&gdep[3u * P.w * P.h + pc], 1u); }
+    }
     // Born (`wstat[16]`, a running total for the play log, 11-30).
     atomicAdd(&wstat[16], 1u);
     let at = birth_spot(k, t);
@@ -3421,6 +3446,7 @@ var<workgroup> trail_on: array<u32, 324>;
 var<workgroup> trail_v: array<f32, 1296>;
 var<workgroup> trail_g: array<f32, 324>;
 var<workgroup> trail_a: array<f32, 324>;
+var<workgroup> trail_b: array<f32, 324>;
 @compute @workgroup_size(256)
 fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
     let c = P.w * P.h;
@@ -3432,6 +3458,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     // relay laid first (the CPU adds them in `life_step`, before the spread).
     let germs = P.sick_steps > 0u;
     let al = alarms();
+    let buds = P.bud_rate > 0.0;
     let capped = P.cap > 0u;
     // The tile's values, off the dish and off the agar left unset: only a
     // cell inside the rim sums, and only its neighbours on the agar.
@@ -3452,6 +3479,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                 }
                 if (germs) { trail_g[k] = germ_in[j] + P.sick_dep * f32(atomicLoad(&gdep[j])); }
                 if (al) { trail_a[k] = germ_in[c + j] + P.relay * f32(atomicLoad(&gdep[c + j])); }
+                if (buds) { trail_b[k] = germ_in[5u * c + j] - f32(atomicLoad(&gdep[3u * c + j])); }
             }
         }
         trail_on[k] = on;
@@ -3574,6 +3602,9 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         trail_out[i] = 0.0;
         if (germs) { germ_out[i] = 0.0; }
         if (al) { germ_out[c + i] = 0.0; scar_step(i, 0.0); }
+        // A shot or the wipe leaves the allowance as it is (it spends and
+        // fades again once the cell is back).
+        if (buds) { germ_out[5u * c + i] = germ_in[5u * c + i] - f32(atomicLoad(&gdep[3u * c + i])); }
         for (var s = 0u; s < nsp(); s++) { sp_out[s * c + i] = 0.0; }
         if ((P.scorched & 1u) != 0u) {
             let left = crater_at(i);
@@ -3582,7 +3613,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         crust_step(i, 0.0);
         return;
     }
-    var gsum = 0.0; var asum = 0.0; var n = 0.0;
+    var gsum = 0.0; var asum = 0.0; var bsum = 0.0; var n = 0.0;
     if (nsp() == 0u) {
         var sum = 0.0;
         for (var dy = 0u; dy < 3u; dy++) {
@@ -3592,6 +3623,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                     sum += trail_v[4u * k];
                     if (germs) { gsum += trail_g[k]; }
                     if (al) { asum += trail_a[k]; }
+                    if (buds) { bsum += trail_b[k]; }
                     n += 1.0;
                 }
             }
@@ -3613,6 +3645,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                     for (var s = 0u; s < nsp(); s++) { sums[s] += trail_v[4u * k + s]; }
                     if (germs) { gsum += trail_g[k]; }
                     if (al) { asum += trail_a[k]; }
+                    if (buds) { bsum += trail_b[k]; }
                     n += 1.0;
                 }
             }
@@ -3636,6 +3669,13 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         if (over) { trail_out[i] = held; } else { trail_out[i] = total * f; }
     }
     if (germs) { germ_out[i] = gsum / n * P.sick_keep; }
+    // The budding allowance: the 3 x 3 mean (births spent), faded only
+    // while over 0 (a debt is not forgiven), then each walker's share.
+    if (buds) {
+        var nb = bsum / n;
+        if (nb > 0.0) { nb *= P.bud_keep; }
+        germ_out[5u * c + i] = nb + f32(atomicLoad(&occ[i])) * P.bud_rate;
+    }
     if (al) {
         let na = asum / n * P.alarm_keep;
         germ_out[c + i] = na;
@@ -3709,6 +3749,8 @@ fn scent(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     atomicStore(&claim[i], NONE);
     if (P.sick_steps > 0u) { atomicStore(&gdep[i], 0u); }
     if (cycles()) { atomicStore(&gdep[P.w * P.h + i], 0u); atomicStore(&gdep[2u * P.w * P.h + i], 0u); }
+    // The births that spent the budding allowance, taken off in `trail`.
+    if (P.bud_rate > 0.0) { atomicStore(&gdep[3u * P.w * P.h + i], 0u); }
     // Cleared whenever the walk pass counts (`grazes`), not only with
     // `graze_w`: with growth on and grazing's weight 0 the counts piled up
     // tick on tick, so every walker that had ever stood on a cell ate its

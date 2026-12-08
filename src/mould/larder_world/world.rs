@@ -373,6 +373,11 @@ pub trait World {
     /// meanwhile (`None` off: births stop only at the ceiling). A world
     /// without it ignores it.
     fn set_birth_allowance(&mut self, _n: Option<u32>) {}
+    /// The budding allowance (2026-12-08, `Rules::bud_allowance`): each
+    /// walker earns `rate` births a second where it stands, which fade in
+    /// `life` seconds unless spent; a parent buds only where some is left
+    /// (0 off). A world without it ignores it.
+    fn set_allowance(&mut self, _rate: f32, _life: f32) {}
     /// Self-adjusting food springs (12-01, `Settings::spring_auto`): the
     /// factor K (0 off, the counted ceiling), and setting the spring and the
     /// least `crystal_eat` the game works out at landing; a world without

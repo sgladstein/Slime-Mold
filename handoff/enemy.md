@@ -3,6 +3,26 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## The budding allowance (2026-12-08, the thread "Find what makes slime fights fun")
+
+Scott (12-07 20:17Z "is there a way to make it so that births need food and
+not room?", 12-08 22:02Z "finish this. If it doesn't work move onto
+attaks"). With food setting the size, births are no longer one count for the
+whole slime (`ceiling_pace` 0.5%/s + kills stick): each walker earns
+`Rules::bud_allowance` (0.02) births a second into its cell's allowance (the
+engine's germ fields' sixth block), which spreads like the trail and fades in
+`bud_allowance_life` (5 s) while over 0; `breed` buds a parent only where it
+is over 0; `born` counts each birth in `gdep`'s fourth block and `trail`
+takes the count off (atomic, so two births on a cell both count; the lab's
+float `-=` lost some). `time_ceiling` writes it each second through
+`World::set_allowance` and skips the pace and kills stick while it is on;
+the counted ceiling and the endless mode (no springs) keep them.
+`set=bud_allowance=0` (Experiments, "Slime size rule: kills stick") gives
+12-06's births. Test `a_kill_takes_its_share_of_births`. Report
+`Reports/budding-allowance-2026-12-08/` (alarm gate failed first; rates and
+lives tried). Next for the thread: attacks (raids drawn by pump smell, waves
+or lunges per slime type in place of the surge clock).
+
 ## Kills stick (2026-12-06, the thread "Slime retakes cleared crystals")
 
 Scott (06:12Z) gave up on planet 1 at 17:09: he clears one crystal and the

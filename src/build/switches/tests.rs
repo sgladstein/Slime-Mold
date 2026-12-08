@@ -233,6 +233,11 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     // `World::set_dread`); `dread=` by hand is for a test.
     ("dread", "set each game second from Rules::dread_life (on, 20 s), not by a key"),
     ("dread_salt", "set each game second from Rules::dread_salt (on, 0.6), not by a key"),
+    // The budding allowance (12-08): on by default as
+    // `Rules::bud_allowance` 0.02, written into this engine key each
+    // second while food sets the size (`time_ceiling`,
+    // `World::set_allowance`).
+    ("allowance", "set each game second from Rules::bud_allowance (on, 0.02), not by a key"),
     // The crater's cut for the look A/B of a shot's hole (11-15).
     ("scorch_keep", FILM),
     // `set=boss_kind=N` forces a mini-boss's kind for its film; 0 draws

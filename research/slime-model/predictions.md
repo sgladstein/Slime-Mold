@@ -234,3 +234,21 @@ works if one rate passes his replay (regrowth 60% or less, size at 3:00 0.6
 or less) and, left alone, is not below kills stick at 10:00 on more maps than
 above it (sign test not significant against it), with no more maps below
 landing at 10:00 than kills stick plus one.
+
+Result, round 2b left alone (scored 23:14Z; 15 of 16 maps, planet 7 seed
+1796057740 still running; `food_alone.py`):
+
+| Arm | 5:00 median (pred) | 10:00 median (pred) | Back to 90% (pred) | Below landing at 10:00 (pred) |
+|---|---|---|---|---|
+| stick | 1.85x (1.59x) | 1.64x (1.59x) | 210 s, never on 4 (210 s, 4) | 1 (1) |
+| pm5x2 | 1.68x (1.20x) | 1.47x (1.05x) | 240 s, never on 4 (300 s, 8) | 4 (6) |
+| pm5x4 | 1.92x (1.50x) | 2.15x (1.40x) | 155 s, never on 2 (250 s, 5) | 1 (3) |
+| pm20x2 | 1.75x (1.30x) | 1.39x (1.15x) | 205 s, never on 5 (280 s, 7) | 2 (5) |
+
+Wrong in direction for every allowance arm: predicted to grow slower than
+kills stick alone, pm5x4 grew faster (above it at 10:00 on 13 of 15, p
+0.007). From the replay I took births as a fixed fraction of the rate; left
+alone the whole body earns and nothing caps the total. Verdict rule
+(22:07Z): pm5x4 passes. Built as the default (`Rules::bud_allowance` 0.02,
+life 5 s). The ported build (atomic spend) re-ran his replay at 61% (lab
+56%), sizes 1.05 0.62 0.41 0.46, and two left-alone maps as the lab did.

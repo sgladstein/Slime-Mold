@@ -2,9 +2,10 @@
 title: Growth and starving on the big dish
 kind: mechanism
 status: open
-updated: 2026-12-07
+updated: 2026-12-08
 sources:
   - Reports/breakaway-run-2026-11-15/README.md
+  - Reports/budding-allowance-2026-12-08/README.md
   - Reports/condense-2026-11-14/README.md
   - Reports/economy-rebuild-2026-12-07/README.md
   - Reports/economy-rebuild-2026-12-07/catchment.md
@@ -255,6 +256,32 @@ the planet won at 6:54. A pace of 1% with kills stick was as big as
 today's through 3:30 on the replay and halved slowly in the tail (1,761 to
 831 by 7:30) ([kills stick](../../Reports/kills-stick-2026-12-06/README.md)).
 
+## The budding allowance (2026-12-08)
+
+Kills stick was one count for the whole slime: half a percent of it a second,
+less what was killed. Since 12-08, wherever food sets the size, births are
+paid by the walkers alive where they stand instead (`Rules::bud_allowance`
+0.02, `bud_allowance_life` 5; the engine's `Settings::allowance`). Each walker
+earns 2% of a birth a second into its cell's allowance, a field that spreads
+as the trail does and fades in 5 s while over 0; a parent buds only where it
+is over 0 and the birth spends 1 there (counted atomically). The pace cap and
+kills stick are off while it is on; the counted ceiling and the endless mode
+keep them, and `set=bud_allowance=0` (Experiments, "Slime size rule: kills
+stick") brings them back.
+
+A kill takes its walker's share with it, so slime being shot buds little,
+and shares far from a free cell fade before they are spent. On his 12-06
+planet 1 replay it regrew 56% (61% on the ported build; kills stick 53%):
+less than kills stick under heavy fire, more under light fire. Left alone it
+grew to 2.15x its landing at 10:00 against 1.64x, ahead on 13 of 15 maps
+(p 0.007), and a half-culled slime with no squad near came back to 90% in
+155 s against 210 s: it holds no memory of kills older than about 5 s.
+Weaker on planet 2 seed 1796057740 (the Sprawler walks off its crystals and
+dies out after the cull) and planet 3 seed 1796057740. Tried first and
+failed: an alarm relayed through the body that stops budding (112-126%
+regrowth: it leaks, and the release refills at once)
+([budding allowance](../../Reports/budding-allowance-2026-12-08/README.md)).
+
 ## Owner's word
 
 - 2026-11-11 14:06Z: "Crystal should run out which forces you to expand."
@@ -322,8 +349,10 @@ today's through 3:30 on the replay and halved slowly in the tail (1,761 to
   crystals pay 4-17x the upkeep of the slime on them, and births are limited
   by room to bud, not food. A crystal that pays by the walkers within 2
   radii of it, carry 1, a flow cut by dread and a tight food budget each
-  brake a young slime as hard as a hurt one, so none beats kills stick; a
-  kill-aware birth gate from the body (the alarm field) is untried.
+  brake a young slime as hard as a hurt one, so none beats kills stick. A
+  kill-aware birth gate from the body (the alarm field) failed on 12-08; a
+  local birth quota from the walkers alive (the budding allowance, above)
+  replaced kills stick.
 - An average model of births and food, measured on his replay and tested
   blind (12-07, [slime-model](../../Reports/slime-model-2026-12-07/README.md)):
   births need an empty cell beside a ready walker, so kills make room and a
