@@ -190,3 +190,34 @@ life 5 s.
 | pm5 | 37% | 0.42 | 60% | 1.40x | 250 s | 2 |
 | pm20 | 50% | 0.48 | 80% | 1.55x | 220 s | 1 |
 | pm5x2 | 75% | 0.60 | 140% | 2.00x | 150 s | 1 |
+
+(A 30 s debug run of pm5 was looked at after these predictions and before
+the scored runs: births did not spend the allowance, a bug, fixed: life,
+breed and born run before `trail` in a tick and must use `germ_in`. The
+same bug voided the cull's alarm in the al* left-alone batch.)
+
+Result, replay (scored 21:27Z):
+
+| Arm | Actual size 1:00-4:00 | Regrowth by minute | 4 min (pred) | Size at 3:00 (pred) | Births / 0.5% allowance (pred) |
+|---|---|---|---|---|---|
+| pm5 | 0.95 0.62 0.24 0.08 | -0.01 0.12 0.19 | 11% (37%) | 0.24 (0.42) | 24% (60%) |
+| pm20 | 0.95 0.62 0.21 0.06 | 0.01 0.20 0.16 | 15% (50%) | 0.21 (0.48) | 29% (80%) |
+| pm5x2 | 0.98 0.61 0.33 0.25 | 0.07 0.37 0.66 | 35% (75%) | 0.33 (0.60) | 56% (140%) |
+
+Order right, size wrong: the allowance is far more local than I reckoned
+(in the first 30 s of pm5 births spent 14% of it); interior walkers' shares
+fade before they reach room. All three pass the replay lines; the question
+is growth alone.
+
+## 2026-12-08 21:28Z: the allowance, round 2b (left alone, and two more rates)
+
+Arms: pm5x2 (1%, life 5 s), pm5x4 (2%, life 5 s), pm20x2 (1%, life 20 s);
+stick = today. Reasoning from the replay above (births a fifth to a half of
+what the rate would give).
+
+| Arm | Replay 4 min regrowth | Size at 3:00 | Alone 5:00 median | 10:00 median | Back to 90% after cull | Below landing at 10:00 |
+|---|---|---|---|---|---|---|
+| stick | 53% (run) | 0.49 (run) | 1.59x | 1.59x | 210 s, never on 4 | 1 |
+| pm5x2 | 35% (run) | 0.33 (run) | 1.20x | 1.05x | 300 s, never on 8 | 6 |
+| pm5x4 | 60% | 0.45 | 1.50x | 1.40x | 250 s, never on 5 | 3 |
+| pm20x2 | 40% | 0.35 | 1.30x | 1.15x | 280 s, never on 7 | 5 |
