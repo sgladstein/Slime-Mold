@@ -115,3 +115,40 @@ both times as predicted. Wrong on the cull: a culled slime on scarce food came
 back (10 of 15 at K 0.3), because the same crystals then feed half the
 walkers; that is the memoryless argument, and I should have applied it.
 Verdict: not built; report `Reports/food-births-2026-12-07/README.md`.
+
+## 2026-12-08 20:57Z: alarm-gated budding
+
+Scott's card (12-08 20:41Z "next steps?"; the alarm test started while the
+card waits). Lab keys (engine.wgsl `trail`, `rebuild_bars`, `life`): with
+the alarm field on (`alarm_keep=0.98`), a hit lays 50 alarm (today's
+`SHOT_ALARM`), the cull lays `cull_alarm=50`; on cells with walkers the
+alarm keeps the most of its 3 x 3 round (capped at 50) and falls tenfold in
+`alarm_hold` seconds, so it runs through the connected body; no walker buds
+where it is over `bud_alarm=5`, so a connected body does not bud for
+`alarm_hold` seconds after the last kill. Not the model (it has no space):
+reasoning from the smoke run (whole body over the gate from about 1:40 of
+his replay on) and the batches of 12-07.
+
+Arms: al60 = gate 60 s, kills stick and pace cap off (no counter at all);
+al120 = gate 120 s, same; al60p = gate 60 s with the old pace cap on the
+living (`set=kills_stick=0`). stick = today.
+
+**Replay** (his 12-06 planet 1):
+
+| Arm | Size / landing 1:00 2:00 3:00 4:00 | Regrowth by minute 1-2 2-3 3-4 | 4 min | Walkers over the gate, 2:00-4:00 |
+|---|---|---|---|---|
+| al60 | 1.20 0.70 0.35 0.20 | 0.50 0.15 0.15 | 25% | over 90% |
+| al120 | 1.20 0.68 0.32 0.18 | 0.45 0.10 0.10 | 20% | over 90% |
+| al60p | 1.11 0.60 0.32 0.18 | 0.35 0.15 0.15 | 22% | over 90% |
+
+**Left alone** (16 maps an arm, half culled at 5:00, the cull laying alarm):
+
+| Arm | 5:00 median | 10:00 median | Back to 90% after the cull | Below landing at 10:00 |
+|---|---|---|---|---|
+| stick | 1.60x | 1.60x | 210 s | 1 |
+| al60 | 2.30x | 2.20x | 120 s | 1 |
+| al120 | 2.30x | 2.00x | 180 s | 1 |
+| al60p | 1.60x | 1.45x | 270 s | 2 |
+
+The claim under test: a body that is being shot does not regrow, and a young
+one nobody shoots grows at least as fast as today.
