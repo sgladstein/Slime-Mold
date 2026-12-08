@@ -93,7 +93,7 @@ pub const SPRING_FLOW: f32 = 0.12;
 pub const SPRING_FED: f32 = 0.3;
 
 /// Bytes in `Params` (344 words; 340 until the downhill row, 12-04).
-pub const PARAMS_BYTES: usize = 1424;
+pub const PARAMS_BYTES: usize = 1440;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -828,6 +828,13 @@ pub struct Settings {
     pub alarm_hold: f32,
     pub bud_alarm: f32,
     pub cull_alarm: f32,
+    /// **The budding allowance** (2026-12-08, lab only, 0 off): each walker
+    /// earns `permit` births a second into its cell's allowance, which
+    /// spreads like the trail and fades in `permit_life` seconds (1/e) while
+    /// over 0; a parent buds only where it is over 0, and each birth spends
+    /// 1 there (engine.wgsl's `trail`, `rebuild_bars`, `born`).
+    pub permit: f32,
+    pub permit_life: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1268,6 +1275,8 @@ impl Settings {
             alarm_hold: 0.0,
             bud_alarm: 0.0,
             cull_alarm: 0.0,
+            permit: 0.0,
+            permit_life: 5.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1671,6 +1680,8 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "alarm_hold" => s.alarm_hold = f()?.max(0.0),
         "bud_alarm" => s.bud_alarm = f()?.max(0.0),
         "cull_alarm" => s.cull_alarm = f()?.max(0.0),
+        "permit" => s.permit = f()?.max(0.0),
+        "permit_life" => s.permit_life = f()?.max(0.01),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
         "solid_walls" => s.solid_walls = int()? != 0,
@@ -2544,7 +2555,8 @@ impl Engine {
         let gdep = zeros("gdep", 3 * cells as usize * 4);
         // The third block (11-14) is the gas cloud, the fourth (11-28, the
         // scent thread's experiment) the prey trail (`Settings::prey_life`).
-        let germ = [zeros("germ0", 5 * cells as usize * 4), zeros("germ1", 5 * cells as usize * 4)];
+        // A sixth block (2026-12-08, lab only): the budding allowance.
+        let germ = [zeros("germ0", 6 * cells as usize * 4), zeros("germ1", 6 * cells as usize * 4)];
         let edep = zeros("edep", 2 * blocks * cells as usize * 4);
         let bdep = zeros("bdep", 4 * blocks * cells as usize * 4);
         let species = [zeros("species0", nsp as usize * cells as usize * 4), zeros("species1", nsp as usize * cells as usize * 4)];
@@ -3261,6 +3273,9 @@ impl Engine {
         // Alarm-gated budding (lab only): the relay's keep an engine step.
         let relay = if s.alarm_hold > 0.0 { (-std::f32::consts::LN_10 / (s.alarm_hold * engine_tps)).exp() } else { 0.0 };
         b.extend(f32_bytes(&[relay, s.bud_alarm, s.cull_alarm, 0.0]));
+        // The budding allowance (lab only): earned a step, and its keep.
+        let permit_keep = (-1.0 / (s.permit_life * engine_tps)).exp();
+        b.extend(f32_bytes(&[s.permit / engine_tps, permit_keep, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
@@ -4378,6 +4393,12 @@ impl Engine {
     /// The food scent now (the CPU's `scent`), read back.
     pub fn scent_of(&self) -> Vec<f32> {
         floats(&read_back(&self.device, &self.queue, &self.scent[(self.done % 2) as usize]))
+    }
+
+    /// The budding allowance (lab only, the germ fields' sixth block).
+    pub fn permit_of(&self) -> Vec<f32> {
+        let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
+        g[5 * self.cells as usize..6 * self.cells as usize].to_vec()
     }
 
     pub fn alarm_of(&self) -> Vec<f32> {

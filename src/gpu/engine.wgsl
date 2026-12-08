@@ -341,6 +341,13 @@ struct Params {
     // parent buds where the alarm is over `bud_alarm` (`rebuild_bars`); the
     // cull lays `cull_alarm` where it kills (`life`).
     alarm_relay: f32, bud_alarm: f32, cull_alarm: f32, alarm_pad: f32,
+    // **The budding allowance** (2026-12-08, same thread, lab only, 0 off):
+    // every walker adds `permit_rate` a step to its cell's allowance (the
+    // germ fields' sixth block), which spreads as the trail does and fades
+    // at `permit_keep` while over 0; a parent buds only where it is over 0
+    // and the birth takes 1 from its cell (`born`). Kills stick from the
+    // body: a kill takes its walker's share with it, frees no birth.
+    permit_rate: f32, permit_keep: f32, permit_pad: f32, permit_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -2812,8 +2819,10 @@ fn life(@builtin(global_invocation_id) gid: vec3<u32>) {
         energy[k] = -1.0;
         atomicAdd(&wstat[17], 1u);
         // Alarm-gated budding (lab only): the cull's kill raises the alarm
-        // where it fell, in the field `trail` wrote this tick.
-        if (P.cull_alarm > 0.0 && alarms()) { germ_out[P.w * P.h + i] = max(germ_out[P.w * P.h + i], P.cull_alarm); }
+        // where it fell, in the field `trail` spreads later this tick (life,
+        // breed and born run before `trail` in a tick, so they read and
+        // write `germ_in`; a write to `germ_out` here was lost, 12-08).
+        if (P.cull_alarm > 0.0 && alarms()) { germ_in[P.w * P.h + i] = max(germ_in[P.w * P.h + i], P.cull_alarm); }
         return;
     }
     let n = f32(atomicLoad(&occ[i]));
@@ -3084,6 +3093,11 @@ fn birth_spot(k: u32, t: u32) -> vec2<f32> {
 // `quorum` others in the 5 x 5 round it.
 fn rebuild_bars(k: u32) -> bool {
     let wk = walkers[k];
+    // The budding allowance (lab only): none where it is spent.
+    if (P.permit_rate > 0.0) {
+        let j = cell(wk.x, wk.y);
+        if (j == NONE || germ_in[5u * P.w * P.h + j] <= 0.0) { return true; }
+    }
     // Alarm-gated budding (lab only): no bud where the alarm is up.
     if (P.bud_alarm > 0.0 && alarm_at(cell(wk.x, wk.y)) > P.bud_alarm) { return true; }
     if (P.nursery > 0.0) {
@@ -3211,6 +3225,12 @@ fn born(@builtin(global_invocation_id) gid: vec3<u32>) {
         energy[b] = half;
     }
     atomicAdd(&occ[j], 1u);
+    // The budding allowance (lab only): the birth spends 1 of its parent's
+    // cell's.
+    if (P.permit_rate > 0.0) {
+        let pc = cell(walkers[k].x, walkers[k].y);
+        if (pc != NONE) { germ_in[5u * P.w * P.h + pc] -= 1.0; }
+    }
     // Born (`wstat[16]`, a running total for the play log, 11-30).
     atomicAdd(&wstat[16], 1u);
     let at = birth_spot(k, t);
@@ -3522,6 +3542,7 @@ var<workgroup> trail_on: array<u32, 324>;
 var<workgroup> trail_v: array<f32, 1296>;
 var<workgroup> trail_g: array<f32, 324>;
 var<workgroup> trail_a: array<f32, 324>;
+var<workgroup> trail_p: array<f32, 324>;
 @compute @workgroup_size(256)
 fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
     let c = P.w * P.h;
@@ -3533,6 +3554,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     // relay laid first (the CPU adds them in `life_step`, before the spread).
     let germs = P.sick_steps > 0u;
     let al = alarms();
+    let pm = P.permit_rate > 0.0;
     let capped = P.cap > 0u;
     // The tile's values, off the dish and off the agar left unset: only a
     // cell inside the rim sums, and only its neighbours on the agar.
@@ -3553,6 +3575,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                 }
                 if (germs) { trail_g[k] = germ_in[j] + P.sick_dep * f32(atomicLoad(&gdep[j])); }
                 if (al) { trail_a[k] = germ_in[c + j] + P.relay * f32(atomicLoad(&gdep[c + j])); }
+                if (pm) { trail_p[k] = germ_in[5u * c + j]; }
             }
         }
         trail_on[k] = on;
@@ -3683,7 +3706,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         crust_step(i, 0.0);
         return;
     }
-    var gsum = 0.0; var asum = 0.0; var amax = 0.0; var n = 0.0;
+    var gsum = 0.0; var asum = 0.0; var amax = 0.0; var psum = 0.0; var n = 0.0;
     if (nsp() == 0u) {
         var sum = 0.0;
         for (var dy = 0u; dy < 3u; dy++) {
@@ -3693,6 +3716,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                     sum += trail_v[4u * k];
                     if (germs) { gsum += trail_g[k]; }
                     if (al) { asum += trail_a[k]; amax = max(amax, trail_a[k]); }
+                    if (pm) { psum += trail_p[k]; }
                     n += 1.0;
                 }
             }
@@ -3714,6 +3738,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                     for (var s = 0u; s < nsp(); s++) { sums[s] += trail_v[4u * k + s]; }
                     if (germs) { gsum += trail_g[k]; }
                     if (al) { asum += trail_a[k]; amax = max(amax, trail_a[k]); }
+                    if (pm) { psum += trail_p[k]; }
                     n += 1.0;
                 }
             }
@@ -3737,6 +3762,13 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         if (over) { trail_out[i] = held; } else { trail_out[i] = total * f; }
     }
     if (germs) { germ_out[i] = gsum / n * P.sick_keep; }
+    // The budding allowance (lab only): spread, faded while over 0 (a debt
+    // is not forgiven), then each walker's share added.
+    if (pm) {
+        var np = psum / n;
+        if (np > 0.0) { np *= P.permit_keep; }
+        germ_out[5u * c + i] = np + f32(atomicLoad(&occ[i])) * P.permit_rate;
+    }
     if (al) {
         var na = asum / n * P.alarm_keep;
         // Alarm-gated budding's relay (lab only): through the body, not

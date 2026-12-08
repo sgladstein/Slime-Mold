@@ -4266,6 +4266,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         }
                         println!("alarm t={} n={n} over={over} mean={:.2} most={most:.1}", g.world.ticks() / tps, sum / n.max(1) as f64);
                     }
+                    if g.world.s.permit > 0.0 {
+                        let pf = g.world.e.permit_of();
+                        let (pos, neg): (f64, f64) = pf.iter().fold((0.0, 0.0), |(p, q), &v| if v > 0.0 { (p + v as f64, q) } else { (p, q + v as f64) });
+                        let cells_pos = pf.iter().filter(|&&v| v > 0.0).count();
+                        println!("permit t={} pos={pos:.1} neg={neg:.1} cells_pos={cells_pos}", g.world.ticks() / tps);
+                    }
                 }
                 // `LARDER_STUCK=N` (2026-11-23): every living walker, each
                 // 10 s once the slime is down to N or fewer, then the walls.
