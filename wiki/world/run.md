@@ -417,7 +417,14 @@ soldiers fell (`by=`: the biting front, the nearest marching raid, a
 wave, a fruit, strikers, the cornered lunge, a surge in the last 3 s,
 with distances), so a log can say which attacks do the damage (the
 slime-fight roadmap's phase 0; a bite cannot be traced to its walker, so
-it says what was there, not what bit).
+it says what was there, not what bit). A `beaten t= n=` line marks each
+raid or front wave the guns beat (it drops a core).
+`research/fun/fight_readout.py` reads a log into a readout: the fun
+report's numbers, a row a wave (lunged, most lunging, soldiers that fell
+to it, beaten), deaths by attack, the phase 1 numbers and the orders by
+kind; the hourly workflow `fight-readout.yml` writes one for each new log
+on the play-logs branch (`readouts/NAME.md`), and `LARDER_PLAYLOG=DIR`
+makes a bot game (`league=`) write the same log.
 
 Run seed 1, planets 1-6 ([report](../../Reports/run-progression-2026-11-15/README.md), *Measured*): idle is clearly losing by 5:00 on planets 1-3, and a four-soldier squad with the depth's average rifle kills 7-40 walkers a second while the slime's own swing is ten times that, so its kills don't show in the mass at 2:00; mass at landing grows 11x from planet 1 to 6 and the kill rate 2.5x. What rises by planet: see below.
 

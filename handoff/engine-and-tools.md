@@ -22,6 +22,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
 
 ## State, 2026-11-28
 
+- **12-09, fight readout** (the slime-fight thread's roadmap, phase 0, in
+  this lane's files): `beaten t= n=` play-log line (`Cores::raids_beaten`
+  rising), `LARDER_PLAYLOG=DIR` writes a league game's play log
+  (`league.rs`), `research/fun/fight_readout.py`, and the hourly
+  `fight-readout.yml` that commits `readouts/NAME.md` to the play-logs
+  branch for each log without one. On; no switch.
+
 - **12-07, difficulty rating on the end card** (Scott 19:05Z "add the rating
   key", after `Reports/difficulty-score-2026-12-07`): keys 1-5 or a click on
   the end card's row (`ui::Ending::rate`, `Hud::rate_row`, `HudEvent::Rate`)

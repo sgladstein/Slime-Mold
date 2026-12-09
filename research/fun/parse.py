@@ -1,4 +1,5 @@
-"""Parse a play log (src/mould/playlog.rs) into one record: header, per-second t= lines, near, cmd, fell, crystals, end."""
+"""Parse a play log (src/mould/playlog.rs) into one record: header, per-second t= lines, near, cmd, fell, raids,
+the biting front's waves and the beaten raids or waves (12-09), crystals, end."""
 import os, re, sys, json, math
 from collections import defaultdict
 
@@ -18,7 +19,7 @@ def num(x, default=None):
 
 def parse(path):
     R = {'file': os.path.basename(path), 'sec': {}, 'near': defaultdict(list), 'cmds': [], 'fell': [], 'lost': [],
-         'raids': [], 'boss': [], 'crystals': [], 'squad': [], 'slime': [], 'notes': [], 'end': None, 'map': [], 'spend': []}
+         'raids': [], 'fronts': [], 'beaten': [], 'boss': [], 'crystals': [], 'squad': [], 'slime': [], 'notes': [], 'end': None, 'map': [], 'spend': []}
     with open(path, errors='replace') as fh:
         for line in fh:
             line = line.rstrip('\n')
@@ -43,6 +44,10 @@ def parse(path):
                 R['lost'].append(kv(line.split()[1:]))
             elif line.startswith('raid '):
                 R['raids'].append(kv(line.split()[1:]))
+            elif line.startswith('front '):
+                R['fronts'].append(kv(line.split()[1:]))
+            elif line.startswith('beaten '):
+                R['beaten'].append(kv(line.split()[1:]))
             elif line.startswith('boss '):
                 R['boss'].append(kv(line.split()[1:]))
             elif line.startswith('crystals '):

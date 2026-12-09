@@ -480,6 +480,12 @@ pub(super) struct Played {
 
 /// The window's arguments for the run's current planet, as a league game
 /// lands it.
+/// Appends `text` to the league game's play log (`LARDER_PLAYLOG`).
+fn plog_append(path: &str, text: &str) -> Result<(), String> {
+    use std::io::Write;
+    std::fs::OpenOptions::new().append(true).open(path).and_then(|mut f| f.write_all(text.as_bytes())).map_err(|e| format!("{path}: {e}"))
+}
+
 fn planet_args(base: &Args, r: &Run) -> Args {
     let l = r.level();
     let mut args = base.clone();
@@ -581,6 +587,22 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     // the game plays the same, `gpu::set_no_draw`).
     slime_mould::gpu::set_no_draw(film.is_none());
     let mut app = offscreen(args, screen, device, queue)?;
+    // **A league game's play log** (12-09, the slime-fight roadmap's phase
+    // 0): `LARDER_PLAYLOG=DIR` writes the play log the window writes for a
+    // round (`mould::playlog`: head, a second's lines, the end), as
+    // `league-STEP-SEED.txt`, so `research/fun/fight_readout.py` reads a
+    // bot game as it reads the owner's.
+    let mut plog = match std::env::var("LARDER_PLAYLOG").ok() {
+        Some(dir) => {
+            use slime_mould::mould::playlog::Playlog;
+            std::fs::create_dir_all(&dir).map_err(|e| format!("{dir}: {e}"))?;
+            let path = format!("{dir}/league-{}-{}.txt", r.depth, l.seed);
+            let extra = [("build", slime_mould::build::build().word()), ("mode", "squads".to_string()), ("planet", r.depth.to_string()), ("tier", l.tier.name().to_string()), ("bot", spec.replace(' ', "_"))];
+            std::fs::write(&path, Playlog::head(&app.name, l.seed, &extra)).map_err(|e| format!("{path}: {e}"))?;
+            Some((path, Playlog::default(), 0u64))
+        }
+        None => None,
+    };
     let g = app.game.as_ref().ok_or("no game")?;
     let step = g.rules.frame_ticks as f32 / g.rules.tps as f32;
     let limit = if secs > 0.0 { secs } else { g.rules.cap + 60.0 };
@@ -730,6 +752,13 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
         app.step(step);
         app.settle();
         t_step += ts.elapsed().as_secs_f64();
+        if let (Some((path, log, last)), Some(g)) = (plog.as_mut(), app.game.as_ref()) {
+            let sec = g.settled_ticks().saturating_sub(g.landed) / g.rules.tps as u64;
+            if sec > *last {
+                *last = sec;
+                plog_append(path, &log.second(g))?;
+            }
+        }
         if let Some(dir) = &film {
             let t = app.game.as_ref().unwrap().time();
             while film_at.last().is_some_and(|&a| t >= a) {
@@ -740,6 +769,10 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     }
     let g = app.game.as_ref().unwrap();
     let verdict = app.mission.as_ref().and_then(|m| m.verdict);
+    if let Some((path, log, _)) = plog.as_mut() {
+        let why = app.mission.as_ref().filter(|m| m.verdict.is_some()).map(|m| m.cause_line()).or_else(|| g.end.map(|e| e.band().to_string())).unwrap_or_else(|| "time".into());
+        plog_append(path, &format!("{}end t={:.0} {why}\n", log.commands(g), g.time()))?;
+    }
     let stars = verdict.map_or(0, |v| v.stars);
     let end = cut.unwrap_or_else(|| verdict.map_or(g.time(), |v| v.at));
     let how = match (verdict, g.end) {
