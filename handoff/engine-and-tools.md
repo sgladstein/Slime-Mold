@@ -676,10 +676,19 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   square off the line to K+0.5 ranges, and the edge walk leaves it
   alone; `strat::sidestep_to`). The league line gains `guards=` (sent/
   merged/seconds out) with `jobs=` and `sidestepped=` with `sidestep=`.
+  Smoke on software Vulkan (12-09, 5:1 Hard, same game to 56 s): through
+  a Pinwheel's roll the squad kept hp 0.76 with sidestep against 0.65
+  with the plan; with STRAT_DBG each sidestep prints `STEP t kind phase
+  members body line` (ranges). The same game then lost at 105 s to a
+  Burrower (Sapper) that closed buried from 3.1 ranges in 7 s and rose
+  among 11 soldiers at hp 0.38: all gone 0.3 s after it rose, before its
+  eruption, so sidestep leaves it alone (no counter yet; the step 5 shop
+  had no shield). jobs=2 on 5:3 Hard (240 s) sent no guard at all (a
+  march put 6,675 on a pump's job at 180 s); open with 17 alive.
   Next: **hard1** (`research/drills/hard1-arms.txt`: main against
   jobs2, sidestep and both; steps 5-6, seeds 1-6, Fair and Hard, 1800
-  s, LARDER_OBS, logs kept); a dial goes into the plan only if it wins
-  its pairs.
+  s, LARDER_OBS, logs kept; asked of Engine 12-09 02:55Z at e7d9b797);
+  a dial goes into the plan only if it wins its pairs.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
