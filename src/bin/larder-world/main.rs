@@ -4138,6 +4138,32 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     }
                     let f = |v: &[(u64, f64)]| v.iter().map(|(n, s)| format!("{n}:{:.2}", s / (*n).max(1) as f64)).collect::<Vec<_>>().join(" ");
                     println!("plumb t={} dist {} | thick {}", g.world.ticks() / tps, f(&by_d), f(&by_t));
+                    // LAB ONLY (plumbing test 2): the pipe mark. Walkers on a
+                    // pipe cell (conductance >= 0.75) or off one, by distance
+                    // band (in, 0-8, 8-16, 16-32, 32+), and the share of
+                    // occupied cells that are pipe.
+                    if let Some(pmin) = std::env::var("LAB_PIPE_MIN").ok().and_then(|v| v.parse::<f32>().ok()) {
+                        let cells = w * h;
+                        let gm = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.germ[(e.done % 2) as usize]));
+                        let cond = |i: usize| (pmin + gm[12 * cells + i]).min(1.0);
+                        let mut on = [(0u64, 0f64); 5];
+                        let mut off = [(0u64, 0f64); 5];
+                        for &q in &live {
+                            let (px, py) = (wk[4 * q], wk[4 * q + 1]);
+                            let d = rs.iter().map(|&((cx, cy), r)| (px - cx).hypot(py - cy) - r).fold(f32::INFINITY, f32::min);
+                            let bd = if d < 0.0 { 0 } else if d < 8.0 { 1 } else if d < 16.0 { 2 } else if d < 32.0 { 3 } else { 4 };
+                            let i = py as usize * w + px as usize;
+                            let v = if cond(i) >= 0.75 { &mut on } else { &mut off };
+                            v[bd].0 += 1;
+                            v[bd].1 += en[q] as f64;
+                        }
+                        let occ: Vec<usize> = (0..cells).filter(|&i| grid[i] > 0).collect();
+                        let pipe = occ.iter().filter(|&&i| cond(i) >= 0.75).count();
+                        let mid = occ.iter().filter(|&&i| cond(i) >= 0.4 && cond(i) < 0.75).count();
+                        let dmax = occ.iter().map(|&i| gm[12 * cells + i]).fold(0f32, f32::max);
+                        let dmean = occ.iter().map(|&i| gm[12 * cells + i] as f64).sum::<f64>() / occ.len().max(1) as f64;
+                        println!("pipe t={} occ {} pipe {:.1}% mid {:.1}% mark mean {:.3} max {:.2} | on {} | off {}", g.world.ticks() / tps, occ.len(), 100.0 * pipe as f64 / occ.len().max(1) as f64, 100.0 * mid as f64 / occ.len().max(1) as f64, dmean, dmax, f(&on), f(&off));
+                    }
                 }
                 // `LARDER_STUCK=N` (2026-11-23): every living walker, each
                 // 10 s once the slime is down to N or fewer, then the walls.

@@ -33,6 +33,27 @@ pub mod sort;
 /// The engine's shader (it was the sandbox's `SHADER` constant).
 pub const SHADER: &str = include_str!("engine.wgsl");
 
+/// LAB ONLY (plumbing test 2, 2026-12-09): the adapting pipes' constants
+/// from the environment. `LAB_PIPE_MIN` (conductance off a pipe, 0-1) turns
+/// them on; `LAB_PIPE_A` (the mark a unit of smoothed flow holds, at rest),
+/// `LAB_PIPE_TAU` (the mark's seconds), `LAB_PIPE_VTAU` (the flow vector's
+/// smoothing, seconds).
+fn lab_plumb(src: &str) -> String {
+    let Some(min) = std::env::var("LAB_PIPE_MIN").ok().and_then(|v| v.parse::<f32>().ok()) else { return src.to_string() };
+    let f = |k: &str, d: f32| std::env::var(k).ok().and_then(|v| v.parse::<f32>().ok()).unwrap_or(d);
+    let steps = crate::mould::STEPS_PER_SECOND as f32;
+    let (a, tau, vtau) = (f("LAB_PIPE_A", 30.0), f("LAB_PIPE_TAU", 10.0), f("LAB_PIPE_VTAU", 1.0));
+    let keep = 1.0 - 1.0 / (tau * steps);
+    let vkeep = 1.0 - 1.0 / (vtau * steps);
+    let gain = a / (tau * steps);
+    eprintln!("LAB pipes: min {min} a {a} tau {tau} s vtau {vtau} s (keep {keep:.6} vkeep {vkeep:.6} gain {gain:.6})");
+    src.replace("const PLUMB_ON: bool = false;", "const PLUMB_ON: bool = true;")
+        .replace("const PLUMB_MIN: f32 = 1.0;", &format!("const PLUMB_MIN: f32 = {min:.6};"))
+        .replace("const PLUMB_GAIN: f32 = 0.0;", &format!("const PLUMB_GAIN: f32 = {gain:.8};"))
+        .replace("const PLUMB_KEEP: f32 = 1.0;", &format!("const PLUMB_KEEP: f32 = {keep:.8};"))
+        .replace("const PLUMB_VKEEP: f32 = 1.0;", &format!("const PLUMB_VKEEP: f32 = {vkeep:.8};"))
+}
+
 /// The CPU's `keyed` stream key for a use (`mould::keyed`'s first line).
 pub fn stream(seed: u64, use_: u32) -> u32 {
     (seed as u32) ^ ((seed >> 32) as u32) ^ use_.wrapping_mul(0x9E37_79B9)
@@ -2148,7 +2169,7 @@ pub const PASSES: [&str; 81] = [
 
 impl Shared {
     pub fn new(dev: &wgpu::Device) -> Self {
-        let module = dev.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("sandbox"), source: wgpu::ShaderSource::Wgsl(SHADER.into()) });
+        let module = dev.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("sandbox"), source: wgpu::ShaderSource::Wgsl(lab_plumb(SHADER).into()) });
         let entry = |binding: u32, ty: wgpu::BufferBindingType| wgpu::BindGroupLayoutEntry {
             binding,
             visibility: wgpu::ShaderStages::COMPUTE,
@@ -2584,7 +2605,7 @@ impl Engine {
         // The third block (11-14) is the gas cloud, the fourth (11-28, the
         // scent thread's experiment) the prey trail (`Settings::prey_life`),
         // the fifth the prey news, the sixth (12-08) the budding allowance.
-        let germ = [zeros("germ0", 10 * cells as usize * 4), zeros("germ1", 10 * cells as usize * 4)];
+        let germ = [zeros("germ0", 13 * cells as usize * 4), zeros("germ1", 13 * cells as usize * 4)];
         let edep = zeros("edep", 2 * blocks * cells as usize * 4);
         let bdep = zeros("bdep", 4 * blocks * cells as usize * 4);
         let species = [zeros("species0", nsp as usize * cells as usize * 4), zeros("species1", nsp as usize * cells as usize * 4)];
@@ -2617,7 +2638,7 @@ impl Engine {
         let kills = zeros("kills", squad::SHOTS_MAX * 4);
         let hits = zeros("hits", MAX_HITS * 16);
         let look = zeros("look", cells as usize * 4);
-        let body = zeros("body", 2 * cells as usize * 4);
+        let body = zeros("body", 4 * cells as usize * 4);
         // The crater, the scar, dread and the step's kills for it.
         let crater = zeros("crater", 4 * cells as usize * 4);
         // Food's news, then the sleep gas's words (no binding of their

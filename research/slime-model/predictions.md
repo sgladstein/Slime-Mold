@@ -646,3 +646,26 @@ today's 0.12 is at the fastest rate the step allows (eight neighbours x
 substeps, and adapting pipes must slow the sharing off the tubes instead;
 and thick and thin body show no food difference today (thin 0.77-1.34,
 thick 0.74-1.11): no plumbing signature yet.
+
+### 2026-12-09 16:56Z: plumbing test 2 (adapting pipes), before the runs
+
+Lab branch claude/plumbing-lab-1796834254. A pair of cells shares at 0.12 x
+the lower of their two conductances; a cell's conductance is `LAB_PIPE_MIN`
+plus its pipe mark, capped at 1; the mark follows the length of the cell's
+flow vector smoothed over 1 s (`LAB_PIPE_VTAU`), at rest `LAB_PIPE_A` x that
+length, with a 10 s time (`LAB_PIPE_TAU`). Replay of his 12-06 planet 1, as
+test 1. Arms: p25 (min 0.25, A 30), p10 (min 0.1, A 30), p25a100 (min 0.25,
+A 100); today's arm is test 1's e12 (the code with pipes off is today's).
+"Pipe" = an occupied cell with conductance at least 0.75.
+
+1. Pipes form but don't take everything: at 2:00, pipe share of occupied
+   cells p25 10-30%, p10 5-25%, p25a100 30-60%.
+2. Pipes carry food: at 2:00, walkers on pipe cells 8-32 cells out hold at
+   least 1.3x the food of walkers off pipe at the same distance (p25, p10).
+3. The far body thins: walkers 16+ cells out at 1:30 (today 8,149) p25
+   5,000-7,500, p10 2,500-5,500.
+4. Slime at 4:00 (today 6,839): p25 4,900-7,200, p10 3,400-5,500.
+
+Biggest doubt: the smoothed flow vector is still mostly noise, so pipes
+form as a halo round each crystal (where the food slope is steep) rather
+than lines; the film decides that, not these numbers.

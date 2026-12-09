@@ -2938,12 +2938,36 @@ fn esum(@builtin(global_invocation_id) gid: vec3<u32>) {
 // Each cell's count is read once and its mean worked out from it, the
 // same sum as before to the bit (until 12-02 `emean` read the count again
 // for every neighbour that had one: 24 reads to 16 on a full ring).
+// LAB ONLY (plumbing test 2, 2026-12-09): adapting pipes. With
+// `PLUMB_ON`, a pair of cells shares at `eflow` x the lower of their two
+// conductances (`plumb_c`, `PLUMB_MIN` up to 1 from the cell's pipe mark,
+// germ block 12), so pairs stay symmetric (energy kept) and never pass the
+// explicit step's limit (8 x eflow <= 1; today's 0.12 is at it). Each
+// walker adds its share of its cell's flow vector (food in, by direction)
+// to `body` blocks 2 and 3; `trail` smooths that vector (`PLUMB_VKEEP`,
+// germ blocks 10 and 11) so the noise of cell-to-cell differences cancels
+// and only food that keeps moving one way is left, and the mark follows
+// its size (Tero's dD/dt = |Q| - D: `PLUMB_KEEP`, `PLUMB_GAIN`).
+const PLUMB_ON: bool = false;
+const PLUMB_MIN: f32 = 1.0;
+const PLUMB_GAIN: f32 = 0.0;
+const PLUMB_KEEP: f32 = 1.0;
+const PLUMB_VKEEP: f32 = 1.0;
+const PLUMB_CAP: f32 = 2.0;
+const PLUMB_FSCALE: f32 = 1048576.0;
+fn plumb_c(i: u32) -> f32 {
+    if (!PLUMB_ON) { return 1.0; }
+    return min(PLUMB_MIN + germ_in[12u * P.w * P.h + i], 1.0);
+}
+
 fn egain_k(k: u32, i: u32) {
     let c = P.w * P.h;
     let ni = atomicLoad(&body[c + i]);
     let m = f32(atomicLoad(&body[i])) / ESCALE / f32(ni);
     let x = i32(i % P.w); let y = i32(i / P.w);
     var f = 0.0;
+    var fx = 0.0; var fy = 0.0;
+    let ci = plumb_c(i);
     for (var q = 0u; q < 8u; q++) {
         let d = NEIGH8[q];
         let nx = x + d.x; let ny = y + d.y;
@@ -2951,11 +2975,21 @@ fn egain_k(k: u32, i: u32) {
         let j = u32(ny) * P.w + u32(nx);
         let nj = atomicLoad(&body[c + j]);
         if (nj > 0u) {
-            let df = f32(atomicLoad(&body[j])) / ESCALE / f32(nj) - m;
+            var df = f32(atomicLoad(&body[j])) / ESCALE / f32(nj) - m;
+            if (PLUMB_ON) {
+                df *= min(ci, plumb_c(j));
+                // Food coming in from d flows the other way (-d).
+                fx -= df * f32(d.x); fy -= df * f32(d.y);
+            }
             f += df;
         }
     }
     energy[k] = max(energy[k] + P.eflow * f / f32(ni), 0.0);
+    if (PLUMB_ON) {
+        let s = P.eflow / f32(ni) * PLUMB_FSCALE;
+        atomicAdd(&body[2u * c + i], bitcast<u32>(i32(round(fx * s))));
+        atomicAdd(&body[3u * c + i], bitcast<u32>(i32(round(fy * s))));
+    }
 }
 
 @compute @workgroup_size(256)
@@ -3573,6 +3607,18 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     // Dread fades and takes in the step's kills (a cell's own, so before
     // any of the returns below).
     dread_step(i);
+    // LAB ONLY (plumbing test 2): the pipe mark, before any return. The
+    // step's flow vector (`egain_k`) is smoothed, and the mark follows the
+    // smoothed vector's length; a shot or the wipe cuts both (below).
+    if (PLUMB_ON) {
+        let vx = f32(bitcast<i32>(atomicLoad(&body[2u * c + i]))) / PLUMB_FSCALE;
+        let vy = f32(bitcast<i32>(atomicLoad(&body[3u * c + i]))) / PLUMB_FSCALE;
+        atomicStore(&body[2u * c + i], 0u); atomicStore(&body[3u * c + i], 0u);
+        let sx = germ_in[10u * c + i] * PLUMB_VKEEP + vx * (1.0 - PLUMB_VKEEP);
+        let sy = germ_in[11u * c + i] * PLUMB_VKEEP + vy * (1.0 - PLUMB_VKEEP);
+        germ_out[10u * c + i] = sx; germ_out[11u * c + i] = sy;
+        germ_out[12u * c + i] = min(germ_in[12u * c + i] * PLUMB_KEEP + PLUMB_GAIN * sqrt(sx * sx + sy * sy), PLUMB_CAP);
+    }
     // A pile is reached once tube lies on it: the CPU marks it at the end
     // of a tick from that tick's trail, which is this tick's `trail_in`, so
     // the scent pass below lays this tick's food as the CPU's next tick does.
@@ -3682,6 +3728,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
     }
     if (gone) {
         trail_out[i] = 0.0;
+        if (PLUMB_ON) { germ_out[10u * c + i] = 0.0; germ_out[11u * c + i] = 0.0; germ_out[12u * c + i] = 0.0; }
         if (germs) { germ_out[i] = 0.0; }
         if (al) { germ_out[c + i] = 0.0; scar_step(i, 0.0); }
         // A shot or the wipe leaves the allowance as it is (it spends and
