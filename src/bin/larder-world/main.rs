@@ -4333,6 +4333,6 @@ pub(crate) fn muster_line(g: &slime_mould::mould::larder_world::Game<slime_mould
         let most = mu.iter().cloned().fold(0.0f32, f32::max);
         let cells7 = mu.iter().filter(|&&v| v > 0.7).count();
         let l = g.world.slime_life().unwrap_or_default();
-        println!("muster t={} n={n} o5={} o6={} o7={} cells7={cells7} march={} most={most:.2} ready={} born={} killed={}", g.world.ticks() / tps, o[0], o[1], o[2], o[3], l.ready, l.born, g.killed);
+        println!("muster t={} n={n} o5={} o6={} o7={} cells7={cells7} march={} most={most:.2} ready={} born={} killed={} soldiers={}", g.world.ticks() / tps, o[0], o[1], o[2], o[3], l.ready, l.born, g.killed, g.alive());
     }
 }

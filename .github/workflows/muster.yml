@@ -1,0 +1,54 @@
+# Attacks stage 2: waves from muster against today's raids (2026-12-09, the
+# thread "Find what makes slime fights fun"; the attacks doc). LAB BRANCH
+# ONLY, never merged: it runs on a draft pull request's branch, as arms.yml
+# does. Each line of scripts/muster-queue.txt is one game, `ARM RUN:PLANET
+# [KEYS]`: 10 game minutes, the greedy hand. The per-second muster line
+# (every fifth second, and every second while any walker marches), the raid
+# lines and the game's `t` lines go to the log with the game's tag; a cloud
+# session reads job logs, not artifacts.
+name: Muster
+
+on:
+  pull_request:
+    paths: ["scripts/muster-queue.txt", ".github/workflows/muster.yml"]
+
+concurrency:
+  group: muster-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    name: shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.98
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: run-bot
+      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - run: cargo build --release --locked --bin larder-world
+      - name: games
+        env:
+          WGPU_BACKEND: vulkan
+          SHARD: ${{ matrix.shard }}
+        run: |
+          grep -v '^#' scripts/muster-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 16 == s' > games.txt
+          while read -r arm run extra; do
+            tag="$arm-${run/:/-p}"
+            t0=$(date +%s)
+            # $extra unquoted on purpose: one game argument a word.
+            ./target/release/larder-world look=out/$tag run=$run mode=squads hand=greedy at=600 $extra > game.txt 2>&1 < /dev/null
+            code=$?
+            awk -v tag="$tag" '/^muster t=/ { split($2, a, "="); split($8, m, "="); if (a[2] % 5 == 0 || m[2] > 0) print "MUSTER " tag " " $0 } /^  raid / { print "MUSTER " tag " " $0 } /^  t [0-9]+ s: mould/ { print "MUSTER " tag " " $0 }' game.txt
+            echo "MUSTER $tag exit $code secs $(( $(date +%s) - t0 ))"
+            if [ $code -ne 0 ]; then tail -20 game.txt; fi
+          done < games.txt

@@ -324,3 +324,28 @@ raid's lump does. Same settings.
 | Arm | First wave | Waves by 5:00 | Most marching | Marchers killed in a wave | Soldiers at 5:00 |
 |---|---|---|---|---|---|
 | pass-through | 1:20 | 3 | 2,500 | half | 38 |
+
+Result, pilot 4 (scored 00:04Z): waves at 1:19, 2:35, 3:56 (pred
+1:20; 3 by 5:00 as predicted), 2,155, 3,338, 3,642 marching (pred 2,500),
+each melting to 0 in 20-30 s as it reached the squad and was shot (killed
+25,087 by 5:00 against 17,928 in pilot 3); the slime 7,589 at 5:00
+(control 9,798); soldiers 42 at 5:00 (pred 38; control 43). Frame at 1:30:
+a stream from the big left body into the squad.
+
+## 2026-12-09 00:04Z: stage 2 batch, waves against today's raids
+
+Planets 1-4 on seeds 1796057740 and 41, greedy hand, 10 minutes (lab
+workflow muster.yml, queue scripts/muster-queue.txt). Arms: ctl (today's
+raids), w30 (pilot 4), w60 (muster lasts 60 s), w60q95 (60 s, fires over
+0.95). A wave = 300 or more marching; medians over the maps where any came.
+
+| Arm | First raid or wave, planet 1 / 2 / 3-4 | Waves or raids by 10:00 | Peak marching | Planet 2 (Sprawler) waves | Squads wiped (of 8) |
+|---|---|---|---|---|---|
+| ctl | 3:20 / 3:40 / 3:30 | 6 | - | (raids 6) | 1 |
+| w30 | 1:20 / none / 1:30 | 7 | 2,500 | 0-1 | 2 |
+| w60 | 2:00 / none / 2:10 | 5 | 3,500 | 0 | 2 |
+| w60q95 | 2:45 / none / 2:50 | 4 | 3,500 | 0 | 1 |
+
+Stage 2 passes for an arm if its first wave on planet 1 lands between 2:00
+and 5:00, its gaps shorten from the first half to the second, and it wipes
+no more squads than ctl.
