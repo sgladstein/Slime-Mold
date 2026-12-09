@@ -605,3 +605,112 @@ about 4,000 walkers a game whatever the bite (f4L, f9L and f9Lh6 end within
 every 145-169 s (the tau clock). **The fuel bite makes the front
 dangerous**: at bite 4 the squad lost 0-10 soldiers a game to it, at bite 9
 0-13, at bite 9 and haste 6 16-40 and one wipe.
+
+## 2026-12-09 16:26Z: does a cornered Drifter lunge by itself? (roadmap phase 0, item 5)
+
+The roadmap's direction E guessed that the budding allowance gives a climax
+for free: a small slime earns few births, so its fed walkers cannot bud and
+fill the muster. Check on main (e94ba27a7): planet 1, seeds 1796057740 and
+1796057741, `hand=idle set=wipe_ends=0`, 600 s, with and without
+`LARDER_CULL=240:0.9` (nine in ten walkers killed at random at 4:00).
+
+Prediction, written before the run: **it does not.** The muster is laid per
+cell by fed walkers there, so a random cull thins every cell tenfold and the
+field falls under its line. The allowance regrows the remnant about tenfold
+in two minutes (2% of a birth a walker a second), and the muster then needs
+its usual 150 s. So: no wave within 90 s of the cull on either seed, and the
+first wave after the cull 150 to 300 s after it (against the control's next
+wave at its usual gap). If a wave does come within 90 s, direction E holds
+and phase 4 can retire the cornered lunge on the Drifter.
+
+## 2026-12-09 16:32Z: does the run bot still win planets 1 and 2? (roadmap phase 0, item 4, gate G0)
+
+Since the budding allowance (#1242) and the Drifter's front (#1251), nobody
+has played the run bot on main. Arms batch (`scripts/arms-queue.txt`): the
+run bot's plan on steps 1 and 2, run seeds 1 to 3, the planet's own clock;
+`now` is main, `before` adds `set=bud_allowance=0 set=front=0` (kills stick
+and the raid timer, the rules of 12-07). 12 games, about an hour of runners.
+
+Prediction, before the run: step 1 won on all three seeds in both arms, the
+front costing `now` more soldiers (at least 1.2x `before`'s lost, summed);
+step 2 won on as many seeds in `now` as in `before`, or one fewer (the
+allowance grows the Sprawler 2.15x alone against 1.64x, but the bot fights
+it from the start). Gate G0 fails if `now` loses a step-1 game that `before`
+wins, or two step-2 games.
+
+### Scored 16:47Z: the cornered-remnant check
+
+Local, software Vulkan, main e94ba27a7. Waves (start, most walkers lunging):
+
+| Game | Waves |
+|---|---|
+| c40 (no cull) | 2:59 3,182; 5:33 5,041; 6:15 5,754; 6:30 98; 8:05 8,040; 8:25 15,748 |
+| k40 (cull 4:00) | 2:59 3,182; 7:46 2,497; 8:15 3,460; 9:41 11,694 |
+| c41 (no cull) | 2:43 3,935; 3:03 120; 4:59 6,123; 7:24 12,616; 8:06 1,433; 8:25 274 |
+| k41 (cull 4:00) | 2:43 3,935; 3:03 120; 6:20 2,581; 7:49 4,671; 8:50 6,403; 9:38 6,108 |
+
+**Prediction held**: no wave within 90 s of the cull on either seed; the
+first after it came 226 s (k40) and 140 s (k41, just under the 150 s
+guessed) later, small, once the remnant had regrown. A cornered Drifter
+does not lunge by itself: direction E's free climax fails, so the cornered
+lunge and the last-stand heart stay. Seen on the way: with the idle squad
+never shooting back, the waves grew with the slime (3,182 to 15,748 walkers
+by 8:25) and came faster (gaps 154 s down to 15-95 s), and every idle squad
+was wiped by 10:00 (slime 46,496-55,573 from about 13,000).
+
+### Scored 16:47Z: does the run bot still win planets 1 and 2? (run 48350405923)
+
+| Step, seed | before (12-07 rules) | now (main) |
+|---|---|---|
+| 1, 1 | won 8:10, lost 5, peak slime 20,393 | won 9:05, lost 7, peak 22,825 |
+| 1, 2 | won 5:27, lost 5, peak 14,258 | won 7:21, lost 10, peak 18,430 |
+| 1, 3 | won 6:21, lost 10, peak 13,184 | **lost** (squad wiped 10:33), lost 38, peak 20,331 |
+| 2, 1 | won 2:44 | won 5:26 |
+| 2, 2 | won 2:59 | won 2:53 |
+| 2, 3 | won 1:56 | won 2:11 |
+
+(Lost = 4 + bought - alive at the end.) **Prediction missed on step 1**
+(won on all three seeds: no, seed 3 lost) and held on step 2 (all won in
+both). Soldiers lost on step 1: 55 against 20 (2.75x; predicted at least
+1.2x). The slime peaked 1.12-1.54x higher on every step-1 seed. **Gate G0
+fails**: `now` loses a step-1 game `before` wins. Not yet split between the
+allowance and the front.
+
+## 2026-12-09 16:47Z: G0 split, the allowance or the front? (arms batch 2)
+
+Step 1 only, seeds 1 to 3: `allow` (`set=front=0`: the allowance with the
+raid timer) and `front` (`set=bud_allowance=0`: kills stick with the
+front); seeds 4 to 6 for `now` and `before` too. 12 games, about an hour.
+
+Prediction, before the run: the allowance does most of it, because the
+slime peaked higher on every seed and the front alone (lab round 4, greedy
+hand) cost the squad 0-10 soldiers a game. `allow` loses at least as many
+soldiers as `front` summed over seeds 1-3, and neither loses a game (the
+seed-3 loss needs both). On seeds 4-6 `now` loses at least 1.5x the
+soldiers `before` does, and wins no fewer than one game fewer.
+
+### Scored 17:19Z: G0 split (run 48353714656), and a correction to batch 1
+
+Correction: batch 1's "lost" (4 + bought - alive) counts soldiers that never
+fell (before seed 1: lost 5, fell 0). Soldiers that fell (`fell_end`,
+every one bitten): batch 1 step 1 before 0 / 3 / 6 = 9, now 7 / 10 / 38 = 55.
+
+Batch 2, step 1, soldiers that fell (all games won):
+
+| Seed | allow (budding rule, raid timer) | front (front, kills stick) | before | now |
+|---|---|---|---|---|
+| 1 | 1 (7:15) | 11 (10:32) | | |
+| 2 | 3 (8:25) | 5 (6:17) | | |
+| 3 | 0 (7:54) | 1 (6:17) | | |
+| 4 | | | 4 (6:41) | 7 (7:25) |
+| 5 | | | 4 (9:11) | 1 (8:55) |
+| 6 | | | 3 (5:07) | 0 (5:38) |
+
+**Prediction wrong**: the front does most of it (17 fell against the
+allowance's 4); neither lost a game (held); on seeds 4-6 `now` lost 8
+against `before`'s 11 (wrong: not 1.5x). Over six seeds `now` lost more
+soldiers on 4 (sign test p 0.69) and one game (seed 3, with both rules
+together). Read: the biting front costs the bot a few soldiers a game, as it
+was built to; the budding rule alone costs about none; the seed-3 loss is
+one game in six. Scott's 12-02 ruling (a harder slime is fine; the bot must
+get better) covers it: no retune.
