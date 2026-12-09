@@ -430,6 +430,17 @@ pub(super) struct Plan {
     /// in the model's units (the slime's log change over the next minute).
     /// 0 (the default) never; the run plan sets it.
     pub learn: f32,
+    /// **The look-ahead distilled** (12-09, the bot thread; Scott 12-01:
+    /// learn the choices, not hand rules): every `think::DISTIL_EVERY`
+    /// seconds from `think::DISTIL_FIRST` the commander holds for the
+    /// next `DISTIL_EVERY` seconds the posture a model of the look-ahead
+    /// bot's picks rates best, when it rates over this margin above the
+    /// plan's own choice, else lets the plan choose
+    /// (`research/drills/ahead_fit.py`, weights in
+    /// `research/drills/distil-weights.txt`; the model's units are the
+    /// change in the look-ahead's `value` over 30 s). 0 (the default)
+    /// never; needs `think`.
+    pub distil: f32,
     /// **Keep distance** (11-30, the owner's notes on the films: the
     /// squads ran through the middle of the slime): the controlled squad's
     /// walks re-planned round the slime, stopping this share of its range
@@ -631,6 +642,7 @@ impl Default for Plan {
             think: 0,
             explore: 0.0,
             learn: 0.0,
+            distil: 0.0,
             edge: 0.0,
             front: 0,
             bunker: 0,
@@ -677,7 +689,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 81] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge"];
+    pub const DIALS: [&'static str; 82] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -731,6 +743,7 @@ impl Plan {
             "think" => self.think = whole(v)?.min(2),
             "explore" => self.explore = num(v)?.clamp(0.0, 1.0),
             "learn" => self.learn = num(v)?.clamp(0.0, 10.0),
+            "distil" => self.distil = num(v)?.clamp(0.0, 10.0),
             "edge" => self.edge = num(v)?.clamp(0.0, 2.0),
             "front" => self.front = whole(v)?.min(1),
             "bunker" => self.bunker = whole(v)?.min(1),
