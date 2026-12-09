@@ -733,3 +733,26 @@ K 0.02, A 1.5. Arms: n4 (pair = the lower of the two cells, as before), m4
 2. The far body starves: walkers 32+ cells out at 2:00 under half of l30's
    2,226 in n4.
 3. Slime at 4:00 under 10,000 in all three (l30 15,522).
+
+### Scored 17:24Z: plumbing test 4, and the plumbing study's verdict
+
+| Arm | 2:00 ring cv (mark mean) | 2:00 pipe share | 2:00 walkers 32+ out | 4:00 slime (kills) |
+|---|---|---|---|---|
+| l30 (test 3) | 0.04 (0.72) | 21% | 2,226 | 15,522 (18,605) |
+| n4 | 0.73 (0.005) | 0.2% | 393 | 8,535 (13,767) |
+| m4 | 0.91 (0.066) | 4.9% | 138 | 6,785 (15,075) |
+| m2 | 0.07 (0.50) | 19% | 240 | 5,801 (17,246) |
+
+1 held on the letter for n4 and m4 but not in substance: the cv is spread
+round a mark near zero, and the m4 still shows six stubs 3-5 cells long on
+the crystal's rim along the grid's directions, not spokes through the body;
+m2 is the ring again (wrong). 2 held (the far body starved), 3 held (the
+whole body shrank: occupied cells 16,300 at 1:00 to 4,900-6,000 at 2:00).
+
+**Verdict:** flow-adapted conductance on today's sharing (Tero's rule, linear
+or switch-like, min or mean pairs, floor 0.25 or 0.05) lays an even ring
+round each crystal, or starves the body, and never veins through a packed
+body; pipe walkers hold no more food than their neighbours. Condition: every
+walker eats, so food demand is spread through the body; veins would need the
+food to have somewhere far to go (bridges, tendrils), the only place a patch
+of pipe lay. Parked; dead-end line on main.
