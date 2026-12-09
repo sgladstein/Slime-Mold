@@ -143,6 +143,10 @@ pub(super) struct Mind {
     /// The bunker was read for this fall back (one map read each).
     #[serde(default)]
     bunker_read: bool,
+    /// The game second of the distilled look-ahead's next pick
+    /// (`Plan::distil`).
+    #[serde(default)]
+    distil_next: f32,
 }
 
 /// The reads, for the decision and the log line.
@@ -207,6 +211,7 @@ pub(super) fn think(g: &Game<GpuWorld>, mm: &mut Memory, sense: &Sense, range: f
     let (rule, why) = learned(mm, rule, why, &r, standing, &near, t);
     let (pick, explored, prob) = explore(mm, rule, t);
     let why = if explored { "exploring" } else { why };
+    distil(mm, rule, &r, standing, &near, t);
     // A forced posture (`force=`, a league branch) overrides the rule and
     // exploration until its time; an observation row logs it as the pick, beside the
     // rule's.
@@ -668,6 +673,45 @@ fn learned(mm: &Memory, rule: Posture, why: &'static str, r: &Read, standing: f3
     }
 }
 
+/// The distilled look-ahead's first pick and the seconds between picks
+/// (`Plan::distil`): the look-ahead's own (`league/saves.rs`'s
+/// `AHEAD_FIRST`, `ahead=30`), so the model is played as it was fitted.
+const DISTIL_FIRST: f32 = 10.0;
+const DISTIL_EVERY: f32 = 30.0;
+
+/// **The look-ahead distilled** (`Plan::distil`, 12-09): every
+/// `DISTIL_EVERY` seconds, hold the posture the model of the look-ahead's
+/// picks rates best for the next `DISTIL_EVERY` seconds when it rates over
+/// the margin above the plan's own choice (the model's units: the gain
+/// over the plan's branch), else leave the plan to choose. Held as a
+/// forced posture (`Mind::forced`, as a league branch's), so the
+/// observation row logs it as the pick beside the rule's. Not while
+/// mopping up, which the look-ahead's alternatives never played.
+///
+/// The model (`research/drills/ahead_fit.py`): obs1 (3b98d710, steps 5-6
+/// Fair and Hard, seeds 7-12, 1800 s, 22 look-ahead games, 664 choices),
+/// a ridge per posture on `fit.py`'s features. Held out by game it gained
+/// +0.018 a choice over the plan (19 games better, 3 worse); the best
+/// fixed posture +0.018 (17/5), the best by game time +0.028 (19/3), the
+/// look-ahead itself +0.113. Its picks: attack 39%, harvest 29%, the plan
+/// 25%. The learned mover's lesson (12-02): a drill's one move is not a
+/// move every 10 s, so the rhythm is the look-ahead's.
+fn distil(mm: &mut Memory, rule: Posture, r: &Read, standing: f32, grid: &[u32], t: f32) {
+    let margin = mm.mind.base.as_ref().map_or(0.0, |b| b.distil);
+    if margin <= 0.0 || t < mm.mind.distil_next.max(DISTIL_FIRST) {
+        return;
+    }
+    mm.mind.distil_next = t + DISTIL_EVERY;
+    let v = if rule == Posture::MopUp { None } else { distil_model().and_then(|m| values_of(m, r, standing, grid, t)) };
+    let best = v.map(|v| v.iter().enumerate().fold((0, f32::MIN), |b, (i, &x)| if x > b.1 { (i, x) } else { b }));
+    mm.mind.forced = best.filter(|b| b.1 > margin).map(|(i, _)| (Posture::ALL[i], t + DISTIL_EVERY));
+}
+
+fn distil_model() -> Option<&'static Values> {
+    static M: std::sync::OnceLock<Option<Values>> = std::sync::OnceLock::new();
+    M.get_or_init(|| parse_values(include_str!("../../../../research/drills/distil-weights.txt"))).as_ref()
+}
+
 /// The posture model's weights: feature means and spreads, then one line
 /// a posture (Expand, Fortify, Harvest, Attack, FallBack), its weights and
 /// a bias.
@@ -675,23 +719,29 @@ type Values = (Vec<f32>, Vec<f32>, Vec<Vec<f32>>);
 
 fn values_model() -> Option<&'static Values> {
     static M: std::sync::OnceLock<Option<Values>> = std::sync::OnceLock::new();
-    M.get_or_init(|| {
-        let text = include_str!("../../../../research/posture-value/weights.txt");
-        let mut l: Vec<Vec<f32>> = text.lines().map(|l| l.split_whitespace().filter_map(|x| x.parse().ok()).collect()).collect();
-        if l.len() != 7 {
-            return None;
-        }
-        let w = l.split_off(2);
-        let (mu, sd) = (l[0].clone(), l[1].clone());
-        (mu.len() == sd.len() && w.iter().all(|w| w.len() == mu.len() + 1)).then_some((mu, sd, w))
-    })
-    .as_ref()
+    M.get_or_init(|| parse_values(include_str!("../../../../research/posture-value/weights.txt"))).as_ref()
+}
+
+/// A posture model's text (`Values`): seven lines of numbers.
+fn parse_values(text: &str) -> Option<Values> {
+    let mut l: Vec<Vec<f32>> = text.lines().map(|l| l.split_whitespace().filter_map(|x| x.parse().ok()).collect()).collect();
+    if l.len() != 7 {
+        return None;
+    }
+    let w = l.split_off(2);
+    let (mu, sd) = (l[0].clone(), l[1].clone());
+    (mu.len() == sd.len() && w.iter().all(|w| w.len() == mu.len() + 1)).then_some((mu, sd, w))
 }
 
 /// Each of the five postures' value from here, or None without weights.
 /// The inputs follow `fit.py`'s `feats` exactly.
 fn values(r: &Read, standing: f32, grid: &[u32], t: f32) -> Option<[f32; 5]> {
-    let (mu, sd, w) = values_model()?;
+    values_of(values_model()?, r, standing, grid, t)
+}
+
+/// `values` with model `m`.
+fn values_of(m: &Values, r: &Read, standing: f32, grid: &[u32], t: f32) -> Option<[f32; 5]> {
+    let (mu, sd, w) = m;
     let slog = |v: f32| v.signum() * v.abs().ln_1p();
     let mut x = vec![t / 600.0];
     for v in [r.mould, r.grow, r.kill, r.army, r.kps, r.sites as f32, r.pumps as f32, r.pressed as f32, r.home_mass as f32, r.income, r.bank, standing] {
@@ -927,6 +977,19 @@ mod tests {
         let grid = [16, 6, 1, 0, 0, 0, 0, 5, 38, 3, 0, 0, 0, 0, 1, 20, 5, 2, 0, 0, 0, 1, 3, 4, 1, 0, 0, 0, 0, 1, 4, 1, 0, 0, 0, 0, 1, 4, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0];
         let v = values(&r, 4.0, &grid, 20.0).expect("weights load");
         for (got, want) in v.iter().zip([-0.00225, 0.11962, 0.18227, 0.41115, -0.10978]) {
+            assert!((got - want).abs() < 1e-3, "{v:?}");
+        }
+    }
+
+    /// The distilled look-ahead's values are `ahead_fit.py`'s for the same
+    /// row (obs1 3b98d710, step 5 Hard seed 8 at 1:35, the row before the
+    /// choice at 1:40).
+    #[test]
+    fn distilled_values_match_the_fit() {
+        let r = Read { mould: 108644.0, grow: 395.3, net_out: None, kill: 135.0, lost: 0.0, army: 19.0, kps: 8.82, sites: 4, pumps: 0, pressed: 0, home_mass: 955, income: 60.0, pump_price: 0.0, bank: 150.0 };
+        let grid = [21, 12, 25, 1, 240, 2, 5, 532, 2, 52, 0, 11, 6, 1, 724, 3, 6, 0, 0, 16, 1, 436, 0, 0, 1, 7, 85, 16, 161, 0, 1, 19, 47, 40, 7, 58, 33, 9, 56, 284, 33, 1, 0, 0, 0, 62, 570, 11, 0];
+        let v = values_of(distil_model().expect("weights load"), &r, 0.0, &grid, 95.0).expect("features match");
+        for (got, want) in v.iter().zip([-0.01603, -0.11648, 0.07775, -0.01069, -0.04899]) {
             assert!((got - want).abs() < 1e-3, "{v:?}");
         }
     }
