@@ -351,7 +351,16 @@ struct Params {
     // The fuel bite: a lunging walker touches as 1 + round(`lunge_bite` x
     // its energy), as a lump's member does (`dcount`), so a well-fed front
     // hurts and a starved one does not.
-    lunge_bite: f32, front_pad1: f32, front_pad2: f32, front_pad3: f32,
+    lunge_bite: f32,
+    // **Comeback waves** (2026-12-09, the slime-fight roadmap's phase 1,
+    // A1; `Settings::muster_dread`): the dead the squad leaves feed the
+    // muster. A cell holding any walker lays `muster_lay` x
+    // `muster_dread` x d / (d + `muster_dread_half`) more, d its dread
+    // (`dread_at`, the kills of about the last 20 s), and the spread
+    // carries it into the fed body, so a beaten wave comes back sooner.
+    // A first form that only raised a fed walker's lay did nothing: the
+    // kills fall at the slime's edge, where no walker is fed.
+    muster_dread: f32, muster_dread_half: f32, front_pad3: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -3769,6 +3778,11 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         let mk = atomicLoad(&gdep[4u * c + i]);
         if ((mk & MU_FED) > 0u) {
             nm += P.muster_lay;
+        }
+        // Comeback waves: the squad's dead on an occupied cell lay too.
+        if (P.muster_dread > 0.0 && atomicLoad(&occ[i]) > 0u) {
+            let d = dread_at(i);
+            nm += P.muster_lay * P.muster_dread * d / (d + max(P.muster_dread_half, 1e-6));
         }
         // Fired here this step: the muster is spent, and the call goes out.
         var call = 0.0;
