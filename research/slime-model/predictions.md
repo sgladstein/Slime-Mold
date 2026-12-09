@@ -1209,3 +1209,27 @@ Prediction, before the batch:
 Land line for a port: strike or strong meets 2 (first strike 0:45-2:00 on
 half the maps or more), fell >= 1 on at least 3 maps, at most 1 wipe, 3,
 and 4.
+
+Scored 2026-12-09 23:30Z (run 48428130135, job logs). now: 0 bitten on all
+8 maps (won 5, open 3). strike: bitten on 6 of 8 (80 summed), squad wiped
+on 5 of 8 (seed 3 at 0:46), strikes 16 summed of 425-4,318 walkers, most
+maps one strike, the first at 0:20-0:26 on 5 maps (87, 88, 66 s on the
+rest), no map open at 5:00. strong: bitten 70, wiped 4 of 8. fire: bitten
+60, wiped 2 of 8, open 1; strikes 10 (0.63x strike's), first strikes
+later on 3 maps (116, 192, 117 s against 87, 88, 66).
+
+1. now 0-3: right (0). strike >= 5 and > now: right (80). strong >
+   strike: WRONG (70 < 80).
+2. 0:45-2:00 on at least 4: WRONG (3 of 8). Earlier than 0:45 on at
+   least 1: right (5).
+3. Two places in half of strike's games with 2+ strikes: right, barely
+   (1 of 2: seed 1796057728's seven strikes came from 2 places).
+4. Slime at 5:00: VOID (no strike game open at 5:00).
+5. strike 0 wipes: WRONG (5). strong at least 1: right (4).
+6. Fire at most 0.7x strike's strikes: right (0.63x), and it wiped 2
+   squads, not 5.
+
+Fails the land line: strikes come at once (a thread cell near a landing
+squad fills its muster in about 3 s at smell 20, tau 40) and big (most
+cells fill together, so one strike of hundreds to thousands); 400 lunging
+walkers kill a planet 2 squad.
