@@ -156,7 +156,7 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// experiment to go back to the old slime and another to the old rock"):
 /// `old_rock`, the rock before the 12-04 height work.
 ///
-/// Sixteen on the owner's card of 2026-12-09 (the thread "Find what makes
+/// Sixteen on the owner's card of 2026-12-09 14:56Z, "Yes, land them" (the thread "Find what makes
 /// slime fights fun": the biting slime waves land in place of the raid
 /// timer, the old raids kept as an Experiments choice): `slime_attacks`.
 pub const MOST_OFF: usize = 16;
@@ -263,7 +263,7 @@ pub const SWITCHES: &[Switch] = &[
         lane: Lane::Enemy,
         since: "2026-12-09",
         sees: "Raid timer: the planet 1 slime (the Drifter) sends raids on a drawn timer at your pumps and buildings, as before 12-09, instead of its own waves: well-fed slime massing just past your guns and lunging at you all at once, biting by the food it carries",
-        why_off: "The owner's card of 12-09 put the biting waves in the raid timer's place on the Drifter, the slime they were tested on, and kept the old raids to compare in play",
+        why_off: "The owner's card of 12-09 14:56Z (\"Yes, land them\") put the biting waves in the raid timer's place on the Drifter, the slime they were tested on, and kept the old raids to compare in play",
     },
     Switch {
         key: "smell",
