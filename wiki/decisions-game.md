@@ -2,9 +2,10 @@
 title: The owner's decided choices about the games
 kind: method
 status: current
-updated: 2026-12-08
+updated: 2026-12-09
 sources:
   - CLAUDE.md
+  - Reports/attacks-waves-2026-12-09/README.md
   - Reports/budding-allowance-2026-12-08/README.md
   - Reports/bug-check-2026-11-15/README.md
   - Reports/build-flow-2026-11-14/README.md
@@ -63,6 +64,7 @@ live only in [NOW.md](../NOW.md), *What waits on the owner* (since
 
 | When | Decision | Owner's words | Pages |
 |---|---|---|---|
+| 2026-12-09 14:56, thread "Find what makes slime fights fun" (card "Land the biting slime waves in place of the raid timer?") | **The Drifter attacks by its biting front in place of the raid timer; the old raids stay an Experiments choice.** Built: `Rules::front` 60 as the Drifter's trait: fed slime that cannot bud musters, holds just past the guns' reach and lunges together for 10 s, biting by the food it carries; a beaten wave drops a raid's core. Experiments "Slime attacks: raid timer". Known: waves about every 150 s, not yet faster late. | "Yes, land them" (his pick on the card) | [attacks lab](../Reports/attacks-waves-2026-12-09/README.md), [the run](world/run.md) |
 | 2026-12-07 20:17 to 2026-12-08 22:02, thread "Find what makes slime fights fun" (words, then a card on what next) | **Births that need the slime's own walkers, not just room: test a birth gate from the body, then finish it or move on to attacks.** Built: the budding allowance (each walker earns 2% of a birth a second where it stands, fading in 5 s; a birth spends 1 where it buds) on by default in place of the pace cap and kills stick, which stay a choice in Experiments ("Slime size rule: kills stick"). The alarm gate tried first failed. | "So is there a way to make it so that birthday need food and not room?"; "test it out."; "finish this. If it doesn't work move onto attaks" | [budding allowance](../Reports/budding-allowance-2026-12-08/README.md), [food births](../Reports/food-births-2026-12-07/README.md) |
 | 2026-12-07 03:41-04:20, thread "Find what makes slime fights fun" (card, then words) | **Test the three birth cores first; then his answers to the rebuild review's five choices.** Breed only on crystals (already true at carry 1, the test found); a pumped crystal gives the slime nothing; cut-off slime keeps withering (cuts are rare); waves and lunges both, as dials by slime type or fight stage; about two weeks of Enemy work stage by stage. The test kept kills stick: a cell cycle makes kills stick from the body but kills off planet 2's Sprawler after a cull. | Card pick: "Test the three cores first"; "1) agreed. 2) my instinct, says none but also does it even matter? ... 3) don't care. Cutting isn't a common thing ... 4) both. Different slimes can behave different ... 5) yes, for now" | [review](../Reports/economy-rebuild-2026-12-07/review.md), [test](../Reports/economy-rebuild-2026-12-07/cores-test.md) |
 | 2026-12-06 05:56, thread "Engine and tools" | **An Experiments row for the old rock, and five experiment cards a page.** Built: `old_rock` (window key `slab_rock`, `levelgen::Gen::slab`): rock as before the 12-04 height work, flat slabs in the 12-04 outlines, no cliffs, rock in water, the land not climbing to it, on the next planet. Both Experiments pages hold at least five cards, the page at most a step (0.8) smaller to fit them. His ask for an old slime row has none: the first-touch times were the same on 11-24, 12-01 and today, and a pace choice went to him. His ask bends the off-switch cap: `MOST_OFF` 15 | "wE need an experiment to go back to the old slime and another to the old rock. also you can fit 5 experiment cards per page" | [Height](world/height.md) |

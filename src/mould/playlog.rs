@@ -87,6 +87,8 @@ pub struct Playlog {
     raids: usize,
     ended: usize,
     born: Vec<u64>,
+    /// The biting front's waves already written (`Game::front`, 12-09).
+    fronts: usize,
     /// Pounces already written (`Bosses::pounces`, 2026-12-02).
     pounces: u32,
     /// Rolls already written (`Bosses::rolls`, 2026-12-02).
@@ -159,6 +161,7 @@ impl Playlog {
     ///
     /// ```text
     /// raid t=204.0 to=22,170 held=14738 share=0.60 size=0.17
+    /// front t=163.0 most=3903 at=310,122
     /// boss t=190.0 formed kind=hunter cause=Crowd grade=0.50 at=325,69
     /// boss t=195.0 kind=hunter phase=hunt members=437 at=324,70 near=330
     /// boss t=205.0 ended=Broken kind=hunter members=15 first=437 stole=0
@@ -175,6 +178,17 @@ impl Playlog {
             s += &format!("raid t={t:.1} to={:.0},{:.0} held={} share={:.2} size={:.2}{}\n", r.to.0, r.to.1, r.held, r.share, r.size, if r.last_stand { " last_stand=1" } else { "" });
         }
         self.raids = g.raids.sent.len();
+        // The biting front's waves (12-09, in the raid timer's place), each
+        // once its lunge is over (15 game seconds on), with the most of it
+        // that lunged at once and where.
+        if g.front.waves.len() < self.fronts {
+            self.fronts = 0;
+        }
+        let over = g.world.ticks().saturating_sub(15 * g.rules.tps as u64);
+        for w in g.front.waves[self.fronts..].iter().take_while(|w| w.tick <= over) {
+            s += &format!("front t={:.1} most={} at={:.0},{:.0}\n", g.at_secs(w.tick), w.most, w.at.0, w.at.1);
+            self.fronts += 1;
+        }
         for (b, how, _) in &g.bosses.ended[self.ended..] {
             s += &format!("boss t={t:.1} ended={how:?} kind={} members={} first={} stole={:.0}\n", b.kind.name(), b.members, b.first, b.stolen);
         }

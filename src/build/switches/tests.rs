@@ -238,6 +238,10 @@ const NOT_SWITCHES: &[(&str, &str)] = &[
     // second while food sets the size (`time_ceiling`,
     // `World::set_allowance`).
     ("allowance", "set each game second from Rules::bud_allowance (on, 0.02), not by a key"),
+    // The biting front (12-09): the Drifter's trait as `Rules::front` 60,
+    // written into this engine key each second (`time_front`,
+    // `World::set_front`); `set=front=0` is the row's raid timer.
+    ("muster", "set each game second from Rules::front (the Drifter's, 60 s), not by a key"),
     // The crater's cut for the look A/B of a shot's hole (11-15).
     ("scorch_keep", FILM),
     // `set=boss_kind=N` forces a mini-boss's kind for its film; 0 draws
@@ -346,6 +350,14 @@ fn the_list_is_sound() {
                 set_key(&mut e, &mut r, &mut rr, k, v).unwrap_or_else(|err| panic!("{what}, {}: {err}", c.name));
             }
             let moved = e != base || format!("{r:?}") != format!("{:?}", Rules::default()) || format!("{rr:?}") != format!("{:?}", RoundRules::default());
+            // Or a run planet's rules (as `off_keys` reads the default
+            // game): a tier's trait is 0 in the sandbox (12-09, the
+            // Drifter's biting front, `set:front=0`).
+            let moved = moved
+                || default_rules().iter().any(|d| {
+                    let (mut e2, mut r2, mut rr2) = (base.clone(), *d, RoundRules::default());
+                    c.keys.iter().all(|(k, v)| set_key(&mut e2, &mut r2, &mut rr2, k, v).is_ok()) && format!("{r2:?}") != format!("{d:?}")
+                });
             assert!(moved || c.keys.iter().all(|(k, _)| k.starts_with(WINDOW_KEY)), "{what}, {}: its keys change nothing in the default game, so it is on already: delete the row", c.name);
             // The play log reads it back by name.
             let on = state(&keys_of(c));

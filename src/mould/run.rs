@@ -951,7 +951,10 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // pump stood at 197 of 200 hp at 2:00 with no smell, and was worn
         // to 23 at 2:00 and down by 2:21 with it; pump_smell 2 to 8 was too
         // weak to see.
-        Tier::Drifter => DoesToYou { says: "It smells your pumps. Every pump you build calls it to come and eat.", rules: &[("pump_smell", 20.0), ("lure_r", 15.0)], keys: &[] },
+        // Since 2026-12-09 it attacks from its own body (`Rules::front`, a
+        // 60 s muster), in place of the raid timer: fed slime masses just
+        // past your guns and lunges together, biting by the food it carries.
+        Tier::Drifter => DoesToYou { says: "It smells your pumps. Every pump you build calls it to come and eat. Well fed, it masses past your guns and lunges all at once.", rules: &[("pump_smell", 20.0), ("lure_r", 15.0), ("front", 60.0)], keys: &[] },
         Tier::Sprawler => DoesToYou { says: "It reaches out in threads that find your soldiers. It fears fire: bring Tinder and a Torch.", rules: SPRAWLER_RULES, keys: SPRAWLER_KEYS },
         // Until 2026-11-17 the Trunk had the Drifter's row (the same pump
         // smell: the first two pumps at 185 and 167 hp at 2:30 without it,
@@ -5018,6 +5021,8 @@ mod tests {
             if *t == Tier::Drifter {
                 assert_eq!((r.build.pump_smell, r.build.lure_r), (20.0, 15.0));
             }
+            // The biting front is the Drifter's alone (12-09).
+            assert_eq!(r.front > 0.0, *t == Tier::Drifter, "{}", t.name());
             // The fire-shy Sprawler, on both engines; no other rung is.
             // The CPU setter takes the keys it has: the Trunk's are the GPU
             // engine's alone (`TRUNK_KEYS`).

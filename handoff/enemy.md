@@ -3,6 +3,33 @@
 State first, kept current after every merged batch; the brief the lane was
 given on 2026-11-17 is below it, unchanged.
 
+## The biting front (2026-12-09, the thread "Find what makes slime fights fun")
+
+Scott (12-04 19:02Z: new slime behaviours from fields and local rules only,
+no clocks; 12-07: waves and lunges, per slime type; 12-08 22:02Z: after
+births, "move onto attaks"). The Drifter (planet 1) attacks from its own body
+in place of the raid timer (`Rules::front` 60, its `does_to_you` row; 0
+everywhere else). Engine (`Settings::muster` and its dials, engine.wgsl's
+Params "The biting front"): a fed walker that cannot bud marks its cell
+(`gdep` block 5), the marks spread and fade into the muster (germ block 7);
+over `muster_q` 0.9 fed walkers fire (Mind kind `MIND_MARCH` 6), a call
+(block 8) fires the ripe patch at once; they march to a ring `hold_margin`
+cells past the nearest unit's sight and hold; holders fill the mass (block 9)
+and over `mass_go` 1 they lunge (`MIND_LUNGE` 7, block 10 the go call) for 10
+s at x4, passing through the body (`LUMP_CROWD`), each biting as 1 +
+round(4 x its energy) through the lumps' bite passes (`lunge_bites`). The
+count pass puts walkers lunging, their cell sums and the marching in
+`wstat[20..24]` (the grid moved to word 24). Game: `front.rs`
+(`time_front` writes the dial and reads the waves; a wave past its most goes
+to `Raids::ends` as a met raid, so a beaten wave drops a core), `raids.rs`
+skips the clock while `front_on` (the last stand stays), sound groans on a
+wave, play log `front t= most= at=`, headless `  front N at t`. Experiments
+"Slime attacks: raid timer" (`set=front=0`). Lab: four rounds on draft PR
+#1244 (never merged), `Reports/attacks-waves-2026-12-09/`. Known: waves come
+about every 150 s (the muster's fill time; not yet faster late), and the
+lunges cost the slime about two fifths of its size by 10:00 against raids.
+Off on other slimes: the planet 2 Sprawler never mustered in the lab.
+
 ## The budding allowance (2026-12-08, the thread "Find what makes slime fights fun")
 
 Scott (12-07 20:17Z "is there a way to make it so that births need food and

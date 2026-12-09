@@ -55,6 +55,7 @@ mod bosses;
 mod fruit;
 mod ceiling;
 mod waves;
+mod front;
 mod heart;
 mod stand;
 mod origin;
@@ -115,6 +116,7 @@ pub use doors::{DOOR_WIDTHS, WALL_LEVELS};
 pub use raids::{LureMark, March, MarchEnd, MarchHow, Raid, RaidAim, RaidRules, Raids};
 pub use fruit::{Fruit, FruitEnd, FruitRules, Fruits};
 pub use waves::{Wave, WavePhase, WaveRules, Waves};
+pub use front::{Front, FrontWave};
 pub use heart::HeartRules;
 pub use stand::{Heart, Stand, StandRules};
 pub use origin::{OriginRules, OriginState};
@@ -816,6 +818,9 @@ pub struct Game<W: World> {
     /// ended.
     pub fruits: Fruits,
     pub waves: Waves,
+    /// The biting front's waves (`Rules::front`, `front.rs`, 12-09).
+    #[serde(default)]
+    pub front: Front,
     /// Where the slime's heart beats from now (`heart.rs`), fine cells,
     /// and the tick it began beating there.
     pub heart_at: Option<(f32, f32)>,
@@ -1075,6 +1080,7 @@ impl<W: World> Game<W> {
             bosses: Bosses::new(seed),
             fruits: Fruits::default(),
             waves: Waves::default(),
+            front: Front::default(),
             heart_at: None,
             heart_since: 0,
             strikers: Strikers::default(),
