@@ -555,3 +555,32 @@ soldier dead, slime 11,666 at 5:00. Lungers' energy guessed at about 0.8.
 |---|---|---|---|---|
 | f4 | 4 | 900 | 4 | 11,600 |
 | f9 | 9 | 1,450 | 10 | 11,600 |
+
+### Scored 02:06Z: f4 and f9
+
+Bites by 5:00: f4 443 (pred 900: miss), f9 553 (pred 1,450: miss); bitten
+dead: f4 0 (pred 4: miss), f9 2 (pred 10: miss); slime at 5:00 11,326 and
+11,712 (pred 11,600: hits). In the lunge (3:01-3:05) f9's bites rose 123
+hp against f4's 20 and m1's 13. Film f9 3:04: the front engulfs the one
+soldier standing off the squad's edge and stops 5-10 cells short of the
+rest: the lunge's 4 s run out (lunging 2,852-3,018 at 3:01-3:03, 150 at
+3:05) before the bulk arrives, so the bite never meets the squad.
+
+## 2026-12-09 02:06Z: round 4 batch (GitHub)
+
+Planet 1 seeds 1796057740-43, planet 2 seeds 40-41, greedy, 10 min. Every
+fuel arm is round 3's flat-muster front (m60) with lunges lasting up to 10 s
+(`lunge_secs=10`, so the fuel, 0.05 a second down to 0.3, ends most of
+them). Arms: ctl (raids), f4L (bite 4), f9L (bite 9), f9Lh6 (bite 9, haste
+6). Round 3's m60 on these maps: bites 178-723 (median 341), dead 8 (seed 43
+only), slime 11,386 (91% of ctl).
+
+| Arm | Bite hp, P1 median | Bitten dead, P1 total (maps with any) | Slime at 10:00, share of ctl | Wiped (of 6) |
+|---|---|---|---|---|
+| ctl | 288 | 7 (1) | 100% | 1 |
+| f4L | 800 | 12 (3) | 85% | 1 |
+| f9L | 1,200 | 30 (4) | 85% | 1 |
+| f9Lh6 | 1,400 | 36 (4) | 80% | 2 |
+
+Rule: as round 3's "hurts" (bites at least 2x ctl's, deaths on 2 of 4
+maps, slime at least 75% of ctl's, wipes no more than ctl's).
