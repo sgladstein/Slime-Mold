@@ -865,3 +865,168 @@ body; pipe walkers hold no more food than their neighbours. Condition: every
 walker eats, so food demand is spread through the body; veins would need the
 food to have somewhere far to go (bridges, tendrils), the only place a patch
 of pipe lay. Parked; dead-end line on main.
+
+## 2026-12-09 17:51Z: phase 1, waves that build (A1 dread, A2 pumps), lab arms batch
+
+Lab branch claude/phase1-lab-1796838168. A fed walker that cannot bud lays
+the muster x (1 + muster_dread x d / (d + 1)) on a cell with dread d (A1:
+the slime masses fastest where the squad has been killing it), and x (1 +
+muster_pump x the nearest pump's closeness, 1 - distance / 40 cells) (A2:
+pumps draw the waves). The run bot's plan on planet 1, seeds 1 to 4, to its
+verdict; arms `front` (today), `a1` (muster_dread 2), `a2` (muster_pump
+1.5), `both`. Every game writes its play log; the fight readout scores it.
+Pilots: two 4-minute games of a1 and a2 on seed 1 run beside it, for
+sanity only (does each key change the first wave against today's 2:48,
+4,935 lunging).
+
+Prediction, before the batch:
+
+1. Waves come more often: waves a game, summed over the 4 seeds, front 8-12,
+   a1 12-20, a2 10-18, both 14-24.
+2. They speed up late (the pass line, median second-half gap at most 0.6x
+   the first half's) in at most 1 of 4 games for front, 2-3 of 4 for a1,
+   at most 1 of 4 for a2 (pumps do not grow), 2-3 of 4 for both.
+3. First wave between 2:00 and 5:00 in every game of every arm; a1 no
+   earlier than front (no kills before the first wave), a2 earlier by 0-40 s.
+4. Soldiers that fell to the front, summed: front 3-12 (batch 2's front arm
+   lost 17 on three seeds, all causes), a1 and a2 at least front's, both
+   the most; no arm loses more than one game.
+5. Slime peak within 15% of front's in every arm (the lay changes when a
+   wave goes, not how much slime there is).
+
+Scored 2026-12-09 18:30Z (run 48366737024): **mostly unscorable.** The
+artifacts (play logs) cannot be fetched from the cloud sessions (the proxy
+refuses the blob host), so the wave counts, gaps and first-wave times
+(predictions 1 to 3) were never read; the job logs carry only each game's
+summary row. What the rows give:
+
+- 4 (deaths, all causes, as fell_end; split by attack not readable): front
+  7/10/38/7 (62, seed 3 LOST), a1 3/11/16/4 (34), a2 5/9/27/10 (51), both
+  3/23/26/7 (59, seed 2 LOST). One loss at most per arm: right.
+- 5 (peak within 15% of front's): right, trivially: the peaks are identical
+  per seed across arms (22,825 / 18,430 / 20,331 / 16,358), so every arm's
+  peak came before its first wave.
+- A pilot on seed 1 showed a1's form (fed walkers' lay x dread gain) changes
+  nothing to 4:00: kills fall at the slime's edge, where no walker is fed.
+  The rows still differ from front's later in the game, so a1 is not void
+  after 4:00, or CI games are not repeatable across machines; unknown.
+- Found after: the front's centre was read at twice its real place (PR
+  #1259), so the play logs' `by=front:` tags in this batch are wrong too.
+
+Batch 2 prints the play logs' attack lines into the job log.
+
+## 2026-12-09 18:35Z: phase 1 batch 2: A1 second form at two doses, A2, both, a dodging bot
+
+Lab branch claude/phase1-lab-1796838168 with the front-centre fix (#1259).
+A1 second form: a cell holding any walker lays muster_lay x muster_dread x
+d/(d+1) on dread d. Seed-1 pilots to 4:00: dose 6 identical to the front
+alone (first wave 2:41, 5,830 lunging); dose 20 adds a 137-walker
+counter-lunge at the squad at 2:27 (beaten), then the same big wave.
+Dodging bot (fdodge=3): while 500+ walkers lunge anywhere and 300+ are
+within 3 ranges of the squad, it walks to the clearest open spot 3 ranges
+off. Arms on planet 1, seeds 1 to 4, full games: front, a1lo (6), a1hi
+(20), a2 (pump 1.5, 40 cells), both (20 + pump), frontdg, bothdg. A "wave"
+below is a front line; "big" is one of 500 or more lunging.
+
+Prediction, before the batch:
+
+1. Big waves a game, summed over 4 seeds: front 8-14 (a clock of ~150 s
+   from ~2:40 in games of 6-10 min); a1lo within 2 of front; a1hi within 3
+   of front; a2 10-18; both 10-18.
+2. Small waves (under 500): front and a1lo 0-4 summed; a1hi 8-30; both
+   8-30.
+3. The pass line (median second-half gap at most 0.6x the first half's,
+   all waves): front 0-1 of 4 games, a1lo 0-1, a1hi 1-3, a2 0-1, both 1-3.
+4. First wave of any size between 2:00 and 5:00: every game of front, a1lo
+   and a2; a1hi and both may come earlier (before 2:00 in 0-2 games).
+5. Soldiers fell (fell_end, summed): a1hi at least 1.2x front's; frontdg at
+   most front's; the dodge fires (dodged > 0) in at least 3 of 4 frontdg
+   games.
+6. Slime at 10:00 at least 85% of front's where both reach it: a1lo, a2
+   yes; a1hi and both 80-100%.
+
+Scored 2026-12-09 19:16Z (run 48376287235; read with
+`research/fun/arms_joblog.py` from the job logs). Per arm, summed over
+seeds 1 to 4: waves (big), soldiers fell (fell_end), games lost, slime at
+5:00 mean (games end before 10:00, so 5:00 stands in for prediction 6).
+
+| arm | waves (big) | fell | lost | slime 5:00 | speed-up games |
+|---|---|---|---|---|---|
+| front | 23 (23) | 46 (7/9/27/3) | 1 | 15,848 | 1 |
+| a1lo (6) | 30 (27) | 83 (31/22/28/2) | 2 | 15,993 | 1 |
+| a1hi (20) | 23 (18) | 22 (5/8/4/5) | 0 | 14,747 | 2 |
+| a2 | 16 (15) | 49 (6/15/28/0) | 0 | 13,698 | 0 |
+| both | 24 (20) | 35 (5/17/7/6) | 0 | 14,390 | 1 |
+| frontdg | 9 (9) | 43 (3/18/21/1) | 1 | 14,377 | 0 |
+| bothdg | 21 (19) | 36 (5/20/11/0) | 1 | 16,692 | 0 |
+
+1. Big waves: front 8-14 WRONG (23: seed 3 ran 14 min to a loss with 12
+   waves); a1lo within 2 WRONG (+4); a1hi within 3 WRONG (-5); a2 10-18
+   right (15); both 10-18 WRONG (20).
+2. Small waves: front and a1lo 0-4 right (0, 3); a1hi and both 8-30 WRONG
+   (5, 4): dose 20 made a few small lunges, not many.
+3. Speed-up games: all five right (1, 1, 2, 0, 1).
+4. First wave 2:00-5:00 in front, a1lo, a2: right (every game 2:22 to
+   2:53); a1hi and both before 2:00 in 0-2: right (0).
+5. a1hi fell at least 1.2x front: WRONG, the other way (22 against 46:
+   its waves come sooner and smaller and the guns take them, every game won
+   faster). frontdg at most front: right (43). Dodge fires in 3 of 4:
+   right (4 of 4: 16, 6, 6, 15 dodges).
+6. Slime at 5:00 at least 85% (a1lo, a2) and 80-100% (a1hi, both): right
+   (101%, 86%, 93%, 91%).
+
+What it says: A1 is not inert after the first wave. A wave the squad shoots
+down leaves dread, and at dose 6 the next big wave comes back in 27-88 s
+instead of today's ~150 s (seed 1: gaps 33, 27, 88, 58, 31 against 72,
+76); the bot lost 83 soldiers against 46 and two games against one (paired
+by seed 3 of 4 higher, sign test p 0.63: too few seeds to call). At dose
+20 the dread fires lunges before the body is full: more, smaller waves
+that feed the guns. Today's front already speeds up late in a long game
+the slime is winning (seed 3: gaps 150 then 10-113 s), because the fed
+body grows. The dodging bot cut deaths on 3 seeds and was wiped at 3:05 on
+the fourth.
+
+Correction (2026-12-09 19:32Z, on a closer read of the same games): the "27-88 s in
+place of ~150 s" above overstates it. Today's front's later gaps are short
+too (all gaps after the first: median 72 s, front; 56 s, a1lo); only the
+first comeback is sooner, on 2 of 4 maps (33 against 72 s, 82 against
+145 s; seeds 3 and 4 the same). Waves a minute of game: front 0.54, a1lo
+0.68. Local re-runs of seed 2 differ from GitHub's (today's front also came
+back at 59 s there), so the cloud and the runners do not repeat each other.
+
+## 2026-12-09 19:32Z: phase 1 confirmation, today's front against A1 at dose 6 on 12 fresh maps
+
+Same lab build as batch 2. Planet 1, seeds 5 to 16 (not used to pick the
+dose), the run bot to each game's end, arms front and a1lo (muster_dread 6,
+half 1).
+
+Prediction, before the batch:
+
+1. Soldiers fell, summed: a1lo at least 1.3x front's; higher on at least 8
+   of the 12 seeds (ties not counted).
+2. Waves a minute of game, pooled: a1lo 1.1x to 1.4x front's.
+3. The first comeback (gap after the first wave) is shorter in a1lo on at
+   least 6 of the 12 seeds, the same (within 5 s) on most of the rest.
+4. Games lost: a1lo at least front's.
+5. "Waves speed up late" (second-half median gap at most 0.6x the
+   first's): at most 3 of 12 in either arm.
+
+Scored 2026-12-09 20:03Z (run 48387230092; `arms_joblog.py`, paired by seed). Soldiers
+fell front 43, a1lo 70 (1.63x); a1lo higher on 5 seeds, lower on 2, tied on
+5 (sign test p 0.45). Waves a minute of game front 0.30, a1lo 0.46 (1.49x);
+all gaps after the first: median 145 s against 85 s. First comeback sooner
+on 6 seeds, the same on 5, later on none (seed 8's front had no second
+wave). Lost 1 each (seed 14, the same game in both). Speed-up games 0 and 1.
+
+1. At least 1.3x: right (1.63x). Higher on at least 8 of 12: WRONG (5;
+   five seeds tied, most at 0 deaths in both).
+2. 1.1x to 1.4x: WRONG, more (1.49x).
+3. Sooner on at least 6, the same on most of the rest: right (6, 5).
+4. Lost at least front's: right (1 and 1).
+5. At most 3 of 12 speed up in either arm: right (0 and 1).
+
+So A1 at dose 6 holds on fresh maps: a beaten wave comes back sooner (the
+gap now follows how much the squad killed, not only the muster's ~150 s
+fill), about half again as many waves a minute; the bot loses more
+soldiers on a few maps, no more games. It does not make waves rise over a
+game.

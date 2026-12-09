@@ -1,0 +1,42 @@
+== a1hi
+  seed 1: won won=1 498s waves 6 (big 5) first 161 gaps [49, 73, 28, 141, 28] ratio 0.57 big 1.72 fell_end 5 (front 5) beaten 7 slime 2:30 21768 5:00 19095 peak 24956 dodged - most [5891, 2210, 2615, 5849, 5262, 152]
+  seed 2: won won=1 470s waves 6 (big 4) first 173 gaps [76, 55, 14, 77, 44] ratio - big - fell_end 8 (front 5) beaten 7 slime 2:30 16734 5:00 13842 peak 18415 dodged - most [4158, 866, 398, 4852, 2065, 289]
+  seed 3: won won=1 425s waves 6 (big 4) first 168 gaps [41, 18, 125, 13, 17] ratio 0.41 big - fell_end 4 (front 2) beaten 7 slime 2:30 13864 5:00 12675 peak 13864 dodged - most [4732, 121, 1367, 3956, 758, 331]
+  seed 4: won won=1 507s waves 5 (big 5) first 163 gaps [98, 53, 67, 81] ratio - big - fell_end 5 (front 5) beaten 6 slime 2:30 15112 5:00 13377 peak 16358 dodged - most [5328, 811, 5817, 1090, 5714]
+  sum: waves 23 (big 18), speed-up 2/4 (big 0), first before 2:00 0, fell_end 22 (front 17), slime 5:00 mean 14747, lost 0
+== a1lo
+  seed 1: lost won=0 522s waves 6 (big 4) first 161 gaps [33, 27, 88, 58, 31] ratio 1.48 big 0.52 fell_end 31 (front 29) beaten 6 slime 2:30 20931 5:00 14133 peak 24619 dodged - most [5750, 21, 2121, 376, 6293, 546]
+  seed 2: won won=1 612s waves 7 (big 7) first 173 gaps [82, 64, 76, 47, 53, 78] ratio 0.79 big 0.79 fell_end 22 (front 18) beaten 8 slime 2:30 16780 5:00 15019 peak 18430 dodged - most [3922, 2297, 5119, 5430, 2439, 1492, 1194]
+  seed 3: lost won=0 900s waves 12 (big 11) first 168 gaps [150, 15, 81, 51, 22, 108, 19, 25, 100, 23, 32] ratio 0.31 big 0.35 fell_end 28 (front 26) beaten 12 slime 2:30 13989 5:00 20954 peak 32550 dodged - most [4842, 4062, 1501, 1982, 5282, 2970, 77, 4385, 2980, 2287, 4722, 2933]
+  seed 4: won won=1 619s waves 5 (big 5) first 163 gaps [153, 28, 118, 84] ratio - big - fell_end 2 (front 2) beaten 5 slime 2:30 15112 5:00 13867 peak 16358 dodged - most [5328, 5401, 1729, 5376, 3408]
+  sum: waves 30 (big 27), speed-up 1/4 (big 2), first before 2:00 0, fell_end 83 (front 75), slime 5:00 mean 15993, lost 2
+== a2
+  seed 1: won won=1 515s waves 5 (big 4) first 161 gaps [72, 75, 13, 133] ratio 1.01 big 2.03 fell_end 6 (front 6) beaten 5 slime 2:30 20931 5:00 11709 peak 22805 dodged - most [5750, 2996, 6350, 85, 5148]
+  seed 2: won won=1 467s waves 2 (big 2) first 173 gaps [146] ratio - big - fell_end 15 (front 11) beaten 3 slime 2:30 16780 5:00 8262 peak 18430 dodged - most [4621, 5053]
+  seed 3: won won=1 1096s waves 5 (big 5) first 168 gaps [147, 18, 81, 47] ratio - big - fell_end 28 (front 16) beaten 14 slime 2:30 13989 5:00 20954 peak 23680 dodged - most [4842, 4056, 1540, 1786, 4843]
+  seed 4: won won=1 558s waves 4 (big 4) first 163 gaps [140, 91, 64] ratio - big - fell_end 0 (front 0) beaten 5 slime 2:30 15112 5:00 13867 peak 16358 dodged - most [5328, 4972, 822, 4333]
+  sum: waves 16 (big 15), speed-up 0/4 (big 0), first before 2:00 0, fell_end 49 (front 33), slime 5:00 mean 13698, lost 0
+== both
+  seed 1: won won=1 515s waves 7 (big 6) first 161 gaps [44, 78, 25, 28, 118, 23] ratio 0.60 big 0.64 fell_end 5 (front 5) beaten 7 slime 2:30 21768 5:00 21948 peak 25412 dodged - most [5891, 2219, 2633, 5679, 1768, 6169, 384]
+  seed 2: won won=1 535s waves 8 (big 7) first 142 gaps [31, 111, 31, 29, 50, 55, 30] ratio 1.00 big 1.31 fell_end 17 (front 10) beaten 9 slime 2:30 14370 5:00 13797 peak 16682 dodged - most [1905, 3752, 1016, 5453, 1566, 2940, 1136, 231]
+  seed 3: won won=1 418s waves 3 (big 2) first 168 gaps [143, 57] ratio - big - fell_end 7 (front 6) beaten 4 slime 2:30 14253 5:00 8888 peak 14684 dodged - most [4553, 4552, 117]
+  seed 4: won won=1 532s waves 6 (big 5) first 163 gaps [98, 40, 115, 42, 45] ratio 0.46 big 0.80 fell_end 6 (front 2) beaten 7 slime 2:30 15112 5:00 12929 peak 16358 dodged - most [5328, 992, 5324, 1356, 5303, 327]
+  sum: waves 24 (big 20), speed-up 1/4 (big 0), first before 2:00 0, fell_end 35 (front 23), slime 5:00 mean 14390, lost 0
+== bothdg
+  seed 1: won won=1 582s waves 7 (big 7) first 161 gaps [44, 78, 25, 42, 26, 115] ratio 0.69 big 0.69 fell_end 5 (front 5) beaten 7 slime 2:30 21768 5:00 23458 peak 25911 dodged 20 most [5891, 2219, 2401, 5380, 3506, 3675, 5600]
+  seed 2: lost won=0 326s waves 3 (big 3) first 142 gaps [31, 78] ratio - big - fell_end 20 (front 13) beaten 4 slime 2:30 14392 5:00 15697 peak 17600 dodged 6 most [1905, 3752, 2016]
+  seed 3: won won=1 489s waves 4 (big 4) first 168 gaps [144, 67, 64] ratio - big - fell_end 11 (front 11) beaten 5 slime 2:30 14253 5:00 15794 peak 17273 dodged 8 most [4553, 4242, 2659, 1037]
+  seed 4: won won=1 558s waves 7 (big 5) first 163 gaps [122, 27, 50, 81, 36, 27] ratio - big - fell_end 0 (front 0) beaten 9 slime 2:30 15112 5:00 11820 peak 16358 dodged 30 most [5324, 1326, 4715, 1014, 2065, 485, 334]
+  sum: waves 21 (big 19), speed-up 0/4 (big 0), first before 2:00 0, fell_end 36 (front 29), slime 5:00 mean 16692, lost 1
+== front
+  seed 1: won won=1 457s waves 3 (big 3) first 161 gaps [72, 76] ratio - big - fell_end 7 (front 6) beaten 3 slime 2:30 20931 5:00 11709 peak 22805 dodged - most [5750, 2996, 6320]
+  seed 2: won won=1 609s waves 4 (big 4) first 173 gaps [145, 149, 19] ratio - big - fell_end 9 (front 5) beaten 4 slime 2:30 16780 5:00 16861 peak 18430 dodged - most [3905, 7377, 5210, 3947]
+  seed 3: lost won=0 842s waves 12 (big 12) first 168 gaps [150, 15, 82, 50, 22, 99, 28, 24, 113, 10, 32] ratio 0.34 big 0.34 fell_end 27 (front 24) beaten 12 slime 2:30 13989 5:00 20954 peak 32003 dodged - most [4842, 4062, 1501, 1726, 5214, 2933, 1189, 4155, 2926, 1449, 4808, 3067]
+  seed 4: won won=1 629s waves 4 (big 4) first 163 gaps [153, 30, 116] ratio - big - fell_end 3 (front 2) beaten 5 slime 2:30 15112 5:00 13867 peak 16358 dodged - most [5328, 5401, 1585, 5560]
+  sum: waves 23 (big 23), speed-up 1/4 (big 1), first before 2:00 0, fell_end 46 (front 37), slime 5:00 mean 15848, lost 1
+== frontdg
+  seed 1: won won=1 449s waves 3 (big 3) first 161 gaps [72, 77] ratio - big - fell_end 3 (front 1) beaten 2 slime 2:30 20931 5:00 11277 peak 23593 dodged 16 most [5750, 2669, 6224]
+  seed 2: lost won=0 185s waves 0 (big 0) first - gaps [] ratio - big - fell_end 18 (front 10) beaten 1 slime 2:30 16780 5:00 None peak 18445 dodged 6 most []
+  seed 3: won won=1 572s waves 4 (big 4) first 168 gaps [149, 20, 127] ratio - big - fell_end 21 (front 19) beaten 5 slime 2:30 13989 5:00 18880 peak 21660 dodged 6 most [4842, 4143, 1498, 5498]
+  seed 4: won won=1 472s waves 2 (big 2) first 163 gaps [153] ratio - big - fell_end 1 (front 0) beaten 3 slime 2:30 15112 5:00 12974 peak 16358 dodged 15 most [5324, 5342]
+  sum: waves 9 (big 9), speed-up 0/4 (big 0), first before 2:00 0, fell_end 43 (front 30), slime 5:00 mean 14377, lost 1
