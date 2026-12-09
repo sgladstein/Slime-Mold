@@ -867,6 +867,16 @@ struct Grazer {
 
 // ------------------------------------------------------------- the whole
 /// Every animal on a map and what they know.
+/// The slime as the animals read it (`Fauna::look`).
+pub struct SlimeLook(Slime);
+
+// Both are made on the window's worker threads.
+const _: fn() = || {
+    fn send<T: Send>() {}
+    send::<Fauna>();
+    send::<SlimeLook>();
+};
+
 pub struct Fauna {
     u: f32,
     fine: (usize, usize),
@@ -1278,6 +1288,29 @@ impl Fauna {
 
     // ----------------------------------------------------------- stepping
     /// The animals to game time `now.t`, reading what the game shows.
+    /// Its grid (cells across and down) and a cell's size in fine cells,
+    /// for `look`.
+    pub fn cells(&self) -> (usize, usize, f32) {
+        (self.land.w, self.land.h, self.u)
+    }
+
+    /// The slime as the animals read it, made apart from them, so a
+    /// caller can make it on a thread of its own and hand it over with
+    /// `see` (the 1070's timing, 12-09: read inside `step`, it cost the
+    /// window 2-4 ms a frame twice a game second on the jungle planet).
+    pub fn look(g: &SlimeGrid, cells: (usize, usize, f32)) -> SlimeLook {
+        let mut s = Slime::empty(cells.0, cells.1);
+        s.read(g, cells.2);
+        SlimeLook(s)
+    }
+
+    /// A `look` taken in place of the slime the animals had.
+    pub fn see(&mut self, s: SlimeLook) {
+        if (s.0.w, s.0.h) == (self.land.w, self.land.h) {
+            self.slime = s.0;
+        }
+    }
+
     pub fn step(&mut self, now: &Now) {
         let u = self.u;
         if let Some(bare) = now.bare {
