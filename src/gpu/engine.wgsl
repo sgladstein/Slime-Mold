@@ -349,6 +349,9 @@ struct Params {
     // step, and the go call (the tenth block) runs through the mass so the
     // whole front goes at once.
     mass_go: f32, mass_keep: f32, hold_margin: f32, lunge_haste: f32,
+    // The fuel bite (lab, round 4): a lunging walker touches as 1 +
+    // round(`lunge_bite` x its energy), as a lump's member does (`dcount`).
+    lunge_bite: f32, lb_pad0: f32, lb_pad1: f32, lb_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -6111,6 +6114,8 @@ fn dcount(@builtin(global_invocation_id) gid: vec3<u32>) {
         // A level's bite (`P.grades` bits 16-23, sixteenths a level).
         bite = u32(round(f32((P.grades >> 16u) & 255u) / 16.0 * f32(grade_of(k))));
     }
+    // The fuel bite (lab, round 4): a lunging walker bites by its energy.
+    if (P.lunge_bite > 0.0 && lunging(k)) { bite += u32(round(P.lunge_bite * max(energy[k], 0.0))); }
     if (bite == 0u) { return; }
     let st = state(k);
     if (st == L_SPORE || st == L_DEAD) { return; }

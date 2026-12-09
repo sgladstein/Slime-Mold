@@ -94,7 +94,7 @@ pub const SPRING_FED: f32 = 0.3;
 
 /// Bytes in `Params` (348 words; 344 until the budding allowance's row,
 /// 12-08; 340 until the downhill row, 12-04).
-pub const PARAMS_BYTES: usize = 1456;
+pub const PARAMS_BYTES: usize = 1472;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -841,6 +841,9 @@ pub struct Settings {
     pub hold_margin: f32,
     pub lunge_haste: f32,
     pub lunge_secs: f32,
+    /// The fuel bite (lab, round 4): a lunging walker touches as 1 +
+    /// round(this x its energy).
+    pub lunge_bite: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1287,6 +1290,7 @@ impl Settings {
             hold_margin: 10.0,
             lunge_haste: 4.0,
             lunge_secs: 4.0,
+            lunge_bite: 0.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1695,6 +1699,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "hold_margin" => s.hold_margin = f()?,
         "lunge_haste" => s.lunge_haste = f()?.max(0.0),
         "lunge_secs" => s.lunge_secs = f()?.max(0.0),
+        "lunge_bite" => s.lunge_bite = f()?.max(0.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
@@ -2305,6 +2310,8 @@ pub struct Engine {
     /// A lump is on (`Settings::lumps`): `lumpclear` and `lumpsum` start
     /// each tick.
     pub lumps_on: bool,
+    /// The fuel bite (lab, round 4) is on: the lumps' bite passes run.
+    pub lunge_bites: bool,
     /// A planted bug for the twin (`mouldgpu`'s
     /// `the_dense_passes_start_clean_when_they_come_back`), false in play:
     /// the next frame that counts the dense cells leaves out their clear
@@ -2686,6 +2693,7 @@ impl Engine {
             reach: 1,
             specks: false,
             lumps_on: false,
+            lunge_bites: false,
             plant_no_clear: false,
             dense_at: 4 * (news_len + gas_len) as u64,
             pile_levels: Vec::new(),
@@ -3179,7 +3187,8 @@ impl Engine {
         self.lumps_on = s.lumps.iter().any(crate::mould::big::Lump::on);
         // The condense pass's reach and share are written by `condense`
         // alone; a step reads only the haste.
-        b.extend(u32_bytes(&[(self.lumps_on || self.strikers.is_some()) as u32, self.strikers.unwrap_or(0.0).to_bits(), 0, 0]));
+        self.lunge_bites = s.lunge_bite > 0.0 && s.mass_go > 0.0 && s.muster_haste > 0.0;
+        b.extend(u32_bytes(&[(self.lumps_on || self.strikers.is_some() || self.lunge_bites) as u32, self.strikers.unwrap_or(0.0).to_bits(), 0, 0]));
         for l in &s.lumps {
             b.extend(u32_bytes(&[l.aim, l.pull.to_bits(), l.leash_k().to_bits(), l.haste.to_bits(), l.armour() | (l.armour & (0xFF00 | crate::mould::big::LUMP_LOFT | crate::mould::big::LUMP_HOME | crate::mould::big::LUMP_UNDER)), l.bite, l.ring.to_bits(), l.spin.to_bits()]));
         }
@@ -3291,6 +3300,7 @@ impl Engine {
         b.extend(f32_bytes(&[s.muster_q2, s.call_keep, s.muster_d, s.lunge_secs * engine_tps]));
         let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
         b.extend(f32_bytes(&[s.mass_go, mass_keep, s.hold_margin, s.lunge_haste]));
+        b.extend(f32_bytes(&[s.lunge_bite, 0.0, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
@@ -3506,7 +3516,7 @@ impl Engine {
             // come back on (a lump formed) starts from clear cells, and the
             // units read the cells only under the same gate (`P.lump_on`;
             // 11-16, the tech lead's review).
-            if self.lumps_on || self.strikers.is_some() {
+            if self.lumps_on || self.strikers.is_some() || self.lunge_bites {
                 if !std::mem::take(&mut self.plant_no_clear) {
                     out.push((DCLEAR, self.cells.div_ceil(256), s));
                 }

@@ -542,3 +542,16 @@ arrives as one mass (round 3), but at today's bite (2 hp a walker a second,
 70 hp soldiers) a 3,000-5,000 front that reaches 30-55 soldiers deals
 150-400 hp in total: the guns win every contact. Whether a wave matters is
 set by the bite and the guns, not by when or how it comes.
+
+## 2026-12-09 02:01Z: round 4 pilots, the fuel bite
+
+m1's setup (flat muster tau 60, Q 0.9, mass at the ring, lunge x4 for 4 s,
+planet 1 seed 1796057740, greedy, 300 s, raids off) with a lunging walker
+touching as 1 + round(`lunge_bite` x its energy), as a lump member's bite.
+m1 on this map: one lunge at 3:02, 139 hp of bites in it (453 by 5:00), no
+soldier dead, slime 11,666 at 5:00. Lungers' energy guessed at about 0.8.
+
+| Pilot | lunge_bite | Bite hp by 5:00 | Soldiers bitten dead by 5:00 | Slime at 5:00 |
+|---|---|---|---|---|
+| f4 | 4 | 900 | 4 | 11,600 |
+| f9 | 9 | 1,450 | 10 | 11,600 |
