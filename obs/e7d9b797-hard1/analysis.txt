@@ -1,0 +1,48 @@
+== won/decided (how=decided by won=), of played
+main | s5 fair 4/6 of 6 | s5 hard 0/4 of 5 | s6 fair 5/6 of 6 | s6 hard 0/4 of 5 | total 9/20 of 22 (decided rows 3, open 2)
+jobs2 | s5 fair 4/6 of 6 | s5 hard 0/5 of 5 | s6 fair 4/5 of 6 | s6 hard 0/4 of 5 | total 8/20 of 22 (decided rows 1, open 2)
+sidestep | s5 fair 4/5 of 6 | s5 hard 0/5 of 5 | s6 fair 4/6 of 6 | s6 hard 0/3 of 5 | total 8/19 of 22 (decided rows 1, open 3)
+both | s5 fair 4/5 of 6 | s5 hard 0/5 of 5 | s6 fair 5/6 of 6 | s6 hard 0/3 of 5 | total 9/19 of 22 (decided rows 1, open 3)
+== pairs against main (better / worse / tie), all, fair, hard
+jobs2 vs main: all 4/7/11, fair 2/5/5, hard 2/2/6
+   5:1:hard main L@125s a0 | jobs2 L@125s a0 -> tie
+   5:3:hard main L@223s a0 | jobs2 L@652s a0 -> better
+   5:4:hard main O@1800s a65 | jobs2 L@812s a0 -> worse
+   5:5:hard main L@372s a0 | jobs2 L@372s a0 -> tie
+   5:6:hard main L@172s a0 | jobs2 L@172s a0 -> tie
+   6:2:hard main L@898s a0 | jobs2 L@898s a0 -> tie
+   6:3:hard main O@1800s a53 | jobs2 L@712s a0 -> worse
+   6:4:hard main L@342s a0 | jobs2 L@342s a0 -> tie
+   6:5:hard main L@1191s a0 | jobs2 O@1800s a79 -> better
+   6:6:hard main L@524s a0 | jobs2 L@524s a0 -> tie
+sidestep vs main: all 9/12/1, fair 5/6/1, hard 4/6/0
+   5:1:hard main L@125s a0 | sidestep L@135s a0 -> better
+   5:3:hard main L@223s a0 | sidestep L@131s a0 -> worse
+   5:4:hard main O@1800s a65 | sidestep L@623s a0 -> worse
+   5:5:hard main L@372s a0 | sidestep L@260s a0 -> worse
+   5:6:hard main L@172s a0 | sidestep L@224s a0 -> better
+   6:2:hard main L@898s a0 | sidestep L@679s a0 -> worse
+   6:3:hard main O@1800s a53 | sidestep O@1800s a153 -> better
+   6:4:hard main L@342s a0 | sidestep L@222s a0 -> worse
+   6:5:hard main L@1191s a0 | sidestep O@1800s a57 -> better
+   6:6:hard main L@524s a0 | sidestep L@276s a0 -> worse
+both vs main: all 10/12/0, fair 5/7/0, hard 5/5/0
+   5:1:hard main L@125s a0 | both L@135s a0 -> better
+   5:3:hard main L@223s a0 | both L@131s a0 -> worse
+   5:4:hard main O@1800s a65 | both L@623s a0 -> worse
+   5:5:hard main L@372s a0 | both L@260s a0 -> worse
+   5:6:hard main L@172s a0 | both L@224s a0 -> better
+   6:2:hard main L@898s a0 | both L@679s a0 -> worse
+   6:3:hard main O@1800s a53 | both O@1800s a90 -> better
+   6:4:hard main L@342s a0 | both L@222s a0 -> worse
+   6:5:hard main L@1191s a0 | both O@1800s a81 -> better
+   6:6:hard main L@524s a0 | both L@988s a0 -> better
+== guards= (a/b/c summed) and sidestepped= totals per arm (games with the field)
+main | guards 60/58/4441 over 22 games | sidestepped 0 over 0 games
+jobs2 | guards 84/83/6158 over 22 games | sidestepped 0 over 0 games
+sidestep | guards 70/67/5985 over 22 games | sidestepped 552 over 22 games
+both | guards 81/78/6235 over 22 games | sidestepped 517 over 22 games
+== main repeat check against curve-b911f30c-distil1.txt (same main game: how, secs, alive)
+same 20, different 2
+   6:4:fair distil1 W@1114 a57 vs hard1 W@615 a61
+   5:6:hard distil1 L@188 a0 vs hard1 L@172.2 a0
