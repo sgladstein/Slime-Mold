@@ -1030,3 +1030,148 @@ gap now follows how much the squad killed, not only the muster's ~150 s
 fill), about half again as many waves a minute; the bot loses more
 soldiers on a few maps, no more games. It does not make waves rise over a
 game.
+
+## 2026-12-09 20:46Z: phase 2, slow fresh ground (fast tubes, slow front)
+
+Roadmap phase 2 (doc of 12-09). Today's build (main d5c79feb5 + the touch
+line of #1262), run bot (`scripts/run-bot-plan.txt`), 40 s games on
+software Vulkan, planets 1-4 x seeds 1, 2, 3, 1796057728, 1796057729 (20
+maps). Measure: the `touch` line (first second a crystal has 20 covered
+cells); a fresh crystal is one first touched after t=1; pooled per planet.
+
+Today ("now"): median first touch 8.0, 13, 8.5, 7.5 s on planets 1-4;
+under 8 s 12 of 25, 7 of 19, 14 of 34, 17 of 34.
+
+Arm "slow": engine keys `step=0.35 step_by=0.65:1 trail_scale=0.02`
+(12-06's lever: 0.35 of the step on fresh ground, the full step in a full
+tube); on planet 2 the Sprawler's 1.5 kept, so `step=0.525
+step_by=0.975:1`.
+
+Prediction, before the run:
+
+1. Pooled median first touch at least 12 s on every planet.
+2. Under 8 s: at most 1 in 5 of the fresh crystals on every planet.
+3. Fewer fresh crystals reached by 40 s on at least 3 of the 4 planets.
+4. Slime alive at 40 s within 10% of now's on planets 1, 3 and 4 (pooled
+   over the 5 maps); planet 2 (the Sprawler walks off its crystals) may
+   fall more.
+
+Pass line (roadmap): median first touch at least 8 s on planets 1-4, and
+slime at 5:00 within 10% (the 5:00 check is a second, longer run).
+
+Scored 2026-12-09 20:55Z (local, software Vulkan; touches up to 40 s, pooled over the
+5 maps of each planet):
+
+| planet | now median | slow median | now under 8 s | slow under 8 s | fresh reached now / slow | slime at 40 s slow / now |
+|---|---|---|---|---|---|---|
+| 1 Drifter | 8.0 s | 16 s | 12 of 25 | 5 of 19 | 25 / 19 | 1.00 |
+| 2 Sprawler | 13 s | 9 s | 7 of 19 | 3 of 7 | 19 / 7 | 1.12 |
+| 3 Trunk | 8.5 s | 13 s | 14 of 34 | 6 of 24 | 34 / 24 | 0.88 |
+| 4 Swarmer | 7.5 s | 9 s | 17 of 34 | 13 of 29 | 34 / 29 | 0.99 |
+
+1. At least 12 s on every planet: WRONG (planets 2 and 4 at 9 s; planet 2's
+   9 s is of 7 crystals, its fresh ground nearly stops).
+2. At most 1 in 5 under 8 s: WRONG on all four (26%, 43%, 25%, 45%).
+3. Fewer fresh crystals reached by 40 s on at least 3 planets: right (4).
+4. Slime at 40 s within 10% on planets 1, 3, 4: WRONG on planet 3 (-12%).
+
+The lever doubles planet 1's median and meets the roadmap's 8 s line on
+all four planets (today's sits on it: 8, 13, 8.5, 7.5). It slows the
+Swarmer least. Film of planet 1 seed 1796057729 (today's fastest map,
+median 4 s): the slow front reaches out as thick fingers, today's as a
+spray of specks.
+
+## 2026-12-09 20:55Z: phase 2, slow front at 5:00 (GitHub arms batch)
+
+Same arms, planets 1-4 x the same 5 seeds, 300 s, on GitHub's runners
+(lab branch claude/phase2-lab-*, `scripts/arms-queue.txt`). Comeback waves
+on in both (main after #1261).
+
+Prediction, before the batch:
+
+1. Slime alive at 5:00 (`at300`), pooled per planet: slow within 10% of
+   now on at least 3 of the 4 planets.
+2. First touches (PLOG `touch`, up to 40 s): slow's median at least 8 s on
+   all four planets; now's under 8 s on at least one.
+3. Planet 1: soldiers fell (`fell_end`, summed) in slow at most now's; the
+   first wave (first `front` line) within 30 s of now's on at least 3 of
+   the 5 seeds.
+4. Games lost: slow at most now's.
+
+Scored 2026-12-09 21:31Z (run 48403265295, 40 games, all finished; read from the job
+logs). Touches up to 40 s, pooled per planet:
+
+| planet | median now / slow | under 8 s now / slow | fresh reached now / slow | slime at 5:00 now / slow (open games) | fell now / slow | lost now / slow | won now / slow |
+|---|---|---|---|---|---|---|---|
+| 1 | 9 / 16 s | 12 / 5 | 27 / 19 | 65,338 / 48,982 (0.75) | 36 / 1 | 0 / 0 | 0 / 0 |
+| 2 | 12 / 16 s | 7 / 3 | 17 / 8 | 2 open each | 0 / 0 | 0 / 0 | 3 / 3 |
+| 3 | 9 / 13.5 s | 13 / 6 | 33 / 26 | 1 and 3 open | 39 / 4 | 3 / 0 | 1 / 2 |
+| 4 | 8 / 9 s | 17 / 13 | 35 / 29 | 77,519 / 80,721 on the 4 seeds open in both (1.04) | 43 / 20 | 0 / 0 | 0 / 1 |
+
+Planet 1 waves: the first wave in the same second, or within 3 s, on all 5
+seeds, about as big (3,200-5,500 lunging); soldiers fell 17, 8, 9, 2, 0
+against 0, 0, 0, 1, 0.
+
+1. Slime at 5:00 within 10% on at least 3 planets: WRONG (planet 1 -25%;
+   planets 2 and 3 end too often to compare; planet 4 +4% on the 4 seeds
+   open in both).
+2. Slow at least 8 s on all four: right (16, 16, 13.5, 9). Now under 8 s
+   on at least one: WRONG (9, 12, 9, 8 on GitHub's runners).
+3. Planet 1 fell slow at most now's: right (1 against 36). First wave
+   within 30 s on at least 3 of 5: right (5).
+4. Lost slow at most now's: right (0 against 3, all planet 3).
+
+So the slow front does slow fresh ground, but it also slows every attack
+that crosses open ground: the waves still fire on time and as big, and
+then crawl into the guns. Soldiers fell 118 against 25 over the batch, the
+bot loses no planet 3 game (3 before), and planet 1 keeps a quarter less
+slime at 5:00. Not landable as it is.
+
+## 2026-12-09 21:31Z: phase 2, slow front for foragers only (attackers keep the tube step)
+
+Lab change (engine.wgsl, this branch only): with `trail_scale` on, a walker
+that is scared (panic, surge, muster march, lunge) or in a raid lump takes
+the full tube step wherever it stands; the slow front is the foragers'.
+Arms `slowfa` (same keys as `slow`) against `now`, the same 20 maps,
+300 s.
+
+Prediction, before the batch:
+
+1. First touches: slowfa within 2 s of slow's median on every planet, at
+   least 8 s on all four.
+2. Planet 1 soldiers fell (summed): slowfa at least 0.5x now's.
+3. Planet 3 games lost: slowfa at least 2.
+4. Planet 1 slime at 5:00 (pooled): slowfa 0.8x to 1.0x now's.
+
+Pass line to land it: touches at least 8 s on all four planets, planet 1
+fell at least 0.7x now's, planet 1 and 4 slime at 5:00 within 10%, games
+lost at least now's minus 1.
+
+Scored 2026-12-09 22:07Z (run 48410843438, 40 games; the `now` games repeat batch 1's
+to the walker, so GitHub's runners replay a game exactly):
+
+| planet | median now / slowfa | fresh reached now / slowfa | slime at 5:00, seeds open in both | fell now / slowfa | lost now / slowfa | won now / slowfa |
+|---|---|---|---|---|---|---|
+| 1 | 9 / 14.5 s | 27 / 22 | 50,319 / 28,638 (0.57; seed 1796057728 down to 1 walker) | 36 / 16 (all 16 in seed 2, lost at 4:19) | 0 / 1 | 0 / 0 |
+| 2 | 12 / 13 s | 17 / 9 | 1,255 / 10,575 (2 seeds) | 0 / 1 | 0 / 0 | 3 / 3 |
+| 3 | 9 / 14 s | 33 / 30 | 21,609 / 15,269 (1 seed) | 39 / 25 | 3 / 1 | 1 / 2 |
+| 4 | 8 / 9 s | 35 / 28 | 83,756 / 81,526 (0.97) | 43 / 38 | 0 / 0 | 0 / 0 |
+
+Planet 1 waves: the first in the same second on all 5 seeds, as big; the
+comeback sooner on seed 2 (191 s against 255 s), which wiped the squad.
+
+1. Within 2 s of slow's median, at least 8 s on all four: WRONG on planet 2
+   (13 against 16 s); at least 8 s on all four right.
+2. Planet 1 fell at least 0.5x now's: WRONG (0.44x, and all in one game;
+   none on the other four seeds against 28).
+3. Planet 3 lost at least 2: WRONG (1).
+4. Planet 1 slime at 5:00 0.8x to 1.0x now's: WRONG (0.57x).
+
+Land line: touches at least 8 s on all four, yes; planet 1 fell at least
+0.7x, no (0.44x); planets 1 and 4 slime at 5:00 within 10%, no on planet 1
+(0.57x), yes on planet 4 (0.97x); lost at least now's minus 1, yes (2
+against 3). FAILS. Letting the attack run at full speed gives back
+planets 3 and 4's bites, not planet 1's: a slime that reaches its crystals
+later eats less and is smaller by 5:00 (planet 1 0.57x, one map down to a
+walker), so its waves come from less. Today's slime already meets the 8 s
+line on GitHub (9, 12, 9, 8 s), so phase 2's build does not land.
