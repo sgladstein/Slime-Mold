@@ -625,3 +625,24 @@ and four times the sharing also stays within 15%. Thick body (17+) and thin
 (1-8) differ by under 20% in every arm: no plumbing today. If sharing off
 cuts the far body's food by more than 30%, passing matters, and the adapting
 pipes (option 2) can be built without first making walkers carry less.
+
+### Scored 16:50Z: plumbing test 1
+
+Replay of his 12-06 planet 1, mean food a walker by distance from the
+nearest crystal's rim (walkers:mean), and the slime at 4:00:
+
+| Arm | 60 s: in / 0-8 / 8-16 / 16-32 / 32-64 | 90 s: walkers 16+ cells out | 4:00 slime |
+|---|---|---|---|
+| sharing 0.12 (today) | 1.83 / 1.33 / 1.04 / 0.67 / 0.45 | 8,149 | 6,839 (his squad killed 21,932) |
+| sharing 0 | 1.65 / 0.48 / 0.40 / 0.20 / 0.17 | 808 | 8,129 (killed 9,466) |
+| sharing 0.48 | blew up: 8 x 0.48 > 1 breaks the step, so food swung and walkers starved everywhere (40 walkers at 2:00) | | |
+
+**Prediction wrong.** Passing between walkers, not walking, carries the
+food off the crystals: with no sharing everything more than 16 cells out
+starved within about 90 s, and the slime lived hugging its crystals until
+it regrew there. So the walkers already are the pipes. Two more findings:
+today's 0.12 is at the fastest rate the step allows (eight neighbours x
+0.12 is about 1), so a tube cannot carry faster than today without
+substeps, and adapting pipes must slow the sharing off the tubes instead;
+and thick and thin body show no food difference today (thin 0.77-1.34,
+thick 0.74-1.11): no plumbing signature yet.
