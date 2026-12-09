@@ -104,5 +104,5 @@ gun range a cell.
 
 It would be worth trying again with a bigger planet 1 slime to pay for the
 slower spread (a tuning choice, Direction's numbers), or if the owner sees
-slime racing across a map in play. The 12-06 card (fast tubes / slower
-everywhere / leave pace) closes on "leave pace" unless he picks otherwise.
+slime racing across a map in play. The owner closed his 12-06 question at
+22:20Z on the thread's card: "Leave pace, start phase 3".
