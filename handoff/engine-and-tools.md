@@ -662,8 +662,24 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   loses (plan, look-ahead, distil: 0 wins): most Hard losses come at 2-6
   min, when the squad loses its pump and a third to half of itself in
   10 s, then sits with a bank under a soldier's 400 (main 5:3 Hard: 13
-  soldiers, bank 360, no pump, 40 s, wiped at 223 s). Next: stills of
-  those moments on the 1070 with the FIGHT line.
+  soldiers, bank 360, no pump, 40 s, wiped at 223 s). The 1070 films
+  (obs/films-hard-collapse/) show two causes: (a) 5:3 Hard, the guard job
+  splits 10 soldiers off to a pump just as a march of 71k walkers comes
+  for it, and pump and guard go together; (b) 5:1 and 6:4 Hard, a Hunter
+  or Pinwheel closes over some 20 s and the commander falls back only
+  after the bites (the Hunter 0.2 ranges off). Two dials (12-09, off):
+  **`jobs=2`** (as 1, and a pump's job counts the members of the raids
+  marching within its crystal and 2 ranges, `jobs::value`, so the guard
+  is not sent into a march it cannot hold); **`sidestep=K`** (while a
+  mini-boss crouches, leaps, winds up or rolls with the squad's middle
+  within K ranges of its landing spot or roll line, the squad walks
+  square off the line to K+0.5 ranges, and the edge walk leaves it
+  alone; `strat::sidestep_to`). The league line gains `guards=` (sent/
+  merged/seconds out) with `jobs=` and `sidestepped=` with `sidestep=`.
+  Next: **hard1** (`research/drills/hard1-arms.txt`: main against
+  jobs2, sidestep and both; steps 5-6, seeds 1-6, Fair and Hard, 1800
+  s, LARDER_OBS, logs kept); a dial goes into the plan only if it wins
+  its pairs.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

@@ -26,6 +26,9 @@
 //! with no other job to take, or when the posture falls back or mops up
 //! (every soldier wanted). Each thought logs its jobs under `THINK_LOG`.
 //!
+//! `jobs=2` (12-09): a pump's job also counts the raids marching at it
+//! (`value`), so no guard is sent into a march it cannot hold.
+//!
 //! First version: one guard at most, no budget per job (the bank stays
 //! the posture's), the posture's reads still count the guard's soldiers in
 //! the army. Rejected for now: a guard on every pump (a planet 5 army of
@@ -79,6 +82,9 @@ const OUTMATCHED: f32 = 1.25;
 const REACH: f32 = 6.0;
 /// The door's weight against a pump's (see the module's head).
 const DOOR_WEIGHT: f32 = 1.5;
+/// `jobs=2`: a raid marching at a target within this many gun ranges of a
+/// pump's crystal counts whole on the pump's job (see `value`).
+const MARCH_REACH: f32 = 2.0;
 
 /// What a job is.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -149,13 +155,14 @@ fn list(g: &Game<GpuWorld>, mm: &Memory, sense: &Sense, range: f32, m: (f32, f32
     let mut v = vec![Job { goal: Goal::Main(pk), at, value: f32::INFINITY }];
     // A pump's slime: on it, and a quarter of what stands within three
     // ranges (coming at it, so a guard is there before the bite).
+    let marches = mm.plan.jobs >= 2;
     for &(c, _) in &mm.pumps {
         let goal = Goal::Pump(c);
-        v.push(Job { goal, at: cs[c].0, value: value(g, sense, range, goal, cs[c].0) });
+        v.push(Job { goal, at: cs[c].0, value: value(g, sense, range, goal, cs[c].0, marches) });
     }
     if let ChokeJob::Laid(ch) = &mm.choke {
         if let Some((d, _)) = ch.door {
-            v.push(Job { goal: Goal::Door, at: d, value: value(g, sense, range, Goal::Door, d) });
+            v.push(Job { goal: Goal::Door, at: d, value: value(g, sense, range, Goal::Door, d, marches) });
         }
     }
     v[1..].sort_by(|a, b| b.value.total_cmp(&a.value));
@@ -165,12 +172,26 @@ fn list(g: &Game<GpuWorld>, mm: &Memory, sense: &Sense, range: f32, m: (f32, f32
 /// A job's worth: the slime on its place (a pump's, and a quarter of what
 /// stands within three ranges, coming at it, so a guard is there before
 /// the bite; the door's, weighed).
-fn value(g: &Game<GpuWorld>, sense: &Sense, range: f32, goal: Goal, at: (f32, f32)) -> f32 {
+///
+/// With `marches` (`jobs=2`, 12-09, the bot thread): a pump's job also
+/// counts, whole, every raid marching at a target within `MARCH_REACH`
+/// ranges of its crystal, wherever the march is. The film of step 5 Hard
+/// seed 3 (b911f30c, 1070, obs/films-hard-collapse/ on curve-out): at
+/// 2:40 a guard of 10 was split to a pump worth 513 while a march of
+/// 71,040 (60% of the slime) walked at it from 5 ranges off, outside the
+/// three ranges the job counts; by 2:54 one guard was left, the pump
+/// gone, and the squad of 13 sat home under a soldier's price until it
+/// was wiped at 3:43. Counted, the job is over what a guard is sent
+/// against, so none is sent, and a guard already there is called back
+/// (`OUTMATCHED`) before the march arrives.
+fn value(g: &Game<GpuWorld>, sense: &Sense, range: f32, goal: Goal, at: (f32, f32), marches: bool) -> f32 {
     match goal {
         Goal::Pump(c) => {
             let on = sense.mass_near(at, g.world.crystal_r(c) + range) as f32;
             let near = sense.mass_near(at, 3.0 * range) as f32;
-            on + 0.25 * (near - on).max(0.0)
+            let reach = g.world.crystal_r(c) + MARCH_REACH * range;
+            let coming: f32 = if marches { g.raids.marching.iter().filter(|r| dist(r.to, at) <= reach).map(|r| r.members as f32).sum() } else { 0.0 };
+            on + 0.25 * (near - on).max(0.0) + coming
         }
         Goal::Door => DOOR_WEIGHT * sense.mass_near(at, 1.5 * range) as f32,
         Goal::Main(_) => f32::INFINITY,
@@ -356,7 +377,8 @@ pub(super) fn turn(g: &mut Game<GpuWorld>, q: usize, sense: &Sense, range: f32, 
         // commander's 5 s (step 5 Fair seed 1: 499 weighed at 2:10, none
         // left at 2:13), so this is read every turn.
         let n = g.members(gd.squad).len();
-        let v = value(g, sense, range, gd.job.goal, gd.job.at);
+        let marches = MEM.with_borrow(|mm| mm.plan.jobs >= 2);
+        let v = value(g, sense, range, gd.job.goal, gd.job.at, marches);
         if v > OUTMATCHED * MOST_PER_GUARD * n as f32 {
             g.apply(Cmd::Merge(q as u8, gd.squad as u8));
             MEM.with_borrow_mut(|mm| {
