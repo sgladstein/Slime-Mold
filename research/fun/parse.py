@@ -19,7 +19,7 @@ def num(x, default=None):
 
 def parse(path):
     R = {'file': os.path.basename(path), 'sec': {}, 'near': defaultdict(list), 'cmds': [], 'fell': [], 'lost': [],
-         'raids': [], 'fronts': [], 'beaten': [], 'boss': [], 'crystals': [], 'squad': [], 'slime': [], 'notes': [], 'end': None, 'map': [], 'spend': []}
+         'raids': [], 'fronts': [], 'beaten': [], 'touches': [], 'boss': [], 'crystals': [], 'squad': [], 'slime': [], 'notes': [], 'end': None, 'map': [], 'spend': []}
     with open(path, errors='replace') as fh:
         for line in fh:
             line = line.rstrip('\n')
@@ -48,6 +48,8 @@ def parse(path):
                 R['fronts'].append(kv(line.split()[1:]))
             elif line.startswith('beaten '):
                 R['beaten'].append(kv(line.split()[1:]))
+            elif line.startswith('touch '):
+                R['touches'].append(kv(line.split()[1:]))
             elif line.startswith('boss '):
                 R['boss'].append(kv(line.split()[1:]))
             elif line.startswith('crystals '):
