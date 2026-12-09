@@ -1097,3 +1097,52 @@ Prediction, before the batch:
    first wave (first `front` line) within 30 s of now's on at least 3 of
    the 5 seeds.
 4. Games lost: slow at most now's.
+
+Scored 2026-12-09 21:31Z (run 48403265295, 40 games, all finished; read from the job
+logs). Touches up to 40 s, pooled per planet:
+
+| planet | median now / slow | under 8 s now / slow | fresh reached now / slow | slime at 5:00 now / slow (open games) | fell now / slow | lost now / slow | won now / slow |
+|---|---|---|---|---|---|---|---|
+| 1 | 9 / 16 s | 12 / 5 | 27 / 19 | 65,338 / 48,982 (0.75) | 36 / 1 | 0 / 0 | 0 / 0 |
+| 2 | 12 / 16 s | 7 / 3 | 17 / 8 | 2 open each | 0 / 0 | 0 / 0 | 3 / 3 |
+| 3 | 9 / 13.5 s | 13 / 6 | 33 / 26 | 1 and 3 open | 39 / 4 | 3 / 0 | 1 / 2 |
+| 4 | 8 / 9 s | 17 / 13 | 35 / 29 | 77,519 / 80,721 on the 4 seeds open in both (1.04) | 43 / 20 | 0 / 0 | 0 / 1 |
+
+Planet 1 waves: the first wave in the same second, or within 3 s, on all 5
+seeds, about as big (3,200-5,500 lunging); soldiers fell 17, 8, 9, 2, 0
+against 0, 0, 0, 1, 0.
+
+1. Slime at 5:00 within 10% on at least 3 planets: WRONG (planet 1 -25%;
+   planets 2 and 3 end too often to compare; planet 4 +4% on the 4 seeds
+   open in both).
+2. Slow at least 8 s on all four: right (16, 16, 13.5, 9). Now under 8 s
+   on at least one: WRONG (9, 12, 9, 8 on GitHub's runners).
+3. Planet 1 fell slow at most now's: right (1 against 36). First wave
+   within 30 s on at least 3 of 5: right (5).
+4. Lost slow at most now's: right (0 against 3, all planet 3).
+
+So the slow front does slow fresh ground, but it also slows every attack
+that crosses open ground: the waves still fire on time and as big, and
+then crawl into the guns. Soldiers fell 118 against 25 over the batch, the
+bot loses no planet 3 game (3 before), and planet 1 keeps a quarter less
+slime at 5:00. Not landable as it is.
+
+## 2026-12-09 21:31Z: phase 2, slow front for foragers only (attackers keep the tube step)
+
+Lab change (engine.wgsl, this branch only): with `trail_scale` on, a walker
+that is scared (panic, surge, muster march, lunge) or in a raid lump takes
+the full tube step wherever it stands; the slow front is the foragers'.
+Arms `slowfa` (same keys as `slow`) against `now`, the same 20 maps,
+300 s.
+
+Prediction, before the batch:
+
+1. First touches: slowfa within 2 s of slow's median on every planet, at
+   least 8 s on all four.
+2. Planet 1 soldiers fell (summed): slowfa at least 0.5x now's.
+3. Planet 3 games lost: slowfa at least 2.
+4. Planet 1 slime at 5:00 (pooled): slowfa 0.8x to 1.0x now's.
+
+Pass line to land it: touches at least 8 s on all four planets, planet 1
+fell at least 0.7x now's, planet 1 and 4 slime at 5:00 within 10%, games
+lost at least now's minus 1.

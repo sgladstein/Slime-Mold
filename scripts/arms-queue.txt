@@ -5,49 +5,51 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# LAB ONLY (12-09, roadmap phase 2, slow fresh ground): today's slime (now)
-# against fast tubes, slow front (slow: 0.35 of the step on fresh ground,
+# LAB ONLY (12-09, roadmap phase 2, slow fresh ground), batch 2: today's
+# slime (now) against the slow front for foragers only (slowfa: attackers keep
+# the tube step, engine.wgsl on this branch). Batch 1 (run 48403265295) was
+# now against fast tubes, slow front (slow: 0.35 of the step on fresh ground,
 # the full step in a full tube; planet 2's Sprawler keeps its 1.5), planets
 # 1-4 x 5 seeds, 300 s. Deciding measures: slime at 5:00 (at300), first
 # touches (PLOG touch lines), planet 1 waves and soldiers fell. Rows rotate
 # planets so each shard gets a mix.
 now 1 1 300
-slow 1 1 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 1 1 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 2 1 300
-slow 2 1 300 step=0.525 step_by=0.975:1 trail_scale=0.02
+slowfa 2 1 300 step=0.525 step_by=0.975:1 trail_scale=0.02
 now 3 1 300
-slow 3 1 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 3 1 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 4 1 300
-slow 4 1 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 4 1 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 2 2 300
-slow 2 2 300 step=0.525 step_by=0.975:1 trail_scale=0.02
+slowfa 2 2 300 step=0.525 step_by=0.975:1 trail_scale=0.02
 now 3 2 300
-slow 3 2 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 3 2 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 4 2 300
-slow 4 2 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 4 2 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 1 2 300
-slow 1 2 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 1 2 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 3 3 300
-slow 3 3 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 3 3 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 4 3 300
-slow 4 3 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 4 3 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 1 3 300
-slow 1 3 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 1 3 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 2 3 300
-slow 2 3 300 step=0.525 step_by=0.975:1 trail_scale=0.02
+slowfa 2 3 300 step=0.525 step_by=0.975:1 trail_scale=0.02
 now 4 1796057728 300
-slow 4 1796057728 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 4 1796057728 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 1 1796057728 300
-slow 1 1796057728 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 1 1796057728 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 2 1796057728 300
-slow 2 1796057728 300 step=0.525 step_by=0.975:1 trail_scale=0.02
+slowfa 2 1796057728 300 step=0.525 step_by=0.975:1 trail_scale=0.02
 now 3 1796057728 300
-slow 3 1796057728 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 3 1796057728 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 1 1796057729 300
-slow 1 1796057729 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 1 1796057729 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 2 1796057729 300
-slow 2 1796057729 300 step=0.525 step_by=0.975:1 trail_scale=0.02
+slowfa 2 1796057729 300 step=0.525 step_by=0.975:1 trail_scale=0.02
 now 3 1796057729 300
-slow 3 1796057729 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 3 1796057729 300 step=0.35 step_by=0.65:1 trail_scale=0.02
 now 4 1796057729 300
-slow 4 1796057729 300 step=0.35 step_by=0.65:1 trail_scale=0.02
+slowfa 4 1796057729 300 step=0.35 step_by=0.65:1 trail_scale=0.02
