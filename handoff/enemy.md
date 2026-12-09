@@ -30,6 +30,17 @@ about every 150 s (the muster's fill time; not yet faster late), and the
 lunges cost the slime about two fifths of its size by 10:00 against raids.
 Off on other slimes: the planet 2 Sprawler never mustered in the lab.
 
+**Comeback waves** (12-09 20:08Z, Scott's card "Land the comeback waves",
+roadmap phase 1's A1): `Settings::muster_dread` 6 (`muster_dread_half` 1;
+written 0 where the front is off): a cell holding any walker lays the
+muster's lay x 6 x d / (d + 1) more, d its dread (the squad's kills, about
+20 s), so a beaten wave comes back sooner. Lab on 12 fresh planet 1 maps:
+waves a minute 0.30 -> 0.46, median gap 145 -> 85 s, soldiers fell 43 -> 70,
+games lost 1 and 1 (`Reports/phase1-waves-2026-12-09/`, lab draft #1258).
+Experiments "Slime attacks: no comeback" (`muster_dread=0`). Waves still do
+not rise over a game; pumps drawing waves (A2) did little and was not built.
+The front's centre was scaled twice until #1259.
+
 ## The budding allowance (2026-12-08, the thread "Find what makes slime fights fun")
 
 Scott (12-07 20:17Z "is there a way to make it so that births need food and

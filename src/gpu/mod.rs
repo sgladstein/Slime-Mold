@@ -845,6 +845,17 @@ pub struct Settings {
     /// The fuel bite: a lunging walker touches as 1 + round(this x its
     /// energy).
     pub lunge_bite: f32,
+    /// **Comeback waves** (`muster_dread=K`, `muster_dread_half=H`,
+    /// 2026-12-09, the slime-fight roadmap's phase 1): a cell holding any
+    /// walker lays the muster's lay x K x d / (d + H) more, d the dread the
+    /// squad's kills left there, so a beaten wave comes back sooner. On
+    /// (6, 1) wherever the front is; 0 off. Lab, planet 1, the run bot,
+    /// 12 fresh maps: waves a minute 0.30 -> 0.46, the median gap 145 ->
+    /// 85 s, soldiers fell 43 -> 70, games lost 1 and 1
+    /// (`Reports/phase1-waves-2026-12-09`). At 20 the slime throws small
+    /// early waves the guns take.
+    pub muster_dread: f32,
+    pub muster_dread_half: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1294,6 +1305,8 @@ impl Settings {
             lunge_haste: 4.0,
             lunge_secs: 10.0,
             lunge_bite: 4.0,
+            muster_dread: 6.0,
+            muster_dread_half: 1.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1704,6 +1717,8 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "lunge_haste" => s.lunge_haste = f()?.max(0.0),
         "lunge_secs" => s.lunge_secs = f()?.max(0.0),
         "lunge_bite" => s.lunge_bite = f()?.max(0.0),
+        "muster_dread" => s.muster_dread = f()?.max(0.0),
+        "muster_dread_half" => s.muster_dread_half = f()?.max(0.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
@@ -3310,7 +3325,7 @@ impl Engine {
         b.extend(f32_bytes(&[on(s.muster_q2), s.call_keep, 0.0, s.lunge_secs * engine_tps]));
         let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
         b.extend(f32_bytes(&[on(s.mass_go), mass_keep, s.hold_margin, s.lunge_haste]));
-        b.extend(f32_bytes(&[on(s.lunge_bite), 0.0, 0.0, 0.0]));
+        b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

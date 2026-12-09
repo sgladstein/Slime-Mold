@@ -258,11 +258,11 @@ pub const SWITCHES: &[Switch] = &[
     Switch {
         key: "slime_attacks",
         label: "Slime attacks",
-        choices: &[Choice { name: "waves", keys: &[] }, Choice { name: "raid timer", keys: &[("set:front", "0")] }],
+        choices: &[Choice { name: "waves", keys: &[] }, Choice { name: "no comeback", keys: &[("muster_dread", "0")] }, Choice { name: "raid timer", keys: &[("set:front", "0")] }],
         default: "waves",
         lane: Lane::Enemy,
         since: "2026-12-09",
-        sees: "Raid timer: the planet 1 slime (the Drifter) sends raids on a drawn timer at your pumps and buildings, as before 12-09, instead of its own waves: well-fed slime massing just past your guns and lunging at you all at once, biting by the food it carries",
+        sees: "Raid timer: the planet 1 slime (the Drifter) sends raids on a drawn timer at your pumps and buildings, as before 12-09, instead of its own waves: well-fed slime massing just past your guns and lunging at you all at once, biting by the food it carries. No comeback: its waves, but the slime you kill no longer brings the next one sooner (each waits for the body to fill again, about 2:30)",
         why_off: "The owner's card of 12-09 14:56Z (\"Yes, land them\") put the biting waves in the raid timer's place on the Drifter, the slime they were tested on, and kept the old raids to compare in play",
     },
     Switch {
