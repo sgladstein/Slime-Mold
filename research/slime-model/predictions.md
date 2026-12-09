@@ -446,7 +446,7 @@ Pass rule as before: first wave on planet 1 between 2:00 and 5:00
 (median), the mean gap in the second half under the first half's on 3 of
 4 planet 1 seeds, and no more wipes than ctl.
 
-### Scored 01:40Z: round 2 batch (run 48200551436)
+### Scored 01:23Z: round 2 batch (run 48200551436)
 
 | Arm | First wave, P1 (seeds 40-43) | Median | Waves by 10:00 | Gaps shorten | Peak marching | P2 waves | Wiped (of 6) |
 |---|---|---|---|---|---|---|---|
@@ -471,7 +471,7 @@ mass, and of 3,360 walkers lost in 18 s only ~1,800 were shot: the rest
 starved crossing open ground (births 700 in the window). A wave from 80-160
 cells away dies before it arrives, whatever starts it.
 
-## 2026-12-09 02:15Z: round 3 pilots, mass at the edge then lunge
+## 2026-12-09 01:28Z: round 3 pilots, mass at the edge then lunge
 
 Fired walkers (flat muster, tau 60, Q 0.9, call 0.6: batch 1's w60, whose
 first wave on this map came at 2:59) walk to a hold ring 10 cells past the
