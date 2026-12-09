@@ -1,0 +1,120 @@
+== r1-p4-z6-on (LARDER_WILDLIFE=unset, LARDER_WILDLIFE_LOG=1)
+larder-world machine at the start: RAM 2.6 GB free of 8.0; GPU memory 1008 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, LockApp.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, Video.UI.exe, claude.exe, Microsoft.Media.Player.exe
+larder-world: NVIDIA GeForce GTX 1070 (Vulkan)
+  view: zoom 6 at 400,150
+wildlife: 52 grazers, 286 birds, 19 fish (u 1.00, map 608x376, made at t 0.03 in 38.0 ms, slime seen true)
+plant_s p10 0.00 p50 0.14 p90 0.55; >0.35 0.23; dry 0.86; d_out>2 0.96; d_rock>3 0.85; d_crys>10 0.92; wet 0.037; moving 0.037; shallow+moving 0.0044; slime cells 0.142
+herd 0 at 68,237
+herd 1 at 484,234
+herd 2 at 513,170
+herd 3 at 71,279
+herd 4 at 449,93
+herd 5 at 551,282
+herd 6 at 531,103
+herd 7 at 287,19
+flock 0 tree at 199,40
+flock 1 tree at 570,341
+flock 2 tree at 101,349
+flock 3 tree at 381,188
+flock 4 tree at 13,55
+flock 5 tree at 460,140
+flock 6 tree at 12,234
+flock 7 tree at 445,305
+flock 8 tree at 333,191
+flock 9 tree at 411,217
+flock 10 tree at 569,169
+flock 11 tree at 570,247
+flock 12 tree at 28,340
+flock 13 tree at 43,48
+flock 14 tree at 196,146
+flock 15 tree at 318,85
+flock 16 tree at 148,335
+flock 17 tree at 58,370
+flock 18 tree at 22,366
+flock 19 tree at 361,235
+flock 20 tree at 443,224
+flock 21 tree at 599,188
+flock 22 tree at 241,54
+flock 23 tree at 213,77
+flock 24 tree at 81,191
+flock 25 tree at 349,322
+flock 26 tree at 359,148
+flock 27 tree at 253,112
+flock 28 ground at 441,276
+flock 29 ground at 37,236
+flock 30 ground at 440,194
+flock 31 ground at 521,242
+flock 32 ground at 513,16
+shoal 0 at 374,156
+shoal 1 at 379,11
+shoal 2 at 402,66
+shoal 3 at 404,31
+
+wildlife t 5.0: 0.408 ms a frame mean, 47.35 most (the first, making them: 47.3 ms); 52 grazers, 286 birds, 19 fish; drawn 125 + 19
+wildlife t 10.0: 0.253 ms a frame mean, 2.38 most (the first, making them: 47.3 ms); 52 grazers, 286 birds, 19 fish; drawn 125 + 14
+wildlife t 15.0: 0.260 ms a frame mean, 2.36 most (the first, making them: 47.3 ms); 52 grazers, 286 birds, 19 fish; drawn 125 + 5
+larder-world bench: planet:4:1 seed 1, 608 x 376 cells, 75000 slots, one walker a cell, scale 2 walkers 25000 upkeep=0.0002 capacity=75000 energy_flow=0.05 wither=0.01 panic=2 surge=1800 flinch=0.9 germ_resist=10; hand farm, 20 game s at 60 frames a second, screen 3840x2160
+  GPU buffers: 1361.5 MB for 608 x 376 cells (5956 bytes a cell), the biggest 165.9 MB
+  1200 frames, 300 game steps; 0.14 read-backs a step, 0.01 waits a step (0.02 ms a step waiting); steps finished once in 299, when the next was due 0
+  every frame (1200 of them), ms: frame p50 27.72 p95 28.55 max 75.16; step  p50 0.06 p95 0.50 max 3.61; prepare  p50 0.52 p95 0.81 max 47.95; record  p50 0.18 p95 0.22 max 1.69; GPU tail  p50 26.85 p95 27.05 max 38.97
+  frames with a step (300 of them), ms: frame p50 28.03 p95 28.55 max 31.97; step  p50 0.45 p95 0.70 max 3.61; prepare  p50 0.53 p95 0.63 max 1.12; record  p50 0.18 p95 0.21 max 1.44; GPU tail  p50 26.84 p95 27.04 max 27.23
+  after the first game second (1140 frames), ms: frame max 31.34; step max 3.61; prepare max 2.85
+  longest frames, at game time: 0.02 s: 75.16 (step 0.02, prepare 47.95, record 0.25, tail 26.94); 0.00 s: 40.09 (step 0.12, prepare 0.48, record 0.52, tail 38.97); 0.98 s: 31.97 (step 3.47, prepare 1.09, record 0.19, tail 27.23, stepped)
+  world detail (50%): 50% from 0.0 s
+  ground refresh: 38 starts and takes, ms: mean 0.20 max 0.37, of which the read-back at most 0.00; 5767 live cells
+  GPU: no step timestamps, as each step ran in shares (spread=0 for them)
+  t 20 s: mould 24855, soldiers 8, buildings 0, harvested 1500, shots 0, killed 0
+  CPU a step, by part (ms): total, mean a call, longest, calls
+    begin_step             161.5    0.538    3.594    300
+    frame_start            121.0    0.403    3.392    300
+    pump_maps               22.9    0.076    2.921    300
+    frame_finish            14.9    0.050    0.832    300
+    solid                    4.6    0.015    0.035    300
+    finish_step              3.1    0.010    0.070    300
+    squad_turn               2.9    0.010    0.025    300
+    gear_turn                1.2    0.004    0.021    300
+    fight_turn               0.4    0.001    0.005    300
+    shields                  0.1    0.000    0.004    300
+    trample                  0.1    0.000    0.004    300
+    time_bosses              0.0    0.001    0.004     20
+    time_raids               0.0    0.001    0.006     20
+    count_stuck              0.0    0.001    0.002     20
+    check_broken             0.0    0.001    0.002     20
+    time_fruit               0.0    0.000    0.002     20
+    keep_panic_reach         0.0    0.000    0.001     20
+    mark_bulwark             0.0    0.000    0.004     20
+    time_lure_paths          0.0    0.000    0.004     20
+    time_fort                0.0    0.000    0.003     20
+    time_origin              0.0    0.000    0.003     20
+    time_levels              0.0    0.000    0.002     20
+    time_hunt                0.0    0.000    0.002     20
+    time_endless             0.0    0.000    0.002     20
+    time_stand               0.0    0.000    0.002     20
+    time_food_paths          0.0    0.000    0.002     20
+    time_rescue              0.0    0.000    0.002     20
+    time_ceiling             0.0    0.000    0.002     20
+    time_starfall            0.0    0.000    0.002     20
+    time_waves               0.0    0.000    0.001     20
+    time_unit_paths          0.0    0.000    0.002     20
+    time_strikers            0.0    0.000    0.002     20
+    cover_turn               0.0    0.000    0.002     20
+    guard_pay                0.0    0.000    0.000     20
+    time_heart               0.0    0.000    0.000     20
+    time_cores               0.0    0.000    0.000     20
+    time_twist               0.0    0.000    0.000     20
+    mass                     0.0    0.000    0.000     20
+  the engine's own submits (bursts, tools): 0.00 a step, 0 workgroups a step; the step's ticks: 32 passes, 13240 workgroups (2 engine ticks a step)
+  blocking read-backs by caller (ms waited in all, count): 0.9 ms
+    src\gpu\larder_world.rs:610                        0.6      1
+    src\gpu\mod.rs:3824                                0.3      1
+wildlife t 20.0: 0.246 ms a frame mean, 2.41 most (the first, making them: 47.3 ms); 52 grazers, 286 birds, 19 fish; drawn 125 + 17
+  view, every pass timed alone (median of 120 frames): 25.658 ms in all
+    base      17.101 ms   66.6%  (120 frames)
+    marks      0.166 ms    0.6%  (120 frames)
+    compose    0.773 ms    3.0%  (120 frames)
+    specks     0.056 ms    0.2%  (120 frames)
+    prep       4.695 ms   18.3%  (120 frames)
+    drain      0.003 ms    0.0%  (120 frames)
+    ripple     0.015 ms    0.1%  (120 frames)
+    trees      2.848 ms   11.1%  (120 frames)
+  machine at the end: RAM 2.5 GB free of 8.0; GPU memory 1236 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, LockApp.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, Video.UI.exe, claude.exe, Microsoft.Media.Player.exe
