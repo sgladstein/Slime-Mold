@@ -36,7 +36,9 @@
 //! `map` lines once (each crystal's place and size, the larder), `fell`
 //! and `lost` lines when soldiers fall (by cause and place) or buildings go
 //! down, and every 10 s a `crystals` line (charge, take, cover, held,
-//! guarded), a `squad` line per squad and a coarse `slime` map. The window
+//! guarded), a `squad` line per squad and a coarse `slime` map; since
+//! 2026-12-09 a `touch` line when the slime first reaches each crystal
+//! (`Playlog::touches`). The window
 //! adds `frames` (with the camera's `at=`), `sound` and `gun` lines. The
 //! review page and its source: `Reports/play-log-review-2026-11-30/`.
 //!
@@ -100,6 +102,8 @@ pub struct Playlog {
     spends: usize,
     /// The map is written once a round (`map`), at its first second.
     mapped: bool,
+    /// The crystals the slime has reached this round (`touches`).
+    touched: Vec<bool>,
     /// Each soldier's and building's life at the last second, and the
     /// soldiers' fall counters then (`losses`).
     alive: Vec<bool>,
@@ -300,6 +304,7 @@ impl Playlog {
             return String::new();
         }
         self.mapped = true;
+        self.touched.clear();
         let cells = g.world.crystal_cells_each();
         let mut s = String::new();
         for (j, (at, charge)) in g.world.crystals().iter().enumerate() {
@@ -371,6 +376,19 @@ impl Playlog {
         }
         self.up = g.buildings.iter().map(|b| b.alive).collect();
         s
+    }
+
+    /// **When the slime reaches each crystal** (2026-12-09, the slime-fight
+    /// roadmap's phase 2: room to breathe at landing; the owner, 12-06:
+    /// "every crystal in less than 20 seconds"): the first second each
+    /// crystal has `TOUCH_CELLS` or more slime cells on it, once a round.
+    /// Crystals it lands on read at the first second.
+    ///
+    /// ```text
+    /// touch t=4.0 crystal=3 cells=27
+    /// ```
+    pub fn touches<W: World>(&mut self, g: &Game<W>) -> String {
+        touch_lines(&mut self.touched, &g.world.crystal_covered_each(), g.time())
     }
 
     /// The slime's attacks live at game second `t`, with each one's
@@ -559,6 +577,7 @@ impl Playlog {
         s += &self.commands(g);
         s += &self.spends(g);
         s += &self.events(g);
+        s += &self.touches(g);
         s += &self.losses(g);
         s += &self.tens(g);
         s += &self.near(g);
@@ -863,10 +882,41 @@ pub fn summary(r: &Read) -> String {
     out
 }
 
+/// Slime cells on a crystal that count as the slime having reached it
+/// (`Playlog::touches`): a few walkers' worth, not one passing speck.
+pub const TOUCH_CELLS: usize = 20;
+
+/// The `touch` lines for crystals first at `TOUCH_CELLS` or more covered
+/// cells (`cov`, crystal by crystal; empty where the world does not count
+/// them), marking them in `touched`.
+fn touch_lines(touched: &mut Vec<bool>, cov: &[usize], t: f32) -> String {
+    if touched.len() != cov.len() {
+        touched.resize(cov.len(), false);
+    }
+    let mut s = String::new();
+    for (j, &c) in cov.iter().enumerate() {
+        if !touched[j] && c >= TOUCH_CELLS {
+            touched[j] = true;
+            s += &format!("touch t={t:.1} crystal={j} cells={c}\n");
+        }
+    }
+    s
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::mould::larder_world::{race_world, Cmd, Order, Rules};
+
+    #[test]
+    fn a_crystal_is_touched_once_when_slime_first_covers_enough_of_it() {
+        let mut touched = Vec::new();
+        assert_eq!(touch_lines(&mut touched, &[30, 0, 19], 1.0), "touch t=1.0 crystal=0 cells=30\n");
+        assert_eq!(touch_lines(&mut touched, &[40, 5, 20], 2.0), "touch t=2.0 crystal=2 cells=20\n");
+        assert_eq!(touch_lines(&mut touched, &[0, 25, 0], 3.0), "touch t=3.0 crystal=1 cells=25\n");
+        assert_eq!(touch_lines(&mut touched, &[50, 50, 50], 4.0), "");
+        assert_eq!(touch_lines(&mut Vec::new(), &[], 1.0), "");
+    }
 
     #[test]
     fn a_log_is_named_by_when_it_began() {

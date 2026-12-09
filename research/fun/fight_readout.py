@@ -156,6 +156,13 @@ def readout(path):
             + (f"{st.median(g2) / st.median(g1):.2f} (pass: 0.6 or less)." if g1 and g2 else '- (needs gaps in both halves).'),
             f"- Soldiers that fell to the front: {by['front']}, to raids {by['raid']}.",
             f"- Slime at 10:00: " + (f"{mould_at(R, 600) / land:.2f} of its landing." if m['dur'] >= 600 else 'the round ended before 10:00.')]
+    # Phase 2: when the slime first reached each crystal (`touch` lines, logs from 12-09 on).
+    first = sorted(num(d.get('t'), 0) for d in R['touches'])
+    fresh = [t for t in first if t > 1.5]
+    out += ['', '### Phase 2 numbers', '',
+            f"- Crystals reached: {len(first)} of {len([d for d in R['map'] if 'crystal' in d]) or '?'}; landed on at once: {len(first) - len(fresh)}.",
+            f"- First touch of the others: " + (f"median {st.median(fresh):.0f} s ({', '.join(f'{t:.0f}' for t in fresh)}) (pass: median 8 s or more)."
+                                                if fresh else '- (no touch lines: a log before 12-09, or nothing reached).')]
     # The fun report's numbers.
     out += ['', '### The fun report\'s numbers', '', '| Number | Value |', '|---|---|']
     out += [f'| {name} | {fmt(m.get(key), f)} |' for name, key, f in NUMBERS]
