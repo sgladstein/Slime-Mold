@@ -606,7 +606,7 @@ every 145-169 s (the tau clock). **The fuel bite makes the front
 dangerous**: at bite 4 the squad lost 0-10 soldiers a game to it, at bite 9
 0-13, at bite 9 and haste 6 16-40 and one wipe.
 
-## 2026-12-09 16:39Z: plumbing test 1, does food reach the far body by passing or by walking? (LAB ONLY)
+## 2026-12-09 16:38Z: plumbing test 1, does food reach the far body by passing or by walking? (LAB ONLY)
 
 Scott's 16:34Z question: can the slime's plumbing be built from the walkers
 alone? Lab branch `claude/plumbing-lab-1796834254`: `LAB_EFLOW` sets the
