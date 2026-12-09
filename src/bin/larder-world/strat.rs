@@ -2628,24 +2628,33 @@ fn dodge_to(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: f32
 /// or holds over twice the other side's slime.
 fn sidestep_to(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: f32) -> Option<(f32, f32)> {
     use slime_mould::mould::larder_world::{Boss, BossPhase};
+    // Not the Burrower: it comes up among the squad at three times a
+    // mini-boss's pace, and a squad of 11 at hp 0.38 on 5:1 Hard (software
+    // Vulkan, 12-09) was gone 0.3 s after it rose, before its eruption.
     let threat = |b: &Boss| {
         let (c, at) = (b.centre, b.at);
         match b.phase {
             // A pounce comes down on one spot.
-            BossPhase::Crouch(_) => (dist(m, at) < k * range).then(|| (c, at, dist(m, at))),
-            BossPhase::Leap(to, _) => (dist(m, to) < k * range).then(|| (c, to, dist(m, to))),
+            BossPhase::Crouch(_) => (dist(m, at) < k * range).then(|| (c, at, dist(m, at), (b.kind, b.phase, b.members))),
+            BossPhase::Leap(to, _) => (dist(m, to) < k * range).then(|| (c, to, dist(m, to), (b.kind, b.phase, b.members))),
             // A roll sweeps a line, through the spot and on.
             BossPhase::Wind(_) | BossPhase::Roll(..) => {
                 let to = if let BossPhase::Roll(to, _) = b.phase { to } else { at };
                 let len = dist(c, to).max(1.0);
                 let end = (to.0 + (to.0 - c.0) / len * range, to.1 + (to.1 - c.1) / len * range);
                 let d = seg_dist(m, c, end);
-                (d < k * range).then_some((c, end, d))
+                (d < k * range).then_some((c, end, d, (b.kind, b.phase, b.members)))
             }
             _ => None,
         }
     };
-    let (c, t, _) = g.bosses.live.iter().filter_map(threat).min_by(|a, b| a.2.total_cmp(&b.2))?;
+    let (c, t, near, boss) = g.bosses.live.iter().filter_map(threat).min_by(|a, b| a.2.total_cmp(&b.2))?;
+    if std::env::var_os("STRAT_DBG").is_some() {
+        let (kind, phase, members) = boss;
+        let phase = format!("{phase:?}");
+        let phase = phase.split('(').next().unwrap_or("");
+        eprintln!("STEP t {:.1} {kind:?} {phase} members {members} body {:.1} line {:.1} ranges off", g.time(), dist(c, m) / range, near / range);
+    }
     let len = dist(c, t).max(1.0);
     let d = ((t.0 - c.0) / len, (t.1 - c.1) / len);
     let along = ((m.0 - c.0) * d.0 + (m.1 - c.1) * d.1).clamp(0.0, len);
