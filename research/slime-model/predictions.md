@@ -252,3 +252,214 @@ alone the whole body earns and nothing caps the total. Verdict rule
 (22:07Z): pm5x4 passes. Built as the default (`Rules::bud_allowance` 0.02,
 life 5 s). The ported build (atomic spend) re-ran his replay at 61% (lab
 56%), sizes 1.05 0.62 0.41 0.46, and two left-alone maps as the lab did.
+
+## 2026-12-09 00:04Z: stage 2 batch, waves against today's raids
+
+Planets 1-4 on seeds 1796057740 and 41, greedy hand, 10 minutes (lab
+workflow muster.yml, queue scripts/muster-queue.txt). Arms: ctl (today's
+raids), w30 (pilot 4), w60 (muster lasts 60 s), w60q95 (60 s, fires over
+0.95). A wave = 300 or more marching; medians over the maps where any came.
+
+| Arm | First raid or wave, planet 1 / 2 / 3-4 | Waves or raids by 10:00 | Peak marching | Planet 2 (Sprawler) waves | Squads wiped (of 8) |
+|---|---|---|---|---|---|
+| ctl | 3:20 / 3:40 / 3:30 | 6 | - | (raids 6) | 1 |
+| w30 | 1:20 / none / 1:30 | 7 | 2,500 | 0-1 | 2 |
+| w60 | 2:00 / none / 2:10 | 5 | 3,500 | 0 | 2 |
+| w60q95 | 2:45 / none / 2:50 | 4 | 3,500 | 0 | 1 |
+
+Stage 2 passes for an arm if its first wave on planet 1 lands between 2:00
+and 5:00, its gaps shorten from the first half to the second, and it wipes
+no more squads than ctl.
+
+### Scored 2026-12-09 00:30Z (run 48192877662, draft lab PR #1244)
+
+Planets 3 and 4 are void: the bot lands there with the planet 1 squad (4
+soldiers) on 30,000-38,000 walkers and was wiped at 0:13-0:22 in every arm,
+ctl included. Planet 2 waves arms never fired (the Sprawler never fills), so
+all three ran the same game with raids off. Read on planet 1 and 2 only.
+
+| Arm | First, P1 (seeds 40 / 41) | P2 | By 10:00, P1 | Peak marching | Wiped (P1-2, of 4) |
+|---|---|---|---|---|---|
+| ctl | 3:21 / 1:03 (pred 3:20: 1 of 2) | 0:59 / 2:01 (pred 3:40: miss) | 5 / 6 (pred 6: ok) | - | 1 (pred 1: hit) |
+| w30 | 1:19 / 1:16 (pred 1:20: hit) | none (hit) | 7 / 7 (pred 7: hit) | 2,842 / 4,585 (pred 2,500) | 1 (pred 2) |
+| w60 | 2:59 / 2:42 (pred 2:00: miss, 45-60 s late) | none (hit) | 3 / 3 (pred 5: miss) | 4,489 / 6,052 (pred 3,500: miss) | 1 (pred 2) |
+| w60q95 | 4:22 / 3:44 (pred 2:45: miss, 1-1.5 min late) | none (hit) | 2 / 2 (pred 4: miss) | 4,712 / 7,152 (pred 3,500: miss) | 1 (pred 1: hit) |
+
+Gaps on planet 1: w30 73-83 s, w60 148-159 s, w60q95 196-217 s, flat from
+first to last. Rule: w60 and w60q95 pass the first-wave window; **no arm
+passes "gaps shorten"**; all pass on wipes. **Stage 2 fails as built.**
+
+Why the predictions missed, and the formula that fits: once a patch is
+full (fill share rho near 1, which planet 1 holds all game), a cell refills
+from 0 to Q in tau x ln(rho / (rho - Q)): 2.3 tau at Q 0.9, 3.0 tau at 0.95.
+Plus the march, that is 69 + 8, 138 + 12 and 180 + 20 s against 78, 150
+and 205 measured. I guessed the long-tau arms from the pilot by eye instead
+of using it. **The gap is a clock set by tau**: nothing in the rule rises
+over a planet, so nothing shortens it.
+
+Second finding, not in the rule: **waves feed the guns.** No soldier was
+lost to a wave on planet 1 (soldier counts match ctl minute by minute). A
+w60 wave of 4,241 marchers lost ~6,000 walkers in 30 s to the squad (it
+eats some of the body it crosses), and the slime at 10:00 was 3,500-4,700
+(w30) and 6,900-8,900 (w60) against ctl's 9,000 / 16,000. Marchers set off
+from the whole body and arrive as a stream, near ones first.
+
+## 2026-12-09 00:35Z: round 2 pilots, muster laid by smell of the squad
+
+Muster now lays ln(1 + S) where a fed walker marks a cell, S = sum over
+soldiers of 1 - d / 40 cells (`muster_d=40`), so it builds only where the
+slime smells the squad and faster as the squad grows. Gap at full fill =
+tau x ln(g / (g - Q)), g = ln(1 + S). Planet 1 seed 1796057740, greedy, 300 s,
+raids off, tau 60, haste 2, call 0.7 Q. Batch ctl on this map: raids at 3:21
+and 4:33, no soldier lost.
+
+| Pilot | Q | First wave | Waves by 5:00 | Peak marching | Soldiers bitten to death by 5:00 |
+|---|---|---|---|---|---|
+| s1 | 2.0 | 2:30 | 2 | 1,500 | 3 |
+| s2 | 1.6 | 1:45 | 3 | 1,500 | 4 |
+
+### Scored 00:51Z: s1 and s2 sent no wave
+
+Muster never passed 0.02 in either (most 0.00-0.02 all game), so both
+games were the same raid-free game: no wave, no soldier bitten to death
+(409 hp of bites by 5:00). Every prediction missed. Why (diagnostic d1,
+flat muster, walkers by distance to the nearest soldier): from 0:20 to 4:00
+under 1% of the slime is within 40 cells of a soldier and none of the cells
+over 0.7 muster is within 80; the squad clears everything inside its guns'
+reach. The full, can't-bud slime sits 80+ cells away. A 40-cell smell
+reaches only slime that has room.
+
+## 2026-12-09 00:51Z: pilots s3 and s4, smell reach 160 cells
+
+Same as s1/s2 with `muster_d=160`. At 2:00 (23 soldiers) a cell 100 cells
+away has S 8.6, g 2.26.
+
+| Pilot | Q | First wave | Waves by 5:00 | Peak marching | Soldiers bitten to death by 5:00 |
+|---|---|---|---|---|---|
+| s3 | 2.0 | 3:00 | 2 | 3,000 | 1 |
+| s4 | 1.6 | 2:30 | 3 | 3,000 | 2 |
+
+### Scored 00:56Z: s3 and s4 sent no wave either
+
+Muster peaked at 0.98 (3:00) and was 0.55 at 1:00, 0.83 at 2:00, so it
+never reached 1.6 or 2.0: both games again matched s1 (409 hp of bites, no
+death). The squad walks between crystals and the body's distance to it
+swings from under 80 to over 160 cells within a minute (d1/s3 bands), so a
+patch's smell does not hold for a 60 s muster. g x rho stays near 1, not the
+2.3 I assumed (S read as if all soldiers stood at one distance).
+
+## 2026-12-09 00:56Z: round 2 batch (GitHub, muster.yml)
+
+Planet 1 seeds 1796057740-43 and planet 2 seeds 40-41, greedy, 10 min,
+24 games. Arms: ctl (raids), sq75 (Q 0.75, reach 160), sq90 (Q 0.9, reach
+160), sq75d240 (Q 0.75, reach 240); tau 60, haste 2, call at 2/3 of Q.
+Gap at full fill = 60 x ln(g / (g - Q)); from s3, g x rho about 0.8 at 2:00
+and 1.0 at 3:00, rising with the squad.
+
+| Arm | First wave, P1 median | Waves by 10:00, P1 median | Gaps shorten (P1 seeds of 4) | Peak marching | P2 waves | Wiped (of 6) |
+|---|---|---|---|---|---|---|
+| ctl | 3:20 | 5 raids | - | - | raids | 1 |
+| sq75 | 1:50 | 6 | 3 | 2,000 | 0 | 1 |
+| sq90 | 2:50 | 4 | 3 | 2,000 | 0 | 1 |
+| sq75d240 | 1:20 | 9 | 2 | 2,500 | 0 | 1 |
+
+Pass rule as before: first wave on planet 1 between 2:00 and 5:00
+(median), the mean gap in the second half under the first half's on 3 of
+4 planet 1 seeds, and no more wipes than ctl.
+
+### Scored 01:23Z: round 2 batch (run 48200551436)
+
+| Arm | First wave, P1 (seeds 40-43) | Median | Waves by 10:00 | Gaps shorten | Peak marching | P2 waves | Wiped (of 6) |
+|---|---|---|---|---|---|---|---|
+| ctl | raids 3:21 / 1:03 / 3:25 / 4:44 | 3:23 (pred 3:20: hit) | 5 / 6 / 6 / 5 | - | - | raids | 1 (pred 1: hit) |
+| sq75 | 2:39 / 1:38 / 5:34 / 1:11 | 2:08 (pred 1:50: near) | 2 / 10 / 1 / 7, med 4.5 (pred 6) | 2 of 4 (pred 3) | 2,463-3,656 (pred 2,000) | 1 on seed 40 (pred 0) | 1 (hit) |
+| sq90 | 2:46 / 4:18 / 5:38 / 1:22 | 3:32 (pred 2:50: miss) | 2 / 9 / 3 / 6, med 4.5 (pred 4: hit) | 1 of 4 (pred 3: miss) | 2,589-4,013 (pred 2,000: miss) | 0 (hit) | 1 (hit) |
+| sq75d240 | 1:27 / 1:07 / 0:46 / 0:48 | 0:58 (pred 1:20: near) | 13 / 5 / 13 / 12 (pred 9) | 2 of 4 (pred 2: hit) | 2,460-4,600 (pred 2,500) | 1 each (pred 0: miss) | 2 (pred 1: miss) |
+
+**Round 2 fails**: no arm passes "gaps shorten" (sq90's first wave is in
+the window, its gaps lengthen on 2 seeds); d240 comes too early and wipes
+the squad on planet 2 seed 40 at 2:15 (ctl won that map). Gaps are now
+irregular (12-250 s) instead of a tau clock, but they do not shorten,
+because each wave costs the slime more than the squad's growth adds: the
+slime at 10:00 on planet 1 is 1-9,200 in the wave arms against ctl's
+8,900-16,000, and the squad reaches its cap (40-55) by 4:00-5:00, so its
+smell stops rising.
+
+Still **no soldier bitten to death by a wave on planet 1** (0 in all 12
+wave games; ctl lost 7 on seed 43 to today's slime). Film f1 (sq90, seed
+43, 1:20-1:40): the wave leaves the big body as thin pink tendrils, not a
+mass, and of 3,360 walkers lost in 18 s only ~1,800 were shot: the rest
+starved crossing open ground (births 700 in the window). A wave from 80-160
+cells away dies before it arrives, whatever starts it.
+
+## 2026-12-09 01:28Z: round 3 pilots, mass at the edge then lunge
+
+Fired walkers (flat muster, tau 60, Q 0.9, call 0.6: batch 1's w60, whose
+first wave on this map came at 2:59) walk to a hold ring 10 cells past the
+nearest unit's sight and wait; holders fill a mass field (holders a cell,
+2 s); where it passes `mass_go` they lunge at haste 4 for 4 s and the go
+call takes the whole front. Planet 1 seed 1796057740, greedy, 300 s, raids
+off. w60 on this map: soldiers bitten dead 0, slime 9,425 at 5:00.
+
+| Pilot | mass_go | First lunge | Lunges by 5:00 | Peak lunging | Soldiers bitten dead by 5:00 | Slime at 5:00 |
+|---|---|---|---|---|---|---|
+| m1 | 1.0 | 3:05 | 2 | 2,500 | 3 | 11,000 |
+| m2 | 2.0 | 3:10 | 1 | 3,000 | 4 | 11,000 |
+
+### Scored 01:33Z: m1 and m2
+
+Both lunged once by 5:00, at 3:02 (m1: 3,071 lunging at once; m2: 904 then
+1,916 on the call), against the first prediction of 3:05 / 3:10 (hits) and
+2 / 1 lunges (m1 miss). No soldier bitten to death in either (pred 3 / 4:
+misses); bites 139 / 167 hp across the lunge. Slime at 5:00: 11,666 /
+11,423 against 11,000 predicted and w60's 9,425: no starving trickle, the
+front surges at the squad as one mass (film m1, 3:02-3:10). The holders
+stand at the gun's range + 10 cells, so the lunge crosses the whole range.
+
+## 2026-12-09 01:33Z: round 3 batch (GitHub)
+
+Planet 1 seeds 1796057740-43, planet 2 seeds 40-41, greedy, 10 min. Arms:
+ctl (raids; P1 bites 443 / 85 / 133 / 567 hp in batch 2, median 288, 7
+bitten dead on seed 43); m60 (flat muster fires, mass at the ring, lunge at
+haste 4 for 4 s, mass_go 1); msq90 (the same fired by the squad's smell,
+reach 160, Q 0.9); m60h6 (m60 lunging at haste 6 for 3 s).
+
+| Arm | First lunge, P1 median | Lunges by 10:00, P1 median | Bite hp, P1 median | Bitten dead, P1 total | Slime at 10:00, P1 median | Wiped (of 6) |
+|---|---|---|---|---|---|---|
+| ctl | (raid 3:23) | (5.5 raids) | 288 | 7 | 12,000 | 1 |
+| m60 | 3:10 | 3 | 700 | 1 | 9,000 | 1 |
+| msq90 | 3:30 | 4 | 800 | 2 | 7,000 | 1 |
+| m60h6 | 3:10 | 3 | 1,000 | 3 | 9,500 | 1 |
+
+Rule set before the run: the massed front **hurts** if its median bite hp
+on planet 1 is at least twice ctl's, soldiers die to it on at least 2 of 4
+maps, the slime at 10:00 keeps at least 75% of ctl's (waves do not just
+feed the guns), and wipes are no more than ctl's. Cadence is read against
+the stage 2 rule (first in 2:00-5:00, gaps shorten) and reported, not
+passed on.
+
+### Scored 01:53Z: round 3 batch (run 48205857104)
+
+Planet 1, seeds 1796057740-43 (planet 2: no arm lunged; seed 40 the bot
+wins and seed 41 the squad is wiped at 4:27-4:33 in every arm, as ctl).
+
+| Arm | First lunge | Lunges by 10:00 | Bite hp | Bitten dead | Slime at 10:00 (share of ctl) |
+|---|---|---|---|---|---|
+| ctl | (raids 3:21 / 1:03 / 3:25 / 4:44) | (5 / 6 / 6 / 5) | 443 / 85 / 133 / 567, med 288 | 0 / 0 / 0 / 7 | 8,952 / 16,047 / 12,053 / 12,983, med 12,518 |
+| m60 | 3:00 / 2:43 / 2:54 / 2:49, med 2:52 (pred 3:10) | 3 / 4 / 3 / 3 (pred 3: hit) | 493 / 188 / 178 / 723, med 341 (pred 700: miss) | 0 / 0 / 0 / 8 (pred 1) | med 11,386, 91% (pred 9,000: miss) |
+| m60h6 | same as m60 (pred 3:10) | 3 / 4 / 3 / 3 (hit) | 523 / 243 / 313 / 847, med 418 (pred 1,000: miss) | 0 / 0 / 0 / 9 (pred 3) | med 10,159, 81% (pred 9,500: hit) |
+| msq90 | 2:49 / 4:20 / 5:40 / 1:25, med 3:34 (pred 3:30: hit) | 2 / 13 / 16 / 15, med 14 (pred 4: miss) | 465 / 289 / 324 / 569, med 395 (pred 800: miss) | 0 / 0 / 0 / 2 (pred 2: hit) | med 5,757, 46% (pred 7,000) |
+
+The "hurts" rule fails for every arm: bite hp is 1.2x, 1.5x and 1.4x ctl's
+(rule 2x), and soldiers died only on seed 43, where ctl lost 7 to today's
+slime too (rule: 2 of 4 maps). m60 and m60h6 keep the slime (91%, 81%);
+msq90 spends it in small lunges every 15-35 s once it starts (46%). Cadence:
+m60 is the tau clock again (gaps 142-150 s); msq90 starts late on two maps
+and then lunges every 15-35 s, "rare early, often later" in steps, not a
+ramp (gaps shorten on 2 of 4).
+
+What three rounds show: the slime's own rules can now make a wave that
+arrives as one mass (round 3), but at today's bite (2 hp a walker a second,
+70 hp soldiers) a 3,000-5,000 front that reaches 30-55 soldiers deals
+150-400 hp in total: the guns win every contact. Whether a wave matters is
+set by the bite and the guns, not by when or how it comes.
