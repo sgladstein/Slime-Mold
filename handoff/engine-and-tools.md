@@ -653,10 +653,17 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   in mop-up). Held out by game: +0.018 a choice, 19 games better and 3
   worse (p 0.001); best fixed +0.018 (17/5), best by game time (0-2,
   2-8, 8+ min) +0.028 (19/3). Picks: attack 39%, harvest 29%, plan 25%.
-  Next: distil1 on the 1070 (`-ArmFile research/drills/distil1-arms.txt
-  -Steps 5,6 -Seeds 1..6 -Pips fair,hard -Secs 1800`) at today's main
-  (budding allowance #1242 changed the slime since obs1); into the plan
-  if it beats main in pairs.
+  **distil1** (b911f30c with #1245 and budding allowance #1242, base1's
+  planets, exact pairs, 37 min): distil better in 12 pairs, main in 10;
+  won 8 against 9. On Hard it harvested almost all game, never
+  fortified, and lost main's two open games (5:4, 6:3); a dead end, off
+  (`Reports/dead-ends.md`). main here won fewer Fair games than base1's
+  (9 of 12 against 10 of 11; other commits). Hard is where every bot
+  loses (plan, look-ahead, distil: 0 wins): most Hard losses come at 2-6
+  min, when the squad loses its pump and a third to half of itself in
+  10 s, then sits with a bank under a soldier's 400 (main 5:3 Hard: 13
+  soldiers, bank 360, no pump, 40 s, wiped at 223 s). Next: stills of
+  those moments on the 1070 with the FIGHT line.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
