@@ -350,7 +350,7 @@ Stage 2 passes for an arm if its first wave on planet 1 lands between 2:00
 and 5:00, its gaps shorten from the first half to the second, and it wipes
 no more squads than ctl.
 
-### Scored 2026-12-09 00:40Z (run 48192877662, draft lab PR #1244)
+### Scored 2026-12-09 00:30Z (run 48192877662, draft lab PR #1244)
 
 Planets 3 and 4 are void: the bot lands there with the planet 1 squad (4
 soldiers) on 30,000-38,000 walkers and was wiped at 0:13-0:22 in every arm,
@@ -383,7 +383,7 @@ eats some of the body it crosses), and the slime at 10:00 was 3,500-4,700
 (w30) and 6,900-8,900 (w60) against ctl's 9,000 / 16,000. Marchers set off
 from the whole body and arrive as a stream, near ones first.
 
-## 2026-12-09 01:00Z: round 2 pilots, muster laid by smell of the squad
+## 2026-12-09 00:35Z: round 2 pilots, muster laid by smell of the squad
 
 Muster now lays ln(1 + S) where a fed walker marks a cell, S = sum over
 soldiers of 1 - d / 40 cells (`muster_d=40`), so it builds only where the
@@ -397,7 +397,7 @@ and 4:33, no soldier lost.
 | s1 | 2.0 | 2:30 | 2 | 1,500 | 3 |
 | s2 | 1.6 | 1:45 | 3 | 1,500 | 4 |
 
-### Scored 01:25Z: s1 and s2 sent no wave
+### Scored 00:51Z: s1 and s2 sent no wave
 
 Muster never passed 0.02 in either (most 0.00-0.02 all game), so both
 games were the same raid-free game: no wave, no soldier bitten to death
@@ -408,7 +408,7 @@ over 0.7 muster is within 80; the squad clears everything inside its guns'
 reach. The full, can't-bud slime sits 80+ cells away. A 40-cell smell
 reaches only slime that has room.
 
-## 2026-12-09 01:30Z: pilots s3 and s4, smell reach 160 cells
+## 2026-12-09 00:51Z: pilots s3 and s4, smell reach 160 cells
 
 Same as s1/s2 with `muster_d=160`. At 2:00 (23 soldiers) a cell 100 cells
 away has S 8.6, g 2.26.
@@ -418,7 +418,7 @@ away has S 8.6, g 2.26.
 | s3 | 2.0 | 3:00 | 2 | 3,000 | 1 |
 | s4 | 1.6 | 2:30 | 3 | 3,000 | 2 |
 
-### Scored 01:42Z: s3 and s4 sent no wave either
+### Scored 00:56Z: s3 and s4 sent no wave either
 
 Muster peaked at 0.98 (3:00) and was 0.55 at 1:00, 0.83 at 2:00, so it
 never reached 1.6 or 2.0: both games again matched s1 (409 hp of bites, no
@@ -427,7 +427,7 @@ swings from under 80 to over 160 cells within a minute (d1/s3 bands), so a
 patch's smell does not hold for a 60 s muster. g x rho stays near 1, not the
 2.3 I assumed (S read as if all soldiers stood at one distance).
 
-## 2026-12-09 01:45Z: round 2 batch (GitHub, muster.yml)
+## 2026-12-09 00:56Z: round 2 batch (GitHub, muster.yml)
 
 Planet 1 seeds 1796057740-43 and planet 2 seeds 40-41, greedy, 10 min,
 24 games. Arms: ctl (raids), sq75 (Q 0.75, reach 160), sq90 (Q 0.9, reach
