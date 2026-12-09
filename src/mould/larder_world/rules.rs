@@ -945,6 +945,26 @@ pub struct Rules {
     pub bud_allowance: f32,
     #[serde(default = "bud_allowance_life_default")]
     pub bud_allowance_life: f32,
+    /// **The biting front** (2026-12-09, the thread "Find what makes slime
+    /// fights fun"; 0 off): the muster's time constant in game seconds.
+    /// On, the slime attacks from its own body in place of the raid clock
+    /// (`raids.rs`, which leaves it the last stand): a walker fed but
+    /// unable to bud marks its cell, a patch marked over nine tenths sends
+    /// its walkers to hold just past the nearest soldier's gun range, and
+    /// where enough hold they lunge together for ten seconds, biting by the
+    /// food each carries (the engine's `Settings::muster` and its dials;
+    /// `front.rs`). A wave the guns beat drops a raid's core.
+    ///
+    /// The Drifter's trait (`run::does_to_you`), the slime it was tested
+    /// on: on planet 1 its waves killed 0-10 soldiers a bot game on three
+    /// of four maps, where the raid timer's killed none on those maps
+    /// (lab batch 4, `Reports/attacks-waves-2026-12-09/`). The owner,
+    /// 12-04 19:02Z: new slime behaviours from the simulation only, no
+    /// clocks; 12-07: waves and lunges, per slime type. Off everywhere
+    /// else: the planet 2 Sprawler never mustered (no fed walker it could
+    /// not feed), so it would have lost its attacks.
+    #[serde(default)]
+    pub front: f32,
     /// The run planet this is, 1 the landing world (`Run::rules`); 0
     /// outside a run (free play, the gun range, the censuses).
     #[serde(default)]
@@ -1799,6 +1819,7 @@ impl Rules {
             "kills_stick" => &mut self.kills_stick,
             "bud_allowance" => &mut self.bud_allowance,
             "bud_allowance_life" => &mut self.bud_allowance_life,
+            "front" => &mut self.front,
             "late_margin" => &mut self.late_margin,
             "late_haste" => &mut self.late_haste,
             "surge_food" => &mut self.surge_food,
@@ -1965,6 +1986,7 @@ impl Default for Rules {
             kills_stick: kills_stick_default(),
             bud_allowance: bud_allowance_default(),
             bud_allowance_life: bud_allowance_life_default(),
+            front: 0.0,
             planet: 0,
             late_margin: 25.0,
             late_haste: 3.0,

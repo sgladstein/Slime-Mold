@@ -155,7 +155,11 @@ const fn on(keys: &'static [(&'static str, &'static str)]) -> Choice {
 /// Fifteen on the owner's ask of 2026-12-06 05:56Z ("We need an
 /// experiment to go back to the old slime and another to the old rock"):
 /// `old_rock`, the rock before the 12-04 height work.
-pub const MOST_OFF: usize = 15;
+///
+/// Sixteen on the owner's card of 2026-12-09 (the thread "Find what makes
+/// slime fights fun": the biting slime waves land in place of the raid
+/// timer, the old raids kept as an Experiments choice): `slime_attacks`.
+pub const MOST_OFF: usize = 16;
 
 /// True while the list is over `MOST_OFF`. It stood at four after the
 /// Enemy lane settled its rows of ROADMAP's table (11-17). Two left on
@@ -250,6 +254,16 @@ pub const SWITCHES: &[Switch] = &[
         since: "2026-12-01",
         sees: "Counted: the slime's size is capped by a count of the crystals it holds, as before 12-01, instead of by the food its crystals give, so it no longer regrows what you kill from a bank of food. Food from planet 3: planets 1 and 2 play the counted cap and food sets the size from planet 3 on. Kills stick: births held to half a percent of the whole slime a second (12-06 to 12-08) instead of paid by the walkers alive where they stand, so a slime left alone grows slower",
         why_off: "The owner's card of 12-01 19:49Z (\"On by default, old limit a switch\"): food sets the size by default, and the counted limit stays to compare in play. Food from planet 3 on his ask of 12-04 (\"slime size rules go to experiment tab\"), after a playtest where planet 1 felt much harder. Kills stick is the birth rule his 12-06 to 12-08 games played, kept to compare with the budding allowance that replaced it (12-08, \"finish this\")",
+    },
+    Switch {
+        key: "slime_attacks",
+        label: "Slime attacks",
+        choices: &[Choice { name: "waves", keys: &[] }, Choice { name: "raid timer", keys: &[("set:front", "0")] }],
+        default: "waves",
+        lane: Lane::Enemy,
+        since: "2026-12-09",
+        sees: "Raid timer: the planet 1 slime (the Drifter) sends raids on a drawn timer at your pumps and buildings, as before 12-09, instead of its own waves: well-fed slime massing just past your guns and lunging at you all at once, biting by the food it carries",
+        why_off: "The owner's card of 12-09 put the biting waves in the raid timer's place on the Drifter, the slime they were tested on, and kept the old raids to compare in play",
     },
     Switch {
         key: "smell",

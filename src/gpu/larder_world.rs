@@ -191,6 +191,9 @@ struct Read {
     specks: u32,
     ready: u32,
     reached: Vec<bool>,
+    /// The biting front's counts (`wstat[20..24]`, 12-09): walkers
+    /// lunging, the sums of their x and y cells, walkers marching.
+    front: [u32; 4],
     /// The engine's kill counter at the frame's end (`Engine::struck`,
     /// `wstat[3]`), which the plants' `firekill` pass adds to.
     struck: u32,
@@ -347,6 +350,8 @@ pub struct GpuWorld {
     specks: u32,
     ready: u32,
     reached: Vec<bool>,
+    /// The biting front at the last frame (`World::front_now`, 12-09).
+    front: crate::mould::larder_world::FrontNow,
     /// A burn has run since `struck` was read: its kills are on the
     /// counter but not yet in `fire_new`.
     burn_dirty: bool,
@@ -557,7 +562,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
+        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
         g.read_now();
         g
     }
@@ -757,7 +762,7 @@ impl GpuWorld {
         let covered = (0..self.e.npiles as usize).map(|p| piles[p * PILE_WORDS + 8] as usize).collect();
         let dread = if self.s.dread > 0.0 { (0..self.e.npiles as usize).map(|p| f32::from_bits(piles[p * PILE_WORDS + 12])).collect() } else { Vec::new() };
         let shield = std::array::from_fn(|i| words[at(RO_SHIELD) + i]);
-        Read { out, sums, ate, covered, dread, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, shield }
+        Read { out, sums, ate, covered, dread, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, front: [st[20], st[21], st[22], st[23]], shield }
     }
 
     /// Keeps a readout's world counts: the crystals, the living walkers,
@@ -815,6 +820,11 @@ impl GpuWorld {
         }
         self.specks = r.specks;
         self.ready = r.ready;
+        // The front's centre from its sums of whole dish cells.
+        let [n, sx, sy, holding] = r.front;
+        let k = self.e.dish.p.scale as f32;
+        let at = if n > 0 { ((sx as f32 / n as f32 + 0.5) * k, (sy as f32 / n as f32 + 0.5) * k) } else { (0.0, 0.0) };
+        self.front = crate::mould::larder_world::FrontNow { lunging: n, at, holding };
         self.reached = std::mem::take(&mut r.reached);
         self.burn_dirty = false;
         if let Some(g) = r.grid.take() {
@@ -1686,6 +1696,22 @@ impl World for GpuWorld {
     fn set_allowance(&mut self, rate: f32, life: f32) {
         self.s.allowance = rate.max(0.0);
         self.s.allowance_life = life.max(0.01);
+    }
+
+    /// The biting front (`Settings::muster`, 12-09), with the next step's
+    /// params; its other dials stay the engine's keys.
+    fn set_front(&mut self, tau: f32) {
+        self.s.muster = tau.max(0.0);
+    }
+
+    /// Only under the birth ceiling, which the front's fed-but-unable-to-
+    /// bud mark needs (`Engine::write_params`).
+    fn can_front(&self) -> bool {
+        self.s.ceiling > 0 && !self.e.garden && self.e.grows
+    }
+
+    fn front_now(&self) -> Option<crate::mould::larder_world::FrontNow> {
+        (self.s.muster > 0.0).then_some(self.front)
     }
 
     fn spring_auto(&self) -> f32 {

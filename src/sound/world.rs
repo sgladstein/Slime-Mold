@@ -430,6 +430,8 @@ pub struct WorldListener {
     pops_seen: u64,
     pops_new: Vec<Pop>,
     raids_seen: usize,
+    /// The biting front's waves already heard (`Game::front`, 12-09).
+    fronts_seen: usize,
     surges_seen: u32,
     boss_born: u64,
     boss_ended: usize,
@@ -517,6 +519,7 @@ impl WorldListener {
             pops_seen: 0,
             pops_new: Vec::new(),
             raids_seen: 0,
+            fronts_seen: 0,
             surges_seen: 0,
             boss_born: 0,
             boss_ended: 0,
@@ -570,6 +573,7 @@ impl WorldListener {
         self.held.clear();
         self.pops_new.clear();
         self.raids_seen = g.raids.sent.len();
+        self.fronts_seen = g.front.waves.len();
         self.surges_seen = g.surges;
         self.boss_born = g.bosses.live.iter().map(|b| b.born).max().unwrap_or(0).max(self.ticks);
         self.boss_ended = g.bosses.ended.len();
@@ -1388,6 +1392,21 @@ impl WorldListener {
             self.attack_kick = 1.0;
         }
         self.raids_seen = g.raids.sent.len();
+        // The biting front lunging (12-09, in the raid timer's place): a
+        // groan where it comes from, as a raid's.
+        if g.front.waves.len() < self.fronts_seen {
+            self.fronts_seen = 0;
+        }
+        for w in g.front.waves.iter().skip(self.fronts_seen) {
+            if !alive {
+                break;
+            }
+            let (pan, gain) = ear.place(w.at);
+            out.push(SoundCmd::Grain { kind: GrainKind::Swell, pan, gain: 0.45 * gain.max(ALERT_FLOOR), delay: 0.0 });
+            self.stats.raids += 1;
+            self.attack_kick = 1.0;
+        }
+        self.fronts_seen = g.front.waves.len();
         // A surge: the whole body gathers, at its home.
         if g.surges > self.surges_seen && alive {
             let (pan, _) = ear.place(g.core);

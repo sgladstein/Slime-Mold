@@ -20,6 +20,16 @@ pub struct SlimeLife {
     pub ready: u32,
 }
 
+/// The biting front as the last frame saw it (`World::front_now`,
+/// 2026-12-09, `front.rs`): its walkers lunging and the centre of them
+/// (fine cells), and those marching to their hold ring or holding there.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct FrontNow {
+    pub lunging: u32,
+    pub at: (f32, f32),
+    pub holding: u32,
+}
+
 /// A world's state taken between steps whose bytes may still be on their
 /// way back from the GPU (`World::save_later`; the owner, 2026-11-30:
 /// "Autosaving is also good if you can make it work without pausing my
@@ -378,6 +388,18 @@ pub trait World {
     /// `life` seconds unless spent; a parent buds only where some is left
     /// (0 off). A world without it ignores it.
     fn set_allowance(&mut self, _rate: f32, _life: f32) {}
+    /// The biting front (2026-12-09, `Rules::front`): the muster's time
+    /// constant in seconds (0 off). Whether this world can play it: one
+    /// that cannot (the CPU engine) keeps the raid timer.
+    fn set_front(&mut self, _tau: f32) {}
+    fn can_front(&self) -> bool {
+        false
+    }
+    /// The front's walkers at the last frame (`FrontNow`); None where the
+    /// world has none.
+    fn front_now(&self) -> Option<FrontNow> {
+        None
+    }
     /// Self-adjusting food springs (12-01, `Settings::spring_auto`): the
     /// factor K (0 off, the counted ceiling), and setting the spring and the
     /// least `crystal_eat` the game works out at landing; a world without

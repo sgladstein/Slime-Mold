@@ -2,7 +2,7 @@
 title: The roguelike run
 kind: design
 status: open
-updated: 2026-12-03
+updated: 2026-12-09
 sources:
   - Reports/balance-review-2026-11-20/README.md
   - Reports/balance-review-2026-11-24/README.md
@@ -285,7 +285,7 @@ Since 2026-11-20 night (the owner, 23:32Z, after a planet 1 on a good map: "We d
 
 | Planet | Slime | New here |
 |---|---|---|
-| 1 | Drifter | the slime itself (surges, raids, specks, the lure, the heartbeat), starfall and raid cores |
+| 1 | Drifter | the slime itself (surges, raids, specks, the lure, the heartbeat), starfall and raid cores; since 12-09 its biting front in place of raids |
 | 2 | Sprawler | mini-bosses (`BossRules::for_depth`, since 11-18), fruiting, and the strikers at 0.6 of their share |
 | 3 | Trunk | waves and the late lunge, the Pinwheel, the strikers in full |
 | 4 | Swarmer | the slime's mortar and the last-stand heart |
@@ -318,7 +318,11 @@ Since 2026-11-28 (Enemy, the plan's step 5; the owner, 11-28 03:31Z, "trying to 
 
 On since 2026-11-20 (the same thread as fruiting; `larder_world/waves.rs`, `WaveRules`, `run::ENEMY_RULES`' `wave`): from 1:30, when the squad's kills over 20 s reach an eighth of the slime's mass and the mass is down over those 20 s, the slime reads its losses. A field (`World::set_wave_field`, engine.wgsl's `wave_dist` in the raid region after the raid's blocks, pull 40, calm walkers only) leans it to two or three points 20 dish cells past the guns' reach round the thickest knot of soldiers, the points with the most slime near them, at least 70 degrees apart; for 12 s it masses there, then the field turns to the soldiers and a surge starts with the panic reach stretched to the masses (`Game::keep_panic_reach`), so it comes in from every point at once for 8 s. 45 s from one's end to the next. Since the review lane's note of 11-20 (the two fire on nearly the same signal, so nearly every fruit came with a wave) a wave and a fruit take turns: neither starts while the other runs. GPU only.
 
-Tried in the lab 2026-12-09 (the thread "Find what makes slime fights fun"): waves from the slime's own fill, by the squad's smell, and massed at the guns' reach before a lunge, each in place of the raid clock; none came faster as the planet went on or hurt the squad more than the raids, so the raids and this rule stay ([report](../../Reports/attacks-waves-2026-12-09/README.md)).
+Tried in the lab 2026-12-09 (the thread "Find what makes slime fights fun"): waves from the slime's own fill, by the squad's smell, and massed at the guns' reach before a lunge, each in place of the raid clock; none came faster as the planet went on or hurt the squad more than the raids ([report](../../Reports/attacks-waves-2026-12-09/README.md)). The fourth round, the same front biting by the food each walker carries, did hurt, and is the Drifter's attack since (below).
+
+## The biting front
+
+On the Drifter (planet 1) since 2026-12-09, in place of the raid timer (`Rules::front` 60, its `run::does_to_you` row; `larder_world/front.rs`, engine.wgsl's Params "The biting front"; the owner's 12-04 ruling, behaviours from fields and local rules with no clocks, and 12-07, waves and lunges by slime type). A walker fed but unable to bud marks its cell; the marks spread and fade over 60 s into a muster field. Where it passes 0.9 its fed walkers march to a ring 10 dish cells past the nearest soldier's gun range and hold, and a call fires the rest of the ripe patch with them. Where the holders pass one a cell they lunge for the nearest soldier together for 10 s at four times their pace, through their own body, each biting as 1 + 4 x the food it carries. A wave past its most counts as a raid that met the squad, so one the guns beat drops a raid's core. Lab batch 4 (planet 1, four seeds, greedy bot, 10:00): the first wave at 2:43-3:00, then one every 145-169 s (the muster's fill time, not shortening late); 0-10 soldiers killed a game on three of four maps where the raid timer's killed none; bites 3.8x the raids'; the slime at 10:00 58% of the raid timer's, because each lunge spends its walkers. Off on the other slimes: the planet 2 Sprawler never mustered. Experiments "Slime attacks: raid timer" (`set=front=0`) brings back the raids. The last stand stays.
 
 ## The heartbeat
 

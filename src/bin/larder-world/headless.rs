@@ -966,6 +966,7 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             app.viewer_staged();
             let surges = app.game.as_ref().map_or(0, |g| g.surges);
             let raids = app.game.as_ref().map_or(0, |g| g.raids.sent.len());
+            let fronts = app.game.as_ref().map_or((0, 0), |g| (g.front.waves.len(), g.front.waves.last().map_or(0, |w| w.most)));
             let boss_sec = app.game.as_ref().map_or(0, |g| g.time().floor() as u64);
             let bosses_ended = app.game.as_ref().map_or(0, |g| g.bosses.ended.len());
             let bosses_born: Vec<u64> = app.game.as_ref().map_or(Vec::new(), |g| g.bosses.live.iter().map(|b| b.born).collect());
@@ -1064,6 +1065,12 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
             if let Some(g) = app.game.as_ref().filter(|g| g.raids.sent.len() != raids) {
                 let d = g.raids.sent.last().unwrap();
                 println!("  raid {} at t {:.1} s: {:?} at {:.0},{:.0}, reach {:.0} cells holding {} walkers, share {:.2}, size {:.0}% of the slime{}", g.raids.sent.len(), g.time(), d.aim, d.to.0, d.to.1, d.reach, d.held, d.share, d.size * 100.0, if d.last_stand { " (last stand)" } else { "" });
+            }
+            // The biting front (12-09, `front.rs`): each wave as it starts
+            // lunging, and its most so far as it grows.
+            if let Some(g) = app.game.as_ref().filter(|g| (g.front.waves.len(), g.front.waves.last().map_or(0, |w| w.most)) != fronts) {
+                let w = g.front.waves.last().unwrap();
+                println!("  front {} at t {:.1} s: {} walkers lunging at {:.0},{:.0} (wave began {:.1} s)", g.front.waves.len(), g.time(), w.most, w.at.0, w.at.1, g.at_secs(w.tick));
             }
             // Each mini-boss that forms by its rules' chances.
             if let Some(g) = app.game.as_ref() {

@@ -92,9 +92,10 @@ pub const SPRING_FLOW: f32 = 0.12;
 /// planet 2 runs, 11-30; the Lab's census played 0.3 on every Sprawler).
 pub const SPRING_FED: f32 = 0.3;
 
-/// Bytes in `Params` (348 words; 344 until the budding allowance's row,
-/// 12-08; 340 until the downhill row, 12-04).
-pub const PARAMS_BYTES: usize = 1392;
+/// Bytes in `Params` (368 words; 348 until the biting front's five rows,
+/// 12-09; 344 until the budding allowance's row, 12-08; 340 until the
+/// downhill row, 12-04).
+pub const PARAMS_BYTES: usize = 1472;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -313,11 +314,13 @@ const _: () = assert!(MAX_PILES == crate::mould::big::PANIC_PILES, "a panicking 
 /// review: a thread could not tell from the log whether growth waited on
 /// food, room or the ceiling) running totals of the walkers born (16),
 /// starved or culled (17) and withered (18), and the specks out roaming
-/// now (19, `count`). The
+/// now (19, `count`), then the biting front's walkers lunging, the sums of
+/// their x and y cells and the walkers marching or holding (20-23, `count`,
+/// 2026-12-09, `Game::time_front`). The
 /// mould grid follows (`Engine::record_count`), room for squares down to a
 /// game cell or `GRID_MIN` dish cells, whichever is smaller
 /// (`Engine::grid_max`).
-pub const WSTAT_BYTES: usize = 80;
+pub const WSTAT_BYTES: usize = 96;
 
 /// The smallest mould grid square the wall counters have room for, in
 /// dish cells, where the scale is bigger: the campaign's and the player
@@ -811,6 +814,37 @@ pub struct Settings {
     /// owner's card, 11-17 19:21Z: no CPU twin).
     pub allowance: f32,
     pub allowance_life: f32,
+    /// **The biting front** (2026-12-09; engine.wgsl's Params, the
+    /// game's `Rules::front`, which writes `muster` once a game second): a
+    /// slime that attacks from its own body, in place of the raid clock.
+    /// `muster=TAU` (0 off) the muster's time constant in seconds;
+    /// `muster_spread` the share of the way to its 3 x 3 mean a step;
+    /// `muster_q` the share over which a fed walker fires, `muster_haste`
+    /// its march's pace, `muster_low` the energy it needs to keep going.
+    pub muster: f32,
+    pub muster_spread: f32,
+    pub muster_q: f32,
+    pub muster_haste: f32,
+    pub muster_low: f32,
+    /// Energy a marching or lunging walker burns a second, and the most
+    /// seconds it marches.
+    pub muster_burn: f32,
+    pub muster_secs: f32,
+    /// The call: the muster over which a called walker fires (0 off), and
+    /// the call's keep a hop.
+    pub muster_q2: f32,
+    pub call_keep: f32,
+    /// The massed front: holders a cell over which it lunges, the mass's
+    /// time constant, the hold ring's cells past a unit's sight, the
+    /// lunge's pace and seconds.
+    pub mass_go: f32,
+    pub mass_secs: f32,
+    pub hold_margin: f32,
+    pub lunge_haste: f32,
+    pub lunge_secs: f32,
+    /// The fuel bite: a lunging walker touches as 1 + round(this x its
+    /// energy).
+    pub lunge_bite: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1242,6 +1276,24 @@ impl Settings {
             dread_salt: 0.0,
             allowance: 0.0,
             allowance_life: 5.0,
+            // The lab's arm f4L (12-09 batch 4, run 48210795040), whose
+            // waves killed 0-10 soldiers a game on three of four planet 1
+            // maps against none from today's raids.
+            muster: 0.0,
+            muster_spread: 0.1,
+            muster_q: 0.9,
+            muster_haste: 2.0,
+            muster_low: 0.3,
+            muster_burn: 0.05,
+            muster_secs: 30.0,
+            muster_q2: 0.6,
+            call_keep: 0.97,
+            mass_go: 1.0,
+            mass_secs: 2.0,
+            hold_margin: 10.0,
+            lunge_haste: 4.0,
+            lunge_secs: 10.0,
+            lunge_bite: 4.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1636,6 +1688,23 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         // The budding allowance (2026-12-08; `Settings::allowance`).
         "allowance" => s.allowance = f()?.max(0.0),
         "allowance_life" => s.allowance_life = f()?.max(0.01),
+        // The biting front (2026-12-09; `Settings::muster`). `muster` is
+        // written by the game each second (`Rules::front`).
+        "muster" => s.muster = f()?.max(0.0),
+        "muster_spread" => s.muster_spread = f()?.clamp(0.0, 1.0),
+        "muster_q" => s.muster_q = f()?.max(0.0),
+        "muster_haste" => s.muster_haste = f()?.max(0.0),
+        "muster_low" => s.muster_low = f()?.max(0.0),
+        "muster_burn" => s.muster_burn = f()?.max(0.0),
+        "muster_secs" => s.muster_secs = f()?.max(0.0),
+        "muster_q2" => s.muster_q2 = f()?.max(0.0),
+        "mass_go" => s.mass_go = f()?.max(0.0),
+        "mass_secs" => s.mass_secs = f()?.max(0.01),
+        "hold_margin" => s.hold_margin = f()?,
+        "lunge_haste" => s.lunge_haste = f()?.max(0.0),
+        "lunge_secs" => s.lunge_secs = f()?.max(0.0),
+        "lunge_bite" => s.lunge_bite = f()?.max(0.0),
+        "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
         "solid_walls" => s.solid_walls = int()? != 0,
@@ -2245,6 +2314,9 @@ pub struct Engine {
     /// A lump is on (`Settings::lumps`): `lumpclear` and `lumpsum` start
     /// each tick.
     pub lumps_on: bool,
+    /// The biting front's fuel bite is on (`Settings::lunge_bite`): the
+    /// lumps' bite passes run.
+    pub lunge_bites: bool,
     /// A planted bug for the twin (`mouldgpu`'s
     /// `the_dense_passes_start_clean_when_they_come_back`), false in play:
     /// the next frame that counts the dense cells leaves out their clear
@@ -2508,11 +2580,11 @@ impl Engine {
         // `bdep`'s third and fourth halves spores' and sleepers' deposits.
         // `gdep`'s fourth (12-08) counts the births that spend the budding
         // allowance a step (`Settings::allowance`).
-        let gdep = zeros("gdep", 4 * cells as usize * 4);
+        let gdep = zeros("gdep", 5 * cells as usize * 4);
         // The third block (11-14) is the gas cloud, the fourth (11-28, the
         // scent thread's experiment) the prey trail (`Settings::prey_life`),
         // the fifth the prey news, the sixth (12-08) the budding allowance.
-        let germ = [zeros("germ0", 6 * cells as usize * 4), zeros("germ1", 6 * cells as usize * 4)];
+        let germ = [zeros("germ0", 10 * cells as usize * 4), zeros("germ1", 10 * cells as usize * 4)];
         let edep = zeros("edep", 2 * blocks * cells as usize * 4);
         let bdep = zeros("bdep", 4 * blocks * cells as usize * 4);
         let species = [zeros("species0", nsp as usize * cells as usize * 4), zeros("species1", nsp as usize * cells as usize * 4)];
@@ -2626,6 +2698,7 @@ impl Engine {
             reach: 1,
             specks: false,
             lumps_on: false,
+            lunge_bites: false,
             plant_no_clear: false,
             dense_at: 4 * (news_len + gas_len) as u64,
             pile_levels: Vec::new(),
@@ -3119,7 +3192,10 @@ impl Engine {
         self.lumps_on = s.lumps.iter().any(crate::mould::big::Lump::on);
         // The condense pass's reach and share are written by `condense`
         // alone; a step reads only the haste.
-        b.extend(u32_bytes(&[(self.lumps_on || self.strikers.is_some()) as u32, self.strikers.unwrap_or(0.0).to_bits(), 0, 0]));
+        // The biting front's lunges bite through the lumps' passes.
+        let front = self.ceiling_on && s.muster > 0.0;
+        self.lunge_bites = front && s.lunge_bite > 0.0 && s.mass_go > 0.0 && s.muster_haste > 0.0;
+        b.extend(u32_bytes(&[(self.lumps_on || self.strikers.is_some() || self.lunge_bites) as u32, self.strikers.unwrap_or(0.0).to_bits(), 0, 0]));
         for l in &s.lumps {
             b.extend(u32_bytes(&[l.aim, l.pull.to_bits(), l.leash_k().to_bits(), l.haste.to_bits(), l.armour() | (l.armour & (0xFF00 | crate::mould::big::LUMP_LOFT | crate::mould::big::LUMP_HOME | crate::mould::big::LUMP_UNDER)), l.bite, l.ring.to_bits(), l.spin.to_bits()]));
         }
@@ -3127,7 +3203,7 @@ impl Engine {
         // The Sprawler's threads (`Settings::thread_lanes`): lanes N, the
         // trail ratio R x 10, the shuttle's fed share F x 10 and its weight.
         let lanes = s.thread_lanes.min(15) | ((s.thread_trail * 10.0).round() as u32).min(63) << 4 | ((s.thread_fed * 10.0).round() as u32).min(15) << 10;
-        b.extend(u32_bytes(&[self.minds_on() as u32, s.spin_curl.to_bits(), lanes, s.thread_shuttle.to_bits()]));
+        b.extend(u32_bytes(&[(self.minds_on() || (front && s.muster_haste > 0.0)) as u32, s.spin_curl.to_bits(), lanes, s.thread_shuttle.to_bits()]));
         assert_eq!(b.len(), SCAR_AT, "Params rows before the scar row moved");
         // The CPU makes the scar only with the alarm field (`BigDish::new`).
         let scars = s.alarm_keep > 0.0 && s.scar_keep > 0.0;
@@ -3219,6 +3295,22 @@ impl Engine {
         let bud = if self.ceiling_on { s.allowance / engine_tps } else { 0.0 };
         let bud_keep = (-1.0 / (s.allowance_life.max(0.01) * engine_tps)).exp();
         b.extend(f32_bytes(&[bud, bud_keep, 0.0, 0.0]));
+        // The biting front (`Settings::muster`, 12-09): a mark's lay a fine
+        // step, so the field reads as the share of marked cells round it,
+        // and its keep. Off, every dial is 0, so nothing marches and
+        // `marching` reads no Mind word.
+        let (mlay, mkeep) = if front {
+            let keep = (-1.0 / (s.muster * engine_tps)).exp();
+            (1.0 - keep, keep)
+        } else {
+            (0.0, 0.0)
+        };
+        let on = |v: f32| if front { v } else { 0.0 };
+        b.extend(f32_bytes(&[mlay, mkeep, s.muster_spread, s.muster_q, on(s.muster_haste), s.muster_low, s.muster_burn / engine_tps, s.muster_secs * engine_tps]));
+        b.extend(f32_bytes(&[on(s.muster_q2), s.call_keep, 0.0, s.lunge_secs * engine_tps]));
+        let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
+        b.extend(f32_bytes(&[on(s.mass_go), mass_keep, s.hold_margin, s.lunge_haste]));
+        b.extend(f32_bytes(&[on(s.lunge_bite), 0.0, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
@@ -3434,7 +3526,7 @@ impl Engine {
             // come back on (a lump formed) starts from clear cells, and the
             // units read the cells only under the same gate (`P.lump_on`;
             // 11-16, the tech lead's review).
-            if self.lumps_on || self.strikers.is_some() {
+            if self.lumps_on || self.strikers.is_some() || self.lunge_bites {
                 if !std::mem::take(&mut self.plant_no_clear) {
                     out.push((DCLEAR, self.cells.div_ceil(256), s));
                 }
@@ -4345,6 +4437,19 @@ impl Engine {
         g[5 * self.cells as usize..6 * self.cells as usize].to_vec()
     }
 
+    /// The biting front's muster (the germ fields' seventh block).
+    pub fn muster_of(&self) -> Vec<f32> {
+        let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
+        g[6 * self.cells as usize..7 * self.cells as usize].to_vec()
+    }
+
+    /// The biting front's mass (the germ fields' ninth block): holders a
+    /// cell, smoothed.
+    pub fn mass_of(&self) -> Vec<f32> {
+        let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
+        g[8 * self.cells as usize..9 * self.cells as usize].to_vec()
+    }
+
     pub fn alarm_of(&self) -> Vec<f32> {
         let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
         g[self.cells as usize..2 * self.cells as usize].to_vec()
@@ -4366,8 +4471,9 @@ impl Engine {
         enc.clear_buffer(&self.wstat, 16, Some(8));
         // Words 12 (asleep) and 13 (on full scar).
         enc.clear_buffer(&self.wstat, 48, Some(8));
-        // Word 19 (specks out).
-        enc.clear_buffer(&self.wstat, 76, Some(4));
+        // Words 19 (specks out) and 20-23 (the front's lunging, its sums,
+        // and its marching).
+        enc.clear_buffer(&self.wstat, 76, Some(20));
         if gw * gh > 0 {
             enc.clear_buffer(&self.wstat, WSTAT_BYTES as u64, Some(4 * (gw * gh) as u64));
         }

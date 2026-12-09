@@ -553,6 +553,7 @@ impl<W: World> Game<W> {
             self.costed("time_twist", |g| g.time_twist());
             self.costed("time_levels", |g| g.time_levels());
             self.costed("keep_panic_reach", |g| g.keep_panic_reach());
+            self.costed("time_front", |g| g.time_front());
             self.costed("time_raids", |g| g.time_raids());
             self.costed("time_unit_paths", |g| g.time_unit_paths());
             self.costed("time_food_paths", |g| g.time_food_paths());
