@@ -1,0 +1,16 @@
+# hard1 (the bot thread, 12-09): two fixes for how steps 5-6 Hard squads
+# die, from the 1070 films of distil1's main games (obs/films-hard-collapse/):
+# - jobs2: a pump's guard counts the raids marching at it (5:3 Hard: a
+#   guard of 10 split off into a 71k-walker march at the pump and the
+#   squad's third and the pump went in 10 s, then no income).
+# - sidestep: the squad steps off a Hunter's pounce or a Pinwheel's roll
+#   while it crouches or winds up (5:1 and 6:4 Hard: the commander fell
+#   back only after the bites, the Hunter 0.2 ranges off).
+# Planets as base1 and distil1: steps 5-6, seeds 1-6, Fair and Hard, 1800 s,
+# exact pairs on the 1070 since #1209. Deciding measure: the pair's better
+# game against main (won over open over lost; won sooner, open with more
+# alive, lost later), sign test, read on Hard first; a dial goes into the
+# plan only if it wins its pairs.
+jobs2 jobs=2
+sidestep sidestep=1
+both jobs=2,sidestep=1

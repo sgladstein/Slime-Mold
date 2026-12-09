@@ -325,6 +325,23 @@ pub(super) struct Plan {
     /// that meets the squad on its way pours onto it; one that reaches an
     /// empty target melts into the slime there. 0: off.
     pub dodge: f32,
+    /// **Step aside** (12-09, the bot thread: films of steps 5-6 Hard, 5:1
+    /// and 6:4, where a Hunter and a Pinwheel closed on the squad over
+    /// some 20 s and the commander fell back only after the bites, with the
+    /// Hunter 0.2 ranges off). Both tell what they will do: a Hunter
+    /// crouches 1.5 s and then leaps at the spot its prey stood on as the
+    /// crouch began (`BossPhase::Crouch`, the boss's `at`; "a squad that
+    /// moves during the crouch is not where it lands"), and a Pinwheel
+    /// winds up 2 s and then rolls straight through that spot and on
+    /// (`BossPhase::Wind`; "step aside while it winds up"). While a
+    /// mini-boss crouches, leaps, winds up or rolls with the squad's
+    /// middle within this many ranges of where it will come down (the
+    /// pounce) or of its roll's line (from its body through the spot and a
+    /// range on), the squad walks sideways off that line to this many
+    /// ranges and a half from it, on its own side unless that is not open
+    /// ground or holds over twice the other side's slime, and the edge
+    /// walk (`Plan::edge`) leaves that walk alone. 0: off.
+    pub sidestep: f32,
     /// **Storm the origin** (11-24, Direction and Enemy: the planet 7
     /// stalls). The origin's siege waited until every crystal but the home
     /// was dry or barren, and planet 7 has 30 crystals the squad cannot
@@ -540,7 +557,8 @@ pub(super) struct Plan {
     /// `think`, 1 lets the commander split a guard squad off the main one
     /// for the second job (a pressed pump, the choke's door) while the main
     /// squad plays the posture, and merge it back when the job is quiet.
-    /// 0 (the default): one squad, as before.
+    /// 2 (12-09): as 1, and a pump's job counts the raids marching at it
+    /// (`jobs::value`). 0 (the default): one squad, as before.
     pub jobs: u32,
     /// **Fire discipline** (11-30, the bot review's hole 2): the owner
     /// switches stance about 2.2 times a minute and lets go of the volley
@@ -632,6 +650,7 @@ impl Default for Plan {
             siege: 3.0,
             brace: 0,
             dodge: 0.0,
+            sidestep: 0.0,
             storm: 0.5,
             army: 0,
             clock: 480.0,
@@ -689,7 +708,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 82] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil"];
+    pub const DIALS: [&'static str; 83] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -791,6 +810,7 @@ impl Plan {
             "siege" => self.siege = num(v)?.max(0.0),
             "brace" => self.brace = whole(v)?,
             "dodge" => self.dodge = num(v)?.max(0.0),
+            "sidestep" => self.sidestep = num(v)?.max(0.0),
             "storm" => self.storm = num(v)?.max(0.0),
             "army" => self.army = whole(v)? as usize,
             "clock" => self.clock = num(v)?.max(0.0),
@@ -799,7 +819,7 @@ impl Plan {
             "push" => self.push = num(v)?.max(0.0),
             "wallin" => self.wallin = num(v)?.max(0.0),
             "choke" => self.choke = num(v)?.clamp(0.0, 0.9),
-            "jobs" => self.jobs = whole(v)?.min(1),
+            "jobs" => self.jobs = whole(v)?.min(2),
             "stance" => self.stance = whole(v)?.min(1),
             "spread" => self.spread = whole(v)?.min(1),
             "clump" => self.clump = num(v)?.max(0.0),
@@ -902,6 +922,13 @@ struct Memory {
     /// Turns the squad spent dodging a raid (`Plan::dodge`).
     #[serde(default)]
     pub dodged: u32,
+    /// Turns the squad spent stepping aside from a mini-boss's pounce or
+    /// roll (`Plan::sidestep`), and whether this turn was one (the edge
+    /// walk leaves it alone).
+    #[serde(default)]
+    pub sidestepped: u32,
+    #[serde(default)]
+    stepping: bool,
     /// The harvest at its last rise, and when (`Plan::broke`).
     harvest_at: (f32, f32),
     /// The siege's closing in (`hunt`): the origin's fewest members, when
@@ -1033,9 +1060,19 @@ pub(super) fn building_rows() -> Option<(String, Vec<String>)> {
     })
 }
 
+/// The guard squads (`Plan::jobs`): sent, merged back, seconds out.
+pub(super) fn guards() -> String {
+    MEM.with_borrow(|m| format!("{}/{}/{}", m.jobs.splits, m.jobs.merges, m.jobs.secs))
+}
+
 /// Turns the squad spent dodging a raid (`Plan::dodge`).
 pub(super) fn dodged() -> u32 {
     MEM.with_borrow(|m| m.dodged)
+}
+
+/// Turns the squad spent stepping aside from a mini-boss (`Plan::sidestep`).
+pub(super) fn sidestepped() -> u32 {
+    MEM.with_borrow(|m| m.sidestepped)
 }
 
 /// Turns the squad stepped back from fire (`Plan::fire`).
@@ -1707,7 +1744,7 @@ pub(super) fn strat_hand(g: &mut Game<GpuWorld>, spec: &str) {
     turn(g, spec);
     // Keep distance (`Plan::edge`): the walk the turn left, re-planned
     // round the slime.
-    let edge = MEM.with_borrow(|m| m.plan.edge);
+    let edge = MEM.with_borrow(|m| if m.stepping { 0.0 } else { m.plan.edge });
     if edge > 0.0 {
         let did = edge::turn(g, edge);
         if std::env::var_os("STRAT_DBG").is_some() {
@@ -2100,6 +2137,18 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
             );
         }
     };
+    // Step aside (`Plan::sidestep`): a mini-boss's pounce or roll tells
+    // where it will go; off its line before it goes.
+    let step = if p.sidestep > 0.0 { sidestep_to(g, &sense, p.sidestep, m, range) } else { None };
+    MEM.with_borrow_mut(|mm| mm.stepping = step.is_some());
+    if let Some(to) = step {
+        let o = Order::Move(to.0, to.1);
+        if fresh_order(g, o) {
+            g.apply(Cmd::SquadOrder(q as u8, o));
+        }
+        MEM.with_borrow_mut(|mm| mm.sidestepped += 1);
+        return fin(g, 3);
+    }
     if eaten {
         let away = near.unwrap_or(home);
         let d = dist(away, m).max(1.0);
@@ -2534,9 +2583,6 @@ fn hold(g: &mut Game<GpuWorld>, p: &Plan, q: usize) {
 /// the bot without the storm won at 7:19).
 const STORM_ARMY: usize = 40;
 
-/// Whether the siege storms the origin now: the slime down to `storm` of
-/// `start` (its size when the bot landed), the squad at `army`, or the
-/// clock past `clock`, the first and last with `stormarmy` soldiers.
 /// A march smaller than this is shot, not dodged (`Plan::dodge`).
 const DODGE_MEMBERS: u32 = 1000;
 
@@ -2571,6 +2617,55 @@ fn dodge_to(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: f32
     }
 }
 
+/// Where the squad at `m` steps to get off a mini-boss's pounce or roll
+/// (`Plan::sidestep`, `k` ranges), or None when none threatens it. The
+/// line runs from the boss's body to where it comes down (a Hunter's
+/// crouch or leap) or through its prey's spot and a range on (a
+/// Pinwheel's wind-up or roll); the squad is threatened when its middle
+/// is within `k` ranges of the landing spot or of the roll's line, and
+/// steps to `k` and a half ranges off the line, square to it from the
+/// squad's foot on it, on the squad's side unless that is not open ground
+/// or holds over twice the other side's slime.
+fn sidestep_to(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: f32) -> Option<(f32, f32)> {
+    use slime_mould::mould::larder_world::{Boss, BossPhase};
+    let threat = |b: &Boss| {
+        let (c, at) = (b.centre, b.at);
+        match b.phase {
+            // A pounce comes down on one spot.
+            BossPhase::Crouch(_) => (dist(m, at) < k * range).then(|| (c, at, dist(m, at))),
+            BossPhase::Leap(to, _) => (dist(m, to) < k * range).then(|| (c, to, dist(m, to))),
+            // A roll sweeps a line, through the spot and on.
+            BossPhase::Wind(_) | BossPhase::Roll(..) => {
+                let to = if let BossPhase::Roll(to, _) = b.phase { to } else { at };
+                let len = dist(c, to).max(1.0);
+                let end = (to.0 + (to.0 - c.0) / len * range, to.1 + (to.1 - c.1) / len * range);
+                let d = seg_dist(m, c, end);
+                (d < k * range).then_some((c, end, d))
+            }
+            _ => None,
+        }
+    };
+    let (c, t, _) = g.bosses.live.iter().filter_map(threat).min_by(|a, b| a.2.total_cmp(&b.2))?;
+    let len = dist(c, t).max(1.0);
+    let d = ((t.0 - c.0) / len, (t.1 - c.1) / len);
+    let along = ((m.0 - c.0) * d.0 + (m.1 - c.1) * d.1).clamp(0.0, len);
+    let foot = (c.0 + d.0 * along, c.1 + d.1 * along);
+    let off = (m.0 - foot.0, m.1 - foot.1);
+    let o = off.0.hypot(off.1);
+    let side = if o > 0.1 * range { (off.0 / o, off.1 / o) } else { (-d.1, d.0) };
+    let reach = (k + 0.5) * range;
+    let spot = |s: f32| (foot.0 + side.0 * s * reach, foot.1 + side.1 * s * reach);
+    let open = |p: (f32, f32)| g.ground(p.0, p.1);
+    let (a, b) = (spot(1.0), spot(-1.0));
+    let (ma, mb) = (sense.mass_near(a, range), sense.mass_near(b, range));
+    match (open(a), open(b)) {
+        (true, true) if ma > 2 * mb + 100 => Some(b),
+        (true, _) => Some(a),
+        (false, true) => Some(b),
+        (false, false) => None,
+    }
+}
+
 /// The distance from `p` to the segment `a`-`b`.
 fn seg_dist(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
     let (dx, dy) = (b.0 - a.0, b.1 - a.1);
@@ -2579,6 +2674,9 @@ fn seg_dist(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
     dist(p, (a.0 + u * dx, a.1 + u * dy))
 }
 
+/// Whether the siege storms the origin now: the slime down to `storm` of
+/// `start` (its size when the bot landed), the squad at `army`, or the
+/// clock past `clock`, the first and last with `stormarmy` soldiers.
 pub(super) fn storming(g: &Game<GpuWorld>, p: &Plan, start: f32) -> bool {
     let need = p.stormarmy as usize;
     (p.storm > 0.0 && g.alive() >= need && g.mould as f32 <= p.storm * start) || (p.army > 0 && g.alive() >= p.army) || (p.clock > 0.0 && g.time() >= p.clock && g.alive() >= need)
@@ -2931,7 +3029,11 @@ mod tests {
         assert_eq!(Plan::parse("bot,think=1").unwrap().think, 1);
         assert_eq!(Plan::default().think, 0);
         assert_eq!(Plan::parse("bot,think=1,jobs=1").unwrap().jobs, 1);
+        assert_eq!(Plan::parse("bot,think=1,jobs=2").unwrap().jobs, 2);
+        assert_eq!(Plan::parse("bot,think=1,jobs=5").unwrap().jobs, 2);
         assert_eq!(Plan::default().jobs, 0);
+        assert_eq!(Plan::parse("bot,sidestep=1").unwrap().sidestep, 1.0);
+        assert_eq!(Plan::default().sidestep, 0.0);
         // Fire discipline and spread are off by default (`fire_turn`).
         let p = Plan::parse("rush,stance=1,spread=1,clump=9").unwrap();
         assert_eq!((p.stance, p.spread, p.clump), (1, 1, 9.0));

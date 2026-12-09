@@ -860,6 +860,9 @@ pub(super) fn play(base: &Args, r: &Run, spec: &str, secs: f32, device: &wgpu::D
     // `Plan::spread`): volley/free/defend/hold/spreads.
     let line = if spec.contains("stance=1") || spec.contains("spread=1") { format!("{line} fight={}", strat::fire_modes()) } else { line };
     let line = if spec.contains("dodge=") { format!("{line} dodged={}", strat::dodged()) } else { line };
+    let line = if spec.contains("sidestep=") { format!("{line} sidestepped={}", strat::sidestepped()) } else { line };
+    // The guard squads (`Plan::jobs`): sent/merged back/seconds out.
+    let line = if spec.contains("jobs=") { format!("{line} guards={}", strat::guards()) } else { line };
     // The wall time's split, in seconds, last so readers that stop at
     // `wall=` or compare lines can cut it off; and the early end's key.
     let line = format!("{line} t_bot={t_bot:.1} t_step={t_step:.1} gpu_wait={:.1} read_wait={:.1} reads={}", (g.world.wait_ms - wait0) / 1e3, (slime_mould::gpu::read_ms() - read0) / 1e3, slime_mould::gpu::reads() - reads0);
