@@ -1,0 +1,92 @@
+== r1-p5-z6-new-off
+larder-world machine at the start: RAM 2.8 GB free of 8.0; GPU memory 1038 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, LockApp.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, Video.UI.exe, claude.exe, Microsoft.Media.Player.exe
+  every frame (1200 of them), ms: frame p50 25.05 p95 25.71 max 141.41; step  p50 0.07 p95 0.50 max 51.03; prepare  p50 0.31 p95 0.40 max 1.93; record  p50 0.16 p95 0.21 max 0.69; GPU tail  p50 24.38 p95 24.73 max 140.30
+  view, every pass timed alone (median of 120 frames): 23.352 ms in all
+    base      15.026 ms   64.3%  (120 frames)
+    marks      0.005 ms    0.0%  (120 frames)
+    compose    0.698 ms    3.0%  (120 frames)
+    specks     0.053 ms    0.2%  (120 frames)
+    prep       4.652 ms   19.9%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+    ripple     0.019 ms    0.1%  (120 frames)
+    trees      2.899 ms   12.4%  (120 frames)
+== r1-p5-z6-new-on
+larder-world machine at the start: RAM 2.8 GB free of 8.0; GPU memory 1038 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, LockApp.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, Video.UI.exe, claude.exe, Microsoft.Media.Player.exe
+wildlife: 110 grazers, 396 birds, 67 fish (u 1.00, map 728x456, made for t 0.03 in 57.5 ms on a worker, slime seen true)
+wildlife t 5.1: 0.372 ms a frame mean, 1.20 most (starting the worker that made them: 1.6 ms); 110 grazers, 396 birds, 67 fish; drawn 296 + 7
+wildlife t 10.1: 0.387 ms a frame mean, 1.08 most (starting the worker that made them: 1.6 ms); 110 grazers, 396 birds, 67 fish; drawn 297 + 25
+wildlife t 15.1: 0.385 ms a frame mean, 1.30 most (starting the worker that made them: 1.6 ms); 110 grazers, 396 birds, 67 fish; drawn 297 + 2
+  every frame (1200 of them), ms: frame p50 25.79 p95 26.86 max 37.14; step  p50 0.07 p95 0.52 max 3.50; prepare  p50 0.69 p95 1.37 max 2.60; record  p50 0.18 p95 0.22 max 0.92; GPU tail  p50 24.82 p95 24.92 max 35.65
+wildlife t 20.1: 0.378 ms a frame mean, 1.07 most (starting the worker that made them: 1.6 ms); 110 grazers, 396 birds, 67 fish; drawn 299 + 12
+  view, every pass timed alone (median of 120 frames): 23.542 ms in all
+    base      14.982 ms   63.6%  (120 frames)
+    marks      0.185 ms    0.8%  (120 frames)
+    compose    0.776 ms    3.3%  (120 frames)
+    specks     0.053 ms    0.2%  (120 frames)
+    prep       4.635 ms   19.7%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+    ripple     0.019 ms    0.1%  (120 frames)
+    trees      2.888 ms   12.3%  (120 frames)
+== r1-p5-z6-old-on
+larder-world machine at the start: RAM 2.8 GB free of 8.0; GPU memory 1038 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, LockApp.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, Video.UI.exe, claude.exe, Microsoft.Media.Player.exe
+wildlife: 110 grazers, 396 birds, 67 fish (u 1.00, map 728x456, made at t 0.03 in 59.2 ms, slime seen true)
+wildlife t 5.0: 0.678 ms a frame mean, 71.71 most (the first, making them: 71.6 ms); 110 grazers, 396 birds, 67 fish; drawn 297 + 7
+wildlife t 10.0: 0.452 ms a frame mean, 3.49 most (the first, making them: 71.6 ms); 110 grazers, 396 birds, 67 fish; drawn 296 + 24
+wildlife t 15.0: 0.446 ms a frame mean, 3.61 most (the first, making them: 71.6 ms); 110 grazers, 385 birds, 67 fish; drawn 299 + 2
+  every frame (1200 of them), ms: frame p50 25.83 p95 28.68 max 102.35; step  p50 0.07 p95 0.52 max 3.57; prepare  p50 0.69 p95 1.30 max 72.25; record  p50 0.18 p95 0.23 max 1.58; GPU tail  p50 24.83 p95 24.99 max 43.52
+wildlife t 20.0: 0.446 ms a frame mean, 3.52 most (the first, making them: 71.6 ms); 110 grazers, 385 birds, 67 fish; drawn 299 + 10
+  view, every pass timed alone (median of 120 frames): 23.762 ms in all
+    base      15.119 ms   63.6%  (120 frames)
+    marks      0.190 ms    0.8%  (120 frames)
+    compose    0.778 ms    3.3%  (120 frames)
+    specks     0.053 ms    0.2%  (120 frames)
+    prep       4.682 ms   19.7%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+    ripple     0.019 ms    0.1%  (120 frames)
+    trees      2.917 ms   12.3%  (120 frames)
+== r2-p5-z6-old-on
+larder-world machine at the start: RAM 2.8 GB free of 8.0; GPU memory 1038 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, LockApp.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, Video.UI.exe, claude.exe, Microsoft.Media.Player.exe
+wildlife: 110 grazers, 396 birds, 67 fish (u 1.00, map 728x456, made at t 0.03 in 59.2 ms, slime seen true)
+wildlife t 5.0: 0.674 ms a frame mean, 71.69 most (the first, making them: 71.6 ms); 110 grazers, 396 birds, 67 fish; drawn 297 + 7
+wildlife t 10.0: 0.450 ms a frame mean, 3.49 most (the first, making them: 71.6 ms); 110 grazers, 396 birds, 67 fish; drawn 296 + 24
+wildlife t 15.0: 0.444 ms a frame mean, 3.46 most (the first, making them: 71.6 ms); 110 grazers, 385 birds, 67 fish; drawn 299 + 2
+  every frame (1200 of them), ms: frame p50 25.97 p95 27.27 max 97.46; step  p50 0.07 p95 0.52 max 3.48; prepare  p50 0.69 p95 1.33 max 72.23; record  p50 0.18 p95 0.22 max 0.44; GPU tail  p50 24.99 p95 25.09 max 36.32
+wildlife t 20.0: 0.446 ms a frame mean, 3.49 most (the first, making them: 71.6 ms); 110 grazers, 385 birds, 67 fish; drawn 299 + 10
+  view, every pass timed alone (median of 120 frames): 23.857 ms in all
+    base      15.185 ms   63.7%  (120 frames)
+    marks      0.191 ms    0.8%  (120 frames)
+    compose    0.778 ms    3.3%  (120 frames)
+    specks     0.053 ms    0.2%  (120 frames)
+    prep       4.700 ms   19.7%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+    ripple     0.019 ms    0.1%  (120 frames)
+    trees      2.929 ms   12.3%  (120 frames)
+== r2-p5-z6-new-on
+larder-world machine at the start: RAM 2.7 GB free of 8.0; GPU memory 1038 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, LockApp.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, Video.UI.exe, claude.exe, Microsoft.Media.Player.exe
+wildlife: 110 grazers, 396 birds, 67 fish (u 1.00, map 728x456, made for t 0.03 in 57.7 ms on a worker, slime seen true)
+wildlife t 5.1: 0.370 ms a frame mean, 1.06 most (starting the worker that made them: 1.2 ms); 110 grazers, 396 birds, 67 fish; drawn 296 + 7
+wildlife t 10.1: 0.385 ms a frame mean, 1.15 most (starting the worker that made them: 1.2 ms); 110 grazers, 396 birds, 67 fish; drawn 297 + 25
+wildlife t 15.1: 0.385 ms a frame mean, 1.08 most (starting the worker that made them: 1.2 ms); 110 grazers, 396 birds, 67 fish; drawn 297 + 2
+  every frame (1200 of them), ms: frame p50 26.05 p95 27.21 max 40.68; step  p50 0.07 p95 0.52 max 3.55; prepare  p50 0.70 p95 1.39 max 2.27; record  p50 0.18 p95 0.22 max 0.40; GPU tail  p50 25.08 p95 25.18 max 39.82
+wildlife t 20.1: 0.379 ms a frame mean, 1.07 most (starting the worker that made them: 1.2 ms); 110 grazers, 396 birds, 67 fish; drawn 299 + 12
+  view, every pass timed alone (median of 120 frames): 23.856 ms in all
+    base      15.187 ms   63.7%  (120 frames)
+    marks      0.186 ms    0.8%  (120 frames)
+    compose    0.777 ms    3.3%  (120 frames)
+    specks     0.053 ms    0.2%  (120 frames)
+    prep       4.700 ms   19.7%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+    ripple     0.019 ms    0.1%  (120 frames)
+    trees      2.930 ms   12.3%  (120 frames)
+== r2-p5-z6-new-off
+larder-world machine at the start: RAM 2.7 GB free of 8.0; GPU memory 1038 MB in use of 8192, 0% busy; on the GPU too: CalculatorApp.exe, msedgewebview2.exe, TextInputHost.exe, SearchApp.exe, LockApp.exe, explorer.exe, ProtonVPN.Client.exe, Malwarebytes.exe, ShellExperienceHost.exe, SystemSettings.exe, ProtonDrive.exe, Video.UI.exe, claude.exe, Microsoft.Media.Player.exe
+  every frame (1200 of them), ms: frame p50 25.53 p95 26.10 max 36.80; step  p50 0.07 p95 0.51 max 3.54; prepare  p50 0.31 p95 0.41 max 2.10; record  p50 0.17 p95 0.21 max 0.93; GPU tail  p50 24.86 p95 25.16 max 35.43
+  view, every pass timed alone (median of 120 frames): 23.593 ms in all
+    base      15.188 ms   64.4%  (120 frames)
+    marks      0.005 ms    0.0%  (120 frames)
+    compose    0.699 ms    3.0%  (120 frames)
+    specks     0.053 ms    0.2%  (120 frames)
+    prep       4.700 ms   19.9%  (120 frames)
+    drain      0.004 ms    0.0%  (120 frames)
+    ripple     0.019 ms    0.1%  (120 frames)
+    trees      2.929 ms   12.4%  (120 frames)

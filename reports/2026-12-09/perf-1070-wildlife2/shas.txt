@@ -1,0 +1,2 @@
+﻿lw-wild2.exe = e7c4611fe Merge pull request #1246 from claude/project-thread-n651e0; MD5 986e1b8bb35e94f5eef68b8ff6acdca1
+lw-wild.exe = 72e929b60 (built 12-08 for the first wildlife job); MD5 38257a3b900cca9ede9f1fe7ba82659d
