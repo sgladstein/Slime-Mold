@@ -76,6 +76,25 @@ pub enum Shape {
     /// `fill` a third; `hw` world cells. Painted and lit in the view's
     /// shader (`view.wgsl`, `star_at`).
     Star = 11,
+    /// An animal (wildlife, 2026-12-08; `world::fauna`): `extra` its kind
+    /// (`fauna::GRAZER`, `BIRD`, `FORAGER`, `FISH`), `colour` four shares
+    /// (0-255) the kind reads, `fill` its heading (as `Soldier`), `hw` its
+    /// size and `hh` how far down the light its shadow falls, world cells.
+    /// `extra`'s bits 8-9 draw only its shadow or only its body
+    /// (`AnimalPart`), bits 16-23 how much of it shows (0-255).
+    /// Drawn and lit in the view's shader (`view.wgsl`, `animal_at`).
+    Animal = 12,
+}
+
+/// Which of an animal a mark draws (`Marks::animal`): a bird in the air
+/// is two marks, its shadow on the ground under the squad and its body
+/// over everything (the review, 12-08: one mark, its shadow cut
+/// bird-shaped holes in the soldiers and buildings it passed over).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum AnimalPart {
+    Whole = 0,
+    Shadow = 1,
+    Body = 2,
 }
 
 /// `Shape::Star`'s kinds: a fall's shadow and warning ring, the ore coming
@@ -311,6 +330,15 @@ impl Marks {
         let extra = (kind & 15) | (seed & 255) << 4 | share(p1) << 12 | share(p2) << 20;
         let flags = WORLD | if minimap { MINIMAP } else { 0 };
         self.push(Mark { colour2, fill, flags, extra, ..Mark::new(Shape::Star, at, (half, half), colour) });
+    }
+
+    /// An animal as `world::fauna` gives it, all of it or a part, at
+    /// `fade` (0-1, times its own): see `Shape::Animal`.
+    pub fn animal(&mut self, a: &super::fauna::Drawn, part: AnimalPart, fade: f32) {
+        let share = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u32;
+        let colour = [a.p[0], a.p[1], a.p[2], a.p[3]].map(|v| share(v) as u8);
+        let extra = a.kind as u32 | (part as u32) << 8 | share(a.fade * fade) << 16;
+        self.push(Mark { fill: a.heading, flags: WORLD, extra, ..Mark::new(Shape::Animal, a.at, (a.size, a.shadow), colour) });
     }
 
     /// A streak from `tail` to `head` (world points), its core `core_px`

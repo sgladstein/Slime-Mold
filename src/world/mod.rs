@@ -30,6 +30,7 @@ pub mod camera;
 pub mod canvas;
 pub mod controls;
 pub mod demo;
+pub mod fauna;
 pub mod icons;
 pub mod keys;
 pub mod look;

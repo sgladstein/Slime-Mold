@@ -75,6 +75,25 @@ a{color:inherit}
 </div></header>
 
 <section class="band sec"><div class="wrap">
+<h2>In the game now (12-08): all three, built</h2>
+<p>Your card on 12-08, "All three at once": the grazers, the birds and the fish are in the game, on by default, on every planet but the caves and the core. They run the round 2 rules above, ported number for number, and are drawn by the game's own view. Nothing in the game reads them, and the slime only frightens them (it eating grazers is still a later call). These are game films from the build, planet 4 seed 1, the squad marching to its hold point.</p>
+<div class="plate" id="game">
+<div class="film"><video muted loop playsinline autoplay preload="metadata" src="clips/game-z6.mp4"></video>
+<div class="bar"><button aria-pressed="true" data-src="clips/game-z6.mp4">Zoom 6</button><button aria-pressed="false" data-src="clips/game-z6-off.mp4">Zoom 6 without them</button><button aria-pressed="false" data-src="clips/game-z12.mp4">Zoom 12, a herd</button><button aria-pressed="false" data-src="clips/game-fish.mp4">Zoom 12, fish</button><small>11 s, 8 s and 5 s</small></div></div>
+<div><h3>What is in</h3>
+<dl>
+<dt>How many</dt><dd>Herds by a planet's open grass, flocks feeding on the ground by its grass too, roosts by its big trees. At landing on seed 1: planet 4 has 52 grazers, 286 birds and 19 fish; the barrens 5 grazers and no fish; the jungle 103, 406 and 65; the caves and the core none.</dd>
+<dt>The slime</dt><dd>The animals take their own copy of where the slime is twice a game second, so no herd is put down on it, herds and roosts keep clear of it, and the game's rules see nothing different.</dd>
+<dt>Birds' shadows</dt><dd>A bird in the air is drawn twice: its shadow on the ground under the squad, its body over everything.</dd>
+<dt>Ground flocks</dt><dd>Put up by the squad, a flock lands on open grass ahead, or in a quiet tree and drops back to the grass once calm.</dd>
+<dt>Cost</dt><dd>0.2 to 0.3 ms a frame on the cloud's CPU, at most 3.6 ms on a frame that reads the slime; the 1070 timing is asked of Engine and tools.</dd>
+</dl>
+<p class="watch">Zoom 6: at 0:04, as the squad comes up from the river, the herd by the crystals and the herd below both bolt, and the flock feeding in the grass below goes up and leaves; the lower herd settles again by 0:08. Zoom 12: the lower herd and the flock close up as the squad passes. Fish: dark shapes along the reeds.</p>
+</div></div>
+<p>An adversarial review agent went through the build with films and dumps first. It found the animals blind to the slime in ordinary play (herds grazed on it), birds' shadows cutting holes in soldiers and buildings, every animal on the map drawn each frame, flushed ground flocks never landing on the ground again, calm flights crossing the squad, and foragers popping at the edge of a crown. All six are fixed in the build.</p>
+</div></section>
+
+<section class="band sec"><div class="wrap">
 <h2>Fish: they faced downstream because my current ran the wrong way</h2>
 <p>Round 1 guessed the current from the river's shape and height. That guess ran against the game's own current on 92% of this film's moving water, so the fish drifted with it and pointed along it. The mock-up now uses a port of the game's <code>look::river_flow</code>, the same current the surface ripples slide along (they slide at 108 degrees in these frames; the port says 112.5). A fish points the way it swims through the water, so one holding still faces upstream and one easing back a little drifts tail first, as real fish do; to drop further back it turns and swims down. Counted once a second over both films: 273 of 280 fish face upstream when not darting. The other 7 are dropping back down the bank, which a fish does by turning and swimming downstream faster than the water.</p>
 <div class="plate" id="fish">
