@@ -516,3 +516,29 @@ maps, the slime at 10:00 keeps at least 75% of ctl's (waves do not just
 feed the guns), and wipes are no more than ctl's. Cadence is read against
 the stage 2 rule (first in 2:00-5:00, gaps shorten) and reported, not
 passed on.
+
+### Scored 01:53Z: round 3 batch (run 48205857104)
+
+Planet 1, seeds 1796057740-43 (planet 2: no arm lunged; seed 40 the bot
+wins and seed 41 the squad is wiped at 4:27-4:33 in every arm, as ctl).
+
+| Arm | First lunge | Lunges by 10:00 | Bite hp | Bitten dead | Slime at 10:00 (share of ctl) |
+|---|---|---|---|---|---|
+| ctl | (raids 3:21 / 1:03 / 3:25 / 4:44) | (5 / 6 / 6 / 5) | 443 / 85 / 133 / 567, med 288 | 0 / 0 / 0 / 7 | 8,952 / 16,047 / 12,053 / 12,983, med 12,518 |
+| m60 | 3:00 / 2:43 / 2:54 / 2:49, med 2:52 (pred 3:10) | 3 / 4 / 3 / 3 (pred 3: hit) | 493 / 188 / 178 / 723, med 341 (pred 700: miss) | 0 / 0 / 0 / 8 (pred 1) | med 11,386, 91% (pred 9,000: miss) |
+| m60h6 | same as m60 (pred 3:10) | 3 / 4 / 3 / 3 (hit) | 523 / 243 / 313 / 847, med 418 (pred 1,000: miss) | 0 / 0 / 0 / 9 (pred 3) | med 10,159, 81% (pred 9,500: hit) |
+| msq90 | 2:49 / 4:20 / 5:40 / 1:25, med 3:34 (pred 3:30: hit) | 2 / 13 / 16 / 15, med 14 (pred 4: miss) | 465 / 289 / 324 / 569, med 395 (pred 800: miss) | 0 / 0 / 0 / 2 (pred 2: hit) | med 5,757, 46% (pred 7,000) |
+
+The "hurts" rule fails for every arm: bite hp is 1.2x, 1.5x and 1.4x ctl's
+(rule 2x), and soldiers died only on seed 43, where ctl lost 7 to today's
+slime too (rule: 2 of 4 maps). m60 and m60h6 keep the slime (91%, 81%);
+msq90 spends it in small lunges every 15-35 s once it starts (46%). Cadence:
+m60 is the tau clock again (gaps 142-150 s); msq90 starts late on two maps
+and then lunges every 15-35 s, "rare early, often later" in steps, not a
+ramp (gaps shorten on 2 of 4).
+
+What three rounds show: the slime's own rules can now make a wave that
+arrives as one mass (round 3), but at today's bite (2 hp a walker a second,
+70 hp soldiers) a 3,000-5,000 front that reaches 30-55 soldiers deals
+150-400 hp in total: the guns win every contact. Whether a wave matters is
+set by the bite and the guns, not by when or how it comes.
