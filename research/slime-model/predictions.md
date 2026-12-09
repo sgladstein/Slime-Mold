@@ -349,3 +349,36 @@ raids), w30 (pilot 4), w60 (muster lasts 60 s), w60q95 (60 s, fires over
 Stage 2 passes for an arm if its first wave on planet 1 lands between 2:00
 and 5:00, its gaps shorten from the first half to the second, and it wipes
 no more squads than ctl.
+
+### Scored 2026-12-09 00:40Z (run 48192877662, draft lab PR #1244)
+
+Planets 3 and 4 are void: the bot lands there with the planet 1 squad (4
+soldiers) on 30,000-38,000 walkers and was wiped at 0:13-0:22 in every arm,
+ctl included. Planet 2 waves arms never fired (the Sprawler never fills), so
+all three ran the same game with raids off. Read on planet 1 and 2 only.
+
+| Arm | First, P1 (seeds 40 / 41) | P2 | By 10:00, P1 | Peak marching | Wiped (P1-2, of 4) |
+|---|---|---|---|---|---|
+| ctl | 3:21 / 1:03 (pred 3:20: 1 of 2) | 0:59 / 2:01 (pred 3:40: miss) | 5 / 6 (pred 6: ok) | - | 1 (pred 1: hit) |
+| w30 | 1:19 / 1:16 (pred 1:20: hit) | none (hit) | 7 / 7 (pred 7: hit) | 2,842 / 4,585 (pred 2,500) | 1 (pred 2) |
+| w60 | 2:59 / 2:42 (pred 2:00: miss, 45-60 s late) | none (hit) | 3 / 3 (pred 5: miss) | 4,489 / 6,052 (pred 3,500: miss) | 1 (pred 2) |
+| w60q95 | 4:22 / 3:44 (pred 2:45: miss, 1-1.5 min late) | none (hit) | 2 / 2 (pred 4: miss) | 4,712 / 7,152 (pred 3,500: miss) | 1 (pred 1: hit) |
+
+Gaps on planet 1: w30 73-83 s, w60 148-159 s, w60q95 196-217 s, flat from
+first to last. Rule: w60 and w60q95 pass the first-wave window; **no arm
+passes "gaps shorten"**; all pass on wipes. **Stage 2 fails as built.**
+
+Why the predictions missed, and the formula that fits: once a patch is
+full (fill share rho near 1, which planet 1 holds all game), a cell refills
+from 0 to Q in tau x ln(rho / (rho - Q)): 2.3 tau at Q 0.9, 3.0 tau at 0.95.
+Plus the march, that is 69 + 8, 138 + 12 and 180 + 20 s against 78, 150
+and 205 measured. I guessed the long-tau arms from the pilot by eye instead
+of using it. **The gap is a clock set by tau**: nothing in the rule rises
+over a planet, so nothing shortens it.
+
+Second finding, not in the rule: **waves feed the guns.** No soldier was
+lost to a wave on planet 1 (soldier counts match ctl minute by minute). A
+w60 wave of 4,241 marchers lost ~6,000 walkers in 30 s to the squad (it
+eats some of the body it crosses), and the slime at 10:00 was 3,500-4,700
+(w30) and 6,900-8,900 (w60) against ctl's 9,000 / 16,000. Marchers set off
+from the whole body and arrive as a stream, near ones first.
