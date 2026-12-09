@@ -856,6 +856,13 @@ pub struct Settings {
     /// early waves the guns take.
     pub muster_dread: f32,
     pub muster_dread_half: f32,
+    /// LAB ONLY (phase 3): the Sprawler's muster along threads that smell
+    /// soldiers (`muster_smell`, `muster_smell_r` cells) and fire burning it
+    /// (`muster_fire`, the alarm that burns it all).
+    pub muster_smell: f32,
+    pub muster_smell_r: f32,
+    pub muster_fire: f32,
+    pub muster_fed: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1307,6 +1314,10 @@ impl Settings {
             lunge_bite: 4.0,
             muster_dread: 6.0,
             muster_dread_half: 1.0,
+            muster_smell: 0.0,
+            muster_smell_r: 0.0,
+            muster_fire: 0.0,
+            muster_fed: 0.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1719,6 +1730,10 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "lunge_bite" => s.lunge_bite = f()?.max(0.0),
         "muster_dread" => s.muster_dread = f()?.max(0.0),
         "muster_dread_half" => s.muster_dread_half = f()?.max(0.0),
+        "muster_smell" => s.muster_smell = f()?.max(0.0),
+        "muster_smell_r" => s.muster_smell_r = f()?.max(0.0),
+        "muster_fire" => s.muster_fire = f()?.max(0.0),
+        "muster_fed" => s.muster_fed = f()?.max(0.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
@@ -3309,7 +3324,7 @@ impl Engine {
         // world's slime).
         let bud = if self.ceiling_on { s.allowance / engine_tps } else { 0.0 };
         let bud_keep = (-1.0 / (s.allowance_life.max(0.01) * engine_tps)).exp();
-        b.extend(f32_bytes(&[bud, bud_keep, 0.0, 0.0]));
+        b.extend(f32_bytes(&[bud, bud_keep, if front { s.muster_fire } else { 0.0 }, s.muster_fed]));
         // The biting front (`Settings::muster`, 12-09): a mark's lay a fine
         // step, so the field reads as the share of marked cells round it,
         // and its keep. Off, every dial is 0, so nothing marches and
@@ -3322,10 +3337,10 @@ impl Engine {
         };
         let on = |v: f32| if front { v } else { 0.0 };
         b.extend(f32_bytes(&[mlay, mkeep, s.muster_spread, s.muster_q, on(s.muster_haste), s.muster_low, s.muster_burn / engine_tps, s.muster_secs * engine_tps]));
-        b.extend(f32_bytes(&[on(s.muster_q2), s.call_keep, 0.0, s.lunge_secs * engine_tps]));
+        b.extend(f32_bytes(&[on(s.muster_q2), s.call_keep, s.muster_smell_r, s.lunge_secs * engine_tps]));
         let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
         b.extend(f32_bytes(&[on(s.mass_go), mass_keep, s.hold_margin, s.lunge_haste]));
-        b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, 0.0]));
+        b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

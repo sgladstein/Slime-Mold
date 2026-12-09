@@ -75,6 +75,10 @@ impl<W: World> Game<W> {
             return;
         };
         let now = self.world.ticks();
+        // LAB ONLY (phase 3): the front's holders and lunges a second.
+        if (f.lunging > 0 || f.holding > 0) && std::env::var_os("LAB_FRONT").is_some() {
+            eprintln!("LABFRONT ticks={} holding={} lunging={}", now, f.holding, f.lunging);
+        }
         if f.lunging > 0 {
             if !self.front.live {
                 self.front.live = true;

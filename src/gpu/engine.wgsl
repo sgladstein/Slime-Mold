@@ -320,7 +320,7 @@ struct Params {
     // spreads as the trail does and keeps `bud_keep` a step while over 0;
     // a parent buds only where it is over 0 (`breed`), and each birth
     // takes 1 from its cell (`born`, counted in `gdep`'s fourth block).
-    bud_rate: f32, bud_keep: f32, bud_pad0: f32, bud_pad1: f32,
+    bud_rate: f32, bud_keep: f32, muster_fire: f32, muster_fed: f32,
     // **The biting front** (2026-12-09, the thread "Find what makes slime
     // fights fun"; `Rules::front`, in place of the raid clock): a slime
     // attacks when its own body says so, not on a timer (the owner's
@@ -339,7 +339,7 @@ struct Params {
     // runs a cell a step through cells whose muster is over `muster_q2`,
     // kept `call_keep` a hop, and a fed walker on such a cell that hears it
     // (over 0.3) fires too, so a ripe patch goes at once.
-    muster_q2: f32, call_keep: f32, front_pad0: f32, lunge_steps: f32,
+    muster_q2: f32, call_keep: f32, muster_smell_r: f32, lunge_steps: f32,
     // The massed front: a fired walker marches only to its hold ring,
     // `hold_margin` cells past the nearest unit's sight, and waits there;
     // holders fill the mass field (the ninth block: holders a cell, spread
@@ -360,7 +360,14 @@ struct Params {
     // carries it into the fed body, so a beaten wave comes back sooner.
     // A first form that only raised a fed walker's lay did nothing: the
     // kills fall at the slime's edge, where no walker is fed.
-    muster_dread: f32, muster_dread_half: f32, front_pad3: f32,
+    // LAB ONLY (12-09, the slime-fight roadmap's phase 3, the Sprawler):
+    // a muster along threads that smell soldiers. A cell holding any walker
+    // lays `muster_lay` x `muster_smell` x the nearest smelling unit's
+    // closeness (1 - distance / `muster_smell_r` cells), so the threads
+    // that reach the squad ripen; and fire burns it (`muster_fire`, on
+    // `bud_pad0`): the muster x max(0, 1 - alarm / muster_fire), the
+    // Sprawler's fire laying 50 alarm where it burns.
+    muster_dread: f32, muster_dread_half: f32, muster_smell: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -3526,6 +3533,18 @@ fn laid_by(s: u32, j: u32, all: f32) -> f32 {
 // and a planet 11 league game played the same). The same tiling as `rows`
 // below.
 const TRAIL_TILE: u32 = 16u;
+// LAB ONLY (phase 3): the nearest smelling unit's closeness to cell
+// (x, y), 0 past `muster_smell_r` (the phase 1 lab's pump draw, A2).
+fn smell_near(x: u32, y: u32) -> f32 {
+    var near = 0.0;
+    for (var u = 0u; u < P.nunits; u++) {
+        if (SQ.units[u].smell <= 0.0) { continue; }
+        let dx = f32(SQ.units[u].x) - f32(x);
+        let dy = f32(SQ.units[u].y) - f32(y);
+        near = max(near, 1.0 - sqrt(dx * dx + dy * dy) / P.muster_smell_r);
+    }
+    return near;
+}
 const TRAIL_RIM: u32 = 18u;
 // Tile cell k (k = row x TRAIL_RIM + column, the rim included): on the
 // agar or not, each species' trail after the deposit (`[4k + s]`; the one
@@ -3784,6 +3803,13 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
             let d = dread_at(i);
             nm += P.muster_lay * P.muster_dread * d / (d + max(P.muster_dread_half, 1e-6));
         }
+        // LAB ONLY (phase 3): threads that smell soldiers ripen (a cell
+        // with an empty neighbour: the packed body does not, or a home
+        // disc near the landing fires at once); fire burns the muster.
+        if (P.muster_smell > 0.0 && P.muster_smell_r > 0.0 && atomicLoad(&occ[i]) > 0u && !packed(i)) {
+            nm += P.muster_lay * P.muster_smell * smell_near(x, y);
+        }
+        if (P.muster_fire > 0.0) { nm *= max(0.0, 1.0 - alarm_at(i) / P.muster_fire); }
         // Fired here this step: the muster is spent, and the call goes out.
         var call = 0.0;
         if ((mk & MU_FIRE) != 0u) {
@@ -5772,14 +5798,21 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
                     energy[k] = energy[k] - P.muster_burn;
                     if (energy[k] < P.muster_low) { atomicStore(&news[mi], 0u); }
                 }
-            } else if (energy[k] >= P.birth_at) {
-                let mv = germ_in[6u * cells + c];
-                let called = P.muster_q2 > 0.0 && mv > P.muster_q2 && germ_in[7u * cells + c] > 0.3;
-                if (P.muster_haste > 0.0 && (mv > P.muster_q || called) && mind_of(k, S.t) == 0u) {
-                    atomicStore(&news[mi], (MIND_MARCH << 29u) | ((S.t + u32(P.muster_steps)) & MIND_T));
-                    atomicOr(&gdep[4u * cells + c], MU_FIRE);
+            } else {
+                // LAB ONLY (phase 3): a walker fires from `muster_fed` of
+                // the birth line (the Sprawler's threads carry walkers
+                // under it; its fed walkers sit in the home disc), but only
+                // a fed one marks its cell.
+                let fire_line = select(1.0, P.muster_fed, P.muster_fed > 0.0);
+                if (energy[k] >= P.birth_at * fire_line) {
+                    let mv = germ_in[6u * cells + c];
+                    let called = P.muster_q2 > 0.0 && mv > P.muster_q2 && germ_in[7u * cells + c] > 0.3;
+                    if (P.muster_haste > 0.0 && (mv > P.muster_q || called) && mind_of(k, S.t) == 0u) {
+                        atomicStore(&news[mi], (MIND_MARCH << 29u) | ((S.t + u32(P.muster_steps)) & MIND_T));
+                        atomicOr(&gdep[4u * cells + c], MU_FIRE);
+                    }
                 }
-                atomicAdd(&gdep[4u * cells + c], 1u);
+                if (energy[k] >= P.birth_at) { atomicAdd(&gdep[4u * cells + c], 1u); }
             }
         }
     }
