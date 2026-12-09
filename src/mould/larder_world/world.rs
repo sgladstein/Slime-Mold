@@ -22,12 +22,27 @@ pub struct SlimeLife {
 
 /// The biting front as the last frame saw it (`World::front_now`,
 /// 2026-12-09, `front.rs`): its walkers lunging and the centre of them
-/// (fine cells), and those marching to their hold ring or holding there.
+/// (dish cells, as `Soldier::x` and the walkers), and those marching to
+/// their hold ring or holding there.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FrontNow {
     pub lunging: u32,
     pub at: (f32, f32),
     pub holding: u32,
+}
+
+/// The lunging walkers' centre from the engine's sums of their whole
+/// dish cells (`wstat[21..23]`): the mean cell's middle, in dish cells as
+/// the soldiers stand. Until 12-09 it was scaled by `scale` again, so on
+/// planet 1 (scale 2) a wave's centre read twice as far from the map's
+/// corner, off the map: a beaten wave's core fell there, the play log's
+/// `front` line and `by=front:` distances were wrong, and the wave's
+/// reach for its beating was measured from there.
+pub fn front_centre(n: u32, sx: u32, sy: u32) -> (f32, f32) {
+    if n == 0 {
+        return (0.0, 0.0);
+    }
+    (sx as f32 / n as f32 + 0.5, sy as f32 / n as f32 + 0.5)
 }
 
 /// A world's state taken between steps whose bytes may still be on their
