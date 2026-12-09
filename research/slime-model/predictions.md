@@ -1030,3 +1030,31 @@ gap now follows how much the squad killed, not only the muster's ~150 s
 fill), about half again as many waves a minute; the bot loses more
 soldiers on a few maps, no more games. It does not make waves rise over a
 game.
+
+## 2026-12-09 20:46Z: phase 2, slow fresh ground (fast tubes, slow front)
+
+Roadmap phase 2 (doc of 12-09). Today's build (main d5c79feb5 + the touch
+line of #1262), run bot (`scripts/run-bot-plan.txt`), 40 s games on
+software Vulkan, planets 1-4 x seeds 1, 2, 3, 1796057728, 1796057729 (20
+maps). Measure: the `touch` line (first second a crystal has 20 covered
+cells); a fresh crystal is one first touched after t=1; pooled per planet.
+
+Today ("now"): median first touch 8.0, 13, 8.5, 7.5 s on planets 1-4;
+under 8 s 12 of 25, 7 of 19, 14 of 34, 17 of 34.
+
+Arm "slow": engine keys `step=0.35 step_by=0.65:1 trail_scale=0.02`
+(12-06's lever: 0.35 of the step on fresh ground, the full step in a full
+tube); on planet 2 the Sprawler's 1.5 kept, so `step=0.525
+step_by=0.975:1`.
+
+Prediction, before the run:
+
+1. Pooled median first touch at least 12 s on every planet.
+2. Under 8 s: at most 1 in 5 of the fresh crystals on every planet.
+3. Fewer fresh crystals reached by 40 s on at least 3 of the 4 planets.
+4. Slime alive at 40 s within 10% of now's on planets 1, 3 and 4 (pooled
+   over the 5 maps); planet 2 (the Sprawler walks off its crystals) may
+   fall more.
+
+Pass line (roadmap): median first touch at least 8 s on planets 1-4, and
+slime at 5:00 within 10% (the 5:00 check is a second, longer run).
