@@ -688,3 +688,29 @@ hand) cost the squad 0-10 soldiers a game. `allow` loses at least as many
 soldiers as `front` summed over seeds 1-3, and neither loses a game (the
 seed-3 loss needs both). On seeds 4-6 `now` loses at least 1.5x the
 soldiers `before` does, and wins no fewer than one game fewer.
+
+### Scored 17:19Z: G0 split (run 48353714656), and a correction to batch 1
+
+Correction: batch 1's "lost" (4 + bought - alive) counts soldiers that never
+fell (before seed 1: lost 5, fell 0). Soldiers that fell (`fell_end`,
+every one bitten): batch 1 step 1 before 0 / 3 / 6 = 9, now 7 / 10 / 38 = 55.
+
+Batch 2, step 1, soldiers that fell (all games won):
+
+| Seed | allow (budding rule, raid timer) | front (front, kills stick) | before | now |
+|---|---|---|---|---|
+| 1 | 1 (7:15) | 11 (10:32) | | |
+| 2 | 3 (8:25) | 5 (6:17) | | |
+| 3 | 0 (7:54) | 1 (6:17) | | |
+| 4 | | | 4 (6:41) | 7 (7:25) |
+| 5 | | | 4 (9:11) | 1 (8:55) |
+| 6 | | | 3 (5:07) | 0 (5:38) |
+
+**Prediction wrong**: the front does most of it (17 fell against the
+allowance's 4); neither lost a game (held); on seeds 4-6 `now` lost 8
+against `before`'s 11 (wrong: not 1.5x). Over six seeds `now` lost more
+soldiers on 4 (sign test p 0.69) and one game (seed 3, with both rules
+together). Read: the biting front costs the bot a few soldiers a game, as it
+was built to; the budding rule alone costs about none; the seed-3 loss is
+one game in six. Scott's 12-02 ruling (a harder slime is fine; the bot must
+get better) covers it: no retune.
