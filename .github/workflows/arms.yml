@@ -79,7 +79,7 @@ jobs:
               run*) game="league=run:$seed:${depth#run}:$secs" ;;
               *) game="league=$depth:$seed:$secs" ;;
             esac
-            ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
+            LARDER_PLAYLOG="plogs/$arm-$depth-$seed" ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
               || echo "ARMS failed $arm $depth $seed"
             wall=$(( $(date +%s) - t0 ))
             grep '^league ' out.txt | sed "s/^/ARMS arm=$arm wall=$wall /" | tee -a rows.txt || true
@@ -91,3 +91,4 @@ jobs:
           path: |
             rows.txt
             trace.txt
+            plogs/

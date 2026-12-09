@@ -320,7 +320,7 @@ struct Params {
     // spreads as the trail does and keeps `bud_keep` a step while over 0;
     // a parent buds only where it is over 0 (`breed`), and each birth
     // takes 1 from its cell (`born`, counted in `gdep`'s fourth block).
-    bud_rate: f32, bud_keep: f32, bud_pad0: f32, bud_pad1: f32,
+    bud_rate: f32, bud_keep: f32, muster_pump_r: f32, bud_pad1: f32,
     // **The biting front** (2026-12-09, the thread "Find what makes slime
     // fights fun"; `Rules::front`, in place of the raid clock): a slime
     // attacks when its own body says so, not on a timer (the owner's
@@ -351,7 +351,15 @@ struct Params {
     // The fuel bite: a lunging walker touches as 1 + round(`lunge_bite` x
     // its energy), as a lump's member does (`dcount`), so a well-fed front
     // hurts and a starved one does not.
-    lunge_bite: f32, front_pad1: f32, front_pad2: f32, front_pad3: f32,
+    lunge_bite: f32,
+    // LAB ONLY (phase 1 of the slime-fight roadmap, 12-09): waves that
+    // build. A1 (`muster_dread`): a fed walker's muster lay x (1 +
+    // muster_dread x d / (d + muster_dread_half)), d the cell's dread, so
+    // the slime masses fastest where the squad has been killing it. A2
+    // (`muster_pump`): x (1 + muster_pump x the nearest smelling unit's
+    // closeness, 1 - distance / `muster_pump_r` cells), so pumps draw
+    // the waves.
+    muster_dread: f32, muster_dread_half: f32, muster_pump: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -3517,6 +3525,26 @@ fn laid_by(s: u32, j: u32, all: f32) -> f32 {
 // and a planet 11 league game played the same). The same tiling as `rows`
 // below.
 const TRAIL_TILE: u32 = 16u;
+// LAB ONLY (phase 1): the muster lay's gain on cell `i` (`muster_dread`,
+// `muster_pump`; 1 with both off).
+fn muster_gain(i: u32, x: u32, y: u32) -> f32 {
+    var g = 1.0;
+    if (P.muster_dread > 0.0) {
+        let d = dread_at(i);
+        g *= 1.0 + P.muster_dread * d / (d + max(P.muster_dread_half, 1e-6));
+    }
+    if (P.muster_pump > 0.0 && P.muster_pump_r > 0.0) {
+        var near = 0.0;
+        for (var u = 0u; u < P.nunits; u++) {
+            if (SQ.units[u].smell <= 0.0) { continue; }
+            let dx = f32(SQ.units[u].x) - f32(x);
+            let dy = f32(SQ.units[u].y) - f32(y);
+            near = max(near, 1.0 - sqrt(dx * dx + dy * dy) / P.muster_pump_r);
+        }
+        g *= 1.0 + P.muster_pump * near;
+    }
+    return g;
+}
 const TRAIL_RIM: u32 = 18u;
 // Tile cell k (k = row x TRAIL_RIM + column, the rim included): on the
 // agar or not, each species' trail after the deposit (`[4k + s]`; the one
@@ -3768,7 +3796,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
         let mk = atomicLoad(&gdep[4u * c + i]);
         if ((mk & MU_FED) > 0u) {
-            nm += P.muster_lay;
+            nm += P.muster_lay * muster_gain(i, x, y);
         }
         // Fired here this step: the muster is spent, and the call goes out.
         var call = 0.0;

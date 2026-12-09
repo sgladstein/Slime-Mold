@@ -845,6 +845,14 @@ pub struct Settings {
     /// The fuel bite: a lunging walker touches as 1 + round(this x its
     /// energy).
     pub lunge_bite: f32,
+    /// LAB ONLY (phase 1, 12-09): waves that build. The muster's lay x (1 +
+    /// `muster_dread` x d / (d + `muster_dread_half`)) on a cell with dread
+    /// d (A1), and x (1 + `muster_pump` x the nearest smelling unit's
+    /// closeness within `muster_pump_r` cells) (A2); 0 off.
+    pub muster_dread: f32,
+    pub muster_dread_half: f32,
+    pub muster_pump: f32,
+    pub muster_pump_r: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1294,6 +1302,10 @@ impl Settings {
             lunge_haste: 4.0,
             lunge_secs: 10.0,
             lunge_bite: 4.0,
+            muster_dread: 0.0,
+            muster_dread_half: 1.0,
+            muster_pump: 0.0,
+            muster_pump_r: 40.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1704,6 +1716,10 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "lunge_haste" => s.lunge_haste = f()?.max(0.0),
         "lunge_secs" => s.lunge_secs = f()?.max(0.0),
         "lunge_bite" => s.lunge_bite = f()?.max(0.0),
+        "muster_dread" => s.muster_dread = f()?.max(0.0),
+        "muster_dread_half" => s.muster_dread_half = f()?.max(0.0),
+        "muster_pump" => s.muster_pump = f()?.max(0.0),
+        "muster_pump_r" => s.muster_pump_r = f()?.max(0.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
@@ -3294,7 +3310,7 @@ impl Engine {
         // world's slime).
         let bud = if self.ceiling_on { s.allowance / engine_tps } else { 0.0 };
         let bud_keep = (-1.0 / (s.allowance_life.max(0.01) * engine_tps)).exp();
-        b.extend(f32_bytes(&[bud, bud_keep, 0.0, 0.0]));
+        b.extend(f32_bytes(&[bud, bud_keep, if front { s.muster_pump_r } else { 0.0 }, 0.0]));
         // The biting front (`Settings::muster`, 12-09): a mark's lay a fine
         // step, so the field reads as the share of marked cells round it,
         // and its keep. Off, every dial is 0, so nothing marches and
@@ -3310,7 +3326,7 @@ impl Engine {
         b.extend(f32_bytes(&[on(s.muster_q2), s.call_keep, 0.0, s.lunge_secs * engine_tps]));
         let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
         b.extend(f32_bytes(&[on(s.mass_go), mass_keep, s.hold_margin, s.lunge_haste]));
-        b.extend(f32_bytes(&[on(s.lunge_bite), 0.0, 0.0, 0.0]));
+        b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_pump)]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

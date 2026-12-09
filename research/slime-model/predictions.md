@@ -865,3 +865,31 @@ body; pipe walkers hold no more food than their neighbours. Condition: every
 walker eats, so food demand is spread through the body; veins would need the
 food to have somewhere far to go (bridges, tendrils), the only place a patch
 of pipe lay. Parked; dead-end line on main.
+
+## 2026-12-09 17:51Z: phase 1, waves that build (A1 dread, A2 pumps), lab arms batch
+
+Lab branch claude/phase1-lab-1796838168. A fed walker that cannot bud lays
+the muster x (1 + muster_dread x d / (d + 1)) on a cell with dread d (A1:
+the slime masses fastest where the squad has been killing it), and x (1 +
+muster_pump x the nearest pump's closeness, 1 - distance / 40 cells) (A2:
+pumps draw the waves). The run bot's plan on planet 1, seeds 1 to 4, to its
+verdict; arms `front` (today), `a1` (muster_dread 2), `a2` (muster_pump
+1.5), `both`. Every game writes its play log; the fight readout scores it.
+Pilots: two 4-minute games of a1 and a2 on seed 1 run beside it, for
+sanity only (does each key change the first wave against today's 2:48,
+4,935 lunging).
+
+Prediction, before the batch:
+
+1. Waves come more often: waves a game, summed over the 4 seeds, front 8-12,
+   a1 12-20, a2 10-18, both 14-24.
+2. They speed up late (the pass line, median second-half gap at most 0.6x
+   the first half's) in at most 1 of 4 games for front, 2-3 of 4 for a1,
+   at most 1 of 4 for a2 (pumps do not grow), 2-3 of 4 for both.
+3. First wave between 2:00 and 5:00 in every game of every arm; a1 no
+   earlier than front (no kills before the first wave), a2 earlier by 0-40 s.
+4. Soldiers that fell to the front, summed: front 3-12 (batch 2's front arm
+   lost 17 on three seeds, all causes), a1 and a2 at least front's, both
+   the most; no arm loses more than one game.
+5. Slime peak within 15% of front's in every arm (the lay changes when a
+   wave goes, not how much slime there is).
