@@ -626,7 +626,7 @@ and four times the sharing also stays within 15%. Thick body (17+) and thin
 cuts the far body's food by more than 30%, passing matters, and the adapting
 pipes (option 2) can be built without first making walkers carry less.
 
-### Scored 16:50Z: plumbing test 1
+### Scored 16:48Z: plumbing test 1
 
 Replay of his 12-06 planet 1, mean food a walker by distance from the
 nearest crystal's rim (walkers:mean), and the slime at 4:00:
