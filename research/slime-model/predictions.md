@@ -253,6 +253,85 @@ alone the whole body earns and nothing caps the total. Verdict rule
 life 5 s). The ported build (atomic spend) re-ran his replay at 61% (lab
 56%), sizes 1.05 0.62 0.41 0.46, and two left-alone maps as the lab did.
 
+## 2026-12-08 23:34Z: attacks stage 1-2 pilot, waves from muster
+
+Scott 22:02Z "If it doesn't work move onto attaks"; the plan is the attacks
+doc (https://claude.ai/artifact/4tGq1Uojskb2bvR5oN3FTt). Lab keys: `muster=TAU`
+(the field: cells holding a fed walker, or a marching one, as a share of the
+cells round them; spread 0.1 a step, keep for TAU s), `muster_q` (the share
+over which a walker marches), `muster_haste` (its pace, as the raids' 2),
+`muster_low` (0.3, the energy it needs to keep marching). Seen before these
+were written: one smoke run, planet 1 seed 1796057740, still squad, field
+only: walkers on cells over 0.7 from about 45 s (738), 2,800 by 2:00, 5,400
+by 3:20; most 0.97 by 2:10.
+
+Pilot, planet 1 seed 1796057740, greedy hand, 300 s: control (today's raids,
+field only) against muster 30 s, q 0.9, haste 2, raids off
+(`set=raid_every=0`). A wave = a run of seconds with 300 or more walkers
+marching.
+
+| Arm | First raid or wave | Waves or raids by 5:00 | Most marching | Soldiers lost by 5:00 |
+|---|---|---|---|---|
+| control | 3:20 (the clock's draw, as the smoke run) | 2 | - | 1 |
+| muster q 0.9 | 1:20 | 4 | 2,000 | 3 |
+
+Result, pilot (scored 23:43Z): control raids at 3:21 and 4:33 (13%,
+15%), soldiers 43 at 5:00. Muster q 0.9: marching from 1:26 (pred 1:20) but
+never stopped: one run to 5:00, most 3,385 marching (pred 4 waves, 2,000);
+soldiers 43 at 5:00 as control (pred 3 lost). The marchers kept their cells
+over 0.9 (fed walkers lay muster as they go, a body packed round them), so
+the field made a steady push, not waves. Wrong on the shape.
+
+## 2026-12-08 23:43Z: pilot 2, a patch fires at once and spends its muster
+
+Change: a fed walker on a cell over q fires (its Mind word set to march for
+`muster_secs` 30), the cell's muster is spent to 0 that step, marchers lay
+none, burn `muster_burn` 0.05 energy a second and stop under 0.3, and do not
+bud. Same map and hand, 300 s, raids off.
+
+| Arm | First wave | Waves by 5:00 | Most marching | Gap between waves | Soldiers at 5:00 |
+|---|---|---|---|---|---|
+| fire q 0.9 | 1:30 | 4 | 1,500 | 60-90 s | 41 |
+
+Result, pilot 2 (scored 23:50Z): no wave. Cells crossed 0.9 one at a
+time, each firing its own few walkers: marching 3 at 1:19, 50-240 from 2:00 to
+5:00 (pred: waves of 1,500 every 60-90 s). Soldiers not lost. Wrong: without
+coupling the cells don't fire together.
+
+## 2026-12-08 23:50Z: pilot 3, the call (a patch fires together)
+
+Change: a firing cell sends a call (the germ fields' eighth block) that runs a
+cell a step through cells whose muster is over `muster_q2` (0.6), kept 0.97 a
+hop; a fed walker on such a cell that hears it fires too. Same map, hand,
+300 s, raids off; q 0.9.
+
+| Arm | First wave | Waves (300+ marching) by 5:00 | Most marching | Gap | Soldiers at 5:00 |
+|---|---|---|---|---|---|
+| call q 0.9 / 0.6 | 1:25 | 3 | 1,500 | 60-100 s | 41 |
+
+Result, pilot 3 (scored 23:57Z): waves. Starts 1:19, 3:00, 4:39
+(pred 1:25, gaps 60-100 s: 101 and 99 s), 2,158, 3,379 and 3,857 marching
+(pred 1,500), each the full 30 s; 43 soldiers at 5:00 (pred 41). But the
+frames show the marchers (the fed walkers inside the big crystal's body)
+did not leave it: the unfed rim, at the crowd limit, held them in. No
+marcher died in a wave.
+
+## 2026-12-08 23:57Z: pilot 4, marchers pass through the body
+
+Change: a marcher steps into cells holding up to `LUMP_CROWD` (3) more, as a
+raid's lump does. Same settings.
+
+| Arm | First wave | Waves by 5:00 | Most marching | Marchers killed in a wave | Soldiers at 5:00 |
+|---|---|---|---|---|---|
+| pass-through | 1:20 | 3 | 2,500 | half | 38 |
+
+Result, pilot 4 (scored 00:04Z): waves at 1:19, 2:35, 3:56 (pred
+1:20; 3 by 5:00 as predicted), 2,155, 3,338, 3,642 marching (pred 2,500),
+each melting to 0 in 20-30 s as it reached the squad and was shot (killed
+25,087 by 5:00 against 17,928 in pilot 3); the slime 7,589 at 5:00
+(control 9,798); soldiers 42 at 5:00 (pred 38; control 43). Frame at 1:30:
+a stream from the big left body into the squad.
+
 ## 2026-12-09 00:04Z: stage 2 batch, waves against today's raids
 
 Planets 1-4 on seeds 1796057740 and 41, greedy hand, 10 minutes (lab
@@ -463,3 +542,66 @@ arrives as one mass (round 3), but at today's bite (2 hp a walker a second,
 70 hp soldiers) a 3,000-5,000 front that reaches 30-55 soldiers deals
 150-400 hp in total: the guns win every contact. Whether a wave matters is
 set by the bite and the guns, not by when or how it comes.
+
+## 2026-12-09 02:01Z: round 4 pilots, the fuel bite
+
+m1's setup (flat muster tau 60, Q 0.9, mass at the ring, lunge x4 for 4 s,
+planet 1 seed 1796057740, greedy, 300 s, raids off) with a lunging walker
+touching as 1 + round(`lunge_bite` x its energy), as a lump member's bite.
+m1 on this map: one lunge at 3:02, 139 hp of bites in it (453 by 5:00), no
+soldier dead, slime 11,666 at 5:00. Lungers' energy guessed at about 0.8.
+
+| Pilot | lunge_bite | Bite hp by 5:00 | Soldiers bitten dead by 5:00 | Slime at 5:00 |
+|---|---|---|---|---|
+| f4 | 4 | 900 | 4 | 11,600 |
+| f9 | 9 | 1,450 | 10 | 11,600 |
+
+### Scored 02:06Z: f4 and f9
+
+Bites by 5:00: f4 443 (pred 900: miss), f9 553 (pred 1,450: miss); bitten
+dead: f4 0 (pred 4: miss), f9 2 (pred 10: miss); slime at 5:00 11,326 and
+11,712 (pred 11,600: hits). In the lunge (3:01-3:05) f9's bites rose 123
+hp against f4's 20 and m1's 13. Film f9 3:04: the front engulfs the one
+soldier standing off the squad's edge and stops 5-10 cells short of the
+rest: the lunge's 4 s run out (lunging 2,852-3,018 at 3:01-3:03, 150 at
+3:05) before the bulk arrives, so the bite never meets the squad.
+
+## 2026-12-09 02:06Z: round 4 batch (GitHub)
+
+Planet 1 seeds 1796057740-43, planet 2 seeds 40-41, greedy, 10 min. Every
+fuel arm is round 3's flat-muster front (m60) with lunges lasting up to 10 s
+(`lunge_secs=10`, so the fuel, 0.05 a second down to 0.3, ends most of
+them). Arms: ctl (raids), f4L (bite 4), f9L (bite 9), f9Lh6 (bite 9, haste
+6). Round 3's m60 on these maps: bites 178-723 (median 341), dead 8 (seed 43
+only), slime 11,386 (91% of ctl).
+
+| Arm | Bite hp, P1 median | Bitten dead, P1 total (maps with any) | Slime at 10:00, share of ctl | Wiped (of 6) |
+|---|---|---|---|---|
+| ctl | 288 | 7 (1) | 100% | 1 |
+| f4L | 800 | 12 (3) | 85% | 1 |
+| f9L | 1,200 | 30 (4) | 85% | 1 |
+| f9Lh6 | 1,400 | 36 (4) | 80% | 2 |
+
+Rule: as round 3's "hurts" (bites at least 2x ctl's, deaths on 2 of 4
+maps, slime at least 75% of ctl's, wipes no more than ctl's).
+
+### Scored 02:23Z: round 4 batch (run 48210795040)
+
+Planet 1, seeds 1796057740-43 (planet 2: no arm lunged; seed 40 won, seed
+41 wiped at 4:27-4:33 in every arm, as ctl).
+
+| Arm | Bite hp (median, x ctl) | Bitten dead (maps with any) | Slime at 10:00 (median, share of ctl) | Wiped (of 6) |
+|---|---|---|---|---|
+| ctl | 443 / 85 / 133 / 567 (288) | 0 / 0 / 0 / 7 (1) | 8,952 / 16,047 / 12,053 / 12,983 (12,518) | 1 |
+| f4L | 1,247 / 750 / 931 / 1,377 (1,089, 3.8x; pred 800) | 5 / 0 / 2 / 10 (3; pred 12 on 3: hit) | 7,135 / 10,482 / 7,053 / 7,381 (7,258, 58%; pred 85%: miss) | 1 (hit) |
+| f9L | 2,041 / 1,252 / 1,485 / 2,041 (1,763, 6.1x; pred 1,200) | 12 / 0 / 6 / 13 (3; pred 30 on 4: near) | 7,067 / 10,426 / 7,022 / 7,348 (7,208, 58%; pred 85%: miss) | 1 (hit) |
+| f9Lh6 | 2,783 / 3,313 / 3,176 / 2,716 (2,980, 10x; pred 1,400) | 16 / 40 / 39 / 36 (4; pred 36: miss, 131) | 7,045 / 9,107 / 7,142 / 8,394 (7,768, 62%; pred 80%) | 2: seed 43 wiped at 5:26 (pred 2: hit) |
+
+The "hurts" rule passes on bites and deaths for all three and on wipes for
+f4L and f9L, and **fails on the slime's share for all three** (58-62%
+against the 75% line): the longer lunges (10 s against round 3's 4 s) cost
+about 4,000 walkers a game whatever the bite (f4L, f9L and f9Lh6 end within
+700 of each other), while round 3's 4 s lunges kept 91%. Lunges still come
+every 145-169 s (the tau clock). **The fuel bite makes the front
+dangerous**: at bite 4 the squad lost 0-10 soldiers a game to it, at bite 9
+0-13, at bite 9 and haste 6 16-40 and one wipe.

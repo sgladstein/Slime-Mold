@@ -1,4 +1,4 @@
-# Slime attacks from its own rules: three lab rounds against the raid timer
+# Slime attacks from its own rules: four lab rounds against the raid timer
 
 2026-12-09, the thread "Find what makes slime fights fun". Scott 12-08
 22:02Z: "finish this. If it doesn't work move onto attaks." The plan is the
@@ -7,12 +7,19 @@ doc [Slime attacks from the simulation](https://claude.ai/artifact/4tGq1Uojskb2b
 his 12-04 ruling: new slime behaviour from fields and local rules, no
 clocks or computer-picked targets). Lab branch only, never merged
 (`claude/attacks-lab-17967746842437`, draft PR #1244); the code is
-[lab.patch](lab.patch) on top of the budding allowance (56ad782).
+[lab.patch](lab.patch) (all four rounds, on main at 3ae7433).
 Predictions were logged before every run in
 `research/slime-model/predictions.md` (2026-12-09 sections) and are scored
 there. Nothing in the game changed.
 
-**Verdict: no round passed; raids and the surge stay.** The slime's own
+**Round 4 (added the same night): the fuel bite makes the front hurt.**
+Round 3's massed front with each lunging walker biting by the food it
+carries killed soldiers on three of four planet 1 maps where the raids
+killed on one, at 3.8x to 10x their bites, but it fails the pre-registered
+line on the slime's size (58-62% of the raid timer's at 10:00, line 75%)
+and its waves still come on the muster's ~150 s clock. Below, after round 3.
+
+**Verdict on rounds 1-3: no round passed; raids and the surge stay.** The slime's own
 rules can now launch a wave that arrives as one mass (round 3), but no
 version came faster as the planet went on, and none hurt the squad more
 than today's raids: at today's bite (2 hp a walker a second, 70 hp
@@ -98,6 +105,42 @@ three: 1.2-1.5x the bites, deaths only on the one map where today's slime
 also kills, and the smell arm spends its slime in lunges every 15-35 s.
 Flat muster's lunges come every 142-150 s, the tau clock again.
 
+## Round 4: the front bites by its fuel
+
+Round 3's flat-muster front (tau 60, Q 0.9, Q2 0.6, mass at the ring, lunge
+x4) with each lunging walker touching as 1 + round(`lunge_bite` x its
+energy), through the lumps' bite passes, as a lump member's bite. Pilots
+f4 and f9 (4 s lunges, planet 1 seed 1796057740, 300 s) bit 443 and 553 hp
+by 5:00 and killed 0 and 2: the 4 s lunge ran out 5-10 cells short of the
+squad (lunging 2,852-3,018 at 3:01-3:03, 150 at 3:05). So the batch's
+lunges last up to 10 s (`lunge_secs=10`; the fuel, 0.05 a second down to
+0.3, ends most). 24 games (run 48210795040), planet 1 seeds 1796057740-43
+(each map 40 / 41 / 42 / 43; median in brackets):
+
+| Arm | First lunge | Lunges by 10:00, gaps | Bite hp | Bitten dead | Slime at 10:00 (share of ctl) |
+|---|---|---|---|---|---|
+| ctl (raids) | raids from 1:03-4:44 | 5-6 raids | 443 / 85 / 133 / 567 (288) | 0 / 0 / 0 / 7 | 8,952 / 16,047 / 12,053 / 12,983 (12,518) |
+| f4L: bite 4 | 2:43-3:00 | 3, 145-167 s | 1,247 / 750 / 931 / 1,377 (1,089, 3.8x) | 5 / 0 / 2 / 10 | 7,135 / 10,482 / 7,053 / 7,381 (7,258, 58%) |
+| f9L: bite 9 | 2:43-3:00 | 3, 145-169 s | 2,041 / 1,252 / 1,485 / 2,041 (1,763, 6.1x) | 12 / 0 / 6 / 13 | 7,067 / 10,426 / 7,022 / 7,348 (7,208, 58%) |
+| f9Lh6: bite 9, x6 | 2:43-3:00 | 2-3, 146-154 s | 2,783 / 3,313 / 3,176 / 2,716 (2,980, 10x) | 16 / 40 / 39 / 36 | 7,045 / 9,107 / 7,142 / 8,394 (7,768, 62%) |
+
+Soldiers at 10:00, ctl 55 / 52 / 50 / 33, f4L 50 / 52 / 48 / 30. Planet 2
+(seeds 40-41): no arm lunged (the Sprawler had no fed walker it could not
+feed), so every arm played as ctl without raids: seed 40 won, seed 41
+wiped at 4:27-4:33 as ctl. The "hurts" rule (bites at least 2x ctl's,
+deaths on 2 of 4 maps, slime at least 75% of ctl's, wipes no more than
+ctl's) passes on bites and deaths for all three and on wipes for f4L and
+f9L, and fails on the slime's share for all three: the 10 s lunges spend
+about 4,000 walkers a game whatever the bite (the three arms end within
+700 of each other), where round 3's 4 s lunges kept 91%. The cadence is
+still the muster's fill (145-169 s), not shortening late.
+
+Read: the bite was what was missing. 30-55 rifles cut a front down, but a
+front whose every walker bites as 3-5 (energy 0.5-1 at bite 4) still
+reaches and kills. f4L is the gentlest arm that kills on most maps; f9Lh6
+is a wipe machine. The slime's lower size at 10:00 is the price of a wave
+that commits: it is also what a beaten wave should cost it.
+
 ## What it means for the next step
 
 - When and how a wave comes is not what makes it matter on planet 1; the
@@ -113,6 +156,8 @@ Flat muster's lunges come every 142-150 s, the tau clock again.
 - Re-test the massed front (round 3) with a stronger bite on a lunge, for
   example one scaled by the walker's stored energy (the doc's "lunges from
   fuel"), or on a later planet's slime, before it replaces the raid timer.
+  Done as round 4 (above): it hurts. Open after it: gaps that shorten late
+  (a rising driver), and the slime's size cost of 10 s lunges.
 
 Dead ends: [Reports/dead-ends.md](../dead-ends.md), the three 2026-12-09
 entries.
