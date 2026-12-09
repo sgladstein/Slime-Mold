@@ -708,3 +708,28 @@ its rim, the mark's mean in 32 sectors and their coefficient of variation
    crystal's disc.
 4. Pipe walkers 8-32 out hold at least 1.3x the food of those off pipe at
    the same band (g2, g4).
+
+### Scored 17:19Z: plumbing test 3
+
+Ring cv round the big crystal at 2:00: today 0.05, l30 0.04, g2 0.03, g4 0.04
+(1 wrong for g2 and g4: still an even ring). Pipe share at 2:00: g2 29%, g4
+26% (2 held for g2, wrong for g4). Stills: g4 at 1:30-2:30 is the same ring
+as test 2 (3 wrong). Pipe walkers 8-16 out 1.08 vs 1.00 (g2), 1.13 vs 1.10
+(g4) (4 wrong). Slime at 4:00 g2 12,576, g4 12,602 (today 6,839; kills
+20,227 and 19,919 vs 21,932). Why: in a packed disc every walker eats, so
+the food crossing each radius is fixed by the walkers beyond it; a pipe that
+conducts better only flattens its own slope and carries the same food, so
+nothing feeds back. A floor of 0.25 lets the ground between pipes feed
+itself.
+
+### 17:19Z: plumbing test 4 (pipes that must compete), before the runs
+
+Floor 0.05 (the ground between pipes shares at a twentieth of today), g 4,
+K 0.02, A 1.5. Arms: n4 (pair = the lower of the two cells, as before), m4
+(pair = the mean, so a pipe can feed its sides), m2 (mean, g 2).
+
+1. Ring cv round the big crystal at 2:00 over 0.3 in n4 and m4 (spokes),
+   0.2-0.5 in m2.
+2. The far body starves: walkers 32+ cells out at 2:00 under half of l30's
+   2,226 in n4.
+3. Slime at 4:00 under 10,000 in all three (l30 15,522).

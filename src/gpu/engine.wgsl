@@ -2960,6 +2960,9 @@ const PLUMB_CAP: f32 = 2.0;
 // response laid rings round each crystal, not lines.
 const PLUMB_K: f32 = 0.0;
 const PLUMB_G: f32 = 2.0;
+// Test 4 (12-09): a pair's conductance as the mean of its two cells'
+// (`PLUMB_MEAN`) rather than the lower, so a pipe can feed its sides.
+const PLUMB_MEAN: bool = false;
 fn plumb_h(s: f32) -> f32 {
     if (PLUMB_K <= 0.0) { return s; }
     let a = pow(s, PLUMB_G);
@@ -2988,7 +2991,7 @@ fn egain_k(k: u32, i: u32) {
         if (nj > 0u) {
             var df = f32(atomicLoad(&body[j])) / ESCALE / f32(nj) - m;
             if (PLUMB_ON) {
-                df *= min(ci, plumb_c(j));
+                if (PLUMB_MEAN) { df *= 0.5 * (ci + plumb_c(j)); } else { df *= min(ci, plumb_c(j)); }
                 // Food coming in from d flows the other way (-d).
                 fx -= df * f32(d.x); fy -= df * f32(d.y);
             }

@@ -54,6 +54,7 @@ fn lab_plumb(src: &str) -> String {
         .replace("const PLUMB_VKEEP: f32 = 1.0;", &format!("const PLUMB_VKEEP: f32 = {vkeep:.8};"))
         .replace("const PLUMB_K: f32 = 0.0;", &format!("const PLUMB_K: f32 = {:.6};", f("LAB_PIPE_K", 0.0)))
         .replace("const PLUMB_G: f32 = 2.0;", &format!("const PLUMB_G: f32 = {:.6};", f("LAB_PIPE_G", 2.0)))
+        .replace("const PLUMB_MEAN: bool = false;", if std::env::var("LAB_PIPE_MEAN").is_ok() { "const PLUMB_MEAN: bool = true;" } else { "const PLUMB_MEAN: bool = false;" })
 }
 
 /// The CPU's `keyed` stream key for a use (`mould::keyed`'s first line).
