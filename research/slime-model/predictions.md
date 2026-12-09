@@ -622,3 +622,18 @@ its usual 150 s. So: no wave within 90 s of the cull on either seed, and the
 first wave after the cull 150 to 300 s after it (against the control's next
 wave at its usual gap). If a wave does come within 90 s, direction E holds
 and phase 4 can retire the cornered lunge on the Drifter.
+
+## 2026-12-09 16:32Z: does the run bot still win planets 1 and 2? (roadmap phase 0, item 4, gate G0)
+
+Since the budding allowance (#1242) and the Drifter's front (#1251), nobody
+has played the run bot on main. Arms batch (`scripts/arms-queue.txt`): the
+run bot's plan on steps 1 and 2, run seeds 1 to 3, the planet's own clock;
+`now` is main, `before` adds `set=bud_allowance=0 set=front=0` (kills stick
+and the raid timer, the rules of 12-07). 12 games, about an hour of runners.
+
+Prediction, before the run: step 1 won on all three seeds in both arms, the
+front costing `now` more soldiers (at least 1.2x `before`'s lost, summed);
+step 2 won on as many seeds in `now` as in `before`, or one fewer (the
+allowance grows the Sprawler 2.15x alone against 1.64x, but the bot fights
+it from the start). Gate G0 fails if `now` loses a step-1 game that `before`
+wins, or two step-2 games.
