@@ -194,6 +194,9 @@ struct Read {
     /// The biting front's counts (`wstat[20..24]`, 12-09): walkers
     /// lunging, the sums of their x and y cells, walkers marching.
     front: [u32; 4],
+    /// LAB ONLY (phase 3): cells over the muster's line and over a third
+    /// of it, summed over the steps (`wstat[10..12]`, free off the Trunk).
+    labmu: [u32; 2],
     /// The engine's kill counter at the frame's end (`Engine::struck`,
     /// `wstat[3]`), which the plants' `firekill` pass adds to.
     struck: u32,
@@ -762,7 +765,7 @@ impl GpuWorld {
         let covered = (0..self.e.npiles as usize).map(|p| piles[p * PILE_WORDS + 8] as usize).collect();
         let dread = if self.s.dread > 0.0 { (0..self.e.npiles as usize).map(|p| f32::from_bits(piles[p * PILE_WORDS + 12])).collect() } else { Vec::new() };
         let shield = std::array::from_fn(|i| words[at(RO_SHIELD) + i]);
-        Read { out, sums, ate, covered, dread, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, front: [st[20], st[21], st[22], st[23]], shield }
+        Read { out, sums, ate, covered, dread, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, front: [st[20], st[21], st[22], st[23]], labmu: [st[10], st[11]], shield }
     }
 
     /// Keeps a readout's world counts: the crystals, the living walkers,
@@ -822,6 +825,9 @@ impl GpuWorld {
         self.ready = r.ready;
         // The front's centre from its sums of whole dish cells.
         let [n, sx, sy, holding] = r.front;
+        if std::env::var_os("LAB_FRONT").is_some() && self.ticks() % 15 == 0 {
+            eprintln!("LABMU ticks={} overq={} over3={}", self.ticks(), r.labmu[0], r.labmu[1]);
+        }
         let at = crate::mould::larder_world::front_centre(n, sx, sy);
         self.front = crate::mould::larder_world::FrontNow { lunging: n, at, holding };
         self.reached = std::mem::take(&mut r.reached);

@@ -95,7 +95,7 @@ pub const SPRING_FED: f32 = 0.3;
 /// Bytes in `Params` (368 words; 348 until the biting front's five rows,
 /// 12-09; 344 until the budding allowance's row, 12-08; 340 until the
 /// downhill row, 12-04).
-pub const PARAMS_BYTES: usize = 1472;
+pub const PARAMS_BYTES: usize = 1488;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -863,6 +863,8 @@ pub struct Settings {
     pub muster_smell_r: f32,
     pub muster_fire: f32,
     pub muster_fed: f32,
+    /// LAB ONLY (phase 3): the mass field's spread (0 = `muster_spread`).
+    pub mass_spread: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1318,6 +1320,7 @@ impl Settings {
             muster_smell_r: 0.0,
             muster_fire: 0.0,
             muster_fed: 0.0,
+            mass_spread: 0.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1734,6 +1737,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "muster_smell_r" => s.muster_smell_r = f()?.max(0.0),
         "muster_fire" => s.muster_fire = f()?.max(0.0),
         "muster_fed" => s.muster_fed = f()?.max(0.0),
+        "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
@@ -3341,6 +3345,7 @@ impl Engine {
         let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
         b.extend(f32_bytes(&[on(s.mass_go), mass_keep, s.hold_margin, s.lunge_haste]));
         b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
+        b.extend(f32_bytes(&[s.mass_spread, 0.0, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

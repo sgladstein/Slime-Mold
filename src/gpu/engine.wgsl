@@ -368,6 +368,10 @@ struct Params {
     // `bud_pad0`): the muster x max(0, 1 - alarm / muster_fire), the
     // Sprawler's fire laying 50 alarm where it burns.
     muster_dread: f32, muster_dread_half: f32, muster_smell: f32,
+    // LAB ONLY (phase 3): the mass's own spread (`mass_spread`; 0 = the
+    // muster's), so a muster kept on its thread need not keep the mass on
+    // one cell, where a lone holder would lunge on arrival.
+    mass_spread: f32, lab3_a: f32, lab3_b: f32, lab3_c: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -3810,6 +3814,10 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
             nm += P.muster_lay * P.muster_smell * smell_near(x, y);
         }
         if (P.muster_fire > 0.0) { nm *= max(0.0, 1.0 - alarm_at(i) / P.muster_fire); }
+        if (P.muster_smell > 0.0) {
+            if (nm > P.muster_q) { atomicAdd(&wstat[10], 1u); }
+            if (nm > P.muster_q / 3.0) { atomicAdd(&wstat[11], 1u); }
+        }
         // Fired here this step: the muster is spent, and the call goes out.
         var call = 0.0;
         if ((mk & MU_FIRE) != 0u) {
@@ -3842,7 +3850,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                 }
             }
             let holds = f32((mk >> 12u) & 0xFFFu);
-            germ_out[8u * c + i] = mix(mo, mm / max(mn, 1.0), P.muster_spread) * P.mass_keep + holds * (1.0 - P.mass_keep);
+            germ_out[8u * c + i] = mix(mo, mm / max(mn, 1.0), select(P.muster_spread, P.mass_spread, P.mass_spread > 0.0)) * P.mass_keep + holds * (1.0 - P.mass_keep);
             if ((mk & MU_GO) != 0u) { go = 1.0; } else if (mo < 0.3 * P.mass_go) { go = 0.0; }
             germ_out[9u * c + i] = go;
         }

@@ -1233,3 +1233,34 @@ Fails the land line: strikes come at once (a thread cell near a landing
 squad fills its muster in about 3 s at smell 20, tau 40) and big (most
 cells fill together, so one strike of hundreds to thousands); 400 lunging
 walkers kill a planet 2 squad.
+
+## 2026-12-09 23:48Z: roadmap phase 3, the Sprawler's front, batch 2 (lab)
+
+Planet 2 x the same 8 seeds x 300 s; now and batch 1's arms are not played
+again. New lab key `mass_spread` (the mass's own spread; 0 = the
+muster's). slow: the muster kept on its cell (`muster_spread` 0, so a
+thread cell ripens by how long it smells the squad, not by how many cells
+round it are full), tau 150 s, fired from 0.1 of the birth line, strikes at
+mass 0.5 with the mass spreading 0.1; slowfire: slow with `muster_fire` 50;
+slow100: tau 100; firesmall: batch 1's fire arm with strikes at mass 0.4
+and `lunge_bite` 2. Local pilots (cloud GPU, 180 s): slow-like forms on
+seed 3 gave one 191-walker strike at 1:12 (batch 1's strike wiped that
+squad at 0:46); on seed 1796057728 holders gathered (97-160) with no
+strike by 3:00.
+
+Prediction, before the batch:
+
+1. Wipes: slow at most 2 of 8 (strike's 5); slowfire at most slow's.
+2. First strike (most >= 50) in slow: at 0:45 or later on at least 6 of
+   the maps that have one.
+3. Soldiers bitten, summed: slow between 5 and 40 (now 0, strike 80).
+4. slow100 strikes earlier than slow on at least 5 of the maps both have
+   one, and bites more in sum.
+5. firesmall: wipes at most 1, bitten summed below fire's 60.
+6. Strikes from 2+ places (60 cells apart) in at least half of slow's
+   games with 2+ strikes.
+7. Slime at 5:00: slow at least 0.85x now on at least half of the maps
+   both have open.
+
+Land line for a port: one arm with at most 1 wipe, first strike 0:45 or
+later on at least 6 of its maps with one, bites on at least 3 maps, and 6.
