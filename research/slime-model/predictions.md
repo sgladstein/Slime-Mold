@@ -1146,3 +1146,32 @@ Prediction, before the batch:
 Pass line to land it: touches at least 8 s on all four planets, planet 1
 fell at least 0.7x now's, planet 1 and 4 slime at 5:00 within 10%, games
 lost at least now's minus 1.
+
+Scored 2026-12-09 22:07Z (run 48410843438, 40 games; the `now` games repeat batch 1's
+to the walker, so GitHub's runners replay a game exactly):
+
+| planet | median now / slowfa | fresh reached now / slowfa | slime at 5:00, seeds open in both | fell now / slowfa | lost now / slowfa | won now / slowfa |
+|---|---|---|---|---|---|---|
+| 1 | 9 / 14.5 s | 27 / 22 | 50,319 / 28,638 (0.57; seed 1796057728 down to 1 walker) | 36 / 16 (all 16 in seed 2, lost at 4:19) | 0 / 1 | 0 / 0 |
+| 2 | 12 / 13 s | 17 / 9 | 1,255 / 10,575 (2 seeds) | 0 / 1 | 0 / 0 | 3 / 3 |
+| 3 | 9 / 14 s | 33 / 30 | 21,609 / 15,269 (1 seed) | 39 / 25 | 3 / 1 | 1 / 2 |
+| 4 | 8 / 9 s | 35 / 28 | 83,756 / 81,526 (0.97) | 43 / 38 | 0 / 0 | 0 / 0 |
+
+Planet 1 waves: the first in the same second on all 5 seeds, as big; the
+comeback sooner on seed 2 (191 s against 255 s), which wiped the squad.
+
+1. Within 2 s of slow's median, at least 8 s on all four: WRONG on planet 2
+   (13 against 16 s); at least 8 s on all four right.
+2. Planet 1 fell at least 0.5x now's: WRONG (0.44x, and all in one game;
+   none on the other four seeds against 28).
+3. Planet 3 lost at least 2: WRONG (1).
+4. Planet 1 slime at 5:00 0.8x to 1.0x now's: WRONG (0.57x).
+
+Land line: touches at least 8 s on all four, yes; planet 1 fell at least
+0.7x, no (0.44x); planets 1 and 4 slime at 5:00 within 10%, no on planet 1
+(0.57x), yes on planet 4 (0.97x); lost at least now's minus 1, yes (2
+against 3). FAILS. Letting the attack run at full speed gives back
+planets 3 and 4's bites, not planet 1's: a slime that reaches its crystals
+later eats less and is smaller by 5:00 (planet 1 0.57x, one map down to a
+walker), so its waves come from less. Today's slime already meets the 8 s
+line on GitHub (9, 12, 9, 8 s), so phase 2's build does not land.
