@@ -40,18 +40,29 @@ jobs:
         run: |
           mkdir -p readouts
           new=()
+          failed=0
           for f in logs/*.txt; do
             [ -e "$f" ] || continue
             n=$(basename "$f" .txt)
             [ -f "readouts/$n.md" ] && continue
-            python3 ../main/research/fun/fight_readout.py --out readouts "$f" > /dev/null || true
-            # A log with no readout (not a planet round, or one the script
-            # could not read) gets a stub, so it is not tried every hour.
+            # A script failure writes nothing, so the log is tried again
+            # after a fix (Engine's review of #1257: a stub on failure would
+            # hide a bug under every log from then on); it is named in the
+            # summary and fails the run.
+            if ! python3 ../main/research/fun/fight_readout.py --out readouts "$f" > /dev/null 2> err.txt; then
+              { echo "**$n: readout failed**"; echo '```'; tail -5 err.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+              failed=1
+              continue
+            fi
+            # A log the script read but that is no planet round (endless,
+            # the gun range, under 30 s) gets a stub, so it is not read
+            # again every hour.
             [ -f "readouts/$n.md" ] || echo "$n: no readout (not a planet round of 30 s or more)" > "readouts/$n.md"
             new+=("$n")
           done
+          rm -f err.txt
           echo "${#new[@]} new readout(s)"
-          [ ${#new[@]} -gt 0 ] || exit 0
+          [ ${#new[@]} -gt 0 ] || exit $failed
           # The newest five in the run's summary.
           for n in $(printf '%s\n' "${new[@]}" | sort | tail -5); do
             cat "readouts/$n.md" >> "$GITHUB_STEP_SUMMARY"
@@ -64,7 +75,7 @@ jobs:
           # play.ps1 fetches the branch before it sends, so a readout
           # commit in between only becomes its parent.
           for i in 1 2 3; do
-            git push -q origin HEAD:play-logs && exit 0
+            git push -q origin HEAD:play-logs && exit $failed
             git pull -q --rebase origin play-logs
           done
           exit 1
