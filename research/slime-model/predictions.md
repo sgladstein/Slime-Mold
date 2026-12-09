@@ -445,3 +445,28 @@ and 1.0 at 3:00, rising with the squad.
 Pass rule as before: first wave on planet 1 between 2:00 and 5:00
 (median), the mean gap in the second half under the first half's on 3 of
 4 planet 1 seeds, and no more wipes than ctl.
+
+### Scored 01:40Z: round 2 batch (run 48200551436)
+
+| Arm | First wave, P1 (seeds 40-43) | Median | Waves by 10:00 | Gaps shorten | Peak marching | P2 waves | Wiped (of 6) |
+|---|---|---|---|---|---|---|---|
+| ctl | raids 3:21 / 1:03 / 3:25 / 4:44 | 3:23 (pred 3:20: hit) | 5 / 6 / 6 / 5 | - | - | raids | 1 (pred 1: hit) |
+| sq75 | 2:39 / 1:38 / 5:34 / 1:11 | 2:08 (pred 1:50: near) | 2 / 10 / 1 / 7, med 4.5 (pred 6) | 2 of 4 (pred 3) | 2,463-3,656 (pred 2,000) | 1 on seed 40 (pred 0) | 1 (hit) |
+| sq90 | 2:46 / 4:18 / 5:38 / 1:22 | 3:32 (pred 2:50: miss) | 2 / 9 / 3 / 6, med 4.5 (pred 4: hit) | 1 of 4 (pred 3: miss) | 2,589-4,013 (pred 2,000: miss) | 0 (hit) | 1 (hit) |
+| sq75d240 | 1:27 / 1:07 / 0:46 / 0:48 | 0:58 (pred 1:20: near) | 13 / 5 / 13 / 12 (pred 9) | 2 of 4 (pred 2: hit) | 2,460-4,600 (pred 2,500) | 1 each (pred 0: miss) | 2 (pred 1: miss) |
+
+**Round 2 fails**: no arm passes "gaps shorten" (sq90's first wave is in
+the window, its gaps lengthen on 2 seeds); d240 comes too early and wipes
+the squad on planet 2 seed 40 at 2:15 (ctl won that map). Gaps are now
+irregular (12-250 s) instead of a tau clock, but they do not shorten,
+because each wave costs the slime more than the squad's growth adds: the
+slime at 10:00 on planet 1 is 1-9,200 in the wave arms against ctl's
+8,900-16,000, and the squad reaches its cap (40-55) by 4:00-5:00, so its
+smell stops rising.
+
+Still **no soldier bitten to death by a wave on planet 1** (0 in all 12
+wave games; ctl lost 7 on seed 43 to today's slime). Film f1 (sq90, seed
+43, 1:20-1:40): the wave leaves the big body as thin pink tendrils, not a
+mass, and of 3,360 walkers lost in 18 s only ~1,800 were shot: the rest
+starved crossing open ground (births 700 in the window). A wave from 80-160
+cells away dies before it arrives, whatever starts it.
