@@ -94,7 +94,7 @@ pub const SPRING_FED: f32 = 0.3;
 
 /// Bytes in `Params` (348 words; 344 until the budding allowance's row,
 /// 12-08; 340 until the downhill row, 12-04).
-pub const PARAMS_BYTES: usize = 1440;
+pub const PARAMS_BYTES: usize = 1456;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -832,6 +832,15 @@ pub struct Settings {
     /// Smell (lab, round 2): the soldiers' reach in cells over which a
     /// marked cell lays ln(1 + S) of its muster (0: a flat lay).
     pub muster_d: f32,
+    /// The massed front (lab, round 3; engine.wgsl's Params): `mass_go`
+    /// holders a cell over which the front lunges (0: no holding), the
+    /// mass's time constant, the hold ring's cells past a unit's sight, the
+    /// lunge's pace and seconds.
+    pub mass_go: f32,
+    pub mass_secs: f32,
+    pub hold_margin: f32,
+    pub lunge_haste: f32,
+    pub lunge_secs: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1273,6 +1282,11 @@ impl Settings {
             muster_q2: 0.0,
             call_keep: 0.97,
             muster_d: 0.0,
+            mass_go: 0.0,
+            mass_secs: 2.0,
+            hold_margin: 10.0,
+            lunge_haste: 4.0,
+            lunge_secs: 4.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1676,6 +1690,11 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "muster_secs" => s.muster_secs = f()?.max(0.0),
         "muster_q2" => s.muster_q2 = f()?.max(0.0),
         "muster_d" => s.muster_d = f()?.max(0.0),
+        "mass_go" => s.mass_go = f()?.max(0.0),
+        "mass_secs" => s.mass_secs = f()?.max(0.01),
+        "hold_margin" => s.hold_margin = f()?,
+        "lunge_haste" => s.lunge_haste = f()?.max(0.0),
+        "lunge_secs" => s.lunge_secs = f()?.max(0.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
@@ -2553,7 +2572,7 @@ impl Engine {
         // The third block (11-14) is the gas cloud, the fourth (11-28, the
         // scent thread's experiment) the prey trail (`Settings::prey_life`),
         // the fifth the prey news, the sixth (12-08) the budding allowance.
-        let germ = [zeros("germ0", 8 * cells as usize * 4), zeros("germ1", 8 * cells as usize * 4)];
+        let germ = [zeros("germ0", 10 * cells as usize * 4), zeros("germ1", 10 * cells as usize * 4)];
         let edep = zeros("edep", 2 * blocks * cells as usize * 4);
         let bdep = zeros("bdep", 4 * blocks * cells as usize * 4);
         let species = [zeros("species0", nsp as usize * cells as usize * 4), zeros("species1", nsp as usize * cells as usize * 4)];
@@ -3269,7 +3288,9 @@ impl Engine {
             (0.0, 0.0)
         };
         b.extend(f32_bytes(&[mlay, mkeep, s.muster_spread, s.muster_q, s.muster_haste, s.muster_low, s.muster_burn / engine_tps, s.muster_secs * engine_tps]));
-        b.extend(f32_bytes(&[s.muster_q2, s.call_keep, s.muster_d, 0.0]));
+        b.extend(f32_bytes(&[s.muster_q2, s.call_keep, s.muster_d, s.lunge_secs * engine_tps]));
+        let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
+        b.extend(f32_bytes(&[s.mass_go, mass_keep, s.hold_margin, s.lunge_haste]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food
@@ -4400,6 +4421,12 @@ impl Engine {
     pub fn muster_of(&self) -> Vec<f32> {
         let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
         g[6 * self.cells as usize..7 * self.cells as usize].to_vec()
+    }
+
+    /// The mass field (lab, round 3): holders a cell, smoothed.
+    pub fn mass_of(&self) -> Vec<f32> {
+        let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
+        g[8 * self.cells as usize..9 * self.cells as usize].to_vec()
     }
 
     pub fn alarm_of(&self) -> Vec<f32> {

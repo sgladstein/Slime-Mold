@@ -339,7 +339,16 @@ struct Params {
     // ln(1 + S) of `muster_lay`, S summing 1 - d / `muster_d` over the
     // soldiers within `muster_d` cells, so muster builds where the slime
     // smells the squad, faster as the squad grows.
-    muster_q2: f32, call_keep: f32, muster_d: f32, call_pad1: f32,
+    muster_q2: f32, call_keep: f32, muster_d: f32, lunge_steps: f32,
+    // The massed front (lab, round 3): with `mass_go` over 0 a fired walker
+    // marches only to its hold ring, `hold_margin` cells past the nearest
+    // unit's sight, and waits there; holders fill the mass field (the germ
+    // fields' ninth block: holders a cell, spread and kept `mass_keep` a
+    // step). Where it passes `mass_go` the holders lunge for the nearest
+    // unit at `lunge_haste` for `lunge_steps`, burning `muster_burn` a
+    // step, and the go call (the tenth block) runs through the mass so the
+    // whole front goes at once.
+    mass_go: f32, mass_keep: f32, hold_margin: f32, lunge_haste: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -742,6 +751,15 @@ const MIND_STILL: u32 = 5u;
 // Marching (lab, muster): fired where the muster passed `muster_q`; runs
 // for the nearest unit until its fuel or its time runs out.
 const MIND_MARCH: u32 = 6u;
+// Lunging (lab, round 3): a massed holder's charge.
+const MIND_LUNGE: u32 = 7u;
+// The muster's cell word (`gdep`'s fifth block, lab): fed walkers in the low
+// 12 bits, holders in the next 12, the muster's fire and the mass's go as
+// flags (or'ed, so several walkers on a cell do not carry into them).
+const MU_FED: u32 = 0xFFFu;
+const MU_HOLD: u32 = 0x1000u;
+const MU_FIRE: u32 = 0x40000000u;
+const MU_GO: u32 = 0x80000000u;
 const MIND_T: u32 = 0x1FFFFFFFu;
 fn mind_at() -> u32 { return gas_base() + GAS_SLOTS + P.n; }
 // `sense` reads walker k's Mind word once (`held_mk`, as `held_k`): it and
@@ -1574,14 +1592,27 @@ fn panic_to(k: u32, here: u32) -> vec3<f32> {
         var best = -1;
         var bx = 0;
         var by = 0;
+        var bu = 0u;
         for (var u = 0u; u < P.nunits; u++) {
             let dx = i32(SQ.units[u].x) - cx;
             let dy = i32(SQ.units[u].y) - cy;
             let d2 = dx * dx + dy * dy;
-            if (best < 0 || d2 < best) { best = d2; bx = i32(SQ.units[u].x); by = i32(SQ.units[u].y); }
+            if (best < 0 || d2 < best) { best = d2; bx = i32(SQ.units[u].x); by = i32(SQ.units[u].y); bu = u; }
         }
         if (best >= 0) {
             goal_unit = true;
+            if (lunging(k)) { return vec3<f32>(f32(bx) + 0.5, f32(by) + 0.5, P.lunge_haste); }
+            if (P.mass_go > 0.0) {
+                // Holding (round 3): for the point on its own bearing
+                // `hold_margin` cells past the unit's sight.
+                let ring = sqrt(f32(SQ.units[bu].sight2 & (PREY - 1u))) + P.hold_margin;
+                let d = sqrt(f32(best));
+                if (d > 0.5) {
+                    let tx = f32(bx) + f32(cx - bx) * ring / d;
+                    let ty = f32(by) + f32(cy - by) * ring / d;
+                    return vec3<f32>(tx + 0.5, ty + 0.5, P.muster_haste);
+                }
+            }
             return vec3<f32>(f32(bx) + 0.5, f32(by) + 0.5, P.muster_haste);
         }
     }
@@ -3652,7 +3683,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         // A shot or the wipe leaves the allowance as it is (it spends and
         // fades again once the cell is back).
         if (buds) { germ_out[5u * c + i] = germ_in[5u * c + i] - f32(atomicLoad(&gdep[3u * c + i])); }
-        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i]; germ_out[7u * c + i] = 0.0; }
+        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i]; germ_out[7u * c + i] = 0.0; germ_out[8u * c + i] = 0.0; germ_out[9u * c + i] = 0.0; }
         for (var s = 0u; s < nsp(); s++) { sp_out[s * c + i] = 0.0; }
         if ((P.scorched & 1u) != 0u) {
             let left = crater_at(i);
@@ -3732,14 +3763,14 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         let own = trail_m[(y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u];
         var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
         let mk = atomicLoad(&gdep[4u * c + i]);
-        if (mk > 0u) {
+        if ((mk & MU_FED) > 0u) {
             var lay = P.muster_lay;
             if (P.muster_d > 0.0) { lay *= log(1.0 + muster_smell(x, y)); }
             nm += lay;
         }
         // Fired here this step: the muster is spent, and the call goes out.
         var call = 0.0;
-        if (mk >= 0x10000u) {
+        if ((mk & MU_FIRE) != 0u) {
             nm = 0.0;
             call = 1.0;
         } else if (P.muster_q2 > 0.0 && own > P.muster_q2 && x > 0u && y > 0u && x + 1u < P.w && y + 1u < P.h) {
@@ -3750,6 +3781,29 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         }
         germ_out[6u * c + i] = nm;
         germ_out[7u * c + i] = call;
+        // The mass (round 3): part of the way to its 3 x 3 mean, kept, plus
+        // the cell's holders; the go call where a holder went, else the
+        // loudest neighbour's x `call_keep` through cells holding a mass.
+        if (P.mass_go > 0.0) {
+            let mo = germ_in[8u * c + i];
+            var mm = 0.0;
+            var mn = 0.0;
+            var go = 0.0;
+            for (var dy = -1; dy <= 1; dy++) {
+                for (var dx = -1; dx <= 1; dx++) {
+                    let j = u32(i32(y) + dy) * P.w + u32(i32(x) + dx);
+                    if (agar[j] != 0u) {
+                        mm += germ_in[8u * c + j];
+                        mn += 1.0;
+                        if (dx != 0 || dy != 0) { go = max(go, germ_in[9u * c + j] * P.call_keep); }
+                    }
+                }
+            }
+            let holds = f32((mk >> 12u) & 0xFFFu);
+            germ_out[8u * c + i] = mix(mo, mm / max(mn, 1.0), P.muster_spread) * P.mass_keep + holds * (1.0 - P.mass_keep);
+            if ((mk & MU_GO) != 0u) { go = 1.0; } else if (mo < 0.3 * P.mass_go) { go = 0.0; }
+            germ_out[9u * c + i] = go;
+        }
     }
     if (al) {
         let na = asum / n * P.alarm_keep;
@@ -5667,18 +5721,34 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
         let c = cell(wk.x, wk.y);
         if (c != NONE) {
             let mi = mind_at() + k;
-            if (marching(k)) {
+            let cells = P.w * P.h;
+            if (lunging(k)) {
                 energy[k] = energy[k] - P.muster_burn;
                 if (energy[k] < P.muster_low) { atomicStore(&news[mi], 0u); }
+            } else if (marching(k)) {
+                if (P.mass_go > 0.0) {
+                    // Holding (round 3): it goes when the mass passes the
+                    // line or the go call reaches it.
+                    if (energy[k] < P.muster_low) {
+                        atomicStore(&news[mi], 0u);
+                    } else if (germ_in[8u * cells + c] > P.mass_go || germ_in[9u * cells + c] > 0.3) {
+                        atomicStore(&news[mi], (MIND_LUNGE << 29u) | ((S.t + u32(P.lunge_steps)) & MIND_T));
+                        atomicOr(&gdep[4u * cells + c], MU_GO);
+                    } else {
+                        atomicAdd(&gdep[4u * cells + c], MU_HOLD);
+                    }
+                } else {
+                    energy[k] = energy[k] - P.muster_burn;
+                    if (energy[k] < P.muster_low) { atomicStore(&news[mi], 0u); }
+                }
             } else if (energy[k] >= P.birth_at) {
-                var mark = 1u;
-                let mv = germ_in[6u * P.w * P.h + c];
-                let called = P.muster_q2 > 0.0 && mv > P.muster_q2 && germ_in[7u * P.w * P.h + c] > 0.3;
+                let mv = germ_in[6u * cells + c];
+                let called = P.muster_q2 > 0.0 && mv > P.muster_q2 && germ_in[7u * cells + c] > 0.3;
                 if (P.muster_haste > 0.0 && (mv > P.muster_q || called) && mind_of(k, S.t) == 0u) {
                     atomicStore(&news[mi], (MIND_MARCH << 29u) | ((S.t + u32(P.muster_steps)) & MIND_T));
-                    mark = 0x10001u;
+                    atomicOr(&gdep[4u * cells + c], MU_FIRE);
                 }
-                atomicAdd(&gdep[4u * P.w * P.h + c], mark);
+                atomicAdd(&gdep[4u * cells + c], 1u);
             }
         }
     }
@@ -5699,10 +5769,18 @@ fn muster_smell(x: u32, y: u32) -> f32 {
 }
 
 // Muster (lab): marching (its Mind word, read fresh: `capcount` writes it).
+// A lunging one counts as marching too (it does not bud, and it passes
+// through the body).
 fn marching(k: u32) -> bool {
     if (P.muster_haste <= 0.0) { return false; }
     let w = atomicLoad(&news[mind_at() + k]);
-    return (w >> 29u) == MIND_MARCH && (S.t & MIND_T) < (w & MIND_T);
+    let m = w >> 29u;
+    return (m == MIND_MARCH || m == MIND_LUNGE) && (S.t & MIND_T) < (w & MIND_T);
+}
+fn lunging(k: u32) -> bool {
+    if (P.muster_haste <= 0.0 || P.mass_go <= 0.0) { return false; }
+    let w = atomicLoad(&news[mind_at() + k]);
+    return (w >> 29u) == MIND_LUNGE && (S.t & MIND_T) < (w & MIND_T);
 }
 
 @compute @workgroup_size(256)

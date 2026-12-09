@@ -470,3 +470,17 @@ wave games; ctl lost 7 on seed 43 to today's slime). Film f1 (sq90, seed
 mass, and of 3,360 walkers lost in 18 s only ~1,800 were shot: the rest
 starved crossing open ground (births 700 in the window). A wave from 80-160
 cells away dies before it arrives, whatever starts it.
+
+## 2026-12-09 02:15Z: round 3 pilots, mass at the edge then lunge
+
+Fired walkers (flat muster, tau 60, Q 0.9, call 0.6: batch 1's w60, whose
+first wave on this map came at 2:59) walk to a hold ring 10 cells past the
+nearest unit's sight and wait; holders fill a mass field (holders a cell,
+2 s); where it passes `mass_go` they lunge at haste 4 for 4 s and the go
+call takes the whole front. Planet 1 seed 1796057740, greedy, 300 s, raids
+off. w60 on this map: soldiers bitten dead 0, slime 9,425 at 5:00.
+
+| Pilot | mass_go | First lunge | Lunges by 5:00 | Peak lunging | Soldiers bitten dead by 5:00 | Slime at 5:00 |
+|---|---|---|---|---|---|---|
+| m1 | 1.0 | 3:05 | 2 | 2,500 | 3 | 11,000 |
+| m2 | 2.0 | 3:10 | 1 | 3,000 | 4 | 11,000 |

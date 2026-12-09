@@ -4310,7 +4310,7 @@ pub(crate) fn muster_line(g: &slime_mould::mould::larder_world::Game<slime_mould
         let en = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.energy));
         let minds = if g.world.s.muster_haste > 0.0 { e.mind_words() } else { Vec::new() };
         let now = e.done as u32;
-        let (mut n, mut o) = (0u32, [0u32; 4]);
+        let (mut n, mut o, mut lunge) = (0u32, [0u32; 4], 0u32);
         for q in 0..e.n as usize {
             if en[q] < 0.0 {
                 continue;
@@ -4328,6 +4328,9 @@ pub(crate) fn muster_line(g: &slime_mould::mould::larder_world::Game<slime_mould
             }
             if g.world.s.muster_haste > 0.0 && minds.get(q).is_some_and(|&m| m >> 29 == 6 && (now & 0x1FFF_FFFF) < (m & 0x1FFF_FFFF)) {
                 o[3] += 1;
+            }
+            if g.world.s.muster_haste > 0.0 && minds.get(q).is_some_and(|&m| m >> 29 == 7 && (now & 0x1FFF_FFFF) < (m & 0x1FFF_FFFF)) {
+                lunge += 1;
             }
         }
         // Where the muster is, by distance to the nearest soldier (lab,
@@ -4355,6 +4358,7 @@ pub(crate) fn muster_line(g: &slime_mould::mould::larder_world::Game<slime_mould
         let most = mu.iter().cloned().fold(0.0f32, f32::max);
         let cells7 = mu.iter().filter(|&&v| v > 0.7).count();
         let l = g.world.slime_life().unwrap_or_default();
-        println!("muster t={} n={n} o5={} o6={} o7={} cells7={cells7} march={} most={most:.2} ready={} born={} killed={} soldiers={} bit={} bithp={:.0}", g.world.ticks() / tps, o[0], o[1], o[2], o[3], l.ready, l.born, g.killed, g.alive(), g.fell_bitten, g.bitten_hp);
+        let mass = if g.world.s.mass_go > 0.0 { e.mass_of().iter().cloned().fold(0.0f32, f32::max) } else { 0.0 };
+        println!("muster t={} n={n} o5={} o6={} o7={} cells7={cells7} march={} most={most:.2} ready={} born={} killed={} soldiers={} bit={} bithp={:.0} lunge={lunge} mass={mass:.2}", g.world.ticks() / tps, o[0], o[1], o[2], o[3], l.ready, l.born, g.killed, g.alive(), g.fell_bitten, g.bitten_hp);
     }
 }
