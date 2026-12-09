@@ -1,0 +1,698 @@
+ARMS arm=now wall=112 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1 planet_seed=2674516900897391897 tier=sprawler pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=4 origin=- killed=19579 turret_killed=1225 mortar_killed=0 mould=272 start_mould=9207 peak_mould=9299 alive=20 peak_alive=20 min_alive=4 bought=17 bank=18 income=9837 pumped=5927 harvested=9837 lost_buildings=3 pumps=2 turrets=4 walls=4 lures=0 bodies=0/0/0/0 t_home=47 t_out=193 t_build=60 t_back=1 t_rush=0 t_regroup=0 t_burnt=1 t_cool=0 tools=0/0/0/0 drops=3/2/0/0/310/0 at150=7458/6842/16 at300=19579/272/20 at600=- wall=108 marks=0:0/9207/4/300,30:1546/8250/8/369,60:2121/7611/12/141,90:3580/7609/16/238,120:5772/6497/16/14,150:7458/6842/16/29,180:9681/6561/16/109,210:12494/5608/17/160,240:16341/3128/18/242,270:17880/1908/18/34,300:19579/272/20/16 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=39 peak_heap=60 think=145/45/20/80/0/15:10 fight=4/218/48/31/0 guards=1/1/175 t_bot=0.2 t_step=107.7 gpu_wait=101.7 read_wait=0.1 reads=358 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=now depth=2 seed=1 touch t=1.0 crystal=0 cells=429
+PLOG arm=now depth=2 seed=1 touch t=5.0 crystal=7 cells=53
+PLOG arm=now depth=2 seed=1 touch t=6.0 crystal=10 cells=58
+PLOG arm=now depth=2 seed=1 touch t=14.0 crystal=4 cells=25
+PLOG arm=now depth=2 seed=1 touch t=16.0 crystal=6 cells=29
+PLOG arm=now depth=2 seed=1 touch t=19.0 crystal=12 cells=23
+PLOG arm=now depth=2 seed=1 touch t=92.0 crystal=11 cells=20
+PLOG arm=now depth=2 seed=1 touch t=122.0 crystal=8 cells=37
+PLOG arm=now depth=2 seed=1 touch t=134.0 crystal=9 cells=35
+PLOG arm=now depth=2 seed=1 touch t=154.0 crystal=3 cells=38
+PLOG arm=now depth=2 seed=1 raid t=169.0 to=65,262 held=1235 share=0.60 size=0.11
+PLOG arm=now depth=2 seed=1 beaten t=179.0 n=1
+PLOG arm=now depth=2 seed=1 touch t=244.0 crystal=1 cells=29
+PLOG arm=now depth=2 seed=1 raid t=255.0 to=212,230 held=1072 share=0.60 size=0.28
+PLOG arm=now depth=2 seed=1 beaten t=275.0 n=2
+PLOG arm=now depth=2 seed=1 end t=300 time
+ARMS arm=now wall=103 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=3 seed=2 planet_seed=761392377684061648 tier=trunk pip=fair how=lost ended=squad won=0 stars=0 secs=165.5 stall=9 origin=- killed=29486 turret_killed=0 mortar_killed=0 mould=7406 start_mould=28248 peak_mould=28310 alive=0 peak_alive=9 min_alive=1 bought=5 bank=278 income=806 pumped=247 harvested=806 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=19 t_out=66 t_build=11 t_back=70 t_rush=0 t_regroup=0 t_burnt=57 t_cool=0 tools=0/0/0/0 drops=1/1/0/0/103/0 at150=28257/7877/4 at300=- at600=- wall=100 marks=0:0/28248/4/300,30:6820/22510/7/0,60:12848/19722/9/301,90:19020/15264/9/290,120:22778/11610/7/280,150:28257/7877/4/278 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:2/0/2,150:5/1/4 fell_end=9 bitten_end=1 burned_end=8 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=1/1 heap=41 peak_heap=81 think=25/0/0/135/10/0:2 fight=6/137/18/5/0 guards=0/0/0 t_bot=0.2 t_step=99.2 gpu_wait=92.0 read_wait=0.5 reads=2709 shop=Split/Rate/Range/torch.needle/range gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:rifle@1.00:Split+Rate+Range+torch.needle
+PLOG arm=now depth=3 seed=2 touch t=1.0 crystal=0 cells=801
+PLOG arm=now depth=3 seed=2 touch t=7.0 crystal=9 cells=22
+PLOG arm=now depth=3 seed=2 touch t=8.0 crystal=11 cells=23
+PLOG arm=now depth=3 seed=2 touch t=9.0 crystal=3 cells=23
+PLOG arm=now depth=3 seed=2 touch t=9.0 crystal=12 cells=25
+PLOG arm=now depth=3 seed=2 touch t=10.0 crystal=13 cells=31
+PLOG arm=now depth=3 seed=2 touch t=44.0 crystal=8 cells=27
+PLOG arm=now depth=3 seed=2 touch t=84.0 crystal=10 cells=45
+PLOG arm=now depth=3 seed=2 fell t=109.0 bitten=0 burned=1 starfall=0 at=404,157 squads=0 near=wanderer:128 by=fruit:256,strikers:502,surge
+PLOG arm=now depth=3 seed=2 fell t=116.0 bitten=0 burned=1 starfall=0 at=397,153 squads=0 near=wanderer:136 by=fruit:246,strikers:408
+PLOG arm=now depth=3 seed=2 fell t=126.0 bitten=0 burned=1 starfall=0 at=409,157 squads=0 near=wanderer:144 by=hunted:13,strikers:623
+PLOG arm=now depth=3 seed=2 fell t=128.0 bitten=0 burned=1 starfall=0 at=417,154 squads=0 near=wanderer:151 by=hunted:11,strikers:564
+PLOG arm=now depth=3 seed=2 fell t=139.0 bitten=1 burned=0 starfall=0 at=395,140 squads=0 near=wanderer:119 by=hunted:18,strikers:225,surge
+PLOG arm=now depth=3 seed=2 raid t=147.0 to=428,138 held=1368 share=0.60 size=0.09
+PLOG arm=now depth=3 seed=2 beaten t=149.0 n=1
+PLOG arm=now depth=3 seed=2 fell t=153.0 bitten=0 burned=1 starfall=0 at=449,102 squads=0 near=wanderer:137 by=strikers:392
+PLOG arm=now depth=3 seed=2 fell t=154.0 bitten=0 burned=1 starfall=0 at=434,103 squads=0 near=wanderer:122 by=strikers:374
+PLOG arm=now depth=3 seed=2 fell t=164.0 bitten=0 burned=1 starfall=0 at=498,74 squads=0 by=fruit:154,strikers:339
+PLOG arm=now depth=3 seed=2 end t=165 Your last soldier fell at 2:45 (best 63% of the goal)
+ARMS arm=now wall=206 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=4 seed=3 planet_seed=8170216850391404193 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=877/1011:1:0 killed=38949 turret_killed=0 mortar_killed=0 mould=6441 start_mould=32856 peak_mould=34140 alive=36 peak_alive=36 min_alive=4 bought=39 bank=434 income=15977 pumped=6532 harvested=15977 lost_buildings=2 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=22 t_out=195 t_build=21 t_back=63 t_rush=0 t_regroup=0 t_burnt=63 t_cool=0 tools=0/0/0/0 drops=3/3/0/0/96/0 at150=22350/15092/27 at300=38937/6441/36 at600=- wall=203 marks=0:0/32856/4/300,30:651/33990/8/99,60:5278/31558/12/102,90:11111/24572/17/128,120:13797/22414/22/157,150:22350/15092/27/321,180:24401/14797/25/115,210:26550/13220/27/21,240:29133/12469/29/155,270:31690/11235/34/324,300:38937/6441/36/430 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:7/0/7,210:7/0/7,240:7/0/7,270:7/0/7,300:7/0/7 fell_end=7 bitten_end=0 burned_end=7 starfall_end=0 blasted_end=0 late=1 stand=0:0:0:0:0 rest=- waves=3/3 heap=48 peak_heap=82 think=55/0/20/230/0/0:4 fight=1/261/22/17/0 guards=2/2/80 t_bot=0.4 t_step=202.2 gpu_wait=185.5 read_wait=0.8 reads=5375 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.99/fireproof gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.99:Split+Rate+Range+torch.needle
+PLOG arm=now depth=4 seed=3 touch t=1.0 crystal=0 cells=768
+PLOG arm=now depth=4 seed=3 touch t=1.0 crystal=3 cells=20
+PLOG arm=now depth=4 seed=3 touch t=1.0 crystal=8 cells=66
+PLOG arm=now depth=4 seed=3 touch t=3.0 crystal=12 cells=34
+PLOG arm=now depth=4 seed=3 touch t=4.0 crystal=6 cells=37
+PLOG arm=now depth=4 seed=3 touch t=5.0 crystal=7 cells=20
+PLOG arm=now depth=4 seed=3 touch t=6.0 crystal=1 cells=40
+PLOG arm=now depth=4 seed=3 touch t=14.0 crystal=2 cells=37
+PLOG arm=now depth=4 seed=3 touch t=16.0 crystal=9 cells=30
+PLOG arm=now depth=4 seed=3 touch t=25.0 crystal=11 cells=22
+PLOG arm=now depth=4 seed=3 touch t=30.0 crystal=5 cells=32
+PLOG arm=now depth=4 seed=3 touch t=36.0 crystal=10 cells=37
+PLOG arm=now depth=4 seed=3 raid t=108.0 to=42,62 held=7676 share=0.60 size=0.20
+PLOG arm=now depth=4 seed=3 beaten t=124.0 n=1
+PLOG arm=now depth=4 seed=3 fell t=163.0 bitten=0 burned=1 starfall=0 at=308,256 squads=0 by=strikers:330,surge
+PLOG arm=now depth=4 seed=3 raid t=170.0 to=42,62 held=6641 share=0.60 size=0.28
+PLOG arm=now depth=4 seed=3 fell t=170.0 bitten=0 burned=1 starfall=0 at=303,247 squads=0 by=raid:169,strikers:335
+PLOG arm=now depth=4 seed=3 fell t=171.0 bitten=0 burned=1 starfall=0 at=301,243 squads=0 by=raid:160,strikers:319
+PLOG arm=now depth=4 seed=3 fell t=174.0 bitten=0 burned=2 starfall=0 at=294,239;308,264 squads=0,0 by=raid:153,strikers:119
+PLOG arm=now depth=4 seed=3 fell t=178.0 bitten=0 burned=1 starfall=0 at=307,251 squads=0 by=raid:155,strikers:87
+PLOG arm=now depth=4 seed=3 fell t=179.0 bitten=0 burned=1 starfall=0 at=306,269 squads=0 by=raid:171,strikers:98
+PLOG arm=now depth=4 seed=3 touch t=201.0 crystal=4 cells=22
+PLOG arm=now depth=4 seed=3 raid t=220.0 to=50,296 held=5734 share=0.60 size=0.27
+PLOG arm=now depth=4 seed=3 raid t=286.0 to=50,296 held=3594 share=0.60 size=0.20
+PLOG arm=now depth=4 seed=3 beaten t=295.0 n=2
+PLOG arm=now depth=4 seed=3 end t=300 time
+ARMS arm=now wall=106 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=1 seed=1796057728 planet_seed=6074711751609093935 tier=drifter pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=7 origin=700/700:1:0 killed=14632 turret_killed=0 mortar_killed=0 mould=7885 start_mould=13120 peak_mould=14049 alive=33 peak_alive=33 min_alive=4 bought=34 bank=198 income=15300 pumped=5566 harvested=15300 lost_buildings=4 pumps=3 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=19 t_out=247 t_build=30 t_back=5 t_rush=0 t_regroup=0 t_burnt=5 t_cool=0 tools=0/0/0/0 drops=4/2/0/0/320/0 at150=7540/9864/23 at300=14630/7885/33 at600=- wall=102 marks=0:0/13120/4/300,30:977/12220/8/32,60:1253/12497/12/177,90:2319/12391/16/308,120:2464/13614/20/236,150:7540/9864/23/136,180:7942/9715/25/383,210:11485/7930/30/230,240:12116/7796/31/395,270:14345/7474/30/59,300:14630/7885/33/196 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:2/2/0,300:2/2/0 fell_end=2 bitten_end=2 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:2 rest=- waves=0/0 heap=30 peak_heap=57 think=110/0/60/135/0/0:10 fight=2/255/20/24/0 guards=3/2/61 t_bot=0.1 t_step=101.5 gpu_wait=95.4 read_wait=0.0 reads=330 shop= gun=none arms=0:rifle@1.00:
+PLOG arm=now depth=1 seed=1796057728 touch t=1.0 crystal=0 cells=723
+PLOG arm=now depth=1 seed=1796057728 touch t=7.0 crystal=2 cells=32
+PLOG arm=now depth=1 seed=1796057728 touch t=7.0 crystal=3 cells=28
+PLOG arm=now depth=1 seed=1796057728 touch t=7.0 crystal=5 cells=42
+PLOG arm=now depth=1 seed=1796057728 touch t=27.0 crystal=6 cells=33
+PLOG arm=now depth=1 seed=1796057728 touch t=35.0 crystal=1 cells=56
+PLOG arm=now depth=1 seed=1796057728 touch t=37.0 crystal=7 cells=29
+PLOG arm=now depth=1 seed=1796057728 touch t=82.0 crystal=8 cells=24
+PLOG arm=now depth=1 seed=1796057728 touch t=99.0 crystal=9 cells=20
+PLOG arm=now depth=1 seed=1796057728 touch t=186.0 crystal=4 cells=29
+PLOG arm=now depth=1 seed=1796057728 beaten t=194.0 n=1
+PLOG arm=now depth=1 seed=1796057728 front t=186.0 most=3046 at=126,158
+PLOG arm=now depth=1 seed=1796057728 fell t=259.0 bitten=2 burned=0 starfall=0 at=311,85;313,89 squads=0,0 by=front:143
+PLOG arm=now depth=1 seed=1796057728 beaten t=262.0 n=2
+PLOG arm=now depth=1 seed=1796057728 front t=253.0 most=2409 at=130,160
+PLOG arm=now depth=1 seed=1796057728 end t=300 time
+ARMS arm=now wall=56 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057729 planet_seed=14849614643544085195 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=166.0 stall=0 origin=- killed=11975 turret_killed=0 mortar_killed=0 mould=0 start_mould=9586 peak_mould=9586 alive=31 peak_alive=31 min_alive=4 bought=29 bank=42 income=10173 pumped=2771 harvested=10173 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=8 t_out=146 t_build=12 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=2/1/0/15/51/0 at150=11143/906/28 at300=- at600=- wall=53 marks=0:0/9586/4/300,30:1086/8703/8/271,60:2423/8349/13/107,90:6081/5221/18/348,120:9100/2492/23/142,150:11143/906/28/177 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=34 peak_heap=60 think=25/0/0/125/0/20:2 fight=2/146/9/9/0 guards=1/1/60 t_bot=0.1 t_step=53.0 gpu_wait=49.9 read_wait=0.0 reads=209 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=now depth=2 seed=1796057729 touch t=1.0 crystal=0 cells=462
+PLOG arm=now depth=2 seed=1796057729 touch t=12.0 crystal=6 cells=25
+PLOG arm=now depth=2 seed=1796057729 touch t=12.0 crystal=14 cells=24
+PLOG arm=now depth=2 seed=1796057729 touch t=13.0 crystal=4 cells=26
+PLOG arm=now depth=2 seed=1796057729 touch t=18.0 crystal=2 cells=29
+PLOG arm=now depth=2 seed=1796057729 touch t=31.0 crystal=3 cells=33
+PLOG arm=now depth=2 seed=1796057729 touch t=33.0 crystal=8 cells=38
+PLOG arm=now depth=2 seed=1796057729 raid t=50.0 to=299,48 held=1679 share=0.60 size=0.12
+PLOG arm=now depth=2 seed=1796057729 touch t=95.0 crystal=9 cells=42
+PLOG arm=now depth=2 seed=1796057729 raid t=120.0 to=299,48 held=1511 share=0.60 size=0.35
+PLOG arm=now depth=2 seed=1796057729 beaten t=136.0 n=1
+PLOG arm=now depth=2 seed=1796057729 end t=166 Goal met at 2:46: 3 stars
+ARMS arm=slow wall=153 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=1 seed=1 planet_seed=12224857450495487858 tier=drifter pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=24 origin=700/700:1:0 killed=12330 turret_killed=0 mortar_killed=0 mould=12113 start_mould=15583 peak_mould=16110 alive=34 peak_alive=34 min_alive=4 bought=31 bank=27 income=15930 pumped=7730 harvested=15930 lost_buildings=4 pumps=6 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=47 t_out=230 t_build=24 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=3/0/40/0/49/0 at150=4656/14096/15 at300=12329/12113/34 at600=- wall=149 marks=0:0/15583/4/300,30:187/15338/7/315,60:622/15402/10/290,90:856/16055/11/363,120:1580/16033/15/441,150:4656/14096/15/154,180:7311/14112/15/77,210:8371/13961/20/60,240:8545/14629/25/339,270:8858/14979/30/316,300:12329/12113/34/23 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=29 peak_heap=57 think=125/0/115/65/0/0:10 fight=0/231/48/22/0 guards=1/0/156 t_bot=0.2 t_step=148.4 gpu_wait=139.0 read_wait=0.0 reads=333 shop= gun=none arms=0:rifle@1.00:
+PLOG arm=slow depth=1 seed=1 touch t=1.0 crystal=0 cells=1037
+PLOG arm=slow depth=1 seed=1 touch t=5.0 crystal=5 cells=30
+PLOG arm=slow depth=1 seed=1 touch t=13.0 crystal=8 cells=38
+PLOG arm=slow depth=1 seed=1 touch t=16.0 crystal=7 cells=23
+PLOG arm=slow depth=1 seed=1 touch t=16.0 crystal=10 cells=32
+PLOG arm=slow depth=1 seed=1 touch t=36.0 crystal=1 cells=20
+PLOG arm=slow depth=1 seed=1 touch t=57.0 crystal=4 cells=22
+PLOG arm=slow depth=1 seed=1 touch t=82.0 crystal=3 cells=26
+PLOG arm=slow depth=1 seed=1 front t=158.0 most=5497 at=287,158
+PLOG arm=slow depth=1 seed=1 touch t=251.0 crystal=9 cells=24
+PLOG arm=slow depth=1 seed=1 end t=300 time
+ARMS arm=slow wall=81 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=2 planet_seed=14606092000183357839 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=191.0 stall=15 origin=- killed=9301 turret_killed=0 mortar_killed=0 mould=0 start_mould=11082 peak_mould=11082 alive=23 peak_alive=23 min_alive=4 bought=19 bank=165 income=6265 pumped=2098 harvested=6265 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=13 t_out=171 t_build=7 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=0/0/0/0/0/0 at150=7656/1406/22 at300=- at600=- wall=76 marks=0:0/11082/4/300,30:417/10128/8/103,60:691/9219/12/308,90:1898/7458/15/25,120:4516/4494/20/35,150:7656/1406/22/48,180:9292/56/23/165 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=31 peak_heap=61 think=25/0/0/130/0/40:2 fight=0/170/14/7/0 guards=0/0/0 t_bot=0.1 t_step=76.0 gpu_wait=71.6 read_wait=0.0 reads=216 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=2 touch t=1.0 crystal=0 cells=496
+PLOG arm=slow depth=2 seed=2 touch t=9.0 crystal=2 cells=45
+PLOG arm=slow depth=2 seed=2 raid t=135.0 to=54,62 held=963 share=0.60 size=0.15
+PLOG arm=slow depth=2 seed=2 touch t=158.0 crystal=5 cells=249
+PLOG arm=slow depth=2 seed=2 end t=191 Goal met at 3:11: 3 stars
+ARMS arm=slow wall=179 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=3 seed=3 planet_seed=1376828884578556910 tier=trunk pip=fair how=won ended=goal won=1 stars=2 secs=264.0 stall=33 origin=- killed=40287 turret_killed=0 mortar_killed=0 mould=0 start_mould=35404 peak_mould=35404 alive=28 peak_alive=29 min_alive=10 bought=22 bank=45 income=8045 pumped=2289 harvested=8045 lost_buildings=1 pumps=0 turrets=0 walls=16 lures=0 bodies=0/0/0/0 t_home=0 t_out=203 t_build=15 t_back=46 t_rush=0 t_regroup=0 t_burnt=46 t_cool=0 tools=0/0/0/0 drops=3/2/0/0/61/0 at150=34989/4088/28 at300=- at600=- wall=174 marks=0:0/35404/4/300,30:9250/26371/14/21,60:17968/20735/18/238,90:30156/7166/23/218,120:32256/5591/28/192,150:34989/4088/28/187,180:37044/2753/28/45,210:37578/3071/28/45,240:40207/511/28/45 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:3/0/3,180:4/0/4,210:4/0/4,240:4/0/4 fell_end=4 bitten_end=0 burned_end=4 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=2/2 heap=43 peak_heap=84 think=45/0/0/190/0/30:4 fight=3/252/1/8/0 guards=0/0/0 t_bot=0.5 t_step=173.9 gpu_wait=156.1 read_wait=1.4 reads=4256 shop=Split/Rate/Range/torch.needle/range gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:rifle@1.00:Split+Rate+Range+torch.needle
+PLOG arm=slow depth=3 seed=3 touch t=1.0 crystal=0 cells=885
+PLOG arm=slow depth=3 seed=3 touch t=1.0 crystal=12 cells=215
+PLOG arm=slow depth=3 seed=3 touch t=2.0 crystal=14 cells=22
+PLOG arm=slow depth=3 seed=3 touch t=5.0 crystal=4 cells=73
+PLOG arm=slow depth=3 seed=3 touch t=8.0 crystal=11 cells=20
+PLOG arm=slow depth=3 seed=3 touch t=10.0 crystal=7 cells=30
+PLOG arm=slow depth=3 seed=3 touch t=13.0 crystal=5 cells=48
+PLOG arm=slow depth=3 seed=3 touch t=14.0 crystal=8 cells=43
+PLOG arm=slow depth=3 seed=3 touch t=15.0 crystal=3 cells=86
+PLOG arm=slow depth=3 seed=3 fell t=130.0 bitten=0 burned=1 starfall=0 at=164,252 squads=0 near=wrecker:250 by=hunted:21,strikers:761
+PLOG arm=slow depth=3 seed=3 raid t=137.0 to=288,230 held=2514 share=0.60 size=0.31
+PLOG arm=slow depth=3 seed=3 fell t=137.0 bitten=0 burned=1 starfall=0 at=173,286 squads=0 near=wrecker:285 by=raid:196,hunted:19,strikers:1313
+PLOG arm=slow depth=3 seed=3 fell t=143.0 bitten=0 burned=1 starfall=0 at=159,253 squads=0 near=wrecker:247 by=hunted:20,strikers:1639,surge
+PLOG arm=slow depth=3 seed=3 beaten t=147.0 n=1
+PLOG arm=slow depth=3 seed=3 fell t=163.0 bitten=0 burned=1 starfall=0 at=168,287 squads=0 near=wrecker:261 by=fruit:289,strikers:2608
+PLOG arm=slow depth=3 seed=3 raid t=249.0 to=154,239 held=38 share=0.60 size=0.23
+PLOG arm=slow depth=3 seed=3 beaten t=261.0 n=2
+PLOG arm=slow depth=3 seed=3 end t=264 Goal met at 4:24: 2 stars
+ARMS arm=slow wall=260 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=4 seed=1796057728 planet_seed=16534448181225243156 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=37 origin=1014/1014:1:0 killed=32909 turret_killed=0 mortar_killed=0 mould=24730 start_mould=31073 peak_mould=31117 alive=20 peak_alive=20 min_alive=4 bought=20 bank=312 income=9955 pumped=4595 harvested=9955 lost_buildings=2 pumps=4 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=22 t_out=175 t_build=59 t_back=45 t_rush=0 t_regroup=0 t_burnt=45 t_cool=0 tools=0/0/0/0 drops=3/2/0/67/185/0 at150=14678/26586/18 at300=32907/24730/20 at600=- wall=256 marks=0:0/31073/4/300,30:5316/25877/8/363,60:7982/24841/11/385,90:9286/26088/15/309,120:12032/25696/18/198,150:14678/26586/18/198,180:20115/24199/20/102,210:21294/25993/20/132,240:22569/28397/20/299,270:24768/29789/19/177,300:32907/24730/20/309 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:4/4/0,300:4/4/0 fell_end=4 bitten_end=4 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:4 rest=- waves=3/3 heap=45 peak_heap=83 think=195/0/0/110/0/0:4 fight=0/230/23/48/0 guards=2/0/63 t_bot=0.5 t_step=255.1 gpu_wait=235.6 read_wait=0.3 reads=4098 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.95/hp gun=split+rate+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.95:Split+Rate+torch.needle
+PLOG arm=slow depth=4 seed=1796057728 touch t=1.0 crystal=0 cells=1047
+PLOG arm=slow depth=4 seed=1796057728 touch t=1.0 crystal=10 cells=194
+PLOG arm=slow depth=4 seed=1796057728 touch t=2.0 crystal=4 cells=20
+PLOG arm=slow depth=4 seed=1796057728 touch t=4.0 crystal=3 cells=22
+PLOG arm=slow depth=4 seed=1796057728 touch t=18.0 crystal=14 cells=24
+PLOG arm=slow depth=4 seed=1796057728 touch t=86.0 crystal=11 cells=41
+PLOG arm=slow depth=4 seed=1796057728 touch t=133.0 crystal=16 cells=20
+PLOG arm=slow depth=4 seed=1796057728 raid t=145.0 to=277,235 held=11704 share=0.60 size=0.28
+PLOG arm=slow depth=4 seed=1796057728 touch t=206.0 crystal=12 cells=84
+PLOG arm=slow depth=4 seed=1796057728 raid t=233.0 to=486,134 held=12642 share=0.60 size=0.28
+PLOG arm=slow depth=4 seed=1796057728 fell t=244.0 bitten=1 burned=0 starfall=0 at=324,56 squads=1 near=pinwheel:119 by=raid:186,hunted:95
+PLOG arm=slow depth=4 seed=1796057728 fell t=245.0 bitten=1 burned=0 starfall=0 at=326,47 squads=1 near=pinwheel:117 by=raid:188,hunted:102
+PLOG arm=slow depth=4 seed=1796057728 fell t=247.0 bitten=2 burned=0 starfall=0 at=329,47;326,51 squads=1,1 near=pinwheel:114 by=raid:183,hunted:101
+PLOG arm=slow depth=4 seed=1796057728 touch t=296.0 crystal=1 cells=39
+PLOG arm=slow depth=4 seed=1796057728 end t=300 time
+ARMS arm=slow wall=135 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=1 seed=1796057729 planet_seed=1769385931532574423 tier=drifter pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=2 origin=700/700:1:0 killed=13520 turret_killed=0 mortar_killed=0 mould=9655 start_mould=13163 peak_mould=13229 alive=39 peak_alive=39 min_alive=4 bought=36 bank=235 income=17640 pumped=7303 harvested=17640 lost_buildings=8 pumps=2 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=28 t_out=251 t_build=22 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=4/2/0/0/282/0 at150=3360/12133/17 at300=13516/9655/39 at600=- wall=131 marks=0:0/13163/4/300,30:423/13041/7/286,60:1780/12323/8/266,90:3130/11188/11/90,120:3203/11419/16/200,150:3360/12133/17/278,180:5712/11913/20/276,210:8481/10118/24/142,240:9480/10347/29/295,270:12926/9123/34/234,300:13516/9655/39/234 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=26 peak_heap=56 think=100/0/95/110/0/0:7 fight=0/251/29/21/0 guards=2/2/15 t_bot=0.1 t_step=130.9 gpu_wait=123.0 read_wait=0.0 reads=327 shop= gun=none arms=0:rifle@1.00:
+PLOG arm=slow depth=1 seed=1796057729 touch t=1.0 crystal=0 cells=872
+PLOG arm=slow depth=1 seed=1796057729 touch t=3.0 crystal=2 cells=21
+PLOG arm=slow depth=1 seed=1796057729 touch t=3.0 crystal=3 cells=27
+PLOG arm=slow depth=1 seed=1796057729 touch t=8.0 crystal=4 cells=54
+PLOG arm=slow depth=1 seed=1796057729 touch t=9.0 crystal=7 cells=32
+PLOG arm=slow depth=1 seed=1796057729 touch t=32.0 crystal=1 cells=25
+PLOG arm=slow depth=1 seed=1796057729 touch t=42.0 crystal=5 cells=49
+PLOG arm=slow depth=1 seed=1796057729 beaten t=185.0 n=1
+PLOG arm=slow depth=1 seed=1796057729 front t=174.0 most=4691 at=270,99
+PLOG arm=slow depth=1 seed=1796057729 touch t=261.0 crystal=6 cells=28
+PLOG arm=slow depth=1 seed=1796057729 beaten t=266.0 n=2
+PLOG arm=slow depth=1 seed=1796057729 front t=258.0 most=3530 at=261,108
+PLOG arm=slow depth=1 seed=1796057729 end t=300 time
+ARMS arm=now wall=382 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=4 seed=1 planet_seed=16945520614470917285 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=982/1015:1:0 killed=50496 turret_killed=0 mortar_killed=0 mould=12906 start_mould=29057 peak_mould=32534 alive=14 peak_alive=14 min_alive=2 bought=24 bank=303 income=8933 pumped=6828 harvested=8933 lost_buildings=0 pumps=2 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=126 t_out=98 t_build=11 t_back=66 t_rush=0 t_regroup=0 t_burnt=66 t_cool=0 tools=0/0/0/0 drops=3/3/0/36/73/0 at150=27071/19606/2 at300=50496/12906/14 at600=- wall=373 marks=0:0/29057/4/300,30:14/30318/7/161,60:1097/32327/8/80,90:5105/30916/10/398,120:23448/17614/12/16,150:27071/19606/2/329,180:32739/19441/4/248,210:42845/13028/5/166,240:45029/13511/9/221,270:49311/11298/10/178,300:50496/12906/14/301 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:12/1/11,180:12/1/11,210:12/1/11,240:12/1/11,270:13/1/12,300:14/1/13 fell_end=14 bitten_end=1 burned_end=13 starfall_end=0 blasted_end=0 late=1 stand=0:0:0:0:1 rest=- waves=3/3 heap=44 peak_heap=103 think=100/0/20/110/75/0:8 fight=3/163/124/11/0 guards=1/0/16 t_bot=0.6 t_step=371.9 gpu_wait=343.2 read_wait=1.6 reads=4620 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.06 gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@1.06:Split+Rate+Range+torch.needle
+PLOG arm=now depth=4 seed=1 touch t=1.0 crystal=0 cells=776
+PLOG arm=now depth=4 seed=1 touch t=2.0 crystal=3 cells=102
+PLOG arm=now depth=4 seed=1 touch t=7.0 crystal=8 cells=33
+PLOG arm=now depth=4 seed=1 touch t=7.0 crystal=10 cells=39
+PLOG arm=now depth=4 seed=1 touch t=7.0 crystal=11 cells=49
+PLOG arm=now depth=4 seed=1 touch t=8.0 crystal=12 cells=32
+PLOG arm=now depth=4 seed=1 touch t=9.0 crystal=13 cells=39
+PLOG arm=now depth=4 seed=1 touch t=14.0 crystal=4 cells=21
+PLOG arm=now depth=4 seed=1 touch t=16.0 crystal=9 cells=21
+PLOG arm=now depth=4 seed=1 touch t=52.0 crystal=6 cells=24
+PLOG arm=now depth=4 seed=1 raid t=89.0 to=421,116 held=20261 share=0.60 size=0.40
+PLOG arm=now depth=4 seed=1 beaten t=116.0 n=1
+PLOG arm=now depth=4 seed=1 fell t=124.0 bitten=0 burned=1 starfall=0 at=257,242 squads=0 by=fruit:149,strikers:594,surge
+PLOG arm=now depth=4 seed=1 fell t=126.0 bitten=0 burned=1 starfall=0 at=250,264 squads=0 by=fruit:165,strikers:482,surge
+PLOG arm=now depth=4 seed=1 fell t=127.0 bitten=0 burned=2 starfall=0 at=248,251;248,259 squads=0,0 by=fruit:152,strikers:494
+PLOG arm=now depth=4 seed=1 fell t=128.0 bitten=0 burned=1 starfall=0 at=258,268 squads=0 by=fruit:172,strikers:520
+PLOG arm=now depth=4 seed=1 fell t=129.0 bitten=0 burned=2 starfall=0 at=262,242;250,247 squads=0,0 by=fruit:152,strikers:439
+PLOG arm=now depth=4 seed=1 fell t=134.0 bitten=0 burned=1 starfall=0 at=272,250 squads=0 by=fruit:165,strikers:260
+PLOG arm=now depth=4 seed=1 fell t=135.0 bitten=1 burned=0 starfall=0 at=270,246 squads=0 by=fruit:160,strikers:273,surge
+PLOG arm=now depth=4 seed=1 fell t=138.0 bitten=0 burned=1 starfall=0 at=270,263 squads=0 by=fruit:174,strikers:183,surge
+PLOG arm=now depth=4 seed=1 fell t=141.0 bitten=0 burned=1 starfall=0 at=252,258 squads=0 by=fruit:161,strikers:226
+PLOG arm=now depth=4 seed=1 fell t=147.0 bitten=0 burned=1 starfall=0 at=272,259 squads=0 by=fruit:172,strikers:319,surge
+PLOG arm=now depth=4 seed=1 raid t=172.0 to=421,116 held=9031 share=0.60 size=0.28
+PLOG arm=now depth=4 seed=1 beaten t=189.0 n=2
+PLOG arm=now depth=4 seed=1 fell t=255.0 bitten=0 burned=1 starfall=0 at=261,152 squads=0 by=hunted:103,strikers:450,cornered,surge
+PLOG arm=now depth=4 seed=1 raid t=274.0 to=421,116 held=4027 share=0.60 size=0.21
+PLOG arm=now depth=4 seed=1 fell t=299.0 bitten=0 burned=1 starfall=0 at=406,137 squads=1 by=raid:262,strikers:606,cornered
+PLOG arm=now depth=4 seed=1 end t=300 time
+ARMS arm=now wall=215 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=1 seed=2 planet_seed=4049176268812259903 tier=drifter pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=53 origin=690/690:1:0 killed=15965 turret_killed=0 mortar_killed=0 mould=15019 start_mould=13260 peak_mould=18430 alive=15 peak_alive=16 min_alive=4 bought=19 bank=124 income=8226 pumped=1066 harvested=8226 lost_buildings=5 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=58 t_out=207 t_build=17 t_back=19 t_rush=0 t_regroup=0 t_burnt=16 t_cool=0 tools=0/0/0/0 drops=5/2/10/0/324/0 at150=2463/16780/12 at300=15965/15019/15 at600=- wall=209 marks=0:0/13260/4/300,30:238/13420/8/41,60:631/13972/11/290,90:827/14987/11/203,120:1931/15361/15/86,150:2463/16780/12/266,180:5837/16887/14/168,210:11498/13247/11/301,240:11726/14801/14/195,270:15598/13603/15/124,300:15965/15019/15/124 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:3/3/0,180:4/4/0,210:7/7/0,240:7/7/0,270:8/8/0,300:8/8/0 fell_end=8 bitten_end=8 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:8 rest=- waves=0/0 heap=27 peak_heap=52 think=110/20/140/35/0/0:8 fight=6/222/59/14/0 guards=1/1/10 t_bot=0.2 t_step=208.9 gpu_wait=197.4 read_wait=0.0 reads=411 shop= gun=none arms=0:rifle@1.00:
+PLOG arm=now depth=1 seed=2 touch t=1.0 crystal=0 cells=795
+PLOG arm=now depth=1 seed=2 touch t=1.0 crystal=2 cells=129
+PLOG arm=now depth=1 seed=2 touch t=26.0 crystal=4 cells=22
+PLOG arm=now depth=1 seed=2 touch t=30.0 crystal=1 cells=22
+PLOG arm=now depth=1 seed=2 touch t=46.0 crystal=3 cells=25
+PLOG arm=now depth=1 seed=2 touch t=97.0 crystal=5 cells=20
+PLOG arm=now depth=1 seed=2 fell t=139.0 bitten=2 burned=0 starfall=0 at=262,187;259,188 squads=1,1 by=surge
+PLOG arm=now depth=1 seed=2 fell t=140.0 bitten=1 burned=0 starfall=0 at=257,187 squads=1 by=surge
+PLOG arm=now depth=1 seed=2 touch t=150.0 crystal=7 cells=38
+PLOG arm=now depth=1 seed=2 fell t=178.0 bitten=1 burned=0 starfall=0 at=267,142 squads=0 by=front:103
+PLOG arm=now depth=1 seed=2 beaten t=180.0 n=1
+PLOG arm=now depth=1 seed=2 touch t=183.0 crystal=6 cells=96
+PLOG arm=now depth=1 seed=2 fell t=184.0 bitten=3 burned=0 starfall=0 at=283,143;296,132;293,130 squads=0,0,0 by=front:45,surge
+PLOG arm=now depth=1 seed=2 front t=173.0 most=3922 at=186,93
+PLOG arm=now depth=1 seed=2 beaten t=259.0 n=2
+PLOG arm=now depth=1 seed=2 fell t=263.0 bitten=1 burned=0 starfall=0 at=312,38 squads=0 by=front:43
+PLOG arm=now depth=1 seed=2 front t=255.0 most=2297 at=206,76
+PLOG arm=now depth=1 seed=2 end t=300 time
+ARMS arm=now wall=78 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=3 planet_seed=2387820919691192984 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=131.0 stall=14 origin=- killed=7534 turret_killed=0 mortar_killed=0 mould=0 start_mould=9382 peak_mould=9382 alive=13 peak_alive=13 min_alive=4 bought=9 bank=219 income=2319 pumped=1080 harvested=2319 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=16 t_out=106 t_build=9 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=0/0/0/0/0/0 at150=- at300=- at600=- wall=72 marks=0:0/9382/4/300,30:2683/6192/8/143,60:5085/3080/12/307,90:6707/1105/13/219,120:7534/1/13/219 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=35 peak_heap=60 think=25/0/0/65/0/45:2 fight=3/108/16/4/0 guards=1/1/25 t_bot=0.1 t_step=72.0 gpu_wait=68.0 read_wait=0.0 reads=154 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=now depth=2 seed=3 touch t=1.0 crystal=0 cells=535
+PLOG arm=now depth=2 seed=3 touch t=13.0 crystal=3 cells=37
+PLOG arm=now depth=2 seed=3 touch t=60.0 crystal=5 cells=20
+PLOG arm=now depth=2 seed=3 touch t=86.0 crystal=6 cells=21
+PLOG arm=now depth=2 seed=3 raid t=122.0 to=260,137 held=1 share=0.60 size=0.23
+PLOG arm=now depth=2 seed=3 end t=131 Goal met at 2:11: 3 stars
+ARMS arm=now wall=407 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=3 seed=1796057728 planet_seed=8087207455022254122 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=16 origin=804/804:1:0 killed=67718 turret_killed=0 mortar_killed=0 mould=21609 start_mould=40133 peak_mould=40356 alive=17 peak_alive=19 min_alive=4 bought=23 bank=136 income=7987 pumped=1070 harvested=7987 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=15 t_out=169 t_build=5 t_back=112 t_rush=0 t_regroup=0 t_burnt=101 t_cool=0 tools=0/0/0/0 drops=4/3/0/3/121/0 at150=45497/17456/16 at300=67714/21609/17 at600=- wall=402 marks=0:0/40133/4/300,30:9368/33712/8/215,60:16420/31760/13/387,90:25604/26491/13/359,120:32876/24519/12/341,150:45497/17456/16/135,180:48431/19562/14/232,210:53809/19222/16/35,240:60473/17707/16/280,270:62653/20005/18/129,300:67714/21609/17/136 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:1/1/0,120:3/2/1,150:3/2/1,180:5/2/3,210:5/2/3,240:8/2/6,270:8/2/6,300:10/3/7 fell_end=10 bitten_end=3 burned_end=7 starfall_end=0 blasted_end=0 late=0 stand=0:0:2:0:3 rest=- waves=3/3 heap=42 peak_heap=85 think=85/0/0/220/0/0:5 fight=4/280/13/4/0 guards=0/0/0 t_bot=0.6 t_step=400.9 gpu_wait=368.3 read_wait=1.6 reads=5635 shop=Split/Rate/Range/torch.needle/range gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:rifle@1.00:Split+Rate+Range+torch.needle
+PLOG arm=now depth=3 seed=1796057728 touch t=1.0 crystal=0 cells=805
+PLOG arm=now depth=3 seed=1796057728 touch t=1.0 crystal=3 cells=30
+PLOG arm=now depth=3 seed=1796057728 touch t=1.0 crystal=8 cells=161
+PLOG arm=now depth=3 seed=1796057728 touch t=1.0 crystal=9 cells=31
+PLOG arm=now depth=3 seed=1796057728 touch t=1.0 crystal=11 cells=71
+PLOG arm=now depth=3 seed=1796057728 touch t=1.0 crystal=12 cells=111
+PLOG arm=now depth=3 seed=1796057728 touch t=6.0 crystal=7 cells=31
+PLOG arm=now depth=3 seed=1796057728 touch t=6.0 crystal=10 cells=22
+PLOG arm=now depth=3 seed=1796057728 touch t=7.0 crystal=13 cells=55
+PLOG arm=now depth=3 seed=1796057728 touch t=7.0 crystal=15 cells=29
+PLOG arm=now depth=3 seed=1796057728 touch t=10.0 crystal=1 cells=33
+PLOG arm=now depth=3 seed=1796057728 touch t=10.0 crystal=4 cells=36
+PLOG arm=now depth=3 seed=1796057728 touch t=14.0 crystal=14 cells=46
+PLOG arm=now depth=3 seed=1796057728 touch t=15.0 crystal=6 cells=20
+PLOG arm=now depth=3 seed=1796057728 touch t=17.0 crystal=5 cells=34
+PLOG arm=now depth=3 seed=1796057728 fell t=87.0 bitten=1 burned=0 starfall=0 at=62,102 squads=0 near=sapper:13 by=surge
+PLOG arm=now depth=3 seed=1796057728 fell t=91.0 bitten=1 burned=0 starfall=0 at=41,119 squads=0 by=fruit:391
+PLOG arm=now depth=3 seed=1796057728 fell t=92.0 bitten=0 burned=1 starfall=0 at=43,116 squads=0 by=fruit:389
+PLOG arm=now depth=3 seed=1796057728 raid t=102.0 to=120,100 held=10677 share=0.60 size=0.25
+PLOG arm=now depth=3 seed=1796057728 beaten t=122.0 n=1
+PLOG arm=now depth=3 seed=1796057728 fell t=168.0 bitten=0 burned=1 starfall=0 at=245,282 squads=0 by=fruit:193,strikers:699,surge
+PLOG arm=now depth=3 seed=1796057728 raid t=179.0 to=271,282 held=5573 share=0.60 size=0.18
+PLOG arm=now depth=3 seed=1796057728 fell t=179.0 bitten=0 burned=1 starfall=0 at=270,282 squads=0 by=raid:155,fruit:167,strikers:146
+PLOG arm=now depth=3 seed=1796057728 beaten t=199.0 n=2
+PLOG arm=now depth=3 seed=1796057728 fell t=233.0 bitten=0 burned=1 starfall=0 at=190,265 squads=0 by=fruit:230,strikers:1125
+PLOG arm=now depth=3 seed=1796057728 fell t=234.0 bitten=0 burned=1 starfall=0 at=199,256 squads=0 by=fruit:219,strikers:1018
+PLOG arm=now depth=3 seed=1796057728 fell t=235.0 bitten=0 burned=1 starfall=0 at=203,260 squads=0 by=fruit:216,strikers:951
+PLOG arm=now depth=3 seed=1796057728 fell t=278.0 bitten=0 burned=1 starfall=0 at=171,306 squads=0 near=mortar:326 by=hunted:44,strikers:1174
+PLOG arm=now depth=3 seed=1796057728 raid t=280.0 to=164,294 held=9894 share=0.60 size=0.30
+PLOG arm=now depth=3 seed=1796057728 fell t=289.0 bitten=1 burned=0 starfall=0 at=168,285 squads=0 near=mortar:264 by=raid:258,hunted:34,strikers:941,surge
+PLOG arm=now depth=3 seed=1796057728 end t=300 time
+ARMS arm=now wall=499 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=4 seed=1796057729 planet_seed=11382714805377081719 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=953/953:1:0 killed=50097 turret_killed=1971 mortar_killed=0 mould=31795 start_mould=43931 peak_mould=44259 alive=9 peak_alive=20 min_alive=4 bought=23 bank=75 income=8844 pumped=6330 harvested=8844 lost_buildings=0 pumps=1 turrets=2 walls=1 lures=0 bodies=0/0/0/0 t_home=168 t_out=85 t_build=16 t_back=32 t_rush=0 t_regroup=0 t_burnt=30 t_cool=0 tools=0/0/0/0 drops=8/4/0/0/230/0 at150=36084/31438/18 at300=50093/31795/9 at600=- wall=493 marks=0:0/43931/4/300,30:2972/43551/8/393,60:8734/43151/10/241,90:14439/40621/10/394,120:23297/37231/13/109,150:36084/31438/18/76,180:41775/28897/20/309,210:44600/28947/6/154,240:45613/30517/6/389,270:47616/31301/8/238,300:50093/31795/9/74 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:16/15/1,240:17/15/2,270:17/15/2,300:17/15/2 fell_end=17 bitten_end=15 burned_end=2 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:15 rest=- waves=3/3 heap=43 peak_heap=86 think=115/40/20/90/40/0:8 fight=6/122/163/10/0 guards=1/1/15 t_bot=0.6 t_step=492.3 gpu_wait=456.7 read_wait=0.6 reads=5187 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.08 gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@1.08:Split+Rate+Range+torch.needle
+PLOG arm=now depth=4 seed=1796057729 touch t=1.0 crystal=0 cells=939
+PLOG arm=now depth=4 seed=1796057729 touch t=1.0 crystal=3 cells=683
+PLOG arm=now depth=4 seed=1796057729 touch t=1.0 crystal=6 cells=147
+PLOG arm=now depth=4 seed=1796057729 touch t=1.0 crystal=7 cells=60
+PLOG arm=now depth=4 seed=1796057729 touch t=1.0 crystal=8 cells=164
+PLOG arm=now depth=4 seed=1796057729 touch t=1.0 crystal=13 cells=205
+PLOG arm=now depth=4 seed=1796057729 touch t=2.0 crystal=14 cells=35
+PLOG arm=now depth=4 seed=1796057729 touch t=2.0 crystal=15 cells=53
+PLOG arm=now depth=4 seed=1796057729 touch t=4.0 crystal=4 cells=21
+PLOG arm=now depth=4 seed=1796057729 touch t=5.0 crystal=12 cells=69
+PLOG arm=now depth=4 seed=1796057729 touch t=6.0 crystal=1 cells=39
+PLOG arm=now depth=4 seed=1796057729 touch t=9.0 crystal=9 cells=26
+PLOG arm=now depth=4 seed=1796057729 touch t=13.0 crystal=2 cells=32
+PLOG arm=now depth=4 seed=1796057729 raid t=94.0 to=37,148 held=2696 share=0.60 size=0.04
+PLOG arm=now depth=4 seed=1796057729 beaten t=101.0 n=1
+PLOG arm=now depth=4 seed=1796057729 raid t=133.0 to=37,148 held=11486 share=0.60 size=0.20
+PLOG arm=now depth=4 seed=1796057729 beaten t=150.0 n=2
+PLOG arm=now depth=4 seed=1796057729 touch t=159.0 crystal=5 cells=20
+PLOG arm=now depth=4 seed=1796057729 fell t=186.0 bitten=6 burned=0 starfall=0 at=203,301;210,298;207,303;203,306;209,289;211,303 squads=0,0,0,0,0,0 near=sapper:6 by=hunted:133,surge
+PLOG arm=now depth=4 seed=1796057729 fell t=187.0 bitten=2 burned=0 starfall=0 at=193,283;200,280 squads=0,0 near=sapper:16 by=hunted:121
+PLOG arm=now depth=4 seed=1796057729 fell t=188.0 bitten=3 burned=1 starfall=0 at=182,301;200,311;211,283;201,285 squads=0,0,0,0 near=sapper:30 by=hunted:112
+PLOG arm=now depth=4 seed=1796057729 fell t=189.0 bitten=3 burned=0 starfall=0 at=187,286;194,281;210,288 squads=0,0,0 near=sapper:23 by=hunted:114
+PLOG arm=now depth=4 seed=1796057729 fell t=200.0 bitten=1 burned=0 starfall=0 at=136,198 squads=0 by=none
+PLOG arm=now depth=4 seed=1796057729 fell t=213.0 bitten=0 burned=1 starfall=0 at=130,139 squads=0 by=none
+PLOG arm=now depth=4 seed=1796057729 raid t=226.0 to=37,148 held=1972 share=0.60 size=0.04
+PLOG arm=now depth=4 seed=1796057729 end t=300 time
+ARMS arm=slow wall=419 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=4 seed=1 planet_seed=16945520614470917285 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=1006/1006:1:0 killed=30352 turret_killed=0 mortar_killed=0 mould=28600 start_mould=29057 peak_mould=33135 alive=24 peak_alive=24 min_alive=4 bought=21 bank=44 income=7944 pumped=6986 harvested=7944 lost_buildings=1 pumps=2 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=67 t_out=219 t_build=15 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=3/1/1/2/122/0 at150=12078/26963/16 at300=30350/28600/24 at600=- wall=409 marks=0:0/29057/4/300,30:0/30063/7/164,60:0/32245/8/82,90:5018/27645/10/0,120:8039/27559/14/7,150:12078/26963/16/325,180:15289/27826/18/244,210:19637/27136/19/162,240:21834/27723/21/80,270:25580/27971/23/399,300:30350/28600/24/43 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=3/3 heap=42 peak_heap=82 think=115/0/115/75/0/0:10 fight=1/219/68/13/0 guards=1/0/41 t_bot=0.7 t_step=408.2 gpu_wait=380.2 read_wait=0.4 reads=4005 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.06 gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@1.06:Split+Rate+Range+torch.needle
+PLOG arm=slow depth=4 seed=1 touch t=1.0 crystal=0 cells=776
+PLOG arm=slow depth=4 seed=1 touch t=2.0 crystal=3 cells=39
+PLOG arm=slow depth=4 seed=1 touch t=7.0 crystal=8 cells=30
+PLOG arm=slow depth=4 seed=1 touch t=7.0 crystal=10 cells=20
+PLOG arm=slow depth=4 seed=1 touch t=7.0 crystal=11 cells=22
+PLOG arm=slow depth=4 seed=1 touch t=10.0 crystal=13 cells=22
+PLOG arm=slow depth=4 seed=1 touch t=13.0 crystal=12 cells=29
+PLOG arm=slow depth=4 seed=1 touch t=21.0 crystal=9 cells=28
+PLOG arm=slow depth=4 seed=1 touch t=31.0 crystal=4 cells=22
+PLOG arm=slow depth=4 seed=1 raid t=89.0 to=421,116 held=18225 share=0.60 size=0.40
+PLOG arm=slow depth=4 seed=1 touch t=101.0 crystal=2 cells=26
+PLOG arm=slow depth=4 seed=1 raid t=172.0 to=421,116 held=12432 share=0.60 size=0.28
+PLOG arm=slow depth=4 seed=1 raid t=274.0 to=421,116 held=9805 share=0.60 size=0.21
+PLOG arm=slow depth=4 seed=1 end t=300 time
+ARMS arm=slow wall=222 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=1 seed=2 planet_seed=4049176268812259903 tier=drifter pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=700/700:1:0 killed=14410 turret_killed=0 mortar_killed=0 mould=16273 start_mould=13260 peak_mould=18463 alive=26 peak_alive=26 min_alive=4 bought=22 bank=66 income=9365 pumped=3438 harvested=9365 lost_buildings=4 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=49 t_out=232 t_build=20 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=5/2/0/0/360/0 at150=2373/16872/14 at300=14410/16273/26 at600=- wall=216 marks=0:0/13260/4/300,30:150/13374/8/110,60:381/13860/11/173,90:517/15125/11/45,120:1888/15485/12/55,150:2373/16872/14/377,180:5391/16827/19/175,210:11383/13493/21/245,240:13167/13461/24/372,270:14257/14566/25/219,300:14410/16273/26/65 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=26 peak_heap=52 think=105/0/165/35/0/0:7 fight=3/232/50/16/0 guards=4/3/169 t_bot=0.2 t_step=215.9 gpu_wait=204.1 read_wait=0.0 reads=376 shop= gun=none arms=0:rifle@1.00:
+PLOG arm=slow depth=1 seed=2 touch t=1.0 crystal=0 cells=796
+PLOG arm=slow depth=1 seed=2 touch t=1.0 crystal=2 cells=133
+PLOG arm=slow depth=1 seed=2 touch t=28.0 crystal=3 cells=33
+PLOG arm=slow depth=1 seed=2 touch t=73.0 crystal=5 cells=20
+PLOG arm=slow depth=1 seed=2 touch t=81.0 crystal=6 cells=24
+PLOG arm=slow depth=1 seed=2 touch t=97.0 crystal=1 cells=27
+PLOG arm=slow depth=1 seed=2 touch t=104.0 crystal=4 cells=21
+PLOG arm=slow depth=1 seed=2 touch t=124.0 crystal=7 cells=36
+PLOG arm=slow depth=1 seed=2 beaten t=180.0 n=1
+PLOG arm=slow depth=1 seed=2 front t=173.0 most=3706 at=120,119
+PLOG arm=slow depth=1 seed=2 beaten t=195.0 n=2
+PLOG arm=slow depth=1 seed=2 front t=190.0 most=3565 at=226,105
+PLOG arm=slow depth=1 seed=2 beaten t=256.0 n=3
+PLOG arm=slow depth=1 seed=2 front t=252.0 most=412 at=206,80
+PLOG arm=slow depth=1 seed=2 end t=300 time
+ARMS arm=slow wall=100 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=3 planet_seed=2387820919691192984 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=159.0 stall=0 origin=- killed=7289 turret_killed=0 mortar_killed=0 mould=0 start_mould=9382 peak_mould=9383 alive=18 peak_alive=18 min_alive=4 bought=15 bank=24 income=4524 pumped=2260 harvested=4524 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=11 t_out=139 t_build=9 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=0/1/0/9/31/0 at150=7285/43/18 at300=- at600=- wall=93 marks=0:0/9382/4/300,30:1034/7695/8/369,60:2439/5626/11/52,90:4179/3408/15/125,120:5406/1959/17/176,150:7285/43/18/288 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=33 peak_heap=60 think=25/0/0/125/0/10:2 fight=0/139/12/8/0 guards=1/1/65 t_bot=0.1 t_step=93.2 gpu_wait=88.2 read_wait=0.0 reads=182 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=3 touch t=1.0 crystal=0 cells=526
+PLOG arm=slow depth=2 seed=3 raid t=122.0 to=188,236 held=751 share=0.60 size=0.23
+PLOG arm=slow depth=2 seed=3 beaten t=142.0 n=1
+PLOG arm=slow depth=2 seed=3 end t=159 Goal met at 2:39: 3 stars
+ARMS arm=slow wall=395 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=3 seed=1796057728 planet_seed=8087207455022254122 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=27 origin=520/808:1:0 killed=67681 turret_killed=50 mortar_killed=0 mould=1037 start_mould=40133 peak_mould=40399 alive=29 peak_alive=29 min_alive=4 bought=25 bank=250 income=11441 pumped=4233 harvested=11441 lost_buildings=1 pumps=3 turrets=2 walls=2 lures=0 bodies=0/0/0/0 t_home=50 t_out=222 t_build=29 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=4/3/0/0/108/0 at150=34547/20286/20 at300=67661/1037/29 at600=- wall=390 marks=0:0/40133/4/300,30:6963/34942/8/219,60:11815/32907/13/387,90:20237/26584/15/269,120:26883/24359/17/238,150:34547/20286/20/267,180:36563/21746/20/127,210:45742/17349/20/101,240:54680/11466/21/154,270:61897/5219/25/291,300:67661/1037/29/248 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=3/3 heap=46 peak_heap=85 think=95/20/0/190/0/0:8 fight=2/228/49/22/0 guards=0/0/0 t_bot=0.7 t_step=388.8 gpu_wait=355.2 read_wait=2.0 reads=4560 shop=Split/Rate/Range/torch.needle/range gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:rifle@1.00:Split+Rate+Range+torch.needle
+PLOG arm=slow depth=3 seed=1796057728 touch t=1.0 crystal=0 cells=805
+PLOG arm=slow depth=3 seed=1796057728 touch t=1.0 crystal=8 cells=161
+PLOG arm=slow depth=3 seed=1796057728 touch t=1.0 crystal=9 cells=28
+PLOG arm=slow depth=3 seed=1796057728 touch t=1.0 crystal=11 cells=82
+PLOG arm=slow depth=3 seed=1796057728 touch t=1.0 crystal=12 cells=119
+PLOG arm=slow depth=3 seed=1796057728 touch t=2.0 crystal=3 cells=95
+PLOG arm=slow depth=3 seed=1796057728 touch t=7.0 crystal=10 cells=28
+PLOG arm=slow depth=3 seed=1796057728 touch t=7.0 crystal=13 cells=30
+PLOG arm=slow depth=3 seed=1796057728 touch t=8.0 crystal=7 cells=22
+PLOG arm=slow depth=3 seed=1796057728 touch t=8.0 crystal=15 cells=38
+PLOG arm=slow depth=3 seed=1796057728 touch t=21.0 crystal=14 cells=22
+PLOG arm=slow depth=3 seed=1796057728 touch t=32.0 crystal=4 cells=22
+PLOG arm=slow depth=3 seed=1796057728 touch t=58.0 crystal=5 cells=23
+PLOG arm=slow depth=3 seed=1796057728 touch t=59.0 crystal=6 cells=33
+PLOG arm=slow depth=3 seed=1796057728 touch t=76.0 crystal=1 cells=26
+PLOG arm=slow depth=3 seed=1796057728 raid t=102.0 to=163,171 held=11117 share=0.60 size=0.25
+PLOG arm=slow depth=3 seed=1796057728 beaten t=123.0 n=1
+PLOG arm=slow depth=3 seed=1796057728 raid t=179.0 to=260,266 held=6154 share=0.60 size=0.18
+PLOG arm=slow depth=3 seed=1796057728 beaten t=191.0 n=2
+PLOG arm=slow depth=3 seed=1796057728 raid t=280.0 to=278,252 held=2685 share=0.60 size=0.30
+PLOG arm=slow depth=3 seed=1796057728 beaten t=289.0 n=3
+PLOG arm=slow depth=3 seed=1796057728 end t=300 time
+ARMS arm=slow wall=507 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=4 seed=1796057729 planet_seed=11382714805377081719 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=409/903:2:1 killed=50847 turret_killed=2515 mortar_killed=0 mould=27388 start_mould=43931 peak_mould=46835 alive=14 peak_alive=24 min_alive=4 bought=25 bank=180 income=11003 pumped=7047 harvested=11003 lost_buildings=1 pumps=1 turrets=2 walls=2 lures=0 bodies=0/0/0/0 t_home=76 t_out=136 t_build=25 t_back=64 t_rush=0 t_regroup=0 t_burnt=64 t_cool=0 tools=0/0/0/0 drops=8/2/48/0/162/0 at150=20110/33935/16 at300=50841/27388/14 at600=- wall=501 marks=0:0/43931/4/300,30:804/44443/8/393,60:2605/45221/9/141,90:3813/43208/10/389,120:9518/38690/11/366,150:20110/33935/16/153,180:25118/35746/17/49,210:34954/32428/18/373,240:43255/29264/21/38,270:49191/26476/24/58,300:50841/27388/14/178 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:2/2/0,150:2/2/0,180:2/2/0,210:2/2/0,240:3/2/1,270:4/2/2,300:14/2/12 fell_end=14 bitten_end=2 burned_end=12 starfall_end=0 blasted_end=0 late=0 stand=0:0:2:0:2 rest=- waves=3/3 heap=46 peak_heap=86 think=75/40/50/135/5/0:10 fight=1/202/76/22/0 guards=1/1/10 t_bot=0.7 t_step=500.3 gpu_wait=465.5 read_wait=0.8 reads=4183 shop=Split/Rate/Range/torch.needle/range/gun.carbine@1.08 gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@1.08:Split+Rate+Range+torch.needle
+PLOG arm=slow depth=4 seed=1796057729 touch t=1.0 crystal=0 cells=939
+PLOG arm=slow depth=4 seed=1796057729 touch t=1.0 crystal=3 cells=694
+PLOG arm=slow depth=4 seed=1796057729 touch t=1.0 crystal=6 cells=147
+PLOG arm=slow depth=4 seed=1796057729 touch t=1.0 crystal=7 cells=52
+PLOG arm=slow depth=4 seed=1796057729 touch t=1.0 crystal=8 cells=157
+PLOG arm=slow depth=4 seed=1796057729 touch t=1.0 crystal=13 cells=205
+PLOG arm=slow depth=4 seed=1796057729 touch t=2.0 crystal=14 cells=21
+PLOG arm=slow depth=4 seed=1796057729 touch t=2.0 crystal=15 cells=38
+PLOG arm=slow depth=4 seed=1796057729 touch t=6.0 crystal=12 cells=40
+PLOG arm=slow depth=4 seed=1796057729 touch t=8.0 crystal=4 cells=69
+PLOG arm=slow depth=4 seed=1796057729 touch t=9.0 crystal=1 cells=21
+PLOG arm=slow depth=4 seed=1796057729 touch t=15.0 crystal=9 cells=38
+PLOG arm=slow depth=4 seed=1796057729 touch t=18.0 crystal=2 cells=58
+PLOG arm=slow depth=4 seed=1796057729 raid t=94.0 to=37,148 held=2818 share=0.60 size=0.04
+PLOG arm=slow depth=4 seed=1796057729 beaten t=103.0 n=1
+PLOG arm=slow depth=4 seed=1796057729 fell t=105.0 bitten=2 burned=0 starfall=0 at=55,112;54,117 squads=0,0 near=sapper:2 by=hunted:20
+PLOG arm=slow depth=4 seed=1796057729 raid t=133.0 to=37,148 held=11879 share=0.60 size=0.20
+PLOG arm=slow depth=4 seed=1796057729 touch t=177.0 crystal=5 cells=20
+PLOG arm=slow depth=4 seed=1796057729 touch t=180.0 crystal=10 cells=20
+PLOG arm=slow depth=4 seed=1796057729 fell t=223.0 bitten=0 burned=1 starfall=0 at=208,17 squads=0 by=fruit:252
+PLOG arm=slow depth=4 seed=1796057729 raid t=226.0 to=37,148 held=2108 share=0.60 size=0.04
+PLOG arm=slow depth=4 seed=1796057729 fell t=268.0 bitten=0 burned=1 starfall=0 at=222,261 squads=0 by=fruit:285,strikers:702
+PLOG arm=slow depth=4 seed=1796057729 fell t=276.0 bitten=0 burned=1 starfall=0 at=222,253 squads=0 by=fruit:279,strikers:894
+PLOG arm=slow depth=4 seed=1796057729 fell t=279.0 bitten=0 burned=1 starfall=0 at=221,253 squads=0 by=fruit:281,strikers:871
+PLOG arm=slow depth=4 seed=1796057729 fell t=285.0 bitten=0 burned=1 starfall=0 at=253,277 squads=0 by=fruit:276,strikers:844
+PLOG arm=slow depth=4 seed=1796057729 fell t=289.0 bitten=0 burned=1 starfall=0 at=263,283 squads=0 by=fruit:275,strikers:819
+PLOG arm=slow depth=4 seed=1796057729 fell t=291.0 bitten=0 burned=1 starfall=0 at=252,283 squads=0 by=fruit:282,strikers:794,surge
+PLOG arm=slow depth=4 seed=1796057729 fell t=294.0 bitten=0 burned=2 starfall=0 at=257,283;255,278 squads=0,0 by=fruit:278,strikers:775,surge
+PLOG arm=slow depth=4 seed=1796057729 fell t=295.0 bitten=0 burned=1 starfall=0 at=261,287 squads=0 by=strikers:773
+PLOG arm=slow depth=4 seed=1796057729 fell t=296.0 bitten=0 burned=1 starfall=0 at=263,294 squads=0 by=strikers:837
+PLOG arm=slow depth=4 seed=1796057729 fell t=298.0 bitten=0 burned=1 starfall=0 at=253,304 squads=0 by=strikers:975
+PLOG arm=slow depth=4 seed=1796057729 end t=300 time
+ARMS arm=slow wall=223 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1 planet_seed=2674516900897391897 tier=sprawler pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=- killed=13166 turret_killed=144 mortar_killed=0 mould=6498 start_mould=9207 peak_mould=10688 alive=27 peak_alive=26 min_alive=4 bought=23 bank=284 income=12215 pumped=5708 harvested=12215 lost_buildings=4 pumps=3 turrets=2 walls=2 lures=0 bodies=0/0/0/0 t_home=29 t_out=210 t_build=62 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=3/1/0/0/151/0 at150=4312/8879/22 at300=13166/6498/26 at600=- wall=216 marks=0:0/9207/4/300,30:733/8808/8/43,60:1370/8723/12/197,90:3281/7624/15/316,120:3837/7930/17/203,150:4312/8879/22/390,180:4905/9721/24/40,210:6174/10293/25/248,240:7722/10330/25/275,270:12249/7148/26/101,300:13166/6498/26/281 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=34 peak_heap=67 think=175/20/40/70/0/0:10 fight=0/224/30/47/0 guards=1/1/115 t_bot=0.3 t_step=215.5 gpu_wait=204.3 read_wait=0.2 reads=344 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=1 touch t=1.0 crystal=0 cells=457
+PLOG arm=slow depth=2 seed=1 touch t=7.0 crystal=7 cells=27
+PLOG arm=slow depth=2 seed=1 touch t=76.0 crystal=6 cells=23
+PLOG arm=slow depth=2 seed=1 touch t=102.0 crystal=10 cells=36
+PLOG arm=slow depth=2 seed=1 touch t=133.0 crystal=8 cells=30
+PLOG arm=slow depth=2 seed=1 touch t=164.0 crystal=4 cells=26
+PLOG arm=slow depth=2 seed=1 raid t=169.0 to=212,230 held=1722 share=0.60 size=0.11
+PLOG arm=slow depth=2 seed=1 touch t=180.0 crystal=12 cells=23
+PLOG arm=slow depth=2 seed=1 touch t=227.0 crystal=3 cells=21
+PLOG arm=slow depth=2 seed=1 touch t=242.0 crystal=1 cells=32
+PLOG arm=slow depth=2 seed=1 raid t=255.0 to=65,262 held=4791 share=0.60 size=0.28
+PLOG arm=slow depth=2 seed=1 beaten t=267.0 n=1
+PLOG arm=slow depth=2 seed=1 end t=300 time
+ARMS arm=slow wall=141 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=3 seed=2 planet_seed=761392377684061648 tier=trunk pip=fair how=won ended=goal won=1 stars=3 secs=134.0 stall=1 origin=- killed=26707 turret_killed=0 mortar_killed=0 mould=0 start_mould=28248 peak_mould=28277 alive=15 peak_alive=15 min_alive=4 bought=11 bank=251 income=3150 pumped=682 harvested=3150 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=12 t_out=111 t_build=11 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=1/2/0/0/2/0 at150=- at300=- at600=- wall=137 marks=0:0/28248/4/300,30:8939/19912/7/29,60:17668/11922/9/167,90:21835/5214/10/224,120:25848/1049/13/90 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=1/1 heap=39 peak_heap=81 think=25/0/0/100/0/10:2 fight=4/111/11/8/0 guards=0/0/0 t_bot=0.3 t_step=136.2 gpu_wait=124.9 read_wait=1.0 reads=2103 shop=Split/Rate/Range/torch.needle/range gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:rifle@1.00:Split+Rate+Range+torch.needle
+PLOG arm=slow depth=3 seed=2 touch t=1.0 crystal=0 cells=803
+PLOG arm=slow depth=3 seed=2 touch t=10.0 crystal=11 cells=20
+PLOG arm=slow depth=3 seed=2 touch t=15.0 crystal=10 cells=22
+PLOG arm=slow depth=3 seed=2 touch t=27.0 crystal=3 cells=21
+PLOG arm=slow depth=3 seed=2 touch t=28.0 crystal=13 cells=22
+PLOG arm=slow depth=3 seed=2 touch t=45.0 crystal=12 cells=33
+PLOG arm=slow depth=3 seed=2 touch t=49.0 crystal=9 cells=22
+PLOG arm=slow depth=3 seed=2 end t=134 Goal met at 2:14: 3 stars
+ARMS arm=slow wall=334 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=4 seed=3 planet_seed=8170216850391404193 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=1:1:fell@264 killed=40187 turret_killed=0 mortar_killed=0 mould=3 start_mould=32856 peak_mould=36735 alive=38 peak_alive=38 min_alive=4 bought=36 bank=164 income=15201 pumped=8997 harvested=15201 lost_buildings=1 pumps=2 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=57 t_out=171 t_build=14 t_back=59 t_rush=0 t_regroup=0 t_burnt=59 t_cool=0 tools=0/0/0/0 drops=3/4/0/50/136/0 at150=18760/14256/23 at300=40187/3/38 at600=- wall=329 marks=0:0/32856/4/300,30:110/34010/8/499,60:324/36245/10/84,90:10204/25411/13/295,120:12955/20210/18/217,150:18760/14256/23/187,180:20799/14400/28/76,210:23456/13216/31/354,240:29931/8660/34/106,270:40186/23/38/211,300:40187/3/38/162 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:1/0/1,270:1/0/1,300:1/0/1 fell_end=1 bitten_end=0 burned_end=1 starfall_end=0 blasted_end=0 late=1 stand=0:1:0:0:0 rest=44:60:1:0:1:375:0;156:260:2:0:1:300:0 waves=3/3 heap=41 peak_heap=100 think=90/0/20/160/0/35:5 fight=2/227/58/14/0 guards=2/2/41 t_bot=0.6 t_step=328.0 gpu_wait=300.3 read_wait=1.4 reads=3869 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.99/fireproof gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.99:Split+Rate+Range+torch.needle
+PLOG arm=slow depth=4 seed=3 touch t=1.0 crystal=0 cells=768
+PLOG arm=slow depth=4 seed=3 touch t=1.0 crystal=8 cells=60
+PLOG arm=slow depth=4 seed=3 touch t=2.0 crystal=3 cells=39
+PLOG arm=slow depth=4 seed=3 touch t=4.0 crystal=12 cells=34
+PLOG arm=slow depth=4 seed=3 touch t=9.0 crystal=7 cells=39
+PLOG arm=slow depth=4 seed=3 touch t=10.0 crystal=6 cells=31
+PLOG arm=slow depth=4 seed=3 touch t=15.0 crystal=2 cells=20
+PLOG arm=slow depth=4 seed=3 touch t=24.0 crystal=9 cells=27
+PLOG arm=slow depth=4 seed=3 touch t=33.0 crystal=5 cells=23
+PLOG arm=slow depth=4 seed=3 touch t=65.0 crystal=10 cells=25
+PLOG arm=slow depth=4 seed=3 touch t=66.0 crystal=1 cells=20
+PLOG arm=slow depth=4 seed=3 raid t=108.0 to=42,62 held=6937 share=0.60 size=0.20
+PLOG arm=slow depth=4 seed=3 beaten t=146.0 n=1
+PLOG arm=slow depth=4 seed=3 raid t=170.0 to=42,62 held=6576 share=0.60 size=0.28
+PLOG arm=slow depth=4 seed=3 touch t=205.0 crystal=4 cells=20
+PLOG arm=slow depth=4 seed=3 fell t=217.0 bitten=0 burned=1 starfall=0 at=251,244 squads=0 by=hunted:38,strikers:894,cornered
+PLOG arm=slow depth=4 seed=3 raid t=220.0 to=42,62 held=5970 share=0.60 size=0.27
+PLOG arm=slow depth=4 seed=3 beaten t=228.0 n=2
+PLOG arm=slow depth=4 seed=3 raid t=264.0 to=362,130 held=707 share=0.60 size=0.23
+PLOG arm=slow depth=4 seed=3 beaten t=268.0 n=3
+PLOG arm=slow depth=4 seed=3 raid t=286.0 to=286,260 held=2 share=0.60 size=0.20
+PLOG arm=slow depth=4 seed=3 end t=300 time
+ARMS arm=slow wall=193 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=1 seed=1796057728 planet_seed=6074711751609093935 tier=drifter pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=3 origin=673/700:1:0 killed=18082 turret_killed=0 mortar_killed=0 mould=2169 start_mould=13120 peak_mould=13143 alive=31 peak_alive=31 min_alive=4 bought=28 bank=73 income=12274 pumped=3534 harvested=12274 lost_buildings=5 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=22 t_out=254 t_build=25 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=4/2/39/35/166/0 at150=4035/11144/20 at300=18071/2169/31 at600=- wall=188 marks=0:0/13120/4/300,30:607/12328/8/49,60:1094/11913/11/372,90:1234/12054/14/108,120:1249/12921/19/83,150:4035/11144/20/257,180:5009/10305/20/325,210:7882/8860/25/282,240:8344/8722/30/200,270:11514/6539/31/139,300:18071/2169/31/72 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:1/1/0 fell_end=1 bitten_end=1 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:2:0:0:1 rest=- waves=0/0 heap=29 peak_heap=51 think=120/0/0/185/0/0:3 fight=2/252/23/24/0 guards=1/1/57 t_bot=0.2 t_step=188.0 gpu_wait=177.4 read_wait=0.0 reads=330 shop= gun=none arms=0:rifle@1.00:
+PLOG arm=slow depth=1 seed=1796057728 touch t=1.0 crystal=0 cells=722
+PLOG arm=slow depth=1 seed=1796057728 touch t=18.0 crystal=3 cells=21
+PLOG arm=slow depth=1 seed=1796057728 touch t=26.0 crystal=2 cells=50
+PLOG arm=slow depth=1 seed=1796057728 touch t=37.0 crystal=5 cells=37
+PLOG arm=slow depth=1 seed=1796057728 touch t=43.0 crystal=1 cells=22
+PLOG arm=slow depth=1 seed=1796057728 touch t=62.0 crystal=7 cells=25
+PLOG arm=slow depth=1 seed=1796057728 touch t=130.0 crystal=9 cells=26
+PLOG arm=slow depth=1 seed=1796057728 touch t=193.0 crystal=6 cells=45
+PLOG arm=slow depth=1 seed=1796057728 beaten t=197.0 n=1
+PLOG arm=slow depth=1 seed=1796057728 touch t=198.0 crystal=4 cells=56
+PLOG arm=slow depth=1 seed=1796057728 front t=187.0 most=3237 at=125,166
+PLOG arm=slow depth=1 seed=1796057728 touch t=218.0 crystal=8 cells=26
+PLOG arm=slow depth=1 seed=1796057728 fell t=277.0 bitten=1 burned=0 starfall=0 at=151,147 squads=0 by=front:33,surge
+PLOG arm=slow depth=1 seed=1796057728 beaten t=281.0 n=2
+PLOG arm=slow depth=1 seed=1796057728 front t=273.0 most=2916 at=118,162
+PLOG arm=slow depth=1 seed=1796057728 end t=300 time
+ARMS arm=slow wall=107 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057729 planet_seed=14849614643544085195 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=165.0 stall=0 origin=- killed=10553 turret_killed=0 mortar_killed=0 mould=0 start_mould=9586 peak_mould=9586 alive=29 peak_alive=29 min_alive=4 bought=26 bank=284 income=9183 pumped=2754 harvested=9183 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=9 t_out=145 t_build=11 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=2/2/0/0/210/0 at150=9817/797/27 at300=- at600=- wall=102 marks=0:0/9586/4/300,30:176/9150/8/252,60:678/8739/13/92,90:2989/7176/18/244,120:6646/3626/23/185,150:9817/797/27/16 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=33 peak_heap=60 think=25/0/0/125/0/15:2 fight=0/144/10/11/0 guards=1/1/70 t_bot=0.2 t_step=101.9 gpu_wait=96.9 read_wait=0.0 reads=208 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=1796057729 touch t=1.0 crystal=0 cells=442
+PLOG arm=slow depth=2 seed=1796057729 touch t=23.0 crystal=3 cells=36
+PLOG arm=slow depth=2 seed=1796057729 touch t=26.0 crystal=4 cells=24
+PLOG arm=slow depth=2 seed=1796057729 touch t=36.0 crystal=2 cells=25
+PLOG arm=slow depth=2 seed=1796057729 raid t=50.0 to=299,48 held=1759 share=0.60 size=0.12
+PLOG arm=slow depth=2 seed=1796057729 beaten t=74.0 n=1
+PLOG arm=slow depth=2 seed=1796057729 touch t=75.0 crystal=5 cells=38
+PLOG arm=slow depth=2 seed=1796057729 touch t=83.0 crystal=8 cells=38
+PLOG arm=slow depth=2 seed=1796057729 raid t=120.0 to=299,48 held=2183 share=0.60 size=0.35
+PLOG arm=slow depth=2 seed=1796057729 beaten t=132.0 n=2
+PLOG arm=slow depth=2 seed=1796057729 end t=165 Goal met at 2:45: 3 stars
+ARMS arm=now wall=112 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=3 seed=1 planet_seed=14949175111831089529 tier=trunk pip=fair how=lost ended=squad won=0 stars=0 secs=148.1 stall=14 origin=- killed=28781 turret_killed=0 mortar_killed=0 mould=15581 start_mould=33500 peak_mould=33696 alive=0 peak_alive=10 min_alive=1 bought=6 bank=287 income=1211 pumped=0 harvested=1211 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=30 t_out=53 t_build=8 t_back=58 t_rush=0 t_regroup=0 t_burnt=42 t_cool=0 tools=0/0/0/0 drops=2/0/0/0/32/0 at150=- at300=- at600=- wall=102 marks=0:0/33500/4/300,30:5824/29370/7/372,60:9221/28208/8/100,90:12179/25444/8/215,120:19430/21436/7/284 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:2/0/2,120:3/1/2 fell_end=10 bitten_end=7 burned_end=3 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=1/1 heap=42 peak_heap=83 think=45/0/0/100/5/0:4 fight=7/112/27/3/0 guards=0/0/0 t_bot=0.4 t_step=101.8 gpu_wait=94.1 read_wait=0.5 reads=2656 shop=Split/Rate/Range/torch.needle/range gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:rifle@1.00:Split+Rate+Range+torch.needle
+PLOG arm=now depth=3 seed=1 touch t=1.0 crystal=0 cells=724
+PLOG arm=now depth=3 seed=1 touch t=1.0 crystal=4 cells=86
+PLOG arm=now depth=3 seed=1 touch t=1.0 crystal=11 cells=74
+PLOG arm=now depth=3 seed=1 touch t=2.0 crystal=8 cells=25
+PLOG arm=now depth=3 seed=1 touch t=5.0 crystal=10 cells=33
+PLOG arm=now depth=3 seed=1 touch t=5.0 crystal=16 cells=43
+PLOG arm=now depth=3 seed=1 touch t=6.0 crystal=5 cells=21
+PLOG arm=now depth=3 seed=1 touch t=7.0 crystal=6 cells=41
+PLOG arm=now depth=3 seed=1 touch t=8.0 crystal=3 cells=41
+PLOG arm=now depth=3 seed=1 touch t=9.0 crystal=14 cells=40
+PLOG arm=now depth=3 seed=1 touch t=26.0 crystal=1 cells=38
+PLOG arm=now depth=3 seed=1 touch t=39.0 crystal=13 cells=28
+PLOG arm=now depth=3 seed=1 touch t=40.0 crystal=12 cells=24
+PLOG arm=now depth=3 seed=1 touch t=78.0 crystal=2 cells=28
+PLOG arm=now depth=3 seed=1 fell t=81.0 bitten=0 burned=1 starfall=0 at=87,250 squads=0 near=hunter:107 by=surge
+PLOG arm=now depth=3 seed=1 fell t=82.0 bitten=0 burned=1 starfall=0 at=85,262 squads=0 near=hunter:93 by=surge
+PLOG arm=now depth=3 seed=1 raid t=90.0 to=141,286 held=15385 share=0.60 size=0.36
+PLOG arm=now depth=3 seed=1 fell t=94.0 bitten=1 burned=0 starfall=0 at=139,261 squads=0 near=hunter:45 by=hunted:20
+PLOG arm=now depth=3 seed=1 touch t=115.0 crystal=7 cells=36
+PLOG arm=now depth=3 seed=1 fell t=126.0 bitten=1 burned=1 starfall=0 at=44,257;59,271 squads=0,0 near=hunter:155 by=fruit:300,strikers:2270
+PLOG arm=now depth=3 seed=1 fell t=134.0 bitten=1 burned=0 starfall=0 at=55,268 squads=0 near=hunter:129 by=fruit:289,strikers:1990,surge
+PLOG arm=now depth=3 seed=1 fell t=135.0 bitten=1 burned=0 starfall=0 at=40,294 squads=0 near=hunter:152 by=fruit:307,strikers:1907,surge
+PLOG arm=now depth=3 seed=1 fell t=138.0 bitten=1 burned=0 starfall=0 at=69,277 squads=0 near=hunter:110 by=fruit:275,strikers:1609
+PLOG arm=now depth=3 seed=1 touch t=143.0 crystal=9 cells=27
+PLOG arm=now depth=3 seed=1 fell t=148.0 bitten=1 burned=0 starfall=0 at=7,314 squads=0 near=hunter:164 by=fruit:342,strikers:1113
+PLOG arm=now depth=3 seed=1 end t=148 Your last soldier fell at 2:28 (best 46% of the goal)
+ARMS arm=now wall=163 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=4 seed=2 planet_seed=3668238498654704345 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=- killed=28476 turret_killed=0 mortar_killed=0 mould=6237 start_mould=29527 peak_mould=29637 alive=40 peak_alive=40 min_alive=4 bought=36 bank=1209 income=18261 pumped=12922 harvested=18261 lost_buildings=0 pumps=7 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=9 t_out=149 t_build=63 t_back=80 t_rush=0 t_regroup=0 t_burnt=80 t_cool=0 tools=0/0/0/0 drops=3/4/0/0/25/0 at150=16521/6287/22 at300=28472/6237/40 at600=- wall=158 marks=0:0/29527/4/300,30:723/28183/7/363,60:1195/26347/9/167,90:5811/16193/12/178,120:8832/12556/17/4,150:16521/6287/22/348,180:18557/7043/27/92,210:21912/5622/31/213,240:23695/6444/35/471,270:25472/6997/37/231,300:28472/6237/40/1203 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=1 stand=0:0:0:0:0 rest=- waves=3/3 heap=47 peak_heap=81 think=80/0/0/225/0/0:6 fight=0/241/10/50/0 guards=2/1/190 t_bot=0.8 t_step=156.6 gpu_wait=141.2 read_wait=1.2 reads=4743 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.90/hp gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.90:Split+Rate+Range+torch.needle
+PLOG arm=now depth=4 seed=2 touch t=1.0 crystal=0 cells=880
+PLOG arm=now depth=4 seed=2 touch t=6.0 crystal=9 cells=28
+PLOG arm=now depth=4 seed=2 touch t=7.0 crystal=13 cells=32
+PLOG arm=now depth=4 seed=2 touch t=9.0 crystal=3 cells=36
+PLOG arm=now depth=4 seed=2 touch t=13.0 crystal=12 cells=23
+PLOG arm=now depth=4 seed=2 touch t=15.0 crystal=11 cells=23
+PLOG arm=now depth=4 seed=2 touch t=77.0 crystal=6 cells=44
+PLOG arm=now depth=4 seed=2 raid t=94.0 to=95,45 held=7926 share=0.60 size=0.32
+PLOG arm=now depth=4 seed=2 touch t=118.0 crystal=16 cells=27
+PLOG arm=now depth=4 seed=2 beaten t=133.0 n=1
+PLOG arm=now depth=4 seed=2 raid t=159.0 to=95,45 held=2083 share=0.60 size=0.20
+PLOG arm=now depth=4 seed=2 beaten t=196.0 n=2
+PLOG arm=now depth=4 seed=2 raid t=211.0 to=95,45 held=1288 share=0.60 size=0.14
+PLOG arm=now depth=4 seed=2 touch t=265.0 crystal=10 cells=25
+PLOG arm=now depth=4 seed=2 beaten t=270.0 n=3
+PLOG arm=now depth=4 seed=2 raid t=271.0 to=95,45 held=5187 share=0.60 size=0.44
+PLOG arm=now depth=4 seed=2 touch t=278.0 crystal=8 cells=20
+PLOG arm=now depth=4 seed=2 end t=300 time
+ARMS arm=now wall=102 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=1 seed=3 planet_seed=114144344670960837 tier=drifter pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=35 origin=691/691:1:0 killed=16046 turret_killed=0 mortar_killed=0 mould=20954 start_mould=12949 peak_mould=20954 alive=18 peak_alive=22 min_alive=4 bought=23 bank=73 income=9273 pumped=1342 harvested=9273 lost_buildings=4 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=52 t_out=235 t_build=11 t_back=3 t_rush=0 t_regroup=0 t_burnt=3 t_cool=0 tools=0/0/0/0 drops=4/1/0/0/232/0 at150=5583/13989/21 at300=16046/20954/18 at600=- wall=98 marks=0:0/12949/4/300,30:497/12244/8/199,60:1245/12000/12/254,90:2701/11770/17/210,120:3922/12724/21/100,150:5583/13989/21/46,180:10722/12641/13/107,210:12989/13584/13/234,240:14838/15083/13/378,270:15385/18160/17/11,300:16046/20954/18/73 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:9/9/0,210:9/9/0,240:9/9/0,270:9/9/0,300:9/9/0 fell_end=9 bitten_end=9 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:9 rest=- waves=0/0 heap=27 peak_heap=51 think=70/0/75/120/40/0:11 fight=3/238/51/9/0 guards=1/1/5 t_bot=0.2 t_step=97.5 gpu_wait=91.6 read_wait=0.0 reads=332 shop= gun=none arms=0:rifle@1.00:
+PLOG arm=now depth=1 seed=3 touch t=1.0 crystal=0 cells=1028
+PLOG arm=now depth=1 seed=3 touch t=1.0 crystal=2 cells=22
+PLOG arm=now depth=1 seed=3 touch t=5.0 crystal=9 cells=23
+PLOG arm=now depth=1 seed=3 touch t=7.0 crystal=6 cells=62
+PLOG arm=now depth=1 seed=3 touch t=8.0 crystal=3 cells=26
+PLOG arm=now depth=1 seed=3 touch t=9.0 crystal=4 cells=23
+PLOG arm=now depth=1 seed=3 touch t=30.0 crystal=5 cells=28
+PLOG arm=now depth=1 seed=3 touch t=48.0 crystal=8 cells=30
+PLOG arm=now depth=1 seed=3 touch t=68.0 crystal=1 cells=39
+PLOG arm=now depth=1 seed=3 touch t=72.0 crystal=10 cells=42
+PLOG arm=now depth=1 seed=3 fell t=175.0 bitten=1 burned=0 starfall=0 at=369,161 squads=1 by=front:158,surge
+PLOG arm=now depth=1 seed=3 beaten t=176.0 n=1
+PLOG arm=now depth=1 seed=3 fell t=176.0 bitten=5 burned=0 starfall=0 at=364,162;371,149;365,97;367,147;373,156 squads=0,0,0,0,0 by=front:144
+PLOG arm=now depth=1 seed=3 fell t=177.0 bitten=3 burned=0 starfall=0 at=366,150;358,146;363,144 squads=0,0,0 by=front:129
+PLOG arm=now depth=1 seed=3 front t=168.0 most=4842 at=117,115
+PLOG arm=now depth=1 seed=3 end t=300 time
+ARMS arm=now wall=114 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057728 planet_seed=11936670706582262027 tier=sprawler pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=17 origin=- killed=29215 turret_killed=0 mortar_killed=0 mould=983 start_mould=10055 peak_mould=21272 alive=30 peak_alive=30 min_alive=4 bought=27 bank=34 income=9835 pumped=1939 harvested=9835 lost_buildings=1 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=23 t_out=272 t_build=6 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=3/1/0/0/177/0 at150=6888/19840/21 at300=29203/983/30 at600=- wall=109 marks=0:0/10055/4/300,30:1586/10123/8/31,60:1875/12835/11/24,90:2349/16496/14/93,120:5153/17706/16/134,150:6888/19840/21/348,180:9557/20549/25/382,210:13470/18220/25/282,240:18024/14874/26/143,270:22640/8972/26/5,300:29203/983/30/34 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=37 peak_heap=60 think=85/0/35/185/0/0:9 fight=1/272/23/5/0 guards=1/1/100 t_bot=0.2 t_step=108.5 gpu_wait=102.6 read_wait=0.0 reads=330 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=now depth=2 seed=1796057728 touch t=1.0 crystal=0 cells=509
+PLOG arm=now depth=2 seed=1796057728 touch t=5.0 crystal=2 cells=57
+PLOG arm=now depth=2 seed=1796057728 touch t=6.0 crystal=5 cells=80
+PLOG arm=now depth=2 seed=1796057728 touch t=7.0 crystal=8 cells=21
+PLOG arm=now depth=2 seed=1796057728 touch t=76.0 crystal=1 cells=21
+PLOG arm=now depth=2 seed=1796057728 touch t=139.0 crystal=7 cells=24
+PLOG arm=now depth=2 seed=1796057728 raid t=154.0 to=127,30 held=5122 share=0.60 size=0.15
+PLOG arm=now depth=2 seed=1796057728 touch t=197.0 crystal=4 cells=20
+PLOG arm=now depth=2 seed=1796057728 raid t=249.0 to=100,225 held=7750 share=0.60 size=0.33
+PLOG arm=now depth=2 seed=1796057728 raid t=285.0 to=100,225 held=1396 share=0.60 size=0.15
+PLOG arm=now depth=2 seed=1796057728 beaten t=297.0 n=1
+PLOG arm=now depth=2 seed=1796057728 end t=300 time
+ARMS arm=now wall=87 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=3 seed=1796057729 planet_seed=5238087336900804630 tier=trunk pip=fair how=lost ended=squad won=0 stars=0 secs=132.8 stall=16 origin=197/197:1:0 killed=25718 turret_killed=0 mortar_killed=0 mould=17387 start_mould=38824 peak_mould=38879 alive=0 peak_alive=8 min_alive=1 bought=5 bank=35 income=544 pumped=506 harvested=544 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=16 t_out=35 t_build=4 t_back=78 t_rush=0 t_regroup=0 t_burnt=49 t_cool=0 tools=0/0/0/0 drops=1/0/0/0/0/0 at150=- at300=- at600=- wall=82 marks=0:0/38824/4/300,30:11044/28202/7/300,60:19767/20660/5/1,90:23073/17875/4/1,120:24610/16970/2/1 fell=0:0/0/0,30:0/0/0,60:3/0/3,90:5/2/3,120:7/4/3 fell_end=9 bitten_end=6 burned_end=3 starfall_end=0 blasted_end=0 late=0 stand=0:0:5:0:5 rest=- waves=1/1 heap=38 peak_heap=84 think=25/0/5/105/0/0:2 fight=9/107/14/3/0 guards=0/0/0 t_bot=0.3 t_step=81.4 gpu_wait=74.6 read_wait=0.6 reads=2223 shop=Split/Rate/Range/torch.needle/range gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:rifle@1.00:Split+Rate+Range+torch.needle
+PLOG arm=now depth=3 seed=1796057729 touch t=1.0 crystal=0 cells=962
+PLOG arm=now depth=3 seed=1796057729 touch t=4.0 crystal=3 cells=26
+PLOG arm=now depth=3 seed=1796057729 touch t=13.0 crystal=6 cells=25
+PLOG arm=now depth=3 seed=1796057729 fell t=48.0 bitten=0 burned=1 starfall=0 at=363,254 squads=0 by=strikers:1535,surge
+PLOG arm=now depth=3 seed=1796057729 fell t=54.0 bitten=0 burned=1 starfall=0 at=352,282 squads=0 by=strikers:851
+PLOG arm=now depth=3 seed=1796057729 fell t=58.0 bitten=0 burned=1 starfall=0 at=347,308 squads=0 by=strikers:725
+PLOG arm=now depth=3 seed=1796057729 touch t=66.0 crystal=5 cells=34
+PLOG arm=now depth=3 seed=1796057729 touch t=69.0 crystal=1 cells=31
+PLOG arm=now depth=3 seed=1796057729 fell t=84.0 bitten=1 burned=0 starfall=0 at=339,273 squads=0 near=wanderer:297 by=strikers:245
+PLOG arm=now depth=3 seed=1796057729 fell t=87.0 bitten=1 burned=0 starfall=0 at=362,254 squads=0 near=wanderer:308 by=strikers:296
+PLOG arm=now depth=3 seed=1796057729 fell t=110.0 bitten=1 burned=0 starfall=0 at=340,259 squads=0 near=wanderer:214 by=strikers:289
+PLOG arm=now depth=3 seed=1796057729 raid t=113.0 to=349,276 held=5082 share=0.60 size=0.18
+PLOG arm=now depth=3 seed=1796057729 fell t=116.0 bitten=1 burned=0 starfall=0 at=350,276 squads=0 near=wanderer:198 by=raid:245,hunted:20,strikers:246,surge
+PLOG arm=now depth=3 seed=1796057729 touch t=122.0 crystal=4 cells=46
+PLOG arm=now depth=3 seed=1796057729 fell t=130.0 bitten=1 burned=0 starfall=0 at=347,285 squads=0 near=wanderer:122 by=hunted:29,strikers:693
+PLOG arm=now depth=3 seed=1796057729 end t=133 Your last soldier fell at 2:12 (best 20% of the goal)
+ARMS arm=now wall=161 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=1 seed=1 planet_seed=12224857450495487858 tier=drifter pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=32 origin=700/700:1:0 killed=27893 turret_killed=0 mortar_killed=0 mould=14133 start_mould=15583 peak_mould=22828 alive=10 peak_alive=24 min_alive=4 bought=23 bank=48 income=9767 pumped=4189 harvested=9767 lost_buildings=5 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=74 t_out=170 t_build=16 t_back=41 t_rush=0 t_regroup=0 t_burnt=36 t_cool=0 tools=0/0/0/0 drops=3/3/0/0/257/0 at150=3292/20931/19 at300=27893/14133/10 at600=- wall=156 marks=0:0/15583/4/300,30:68/15800/7/260,60:395/16617/9/39,90:1506/17468/10/326,120:2103/18816/14/375,150:3292/20931/19/139,180:6963/22328/20/140,210:11511/20945/21/322,240:22044/14439/22/393,270:26645/12713/10/48,300:27893/14133/10/48 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:2/2/0,210:2/2/0,240:4/4/0,270:17/17/0,300:17/17/0 fell_end=17 bitten_end=17 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:17 rest=- waves=0/0 heap=30 peak_heap=52 think=90/0/120/55/40/0:12 fight=6/209/71/15/0 guards=3/3/89 t_bot=0.2 t_step=155.9 gpu_wait=146.3 read_wait=0.0 reads=332 shop= gun=none arms=0:rifle@1.00:
+PLOG arm=now depth=1 seed=1 touch t=1.0 crystal=0 cells=1037
+PLOG arm=now depth=1 seed=1 touch t=5.0 crystal=5 cells=46
+PLOG arm=now depth=1 seed=1 touch t=7.0 crystal=8 cells=47
+PLOG arm=now depth=1 seed=1 touch t=10.0 crystal=10 cells=22
+PLOG arm=now depth=1 seed=1 touch t=15.0 crystal=4 cells=46
+PLOG arm=now depth=1 seed=1 touch t=15.0 crystal=7 cells=26
+PLOG arm=now depth=1 seed=1 touch t=22.0 crystal=1 cells=32
+PLOG arm=now depth=1 seed=1 touch t=39.0 crystal=2 cells=39
+PLOG arm=now depth=1 seed=1 touch t=58.0 crystal=3 cells=21
+PLOG arm=now depth=1 seed=1 touch t=86.0 crystal=6 cells=61
+PLOG arm=now depth=1 seed=1 fell t=169.0 bitten=1 burned=0 starfall=0 at=220,51 squads=0 by=front:116
+PLOG arm=now depth=1 seed=1 fell t=173.0 bitten=1 burned=0 starfall=0 at=229,49 squads=0 by=front:107,surge
+PLOG arm=now depth=1 seed=1 front t=161.0 most=5750 at=292,157
+PLOG arm=now depth=1 seed=1 beaten t=185.0 n=1
+PLOG arm=now depth=1 seed=1 beaten t=197.0 n=2
+PLOG arm=now depth=1 seed=1 front t=194.0 most=21 at=164,134
+PLOG arm=now depth=1 seed=1 beaten t=225.0 n=3
+PLOG arm=now depth=1 seed=1 touch t=232.0 crystal=9 cells=21
+PLOG arm=now depth=1 seed=1 fell t=232.0 bitten=1 burned=0 starfall=0 at=211,139 squads=0 by=front:108
+PLOG arm=now depth=1 seed=1 front t=221.0 most=2121 at=99,165
+PLOG arm=now depth=1 seed=1 fell t=237.0 bitten=1 burned=0 starfall=0 at=43,30 squads=1 by=front:96,surge
+PLOG arm=now depth=1 seed=1 fell t=242.0 bitten=1 burned=0 starfall=0 at=205,132 squads=0 by=front:83
+PLOG arm=now depth=1 seed=1 fell t=244.0 bitten=1 burned=0 starfall=0 at=212,136 squads=0 by=front:73
+PLOG arm=now depth=1 seed=1 fell t=246.0 bitten=4 burned=0 starfall=0 at=181,154;194,166;217,145;217,153 squads=0,0,0,0 by=front:100
+PLOG arm=now depth=1 seed=1 fell t=247.0 bitten=1 burned=0 starfall=0 at=212,162 squads=0 by=front:69
+PLOG arm=now depth=1 seed=1 fell t=248.0 bitten=2 burned=0 starfall=0 at=219,158;187,162 squads=0,0 by=front:64
+PLOG arm=now depth=1 seed=1 fell t=249.0 bitten=4 burned=0 starfall=0 at=195,131;197,170;184,162;204,166 squads=0,0,0,0 by=front:55
+PLOG arm=now depth=1 seed=1 end t=300 time
+ARMS arm=now wall=74 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=2 planet_seed=14606092000183357839 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=173.0 stall=0 origin=- killed=9168 turret_killed=0 mortar_killed=0 mould=0 start_mould=11082 peak_mould=11084 alive=26 peak_alive=26 min_alive=4 bought=22 bank=265 income=7565 pumped=2297 harvested=7565 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=13 t_out=153 t_build=7 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=0/1/0/0/0/0 at150=9074/302/25 at300=- at600=- wall=70 marks=0:0/11082/4/300,30:1064/9387/8/180,60:1577/7850/12/338,90:2982/6119/16/273,120:6388/3090/21/335,150:9074/302/25/349 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=34 peak_heap=61 think=25/0/0/110/0/40:2 fight=1/153/13/6/0 guards=0/0/0 t_bot=0.1 t_step=70.0 gpu_wait=65.8 read_wait=0.0 reads=198 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=now depth=2 seed=2 touch t=1.0 crystal=0 cells=488
+PLOG arm=now depth=2 seed=2 touch t=7.0 crystal=2 cells=34
+PLOG arm=now depth=2 seed=2 touch t=7.0 crystal=3 cells=24
+PLOG arm=now depth=2 seed=2 raid t=135.0 to=54,62 held=263 share=0.60 size=0.15
+PLOG arm=now depth=2 seed=2 beaten t=156.0 n=1
+PLOG arm=now depth=2 seed=2 end t=173 Goal met at 2:53: 3 stars
+ARMS arm=now wall=206 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=3 seed=3 planet_seed=1376828884578556910 tier=trunk pip=fair how=won ended=goal won=1 stars=3 secs=289.0 stall=15 origin=- killed=45802 turret_killed=0 mortar_killed=0 mould=0 start_mould=35404 peak_mould=35404 alive=34 peak_alive=35 min_alive=10 bought=25 bank=138 income=8858 pumped=0 harvested=8858 lost_buildings=1 pumps=0 turrets=0 walls=16 lures=0 bodies=0/0/0/0 t_home=1 t_out=244 t_build=10 t_back=34 t_rush=0 t_regroup=0 t_burnt=34 t_cool=0 tools=0/0/0/0 drops=3/1/0/0/121/0 at150=36943/5647/26 at300=- at600=- wall=201 marks=0:0/35404/4/300,30:6838/29227/13/156,60:17753/21053/14/243,90:30568/9080/17/304,120:33666/7305/21/398,150:36943/5647/26/330,180:40044/3996/31/0,210:41962/3121/33/28,240:44145/1766/35/200,270:45001/1136/35/200 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0 fell_end=1 bitten_end=0 burned_end=1 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=3/3 heap=44 peak_heap=84 think=25/0/0/240/0/25:2 fight=3/280/2/4/0 guards=0/0/0 t_bot=0.5 t_step=200.7 gpu_wait=179.6 read_wait=1.6 reads=5622 shop=Split/Rate/Range/torch.needle/range gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:rifle@1.00:Split+Rate+Range+torch.needle
+PLOG arm=now depth=3 seed=3 touch t=1.0 crystal=0 cells=887
+PLOG arm=now depth=3 seed=3 touch t=1.0 crystal=4 cells=22
+PLOG arm=now depth=3 seed=3 touch t=1.0 crystal=12 cells=223
+PLOG arm=now depth=3 seed=3 touch t=2.0 crystal=14 cells=25
+PLOG arm=now depth=3 seed=3 touch t=7.0 crystal=11 cells=40
+PLOG arm=now depth=3 seed=3 touch t=8.0 crystal=9 cells=22
+PLOG arm=now depth=3 seed=3 touch t=10.0 crystal=3 cells=21
+PLOG arm=now depth=3 seed=3 touch t=10.0 crystal=5 cells=20
+PLOG arm=now depth=3 seed=3 touch t=10.0 crystal=7 cells=26
+PLOG arm=now depth=3 seed=3 touch t=12.0 crystal=8 cells=28
+PLOG arm=now depth=3 seed=3 raid t=137.0 to=277,217 held=3293 share=0.60 size=0.31
+PLOG arm=now depth=3 seed=3 raid t=249.0 to=153,313 held=639 share=0.60 size=0.23
+PLOG arm=now depth=3 seed=3 beaten t=251.0 n=1
+PLOG arm=now depth=3 seed=3 fell t=272.0 bitten=0 burned=1 starfall=0 at=151,266 squads=0 by=hunted:12,strikers:825
+PLOG arm=now depth=3 seed=3 end t=289 Goal met at 4:49: 3 stars
+ARMS arm=now wall=281 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=4 seed=1796057728 planet_seed=16534448181225243156 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=20 origin=1090/1090:1:0 killed=44723 turret_killed=0 mortar_killed=0 mould=26377 start_mould=31073 peak_mould=36837 alive=26 peak_alive=29 min_alive=4 bought=27 bank=267 income=10894 pumped=2304 harvested=10894 lost_buildings=2 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=14 t_out=190 t_build=25 t_back=72 t_rush=0 t_regroup=0 t_burnt=72 t_cool=0 tools=0/0/0/0 drops=3/3/0/0/147/0 at150=17797/29801/20 at300=44720/26377/26 at600=- wall=277 marks=0:0/31073/4/300,30:2574/28952/8/362,60:5482/28451/10/269,90:8078/29163/14/15,120:12761/29053/18/390,150:17797/29801/20/49,180:19207/34018/20/272,210:21305/36192/21/269,240:31776/31247/25/279,270:35518/32425/28/84,300:44720/26377/26/267 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:2/1/1,240:2/1/1,270:2/1/1,300:5/1/4 fell_end=5 bitten_end=1 burned_end=4 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:1 rest=- waves=3/3 heap=44 peak_heap=83 think=140/0/40/125/0/0:8 fight=0/268/15/18/0 guards=1/0/91 t_bot=0.6 t_step=276.2 gpu_wait=255.0 read_wait=0.4 reads=5508 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.95/hp gun=split+rate+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.95:Split+Rate+torch.needle
+PLOG arm=now depth=4 seed=1796057728 touch t=1.0 crystal=0 cells=1046
+PLOG arm=now depth=4 seed=1796057728 touch t=1.0 crystal=10 cells=175
+PLOG arm=now depth=4 seed=1796057728 touch t=2.0 crystal=4 cells=77
+PLOG arm=now depth=4 seed=1796057728 touch t=3.0 crystal=3 cells=39
+PLOG arm=now depth=4 seed=1796057728 touch t=8.0 crystal=11 cells=54
+PLOG arm=now depth=4 seed=1796057728 touch t=9.0 crystal=14 cells=32
+PLOG arm=now depth=4 seed=1796057728 touch t=9.0 crystal=15 cells=26
+PLOG arm=now depth=4 seed=1796057728 touch t=31.0 crystal=16 cells=23
+PLOG arm=now depth=4 seed=1796057728 touch t=116.0 crystal=9 cells=32
+PLOG arm=now depth=4 seed=1796057728 raid t=145.0 to=376,84 held=12988 share=0.60 size=0.28
+PLOG arm=now depth=4 seed=1796057728 touch t=160.0 crystal=8 cells=21
+PLOG arm=now depth=4 seed=1796057728 touch t=181.0 crystal=2 cells=22
+PLOG arm=now depth=4 seed=1796057728 fell t=181.0 bitten=0 burned=1 starfall=0 at=439,158 squads=0 near=hunter:51 by=raid:206,hunted:19
+PLOG arm=now depth=4 seed=1796057728 fell t=189.0 bitten=1 burned=0 starfall=0 at=439,158 squads=0 near=hunter:33 by=raid:183,hunted:19
+PLOG arm=now depth=4 seed=1796057728 touch t=225.0 crystal=12 cells=45
+PLOG arm=now depth=4 seed=1796057728 raid t=233.0 to=486,134 held=15645 share=0.60 size=0.28
+PLOG arm=now depth=4 seed=1796057728 touch t=274.0 crystal=7 cells=20
+PLOG arm=now depth=4 seed=1796057728 beaten t=277.0 n=1
+PLOG arm=now depth=4 seed=1796057728 fell t=280.0 bitten=0 burned=1 starfall=0 at=378,152 squads=0 by=hunted:149
+PLOG arm=now depth=4 seed=1796057728 fell t=294.0 bitten=0 burned=1 starfall=0 at=377,143 squads=0 by=none
+PLOG arm=now depth=4 seed=1796057728 fell t=295.0 bitten=0 burned=1 starfall=0 at=389,130 squads=0 by=none
+PLOG arm=now depth=4 seed=1796057728 end t=300 time
+ARMS arm=now wall=141 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=1 seed=1796057729 planet_seed=1769385931532574423 tier=drifter pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=20 origin=700/700:1:0 killed=18514 turret_killed=0 mortar_killed=0 mould=7347 start_mould=13163 peak_mould=13767 alive=40 peak_alive=40 min_alive=4 bought=36 bank=331 income=15236 pumped=1953 harvested=15236 lost_buildings=5 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=21 t_out=265 t_build=15 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=4/2/0/0/320/0 at150=4296/12823/22 at300=18514/7347/40 at600=- wall=136 marks=0:0/13163/4/300,30:1262/12121/8/258,60:1579/12252/10/20,90:2203/12200/14/40,120:2237/13262/18/376,150:4296/12823/22/12,180:6801/12902/26/494,210:11286/9698/31/254,240:13279/9191/35/388,270:16400/8295/38/370,300:18514/7347/40/327 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=26 peak_heap=51 think=95/0/65/145/0/0:9 fight=1/266/22/12/0 guards=0/0/0 t_bot=0.2 t_step=136.1 gpu_wait=127.9 read_wait=0.0 reads=327 shop= gun=none arms=0:rifle@1.00:
+PLOG arm=now depth=1 seed=1796057729 touch t=1.0 crystal=0 cells=876
+PLOG arm=now depth=1 seed=1796057729 touch t=2.0 crystal=2 cells=53
+PLOG arm=now depth=1 seed=1796057729 touch t=2.0 crystal=3 cells=21
+PLOG arm=now depth=1 seed=1796057729 touch t=4.0 crystal=1 cells=36
+PLOG arm=now depth=1 seed=1796057729 touch t=6.0 crystal=4 cells=34
+PLOG arm=now depth=1 seed=1796057729 touch t=6.0 crystal=7 cells=28
+PLOG arm=now depth=1 seed=1796057729 touch t=35.0 crystal=5 cells=22
+PLOG arm=now depth=1 seed=1796057729 touch t=36.0 crystal=6 cells=20
+PLOG arm=now depth=1 seed=1796057729 beaten t=183.0 n=1
+PLOG arm=now depth=1 seed=1796057729 front t=174.0 most=4911 at=253,104
+PLOG arm=now depth=1 seed=1796057729 beaten t=252.0 n=2
+PLOG arm=now depth=1 seed=1796057729 front t=246.0 most=2948 at=268,104
+PLOG arm=now depth=1 seed=1796057729 end t=300 time
+ARMS arm=slow wall=256 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=3 seed=1 planet_seed=14949175111831089529 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=15 origin=751/751:1:0 killed=45983 turret_killed=0 mortar_killed=0 mould=6123 start_mould=33500 peak_mould=33749 alive=28 peak_alive=28 min_alive=4 bought=27 bank=49 income=10979 pumped=1947 harvested=10979 lost_buildings=2 pumps=2 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=10 t_out=191 t_build=32 t_back=68 t_rush=0 t_regroup=0 t_burnt=68 t_cool=0 tools=0/0/0/0 drops=6/4/16/0/138/0 at150=27587/12606/20 at300=45971/6123/28 at600=- wall=251 marks=0:0/33500/4/300,30:7893/26767/7/68,60:12329/23366/10/128,90:14247/19041/14/284,120:17618/18974/18/290,150:27587/12606/20/38,180:30999/11864/24/5,210:34202/11293/27/99,240:38751/8938/27/259,270:39762/11155/27/4,300:45971/6123/28/48 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=3/3 heap=45 peak_heap=83 think=65/0/20/220/0/0:6 fight=3/273/10/15/0 guards=0/0/0 t_bot=0.5 t_step=250.3 gpu_wait=227.6 read_wait=1.3 reads=4818 shop=Split/Rate/Range/torch.needle/range gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:rifle@1.00:Split+Rate+Range+torch.needle
+PLOG arm=slow depth=3 seed=1 touch t=1.0 crystal=0 cells=726
+PLOG arm=slow depth=3 seed=1 touch t=1.0 crystal=4 cells=77
+PLOG arm=slow depth=3 seed=1 touch t=1.0 crystal=8 cells=25
+PLOG arm=slow depth=3 seed=1 touch t=1.0 crystal=11 cells=61
+PLOG arm=slow depth=3 seed=1 touch t=6.0 crystal=10 cells=59
+PLOG arm=slow depth=3 seed=1 touch t=13.0 crystal=6 cells=35
+PLOG arm=slow depth=3 seed=1 touch t=17.0 crystal=14 cells=25
+PLOG arm=slow depth=3 seed=1 touch t=21.0 crystal=5 cells=27
+PLOG arm=slow depth=3 seed=1 touch t=23.0 crystal=3 cells=21
+PLOG arm=slow depth=3 seed=1 touch t=38.0 crystal=1 cells=27
+PLOG arm=slow depth=3 seed=1 touch t=64.0 crystal=12 cells=35
+PLOG arm=slow depth=3 seed=1 raid t=90.0 to=46,173 held=11558 share=0.60 size=0.36
+PLOG arm=slow depth=3 seed=1 touch t=103.0 crystal=16 cells=58
+PLOG arm=slow depth=3 seed=1 beaten t=140.0 n=1
+PLOG arm=slow depth=3 seed=1 raid t=181.0 to=223,50 held=3759 share=0.60 size=0.19
+PLOG arm=slow depth=3 seed=1 beaten t=205.0 n=2
+PLOG arm=slow depth=3 seed=1 touch t=222.0 crystal=13 cells=39
+PLOG arm=slow depth=3 seed=1 raid t=249.0 to=26,40 held=4422 share=0.60 size=0.29
+PLOG arm=slow depth=3 seed=1 beaten t=291.0 n=3
+PLOG arm=slow depth=3 seed=1 end t=300 time
+ARMS arm=slow wall=207 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=4 seed=2 planet_seed=3668238498654704345 tier=trunk pip=fair how=won ended=goal won=1 stars=3 secs=289.0 stall=0 origin=- killed=26281 turret_killed=0 mortar_killed=0 mould=0 start_mould=29527 peak_mould=29607 alive=40 peak_alive=40 min_alive=4 bought=37 bank=124 income=14472 pumped=5423 harvested=14472 lost_buildings=1 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=30 t_out=214 t_build=13 t_back=32 t_rush=0 t_regroup=0 t_burnt=32 t_cool=0 tools=0/0/0/0 drops=3/5/0/0/182/0 at150=11709/8447/21 at300=- at600=- wall=203 marks=0:0/29527/4/300,30:141/28490/7/348,60:1313/26243/9/306,90:3329/18985/12/221,120:6510/13036/16/104,150:11709/8447/21/127,180:14438/8159/25/134,210:20583/4125/30/15,240:22849/2972/35/118,270:24320/1970/39/398 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:1/0/1,210:1/0/1,240:1/0/1,270:1/0/1 fell_end=1 bitten_end=0 burned_end=1 starfall_end=0 blasted_end=0 late=1 stand=0:0:0:0:0 rest=- waves=3/3 heap=46 peak_heap=81 think=25/0/0/265/0/0:2 fight=0/246/31/12/0 guards=1/1/155 t_bot=0.5 t_step=202.2 gpu_wait=183.6 read_wait=1.0 reads=4230 shop=Split/Rate/Range/torch.needle/range/gun.carbine@0.90/hp gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:carbine@0.90:Split+Rate+Range+torch.needle
+PLOG arm=slow depth=4 seed=2 touch t=1.0 crystal=0 cells=883
+PLOG arm=slow depth=4 seed=2 touch t=2.0 crystal=9 cells=33
+PLOG arm=slow depth=4 seed=2 touch t=5.0 crystal=10 cells=21
+PLOG arm=slow depth=4 seed=2 touch t=9.0 crystal=13 cells=34
+PLOG arm=slow depth=4 seed=2 touch t=12.0 crystal=3 cells=20
+PLOG arm=slow depth=4 seed=2 touch t=50.0 crystal=6 cells=20
+PLOG arm=slow depth=4 seed=2 touch t=59.0 crystal=4 cells=33
+PLOG arm=slow depth=4 seed=2 raid t=94.0 to=95,45 held=9246 share=0.60 size=0.32
+PLOG arm=slow depth=4 seed=2 beaten t=135.0 n=1
+PLOG arm=slow depth=4 seed=2 raid t=159.0 to=76,126 held=2812 share=0.60 size=0.20
+PLOG arm=slow depth=4 seed=2 fell t=178.0 bitten=0 burned=1 starfall=0 at=413,237 squads=0 near=siege:176 by=raid:191,hunted:60,strikers:1335,cornered
+PLOG arm=slow depth=4 seed=2 beaten t=208.0 n=2
+PLOG arm=slow depth=4 seed=2 raid t=211.0 to=76,126 held=943 share=0.60 size=0.14
+PLOG arm=slow depth=4 seed=2 raid t=271.0 to=76,126 held=1460 share=0.60 size=0.44
+PLOG arm=slow depth=4 seed=2 beaten t=281.0 n=3
+PLOG arm=slow depth=4 seed=2 end t=289 Goal met at 4:49: 3 stars
+ARMS arm=slow wall=144 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=1 seed=3 planet_seed=114144344670960837 tier=drifter pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=14 origin=693/693:1:0 killed=20415 turret_killed=0 mortar_killed=0 mould=8772 start_mould=12949 peak_mould=15703 alive=36 peak_alive=36 min_alive=4 bought=32 bank=84 income=13885 pumped=4715 harvested=13885 lost_buildings=3 pumps=2 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=31 t_out=244 t_build=26 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=4/2/21/48/233/0 at150=2289/14076/19 at300=20414/8772/36 at600=- wall=140 marks=0:0/12949/4/300,30:317/12248/8/44,60:1274/11265/10/59,90:2071/11050/12/170,120:2263/11965/15/85,150:2289/14076/19/111,180:7529/12323/23/387,210:9344/13036/28/133,240:10407/13945/30/65,270:11560/14672/33/119,300:20414/8772/36/83 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=27 peak_heap=51 think=90/0/30/185/0/0:7 fight=2/243/32/24/0 guards=2/2/75 t_bot=0.2 t_step=139.6 gpu_wait=131.2 read_wait=0.0 reads=332 shop= gun=none arms=0:rifle@1.00:
+PLOG arm=slow depth=1 seed=3 touch t=1.0 crystal=0 cells=1030
+PLOG arm=slow depth=1 seed=3 touch t=3.0 crystal=2 cells=33
+PLOG arm=slow depth=1 seed=3 touch t=6.0 crystal=9 cells=24
+PLOG arm=slow depth=1 seed=3 touch t=8.0 crystal=6 cells=39
+PLOG arm=slow depth=1 seed=3 touch t=20.0 crystal=4 cells=21
+PLOG arm=slow depth=1 seed=3 touch t=33.0 crystal=3 cells=28
+PLOG arm=slow depth=1 seed=3 touch t=58.0 crystal=1 cells=24
+PLOG arm=slow depth=1 seed=3 touch t=63.0 crystal=10 cells=21
+PLOG arm=slow depth=1 seed=3 touch t=83.0 crystal=7 cells=22
+PLOG arm=slow depth=1 seed=3 beaten t=175.0 n=1
+PLOG arm=slow depth=1 seed=3 front t=168.0 most=5268 at=102,130
+PLOG arm=slow depth=1 seed=3 beaten t=284.0 n=2
+PLOG arm=slow depth=1 seed=3 front t=280.0 most=1529 at=201,106
+PLOG arm=slow depth=1 seed=3 end t=300 time
+ARMS arm=slow wall=150 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057728 planet_seed=11936670706582262027 tier=sprawler pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=0 origin=- killed=20532 turret_killed=0 mortar_killed=0 mould=17776 start_mould=10055 peak_mould=21618 alive=30 peak_alive=30 min_alive=4 bought=26 bank=379 income=10778 pumped=6321 harvested=10778 lost_buildings=1 pumps=3 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=35 t_out=239 t_build=27 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=3/0/0/0/150/0 at150=6874/17117/16 at300=20530/17776/30 at600=- wall=144 marks=0:0/10055/4/300,30:232/11184/8/49,60:653/14078/11/86,90:1775/16191/11/51,120:4826/16063/14/189,150:6874/17117/16/66,180:9313/18071/18/295,210:11805/18523/22/365,240:13355/20566/26/369,270:16325/20324/28/373,300:20530/17776/30/377 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=32 peak_heap=60 think=100/0/155/50/0/0:6 fight=0/240/36/25/0 guards=2/1/193 t_bot=0.2 t_step=144.0 gpu_wait=136.6 read_wait=0.0 reads=330 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=1796057728 touch t=1.0 crystal=0 cells=509
+PLOG arm=slow depth=2 seed=1796057728 touch t=6.0 crystal=2 cells=25
+PLOG arm=slow depth=2 seed=1796057728 touch t=7.0 crystal=5 cells=23
+PLOG arm=slow depth=2 seed=1796057728 touch t=29.0 crystal=1 cells=29
+PLOG arm=slow depth=2 seed=1796057728 touch t=67.0 crystal=8 cells=22
+PLOG arm=slow depth=2 seed=1796057728 raid t=154.0 to=131,116 held=4397 share=0.60 size=0.15
+PLOG arm=slow depth=2 seed=1796057728 raid t=249.0 to=50,54 held=11592 share=0.60 size=0.33
+PLOG arm=slow depth=2 seed=1796057728 raid t=285.0 to=50,54 held=4756 share=0.60 size=0.15
+PLOG arm=slow depth=2 seed=1796057728 end t=300 time
+ARMS arm=slow wall=249 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=3 seed=1796057729 planet_seed=5238087336900804630 tier=trunk pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=21 origin=694/852:1:0 killed=40131 turret_killed=0 mortar_killed=0 mould=13458 start_mould=38824 peak_mould=38846 alive=36 peak_alive=35 min_alive=4 bought=32 bank=311 income=12443 pumped=1200 harvested=12443 lost_buildings=1 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=11 t_out=242 t_build=12 t_back=36 t_rush=0 t_regroup=0 t_burnt=36 t_cool=0 tools=0/0/0/0 drops=4/0/1/0/8/0 at150=28721/13768/23 at300=40131/13458/35 at600=- wall=245 marks=0:0/38824/4/300,30:15235/23922/8/37,60:21732/18533/10/69,90:24386/15455/14/233,120:26425/13908/19/327,150:28721/13768/23/1,180:31948/13022/24/280,210:34477/12846/28/256,240:36776/13443/31/105,270:39720/12220/34/304,300:40131/13458/35/305 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=3/3 heap=38 peak_heap=84 think=50/0/20/235/0/0:5 fight=5/281/7/8/0 guards=0/0/0 t_bot=0.5 t_step=243.8 gpu_wait=220.6 read_wait=1.5 reads=4715 shop=Split/Rate/Range/torch.needle/range gun=split+rate+range+ammo/torch/needle/3/65/200/150/50/3/100 arms=0:rifle@1.00:Split+Rate+Range+torch.needle
+PLOG arm=slow depth=3 seed=1796057729 touch t=1.0 crystal=0 cells=962
+PLOG arm=slow depth=3 seed=1796057729 touch t=27.0 crystal=3 cells=31
+PLOG arm=slow depth=3 seed=1796057729 touch t=27.0 crystal=5 cells=21
+PLOG arm=slow depth=3 seed=1796057729 touch t=67.0 crystal=6 cells=24
+PLOG arm=slow depth=3 seed=1796057729 raid t=113.0 to=356,290 held=4246 share=0.60 size=0.18
+PLOG arm=slow depth=3 seed=1796057729 touch t=114.0 crystal=4 cells=22
+PLOG arm=slow depth=3 seed=1796057729 touch t=215.0 crystal=8 cells=37
+PLOG arm=slow depth=3 seed=1796057729 raid t=216.0 to=343,42 held=5956 share=0.60 size=0.28
+PLOG arm=slow depth=3 seed=1796057729 touch t=216.0 crystal=7 cells=30
+PLOG arm=slow depth=3 seed=1796057729 end t=300 time

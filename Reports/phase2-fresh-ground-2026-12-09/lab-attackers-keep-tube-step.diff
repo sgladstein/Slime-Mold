@@ -1,0 +1,45 @@
+diff --git a/src/gpu/engine.wgsl b/src/gpu/engine.wgsl
+index d9797df30..d12395c9f 100644
+--- a/src/gpu/engine.wgsl
++++ b/src/gpu/engine.wgsl
+@@ -2213,11 +2213,18 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
+     // Fast ground (`crust_fast`): never past 1.5 cells by the crust
+     // (`CRUST_STEP_CAP`).
+     if (P.crust_fast > 0.0) { st = min(st * (1.0 + P.crust_fast * crust_of(here)), max(st, 1.5)); }
++    // LAB (12-09, roadmap phase 2): the step a full tube gives, which an
++    // attacking walker (scared, marching, lunging, surging or in a raid
++    // lump, below) keeps on fresh ground: the slow front is the
++    // foragers', not the attack's (the first batch, the whole slime slow,
++    // cut planet 1's fallen soldiers 36 to 1).
++    var st_tube = st;
+     if (P.ss > 0.0) {
+         let v = min(trail_in[here] * P.ss, 1.0);
+         so = so + P.om_a * pow0(v, P.om_e);
+         sa = sa + P.am_a * pow0(v, P.am_e);
+         ra = ra + P.tm_a * pow0(v, P.tm_e);
++        st_tube = max(st + P.sm_a, 0.0);
+         st = max(st + P.sm_a * pow0(v, P.sm_e), 0.0);
+     }
+     if (P.sick_steps > 0u) {
+@@ -2225,7 +2232,7 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
+         var c = sick[k];
+         if (c == 0u && germ_in[here] > P.catch_at) { c = P.sick_steps + P.immune; }
+         sick[k] = c;
+-        if (c > P.immune) { st *= P.sick_speed; so *= P.sick_reach; ra *= P.sick_turn; }
++        if (c > P.immune) { st *= P.sick_speed; st_tube *= P.sick_speed; so *= P.sick_reach; ra *= P.sick_turn; }
+     }
+     // A Mind status (`mind_of`): it changes the readings and the turn
+     // below, whatever made them, so it reaches panicking, surging and
+@@ -2279,10 +2286,11 @@ fn sense(@builtin(global_invocation_id) gid: vec3<u32>) {
+     // after the sick walker's changes).
+     let goal = panic_to(k, here);
+     let scared = goal.x >= 0.0;
++    let lb = lump_of(k);
++    if (P.ss > 0.0 && (scared || lb != 0u)) { st = st_tube; }
+     if (scared) { st *= goal.z; }
+     // A lump's members keep its pace (`Lump::haste`; the leash's run is at
+     // 1 above).
+-    let lb = lump_of(k);
+     if (lb != 0u && P.lumps[lb - 1u].haste > 0.0) { st *= P.lumps[lb - 1u].haste; }
+     // A level's pace (`GRADE_BITS`, `P.grades` bits 8-15).
+     if (lb == 0u && ((P.grades >> 8u) & 255u) != 0u) { st *= 1.0 + f32((P.grades >> 8u) & 255u) / 256.0 * f32(grade_of(k)); }

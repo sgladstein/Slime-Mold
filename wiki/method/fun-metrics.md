@@ -2,11 +2,12 @@
 title: Fight metrics (is a planet fun, from the play log)
 kind: method
 status: open
-updated: 2026-12-07
+updated: 2026-12-09
 sources:
   - Reports/difficulty-score-2026-12-07/README.md
   - Reports/fun-metrics-2026-12-06/README.md
   - Reports/kills-stick-2026-12-06/README.md
+  - Reports/phase2-fresh-ground-2026-12-09/README.md
 code:
   - Playlog
   - Rules::kills_stick
@@ -68,11 +69,17 @@ ended. Use the bot as a check for a build that breaks the squad; the missing pie
   0.49 with kills stick, since a held crystal feeds the same however many walkers die
   ([report](../../Reports/fun-metrics-2026-12-06/README.md), *Births paid from food
   alone*). Parked for his pick: income from the slime's own body (food through its tubes).
+- A slow front on fresh ground (fast tubes, 12-09, the roadmap's phase 2): first touches
+  later (planet 1 median 9 to 16 s), but it slowed every attack across open ground, and
+  with attackers exempt planet 1 still kept 0.57x the slime at 5:00; today's slime already
+  meets the 8 s line ([report](../../Reports/phase2-fresh-ground-2026-12-09/README.md),
+  *In short*).
 
 ## Open
 
-- The ranked experiments in the report (slow front, a dread-born fade, a starving
-  remnant); none built.
+- The ranked experiments in the report (a dread-born fade, a starving remnant); none
+  built. The slow front was tested 12-09 (above). First touches per crystal are in the
+  play log's `touch` lines since 12-09 ([report](../../Reports/phase2-fresh-ground-2026-12-09/README.md), *The measure*).
 - Bands are a first guess from his eras; headless does not write the play log yet,
   so bot games cannot be read by the script (the difficulty report reads headless
   `look=` count lines instead).
@@ -83,3 +90,4 @@ ended. Use the bot as a check for a build that breaks the squad; the missing pie
 - [report](../../Reports/fun-metrics-2026-12-06/README.md), every section.
 - [kills stick](../../Reports/kills-stick-2026-12-06/README.md).
 - [difficulty score](../../Reports/difficulty-score-2026-12-07/README.md), every section.
+- [phase 2, slow fresh ground](../../Reports/phase2-fresh-ground-2026-12-09/README.md), *In short*, *The measure*.
