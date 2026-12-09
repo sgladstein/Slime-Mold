@@ -1,0 +1,673 @@
+head start: the slime grew 60 s alone in 2.6 s
+THINK t 0 expand (holding) pwin - mould 116706 grow 0.0/s net_out - kill 0.0/s kps 3.00 army 4 lost 0.00/s pumps 0/10 sites pressed 0 home 0 income 0.0/s bank 2000
+JOBS t 0 main Expand sq 0 n 4 at (963,276) | jobs - | guard - 
+DBG t 0 place Pump(4) cost 500 bank 2000 alive 4
+DBG t 0 ghost 0 Pump built 0.00 raising (0, 0) d 350.6 range 42.6 mass 0 order Some(Hold)
+STRAT t 0 build mould 116706 soldiers 4 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+THINK t 5 expand (holding) pwin - mould 117073 grow 73.4/s net_out - kill 0.0/s kps 3.00 army 7 lost 0.00/s pumps 1/12 sites pressed 18 home 23 income 0.0/s bank 300
+JOBS t 5 main Expand sq 0 n 4 at (701,510) | jobs Pump(4)@(701,510)=1008 | guard - 
+DBG t 5 ghost 0 Pump built 0.00 raising (0, 4) d 269.1 range 85.1 mass 0 order Some(Build(0))
+FIGHT t 8.0 alive 5 hp 1.00 | slime 0/0/31 | surges 0 (677) | ore - | boss - | march -
+FIGHT t 9.0 alive 5 hp 1.00 | slime 0/18/153 | surges 0 (706) | ore - | boss - | march -
+THINK t 10 expand (holding) pwin - mould 117668 grow 96.2/s net_out - kill 0.0/s kps 3.00 army 7 lost 0.00/s pumps 1/6 sites pressed 169 home 183 income 0.0/s bank 300
+JOBS t 10 main Expand sq 0 n 5 at (701,510) | jobs Pump(4)@(701,510)=1244 | guard - 
+DBG t 10 ghost 0 Pump built 0.00 raising (0, 5) d 193.4 range 85.1 mass 46 order Some(Build(0))
+STRAT t 10 build mould 117668 soldiers 5 hp 1.00 bank 300 killed 0 turret 0 pumps 1 buildings 1
+FIGHT t 10.0 alive 5 hp 1.00 | slime 0/62/308 | surges 0 (736) | ore - | boss - | march -
+FIGHT t 11.0 alive 5 hp 1.00 | slime 0/52/441 | surges 1 (12) | ore - | boss - | march -
+FIGHT t 12.0 alive 5 hp 1.00 | slime 0/151/516 | surges 1 (46) | ore - | boss - | march -
+FIGHT t 13.0 alive 6 hp 1.00 | slime 98/486/726 | surges 1 (83) | ore - | boss - | march -
+FIGHT t 14.0 alive 6 hp 0.98 | slime 51/401/816 | surges 1 (126) | ore - | boss - | march -
+THINK t 15 expand (holding) pwin - mould 117922 grow 99.9/s net_out - kill 18.8/s kps 3.00 army 7 lost 0.00/s pumps 1/6 sites pressed 461 home 480 income 0.0/s bank 300
+JOBS t 15 main Expand sq 0 n 6 at (701,510) | jobs Pump(4)@(701,510)=1616 | guard - 
+FIGHT t 15.0 alive 6 hp 0.98 | slime 46/192/976 | surges 1 (172) | ore - | boss - | march -
+FIGHT t 16.0 alive 6 hp 0.97 | slime 45/158/1305 | surges 1 (218) | ore - | boss - | march -
+FIGHT t 17.0 alive 6 hp 0.97 | slime 24/175/1315 | surges 1 (266) | ore - | boss - | march -
+FIGHT t 18.0 alive 6 hp 0.97 | slime 41/279/1263 | surges 1 (320) | ore - | boss - | march -
+FIGHT t 19.0 alive 7 hp 0.97 | slime 41/582/1044 | surges 1 (373) | ore - | boss - | march -
+THINK t 20 fortify (slime on a pump) pwin - mould 118129 grow 105.4/s net_out - kill 34.2/s kps 3.00 army 7 lost 0.00/s pumps 1/7 sites pressed 398 home 458 income 0.0/s bank 300
+JOBS t 20 main Fortify sq 0 n 7 at (701,510) | jobs Pump(4)@(701,510)=1616 | guard - 
+DBG t 20 ghost 0 Pump built 0.00 raising (0, 0) d 73.7 range 85.1 mass 212 order Some(Move(750.53265, 455.45953))
+STRAT t 20 build mould 118129 soldiers 7 hp 0.96 bank 300 killed 685 turret 0 pumps 1 buildings 1
+FIGHT t 20.0 alive 7 hp 0.96 | slime 90/368/811 | surges 1 (418) | ore - | boss - | march -
+FIGHT t 21.0 alive 7 hp 0.95 | slime 87/221/731 | surges 1 (454) | ore - | boss - | march -
+FIGHT t 22.0 alive 7 hp 0.95 | slime 5/129/567 | surges 1 (485) | ore - | boss - | march -
+FIGHT t 23.0 alive 7 hp 0.95 | slime 4/142/607 | surges 1 (515) | ore - | boss - | march -
+FIGHT t 24.0 alive 7 hp 0.95 | slime 15/159/620 | surges 1 (544) | ore - | boss - | march -
+THINK t 25 fortify (holding) pwin - mould 103595 grow 0.0/s net_out - kill 38.8/s kps 4.37 army 7 lost 0.00/s pumps 1/8 sites pressed 168 home 223 income 3.3/s bank 382
+JOBS t 25 main Fortify sq 0 n 7 at (701,510) | jobs Pump(4)@(701,510)=1140 | guard - 
+FIGHT t 25.0 alive 7 hp 0.95 | slime 12/113/531 | surges 1 (573) | ore - | boss - | march -
+FIGHT t 26.0 alive 7 hp 0.95 | slime 15/92/482 | surges 1 (601) | ore - | boss - | march -
+FIGHT t 27.0 alive 7 hp 0.95 | slime 11/78/441 | surges 1 (629) | ore - | boss - | march -
+FIGHT t 28.0 alive 7 hp 0.95 | slime 18/69/439 | surges 1 (657) | ore - | boss - | march -
+FIGHT t 29.0 alive 7 hp 0.95 | slime 22/70/454 | surges 1 (685) | ore - | boss - | march -
+THINK t 30 fortify (holding) pwin - mould 79443 grow 0.0/s net_out - kill 35.0/s kps 5.09 army 8 lost 0.00/s pumps 1/8 sites pressed 88 home 154 income 8.7/s bank 161
+JOBS t 30 main Fortify sq 0 n 7 at (701,510) | jobs Pump(4)@(701,510)=628 | guard - 
+STRAT t 30 home mould 79443 soldiers 7 hp 0.95 bank 161 killed 1051 turret 0 pumps 1 buildings 1
+FIGHT t 30.0 alive 7 hp 0.95 | slime 25/65/447 | surges 1 (714) | ore - | boss - | march -
+FIGHT t 31.0 alive 7 hp 0.95 | slime 9/34/418 | surges 1 (742) | ore - | boss - | march -
+FIGHT t 32.0 alive 7 hp 0.95 | slime 6/25/411 | surges 2 (15) | ore - | boss - | march -
+FIGHT t 33.0 alive 8 hp 0.96 | slime 4/24/392 | surges 2 (43) | ore - | boss - | march -
+FIGHT t 34.0 alive 8 hp 0.96 | slime 3/19/361 | surges 2 (72) | ore - | boss - | march -
+THINK t 35 fortify (holding) pwin - mould 71878 grow 0.0/s net_out - kill 36.5/s kps 5.52 army 8 lost 0.00/s pumps 1/9 sites pressed 38 home 61 income 14.7/s bank 341
+JOBS t 35 main Fortify sq 0 n 8 at (701,510) | jobs Pump(4)@(701,510)=399 | guard - 
+FIGHT t 35.0 alive 8 hp 0.96 | slime 4/22/337 | surges 2 (100) | ore - | boss - | march -
+DBG t 36 place Site(0, 0) cost 350 bank 377 alive 8
+FIGHT t 36.0 alive 8 hp 0.96 | slime 3/16/314 | surges 2 (129) | ore - | boss - | march -
+FIGHT t 37.0 alive 8 hp 0.96 | slime 2/16/279 | surges 2 (157) | ore - | boss - | march -
+FIGHT t 38.0 alive 8 hp 0.96 | slime 1/15/223 | surges 2 (185) | ore - | boss Wanderer:3.5:0 | march -
+FIGHT t 39.0 alive 8 hp 0.96 | slime 1/14/64 | surges 2 (213) | ore - | boss Wanderer:3.4:600 | march -
+THINK t 40 attack (kill rate beats growth) pwin - mould 69376 grow 0.0/s net_out - kill 36.8/s kps 5.79 army 8 lost 0.00/s pumps 1/8 sites pressed 27 home 27 income 20.7/s bank 171
+JOBS t 40 main Attack sq 0 n 8 at (674,491) | jobs Pump(4)@(701,510)=328 | guard - 
+DBG t 40 ghost 1 Turret built 0.45 raising (5, 8) d 14.9 range 85.1 mass 0 order Some(Build(1))
+STRAT t 40 build mould 69376 soldiers 8 hp 0.96 bank 171 killed 1103 turret 0 pumps 1 buildings 2
+FIGHT t 40.0 alive 8 hp 0.96 | slime 1/20/37 | surges 2 (242) | ore - | boss Wanderer:3.5:600 | march -
+FIGHT t 41.0 alive 8 hp 0.96 | slime 1/21/44 | surges 2 (271) | ore - | boss Wanderer:3.5:600 | march -
+FIGHT t 42.0 alive 8 hp 0.96 | slime 0/10/44 | surges 2 (300) | ore - | boss Wanderer:3.3:600 | march -
+FIGHT t 43.0 alive 8 hp 0.96 | slime 0/4/40 | surges 2 (329) | ore - | boss Wanderer:3.0:600 | march -
+FIGHT t 44.0 alive 8 hp 0.96 | slime 0/0/36 | surges 2 (358) | ore - | boss Wanderer:2.8:600 | march -
+THINK t 45 attack (attack gaining) pwin - mould 68393 grow 0.0/s net_out - kill 27.7/s kps 5.48 army 8 lost 0.00/s pumps 1/8 sites pressed 17 home 19 income 28.4/s bank 403
+JOBS t 45 main Attack sq 0 n 8 at (637,441) | jobs Pump(4)@(701,510)=294 | guard - 
+FRONT t 45 starve pick Some(27) of [2, 3, 5, 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 25, 26, 27, 28, 32, 33]
+FIGHT t 45.0 alive 8 hp 0.95 | slime 0/0/36 | surges 2 (387) | ore - | boss Wanderer:2.7:600 | march -
+FIGHT t 46.0 alive 8 hp 0.95 | slime 0/0/37 | surges 2 (418) | ore - | boss Wanderer:2.5:600 | march -
+FIGHT t 47.0 alive 8 hp 0.95 | slime 0/0/34 | surges 2 (448) | ore - | boss Wanderer:2.4:600 | march -
+FIGHT t 48.0 alive 8 hp 0.95 | slime 0/0/31 | surges 2 (478) | ore - | boss Wanderer:2.4:600 | march -
+FIGHT t 49.0 alive 8 hp 0.95 | slime 0/0/31 | surges 2 (508) | ore - | boss Wanderer:2.4:600 | march -
+THINK t 50 attack (attack gaining) pwin - mould 68004 grow 0.0/s net_out - kill 14.5/s kps 4.56 army 9 lost 0.00/s pumps 1/6 sites pressed 13 home 13 income 38.9/s bank 318
+JOBS t 50 main Attack sq 0 n 8 at (588,443) | jobs Pump(4)@(701,510)=287 | guard - 
+FRONT t 50 starve pick Some(27) of [2, 3, 5, 10, 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 25, 26, 27, 28, 32, 33]
+STRAT t 50 out mould 68004 soldiers 8 hp 0.95 bank 318 killed 1119 turret 2 pumps 1 buildings 2
+FIGHT t 50.0 alive 8 hp 0.95 | slime 0/0/31 | surges 2 (538) | ore - | boss Wanderer:2.4:600 | march -
+FIGHT t 51.0 alive 8 hp 0.95 | slime 0/0/34 | surges 2 (569) | ore - | boss Wanderer:2.4:600 | march -
+FIGHT t 52.0 alive 9 hp 0.96 | slime 0/0/34 | surges 2 (599) | ore - | boss Wanderer:2.3:600 | march -
+FIGHT t 53.0 alive 9 hp 0.96 | slime 0/0/33 | surges 2 (629) | ore - | boss Wanderer:2.3:600 | march -
+FIGHT t 54.0 alive 9 hp 0.96 | slime 0/0/29 | surges 2 (659) | ore - | boss Wanderer:2.3:600 | march -
+THINK t 55 attack (attack gaining) pwin - mould 67770 grow 0.0/s net_out - kill 5.2/s kps 3.43 army 10 lost 0.00/s pumps 1/6 sites pressed 6 home 6 income 51.0/s bank 361
+JOBS t 55 main Attack sq 0 n 9 at (589,443) | jobs Pump(4)@(701,510)=291 | guard - 
+FRONT t 55 starve pick Some(27) of [2, 3, 5, 10, 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 25, 26, 27, 28, 32, 33]
+FIGHT t 55.0 alive 9 hp 0.96 | slime 0/0/28 | surges 2 (689) | ore - | boss Wanderer:2.3:600 | march -
+FIGHT t 56.0 alive 9 hp 0.96 | slime 0/0/24 | surges 2 (720) | ore - | boss Wanderer:2.3:600 | march -
+FIGHT t 57.0 alive 9 hp 0.96 | slime 0/0/24 | surges 2 (750) | ore - | boss Wanderer:2.3:600 | march -
+FIGHT t 58.0 alive 10 hp 0.96 | slime 0/1/23 | surges 3 (24) | ore - | boss Wanderer:2.3:600 | march -
+FIGHT t 59.0 alive 10 hp 0.96 | slime 0/0/21 | surges 3 (55) | ore - | boss Wanderer:2.3:600 | march -
+THINK t 60 attack (attack gaining) pwin - mould 67667 grow 0.0/s net_out - kill 2.6/s kps 3.00 army 11 lost 0.00/s pumps 1/6 sites pressed 4 home 4 income 60.6/s bank 429
+JOBS t 60 main Attack sq 0 n 10 at (589,443) | jobs Pump(4)@(701,510)=305 | guard - 
+FRONT t 60 starve pick Some(27) of [2, 3, 5, 11, 12, 13, 14, 15, 16, 17, 21, 22, 23, 25, 26, 27, 28, 32, 33]
+STRAT t 60 out mould 67667 soldiers 10 hp 0.96 bank 29 killed 1128 turret 5 pumps 1 buildings 2
+FIGHT t 60.0 alive 10 hp 0.96 | slime 0/0/21 | surges 3 (85) | ore - | boss Wanderer:2.3:600 | march -
+FIGHT t 61.0 alive 10 hp 0.96 | slime 0/0/21 | surges 3 (115) | ore - | boss Wanderer:2.3:600 | march 3.5:0
+FIGHT t 62.0 alive 10 hp 0.96 | slime 0/0/20 | surges 3 (154) | ore - | boss Wanderer:2.3:600 | march 3.9:44119
+FIGHT t 63.0 alive 10 hp 0.96 | slime 0/0/20 | surges 3 (195) | ore - | boss Wanderer:2.3:600 | march 3.8:44119
+FIGHT t 64.0 alive 11 hp 0.97 | slime 0/1/20 | surges 3 (240) | ore - | boss Wanderer:2.3:600 | march 3.8:44119
+THINK t 65 attack (attack gaining) pwin - mould 70891 grow 0.0/s net_out - kill 1.1/s kps 3.00 army 13 lost 0.00/s pumps 1/6 sites pressed 4 home 4 income 68.6/s bank 49
+JOBS t 65 main Attack sq 0 n 11 at (608,439) | jobs Pump(4)@(701,510)=302 | guard - 
+FRONT t 65 starve pick Some(10) of [2, 3, 5, 10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 22, 23, 25, 26, 27, 28, 32, 33]
+FIGHT t 65.0 alive 11 hp 0.97 | slime 0/1/20 | surges 3 (288) | ore - | boss Wanderer:2.2:600 | march 3.9:44119
+FIGHT t 66.0 alive 11 hp 0.97 | slime 0/0/25 | surges 3 (337) | ore - | boss Wanderer:2.2:600 | march 4.0:44119
+FIGHT t 67.0 alive 11 hp 0.97 | slime 0/0/19 | surges 3 (390) | ore - | boss Wanderer:2.3:600 | march 4.1:44119
+FIGHT t 68.0 alive 11 hp 0.97 | slime 0/0/17 | surges 3 (445) | ore - | boss Wanderer:2.6:600 | march 4.2:44119
+FIGHT t 69.0 alive 11 hp 0.97 | slime 0/15/17 | surges 3 (500) | ore - | boss Wanderer:2.8:600 | march 4.4:44080
+THINK t 70 attack (attack gaining) pwin - mould 71960 grow 87.0/s net_out - kill 0.9/s kps 3.00 army 13 lost 0.00/s pumps 1/6 sites pressed 3 home 5 income 68.9/s bank 239
+JOBS t 70 main Attack sq 0 n 12 at (619,506) | jobs Pump(4)@(701,510)=375 | guard - 
+RAID t 70 march members 44080 first 44119 centre 389 to 82 (range 85)
+RAID t 70 last sent tick 1815 held 49514 share 0.60 to 82 aim Building(0)
+FRONT t 70 starve pick Some(11) of [2, 3, 5, 8, 11, 12, 13, 14, 15, 16, 17, 19, 21, 22, 23, 25, 26, 27, 28, 32, 33]
+STRAT t 70 out mould 71960 soldiers 12 hp 0.97 bank 239 killed 1129 turret 6 pumps 1 buildings 2
+FIGHT t 70.0 alive 12 hp 0.97 | slime 0/15/17 | surges 3 (555) | ore - | boss Wanderer:3.0:600 | march 4.6:44080
+FIGHT t 71.0 alive 12 hp 0.97 | slime 0/17/17 | surges 3 (609) | ore - | boss Wanderer:3.3:600 | march 4.7:44080
+FIGHT t 72.0 alive 12 hp 0.97 | slime 0/17/17 | surges 3 (664) | ore - | boss Wanderer:3.5:600 | march 4.9:44080
+FIGHT t 73.0 alive 12 hp 0.97 | slime 0/6/6 | surges 3 (717) | ore - | boss Wanderer:3.6:600 | march 4.9:44080
+FIGHT t 74.0 alive 12 hp 0.97 | slime 0/5/5 | surges 4 (14) | ore - | boss Wanderer:3.6:600 | march 4.9:44080
+THINK t 75 expand (attack not gaining) pwin - mould 72804 grow 147.9/s net_out 147.0 kill 0.8/s kps 0.07 army 14 lost 0.00/s pumps 1/6 sites pressed 1 home 1 income 75.3/s bank 260
+JOBS t 75 main Expand sq 0 n 12 at (614,549) | jobs Pump(4)@(701,510)=446 | guard - 
+FRONT t 75 pump pick Some(11) of [2, 3, 5, 6, 8, 10, 11, 12, 14, 15, 16, 17, 19, 21, 22, 25, 27, 32, 33]
+FIGHT t 75.0 alive 12 hp 0.97 | slime 0/4/4 | surges 4 (68) | ore - | boss Wanderer:3.6:600 | march 4.9:44080
+FIGHT t 76.0 alive 13 hp 0.97 | slime 0/4/4 | surges 4 (121) | ore - | boss Wanderer:3.6:600 | march -
+FIGHT t 77.0 alive 13 hp 0.97 | slime 0/4/4 | surges 4 (175) | ore - | boss Wanderer:3.6:600 | march -
+FIGHT t 78.0 alive 13 hp 0.97 | slime 0/3/3 | surges 4 (229) | ore - | boss Wanderer:3.7:600 | march -
+FIGHT t 79.0 alive 13 hp 0.97 | slime 0/2/2 | surges 4 (282) | ore - | boss Wanderer:3.7:600 | march -
+THINK t 80 expand (holding) pwin - mould 73297 grow 177.2/s net_out - kill 0.7/s kps 0.07 army 15 lost 0.00/s pumps 1/6 sites pressed 1 home 1 income 83.5/s bank 424
+JOBS t 80 main Expand sq 0 n 13 at (614,550) | jobs Pump(4)@(701,510)=477 | guard - 
+RAID t 80 last sent tick 1815 held 49514 share 0.60 to 96 aim Building(0)
+FRONT t 80 pump pick Some(11) of [2, 3, 5, 6, 8, 10, 11, 12, 14, 15, 16, 17, 19, 21, 22, 25, 27, 32, 33]
+STRAT t 80 out mould 73297 soldiers 13 hp 0.97 bank 24 killed 1141 turret 6 pumps 1 buildings 2
+FIGHT t 80.0 alive 13 hp 0.97 | slime 0/2/2 | surges 4 (336) | ore - | boss Wanderer:3.7:600 | march -
+FIGHT t 81.0 alive 13 hp 0.97 | slime 0/1/1 | surges 4 (387) | ore - | boss Wanderer:3.7:600 | march -
+THINK t 85 expand (holding) pwin - mould 75212 grow 248.6/s net_out - kill 0.6/s kps 0.07 army 17 lost 0.00/s pumps 1/5 sites pressed 13 home 17 income 88.1/s bank 204
+JOBS t 85 main Expand sq 0 n 14 at (612,546) | jobs Pump(4)@(701,510)=667 | guard - 
+FRONT t 85 pump pick Some(11) of [2, 3, 5, 6, 8, 10, 11, 12, 13, 14, 15, 16, 17, 19, 21, 22, 25, 27, 32, 33]
+FIGHT t 85.0 alive 14 hp 0.97 | slime 0/0/5 | surges 4 (592) | ore - | boss Wanderer:3.5:600 | march -
+FIGHT t 86.0 alive 14 hp 0.97 | slime 0/0/10 | surges 4 (643) | ore - | boss Wanderer:3.4:600 | march -
+FIGHT t 87.0 alive 14 hp 0.97 | slime 0/2/14 | surges 4 (693) | ore - | boss Wanderer:3.3:600 | march -
+FIGHT t 88.0 alive 15 hp 0.98 | slime 0/4/21 | surges 4 (745) | ore - | boss Wanderer:3.2:600 | march -
+FIGHT t 89.0 alive 15 hp 0.98 | slime 0/0/32 | surges 5 (41) | ore - | boss Wanderer:3.2:600 | march -
+THINK t 90 expand (holding) pwin - mould 76925 grow 309.9/s net_out - kill 1.3/s kps 0.07 army 18 lost 0.00/s pumps 1/3 sites pressed 139 home 170 income 83.2/s bank 125
+JOBS t 90 main Expand sq 0 n 15 at (647,578) | jobs Pump(4)@(701,510)=1000 | guard - 
+RAID t 90 last sent tick 1815 held 49514 share 0.60 to 88 aim Building(0)
+FRONT t 90 pump pick Some(25) of [2, 3, 5, 6, 10, 11, 12, 13, 14, 15, 17, 19, 21, 22, 25, 26, 27, 30, 32, 33]
+STRAT t 90 out mould 76925 soldiers 15 hp 0.98 bank 125 killed 1167 turret 6 pumps 1 buildings 2
+FIGHT t 90.0 alive 15 hp 0.98 | slime 0/2/55 | surges 5 (92) | ore - | boss Wanderer:3.1:600 | march -
+FIGHT t 91.0 alive 15 hp 0.98 | slime 0/2/69 | surges 5 (144) | ore - | boss Wanderer:3.0:600 | march -
+FIGHT t 92.0 alive 15 hp 0.98 | slime 0/1/63 | surges 5 (199) | ore - | boss Wanderer:3.1:600 | march -
+FIGHT t 93.0 alive 15 hp 0.98 | slime 0/2/76 | surges 5 (252) | ore - | boss Wanderer:3.1:600 | march -
+FIGHT t 94.0 alive 16 hp 0.98 | slime 0/2/137 | surges 5 (309) | ore - | boss Wanderer:3.1:600 | march -
+THINK t 95 expand (safe crystals to pump) pwin - mould 78625 grow 262.8/s net_out - kill 5.0/s kps 0.07 army 19 lost 0.00/s pumps 1/3 sites pressed 313 home 346 income 83.1/s bank 142
+JOBS t 95 main Expand sq 0 n 16 at (681,609) | jobs Pump(4)@(701,510)=1267 | guard - 
+FRONT t 95 pump pick Some(25) of [2, 3, 5, 6, 10, 11, 12, 13, 14, 15, 17, 19, 21, 22, 25, 26, 27, 30, 32, 33]
+FIGHT t 95.0 alive 16 hp 0.98 | slime 0/5/185 | surges 5 (367) | ore - | boss Wanderer:3.1:600 | march -
+FIGHT t 96.0 alive 16 hp 0.98 | slime 3/34/258 | surges 5 (427) | ore - | boss Wanderer:3.1:600 | march -
+FIGHT t 97.0 alive 16 hp 0.98 | slime 6/74/157 | surges 5 (489) | ore - | boss Wanderer:3.1:600 | march -
+FIGHT t 98.0 alive 16 hp 0.98 | slime 2/36/115 | surges 5 (550) | ore - | boss Wanderer:3.1:600 | march -
+FIGHT t 99.0 alive 16 hp 0.98 | slime 1/32/101 | surges 5 (610) | ore - | boss Wanderer:3.1:600 | march -
+THINK t 100 expand (safe crystals to pump) pwin - mould 80089 grow 286.4/s net_out - kill 15.5/s kps 0.07 army 20 lost 0.00/s pumps 1/3 sites pressed 185 home 247 income 97.3/s bank 358
+JOBS t 100 main Expand sq 0 n 17 at (681,609) | jobs Pump(4)@(701,510)=1097 | guard - 
+DBG t 100 place Site(0, 1) cost 350 bank 358 alive 17
+RAID t 100 last sent tick 1815 held 49514 share 0.60 to 101 aim Building(0)
+DBG t 100 ghost 2 Turret built 0.00 raising (0, 0) d 130.3 range 85.1 mass 71 order Some(Clear(679.0, 608.0))
+STRAT t 100 build mould 80089 soldiers 17 hp 0.98 bank 8 killed 1593 turret 25 pumps 1 buildings 3
+FIGHT t 100.0 alive 17 hp 0.98 | slime 1/13/54 | surges 5 (667) | ore - | boss Wanderer:3.1:600 | march -
+FIGHT t 101.0 alive 17 hp 0.98 | slime 3/22/109 | surges 5 (725) | ore - | boss Wanderer:3.0:600 | march -
+FIGHT t 102.0 alive 17 hp 0.97 | slime 1/68/134 | surges 6 (27) | ore - | boss Wanderer:2.8:600 | march -
+FIGHT t 103.0 alive 17 hp 0.97 | slime 0/53/106 | surges 6 (84) | ore - | boss Wanderer:2.6:600 | march -
+FIGHT t 104.0 alive 17 hp 0.97 | slime 5/131/209 | surges 6 (142) | ore - | boss Wanderer:2.4:600 | march -
+THINK t 105 expand (safe crystals to pump) pwin - mould 81535 grow 313.6/s net_out - kill 22.6/s kps 0.07 army 20 lost 0.00/s pumps 1/3 sites pressed 286 home 318 income 89.2/s bank 188
+JOBS t 105 main Expand sq 0 n 17 at (669,527) | jobs Pump(4)@(701,510)=1054 | guard - 
+DBG t 105 ghost 2 Turret built 0.00 raising (0, 17) d 49.2 range 85.1 mass 93 order Some(Build(2))
+FIGHT t 105.0 alive 17 hp 0.97 | slime 35/132/268 | surges 6 (199) | ore - | boss Wanderer:2.2:600 | march -
+FIGHT t 106.0 alive 18 hp 0.97 | slime 7/88/266 | surges 6 (256) | ore - | boss Wanderer:2.1:600 | march -
+FIGHT t 107.0 alive 18 hp 0.97 | slime 23/122/401 | surges 6 (311) | ore - | boss Wanderer:1.8:744 | march -
+EDGE t 108.0 to the slime's edge
+FIGHT t 108.0 alive 18 hp 0.97 | slime 4/72/365 | surges 6 (365) | ore - | boss Wanderer:2.0:744 | march -
+EDGE t 109.0 to the slime's edge
+FIGHT t 109.0 alive 18 hp 0.97 | slime 1/21/275 | surges 6 (419) | ore - | boss Wanderer:2.1:744 | march -
+THINK t 110 expand (safe crystals to pump) pwin - mould 82469 grow 342.5/s net_out - kill 36.8/s kps 0.07 army 20 lost 0.00/s pumps 1/3 sites pressed 134 home 155 income 76.4/s bank 367
+JOBS t 110 main Expand sq 0 n 18 at (664,467) | jobs Pump(4)@(701,510)=897 | guard - 
+RAID t 110 last sent tick 1815 held 49514 share 0.60 to 56 aim Building(0)
+FRONT t 110 pump pick Some(10) of [2, 3, 5, 6, 8, 10, 11, 12, 14, 15, 17, 19, 21, 22, 25, 27, 32, 33]
+STRAT t 110 out mould 82469 soldiers 18 hp 0.97 bank 367 killed 2245 turret 41 pumps 1 buildings 3
+FIGHT t 110.0 alive 18 hp 0.97 | slime 1/64/494 | surges 6 (473) | ore - | boss Wanderer:2.2:744 | march -
+FIGHT t 111.0 alive 18 hp 0.97 | slime 0/106/544 | surges 6 (526) | ore - | boss Wanderer:2.3:744 | march -
+DBG t 112 place Site(0, 2) cost 470 bank 487 alive 19
+FIGHT t 112.0 alive 19 hp 0.97 | slime 3/131/420 | surges 6 (580) | ore - | boss Wanderer:2.4:744,Pinwheel:3.8:671 | march -
+FIGHT t 113.0 alive 19 hp 0.97 | slime 1/72/424 | surges 6 (636) | ore - | boss Wanderer:2.5:744,Pinwheel:3.8:671 | march -
+FIGHT t 114.0 alive 19 hp 0.97 | slime 2/86/408 | surges 6 (690) | ore - | boss Wanderer:2.6:744,Pinwheel:3.9:671 | march -
+THINK t 115 expand (safe crystals to pump) pwin - mould 83897 grow 334.3/s net_out - kill 44.8/s kps 0.07 army 20 lost 0.00/s pumps 1/2 sites pressed 230 home 327 income 64.7/s bank 125
+JOBS t 115 main Expand sq 0 n 19 at (655,477) | jobs Pump(4)@(701,510)=1021 | guard - 
+DBG t 115 ghost 3 Wall { to: (661.5158, 484.0049) } built 1.00 raising (17, 19) d 53.8 range 85.1 mass 0 order Some(Build(3))
+FIGHT t 115.0 alive 19 hp 0.97 | slime 10/105/366 | surges 6 (745) | ore - | boss Wanderer:2.7:744,Pinwheel:3.9:671 | march -
+FIGHT t 116.0 alive 19 hp 0.97 | slime 7/83/292 | surges 7 (45) | ore - | boss Wanderer:2.7:744,Pinwheel:3.9:671 | march -
+FIGHT t 117.0 alive 19 hp 0.97 | slime 3/65/316 | surges 7 (101) | ore - | boss Wanderer:2.8:744,Pinwheel:3.7:671 | march -
+FIGHT t 118.0 alive 20 hp 0.97 | slime 12/101/382 | surges 7 (158) | ore - | boss Wanderer:2.8:744,Pinwheel:3.3:671 | march -
+EDGE t 119.0 out of the slime's reach
+FIGHT t 119.0 alive 20 hp 0.96 | slime 10/95/379 | surges 7 (216) | ore - | boss Wanderer:2.8:744,Pinwheel:3.0:671 | march -
+THINK t 120 attack (losing ground, go at its crystals) pwin - mould 85304 grow 333.9/s net_out - kill 54.6/s kps 0.07 army 20 lost 0.00/s pumps 1/3 sites pressed 327 home 360 income 60.0/s bank 305
+JOBS t 120 main Attack sq 0 n 20 at (645,484) | jobs Pump(4)@(701,510)=1175 | guard - 
+RAID t 120 last sent tick 1815 held 49514 share 0.60 to 62 aim Building(0)
+FRONT t 120 starve pick Some(10) of [2, 3, 5, 6, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 25, 26, 27, 28, 30, 32, 33]
+STRAT t 120 out mould 85304 soldiers 20 hp 0.96 bank 305 killed 2806 turret 91 pumps 1 buildings 4
+FIGHT t 120.0 alive 20 hp 0.96 | slime 3/40/307 | surges 7 (273) | ore - | boss Wanderer:2.9:744,Pinwheel:2.8:671 | march -
+FIGHT t 121.0 alive 20 hp 0.96 | slime 0/58/281 | surges 7 (329) | ore - | boss Wanderer:2.7:729,Pinwheel:2.4:671 | march -
+FIGHT t 122.0 alive 20 hp 0.96 | slime 0/102/243 | surges 7 (384) | ore - | boss Wanderer:2.4:729,Pinwheel:2.2:671 | march -
+FIGHT t 123.0 alive 20 hp 0.96 | slime 2/142/256 | surges 7 (439) | ore - | boss Wanderer:2.3:729,Pinwheel:1.8:671 | march -
+FIGHT t 124.0 alive 20 hp 0.96 | slime 13/103/714 | surges 7 (493) | ore - | boss Wanderer:2.2:729,Pinwheel:1.6:671 | march -
+THINK t 125 attack (attack gaining) pwin - mould 86919 grow 338.2/s net_out - kill 61.7/s kps 0.07 army 21 lost 0.00/s pumps 1/3 sites pressed 330 home 443 income 62.6/s bank 402
+JOBS t 125 main Attack sq 0 n 20 at (637,437) | jobs Pump(4)@(701,510)=1566 | guard - 
+FRONT t 125 starve pick Some(10) of [2, 3, 5, 6, 8, 10, 11, 12, 13, 14, 15, 17, 18, 19, 21, 22, 25, 26, 27, 28, 30, 32, 33]
+FIGHT t 125.0 alive 20 hp 0.96 | slime 14/89/928 | surges 7 (547) | ore - | boss Wanderer:2.2:729,Hunter:3.9:338,Pinwheel:1.4:671 | march -
+FIGHT t 126.0 alive 20 hp 0.96 | slime 10/92/1013 | surges 7 (601) | ore - | boss Wanderer:2.1:729,Hunter:3.8:338,Pinwheel:1.2:671 | march -
+FIGHT t 127.0 alive 20 hp 0.96 | slime 5/282/1098 | surges 8 (0) | ore - | boss Wanderer:2.0:729,Hunter:3.8:338,Pinwheel:1.1:671 | march -
+FIGHT t 128.0 alive 20 hp 0.96 | slime 12/585/1172 | surges 8 (55) | ore - | boss Wanderer:1.8:729,Hunter:3.7:338,Pinwheel:1.0:671 | march -
+FIGHT t 129.0 alive 20 hp 0.96 | slime 8/591/1146 | surges 8 (109) | ore - | boss Wanderer:2.0:729,Hunter:3.7:338,Pinwheel:0.9:671 | march -
+THINK t 130 attack (attack gaining) pwin - mould 88767 grow 350.6/s net_out - kill 61.3/s kps 0.07 army 23 lost 0.00/s pumps 1/1 sites pressed 614 home 709 income 67.3/s bank 358
+JOBS t 130 main Attack sq 0 n 21 at (637,438) | jobs Pump(4)@(701,510)=2128 | guard - 
+RAID t 130 last sent tick 2745 held 50468 share 0.60 to 96 aim Building(0)
+FRONT t 130 starve pick Some(10) of [2, 3, 5, 6, 8, 10, 11, 12, 13, 14, 15, 17, 18, 19, 21, 22, 25, 26, 27, 28, 30, 32, 33]
+STRAT t 130 out mould 88767 soldiers 21 hp 0.95 bank 358 killed 3433 turret 112 pumps 1 buildings 4
+FIGHT t 130.0 alive 21 hp 0.95 | slime 15/701/1287 | surges 8 (166) | ore - | boss Wanderer:1.9:729,Hunter:3.6:338,Pinwheel:0.9:670 | march -
+FIGHT t 131.0 alive 21 hp 0.94 | slime 24/666/1376 | surges 8 (223) | ore - | boss Wanderer:2.1:729,Hunter:3.7:338,Pinwheel:0.9:669 | march -
+FIGHT t 132.0 alive 21 hp 0.92 | slime 49/825/1404 | surges 8 (279) | ore - | boss Wanderer:1.9:729,Hunter:3.6:338,Pinwheel:0.8:669 | march -
+FIGHT t 133.0 alive 21 hp 0.88 | slime 130/817/1499 | surges 8 (337) | ore - | boss Wanderer:2.1:729,Hunter:3.6:338,Pinwheel:0.7:668 | march -
+EDGE t 134.0 out of the slime's reach
+FIGHT t 134.0 alive 21 hp 0.83 | slime 91/857/1580 | surges 8 (396) | ore - | boss Wanderer:1.9:729,Hunter:3.6:338,Pinwheel:0.7:665 | march -
+THINK t 135 attack (attack gaining) pwin - mould 90638 grow 367.9/s net_out - kill 64.5/s kps 0.07 army 25 lost 0.00/s pumps 1/1 sites pressed 866 home 977 income 79.7/s bank 108
+JOBS t 135 main Attack sq 0 n 21 at (636,444) | jobs Pump(4)@(701,510)=2594 | guard - 
+FRONT t 135 starve pick Some(12) of [2, 3, 5, 6, 11, 12, 13, 14, 15, 17, 18, 19, 21, 22, 25, 26, 27, 28, 30, 32, 33]
+EDGE t 135.0 out of the slime's reach
+FIGHT t 135.0 alive 21 hp 0.81 | slime 60/707/1705 | surges 8 (457) | ore - | boss Hunter:3.7:338,Pinwheel:0.7:657 | march -
+EDGE t 136.0 out of the slime's reach
+FIGHT t 136.0 alive 22 hp 0.79 | slime 72/545/1722 | surges 8 (518) | ore - | boss Hunter:3.8:338,Pinwheel:0.8:645 | march -
+EDGE t 137.0 out of the slime's reach
+FIGHT t 137.0 alive 22 hp 0.75 | slime 55/491/1798 | surges 8 (577) | ore - | boss Hunter:3.9:338,Pinwheel:0.8:620 | march -
+EDGE t 138.0 out of the slime's reach
+FIGHT t 138.0 alive 22 hp 0.71 | slime 49/439/1803 | surges 8 (638) | ore - | boss Hunter:3.9:338,Pinwheel:0.9:597 | march -
+EDGE t 139.0 to the slime's edge
+FIGHT t 139.0 alive 22 hp 0.70 | slime 40/371/1764 | surges 8 (699) | ore - | boss Hunter:3.7:286,Pinwheel:0.9:573 | march -
+THINK t 140 attack (attack gaining) pwin - mould 92365 grow 396.5/s net_out - kill 66.6/s kps 0.07 army 25 lost 0.00/s pumps 0/1 sites pressed 0 home 985 income 74.5/s bank 132
+JOBS t 140 main Attack sq 0 n 22 at (637,479) | jobs - | guard - 
+RAID t 140 last sent tick 2745 held 50468 share 0.60 to 71 aim Building(0)
+FRONT t 140 starve pick Some(12) of [2, 3, 4, 5, 6, 11, 12, 13, 14, 15, 17, 18, 19, 21, 22, 25, 26, 27, 28, 30, 31, 32, 33]
+STRAT t 140 out mould 92365 soldiers 22 hp 0.68 bank 132 killed 4244 turret 210 pumps 0 buildings 3
+EDGE t 140.0 to the slime's edge
+FIGHT t 140.0 alive 22 hp 0.68 | slime 21/322/1564 | surges 9 (4) | ore - | boss Hunter:3.8:286,Pinwheel:1.1:549 | march -
+EDGE t 141.0 out of the slime's reach
+FIGHT t 141.0 alive 22 hp 0.68 | slime 23/246/1098 | surges 9 (67) | ore - | boss Hunter:3.9:286,Pinwheel:1.2:524 | march -
+EDGE t 142.0 out of the slime's reach
+FIGHT t 142.0 alive 23 hp 0.69 | slime 28/369/1218 | surges 9 (130) | ore - | boss Hunter:3.8:286,Pinwheel:1.1:500 | march -
+EDGE t 143.0 out of the slime's reach
+FIGHT t 143.0 alive 23 hp 0.67 | slime 69/518/1078 | surges 9 (190) | ore - | boss Hunter:3.9:286,Pinwheel:1.2:460 | march -
+EDGE t 144.0 out of the slime's reach
+FIGHT t 144.0 alive 23 hp 0.67 | slime 15/531/1389 | surges 9 (252) | ore - | boss Hunter:3.7:286,Pinwheel:1.1:415 | march -
+THINK t 145 attack (attack gaining) pwin - mould 94239 grow 423.6/s net_out - kill 78.9/s kps 0.07 army 25 lost 0.00/s pumps 0/1 sites pressed 0 home 445 income 66.9/s bank 132
+JOBS t 145 main Attack sq 0 n 23 at (619,485) | jobs - | guard - 
+FRONT t 145 starve pick Some(25) of [2, 3, 4, 5, 6, 11, 12, 13, 14, 15, 17, 18, 19, 21, 22, 25, 26, 27, 28, 30, 31, 32, 33]
+EDGE t 145.0 out of the slime's reach
+FIGHT t 145.0 alive 23 hp 0.66 | slime 14/579/1660 | surges 9 (316) | ore - | boss Hunter:3.4:286,Pinwheel:1.0:365 | march -
+EDGE t 146.0 out of the slime's reach
+FIGHT t 146.0 alive 23 hp 0.66 | slime 7/585/946 | surges 9 (382) | ore - | boss Hunter:3.3:286,Pinwheel:1.2:321 | march -
+EDGE t 147.0 out of the slime's reach
+FIGHT t 147.0 alive 23 hp 0.66 | slime 7/540/1485 | surges 9 (447) | ore - | boss Hunter:3.1:286,Pinwheel:1.1:307 | march -
+FIGHT t 148.0 alive 24 hp 0.66 | slime 21/460/1793 | surges 9 (514) | ore - | boss Hunter:2.8:286,Pinwheel:1.0:304 | march -
+FIGHT t 149.0 alive 24 hp 0.64 | slime 16/376/1800 | surges 9 (579) | ore - | boss Hunter:2.4:286,Pinwheel:0.9:297 | march -
+THINK t 150 attack (attack gaining) pwin - mould 96134 grow 455.0/s net_out - kill 94.0/s kps 0.07 army 25 lost 0.00/s pumps 0/1 sites pressed 0 home 275 income 60.9/s bank 132
+JOBS t 150 main Attack sq 0 n 24 at (598,455) | jobs - | guard - 
+STRAT t 150 back mould 96134 soldiers 24 hp 0.62 bank 132 killed 5626 turret 313 pumps 0 buildings 3
+FIGHT t 150.0 alive 24 hp 0.62 | slime 17/298/1784 | surges 9 (640) | ore - | boss Hunter:2.0:286,Pinwheel:0.9:311 | march -
+FIGHT t 151.0 alive 24 hp 0.61 | slime 26/261/1642 | surges 9 (700) | ore - | boss Hunter:1.8:286,Pinwheel:0.9:306 | march -
+FIGHT t 152.0 alive 24 hp 0.60 | slime 17/446/1678 | surges 10 (4) | ore - | boss Hunter:1.6:286,Pinwheel:0.9:322 | march -
+FIGHT t 153.0 alive 24 hp 0.59 | slime 18/440/1832 | surges 10 (62) | ore - | boss Hunter:1.4:286,Pinwheel:1.0:336 | march -
+FIGHT t 154.0 alive 25 hp 0.60 | slime 21/468/2138 | surges 10 (120) | ore - | boss Hunter:1.3:286,Pinwheel:1.0:351 | march -
+THINK t 155 expand (attack not gaining) pwin - mould 97970 grow 469.2/s net_out 368.4 kill 100.8/s kps 1.31 army 25 lost 0.00/s pumps 0/1 sites pressed 0 home 310 income 44.3/s bank 129
+JOBS t 155 main Expand sq 0 n 25 at (589,443) | jobs - | guard - 
+FIGHT t 155.0 alive 25 hp 0.60 | slime 15/562/2392 | surges 10 (179) | ore - | boss Hunter:1.1:286,Pinwheel:1.0:416 | march -
+EDGE t 156.0 out of the slime's reach
+FIGHT t 156.0 alive 25 hp 0.60 | slime 4/617/2408 | surges 10 (239) | ore - | boss Hunter:1.0:286,Pinwheel:1.1:493 | march -
+EDGE t 157.0 at the slime's edge, shooting
+FIGHT t 157.0 alive 25 hp 0.60 | slime 3/289/2252 | surges 10 (297) | ore - | boss Hunter:1.1:286,Pinwheel:1.1:470 | march -
+FIGHT t 158.0 alive 25 hp 0.60 | slime 17/305/2118 | surges 10 (357) | ore - | boss Hunter:1.2:286,Pinwheel:1.1:463 | march -
+FIGHT t 159.0 alive 25 hp 0.59 | slime 15/268/2173 | surges 10 (416) | ore - | boss Hunter:1.1:286,Pinwheel:1.1:438 | march -
+THINK t 160 expand (holding) pwin - mould 100043 grow 480.0/s net_out - kill 104.2/s kps 1.31 army 25 lost 0.00/s pumps 0/1 sites pressed 0 home 363 income 19.1/s bank 126
+JOBS t 160 main Expand sq 0 n 25 at (590,446) | jobs - | guard - 
+STRAT t 160 back mould 100043 soldiers 25 hp 0.58 bank 126 killed 6558 turret 361 pumps 0 buildings 3
+FIGHT t 160.0 alive 25 hp 0.58 | slime 15/418/2161 | surges 10 (475) | ore - | boss Hunter:1.1:286,Pinwheel:1.0:429 | march -
+FIGHT t 161.0 alive 25 hp 0.57 | slime 18/678/2116 | surges 10 (533) | ore - | boss Hunter:1.0:286,Pinwheel:0.9:409 | march -
+FIGHT t 162.0 alive 25 hp 0.55 | slime 37/701/2081 | surges 10 (591) | ore - | boss Hunter:0.9:286,Pinwheel:0.8:391 | march -
+FIGHT t 163.0 alive 25 hp 0.53 | slime 43/679/2013 | surges 10 (649) | ore - | boss Hunter:0.9:285,Pinwheel:0.8:372 | march -
+FIGHT t 164.0 alive 25 hp 0.49 | slime 49/658/1902 | surges 10 (707) | ore - | boss Hunter:0.9:283,Pinwheel:0.8:348 | march -
+THINK t 165 expand (holding) pwin - mould 102156 grow 492.9/s net_out - kill 108.9/s kps 1.31 army 25 lost 0.00/s pumps 0/1 sites pressed 0 home 486 income 0.8/s bank 125
+JOBS t 165 main Expand sq 0 n 25 at (589,442) | jobs - | guard - 
+FIGHT t 165.0 alive 25 hp 0.45 | slime 46/630/1824 | surges 11 (8) | ore - | boss Hunter:0.9:279,Pinwheel:0.8:320 | march -
+FIGHT t 166.0 alive 25 hp 0.43 | slime 31/576/1762 | surges 11 (67) | ore - | boss Hunter:0.9:265,Pinwheel:0.9:295 | march -
+FIGHT t 167.0 alive 25 hp 0.42 | slime 22/607/1762 | surges 11 (125) | ore - | boss Hunter:0.9:260,Pinwheel:0.9:275 | march -
+FIGHT t 168.0 alive 25 hp 0.40 | slime 25/617/1697 | surges 11 (184) | ore - | boss Hunter:0.9:251,Pinwheel:0.9:255 | march 2.6:0
+FIGHT t 169.0 alive 25 hp 0.39 | slime 18/704/1777 | surges 11 (246) | ore - | boss Hunter:0.9:239,Pinwheel:1.0:234 | march -
+THINK t 170 expand (holding) pwin - mould 105421 grow 539.9/s net_out - kill 104.7/s kps 1.31 army 25 lost 0.00/s pumps 0/1 sites pressed 0 home 314 income 0.0/s bank 123
+JOBS t 170 main Expand sq 0 n 25 at (589,442) | jobs - | guard - 
+STRAT t 170 back mould 105421 soldiers 25 hp 0.38 bank 123 killed 7386 turret 377 pumps 0 buildings 3
+FIGHT t 170.0 alive 25 hp 0.38 | slime 15/752/1848 | surges 11 (309) | ore - | boss Hunter:0.9:236,Pinwheel:1.0:221 | march -
+FIGHT t 171.0 alive 25 hp 0.38 | slime 16/764/1890 | surges 11 (372) | ore - | boss Hunter:0.9:233,Pinwheel:1.0:211 | march -
+FIGHT t 172.0 alive 25 hp 0.39 | slime 13/815/2075 | surges 11 (434) | ore - | boss Hunter:0.9:228,Pinwheel:1.0:199 | march -
+FIGHT t 173.0 alive 25 hp 0.40 | slime 16/862/2310 | surges 11 (496) | ore - | boss Hunter:0.9:218,Pinwheel:1.1:191 | march -
+FIGHT t 174.0 alive 25 hp 0.39 | slime 19/900/2550 | surges 11 (556) | ore - | boss Hunter:0.9:210,Pinwheel:1.1:189 | march -
+THINK t 175 attack (losing ground, go at its crystals) pwin - mould 107765 grow 542.4/s net_out - kill 91.5/s kps 1.31 army 25 lost 0.00/s pumps 0/1 sites pressed 0 home 1114 income 0.0/s bank 89
+JOBS t 175 main Attack sq 0 n 25 at (589,442) | jobs - | guard - 
+FIGHT t 175.0 alive 25 hp 0.40 | slime 14/949/2782 | surges 11 (617) | ore 1.1f7 | boss Hunter:0.9:194,Pinwheel:1.1:179 | march -
+FIGHT t 176.0 alive 25 hp 0.40 | slime 19/1004/3040 | surges 11 (678) | ore 1.1f1 | boss Hunter:0.9:181,Pinwheel:1.1:175 | march -
+FIGHT t 177.0 alive 25 hp 0.41 | slime 16/1031/3275 | surges 11 (740) | ore 1.1f6 | boss Hunter:0.9:168,Pinwheel:1.1:168 | march -
+FIGHT t 178.0 alive 24 hp 0.45 | slime 10/1083/3463 | surges 12 (46) | ore 1.1f0 | boss Hunter:0.9:162,Pinwheel:1.2:158 | march -
+FIGHT t 179.0 alive 24 hp 0.47 | slime 10/1122/3637 | surges 12 (109) | ore 1.1f1 | boss Hunter:0.9:153,Pinwheel:1.2:155 | march -
+THINK t 180 attack (attack gaining) pwin - mould 109883 grow 531.0/s net_out - kill 72.7/s kps 1.31 army 24 lost 0.03/s pumps 0/2 sites pressed 0 home 1295 income 0.0/s bank 43
+JOBS t 180 main Attack sq 0 n 24 at (589,442) | jobs - | guard - 
+STRAT t 180 back mould 109883 soldiers 24 hp 0.47 bank 43 killed 7807 turret 389 pumps 0 buildings 3
+FIGHT t 180.0 alive 24 hp 0.47 | slime 8/1157/3814 | surges 12 (172) | ore 1.1f2 | boss Hunter:0.8:146,Pinwheel:1.2:152 | march -
+FIGHT t 181.0 alive 23 hp 0.48 | slime 8/1138/3877 | surges 12 (233) | ore 1.0f0 | boss Hunter:0.9:140,Pinwheel:1.2:149 | march -
+FIGHT t 182.0 alive 23 hp 0.50 | slime 5/1159/4002 | surges 12 (296) | ore 1.0f0 | boss Hunter:1.0:170,Pinwheel:1.1:143 | march -
+EDGE t 183.0 out of the slime's reach
+FIGHT t 183.0 alive 23 hp 0.51 | slime 8/1191/4142 | surges 12 (358) | ore 1.0f0 | boss Hunter:0.9:202,Pinwheel:1.2:139 | march -
+FIGHT t 184.0 alive 23 hp 0.51 | slime 13/860/4146 | surges 12 (421) | ore 1.0f0 | boss Hunter:1.0:232,Pinwheel:1.2:132 | march -
+THINK t 185 attack (attack gaining) pwin - mould 111388 grow 515.6/s net_out - kill 68.4/s kps 1.31 army 23 lost 0.07/s pumps 0/2 sites pressed 0 home 1258 income 0.0/s bank 23
+JOBS t 185 main Attack sq 0 n 23 at (590,445) | jobs - | guard - 
+FIGHT t 185.0 alive 23 hp 0.50 | slime 10/1070/4275 | surges 12 (484) | ore 1.0d0 | boss Hunter:1.0:266,Pinwheel:1.2:128 | march -
+FIGHT t 186.0 alive 23 hp 0.50 | slime 3/1098/4322 | surges 12 (546) | ore 1.0d0 | boss Hunter:1.0:255,Pinwheel:1.3:124 | march -
+EDGE t 187.0 out of the slime's reach
+FIGHT t 187.0 alive 23 hp 0.53 | slime 2/875/4258 | surges 12 (610) | ore 1.0d0 | boss Hunter:0.9:252,Pinwheel:1.2:124 | march -
+FIGHT t 188.0 alive 23 hp 0.53 | slime 10/224/3332 | surges 12 (677) | ore 0.8d0 | boss Hunter:1.0:227,Pinwheel:1.2:120 | march -
+EDGE t 189.0 to the slime's edge
+FIGHT t 189.0 alive 23 hp 0.53 | slime 16/168/3322 | surges 12 (744) | ore 0.9d3 | boss Hunter:1.0:217,Pinwheel:1.3:117 | march -
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-190s-all.png
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-190s-near.png
+THINK t 190 attack (attack gaining) pwin - mould 113041 grow 509.8/s net_out - kill 76.6/s kps 1.31 army 23 lost 0.07/s pumps 0/1 sites pressed 0 home 990 income 0.0/s bank 4
+JOBS t 190 main Attack sq 0 n 23 at (602,460) | jobs - | guard - 
+STRAT t 190 back mould 113041 soldiers 23 hp 0.52 bank 4 killed 8855 turret 451 pumps 0 buildings 3
+FIGHT t 190.0 alive 23 hp 0.52 | slime 21/141/2896 | surges 13 (54) | ore 0.8d5 | boss Hunter:1.0:205,Pinwheel:1.2:113 | march -
+FIGHT t 191.0 alive 23 hp 0.51 | slime 12/193/3470 | surges 13 (120) | ore 0.9d5 | boss Hunter:0.9:192,Pinwheel:1.3:109 | march -
+FIGHT t 192.0 alive 23 hp 0.51 | slime 12/339/4137 | surges 13 (184) | ore 0.9d13 | boss Hunter:0.9:187,Pinwheel:1.3:107 | march -
+FIGHT t 193.0 alive 23 hp 0.50 | slime 4/671/4259 | surges 13 (250) | ore 1.0d38 | boss Hunter:0.9:178,Pinwheel:1.3:102 | march -
+FIGHT t 194.0 alive 23 hp 0.50 | slime 7/625/4070 | surges 13 (319) | ore 1.0d49 | boss Hunter:1.0:174,Pinwheel:1.3:99 | march -
+THINK t 195 attack (attack gaining) pwin - mould 114974 grow 503.4/s net_out - kill 76.1/s kps 1.31 army 23 lost 0.07/s pumps 0/1 sites pressed 0 home 676 income 0.0/s bank 0
+JOBS t 195 main Attack sq 0 n 23 at (589,444) | jobs - | guard - 
+FIGHT t 195.0 alive 23 hp 0.50 | slime 11/624/3996 | surges 13 (389) | ore 1.0d62 | boss Hunter:0.9:174,Pinwheel:1.2:97 | march -
+FIGHT t 196.0 alive 23 hp 0.50 | slime 13/562/3806 | surges 13 (458) | ore 1.0d58 | boss Hunter:0.9:163,Pinwheel:1.2:97 | march -
+FIGHT t 197.0 alive 23 hp 0.49 | slime 11/512/3611 | surges 13 (525) | ore 1.0d42 | boss Hunter:0.9:151,Pinwheel:1.2:95 | march -
+FIGHT t 198.0 alive 23 hp 0.49 | slime 11/469/3403 | surges 13 (591) | ore 1.0d38,1.5d26 | boss Hunter:0.9:146 | march -
+FIGHT t 199.0 alive 23 hp 0.48 | slime 17/429/3227 | surges 13 (656) | ore 1.0d18,1.5d20 | boss Hunter:0.9:141 | march -
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-200s-all.png
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-200s-near.png
+THINK t 200 attack (attack gaining) pwin - mould 116869 grow 462.7/s net_out - kill 81.1/s kps 1.31 army 23 lost 0.07/s pumps 0/1 sites pressed 0 home 266 income 0.0/s bank 0
+JOBS t 200 main Attack sq 0 n 23 at (589,444) | jobs - | guard - 
+STRAT t 200 back mould 116869 soldiers 23 hp 0.48 bank 0 killed 9818 turret 520 pumps 0 buildings 3
+FIGHT t 200.0 alive 23 hp 0.48 | slime 4/362/3068 | surges 14 (0) | ore 1.0d22,1.5d10 | boss Hunter:0.9:173,Wanderer:2.5:0 | march -
+FIGHT t 201.0 alive 23 hp 0.48 | slime 9/458/3128 | surges 14 (64) | ore 1.0d22,1.5d5 | boss Hunter:0.9:208,Wanderer:2.5:748 | march -
+FIGHT t 202.0 alive 22 hp 0.49 | slime 16/609/3624 | surges 14 (128) | ore 1.0d21,1.5d3 | boss Hunter:0.9:240,Wanderer:2.5:748 | march -
+FIGHT t 203.0 alive 22 hp 0.48 | slime 40/802/4592 | surges 14 (193) | ore 1.0d46,1.5d2 | boss Hunter:0.9:268,Wanderer:2.5:748 | march -
+FIGHT t 204.0 alive 22 hp 0.47 | slime 14/851/4792 | surges 14 (261) | ore 1.0d69,1.5d0 | boss Hunter:0.9:259,Wanderer:2.5:748 | march -
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-205s-all.png
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-205s-near.png
+THINK t 205 attack (attack gaining) pwin - mould 119213 grow 468.8/s net_out - kill 87.2/s kps 1.31 army 21 lost 0.13/s pumps 0/1 sites pressed 0 home 935 income 0.0/s bank 0
+JOBS t 205 main Attack sq 0 n 21 at (588,445) | jobs - | guard - 
+FIGHT t 205.0 alive 21 hp 0.48 | slime 15/867/4969 | surges 14 (329) | ore 1.0d78,1.5d0 | boss Hunter:0.9:255,Wanderer:2.5:748 | march -
+FIGHT t 206.0 alive 20 hp 0.49 | slime 18/864/4989 | surges 14 (399) | ore 1.0d67,1.5d0 | boss Hunter:0.9:251,Wanderer:2.5:748 | march -
+FIGHT t 207.0 alive 20 hp 0.49 | slime 18/842/5054 | surges 14 (470) | ore 1.0d61,1.5d0 | boss Hunter:0.9:243,Wanderer:2.5:748 | march -
+FIGHT t 208.0 alive 19 hp 0.50 | slime 18/765/5054 | surges 14 (541) | ore 1.0d67,1.5d0 | boss Hunter:0.9:234,Wanderer:2.6:748 | march -
+FIGHT t 209.0 alive 18 hp 0.53 | slime 15/726/5117 | surges 14 (611) | ore 1.0d46,1.5d0 | boss Hunter:1.0:225,Wanderer:2.6:748 | march -
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-210s-all.png
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-210s-near.png
+THINK t 210 fallback (losing soldiers fast) pwin - mould 121309 grow 480.4/s net_out 380.9 kill 99.5/s kps 2.26 army 18 lost 0.20/s pumps 0/1 sites pressed 0 home 464 income 0.0/s bank 0
+JOBS t 210 main FallBack sq 0 n 18 at (701,510) | jobs - | guard - 
+STRAT t 210 back mould 121309 soldiers 18 hp 0.52 bank 0 killed 10792 turret 574 pumps 0 buildings 3
+FIGHT t 210.0 alive 18 hp 0.52 | slime 10/734/5130 | surges 14 (682) | ore 1.0d42,1.5d1 | boss Hunter:1.0:219,Wanderer:2.7:748 | march -
+KITE t 210.1 away from 34 walkers within 0.70 of range
+FIGHT t 211.0 alive 18 hp 0.52 | slime 5/785/4992 | surges 14 (752) | ore 1.1d23,1.6d1 | boss Hunter:1.0:213,Wanderer:2.6:748 | march -
+KITE t 211.9 away from 31 walkers within 0.70 of range
+FIGHT t 212.0 alive 18 hp 0.52 | slime 14/298/4807 | surges 15 (65) | ore 1.0d25,1.5d0 | boss Hunter:1.0:205,Wanderer:2.7:748 | march -
+FIGHT t 213.0 alive 18 hp 0.52 | slime 6/493/4858 | surges 15 (132) | ore 1.0d27 | boss Hunter:1.0:204,Wanderer:2.7:748 | march -
+KITE t 213.3 away from 36 walkers within 0.70 of range
+FIGHT t 214.0 alive 18 hp 0.52 | slime 16/572/4663 | surges 15 (198) | ore 0.9d49 | boss Hunter:1.0:188,Wanderer:2.7:748 | march -
+KITE t 214.1 away from 45 walkers within 0.70 of range
+THINK t 215 fallback (rebuilding) pwin - mould 122889 grow 499.7/s net_out - kill 116.3/s kps 2.26 army 18 lost 0.17/s pumps 0/1 sites pressed 0 home 374 income 0.0/s bank 0
+JOBS t 215 main FallBack sq 0 n 18 at (701,510) | jobs - | guard - 
+FIGHT t 215.0 alive 18 hp 0.51 | slime 11/621/4553 | surges 15 (265) | ore 1.1d68 | boss Hunter:1.1:184,Wanderer:2.6:748 | march -
+FIGHT t 216.0 alive 18 hp 0.51 | slime 4/665/4554 | surges 15 (333) | ore 1.1d78 | boss Hunter:1.1:180,Wanderer:2.6:748 | march -
+FIGHT t 217.0 alive 18 hp 0.51 | slime 13/769/4515 | surges 15 (400) | ore 1.1d58 | boss Hunter:1.1:176,Wanderer:2.6:748 | march -
+FIGHT t 218.0 alive 18 hp 0.51 | slime 15/707/4444 | surges 15 (464) | ore 1.1d46 | boss Hunter:1.0:176,Wanderer:2.6:748 | march -
+FIGHT t 219.0 alive 18 hp 0.51 | slime 8/575/4416 | surges 15 (528) | ore 1.1d65 | boss Hunter:1.0:175,Wanderer:2.6:748 | march -
+KITE t 219.7 away from 32 walkers within 0.70 of range
+THINK t 220 fallback (rebuilding) pwin - mould 124944 grow 504.6/s net_out - kill 107.9/s kps 2.26 army 18 lost 0.17/s pumps 0/1 sites pressed 0 home 290 income 0.0/s bank 0
+JOBS t 220 main FallBack sq 0 n 18 at (701,510) | jobs - | guard - 
+RAID t 220 last sent tick 3420 held 75575 share 0.60 to 105 aim Building(2)
+STRAT t 220 home mould 124944 soldiers 18 hp 0.51 bank 0 killed 12091 turret 690 pumps 0 buildings 3
+FIGHT t 220.0 alive 18 hp 0.51 | slime 9/417/4471 | surges 15 (592) | ore 1.1d54 | boss Hunter:0.9:174,Wanderer:2.7:748 | march -
+FIGHT t 221.0 alive 18 hp 0.51 | slime 19/559/4484 | surges 15 (655) | ore 1.1d23 | boss Hunter:0.9:173,Wanderer:2.6:748 | march -
+FIGHT t 222.0 alive 18 hp 0.51 | slime 8/611/4345 | surges 15 (718) | ore 1.1d14 | boss Hunter:1.0:173,Wanderer:2.6:748 | march -
+FIGHT t 223.0 alive 18 hp 0.51 | slime 12/374/3897 | surges 16 (25) | ore 1.0d11 | boss Hunter:1.1:171,Wanderer:2.7:748 | march -
+FIGHT t 224.0 alive 18 hp 0.51 | slime 15/340/3499 | surges 16 (88) | ore 1.0d10 | boss Hunter:1.2:171,Wanderer:2.6:748 | march -
+THINK t 225 fallback (rebuilding) pwin - mould 126905 grow 497.5/s net_out - kill 99.8/s kps 2.26 army 18 lost 0.17/s pumps 0/1 sites pressed 0 home 302 income 0.0/s bank 0
+JOBS t 225 main FallBack sq 0 n 18 at (701,510) | jobs - | guard - 
+FIGHT t 225.0 alive 18 hp 0.51 | slime 18/332/3548 | surges 16 (151) | ore 1.0d19 | boss Hunter:1.1:165,Wanderer:2.6:748 | march -
+FIGHT t 226.0 alive 18 hp 0.48 | slime 13/285/3557 | surges 16 (215) | ore 1.0d49 | boss Hunter:1.1:153,Wanderer:2.4:722 | march -
+FIGHT t 227.0 alive 18 hp 0.48 | slime 6/295/3540 | surges 16 (279) | ore 1.0d36 | boss Hunter:1.1:149,Wanderer:2.4:722 | march -
+FIGHT t 228.0 alive 18 hp 0.48 | slime 5/291/3432 | surges 16 (343) | ore 1.0d23 | boss Hunter:1.1:146,Wanderer:2.4:722 | march -
+FIGHT t 229.0 alive 18 hp 0.48 | slime 6/323/3241 | surges 16 (405) | ore 1.0d18 | boss Hunter:1.1:146,Wanderer:2.3:719 | march -
+THINK t 230 harvest (nothing safe to pump) pwin - mould 128593 grow 484.3/s net_out - kill 93.5/s kps 2.26 army 18 lost 0.17/s pumps 0/1 sites pressed 0 home 250 income 0.0/s bank 0
+JOBS t 230 main Harvest sq 0 n 18 at (567,460) | jobs - | guard - 
+RAID t 230 last sent tick 3420 held 75575 share 0.60 to 112 aim Building(2)
+FRONT t 230 pump pick Some(12) of [4, 6, 11, 12, 25, 27, 30]
+STRAT t 230 out mould 128593 soldiers 18 hp 0.48 bank 0 killed 12622 turret 710 pumps 0 buildings 3
+EDGE t 230.0 to the slime's edge
+FIGHT t 230.0 alive 18 hp 0.48 | slime 21/323/3077 | surges 16 (468) | ore 1.0d25 | boss Hunter:1.1:146,Wanderer:2.2:719 | march -
+FIGHT t 231.0 alive 18 hp 0.47 | slime 15/262/3100 | surges 16 (532) | ore 1.0d25 | boss Hunter:1.1:139,Wanderer:2.2:719 | march -
+EDGE t 232.0 to the slime's edge
+FIGHT t 232.0 alive 18 hp 0.47 | slime 11/240/2888 | surges 16 (595) | ore 1.0d27 | boss Hunter:1.1:134,Wanderer:2.0:719 | march 2.5:0
+FIGHT t 233.0 alive 18 hp 0.47 | slime 23/266/3632 | surges 16 (658) | ore 0.9d19 | boss Hunter:1.1:124,Wanderer:2.0:719 | march -
+FIGHT t 234.0 alive 18 hp 0.47 | slime 11/267/3412 | surges 16 (717) | ore 0.9d15 | boss Hunter:1.1:118,Wanderer:2.0:719 | march -
+THINK t 235 harvest (holding) pwin - mould 130682 grow 482.3/s net_out - kill 100.0/s kps 2.26 army 18 lost 0.10/s pumps 0/2 sites pressed 0 home 406 income 0.0/s bank 0
+JOBS t 235 main Harvest sq 0 n 18 at (580,460) | jobs - | guard - 
+FIGHT t 235.0 alive 18 hp 0.47 | slime 11/247/3246 | surges 17 (20) | ore 0.9d4 | boss Hunter:1.2:114,Wanderer:1.9:719 | march -
+EDGE t 236.0 out of the slime's reach
+FIGHT t 236.0 alive 18 hp 0.47 | slime 7/267/2872 | surges 17 (79) | ore 0.9d5 | boss Hunter:1.2:109,Wanderer:2.0:719 | march -
+EDGE t 237.0 out of the slime's reach
+FIGHT t 237.0 alive 18 hp 0.47 | slime 10/292/2913 | surges 17 (138) | ore 0.8d3 | boss Hunter:1.1:107,Wanderer:2.1:719 | march -
+EDGE t 238.0 out of the slime's reach
+FIGHT t 238.0 alive 18 hp 0.47 | slime 3/283/2660 | surges 17 (198) | ore 0.7d2 | boss Hunter:1.2:103,Wanderer:2.1:719 | march -
+EDGE t 239.0 to the slime's edge
+FIGHT t 239.0 alive 18 hp 0.47 | slime 2/253/2284 | surges 17 (259) | ore 0.6d3 | boss Hunter:1.3:101,Wanderer:2.1:719 | march -
+THINK t 240 harvest (holding) pwin - mould 131126 grow 451.3/s net_out - kill 124.1/s kps 2.26 army 18 lost 0.00/s pumps 0/1 sites pressed 0 home 1042 income 0.0/s bank 0
+JOBS t 240 main Harvest sq 0 n 18 at (618,490) | jobs - | guard - 
+RAID t 240 last sent tick 4380 held 48952 share 0.60 to 61 aim Building(2)
+FRONT t 240 pump pick Some(12) of [4, 6, 11, 12, 25, 27, 30]
+STRAT t 240 out mould 131126 soldiers 18 hp 0.47 bank 0 killed 14515 turret 718 pumps 0 buildings 3
+EDGE t 240.0 to the slime's edge
+FIGHT t 240.0 alive 18 hp 0.47 | slime 9/217/1182 | surges 17 (320) | ore 0.4d1 | boss Hunter:1.5:100,Wanderer:2.0:719 | march -
+FIGHT t 241.0 alive 18 hp 0.46 | slime 12/242/449 | surges 17 (382) | ore 0.2d0 | boss Wanderer:1.9:719 | march -
+EDGE t 242.0 out of the slime's reach
+FIGHT t 242.0 alive 18 hp 0.46 | slime 11/256/451 | surges 17 (444) | ore 0.1d0 | boss Wanderer:1.9:719 | march -
+EDGE t 243.0 out of the slime's reach
+FIGHT t 243.0 alive 18 hp 0.46 | slime 7/226/450 | surges 17 (506) | ore 0.1d0 | boss Wanderer:1.9:719 | march -
+EDGE t 244.0 out of the slime's reach
+FIGHT t 244.0 alive 18 hp 0.46 | slime 2/185/434 | surges 17 (569) | ore 0.3d0 | boss Wanderer:2.0:719 | march -
+THINK t 245 harvest (holding) pwin - mould 132879 grow 436.3/s net_out - kill 103.3/s kps 2.26 army 18 lost 0.00/s pumps 0/1 sites pressed 0 home 1165 income 0.0/s bank 0
+JOBS t 245 main Harvest sq 0 n 18 at (627,563) | jobs - | guard - 
+FRONT t 245 pump pick Some(25) of [4, 6, 11, 12, 25, 30]
+EDGE t 245.0 out of the slime's reach
+FIGHT t 245.0 alive 18 hp 0.46 | slime 0/111/394 | surges 17 (631) | ore - | boss Wanderer:2.0:719 | march -
+FIGHT t 246.0 alive 18 hp 0.46 | slime 0/60/330 | surges 17 (691) | ore - | boss Wanderer:2.0:719 | march -
+FIGHT t 247.0 alive 18 hp 0.46 | slime 0/28/204 | surges 17 (752) | ore - | boss Wanderer:2.2:719 | march -
+FIGHT t 248.0 alive 18 hp 0.46 | slime 0/11/147 | surges 18 (57) | ore - | boss Wanderer:2.3:719 | march -
+FIGHT t 249.0 alive 18 hp 0.46 | slime 0/3/125 | surges 18 (119) | ore - | boss Wanderer:2.5:719 | march -
+THINK t 250 harvest (nothing safe to pump) pwin - mould 134576 grow 420.2/s net_out - kill 99.1/s kps 2.26 army 18 lost 0.00/s pumps 0/2 sites pressed 0 home 1132 income 2.2/s bank 66
+JOBS t 250 main Harvest sq 0 n 18 at (673,605) | jobs - | guard - 
+RAID t 250 last sent tick 4380 held 48952 share 0.60 to 127 aim Building(2)
+FRONT t 250 pump pick Some(25) of [4, 6, 11, 12, 25, 30]
+STRAT t 250 out mould 134576 soldiers 18 hp 0.46 bank 66 killed 15064 turret 801 pumps 0 buildings 3
+FIGHT t 250.0 alive 18 hp 0.46 | slime 0/6/161 | surges 18 (182) | ore - | boss Wanderer:2.6:719 | march -
+FIGHT t 251.0 alive 18 hp 0.46 | slime 0/5/211 | surges 18 (247) | ore - | boss Wanderer:2.7:719 | march -
+FIGHT t 252.0 alive 18 hp 0.46 | slime 0/8/271 | surges 18 (316) | ore - | boss Wanderer:2.7:719 | march -
+FIGHT t 253.0 alive 18 hp 0.46 | slime 0/27/287 | surges 18 (385) | ore - | boss Wanderer:2.7:719 | march -
+FIGHT t 254.0 alive 18 hp 0.46 | slime 10/56/341 | surges 18 (460) | ore 1.5f6 | boss Wanderer:2.7:719 | march -
+THINK t 255 harvest (nothing safe to pump) pwin - mould 136828 grow 427.4/s net_out - kill 96.6/s kps 2.26 army 18 lost 0.00/s pumps 0/0 sites pressed 0 home 1097 income 10.4/s bank 311
+JOBS t 255 main Harvest sq 0 n 18 at (679,608) | jobs - | guard - 
+FRONT t 255 pump pick Some(25) of [4, 6, 11, 12, 25, 27, 30]
+FIGHT t 255.0 alive 18 hp 0.46 | slime 3/86/390 | surges 18 (534) | ore 1.5f8 | boss Wanderer:2.7:719 | march -
+FIGHT t 256.0 alive 18 hp 0.46 | slime 3/72/349 | surges 18 (607) | ore 1.5f11 | boss Wanderer:2.7:719 | march -
+FIGHT t 257.0 alive 18 hp 0.45 | slime 0/72/307 | surges 18 (681) | ore 1.5f9 | boss Wanderer:2.6:719 | march -
+FIGHT t 258.0 alive 18 hp 0.45 | slime 1/78/290 | surges 19 (0) | ore 1.5f8 | boss Wanderer:2.7:719 | march -
+FIGHT t 259.0 alive 18 hp 0.45 | slime 4/47/278 | surges 19 (73) | ore 1.5f28 | boss Wanderer:2.5:805 | march -
+THINK t 260 expand (safe crystals to pump) pwin - mould 138828 grow 442.7/s net_out - kill 101.6/s kps 2.26 army 19 lost 0.00/s pumps 0/1 sites pressed 0 home 679 income 22.3/s bank 268
+JOBS t 260 main Expand sq 0 n 18 at (680,608) | jobs - | guard - 
+RAID t 260 last sent tick 4380 held 48952 share 0.60 to 129 aim Building(2)
+FRONT t 260 pump pick Some(25) of [4, 6, 11, 12, 25, 30]
+STRAT t 260 out mould 138828 soldiers 18 hp 0.45 bank 268 killed 15669 turret 866 pumps 0 buildings 3
+FIGHT t 260.0 alive 18 hp 0.45 | slime 0/7/251 | surges 19 (141) | ore 1.5f130 | boss Wanderer:2.2:805 | march -
+EDGE t 261.0 to the slime's edge
+FIGHT t 261.0 alive 18 hp 0.45 | slime 1/12/274 | surges 19 (204) | ore 1.5f231 | boss Wanderer:2.0:805 | march -
+EDGE t 262.0 to the slime's edge
+FIGHT t 262.0 alive 18 hp 0.45 | slime 2/56/427 | surges 19 (266) | ore 1.4f238 | boss Wanderer:1.7:805 | march -
+EDGE t 263.0 to the slime's edge
+FIGHT t 263.0 alive 19 hp 0.48 | slime 0/91/338 | surges 19 (329) | ore 1.3f87 | boss Wanderer:1.9:805 | march -
+EDGE t 264.0 to the slime's edge
+FIGHT t 264.0 alive 19 hp 0.48 | slime 2/77/492 | surges 19 (392) | ore 1.1d48 | boss Wanderer:1.7:805 | march -
+THINK t 265 expand (holding) pwin - mould 140568 grow 436.9/s net_out - kill 107.3/s kps 2.26 army 19 lost 0.00/s pumps 0/0 sites pressed 0 home 854 income 23.4/s bank 301
+JOBS t 265 main Expand sq 0 n 19 at (678,569) | jobs - | guard - 
+FRONT t 265 pump pick Some(6) of [4, 6, 11, 12, 27, 30]
+EDGE t 265.0 to the slime's edge
+FIGHT t 265.0 alive 19 hp 0.48 | slime 7/95/638 | surges 19 (454) | ore 1.1d41 | boss Wanderer:1.9:805 | march -
+EDGE t 266.0 out of the slime's reach
+FIGHT t 266.0 alive 19 hp 0.48 | slime 4/102/606 | surges 19 (515) | ore 1.0d39 | boss Wanderer:1.8:805 | march -
+EDGE t 267.0 to the slime's edge
+FIGHT t 267.0 alive 19 hp 0.48 | slime 4/96/678 | surges 19 (575) | ore 1.0d68 | boss Wanderer:1.9:805 | march -
+EDGE t 268.0 to the slime's edge
+FIGHT t 268.0 alive 19 hp 0.48 | slime 2/81/651 | surges 19 (636) | ore 1.0d40 | boss Wanderer:1.8:805 | march -
+EDGE t 269.0 to the slime's edge
+FIGHT t 269.0 alive 19 hp 0.48 | slime 4/72/588 | surges 19 (696) | ore 0.9d15 | boss Wanderer:1.9:805 | march -
+THINK t 270 expand (holding) pwin - mould 141857 grow 443.3/s net_out - kill 85.6/s kps 2.26 army 19 lost 0.00/s pumps 0/0 sites pressed 0 home 694 income 23.4/s bank 301
+JOBS t 270 main Expand sq 0 n 19 at (656,552) | jobs - | guard - 
+RAID t 270 last sent tick 4380 held 48952 share 0.60 to 77 aim Building(2)
+FRONT t 270 pump pick Some(11) of [4, 6, 11, 12, 27, 30]
+STRAT t 270 out mould 141857 soldiers 19 hp 0.48 bank 301 killed 17083 turret 952 pumps 0 buildings 3
+FIGHT t 270.0 alive 19 hp 0.48 | slime 2/60/707 | surges 20 (0) | ore 0.9d17 | boss Wanderer:1.9:805 | march -
+FIGHT t 271.0 alive 18 hp 0.51 | slime 3/107/756 | surges 20 (60) | ore 1.0d26 | boss Wanderer:1.8:805 | march -
+FIGHT t 272.0 alive 18 hp 0.51 | slime 14/312/813 | surges 20 (120) | ore 1.1d25 | boss Wanderer:1.7:803 | march -
+FIGHT t 273.0 alive 18 hp 0.49 | slime 23/434/900 | surges 20 (182) | ore 1.1d101 | boss Wanderer:1.8:798 | march -
+FIGHT t 274.0 alive 18 hp 0.49 | slime 9/441/882 | surges 20 (247) | ore 1.1d99 | boss Wanderer:1.9:794 | march -
+THINK t 275 expand (holding) pwin - mould 142797 grow 424.8/s net_out - kill 94.2/s kps 2.26 army 19 lost 0.03/s pumps 0/0 sites pressed 0 home 755 income 28.4/s bank 48
+JOBS t 275 main Expand sq 0 n 18 at (614,549) | jobs - | guard - 
+FRONT t 275 pump pick Some(11) of [4, 6, 11, 12, 27, 30]
+FIGHT t 275.0 alive 18 hp 0.50 | slime 5/435/962 | surges 20 (312) | ore 1.1d132 | boss Wanderer:2.0:793 | march -
+FIGHT t 276.0 alive 18 hp 0.50 | slime 2/410/890 | surges 20 (377) | ore 1.1d95 | boss Wanderer:2.0:793 | march -
+EDGE t 277.0 out of the slime's reach
+FIGHT t 277.0 alive 18 hp 0.50 | slime 2/386/847 | surges 20 (442) | ore 1.1d67 | boss Wanderer:2.0:792 | march -
+EDGE t 278.0 out of the slime's reach
+FIGHT t 278.0 alive 18 hp 0.50 | slime 0/275/794 | surges 20 (507) | ore 1.0d30 | boss Wanderer:1.9:792 | march -
+EDGE t 279.0 to the slime's edge
+FIGHT t 279.0 alive 18 hp 0.50 | slime 1/180/774 | surges 20 (571) | ore 1.0d23,0.4f0 | boss Wanderer:1.8:792 | march -
+THINK t 280 harvest (nothing safe to pump) pwin - mould 142958 grow 390.1/s net_out - kill 110.7/s kps 2.26 army 19 lost 0.03/s pumps 0/0 sites pressed 0 home 334 income 28.9/s bank 130
+JOBS t 280 main Harvest sq 0 n 19 at (621,541) | jobs - | guard - 
+STRAT t 280 back mould 142958 soldiers 19 hp 0.53 bank 130 killed 18384 turret 1070 pumps 0 buildings 3
+FIGHT t 280.0 alive 19 hp 0.53 | slime 0/344/715 | surges 20 (634) | ore 1.0d30,0.3f0 | boss Wanderer:1.8:792 | march -
+EDGE t 281.0 out of the slime's reach
+FIGHT t 281.0 alive 19 hp 0.53 | slime 2/352/738 | surges 21 (0) | ore 1.0d28,0.3f0 | boss Wanderer:2.0:792 | march -
+EDGE t 282.0 at the slime's edge, shooting
+FIGHT t 282.0 alive 19 hp 0.53 | slime 2/227/771 | surges 21 (63) | ore 0.9d24,0.4f0 | boss Wanderer:1.9:792 | march -
+EDGE t 283.0 out of the slime's reach
+FIGHT t 283.0 alive 19 hp 0.53 | slime 7/429/1043 | surges 21 (125) | ore 1.0d47,0.4f0 | boss Wanderer:1.6:792 | march -
+FIGHT t 284.0 alive 18 hp 0.55 | slime 2/285/836 | surges 21 (188) | ore 0.9d76,0.4f0 | boss Wanderer:1.9:792 | march 3.5:0
+THINK t 285 harvest (holding) pwin - mould 145796 grow 416.0/s net_out - kill 117.1/s kps 2.26 army 18 lost 0.07/s pumps 0/0 sites pressed 0 home 986 income 20.8/s bank 129
+JOBS t 285 main Harvest sq 0 n 18 at (625,540) | jobs - | guard - 
+FRONT t 285 pump pick Some(6) of [4, 6, 12, 30]
+EDGE t 285.0 to the slime's edge
+FIGHT t 285.0 alive 18 hp 0.55 | slime 10/257/969 | surges 21 (251) | ore 0.9d44,0.4f3 | boss Wanderer:2.0:792 | march -
+EDGE t 286.0 out of the slime's reach
+FIGHT t 286.0 alive 18 hp 0.55 | slime 9/159/1049 | surges 21 (311) | ore 0.8d90,0.4f4 | boss Wanderer:2.0:792 | march -
+EDGE t 287.0 out of the slime's reach
+FIGHT t 287.0 alive 18 hp 0.55 | slime 6/117/892 | surges 21 (373) | ore 0.9d62,0.5f1 | boss Wanderer:1.9:792 | march -
+EDGE t 288.0 to the slime's edge
+FIGHT t 288.0 alive 18 hp 0.55 | slime 3/100/678 | surges 21 (434) | ore 1.0d31,0.6f3 | boss Wanderer:2.1:792 | march -
+EDGE t 289.0 to the slime's edge
+FIGHT t 289.0 alive 18 hp 0.55 | slime 9/53/477 | surges 21 (493) | ore 1.0d7,0.7d13 | boss Wanderer:2.0:792 | march -
+THINK t 290 harvest (holding) pwin - mould 146084 grow 363.5/s net_out - kill 121.6/s kps 2.26 army 18 lost 0.07/s pumps 0/0 sites pressed 0 home 769 income 8.8/s bank 129
+JOBS t 290 main Harvest sq 0 n 18 at (670,562) | jobs - | guard - 
+RAID t 290 last sent tick 5160 held 88153 share 0.60 to 84 aim Building(2)
+FRONT t 290 pump pick Some(6) of [4, 6, 12, 30]
+STRAT t 290 out mould 146084 soldiers 18 hp 0.55 bank 129 killed 19317 turret 1117 pumps 0 buildings 3
+EDGE t 290.0 to the slime's edge
+FIGHT t 290.0 alive 18 hp 0.55 | slime 5/43/237 | surges 21 (552) | ore 1.0d3,0.9d6 | boss Wanderer:2.0:792 | march -
+EDGE t 291.0 to the slime's edge
+FIGHT t 291.0 alive 18 hp 0.55 | slime 1/36/164 | surges 21 (610) | ore 1.0d1,1.0d10 | boss Wanderer:1.9:792 | march -
+FIGHT t 292.0 alive 18 hp 0.55 | slime 1/36/159 | surges 21 (668) | ore 1.0d2,1.1d31 | boss Wanderer:2.0:792 | march -
+EDGE t 293.0 to the slime's edge
+FIGHT t 293.0 alive 18 hp 0.55 | slime 2/76/288 | surges 21 (726) | ore 0.9d3,1.1d70 | boss Wanderer:2.0:792 | march -
+FIGHT t 294.0 alive 18 hp 0.55 | slime 3/57/330 | surges 22 (27) | ore 1.0d2,1.2d74 | boss Wanderer:2.2:792 | march -
+THINK t 295 harvest (holding) pwin - mould 146907 grow 315.2/s net_out - kill 103.9/s kps 2.26 army 18 lost 0.07/s pumps 0/0 sites pressed 0 home 930 income 7.7/s bank 129
+JOBS t 295 main Harvest sq 0 n 18 at (713,540) | jobs - | guard - 
+FRONT t 295 pump pick Some(6) of [4, 6, 12, 30]
+EDGE t 295.0 to the slime's edge
+FIGHT t 295.0 alive 18 hp 0.55 | slime 5/97/419 | surges 22 (84) | ore 0.9d7,1.2d140 | boss Wanderer:2.1:792 | march -
+EDGE t 296.0 to the slime's edge
+FIGHT t 296.0 alive 18 hp 0.55 | slime 2/59/418 | surges 22 (142) | ore 0.9d4,1.3d139 | boss Wanderer:2.2:792 | march -
+EDGE t 297.0 to the slime's edge
+FIGHT t 297.0 alive 18 hp 0.55 | slime 2/54/397 | surges 22 (200) | ore 1.1d15,1.5d136 | boss - | march -
+EDGE t 298.0 to the slime's edge
+FIGHT t 298.0 alive 18 hp 0.55 | slime 6/38/382 | surges 22 (258) | ore 1.2d3,1.7d139 | boss - | march -
+EDGE t 299.0 to the slime's edge
+FIGHT t 299.0 alive 18 hp 0.55 | slime 8/64/311 | surges 22 (315) | ore 1.3d3,1.8d196 | boss Pinwheel:2.6:0 | march -
+THINK t 300 harvest (nothing safe to pump) pwin - mould 147829 grow 292.0/s net_out - kill 92.9/s kps 2.26 army 18 lost 0.07/s pumps 0/0 sites pressed 0 home 1015 income 7.7/s bank 129
+JOBS t 300 main Harvest sq 0 n 18 at (776,531) | jobs - | guard - 
+RAID t 300 last sent tick 5160 held 88153 share 0.60 to 112 aim Building(2)
+FRONT t 300 pump pick Some(6) of [4, 6, 12, 30]
+STRAT t 300 out mould 147829 soldiers 18 hp 0.55 bank 129 killed 19870 turret 1148 pumps 0 buildings 3
+FIGHT t 300.0 alive 18 hp 0.55 | slime 4/112/434 | surges 22 (373) | ore 1.4d1,1.9d299 | boss Pinwheel:2.8:812 | march -
+FIGHT t 301.0 alive 18 hp 0.55 | slime 3/159/714 | surges 22 (430) | ore 1.5d1,2.1d344 | boss Pinwheel:2.9:812 | march -
+FIGHT t 302.0 alive 18 hp 0.55 | slime 26/168/921 | surges 22 (487) | ore 1.7d3,2.3d390 | boss Pinwheel:3.2:812 | march -
+FIGHT t 303.0 alive 18 hp 0.55 | slime 6/60/924 | surges 22 (546) | ore 1.8d46,2.4d303 | boss Pinwheel:3.3:812 | march -
+FIGHT t 304.0 alive 18 hp 0.55 | slime 1/9/822 | surges 22 (609) | ore 1.9d99,2.5d187 | boss Pinwheel:3.3:812 | march -
+THINK t 305 expand (safe crystals to pump) pwin - mould 149276 grow 301.3/s net_out - kill 85.4/s kps 2.26 army 18 lost 0.03/s pumps 0/1 sites pressed 0 home 1282 income 10.5/s bank 362
+JOBS t 305 main Expand sq 0 n 18 at (824,524) | jobs - | guard - 
+FRONT t 305 pump pick Some(6) of [4, 6, 12, 30]
+FIGHT t 305.0 alive 18 hp 0.55 | slime 0/3/856 | surges 22 (677) | ore 1.9d110,2.4d119 | boss Pinwheel:3.3:812 | march -
+FIGHT t 306.0 alive 18 hp 0.55 | slime 0/10/861 | surges 22 (751) | ore 1.8d81,2.4d109 | boss Pinwheel:3.2:812 | march -
+FIGHT t 307.0 alive 18 hp 0.55 | slime 0/17/720 | surges 23 (67) | ore 1.8d145,2.4d80 | boss Pinwheel:3.1:812 | march -
+FIGHT t 308.0 alive 18 hp 0.55 | slime 0/34/712 | surges 23 (132) | ore 1.8d332,2.4d20 | boss Pinwheel:3.1:812 | march -
+FIGHT t 309.0 alive 18 hp 0.55 | slime 0/30/591 | surges 23 (192) | ore 1.8d611,2.4d6 | boss Pinwheel:3.1:812 | march -
+THINK t 310 expand (holding) pwin - mould 150762 grow 340.9/s net_out - kill 80.7/s kps 2.26 army 19 lost 0.03/s pumps 0/1 sites pressed 0 home 1577 income 21.8/s bank 382
+JOBS t 310 main Expand sq 0 n 18 at (822,526) | jobs - | guard - 
+RAID t 310 last sent tick 5160 held 88153 share 0.60 to 153 aim Building(2)
+FRONT t 310 pump pick Some(6) of [4, 6, 12, 30]
+STRAT t 310 out mould 150762 soldiers 18 hp 0.55 bank 382 killed 20806 turret 1201 pumps 0 buildings 3
+FIGHT t 310.0 alive 18 hp 0.55 | slime 0/13/590 | surges 23 (259) | ore 1.8d610,2.4d43 | boss Pinwheel:3.0:812 | march -
+FIGHT t 311.0 alive 18 hp 0.55 | slime 0/12/693 | surges 23 (341) | ore 1.9d576,2.4d84 | boss Pinwheel:3.0:812 | march -
+FIGHT t 312.0 alive 18 hp 0.55 | slime 0/17/595 | surges 23 (428) | ore 1.9d496,2.5d104 | boss Pinwheel:3.0:812 | march -
+FIGHT t 313.0 alive 19 hp 0.57 | slime 0/14/643 | surges 23 (516) | ore 1.9d427,2.4d125 | boss Pinwheel:2.9:812 | march -
+FIGHT t 314.0 alive 19 hp 0.57 | slime 0/22/612 | surges 23 (602) | ore 1.9d380,2.4d277 | boss Pinwheel:2.8:812 | march -
+THINK t 315 expand (holding) pwin - mould 151957 grow 302.2/s net_out - kill 96.9/s kps 2.26 army 20 lost 0.00/s pumps 0/1 sites pressed 0 home 1947 income 37.7/s bank 460
+JOBS t 315 main Expand sq 0 n 19 at (824,526) | jobs - | guard - 
+FRONT t 315 pump pick Some(6) of [4, 6, 12, 30]
+FIGHT t 315.0 alive 19 hp 0.57 | slime 0/16/600 | surges 23 (1443) | ore 1.9d383,2.4d518 | boss Pinwheel:2.7:812 | march -
+DBG t 316 place Pump(6) cost 500 bank 544 alive 19
+FIGHT t 316.0 alive 19 hp 0.57 | slime 0/18/454 | surges 23 (1525) | ore 1.8d405,2.4d674 | boss Pinwheel:2.5:812 | march -
+EDGE t 317.0 to the slime's edge
+FIGHT t 317.0 alive 19 hp 0.57 | slime 0/18/417 | surges 24 (73) | ore 1.8d462,2.4d731 | boss Pinwheel:2.4:812 | march -
+EDGE t 318.0 to the slime's edge
+FIGHT t 318.0 alive 19 hp 0.57 | slime 0/13/280 | surges 24 (146) | ore 1.7d656,2.3d544 | boss Hunter:3.9:507,Pinwheel:2.2:812 | march -
+EDGE t 319.0 to the slime's edge
+FIGHT t 319.0 alive 20 hp 0.59 | slime 3/34/415 | surges 24 (209) | ore 1.6d806,2.1d358 | boss Hunter:3.5:507,Pinwheel:2.0:812 | march -
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-320s-all.png
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-320s-near.png
+THINK t 320 expand (holding) pwin - mould 153148 grow 343.1/s net_out - kill 107.6/s kps 2.26 army 20 lost 0.00/s pumps 1/0 sites pressed 69 home 1841 income 41.6/s bank 76
+JOBS t 320 main Expand sq 0 n 20 at (788,538) | jobs Pump(6)@(824,525)=6247 | guard - 
+RAID t 320 last sent tick 5160 held 88153 share 0.60 to 125 aim Building(2)
+FRONT t 320 pump pick Some(12) of [4, 12, 30]
+STRAT t 320 out mould 153148 soldiers 20 hp 0.59 bank 76 killed 22546 turret 1443 pumps 1 buildings 4
+EDGE t 320.0 out of the slime's reach
+FIGHT t 320.0 alive 20 hp 0.59 | slime 1/62/345 | surges 24 (271) | ore 1.5d489,2.0d275 | boss Hunter:3.0:507,Pinwheel:1.9:812 | march -
+EDGE t 321.0 to the slime's edge
+FIGHT t 321.0 alive 20 hp 0.59 | slime 1/49/212 | surges 24 (332) | ore 1.5d181,2.1d186 | boss Hunter:2.9:507,Pinwheel:1.8:812 | march -
+EDGE t 322.0 to the slime's edge
+FIGHT t 322.0 alive 20 hp 0.59 | slime 1/33/405 | surges 24 (393) | ore 1.5d198,2.0d149 | boss Hunter:2.8:507,Pinwheel:1.7:812 | march -
+EDGE t 323.0 to the slime's edge
+FIGHT t 323.0 alive 20 hp 0.59 | slime 0/27/991 | surges 24 (453) | ore 1.4d100,1.8d124 | boss Hunter:2.7:507,Pinwheel:1.5:812 | march -
+EDGE t 324.0 to the slime's edge
+FIGHT t 324.0 alive 20 hp 0.59 | slime 0/28/1271 | surges 24 (513) | ore 1.7d100 | boss Hunter:2.6:507,Pinwheel:1.4:812 | march -
+THINK t 325 harvest (nothing safe to pump) pwin - mould 154078 grow 368.0/s net_out - kill 129.0/s kps 2.26 army 20 lost 0.00/s pumps 1/0 sites pressed 279 home 1498 income 43.1/s bank 120
+JOBS t 325 main Harvest sq 0 n 20 at (752,545) | jobs Pump(6)@(824,525)=6347 | guard - 
+FRONT t 325 pump pick Some(12) of [4, 12, 30]
+EDGE t 325.0 to the slime's edge
+FIGHT t 325.0 alive 20 hp 0.59 | slime 1/60/1301 | surges 24 (574) | ore 1.6d125 | boss Hunter:2.4:507,Pinwheel:1.3:812 | march -
+EDGE t 326.0 out of the slime's reach
+FIGHT t 326.0 alive 20 hp 0.59 | slime 2/129/1322 | surges 24 (637) | ore 1.6d130 | boss Hunter:2.3:507,Pinwheel:1.3:812 | march -
+EDGE t 327.0 out of the slime's reach
+FIGHT t 327.0 alive 20 hp 0.59 | slime 3/192/1400 | surges 24 (701) | ore 1.6d191 | boss Hunter:2.3:507,Pinwheel:1.2:812 | march -
+EDGE t 328.0 out of the slime's reach
+FIGHT t 328.0 alive 20 hp 0.59 | slime 11/253/1462 | surges 25 (9) | ore 1.6d163 | boss Hunter:2.3:507,Pinwheel:1.2:812 | march -
+EDGE t 329.0 at the slime's edge, shooting
+FIGHT t 329.0 alive 20 hp 0.59 | slime 8/304/1527 | surges 25 (74) | ore 1.6d60 | boss Hunter:2.3:440,Pinwheel:1.1:812 | march -
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-330s-all.png
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-330s-near.png
+THINK t 330 harvest (holding) pwin - mould 155338 grow 383.3/s net_out - kill 133.0/s kps 2.26 army 20 lost 0.00/s pumps 1/0 sites pressed 372 home 1745 income 44.5/s bank 163
+JOBS t 330 main Harvest sq 0 n 20 at (737,544) | jobs Pump(6)@(824,525)=6469 | guard - 
+STRAT t 330 back mould 155338 soldiers 20 hp 0.58 bank 163 killed 23860 turret 1563 pumps 1 buildings 4
+FIGHT t 330.0 alive 20 hp 0.58 | slime 46/718/1541 | surges 25 (147) | ore 1.5d62 | boss Hunter:2.0:440,Pinwheel:0.9:812 | march -
+EDGE t 331.0 out of the slime's reach
+FIGHT t 331.0 alive 19 hp 0.57 | slime 74/638/1555 | surges 25 (215) | ore 1.4d63 | boss Hunter:1.9:440,Pinwheel:0.8:811 | march -
+EDGE t 332.0 out of the slime's reach
+FIGHT t 332.0 alive 17 hp 0.57 | slime 71/613/1477 | surges 25 (280) | ore 1.5d40 | boss Hunter:1.8:440,Pinwheel:0.9:783 | march -
+EDGE t 333.0 out of the slime's reach
+FIGHT t 333.0 alive 16 hp 0.53 | slime 61/660/1447 | surges 25 (345) | ore 1.4d44 | boss Hunter:1.7:440,Pinwheel:0.8:728 | march -
+FIGHT t 334.0 alive 16 hp 0.50 | slime 99/809/1558 | surges 25 (411) | ore 1.3d39 | boss Hunter:1.5:440,Pinwheel:0.7:647 | march -
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-335s-all.png
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-335s-near.png
+THINK t 335 harvest (holding) pwin - mould 155736 grow 372.3/s net_out - kill 157.0/s kps 2.26 army 16 lost 0.13/s pumps 1/0 sites pressed 303 home 1690 income 38.2/s bank 207
+JOBS t 335 main Harvest sq 0 n 16 at (717,544) | jobs Pump(6)@(824,525)=6325 | guard - 
+FIGHT t 335.0 alive 16 hp 0.45 | slime 60/661/1438 | surges 25 (475) | ore 1.2d42 | boss Hunter:1.5:440,Pinwheel:0.8:530 | march -
+FIGHT t 336.0 alive 16 hp 0.42 | slime 33/531/1320 | surges 25 (536) | ore 1.2d72 | boss Hunter:1.4:440,Pinwheel:0.8:424 | march -
+FIGHT t 337.0 alive 15 hp 0.43 | slime 27/314/787 | surges 25 (597) | ore 1.3d116 | boss Hunter:1.0:440,Pinwheel:0.9:340 | march 4.0:0
+FIGHT t 338.0 alive 15 hp 0.42 | slime 20/361/868 | surges 25 (666) | ore 1.3d142 | boss Hunter:0.6:439,Pinwheel:0.9:274 | march -
+FIGHT t 339.0 alive 13 hp 0.45 | slime 51/541/952 | surges 25 (732) | ore 1.3d86 | boss Hunter:0.1:439,Pinwheel:0.9:283 | march -
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-340s-all.png
+film D:\slime-films-hard\stills-6-4-360-hard/league-6-5608914026240854962-340s-near.png
+THINK t 340 fallback (losing soldiers fast) pwin - mould 160052 grow 471.1/s net_out - kill 161.4/s kps 2.26 army 13 lost 0.23/s pumps 1/0 sites pressed 186 home 1495 income 25.7/s bank 251
+JOBS t 340 main FallBack sq 0 n 13 at (701,510) | jobs Pump(6)@(824,525)=7212 | guard - 
+STRAT t 340 back mould 160052 soldiers 13 hp 0.39 bank 251 killed 25649 turret 1636 pumps 1 buildings 4
+FIGHT t 340.0 alive 13 hp 0.39 | slime 60/535/946 | surges 26 (40) | ore 1.3d46 | boss Hunter:0.1:439,Pinwheel:0.9:234 | march -
+KITE t 340.1 away from 119 walkers within 0.70 of range
+FIGHT t 341.0 alive 6 hp 0.14 | slime 414/1068/1329 | surges 26 (110) | ore 1.2d3 | boss Hunter:0.2:436,Pinwheel:0.8:223 | march -
+FIGHT t 342.0 alive 2 hp 0.12 | slime 482/1133/1360 | surges 26 (188) | ore 1.3d1 | boss Hunter:0.2:432,Pinwheel:0.9:259 | march -

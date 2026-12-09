@@ -1,0 +1,1 @@
+﻿exe: lw-b911.exe MD5 6c8f68e7d7ed648cfdd4cc85f68babe4 (distil1's build of b911f30c9); run from D:\slime-moves5 at b911f30c9

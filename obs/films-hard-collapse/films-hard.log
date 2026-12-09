@@ -1,0 +1,4 @@
+2026-12-08T19:38:54.0216629-06:00 waiting for wildlife A/B 2 (PID 17036) to end
+2026-12-08T19:46:01.8006358-06:00 5-3-240-hard : exit 0, wall 47.2 s, 14 stills; film: how=lost ended=squad won=0 secs=223.2 alive=0 killed=26867 origin=2075/2075:1:0 | curve row: how=lost ended=squad won=0 secs=223.2 alive=0 killed=26867 origin=2075/2075:1:0 | REPEATS (how, secs, alive)
+2026-12-08T19:46:54.5693400-06:00 6-4-360-hard : exit 0, wall 52.7 s, 16 stills; film: how=lost ended=squad won=0 secs=342.2 alive=0 killed=25760 origin=1839/1839:1:0 | curve row: how=lost ended=squad won=0 secs=342.2 alive=0 killed=25760 origin=1839/1839:1:0 | REPEATS (how, secs, alive)
+2026-12-08T19:47:15.6210690-06:00 5-1-140-hard : exit 0, wall 21 s, 10 stills; film: how=lost ended=squad won=0 secs=125.3 alive=0 killed=7844 origin=39/39:1:0 | curve row: how=lost ended=squad won=0 secs=125.3 alive=0 killed=7844 origin=39/39:1:0 | REPEATS (how, secs, alive)
