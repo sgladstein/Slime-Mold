@@ -605,3 +605,23 @@ about 4,000 walkers a game whatever the bite (f4L, f9L and f9Lh6 end within
 every 145-169 s (the tau clock). **The fuel bite makes the front
 dangerous**: at bite 4 the squad lost 0-10 soldiers a game to it, at bite 9
 0-13, at bite 9 and haste 6 16-40 and one wipe.
+
+## 2026-12-09 16:39Z: plumbing test 1, does food reach the far body by passing or by walking? (LAB ONLY)
+
+Scott's 16:34Z question: can the slime's plumbing be built from the walkers
+alone? Lab branch `claude/plumbing-lab-1796834254`: `LAB_EFLOW` sets the
+sharing between touching walkers outright, and `LAB_PLUMB` prints every 10 s
+the walkers' mean food by distance from the nearest crystal's rim (in, 0-8,
+8-16, 16-32, 32-64, 64+ cells) and by how many walkers stand in the 5 x 5
+round them (1-8, 9-16, 17+). Replay of his 12-06 planet 1 (faithful about 4
+minutes), read at 60, 120, 180 and 240 s. Arms: today's sharing (0.12), none
+(0), four times (0.48).
+
+Prediction, before the run: **walking moves the food.** Walkers cross a
+crystal's reach every 4 to 5 s at about 30 cells a second, far faster than
+sharing spreads food (about 4 cells squared a second). So with sharing off,
+the mean food 16 to 64 cells out stays within 15% of today's at every read,
+and four times the sharing also stays within 15%. Thick body (17+) and thin
+(1-8) differ by under 20% in every arm: no plumbing today. If sharing off
+cuts the far body's food by more than 30%, passing matters, and the adapting
+pipes (option 2) can be built without first making walkers carry less.

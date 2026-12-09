@@ -4101,6 +4101,44 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     s += &format!(" {i}:{:.0}:{:.0}", c.1, taken.get(i).copied().unwrap_or(0.0));
                 }
                 println!("{s}");
+                // LAB ONLY (12-09 plumbing test 1, never merge): every 10 s the
+                // walkers' food by distance from the nearest crystal's rim
+                // (in, 0-8, 8-16, 16-32, 32-64, 64+ cells) and by how thick
+                // the body is round them (walkers in the 5 x 5 cells: 1-8,
+                // 9-16, 17+), each `n:mean`.
+                if std::env::var("LAB_PLUMB").is_ok() && (g.world.ticks() / tps).is_multiple_of(10) {
+                    let e = &g.world.e;
+                    let (w, h) = (e.dish.w, e.dish.h);
+                    let wk = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.walkers));
+                    let en = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.energy));
+                    let rs: Vec<((f32, f32), f32)> = cs.iter().enumerate().map(|(i, c)| (c.0, g.world.crystal_r(i))).collect();
+                    let mut grid = vec![0u32; w * h];
+                    let live: Vec<usize> = (0..e.n as usize).filter(|&q| en[q] >= 0.0 && wk[4 * q].is_finite() && wk[4 * q] >= 0.0 && wk[4 * q + 1] >= 0.0 && (wk[4 * q] as usize) < w && (wk[4 * q + 1] as usize) < h).collect();
+                    for &q in &live {
+                        grid[wk[4 * q + 1] as usize * w + wk[4 * q] as usize] += 1;
+                    }
+                    let mut by_d = [(0u64, 0f64); 6];
+                    let mut by_t = [(0u64, 0f64); 3];
+                    for &q in &live {
+                        let (px, py) = (wk[4 * q], wk[4 * q + 1]);
+                        let d = rs.iter().map(|&((cx, cy), r)| (px - cx).hypot(py - cy) - r).fold(f32::INFINITY, f32::min);
+                        let bd = if d < 0.0 { 0 } else if d < 8.0 { 1 } else if d < 16.0 { 2 } else if d < 32.0 { 3 } else if d < 64.0 { 4 } else { 5 };
+                        let (gx, gy) = (px as usize, py as usize);
+                        let mut c = 0u32;
+                        for y in gy.saturating_sub(2)..(gy + 3).min(h) {
+                            for x in gx.saturating_sub(2)..(gx + 3).min(w) {
+                                c += grid[y * w + x];
+                            }
+                        }
+                        let bt = if c <= 8 { 0 } else if c <= 16 { 1 } else { 2 };
+                        by_d[bd].0 += 1;
+                        by_d[bd].1 += en[q] as f64;
+                        by_t[bt].0 += 1;
+                        by_t[bt].1 += en[q] as f64;
+                    }
+                    let f = |v: &[(u64, f64)]| v.iter().map(|(n, s)| format!("{n}:{:.2}", s / (*n).max(1) as f64)).collect::<Vec<_>>().join(" ");
+                    println!("plumb t={} dist {} | thick {}", g.world.ticks() / tps, f(&by_d), f(&by_t));
+                }
                 // `LARDER_STUCK=N` (2026-11-23): every living walker, each
                 // 10 s once the slime is down to N or fewer, then the walls.
                 let sec = g.world.ticks() / tps;

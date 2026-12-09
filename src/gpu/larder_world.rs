@@ -1728,6 +1728,11 @@ impl World for GpuWorld {
         if spring > 0.0 && self.s.energy_flow > 0.0 {
             self.s.energy_flow = self.s.energy_flow.max(super::SPRING_FLOW);
         }
+        // LAB ONLY (12-09 plumbing test 1, never merge): the sharing rate set
+        // outright, 0 = no sharing between walkers.
+        if let Some(v) = std::env::var("LAB_EFLOW").ok().and_then(|v| v.parse::<f32>().ok()) {
+            self.s.energy_flow = v;
+        }
         if spring > 0.0 {
             self.s.thread_fed = self.s.thread_fed.min(super::SPRING_FED);
         }
