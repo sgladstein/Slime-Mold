@@ -1,27 +1,27 @@
-# Attacks stage 2 round 2 (2026-12-09 01:45Z, lab branch only): `ARM RUN:PLANET [KEYS]`, 10 game minutes, greedy hand.
-# ctl = today's raids (flat muster measured only); sqQ = muster laid by the squad's smell (ln(1 + S), reach 160 cells), fire over Q, raids off; d240 = reach 240.
-# Predictions: research/slime-model/predictions.md.
+# Attacks round 3 (2026-12-09, lab branch only): `ARM RUN:PLANET [KEYS]`, 10 game minutes, greedy hand.
+# ctl = today's raids; m60 = flat muster (tau 60, Q 0.9) fires, walkers mass at the hold ring and lunge (mass_go 1, haste 4, 4 s), raids off;
+# msq90 = the same fired by smell (reach 160); m60h6 = m60 lunging at haste 6 for 3 s. Predictions: research/slime-model/predictions.md.
 ctl 1796057740:1 muster=60
-sq75 1796057740:1 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=160 muster_haste=2 set=raid_every=0
-sq90 1796057740:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_d=160 muster_haste=2 set=raid_every=0
-sq75d240 1796057740:1 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=240 muster_haste=2 set=raid_every=0
+m60 1796057740:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
+msq90 1796057740:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
+m60h6 1796057740:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
 ctl 1796057741:1 muster=60
-sq75 1796057741:1 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=160 muster_haste=2 set=raid_every=0
-sq90 1796057741:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_d=160 muster_haste=2 set=raid_every=0
-sq75d240 1796057741:1 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=240 muster_haste=2 set=raid_every=0
+m60 1796057741:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
+msq90 1796057741:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
+m60h6 1796057741:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
 ctl 1796057742:1 muster=60
-sq75 1796057742:1 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=160 muster_haste=2 set=raid_every=0
-sq90 1796057742:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_d=160 muster_haste=2 set=raid_every=0
-sq75d240 1796057742:1 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=240 muster_haste=2 set=raid_every=0
+m60 1796057742:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
+msq90 1796057742:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
+m60h6 1796057742:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
 ctl 1796057743:1 muster=60
-sq75 1796057743:1 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=160 muster_haste=2 set=raid_every=0
-sq90 1796057743:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_d=160 muster_haste=2 set=raid_every=0
-sq75d240 1796057743:1 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=240 muster_haste=2 set=raid_every=0
+m60 1796057743:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
+msq90 1796057743:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
+m60h6 1796057743:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
 ctl 1796057740:2 muster=60
-sq75 1796057740:2 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=160 muster_haste=2 set=raid_every=0
-sq90 1796057740:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_d=160 muster_haste=2 set=raid_every=0
-sq75d240 1796057740:2 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=240 muster_haste=2 set=raid_every=0
+m60 1796057740:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
+msq90 1796057740:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
+m60h6 1796057740:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
 ctl 1796057741:2 muster=60
-sq75 1796057741:2 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=160 muster_haste=2 set=raid_every=0
-sq90 1796057741:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_d=160 muster_haste=2 set=raid_every=0
-sq75d240 1796057741:2 muster=60 muster_q=0.75 muster_q2=0.5 muster_d=240 muster_haste=2 set=raid_every=0
+m60 1796057741:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
+msq90 1796057741:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
+m60h6 1796057741:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3

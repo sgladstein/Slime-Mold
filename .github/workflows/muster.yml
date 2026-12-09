@@ -48,7 +48,7 @@ jobs:
             # $extra unquoted on purpose: one game argument a word.
             ./target/release/larder-world look=out/$tag run=$run mode=squads hand=greedy at=600 $extra > game.txt 2>&1 < /dev/null
             code=$?
-            awk -v tag="$tag" '/^muster t=/ { split($2, a, "="); split($8, m, "="); if (a[2] % 5 == 0 || m[2] > 0) print "MUSTER " tag " " $0 } /^  raid / { print "MUSTER " tag " " $0 } /^  t [0-9]+ s: mould/ { print "MUSTER " tag " " $0 } /^mdist t=/ { split($2, a, "="); if (a[2] % 20 == 0) print "MUSTER " tag " " $0 }' game.txt
+            awk -v tag="$tag" '/^muster t=/ { split($2, a, "="); split($8, m, "="); split($16, l, "="); if (a[2] % 5 == 0 || m[2] > 0 || l[2] > 0) print "MUSTER " tag " " $0 } /^  raid / { print "MUSTER " tag " " $0 } /^  t [0-9]+ s: mould/ { print "MUSTER " tag " " $0 } /^mdist t=/ { split($2, a, "="); if (a[2] % 20 == 0) print "MUSTER " tag " " $0 }' game.txt
             echo "MUSTER $tag exit $code secs $(( $(date +%s) - t0 ))"
             if [ $code -ne 0 ]; then tail -20 game.txt; fi
           done < games.txt

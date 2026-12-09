@@ -484,3 +484,35 @@ off. w60 on this map: soldiers bitten dead 0, slime 9,425 at 5:00.
 |---|---|---|---|---|---|---|
 | m1 | 1.0 | 3:05 | 2 | 2,500 | 3 | 11,000 |
 | m2 | 2.0 | 3:10 | 1 | 3,000 | 4 | 11,000 |
+
+### Scored 01:33Z: m1 and m2
+
+Both lunged once by 5:00, at 3:02 (m1: 3,071 lunging at once; m2: 904 then
+1,916 on the call), against the first prediction of 3:05 / 3:10 (hits) and
+2 / 1 lunges (m1 miss). No soldier bitten to death in either (pred 3 / 4:
+misses); bites 139 / 167 hp across the lunge. Slime at 5:00: 11,666 /
+11,423 against 11,000 predicted and w60's 9,425: no starving trickle, the
+front surges at the squad as one mass (film m1, 3:02-3:10). The holders
+stand at the gun's range + 10 cells, so the lunge crosses the whole range.
+
+## 2026-12-09 01:33Z: round 3 batch (GitHub)
+
+Planet 1 seeds 1796057740-43, planet 2 seeds 40-41, greedy, 10 min. Arms:
+ctl (raids; P1 bites 443 / 85 / 133 / 567 hp in batch 2, median 288, 7
+bitten dead on seed 43); m60 (flat muster fires, mass at the ring, lunge at
+haste 4 for 4 s, mass_go 1); msq90 (the same fired by the squad's smell,
+reach 160, Q 0.9); m60h6 (m60 lunging at haste 6 for 3 s).
+
+| Arm | First lunge, P1 median | Lunges by 10:00, P1 median | Bite hp, P1 median | Bitten dead, P1 total | Slime at 10:00, P1 median | Wiped (of 6) |
+|---|---|---|---|---|---|---|
+| ctl | (raid 3:23) | (5.5 raids) | 288 | 7 | 12,000 | 1 |
+| m60 | 3:10 | 3 | 700 | 1 | 9,000 | 1 |
+| msq90 | 3:30 | 4 | 800 | 2 | 7,000 | 1 |
+| m60h6 | 3:10 | 3 | 1,000 | 3 | 9,500 | 1 |
+
+Rule set before the run: the massed front **hurts** if its median bite hp
+on planet 1 is at least twice ctl's, soldiers die to it on at least 2 of 4
+maps, the slime at 10:00 keeps at least 75% of ctl's (waves do not just
+feed the guns), and wipes are no more than ctl's. Cadence is read against
+the stage 2 rule (first in 2:00-5:00, gaps shorten) and reported, not
+passed on.
