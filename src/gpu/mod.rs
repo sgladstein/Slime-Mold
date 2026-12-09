@@ -52,6 +52,8 @@ fn lab_plumb(src: &str) -> String {
         .replace("const PLUMB_GAIN: f32 = 0.0;", &format!("const PLUMB_GAIN: f32 = {gain:.8};"))
         .replace("const PLUMB_KEEP: f32 = 1.0;", &format!("const PLUMB_KEEP: f32 = {keep:.8};"))
         .replace("const PLUMB_VKEEP: f32 = 1.0;", &format!("const PLUMB_VKEEP: f32 = {vkeep:.8};"))
+        .replace("const PLUMB_K: f32 = 0.0;", &format!("const PLUMB_K: f32 = {:.6};", f("LAB_PIPE_K", 0.0)))
+        .replace("const PLUMB_G: f32 = 2.0;", &format!("const PLUMB_G: f32 = {:.6};", f("LAB_PIPE_G", 2.0)))
 }
 
 /// The CPU's `keyed` stream key for a use (`mould::keyed`'s first line).

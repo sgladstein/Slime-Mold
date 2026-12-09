@@ -669,3 +669,42 @@ A 100); today's arm is test 1's e12 (the code with pipes off is today's).
 Biggest doubt: the smoothed flow vector is still mostly noise, so pipes
 form as a halo round each crystal (where the food slope is steep) rather
 than lines; the film decides that, not these numbers.
+
+### Scored 17:11Z: plumbing test 2
+
+Replay of his 12-06 planet 1 (today = test 1's e12; min 1 with the new code
+gave the same game to the walker, 6,839 at 4:00).
+
+| Arm | 2:00 pipe share | 2:00 food on / off pipe, 8-16 and 16-32 out | 1:30 walkers 16+ out | 4:00 slime (squad's kills) |
+|---|---|---|---|---|
+| today | | | 8,149 | 6,839 (21,932) |
+| p25 | 21% | 1.08 / 0.99, 0.94 / 0.70 (77 on) | 9,327 | 15,522 (18,605) |
+| p10 | 11% | none on pipe past 16 | 7,431 | 11,488 (18,862) |
+| p25a100 | 73% | 1.11 / 1.35, 0.85 / 0.94 | 8,394 | 8,215 (21,508) |
+
+1 held for p25 and p10, wrong for p25a100 (73%). 2 wrong: pipe walkers hold
+no more food than their neighbours at the same distance. 3 wrong: the far
+body did not thin by 1:30 (its food fell: 32-64 out 0.18 p25, 0.07 p10, today
+0.47). 4 wrong, the slime came out bigger, but the squad's kills differ by
+up to 3,300 in a replay that drifts, so one replay can't say why. The doubt
+held: stills (pipe mark beside food, every 30 s) show a bright ring round
+each crystal, where all its food leaves at once, fading outward evenly; the
+packed body round the big crystal is one disc with a ring, no lines. Only
+between two crystals did patches of pipe lie along the bridge.
+
+### 17:11Z: plumbing test 3 (a switch-like pipe response), before the runs
+
+The mark follows s^g / (K^g + s^g) of the smoothed flow s (Tero et al. 2007's
+f(|Q|) with g over 1) up to A = 1.5, K 0.02, min 0.25: a cell with a bit more
+flow gains much more mark, so a line should take its sides' food. Arms: l30
+(test 2's p25 again, for the new measure), g2 (g 2), g4 (g 4), and today
+(min 1). New measure: round the crystal with the most body 4-16 cells past
+its rim, the mark's mean in 32 sectors and their coefficient of variation
+(cv; an even ring is low, spokes high).
+
+1. At 2:00 ring cv: today and l30 under 0.25, g2 0.3-0.6, g4 over 0.5.
+2. Pipe share at 2:00: g2 10-30%, g4 5-20%.
+3. The g4 still at 2:00 shows at least three separate spokes in the big
+   crystal's disc.
+4. Pipe walkers 8-32 out hold at least 1.3x the food of those off pipe at
+   the same band (g2, g4).

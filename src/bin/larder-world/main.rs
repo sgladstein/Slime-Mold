@@ -4162,6 +4162,68 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         let mid = occ.iter().filter(|&&i| cond(i) >= 0.4 && cond(i) < 0.75).count();
                         let dmax = occ.iter().map(|&i| gm[12 * cells + i]).fold(0f32, f32::max);
                         let dmean = occ.iter().map(|&i| gm[12 * cells + i] as f64).sum::<f64>() / occ.len().max(1) as f64;
+                        // LAB ONLY: `LAB_PIPE_PNG=DIR` writes a still every 30 s:
+                        // left, each occupied cell's conductance (dim violet
+                        // at the floor to bright yellow at 1); right, its mean
+                        // food (dark to bright green, 0 to 2); crystals' rims
+                        // in cyan.
+                        if let Ok(dir) = std::env::var("LAB_PIPE_PNG") {
+                            let t = g.world.ticks() / tps;
+                            if t.is_multiple_of(30) {
+                                let mut esum = vec![0f32; cells];
+                                for &q in &live {
+                                    esum[wk[4 * q + 1] as usize * w + wk[4 * q] as usize] += en[q];
+                                }
+                                let img = image::RgbImage::from_fn(2 * w as u32 + 8, h as u32, |px, py| {
+                                    let (px, py) = (px as usize, py as usize);
+                                    if px >= w && px < w + 8 { return image::Rgb([40, 40, 40]); }
+                                    let right = px >= w + 8;
+                                    let x = if right { px - w - 8 } else { px };
+                                    let i = py * w + x;
+                                    let rim = rs.iter().any(|&((cx, cy), r)| ((x as f32 + 0.5 - cx).hypot(py as f32 + 0.5 - cy) - r).abs() < 0.7);
+                                    if rim { return image::Rgb([0, 200, 220]); }
+                                    if grid[i] == 0 { return image::Rgb([12, 12, 16]); }
+                                    if right {
+                                        let m = (esum[i] / grid[i] as f32 / 2.0).clamp(0.0, 1.0);
+                                        image::Rgb([(20.0 + 40.0 * m) as u8, (40.0 + 215.0 * m) as u8, (20.0 + 60.0 * m) as u8])
+                                    } else {
+                                        let u = ((cond(i) - pmin) / (1.0 - pmin).max(1e-3)).clamp(0.0, 1.0);
+                                        image::Rgb([(70.0 + 185.0 * u) as u8, (50.0 + 170.0 * u) as u8, (110.0 - 70.0 * u) as u8])
+                                    }
+                                });
+                                let path = format!("{dir}/pipe_{t:03}.png");
+                                if let Err(err) = img.save(&path) { eprintln!("{path}: {err}"); }
+                            }
+                        }
+                        // LAB ONLY (test 3): ring or lines? Round the crystal
+                        // with the most body 4-16 cells past its rim, the mark's
+                        // mean in each of 32 sectors (3+ occupied cells), and
+                        // the sectors' coefficient of variation (a ring is
+                        // even, so low; spokes are not).
+                        let mut best = (0usize, 0f64, 0f64, 0usize);
+                        for &((cx, cy), r) in &rs {
+                            let mut sec = [(0u32, 0f64); 32];
+                            let (lo, hi) = (r + 4.0, r + 16.0);
+                            for y in ((cy - hi).max(0.0) as usize)..((cy + hi + 1.0) as usize).min(h) {
+                                for x in ((cx - hi).max(0.0) as usize)..((cx + hi + 1.0) as usize).min(w) {
+                                    let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+                                    let dd = dx.hypot(dy);
+                                    let i = y * w + x;
+                                    if dd < lo || dd > hi || grid[i] == 0 { continue; }
+                                    let k = (((dy.atan2(dx) / std::f32::consts::TAU + 0.5) * 32.0) as usize).min(31);
+                                    sec[k].0 += 1;
+                                    sec[k].1 += gm[12 * cells + i] as f64;
+                                }
+                            }
+                            let n: u32 = sec.iter().map(|s| s.0).sum();
+                            let ms: Vec<f64> = sec.iter().filter(|s| s.0 >= 3).map(|s| s.1 / s.0 as f64).collect();
+                            if n as usize > best.0 && ms.len() >= 8 {
+                                let mu = ms.iter().sum::<f64>() / ms.len() as f64;
+                                let sd = (ms.iter().map(|m| (m - mu) * (m - mu)).sum::<f64>() / ms.len() as f64).sqrt();
+                                best = (n as usize, mu, sd / mu.max(1e-9), ms.len());
+                            }
+                        }
+                        println!("ring t={} cells {} sectors {} mark {:.3} cv {:.2}", g.world.ticks() / tps, best.0, best.3, best.1, best.2);
                         println!("pipe t={} occ {} pipe {:.1}% mid {:.1}% mark mean {:.3} max {:.2} | on {} | off {}", g.world.ticks() / tps, occ.len(), 100.0 * pipe as f64 / occ.len().max(1) as f64, 100.0 * mid as f64 / occ.len().max(1) as f64, dmean, dmax, f(&on), f(&off));
                     }
                 }

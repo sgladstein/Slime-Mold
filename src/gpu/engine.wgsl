@@ -2954,6 +2954,17 @@ const PLUMB_GAIN: f32 = 0.0;
 const PLUMB_KEEP: f32 = 1.0;
 const PLUMB_VKEEP: f32 = 1.0;
 const PLUMB_CAP: f32 = 2.0;
+// Test 3 (12-09): with `PLUMB_K` over 0 the mark follows a switch-like
+// response to the flow, s^g / (K^g + s^g) (Tero et al. 2007's f(|Q|) with
+// g > 1), so a stronger line takes the food from its sides; test 2's linear
+// response laid rings round each crystal, not lines.
+const PLUMB_K: f32 = 0.0;
+const PLUMB_G: f32 = 2.0;
+fn plumb_h(s: f32) -> f32 {
+    if (PLUMB_K <= 0.0) { return s; }
+    let a = pow(s, PLUMB_G);
+    return a / (pow(PLUMB_K, PLUMB_G) + a);
+}
 const PLUMB_FSCALE: f32 = 1048576.0;
 fn plumb_c(i: u32) -> f32 {
     if (!PLUMB_ON) { return 1.0; }
@@ -3617,7 +3628,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         let sx = germ_in[10u * c + i] * PLUMB_VKEEP + vx * (1.0 - PLUMB_VKEEP);
         let sy = germ_in[11u * c + i] * PLUMB_VKEEP + vy * (1.0 - PLUMB_VKEEP);
         germ_out[10u * c + i] = sx; germ_out[11u * c + i] = sy;
-        germ_out[12u * c + i] = min(germ_in[12u * c + i] * PLUMB_KEEP + PLUMB_GAIN * sqrt(sx * sx + sy * sy), PLUMB_CAP);
+        germ_out[12u * c + i] = min(germ_in[12u * c + i] * PLUMB_KEEP + PLUMB_GAIN * plumb_h(sqrt(sx * sx + sy * sy)), PLUMB_CAP);
     }
     // A pile is reached once tube lies on it: the CPU marks it at the end
     // of a tick from that tick's trail, which is this tick's `trail_in`, so
