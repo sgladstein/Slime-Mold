@@ -325,6 +325,14 @@ pub(super) struct Plan {
     /// that meets the squad on its way pours onto it; one that reaches an
     /// empty target melts into the slime there. 0: off.
     pub dodge: f32,
+    /// LAB ONLY (12-09, phase 1 of the slime-fight roadmap: can a wave be
+    /// answered?): **back off from the biting front**. While the front
+    /// lunges (`FrontNow::lunging` at least `FDODGE_MASS`) with its middle
+    /// within this many ranges of the squad, the squad walks 3 ranges
+    /// straight away from it (a perpendicular if that is not open ground)
+    /// and keeps shooting. The massing front has no centre counted, so it
+    /// is not dodged. 0: off.
+    pub fdodge: f32,
     /// **Step aside** (12-09, the bot thread: films of steps 5-6 Hard, 5:1
     /// and 6:4, where a Hunter and a Pinwheel closed on the squad over
     /// some 20 s and the commander fell back only after the bites, with the
@@ -651,6 +659,7 @@ impl Default for Plan {
             brace: 0,
             dodge: 0.0,
             sidestep: 0.0,
+            fdodge: 0.0,
             storm: 0.5,
             army: 0,
             clock: 480.0,
@@ -708,7 +717,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 83] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep"];
+    pub const DIALS: [&'static str; 84] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "fdodge"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -811,6 +820,7 @@ impl Plan {
             "brace" => self.brace = whole(v)?,
             "dodge" => self.dodge = num(v)?.max(0.0),
             "sidestep" => self.sidestep = num(v)?.max(0.0),
+            "fdodge" => self.fdodge = num(v)?.max(0.0),
             "storm" => self.storm = num(v)?.max(0.0),
             "army" => self.army = whole(v)? as usize,
             "clock" => self.clock = num(v)?.max(0.0),
@@ -2169,6 +2179,24 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
             eprintln!("RAID t {t:.0} last sent tick {} held {} share {:.2} to {:.0} aim {:?}", r.tick, r.held, r.share, dist(r.to, m), r.aim);
         }
     }
+    if p.fdodge > 0.0 {
+        // Only a lunging front has a centre (the holders' is not counted);
+        // it, the squad's middle and `range` are all in dish cells.
+        if let Some(fa) = g.world.front_now().filter(|f| f.lunging >= FDODGE_MASS).map(|f| f.at).filter(|&fa| dist(fa, m) < p.fdodge * range) {
+            let d = dist(fa, m).max(1.0);
+            let away = ((m.0 - fa.0) / d, (m.1 - fa.1) / d);
+            let open = |p: (f32, f32)| g.ground(p.0, p.1);
+            let to = [away, (-away.1, away.0), (away.1, -away.0)].into_iter().map(|u| (m.0 + u.0 * 3.0 * range, m.1 + u.1 * 3.0 * range)).find(|&p| open(p));
+            if let Some(to) = to {
+                let o = Order::Move(to.0, to.1);
+                if fresh_order(g, o) {
+                    g.apply(Cmd::SquadOrder(q as u8, o));
+                }
+                MEM.with_borrow_mut(|mm| mm.dodged += 1);
+                return fin(g, 3);
+            }
+        }
+    }
     if p.dodge > 0.0 {
         if let Some(to) = dodge_to(g, &sense, p.dodge, m, range) {
             let o = if dist(to, m) > 0.5 * range { Order::Move(to.0, to.1) } else { Order::Fight(m.0, m.1) };
@@ -2590,6 +2618,10 @@ const DODGE_MEMBERS: u32 = 1000;
 /// (`Plan::dodge`, `k` ranges), or None when no march is: 3 ranges off the
 /// march's way from its body to its target, on the squad's side unless
 /// that is not open ground or holds over twice the other side's slime.
+/// The fewest walkers massing or lunging that `Plan::fdodge` backs off
+/// from (LAB ONLY).
+const FDODGE_MASS: u32 = 500;
+
 fn dodge_to(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: f32) -> Option<(f32, f32)> {
     let r = g
         .raids

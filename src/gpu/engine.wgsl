@@ -3529,10 +3529,6 @@ const TRAIL_TILE: u32 = 16u;
 // `muster_pump`; 1 with both off).
 fn muster_gain(i: u32, x: u32, y: u32) -> f32 {
     var g = 1.0;
-    if (P.muster_dread > 0.0) {
-        let d = dread_at(i);
-        g *= 1.0 + P.muster_dread * d / (d + max(P.muster_dread_half, 1e-6));
-    }
     if (P.muster_pump > 0.0 && P.muster_pump_r > 0.0) {
         var near = 0.0;
         for (var u = 0u; u < P.nunits; u++) {
@@ -3797,6 +3793,15 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         let mk = atomicLoad(&gdep[4u * c + i]);
         if ((mk & MU_FED) > 0u) {
             nm += P.muster_lay * muster_gain(i, x, y);
+        }
+        // A1, second form (12-09): the first form only raised a fed
+        // walker's lay, and the squad's kills fall at the slime's edge,
+        // where no walker is fed and unable to bud (pilot on seed 1: no
+        // change at all to 4:00). So a cell holding any walker lays dread's
+        // share as well, and the spread carries it into the fed body.
+        if (P.muster_dread > 0.0 && atomicLoad(&occ[i]) > 0u) {
+            let d = dread_at(i);
+            nm += P.muster_lay * P.muster_dread * d / (d + max(P.muster_dread_half, 1e-6));
         }
         // Fired here this step: the muster is spent, and the call goes out.
         var call = 0.0;
