@@ -829,6 +829,9 @@ pub struct Settings {
     /// off), and the call's keep a hop.
     pub muster_q2: f32,
     pub call_keep: f32,
+    /// Smell (lab, round 2): the soldiers' reach in cells over which a
+    /// marked cell lays ln(1 + S) of its muster (0: a flat lay).
+    pub muster_d: f32,
     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
     /// get through my walls even when they have no burrowed a full hole
@@ -1269,6 +1272,7 @@ impl Settings {
             muster_secs: 30.0,
             muster_q2: 0.0,
             call_keep: 0.97,
+            muster_d: 0.0,
             solid_walls: true,
             no_eat: false,
             flinch: t.flinch,
@@ -1671,6 +1675,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "muster_burn" => s.muster_burn = f()?.max(0.0),
         "muster_secs" => s.muster_secs = f()?.max(0.0),
         "muster_q2" => s.muster_q2 = f()?.max(0.0),
+        "muster_d" => s.muster_d = f()?.max(0.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
         // A step, birth or flight never crosses a built wall cell
         // (`solid_walls=0` off; on by default, 2026-11-21).
@@ -3264,7 +3269,7 @@ impl Engine {
             (0.0, 0.0)
         };
         b.extend(f32_bytes(&[mlay, mkeep, s.muster_spread, s.muster_q, s.muster_haste, s.muster_low, s.muster_burn / engine_tps, s.muster_secs * engine_tps]));
-        b.extend(f32_bytes(&[s.muster_q2, s.call_keep, 0.0, 0.0]));
+        b.extend(f32_bytes(&[s.muster_q2, s.call_keep, s.muster_d, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

@@ -335,7 +335,11 @@ struct Params {
     // is 1; it runs a cell a step through cells whose muster is over
     // `muster_q2`, kept `call_keep` a hop, and a fed walker on a cell over
     // `muster_q2` that hears it (over 0.3) fires too, so a patch goes at once.
-    muster_q2: f32, call_keep: f32, call_pad0: f32, call_pad1: f32,
+    // Smell (lab, round 2): with `muster_d` over 0 a marked cell lays
+    // ln(1 + S) of `muster_lay`, S summing 1 - d / `muster_d` over the
+    // soldiers within `muster_d` cells, so muster builds where the slime
+    // smells the squad, faster as the squad grows.
+    muster_q2: f32, call_keep: f32, muster_d: f32, call_pad1: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -3728,7 +3732,11 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         let own = trail_m[(y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u];
         var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
         let mk = atomicLoad(&gdep[4u * c + i]);
-        if (mk > 0u) { nm += P.muster_lay; }
+        if (mk > 0u) {
+            var lay = P.muster_lay;
+            if (P.muster_d > 0.0) { lay *= log(1.0 + muster_smell(x, y)); }
+            nm += lay;
+        }
         // Fired here this step: the muster is spent, and the call goes out.
         var call = 0.0;
         if (mk >= 0x10000u) {
@@ -5674,6 +5682,20 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
             }
         }
     }
+}
+
+// Muster smell (lab, round 2): the soldiers' sum of 1 - d / `muster_d`
+// over those within `muster_d` cells of cell (x, y). A unit that leaves no
+// trail (a building, a masked soldier) is not counted.
+fn muster_smell(x: u32, y: u32) -> f32 {
+    var s = 0.0;
+    for (var u = 0u; u < P.nunits; u++) {
+        if ((SQ.units[u].sight2 & PREY) == 0u) { continue; }
+        let dx = f32(SQ.units[u].x) - f32(x);
+        let dy = f32(SQ.units[u].y) - f32(y);
+        s += max(0.0, 1.0 - sqrt(dx * dx + dy * dy) / P.muster_d);
+    }
+    return s;
 }
 
 // Muster (lab): marching (its Mind word, read fresh: `capcount` writes it).

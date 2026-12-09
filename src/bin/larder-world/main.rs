@@ -4330,9 +4330,31 @@ pub(crate) fn muster_line(g: &slime_mould::mould::larder_world::Game<slime_mould
                 o[3] += 1;
             }
         }
+        // Where the muster is, by distance to the nearest soldier (lab,
+        // round 2): walkers within 80, 120, 160 cells and farther, all and on
+        // cells over 0.7.
+        let sold: Vec<(f32, f32)> = g.soldiers.iter().filter(|s| s.alive).map(|s| (s.x, s.y)).collect();
+        let (mut ball, mut b7) = ([0u32; 4], [0u32; 4]);
+        for q in 0..e.n as usize {
+            if en[q] < 0.0 {
+                continue;
+            }
+            let (x, y) = (wk[4 * q], wk[4 * q + 1]);
+            let (ix, iy) = (x.floor() as i64, y.floor() as i64);
+            if ix < 0 || iy < 0 || ix >= w as i64 || iy >= h as i64 {
+                continue;
+            }
+            let d = sold.iter().map(|&(sx, sy)| ((sx - x).powi(2) + (sy - y).powi(2)).sqrt()).fold(f32::MAX, f32::min);
+            let b = if d < 80.0 { 0 } else if d < 120.0 { 1 } else if d < 160.0 { 2 } else { 3 };
+            ball[b] += 1;
+            if mu[iy as usize * w + ix as usize] > 0.7 {
+                b7[b] += 1;
+            }
+        }
+        println!("mdist t={} all={:?} m7={:?}", g.world.ticks() / tps, ball, b7);
         let most = mu.iter().cloned().fold(0.0f32, f32::max);
         let cells7 = mu.iter().filter(|&&v| v > 0.7).count();
         let l = g.world.slime_life().unwrap_or_default();
-        println!("muster t={} n={n} o5={} o6={} o7={} cells7={cells7} march={} most={most:.2} ready={} born={} killed={} soldiers={}", g.world.ticks() / tps, o[0], o[1], o[2], o[3], l.ready, l.born, g.killed, g.alive());
+        println!("muster t={} n={n} o5={} o6={} o7={} cells7={cells7} march={} most={most:.2} ready={} born={} killed={} soldiers={} bit={} bithp={:.0}", g.world.ticks() / tps, o[0], o[1], o[2], o[3], l.ready, l.born, g.killed, g.alive(), g.fell_bitten, g.bitten_hp);
     }
 }

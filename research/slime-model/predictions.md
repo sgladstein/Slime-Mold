@@ -396,3 +396,24 @@ and 4:33, no soldier lost.
 |---|---|---|---|---|---|
 | s1 | 2.0 | 2:30 | 2 | 1,500 | 3 |
 | s2 | 1.6 | 1:45 | 3 | 1,500 | 4 |
+
+### Scored 01:25Z: s1 and s2 sent no wave
+
+Muster never passed 0.02 in either (most 0.00-0.02 all game), so both
+games were the same raid-free game: no wave, no soldier bitten to death
+(409 hp of bites by 5:00). Every prediction missed. Why (diagnostic d1,
+flat muster, walkers by distance to the nearest soldier): from 0:20 to 4:00
+under 1% of the slime is within 40 cells of a soldier and none of the cells
+over 0.7 muster is within 80; the squad clears everything inside its guns'
+reach. The full, can't-bud slime sits 80+ cells away. A 40-cell smell
+reaches only slime that has room.
+
+## 2026-12-09 01:30Z: pilots s3 and s4, smell reach 160 cells
+
+Same as s1/s2 with `muster_d=160`. At 2:00 (23 soldiers) a cell 100 cells
+away has S 8.6, g 2.26.
+
+| Pilot | Q | First wave | Waves by 5:00 | Peak marching | Soldiers bitten to death by 5:00 |
+|---|---|---|---|---|---|
+| s3 | 2.0 | 3:00 | 2 | 3,000 | 1 |
+| s4 | 1.6 | 2:30 | 3 | 3,000 | 2 |
