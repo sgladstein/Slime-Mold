@@ -1175,3 +1175,37 @@ planets 3 and 4's bites, not planet 1's: a slime that reaches its crystals
 later eats less and is smaller by 5:00 (planet 1 0.57x, one map down to a
 walker), so its waves come from less. Today's slime already meets the 8 s
 line on GitHub (9, 12, 9, 8 s), so phase 2's build does not land.
+
+## 2026-12-09 23:12Z: roadmap phase 3, the Sprawler's front, batch 1 (lab)
+
+Planet 2 x 8 seeds (1-6, 1796057728, 1796057729) x 300 s, the run bot.
+Arms: now (today: raid clock, no front); strike (the front, its muster laid
+by thread cells, not the packed body, by closeness to the nearest smelling
+soldier, `muster_smell` 20 over `muster_smell_r` 150 cells, kept on its
+thread by `muster_spread` 0.02, fired from 0.3 of the birth line, tau 40 s,
+a local go call `call_keep` 0.8, strikes at mass 0.7); strong (smell 30,
+call_keep 0.9, mass 1.0); fire (strike with `muster_fire` 50: alarm over
+50 burns the muster; fire lays 50 alarm on the Sprawler, but shots lay 50
+too). Local pilots (cloud software GPU, seeds 1 and 1796057728, 150-180 s):
+strike-like forms gave 0 bites; without the thread gate a 1,000-5,000
+walker wave either wiped the squad or bit nobody. A strike is a play log
+`front` line with most >= 50.
+
+Prediction, before the batch:
+
+1. Soldiers fell, summed over 8 maps: now 0-3; strike >= 5 and > now;
+   strong > strike.
+2. First strike in strike: between 0:45 and 2:00 on at least 4 of the
+   maps that have one; earlier than 0:45 on at least 1 (a squad landing
+   near threads).
+3. Two or more strike places at least 60 cells apart in a game: at least
+   half of strike's games with 2+ strikes.
+4. Slime at 5:00 (at300, paired): strike at least 0.85x now on at least 5
+   of the maps both have open at 5:00 (raids are off with the front).
+5. Wipes (squad gone): strike 0; strong at least 1.
+6. Fire: strikes summed at most 0.7x strike's (shots lay alarm too, so it
+   may cut most of them).
+
+Land line for a port: strike or strong meets 2 (first strike 0:45-2:00 on
+half the maps or more), fell >= 1 on at least 3 maps, at most 1 wipe, 3,
+and 4.
