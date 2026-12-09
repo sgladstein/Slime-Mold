@@ -685,10 +685,14 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   eruption, so sidestep leaves it alone (no counter yet; the step 5 shop
   had no shield). jobs=2 on 5:3 Hard (240 s) sent no guard at all (a
   march put 6,675 on a pump's job at 180 s); open with 17 alive.
-  Next: **hard1** (`research/drills/hard1-arms.txt`: main against
-  jobs2, sidestep and both; steps 5-6, seeds 1-6, Fair and Hard, 1800
-  s, LARDER_OBS, logs kept; asked of Engine 12-09 02:55Z at e7d9b797);
-  a dial goes into the plan only if it wins its pairs.
+  **hard1** (e7d9b797, `research/drills/hard1-arms.txt`, 88 games,
+  exact pairs; logs and obs on curve-out obs/e7d9b797-hard1/; read with
+  `research/drills/arm_pairs.py ROWS guards sidestepped`): jobs2 4
+  better, 7 worse, 11 the same; sidestep 9:12; both 10:12. Hard 0 wins
+  in every arm (main open 2 of 10). Both dials stay off, dead ends
+  (`Reports/dead-ends.md`). main moved in 2 of 22 games from distil1's
+  (other commits). Five hand-made pieces in a row (storm-first, dodge,
+  distil, jobs=2, sidestep) came out flat on whole games.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with
