@@ -822,8 +822,7 @@ impl GpuWorld {
         self.ready = r.ready;
         // The front's centre from its sums of whole dish cells.
         let [n, sx, sy, holding] = r.front;
-        let k = self.e.dish.p.scale as f32;
-        let at = if n > 0 { ((sx as f32 / n as f32 + 0.5) * k, (sy as f32 / n as f32 + 0.5) * k) } else { (0.0, 0.0) };
+        let at = crate::mould::larder_world::front_centre(n, sx, sy);
         self.front = crate::mould::larder_world::FrontNow { lunging: n, at, holding };
         self.reached = std::mem::take(&mut r.reached);
         self.burn_dirty = false;

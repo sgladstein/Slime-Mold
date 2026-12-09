@@ -115,3 +115,21 @@ impl<W: World> Game<W> {
         self.raids.ends.push(end);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::super::front_centre;
+
+    /// The front's centre is the mean of its walkers' dish cells, in the
+    /// cells the soldiers stand in: walkers on cells (10, 4) and (11, 5)
+    /// centre on (11, 5), the middle of the mean cell. Until 12-09 it was
+    /// scaled again, and on planet 1's 400 x 248 dish a wave at the
+    /// slime's west edge read (579, 320), off the map.
+    #[test]
+    fn front_centre_is_in_dish_cells() {
+        assert_eq!(front_centre(2, 21, 9), (11.0, 5.0));
+        assert_eq!(front_centre(0, 0, 0), (0.0, 0.0));
+        let (x, y) = front_centre(5830, 5830 * 289, 5830 * 159);
+        assert!(x < 400.0 && y < 248.0, "a front on the dish stays on it: {x},{y}");
+    }
+}
