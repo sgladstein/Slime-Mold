@@ -1058,3 +1058,42 @@ Prediction, before the run:
 
 Pass line (roadmap): median first touch at least 8 s on planets 1-4, and
 slime at 5:00 within 10% (the 5:00 check is a second, longer run).
+
+Scored 2026-12-09 20:55Z (local, software Vulkan; touches up to 40 s, pooled over the
+5 maps of each planet):
+
+| planet | now median | slow median | now under 8 s | slow under 8 s | fresh reached now / slow | slime at 40 s slow / now |
+|---|---|---|---|---|---|---|
+| 1 Drifter | 8.0 s | 16 s | 12 of 25 | 5 of 19 | 25 / 19 | 1.00 |
+| 2 Sprawler | 13 s | 9 s | 7 of 19 | 3 of 7 | 19 / 7 | 1.12 |
+| 3 Trunk | 8.5 s | 13 s | 14 of 34 | 6 of 24 | 34 / 24 | 0.88 |
+| 4 Swarmer | 7.5 s | 9 s | 17 of 34 | 13 of 29 | 34 / 29 | 0.99 |
+
+1. At least 12 s on every planet: WRONG (planets 2 and 4 at 9 s; planet 2's
+   9 s is of 7 crystals, its fresh ground nearly stops).
+2. At most 1 in 5 under 8 s: WRONG on all four (26%, 43%, 25%, 45%).
+3. Fewer fresh crystals reached by 40 s on at least 3 planets: right (4).
+4. Slime at 40 s within 10% on planets 1, 3, 4: WRONG on planet 3 (-12%).
+
+The lever doubles planet 1's median and meets the roadmap's 8 s line on
+all four planets (today's sits on it: 8, 13, 8.5, 7.5). It slows the
+Swarmer least. Film of planet 1 seed 1796057729 (today's fastest map,
+median 4 s): the slow front reaches out as thick fingers, today's as a
+spray of specks.
+
+## 2026-12-09 20:55Z: phase 2, slow front at 5:00 (GitHub arms batch)
+
+Same arms, planets 1-4 x the same 5 seeds, 300 s, on GitHub's runners
+(lab branch claude/phase2-lab-*, `scripts/arms-queue.txt`). Comeback waves
+on in both (main after #1261).
+
+Prediction, before the batch:
+
+1. Slime alive at 5:00 (`at300`), pooled per planet: slow within 10% of
+   now on at least 3 of the 4 planets.
+2. First touches (PLOG `touch`, up to 40 s): slow's median at least 8 s on
+   all four planets; now's under 8 s on at least one.
+3. Planet 1: soldiers fell (`fell_end`, summed) in slow at most now's; the
+   first wave (first `front` line) within 30 s of now's on at least 3 of
+   the 5 seeds.
+4. Games lost: slow at most now's.
