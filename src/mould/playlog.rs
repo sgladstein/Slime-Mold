@@ -102,6 +102,9 @@ pub struct Playlog {
     alive: Vec<bool>,
     up: Vec<bool>,
     fell: [u32; 3],
+    /// The surges counted at the last second and the game second the count
+    /// last rose (`losses`' `by=`).
+    surge: (u32, f32),
     /// The slime's births and deaths at the last second (`life_words`).
     life: Option<crate::mould::larder_world::SlimeLife>,
 }
@@ -303,18 +306,32 @@ impl Playlog {
     /// nearest live mini-boss's kind and distance, if any.
     ///
     /// ```text
-    /// fell t=123.0 bitten=2 burned=0 starfall=0 at=310,200;315,204 squads=0,0 near=hunter:12
+    /// fell t=123.0 bitten=2 burned=0 starfall=0 at=310,200;315,204 squads=0,0 near=hunter:12 by=front:18,raid:64,surge
     /// lost t=140.0 b=3 kind=wall at=300,190
     /// ```
+    ///
+    /// `by=` (2026-12-09, the slime-fight roadmap's phase 0: which attacks
+    /// matter?) names the slime's attacks live when they fell, with the
+    /// distance from the first of them to the attack's centre where it has
+    /// one: `front` (the biting front lunging, `World::front_now`), `raid`
+    /// (the nearest marching raid), `wave` or `hunted` (`Waves::live`),
+    /// `fruit` (`Fruits::live`), `strikers` (their count), `cornered`
+    /// (`Game::late`, the cornered lunge) and `surge` (a surge in the last
+    /// 3 s); `none` when no attack was live. A bite cannot be traced to its
+    /// walker, so this says what was there, not what bit.
     pub fn losses<W: World>(&mut self, g: &Game<W>) -> String {
         let mut s = String::new();
         let t = g.time();
         let fell = [g.fell_bitten, g.fell_burned, g.fell_starfall];
-        if g.soldiers.len() < self.alive.len() || fell.iter().zip(&self.fell).any(|(a, b)| a < b) {
+        if g.soldiers.len() < self.alive.len() || fell.iter().zip(&self.fell).any(|(a, b)| a < b) || g.surges < self.surge.0 {
             // A new round.
             self.alive.clear();
             self.up.clear();
             self.fell = [0; 3];
+            self.surge = (0, f32::NEG_INFINITY);
+        }
+        if g.surges > self.surge.0 {
+            self.surge = (g.surges, t);
         }
         let gone: Vec<usize> = (0..self.alive.len()).filter(|&k| self.alive[k] && !g.soldiers[k].alive).collect();
         if !gone.is_empty() {
@@ -326,6 +343,7 @@ impl Playlog {
             if let Some(b) = g.bosses.live.iter().min_by(|a, b| (a.centre.0 - x).hypot(a.centre.1 - y).total_cmp(&(b.centre.0 - x).hypot(b.centre.1 - y))) {
                 s += &format!(" near={}:{:.0}", b.kind.name(), (b.centre.0 - x).hypot(b.centre.1 - y));
             }
+            s += &format!(" by={}", self.attacks_by(g, (x, y), t));
             s += "\n";
         }
         self.alive = g.soldiers.iter().map(|x| x.alive).collect();
@@ -340,6 +358,39 @@ impl Playlog {
         }
         self.up = g.buildings.iter().map(|b| b.alive).collect();
         s
+    }
+
+    /// The slime's attacks live at game second `t`, with each one's
+    /// distance from `at` where it has a centre (`losses`' `by=`).
+    fn attacks_by<W: World>(&self, g: &Game<W>, at: (f32, f32), t: f32) -> String {
+        let d = |p: (f32, f32)| (p.0 - at.0).hypot(p.1 - at.1);
+        let mut by: Vec<String> = Vec::new();
+        if let Some(f) = g.world.front_now().filter(|f| f.lunging > 0) {
+            by.push(format!("front:{:.0}", d(f.at)));
+        }
+        if let Some(r) = g.raids.marching.iter().map(|m| d(m.centre)).min_by(f32::total_cmp) {
+            by.push(format!("raid:{r:.0}"));
+        }
+        if let Some(w) = &g.waves.live {
+            by.push(format!("{}:{:.0}", if w.hunted { "hunted" } else { "wave" }, d(w.centre)));
+        }
+        if let Some(f) = &g.fruits.live {
+            by.push(format!("fruit:{:.0}", d(f.centre)));
+        }
+        if g.strikers.live > 0 {
+            by.push(format!("strikers:{}", g.strikers.live));
+        }
+        if g.late {
+            by.push("cornered".into());
+        }
+        if t - self.surge.1 <= 3.0 {
+            by.push("surge".into());
+        }
+        if by.is_empty() {
+            "none".into()
+        } else {
+            by.join(",")
+        }
     }
 
     /// **Every 10 s, each squad and where the slime is** (2026-11-30, the
@@ -921,6 +972,7 @@ mod tests {
         let fell: Vec<&str> = text.lines().filter(|l| l.starts_with("fell ")).collect();
         assert_eq!(fell.len(), 1, "{fell:?}");
         assert!(fell[0].starts_with("fell t=5.0 bitten=0 burned=1 starfall=0 at=") && fell[0].contains(" squads=0"), "{}", fell[0]);
+        assert!(fell[0].contains(" by="), "the attacks live when they fell: {}", fell[0]);
         assert!(text.lines().any(|l| l.starts_with("squad t=10 q=0 n=") && l.contains(" order=")), "a squad line at 10 s");
         // Each second a `near` line a squad, with its 7 x 7 slime grid.
         let near: Vec<&str> = text.lines().filter(|l| l.starts_with("near ")).collect();
