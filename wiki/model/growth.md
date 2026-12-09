@@ -2,7 +2,7 @@
 title: Growth and starving on the big dish
 kind: mechanism
 status: open
-updated: 2026-12-08
+updated: 2026-12-09
 sources:
   - Reports/breakaway-run-2026-11-15/README.md
   - Reports/budding-allowance-2026-12-08/README.md
@@ -21,6 +21,7 @@ sources:
   - Reports/mould-shape-2026-11-11.md
   - Reports/one-body-2026-11-12.md
   - Reports/playtest-2026-11-27/README.md
+  - Reports/plumbing-2026-12-09/README.md
   - Reports/raid-march-2026-11-18/README.md
   - Reports/self-adjusting-springs-2026-12-01/README.md
   - Reports/slime-behaviour-plan-2026-11-30/README.md
@@ -321,6 +322,8 @@ regrowth: it leaks, and the release refills at once)
   ([food flow](../../Reports/food-flow-exploration-2026-11-30/README.md)).
 
 ## Tried and rejected
+
+- Pipes that grow with the food flow (2026-12-09, lab only): sharing slowed off cells the food keeps crossing (Tero's rule) laid an even ring round each crystal and no veins; passing between walkers is what carries the food today ([plumbing](../../Reports/plumbing-2026-12-09/README.md)).
 
 - A fix after the merge: the GPU cleared its grass eater counts only when grazing steered, so with growth on and grazing's weight 0 it over-ate the grass; the twin test now runs the GPU a few ticks first, which catches it (grass L1 0.12 before, 0 after).
 - Thickening and condensing (shape C's `thicken` 2, the run's `condense`

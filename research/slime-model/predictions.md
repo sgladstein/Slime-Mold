@@ -605,3 +605,263 @@ about 4,000 walkers a game whatever the bite (f4L, f9L and f9Lh6 end within
 every 145-169 s (the tau clock). **The fuel bite makes the front
 dangerous**: at bite 4 the squad lost 0-10 soldiers a game to it, at bite 9
 0-13, at bite 9 and haste 6 16-40 and one wipe.
+
+## 2026-12-09 16:26Z: does a cornered Drifter lunge by itself? (roadmap phase 0, item 5)
+
+The roadmap's direction E guessed that the budding allowance gives a climax
+for free: a small slime earns few births, so its fed walkers cannot bud and
+fill the muster. Check on main (e94ba27a7): planet 1, seeds 1796057740 and
+1796057741, `hand=idle set=wipe_ends=0`, 600 s, with and without
+`LARDER_CULL=240:0.9` (nine in ten walkers killed at random at 4:00).
+
+Prediction, written before the run: **it does not.** The muster is laid per
+cell by fed walkers there, so a random cull thins every cell tenfold and the
+field falls under its line. The allowance regrows the remnant about tenfold
+in two minutes (2% of a birth a walker a second), and the muster then needs
+its usual 150 s. So: no wave within 90 s of the cull on either seed, and the
+first wave after the cull 150 to 300 s after it (against the control's next
+wave at its usual gap). If a wave does come within 90 s, direction E holds
+and phase 4 can retire the cornered lunge on the Drifter.
+
+## 2026-12-09 16:32Z: does the run bot still win planets 1 and 2? (roadmap phase 0, item 4, gate G0)
+
+Since the budding allowance (#1242) and the Drifter's front (#1251), nobody
+has played the run bot on main. Arms batch (`scripts/arms-queue.txt`): the
+run bot's plan on steps 1 and 2, run seeds 1 to 3, the planet's own clock;
+`now` is main, `before` adds `set=bud_allowance=0 set=front=0` (kills stick
+and the raid timer, the rules of 12-07). 12 games, about an hour of runners.
+
+Prediction, before the run: step 1 won on all three seeds in both arms, the
+front costing `now` more soldiers (at least 1.2x `before`'s lost, summed);
+step 2 won on as many seeds in `now` as in `before`, or one fewer (the
+allowance grows the Sprawler 2.15x alone against 1.64x, but the bot fights
+it from the start). Gate G0 fails if `now` loses a step-1 game that `before`
+wins, or two step-2 games.
+
+### Scored 16:47Z: the cornered-remnant check
+
+Local, software Vulkan, main e94ba27a7. Waves (start, most walkers lunging):
+
+| Game | Waves |
+|---|---|
+| c40 (no cull) | 2:59 3,182; 5:33 5,041; 6:15 5,754; 6:30 98; 8:05 8,040; 8:25 15,748 |
+| k40 (cull 4:00) | 2:59 3,182; 7:46 2,497; 8:15 3,460; 9:41 11,694 |
+| c41 (no cull) | 2:43 3,935; 3:03 120; 4:59 6,123; 7:24 12,616; 8:06 1,433; 8:25 274 |
+| k41 (cull 4:00) | 2:43 3,935; 3:03 120; 6:20 2,581; 7:49 4,671; 8:50 6,403; 9:38 6,108 |
+
+**Prediction held**: no wave within 90 s of the cull on either seed; the
+first after it came 226 s (k40) and 140 s (k41, just under the 150 s
+guessed) later, small, once the remnant had regrown. A cornered Drifter
+does not lunge by itself: direction E's free climax fails, so the cornered
+lunge and the last-stand heart stay. Seen on the way: with the idle squad
+never shooting back, the waves grew with the slime (3,182 to 15,748 walkers
+by 8:25) and came faster (gaps 154 s down to 15-95 s), and every idle squad
+was wiped by 10:00 (slime 46,496-55,573 from about 13,000).
+
+### Scored 16:47Z: does the run bot still win planets 1 and 2? (run 48350405923)
+
+| Step, seed | before (12-07 rules) | now (main) |
+|---|---|---|
+| 1, 1 | won 8:10, lost 5, peak slime 20,393 | won 9:05, lost 7, peak 22,825 |
+| 1, 2 | won 5:27, lost 5, peak 14,258 | won 7:21, lost 10, peak 18,430 |
+| 1, 3 | won 6:21, lost 10, peak 13,184 | **lost** (squad wiped 10:33), lost 38, peak 20,331 |
+| 2, 1 | won 2:44 | won 5:26 |
+| 2, 2 | won 2:59 | won 2:53 |
+| 2, 3 | won 1:56 | won 2:11 |
+
+(Lost = 4 + bought - alive at the end.) **Prediction missed on step 1**
+(won on all three seeds: no, seed 3 lost) and held on step 2 (all won in
+both). Soldiers lost on step 1: 55 against 20 (2.75x; predicted at least
+1.2x). The slime peaked 1.12-1.54x higher on every step-1 seed. **Gate G0
+fails**: `now` loses a step-1 game `before` wins. Not yet split between the
+allowance and the front.
+
+## 2026-12-09 16:47Z: G0 split, the allowance or the front? (arms batch 2)
+
+Step 1 only, seeds 1 to 3: `allow` (`set=front=0`: the allowance with the
+raid timer) and `front` (`set=bud_allowance=0`: kills stick with the
+front); seeds 4 to 6 for `now` and `before` too. 12 games, about an hour.
+
+Prediction, before the run: the allowance does most of it, because the
+slime peaked higher on every seed and the front alone (lab round 4, greedy
+hand) cost the squad 0-10 soldiers a game. `allow` loses at least as many
+soldiers as `front` summed over seeds 1-3, and neither loses a game (the
+seed-3 loss needs both). On seeds 4-6 `now` loses at least 1.5x the
+soldiers `before` does, and wins no fewer than one game fewer.
+
+### Scored 17:19Z: G0 split (run 48353714656), and a correction to batch 1
+
+Correction: batch 1's "lost" (4 + bought - alive) counts soldiers that never
+fell (before seed 1: lost 5, fell 0). Soldiers that fell (`fell_end`,
+every one bitten): batch 1 step 1 before 0 / 3 / 6 = 9, now 7 / 10 / 38 = 55.
+
+Batch 2, step 1, soldiers that fell (all games won):
+
+| Seed | allow (budding rule, raid timer) | front (front, kills stick) | before | now |
+|---|---|---|---|---|
+| 1 | 1 (7:15) | 11 (10:32) | | |
+| 2 | 3 (8:25) | 5 (6:17) | | |
+| 3 | 0 (7:54) | 1 (6:17) | | |
+| 4 | | | 4 (6:41) | 7 (7:25) |
+| 5 | | | 4 (9:11) | 1 (8:55) |
+| 6 | | | 3 (5:07) | 0 (5:38) |
+
+**Prediction wrong**: the front does most of it (17 fell against the
+allowance's 4); neither lost a game (held); on seeds 4-6 `now` lost 8
+against `before`'s 11 (wrong: not 1.5x). Over six seeds `now` lost more
+soldiers on 4 (sign test p 0.69) and one game (seed 3, with both rules
+together). Read: the biting front costs the bot a few soldiers a game, as it
+was built to; the budding rule alone costs about none; the seed-3 loss is
+one game in six. Scott's 12-02 ruling (a harder slime is fine; the bot must
+get better) covers it: no retune.
+
+## 2026-12-09 16:38Z: plumbing test 1, does food reach the far body by passing or by walking? (LAB ONLY)
+
+Scott's 16:34Z question: can the slime's plumbing be built from the walkers
+alone? Lab branch `claude/plumbing-lab-1796834254`: `LAB_EFLOW` sets the
+sharing between touching walkers outright, and `LAB_PLUMB` prints every 10 s
+the walkers' mean food by distance from the nearest crystal's rim (in, 0-8,
+8-16, 16-32, 32-64, 64+ cells) and by how many walkers stand in the 5 x 5
+round them (1-8, 9-16, 17+). Replay of his 12-06 planet 1 (faithful about 4
+minutes), read at 60, 120, 180 and 240 s. Arms: today's sharing (0.12), none
+(0), four times (0.48).
+
+Prediction, before the run: **walking moves the food.** Walkers cross a
+crystal's reach every 4 to 5 s at about 30 cells a second, far faster than
+sharing spreads food (about 4 cells squared a second). So with sharing off,
+the mean food 16 to 64 cells out stays within 15% of today's at every read,
+and four times the sharing also stays within 15%. Thick body (17+) and thin
+(1-8) differ by under 20% in every arm: no plumbing today. If sharing off
+cuts the far body's food by more than 30%, passing matters, and the adapting
+pipes (option 2) can be built without first making walkers carry less.
+
+### Scored 16:48Z: plumbing test 1
+
+Replay of his 12-06 planet 1, mean food a walker by distance from the
+nearest crystal's rim (walkers:mean), and the slime at 4:00:
+
+| Arm | 60 s: in / 0-8 / 8-16 / 16-32 / 32-64 | 90 s: walkers 16+ cells out | 4:00 slime |
+|---|---|---|---|
+| sharing 0.12 (today) | 1.83 / 1.33 / 1.04 / 0.67 / 0.45 | 8,149 | 6,839 (his squad killed 21,932) |
+| sharing 0 | 1.65 / 0.48 / 0.40 / 0.20 / 0.17 | 808 | 8,129 (killed 9,466) |
+| sharing 0.48 | blew up: 8 x 0.48 > 1 breaks the step, so food swung and walkers starved everywhere (40 walkers at 2:00) | | |
+
+**Prediction wrong.** Passing between walkers, not walking, carries the
+food off the crystals: with no sharing everything more than 16 cells out
+starved within about 90 s, and the slime lived hugging its crystals until
+it regrew there. So the walkers already are the pipes. Two more findings:
+today's 0.12 is at the fastest rate the step allows (eight neighbours x
+0.12 is about 1), so a tube cannot carry faster than today without
+substeps, and adapting pipes must slow the sharing off the tubes instead;
+and thick and thin body show no food difference today (thin 0.77-1.34,
+thick 0.74-1.11): no plumbing signature yet.
+
+### 2026-12-09 16:56Z: plumbing test 2 (adapting pipes), before the runs
+
+Lab branch claude/plumbing-lab-1796834254. A pair of cells shares at 0.12 x
+the lower of their two conductances; a cell's conductance is `LAB_PIPE_MIN`
+plus its pipe mark, capped at 1; the mark follows the length of the cell's
+flow vector smoothed over 1 s (`LAB_PIPE_VTAU`), at rest `LAB_PIPE_A` x that
+length, with a 10 s time (`LAB_PIPE_TAU`). Replay of his 12-06 planet 1, as
+test 1. Arms: p25 (min 0.25, A 30), p10 (min 0.1, A 30), p25a100 (min 0.25,
+A 100); today's arm is test 1's e12 (the code with pipes off is today's).
+"Pipe" = an occupied cell with conductance at least 0.75.
+
+1. Pipes form but don't take everything: at 2:00, pipe share of occupied
+   cells p25 10-30%, p10 5-25%, p25a100 30-60%.
+2. Pipes carry food: at 2:00, walkers on pipe cells 8-32 cells out hold at
+   least 1.3x the food of walkers off pipe at the same distance (p25, p10).
+3. The far body thins: walkers 16+ cells out at 1:30 (today 8,149) p25
+   5,000-7,500, p10 2,500-5,500.
+4. Slime at 4:00 (today 6,839): p25 4,900-7,200, p10 3,400-5,500.
+
+Biggest doubt: the smoothed flow vector is still mostly noise, so pipes
+form as a halo round each crystal (where the food slope is steep) rather
+than lines; the film decides that, not these numbers.
+
+### Scored 17:11Z: plumbing test 2
+
+Replay of his 12-06 planet 1 (today = test 1's e12; min 1 with the new code
+gave the same game to the walker, 6,839 at 4:00).
+
+| Arm | 2:00 pipe share | 2:00 food on / off pipe, 8-16 and 16-32 out | 1:30 walkers 16+ out | 4:00 slime (squad's kills) |
+|---|---|---|---|---|
+| today | | | 8,149 | 6,839 (21,932) |
+| p25 | 21% | 1.08 / 0.99, 0.94 / 0.70 (77 on) | 9,327 | 15,522 (18,605) |
+| p10 | 11% | none on pipe past 16 | 7,431 | 11,488 (18,862) |
+| p25a100 | 73% | 1.11 / 1.35, 0.85 / 0.94 | 8,394 | 8,215 (21,508) |
+
+1 held for p25 and p10, wrong for p25a100 (73%). 2 wrong: pipe walkers hold
+no more food than their neighbours at the same distance. 3 wrong: the far
+body did not thin by 1:30 (its food fell: 32-64 out 0.18 p25, 0.07 p10, today
+0.47). 4 wrong, the slime came out bigger, but the squad's kills differ by
+up to 3,300 in a replay that drifts, so one replay can't say why. The doubt
+held: stills (pipe mark beside food, every 30 s) show a bright ring round
+each crystal, where all its food leaves at once, fading outward evenly; the
+packed body round the big crystal is one disc with a ring, no lines. Only
+between two crystals did patches of pipe lie along the bridge.
+
+### 17:11Z: plumbing test 3 (a switch-like pipe response), before the runs
+
+The mark follows s^g / (K^g + s^g) of the smoothed flow s (Tero et al. 2007's
+f(|Q|) with g over 1) up to A = 1.5, K 0.02, min 0.25: a cell with a bit more
+flow gains much more mark, so a line should take its sides' food. Arms: l30
+(test 2's p25 again, for the new measure), g2 (g 2), g4 (g 4), and today
+(min 1). New measure: round the crystal with the most body 4-16 cells past
+its rim, the mark's mean in 32 sectors and their coefficient of variation
+(cv; an even ring is low, spokes high).
+
+1. At 2:00 ring cv: today and l30 under 0.25, g2 0.3-0.6, g4 over 0.5.
+2. Pipe share at 2:00: g2 10-30%, g4 5-20%.
+3. The g4 still at 2:00 shows at least three separate spokes in the big
+   crystal's disc.
+4. Pipe walkers 8-32 out hold at least 1.3x the food of those off pipe at
+   the same band (g2, g4).
+
+### Scored 17:19Z: plumbing test 3
+
+Ring cv round the big crystal at 2:00: today 0.05, l30 0.04, g2 0.03, g4 0.04
+(1 wrong for g2 and g4: still an even ring). Pipe share at 2:00: g2 29%, g4
+26% (2 held for g2, wrong for g4). Stills: g4 at 1:30-2:30 is the same ring
+as test 2 (3 wrong). Pipe walkers 8-16 out 1.08 vs 1.00 (g2), 1.13 vs 1.10
+(g4) (4 wrong). Slime at 4:00 g2 12,576, g4 12,602 (today 6,839; kills
+20,227 and 19,919 vs 21,932). Why: in a packed disc every walker eats, so
+the food crossing each radius is fixed by the walkers beyond it; a pipe that
+conducts better only flattens its own slope and carries the same food, so
+nothing feeds back. A floor of 0.25 lets the ground between pipes feed
+itself.
+
+### 17:19Z: plumbing test 4 (pipes that must compete), before the runs
+
+Floor 0.05 (the ground between pipes shares at a twentieth of today), g 4,
+K 0.02, A 1.5. Arms: n4 (pair = the lower of the two cells, as before), m4
+(pair = the mean, so a pipe can feed its sides), m2 (mean, g 2).
+
+1. Ring cv round the big crystal at 2:00 over 0.3 in n4 and m4 (spokes),
+   0.2-0.5 in m2.
+2. The far body starves: walkers 32+ cells out at 2:00 under half of l30's
+   2,226 in n4.
+3. Slime at 4:00 under 10,000 in all three (l30 15,522).
+
+### Scored 17:24Z: plumbing test 4, and the plumbing study's verdict
+
+| Arm | 2:00 ring cv (mark mean) | 2:00 pipe share | 2:00 walkers 32+ out | 4:00 slime (kills) |
+|---|---|---|---|---|
+| l30 (test 3) | 0.04 (0.72) | 21% | 2,226 | 15,522 (18,605) |
+| n4 | 0.73 (0.005) | 0.2% | 393 | 8,535 (13,767) |
+| m4 | 0.91 (0.066) | 4.9% | 138 | 6,785 (15,075) |
+| m2 | 0.07 (0.50) | 19% | 240 | 5,801 (17,246) |
+
+1 held on the letter for n4 and m4 but not in substance: the cv is spread
+round a mark near zero, and the m4 still shows six stubs 3-5 cells long on
+the crystal's rim along the grid's directions, not spokes through the body;
+m2 is the ring again (wrong). 2 held (the far body starved), 3 held (the
+whole body shrank: occupied cells 16,300 at 1:00 to 4,900-6,000 at 2:00).
+
+**Verdict:** flow-adapted conductance on today's sharing (Tero's rule, linear
+or switch-like, min or mean pairs, floor 0.25 or 0.05) lays an even ring
+round each crystal, or starves the body, and never veins through a packed
+body; pipe walkers hold no more food than their neighbours. Condition: every
+walker eats, so food demand is spread through the body; veins would need the
+food to have somewhere far to go (bridges, tendrils), the only place a patch
+of pipe lay. Parked; dead-end line on main.
