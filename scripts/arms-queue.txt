@@ -5,21 +5,21 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-12-09 (the thread "Find what makes slime fights fun", roadmap phase 0,
-# gate G0): does the run bot still win steps 1 and 2 since the budding
-# allowance (#1242) and the Drifter's biting front (#1251)? `now` is main,
-# `before` the 12-07 rules (kills stick, the raid timer). Deciding measure:
-# wins and soldiers lost, paired by seed; prediction in
-# research/slime-model/predictions.md (16:32Z). LAB ONLY: never merged.
-now 1 1 0
-before 1 1 0 set=bud_allowance=0 set=front=0
-now 1 2 0
-before 1 2 0 set=bud_allowance=0 set=front=0
-now 1 3 0
-before 1 3 0 set=bud_allowance=0 set=front=0
-now 2 1 0
-before 2 1 0 set=bud_allowance=0 set=front=0
-now 2 2 0
-before 2 2 0 set=bud_allowance=0 set=front=0
-now 2 3 0
-before 2 3 0 set=bud_allowance=0 set=front=0
+# 2026-12-09, batch 2 (the thread "Find what makes slime fights fun",
+# roadmap gate G0): batch 1 (run 48350405923) lost step 1 seed 3 on main
+# and won it on the 12-07 rules. Which rule does it: `allow` is the
+# budding allowance with the raid timer, `front` kills stick with the
+# front; seeds 4-6 add more pairs of `now` and `before`. Prediction in
+# research/slime-model/predictions.md (16:47Z). LAB ONLY: never merged.
+allow 1 1 0 set=front=0
+front 1 1 0 set=bud_allowance=0
+allow 1 2 0 set=front=0
+front 1 2 0 set=bud_allowance=0
+allow 1 3 0 set=front=0
+front 1 3 0 set=bud_allowance=0
+now 1 4 0
+before 1 4 0 set=bud_allowance=0 set=front=0
+now 1 5 0
+before 1 5 0 set=bud_allowance=0 set=front=0
+now 1 6 0
+before 1 6 0 set=bud_allowance=0 set=front=0

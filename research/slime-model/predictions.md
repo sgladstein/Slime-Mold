@@ -637,3 +637,54 @@ step 2 won on as many seeds in `now` as in `before`, or one fewer (the
 allowance grows the Sprawler 2.15x alone against 1.64x, but the bot fights
 it from the start). Gate G0 fails if `now` loses a step-1 game that `before`
 wins, or two step-2 games.
+
+### Scored 16:47Z: the cornered-remnant check
+
+Local, software Vulkan, main e94ba27a7. Waves (start, most walkers lunging):
+
+| Game | Waves |
+|---|---|
+| c40 (no cull) | 2:59 3,182; 5:33 5,041; 6:15 5,754; 6:30 98; 8:05 8,040; 8:25 15,748 |
+| k40 (cull 4:00) | 2:59 3,182; 7:46 2,497; 8:15 3,460; 9:41 11,694 |
+| c41 (no cull) | 2:43 3,935; 3:03 120; 4:59 6,123; 7:24 12,616; 8:06 1,433; 8:25 274 |
+| k41 (cull 4:00) | 2:43 3,935; 3:03 120; 6:20 2,581; 7:49 4,671; 8:50 6,403; 9:38 6,108 |
+
+**Prediction held**: no wave within 90 s of the cull on either seed; the
+first after it came 226 s (k40) and 140 s (k41, just under the 150 s
+guessed) later, small, once the remnant had regrown. A cornered Drifter
+does not lunge by itself: direction E's free climax fails, so the cornered
+lunge and the last-stand heart stay. Seen on the way: with the idle squad
+never shooting back, the waves grew with the slime (3,182 to 15,748 walkers
+by 8:25) and came faster (gaps 154 s down to 15-95 s), and every idle squad
+was wiped by 10:00 (slime 46,496-55,573 from about 13,000).
+
+### Scored 16:47Z: does the run bot still win planets 1 and 2? (run 48350405923)
+
+| Step, seed | before (12-07 rules) | now (main) |
+|---|---|---|
+| 1, 1 | won 8:10, lost 5, peak slime 20,393 | won 9:05, lost 7, peak 22,825 |
+| 1, 2 | won 5:27, lost 5, peak 14,258 | won 7:21, lost 10, peak 18,430 |
+| 1, 3 | won 6:21, lost 10, peak 13,184 | **lost** (squad wiped 10:33), lost 38, peak 20,331 |
+| 2, 1 | won 2:44 | won 5:26 |
+| 2, 2 | won 2:59 | won 2:53 |
+| 2, 3 | won 1:56 | won 2:11 |
+
+(Lost = 4 + bought - alive at the end.) **Prediction missed on step 1**
+(won on all three seeds: no, seed 3 lost) and held on step 2 (all won in
+both). Soldiers lost on step 1: 55 against 20 (2.75x; predicted at least
+1.2x). The slime peaked 1.12-1.54x higher on every step-1 seed. **Gate G0
+fails**: `now` loses a step-1 game `before` wins. Not yet split between the
+allowance and the front.
+
+## 2026-12-09 16:47Z: G0 split, the allowance or the front? (arms batch 2)
+
+Step 1 only, seeds 1 to 3: `allow` (`set=front=0`: the allowance with the
+raid timer) and `front` (`set=bud_allowance=0`: kills stick with the
+front); seeds 4 to 6 for `now` and `before` too. 12 games, about an hour.
+
+Prediction, before the run: the allowance does most of it, because the
+slime peaked higher on every seed and the front alone (lab round 4, greedy
+hand) cost the squad 0-10 soldiers a game. `allow` loses at least as many
+soldiers as `front` summed over seeds 1-3, and neither loses a game (the
+seed-3 loss needs both). On seeds 4-6 `now` loses at least 1.5x the
+soldiers `before` does, and wins no fewer than one game fewer.
