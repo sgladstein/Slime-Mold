@@ -584,3 +584,24 @@ only), slime 11,386 (91% of ctl).
 
 Rule: as round 3's "hurts" (bites at least 2x ctl's, deaths on 2 of 4
 maps, slime at least 75% of ctl's, wipes no more than ctl's).
+
+### Scored 02:23Z: round 4 batch (run 48210795040)
+
+Planet 1, seeds 1796057740-43 (planet 2: no arm lunged; seed 40 won, seed
+41 wiped at 4:27-4:33 in every arm, as ctl).
+
+| Arm | Bite hp (median, x ctl) | Bitten dead (maps with any) | Slime at 10:00 (median, share of ctl) | Wiped (of 6) |
+|---|---|---|---|---|
+| ctl | 443 / 85 / 133 / 567 (288) | 0 / 0 / 0 / 7 (1) | 8,952 / 16,047 / 12,053 / 12,983 (12,518) | 1 |
+| f4L | 1,247 / 750 / 931 / 1,377 (1,089, 3.8x; pred 800) | 5 / 0 / 2 / 10 (3; pred 12 on 3: hit) | 7,135 / 10,482 / 7,053 / 7,381 (7,258, 58%; pred 85%: miss) | 1 (hit) |
+| f9L | 2,041 / 1,252 / 1,485 / 2,041 (1,763, 6.1x; pred 1,200) | 12 / 0 / 6 / 13 (3; pred 30 on 4: near) | 7,067 / 10,426 / 7,022 / 7,348 (7,208, 58%; pred 85%: miss) | 1 (hit) |
+| f9Lh6 | 2,783 / 3,313 / 3,176 / 2,716 (2,980, 10x; pred 1,400) | 16 / 40 / 39 / 36 (4; pred 36: miss, 131) | 7,045 / 9,107 / 7,142 / 8,394 (7,768, 62%; pred 80%) | 2: seed 43 wiped at 5:26 (pred 2: hit) |
+
+The "hurts" rule passes on bites and deaths for all three and on wipes for
+f4L and f9L, and **fails on the slime's share for all three** (58-62%
+against the 75% line): the longer lunges (10 s against round 3's 4 s) cost
+about 4,000 walkers a game whatever the bite (f4L, f9L and f9Lh6 end within
+700 of each other), while round 3's 4 s lunges kept 91%. Lunges still come
+every 145-169 s (the tau clock). **The fuel bite makes the front
+dangerous**: at bite 4 the squad lost 0-10 soldiers a game to it, at bite 9
+0-13, at bite 9 and haste 6 16-40 and one wipe.
