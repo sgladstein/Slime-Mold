@@ -83,6 +83,11 @@ jobs:
               || echo "ARMS failed $arm $depth $seed"
             wall=$(( $(date +%s) - t0 ))
             grep '^league ' out.txt | sed "s/^/ARMS arm=$arm wall=$wall /" | tee -a rows.txt || true
+            # LAB (12-09): the play log's attack lines into the job log, since
+            # the artifacts cannot be fetched from the cloud sessions.
+            for f in plogs/$arm-$depth-$seed/*.txt; do
+              [ -f "$f" ] && grep -E '^(front|beaten|raid|end|fell) ' "$f" | sed "s/^/PLOG arm=$arm depth=$depth seed=$seed /"
+            done || true
           done < games.txt
       - uses: actions/upload-artifact@v4
         if: always()

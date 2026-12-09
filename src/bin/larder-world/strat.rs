@@ -327,11 +327,11 @@ pub(super) struct Plan {
     pub dodge: f32,
     /// LAB ONLY (12-09, phase 1 of the slime-fight roadmap: can a wave be
     /// answered?): **back off from the biting front**. While the front
-    /// lunges (`FrontNow::lunging` at least `FDODGE_MASS`) with its middle
-    /// within this many ranges of the squad, the squad walks 3 ranges
-    /// straight away from it (a perpendicular if that is not open ground)
-    /// and keeps shooting. The massing front has no centre counted, so it
-    /// is not dodged. 0: off.
+    /// lunges (`FrontNow::lunging` at least `FDODGE_MASS`) and at least
+    /// `FDODGE_NEAR` walkers are within this many ranges of the squad, the
+    /// squad walks to the open spot 3 ranges off (of 8) with the least
+    /// slime within a range, if it has less than where it stands, and
+    /// keeps shooting. 0: off.
     pub fdodge: f32,
     /// **Step aside** (12-09, the bot thread: films of steps 5-6 Hard, 5:1
     /// and 6:4, where a Hunter and a Pinwheel closed on the squad over
@@ -2180,14 +2180,20 @@ fn turn(g: &mut Game<GpuWorld>, spec: &str) {
         }
     }
     if p.fdodge > 0.0 {
-        // Only a lunging front has a centre (the holders' is not counted);
-        // it, the squad's middle and `range` are all in dish cells.
-        if let Some(fa) = g.world.front_now().filter(|f| f.lunging >= FDODGE_MASS).map(|f| f.at).filter(|&fa| dist(fa, m) < p.fdodge * range) {
-            let d = dist(fa, m).max(1.0);
-            let away = ((m.0 - fa.0) / d, (m.1 - fa.1) / d);
-            let open = |p: (f32, f32)| g.ground(p.0, p.1);
-            let to = [away, (-away.1, away.0), (away.1, -away.0)].into_iter().map(|u| (m.0 + u.0 * 3.0 * range, m.1 + u.1 * 3.0 * range)).find(|&p| open(p));
-            if let Some(to) = to {
+        // While the front lunges anywhere, a squad with slime close round
+        // it steps to the clearest open ground 3 ranges off (8 ways). The
+        // front's centre is no guide: a wave fires across the whole fed
+        // body, each walker at its own nearest unit, so its centre stays
+        // in the body (seed 1 pilot: 200 cells from a squad it bit).
+        let lunging = g.world.front_now().is_some_and(|f| f.lunging >= FDODGE_MASS);
+        if lunging && sense.mass_near(m, p.fdodge * range) >= FDODGE_NEAR {
+            let here = sense.mass_near(m, range);
+            let spots = (0..8).map(|k| {
+                let a = k as f32 * std::f32::consts::FRAC_PI_4;
+                (m.0 + a.cos() * 3.0 * range, m.1 + a.sin() * 3.0 * range)
+            });
+            let best = spots.filter(|&q| g.ground(q.0, q.1)).map(|q| (sense.mass_near(q, range), q)).min_by_key(|x| x.0);
+            if let Some((_, to)) = best.filter(|x| x.0 < here) {
                 let o = Order::Move(to.0, to.1);
                 if fresh_order(g, o) {
                     g.apply(Cmd::SquadOrder(q as u8, o));
@@ -2621,6 +2627,9 @@ const DODGE_MEMBERS: u32 = 1000;
 /// The fewest walkers massing or lunging that `Plan::fdodge` backs off
 /// from (LAB ONLY).
 const FDODGE_MASS: u32 = 500;
+/// LAB: the slime within `Plan::fdodge` ranges that makes a lunge worth
+/// stepping off.
+const FDODGE_NEAR: u32 = 300;
 
 fn dodge_to(g: &Game<GpuWorld>, sense: &Sense, k: f32, m: (f32, f32), range: f32) -> Option<(f32, f32)> {
     let r = g

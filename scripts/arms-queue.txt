@@ -17,18 +17,30 @@
 # today's front, planet 1, seeds 1-4; each game keeps its play log for the
 # fight readout (plogs/ in the artifact).
 front 1 1 0
-a1 1 1 0 muster_dread=2 muster_dread_half=1
+a1lo 1 1 0 muster_dread=6 muster_dread_half=1
+a1hi 1 1 0 muster_dread=20 muster_dread_half=1
 a2 1 1 0 muster_pump=1.5 muster_pump_r=40
-both 1 1 0 muster_dread=2 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40
+both 1 1 0 muster_dread=20 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40
+frontdg 1 1 0 dials=fdodge=3
+bothdg 1 1 0 muster_dread=20 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40 dials=fdodge=3
 front 1 2 0
-a1 1 2 0 muster_dread=2 muster_dread_half=1
+a1lo 1 2 0 muster_dread=6 muster_dread_half=1
+a1hi 1 2 0 muster_dread=20 muster_dread_half=1
 a2 1 2 0 muster_pump=1.5 muster_pump_r=40
-both 1 2 0 muster_dread=2 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40
+both 1 2 0 muster_dread=20 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40
+frontdg 1 2 0 dials=fdodge=3
+bothdg 1 2 0 muster_dread=20 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40 dials=fdodge=3
 front 1 3 0
-a1 1 3 0 muster_dread=2 muster_dread_half=1
+a1lo 1 3 0 muster_dread=6 muster_dread_half=1
+a1hi 1 3 0 muster_dread=20 muster_dread_half=1
 a2 1 3 0 muster_pump=1.5 muster_pump_r=40
-both 1 3 0 muster_dread=2 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40
+both 1 3 0 muster_dread=20 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40
+frontdg 1 3 0 dials=fdodge=3
+bothdg 1 3 0 muster_dread=20 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40 dials=fdodge=3
 front 1 4 0
-a1 1 4 0 muster_dread=2 muster_dread_half=1
+a1lo 1 4 0 muster_dread=6 muster_dread_half=1
+a1hi 1 4 0 muster_dread=20 muster_dread_half=1
 a2 1 4 0 muster_pump=1.5 muster_pump_r=40
-both 1 4 0 muster_dread=2 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40
+both 1 4 0 muster_dread=20 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40
+frontdg 1 4 0 dials=fdodge=3
+bothdg 1 4 0 muster_dread=20 muster_dread_half=1 muster_pump=1.5 muster_pump_r=40 dials=fdodge=3

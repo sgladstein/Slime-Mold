@@ -893,3 +893,54 @@ Prediction, before the batch:
    the most; no arm loses more than one game.
 5. Slime peak within 15% of front's in every arm (the lay changes when a
    wave goes, not how much slime there is).
+
+Scored 2026-12-09 18:30Z (run 48366737024): **mostly unscorable.** The
+artifacts (play logs) cannot be fetched from the cloud sessions (the proxy
+refuses the blob host), so the wave counts, gaps and first-wave times
+(predictions 1 to 3) were never read; the job logs carry only each game's
+summary row. What the rows give:
+
+- 4 (deaths, all causes, as fell_end; split by attack not readable): front
+  7/10/38/7 (62, seed 3 LOST), a1 3/11/16/4 (34), a2 5/9/27/10 (51), both
+  3/23/26/7 (59, seed 2 LOST). One loss at most per arm: right.
+- 5 (peak within 15% of front's): right, trivially: the peaks are identical
+  per seed across arms (22,825 / 18,430 / 20,331 / 16,358), so every arm's
+  peak came before its first wave.
+- A pilot on seed 1 showed a1's form (fed walkers' lay x dread gain) changes
+  nothing to 4:00: kills fall at the slime's edge, where no walker is fed.
+  The rows still differ from front's later in the game, so a1 is not void
+  after 4:00, or CI games are not repeatable across machines; unknown.
+- Found after: the front's centre was read at twice its real place (PR
+  #1259), so the play logs' `by=front:` tags in this batch are wrong too.
+
+Batch 2 prints the play logs' attack lines into the job log.
+
+## 2026-12-09 18:35Z: phase 1 batch 2: A1 second form at two doses, A2, both, a dodging bot
+
+Lab branch claude/phase1-lab-1796838168 with the front-centre fix (#1259).
+A1 second form: a cell holding any walker lays muster_lay x muster_dread x
+d/(d+1) on dread d. Seed-1 pilots to 4:00: dose 6 identical to the front
+alone (first wave 2:41, 5,830 lunging); dose 20 adds a 137-walker
+counter-lunge at the squad at 2:27 (beaten), then the same big wave.
+Dodging bot (fdodge=3): while 500+ walkers lunge anywhere and 300+ are
+within 3 ranges of the squad, it walks to the clearest open spot 3 ranges
+off. Arms on planet 1, seeds 1 to 4, full games: front, a1lo (6), a1hi
+(20), a2 (pump 1.5, 40 cells), both (20 + pump), frontdg, bothdg. A "wave"
+below is a front line; "big" is one of 500 or more lunging.
+
+Prediction, before the batch:
+
+1. Big waves a game, summed over 4 seeds: front 8-14 (a clock of ~150 s
+   from ~2:40 in games of 6-10 min); a1lo within 2 of front; a1hi within 3
+   of front; a2 10-18; both 10-18.
+2. Small waves (under 500): front and a1lo 0-4 summed; a1hi 8-30; both
+   8-30.
+3. The pass line (median second-half gap at most 0.6x the first half's,
+   all waves): front 0-1 of 4 games, a1lo 0-1, a1hi 1-3, a2 0-1, both 1-3.
+4. First wave of any size between 2:00 and 5:00: every game of front, a1lo
+   and a2; a1hi and both may come earlier (before 2:00 in 0-2 games).
+5. Soldiers fell (fell_end, summed): a1hi at least 1.2x front's; frontdg at
+   most front's; the dodge fires (dodged > 0) in at least 3 of 4 frontdg
+   games.
+6. Slime at 10:00 at least 85% of front's where both reach it: a1lo, a2
+   yes; a1hi and both 80-100%.
