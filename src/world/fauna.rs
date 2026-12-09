@@ -1,0 +1,3114 @@
+//! **Wildlife** (Scott 2026-12-05 01:58Z: "let's consider adding fauna in
+//! addition to our Flora", warning that "a poor implementation will be
+//! worse than no implementation"; 12-08 20:42Z, his card: all three at
+//! once). Shell grazers on the grass, small birds roosting in the crowns
+//! and foraging on open ground, and fish holding in the rivers' shallows,
+//! each reading only what the game has: soldiers, gunfire, the slime's
+//! walkers, water and its current, rock, walls, crystals, plants and trees.
+//!
+//! This is the offline mock-up's agent sim (`Reports/fauna-2026-12-05/`,
+//! `raw/fauna.py`, five adversarial reviews) ported to the game. Its rules
+//! and numbers are the mock-up's, in its units: an animal cell (`Ground::u`
+//! fine cells, one fine cell at the default scale) and game seconds. What
+//! the mock-up staged for its films (where the squad would walk, the page's
+//! crop) is gone: animals are placed by the ground alone over the whole
+//! map, away from the landing.
+//!
+//! Nothing here touches the game: no rule reads an animal, and the
+//! animals draw from their own random numbers, so a game plays the same
+//! with them as without. The slime frightens them and never eats them (a
+//! slime that feeds on grazers is a balance change for the Enemy lane and
+//! the owner). The window steps them by game time and draws them as marks
+//! (`Shape::Animal`, `view.wgsl`'s `animal_at`).
+
+use std::f32::consts::{PI, TAU};
+
+/// The kinds `Drawn` carries (`view.wgsl`'s `AN_*`).
+pub const GRAZER: u8 = 0;
+pub const BIRD: u8 = 1;
+pub const FORAGER: u8 = 2;
+pub const FISH: u8 = 3;
+
+/// Animal cells a bucket tile each way (soldiers and crowns).
+const TILE: f32 = 16.0;
+/// The fire field's cells, in animal cells each way.
+const FIRE_CELL: f32 = 2.0;
+/// Longest step the animals take at once, game seconds (the mock-up's).
+const SUB: f32 = 1.0 / 30.0;
+/// Most game time stepped in one frame (fast forward, a hitch).
+const MOST: f32 = 0.5;
+
+/// The map as the animals need it, given once a map (world = fine cells).
+pub struct Ground<'a> {
+    pub w: usize,
+    pub h: usize,
+    /// Fine cells an animal cell, each way (`scale * touch / 3`: 1 at the
+    /// default scale 2, where the mock-up's films were made).
+    pub u: f32,
+    pub wet: &'a [bool],
+    pub rock: &'a [bool],
+    pub wall: &'a [bool],
+    /// Plant density a fine cell (empty: none).
+    pub plant: &'a [f32],
+    /// `look::river_flow`'s byte a fine cell (empty: no current).
+    pub flow: &'a [u8],
+    /// Crystals: centre and radius, fine cells.
+    pub crystals: &'a [((f32, f32), f32)],
+    /// Trees: crown centre and radius, fine cells (`BigDish::trunks`).
+    pub trees: &'a [((f32, f32), f32)],
+    pub landing: Option<(f32, f32)>,
+    /// Where the slime starts (its nests), fine cells: animals are not
+    /// put where it will be in the first seconds.
+    pub nests: &'a [(f32, f32)],
+    /// The planet's biome (`levelgen::Biome as u8`): caves (6) and the
+    /// core (7) have none.
+    pub flora: Option<u8>,
+    pub seed: u64,
+}
+
+/// The slime as the world's mould grid holds it: walkers in squares of
+/// `bin` fine cells, `gw` squares a row.
+pub struct SlimeGrid<'a> {
+    pub counts: &'a [u32],
+    pub gw: usize,
+    pub bin: f32,
+}
+
+/// A shot leg as `Now` takes it: from, to, fired this step, and who fired.
+pub type Shot = ((f32, f32), (f32, f32), bool, u32);
+/// A shot in flight: where, heading, fine cells of range left.
+pub type Bullet = ((f32, f32), (f32, f32), f32);
+
+/// What the animals see this frame (world = fine cells).
+pub struct Now<'a> {
+    /// Game seconds.
+    pub t: f32,
+    /// Every soldier, living or not, in the game's order (its index is
+    /// how a soldier is known from frame to frame).
+    pub soldiers: &'a [(f32, f32, bool)],
+    /// Whether the game stepped since the last frame: `shots` are that
+    /// step's (the game keeps one step's shots for several frames).
+    pub stepped: bool,
+    /// This step's shot legs: from, to, fired this step, and who fired
+    /// (a soldier's index, or 100,000 + a turret's).
+    pub shots: &'a [Shot],
+    /// Shots in flight: where, heading, fine cells of range left.
+    pub bullets: &'a [Bullet],
+    /// Each tree burnt to a snag, when the world read it again.
+    pub bare: Option<&'a [bool]>,
+    /// The slime, when it is time to look again.
+    pub slime: Option<SlimeGrid<'a>>,
+    /// Walls, when they changed.
+    pub wall: Option<&'a [bool]>,
+}
+
+/// One animal as the window draws it (world = fine cells): see
+/// `Marks::animal`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Drawn {
+    pub kind: u8,
+    pub at: (f32, f32),
+    /// Its size, fine cells (a grazer's shell, a bird's length, a fish's).
+    pub size: f32,
+    /// How far down the light its shadow falls, fine cells.
+    pub shadow: f32,
+    pub heading: f32,
+    /// Kind's shares, 0-1: see `view.wgsl`'s `animal_at`.
+    pub p: [f32; 4],
+    /// How much of it shows, 0-1 (a bird dropping into the leaves or
+    /// rising out of them).
+    pub fade: f32,
+}
+
+// ------------------------------------------------------------ numbers
+#[derive(Clone)]
+struct Rng(u64);
+
+impl Rng {
+    fn new(seed: u64) -> Self {
+        Rng(seed ^ 0x9E37_79B9_7F4A_7C15)
+    }
+    fn next(&mut self) -> u64 {
+        // SplitMix64.
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+    /// Uniform in [0, 1).
+    fn f(&mut self) -> f32 {
+        (self.next() >> 40) as f32 / (1u64 << 24) as f32
+    }
+    /// A whole number in [lo, hi).
+    fn int(&mut self, lo: usize, hi: usize) -> usize {
+        lo + (self.next() % (hi.max(lo + 1) - lo) as u64) as usize
+    }
+    fn normal(&mut self) -> f32 {
+        let a = self.f().max(1e-7);
+        let b = self.f();
+        (-2.0 * a.ln()).sqrt() * (TAU * b).cos()
+    }
+}
+
+fn lerp(a: f32, b: f32, t: f32) -> f32 {
+    a + (b - a) * t
+}
+
+fn wrap(a: f32) -> f32 {
+    (a + PI).rem_euclid(TAU) - PI
+}
+
+fn hyp(x: f32, y: f32) -> f32 {
+    x.hypot(y)
+}
+
+fn seg_dist(px: f32, py: f32, l: &Lane) -> f32 {
+    let (vx, vy) = (l.b.0 - l.a.0, l.b.1 - l.a.1);
+    let l2 = vx * vx + vy * vy;
+    let u = if l2 < 1e-9 { 0.0 } else { (((px - l.a.0) * vx + (py - l.a.1) * vy) / l2).clamp(0.0, 1.0) };
+    hyp(px - l.a.0 - u * vx, py - l.a.1 - u * vy)
+}
+
+/// Exact Euclidean distance from each cell to the nearest `feature` cell,
+/// in cells, centre to centre (0 on one; 1,000 with none): scipy's
+/// `distance_transform_edt` of the complement, as the mock-up used
+/// (Felzenszwalb and Huttenlocher's two passes of lower envelopes).
+fn edt(w: usize, h: usize, feature: impl Fn(usize) -> bool) -> Vec<f32> {
+    const INF: f64 = 1e18;
+    let mut f: Vec<f64> = (0..w * h).map(|i| if feature(i) { 0.0 } else { INF }).collect();
+    let n = w.max(h);
+    let (mut line, mut out) = (vec![0.0f64; n], vec![0.0f64; n]);
+    let (mut v, mut z): (Vec<usize>, Vec<f64>) = (Vec::with_capacity(n), Vec::with_capacity(n));
+    let pass = |line: &[f64], out: &mut [f64], v: &mut Vec<usize>, z: &mut Vec<f64>| {
+        v.clear();
+        z.clear();
+        for (q, &fq) in line.iter().enumerate() {
+            if fq >= INF {
+                continue;
+            }
+            let hq = fq + (q * q) as f64;
+            loop {
+                match v.last() {
+                    None => {
+                        v.push(q);
+                        z.push(f64::NEG_INFINITY);
+                        break;
+                    }
+                    Some(&p) => {
+                        let s = (hq - (line[p] + (p * p) as f64)) / (2.0 * (q - p) as f64);
+                        if s <= *z.last().unwrap() {
+                            v.pop();
+                            z.pop();
+                        } else {
+                            v.push(q);
+                            z.push(s);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        if v.is_empty() {
+            out.iter_mut().for_each(|o| *o = INF);
+            return;
+        }
+        let mut k = 0;
+        for (q, o) in out.iter_mut().enumerate() {
+            while k + 1 < v.len() && z[k + 1] <= q as f64 {
+                k += 1;
+            }
+            let p = v[k];
+            let d = q as f64 - p as f64;
+            *o = d * d + line[p];
+        }
+    };
+    for x in 0..w {
+        for y in 0..h {
+            line[y] = f[y * w + x];
+        }
+        pass(&line[..h], &mut out[..h], &mut v, &mut z);
+        for y in 0..h {
+            f[y * w + x] = out[y];
+        }
+    }
+    for y in 0..h {
+        line[..w].copy_from_slice(&f[y * w..y * w + w]);
+        pass(&line[..w], &mut out[..w], &mut v, &mut z);
+        f[y * w..y * w + w].copy_from_slice(&out[..w]);
+    }
+    f.iter().map(|&s| if s >= INF * 0.5 { 1e3 } else { (s.sqrt() as f32).min(1e3) }).collect()
+}
+
+/// A box blur `r` cells each side, along rows then columns, `passes`
+/// times (three of radius 2 come near the mock-up's Gaussian of 3).
+fn blur(w: usize, h: usize, v: &[f32], r: usize, passes: usize) -> Vec<f32> {
+    let mut a = v.to_vec();
+    let mut b = vec![0.0f32; v.len()];
+    for _ in 0..passes {
+        for y in 0..h {
+            for x in 0..w {
+                let (x0, x1) = (x.saturating_sub(r), (x + r).min(w - 1));
+                let s: f32 = a[y * w + x0..=y * w + x1].iter().sum();
+                b[y * w + x] = s / (x1 - x0 + 1) as f32;
+            }
+        }
+        for x in 0..w {
+            for y in 0..h {
+                let (y0, y1) = (y.saturating_sub(r), (y + r).min(h - 1));
+                let mut s = 0.0;
+                for yy in y0..=y1 {
+                    s += b[yy * w + x];
+                }
+                a[y * w + x] = s / (y1 - y0 + 1) as f32;
+            }
+        }
+    }
+    a
+}
+
+// ------------------------------------------------------------- the land
+/// The ground in animal cells: water, rock (and walls), plants, the
+/// river's current and distances to each.
+struct Land {
+    w: usize,
+    h: usize,
+    wet: Vec<bool>,
+    rock: Vec<bool>,
+    /// In the water: distance to its shore. Out of it: to the water.
+    d_in: Vec<f32>,
+    d_out: Vec<f32>,
+    d_rock: Vec<f32>,
+    d_crys: Vec<f32>,
+    plant_s: Vec<f32>,
+    /// The game's current (`look::river_flow`), animal cells a second.
+    cur: Vec<(f32, f32)>,
+    /// Rock without the walls, so walls can be laid again.
+    stone: Vec<bool>,
+    /// The plants a cell, until the fish's water is worked out.
+    plant: Vec<f32>,
+}
+
+impl Land {
+    fn idx(&self, x: f32, y: f32) -> usize {
+        let xi = (x.max(0.0) as usize).min(self.w - 1);
+        let yi = (y.max(0.0) as usize).min(self.h - 1);
+        yi * self.w + xi
+    }
+    fn at(&self, a: &[f32], x: f32, y: f32) -> f32 {
+        a[self.idx(x, y)]
+    }
+    fn wet(&self, x: f32, y: f32) -> bool {
+        self.wet[self.idx(x, y)]
+    }
+    fn rock(&self, x: f32, y: f32) -> bool {
+        self.rock[self.idx(x, y)]
+    }
+    fn cur(&self, x: f32, y: f32) -> (f32, f32) {
+        self.cur[self.idx(x, y)]
+    }
+    fn inside(&self, x: f32, y: f32, pad: f32) -> bool {
+        x >= pad && y >= pad && x < self.w as f32 - pad && y < self.h as f32 - pad
+    }
+    /// The gradient of `a` over two cells, as the mock-up took it.
+    fn grad(&self, a: &[f32], x: f32, y: f32) -> (f32, f32) {
+        (self.at(a, x + 1.0, y) - self.at(a, x - 1.0, y), self.at(a, x, y + 1.0) - self.at(a, x, y - 1.0))
+    }
+
+    fn new(g: &Ground) -> Self {
+        let u = g.u.max(0.25);
+        let w = ((g.w as f32 / u).ceil() as usize).max(1);
+        let h = ((g.h as f32 / u).ceil() as usize).max(1);
+        // Each animal cell reads the fine cell under its middle.
+        let fine: Vec<usize> = (0..w * h)
+            .map(|i| {
+                let fx = (((i % w) as f32 + 0.5) * u) as usize;
+                let fy = (((i / w) as f32 + 0.5) * u) as usize;
+                fy.min(g.h.saturating_sub(1)) * g.w + fx.min(g.w.saturating_sub(1))
+            })
+            .collect();
+        let get = |v: &[bool], i: usize| v.get(fine[i]).copied().unwrap_or(false);
+        let wet: Vec<bool> = (0..w * h).map(|i| get(g.wet, i)).collect();
+        let stone: Vec<bool> = (0..w * h).map(|i| get(g.rock, i)).collect();
+        let rock: Vec<bool> = (0..w * h).map(|i| stone[i] || get(g.wall, i)).collect();
+        let plant: Vec<f32> = (0..w * h).map(|i| g.plant.get(fine[i]).copied().unwrap_or(0.0)).collect();
+        let plant_s = if g.plant.is_empty() { plant.clone() } else { blur(w, h, &plant, 2, 3) };
+        let full = 2.6 / 7.0 / u;
+        let cur: Vec<(f32, f32)> = (0..w * h)
+            .map(|i| {
+                let b = g.flow.get(fine[i]).copied().unwrap_or(0);
+                if b == 0 || !wet[i] {
+                    return (0.0, 0.0);
+                }
+                let a = (b & 31) as f32 * TAU / 32.0;
+                let m = (b >> 5) as f32 * full;
+                (a.cos() * m, a.sin() * m)
+            })
+            .collect();
+        let mut crys = vec![false; w * h];
+        for &((cx, cy), r) in g.crystals {
+            let (cx, cy, r) = (cx / u, cy / u, r / u);
+            let (x0, x1) = ((cx - r - 1.0).max(0.0) as usize, ((cx + r + 2.0) as usize).min(w));
+            let (y0, y1) = ((cy - r - 1.0).max(0.0) as usize, ((cy + r + 2.0) as usize).min(h));
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    if hyp(x as f32 + 0.5 - cx, y as f32 + 0.5 - cy) < r {
+                        crys[y * w + x] = true;
+                    }
+                }
+            }
+        }
+        let d_in = edt(w, h, |i| !wet[i]);
+        let d_out = edt(w, h, |i| wet[i]);
+        let d_rock = edt(w, h, |i| rock[i]);
+        let d_crys = edt(w, h, |i| crys[i]);
+        Land { w, h, wet, rock, d_in, d_out, d_rock, d_crys, plant_s, cur, stone, plant }
+    }
+
+    /// The fish's water: open water, out of the reed beds and the crowns
+    /// over the banks, where a fish can be seen (the first film put a
+    /// valley shoal under a riverside crown and in the reeds, 12-08); its
+    /// distance to the shore of it.
+    fn open_water(&mut self, crowns: &Crowns) {
+        let (w, h) = (self.w, self.h);
+        let open: Vec<bool> = (0..w * h)
+            .map(|i| self.wet[i] && !self.rock[i] && self.plant[i] < 0.15 && !crowns.inside((i % w) as f32 + 0.5, (i / w) as f32 + 0.5))
+            .collect();
+        self.d_in = edt(w, h, |i| !open[i]);
+        self.plant = Vec::new();
+    }
+
+    /// Walls laid or broken: rock again, and its distance.
+    fn walls(&mut self, wall: &[bool], fine_w: usize, fine_h: usize, u: f32) {
+        let (w, h) = (self.w, self.h);
+        for i in 0..w * h {
+            let fx = ((((i % w) as f32 + 0.5) * u) as usize).min(fine_w.saturating_sub(1));
+            let fy = ((((i / w) as f32 + 0.5) * u) as usize).min(fine_h.saturating_sub(1));
+            self.rock[i] = self.stone[i] || wall.get(fy * fine_w + fx).copied().unwrap_or(false);
+        }
+        let rock = &self.rock;
+        self.d_rock = edt(w, h, |i| rock[i]);
+    }
+}
+
+// --------------------------------------------------------------- crowns
+#[derive(Clone, Copy)]
+struct Tree {
+    x: f32,
+    y: f32,
+    r: f32,
+    bare: bool,
+}
+
+/// The trees' crowns, in tiles, for "under a crown", "how far out of
+/// the crowns" and "how deep in the leaves".
+struct Crowns {
+    trees: Vec<Tree>,
+    tw: usize,
+    th: usize,
+    tiles: Vec<Vec<u32>>,
+}
+
+/// How far past a crown a tile still lists its tree (the farthest any
+/// rule asks: four cells out of the crowns, at r 1.05).
+const CROWN_REACH: f32 = 8.0;
+
+impl Crowns {
+    fn new(trees: &[((f32, f32), f32)], u: f32, w: usize, h: usize) -> Self {
+        let tw = (w as f32 / TILE).ceil() as usize + 1;
+        let th = (h as f32 / TILE).ceil() as usize + 1;
+        let mut c = Crowns { trees: trees.iter().map(|&((x, y), r)| Tree { x: x / u, y: y / u, r: r / u, bare: false }).collect(), tw, th, tiles: vec![Vec::new(); tw * th] };
+        for (k, t) in c.trees.iter().enumerate() {
+            let reach = t.r * 1.05 + CROWN_REACH;
+            let (x0, x1) = (((t.x - reach) / TILE).floor().max(0.0) as usize, (((t.x + reach) / TILE).floor() as usize).min(tw - 1));
+            let (y0, y1) = (((t.y - reach) / TILE).floor().max(0.0) as usize, (((t.y + reach) / TILE).floor() as usize).min(th - 1));
+            for ty in y0..=y1 {
+                for tx in x0..=x1 {
+                    c.tiles[ty * tw + tx].push(k as u32);
+                }
+            }
+        }
+        c
+    }
+    fn near(&self, x: f32, y: f32) -> &[u32] {
+        if x < 0.0 || y < 0.0 {
+            return &[];
+        }
+        let (tx, ty) = ((x / TILE) as usize, (y / TILE) as usize);
+        if tx >= self.tw || ty >= self.th {
+            return &[];
+        }
+        &self.tiles[ty * self.tw + tx]
+    }
+    /// Under a standing crown (the mock-up's mask, r x 1.05).
+    fn inside(&self, x: f32, y: f32) -> bool {
+        self.near(x, y).iter().any(|&k| {
+            let t = &self.trees[k as usize];
+            !t.bare && hyp(x - t.x, y - t.y) < t.r * 1.05
+        })
+    }
+    /// How far out of every standing crown (0 inside; `CROWN_REACH`
+    /// and more past them).
+    fn out(&self, x: f32, y: f32) -> f32 {
+        let mut d = 99.0f32;
+        for &k in self.near(x, y) {
+            let t = &self.trees[k as usize];
+            if !t.bare {
+                d = d.min((hyp(x - t.x, y - t.y) - t.r * 1.05).max(0.0));
+            }
+        }
+        d
+    }
+    /// How deep in the drawn leaves (0.92 r, where the lobes end),
+    /// negative outside.
+    fn depth(&self, x: f32, y: f32) -> f32 {
+        let mut d = -50.0f32;
+        for &k in self.near(x, y) {
+            let t = &self.trees[k as usize];
+            if !t.bare {
+                d = d.max(t.r * 0.92 - hyp(x - t.x, y - t.y));
+            }
+        }
+        d
+    }
+}
+
+// ---------------------------------------------------------------- slime
+/// The slime's walkers an animal cell (0-1: the share of the cell's
+/// square the walkers there would cover), and running sums for boxes.
+struct Slime {
+    w: usize,
+    h: usize,
+    walk: Vec<f32>,
+    sat: Vec<f64>,
+    sx: Vec<f64>,
+    sy: Vec<f64>,
+    any: bool,
+}
+
+impl Slime {
+    fn empty(w: usize, h: usize) -> Self {
+        Slime { w, h, walk: Vec::new(), sat: Vec::new(), sx: Vec::new(), sy: Vec::new(), any: false }
+    }
+
+    fn read(&mut self, g: &SlimeGrid, u: f32) {
+        let (w, h) = (self.w, self.h);
+        self.walk.resize(w * h, 0.0);
+        // Animal cells a square of the grid: a square with n walkers
+        // covers about n of its cells (the mock-up's dump was 0 or 1 a
+        // fine cell).
+        let k = ((g.bin / u) * (g.bin / u)).max(1.0);
+        let gh = g.counts.len().checked_div(g.gw).unwrap_or(0);
+        let mut any = false;
+        for y in 0..h {
+            let gy = (((y as f32 + 0.5) * u / g.bin) as usize).min(gh.saturating_sub(1));
+            for x in 0..w {
+                let gx = (((x as f32 + 0.5) * u / g.bin) as usize).min(g.gw.saturating_sub(1));
+                let n = g.counts.get(gy * g.gw + gx).copied().unwrap_or(0) as f32;
+                let v = (n / k).min(1.0);
+                any |= v > 0.0;
+                self.walk[y * w + x] = v;
+            }
+        }
+        self.any = any;
+        let (sw, sh) = (w + 1, h + 1);
+        self.sat.resize(sw * sh, 0.0);
+        self.sx.resize(sw * sh, 0.0);
+        self.sy.resize(sw * sh, 0.0);
+        if !any {
+            return;
+        }
+        for y in 0..h {
+            let (mut r, mut rx, mut ry) = (0.0f64, 0.0f64, 0.0f64);
+            for x in 0..w {
+                let v = self.walk[y * w + x] as f64;
+                r += v;
+                rx += v * x as f64;
+                ry += v * y as f64;
+                let i = (y + 1) * sw + x + 1;
+                self.sat[i] = self.sat[i - sw] + r;
+                self.sx[i] = self.sx[i - sw] + rx;
+                self.sy[i] = self.sy[i - sw] + ry;
+            }
+        }
+    }
+
+    fn sum(a: &[f64], sw: usize, x0: usize, y0: usize, x1: usize, y1: usize) -> f64 {
+        a[y1 * sw + x1] - a[y0 * sw + x1] - a[y1 * sw + x0] + a[y0 * sw + x0]
+    }
+
+    /// The walkers within `r` cells (a box) and their middle, in cells
+    /// (`Fields.slime_near`).
+    fn near(&self, x: f32, y: f32, r: f32) -> (f32, (f32, f32)) {
+        if !self.any {
+            return (0.0, (0.0, 0.0));
+        }
+        let x0 = (x - r).max(0.0) as usize;
+        let x1 = ((x + r + 1.0).max(0.0) as usize).min(self.w);
+        let y0 = (y - r).max(0.0) as usize;
+        let y1 = ((y + r + 1.0).max(0.0) as usize).min(self.h);
+        if x0 >= x1 || y0 >= y1 {
+            return (0.0, (0.0, 0.0));
+        }
+        let sw = self.w + 1;
+        let n = Self::sum(&self.sat, sw, x0, y0, x1, y1);
+        if n <= 1e-6 {
+            return (0.0, (0.0, 0.0));
+        }
+        let cx = Self::sum(&self.sx, sw, x0, y0, x1, y1) / n;
+        let cy = Self::sum(&self.sy, sw, x0, y0, x1, y1) / n;
+        (n as f32, (cx as f32, cy as f32))
+    }
+
+    /// The walkers a cell over a 9 x 9 box round it (`Fields.walk_s`).
+    fn thick(&self, x: f32, y: f32) -> f32 {
+        if !self.any {
+            return 0.0;
+        }
+        let xi = (x.max(0.0) as usize).min(self.w - 1) as f32;
+        let yi = (y.max(0.0) as usize).min(self.h - 1) as f32;
+        self.near(xi, yi, 4.0).0 / 81.0
+    }
+
+    /// Distance from the cell under (x, y) to the nearest cell with any
+    /// walker, up to `most` (`Fields.slime_raw_d`), and its gradient.
+    fn raw_d(&self, x: f32, y: f32, most: f32) -> f32 {
+        if !self.any {
+            return most + 1.0;
+        }
+        let xi = (x.max(0.0) as usize).min(self.w - 1);
+        let yi = (y.max(0.0) as usize).min(self.h - 1);
+        let r = most.ceil() as usize;
+        let (x0, x1) = (xi.saturating_sub(r), (xi + r + 1).min(self.w));
+        let (y0, y1) = (yi.saturating_sub(r), (yi + r + 1).min(self.h));
+        if Self::sum(&self.sat, self.w + 1, x0, y0, x1, y1) <= 1e-6 {
+            return most + 1.0;
+        }
+        let mut best = (most + 1.0) * (most + 1.0);
+        for yy in y0..y1 {
+            for xx in x0..x1 {
+                if self.walk[yy * self.w + xx] > 0.0 {
+                    let d = ((xx as f32 - xi as f32).powi(2) + (yy as f32 - yi as f32).powi(2)).min(best);
+                    best = d;
+                }
+            }
+        }
+        best.sqrt()
+    }
+
+    /// Distance from the cell under (x, y) to the nearest cell where the
+    /// slime is a piece, not a droplet (9 x 9 mean 0.3 and up;
+    /// `Fields.slime_d`), up to `most`.
+    fn piece_d(&self, x: f32, y: f32, most: f32) -> f32 {
+        if !self.any {
+            return most + 1.0;
+        }
+        let xi = (x.max(0.0) as usize).min(self.w - 1);
+        let yi = (y.max(0.0) as usize).min(self.h - 1);
+        let r = most.ceil() as usize;
+        let (x0, x1) = (xi.saturating_sub(r), (xi + r + 1).min(self.w));
+        let (y0, y1) = (yi.saturating_sub(r), (yi + r + 1).min(self.h));
+        // A piece needs 24 walkers in a 9 x 9 box: none in the box grown
+        // by 4, none here.
+        let (a0, a1) = (x0.saturating_sub(4), (x1 + 4).min(self.w));
+        let (b0, b1) = (y0.saturating_sub(4), (y1 + 4).min(self.h));
+        if Self::sum(&self.sat, self.w + 1, a0, b0, a1, b1) < 24.0 {
+            return most + 1.0;
+        }
+        let mut best = (most + 1.0) * (most + 1.0);
+        for yy in y0..y1 {
+            for xx in x0..x1 {
+                let d = (xx as f32 - xi as f32).powi(2) + (yy as f32 - yi as f32).powi(2);
+                if d < best && self.thick(xx as f32, yy as f32) >= 0.3 {
+                    best = d;
+                }
+            }
+        }
+        best.sqrt()
+    }
+}
+
+// ------------------------------------------------- soldiers and gunfire
+/// Points in tiles (the soldiers), for "who is within r".
+struct Pts {
+    tw: usize,
+    th: usize,
+    tiles: Vec<Vec<u32>>,
+    pts: Vec<(f32, f32)>,
+}
+
+impl Pts {
+    fn new(w: usize, h: usize) -> Self {
+        let tw = (w as f32 / TILE).ceil() as usize + 1;
+        let th = (h as f32 / TILE).ceil() as usize + 1;
+        Pts { tw, th, tiles: vec![Vec::new(); tw * th], pts: Vec::new() }
+    }
+    fn set(&mut self, pts: impl Iterator<Item = (f32, f32)>) {
+        self.tiles.iter_mut().for_each(Vec::clear);
+        self.pts.clear();
+        for p in pts {
+            let tx = ((p.0 / TILE).max(0.0) as usize).min(self.tw - 1);
+            let ty = ((p.1 / TILE).max(0.0) as usize).min(self.th - 1);
+            self.tiles[ty * self.tw + tx].push(self.pts.len() as u32);
+            self.pts.push(p);
+        }
+    }
+    /// Each point within `r` of (x, y), with its distance.
+    fn within(&self, x: f32, y: f32, r: f32, mut f: impl FnMut((f32, f32), f32)) {
+        if self.pts.is_empty() {
+            return;
+        }
+        let (x0, x1) = (((x - r) / TILE).floor().max(0.0) as usize, (((x + r) / TILE).floor().max(0.0) as usize).min(self.tw - 1));
+        let (y0, y1) = (((y - r) / TILE).floor().max(0.0) as usize, (((y + r) / TILE).floor().max(0.0) as usize).min(self.th - 1));
+        for ty in y0..=y1 {
+            for tx in x0..=x1 {
+                for &k in &self.tiles[ty * self.tw + tx] {
+                    let p = self.pts[k as usize];
+                    let d = hyp(p.0 - x, p.1 - y);
+                    if d < r {
+                        f(p, d);
+                    }
+                }
+            }
+        }
+    }
+    fn any_within(&self, x: f32, y: f32, r: f32) -> bool {
+        let mut hit = false;
+        self.within(x, y, r, |_, _| hit = true);
+        hit
+    }
+    fn nearest(&self, x: f32, y: f32, r: f32) -> Option<((f32, f32), f32)> {
+        let mut best: Option<((f32, f32), f32)> = None;
+        self.within(x, y, r, |p, d| {
+            if best.is_none_or(|b| d < b.1) {
+                best = Some((p, d));
+            }
+        });
+        best
+    }
+}
+
+/// A line of fire: from a shooter on past what it shoots at.
+#[derive(Clone, Copy)]
+struct Lane {
+    a: (f32, f32),
+    b: (f32, f32),
+    until: f32,
+}
+
+// ------------------------------------------------------------------ birds
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Wing {
+    Perch,
+    Hop,
+    Fly,
+    Land,
+    Gone,
+}
+
+/// Where a bird sits: a tree's crown, or a flock's patch of ground.
+#[derive(Clone, Copy)]
+struct Roost {
+    x: f32,
+    y: f32,
+    r: f32,
+    tree: Option<usize>,
+}
+
+#[derive(Clone)]
+struct Bird {
+    x: f32,
+    y: f32,
+    vx: f32,
+    vy: f32,
+    alt: f32,
+    state: Wing,
+    roost: Option<Roost>,
+    phase: f32,
+    rate: f32,
+    glide: f32,
+    glide_to: f32,
+    calm: f32,
+    fear: f32,
+    hop: f32,
+    size: f32,
+    flock: usize,
+    ground: bool,
+    go_at: Option<f32>,
+    fdir: Option<(f32, f32)>,
+    away: (f32, f32),
+    gh: f32,
+    ghd: f32,
+    turn_t: f32,
+    tx: f32,
+    ty: f32,
+    up_t: f32,
+    home: (f32, f32),
+    cruise: f32,
+    bound: f32,
+    go_calm: Option<(f32, usize)>,
+    /// Next look for a crown to drop into (a game second on).
+    look_t: f32,
+}
+
+impl Bird {
+    fn new(x: f32, y: f32, roost: Roost, flock: usize, ground: bool, rng: &mut Rng) -> Self {
+        let gh = rng.f() * TAU;
+        Bird {
+            x,
+            y,
+            vx: 0.0,
+            vy: 0.0,
+            alt: 0.0,
+            state: Wing::Perch,
+            roost: Some(roost),
+            phase: rng.f() * TAU,
+            // 5-7 wingbeats a second
+            rate: TAU * (5.0 + 2.0 * rng.f()),
+            glide: 0.0,
+            glide_to: 0.0,
+            calm: 0.0,
+            fear: 0.0,
+            hop: rng.f() * 8.0,
+            size: 0.9 + 0.2 * rng.f(),
+            flock,
+            ground,
+            go_at: None,
+            fdir: None,
+            away: (0.0, 0.0),
+            gh,
+            ghd: gh,
+            turn_t: rng.f() * 2.0,
+            tx: x,
+            ty: y,
+            up_t: 0.0,
+            home: (x, y),
+            cruise: 40.0,
+            bound: 0.0,
+            go_calm: None,
+            look_t: 0.0,
+        }
+    }
+    fn sitting(&self) -> bool {
+        matches!(self.state, Wing::Perch | Wing::Hop)
+    }
+    fn flying(&self) -> bool {
+        matches!(self.state, Wing::Fly | Wing::Land)
+    }
+}
+
+/// A flock's own clocks: its next calm flight, and once every bird has
+/// flown off the map, when it comes back.
+struct Flock {
+    calm_t: f32,
+    back_t: Option<f32>,
+    tree: bool,
+    /// A flock that feeds on the ground: put up into a crown, it comes
+    /// down to open grass again once calm (`drop_to_grass`).
+    forage: bool,
+}
+
+// ------------------------------------------------------------------- fish
+#[derive(Clone)]
+struct Fish {
+    x: f32,
+    y: f32,
+    sx: f32,
+    sy: f32,
+    hx: f32,
+    hy: f32,
+    h: f32,
+    vx: f32,
+    vy: f32,
+    len: f32,
+    wag: f32,
+    flash: f32,
+    fear: f32,
+    dart: f32,
+    dx: f32,
+    dy: f32,
+    shoal: usize,
+    surge: f32,
+    every: f32,
+    sw_f: f32,
+    sw_ph: f32,
+    rise: f32,
+    after: f32,
+    drop: f32,
+}
+
+// ---------------------------------------------------------------- grazers
+#[derive(Clone)]
+struct Grazer {
+    herd: usize,
+    x: f32,
+    y: f32,
+    h: f32,
+    vx: f32,
+    vy: f32,
+    fear: f32,
+    head: f32,
+    gait: f32,
+    size: f32,
+    wtx: f32,
+    wty: f32,
+    wt: f32,
+    run: f32,
+    veer: f32,
+    go: Option<f32>,
+    tx: f32,
+    ty: f32,
+    shy: Option<(f32, f32)>,
+    ft: f32,
+    fh: Option<f32>,
+    alarm: f32,
+    alarmed: bool,
+}
+
+// ------------------------------------------------------------- the whole
+/// Every animal on a map and what they know.
+/// The slime as the animals read it (`Fauna::look`).
+pub struct SlimeLook(Slime);
+
+// Both are made on the window's worker threads.
+const _: fn() = || {
+    fn send<T: Send>() {}
+    send::<Fauna>();
+    send::<SlimeLook>();
+};
+
+pub struct Fauna {
+    u: f32,
+    fine: (usize, usize),
+    land: Land,
+    crowns: Crowns,
+    slime: Slime,
+    soldiers: Pts,
+    /// Soldiers in water, and whether each splashes along.
+    wading: Vec<(f32, f32, f32)>,
+    prev: Vec<Option<(f32, f32)>>,
+    moving: Vec<bool>,
+    prev_t: f32,
+    /// Who fired lately (shot origins and when).
+    shooters: Vec<(f32, f32, f32)>,
+    shooter_pts: Pts,
+    /// Each shooter's last line of fire.
+    lanes: Vec<(u32, Lane)>,
+    /// Where bolts flew lately: when each fire cell goes cold.
+    fire: Vec<f32>,
+    fw: usize,
+    fh: usize,
+    birds: Vec<Bird>,
+    flocks: Vec<Flock>,
+    /// Trees a crown landing may pick (big enough, standing).
+    roost_trees: Vec<usize>,
+    /// Landings in each tree, so flocks spread over the crowns.
+    used: Vec<u32>,
+    fish: Vec<Fish>,
+    grazers: Vec<Grazer>,
+    rng: Rng,
+    nests: Vec<(f32, f32)>,
+    pub t: f32,
+}
+
+impl Fauna {
+    /// The animals of a map, placed by its ground alone: roosts in the
+    /// big crowns, flocks and herds on open grass, shoals in the shallows
+    /// of moving water, all away from the landing and the soldiers.
+    pub fn new(g: &Ground, now: &Now) -> Self {
+        let u = g.u.max(0.25);
+        let mut land = Land::new(g);
+        let (w, h) = (land.w, land.h);
+        let crowns = Crowns::new(g.trees, u, w, h);
+        land.open_water(&crowns);
+        let mut slime = Slime::empty(w, h);
+        if let Some(s) = &now.slime {
+            slime.read(s, u);
+        }
+        let (fw, fh) = ((w as f32 / FIRE_CELL).ceil() as usize, (h as f32 / FIRE_CELL).ceil() as usize);
+        let mut f = Fauna {
+            u,
+            fine: (g.w, g.h),
+            land,
+            crowns,
+            slime,
+            soldiers: Pts::new(w, h),
+            wading: Vec::new(),
+            prev: Vec::new(),
+            moving: Vec::new(),
+            prev_t: now.t,
+            shooters: Vec::new(),
+            shooter_pts: Pts::new(w, h),
+            lanes: Vec::new(),
+            fire: vec![f32::NEG_INFINITY; fw * fh],
+            fw,
+            fh,
+            birds: Vec::new(),
+            flocks: Vec::new(),
+            roost_trees: Vec::new(),
+            used: Vec::new(),
+            fish: Vec::new(),
+            grazers: Vec::new(),
+            rng: Rng::new(g.seed),
+            nests: Vec::new(),
+            t: now.t,
+        };
+        if let Some(bare) = now.bare {
+            f.bare(bare);
+        }
+        f.soldiers.set(now.soldiers.iter().filter(|s| s.2).map(|s| (s.0 / u, s.1 / u)));
+        f.used = vec![0; f.crowns.trees.len()];
+        f.roost_trees = (0..f.crowns.trees.len()).filter(|&k| f.crowns.trees[k].r > 3.5).collect();
+        if matches!(g.flora, Some(6) | Some(7)) {
+            return f; // caves and the core: no wildlife
+        }
+        // Where the squad starts and stands now: animals keep away.
+        let mut away: Vec<(f32, f32)> = g.landing.map(|(x, y)| (x / u, y / u)).into_iter().collect();
+        away.extend(now.soldiers.iter().filter(|s| s.2).map(|s| (s.0 / u, s.1 / u)));
+        // the slime's nests count double: they spread
+        for &(x, y) in g.nests {
+            away.push((x / u, y / u));
+        }
+        f.nests = g.nests.iter().map(|&(x, y)| (x / u, y / u)).collect();
+        f.place_birds(&away);
+        f.place_fish(&away);
+        f.place_grazers(&away);
+        f
+    }
+
+    /// Where each herd, flock and shoal is, animal cells (for a film's
+    /// camera and the log).
+    pub fn where_(&self) -> String {
+        let mut s = String::new();
+        let u = self.u;
+        let mut seen = std::collections::BTreeSet::new();
+        for g in &self.grazers {
+            if seen.insert(("g", g.herd)) {
+                s += &format!("herd {} at {:.0},{:.0}\n", g.herd, g.x * u, g.y * u);
+            }
+        }
+        for b in &self.birds {
+            if b.state != Wing::Gone && seen.insert(("b", b.flock)) {
+                s += &format!("flock {} {} at {:.0},{:.0}\n", b.flock, if b.ground { "ground" } else { "tree" }, b.x * u, b.y * u);
+            }
+        }
+        for f in &self.fish {
+            if seen.insert(("f", f.shoal)) {
+                s += &format!("shoal {} at {:.0},{:.0}\n", f.shoal, f.x * u, f.y * u);
+            }
+        }
+        s
+    }
+
+    /// Shares of the map passing each placement test (the log).
+    pub fn survey(&self) -> String {
+        let l = &self.land;
+        let n = (l.w * l.h) as f32;
+        let share = |f: &dyn Fn(usize) -> bool| (0..l.w * l.h).filter(|&i| f(i)).count() as f32 / n;
+        let mut p: Vec<f32> = l.plant_s.clone();
+        p.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let q = |k: f32| p[((p.len() - 1) as f32 * k) as usize];
+        format!(
+            "plant_s p10 {:.2} p50 {:.2} p90 {:.2}; >0.35 {:.2}; dry {:.2}; d_out>2 {:.2}; d_rock>3 {:.2}; d_crys>10 {:.2}; wet {:.3}; moving {:.3}; shallow+moving {:.4}; slime cells {:.3}",
+            q(0.1), q(0.5), q(0.9),
+            share(&|i| l.plant_s[i] > 0.35),
+            share(&|i| !l.wet[i] && !l.rock[i]),
+            share(&|i| l.d_out[i] > 2.0),
+            share(&|i| l.d_rock[i] > 3.0),
+            share(&|i| l.d_crys[i] > 10.0),
+            share(&|i| l.wet[i]),
+            share(&|i| hyp(l.cur[i].0, l.cur[i].1) > 0.3),
+            share(&|i| l.d_in[i] > 1.5 && l.d_in[i] < 3.0 && hyp(l.cur[i].0, l.cur[i].1) > 0.3),
+            share(&|i| self.slime.walk.get(i).is_some_and(|&v| v > 0.0)),
+        )
+    }
+
+    /// How many of each: grazers, birds, fish.
+    pub fn counts(&self) -> (usize, usize, usize) {
+        (self.grazers.len(), self.birds.iter().filter(|b| b.state != Wing::Gone).count(), self.fish.len())
+    }
+
+    fn bare(&mut self, bare: &[bool]) {
+        for (t, &b) in self.crowns.trees.iter_mut().zip(bare) {
+            t.bare = b;
+        }
+    }
+
+    fn far_from(away: &[(f32, f32)], x: f32, y: f32, r: f32) -> bool {
+        away.iter().all(|&(ax, ay)| hyp(x - ax, y - ay) > r)
+    }
+
+    fn place_birds(&mut self, away: &[(f32, f32)]) {
+        let (w, h) = (self.land.w, self.land.h);
+        let area = (w * h) as f32;
+        // The mock-up put up to 7 roosts in a view of 28,000 cells, staged
+        // for its films; a game's whole map gets about half that, and a
+        // roost for each five big trees at most (the highlands' few groves).
+        let mut cand: Vec<usize> = (0..self.crowns.trees.len()).filter(|&k| self.crowns.trees[k].r > 4.0 && !self.crowns.trees[k].bare).collect();
+        let roosts = ((area / 8000.0) as usize).min(cand.len() / 5).clamp(1, 32);
+        for i in (1..cand.len()).rev() {
+            let j = self.rng.int(0, i + 1);
+            cand.swap(i, j);
+        }
+        let mut used: Vec<(f32, f32)> = Vec::new();
+        for k in cand {
+            if used.len() >= roosts {
+                break;
+            }
+            let t = self.crowns.trees[k];
+            if used.iter().any(|&(x, y)| hyp(t.x - x, t.y - y) < 30.0) {
+                continue;
+            }
+            // Not a roost frightened from the start.
+            if !Self::far_from(away, t.x, t.y, 30.0) || self.threat(t.x, t.y, 0.0, false).0 > 0.4 || self.slime.raw_d(t.x, t.y, 7.0) < 7.0 {
+                continue;
+            }
+            used.push((t.x, t.y));
+            let fl = self.flocks.len();
+            self.flocks.push(Flock { calm_t: 5.0 + 22.0 * self.rng.f(), back_t: None, tree: true, forage: false });
+            let n = self.rng.int(6, 12);
+            for _ in 0..n {
+                let a = self.rng.f() * TAU;
+                let r = self.rng.f() * t.r * 0.8;
+                let roost = Roost { x: t.x, y: t.y, r: t.r, tree: Some(k) };
+                let b = Bird::new(t.x + r * a.cos(), t.y + r * a.sin(), roost, fl, false, &mut self.rng);
+                self.birds.push(b);
+            }
+        }
+        // A flock or two foraging on open grass, away from slime, water,
+        // rock, crystals and crowns.
+        // by the open grass, not the map (the barrens' and highlands'
+        // patches are small)
+        let grass = self.grass_cells();
+        let flocks = (grass / 9000).clamp(usize::from(grass > 1500), 12);
+        let ok = |s: &Self, x: f32, y: f32| {
+            s.land.at(&s.land.plant_s, x, y) > 0.25
+                && s.land.at(&s.land.d_out, x, y) > 3.0
+                && s.land.at(&s.land.d_rock, x, y) > 3.0
+                && s.land.at(&s.land.d_crys, x, y) > 8.0
+                && s.slime.near(x, y, 22.0).0 <= 0.0
+                && Self::far_from(away, x, y, 40.0)
+                && Self::far_from(&s.nests, x, y, 70.0)
+                && s.land.inside(x, y, 12.0)
+        };
+        let mut gcent: Vec<(f32, f32)> = Vec::new();
+        for _ in 0..flocks {
+            let mut found = None;
+            for _ in 0..300 {
+                let (x, y) = (self.rng.f() * w as f32, self.rng.f() * h as f32);
+                if !ok(self, x, y) || gcent.iter().any(|&(u0, v0)| hyp(x - u0, y - v0) < 40.0) {
+                    continue;
+                }
+                if [(0.0, 0.0), (4.0, 0.0), (-4.0, 0.0), (0.0, 4.0), (0.0, -4.0)].iter().any(|&(dx, dy)| self.crowns.inside(x + dx, y + dy)) {
+                    continue;
+                }
+                found = Some((x, y));
+                break;
+            }
+            let Some((cx, cy)) = found else { continue };
+            gcent.push((cx, cy));
+            let fl = self.flocks.len();
+            self.flocks.push(Flock { calm_t: f32::INFINITY, back_t: None, tree: false, forage: true });
+            let roost = Roost { x: cx, y: cy, r: 5.0, tree: None };
+            let mut placed: Vec<(f32, f32)> = Vec::new();
+            let n = self.rng.int(8, 14);
+            for _ in 0..n {
+                let mut p = (cx, cy);
+                for _ in 0..20 {
+                    let a = self.rng.f() * TAU;
+                    let r = self.rng.f() * 5.0;
+                    p = (cx + r * a.cos(), cy + r * a.sin());
+                    if placed.iter().all(|&(u0, v0)| hyp(p.0 - u0, p.1 - v0) > 1.6) {
+                        break;
+                    }
+                }
+                placed.push(p);
+                let b = Bird::new(p.0, p.1, roost, fl, true, &mut self.rng);
+                self.birds.push(b);
+            }
+        }
+    }
+
+    fn place_fish(&mut self, away: &[(f32, f32)]) {
+        let (w, h) = (self.land.w, self.land.h);
+        // Fish lie in the shallows of moving water, out of the strongest run.
+        let mut cells: Vec<(f32, f32)> = Vec::new();
+        for y in (0..h).step_by(2) {
+            for x in (0..w).step_by(2) {
+                let i = y * w + x;
+                let d = self.land.d_in[i];
+                let (cx, cy) = self.land.cur[i];
+                if d > 1.5 && d < 3.0 && hyp(cx, cy) > 0.3 {
+                    let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                    if Self::far_from(away, px, py, 20.0) && self.land.inside(px, py, 4.0) {
+                        cells.push((px, py));
+                    }
+                }
+            }
+        }
+        if cells.is_empty() {
+            return;
+        }
+        // The mock-up put 2 to 5 shoals in a view's stretch of river; these
+        // cells are every fourth, so one for each 200 shallow cells.
+        let shoals = (cells.len() / 50).clamp(1, 40);
+        let mut centres: Vec<(f32, f32)> = Vec::new();
+        for k in 0..shoals {
+            let mut c = None;
+            for _ in 0..40 {
+                let p = cells[self.rng.int(0, cells.len())];
+                if centres.iter().all(|&(a, b)| hyp(p.0 - a, p.1 - b) > 18.0) {
+                    c = Some(p);
+                    break;
+                }
+            }
+            let Some((cx, cy)) = c else { continue };
+            centres.push((cx, cy));
+            let n = self.rng.int(3, 7);
+            for _ in 0..n {
+                let mut p = (cx, cy);
+                for _ in 0..10 {
+                    let q = (cx + self.rng.normal() * 3.0, cy + self.rng.normal() * 3.0);
+                    let d = self.land.at(&self.land.d_in, q.0, q.1);
+                    if self.land.wet(q.0, q.1) && d > 1.4 && d < 3.2 {
+                        p = q;
+                        break;
+                    }
+                }
+                let c = self.land.cur(p.0, p.1);
+                let h = if hyp(c.0, c.1) > 0.1 { (-c.1).atan2(-c.0) } else { self.rng.f() * TAU };
+                let fish = Fish {
+                    x: p.0,
+                    y: p.1,
+                    sx: p.0,
+                    sy: p.1,
+                    hx: p.0,
+                    hy: p.1,
+                    h,
+                    vx: 0.0,
+                    vy: 0.0,
+                    len: 1.9 + 0.9 * self.rng.f(),
+                    wag: self.rng.f() * TAU,
+                    flash: 0.0,
+                    fear: 0.0,
+                    dart: 0.0,
+                    dx: 0.0,
+                    dy: 0.0,
+                    shoal: k,
+                    surge: self.rng.f() * 3.0,
+                    every: 2.0 + 3.0 * self.rng.f(),
+                    sw_f: 0.3 + 0.3 * self.rng.f(),
+                    sw_ph: self.rng.f() * TAU,
+                    rise: 0.0,
+                    after: 0.0,
+                    drop: 0.0,
+                };
+                self.fish.push(fish);
+            }
+        }
+    }
+
+    /// Cells of open grass: dry, plants 0.35 and up.
+    fn grass_cells(&self) -> usize {
+        let l = &self.land;
+        (0..l.w * l.h).filter(|&i| !l.wet[i] && !l.rock[i] && l.plant_s[i] > 0.35).count()
+    }
+
+    fn place_grazers(&mut self, away: &[(f32, f32)]) {
+        let (w, h) = (self.land.w, self.land.h);
+        // The mock-up's 1 to 3 herds a view were staged for its films; a
+        // game gets a herd for each 6,000 cells of open grass.
+        let grass = self.grass_cells();
+        let herds = (grass / 6000).clamp(usize::from(grass > 1500), 16);
+        let ok = |s: &Self, x: f32, y: f32| {
+            s.land.at(&s.land.plant_s, x, y) > 0.35
+                && s.land.at(&s.land.d_out, x, y) > 2.0
+                && s.land.at(&s.land.d_rock, x, y) > 3.0
+                && s.crowns.out(x, y) > 4.0
+                && s.land.at(&s.land.d_crys, x, y) > 10.0
+                && s.slime.near(x, y, 30.0).0 <= 0.0
+                && Self::far_from(away, x, y, 50.0)
+                && Self::far_from(&s.nests, x, y, 70.0)
+                && s.land.inside(x, y, 12.0)
+        };
+        let mut centres: Vec<(f32, f32)> = Vec::new();
+        for k in 0..herds {
+            let mut c = None;
+            for _ in 0..400 {
+                let (x, y) = (self.rng.f() * w as f32, self.rng.f() * h as f32);
+                if ok(self, x, y) && centres.iter().all(|&(a, b)| hyp(x - a, y - b) > 40.0) {
+                    c = Some((x, y));
+                    break;
+                }
+            }
+            let Some(c) = c else { continue };
+            centres.push(c);
+            let n = self.rng.int(5, 9);
+            for _ in 0..n {
+                let mut at = None;
+                for _ in 0..40 {
+                    let (x, y) = (c.0 + self.rng.normal() * 4.0, c.1 + self.rng.normal() * 4.0);
+                    if self.open(x, y, 1.0) && self.slime.near(x, y, 14.0).0 <= 6.0 && hyp(x - c.0, y - c.1) < 9.0 {
+                        at = Some((x, y));
+                        break;
+                    }
+                }
+                let Some((x, y)) = at else { continue };
+                let g = Grazer {
+                    herd: k,
+                    x,
+                    y,
+                    h: self.rng.f() * TAU,
+                    vx: 0.0,
+                    vy: 0.0,
+                    fear: 0.0,
+                    head: 0.0,
+                    gait: self.rng.f() * TAU,
+                    size: 0.65 + 0.5 * self.rng.f(),
+                    wtx: x,
+                    wty: y,
+                    wt: 0.0,
+                    // its own pace and line (the mock-up's fourth check:
+                    // six ran as one rigid block)
+                    run: 12.0 + 3.0 * self.rng.f(),
+                    veer: (self.rng.f() - 0.5) * 0.5,
+                    go: None,
+                    tx: 0.0,
+                    ty: 0.0,
+                    shy: None,
+                    ft: 0.0,
+                    fh: None,
+                    alarm: 0.0,
+                    alarmed: false,
+                };
+                self.grazers.push(g);
+            }
+        }
+    }
+
+    // ----------------------------------------------------------- stepping
+    /// The animals to game time `now.t`, reading what the game shows.
+    /// Its grid (cells across and down) and a cell's size in fine cells,
+    /// for `look`.
+    pub fn cells(&self) -> (usize, usize, f32) {
+        (self.land.w, self.land.h, self.u)
+    }
+
+    /// The slime as the animals read it, made apart from them, so a
+    /// caller can make it on a thread of its own and hand it over with
+    /// `see` (the 1070's timing, 12-09: read inside `step`, it cost the
+    /// window 2-4 ms a frame twice a game second on the jungle planet).
+    pub fn look(g: &SlimeGrid, cells: (usize, usize, f32)) -> SlimeLook {
+        let mut s = Slime::empty(cells.0, cells.1);
+        s.read(g, cells.2);
+        SlimeLook(s)
+    }
+
+    /// A `look` taken in place of the slime the animals had.
+    pub fn see(&mut self, s: SlimeLook) {
+        if (s.0.w, s.0.h) == (self.land.w, self.land.h) {
+            self.slime = s.0;
+        }
+    }
+
+    pub fn step(&mut self, now: &Now) {
+        let u = self.u;
+        if let Some(bare) = now.bare {
+            self.bare(bare);
+        }
+        if let Some(s) = &now.slime {
+            self.slime.read(s, u);
+        }
+        if let Some(wall) = now.wall {
+            let (fw, fh) = self.fine;
+            self.land.walls(wall, fw, fh, u);
+        }
+        self.soldiers.set(now.soldiers.iter().filter(|s| s.2).map(|s| (s.0 / u, s.1 / u)));
+        // Who splashes along: soldiers that moved over 2 cells a second
+        // since the last step (the window draws several frames a step).
+        if self.prev.len() != now.soldiers.len() {
+            self.prev = vec![None; now.soldiers.len()];
+            self.moving = vec![false; now.soldiers.len()];
+        }
+        if now.stepped {
+            let dt = (now.t - self.prev_t).max(1e-3);
+            for (k, s) in now.soldiers.iter().enumerate() {
+                let p = (s.0 / u, s.1 / u);
+                self.moving[k] = s.2 && self.prev[k].is_some_and(|q| hyp(p.0 - q.0, p.1 - q.1) / dt > 2.0);
+                self.prev[k] = s.2.then_some(p);
+            }
+            self.prev_t = now.t;
+            self.hear(now);
+        }
+        self.wading.clear();
+        for (k, s) in now.soldiers.iter().enumerate() {
+            let p = (s.0 / u, s.1 / u);
+            if s.2 && self.land.wet(p.0, p.1) {
+                self.wading.push((p.0, p.1, if self.moving[k] { 1.0 } else { 0.45 }));
+            }
+        }
+        let t1 = now.t;
+        if t1 <= self.t {
+            self.t = self.t.min(t1);
+            return;
+        }
+        if t1 - self.t > MOST {
+            self.t = t1 - MOST;
+        }
+        self.shooters.retain(|s| s.2 > self.t - 0.3);
+        self.lanes.retain(|l| l.1.until > self.t);
+        let steps = ((t1 - self.t) / SUB).ceil().max(1.0) as usize;
+        let dt = (t1 - self.t) / steps as f32;
+        for _ in 0..steps {
+            self.shooter_pts.set(self.shooters.iter().filter(|s| s.2 > self.t - 0.3).map(|s| (s.0, s.1)));
+            self.step_birds(dt);
+            self.step_fish(dt);
+            self.step_grazers(dt);
+            self.t += dt;
+        }
+        self.t = t1;
+    }
+
+    /// This step's gunfire: who fired, their lines of fire, and where the
+    /// bolts flew and fly next (the mock-up's tracers on the frame and
+    /// the 25 cells ahead of each).
+    fn hear(&mut self, now: &Now) {
+        let u = self.u;
+        let t = now.t;
+        for &(from, to, fired, by) in now.shots {
+            let (a, b) = ((from.0 / u, from.1 / u), (to.0 / u, to.1 / u));
+            self.burn(a, b, t + 0.8);
+            if fired {
+                self.shooters.push((a.0, a.1, t));
+                let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+                let l = hyp(dx, dy);
+                if l > 1.0 {
+                    let reach = (l + 10.0).min(60.0);
+                    let lane = Lane { a, b: (a.0 + dx / l * reach, a.1 + dy / l * reach), until: t + 1.0 };
+                    match self.lanes.iter_mut().find(|x| x.0 == by) {
+                        Some(x) => x.1 = lane,
+                        None => self.lanes.push((by, lane)),
+                    }
+                }
+            }
+        }
+        for &(at, dir, left) in now.bullets {
+            let a = (at.0 / u, at.1 / u);
+            let r = (left / u).min(25.0);
+            self.burn(a, (a.0 + dir.0 * r, a.1 + dir.1 * r), t + 0.7);
+        }
+    }
+
+    fn burn(&mut self, a: (f32, f32), b: (f32, f32), until: f32) {
+        let l = hyp(b.0 - a.0, b.1 - a.1);
+        let n = (l / (FIRE_CELL * 0.5)).ceil().max(1.0) as usize;
+        for i in 0..=n {
+            let k = i as f32 / n as f32;
+            let (x, y) = (lerp(a.0, b.0, k) / FIRE_CELL, lerp(a.1, b.1, k) / FIRE_CELL);
+            if x < 0.0 || y < 0.0 || x as usize >= self.fw || y as usize >= self.fh {
+                continue;
+            }
+            let c = &mut self.fire[y as usize * self.fw + x as usize];
+            *c = c.max(until);
+        }
+    }
+
+    /// How far to the nearest live fire cell, up to 9 (the mock-up's
+    /// `fire_d`), and the way out of it.
+    fn fire_d(&self, x: f32, y: f32) -> (f32, (f32, f32)) {
+        let (cx, cy) = ((x / FIRE_CELL).floor() as i32, (y / FIRE_CELL).floor() as i32);
+        let mut best = (9.5f32, (0.0, 0.0));
+        let r = 5;
+        for j in -r..=r {
+            for i in -r..=r {
+                let (gx, gy) = (cx + i, cy + j);
+                if gx < 0 || gy < 0 || gx as usize >= self.fw || gy as usize >= self.fh {
+                    continue;
+                }
+                if self.fire[gy as usize * self.fw + gx as usize] <= self.t {
+                    continue;
+                }
+                let (px, py) = ((gx as f32 + 0.5) * FIRE_CELL, (gy as f32 + 0.5) * FIRE_CELL);
+                let d = hyp(x - px, y - py);
+                if d < best.0 {
+                    best = (d, ((x - px) / d.max(0.1), (y - py) / d.max(0.1)));
+                }
+            }
+        }
+        best
+    }
+
+    // ---------------------------------------------------------------- birds
+    /// What frightens a bird at (x, y): slime near it, soldiers within 18
+    /// cells, a volley within 60; and the way away (`Birds.threat`).
+    fn threat(&self, x: f32, y: f32, alt: f32, ground: bool) -> (f32, (f32, f32)) {
+        let low = (1.0 - alt) * (1.0 - alt);
+        let (mut f, mut sx, mut sy) = (0.0f32, 0.0f32, 0.0f32);
+        let (n, (cx, cy)) = self.slime.near(x, y, 14.0);
+        if n > 90.0 {
+            let w = (n / 200.0).min(3.0) * low;
+            f += w;
+            sx += (x - cx) * w;
+            sy += (y - cy) * w;
+        }
+        // Slime a few cells off, however little: a bird up in a crown
+        // minds a thin scatter below less than one feeding on the ground.
+        let k2 = if ground { 6.0 } else { 12.0 };
+        let (n2, (c2x, c2y)) = self.slime.near(x, y, 4.0);
+        if n2 > k2 {
+            let w = (n2 / k2).min(3.0) * low;
+            f += w;
+            sx += (x - c2x) * w;
+            sy += (y - c2y) * w;
+        }
+        self.soldiers.within(x, y, 18.0, |(qx, qy), d| {
+            let w = (1.6 * (1.0 - d / 18.0) + 0.4) * low;
+            f += w;
+            sx += (x - qx) / d.max(1.0) * 10.0 * w;
+            sy += (y - qy) / d.max(1.0) * 10.0 * w;
+        });
+        // A rifle volley flushes a perched bird well beyond a soldier's
+        // reach: within 45 cells, fading out by 60.
+        if let Some(((qx, qy), d)) = self.shooter_pts.nearest(x, y, 60.0) {
+            let w = if d < 45.0 { 1.0 + 0.6 * (1.0 - d / 45.0) } else { (60.0 - d) / 15.0 };
+            f += w;
+            sx += (x - qx) / d.max(1.0) * 10.0 * w;
+            sy += (y - qy) / d.max(1.0) * 10.0 * w;
+        }
+        (f, (sx, sy))
+    }
+
+    fn step_birds(&mut self, dt: f32) {
+        let t = self.t;
+        let n = self.birds.len();
+        for i in 0..n {
+            let b = &self.birds[i];
+            if b.state == Wing::Gone {
+                continue;
+            }
+            let alt = if b.flying() { b.alt } else { 0.0 };
+            let (f, away) = self.threat(b.x, b.y, alt, b.ground && b.sitting());
+            // A roost that burns lifts its birds.
+            let burnt = b.sitting() && b.roost.and_then(|r| r.tree).is_some_and(|k| self.crowns.trees[k].bare);
+            let b = &mut self.birds[i];
+            b.fear = (b.fear * (-dt / 2.5).exp()).max(f);
+            if burnt {
+                b.fear = b.fear.max(1.5);
+            }
+            b.away = away;
+        }
+        // Take-off: its own fear, or the call of its flock's first up.
+        for i in 0..n {
+            if !self.birds[i].sitting() {
+                continue;
+            }
+            if self.birds[i].fear > 1.0 && self.birds[i].go_at.is_none() {
+                self.birds[i].go_at = Some(t);
+            }
+            if self.birds[i].go_at.is_some_and(|g| t >= g) {
+                self.take_off(i);
+                let (bx, by, fl, fdir) = (self.birds[i].x, self.birds[i].y, self.birds[i].flock, self.birds[i].fdir);
+                for j in 0..n {
+                    if j == i {
+                        continue;
+                    }
+                    let o = &self.birds[j];
+                    if o.flock == fl && o.sitting() && o.go_at.is_none() && hyp(o.x - bx, o.y - by) < 16.0 {
+                        let d = 0.04 + self.rng.f() * 0.21; // a flock lifts within a quarter second
+                        let o = &mut self.birds[j];
+                        o.go_at = Some(t + d);
+                        o.fdir = fdir;
+                    }
+                }
+            }
+        }
+        self.calm_flights(dt);
+        for i in 0..n {
+            if let Some((at, tree)) = self.birds[i].go_calm {
+                if t >= at {
+                    self.birds[i].go_calm = None;
+                    if self.birds[i].sitting() && self.birds[i].fear < 0.6 && !self.crowns.trees[tree].bare {
+                        self.calm_flight(i, tree);
+                    }
+                }
+            }
+        }
+        for i in 0..n {
+            match self.birds[i].state {
+                Wing::Perch | Wing::Hop => self.sit(i, dt),
+                Wing::Fly | Wing::Land => self.fly(i, dt),
+                Wing::Gone => {}
+            }
+        }
+        self.come_back();
+    }
+
+    /// Calm flights: birds do not sit in one tree for long; now and then
+    /// two to four of a quiet roost move to another crown 15-70 cells off,
+    /// away from soldiers and slime, a few at a time.
+    fn calm_flights(&mut self, dt: f32) {
+        let t = self.t;
+        // A ground flock put up into the crowns (the review, 12-08: the
+        // mock-up ran 20 s, and in a game every clearing's flock ended up
+        // in the trees for good): once it all sits there, its clock to
+        // come down starts.
+        if self.flocks.iter().any(|f| f.forage && f.calm_t.is_infinite()) {
+            let mut up = vec![(0u32, 0u32); self.flocks.len()];
+            for b in &self.birds {
+                if b.state != Wing::Gone {
+                    up[b.flock].1 += 1;
+                    if b.sitting() && !b.ground {
+                        up[b.flock].0 += 1;
+                    }
+                }
+            }
+            for (fl, f) in self.flocks.iter_mut().enumerate() {
+                if f.forage && f.calm_t.is_infinite() && up[fl].0 > 0 && up[fl].0 == up[fl].1 {
+                    f.calm_t = 15.0 + 20.0 * self.rng.f();
+                }
+            }
+        }
+        for fl in 0..self.flocks.len() {
+            if self.flocks[fl].forage {
+                self.flocks[fl].calm_t -= dt;
+                if self.flocks[fl].calm_t <= 0.0 {
+                    self.drop_to_grass(fl);
+                }
+                continue;
+            }
+            if !self.flocks[fl].tree {
+                continue;
+            }
+            self.flocks[fl].calm_t -= dt;
+            if self.flocks[fl].calm_t > 0.0 {
+                continue;
+            }
+            self.flocks[fl].calm_t = 20.0 + 15.0 * self.rng.f();
+            let mem: Vec<usize> = (0..self.birds.len()).filter(|&i| {
+                let b = &self.birds[i];
+                b.flock == fl && b.sitting() && b.fear < 0.3 && b.go_calm.is_none() && !b.ground
+            }).collect();
+            if mem.len() < 3 {
+                continue;
+            }
+            let k = mem.len() as f32;
+            let hx = mem.iter().map(|&i| self.birds[i].x).sum::<f32>() / k;
+            let hy = mem.iter().map(|&i| self.birds[i].y).sum::<f32>() / k;
+            let mut best: Option<(usize, f32)> = None;
+            for &tk in &self.roost_trees {
+                let tr = self.crowns.trees[tk];
+                if tr.bare {
+                    continue;
+                }
+                let d = hyp(tr.x - hx, tr.y - hy);
+                if !(15.0 < d && d < 70.0) || self.soldiers.any_within(tr.x, tr.y, 45.0) || self.slime.near(tr.x, tr.y, 10.0).0 > 10.0 {
+                    continue;
+                }
+                // nor over the squad on the way (the mock-up checked its
+                // planned path; here, where the soldiers stand now)
+                if !self.line_clear((hx, hy), (tr.x, tr.y), 30.0) {
+                    continue;
+                }
+                // a crown not landed in yet before one that has
+                let sc = self.used[tk] as f32 + self.rng.f();
+                if best.is_none_or(|b| sc < b.1) {
+                    best = Some((tk, sc));
+                }
+            }
+            let Some((tk, _)) = best else { continue };
+            self.used[tk] += 1;
+            let go = self.rng.int(2, mem.len().min(4) + 1);
+            let mut pick = mem.clone();
+            for j in 0..go {
+                let i = self.rng.int(j, pick.len());
+                pick.swap(j, i);
+                let at = t + 0.25 * j as f32 + 0.3 * self.rng.f();
+                self.birds[pick[j]].go_calm = Some((at, tk));
+            }
+        }
+    }
+
+    /// No soldier within `r` of the line from `a` to `b`.
+    fn line_clear(&self, a: (f32, f32), b: (f32, f32), r: f32) -> bool {
+        let n = (hyp(b.0 - a.0, b.1 - a.1) / 10.0).ceil().max(1.0) as usize;
+        (0..=n).all(|k| {
+            let f = k as f32 / n as f32;
+            !self.soldiers.any_within(lerp(a.0, b.0, f), lerp(a.1, b.1, f), r)
+        })
+    }
+
+    /// Open grass a ground flock may feed on.
+    fn open_grass(&self, x: f32, y: f32) -> bool {
+        let l = &self.land;
+        l.inside(x, y, 12.0)
+            && l.at(&l.plant_s, x, y) > 0.25
+            && l.at(&l.d_out, x, y) > 3.0
+            && l.at(&l.d_rock, x, y) > 3.0
+            && l.at(&l.d_crys, x, y) > 8.0
+            && self.slime.near(x, y, 22.0).0 <= 0.0
+            && Self::far_from(&self.nests, x, y, 70.0)
+            && ![(0.0, 0.0), (4.0, 0.0), (-4.0, 0.0), (0.0, 4.0), (0.0, -4.0)].iter().any(|&(dx, dy)| self.crowns.inside(x + dx, y + dy))
+    }
+
+    /// A ground flock sat calm in the crowns drops to open grass 15-80
+    /// cells off, clear of the squad, and feeds there again.
+    fn drop_to_grass(&mut self, fl: usize) {
+        let t = self.t;
+        let mem: Vec<usize> = (0..self.birds.len()).filter(|&i| self.birds[i].flock == fl && self.birds[i].state != Wing::Gone).collect();
+        if mem.is_empty() {
+            self.flocks[fl].calm_t = f32::INFINITY;
+            return;
+        }
+        if mem.iter().any(|&i| {
+            let b = &self.birds[i];
+            !b.sitting() || b.ground || b.fear > 0.3 || b.go_calm.is_some()
+        }) {
+            self.flocks[fl].calm_t = 5.0;
+            return;
+        }
+        let k = mem.len() as f32;
+        let hx = mem.iter().map(|&i| self.birds[i].x).sum::<f32>() / k;
+        let hy = mem.iter().map(|&i| self.birds[i].y).sum::<f32>() / k;
+        let mut spot = None;
+        for _ in 0..60 {
+            let a = self.rng.f() * TAU;
+            let r = 15.0 + 65.0 * self.rng.f();
+            let (x, y) = (hx + r * a.cos(), hy + r * a.sin());
+            if self.open_grass(x, y) && !self.soldiers.any_within(x, y, 45.0) && self.line_clear((hx, hy), (x, y), 30.0) {
+                spot = Some((x, y));
+                break;
+            }
+        }
+        let Some((cx, cy)) = spot else {
+            self.flocks[fl].calm_t = 20.0;
+            return;
+        };
+        self.flocks[fl].calm_t = f32::INFINITY;
+        let roost = Roost { x: cx, y: cy, r: 5.0, tree: None };
+        let mut placed: Vec<(f32, f32)> = Vec::new();
+        for &i in &mem {
+            let mut p = (cx, cy);
+            for _ in 0..20 {
+                let a = self.rng.f() * TAU;
+                let r = self.rng.f() * 5.0;
+                p = (cx + r * a.cos(), cy + r * a.sin());
+                if placed.iter().all(|&(u0, v0)| hyp(p.0 - u0, p.1 - v0) > 1.6) && !self.land.wet(p.0, p.1) && !self.land.rock(p.0, p.1) {
+                    break;
+                }
+            }
+            placed.push(p);
+            let cruise = 24.0 + 6.0 * self.rng.f();
+            let bound = self.rng.f() * 0.5;
+            let b = &mut self.birds[i];
+            b.tx = p.0;
+            b.ty = p.1;
+            let h = (p.1 - b.y).atan2(p.0 - b.x);
+            b.vx = 8.0 * h.cos();
+            b.vy = 8.0 * h.sin();
+            b.state = Wing::Land;
+            b.roost = Some(roost);
+            b.ground = true;
+            b.up_t = t;
+            b.home = (b.x, b.y);
+            b.calm = 0.0;
+            b.cruise = cruise;
+            b.bound = bound;
+            b.go_at = None;
+            b.fdir = None;
+        }
+    }
+
+    /// Each to its own twig of tree `tk`, 1.6 cells from the others.
+    fn twig(&mut self, tk: usize, taken: &[(f32, f32)]) -> (f32, f32) {
+        let tr = self.crowns.trees[tk];
+        let mut p = (tr.x, tr.y);
+        for _ in 0..12 {
+            let a = self.rng.f() * TAU;
+            let r = self.rng.f() * tr.r * 0.75;
+            p = (tr.x + r * a.cos(), tr.y + r * a.sin());
+            if taken.iter().all(|&(u0, v0)| hyp(p.0 - u0, p.1 - v0) > 1.6) {
+                break;
+            }
+        }
+        p
+    }
+
+    fn calm_flight(&mut self, i: usize, tk: usize) {
+        let others: Vec<(f32, f32)> = self
+            .birds
+            .iter()
+            .enumerate()
+            .filter(|(j, o)| *j != i && o.roost.and_then(|r| r.tree) == Some(tk) && matches!(o.state, Wing::Land | Wing::Perch | Wing::Hop))
+            .map(|(_, o)| if o.state == Wing::Land { (o.tx, o.ty) } else { (o.x, o.y) })
+            .collect();
+        let (tx, ty) = self.twig(tk, &others);
+        let tr = self.crowns.trees[tk];
+        let cruise = 24.0 + 6.0 * self.rng.f();
+        let bound = self.rng.f() * 0.5;
+        let t = self.t;
+        let b = &mut self.birds[i];
+        b.tx = tx;
+        b.ty = ty;
+        let h = (ty - b.y).atan2(tx - b.x);
+        b.vx = 8.0 * h.cos();
+        b.vy = 8.0 * h.sin();
+        b.state = Wing::Land;
+        b.roost = Some(Roost { x: tr.x, y: tr.y, r: tr.r, tree: Some(tk) });
+        b.ground = false;
+        b.up_t = t;
+        b.home = (b.x, b.y);
+        b.calm = 0.0;
+        b.cruise = cruise;
+        b.bound = bound;
+        b.go_at = None;
+        b.fdir = None;
+    }
+
+    fn take_off(&mut self, i: usize) {
+        let t = self.t;
+        if self.birds[i].fdir.is_none() {
+            let b = &self.birds[i];
+            let (ax, ay) = b.away;
+            let a0 = if hyp(ax, ay) > 1e-6 { ay.atan2(ax) } else { self.rng.f() * TAU };
+            // The line out: the heading nearest "away" whose first 40
+            // cells keep 15 cells from every soldier.
+            let (bx, by) = (b.x, b.y);
+            let mut near: Vec<(f32, f32)> = Vec::new();
+            self.soldiers.within(bx, by, 56.0, |p, _| near.push(p));
+            let mut best = None;
+            for k in 0..24 {
+                let da = if k == 0 { 0.0 } else { (k / 2 + 1) as f32 * 0.13 * if k % 2 == 1 { 1.0 } else { -1.0 } };
+                let a = a0 + da;
+                let clear = (1..=8).all(|s| {
+                    let r = 5.0 * s as f32;
+                    let (px, py) = (bx + a.cos() * r, by + a.sin() * r);
+                    near.iter().all(|&(qx, qy)| hyp(px - qx, py - qy) > 15.0)
+                });
+                if clear {
+                    best = Some(a);
+                    break;
+                }
+            }
+            let a = best.unwrap_or(a0);
+            self.birds[i].fdir = Some((a.cos(), a.sin()));
+        }
+        let (fx, fy) = self.birds[i].fdir.unwrap();
+        let ang = fy.atan2(fx) + (self.rng.f() - 0.5) * 0.7;
+        let sp = 18.0 + 5.0 * self.rng.f();
+        let cruise = 40.0 + 8.0 * self.rng.f(); // soldiers walk about 20 cells a second
+        let bound = self.rng.f() * 0.5;
+        let b = &mut self.birds[i];
+        b.vx = sp * ang.cos();
+        b.vy = sp * ang.sin();
+        b.state = Wing::Fly;
+        b.up_t = t;
+        b.home = (b.x, b.y);
+        b.calm = 0.0;
+        b.cruise = cruise;
+        b.bound = bound;
+        b.go_at = None;
+        b.roost = None;
+        b.look_t = 0.0;
+    }
+
+    fn sit(&mut self, i: usize, dt: f32) {
+        let rng_turn = self.rng.f();
+        let b = &mut self.birds[i];
+        b.phase += dt * if b.ground { TAU * 2.5 } else { 2.0 };
+        b.turn_t -= dt;
+        if b.state == Wing::Perch {
+            b.hop -= dt;
+            if b.ground && b.turn_t <= 0.0 {
+                b.gh += (rng_turn - 0.5) * 1.05; // up to 30 degrees
+                b.turn_t = 1.0 + 2.0 * self.rng.f();
+            }
+            if self.birds[i].hop < 0.0 {
+                let b = self.birds[i].clone();
+                let r0 = b.roost.unwrap_or(Roost { x: b.x, y: b.y, r: 3.0, tree: None });
+                let mut target = None;
+                for _ in 0..8 {
+                    let (tx, ty) = if b.ground {
+                        // a short hop on, roughly the way it faces, back
+                        // toward the flock when it strays
+                        let mut a = b.gh + (self.rng.f() - 0.5) * 1.6;
+                        let r = 0.8 + 1.7 * self.rng.f();
+                        let (mut tx, mut ty) = (b.x + r * a.cos(), b.y + r * a.sin());
+                        if hyp(tx - r0.x, ty - r0.y) > 6.0 {
+                            a = (r0.y - b.y).atan2(r0.x - b.x) + (self.rng.f() - 0.5) * 0.8;
+                            tx = b.x + r * a.cos();
+                            ty = b.y + r * a.sin();
+                        }
+                        (tx, ty)
+                    } else {
+                        let a = self.rng.f() * TAU;
+                        let r = self.rng.f() * r0.r * 0.8;
+                        (r0.x + r * a.cos(), r0.y + r * a.sin())
+                    };
+                    let free = self.birds.iter().enumerate().all(|(j, o)| {
+                        j == i || o.flock != b.flock || !o.sitting() || (hyp(o.x - tx, o.y - ty) > 1.6 && (o.state != Wing::Hop || hyp(o.tx - tx, o.ty - ty) > 1.6))
+                    });
+                    let dry = !b.ground || (!self.land.wet(tx, ty) && !self.land.rock(tx, ty));
+                    if free && dry && self.land.at(&self.land.d_crys, tx, ty) > 3.0 {
+                        target = Some((tx, ty));
+                        break;
+                    }
+                }
+                // no free spot: it stays (the mock-up's fourth check: birds stacked)
+                let (tx, ty) = target.unwrap_or((b.x, b.y));
+                let hop = if b.ground { 1.0 + self.rng.f() * 3.5 } else { 3.0 + self.rng.f() * 9.0 };
+                let b = &mut self.birds[i];
+                b.tx = tx;
+                b.ty = ty;
+                b.state = Wing::Hop;
+                b.hop = hop;
+                if b.ground && hyp(tx - b.x, ty - b.y) > 0.1 {
+                    b.gh = (ty - b.y).atan2(tx - b.x);
+                }
+            }
+        }
+        let b = &mut self.birds[i];
+        if b.state == Wing::Hop {
+            let (dx, dy) = (b.tx - b.x, b.ty - b.y);
+            let d = hyp(dx, dy);
+            if d < 0.3 {
+                b.state = Wing::Perch;
+            } else {
+                let sp = (d / dt).min(5.0);
+                b.x += dx / d * sp * dt;
+                b.y += dy / d * sp * dt;
+            }
+        }
+        b.alt = lerp(b.alt, 0.0, 1.0 - (-dt * 6.0).exp());
+        // the body turns to its new heading in a third of a second, never
+        // in one frame
+        let dh = wrap(b.gh - b.ghd);
+        b.ghd += dh.clamp(-10.0 * dt, 10.0 * dt);
+    }
+
+    fn fly(&mut self, i: usize, dt: f32) {
+        let t = self.t;
+        let (mut ax, mut ay) = (0.0f32, 0.0f32);
+        // flock with its own flock only
+        {
+            let b = &self.birds[i];
+            let (mut cx, mut cy, mut vx, mut vy, mut sepx, mut sepy, mut k) = (0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32, 0usize);
+            for (j, o) in self.birds.iter().enumerate() {
+                if j == i || o.flock != b.flock || !o.flying() {
+                    continue;
+                }
+                let (dx, dy) = (o.x - b.x, o.y - b.y);
+                let d = hyp(dx, dy);
+                if d < 16.0 {
+                    k += 1;
+                    cx += o.x;
+                    cy += o.y;
+                    vx += o.vx;
+                    vy += o.vy;
+                    if d < 3.6 {
+                        sepx -= dx / d.max(0.2) * (3.6 - d);
+                        sepy -= dy / d.max(0.2) * (3.6 - d);
+                    }
+                }
+            }
+            if k > 0 {
+                let kf = k as f32;
+                ax += (cx / kf - b.x) * 0.6 + (vx / kf - b.vx) * 2.0;
+                ay += (cy / kf - b.y) * 0.6 + (vy / kf - b.vy) * 2.0;
+            }
+            if b.state == Wing::Land && hyp(b.tx - b.x, b.ty - b.y) < 12.0 {
+                ax = 0.0; // the last few cells in: each to its own twig
+                ay = 0.0;
+            } else {
+                ax += sepx * 14.0;
+                ay += sepy * 14.0;
+            }
+        }
+        {
+            let b = &mut self.birds[i];
+            b.calm = if b.fear < 0.6 { b.calm + dt } else { 0.0 };
+        }
+        if self.birds[i].state == Wing::Fly {
+            let b = &mut self.birds[i];
+            // on along the flight's line, which drifts slowly
+            let (mut fx, mut fy) = b.fdir.unwrap_or_else(|| {
+                let n = hyp(b.vx, b.vy).max(1e-6);
+                (b.vx / n, b.vy / n)
+            });
+            let drift = 0.25 * (t * 0.5 + b.flock as f32 * 1.7).sin() * dt;
+            (fx, fy) = (fx * drift.cos() - fy * drift.sin(), fx * drift.sin() + fy * drift.cos());
+            // a fresh fright bends the line away from it
+            if b.fear > 1.0 {
+                let (gx, gy) = b.away;
+                if hyp(gx, gy) > 1e-6 {
+                    let mut cur = fy.atan2(fx);
+                    let dh = wrap(gy.atan2(gx) - cur);
+                    if dh.abs() > 0.4 {
+                        cur += dh.signum() * dh.abs().min(0.35 * dt);
+                        fx = cur.cos();
+                        fy = cur.sin();
+                    }
+                }
+            }
+            let n = hyp(fx, fy) + 1e-9;
+            b.fdir = Some((fx / n, fy / n));
+            let climb = ((t - b.up_t) / 1.2).min(1.0);
+            let want = b.cruise * (0.6 + 0.4 * climb);
+            ax += (fx / n * want - b.vx) * 1.6;
+            ay += (fy / n * want - b.vy) * 1.6;
+            // once calm and well away, the first to choose drops into a
+            // quiet crown ahead and its flock follows
+            if t - b.up_t > 2.0 && b.calm > 0.8 && t >= b.look_t {
+                b.look_t = t + 0.25;
+                self.choose_crown(i);
+            }
+        } else {
+            let b = &mut self.birds[i];
+            // landing: slow down along the way in and drop into the leaves
+            let (dx, dy) = (b.tx - b.x, b.ty - b.y);
+            let d = hyp(dx, dy);
+            let want = b.cruise.min(2.0 + d * 1.1);
+            ax += (dx / d.max(0.5) * want - b.vx) * 2.2;
+            ay += (dy / d.max(0.5) * want - b.vy) * 2.2;
+            if d < 1.5 {
+                b.state = Wing::Perch;
+                b.vx = 0.0;
+                b.vy = 0.0;
+                b.hop = 4.0 + self.rng.f() * 8.0;
+                b.fdir = None;
+            } else if b.fear > 1.2 || (d > 4.0 && self.soldiers.any_within(b.tx, b.ty, 35.0)) {
+                // frightened again, or soldiers now by the crown it was
+                // making for: it flies on
+                let b = &mut self.birds[i];
+                b.state = Wing::Fly;
+                let n = hyp(b.vx, b.vy) + 1e-6;
+                b.fdir = Some((b.vx / n, b.vy / n));
+                b.up_t = t - 1.0;
+            }
+        }
+        if !self.birds[i].flying() {
+            return;
+        }
+        let (fw, fh) = (self.land.w as f32, self.land.h as f32);
+        let glide_pick = self.rng.f();
+        let beats = self.rng.int(0, 3);
+        let b = &mut self.birds[i];
+        // integrate, banking no faster than a bird turns
+        let h0 = b.vy.atan2(b.vx);
+        let sp0 = hyp(b.vx, b.vy);
+        let (nvx, nvy) = (b.vx + ax * dt, b.vy + ay * dt);
+        let mut sp = hyp(nvx, nvy);
+        let mut h1 = nvy.atan2(nvx);
+        let dh = wrap(h1 - h0);
+        let lim = if b.state == Wing::Fly { 3.2 } else { 5.0 } * dt;
+        let close = b.state == Wing::Land && hyp(b.tx - b.x, b.ty - b.y) < 8.0;
+        if sp0 > 3.0 && dh.abs() > lim && !close {
+            h1 = h0 + dh.signum() * lim;
+        }
+        let top = if b.state == Wing::Fly { 56.0 } else { b.cruise };
+        sp = sp.min(top);
+        if b.state == Wing::Fly {
+            sp = sp.max(14.0);
+        }
+        b.vx = sp * h1.cos();
+        b.vy = sp * h1.sin();
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        let want_alt = if b.state == Wing::Fly { 1.0 } else { (hyp(b.tx - b.x, b.ty - b.y) / 16.0).min(1.0) };
+        b.alt = lerp(b.alt, want_alt, 1.0 - (-dt * 2.5).exp());
+        // bounding flight: 3-5 wingbeats, then 0.3-0.6 s with the wings
+        // folded; flapping all the way while climbing and dropping in
+        b.bound -= dt;
+        if b.bound <= 0.0 {
+            if b.glide_to > 0.5 {
+                b.glide_to = 0.0;
+                b.bound = (3 + beats) as f32 * TAU / b.rate;
+            } else {
+                b.glide_to = 1.0;
+                b.bound = 0.3 + 0.3 * glide_pick;
+            }
+        }
+        let flapping = b.alt < 0.8 || b.state == Wing::Land;
+        let target = if flapping { 0.0 } else { b.glide_to };
+        b.glide = lerp(b.glide, target, 1.0 - (-dt * 25.0).exp());
+        b.phase += dt * b.rate * (1.0 - b.glide);
+        // far out of the map: gone
+        if b.state == Wing::Fly && !(-80.0 < b.x && b.x < fw + 80.0 && -80.0 < b.y && b.y < fh + 80.0) {
+            b.state = Wing::Gone;
+        }
+    }
+
+    /// A quiet crown ahead, well away from where the flock rose: no
+    /// soldiers within 45, little slime; a flock lands in it.
+    fn choose_crown(&mut self, i: usize) {
+        let b = &self.birds[i];
+        let (hx, hy) = b.home;
+        let (lo, hi) = if b.ground { (20.0, 110.0) } else { (50.0, 200.0) };
+        let bs = hyp(b.vx, b.vy) + 1e-6;
+        let mut best: Option<(usize, f32)> = None;
+        for &tk in &self.roost_trees {
+            let tr = self.crowns.trees[tk];
+            if tr.bare {
+                continue;
+            }
+            let dh = hyp(tr.x - hx, tr.y - hy);
+            let (dx, dy) = (tr.x - b.x, tr.y - b.y);
+            let d = hyp(dx, dy);
+            if !(lo < dh && dh < hi && 12.0 < d && d < 90.0) {
+                continue;
+            }
+            if (dx * b.vx + dy * b.vy) / (d * bs) < 0.5 {
+                continue; // ahead of it, no U-turns
+            }
+            // a bird does not settle where it can see soldiers or slime
+            if self.soldiers.any_within(tr.x, tr.y, 45.0) {
+                continue;
+            }
+            let (n_s, _) = self.slime.near(tr.x, tr.y, 22.0);
+            if n_s > 25.0 {
+                continue;
+            }
+            let sc = n_s + d * 0.4 + self.rng.f() * 10.0 + 25.0 * self.used[tk] as f32;
+            if best.is_none_or(|x| sc < x.1) {
+                best = Some((tk, sc));
+            }
+        }
+        let Some((tk, _)) = best else {
+            // No quiet crown ahead: a ground flock comes down on open
+            // grass instead (the review, 12-08: over open country it
+            // flew off the map and back for good).
+            if self.flocks[b.flock].forage {
+                self.choose_grass(i);
+            }
+            return;
+        };
+        self.used[tk] += 1;
+        let (bx, by, fl) = (b.x, b.y, b.flock);
+        let tr = self.crowns.trees[tk];
+        let mut taken: Vec<(f32, f32)> = Vec::new();
+        for j in 0..self.birds.len() {
+            let o = &self.birds[j];
+            if o.flock == fl && o.state == Wing::Fly && hyp(o.x - bx, o.y - by) < 20.0 {
+                let p = self.twig(tk, &taken);
+                taken.push(p);
+                let o = &mut self.birds[j];
+                o.state = Wing::Land;
+                o.roost = Some(Roost { x: tr.x, y: tr.y, r: tr.r, tree: Some(tk) });
+                o.ground = false;
+                o.tx = p.0;
+                o.ty = p.1;
+            }
+        }
+    }
+
+    /// Open grass ahead, 15-60 cells on, for a ground flock in flight:
+    /// it lands there, each bird 1.6 cells from the next.
+    fn choose_grass(&mut self, i: usize) {
+        let b = &self.birds[i];
+        let (bx, by, fl) = (b.x, b.y, b.flock);
+        let h = b.vy.atan2(b.vx);
+        let mut spot = None;
+        for _ in 0..24 {
+            let a = h + (self.rng.f() - 0.5) * 2.0;
+            let r = 15.0 + 45.0 * self.rng.f();
+            let (x, y) = (bx + r * a.cos(), by + r * a.sin());
+            if self.open_grass(x, y) && !self.soldiers.any_within(x, y, 45.0) && self.line_clear((bx, by), (x, y), 30.0) {
+                spot = Some((x, y));
+                break;
+            }
+        }
+        let Some((cx, cy)) = spot else { return };
+        let roost = Roost { x: cx, y: cy, r: 5.0, tree: None };
+        let mut placed: Vec<(f32, f32)> = Vec::new();
+        for j in 0..self.birds.len() {
+            let o = &self.birds[j];
+            if o.flock != fl || o.state != Wing::Fly || hyp(o.x - bx, o.y - by) >= 20.0 {
+                continue;
+            }
+            let mut p = (cx, cy);
+            for _ in 0..20 {
+                let a = self.rng.f() * TAU;
+                let r = self.rng.f() * 5.0;
+                p = (cx + r * a.cos(), cy + r * a.sin());
+                if placed.iter().all(|&(u0, v0)| hyp(p.0 - u0, p.1 - v0) > 1.6) && !self.land.wet(p.0, p.1) && !self.land.rock(p.0, p.1) {
+                    break;
+                }
+            }
+            placed.push(p);
+            let o = &mut self.birds[j];
+            o.state = Wing::Land;
+            o.roost = Some(roost);
+            o.ground = true;
+            o.tx = p.0;
+            o.ty = p.1;
+        }
+    }
+
+    /// A flock that flew off the map comes back after a minute or so,
+    /// from an edge far from the soldiers, and drops into a quiet crown
+    /// (not in the mock-up, which ran 20 s: a game is long, and a map its
+    /// birds have all left would stay empty).
+    fn come_back(&mut self) {
+        let t = self.t;
+        let (w, h) = (self.land.w as f32, self.land.h as f32);
+        let mut left = vec![0u32; self.flocks.len()];
+        for b in &self.birds {
+            if b.state != Wing::Gone {
+                left[b.flock] += 1;
+            }
+        }
+        for (fl, &n) in left.iter().enumerate() {
+            if n > 0 {
+                self.flocks[fl].back_t = None;
+                continue;
+            }
+            if self.roost_trees.is_empty() {
+                continue;
+            }
+            let Some(at) = self.flocks[fl].back_t else {
+                self.flocks[fl].back_t = Some(t + 45.0 + 45.0 * self.rng.f());
+                continue;
+            };
+            if t < at {
+                continue;
+            }
+            // an edge point far from every soldier
+            let mut entry = None;
+            for _ in 0..12 {
+                let s = self.rng.f();
+                let p = match self.rng.int(0, 4) {
+                    0 => (s * w, -30.0),
+                    1 => (s * w, h + 30.0),
+                    2 => (-30.0, s * h),
+                    _ => (w + 30.0, s * h),
+                };
+                if !self.soldiers.any_within(p.0.clamp(0.0, w), p.1.clamp(0.0, h), 90.0) {
+                    entry = Some(p);
+                    break;
+                }
+            }
+            let Some((ex, ey)) = entry else {
+                self.flocks[fl].back_t = Some(t + 20.0);
+                continue;
+            };
+            self.flocks[fl].back_t = None;
+            self.flocks[fl].tree = true;
+            let inward = ((h * 0.5 - ey).atan2(w * 0.5 - ex)) + (self.rng.f() - 0.5) * 1.2;
+            for i in 0..self.birds.len() {
+                if self.birds[i].flock != fl {
+                    continue;
+                }
+                let (jx, jy) = (self.rng.normal() * 3.0, self.rng.normal() * 3.0);
+                let a = inward + (self.rng.f() - 0.5) * 0.3;
+                let sp = 36.0 + 8.0 * self.rng.f();
+                let b = &mut self.birds[i];
+                b.x = ex + jx;
+                b.y = ey + jy;
+                b.vx = sp * a.cos();
+                b.vy = sp * a.sin();
+                b.state = Wing::Fly;
+                b.fdir = Some((inward.cos(), inward.sin()));
+                b.alt = 1.0;
+                b.fear = 0.0;
+                b.calm = 0.0;
+                b.up_t = t - 2.0;
+                b.home = (ex - 40.0 * inward.cos(), ey - 40.0 * inward.sin());
+                b.cruise = sp;
+                b.ground = false;
+                b.go_at = None;
+                b.go_calm = None;
+            }
+        }
+    }
+
+    // ----------------------------------------------------------------- fish
+    /// Open water this far from the bank or any stone in it.
+    fn swim(&self, x: f32, y: f32, deep: f32) -> bool {
+        self.land.inside(x, y, 0.0) && self.land.wet(x, y) && !self.land.rock(x, y) && self.land.at(&self.land.d_in, x, y) >= deep
+    }
+
+    fn step_fish(&mut self, dt: f32) {
+        let t = self.t;
+        let n = self.fish.len();
+        for i in 0..n {
+            let (fx, fy) = (self.fish[i].x, self.fish[i].y);
+            let (mut fear, mut tx, mut ty) = (0.0f32, 0.0f32, 0.0f32);
+            for &(qx, qy, k) in &self.wading {
+                let d = hyp(qx - fx, qy - fy);
+                if d < 18.0 {
+                    let w = (18.0 - d) / 18.0 * 3.0 * k;
+                    fear += w;
+                    tx += (fx - qx) / d.max(0.5) * w;
+                    ty += (fy - qy) / d.max(0.5) * w;
+                }
+            }
+            let (ns, (sx, sy)) = self.slime.near(fx, fy, 6.0);
+            if ns > 4.0 && self.land.wet(sx, sy) {
+                let w = (ns / 30.0).min(2.0);
+                fear += w;
+                tx += (fx - sx) * w * 0.3;
+                ty += (fy - sy) * w * 0.3;
+            }
+            let f = &mut self.fish[i];
+            f.fear = (f.fear * (-dt / 1.2).exp()).max(fear);
+            if f.fear > 0.6 && f.dart <= 0.0 && hyp(tx, ty) > 1e-6 {
+                // bolt: away from the fright, on a line with 8 cells of
+                // open water ahead, ending deeper if it can
+                let a0 = ty.atan2(tx);
+                let mut best: Option<(f32, f32)> = None;
+                for k in 0..13 {
+                    let a = a0 + (k as f32 - 6.0) * (PI / 3.0) / 6.0;
+                    let (ca, sa) = (a.cos(), a.sin());
+                    if !(1..=8).all(|r| self.swim(fx + ca * r as f32, fy + sa * r as f32, 1.2)) {
+                        continue;
+                    }
+                    let sc = (a - a0).cos() + 0.12 * self.land.at(&self.land.d_in, fx + ca * 8.0, fy + sa * 8.0).min(7.0);
+                    if best.is_none_or(|b| sc > b.1) {
+                        best = Some((a, sc));
+                    }
+                }
+                let Some((a, _)) = best else { continue };
+                let (dx, dy) = (a.cos(), a.sin());
+                let dart = 0.5 + 0.5 * self.rng.f();
+                let flash = self.rng.f() < 0.6; // the flank turns to the sky as it bolts
+                let f = &mut self.fish[i];
+                f.dx = dx;
+                f.dy = dy;
+                f.dart = dart;
+                if flash {
+                    f.flash = 1.0;
+                }
+                let shoal = f.shoal;
+                // the shoal goes with it
+                for j in 0..n {
+                    let o = &self.fish[j];
+                    if j == i || o.shoal != shoal || o.dart > 0.0 || hyp(o.x - fx, o.y - fy) >= 10.0 {
+                        continue;
+                    }
+                    let (ox, oy) = (o.x, o.y);
+                    let ja = (self.rng.f() - 0.5) * 0.9;
+                    let (mut ddx, mut ddy) = (dx * ja.cos() - dy * ja.sin(), dx * ja.sin() + dy * ja.cos());
+                    if ![2.0, 4.0, 6.0, 8.0].iter().all(|&r| self.swim(ox + ddx * r, oy + ddy * r, 1.2)) {
+                        (ddx, ddy) = (dx, dy);
+                    }
+                    let od = 0.45 + 0.5 * self.rng.f();
+                    let ofl = self.rng.f() < 0.4;
+                    let o = &mut self.fish[j];
+                    o.fear = o.fear.max(0.7);
+                    o.dart = od;
+                    o.dx = ddx;
+                    o.dy = ddy;
+                    if ofl {
+                        o.flash = 1.0;
+                    }
+                }
+            }
+        }
+        for i in 0..n {
+            let f = self.fish[i].clone();
+            let (cx, cy) = self.land.cur(f.x, f.y);
+            let mut f = f;
+            let (want, k);
+            if f.dart > 0.0 {
+                f.drop = 0.0;
+                f.dart -= dt;
+                want = (f.dx * 15.0, f.dy * 15.0);
+                k = 9.0;
+                if f.dart <= 0.0 {
+                    f.sx = f.x; // hold where it stopped
+                    f.sy = f.y;
+                    f.after = 0.3; // and swing back into the current fast
+                    f.surge = 0.0;
+                }
+            } else {
+                // Hold station, but never frozen: a slow sway across the
+                // current, a new lie a couple of cells off every few
+                // seconds, now and then a rise up into the current and a
+                // drop back; spacing in the shoal.
+                f.surge += dt;
+                f.after = (f.after - dt).max(0.0);
+                let (ex, ey) = (f.sx - f.x, f.sy - f.y);
+                let (mut wx, mut wy) = (ex * 1.2, ey * 1.2);
+                let cm = hyp(cx, cy);
+                let mut top = 2.2;
+                if cm > 0.1 {
+                    let (ux, uy) = (-cx / cm, -cy / cm); // upstream
+                    let sway = (t * TAU * f.sw_f + f.sw_ph).sin() * 0.8;
+                    wx += -uy * sway;
+                    wy += ux * sway;
+                    if f.surge > f.every {
+                        f.surge = 0.0;
+                        f.every = 2.0 + 3.0 * self.rng.f();
+                        let up = (f.sx - f.hx) * ux + (f.sy - f.hy) * uy; // how far upstream of home
+                        let r = self.rng.f();
+                        let (nx, ny);
+                        if up > 6.0 || (up > -2.0 && r < 0.15) {
+                            // drop back: it turns and swims down faster
+                            // than the water (so it faces downstream), then
+                            // turns into the current again
+                            let d = 4.0 + 2.0 * self.rng.f();
+                            f.rise = 1.6;
+                            f.drop = 1.4; // turn round first, then swim down
+                            nx = f.sx - ux * d;
+                            ny = f.sy - uy * d;
+                        } else if r < 0.35 {
+                            // a rise up into the current (a take at drift)
+                            let d = 3.0 + self.rng.f();
+                            f.rise = 1.2;
+                            nx = f.sx + ux * d;
+                            ny = f.sy + uy * d;
+                        } else {
+                            let a = uy.atan2(ux) + (self.rng.f() - 0.5) * 2.4;
+                            let d = 1.5 + 1.5 * self.rng.f();
+                            nx = f.sx + a.cos() * d;
+                            ny = f.sy + a.sin() * d;
+                        }
+                        if self.swim(nx, ny, 1.2) && self.land.at(&self.land.d_in, nx, ny) < 3.6 {
+                            f.sx = nx;
+                            f.sy = ny;
+                        } else {
+                            f.drop = 0.0; // no room downstream: it stays
+                        }
+                    }
+                    f.sx -= ux * 0.25 * dt; // it slips back slowly
+                    f.sy -= uy * 0.25 * dt;
+                    if f.rise > 0.0 {
+                        f.rise -= dt;
+                        top = 5.0;
+                    }
+                    if f.drop > 0.0 {
+                        // it holds over the bed while it turns downstream,
+                        // then swims down faster than the water, head first
+                        f.drop -= dt;
+                        let off = wrap((-uy).atan2(-ux) - f.h).abs();
+                        if off > 0.6 {
+                            wx = 0.0;
+                            wy = 0.0;
+                        } else {
+                            top = 5.0;
+                            if hyp(ex, ey) < 1.0 {
+                                f.drop = 0.0;
+                            }
+                        }
+                        if f.drop <= 0.0 {
+                            f.after = 0.4;
+                        }
+                    }
+                }
+                // its lie stays in the near shallows, where the bed shows
+                let sd = self.land.at(&self.land.d_in, f.sx, f.sy);
+                if !(1.3..=3.0).contains(&sd) {
+                    let (gx, gy) = self.land.grad(&self.land.d_in, f.sx, f.sy);
+                    let gn = hyp(gx, gy) + 1e-6;
+                    let sg = if sd < 1.3 { 1.0 } else { -1.0 };
+                    f.sx += gx / gn * sg * 1.5 * dt;
+                    f.sy += gy / gn * sg * 1.5 * dt;
+                }
+                for (j, o) in self.fish.iter().enumerate() {
+                    if j == i {
+                        continue;
+                    }
+                    let (ddx, ddy) = (o.x - f.x, o.y - f.y);
+                    let d = hyp(ddx, ddy);
+                    if d < 2.6 {
+                        wx -= ddx / d.max(0.2) * (2.6 - d) * 1.5;
+                        wy -= ddy / d.max(0.2) * (2.6 - d) * 1.5;
+                    }
+                }
+                let wm = hyp(wx, wy);
+                if wm > top {
+                    wx = wx / wm * top;
+                    wy = wy / wm * top;
+                }
+                want = (wx, wy);
+                k = if f.drop > 0.0 { 6.0 } else { 3.0 };
+            }
+            f.vx += (want.0 - f.vx) * (k * dt).min(1.0);
+            f.vy += (want.1 - f.vy) * (k * dt).min(1.0);
+            let (nx, ny) = (f.x + f.vx * dt, f.y + f.vy * dt);
+            if self.swim(nx, ny, 0.9) {
+                f.x = nx;
+                f.y = ny;
+            } else {
+                // the bank or a stone ahead: slide along it rather than
+                // bounce off it tail first
+                let (gx, gy) = self.land.grad(&self.land.d_in, f.x, f.y);
+                let gn = hyp(gx, gy);
+                if gn > 1e-6 {
+                    let (gx, gy) = (gx / gn, gy / gn);
+                    let into = f.vx * gx + f.vy * gy;
+                    if into < 0.0 {
+                        f.vx -= into * gx;
+                        f.vy -= into * gy;
+                    }
+                }
+                let (nx, ny) = (f.x + f.vx * dt, f.y + f.vy * dt);
+                if self.swim(nx, ny, 0.9) {
+                    f.x = nx;
+                    f.y = ny;
+                } else {
+                    f.vx *= 0.3;
+                    f.vy *= 0.3;
+                }
+                if f.dart <= 0.0 {
+                    f.sx = f.x;
+                    f.sy = f.y;
+                }
+            }
+            // It points the way it swims through the water: over-the-bed
+            // velocity less the current. Holding still in a current, that
+            // is upstream; darting downstream faster than the water,
+            // downstream.
+            let (ux, uy) = (f.vx - cx, f.vy - cy);
+            let um = hyp(ux, uy);
+            let turn;
+            if f.drop > 0.0 && f.dart <= 0.0 && hyp(cx, cy) > 0.1 {
+                // dropping back: head downstream (the turn comes first)
+                let dh = wrap(cy.atan2(cx) - f.h);
+                turn = dh.clamp(-12.0 * dt, 12.0 * dt);
+                f.h += turn;
+            } else if um > 0.4 {
+                let dh = wrap(uy.atan2(ux) - f.h);
+                // quick when far off, slow for the small corrections of
+                // holding
+                let rate = if f.dart > 0.0 {
+                    14.0
+                } else if f.after > 0.0 || dh.abs() > 0.8 {
+                    10.0
+                } else {
+                    2.5
+                };
+                turn = dh.clamp(-rate * dt, rate * dt);
+                f.h += turn;
+            } else {
+                turn = 0.0;
+            }
+            f.h = wrap(f.h);
+            // a silver glint only on a hard turn at speed
+            if turn.abs() / dt > 6.0 && hyp(f.vx, f.vy) > 6.0 && self.rng.f() < 0.5 {
+                f.flash = 1.0;
+            }
+            f.flash *= (-dt / 0.09).exp();
+            f.wag += dt * TAU * (1.6 + 0.45 * um);
+            f.wag %= TAU * 64.0;
+            self.fish[i] = f;
+        }
+    }
+
+    // -------------------------------------------------------------- grazers
+    /// Open grass: not water, rock or a crystal, out of the crowns.
+    fn open(&self, x: f32, y: f32, pad: f32) -> bool {
+        self.land.inside(x, y, 2.0)
+            && !self.land.wet(x, y)
+            && !self.land.rock(x, y)
+            && self.land.at(&self.land.d_crys, x, y) > 2.5 + pad
+            && self.crowns.out(x, y) > pad
+    }
+
+    fn step_grazers(&mut self, dt: f32) {
+        let t = self.t;
+        let n = self.grazers.len();
+        if n == 0 {
+            return;
+        }
+        // The lines of fire near each herd, their mean way and where they
+        // come from: a herd breaks to its own side of them, not half each
+        // way.
+        let herds = self.grazers.iter().map(|g| g.herd).max().unwrap_or(0) + 1;
+        // per herd: the nearby fire's way, where it comes from, and which
+        // side of it the herd stands (a cross product)
+        type Side = ((f32, f32), (f32, f32), f32);
+        let mut side: Vec<Option<Side>> = vec![None; herds];
+        for (hk, s) in side.iter_mut().enumerate() {
+            let mem: Vec<&Grazer> = self.grazers.iter().filter(|g| g.herd == hk).collect();
+            if mem.is_empty() {
+                continue;
+            }
+            let k = mem.len() as f32;
+            let (mx, my) = (mem.iter().map(|g| g.x).sum::<f32>() / k, mem.iter().map(|g| g.y).sum::<f32>() / k);
+            let (mut fx, mut fy, mut ox, mut oy, mut c) = (0.0f32, 0.0f32, 0.0f32, 0.0f32, 0.0f32);
+            for (_, l) in &self.lanes {
+                if hyp(l.a.0 - mx, l.a.1 - my) < 90.0 {
+                    fx += l.b.0 - l.a.0;
+                    fy += l.b.1 - l.a.1;
+                    ox += l.a.0;
+                    oy += l.a.1;
+                    c += 1.0;
+                }
+            }
+            let fnorm = hyp(fx, fy);
+            if c > 0.0 && fnorm > 1e-6 {
+                let dir = (fx / fnorm, fy / fnorm);
+                let from = (ox / c, oy / c);
+                let cr = dir.0 * (my - from.1) - dir.1 * (mx - from.0);
+                *s = Some((dir, from, cr));
+            }
+        }
+        let sides: Vec<Option<((f32, f32), f32)>> = side.iter().map(|s| s.map(|(d, _, cr)| (d, if cr >= 0.0 { 1.0 } else { -1.0 }))).collect();
+        for i in 0..n {
+            let (gx, gy, herd) = (self.grazers[i].x, self.grazers[i].y, self.grazers[i].herd);
+            let (mut fear, mut tx, mut ty) = (0.0f32, 0.0f32, 0.0f32);
+            // soldiers: a grazer lifts its head at 45 cells and runs inside
+            // about 30
+            self.soldiers.within(gx, gy, 45.0, |(qx, qy), d| {
+                let w = (45.0 - d) / 45.0 * 2.2;
+                fear += w;
+                tx += (gx - qx) / d.max(0.5) * w;
+                ty += (gy - qy) / d.max(0.5) * w;
+            });
+            // slime: a slow thing; within a dozen cells the herd grazes its
+            // way off from it, only slime within six makes it run
+            let (ns, (sx, sy)) = self.slime.near(gx, gy, 12.0);
+            let shy = if ns > 6.0 {
+                let w = (ns / 80.0).min(0.5);
+                fear += w;
+                tx += (gx - sx) * w * 0.2;
+                ty += (gy - sy) * w * 0.2;
+                Some((gx - sx, gy - sy))
+            } else {
+                None
+            };
+            let (n6, (s6x, s6y)) = self.slime.near(gx, gy, 6.0);
+            if n6 > 4.0 {
+                let w = (n6 / 10.0).min(2.5);
+                fear += w;
+                tx += (gx - s6x) * w * 0.3;
+                ty += (gy - s6y) * w * 0.3;
+            }
+            // any piece of slime, a droplet too, within three cells
+            let dr = self.slime.raw_d(gx, gy, 3.0);
+            if dr < 3.0 {
+                let gx_ = self.slime.raw_d(gx + 1.0, gy, 4.0) - self.slime.raw_d(gx - 1.0, gy, 4.0);
+                let gy_ = self.slime.raw_d(gx, gy + 1.0, 4.0) - self.slime.raw_d(gx, gy - 1.0, 4.0);
+                let w = (3.0 - dr) * 0.8;
+                fear += w;
+                tx += gx_ * w * 2.0;
+                ty += gy_ * w * 2.0;
+            }
+            // gunfire within 45: away from the shooters
+            let (mut shx, mut shy_, mut shn) = (0.0f32, 0.0f32, 0.0f32);
+            self.shooter_pts.within(gx, gy, 45.0, |(qx, qy), _| {
+                shx += qx;
+                shy_ += qy;
+                shn += 1.0;
+            });
+            if shn > 0.0 {
+                fear += 0.8;
+                let (dx, dy) = (gx - shx / shn, gy - shy_ / shn);
+                let dn = hyp(dx, dy) + 1e-6;
+                tx += dx / dn * 1.2;
+                ty += dy / dn * 1.2;
+            }
+            // in or by the line of fire: out sideways, to the herd's side
+            let mut near_lane = 1e9f32;
+            let mut nl: Option<Lane> = None;
+            for (_, l) in &self.lanes {
+                if (l.a.0 - gx).abs() > 80.0 || (l.a.1 - gy).abs() > 80.0 {
+                    continue;
+                }
+                let dl = seg_dist(gx, gy, l);
+                if dl < near_lane {
+                    near_lane = dl;
+                    nl = Some(*l);
+                }
+            }
+            let (fd, fway) = self.fire_d(gx, gy);
+            let g = &mut self.grazers[i];
+            g.shy = shy;
+            if fd < 8.0 {
+                // sidestep the bolt seen and its path ahead
+                tx += fway.0 * (8.0 - fd);
+                ty += fway.1 * (8.0 - fd);
+                if g.fear < 2.0 {
+                    g.ft = 0.0; // choose a line again now
+                }
+            }
+            if near_lane < 14.0 || fd < 8.0 {
+                fear += 1.4;
+                let sd = sides[herd];
+                if let (Some(l), true) = (nl, near_lane < 14.0) {
+                    // out of the nearest lane, square to it; on the line
+                    // itself, to the herd's side
+                    let (vx, vy) = (l.b.0 - l.a.0, l.b.1 - l.a.1);
+                    let l2 = vx * vx + vy * vy + 1e-9;
+                    let u = (((gx - l.a.0) * vx + (gy - l.a.1) * vy) / l2).clamp(0.0, 1.0);
+                    let (mut ox, mut oy) = (gx - (l.a.0 + u * vx), gy - (l.a.1 + u * vy));
+                    let mut on = hyp(ox, oy);
+                    if on < 1.5 {
+                        if let Some((dir, s)) = sd {
+                            (ox, oy, on) = (-dir.1 * s, dir.0 * s, 1.0);
+                        }
+                    }
+                    if on > 1e-6 {
+                        tx += ox / on * 4.0;
+                        ty += oy / on * 4.0;
+                    }
+                } else if let Some((dir, s)) = sd {
+                    tx += -dir.1 * s * 4.0;
+                    ty += dir.0 * s * 4.0;
+                }
+            }
+            g.fear = (g.fear * (-dt / 3.0).exp()).max(fear);
+            g.tx = tx;
+            g.ty = ty;
+        }
+        // alarm spreads through the herd
+        for i in 0..n {
+            for j in 0..n {
+                if i == j {
+                    continue;
+                }
+                let (o, g) = (&self.grazers[j], &self.grazers[i]);
+                if o.fear > 1.0 && hyp(o.x - g.x, o.y - g.y) < 14.0 {
+                    let (of, ovx, ovy) = (o.fear, o.vx, o.vy);
+                    let g = &mut self.grazers[i];
+                    g.fear = g.fear.max(0.9 * of);
+                    if hyp(g.tx, g.ty) < 1e-3 {
+                        g.tx = ovx;
+                        g.ty = ovy;
+                    }
+                }
+            }
+        }
+        for i in 0..n {
+            let mut g = self.grazers[i].clone();
+            let (mut ax, mut ay) = (0.0f32, 0.0f32);
+            // each takes its own moment to bolt (a tenth to half a second)
+            if g.fear > 0.7 {
+                if g.go.is_none() {
+                    g.go = Some(t + 0.08 + 0.4 * self.rng.f());
+                }
+            } else if g.fear < 0.5 {
+                g.go = None;
+            }
+            let alarmed = g.fear > 0.7 && g.go.is_some_and(|go| t >= go);
+            g.alarmed = alarmed;
+            // herd spacing and pull
+            let (mut cx, mut cy, mut k, mut sepx, mut sepy, mut vx, mut vy) = (0.0f32, 0.0f32, 0usize, 0.0f32, 0.0f32, 0.0f32, 0.0f32);
+            for (j, o) in self.grazers.iter().enumerate() {
+                if j == i {
+                    continue;
+                }
+                let (dx, dy) = (o.x - g.x, o.y - g.y);
+                let d = hyp(dx, dy);
+                if d < 20.0 {
+                    k += 1;
+                    cx += o.x;
+                    cy += o.y;
+                    vx += o.vx;
+                    vy += o.vy;
+                    if d < 5.5 {
+                        sepx -= dx / d.max(0.2) * (5.5 - d);
+                        sepy -= dy / d.max(0.2) * (5.5 - d);
+                    }
+                }
+            }
+            if k > 0 {
+                let kf = k as f32;
+                let pull = if alarmed { 0.35 } else { 0.25 };
+                ax += (cx / kf - g.x) * pull;
+                ay += (cy / kf - g.y) * pull;
+                if alarmed {
+                    ax += (vx / kf - g.vx) * 0.6;
+                    ay += (vy / kf - g.vy) * 0.6;
+                }
+            }
+            ax += sepx * 10.0;
+            ay += sepy * 10.0;
+            let mut top;
+            if alarmed {
+                // a line out, chosen twice a second: away from the fright,
+                // clear of the lines of fire, water, rock, crystals and
+                // slime
+                g.ft -= dt;
+                if g.ft <= 0.0 || g.fh.is_none() {
+                    g.ft = 0.5;
+                    let (mut ax_, mut ay_) = (g.tx, g.ty);
+                    if hyp(ax_, ay_) < 1e-6 {
+                        if let Some(((qx, qy), _)) = self.soldiers.nearest(g.x, g.y, 80.0) {
+                            ax_ = g.x - qx;
+                            ay_ = g.y - qy;
+                        }
+                    }
+                    let a0 = if hyp(ax_, ay_) > 1e-6 { ay_.atan2(ax_) } else { g.fh.unwrap_or(g.h) };
+                    let mut best = (a0, -1e9f32);
+                    for k2 in 0..16 {
+                        let a = a0 + k2 as f32 * PI / 8.0;
+                        let (ca, sa) = (a.cos(), a.sin());
+                        let mut sc = (a - a0).cos() + 0.25 * self.rng.f(); // each weighs it a little its own way
+                        for r in [2.5f32, 5.0, 10.0, 15.0] {
+                            let (qx, qy) = (g.x + ca * r, g.y + sa * r);
+                            if self.land.wet(qx, qy) || self.land.rock(qx, qy) || self.land.at(&self.land.d_crys, qx, qy) < 3.0 || !self.land.inside(qx, qy, 2.0) {
+                                sc -= if r < 3.0 { 3.0 } else { 1.5 }; // not straight into the river
+                            }
+                            if self.slime.thick(qx, qy) > 0.5 {
+                                sc -= 1.0;
+                            } else if self.slime.piece_d(qx, qy, 8.0) < 8.0 || self.slime.raw_d(qx, qy, 3.0) < 3.0 {
+                                // not toward the slime either: caught between
+                                // it and the squad, a herd breaks sideways
+                                sc -= 1.5;
+                            }
+                            if self.lanes.iter().any(|(_, l)| seg_dist(qx, qy, l) < 7.0) {
+                                sc -= 3.0;
+                            }
+                            if self.fire_d(qx, qy).0 < 5.0 {
+                                sc -= 3.0;
+                            }
+                        }
+                        if sc > best.1 {
+                            best = (a, sc);
+                        }
+                    }
+                    g.fh = Some(best.0);
+                }
+                // its own line: a slow veer about the chosen one
+                g.veer += (self.rng.f() - 0.5) * 0.6 * dt - g.veer * 0.3 * dt;
+                let h = g.fh.unwrap_or(g.h) + g.veer;
+                ax += h.cos() * 40.0;
+                ay += h.sin() * 40.0;
+                // its own pace, surging with its stride
+                top = g.run * (1.0 + 0.08 * (g.gait * 2.0).sin());
+            } else {
+                // graze: amble to a better patch now and then
+                g.wt -= dt;
+                if g.wt <= 0.0 {
+                    let mut best = ((g.x, g.y), -1.0f32);
+                    for _ in 0..8 {
+                        let a = self.rng.f() * TAU;
+                        let r = 2.0 + self.rng.f() * 7.0;
+                        let (x, y) = (g.x + r * a.cos(), g.y + r * a.sin());
+                        let mut v = self.land.at(&self.land.plant_s, x, y) + self.rng.f() * 0.2;
+                        if let Some(sh) = g.shy {
+                            // grazing its way off the slime
+                            v += 0.15 * ((x - g.x) * sh.0 + (y - g.y) * sh.1) / (r * (hyp(sh.0, sh.1) + 1e-6));
+                        }
+                        if v > best.1 && self.open(x, y, 1.0) {
+                            best = ((x, y), v);
+                        }
+                    }
+                    g.wtx = best.0 .0;
+                    g.wty = best.0 .1;
+                    g.wt = 2.0 + self.rng.f() * 5.0;
+                }
+                let (dx, dy) = (g.wtx - g.x, g.wty - g.y);
+                let d = hyp(dx, dy);
+                if d > 0.6 {
+                    ax += dx / d * 4.0;
+                    ay += dy / d * 4.0;
+                }
+                top = 1.6;
+            }
+            // keep out of water and rock, off crystals
+            for (arr, pad) in [(&self.land.d_out, 2.5f32), (&self.land.d_rock, 2.5), (&self.land.d_crys, 4.0)] {
+                if self.land.at(arr, g.x, g.y) < pad {
+                    let (gx, gy) = self.land.grad(arr, g.x, g.y);
+                    ax += gx * 30.0;
+                    ay += gy * 30.0;
+                }
+            }
+            g.vx += ax * dt;
+            g.vy += ay * dt;
+            g.vx *= (-dt * 2.5).exp();
+            g.vy *= (-dt * 2.5).exp();
+            let sp = hyp(g.vx, g.vy);
+            top = top.max(0.0);
+            if sp > top {
+                g.vx = g.vx / sp * top;
+                g.vy = g.vy / sp * top;
+            }
+            let (nx, ny) = (g.x + g.vx * dt, g.y + g.vy * dt);
+            // Not onto slime as the walkers have it, unless already on it.
+            // (Tried in the mock-up and dropped: keeping a shell off a
+            // droplet as the frame draws it froze grazers or steered them
+            // into bolts; `Reports/fauna-2026-12-05/README.md`.)
+            let here_slime = self.slime.raw_d(g.x, g.y, 1.0) < 1.0;
+            let free = |x: f32, y: f32| {
+                self.land.inside(x, y, 1.0) && !self.land.wet(x, y) && !self.land.rock(x, y) && self.land.at(&self.land.d_crys, x, y) > 1.5 && (here_slime || self.slime.raw_d(x, y, 1.0) >= 1.0)
+            };
+            if free(nx, ny) {
+                g.x = nx;
+                g.y = ny;
+            } else if free(nx, g.y) {
+                // slide along the bank
+                g.x = nx;
+                g.vy *= 0.3;
+            } else if free(g.x, ny) {
+                g.y = ny;
+                g.vx *= 0.3;
+            } else {
+                g.vx *= 0.3;
+                g.vy *= 0.3;
+            }
+            let sp = hyp(g.vx, g.vy);
+            if sp > 0.4 {
+                let dh = wrap(g.vy.atan2(g.vx) - g.h);
+                g.h = wrap(g.h + dh * (dt * if alarmed { 8.0 } else { 2.5 }).min(1.0));
+            }
+            g.gait = (g.gait + dt * (1.2 * sp + if sp > 0.15 { 0.4 } else { 0.0 })) % (TAU * 64.0);
+            g.head = lerp(g.head, if g.fear > 0.35 || sp > 2.0 { 1.0 } else { 0.0 }, 1.0 - (-dt * 5.0).exp());
+            g.alarm = (g.fear - 0.5).clamp(0.0, 1.0);
+            self.grazers[i] = g;
+        }
+    }
+
+    // -------------------------------------------------------------- drawing
+    /// The animals to draw now, in world cells: fish and the ones on the
+    /// ground first (`ground`), birds in the air after (`air`).
+    pub fn drawn(&self, ground: &mut Vec<Drawn>, air: &mut Vec<Drawn>) {
+        let u = self.u;
+        let w = |x: f32, y: f32| (x * u, y * u);
+        for f in &self.fish {
+            // the bed shows near the bank and is lost by 6 cells out
+            let depth = ((self.land.at(&self.land.d_in, f.x, f.y) - 3.0) / 3.0).clamp(0.0, 1.0);
+            let clear = 1.0 - depth;
+            if clear < 0.03 {
+                continue;
+            }
+            let um = hyp(f.vx, f.vy);
+            let amp = 0.07 + 0.08 * (um / 8.0).min(1.0);
+            ground.push(Drawn { kind: FISH, at: w(f.x, f.y), size: f.len * u, shadow: u, heading: f.h, p: [0.5 + f.wag.sin() * amp / 0.3, f.flash, clear, 0.0], fade: 1.0 });
+        }
+        for g in &self.grazers {
+            // wholly under the leaves: not drawn (the leaves are laid back
+            // over the rest, pixel by pixel)
+            if self.crowns.depth(g.x, g.y) > 3.5 * g.size + 1.0 {
+                continue;
+            }
+            let sp = hyp(g.vx, g.vy);
+            let phase = (g.gait * 2.0).rem_euclid(TAU) / TAU;
+            ground.push(Drawn { kind: GRAZER, at: w(g.x, g.y), size: 3.0 * g.size * u, shadow: 0.45 * u, heading: g.h, p: [(sp / 1.2).min(1.0), g.head, g.alarm, phase], fade: 1.0 });
+        }
+        for b in &self.birds {
+            if b.state == Wing::Gone {
+                continue;
+            }
+            let sitting = b.sitting();
+            let under = self.crowns.inside(b.x, b.y);
+            if sitting && under && !b.ground {
+                continue; // in the leaves: unseen until it lifts
+            }
+            // Dropping into the leaves, or rising out of them: it fades
+            // with its height over the crown (the review, 12-08: cut at
+            // 0.2 it vanished whole, its shadow still cells away). A
+            // forager under a crown's edge is drawn: the view lays the
+            // leaves back over it pixel by pixel.
+            let fade = if !sitting && under { (b.alt / 0.35).clamp(0.0, 1.0) } else { 1.0 };
+            if fade < 0.02 {
+                continue;
+            }
+            if sitting {
+                if !b.ground {
+                    continue;
+                }
+                // on open ground: a small body, the head dipping in bouts
+                // of pecks, up and looking round between them
+                let size = 1.45 * b.size;
+                let bout = (b.turn_t.rem_euclid(1.3)) < 0.8 && b.state == Wing::Perch;
+                let peck = if bout { 0.13 * b.phase.sin().max(0.0) } else { -0.04 };
+                ground.push(Drawn { kind: FORAGER, at: w(b.x, b.y), size: size * u, shadow: 0.3 * u, heading: b.ghd, p: [(peck + 0.1) / 0.25, 0.0, 0.0, 0.0], fade: 1.0 });
+                continue;
+            }
+            let heading = if b.vx != 0.0 || b.vy != 0.0 { b.vy.atan2(b.vx) } else { b.phase };
+            let flap = b.phase.sin() * (1.0 - b.glide) + 0.55 * b.glide;
+            let size = 1.45 * b.size * (0.9 + 0.15 * b.alt);
+            let shade = (120.0 - 60.0 * b.alt) / 255.0;
+            air.push(Drawn { kind: BIRD, at: w(b.x, b.y), size: size * u, shadow: (2.5 + 7.0 * b.alt) * u, heading, p: [(flap + 1.0) * 0.5, b.glide, shade, 0.0], fade });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A meadow `w` x `h` fine cells with a river along y in [ry0, ry1)
+    /// running east, and a grove.
+    struct Map {
+        w: usize,
+        h: usize,
+        wet: Vec<bool>,
+        rock: Vec<bool>,
+        wall: Vec<bool>,
+        plant: Vec<f32>,
+        flow: Vec<u8>,
+        trees: Vec<((f32, f32), f32)>,
+    }
+
+    fn map(w: usize, h: usize, river: Option<(usize, usize)>) -> Map {
+        let mut wet = vec![false; w * h];
+        let mut flow = vec![0u8; w * h];
+        if let Some((a, b)) = river {
+            for y in a..b {
+                for x in 0..w {
+                    wet[y * w + x] = true;
+                    flow[y * w + x] = 5 << 5; // level 5, way 0: east
+                }
+            }
+        }
+        let trees = (0..12).map(|k| (((30 + (k % 4) * 40) as f32, (30 + (k / 4) * 30) as f32), 7.0)).collect();
+        let plant = wet.iter().map(|&x| if x { 0.0 } else { 0.6 }).collect();
+        Map { w, h, wet, rock: vec![false; w * h], wall: vec![false; w * h], plant, flow, trees }
+    }
+
+    fn ground(m: &Map) -> Ground<'_> {
+        Ground { w: m.w, h: m.h, u: 1.0, wet: &m.wet, rock: &m.rock, wall: &m.wall, plant: &m.plant, flow: &m.flow, crystals: &[], trees: &m.trees, landing: Some((5.0, 5.0)), nests: &[], flora: Some(0), seed: 7 }
+    }
+
+    fn now(t: f32, soldiers: &[(f32, f32, bool)]) -> Now<'_> {
+        Now { t, soldiers, stepped: true, shots: &[], bullets: &[], bare: None, slime: None, wall: None }
+    }
+
+    fn run(f: &mut Fauna, from: f32, secs: f32, soldiers: &[(f32, f32, bool)]) {
+        let mut t = from;
+        while t < from + secs {
+            t += 1.0 / 60.0;
+            f.step(&now(t, soldiers));
+        }
+    }
+
+    #[test]
+    fn edt_matches_brute_force() {
+        let (w, h) = (23, 17);
+        let feat: Vec<bool> = (0..w * h).map(|i| (i * 7919) % 31 == 0).collect();
+        let d = edt(w, h, |i| feat[i]);
+        for (i, &got) in d.iter().enumerate() {
+            let best = feat.iter().enumerate().filter(|&(_, &f)| f).map(|(j, _)| hyp((i % w) as f32 - (j % w) as f32, (i / w) as f32 - (j / w) as f32)).fold(1e3f32, f32::min);
+            assert!((got - best).abs() < 1e-3, "cell {i}: {got} vs {best}");
+        }
+    }
+
+    #[test]
+    fn the_same_map_gives_the_same_animals() {
+        let m = map(240, 160, Some((100, 112)));
+        let g = ground(&m);
+        let mut a = Fauna::new(&g, &now(0.0, &[]));
+        let mut b = Fauna::new(&g, &now(0.0, &[]));
+        run(&mut a, 0.0, 3.0, &[]);
+        run(&mut b, 0.0, 3.0, &[]);
+        let (mut da, mut db) = (Vec::new(), Vec::new());
+        let (mut aa, mut ab) = (Vec::new(), Vec::new());
+        a.drawn(&mut da, &mut aa);
+        b.drawn(&mut db, &mut ab);
+        assert!(!da.is_empty());
+        assert_eq!(da, db);
+        assert_eq!(aa, ab);
+    }
+
+    #[test]
+    fn there_are_grazers_birds_and_fish_and_none_in_caves() {
+        let m = map(240, 160, Some((100, 112)));
+        let f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        let (g, b, fi) = f.counts();
+        assert!(g >= 5 && b >= 6 && fi >= 3, "grazers {g} birds {b} fish {fi}");
+        let mut caves = ground(&m);
+        caves.flora = Some(6);
+        assert_eq!(Fauna::new(&caves, &now(0.0, &[])).counts(), (0, 0, 0));
+    }
+
+    #[test]
+    fn holding_fish_face_upstream() {
+        let m = map(240, 160, Some((100, 112)));
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 12.0, &[]);
+        let (mut up, mut n) = (0, 0);
+        for fish in f.fish.iter().filter(|x| x.dart <= 0.0 && x.drop <= 0.0) {
+            n += 1;
+            // the current runs east, so upstream is west
+            if fish.h.cos() < -0.5 {
+                up += 1;
+            }
+        }
+        assert!(n >= 3 && up * 10 >= n * 8, "{up} of {n} face upstream");
+        assert!(f.fish.iter().all(|x| f.land.wet(x.x, x.y)), "a fish left the water");
+    }
+
+    #[test]
+    fn grazers_run_from_soldiers_and_stay_on_dry_ground() {
+        let m = map(240, 160, Some((100, 112)));
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 2.0, &[]);
+        let g0 = f.grazers[0].clone();
+        let herd: Vec<(f32, f32)> = f.grazers.iter().filter(|g| g.herd == g0.herd).map(|g| (g.x, g.y)).collect();
+        let k = herd.len() as f32;
+        let mid = (herd.iter().map(|p| p.0).sum::<f32>() / k, herd.iter().map(|p| p.1).sum::<f32>() / k);
+        let s = [(mid.0 + 20.0, mid.1, true)];
+        let d0: f32 = herd.iter().map(|p| hyp(p.0 - s[0].0, p.1 - s[0].1)).sum::<f32>() / k;
+        run(&mut f, 2.0, 2.0, &s);
+        let now_herd: Vec<&Grazer> = f.grazers.iter().filter(|g| g.herd == g0.herd).collect();
+        let d1: f32 = now_herd.iter().map(|g| hyp(g.x - s[0].0, g.y - s[0].1)).sum::<f32>() / k;
+        assert!(d1 > d0 + 10.0, "the herd went from {d0:.1} to {d1:.1} cells off");
+        assert!(now_herd.iter().any(|g| g.alarmed), "nobody ran");
+        assert!(f.grazers.iter().all(|g| !f.land.wet(g.x, g.y)), "a grazer is in the river");
+    }
+
+    #[test]
+    fn a_volley_flushes_a_roost_and_the_birds_fly_clear_of_the_soldiers() {
+        let m = map(400, 300, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        run(&mut f, 0.0, 1.0, &[]);
+        let fl = f.birds.iter().find(|b| !b.ground).map(|b| b.flock).expect("a roost");
+        let roost = f.birds.iter().find(|b| b.flock == fl).unwrap().roost.unwrap();
+        // a squad 30 cells off firing away from the roost
+        let q = (roost.x + 30.0, roost.y);
+        let soldiers = [(q.0, q.1, true)];
+        let shots = [((q.0, q.1), (q.0 + 40.0, q.1), true, 0u32)];
+        let mut t = 1.0;
+        f.step(&Now { t: t + 1.0 / 60.0, soldiers: &soldiers, stepped: true, shots: &shots, bullets: &[], bare: None, slime: None, wall: None });
+        t += 1.0 / 60.0;
+        let mut closest = 1e9f32;
+        for _ in 0..120 {
+            t += 1.0 / 60.0;
+            f.step(&now(t, &soldiers));
+            for b in f.birds.iter().filter(|b| b.flock == fl && b.flying()) {
+                closest = closest.min(hyp(b.x - q.0, b.y - q.1));
+            }
+        }
+        let up = f.birds.iter().filter(|b| b.flock == fl && b.state != Wing::Perch && b.state != Wing::Hop).count();
+        let all = f.birds.iter().filter(|b| b.flock == fl).count();
+        assert!(up * 10 >= all * 8, "{up} of {all} took off");
+        assert!(closest > 12.0, "a bird flew within {closest:.1} cells of the soldier");
+    }
+
+    #[test]
+    fn birds_come_back_after_leaving_the_map() {
+        let m = map(240, 160, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        for b in f.birds.iter_mut() {
+            b.state = Wing::Gone;
+        }
+        run(&mut f, 0.0, 100.0, &[]);
+        assert!(f.birds.iter().any(|b| b.state != Wing::Gone), "no flock came back");
+    }
+
+    /// A ground flock put up by the squad comes down to feed on open
+    /// grass again once the squad has gone, and one sat in a crown drops
+    /// back to the grass once calm (the review, 12-08: it stayed in the
+    /// crowns, or off the map, for good).
+    #[test]
+    fn a_flushed_ground_flock_comes_back_down_to_the_grass() {
+        let m = map(400, 300, None);
+        let mut f = Fauna::new(&ground(&m), &now(0.0, &[]));
+        let fl = f.birds.iter().find(|b| b.ground).map(|b| b.flock).expect("a ground flock");
+        let mem: Vec<usize> = (0..f.birds.len()).filter(|&i| f.birds[i].flock == fl).collect();
+        let down = |f: &Fauna| mem.iter().filter(|&&i| f.birds[i].sitting() && f.birds[i].ground).count();
+        let (x, y) = (f.birds[mem[0]].x, f.birds[mem[0]].y);
+        run(&mut f, 0.0, 4.0, &[(x, y, true)]);
+        assert_eq!(down(&f), 0, "the squad put it up");
+        run(&mut f, 4.0, 120.0, &[]);
+        assert!(down(&f) * 2 >= mem.len(), "{} of {} back on the ground", down(&f), mem.len());
+        // sat in a crown (where a flush over a grove leaves it)
+        let k = f.roost_trees[0];
+        let tr = f.crowns.trees[k];
+        for (j, &i) in mem.iter().enumerate() {
+            let b = &mut f.birds[i];
+            b.x = tr.x + 0.3 * j as f32;
+            b.y = tr.y;
+            b.state = Wing::Perch;
+            b.ground = false;
+            b.fear = 0.0;
+            b.roost = Some(Roost { x: tr.x, y: tr.y, r: tr.r, tree: Some(k) });
+        }
+        f.flocks[fl].calm_t = f32::INFINITY;
+        run(&mut f, 124.0, 80.0, &[]);
+        assert!(down(&f) * 2 >= mem.len(), "{} of {} down from the crown", down(&f), mem.len());
+    }
+}

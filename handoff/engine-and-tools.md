@@ -637,6 +637,33 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   were single draws on the racing 1070 (a winner's curse inflates the
   pick's own gain). Lavapipe check: 5:1 Fair, ahead=10:10:-/attack,
   three choices, 73 columns as the header.
+  **base1** (18b703ee, exact pairs, no game logs kept): Fair both win
+  10/11, the look-ahead sooner in 8 of 10; Hard no wins, alive at 1800 s
+  look-ahead 5/10 against 3/10 (the plan's wipes go out early, 155-184
+  s); pairs 15 better, 6 worse (p 0.078). **obs1** (3b98d710, ahead arm
+  with LARDER_OBS, seeds 7-12, 22 games, 664 choices; logs and obs on
+  curve-out obs/3b98d710-obs1/): the look-ahead's pick gains +0.113 a
+  choice over the plan's branch; no fixed posture beats the plan by
+  much (attack +0.018, the rest under). **The look-ahead distilled**
+  (12-09, `distil=MARGIN`, off): `research/drills/ahead_fit.py
+  GAMES_DIR --save research/drills/distil-weights.txt` fits a ridge per
+  posture (fit.py's features) to its gain over the plan; the commander
+  (`think::distil`) every 30 s from 10 s holds the posture rated best for
+  30 s when over MARGIN, else the plan's (the look-ahead's rhythm; not
+  in mop-up). Held out by game: +0.018 a choice, 19 games better and 3
+  worse (p 0.001); best fixed +0.018 (17/5), best by game time (0-2,
+  2-8, 8+ min) +0.028 (19/3). Picks: attack 39%, harvest 29%, plan 25%.
+  **distil1** (b911f30c with #1245 and budding allowance #1242, base1's
+  planets, exact pairs, 37 min): distil better in 12 pairs, main in 10;
+  won 8 against 9. On Hard it harvested almost all game, never
+  fortified, and lost main's two open games (5:4, 6:3); a dead end, off
+  (`Reports/dead-ends.md`). main here won fewer Fair games than base1's
+  (9 of 12 against 10 of 11; other commits). Hard is where every bot
+  loses (plan, look-ahead, distil: 0 wins): most Hard losses come at 2-6
+  min, when the squad loses its pump and a third to half of itself in
+  10 s, then sits with a bank under a soldier's 400 (main 5:3 Hard: 13
+  soldiers, bank 360, no pump, 40 s, wiped at 223 s). Next: stills of
+  those moments on the 1070 with the FIGHT line.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

@@ -1,5 +1,23 @@
 # Look and interface: state and brief
 
+## Wildlife in the game (2026-12-08)
+
+Scott's card 12-08 20:42Z, "All three at once": shell grazers, roosting and
+ground-feeding birds and river fish built from the 12-05 exploration
+(`Reports/fauna-2026-12-05/`, section *In the game*). Thread "Build wildlife
+into the game", branch `claude/project-thread-n651e0`. `world::fauna` (the
+mock-up's rules, 8 tests) is stepped by the window each drawn frame
+(`larder-world/wildlife.rs`, called from `App::marks`) and drawn as
+`Shape::Animal` marks (`view.wgsl` `animal_at`; a flying bird is a shadow
+mark under the squad and a body mark over it). It reads the slime from its
+own async copy of `Engine::occ`, never `World::mould_grid` (that would move
+the square the rules read). On by default; `LARDER_WILDLIFE=0` only for
+timing. Merged as #1243 (12-09 00:26Z). The 1070 (12-09) put the view at
++0.06-0.26 ms and showed CPU spikes (slime read 2-5 ms twice a game second,
+making 47-73 ms): both now on worker threads (`Makings`, `Fauna::look`),
+follow-up PR. Open: the slime eating grazers is Enemy's and Scott's call
+(`fallen.rs` path, no new slime rule).
+
 ## Food panel sources and rate (2026-12-05)
 
 Scott 12-05 asked what the Food panel's "Other" was and why the top bar

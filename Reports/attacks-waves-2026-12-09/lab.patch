@@ -1,0 +1,657 @@
+diff --git a/.github/workflows/muster.yml b/.github/workflows/muster.yml
+new file mode 100644
+index 0000000..cdf57e1
+--- /dev/null
++++ b/.github/workflows/muster.yml
+@@ -0,0 +1,54 @@
++# Attacks stage 2: waves from muster against today's raids (2026-12-09, the
++# thread "Find what makes slime fights fun"; the attacks doc). LAB BRANCH
++# ONLY, never merged: it runs on a draft pull request's branch, as arms.yml
++# does. Each line of scripts/muster-queue.txt is one game, `ARM RUN:PLANET
++# [KEYS]`: 10 game minutes, the greedy hand. The per-second muster line
++# (every fifth second, and every second while any walker marches), the raid
++# lines and the game's `t` lines go to the log with the game's tag; a cloud
++# session reads job logs, not artifacts.
++name: Muster
++
++on:
++  pull_request:
++    paths: ["scripts/muster-queue.txt", ".github/workflows/muster.yml"]
++
++concurrency:
++  group: muster-${{ github.ref }}
++  cancel-in-progress: true
++
++permissions:
++  contents: read
++
++jobs:
++  play:
++    name: shard ${{ matrix.shard }}
++    runs-on: ubuntu-latest
++    timeout-minutes: 240
++    strategy:
++      fail-fast: false
++      matrix:
++        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
++    steps:
++      - uses: actions/checkout@v4
++      - uses: dtolnay/rust-toolchain@1.98
++      - uses: Swatinem/rust-cache@v2
++        with:
++          key: run-bot
++      - run: sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
++      - run: cargo build --release --locked --bin larder-world
++      - name: games
++        env:
++          WGPU_BACKEND: vulkan
++          SHARD: ${{ matrix.shard }}
++        run: |
++          grep -v '^#' scripts/muster-queue.txt | grep . | awk -v s="$SHARD" '(NR - 1) % 16 == s' > games.txt
++          while read -r arm run extra; do
++            tag="$arm-${run/:/-p}"
++            t0=$(date +%s)
++            # $extra unquoted on purpose: one game argument a word.
++            ./target/release/larder-world look=out/$tag run=$run mode=squads hand=greedy at=600 $extra > game.txt 2>&1 < /dev/null
++            code=$?
++            awk -v tag="$tag" '/^muster t=/ { split($2, a, "="); split($8, m, "="); split($16, l, "="); if (a[2] % 5 == 0 || m[2] > 0 || l[2] > 0) print "MUSTER " tag " " $0 } /^  raid / { print "MUSTER " tag " " $0 } /^  t [0-9]+ s: mould/ { print "MUSTER " tag " " $0 } /^mdist t=/ { split($2, a, "="); if (a[2] % 20 == 0) print "MUSTER " tag " " $0 }' game.txt
++            echo "MUSTER $tag exit $code secs $(( $(date +%s) - t0 ))"
++            if [ $code -ne 0 ]; then tail -20 game.txt; fi
++          done < games.txt
+diff --git a/scripts/muster-queue.txt b/scripts/muster-queue.txt
+new file mode 100644
+index 0000000..003aa0a
+--- /dev/null
++++ b/scripts/muster-queue.txt
+@@ -0,0 +1,27 @@
++# Attacks round 3 (2026-12-09, lab branch only): `ARM RUN:PLANET [KEYS]`, 10 game minutes, greedy hand.
++# ctl = today's raids; m60 = flat muster (tau 60, Q 0.9) fires, walkers mass at the hold ring and lunge (mass_go 1, haste 4, 4 s), raids off;
++# msq90 = the same fired by smell (reach 160); m60h6 = m60 lunging at haste 6 for 3 s. Predictions: research/slime-model/predictions.md.
++ctl 1796057740:1 muster=60
++m60 1796057740:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
++msq90 1796057740:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
++m60h6 1796057740:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
++ctl 1796057741:1 muster=60
++m60 1796057741:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
++msq90 1796057741:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
++m60h6 1796057741:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
++ctl 1796057742:1 muster=60
++m60 1796057742:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
++msq90 1796057742:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
++m60h6 1796057742:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
++ctl 1796057743:1 muster=60
++m60 1796057743:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
++msq90 1796057743:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
++m60h6 1796057743:1 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
++ctl 1796057740:2 muster=60
++m60 1796057740:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
++msq90 1796057740:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
++m60h6 1796057740:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
++ctl 1796057741:2 muster=60
++m60 1796057741:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0
++msq90 1796057741:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 muster_d=160
++m60h6 1796057741:2 muster=60 muster_q=0.9 muster_q2=0.6 muster_haste=2 mass_go=1.0 set=raid_every=0 lunge_haste=6 lunge_secs=3
+diff --git a/src/bin/larder-world/headless.rs b/src/bin/larder-world/headless.rs
+index 5437aa3..10b9811 100644
+--- a/src/bin/larder-world/headless.rs
++++ b/src/bin/larder-world/headless.rs
+@@ -558,6 +558,11 @@ pub(super) fn headless(args: Args, dir: &str, hand: &str, at: &[f32], screen: (u
+             let sec = g.world.ticks() / g.rules.tps as u64;
+             if sec != last_sec {
+                 last_sec = sec;
++                if std::env::var("LARDER_SECS").is_ok_and(|v| v == "1") {
++                    let (born, ready) = g.world.slime_life().map_or((0, 0), |l| (l.born, l.ready));
++                    println!("secs t={sec} mould={} holds={} of={} landed={} killed={} born={born} ready={ready}", g.mould, g.ceiling.holds, g.world.crystals().len(), g.ceiling.start, g.killed);
++                }
++                super::muster_line(g, g.rules.tps as u64);
+                 match ai.as_mut() {
+                     Some(h) => {
+                         h.play(g);
+diff --git a/src/bin/larder-world/main.rs b/src/bin/larder-world/main.rs
+index b96d4d8..c9e5b57 100644
+--- a/src/bin/larder-world/main.rs
++++ b/src/bin/larder-world/main.rs
+@@ -4096,6 +4096,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
+                     s += &format!(" {i}:{:.0}:{:.0}", c.1, taken.get(i).copied().unwrap_or(0.0));
+                 }
+                 println!("{s}");
++                muster_line(g, tps);
+                 // `LARDER_STUCK=N` (2026-11-23): every living walker, each
+                 // 10 s once the slime is down to N or fewer, then the walls.
+                 let sec = g.world.ticks() / tps;
+@@ -4297,3 +4298,67 @@ impl StarHint {
+         self.show = Some((text.into(), d.at, gap, a));
+     }
+ }
++
++/// Lab (12-08 muster, not for merge): the walkers on cells whose muster is
++/// over 0.5, 0.6 and 0.7, its most, and the slime's ready walkers and births.
++pub(crate) fn muster_line(g: &slime_mould::mould::larder_world::Game<slime_mould::gpu::larder_world::GpuWorld>, tps: u64) {
++    if g.world.s.muster > 0.0 {
++        let e = &g.world.e;
++        let (w, h) = (e.dish.w, e.dish.h);
++        let mu = e.muster_of();
++        let wk = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.walkers));
++        let en = slime_mould::gpu::floats(&slime_mould::gpu::read_back(&e.device, &e.queue, &e.energy));
++        let minds = if g.world.s.muster_haste > 0.0 { e.mind_words() } else { Vec::new() };
++        let now = e.done as u32;
++        let (mut n, mut o, mut lunge) = (0u32, [0u32; 4], 0u32);
++        for q in 0..e.n as usize {
++            if en[q] < 0.0 {
++                continue;
++            }
++            let (ix, iy) = (wk[4 * q].floor() as i64, wk[4 * q + 1].floor() as i64);
++            if ix < 0 || iy < 0 || ix >= w as i64 || iy >= h as i64 {
++                continue;
++            }
++            let v = mu[iy as usize * w + ix as usize];
++            n += 1;
++            for (j, th) in [0.5f32, 0.6, 0.7].iter().enumerate() {
++                if v > *th {
++                    o[j] += 1;
++                }
++            }
++            if g.world.s.muster_haste > 0.0 && minds.get(q).is_some_and(|&m| m >> 29 == 6 && (now & 0x1FFF_FFFF) < (m & 0x1FFF_FFFF)) {
++                o[3] += 1;
++            }
++            if g.world.s.muster_haste > 0.0 && minds.get(q).is_some_and(|&m| m >> 29 == 7 && (now & 0x1FFF_FFFF) < (m & 0x1FFF_FFFF)) {
++                lunge += 1;
++            }
++        }
++        // Where the muster is, by distance to the nearest soldier (lab,
++        // round 2): walkers within 80, 120, 160 cells and farther, all and on
++        // cells over 0.7.
++        let sold: Vec<(f32, f32)> = g.soldiers.iter().filter(|s| s.alive).map(|s| (s.x, s.y)).collect();
++        let (mut ball, mut b7) = ([0u32; 4], [0u32; 4]);
++        for q in 0..e.n as usize {
++            if en[q] < 0.0 {
++                continue;
++            }
++            let (x, y) = (wk[4 * q], wk[4 * q + 1]);
++            let (ix, iy) = (x.floor() as i64, y.floor() as i64);
++            if ix < 0 || iy < 0 || ix >= w as i64 || iy >= h as i64 {
++                continue;
++            }
++            let d = sold.iter().map(|&(sx, sy)| ((sx - x).powi(2) + (sy - y).powi(2)).sqrt()).fold(f32::MAX, f32::min);
++            let b = if d < 80.0 { 0 } else if d < 120.0 { 1 } else if d < 160.0 { 2 } else { 3 };
++            ball[b] += 1;
++            if mu[iy as usize * w + ix as usize] > 0.7 {
++                b7[b] += 1;
++            }
++        }
++        println!("mdist t={} all={:?} m7={:?}", g.world.ticks() / tps, ball, b7);
++        let most = mu.iter().cloned().fold(0.0f32, f32::max);
++        let cells7 = mu.iter().filter(|&&v| v > 0.7).count();
++        let l = g.world.slime_life().unwrap_or_default();
++        let mass = if g.world.s.mass_go > 0.0 { e.mass_of().iter().cloned().fold(0.0f32, f32::max) } else { 0.0 };
++        println!("muster t={} n={n} o5={} o6={} o7={} cells7={cells7} march={} most={most:.2} ready={} born={} killed={} soldiers={} bit={} bithp={:.0} lunge={lunge} mass={mass:.2}", g.world.ticks() / tps, o[0], o[1], o[2], o[3], l.ready, l.born, g.killed, g.alive(), g.fell_bitten, g.bitten_hp);
++    }
++}
+diff --git a/src/gpu/engine.wgsl b/src/gpu/engine.wgsl
+index eae642a..be185a1 100644
+--- a/src/gpu/engine.wgsl
++++ b/src/gpu/engine.wgsl
+@@ -321,6 +321,34 @@ struct Params {
+     // a parent buds only where it is over 0 (`breed`), and each birth
+     // takes 1 from its cell (`born`, counted in `gdep`'s fourth block).
+     bud_rate: f32, bud_keep: f32, bud_pad0: f32, bud_pad1: f32,
++    // **Muster** (2026-12-08, lab only; the thread "Find what makes slime
++    // fights fun", the attacks doc): a cell holding a walker that is fed
++    // but cannot bud (or a marching one) lays `muster_lay` a step into the
++    // germ fields' seventh block, which moves `muster_spread` of the way to
++    // its 3 x 3 mean and keeps `muster_keep` a step, so it reads as the
++    // share of cells round it holding such a walker. With `muster_haste`
++    // over 0 a walker where it is over `muster_q` with energy over
++    // `muster_low` marches for the nearest unit at that pace.
++    muster_lay: f32, muster_keep: f32, muster_spread: f32, muster_q: f32,
++    muster_haste: f32, muster_low: f32, muster_burn: f32, muster_steps: f32,
++    // The call (lab): where a walker fires, the germ fields' eighth block
++    // is 1; it runs a cell a step through cells whose muster is over
++    // `muster_q2`, kept `call_keep` a hop, and a fed walker on a cell over
++    // `muster_q2` that hears it (over 0.3) fires too, so a patch goes at once.
++    // Smell (lab, round 2): with `muster_d` over 0 a marked cell lays
++    // ln(1 + S) of `muster_lay`, S summing 1 - d / `muster_d` over the
++    // soldiers within `muster_d` cells, so muster builds where the slime
++    // smells the squad, faster as the squad grows.
++    muster_q2: f32, call_keep: f32, muster_d: f32, lunge_steps: f32,
++    // The massed front (lab, round 3): with `mass_go` over 0 a fired walker
++    // marches only to its hold ring, `hold_margin` cells past the nearest
++    // unit's sight, and waits there; holders fill the mass field (the germ
++    // fields' ninth block: holders a cell, spread and kept `mass_keep` a
++    // step). Where it passes `mass_go` the holders lunge for the nearest
++    // unit at `lunge_haste` for `lunge_steps`, burning `muster_burn` a
++    // step, and the go call (the tenth block) runs through the mass so the
++    // whole front goes at once.
++    mass_go: f32, mass_keep: f32, hold_margin: f32, lunge_haste: f32,
+ };
+ struct State { t: u32, top: f32, _a: u32, _b: u32 };
+ // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
+@@ -720,6 +748,18 @@ const MIND_DEAF: u32 = 4u;
+ // Still (`big::MIND_STILL`, B2): no panic, surge, raid or breakaway, and
+ // no crystal (its share spilled).
+ const MIND_STILL: u32 = 5u;
++// Marching (lab, muster): fired where the muster passed `muster_q`; runs
++// for the nearest unit until its fuel or its time runs out.
++const MIND_MARCH: u32 = 6u;
++// Lunging (lab, round 3): a massed holder's charge.
++const MIND_LUNGE: u32 = 7u;
++// The muster's cell word (`gdep`'s fifth block, lab): fed walkers in the low
++// 12 bits, holders in the next 12, the muster's fire and the mass's go as
++// flags (or'ed, so several walkers on a cell do not carry into them).
++const MU_FED: u32 = 0xFFFu;
++const MU_HOLD: u32 = 0x1000u;
++const MU_FIRE: u32 = 0x40000000u;
++const MU_GO: u32 = 0x80000000u;
+ const MIND_T: u32 = 0x1FFFFFFFu;
+ fn mind_at() -> u32 { return gas_base() + GAS_SLOTS + P.n; }
+ // `sense` reads walker k's Mind word once (`held_mk`, as `held_k`): it and
+@@ -949,7 +989,8 @@ fn crowd_for(k: u32, sp: u32) -> u32 { return crowd_of(sp); }
+ const LUMP_CROWD: u32 = 3u;
+ fn move_crowd(k: u32, sp: u32) -> u32 {
+     let c = crowd_for(k, sp);
+-    if (c > 0u && lump_of(k) != 0u) { return c + LUMP_CROWD; }
++    // A marching walker (lab, muster) passes through the body as a lump's.
++    if (c > 0u && (lump_of(k) != 0u || marching(k))) { return c + LUMP_CROWD; }
+     return c;
+ }
+ fn deposit_of(sp: u32) -> f32 { if (per()) { return P.sets[sp].deposit; } return P.deposit; }
+@@ -1543,6 +1584,38 @@ fn panic_to(k: u32, here: u32) -> vec3<f32> {
+         let c = piles[(dense_word(k) >> ROAM_SHIFT) & 63u].centre;
+         return vec3<f32>(f32(c & 0xFFFFu) + 0.5, f32(c >> 16u) + 0.5, 1.0);
+     }
++    // Muster (lab): a marching walker runs for the nearest unit, down the
++    // units' walking distance.
++    if (marching(k)) {
++        let cx = i32(here % P.w);
++        let cy = i32(here / P.w);
++        var best = -1;
++        var bx = 0;
++        var by = 0;
++        var bu = 0u;
++        for (var u = 0u; u < P.nunits; u++) {
++            let dx = i32(SQ.units[u].x) - cx;
++            let dy = i32(SQ.units[u].y) - cy;
++            let d2 = dx * dx + dy * dy;
++            if (best < 0 || d2 < best) { best = d2; bx = i32(SQ.units[u].x); by = i32(SQ.units[u].y); bu = u; }
++        }
++        if (best >= 0) {
++            goal_unit = true;
++            if (lunging(k)) { return vec3<f32>(f32(bx) + 0.5, f32(by) + 0.5, P.lunge_haste); }
++            if (P.mass_go > 0.0) {
++                // Holding (round 3): for the point on its own bearing
++                // `hold_margin` cells past the unit's sight.
++                let ring = sqrt(f32(SQ.units[bu].sight2 & (PREY - 1u))) + P.hold_margin;
++                let d = sqrt(f32(best));
++                if (d > 0.5) {
++                    let tx = f32(bx) + f32(cx - bx) * ring / d;
++                    let ty = f32(by) + f32(cy - by) * ring / d;
++                    return vec3<f32>(tx + 0.5, ty + 0.5, P.muster_haste);
++                }
++            }
++            return vec3<f32>(f32(bx) + 0.5, f32(by) + 0.5, P.muster_haste);
++        }
++    }
+     // A raider runs for the raid's target and does not panic.
+     let raid = raid_to(k, here);
+     if (raid.z > 0.0) { return raid; }
+@@ -3055,6 +3128,8 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
+     // more, so a kill takes its share of births with it and frees none
+     // elsewhere, where the ceiling's pace with kills stick (`born_cap`) was
+     // one count for the whole slime. Read here, before this tick's `trail`.
++    // A marching walker (lab, muster) does not bud on its way.
++    if (!dream && marching(k)) { return; }
+     if (!dream && P.bud_rate > 0.0) {
+         let pc = cell(walkers[k].x, walkers[k].y);
+         if (pc == NONE || germ_in[5u * P.w * P.h + pc] <= 0.0) { return; }
+@@ -3447,6 +3522,7 @@ var<workgroup> trail_v: array<f32, 1296>;
+ var<workgroup> trail_g: array<f32, 324>;
+ var<workgroup> trail_a: array<f32, 324>;
+ var<workgroup> trail_b: array<f32, 324>;
++var<workgroup> trail_m: array<f32, 324>;
+ @compute @workgroup_size(256)
+ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
+     let c = P.w * P.h;
+@@ -3459,6 +3535,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+     let germs = P.sick_steps > 0u;
+     let al = alarms();
+     let buds = P.bud_rate > 0.0;
++    let mus = P.muster_lay > 0.0;
+     let capped = P.cap > 0u;
+     // The tile's values, off the dish and off the agar left unset: only a
+     // cell inside the rim sums, and only its neighbours on the agar.
+@@ -3480,6 +3557,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+                 if (germs) { trail_g[k] = germ_in[j] + P.sick_dep * f32(atomicLoad(&gdep[j])); }
+                 if (al) { trail_a[k] = germ_in[c + j] + P.relay * f32(atomicLoad(&gdep[c + j])); }
+                 if (buds) { trail_b[k] = germ_in[5u * c + j] - f32(atomicLoad(&gdep[3u * c + j])); }
++                if (mus) { trail_m[k] = germ_in[6u * c + j]; }
+             }
+         }
+         trail_on[k] = on;
+@@ -3605,6 +3683,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+         // A shot or the wipe leaves the allowance as it is (it spends and
+         // fades again once the cell is back).
+         if (buds) { germ_out[5u * c + i] = germ_in[5u * c + i] - f32(atomicLoad(&gdep[3u * c + i])); }
++        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i]; germ_out[7u * c + i] = 0.0; germ_out[8u * c + i] = 0.0; germ_out[9u * c + i] = 0.0; }
+         for (var s = 0u; s < nsp(); s++) { sp_out[s * c + i] = 0.0; }
+         if ((P.scorched & 1u) != 0u) {
+             let left = crater_at(i);
+@@ -3613,7 +3692,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+         crust_step(i, 0.0);
+         return;
+     }
+-    var gsum = 0.0; var asum = 0.0; var bsum = 0.0; var n = 0.0;
++    var gsum = 0.0; var asum = 0.0; var bsum = 0.0; var msum = 0.0; var n = 0.0;
+     if (nsp() == 0u) {
+         var sum = 0.0;
+         for (var dy = 0u; dy < 3u; dy++) {
+@@ -3624,6 +3703,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+                     if (germs) { gsum += trail_g[k]; }
+                     if (al) { asum += trail_a[k]; }
+                     if (buds) { bsum += trail_b[k]; }
++                    if (mus) { msum += trail_m[k]; }
+                     n += 1.0;
+                 }
+             }
+@@ -3646,6 +3726,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+                     if (germs) { gsum += trail_g[k]; }
+                     if (al) { asum += trail_a[k]; }
+                     if (buds) { bsum += trail_b[k]; }
++                    if (mus) { msum += trail_m[k]; }
+                     n += 1.0;
+                 }
+             }
+@@ -3676,6 +3757,54 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+         if (nb > 0.0) { nb *= P.bud_keep; }
+         germ_out[5u * c + i] = nb + f32(atomicLoad(&occ[i])) * P.bud_rate;
+     }
++    // Muster (lab): part of the way to the 3 x 3 mean, faded, then the
++    // cell's mark.
++    if (mus) {
++        let own = trail_m[(y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u];
++        var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
++        let mk = atomicLoad(&gdep[4u * c + i]);
++        if ((mk & MU_FED) > 0u) {
++            var lay = P.muster_lay;
++            if (P.muster_d > 0.0) { lay *= log(1.0 + muster_smell(x, y)); }
++            nm += lay;
++        }
++        // Fired here this step: the muster is spent, and the call goes out.
++        var call = 0.0;
++        if ((mk & MU_FIRE) != 0u) {
++            nm = 0.0;
++            call = 1.0;
++        } else if (P.muster_q2 > 0.0 && own > P.muster_q2 && x > 0u && y > 0u && x + 1u < P.w && y + 1u < P.h) {
++            for (var q = 0u; q < 8u; q++) {
++                let d = NEIGH8[q];
++                call = max(call, germ_in[7u * c + u32(i32(y) + d.y) * P.w + u32(i32(x) + d.x)] * P.call_keep);
++            }
++        }
++        germ_out[6u * c + i] = nm;
++        germ_out[7u * c + i] = call;
++        // The mass (round 3): part of the way to its 3 x 3 mean, kept, plus
++        // the cell's holders; the go call where a holder went, else the
++        // loudest neighbour's x `call_keep` through cells holding a mass.
++        if (P.mass_go > 0.0) {
++            let mo = germ_in[8u * c + i];
++            var mm = 0.0;
++            var mn = 0.0;
++            var go = 0.0;
++            for (var dy = -1; dy <= 1; dy++) {
++                for (var dx = -1; dx <= 1; dx++) {
++                    let j = u32(i32(y) + dy) * P.w + u32(i32(x) + dx);
++                    if (agar[j] != 0u) {
++                        mm += germ_in[8u * c + j];
++                        mn += 1.0;
++                        if (dx != 0 || dy != 0) { go = max(go, germ_in[9u * c + j] * P.call_keep); }
++                    }
++                }
++            }
++            let holds = f32((mk >> 12u) & 0xFFFu);
++            germ_out[8u * c + i] = mix(mo, mm / max(mn, 1.0), P.muster_spread) * P.mass_keep + holds * (1.0 - P.mass_keep);
++            if ((mk & MU_GO) != 0u) { go = 1.0; } else if (mo < 0.3 * P.mass_go) { go = 0.0; }
++            germ_out[9u * c + i] = go;
++        }
++    }
+     if (al) {
+         let na = asum / n * P.alarm_keep;
+         germ_out[c + i] = na;
+@@ -3751,6 +3880,7 @@ fn scent(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+     if (cycles()) { atomicStore(&gdep[P.w * P.h + i], 0u); atomicStore(&gdep[2u * P.w * P.h + i], 0u); }
+     // The births that spent the budding allowance, taken off in `trail`.
+     if (P.bud_rate > 0.0) { atomicStore(&gdep[3u * P.w * P.h + i], 0u); }
++    if (P.muster_lay > 0.0) { atomicStore(&gdep[4u * P.w * P.h + i], 0u); }
+     // Cleared whenever the walk pass counts (`grazes`), not only with
+     // `graze_w`: with growth on and grazing's weight 0 the counts piled up
+     // tick on tick, so every walker that had ever stood on a cell ate its
+@@ -5581,6 +5711,76 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
+     // The slime's parents ready to bud under its birth ceiling (word 15,
+     // 11-29; `breed`'s share of them).
+     if (sp == 0u && !garden() && world(CEIL) && state(k) == L_WALKER && !is_set(k) && energy[k] >= P.birth_at) { atomicAdd(&wstat[15], 1u); }
++    // Muster (lab): a fed walker (it did not bud, or it would be under the
++    // line) marks its cell; where the muster is over `muster_q` it fires
++    // (marching for `muster_steps`, its cell's muster spent, `trail`); a
++    // marching walker burns `muster_burn` a step and stops under
++    // `muster_low`.
++    if (P.muster_lay > 0.0 && sp == 0u && state(k) == L_WALKER) {
++        let wk = walkers[k];
++        let c = cell(wk.x, wk.y);
++        if (c != NONE) {
++            let mi = mind_at() + k;
++            let cells = P.w * P.h;
++            if (lunging(k)) {
++                energy[k] = energy[k] - P.muster_burn;
++                if (energy[k] < P.muster_low) { atomicStore(&news[mi], 0u); }
++            } else if (marching(k)) {
++                if (P.mass_go > 0.0) {
++                    // Holding (round 3): it goes when the mass passes the
++                    // line or the go call reaches it.
++                    if (energy[k] < P.muster_low) {
++                        atomicStore(&news[mi], 0u);
++                    } else if (germ_in[8u * cells + c] > P.mass_go || germ_in[9u * cells + c] > 0.3) {
++                        atomicStore(&news[mi], (MIND_LUNGE << 29u) | ((S.t + u32(P.lunge_steps)) & MIND_T));
++                        atomicOr(&gdep[4u * cells + c], MU_GO);
++                    } else {
++                        atomicAdd(&gdep[4u * cells + c], MU_HOLD);
++                    }
++                } else {
++                    energy[k] = energy[k] - P.muster_burn;
++                    if (energy[k] < P.muster_low) { atomicStore(&news[mi], 0u); }
++                }
++            } else if (energy[k] >= P.birth_at) {
++                let mv = germ_in[6u * cells + c];
++                let called = P.muster_q2 > 0.0 && mv > P.muster_q2 && germ_in[7u * cells + c] > 0.3;
++                if (P.muster_haste > 0.0 && (mv > P.muster_q || called) && mind_of(k, S.t) == 0u) {
++                    atomicStore(&news[mi], (MIND_MARCH << 29u) | ((S.t + u32(P.muster_steps)) & MIND_T));
++                    atomicOr(&gdep[4u * cells + c], MU_FIRE);
++                }
++                atomicAdd(&gdep[4u * cells + c], 1u);
++            }
++        }
++    }
++}
++
++// Muster smell (lab, round 2): the soldiers' sum of 1 - d / `muster_d`
++// over those within `muster_d` cells of cell (x, y). A unit that leaves no
++// trail (a building, a masked soldier) is not counted.
++fn muster_smell(x: u32, y: u32) -> f32 {
++    var s = 0.0;
++    for (var u = 0u; u < P.nunits; u++) {
++        if ((SQ.units[u].sight2 & PREY) == 0u) { continue; }
++        let dx = f32(SQ.units[u].x) - f32(x);
++        let dy = f32(SQ.units[u].y) - f32(y);
++        s += max(0.0, 1.0 - sqrt(dx * dx + dy * dy) / P.muster_d);
++    }
++    return s;
++}
++
++// Muster (lab): marching (its Mind word, read fresh: `capcount` writes it).
++// A lunging one counts as marching too (it does not bud, and it passes
++// through the body).
++fn marching(k: u32) -> bool {
++    if (P.muster_haste <= 0.0) { return false; }
++    let w = atomicLoad(&news[mind_at() + k]);
++    let m = w >> 29u;
++    return (m == MIND_MARCH || m == MIND_LUNGE) && (S.t & MIND_T) < (w & MIND_T);
++}
++fn lunging(k: u32) -> bool {
++    if (P.muster_haste <= 0.0 || P.mass_go <= 0.0) { return false; }
++    let w = atomicLoad(&news[mind_at() + k]);
++    return (w >> 29u) == MIND_LUNGE && (S.t & MIND_T) < (w & MIND_T);
+ }
+ 
+ @compute @workgroup_size(256)
+diff --git a/src/gpu/mod.rs b/src/gpu/mod.rs
+index f6a161c..8e938cf 100644
+--- a/src/gpu/mod.rs
++++ b/src/gpu/mod.rs
+@@ -94,7 +94,7 @@ pub const SPRING_FED: f32 = 0.3;
+ 
+ /// Bytes in `Params` (348 words; 344 until the budding allowance's row,
+ /// 12-08; 340 until the downhill row, 12-04).
+-pub const PARAMS_BYTES: usize = 1392;
++pub const PARAMS_BYTES: usize = 1456;
+ /// The shields' block in `news` (`Engine::shield_at`): the view's header
+ /// (four words a slot, slot 0 the whole frame's), then a count a slot.
+ pub const SHIELD_SLOTS: usize = 16;
+@@ -811,6 +811,36 @@ pub struct Settings {
+     /// owner's card, 11-17 19:21Z: no CPU twin).
+     pub allowance: f32,
+     pub allowance_life: f32,
++    /// **Muster** (2026-12-08, lab only): `muster=TAU` (0 off) its time
++    /// constant in seconds; `muster_spread` the share of the way to its 3 x
++    /// 3 mean a step; `muster_q` the share over which a walker marches,
++    /// `muster_haste` its pace (0: the field only), `muster_low` the
++    /// energy it needs to keep marching.
++    pub muster: f32,
++    pub muster_spread: f32,
++    pub muster_q: f32,
++    pub muster_haste: f32,
++    pub muster_low: f32,
++    /// Energy a marching walker burns a second, and the most seconds it
++    /// marches.
++    pub muster_burn: f32,
++    pub muster_secs: f32,
++    /// The call (lab): the muster over which a called walker fires (0
++    /// off), and the call's keep a hop.
++    pub muster_q2: f32,
++    pub call_keep: f32,
++    /// Smell (lab, round 2): the soldiers' reach in cells over which a
++    /// marked cell lays ln(1 + S) of its muster (0: a flat lay).
++    pub muster_d: f32,
++    /// The massed front (lab, round 3; engine.wgsl's Params): `mass_go`
++    /// holders a cell over which the front lunges (0: no holding), the
++    /// mass's time constant, the hold ring's cells past a unit's sight, the
++    /// lunge's pace and seconds.
++    pub mass_go: f32,
++    pub mass_secs: f32,
++    pub hold_margin: f32,
++    pub lunge_haste: f32,
++    pub lunge_secs: f32,
+     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
+     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
+     /// get through my walls even when they have no burrowed a full hole
+@@ -1242,6 +1272,21 @@ impl Settings {
+             dread_salt: 0.0,
+             allowance: 0.0,
+             allowance_life: 5.0,
++            muster: 0.0,
++            muster_spread: 0.1,
++            muster_q: 0.7,
++            muster_haste: 0.0,
++            muster_low: 0.3,
++            muster_burn: 0.05,
++            muster_secs: 30.0,
++            muster_q2: 0.0,
++            call_keep: 0.97,
++            muster_d: 0.0,
++            mass_go: 0.0,
++            mass_secs: 2.0,
++            hold_margin: 10.0,
++            lunge_haste: 4.0,
++            lunge_secs: 4.0,
+             solid_walls: true,
+             no_eat: false,
+             flinch: t.flinch,
+@@ -1636,6 +1681,21 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
+         // The budding allowance (2026-12-08; `Settings::allowance`).
+         "allowance" => s.allowance = f()?.max(0.0),
+         "allowance_life" => s.allowance_life = f()?.max(0.01),
++        "muster" => s.muster = f()?.max(0.0),
++        "muster_spread" => s.muster_spread = f()?.clamp(0.0, 1.0),
++        "muster_q" => s.muster_q = f()?.max(0.0),
++        "muster_haste" => s.muster_haste = f()?.max(0.0),
++        "muster_low" => s.muster_low = f()?.max(0.0),
++        "muster_burn" => s.muster_burn = f()?.max(0.0),
++        "muster_secs" => s.muster_secs = f()?.max(0.0),
++        "muster_q2" => s.muster_q2 = f()?.max(0.0),
++        "muster_d" => s.muster_d = f()?.max(0.0),
++        "mass_go" => s.mass_go = f()?.max(0.0),
++        "mass_secs" => s.mass_secs = f()?.max(0.01),
++        "hold_margin" => s.hold_margin = f()?,
++        "lunge_haste" => s.lunge_haste = f()?.max(0.0),
++        "lunge_secs" => s.lunge_secs = f()?.max(0.0),
++        "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
+         // A step, birth or flight never crosses a built wall cell
+         // (`solid_walls=0` off; on by default, 2026-11-21).
+         "solid_walls" => s.solid_walls = int()? != 0,
+@@ -2508,11 +2568,11 @@ impl Engine {
+         // `bdep`'s third and fourth halves spores' and sleepers' deposits.
+         // `gdep`'s fourth (12-08) counts the births that spend the budding
+         // allowance a step (`Settings::allowance`).
+-        let gdep = zeros("gdep", 4 * cells as usize * 4);
++        let gdep = zeros("gdep", 5 * cells as usize * 4);
+         // The third block (11-14) is the gas cloud, the fourth (11-28, the
+         // scent thread's experiment) the prey trail (`Settings::prey_life`),
+         // the fifth the prey news, the sixth (12-08) the budding allowance.
+-        let germ = [zeros("germ0", 6 * cells as usize * 4), zeros("germ1", 6 * cells as usize * 4)];
++        let germ = [zeros("germ0", 10 * cells as usize * 4), zeros("germ1", 10 * cells as usize * 4)];
+         let edep = zeros("edep", 2 * blocks * cells as usize * 4);
+         let bdep = zeros("bdep", 4 * blocks * cells as usize * 4);
+         let species = [zeros("species0", nsp as usize * cells as usize * 4), zeros("species1", nsp as usize * cells as usize * 4)];
+@@ -3127,7 +3187,7 @@ impl Engine {
+         // The Sprawler's threads (`Settings::thread_lanes`): lanes N, the
+         // trail ratio R x 10, the shuttle's fed share F x 10 and its weight.
+         let lanes = s.thread_lanes.min(15) | ((s.thread_trail * 10.0).round() as u32).min(63) << 4 | ((s.thread_fed * 10.0).round() as u32).min(15) << 10;
+-        b.extend(u32_bytes(&[self.minds_on() as u32, s.spin_curl.to_bits(), lanes, s.thread_shuttle.to_bits()]));
++        b.extend(u32_bytes(&[(self.minds_on() || s.muster_haste > 0.0) as u32, s.spin_curl.to_bits(), lanes, s.thread_shuttle.to_bits()]));
+         assert_eq!(b.len(), SCAR_AT, "Params rows before the scar row moved");
+         // The CPU makes the scar only with the alarm field (`BigDish::new`).
+         let scars = s.alarm_keep > 0.0 && s.scar_keep > 0.0;
+@@ -3219,6 +3279,18 @@ impl Engine {
+         let bud = if self.ceiling_on { s.allowance / engine_tps } else { 0.0 };
+         let bud_keep = (-1.0 / (s.allowance_life.max(0.01) * engine_tps)).exp();
+         b.extend(f32_bytes(&[bud, bud_keep, 0.0, 0.0]));
++        // Muster (lab): a mark's lay a fine step, so the field reads as the
++        // share of marked cells round it, and its keep.
++        let (mlay, mkeep) = if self.ceiling_on && s.muster > 0.0 {
++            let keep = (-1.0 / (s.muster * engine_tps)).exp();
++            (1.0 - keep, keep)
++        } else {
++            (0.0, 0.0)
++        };
++        b.extend(f32_bytes(&[mlay, mkeep, s.muster_spread, s.muster_q, s.muster_haste, s.muster_low, s.muster_burn / engine_tps, s.muster_secs * engine_tps]));
++        b.extend(f32_bytes(&[s.muster_q2, s.call_keep, s.muster_d, s.lunge_secs * engine_tps]));
++        let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
++        b.extend(f32_bytes(&[s.mass_go, mass_keep, s.hold_margin, s.lunge_haste]));
+         self.setting = crusts && scars && s.set_scar > 0.0;
+         self.energy_flows = self.grows && s.energy_flow > 0.0;
+         // Switching withering on starts every walker as if it heard of food
+@@ -4345,6 +4417,18 @@ impl Engine {
+         g[5 * self.cells as usize..6 * self.cells as usize].to_vec()
+     }
+ 
++    /// Muster (lab; the germ fields' seventh block).
++    pub fn muster_of(&self) -> Vec<f32> {
++        let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
++        g[6 * self.cells as usize..7 * self.cells as usize].to_vec()
++    }
++
++    /// The mass field (lab, round 3): holders a cell, smoothed.
++    pub fn mass_of(&self) -> Vec<f32> {
++        let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
++        g[8 * self.cells as usize..9 * self.cells as usize].to_vec()
++    }
++
+     pub fn alarm_of(&self) -> Vec<f32> {
+         let g = floats(&read_back(&self.device, &self.queue, &self.germ[(self.done % 2) as usize]));
+         g[self.cells as usize..2 * self.cells as usize].to_vec()

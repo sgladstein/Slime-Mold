@@ -357,6 +357,7 @@ mod squadmode;
 mod uisize;
 mod volume;
 mod viewer;
+mod wildlife;
 mod rangebox;
 mod testfight;
 use uisize::*;
@@ -1162,6 +1163,9 @@ struct App {
     /// The dish's wall cells as the ground last drew them: a wall going
     /// up is the cells that differ.
     wall_mask: Vec<bool>,
+    /// The map's animals (`wildlife.rs`, `world::fauna`): grazers, birds
+    /// and fish, stepped and drawn with the marks.
+    wildlife: Option<wildlife::Wildlife>,
     /// The ground refreshes this game (a read started, a read taken): how many, their summed
     /// and longest ms, and the longest read-back (the bench prints them).
     ground_cost: (u32, f64, f64, f64),
@@ -1514,6 +1518,7 @@ impl App {
             codes: Vec::new(),
             live: Live::default(),
             wall_mask: Vec::new(),
+            wildlife: None,
             ground_cost: (0, 0.0, 0.0, 0.0),
             depth: Vec::new(),
             looks: Vec::new(),

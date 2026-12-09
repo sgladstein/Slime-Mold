@@ -1,0 +1,8 @@
+# distil1 (the bot thread, 12-09): the look-ahead's picks distilled
+# (distil=0.01, research/drills/ahead_fit.py on obs1) against the plan, on
+# base1's planets (steps 5-6, seeds 1-6, Fair and Hard, 1800 s), which the
+# model never saw (obs1 was seeds 7-12). Exact pairs on the 1070 since
+# #1209. Deciding measure: the pair's better game (won over open over
+# lost; won sooner, open with more alive, lost later), sign test; read
+# beside base1's look-ahead (15 better, 6 worse) and Hard alive at 1800 s.
+distil distil=0.01
