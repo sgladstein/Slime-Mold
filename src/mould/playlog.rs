@@ -89,6 +89,9 @@ pub struct Playlog {
     born: Vec<u64>,
     /// The biting front's waves already written (`Game::front`, 12-09).
     fronts: usize,
+    /// Raids and front waves beaten so far (`Cores::raids_beaten`, each a
+    /// core dropped; 12-09, the fight readout).
+    beaten: u32,
     /// Pounces already written (`Bosses::pounces`, 2026-12-02).
     pounces: u32,
     /// Rolls already written (`Bosses::rolls`, 2026-12-02).
@@ -165,6 +168,7 @@ impl Playlog {
     /// ```text
     /// raid t=204.0 to=22,170 held=14738 share=0.60 size=0.17
     /// front t=163.0 most=3903 at=310,122
+    /// beaten t=171.0 n=1
     /// boss t=190.0 formed kind=hunter cause=Crowd grade=0.50 at=325,69
     /// boss t=195.0 kind=hunter phase=hunt members=437 at=324,70 near=330
     /// boss t=205.0 ended=Broken kind=hunter members=15 first=437 stole=0
@@ -191,6 +195,15 @@ impl Playlog {
         for w in g.front.waves[self.fronts..].iter().take_while(|w| w.tick <= over) {
             s += &format!("front t={:.1} most={} at={:.0},{:.0}\n", g.at_secs(w.tick), w.most, w.at.0, w.at.1);
             self.fronts += 1;
+        }
+        // A raid or front wave the guns beat (it drops a core), each time
+        // the count rises: `beaten t=SECS n=TOTAL`.
+        if g.cores.raids_beaten < self.beaten {
+            self.beaten = 0;
+        }
+        if g.cores.raids_beaten > self.beaten {
+            s += &format!("beaten t={t:.1} n={}\n", g.cores.raids_beaten);
+            self.beaten = g.cores.raids_beaten;
         }
         for (b, how, _) in &g.bosses.ended[self.ended..] {
             s += &format!("boss t={t:.1} ended={how:?} kind={} members={} first={} stole={:.0}\n", b.kind.name(), b.members, b.first, b.stolen);
@@ -963,9 +976,14 @@ mod tests {
                 g.soldiers[0].alive = false;
                 g.fell_burned += 1;
             }
+            if sec == 7 {
+                g.cores.raids_beaten += 1;
+            }
             text += &log.second(&g);
         }
         eprintln!("{text}");
+        let beaten: Vec<&str> = text.lines().filter(|l| l.starts_with("beaten ")).collect();
+        assert_eq!(beaten, ["beaten t=7.0 n=1"], "a beaten raid or wave once, when it is beaten");
         let n = g.world.crystals().len();
         assert_eq!(text.matches("map crystal=").count(), n, "each crystal once");
         assert_eq!(text.matches("map larder=").count(), 1);
