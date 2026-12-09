@@ -417,3 +417,31 @@ away has S 8.6, g 2.26.
 |---|---|---|---|---|---|
 | s3 | 2.0 | 3:00 | 2 | 3,000 | 1 |
 | s4 | 1.6 | 2:30 | 3 | 3,000 | 2 |
+
+### Scored 01:42Z: s3 and s4 sent no wave either
+
+Muster peaked at 0.98 (3:00) and was 0.55 at 1:00, 0.83 at 2:00, so it
+never reached 1.6 or 2.0: both games again matched s1 (409 hp of bites, no
+death). The squad walks between crystals and the body's distance to it
+swings from under 80 to over 160 cells within a minute (d1/s3 bands), so a
+patch's smell does not hold for a 60 s muster. g x rho stays near 1, not the
+2.3 I assumed (S read as if all soldiers stood at one distance).
+
+## 2026-12-09 01:45Z: round 2 batch (GitHub, muster.yml)
+
+Planet 1 seeds 1796057740-43 and planet 2 seeds 40-41, greedy, 10 min,
+24 games. Arms: ctl (raids), sq75 (Q 0.75, reach 160), sq90 (Q 0.9, reach
+160), sq75d240 (Q 0.75, reach 240); tau 60, haste 2, call at 2/3 of Q.
+Gap at full fill = 60 x ln(g / (g - Q)); from s3, g x rho about 0.8 at 2:00
+and 1.0 at 3:00, rising with the squad.
+
+| Arm | First wave, P1 median | Waves by 10:00, P1 median | Gaps shorten (P1 seeds of 4) | Peak marching | P2 waves | Wiped (of 6) |
+|---|---|---|---|---|---|---|
+| ctl | 3:20 | 5 raids | - | - | raids | 1 |
+| sq75 | 1:50 | 6 | 3 | 2,000 | 0 | 1 |
+| sq90 | 2:50 | 4 | 3 | 2,000 | 0 | 1 |
+| sq75d240 | 1:20 | 9 | 2 | 2,500 | 0 | 1 |
+
+Pass rule as before: first wave on planet 1 between 2:00 and 5:00
+(median), the mean gap in the second half under the first half's on 3 of
+4 planet 1 seeds, and no more wipes than ctl.
