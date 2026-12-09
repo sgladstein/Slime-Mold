@@ -605,3 +605,20 @@ about 4,000 walkers a game whatever the bite (f4L, f9L and f9Lh6 end within
 every 145-169 s (the tau clock). **The fuel bite makes the front
 dangerous**: at bite 4 the squad lost 0-10 soldiers a game to it, at bite 9
 0-13, at bite 9 and haste 6 16-40 and one wipe.
+
+## 2026-12-09 16:26Z: does a cornered Drifter lunge by itself? (roadmap phase 0, item 5)
+
+The roadmap's direction E guessed that the budding allowance gives a climax
+for free: a small slime earns few births, so its fed walkers cannot bud and
+fill the muster. Check on main (e94ba27a7): planet 1, seeds 1796057740 and
+1796057741, `hand=idle set=wipe_ends=0`, 600 s, with and without
+`LARDER_CULL=240:0.9` (nine in ten walkers killed at random at 4:00).
+
+Prediction, written before the run: **it does not.** The muster is laid per
+cell by fed walkers there, so a random cull thins every cell tenfold and the
+field falls under its line. The allowance regrows the remnant about tenfold
+in two minutes (2% of a birth a walker a second), and the muster then needs
+its usual 150 s. So: no wave within 90 s of the cull on either seed, and the
+first wave after the cull 150 to 300 s after it (against the control's next
+wave at its usual gap). If a wave does come within 90 s, direction E holds
+and phase 4 can retire the cornered lunge on the Drifter.
