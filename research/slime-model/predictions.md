@@ -382,3 +382,17 @@ w60 wave of 4,241 marchers lost ~6,000 walkers in 30 s to the squad (it
 eats some of the body it crosses), and the slime at 10:00 was 3,500-4,700
 (w30) and 6,900-8,900 (w60) against ctl's 9,000 / 16,000. Marchers set off
 from the whole body and arrive as a stream, near ones first.
+
+## 2026-12-09 01:00Z: round 2 pilots, muster laid by smell of the squad
+
+Muster now lays ln(1 + S) where a fed walker marks a cell, S = sum over
+soldiers of 1 - d / 40 cells (`muster_d=40`), so it builds only where the
+slime smells the squad and faster as the squad grows. Gap at full fill =
+tau x ln(g / (g - Q)), g = ln(1 + S). Planet 1 seed 1796057740, greedy, 300 s,
+raids off, tau 60, haste 2, call 0.7 Q. Batch ctl on this map: raids at 3:21
+and 4:33, no soldier lost.
+
+| Pilot | Q | First wave | Waves by 5:00 | Peak marching | Soldiers bitten to death by 5:00 |
+|---|---|---|---|---|---|
+| s1 | 2.0 | 2:30 | 2 | 1,500 | 3 |
+| s2 | 1.6 | 1:45 | 3 | 1,500 | 4 |
