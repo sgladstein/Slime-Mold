@@ -36,9 +36,18 @@ built into the game together, on by default; the slime only frightens them
 - Counts at landing, seed 1 (grazers / birds / fish): planet 1 28/141/37,
   2 (barrens) 5/66/0, 3 84/278/16, 4 52/286/19, 5 (jungle) 103/406/65,
   6 (highlands) 23/291/0, caves and core none; Endless seed 1 45/214/50.
-- Cost (cloud CPU, not timed on the 1070): 0.2-0.4 ms a frame mean, at
-  most 3 ms on a frame that reads the slime; making a planet's animals
-  14-56 ms once. `LARDER_WILDLIFE=0` turns them off for the 1070's A/B;
+- Cost (cloud CPU): 0.2-0.4 ms a frame mean, at most 3 ms on a frame
+  that reads the slime; making a planet's animals 14-56 ms once.
+- GTX 1070 (Engine and tools, 12-09, 4K detail 50, same exe with
+  `LARDER_WILDLIFE=0` against on, 2 rounds; raw logs on curve-out
+  `reports/2026-12-09/perf-1070-wildlife/`): view +0.06 ms (planet 4 zoom
+  6), +0.25 (planet 4 zoom 12), +0.26 (planet 5 zoom 6); frame p50 +0.35
+  to +0.54 ms, p95 +0.7 to +2.6 ms. CPU 0.25 ms a frame on planet 4 and
+  0.45 on planet 5, at most 2.4 and 3.5 ms; the first frame 47 and 73 ms.
+  The spikes were the slime read (summing and indexing it, 2-5 ms twice a
+  game second on planet 5) and making the animals: both now run on worker
+  threads (`wildlife.rs` `Makings`, `Fauna::look`/`see`). Cloud CPU after:
+  planet 5 0.24-0.27 ms a frame (was 0.49), at most 1.0-1.4 ms (was 3-5). `LARDER_WILDLIFE=0` turns them off for the 1070's A/B;
   `LARDER_WILDLIFE_LOG=1` prints counts and cost, `LARDER_WILDLIFE_DUMP=FILE`
   each frame's animals.
 - An adversarial review of the build (agent, with films and dumps) found,

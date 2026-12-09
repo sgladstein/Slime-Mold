@@ -12,8 +12,11 @@ mock-up's rules, 8 tests) is stepped by the window each drawn frame
 mark under the squad and a body mark over it). It reads the slime from its
 own async copy of `Engine::occ`, never `World::mould_grid` (that would move
 the square the rules read). On by default; `LARDER_WILDLIFE=0` only for
-timing. Open: the 1070 timing (asked of Engine and tools); the slime eating
-grazers is Enemy's and Scott's call (`fallen.rs` path, no new slime rule).
+timing. Merged as #1243 (12-09 00:26Z). The 1070 (12-09) put the view at
++0.06-0.26 ms and showed CPU spikes (slime read 2-5 ms twice a game second,
+making 47-73 ms): both now on worker threads (`Makings`, `Fauna::look`),
+follow-up PR. Open: the slime eating grazers is Enemy's and Scott's call
+(`fallen.rs` path, no new slime rule).
 
 ## Food panel sources and rate (2026-12-05)
 

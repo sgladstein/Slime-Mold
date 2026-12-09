@@ -2,7 +2,7 @@
 title: Planets (the roguelike run's levels)
 kind: design
 status: open
-updated: 2026-12-08
+updated: 2026-12-09
 sources:
   - Reports/fauna-2026-12-05/README.md
   - Reports/larder-maps-2026-11-11.md
