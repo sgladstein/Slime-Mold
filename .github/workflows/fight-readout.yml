@@ -1,0 +1,70 @@
+name: Fight readout
+
+# The slime-fight roadmap's phase 0 (2026-12-09): a fight readout
+# (research/fun/fight_readout.py: the fun report's numbers, a row a wave
+# of the biting front, the soldiers that fell by attack, the phase 1
+# numbers, the orders by kind) for every play log on the play-logs branch
+# that has none, written there as readouts/NAME.md, the newest also to the
+# run's summary.
+#
+# WHY A CLOCK: a push to play-logs cannot start this. A push runs the
+# workflows in the pushed tree, and the branch holds only logs (play.ps1
+# builds its commits from the logs alone). Hourly is soon enough for logs
+# that are read the same day; workflow_dispatch runs it at once.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fight-readout
+  cancel-in-progress: false
+
+jobs:
+  readout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          ref: play-logs
+          path: logs-branch
+      - name: Readouts for the logs that have none
+        working-directory: logs-branch
+        run: |
+          mkdir -p readouts
+          new=()
+          for f in logs/*.txt; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .txt)
+            [ -f "readouts/$n.md" ] && continue
+            python3 ../main/research/fun/fight_readout.py --out readouts "$f" > /dev/null || true
+            # A log with no readout (not a planet round, or one the script
+            # could not read) gets a stub, so it is not tried every hour.
+            [ -f "readouts/$n.md" ] || echo "$n: no readout (not a planet round of 30 s or more)" > "readouts/$n.md"
+            new+=("$n")
+          done
+          echo "${#new[@]} new readout(s)"
+          [ ${#new[@]} -gt 0 ] || exit 0
+          # The newest five in the run's summary.
+          for n in $(printf '%s\n' "${new[@]}" | sort | tail -5); do
+            cat "readouts/$n.md" >> "$GITHUB_STEP_SUMMARY"
+            echo >> "$GITHUB_STEP_SUMMARY"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add readouts
+          git commit -q -m "Fight readouts: ${#new[@]} log(s)"
+          # play.ps1 fetches the branch before it sends, so a readout
+          # commit in between only becomes its parent.
+          for i in 1 2 3; do
+            git push -q origin HEAD:play-logs && exit 0
+            git pull -q --rebase origin play-logs
+          done
+          exit 1
