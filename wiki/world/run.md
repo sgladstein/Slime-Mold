@@ -412,6 +412,12 @@ coarse map of the slime every 10 s, and where the camera looked: of 14
 reviews of his play before that, 10 found the log short and 2 replayed his
 game, which drifts after 2 to 8 minutes
 ([review](../../Reports/play-log-review-2026-11-30/README.md)).
+Since 12-09 each death line also names the slime's attacks live when the
+soldiers fell (`by=`: the biting front, the nearest marching raid, a
+wave, a fruit, strikers, the cornered lunge, a surge in the last 3 s,
+with distances), so a log can say which attacks do the damage (the
+slime-fight roadmap's phase 0; a bite cannot be traced to its walker, so
+it says what was there, not what bit).
 
 Run seed 1, planets 1-6 ([report](../../Reports/run-progression-2026-11-15/README.md), *Measured*): idle is clearly losing by 5:00 on planets 1-3, and a four-soldier squad with the depth's average rifle kills 7-40 walkers a second while the slime's own swing is ten times that, so its kills don't show in the mass at 2:00; mass at landing grows 11x from planet 1 to 6 and the kill rate 2.5x. What rises by planet: see below.
 
