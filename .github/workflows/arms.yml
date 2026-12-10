@@ -79,10 +79,15 @@ jobs:
               run*) game="league=run:$seed:${depth#run}:$secs" ;;
               *) game="league=$depth:$seed:$secs" ;;
             esac
-            ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
+            LARDER_PLAYLOG="plogs/$arm-$depth-$seed" ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
               || echo "ARMS failed $arm $depth $seed"
             wall=$(( $(date +%s) - t0 ))
             grep '^league ' out.txt | sed "s/^/ARMS arm=$arm wall=$wall /" | tee -a rows.txt || true
+            # The play log's attack lines into the job log (the lab's 12-09
+            # form), since a cloud session cannot fetch the artifacts.
+            for f in plogs/$arm-$depth-$seed/*.txt; do
+              [ -f "$f" ] && grep -E '^(front|beaten|raid|end|fell|lost|burn) ' "$f" | sed "s/^/PLOG arm=$arm depth=$depth seed=$seed /"
+            done || true
           done < games.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -91,3 +96,4 @@ jobs:
           path: |
             rows.txt
             trace.txt
+            plogs/
