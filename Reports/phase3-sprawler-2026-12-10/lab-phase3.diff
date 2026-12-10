@@ -1,0 +1,241 @@
+diff --git a/src/gpu/engine.wgsl b/src/gpu/engine.wgsl
+index d9797df30..7a78b3fac 100644
+--- a/src/gpu/engine.wgsl
++++ b/src/gpu/engine.wgsl
+@@ -320,7 +320,7 @@ struct Params {
+     // spreads as the trail does and keeps `bud_keep` a step while over 0;
+     // a parent buds only where it is over 0 (`breed`), and each birth
+     // takes 1 from its cell (`born`, counted in `gdep`'s fourth block).
+-    bud_rate: f32, bud_keep: f32, bud_pad0: f32, bud_pad1: f32,
++    bud_rate: f32, bud_keep: f32, muster_fire: f32, muster_fed: f32,
+     // **The biting front** (2026-12-09, the thread "Find what makes slime
+     // fights fun"; `Rules::front`, in place of the raid clock): a slime
+     // attacks when its own body says so, not on a timer (the owner's
+@@ -339,7 +339,7 @@ struct Params {
+     // runs a cell a step through cells whose muster is over `muster_q2`,
+     // kept `call_keep` a hop, and a fed walker on such a cell that hears it
+     // (over 0.3) fires too, so a ripe patch goes at once.
+-    muster_q2: f32, call_keep: f32, front_pad0: f32, lunge_steps: f32,
++    muster_q2: f32, call_keep: f32, muster_smell_r: f32, lunge_steps: f32,
+     // The massed front: a fired walker marches only to its hold ring,
+     // `hold_margin` cells past the nearest unit's sight, and waits there;
+     // holders fill the mass field (the ninth block: holders a cell, spread
+@@ -360,7 +360,18 @@ struct Params {
+     // carries it into the fed body, so a beaten wave comes back sooner.
+     // A first form that only raised a fed walker's lay did nothing: the
+     // kills fall at the slime's edge, where no walker is fed.
+-    muster_dread: f32, muster_dread_half: f32, front_pad3: f32,
++    // LAB ONLY (12-09, the slime-fight roadmap's phase 3, the Sprawler):
++    // a muster along threads that smell soldiers. A cell holding any walker
++    // lays `muster_lay` x `muster_smell` x the nearest smelling unit's
++    // closeness (1 - distance / `muster_smell_r` cells), so the threads
++    // that reach the squad ripen; and fire burns it (`muster_fire`, on
++    // `bud_pad0`): the muster x max(0, 1 - alarm / muster_fire), the
++    // Sprawler's fire laying 50 alarm where it burns.
++    muster_dread: f32, muster_dread_half: f32, muster_smell: f32,
++    // LAB ONLY (phase 3): the mass's own spread (`mass_spread`; 0 = the
++    // muster's), so a muster kept on its thread need not keep the mass on
++    // one cell, where a lone holder would lunge on arrival.
++    mass_spread: f32, lab3_a: f32, lab3_b: f32, lab3_c: f32,
+ };
+ struct State { t: u32, top: f32, _a: u32, _b: u32 };
+ // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
+@@ -3526,6 +3537,18 @@ fn laid_by(s: u32, j: u32, all: f32) -> f32 {
+ // and a planet 11 league game played the same). The same tiling as `rows`
+ // below.
+ const TRAIL_TILE: u32 = 16u;
++// LAB ONLY (phase 3): the nearest smelling unit's closeness to cell
++// (x, y), 0 past `muster_smell_r` (the phase 1 lab's pump draw, A2).
++fn smell_near(x: u32, y: u32) -> f32 {
++    var near = 0.0;
++    for (var u = 0u; u < P.nunits; u++) {
++        if (SQ.units[u].smell <= 0.0) { continue; }
++        let dx = f32(SQ.units[u].x) - f32(x);
++        let dy = f32(SQ.units[u].y) - f32(y);
++        near = max(near, 1.0 - sqrt(dx * dx + dy * dy) / P.muster_smell_r);
++    }
++    return near;
++}
+ const TRAIL_RIM: u32 = 18u;
+ // Tile cell k (k = row x TRAIL_RIM + column, the rim included): on the
+ // agar or not, each species' trail after the deposit (`[4k + s]`; the one
+@@ -3784,6 +3807,17 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+             let d = dread_at(i);
+             nm += P.muster_lay * P.muster_dread * d / (d + max(P.muster_dread_half, 1e-6));
+         }
++        // LAB ONLY (phase 3): threads that smell soldiers ripen (a cell
++        // with an empty neighbour: the packed body does not, or a home
++        // disc near the landing fires at once); fire burns the muster.
++        if (P.muster_smell > 0.0 && P.muster_smell_r > 0.0 && atomicLoad(&occ[i]) > 0u && !packed(i)) {
++            nm += P.muster_lay * P.muster_smell * smell_near(x, y);
++        }
++        if (P.muster_fire > 0.0) { nm *= max(0.0, 1.0 - alarm_at(i) / P.muster_fire); }
++        if (P.muster_smell > 0.0) {
++            if (nm > P.muster_q) { atomicAdd(&wstat[10], 1u); }
++            if (nm > P.muster_q / 3.0) { atomicAdd(&wstat[11], 1u); }
++        }
+         // Fired here this step: the muster is spent, and the call goes out.
+         var call = 0.0;
+         if ((mk & MU_FIRE) != 0u) {
+@@ -3816,7 +3850,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+                 }
+             }
+             let holds = f32((mk >> 12u) & 0xFFFu);
+-            germ_out[8u * c + i] = mix(mo, mm / max(mn, 1.0), P.muster_spread) * P.mass_keep + holds * (1.0 - P.mass_keep);
++            germ_out[8u * c + i] = mix(mo, mm / max(mn, 1.0), select(P.muster_spread, P.mass_spread, P.mass_spread > 0.0)) * P.mass_keep + holds * (1.0 - P.mass_keep);
+             if ((mk & MU_GO) != 0u) { go = 1.0; } else if (mo < 0.3 * P.mass_go) { go = 0.0; }
+             germ_out[9u * c + i] = go;
+         }
+@@ -5772,14 +5806,21 @@ fn capcount(@builtin(global_invocation_id) gid: vec3<u32>) {
+                     energy[k] = energy[k] - P.muster_burn;
+                     if (energy[k] < P.muster_low) { atomicStore(&news[mi], 0u); }
+                 }
+-            } else if (energy[k] >= P.birth_at) {
+-                let mv = germ_in[6u * cells + c];
+-                let called = P.muster_q2 > 0.0 && mv > P.muster_q2 && germ_in[7u * cells + c] > 0.3;
+-                if (P.muster_haste > 0.0 && (mv > P.muster_q || called) && mind_of(k, S.t) == 0u) {
+-                    atomicStore(&news[mi], (MIND_MARCH << 29u) | ((S.t + u32(P.muster_steps)) & MIND_T));
+-                    atomicOr(&gdep[4u * cells + c], MU_FIRE);
++            } else {
++                // LAB ONLY (phase 3): a walker fires from `muster_fed` of
++                // the birth line (the Sprawler's threads carry walkers
++                // under it; its fed walkers sit in the home disc), but only
++                // a fed one marks its cell.
++                let fire_line = select(1.0, P.muster_fed, P.muster_fed > 0.0);
++                if (energy[k] >= P.birth_at * fire_line) {
++                    let mv = germ_in[6u * cells + c];
++                    let called = P.muster_q2 > 0.0 && mv > P.muster_q2 && germ_in[7u * cells + c] > 0.3;
++                    if (P.muster_haste > 0.0 && (mv > P.muster_q || called) && mind_of(k, S.t) == 0u) {
++                        atomicStore(&news[mi], (MIND_MARCH << 29u) | ((S.t + u32(P.muster_steps)) & MIND_T));
++                        atomicOr(&gdep[4u * cells + c], MU_FIRE);
++                    }
+                 }
+-                atomicAdd(&gdep[4u * cells + c], 1u);
++                if (energy[k] >= P.birth_at) { atomicAdd(&gdep[4u * cells + c], 1u); }
+             }
+         }
+     }
+diff --git a/src/gpu/larder_world.rs b/src/gpu/larder_world.rs
+index 3529d5fb5..a158ad0c7 100644
+--- a/src/gpu/larder_world.rs
++++ b/src/gpu/larder_world.rs
+@@ -194,6 +194,9 @@ struct Read {
+     /// The biting front's counts (`wstat[20..24]`, 12-09): walkers
+     /// lunging, the sums of their x and y cells, walkers marching.
+     front: [u32; 4],
++    /// LAB ONLY (phase 3): cells over the muster's line and over a third
++    /// of it, summed over the steps (`wstat[10..12]`, free off the Trunk).
++    labmu: [u32; 2],
+     /// The engine's kill counter at the frame's end (`Engine::struck`,
+     /// `wstat[3]`), which the plants' `firekill` pass adds to.
+     struck: u32,
+@@ -762,7 +765,7 @@ impl GpuWorld {
+         let covered = (0..self.e.npiles as usize).map(|p| piles[p * PILE_WORDS + 8] as usize).collect();
+         let dread = if self.s.dread > 0.0 { (0..self.e.npiles as usize).map(|p| f32::from_bits(piles[p * PILE_WORDS + 12])).collect() } else { Vec::new() };
+         let shield = std::array::from_fn(|i| words[at(RO_SHIELD) + i]);
+-        Read { out, sums, ate, covered, dread, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, front: [st[20], st[21], st[22], st[23]], shield }
++        Read { out, sums, ate, covered, dread, broken: st[1], bites: st[0], living: st[4], own: st[5], asleep: st[12], scarred: st[13], shrugged: st[14], grid, struck: st[3], lumps, life: [st[16], st[17], st[18]], specks: st[19], ready: st[15], reached, front: [st[20], st[21], st[22], st[23]], labmu: [st[10], st[11]], shield }
+     }
+ 
+     /// Keeps a readout's world counts: the crystals, the living walkers,
+@@ -822,6 +825,9 @@ impl GpuWorld {
+         self.ready = r.ready;
+         // The front's centre from its sums of whole dish cells.
+         let [n, sx, sy, holding] = r.front;
++        if std::env::var_os("LAB_FRONT").is_some() && self.ticks() % 15 == 0 {
++            eprintln!("LABMU ticks={} overq={} over3={}", self.ticks(), r.labmu[0], r.labmu[1]);
++        }
+         let at = crate::mould::larder_world::front_centre(n, sx, sy);
+         self.front = crate::mould::larder_world::FrontNow { lunging: n, at, holding };
+         self.reached = std::mem::take(&mut r.reached);
+diff --git a/src/gpu/mod.rs b/src/gpu/mod.rs
+index 55d4b2e76..91470c87f 100644
+--- a/src/gpu/mod.rs
++++ b/src/gpu/mod.rs
+@@ -95,7 +95,7 @@ pub const SPRING_FED: f32 = 0.3;
+ /// Bytes in `Params` (368 words; 348 until the biting front's five rows,
+ /// 12-09; 344 until the budding allowance's row, 12-08; 340 until the
+ /// downhill row, 12-04).
+-pub const PARAMS_BYTES: usize = 1472;
++pub const PARAMS_BYTES: usize = 1488;
+ /// The shields' block in `news` (`Engine::shield_at`): the view's header
+ /// (four words a slot, slot 0 the whole frame's), then a count a slot.
+ pub const SHIELD_SLOTS: usize = 16;
+@@ -856,6 +856,15 @@ pub struct Settings {
+     /// early waves the guns take.
+     pub muster_dread: f32,
+     pub muster_dread_half: f32,
++    /// LAB ONLY (phase 3): the Sprawler's muster along threads that smell
++    /// soldiers (`muster_smell`, `muster_smell_r` cells) and fire burning it
++    /// (`muster_fire`, the alarm that burns it all).
++    pub muster_smell: f32,
++    pub muster_smell_r: f32,
++    pub muster_fire: f32,
++    pub muster_fed: f32,
++    /// LAB ONLY (phase 3): the mass field's spread (0 = `muster_spread`).
++    pub mass_spread: f32,
+     /// **A wall holds until it is worn through** (`solid_walls=0` turns it
+     /// off; on, as here, 2026-11-21, the owner: "Sometimes slime is able to
+     /// get through my walls even when they have no burrowed a full hole
+@@ -1307,6 +1316,11 @@ impl Settings {
+             lunge_bite: 4.0,
+             muster_dread: 6.0,
+             muster_dread_half: 1.0,
++            muster_smell: 0.0,
++            muster_smell_r: 0.0,
++            muster_fire: 0.0,
++            muster_fed: 0.0,
++            mass_spread: 0.0,
+             solid_walls: true,
+             no_eat: false,
+             flinch: t.flinch,
+@@ -1719,6 +1733,11 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
+         "lunge_bite" => s.lunge_bite = f()?.max(0.0),
+         "muster_dread" => s.muster_dread = f()?.max(0.0),
+         "muster_dread_half" => s.muster_dread_half = f()?.max(0.0),
++        "muster_smell" => s.muster_smell = f()?.max(0.0),
++        "muster_smell_r" => s.muster_smell_r = f()?.max(0.0),
++        "muster_fire" => s.muster_fire = f()?.max(0.0),
++        "muster_fed" => s.muster_fed = f()?.max(0.0),
++        "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
+         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
+         // A step, birth or flight never crosses a built wall cell
+         // (`solid_walls=0` off; on by default, 2026-11-21).
+@@ -3309,7 +3328,7 @@ impl Engine {
+         // world's slime).
+         let bud = if self.ceiling_on { s.allowance / engine_tps } else { 0.0 };
+         let bud_keep = (-1.0 / (s.allowance_life.max(0.01) * engine_tps)).exp();
+-        b.extend(f32_bytes(&[bud, bud_keep, 0.0, 0.0]));
++        b.extend(f32_bytes(&[bud, bud_keep, if front { s.muster_fire } else { 0.0 }, s.muster_fed]));
+         // The biting front (`Settings::muster`, 12-09): a mark's lay a fine
+         // step, so the field reads as the share of marked cells round it,
+         // and its keep. Off, every dial is 0, so nothing marches and
+@@ -3322,10 +3341,11 @@ impl Engine {
+         };
+         let on = |v: f32| if front { v } else { 0.0 };
+         b.extend(f32_bytes(&[mlay, mkeep, s.muster_spread, s.muster_q, on(s.muster_haste), s.muster_low, s.muster_burn / engine_tps, s.muster_secs * engine_tps]));
+-        b.extend(f32_bytes(&[on(s.muster_q2), s.call_keep, 0.0, s.lunge_secs * engine_tps]));
++        b.extend(f32_bytes(&[on(s.muster_q2), s.call_keep, s.muster_smell_r, s.lunge_secs * engine_tps]));
+         let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
+         b.extend(f32_bytes(&[on(s.mass_go), mass_keep, s.hold_margin, s.lunge_haste]));
+-        b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, 0.0]));
++        b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
++        b.extend(f32_bytes(&[s.mass_spread, 0.0, 0.0, 0.0]));
+         self.setting = crusts && scars && s.set_scar > 0.0;
+         self.energy_flows = self.grows && s.energy_flow > 0.0;
+         // Switching withering on starts every walker as if it heard of food
+diff --git a/src/mould/larder_world/front.rs b/src/mould/larder_world/front.rs
+index 16f932ca7..a5f9870b0 100644
+--- a/src/mould/larder_world/front.rs
++++ b/src/mould/larder_world/front.rs
+@@ -75,6 +75,10 @@ impl<W: World> Game<W> {
+             return;
+         };
+         let now = self.world.ticks();
++        // LAB ONLY (phase 3): the front's holders and lunges a second.
++        if (f.lunging > 0 || f.holding > 0) && std::env::var_os("LAB_FRONT").is_some() {
++            eprintln!("LABFRONT ticks={} holding={} lunging={}", now, f.holding, f.lunging);
++        }
+         if f.lunging > 0 {
+             if !self.front.live {
+                 self.front.live = true;
