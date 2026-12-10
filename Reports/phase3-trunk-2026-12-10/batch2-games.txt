@@ -1,0 +1,30 @@
+== amber15f
+           1 fell 20 {'strikers': 5, '_anyfront': 7, 'none': 1, 'fruit': 2} eps 4 [(29, 1188), (77, 2843), (140, 628), (237, 1409)] amber_held_max 4878 how lost secs 266.1 at300 -
+           2 fell 11 {'strikers': 6, '_anyfront': 7, 'front': 1} eps 2 [(21, 2881), (162, 854)] amber_held_max 3574 how lost secs 188.5 at300 -
+           3 fell  0 {} eps 3 [(15, 12050), (122, 262), (193, 490)] amber_held_max 11488 how won secs 216.0 at300 -
+           4 fell  1 {'strikers': 1, '_anyfront': 1} eps 3 [(20, 1116), (86, 3570), (272, 1636)] amber_held_max 5357 how open secs 300.1 at300 30254/1209/40
+           5 fell 17 {'front': 3, '_anyfront': 6, 'fruit': 3} eps 2 [(21, 3411), (123, 1159)] amber_held_max 3748 how lost secs 167.3 at300 -
+           6 fell 13 {'front': 6, '_anyfront': 6} eps 3 [(24, 1755), (130, 409), (244, 3507)] amber_held_max 4169 how open secs 300.1 at300 12865/23998/16
+  1796057728 fell  6 {'front': 3, '_anyfront': 4, 'fruit': 1} eps 5 [(16, 2045), (61, 1089), (112, 1574), (198, 1388), (273, 627)] amber_held_max 5622 how open secs 300.1 at300 69695/12146/23
+  1796057729 fell  1 {'none': 1} eps 3 [(17, 3707), (117, 536), (160, 850)] amber_held_max 6456 how open secs 300.1 at300 23880/13365/35
+  TOTAL fell 69 lost 3 front-death maps 6 2+episode maps 8
+== amber25f
+           1 fell 14 {'front': 6, '_anyfront': 9, 'none': 1, 'fruit': 3} eps 3 [(27, 753), (110, 870), (190, 1700)] amber_held_max 4923 how lost secs 217.8 at300 -
+           2 fell  5 {'front': 2, '_anyfront': 5, 'fruit': 1, 'strikers': 1, 'hunted': 1} eps 3 [(21, 1256), (158, 1522), (190, 407)] amber_held_max 4598 how open secs 300.1 at300 35195/752/6
+           3 fell  0 {} eps 2 [(15, 11683), (194, 892)] amber_held_max 12263 how open secs 300.1 at300 38686/1/31
+           4 fell  0 {} eps 5 [(19, 1092), (65, 1134), (101, 1284), (137, 1576), (226, 1131)] amber_held_max 5703 how open secs 300.1 at300 17942/12287/34
+           5 fell 16 {'front': 1, '_anyfront': 2, 'strikers': 1} eps 2 [(21, 1890), (123, 277)] amber_held_max 3609 how lost secs 156.9 at300 -
+           6 fell  4 {'front': 4, '_anyfront': 4} eps 4 [(24, 1605), (123, 1288), (232, 2722), (300, 113)] amber_held_max 5168 how open secs 300.1 at300 15578/24188/33
+  1796057728 fell 17 {'strikers': 8, '_anyfront': 12, 'fruit': 3, 'front': 1} eps 1 [(16, 5380)] amber_held_max 6413 how lost secs 190.1 at300 -
+  1796057729 fell  0 {} eps 3 [(17, 877), (95, 1625), (208, 1050)] amber_held_max 6461 how open secs 300.1 at300 19435/13093/35
+  TOTAL fell 56 lost 3 front-death maps 5 2+episode maps 7
+== amber15fire
+           1 fell 14 {'none': 3, 'front': 1, '_anyfront': 1, 'hunted': 3} eps 1 [(30, 1133)] amber_held_max 5986 how lost secs 199.6 at300 -
+           2 fell  2 {'strikers': 1, '_anyfront': 1, 'none': 1} eps 2 [(21, 1075), (68, 7800)] amber_held_max 5045 how won secs 234.0 at300 -
+           3 fell  0 {} eps 4 [(15, 11425), (83, 447), (125, 652), (194, 759)] amber_held_max 11488 how won secs 240.0 at300 -
+           4 fell  4 {'strikers': 2, '_anyfront': 3, 'front': 1} eps 4 [(20, 2379), (77, 394), (121, 801), (165, 1006)] amber_held_max 5429 how open secs 300.1 at300 22644/11914/21
+           5 fell 12 {'strikers': 7, '_anyfront': 10, 'fruit': 3} eps 5 [(21, 2241), (84, 103), (119, 383), (157, 1469), (272, 354)] amber_held_max 3744 how open secs 300.1 at300 61017/2502/7
+           6 fell  3 {'front': 2, '_anyfront': 2} eps 4 [(24, 1755), (126, 707), (162, 1164), (227, 5006)] amber_held_max 5589 how open secs 300.1 at300 36135/4106/27
+  1796057728 fell 14 {'surge': 1, 'front': 1, '_anyfront': 2, 'fruit': 1} eps 2 [(16, 1376), (61, 415)] amber_held_max 4816 how lost secs 90.4 at300 -
+  1796057729 fell  4 {'front': 4, '_anyfront': 4} eps 3 [(17, 1582), (110, 397), (187, 1197)] amber_held_max 5825 how open secs 300.1 at300 22177/13441/24
+  TOTAL fell 53 lost 2 front-death maps 7 2+episode maps 7
