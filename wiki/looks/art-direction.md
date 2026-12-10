@@ -2,7 +2,7 @@
 title: Art direction for Larder World (the style guide)
 kind: look
 status: open
-updated: 2026-12-05
+updated: 2026-12-10
 sources:
   - Reports/art-review-2026-11-14/README.md
   - Reports/biome-ground-2026-11-15/README.md
@@ -14,6 +14,7 @@ sources:
   - Reports/drifter-sheet-2026-11-24/README.md
   - Reports/droplets-2026-11-18/README.md
   - Reports/fallen-soldier-2026-11-18/README.md
+  - Reports/front-tell-2026-12-10/README.md
   - Reports/flinch-look-2026-11-17/README.md
   - Reports/ground-edges-2026-11-14/README.md
   - Reports/heal-directions-2026-12-04/README.md
@@ -126,7 +127,7 @@ The 11-24 polish review ranks fifteen spots that still look unfinished, worst fi
    brighter, denser front facing its target; a shot's hole is clear the
    moment it opens (it refills in about 2 s); slime under the alarm (backing
    off from fire, or called by a siren) flushes warm orange, deepest where
-   shots land now, and bare ground shows no alarm (`flush_at`;
+   shots land now, and bare ground shows no alarm (`flush_at`); a slime front about to attack heats round its home crystal to a hotter, glossier gold as its muster's core grows, and its edge glows in the last second or two as the calls, holders and go call collect (`front_at`, 12-10; [front tell](../../Reports/front-tell-2026-12-10/README.md)) (alarm:
    [flinch look](../../Reports/flinch-look-2026-11-17/README.md)). Check: a three-frame strip
    (fed, cut at +30 s, leaning) turned grey still shows the difference
    (game designer review, 11-14).
