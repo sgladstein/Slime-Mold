@@ -1,0 +1,40 @@
+== won/decided per arm by step (Hard; how=decided by won=)
+main | s5 0/4 of 5 | s6 0/4 of 5 | total 0/8 of 10 (how=decided rows 0, open 2)
+ahead | s5 1/5 of 5 | s6 1/5 of 5 | total 2/10 of 10 (how=decided rows 2, open 0)
+== per game: arm step:seed | how ended (won) | secs | alive | past 1800 s | wall s
+ahead 5:1 | lost (squad, won=0) | 100.3 | 0 | no | 193
+ahead 5:2 | skipped ("league: step 5 of run 2 has no Hard planet")
+ahead 5:3 | decided (decided, won=1) | 1371 | 31 | no | 3523
+ahead 5:4 | lost (squad, won=0) | 857.3 | 0 | no | 2010
+ahead 5:5 | lost (squad, won=0) | 2247.3 | 0 | yes | 3822
+ahead 5:6 | lost (squad, won=0) | 501.1 | 0 | no | 1197
+ahead 6:1 | skipped ("league: step 6 of run 1 has no Hard planet")
+ahead 6:2 | lost (squad, won=0) | 1565.7 | 0 | no | 3964
+ahead 6:3 | decided (decided, won=1) | 2779 | 199 | yes | 7521
+ahead 6:4 | lost (squad, won=0) | 611.4 | 0 | no | 1567
+ahead 6:5 | lost (squad, won=0) | 659.5 | 0 | no | 1412
+ahead 6:6 | lost (squad, won=0) | 411.3 | 0 | no | 590
+main 5:1 | lost (squad, won=0) | 125.3 | 0 | no | 54
+main 5:2 | skipped ("league: step 5 of run 2 has no Hard planet")
+main 5:3 | lost (squad, won=0) | 223.2 | 0 | no | 85
+main 5:4 | open (open, won=0) | 3600.1 | 116 | yes | 1328
+main 5:5 | lost (squad, won=0) | 372.5 | 0 | no | 110
+main 5:6 | lost (squad, won=0) | 188 | 0 | no | 68
+main 6:1 | skipped ("league: step 6 of run 1 has no Hard planet")
+main 6:2 | lost (squad, won=0) | 897.7 | 0 | no | 274
+main 6:3 | open (open, won=0) | 3600.1 | 200 | yes | 1362
+main 6:4 | lost (squad, won=0) | 342.2 | 0 | no | 134
+main 6:5 | lost (squad, won=0) | 1190.7 | 0 | no | 363
+main 6:6 | lost (squad, won=0) | 524.1 | 0 | no | 149
+== pairs ahead vs main (better/worse/tie for ahead)
+  5:1 main L@125s a0 | ahead L@100s a0 -> ahead worse
+  5:3 main L@223s a0 | ahead W@1371s a31 -> ahead better
+  5:4 main O@3600s a116 | ahead L@857s a0 -> ahead worse
+  5:5 main L@372s a0 | ahead L@2247s a0 -> ahead better
+  5:6 main L@188s a0 | ahead L@501s a0 -> ahead better
+  6:2 main L@898s a0 | ahead L@1566s a0 -> ahead better
+  6:3 main O@3600s a200 | ahead W@2779s a199 -> ahead better
+  6:4 main L@342s a0 | ahead L@611s a0 -> ahead better
+  6:5 main L@1191s a0 | ahead L@660s a0 -> ahead worse
+  6:6 main L@524s a0 | ahead L@411s a0 -> ahead worse
+ahead vs main: better 6, worse 4, tie 0
