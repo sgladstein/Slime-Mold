@@ -1,0 +1,285 @@
+diff --git a/.github/workflows/arms.yml b/.github/workflows/arms.yml
+index eb941d156..570772100 100644
+--- a/.github/workflows/arms.yml
++++ b/.github/workflows/arms.yml
+@@ -79,10 +79,19 @@ jobs:
+               run*) game="league=run:$seed:${depth#run}:$secs" ;;
+               *) game="league=$depth:$seed:$secs" ;;
+             esac
+-            ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2>> trace.txt < /dev/null \
++            : > trace.txt
++            LAB_FRONT=1 LARDER_PLAYLOG="plogs/$arm-$depth-$seed" ./target/release/larder-world "$game" "plan=$plan" $extra > out.txt 2> trace.txt < /dev/null \
+               || echo "ARMS failed $arm $depth $seed"
+             wall=$(( $(date +%s) - t0 ))
+             grep '^league ' out.txt | sed "s/^/ARMS arm=$arm wall=$wall /" | tee -a rows.txt || true
++            # LAB (12-09): the play log's attack lines into the job log, since
++            # the artifacts cannot be fetched from the cloud sessions.
++            for f in plogs/$arm-$depth-$seed/*.txt; do
++              [ -f "$f" ] && grep -E '^(front|beaten|raid|end|fell|lost) ' "$f" | sed "s/^/PLOG arm=$arm depth=$depth seed=$seed /"
++            done || true
++            # LAB (12-10, the Trunk's amber): a second in which the strikers
++            # alive rose by 100 or more is a spring burst.
++            grep '^LABFRONT' trace.txt | awk -v a=$arm -v s=$seed '{split($2,t,"=");split($3,h,"=");split($4,l,"="); if (l[2]-p >= 100) print "PBURST arm=" a " seed=" s " t=" int(t[2]/15) " rise=" l[2]-p " alive=" l[2] " hold=" h[2]; p=l[2]} END{print "PHOLD arm=" a " seed=" s " max=" mh}{if(h[2]>mh)mh=h[2]}' || true
+           done < games.txt
+       - uses: actions/upload-artifact@v4
+         if: always()
+@@ -91,3 +100,4 @@ jobs:
+           path: |
+             rows.txt
+             trace.txt
++            plogs/
+diff --git a/scripts/arms-queue.txt b/scripts/arms-queue.txt
+index 222e6fb4d..757833309 100644
+--- a/scripts/arms-queue.txt
++++ b/scripts/arms-queue.txt
+@@ -5,26 +5,34 @@
+ # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
+ # shard i mod 8.
+ #
+-# 2026-11-28, second batch (Engine): `push` is 40 by default now (the first
+-# batch, in the commit). Planet 3 on the seeds that still stalled or lost,
+-# push=20 against 40, and the first whole runs by pip: planets 1 to 3
+-# taking Safe, then Hard, at each fork (run seeds 1 to 3). Deciding measure:
+-# `stall=` paired by seed; the pip runs are the first rows for test 3.
+-push40 3 2 720
+-push20 3 2 720 dials=push=20
+-push40 3 3 720
+-push20 3 3 720 dials=push=20
+-push40 3 4 720
+-push20 3 4 720 dials=push=20
+-push40 3 5 720
+-push20 3 5 720 dials=push=20
+-push40 3 7 720
+-push20 3 7 720 dials=push=20
+-push40 3 8 720
+-push20 3 8 720 dials=push=20
+-safe run3.safe 1 0
+-hard run3.hard 1 0
+-safe run3.safe 2 0
+-hard run3.hard 2 0
+-safe run3.safe 3 0
+-hard run3.hard 3 0
++# LAB ONLY (12-10, roadmap phase 3, the Trunk's front), batch 2: planet 3
++# x 8 seeds x 300 s. Batch 1 (run 48473274843) left out a shot's charge on
++# any cell the shot cut that step (the field pass's `gone` branch kept the
++# muster as it was); fixed here. now and noraid are not played again (no
++# amber, so the same games). amber15f / amber25f = batch 1's amber15 /
++# amber25 with the fix; amber15fire = amber15f with fire burning the charge
++# (`amber_fire` 1: a burning cell's charge goes to 0).
++amber15f 3 1 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber25f 3 1 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15fire 3 1 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 amber_fire=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15f 3 2 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber25f 3 2 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15fire 3 2 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 amber_fire=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15f 3 3 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber25f 3 3 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15fire 3 3 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 amber_fire=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15f 3 4 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber25f 3 4 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15fire 3 4 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 amber_fire=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15f 3 5 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber25f 3 5 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15fire 3 5 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 amber_fire=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15f 3 6 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber25f 3 6 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15fire 3 6 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 amber_fire=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15f 3 1796057728 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber25f 3 1796057728 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15fire 3 1796057728 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 amber_fire=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15f 3 1796057729 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber25f 3 1796057729 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
++amber15fire 3 1796057729 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 amber_fire=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+diff --git a/src/gpu/engine.wgsl b/src/gpu/engine.wgsl
+index ce5075123..fab5aa496 100644
+--- a/src/gpu/engine.wgsl
++++ b/src/gpu/engine.wgsl
+@@ -378,6 +378,16 @@ struct Params {
+     // strike at 0:20-0:26 on 5 of 8 maps, the squad wiped on 5); kept, a
+     // thread ripens by how long it has smelled the squad.
+     muster_dread: f32, muster_dread_half: f32, muster_smell: f32,
++    // LAB ONLY (12-10, the slime-fight roadmap's phase 3, the Trunk): the
++    // amber's spring. Each shot that a set walker's armour takes lays
++    // `amber` into its cell's muster (fire's blows lay none); a set walker
++    // springs when its cell's muster passes `muster_q`, or when the call
++    // reaches it and its own cell holds `amber_q2` or more, so a shot patch
++    // of amber springs together. `amber_fire` over 0: fire on a cell burns
++    // its muster away. `amber_self`: a cell holding set walkers lays
++    // `muster_lay` x this a step too (the amber fills by itself over the
++    // front's tau, faster where it is shot).
++    amber: f32, amber_q2: f32, amber_fire: f32, amber_self: f32,
+ };
+ struct State { t: u32, top: f32, _a: u32, _b: u32 };
+ // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
+@@ -789,6 +799,19 @@ const MU_FED: u32 = 0xFFFu;
+ const MU_HOLD: u32 = 0x1000u;
+ const MU_FIRE: u32 = 0x40000000u;
+ const MU_GO: u32 = 0x80000000u;
++// LAB ONLY (the Trunk's amber): shots on set walkers this step, bits 24-29.
++const MU_BLOW: u32 = 0x01000000u;
++fn amber_charge(i: u32, mk: u32) -> f32 {
++    if (P.amber <= 0.0) { return 0.0; }
++    var a = P.amber * f32((mk >> 24u) & 63u);
++    if (P.amber_self > 0.0 && atomicLoad(&news[setc_at() + i]) > 0u) { a += P.muster_lay * P.amber_self; }
++    return a;
++}
++fn amber_blow(k: u32, c: u32) {
++    if (P.amber <= 0.0 || P.muster_lay <= 0.0 || c == NONE || !is_set(k)) { return; }
++    let cells = P.w * P.h;
++    if (((atomicLoad(&gdep[4u * cells + c]) >> 24u) & 63u) < 62u) { atomicAdd(&gdep[4u * cells + c], MU_BLOW); }
++}
+ const MIND_T: u32 = 0x1FFFFFFFu;
+ fn mind_at() -> u32 { return gas_base() + GAS_SLOTS + P.n; }
+ // `sense` reads walker k's Mind word once (`held_mk`, as `held_k`): it and
+@@ -917,7 +940,17 @@ fn set_step(k: u32, here: u32) -> bool {
+     let fort = fort_at(here);
+     let w = set_word(k);
+     if (w > 0u) {
+-        if (springs() && set_held(w) >= P.set_spring && (!fort || squad_by(here))) { spring(k); return false; }
++        if (P.amber > 0.0 && P.muster_lay > 0.0 && !fort) {
++            // LAB ONLY: the amber springs by its muster, not its hold.
++            let cells = P.w * P.h;
++            let mv = germ_in[6u * cells + here];
++            let called = germ_in[7u * cells + here] > 0.3 && mv >= P.amber_q2;
++            if (mv > P.muster_q || called) {
++                atomicOr(&gdep[4u * cells + here], MU_FIRE);
++                spring(k);
++                return false;
++            }
++        } else if (springs() && set_held(w) >= P.set_spring && (!fort || squad_by(here))) { spring(k); return false; }
+         if (s < P.set_wake && !fort) { set_put(k, 0u); return false; }
+         return true;
+     }
+@@ -3725,7 +3758,8 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+         // A shot or the wipe leaves the allowance as it is (it spends and
+         // fades again once the cell is back).
+         if (buds) { germ_out[5u * c + i] = germ_in[5u * c + i] - f32(atomicLoad(&gdep[3u * c + i])); }
+-        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i]; germ_out[7u * c + i] = 0.0; germ_out[8u * c + i] = 0.0; germ_out[9u * c + i] = 0.0; }
++        // LAB (batch 2): the amber still charges on a cell a shot cut.
++        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i] + amber_charge(i, atomicLoad(&gdep[4u * c + i])); germ_out[7u * c + i] = 0.0; germ_out[8u * c + i] = 0.0; germ_out[9u * c + i] = 0.0; }
+         for (var s = 0u; s < nsp(); s++) { sp_out[s * c + i] = 0.0; }
+         if ((P.scorched & 1u) != 0u) {
+             let left = crater_at(i);
+@@ -3805,9 +3839,13 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+         let own = trail_m[(y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u];
+         var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
+         let mk = atomicLoad(&gdep[4u * c + i]);
+-        if ((mk & MU_FED) > 0u) {
++        if ((mk & MU_FED) > 0u && P.amber <= 0.0) {
+             nm += P.muster_lay;
+         }
++        // LAB ONLY: the amber's charge from the shots its armour took, and
++        // fire burning it away.
++        nm += amber_charge(i, mk);
++        if (P.amber > 0.0 && P.amber_fire > 0.0 && (P.fire_dry & 1u) != 0u && pget(PB_FA, i) >= pf(9u)) { nm = 0.0; }
+         // Comeback waves: the squad's dead on an occupied cell lay too.
+         if (P.muster_dread > 0.0 && atomicLoad(&occ[i]) > 0u) {
+             let d = dread_at(i);
+@@ -3823,6 +3861,12 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index)
+         if ((mk & MU_FIRE) != 0u) {
+             nm = 0.0;
+             call = 1.0;
++        } else if (P.amber > 0.0 && atomicLoad(&news[setc_at() + i]) > 0u && x > 0u && y > 0u && x + 1u < P.w && y + 1u < P.h) {
++            // LAB ONLY: the call runs through the amber.
++            for (var q = 0u; q < 8u; q++) {
++                let d = NEIGH8[q];
++                call = max(call, germ_in[7u * c + u32(i32(y) + d.y) * P.w + u32(i32(x) + d.x)] * P.call_keep);
++            }
+         } else if (P.muster_q2 > 0.0 && own > P.muster_q2 && x > 0u && y > 0u && x + 1u < P.w && y + 1u < P.h) {
+             for (var q = 0u; q < 8u; q++) {
+                 let d = NEIGH8[q];
+@@ -4657,6 +4701,7 @@ fn strike(@builtin(global_invocation_id) gid: vec3<u32>) {
+         if (struck(c, q)) {
+             // A lump's armoured member is hurt (`armoured`), not counted (it
+             // lost no mass).
++            amber_blow(k, c);
+             if (armoured(k)) { return; }
+             atomicSub(&occ[c], 1u);
+             atomicStore(&claim[c], NONE);
+@@ -5688,7 +5733,16 @@ fn count(@builtin(global_invocation_id) gid: vec3<u32>) {
+         // (`wstat[20]`) and the sums of their cells (21, 22), so the game
+         // sees a wave and where it is with no read-back of its own, and
+         // those marching or holding (23).
+-        if (marching(k)) {
++        if (P.amber > 0.0 && P.muster_lay > 0.0 && springs() && lump_of(k) == 0u && ((dense_word(k) & DENSE_BIT) != 0u || is_set(k))) {
++            // LAB ONLY: the amber's strikers count as lunging, its set
++            // walkers as holding.
++            if (is_set(k)) { atomicAdd(&wstat[23], 1u); } else {
++                let wk = walkers[k];
++                atomicAdd(&wstat[20], 1u);
++                atomicAdd(&wstat[21], u32(max(wk.x, 0.0)));
++                atomicAdd(&wstat[22], u32(max(wk.y, 0.0)));
++            }
++        } else if (marching(k)) {
+             if (lunging(k)) {
+                 let wk = walkers[k];
+                 atomicAdd(&wstat[20], 1u);
+diff --git a/src/gpu/mod.rs b/src/gpu/mod.rs
+index de21b3f24..269c67a63 100644
+--- a/src/gpu/mod.rs
++++ b/src/gpu/mod.rs
+@@ -95,7 +95,7 @@ pub const SPRING_FED: f32 = 0.3;
+ /// Bytes in `Params` (368 words; 348 until the biting front's five rows,
+ /// 12-09; 344 until the budding allowance's row, 12-08; 340 until the
+ /// downhill row, 12-04).
+-pub const PARAMS_BYTES: usize = 1472;
++pub const PARAMS_BYTES: usize = 1488;
+ /// The shields' block in `news` (`Engine::shield_at`): the view's header
+ /// (four words a slot, slot 0 the whole frame's), then a count a slot.
+ pub const SHIELD_SLOTS: usize = 16;
+@@ -866,6 +866,11 @@ pub struct Settings {
+     /// before; with the strikes it was bitten on 4 and wiped on 1.
+     pub muster_smell: f32,
+     pub muster_smell_r: f32,
++    /// LAB ONLY (12-10, phase 3, the Trunk): the amber's spring (engine.wgsl's `amber`).
++    pub amber: f32,
++    pub amber_q2: f32,
++    pub amber_fire: f32,
++    pub amber_self: f32,
+     /// The share of the birth line a walker fires its muster from (0 = the
+     /// line itself; the Sprawler's 0.1, as its thread walkers are rarely at
+     /// the line); only a walker at the line marks its cell fed.
+@@ -1327,6 +1332,10 @@ impl Settings {
+             muster_dread_half: 1.0,
+             muster_smell: 0.0,
+             muster_smell_r: 0.0,
++            amber: 0.0,
++            amber_q2: 0.0,
++            amber_fire: 0.0,
++            amber_self: 0.0,
+             muster_fed: 0.0,
+             mass_spread: 0.0,
+             solid_walls: true,
+@@ -1743,6 +1752,10 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
+         "muster_dread_half" => s.muster_dread_half = f()?.max(0.0),
+         "muster_smell" => s.muster_smell = f()?.max(0.0),
+         "muster_smell_r" => s.muster_smell_r = f()?.max(0.0),
++        "amber" => s.amber = f()?.max(0.0),
++        "amber_q2" => s.amber_q2 = f()?.max(0.0),
++        "amber_fire" => s.amber_fire = f()?.max(0.0),
++        "amber_self" => s.amber_self = f()?.max(0.0),
+         "muster_fed" => s.muster_fed = f()?.max(0.0),
+         "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
+         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
+@@ -3354,6 +3367,7 @@ impl Engine {
+         let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
+         b.extend(f32_bytes(&[on(s.mass_go), mass_keep, s.hold_margin, s.lunge_haste]));
+         b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
++        b.extend(f32_bytes(&[on(s.amber), s.amber_q2, s.amber_fire, s.amber_self]));
+         self.setting = crusts && scars && s.set_scar > 0.0;
+         self.energy_flows = self.grows && s.energy_flow > 0.0;
+         // Switching withering on starts every walker as if it heard of food
+diff --git a/src/mould/larder_world/front.rs b/src/mould/larder_world/front.rs
+index 16f932ca7..4d9138134 100644
+--- a/src/mould/larder_world/front.rs
++++ b/src/mould/larder_world/front.rs
+@@ -75,6 +75,9 @@ impl<W: World> Game<W> {
+             return;
+         };
+         let now = self.world.ticks();
++        if (f.lunging > 0 || f.holding > 0) && std::env::var_os("LAB_FRONT").is_some() {
++            eprintln!("LABFRONT ticks={} holding={} lunging={}", now, f.holding, f.lunging);
++        }
+         if f.lunging > 0 {
+             if !self.front.live {
+                 self.front.live = true;
