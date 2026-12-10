@@ -3248,26 +3248,33 @@ fn flush_mat(m0: Mat, k: f32) -> Mat {
 // **The front's tell** (Look, sound and frames lane, 2026-12-10; the
 // 12-10 roadmap: "each slime's front has a tell he can see or hear").
 // The slime fronts (Slime fights' roadmap phases 1-3: the Drifter's waves,
-// the Sprawler's strikes, the Trunk's amber springs) keep two fields in
-// the germ buffers: block 6 the front's muster, a cell's charge toward its
-// strike (0 to the engine's `muster_q`, 0.9, where a fed walker fires),
-// and block 7 the call, 1 where a cell fired this step and fading by
-// `call_keep` (0.8) a step after. Slime on a cell whose muster climbs
-// heats from its own colour toward a hotter gold and its membrane
-// tightens (glossier), slowly at first and fast near the strike, so
-// slime about to lunge reads at zoom 6-12 before it moves; where
-// the call runs it flares, lasting as long as the field does. Both are
-// the fields' own values on the slime there, nothing painted: no muster,
+// the Sprawler's strikes, the Trunk's amber springs) keep four fields in
+// the germ buffers, block b at b x cells: 6 the muster, a cell's charge
+// toward its strike (0 to the engine's `muster_q`, 0.9, where a fed
+// walker fires); 7 the call, 1 where a cell fired this step, fading by
+// `call_keep` (0.8) a step; 8 the holders' mass collecting; 9 the go call
+// that starts the lunge. What the tell draws comes from Slime fights' dumps
+// (`/mnt/project-files/look-lane/front-dumps-2026-12-10/`): the muster's
+// level is no tell, as it covers half the Drifter's home body at 0.3 or
+// more for a minute (the first try heated it all pale, or at a third of
+// that showed nothing at zoom 12). What changes is
+// - slowly, its hottest patch (0.85 and over, `FRONT_CORE`) growing round
+//   the home crystal for 15 s or more, 600 to 1,200 cells: it heats
+//   toward a hotter gold and tightens (glossier) there;
+// - in the last second or two, the calls firing at the body's edge, the
+//   holders' mass collecting (0.2 and over on 47 to 249 cells of the
+//   Sprawler's threads) and the go call lighting up to 2,000 cells: they
+//   glow there, brightest where the go call is, so the edge about to lunge
+//   lights before it moves.
+// All are the fields' own values on the slime, nothing painted: no field,
 // no tell (every slime without a front, and bare ground). Distinct from
-// the alarm's deeper orange (the slime backing off from fire), the
-// prey's rose (it smelled you); drawn under the Trunk's set amber and a
-// mini-boss's skin, which keep their own colours. First film (planet 1
-// seed 2, 2:40): the Drifter's muster peaks over its home crystal and
-// covers the whole home body for a minute before a wave, and a pale
-// white-gold at 0.6 washed the body flat, so the heat is a third of that.
-const FRONT_Q: f32 = 0.9;
-const FRONT_RGB: vec3<f32> = vec3<f32>(255.0, 206.0, 104.0);
-const FRONT_GLOW: vec3<f32> = vec3<f32>(34.0, 20.0, 4.0);
+// the alarm's deeper orange (backing off from fire), the prey's rose (it
+// smelled you); under the Trunk's set amber and a mini-boss's skin, which
+// keep their colours (the glow stays over them).
+const FRONT_CORE: vec2<f32> = vec2<f32>(0.80, 0.90);
+const FRONT_RGB: vec3<f32> = vec3<f32>(255.0, 214.0, 120.0);
+const FRONT_GLOW: vec3<f32> = vec3<f32>(40.0, 26.0, 6.0);
+const READY_GLOW: vec3<f32> = vec3<f32>(110.0, 76.0, 26.0);
 const CALL_GLOW: vec3<f32> = vec3<f32>(150.0, 118.0, 64.0);
 fn front_cell(b: u32, ix: i32, iy: i32) -> f32 {
     if (ix < 0 || iy < 0 || ix >= i32(P.ww) || iy >= i32(P.wh)) { return 0.0; }
@@ -3278,29 +3285,30 @@ fn front_cell(b: u32, ix: i32, iy: i32) -> f32 {
     if ((P.alarm_side & 1u) == 0u) { return germ0[i]; }
     return germ1[i];
 }
-// The muster's share of a strike and the call at (x, y), bilinear over
-// the four cells round it, on slime `th` thick.
-fn front_at(x: f32, y: f32, th: f32) -> vec2<f32> {
-    if (P.alarm_full <= 0.0 || th <= 0.004) { return vec2<f32>(0.0); }
+fn front_px(b: u32, x: f32, y: f32) -> f32 {
     let fx = x - 0.5; let fy = y - 0.5;
     let ix = i32(floor(fx)); let iy = i32(floor(fy));
     let tx = fx - f32(ix); let ty = fy - f32(iy);
-    var f = vec2<f32>(0.0);
-    for (var b = 0u; b < 2u; b++) {
-        let a = mix(front_cell(6u + b, ix, iy), front_cell(6u + b, ix + 1, iy), tx);
-        let c = mix(front_cell(6u + b, ix, iy + 1), front_cell(6u + b, ix + 1, iy + 1), tx);
-        f[b] = mix(a, c, ty);
-    }
-    let on = smoothstep(0.004, 0.05, th);
-    let m = clamp(f.x / FRONT_Q, 0.0, 1.0);
-    return vec2<f32>(m * m * on, clamp(f.y, 0.0, 1.0) * on);
+    let a = mix(front_cell(b, ix, iy), front_cell(b, ix + 1, iy), tx);
+    let c = mix(front_cell(b, ix, iy + 1), front_cell(b, ix + 1, iy + 1), tx);
+    return mix(a, c, ty);
 }
-fn front_mat(m0: Mat, f: vec2<f32>) -> Mat {
-    if (f.x <= 0.0 && f.y <= 0.0) { return m0; }
+// The front at (x, y) on slime `th` thick: x the hot core, y the edge
+// readying (mass collecting or the go call), z the calls.
+fn front_at(x: f32, y: f32, th: f32) -> vec3<f32> {
+    if (P.alarm_full <= 0.0 || th <= 0.004) { return vec3<f32>(0.0); }
+    let on = smoothstep(0.004, 0.05, th);
+    let core = smoothstep(FRONT_CORE.x, FRONT_CORE.y, front_px(6u, x, y));
+    let ready = max(smoothstep(0.1, 0.4, front_px(8u, x, y)), clamp(front_px(9u, x, y), 0.0, 1.0));
+    let call = clamp(front_px(7u, x, y), 0.0, 1.0);
+    return vec3<f32>(core, ready, call) * on;
+}
+fn front_mat(m0: Mat, f: vec3<f32>) -> Mat {
+    if (f.x + f.y + f.z <= 0.0) { return m0; }
     var m = m0;
-    m.albedo = mix(m.albedo, FRONT_RGB, 0.3 * f.x);
-    m.gloss = mix(m.gloss, 0.8, 0.3 * f.x);
-    m.glow += FRONT_GLOW * f.x + CALL_GLOW * f.y;
+    m.albedo = mix(m.albedo, FRONT_RGB, 0.45 * f.x);
+    m.gloss = mix(m.gloss, 0.8, 0.4 * max(f.x, f.y));
+    m.glow += FRONT_GLOW * f.x + READY_GLOW * f.y + CALL_GLOW * f.z;
     return m;
 }
 
