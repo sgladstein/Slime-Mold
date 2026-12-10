@@ -4303,6 +4303,62 @@ mod tests {
         assert!(set_seen > 0 && strikers == 0, "with the spring off walkers set and none springs: {set_seen} set, {strikers} strikers");
     }
 
+    /// **The amber springs together** (12-10, the slime-fight roadmap's
+    /// phase 3; engine.wgsl's `amber`): a GPU-only rule, tested on the
+    /// software GPU. The race world of `set_slime_springs_out_as_strikers`,
+    /// with the front on and each walker's own hold at 60 s, longer than
+    /// the test. With the amber, the charge in a walker's cell springs it
+    /// (its own fill reaches the line in about 2.3 x the front's 5 s), so
+    /// set walkers spring and none holds much past 12 s; without it, with
+    /// the front alike, walkers hold longer. This world sets a walker or
+    /// two at a time, and a lone set cell's charge leaks into its eight
+    /// neighbours, so here the charge stays on its cell (`muster_spread`
+    /// 0). A striker charges into the guns and dies within a second, so the
+    /// springs are counted as set walkers that came out marked as strikers.
+    #[test]
+    fn the_amber_springs_by_its_charge() {
+        use crate::gpu::{floats, DENSE_HEAD};
+        let Some((device, queue)) = test_gpu() else { return };
+        let (seed, scale, walkers) = (5, 1, 2_000);
+        let u32s = |b: &[u8]| b.chunks_exact(4).map(|c| u32::from_le_bytes(c.try_into().unwrap())).collect::<Vec<u32>>();
+        // Set walkers that sprang, and the longest any held, in fine steps.
+        let play = |amber: &str| -> (usize, u32, u32) {
+            let mut s = twin_settings(seed, scale, walkers);
+            for (k, v) in [("alarm_keep", "0.9"), ("setting", "1"), ("crust_rise", "0.02"), ("crust_trail", "0"), ("set_spring", "60"), ("amber", amber), ("amber_self", "1"), ("amber_q2", "0.3"), ("call_keep", "0.8"), ("muster_haste", "0"), ("muster_spread", "0")] {
+                crate::gpu::set(&mut s, k, v).unwrap();
+            }
+            // The front runs only under the birth ceiling (`can_front`).
+            s.ceiling = 2 * walkers as u32;
+            let mut g = Game::new(GpuWorld::new(&device, &queue, s, scale), Rules { set_block: 5.0, front: 5.0, ..Rules::default() }, seed);
+            assert!(g.front_on(), "the front runs on this world");
+            let fine = 15 * g.world.e.dish.p.substeps.clamp(1, 255) as u32;
+            let (mut was, mut sprang, mut most) = (Vec::new(), 0, 0);
+            while g.time() < 90.0 {
+                let sec = g.time() as u32;
+                g.step();
+                if g.time() as u32 != sec {
+                    g.finish_step();
+                    let e = &g.world.e;
+                    let news = u32s(&read_back(&e.device, &e.queue, &e.news));
+                    let en = floats(&read_back(&e.device, &e.queue, &e.energy));
+                    let t = u32s(&read_back(&e.device, &e.queue, &e.state))[0] & 0x7FF_FFFF;
+                    let dense = (e.dense_at / 4) as usize + DENSE_HEAD;
+                    let set_at = (e.crust_at / 4) as usize + e.cells as usize;
+                    sprang += was.iter().filter(|&&k: &&usize| news[set_at + k] == 0 && news[dense + k] & 0x10000 != 0).count();
+                    was = (0..e.n as usize).filter(|&k| en[k] >= 0.0 && news[set_at + k] > 0).collect();
+                    most = was.iter().map(|&k| t.wrapping_sub(news[set_at + k] >> 5) & 0x7FF_FFFF).max().unwrap_or(0).max(most);
+                }
+            }
+            (sprang, most, fine)
+        };
+        let (sprang, most, fine) = play("1");
+        let (bare_sprang, bare_most, _) = play("0");
+        eprintln!("amber: {sprang} sprang, longest hold {most} fine steps; without it {bare_sprang} sprang, longest {bare_most} ({fine} a second)");
+        assert!(sprang >= 2, "set walkers sprang by their charge: {sprang}");
+        assert!(most <= 13 * fine, "none held much past the charge's 11.5 s: {most} fine steps");
+        assert!(bare_sprang == 0 && bare_most > most, "without the amber none springs before its 60 s hold: {bare_sprang} sprang, longest {bare_most}");
+    }
+
     /// **The fort** (`Rules::fort`, 2026-11-18, the Enemy lane; the
     /// owner's note that day that he had thought the walls "would form
     /// protecting the core of the slime or the slime crystals") is a rule
