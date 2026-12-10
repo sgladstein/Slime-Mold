@@ -699,7 +699,20 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   in every arm (main open 2 of 10). Both dials stay off, dead ends
   (`Reports/dead-ends.md`). main moved in 2 of 22 games from distil1's
   (other commits). Five hand-made pieces in a row (storm-first, dodge,
-  distil, jobs=2, sidestep) came out flat on whole games.
+  distil, jobs=2, sidestep) came out flat on whole games. Scott's card
+  (12-10 03:57Z): keep at Hard. **hard2** (e94ba27a, Hard steps 5-6,
+  seeds 1-6, -Secs 3600, main against ahead=30; logs obs/e94ba27a-hard2/):
+  the look-ahead won 2 of 10 (5:3 at 1,371 s, 6:3 at 2,779 s, breaking
+  6:3's origin 8 times), the plan none, but the plan's 5:4 and 6:3 were
+  open at the hour with 116 and 200 soldiers, the slime at 27% and (6:3
+  at 2,700 s, bank 2,647, 13 pumps) 5% of its landing, and the origin at
+  its most all game (`origin=1855/1855:1:0`), so the slime grew back.
+  Per game second the look-ahead costs about 7 times the plan's wall
+  time. **`stormlow=F`** (12-10, off): `storm_first` also once the slime
+  is at most F of its landing with `stormarmy` alive, whatever the clock.
+  Next: **hard3** (`research/drills/hard3-arms.txt`: main, stormlow 0.5
+  and 0.25; steps 5-6, seeds 1-6, Fair and Hard, -Secs 3600) and STRAT_DBG
+  films of the plan's 5:4 and 6:3 Hard endings.
 - **Scott's moves as level-3 rows** (12-01, `research/imitate/near.py LOG_DIR`):
   reads the per-second `near` lines (#1045) into rows of the squad's 7x7
   grid now and 2 s before, health, order and destination, labelled with

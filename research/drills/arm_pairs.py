@@ -43,7 +43,8 @@ def outcome(f):
     """(rank, tiebreak): won/decided 2 (sooner better), open 1 (more alive
     better), lost 0 (later better)."""
     how, secs, alive = f.get("how", "?"), float(f.get("secs", 0)), int(f.get("alive", 0))
-    if f.get("won") == "1" or how in ("won", "decided"):
+    # A decided game counts by its won= (decided against the squad is lost).
+    if f.get("won") == "1" or how == "won":
         return (2, -secs)
     if how == "open":
         return (1, alive)
