@@ -1,0 +1,109 @@
+# The twelve-step soft-lock sweep (the 12-10 plan, Engine and
+# measurement's job 2). Soft locks were checked on planets 1 to 3 only
+# (run-bot.yml plays a run to its first loss, and each PR's CI plays
+# planet 1). This plays every step on its own, 1 to 12, on each pip, with
+# the run bot's plan (scripts/run-bot-plan.txt) and the planet's own clock
+# (`league=STEP:SEED:0:PIP`: the clock and a minute), on Mesa's software
+# Vulkan, and scripts/softlock_sweep.py reads each game:
+#
+# - a soft lock: no verdict by the clock and a minute (`how=open`), or a
+#   game over in under a minute;
+# - the Hard economy trap (a candidate, from the bot thread's 12-09 films:
+#   bank under 400, no pump, no income, soldiers still standing): the
+#   longest stretch of the bot's 10-second STRAT lines in that state.
+#
+# WHY NOT EACH PR: 36 to 72 planets, the late ones at up to 6 times the
+# area, take hours of runner time. By hand, and weekly.
+name: Soft-lock sweep
+
+on:
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: Run seeds, as a JSON list
+        type: string
+        default: "[1, 2]"
+  schedule:
+    - cron: "41 3 * * 0"
+  push:
+    branches: [claude/softlock-sweep]
+
+concurrency:
+  group: softlock-sweep
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.98
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: run-bot
+      - run: cargo build --release --locked --bin larder-world
+      - uses: actions/upload-artifact@v4
+        with:
+          name: larder-world
+          path: target/release/larder-world
+          retention-days: 3
+
+  planet:
+    name: step ${{ matrix.step }} ${{ matrix.pip }} seed ${{ matrix.seed }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        step: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        pip: [safe, fair, hard]
+        seed: ${{ fromJSON(inputs.seeds || '[1, 2]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: larder-world
+      - run: chmod +x larder-world && sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers
+      - name: play the planet
+        env:
+          WGPU_BACKEND: vulkan
+          STRAT_DBG: "1"
+        run: |
+          PLAN=$(grep -v '^#' scripts/run-bot-plan.txt | grep -m1 .)
+          name=s${{ matrix.step }}-${{ matrix.pip }}-${{ matrix.seed }}
+          start=$(date +%s)
+          ./larder-world league=${{ matrix.step }}:${{ matrix.seed }}:0:${{ matrix.pip }} "plan=$PLAN" > $name.out 2> $name.err || echo "exit $?" >> $name.out
+          echo "wall=$(( $(date +%s) - start ))" >> $name.out
+          tail -3 $name.out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sweep-s${{ matrix.step }}-${{ matrix.pip }}-${{ matrix.seed }}
+          path: |
+            s*.out
+            s*.err
+
+  summary:
+    needs: planet
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sweep-*
+          merge-multiple: true
+          path: sweep
+      - run: python3 scripts/softlock_sweep.py sweep >> "$GITHUB_STEP_SUMMARY"
+      - run: python3 scripts/softlock_sweep.py --check sweep
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sweep-all
+          path: sweep
