@@ -1264,3 +1264,33 @@ Prediction, before the batch:
 
 Land line for a port: one arm with at most 1 wipe, first strike 0:45 or
 later on at least 6 of its maps with one, bites on at least 3 maps, and 6.
+
+Scored 2026-12-10 00:06Z (run 48434030621, job logs; now and fire from run
+48428130135). Wiped: slow 1 (seed 4, 3:56), slowfire 1 (seed 4, 3:14),
+slow100 1 (seed 5, 3:08), firesmall 3. Bitten, summed (maps with any):
+slow 42 (3), slowfire 20 (2), slow100 56 (4), firesmall 47 (5); now 0.
+First strikes: slow 34, 110, 64, 43, 34, 172 s (2 maps none); slow100 25,
+109, 54, 29, 29, 47, 118, 137 s; slowfire 40, 115, 42, 206, 260 s.
+Strike sizes: slow 66-718, slow100 56-1,287, slowfire 83-1,514,
+firesmall 52-3,653. Slime at 5:00 where both open: slow seed 5 8,132 vs
+now 25,804, seed 1796057728 6,313 vs 983; slow100 seed 1796057728 8,282
+vs 983.
+
+1. slow at most 2 wipes: right (1). slowfire at most slow's: right (1).
+2. slow first strike 0:45 or later on at least 6 of its maps: WRONG (3 of
+   6; 34, 43 and 34 s on three).
+3. slow bitten 5-40: WRONG, just over (42).
+4. slow100 earlier on at least 5 of the maps both have one: right (6 of
+   6), and bites more: right (56 against 42).
+5. firesmall at most 1 wipe: WRONG (3); bitten below fire's 60: right
+   (47).
+6. 2+ places in half of slow's multi-strike games: right (2 of 3).
+7. slow at 5:00 at least 0.85x now on half the maps both open: right,
+   barely (1 of 2).
+
+Land line: no arm meets it. slow100 comes closest: 1 wipe in 8, bites on 4
+maps, 2-3 places in 3 of its 4 multi-strike games, first strike 0:45 or
+later on 5 of 8 (needs 6). Fire burning the muster (slowfire) cuts bites
+(20 against 42) and makes first strikes later, but wipes the same. A
+smaller mass line alone (firesmall) does not make strikes small: the
+whole ripe area still fires at once.
