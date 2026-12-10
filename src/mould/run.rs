@@ -977,7 +977,9 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
 // Sprawler, planet 2, idle: a soldier smells 4 over 4 dish cells
 // (`Rules::smell` 0.5, `smell_r` 2): 2 soldiers at 13 health at 2:00 ->
 // the squad gone by 1:30.
-const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0)];
+// Since 2026-12-10 it strikes from its threads (`Rules::front`, a 100 s
+// muster, in place of the raid timer; `FRONT_KEYS` below).
+const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0), ("front", 100.0)];
 // And it shies from fire (`fire_alarm` 50, the simulation-use plan's C4;
 // the game designer 11-17 12:10Z and 14:38Z: as a switch for every slime
 // it made every fire a fence, 0 burned while lit against 119, so it is one
@@ -1006,10 +1008,24 @@ const SPRAWLER_RULES: &[(&str, f32)] = &[("smell", 4.0), ("smell_r", 4.0)];
 // at 3 times the upkeep it starved alone (run seed 1796057740, wind off:
 // 1,915 at 7:30; 1.5 held it at 10,184 at 10:00, 1 grew it to 24,020).
 // Still no child is born on barren ground.
-const SPRAWLER_KEYS: &[(&str, &str)] = &[("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1")];
+//
+// **It strikes from its threads** (2026-12-10, the slime-fight roadmap's
+// phase 3, `Reports/phase3-sprawler-2026-12-10/`): the Drifter's front
+// never fired on planet 2 (its threads are too thin to fill a muster), so
+// the bot lost no soldier there on 8 of 8 maps. Its threads now muster by
+// how long they smell your soldiers (`muster_smell` 20 out to 150 dish
+// cells, past the ~80 the squad clears; kept on the cell, `muster_spread`
+// 0), fire from 0.1 of the birth line, gather past your guns and strike
+// in local groups (`call_keep` 0.8, `mass_go` 0.5, the mass spreading
+// 0.1): bitten on 4 of the 8 maps, 1 squad wiped, strikes of 60-1,300
+// walkers from 2-3 places. Faster forms (a 40 s muster spread 0.02) struck
+// at 0:20 and wiped 5 of 8.
+const SPRAWLER_KEYS: &[(&str, &str)] = &[("fire_alarm", "50"), ("keep", "0.92"), ("sensor_offset", "6"), ("thread_lanes", "3"), ("thread_trail", "1.0"), ("thread_shuttle", "3"), ("thread_fed", "0.9"), ("barren_upkeep", "1"), ("muster_smell", "20"), ("muster_smell_r", "150"), ("muster_spread", "0"), ("muster_fed", "0.1"), ("mass_spread", "0.1"), ("mass_go", "0.5"), ("call_keep", "0.8")];
 
 /// The Sprawler's thread keys, the GPU engine's alone (no CPU twin).
 pub const THREAD_KEYS: [&str; 4] = ["thread_lanes", "thread_trail", "thread_shuttle", "thread_fed"];
+/// The Sprawler's strike keys, the GPU engine's alone (no CPU twin).
+pub const FRONT_KEYS: [&str; 7] = ["muster_smell", "muster_smell_r", "muster_spread", "muster_fed", "mass_spread", "mass_go", "call_keep"];
 /// The Grudge's scar tissue keys, the GPU engine's alone (no CPU twin).
 pub const TOUGH_KEYS: [&str; 3] = ["scar_tough", "scar_tough_full", "scar_burn"];
 /// The Sleeper's dreaming key, the GPU engine's alone (no CPU twin).
@@ -5021,15 +5037,16 @@ mod tests {
             if *t == Tier::Drifter {
                 assert_eq!((r.build.pump_smell, r.build.lure_r), (20.0, 15.0));
             }
-            // The biting front is the Drifter's alone (12-09).
-            assert_eq!(r.front > 0.0, *t == Tier::Drifter, "{}", t.name());
+            // The biting front is the Drifter's (12-09) and the Sprawler's
+            // (12-10).
+            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler), "{}", t.name());
             // The fire-shy Sprawler, on both engines; no other rung is.
             // The CPU setter takes the keys it has: the Trunk's are the GPU
             // engine's alone (`TRUNK_KEYS`).
             let mut p = crate::mould::larder_world::race_params(1, 2, 5000);
             for &(k, v) in does.keys {
                 let set = crate::mould::tiers::set_key(&mut p, k, v);
-                assert!(set.is_ok() || *t == Tier::Trunk || THREAD_KEYS.contains(&k) || TOUGH_KEYS.contains(&k) || DREAM_KEYS.contains(&k), "{} key {k}: {set:?}", t.name());
+                assert!(set.is_ok() || *t == Tier::Trunk || THREAD_KEYS.contains(&k) || FRONT_KEYS.contains(&k) || TOUGH_KEYS.contains(&k) || DREAM_KEYS.contains(&k), "{} key {k}: {set:?}", t.name());
             }
             let shy = if *t == Tier::Sprawler { 50.0 } else { 0.0 };
             assert_eq!((s.fire_alarm, p.fire_alarm), (shy, shy), "{}", t.name());

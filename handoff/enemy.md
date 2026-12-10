@@ -28,7 +28,8 @@ wave, play log `front t= most= at=`, headless `  front N at t`. Experiments
 #1244 (never merged), `Reports/attacks-waves-2026-12-09/`. Known: waves come
 about every 150 s (the muster's fill time; not yet faster late), and the
 lunges cost the slime about two fifths of its size by 10:00 against raids.
-Off on other slimes: the planet 2 Sprawler never mustered in the lab.
+Off on other slimes: the planet 2 Sprawler never mustered in the lab (its
+strikes below).
 
 **Comeback waves** (12-09 20:08Z, Scott's card "Land the comeback waves",
 roadmap phase 1's A1): `Settings::muster_dread` 6 (`muster_dread_half` 1;
@@ -40,6 +41,22 @@ games lost 1 and 1 (`Reports/phase1-waves-2026-12-09/`, lab draft #1258).
 Experiments "Slime attacks: no comeback" (`muster_dread=0`). Waves still do
 not rise over a game; pumps drawing waves (A2) did little and was not built.
 The front's centre was scaled twice until #1259.
+
+**The Sprawler's strikes** (12-10, roadmap phase 3, first slime; Scott's card
+"Yes, land them" 12-10 03:57Z, #1267): the Sprawler (planet 2) gets the front too
+(`Rules::front` 100 in `SPRAWLER_RULES`) with its own tier keys
+(`SPRAWLER_KEYS`, GPU only, `run::FRONT_KEYS`): `muster_smell` 20 /
+`muster_smell_r` 150 (a cell holding a walker beside an empty cell lays the
+muster x 20 x the nearest smelling unit's closeness; `smell_near` in
+engine.wgsl), `muster_spread` 0 (kept on its cell, so a thread ripens by time
+smelled), `muster_fed` 0.1 (fires from 0.1 of the birth line), `mass_spread`
+0.1, `mass_go` 0.5, `call_keep` 0.8 (strikes go in local groups). Params:
+the former pads `bud_pad0/1`, `front_pad0`, `front_pad3`. Lab (draft #1265,
+never merged; `Reports/phase3-sprawler-2026-12-10/`): planet 2, 8 maps, 5 min:
+bitten on 4 maps (today 0), 1 wipe, strikes 56-1,287 walkers from 2-3 places;
+three maps get a strike at 0:25-0:29. Not landed: alarm burning the muster
+(`muster_fire`, halved bites but shots lay alarm too). The planet 1 game
+replays main exactly; planet 2 seed 4 replays the lab's arm exactly.
 
 ## The budding allowance (2026-12-08, the thread "Find what makes slime fights fun")
 
