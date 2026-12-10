@@ -398,6 +398,16 @@ pub(super) struct Plan {
     /// (6aa53217, 27 arms, 432 games: all 73 wins on four Safe cells),
     /// with 30-87 soldiers standing at 600 s. 0: off.
     pub stormfirst: u32,
+    /// **Storm first, late** (12-10, the bot thread; Scott kept the bot on
+    /// Hard 5-6): as `stormfirst`, but only once the slime is down to this
+    /// share of its size when the bot landed, with `stormarmy` soldiers,
+    /// whatever the clock. `stormfirst` stormed early and died (a dead
+    /// end, 12-04); hard2 (e94ba27a, Hard steps 5-6, 3600 s) left the
+    /// plan's two Hard survivors open at the hour with 116 and 200
+    /// soldiers, the slime worn to 27% and (at 2,700 s) 5% of its landing
+    /// and the origin never touched (at its most all game), so the slime
+    /// grew back 16 times over. 0: off.
+    pub stormlow: f32,
     /// The squad the storm's slime and clock triggers need (`storm`,
     /// `clock`; `STORM_ARMY` until 12-04). On Fair steps 5-6 the army sat
     /// at 30-36 for minutes (storm1's 5 1 Fair: 34 at 600 s), under 40,
@@ -655,6 +665,7 @@ impl Default for Plan {
             army: 0,
             clock: 480.0,
             stormfirst: 0,
+            stormlow: 0.0,
             stormarmy: STORM_ARMY as u32,
             push: 40.0,
             wallin: 0.0,
@@ -708,7 +719,7 @@ pub(super) const PRESETS: [(&str, &str); 8] = [
 
 impl Plan {
     /// Every dial's key, for the search and the docs.
-    pub const DIALS: [&'static str; 83] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep"];
+    pub const DIALS: [&'static str; 84] = ["pumps", "walk", "up", "guard", "turrets", "walls", "lure", "first", "hold", "go", "cap", "back", "per", "defend", "more", "take", "shop", "cards", "own", "name", "aim", "kite", "split", "group", "want", "mop", "grow", "regroup", "spare", "shelf", "starve", "deep", "points", "fire", "standoff", "mines", "blast", "gun", "arm", "want2", "tcards", "order", "drops", "cool", "broke", "siege", "brace", "storm", "mortars", "sprayers", "hunters", "body", "army", "clock", "push", "wallin", "counter", "think", "explore", "learn", "edge", "front", "bunker", "fallkite", "press", "flee", "bleed", "rebuilt", "lose", "minarmy", "homearmy", "mover", "choke", "jobs", "stance", "spread", "clump", "shield", "stormfirst", "stormarmy", "dodge", "distil", "sidestep", "stormlow"];
 
     /// `PRESET,key=value,...` (either part may be missing).
     pub fn parse(spec: &str) -> Result<Plan, String> {
@@ -815,6 +826,7 @@ impl Plan {
             "army" => self.army = whole(v)? as usize,
             "clock" => self.clock = num(v)?.max(0.0),
             "stormfirst" => self.stormfirst = whole(v)?,
+            "stormlow" => self.stormlow = num(v)?.clamp(0.0, 1.0),
             "stormarmy" => self.stormarmy = whole(v)?,
             "push" => self.push = num(v)?.max(0.0),
             "wallin" => self.wallin = num(v)?.max(0.0),
@@ -2691,9 +2703,11 @@ pub(super) fn storming(g: &Game<GpuWorld>, p: &Plan, start: f32) -> bool {
     (p.storm > 0.0 && g.alive() >= need && g.mould as f32 <= p.storm * start) || (p.army > 0 && g.alive() >= p.army) || (p.clock > 0.0 && g.time() >= p.clock && g.alive() >= need)
 }
 
-/// `Plan::stormfirst` and an origin to storm now.
+/// `Plan::stormfirst` (or `Plan::stormlow`'s worn slime) and an origin to
+/// storm now.
 pub(super) fn storm_first(g: &Game<GpuWorld>, p: &Plan, start: f32) -> bool {
-    p.stormfirst > 0 && g.stand.live.is_some_and(|h| h.origin) && storming(g, p, start)
+    let low = p.stormlow > 0.0 && g.alive() >= p.stormarmy as usize && g.mould as f32 <= p.stormlow * start;
+    g.stand.live.is_some_and(|h| h.origin) && (low || p.stormfirst > 0 && storming(g, p, start))
 }
 
 /// The siege's closest stand to the origin's middle (`hunt`).
@@ -3043,6 +3057,8 @@ mod tests {
         assert_eq!(Plan::default().jobs, 0);
         assert_eq!(Plan::parse("bot,sidestep=1").unwrap().sidestep, 1.0);
         assert_eq!(Plan::default().sidestep, 0.0);
+        assert_eq!(Plan::parse("bot,stormlow=0.25").unwrap().stormlow, 0.25);
+        assert_eq!(Plan::default().stormlow, 0.0);
         // Fire discipline and spread are off by default (`fire_turn`).
         let p = Plan::parse("rush,stance=1,spread=1,clump=9").unwrap();
         assert_eq!((p.stance, p.spread, p.clump), (1, 1, 9.0));
