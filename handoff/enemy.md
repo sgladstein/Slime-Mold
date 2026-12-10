@@ -59,7 +59,7 @@ three maps get a strike at 0:25-0:29. Not landed: alarm burning the muster
 replays main exactly; planet 2 seed 4 replays the lab's arm exactly.
 
 **The Trunk's amber springs together** (12-10, roadmap phase 3, second
-slime; draft PR held for Scott's pick on the card in the thread): the Trunk
+slime; Scott's card "Yes, land them" 12-10 21:32Z, #1271): the Trunk
 (planet 3) gets the front (`Rules::front` 15 in `TRUNK_RULES`), and its tier
 keys `amber` 0.4 (each shot a set walker's armour takes lays 0.4 into its
 cell's muster: `amber_blow` in `strike`, gdep4 bits 24-29), `amber_self` 1
