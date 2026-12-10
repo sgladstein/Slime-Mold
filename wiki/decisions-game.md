@@ -2,7 +2,7 @@
 title: The owner's decided choices about the games
 kind: method
 status: current
-updated: 2026-12-09
+updated: 2026-12-10
 sources:
   - CLAUDE.md
   - Reports/attacks-waves-2026-12-09/README.md
@@ -35,6 +35,7 @@ sources:
   - Reports/noita-spell-look-2026-11-14.md
   - Reports/phase1-waves-2026-12-09/README.md
   - Reports/phase2-fresh-ground-2026-12-09/README.md
+  - Reports/phase3-sprawler-2026-12-10/README.md
   - Reports/pump-economy-2026-11-15/README.md
   - Reports/raids-2026-11-15/README.md
   - Reports/resume-build-2026-11-15/README.md
@@ -67,6 +68,7 @@ live only in [NOW.md](../NOW.md), *What waits on the owner* (since
 | When | Decision | Owner's words | Pages |
 |---|---|---|---|
 | 2026-12-09 22:20, thread "Find what makes slime fights fun" (card "Leave the slime's spreading pace as it is and move on to phase 3?") | **The slime's pace stays as it is; the slime-fight roadmap moves to phase 3 (a front for each slime, the Sprawler first).** Closes his 12-06 question on how fast the slime explores. Today's slime first reaches a fresh crystal at a median of 8 to 13 s on planets 1-4 (2 to 10 s on 12-06's measure); fast tubes with a slow front (`step=0.35 step_by=0.65:1 trail_scale=0.02`) reached them later but slowed every attack, and with attackers exempt left planet 1 with 0.57x the slime at 5:00. Turned down: landing the slow front anyway (with a bigger planet 1 slime), looking more first | "Leave pace, start phase 3" (his pick on the card) | [phase 2](../Reports/phase2-fresh-ground-2026-12-09/README.md), [fight metrics](method/fun-metrics.md) |
+| 2026-12-10 03:57, thread "Find what makes slime fights fun" (card "Land the Sprawler's thread strikes on planet 2?") | **Planet 2's Sprawler strikes from its threads in place of its raid timer** (`Rules::front` 100 and its tier keys `muster_smell` 20 over 150 cells, `muster_spread` 0, `muster_fed` 0.1, `mass_spread` 0.1, `mass_go` 0.5, `call_keep` 0.8): threads that have smelled the squad for a while gather past its guns and strike in local groups. Lab, planet 2 x 8 maps x 5 min: bitten on 4 maps (the raids on none), 1 squad wiped, strikes of 56-1,287 walkers from 2-3 places; it missed 'first strike after 0:45 on 6 of 8' by one map. The raid timer stays the Experiments choice. Turned down: one more lab round first, a slow snare instead, leaving planet 2 for the Trunk | "Yes, land them" (his pick on the card) | [phase 3](../Reports/phase3-sprawler-2026-12-10/README.md), [run](world/run.md) |
 | 2026-12-09 20:08, thread "Find what makes slime fights fun" (card "Land the comeback waves (kills feed the slime's muster) on planet 1?") | **The Drifter's waves come back sooner after a beaten one: the squad's kills feed the muster.** Built: `Settings::muster_dread` 6 on wherever the front is (the slime-fight roadmap's phase 1, A1). Experiments "Slime attacks: no comeback". Lab, 12 fresh maps: about 1.5x the waves a minute (median gap 85 s against 145), the bot lost 70 soldiers against 43 and no more games. Known: waves still do not rise over a game. | "Yes, land them" (his pick on the card) | [phase 1](../Reports/phase1-waves-2026-12-09/README.md), [the run](world/run.md) |
 | 2026-12-09 14:56, thread "Find what makes slime fights fun" (card "Land the biting slime waves in place of the raid timer?") | **The Drifter attacks by its biting front in place of the raid timer; the old raids stay an Experiments choice.** Built: `Rules::front` 60 as the Drifter's trait: fed slime that cannot bud musters, holds just past the guns' reach and lunges together for 10 s, biting by the food it carries; a beaten wave drops a raid's core. Experiments "Slime attacks: raid timer". Known: waves about every 150 s, not yet faster late. | "Yes, land them" (his pick on the card) | [attacks lab](../Reports/attacks-waves-2026-12-09/README.md), [the run](world/run.md) |
 | 2026-12-07 20:17 to 2026-12-08 22:02, thread "Find what makes slime fights fun" (words, then a card on what next) | **Births that need the slime's own walkers, not just room: test a birth gate from the body, then finish it or move on to attacks.** Built: the budding allowance (each walker earns 2% of a birth a second where it stands, fading in 5 s; a birth spends 1 where it buds) on by default in place of the pace cap and kills stick, which stay a choice in Experiments ("Slime size rule: kills stick"). The alarm gate tried first failed. | "So is there a way to make it so that birthday need food and not room?"; "test it out."; "finish this. If it doesn't work move onto attaks" | [budding allowance](../Reports/budding-allowance-2026-12-08/README.md), [food births](../Reports/food-births-2026-12-07/README.md) |
