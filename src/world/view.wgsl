@@ -3245,6 +3245,65 @@ fn flush_mat(m0: Mat, k: f32) -> Mat {
     return m;
 }
 
+// **The front's tell** (Look, sound and frames lane, 2026-12-10; the
+// 12-10 roadmap: "each slime's front has a tell he can see or hear").
+// The slime fronts (Slime fights' roadmap phases 1-3: the Drifter's waves,
+// the Sprawler's strikes, the Trunk's amber springs) keep two fields in
+// the germ buffers: block 6 the front's muster, a cell's charge toward its
+// strike (0 to the engine's `muster_q`, 0.9, where a fed walker fires),
+// and block 7 the call, 1 where a cell fired this step and fading by
+// `call_keep` (0.8) a step after. Slime on a cell whose muster climbs
+// heats from its own colour toward a hotter gold and its membrane
+// tightens (glossier), slowly at first and fast near the strike, so
+// slime about to lunge reads at zoom 6-12 before it moves; where
+// the call runs it flares, lasting as long as the field does. Both are
+// the fields' own values on the slime there, nothing painted: no muster,
+// no tell (every slime without a front, and bare ground). Distinct from
+// the alarm's deeper orange (the slime backing off from fire), the
+// prey's rose (it smelled you); drawn under the Trunk's set amber and a
+// mini-boss's skin, which keep their own colours. First film (planet 1
+// seed 2, 2:40): the Drifter's muster peaks over its home crystal and
+// covers the whole home body for a minute before a wave, and a pale
+// white-gold at 0.6 washed the body flat, so the heat is a third of that.
+const FRONT_Q: f32 = 0.9;
+const FRONT_RGB: vec3<f32> = vec3<f32>(255.0, 206.0, 104.0);
+const FRONT_GLOW: vec3<f32> = vec3<f32>(34.0, 20.0, 4.0);
+const CALL_GLOW: vec3<f32> = vec3<f32>(150.0, 118.0, 64.0);
+fn front_cell(b: u32, ix: i32, iy: i32) -> f32 {
+    if (ix < 0 || iy < 0 || ix >= i32(P.ww) || iy >= i32(P.wh)) { return 0.0; }
+    let i = b * P.ww * P.wh + cidx(ix, iy);
+    // The germ buffers hold ten blocks while the engine is bound, 16
+    // bytes when it is not (`View::set_alarm`).
+    if (i >= arrayLength(&germ0)) { return 0.0; }
+    if ((P.alarm_side & 1u) == 0u) { return germ0[i]; }
+    return germ1[i];
+}
+// The muster's share of a strike and the call at (x, y), bilinear over
+// the four cells round it, on slime `th` thick.
+fn front_at(x: f32, y: f32, th: f32) -> vec2<f32> {
+    if (P.alarm_full <= 0.0 || th <= 0.004) { return vec2<f32>(0.0); }
+    let fx = x - 0.5; let fy = y - 0.5;
+    let ix = i32(floor(fx)); let iy = i32(floor(fy));
+    let tx = fx - f32(ix); let ty = fy - f32(iy);
+    var f = vec2<f32>(0.0);
+    for (var b = 0u; b < 2u; b++) {
+        let a = mix(front_cell(6u + b, ix, iy), front_cell(6u + b, ix + 1, iy), tx);
+        let c = mix(front_cell(6u + b, ix, iy + 1), front_cell(6u + b, ix + 1, iy + 1), tx);
+        f[b] = mix(a, c, ty);
+    }
+    let on = smoothstep(0.004, 0.05, th);
+    let m = clamp(f.x / FRONT_Q, 0.0, 1.0);
+    return vec2<f32>(m * m * on, clamp(f.y, 0.0, 1.0) * on);
+}
+fn front_mat(m0: Mat, f: vec2<f32>) -> Mat {
+    if (f.x <= 0.0 && f.y <= 0.0) { return m0; }
+    var m = m0;
+    m.albedo = mix(m.albedo, FRONT_RGB, 0.3 * f.x);
+    m.gloss = mix(m.gloss, 0.8, 0.3 * f.x);
+    m.glow += FRONT_GLOW * f.x + CALL_GLOW * f.y;
+    return m;
+}
+
 // The thickness the Drifter's trail alone is drawn at, at full trail
 // (filmed on planet 1 at 0.3 x trail squared, barely seen, and 0.5,
 // a blur over the droplets at zoom 6).
@@ -4730,6 +4789,10 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
         m1.body = wide;
         m1.glow += ABSORB_RGB * 0.45 * flash;
         m1 = flush_mat(m1, hot);
+        // The front's tell (`front_mat`) under a mini-boss's skin, which
+        // keeps its own look (its burn ring washed out over it, 12-10),
+        // and under the Trunk's set amber.
+        m1 = front_mat(m1, front_at(wx, wy, tm));
         m1 = lump_mat(m1, lump, tm);
         m1 = bury_ground(m1, lump, tm, vec2<f32>(wx, wy));
         m1 = set_mat(m1, ss, wide);
@@ -4764,6 +4827,7 @@ fn prep(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(local_invocation
     }
     mt.glow += ABSORB_RGB * 0.45 * flash;
     mt = flush_mat(mt, hot);
+    mt = front_mat(mt, front_at(wx, wy, tm));
     mt = lump_mat(mt, lump, tm);
     mt = bury_ground(mt, lump, tm, vec2<f32>(wx, wy));
     mt = set_mat(mt, ss, wide);
