@@ -1,5 +1,44 @@
 # Look and interface: state and brief
 
+## Lane: Look, sound and frames (from 2026-12-10)
+
+Standing lane from Scott's 12-10 roadmap (brief:
+`/mnt/project-files/lane-briefs/2026-12-10/look-sound-frames.md`). Owns
+`view.wgsl`, `marks.rs`, `sprites/`, `ui.rs`, `start.rs`, `start/`, the
+window's `menu.rs`, `draw.rs` and `autodetail.rs`, `levelgen`, the
+wildlife, `src/sound/`, `wiki/looks/`. Thread "Improve look, sound and
+frame rate", branch `claude/project-thread-em6jor`. The sections below
+this one are the older Look and interface lane's record.
+
+**Backlog (top first):**
+
+1. **Auto World detail fix** (PR open 12-10): Auto now judges its room to
+   step up by each frame's *work*, the larger of its GPU time (new
+   `gpu::laps`: each share of the step and the view timed between two
+   timestamps, read back a few frames late, never waiting) and its CPU
+   time (interval less the swap chain's wait and present); slow/fast is
+   still the interval. Before: under vsync the interval was always
+   16.7 > `ROOM_MS` 16.0, so Auto sat at 40% for 88% of his planet seconds.
+   The play log's `frames` line gains `gpu=mean/most`. Touches Engine's
+   `main.rs`, `events.rs`, `gpu/mod.rs`, `gpu/larder_world.rs` (`send`) and
+   `snap.rs`; Engine told. Exit check: the 1070 night (Engine) runs a 4K
+   window and counts seconds at detail=40 (`frames` lines).
+2. Level seams between crystals (step 10 looks like a map of countries;
+   `Reports/roadmap-2026-12-10/look-steps.jpg`) and the end card's
+   "(PLANET 4)" on step 6 (curve place, not step).
+3. Drifter and Sprawler tells with a voice cue. Slime fights' fields
+   (12-10): `germ0/germ1` (bindings 25-26, side = `alarm_side`), block b at
+   `b*cells+i`: 6 front's muster (0 to `muster_q` 0.9), 7 call (1 where a
+   cell fired, fading by `call_keep` 0.8), 8 holders' mass, 9 go call.
+   Trunk: on `setc_at` cells block6/0.9 is the amber charge. Sprawler:
+   thread cells (occupied, not packed) with block 6 climbing to 0.9 strike
+   soon. Drifter: marching/holding walkers ring the squad before a lunge.
+4. Cards to re-ask with a recommendation (from Direction 12-10): keep or
+   drop the cliffs (12-05), which planet-variety idea first (12-03).
+   Planet variety building waits for the frame budget (about Dec 21).
+5. Week 2: Trunk and Swarmer tells; slime at map scale (Drifter's flat
+   orange lake, big flat crystal hexagons).
+
 ## Wildlife in the game (2026-12-08)
 
 Scott's card 12-08 20:42Z, "All three at once": shell grazers, roosting and
