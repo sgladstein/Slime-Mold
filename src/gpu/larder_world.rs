@@ -352,6 +352,8 @@ pub struct GpuWorld {
     reached: Vec<bool>,
     /// The biting front at the last frame (`World::front_now`, 12-09).
     front: crate::mould::larder_world::FrontNow,
+    /// LAB ONLY: the last second `LAB_GERMDUMP` wrote.
+    lab_dumped: u64,
     /// A burn has run since `struck` was read: its kills are on the
     /// counter but not yet in `fire_new`.
     burn_dirty: bool,
@@ -562,7 +564,7 @@ impl GpuWorld {
         let buf = e.device.create_buffer(&wgpu::BufferDescriptor { label: Some("readout"), size, usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let ro = Readout { buf, ready: Arc::new(AtomicBool::new(false)), busy: false, sub: RefCell::new(None) };
         let sort = s.sort;
-        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
+        let mut g = GpuWorld { e, shared, s, sub: scale as u32, crystals: Vec::new(), living: 0, ate: 0.0, ate_mark: None, covered: Vec::new(), dread: Vec::new(), cells: Vec::new(), garden: None, sort, own: 0, asleep: 0, step_base: None, scarred: 0, shrug: Shrug::default(), lumps: [(0, 0, 0); crate::mould::big::LUMPS], broken: 0, bites_mark: 0, bites: 0, walls: None, walls_new: false, walls_owed: false, tree_read: None, tree_bare: Vec::new(), tree_got: None, tree_sec: 0, ro, setc: SetCells::default(), want: Cell::new(0), grid: None, grid_id: next_grid_id(), stamps: None, profile: None, spread: 0, later: RefCell::new(VecDeque::new()), waits: 0, wait_ms: 0.0, struck: 0, fire_new: 0, life_mark: [0; 3], life: [0; 3], specks: 0, ready: 0, reached: Vec::new(), front: Default::default(), lab_dumped: u64::MAX, burn_dirty: false, snaps: None, shield_press: [0; crate::gpu::SHIELD_SLOTS] };
         g.read_now();
         g
     }
@@ -824,6 +826,29 @@ impl GpuWorld {
         let [n, sx, sy, holding] = r.front;
         let at = crate::mould::larder_world::front_centre(n, sx, sy);
         self.front = crate::mould::larder_world::FrontNow { lunging: n, at, holding };
+        // LAB ONLY: LAB_GERMDUMP=A-B and LAB_GERMDIR=DIR write, once a
+        // game second from A to B, every cell with walkers or a front field
+        // (`x y walkers muster call mass go`) for the Look lane's tells.
+        if let (Some(spec), Some(dir)) = (std::env::var_os("LAB_GERMDUMP"), std::env::var_os("LAB_GERMDIR")) {
+            let sec = self.ticks() / 15;
+            let spec = spec.to_string_lossy().to_string();
+            let (a, b) = spec.split_once('-').map(|(a, b)| (a.parse().unwrap_or(0), b.parse().unwrap_or(0))).unwrap_or((0, 0));
+            if sec >= a && sec <= b && sec != self.lab_dumped {
+                self.lab_dumped = sec;
+                let (w, h) = (self.e.dish.w, self.e.dish.h);
+                let c = w * h;
+                let g = super::floats(&read_back(&self.e.device, &self.e.queue, &self.e.germ[(self.e.done % 2) as usize]));
+                let occ: Vec<u32> = read_back(&self.e.device, &self.e.queue, &self.e.occ).chunks_exact(4).take(c).map(|b| u32::from_le_bytes(b.try_into().unwrap())).collect();
+                let mut out = format!("dump t={sec} w={w} h={h} lunging={n} holding={holding}\n");
+                for i in 0..c {
+                    let (m, k, ma, go) = (g[6 * c + i], g[7 * c + i], g[8 * c + i], g[9 * c + i]);
+                    if occ[i] > 0 || m > 0.0 || k > 0.0 || ma > 0.0 || go > 0.0 {
+                        out += &format!("{} {} {} {:.3} {:.3} {:.3} {:.3}\n", i % w, i / w, occ[i], m, k, ma, go);
+                    }
+                }
+                let _ = std::fs::write(std::path::Path::new(&dir).join(format!("germ-{sec:04}.txt")), out);
+            }
+        }
         self.reached = std::mem::take(&mut r.reached);
         self.burn_dirty = false;
         if let Some(g) = r.grid.take() {
