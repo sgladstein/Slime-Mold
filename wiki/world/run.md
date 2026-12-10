@@ -42,6 +42,7 @@ sources:
   - Reports/review-2026-11-25/README.md
   - Reports/review-2026-11-25/route-choice-brief.md
   - Reports/review-2026-11-26/README.md
+  - Reports/roadmap-2026-12-10/README.md
   - Reports/roguelike-run-2026-11-14/README.md
   - Reports/run-progression-2026-11-15/README.md
   - Reports/run-progression-2026-11-15/does-to-you.md
@@ -969,6 +970,7 @@ alone: the other half of a fire deck (the owner's Noita rule, 11-18).
 - A breather planet around planet 6 (the planet review, 11-15): the owner judges the pace in play first (02:17Z, via the levelgen thread).
 - A tower defense mode, "Hold the Beacon" (the owner, 12-01 00:43Z; [report](../../Reports/tower-defense-2026-12-01/README.md)): built as the main menu's Endless mode (his 01:03Z "Endless mode in the menu for now. Maybe it becomes a planet later on"), not a star-map planet; see [the endless mode](endless.md); its shop between waves (a free card each wave, the store every five) is the run's shop opened over the paused game.
 - The core world with C: 364,924 walkers, frame p95 12-14 ms on the 1070 (planet 1 4.6 ms) and a 12 s head-start pause before landing; kept until play says otherwise.
+- A whole-game review and roadmap (12-10, [report](../../Reports/roadmap-2026-12-10/README.md)): none of Milestone 2's exit tests is met or re-measured since 11-28, and nothing past step 6 has been played on the twelve-step map; world detail on Auto stays at its 40% floor in the window (its step-up rule wants frames under 16.0 ms, vsync feeds 16.7). Proposed to the owner, not decided: five standing lanes, steps 1-6 finished by Dec 23 with a tell and a counter for each slime's front, Milestone 2 measured Jan 7, Hold planets and a home-world finale designed in December and built in January.
 
 ## Soldiers train before they join (2026-11-28)
 
