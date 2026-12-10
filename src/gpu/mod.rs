@@ -27,6 +27,7 @@ use crate::mould::squad;
 use crate::mould::STEPS_PER_SECOND;
 use pixels::wgpu;
 
+pub mod laps;
 pub mod larder_world;
 pub mod sort;
 
