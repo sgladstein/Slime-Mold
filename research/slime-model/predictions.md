@@ -1175,3 +1175,122 @@ planets 3 and 4's bites, not planet 1's: a slime that reaches its crystals
 later eats less and is smaller by 5:00 (planet 1 0.57x, one map down to a
 walker), so its waves come from less. Today's slime already meets the 8 s
 line on GitHub (9, 12, 9, 8 s), so phase 2's build does not land.
+
+## 2026-12-09 23:12Z: roadmap phase 3, the Sprawler's front, batch 1 (lab)
+
+Planet 2 x 8 seeds (1-6, 1796057728, 1796057729) x 300 s, the run bot.
+Arms: now (today: raid clock, no front); strike (the front, its muster laid
+by thread cells, not the packed body, by closeness to the nearest smelling
+soldier, `muster_smell` 20 over `muster_smell_r` 150 cells, kept on its
+thread by `muster_spread` 0.02, fired from 0.3 of the birth line, tau 40 s,
+a local go call `call_keep` 0.8, strikes at mass 0.7); strong (smell 30,
+call_keep 0.9, mass 1.0); fire (strike with `muster_fire` 50: alarm over
+50 burns the muster; fire lays 50 alarm on the Sprawler, but shots lay 50
+too). Local pilots (cloud software GPU, seeds 1 and 1796057728, 150-180 s):
+strike-like forms gave 0 bites; without the thread gate a 1,000-5,000
+walker wave either wiped the squad or bit nobody. A strike is a play log
+`front` line with most >= 50.
+
+Prediction, before the batch:
+
+1. Soldiers fell, summed over 8 maps: now 0-3; strike >= 5 and > now;
+   strong > strike.
+2. First strike in strike: between 0:45 and 2:00 on at least 4 of the
+   maps that have one; earlier than 0:45 on at least 1 (a squad landing
+   near threads).
+3. Two or more strike places at least 60 cells apart in a game: at least
+   half of strike's games with 2+ strikes.
+4. Slime at 5:00 (at300, paired): strike at least 0.85x now on at least 5
+   of the maps both have open at 5:00 (raids are off with the front).
+5. Wipes (squad gone): strike 0; strong at least 1.
+6. Fire: strikes summed at most 0.7x strike's (shots lay alarm too, so it
+   may cut most of them).
+
+Land line for a port: strike or strong meets 2 (first strike 0:45-2:00 on
+half the maps or more), fell >= 1 on at least 3 maps, at most 1 wipe, 3,
+and 4.
+
+Scored 2026-12-09 23:30Z (run 48428130135, job logs). now: 0 bitten on all
+8 maps (won 5, open 3). strike: soldiers fell 80 summed (71 bitten, on 7
+of 8 maps), squad wiped on 5 of 8 (seed 3 at 0:46), strikes 16 summed of 425-4,318 walkers, most
+maps one strike, the first at 0:20-0:26 on 5 maps (87, 88, 66 s on the
+rest), no map open at 5:00. strong: fell 70 (61 bitten), wiped 4 of 8. fire:
+fell 55 (50 bitten), wiped 2 of 8, open 1; strikes 10 (0.63x strike's), first strikes
+later on 3 maps (116, 192, 117 s against 87, 88, 66).
+
+1. now 0-3: right (0). strike >= 5 and > now: right (80). strong >
+   strike: WRONG (70 < 80).
+2. 0:45-2:00 on at least 4: WRONG (3 of 8). Earlier than 0:45 on at
+   least 1: right (5).
+3. Two places in half of strike's games with 2+ strikes: right, barely
+   (1 of 2: seed 1796057728's seven strikes came from 2 places).
+4. Slime at 5:00: VOID (no strike game open at 5:00).
+5. strike 0 wipes: WRONG (5). strong at least 1: right (4).
+6. Fire at most 0.7x strike's strikes: right (0.63x), and it wiped 2
+   squads, not 5.
+
+Fails the land line: strikes come at once (a thread cell near a landing
+squad fills its muster in about 3 s at smell 20, tau 40) and big (most
+cells fill together, so one strike of hundreds to thousands); 400 lunging
+walkers kill a planet 2 squad.
+
+## 2026-12-09 23:48Z: roadmap phase 3, the Sprawler's front, batch 2 (lab)
+
+Planet 2 x the same 8 seeds x 300 s; now and batch 1's arms are not played
+again. New lab key `mass_spread` (the mass's own spread; 0 = the
+muster's). slow: the muster kept on its cell (`muster_spread` 0, so a
+thread cell ripens by how long it smells the squad, not by how many cells
+round it are full), tau 150 s, fired from 0.1 of the birth line, strikes at
+mass 0.5 with the mass spreading 0.1; slowfire: slow with `muster_fire` 50;
+slow100: tau 100; firesmall: batch 1's fire arm with strikes at mass 0.4
+and `lunge_bite` 2. Local pilots (cloud GPU, 180 s): slow-like forms on
+seed 3 gave one 191-walker strike at 1:12 (batch 1's strike wiped that
+squad at 0:46); on seed 1796057728 holders gathered (97-160) with no
+strike by 3:00.
+
+Prediction, before the batch:
+
+1. Wipes: slow at most 2 of 8 (strike's 5); slowfire at most slow's.
+2. First strike (most >= 50) in slow: at 0:45 or later on at least 6 of
+   the maps that have one.
+3. Soldiers bitten, summed: slow between 5 and 40 (now 0, strike 80).
+4. slow100 strikes earlier than slow on at least 5 of the maps both have
+   one, and bites more in sum.
+5. firesmall: wipes at most 1, bitten summed below fire's 60.
+6. Strikes from 2+ places (60 cells apart) in at least half of slow's
+   games with 2+ strikes.
+7. Slime at 5:00: slow at least 0.85x now on at least half of the maps
+   both have open.
+
+Land line for a port: one arm with at most 1 wipe, first strike 0:45 or
+later on at least 6 of its maps with one, bites on at least 3 maps, and 6.
+
+Scored 2026-12-10 00:06Z (run 48434030621, job logs; now and fire from run
+48428130135). Wiped: slow 1 (seed 4, 3:56), slowfire 1 (seed 4, 3:14),
+slow100 1 (seed 5, 3:08), firesmall 3. Bitten, summed (maps with any):
+slow 42 (3), slowfire 20 (2), slow100 56 (4), firesmall 47 (6); now 0.
+First strikes: slow 34, 110, 64, 43, 34, 172 s (2 maps none); slow100 25,
+109, 54, 29, 29, 47, 118, 137 s; slowfire 40, 115, 42, 206, 260 s.
+Strike sizes: slow 66-718, slow100 56-1,287, slowfire 83-1,514,
+firesmall 52-3,653. Slime at 5:00 where both open: slow seed 5 8,132 vs
+now 25,804, seed 1796057728 6,313 vs 983; slow100 seed 1796057728 8,282
+vs 983.
+
+1. slow at most 2 wipes: right (1). slowfire at most slow's: right (1).
+2. slow first strike 0:45 or later on at least 6 of its maps: WRONG (3 of
+   6; 34, 43 and 34 s on three).
+3. slow bitten 5-40: WRONG, just over (42).
+4. slow100 earlier on at least 5 of the maps both have one: right (6 of
+   6), and bites more: right (56 against 42).
+5. firesmall at most 1 wipe: WRONG (3); bitten below fire's 60: right
+   (47; fire's was 50 bitten, 55 fell: batch 1's score first said 60).
+6. 2+ places in half of slow's multi-strike games: right (2 of 3).
+7. slow at 5:00 at least 0.85x now on half the maps both open: right,
+   barely (1 of 2).
+
+Land line: no arm meets it. slow100 comes closest: 1 wipe in 8, bites on 4
+maps, 2-3 places in 3 of its 4 multi-strike games, first strike 0:45 or
+later on 5 of 8 (needs 6). Fire burning the muster (slowfire) cuts bites
+(20 against 42) and makes first strikes later, but wipes the same. A
+smaller mass line alone (firesmall) does not make strikes small: the
+whole ripe area still fires at once.

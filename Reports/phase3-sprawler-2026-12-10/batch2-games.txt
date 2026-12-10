@@ -1,0 +1,374 @@
+ARMS arm=firesmall wall=84 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1 planet_seed=2674516900897391897 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=152.0 stall=1 origin=- killed=10083 turret_killed=0 mortar_killed=0 mould=0 start_mould=9207 peak_mould=9299 alive=17 peak_alive=17 min_alive=4 bought=13 bank=208 income=3908 pumped=183 harvested=3908 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=3 t_out=112 t_build=17 t_back=20 t_rush=0 t_regroup=0 t_burnt=19 t_cool=0 tools=0/0/0/0 drops=1/1/0/0/80/0 at150=10083/1/17 at300=- at600=- wall=76 marks=0:0/9207/4/300,30:1975/7928/8/323,60:3512/6374/11/199,90:5961/4005/16/208,120:9506/778/17/208,150:10083/1/17/208 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=31 peak_heap=60 think=25/0/0/95/0/35:2 fight=3/139/4/6/0 guards=0/0/0 t_bot=0.2 t_step=76.0 gpu_wait=72.0 read_wait=0.0 reads=190 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=firesmall depth=2 seed=1 lost t=27.0 b=0 kind=pump at=314,36
+PLOG arm=firesmall depth=2 seed=1 beaten t=30.0 n=1
+PLOG arm=firesmall depth=2 seed=1 front t=19.0 most=1164 at=327,108
+PLOG arm=firesmall depth=2 seed=1 end t=152 Goal met at 2:32: 3 stars
+ARMS arm=firesmall wall=38 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=3 planet_seed=2387820919691192984 tier=sprawler pip=fair how=lost ended=squad won=0 stars=0 secs=60.9 stall=0 origin=- killed=5793 turret_killed=0 mortar_killed=0 mould=2451 start_mould=9382 peak_mould=9382 alive=0 peak_alive=8 min_alive=1 bought=4 bank=182 income=282 pumped=282 harvested=282 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=11 t_out=13 t_build=9 t_back=28 t_rush=0 t_regroup=0 t_burnt=22 t_cool=0 tools=0/0/0/0 drops=0/1/0/0/18/0 at150=- at300=- at600=- wall=31 marks=0:0/9382/4/300,30:3144/5752/8/182,60:5764/2451/1/182 fell=0:0/0/0,30:0/0/0,60:7/7/0 fell_end=8 bitten_end=8 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=30 peak_heap=60 think=25/0/0/40/0/0:2 fight=6/40/11/4/0 guards=0/0/0 t_bot=0.0 t_step=30.9 gpu_wait=29.6 read_wait=0.0 reads=83 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=firesmall depth=2 seed=3 beaten t=23.0 n=1
+PLOG arm=firesmall depth=2 seed=3 lost t=28.0 b=0 kind=pump at=188,236
+PLOG arm=firesmall depth=2 seed=3 front t=20.0 most=264 at=244,195
+PLOG arm=firesmall depth=2 seed=3 fell t=48.0 bitten=1 burned=0 starfall=0 at=214,243 squads=0 by=front:41
+PLOG arm=firesmall depth=2 seed=3 fell t=51.0 bitten=1 burned=0 starfall=0 at=222,247 squads=0 by=front:73
+PLOG arm=firesmall depth=2 seed=3 fell t=52.0 bitten=1 burned=0 starfall=0 at=225,252 squads=0 by=front:78
+PLOG arm=firesmall depth=2 seed=3 fell t=54.0 bitten=1 burned=0 starfall=0 at=225,261 squads=0 by=front:102
+PLOG arm=firesmall depth=2 seed=3 fell t=57.0 bitten=1 burned=0 starfall=0 at=196,264 squads=0 by=front:57
+PLOG arm=firesmall depth=2 seed=3 fell t=58.0 bitten=1 burned=0 starfall=0 at=198,264 squads=0 by=front:67
+PLOG arm=firesmall depth=2 seed=3 fell t=59.0 bitten=1 burned=0 starfall=0 at=194,265 squads=0 by=front:93
+PLOG arm=firesmall depth=2 seed=3 end t=61 Your last soldier fell at 1:00 (best 1% of the goal)
+ARMS arm=firesmall wall=134 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=5 planet_seed=15891160876373667117 tier=sprawler pip=fair how=lost ended=squad won=0 stars=0 secs=223.9 stall=37 origin=- killed=26164 turret_killed=0 mortar_killed=0 mould=1777 start_mould=10773 peak_mould=11632 alive=0 peak_alive=21 min_alive=1 bought=19 bank=276 income=6388 pumped=0 harvested=6388 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=19 t_out=138 t_build=7 t_back=60 t_rush=0 t_regroup=0 t_burnt=45 t_cool=0 tools=0/0/0/0 drops=3/5/18/36/191/0 at150=14914/9306/20 at300=- at600=- wall=127 marks=0:0/10773/4/300,30:3771/8919/7/126,60:6296/8346/11/315,90:7730/9687/15/185,120:9458/11580/19/107,150:14914/9306/20/273,180:20476/5704/16/295,210:22789/4670/15/186 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:5/5/0,210:7/7/0 fell_end=23 bitten_end=23 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=37 peak_heap=60 think=65/0/60/75/25/0:10 fight=12/192/13/7/0 guards=0/0/0 t_bot=0.2 t_step=126.4 gpu_wait=120.8 read_wait=0.0 reads=263 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=firesmall depth=2 seed=5 lost t=8.0 b=0 kind=pump at=404,40
+PLOG arm=firesmall depth=2 seed=5 beaten t=24.0 n=1
+PLOG arm=firesmall depth=2 seed=5 front t=21.0 most=512 at=345,84
+PLOG arm=firesmall depth=2 seed=5 beaten t=122.0 n=2
+PLOG arm=firesmall depth=2 seed=5 beaten t=129.0 n=3
+PLOG arm=firesmall depth=2 seed=5 front t=120.0 most=1 at=344,78
+PLOG arm=firesmall depth=2 seed=5 front t=122.0 most=66 at=299,110
+PLOG arm=firesmall depth=2 seed=5 fell t=162.0 bitten=1 burned=0 starfall=0 at=406,61 squads=0 by=front:24
+PLOG arm=firesmall depth=2 seed=5 fell t=163.0 bitten=1 burned=0 starfall=0 at=393,58 squads=0 by=front:55
+PLOG arm=firesmall depth=2 seed=5 fell t=164.0 bitten=1 burned=0 starfall=0 at=401,61 squads=0 by=front:108
+PLOG arm=firesmall depth=2 seed=5 fell t=168.0 bitten=1 burned=0 starfall=0 at=396,61 squads=0 by=front:23
+PLOG arm=firesmall depth=2 seed=5 fell t=169.0 bitten=1 burned=0 starfall=0 at=413,57 squads=0 by=front:33
+PLOG arm=firesmall depth=2 seed=5 fell t=183.0 bitten=1 burned=0 starfall=0 at=413,57 squads=0 by=front:22
+PLOG arm=firesmall depth=2 seed=5 fell t=191.0 bitten=1 burned=0 starfall=0 at=405,21 squads=0 by=front:196
+PLOG arm=firesmall depth=2 seed=5 beaten t=204.0 n=4
+PLOG arm=firesmall depth=2 seed=5 fell t=211.0 bitten=1 burned=0 starfall=0 at=406,57 squads=0 by=front:13
+PLOG arm=firesmall depth=2 seed=5 beaten t=212.0 n=5
+PLOG arm=firesmall depth=2 seed=5 fell t=212.0 bitten=2 burned=0 starfall=0 at=415,41;393,53 squads=0,0 by=front:52
+PLOG arm=firesmall depth=2 seed=5 front t=198.0 most=1 at=292,196
+PLOG arm=firesmall depth=2 seed=5 fell t=213.0 bitten=3 burned=0 starfall=0 at=394,50;393,38;409,50 squads=0,0,0 by=front:71
+PLOG arm=firesmall depth=2 seed=5 fell t=214.0 bitten=1 burned=0 starfall=0 at=394,50 squads=0 by=front:31
+PLOG arm=firesmall depth=2 seed=5 fell t=215.0 bitten=3 burned=0 starfall=0 at=396,30;402,29;395,48 squads=0,0,0 by=front:67,surge
+PLOG arm=firesmall depth=2 seed=5 fell t=216.0 bitten=1 burned=0 starfall=0 at=390,35 squads=0 by=front:130,surge
+PLOG arm=firesmall depth=2 seed=5 fell t=219.0 bitten=2 burned=0 starfall=0 at=385,29;389,25 squads=0,0 by=front:77
+PLOG arm=firesmall depth=2 seed=5 fell t=220.0 bitten=1 burned=0 starfall=0 at=386,22 squads=0 by=front:46
+PLOG arm=firesmall depth=2 seed=5 fell t=221.0 bitten=1 burned=0 starfall=0 at=395,24 squads=0 by=front:29
+PLOG arm=firesmall depth=2 seed=5 end t=224 Your last soldier fell at 3:43 (best 86% of the goal)
+ARMS arm=firesmall wall=112 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057728 planet_seed=11936670706582262027 tier=sprawler pip=fair how=lost ended=squad won=0 stars=0 secs=190.3 stall=34 origin=- killed=13564 turret_killed=0 mortar_killed=0 mould=14341 start_mould=10055 peak_mould=17412 alive=0 peak_alive=14 min_alive=1 bought=10 bank=394 income=2897 pumped=1207 harvested=2897 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=36 t_out=79 t_build=5 t_back=71 t_rush=0 t_regroup=0 t_burnt=55 t_cool=0 tools=0/0/0/0 drops=1/4/0/0/104/0 at150=12615/11904/6 at300=- at600=- wall=105 marks=0:0/10055/4/300,30:1625/10042/8/381,60:1858/12789/11/238,90:2578/16274/12/70,120:10302/12279/10/294,150:12615/11904/6/321,180:13295/13679/2/394 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:4/4/0,150:8/8/0,180:12/12/0 fell_end=14 bitten_end=14 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=28 peak_heap=60 think=60/0/45/70/20/0:6 fight=2/149/36/4/0 guards=1/1/17 t_bot=0.1 t_step=104.4 gpu_wait=100.0 read_wait=0.0 reads=218 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=firesmall depth=2 seed=1796057728 beaten t=22.0 n=1
+PLOG arm=firesmall depth=2 seed=1796057728 beaten t=29.0 n=2
+PLOG arm=firesmall depth=2 seed=1796057728 front t=20.0 most=7 at=154,152
+PLOG arm=firesmall depth=2 seed=1796057728 front t=23.0 most=15 at=147,135
+PLOG arm=firesmall depth=2 seed=1796057728 beaten t=96.0 n=3
+PLOG arm=firesmall depth=2 seed=1796057728 front t=85.0 most=2 at=210,206
+PLOG arm=firesmall depth=2 seed=1796057728 beaten t=103.0 n=4
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=109.0 bitten=1 burned=0 starfall=0 at=120,121 squads=0 by=front:88
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=111.0 bitten=1 burned=0 starfall=0 at=146,124 squads=0 by=front:106
+PLOG arm=firesmall depth=2 seed=1796057728 lost t=114.0 b=0 kind=pump at=131,116
+PLOG arm=firesmall depth=2 seed=1796057728 front t=100.0 most=3075 at=234,157
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=118.0 bitten=1 burned=0 starfall=0 at=84,95 squads=0 by=front:110
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=120.0 bitten=1 burned=0 starfall=0 at=78,92 squads=0 by=front:126
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=121.0 bitten=1 burned=0 starfall=0 at=79,96 squads=0 by=front:102
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=131.0 bitten=1 burned=0 starfall=0 at=56,42 squads=0 by=front:139
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=135.0 bitten=1 burned=0 starfall=0 at=52,45 squads=0 by=front:105,surge
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=147.0 bitten=1 burned=0 starfall=0 at=35,54 squads=0 by=surge
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=154.0 bitten=1 burned=0 starfall=0 at=43,42 squads=0 by=none
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=167.0 bitten=1 burned=0 starfall=0 at=57,67 squads=0 by=surge
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=173.0 bitten=1 burned=0 starfall=0 at=57,42 squads=0 by=none
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=177.0 bitten=1 burned=0 starfall=0 at=65,54 squads=0 by=surge
+PLOG arm=firesmall depth=2 seed=1796057728 fell t=183.0 bitten=1 burned=0 starfall=0 at=58,42 squads=0 by=none
+PLOG arm=firesmall depth=2 seed=1796057728 end t=190 Your last soldier fell at 3:10 (best 36% of the goal)
+ARMS arm=firesmall wall=82 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=2 planet_seed=14606092000183357839 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=135.0 stall=0 origin=- killed=9077 turret_killed=0 mortar_killed=0 mould=0 start_mould=11082 peak_mould=11084 alive=18 peak_alive=18 min_alive=4 bought=14 bank=312 income=4412 pumped=1774 harvested=4412 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=13 t_out=97 t_build=7 t_back=18 t_rush=0 t_regroup=0 t_burnt=18 t_cool=0 tools=0/0/0/0 drops=0/2/0/0/44/0 at150=- at300=- at600=- wall=69 marks=0:0/11082/4/300,30:1306/9165/8/97,60:1925/7601/11/140,90:6341/3016/16/93,120:8982/244/18/106 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=33 peak_heap=61 think=25/0/0/85/0/25:2 fight=0/115/14/6/0 guards=0/0/0 t_bot=0.1 t_step=68.8 gpu_wait=65.2 read_wait=0.0 reads=160 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=firesmall depth=2 seed=2 beaten t=20.0 n=1
+PLOG arm=firesmall depth=2 seed=2 front t=17.0 most=75 at=92,83
+PLOG arm=firesmall depth=2 seed=2 beaten t=60.0 n=2
+PLOG arm=firesmall depth=2 seed=2 front t=57.0 most=3653 at=328,162
+PLOG arm=firesmall depth=2 seed=2 end t=135 Goal met at 2:15: 3 stars
+ARMS arm=firesmall wall=84 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=4 planet_seed=11669204450725072705 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=153.0 stall=2 origin=- killed=14041 turret_killed=0 mortar_killed=0 mould=0 start_mould=11558 peak_mould=11646 alive=18 peak_alive=19 min_alive=4 bought=15 bank=384 income=4886 pumped=265 harvested=4886 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=7 t_out=103 t_build=13 t_back=30 t_rush=0 t_regroup=0 t_burnt=24 t_cool=0 tools=0/0/0/0 drops=3/1/0/0/230/0 at150=14041/2/18 at300=- at600=- wall=79 marks=0:0/11558/4/300,30:2269/10584/8/62,60:3574/10088/12/192,90:5485/8704/16/7,120:12254/2004/19/387,150:14041/2/18/384 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:1/1/0 fell_end=1 bitten_end=1 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=34 peak_heap=62 think=25/0/0/105/0/25:2 fight=3/138/7/5/0 guards=0/0/0 t_bot=0.1 t_step=79.0 gpu_wait=75.0 read_wait=0.0 reads=193 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=firesmall depth=2 seed=4 lost t=30.0 b=0 kind=pump at=204,105
+PLOG arm=firesmall depth=2 seed=4 beaten t=34.0 n=1
+PLOG arm=firesmall depth=2 seed=4 front t=21.0 most=1955 at=117,134
+PLOG arm=firesmall depth=2 seed=4 fell t=128.0 bitten=1 burned=0 starfall=0 at=229,217 squads=0 by=front:64,surge
+PLOG arm=firesmall depth=2 seed=4 end t=153 Goal met at 2:33: 3 stars
+ARMS arm=firesmall wall=65 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=6 planet_seed=4994514290245585754 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=136.0 stall=1 origin=- killed=12085 turret_killed=0 mortar_killed=0 mould=0 start_mould=11986 peak_mould=11991 alive=9 peak_alive=9 min_alive=4 bought=6 bank=44 income=945 pumped=159 harvested=945 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=4 t_out=78 t_build=16 t_back=38 t_rush=0 t_regroup=0 t_burnt=34 t_cool=0 tools=0/0/0/0 drops=1/3/8/0/61/0 at150=- at300=- at600=- wall=61 marks=0:0/11986/4/300,30:4520/7393/8/195,60:8680/3570/9/250,90:11507/800/9/44,120:12058/144/9/44 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:1/1/0,120:1/1/0 fell_end=1 bitten_end=1 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=36 peak_heap=62 think=25/0/0/60/0/55:2 fight=4/121/5/6/0 guards=0/0/0 t_bot=0.1 t_step=61.1 gpu_wait=57.7 read_wait=0.0 reads=166 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=firesmall depth=2 seed=6 beaten t=23.0 n=1
+PLOG arm=firesmall depth=2 seed=6 lost t=25.0 b=0 kind=pump at=159,228
+PLOG arm=firesmall depth=2 seed=6 front t=21.0 most=49 at=163,231
+PLOG arm=firesmall depth=2 seed=6 beaten t=66.0 n=2
+PLOG arm=firesmall depth=2 seed=6 beaten t=69.0 n=3
+PLOG arm=firesmall depth=2 seed=6 fell t=74.0 bitten=1 burned=0 starfall=0 at=166,212 squads=0 by=front:55
+PLOG arm=firesmall depth=2 seed=6 front t=61.0 most=1 at=126,206
+PLOG arm=firesmall depth=2 seed=6 front t=67.0 most=632 at=163,157
+PLOG arm=firesmall depth=2 seed=6 end t=136 Goal met at 2:16: 3 stars
+ARMS arm=firesmall wall=76 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057729 planet_seed=14849614643544085195 tier=sprawler pip=fair how=won ended=goal won=1 stars=2 secs=156.0 stall=7 origin=- killed=11454 turret_killed=0 mortar_killed=0 mould=0 start_mould=9586 peak_mould=9586 alive=14 peak_alive=16 min_alive=4 bought=13 bank=211 income=3916 pumped=1257 harvested=3916 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=8 t_out=95 t_build=12 t_back=41 t_rush=0 t_regroup=0 t_burnt=27 t_cool=0 tools=0/0/0/0 drops=2/4/0/2/132/0 at150=11452/10/14 at300=- at600=- wall=72 marks=0:0/9586/4/300,30:1524/8327/8/262,60:3440/7335/13/92,90:9867/1524/15/214,120:10489/1100/14/211,150:11452/10/14/211 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:2/2/0,120:3/3/0,150:3/3/0 fell_end=3 bitten_end=3 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=32 peak_heap=60 think=25/0/0/75/0/60:2 fight=0/138/9/9/0 guards=0/0/0 t_bot=0.1 t_step=71.6 gpu_wait=68.1 read_wait=0.0 reads=199 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=firesmall depth=2 seed=1796057729 beaten t=19.0 n=1
+PLOG arm=firesmall depth=2 seed=1796057729 front t=16.0 most=27 at=298,82
+PLOG arm=firesmall depth=2 seed=1796057729 beaten t=42.0 n=2
+PLOG arm=firesmall depth=2 seed=1796057729 front t=31.0 most=1 at=286,144
+PLOG arm=firesmall depth=2 seed=1796057729 beaten t=54.0 n=3
+PLOG arm=firesmall depth=2 seed=1796057729 front t=48.0 most=52 at=276,146
+PLOG arm=firesmall depth=2 seed=1796057729 beaten t=69.0 n=4
+PLOG arm=firesmall depth=2 seed=1796057729 fell t=74.0 bitten=1 burned=0 starfall=0 at=328,132 squads=0 by=front:83
+PLOG arm=firesmall depth=2 seed=1796057729 front t=65.0 most=1229 at=261,143
+PLOG arm=firesmall depth=2 seed=1796057729 lost t=82.0 b=0 kind=pump at=299,48
+PLOG arm=firesmall depth=2 seed=1796057729 fell t=84.0 bitten=1 burned=0 starfall=0 at=334,64 squads=0 by=front:124
+PLOG arm=firesmall depth=2 seed=1796057729 fell t=100.0 bitten=1 burned=0 starfall=0 at=288,100 squads=0 by=none
+PLOG arm=firesmall depth=2 seed=1796057729 end t=156 Goal met at 2:36: 2 stars
+ARMS arm=slow wall=87 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=2 planet_seed=14606092000183357839 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=166.0 stall=0 origin=- killed=9431 turret_killed=0 mortar_killed=0 mould=0 start_mould=11082 peak_mould=11084 alive=21 peak_alive=21 min_alive=4 bought=18 bank=23 income=5723 pumped=2201 harvested=5723 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=13 t_out=146 t_build=7 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=0/1/0/0/54/0 at150=9419/19/21 at300=- at600=- wall=81 marks=0:0/11082/4/300,30:1206/9287/8/177,60:1650/7817/12/319,90:3307/5813/15/106,120:6987/2501/20/190,150:9419/19/21/203 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=35 peak_heap=61 think=25/0/0/110/0/35:2 fight=2/145/13/6/0 guards=0/0/0 t_bot=0.1 t_step=81.0 gpu_wait=76.7 read_wait=0.0 reads=191 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=2 beaten t=113.0 n=1
+PLOG arm=slow depth=2 seed=2 front t=110.0 most=143 at=302,153
+PLOG arm=slow depth=2 seed=2 end t=166 Goal met at 2:46: 3 stars
+ARMS arm=slow wall=120 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=4 planet_seed=11669204450725072705 tier=sprawler pip=fair how=lost ended=squad won=0 stars=0 secs=236.3 stall=12 origin=- killed=19279 turret_killed=0 mortar_killed=0 mould=1698 start_mould=11558 peak_mould=11646 alive=0 peak_alive=17 min_alive=1 bought=14 bank=250 income=4849 pumped=933 harvested=4849 lost_buildings=2 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=24 t_out=88 t_build=17 t_back=108 t_rush=0 t_regroup=0 t_burnt=79 t_cool=0 tools=0/0/0/0 drops=4/2/0/0/308/0 at150=13677/3818/8 at300=- at600=- wall=117 marks=0:0/11558/4/300,30:2270/10601/8/57,60:3239/10803/12/305,90:5248/10181/14/158,120:9735/6512/12/363,150:13677/3818/8/82,180:16205/3030/5/108,210:18561/1726/2/220 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:5/5/0,150:10/10/0,180:13/13/0,210:16/16/0 fell_end=18 bitten_end=18 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=43 peak_heap=62 think=85/0/50/35/70/0:6 fight=21/187/20/9/0 guards=0/0/0 t_bot=0.2 t_step=116.2 gpu_wait=110.4 read_wait=0.0 reads=277 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=4 lost t=29.0 b=0 kind=pump at=204,105
+PLOG arm=slow depth=2 seed=4 beaten t=54.0 n=1
+PLOG arm=slow depth=2 seed=4 front t=43.0 most=84 at=136,124
+PLOG arm=slow depth=2 seed=4 beaten t=63.0 n=2
+PLOG arm=slow depth=2 seed=4 front t=55.0 most=237 at=129,119
+PLOG arm=slow depth=2 seed=4 fell t=110.0 bitten=1 burned=0 starfall=0 at=185,118 squads=0 by=front:47
+PLOG arm=slow depth=2 seed=4 fell t=112.0 bitten=2 burned=0 starfall=0 at=183,114;201,127 squads=0,0 by=front:47
+PLOG arm=slow depth=2 seed=4 fell t=113.0 bitten=1 burned=0 starfall=0 at=206,127 squads=0 by=front:59
+PLOG arm=slow depth=2 seed=4 fell t=115.0 bitten=1 burned=0 starfall=0 at=196,126 squads=0 by=front:48
+PLOG arm=slow depth=2 seed=4 fell t=126.0 bitten=1 burned=0 starfall=0 at=197,34 squads=0 by=front:104,surge
+PLOG arm=slow depth=2 seed=4 fell t=128.0 bitten=3 burned=0 starfall=0 at=222,48;216,25;204,23 squads=0,0,0 by=front:81,surge
+PLOG arm=slow depth=2 seed=4 lost t=131.0 b=1 kind=pump at=268,121
+PLOG arm=slow depth=2 seed=4 fell t=133.0 bitten=1 burned=0 starfall=0 at=215,17 squads=0 by=front:29
+PLOG arm=slow depth=2 seed=4 fell t=168.0 bitten=1 burned=0 starfall=0 at=259,22 squads=0 by=none
+PLOG arm=slow depth=2 seed=4 fell t=173.0 bitten=1 burned=0 starfall=0 at=265,13 squads=0 by=none
+PLOG arm=slow depth=2 seed=4 fell t=176.0 bitten=1 burned=0 starfall=0 at=240,12 squads=0 by=none
+PLOG arm=slow depth=2 seed=4 fell t=192.0 bitten=1 burned=0 starfall=0 at=194,39 squads=0 by=none
+PLOG arm=slow depth=2 seed=4 fell t=194.0 bitten=1 burned=0 starfall=0 at=219,43 squads=0 by=none
+PLOG arm=slow depth=2 seed=4 fell t=197.0 bitten=1 burned=0 starfall=0 at=255,15 squads=0 by=none
+PLOG arm=slow depth=2 seed=4 fell t=232.0 bitten=1 burned=0 starfall=0 at=347,44 squads=0 by=none
+PLOG arm=slow depth=2 seed=4 end t=236 Your last soldier fell at 3:56 (best 85% of the goal)
+ARMS arm=slow wall=61 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=6 planet_seed=4994514290245585754 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=120.0 stall=1 origin=- killed=12161 turret_killed=0 mortar_killed=0 mould=0 start_mould=11986 peak_mould=11991 alive=15 peak_alive=15 min_alive=4 bought=11 bank=214 income=3114 pumped=225 harvested=3114 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=4 t_out=95 t_build=16 t_back=5 t_rush=0 t_regroup=0 t_burnt=5 t_cool=0 tools=0/0/0/0 drops=1/2/0/32/28/0 at150=- at300=- at600=- wall=56 marks=0:0/11986/4/300,30:4111/7778/8/39,60:8148/3991/10/20,90:11120/1199/14/214 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=34 peak_heap=62 think=25/0/0/70/0/25:2 fight=1/108/5/6/0 guards=0/0/0 t_bot=0.1 t_step=55.7 gpu_wait=52.8 read_wait=0.0 reads=150 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=6 lost t=29.0 b=0 kind=pump at=159,228
+PLOG arm=slow depth=2 seed=6 beaten t=77.0 n=1
+PLOG arm=slow depth=2 seed=6 beaten t=87.0 n=2
+PLOG arm=slow depth=2 seed=6 front t=75.0 most=26 at=159,167
+PLOG arm=slow depth=2 seed=6 front t=85.0 most=43 at=158,169
+PLOG arm=slow depth=2 seed=6 end t=120 Goal met at 2:00: 3 stars
+ARMS arm=slow wall=86 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057729 planet_seed=14849614643544085195 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=165.0 stall=0 origin=- killed=11871 turret_killed=0 mortar_killed=0 mould=0 start_mould=9586 peak_mould=9586 alive=31 peak_alive=30 min_alive=4 bought=28 bank=176 income=9886 pumped=2753 harvested=9886 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=8 t_out=145 t_build=12 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=2/0/0/0/50/0 at150=11801/106/28 at300=- at600=- wall=83 marks=0:0/9586/4/300,30:1114/8692/8/271,60:3120/7521/13/125,90:5328/6072/18/178,120:9170/2668/23/158,150:11801/106/28/318 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=32 peak_heap=60 think=25/0/0/120/0/20:2 fight=0/147/9/9/0 guards=1/1/30 t_bot=0.1 t_step=82.3 gpu_wait=78.4 read_wait=0.0 reads=208 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=1796057729 end t=165 Goal met at 2:45: 3 stars
+ARMS arm=slow wall=149 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1 planet_seed=2674516900897391897 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=179.0 stall=5 origin=- killed=11442 turret_killed=0 mortar_killed=0 mould=0 start_mould=9207 peak_mould=9299 alive=18 peak_alive=18 min_alive=4 bought=14 bank=143 income=4243 pumped=336 harvested=4243 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=5 t_out=154 t_build=17 t_back=3 t_rush=0 t_regroup=0 t_burnt=3 t_cool=0 tools=0/0/0/0 drops=1/1/0/0/3/0 at150=11270/381/18 at300=- at600=- wall=143 marks=0:0/9207/4/300,30:1547/8257/8/369,60:2469/7328/12/162,90:3434/6934/16/143,120:5962/5098/18/143,150:11270/381/18/143 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=36 peak_heap=60 think=25/0/0/120/0/35:2 fight=2/165/6/6/0 guards=0/0/0 t_bot=0.2 t_step=142.9 gpu_wait=135.9 read_wait=0.0 reads=217 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=1 beaten t=36.0 n=1
+PLOG arm=slow depth=2 seed=1 lost t=36.0 b=0 kind=pump at=314,36
+PLOG arm=slow depth=2 seed=1 front t=34.0 most=110 at=341,104
+PLOG arm=slow depth=2 seed=1 end t=179 Goal met at 2:59: 3 stars
+ARMS arm=slow wall=88 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=3 planet_seed=2387820919691192984 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=127.0 stall=5 origin=- killed=7590 turret_killed=0 mortar_killed=0 mould=0 start_mould=9382 peak_mould=9382 alive=12 peak_alive=12 min_alive=4 bought=8 bank=251 income=1951 pumped=704 harvested=1951 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=14 t_out=86 t_build=9 t_back=18 t_rush=0 t_regroup=0 t_burnt=12 t_cool=0 tools=0/0/0/0 drops=0/3/0/1/99/0 at150=- at300=- at600=- wall=82 marks=0:0/9382/4/300,30:2768/6076/8/143,60:5036/3089/12/251,90:7009/880/12/251,120:7586/17/12/251 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=30 peak_heap=60 think=25/0/0/60/0/45:2 fight=2/107/14/4/0 guards=0/0/0 t_bot=0.1 t_step=82.1 gpu_wait=78.4 read_wait=0.0 reads=150 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=3 beaten t=41.0 n=1
+PLOG arm=slow depth=2 seed=3 beaten t=49.0 n=2
+PLOG arm=slow depth=2 seed=3 front t=39.0 most=3 at=216,239
+PLOG arm=slow depth=2 seed=3 lost t=56.0 b=0 kind=pump at=188,236
+PLOG arm=slow depth=2 seed=3 front t=43.0 most=5 at=282,184
+PLOG arm=slow depth=2 seed=3 beaten t=68.0 n=3
+PLOG arm=slow depth=2 seed=3 front t=64.0 most=143 at=281,225
+PLOG arm=slow depth=2 seed=3 end t=127 Goal met at 2:07: 3 stars
+ARMS arm=slow wall=274 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=5 planet_seed=15891160876373667117 tier=sprawler pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=46 origin=- killed=33588 turret_killed=0 mortar_killed=0 mould=8132 start_mould=10773 peak_mould=16179 alive=24 peak_alive=33 min_alive=4 bought=30 bank=167 income=12700 pumped=1868 harvested=12700 lost_buildings=4 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=20 t_out=213 t_build=46 t_back=22 t_rush=0 t_regroup=0 t_burnt=22 t_cool=0 tools=0/0/0/0 drops=5/3/0/32/335/0 at150=13668/10711/20 at300=33588/8132/24 at600=- wall=268 marks=0:0/10773/4/300,30:2583/10169/7/134,60:5404/9574/11/337,90:7310/10441/15/180,120:9417/11875/20/226,150:13668/10711/20/226,180:16212/11173/21/41,210:17686/13314/24/173,240:19944/15334/27/236,270:24159/14809/32/136,300:33588/8132/24/166 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:10/10/0 fell_end=10 bitten_end=10 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=40 peak_heap=69 think=125/0/80/85/15/0:11 fight=4/248/16/33/0 guards=2/2/66 t_bot=0.4 t_step=267.9 gpu_wait=257.2 read_wait=0.0 reads=342 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=5 lost t=8.0 b=0 kind=pump at=404,40
+PLOG arm=slow depth=2 seed=5 beaten t=36.0 n=1
+PLOG arm=slow depth=2 seed=5 front t=34.0 most=140 at=371,52
+PLOG arm=slow depth=2 seed=5 beaten t=106.0 n=2
+PLOG arm=slow depth=2 seed=5 front t=103.0 most=36 at=244,57
+PLOG arm=slow depth=2 seed=5 lost t=173.0 b=1 kind=pump at=404,40
+PLOG arm=slow depth=2 seed=5 lost t=229.0 b=2 kind=pump at=128,101
+PLOG arm=slow depth=2 seed=5 beaten t=255.0 n=3
+PLOG arm=slow depth=2 seed=5 front t=252.0 most=532 at=310,204
+PLOG arm=slow depth=2 seed=5 lost t=267.0 b=3 kind=pump at=207,251
+PLOG arm=slow depth=2 seed=5 fell t=278.0 bitten=2 burned=0 starfall=0 at=274,97;253,95 squads=0,0 by=front:85,surge
+PLOG arm=slow depth=2 seed=5 fell t=281.0 bitten=4 burned=0 starfall=0 at=267,96;260,100;268,93;267,88 squads=0,0,0,0 by=front:78
+PLOG arm=slow depth=2 seed=5 fell t=282.0 bitten=2 burned=0 starfall=0 at=267,94;262,99 squads=0,0 by=front:72
+PLOG arm=slow depth=2 seed=5 fell t=284.0 bitten=1 burned=0 starfall=0 at=265,101 squads=0 by=front:78
+PLOG arm=slow depth=2 seed=5 fell t=287.0 bitten=1 burned=0 starfall=0 at=264,101 squads=0 by=front:74
+PLOG arm=slow depth=2 seed=5 end t=300 time
+ARMS arm=slow wall=262 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057728 planet_seed=11936670706582262027 tier=sprawler pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=3 origin=448/448:1:0 killed=34127 turret_killed=0 mortar_killed=0 mould=6313 start_mould=10055 peak_mould=22405 alive=13 peak_alive=26 min_alive=4 bought=24 bank=259 income=9905 pumped=3298 harvested=9905 lost_buildings=3 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=41 t_out=191 t_build=24 t_back=45 t_rush=0 t_regroup=0 t_burnt=45 t_cool=0 tools=0/0/0/0 drops=3/5/0/2/280/0 at150=6403/21004/23 at300=34084/6313/13 at600=- wall=256 marks=0:0/10055/4/300,30:1583/10123/8/31,60:1862/12804/11/106,90:2818/15970/14/42,120:4511/18692/19/195,150:6403/21004/23/93,180:9535/22026/25/265,210:13874/21436/26/159,240:19630/18628/26/144,270:28423/10671/13/224,300:34084/6313/13/259 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:14/14/0,300:15/15/0 fell_end=15 bitten_end=15 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:15 rest=- waves=0/0 heap=37 peak_heap=60 think=110/0/50/110/35/0:12 fight=1/248/40/12/0 guards=2/2/70 t_bot=0.3 t_step=255.9 gpu_wait=245.5 read_wait=0.0 reads=330 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow depth=2 seed=1796057728 lost t=78.0 b=0 kind=pump at=131,116
+PLOG arm=slow depth=2 seed=1796057728 beaten t=174.0 n=1
+PLOG arm=slow depth=2 seed=1796057728 beaten t=181.0 n=2
+PLOG arm=slow depth=2 seed=1796057728 front t=172.0 most=88 at=145,190
+PLOG arm=slow depth=2 seed=1796057728 beaten t=191.0 n=3
+PLOG arm=slow depth=2 seed=1796057728 front t=179.0 most=40 at=129,134
+PLOG arm=slow depth=2 seed=1796057728 front t=188.0 most=66 at=145,129
+PLOG arm=slow depth=2 seed=1796057728 beaten t=203.0 n=4
+PLOG arm=slow depth=2 seed=1796057728 front t=201.0 most=1 at=132,74
+PLOG arm=slow depth=2 seed=1796057728 beaten t=239.0 n=5
+PLOG arm=slow depth=2 seed=1796057728 fell t=243.0 bitten=1 burned=0 starfall=0 at=241,139 squads=0 by=front:43
+PLOG arm=slow depth=2 seed=1796057728 lost t=245.0 b=2 kind=pump at=210,218
+PLOG arm=slow depth=2 seed=1796057728 fell t=249.0 bitten=1 burned=0 starfall=0 at=256,110 squads=0 by=front:60
+PLOG arm=slow depth=2 seed=1796057728 front t=235.0 most=718 at=305,177
+PLOG arm=slow depth=2 seed=1796057728 fell t=254.0 bitten=2 burned=0 starfall=0 at=252,109;258,102 squads=0,0 by=front:61
+PLOG arm=slow depth=2 seed=1796057728 fell t=257.0 bitten=3 burned=0 starfall=0 at=265,96;257,106;253,105 squads=0,0,0 by=front:74
+PLOG arm=slow depth=2 seed=1796057728 fell t=258.0 bitten=3 burned=0 starfall=0 at=254,101;266,101;263,105 squads=0,0,0 by=front:69
+PLOG arm=slow depth=2 seed=1796057728 fell t=259.0 bitten=1 burned=0 starfall=0 at=261,100 squads=0 by=front:56
+PLOG arm=slow depth=2 seed=1796057728 fell t=262.0 bitten=1 burned=0 starfall=0 at=258,92 squads=0 by=front:66
+PLOG arm=slow depth=2 seed=1796057728 fell t=270.0 bitten=2 burned=0 starfall=0 at=298,36;296,42 squads=0,0 by=front:50,surge
+PLOG arm=slow depth=2 seed=1796057728 fell t=285.0 bitten=1 burned=0 starfall=0 at=325,35 squads=0 by=none
+PLOG arm=slow depth=2 seed=1796057728 lost t=290.0 b=1 kind=pump at=124,41
+PLOG arm=slow depth=2 seed=1796057728 end t=300 time
+ARMS arm=slow100 wall=84 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=2 planet_seed=14606092000183357839 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=169.0 stall=0 origin=- killed=9068 turret_killed=0 mortar_killed=0 mould=0 start_mould=11082 peak_mould=11084 alive=20 peak_alive=20 min_alive=4 bought=16 bank=262 income=5162 pumped=2242 harvested=5162 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=13 t_out=149 t_build=7 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=0/1/0/0/11/0 at150=9024/148/19 at300=- at600=- wall=77 marks=0:0/11082/4/300,30:1262/9240/8/115,60:1408/8111/12/324,90:2681/6507/15/163,120:6132/3276/18/387,150:9024/148/19/0 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=34 peak_heap=61 think=25/0/0/115/0/30:2 fight=2/148/13/6/0 guards=1/1/50 t_bot=0.1 t_step=77.2 gpu_wait=73.5 read_wait=0.0 reads=194 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow100 depth=2 seed=2 beaten t=112.0 n=1
+PLOG arm=slow100 depth=2 seed=2 front t=109.0 most=59 at=194,126
+PLOG arm=slow100 depth=2 seed=2 end t=169 Goal met at 2:49: 3 stars
+ARMS arm=slow100 wall=120 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=4 planet_seed=11669204450725072705 tier=sprawler pip=fair how=won ended=goal won=1 stars=2 secs=265.0 stall=16 origin=- killed=20276 turret_killed=0 mortar_killed=0 mould=0 start_mould=11558 peak_mould=11646 alive=2 peak_alive=15 min_alive=1 bought=11 bank=347 income=4249 pumped=1146 harvested=4249 lost_buildings=3 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=37 t_out=134 t_build=22 t_back=72 t_rush=0 t_regroup=0 t_burnt=61 t_cool=0 tools=0/0/0/0 drops=6/3/0/3/301/0 at150=15124/2875/2 at300=- at600=- wall=115 marks=0:0/11558/4/300,30:2278/10603/8/67,60:3270/10791/12/368,90:5233/10233/14/110,120:10864/6124/14/153,150:15124/2875/2/345,180:16926/2645/1/345,210:19650/781/2/347,240:20249/45/2/347 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:1/1/0,150:13/13/0,180:15/15/0,210:15/15/0,240:15/15/0 fell_end=15 bitten_end=15 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=33 peak_heap=100 think=100/0/20/35/55/55:7 fight=54/186/14/11/0 guards=0/0/0 t_bot=0.2 t_step=114.6 gpu_wait=109.1 read_wait=0.0 reads=308 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow100 depth=2 seed=4 lost t=30.0 b=0 kind=pump at=204,105
+PLOG arm=slow100 depth=2 seed=4 beaten t=38.0 n=1
+PLOG arm=slow100 depth=2 seed=4 front t=29.0 most=211 at=134,121
+PLOG arm=slow100 depth=2 seed=4 lost t=98.0 b=2 kind=pump at=216,206
+PLOG arm=slow100 depth=2 seed=4 fell t=118.0 bitten=1 burned=0 starfall=0 at=254,129 squads=0 by=front:6
+PLOG arm=slow100 depth=2 seed=4 fell t=121.0 bitten=1 burned=0 starfall=0 at=253,121 squads=0 by=none
+PLOG arm=slow100 depth=2 seed=4 fell t=123.0 bitten=1 burned=0 starfall=0 at=261,111 squads=0 by=front:34
+PLOG arm=slow100 depth=2 seed=4 beaten t=125.0 n=2
+PLOG arm=slow100 depth=2 seed=4 fell t=125.0 bitten=1 burned=0 starfall=0 at=268,134 squads=0 by=front:39,surge
+PLOG arm=slow100 depth=2 seed=4 fell t=130.0 bitten=1 burned=0 starfall=0 at=287,135 squads=0 by=front:90
+PLOG arm=slow100 depth=2 seed=4 fell t=131.0 bitten=1 burned=0 starfall=0 at=265,134 squads=0 by=front:109
+PLOG arm=slow100 depth=2 seed=4 fell t=135.0 bitten=2 burned=0 starfall=0 at=293,131;295,127 squads=0,0 by=front:107,surge
+PLOG arm=slow100 depth=2 seed=4 front t=122.0 most=432 at=155,137
+PLOG arm=slow100 depth=2 seed=4 lost t=137.0 b=1 kind=pump at=268,121
+PLOG arm=slow100 depth=2 seed=4 fell t=140.0 bitten=1 burned=0 starfall=0 at=330,135 squads=0 by=front:92
+PLOG arm=slow100 depth=2 seed=4 fell t=141.0 bitten=1 burned=0 starfall=0 at=327,132 squads=0 by=front:67
+PLOG arm=slow100 depth=2 seed=4 fell t=146.0 bitten=2 burned=0 starfall=0 at=364,108;368,128 squads=0,0 by=front:55,surge
+PLOG arm=slow100 depth=2 seed=4 fell t=147.0 bitten=1 burned=0 starfall=0 at=356,108 squads=0 by=front:22,surge
+PLOG arm=slow100 depth=2 seed=4 fell t=152.0 bitten=1 burned=0 starfall=0 at=355,98 squads=0 by=front:47
+PLOG arm=slow100 depth=2 seed=4 fell t=175.0 bitten=1 burned=0 starfall=0 at=345,24 squads=0 by=surge
+PLOG arm=slow100 depth=2 seed=4 beaten t=193.0 n=3
+PLOG arm=slow100 depth=2 seed=4 front t=190.0 most=72 at=378,19
+PLOG arm=slow100 depth=2 seed=4 end t=265 Goal met at 4:25: 2 stars
+ARMS arm=slow100 wall=49 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=6 planet_seed=4994514290245585754 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=104.0 stall=3 origin=- killed=11972 turret_killed=0 mortar_killed=0 mould=0 start_mould=11986 peak_mould=11991 alive=14 peak_alive=14 min_alive=4 bought=10 bank=242 income=2742 pumped=247 harvested=2742 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=4 t_out=75 t_build=16 t_back=9 t_rush=0 t_regroup=0 t_burnt=9 t_cool=0 tools=0/0/0/0 drops=0/4/0/62/6/0 at150=- at300=- at600=- wall=44 marks=0:0/11986/4/300,30:4197/7743/8/108,60:9242/2842/11/253,90:11965/73/14/242 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=32 peak_heap=62 think=25/0/0/55/0/25:2 fight=2/91/5/6/0 guards=0/0/0 t_bot=0.1 t_step=44.0 gpu_wait=41.9 read_wait=0.0 reads=133 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow100 depth=2 seed=6 lost t=30.0 b=0 kind=pump at=159,228
+PLOG arm=slow100 depth=2 seed=6 beaten t=32.0 n=1
+PLOG arm=slow100 depth=2 seed=6 front t=30.0 most=37 at=142,229
+PLOG arm=slow100 depth=2 seed=6 beaten t=49.0 n=2
+PLOG arm=slow100 depth=2 seed=6 beaten t=58.0 n=3
+PLOG arm=slow100 depth=2 seed=6 front t=47.0 most=57 at=164,197
+PLOG arm=slow100 depth=2 seed=6 front t=56.0 most=47 at=166,193
+PLOG arm=slow100 depth=2 seed=6 beaten t=71.0 n=4
+PLOG arm=slow100 depth=2 seed=6 front t=69.0 most=11 at=162,196
+PLOG arm=slow100 depth=2 seed=6 end t=104 Goal met at 1:44: 3 stars
+ARMS arm=slow100 wall=80 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057729 planet_seed=14849614643544085195 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=164.0 stall=0 origin=- killed=11884 turret_killed=0 mortar_killed=0 mould=0 start_mould=9586 peak_mould=9586 alive=30 peak_alive=30 min_alive=4 bought=27 bank=117 income=9417 pumped=2735 harvested=9417 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=8 t_out=139 t_build=12 t_back=5 t_rush=0 t_regroup=0 t_burnt=5 t_cool=0 tools=0/0/0/0 drops=2/1/30/42/52/0 at150=11853/64/28 at300=- at600=- wall=74 marks=0:0/9586/4/300,30:1174/8631/8/271,60:2967/7699/13/106,90:5402/6156/18/379,120:9066/2767/23/330,150:11853/64/28/267 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=34 peak_heap=60 think=25/0/0/120/0/20:2 fight=1/145/9/9/0 guards=1/1/30 t_bot=0.1 t_step=73.8 gpu_wait=70.5 read_wait=0.0 reads=207 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow100 depth=2 seed=1796057729 beaten t=139.0 n=1
+PLOG arm=slow100 depth=2 seed=1796057729 front t=137.0 most=111 at=133,156
+PLOG arm=slow100 depth=2 seed=1796057729 end t=164 Goal met at 2:44: 3 stars
+ARMS arm=slow100 wall=95 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1 planet_seed=2674516900897391897 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=169.0 stall=1 origin=- killed=10543 turret_killed=0 mortar_killed=0 mould=0 start_mould=9207 peak_mould=9299 alive=17 peak_alive=17 min_alive=4 bought=13 bank=326 income=4025 pumped=205 harvested=4025 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=3 t_out=136 t_build=17 t_back=13 t_rush=0 t_regroup=0 t_burnt=12 t_cool=0 tools=0/0/0/0 drops=1/1/0/0/3/0 at150=10443/275/17 at300=- at600=- wall=88 marks=0:0/9207/4/300,30:1608/8167/8/339,60:2749/6926/11/216,90:3907/6101/16/326,120:7204/3271/17/326,150:10443/275/17/326 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=36 peak_heap=60 think=25/0/0/115/0/30:2 fight=2/157/4/6/0 guards=0/0/0 t_bot=0.1 t_step=88.1 gpu_wait=83.7 read_wait=0.0 reads=207 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow100 depth=2 seed=1 lost t=29.0 b=0 kind=pump at=314,36
+PLOG arm=slow100 depth=2 seed=1 beaten t=34.0 n=1
+PLOG arm=slow100 depth=2 seed=1 front t=25.0 most=224 at=317,59
+PLOG arm=slow100 depth=2 seed=1 end t=169 Goal met at 2:49: 3 stars
+ARMS arm=slow100 wall=62 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=3 planet_seed=2387820919691192984 tier=sprawler pip=fair how=won ended=goal won=1 stars=2 secs=129.0 stall=1 origin=- killed=7380 turret_killed=0 mortar_killed=0 mould=0 start_mould=9382 peak_mould=9382 alive=3 peak_alive=11 min_alive=3 bought=7 bank=120 income=1420 pumped=338 harvested=1420 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=11 t_out=81 t_build=9 t_back=28 t_rush=0 t_regroup=0 t_burnt=24 t_cool=0 tools=0/0/0/0 drops=0/2/0/0/36/0 at150=- at300=- at600=- wall=57 marks=0:0/9382/4/300,30:2807/6074/8/217,60:5319/2901/10/120,90:7243/580/3/120,120:7378/13/3/120 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:8/8/0,120:8/8/0 fell_end=8 bitten_end=8 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=29 peak_heap=60 think=25/0/0/55/0/50:2 fight=4/111/10/4/0 guards=0/0/0 t_bot=0.1 t_step=56.5 gpu_wait=53.7 read_wait=0.0 reads=152 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow100 depth=2 seed=3 lost t=32.0 b=0 kind=pump at=188,236
+PLOG arm=slow100 depth=2 seed=3 beaten t=57.0 n=1
+PLOG arm=slow100 depth=2 seed=3 front t=54.0 most=208 at=231,197
+PLOG arm=slow100 depth=2 seed=3 fell t=69.0 bitten=1 burned=0 starfall=0 at=204,267 squads=0 by=front:54
+PLOG arm=slow100 depth=2 seed=3 beaten t=70.0 n=2
+PLOG arm=slow100 depth=2 seed=3 fell t=70.0 bitten=1 burned=0 starfall=0 at=197,280 squads=0 by=front:74
+PLOG arm=slow100 depth=2 seed=3 fell t=71.0 bitten=2 burned=0 starfall=0 at=201,268;200,265 squads=0,0 by=front:69
+PLOG arm=slow100 depth=2 seed=3 fell t=73.0 bitten=1 burned=0 starfall=0 at=191,270 squads=0 by=front:87
+PLOG arm=slow100 depth=2 seed=3 fell t=74.0 bitten=1 burned=0 starfall=0 at=199,276 squads=0 by=front:91
+PLOG arm=slow100 depth=2 seed=3 fell t=76.0 bitten=1 burned=0 starfall=0 at=201,259 squads=0 by=front:77
+PLOG arm=slow100 depth=2 seed=3 fell t=77.0 bitten=1 burned=0 starfall=0 at=197,263 squads=0 by=front:58
+PLOG arm=slow100 depth=2 seed=3 front t=67.0 most=203 at=254,199
+PLOG arm=slow100 depth=2 seed=3 end t=129 Goal met at 2:09: 2 stars
+ARMS arm=slow100 wall=105 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=5 planet_seed=15891160876373667117 tier=sprawler pip=fair how=lost ended=squad won=0 stars=0 secs=187.7 stall=18 origin=- killed=19780 turret_killed=0 mortar_killed=0 mould=5355 start_mould=10773 peak_mould=11188 alive=0 peak_alive=13 min_alive=3 bought=9 bank=351 income=2968 pumped=184 harvested=2968 lost_buildings=2 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=13 t_out=76 t_build=22 t_back=77 t_rush=0 t_regroup=0 t_burnt=57 t_cool=0 tools=0/0/0/0 drops=1/3/0/0/170/0 at150=17554/3971/9 at300=- at600=- wall=100 marks=0:0/10773/4/300,30:2667/10094/7/134,60:6044/8866/11/337,90:9541/8136/13/4,120:14983/4755/11/187,150:17554/3971/9/187,180:19088/5328/4/351 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:2/2/0,150:4/4/0,180:9/9/0 fell_end=13 bitten_end=13 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=42 peak_heap=67 think=60/0/60/65/5/0:7 fight=5/162/10/11/0 guards=1/1/13 t_bot=0.1 t_step=100.0 gpu_wait=95.4 read_wait=0.0 reads=225 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow100 depth=2 seed=5 lost t=8.0 b=0 kind=pump at=404,40
+PLOG arm=slow100 depth=2 seed=5 beaten t=32.0 n=1
+PLOG arm=slow100 depth=2 seed=5 front t=29.0 most=202 at=369,49
+PLOG arm=slow100 depth=2 seed=5 beaten t=95.0 n=2
+PLOG arm=slow100 depth=2 seed=5 lost t=107.0 b=1 kind=pump at=207,251
+PLOG arm=slow100 depth=2 seed=5 front t=93.0 most=512 at=296,201
+PLOG arm=slow100 depth=2 seed=5 fell t=108.0 bitten=1 burned=0 starfall=0 at=193,211 squads=0 by=front:39
+PLOG arm=slow100 depth=2 seed=5 fell t=112.0 bitten=1 burned=0 starfall=0 at=180,225 squads=0 by=front:112
+PLOG arm=slow100 depth=2 seed=5 fell t=121.0 bitten=1 burned=0 starfall=0 at=149,219 squads=0 by=none
+PLOG arm=slow100 depth=2 seed=5 fell t=150.0 bitten=1 burned=0 starfall=0 at=148,277 squads=0 by=none
+PLOG arm=slow100 depth=2 seed=5 fell t=166.0 bitten=1 burned=0 starfall=0 at=197,234 squads=0 by=none
+PLOG arm=slow100 depth=2 seed=5 fell t=175.0 bitten=1 burned=0 starfall=0 at=227,251 squads=0 by=surge
+PLOG arm=slow100 depth=2 seed=5 fell t=179.0 bitten=1 burned=0 starfall=0 at=217,234 squads=0 by=front:42
+PLOG arm=slow100 depth=2 seed=5 fell t=180.0 bitten=2 burned=0 starfall=0 at=205,234;194,239 squads=0,0 by=front:16
+PLOG arm=slow100 depth=2 seed=5 fell t=181.0 bitten=1 burned=0 starfall=0 at=192,263 squads=0 by=front:34
+PLOG arm=slow100 depth=2 seed=5 beaten t=182.0 n=3
+PLOG arm=slow100 depth=2 seed=5 end t=188 Your last soldier fell at 3:07 (best 63% of the goal)
+ARMS arm=slow100 wall=171 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057728 planet_seed=11936670706582262027 tier=sprawler pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=13 origin=- killed=26613 turret_killed=0 mortar_killed=0 mould=8282 start_mould=10055 peak_mould=20749 alive=1 peak_alive=20 min_alive=1 bought=20 bank=151 income=9177 pumped=3696 harvested=9177 lost_buildings=6 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=45 t_out=170 t_build=44 t_back=42 t_rush=0 t_regroup=0 t_burnt=34 t_cool=0 tools=0/0/0/0 drops=3/4/0/0/332/0 at150=8177/18375/15 at300=26604/8282/1 at600=- wall=166 marks=0:0/10055/4/300,30:1607/10074/8/210,60:1890/12814/10/191,90:2387/16443/12/160,120:5182/17805/15/210,150:8177/18375/15/312,180:10042/19962/18/114,210:13979/19435/20/416,240:20634/15405/18/14,270:24509/10457/3/14,300:26604/8282/1/151 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:3/3/0,180:3/3/0,210:3/3/0,240:5/5/0,270:20/20/0,300:23/23/0 fell_end=23 bitten_end=23 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=34 peak_heap=60 think=145/0/5/105/50/0:8 fight=4/236/43/18/0 guards=2/2/79 t_bot=0.2 t_step=165.4 gpu_wait=158.3 read_wait=0.0 reads=330 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slow100 depth=2 seed=1796057728 beaten t=114.0 n=1
+PLOG arm=slow100 depth=2 seed=1796057728 beaten t=121.0 n=2
+PLOG arm=slow100 depth=2 seed=1796057728 front t=112.0 most=46 at=145,137
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=129.0 bitten=1 burned=0 starfall=0 at=139,121 squads=1 by=none
+PLOG arm=slow100 depth=2 seed=1796057728 front t=118.0 most=58 at=147,138
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=135.0 bitten=1 burned=0 starfall=0 at=141,111 squads=0 by=front:26,surge
+PLOG arm=slow100 depth=2 seed=1796057728 lost t=136.0 b=0 kind=pump at=131,116
+PLOG arm=slow100 depth=2 seed=1796057728 beaten t=137.0 n=3
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=149.0 bitten=1 burned=0 starfall=0 at=110,99 squads=0 by=surge
+PLOG arm=slow100 depth=2 seed=1796057728 front t=135.0 most=56 at=151,135
+PLOG arm=slow100 depth=2 seed=1796057728 beaten t=230.0 n=4
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=235.0 bitten=1 burned=0 starfall=0 at=98,81 squads=1 by=front:207
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=237.0 bitten=1 burned=0 starfall=0 at=241,134 squads=0 by=front:38
+PLOG arm=slow100 depth=2 seed=1796057728 lost t=237.0 b=3 kind=pump at=210,218
+PLOG arm=slow100 depth=2 seed=1796057728 front t=226.0 most=1287 at=298,179
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=241.0 bitten=1 burned=0 starfall=0 at=245,134 squads=0 by=front:51,surge
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=242.0 bitten=1 burned=0 starfall=0 at=236,137 squads=0 by=front:56,surge
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=247.0 bitten=2 burned=0 starfall=0 at=254,119;249,128 squads=0,0 by=front:62
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=248.0 bitten=1 burned=0 starfall=0 at=244,129 squads=0 by=front:67
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=249.0 bitten=3 burned=0 starfall=0 at=245,121;241,126;249,120 squads=0,0,0 by=front:57
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=251.0 bitten=1 burned=0 starfall=0 at=256,113 squads=0 by=front:47
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=252.0 bitten=2 burned=0 starfall=0 at=257,102;252,111 squads=0,0 by=front:50
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=253.0 bitten=4 burned=0 starfall=0 at=254,105;255,109;248,115;252,116 squads=0,0,0,0 by=front:53
+PLOG arm=slow100 depth=2 seed=1796057728 lost t=255.0 b=4 kind=pump at=300,24
+PLOG arm=slow100 depth=2 seed=1796057728 lost t=262.0 b=2 kind=pump at=91,86
+PLOG arm=slow100 depth=2 seed=1796057728 lost t=265.0 b=1 kind=pump at=50,54
+PLOG arm=slow100 depth=2 seed=1796057728 beaten t=280.0 n=5
+PLOG arm=slow100 depth=2 seed=1796057728 lost t=289.0 b=5 kind=pump at=100,225
+PLOG arm=slow100 depth=2 seed=1796057728 front t=276.0 most=222 at=236,137
+PLOG arm=slow100 depth=2 seed=1796057728 beaten t=291.0 n=6
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=299.0 bitten=1 burned=0 starfall=0 at=59,195 squads=0 by=front:11
+PLOG arm=slow100 depth=2 seed=1796057728 fell t=300.0 bitten=2 burned=0 starfall=0 at=56,188;54,196 squads=0,0 by=front:10
+PLOG arm=slow100 depth=2 seed=1796057728 end t=300 time
+ARMS arm=slowfire wall=78 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1 planet_seed=2674516900897391897 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=173.0 stall=3 origin=- killed=11468 turret_killed=0 mortar_killed=0 mould=0 start_mould=9207 peak_mould=9299 alive=19 peak_alive=19 min_alive=4 bought=15 bank=100 income=4600 pumped=422 harvested=4600 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=5 t_out=151 t_build=17 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=1/2/0/0/104/0 at150=10846/874/19 at300=- at600=- wall=71 marks=0:0/9207/4/300,30:1546/8257/8/369,60:2356/7353/11/373,90:3219/7226/16/74,120:6498/4718/19/100,150:10846/874/19/100 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=36 peak_heap=60 think=25/0/0/130/0/20:2 fight=3/158/6/6/0 guards=0/0/0 t_bot=0.1 t_step=71.2 gpu_wait=67.7 read_wait=0.0 reads=211 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slowfire depth=2 seed=1 lost t=41.0 b=0 kind=pump at=314,36
+PLOG arm=slowfire depth=2 seed=1 beaten t=47.0 n=1
+PLOG arm=slowfire depth=2 seed=1 front t=40.0 most=187 at=323,97
+PLOG arm=slowfire depth=2 seed=1 beaten t=108.0 n=2
+PLOG arm=slowfire depth=2 seed=1 front t=105.0 most=101 at=337,122
+PLOG arm=slowfire depth=2 seed=1 end t=173 Goal met at 2:53: 3 stars
+ARMS arm=slowfire wall=40 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=3 planet_seed=2387820919691192984 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=113.0 stall=1 origin=- killed=7695 turret_killed=0 mortar_killed=0 mould=0 start_mould=9382 peak_mould=9382 alive=12 peak_alive=12 min_alive=4 bought=8 bank=318 income=2018 pumped=779 harvested=2018 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=13 t_out=88 t_build=9 t_back=3 t_rush=0 t_regroup=0 t_burnt=3 t_cool=0 tools=0/0/0/0 drops=0/0/0/0/0/0 at150=- at300=- at600=- wall=37 marks=0:0/9382/4/300,30:2727/6104/8/143,60:5067/3110/12/307,90:7419/451/12/318 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=33 peak_heap=60 think=25/0/0/55/0/35:2 fight=2/94/13/4/0 guards=1/1/5 t_bot=0.1 t_step=36.5 gpu_wait=34.8 read_wait=0.0 reads=136 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slowfire depth=2 seed=3 lost t=61.0 b=0 kind=pump at=188,236
+PLOG arm=slowfire depth=2 seed=3 end t=113 Goal met at 1:53: 3 stars
+ARMS arm=slowfire wall=145 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=5 planet_seed=15891160876373667117 tier=sprawler pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=34 origin=- killed=35170 turret_killed=0 mortar_killed=0 mould=19354 start_mould=10773 peak_mould=22824 alive=38 peak_alive=41 min_alive=4 bought=37 bank=467 income=15369 pumped=745 harvested=15369 lost_buildings=3 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=15 t_out=242 t_build=10 t_back=34 t_rush=0 t_regroup=0 t_burnt=34 t_cool=0 tools=0/0/0/0 drops=5/3/0/0/432/0 at150=10659/15370/25 at300=35142/19354/38 at600=- wall=142 marks=0:0/10773/4/300,30:2583/10169/7/134,60:5260/9628/11/332,90:6751/11032/15/252,120:8553/12969/20/1,150:10659/15370/25/320,180:12498/18662/26/247,210:15622/21960/31/127,240:23228/20127/36/382,270:28136/20921/41/468,300:35142/19354/38/467 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:3/3/0 fell_end=3 bitten_end=3 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=33 peak_heap=70 think=65/0/95/145/0/0:10 fight=4/278/12/7/0 guards=0/0/0 t_bot=0.2 t_step=141.9 gpu_wait=136.1 read_wait=0.0 reads=342 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slowfire depth=2 seed=5 lost t=8.0 b=0 kind=pump at=404,40
+PLOG arm=slowfire depth=2 seed=5 lost t=190.0 b=1 kind=pump at=207,251
+PLOG arm=slowfire depth=2 seed=5 lost t=190.0 b=2 kind=pump at=182,210
+PLOG arm=slowfire depth=2 seed=5 beaten t=209.0 n=1
+PLOG arm=slowfire depth=2 seed=5 front t=206.0 most=101 at=280,202
+PLOG arm=slowfire depth=2 seed=5 beaten t=223.0 n=2
+PLOG arm=slowfire depth=2 seed=5 front t=218.0 most=1514 at=298,202
+PLOG arm=slowfire depth=2 seed=5 beaten t=285.0 n=3
+PLOG arm=slowfire depth=2 seed=5 fell t=291.0 bitten=1 burned=0 starfall=0 at=190,175 squads=0 by=front:97,surge
+PLOG arm=slowfire depth=2 seed=5 fell t=296.0 bitten=1 burned=0 starfall=0 at=206,175 squads=0 by=front:72
+PLOG arm=slowfire depth=2 seed=5 front t=282.0 most=571 at=312,189
+PLOG arm=slowfire depth=2 seed=5 fell t=298.0 bitten=1 burned=0 starfall=0 at=211,166 squads=0 by=front:66
+PLOG arm=slowfire depth=2 seed=5 end t=300 time
+ARMS arm=slowfire wall=126 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057728 planet_seed=11936670706582262027 tier=sprawler pip=fair how=open ended=open won=0 stars=0 secs=300.1 stall=6 origin=- killed=36188 turret_killed=0 mortar_killed=0 mould=151 start_mould=10055 peak_mould=20574 alive=30 peak_alive=30 min_alive=4 bought=27 bank=80 income=11381 pumped=4277 harvested=11381 lost_buildings=2 pumps=3 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=23 t_out=249 t_build=24 t_back=5 t_rush=0 t_regroup=0 t_burnt=5 t_cool=0 tools=0/0/0/0 drops=3/1/0/0/230/0 at150=8148/19241/21 at300=36178/151/30 at600=- wall=123 marks=0:0/10055/4/300,30:1583/10123/8/31,60:1861/12791/11/106,90:2382/16521/15/40,120:4685/18706/19/32,150:8148/19241/21/40,180:11068/20012/24/98,210:14832/19035/26/184,240:21530/15401/27/340,270:29754/7791/28/47,300:36178/151/30/78 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0,180:0/0/0,210:0/0/0,240:0/0/0,270:0/0/0,300:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=39 peak_heap=60 think=110/0/60/130/0/5:12 fight=1/263/23/14/0 guards=2/2/115 t_bot=0.2 t_step=122.4 gpu_wait=117.2 read_wait=0.0 reads=330 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slowfire depth=2 seed=1796057728 lost t=86.0 b=0 kind=pump at=131,116
+PLOG arm=slowfire depth=2 seed=1796057728 lost t=205.0 b=2 kind=pump at=210,218
+PLOG arm=slowfire depth=2 seed=1796057728 beaten t=264.0 n=1
+PLOG arm=slowfire depth=2 seed=1796057728 front t=260.0 most=1118 at=305,178
+PLOG arm=slowfire depth=2 seed=1796057728 end t=300 time
+ARMS arm=slowfire wall=147 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=2 planet_seed=14606092000183357839 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=174.0 stall=0 origin=- killed=9668 turret_killed=0 mortar_killed=0 mould=0 start_mould=11082 peak_mould=11084 alive=23 peak_alive=23 min_alive=4 bought=19 bank=137 income=6236 pumped=2311 harvested=6236 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=13 t_out=152 t_build=7 t_back=2 t_rush=0 t_regroup=0 t_burnt=2 t_cool=0 tools=0/0/0/0 drops=0/2/0/0/58/0 at150=9617/162/22 at300=- at600=- wall=139 marks=0:0/11082/4/300,30:1182/9293/8/177,60:1582/7838/12/319,90:2882/6210/15/81,120:6737/2805/20/193,150:9617/162/22/206 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=33 peak_heap=61 think=25/0/0/115/0/35:2 fight=1/154/13/6/0 guards=0/0/0 t_bot=0.1 t_step=139.2 gpu_wait=132.1 read_wait=0.0 reads=199 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slowfire depth=2 seed=2 beaten t=119.0 n=1
+PLOG arm=slowfire depth=2 seed=2 front t=115.0 most=105 at=320,146
+PLOG arm=slowfire depth=2 seed=2 beaten t=133.0 n=2
+PLOG arm=slowfire depth=2 seed=2 front t=130.0 most=157 at=381,78
+PLOG arm=slowfire depth=2 seed=2 end t=174 Goal met at 2:54: 3 stars
+ARMS arm=slowfire wall=162 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=4 planet_seed=11669204450725072705 tier=sprawler pip=fair how=lost ended=squad won=0 stars=0 secs=193.8 stall=17 origin=- killed=16341 turret_killed=0 mortar_killed=0 mould=4219 start_mould=11558 peak_mould=11646 alive=0 peak_alive=16 min_alive=1 bought=14 bank=121 income=5221 pumped=1391 harvested=5221 lost_buildings=3 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=18 t_out=87 t_build=22 t_back=67 t_rush=0 t_regroup=0 t_burnt=45 t_cool=0 tools=0/0/0/0 drops=3/3/0/0/332/0 at150=13565/3943/4 at300=- at600=- wall=156 marks=0:0/11558/4/300,30:2270/10601/8/57,60:3442/10652/12/326,90:4592/10970/14/105,120:9686/7312/12/224,150:13565/3943/4/61,180:15292/4255/2/115 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:4/4/0,150:14/14/0,180:16/16/0 fell_end=18 bitten_end=18 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=42 peak_heap=93 think=95/0/20/35/45/0:4 fight=24/147/13/10/0 guards=0/0/0 t_bot=0.2 t_step=155.8 gpu_wait=149.1 read_wait=0.0 reads=233 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slowfire depth=2 seed=4 lost t=29.0 b=0 kind=pump at=204,105
+PLOG arm=slowfire depth=2 seed=4 beaten t=53.0 n=1
+PLOG arm=slowfire depth=2 seed=4 front t=42.0 most=83 at=136,124
+PLOG arm=slowfire depth=2 seed=4 beaten t=65.0 n=2
+PLOG arm=slowfire depth=2 seed=4 front t=54.0 most=276 at=118,123
+PLOG arm=slowfire depth=2 seed=4 beaten t=113.0 n=3
+PLOG arm=slowfire depth=2 seed=4 lost t=113.0 b=2 kind=pump at=216,206
+PLOG arm=slowfire depth=2 seed=4 fell t=116.0 bitten=2 burned=0 starfall=0 at=184,114;186,118 squads=0,0 by=front:42,surge
+PLOG arm=slowfire depth=2 seed=4 fell t=117.0 bitten=2 burned=0 starfall=0 at=201,126;196,126 squads=0,0 by=front:52,surge
+PLOG arm=slowfire depth=2 seed=4 front t=107.0 most=599 at=120,137
+PLOG arm=slowfire depth=2 seed=4 fell t=124.0 bitten=1 burned=0 starfall=0 at=206,126 squads=0 by=front:48
+PLOG arm=slowfire depth=2 seed=4 fell t=126.0 bitten=1 burned=0 starfall=0 at=225,97 squads=0 by=front:83
+PLOG arm=slowfire depth=2 seed=4 fell t=128.0 bitten=1 burned=0 starfall=0 at=219,93 squads=0 by=front:84
+PLOG arm=slowfire depth=2 seed=4 fell t=137.0 bitten=2 burned=0 starfall=0 at=202,44;205,45 squads=0,0 by=front:88
+PLOG arm=slowfire depth=2 seed=4 fell t=138.0 bitten=3 burned=0 starfall=0 at=214,50;192,38;202,22 squads=0,0,0 by=front:116
+PLOG arm=slowfire depth=2 seed=4 lost t=141.0 b=1 kind=pump at=268,121
+PLOG arm=slowfire depth=2 seed=4 fell t=144.0 bitten=1 burned=0 starfall=0 at=231,14 squads=0 by=front:25
+PLOG arm=slowfire depth=2 seed=4 fell t=145.0 bitten=1 burned=0 starfall=0 at=237,6 squads=0 by=front:52
+PLOG arm=slowfire depth=2 seed=4 fell t=153.0 bitten=1 burned=0 starfall=0 at=262,14 squads=0 by=none
+PLOG arm=slowfire depth=2 seed=4 fell t=175.0 bitten=1 burned=0 starfall=0 at=348,21 squads=0 by=none
+PLOG arm=slowfire depth=2 seed=4 fell t=191.0 bitten=1 burned=0 starfall=0 at=407,58 squads=0 by=none
+PLOG arm=slowfire depth=2 seed=4 end t=194 Your last soldier fell at 3:13 (best 65% of the goal)
+ARMS arm=slowfire wall=95 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=6 planet_seed=4994514290245585754 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=125.0 stall=6 origin=- killed=12036 turret_killed=0 mortar_killed=0 mould=0 start_mould=11986 peak_mould=11991 alive=16 peak_alive=16 min_alive=4 bought=12 bank=277 income=3577 pumped=225 harvested=3577 lost_buildings=1 pumps=0 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=4 t_out=105 t_build=16 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=1/0/0/0/0/0 at150=- at300=- at600=- wall=90 marks=0:0/11986/4/300,30:4111/7778/8/39,60:8528/3590/10/295,90:10718/1432/15/277,120:12036/1/16/277 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0 fell_end=0 bitten_end=0 burned_end=0 starfall_end=0 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=31 peak_heap=62 think=25/0/0/70/0/30:2 fight=1/113/5/6/0 guards=0/0/0 t_bot=0.1 t_step=89.7 gpu_wait=85.5 read_wait=0.0 reads=155 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slowfire depth=2 seed=6 lost t=29.0 b=0 kind=pump at=159,228
+PLOG arm=slowfire depth=2 seed=6 end t=125 Goal met at 2:05: 3 stars
+ARMS arm=slowfire wall=122 league plan=bot,want=torch.standard,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7|rush,aim=6,cards=0,want=split/rate/range/torch.needle,gun=carbine,shop=hp/strike/rate/range/fireproof/shield,fire=0.5,think=1,jobs=1,stance=1,edge=0.7,front=1,bunker=1,fallkite=0.7 depth=2 seed=1796057729 planet_seed=14849614643544085195 tier=sprawler pip=fair how=won ended=goal won=1 stars=3 secs=160.0 stall=0 origin=- killed=11790 turret_killed=0 mortar_killed=0 mould=0 start_mould=9586 peak_mould=9586 alive=28 peak_alive=28 min_alive=4 bought=25 bank=308 income=8808 pumped=2664 harvested=8808 lost_buildings=0 pumps=1 turrets=0 walls=0 lures=0 bodies=0/0/0/0 t_home=8 t_out=140 t_build=12 t_back=0 t_rush=0 t_regroup=0 t_burnt=0 t_cool=0 tools=0/0/0/0 drops=2/0/50/0/50/0 at150=11787/12/28 at300=- at600=- wall=117 marks=0:0/9586/4/300,30:1114/8692/8/271,60:3120/7552/13/112,90:5964/5463/18/158,120:9234/2524/23/56,150:11787/12/28/130 fell=0:0/0/0,30:0/0/0,60:0/0/0,90:0/0/0,120:0/0/0,150:0/0/0 fell_end=1 bitten_end=0 burned_end=0 starfall_end=1 blasted_end=0 late=0 stand=0:0:0:0:0 rest=- waves=0/0 heap=33 peak_heap=60 think=25/0/0/115/0/20:2 fight=0/142/9/9/0 guards=1/1/40 t_bot=0.2 t_step=116.5 gpu_wait=111.5 read_wait=0.0 reads=203 shop=Split/Rate gun=split+rate arms=0:rifle@1.00:Split+Rate
+PLOG arm=slowfire depth=2 seed=1796057729 fell t=151.0 bitten=0 burned=0 starfall=1 at=106,78 squads=0 by=none
+PLOG arm=slowfire depth=2 seed=1796057729 end t=160 Goal met at 2:40: 3 stars
