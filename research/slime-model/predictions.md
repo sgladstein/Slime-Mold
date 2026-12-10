@@ -1389,3 +1389,29 @@ open with 6.
 
 Land line: amber15f and amber25f meet it as batch 1's arms did;
 amber15fire misses it by a hair (53 fell against the 53.5 floor).
+
+## 2026-12-10 21:52Z: fire burns the Sprawler's muster, batch 1 (lab)
+
+Slime fights lane, week 1 (the lane brief: `muster_fire` did not land in
+#1267 because shots lay alarm too, so it halved bites without fewer wipes;
+it needs a fire-only burn). Lab key `fire_muster` R: within R cells of a
+burning cell (fire's heat over the plants' burn line, `firekill`'s test) the
+front's muster, mass, call and go call are spent. Planet 2 x 8 seeds (1-6,
+1796057728, 1796057729) x 300 s, GitHub. Arms: now (today, the run bot with
+no cards), torch (the bot brings a torch needle: cards=2,want=torch.needle),
+burn1 and burn2 (torch with `fire_muster` 1 and 2). Local pilot, seed
+1796057728, 150 s (software GPU, not GitHub's games): torch wiped at 1:44
+(10 fell, all to strikes), burn1 wiped at 2:29 (11 fell).
+
+1. torch against now: the torch needle alone (no Split, Rate, Range) is a
+   weaker gun on planet 2: fell at least now's, maps lost at least now's.
+2. burn1 against torch: fell at most 0.8x; maps lost at most torch's;
+   front deaths still on at least 3 maps.
+3. burn2: fell at most burn1's.
+4. On maps both torch and burn1 lose, burn1's wipe comes later on most.
+
+Land line (fire is the Sprawler's counter): a burn arm with fell at most
+0.8x torch's AND fewer maps lost than torch (or both 0 and fell at most
+0.7x) AND front deaths on at least 3 maps. Without fire nothing changes by
+construction (the key reads only burning cells), so step 2's band holds
+for a squad that brings none.

@@ -879,6 +879,9 @@ pub struct Settings {
     pub amber: f32,
     pub amber_q2: f32,
     pub amber_self: f32,
+    /// LAB ONLY: within this many cells of a burning cell a front's muster,
+    /// mass and calls are spent (0 off).
+    pub fire_muster: f32,
     /// The share of the birth line a walker fires its muster from (0 = the
     /// line itself; the Sprawler's 0.1, as its thread walkers are rarely at
     /// the line); only a walker at the line marks its cell fed.
@@ -1343,6 +1346,7 @@ impl Settings {
             amber: 0.0,
             amber_q2: 0.0,
             amber_self: 0.0,
+            fire_muster: 0.0,
             muster_fed: 0.0,
             mass_spread: 0.0,
             solid_walls: true,
@@ -1762,6 +1766,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "amber" => s.amber = f()?.max(0.0),
         "amber_q2" => s.amber_q2 = f()?.max(0.0),
         "amber_self" => s.amber_self = f()?.max(0.0),
+        "fire_muster" => s.fire_muster = f()?.clamp(0.0, 4.0).round(),
         "muster_fed" => s.muster_fed = f()?.max(0.0),
         "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
@@ -3374,7 +3379,7 @@ impl Engine {
         b.extend(f32_bytes(&[on(s.mass_go), mass_keep, s.hold_margin, s.lunge_haste]));
         b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
         // The Trunk's amber (12-10), only with the front, and a spare word.
-        b.extend(f32_bytes(&[on(s.amber), s.amber_q2, s.amber_self, 0.0]));
+        b.extend(f32_bytes(&[on(s.amber), s.amber_q2, s.amber_self, if self.plants { s.fire_muster } else { 0.0 }]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

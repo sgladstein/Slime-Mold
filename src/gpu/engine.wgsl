@@ -386,9 +386,11 @@ struct Params {
     // springs when its cell passes `muster_q`, or when the call reaches it
     // and its own cell holds `amber_q2` or more. The call runs through the
     // amber alone, so a charged patch springs at once; it replaces the hold
-    // of `set_spring` (each walker on its own clock, 12-01). Then a spare
-    // word.
-    amber: f32, amber_q2: f32, amber_self: f32, amber_pad: f32,
+    // of `set_spring` (each walker on its own clock, 12-01). LAB ONLY:
+    // `fire_muster` R (0 off; 0 written where the dish has no plants): a
+    // cell within R cells of a burning cell keeps no muster, mass, call or
+    // go call, so fire (not shots) burns a front's muster away.
+    amber: f32, amber_q2: f32, amber_self: f32, fire_muster: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -3569,6 +3571,19 @@ fn laid_by(s: u32, j: u32, all: f32) -> f32 {
     return l;
 }
 
+// LAB ONLY (`fire_muster` R): whether a cell within R cells of (x, y)
+// burns (fire's heat A over the plants' burn line, `firekill`'s test).
+fn near_fire(x: u32, y: u32, r: i32) -> bool {
+    for (var dy = -r; dy <= r; dy++) {
+        for (var dx = -r; dx <= r; dx++) {
+            let nx = i32(x) + dx; let ny = i32(y) + dy;
+            if (nx < 0 || ny < 0 || nx >= i32(P.w) || ny >= i32(P.h)) { continue; }
+            if (pget(PB_FA, u32(ny) * P.w + u32(nx)) >= pf(9u)) { return true; }
+        }
+    }
+    return false;
+}
+
 // The trail's 3 x 3 spread reads every cell's trail after this tick's
 // deposit nine times, once for itself and once for each neighbour, and the
 // deposit is the costly part: `counted` and `laid` read the deposit
@@ -3881,6 +3896,10 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
                 call = max(call, germ_in[7u * c + u32(i32(y) + d.y) * P.w + u32(i32(x) + d.x)] * P.call_keep);
             }
         }
+        // LAB ONLY: fire burns the muster (`fire_muster` R): within R cells
+        // of a burning cell the muster and its call are spent.
+        let burnt = P.fire_muster > 0.0 && near_fire(x, y, i32(P.fire_muster));
+        if (burnt) { nm = 0.0; call = 0.0; }
         germ_out[6u * c + i] = nm;
         germ_out[7u * c + i] = call;
         // The mass: part of the way to its 3 x 3 mean, kept, plus
@@ -3904,6 +3923,10 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
             let holds = f32((mk >> 12u) & 0xFFFu);
             germ_out[8u * c + i] = mix(mo, mm / max(mn, 1.0), select(P.muster_spread, P.mass_spread, P.mass_spread > 0.0)) * P.mass_keep + holds * (1.0 - P.mass_keep);
             if ((mk & MU_GO) != 0u) { go = 1.0; } else if (mo < 0.3 * P.mass_go) { go = 0.0; }
+            if (burnt) {
+                germ_out[8u * c + i] = 0.0;
+                go = 0.0;
+            }
             germ_out[9u * c + i] = go;
         }
     }
