@@ -683,6 +683,10 @@ that planet and reads the save onto it, paused, instead of opening the
 shop; the file is deleted once read. A save from another build or of
 another planet, or one that won't read, is dropped and the planet relands
 fresh with the run intact (step C, #748, whose pause-menu line said so).
+Since 2026-12-10 `play.cmd` does not update while `planet.sav` exists, so
+the build that wrote it reads it (`play.ps1`'s `Get-HeldSave`; `play.cmd
+update` updates anyway); between planets the run's `run.txt` carries over
+to a new build.
 Since 2026-11-30 it is also written every 3 minutes of play, and F9 saves
 the game beside the play logs (`play-saves/`, the newest 10), without
 stopping the game: the save is taken between steps, every GPU buffer's

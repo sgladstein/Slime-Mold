@@ -3,8 +3,9 @@
 # Nobody can test a double-click script from a cloud session, and the one
 # PC that runs it is the owner's, where a broken script costs him a play
 # session. So the parts that can go wrong unseen are run here against
-# throwaway repositories: sending the play logs to a branch, and falling
-# back to a local build when CI's build cannot be used.
+# throwaway repositories: sending the play logs to a branch, falling back
+# to a local build when CI's build cannot be used, keeping the build
+# already here, and holding the update while a run is saved mid-planet.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\play-selftest.ps1
 
@@ -68,6 +69,35 @@ Set-Content -LiteralPath (Join-Path $work "a.txt") -Value "x"
 git -C $work add a.txt
 git -C $work -c user.name=t -c user.email=t@example.com commit --quiet -m "a"
 Check ($null -eq (@(Get-CiBuild $work)[-1])) "CI's build is refused for other code"
+
+# The build already here for this code is used with no network (a run
+# held on its build keeps an older checkout than CI's newest release).
+$ci = Join-Path $work "target\ci"
+New-Item -ItemType Directory -Force -Path $ci | Out-Null
+Set-Content -LiteralPath (Join-Path $ci "build.txt") -Value (git -C $work rev-parse HEAD)
+Set-Content -LiteralPath (Join-Path $ci "larder-world.exe") -Value "not a game"
+Check ((@(Get-CiBuild $work)[-1]) -eq $ci) "the build already here for this code is kept"
+# A note-only commit keeps it (a.txt is not a game file); a change under
+# src does not.
+Set-Content -LiteralPath (Join-Path $work "a.txt") -Value "y"
+git -C $work -c user.name=t -c user.email=t@example.com commit --quiet -am "b"
+Check ((@(Get-CiBuild $work)[-1]) -eq $ci) "and after a commit that changes no game file"
+New-Item -ItemType Directory -Force -Path (Join-Path $work "src") | Out-Null
+Set-Content -LiteralPath (Join-Path $work "src\main.rs") -Value "fn main() {}"
+git -C $work add src
+git -C $work -c user.name=t -c user.email=t@example.com commit --quiet -m "c"
+Check ($null -eq (@(Get-CiBuild $work)[-1])) "but not once the game's code has moved on"
+
+# A run saved mid-planet holds the update (Get-HeldSave), found beside
+# the run's save (LARDER_RUN here; %APPDATA%\Larder World in play).
+$runDir = Join-Path $tmp "appdata"
+New-Item -ItemType Directory -Path $runDir | Out-Null
+$oldRun = $env:LARDER_RUN
+$env:LARDER_RUN = Join-Path $runDir "run.txt"
+Check ($null -eq (Get-HeldSave)) "no planet.sav: nothing held"
+Set-Content -LiteralPath (Join-Path $runDir "planet.sav") -Value "save"
+Check ((Get-HeldSave) -eq (Join-Path $runDir "planet.sav")) "a planet.sav holds the update"
+if ($oldRun) { $env:LARDER_RUN = $oldRun } else { Remove-Item Env:LARDER_RUN }
 
 Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
 if ($script:failed) { Write-Host "play.ps1 self-test FAILED" -ForegroundColor Red; exit 1 }
