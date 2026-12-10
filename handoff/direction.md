@@ -13,8 +13,8 @@ Brief: `/mnt/project-files/lane-briefs/2026-12-10/direction-and-run.md`
 Thread: "Shape the run and set direction". Never renamed or resolved by itself.
 
 1. ~~Record his three 12-10 21:32Z picks; NOW.md as a dated scorecard; CLAUDE.md lane table~~ (this PR).
-2. Rewrite `news/things-to-try.txt` (from 11-27) for the four rules he has not played: budding allowance (#1242), the Drifter's biting front (#1251), comeback waves, the Sprawler's strikes (#1267).
-3. Sweep the six stranded cards: withdraw retake pace (12-06) and planet 2 options A-D (12-03) with a note; formation rules and shield look (12-04) to Squad and arsenal; cliffs (12-05) and planet variety (12-03/04) to Look, sound and frames.
+2. ~~Rewrite `news/things-to-try.txt` (from 11-27) for the four rules he has not played: budding allowance (#1242), the Drifter's biting front (#1251), comeback waves, the Sprawler's strikes (#1267).~~ (12-10, with the end card's 1-5 rating as the fifth line.)
+3. ~~Sweep the six stranded cards: withdraw retake pace (12-06) and planet 2 options A-D (12-03) with a note; formation rules and shield look (12-04) to Squad and arsenal; cliffs (12-05) and planet variety (12-03/04) to Look, sound and frames.~~ Done 12-10: the two overtaken threads asked to withdraw; Squad and Look re-asked theirs; the shield look was already answered (12-04 06:48Z).
 4. Start the difficulty ledger (one line per merged difficulty change: PR, step, bot numbers steps 1-3 before/after); CI check with Engine.
 5. Ask him after the first review: ease the landing and grow Hard's offset with the step (+1 at step 2 instead of +2.5)?
 6. Hold and finale design pages by Dec 23 (waves from the slime's own muster, never a clock: his 12-04 19:02Z ruling).
