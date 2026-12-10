@@ -102,6 +102,10 @@ def table(rs):
     n = len(rs)
     locks = [r for r in rs if problems(r)]
     traps = [r for r in rs if r["trap"] >= TRAP_FAIL]
+    won = sum(1 for r in rs if r["kv"].get("how") in ("won", "decided") and r["kv"].get("won", "1") == "1")
+    lost = sum(1 for r in rs if r["kv"].get("how") == "lost")
+    alive = sum(int(r["kv"].get("alive", "0")) for r in rs if r["kv"])
+    lines += ["", f"Won {won}, lost {lost}, of {n}; soldiers alive at the end {alive} (the difficulty ledger's bot column: won/played and alive, before -> after)."]
     lines += ["", f"{n} planets; {len(locks)} soft lock(s) or errors; {len(traps)} with an economy trap of {TRAP_FAIL:.0f} s or more (bank under {TRAP_BANK:.0f}, no pump, bank not rising, soldiers standing)."]
     return "\n".join(lines)
 

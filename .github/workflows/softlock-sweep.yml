@@ -12,6 +12,14 @@
 #   bank under 400, no pump, no income, soldiers still standing): the
 #   longest stretch of the bot's 10-second STRAT lines in that state.
 #
+# The difficulty ledger's bot numbers (the owner's card of 2026-12-10,
+# "Land as they pass, with numbers"; news/difficulty-ledger.md) are this
+# run on steps 1 to 3 at Fair, seeds 1 to 3, on main and on the PR's
+# branch (about 20 minutes each):
+#
+#   gh api -X POST repos/sgladstein/Slime-Mold/actions/workflows/softlock-sweep.yml/dispatches \
+#     -f ref=BRANCH -f 'inputs[steps]=[1,2,3]' -f 'inputs[pips]=["fair"]' -f 'inputs[seeds]=[1,2,3]'
+#
 # WHY NOT EACH PR: 36 to 72 planets, the late ones at up to 6 times the
 # area, take hours of runner time. By hand, and weekly.
 name: Soft-lock sweep
@@ -23,10 +31,16 @@ on:
         description: Run seeds, as a JSON list
         type: string
         default: "[1, 2]"
+      steps:
+        description: Steps, as a JSON list
+        type: string
+        default: "[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]"
+      pips:
+        description: Pips, as a JSON list
+        type: string
+        default: '["safe", "fair", "hard"]'
   schedule:
     - cron: "41 3 * * 0"
-  push:
-    branches: [claude/softlock-sweep]
 
 concurrency:
   group: softlock-sweep
@@ -61,8 +75,8 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        step: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-        pip: [safe, fair, hard]
+        step: ${{ fromJSON(inputs.steps || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]') }}
+        pip: ${{ fromJSON(inputs.pips || '["safe", "fair", "hard"]') }}
         seed: ${{ fromJSON(inputs.seeds || '[1, 2]') }}
     steps:
       - uses: actions/checkout@v4
