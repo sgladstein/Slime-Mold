@@ -1294,3 +1294,98 @@ later on 5 of 8 (needs 6). Fire burning the muster (slowfire) cuts bites
 (20 against 42) and makes first strikes later, but wipes the same. A
 smaller mass line alone (firesmall) does not make strikes small: the
 whole ripe area still fires at once.
+
+## 2026-12-10 04:36Z: roadmap phase 3, the Trunk's front, batch 1 (lab)
+
+Lab branch claude/phase3-trunk-lab-1796875473, written before the batch
+(Arms on the lab PR, scripts/arms-queue.txt): planet 3 x seeds 1-6,
+1796057728, 1796057729 x 300 s, the run bot. Arms: now (each set walker
+springs 8 s after it sets, raids on the clock), noraid (the same spring,
+front on with nothing mustering, so no raid clock), amber15 (shots on the
+amber's armour charge its cell's muster 0.4 a blow, amber fills by itself
+over tau 15 s, a cell over 0.9 springs and its call takes amber holding
+0.3 or more with it; no 8 s hold), amber15q6 (called amber needs 0.6),
+amber25 (tau 25 s). Local pilots on seed 1 (software GPU, 150 s): today
+lost at 2:16 with 8 fell (fruit, raids); amber from shots alone left 4-6k
+amber frozen and sprang 150-260 (easier); with its own fill, springs of
+1,400-2,900 in 2-3 episodes, 1-7 fell by the front.
+
+1. now loses 3-5 of the 8 maps.
+2. noraid within one map of now, fell 0.7-1.3x now.
+3. amber15: maps lost at most now's; fell 0.6-1.2x now; deaths by the
+   front on at least 4 maps; 2-4 spring episodes a map (bursts 30 s or
+   more apart), the biggest 1,000-2,500; first burst 0:20-0:40 on at least
+   6 maps.
+4. amber15q6 fell at most 0.7x amber15's.
+5. amber25 has fewer episodes than amber15 (median one fewer), fell at most
+   amber15's.
+6. Slime at 5:00, amber15 within 25% of now on most maps both open.
+
+Land line for an amber arm (all four): maps lost at most now's; fell
+0.5-1.25x now; front deaths on at least 3 maps; 2 or more spring episodes
+on at least 5 of 8 maps.
+
+Scored 2026-12-10 05:2xZ (run 48473274843, job logs; research reader
+/home/claude/work/p3tarms/readt.py, not in the repo). Soldiers fell
+(fell_end, summed over 8 maps) and maps lost: now 107, 5 lost (won 1, open
+2); noraid 89, 5; amber15 69, 3; amber15q6 37, 1; amber25 56, 3. Deaths with
+a bite from the front (strikers counted as the front's lunge): amber15 on 6
+maps, amber15q6 6, amber25 5. Spring episodes (seconds with strikers alive
+up 100 or more, merged when under 30 s apart) a map: amber15 4, 2, 3, 3, 2,
+3, 5, 3; amber25 3, 3, 2, 5, 2, 4, 1, 3. Biggest episode a map, amber15:
+2,843, 2,881, 12,050 (seed 3 at 0:15), 3,570, 3,411, 3,507, 2,045, 3,707.
+First burst, amber15: 29, 21, 15, 20, 21, 24, 16, 17 s. Amber held at most
+3,574-12,263 walkers a map.
+
+1. now loses 3-5: right (5).
+2. noraid within one map, fell 0.7-1.3x: right (5 maps, 0.83x). The raid
+   clock leaving changes little; the amber is what lowers the toll.
+3. amber15: lost at most now's, right (3); fell 0.6-1.2x, right (0.64x);
+   front deaths on 4+ maps, right (6); 2-4 episodes, right on 7 of 8 (one
+   map 5); biggest 1,000-2,500, WRONG (7 of 8 bigger, 2,045-12,050); first
+   burst 0:20-0:40 on 6+ maps, WRONG (5; three at 0:15-0:17).
+4. amber15q6 fell at most 0.7x amber15's: right (0.54x).
+5. amber25 one episode fewer: WRONG (median 3 both); fell at most
+   amber15's: right (56 against 69).
+6. Slime at 5:00 within 25% on most maps both open: WRONG, 1 of 2 (seed 6
+   12,865 against 43,949; seed 1796057728 69,695 against 67,714).
+
+Land line: amber15 and amber25 meet it (lost 3 of 8 against 5, fell 0.64x
+and 0.52x, front deaths on 6 and 5 maps, 2+ episodes on 8 and 7);
+amber15q6 is too soft (0.35x). The amber springs make planet 3 easier for
+the bot than the 8 s drizzle, and every map's first spring comes within
+0:15-0:29 of the first shots on the amber.
+
+## 2026-12-10 06:30Z: roadmap phase 3, the Trunk's front, batch 2 (lab)
+
+Lab PR #1269, written before the batch: batch 1's amber dropped the charge
+of a shot on any cell the shot cut that same step (the field pass keeps a
+cut cell's muster as it was), which the port's software-GPU test found.
+Fixed; planet 3 x the same 8 seeds x 300 s. amber15f, amber25f = batch 1's
+arms with the fix; amber15fire = amber15f with fire burning the charge.
+Today's games (now: 107 fell, 5 lost) are not replayed (no amber in them).
+
+1. amber15f: more fell than batch 1's amber15 (69), 69-110; maps lost 3-5;
+   first burst no later than amber15's on at least 6 of 8 maps.
+2. amber25f: fell 56-85 (batch 1's amber25 56 up to 1.5x).
+3. amber15fire: fell at most amber15f's, and maps lost at most amber15f's.
+
+Land line as batch 1's (against now): maps lost at most 5; fell 53-134;
+front deaths on at least 3 maps; 2+ spring episodes on at least 5 of 8.
+
+Scored 2026-12-10 06:5xZ (run 48487903002, job logs). amber15f and
+amber25f played batch 1's amber15 and amber25 games exactly, map for map
+(69 fell, 3 lost; 56, 3): on planet 3 no cell a shot cut ever held a blow
+on a set walker in the same step, so the fix changes nothing there (it
+matters on the test's race world, where a lone set cell is shot over and
+over). amber15fire: 53 fell, 2 lost (won 2), front deaths on 7 maps, 2+
+springs on 7; seed 1796057728 lost at 1:30 (14 fell) where amber15 kept it
+open with 6.
+
+1. amber15f more fell than 69: WRONG (69, the same games); maps lost 3-5:
+   right (3); first burst no later on 6+: right (the same on all 8).
+2. amber25f fell 56-85: right (56, the same games).
+3. amber15fire at most amber15f's fell and maps lost: right (53, 2).
+
+Land line: amber15f and amber25f meet it as batch 1's arms did;
+amber15fire misses it by a hair (53 fell against the 53.5 floor).
