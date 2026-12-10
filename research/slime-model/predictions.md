@@ -1415,3 +1415,32 @@ Land line (fire is the Sprawler's counter): a burn arm with fell at most
 0.7x) AND front deaths on at least 3 maps. Without fire nothing changes by
 construction (the key reads only burning cells), so step 2's band holds
 for a squad that brings none.
+
+Scored 2026-12-10 22:4xZ (run 48656549019, job logs; all 32 games played).
+
+| Arm | Fell | Maps lost | Bitten by the front | Maps with a front death |
+|---|---|---|---|---|
+| now (no cards) | 59 | 1 (won 6, 1 open) | 48 | 4 |
+| torch | 91 | 6 (1 open) | 35 | 6 |
+| burn1 | 79 | 7 (1 open) | 36 | 6 |
+| burn2 | 85 | 7 (1 open) | 36 | 6 |
+
+First strikes come at the same seconds with and without the burn (seed 4:
+0:41 in all three torch arms). Wipes moved both ways (seed 1796057728 1:43
+-> 2:03 / 2:22; seed 1796057729 4:04 -> 1:28 / 3:13).
+
+1. torch fell and lost at least now's: right (91 vs 59, 6 vs 1). The torch
+   needle alone is a much weaker planet 2 gun for the bot.
+2. burn1 fell at most 0.8x torch's: WRONG (0.87x), lost at most torch's:
+   WRONG (7 vs 6); front deaths on 3+ maps: right (6).
+3. burn2 fell at most burn1's: WRONG (85 vs 79).
+4. burn1's wipe later on most maps lost in both: WRONG (3 later, 2 sooner, 1 same, of 6).
+
+Land line: not met. Spending the muster where fire burns changes nothing the
+bot can see: bites by the front 35 -> 36. Likely why (not yet measured): the
+Sprawler's threads keep a strong trail (`thread_trail` 1), and a cell whose
+trail is over the plants' wet line does not burn (`slime_fire` returns 0
+and the trail decides), so fire stops at the thread instead of running
+along it to the muster. Squad and arsenal's 12-map batch the same day (draft
+#1274): Tinder and a Torch cut strikes about 70% but lost 11 of 12 (kills
+halved, own soldiers burned).
