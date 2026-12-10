@@ -3589,3 +3589,16 @@ fn a_held_move_builds_its_route_while_held() {
     app.squad_button(Button::Right, false);
     assert!(app.sq.as_ref().unwrap().route.is_none(), "the preview goes with the button");
 }
+
+/// A run's planet is named by its step, as the landing and mission cards
+/// count (the roadmap review, 12-10: a step-6 planet's end card read
+/// "(PLANET 4)", its map's place on the curve); outside a run, by the
+/// map's own depth.
+#[test]
+fn a_run_planets_title_counts_by_its_step() {
+    let run = map_title("planet:4:77", 1, Some(6));
+    assert!(run.ends_with("(planet 6 of 12)"), "{run}");
+    let free = map_title("planet:4:77", 1, None);
+    assert!(free.ends_with("(planet 4)"), "{free}");
+    assert_eq!(map_title("larder", 1, Some(3)), title_case("larder"));
+}

@@ -2153,7 +2153,7 @@ impl App {
         if let Some(w) = &self.window {
             // The build at the end (11-17: "the build tells Scott what
             // it holds"), so a screenshot or a note names the code played.
-            w.set_title(&format!("{}: {} (seed {}) - {}", slime_mould::world::GAME_NAME, map_title(&self.name, self.args.seed), self.args.seed, slime_mould::build::build().short()));
+            w.set_title(&format!("{}: {} (seed {}) - {}", slime_mould::world::GAME_NAME, map_title(&self.name, self.args.seed, self.run_step()), self.args.seed, slime_mould::build::build().short()));
         }
         self.open_log();
         match &self.mission {
@@ -2184,7 +2184,7 @@ impl App {
                     self.hud.alert(&format!("Gun range: {}. {}", title_case(b.tier.name()), slime_mould::mould::run::does_to_you(b.tier).says), None, theme::ACCENT);
                 }
             }
-            None => self.hud.alert(&format!("{}: take the slime's core, or hold more crystals than it at 15:00", map_title(&self.name, self.args.seed)), None, theme::ACCENT),
+            None => self.hud.alert(&format!("{}: take the slime's core, or hold more crystals than it at 15:00", map_title(&self.name, self.args.seed, self.run_step())), None, theme::ACCENT),
         }
         Ok(())
     }
@@ -3040,6 +3040,12 @@ impl App {
         if let (Some(g), Some(own)) = (self.game.as_mut(), own) {
             g.put_back(&own);
         }
+    }
+
+    /// The run's planet (its step), for the map's title (`map_title`);
+    /// none outside a run and on the gun range.
+    fn run_step(&self) -> Option<u32> {
+        self.args.run.as_ref().filter(|r| !r.range).map(|r| r.depth)
     }
 
     /// One frame's time (ms) for Auto's World detail (`autodetail`): the
