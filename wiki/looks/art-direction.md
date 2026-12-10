@@ -14,8 +14,8 @@ sources:
   - Reports/drifter-sheet-2026-11-24/README.md
   - Reports/droplets-2026-11-18/README.md
   - Reports/fallen-soldier-2026-11-18/README.md
-  - Reports/front-tell-2026-12-10/README.md
   - Reports/flinch-look-2026-11-17/README.md
+  - Reports/front-tell-2026-12-10/README.md
   - Reports/ground-edges-2026-11-14/README.md
   - Reports/heal-directions-2026-12-04/README.md
   - Reports/heal-heartbeat-2026-12-05/README.md
