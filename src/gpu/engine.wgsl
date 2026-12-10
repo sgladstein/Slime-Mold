@@ -801,6 +801,12 @@ const MU_FIRE: u32 = 0x40000000u;
 const MU_GO: u32 = 0x80000000u;
 // LAB ONLY (the Trunk's amber): shots on set walkers this step, bits 24-29.
 const MU_BLOW: u32 = 0x01000000u;
+fn amber_charge(i: u32, mk: u32) -> f32 {
+    if (P.amber <= 0.0) { return 0.0; }
+    var a = P.amber * f32((mk >> 24u) & 63u);
+    if (P.amber_self > 0.0 && atomicLoad(&news[setc_at() + i]) > 0u) { a += P.muster_lay * P.amber_self; }
+    return a;
+}
 fn amber_blow(k: u32, c: u32) {
     if (P.amber <= 0.0 || P.muster_lay <= 0.0 || c == NONE || !is_set(k)) { return; }
     let cells = P.w * P.h;
@@ -3752,7 +3758,8 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         // A shot or the wipe leaves the allowance as it is (it spends and
         // fades again once the cell is back).
         if (buds) { germ_out[5u * c + i] = germ_in[5u * c + i] - f32(atomicLoad(&gdep[3u * c + i])); }
-        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i]; germ_out[7u * c + i] = 0.0; germ_out[8u * c + i] = 0.0; germ_out[9u * c + i] = 0.0; }
+        // LAB (batch 2): the amber still charges on a cell a shot cut.
+        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i] + amber_charge(i, atomicLoad(&gdep[4u * c + i])); germ_out[7u * c + i] = 0.0; germ_out[8u * c + i] = 0.0; germ_out[9u * c + i] = 0.0; }
         for (var s = 0u; s < nsp(); s++) { sp_out[s * c + i] = 0.0; }
         if ((P.scorched & 1u) != 0u) {
             let left = crater_at(i);
@@ -3837,11 +3844,8 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         }
         // LAB ONLY: the amber's charge from the shots its armour took, and
         // fire burning it away.
-        if (P.amber > 0.0) {
-            nm += P.amber * f32((mk >> 24u) & 63u);
-            if (P.amber_self > 0.0 && atomicLoad(&news[setc_at() + i]) > 0u) { nm += P.muster_lay * P.amber_self; }
-            if (P.amber_fire > 0.0 && (P.fire_dry & 1u) != 0u && pget(PB_FA, i) >= pf(9u)) { nm = 0.0; }
-        }
+        nm += amber_charge(i, mk);
+        if (P.amber > 0.0 && P.amber_fire > 0.0 && (P.fire_dry & 1u) != 0u && pget(PB_FA, i) >= pf(9u)) { nm = 0.0; }
         // Comeback waves: the squad's dead on an occupied cell lay too.
         if (P.muster_dread > 0.0 && atomicLoad(&occ[i]) > 0u) {
             let d = dread_at(i);

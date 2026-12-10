@@ -1355,3 +1355,20 @@ and 0.52x, front deaths on 6 and 5 maps, 2+ episodes on 8 and 7);
 amber15q6 is too soft (0.35x). The amber springs make planet 3 easier for
 the bot than the 8 s drizzle, and every map's first spring comes within
 0:15-0:29 of the first shots on the amber.
+
+## 2026-12-10 06:30Z: roadmap phase 3, the Trunk's front, batch 2 (lab)
+
+Lab PR #1269, written before the batch: batch 1's amber dropped the charge
+of a shot on any cell the shot cut that same step (the field pass keeps a
+cut cell's muster as it was), which the port's software-GPU test found.
+Fixed; planet 3 x the same 8 seeds x 300 s. amber15f, amber25f = batch 1's
+arms with the fix; amber15fire = amber15f with fire burning the charge.
+Today's games (now: 107 fell, 5 lost) are not replayed (no amber in them).
+
+1. amber15f: more fell than batch 1's amber15 (69), 69-110; maps lost 3-5;
+   first burst no later than amber15's on at least 6 of 8 maps.
+2. amber25f: fell 56-85 (batch 1's amber25 56 up to 1.5x).
+3. amber15fire: fell at most amber15f's, and maps lost at most amber15f's.
+
+Land line as batch 1's (against now): maps lost at most 5; fell 53-134;
+front deaths on at least 3 maps; 2+ spring episodes on at least 5 of 8.
