@@ -1372,3 +1372,20 @@ Today's games (now: 107 fell, 5 lost) are not replayed (no amber in them).
 
 Land line as batch 1's (against now): maps lost at most 5; fell 53-134;
 front deaths on at least 3 maps; 2+ spring episodes on at least 5 of 8.
+
+Scored 2026-12-10 06:5xZ (run 48487903002, job logs). amber15f and
+amber25f played batch 1's amber15 and amber25 games exactly, map for map
+(69 fell, 3 lost; 56, 3): on planet 3 no cell a shot cut ever held a blow
+on a set walker in the same step, so the fix changes nothing there (it
+matters on the test's race world, where a lone set cell is shot over and
+over). amber15fire: 53 fell, 2 lost (won 2), front deaths on 7 maps, 2+
+springs on 7; seed 1796057728 lost at 1:30 (14 fell) where amber15 kept it
+open with 6.
+
+1. amber15f more fell than 69: WRONG (69, the same games); maps lost 3-5:
+   right (3); first burst no later on 6+: right (the same on all 8).
+2. amber25f fell 56-85: right (56, the same games).
+3. amber15fire at most amber15f's fell and maps lost: right (53, 2).
+
+Land line: amber15f and amber25f meet it as batch 1's arms did;
+amber15fire misses it by a hair (53 fell against the 53.5 floor).
