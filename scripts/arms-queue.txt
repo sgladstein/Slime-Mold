@@ -5,26 +5,56 @@
 # or a whole run from planet 1 to N when DEPTH is `runN`. Line i goes to
 # shard i mod 8.
 #
-# 2026-11-28, second batch (Engine): `push` is 40 by default now (the first
-# batch, in the commit). Planet 3 on the seeds that still stalled or lost,
-# push=20 against 40, and the first whole runs by pip: planets 1 to 3
-# taking Safe, then Hard, at each fork (run seeds 1 to 3). Deciding measure:
-# `stall=` paired by seed; the pip runs are the first rows for test 3.
-push40 3 2 720
-push20 3 2 720 dials=push=20
-push40 3 3 720
-push20 3 3 720 dials=push=20
-push40 3 4 720
-push20 3 4 720 dials=push=20
-push40 3 5 720
-push20 3 5 720 dials=push=20
-push40 3 7 720
-push20 3 7 720 dials=push=20
-push40 3 8 720
-push20 3 8 720 dials=push=20
-safe run3.safe 1 0
-hard run3.hard 1 0
-safe run3.safe 2 0
-hard run3.hard 2 0
-safe run3.safe 3 0
-hard run3.hard 3 0
+# LAB ONLY (12-10, roadmap phase 3, the Trunk's front), batch 1: planet 3
+# x 8 seeds x 300 s. now = today (each set walker springs 8 s after it sets;
+# raids on the clock). noraid = today's spring with the front on and
+# nothing mustering (raids.rs skips the raid clock when the front is on),
+# the control for the raids leaving. amber15 = the amber's spring: each shot
+# a set walker's armour takes lays 0.4 into its cell's muster, a cell
+# holding set walkers fills by itself over tau 15 s (amber_self 1), a set
+# walker springs (as today's striker) when its cell passes 0.9 or the call
+# (through the amber, call_keep 0.8) reaches it with 0.3 or more; no 8 s
+# hold. amber15q6 = called cells need 0.6. amber25 = tau 25 s. Deciding
+# measures: PLOG fell/lost lines (soldiers fell, maps lost, by=front deaths),
+# PBURST lines (seconds in which the strikers alive rose by 100 or more),
+# slime at 5:00 (at300).
+now 3 1 300
+noraid 3 1 300 set=front=15 muster_haste=0
+amber15 3 1 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber15q6 3 1 300 set=front=15 amber=0.4 amber_q2=0.6 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber25 3 1 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+now 3 2 300
+noraid 3 2 300 set=front=15 muster_haste=0
+amber15 3 2 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber15q6 3 2 300 set=front=15 amber=0.4 amber_q2=0.6 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber25 3 2 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+now 3 3 300
+noraid 3 3 300 set=front=15 muster_haste=0
+amber15 3 3 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber15q6 3 3 300 set=front=15 amber=0.4 amber_q2=0.6 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber25 3 3 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+now 3 4 300
+noraid 3 4 300 set=front=15 muster_haste=0
+amber15 3 4 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber15q6 3 4 300 set=front=15 amber=0.4 amber_q2=0.6 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber25 3 4 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+now 3 5 300
+noraid 3 5 300 set=front=15 muster_haste=0
+amber15 3 5 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber15q6 3 5 300 set=front=15 amber=0.4 amber_q2=0.6 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber25 3 5 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+now 3 6 300
+noraid 3 6 300 set=front=15 muster_haste=0
+amber15 3 6 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber15q6 3 6 300 set=front=15 amber=0.4 amber_q2=0.6 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber25 3 6 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+now 3 1796057728 300
+noraid 3 1796057728 300 set=front=15 muster_haste=0
+amber15 3 1796057728 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber15q6 3 1796057728 300 set=front=15 amber=0.4 amber_q2=0.6 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber25 3 1796057728 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+now 3 1796057729 300
+noraid 3 1796057729 300 set=front=15 muster_haste=0
+amber15 3 1796057729 300 set=front=15 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber15q6 3 1796057729 300 set=front=15 amber=0.4 amber_q2=0.6 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9
+amber25 3 1796057729 300 set=front=25 amber=0.4 amber_q2=0.3 amber_self=1 muster_haste=0 call_keep=0.8 muster_q=0.9

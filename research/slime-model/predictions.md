@@ -1294,3 +1294,33 @@ later on 5 of 8 (needs 6). Fire burning the muster (slowfire) cuts bites
 (20 against 42) and makes first strikes later, but wipes the same. A
 smaller mass line alone (firesmall) does not make strikes small: the
 whole ripe area still fires at once.
+
+## 2026-12-10 04:36Z: roadmap phase 3, the Trunk's front, batch 1 (lab)
+
+Lab branch claude/phase3-trunk-lab-1796875473, written before the batch
+(Arms on the lab PR, scripts/arms-queue.txt): planet 3 x seeds 1-6,
+1796057728, 1796057729 x 300 s, the run bot. Arms: now (each set walker
+springs 8 s after it sets, raids on the clock), noraid (the same spring,
+front on with nothing mustering, so no raid clock), amber15 (shots on the
+amber's armour charge its cell's muster 0.4 a blow, amber fills by itself
+over tau 15 s, a cell over 0.9 springs and its call takes amber holding
+0.3 or more with it; no 8 s hold), amber15q6 (called amber needs 0.6),
+amber25 (tau 25 s). Local pilots on seed 1 (software GPU, 150 s): today
+lost at 2:16 with 8 fell (fruit, raids); amber from shots alone left 4-6k
+amber frozen and sprang 150-260 (easier); with its own fill, springs of
+1,400-2,900 in 2-3 episodes, 1-7 fell by the front.
+
+1. now loses 3-5 of the 8 maps.
+2. noraid within one map of now, fell 0.7-1.3x now.
+3. amber15: maps lost at most now's; fell 0.6-1.2x now; deaths by the
+   front on at least 4 maps; 2-4 spring episodes a map (bursts 30 s or
+   more apart), the biggest 1,000-2,500; first burst 0:20-0:40 on at least
+   6 maps.
+4. amber15q6 fell at most 0.7x amber15's.
+5. amber25 has fewer episodes than amber15 (median one fewer), fell at most
+   amber15's.
+6. Slime at 5:00, amber15 within 25% of now on most maps both open.
+
+Land line for an amber arm (all four): maps lost at most now's; fell
+0.5-1.25x now; front deaths on at least 3 maps; 2 or more spring episodes
+on at least 5 of 8 maps.
