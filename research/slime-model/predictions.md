@@ -1324,3 +1324,34 @@ amber frozen and sprang 150-260 (easier); with its own fill, springs of
 Land line for an amber arm (all four): maps lost at most now's; fell
 0.5-1.25x now; front deaths on at least 3 maps; 2 or more spring episodes
 on at least 5 of 8 maps.
+
+Scored 2026-12-10 05:2xZ (run 48473274843, job logs; research reader
+/home/claude/work/p3tarms/readt.py, not in the repo). Soldiers fell
+(fell_end, summed over 8 maps) and maps lost: now 107, 5 lost (won 1, open
+2); noraid 89, 5; amber15 69, 3; amber15q6 37, 1; amber25 56, 3. Deaths with
+a bite from the front (strikers counted as the front's lunge): amber15 on 6
+maps, amber15q6 6, amber25 5. Spring episodes (seconds with strikers alive
+up 100 or more, merged when under 30 s apart) a map: amber15 4, 2, 3, 3, 2,
+3, 5, 3; amber25 3, 3, 2, 5, 2, 4, 1, 3. Biggest episode a map, amber15:
+2,843, 2,881, 12,050 (seed 3 at 0:15), 3,570, 3,411, 3,507, 2,045, 3,707.
+First burst, amber15: 29, 21, 15, 20, 21, 24, 16, 17 s. Amber held at most
+3,574-12,263 walkers a map.
+
+1. now loses 3-5: right (5).
+2. noraid within one map, fell 0.7-1.3x: right (5 maps, 0.83x). The raid
+   clock leaving changes little; the amber is what lowers the toll.
+3. amber15: lost at most now's, right (3); fell 0.6-1.2x, right (0.64x);
+   front deaths on 4+ maps, right (6); 2-4 episodes, right on 7 of 8 (one
+   map 5); biggest 1,000-2,500, WRONG (7 of 8 bigger, 2,045-12,050); first
+   burst 0:20-0:40 on 6+ maps, WRONG (5; three at 0:15-0:17).
+4. amber15q6 fell at most 0.7x amber15's: right (0.54x).
+5. amber25 one episode fewer: WRONG (median 3 both); fell at most
+   amber15's: right (56 against 69).
+6. Slime at 5:00 within 25% on most maps both open: WRONG, 1 of 2 (seed 6
+   12,865 against 43,949; seed 1796057728 69,695 against 67,714).
+
+Land line: amber15 and amber25 meet it (lost 3 of 8 against 5, fell 0.64x
+and 0.52x, front deaths on 6 and 5 maps, 2+ episodes on 8 and 7);
+amber15q6 is too soft (0.35x). The amber springs make planet 3 easier for
+the bot than the 8 s drizzle, and every map's first spring comes within
+0:15-0:29 of the first shots on the amber.
