@@ -58,6 +58,25 @@ three maps get a strike at 0:25-0:29. Not landed: alarm burning the muster
 (`muster_fire`, halved bites but shots lay alarm too). The planet 1 game
 replays main exactly; planet 2 seed 4 replays the lab's arm exactly.
 
+**The Trunk's amber springs together** (12-10, roadmap phase 3, second
+slime; draft PR held for Scott's pick on the card in the thread): the Trunk
+(planet 3) gets the front (`Rules::front` 15 in `TRUNK_RULES`), and its tier
+keys `amber` 0.4 (each shot a set walker's armour takes lays 0.4 into its
+cell's muster: `amber_blow` in `strike`, gdep4 bits 24-29), `amber_self` 1
+(cells holding set walkers lay the front's lay too), `amber_q2` 0.3 (a set
+walker springs when its cell passes `muster_q`, or when the call, which runs
+only through cells holding set walkers, reaches it with 0.3), `call_keep`
+0.8 and `muster_haste` 0 (nothing else musters or marches; the fed mark is
+off with the amber). Springs are today's strikers; they count as the front's
+lunge (`wstat[20..23]`), so a spring is a front line in the play log and a
+beaten one drops a core. `set_spring` stays as the rings' sortie hold, and
+is the whole spring again with the raid timer (front 0). Params grew one row
+(1488 bytes). Lab #1269 (never merged; `Reports/phase3-trunk-2026-12-10/`):
+batch 1 planet 3, 8 maps, 5 min: lost 3 maps and 69 soldiers against 5 and
+107 with the 8 s hold. The port's test found that a cell a shot cut that
+step kept its muster without the charge (`gone` in the field pass); fixed
+(`amber_charge` in both branches) and measured again in batch 2.
+
 ## The budding allowance (2026-12-08, the thread "Find what makes slime fights fun")
 
 Scott (12-07 20:17Z "is there a way to make it so that births need food and

@@ -92,10 +92,10 @@ pub const SPRING_FLOW: f32 = 0.12;
 /// planet 2 runs, 11-30; the Lab's census played 0.3 on every Sprawler).
 pub const SPRING_FED: f32 = 0.3;
 
-/// Bytes in `Params` (368 words; 348 until the biting front's five rows,
-/// 12-09; 344 until the budding allowance's row, 12-08; 340 until the
+/// Bytes in `Params` (372 words; 368 until the Trunk's amber row, 12-10;
+/// 348 until the biting front's five rows, 12-09; 344 until the budding allowance's row, 12-08; 340 until the
 /// downhill row, 12-04).
-pub const PARAMS_BYTES: usize = 1472;
+pub const PARAMS_BYTES: usize = 1488;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -866,6 +866,19 @@ pub struct Settings {
     /// before; with the strikes it was bitten on 4 and wiped on 1.
     pub muster_smell: f32,
     pub muster_smell_r: f32,
+    /// **The Trunk's amber springs together** (12-10, the slime-fight
+    /// roadmap's phase 3; engine.wgsl's `amber`; 0 off, the Trunk's tier
+    /// keys set them, and only with the front on): each shot a set walker's
+    /// armour takes lays `amber` into its cell's muster, amber fills by
+    /// itself at `amber_self` x the front's lay, and a set walker springs
+    /// when its cell passes `muster_q` or the call through the amber
+    /// reaches it with `amber_q2` or more, in place of each walker's
+    /// `set_spring` hold. Planet 3, 8 maps, 5 min, on GitHub (`Reports/
+    /// phase3-trunk-2026-12-10/`): the bot lost 3 maps and 69 soldiers
+    /// against 5 and 107 with the 8 s hold, in 2-5 springs a game.
+    pub amber: f32,
+    pub amber_q2: f32,
+    pub amber_self: f32,
     /// The share of the birth line a walker fires its muster from (0 = the
     /// line itself; the Sprawler's 0.1, as its thread walkers are rarely at
     /// the line); only a walker at the line marks its cell fed.
@@ -1327,6 +1340,9 @@ impl Settings {
             muster_dread_half: 1.0,
             muster_smell: 0.0,
             muster_smell_r: 0.0,
+            amber: 0.0,
+            amber_q2: 0.0,
+            amber_self: 0.0,
             muster_fed: 0.0,
             mass_spread: 0.0,
             solid_walls: true,
@@ -1743,6 +1759,9 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "muster_dread_half" => s.muster_dread_half = f()?.max(0.0),
         "muster_smell" => s.muster_smell = f()?.max(0.0),
         "muster_smell_r" => s.muster_smell_r = f()?.max(0.0),
+        "amber" => s.amber = f()?.max(0.0),
+        "amber_q2" => s.amber_q2 = f()?.max(0.0),
+        "amber_self" => s.amber_self = f()?.max(0.0),
         "muster_fed" => s.muster_fed = f()?.max(0.0),
         "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
@@ -3354,6 +3373,8 @@ impl Engine {
         let mass_keep = (-1.0 / (s.mass_secs.max(0.01) * engine_tps)).exp();
         b.extend(f32_bytes(&[on(s.mass_go), mass_keep, s.hold_margin, s.lunge_haste]));
         b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
+        // The Trunk's amber (12-10), only with the front, and a spare word.
+        b.extend(f32_bytes(&[on(s.amber), s.amber_q2, s.amber_self, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

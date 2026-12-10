@@ -378,6 +378,17 @@ struct Params {
     // strike at 0:20-0:26 on 5 of 8 maps, the squad wiped on 5); kept, a
     // thread ripens by how long it has smelled the squad.
     muster_dread: f32, muster_dread_half: f32, muster_smell: f32,
+    // **The Trunk's amber springs together** (12-10, the slime-fight
+    // roadmap's phase 3; `Settings::amber`, 0 off): each shot that a set
+    // walker's armour takes lays `amber` into its cell's muster, a cell
+    // holding set walkers lays `muster_lay` x `amber_self` a step too (so
+    // amber left alone fills over the front's tau), and a set walker
+    // springs when its cell passes `muster_q`, or when the call reaches it
+    // and its own cell holds `amber_q2` or more. The call runs through the
+    // amber alone, so a charged patch springs at once; it replaces the hold
+    // of `set_spring` (each walker on its own clock, 12-01). Then a spare
+    // word.
+    amber: f32, amber_q2: f32, amber_self: f32, amber_pad: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -789,6 +800,23 @@ const MU_FED: u32 = 0xFFFu;
 const MU_HOLD: u32 = 0x1000u;
 const MU_FIRE: u32 = 0x40000000u;
 const MU_GO: u32 = 0x80000000u;
+// The Trunk's amber (`amber`): shots its set walkers' armour took this
+// step on the cell, bits 24-29 (capped at 62, so no carry reaches MU_FIRE).
+const MU_BLOW: u32 = 0x01000000u;
+// A cell's amber charge this step from its mark `mk`: the shots its set
+// walkers' armour took, and its own fill where walkers are set (the set
+// count of the last tick).
+fn amber_charge(i: u32, mk: u32) -> f32 {
+    if (P.amber <= 0.0) { return 0.0; }
+    var a = P.amber * f32((mk >> 24u) & 63u);
+    if (P.amber_self > 0.0 && atomicLoad(&news[setc_at() + i]) > 0u) { a += P.muster_lay * P.amber_self; }
+    return a;
+}
+fn amber_blow(k: u32, c: u32) {
+    if (P.amber <= 0.0 || P.muster_lay <= 0.0 || c == NONE || !is_set(k)) { return; }
+    let cells = P.w * P.h;
+    if (((atomicLoad(&gdep[4u * cells + c]) >> 24u) & 63u) < 62u) { atomicAdd(&gdep[4u * cells + c], MU_BLOW); }
+}
 const MIND_T: u32 = 0x1FFFFFFFu;
 fn mind_at() -> u32 { return gas_base() + GAS_SLOTS + P.n; }
 // `sense` reads walker k's Mind word once (`held_mk`, as `held_k`): it and
@@ -917,7 +945,19 @@ fn set_step(k: u32, here: u32) -> bool {
     let fort = fort_at(here);
     let w = set_word(k);
     if (w > 0u) {
-        if (springs() && set_held(w) >= P.set_spring && (!fort || squad_by(here))) { spring(k); return false; }
+        if (P.amber > 0.0 && P.muster_lay > 0.0 && !fort) {
+            // With the amber on (and the front, which fills it), a walker
+            // springs by its cell's muster, not its own hold; a ring's
+            // walkers still sortie as before.
+            let cells = P.w * P.h;
+            let mv = germ_in[6u * cells + here];
+            let called = germ_in[7u * cells + here] > 0.3 && mv >= P.amber_q2;
+            if (mv > P.muster_q || called) {
+                atomicOr(&gdep[4u * cells + here], MU_FIRE);
+                spring(k);
+                return false;
+            }
+        } else if (springs() && set_held(w) >= P.set_spring && (!fort || squad_by(here))) { spring(k); return false; }
         if (s < P.set_wake && !fort) { set_put(k, 0u); return false; }
         return true;
     }
@@ -3725,7 +3765,10 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         // A shot or the wipe leaves the allowance as it is (it spends and
         // fades again once the cell is back).
         if (buds) { germ_out[5u * c + i] = germ_in[5u * c + i] - f32(atomicLoad(&gdep[3u * c + i])); }
-        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i]; germ_out[7u * c + i] = 0.0; germ_out[8u * c + i] = 0.0; germ_out[9u * c + i] = 0.0; }
+        // The muster stays as it was, but the Trunk's amber still charges
+        // here (`amber_charge`): a cell a shot cut this step is the amber
+        // that took the blow.
+        if (mus) { germ_out[6u * c + i] = germ_in[6u * c + i] + amber_charge(i, atomicLoad(&gdep[4u * c + i])); germ_out[7u * c + i] = 0.0; germ_out[8u * c + i] = 0.0; germ_out[9u * c + i] = 0.0; }
         for (var s = 0u; s < nsp(); s++) { sp_out[s * c + i] = 0.0; }
         if ((P.scorched & 1u) != 0u) {
             let left = crater_at(i);
@@ -3805,9 +3848,12 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         let own = trail_m[(y - y0 + 1u) * TRAIL_RIM + x - x0 + 1u];
         var nm = mix(own, msum / n, P.muster_spread) * P.muster_keep;
         let mk = atomicLoad(&gdep[4u * c + i]);
-        if ((mk & MU_FED) > 0u) {
+        // (Not on the Trunk's amber: its walkers' fed marks would fill the
+        // amber on a clock.)
+        if ((mk & MU_FED) > 0u && P.amber <= 0.0) {
             nm += P.muster_lay;
         }
+        nm += amber_charge(i, mk);
         // Comeback waves: the squad's dead on an occupied cell lay too.
         if (P.muster_dread > 0.0 && atomicLoad(&occ[i]) > 0u) {
             let d = dread_at(i);
@@ -3823,6 +3869,12 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         if ((mk & MU_FIRE) != 0u) {
             nm = 0.0;
             call = 1.0;
+        } else if (P.amber > 0.0 && atomicLoad(&news[setc_at() + i]) > 0u && x > 0u && y > 0u && x + 1u < P.w && y + 1u < P.h) {
+            // The Trunk's call runs through the amber.
+            for (var q = 0u; q < 8u; q++) {
+                let d = NEIGH8[q];
+                call = max(call, germ_in[7u * c + u32(i32(y) + d.y) * P.w + u32(i32(x) + d.x)] * P.call_keep);
+            }
         } else if (P.muster_q2 > 0.0 && own > P.muster_q2 && x > 0u && y > 0u && x + 1u < P.w && y + 1u < P.h) {
             for (var q = 0u; q < 8u; q++) {
                 let d = NEIGH8[q];
@@ -4657,6 +4709,7 @@ fn strike(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (struck(c, q)) {
             // A lump's armoured member is hurt (`armoured`), not counted (it
             // lost no mass).
+            amber_blow(k, c);
             if (armoured(k)) { return; }
             atomicSub(&occ[c], 1u);
             atomicStore(&claim[c], NONE);
@@ -5688,7 +5741,17 @@ fn count(@builtin(global_invocation_id) gid: vec3<u32>) {
         // (`wstat[20]`) and the sums of their cells (21, 22), so the game
         // sees a wave and where it is with no read-back of its own, and
         // those marching or holding (23).
-        if (marching(k)) {
+        if (P.amber > 0.0 && P.muster_lay > 0.0 && springs() && lump_of(k) == 0u && ((dense_word(k) & DENSE_BIT) != 0u || is_set(k))) {
+            // The Trunk's sprung strikers count as the front's lunge (so a
+            // spring is a wave in the play log and drops a core when
+            // beaten), its set walkers as holding.
+            if (is_set(k)) { atomicAdd(&wstat[23], 1u); } else {
+                let wk = walkers[k];
+                atomicAdd(&wstat[20], 1u);
+                atomicAdd(&wstat[21], u32(max(wk.x, 0.0)));
+                atomicAdd(&wstat[22], u32(max(wk.y, 0.0)));
+            }
+        } else if (marching(k)) {
             if (lunging(k)) {
                 let wk = walkers[k];
                 atomicAdd(&wstat[20], 1u);
