@@ -1469,3 +1469,25 @@ Land line (fire is the Sprawler's counter, on top of Squad and arsenal's
 loadout work): dry or dryburn with front bites at most 0.7x torch's AND
 maps lost fewer than torch's AND drynow within 10% of now on fell with the
 same maps lost (no change without fire).
+
+Scored 2026-12-10 23:5xZ (run 48666055094, job logs; all 24 games played).
+
+| Arm | Fell | Maps lost | Bitten by the front | Maps with a front death |
+|---|---|---|---|---|
+| torch (batch 1) | 91 | 6 | 35 | 6 |
+| dry | 84 | 4 (won 1, 3 open) | 31 | 6 |
+| dryburn | 86 | 7 (won 1) | 32 | 6 |
+| drynow | 59 | 1 | 48 | 4 |
+| now (batch 1) | 59 | 1 | 48 | 4 |
+
+1. drynow plays now's games: right (the same 8 games exactly: without fire
+   nothing changes).
+2. dry front bites at most 0.7x torch's (24): WRONG (31, 0.89x); fell at
+   most torch's: right (84); maps lost at most torch's: right (4).
+3. dryburn bites at most dry's: WRONG (32 vs 31).
+4. not scored (the end sizes are not in the job logs' PLOG lines).
+
+Land line: not met (bites 0.89x, not 0.7x; dryburn lost 7). Two batches on
+the mechanism: fire is not the Sprawler's counter from the slime's side.
+dry's maps paired against torch: 2 better (seed 3 won, seed 1796057729
+open), 1 worse (seed 4 open where torch won), 5 the same; sign p 1.0.
