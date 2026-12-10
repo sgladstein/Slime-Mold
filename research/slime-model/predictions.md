@@ -1389,3 +1389,105 @@ open with 6.
 
 Land line: amber15f and amber25f meet it as batch 1's arms did;
 amber15fire misses it by a hair (53 fell against the 53.5 floor).
+
+## 2026-12-10 21:52Z: fire burns the Sprawler's muster, batch 1 (lab)
+
+Slime fights lane, week 1 (the lane brief: `muster_fire` did not land in
+#1267 because shots lay alarm too, so it halved bites without fewer wipes;
+it needs a fire-only burn). Lab key `fire_muster` R: within R cells of a
+burning cell (fire's heat over the plants' burn line, `firekill`'s test) the
+front's muster, mass, call and go call are spent. Planet 2 x 8 seeds (1-6,
+1796057728, 1796057729) x 300 s, GitHub. Arms: now (today, the run bot with
+no cards), torch (the bot brings a torch needle: cards=2,want=torch.needle),
+burn1 and burn2 (torch with `fire_muster` 1 and 2). Local pilot, seed
+1796057728, 150 s (software GPU, not GitHub's games): torch wiped at 1:44
+(10 fell, all to strikes), burn1 wiped at 2:29 (11 fell).
+
+1. torch against now: the torch needle alone (no Split, Rate, Range) is a
+   weaker gun on planet 2: fell at least now's, maps lost at least now's.
+2. burn1 against torch: fell at most 0.8x; maps lost at most torch's;
+   front deaths still on at least 3 maps.
+3. burn2: fell at most burn1's.
+4. On maps both torch and burn1 lose, burn1's wipe comes later on most.
+
+Land line (fire is the Sprawler's counter): a burn arm with fell at most
+0.8x torch's AND fewer maps lost than torch (or both 0 and fell at most
+0.7x) AND front deaths on at least 3 maps. Without fire nothing changes by
+construction (the key reads only burning cells), so step 2's band holds
+for a squad that brings none.
+
+Scored 2026-12-10 22:4xZ (run 48656549019, job logs; all 32 games played).
+
+| Arm | Fell | Maps lost | Bitten by the front | Maps with a front death |
+|---|---|---|---|---|
+| now (no cards) | 59 | 1 (won 6, 1 open) | 48 | 4 |
+| torch | 91 | 6 (1 open) | 35 | 6 |
+| burn1 | 79 | 7 (1 open) | 36 | 6 |
+| burn2 | 85 | 7 (1 open) | 36 | 6 |
+
+First strikes come at the same seconds with and without the burn (seed 4:
+0:41 in all three torch arms). Wipes moved both ways (seed 1796057728 1:43
+-> 2:03 / 2:22; seed 1796057729 4:04 -> 1:28 / 3:13).
+
+1. torch fell and lost at least now's: right (91 vs 59, 6 vs 1). The torch
+   needle alone is a much weaker planet 2 gun for the bot.
+2. burn1 fell at most 0.8x torch's: WRONG (0.87x), lost at most torch's:
+   WRONG (7 vs 6); front deaths on 3+ maps: right (6).
+3. burn2 fell at most burn1's: WRONG (85 vs 79).
+4. burn1's wipe later on most maps lost in both: WRONG (3 later, 2 sooner, 1 same, of 6).
+
+Land line: not met. Spending the muster where fire burns changes nothing the
+bot can see: bites by the front 35 -> 36. Likely why (not yet measured): the
+Sprawler's threads keep a strong trail (`thread_trail` 1), and a cell whose
+trail is over the plants' wet line does not burn (`slime_fire` returns 0
+and the trail decides), so fire stops at the thread instead of running
+along it to the muster. Squad and arsenal's 12-map batch the same day (draft
+#1274): Tinder and a Torch cut strikes about 70% but lost 11 of 12 (kills
+halved, own soldiers burned).
+
+## 2026-12-10 22:47Z: fire burns the Sprawler's muster, batch 2 (lab)
+
+Batch 1 found fire stops at the Sprawler's threads: a cell whose trail is
+over the plants' wet line counts as wet. Lab bit `thread_dry`: a thin cell
+(walkers on it, its 3 x 3 not packed) never wets against fire, so fire runs
+along a thread wherever there is fuel (plants, or crust) under it. Planet 2
+x the same 8 seeds x 300 s. Arms: dry (torch + thread_dry), dryburn (dry +
+`fire_muster` 1), drynow (no cards + thread_dry: the bot carries no fire, so
+this should play batch 1's now unless something else lights fires).
+Compared with batch 1's torch (91 fell, 6 lost, 35 bitten by the front)
+and now (59, 1, 48). Local pilot, seed 1796057728, 150 s: dry and dryburn
+both still open at 2:30 with no front bites, where torch was wiped at 1:44.
+
+1. drynow plays now's games (fell 59, lost 1) within 10% on fell, lost the same.
+2. dry: bitten by the front at most 0.7x torch's (at most 24); fell at most
+   torch's; maps lost at most torch's.
+3. dryburn: bitten by the front at most dry's.
+4. dry or dryburn: the slime is bigger at the end than torch's on most maps
+   (threads burning cost kills, not slime).
+
+Land line (fire is the Sprawler's counter, on top of Squad and arsenal's
+loadout work): dry or dryburn with front bites at most 0.7x torch's AND
+maps lost fewer than torch's AND drynow within 10% of now on fell with the
+same maps lost (no change without fire).
+
+Scored 2026-12-10 23:5xZ (run 48666055094, job logs; all 24 games played).
+
+| Arm | Fell | Maps lost | Bitten by the front | Maps with a front death |
+|---|---|---|---|---|
+| torch (batch 1) | 91 | 6 | 35 | 6 |
+| dry | 84 | 4 (won 1, 3 open) | 31 | 6 |
+| dryburn | 86 | 7 (won 1) | 32 | 6 |
+| drynow | 59 | 1 | 48 | 4 |
+| now (batch 1) | 59 | 1 | 48 | 4 |
+
+1. drynow plays now's games: right (the same 8 games exactly: without fire
+   nothing changes).
+2. dry front bites at most 0.7x torch's (24): WRONG (31, 0.89x); fell at
+   most torch's: right (84); maps lost at most torch's: right (4).
+3. dryburn bites at most dry's: WRONG (32 vs 31).
+4. not scored (the end sizes are not in the job logs' PLOG lines).
+
+Land line: not met (bites 0.89x, not 0.7x; dryburn lost 7). Two batches on
+the mechanism: fire is not the Sprawler's counter from the slime's side.
+dry's maps paired against torch: 2 better (seed 3 won, seed 1796057729
+open), 1 worse (seed 4 open where torch won), 5 the same; sign p 1.0.
