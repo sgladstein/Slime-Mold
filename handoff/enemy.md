@@ -42,8 +42,8 @@ Experiments "Slime attacks: no comeback" (`muster_dread=0`). Waves still do
 not rise over a game; pumps drawing waves (A2) did little and was not built.
 The front's centre was scaled twice until #1259.
 
-**The Sprawler's strikes** (12-10, roadmap phase 3, first slime; DRAFT until
-Scott's card of 12-10 ~00:15Z): the Sprawler (planet 2) gets the front too
+**The Sprawler's strikes** (12-10, roadmap phase 3, first slime; Scott's card
+"Yes, land them" 12-10 03:57Z, #1267): the Sprawler (planet 2) gets the front too
 (`Rules::front` 100 in `SPRAWLER_RULES`) with its own tier keys
 (`SPRAWLER_KEYS`, GPU only, `run::FRONT_KEYS`): `muster_smell` 20 /
 `muster_smell_r` 150 (a cell holding a walker beside an empty cell lays the
