@@ -389,7 +389,8 @@ struct Params {
     // of `set_spring` (each walker on its own clock, 12-01). LAB ONLY:
     // `fire_muster` R (0 off; 0 written where the dish has no plants): a
     // cell within R cells of a burning cell keeps no muster, mass, call or
-    // go call, so fire (not shots) burns a front's muster away.
+    // go call, so fire (not shots) burns a front's muster away. Bit 3 of
+    // the word: `thread_dry` (see `slime_fire`).
     amber: f32, amber_q2: f32, amber_self: f32, fire_muster: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
@@ -3898,7 +3899,7 @@ fn trail(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) 
         }
         // LAB ONLY: fire burns the muster (`fire_muster` R): within R cells
         // of a burning cell the muster and its call are spent.
-        let burnt = P.fire_muster > 0.0 && near_fire(x, y, i32(P.fire_muster));
+        let burnt = (u32(P.fire_muster) & 7u) > 0u && near_fire(x, y, i32(u32(P.fire_muster) & 7u));
         if (burnt) { nm = 0.0; call = 0.0; }
         germ_out[6u * c + i] = nm;
         germ_out[7u * c + i] = call;
@@ -6690,6 +6691,10 @@ fn plant(@builtin(global_invocation_id) gid: vec3<u32>) {
 // `setcount`; `S.t` is the tick's last step plus one here, the CPU's
 // `steps`. No new state.
 fn slime_fire(i: u32) -> u32 {
+    // LAB ONLY (`thread_dry`, bit 3 of the `fire_muster` word): a thin cell
+    // (walkers on it, the 3 x 3 not packed) never wets against fire, so
+    // fire runs along a thread wherever there is fuel under it.
+    if ((u32(P.fire_muster) & 8u) != 0u && atomicLoad(&occ[i]) > 0u && !packed(i)) { return 1u; }
     let dry_on = (P.fire_dry & 1u) != 0u;
     let fed_on = (P.fire_dry & 2u) != 0u;
     if (!(dry_on || fed_on) || (!fed_on && trail_out[i] < pf(8u))) { return 0u; }

@@ -6,39 +6,35 @@
 # shard i mod 8. `dials=D` adds D to every plan part.
 #
 # LAB ONLY (12-10, Slime fights lane week 1): fire burns the Sprawler's
-# muster (planet 2), batch 1: x 8 seeds x 300 s. now = today's planet 2
+# muster (planet 2). Batch 2: x 8 seeds x 300 s, `thread_dry` (thin cells
+# never wet against fire, so fire runs along threads where there is fuel).
+# Batch 1 (run 48656549019) played now, torch, burn1, burn2; GitHub repeats
+# those games exactly, so they are not played again.
+# Batch 1's notes: now = today's planet 2
 # (the run bot, no cards); torch = the bot brings a torch needle
 # (cards=2,want=torch.needle); burn1 / burn2 = torch with `fire_muster` 1 / 2
 # (within 1 / 2 cells of a burning cell the muster, mass and calls are spent).
-now 2 1 300
-torch 2 1 300 dials=cards=2,want=torch.needle
-burn1 2 1 300 dials=cards=2,want=torch.needle fire_muster=1
-burn2 2 1 300 dials=cards=2,want=torch.needle fire_muster=2
-now 2 2 300
-torch 2 2 300 dials=cards=2,want=torch.needle
-burn1 2 2 300 dials=cards=2,want=torch.needle fire_muster=1
-burn2 2 2 300 dials=cards=2,want=torch.needle fire_muster=2
-now 2 3 300
-torch 2 3 300 dials=cards=2,want=torch.needle
-burn1 2 3 300 dials=cards=2,want=torch.needle fire_muster=1
-burn2 2 3 300 dials=cards=2,want=torch.needle fire_muster=2
-now 2 4 300
-torch 2 4 300 dials=cards=2,want=torch.needle
-burn1 2 4 300 dials=cards=2,want=torch.needle fire_muster=1
-burn2 2 4 300 dials=cards=2,want=torch.needle fire_muster=2
-now 2 5 300
-torch 2 5 300 dials=cards=2,want=torch.needle
-burn1 2 5 300 dials=cards=2,want=torch.needle fire_muster=1
-burn2 2 5 300 dials=cards=2,want=torch.needle fire_muster=2
-now 2 6 300
-torch 2 6 300 dials=cards=2,want=torch.needle
-burn1 2 6 300 dials=cards=2,want=torch.needle fire_muster=1
-burn2 2 6 300 dials=cards=2,want=torch.needle fire_muster=2
-now 2 1796057728 300
-torch 2 1796057728 300 dials=cards=2,want=torch.needle
-burn1 2 1796057728 300 dials=cards=2,want=torch.needle fire_muster=1
-burn2 2 1796057728 300 dials=cards=2,want=torch.needle fire_muster=2
-now 2 1796057729 300
-torch 2 1796057729 300 dials=cards=2,want=torch.needle
-burn1 2 1796057729 300 dials=cards=2,want=torch.needle fire_muster=1
-burn2 2 1796057729 300 dials=cards=2,want=torch.needle fire_muster=2
+dry 2 1 300 dials=cards=2,want=torch.needle thread_dry=1
+dryburn 2 1 300 dials=cards=2,want=torch.needle thread_dry=1 fire_muster=1
+drynow 2 1 300 thread_dry=1
+dry 2 2 300 dials=cards=2,want=torch.needle thread_dry=1
+dryburn 2 2 300 dials=cards=2,want=torch.needle thread_dry=1 fire_muster=1
+drynow 2 2 300 thread_dry=1
+dry 2 3 300 dials=cards=2,want=torch.needle thread_dry=1
+dryburn 2 3 300 dials=cards=2,want=torch.needle thread_dry=1 fire_muster=1
+drynow 2 3 300 thread_dry=1
+dry 2 4 300 dials=cards=2,want=torch.needle thread_dry=1
+dryburn 2 4 300 dials=cards=2,want=torch.needle thread_dry=1 fire_muster=1
+drynow 2 4 300 thread_dry=1
+dry 2 5 300 dials=cards=2,want=torch.needle thread_dry=1
+dryburn 2 5 300 dials=cards=2,want=torch.needle thread_dry=1 fire_muster=1
+drynow 2 5 300 thread_dry=1
+dry 2 6 300 dials=cards=2,want=torch.needle thread_dry=1
+dryburn 2 6 300 dials=cards=2,want=torch.needle thread_dry=1 fire_muster=1
+drynow 2 6 300 thread_dry=1
+dry 2 1796057728 300 dials=cards=2,want=torch.needle thread_dry=1
+dryburn 2 1796057728 300 dials=cards=2,want=torch.needle thread_dry=1 fire_muster=1
+drynow 2 1796057728 300 thread_dry=1
+dry 2 1796057729 300 dials=cards=2,want=torch.needle thread_dry=1
+dryburn 2 1796057729 300 dials=cards=2,want=torch.needle thread_dry=1 fire_muster=1
+drynow 2 1796057729 300 thread_dry=1

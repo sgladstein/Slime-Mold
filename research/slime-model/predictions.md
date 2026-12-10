@@ -1444,3 +1444,28 @@ and the trail decides), so fire stops at the thread instead of running
 along it to the muster. Squad and arsenal's 12-map batch the same day (draft
 #1274): Tinder and a Torch cut strikes about 70% but lost 11 of 12 (kills
 halved, own soldiers burned).
+
+## 2026-12-10 22:47Z: fire burns the Sprawler's muster, batch 2 (lab)
+
+Batch 1 found fire stops at the Sprawler's threads: a cell whose trail is
+over the plants' wet line counts as wet. Lab bit `thread_dry`: a thin cell
+(walkers on it, its 3 x 3 not packed) never wets against fire, so fire runs
+along a thread wherever there is fuel (plants, or crust) under it. Planet 2
+x the same 8 seeds x 300 s. Arms: dry (torch + thread_dry), dryburn (dry +
+`fire_muster` 1), drynow (no cards + thread_dry: the bot carries no fire, so
+this should play batch 1's now unless something else lights fires).
+Compared with batch 1's torch (91 fell, 6 lost, 35 bitten by the front)
+and now (59, 1, 48). Local pilot, seed 1796057728, 150 s: dry and dryburn
+both still open at 2:30 with no front bites, where torch was wiped at 1:44.
+
+1. drynow plays now's games (fell 59, lost 1) within 10% on fell, lost the same.
+2. dry: bitten by the front at most 0.7x torch's (at most 24); fell at most
+   torch's; maps lost at most torch's.
+3. dryburn: bitten by the front at most dry's.
+4. dry or dryburn: the slime is bigger at the end than torch's on most maps
+   (threads burning cost kills, not slime).
+
+Land line (fire is the Sprawler's counter, on top of Squad and arsenal's
+loadout work): dry or dryburn with front bites at most 0.7x torch's AND
+maps lost fewer than torch's AND drynow within 10% of now on fell with the
+same maps lost (no change without fire).
