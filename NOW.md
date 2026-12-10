@@ -65,8 +65,8 @@ recommendation; twice a week Direction lists any card older than 72 hours.
 | What | Lane | State |
 |---|---|---|
 | Ease the landing and grow Hard's offset with the step (+1 at step 2, not +2.5)? | Direction | To ask after the first review |
-| Formation rules; the shield look | Squad and arsenal | Waiting since 12-04, moving to the lane |
-| Keep or drop the cliffs; which planet-variety idea first | Look, sound and frames | Waiting since 12-05 and 12-03, moving to the lane |
+| Formation rules (line of fire, shoulder to shoulder) | Squad and arsenal | Re-asked in its thread 12-10 (the 12-04 shield look was answered 12-04 06:48Z, #1168) |
+| Keep or drop the cliffs; which planet-variety idea first | Look, sound and frames | Re-asked in its thread 12-10 |
 | "Automatically delete head branches" in the repository settings | none | His switch |
 
 **Paused until about Jan 7** (his asks; strike any to keep it going): new world
@@ -78,6 +78,9 @@ that remember you and the slime spreading between planets; the plumbing network.
 
 At most five, offers, not requests: [`news/things-to-try.txt`](news/things-to-try.txt),
 shown beside "What is new" ([`news/whats-new.txt`](news/whats-new.txt)).
+Today (12-10): the four slime rules he has not met (planet 1's biting waves,
+comeback waves, the Sprawler's strikes, births paid by the slime alive) and
+the end card's 1-5 difficulty rating.
 
 ## Where things are
 
