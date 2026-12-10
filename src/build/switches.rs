@@ -262,8 +262,8 @@ pub const SWITCHES: &[Switch] = &[
         default: "waves",
         lane: Lane::Enemy,
         since: "2026-12-09",
-        sees: "Raid timer: the planet 1 slime (the Drifter) sends raids on a drawn timer at your pumps and buildings, as before 12-09, instead of its own waves: well-fed slime massing just past your guns and lunging at you all at once, biting by the food it carries. No comeback: its waves, but the slime you kill no longer brings the next one sooner (each waits for the body to fill again, about 2:30)",
-        why_off: "The owner's card of 12-09 14:56Z (\"Yes, land them\") put the biting waves in the raid timer's place on the Drifter, the slime they were tested on, and kept the old raids to compare in play",
+        sees: "Raid timer: the planet 1 and 2 slimes (the Drifter and the Sprawler) send raids on a drawn timer at your pumps and buildings, as before 12-09, instead of their own attacks: the Drifter's well-fed slime massing just past your guns and lunging at you all at once, biting by the food it carries, and the Sprawler's threads striking where they have smelled your soldiers for a while. No comeback: the attacks, but the slime you kill no longer brings the next one sooner (each waits for the body to fill again, about 2:30 on the Drifter)",
+        why_off: "The owner's card of 12-09 14:56Z (\"Yes, land them\") put the biting waves in the raid timer's place on the Drifter, the slime they were tested on, and kept the old raids to compare in play; the Sprawler's thread strikes took its raid timer's place on 12-10",
     },
     Switch {
         key: "smell",
