@@ -963,7 +963,7 @@ pub fn does_to_you(tier: Tier) -> DoesToYou {
         // (`TRUNK_KEYS`), and since 11-18 it walls the crystals it holds
         // (`fort` in `TRUNK_RULES`).
         // Since 2026-12-01 its amber springs back (`set_spring`, `fort_sortie`).
-        Tier::Trunk => DoesToYou { says: "Shot, it sets in amber, then springs at you. Its crystal walls charge when you come near. Burn the amber first.", rules: TRUNK_RULES, keys: TRUNK_KEYS },
+        Tier::Trunk => DoesToYou { says: "Shot, it sets in amber, and the amber springs at you all at once. Its crystal walls charge when you come near. Burn the amber first.", rules: TRUNK_RULES, keys: TRUNK_KEYS },
         Tier::Swarmer => DoesToYou { says: "Its surges charge you from far off. Cut it to a quarter and all of it comes.", rules: SWARMER_RULES, keys: SWARMER_KEYS },
         Tier::Sporer => DoesToYou { says: "Struck, it scatters spores that grow new slime. Kill it fast, or fight its seedlings.", rules: &[], keys: SPORER_KEYS },
         Tier::Sleeper => DoesToYou { says: "It grows while it sleeps. Every minute you farm, there is more to wake.", rules: &[], keys: SLEEPER_KEYS },
@@ -1080,8 +1080,34 @@ pub const DREAM_KEYS: [&str; 1] = ["dream"];
 // GPU engine keys only (`gpu::set`'s `crust` and `setting` set several
 // numbers at once; the CPU setter has no such names, and new slime work is
 // GPU only since the owner's 11-17 19:21Z answer).
-const TRUNK_RULES: &[(&str, f32)] = &[("set_block", 5.0), ("fort", 3.0)];
-const TRUNK_KEYS: &[(&str, &str)] = &[("crust", "1"), ("crust_weight", "8"), ("crust_fast", "1"), ("setting", "1"), ("set_spring", "8"), ("fort_sortie", "30"), ("fire_fed", "1")];
+// - `front` 15 with `amber` 0.4, `amber_self` 1, `amber_q2` 0.3,
+//   `call_keep` 0.8 and `muster_haste` 0 (2026-12-10, the slime-fight
+//   roadmap's phase 3): the amber springs together. Each shot its armour
+//   takes charges its cell, amber fills by itself over 15 s, and a charged
+//   patch springs at once (the call runs through the amber), in place of
+//   each walker's 8 s hold (a clock, which the owner's 12-04 ruling rules
+//   out for slime behaviour) and of the raid timer; nothing else musters
+//   or marches. Planet 3 on GitHub, 8 maps, 5 min, the run bot: 2-5
+//   springs a game of mostly 1,000-3,700, the bot lost 3 maps and 69
+//   soldiers against 5 and 107 with the 8 s hold; tau 25 lost 56, the
+//   call needing 0.6 only 37 (too soft). `set_spring` stays the ring's
+//   sortie hold, and is the whole spring again with the Experiments' raid
+//   timer (front 0). Report: `Reports/phase3-trunk-2026-12-10/`.
+const TRUNK_RULES: &[(&str, f32)] = &[("set_block", 5.0), ("fort", 3.0), ("front", 15.0)];
+const TRUNK_KEYS: &[(&str, &str)] = &[
+    ("crust", "1"),
+    ("crust_weight", "8"),
+    ("crust_fast", "1"),
+    ("setting", "1"),
+    ("set_spring", "8"),
+    ("fort_sortie", "30"),
+    ("fire_fed", "1"),
+    ("amber", "0.4"),
+    ("amber_self", "1"),
+    ("amber_q2", "0.3"),
+    ("call_keep", "0.8"),
+    ("muster_haste", "0"),
+];
 // Swarmer, planet 4, attack-move: a surge reaches 25 cells past the gun's
 // range (`Rules::panic_margin` 5) and lunges at 3x (`surge_haste` 2):
 // health 74 -> 29. Tried and backfired: the alarm louder (alarm_relay 20,
@@ -5039,7 +5065,7 @@ mod tests {
             }
             // The biting front is the Drifter's (12-09) and the Sprawler's
             // (12-10).
-            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler), "{}", t.name());
+            assert_eq!(r.front > 0.0, matches!(*t, Tier::Drifter | Tier::Sprawler | Tier::Trunk), "{}", t.name());
             // The fire-shy Sprawler, on both engines; no other rung is.
             // The CPU setter takes the keys it has: the Trunk's are the GPU
             // engine's alone (`TRUNK_KEYS`).
