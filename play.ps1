@@ -35,9 +35,24 @@ function Get-CiBuild($repo) {
         # Local edits to the game are not in CI's build.
         $dirty = git -C $repo status --porcelain --untracked-files=no -- $GameFiles
         if ($dirty) { return $null }
+        $dir = Join-Path $repo "target\ci"
+        $have = Join-Path $dir "build.txt"
+        $exe = Join-Path $dir "larder-world.exe"
+        # The build already here, if it is this code: no network needed.
+        # (A run held on its build, `Get-HeldSave`, keeps an older
+        # checkout while CI's release has moved on to a newer main.)
+        if ((Test-Path $have) -and (Test-Path $exe)) {
+            $mine = (Get-Content -LiteralPath $have -TotalCount 1).Trim()
+            if ($mine -match '^[0-9a-f]{40}$') {
+                git -C $repo cat-file -e "$mine^{commit}" 2>$null
+                if ($LASTEXITCODE -eq 0) {
+                    git -C $repo diff --quiet $mine HEAD -- $GameFiles
+                    if ($LASTEXITCODE -eq 0) { return $dir }
+                }
+            }
+        }
         $ProgressPreference = "SilentlyContinue"   # 5.1 draws a progress bar that slows a download many times over
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $dir = Join-Path $repo "target\ci"
         New-Item -ItemType Directory -Force -Path $dir | Out-Null
         $stamp = Join-Path $dir "build.txt.new"
         Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri "$BuildUrl/build.txt" -OutFile $stamp
@@ -49,8 +64,6 @@ function Get-CiBuild($repo) {
         if ($LASTEXITCODE -ne 0) { return $null }
         git -C $repo diff --quiet $built HEAD -- $GameFiles
         if ($LASTEXITCODE -ne 0) { return $null }
-        $have = Join-Path $dir "build.txt"
-        $exe = Join-Path $dir "larder-world.exe"
         if ((Test-Path $have) -and (Test-Path $exe) -and ((Get-Content -LiteralPath $have -TotalCount 1).Trim() -eq $built)) { return $dir }
         Say "Getting the game CI built for this code"
         $zip = Join-Path $dir "larder-world-windows.zip"
@@ -139,6 +152,27 @@ function Send-PlayLogs($repo, $remote = "origin", $ask = $false) {
     }
 }
 
+# The run's mid-planet save, if there is one: `planet.sav` beside the
+# run's `run.txt` (the game's `run_save_path`: `LARDER_RUN`, else
+# `%APPDATA%\Larder World`). Returns its path, or $null.
+#
+# Why (the 12-10 plan, Engine's job 3): the game reads a mid-planet save
+# only with the build that wrote it; another build sets it aside and the
+# planet lands fresh. play.cmd pulled main at every launch, so quitting
+# mid-planet and coming back after any update lost the planet. While this
+# file exists the update waits, and the same build plays; once the planet
+# is done (the game deletes the file when the save is read, when a planet
+# lands fresh and with the run) the next launch updates. Between planets
+# the run itself (`run.txt`, text) carries over to a new build.
+function Get-HeldSave() {
+    $run = $env:LARDER_RUN
+    if ($run) { $dir = Split-Path -Parent $run } elseif ($env:APPDATA) { $dir = Join-Path $env:APPDATA "Larder World" } else { return $null }
+    if (-not $dir) { return $null }
+    $sav = Join-Path $dir "planet.sav"
+    if (Test-Path -LiteralPath $sav) { return $sav }
+    return $null
+}
+
 # scripts\play-selftest.ps1 loads the functions above and stops here.
 if ($env:LARDER_PLAY_FUNCTIONS_ONLY) { return }
 
@@ -151,6 +185,16 @@ if ($args.Count -gt 0 -and $args[0] -eq "send-logs") {
     if (-not $said) { $said = "There are no play logs to send." }
     Say $said
     exit 0
+}
+
+# `play.cmd update`: update even with a run saved mid-planet (that save
+# is then set aside and the planet lands fresh).
+# (A copy of $args: PowerShell's own is not for reassigning.)
+$force = $false
+$gameArgs = @($args)
+if ($gameArgs.Count -gt 0 -and $gameArgs[0] -eq "update") {
+    $force = $true
+    $gameArgs = @($gameArgs | Select-Object -Skip 1)
 }
 
 Set-Location -LiteralPath $repo
@@ -173,7 +217,10 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
     $replays = @(git ls-files -m -- 'larder-world-replay-*.txt')
     foreach ($f in $replays) { Copy-Item -Force $f "$f.keep"; git checkout -- $f }
     $dirty = git status --porcelain --untracked-files=no
-    if ($dirty) {
+    $held = if ($force) { $null } else { Get-HeldSave }
+    if ($held) {
+        Say "Your run is saved mid-planet, so I'm not updating: the same build plays, and the planet carries on where you left it. Updates come back once that planet is done (or run: play.cmd update)." Yellow
+    } elseif ($dirty) {
         Say "You have local changes, so I'm not updating. Playing the code as it is." Yellow
         $dirty | ForEach-Object { Write-Host "   $_" }
     } else {
@@ -198,7 +245,7 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
                 foreach ($f in $replays) { if (Test-Path "$f.keep") { Move-Item -Force "$f.keep" $f } }
                 Say "play.cmd itself was updated; starting the new one"
                 $env:LARDER_PLAY_RESTARTED = "1"
-                & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @args
+                & powershell -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @gameArgs
                 exit $LASTEXITCODE
             }
         }
@@ -239,7 +286,7 @@ if ($bin) {
 #    the maps and missions are.
 Say "Starting Larder World" Green
 $env:LARDER_ROOT = $repo
-& (Join-Path $bin "larder-world.exe") @args
+& (Join-Path $bin "larder-world.exe") @gameArgs
 $code = $LASTEXITCODE
 
 # 4. Send the play logs. After the game has quit, so it never holds up
