@@ -77,9 +77,16 @@ New-Item -ItemType Directory -Force -Path $ci | Out-Null
 Set-Content -LiteralPath (Join-Path $ci "build.txt") -Value (git -C $work rev-parse HEAD)
 Set-Content -LiteralPath (Join-Path $ci "larder-world.exe") -Value "not a game"
 Check ((@(Get-CiBuild $work)[-1]) -eq $ci) "the build already here for this code is kept"
+# A note-only commit keeps it (a.txt is not a game file); a change under
+# src does not.
 Set-Content -LiteralPath (Join-Path $work "a.txt") -Value "y"
 git -C $work -c user.name=t -c user.email=t@example.com commit --quiet -am "b"
-Check ($null -eq (@(Get-CiBuild $work)[-1])) "and not once the code has moved on"
+Check ((@(Get-CiBuild $work)[-1]) -eq $ci) "and after a commit that changes no game file"
+New-Item -ItemType Directory -Force -Path (Join-Path $work "src") | Out-Null
+Set-Content -LiteralPath (Join-Path $work "src\main.rs") -Value "fn main() {}"
+git -C $work add src
+git -C $work -c user.name=t -c user.email=t@example.com commit --quiet -m "c"
+Check ($null -eq (@(Get-CiBuild $work)[-1])) "but not once the game's code has moved on"
 
 # A run saved mid-planet holds the update (Get-HeldSave), found beside
 # the run's save (LARDER_RUN here; %APPDATA%\Larder World in play).
