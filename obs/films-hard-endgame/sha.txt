@@ -1,0 +1,1 @@
+﻿exe: lw-e94b.exe MD5 6d24f627a0e006ff66c669523b78ca09 (hard2's build of e94ba27a7); run from D:\slime-moves5 at e94ba27a7
