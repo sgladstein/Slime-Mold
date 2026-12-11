@@ -1389,3 +1389,26 @@ open with 6.
 
 Land line: amber15f and amber25f meet it as batch 1's arms did;
 amber15fire misses it by a hair (53 fell against the 53.5 floor).
+
+## 2026-12-11 00:1xZ: the levels mix at their borders (`level_mix`), batch 1 (lab)
+
+Slime fights lane, on Look's 12-10 ask (step 10's levels meet on straight
+borders, "a map of countries"). Lab key `level_mix` p: each step a walker
+off a levelled crystal takes, with chance p, the level marked this step on
+a random cell beside its own (`breed` marks each cell in `gdep` block 5;
+`level_vote` in `born`). A rule at birth alone (the first try) left packed
+borders straight, since packed bodies seldom bud at their borders. Films on
+step 10 seed 1 (cloud GPU, 60 and 90 s): 0.002 barely moves a border, 0.01
+gives a speckled fringe where orange meets purple, 0.03 a broad mixed band
+and purple specks deep into the orange. GitHub batch, the run bot, 300 s:
+steps 2 and 3 x 8 seeds (now, mix01, mix03; step 2's now is lab #1277 batch
+1's, 59 fell, 1 lost), step 6 x 4 seeds (now, mix01).
+
+1. mix01: soldiers fell within 0.8-1.25x now on step 2 and on step 3; maps
+   lost within one of now's on each.
+2. mix03: fell further from now than mix01 on at least one step.
+3. Step 6 mix01: fell within 0.7-1.4x now (4 maps).
+
+Land line (two-sided band, the lane's rule for a change to a step's slime):
+mix01 within 0.8-1.25x now's fell and within one map lost on steps 2 and 3.
+Step 1 cannot change (every walker is level 0 there).

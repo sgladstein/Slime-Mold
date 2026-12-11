@@ -92,10 +92,11 @@ pub const SPRING_FLOW: f32 = 0.12;
 /// planet 2 runs, 11-30; the Lab's census played 0.3 on every Sprawler).
 pub const SPRING_FED: f32 = 0.3;
 
-/// Bytes in `Params` (372 words; 368 until the Trunk's amber row, 12-10;
+/// Bytes in `Params` (376 words; 372 until the levels' mixing row, 12-11;
+/// 368 until the Trunk's amber row, 12-10;
 /// 348 until the biting front's five rows, 12-09; 344 until the budding allowance's row, 12-08; 340 until the
 /// downhill row, 12-04).
-pub const PARAMS_BYTES: usize = 1488;
+pub const PARAMS_BYTES: usize = 1504;
 /// The shields' block in `news` (`Engine::shield_at`): the view's header
 /// (four words a slot, slot 0 the whole frame's), then a count a slot.
 pub const SHIELD_SLOTS: usize = 16;
@@ -879,6 +880,13 @@ pub struct Settings {
     pub amber: f32,
     pub amber_q2: f32,
     pub amber_self: f32,
+    /// **The levels mix at their borders** (12-11, the Slime fights lane on
+    /// Look's ask): each step a walker off a levelled crystal takes, with
+    /// this chance, the level of the walkers on a random cell beside its own
+    /// (engine.wgsl's `breed` marks the cells in `gdep`'s sixth block,
+    /// `level_vote` reads them), so two levels' bodies interfinger where
+    /// they meet instead of standing on a straight border. 0 off.
+    pub level_mix: f32,
     /// The share of the birth line a walker fires its muster from (0 = the
     /// line itself; the Sprawler's 0.1, as its thread walkers are rarely at
     /// the line); only a walker at the line marks its cell fed.
@@ -1343,6 +1351,7 @@ impl Settings {
             amber: 0.0,
             amber_q2: 0.0,
             amber_self: 0.0,
+            level_mix: 0.0,
             muster_fed: 0.0,
             mass_spread: 0.0,
             solid_walls: true,
@@ -1762,6 +1771,7 @@ pub fn set(s: &mut Settings, key: &str, v: &str) -> Result<(), String> {
         "amber" => s.amber = f()?.max(0.0),
         "amber_q2" => s.amber_q2 = f()?.max(0.0),
         "amber_self" => s.amber_self = f()?.max(0.0),
+        "level_mix" => s.level_mix = f()?.clamp(0.0, 1.0),
         "muster_fed" => s.muster_fed = f()?.max(0.0),
         "mass_spread" => s.mass_spread = f()?.clamp(0.0, 1.0),
         "call_keep" => s.call_keep = f()?.clamp(0.0, 1.0),
@@ -2640,7 +2650,7 @@ impl Engine {
         // `bdep`'s third and fourth halves spores' and sleepers' deposits.
         // `gdep`'s fourth (12-08) counts the births that spend the budding
         // allowance a step (`Settings::allowance`).
-        let gdep = zeros("gdep", 5 * cells as usize * 4);
+        let gdep = zeros("gdep", 6 * cells as usize * 4);
         // The third block (11-14) is the gas cloud, the fourth (11-28, the
         // scent thread's experiment) the prey trail (`Settings::prey_life`),
         // the fifth the prey news, the sixth (12-08) the budding allowance.
@@ -3375,6 +3385,7 @@ impl Engine {
         b.extend(f32_bytes(&[on(s.lunge_bite), on(s.muster_dread), s.muster_dread_half, on(s.muster_smell)]));
         // The Trunk's amber (12-10), only with the front, and a spare word.
         b.extend(f32_bytes(&[on(s.amber), s.amber_q2, s.amber_self, 0.0]));
+        b.extend(f32_bytes(&[s.level_mix, 0.0, 0.0, 0.0]));
         self.setting = crusts && scars && s.set_scar > 0.0;
         self.energy_flows = self.grows && s.energy_flow > 0.0;
         // Switching withering on starts every walker as if it heard of food

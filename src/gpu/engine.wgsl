@@ -389,6 +389,14 @@ struct Params {
     // of `set_spring` (each walker on its own clock, 12-01). Then a spare
     // word.
     amber: f32, amber_q2: f32, amber_self: f32, amber_pad: f32,
+    // **The levels mix at their borders** (12-11, `Settings::level_mix`, 0
+    // off): each step a walker off a levelled crystal takes, with this
+    // chance, the level of the walkers on a random cell beside its own
+    // (`gdep` block 5, marked by `breed` each step; `level_vote`), so where
+    // two levels' bodies meet the border interfingers and drifts instead of
+    // standing as a straight line (Look, 12-10: "a map of countries"). The
+    // crystals still anchor each region. Then three spare words.
+    level_mix: f32, level_pad0: f32, level_pad1: f32, level_pad2: f32,
 };
 struct State { t: u32, top: f32, _a: u32, _b: u32 };
 // A pile's crystal: its run of `pcell` (`start`, `count`), and from the
@@ -3183,6 +3191,18 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (k >= P.n) { return; }
     icell[k] = NONE;
     let t = S.t;
+    // The levels' marks (`level_mix`): each walker's cell holds, of this
+    // step's walkers on it, the level (+ 1, low 4 bits) of the one with the
+    // highest key, the step in the high 16 bits so a newer step's mark wins
+    // without a clear; atomicMax, so the order threads run in does not
+    // matter (no race, the GPU repeat holds).
+    if (P.level_mix > 0.0 && lives(k)) {
+        let wk = walkers[k];
+        let mc = cell(wk.x, wk.y);
+        if (mc != NONE) {
+            atomicMax(&gdep[5u * P.w * P.h + mc], ((t & 0xFFFFu) << 16u) | (keyed(P.s_birth, t, k ^ 0x1E7E1u) & 0xFFF0u) | (grade_of(k) + 1u));
+        }
+    }
     let b = child_of(k, t);
     // **It grows while it sleeps** (`Settings::dream`, the Sleeper's on
     // planet 6, 2026-11-24; the Lab's prototype): a dormant walker buds a
@@ -3260,12 +3280,37 @@ fn breed(@builtin(global_invocation_id) gid: vec3<u32>) {
     icell[k] = j;
 }
 
+// **The levels mix at their borders** (`level_mix`, a chance a step): the
+// walker takes the level marked this step (`breed`) on a random cell beside
+// its own, as a voter does, unless it stands on a levelled crystal, whose
+// births hold each region to its crystal's level. Born children only on
+// free cells, so a rule at birth alone left the packed bodies' borders
+// straight; every walker voting makes them interfinger and drift. Here,
+// after `breed` has marked every cell, so no thread reads a mark another
+// is writing; each thread writes only its own walker's word.
+fn level_vote(k: u32, t: u32) {
+    let wk = walkers[k];
+    let c = cell(wk.x, wk.y);
+    if (c == NONE) { return; }
+    let pg = ground[c] & PILE_BITS;
+    if (pg != 0u && pg <= P.npiles && piles[pg - 1u]._c != 0u) { return; }
+    let d = NEIGH8[keyed(P.s_birth, t, k ^ 0x6E656967u) % 8u];
+    let nx = i32(c % P.w) + d.x;
+    let ny = i32(c / P.w) + d.y;
+    if (nx < 0 || ny < 0 || nx >= i32(P.w) || ny >= i32(P.h)) { return; }
+    let m = atomicLoad(&gdep[5u * P.w * P.h + u32(ny) * P.w + u32(nx)]);
+    if ((m & 15u) != 0u && (m >> 16u) == (t & 0xFFFFu)) {
+        set_dense(k, (dense_word(k) & ~GRADE_BITS) | (((m & 15u) - 1u) << GRADE_SHIFT));
+    }
+}
+
 @compute @workgroup_size(256)
 fn born(@builtin(global_invocation_id) gid: vec3<u32>) {
     let k = gid.x;
     if (k >= P.n) { return; }
     let j = icell[k];
     let t = S.t;
+    if (P.level_mix > 0.0 && lives(k) && unit(keyed(P.s_birth, t, k ^ 0x4C455645u)) < P.level_mix) { level_vote(k, t); }
     if (j == NONE || (crowd_of(species_of(k)) > 0u && atomicLoad(&claim[j]) != keyed(P.s_bclaim, t, k))) { return; }
     let b = child_of(k, t);
     // A dreamt child (`dream`) costs its sleeping parent nothing: it takes
