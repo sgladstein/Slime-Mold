@@ -143,9 +143,7 @@ snap_fields!(Engine {
     // Whether frames draw is the process's (`gpu::set_no_draw`).
     // The far smell's sources are in `news` already; the game sets them
     // again within 2 s (`World::set_far_field`).
-    // The flora's words are in `news`; the game sets them again each turn
-    // (`World::set_flora`), so the save's format is unchanged.
-    skip: [device, queue, groups, sorter, pile_levels, draws, food_src, flora],
+    skip: [device, queue, groups, sorter, pile_levels, draws, food_src],
     values: [
         grows, energy_flows, gas_at, gas_until, gas_immune, mind_rest, clouds, minds, mind_until, lured, hunted, waved, wave_w, heart, strikers, striker_held,
         forted, clouded, cloud_until, cloud_top, cloud_at, withers, reach, specks, lumps_on, lunge_bites, plant_no_clear, dense_at, plant_at, crust_at, shield_at, shield_live, plants,

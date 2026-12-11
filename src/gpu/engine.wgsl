@@ -6714,44 +6714,6 @@ fn pcap_of(i: u32, k: u32) -> f32 {
     return pget(PB_CAP, i) * pf(16u + k) * dry;
 }
 
-// **Flora that answers the fight** (2026-12-11, the thread "Make flora a
-// living ecosystem"; Scott 22:50Z: "explore how the Flora can be more of
-// an ecosystem simulation"). Two rules on each cell's kind word, whose
-// low 2 bits are the kind and whose high bits were unused (nothing reads
-// them but these passes and the view):
-// - **Burns heal in stages** (plant word 36, the chance a plant step that
-//   a dense pioneer cell beside its old kind takes it back; 0 off). A cell
-//   that burns (`fire`) keeps its kind in bits 8-9 and turns pioneer
-//   (bit 10): it grows back as meadow, the bright quick grass, and the view
-//   draws the young flush with flowers. Once dense, it goes back to its
-//   old kind, readily beside an unburnt cell of that kind (so brush and
-//   jungle creep back in from a burn's rim), else a thirtieth as often.
-//   The cell only marks itself here (bit 11); `pcopy`/`pcopyf` apply it,
-//   so no cell changes a kind that its neighbours read in this pass.
-//   Grass comes back from its roots (words 41-42): once its fire is out a
-//   burnt-out cell turns meadow (in `fire`, its own word) and grows from
-//   at least word 41's grass, word 42 quicker while pioneer. Spread from
-//   the rim alone moves about two cells a minute, so a burn stayed bare
-//   all game without it. Pioneer grass is green and doesn't catch (`fire`)
-//   until it turns back, so a burn is a firebreak for a few minutes.
-// - **Kill ground blooms** (words 37-40; 37 0 off): the dread the squad's
-//   kills lay (`dread_at`, about 20 s) feeds a nutrient count in bits
-//   16-23, which fades a 255th with chance word 38 a step (about 3 min
-//   from full) and lifts the cell's ceiling by word 39 (to at most 1) and
-//   its pace by word 40. The slime gets nothing from it (the owner 11-14:
-//   "Slime doesn't eat plants at all"); the view draws fed ground deeper
-//   green. Off (all 0) the plants run exactly as before, as the CPU twin
-//   test needs (no CPU twin: the owner's card 11-17 19:21Z).
-const PK_HOME: u32 = 0x300u;
-const PK_HOME_SHIFT: u32 = 8u;
-const PK_PIONEER: u32 = 0x400u;
-const PK_REVERT: u32 = 0x800u;
-const PK_NUT: u32 = 0xFF0000u;
-const PK_NUT_SHIFT: u32 = 16u;
-// How dense of its ceiling a pioneer cell grows before it can turn back.
-const PK_RIPE: f32 = 0.6;
-fn succession_on() -> bool { return pf(36u) > 0.0; }
-
 @compute @workgroup_size(256)
 fn plant(@builtin(global_invocation_id) gid: vec3<u32>) {
     let i = gid.x;
@@ -6759,24 +6721,15 @@ fn plant(@builtin(global_invocation_id) gid: vec3<u32>) {
     // Off open ground or on a crystal (the capacity block is 0 on both,
     // and on ground where nothing grows: the ground word tells them apart).
     if (agar[i] == 0u || (ground[i] & PILE_BITS) != 0u) { pset(PB_B, i, 0.0); return; }
-    var p = pget(PB_A, i);
+    let p = pget(PB_A, i);
     if (crater_at(i) > 0.0) { pset(PB_B, i, p * (1.0 - pf(3u))); return; }
     // Ground where nothing grows: only laid fuel (Tinder, `lay`) stands
     // here, and it withers by word 62 a step (the CPU's `Rates::rot`).
     if (pget(PB_CAP, i) <= 0.0) { pset(PB_B, i, max(p - pf(62u), 0.0)); return; }
     let x = i % P.w; let y = i / P.w;
-    let w0 = atomicLoad(&news[pblk(PB_KIND, i)]);
-    let pioneer = (w0 & PK_PIONEER) != 0u;
-    let home = (w0 & PK_HOME) >> PK_HOME_SHIFT;
-    // Burnt grass greens again from its roots once the fire is out.
-    if (pioneer && p < pf(41u) && pget(PB_FA, i) <= 0.0) { p = pf(41u); }
     var n = 0.0;
     var best = 0.0;
-    // Kinds compare on their low 2 bits only (the rest is the flora's).
-    var bk = w0 & 3u;
-    // Settled neighbours of this pioneer's old kind, dense enough to seed
-    // it (a bare neighbour's kind may change in this pass, so is not read).
-    var homes = 0u;
+    var bk = atomicLoad(&news[pblk(PB_KIND, i)]);
     for (var q = 0u; q < 4u; q++) {
         var ok = false; var j = 0u;
         if (q == 0u) { ok = x > 0u; j = i - 1u; }
@@ -6786,53 +6739,22 @@ fn plant(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (ok) {
             let v = pget(PB_A, j);
             n += v;
-            let wj = atomicLoad(&news[pblk(PB_KIND, j)]);
-            let kj = wj & 3u;
+            let kj = atomicLoad(&news[pblk(PB_KIND, j)]);
             if (v > best || (v == best && v > 0.0 && kj < bk)) { best = v; bk = kj; }
-            if (pioneer && v > 0.25 && (wj & PK_PIONEER) == 0u && kj == home) { homes += 1u; }
         }
     }
-    // The kill ground's nutrient: up to the dread here, fading slowly.
-    var nut = (w0 & PK_NUT) >> PK_NUT_SHIFT;
-    if (pf(37u) > 0.0 && P.dread_keep > 0.0) {
-        if (nut > 0u && unit(keyed(P.s_starve, S.t, i ^ 0xB1003000u)) < pf(38u)) { nut -= 1u; }
-        nut = max(nut, u32(clamp(dread_at(i) * pf(37u), 0.0, 1.0) * 255.0));
-    }
-    var k = w0 & 3u;
     if (p <= 0.0) {
-        if (n <= 0.0) {
-            if (nut != ((w0 & PK_NUT) >> PK_NUT_SHIFT)) { atomicStore(&news[pblk(PB_KIND, i)], (w0 & ~PK_NUT) | (nut << PK_NUT_SHIFT)); }
-            pset(PB_B, i, 0.0);
-            return;
-        }
-        // Burnt ground greens as grass first, whatever grew there.
-        k = select(bk, 0u, pioneer);
+        if (n <= 0.0) { pset(PB_B, i, 0.0); return; }
+        atomicStore(&news[pblk(PB_KIND, i)], bk);
     }
-    let fed = f32(nut) / 255.0;
-    let c0 = pcap_of(i, k);
-    let c = min(c0 * (1.0 + pf(39u) * fed), max(c0, 1.0));
-    var wn = (w0 & ~(3u | PK_NUT)) | k | (nut << PK_NUT_SHIFT);
-    if (pioneer && succession_on() && p >= PK_RIPE * c) {
-        let chance = select(pf(36u) / 30.0, pf(36u), homes > 0u);
-        if (unit(keyed(P.s_starve, S.t, i ^ 0x5ECC0000u)) < chance) { wn |= PK_REVERT; }
-    }
-    if (wn != w0) { atomicStore(&news[pblk(PB_KIND, i)], wn); }
+    let k = atomicLoad(&news[pblk(PB_KIND, i)]) & 3u;
+    let c = pcap_of(i, k);
     if (c <= 0.0) { pset(PB_B, i, 0.0); return; }
     // Laid fuel over the capacity withers back to it, growing nothing.
     if (p > c) { pset(PB_B, i, max(p - pf(62u), c)); return; }
-    let pace = pf(20u + k) * select(1.0, pf(2u), pwet(i)) * (1.0 + pf(40u) * fed) * select(1.0, 1.0 + pf(42u), pioneer);
+    let pace = pf(20u + k) * select(1.0, pf(2u), pwet(i));
     let room = 1.0 - p / c;
     pset(PB_B, i, clamp(p + (pf(0u) * p + pf(1u) * (n * 0.25)) * room * pace, 0.0, c));
-}
-
-// A pioneer cell marked to turn back (`plant`) takes its old kind, in the
-// copy pass, where no thread reads a neighbour's kind.
-fn flora_settle(i: u32) {
-    if (!succession_on()) { return; }
-    let w = atomicLoad(&news[pblk(PB_KIND, i)]);
-    if ((w & PK_REVERT) != 0u) {
-        atomicStore(&news[pblk(PB_KIND, i)], (w & ~(3u | PK_HOME | PK_PIONEER | PK_REVERT)) | ((w & PK_HOME) >> PK_HOME_SHIFT));
-    }
 }
 
 // **Dry slime burns** and **fed slime is fireproof** (`BigParams::
@@ -6912,14 +6834,7 @@ fn fire(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (x + 1u < P.w) { n += pget(PB_FA, i + 1u); }
         if (y > 0u) { n += pget(PB_FA, i - P.w); }
         if (y + 1u < P.h) { n += pget(PB_FA, i + P.w); }
-        let kw = atomicLoad(&news[pblk(PB_KIND, i)]);
-        // Young green grass on a burn doesn't catch until it has turned
-        // back (`plant`'s burns heal in stages): with it catching, a burn
-        // never went out, its embers lighting the regrowth as it came
-        // (12-11 film, planet 1 seed 1: specks of fire all over the burn
-        // at 4:00).
-        let green = succession_on() && (kw & PK_PIONEER) != 0u;
-        let burn = select(pf(28u + (kw & 3u)), 0.0, green);
+        let burn = pf(28u + (atomicLoad(&news[pblk(PB_KIND, i)]) & 3u));
         let dry = 1.0 - m;
         if (p >= pf(7u) && dice < pf(6u) * (n * 0.25) * p * burn * dry) { to = pf(4u); }
         pset(PB_FRESH, i, select(0.0, 1.0, to > 0.0));
@@ -6954,21 +6869,6 @@ fn fire(@builtin(global_invocation_id) gid: vec3<u32>) {
     // 2026-11-24): the counter its card names. The alarm it lays above
     // scars the cell again only at the scar's slow gain.
     if (to > 0.0 && P.scar_burn != 0u) { atomicStore(&crater[P.w * P.h + i], 0u); }
-    // A cell that burns turns pioneer, keeping its kind to go back to
-    // (`plant`'s burns heal in stages); only its own word, which no other
-    // fire thread reads.
-    if (to > 0.0 && succession_on()) {
-        let w = atomicLoad(&news[pblk(PB_KIND, i)]);
-        if ((w & PK_PIONEER) == 0u) {
-            atomicStore(&news[pblk(PB_KIND, i)], (w & ~(3u | PK_HOME | PK_REVERT)) | PK_PIONEER | ((w & 3u) << PK_HOME_SHIFT));
-        } else if ((w & PK_REVERT) != 0u) {
-            atomicStore(&news[pblk(PB_KIND, i)], w & ~PK_REVERT);
-        }
-    } else if (heat > 0.0 && pb < pf(7u) && succession_on()) {
-        // Out, and burnt to below fuel: it comes back as grass.
-        let w = atomicLoad(&news[pblk(PB_KIND, i)]);
-        if ((w & PK_PIONEER) != 0u && (w & 3u) != 0u) { atomicStore(&news[pblk(PB_KIND, i)], w & ~3u); }
-    }
     pset(PB_A, i, pb);
 }
 
@@ -6992,7 +6892,6 @@ fn pcopy(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (i >= P.w * P.h) { return; }
     pset(PB_A, i, pget(PB_B, i));
     pset(PB_FA, i, pget(PB_FB, i));
-    flora_settle(i);
 }
 
 // With fire on, `fire` copies the plants itself (it never reads block A)
@@ -7004,7 +6903,6 @@ fn pcopyf(@builtin(global_invocation_id) gid: vec3<u32>) {
     let i = gid.x;
     if (i >= P.w * P.h) { return; }
     pset(PB_FA, i, pget(PB_FB, i));
-    flora_settle(i);
 }
 
 @compute @workgroup_size(256)
@@ -7136,7 +7034,7 @@ fn ignite(@builtin(global_invocation_id) gid: vec3<u32>) {
             // The CPU lays its discs one at a time, so a cell under two
             // takes the most fuel of those over its plants.
             if (abs(dx) <= ceil(r) && abs(dy) <= ceil(r) && dx * dx + dy * dy <= r * r && pget(PB_A, i) < f) {
-                if (had <= 0.0) { atomicStore(&news[pblk(PB_KIND, i)], (atomicLoad(&news[pblk(PB_KIND, i)]) & PK_NUT) | 3u); }
+                if (had <= 0.0) { atomicStore(&news[pblk(PB_KIND, i)], 3u); }
                 pset(PB_A, i, f);
             }
         }

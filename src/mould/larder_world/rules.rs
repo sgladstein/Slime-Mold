@@ -208,27 +208,6 @@ pub struct Rules {
     /// disc sat mostly under the soldier's own sprite and hardly showed.
     pub trample_r: f32,
     pub trample_speed: f32,
-    /// **Burns heal in stages** (2026-12-11, the thread "Make flora a
-    /// living ecosystem"; Scott 22:50Z: flora "more of an ecosystem
-    /// simulation"): a burnt cell grows back as pioneer grass with
-    /// flowers, then, once dense, takes back its old kind with this
-    /// chance a plant step beside an unburnt cell of it (a thirtieth of
-    /// it elsewhere), so brush and jungle creep back in from a burn's rim.
-    /// 0.0074 is about 9 s a cell at 15 plant steps a second. 0 off: a
-    /// burn grows back as what it was. GPU only (engine.wgsl `plant`).
-    #[serde(default = "flora_regrow_default")]
-    pub flora_regrow: f32,
-    /// **Kill ground blooms** (the same thread): the nutrient a unit of
-    /// the kills' dread lays on a cell (full at 1; dread is about 0.36 on
-    /// a midgame front and 0.8-1.5 where the squad clears a crystal), which
-    /// lifts the plants' ceiling and pace there, so ground the squad fought
-    /// on grows back deep green. 0 off. The slime gets nothing from it.
-    #[serde(default = "flora_bloom_default")]
-    pub flora_bloom: f32,
-    /// The chance a plant step that the nutrient fades a 255th: 0.094 is
-    /// about 3 minutes from full at 15 plant steps a second.
-    #[serde(default = "flora_bloom_fade_default")]
-    pub flora_bloom_fade: f32,
     /// **Your own sleep gas** (2026-11-18, the owner's Noita rule: "Any
     /// single spell that is incredibly powerful is also really
     /// dangerous"): a soldier standing where the gas cloud is this many
@@ -1187,26 +1166,6 @@ pub const DREAD_ONSET: f32 = 57.0;
 /// so the ramp takes `DREAD_LIFE` x ln(57 / 7.7) = 40 s.
 pub const DREAD_FULL: f32 = 7.7;
 
-/// `Rules::flora_regrow`'s default (2026-12-11).
-pub const FLORA_REGROW: f32 = 0.0074;
-/// `Rules::flora_bloom`'s default: full nutrient at dread 0.6, where the
-/// slime stops budding (`DREAD_SALT`).
-pub const FLORA_BLOOM: f32 = 1.0 / 0.6;
-/// `Rules::flora_bloom_fade`'s default.
-pub const FLORA_BLOOM_FADE: f32 = 0.094;
-
-fn flora_regrow_default() -> f32 {
-    FLORA_REGROW
-}
-
-fn flora_bloom_default() -> f32 {
-    FLORA_BLOOM
-}
-
-fn flora_bloom_fade_default() -> f32 {
-    FLORA_BLOOM_FADE
-}
-
 fn dread_life_default() -> f32 {
     DREAD_LIFE
 }
@@ -1907,9 +1866,6 @@ impl Rules {
             "trample_to" => &mut self.trample_to,
             "trample_r" => &mut self.trample_r,
             "trample_speed" => &mut self.trample_speed,
-            "flora_regrow" => &mut self.flora_regrow,
-            "flora_bloom" => &mut self.flora_bloom,
-            "flora_bloom_fade" => &mut self.flora_bloom_fade,
             _ => return None,
         })
     }
@@ -1952,9 +1908,6 @@ impl Default for Rules {
             trample_to: 0.1,
             trample_r: 2.5,
             trample_speed: 2.0,
-            flora_regrow: FLORA_REGROW,
-            flora_bloom: FLORA_BLOOM,
-            flora_bloom_fade: FLORA_BLOOM_FADE,
             doze: 1.0,
             touch: 1.5,
             elbow: 1.6,
