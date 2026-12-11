@@ -47,6 +47,13 @@ and resume of a star-map run), 5 (60 fps at 4K on the GTX 1070).
   line for difficulty (his card 3), a `NOW.md` scorecard check, a save test
   on generated planets, the scorecard measured by Jan 4. Only this lane
   queues PC jobs, by a calendar in `NOW.md`.
+- **12-11, difficulty-ledger check** (his card 3): `wiki/lint.py`
+  `ledger_kept` fails a PR that changes `run.rs`, `route.rs`, `tiers.rs`,
+  `guns.rs`, `turrets.rs` or `engine.wgsl` (whole file: a script cannot
+  tell an Enemy pass from a look pass) unless it adds a row to
+  `news/difficulty-ledger.md` (Direction's, #1285) whose bot column has
+  `->` with a number on each side, or a commit carries `No-difficulty:
+  <why>`. Per PR in the merge queue's batch, as the news rule.
 - **12-09, fight readout** (the slime-fight thread's roadmap, phase 0, in
   this lane's files): `beaten t= n=` play-log line (`Cores::raids_beaten`
   rising), `LARDER_PLAYLOG=DIR` writes a league game's play log
