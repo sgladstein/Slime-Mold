@@ -1,0 +1,17 @@
+# storm5 (the bot thread, 12-11; Scott kept the bot on Hard 5-6): a storm
+# that walks straight. With the look-ahead over the opening in the run
+# plan (steps 5-6, #1316), ahead4's Hard games left 3 open at the hour
+# (5:1 with 142 soldiers, 5:5 with 48, 6:3 with 200). The 1070 film of
+# hard4's 6:3 Hard (obs/films-63-storm/) showed why a storm never reached
+# the origin: the siege ordered the origin's crystal, 500 away, and each
+# second the edge walk (`edge=0.7`) re-ordered a short move to the
+# slime's edge. stormwalk=1 skips the edge walk while storm_first holds;
+# stormbig=N storms first once N soldiers stand (#1297; alone a dead end,
+# hard4, as Hard armies seldom reached 100 then).
+# Planets: steps 5-6, seeds 1-6, Hard only (Fair won 12 of 12 in ahead4;
+# Fair after, if an arm wins), -Secs 3600, -Parallel 2 (the look-ahead's
+# saves). Deciding measure: the pair's better game against main (won
+# sooner > open with more alive > lost later), sign test; the open games
+# first. Read with research/drills/arm_pairs.py.
+big100walk stormbig=100,stormwalk=1
+big50walk stormbig=50,stormwalk=1
