@@ -1,0 +1,29 @@
+== won/decided per arm by step and pip (how=decided by won=)
+main | total 9/20 of 22 (decided rows 3) | s5 fair 4/6 of 6 | s5 hard 0/4 of 5 | s6 fair 5/6 of 6 | s6 hard 0/4 of 5
+low50 | total 9/20 of 22 (decided rows 1) | s5 fair 4/6 of 6 | s5 hard 0/4 of 5 | s6 fair 5/6 of 6 | s6 hard 0/4 of 5
+low25 | total 9/20 of 22 (decided rows 1) | s5 fair 4/6 of 6 | s5 hard 0/4 of 5 | s6 fair 5/6 of 6 | s6 hard 0/4 of 5
+== pairs low50 vs main (better/worse/tie for low50); identical = same how, secs, alive, killed, mould
+  fair 5:1 main W@699s a79 | low50 W@680s a76 -> better
+  fair 5:2 main W@847s a111 | low50 W@714s a90 -> better
+  fair 5:4 main W@305s a46 | low50 W@305s a46 -> tie
+  fair 5:5 main W@457s a65 | low50 W@386s a55 -> better
+  fair 6:1 main W@1108s a111 | low50 W@1167s a121 -> worse
+  fair 6:3 main W@1442s a96 | low50 W@1418s a94 -> better
+  fair 6:4 main W@615s a61 | low50 W@615s a60 -> tie
+  fair 6:5 main W@884s a108 | low50 W@1146s a124 -> worse
+  hard 5:4 main O@3600s a116 | low50 O@3600s a90 -> worse
+  hard 5:6 main L@188s a0 | low50 L@172s a0 -> worse
+  hard 6:3 main O@3600s a200 | low50 O@3600s a200 -> tie
+low50 vs main: better 4, worse 4, tie 14 of 22 pairs; identical games 11 of 22; sign test p = 1
+== pairs low25 vs main (better/worse/tie for low25); identical = same how, secs, alive, killed, mould
+  fair 5:1 main W@699s a79 | low25 W@703s a80 -> worse
+  fair 5:2 main W@847s a111 | low25 W@786s a101 -> better
+  fair 5:4 main W@305s a46 | low25 W@305s a46 -> tie
+  fair 5:5 main W@457s a65 | low25 W@484s a68 -> worse
+  fair 6:1 main W@1108s a111 | low25 W@1103s a110 -> better
+  fair 6:3 main W@1442s a96 | low25 W@1430s a95 -> better
+  fair 6:4 main W@615s a61 | low25 W@593s a60 -> better
+  fair 6:5 main W@884s a108 | low25 W@2520s a197 -> worse
+  hard 5:6 main L@188s a0 | low25 L@172s a0 -> worse
+  hard 6:3 main O@3600s a200 | low25 O@3600s a200 -> tie
+low25 vs main: better 4, worse 4, tie 14 of 22 pairs; identical games 12 of 22; sign test p = 1
